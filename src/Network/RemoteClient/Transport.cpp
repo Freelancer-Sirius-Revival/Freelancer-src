@@ -168,7 +168,7 @@ namespace
     {
     public:
         ~CRemoteClientProxy() override;
-        void OnReceive(unsigned char const* data, unsigned long size) override;
+        void OnReceive(const unsigned char* data, unsigned long size) override;
         void OnConnect(long result) override;
         void OnDisconnect() override;
 
@@ -230,19 +230,19 @@ namespace
 
 double CClientImpl::GetLinkSaturation(unsigned int clientID) const
 {
-    CDPClientProxy const* proxy = FindProxy(clientID);
+    const CDPClientProxy* proxy = FindProxy(clientID);
     return proxy != nullptr ? proxy->GetLinkSaturation() : 0.0;
 }
 
 unsigned int CClientImpl::GetSendQBytes(unsigned int clientID) const
 {
-    CDPClientProxy const* proxy = FindProxy(clientID);
+    const CDPClientProxy* proxy = FindProxy(clientID);
     return proxy != nullptr ? proxy->GetSendQBytes() : 0;
 }
 
 unsigned int CClientImpl::GetSendQSize(unsigned int clientID) const
 {
-    CDPClientProxy const* proxy = FindProxy(clientID);
+    const CDPClientProxy* proxy = FindProxy(clientID);
     return proxy != nullptr ? proxy->GetSendQSize() : 0;
 }
 
@@ -300,7 +300,7 @@ bool CClientImpl::DelayLogout(unsigned int clientID)
 {
     if (clientID == 0 || clientID > MAX_REMOTE_CLIENTS)
         return false;
-    unsigned int const delay = ServerPluginsLogoutDelay(clientID);
+    const unsigned int delay = ServerPluginsLogoutDelay(clientID);
     if (delay == 0)
         return false;
     m_DelayedLogouts[clientID - 1] = {true, GetTickCount(), delay};
@@ -309,10 +309,10 @@ bool CClientImpl::DelayLogout(unsigned int clientID)
 
 void CClientImpl::FinishDelayedLogouts()
 {
-    unsigned long const now = GetTickCount();
+    const unsigned long now = GetTickCount();
     for (unsigned int index = 0; index < MAX_REMOTE_CLIENTS; ++index)
     {
-        DelayedLogout const& logout = m_DelayedLogouts[index];
+        const DelayedLogout& logout = m_DelayedLogouts[index];
         if (logout.Waiting && now - logout.Start >= logout.Delay)
             DisconnectClient(index + 1);
     }
@@ -565,7 +565,7 @@ void CRemoteClientProxy::OnConnect(long result)
 
 bool CRemoteClientProxy::CountMessage()
 {
-    unsigned long const now = GetTickCount();
+    const unsigned long now = GetTickCount();
     if (now - m_CountStart >= COUNT_SECONDS * 1000)
     {
         m_CountStart = now;
@@ -579,7 +579,7 @@ bool CRemoteClientProxy::CountMessage()
 }
 
 // Retail: 0x06b392a0
-void CRemoteClientProxy::OnReceive(unsigned char const* data, unsigned long size)
+void CRemoteClientProxy::OnReceive(const unsigned char* data, unsigned long size)
 {
     int remaining = (int)size;
     if (data == nullptr || remaining <= 0)
@@ -596,8 +596,8 @@ void CRemoteClientProxy::OnReceive(unsigned char const* data, unsigned long size
         return;
     }
 
-    StringCacheSourceScope const stringSource(m_ClientID);
-    unsigned char const* cursor = data;
+    const StringCacheSourceScope stringSource(m_ClientID);
+    const unsigned char* cursor = data;
     do
     {
         // One byte is left: disconnect the client.

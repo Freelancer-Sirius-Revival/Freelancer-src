@@ -187,7 +187,7 @@ void UpdateFade(float deltaSeconds)
 }
 
 // Retail: 0x00412430
-void DrawFade(ICamera const* cam)
+void DrawFade(const ICamera* cam)
 {
     const float level = s_FadeLevel;
     if (level <= FADE_LEVEL_CLEAR)

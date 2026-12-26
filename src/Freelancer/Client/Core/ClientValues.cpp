@@ -26,7 +26,7 @@ namespace
     // A switch with a null Switch is the game option Option.
     struct ClientValue
     {
-        char const* Name;
+        const char* Name;
         ValueKind Kind;
         bool* Switch;
         float* Number;
@@ -37,7 +37,7 @@ namespace
 
     // no_damage takes effect at the next login. patrol_path_filter filters the zones of the nav map
     // by reputation.
-    ClientValue const VALUES[] = {
+    const ClientValue VALUES[] = {
         {"collisions_off", VALUE_SWITCH, nullptr, nullptr, GAME_OPT_DISABLE_COLLIDE},
         {"no_damage", VALUE_SWITCH, &g_CommandLineG, nullptr, NO_OPTION},
         {"cruise_speed", VALUE_FLOAT, nullptr, &EngineEquipConsts::g_CruisingSpeed, NO_OPTION},
@@ -49,11 +49,11 @@ namespace
          NO_OPTION},
     };
 
-    ClientValue const* FindValue(char const* name)
+    const ClientValue* FindValue(const char* name)
     {
         if (name == nullptr)
             return nullptr;
-        for (ClientValue const& value : VALUES)
+        for (const ClientValue& value : VALUES)
         {
             if (_stricmp(value.Name, name) == 0)
                 return &value;
@@ -61,7 +61,7 @@ namespace
         return nullptr;
     }
 
-    bool ParseSwitch(char const* text, bool& out)
+    bool ParseSwitch(const char* text, bool& out)
     {
         if (strcmp(text, "1") == 0 || _stricmp(text, "true") == 0 || _stricmp(text, "on") == 0)
         {
@@ -77,9 +77,9 @@ namespace
     }
 } // namespace
 
-int ClientValueGet(char const* name, char* buffer, unsigned int capacity)
+int ClientValueGet(const char* name, char* buffer, unsigned int capacity)
 {
-    ClientValue const* const value = FindValue(name);
+    const ClientValue* const value = FindValue(name);
     if (value == nullptr)
         return -1;
     char text[64];
@@ -89,7 +89,7 @@ int ClientValueGet(char const* name, char* buffer, unsigned int capacity)
     }
     else
     {
-        bool const on = value->Switch != nullptr ? *value->Switch : GetGameOption(value->Option) != 0;
+        const bool on = value->Switch != nullptr ? *value->Switch : GetGameOption(value->Option) != 0;
         strcpy_s(text, sizeof(text), on ? "true" : "false");
     }
     if (buffer != nullptr && capacity > 0)
@@ -99,15 +99,15 @@ int ClientValueGet(char const* name, char* buffer, unsigned int capacity)
     return (int)strlen(text);
 }
 
-bool ClientValueSet(char const* name, char const* text)
+bool ClientValueSet(const char* name, const char* text)
 {
-    ClientValue const* const value = FindValue(name);
+    const ClientValue* const value = FindValue(name);
     if (value == nullptr || text == nullptr)
         return false;
     if (value->Kind == VALUE_FLOAT)
     {
         char* end = nullptr;
-        double const number = strtod(text, &end);
+        const double number = strtod(text, &end);
         if (end == text || *end != '\0')
             return false;
         *value->Number = (float)number;
@@ -123,7 +123,7 @@ bool ClientValueSet(char const* name, char const* text)
     return true;
 }
 
-bool ClientValueExists(char const* name)
+bool ClientValueExists(const char* name)
 {
     return FindValue(name) != nullptr;
 }

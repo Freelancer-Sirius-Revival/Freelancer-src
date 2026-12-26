@@ -715,7 +715,7 @@ namespace
             if ((desc.Flags & THORN_FLAG_QUAT_ORIENT) != 0)
             {
                 // The four values are the first four of the matrix, not the quaternion.
-                Matrix const orientation = QuaternionToMatrix(spatial.Rotation);
+                const Matrix orientation = QuaternionToMatrix(spatial.Rotation);
                 text.AppendMatrix("q_orient = { %.6f, %.6f, %.6f, %.6f }", orientation);
             }
             else

@@ -21,8 +21,8 @@ struct CContentPlayerState;
 struct NewsItem
 {
     NewsItem();
-    NewsItem(NewsItem const& other) = default;
-    NewsItem& operator=(NewsItem const& other) = default;
+    NewsItem(const NewsItem& other) = default;
+    NewsItem& operator=(const NewsItem& other) = default;
     ~NewsItem();
 
     std::vector<unsigned int> Bases;

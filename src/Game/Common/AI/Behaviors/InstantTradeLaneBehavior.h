@@ -29,15 +29,15 @@ public:
     void OnDisengage() override;
     int OnEvaluateReadiness(float elapsedTime) override;
     // directiveOp is a CDirectiveInstantTradelaneOp.
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
-    void OnEvent(BehaviorManagerEvent const* event) override;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override;
+    void OnEvent(const BehaviorManagerEvent* event) override;
 
     bool OnResult(RequestEventType requestType, int response, int extra) override;
 
 private:
     int m_LaneState;
-    IObjInspect const* m_EntranceRing;
-    IObjInspect const* m_SecondRing;  // can be null
+    const IObjInspect* m_EntranceRing;
+    const IObjInspect* m_SecondRing;  // can be null
     Vector m_LaneStart;
     Vector m_LaneDirection;
     bool m_InTradeLane;

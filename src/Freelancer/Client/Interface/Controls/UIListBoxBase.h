@@ -16,28 +16,28 @@ public:
     CUIListBoxBase();
     ~CUIListBoxBase() override;
 
-    bool HitTest(Vector const* ray) override;
+    bool HitTest(const Vector* ray) override;
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    void MouseOver(Vector const* ray) override;
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    void MouseOver(const Vector* ray) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
 
     // False when the row does not exist. index must not be negative.
-    bool SetItemText(int index, wchar_t const* text);
+    bool SetItemText(int index, const wchar_t* text);
     // 0 for NO_ITEM and past the last row.
     int GetItemData(int index) const;
     // Returns the index, or NO_ITEM when the list is full.
-    int AddItem(wchar_t const* text, int data);
+    int AddItem(const wchar_t* text, int data);
 
-    static int const NO_ITEM = -1;
+    static const int NO_ITEM = -1;
 
     int HoverIndex;                         // row under the mouse
     // Drawn in the pulse colour. Set by the owner.
     int HighlightIndex;
 
     IFont* Font;                            // "ListText"
-    static int const ROW_CAPACITY = 0x100;
+    static const int ROW_CAPACITY = 0x100;
     int ItemData[ROW_CAPACITY];
     CFontStringChild* Items[ROW_CAPACITY];   // created on first use
 
@@ -53,12 +53,12 @@ public:
     int SelectedIndex;
 
 private:
-    void SetRowText(int index, wchar_t const* text);
+    void SetRowText(int index, const wchar_t* text);
     // Cuts the text at boxWidth pixels.
-    void DrawRow(int index, float const* origin, int boxWidth);
+    void DrawRow(int index, const float* origin, int boxWidth);
 
-    CUIListBoxBase(CUIListBoxBase const&) = delete;
-    CUIListBoxBase& operator=(CUIListBoxBase const&) = delete;
+    CUIListBoxBase(const CUIListBoxBase&) = delete;
+    CUIListBoxBase& operator=(const CUIListBoxBase&) = delete;
 };
 
 // Colours of the frame.

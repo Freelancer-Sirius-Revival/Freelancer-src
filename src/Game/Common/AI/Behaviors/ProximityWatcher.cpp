@@ -18,7 +18,7 @@ namespace
 } // namespace
 
 // Retail: 0x062c29f0
-void ProximityWatcher::Init(SystemManager const* sysMgr, IObjRW const* target, float nearValue, float farValue,
+void ProximityWatcher::Init(const SystemManager* sysMgr, const IObjRW* target, float nearValue, float farValue,
                             float cruiseRatio)
 {
     NearDistance = nearValue;
@@ -26,7 +26,7 @@ void ProximityWatcher::Init(SystemManager const* sysMgr, IObjRW const* target, f
     TargetWatcher.Set(target);
     ZoneFlags = 0;
     PrevZoneFlags = 0;
-    IObjRW const* const watched = WatchedObject(TargetWatcher);
+    const IObjRW* const watched = WatchedObject(TargetWatcher);
     if (watched == nullptr)
         return;
     if (cruiseRatio > 0.0)
@@ -35,10 +35,10 @@ void ProximityWatcher::Init(SystemManager const* sysMgr, IObjRW const* target, f
     }
     else
     {
-        IObjRW const* const self = sysMgr->OwnerObject();
-        float const ownSpeed = Behavior_GetSpeed(
+        const IObjRW* const self = sysMgr->OwnerObject();
+        const float ownSpeed = Behavior_GetSpeed(
             self, 1.0f, IObject::THRUST_EQUIP_CRUISE);
-        double const watchedSpeed = Behavior_GetSpeed(
+        const double watchedSpeed = Behavior_GetSpeed(
             watched, 1.0f, IObject::THRUST_EQUIP_ENGINE);
         CruiseSpeedRatio = (float)(ownSpeed / watchedSpeed);
     }
@@ -47,47 +47,47 @@ void ProximityWatcher::Init(SystemManager const* sysMgr, IObjRW const* target, f
 }
 
 // Retail: 0x062c2af0
-void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& refPoint)
+void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, const Vector& refPoint)
 {
-    IObjRW const* const obj = WatchedObject(TargetWatcher);
+    const IObjRW* const obj = WatchedObject(TargetWatcher);
     if (obj == nullptr)
         return;
 
     PrevZoneFlags = ZoneFlags;
 
-    Vector const& pos = obj->GetPosition();
-    float const dx = pos.x - refPoint.x;
-    float const dy = pos.y - refPoint.y;
-    float const dz = pos.z - refPoint.z;
+    const Vector& pos = obj->GetPosition();
+    const float dx = pos.x - refPoint.x;
+    const float dy = pos.y - refPoint.y;
+    const float dz = pos.z - refPoint.z;
 
     AITarget* const steerElem = &sysMgr->SelfTarget;
-    double const radialClearance = GetSignedRadialClearanceToPoint(steerElem, refPoint);
+    const double radialClearance = GetSignedRadialClearanceToPoint(steerElem, refPoint);
 
     ZoneFlags = 0;
-    double const distance = std::sqrt(((double)dz * dz + (double)dx * dx) +
+    const double distance = std::sqrt(((double)dz * dz + (double)dx * dx) +
                                       (double)dy * dy);
     if (radialClearance > distance)
         ZoneFlags = PROX_ZONE_OVERLAP;
 
-    IObjRW const* const clearanceObj = WatchedObject(TargetWatcher);
-    float const interceptClearance = (float)GetInterceptClearanceOfIface(steerElem, clearanceObj);
+    const IObjRW* const clearanceObj = WatchedObject(TargetWatcher);
+    const float interceptClearance = (float)GetInterceptClearanceOfIface(steerElem, clearanceObj);
 
-    IObjRW const* const cruiseObj = WatchedObject(TargetWatcher);
+    const IObjRW* const cruiseObj = WatchedObject(TargetWatcher);
     bool cruiseActive = false;
     cruiseObj->IsCruiseActive(cruiseActive);
 
-    float const cruiseScale = CruiseSpeedRatio;
-    double const nearLimit = cruiseActive
+    const float cruiseScale = CruiseSpeedRatio;
+    const double nearLimit = cruiseActive
         ? (double)NearDistance * cruiseScale
         : (double)NearDistance;
-    double const farLimit = cruiseActive
+    const double farLimit = cruiseActive
         ? (double)FarDistance * cruiseScale
         : (double)FarDistance;
 
     // In metres. Around each limit the zones of the last tick stay, so that they do not change to
     // and fro.
-    double const hysteresisBand = 50.0;
-    double const clearance = interceptClearance;
+    const double hysteresisBand = 50.0;
+    const double clearance = interceptClearance;
 
     if (clearance <= nearLimit - hysteresisBand)
         ZoneFlags |= PROX_ZONE_NEAR;
@@ -105,20 +105,20 @@ void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& r
 
 // Between the two limits the speed goes down with the square of the distance that is left.
 // Retail: 0x062c2c70
-double ProximityWatcher::ComputeSpeedCap(IObjRW const* ownerContext, SystemManager* sysMgr, int selector,
+double ProximityWatcher::ComputeSpeedCap(const IObjRW* ownerContext, SystemManager* sysMgr, int selector,
                                          float throttle)
 {
-    IObjRW const* const obj = WatchedObject(TargetWatcher);
+    const IObjRW* const obj = WatchedObject(TargetWatcher);
     if (obj == nullptr)
         return 0.0f;
 
-    ThrustEquipType const thrustType = (ThrustEquipType)selector;
+    const ThrustEquipType thrustType = (ThrustEquipType)selector;
 
-    float const queryValue = (thrustType == THRUST_EQUIP_ENGINE) ? throttle : 1.0f;
-    float const ownerSpeed =
+    const float queryValue = (thrustType == THRUST_EQUIP_ENGINE) ? throttle : 1.0f;
+    const float ownerSpeed =
         Behavior_GetSpeed(ownerContext, queryValue, thrustType);
 
-    unsigned const flags = ZoneFlags;
+    const unsigned flags = ZoneFlags;
     double zoneSpeed;
     if ((flags & (PROX_ZONE_OVERLAP | PROX_ZONE_NEAR)) != 0)
     {
@@ -132,14 +132,14 @@ double ProximityWatcher::ComputeSpeedCap(IObjRW const* ownerContext, SystemManag
     else
     {
         // These limits do not change while the object cruises.
-        float const nearThreshold = NearDistance;
-        float const farThreshold = FarDistance;
+        const float nearThreshold = NearDistance;
+        const float farThreshold = FarDistance;
         AITarget* const steerElem = &sysMgr->SelfTarget;
-        double const clearance = GetInterceptClearanceOfIface(steerElem, obj);
-        float const blend = (float)(
+        const double clearance = GetInterceptClearanceOfIface(steerElem, obj);
+        const float blend = (float)(
             1.0 - ((clearance - nearThreshold) / ((double)farThreshold - nearThreshold)));
 
-        float const fullSpeed = Behavior_GetSpeed(
+        const float fullSpeed = Behavior_GetSpeed(
             WatchedObject(TargetWatcher), 1.0f, thrustType);
         zoneSpeed = ((double)fullSpeed * blend) * blend;
 
@@ -152,15 +152,15 @@ double ProximityWatcher::ComputeSpeedCap(IObjRW const* ownerContext, SystemManag
 
 // A change from outside to the near zone in one tick reports TETHER_ENTER_FAR.
 // Retail: 0x062c2d90
-void ProximityWatcher::NotifyZoneChange(SystemManager const* sysMgr, IBehaviorManager* behaviorMgr,
-                                        Vector const& refPoint)
+void ProximityWatcher::NotifyZoneChange(const SystemManager* sysMgr, IBehaviorManager* behaviorMgr,
+                                        const Vector& refPoint)
 {
-    IObjRW const* const obj = WatchedObject(TargetWatcher);
+    const IObjRW* const obj = WatchedObject(TargetWatcher);
     if (obj == nullptr)
         return;
 
-    unsigned const saved = PrevZoneFlags;
-    unsigned const current = ZoneFlags;
+    const unsigned saved = PrevZoneFlags;
+    const unsigned current = ZoneFlags;
 
     int code;
     if ((saved & PROX_ZONE_FAR) != 0 && (saved & PROX_ZONE_NEAR) == 0 && (current & PROX_ZONE_NEAR) != 0)
@@ -172,9 +172,9 @@ void ProximityWatcher::NotifyZoneChange(SystemManager const* sysMgr, IBehaviorMa
     else
         return;
 
-    unsigned const ownerID = sysMgr->SelfTarget.Iface->GetID();
+    const unsigned ownerID = sysMgr->SelfTarget.Iface->GetID();
 
-    unsigned const watchedID = obj->GetID();
+    const unsigned watchedID = obj->GetID();
 
     (void)behaviorMgr->NotifyTetherEvent(
         ownerID, watchedID, (pub::AI::CContentCallback::TetherStatusType)code, refPoint);

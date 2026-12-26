@@ -29,12 +29,12 @@
 // Helpers local to this file.
 namespace
 {
-    void CopyRotation(Matrix* dest, Matrix const& source)
+    void CopyRotation(Matrix* dest, const Matrix& source)
     {
         *dest = source;
     }
 
-    int ReadHitPoints(CContentNpcShip const* npc)
+    int ReadHitPoints(const CContentNpcShip* npc)
     {
         float current = 0.0f;
         float maximum = 0.0f;
@@ -44,7 +44,7 @@ namespace
     }
 
     // The ships whose attitudes are saved.
-    bool IsVibeParty(CContentNpcShip const* npc)
+    bool IsVibeParty(const CContentNpcShip* npc)
     {
         if (npc->Longevity == NO_LONGEVITY)
             return true;
@@ -52,12 +52,12 @@ namespace
     }
 
     // The solars whose attitudes are saved.
-    bool IsSpawnedInSystem(MissionSolar const& solar, unsigned int systemID)
+    bool IsSpawnedInSystem(const MissionSolar& solar, unsigned int systemID)
     {
         return solar.SystemID == systemID && solar.SpawnState == MISSION_OBJECT_SPAWNED;
     }
 
-    MissionVibeInfo MakeVibe(FixedString<0x30> const& from, FixedString<0x30> const& towards,
+    MissionVibeInfo MakeVibe(const FixedString<0x30>& from, const FixedString<0x30>& towards,
                              float attitude)
     {
         MissionVibeInfo vibe = {};
@@ -69,7 +69,7 @@ namespace
 
     // The attitude of a solar that does not belong to the mission towards the object with the
     // reputation towardsRep.
-    MissionVibeInfo ReadVibeOfSolarRep(int solarRep, FixedString<0x30> const& towards,
+    MissionVibeInfo ReadVibeOfSolarRep(int solarRep, const FixedString<0x30>& towards,
                                        int towardsRep)
     {
         MissionVibeInfo vibe = {};
@@ -87,7 +87,7 @@ namespace
         ship->Guide->SetShip(nullptr);
     }
 
-    void ReadPlacement(CContentNpcShip const* npc, Transform* out)
+    void ReadPlacement(const CContentNpcShip* npc, Transform* out)
     {
         Vector position;
         npc->GetPosition(&position);
@@ -97,7 +97,7 @@ namespace
         CopyRotation(&out->rotation, orientation);
     }
 
-    void ReadGroupPlacement(CContentNpcShip const* npc, MissionShipGroup* group)
+    void ReadGroupPlacement(const CContentNpcShip* npc, MissionShipGroup* group)
     {
         npc->GetPosition(&group->Position);
         Matrix orientation;
@@ -105,7 +105,7 @@ namespace
         CopyRotation(&group->Orientation, orientation);
     }
 
-    void PrintOrientation(FILE* file, Matrix const& rotation)
+    void PrintOrientation(FILE* file, const Matrix& rotation)
     {
         std::fprintf(file, "orientation = %f,%f,%f, %f,%f,%f, %f,%f,%f\n",
                      (double)rotation.e[0][0], (double)rotation.e[0][1],
@@ -115,7 +115,7 @@ namespace
                      (double)rotation.e[2][2]);
     }
 
-    void SaveDirectives(FILE* file, MissionDirectiveList const* directives)
+    void SaveDirectives(FILE* file, const MissionDirectiveList* directives)
     {
         if (directives->empty())
             return;
@@ -126,7 +126,7 @@ namespace
 
     // The guide of a mission ship comes from a [MetaBehavior], so it is a goto or dock guide and
     // has a line. A ship without a guide writes its directives.
-    void SaveGuideOrDirectives(FILE* file, CContentGuide* guide, MissionDirectiveList const* directives)
+    void SaveGuideOrDirectives(FILE* file, CContentGuide* guide, const MissionDirectiveList* directives)
     {
         if (guide != nullptr)
         {
@@ -159,13 +159,13 @@ MissionRandEncRespawn::MissionRandEncRespawn()
 }
 
 // Retail: 0x06f15790
-MissionShipGroup* CMissionObject::FindMissionShipGroup(FixedString<0x30> const& nickname)
+MissionShipGroup* CMissionObject::FindMissionShipGroup(const FixedString<0x30>& nickname)
 {
     for (MissionShipGroup& group : MissionShips)
     {
         if (_stricmp(group.Nickname.Data, nickname.Data) == 0)
             return &group;
-        for (CMissionShip const& ship : group.Ships)
+        for (const CMissionShip& ship : group.Ships)
         {
             if (_stricmp(ship.Nickname.Data, nickname.Data) == 0)
                 return &group;
@@ -175,10 +175,10 @@ MissionShipGroup* CMissionObject::FindMissionShipGroup(FixedString<0x30> const& 
 }
 
 // Retail: 0x06f22f50
-bool CMissionObject::IsShipBeforeInFormation(CMissionShip const* a, CMissionShip const* b)
+bool CMissionObject::IsShipBeforeInFormation(const CMissionShip* a, const CMissionShip* b)
 {
-    CContentNpcShip const* npcA = FindNpcByName(a->Nickname);
-    CContentNpcShip const* npcB = FindNpcByName(b->Nickname);
+    const CContentNpcShip* npcA = FindNpcByName(a->Nickname);
+    const CContentNpcShip* npcB = FindNpcByName(b->Nickname);
     if (npcA == nullptr || npcB == nullptr)
         return false;
     return (int)npcA->GetFormationSlot() < (int)npcB->GetFormationSlot();
@@ -207,9 +207,9 @@ namespace
 } // namespace
 
 // Ships in another system keep the scripted placement. Ships in transit arrive at the gate.
-void CMissionObject::SaveShipPlacement(MissionShipGroup& group, CContentNpcShip const* npc,
-                                       CSystemInfo const* npcSystem,
-                                       CSystemInfo const* playerSystem, bool jumper)
+void CMissionObject::SaveShipPlacement(MissionShipGroup& group, const CContentNpcShip* npc,
+                                       const CSystemInfo* npcSystem,
+                                       const CSystemInfo* playerSystem, bool jumper)
 {
     if (npcSystem == nullptr)
     {
@@ -220,14 +220,14 @@ void CMissionObject::SaveShipPlacement(MissionShipGroup& group, CContentNpcShip 
         ReadGroupPlacement(npc, &group);
 }
 
-void CMissionObject::SnapshotSingleShip(CContentNpcShip* npc, CSystemInfo const* playerSystem)
+void CMissionObject::SnapshotSingleShip(CContentNpcShip* npc, const CSystemInfo* playerSystem)
 {
-    MissionShipGroup const* group = FindMissionShipGroup(npc->Nickname);
+    const MissionShipGroup* group = FindMissionShipGroup(npc->Nickname);
     if (group == nullptr)
         return;
     RespawnShips.push_back(*group);
     MissionShipGroup& copy = RespawnShips.back();
-    CSystemInfo const* npcSystem = npc->GetSystem();
+    const CSystemInfo* npcSystem = npc->GetSystem();
     if (npc->GetFormation() != nullptr)
         copy.Formation = npc->GetFormation()->Nickname;
     CMissionShip* ship = FindMissionShip(npc->Nickname);
@@ -265,7 +265,7 @@ void CMissionObject::SnapshotEncounterShip(CContentNpcShip* npc)
         found = true;
         std::vector<unsigned int> classes(npc->GetClassIDs());
         {
-            RandEncShipChoice const choice{classes, 1.0f};
+            const RandEncShipChoice choice{classes, 1.0f};
             record.Choices.push_back(choice);
         }
         record.Names.push_back(npc->Nickname);
@@ -285,7 +285,7 @@ void CMissionObject::SnapshotEncounterShip(CContentNpcShip* npc)
     record.Count = 1;
     std::vector<unsigned int> classes(npc->GetClassIDs());
     {
-        RandEncShipChoice const choice{classes, 1.0f};
+        const RandEncShipChoice choice{classes, 1.0f};
         record.Choices.push_back(choice);
     }
     record.Names.push_back(npc->Nickname);
@@ -297,14 +297,14 @@ void CMissionObject::SnapshotEncounterShip(CContentNpcShip* npc)
     RandEncRespawns.push_back(record);
 }
 
-void CMissionObject::SnapshotFormation(FormationNpcs const& formationNpcs, unsigned int formationRef,
-                                       CSystemInfo const* playerSystem)
+void CMissionObject::SnapshotFormation(const FormationNpcs& formationNpcs, unsigned int formationRef,
+                                       const CSystemInfo* playerSystem)
 {
     RespawnShips.push_back(MissionShipGroup());
     MissionShipGroup& dest = RespawnShips.back();
     std::vector<CMissionShip> ships;
     MissionShipGroup* group = nullptr;
-    auto const range = formationNpcs.equal_range(formationRef);
+    const auto range = formationNpcs.equal_range(formationRef);
     for (FormationNpcs::const_iterator it = range.first; it != range.second; ++it)
     {
         CContentNpcShip* npc = it->second;
@@ -329,7 +329,7 @@ void CMissionObject::SnapshotFormation(FormationNpcs const& formationNpcs, unsig
         dest = *group;
         if (npc->GetFormation() != nullptr)
             dest.Formation = npc->GetFormation()->Nickname;
-        CSystemInfo const* npcSystem = npc->GetSystem();
+        const CSystemInfo* npcSystem = npc->GetSystem();
         SaveShipPlacement(dest, npc, npcSystem, playerSystem, ship->Jumper);
         // The first ship found gets the orders, even when the leader is found later.
         ships.push_back(*ship);
@@ -340,7 +340,7 @@ void CMissionObject::SnapshotFormation(FormationNpcs const& formationNpcs, unsig
     // The ships of one formation have different slots, so the result does not depend on the
     // sort algorithm.
     std::sort(dest.Ships.begin(), dest.Ships.end(),
-              [this](CMissionShip const& a, CMissionShip const& b)
+              [this](const CMissionShip& a, const CMissionShip& b)
               {
                   return IsShipBeforeInFormation(&a, &b);
               });
@@ -356,12 +356,12 @@ void CMissionObject::SnapshotMissionObjects()
 
     FormationNpcs formationNpcs;
     std::list<unsigned int> formationRefs;
-    CSystemInfo const* playerSystem = nullptr;
-    CContentPlayerState const* const player = GetPlayerState();
+    const CSystemInfo* playerSystem = nullptr;
+    const CContentPlayerState* const player = GetPlayerState();
     if (player != nullptr)
         playerSystem = player->GetSystemRecord();
 
-    for (auto const& [npcID, npc] : NpcObjects)
+    for (const auto& [npcID, npc] : NpcObjects)
     {
         if (npc->HasLabel(ID_MISSION_RANDOM_ENCOUNTER))
         {
@@ -370,7 +370,7 @@ void CMissionObject::SnapshotMissionObjects()
         }
         if (npc->Longevity != NO_LONGEVITY)
             continue;
-        unsigned int const formationRef = npc->GetFormationID();
+        const unsigned int formationRef = npc->GetFormationID();
         if (formationRef == NO_FORMATION_ID)
         {
             SnapshotSingleShip(npc, playerSystem);
@@ -386,7 +386,7 @@ void CMissionObject::SnapshotMissionObjects()
     for (unsigned int formationRef : formationRefs)
         SnapshotFormation(formationNpcs, formationRef, playerSystem);
 
-    for (MissionSolar const& solar : MissionSolars)
+    for (const MissionSolar& solar : MissionSolars)
     {
         if (playerSystem == nullptr || !IsSpawnedInSystem(solar, playerSystem->GetSystemID()))
             continue;
@@ -402,17 +402,17 @@ void CMissionObject::SnapshotVibeInfos()
     VibeInfos.clear();
     if (GetPlayerState() == nullptr)
         return;
-    CSystemInfo const* playerSystem = PlayerState->GetSystemRecord();
+    const CSystemInfo* playerSystem = PlayerState->GetSystemRecord();
     if (playerSystem == nullptr)
         return;
-    unsigned int const systemID = playerSystem->GetSystemID();
+    const unsigned int systemID = playerSystem->GetSystemID();
 
-    for (auto const& [npcID, npc] : NpcObjects)
+    for (const auto& [npcID, npc] : NpcObjects)
     {
         if (IsVibeParty(npc))
             SnapshotVibesOf(npcID, npc->Nickname, systemID);
     }
-    for (MissionSolar const& solar : MissionSolars)
+    for (const MissionSolar& solar : MissionSolars)
     {
         if (IsSpawnedInSystem(solar, systemID))
             SnapshotVibesOf(solar.SpaceObjID, solar.Nickname, systemID);
@@ -424,7 +424,7 @@ void CMissionObject::SnapshotVibeInfos()
         VibeInfos.push_back(ReadVibeOfSolarRep(solarRep, PLAYER_LABEL, playerRep));
 }
 
-void CMissionObject::SnapshotVibesOf(unsigned int objectID, FixedString<0x30> const& nickname,
+void CMissionObject::SnapshotVibesOf(unsigned int objectID, const FixedString<0x30>& nickname,
                                      unsigned int systemID)
 {
     {
@@ -437,13 +437,13 @@ void CMissionObject::SnapshotVibesOf(unsigned int objectID, FixedString<0x30> co
         VibeInfos.push_back(MakeVibe(nickname, PLAYER_LABEL, attitude));
     }
 
-    for (auto const& [npcID, npc] : NpcObjects)
+    for (const auto& [npcID, npc] : NpcObjects)
     {
         float attitude = 0.0f;
         if (IsVibeParty(npc) && GetSpaceObjAttitude(objectID, npcID, &attitude))
             VibeInfos.push_back(MakeVibe(nickname, npc->Nickname, attitude));
     }
-    for (MissionSolar const& solar : MissionSolars)
+    for (const MissionSolar& solar : MissionSolars)
     {
         float attitude = 0.0f;
         if (IsSpawnedInSystem(solar, systemID) &&
@@ -469,7 +469,7 @@ void CMissionObject::SnapshotVibesOf(unsigned int objectID, FixedString<0x30> co
 // Retail: 0x06f12c10
 void CMissionObject::ApplyVibeInfos()
 {
-    for (MissionVibeInfo const& vibe : VibeInfos)
+    for (const MissionVibeInfo& vibe : VibeInfos)
     {
         int repA = -1;
         int repB = -1;
@@ -489,10 +489,10 @@ void CMissionObject::ApplyVibeInfos()
 // Retail: 0x06f0ff90
 void CMissionObject::SaveMission(FILE* file)
 {
-    for (MissionShipGroup const& group : RespawnShips)
+    for (const MissionShipGroup& group : RespawnShips)
     {
         std::list<FixedString<0x30>> names;
-        for (CMissionShip const& ship : group.Ships)
+        for (const CMissionShip& ship : group.Ships)
         {
             FixedString<0x30> name;
             name = ship.Nickname.Data;
@@ -526,11 +526,11 @@ void CMissionObject::SaveMission(FILE* file)
             std::fprintf(file, "arrival_obj = %u\n", group.ArrivalObjID);
         }
         std::fprintf(file, "formation = %u\n", group.Formation.ID);
-        for (FixedString<0x30> const& name : names)
+        for (const FixedString<0x30>& name : names)
             std::fprintf(file, "ship = %s\n", name.Data);
     }
 
-    for (MissionRandEncRespawn const& record : RandEncRespawns)
+    for (const MissionRandEncRespawn& record : RandEncRespawns)
     {
         SaveDirectives(file, &record.Directives);
         std::fprintf(file, "\n[MsnRandEncSave]\n");
@@ -543,7 +543,7 @@ void CMissionObject::SaveMission(FILE* file)
         std::fprintf(file, "num_ships = %d\n", record.Count);
         std::fprintf(file, "ol_priority = %d\n", record.Priority);
         std::fprintf(file, "hit_pts = %d\n", record.HitPoints);
-        for (RandEncShipChoice const& choice : record.Choices)
+        for (const RandEncShipChoice& choice : record.Choices)
         {
             std::fprintf(file, "ship_type = ");
             for (unsigned int classID : choice.ShipClasses)
@@ -551,40 +551,40 @@ void CMissionObject::SaveMission(FILE* file)
             std::fprintf(file, "END\n");
         }
         std::fprintf(file, "names = ");
-        for (FixedString<0x30> const& name : record.Names)
+        for (const FixedString<0x30>& name : record.Names)
             std::fprintf(file, "%s, ", name.Data);
         std::fprintf(file, "END\n");
     }
 
     if (!RespawnSolars.empty())
         std::fprintf(file, "\n[MsnSolarSave]\n");
-    for (FixedString<0x30> const& solarName : RespawnSolars)
+    for (const FixedString<0x30>& solarName : RespawnSolars)
         std::fprintf(file, "solar_name = %s\n", solarName.Data);
 
     if (!MarkObjNames.empty())
         std::fprintf(file, "\n[MarkObj]\n");
-    for (FixedString<0x30> const& markedName : MarkObjNames)
+    for (const FixedString<0x30>& markedName : MarkObjNames)
         std::fprintf(file, "name = %s\n", markedName.Data);
 
     if (!Invulnerables.empty())
         std::fprintf(file, "\n[Invulnerables]\n");
-    for (MissionInvulnerable const& invulnerable : Invulnerables)
+    for (const MissionInvulnerable& invulnerable : Invulnerables)
         std::fprintf(file, "invulnerable = %s, %f, %d\n", invulnerable.Nickname.Data,
                      (double)invulnerable.MaxHPLoss, invulnerable.PlayerCanDamage ? 1 : 0);
 
     if (!DecloakedNames.empty())
         std::fprintf(file, "\n[Decloaked]\n");
-    for (FixedString<0x30> const& decloakedName : DecloakedNames)
+    for (const FixedString<0x30>& decloakedName : DecloakedNames)
         std::fprintf(file, "decloaked= %s\n", decloakedName.Data);
 
     // An empty name is written as "empty".
     if (!VibeInfos.empty())
     {
         std::fprintf(file, "\n[MsnVibeInfo]\n");
-        for (MissionVibeInfo const& vibe : VibeInfos)
+        for (const MissionVibeInfo& vibe : VibeInfos)
         {
-            char const* nameB = vibe.ObjectB.Length != 0 ? vibe.ObjectB.Data : "empty";
-            char const* nameA = vibe.ObjectA.Length != 0 ? vibe.ObjectA.Data : "empty";
+            const char* nameB = vibe.ObjectB.Length != 0 ? vibe.ObjectB.Data : "empty";
+            const char* nameA = vibe.ObjectA.Length != 0 ? vibe.ObjectA.Data : "empty";
             std::fprintf(file, "vibe = %s, %s, %u, %u, %f\n", nameA, nameB,
                          (unsigned int)vibe.RepA,
                          (unsigned int)vibe.RepB,
@@ -599,7 +599,7 @@ void CMissionObject::SaveMission(FILE* file)
 // Retail: 0x06f11f70
 void CMissionObject::SaveRandEncs(FILE* file)
 {
-    for (MissionRandEnc const& encounter : RandEncs)
+    for (const MissionRandEnc& encounter : RandEncs)
     {
         std::fprintf(file, "[RandomEncounter]\n");
         std::fprintf(file, "nickname = %s\n", encounter.Nickname.Data);
@@ -627,7 +627,7 @@ namespace
         *out = read;
     }
 
-    bool IsEndMarker(char const* value)
+    bool IsEndMarker(const char* value)
     {
         FixedString<0x40> text;
         text = value;
@@ -693,7 +693,7 @@ void CMissionObject::LoadSavedShip(INIReader* reader, std::vector<CMissionShip>&
 
 void CMissionObject::LoadSavedEncounter(INIReader* reader, MissionDirectiveList& objectiveList)
 {
-    unsigned int const MAX_ENTRIES_PER_LINE = 32;
+    const unsigned int MAX_ENTRIES_PER_LINE = 32;
     MissionRandEncRespawn record;
     while (reader->ReadValue())
     {
@@ -722,7 +722,7 @@ void CMissionObject::LoadSavedEncounter(INIReader* reader, MissionDirectiveList&
                 unsigned int classID = (unsigned int)reader->GetValueInt(index);
                 AppendUnique(&classes, classID);
             }
-            RandEncShipChoice const choice{classes, 1.0f};
+            const RandEncShipChoice choice{classes, 1.0f};
             record.Choices.push_back(choice);
         }
         else if (reader->IsValue("names"))
@@ -809,8 +809,8 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
             {
                 if (!reader->IsValue("invulnerable"))
                     continue;
-                bool const playerCanDamage = reader->GetValueBool(2);
-                float const maxHPLoss = reader->GetValueFloat(1);
+                const bool playerCanDamage = reader->GetValueBool(2);
+                const float maxHPLoss = reader->GetValueFloat(1);
                 MissionInvulnerable row;
                 row.Nickname = reader->GetIndexedValue(0);
                 row.MaxHPLoss = maxHPLoss;
@@ -860,12 +860,12 @@ void CMissionObject::LoadRandEncsSave(INIReader* reader)
         {
             if (_stricmp(nickname, "RandomMission") != 0)
                 continue;
-            char const* type = reader->GetValueString(0);
+            const char* type = reader->GetValueString(0);
             MissionRandEnc record;
             record.Nickname = nickname;
             // Case-sensitive, unlike LoadMission.
-            char const* paramsName = nullptr;
-            char const* populatorName = nullptr;
+            const char* paramsName = nullptr;
+            const char* populatorName = nullptr;
             if (std::strcmp(type, "TL_Attack") == 0)
             {
                 paramsName = "TLParams";

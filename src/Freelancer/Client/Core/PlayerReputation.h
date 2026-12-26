@@ -12,7 +12,7 @@
 void RequestPlayerReputations();
 
 // table has count entries. Does nothing in single player.
-void StorePlayerReputations(Reputation::Relation const* table, int count);
+void StorePlayerReputations(const Reputation::Relation* table, int count);
 
 // For the next character.
 void ForgetPlayerReputations();

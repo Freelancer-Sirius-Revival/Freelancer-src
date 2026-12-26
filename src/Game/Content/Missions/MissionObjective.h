@@ -37,7 +37,7 @@ class CMissionObjective
 {
 public:
     explicit CMissionObjective(CMissionObject* mission);
-    CMissionObjective(CMissionObjective const& other) = default;
+    CMissionObjective(const CMissionObjective& other) = default;
     virtual ~CMissionObjective();
     // Reads values 1 and on of the "type" key.
     virtual void Parse(INIReader* reader) = 0;
@@ -49,16 +49,16 @@ public:
     virtual CMissionObjective* Clone() = 0;
     // Two objectives are the same when their type and description match; the state flags are
     // ignored.
-    virtual bool IsSame(CMissionObjective const* other) const;
+    virtual bool IsSame(const CMissionObjective* other) const;
 
 protected:
     // Shared by types 5 and 6. The position is read and written in the order z, y, x.
     void ParseType56(INIReader* reader, int& repInstance, unsigned int& systemID,
                      FmtStr::NavMarker& marker);
     void SaveType56(FILE* file, int repInstance, unsigned int systemID,
-                    FmtStr::NavMarker const& marker) const;
-    void BuildType56(int const& repInstance, unsigned int const& systemID,
-                     FmtStr::NavMarker const& marker);
+                    const FmtStr::NavMarker& marker) const;
+    void BuildType56(const int& repInstance, const unsigned int& systemID,
+                     const FmtStr::NavMarker& marker);
 
 public:
     bool Hidden;                                         // SendObjectives skips the objective
@@ -99,7 +99,7 @@ public:
     MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
-    void SetMarker(unsigned int systemID, int textIDs, Vector const& position)
+    void SetMarker(unsigned int systemID, int textIDs, const Vector& position)
     {
         m_Marker.SystemID = systemID;
         m_Marker.TextIDs = textIDs;
@@ -133,7 +133,7 @@ public:
     MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
-    FixedString<0x30> const& GetLabel() const { return m_Label; }
+    const FixedString<0x30>& GetLabel() const { return m_Label; }
 
 private:
     FixedString<0x30> m_Label;
@@ -152,9 +152,9 @@ public:
     CMissionObjective* Clone() override;
 
     void FillPath(int repInstance, unsigned int gotoSystemID, unsigned int currentSystemID,
-                  Vector const& point);
+                  const Vector& point);
 
-    FmtStr::NavMarker const& GetMarker() const { return m_Marker; }
+    const FmtStr::NavMarker& GetMarker() const { return m_Marker; }
 
 private:
     int m_RepInstance;                                      // -1 for none
@@ -190,7 +190,7 @@ public:
     MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
-    void SetText(FmtStr const& value) { m_Text = value; }
+    void SetText(const FmtStr& value) { m_Text = value; }
 
 private:
     FmtStr m_Text;
@@ -214,13 +214,13 @@ public:
 // True when *out is set. A type outside 1 to 8 leaves *out as it is.
 bool __cdecl CreateMissionObjective(int type, CMissionObject* mission, CMissionObjective** out);
 // True when text starts with a digit or '-'.
-bool __cdecl IsNumberText(char const* text);
+bool __cdecl IsNumberText(const char* text);
 // Always true.
 bool __cdecl DeleteMissionObjective(CMissionObjective** objective);
 
 class MissionObjectiveList;
 void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, MissionObjectiveList* list);
-void __cdecl SaveNNObjectives(FILE* file, MissionObjectiveList const* list);
+void __cdecl SaveNNObjectives(FILE* file, const MissionObjectiveList* list);
 
 // A list that owns its objectives.
 class MissionObjectiveList
@@ -228,16 +228,16 @@ class MissionObjectiveList
 public:
     MissionObjectiveList();
     ~MissionObjectiveList();
-    MissionObjectiveList(MissionObjectiveList const& other);
+    MissionObjectiveList(const MissionObjectiveList& other);
     // Replaces the objectives by clones of other's.
-    MissionObjectiveList& operator=(MissionObjectiveList const& other);
+    MissionObjectiveList& operator=(const MissionObjectiveList& other);
     void Clear();
     // Deletes [first, last).
     void EraseRange(std::list<CMissionObjective*>::iterator first,
                     std::list<CMissionObjective*>::iterator last);
     // Inserts clones of source's objectives and gives them the mission.
     void InsertClones(std::list<CMissionObjective*>::iterator where,
-                      MissionObjectiveList const* source, CMissionObject* mission);
+                      const MissionObjectiveList* source, CMissionObject* mission);
     // Null for an unknown type.
     CMissionObjective* Add(MissionObjectiveType type, CMissionObject* mission);
     void PopFront();
@@ -246,7 +246,7 @@ public:
     // Null when the list is empty.
     CMissionObjective* GetFront() const;
 
-    std::list<CMissionObjective*> const& GetObjectives() const { return m_Objectives; }
+    const std::list<CMissionObjective*>& GetObjectives() const { return m_Objectives; }
     std::list<CMissionObjective*>& GetMutableObjectives() { return m_Objectives; }
     bool IsEmpty() const { return m_Objectives.empty(); }
     void PushBack(CMissionObjective* objective) { m_Objectives.push_back(objective); }

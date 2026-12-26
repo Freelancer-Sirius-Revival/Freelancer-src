@@ -29,12 +29,12 @@ namespace
     constexpr double PREF_DESKTOP_ASPECT_TOLERANCE = 0.01;
 
     // The resolutions that the original lists.
-    int const PREF_CLASSIC_RESOLUTIONS[][2] = {
+    const int PREF_CLASSIC_RESOLUTIONS[][2] = {
         {800, 600}, {1024, 768}, {1152, 864}, {1280, 960}, {1600, 1200}};
 
-    bool HasResolution(std::vector<PrefVideoMode> const& list, int width, int height)
+    bool HasResolution(const std::vector<PrefVideoMode>& list, int width, int height)
     {
-        for (PrefVideoMode const& mode : list)
+        for (const PrefVideoMode& mode : list)
         {
             if (mode.Width == width && mode.Height == height)
                 return true;
@@ -73,7 +73,7 @@ namespace
             desktopWidth * 3 < desktopHeight * 4)
             return modes;
 
-        double const desktopAspect = (double)desktopWidth / desktopHeight;
+        const double desktopAspect = (double)desktopWidth / desktopHeight;
         unsigned int count = 0;
         DALib::g_Pipeline->GetDisplayModeCount(&count);
         for (unsigned int index = 0; index < count; ++index)
@@ -83,7 +83,7 @@ namespace
                 continue;
             if (mode.Width < MIN_MODE_WIDTH || mode.Height < MIN_MODE_HEIGHT)
                 continue;
-            double const aspect = (double)mode.Width / mode.Height;
+            const double aspect = (double)mode.Width / mode.Height;
             if (fabs(aspect / desktopAspect - 1.0) > PREF_DESKTOP_ASPECT_TOLERANCE)
                 continue;
             if (windowed && !FitsWorkArea(mode.Width, mode.Height))
@@ -92,22 +92,22 @@ namespace
                 AddResolution(modes, mode.Width, mode.Height);
         }
         std::sort(modes.begin(), modes.end(),
-                  [](PrefVideoMode const& a, PrefVideoMode const& b)
+                  [](const PrefVideoMode& a, const PrefVideoMode& b)
                   { return a.Width != b.Width ? a.Width < b.Width : a.Height < b.Height; });
         return modes;
     }
 
     // Drops the smallest modes of desktopShape until the list fits.
-    std::vector<PrefVideoMode> MergeModes(std::vector<PrefVideoMode> const& desktopShape,
-                                          std::vector<PrefVideoMode> const& extra)
+    std::vector<PrefVideoMode> MergeModes(const std::vector<PrefVideoMode>& desktopShape,
+                                          const std::vector<PrefVideoMode>& extra)
     {
-        size_t const cap = (size_t)PREF_VIDEO_RESOLUTION_COUNT;
+        const size_t cap = (size_t)PREF_VIDEO_RESOLUTION_COUNT;
         size_t keep = desktopShape.size() < cap ? desktopShape.size() : cap;
         std::vector<PrefVideoMode> list;
         for (;;)
         {
             list.assign(desktopShape.end() - (ptrdiff_t)keep, desktopShape.end());
-            for (PrefVideoMode const& mode : extra)
+            for (const PrefVideoMode& mode : extra)
             {
                 if (!HasResolution(list, mode.Width, mode.Height))
                     list.push_back(mode);
@@ -122,8 +122,8 @@ namespace
 
 void BuildWidescreenModeTable(PrefVideoMode* modes)
 {
-    bool const windowed = g_Display.Fullscreen == 0;
-    bool const borderless = RenderMgrIsBorderless();
+    const bool windowed = g_Display.Fullscreen == 0;
+    const bool borderless = RenderMgrIsBorderless();
 
     std::vector<PrefVideoMode> desktopShape;
     if (!borderless)
@@ -132,8 +132,8 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
     std::vector<PrefVideoMode> extra;
     for (int index = 0; index < (int)_countof(PREF_CLASSIC_RESOLUTIONS) && !borderless; ++index)
     {
-        int const width = PREF_CLASSIC_RESOLUTIONS[index][0];
-        int const height = PREF_CLASSIC_RESOLUTIONS[index][1];
+        const int width = PREF_CLASSIC_RESOLUTIONS[index][0];
+        const int height = PREF_CLASSIC_RESOLUTIONS[index][1];
         if (windowed && !FitsWorkArea(width, height))
             continue;
         AddResolution(extra, width, height);
@@ -142,11 +142,11 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
         !HasResolution(extra, g_Display.Width, g_Display.Height))
         AddResolution(extra, g_Display.Width, g_Display.Height);
 
-    std::vector<PrefVideoMode> const list = MergeModes(desktopShape, extra);
+    const std::vector<PrefVideoMode> list = MergeModes(desktopShape, extra);
 
     unsigned long videoMemory = 0;
     DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &videoMemory);
-    bool const has32 = (videoMemory >> BYTES_TO_MB_SHIFT) >= MIN_32_BIT_VIDEO_MEMORY_MB;
+    const bool has32 = (videoMemory >> BYTES_TO_MB_SHIFT) >= MIN_32_BIT_VIDEO_MEMORY_MB;
 
     for (int index = 0; index < PREF_VIDEO_RESOLUTION_COUNT; ++index)
     {
@@ -166,7 +166,7 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
         low.Width = high.Width;
         low.Height = high.Height;
         low.Bpp = 16;
-        bool const running16 = g_Display.ColorBpp == 16 && low.Width == g_Display.Width &&
+        const bool running16 = g_Display.ColorBpp == 16 && low.Width == g_Display.Width &&
                                 low.Height == g_Display.Height;
         if (has32 && !running16)
         {

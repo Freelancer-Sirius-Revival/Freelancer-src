@@ -27,7 +27,7 @@ namespace
     constexpr double PARALLEL_DOT_LIMIT = 0.98;
 } // namespace
 
-void CsysFromPosOrient(Csys& out, Vector const& pos, Matrix const& orient)
+void CsysFromPosOrient(Csys& out, const Vector& pos, const Matrix& orient)
 {
     out.Init(pos, orient);
 }
@@ -42,7 +42,7 @@ void Csys::SetIdentity()
     MatrixSetIdentity(Orient);
 }
 
-void Csys::Init(Vector const& newPos, Matrix const& newOrient)
+void Csys::Init(const Vector& newPos, const Matrix& newOrient)
 {
     Pos = newPos;
     Orient = newOrient;
@@ -56,26 +56,26 @@ Transform Csys::GetTransform() const
     return out;
 }
 
-void Csys::SetTransform(Transform const& xform)
+void Csys::SetTransform(const Transform& xform)
 {
     Pos = xform.translation;
     Orient = xform.rotation;
 }
 
 // Retail: 0x06307490
-Vector Csys::TransFromFrame(Vector const& local) const
+Vector Csys::TransFromFrame(const Vector& local) const
 {
     return RotateVector(Orient, local) + Pos;
 }
 
 // Retail: 0x06307500
-Matrix Csys::TransFromFrame(Matrix const& local) const
+Matrix Csys::TransFromFrame(const Matrix& local) const
 {
     return MultiplyMatrices(Orient, local);
 }
 
 // Retail: 0x06307550
-Csys Csys::TransFromFrame(Csys const& local) const
+Csys Csys::TransFromFrame(const Csys& local) const
 {
     Csys out;
     out.Pos = TransFromFrame(local.Pos);
@@ -84,19 +84,19 @@ Csys Csys::TransFromFrame(Csys const& local) const
 }
 
 // Retail: 0x06307610
-Vector Csys::TransToFrame(Vector const& world) const
+Vector Csys::TransToFrame(const Vector& world) const
 {
     return InverseRotateVector(Orient, world - Pos);
 }
 
 // Retail: 0x06307680
-Matrix Csys::TransToFrame(Matrix const& world) const
+Matrix Csys::TransToFrame(const Matrix& world) const
 {
     return MultiplyMatrices(Transpose(Orient), world);
 }
 
 // Retail: 0x06307710
-Csys Csys::TransToFrame(Csys const& world) const
+Csys Csys::TransToFrame(const Csys& world) const
 {
     Csys out;
     out.Pos = TransToFrame(world.Pos);
@@ -107,7 +107,7 @@ Csys Csys::TransToFrame(Csys const& world) const
 // Retail: 0x063079b0
 Csys Csys::GetInverse() const
 {
-    Vector const back = InverseRotateVector(Orient, Pos);
+    const Vector back = InverseRotateVector(Orient, Pos);
     Csys out;
     out.Pos = -back;
     out.Orient = Transpose(Orient);
@@ -121,7 +121,7 @@ Csys __cdecl CsysIdentity()
     return out;
 }
 
-Csys __cdecl CsysInit(Vector const& pos, Matrix const& orient)
+Csys __cdecl CsysInit(const Vector& pos, const Matrix& orient)
 {
     Csys out;
     out.Init(pos, orient);
@@ -129,14 +129,14 @@ Csys __cdecl CsysInit(Vector const& pos, Matrix const& orient)
 }
 
 // Retail: 0x06307a80
-Csys __cdecl operator*(Csys const& left, Csys const& right)
+Csys __cdecl operator*(const Csys& left, const Csys& right)
 {
     return left.TransFromFrame(right);
 }
 
 // A direction that is too short gives the look (1, 0, 0). The rounding reaches the physics.
 // Retail: 0x063038b0
-Matrix __cdecl LookMatrix(Vector const& direction)
+Matrix __cdecl LookMatrix(const Vector& direction)
 {
     Matrix out;
 
@@ -198,7 +198,7 @@ Matrix __cdecl LookMatrix(Vector const& direction)
 
 // The negative z axis points along direction, and y is up.
 // Retail: 0x06303a60
-Matrix __cdecl LookMatrixYup(Vector const& direction)
+Matrix __cdecl LookMatrixYup(const Vector& direction)
 {
     // The rounding reaches the physics.
     Matrix out;
@@ -264,7 +264,7 @@ Matrix __cdecl LookMatrixYup(Vector const& direction)
 
 // In degrees. The result is Rz * Ry * Rx.
 // Retail: 0x06304230
-Matrix __cdecl EulerMatrix(Vector const& anglesDegrees)
+Matrix __cdecl EulerMatrix(const Vector& anglesDegrees)
 {
     // Client and server must get the same orientation, so this rounding stays.
     const float pitch = anglesDegrees.x * DEGREES_TO_RADIANS_FLOAT;
@@ -297,7 +297,7 @@ Matrix __cdecl EulerMatrix(Vector const& anglesDegrees)
 
 // In degrees. The result is Ry * Rx * Rz, without angles of 0.01 or less.
 // Retail: 0x06303fe0
-Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
+Matrix __cdecl RotateMatrix(const Vector& anglesDegrees)
 {
     // The x axis rounds differently from the other two.
     static const double ANGLE_EPSILON = 0.01;      // degrees
@@ -347,7 +347,7 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
 
 // The negative z axis points at target. At distance 0 the rotation stays.
 // Retail: 0x06303c10
-Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
+Matrix __cdecl GetDirectionMatrix(const Transform& xform, const Vector& target)
 {
     Matrix base = xform.rotation;
 
@@ -433,7 +433,7 @@ Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector const& target)
 }
 
 // Retail: 0x062d3af0
-Vector __cdecl MatrixColumn2(Matrix const& m)
+Vector __cdecl MatrixColumn2(const Matrix& m)
 {
     // The forward direction of an object is the negative of this.
     Vector out;
@@ -444,7 +444,7 @@ Vector __cdecl MatrixColumn2(Matrix const& m)
 }
 
 // Retail: 0x062e0480
-Vector __cdecl MatrixColumn0(Matrix const& m)
+Vector __cdecl MatrixColumn0(const Matrix& m)
 {
     Vector out;
     out.x = m.e[0][0];
@@ -454,7 +454,7 @@ Vector __cdecl MatrixColumn0(Matrix const& m)
 }
 
 // Retail: 0x062e04a0
-Vector __cdecl MatrixColumn1(Matrix const& m)
+Vector __cdecl MatrixColumn1(const Matrix& m)
 {
     Vector out;
     out.x = m.e[0][1];
@@ -464,7 +464,7 @@ Vector __cdecl MatrixColumn1(Matrix const& m)
 }
 
 // Retail: 0x062e3710
-void __cdecl MatrixSetColumn2(Matrix& m, Vector const& src)
+void __cdecl MatrixSetColumn2(Matrix& m, const Vector& src)
 {
     m.e[0][2] = src.x;
     m.e[1][2] = src.y;
@@ -474,7 +474,7 @@ void __cdecl MatrixSetColumn2(Matrix& m, Vector const& src)
 // Retail: 0x06307900
 Csys __cdecl DALibEngineGetCsys(long handle)
 {
-    Transform const* const xform =
+    const Transform* const xform =
         DALib::g_Engine->GetInstanceTransform(handle);
 
     Csys out;
@@ -485,12 +485,12 @@ Csys __cdecl DALibEngineGetCsys(long handle)
 
 // The largest difference between two values.
 // Retail: 0x06307cc0
-float __cdecl CsysError(Csys const& a, Csys const& b)
+float __cdecl CsysError(const Csys& a, const Csys& b)
 {
     float error = 0.0f;
-    float const deltaX = fabs(a.Pos.x - b.Pos.x);
-    float const deltaY = fabs(a.Pos.y - b.Pos.y);
-    float const deltaZ = fabs(a.Pos.z - b.Pos.z);
+    const float deltaX = fabs(a.Pos.x - b.Pos.x);
+    const float deltaY = fabs(a.Pos.y - b.Pos.y);
+    const float deltaZ = fabs(a.Pos.z - b.Pos.z);
 
     if (error < deltaX) error = deltaX;
     if (error < deltaY) error = deltaY;
@@ -502,7 +502,7 @@ float __cdecl CsysError(Csys const& a, Csys const& b)
         unsigned col = 0;
         for (; col < 3; ++col)
         {
-            float const delta = fabs(a.Orient.e[row][col] - b.Orient.e[row][col]);
+            const float delta = fabs(a.Orient.e[row][col] - b.Orient.e[row][col]);
             if (error < delta) error = delta;
         }
     }
@@ -513,27 +513,27 @@ float __cdecl CsysError(Csys const& a, Csys const& b)
 // Retail: 0x06307b40
 Csys __cdecl CsysInterpolate(Csys a, Csys b, float t)
 {
-    double const dx = (double)b.Pos.x - (double)a.Pos.x;
-    double const dy = (double)b.Pos.y - (double)a.Pos.y;
-    float const dzF = (float)((double)b.Pos.z - (double)a.Pos.z);
-    float const dxTF = (float)(dx * (double)t);
-    double const dyT = dy * (double)t;
-    double const dzT = (double)dzF * (double)t;
+    const double dx = (double)b.Pos.x - (double)a.Pos.x;
+    const double dy = (double)b.Pos.y - (double)a.Pos.y;
+    const float dzF = (float)((double)b.Pos.z - (double)a.Pos.z);
+    const float dxTF = (float)(dx * (double)t);
+    const double dyT = dy * (double)t;
+    const double dzT = (double)dzF * (double)t;
 
     Csys result;
     result.Pos.x = (float)((double)dxTF + (double)a.Pos.x);
     result.Pos.y = (float)(dyT + (double)a.Pos.y);
     result.Pos.z = (float)(dzT + (double)a.Pos.z);
 
-    Quaternion const quatB = MatrixToQuaternion(b.Orient);
-    Quaternion const quatA = MatrixToQuaternion(a.Orient);
-    Quaternion const quatOut = BlendQuaternions(quatA, quatB, t);
+    const Quaternion quatB = MatrixToQuaternion(b.Orient);
+    const Quaternion quatA = MatrixToQuaternion(a.Orient);
+    const Quaternion quatOut = BlendQuaternions(quatA, quatB, t);
     result.Orient = QuaternionToMatrix(quatOut);
     return result;
 }
 
 // Retail: 0x06307960
-void __cdecl DALibEngineSetCsys(long handle, Csys const& csys)
+void __cdecl DALibEngineSetCsys(long handle, const Csys& csys)
 {
     Transform xform = csys.GetTransform();
     DALib::g_Engine->SetInstanceMatrix(handle, &xform);

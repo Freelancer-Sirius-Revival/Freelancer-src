@@ -31,7 +31,7 @@ namespace
 } // namespace
 
 // Retail: 0x0627bc60
-char const* __cdecl ThornGetUserString(IScriptEngine* engine, int index, char const* key)
+const char* __cdecl ThornGetUserString(IScriptEngine* engine, int index, const char* key)
 {
     const int entityIndex = engine->GetEntityHandle(index);
     char* out = nullptr;
@@ -42,9 +42,9 @@ char const* __cdecl ThornGetUserString(IScriptEngine* engine, int index, char co
 }
 
 // Retail: 0x0627bd00
-bool __cdecl ThornGetUserInt(IScriptEngine* engine, int index, char const* key, int* out)
+bool __cdecl ThornGetUserInt(IScriptEngine* engine, int index, const char* key, int* out)
 {
-    char const* text = ThornGetUserString(engine, index, key);
+    const char* text = ThornGetUserString(engine, index, key);
     if (text == nullptr)
         return false;
     *out = (int)MsvcrtAtoi(text);
@@ -52,9 +52,9 @@ bool __cdecl ThornGetUserInt(IScriptEngine* engine, int index, char const* key, 
 }
 
 // Retail: 0x0627bca0
-bool __cdecl ThornGetUserFloat(IScriptEngine* engine, int index, char const* key, float* out)
+bool __cdecl ThornGetUserFloat(IScriptEngine* engine, int index, const char* key, float* out)
 {
-    char const* text = ThornGetUserString(engine, index, key);
+    const char* text = ThornGetUserString(engine, index, key);
     if (text == nullptr)
         return false;
     *out = (float)MsvcrtAtof(text);
@@ -62,9 +62,9 @@ bool __cdecl ThornGetUserFloat(IScriptEngine* engine, int index, char const* key
 }
 
 // Retail: 0x0627bd60
-unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity)
+unsigned long __cdecl ThornGetRenderType(const ThornEntity* entity)
 {
-    unsigned char const flags = entity->UsrFlg;
+    const unsigned char flags = entity->UsrFlg;
     unsigned long result =
         (flags & USER_FLAG_STARSPHERE) != 0 ? RENDER_TYPE_STARSPHERE : RENDER_TYPE_MESH;
     if ((flags & USER_FLAG_BACKDROP) != 0)
@@ -74,7 +74,7 @@ unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity)
 
 // The engine is returned even if Load fails.
 // Retail: 0x0627b8f0
-IScriptEngine* __cdecl ThornScriptLoad(char const* path)
+IScriptEngine* __cdecl ThornScriptLoad(const char* path)
 {
     if (path == nullptr || path[0] == '\0')
     {
@@ -127,24 +127,24 @@ void __cdecl ThornScriptDestroy(IScriptEngine** engine)
 }
 
 // Retail: 0x0627ba30
-Csys __cdecl ThornScriptGetCsys(IScriptEngine* engine, char const* actorName)
+Csys __cdecl ThornScriptGetCsys(IScriptEngine* engine, const char* actorName)
 {
     Csys out;
     out.SetIdentity();
     if (engine == nullptr)
         return out;
 
-    int const count = (int)engine->GetEntityCount();
+    const int count = (int)engine->GetEntityCount();
     for (int index = 0; index < count; ++index)
     {
-        ThornEntity const* const entity = static_cast<ThornEntity const*>(engine->GetEntityDesc(index));
+        const ThornEntity* const entity = static_cast<const ThornEntity*>(engine->GetEntityDesc(index));
         if (entity == nullptr || entity->Type != THORN_ENTITY_DEFORMABLE)
             continue;
 
-        float const floorHeight = entity->FloorHeight;
-        int const entityIndex = engine->GetEntityHandle(index);
+        const float floorHeight = entity->FloorHeight;
+        const int entityIndex = engine->GetEntityHandle(index);
         char* value = nullptr;
-        char const* actor = nullptr;
+        const char* actor = nullptr;
         if (engine->GetUserProp(entityIndex, "actor", &value) == GR_OK)
             actor = value;
 
@@ -156,7 +156,7 @@ Csys __cdecl ThornScriptGetCsys(IScriptEngine* engine, char const* actorName)
         if (!match)
             continue;
 
-        Vector const position = {entity->Pos.x, floorHeight, entity->Pos.z};
+        const Vector position = {entity->Pos.x, floorHeight, entity->Pos.z};
         CsysFromPosOrient(out, position, entity->Orient);
         return out;
     }

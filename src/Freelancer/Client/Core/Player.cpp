@@ -91,7 +91,7 @@ namespace
     std::map<unsigned, unsigned char> s_PlayerVisitMap;
 
     // Accessories past the count of source keep their old values.
-    void CopyCostume(Costume& out, Costume const& source)
+    void CopyCostume(Costume& out, const Costume& source)
     {
         out.CopyFrom(&source);
     }
@@ -124,7 +124,7 @@ unsigned GetPlayerCollisionRevision()
 
 // An item that moves to another hardpoint is removed and added again.
 // Retail: 0x004c43d0
-bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int count,
+bool ModifyPlayerEquip(unsigned short id, const CacheString* hardpoint, int count,
                              float health, unsigned char equipped)
 {
     EquipDesc* const item = s_PlayerEquipDescList.FindEquipmentItem(id);
@@ -141,12 +141,12 @@ bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int coun
     }
 
     EquipDesc moved(*item);
-    int const removed = s_PlayerEquipDescList.RemoveEquipmentItem(id, REMOVE_WHOLE_STACK);
+    const int removed = s_PlayerEquipDescList.RemoveEquipmentItem(id, REMOVE_WHOLE_STACK);
     moved.SetHardpoint(*hardpoint);
     moved.SetCount(count);
     moved.SetStatus(health);
     moved.SetEquipped(equipped);
-    int const added = s_PlayerEquipDescList.AddEquipmentItem(moved, ArchIsCombinable(moved.ArchID));
+    const int added = s_PlayerEquipDescList.AddEquipmentItem(moved, ArchIsCombinable(moved.ArchID));
 
     CObjectShip* const ship = GFObjectShip();
     if (ship == nullptr)
@@ -175,10 +175,10 @@ EquipDesc* FindPlayerNonMissionEquip(unsigned archID)
 }
 
 // Retail: 0x004c4170
-void AddPlayerEquip(EquipDesc const* desc)
+void AddPlayerEquip(const EquipDesc* desc)
 {
     ++s_EquipListGeneration;
-    int const added = s_PlayerEquipDescList.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
+    const int added = s_PlayerEquipDescList.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
     CObjectShip* const ship = GFObjectShip();
     if (ship != nullptr)
     {
@@ -191,12 +191,12 @@ void AddPlayerEquip(EquipDesc const* desc)
 // Retail: 0x004c4320
 bool RemovePlayerEquip(unsigned short id, int count)
 {
-    EquipDesc const* const item = s_PlayerEquipDescList.FindEquipmentItem(id);
+    const EquipDesc* const item = s_PlayerEquipDescList.FindEquipmentItem(id);
     if (item == nullptr)
         return false;
-    EquipDesc const removed(*item);
+    const EquipDesc removed(*item);
     ++s_EquipListGeneration;
-    int const removedIndex = s_PlayerEquipDescList.RemoveEquipmentItem(id, count);
+    const int removedIndex = s_PlayerEquipDescList.RemoveEquipmentItem(id, count);
     CObjectShip* const ship = GFObjectShip();
     if (ship != nullptr)
     {
@@ -214,13 +214,13 @@ bool IsPlayerDocked()
 }
 
 // Retail: 0x004c4040
-void ReqPlayerEquipment(EquipDescList const* list)
+void ReqPlayerEquipment(const EquipDescList* list)
 {
     g_Server->ReqEquipment(*list, GetPlayerConnectionID());
 }
 
 // Retail: 0x004c4540
-bool ReqModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int count,
+bool ReqModifyPlayerEquip(unsigned short id, const CacheString* hardpoint, int count,
                                 float health, unsigned char equipped)
 {
     g_Server->ReqModifyItem(id, hardpoint->Value, count, health, equipped,
@@ -241,7 +241,7 @@ void ReqPlayerHullStatus(float health)
 }
 
 // Retail: 0x004c3f10
-void ReqPlayerCollisionGroups(std::list<CollisionGroupDesc> const* groups)
+void ReqPlayerCollisionGroups(const std::list<CollisionGroupDesc>* groups)
 {
     g_Server->ReqCollisionGroups(*groups, GetPlayerConnectionID());
 }
@@ -265,7 +265,7 @@ void ReqPlayerGainCash(int amount)
 }
 
 // Retail: 0x004c41d0
-void ReqAddPlayerItemOnHardpoint(unsigned archID, CacheString const* hardpoint, float health)
+void ReqAddPlayerItemOnHardpoint(unsigned archID, const CacheString* hardpoint, float health)
 {
     g_Server->ReqAddItem(archID, hardpoint->Value, 1, health, true, GetPlayerConnectionID());
 }
@@ -298,7 +298,7 @@ std::list<CollisionGroupDesc>& GetPlayerCollisionGroupList()
 }
 
 // Retail: 0x004c3de0
-unsigned const* GetPlayerComCostumeParts()
+const unsigned* GetPlayerComCostumeParts()
 {
     return s_PlayerCostumes.Com.PartIDs;
 }
@@ -308,7 +308,7 @@ int GetPlayerComCostumeAccessoryCount()
     return (int)s_PlayerCostumes.Com.AccessoryCount;
 }
 
-unsigned const* GetPlayerComCostumeAccessories()
+const unsigned* GetPlayerComCostumeAccessories()
 {
     return s_PlayerCostumes.Com.AccessoryIDs;
 }
@@ -382,7 +382,7 @@ void SetPlayerShipArchetypeID(unsigned shipArchID)
         return;
 
     // An unknown ship archetype keeps the current ship.
-    Archetype::CShipArchetype const* shipArch = nullptr;
+    const Archetype::CShipArchetype* shipArch = nullptr;
     if (IsSetID(shipArchID))
     {
         shipArch = Archetype::GetShip(shipArchID);
@@ -408,7 +408,7 @@ void SetPlayerShipArchetypeID(unsigned shipArchID)
 }
 
 // Retail: 0x004c4070
-void SyncPlayerEquipDescList(EquipDescList const& source)
+void SyncPlayerEquipDescList(const EquipDescList& source)
 {
     s_PlayerEquipDescList.Clear();
     if (&source != &s_PlayerEquipDescList)
@@ -417,7 +417,7 @@ void SyncPlayerEquipDescList(EquipDescList const& source)
 }
 
 // Retail: 0x004c3f30
-void SyncPlayerCollisionGroupList(std::list<CollisionGroupDesc> const& source)
+void SyncPlayerCollisionGroupList(const std::list<CollisionGroupDesc>& source)
 {
     if (&source != &s_PlayerCollisionGroups)
         s_PlayerCollisionGroups = source;
@@ -428,13 +428,13 @@ void SyncPlayerCollisionGroupList(std::list<CollisionGroupDesc> const& source)
 }
 
 // Retail: 0x004c3d20
-void SetPlayerBaseCostume(Costume const& source)
+void SetPlayerBaseCostume(const Costume& source)
 {
     CopyCostume(s_PlayerCostumes.Base, source);
 }
 
 // Retail: 0x004c3d80
-void SetPlayerComCostume(Costume const& source)
+void SetPlayerComCostume(const Costume& source)
 {
     CopyCostume(s_PlayerCostumes.Com, source);
 }
@@ -472,7 +472,7 @@ namespace
     // Marks the system as seen unless its data forbids it.
     void MarkPlayerSystemVisited(unsigned systemID)
     {
-        Universe::ISystem const* const system = Universe::GetSystem(systemID);
+        const Universe::ISystem* const system = Universe::GetSystem(systemID);
         if (system == nullptr)
             return;
         unsigned char flags = system->GetVisit();
@@ -497,7 +497,7 @@ void SetPlayerBaseID(unsigned baseID)
     s_PlayerBaseID = baseID;
     if (!IsSetID(baseID))
         return;
-    Universe::IBase const* const base = Universe::GetBase(baseID);
+    const Universe::IBase* const base = Universe::GetBase(baseID);
     if (base == nullptr)
     {
         g_Fdump(FDUMP_ERROR,
@@ -514,15 +514,15 @@ bool g_PlayerVisitAll = false;
 // Retail: 0x004c4da0
 unsigned char GetPlayerVisitFlags(unsigned id)
 {
-    std::map<unsigned, unsigned char>::const_iterator const it = s_PlayerVisitMap.find(id);
-    unsigned char const flags = it != s_PlayerVisitMap.end() ? it->second : 0;
+    const std::map<unsigned, unsigned char>::const_iterator it = s_PlayerVisitMap.find(id);
+    const unsigned char flags = it != s_PlayerVisitMap.end() ? it->second : 0;
     return g_PlayerVisitAll ? (unsigned char)(flags | VISIT_SHOWN) : flags;
 }
 
 // Retail: 0x004c4e00
 void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer)
 {
-    std::map<unsigned, unsigned char>::iterator const found = s_PlayerVisitMap.find(id);
+    const std::map<unsigned, unsigned char>::iterator found = s_PlayerVisitMap.find(id);
     if (found != s_PlayerVisitMap.end() && (unsigned char)(found->second & flags) == flags)
         return;
 
@@ -540,7 +540,7 @@ void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer)
 
 void MarkFactionMet(unsigned factionID)
 {
-    unsigned char const flags = GetPlayerVisitFlags(factionID);
+    const unsigned char flags = GetPlayerVisitFlags(factionID);
     if ((flags & VISIT_SHOWN) == 0)
         SetPlayerVisitFlags(factionID, (unsigned char)(flags | VISIT_SHOWN | VISIT_FACTION), true);
 }
@@ -577,31 +577,31 @@ void SetPlayerLocationID(unsigned locationID)
 }
 
 // Retail: 0x004c4a20
-float const* GetPlayerLastPosition()
+const float* GetPlayerLastPosition()
 {
     return &s_PlayerLastPosition.x;
 }
 
 // Retail: 0x004c4a30
-void SetPlayerLastPosition(float const* position)
+void SetPlayerLastPosition(const float* position)
 {
     s_PlayerLastPosition = {position[0], position[1], position[2]};
 }
 
 // Retail: 0x004c4a50
-float const* GetPlayerLastOrientation()
+const float* GetPlayerLastOrientation()
 {
     return s_PlayerLastOrientation;
 }
 
 // Retail: 0x004c4a60
-void SetPlayerLastOrientation(float const* orientation)
+void SetPlayerLastOrientation(const float* orientation)
 {
     for (int index = 0; index < (int)_countof(s_PlayerLastOrientation); ++index)
         s_PlayerLastOrientation[index] = orientation[index];
 }
 
-bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo)
+bool ApplyCharacterSelectEquipFields(const CharacterSet::CharacterInfo* charInfo)
 {
     if (charInfo == nullptr)
         return false;
@@ -633,8 +633,8 @@ bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo
     SetPlayerLocationID(charInfo->LocationID);
 
     // A longer name is cut.
-    wchar_t const* const name = charInfo->Name.c_str();
-    size_t const nameLength = wcslen(name);
+    const wchar_t* const name = charInfo->Name.c_str();
+    const size_t nameLength = wcslen(name);
     if (nameLength < _countof(s_PlayerCharacterName))
     {
         wcscpy(s_PlayerCharacterName, name);
@@ -648,7 +648,7 @@ bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo
     return true;
 }
 
-bool IsCharacterInfoPlayable(CharacterSet::CharacterInfo const* charInfo)
+bool IsCharacterInfoPlayable(const CharacterSet::CharacterInfo* charInfo)
 {
     // ApplyCharacterSelectEquipFields takes the base, the system and the ship as they are; an
     // unknown one crashes the client later.
@@ -668,14 +668,14 @@ bool IsCharacterInfoPlayable(CharacterSet::CharacterInfo const* charInfo)
 }
 
 // Retail: 0x005aa9c0
-void CharacterSelectReceiveCharacterInfo(CharacterSet const& set)
+void CharacterSelectReceiveCharacterInfo(const CharacterSet& set)
 {
     g_LoginMgr.SetCharacterInfoArrived(true);
 
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
     while (set.Characters.Traverse(node, true))
     {
-        CharacterSet::CharacterInfo const* source = node->Data;
+        const CharacterSet::CharacterInfo* source = node->Data;
         CharacterSet::CharacterInfo* copy = new CharacterSet::CharacterInfo();
         copy->ID = source->ID;
         copy->IsRestart = source->IsRestart;
@@ -711,7 +711,7 @@ wchar_t* GetPlayerCharacterName()
     return s_PlayerCharacterName;
 }
 
-void NotifyCharacterSelectComplete(ServerCharSelectVerifiedInfo const& response)
+void NotifyCharacterSelectComplete(const ServerCharSelectVerifiedInfo& response)
 {
     SetPlayerRepVibe(response.VibeHandle);
     ForgetPlayerReputations();

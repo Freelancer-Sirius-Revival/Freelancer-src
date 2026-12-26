@@ -43,7 +43,7 @@ struct SystemZone
     void SetPath(PatrolPath* path);
     PatrolPath* GetPath() const;
     // The factions of the zone and their weights.
-    WeightedVector<unsigned int> const* GetPopulationFactions() const;
+    const WeightedVector<unsigned int>* GetPopulationFactions() const;
     // 0 for a zone without population.
     float GetTradelaneAttack() const;
 
@@ -71,6 +71,6 @@ struct CSystemZoneEnumerator : public pub::System::CZoneEnumerator
     std::vector<SystemZone>* Zones;
     std::vector<ZonePathLabel>* PathLabels;
 
-    void OnZone(unsigned int const* zoneID, INIReader* reader) override;
+    void OnZone(const unsigned int* zoneID, INIReader* reader) override;
 
 };

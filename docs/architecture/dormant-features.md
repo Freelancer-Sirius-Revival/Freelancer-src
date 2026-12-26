@@ -194,7 +194,7 @@ Without a physics collision entry, the ship has no collisions and no local ray h
 [[AlchemyImpl::CFXMeshAppearance::EmitOne]] requests one mesh per particle from the mesh factory. The original factory does not pass the mesh name to the format `fx\misc\%s.3db`, so every load is `fx\misc\(null).3db` and fails, and the tube is invisible even when a mod attaches the effect. The only other stock data with a mesh appearance is the asteroid ring of the main menu (see [Unfinished features](#/guide/dormant-features?section=unfinished-features)). The decomp formats the appearance's mesh name, up to 19 characters, so `TLRtube` loads `fx\misc\TLRtube.3db`. The fix is always active.
 
 :::excerpt src/Freelancer/Client/Common/Graphics/FLFXMesh.cpp
-from: char const\* name = static_cast<char const\*>\(meshName\);
+from: const char\* name = static_cast<const char\*>\(meshName\);
 to: FXMeshPathFormat\(path, FX_MESH_PATH_FORMAT, name\);
 caption: The effect mesh factory formats the path with the appearance's mesh name.
 :::

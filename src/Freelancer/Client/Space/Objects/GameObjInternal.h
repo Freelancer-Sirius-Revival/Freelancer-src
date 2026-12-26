@@ -12,7 +12,7 @@
 #include "Network/ServerConnect.h"
 
 // False when there is no such object.
-bool FindAndConnect(CClientEquippedObj* self, CObject::Class objectClass, unsigned const& id);
+bool FindAndConnect(CClientEquippedObj* self, CObject::Class objectClass, const unsigned& id);
 
 void CreateOpenConnect(CClientEquippedObj* self, CObject::Class objectClass, Archetype::CRootArchetype* arch);
 
@@ -22,5 +22,5 @@ bool IsLocalRequest(int sourceClient);
 
 // The explosion with a reference. For an unknown one a warning names the archetype and the ini
 // key, and the result is null.
-Archetype::Explosion* AcquireExplosion(IDString const& explosionID,
-                                       Archetype::CRootArchetype const& owner, char const* key);
+Archetype::Explosion* AcquireExplosion(const IDString& explosionID,
+                                       const Archetype::CRootArchetype& owner, const char* key);

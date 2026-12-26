@@ -156,7 +156,7 @@ namespace AlchemyImpl
         return slot;
     }
 
-    PooledParticle* ParticleFromUsedLink(AppearancePool const* pool, PoolLink const* link);
+    PooledParticle* ParticleFromUsedLink(const AppearancePool* pool, const PoolLink* link);
     PooledParticle* EmitOneParticle(AppearancePool* pool, CGenericFXObjectBase* appearance, const ParticleSpawn* spawn,
                                     float age, float duration);
     double AlchemyRand01();

@@ -289,7 +289,7 @@ Genresult DACOM_API CMaterialLibrary::DeleteGroup(int groupID)
         }
         return GR_OK;
     }
-    MaterialGroup const* group = FindGroup((unsigned long)groupID);
+    const MaterialGroup* group = FindGroup((unsigned long)groupID);
     if (group == nullptr)
         return GR_GENERIC;
     for (size_t index = 0; index < group->Members.size(); ++index)
@@ -312,13 +312,13 @@ Genresult DACOM_API CMaterialLibrary::DeleteGroup(int groupID)
     return GR_OK;
 }
 
-Genresult DACOM_API CMaterialLibrary::ApplyVerifyGroup(int groupID, void const* context, float extra)
+Genresult DACOM_API CMaterialLibrary::ApplyVerifyGroup(int groupID, const void* context, float extra)
 {
     if (groupID == NO_MATERIAL_GROUP)
         return GR_GENERIC;
     if (groupID != 0)
     {
-        MaterialGroup const* group = FindGroup((unsigned long)groupID);
+        const MaterialGroup* group = FindGroup((unsigned long)groupID);
         if (group == nullptr)
             return GR_OK;
         for (size_t index = 0; index < group->Members.size(); ++index)
@@ -343,12 +343,12 @@ Genresult DACOM_API CMaterialLibrary::ResolveTexturesGroup(int groupID, float de
         return GR_GENERIC;
     if (groupID != 0)
     {
-        MaterialGroup const* group = FindGroup((unsigned long)groupID);
+        const MaterialGroup* group = FindGroup((unsigned long)groupID);
         if (group == nullptr)
             return GR_OK;
         for (size_t index = 0; index < group->Members.size(); ++index)
         {
-            CRCSlot const* slot = FindByCRC(group->Members[index]);
+            const CRCSlot* slot = FindByCRC(group->Members[index]);
             if (slot != nullptr)
                 slot->Material->ResolveTextures(delta);
         }
@@ -383,7 +383,7 @@ Genresult DACOM_API CMaterialLibrary::GetGroupName(int groupID, char* buffer, un
 {
     if (groupID == NO_MATERIAL_GROUP || groupID == 0)
         return GR_GENERIC;
-    MaterialGroup const* group = FindGroup((unsigned long)groupID);
+    const MaterialGroup* group = FindGroup((unsigned long)groupID);
     if (group == nullptr)
         return GR_GENERIC;
     if (group->Named)
@@ -543,7 +543,7 @@ Genresult DACOM_API CMaterialLibrary::GetGroupMaterialCount(unsigned long groupI
         *outCount = (int)m_CRCMap.size();
         return GR_OK;
     }
-    MaterialGroup const* group = FindGroup(groupID);
+    const MaterialGroup* group = FindGroup(groupID);
     if (group == nullptr)
         return GR_GENERIC;
     *outCount = (int)group->Members.size();
@@ -568,7 +568,7 @@ Genresult DACOM_API CMaterialLibrary::EnumGroupMaterial(unsigned long groupID, u
         it->second.Material->AddRef();
         return GR_OK;
     }
-    MaterialGroup const* group = FindGroup(groupID);
+    const MaterialGroup* group = FindGroup(groupID);
     if (group == nullptr || index >= group->Members.size())
         return GR_GENERIC;
     CRCSlot* slot = FindByCRC(group->Members[index]);

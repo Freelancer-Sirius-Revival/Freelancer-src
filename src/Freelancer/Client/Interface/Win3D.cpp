@@ -82,13 +82,13 @@ namespace
     {
         if (wheel == 0)
             return false;
-        int const lines = (wheel > 0) ? -WHEEL_SCROLL_LINES : WHEEL_SCROLL_LINES;
+        const int lines = (wheel > 0) ? -WHEEL_SCROLL_LINES : WHEEL_SCROLL_LINES;
         if (object->ClassName != nullptr && strcmp(object->ClassName, "UIScroll") == 0)
         {
             static_cast<CUIScroll*>(object)->ScrollByWheel(lines);
             return true;
         }
-        for (CWin3D const* level = object; level != nullptr; level = level->GetParent())
+        for (const CWin3D* level = object; level != nullptr; level = level->GetParent())
         {
             // A bar is at the right side of its list: of several bars, the nearest one to the right
             // of the mouse scrolls.
@@ -107,7 +107,7 @@ namespace
                 CUIScroll* const bar = static_cast<CUIScroll*>(child);
                 if (bar->IsHorizontal())
                     continue;
-                float const x = bar->GetOffsetFrom(&s_MouseRay);
+                const float x = bar->GetOffsetFrom(&s_MouseRay);
                 if (nearest == nullptr || (x >= 0.0f && (x < nearestX || nearestX < 0.0f)))
                 {
                     nearest = bar;
@@ -126,7 +126,7 @@ namespace
     // Removes the null entries of s_Registry.
     void DrainPendingRemove()
     {
-        for (std::list<CWin3D*>::iterator const element : s_PendingRemove)
+        for (const std::list<CWin3D*>::iterator element : s_PendingRemove)
             s_Registry.erase(element);
         s_PendingRemove.clear();
     }
@@ -141,8 +141,8 @@ namespace
     // Inserts object by DrawLayer, then z; equal ones keep their order.
     void InsertSorted(CWin3D** sorted, unsigned* count, CWin3D* object)
     {
-        unsigned const layer = object->DrawLayer;
-        unsigned const size = *count;
+        const unsigned layer = object->DrawLayer;
+        const unsigned size = *count;
         if (size == 0 || layer > sorted[size - 1]->DrawLayer)
         {
             if (size >= MAX_SORTED_WINDOWS)
@@ -158,7 +158,7 @@ namespace
         unsigned insertAt = 0;
         while (insertAt < size)
         {
-            CWin3D const* const other = sorted[insertAt];
+            const CWin3D* const other = sorted[insertAt];
             if (layer < other->DrawLayer)
                 break;
             if (layer == other->DrawLayer && object->Placement.translation.z < other->Placement.translation.z)
@@ -175,13 +175,13 @@ namespace
     // are drawn, updated and tested with a shifted camera.
     void DrawWidescreen(CWin3D* object)
     {
-        WidescreenHUDShiftScope const scope(WidescreenHUDShiftPixelsFor(object), true);
+        const WidescreenHUDShiftScope scope(WidescreenHUDShiftPixelsFor(object), true);
         object->Draw();
     }
 
     void UpdateWidescreen(CWin3D* object)
     {
-        WidescreenHUDShiftScope const scope(WidescreenHUDShiftPixelsFor(object), false);
+        const WidescreenHUDShiftScope scope(WidescreenHUDShiftPixelsFor(object), false);
         if (object->HasFlag(WIN3D_ACTIVE))
             object->Update();
         else
@@ -189,12 +189,12 @@ namespace
     }
 
     // ray is not valid for the shifted camera.
-    bool HitTestWidescreen(CWin3D* object, Vector const* ray)
+    bool HitTestWidescreen(CWin3D* object, const Vector* ray)
     {
-        float const shift = WidescreenHUDShiftPixelsFor(object);
+        const float shift = WidescreenHUDShiftPixelsFor(object);
         if (shift == WidescreenHUDCurrentShift())
             return object->HitTest(ray);
-        WidescreenHUDShiftScope const scope(shift, false);
+        const WidescreenHUDShiftScope scope(shift, false);
         Vector shifted;
         return object->HitTest(Win3DGetMouseRay(&shifted));
     }
@@ -208,7 +208,7 @@ namespace
 
     void MouseCallWidescreen(CWin3D* object, MouseCall call)
     {
-        WidescreenHUDShiftScope const scope(WidescreenHUDShiftPixelsFor(object), false);
+        const WidescreenHUDShiftScope scope(WidescreenHUDShiftPixelsFor(object), false);
         Vector ray;
         Win3DGetMouseRay(&ray);
         if (call == MouseCall::ENTER)
@@ -219,19 +219,19 @@ namespace
             object->MouseLeave(&ray);
     }
 
-    bool MouseEventWidescreen(CWin3D* object, Win3DMouseEvent const* event)
+    bool MouseEventWidescreen(CWin3D* object, const Win3DMouseEvent* event)
     {
-        WidescreenHUDShiftScope const scope(WidescreenHUDShiftPixelsFor(object), false);
+        const WidescreenHUDShiftScope scope(WidescreenHUDShiftPixelsFor(object), false);
         return object->MouseEvent(event);
     }
 
     bool WheelWidescreen(CWin3D* object, int wheel)
     {
-        WidescreenHUDShiftScope const scope(WidescreenHUDShiftPixelsFor(object), false);
+        const WidescreenHUDShiftScope scope(WidescreenHUDShiftPixelsFor(object), false);
         return object->MouseWheelEvent(wheel);
     }
 
-    void DrawChildrenSorted(CWin3D const* parent)
+    void DrawChildrenSorted(const CWin3D* parent)
     {
         CWin3D* sorted[MAX_SORTED_WINDOWS];
         unsigned count = 0;
@@ -292,9 +292,9 @@ CWinControl* CWin3D::AsWinControl()
 }
 
 // Retail: 0x0043d8b0
-bool CWin3D::IsDescendantOf(CWin3D const* ancestor) const
+bool CWin3D::IsDescendantOf(const CWin3D* ancestor) const
 {
-    CWin3D const* const up = m_Parent;
+    const CWin3D* const up = m_Parent;
     if (up == ancestor)
         return true;
     if (up != nullptr)
@@ -303,31 +303,31 @@ bool CWin3D::IsDescendantOf(CWin3D const* ancestor) const
 }
 
 // Retail: 0x0053f330
-bool CWin3D::HitTest(Vector const* /*Ray*/)
+bool CWin3D::HitTest(const Vector* /*Ray*/)
 {
     return false;
 }
 
 // Retail: 0x004b5020
-void CWin3D::SetPosition(Vector const* newPosition)
+void CWin3D::SetPosition(const Vector* newPosition)
 {
     Placement.translation = *newPosition;
 }
 
 // Retail: 0x0043d8e0
-bool CWin3D::IsPositionInViewport(Vector const* /*position*/)
+bool CWin3D::IsPositionInViewport(const Vector* /*position*/)
 {
     return true;
 }
 
 // Retail: 0x004b5040
-void CWin3D::SetOrientation(Matrix const* newOrientation)
+void CWin3D::SetOrientation(const Matrix* newOrientation)
 {
     Placement.rotation = *newOrientation;
 }
 
 // Retail: 0x00595f70
-void CWin3D::SetTransform(Transform const* newXform)
+void CWin3D::SetTransform(const Transform* newXform)
 {
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);
@@ -383,17 +383,17 @@ void CWin3D::Draw()
 }
 
 // Retail: 0x0053e4a0
-void CWin3D::MouseOver(Vector const* /*Ray*/)
+void CWin3D::MouseOver(const Vector* /*Ray*/)
 {
 }
 
 // Retail: 0x0053e4a0
-void CWin3D::MouseEnter(Vector const* /*Ray*/)
+void CWin3D::MouseEnter(const Vector* /*Ray*/)
 {
 }
 
 // Retail: 0x0053e4a0
-void CWin3D::MouseLeave(Vector const* /*Ray*/)
+void CWin3D::MouseLeave(const Vector* /*Ray*/)
 {
 }
 
@@ -404,7 +404,7 @@ bool CWin3D::MouseWheelEvent(int /*Value*/)
 }
 
 // Retail: 0x004b50c0
-bool CWin3D::MouseEvent(Win3DMouseEvent const* event)
+bool CWin3D::MouseEvent(const Win3DMouseEvent* event)
 {
     CWin3D* const up = m_Parent;
     if (up != nullptr)
@@ -413,7 +413,7 @@ bool CWin3D::MouseEvent(Win3DMouseEvent const* event)
 }
 
 // Retail: 0x0043d8a0
-bool CWin3D::KeyEvent(unsigned /*Key*/, unsigned char const* /*Modifiers*/)
+bool CWin3D::KeyEvent(unsigned /*Key*/, const unsigned char* /*Modifiers*/)
 {
     return false;
 }
@@ -436,7 +436,7 @@ int CWin3D::GetHitPriority() const
     return HitPriority;
 }
 
-void CWin3D::SetName(char const* newName)
+void CWin3D::SetName(const char* newName)
 {
     if (newName == nullptr)
     {
@@ -496,7 +496,7 @@ CWin3D* Win3DGetCapture()
 }
 
 // Retail: 0x0059d9c0
-CWin3D* Win3DFindByClassName(char const* className)
+CWin3D* Win3DFindByClassName(const char* className)
 {
     for (CWin3D* const object : s_Registry)
     {
@@ -509,7 +509,7 @@ CWin3D* Win3DFindByClassName(char const* className)
 }
 
 // Retail: 0x0059da10
-CWin3D* Win3DFindByName(char const* name)
+CWin3D* Win3DFindByName(const char* name)
 {
     for (CWin3D* const object : s_Registry)
     {
@@ -542,7 +542,7 @@ Vector* Win3DGetMouseRay(Vector* out)
 
 void Win3DCursorRay(Vector* ray)
 {
-    CSpaceCamera const* const cam = Win3DGetCamera();
+    const CSpaceCamera* const cam = Win3DGetCamera();
     int cursorX = 0;
     int cursorY = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
@@ -558,7 +558,7 @@ void Win3DCursorRay(Vector* ray)
 
 void Win3DCursorRayFromNearPlane(Vector* ray)
 {
-    CSpaceCamera const* const cam = Win3DGetCamera();
+    const CSpaceCamera* const cam = Win3DGetCamera();
     int cursorX = 0;
     int cursorY = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
@@ -613,7 +613,7 @@ bool CWin3D::Unregister(CWin3D* object)
     if (s_Hover == object)
         s_Hover = nullptr;
 
-    auto const element = std::find(s_Registry.begin(), s_Registry.end(), object);
+    const auto element = std::find(s_Registry.begin(), s_Registry.end(), object);
     if (element == s_Registry.end())
         return false;
 
@@ -684,19 +684,19 @@ void LinkTree<T>::AppendChild(T* child)
 template struct LinkTree<CWin3D>;
 
 // Retail: 0x0059dfd0
-bool Win3DDispatchKey(HUDCmdRecord const* record)
+bool Win3DDispatchKey(const HUDCmdRecord* record)
 {
     unsigned char modifiers = 0;
-    bool const keyDown = record->KeyDown;
+    const bool keyDown = record->KeyDown;
     modifiers = (unsigned char)(modifiers | (keyDown ? WIN3D_KEY_PRESSED : WIN3D_KEY_RELEASED));
-    unsigned const modifierMask = record->Modifiers;
+    const unsigned modifierMask = record->Modifiers;
     if ((modifierMask & RECORD_SHIFT_BITS) != 0)
         modifiers = (unsigned char)(modifiers | WIN3D_KEY_SHIFT);
     if ((modifierMask & RECORD_CONTROL_BITS) != 0)
         modifiers = (unsigned char)(modifiers | WIN3D_KEY_CONTROL);
     if ((modifierMask & RECORD_ALT_BITS) != 0)
         modifiers = (unsigned char)(modifiers | WIN3D_KEY_ALT);
-    unsigned const key = record->Key;
+    const unsigned key = record->Key;
 
     if (s_KeyFocus != nullptr)
         return s_KeyFocus->KeyEvent(key, &modifiers);
@@ -715,9 +715,9 @@ bool Win3DDispatchKey(HUDCmdRecord const* record)
 
 namespace
 {
-    bool IsVisibleWithParents(CWin3D const* object)
+    bool IsVisibleWithParents(const CWin3D* object)
     {
-        for (CWin3D const* walk = object; walk != nullptr; walk = walk->GetParent())
+        for (const CWin3D* walk = object; walk != nullptr; walk = walk->GetParent())
         {
             if (!walk->HasFlag(WIN3D_VISIBLE))
                 return false;
@@ -726,12 +726,12 @@ namespace
     }
 
     // Its own hit priority, or the number of objects from it up to the root.
-    int GetPickDepth(CWin3D const* object)
+    int GetPickDepth(const CWin3D* object)
     {
         int depth = object->GetHitPriority();
         if (depth == 0)
         {
-            for (CWin3D const* walk = object; walk != nullptr; walk = walk->GetParent())
+            for (const CWin3D* walk = object; walk != nullptr; walk = walk->GetParent())
                 ++depth;
         }
         return depth;
@@ -739,7 +739,7 @@ namespace
 
     // Of two objects under the mouse the deeper one is picked, at the same depth the nearer one.
     // capture limits the search to an object and its descendants, unless it is null.
-    CWin3D* PickObject(CWin3D const* capture, Vector const* ray)
+    CWin3D* PickObject(const CWin3D* capture, const Vector* ray)
     {
         CWin3D* best = nullptr;
         int bestDepth = -1;
@@ -753,7 +753,7 @@ namespace
             if (capture != nullptr && object != capture && !object->IsDescendantOf(capture))
                 continue;
 
-            int const depth = GetPickDepth(object);
+            const int depth = GetPickDepth(object);
             if (depth < bestDepth)
                 continue;
             if (depth == bestDepth &&
@@ -770,13 +770,13 @@ namespace
 } // namespace
 
 // Retail: 0x0059dd80
-CWin3D* Win3DPick(Vector const* ray)
+CWin3D* Win3DPick(const Vector* ray)
 {
     return PickObject(nullptr, ray);
 }
 
 // Retail: 0x0059de50
-CWin3D* Win3DPickWithin(CWin3D const* capture, Vector const* ray)
+CWin3D* Win3DPickWithin(const CWin3D* capture, const Vector* ray)
 {
     return PickObject(capture, ray);
 }
@@ -815,7 +815,7 @@ void Win3DSetHover(CWin3D* object)
 void Win3DUpdateAll(double deltaSeconds)
 {
     // Decomp-only: a modal dialog can run a frame from within a shifted MouseEvent.
-    WidescreenHUDShiftScope const baseScope(0.0f, false);
+    const WidescreenHUDShiftScope baseScope(0.0f, false);
     NNUIPulseAdvance(deltaSeconds);
     NNToolTipTickGlobal(deltaSeconds);
     NNRolloverTickGlobal(deltaSeconds);
@@ -854,7 +854,7 @@ void Win3DUpdateAll(double deltaSeconds)
         {
             if (object == nullptr)
                 continue;
-            CWinControl const* const control = object->AsWinControl();
+            const CWinControl* const control = object->AsWinControl();
             if (control == nullptr || !control->IsCaptured())
                 continue;
             UpdateWidescreen(object);
@@ -901,7 +901,7 @@ void Win3DEndDraw()
 void Win3DDrawAll()
 {
     // Decomp-only: see Win3DUpdateAll.
-    WidescreenHUDShiftScope const baseScope(0.0f, false);
+    const WidescreenHUDShiftScope baseScope(0.0f, false);
 
     Win3DBeginDraw();
     Win3DImmedBatchReset();
@@ -946,7 +946,7 @@ void CWin3D::DrawChildren()
 }
 
 // Retail: 0x0059e6e0
-void Win3DDrawChildrenOf(CWin3D const* parent)
+void Win3DDrawChildrenOf(const CWin3D* parent)
 {
     DrawChildrenSorted(parent);
 }
@@ -974,7 +974,7 @@ bool Win3DAnyCaptured()
     {
         if (object == nullptr)
             continue;
-        CWinControl const* const control = object->AsWinControl();
+        const CWinControl* const control = object->AsWinControl();
         if (control != nullptr && control->IsCaptured())
             return true;
     }
@@ -1051,7 +1051,7 @@ namespace
     // Retail: 0x0059d080
     CWin3DInputHandler::CWin3DInputHandler()
     {
-        static unsigned const IDS[] = {USER_MOVE,    USER_WHEEL,   USER_BUTTON0, USER_BUTTON1,
+        static const unsigned IDS[] = {USER_MOVE,    USER_WHEEL,   USER_BUTTON0, USER_BUTTON1,
                                         USER_BUTTON2, USER_BUTTON3, USER_BUTTON4, USER_BUTTON5,
                                         USER_BUTTON6, USER_BUTTON7, USER_KEY,     USER_CHAR};
         for (unsigned index = 0; index < _countof(IDS); ++index)
@@ -1066,8 +1066,8 @@ namespace
 
     bool RouteCharacter()
     {
-        unsigned const lParam = HUDCommandRecord()->LParam;
-        unsigned const wParam = HUDCommandRecord()->WParam;
+        const unsigned lParam = HUDCommandRecord()->LParam;
+        const unsigned wParam = HUDCommandRecord()->WParam;
         if (s_KeyFocus != nullptr)
             return s_KeyFocus->CharEvent(wParam, lParam);
         bool handled = false;
@@ -1088,7 +1088,7 @@ namespace
         int cursorX = 0;
         int cursorY = 0;
         GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
-        CSpaceCamera const* const cam = Win3DGetCamera();
+        const CSpaceCamera* const cam = Win3DGetCamera();
         Vector local;
         cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
         Matrix orientation = cam->WorldXform.rotation;
@@ -1115,12 +1115,12 @@ namespace
     bool RouteMouseButton(unsigned msgID)
     {
         Win3DMouseEvent event;
-        unsigned const buttonIndex = msgID - USER_BUTTON0;
+        const unsigned buttonIndex = msgID - USER_BUTTON0;
         if (buttonIndex <= USER_BUTTON7 - USER_BUTTON0)
             event.Button = WIN3D_MOUSE_LEFT - (int)buttonIndex;
         else
             event.Button = 0;
-        bool const doubleClick = HUDCommandRecord()->DoubleClick;
+        const bool doubleClick = HUDCommandRecord()->DoubleClick;
         if (HUDCommandRecord()->KeyDown)
             event.Action = doubleClick ? WIN3D_MOUSE_DOUBLE_CLICK : WIN3D_MOUSE_PRESS;
         else
@@ -1157,7 +1157,7 @@ namespace
             return false;
 
         // Decomp-only: see Win3DUpdateAll.
-        WidescreenHUDShiftScope const baseScope(0.0f, false);
+        const WidescreenHUDShiftScope baseScope(0.0f, false);
 
         if (msgID == USER_KEY)
         {
@@ -1184,6 +1184,6 @@ namespace
 bool Win3DWheelUnderMouse()
 {
     CWin3D* const target = s_CaptureHead != nullptr ? s_CaptureHead : Win3DPick(&s_MouseRay);
-    int const wheel = GetClientMouseWheel();
+    const int wheel = GetClientMouseWheel();
     return target != nullptr && (WheelWidescreen(target, wheel) || ScrollListUnderWheel(target, wheel));
 }

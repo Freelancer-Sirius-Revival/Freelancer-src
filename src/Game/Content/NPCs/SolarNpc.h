@@ -26,14 +26,14 @@ bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc);
 
 struct CSolarNpcReputation : public CContentPlayerStateBase
 {
-    CSolarNpcReputation(char const* nickname, unsigned int const& group);
+    CSolarNpcReputation(const char* nickname, const unsigned int& group);
     ~CSolarNpcReputation() override = default;
 };
 
 class CSolarNpc : public CContentSpaceObj, public CCommReferrable, public pub::AI::CContentCallback
 {
 public:
-    explicit CSolarNpc(CSolarNpcDesc const* desc);
+    explicit CSolarNpc(const CSolarNpcDesc* desc);
     ~CSolarNpc() override = default;
 
     virtual bool IsInCombat() const;

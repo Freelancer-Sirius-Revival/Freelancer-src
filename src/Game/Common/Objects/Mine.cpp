@@ -42,12 +42,12 @@ CMine::~CMine()
 
 // First in the collision group of the owner, so that the two do not hit each other.
 // Retail: 0x062aca30
-void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
+void CMine::InitPhysics(const Vector& velocity, const Vector& angularVelocity)
 {
     PhySys::CreateParms phy;
     _itoa((int)GetOwner(), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
 
-    Archetype::CMineArchetype const* const arch = Minearch();
+    const Archetype::CMineArchetype* const arch = Minearch();
     phy.Mass = arch->Mass;
     phy.LinearDamping = arch->LinearDrag / arch->Mass;
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
@@ -65,9 +65,9 @@ void CMine::ExpireSafeTime()
 }
 
 // Retail: 0x06262d50
-Archetype::CMineArchetype const* CMine::Minearch()
+const Archetype::CMineArchetype* CMine::Minearch()
 {
-    return static_cast<Archetype::CMineArchetype const*>(GetArchetype());
+    return static_cast<const Archetype::CMineArchetype*>(GetArchetype());
 }
 
 CCounterMeasure::CCounterMeasure(Class objectClass)
@@ -81,12 +81,12 @@ CCounterMeasure::~CCounterMeasure()
 
 // Always takes over the spin of the ship, unlike a mine.
 // Retail: 0x062a85a0
-void CCounterMeasure::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
+void CCounterMeasure::InitPhysics(const Vector& velocity, const Vector& angularVelocity)
 {
     PhySys::CreateParms phy;
     _itoa((int)GetOwner(), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
 
-    Archetype::CCounterMeasureArchetype const* const arch = CountermeasureArch();
+    const Archetype::CCounterMeasureArchetype* const arch = CountermeasureArch();
     phy.Mass = arch->Mass;
     phy.LinearDamping = arch->LinearDrag / arch->Mass;
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
@@ -103,7 +103,7 @@ void CCounterMeasure::ExpireSafeTime()
 }
 
 // Retail: 0x06262d50
-Archetype::CCounterMeasureArchetype const* CCounterMeasure::CountermeasureArch()
+const Archetype::CCounterMeasureArchetype* CCounterMeasure::CountermeasureArch()
 {
-    return static_cast<Archetype::CCounterMeasureArchetype const*>(GetArchetype());
+    return static_cast<const Archetype::CCounterMeasureArchetype*>(GetArchetype());
 }

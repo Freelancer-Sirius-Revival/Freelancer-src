@@ -23,15 +23,15 @@ struct AnimScriptSet
 
     AnimScriptSet();
     ~AnimScriptSet();
-    AnimScriptSet(AnimScriptSet const&) = delete;
-    AnimScriptSet& operator=(AnimScriptSet const&) = delete;
+    AnimScriptSet(const AnimScriptSet&) = delete;
+    AnimScriptSet& operator=(const AnimScriptSet&) = delete;
 
     std::vector<NamedScript> Scripts;
     unsigned long Script;      // ANIM_SCRIPT_NONE = none
 
     void Destroy();
     // The index of name (with regard to case), or -1.
-    int Find(char const* name) const;
+    int Find(const char* name) const;
     // Takes over newScript. Returns the number of names.
     int Load(unsigned long newScript);
     // Returns the playback handle.

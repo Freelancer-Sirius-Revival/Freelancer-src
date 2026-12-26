@@ -167,7 +167,7 @@ CBoneRuntime* FLODHolder::BindOneBoneRuntime(int index, InstanceIndex boneInst)
 // Retail: 0x065f14f0
 bool FLODHolder::LinkBoneByArchetype(InstanceIndex boneInst, int archetype)
 {
-    Skeleton const* skel = m_Skeleton;
+    const Skeleton* skel = m_Skeleton;
     int cursor = m_BindCursor;
     if (cursor >= skel->BoneCount)
         return false;
@@ -180,7 +180,7 @@ bool FLODHolder::LinkBoneByArchetype(InstanceIndex boneInst, int archetype)
     }
 
     m_BindCursor = cursor;
-    CBoneRuntime const* slot = BindOneBoneRuntime(cursor, boneInst);
+    const CBoneRuntime* slot = BindOneBoneRuntime(cursor, boneInst);
     ++m_BindCursor;
     return slot != nullptr;
 }
@@ -273,39 +273,39 @@ void DACOM_API CBoneRuntime::DestroyInstance(long /*Inst*/)
 }
 
 // Retail: 0x065f16b0
-void DACOM_API CBoneRuntime::SetPosition(long /*Inst*/, Vector const& pos)
+void DACOM_API CBoneRuntime::SetPosition(long /*Inst*/, const Vector& pos)
 {
     LocalTransform.translation = pos;
     MarkPoseChanged();
 }
 
 // Retail: 0x065f16e0
-Vector const& DACOM_API CBoneRuntime::GetPosition(long /*Inst*/) const
+const Vector& DACOM_API CBoneRuntime::GetPosition(long /*Inst*/) const
 {
     return LocalTransform.translation;
 }
 
 // Retail: 0x065f16f0
-void DACOM_API CBoneRuntime::SetOrientation(long /*Inst*/, Matrix const& orient)
+void DACOM_API CBoneRuntime::SetOrientation(long /*Inst*/, const Matrix& orient)
 {
     LocalTransform.rotation = orient;
     MarkPoseChanged();
 }
 
 // Retail: 0x065f1720
-Matrix const& DACOM_API CBoneRuntime::GetOrientation(long /*Inst*/) const
+const Matrix& DACOM_API CBoneRuntime::GetOrientation(long /*Inst*/) const
 {
     return LocalTransform.rotation;
 }
 
 // Retail: 0x065f1720
-Transform const& DACOM_API CBoneRuntime::GetTransform(long /*Inst*/) const
+const Transform& DACOM_API CBoneRuntime::GetTransform(long /*Inst*/) const
 {
     return LocalTransform;
 }
 
 // Retail: 0x065f1730
-void DACOM_API CBoneRuntime::SetTransform(long /*Inst*/, Transform const& xform)
+void DACOM_API CBoneRuntime::SetTransform(long /*Inst*/, const Transform& xform)
 {
     LocalTransform = xform;
     MarkPoseChanged();
@@ -322,7 +322,7 @@ void DACOM_API CBoneRuntime::GetCenteredRadius(long /*Inst*/, float* outRadius,
 
 // Retail: 0x065f1780
 void DACOM_API CBoneRuntime::SetCenteredRadius(long /*Inst*/, float /*Radius*/,
-                                                 Vector const& /*Center*/)
+                                                 const Vector& /*Center*/)
 {
 }
 

@@ -79,7 +79,7 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
         }
         else if (reader->IsValue("death_method"))
         {
-            char const* const method = reader->GetValueString();
+            const char* const method = reader->GetValueString();
             if (method != nullptr)
             {
                 if (_stricmp(method, "exploding") == 0)
@@ -100,7 +100,7 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
 
     if (nickname.IsEmpty())
         return false;
-    std::pair<std::map<unsigned, DebrisArch>::iterator, bool> const inserted =
+    const std::pair<std::map<unsigned, DebrisArch>::iterator, bool> inserted =
         s_DebrisArchDB.insert(std::make_pair(nickname.ID, arch));
     if (inserted.second)
         return true;
@@ -114,9 +114,9 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
 }
 
 // Retail: 0x00530d20
-int LoadDebrisArchFile(char const* path, bool quiet)
+int LoadDebrisArchFile(const char* path, bool quiet)
 {
-    size_t const sizeBefore = s_DebrisArchDB.size();
+    const size_t sizeBefore = s_DebrisArchDB.size();
     INIReader reader;
     if (reader.Open(path, false))
     {
@@ -141,9 +141,9 @@ void ShutdownDebrisArchDB()
 }
 
 // Retail: 0x005309c0
-DebrisArch* FindDebrisArch(IDString const* nickname)
+DebrisArch* FindDebrisArch(const IDString* nickname)
 {
-    std::map<unsigned, DebrisArch>::iterator const it = s_DebrisArchDB.find(nickname->ID);
+    const std::map<unsigned, DebrisArch>::iterator it = s_DebrisArchDB.find(nickname->ID);
     if (it == s_DebrisArchDB.end())
         return nullptr;
     return &it->second;
@@ -185,7 +185,7 @@ void CClientDebrisGameobj::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x0053f330
-bool CClientDebrisGameobj::Find(unsigned const&)
+bool CClientDebrisGameobj::Find(const unsigned&)
 {
     return false;
 }
@@ -201,7 +201,7 @@ void CClientDebrisGameobj::Update(float dt)
         return;
     m_Remaining = m_Remaining - dt;
 
-    DebrisDeathMethod const method = m_DeathMethod;
+    const DebrisDeathMethod method = m_DeathMethod;
     if (method == DEBRIS_VANISHING && !m_NeverCulled)
     {
         if (m_LifetimeMax - m_Remaining > m_LifetimeMin)
@@ -224,28 +224,28 @@ void CClientDebrisGameobj::Update(float dt)
 // Retail: 0x005300f0
 LodResult CClientDebrisGameobj::PickLOD(CSpaceCamera* camera, LodResult cached)
 {
-    LodResult const lod = CClientGameobj::PickLOD(camera, cached);
+    const LodResult lod = CClientGameobj::PickLOD(camera, cached);
     if (!lod.IsDrawn())
         m_NeverCulled = false;
     return lod;
 }
 
 // Retail: 0x005305a0
-void CClientDebrisGameobj::Explode(Vector const* pos)
+void CClientDebrisGameobj::Explode(const Vector* pos)
 {
     if (m_Explosion == nullptr)
     {
         CClientGameobj::Explode(pos);
         return;
     }
-    Vector const* const where = (pos != nullptr) ? pos : &GetPosition();
-    Vector const copy = *where;
+    const Vector* const where = (pos != nullptr) ? pos : &GetPosition();
+    const Vector copy = *where;
     m_Actions.Add(CAction_Explode::Create(m_Explosion, this, &copy));
 }
 
 // Picks the lifetime, starts the trail and applies the drag.
 // Retail: 0x005301d0
-void CClientDebrisGameobj::Init(DebrisArch const* arch)
+void CClientDebrisGameobj::Init(const DebrisArch* arch)
 {
     CClientGameobj::PostCreateInit();
 
@@ -266,8 +266,8 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
         m_Explosion = nullptr;
     }
 
-    float const minimum = m_LifetimeMin;
-    float const maximum = m_LifetimeMax;
+    const float minimum = m_LifetimeMin;
+    const float maximum = m_LifetimeMax;
     m_Remaining = (float)rand() * RAND_SCALE * (maximum - minimum) + minimum;
 
     // The trail starts at the centre of mass and points along the velocity.
@@ -278,17 +278,17 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
             where = m_Object->GetCenterOfMass();
         else
             where = GetPosition();
-        Vector const velocity = GetVelocity();
-        Matrix const look = LookMatrix(velocity);
+        const Vector velocity = GetVelocity();
+        const Matrix look = LookMatrix(velocity);
         Transform world;
         world.rotation = look;
         world.translation = where;
 
         // The effect is placed in the frame of the object.
-        Transform const& objectFrame = GetTransform();
-        Matrix const& rotation = objectFrame.rotation;
+        const Transform& objectFrame = GetTransform();
+        const Matrix& rotation = objectFrame.rotation;
         Vector objectPos = objectFrame.translation;
-        Vector const rotated = InverseRotateVector(rotation, objectPos);
+        const Vector rotated = InverseRotateVector(rotation, objectPos);
         Transform inverse;
         for (int row = 0; row < 3; ++row)
         {
@@ -299,14 +299,14 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
 
         Transform local = MultiplyTransforms(inverse, world);
 
-        int const index = (int)GetIndex();
+        const int index = (int)GetIndex();
         CliCreateEffectOneShot(FindEffectArch(&arch->Trail.ID), this, index, &local, nullptr);
     }
 
     if (m_Object->BodyPtr != nullptr)
     {
-        float const linear = arch->LinearDrag / m_Object->GetMass();
-        Vector const inertia = PhySys::GetMomentOfInertia(m_Object);
+        const float linear = arch->LinearDrag / m_Object->GetMass();
+        const Vector inertia = PhySys::GetMomentOfInertia(m_Object);
         Vector angular;
         angular.x = arch->AngularDrag.x / inertia.x;
         angular.y = arch->AngularDrag.y / inertia.y;
@@ -320,7 +320,7 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
 }
 
 // Retail: 0x00530620
-CClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* object, DebrisArch const* arch)
+CClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* object, const DebrisArch* arch)
 {
     CClientDebrisGameobj* const debris = new CClientDebrisGameobj();
     debris->CBase::Cobject(object);
@@ -332,8 +332,8 @@ CClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* object, DebrisArch c
 // For debris that has no object yet. The object gets its own physics body.
 // Retail: 0x005306e0
 CClientDebrisGameobj* CreateDebrisGameobjFromArch(Archetype::CRootArchetype* arch,
-                                                  DebrisArch const* debrisArch,
-                                                  Vector const* pos)
+                                                  const DebrisArch* debrisArch,
+                                                  const Vector* pos)
 {
     CClientDebrisGameobj* const debris = new CClientDebrisGameobj();
     arch->Load();

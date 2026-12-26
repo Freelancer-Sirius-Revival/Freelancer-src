@@ -18,18 +18,18 @@
 
 #include <algorithm>
 
-unsigned int const RM_MSG_TRIGGER_FIRED = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_TRIGGER_FIRED = CStateMachineMessage::GenerateUniqueMessageType();
 
 // Helpers local to this file.
 namespace
 {
-    double RmTriggerDistanceSq(CContentPlayerState const* player, Vector const& center)
+    double RmTriggerDistanceSq(const CContentPlayerState* player, const Vector& center)
     {
         Vector position;
         player->GetShipObject()->GetPosition(&position);
-        double const dx = (double)position.x - (double)center.x;
-        double const dy = (double)position.y - (double)center.y;
-        double const dz = (double)position.z - (double)center.z;
+        const double dx = (double)position.x - (double)center.x;
+        const double dy = (double)position.y - (double)center.y;
+        const double dz = (double)position.z - (double)center.z;
         return dz * dz + dx * dx + dy * dy;
     }
 } // namespace
@@ -61,7 +61,7 @@ CRmTrigger::CRmTrigger(unsigned int cookie, unsigned int ownerID, bool oneShot,
 }
 
 // Retail: 0x06f71090
-bool CRmTrigger::OnStateEvent(CSMEventData const* event, int const& state)
+bool CRmTrigger::OnStateEvent(const CSMEventData* event, const int& state)
 {
     if (state < 0)
         return false;
@@ -85,7 +85,7 @@ void CRmTrigger::SetActivator(unsigned int activator)
 }
 
 // Retail: 0x06f71100
-bool CRmTrigger::OnIdle(CSMEventData const* event, int const& state)
+bool CRmTrigger::OnIdle(const CSMEventData* event, const int& state)
 {
     if (state == RM_TRIGGER_IDLE && RmIsEnterEvent(event))
     {
@@ -96,7 +96,7 @@ bool CRmTrigger::OnIdle(CSMEventData const* event, int const& state)
 }
 
 // Retail: 0x06f71140
-bool CRmTrigger::OnFired(CSMEventData const* event, int const& state)
+bool CRmTrigger::OnFired(const CSMEventData* event, const int& state)
 {
     if (state != RM_TRIGGER_FIRED || !RmIsEnterEvent(event))
         return false;
@@ -114,20 +114,20 @@ bool CRmTrigger::OnFired(CSMEventData const* event, int const& state)
 }
 
 // Retail: 0x06f711c0
-bool CRmTrigger::OnRearmWait(CSMEventData const* event, int const& state)
+bool CRmTrigger::OnRearmWait(const CSMEventData* event, const int& state)
 {
     if (state != RM_TRIGGER_REARM_WAIT ||
         !IsRmControllerEvent(event, pub::Controller::Message::HEARTBEAT))
         return false;
-    double const now = GetContentGameTime();
-    double const delay = (double)m_RearmDelay;
+    const double now = GetContentGameTime();
+    const double delay = (double)m_RearmDelay;
     if (GetContentTimeDistance(now, m_LastFireTime) > delay)
         SetState(RM_TRIGGER_ARMED);
     return true;
 }
 
 // Retail: 0x06f9a6f0
-bool CRmTrigger::OnDone(CSMEventData const* /*event*/, int const& /*state*/)
+bool CRmTrigger::OnDone(const CSMEventData* /*event*/, const int& /*state*/)
 {
     return false;
 }
@@ -147,9 +147,9 @@ void CRmTrigger::Fire()
 
 // Retail: 0x06f712e0
 CRmProximityTrigger::CRmProximityTrigger(unsigned int cookie, unsigned int ownerID,
-                                         unsigned int systemID, Vector const& center,
+                                         unsigned int systemID, const Vector& center,
                                          float radius,
-                                         std::vector<CContentPlayerState*> const* players)
+                                         const std::vector<CContentPlayerState*>* players)
     : CRmTrigger(cookie, ownerID, true, RM_ONE_SHOT_REARM_DELAY)
     , m_Center(center)
     , m_RadiusSq(radius * radius)
@@ -160,12 +160,12 @@ CRmProximityTrigger::CRmProximityTrigger(unsigned int cookie, unsigned int owner
 
 // The first ship in range is the activator.
 // Retail: 0x06f713f0
-bool CRmProximityTrigger::OnArmed(CSMEventData const* event, int const& state)
+bool CRmProximityTrigger::OnArmed(const CSMEventData* event, const int& state)
 {
     if (state != RM_TRIGGER_ARMED ||
         !IsRmControllerEvent(event, pub::Controller::Message::HEARTBEAT))
         return false;
-    for (CContentPlayerState const* player : *m_Players)
+    for (const CContentPlayerState* player : *m_Players)
     {
         if (player->GetShipObject() == nullptr || player->GetSystemRecord()->GetSystemID() != m_SystemID)
             continue;
@@ -187,7 +187,7 @@ CRmTimerTrigger::CRmTimerTrigger(unsigned int cookie, unsigned int ownerID, floa
 }
 
 // Retail: 0x06f71560
-bool CRmTimerTrigger::OnArmed(CSMEventData const* event, int const& state)
+bool CRmTimerTrigger::OnArmed(const CSMEventData* event, const int& state)
 {
     if (state != RM_TRIGGER_ARMED)
         return false;
@@ -208,7 +208,7 @@ bool CRmTimerTrigger::OnArmed(CSMEventData const* event, int const& state)
 // Retail: 0x06f71660
 CRmProximityLeaveTrigger::CRmProximityLeaveTrigger(
     unsigned int cookie, unsigned int ownerID, unsigned int systemID,
-    Vector const& center, float radius, std::vector<CContentPlayerState*> const* players)
+    const Vector& center, float radius, const std::vector<CContentPlayerState*>* players)
     : CRmTrigger(cookie, ownerID, true, RM_ONE_SHOT_REARM_DELAY)
     , m_Center(center)
     , m_RadiusSq(radius * radius)
@@ -219,18 +219,18 @@ CRmProximityLeaveTrigger::CRmProximityLeaveTrigger(
 
 // The last ship within 100 km is the activator.
 // Retail: 0x06f71740
-bool CRmProximityLeaveTrigger::OnArmed(CSMEventData const* event, int const& state)
+bool CRmProximityLeaveTrigger::OnArmed(const CSMEventData* event, const int& state)
 {
     if (state != RM_TRIGGER_ARMED ||
         !IsRmControllerEvent(event, pub::Controller::Message::HEARTBEAT))
         return false;
     constexpr double ACTIVATOR_RANGE_SQ = 1.0e10;
-    CContentPlayerState const* last = nullptr;
-    for (CContentPlayerState const* player : *m_Players)
+    const CContentPlayerState* last = nullptr;
+    for (const CContentPlayerState* player : *m_Players)
     {
         if (player->GetShipObject() == nullptr || player->GetSystemRecord()->GetSystemID() != m_SystemID)
             continue;
-        double const distanceSq = RmTriggerDistanceSq(player, m_Center);
+        const double distanceSq = RmTriggerDistanceSq(player, m_Center);
         if (distanceSq <= (double)m_RadiusSq)
             return true;
         if (distanceSq < ACTIVATOR_RANGE_SQ)
@@ -268,7 +268,7 @@ CRmMachineGroup::~CRmMachineGroup()
 void CRmMachineGroup::AddAndRecordStateMachine(CStateMachineMessageHandler* machine)
 {
     AddStateMachine(machine);
-    unsigned int const id = static_cast<CMessageHandler*>(machine)->GetID();
+    const unsigned int id = static_cast<CMessageHandler*>(machine)->GetID();
     m_StateMachines.push_back(id);
 }
 
@@ -277,7 +277,7 @@ void CRmMachineGroup::AddAndRecordStateMachine(CStateMachineMessageHandler* mach
 void CRmMachineGroup::AddMachine(CStateMachineMessageHandler* machine)
 {
     AddStateMachine(machine);
-    unsigned int const id = static_cast<CMessageHandler*>(machine)->GetID();
+    const unsigned int id = static_cast<CMessageHandler*>(machine)->GetID();
     m_Machines.push_back(id);
 }
 
@@ -285,7 +285,7 @@ void CRmMachineGroup::AddMachine(CStateMachineMessageHandler* machine)
 void CRmMachineGroup::RemoveMachine(unsigned int id)
 {
     RemoveStateMachine(id);
-    std::vector<unsigned int>::iterator const newEnd =
+    const std::vector<unsigned int>::iterator newEnd =
         std::remove(m_StateMachines.begin(), m_StateMachines.end(), id);
     if (newEnd != m_StateMachines.end())
     {

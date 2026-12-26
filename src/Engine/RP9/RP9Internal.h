@@ -238,7 +238,7 @@ struct Rp9RenderStateCache
     bool MarkDirty(unsigned int stateID, unsigned long value);
     void Flush(IDirect3DDevice9* device);
 
-    Rp9RenderStateEntry const* GetEntries() const { return m_Entries; }
+    const Rp9RenderStateEntry* GetEntries() const { return m_Entries; }
     void DisableEntry(unsigned int stateID) { m_Entries[stateID].Enabled = false; }
     void SetDepthBiasZBits(int value) { m_DepthBiasZBits = value; }
 
@@ -304,26 +304,26 @@ public:
                                        float farPlane) override;
     Genresult DACOM_API SetLight(void* handle, const D3DLIGHT8* light) override;
     Genresult DACOM_API DestroyLight(void* handle) override;
-    Genresult DACOM_API GetLight(void const* handle, D3DLIGHT8* outLight) override;
+    Genresult DACOM_API GetLight(const void* handle, D3DLIGHT8* outLight) override;
     Genresult DACOM_API SetLightEnable(void* handle, int enable) override;
-    Genresult DACOM_API GetLightEnable(void const* handle, int* outEnable) override;
+    Genresult DACOM_API GetLightEnable(const void* handle, int* outEnable) override;
     Genresult DACOM_API SetMaterial(const D3DMATERIAL8* material) override;
     Genresult DACOM_API GetMaterial(D3DMATERIAL8* material) override;
-    Genresult DACOM_API CreateTexture(int width, int height, unsigned int const* format,
+    Genresult DACOM_API CreateTexture(int width, int height, const unsigned int* format,
                                       unsigned int levels, unsigned int flags,
                                       RpTextureHandle** outHandle) override;
     Genresult DACOM_API DestroyTexture(RpTextureHandle* handle) override;
-    Genresult DACOM_API IsTexture(RpTextureHandle const* handle) override;
+    Genresult DACOM_API IsTexture(const RpTextureHandle* handle) override;
     Genresult DACOM_API LockTexture(RpTextureHandle* handle, int level, RpLockedSurface* out) override;
     Genresult DACOM_API UnlockTexture(RpTextureHandle* handle, int level) override;
-    Genresult DACOM_API GetTextureFormat(RpTextureHandle const* handle, int* outFormat) override;
-    Genresult DACOM_API GetTextureDim(RpTextureHandle const* handle, unsigned int* outW, unsigned int* outH,
+    Genresult DACOM_API GetTextureFormat(const RpTextureHandle* handle, int* outFormat) override;
+    Genresult DACOM_API GetTextureDim(const RpTextureHandle* handle, unsigned int* outW, unsigned int* outH,
                                       int* outLevels) override;
     Genresult DACOM_API SetTextureLevelData(RpTextureHandle* handle, int level, int srcW, int srcH,
-                                            unsigned int pitch, unsigned int const* srcFormat,
+                                            unsigned int pitch, const unsigned int* srcFormat,
                                             const void* pixels, void* unused,
-                                            void const* palette) override;
-    Genresult DACOM_API BlitTexture(RpTextureHandle* dstHandle, int dstLevel, RpTextureHandle const* srcHandle, int srcLevel) override;
+                                            const void* palette) override;
+    Genresult DACOM_API BlitTexture(RpTextureHandle* dstHandle, int dstLevel, const RpTextureHandle* srcHandle, int srcLevel) override;
     Genresult DACOM_API BeginScene() override;
     Genresult DACOM_API EndScene() override;
     Genresult DACOM_API ResetRenderStatesToDefaults() override;
@@ -396,7 +396,7 @@ public:
     Genresult DACOM_API SetGammaRamp(unsigned int channelMask, const unsigned short* rampData) override;
     Genresult DACOM_API GetGammaRamp(unsigned int channel, unsigned short* outRamp) override;
 
-    Genresult DACOM_API PrintScreen(void const* parentFileSystem, const char* fileName) override;
+    Genresult DACOM_API PrintScreen(const void* parentFileSystem, const char* fileName) override;
     Genresult DACOM_API LoadTexture(IFileSystem* fileSystem, const char* fileName,
                                     RpTextureHandle** outHandle) override;
     Genresult DACOM_API LoadSurfaceData(RpTextureHandle* handle, int level, unsigned int srcSize,
@@ -412,7 +412,7 @@ public:
     // Startup and CreateBuffers call it with the device caps, in D3D8 shape. The flag part runs only after the MGSDB database loaded; the ability-map overrides run on
     // every path.
     void ApplyDeviceCaps(const Rp9Caps8* caps);
-    void ApplyMgsdbFlags(MgsdbDatabase const* db);
+    void ApplyMgsdbFlags(const MgsdbDatabase* db);
     void ForcePipelineState(int id, unsigned long value);
     void ApplyAbilityOverrides();
     unsigned long QueryVidMem();
@@ -447,7 +447,7 @@ public:
     void ApplyDefaultRenderStates();
     void ApplyDefaultTextureStages();
     void ApplyPostDeviceHelpers();
-    void UnbindTextureHandle(RpTextureHandle const* handle);
+    void UnbindTextureHandle(const RpTextureHandle* handle);
     unsigned int PfIndex(unsigned int format);
     unsigned int PfToD3d(unsigned int format);
     Rp9VB* FindOrInsertPoolVB(unsigned int fvf);

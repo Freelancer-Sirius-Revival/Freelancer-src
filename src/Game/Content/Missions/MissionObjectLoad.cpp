@@ -39,10 +39,10 @@ namespace
     // The quaternion is w, x, y, z and need not have the length 1.
     void ReadMissionOrientation(INIReader* reader, Matrix* outMatrix)
     {
-        Quaternion const read = ReadQuaternion(*reader, 0);
-        double const length = std::sqrt((double)read.w * read.w + (double)read.x * read.x +
+        const Quaternion read = ReadQuaternion(*reader, 0);
+        const double length = std::sqrt((double)read.w * read.w + (double)read.x * read.x +
                                         (double)read.y * read.y + (double)read.z * read.z);
-        double const inverse = 1.0 / length;
+        const double inverse = 1.0 / length;
 
         Quaternion quat;
         quat.w = (float)(read.w * inverse);
@@ -121,10 +121,10 @@ namespace
     // The same for [MsnSolar] and ship records.
     void ReadMissionSolarOrientation(INIReader* reader, Matrix* outMatrix)
     {
-        Quaternion const read = ReadQuaternion(*reader, 0);
-        double const sum = (double)read.w * read.w + (double)read.z * read.z +
+        const Quaternion read = ReadQuaternion(*reader, 0);
+        const double sum = (double)read.w * read.w + (double)read.z * read.z +
                            (double)read.y * read.y + (double)read.x * read.x;
-        float const inverse = (float)(1.0 / std::sqrt(sum));
+        const float inverse = (float)(1.0 / std::sqrt(sum));
         Quaternion quat;
         quat.w = (float)((double)read.w * inverse);
         quat.x = (float)((double)inverse * read.x);
@@ -236,12 +236,12 @@ void CMissionObject::LoadMissionHeaderValues(INIReader* reader)
 namespace
 {
     // The keys of a single ship. After a formation or ship line there is no single ship.
-    bool IsSingleShipKey(INIReader const* reader)
+    bool IsSingleShipKey(const INIReader* reader)
     {
-        constexpr char const* KEYS[] = {"npc", "random_name", "label", "init_objectives",
+        constexpr const char* KEYS[] = {"npc", "random_name", "label", "init_objectives",
                                         "init_metabehavior", "jumper", "cargo", "hit_points",
                                         "radius"};
-        for (char const* key : KEYS)
+        for (const char* key : KEYS)
         {
             if (reader->IsValue(key))
                 return true;
@@ -272,7 +272,7 @@ namespace
                 if (current == nullptr)
                     continue;
                 current->Nickname = group->Nickname.Data;
-                unsigned int const nicknameID = CreateID(reader->GetValueString());
+                const unsigned int nicknameID = CreateID(reader->GetValueString());
                 current->LabelIDs.push_back(nicknameID);
             }
             else if (reader->IsValue("npc"))
@@ -299,7 +299,7 @@ namespace
             }
             else if (reader->IsValue("jumper"))
             {
-                bool const jumper = reader->GetValueBool(0);
+                const bool jumper = reader->GetValueBool(0);
                 current->Jumper = jumper;
                 current->OriginalJumpFlag = jumper;
             }
@@ -316,7 +316,7 @@ namespace
             }
             else if (reader->IsValue("hit_points"))
             {
-                int const hitPoints = reader->GetValueInt(0);
+                const int hitPoints = reader->GetValueInt(0);
                 current->HitPoints = hitPoints;
                 current->OriginalHitPoints = hitPoints;
             }
@@ -388,7 +388,7 @@ namespace
                 if (it == groups->end() || &*it == group)
                     continue;
                 {
-                    CMissionShip const copy(it->Ships.front());
+                    const CMissionShip copy(it->Ships.front());
                     group->Ships.push_back(copy);
                 }
                 groups->erase(it);
@@ -453,10 +453,10 @@ CMissionShip::CMissionShip()
 }
 
 // Retail: 0x06ed2a60
-CMissionShip::CMissionShip(CMissionShip const& other) = default;
+CMissionShip::CMissionShip(const CMissionShip& other) = default;
 
 // Retail: 0x06ed34e0
-CMissionShip& CMissionShip::operator=(CMissionShip const& other)
+CMissionShip& CMissionShip::operator=(const CMissionShip& other)
 {
     Nickname = other.Nickname.Data;
     NpcID = other.NpcID;
@@ -546,9 +546,9 @@ void CMissionObject::LoadMission(INIReader* reader)
                 else if (reader->IsValue("encounter_type"))
                 {
                     // The populator reads the rest of the section into the parameters.
-                    char const* type = reader->GetValueString(0);
-                    char const* paramsName = nullptr;
-                    char const* populatorName = nullptr;
+                    const char* type = reader->GetValueString(0);
+                    const char* paramsName = nullptr;
+                    const char* populatorName = nullptr;
                     if (_stricmp(type, "TL_Attack") == 0)
                     {
                         paramsName = "TLParams";

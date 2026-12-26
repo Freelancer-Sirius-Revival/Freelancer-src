@@ -46,7 +46,7 @@ CHotspot::~CHotspot()
 }
 
 // Retail: 0x00555f00
-void CHotspot::SendEvent(HotspotEvent event, int const* point)
+void CHotspot::SendEvent(HotspotEvent event, const int* point)
 {
     if (Owner == nullptr)
         return;
@@ -59,7 +59,7 @@ void CHotspot::SendEvent(HotspotEvent event, int const* point)
 }
 
 // Retail: 0x00556090
-bool FindHotspotAt(int const* point, CHotspot** outHotspot)
+bool FindHotspotAt(const int* point, CHotspot** outHotspot)
 {
     CHotspot* best = nullptr;
     float bestScore = 0.0f;
@@ -71,7 +71,7 @@ bool FindHotspotAt(int const* point, CHotspot** outHotspot)
         if (!hotspot->ScreenRect.PointIsInside(point[0], point[1]))
             continue;
 
-        Rect const copy = hotspot->ScreenRect;
+        const Rect copy = hotspot->ScreenRect;
         int centerX = 0;
         int centerY = 0;
         copy.GetCenter(&centerX, &centerY);
@@ -79,8 +79,8 @@ bool FindHotspotAt(int const* point, CHotspot** outHotspot)
         double score = 1.0;
         if (copy.RectWidth > 0 && copy.RectHeight > 0)
         {
-            double const dx = (point[0] - centerX) / (double)copy.RectWidth;
-            double const dy = (point[1] - centerY) / (double)copy.RectHeight;
+            const double dx = (point[0] - centerX) / (double)copy.RectWidth;
+            const double dy = (point[1] - centerY) / (double)copy.RectHeight;
             score = dy * dy + dx * dx;
         }
 
@@ -103,7 +103,7 @@ bool FindHotspotAt(int const* point, CHotspot** outHotspot)
 // Retail: 0x00556200
 bool ReportLeakedHotspots()
 {
-    for (CHotspot const* const hotspot : s_Hotspots)
+    for (const CHotspot* const hotspot : s_Hotspots)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: hotspot = %p id = %d not freed\n", __FILE__, __LINE__, hotspot, hotspot->Cookie);
     }

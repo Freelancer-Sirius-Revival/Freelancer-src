@@ -28,9 +28,9 @@ CWinfactory<CNNPrompt> g_NNPromptFactory("NN_Prompt");
 
 namespace
 {
-    char const PROMPT_FRAME_MESH[] = "Interface\\NeuroNet\\errorexplanation.cmp";
-    char const PROMPT_EXIT_MESH[] = "Interface\\NeuroNet\\Inventory\\X.3db";
-    wchar_t const PROMPT_EDIT_SEED[] = L" ";
+    const char PROMPT_FRAME_MESH[] = "Interface\\NeuroNet\\errorexplanation.cmp";
+    const char PROMPT_EXIT_MESH[] = "Interface\\NeuroNet\\Inventory\\X.3db";
+    const wchar_t PROMPT_EDIT_SEED[] = L" ";
 
     constexpr unsigned short TEXT_STYLE_PROMPT_ENTRY = 0x5c12;
 
@@ -65,10 +65,10 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
 
     MouseSetCursor("Arrow", false);
 
-    NNPromptPayload const* const payload = static_cast<NNPromptPayload const*>(data);
+    const NNPromptPayload* const payload = static_cast<const NNPromptPayload*>(data);
     m_Mode = payload->Mode;
 
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
     Vector framePosition = {0.0f, 0.0f, -1.7f};
     CreateStaticControl(
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
@@ -99,12 +99,12 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
         m_PromptEdit->GetPrefix().Clear();
 
         {
-            CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
+            const CJustifyNode justify(TEXT_JUSTIFY_CENTER);
             m_PromptEdit->GetPrefix().Append(justify);
         }
 
         {
-            CTextPtrNode const space(PROMPT_EDIT_SEED, -1);
+            const CTextPtrNode space(PROMPT_EDIT_SEED, -1);
             m_PromptEdit->GetPrefix().Append(space);
         }
 
@@ -115,9 +115,9 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
     int yesToolTip = (m_Mode == PROMPT_MODE_TEXT_ENTRY) ? IDS_TIP_ACCEPT_PASSWORD : NO_TOOL_TIP;
     if (payload->YesToolTipIDs != 0)
         yesToolTip = payload->YesToolTipIDs;
-    int const noToolTip = payload->NoToolTipIDs;
+    const int noToolTip = payload->NoToolTipIDs;
 
-    Vector const buttonExtents = {0.05f, 0.017f, 0.0f};
+    const Vector buttonExtents = {0.05f, 0.017f, 0.0f};
     if (m_Mode == PROMPT_MODE_TEXT_ENTRY)
     {
         Vector okPosition = {0.0f, -0.065f, -1.0f};
@@ -128,13 +128,13 @@ bool CNNPrompt::Create(CWin3D* newParent, void* data)
     else if (m_Mode == PROMPT_MODE_YES_NO || m_Mode == PROMPT_MODE_CHOICE)
     {
         Vector yesPosition = {-0.07f, -0.065f, -1.0f};
-        unsigned const yesCaption = (m_Mode == PROMPT_MODE_YES_NO) ? IDS_YES : NO_TEXT;
+        const unsigned yesCaption = (m_Mode == PROMPT_MODE_YES_NO) ? IDS_YES : NO_TEXT;
         m_PromptYes = CreateRichTextWireButtonControl(
             WIRE_FLAGS_NONE, "PromptYes", "ui_select_item", &yesPosition, &buttonExtents,
             yesToolTip, yesCaption, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
         Vector noPosition = {0.07f, -0.065f, -1.0f};
-        unsigned const noCaption = (m_Mode == PROMPT_MODE_YES_NO) ? IDS_NO : NO_TEXT;
+        const unsigned noCaption = (m_Mode == PROMPT_MODE_YES_NO) ? IDS_NO : NO_TEXT;
         m_PromptNo = CreateRichTextWireButtonControl(WIRE_FLAGS_NONE, "PromptNo", "ui_select_item",
                                                      &noPosition, &buttonExtents, noToolTip,
                                                      noCaption, NO_COMMAND, WIRE_EDGE_DEFAULT);
@@ -223,7 +223,7 @@ intptr_t CNNPrompt::OnControlNotify(WinControlNotify event, CWinControl* sender,
     if (event != WIN_NOTIFY_CLICK)
         return 0;
 
-    bool const choice = m_Mode == PROMPT_MODE_CHOICE;
+    const bool choice = m_Mode == PROMPT_MODE_CHOICE;
     if (sender == m_PromptExit)
         Finish(PROMPT_ANSWER_CANCEL);
     else if (sender == m_PromptNo)
@@ -250,7 +250,7 @@ void CNNPrompt::SetPromptIDs(unsigned ids, unsigned short styleID)
 }
 
 // Retail: 0x004738e0
-void CNNPrompt::SetPromptRdl(RenderDisplayList const* text, unsigned short styleID)
+void CNNPrompt::SetPromptRdl(const RenderDisplayList* text, unsigned short styleID)
 {
     if (m_PromptText == nullptr)
         return;
@@ -261,9 +261,9 @@ void CNNPrompt::SetPromptRdl(RenderDisplayList const* text, unsigned short style
 }
 
 // Retail: 0x00473970
-void CNNPrompt::SetButtonRdl(PromptButton which, RenderDisplayList const* caption)
+void CNNPrompt::SetButtonRdl(PromptButton which, const RenderDisplayList* caption)
 {
-    CRichTextWireButtonControl const* button = nullptr;
+    const CRichTextWireButtonControl* button = nullptr;
     if (which == PROMPT_BUTTON_YES)
         button = m_PromptYes;
     else if (which == PROMPT_BUTTON_NO)
@@ -293,7 +293,7 @@ namespace
 
     void CentrePrompt(CNNPrompt* dialog)
     {
-        Vector const zero = {0.0f, 0.0f, 0.0f};
+        const Vector zero = {0.0f, 0.0f, 0.0f};
         dialog->PlaceAtOffset(zero);
     }
 
@@ -313,7 +313,7 @@ namespace
                 g_Server->Update();
             else
                 WaitForClientRunPermission();
-            double const delta = GetClientFrameTimeCapped();
+            const double delta = GetClientFrameTimeCapped();
             Win3DUpdateAll(delta);
             CallClientStateUpdateSlot((float)delta);
             if (!updateServer)
@@ -334,7 +334,7 @@ bool CNNPrompt::RunTextEntry(unsigned ids, std::wstring* text, bool updateServer
     {
         CentrePrompt(dialog);
         dialog->SetPromptIDs(ids, TEXT_STYLE_PROMPT_ENTRY);
-        wchar_t const* const seed = text->c_str();
+        const wchar_t* const seed = text->c_str();
         if (dialog->GetPromptEdit() != nullptr)
             dialog->GetPromptEdit()->SetText(seed, nullptr);
         dialog->SetEditText(text);
@@ -368,8 +368,8 @@ bool CNNPrompt::RunYesNo(unsigned ids, unsigned short styleID, bool updateServer
 }
 
 // Retail: 0x00474260
-bool CNNPrompt::RunChoice(RenderDisplayList const* text, unsigned short styleID,
-                          RenderDisplayList const* yesCaption, RenderDisplayList const* noCaption,
+bool CNNPrompt::RunChoice(const RenderDisplayList* text, unsigned short styleID,
+                          const RenderDisplayList* yesCaption, const RenderDisplayList* noCaption,
                           int* outChoice, bool updateServer)
 {
     NNPromptPayload payload = {NO_TOOL_TIP, NO_TOOL_TIP, PROMPT_MODE_CHOICE};

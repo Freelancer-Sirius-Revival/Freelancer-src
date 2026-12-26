@@ -181,7 +181,7 @@ IVP_U_Vector<IVP_Core>* IVP_Controller_Independent::get_associated_controlled_co
 // Registers the controller with the body's core after setting the initial target and limits.
 // Retail: 0x06342c80
 IVP_Controller_Motion::IVP_Controller_Motion(IVP_Real_Object* InBody,
-                                             IVP_Controller_Motion_Parms const& Parms)
+                                             const IVP_Controller_Motion_Parms& Parms)
 {
     // Zero target position and identity target quaternion. The hesse words of
     // CurrentTargetPosition, MaxTranslationForce and MaxTorque are never written, as in the
@@ -266,8 +266,8 @@ void IVP_Controller_Motion::do_simulation_controller(IVP_Event_Sim* EventSim,
 {
     (void)AffectedCores;  // never read
 
-    float const Dt = EventSim->delta_time;
-    float const IDt = EventSim->i_delta_time;
+    const float Dt = EventSim->delta_time;
+    const float IDt = EventSim->i_delta_time;
 
     // Delta = (CurrentTargetPosition - MWorldFCore.vv) * ForceFactor, each component formed
     // in double and rounded once.
@@ -278,7 +278,7 @@ void IVP_Controller_Motion::do_simulation_controller(IVP_Event_Sim* EventSim,
 
     // Delta += Core->Speed * float(-(DampFactor * dt)): f*v2[i] + v1[i] in double,
     // rounded once.
-    float const NegDampDt = -(DampFactor * Dt);
+    const float NegDampDt = -(DampFactor * Dt);
     Delta.k[0] = (float)((double)NegDampDt * Core->Speed.x + Delta.k[0]);
     Delta.k[1] = (float)((double)NegDampDt * Core->Speed.y + Delta.k[1]);
     Delta.k[2] = (float)((double)NegDampDt * Core->Speed.z + Delta.k[2]);
@@ -287,10 +287,10 @@ void IVP_Controller_Motion::do_simulation_controller(IVP_Event_Sim* EventSim,
     // (1/dt)^2| >= Max[i] (less or unordered skips), Delta[i] = +-InvMass * dt * dt * Max[i]
     // with the sign of Delta[i].
     {
-        double const IDtSquared = (double)IDt * IDt;
+        const double IDtSquared = (double)IDt * IDt;
         for (int Axis = 2; Axis >= 0; --Axis)
         {
-            double const AxisForce = fabs((double)Core->Mass * Delta.k[Axis] * IDtSquared);
+            const double AxisForce = fabs((double)Core->Mass * Delta.k[Axis] * IDtSquared);
             if (AxisForce >= MaxTranslationForce.k[Axis])
             {
                 double Clamped = (double)Core->InvMass * Dt * Dt * MaxTranslationForce.k[Axis];
@@ -320,7 +320,7 @@ void IVP_Controller_Motion::do_simulation_controller(IVP_Event_Sim* EventSim,
     IVP_DoubleAsinVector(&RelativeQuatXYZ, &RotError);
 
     // ((w*w' + z*z') + y*y') + x*x' of the core and target quaternions, in double.
-    double const QuatDot =
+    const double QuatDot =
         (((double)Core->QWorldFCoreNext.w * CurrentTargetQuat.w
           + (double)Core->QWorldFCoreNext.z * CurrentTargetQuat.z)
          + (double)Core->QWorldFCoreNext.y * CurrentTargetQuat.y)
@@ -346,13 +346,13 @@ void IVP_Controller_Motion::do_simulation_controller(IVP_Event_Sim* EventSim,
     // RotDelta[i]| >= MaxTorque[i], RotDelta[i] = +-InvRotInertia[i] * dt * MaxTorque[i]
     // with the sign of the torque.
     {
-        float const RotInertiaAxis[3] = {Core->RotInertia.x, Core->RotInertia.y,
+        const float RotInertiaAxis[3] = {Core->RotInertia.x, Core->RotInertia.y,
                                          Core->RotInertia.z};
-        float const InvRotInertiaAxis[3] = {Core->InvRotInertia.x, Core->InvRotInertia.y,
+        const float InvRotInertiaAxis[3] = {Core->InvRotInertia.x, Core->InvRotInertia.y,
                                             Core->InvRotInertia.z};
         for (int Axis = 2; Axis >= 0; --Axis)
         {
-            double const AxisTorque = (double)IDt * RotInertiaAxis[Axis] * RotDelta[Axis];
+            const double AxisTorque = (double)IDt * RotInertiaAxis[Axis] * RotDelta[Axis];
             if (fabs(AxisTorque) >= MaxTorque.k[Axis])
             {
                 double Clamped = (double)InvRotInertiaAxis[Axis] * Dt * MaxTorque.k[Axis];

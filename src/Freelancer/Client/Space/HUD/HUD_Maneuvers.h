@@ -20,13 +20,13 @@ struct ButtonMontageTile;
 // An entry of a table of names.
 struct HUDNamedValue
 {
-    char const* Name;
+    const char* Name;
     int Value;
 
-    bool Lookup(char const* name, int* outValue, unsigned count) const;
+    bool Lookup(const char* name, int* outValue, unsigned count) const;
 };
 
-static int const MANEUVER_BUTTON_COUNT = 4;
+static const int MANEUVER_BUTTON_COUNT = 4;
 
 // A line of [Maneuvers]: maneuver = <behavior name>, <tooltip ids>, <ids, not used>, <mesh>,
 // <gray mesh>
@@ -61,7 +61,7 @@ public:
     explicit CHUD_Maneuvers(INIReader& reader);
     ~CHUD_Maneuvers() override;
 
-    bool HitTest(Vector const* ray) override;
+    bool HitTest(const Vector* ray) override;
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void UpdateInactive() override;
@@ -75,7 +75,7 @@ public:
     // Starts a maneuver and tells the server. formationAccepted is true when the leader has
     // agreed to the formation. False when the ship cannot do it.
     bool RequestManeuver(int behaviorID, bool formationAccepted);
-    void ActivateManeuver(HUDManeuver const* maneuver);
+    void ActivateManeuver(const HUDManeuver* maneuver);
     void UpdateButtons();
     void UpdateTabAndCruise(int behaviorID);
     void SetFrameButtonCount(int count);
@@ -84,7 +84,7 @@ public:
 
 private:
     bool CancelManeuver();
-    void RequestFormation(CShip const* ship, IBehaviorManager* behavior);
+    void RequestFormation(const CShip* ship, IBehaviorManager* behavior);
 
     CWinControl* m_Buttons[MANEUVER_BUTTON_COUNT];
     std::vector<HUDManeuver> m_Maneuvers;
@@ -101,8 +101,8 @@ private:
     float m_ThrottleRate;                  // change per second: 1, -1 or 0
 
 private:
-    CHUD_Maneuvers(CHUD_Maneuvers const&) = delete;
-    CHUD_Maneuvers& operator=(CHUD_Maneuvers const&) = delete;
+    CHUD_Maneuvers(const CHUD_Maneuvers&) = delete;
+    CHUD_Maneuvers& operator=(const CHUD_Maneuvers&) = delete;
 };
 
 // Null when there is none.

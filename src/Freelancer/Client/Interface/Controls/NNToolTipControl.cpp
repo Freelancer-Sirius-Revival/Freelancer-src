@@ -63,7 +63,7 @@ namespace
         float y;
     };
 
-    ProjectedPoint ProjectUIPoint(Vector const* position)
+    ProjectedPoint ProjectUIPoint(const Vector* position)
     {
         ProjectedPoint point;
         float depth;
@@ -119,7 +119,7 @@ void CNNToolTipControl::InitToolTipDefaults()
 }
 
 // Retail: 0x0053f330
-bool CNNToolTipControl::HitTest(Vector const* /*Ray*/)
+bool CNNToolTipControl::HitTest(const Vector* /*Ray*/)
 {
     return false;
 }
@@ -137,9 +137,9 @@ bool CNNToolTipControl::Create(CWin3D* newParent, void* /*Data*/)
 }
 
 // Retail: 0x004bda70
-void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
+void CNNToolTipControl::RepositionAfterCaption(const ToolTipHoverInfo* info)
 {
-    CSpaceCamera const* const cam = Win3DGetCamera();
+    const CSpaceCamera* const cam = Win3DGetCamera();
 
     // Upper left corner of the screen.
     Vector topLeftLocal;
@@ -147,13 +147,13 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
                            (float)cam->Viewport[1]);
 
     Matrix orientation = cam->WorldXform.rotation;
-    Vector const topLeft = RotateVector(orientation, topLeftLocal);
+    const Vector topLeft = RotateVector(orientation, topLeftLocal);
 
     // Lower right corner.
     Vector bottomRightLocal;
     cam->ScreenToNearPlane(bottomRightLocal, (float)cam->Viewport[2], (float)cam->Viewport[3]);
     orientation = cam->WorldXform.rotation;
-    Vector const bottomRight = RotateVector(orientation, bottomRightLocal);
+    const Vector bottomRight = RotateVector(orientation, bottomRightLocal);
 
     Vector ray;
     Win3DGetMouseRay(&ray);
@@ -161,14 +161,14 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
     // All positions here are on the plane z = -1.
     Vector position = ray * (-1.0f / ray.z);
 
-    float const boundLeft = -topLeft.x / topLeft.z;
-    float const boundRight = -bottomRight.x / bottomRight.z;
-    float const boundBottom = -bottomRight.y / bottomRight.z;
+    const float boundLeft = -topLeft.x / topLeft.z;
+    const float boundRight = -bottomRight.x / bottomRight.z;
+    const float boundBottom = -bottomRight.y / bottomRight.z;
 
     // Below the control when its place is known, otherwise at the mouse.
     if (info->Live)
     {
-        Vector const corner = {info->WorldPos[0] - info->HalfExtents[0],
+        const Vector corner = {info->WorldPos[0] - info->HalfExtents[0],
                                info->WorldPos[1] - info->HalfExtents[1], info->WorldPos[2]};
         position = corner * (-1.0f / corner.z);
         position.x += TOOLTIP_MARGIN_X;
@@ -180,13 +180,13 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
     m_Text.GetExtent(extent);
 
     // Four pixels wider than the text.
-    float const width = (extent[0] + 4) / cam->XScale;
+    const float width = (extent[0] + 4) / cam->XScale;
     if (position.x + width > boundRight)
         position.x = boundRight - width;
     if (position.x < boundLeft)
         position.x = boundLeft + TOOLTIP_MARGIN_X;
 
-    float const vertBias = m_OffsetY * m_TextScale;
+    const float vertBias = m_OffsetY * m_TextScale;
     if (position.y + vertBias < boundBottom)
         position.y -= vertBias * 1.5f;
 
@@ -213,7 +213,7 @@ void CNNToolTipControl::Draw()
         return;
     }
 
-    WidescreenHUDShiftScope const widescreenScope(m_WidescreenShift, true);
+    const WidescreenHUDShiftScope widescreenScope(m_WidescreenShift, true);
     Win3DFlushBeforeOverlayDraw();
 
     Win3DSetDepthWrite(false);
@@ -226,7 +226,7 @@ void CNNToolTipControl::Draw()
     m_Width = (float)(unsigned)extent[0];
     m_Height = (float)(unsigned)extent[1];
 
-    ProjectedPoint const screen = ProjectUIPoint(&Placement.translation);
+    const ProjectedPoint screen = ProjectUIPoint(&Placement.translation);
     if (m_DrawBackground)
         DrawTextBackground(screen.x, screen.y);
 
@@ -246,7 +246,7 @@ void CNNToolTipControl::Draw()
 }
 
 // Retail: 0x004bd880
-void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
+void CNNToolTipControl::ApplyHover(const ToolTipHoverInfo* info)
 {
     m_Hover.IDs = info->IDs;
     m_Hover.IDsAlt = info->IDsAlt;
@@ -268,7 +268,7 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
     wchar_t resolved[0x800];
     if (info->Caption.Text == nullptr)
     {
-        unsigned const n =
+        const unsigned n =
             GetIDsStringWWithRawFallback((unsigned)m_Hover.IDsAlt, scratch, 0x80);
         if (n == 0)
             scratch[0] = L'\0';
@@ -307,7 +307,7 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
 
 // The rollover gets the record even when tool tips are off.
 // Retail: 0x004bdea0
-void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
+void CNNToolTipControl::UpdateFromHover(const ToolTipHoverInfo* info)
 {
     m_FedThisFrame = true;
     if (!GetClientMouseCursorDrawFlag())
@@ -319,14 +319,14 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
 
     NNRolloverFeedHoverGlobal(info);
 
-    PerfOption const* opt = FindPerfOption("enable_tooltips");
+    const PerfOption* opt = FindPerfOption("enable_tooltips");
     if (opt->Applied < 0.999)
         return;
 
     if (m_SuppressSameHover)
     {
-        bool const sameIDs = (m_Hover.IDs == info->IDs);
-        bool const sameLive = (m_Hover.Live == info->Live);
+        const bool sameIDs = (m_Hover.IDs == info->IDs);
+        const bool sameLive = (m_Hover.Live == info->Live);
         bool samePos = true;
         if (m_Hover.Live)
             samePos = (m_Hover.WorldPos[0] == info->WorldPos[0]
@@ -341,7 +341,7 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
         m_CursorStillSeconds = 0.0f;
     }
 
-    bool const needRebuild =
+    const bool needRebuild =
         (m_Hover.IDs != info->IDs) || (m_Hover.Live != info->Live)
         || (m_Hover.Live
             && (m_Hover.WorldPos[0] != info->WorldPos[0]
@@ -418,7 +418,7 @@ void CNNToolTipControl::HideNow()
 }
 
 // Retail: 0x004be370
-void NNToolTipFeedHover(ToolTipHoverInfo const* info)
+void NNToolTipFeedHover(const ToolTipHoverInfo* info)
 {
     if (s_ToolTipSingleton == nullptr)
         return;

@@ -52,7 +52,7 @@ void MouseShutdown();
 
 // Select a cursor by its nickname. "DEFAULT" selects the name that the last call with setDefault
 // stored; a null or unknown name selects no cursor.
-void MouseSetCursor(char const* name, bool setDefault);
+void MouseSetCursor(const char* name, bool setDefault);
 bool MouseIsArrowCursor();
 
 // The position and the wheel total; null pointers are skipped.
@@ -81,7 +81,7 @@ enum TargetCursorVariant : int
 // When the current cursor is one of the attitude cursors (friendly, neutral, hostile) or fire
 // cursors (fire_friendly, fire_neutral, fire), draw a coloured copy of "neutral" or "fire_neutral"
 // in its place for this frame.
-void MouseUseTargetCursorVariant(TargetCursorVariant variant, ColorRGBA8 const& colour);
+void MouseUseTargetCursorVariant(TargetCursorVariant variant, const ColorRGBA8& colour);
 
 // Whether the software cursor is drawn.
 bool GetClientMouseCursorDrawFlag();

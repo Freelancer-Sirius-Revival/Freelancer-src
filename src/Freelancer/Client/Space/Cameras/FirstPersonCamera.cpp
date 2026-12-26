@@ -87,10 +87,10 @@ namespace
         s_CockpitLastForwardSpeed = forwardSpeed;
 
         // Grows with the acceleration, at most s_CockpitLagScale.
-        float const wantedLag =
+        const float wantedLag =
             std::copysign((1.0f - 1.0f / (std::abs(accel) + 1.0f)) * s_CockpitLagScale, accel);
 
-        float const maxStep = deltaSeconds * HEAD_LAG_MAX_RATE;
+        const float maxStep = deltaSeconds * HEAD_LAG_MAX_RATE;
         s_CockpitHeadLag +=
             std::clamp((wantedLag - s_CockpitHeadLag) * HEAD_LAG_EASE, -maxStep, maxStep);
         return s_CockpitHeadLag;
@@ -128,16 +128,16 @@ void CFirstPersonCamera::ReleaseMesh()
 
 // Place the eye at the mesh camera part relative to HpCockpit.
 // Retail: 0x005178e0
-void CFirstPersonCamera::Attach(IObjRW const* object)
+void CFirstPersonCamera::Attach(const IObjRW* object)
 {
     CHUDCamera::Attach(object);
 
-    IObjRW const* const watched = GameCameraGetTarget(this);
+    const IObjRW* const watched = GameCameraGetTarget(this);
     if (watched != nullptr)
     {
-        IObjInspect const* const inspect = watched;
+        const IObjInspect* const inspect = watched;
 
-        Matrix const shipRot = inspect->GetTransform().rotation;
+        const Matrix shipRot = inspect->GetTransform().rotation;
 
         long handle = 0;
         HardpointInfo info;
@@ -152,10 +152,10 @@ void CFirstPersonCamera::Attach(IObjRW const* object)
             MatrixSetIdentity(m_CockpitHPOrientation);
         }
 
-        Matrix const head = MultiplyMatrices(shipRot, m_CockpitHPOrientation);
+        const Matrix head = MultiplyMatrices(shipRot, m_CockpitHPOrientation);
 
         // The hardpoint in the frame of the ship, then the camera part in the frame of the head.
-        Vector const eyeOffset = RotateVector(shipRot, m_CockpitHPPosition) + RotateVector(head, m_HeadPosition);
+        const Vector eyeOffset = RotateVector(shipRot, m_CockpitHPPosition) + RotateVector(head, m_HeadPosition);
 
         m_EyePosition = inspect->GetPosition() + eyeOffset;
         SetView(head, m_EyePosition);
@@ -172,8 +172,8 @@ void CFirstPersonCamera::Update(float deltaSeconds)
     {
         IObjRW* const object = GameCameraGetTarget(this);
 
-        Transform const& shipXform = object->GetTransform();
-        Matrix const& shipRot = shipXform.rotation;
+        const Transform& shipXform = object->GetTransform();
+        const Matrix& shipRot = shipXform.rotation;
 
         Matrix meshRot = MultiplyMatrices(shipRot, m_CockpitHPOrientation);
 
@@ -182,17 +182,17 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         if (m_JustAttached && manager != nullptr)
             manager->SetCameraMode(IBehaviorManager::CAMERA_MODE_NORMAL);
 
-        Vector const cockpitPosition =
+        const Vector cockpitPosition =
             object->GetPosition() + RotateVector(shipRot, m_CockpitHPPosition);
         m_Mesh.SetPosition(&cockpitPosition);
         m_Mesh.SetOrientation(&meshRot);
         m_Mesh.Update();
 
-        float const lag =
+        const float lag =
             EaseHeadLag(InverseRotateVector(shipRot, object->GetVelocity()).z, deltaSeconds);
 
         meshRot = *m_Mesh.GetOrientation();
-        Vector const meshPosition = *m_Mesh.GetPosition();
+        const Vector meshPosition = *m_Mesh.GetPosition();
 
         Matrix eyeOrientation =
             MultiplyMatrices(MultiplyMatrices(meshRot, m_HeadOrientation), m_EyeOrientation);
@@ -205,15 +205,15 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         else
         {
             // The ship's spin rolls the head, in degrees.
-            float const spin = InverseRotateVector(shipRot, object->GetAngularVelocity()).y;
-            float const roll =
+            const float spin = InverseRotateVector(shipRot, object->GetAngularVelocity()).y;
+            const float roll =
                 std::clamp(spin * s_CockpitRollPerSpin, -s_CockpitRollLimit, s_CockpitRollLimit);
-            Matrix const rollMatrix = RotateMatrix({0.0f, 0.0f, roll});
+            const Matrix rollMatrix = RotateMatrix({0.0f, 0.0f, roll});
 
             // The head turns about a pivot above the camera part, pushed back by the lag.
-            Vector const pivot = {0.0f, s_CockpitHeadPivot, 0.0f};
-            Vector const pivotBase = m_HeadPosition - RotateVector(m_HeadOrientation, pivot);
-            Vector const swungPivot = RotateVector(rollMatrix, {0.0f, s_CockpitHeadPivot, -lag});
+            const Vector pivot = {0.0f, s_CockpitHeadPivot, 0.0f};
+            const Vector pivotBase = m_HeadPosition - RotateVector(m_HeadOrientation, pivot);
+            const Vector swungPivot = RotateVector(rollMatrix, {0.0f, s_CockpitHeadPivot, -lag});
 
             m_EyePosition = meshPosition + RotateVector(meshRot, pivotBase + swungPivot);
             eyeOrientation = MultiplyMatrices(eyeOrientation, rollMatrix);
@@ -261,7 +261,7 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned unused)
                                 ship->GetJumpState() == JUMP_STATE_JUMP_IN_TUNNEL))
         {
             CEngineLight::ClearRegisteredList();
-            JumpShipEffect const* const jumpFX = ship->GetJumpEffect();
+            const JumpShipEffect* const jumpFX = ship->GetJumpEffect();
             if (jumpFX != nullptr && jumpFX->Ambient != nullptr)
                 EngineLightSetAmbientRGBBytes(jumpFX->Ambient);
         }
@@ -370,9 +370,9 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
     }
 
     // A warning for a view that is not 4:3.
-    ICamera const* const space = AsCamera(SpaceCameraOf(this));
+    const ICamera* const space = AsCamera(SpaceCameraOf(this));
 
-    float const aspect = std::tan(space->GetHalfFovXDeg() * DEGREES_TO_RADIANS_FLOAT) /
+    const float aspect = std::tan(space->GetHalfFovXDeg() * DEGREES_TO_RADIANS_FLOAT) /
                          std::tan(space->GetFovYDeg() * DEGREES_TO_RADIANS_FLOAT);
 
     if (std::abs(aspect - EXPECTED_ASPECT) >= ASPECT_TOLERANCE)
@@ -382,7 +382,7 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
     }
 }
 
-char const* CFirstPersonCamera::GetName() const
+const char* CFirstPersonCamera::GetName() const
 {
     return FirstPersonCameraGetName();
 }

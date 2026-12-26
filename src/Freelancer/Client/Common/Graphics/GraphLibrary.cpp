@@ -18,7 +18,7 @@
 
 namespace
 {
-    float const GRAPH_CLAMP_MARGIN = 0.001f;
+    const float GRAPH_CLAMP_MARGIN = 0.001f;
 
     // Per curve.
     const unsigned GRAPH_MAX_POINTS = 0x400;
@@ -29,7 +29,7 @@ namespace
     std::list<CGraphData> s_GraphLibrary;
 
     // The keys before and after x; the same key twice outside the keys.
-    void FindBracketingKeys(GraphPoint const* keys, unsigned count, double x, int& outLo,
+    void FindBracketingKeys(const GraphPoint* keys, unsigned count, double x, int& outLo,
                             int& outHi)
     {
         int hi = (int)count - 1;
@@ -46,7 +46,7 @@ namespace
         {
             do
             {
-                int const mid = (hi + lo) / 2;
+                const int mid = (hi + lo) / 2;
                 if (x >= keys[mid].x)
                     lo = mid;
                 else
@@ -67,7 +67,7 @@ namespace
     }
 
     // False for an unknown name.
-    bool ParseGraphElemType(char const* name, int& outType)
+    bool ParseGraphElemType(const char* name, int& outType)
     {
         if (_stricmp(name, "FLOAT") == 0)
             outType = GRAPH_ELEM_FLOAT;
@@ -106,9 +106,9 @@ namespace
     }
 
     // False when the name is in use.
-    bool AddGraph(char const* name, GraphDesc const& desc)
+    bool AddGraph(const char* name, const GraphDesc& desc)
     {
-        for (CGraphData const& graph : s_GraphLibrary)
+        for (const CGraphData& graph : s_GraphLibrary)
         {
             if (_stricmp(graph.GetName(), name) == 0)
                 return false;
@@ -132,8 +132,8 @@ double GraphRange::Wrap(float t) const
     if (Clamp != GRAPH_RANGE_WRAP)
         return std::min<float>(std::max<float>(t, Min), Max - GRAPH_CLAMP_MARGIN);
 
-    float const span = Max - Min;
-    float const frac = (t - Min) / span;
+    const float span = Max - Min;
+    const float frac = (t - Min) / span;
     return (frac - std::floor(frac)) * span;
 }
 
@@ -153,7 +153,7 @@ CGraphData::CGraphData()
 }
 
 // Retail: 0x004191d0
-char const* CGraphData::GetName() const
+const char* CGraphData::GetName() const
 {
     return m_Name.c_str();
 }
@@ -188,7 +188,7 @@ GraphDesc* CGraphData::GetDesc(GraphDesc* out)
 
 // Without keys the old X range stays.
 // Retail: 0x00419210
-void CGraphData::SetData(GraphDesc const* desc)
+void CGraphData::SetData(const GraphDesc* desc)
 {
     m_ElemType = desc->ElemType;
     // desc can point to this curve's own keys (GetDesc).
@@ -199,7 +199,7 @@ void CGraphData::SetData(GraphDesc const* desc)
 
     m_Range.Max = m_Keys[0].x;
     m_Range.Min = m_Keys[0].x;
-    for (GraphPoint const& key : m_Keys)
+    for (const GraphPoint& key : m_Keys)
     {
         m_Range.Min = (m_Range.Min < key.x) ? m_Range.Min : key.x;
         m_Range.Max = (m_Range.Max > key.x) ? m_Range.Max : key.x;
@@ -207,7 +207,7 @@ void CGraphData::SetData(GraphDesc const* desc)
 }
 
 // Retail: 0x004192f0
-double CGraphData::Evaluate(float t, GraphRange const* caller)
+double CGraphData::Evaluate(float t, const GraphRange* caller)
 {
     if (m_Keys.empty())
         return 0.0;
@@ -215,7 +215,7 @@ double CGraphData::Evaluate(float t, GraphRange const* caller)
     double x;
     if (caller != nullptr)
     {
-        float const wrapped = (float)caller->Wrap(t);
+        const float wrapped = (float)caller->Wrap(t);
         x = caller->Normalize(wrapped) * (m_Range.Max - m_Range.Min) + m_Range.Min;
     }
     else
@@ -226,16 +226,16 @@ double CGraphData::Evaluate(float t, GraphRange const* caller)
     int lo;
     int hi;
     FindBracketingKeys(m_Keys.data(), (unsigned)m_Keys.size(), x, lo, hi);
-    GraphPoint const& loKey = m_Keys[lo];
-    GraphPoint const& hiKey = m_Keys[hi];
+    const GraphPoint& loKey = m_Keys[lo];
+    const GraphPoint& hiKey = m_Keys[hi];
 
-    float const span = hiKey.x - loKey.x;
-    double const weight = span > 0.0f ? (hiKey.x - x) / span : 1.0;
+    const float span = hiKey.x - loKey.x;
+    const double weight = span > 0.0f ? (hiKey.x - x) / span : 1.0;
     return (1.0 - weight) * hiKey.Value + weight * loKey.Value;
 }
 
 // Retail: 0x00419500
-unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
+unsigned CGraphData::EvaluateColor(float t, const GraphRange* caller)
 {
     if (m_Keys.empty())
         return 0;
@@ -243,7 +243,7 @@ unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
     double x;
     if (caller != nullptr)
     {
-        float const wrapped = (float)caller->Wrap(t);
+        const float wrapped = (float)caller->Wrap(t);
         x = caller->Normalize(wrapped) * (m_Range.Max - m_Range.Min) + m_Range.Min;
     }
     else
@@ -254,21 +254,21 @@ unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
     int lo;
     int hi;
     FindBracketingKeys(m_Keys.data(), (unsigned)m_Keys.size(), x, lo, hi);
-    GraphPoint const& loKey = m_Keys[lo];
-    GraphPoint const& hiKey = m_Keys[hi];
+    const GraphPoint& loKey = m_Keys[lo];
+    const GraphPoint& hiKey = m_Keys[hi];
 
-    float const span = hiKey.x - loKey.x;
-    double const weight = span > 0.0f ? (hiKey.x - x) / span : 1.0;
-    double const hiWeight = 1.0 - weight;
+    const float span = hiKey.x - loKey.x;
+    const double weight = span > 0.0f ? (hiKey.x - x) / span : 1.0;
+    const double hiWeight = 1.0 - weight;
 
-    unsigned const hiBits = hiKey.Bits;
-    unsigned const loBits = loKey.Bits;
-    int const red = (int)(((hiBits >> 0x10) & 0xff) * hiWeight +
+    const unsigned hiBits = hiKey.Bits;
+    const unsigned loBits = loKey.Bits;
+    const int red = (int)(((hiBits >> 0x10) & 0xff) * hiWeight +
                                      ((loBits >> 0x10) & 0xff) * weight);
-    int const alpha = (int)((hiBits >> 0x18) * hiWeight + (loBits >> 0x18) * weight);
-    int const green = (int)(((hiBits >> 8) & 0xff) * hiWeight +
+    const int alpha = (int)((hiBits >> 0x18) * hiWeight + (loBits >> 0x18) * weight);
+    const int green = (int)(((hiBits >> 8) & 0xff) * hiWeight +
                                        ((loBits >> 8) & 0xff) * weight);
-    int const blue = (int)((hiBits & 0xff) * hiWeight + (loBits & 0xff) * weight);
+    const int blue = (int)((hiBits & 0xff) * hiWeight + (loBits & 0xff) * weight);
 
     unsigned packed = (unsigned)red & 0xff;
     packed = (packed | ((unsigned)alpha << 8)) << 8;
@@ -285,7 +285,7 @@ int CGraphData::AddRef()
 // Retail: 0x00419170
 int CGraphData::Release()
 {
-    int const newCount = --m_RefCount;
+    const int newCount = --m_RefCount;
     if (newCount != 0)
         return newCount;
 
@@ -303,7 +303,7 @@ int CGraphData::Release()
 }
 
 // Retail: 0x00419d50
-bool CGraphData::SetName(char const* newName)
+bool CGraphData::SetName(const char* newName)
 {
     if (m_RefCount != 0 || !m_Keys.empty())
         return false;
@@ -313,7 +313,7 @@ bool CGraphData::SetName(char const* newName)
 }
 
 // Retail: 0x00419760
-IGraph* GraphLibraryFind(char const* name)
+IGraph* GraphLibraryFind(const char* name)
 {
     for (CGraphData& graph : s_GraphLibrary)
     {
@@ -329,7 +329,7 @@ IGraph* GraphLibraryFind(char const* name)
 }
 
 // Retail: 0x004197e0
-int GraphLibraryLoad(char const* path)
+int GraphLibraryLoad(const char* path)
 {
     int created = 0;
     INIReader reader;
@@ -356,7 +356,7 @@ int GraphLibraryLoad(char const* path)
         {
             if (reader.IsValue("nickname"))
             {
-                char const* const value = reader.GetValueString();
+                const char* const value = reader.GetValueString();
                 if (value == nullptr)
                     name[0] = '\0';
                 else

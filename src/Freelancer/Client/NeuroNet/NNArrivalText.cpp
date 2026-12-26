@@ -65,7 +65,7 @@ namespace
     // 0 when the system is unknown.
     int PlayerSystemStridName()
     {
-        Universe::ISystem const* const system =
+        const Universe::ISystem* const system =
             Universe::GetSystem(GetPlayerStarSystemID());
         if (system == nullptr)
             return 0;
@@ -153,7 +153,7 @@ namespace
     bool s_TerritoryCaps = true;
     std::map<std::string, TerritoryCaption> s_TerritoryCaptions;
 
-    std::string LowerCase(char const* text)
+    std::string LowerCase(const char* text)
     {
         std::string result(text);
         for (char& letter : result)
@@ -165,7 +165,7 @@ namespace
     std::string WholeValue(INIReader& reader)
     {
         std::string result;
-        unsigned const count = reader.GetNumParameters();
+        const unsigned count = reader.GetNumParameters();
         for (unsigned index = 0; index < count; ++index)
         {
             if (index != 0)
@@ -175,7 +175,7 @@ namespace
         return result;
     }
 
-    std::wstring WideText(std::string const& text, unsigned codePage)
+    std::wstring WideText(const std::string& text, unsigned codePage)
     {
         wchar_t buffer[0x100] = {};
         MultiByteToWideChar(codePage, 0, text.c_str(), -1, buffer,
@@ -184,7 +184,7 @@ namespace
     }
 
     // Whether text holds only %s and %%, and at most the two %s for the system and the house.
-    bool IsCaptionFormat(std::wstring const& text)
+    bool IsCaptionFormat(const std::wstring& text)
     {
         int values = 0;
         for (size_t index = 0; index < text.size(); ++index)
@@ -201,10 +201,10 @@ namespace
     }
 
     // item is a nickname or a range.
-    void AddTerritorySystems(char const* item, TerritoryCaption const& caption)
+    void AddTerritorySystems(const char* item, const TerritoryCaption& caption)
     {
-        std::string const text = LowerCase(item);
-        size_t const dash = text.find('-');
+        const std::string text = LowerCase(item);
+        const size_t dash = text.find('-');
         if (dash == std::string::npos)
         {
             s_TerritoryCaptions[text] = caption;
@@ -212,15 +212,15 @@ namespace
         }
 
         // The numbers of a range are as wide as the first one.
-        std::string const first = text.substr(0, dash);
+        const std::string first = text.substr(0, dash);
         size_t digits = first.size();
         while (digits > 0 && isdigit((unsigned char)first[digits - 1]))
             --digits;
-        int const width = (int)(first.size() - digits);
+        const int width = (int)(first.size() - digits);
         if (width == 0)
             return;
-        int const start = atoi(first.c_str() + digits);
-        int const last = atoi(text.c_str() + dash + 1);
+        const int start = atoi(first.c_str() + digits);
+        const int last = atoi(text.c_str() + dash + 1);
         for (int number = start; number <= last && number - start < TERRITORY_RANGE_MAX_SYSTEMS; ++number)
         {
             char name[0x40];
@@ -246,9 +246,9 @@ namespace
         unsigned codePage = CP_ACP;
         while (reader.ReadHeader())
         {
-            bool const settings = reader.IsHeader("Settings");
-            bool const systems = reader.IsHeader("Systems");
-            bool const houses = reader.IsHeader("Houses");
+            const bool settings = reader.IsHeader("Settings");
+            const bool systems = reader.IsHeader("Systems");
+            const bool houses = reader.IsHeader("Houses");
             if (!settings && !systems && !houses)
                 continue;
 
@@ -263,7 +263,7 @@ namespace
                 }
                 else if (settings && reader.IsValue("codepage"))
                 {
-                    std::string const value = LowerCase(reader.GetValueString(0));
+                    const std::string value = LowerCase(reader.GetValueString(0));
                     if (value == "utf-8" || value == "utf8")
                         codePage = CP_UTF8;
                     else if (value == "oem")
@@ -291,7 +291,7 @@ namespace
                 }
                 else if (reader.IsValue("systems"))
                 {
-                    unsigned const count = reader.GetNumParameters();
+                    const unsigned count = reader.GetNumParameters();
                     for (unsigned index = 0; index < count; ++index)
                     {
                         if (houses)
@@ -304,9 +304,9 @@ namespace
 
             if (!houses || current.Format.empty())
                 continue;
-            for (auto const& [system, houseIDs] : houseSystems)
+            for (const auto& [system, houseIDs] : houseSystems)
             {
-                TerritoryCaption const house = {current.Format, houseIDs};
+                const TerritoryCaption house = {current.Format, houseIDs};
                 AddTerritorySystems(system.c_str(), house);
             }
         }
@@ -319,17 +319,17 @@ namespace
         LoadTerritoryCaptions();
         if (s_TerritoryCaptions.empty())
             return false;
-        Universe::ISystem const* const system = Universe::GetSystem(GetPlayerStarSystemID());
+        const Universe::ISystem* const system = Universe::GetSystem(GetPlayerStarSystemID());
         if (system == nullptr || system->GetNickname() == nullptr)
             return false;
-        std::map<std::string, TerritoryCaption>::const_iterator const found =
+        const std::map<std::string, TerritoryCaption>::const_iterator found =
             s_TerritoryCaptions.find(LowerCase(system->GetNickname()));
         if (found == s_TerritoryCaptions.end())
             return false;
 
         wchar_t* const systemName = g_NNTextScratchA;
         GetIDsStringWWithRawFallback(nameIDs, systemName, g_NNTextScratchCapacity / 2);
-        TerritoryCaption const& caption = found->second;
+        const TerritoryCaption& caption = found->second;
         wchar_t house[0x80] = L"";
         if (caption.HouseIDs != 0)
             GetIDsStringWWithRawFallback(caption.HouseIDs, house,
@@ -345,7 +345,7 @@ void FormatTwoNames(unsigned formatIDs, unsigned firstIDs, unsigned secondIDs)
 {
     wchar_t format[ARRIVAL_FORMAT_CHARS];
     GetIDsStringWWithRawFallback(formatIDs, format, ARRIVAL_FORMAT_CHARS);
-    int const half = g_NNTextScratchCapacity / 2;
+    const int half = g_NNTextScratchCapacity / 2;
     wchar_t* const second = g_NNTextScratchA + half;
     GetIDsStringWWithRawFallback(firstIDs, g_NNTextScratchA, half);
     GetIDsStringWWithRawFallback(secondIDs, second, half);
@@ -367,7 +367,7 @@ CNNArrivalText::~CNNArrivalText()
 // Retail: 0x0045abd0
 bool CNNArrivalText::Create(CWin3D*, void* data)
 {
-    Vector const captionPosition = {-0.45f, 0.24f, 0.0f};
+    const Vector captionPosition = {-0.45f, 0.24f, 0.0f};
     m_Caption = CreateTextControl("ArrivalText", "PageHeader", &captionPosition, nullptr, 0.95f,
                                   0.06f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                   TEXT_ANCHOR_TOP_LEFT);
@@ -410,7 +410,7 @@ void CNNArrivalText::Update()
     }
 
     // The mission banner and the comm window end a caption that is shown.
-    bool const wasVisible = m_Caption->HasFlag(WIN3D_VISIBLE);
+    const bool wasVisible = m_Caption->HasFlag(WIN3D_VISIBLE);
     if (Delay <= 0.0f && wasVisible)
     {
         if (g_MissionObjectiveWindow != nullptr || HUDCommIsWindowOpen())
@@ -452,8 +452,8 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
         return;
     m_WaitForLetterbox = false;
 
-    int const baseIDs = GetClientCurrentBaseStridName();
-    int const systemIDs = PlayerSystemStridName();
+    const int baseIDs = GetClientCurrentBaseStridName();
+    const int systemIDs = PlayerSystemStridName();
     if (baseIDs == 0 || systemIDs == 0)
         return;
 
@@ -461,7 +461,7 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
     CharUpperW(g_NNTextScratchB);
 
     m_Caption->SetText(g_NNTextScratchB);
-    int const length = (int)wcslen(g_NNTextScratchB);
+    const int length = (int)wcslen(g_NNTextScratchB);
 
     // Typing and holding the caption end with arrivalTime.
     if (arrivalTime <= 0.0f)
@@ -477,9 +477,9 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
 {
     m_WaitForLetterbox = true;
 
-    int const systemIDs = PlayerSystemStridName();
+    const int systemIDs = PlayerSystemStridName();
 
-    unsigned const index = (unsigned)systemIDs - FIRST_STOCK_SYSTEM_NAME_IDS;
+    const unsigned index = (unsigned)systemIDs - FIRST_STOCK_SYSTEM_NAME_IDS;
     unsigned regionIDs = 0;
     if (!s_ArrivalShowsRegion)
         regionIDs = 0;
@@ -534,7 +534,7 @@ void CNNArrivalText::ShowNamedArrival(unsigned nameIDs)
 {
     m_WaitForLetterbox = false;
 
-    int const systemIDs = PlayerSystemStridName();
+    const int systemIDs = PlayerSystemStridName();
     if (nameIDs == 0 || systemIDs == 0)
         return;
 
@@ -614,7 +614,7 @@ void NNArrivalTextShowRaw(float delay, uintptr_t stringID)
     self->GetCaption()->SetTextIDs(stringID);
 }
 
-void NNArrivalTextShowText(wchar_t const* text)
+void NNArrivalTextShowText(const wchar_t* text)
 {
     CNNArrivalText* const self = EnsureNNArrivalText();
     if (self == nullptr)

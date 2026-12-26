@@ -22,9 +22,9 @@ enum SliderCompareMode
 
 namespace RtcSlider
 {
-    COMMON_API void __cdecl Load(char const* path);  // retail: load
+    COMMON_API void __cdecl Load(const char* path);  // retail: load
     // Also true for an unknown setting and for 0.
-    COMMON_API bool __cdecl IsEnabled(char const* name);  // retail: is_enabled
+    COMMON_API bool __cdecl IsEnabled(const char* name);  // retail: is_enabled
     COMMON_API bool __cdecl IsEnabled(unsigned long nameCRC);  // retail: is_enabled
     COMMON_API void __cdecl SetSlider(float value);  // retail: set_slider
     COMMON_API float __cdecl GetSlider();  // retail: get_slider

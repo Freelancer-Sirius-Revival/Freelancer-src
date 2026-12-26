@@ -63,8 +63,8 @@ class CRmOffer : public IRmTextParamSource, public CContentRefObject
 {
 public:
     explicit CRmOffer(RmMachineType machineType);
-    CRmOffer(CRmOffer const&) = delete;
-    CRmOffer& operator=(CRmOffer const&) = delete;
+    CRmOffer(const CRmOffer&) = delete;
+    CRmOffer& operator=(const CRmOffer&) = delete;
     ~CRmOffer() override;
 
     bool GetTextParam(RmTextParam param, FmtStr* out) override;
@@ -112,7 +112,7 @@ public:
     bool CanPlay() const override;
     CGcsCloneableLine* Clone() override;
 
-    void SetText(char const* value) { Text = value; }
+    void SetText(const char* value) { Text = value; }
 
     RmCommTarget SpeakerKind;
     RmCommTarget TargetKind;
@@ -125,7 +125,7 @@ class CRmConversationBase : public CGcsConversation
 public:
     CRmConversationBase() = default;
     // Copies the lines too.
-    CRmConversationBase(CRmConversationBase const& other);
+    CRmConversationBase(const CRmConversationBase& other);
     virtual CRmConversationBase* Clone() = 0;
 };
 
@@ -154,20 +154,20 @@ class CRmOfferComponent : public CMessageHandler
 {
 public:
     CRmOfferComponent();
-    CRmOfferComponent(CRmOfferComponent const&) = delete;
-    CRmOfferComponent& operator=(CRmOfferComponent const&) = delete;
+    CRmOfferComponent(const CRmOfferComponent&) = delete;
+    CRmOfferComponent& operator=(const CRmOfferComponent&) = delete;
     ~CRmOfferComponent() override;
 
     void ReceiveMessage(CStateMachineMessage* msg) override;
 
     // Sends a copy of every conversation of this trigger, after its delay.
     virtual void SendConversations(RmCommTrigger trigger, CRmRuntimeMachine* machine,
-                                   CContentPlayerState const* player);
+                                   const CContentPlayerState* player);
     // Sets the speaker, the listeners and the voice of each line.
     virtual void PrepareConversation(CRmConversation* conversation, CRmRuntimeMachine* machine,
-                                     CContentPlayerState const* player);
+                                     const CContentPlayerState* player);
     virtual bool ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
-                             CContentPlayerState const* player);
+                             const CContentPlayerState* player);
 
 
     bool Active = false;
@@ -214,7 +214,7 @@ struct RmLootSpawn : public MissionLoot
 {
     RmLootKind Kind = RM_LOOT_NONE;
     RmCriticalLootMode CriticalLootMode = RM_CRITICAL_LOOT_NONE;
-    RmCriticalLoot const* CriticalLoot = nullptr;
+    const RmCriticalLoot* CriticalLoot = nullptr;
 };
 
 class CRmShipSpawn : public CMissionShip
@@ -261,7 +261,7 @@ struct RmSolarSpawn : public MissionSolar
 
     // Towards the players.
     float Attitude = NO_ATTITUDE;
-    RmKillableSolar const* Arch = nullptr;
+    const RmKillableSolar* Arch = nullptr;
     RmSolarType SolarType = RM_SOLAR_NONE;
     unsigned int DestSys = 0;
     // RM_RECORD_FLAG_TARGET for a solar that the players must destroy, else 0.
@@ -282,7 +282,7 @@ public:
 
     // Finds the listeners in range of the player's ship; the machine resolves the others.
     bool ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
-                     CContentPlayerState const* player) override;
+                     const CContentPlayerState* player) override;
 
     std::vector<RmShipGroup> Groups;
     // The objective position.
@@ -310,7 +310,7 @@ public:
     // As CRmShipComponent::ResolveLine, but the listeners in range include the limit, and
     // without a player the machine resolves the listeners.
     bool ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
-                     CContentPlayerState const* player) override;
+                     const CContentPlayerState* player) override;
 
     Vector Position = {};
     std::list<RmSolarSpawn> Solars;
@@ -337,6 +337,6 @@ private:
     // Gives the name back to the faction unless a ship carries it.
     void ReleaseTargetName();
     // *outLoot is the last critical loot found. Stops at a ship when more than one was found.
-    void CountCriticalLoot(std::vector<RmShipGroup> const& groups,
-                           RmCriticalLoot const** outLoot, int* outCount) const;
+    void CountCriticalLoot(const std::vector<RmShipGroup>& groups,
+                           const RmCriticalLoot** outLoot, int* outCount) const;
 };

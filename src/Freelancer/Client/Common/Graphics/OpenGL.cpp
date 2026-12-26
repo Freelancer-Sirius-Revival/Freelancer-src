@@ -376,7 +376,7 @@ void Win3DColor4Ub(unsigned char r, unsigned char g, unsigned char b, unsigned c
 }
 
 // Retail: 0x00421ba0
-void Win3DColor4Ubv(ColorRGBA8 const& colour)
+void Win3DColor4Ubv(const ColorRGBA8& colour)
 {
     s_CurrentColour = ((unsigned long)colour.a << 24) |
                       ((unsigned long)colour.r << 16) |
@@ -542,7 +542,7 @@ void Win3DSetDepthWrite(bool enabled)
 }
 
 // Retail: 0x00422610
-void Win3DSetViewport(ICamera const* cam, const char*, int)
+void Win3DSetViewport(const ICamera* cam, const char*, int)
 {
     IRenderPipeline* const pipe = GetPipeline();
 
@@ -656,10 +656,10 @@ void Win3DSetOrtho2D()
 
 
 // Retail: 0x00422690
-void Win3DBindModelview(ICamera* camera, Transform const* xform)
+void Win3DBindModelview(ICamera* camera, const Transform* xform)
 {
     Transform local;
-    Transform const* src = xform;
+    const Transform* src = xform;
     // Without a camera the shear of a shifted HUD window has to be applied here.
     Transform sheared;
     if (camera == nullptr &&
@@ -667,7 +667,7 @@ void Win3DBindModelview(ICamera* camera, Transform const* xform)
         src = &sheared;
     if (camera != nullptr)
     {
-        Transform const* const view =
+        const Transform* const view =
             camera->GetViewTransform();
         local = MultiplyTransforms(*view, *xform);
         src = &local;
@@ -687,7 +687,7 @@ void Win3DBindModelview(ICamera* camera, Transform const* xform)
 
     if (camera != nullptr)
     {
-        Transform const* const view =
+        const Transform* const view =
             camera->GetViewTransform();
         pipe->SetView(view);
     }
@@ -727,7 +727,7 @@ void Win3DSetPerspective(float fovDeg, float aspect, float nearPlane, float farP
 }
 
 // Retail: 0x00422910
-void Win3DApplyCameraPerspective(ICamera const* camera)
+void Win3DApplyCameraPerspective(const ICamera* camera)
 {
     const float farPlane = camera->GetZFar();
     const float nearPlane = camera->GetZNear();
@@ -739,10 +739,10 @@ void Win3DApplyCameraPerspective(ICamera const* camera)
 // Retail: 0x00422950
 void Win3DApplyCamera(ICamera* camera)
 {
-    float const zFar = camera->GetZFar();
-    float const zNear = camera->GetZNear();
-    float const aspect = camera->GetAspect();
-    float const fovY = camera->GetFovYDeg();
+    const float zFar = camera->GetZFar();
+    const float zNear = camera->GetZNear();
+    const float aspect = camera->GetAspect();
+    const float fovY = camera->GetFovYDeg();
     Win3DSetPerspective(fovY, aspect, zNear, zFar);
 
     const Transform* const view = camera->GetViewTransform();
@@ -902,11 +902,11 @@ void Win3DBuildSpherePoints(float* outPoints, float radius, int cols, int rows)
     float* out = outPoints;
     for (int row = 0; row < rows; ++row)
     {
-        float const phi = row * PI_FLOAT / (rows - 1);
-        float const ringRadius = std::sin(phi) * radius;
+        const float phi = row * PI_FLOAT / (rows - 1);
+        const float ringRadius = std::sin(phi) * radius;
         for (int col = 0; col < cols; ++col)
         {
-            float const theta = col * TWO_PI_FLOAT / cols;
+            const float theta = col * TWO_PI_FLOAT / cols;
             out[0] = std::cos(theta) * ringRadius;
             out[1] = std::cos(phi) * radius;
             out[2] = std::sin(theta) * ringRadius;
@@ -959,7 +959,7 @@ void Win3DDrawSphereGrid(const float* points, int cols, int rows)
 }
 
 // Retail: 0x00423180
-void Win3DDrawWireSphere(ICamera* camera, Transform const* xform, float radius, int cols, int rows)
+void Win3DDrawWireSphere(ICamera* camera, const Transform* xform, float radius, int cols, int rows)
 {
     static float points[WIRE_SPHERE_MAX_POINTS * 3];
     Win3DBuildSpherePoints(points, radius, cols, rows);
@@ -968,13 +968,13 @@ void Win3DDrawWireSphere(ICamera* camera, Transform const* xform, float radius, 
 }
 
 // Retail: 0x00423b30
-void Win3DVec3Add(Vector* out, Vector const* a, Vector const* b)
+void Win3DVec3Add(Vector* out, const Vector* a, const Vector* b)
 {
     *out = *a + *b;
 }
 
 // Retail: 0x00423b60
-void Win3DVec3Sub(Vector* out, Vector const* a, Vector const* b)
+void Win3DVec3Sub(Vector* out, const Vector* a, const Vector* b)
 {
     *out = *a - *b;
 }
@@ -1006,28 +1006,28 @@ namespace
 
     DecompExtended::Registration s_FuzzyLineKeysRegistration(FUZZY_LINE_KEYS);
 
-    void FuzzyVertex(Vector const& position)
+    void FuzzyVertex(const Vector& position)
     {
         Win3DVertex3f(position.x, position.y, position.z);
     }
 
     // axis is a unit vector, angle in radians.
-    Vector FuzzyRotate(Vector const& v, Vector const& axis, float angle)
+    Vector FuzzyRotate(const Vector& v, const Vector& axis, float angle)
     {
-        Vector const imaginary = axis * std::sin(angle * 0.5f);
-        Quaternion const rotation = {std::cos(angle * 0.5f), imaginary.x, imaginary.y, imaginary.z};
+        const Vector imaginary = axis * std::sin(angle * 0.5f);
+        const Quaternion rotation = {std::cos(angle * 0.5f), imaginary.x, imaginary.y, imaginary.z};
         return RotateVector(QuaternionToMatrix(rotation), v);
     }
 
     // A quad over the segment that faces the eye. It reaches lengthScale half segments from the
     // middle along the segment and halfWidth across it.
-    void FuzzyEmitQuad(RpTextureHandle* handle, Vector const& start, Vector const& end, Vector const& eye,
+    void FuzzyEmitQuad(RpTextureHandle* handle, const Vector& start, const Vector& end, const Vector& eye,
                        float lengthScale, float halfWidth)
     {
-        Vector const segment = end - start;
-        Vector const mid = start + segment * 0.5f;
-        Vector const along = segment * (-0.5f * lengthScale);
-        Vector const side = Normalize(Cross(segment, eye - start)) * halfWidth;
+        const Vector segment = end - start;
+        const Vector mid = start + segment * 0.5f;
+        const Vector along = segment * (-0.5f * lengthScale);
+        const Vector side = Normalize(Cross(segment, eye - start)) * halfWidth;
         Win3DBindTexture(handle);
         Win3DBegin(WIN3D_QUADS);
         Win3DTexCoord2f(0.0f, 0.0f);
@@ -1043,7 +1043,7 @@ namespace
 } // namespace
 
 // Retail: 0x00423be0
-void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
+void Win3DDrawFuzzyLine(const Win3DFuzzyLine* line)
 {
     if (line->Curved)
     {
@@ -1051,13 +1051,13 @@ void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
         return;
     }
 
-    float const length = Length(line->End - line->Start);
-    int const count = (int)std::floor(length / line->Width) + 1;
-    Vector const step = (line->End - line->Start) * (1.0f / count);
+    const float length = Length(line->End - line->Start);
+    const int count = (int)std::floor(length / line->Width) + 1;
+    const Vector step = (line->End - line->Start) * (1.0f / count);
 
     Win3DColor3f(line->Color.r, line->Color.g, line->Color.b);
 
-    float const jitter = line->JitterScale * line->Width;
+    const float jitter = line->JitterScale * line->Width;
     if (line->Texture == nullptr)
     {
         Win3DDisable(WIN3D_TEXTURE2D);
@@ -1083,7 +1083,7 @@ void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
         if (index < count)
             next = line->Start + step * (float)index + RandomVector(jitter);
 
-        float const halfWidth = Length(next - cur) * 0.25f * s_FuzzyLineQuadScale * line->SideScale;
+        const float halfWidth = Length(next - cur) * 0.25f * s_FuzzyLineQuadScale * line->SideScale;
         FuzzyEmitQuad(frame.Handle, cur, next, line->EyePos, s_FuzzyLineQuadScale, halfWidth);
         cur = next;
     }
@@ -1091,27 +1091,27 @@ void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
 
 // A textured arc keeps the current colour; line->Color is used only without a texture.
 // Retail: 0x004231f0
-void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
+void Win3DDrawFuzzyArc(const Win3DFuzzyLine* line)
 {
-    Vector const fromCentre = line->Start - line->Control;
+    const Vector fromCentre = line->Start - line->Control;
     Vector toEnd = line->End - line->Control;
 
-    float const radius = Length(fromCentre);
-    float const endRadius = Length(toEnd);
+    const float radius = Length(fromCentre);
+    const float endRadius = Length(toEnd);
     if (radius < FUZZY_ARC_MIN_RADIUS || endRadius < FUZZY_ARC_MIN_RADIUS)
         return;
     toEnd *= radius / endRadius;
 
     // The angle of the arc, and the angle of one chord of length Width.
-    float const radiusSq = radius * radius;
-    float const angle = std::acos(std::clamp(Dot(toEnd, fromCentre) / radiusSq, -1.0f, 1.0f));
-    float const chordCosine = 1.0f - line->Width * line->Width / (2.0f * radiusSq);
-    float const chordAngle = std::acos(std::clamp(chordCosine, -1.0f, 1.0f));
+    const float radiusSq = radius * radius;
+    const float angle = std::acos(std::clamp(Dot(toEnd, fromCentre) / radiusSq, -1.0f, 1.0f));
+    const float chordCosine = 1.0f - line->Width * line->Width / (2.0f * radiusSq);
+    const float chordAngle = std::acos(std::clamp(chordCosine, -1.0f, 1.0f));
 
-    int const count = (int)std::floor(angle / chordAngle) + 1;
-    float const step = angle / count;
-    float const jitter = line->JitterScale * line->Width;
-    Vector const axis = Normalize(Cross(fromCentre, toEnd));
+    const int count = (int)std::floor(angle / chordAngle) + 1;
+    const float step = angle / count;
+    const float jitter = line->JitterScale * line->Width;
+    const Vector axis = Normalize(Cross(fromCentre, toEnd));
 
     if (line->Texture == nullptr)
     {
@@ -1139,14 +1139,14 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
         if (index < count)
             next = line->Control + FuzzyRotate(fromCentre, axis, index * step) + RandomVector(jitter);
 
-        float const halfWidth = Length(next - cur) * 0.5f * s_FuzzyArcQuadScale;
+        const float halfWidth = Length(next - cur) * 0.5f * s_FuzzyArcQuadScale;
         FuzzyEmitQuad(frame.Handle, cur, next, line->EyePos, s_FuzzyArcQuadScale, halfWidth);
         cur = next;
     }
 }
 
 // Retail: 0x00564f90
-void ClearWin3DBuffersToColor(unsigned char const* rgba)
+void ClearWin3DBuffersToColor(const unsigned char* rgba)
 {
     Win3DSetPipelineClearColor(rgba[0] / 255.0f, rgba[1] / 255.0f, rgba[2] / 255.0f, rgba[3] / 255.0f);
     ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);

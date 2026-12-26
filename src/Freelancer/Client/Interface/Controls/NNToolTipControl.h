@@ -24,16 +24,16 @@ public:
 
     void InitToolTipDefaults();
 
-    bool HitTest(Vector const* ray) override;
+    bool HitTest(const Vector* ray) override;
 
     // Starts hidden.
     bool Create(CWin3D* newParent, void* data) override;
 
     // The control under the mouse in this frame.
-    void UpdateFromHover(ToolTipHoverInfo const* info);
+    void UpdateFromHover(const ToolTipHoverInfo* info);
 
     // Sets the text, with the key of the command behind it.
-    void ApplyHover(ToolTipHoverInfo const* info);
+    void ApplyHover(const ToolTipHoverInfo* info);
 
     // Once per frame. A tool tip that was not fed since the last call disappears.
     void TickToolTip(double deltaSeconds);
@@ -50,7 +50,7 @@ public:
 
 private:
     // Puts it beside the control or the mouse, inside the screen.
-    void RepositionAfterCaption(ToolTipHoverInfo const* info);
+    void RepositionAfterCaption(const ToolTipHoverInfo* info);
 
     // The caption and AuxField are not used.
     ToolTipHoverInfo m_Hover;
@@ -81,7 +81,7 @@ CNNToolTipControl* GetNNToolTipSingleton();
 class CToolTipFactory : public CWinFactory
 {
 public:
-    explicit CToolTipFactory(char const* name)
+    explicit CToolTipFactory(const char* name)
         : CWinFactory(name)
     {
     }

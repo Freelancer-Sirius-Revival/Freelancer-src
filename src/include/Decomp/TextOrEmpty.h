@@ -2,12 +2,12 @@
 
 #pragma once
 
-inline char const* TextOrEmpty(char const* text)
+inline const char* TextOrEmpty(const char* text)
 {
     return text != nullptr ? text : "";
 }
 
-inline wchar_t const* TextOrEmpty(wchar_t const* text)
+inline const wchar_t* TextOrEmpty(const wchar_t* text)
 {
     return text != nullptr ? text : L"";
 }

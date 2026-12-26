@@ -157,7 +157,7 @@ public:
     public:
         explicit CQueueHandler(CNetClientGlue* glue) : m_Glue(glue) {}
         // Always S_OK.
-        HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage const* item) override;
+        HRESULT __stdcall OnQueueItem(const Gun2::GUNQueueMessage* item) override;
 
     private:
         CNetClientGlue* m_Glue;

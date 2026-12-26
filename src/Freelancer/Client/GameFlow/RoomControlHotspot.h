@@ -27,8 +27,8 @@ private:
     // HOTSPOT_* value.
     int m_Behavior;
 
-    CRoomButton(CRoomButton const&) = delete;
-    CRoomButton& operator=(CRoomButton const&) = delete;
+    CRoomButton(const CRoomButton&) = delete;
+    CRoomButton& operator=(const CRoomButton&) = delete;
 };
 
 enum ExitDoorState : int

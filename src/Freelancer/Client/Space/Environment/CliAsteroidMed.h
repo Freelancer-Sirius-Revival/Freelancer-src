@@ -19,30 +19,30 @@ public:
     CCliMedAsteroidGameobj();
 
     // False when the asteroid does not exist.
-    bool Find(unsigned const& id) override;
+    bool Find(const unsigned& id) override;
     // An asteroid that explodes on contact does so when a ship touches it.
-    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                               CClientGameobj const* other, void const* otherSubObjID) override;
+    void OnSurfaceCollisionHit(const ClientCollisionRecord* contact, const void* subObjID,
+                               const CClientGameobj* other, const void* otherSubObjID) override;
     // An asteroid that explodes on contact is reported with SPBadLandsObjCollision, in multiplayer
     // only for objects of the local player.
-    void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
-                                 CClientGameobj const* other, void const* otherSubObjID) override;
+    void ReportCollisionToServer(const ClientCollisionRecord* contact, const void* subObjID,
+                                 const CClientGameobj* other, const void* otherSubObjID) override;
     // Once. The process of the explosion archetype must be PROCESS_NONE.
-    void Explode(Vector const* pos) override;
+    void Explode(const Vector* pos) override;
 };
 
 // A cube of the field and its asteroids.
 struct CliAsteroidCube
 {
     CliAsteroidCube();
-    CliAsteroidCube(CliAsteroidCube const& other) = default;
+    CliAsteroidCube(const CliAsteroidCube& other) = default;
     // The object database deletes the asteroids later.
     ~CliAsteroidCube();
 
-    CliAsteroidCube& operator=(CliAsteroidCube const&) = delete;
+    CliAsteroidCube& operator=(const CliAsteroidCube&) = delete;
 
     // An active cube creates the asteroid, an inactive one removes it.
-    void ApplyEvent(CmnAsteroid::AsteroidMarker const* event);
+    void ApplyEvent(const CmnAsteroid::AsteroidMarker* event);
 
     unsigned long CubeID;
     Matrix Orient;

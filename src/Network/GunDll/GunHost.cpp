@@ -86,7 +86,7 @@ namespace
     bool __stdcall GunMatchAttribute(GunAttribute* attribute, GunAttributeTable::Node* node, void* passIn)
     {
         (void)node;
-        GunDiffPass<GunAttribute> const* const pass = static_cast<GunDiffPass<GunAttribute>*>(passIn);
+        const GunDiffPass<GunAttribute>* const pass = static_cast<GunDiffPass<GunAttribute>*>(passIn);
         GunAttributeTable* const other = static_cast<GunAttributeTable*>(pass->Other);
         GunAttribute* const match = other != nullptr ? other->Find(attribute->Name) : nullptr;
         if (pass->Second)
@@ -138,7 +138,7 @@ namespace
     bool __stdcall GunMatchItem(GunAttributeTable* item, GunItemList::Node* node, void* passIn)
     {
         (void)node;
-        GunDiffPass<GunAttributeTable> const* const pass = static_cast<GunDiffPass<GunAttributeTable>*>(passIn);
+        const GunDiffPass<GunAttributeTable>* const pass = static_cast<GunDiffPass<GunAttributeTable>*>(passIn);
         GunItemList* const other = static_cast<GunItemList*>(pass->Other);
         GunAttributeTable* const match = other != nullptr ? other->Find(item->ID) : nullptr;
         if (pass->Second)

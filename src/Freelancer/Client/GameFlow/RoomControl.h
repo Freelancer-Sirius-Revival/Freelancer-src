@@ -68,12 +68,12 @@ struct CRoomObject
     virtual void DrawTranslucent(ICamera* camera);
     virtual void DrawEffects(ICamera* camera);
     // Sent by the hotspot of the object, with its cookie and the position of the cursor.
-    virtual void OnHotspotEnter(unsigned long cookie, int const* point);
-    virtual void OnHotspotLeave(unsigned long cookie, int const* point);
-    virtual void OnHotspotClick(unsigned long cookie, int const* point);
+    virtual void OnHotspotEnter(unsigned long cookie, const int* point);
+    virtual void OnHotspotLeave(unsigned long cookie, const int* point);
+    virtual void OnHotspotClick(unsigned long cookie, const int* point);
 
     // The ambient colour of AmbientSource (0..255), or null.
-    int const* GetAmbientOverride() const;
+    const int* GetAmbientOverride() const;
 
 
     bool NoUpdate;
@@ -100,10 +100,10 @@ std::list<CRoomObject*>& GetRoomObjectList();
 void DestroyRoomRuntime(CRoomRuntime* runtime);
 
 // Null for a null room.
-ICamera* GetRoomRuntimeCamera(CRoomRuntime const* runtime);
+ICamera* GetRoomRuntimeCamera(const CRoomRuntime* runtime);
 
 class CRoomCamera;
-CRoomCamera* GetRoomRuntimeRoomCamera(CRoomRuntime const* runtime);
+CRoomCamera* GetRoomRuntimeRoomCamera(const CRoomRuntime* runtime);
 
 // A place for a character in the room and the character that stands there, or null.
 class CharacterProperties;
@@ -152,7 +152,7 @@ struct RoomShipPadTable
 
     void Init();
     // Creates the pads, then puts the player's ship and the ships that the dealer sells on them.
-    void Build(CRoomRuntime* runtime, ClientMarket const* market);
+    void Build(CRoomRuntime* runtime, const ClientMarket* market);
     bool HasLandingScript() const;
     // Plays the landing script of the player's ship when RoomControlSetLandingPending asked for it.
     // Returns true when it did.
@@ -163,8 +163,8 @@ struct RoomShipPadTable
     int PlayerPad;                  // -1 = none
 
 private:
-    RoomShipPadTable(RoomShipPadTable const&) = delete;
-    RoomShipPadTable& operator=(RoomShipPadTable const&) = delete;
+    RoomShipPadTable(const RoomShipPadTable&) = delete;
+    RoomShipPadTable& operator=(const RoomShipPadTable&) = delete;
 };
 
 enum RoomSceneFlag
@@ -246,14 +246,14 @@ private:
 
 public:
     // Draws the object with its lights, in the way that RenderMode says.
-    void DrawObject(CRoomObject const* object);
+    void DrawObject(const CRoomObject* object);
 
     // Draws the shadow of instance on the plane at height, when shadows are enabled and the room
     // has a shadow light.
     void DrawShadow(unsigned long instance, float height, bool fixedShadow);
 
     // Sets the fog, the ambient light and the lights for object.
-    void LightObject(CRoomObject const* object);
+    void LightObject(const CRoomObject* object);
 
     CCharacterObject* FindCharacterByKey(unsigned key);
 
@@ -263,13 +263,13 @@ public:
     CCharacterObject* FindCharacterByRole(CharacterRole role);
 
     // name is the segment of the setpoint name of the character's place.
-    CCharacterObject* FindCharacterByName(char const* name);
+    CCharacterObject* FindCharacterByName(const char* name);
 
     // Creates the character, or updates it when the room already has it. Ignores characters of
     // other rooms and those without a costume.
-    void UpdateCharacter(CharacterProperties const& props);
+    void UpdateCharacter(const CharacterProperties& props);
 
-    CObjectProp* FindProp(char const* name);
+    CObjectProp* FindProp(const char* name);
 
     // The room deletes the prop.
     void AddProp(CObjectProp* prop);
@@ -280,8 +280,8 @@ public:
 
     // Activates every button with this location or behaviour.
     void NotifyControllers(int buttonType);
-    bool SnapCamera(char const* cameraName);
-    bool TrackCamera(char const* cameraName, RoomCameraDoneCallback done, void* doneContext);
+    bool SnapCamera(const char* cameraName);
+    bool TrackCamera(const char* cameraName, RoomCameraDoneCallback done, void* doneContext);
     void UpdateCameraMove(float delta);
     bool TrackScriptCamera(bool stepForward, RoomCameraDoneCallback done, void* doneContext,
                            bool repeatIfThere);
@@ -313,14 +313,14 @@ public:
 
 private:
     // The camera already stands at this camera of the ini file.
-    bool IsCameraAt(char const* cameraName) const;
+    bool IsCameraAt(const char* cameraName) const;
 
-    RoomCameraInfo const* FindRoomDataCamera(char const* cameraName) const;
+    const RoomCameraInfo* FindRoomDataCamera(const char* cameraName) const;
     // Jumps to the end of the movement and calls m_CameraDone.
     void FinishCameraMove();
     void RunStartScript(int characterKey, int behaviorKey);
     // Runs the start script unless the room has already looked for one.
     void CheckStartScript();
     // type is an AmbientScriptType.
-    void AddSceneScript(int type, char const* path, bool soundsUseFade);
+    void AddSceneScript(int type, const char* path, bool soundsUseFade);
 };

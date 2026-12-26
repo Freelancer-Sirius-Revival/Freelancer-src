@@ -37,9 +37,9 @@ struct MirrorPropertyBucket
     }
 
     // Replaces the element with the same key. The copy goes to the end of the list.
-    void Upsert(T const& value)
+    void Upsert(const T& value)
     {
-        unsigned long const key = value.GetKey();
+        const unsigned long key = value.GetKey();
         MetaNode<T>* found = nullptr;
         MetaNode<T>* node = nullptr;
         while (List.Traverse(node, true))

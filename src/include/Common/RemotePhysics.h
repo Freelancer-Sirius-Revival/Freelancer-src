@@ -22,16 +22,16 @@ public:
 
     virtual ~CRemotePhysicsSimulation();
     // A new sample. timestamp is in seconds.
-    virtual void RemoteUpdate(Vector const& position, Quaternion const& orientation,
+    virtual void RemoteUpdate(const Vector& position, const Quaternion& orientation,
                               double timestamp);
 
     // The distance to the tracked position.
-    double CalcPositionError(Vector const& point) const
+    double CalcPositionError(const Vector& point) const
     {
-        Vector const& tracked = m_PositionDRV.GetTrackedPosition();
-        double const dx = (double)point.x - tracked.x;
-        double const dy = (double)point.y - tracked.y;
-        double const dz = (double)point.z - tracked.z;
+        const Vector& tracked = m_PositionDRV.GetTrackedPosition();
+        const double dx = (double)point.x - tracked.x;
+        const double dy = (double)point.y - tracked.y;
+        const double dz = (double)point.z - tracked.z;
         return sqrt((dx * dx + dz * dz) + dy * dy);
     }
 
@@ -67,7 +67,7 @@ public:
 
     // Whether the object needs a new sample. position and orientation are its real pose. A larger
     // distance to observerPosition allows a larger error.
-    bool CheckForSync(Vector const& observerPosition, Vector const& position, Quaternion const& orientation);
+    bool CheckForSync(const Vector& observerPosition, const Vector& position, const Quaternion& orientation);
 
     // The samples and m_Logging stay.
     void Reset();
@@ -75,9 +75,9 @@ public:
     // Only with SetLogging(true). A server writes c:\flservertrace.txt, a client appends to
     // c:\client.updates.
 
-    void Tracef(char const* format, ...);  // retail: tracef
+    void Tracef(const char* format, ...);  // retail: tracef
 
-    Vector const& GetVelocity() const { return m_Velocity; }
+    const Vector& GetVelocity() const { return m_Velocity; }
 
 private:
     // The two axes are the first columns of the orientation's matrix.
@@ -113,17 +113,17 @@ private:
 class CRemotePhysicsController : public IVP_Controller_Golem, public CRemotePhysicsSimulation
 {
 public:
-    CRemotePhysicsController(IVP_Real_Object* body, FLControllerGolemParms const& parms,
-                             Vector const& position, Quaternion const& orientation,
-                             Vector const& velocity);
+    CRemotePhysicsController(IVP_Real_Object* body, const FLControllerGolemParms& parms,
+                             const Vector& position, const Quaternion& orientation,
+                             const Vector& velocity);
 
     virtual ~CRemotePhysicsController();
 
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* affectedCores) override;
 
-    virtual int beam_to_target(IVP_Event_Sim const* eventSim, BeamReason reason) override;
+    virtual int beam_to_target(const IVP_Event_Sim* eventSim, BeamReason reason) override;
 
-    virtual void RemoteUpdate(Vector const& position, Quaternion const& orientation,
+    virtual void RemoteUpdate(const Vector& position, const Quaternion& orientation,
                               double timestamp) override;
 };

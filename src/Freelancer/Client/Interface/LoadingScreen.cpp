@@ -129,17 +129,17 @@ void CLoadingScreen::Refresh()
     if (m_Disabled)
         return;
 
-    long long const now = Timing::ReadTicks();
+    const long long now = Timing::ReadTicks();
     if (!g_LoadingScreenStarted)
     {
-        long long const sinceReset = now - m_ResetTicks;
+        const long long sinceReset = now - m_ResetTicks;
         if (Timing::Seconds(sinceReset) > BAR_DELAY_SECONDS)
             Start();
         return;
     }
 
-    long long const sinceUpdate = now - m_LastUpdateTicks;
-    double const seconds = Timing::Seconds(sinceUpdate);
+    const long long sinceUpdate = now - m_LastUpdateTicks;
+    const double seconds = Timing::Seconds(sinceUpdate);
     if (fabs(seconds) > MIN_UPDATE_INTERVAL_SECONDS)
         Update((float)seconds);
 }
@@ -258,7 +258,7 @@ void CLoadingScreen::Shutdown()
 }
 
 // Retail: 0x00579220
-bool CLoadingScreen::SetImage(char const* path)
+bool CLoadingScreen::SetImage(const char* path)
 {
     s_LoadingScreen.m_Screen.reset();
     s_LoadingScreen.m_Screen.reset(CreateImage());

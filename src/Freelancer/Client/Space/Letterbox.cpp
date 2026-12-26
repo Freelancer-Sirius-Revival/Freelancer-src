@@ -24,7 +24,7 @@ namespace
     bool        s_LetterboxAnimating = false;
     // Shared by the space and the room camera, so a change between the two also counts as a new
     // camera.
-    void const* s_LetterboxLastCamera = nullptr;
+    const void* s_LetterboxLastCamera = nullptr;
 
     float s_CinemaAspect = 1.85f;
 
@@ -75,7 +75,7 @@ namespace
 
     // True when cam needs a new viewport: while the bars move and after a change of the camera.
     // Without a camera only the amount advances.
-    bool StepLetterbox(void const* cam, float deltaSeconds)
+    bool StepLetterbox(const void* cam, float deltaSeconds)
     {
         const bool stepped = StepLetterboxAmount(deltaSeconds);
         if (cam == nullptr)

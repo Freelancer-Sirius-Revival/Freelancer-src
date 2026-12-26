@@ -10,9 +10,9 @@
 
 struct CTurretCamera : CHUDCamera
 {
-    char const* GetName() const override;
-    void Attach(IObjRW const* object) override;
-    bool Activate(int const* viewRect4) override;
+    const char* GetName() const override;
+    void Attach(const IObjRW* object) override;
+    bool Activate(const int* viewRect4) override;
     void Deactivate() override;
     void Update(float deltaSeconds) override;
     void DrawScene(unsigned layerFlags, unsigned unused) override;

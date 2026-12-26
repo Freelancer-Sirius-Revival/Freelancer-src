@@ -221,7 +221,7 @@ namespace
     }
 
     // The reflection that makes the elements of column i below the diagonal 0.
-    void HouseholderColumn(SvdState const& s, int i, float* g, double* scale)
+    void HouseholderColumn(const SvdState& s, int i, float* g, double* scale)
     {
         float* const a = s.A;
         const int l = i + 1;
@@ -303,7 +303,7 @@ namespace
             SvdCell(a, i, k) = (float)(*scale * (double)SvdCell(a, i, k));
     }
 
-    void AccumulateRight(SvdState const& s)
+    void AccumulateRight(const SvdState& s)
     {
         float* const a = s.A;
         float* const v = s.V;
@@ -338,7 +338,7 @@ namespace
         }
     }
 
-    void AccumulateLeft(SvdState const& s)
+    void AccumulateLeft(const SvdState& s)
     {
         float* const a = s.A;
         const int minDim = (s.RowCount < s.ColCount) ? s.RowCount : s.ColCount;
@@ -1241,9 +1241,9 @@ void CIkEvent::StepJoints(IkDlsFrame* frame, const float* delta)
         axis.z = (float)((double)jointStep->z * 0.5);
         Quaternion stepQ;
         IkQuatExp(&stepQ, &axis);
-        Matrix const stepM = QuaternionToMatrix(stepQ);
+        const Matrix stepM = QuaternionToMatrix(stepQ);
         frame->NewRot[joint + 1] = MultiplyMatrices(stepM, frame->CurRot[joint + 1]);
-        Vector const arm = RotateVector(frame->NewRot[joint], bone->ParentPos);
+        const Vector arm = RotateVector(frame->NewRot[joint], bone->ParentPos);
         frame->NewPos[joint + 1].x = (float)((double)arm.x + (double)frame->NewPos[joint].x);
         frame->NewPos[joint + 1].y = (float)((double)arm.y + (double)frame->NewPos[joint].y);
         frame->NewPos[joint + 1].z = (float)((double)arm.z + (double)frame->NewPos[joint].z);
@@ -1254,7 +1254,7 @@ void CIkEvent::StepJoints(IkDlsFrame* frame, const float* delta)
     if (jointIters < (int)m_Joints.size())
     {
         const EngineJointBlock* bone = g_Engine->GetInstanceRelative(m_Joints[jointIters].Instance);
-        Vector const arm = RotateVector(frame->NewRot[jointIters], bone->ParentPos);
+        const Vector arm = RotateVector(frame->NewRot[jointIters], bone->ParentPos);
         frame->NewPos[jointIters + 1].x = (float)((double)arm.x + (double)frame->NewPos[jointIters].x);
         frame->NewPos[jointIters + 1].y = (float)((double)arm.y + (double)frame->NewPos[jointIters].y);
         frame->NewPos[jointIters + 1].z = (float)((double)arm.z + (double)frame->NewPos[jointIters].z);

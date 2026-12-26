@@ -76,8 +76,8 @@ IObjRW* CLaneAction::TradelaneObj() const
 
 // The first two rings give the direction.
 // Retail: 0x062c1220
-CLaneAction::CLaneAction(IObjInspect const* entranceRing, IObjInspect const* secondRing,
-                         IObjRW const* traveller, bool midLane)
+CLaneAction::CLaneAction(const IObjInspect* entranceRing, const IObjInspect* secondRing,
+                         const IObjRW* traveller, bool midLane)
 {
     m_EntryPathPos = Vector{ 0.0f, 0.0f, 0.0f };
     memset(&m_EntryOrient, 0, sizeof(m_EntryOrient));
@@ -151,7 +151,7 @@ void CLaneAction::Stop(bool skipStopTradelane)
 
 // The left lane has the orientation of the right hardpoint, turned around.
 // Retail: 0x062c1880
-void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform& outXform)
+void CLaneAction::BuildRingTransform(const IObjInspect* ring, LaneRingTransform& outXform)
 {
     outXform.RingID = ring->GetID();
 
@@ -171,19 +171,19 @@ void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform&
     ring->GetHardpoint("HpLeftLane", &hpPos, &hpLeftOrient);
     outXform.Pos = hpPos;
 
-    double const angle = PI_FLOAT;
-    float const cosA = X87CosF(angle);
-    float const sinA = X87SinF(angle);
-    Matrix const rotY(cosA, 0.0f, sinA,
+    const double angle = PI_FLOAT;
+    const float cosA = X87CosF(angle);
+    const float sinA = X87SinF(angle);
+    const Matrix rotY(cosA, 0.0f, sinA,
                       0.0f, 1.0f, 0.0f,
                       -sinA, 0.0f, cosA);
 
     outXform.Orient = MultiplyMatrices(hpRightOrient, rotY);
 }
 
-void CLaneAction::SetLegEnd(IObjInspect const* ring)
+void CLaneAction::SetLegEnd(const IObjInspect* ring)
 {
-    m_LegEndRing.Set(static_cast<IObjRW const*>(ring));
+    m_LegEndRing.Set(static_cast<const IObjRW*>(ring));
     BuildRingTransform(ring, m_LegEndXform);
 }
 
@@ -210,19 +210,19 @@ void CLaneAction::InitializeApproach(bool midLane)
         // The ride starts and ends at the speed of the approach. The length comes from the fast
         // inverse square root.
         m_LaneState = LANE_SPIN_UP;
-        Vector const vel = TradelaneObj()->GetVelocity();
-        double const speedSq = ((double)vel.x * vel.x + (double)vel.y * vel.y) + (double)vel.z * vel.z;
-        float const speedSqImage = (float)speedSq;
+        const Vector vel = TradelaneObj()->GetVelocity();
+        const double speedSq = ((double)vel.x * vel.x + (double)vel.y * vel.y) + (double)vel.z * vel.z;
+        const float speedSqImage = (float)speedSq;
         int bits = BitCast<int>(speedSqImage);
         bits = FAST_INV_SQRT_SEED - (bits >> 1);
-        float const guess = BitCast<float>(bits);
-        double const refine = 1.5 - (((double)guess * guess) * speedSq) * 0.5;
-        double const approachFraction = ((speedSq / (double)s_LaneTopSpeed) * refine) * guess;
+        const float guess = BitCast<float>(bits);
+        const double refine = 1.5 - (((double)guess * guess) * speedSq) * 0.5;
+        const double approachFraction = ((speedSq / (double)s_LaneTopSpeed) * refine) * guess;
         m_ExitTargetFraction = (float)approachFraction;
         m_SpeedFraction = (float)approachFraction;
     }
 
-    IObjRW const* const traveller = TradelaneObj();
+    const IObjRW* const traveller = TradelaneObj();
 
     CObject* const travellerObj = const_cast<CObject*>(traveller->Cobject());
     travellerObj->EnableCollisionsR(false);
@@ -239,14 +239,14 @@ void CLaneAction::InitializeApproach(bool midLane)
 
 // outProgress is 0 at a and 1 at b. A higher value means that the ship has passed b.
 // Retail: 0x062c1660
-void CLaneAction::ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransform const& b, float* outProgress, Transform* outResult)
+void CLaneAction::ProjectOntoSegment(const LaneRingTransform& a, const LaneRingTransform& b, float* outProgress, Transform* outResult)
 {
-    Vector const objPos = TradelaneObj()->GetPosition();
+    const Vector objPos = TradelaneObj()->GetPosition();
 
-    Vector const delta{ b.Pos.x - a.Pos.x, b.Pos.y - a.Pos.y, b.Pos.z - a.Pos.z };
-    double const segLenUnrounded =
+    const Vector delta{ b.Pos.x - a.Pos.x, b.Pos.y - a.Pos.y, b.Pos.z - a.Pos.z };
+    const double segLenUnrounded =
         sqrt(((double)delta.z * delta.z + (double)delta.y * delta.y) + (double)delta.x * delta.x);
-    float const segLen = (float)segLenUnrounded;
+    const float segLen = (float)segLenUnrounded;
 
     // Both rings are at the same place.
     if (segLenUnrounded <= MIN_RING_SEGMENT_LENGTH)
@@ -257,17 +257,17 @@ void CLaneAction::ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransfo
         return;
     }
 
-    double const invLen = 1.0 / segLenUnrounded;
-    Vector const dir{ (float)(delta.x * invLen), (float)(delta.y * invLen), (float)(delta.z * invLen) };
+    const double invLen = 1.0 / segLenUnrounded;
+    const Vector dir{ (float)(delta.x * invLen), (float)(delta.y * invLen), (float)(delta.z * invLen) };
 
-    Vector const rel{ objPos.x - a.Pos.x, objPos.y - a.Pos.y, objPos.z - a.Pos.z };
+    const Vector rel{ objPos.x - a.Pos.x, objPos.y - a.Pos.y, objPos.z - a.Pos.z };
 
-    double const dot = ((double)dir.z * rel.z + (double)dir.y * rel.y) + (double)rel.x * dir.x;
-    double const dirLenSq = ((double)dir.z * dir.z + (double)dir.y * dir.y) + (double)dir.x * dir.x;
-    double const along = dot / dirLenSq;
+    const double dot = ((double)dir.z * rel.z + (double)dir.y * rel.y) + (double)rel.x * dir.x;
+    const double dirLenSq = ((double)dir.z * dir.z + (double)dir.y * dir.y) + (double)dir.x * dir.x;
+    const double along = dot / dirLenSq;
     *outProgress = (float)(along / segLen);
 
-    Vector const scaled{ (float)(dir.x * along), (float)(dir.y * along), (float)(dir.z * along) };
+    const Vector scaled{ (float)(dir.x * along), (float)(dir.y * along), (float)(dir.z * along) };
     outResult->translation = Vector{ scaled.x + a.Pos.x, scaled.y + a.Pos.y, scaled.z + a.Pos.z };
     outResult->rotation = a.Orient;
 }
@@ -282,16 +282,16 @@ bool CLaneAction::StepLeaving(float dt)
 
     if (m_TurnOnExit)
     {
-        double const angle = (double)dt * LANE_EXIT_YAW_RATE;
-        float const cosA = X87CosF(angle);
-        double const sinA = X87Sin(angle);
+        const double angle = (double)dt * LANE_EXIT_YAW_RATE;
+        const float cosA = X87CosF(angle);
+        const double sinA = X87Sin(angle);
         Matrix turn(1.0f, 0.0f, 0.0f,
                     0.0f, 1.0f, 0.0f,
                     0.0f, 0.0f, 1.0f);
         for (int row = 0; row < 3; ++row)
         {
-            float const c0 = turn.e[row][0];
-            float const c2 = turn.e[row][2];
+            const float c0 = turn.e[row][0];
+            const float c2 = turn.e[row][2];
             turn.e[row][0] = (float)((double)cosA * c0 - sinA * c2);
             turn.e[row][2] = (float)((double)c0 * sinA + (double)cosA * c2);
         }
@@ -300,8 +300,8 @@ bool CLaneAction::StepLeaving(float dt)
     }
 
     // The rate stays the same while the ship slows down.
-    double const brakeRate = (double)m_ExitStartFraction - (double)m_ExitTargetFraction * s_LaneExitRampFactor;
-    double const nextSpeedFraction = (double)m_SpeedFraction - brakeRate * dt;
+    const double brakeRate = (double)m_ExitStartFraction - (double)m_ExitTargetFraction * s_LaneExitRampFactor;
+    const double nextSpeedFraction = (double)m_SpeedFraction - brakeRate * dt;
     m_SpeedFraction = (float)nextSpeedFraction;
 
     if (nextSpeedFraction <= (double)m_ExitTargetFraction)
@@ -316,19 +316,19 @@ bool CLaneAction::StepLeaving(float dt)
 
 void CLaneAction::AdvanceRingLeg(float& progress)
 {
-    CObject const* const resolved = TradelaneObj()->Cobject();
-    CSimple const* const simple = ObjectCast<CSimple>(resolved, CObject::CLASS_SIMPLE);
+    const CObject* const resolved = TradelaneObj()->Cobject();
+    const CSimple* const simple = ObjectCast<CSimple>(resolved, CObject::CLASS_SIMPLE);
     IObjDB* const objDB = simple->GetObjectDatabase();
     if (objDB == nullptr)
         return;
 
     unsigned nextRingID = 0;
-    IObjRW const* const reachedRing = WatchedObject(m_LegEndRing);
+    const IObjRW* const reachedRing = WatchedObject(m_LegEndRing);
     if (reachedRing != nullptr)
         reachedRing->TraverseRings(nextRingID, m_Forward);
     m_LegStartXform = m_LegEndXform;
 
-    IObjRW const* const nextRing = nextRingID != 0 ? objDB->FindByID(&nextRingID) : nullptr;
+    const IObjRW* const nextRing = nextRingID != 0 ? objDB->FindByID(&nextRingID) : nullptr;
     if (nextRing != nullptr)
     {
         SetLegEnd(nextRing);
@@ -395,7 +395,7 @@ void CLaneAction::ApplyFollowerLateralOffset(IObjRW*& outFormationLeader)
     m_LanePose.translation += rotated;
 }
 
-bool CLaneAction::ShouldExitAfterLeader(Transform const& snapshot, IObjRW const* formationLeader) const
+bool CLaneAction::ShouldExitAfterLeader(const Transform& snapshot, const IObjRW* formationLeader) const
 {
     // In multiplayer the ship follows its leader out of the lane, once the leader is less than 500
     // m ahead along the heading.
@@ -408,17 +408,17 @@ bool CLaneAction::ShouldExitAfterLeader(Transform const& snapshot, IObjRW const*
         return false;
 
     Vector forward{ -snapshot.rotation.e[0][2], -snapshot.rotation.e[1][2], -snapshot.rotation.e[2][2] };
-    Vector const& leaderPos = formationLeader->GetPosition();
+    const Vector& leaderPos = formationLeader->GetPosition();
 
-    double const invLen = 1.0 / sqrt(((double)forward.x * forward.x + (double)forward.y * forward.y)
+    const double invLen = 1.0 / sqrt(((double)forward.x * forward.x + (double)forward.y * forward.y)
                                      + (double)forward.z * forward.z);
     forward.x = (float)(forward.x * invLen);
     forward.y = (float)(forward.y * invLen);
     forward.z = (float)(forward.z * invLen);
 
-    double const leaderAlong = ((double)forward.y * leaderPos.y + (double)forward.z * leaderPos.z)
+    const double leaderAlong = ((double)forward.y * leaderPos.y + (double)forward.z * leaderPos.z)
                                + (double)forward.x * leaderPos.x;
-    double const selfAlong = ((double)snapshot.translation.x * forward.x
+    const double selfAlong = ((double)snapshot.translation.x * forward.x
                               + (double)forward.z * snapshot.translation.z)
                              + (double)forward.y * snapshot.translation.y;
 
@@ -427,20 +427,20 @@ bool CLaneAction::ShouldExitAfterLeader(Transform const& snapshot, IObjRW const*
 
 void CLaneAction::ApplyEntryAlignmentBlend()
 {
-    Quaternion const laneQuat = MatrixToQuaternion(m_LanePose.rotation);
+    const Quaternion laneQuat = MatrixToQuaternion(m_LanePose.rotation);
 
-    float const blend = (float)((double)m_SecondsInLane * (1.0 / LANE_ALIGNMENT_SECONDS));
+    const float blend = (float)((double)m_SecondsInLane * (1.0 / LANE_ALIGNMENT_SECONDS));
 
-    Quaternion const blended = BlendQuaternions(m_EntryOrient, laneQuat, blend);
+    const Quaternion blended = BlendQuaternions(m_EntryOrient, laneQuat, blend);
 
     m_LanePose.rotation = QuaternionToMatrix(blended);
 
-    double const keep = 1.0 - blend;
-    double const laneX = (double)blend * m_LanePose.translation.x;
-    double const laneY = (double)blend * m_LanePose.translation.y;
-    float const laneZ = (float)((double)blend * m_LanePose.translation.z);
-    float const keepY = (float)(keep * m_EntryPathPos.y);
-    float const keepZ = (float)(keep * m_EntryPathPos.z);
+    const double keep = 1.0 - blend;
+    const double laneX = (double)blend * m_LanePose.translation.x;
+    const double laneY = (double)blend * m_LanePose.translation.y;
+    const float laneZ = (float)((double)blend * m_LanePose.translation.z);
+    const float keepY = (float)(keep * m_EntryPathPos.y);
+    const float keepZ = (float)(keep * m_EntryPathPos.z);
     m_LanePose.translation.x = (float)(keep * m_EntryPathPos.x + laneX);
     m_LanePose.translation.y = (float)(keepY + laneY);
     m_LanePose.translation.z = keepZ + laneZ;
@@ -458,9 +458,9 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
     }
 
     // Before the lane changes the heading.
-    Transform const snapshot = TradelaneObj()->GetTransform();
+    const Transform snapshot = TradelaneObj()->GetTransform();
 
-    float const dt = eventSim->delta_time;
+    const float dt = eventSim->delta_time;
     m_SecondsInLane += dt;
 
     float progress = 0.0f;
@@ -478,7 +478,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
     // A disruption acts from half of the way to the damaged or destroyed ring.
     if (m_LegEndXform.RingID != 0)
     {
-        IObjRW const* const ring = WatchedObject(m_LegEndRing);
+        const IObjRW* const ring = WatchedObject(m_LegEndRing);
         float health = ring != nullptr ? 1.0f : 0.0f;
         if (ring != nullptr)
             ring->GetStatus(health);
@@ -511,7 +511,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
     // The speed rises with time and falls with distance.
     if (m_LaneState == LANE_SPIN_UP)
     {
-        double const ramped = (double)dt * s_LaneSpinUpRate + m_SpeedFraction;
+        const double ramped = (double)dt * s_LaneSpinUpRate + m_SpeedFraction;
         m_SpeedFraction = (float)ramped;
         if (ramped >= 1.0)
         {
@@ -529,11 +529,11 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
     }
 
     // Both positions move, so that the blend changes only the sideways offset.
-    float const laneSpeed = s_LaneTopSpeed * m_SpeedFraction;
-    double const advance = (double)laneSpeed * dt;
-    float const dx = (float)(-m_LanePose.rotation.e[0][2] * advance);
-    float const dy = (float)(-m_LanePose.rotation.e[1][2] * advance);
-    double const dz = -m_LanePose.rotation.e[2][2] * advance;
+    const float laneSpeed = s_LaneTopSpeed * m_SpeedFraction;
+    const double advance = (double)laneSpeed * dt;
+    const float dx = (float)(-m_LanePose.rotation.e[0][2] * advance);
+    const float dy = (float)(-m_LanePose.rotation.e[1][2] * advance);
+    const double dz = -m_LanePose.rotation.e[2][2] * advance;
 
     m_LanePose.translation.x = dx + m_LanePose.translation.x;
     m_LanePose.translation.y = dy + m_LanePose.translation.y;

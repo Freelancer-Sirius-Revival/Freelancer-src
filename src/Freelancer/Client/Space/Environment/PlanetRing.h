@@ -26,24 +26,24 @@ struct PlanetRingPiece
 struct CPlanetRing final : Universe::IZoneImmersion
 {
     CPlanetRing();
-    double GetImmersion(Vector const& point) const override;
-    void Load(char const* iniPath, char const* nickname);
+    double GetImmersion(const Vector& point) const override;
+    void Load(const char* iniPath, const char* nickname);
     void Clear();
-    void Update(ICamera const* camera, float dt);
+    void Update(const ICamera* camera, float dt);
     void DrawPiece(ICamera* camera, int pieceIndex);
-    void DrawClouds(CSpaceCamera const* camera);
+    void DrawClouds(const CSpaceCamera* camera);
     int GetPieceCount() const;
-    Vector const* GetPieceCenter(int index) const;
+    const Vector* GetPieceCenter(int index) const;
     float GetPieceRadius(int index) const;
     float GetVisibility() const;
-    Universe::IZone const* GetZone() const;
+    const Universe::IZone* GetZone() const;
     double GetZonePos(float* out3);
     void ApplyDetail(float detail);
     ~CPlanetRing();
 
 private:
     ShapeDB m_Shapes;
-    Universe::IZone const* m_Zone;          // null for a ring without its zone, which is not drawn
+    const Universe::IZone* m_Zone;          // null for a ring without its zone, which is not drawn
     int m_NumSegments;
     float m_TransitionDist;
     std::vector<Vector> m_MeshVertices;     // the inner and outer edge, 2 for every segment, in the
@@ -51,8 +51,8 @@ private:
     std::vector<PlanetRingPiece> m_Pieces;
     ColorRGB m_Color;
     float m_Opacity;
-    TexShape const* m_Shape;               // shape
-    TexShape const* m_DetailShape;         // detail_shape
+    const TexShape* m_Shape;               // shape
+    const TexShape* m_DetailShape;         // detail_shape
     float m_DetailTileU;                    // detail_tile, across the ring
     int m_DetailTileV;                      // detail_tile, along the ring
     std::list<NebulaClouds> m_Clouds;       // [Clouds]
@@ -74,11 +74,11 @@ CPlanetRing* PlanetRingCreate();
 void PlanetRingsDestroyAll();
 
 // In the order of their creation.
-std::list<CPlanetRing*> const& PlanetRingList();
+const std::list<CPlanetRing*>& PlanetRingList();
 
-void PlanetRingsUpdateAll(ICamera const* camera, float dt);
+void PlanetRingsUpdateAll(const ICamera* camera, float dt);
 
 // 0 to 1.
 void PlanetRingsApplyDetailAll(float detail);
 
-void PlanetRingsDrawClouds(CSpaceCamera const* camera);
+void PlanetRingsDrawClouds(const CSpaceCamera* camera);

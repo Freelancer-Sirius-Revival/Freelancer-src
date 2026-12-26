@@ -142,7 +142,7 @@ namespace
             s_RegSize += REG_NODE_HEADER_SIZE;
             return;
         }
-        char const* source = s_RegCode;
+        const char* source = s_RegCode;
         s_RegCode += REG_NODE_HEADER_SIZE;
         char* destination = s_RegCode;
         while (source > operand)
@@ -154,7 +154,7 @@ namespace
     }
 
     // Retail: 0x065b5400
-    void RegTail(char* node, char const* value)
+    void RegTail(char* node, const char* value)
     {
         if (node == &s_RegDummy)
             return;
@@ -172,7 +172,7 @@ namespace
     }
 
     // Retail: 0x065b5460
-    void RegOpTail(char* node, char const* value)
+    void RegOpTail(char* node, const char* value)
     {
         if (node == nullptr || node == &s_RegDummy || node[0] != REG_OP_BRANCH)
             return;
@@ -218,7 +218,7 @@ namespace
             RegTail(ret, branch);
         }
 
-        char const* ender = RegNode(paren != 0 ? (char)(REG_OP_CLOSE + parenNumber) : REG_OP_END);
+        const char* ender = RegNode(paren != 0 ? (char)(REG_OP_CLOSE + parenNumber) : REG_OP_END);
         RegTail(ret, ender);
         for (char* scan = ret; scan != nullptr; scan = RegNext(scan))
             RegOpTail(scan, ender);
@@ -583,7 +583,7 @@ namespace
     {
         int count = 0;
         const char* scan = s_RegInput;
-        char const* operand = RegOperand(node);
+        const char* operand = RegOperand(node);
         switch (node[0])
         {
         case REG_OP_ANY:
@@ -661,7 +661,7 @@ namespace
             }
             else if (op == REG_OP_EXACTLY)
             {
-                char const* operand = RegOperand(scan);
+                const char* operand = RegOperand(scan);
                 if (*operand != *s_RegInput)
                     return false;
                 const int length = (int)(std::strlen(operand));

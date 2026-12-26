@@ -45,7 +45,7 @@ unsigned long DACOM_API CBatchedFace::Release()
 
 // Returns GR_OK also when the material cannot be created.
 // Retail: 0x06eb4380
-Genresult DACOM_API CBatchedFace::CreateInnerMaterial(char const* name)
+Genresult DACOM_API CBatchedFace::CreateInnerMaterial(const char* name)
 {
     CBatchedMaterial* owner = m_Owner;
     if (owner->m_InnerController != nullptr)
@@ -97,7 +97,7 @@ Genresult DACOM_API CBatchedFace::GetBatchBin(unsigned long* out)
     return GR_OK;
 }
 
-Genresult DACOM_API CBatchedFace::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CBatchedFace::Bind(const MaterialSubmitContext* context)
 {
     IMaterial* inner = m_Owner->InnerMaterial();
     if (inner == nullptr)
@@ -105,7 +105,7 @@ Genresult DACOM_API CBatchedFace::Bind(MaterialSubmitContext const* context)
     return inner->Bind(context);
 }
 
-Genresult DACOM_API CBatchedFace::Teardown(MaterialSubmitContext const* context)
+Genresult DACOM_API CBatchedFace::Teardown(const MaterialSubmitContext* context)
 {
     IMaterial* inner = m_Owner->InnerMaterial();
     if (inner == nullptr)
@@ -199,7 +199,7 @@ Genresult DACOM_API CBatchedMaterial::SaveProperties(IFileSystem* fileSystem)
 }
 
 // Retail: 0x06eb40f0
-Genresult DACOM_API CBatchedMaterial::ApplyVerify(void const* context, float extra)
+Genresult DACOM_API CBatchedMaterial::ApplyVerify(const void* context, float extra)
 {
     if (m_Inner == nullptr)
         return GR_GENERIC;
@@ -221,14 +221,14 @@ Genresult DACOM_API CBatchedMaterial::ResolveTextures(float delta)
     return m_Inner->ResolveTextures(delta);
 }
 
-Genresult DACOM_API CBatchedMaterial::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CBatchedMaterial::Bind(const MaterialSubmitContext* context)
 {
     if (m_Inner == nullptr)
         return GR_GENERIC;
     return m_Inner->Bind(context);
 }
 
-Genresult DACOM_API CBatchedMaterial::Teardown(MaterialSubmitContext const* context)
+Genresult DACOM_API CBatchedMaterial::Teardown(const MaterialSubmitContext* context)
 {
     if (m_Inner == nullptr)
         return GR_GENERIC;
@@ -251,7 +251,7 @@ Genresult DACOM_API CBatchedMaterial::Submit(MaterialSubmitContext* context, uns
         const Transform* view = context->View;
         const Vector* translation = &context->World->translation;
         flags |= MATERIAL_SUBMIT_SORT_DEPTH;
-        Vector const transformed = TransformPoint(*view, *translation);
+        const Vector transformed = TransformPoint(*view, *translation);
         sortDepth = -transformed.z;
     }
     return m_Batcher->Submit(m_Inner, context, primType, start, count, ibStart, indexSpan,

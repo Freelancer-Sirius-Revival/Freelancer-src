@@ -13,8 +13,8 @@
 
 namespace
 {
-    char const* const NO_DT_NAME = "%s(%d) : *** ERROR: Cannot find Dt_name parameter in material %s";
-    char const* const NO_MATERIAL = "%s(%d) : *** ERROR: cannot find material name %s\n";
+    const char* const NO_DT_NAME = "%s(%d) : *** ERROR: Cannot find Dt_name parameter in material %s";
+    const char* const NO_MATERIAL = "%s(%d) : *** ERROR: cannot find material name %s\n";
 
     void ReleaseTexture(void*& record)
     {
@@ -25,7 +25,7 @@ namespace
     }
 
     // out keeps its value when the texture is not found.
-    void FindTextureRecord(char const* name, void** out)
+    void FindTextureRecord(const char* name, void** out)
     {
         NameKey query = {};
         query.CRC = DACOM_CRC::GetCRC32(name);
@@ -40,7 +40,7 @@ namespace
     }
 
     // The first material of group 0 whose name starts with name. The caller releases it.
-    IMaterial* FindMaterial(char const* name)
+    IMaterial* FindMaterial(const char* name)
     {
         int count = 0;
         DALib::g_MaterialLib->GetGroupMaterialCount(0, &count);
@@ -57,7 +57,7 @@ namespace
         return nullptr;
     }
 
-    bool IsDtName(char const* parameterName)
+    bool IsDtName(const char* parameterName)
     {
         return strcmp(parameterName, "Dt_name") == 0;
     }
@@ -65,7 +65,7 @@ namespace
     // Calls visit(parameter, value) for the texture names of the Dt_name parameters. Without one
     // there is an error in the log.
     template <class Visitor>
-    void ForEachTextureName(IMaterial* material, char const* materialName, Visitor visit)
+    void ForEachTextureName(IMaterial* material, const char* materialName, Visitor visit)
     {
         bool found = false;
         unsigned long parameterCount = 0;
@@ -141,7 +141,7 @@ bool SwappedMaterial::CaptureOriginal()
 }
 
 // Retail: 0x0042d1d0
-void SwappedMaterial::SetDtName(char const* textureName)
+void SwappedMaterial::SetDtName(const char* textureName)
 {
     IMaterial* const material = FindMaterial(MaterialName);
     if (material == nullptr)
@@ -161,7 +161,7 @@ void SwappedMaterial::SetDtName(char const* textureName)
         }
         if (textureName != nullptr)
         {
-            size_t const size = strlen(textureName) + 1;
+            const size_t size = strlen(textureName) + 1;
             char* const copy = static_cast<char*>(HeapAlloc(GetProcessHeap(), 0, size));
             memcpy(copy, textureName, size);
             value.Text = copy;
@@ -174,10 +174,10 @@ void SwappedMaterial::SetDtName(char const* textureName)
 }
 
 // Retail: 0x0042d4c0
-bool SwappedMaterial::Init(char const* newMaterialName)
+bool SwappedMaterial::Init(const char* newMaterialName)
 {
     MallocStrcpy(&MaterialName, newMaterialName);
-    bool const result = CaptureOriginal();
+    const bool result = CaptureOriginal();
     Swapped = false;
     return result;
 }
@@ -185,7 +185,7 @@ bool SwappedMaterial::Init(char const* newMaterialName)
 // The new name is applied even when the texture was not found. Without the file the original
 // texture stays.
 // Retail: 0x0042d4f0
-void SwappedMaterial::Swap(char const* textureName, char const* utfFile)
+void SwappedMaterial::Swap(const char* textureName, const char* utfFile)
 {
     UndoSwap();
 

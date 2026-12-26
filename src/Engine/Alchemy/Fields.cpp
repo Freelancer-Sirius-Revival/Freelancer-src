@@ -262,7 +262,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXAirField::UpdateNode(float dt)
     {
         TickLifetime(dt);
-        CFXAirFieldPropertySet const* const set = AirProps();
+        const CFXAirFieldPropertySet* const set = AirProps();
         const float approach = (float)set->GetApproachRamp()->Eval(m_AppearanceOuterTime, m_Age);
         m_Magnitude = (float)set->GetMagnitudeRamp()->Eval(m_AppearanceOuterTime, m_Age);
         m_Blend = std::min<float>(dt * approach * APPROACH_BLEND_RATE, 1.0f);
@@ -343,7 +343,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXRadialField::UpdateNode(float dt)
     {
         TickLifetime(dt);
-        CFXRadialFieldPropertySet const* const set = RadialProps();
+        const CFXRadialFieldPropertySet* const set = RadialProps();
         const float radius = (float)set->RadiusRamp->Eval(m_AppearanceOuterTime, m_Age);
         m_DistScale = 1.0f / std::max<float>(radius, RADIAL_MIN_RADIUS);
         const float approach = (float)set->ApproachRamp->Eval(m_AppearanceOuterTime, m_Age);
@@ -418,7 +418,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXTurbulenceField::UpdateNode(float dt)
     {
         TickLifetime(dt);
-        CFXTurbulenceFieldPropertySet const* const set = TurbulenceProps();
+        const CFXTurbulenceFieldPropertySet* const set = TurbulenceProps();
         const float approach = (float)set->GetApproachRamp()->Eval(m_AppearanceOuterTime, m_Age);
         m_Magnitude = (float)set->GetMagnitudeRamp()->Eval(m_AppearanceOuterTime, m_Age);
         m_Blend = std::min<float>(dt * approach * APPROACH_BLEND_RATE, 1.0f);
@@ -511,7 +511,7 @@ namespace AlchemyImpl
     {
         Transform xform;
         ComputeRelativeTransform(appearance, &xform);
-        Vector const normal = RotateVector(xform.rotation, Vector{0.0f, 1.0f, 0.0f});
+        const Vector normal = RotateVector(xform.rotation, Vector{0.0f, 1.0f, 0.0f});
         m_Normal = Normalize(normal);
         m_Corner = TransformPoint(xform, Vector{1.0f, 0.0f, 1.0f});
         m_ScaledNormal = m_Normal * COLLIDE_NORMAL_SCALE;
@@ -605,7 +605,7 @@ namespace AlchemyImpl
     // Retail: 0x06212c90
     void DACOM_API CFLDustField::ApplyFieldToVel(Vector* pos, Vector* /*vel*/, float* age)
     {
-        Vector const local = InverseTransformPoint(m_NodeWorldXform, *pos);
+        const Vector local = InverseTransformPoint(m_NodeWorldXform, *pos);
         const float distanceSquared = Dot(local, local);
         if (distanceSquared > m_RadiusSq)
         {

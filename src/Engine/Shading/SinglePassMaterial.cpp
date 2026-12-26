@@ -40,13 +40,13 @@ CSinglePassMaterial::~CSinglePassMaterial() noexcept(false)
 }
 
 // Retail: 0x06ebd810
-Genresult DACOM_API CSinglePassMaterial::ApplyVerify(void const* /*context*/, float /*extra*/)
+Genresult DACOM_API CSinglePassMaterial::ApplyVerify(const void* /*context*/, float /*extra*/)
 {
     IMatAnimLibrary* animationLibrary = nullptr;
     const Genresult queryResult = m_Pipeline->QueryInterface(IID_IMatAnimLibrary, (void**)&animationLibrary);
     if (queryResult >= 0)
     {
-        NameKey const query = MakeNameKey(m_InstanceName);
+        const NameKey query = MakeNameKey(m_InstanceName);
         if (m_MatAnim != nullptr)
         {
             m_MatAnim->Release();
@@ -64,7 +64,7 @@ Genresult DACOM_API CSinglePassMaterial::ApplyVerify(void const* /*context*/, fl
 }
 
 // Retail: 0x06ebd8b0
-Genresult DACOM_API CSinglePassMaterial::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CSinglePassMaterial::Bind(const MaterialSubmitContext* context)
 {
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
@@ -85,7 +85,7 @@ Genresult DACOM_API CSinglePassMaterial::Bind(MaterialSubmitContext const* conte
 }
 
 // Retail: 0x06ebda30
-Genresult DACOM_API CSinglePassMaterial::Teardown(MaterialSubmitContext const* context)
+Genresult DACOM_API CSinglePassMaterial::Teardown(const MaterialSubmitContext* context)
 {
     if (m_MatAnim != nullptr)
         m_Pipeline->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);

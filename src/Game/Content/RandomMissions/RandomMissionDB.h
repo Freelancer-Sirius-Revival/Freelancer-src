@@ -19,16 +19,16 @@ class INIReader;
 
 struct RmNamedValue
 {
-    char const* Name;
+    const char* Name;
     int Value;
 };
 
 // Finds a name of an ini file in the table, whatever its case. False for an unknown name; *out then
 // stays as it is.
 template <typename EnumType, int count>
-bool FindRmNamedValue(RmNamedValue const (&table)[count], char const* name, EnumType* out)
+bool FindRmNamedValue(const RmNamedValue (&table)[count], const char* name, EnumType* out)
 {
-    for (RmNamedValue const& entry : table)
+    for (const RmNamedValue& entry : table)
     {
         if (_stricmp(name, entry.Name) == 0)
         {
@@ -39,7 +39,7 @@ bool FindRmNamedValue(RmNamedValue const (&table)[count], char const* name, Enum
     return false;
 }
 
-extern RmNamedValue const RM_SOLAR_TYPES[4];
+extern const RmNamedValue RM_SOLAR_TYPES[4];
 
 // The highest difficulty ([RandomMission] max_difficulty of decomp_extended.ini). Higher values
 // of the tables and of mbases.ini are cut to it; offers and bonus loot above it are dropped.
@@ -57,7 +57,7 @@ struct CContentPlayerState;
 
 // 0 when no difficulty fits. In single player it stays near that of the story stage; in
 // multiplayer it can exceed maxDifficulty.
-float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float minDifficulty,
+float __cdecl PickRmMissionDifficulty(const CContentPlayerState* player, float minDifficulty,
                                       float maxDifficulty);
 
 extern std::list<unsigned int> g_RmDestSystems;
@@ -71,7 +71,7 @@ void __cdecl LoadShipClasses(INIReader* reader);
 void __cdecl ClearShipClasses();
 std::vector<unsigned int>* __cdecl FindShipClass(unsigned int shipClassID);
 bool __cdecl FindShipClassByMembers(unsigned int* outShipClassID,
-                                    std::vector<unsigned int> const& members);
+                                    const std::vector<unsigned int>& members);
 
 extern std::map<unsigned int, std::vector<unsigned int>> g_RmShipMissionProperties;
 

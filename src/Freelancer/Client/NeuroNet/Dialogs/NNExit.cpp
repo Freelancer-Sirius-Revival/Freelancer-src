@@ -27,8 +27,8 @@ CWinfactory<CNNExit> g_NNExitFactory("NN_Exit");
 
 namespace
 {
-    char const EXIT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
-    char const EXIT_TEXT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4textplain.3db";
+    const char EXIT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
+    const char EXIT_TEXT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4textplain.3db";
 } // namespace
 
 CNNExit::CNNExit()
@@ -55,7 +55,7 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
 
     MouseSetCursor("arrow", false);
 
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
 
     Vector framePosition = {0.0f, 0.0f, -1.0f};
     CreateStaticControl(
@@ -71,13 +71,13 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
     m_ExitText = CreateTextControl("ExitText", "PageHeader", &textPosition, nullptr, 0.36f, 0.03f,
                                    NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
-    float const ROW_STEP = 0.2f;
-    float const ROW_ORIGIN = 0.22999999f;
-    float const BOX_OFFSET = 0.13f;
-    float const CAPTION_OFFSET = 0.13000001f;
+    const float ROW_STEP = 0.2f;
+    const float ROW_ORIGIN = 0.22999999f;
+    const float BOX_OFFSET = 0.13f;
+    const float CAPTION_OFFSET = 0.13000001f;
     for (int index = 0; index < EXIT_BUTTON_COUNT; ++index)
     {
-        float const row = (float)index * ROW_STEP - ROW_ORIGIN;
+        const float row = (float)index * ROW_STEP - ROW_ORIGIN;
         char name[0x100];
 
         sprintf(name, "ExitButtonBox%d", index);
@@ -191,7 +191,7 @@ void NNExitOpen(bool immediate)
     if (created == nullptr)
         return;
     CNNExit* const exit = static_cast<CNNExit*>(created);
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
     exit->PlaceAtOffset(zero);
     exit->SetImmediate(immediate);
     exit->CaptureMouse();

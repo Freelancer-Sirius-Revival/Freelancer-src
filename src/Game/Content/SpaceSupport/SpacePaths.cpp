@@ -38,28 +38,28 @@ namespace
     constexpr float TRADE_LANE_SPEED = 2500.0f;
 
     // Retail: 0x06f5f4f0
-    double LengthSquaredZyx(Vector const& v)
+    double LengthSquaredZyx(const Vector& v)
     {
         return ((double)v.z * v.z + (double)v.y * v.y) + (double)v.x * v.x;
     }
 
     float SqrtGuess(double lengthSquared)
     {
-        float const stored = (float)lengthSquared;
-        int32_t const bits = 0x5f3759df - (BitCast<int32_t>(stored) >> 1);
-        float const guess = BitCast<float>(bits);
+        const float stored = (float)lengthSquared;
+        const int32_t bits = 0x5f3759df - (BitCast<int32_t>(stored) >> 1);
+        const float guess = BitCast<float>(bits);
         return guess;
     }
 
     // The length, estimated, divided by divisor.
     double FastLengthOver(double lengthSquared, float divisor)
     {
-        float const guess = SqrtGuess(lengthSquared);
-        double const step = 1.5 - ((double)guess * guess * lengthSquared) * 0.5;
+        const float guess = SqrtGuess(lengthSquared);
+        const double step = 1.5 - ((double)guess * guess * lengthSquared) * 0.5;
         return ((lengthSquared / divisor) * step) * guess;
     }
 
-    unsigned int const MAX_SOLAR_OBJECTS = 32;
+    const unsigned int MAX_SOLAR_OBJECTS = 32;
     // Built at the first call of PickPointsAround.
     Vector s_RingDirections[WANDER_POINT_COUNT];
     bool s_RingDirectionsBuilt = false;
@@ -79,7 +79,7 @@ namespace
     // Level in the x-z plane.
     Vector RandomLevelDirection()
     {
-        double const angle = (double)rand() * (TWO_PI_DOUBLE / (RAND_MAX + 1.0));
+        const double angle = (double)rand() * (TWO_PI_DOUBLE / (RAND_MAX + 1.0));
         return {(float)std::cos(angle), 0.0f, (float)std::sin(angle)};
     }
 
@@ -87,11 +87,11 @@ namespace
     // Retail: 0x06f62750
     void GetLaneRingsOf(CSystemInfo* system, unsigned int ringID, std::vector<TradeLaneRing>* out)
     {
-        std::vector<TradeLane> const* lanes = system->GetTradeLanes();
-        for (TradeLane const& lane : *lanes)
+        const std::vector<TradeLane>* lanes = system->GetTradeLanes();
+        for (const TradeLane& lane : *lanes)
         {
             std::vector<TradeLaneRing> rings(lane.Rings);
-            for (TradeLaneRing const& ring : rings)
+            for (const TradeLaneRing& ring : rings)
             {
                 if (ring.ObjectID == ringID)
                 {
@@ -108,7 +108,7 @@ namespace
     {
         std::vector<TradeLaneRing> rings;
         GetLaneRingsOf(system, ringID, &rings);
-        for (TradeLaneRing const& ring : rings)
+        for (const TradeLaneRing& ring : rings)
         {
             if (ring.ObjectID == ringID)
             {
@@ -120,27 +120,27 @@ namespace
 
     // The first or last ring of a lane that is nearest to position.
     // Retail: 0x06f62290
-    void FindNearestLaneEnd(TradeLaneRing* out, CSystemInfo* system, Vector const& position)
+    void FindNearestLaneEnd(TradeLaneRing* out, CSystemInfo* system, const Vector& position)
     {
         TradeLaneRing bestRing;
         bestRing.InitEmpty();
         float best = -1.0f;
 
-        std::vector<TradeLane> const* lanes = system->GetTradeLanes();
-        for (TradeLane const& lane : *lanes)
+        const std::vector<TradeLane>* lanes = system->GetTradeLanes();
+        for (const TradeLane& lane : *lanes)
         {
-            TradeLaneRing const& first = lane.Rings.front();
-            TradeLaneRing const& last = lane.Rings.back();
+            const TradeLaneRing& first = lane.Rings.front();
+            const TradeLaneRing& last = lane.Rings.back();
 
-            double const dx = (double)first.Position.x - position.x;
-            double const dy = (double)first.Position.y - position.y;
-            double const dz = (double)first.Position.z - position.z;
-            double const firstDistance = (dx * dx + dz * dz) + dy * dy;
+            const double dx = (double)first.Position.x - position.x;
+            const double dy = (double)first.Position.y - position.y;
+            const double dz = (double)first.Position.z - position.z;
+            const double firstDistance = (dx * dx + dz * dz) + dy * dy;
 
-            double const lx = (double)last.Position.x - position.x;
-            double const ly = (double)last.Position.y - position.y;
-            double const lz = (double)last.Position.z - position.z;
-            float const lastDistance = (float)((lz * lz + ly * ly) + lx * lx);
+            const double lx = (double)last.Position.x - position.x;
+            const double ly = (double)last.Position.y - position.y;
+            const double lz = (double)last.Position.z - position.z;
+            const float lastDistance = (float)((lz * lz + ly * ly) + lx * lx);
 
             if (best == -1.0f || firstDistance < best)
             {
@@ -158,21 +158,21 @@ namespace
 
     // The nearest of the entry rings of all lanes.
     // Retail: 0x06f62120
-    void FindNearestRing(TradeLaneRing* out, CSystemInfo* system, Vector const& position)
+    void FindNearestRing(TradeLaneRing* out, CSystemInfo* system, const Vector& position)
     {
         TradeLaneRing bestRing;
         bestRing.InitEmpty();
         float best = -1.0f;
 
-        std::vector<TradeLane> const* lanes = system->GetTradeLanes();
-        for (TradeLane const& lane : *lanes)
+        const std::vector<TradeLane>* lanes = system->GetTradeLanes();
+        for (const TradeLane& lane : *lanes)
         {
             TradeLaneRing ring;
             FindEntryRing(&ring, position, lane.Rings, nullptr);
-            double const dx = (double)ring.Position.x - position.x;
-            double const dy = (double)ring.Position.y - position.y;
-            double const dz = (double)ring.Position.z - position.z;
-            double const distance = (dz * dz + dx * dx) + dy * dy;
+            const double dx = (double)ring.Position.x - position.x;
+            const double dy = (double)ring.Position.y - position.y;
+            const double dz = (double)ring.Position.z - position.z;
+            const double distance = (dz * dz + dx * dx) + dy * dy;
             if (best == -1.0f || distance < best)
             {
                 best = (float)distance;
@@ -183,7 +183,7 @@ namespace
     }
 
     // Retail: 0x06f5ea20
-    NNPathLeg MakeFreeLeg(Vector const& pointA, Vector const& pointB)
+    NNPathLeg MakeFreeLeg(const Vector& pointA, const Vector& pointB)
     {
         NNPathLeg leg;
         leg.Kind = NN_PATH_LEG_FLIGHT;
@@ -195,7 +195,7 @@ namespace
     }
 
     // The same lane, flown the other way.
-    NNPathLeg ReverseLane(NNPathLeg const& lane)
+    NNPathLeg ReverseLane(const NNPathLeg& lane)
     {
         NNPathLeg reversed = lane;
         std::swap(reversed.PointA, reversed.PointB);
@@ -203,7 +203,7 @@ namespace
         return reversed;
     }
 
-    bool IsInJoinRange(Vector const& a, Vector const& b)
+    bool IsInJoinRange(const Vector& a, const Vector& b)
     {
         return LengthSquaredZyx(a - b) <= LANE_JOIN_RANGE_SQUARED;
     }
@@ -217,24 +217,24 @@ namespace
         Vector Start;
         Vector End;
 
-        bool FindExitRing(CSystemInfo* system, TradeLaneRing const* startRing,
-                          Vector const& target, TradeLaneRing* out);
+        bool FindExitRing(CSystemInfo* system, const TradeLaneRing* startRing,
+                          const Vector& target, TradeLaneRing* out);
         // The lane that ends at exitRing is the first route. The lanes with an end near the
         // start of that lane are routes too. All of them leave Lanes.
-        void StartRoutes(TradeLaneRing const& exitRing);
+        void StartRoutes(const TradeLaneRing& exitRing);
         void PickBestRoute(CSystemInfo* system, TradeLaneRing* current);
-        void RemoveLaneEndingAt(TradeLaneRing const* ring);
-        void ExtendRoutes(TradeLaneRing const* current);
-        void CopyRouteEndingAt(TradeLaneRing const* ring, std::list<NNPathLeg>* out);
-        double GetRouteCost(CSystemInfo* system, std::list<NNPathLeg> const& legs);
+        void RemoveLaneEndingAt(const TradeLaneRing* ring);
+        void ExtendRoutes(const TradeLaneRing* current);
+        void CopyRouteEndingAt(const TradeLaneRing* ring, std::list<NNPathLeg>* out);
+        double GetRouteCost(CSystemInfo* system, const std::list<NNPathLeg>& legs);
     };
 
     // The end of the ring's lane where a ship that enters at startRing leaves it. When
     // startRing is an end, that is the other end, else the one nearer to target. False when the
     // ring has no lane.
     // Retail: 0x06f5f760
-    bool NNPathPlanner::FindExitRing(CSystemInfo* system, TradeLaneRing const* startRing,
-                                      Vector const& target, TradeLaneRing* out)
+    bool NNPathPlanner::FindExitRing(CSystemInfo* system, const TradeLaneRing* startRing,
+                                      const Vector& target, TradeLaneRing* out)
     {
         std::vector<TradeLaneRing> rings;
         GetLaneRingsOf(system, startRing->ObjectID, &rings);
@@ -246,8 +246,8 @@ namespace
             return false;
         }
 
-        TradeLaneRing const first = rings.front();
-        TradeLaneRing const* chosen = &rings.back();
+        const TradeLaneRing first = rings.front();
+        const TradeLaneRing* chosen = &rings.back();
         if (first.ObjectID != startRing->ObjectID)
         {
             if (chosen->ObjectID == startRing->ObjectID)
@@ -256,14 +256,14 @@ namespace
             }
             else
             {
-                double const fx = (double)first.Position.x - target.x;
-                double const fy = (double)first.Position.y - target.y;
-                double const fz = (double)first.Position.z - target.z;
-                double const lx = (double)chosen->Position.x - target.x;
-                double const ly = (double)chosen->Position.y - target.y;
-                float const lzStored = (float)((double)chosen->Position.z - target.z);
-                double const firstDistance = (fz * fz + fy * fy) + fx * fx;
-                double const lastDistance =
+                const double fx = (double)first.Position.x - target.x;
+                const double fy = (double)first.Position.y - target.y;
+                const double fz = (double)first.Position.z - target.z;
+                const double lx = (double)chosen->Position.x - target.x;
+                const double ly = (double)chosen->Position.y - target.y;
+                const float lzStored = (float)((double)chosen->Position.z - target.z);
+                const double firstDistance = (fz * fz + fy * fy) + fx * fx;
+                const double lastDistance =
                     ((double)lzStored * lzStored + ly * ly) + lx * lx;
                 if (lastDistance > firstDistance)
                     chosen = &first;
@@ -273,15 +273,15 @@ namespace
         return true;
     }
 
-    void NNPathPlanner::StartRoutes(TradeLaneRing const& exitRing)
+    void NNPathPlanner::StartRoutes(const TradeLaneRing& exitRing)
     {
         Vector entryPoint = {0.0f, 0.0f, 0.0f};
         for (std::list<NNPathLeg>::iterator lane = Lanes.begin(); lane != Lanes.end(); ++lane)
         {
-            bool const isReversed = exitRing.ObjectID == lane->ObjectA;
+            const bool isReversed = exitRing.ObjectID == lane->ObjectA;
             if (!isReversed && exitRing.ObjectID != lane->ObjectB)
                 continue;
-            NNPathLeg const leg = isReversed ? ReverseLane(*lane) : *lane;
+            const NNPathLeg leg = isReversed ? ReverseLane(*lane) : *lane;
             entryPoint = leg.PointA;
             Routes.push_back(std::list<NNPathLeg>(1, leg));
             Lanes.erase(lane);
@@ -291,16 +291,16 @@ namespace
         std::list<NNPathLeg>::iterator lane = Lanes.begin();
         while (lane != Lanes.end())
         {
-            bool const isNearA = LengthSquaredZyx(entryPoint - lane->PointA) <
+            const bool isNearA = LengthSquaredZyx(entryPoint - lane->PointA) <
                                  LANE_JOIN_RANGE_SQUARED;
-            bool const isNearB = LengthSquaredZyx(entryPoint - lane->PointB) <
+            const bool isNearB = LengthSquaredZyx(entryPoint - lane->PointB) <
                                  LANE_JOIN_RANGE_SQUARED;
             if (!isNearA && !isNearB)
             {
                 ++lane;
                 continue;
             }
-            NNPathLeg const leg = isNearA ? *lane : ReverseLane(*lane);
+            const NNPathLeg leg = isNearA ? *lane : ReverseLane(*lane);
             Routes.push_back(std::list<NNPathLeg>(1, leg));
             lane = Lanes.erase(lane);
         }
@@ -312,21 +312,21 @@ namespace
     void NNPathPlanner::PickBestRoute(CSystemInfo* system, TradeLaneRing* current)
     {
         float best = -1.0f;
-        for (std::list<NNPathLeg> const& route : Routes)
+        for (const std::list<NNPathLeg>& route : Routes)
         {
             float sum = 0.0f;
-            for (NNPathLeg const& leg : route)
+            for (const NNPathLeg& leg : route)
             {
-                Vector const aStart = leg.PointA - Start;
-                Vector const aEnd = leg.PointA - End;
-                Vector const bStart = leg.PointB - Start;
-                double const bx = (double)leg.PointB.x - End.x;
-                double const by = (double)leg.PointB.y - End.y;
-                double const bz = (double)leg.PointB.z - End.z;
-                double const bEnd = (bz * bz + by * by) + bx * bx;
-                double const pointBCost = bEnd + LengthSquaredZyx(bStart);
-                double const aEndSquared = LengthSquaredZyx(aEnd);
-                double const aStartSquared = LengthSquaredZyx(aStart);
+                const Vector aStart = leg.PointA - Start;
+                const Vector aEnd = leg.PointA - End;
+                const Vector bStart = leg.PointB - Start;
+                const double bx = (double)leg.PointB.x - End.x;
+                const double by = (double)leg.PointB.y - End.y;
+                const double bz = (double)leg.PointB.z - End.z;
+                const double bEnd = (bz * bz + by * by) + bx * bx;
+                const double pointBCost = bEnd + LengthSquaredZyx(bStart);
+                const double aEndSquared = LengthSquaredZyx(aEnd);
+                const double aStartSquared = LengthSquaredZyx(aStart);
                 sum = (float)(pointBCost + (aEndSquared + aStartSquared) + sum);
             }
             if (sum < best || best < 0.0f)
@@ -338,7 +338,7 @@ namespace
     }
 
     // Retail: 0x06f5f570
-    void NNPathPlanner::RemoveLaneEndingAt(TradeLaneRing const* ring)
+    void NNPathPlanner::RemoveLaneEndingAt(const TradeLaneRing* ring)
     {
         for (std::list<NNPathLeg>::iterator lane = Lanes.begin(); lane != Lanes.end(); ++lane)
         {
@@ -353,7 +353,7 @@ namespace
     // Replaces the route that ends at *current with one longer route for each lane that has an
     // end near *current. A lane is reversed when its far end is the near one.
     // Retail: 0x06f5fb90
-    void NNPathPlanner::ExtendRoutes(TradeLaneRing const* current)
+    void NNPathPlanner::ExtendRoutes(const TradeLaneRing* current)
     {
         std::list<NNPathLeg> base;
         for (std::list<std::list<NNPathLeg>>::iterator route = Routes.begin();
@@ -367,9 +367,9 @@ namespace
             }
         }
 
-        for (NNPathLeg const& lane : Lanes)
+        for (const NNPathLeg& lane : Lanes)
         {
-            bool const isNearA = IsInJoinRange(lane.PointA, current->Position);
+            const bool isNearA = IsInJoinRange(lane.PointA, current->Position);
             if (!isNearA && !IsInJoinRange(lane.PointB, current->Position))
                 continue;
             std::list<NNPathLeg> route(base);
@@ -380,9 +380,9 @@ namespace
 
     // *out stays as it is when no route ends at the ring.
     // Retail: 0x06f5fe50
-    void NNPathPlanner::CopyRouteEndingAt(TradeLaneRing const* ring, std::list<NNPathLeg>* out)
+    void NNPathPlanner::CopyRouteEndingAt(const TradeLaneRing* ring, std::list<NNPathLeg>* out)
     {
-        for (std::list<NNPathLeg> const& route : Routes)
+        for (const std::list<NNPathLeg>& route : Routes)
         {
             if (route.back().ObjectB != ring->ObjectID)
                 continue;
@@ -393,7 +393,7 @@ namespace
 
     // Seconds, with the flight from Start to the first ring.
     // Retail: 0x06f5f930
-    double NNPathPlanner::GetRouteCost(CSystemInfo* system, std::list<NNPathLeg> const& legs)
+    double NNPathPlanner::GetRouteCost(CSystemInfo* system, const std::list<NNPathLeg>& legs)
     {
         float total = 0.0f;
         for (std::list<NNPathLeg>::const_iterator leg = legs.begin(); leg != legs.end(); ++leg)
@@ -406,22 +406,22 @@ namespace
                 {
                     TradeLaneRing entry;
                     FindEntryRing(&entry, Start, rings, &End);
-                    Vector const toEntry = Start - entry.Position;
-                    double const lengthSquared = LengthSquaredZyx(toEntry);
+                    const Vector toEntry = Start - entry.Position;
+                    const double lengthSquared = LengthSquaredZyx(toEntry);
                     total = static_cast<float>(FastLengthOver(lengthSquared, FREE_FLIGHT_SPEED) + total);
                 }
             }
             if (leg->Kind == NN_PATH_LEG_FLIGHT)
             {
-                Vector const along = leg->PointA - leg->PointB;
+                const Vector along = leg->PointA - leg->PointB;
                 total = static_cast<float>(FastLengthOver(LengthSquaredZyx(along), FREE_FLIGHT_SPEED) + total);
             }
             else
             {
-                double const dx = (double)leg->PointA.x - leg->PointB.x;
-                double const dy = (double)leg->PointA.y - leg->PointB.y;
-                double const dz = (double)leg->PointA.z - leg->PointB.z;
-                double const lengthSquared = (dz * dz + dy * dy) + dx * dx;
+                const double dx = (double)leg->PointA.x - leg->PointB.x;
+                const double dy = (double)leg->PointA.y - leg->PointB.y;
+                const double dz = (double)leg->PointA.z - leg->PointB.z;
+                const double lengthSquared = (dz * dz + dy * dy) + dx * dx;
                 total = static_cast<float>(FastLengthOver(lengthSquared, TRADE_LANE_SPEED) + total);
             }
         }
@@ -433,8 +433,8 @@ namespace
 // Retail: 0x06f5f510
 double __cdecl FastLength(double lengthSquared)
 {
-    float const guess = SqrtGuess(lengthSquared);
-    double const step = 1.5 - ((double)guess * guess * lengthSquared) * 0.5;
+    const float guess = SqrtGuess(lengthSquared);
+    const double step = 1.5 - ((double)guess * guess * lengthSquared) * 0.5;
     return (step * guess) * lengthSquared;
 }
 
@@ -446,7 +446,7 @@ void __cdecl RegisterGuidedShip(CContentNpcShip* ship)
 
 // Sets the entry to null, because the list may be in use.
 // Retail: 0x06f60da0
-void __cdecl UnregisterGuidedShip(CContentNpcShip const* ship)
+void __cdecl UnregisterGuidedShip(const CContentNpcShip* ship)
 {
     for (CContentNpcShip*& guidedShip : g_SpaceSupportGuidedShips)
     {
@@ -460,7 +460,7 @@ void __cdecl UnregisterGuidedShip(CContentNpcShip const* ship)
 
 // Moons and planets need 600 m of clearance.
 // Retail: 0x06f60e10
-bool __cdecl IsSegmentClear(Vector const& from, Vector const& to, CSystemInfo const* system)
+bool __cdecl IsSegmentClear(const Vector& from, const Vector& to, const CSystemInfo* system)
 {
     // A segment shorter than twice the first value is scanned with the second.
     constexpr double SHORT_SEGMENT_HALF_LENGTH = 1000.0;
@@ -471,10 +471,10 @@ bool __cdecl IsSegmentClear(Vector const& from, Vector const& to, CSystemInfo co
     if (!SpacePopGetSolarDetection())
         return true;
 
-    double const dx = (double)to.x - from.x;
-    float const dy = to.y - from.y;
-    float const dz = to.z - from.z;
-    double const length = std::sqrt((dx * dx + (double)dz * dz) +
+    const double dx = (double)to.x - from.x;
+    const float dy = to.y - from.y;
+    const float dz = to.z - from.z;
+    const double length = std::sqrt((dx * dx + (double)dz * dz) +
                                     (double)dy * dy);
     float scanRadius = (float)length;
     if (length * 0.5 < SHORT_SEGMENT_HALF_LENGTH)
@@ -504,7 +504,7 @@ bool __cdecl IsSegmentClear(Vector const& from, Vector const& to, CSystemInfo co
         double reach = radius;
         if ((type & (OBJ_MOON | OBJ_PLANET)) != 0)
             reach = PLANET_CLEARANCE + radius;
-        float const reachSquared = (float)(reach * reach);
+        const float reachSquared = (float)(reach * reach);
         Vector closest;
         if (DistanceSquaredToSegment(objectCenter, from, to, &closest) < reachSquared)
             return false;
@@ -522,13 +522,13 @@ bool __cdecl FindObstacleCenter(unsigned int systemID, Vector center, float rang
 
     unsigned int objects[MAX_SOLAR_OBJECTS];
     unsigned int count = 0;
-    float const scanRadius = (float)(((400.0 + 600.0) + range) * 0.5);
+    const float scanRadius = (float)(((400.0 + 600.0) + range) * 0.5);
     pub::System::ScanObjects(systemID, objects, MAX_SOLAR_OBJECTS, center, scanRadius,
                              OBJ_SOLAR_NO_WAYPOINT_MASK, count);
 
     Vector obstacles[MAX_SOLAR_OBJECTS];
     int obstacleCount = 0;
-    float const halfRange = (float)(range * 0.5);
+    const float halfRange = (float)(range * 0.5);
     for (unsigned int index = 0; index < count; ++index)
     {
         float radius = 0.0f;
@@ -539,12 +539,12 @@ bool __cdecl FindObstacleCenter(unsigned int systemID, Vector center, float rang
         double reach = radius;
         if ((type & (OBJ_MOON | OBJ_PLANET)) != 0)
             reach = PLANET_MARGIN + radius;
-        float const limit = (float)(halfRange + reach);
+        const float limit = (float)(halfRange + reach);
 
-        double const dx = (double)center.x - objectCenter.x;
-        double const dy = (double)center.y - objectCenter.y;
-        double const dz = (double)center.z - objectCenter.z;
-        double const distanceSquared = (dz * dz + dy * dy) + dx * dx;
+        const double dx = (double)center.x - objectCenter.x;
+        const double dy = (double)center.y - objectCenter.y;
+        const double dz = (double)center.z - objectCenter.z;
+        const double distanceSquared = (dz * dz + dy * dy) + dx * dx;
         if ((double)limit * limit > distanceSquared)
         {
             obstacles[obstacleCount] = objectCenter;
@@ -556,14 +556,14 @@ bool __cdecl FindObstacleCenter(unsigned int systemID, Vector center, float rang
     if (obstacleCount <= 0)
         return obstacleCount > 0;
 
-    float const inverse = (float)(1.0 / obstacleCount);
+    const float inverse = (float)(1.0 / obstacleCount);
     double sumX = 0.0;
     double sumY = 0.0;
     double sumZ = 0.0;
     for (int index = 0; index < obstacleCount; ++index)
     {
-        float const partY = inverse * obstacles[index].y;
-        float const partZ = inverse * obstacles[index].z;
+        const float partY = inverse * obstacles[index].y;
+        const float partZ = inverse * obstacles[index].z;
         sumX += (double)inverse * obstacles[index].x;
         sumY += partY;
         sumZ += partZ;
@@ -575,7 +575,7 @@ bool __cdecl FindObstacleCenter(unsigned int systemID, Vector center, float rang
 }
 
 // Retail: 0x06f61430
-void __cdecl PickPointsAround(Vector const& center, float minRange, float maxRange,
+void __cdecl PickPointsAround(const Vector& center, float minRange, float maxRange,
                               Vector* outPoints)
 {
     // 22.5 degrees.
@@ -585,7 +585,7 @@ void __cdecl PickPointsAround(Vector const& center, float minRange, float maxRan
     {
         for (int index = 0; index < WANDER_POINT_COUNT; ++index)
         {
-            double const angle = (double)index * WANDER_DIRECTION_STEP;
+            const double angle = (double)index * WANDER_DIRECTION_STEP;
             s_RingDirections[index] = {(float)std::cos(angle), 0.0f,
                                       (float)std::sin(angle)};
         }
@@ -594,14 +594,14 @@ void __cdecl PickPointsAround(Vector const& center, float minRange, float maxRan
 
     for (int index = 0; index < WANDER_POINT_COUNT; ++index)
     {
-        float const low = minRange;
-        double const range = (double)rand() * 3.0517578125e-05 *
+        const float low = minRange;
+        const double range = (double)rand() * 3.0517578125e-05 *
                              ((double)maxRange - low) + low;
         Vector direction = s_RingDirections[index];
         if (s_WanderRandomDirections)
             direction = RandomLevelDirection();
-        float const offsetY = (float)(range * direction.y);
-        float const offsetZ = (float)(range * direction.z);
+        const float offsetY = (float)(range * direction.y);
+        const float offsetZ = (float)(range * direction.z);
         outPoints[index].x = (float)(range * direction.x + center.x);
         outPoints[index].y = offsetY + center.y;
         outPoints[index].z = offsetZ + center.z;
@@ -610,8 +610,8 @@ void __cdecl PickPointsAround(Vector const& center, float minRange, float maxRan
 
 // Prefers the nearest ring whose plane lies between position and target.
 // Retail: 0x06f62440
-void __cdecl FindEntryRing(TradeLaneRing* out, Vector const& position,
-                           std::vector<TradeLaneRing> const& rings, Vector const* target)
+void __cdecl FindEntryRing(TradeLaneRing* out, const Vector& position,
+                           const std::vector<TradeLaneRing>& rings, const Vector* target)
 {
     TradeLaneRing nearest;
     nearest.InitEmpty();
@@ -620,11 +620,11 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const& position,
     crossing.InitEmpty();
     float crossingDistance = -1.0f;
 
-    for (TradeLaneRing const& ring : rings)
+    for (const TradeLaneRing& ring : rings)
     {
-        Vector const diff = ring.Position - position;
-        double const wideDistance = LengthSquaredZyx(diff);
-        float const distance = (float)wideDistance;
+        const Vector diff = ring.Position - position;
+        const double wideDistance = LengthSquaredZyx(diff);
+        const float distance = (float)wideDistance;
         if (wideDistance < nearestDistance || nearestDistance == -1.0f)
         {
             nearest = ring;
@@ -633,19 +633,19 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const& position,
         if (target == nullptr)
             continue;
 
-        Vector const back = {0.0f, 0.0f, -1.0f};
-        Vector const axis = RotateVector(ring.Placement.rotation, back);
-        double const inverse = 1.0 / std::sqrt(((double)axis.x * axis.x +
+        const Vector back = {0.0f, 0.0f, -1.0f};
+        const Vector axis = RotateVector(ring.Placement.rotation, back);
+        const double inverse = 1.0 / std::sqrt(((double)axis.x * axis.x +
                                                 (double)axis.y * axis.y) +
                                                (double)axis.z * axis.z);
-        double const nx = axis.x * inverse;
-        double const ny = inverse * axis.y;
-        double const nz = inverse * axis.z;
+        const double nx = axis.x * inverse;
+        const double ny = inverse * axis.y;
+        const double nz = inverse * axis.z;
         // The plane of the ring lies between the two when the distances have different signs.
-        double const offset = -((ring.Position.z * nz + ring.Position.x * nx) +
+        const double offset = -((ring.Position.z * nz + ring.Position.x * nx) +
                                 ring.Position.y * ny);
-        double const targetSide = ((nz * target->z + ny * target->y) + nx * target->x) + offset;
-        double const positionSide =
+        const double targetSide = ((nz * target->z + ny * target->y) + nx * target->x) + offset;
+        const double positionSide =
             ((nz * position.z + ny * position.y) + nx * position.x) + offset;
         if (targetSide * positionSide >= 0.0)
             continue;
@@ -674,11 +674,11 @@ bool __cdecl IsBaseOfAffiliation(int reputation, unsigned int baseID)
 namespace
 {
     // The straight flight. False, without a leg, when the destination is in range.
-    bool BuildDirectPath(Vector const& from, Vector const& to, std::list<NNPathLeg>* legs,
+    bool BuildDirectPath(const Vector& from, const Vector& to, std::list<NNPathLeg>* legs,
                          float range)
     {
         legs->clear();
-        double const rangeValue = range;
+        const double rangeValue = range;
         if (LengthSquaredZyx(from - to) <= rangeValue * rangeValue)
             return false;
         legs->push_back(MakeFreeLeg(from, to));
@@ -689,7 +689,7 @@ namespace
 // The lanes win a tie with the direct flight. Only the direct flight tests whether the
 // destination is in range.
 // Retail: 0x06f5ea40
-bool __cdecl BuildNNPath(CSystemInfo* system, Vector const& from, Vector const& to,
+bool __cdecl BuildNNPath(CSystemInfo* system, const Vector& from, const Vector& to,
                          std::list<NNPathLeg>* legs, float range)
 {
     TradeLaneRing endRing;
@@ -699,8 +699,8 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const& from, Vector const& 
     planner.Start = from;
     planner.End = to;
 
-    std::vector<TradeLane> const* lanes = system->GetTradeLanes();
-    for (TradeLane const& lane : *lanes)
+    const std::vector<TradeLane>* lanes = system->GetTradeLanes();
+    for (const TradeLane& lane : *lanes)
     {
         NNPathLeg leg = MakeFreeLeg(lane.StartPosition, lane.EndPosition);
         leg.Kind = NN_PATH_LEG_TRADE_LANE;
@@ -736,8 +736,8 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const& from, Vector const& 
     planner.CopyRouteEndingAt(&current, legs);
     legs->push_back(MakeFreeLeg(current.Position, to));
 
-    float const cost = (float)planner.GetRouteCost(system, *legs);
-    double const direct = FastLength(LengthSquaredZyx(from - to)) / FREE_FLIGHT_SPEED;
+    const float cost = (float)planner.GetRouteCost(system, *legs);
+    const double direct = FastLength(LengthSquaredZyx(from - to)) / FREE_FLIGHT_SPEED;
     if (cost > direct)
         return BuildDirectPath(from, to, legs, range);
 
@@ -760,23 +760,23 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const& from, Vector const& 
 }
 
 // Retail: 0x06f60020
-void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const& from, Vector const& to,
+void __cdecl BuildPathDirectives(CSystemInfo* system, const Vector& from, const Vector& to,
                                  MissionDirectiveList* directives, float range)
 {
     std::list<NNPathLeg> legs;
     BuildNNPath(system, from, to, &legs, range);
-    for (NNPathLeg const& leg : legs)
+    for (const NNPathLeg& leg : legs)
     {
         if (leg.Kind == NN_PATH_LEG_TRADE_LANE)
         {
-            RefHandle<CObjListDock> const dock = MakeRef<CObjListDock>();
+            const RefHandle<CObjListDock> dock = MakeRef<CObjListDock>();
             dock->SetTarget(leg.ObjectA, leg.ObjectB);
             dock->Op.Priority = pub::AI::DIR_PRI_LOW;
             directives->emplace_back(dock);
         }
         else if (leg.Kind == NN_PATH_LEG_FLIGHT)
         {
-            RefHandle<CObjListGotoVec> const gotoVec = MakeRef<CObjListGotoVec>();
+            const RefHandle<CObjListGotoVec> gotoVec = MakeRef<CObjListGotoVec>();
             gotoVec->SetDestination(leg.PointB, range, -1.0f, 0, false, false);
             gotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
             directives->emplace_back(gotoVec);
@@ -785,9 +785,9 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const& from, Vector
 }
 
 // Retail: 0x06f68270
-bool __cdecl IsSameShipOrFormation(CContentShipBase const* ship, unsigned int otherID)
+bool __cdecl IsSameShipOrFormation(const CContentShipBase* ship, unsigned int otherID)
 {
-    CContentShipBase const* other = ship->GetSystem()->FindShip(otherID);
+    const CContentShipBase* other = ship->GetSystem()->FindShip(otherID);
     if (other == nullptr)
         return false;
     if (other->GetFormationID() != NO_FORMATION_ID && other->GetFormationID() == ship->GetFormationID())
@@ -798,7 +798,7 @@ bool __cdecl IsSameShipOrFormation(CContentShipBase const* ship, unsigned int ot
 // Helpers local to this file.
 namespace
 {
-    int GetShipReputation(CContentShipBase const* ship)
+    int GetShipReputation(const CContentShipBase* ship)
     {
         if (ship->IsNpcShip())
             return ship->ReputationHandle->GetReputation();
@@ -821,11 +821,11 @@ namespace
 
     // The attitude of a player's ship is not set. With mutual the attitude towards ship is set
     // too.
-    void SetShipAttitude(CContentShipBase const* ship, CContentShipBase const* other, bool mutual,
+    void SetShipAttitude(const CContentShipBase* ship, const CContentShipBase* other, bool mutual,
                          float attitude)
     {
-        int const shipRep = GetShipReputation(ship);
-        int const otherRep = GetShipReputation(other);
+        const int shipRep = GetShipReputation(ship);
+        const int otherRep = GetShipReputation(other);
         if (ship->IsNpcShip())
             pub::Reputation::SetAttitude(shipRep, otherRep, attitude);
         if (mutual && other->IsNpcShip())
@@ -865,9 +865,9 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
         int otherRep;
         if (pub::SpaceObj::GetRep(otherID, otherRep) != 0)
             return;
-        for (CContentShipBase const* member : shipMembers)
+        for (const CContentShipBase* member : shipMembers)
         {
-            int const memberRep = GetShipReputation(member);
+            const int memberRep = GetShipReputation(member);
             if (member->IsNpcShip())
                 pub::Reputation::SetAttitude(memberRep, otherRep, attitude);
             if (mutual)
@@ -878,9 +878,9 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
 
     std::vector<CContentShipBase*> otherMembers;
     CollectAttitudeMembers(&otherMembers, system->FindShip(otherID));
-    for (CContentShipBase const* member : shipMembers)
+    for (const CContentShipBase* member : shipMembers)
     {
-        for (CContentShipBase const* target : otherMembers)
+        for (const CContentShipBase* target : otherMembers)
             SetShipAttitude(member, target, mutual, attitude);
     }
 }

@@ -14,4 +14,4 @@ void NNVoiceTick(float frameTime);
 // the play key's flags.
 void NNVoiceEnqueue(unsigned msgID, bool keyBit2);
 
-void NNVoiceEnqueueByName(char const* name);
+void NNVoiceEnqueueByName(const char* name);

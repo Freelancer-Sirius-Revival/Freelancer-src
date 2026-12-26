@@ -21,15 +21,15 @@ public:
     explicit CProjectile(Class objectClass);
     virtual ~CProjectile();
 
-    CProjectile& operator=(CProjectile const&) = delete;
+    CProjectile& operator=(const CProjectile&) = delete;
 
-    virtual void Init(CreateParms const& parms);  // retail: init
+    virtual void Init(const CreateParms& parms);  // retail: init
     virtual int Update(float dt, unsigned flags);  // retail: update
     virtual void SetDead();  // retail: set_dead
     virtual void ExpireSafeTime() = 0;
 
-    Archetype::CProjectileArchetype const* Projarch() const;  // retail: projarch
-    unsigned int const& GetOwner() const;  // retail: get_owner
+    const Archetype::CProjectileArchetype* Projarch() const;  // retail: projarch
+    const unsigned int& GetOwner() const;  // retail: get_owner
     bool IsAlive() const;  // retail: is_alive
     // A negative time protects the owner for ever.
     bool IsOwnerSafe() const;  // retail: is_owner_safe
@@ -48,9 +48,9 @@ public:
     explicit CMunition(Class objectClass);
     virtual ~CMunition();
 
-    CMunition& operator=(CMunition const&) = delete;
+    CMunition& operator=(const CMunition&) = delete;
 
-    Archetype::CMunitionArchetype const* Munitionarch() const;  // retail: munitionarch
+    const Archetype::CMunitionArchetype* Munitionarch() const;  // retail: munitionarch
     };
 
 // A missile or torpedo.
@@ -66,33 +66,33 @@ public:
     explicit CGuided(Class objectClass = CLASS_GUIDED);
     virtual ~CGuided();
 
-    CGuided& operator=(CGuided const&) = delete;
+    CGuided& operator=(const CGuided&) = delete;
 
-    void Init(CreateParms const& parms);  // retail: init
+    void Init(const CreateParms& parms);  // retail: init
     virtual int Update(float dt, unsigned flags);  // retail: update
 
 protected:
     // retail: init_physics
-    virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
+    virtual void InitPhysics(const Vector& velocity, const Vector& angularVelocity);
     virtual void ExpireSafeTime();  // retail: expire_safe_time
 
 public:
     IObjRW* GetTarget() const;  // retail: get_target
-    void SetTarget(IObjRW const* target);  // retail: set_target
+    void SetTarget(const IObjRW* target);  // retail: set_target
     unsigned short GetSubTarget() const;  // retail: get_sub_target
     void SetSubTarget(unsigned short subTargetID);  // retail: set_sub_target
     // From the start to the end of the burn, both included.
     bool MotorOn() const;  // retail: motor_on
-    Archetype::MotorData const* GetMotorArch() const;  // retail: get_motor_arch
-    bool SeekerCanSee(Vector const& pos) const;  // retail: seeker_can_see
+    const Archetype::MotorData* GetMotorArch() const;  // retail: get_motor_arch
+    bool SeekerCanSee(const Vector& pos) const;  // retail: seeker_can_see
     // True if target is in the range and the cone of the seeker.
     // retail: seeker_can_see
-    static bool __cdecl SeekerCanSee(Vector const& from, Vector const& target, Vector const& forward,
-                                       Archetype::CMunitionArchetype const* arch);
+    static bool __cdecl SeekerCanSee(const Vector& from, const Vector& target, const Vector& forward,
+                                       const Archetype::CMunitionArchetype* arch);
 
-    BaseWatcher const& GetTargetWatch() const { return m_TargetWatch; }
+    const BaseWatcher& GetTargetWatch() const { return m_TargetWatch; }
     // Without the check that SetTarget makes.
-    void WatchTarget(CWatchable const* target) { m_TargetWatch.Set(target); }
+    void WatchTarget(const CWatchable* target) { m_TargetWatch.Set(target); }
     // Without the check that SetSubTarget makes.
     void StoreSubTarget(unsigned short subTargetID) { m_SubTarget = subTargetID; }
     float GetSeekerElapsed() const { return m_SeekerElapsed; }
@@ -100,7 +100,7 @@ public:
 private:
     BaseWatcher m_TargetWatch;
     unsigned short m_SubTarget;
-    Archetype::MotorData const* m_MotorArch;
+    const Archetype::MotorData* m_MotorArch;
     float m_SeekerElapsed;
 };
 
@@ -111,14 +111,14 @@ public:
     explicit CBeam(Class objectClass = CLASS_BEAM);
     virtual ~CBeam();
 
-    CBeam& operator=(CBeam const&) = delete;
+    CBeam& operator=(const CBeam&) = delete;
 
     // The same as in CMunition.
-    Archetype::CMunitionArchetype const* Munitionarch() const;  // retail: munitionarch
+    const Archetype::CMunitionArchetype* Munitionarch() const;  // retail: munitionarch
 
 protected:
     // retail: init_physics
-    virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
+    virtual void InitPhysics(const Vector& velocity, const Vector& angularVelocity);
     virtual void ExpireSafeTime();  // retail: expire_safe_time
 
 public:
@@ -126,10 +126,10 @@ public:
     virtual float GetMass() const;  // retail: get_mass
 
     void Move(float dt);  // retail: move
-    void SetVelocity(Vector const& vel);  // retail: set_velocity
-    Vector const& GetLastPos() const;  // retail: get_last_pos
-    char const* GetCollisionGroup() const;  // retail: get_collision_group
-    Vector const& GetStoredLastPos() const { return m_LastPos; }
+    void SetVelocity(const Vector& vel);  // retail: set_velocity
+    const Vector& GetLastPos() const;  // retail: get_last_pos
+    const char* GetCollisionGroup() const;  // retail: get_collision_group
+    const Vector& GetStoredLastPos() const { return m_LastPos; }
     unsigned char GetMoved() const { return m_Moved; }
 
 private:
@@ -149,13 +149,13 @@ public:
     explicit CMine(Class objectClass = CLASS_MINE);
     virtual ~CMine();
 
-    CMine& operator=(CMine const&) = delete;
+    CMine& operator=(const CMine&) = delete;
 
-    Archetype::CMineArchetype const* Minearch();  // retail: minearch
+    const Archetype::CMineArchetype* Minearch();  // retail: minearch
 
 protected:
     // retail: init_physics
-    virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
+    virtual void InitPhysics(const Vector& velocity, const Vector& angularVelocity);
     virtual void ExpireSafeTime();  // retail: expire_safe_time
 };
 
@@ -169,12 +169,12 @@ public:
     explicit CCounterMeasure(Class objectClass = CLASS_COUNTER_MEASURE);
     virtual ~CCounterMeasure();
 
-    CCounterMeasure& operator=(CCounterMeasure const&) = delete;
+    CCounterMeasure& operator=(const CCounterMeasure&) = delete;
 
-    Archetype::CCounterMeasureArchetype const* CountermeasureArch();  // retail: countermeasure_arch
+    const Archetype::CCounterMeasureArchetype* CountermeasureArch();  // retail: countermeasure_arch
 
 protected:
     // retail: init_physics
-    virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
+    virtual void InitPhysics(const Vector& velocity, const Vector& angularVelocity);
     virtual void ExpireSafeTime();  // retail: expire_safe_time
 };

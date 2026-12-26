@@ -94,26 +94,26 @@ static_assert(sizeof(NavMapGroupMember) == 0x18, "server record size");
 // The list of the last answer of the server, which the next map also starts with.
 extern std::vector<NavMapGroupMember> g_NavMapGroupPositions;
 
-float const NAV_MAP_COLOR_BYTE_SCALE = 255.0f;
+const float NAV_MAP_COLOR_BYTE_SCALE = 255.0f;
 // The depth of the zone shading, terrain, trade lanes and group markers.
-float const NAV_MAP_ZONE_DEPTH = -0.5499999523162842f;
+const float NAV_MAP_ZONE_DEPTH = -0.5499999523162842f;
 // The depth of the map in front of the camera, for the point under the cursor.
-double const NAV_MAP_PLANE_DEPTH = -0.55;
-float const NAV_MAP_RAD_TO_DEG = 57.2957763671875f;
+const double NAV_MAP_PLANE_DEPTH = -0.55;
+const float NAV_MAP_RAD_TO_DEG = 57.2957763671875f;
 
 // The position of the first object of the system that docks with the base; false without one.
-bool NavMapFindDockingObject(Universe::ISystem const& system, unsigned baseID, Vector* outPos);
+bool NavMapFindDockingObject(const Universe::ISystem& system, unsigned baseID, Vector* outPos);
 
 // Places the map drawing at this depth.
-void BindMapModelview(CNNNavMap const* map, float depth);
+void BindMapModelview(const CNNNavMap* map, float depth);
 
 // Binds the modelview and sets the render state for blended lines.
-void BeginMapLines(CNNNavMap const* map, float depth);
+void BeginMapLines(const CNNNavMap* map, float depth);
 
 // The offset from the line to the edge of its band, at a right angle in x and y. Zero for a line
 // without a length.
-Vector NavMapBandSide(Vector const& from, Vector const& to, float width);
+Vector NavMapBandSide(const Vector& from, const Vector& to, float width);
 
 // A band of the given width whose colour fades from the line to its edges.
-void NavMapDrawBand(Vector const& from, Vector const& to, ColorRGBA8 const& centerColour,
-                    ColorRGBA8 const& edgeColour, float width);
+void NavMapDrawBand(const Vector& from, const Vector& to, const ColorRGBA8& centerColour,
+                    const ColorRGBA8& edgeColour, float width);

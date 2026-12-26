@@ -135,7 +135,7 @@ namespace
 
     // Queues a light once per flush, when it is switched or when it is on and its data changed.
     // Retail: 0x06d2be34
-    void LightQueueDirty(Rp9LightManager const* manager, Rp9LightRecord* record)
+    void LightQueueDirty(const Rp9LightManager* manager, Rp9LightRecord* record)
     {
         if (record->Generation == manager->GetGeneration())
             return;
@@ -186,7 +186,7 @@ bool Rp9LightManager::Remove(unsigned long handle)
     std::map<unsigned long, Rp9LightRecord>::iterator it = s_LightRecords.find(handle);
     if (it == s_LightRecords.end())
         return false;
-    Rp9LightRecord const* record = &it->second;
+    const Rp9LightRecord* record = &it->second;
     const int count = (int)(s_DirtyLights.size());
     for (int index = 0; index < count; ++index)
     {
@@ -204,7 +204,7 @@ bool Rp9LightManager::Remove(unsigned long handle)
 
 bool Rp9LightManager::GetEnable(unsigned long handle) const
 {
-    Rp9LightRecord const* record = LightFind(handle);
+    const Rp9LightRecord* record = LightFind(handle);
     if (record == nullptr)
     {
         Rp9Fdump(FDUMP_NOTICE, __LINE__, "NOTICE", "light not found", __FILE__);

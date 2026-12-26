@@ -65,9 +65,9 @@ struct CharacterBehaviorDescription
     unsigned StartRoomLocationID;
     unsigned char BindSingleCharacter;
     unsigned IDArray[BEHAVIOR_ID_SLOTS];
-    char const* StringArray[BEHAVIOR_ID_SLOTS];
+    const char* StringArray[BEHAVIOR_ID_SLOTS];
     int IDArrayCount;
-    char const* ScriptFiles[BEHAVIOR_SCRIPT_SLOTS];
+    const char* ScriptFiles[BEHAVIOR_SCRIPT_SLOTS];
     unsigned ScriptKinds[BEHAVIOR_SCRIPT_SLOTS];
     int ScriptCount;
     unsigned DialogType;
@@ -80,7 +80,7 @@ struct CharacterBehaviorDescription
     unsigned Filter;
 
     // Adds a script unless text is null or empty. The caller adds at most BEHAVIOR_SCRIPT_SLOTS.
-    void AppendText(char const* text, unsigned int value);
+    void AppendText(const char* text, unsigned int value);
 };
 
 // One behavior, sent from the server to the client with Marshal and Unmarshal.
@@ -88,14 +88,14 @@ class COMMON_API ScriptBehavior
 {
 public:
     ScriptBehavior();
-    ScriptBehavior(ScriptBehavior const& other);
+    ScriptBehavior(const ScriptBehavior& other);
     ~ScriptBehavior();
-    ScriptBehavior& operator=(ScriptBehavior const& other);
+    ScriptBehavior& operator=(const ScriptBehavior& other);
 
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
     unsigned long GetKey() const;  // retail: get_key
-    void Init(CharacterBehaviorDescription const& desc);  // retail: init
+    void Init(const CharacterBehaviorDescription& desc);  // retail: init
     void Marshal(MarshalBuffer* buf) const;  // retail: marshal
     void Unmarshal(MarshalBuffer* buf);  // retail: unmarshal
 

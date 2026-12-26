@@ -36,7 +36,7 @@ namespace
     constexpr float NPC_COMM_MUTE_SECONDS = 1.0f;
 
     // The id of a line of the voice, drawn among the variants of name. 0 when there is none.
-    unsigned int PickCommLine(char const* name, unsigned int voiceID)
+    unsigned int PickCommLine(const char* name, unsigned int voiceID)
     {
         FixedString<0x40> line;
         line.Clear();
@@ -63,8 +63,8 @@ ContentNpcShipParams::ContentNpcShipParams()
 ContentNpcShipParams::~ContentNpcShipParams() = default;
 
 // Retail: 0x06f348f0
-void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* arch,
-                              IDString* pilot, IDString const* job)
+void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, const NpcShipArch* arch,
+                              IDString* pilot, const IDString* job)
 {
     if (arch == nullptr)
         return;
@@ -103,9 +103,9 @@ void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* a
 
 // Retail: 0x06f34a40
 bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int archID,
-                                  IDString* pilot, IDString const* job)
+                                  IDString* pilot, const IDString* job)
 {
-    NpcShipArch const* arch = FindNpcShipArch(archID, &g_NpcShipArchs);
+    const NpcShipArch* arch = FindNpcShipArch(archID, &g_NpcShipArchs);
     ApplyNpcShipArch(params, arch, pilot, job);
     return arch != nullptr;
 }
@@ -113,7 +113,7 @@ bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int arc
 // Retail: 0x06f34a80
 bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, ContentNpcShipParams* params)
 {
-    CFactionProps const* factionProps = GetFactionProps(factionID);
+    const CFactionProps* factionProps = GetFactionProps(factionID);
     if (factionProps == nullptr)
         return false;
     factionProps->PickSpaceCostume(gender, &params->CommCostume);
@@ -124,7 +124,7 @@ bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, C
 
 // The server ship must exist before the AI gets its callbacks. Directives come before the guide.
 // Retail: 0x06f336a0
-CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
+CContentNpcShip::CContentNpcShip(const ContentNpcShipParams* params)
     : CContentShipBase(params)
     , m_CreationKind(params->CreationType)
     , Longevity(params->Longevity)
@@ -147,10 +147,10 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
     info.ReputationRank = (unsigned int)params->Level;
     if (params->Base != nullptr)
         info.DockingBaseID = params->Base->BaseID;
-    for (pub::SpaceObj::CargoDesc const& cargo : params->Cargo)
+    for (const pub::SpaceObj::CargoDesc& cargo : params->Cargo)
         info.Cargo.Append(new pub::SpaceObj::CargoDesc(cargo));
 
-    Costume const& costume = params->CommCostume;
+    const Costume& costume = params->CommCostume;
     info.CostumeHead = costume.PartIDs[COSTUME_HEAD];
     info.CostumeBody = costume.PartIDs[COSTUME_BODY];
     info.CostumeLeftHand = costume.PartIDs[COSTUME_LEFT_HAND];
@@ -243,11 +243,11 @@ pub::AI::Personality* CContentNpcShip::GetPersonality()
 // Retail: 0x06f341f0
 int CContentNpcShip::GetScanForCargo(unsigned int* out, int maxCount)
 {
-    CFactionProps const* factionProps = GetFactionProps(ReputationHandle->GetAffiliation());
+    const CFactionProps* factionProps = GetFactionProps(ReputationHandle->GetAffiliation());
     if (factionProps == nullptr)
         return 0;
     int count = 0;
-    for (FactionScanCargo const& cargo : factionProps->ScanForCargo)
+    for (const FactionScanCargo& cargo : factionProps->ScanForCargo)
     {
         if (count >= maxCount)
             break;
@@ -270,7 +270,7 @@ void CContentNpcShip::OnDirectiveComplete(int completedBehavior, int directiveRe
 // A muted ship sends no controller message either.
 // Retail: 0x06f34250
 void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherStatusType status,
-                                          Vector const& position)
+                                          const Vector& position)
 {
     if (m_CommMuted)
         return;
@@ -314,18 +314,18 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
 
 // A line that calls the player back is repeated; after any other the ship is mute for a moment.
 unsigned int CContentNpcShip::StartLeadLine(unsigned int objectID, LeadProgressType progress,
-                                            float value, Vector const& position)
+                                            float value, const Vector& position)
 {
     unsigned int voice = 0;
     pub::SpaceObj::GetVoiceID(SpaceObjID, voice);
-    LeadProgressType const lastProgress = g_NpcShipEvents.GetLastLeadProgress();
+    const LeadProgressType lastProgress = g_NpcShipEvents.GetLastLeadProgress();
 
-    char const* repeatedLine = nullptr;
+    const char* repeatedLine = nullptr;
     switch (progress)
     {
     case LEAD_GOTO_POS:
     {
-        unsigned int const lineID = PickCommLine("bc_goto_pos", voice);
+        const unsigned int lineID = PickCommLine("bc_goto_pos", voice);
         g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
         return lineID;
     }
@@ -333,7 +333,7 @@ unsigned int CContentNpcShip::StartLeadLine(unsigned int objectID, LeadProgressT
     {
         if (lastProgress == LEAD_FOLLOW_FLAT)
             return 0;
-        unsigned int const lineID = PickCommLine("bc_goto_flat", voice);
+        const unsigned int lineID = PickCommLine("bc_goto_flat", voice);
         g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
         return lineID;
     }
@@ -359,7 +359,7 @@ unsigned int CContentNpcShip::StartLeadLine(unsigned int objectID, LeadProgressT
         return 0;
     }
 
-    unsigned int const lineID = PickCommLine(repeatedLine, voice);
+    const unsigned int lineID = PickCommLine(repeatedLine, voice);
     g_NpcShipEvents.SetCommLine(this, lineID);
     g_NpcShipEvents.QueueLeadEvent(this, objectID, progress, value, position);
     return lineID;
@@ -368,12 +368,12 @@ unsigned int CContentNpcShip::StartLeadLine(unsigned int objectID, LeadProgressT
 // The controller message is sent also when the ship is muted.
 // Retail: 0x06f34400
 void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgressType progress,
-                                        float value, Vector const& position)
+                                        float value, const Vector& position)
 {
     CSystemInfo* sys = GetSystem();
     if (!m_CommMuted && g_NpcShipEvents.GetLastLeadProgress() != progress && sys != nullptr)
     {
-        unsigned int const lineID = StartLeadLine(objectID2, progress, value, position);
+        const unsigned int lineID = StartLeadLine(objectID2, progress, value, position);
         if (IsSetID(lineID))
             sys->SendComm(SpaceObjID, objectID2, lineID, 0, 0, nullptr, 0.5f);
     }
@@ -514,7 +514,7 @@ bool CContentNpcShip::IsSpacePopShip() const
 }
 
 // Retail: 0x06f33ea0
-void CContentNpcShip::SetFleePosition(Vector const& position, float distance)
+void CContentNpcShip::SetFleePosition(const Vector& position, float distance)
 {
     m_FleeState = FLEE_STATE_POSITION;
     m_FleePosition = position;
@@ -579,8 +579,8 @@ void CContentNpcShip::OnCommLineDone()
 
 // The controller hears about it only when the ship leaves all systems.
 // Retail: 0x06f34800
-void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
-                               Matrix const* orientation)
+void CContentNpcShip::Relocate(CSystemInfo* newSystem, const Vector* position,
+                               const Matrix* orientation)
 {
     if (System != nullptr)
         System->RemoveSpaceObj(SpaceObjID, false);
@@ -619,7 +619,7 @@ void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
 // The directives of the old guide are cancelled. A new guide waits until the list of directives
 // is empty.
 // Retail: 0x06f34af0
-void CContentNpcShip::SetGuideFromDesc(CGuideDescBase const* desc, bool start)
+void CContentNpcShip::SetGuideFromDesc(const CGuideDescBase* desc, bool start)
 {
     if (m_Guide != nullptr)
     {
@@ -657,7 +657,7 @@ void CContentNpcShip::SetGuide(CContentGuide* newGuide, bool start, bool reset)
 }
 
 // Retail: 0x06f34c30
-void CContentNpcShip::ForwardToGuide(pub::Controller::Message msgID, void const* parms)
+void CContentNpcShip::ForwardToGuide(pub::Controller::Message msgID, const void* parms)
 {
     if (m_Guide == nullptr)
         return;

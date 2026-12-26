@@ -43,12 +43,12 @@ namespace
 {
     CPageCharacterCreate g_PageCharacterCreate(&g_CharacterCreateSelection.Info);
 
-    wchar_t const HIGENEKO[] = L"higeneko";
+    const wchar_t HIGENEKO[] = L"higeneko";
     // "higeneko" in hiragana.
-    wchar_t const HIGENEKO_KANA[] = L"\x3072\x3052\x306d\x3053";
+    const wchar_t HIGENEKO_KANA[] = L"\x3072\x3052\x306d\x3053";
 
     // Not allowed in a name.
-    wchar_t const NAME_FILTER[] = L" \t\r\n";
+    const wchar_t NAME_FILTER[] = L" \t\r\n";
 
     // A new body is animated for this time before its animations start again.
     constexpr float BODY_SETTLE_SECONDS = 0.1f;
@@ -67,7 +67,7 @@ namespace
     constexpr double SLIDE_IN_SWISH_FROM = -0.8;
     constexpr double SLIDE_IN_SWISH_TO = -0.1;
 
-    wchar_t const SPACE[] = L" ";
+    const wchar_t SPACE[] = L" ";
 
     void LoadIDsAlwaysCut(RenderDisplayList& rdl, unsigned ids)
     {
@@ -114,7 +114,7 @@ MenuState CPageCharacterCreate::GetResult() const
 }
 
 // Retail: 0x005602b0
-bool CPageCharacterCreate::Load(char const* fullPath)
+bool CPageCharacterCreate::Load(const char* fullPath)
 {
     if (!m_Desc.LoadFromFile(fullPath))
         return false;
@@ -176,11 +176,11 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 
     // The half angle of the pilot's view is that of the scene, scaled by the widths of the two
     // viewports.
-    CSpaceCamera const* const scene = Win3DGetCamera();
-    int const sceneWidth = scene->Viewport[2] - scene->Viewport[0];
+    const CSpaceCamera* const scene = Win3DGetCamera();
+    const int sceneWidth = scene->Viewport[2] - scene->Viewport[0];
     CSpaceCamera* const preview = &m_BaseCostume->Camera;
-    int const* const previewRect = AsCamera(preview)->GetViewport();
-    int const previewWidth = previewRect[2] - previewRect[0];
+    const int* const previewRect = AsCamera(preview)->GetViewport();
+    const int previewWidth = previewRect[2] - previewRect[0];
     // Decomp-only widescreen: HalfFovXDeg belongs to a 4:3 surface, so the width of the scene is
     // divided by the factor of the wider view.
     preview->SetHalfFovX((float)(previewWidth * scene->HalfFovXDeg /
@@ -189,7 +189,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 
     m_Back->GetTextBodyList().Clear();
     {
-        CRDLRefNode const node(m_BackText);
+        const CRDLRefNode node(m_BackText);
         m_Back->GetTextBodyList().Append(node);
     }
     m_Back->ApplyCaptionLayout();
@@ -204,15 +204,15 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     m_CharacterName->SetFixedStyle(true);
 
     {
-        CStyleNode const node(TEXT_STYLE_BODY);
+        const CStyleNode node(TEXT_STYLE_BODY);
         m_CharacterName->GetFixedStyle().Append(node);
     }
     {
-        CJustifyNode const node(TEXT_JUSTIFY_CENTER);
+        const CJustifyNode node(TEXT_JUSTIFY_CENTER);
         m_CharacterName->GetPrefix().Append(node);
     }
     {
-        CTextNode const node(SPACE, -1);
+        const CTextNode node(SPACE, -1);
         m_CharacterName->GetPrefix().Append(node);
     }
 
@@ -246,7 +246,7 @@ void CPageCharacterCreate::ShowSelection()
     m_StartingDesc->AppendParagraph();
     m_StartingDesc->AppendParagraph();
 
-    NewCharPackage const* const package = NewChar::g_TheDB->FindPackage(m_Selection->PackageID);
+    const NewCharPackage* const package = NewChar::g_TheDB->FindPackage(m_Selection->PackageID);
     if (package != nullptr)
     {
         m_StartingDesc->AppendStyle(TEXT_STYLE_LIST);
@@ -278,7 +278,7 @@ void CPageCharacterCreate::ShowSelection()
         }
     }
 
-    NewCharPilot const* const pilot = NewChar::g_TheDB->FindPilot(m_Selection->PilotID);
+    const NewCharPilot* const pilot = NewChar::g_TheDB->FindPilot(m_Selection->PilotID);
     if (pilot == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
@@ -289,7 +289,7 @@ void CPageCharacterCreate::ShowSelection()
     m_BaseCostume->SetCostume(pilot->Body.c_str());
 
     EngineCharacterBody& body = m_BaseCostume->Body;
-    for (std::string const& animation : pilot->BodyAnims)
+    for (const std::string& animation : pilot->BodyAnims)
     {
         body.PlayAnimation(animation.c_str(), 0.0f, 0.0f, 1.0f, 2);
     }
@@ -297,14 +297,14 @@ void CPageCharacterCreate::ShowSelection()
     float remaining = BODY_SETTLE_SECONDS;
     while (remaining > 0.0f)
     {
-        float const step = std::min<float>(remaining, MAX_ANIMATION_STEP_SECONDS);
+        const float step = std::min<float>(remaining, MAX_ANIMATION_STEP_SECONDS);
         body.Advance(step);
         remaining -= step;
     }
 
     body.StopAnimations();
 
-    for (std::string const& animation : pilot->BodyAnims)
+    for (const std::string& animation : pilot->BodyAnims)
     {
         body.PlayAnimation(animation.c_str(), 0.0f, 0.0f, 1.0f, 2);
     }
@@ -330,7 +330,7 @@ void CPageCharacterCreate::Confirm()
     if (m_Selection->Name[0] == L'\0')
         return;
 
-    ServerWaitResult const code = g_LoginMgr.CreateNewCharacter(*m_Selection);
+    const ServerWaitResult code = g_LoginMgr.CreateNewCharacter(*m_Selection);
     if (code == SERVER_WAIT_ANSWERED)
     {
         BeginLeave(CHAR_CREATE_LEAVE_CREATED);
@@ -388,7 +388,7 @@ bool CPageCharacterCreate::OnEvent(unsigned msgID)
 }
 
 // Retail: 0x00561730
-bool CPageCharacterCreate::MouseEvent(Win3DMouseEvent const* event)
+bool CPageCharacterCreate::MouseEvent(const Win3DMouseEvent* event)
 {
     // A press outside the name field takes the input focus from it.
     if (event->Action != WIN3D_MOUSE_PRESS)
@@ -420,7 +420,7 @@ void CPageCharacterCreate::PlaceControls(double slideT)
 {
     m_Back->SetOwnOffset({(float)slideT, 0.0f, 0.0f});
     m_SelectShip->SetOwnOffset({(float)(-slideT), 0.0f, 0.0f});
-    Vector const framePosition = {m_DataFrameHome.x, (float)slideT + m_DataFrameHome.y,
+    const Vector framePosition = {m_DataFrameHome.x, (float)slideT + m_DataFrameHome.y,
                                   m_DataFrameHome.z};
     m_DataFrame->SetPosition(&framePosition);
 }
@@ -440,12 +440,12 @@ void CPageCharacterCreate::BeginLeave(CharacterCreateLeave direction)
 // Retail: 0x00561790
 void CPageCharacterCreate::Update()
 {
-    bool const hasName = m_CharacterName->GetTextDisplay().GetElementCount() != 0;
+    const bool hasName = m_CharacterName->GetTextDisplay().GetElementCount() != 0;
     m_SelectShip->SetAvailable(hasName);
 
     if (m_SlideT <= SLIDE_IN_END && !m_Leaving)
     {
-        double const dt = GetClientFrameTimeCapped();
+        const double dt = GetClientFrameTimeCapped();
         if (dt < SLIDE_IN_MAX_FRAME_SECONDS)
             m_SlideT = dt * SLIDE_SPEED + m_SlideT;
 

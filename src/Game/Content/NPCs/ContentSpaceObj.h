@@ -27,8 +27,8 @@ struct ContentSpaceObjParams
 
     ContentSpaceObjParams();
     ~ContentSpaceObjParams();
-    ContentSpaceObjParams(ContentSpaceObjParams const& other);
-    ContentSpaceObjParams& operator=(ContentSpaceObjParams const&) = delete;
+    ContentSpaceObjParams(const ContentSpaceObjParams& other);
+    ContentSpaceObjParams& operator=(const ContentSpaceObjParams&) = delete;
 };
 
 // How much a player has provoked an object. The slots belong to the ship of the player.
@@ -56,14 +56,14 @@ struct SpaceObjPlacement
     Matrix Orientation;
     Vector Position;
 
-    void SetAt(Vector const& atPosition);
-    Vector TransformPoint(Vector const& point) const;
+    void SetAt(const Vector& atPosition);
+    Vector TransformPoint(const Vector& point) const;
 };
 
 class CContentSpaceObj
 {
 public:
-    explicit CContentSpaceObj(ContentSpaceObjParams const* params);
+    explicit CContentSpaceObj(const ContentSpaceObjParams* params);
     virtual ~CContentSpaceObj();
 
     // Sends the first line that waits for key.

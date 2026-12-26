@@ -90,9 +90,9 @@ void CSpaceCamera::RebuildPlaneY(double tanY)
 void CSpaceCamera::RebuildProjection()
 {
     // HalfFovXDeg is the angle on a 4:3 screen; the frustum is wider on a wide screen.
-    double const tanX = tan((double)HalfFovXDeg * DEGREES_TO_RADIANS_FLOAT) *
+    const double tanX = tan((double)HalfFovXDeg * DEGREES_TO_RADIANS_FLOAT) *
                         SpaceCameraHorPlusScale(this);
-    float const tanY = (float)(tanX / Aspect);
+    const float tanY = (float)(tanX / Aspect);
     FovYDeg = TangentToDegrees(tanY);
 
     RebuildPlaneX(tanX);
@@ -118,8 +118,8 @@ void CSpaceCamera::SetHalfFovX(float halfFovXDeg)
 void CSpaceCamera::SetFovY(float fovYDeg)
 {
     FovYDeg = fovYDeg;
-    double const tanY = tan((double)fovYDeg * DEGREES_TO_RADIANS_FLOAT);
-    double const tanX = tanY * Aspect;
+    const double tanY = tan((double)fovYDeg * DEGREES_TO_RADIANS_FLOAT);
+    const double tanX = tanY * Aspect;
     // The angle on a 4:3 screen.
     HalfFovXDeg = TangentToDegrees(tanX / SpaceCameraHorPlusScale(this));
     RebuildPlaneX(tanX);
@@ -175,11 +175,11 @@ CSpaceCamera::CSpaceCamera()
 
 const float SPACE_CAMERA_CUT_COSINE = 0.95f;
 
-bool SpaceCameraIsHardCut(Matrix const& oldOrientation, Matrix const& newOrientation,
+bool SpaceCameraIsHardCut(const Matrix& oldOrientation, const Matrix& newOrientation,
                           bool hadNoPreviousCamera)
 {
     // The first camera counts as a cut.
-    float const cosine =
+    const float cosine =
         Dot(GetMatrixColumn(oldOrientation, 2), GetMatrixColumn(newOrientation, 2));
     return cosine < SPACE_CAMERA_CUT_COSINE || hadNoPreviousCamera;
 }
@@ -267,7 +267,7 @@ bool CSpaceApp::LoadCockpitCameras(const char* cockpitINIPath)
 
 // Script mode activates the script camera again when it is already active.
 // Retail: 0x00549e70
-CGameCamera* CSpaceApp::SwitchCameraMode(SpaceCameraMode mode, IObjRW const* attachTarget)
+CGameCamera* CSpaceApp::SwitchCameraMode(SpaceCameraMode mode, const IObjRW* attachTarget)
 {
     // The modes in which the player flies show the crosshair.
     bool crosshair = false;
@@ -423,7 +423,7 @@ bool CSpaceApp::IsDockingCameraCurrent()
 // The player's ship is invincible during a cutscene.
 void NotifyCinematicView(bool active)
 {
-    IObjRW const* const ship = GetPlayerObjRW();
+    const IObjRW* const ship = GetPlayerObjRW();
     if (ship == nullptr)
         return;
 
@@ -459,7 +459,7 @@ void CSpaceApp::BeginDockingCameraSequence(float seconds)
 }
 
 // Retail: 0x0054bb10
-void CSpaceApp::SetupScriptCamera(IObjRW const* object, const Transform* transform, const char* scriptName)
+void CSpaceApp::SetupScriptCamera(const IObjRW* object, const Transform* transform, const char* scriptName)
 {
     g_SpaceApp.m_Script.Setup(scriptName, object, transform);
 
@@ -484,7 +484,7 @@ void CSpaceApp::RequestCameraMode(SpaceCameraMode mode)
 }
 
 // Retail: 0x0040f350
-Genresult DACOM_API CSpaceCamera::QueryInterface(char const* iid, void** out)
+Genresult DACOM_API CSpaceCamera::QueryInterface(const char* iid, void** out)
 {
     *out = nullptr;
     return GR_GENERIC;
@@ -514,7 +514,7 @@ const Matrix* DACOM_API CSpaceCamera::GetOrientation() const
 }
 
 // Retail: 0x0040f470
-int const* DACOM_API CSpaceCamera::GetViewport() const
+const int* DACOM_API CSpaceCamera::GetViewport() const
 {
     return Viewport;
 }
@@ -555,14 +555,14 @@ double DACOM_API CSpaceCamera::GetYScaleOverNear() const
 // Retail: 0x0040ff50
 bool DACOM_API CSpaceCamera::Project(float* outX, float* outY, float* outZ, const Vector* world)
 {
-    Vector const local = InverseTransformPoint(WorldXform, *world);
+    const Vector local = InverseTransformPoint(WorldXform, *world);
 
     // A point exactly on the near plane is projected.
     if (local.z > -ZNear)
         return false;
 
     // The rounding of the coordinates decides the pixel.
-    double const invZ = -1.0 / local.z;
+    const double invZ = -1.0 / local.z;
     *outX = (float)((double)local.x * XScale * invZ + ScreenCenterX);
     *outY = (float)((double)local.y * YScale * invZ + ScreenCenterY);
     *outZ = -local.z;
@@ -647,7 +647,7 @@ void CSpaceCamera::GetVelocity(Vector* out)
 
 // False for an unknown key.
 // Retail: 0x0040f5f0
-bool CSpaceCamera::SetProperty(char const* key, char const* value)
+bool CSpaceCamera::SetProperty(const char* key, const char* value)
 {
     if (_stricmp(key, "fovx") == 0)
     {
@@ -680,7 +680,7 @@ bool CSpaceCamera::SetProperty(char const* key, char const* value)
 // Retail: 0x004bdd40
 void CSpaceCamera::ScreenToNearPlane(Vector& out, float screenX, float screenY) const
 {
-    double const nearValue = (double)ZNear;
+    const double nearValue = (double)ZNear;
     out.x = (float)(((double)screenX - ScreenCenterX) * (nearValue / XScale));
     out.y = (float)(((double)screenY - ScreenCenterY) * (nearValue / YScale));
     out.z = (float)(-nearValue);

@@ -32,7 +32,7 @@ bool SustainedThresholdTimer::Update(float deltaTime, float level)
         return false;
     }
 
-    double const sum = (double)deltaTime + Accumulator;
+    const double sum = (double)deltaTime + Accumulator;
     Accumulator = (float)sum;
     if (sum > Duration)
     {
@@ -45,7 +45,7 @@ bool SustainedThresholdTimer::Update(float deltaTime, float level)
 
 void DamageTimers::ReadMaxHealth()
 {
-    IObjRW const* const object = m_Owner->OwnerObject();
+    const IObjRW* const object = m_Owner->OwnerObject();
 
     float hitPts = 0.0f;
     float maxHitPts = 0.0f;
@@ -61,10 +61,10 @@ void DamageTimers::ReadMaxHealth()
 
 // A threshold is a part of m_MaxHealth.
 // Retail: 0x062e72d0
-void DamageTimers::ReadPersonality(pub::AI::Personality const& personality)
+void DamageTimers::ReadPersonality(const pub::AI::Personality& personality)
 {
-    pub::AI::Personality::DamageReactionStruct const& d = personality.DamageReaction;
-    pub::AI::Personality::FormationUseStruct const& f = personality.FormationParams;
+    const pub::AI::Personality::DamageReactionStruct& d = personality.DamageReaction;
+    const pub::AI::Personality::FormationUseStruct& f = personality.FormationParams;
 
     m_Timers[DAMAGE_EVADE_BREAK].TriggerThreshold = d.EvadeBreakDamageTriggerPercent * m_MaxHealth;
     m_Timers[DAMAGE_EVADE_BREAK].Duration = FIXED_DAMAGE_TRIGGER_TIME;
@@ -108,7 +108,7 @@ bool DamageTimers::IsActive(DamageReaction reaction) const
 
 // Only weapons count, not collisions and zones.
 // Retail: 0x062e86d0
-void DamageTimers::OnDamageTaken(BehaviorDamageEvent const& damage)
+void DamageTimers::OnDamageTaken(const BehaviorDamageEvent& damage)
 {
     if (damage.ObjID != m_Owner->SelfTarget.Iface->GetID())
         return;
@@ -126,7 +126,7 @@ void DamageTimers::Update(float deltaTime)
     if (m_DamageLevel <= 0.0f)
         return;
 
-    double const newLevel = m_DamageLevel - (double)DAMAGE_DECAY_RATE * m_MaxHealth * deltaTime;
+    const double newLevel = m_DamageLevel - (double)DAMAGE_DECAY_RATE * m_MaxHealth * deltaTime;
     m_DamageLevel = (float)newLevel;
     if (newLevel < 0.0)
         m_DamageLevel = 0.0f;

@@ -45,8 +45,8 @@ public:
     // White, texture coordinates 0.
     EffectVertexBatch();
     ~EffectVertexBatch();
-    EffectVertexBatch(EffectVertexBatch const&) = delete;
-    EffectVertexBatch& operator=(EffectVertexBatch const&) = delete;
+    EffectVertexBatch(const EffectVertexBatch&) = delete;
+    EffectVertexBatch& operator=(const EffectVertexBatch&) = delete;
 
     void SetType(unsigned type) { m_Type = type; }
     void SetCloseLoop(bool closeLoop) { m_CloseLoop = closeLoop; }

@@ -61,7 +61,7 @@ namespace PluginHost
 
         struct Hook
         {
-            LoadedPlugin const* Plugin;
+            const LoadedPlugin* Plugin;
             unsigned int HookID;
             DecompHookStep Step;
             int Priority;
@@ -97,7 +97,7 @@ namespace PluginHost
             return &s_Hosts[(unsigned int)host];
         }
 
-        char const* HostName(DecompHost host)
+        const char* HostName(DecompHost host)
         {
             switch (host)
             {
@@ -111,7 +111,7 @@ namespace PluginHost
             return "unknown";
         }
 
-        void Warn(char const* file, char const* reason)
+        void Warn(const char* file, const char* reason)
         {
             g_Fdump(FDUMP_WARNING, "Plugin: %s refused: %s\n", file, reason);
         }
@@ -120,7 +120,7 @@ namespace PluginHost
         std::string ExeFolder()
         {
             char path[MAX_PATH];
-            DWORD const length = GetModuleFileNameA(nullptr, path, MAX_PATH);
+            const DWORD length = GetModuleFileNameA(nullptr, path, MAX_PATH);
             if (length == 0 || length >= MAX_PATH)
                 return std::string();
             char* const lastSlash = strrchr(path, '\\');
@@ -130,30 +130,30 @@ namespace PluginHost
             return path;
         }
 
-        bool FileExists(std::string const& path)
+        bool FileExists(const std::string& path)
         {
-            DWORD const attributes = GetFileAttributesA(path.c_str());
+            const DWORD attributes = GetFileAttributesA(path.c_str());
             return attributes != INVALID_FILE_ATTRIBUTES &&
                    (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0;
         }
 
         // Reads the export DecompPluginInfoData without running code of the DLL. Returns null, or
         // the reason of the failure.
-        char const* ReadInfo(std::string const& path, DecompPluginInfo& out)
+        const char* ReadInfo(const std::string& path, DecompPluginInfo& out)
         {
-            HMODULE const mapping =
+            const HMODULE mapping =
                 LoadLibraryExA(path.c_str(), nullptr, LOAD_LIBRARY_AS_IMAGE_RESOURCE);
             if (mapping == nullptr)
                 return "the file is not a DLL Windows can map";
 
             // The low bits of the handle are flags.
-            unsigned char const* const base =
-                reinterpret_cast<unsigned char const*>((ULONG_PTR)mapping & ~(ULONG_PTR)3);
-            char const* reason = "no DecompPluginInfoData export (not a decomp plugin)";
+            const unsigned char* const base =
+                reinterpret_cast<const unsigned char*>((ULONG_PTR)mapping & ~(ULONG_PTR)3);
+            const char* reason = "no DecompPluginInfoData export (not a decomp plugin)";
 
-            IMAGE_DOS_HEADER const* const dos = reinterpret_cast<IMAGE_DOS_HEADER const*>(base);
-            IMAGE_NT_HEADERS32 const* const nt =
-                reinterpret_cast<IMAGE_NT_HEADERS32 const*>(base + dos->e_lfanew);
+            const IMAGE_DOS_HEADER* const dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
+            const IMAGE_NT_HEADERS32* const nt =
+                reinterpret_cast<const IMAGE_NT_HEADERS32*>(base + dos->e_lfanew);
             if (dos->e_magic != IMAGE_DOS_SIGNATURE || nt->Signature != IMAGE_NT_SIGNATURE ||
                 nt->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR32_MAGIC)
             {
@@ -161,32 +161,32 @@ namespace PluginHost
                 return "not a 32-bit DLL";
             }
 
-            unsigned int const imageSize = nt->OptionalHeader.SizeOfImage;
-            IMAGE_DATA_DIRECTORY const& exports =
+            const unsigned int imageSize = nt->OptionalHeader.SizeOfImage;
+            const IMAGE_DATA_DIRECTORY& exports =
                 nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
             if (exports.VirtualAddress != 0 &&
                 exports.VirtualAddress + sizeof(IMAGE_EXPORT_DIRECTORY) <= imageSize)
             {
-                IMAGE_EXPORT_DIRECTORY const* const directory =
-                    reinterpret_cast<IMAGE_EXPORT_DIRECTORY const*>(base + exports.VirtualAddress);
-                DWORD const* const names =
-                    reinterpret_cast<DWORD const*>(base + directory->AddressOfNames);
-                WORD const* const ordinals =
-                    reinterpret_cast<WORD const*>(base + directory->AddressOfNameOrdinals);
-                DWORD const* const functions =
-                    reinterpret_cast<DWORD const*>(base + directory->AddressOfFunctions);
+                const IMAGE_EXPORT_DIRECTORY* const directory =
+                    reinterpret_cast<const IMAGE_EXPORT_DIRECTORY*>(base + exports.VirtualAddress);
+                const DWORD* const names =
+                    reinterpret_cast<const DWORD*>(base + directory->AddressOfNames);
+                const WORD* const ordinals =
+                    reinterpret_cast<const WORD*>(base + directory->AddressOfNameOrdinals);
+                const DWORD* const functions =
+                    reinterpret_cast<const DWORD*>(base + directory->AddressOfFunctions);
                 for (DWORD index = 0; index < directory->NumberOfNames; ++index)
                 {
                     if (names[index] >= imageSize ||
-                        strcmp(reinterpret_cast<char const*>(base + names[index]),
+                        strcmp(reinterpret_cast<const char*>(base + names[index]),
                                DECOMP_PLUGIN_INFO_EXPORT) != 0)
                     {
                         continue;
                     }
-                    WORD const ordinal = ordinals[index];
+                    const WORD ordinal = ordinals[index];
                     if (ordinal >= directory->NumberOfFunctions)
                         break;
-                    DWORD const rva = functions[ordinal];
+                    const DWORD rva = functions[ordinal];
                     DecompPluginInfo info = {};
                     unsigned int size = 0;
                     if (rva + sizeof(unsigned int) <= imageSize)
@@ -210,10 +210,10 @@ namespace PluginHost
 
         // plugin is the LoadedPlugin.
 
-        void __cdecl PluginLog(void* plugin, int severity, char const* text)
+        void __cdecl PluginLog(void* plugin, int severity, const char* text)
         {
-            LoadedPlugin const* const loaded = static_cast<LoadedPlugin const*>(plugin);
-            int const level = severity == DECOMP_LOG_ERROR     ? FDUMP_ERROR
+            const LoadedPlugin* const loaded = static_cast<const LoadedPlugin*>(plugin);
+            const int level = severity == DECOMP_LOG_ERROR     ? FDUMP_ERROR
                               : severity == DECOMP_LOG_WARNING ? FDUMP_WARNING
                                                                : FDUMP_NOTICE;
             g_Fdump(level, "Plugin %s: %s\n", loaded != nullptr ? loaded->Info.Name : "?",
@@ -223,7 +223,7 @@ namespace PluginHost
         int __cdecl PluginRegisterHook(void* plugin, unsigned int hookID, DecompHookStep step,
                                        int priority, DecompHookFn fn, void* context)
         {
-            LoadedPlugin const* const loaded = static_cast<LoadedPlugin const*>(plugin);
+            const LoadedPlugin* const loaded = static_cast<const LoadedPlugin*>(plugin);
             if (loaded == nullptr || fn == nullptr)
                 return 0;
             HostState* const state = GetHost(loaded->Host);
@@ -232,7 +232,7 @@ namespace PluginHost
             {
                 return 0;
             }
-            Hook const hook = {loaded, hookID, step, priority, fn, context};
+            const Hook hook = {loaded, hookID, step, priority, fn, context};
             std::vector<Hook>::iterator position = state->Hooks.begin();
             while (position != state->Hooks.end() && position->Priority <= priority)
                 ++position;
@@ -240,7 +240,7 @@ namespace PluginHost
             return 1;
         }
 
-        int __cdecl PluginGetSetting(char const* section, char const* key, char* buffer,
+        int __cdecl PluginGetSetting(const char* section, const char* key, char* buffer,
                                      unsigned int capacity)
         {
             if (section == nullptr || key == nullptr)
@@ -251,13 +251,13 @@ namespace PluginHost
         // The game keeps the first text of a key that a plugin changes in single player, for
         // RestoreSettings.
         template <DecompHost HOST>
-        int __cdecl PluginSetSetting(char const* section, char const* key, char const* value)
+        int __cdecl PluginSetSetting(const char* section, const char* key, const char* value)
         {
             HostState* const state = GetHost(HOST);
             if (section == nullptr || key == nullptr || value == nullptr || state == nullptr)
                 return 0;
             char original[LIST_CHARS];
-            bool const journal = HOST == DECOMP_HOST_GAME && SinglePlayer() &&
+            const bool journal = HOST == DECOMP_HOST_GAME && SinglePlayer() &&
                                  DecompExtended::GetText(section, key, original,
                                                          sizeof(original)) >= 0;
             if (!DecompExtended::SetText(section, key, value, "Plugin SetSetting",
@@ -267,7 +267,7 @@ namespace PluginHost
             }
             if (!journal)
                 return 1;
-            for (JournalEntry const& entry : state->Journal)
+            for (const JournalEntry& entry : state->Journal)
             {
                 if (_stricmp(entry.Section.c_str(), section) == 0 &&
                     _stricmp(entry.Key.c_str(), key) == 0)
@@ -279,8 +279,8 @@ namespace PluginHost
             return 1;
         }
 
-        typedef int(__cdecl* SetSettingFn)(char const* section, char const* key,
-                                            char const* value);
+        typedef int(__cdecl* SetSettingFn)(const char* section, const char* key,
+                                            const char* value);
 
         SetSettingFn SetSettingOf(DecompHost host)
         {
@@ -295,7 +295,7 @@ namespace PluginHost
             }
         }
 
-        int __cdecl PluginRdlFromXml(wchar_t const* xml, void* buffer, unsigned int capacity,
+        int __cdecl PluginRdlFromXml(const wchar_t* xml, void* buffer, unsigned int capacity,
                                      unsigned int* size)
         {
             if (size != nullptr)
@@ -304,7 +304,7 @@ namespace PluginHost
                 return 0;
             RenderDisplayList rdl;
             CXMLReader reader;
-            if (!reader.ReadBuffer(rdl, reinterpret_cast<char const*>(xml),
+            if (!reader.ReadBuffer(rdl, reinterpret_cast<const char*>(xml),
                                    (unsigned int)(wcslen(xml) * sizeof(wchar_t))))
             {
                 return 0;
@@ -318,12 +318,12 @@ namespace PluginHost
         }
 
         // True when the plugin was attached.
-        bool AttachFile(HostState& state, DecompHost host, std::string const& folder,
-                        std::string const& file)
+        bool AttachFile(HostState& state, DecompHost host, const std::string& folder,
+                        const std::string& file)
         {
-            std::string const path = folder + file;
+            const std::string path = folder + file;
             DecompPluginInfo info = {};
-            if (char const* const reason = ReadInfo(path, info))
+            if (const char* const reason = ReadInfo(path, info))
             {
                 Warn(file.c_str(), reason);
                 return false;
@@ -343,7 +343,7 @@ namespace PluginHost
                 return false;
             }
 
-            HMODULE const module = LoadLibraryA(path.c_str());
+            const HMODULE module = LoadLibraryA(path.c_str());
             if (module == nullptr)
             {
                 snprintf(text, sizeof(text), "Windows could not load it (error %lu)",
@@ -351,9 +351,9 @@ namespace PluginHost
                 Warn(file.c_str(), text);
                 return false;
             }
-            DecompPluginAttachFn const attach = reinterpret_cast<DecompPluginAttachFn>(
+            const DecompPluginAttachFn attach = reinterpret_cast<DecompPluginAttachFn>(
                 GetProcAddress(module, DECOMP_PLUGIN_ATTACH_EXPORT));
-            DecompPluginDetachFn const detach = reinterpret_cast<DecompPluginDetachFn>(
+            const DecompPluginDetachFn detach = reinterpret_cast<DecompPluginDetachFn>(
                 GetProcAddress(module, DECOMP_PLUGIN_DETACH_EXPORT));
             if (attach == nullptr || detach == nullptr)
             {
@@ -400,25 +400,25 @@ namespace PluginHost
         }
     } // namespace
 
-    void Attach(DecompHost host, HostTables const& tables)
+    void Attach(DecompHost host, const HostTables& tables)
     {
         HostState* const state = GetHost(host);
         if (state == nullptr || !state->Plugins.empty())
             return;
         state->Tables = tables;
 
-        bool const dedicated = host == DECOMP_HOST_DEDICATED_SERVER;
-        char const* const list = dedicated ? s_ServerPlugins : s_GamePlugins;
-        char const* const ownSuffix = host == DECOMP_HOST_GAME ? "_client.dll" : "_server.dll";
-        char const* const otherSuffix = host == DECOMP_HOST_GAME ? "_server.dll" : "_client.dll";
-        std::string const folder = ExeFolder();
+        const bool dedicated = host == DECOMP_HOST_DEDICATED_SERVER;
+        const char* const list = dedicated ? s_ServerPlugins : s_GamePlugins;
+        const char* const ownSuffix = host == DECOMP_HOST_GAME ? "_client.dll" : "_server.dll";
+        const char* const otherSuffix = host == DECOMP_HOST_GAME ? "_server.dll" : "_client.dll";
+        const std::string folder = ExeFolder();
 
         state->Attaching = true;
         char name[LIST_CHARS];
-        char const* cursor = list;
+        const char* cursor = list;
         while ((cursor = DecompExtended::NextListItem(cursor, name, sizeof(name))) != nullptr)
         {
-            std::string const file = std::string(name) + ownSuffix;
+            const std::string file = std::string(name) + ownSuffix;
             if (FileExists(folder + file))
             {
                 AttachFile(*state, host, folder, file);
@@ -426,7 +426,7 @@ namespace PluginHost
             }
             // A plugin can have only one of the two files. Only the game warns when both are
             // missing.
-            bool const otherPart = !dedicated && FileExists(folder + name + otherSuffix);
+            const bool otherPart = !dedicated && FileExists(folder + name + otherSuffix);
             if (dedicated)
                 g_Fdump(FDUMP_WARNING, "Plugin: %s: no %s beside the EXE\n", name, file.c_str());
             else if (!otherPart && host == DECOMP_HOST_GAME)
@@ -444,12 +444,12 @@ namespace PluginHost
         while (!state->Plugins.empty())
         {
             // No hook of the plugin runs during or after its Detach.
-            LoadedPlugin const& loaded = state->Plugins.back();
+            const LoadedPlugin& loaded = state->Plugins.back();
             std::vector<Hook>& hooks = state->Hooks;
             for (std::vector<Hook>::iterator it = hooks.begin(); it != hooks.end();)
                 it = it->Plugin == &loaded ? hooks.erase(it) : it + 1;
             loaded.DetachFn();
-            HMODULE const module = loaded.Module;
+            const HMODULE module = loaded.Module;
             state->Plugins.pop_back();
             FreeLibrary(module);
         }
@@ -458,10 +458,10 @@ namespace PluginHost
 
     bool HasHooks(DecompHost host, unsigned int hookID, DecompHookStep step)
     {
-        HostState const* const state = GetHost(host);
+        const HostState* const state = GetHost(host);
         if (state == nullptr)
             return false;
-        for (Hook const& hook : state->Hooks)
+        for (const Hook& hook : state->Hooks)
         {
             if (hook.HookID == hookID && hook.Step == step)
                 return true;
@@ -472,16 +472,16 @@ namespace PluginHost
     int RunHooks(DecompHost host, unsigned int hookID, DecompHookStep step, void* args,
                  bool refusable)
     {
-        HostState const* const state = GetHost(host);
+        const HostState* const state = GetHost(host);
         if (state == nullptr)
             return DECOMP_CONTINUE;
         // A hook can register another one.
         for (size_t index = 0; index < state->Hooks.size(); ++index)
         {
-            Hook const hook = state->Hooks[index];
+            const Hook hook = state->Hooks[index];
             if (hook.HookID != hookID || hook.Step != step)
                 continue;
-            int const result = hook.Fn(hook.Context, args);
+            const int result = hook.Fn(hook.Context, args);
             if (result == DECOMP_SKIP && refusable && step == DECOMP_HOOK_BEFORE)
                 return DECOMP_SKIP;
         }
@@ -494,7 +494,7 @@ namespace PluginHost
         if (state == nullptr)
             return 0;
         unsigned int count = 0;
-        for (JournalEntry const& entry : state->Journal)
+        for (const JournalEntry& entry : state->Journal)
         {
             if (DecompExtended::SetText(entry.Section.c_str(), entry.Key.c_str(),
                                         entry.Original.c_str(), "Plugin SetSetting restore", true))

@@ -18,7 +18,7 @@ char g_UIPageDefaultStyle[] = "<default>";
 
 namespace
 {
-    bool TypeIs(char const* type, char const* name)
+    bool TypeIs(const char* type, const char* name)
     {
         return strcmp(type, name) == 0;
     }
@@ -59,7 +59,7 @@ void* UIPageDesc::TrackedNew(unsigned size)
     return block;
 }
 
-char* UIPageDesc::TrackedDup(char const* src)
+char* UIPageDesc::TrackedDup(const char* src)
 {
     unsigned length = (unsigned)strlen(src);
     char* copy = static_cast<char*>(TrackedNew(length + 1));
@@ -73,7 +73,7 @@ char* UIPageDesc::TrackedDup(char const* src)
     return copy;
 }
 
-wchar_t* UIPageDesc::TrackedWiden(char const* src)
+wchar_t* UIPageDesc::TrackedWiden(const char* src)
 {
     // Only for ASCII: a byte from 0x80 on gives a wrong character.
     unsigned length = (unsigned)strlen(src);
@@ -88,7 +88,7 @@ wchar_t* UIPageDesc::TrackedWiden(char const* src)
     return wide;
 }
 
-UIWidgetEntry* UIPageDesc::NewEntry(char const* type, char const* name, float left, float top,
+UIWidgetEntry* UIPageDesc::NewEntry(const char* type, const char* name, float left, float top,
                                       float right, float bottom)
 {
     UIWidgetEntry* entry = static_cast<UIWidgetEntry*>(TrackedNew(sizeof(UIWidgetEntry)));
@@ -103,7 +103,7 @@ UIWidgetEntry* UIPageDesc::NewEntry(char const* type, char const* name, float le
     return entry;
 }
 
-UIWidgetEntry* UIPageDesc::ParseBoundsLine(char const* line, char const* type, char const* name)
+UIWidgetEntry* UIPageDesc::ParseBoundsLine(const char* line, const char* type, const char* name)
 {
     float left = 0.0f;
     float top = 0.0f;
@@ -120,7 +120,7 @@ UIWidgetEntry* UIPageDesc::ParseBoundsLine(char const* line, char const* type, c
     return entry;
 }
 
-UIWidgetEntry* UIPageDesc::ParseTableLine(char const* line, char const* type, char const* name)
+UIWidgetEntry* UIPageDesc::ParseTableLine(const char* line, const char* type, const char* name)
 {
     float left = 0.0f;
     float top = 0.0f;
@@ -142,7 +142,7 @@ UIWidgetEntry* UIPageDesc::ParseTableLine(char const* line, char const* type, ch
     return entry;
 }
 
-UIWidgetEntry* UIPageDesc::ParseScrollCycleLine(char const* line, char const* type, char const* name)
+UIWidgetEntry* UIPageDesc::ParseScrollCycleLine(const char* line, const char* type, const char* name)
 {
     // The last field, horizontal, can be missing.
     float left = 0.0f;
@@ -172,7 +172,7 @@ UIWidgetEntry* UIPageDesc::ParseScrollCycleLine(char const* line, char const* ty
     return entry;
 }
 
-UIWidgetEntry* UIPageDesc::ParseTextLine(char const* line, char const* type, char const* name)
+UIWidgetEntry* UIPageDesc::ParseTextLine(const char* line, const char* type, const char* name)
 {
     // The text can be missing.
     float left = 0.0f;
@@ -195,8 +195,8 @@ UIWidgetEntry* UIPageDesc::ParseTextLine(char const* line, char const* type, cha
     return entry;
 }
 
-UIWidgetEntry* UIPageDesc::ParseTextMsgButtonLine(char const* line, char const* type, char const* name,
-                                                  float const& command)
+UIWidgetEntry* UIPageDesc::ParseTextMsgButtonLine(const char* line, const char* type, const char* name,
+                                                  const float& command)
 {
     float left = 0.0f;
     float top = 0.0f;
@@ -230,7 +230,7 @@ UIWidgetEntry* UIPageDesc::ParseTextMsgButtonLine(char const* line, char const* 
     return entry;
 }
 
-UIWidgetEntry* UIPageDesc::ParseWinObjectLine(char const* line, char const* type, char const* name)
+UIWidgetEntry* UIPageDesc::ParseWinObjectLine(const char* line, const char* type, const char* name)
 {
     float left = 0.0f;
     float top = 0.0f;
@@ -253,7 +253,7 @@ UIWidgetEntry* UIPageDesc::ParseWinObjectLine(char const* line, char const* type
     return entry;
 }
 
-UIWidgetEntry* UIPageDesc::ParseLine(char const* line, char const* type, float const& command)
+UIWidgetEntry* UIPageDesc::ParseLine(const char* line, const char* type, const float& command)
 {
     char name[0x100];
     if (TypeIs(type, "UIStaticText") || TypeIs(type, "UITextEdit"))
@@ -288,7 +288,7 @@ void UIPageDesc::PublishEntries()
 }
 
 // Retail: 0x00592230
-bool UIPageDesc::LoadFromFile(char const* fullPath)
+bool UIPageDesc::LoadFromFile(const char* fullPath)
 {
     // The numbers in the file have a decimal point.
     std::string savedLocale(setlocale(LC_NUMERIC, nullptr));

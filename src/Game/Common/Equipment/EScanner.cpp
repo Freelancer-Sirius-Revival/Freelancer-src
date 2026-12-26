@@ -57,7 +57,7 @@ namespace
 
     DecompExtended::Registration s_ScannerKeysRegistration(SCANNER_KEYS);
 
-    CWatchable const* ScannerWatchableOf(IObjRW const* obj)
+    const CWatchable* ScannerWatchableOf(const IObjRW* obj)
     {
         return obj;
     }
@@ -79,7 +79,7 @@ void ScanList::Reset()
 }
 
 // Retail: 0x062c2680
-bool ScanList::Add(IObjRW const* obj)
+bool ScanList::Add(const IObjRW* obj)
 {
     if (m_Count >= m_Capacity)
         return false;
@@ -90,14 +90,14 @@ bool ScanList::Add(IObjRW const* obj)
 }
 
 // Retail: 0x062c26c0
-void ScanList::Remove(IObjRW const* obj)
+void ScanList::Remove(const IObjRW* obj)
 {
     int writeIndex = 0;
     for (int readIndex = 0; readIndex < m_Count; ++readIndex)
     {
-        CWatchable const* watched = m_Entries[readIndex].Target();
-        IObjRW const* watchedOwner = (watched != nullptr)
-            ? const_cast<IObjRW*>(static_cast<IObjRW const*>(watched))
+        const CWatchable* watched = m_Entries[readIndex].Target();
+        const IObjRW* watchedOwner = (watched != nullptr)
+            ? const_cast<IObjRW*>(static_cast<const IObjRW*>(watched))
             : nullptr;
         if (watchedOwner != obj)
         {
@@ -111,7 +111,7 @@ void ScanList::Remove(IObjRW const* obj)
 // Solars come from the spatial partition, the other types from a walk over all objects. The filter
 // decides about each object. Returns the number of new entries.
 // Retail: 0x062c2720
-int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned typeMask,
+int ScanList::AddInRange(const Vector& pos, float range, IObjDB* db, unsigned typeMask,
                            CFilter* filt)
 {
     float rangeSq = range * range;
@@ -133,7 +133,7 @@ int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned ty
                 {
                     if (m_Count >= m_Capacity)
                         break;
-                    IObjRW const* candidate = static_cast<IObjRW*>(query.Items[index]);
+                    const IObjRW* candidate = static_cast<IObjRW*>(query.Items[index]);
                     if (!filt->AddObj(candidate))
                         continue;
                     Add(candidate);
@@ -145,10 +145,10 @@ int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned ty
 
     ObjDBCursor iterState(typeMask & ~OBJ_SOLAR_NO_WAYPOINT_MASK);
 
-    IObjRW const* candidate = db->GetNext(&iterState);
+    const IObjRW* candidate = db->GetNext(&iterState);
     while (candidate != nullptr)
     {
-        Vector const* candPos = &candidate->GetPosition();
+        const Vector* candPos = &candidate->GetPosition();
 
         double dx = (double)candPos->x - pos.x;
         double dy = (double)candPos->y - pos.y;
@@ -174,18 +174,18 @@ int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned ty
 // Helpers local to this file.
 namespace
 {
-    bool OwnerIsStaticSolar(CEqObj const* owner)
+    bool OwnerIsStaticSolar(const CEqObj* owner)
     {
         if (owner == nullptr)
             return false;
         if (!IsObjectClass(owner, CObject::CLASS_SOLAR))
             return false;
-        return !static_cast<CSolar const*>(owner)->IsDynamic();
+        return !static_cast<const CSolar*>(owner)->IsDynamic();
     }
 } // namespace
 
 // Retail: 0x0629f4e0
-CEScanner::CEScanner(CEqObj* ownerObj, unsigned short equipID, Archetype::CScannerArchetype const* archObj,
+CEScanner::CEScanner(CEqObj* ownerObj, unsigned short equipID, const Archetype::CScannerArchetype* archObj,
                      bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_SCANNER, ownerObj, equipID, archObj, missionFlag)
 {
@@ -212,7 +212,7 @@ void CEScanner::ScanForTypes(unsigned typeMask)
     if (OwnerIsStaticSolar(m_Owner))
         effectiveMask = typeMask & ~OBJ_SOLAR_NO_WAYPOINT_MASK & ~OBJ_ASTEROID;
 
-    unsigned const newTypes = effectiveMask & ~CachedTypeMask;
+    const unsigned newTypes = effectiveMask & ~CachedTypeMask;
 
     Scans.AddInRange(m_Owner->GetPosition(), GetRadarRange(), m_Owner->GetObjectDatabase(), newTypes, this);
     CachedTypeMask |= newTypes;
@@ -237,74 +237,74 @@ bool CEScanner::Update(float dt, unsigned flags)
 
 // The range of the owner has been tested already. Interference at the object can make it shorter.
 // Retail: 0x0629f7c0
-bool CEScanner::AddObj(IObjRW const* obj)
+bool CEScanner::AddObj(const IObjRW* obj)
 {
     if (obj->GetID() == m_Owner->GetID())
         return false;
     if (!obj->IsTargetable())
         return false;
 
-    float const targetInterference = obj->GetScannerInterference();
-    double const ownerInterference = m_Owner->GetScannerInterference();
+    const float targetInterference = obj->GetScannerInterference();
+    const double ownerInterference = m_Owner->GetScannerInterference();
     if (ownerInterference >= targetInterference)
         return true;
 
-    float const range = (float)(((double)SCANNER_ONE - targetInterference) *
+    const float range = (float)(((double)SCANNER_ONE - targetInterference) *
                                           ScannerArch()->RadarRange);
-    Vector const& objPos = obj->GetPosition();
-    Vector const& ownerPos = m_Owner->GetPosition();
-    double const dx = (double)objPos.x - ownerPos.x;
-    double const dy = (double)objPos.y - ownerPos.y;
-    double const dz = (double)objPos.z - ownerPos.z;
-    double const distSq = (dx * dx + dz * dz) + dy * dy;
+    const Vector& objPos = obj->GetPosition();
+    const Vector& ownerPos = m_Owner->GetPosition();
+    const double dx = (double)objPos.x - ownerPos.x;
+    const double dy = (double)objPos.y - ownerPos.y;
+    const double dz = (double)objPos.z - ownerPos.z;
+    const double distSq = (dx * dx + dz * dz) + dy * dy;
     return (double)range * range >= distSq;
 }
 
 // Retail: 0x0629f880
 float CEScanner::GetRadarRange() const
 {
-    double const interference = m_Owner->GetScannerInterference();
+    const double interference = m_Owner->GetScannerInterference();
     return (float)((SCANNER_ONE - interference) * ScannerArch()->RadarRange);
 }
 
 // Retail: 0x0629f8a0
 float CEScanner::GetCargoScanRange() const
 {
-    double const interference = m_Owner->GetScannerInterference();
+    const double interference = m_Owner->GetScannerInterference();
     return (float)((SCANNER_ONE - interference) * ScannerArch()->CargoScanRange);
 }
 
 // Retail: 0x0629f8c0
-CEScanner::ScanResult CEScanner::ScanCargo(CEqObj const* target)
+CEScanner::ScanResult CEScanner::ScanCargo(const CEqObj* target)
 {
     ScannedCargo.Clear();
     if (target == nullptr)
         return SCAN_NO_TARGET;
 
     // The stronger interference counts.
-    float const targetInterference = target->GetScannerInterference();
+    const float targetInterference = target->GetScannerInterference();
     double interference = (double)(m_Owner->GetScannerInterference());
     if (targetInterference > interference)
         interference = targetInterference;
 
-    Archetype::CScannerArchetype const* const scanner = ScannerArch();
-    double const range = (SCANNER_ONE - interference) * scanner->CargoScanRange;
-    Vector const& targetPos = target->GetPosition();
-    Vector const& ownerPos = m_Owner->GetPosition();
-    double const dx = (double)targetPos.x - ownerPos.x;
-    double const dy = (double)targetPos.y - ownerPos.y;
-    double const dz = (double)targetPos.z - ownerPos.z;
-    double const distSq = (dy * dy + dz * dz) + dx * dx;
+    const Archetype::CScannerArchetype* const scanner = ScannerArch();
+    const double range = (SCANNER_ONE - interference) * scanner->CargoScanRange;
+    const Vector& targetPos = target->GetPosition();
+    const Vector& ownerPos = m_Owner->GetPosition();
+    const double dx = (double)targetPos.x - ownerPos.x;
+    const double dy = (double)targetPos.y - ownerPos.y;
+    const double dz = (double)targetPos.z - ownerPos.z;
+    const double distSq = (dy * dy + dz * dz) + dx * dx;
     if (range * range < distSq)
         return SCAN_TOO_FAR;
 
-    float const threshold = scanner->PowerThreshold;
+    const float threshold = scanner->PowerThreshold;
     if (threshold > m_Owner->GetPower())
         return SCAN_NOT_ENOUGH_POWER;
     m_Owner->SetPower((float)((double)(m_Owner->GetPower()) - threshold));
 
     EquipTraverser walk((int)ALL_EQUIP_TYPES);
-    while (CEquip const* equip = target->GetEquipManager().Traverse(walk))
+    while (const CEquip* equip = target->GetEquipManager().Traverse(walk))
     {
         EquipDesc desc;
         if (equip->GetEquipDesc(desc))
@@ -314,9 +314,9 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj const* target)
     return SCAN_COMPLETE;
 }
 
-Archetype::CScannerArchetype const* CEScanner::ScannerArch() const
+const Archetype::CScannerArchetype* CEScanner::ScannerArch() const
 {
-    return static_cast<Archetype::CScannerArchetype const*>(m_Arch);
+    return static_cast<const Archetype::CScannerArchetype*>(m_Arch);
 }
 
 // Retail: 0x0629fba0
@@ -328,9 +328,9 @@ CEScanner* __cdecl CEScanner::Cast(CEquip* equip)
 }
 
 // Retail: 0x0629fba0
-CEScanner const* __cdecl CEScanner::Cast(CEquip const* equip)
+const CEScanner* __cdecl CEScanner::Cast(const CEquip* equip)
 {
     if (equip == nullptr || equip->GetType() != EQUIP_TYPE_SCANNER)
         return nullptr;
-    return static_cast<CEScanner const*>(equip);
+    return static_cast<const CEScanner*>(equip);
 }

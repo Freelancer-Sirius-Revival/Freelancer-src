@@ -21,14 +21,14 @@
 struct CWin3D;
 
 // In pixels. 0 for all other objects and on a 4:3 screen.
-float WidescreenHUDShiftPixelsFor(CWin3D const* object);
+float WidescreenHUDShiftPixelsFor(const CWin3D* object);
 
 // In pixels, 0 without a shift.
 float WidescreenHUDCurrentShift();
 
 // Shears a matrix that is used without the camera. False and out unchanged when there is no
 // shift.
-bool WidescreenHUDShearModelview(Transform const* in, Transform* out);
+bool WidescreenHUDShearModelview(const Transform* in, Transform* out);
 
 // Through the camera as it is now.
 void WidescreenHUDCursorRay(Vector* outRay);
@@ -41,8 +41,8 @@ public:
     WidescreenHUDShiftScope(float shiftPx, bool draw);
     ~WidescreenHUDShiftScope();
 
-    WidescreenHUDShiftScope(WidescreenHUDShiftScope const&) = delete;
-    WidescreenHUDShiftScope& operator=(WidescreenHUDShiftScope const&) = delete;
+    WidescreenHUDShiftScope(const WidescreenHUDShiftScope&) = delete;
+    WidescreenHUDShiftScope& operator=(const WidescreenHUDShiftScope&) = delete;
 
 private:
     float m_PreviousShift;

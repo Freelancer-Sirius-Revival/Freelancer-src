@@ -7,11 +7,11 @@
 inline void TrimLogSourcePath(char* text)
 {
     static constexpr char path[] = __FILE__;
-    static char const* const source = std::strstr(path, "\\src\\include\\DACOM\\LogSource.h");
+    static const char* const source = std::strstr(path, "\\src\\include\\DACOM\\LogSource.h");
     if (source == nullptr)
         return;
 
-    size_t const prefix = source + 1 - path;
+    const size_t prefix = source + 1 - path;
     if (std::strncmp(text, path, prefix + sizeof("src\\") - 1) == 0)
         std::memmove(text, text + prefix, std::strlen(text + prefix) + 1);
 }

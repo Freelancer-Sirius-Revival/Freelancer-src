@@ -41,7 +41,7 @@ namespace
     const char FMT_LOADOUTS_EMPTY[] =
         "%s(%d) : *** WARNING: LOADOUTS file '%s' contains no new definitions.\n";
 
-    int CallProgressCb(DataConfig::CProgressCB* progress, char const* valueString)
+    int CallProgressCb(DataConfig::CProgressCB* progress, const char* valueString)
     {
         return progress->OnProgress(valueString);
     }
@@ -184,7 +184,7 @@ namespace
 
 // Only the first call loads. A file that cannot be opened gives 0.
 // Retail: 0x06308e60
-int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* factory,
+int __cdecl DataConfig::Startup(const char* iniPath, Archetype::ICliObjFactory* factory,
                                 CProgressCB* progress)
 {
     if (s_DataConfigRefCount != 0)

@@ -31,7 +31,7 @@ namespace Archetype
         void* MatAnimHandle;
         int RefCount;
 
-        void Init(char const* path);
+        void Init(const char* path);
     };
 
     namespace
@@ -48,7 +48,7 @@ namespace Archetype
     } // namespace
 
     // Retail: 0x0041acf0
-    void CliMaterialEntry::Init(char const* path)
+    void CliMaterialEntry::Init(const char* path)
     {
         PathCRC = DACOM_CRC::GetCRC32(path);
         TextureID = NO_TEXTURE_GROUP;
@@ -67,8 +67,8 @@ namespace Archetype
             MaterialCacheLock() { InitializeCriticalSection(&Cs); }
             ~MaterialCacheLock() { DeleteCriticalSection(&Cs); }
 
-            MaterialCacheLock(MaterialCacheLock const&) = delete;
-            MaterialCacheLock& operator=(MaterialCacheLock const&) = delete;
+            MaterialCacheLock(const MaterialCacheLock&) = delete;
+            MaterialCacheLock& operator=(const MaterialCacheLock&) = delete;
         };
         MaterialCacheLock s_MaterialCacheLock;
 
@@ -97,20 +97,20 @@ namespace Archetype
         public:
             CacheLockScope() { EnterCriticalSection(&s_MaterialCacheLock.Cs); }
             ~CacheLockScope() { LeaveCriticalSection(&s_MaterialCacheLock.Cs); }
-            CacheLockScope(CacheLockScope const&) = delete;
-            CacheLockScope& operator=(CacheLockScope const&) = delete;
+            CacheLockScope(const CacheLockScope&) = delete;
+            CacheLockScope& operator=(const CacheLockScope&) = delete;
         };
 
         // Returns true for a new entry. An entry that was already there gains a reference.
         // Retail: 0x0041a9a0
-        bool FindOrInsertMaterialEntry(char const* path, CliMaterialEntry** out)
+        bool FindOrInsertMaterialEntry(const char* path, CliMaterialEntry** out)
         {
             CliMaterialEntry candidate;
             candidate.Init(path);
 
-            CacheLockScope const lock;
-            std::pair<std::map<unsigned long, CliMaterialEntry>::iterator, bool> const result =
-                s_MaterialCacheByCRC.insert(std::pair<unsigned long const, CliMaterialEntry>(
+            const CacheLockScope lock;
+            const std::pair<std::map<unsigned long, CliMaterialEntry>::iterator, bool> result =
+                s_MaterialCacheByCRC.insert(std::pair<const unsigned long, CliMaterialEntry>(
                     candidate.PathCRC, candidate));
 
             CliMaterialEntry* const entry = &result.first->second;
@@ -143,7 +143,7 @@ namespace Archetype
                 DALib::g_TextureLib->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, (unsigned long)sizeLimit);
             }
 
-            Genresult const result = DALib::g_TextureLib->LoadTextureGroup(filesys, &entry->TextureID);
+            const Genresult result = DALib::g_TextureLib->LoadTextureGroup(filesys, &entry->TextureID);
 
             if (restoreSizeLimit)
                 DALib::g_TextureLib->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, savedSizeLimit);
@@ -154,7 +154,7 @@ namespace Archetype
         // False when nothing was loaded.
         bool LoadMaterialEntry(IFileSystem* filesys, CliMaterialEntry* entry, unsigned textureSizeLimit)
         {
-            bool const texOk = LoadMaterialTextures(filesys, entry, textureSizeLimit);
+            const bool texOk = LoadMaterialTextures(filesys, entry, textureSizeLimit);
 
             Genresult materialResult = GR_GENERIC;
             if (DALib::g_MaterialLib != nullptr)
@@ -169,14 +169,14 @@ namespace Archetype
                    entry->MatAnimHandle != nullptr;
         }
 
-        void RemoveMaterialEntry(CliMaterialEntry const* entry)
+        void RemoveMaterialEntry(const CliMaterialEntry* entry)
         {
-            unsigned long const key = entry->PathCRC;
-            CacheLockScope const lock;
+            const unsigned long key = entry->PathCRC;
+            const CacheLockScope lock;
             s_MaterialCacheByCRC.erase(key);
         }
 
-        void ApplyMaterialEntry(CliMaterialEntry const* entry)
+        void ApplyMaterialEntry(const CliMaterialEntry* entry)
         {
             if (entry->MaterialID == NO_MATERIAL_GROUP)
                 return;
@@ -213,13 +213,13 @@ namespace Archetype
     } // namespace
 
     // Retail: 0x0041aa50
-    CliMaterialEntry* ResolveMaterialEntry(char const* path, bool forceApply, unsigned textureSizeLimit)
+    CliMaterialEntry* ResolveMaterialEntry(const char* path, bool forceApply, unsigned textureSizeLimit)
     {
         if (path == nullptr || path[0] == '\0')
             return nullptr;
 
         CliMaterialEntry* entry = nullptr;
-        bool const inserted = FindOrInsertMaterialEntry(path, &entry);
+        const bool inserted = FindOrInsertMaterialEntry(path, &entry);
 
         if (inserted)
         {
@@ -227,7 +227,7 @@ namespace Archetype
             desc.Init(path, "FileSystem");
 
             IFileSystem* fsOut = nullptr;
-            Genresult const openResult = static_cast<IFileSystem*>(DALib::g_DataFileSystem)->CreateInstance(
+            const Genresult openResult = static_cast<IFileSystem*>(DALib::g_DataFileSystem)->CreateInstance(
                 &desc, reinterpret_cast<void**>(&fsOut));
             if (openResult < 0)
             {
@@ -260,11 +260,11 @@ namespace Archetype
     }
 
     // Retail: 0x0041ade0
-    CliMaterialEntry* ResolveMaterialEntryFromFs(IFileSystem* filesys, char const* path,
+    CliMaterialEntry* ResolveMaterialEntryFromFs(IFileSystem* filesys, const char* path,
                                                   bool forceApply, unsigned textureSizeLimit)
     {
         CliMaterialEntry* entry = nullptr;
-        bool const inserted = FindOrInsertMaterialEntry(path, &entry);
+        const bool inserted = FindOrInsertMaterialEntry(path, &entry);
 
         if (inserted && !LoadMaterialEntry(filesys, entry, textureSizeLimit))
         {
@@ -279,7 +279,7 @@ namespace Archetype
 
     // A path that fails to load still takes a place in out.
     // Retail: 0x0041af40
-    int ResolveMaterialEntryList(std::vector<CliMaterialPathPair> const* paths,
+    int ResolveMaterialEntryList(const std::vector<CliMaterialPathPair>* paths,
                                  CliMaterialEntry** out, int maximum)
     {
         int count = 0;
@@ -291,7 +291,7 @@ namespace Archetype
                   __FILE__, __LINE__,
                   "too many material files passed to the material loader");
         }
-        for (CliMaterialPathPair const& pair : *paths)
+        for (const CliMaterialPathPair& pair : *paths)
         {
             if (count >= maximum)
                 break;
@@ -302,12 +302,12 @@ namespace Archetype
     }
 
     // Retail: 0x0041afd0
-    int ForceRealizeMaterialEntry(CliMaterialEntry const* entry)
+    int ForceRealizeMaterialEntry(const CliMaterialEntry* entry)
     {
         if (entry == nullptr)
             return NO_ENTRY;
 
-        CacheLockScope const lock;
+        const CacheLockScope lock;
         ApplyMaterialEntry(entry);
         return 0;
     }
@@ -320,14 +320,14 @@ namespace Archetype
         CliMaterialEntry* const entry = *slot;
         if (entry != nullptr)
         {
-            CacheLockScope const lock;
+            const CacheLockScope lock;
             --entry->RefCount;
             if (entry->RefCount <= 0)
                 DestroyMaterialEntryResources(entry);
             remaining = entry->RefCount;
             if (remaining <= 0)
             {
-                unsigned long const key = entry->PathCRC;
+                const unsigned long key = entry->PathCRC;
                 s_MaterialCacheByCRC.erase(key);
             }
         }
@@ -338,7 +338,7 @@ namespace Archetype
     // Retail: 0x0041b150
     int FlushMaterialCache()
     {
-        CacheLockScope const lock;
+        const CacheLockScope lock;
 
         // The reference counts are ignored.
         int count = 0;

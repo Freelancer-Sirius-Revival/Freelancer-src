@@ -26,35 +26,35 @@
 
 namespace
 {
-    float const RAND_UNIT = 1.0f / RAND_MAX;
-    float const RAND_HALF_UNIT = 1.0f / (RAND_MAX + 1);
-    float const INV255 = 1.0f / 255.0f;
+    const float RAND_UNIT = 1.0f / RAND_MAX;
+    const float RAND_HALF_UNIT = 1.0f / (RAND_MAX + 1);
+    const float INV255 = 1.0f / 255.0f;
     // The distance to the second point of BuildFrame.
-    float const FRAME_EPS = 5e-6f;
+    const float FRAME_EPS = 5e-6f;
 
     // The ship moves back before it reaches the last SCROLL_HEAD + SCROLL_PAD segments.
-    int const SCROLL_HEAD = 3;
-    int const SCROLL_TAIL = 3;
-    int const SCROLL_PAD = 1;
+    const int SCROLL_HEAD = 3;
+    const int SCROLL_TAIL = 3;
+    const int SCROLL_PAD = 1;
     // How many values are kept when a curve goes on. This many are needed.
-    int const SCROLL_SHIFT = SCROLL_HEAD + SCROLL_PAD + SCROLL_TAIL + 1;
+    const int SCROLL_SHIFT = SCROLL_HEAD + SCROLL_PAD + SCROLL_TAIL + 1;
     // The tunnel starts straight and in the middle.
-    int const PATH_ZEROED_HEAD = 3;
-    double const PATH_Z_START = 5.0;
-    float const BRIGHTNESS_MIN = 0.5f;
-    float const BRIGHTNESS_MAX = 1.0f;
+    const int PATH_ZEROED_HEAD = 3;
+    const double PATH_Z_START = 5.0;
+    const float BRIGHTNESS_MIN = 0.5f;
+    const float BRIGHTNESS_MAX = 1.0f;
     // The light of the tunnel: its range, and the part of its direction that is not random.
-    float const LIGHT_RANGE = 500000.0f;
-    float const LIGHT_DIR_Y = -5.0f;
+    const float LIGHT_RANGE = 500000.0f;
+    const float LIGHT_DIR_Y = -5.0f;
     // The part of the path that is drawn, relative to the ship.
-    float const LAYER_WINDOW_AHEAD = 0.1f;
-    float const LAYER_WINDOW_BEHIND = -0.01f;
-    float const LIGHT_DIR_WEIGHT = 6.0f;
+    const float LAYER_WINDOW_AHEAD = 0.1f;
+    const float LAYER_WINDOW_BEHIND = -0.01f;
+    const float LIGHT_DIR_WEIGHT = 6.0f;
     // The ship looks at the point of the path this far ahead.
-    float const SHIP_LOOK_AHEAD = 0.02f;
+    const float SHIP_LOOK_AHEAD = 0.02f;
     // The distance between two rings grows by this factor from ring to ring.
-    float const STEP_GROWTH = 1.1f;
-    float const ALPHA_BIAS = 0.05f;
+    const float STEP_GROWTH = 1.1f;
+    const float ALPHA_BIAS = 0.05f;
 
     float RandomInRange(float minimum, float maximum)
     {
@@ -72,7 +72,7 @@ namespace
     }
 
     // Three values from 0 to 255.
-    Vector ReadByteColor(INIReader const& reader)
+    Vector ReadByteColor(const INIReader& reader)
     {
         return Vector{(float)reader.GetValueInt(0), (float)reader.GetValueInt(1),
                       (float)reader.GetValueInt(2)} * INV255;
@@ -88,7 +88,7 @@ double GateTunnelCoeff::Eval(double t) const
 }
 
 // Retail: 0x005018a0
-void GateTunnelSolveSpline(float const* y, int n, std::vector<GateTunnelCoeff>* out)
+void GateTunnelSolveSpline(const float* y, int n, std::vector<GateTunnelCoeff>* out)
 {
     out->clear();
 
@@ -143,11 +143,11 @@ GateTunnelCurve::GateTunnelCurve()
 double GateTunnelCurve::Sample(float t) const
 {
     // At t = 1 there is no segment left.
-    int const count = (int)m_Coeffs.size();
+    const int count = (int)m_Coeffs.size();
     if (t == 1.0f)
         return m_Samples.data()[count];
     double intPart = 0.0;
-    double const frac = modf((double)count * t, &intPart);
+    const double frac = modf((double)count * t, &intPart);
     return m_Coeffs[(int)intPart].Eval(frac);
 }
 
@@ -177,7 +177,7 @@ void GateTunnelCurve::Randomize(int count, float newMinimum, float newMaximum, i
 // Retail: 0x00501470
 double GateTunnelCurve::Scroll(int shift)
 {
-    int const count = (int)m_Samples.size();
+    const int count = (int)m_Samples.size();
     if (shift < SCROLL_SHIFT || count < SCROLL_SHIFT)
         return 0.0;
 
@@ -193,7 +193,7 @@ double GateTunnelCurve::Scroll(int shift)
 }
 
 // Retail: 0x00501750
-void GateTunnelCurve::SetFromSamples(int count, float const* source, int stride)
+void GateTunnelCurve::SetFromSamples(int count, const float* source, int stride)
 {
     m_Samples.resize((size_t)count, 0.0f);
     float* const values = m_Samples.data();
@@ -284,9 +284,9 @@ void CGateTunnel::EnterJumpOutState()
     m_Light = new CGameLight;
 
     m_Light->SetType(LIGHT_DIRECTIONAL, false);
-    Vector const origin = {0.0f, 0.0f, 0.0f};
+    const Vector origin = {0.0f, 0.0f, 0.0f};
     m_Light->SetPosition(&origin);
-    unsigned char const white[3] = {0xff, 0xff, 0xff};
+    const unsigned char white[3] = {0xff, 0xff, 0xff};
     m_Light->SetColorBytes(white);
     m_Light->SetRangeRaw(LIGHT_RANGE);
 
@@ -358,7 +358,7 @@ void CGateTunnel::RebuildPath(int shift)
         return;
     }
 
-    int const count = m_NumSplineControlPoints;
+    const int count = m_NumSplineControlPoints;
 
     std::vector<float> xStore;
     xStore.resize((size_t)count, 0.0f);
@@ -374,7 +374,7 @@ void CGateTunnel::RebuildPath(int shift)
                       PATH_ZEROED_HEAD, 0);
 
     // The tunnel leads away along -z.
-    int const zCount = m_NumSplineControlPoints;
+    const int zCount = m_NumSplineControlPoints;
     std::vector<float> zStore;
     zStore.resize((size_t)zCount, 0.0f);
     float* const zValues = zStore.data();
@@ -391,7 +391,7 @@ void CGateTunnel::RebuildColorOffsets(int shift)
 {
     if (shift > 0)
     {
-        int const scrollShift = SCROLL_SHIFT;
+        const int scrollShift = SCROLL_SHIFT;
         m_ColorOffsetR.Scroll(scrollShift);
         m_ColorOffsetG.Scroll(scrollShift);
         m_ColorOffsetB.Scroll(scrollShift);
@@ -412,7 +412,7 @@ Vector CGateTunnel::PathDirection(float from, float to) const
 {
     // The difference is taken in the frame of the tunnel: far from the origin the distance between
     // two rings is smaller than the steps of a float.
-    Vector const step = {(float)(m_PathX.Sample(to) - m_PathX.Sample(from)),
+    const Vector step = {(float)(m_PathX.Sample(to) - m_PathX.Sample(from)),
                          (float)(m_PathY.Sample(to) - m_PathY.Sample(from)),
                          (float)(m_PathZ.Sample(to) - m_PathZ.Sample(from))};
     return Normalize(RotateVector(m_Frame.rotation, step));
@@ -422,14 +422,14 @@ Vector CGateTunnel::PathDirection(float from, float to) const
 void CGateTunnel::MoveShipAlongPath(float dt)
 {
     m_SpeedClock += dt;
-    float const ratio = std::min<float>(m_SpeedClock / m_TimeToMaxSpeed, 1.0f);
+    const float ratio = std::min<float>(m_SpeedClock / m_TimeToMaxSpeed, 1.0f);
     m_Phase += (m_MinSpeed + (m_MaxSpeed - m_MinSpeed) * ratio) * dt;
-    int const segments = m_NumSplineControlPoints - 1;
-    int const segmentIndex = (int)(segments * m_Phase);
+    const int segments = m_NumSplineControlPoints - 1;
+    const int segmentIndex = (int)(segments * m_Phase);
 
     // Near the end of the path the last part of all curves moves to the start, and the ship with
     // it.
-    int const limit = m_NumSplineControlPoints - SCROLL_PAD - SCROLL_HEAD - 1;
+    const int limit = m_NumSplineControlPoints - SCROLL_PAD - SCROLL_HEAD - 1;
     if (segmentIndex >= limit)
     {
         RebuildPath(SCROLL_SHIFT);
@@ -443,8 +443,8 @@ void CGateTunnel::MoveShipAlongPath(float dt)
 
     // The ship stays level in the world.
     m_ShipPosition = PointOnPath(m_Phase);
-    Vector const back = PathDirection(m_Phase + SHIP_LOOK_AHEAD, m_Phase);
-    Vector const right = Normalize({back.z, 0.0f, -back.x});
+    const Vector back = PathDirection(m_Phase + SHIP_LOOK_AHEAD, m_Phase);
+    const Vector right = Normalize({back.z, 0.0f, -back.x});
     SetMatrixColumn(m_ShipOrientation, 0, right);
     SetMatrixColumn(m_ShipOrientation, 1, Cross(back, right));
     SetMatrixColumn(m_ShipOrientation, 2, back);
@@ -460,10 +460,10 @@ void CGateTunnel::MoveShipAlongPath(float dt)
 
 void CGateTunnel::FlickerLight()
 {
-    float const dim =
+    const float dim =
         1.0f - (float)rand() * RAND_HALF_UNIT * ((float)rand() * RAND_HALF_UNIT);
-    ColorRGB const colour = ColorRGB{0.8f, 0.8f, 1.0f} * (dim * 255.0f);
-    unsigned char const packed[4] = {(unsigned char)colour.r, (unsigned char)colour.g,
+    const ColorRGB colour = ColorRGB{0.8f, 0.8f, 1.0f} * (dim * 255.0f);
+    const unsigned char packed[4] = {(unsigned char)colour.r, (unsigned char)colour.g,
                                      (unsigned char)colour.b, 0xff};
     m_Light->SetColorBytes(packed);
 
@@ -526,10 +526,10 @@ void CGateTunnel::Draw(CSpaceCamera* camera)
 void CGateTunnel::BuildFrame(Transform* out, float t) const
 {
     // At the end of the path the second point lies behind.
-    float const ahead = t + FRAME_EPS > 1.0f ? t - FRAME_EPS : t + FRAME_EPS;
-    Vector const forward = PathDirection(ahead, t);
+    const float ahead = t + FRAME_EPS > 1.0f ? t - FRAME_EPS : t + FRAME_EPS;
+    const Vector forward = PathDirection(ahead, t);
     // Level in the world.
-    Vector const left = {forward.z, 0.0f, -forward.x};
+    const Vector left = {forward.z, 0.0f, -forward.x};
     SetMatrixColumn(out->rotation, 0, left);
     SetMatrixColumn(out->rotation, 1, Cross(forward, left));
     SetMatrixColumn(out->rotation, 2, forward);
@@ -538,7 +538,7 @@ void CGateTunnel::BuildFrame(Transform* out, float t) const
 
 // t0 and t1 are relative to the ship.
 // Retail: 0x004ffe50
-void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer const* layer, int layerIndex)
+void CGateTunnel::EmitLayer(float t0, float t1, const GateTunnelLayer* layer, int layerIndex)
 {
     if (layerIndex == 0)
         Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
@@ -554,13 +554,13 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer const* layer, in
     TextureFrame textureFrame;
     DALib::g_TextureLib->GetTextureFrame(layer->Texture.Texture, 0, &textureFrame);
 
-    float const start = std::clamp(m_Phase + t0, 0.0f, 1.0f);
-    float const end = std::clamp(m_Phase + t1, 0.0f, 1.0f);
-    float const span = fabsf(end - start);
+    const float start = std::clamp(m_Phase + t0, 0.0f, 1.0f);
+    const float end = std::clamp(m_Phase + t1, 0.0f, 1.0f);
+    const float span = fabsf(end - start);
     float step = 1.0f / m_NumTSteps;
 
-    float const fromAlpha = step < 0.0f ? layer->FarAlpha : layer->NearAlpha;
-    float const toAlpha = step < 0.0f ? layer->NearAlpha : layer->FarAlpha;
+    const float fromAlpha = step < 0.0f ? layer->FarAlpha : layer->NearAlpha;
+    const float toAlpha = step < 0.0f ? layer->NearAlpha : layer->FarAlpha;
 
     struct Ring
     {
@@ -570,48 +570,48 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer const* layer, in
         ColorRGB Color;
         float Alpha;
     };
-    auto const ringAt = [&](float t)
+    const auto ringAt = [&](float t)
     {
         Ring ring;
         BuildFrame(&ring.Frame, t);
         ring.V = t * layer->VScale + layer->VOffset;
 
         // The radius changes to m_FarRadiusFactor with the distance from the ship.
-        float const distance = std::clamp(fabsf(t - m_Phase) / span, 0.0f, 1.0f);
+        const float distance = std::clamp(fabsf(t - m_Phase) / span, 0.0f, 1.0f);
         ring.Radius = (float)m_Radius.Sample(t) * layer->RadiusFactor *
                       (1.0f + (m_FarRadiusFactor - 1.0f) * distance);
 
-        float const progress = std::min<float>(fabsf(t - start) / span + ALPHA_BIAS, 1.0f);
-        float const alpha = fromAlpha + (toAlpha - fromAlpha) * progress;
+        const float progress = std::min<float>(fabsf(t - start) / span + ALPHA_BIAS, 1.0f);
+        const float alpha = fromAlpha + (toAlpha - fromAlpha) * progress;
         ring.Alpha = alpha * alpha * alpha;
 
         // The blue offset has its own curve (CB-016).
-        ColorRGB const color = {layer->Color.x + (float)m_ColorOffsetR.Sample(t),
+        const ColorRGB color = {layer->Color.x + (float)m_ColorOffsetR.Sample(t),
                                 layer->Color.y + (float)m_ColorOffsetG.Sample(t),
                                 layer->Color.z + (float)m_ColorOffsetB.Sample(t)};
         ring.Color = color * (float)m_Brightness.Sample(t);
         return ring;
     };
 
-    int const segments = (int)m_NumSSteps;
+    const int segments = (int)m_NumSSteps;
     float t = start;
     while (step > 0.0f ? t < end : t > end)
     {
         step *= STEP_GROWTH;
-        float const stepEnd = t + step;
-        float const next = step > 0.0f ? std::min<float>(stepEnd, end)
+        const float stepEnd = t + step;
+        const float next = step > 0.0f ? std::min<float>(stepEnd, end)
                                        : std::max<float>(stepEnd, end);
-        Ring const rings[2] = {ringAt(t), ringAt(next)};
+        const Ring rings[2] = {ringAt(t), ringAt(next)};
 
         Win3DBindTexture(textureFrame.Handle);
         Win3DBegin(WIN3D_TRIANGLE_STRIP);
         for (int segment = 0; segment <= segments; ++segment)
         {
-            float const turn = (float)segment / (float)segments;
-            Vector const direction = {cosf(turn * TWO_PI_FLOAT), sinf(turn * TWO_PI_FLOAT), 0.0f};
-            for (Ring const& ring : rings)
+            const float turn = (float)segment / (float)segments;
+            const Vector direction = {cosf(turn * TWO_PI_FLOAT), sinf(turn * TWO_PI_FLOAT), 0.0f};
+            for (const Ring& ring : rings)
             {
-                Vector const vertex = TransformPoint(ring.Frame, direction * ring.Radius);
+                const Vector vertex = TransformPoint(ring.Frame, direction * ring.Radius);
                 Win3DTexCoord2f(turn + layer->UOffset, ring.V);
                 Win3DColor4f(ring.Color.r, ring.Color.g, ring.Color.b, ring.Alpha);
                 Win3DVertex3f(vertex.x, vertex.y, vertex.z);
@@ -624,10 +624,10 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer const* layer, in
 }
 
 // Retail: 0x004fedd0
-CGateTunnel* GateTunnelFind(IDString const* id)
+CGateTunnel* GateTunnelFind(const IDString* id)
 {
-    unsigned const wanted = id->ID;
-    for (std::unique_ptr<CGateTunnel> const& tunnel : g_GateTunnels)
+    const unsigned wanted = id->ID;
+    for (const std::unique_ptr<CGateTunnel>& tunnel : g_GateTunnels)
     {
         if (tunnel->GetID().ID == wanted)
             return tunnel.get();
@@ -748,7 +748,7 @@ void CGateTunnel::ReadLayerSection(INIReader& reader)
             layer->VScale = reader.GetValueFloat(0);
         else if (reader.IsValue("texture"))
         {
-            TexShape const* const shape = g_EffectShapeDB.Find(reader.GetValueString());
+            const TexShape* const shape = g_EffectShapeDB.Find(reader.GetValueString());
             if (shape != nullptr)
                 layer->Texture.SetTexture(shape->Texture);
             else
@@ -762,7 +762,7 @@ void CGateTunnel::ReadLayerSection(INIReader& reader)
 }
 
 // Retail: 0x004fe1c0
-void CGateTunnel::LoadINI(char const* path)
+void CGateTunnel::LoadINI(const char* path)
 {
     INIReader reader;
     if (!reader.Open(path, false))

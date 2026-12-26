@@ -78,7 +78,7 @@ unsigned int CContentMessageRouter::RegisterHandler(CMessageHandler* handler)
 }
 
 // Retail: 0x06f05c50
-void CContentMessageRouter::UnregisterHandler(CMessageHandler const* handler)
+void CContentMessageRouter::UnregisterHandler(const CMessageHandler* handler)
 {
     std::list<CMessageHandler*>::iterator it = m_Handlers.begin();
     for (; it != m_Handlers.end(); ++it)
@@ -105,12 +105,12 @@ CMessageHandler* CContentMessageRouter::LookupHandlerByID(unsigned int id)
 
 // Each queued message has set one timer, so the list is not empty here.
 // Retail: 0x06f05b90
-void CContentMessageRouter::OnTimerExpired(pub::Controller::TimerExpired const* timer)
+void CContentMessageRouter::OnTimerExpired(const pub::Controller::TimerExpired* timer)
 {
     if (timer->TimerID != m_TimerID)
         return;
 
-    std::list<std::unique_ptr<CStateMachineMessage>>::iterator const first = m_PendingMessages.begin();
+    const std::list<std::unique_ptr<CStateMachineMessage>>::iterator first = m_PendingMessages.begin();
     CStateMachineMessage* const msg = first->get();
     CMessageHandler* handler = LookupHandlerByID(msg->Receiver);
     if (handler != nullptr)

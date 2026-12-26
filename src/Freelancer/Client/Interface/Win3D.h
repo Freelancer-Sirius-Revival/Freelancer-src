@@ -112,13 +112,13 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
 
     // Null when this is not a CWinControl.
     virtual CWinControl* AsWinControl();
-    virtual bool IsDescendantOf(CWin3D const* ancestor) const;
+    virtual bool IsDescendantOf(const CWin3D* ancestor) const;
     // Whether ray, from the camera, hits the window.
-    virtual bool HitTest(Vector const* ray);
-    virtual void SetPosition(Vector const* newPosition);
-    virtual bool IsPositionInViewport(Vector const* position);
-    virtual void SetOrientation(Matrix const* newOrientation);
-    virtual void SetTransform(Transform const* newXform);
+    virtual bool HitTest(const Vector* ray);
+    virtual void SetPosition(const Vector* newPosition);
+    virtual bool IsPositionInViewport(const Vector* position);
+    virtual void SetOrientation(const Matrix* newOrientation);
+    virtual void SetTransform(const Transform* newXform);
     // Puts the window into the tree and makes it visible and active.
     virtual bool Create(CWin3D* newParent, void* data);
     // Hides the window and its children and takes them out of the tree. DeleteTree also deletes
@@ -130,15 +130,15 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     virtual void UpdateInactive();
     virtual void Draw();
     // MouseOver is called when the window comes under the mouse and for each move over it.
-    virtual void MouseOver(Vector const* ray);
-    virtual void MouseEnter(Vector const* ray);
-    virtual void MouseLeave(Vector const* ray);
+    virtual void MouseOver(const Vector* ray);
+    virtual void MouseEnter(const Vector* ray);
+    virtual void MouseLeave(const Vector* ray);
     // value is that of GetClientMouseWheel. Returns true when it uses the event.
     virtual bool MouseWheelEvent(int value);
     // Passes the event to the parent. Returns true when a window uses it.
-    virtual bool MouseEvent(Win3DMouseEvent const* event);
+    virtual bool MouseEvent(const Win3DMouseEvent* event);
     // Returns true when it uses the key. modifiers has Win3DKeyState bits.
-    virtual bool KeyEvent(unsigned key, unsigned char const* modifiers);
+    virtual bool KeyEvent(unsigned key, const unsigned char* modifiers);
     // wParam and lParam of a WM_CHAR.
     virtual bool CharEvent(unsigned wParam, unsigned lParam);
     // Returns true when it handles the message.
@@ -163,13 +163,13 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     static void ShutdownManager();
 
 private:
-    CWin3D(CWin3D const&) = delete;
-    CWin3D& operator=(CWin3D const&) = delete;
+    CWin3D(const CWin3D&) = delete;
+    CWin3D& operator=(const CWin3D&) = delete;
 
 public:
     // Keeps at most 31 characters.
-    void SetName(char const* newName);
-    char const* GetName() const { return Name; }
+    void SetName(const char* newName);
+    const char* GetName() const { return Name; }
     bool HasFlag(Win3DFlags flag) const { return (Flags & flag) != 0; }
     // CWinControl::Show and Hide go through SetProperty instead.
     void ShowAndActivate() { Flags = (unsigned char)(Flags | WIN3D_ACTIVE | WIN3D_VISIBLE); }
@@ -183,7 +183,7 @@ public:
     }
     void AssignFlag(Win3DFlags flag, bool on) { Flags = (unsigned char)((Flags & ~flag) | (on ? flag : 0)); }
 
-    char const* ClassName;      // of the factory that created the window
+    const char* ClassName;      // of the factory that created the window
 
     char Name[32];
     CWin3D* CaptureNext;        // next window with the mouse
@@ -206,9 +206,9 @@ void Win3DSetKeyFocus(CWin3D* focus);
 // The window that gets the mouse first, or null.
 CWin3D* Win3DGetCapture();
 // Ignores case. Null when there is none.
-CWin3D* Win3DFindByClassName(char const* className);
+CWin3D* Win3DFindByClassName(const char* className);
 // Ignores case. Null when there is none.
-CWin3D* Win3DFindByName(char const* name);
+CWin3D* Win3DFindByName(const char* name);
 // Null when there is none.
 CWin3D* Win3DGetFirstRegistered();
 // The ray from the camera through the mouse. Returns out.
@@ -225,12 +225,12 @@ CWin3D* Win3DGetHover();
 void Win3DRegister(CWin3D* object);
 // Sends the key to the focus window, or to all windows until one uses it.
 struct HUDCmdRecord;
-bool Win3DDispatchKey(HUDCmdRecord const* record);
+bool Win3DDispatchKey(const HUDCmdRecord* record);
 // The visible window that ray hits. The highest HitPriority wins, or the depth in the tree for
 // priority 0, then the larger z.
-CWin3D* Win3DPick(Vector const* ray);
+CWin3D* Win3DPick(const Vector* ray);
 // Only capture and the windows below it.
-CWin3D* Win3DPickWithin(CWin3D const* capture, Vector const* ray);
+CWin3D* Win3DPickWithin(const CWin3D* capture, const Vector* ray);
 // Gives the wheel movement of this frame to the window under the mouse, or to the control that has
 // captured the mouse. Returns false when nothing uses it.
 bool Win3DWheelUnderMouse();
@@ -244,7 +244,7 @@ void Win3DDrawAll();
 // Sets the camera and the render states for drawing the interface.
 void Win3DBeginDraw();
 void Win3DEndDraw();
-void Win3DDrawChildrenOf(CWin3D const* parent);
+void Win3DDrawChildrenOf(const CWin3D* parent);
 // Number of open modal dialogs. While it is not 0, only the control with the mouse is updated.
 extern int g_ModalCaptureCount;
 // Whether a control has the mouse.

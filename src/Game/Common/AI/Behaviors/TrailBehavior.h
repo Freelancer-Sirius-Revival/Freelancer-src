@@ -20,8 +20,8 @@ class CTrailBehavior : public CBehavior  // retail: TrailBehavior
 public:
     CTrailBehavior();
 
-    CTrailBehavior(CTrailBehavior const&) = delete;
-    CTrailBehavior& operator=(CTrailBehavior const&) = delete;
+    CTrailBehavior(const CTrailBehavior&) = delete;
+    CTrailBehavior& operator=(const CTrailBehavior&) = delete;
 
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
     void OnEngage() override;
@@ -31,13 +31,13 @@ public:
     EvaluateResult Evaluate(unsigned int context) override;
     int OnUpdate() override;
     void PostUpdate() override;
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
-    void SetDirection(Vector const& dir) override;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override;
+    void SetDirection(const Vector& dir) override;
     void SetCruise(bool on) override;
 
 private:
     // True if the update ends with outResult.
-    bool UpdateNpcLagManoeuvre(IObjRW const* leader, int& outResult);
+    bool UpdateNpcLagManoeuvre(const IObjRW* leader, int& outResult);
 
     CMatchThrottle2Idea m_MatchThrottle;
     CFaceIdea m_Face;

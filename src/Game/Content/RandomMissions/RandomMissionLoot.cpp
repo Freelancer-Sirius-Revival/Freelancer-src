@@ -31,11 +31,11 @@ float g_RmBonusLootDropChance = 0.0f;
 // Types and helpers local to this file.
 namespace
 {
-    unsigned int const RM_BONUS_LOOT_ALL_FACTIONS = 0xffffffff;
+    const unsigned int RM_BONUS_LOOT_ALL_FACTIONS = 0xffffffff;
 
     struct RmBonusLootCandidate
     {
-        RmBonusLootEntry const* Record;
+        const RmBonusLootEntry* Record;
         float Weight;
     };
 
@@ -45,8 +45,8 @@ namespace
     {
         if (it == g_RmBonusLoot.end())
             return;
-        std::vector<RmBonusLootEntry> const& records = it->second;
-        for (RmBonusLootEntry const& record : records)
+        const std::vector<RmBonusLootEntry>& records = it->second;
+        for (const RmBonusLootEntry& record : records)
         {
             if (!((record.DifficultyMin < difficulty || record.DifficultyMin == difficulty) &&
                 (difficulty < record.DifficultyMax || difficulty == record.DifficultyMax)))
@@ -159,9 +159,9 @@ void __cdecl LoadRmLootInfo(INIReader* reader)
 
 // The entries for "all" and those of the faction are drawn from together.
 // Retail: 0x06f564d0
-RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float difficulty)
+const RmBonusLootEntry* __cdecl PickRmBonusLoot(unsigned int faction, float difficulty)
 {
-    RmBonusLootEntry const* picked = nullptr;
+    const RmBonusLootEntry* picked = nullptr;
     std::vector<RmBonusLootCandidate> candidates;
 
     std::map<unsigned int, std::vector<RmBonusLootEntry>>::iterator allIt =
@@ -175,20 +175,20 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float diff
         return picked;
 
     double sum = 0.0;
-    for (RmBonusLootCandidate const& candidate : candidates)
+    for (const RmBonusLootCandidate& candidate : candidates)
     {
         sum = sum + candidate.Weight;
     }
-    float const total = (float)sum;
+    const float total = (float)sum;
 
     // Null when all the weights are 0.
     if (sum == 0.0)
         return picked;
 
-    float const target = (float)(
+    const float target = (float)(
         (double)std::rand() * 3.0517578125e-05 * total);
     double accumulated = 0.0;
-    for (RmBonusLootCandidate const& candidate : candidates)
+    for (const RmBonusLootCandidate& candidate : candidates)
     {
         accumulated = accumulated + candidate.Weight;
         if (target < accumulated || target == accumulated)
@@ -276,7 +276,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
                 entry.ZoneTypeMask = 0;
                 for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
                 {
-                    char const* value = reader->GetValueString(index);
+                    const char* value = reader->GetValueString(index);
                     if (_stricmp(value, "rock") == 0)
                         entry.ZoneTypeMask |= Universe::ZONE_PROP_ROCK;
                     else if (_stricmp(value, "debris") == 0)
@@ -291,7 +291,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             }
             else if (reader->IsValue("pilot_choices"))
             {
-                int const choices = reader->GetValueInt(0);
+                const int choices = reader->GetValueInt(0);
                 entry.PilotChoices = std::clamp(choices, 1, RM_SOLAR_PILOT_COUNT);
                 if (entry.PilotChoices != choices)
                 {

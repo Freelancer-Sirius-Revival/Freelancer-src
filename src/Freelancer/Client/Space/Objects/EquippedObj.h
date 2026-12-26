@@ -42,43 +42,43 @@ public:
     void Update(float dt) override;
     LodResult PickLOD(CSpaceCamera* camera, LodResult cached) override;
     void PreSubmitDraw() override;
-    LodResult SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform, void* extra) override;
-    void ApplyDamageList(DamageList const& damage) override;
-    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                               CClientGameobj const* other, void const* otherSubObjID) override;
-    void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                       CClientGameobj const* munition) override;
+    LodResult SubmitDraw(CSpaceCamera* camera, LodResult cached, const Transform* xform, void* extra) override;
+    void ApplyDamageList(const DamageList& damage) override;
+    void OnSurfaceCollisionHit(const ClientCollisionRecord* contact, const void* subObjID,
+                               const CClientGameobj* other, const void* otherSubObjID) override;
+    void OnMunitionHit(const ClientCollisionRecord* contact, const void* subObjID,
+                       const CClientGameobj* munition) override;
     void SetSubTarget(unsigned short subObj, unsigned targetID, unsigned short targetSubObj) override;
 
     // Aims the gun subObj (SUBOBJ_ID_NONE: the object itself) at the target stored in
     // m_SubTargets.
     void ApplySubTarget(unsigned short subObj);
-    void Explode(Vector const* pos) override;
+    void Explode(const Vector* pos) override;
 
     // Lights a fuse at subObjID. When the same fuse burns already, it gets one more ignition,
     // otherwise a copy of the archetype is added. lifetime -1 keeps the lifetime of the
     // archetype. False for an unknown fuse.
-    virtual bool LightFuse(unsigned sourceID, IDString const* fuseID, unsigned short subObjID,
+    virtual bool LightFuse(unsigned sourceID, const IDString* fuseID, unsigned short subObjID,
                          float atT, float lifetime);
     // False when no such fuse burns.
-    virtual bool UnLightFuse(IDString const* fuseID, unsigned short subObjID, float atT);
+    virtual bool UnLightFuse(const IDString* fuseID, unsigned short subObjID, float atT);
     // True while a fuse burns that kills the object at its end.
     virtual bool IsDeathFuseBurning() const;
-    virtual bool HandleEquipMsg(SpaceCommand const* command);
+    virtual bool HandleEquipMsg(const SpaceCommand* command);
 
     // Turns a part that came off into debris. Its effects move to the debris, and the explosion
     // (null for none) starts on it.
-    void SpawnPartDebris(CObject* partObject, IDString const* debrisType,
-                         IDString const* explosion);
+    void SpawnPartDebris(CObject* partObject, const IDString* debrisType,
+                         const IDString* explosion);
 
-    int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
+    int FireWeapons(const unsigned short* equipIDs, unsigned count, const Vector* targetPos,
                 int sourceClient) override;
-    int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
+    int TractorAll(const unsigned short* equipID, const std::vector<IObjRW*>& targets,
                 int sourceClient) override;
-    int TractorSingle(unsigned short const* equipID, IObjRW const* target, int sourceClient) override;
-    int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
+    int TractorSingle(const unsigned short* equipID, const IObjRW* target, int sourceClient) override;
+    int SetGunTarget(const unsigned short* equipID, IObjRW* target, unsigned short subTarget,
                 int sourceClient) override;
-    int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) override;
+    int ToggleItem(const unsigned short* equipID, bool activate, int sourceClient) override;
     int UseItem(unsigned short equipID, unsigned count, int sourceClient) override;
 
     // Null when the equipment has no effect.
@@ -111,12 +111,12 @@ public:
     void ShipLeadAimFire();
 
     // Handles the equipment commands, USER_SET_TARGET and USER_FIRE_FORWARD.
-    bool ShipHandleEquipUpdate(SpaceCommand const* command);
+    bool ShipHandleEquipUpdate(const SpaceCommand* command);
 
 protected:
-    static unsigned HostObjectID(CClientEquippedObj const* host);
-    static unsigned TargetObjectID(IObjRW const* target);
-    static void InvokeServerSetTarget(SetTargetInfo const& info);
+    static unsigned HostObjectID(const CClientEquippedObj* host);
+    static unsigned TargetObjectID(const IObjRW* target);
+    static void InvokeServerSetTarget(const SetTargetInfo& info);
 };
 
 // Null for an object that cannot have equipment.

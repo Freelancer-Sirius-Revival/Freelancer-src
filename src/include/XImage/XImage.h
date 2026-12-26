@@ -55,7 +55,7 @@ struct IBigImage2 : IDAComponent
     // The caller gets no reference to the texture. outRect is the size of the whole image.
     virtual Genresult DACOM_API GetTile(int index, RpTextureHandle** outHandle, RECT* outRect) = 0;
     // Replaces the pixels. The size must be that of the image; pitch is in bytes.
-    virtual Genresult DACOM_API SetFromBuffer(const void* pixels, unsigned long const* format,
+    virtual Genresult DACOM_API SetFromBuffer(const void* pixels, const unsigned long* format,
                                               unsigned long width, unsigned long height,
                                               unsigned long pitch) = 0; // -2 on bad parameters
 };

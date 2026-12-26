@@ -35,10 +35,10 @@ struct DebrisArch
 // quiet).
 bool ReadDebrisArch(INIReader* reader, bool quiet);
 // Returns how many archetypes were added.
-int LoadDebrisArchFile(char const* path, bool quiet);
+int LoadDebrisArchFile(const char* path, bool quiet);
 void ShutdownDebrisArchDB();
 // Null for an unknown nickname.
-DebrisArch* FindDebrisArch(IDString const* nickname);
+DebrisArch* FindDebrisArch(const IDString* nickname);
 DebrisArch* GetDefaultDebrisArch();
 
 class CClientDebrisGameobj : public CClientGameobj
@@ -50,13 +50,13 @@ public:
     int GetType(Uint& outType) const override;
 
     void Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned const& id) override;
+    bool Find(const unsigned& id) override;
     // At the end of the lifetime the debris explodes or vanishes.
     void Update(float dt) override;
     LodResult PickLOD(CSpaceCamera* camera, LodResult cached) override;
-    void Explode(Vector const* pos) override;
+    void Explode(const Vector* pos) override;
 
-    void Init(DebrisArch const* arch);
+    void Init(const DebrisArch* arch);
 
 private:
     // m_WatchListed holds the low byte of this value for the contact lists of the HUD.
@@ -71,8 +71,8 @@ private:
 
 // For an object that exists: a part that came off or a piece of an explosion. The debris takes
 // the object over.
-CClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* object, DebrisArch const* arch);
+CClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* object, const DebrisArch* arch);
 // Creates the object from a simple archetype, with its own physics body.
 CClientDebrisGameobj* CreateDebrisGameobjFromArch(Archetype::CRootArchetype* arch,
-                                                  DebrisArch const* debrisArch,
-                                                  Vector const* pos);
+                                                  const DebrisArch* debrisArch,
+                                                  const Vector* pos);

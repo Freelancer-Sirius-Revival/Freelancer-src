@@ -12,11 +12,11 @@
 // Constants local to this file.
 namespace
 {
-    UINT const UTF16_CODE_PAGE = 1200;
+    const UINT UTF16_CODE_PAGE = 1200;
 } // namespace
 
 // Retail: 0x00409800
-int GetRichEditText(HWND window, wchar_t const* buf, int bufBytes)
+int GetRichEditText(HWND window, const wchar_t* buf, int bufBytes)
 {
     GETTEXTEX request;
     request.cb = bufBytes;

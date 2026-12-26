@@ -182,7 +182,7 @@ The [dealer package](#/guide/engine-and-light-upgrades) `le_package` has the sam
 [[CAttachedEquip::Connect]] joins the item's `HP_child` hardpoint (`HPConnect` for guns) to the ship's hardpoint and selects the collision body by the ship's `.sur`.
 
 :::excerpt CAttachedEquip::Connect
-from: unsigned long const hpCRC
+from: const unsigned long hpCRC
 to: m_Attachment = new CPhysAttachment\(\);
 caption: If the parent surface lists the hardpoint, the attached item shares the parent's collision body.
 :::

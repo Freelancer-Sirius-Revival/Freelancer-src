@@ -300,7 +300,7 @@ namespace AlchemyImpl
         // in the batch list has begun.
         virtual Genresult DACOM_API FillBatchedGeometry() = 0;
         virtual Genresult DACOM_API AssociateField(IDAComponent* field) = 0;
-        virtual Genresult DACOM_API RemoveField(IDAComponent const* field) = 0;
+        virtual Genresult DACOM_API RemoveField(const IDAComponent* field) = 0;
         // Appearances: begins every associated field. The emitter calls it before it spawns
         // particles, and EndFields after that.
         virtual Genresult DACOM_API BeginFields() = 0;

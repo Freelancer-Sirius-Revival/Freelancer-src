@@ -30,7 +30,7 @@ extern float g_RmBonusLootDropChance;
 void __cdecl LoadRmLootInfo(INIReader* reader);
 void __cdecl LoadRmBonusLootSection(INIReader* reader);
 float __cdecl GetRmBonusLootDropChance();
-RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float difficulty);
+const RmBonusLootEntry* __cdecl PickRmBonusLoot(unsigned int faction, float difficulty);
 
 enum RmSolarType
 {

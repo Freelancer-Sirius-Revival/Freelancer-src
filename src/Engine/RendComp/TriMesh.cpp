@@ -266,7 +266,7 @@ public:
         context.VertexListing = &lock.Listing;
         for (size_t index = 0; index < arch->GetGroups().size(); ++index)
         {
-            TriMeshGroup const* group = arch->GetGroups()[index];
+            const TriMeshGroup* group = arch->GetGroups()[index];
             if (group->Vertices != group->SharedVertices)
                 context.VertexListing = nullptr;
             context.SourceVertices = group->Vertices;

@@ -10,7 +10,7 @@
 
 struct CDeathCamera : CGameCamera
 {
-    void Attach(IObjRW const* object) override;
+    void Attach(const IObjRW* object) override;
     bool IsFinished() const override;
     void Update(float deltaSeconds) override;
 

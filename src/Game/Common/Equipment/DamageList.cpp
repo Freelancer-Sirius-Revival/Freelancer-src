@@ -21,7 +21,7 @@ DamageEntry::DamageEntry()
 }
 
 // Retail: 0x062bbb20
-bool DamageEntry::operator==(DamageEntry const& other) const
+bool DamageEntry::operator==(const DamageEntry& other) const
 {
     return SubObjID == other.SubObjID
         && HitPts == other.HitPts
@@ -29,19 +29,19 @@ bool DamageEntry::operator==(DamageEntry const& other) const
 }
 
 // Retail: 0x062bbb50
-bool DamageEntry::operator!=(DamageEntry const& other) const
+bool DamageEntry::operator!=(const DamageEntry& other) const
 {
     return !(*this == other);
 }
 
 // Retail: 0x062bbb90
-bool DamageEntry::operator<(DamageEntry const& other) const
+bool DamageEntry::operator<(const DamageEntry& other) const
 {
     return SubObjID < other.SubObjID;
 }
 
 // Retail: 0x062bbbb0
-bool DamageEntry::operator>(DamageEntry const& other) const
+bool DamageEntry::operator>(const DamageEntry& other) const
 {
     return other < *this;
 }
@@ -93,7 +93,7 @@ void DamageList::AddDamageEntry(unsigned short subObjID, float hitPts, DamageEnt
 // Retail: 0x062bbbd0
 float DamageList::GetHitPtsLeft(unsigned short subObjID) const
 {
-    for (DamageEntry const& entry : Entries)
+    for (const DamageEntry& entry : Entries)
     {
         if (entry.SubObjID == subObjID)
             return entry.HitPts;
@@ -153,7 +153,7 @@ bool DamageList::IsInflictorAPlayer() const
 }
 
 // Retail: 0x062bbce0
-char const* DamageList::DmgCauseToString(DamageCause value)
+const char* DamageList::DmgCauseToString(DamageCause value)
 {
     switch (value)
     {

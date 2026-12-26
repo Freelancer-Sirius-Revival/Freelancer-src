@@ -6,6 +6,6 @@
 
 #include "Server/Controller.h"
 
-void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* request);
+void HandleTradelaneRequest(const pub::Controller::TradelaneRequestMessage* request);
 
-void HandleTradelaneRelease(pub::Controller::ShipRequestMessage const* release);
+void HandleTradelaneRelease(const pub::Controller::ShipRequestMessage* release);

@@ -110,7 +110,7 @@ public:
     Genresult DACOM_API GetSubCount(int id, int* out) override;
     Genresult DACOM_API EnumTexture(int id, int index, void** outRecord) override;
     Genresult DACOM_API AddSubTexture(int groupID, void* record) override;
-    Genresult DACOM_API RemoveSubTexture(int groupID, void const* record) override;
+    Genresult DACOM_API RemoveSubTexture(int groupID, const void* record) override;
     Genresult DACOM_API PickGPUFormat(const unsigned long* src, unsigned long* outID) override;
     Genresult DACOM_API AllocateNewTextureID(int* outID) override;
 

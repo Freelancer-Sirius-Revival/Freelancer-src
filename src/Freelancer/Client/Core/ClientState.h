@@ -30,7 +30,7 @@ extern CharacterID g_LoadGameCharacterID;
 // Entered instead of the state that Update returns.
 extern ClientState g_PendingClientStateID;
 // Queues LOAD_GAME. Does nothing for an empty charID.
-void QueueLoadGameCharacter(CharacterID const* charID, bool skipAutosave);
+void QueueLoadGameCharacter(const CharacterID* charID, bool skipAutosave);
 // The queued state, which is cleared, or else stateID.
 ClientState ConsumePendingClientState(ClientState stateID);
 

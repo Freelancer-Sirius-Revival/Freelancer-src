@@ -104,7 +104,7 @@ CRemoteServerImpl g_Server;
 class CRemoteServerConnection final : public CDPClient
 {
 public:
-    void OnReceive(unsigned char const* data, unsigned long size) override;
+    void OnReceive(const unsigned char* data, unsigned long size) override;
     void OnConnect(long result) override;
     void OnDisconnect() override;
 };
@@ -229,7 +229,7 @@ void CRemoteServerImpl::DecodeReceivedPackets(const unsigned char* data, unsigne
 }
 
 // Retail: 0x06bd98a0
-void CRemoteServerConnection::OnReceive(unsigned char const* data, unsigned long size)
+void CRemoteServerConnection::OnReceive(const unsigned char* data, unsigned long size)
 {
     if (data != nullptr)
     {

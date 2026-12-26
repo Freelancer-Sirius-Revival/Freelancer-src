@@ -20,7 +20,7 @@ struct ChatBackground
     ~ChatBackground();
 
     // width and height are fractions of the screen. False without a texture.
-    bool Draw(Transform const* placement, float width, float height);
+    bool Draw(const Transform* placement, float width, float height);
 
     std::string Name;               // the name of the texture
     bool Loaded;
@@ -30,8 +30,8 @@ struct ChatBackground
     float TileHeight;
 
 private:
-    ChatBackground(ChatBackground const&) = delete;
-    ChatBackground& operator=(ChatBackground const&) = delete;
+    ChatBackground(const ChatBackground&) = delete;
+    ChatBackground& operator=(const ChatBackground&) = delete;
 };
 
 class CChatTextInputDisplay : public CRichTextEditWin  // retail: ChatTextInputDisplay
@@ -43,14 +43,14 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    bool OnKeyDown(HUDCmdRecord const* record) override;
+    bool OnKeyDown(const HUDCmdRecord* record) override;
     // While the line is active, USER_PAUSE closes it first.
     void OnActivated() override;
     void OnDeactivating() override;
     bool OnEvent(unsigned msgID) override;
 
     // Changes the prefix, the text style and the colour of the frame, but not g_ChatInputTarget.
-    void SetTarget(ChatID const& id);
+    void SetTarget(const ChatID& id);
     void NextTarget();
     void PrevTarget();
 
@@ -78,6 +78,6 @@ private:
     RenderDisplayList m_PrefixUniverse;
 
 private:
-    CChatTextInputDisplay(CChatTextInputDisplay const&) = delete;
-    CChatTextInputDisplay& operator=(CChatTextInputDisplay const&) = delete;
+    CChatTextInputDisplay(const CChatTextInputDisplay&) = delete;
+    CChatTextInputDisplay& operator=(const CChatTextInputDisplay&) = delete;
 };

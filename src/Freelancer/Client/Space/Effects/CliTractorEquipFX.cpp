@@ -17,8 +17,8 @@
 // Constants local to this file.
 namespace
 {
-    unsigned const TRACTOR_FAILURE_VOICE_ID = CreateID("nnv_tractor_failure");
-    unsigned const TARGET_OUT_OF_RANGE_VOICE_ID = CreateID("target_out_of_range");
+    const unsigned TRACTOR_FAILURE_VOICE_ID = CreateID("nnv_tractor_failure");
+    const unsigned TARGET_OUT_OF_RANGE_VOICE_ID = CreateID("target_out_of_range");
 } // namespace
 
 // Retail: 0x0052f540
@@ -27,16 +27,16 @@ CCliTractorEquipFX::CCliTractorEquipFX(CEquip* equip, CClientGameobj* host)
     , m_OperatingEffect(nullptr)
     , m_CompleteSound(nullptr)
 {
-    Archetype::CCliTractorArchetype const* const comp = static_cast<Archetype::CCliTractorArchetype const*>(
+    const Archetype::CCliTractorArchetype* const comp = static_cast<const Archetype::CCliTractorArchetype*>(
         m_Equip != nullptr ? m_Equip->EquipArch()->Companion : nullptr);
-    IDString const* const operating = &comp->GetOperatingEffect();
+    const IDString* const operating = &comp->GetOperatingEffect();
     if (!operating->IsEmpty())
     {
         m_OperatingEffect = FindEffectArch(&operating->ID);
         if (m_OperatingEffect != nullptr)
             m_OperatingEffect->AddRef();
     }
-    IDString const* const complete = &comp->GetCompleteSound();
+    const IDString* const complete = &comp->GetCompleteSound();
     if (!complete->IsEmpty())
     {
         m_CompleteSound = LookupClientSoundArch(complete);
@@ -58,7 +58,7 @@ CCliTractorEquipFX::~CCliTractorEquipFX()
 bool CCliTractorEquipFX::StartBeam()
 {
     CCliTractorBeam* const beam = new CCliTractorBeam();
-    bool const ok = beam->Init(this);
+    const bool ok = beam->Init(this);
     if (ok)
     {
         EffectCompanion local = {nullptr, nullptr, beam, nullptr};
@@ -79,10 +79,10 @@ void CCliTractorEquipFX::DropLoot(unsigned lootID, int units)
     if (m_Equip == nullptr || m_Equip->IsDestroyed())
         return;
     CETractor* const tractor = static_cast<CETractor*>(m_Equip);
-    TractorArm const* const arm = tractor->GetTractorArm(lootID);
+    const TractorArm* const arm = tractor->GetTractorArm(lootID);
     if (arm == nullptr)
         return;
-    CLoot const* const loot = arm->GetTarget();
+    const CLoot* const loot = arm->GetTarget();
     if (loot != nullptr && (int)loot->GetUnits() - units > 0)
         return;
     // In single player only for the player's ship.
@@ -106,7 +106,7 @@ void CCliTractorEquipFX::Notify(Event code, void* param)
         {
             Transform identity;
             TransformSetIdentity(identity);
-            long const index = m_Host->GetIndex();
+            const long index = m_Host->GetIndex();
             CliCreateEffectOneShot(m_OperatingEffect, m_Host, (int)index, &identity,
                                    &m_OperatingCompanion);
         }
@@ -114,7 +114,7 @@ void CCliTractorEquipFX::Notify(Event code, void* param)
     case EQUIP_DEACTIVATING:
     {
         // At the place of the tractor.
-        Vector const source = static_cast<CETractor*>(m_Equip)->GetSourcePos();
+        const Vector source = static_cast<CETractor*>(m_Equip)->GetSourcePos();
         SoundPlayKey key = {};
         key.Flags = MakeSoundKeyFlags(0, 1, 0);
         key.Position = source;
@@ -126,12 +126,12 @@ void CCliTractorEquipFX::Notify(Event code, void* param)
     case TRACTOR_TARGET_REJECTED:
     {
         // The player hears it only when no other arm is working.
-        CETractor const* const tractor = static_cast<CETractor*>(m_Equip);
+        const CETractor* const tractor = static_cast<CETractor*>(m_Equip);
         if (static_cast<IObjRW*>(m_Host) != GetPlayerObjRW())
             break;
         if (tractor->CountActiveArms() != 0)
             break;
-        int const failure = *static_cast<int const*>(param);
+        const int failure = *static_cast<const int*>(param);
         if (failure == TRACTOR_OUT_OF_RANGE)
             NNVoiceEnqueue(TARGET_OUT_OF_RANGE_VOICE_ID, false);
         else if (failure > TRACTOR_OUT_OF_RANGE && failure <= TRACTOR_AMMO_FULL)
@@ -141,12 +141,12 @@ void CCliTractorEquipFX::Notify(Event code, void* param)
     case TRACTOR_ARM_FAILED:
     {
         // The arm that failed still counts as active.
-        CETractor const* const tractor = static_cast<CETractor*>(m_Equip);
+        const CETractor* const tractor = static_cast<CETractor*>(m_Equip);
         if (static_cast<IObjRW*>(m_Host) != GetPlayerObjRW())
             break;
         if (tractor->CountActiveArms() != 1)
             break;
-        int const failure = (int)static_cast<TractorArm const*>(param)->ErrorCode;
+        const int failure = (int)static_cast<const TractorArm*>(param)->ErrorCode;
         if (failure == TRACTOR_OUT_OF_RANGE)
             NNVoiceEnqueue(TARGET_OUT_OF_RANGE_VOICE_ID, false);
         else if (failure > TRACTOR_OUT_OF_RANGE && failure <= TRACTOR_AMMO_FULL)

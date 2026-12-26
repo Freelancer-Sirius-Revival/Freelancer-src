@@ -57,7 +57,7 @@ struct PatrolPath
                 CSystemInfo* system);
 
     // Adds the object to all points it is near. False when there is none.
-    bool RegisterObject(unsigned int objectID, Vector const& position);
+    bool RegisterObject(unsigned int objectID, const Vector& position);
     // The objects near the points first to last whose type has a bit of typeMask. -1 stands for
     // the first and the last point of the path. first can be greater than last.
     void FindObjectsInRange(std::vector<PatrolPathObject>* out, int first, int last,
@@ -71,5 +71,5 @@ struct PatrolPath
 
 private:
     // Sets Points and Loop. steps are the zones in the order of the path.
-    void BuildPoints(std::vector<ZonePathLabel*> const& steps);
+    void BuildPoints(const std::vector<ZonePathLabel*>& steps);
 };

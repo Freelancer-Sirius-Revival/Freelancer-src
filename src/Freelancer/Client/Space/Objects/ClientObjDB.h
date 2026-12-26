@@ -38,12 +38,12 @@ void ClientObjDB_UpdateAll(float dt);
 // Deletes the objects that are dead.
 void ClientObjDB_Reap();
 
-CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj);
+CClientGameobj* ClientObjDB_FindByCObject(const CObject* obj);
 
 void ClientObjDB_FreeSpatial();
 // Called when the client leaves a system. Deletes all objects that are not in keep (null keeps
 // none).
-void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep);
+void ClientObjDB_ClearExcept(const std::list<CClientGameobj*>* keep);
 // Fills the partition after the load of a system.
 void ClientObjDB_RebuildSpatial();
 
@@ -52,7 +52,7 @@ CClientGameobj* ClientObjDB_GetKindHead(ClientGameobjKind kind);
 // Walk over the large solars. *it is the position. Null at the end.
 CClientGameobj* ClientObjDB_LargeSolarFirst(size_t* it);
 CClientGameobj* ClientObjDB_LargeSolarNext(size_t* it);
-bool ClientObjDB_IsLargeSolar(CClientGameobj const* go);
+bool ClientObjDB_IsLargeSolar(const CClientGameobj* go);
 void ClientObjDB_MoveBeams(float dt);
 // Both objects of a collision hear of it.
 void ClientObjDB_ProcessCollisions();

@@ -146,7 +146,7 @@ Genresult DACOM_API CScriptCamObjectTransform::SetOrientation(const Matrix* /*Or
 // Retail: 0x0051e250
 Genresult DACOM_API CScriptCamObjectTransform::GetPosition(Vector* outPosition3)
 {
-    IObjRW const* const object = WatchedObject(m_Watched);
+    const IObjRW* const object = WatchedObject(m_Watched);
     if (object != nullptr)
     {
         const Vector& world = object->GetPosition();
@@ -162,7 +162,7 @@ Genresult DACOM_API CScriptCamObjectTransform::GetPosition(Vector* outPosition3)
 // Retail: 0x0051e2e0
 Genresult DACOM_API CScriptCamObjectTransform::GetOrientation(Matrix* outOrientation9)
 {
-    IObjRW const* const object = WatchedObject(m_Watched);
+    const IObjRW* const object = WatchedObject(m_Watched);
     if (object != nullptr)
     {
         const Transform& world = object->GetTransform();
@@ -191,11 +191,11 @@ CScriptCamera::~CScriptCamera()
 
 // Replace the script and target while retaining the starting transform if none is supplied.
 // Retail: 0x0051e3b0
-void CScriptCamera::Setup(const char* scriptName, IObjRW const* object, const Transform* transform)
+void CScriptCamera::Setup(const char* scriptName, const IObjRW* object, const Transform* transform)
 {
     TearDownScript();
 
-    CWatchable const* const target = object;
+    const CWatchable* const target = object;
 
     if (target != m_ObjectTransform.GetWatched().Target())
         m_ObjectTransform.GetWatched().Set(target);
@@ -238,7 +238,7 @@ bool CScriptCamera::IsFinished() const
 
 // Bind the view and watched object before starting playback and requesting cinematic mode.
 // Retail: 0x0051e4c0
-bool CScriptCamera::Activate(int const* viewRect4)
+bool CScriptCamera::Activate(const int* viewRect4)
 {
     ICOManager* const manager = DALib::g_Dacom;
 
@@ -341,7 +341,7 @@ void CScriptCamera::Update(float deltaSeconds)
 }
 
 // Retail: 0x0051e070
-char const* CScriptCamera::GetName() const
+const char* CScriptCamera::GetName() const
 {
     return ScriptCameraName();
 }

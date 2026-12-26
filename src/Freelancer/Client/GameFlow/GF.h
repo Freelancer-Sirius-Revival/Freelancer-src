@@ -56,7 +56,7 @@ void ResetGameflowRoomLetterbox();
 void ResetHotspotTracking();
 // Forgets the hotspot under the mouse without telling it.
 void ClearHoveredHotspot();
-void ClearHoveredHotspotIf(CHotspot const* hotspot);
+void ClearHoveredHotspotIf(const CHotspot* hotspot);
 // The hotspot under the mouse gets HOTSPOT_EVENT_LEAVE.
 void ReleaseHoveredHotspot();
 // While the input is locked, hotspots do not react to the mouse.

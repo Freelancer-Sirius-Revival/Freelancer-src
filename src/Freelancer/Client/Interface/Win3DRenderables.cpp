@@ -50,10 +50,10 @@ namespace
         int State;
         int Value;
     };
-    ImmedStatePair const IMMED_RS_ON[] = {
+    const ImmedStatePair IMMED_RS_ON[] = {
         {D3DRS_COLORVERTEX, TRUE}, {D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1}, {0, 0}};
-    ImmedStatePair const IMMED_RS_OFF[] = {{D3DRS_COLORVERTEX, FALSE}, {0, 0}};
-    ImmedStatePair const IMMED_TSS[] = {
+    const ImmedStatePair IMMED_RS_OFF[] = {{D3DRS_COLORVERTEX, FALSE}, {0, 0}};
+    const ImmedStatePair IMMED_TSS[] = {
         {D3DTSS_COLOROP, D3DTOP_DISABLE}, {D3DTSS_COLORARG1, D3DTA_TEXTURE},
         {D3DTSS_COLORARG2, D3DTA_CURRENT}, {D3DTSS_ALPHAOP, D3DTOP_DISABLE},
         {D3DTSS_ALPHAARG1, D3DTA_TEXTURE}, {D3DTSS_ALPHAARG2, D3DTA_CURRENT}, {0, 0}};
@@ -97,22 +97,22 @@ void ImmedBatcher::Flush()
     RpVertexSrcDesc desc;
     memset(&desc, 0, sizeof(desc));
     desc.Flags = RP_VERTEX_SRC_INTERLEAVED;
-    desc.Position.Base = reinterpret_cast<unsigned char const*>(m_Vertices.data());
+    desc.Position.Base = reinterpret_cast<const unsigned char*>(m_Vertices.data());
     desc.Position.ByteSize = 3 * sizeof(float);
     desc.Position.Stride = sizeof(ImmedVertex);
-    desc.Diffuse.Base = reinterpret_cast<unsigned char const*>(&m_Vertices.data()->Color);
+    desc.Diffuse.Base = reinterpret_cast<const unsigned char*>(&m_Vertices.data()->Color);
     desc.Diffuse.ByteSize = sizeof(ImmedVertex::Color);
     desc.Diffuse.Stride = sizeof(ImmedVertex);
     desc.SrcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
     desc.SrcCount = (unsigned int)m_Vertices.size();
 
-    for (ImmedStatePair const* pair = IMMED_RS_ON; pair->State != 0; ++pair)
+    for (const ImmedStatePair* pair = IMMED_RS_ON; pair->State != 0; ++pair)
         DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->State, pair->Value);
     {
-        SavedRenderState const lighting(DALib::g_Pipeline, D3DRS_LIGHTING, FALSE);
-        for (ImmedStatePair const* pair = IMMED_TSS; pair->State != 0; ++pair)
+        const SavedRenderState lighting(DALib::g_Pipeline, D3DRS_LIGHTING, FALSE);
+        for (const ImmedStatePair* pair = IMMED_TSS; pair->State != 0; ++pair)
             DALib::g_Pipeline->SetTextureStageState(0, pair->State, pair->Value);
-        for (ImmedStatePair const* pair = IMMED_TSS; pair->State != 0; ++pair)
+        for (const ImmedStatePair* pair = IMMED_TSS; pair->State != 0; ++pair)
             DALib::g_Pipeline->SetTextureStageState(1, pair->State, pair->Value);
 
         unsigned int vbOffset = 0;
@@ -130,7 +130,7 @@ void ImmedBatcher::Flush()
                                          (unsigned int)m_Indices.size());
         }
 
-        for (ImmedStatePair const* pair = IMMED_RS_OFF; pair->State != 0; ++pair)
+        for (const ImmedStatePair* pair = IMMED_RS_OFF; pair->State != 0; ++pair)
             DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->State, pair->Value);
         if (m_Ortho)
             Win3DApplyCamera(AsCamera(winCamera));
@@ -193,7 +193,7 @@ void Win3DImmedBatchFlushAll()
 }
 
 // Retail: 0x005a2a40
-void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color,
+void ImmedBatcher::AddLine(const Vector* a, const Vector* b, unsigned long color,
                             unsigned long edgeColor, float width)
 {
     if ((int)m_Indices.size() + LINE_INDEX_COUNT >= IMMED_INDEX_CAPACITY ||
@@ -203,12 +203,12 @@ void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color
         Win3DImmedBatchReset();
     }
 
-    int const base = (int)m_Vertices.size();
-    for (int const point : {0, 1, 2, 2, 3, 1, 4, 5, 6, 6, 7, 5})
+    const int base = (int)m_Vertices.size();
+    for (const int point : {0, 1, 2, 2, 3, 1, 4, 5, 6, 6, 7, 5})
         m_Indices.push_back((unsigned short)(base + point));
 
-    Vector const side = Normalize({b->y - a->y, a->x - b->x, 0.0f}) * width;
-    Vector const edges[4] = {*a + side, *b + side, *a - side, *b - side};
+    const Vector side = Normalize({b->y - a->y, a->x - b->x, 0.0f}) * width;
+    const Vector edges[4] = {*a + side, *b + side, *a - side, *b - side};
 
     ImmedVertex vertices[LINE_VERTEX_COUNT];
     vertices[0] = {a->x, a->y, a->z, color};
@@ -238,7 +238,7 @@ void Win3DImmedBatchDestroyAll()
 }
 
 // Retail: 0x005a2940
-void Win3DImmedDrawLine(Vector const* a, Vector const* b, unsigned long color,
+void Win3DImmedDrawLine(const Vector* a, const Vector* b, unsigned long color,
                         unsigned long edgeColor, float width)
 {
     g_ImmedBatchB.AddLine(a, b, color, edgeColor, width);

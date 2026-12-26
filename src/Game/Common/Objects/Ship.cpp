@@ -162,7 +162,7 @@ AnimScriptRef::~AnimScriptRef()
     Release();
 }
 
-bool AnimScriptRef::Open(CObject const& object, char const* animName)
+bool AnimScriptRef::Open(const CObject& object, const char* animName)
 {
     Index = DALib::g_Anim->PlayScript(AsOpaqueDword(object.GetArchetype()->GetScriptIndex()), object.GetIndex(),
                                       animName, nullptr, nullptr);
@@ -202,7 +202,7 @@ CShip::~CShip()
 
 // Collisions are off at first.
 // Retail: 0x062b2850
-void CShip::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
+void CShip::InitPhysics(const Vector& velocity, const Vector& angularVelocity)
 {
     PhySys::CreateParms phy;
     _itoa((int)GetID(), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
@@ -231,7 +231,7 @@ void CShip::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 }
 
 // Retail: 0x062b2690
-void CShip::Init(CreateParms const& parms)
+void CShip::Init(const CreateParms& parms)
 {
     CEqObj::Init(parms);
 
@@ -242,13 +242,13 @@ void CShip::Init(CreateParms const& parms)
     Universe::IBase* const base = Universe::GetBase(m_DockingBaseID);
     if (base != nullptr)
     {
-        Universe::ISystem const* const system = GetObjectDatabase()->GetZoneDB();
+        const Universe::ISystem* const system = GetObjectDatabase()->GetZoneDB();
         base->SetSystem(system->GetID());
     }
 
     EnableControllers();
 
-    Archetype::CShipArchetype const* const shipArch = Shiparch();
+    const Archetype::CShipArchetype* const shipArch = Shiparch();
     if (shipArch->BayDoorAnim.Value[0] != '\0')
         m_BayAnim.Open(*this, shipArch->BayDoorAnim.Value);
 
@@ -256,17 +256,17 @@ void CShip::Init(CreateParms const& parms)
     EquipTraverser gunWalk(EQUIP_TYPE_GUN);
     while (CEGun* gun = CEGun::Cast(GetEquipManager().Traverse(gunWalk)))
     {
-        Archetype::CProjectileArchetype const* const proj =
+        const Archetype::CProjectileArchetype* const proj =
             gun->ProjectileArch();
         if (!proj->RequiresAmmo)
             gun->Activate(true);
     }
 
     EquipTraverser powerWalk(EQUIP_TYPE_POWER);
-    while (CEquip const* power = GetEquipManager().Traverse(powerWalk))
+    while (const CEquip* power = GetEquipManager().Traverse(powerWalk))
     {
-        float const capacity = power->IsDestroyed()
-            ? 0.0f : static_cast<Archetype::CPowerArchetype const*>(power->EquipArch())->ThrustCapacity;
+        const float capacity = power->IsDestroyed()
+            ? 0.0f : static_cast<const Archetype::CPowerArchetype*>(power->EquipArch())->ThrustCapacity;
         m_MaxThrustPower = (float)((double)capacity + m_MaxThrustPower);
     }
     m_ThrustPower = m_MaxThrustPower;
@@ -283,16 +283,16 @@ void CShip::Init(CreateParms const& parms)
 }
 
 // Retail: 0x062b0c40
-CEquip* CShip::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype const* arch,
+CEquip* CShip::AllocEquip(unsigned short equipID, const Archetype::CEquipmentArchetype* arch,
                            bool missionFlag)
 {
-    int const classType = (int)arch->GetClassType();
+    const int classType = (int)arch->GetClassType();
     if (classType == Archetype::A_CLASS_ENGINE)
-        return new CEEngine(this, equipID, static_cast<Archetype::CEngineArchetype const*>(arch), missionFlag);
+        return new CEEngine(this, equipID, static_cast<const Archetype::CEngineArchetype*>(arch), missionFlag);
     if (classType == Archetype::A_CLASS_THRUSTER)
-        return new CEThruster(this, equipID, static_cast<Archetype::CThrusterArchetype const*>(arch), missionFlag);
+        return new CEThruster(this, equipID, static_cast<const Archetype::CThrusterArchetype*>(arch), missionFlag);
     if (classType == Archetype::A_CLASS_TRACTOR)
-        return new CETractor(this, equipID, static_cast<Archetype::CTractorArchetype const*>(arch), missionFlag);
+        return new CETractor(this, equipID, static_cast<const Archetype::CTractorArchetype*>(arch), missionFlag);
     return CEqObj::AllocEquip(equipID, arch, missionFlag);
 }
 
@@ -305,7 +305,7 @@ CEEngine* CShip::GetEngine() const
 // Retail: 0x062b1760
 bool CShip::IsCruiseActive() const
 {
-    CEEngine const* const engine = GetEngine();
+    const CEEngine* const engine = GetEngine();
     return engine != nullptr && engine->IsCruiseEngaged();
 }
 
@@ -325,7 +325,7 @@ unsigned CShip::GetName() const
 bool CShip::AnyThrustersOn() const
 {
     EquipTraverser walk(EQUIP_TYPE_THRUSTER);
-    while (CEquip const* equip = GetEquipManager().Traverse(walk))
+    while (const CEquip* equip = GetEquipManager().Traverse(walk))
     {
         if (equip->IsActive())
             return true;
@@ -336,10 +336,10 @@ bool CShip::AnyThrustersOn() const
 // Retail: 0x062b1480
 bool CShip::GetTgtLeadFirePos(Vector& outPos) const
 {
-    IObjRW const* const targetObj = m_Target.Get();
+    const IObjRW* const targetObj = m_Target.Get();
     if (targetObj != nullptr)
     {
-        IObjInspect const* const targetInspect = targetObj;
+        const IObjInspect* const targetInspect = targetObj;
         return GetTgtLeadFirePos(targetInspect, outPos);
     }
     return GetTgtLeadFirePos(nullptr, outPos);
@@ -364,7 +364,7 @@ void CShip::SetTarget(IObjRW* newTarget)
     if (m_Target.Get() == newTarget)
         return;
 
-    IObjRW const* const oldTarget = m_Target.Get();
+    const IObjRW* const oldTarget = m_Target.Get();
     if (oldTarget != nullptr)
     {
         CObject* const oldObj = const_cast<CObject*>(oldTarget->Cobject());
@@ -396,7 +396,7 @@ StrafeDir CShip::GetStrafeDir() const
 
 // Without the automatic turrets of an AI ship.
 // Retail: 0x062b14f0
-ShipGunStats const& CShip::GetGunStats() const
+const ShipGunStats& CShip::GetGunStats() const
 {
     if (m_GunStatsDirty == 0)
         return m_GunStats;
@@ -408,22 +408,22 @@ ShipGunStats const& CShip::GetGunStats() const
     m_GunStats.ActiveMissileCount = 0;
     m_GunStats.MaxActiveMissileRange = 0.0f;
 
-    bool const playerShip = m_IsPlayer != 0;
+    const bool playerShip = m_IsPlayer != 0;
     EquipTraverser walk(EQUIP_TYPE_GUN);
-    while (CEquip const* equip = GetEquipManager().Traverse(walk))
+    while (const CEquip* equip = GetEquipManager().Traverse(walk))
     {
         if (!equip->IsFunctioning())
             continue;
 
-        Archetype::CGunArchetype const* gunArch = static_cast<Archetype::CGunArchetype const*>(equip->EquipArch());
+        const Archetype::CGunArchetype* gunArch = static_cast<const Archetype::CGunArchetype*>(equip->EquipArch());
         if (!playerShip && gunArch->AutoTurret)
             continue;
 
-        CEGun const* const gun = static_cast<CEGun const*>(equip);
+        const CEGun* const gun = static_cast<const CEGun*>(equip);
         if (gun->MunitionArch()->Seeker == 0)
         {
             ++m_GunStats.ActiveGunCount;
-            float const range = gun->GetMunitionRange();
+            const float range = gun->GetMunitionRange();
             if (m_GunStats.MaxMunitionRange < range)
                 m_GunStats.MaxMunitionRange = range;
             m_GunStats.AvgMuzzleVelocity += gunArch->MuzzleVelocity;
@@ -431,7 +431,7 @@ ShipGunStats const& CShip::GetGunStats() const
         else
         {
             ++m_GunStats.ActiveMissileCount;
-            float const range = gun->GetMunitionRange();
+            const float range = gun->GetMunitionRange();
             if (m_GunStats.MaxActiveMissileRange < range)
                 m_GunStats.MaxActiveMissileRange = range;
         }
@@ -449,7 +449,7 @@ ShipGunStats const& CShip::GetGunStats() const
 // Retail: 0x062b14b0
 bool CShip::GetFarthestActiveGunRange(float& outRange) const
 {
-    ShipGunStats const& stats = GetGunStats();
+    const ShipGunStats& stats = GetGunStats();
     if (stats.ActiveGunCount != 0)
     {
         outRange = stats.MaxMunitionRange;
@@ -469,16 +469,16 @@ double CShip::GetCargoHoldRemaining() const
 {
     float used = 0.0f;
     EquipTraverser walk(HoldWalkMask());
-    while (CEquip const* equip = GetEquipManager().Traverse(walk))
+    while (const CEquip* equip = GetEquipManager().Traverse(walk))
     {
         if (equip->GetType() == EQUIP_TYPE_CARGO)
-            used = (float)((double)(static_cast<CECargo const*>(equip)->GetCount()) *
+            used = (float)((double)(static_cast<const CECargo*>(equip)->GetCount()) *
                                       equip->EquipArch()->Volume + used);
         else
             used = (float)((double)used + equip->EquipArch()->Volume);
     }
 
-    float const hold = Shiparch()->HoldSize;
+    const float hold = Shiparch()->HoldSize;
     if (used <= hold)
         return (double)hold - used;
     return 0.0f;
@@ -488,17 +488,17 @@ double CShip::GetCargoHoldRemaining() const
 namespace
 {
     // How many more items of the class the limit allows. Only the first stack counts.
-    int ItemCapacityRemaining(EquipManager const& equipment, Archetype::AClassType itemClass, int limit)
+    int ItemCapacityRemaining(const EquipManager& equipment, Archetype::AClassType itemClass, int limit)
     {
         if (limit == Archetype::CARGO_LIMIT_UNLIMITED)
             return limit;
 
         EquipTraverser walk(EQUIP_TYPE_CARGO);
-        while (CEquip const* const equip = equipment.Traverse(walk))
+        while (const CEquip* const equip = equipment.Traverse(walk))
         {
             if (equip->EquipArch()->GetClassType() != itemClass)
                 continue;
-            int const count = (int)static_cast<CECargo const*>(equip)->GetCount();
+            const int count = (int)static_cast<const CECargo*>(equip)->GetCount();
             return (count > limit) ? 0 : limit - count;
         }
         return limit;
@@ -518,7 +518,7 @@ int CShip::GetShieldBatteryCapacityRemaining() const
 }
 
 // Retail: 0x062b3210
-int CShip::GetAmmoCapacityRemaining(Archetype::CEquipmentArchetype const* arch) const
+int CShip::GetAmmoCapacityRemaining(const Archetype::CEquipmentArchetype* arch) const
 {
     return GetAmmoCapacityRemaining(arch->GetID());
 }
@@ -527,23 +527,23 @@ int CShip::GetAmmoCapacityRemaining(Archetype::CEquipmentArchetype const* arch) 
 // Retail: 0x062b3220
 int CShip::GetAmmoCapacityRemaining(unsigned equipArchID) const
 {
-    int const limit = g_MaxPlayerAmmo;
+    const int limit = g_MaxPlayerAmmo;
     if (equipArchID == 0)
         return -1;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
-    while (CEquip const* equip = GetEquipManager().Traverse(walk))
+    while (const CEquip* equip = GetEquipManager().Traverse(walk))
     {
         if (equip->EquipArch()->Nickname.ID != equipArchID)
             continue;
 
-        Archetype::AClassType const classType = equip->EquipArch()->GetClassType();
+        const Archetype::AClassType classType = equip->EquipArch()->GetClassType();
         if (classType != Archetype::A_CLASS_MUNITION &&
             classType != Archetype::A_CLASS_MINE &&
             classType != Archetype::A_CLASS_COUNTER_MEASURE)
             return -1;
 
-        int const count = (int)(static_cast<CECargo const*>(equip))->GetCount();
+        const int count = (int)(static_cast<const CECargo*>(equip))->GetCount();
         if (count > limit)
             return 0;
         return limit - count;
@@ -553,11 +553,11 @@ int CShip::GetAmmoCapacityRemaining(unsigned equipArchID) const
 
 // The space in the hold or the limit of the class, whichever is smaller.
 // Retail: 0x062b32e0
-int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch) const
+int CShip::GetSpaceForCargoType(const Archetype::CEquipmentArchetype* cargoArch) const
 {
     // An item without volume takes no space.
     int spaceForType = INT_MAX;
-    float const itemVolume = cargoArch->Volume;
+    const float itemVolume = cargoArch->Volume;
     if (itemVolume > 0.0f)
     {
         spaceForType = (int)std::floor(GetCargoHoldRemaining() / itemVolume);
@@ -567,14 +567,14 @@ int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch)
     {
     case Archetype::A_CLASS_REPAIR_KIT:
     {
-        int const kitRemaining = GetRepairKitCapacityRemaining();
+        const int kitRemaining = GetRepairKitCapacityRemaining();
         if (spaceForType < kitRemaining)
             return spaceForType;
         return kitRemaining;
     }
     case Archetype::A_CLASS_SHIELD_BATTERY:
     {
-        int const batteryRemaining = GetShieldBatteryCapacityRemaining();
+        const int batteryRemaining = GetShieldBatteryCapacityRemaining();
         if (spaceForType < batteryRemaining)
             return spaceForType;
         return batteryRemaining;
@@ -583,7 +583,7 @@ int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch)
     case Archetype::A_CLASS_MINE:
     case Archetype::A_CLASS_COUNTER_MEASURE:
     {
-        int const ammoRemaining = GetAmmoCapacityRemaining(cargoArch->Nickname.ID);
+        const int ammoRemaining = GetAmmoCapacityRemaining(cargoArch->Nickname.ID);
         if (spaceForType >= ammoRemaining)
             spaceForType = ammoRemaining;
         return spaceForType;
@@ -594,9 +594,9 @@ int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch)
 }
 
 // Retail: 0x062b3630
-wchar_t const* CShip::GetPilotName() const
+const wchar_t* CShip::GetPilotName() const
 {
-    wchar_t const* wideName = nullptr;
+    const wchar_t* wideName = nullptr;
     FmtStr fmt1;
     FmtStr fmt2;
     Reputation::Vibe::GetName(this->GetVibe(), fmt1, fmt2, wideName);
@@ -617,18 +617,18 @@ bool CShip::IsJumping() const
 
 // The attitude of the other object counts.
 // Retail: 0x062b1b70
-bool CShip::IsEnemy(IObjInspect const* otherInspect) const
+bool CShip::IsEnemy(const IObjInspect* otherInspect) const
 {
-    CObject const* const delegate = otherInspect->Cobject();
+    const CObject* const delegate = otherInspect->Cobject();
     if (delegate == nullptr)
         return false;
     if (!IsObjectClass(delegate, CObject::CLASS_EQ_OBJ))
         return false;
 
-    int const thisVibeID = GetVibe();
-    int const otherVibeID = static_cast<CEqObj const*>(delegate)->GetVibe();
+    const int thisVibeID = GetVibe();
+    const int otherVibeID = static_cast<const CEqObj*>(delegate)->GetVibe();
     float attitude;
-    VibeResult const result = Reputation::Vibe::AttitudeTowards(otherVibeID, thisVibeID, attitude);
+    const VibeResult result = Reputation::Vibe::AttitudeTowards(otherVibeID, thisVibeID, attitude);
     if (result != VIBE_RESULT_OK)
         return false;
 
@@ -642,7 +642,7 @@ unsigned CShip::GetGroupName() const
     if (m_GroupNameID != 0)
         return m_GroupNameID;
     unsigned affiliation = 0;
-    VibeResult const result = Reputation::Vibe::GetAffiliation(GetVibe(), affiliation, false);
+    const VibeResult result = Reputation::Vibe::GetAffiliation(GetVibe(), affiliation, false);
     if (result == VIBE_RESULT_OK)
         return Reputation::GetName(affiliation);
     return 0;
@@ -653,7 +653,7 @@ unsigned CShip::GetGroupName() const
 int CShip::GetTargetedEnemyCount() const
 {
     int count = 0;
-    for (SimpleWatcher const& watcher : m_Targeters)
+    for (const SimpleWatcher& watcher : m_Targeters)
     {
         if (watcher.Get() != nullptr)
             ++count;
@@ -671,7 +671,7 @@ IObjRW* CShip::GetFollowLeader() const
 int CShip::GetFormationFollowerCount() const
 {
     int count = 0;
-    for (ObjRWWatcher const& watcher : m_FormationFollowers)
+    for (const ObjRWWatcher& watcher : m_FormationFollowers)
     {
         if (watcher.Get() != nullptr)
             ++count;
@@ -683,7 +683,7 @@ int CShip::GetFormationFollowerCount() const
 int CShip::GetFormationFollowers(IObjRW** const outFollowers, unsigned int maxCount)
 {
     unsigned count = 0;
-    for (ObjRWWatcher const& watcher : m_FormationFollowers)
+    for (const ObjRWWatcher& watcher : m_FormationFollowers)
     {
         IObjRW* const follower = watcher.Get();
         if (follower != nullptr)
@@ -700,7 +700,7 @@ int CShip::GetFormationFollowers(IObjRW** const outFollowers, unsigned int maxCo
 FormationRtype CShip::AddFormationFollower(IObjRW* follower)
 {
     // Only a leader accepts followers.
-    IObjRW const* const leader = m_FormationLeader.Get();
+    const IObjRW* const leader = m_FormationLeader.Get();
     if (leader == nullptr)
     {
         return FORMATION_RTYPE_NOT_LEADER;
@@ -716,7 +716,7 @@ FormationRtype CShip::AddFormationFollower(IObjRW* follower)
     {
         for (ObjRWWatcher& watcher : m_FormationFollowers)
         {
-            IObjRW const* const existing = watcher.Get();
+            const IObjRW* const existing = watcher.Get();
             if (existing == nullptr)
             {
                 watcher.Watch(follower);
@@ -733,7 +733,7 @@ FormationRtype CShip::AddFormationFollower(IObjRW* follower)
 
     if (!placed)
     {
-        ObjRWWatcher const temp(follower);
+        const ObjRWWatcher temp(follower);
         m_FormationFollowers.push_back(temp);
     }
 
@@ -749,7 +749,7 @@ FormationRtype CShip::AddFollowFollower(IObjRW* follower)
 
     for (ObjRWWatcher& watcher : m_FollowFollowers)
     {
-        IObjRW const* const existing = watcher.Get();
+        const IObjRW* const existing = watcher.Get();
         if (existing == nullptr)
         {
             watcher.Watch(follower);
@@ -759,14 +759,14 @@ FormationRtype CShip::AddFollowFollower(IObjRW* follower)
             return FORMATION_RTYPE_OK;
     }
 
-    ObjRWWatcher const temp(follower);
+    const ObjRWWatcher temp(follower);
     m_FollowFollowers.push_back(temp);
     return FORMATION_RTYPE_OK;
 }
 
 // A place in a ring of four behind this ship. An empty place keeps its number.
 // Retail: 0x062b4f10
-bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffset) const
+bool CShip::GenerateFollowOffset(const IObjInspect* inspect, Transform& outOffset) const
 {
     if (inspect == nullptr)
         return false;
@@ -775,7 +775,7 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
     std::vector<ObjRWWatcher>::const_iterator it = m_FollowFollowers.begin();
     for (; it != m_FollowFollowers.end(); ++it)
     {
-        IObjRW const* const existing = it->Get();
+        const IObjRW* const existing = it->Get();
         if (existing != nullptr && existing->GetID() == inspect->GetID())
             break;
         ++index;
@@ -783,19 +783,19 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
     if (it == m_FollowFollowers.end())
         return false;
 
-    int const slot = index - 1;
-    int const ring = slot / FOLLOWERS_PER_RING + 1;
-    int const quad = slot % FOLLOWERS_PER_RING;
+    const int slot = index - 1;
+    const int ring = slot / FOLLOWERS_PER_RING + 1;
+    const int quad = slot % FOLLOWERS_PER_RING;
 
     Vector offset;
     offset.x = (float)((double)s_FollowRingRadius * ring);
     offset.y = (float)((double)(0.0f) * ring);
     offset.z = (float)(ring * (double)FOLLOW_RING_DEPTH);
 
-    double const angle = (double)quad * (double)PI_FLOAT * 0.5;
-    float const angleRounded = (float)angle;
-    float const cos = X87CosF(angle);
-    float const sin = X87SinF((double)angleRounded);
+    const double angle = (double)quad * (double)PI_FLOAT * 0.5;
+    const float angleRounded = (float)angle;
+    const float cos = X87CosF(angle);
+    const float sin = X87SinF((double)angleRounded);
     Matrix spin;
     spin.e[0][0] = cos;
     spin.e[0][1] = -sin;
@@ -813,7 +813,7 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
     Vector center;
     (void)GetPhysicalRadiusR(center);
 
-    Matrix const orient = m_Transform.rotation;
+    const Matrix orient = m_Transform.rotation;
     rotated = RotateVector(orient, outOffset.translation);
 
     outOffset.translation.x = (float)((double)rotated.x + center.x);
@@ -826,19 +826,19 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
 // Retail: 0x062b1810
 unsigned CShip::GetTradelaneEntranceRing() const
 {
-    IAction const* const action = m_Actions.Find("LaneAction");
+    const IAction* const action = m_Actions.Find("LaneAction");
     if (action == nullptr)
         return 0;
-    return static_cast<CLaneAction const*>(action)->GetEntranceRingID();
+    return static_cast<const CLaneAction*>(action)->GetEntranceRingID();
 }
 
 // Retail: 0x062b1840
 unsigned CShip::GetTradelaneExitRing() const
 {
-    IAction const* const action = m_Actions.Find("LaneAction");
+    const IAction* const action = m_Actions.Find("LaneAction");
     if (action == nullptr)
         return 0;
-    return static_cast<CLaneAction const*>(action)->GetLegStartRingID();
+    return static_cast<const CLaneAction*>(action)->GetLegStartRingID();
 }
 
 // Retail: 0x062b17c0
@@ -850,8 +850,8 @@ float CShip::GetTradelaneSpeed() const
 }
 
 // Retail: 0x062b1960
-int CShip::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
-                        IObjRW const* tradelaneObj, bool midLane, float spawnOffset)
+int CShip::GoTradelane(const IObjInspect* entranceRing, const IObjInspect* secondRing,
+                        const IObjRW* tradelaneObj, bool midLane, float spawnOffset)
 {
     // The ship is already at its start position, so spawnOffset must not move it again.
     (void)spawnOffset;
@@ -862,7 +862,7 @@ int CShip::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secon
 
 // At full throttle.
 // Retail: 0x062b2ff0
-void CShip::AirlockIn(Vector const& pos, Matrix const& orient)
+void CShip::AirlockIn(const Vector& pos, const Matrix& orient)
 {
     // Moves the attached objects, too.
     m_Throttle = 1.0f;
@@ -892,7 +892,7 @@ float CShip::CloseBay()
 
     m_BayState = BAY_CLOSING;
     m_BayAnim.Play(PLAY_FLAG_REVERSE);
-    float const result = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
+    const float result = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
 
     if (GetNotify() != nullptr)
     {
@@ -909,7 +909,7 @@ float CShip::CloseBay()
 }
 
 // Retail: 0x062b2d40
-void CShip::JumpIn(IObjRW const* jumpObj, Vector const& pos, Matrix const& orient, float duration)
+void CShip::JumpIn(const IObjRW* jumpObj, const Vector& pos, const Matrix& orient, float duration)
 {
     m_Actions.Add(new CJumpInAction(jumpObj, pos, orient, duration));
 
@@ -920,11 +920,11 @@ void CShip::JumpIn(IObjRW const* jumpObj, Vector const& pos, Matrix const& orien
 void CShip::CollectForceComponents(float throttleVal, ThrustEquipType thrustType,
                                      float& outThrust, float& outLinearDrag) const
 {
-    Archetype::CShipArchetype const* const shipArch = Shiparch();
+    const Archetype::CShipArchetype* const shipArch = Shiparch();
     outThrust = 0.0f;
     outLinearDrag = 0.0f;
 
-    CEEngine const* const engine = GetEngine();
+    const CEEngine* const engine = GetEngine();
     if (thrustType == THRUST_EQUIP_ENGINE || thrustType == THRUST_EQUIP_THRUSTER)
     {
         if (engine != nullptr)
@@ -951,7 +951,7 @@ void CShip::CollectForceComponents(float throttleVal, ThrustEquipType thrustType
     if (thrustType == THRUST_EQUIP_THRUSTER)
     {
         EquipTraverser trav(EQUIP_TYPE_THRUSTER);
-        while (CEThruster const* const thruster = CEThruster::Cast(GetEquipManager().Traverse(trav)))
+        while (const CEThruster* const thruster = CEThruster::Cast(GetEquipManager().Traverse(trav)))
             outThrust += thruster->GetThrust();
     }
 
@@ -966,7 +966,7 @@ void CShip::CollectAngularForceComponents(unsigned axis, float throttleVal,
                                              float& outTorque, float& outAngularDrag) const
 {
     outTorque = m_Steering.GetAxisSteeringTorque(axis, throttleVal);
-    Archetype::CShipArchetype const* const shipArch = Shiparch();
+    const Archetype::CShipArchetype* const shipArch = Shiparch();
     if (axis == PITCH_AXIS)
         outAngularDrag = m_AngularDragFactor * shipArch->AngularDragX;
     else if (axis == YAW_AXIS)
@@ -979,10 +979,10 @@ void CShip::CollectAngularForceComponents(unsigned axis, float throttleVal,
 // Retail: 0x062b3730
 double CShip::GetLinearDrag() const
 {
-    Archetype::CShipArchetype const* const shipArch = Shiparch();
+    const Archetype::CShipArchetype* const shipArch = Shiparch();
     float totalDrag = shipArch->LinearDrag;
 
-    CEEngine const* const engine = GetEngine();
+    const CEEngine* const engine = GetEngine();
     if (engine != nullptr && engine->IsActive())
     {
         if (engine->IsCruiseEngaged())
@@ -1001,7 +1001,7 @@ double CShip::GetLinearDrag() const
 Vector CShip::GetAngularDrag() const
 {
     Vector outDrag;
-    Archetype::CShipArchetype const* const shipArch = Shiparch();
+    const Archetype::CShipArchetype* const shipArch = Shiparch();
     outDrag.x = m_AngularDragFactor * shipArch->AngularDragX;
     outDrag.y = m_AngularDragFactor * shipArch->AngularDragY;
     outDrag.z = m_AngularDragFactor * shipArch->AngularDragZ;
@@ -1020,16 +1020,16 @@ float CShip::GetTimeToAccelerate(float forceOverMass, float mass, float drag,
     if (toSpeed < 0.0f)
         return 0.0f;
 
-    float const force = forceOverMass * mass;
+    const float force = forceOverMass * mass;
 
     if (drag == 0.0f)
         return (float)(((double)toSpeed - fromSpeed) * ((double)mass / force));
 
-    double const terminal = (double)force / drag;
-    float const terminalF = (float)terminal;
+    const double terminal = (double)force / drag;
+    const float terminalF = (float)terminal;
     if (terminal > 0.0)
     {
-        double const cap = (double)terminalF * TERMINAL_SPEED_CAP;
+        const double cap = (double)terminalF * TERMINAL_SPEED_CAP;
         if (toSpeed > cap)
             toSpeed = (float)cap;
     }
@@ -1039,12 +1039,12 @@ float CShip::GetTimeToAccelerate(float forceOverMass, float mass, float drag,
             toSpeed = (float)MIN_TARGET_SPEED;
     }
 
-    double const gap = (double)fromSpeed - terminalF;
+    const double gap = (double)fromSpeed - terminalF;
     if (gap == 0.0)
         return 0.0f;
-    float const gapF = (float)gap;
+    const float gapF = (float)gap;
 
-    double const ratio = ((double)toSpeed - terminalF) / gapF;
+    const double ratio = ((double)toSpeed - terminalF) / gapF;
     // Also true for NaN, from a ship without a physics body.
     if (!(ratio > 0.0))
         return 0.0f;
@@ -1065,8 +1065,8 @@ float CShip::GetDistanceTravelled(float forceOverMass, float mass, float drag,
     if (time > MAX_ESTIMATE_SECONDS)
         time = MAX_ESTIMATE_SECONDS;
 
-    double const terminal = (double)mass / drag * forceOverMass;
-    double const decay = std::exp(-1.0 / mass * drag * time);
+    const double terminal = (double)mass / drag * forceOverMass;
+    const double decay = std::exp(-1.0 / mass * drag * time);
     return (float)(terminal * time + ((1.0 - decay) * ((fromSpeed - terminal) * mass)) / drag);
 }
 
@@ -1093,7 +1093,7 @@ void CShip::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_C
 namespace
 {
 // 0 without a body.
-Vector ShipMomentOfInertia(CShip const* ship)
+Vector ShipMomentOfInertia(const CShip* ship)
 {
     if (ship->BodyPtr != nullptr)
         return PhySys::GetMomentOfInertia(ship);
@@ -1118,7 +1118,7 @@ float CShip::GetTimeToAccelerate(float throttle, float fromSpeed, float toSpeed,
     if (fromSpeed == 0.0f && throttle == 0.0f)
         return 0.0f;
 
-    float const mass = GetMass();
+    const float mass = GetMass();
     if (mass <= MIN_ESTIMATE_MASS)
         return 0.0f;
 
@@ -1133,16 +1133,16 @@ float CShip::GetTimeToAccelerate(float throttle, float fromSpeed, float toSpeed,
 float CShip::GetTimeToAccelerateAngularly(float pitchThrottle, float yawThrottle,
                                               float fromAngVel, float toAngVel) const
 {
-    Vector const inertia = ShipMomentOfInertia(this);
-    Archetype::CShipArchetype const* const shipArch = Shiparch();
+    const Vector inertia = ShipMomentOfInertia(this);
+    const Archetype::CShipArchetype* const shipArch = Shiparch();
 
-    float const pitchAccel = m_Steering.GetAxisSteeringTorque(PITCH_AXIS, pitchThrottle) / inertia.x;
-    float const yawAccel = m_Steering.GetAxisSteeringTorque(YAW_AXIS, yawThrottle) / inertia.y;
-    float const drag = m_AngularDragFactor * shipArch->AngularDragY;
+    const float pitchAccel = m_Steering.GetAxisSteeringTorque(PITCH_AXIS, pitchThrottle) / inertia.x;
+    const float yawAccel = m_Steering.GetAxisSteeringTorque(YAW_AXIS, yawThrottle) / inertia.y;
+    const float drag = m_AngularDragFactor * shipArch->AngularDragY;
 
-    float const combinedInertia = (float)(
+    const float combinedInertia = (float)(
         std::sqrt((double)inertia.y * inertia.y + (double)inertia.x * inertia.x));
-    float const combinedAccel = (float)(
+    const float combinedAccel = (float)(
         std::sqrt((double)yawAccel * yawAccel + (double)pitchAccel * pitchAccel));
     return GetTimeToAccelerate(combinedAccel, combinedInertia, drag, fromAngVel, toAngVel);
 }
@@ -1150,10 +1150,10 @@ float CShip::GetTimeToAccelerateAngularly(float pitchThrottle, float yawThrottle
 // Retail: 0x062b3db0
 float CShip::GetTimeToAccelerateAngularly(float throttle, float fromAngVel, float toAngVel) const
 {
-    Vector const inertia = ShipMomentOfInertia(this);
-    Archetype::CShipArchetype const* const shipArch = Shiparch();
-    float const rollAccel = m_Steering.GetAxisSteeringTorque(ROLL_AXIS, throttle) / inertia.z;
-    float const drag = m_AngularDragFactor * shipArch->AngularDragZ;
+    const Vector inertia = ShipMomentOfInertia(this);
+    const Archetype::CShipArchetype* const shipArch = Shiparch();
+    const float rollAccel = m_Steering.GetAxisSteeringTorque(ROLL_AXIS, throttle) / inertia.z;
+    const float drag = m_AngularDragFactor * shipArch->AngularDragZ;
     return GetTimeToAccelerate(rollAccel, inertia.z, drag, fromAngVel, toAngVel);
 }
 
@@ -1171,7 +1171,7 @@ float CShip::GetDistanceTravelled(float throttle, float fromSpeed, float time,
     else if (throttle < -1.0f)
         throttle = -1.0f;
 
-    float const mass = GetMass();
+    const float mass = GetMass();
     if (mass <= MIN_ESTIMATE_MASS)
         return 0.0f;
 
@@ -1180,13 +1180,13 @@ float CShip::GetDistanceTravelled(float throttle, float fromSpeed, float time,
     CollectForceComponents(throttle, thrustType, force, drag);
 
     // Rounds differently from the private overload.
-    float const accel = force / mass;
+    const float accel = force / mass;
     if (drag < MIN_ESTIMATE_DRAG)
         return 0.0f;
-    double const t = (time > MAX_ESTIMATE_SECONDS) ? (double)MAX_ESTIMATE_SECONDS : (double)time;
+    const double t = (time > MAX_ESTIMATE_SECONDS) ? (double)MAX_ESTIMATE_SECONDS : (double)time;
 
-    double const terminal = (double)mass / drag * accel;
-    double const decay = std::exp(-1.0 / mass * t * drag);
+    const double terminal = (double)mass / drag * accel;
+    const double decay = std::exp(-1.0 / mass * t * drag);
     return (float)(((1.0 - decay) * ((fromSpeed - terminal) * mass)) / drag + terminal * t);
 }
 
@@ -1197,7 +1197,7 @@ float CShip::GetInitialSpeedToCoastDistance(float speed, bool stop) const
     if (speed <= 0.0f)
         return 0.0f;
 
-    float const mass = GetMass();
+    const float mass = GetMass();
     if (mass <= MIN_ESTIMATE_MASS)
         return 0.0f;
 
@@ -1244,7 +1244,7 @@ float CShip::GetProjectedThrottle(float speed, ThrustEquipType thrustType) const
         return 0.0f;
     if (std::fabs((double)force) <= (double)MIN_PROJECTION_DIVISOR)
         return 0.0f;
-    double const result = std::fabs((double)speed) * drag / force;
+    const double result = std::fabs((double)speed) * drag / force;
     if (result <= 1.0)
         return (float)result;
     return 1.0f;
@@ -1253,12 +1253,12 @@ float CShip::GetProjectedThrottle(float speed, ThrustEquipType thrustType) const
 // Retail: 0x062b40e0
 float CShip::GetProjectedAxisThrottleXY(float speed) const
 {
-    Vector const inertia = ShipMomentOfInertia(this);
-    Archetype::CShipArchetype const* const shipArch = Shiparch();
-    float const pitchAccel = m_Steering.GetAxisSteeringTorque(PITCH_AXIS, 1.0f) / inertia.x;
-    double const yawAccel = (double)(m_Steering.GetAxisSteeringTorque(YAW_AXIS, 1.0f)) / inertia.y;
-    float const drag = m_AngularDragFactor * shipArch->AngularDragY;
-    double const combined = std::sqrt(yawAccel * yawAccel + (double)pitchAccel * pitchAccel);
+    const Vector inertia = ShipMomentOfInertia(this);
+    const Archetype::CShipArchetype* const shipArch = Shiparch();
+    const float pitchAccel = m_Steering.GetAxisSteeringTorque(PITCH_AXIS, 1.0f) / inertia.x;
+    const double yawAccel = (double)(m_Steering.GetAxisSteeringTorque(YAW_AXIS, 1.0f)) / inertia.y;
+    const float drag = m_AngularDragFactor * shipArch->AngularDragY;
+    const double combined = std::sqrt(yawAccel * yawAccel + (double)pitchAccel * pitchAccel);
     // Also true for NaN, from a ship without a physics body.
     if (!(std::fabs(combined) > (double)MIN_PROJECTION_DIVISOR))
         return 0.0f;
@@ -1268,10 +1268,10 @@ float CShip::GetProjectedAxisThrottleXY(float speed) const
 // Retail: 0x062b41b0
 float CShip::GetProjectedAxisThrottleZ(float speed) const
 {
-    Vector const inertia = ShipMomentOfInertia(this);
-    Archetype::CShipArchetype const* const shipArch = Shiparch();
-    double const rollAccel = (double)(m_Steering.GetAxisSteeringTorque(ROLL_AXIS, 1.0f)) / inertia.z;
-    float const drag = m_AngularDragFactor * shipArch->AngularDragZ;
+    const Vector inertia = ShipMomentOfInertia(this);
+    const Archetype::CShipArchetype* const shipArch = Shiparch();
+    const double rollAccel = (double)(m_Steering.GetAxisSteeringTorque(ROLL_AXIS, 1.0f)) / inertia.z;
+    const float drag = m_AngularDragFactor * shipArch->AngularDragZ;
     // Also true for NaN, from a ship without a physics body.
     if (!(std::fabs(rollAccel) > (double)MIN_PROJECTION_DIVISOR))
         return 0.0f;
@@ -1281,10 +1281,10 @@ float CShip::GetProjectedAxisThrottleZ(float speed) const
 // Retail: 0x062b4250
 float CShip::GetAngularSpeedXY(float pitchThrottle, float yawThrottle) const
 {
-    Archetype::CShipArchetype const* const shipArch = Shiparch();
-    float const pitchSpeed = (float)((double)(m_Steering.GetAxisSteeringTorque(PITCH_AXIS, pitchThrottle)) /
+    const Archetype::CShipArchetype* const shipArch = Shiparch();
+    const float pitchSpeed = (float)((double)(m_Steering.GetAxisSteeringTorque(PITCH_AXIS, pitchThrottle)) /
                                                 ((double)m_AngularDragFactor * shipArch->AngularDragX));
-    double const yawSpeed = (double)(m_Steering.GetAxisSteeringTorque(YAW_AXIS, yawThrottle)) /
+    const double yawSpeed = (double)(m_Steering.GetAxisSteeringTorque(YAW_AXIS, yawThrottle)) /
                             ((double)m_AngularDragFactor * shipArch->AngularDragY);
     return (float)(std::sqrt(yawSpeed * yawSpeed + (double)pitchSpeed * pitchSpeed));
 }
@@ -1292,7 +1292,7 @@ float CShip::GetAngularSpeedXY(float pitchThrottle, float yawThrottle) const
 // Retail: 0x062b42c0
 float CShip::GetAngularSpeedZ(float rollThrottle) const
 {
-    Archetype::CShipArchetype const* const shipArch = Shiparch();
+    const Archetype::CShipArchetype* const shipArch = Shiparch();
     return (float)((double)(m_Steering.GetAxisSteeringTorque(ROLL_AXIS, rollThrottle)) /
                               ((double)m_AngularDragFactor * shipArch->AngularDragZ));
 }
@@ -1302,46 +1302,46 @@ float CShip::GetAngularSpeedZ(float rollThrottle) const
 float CShip::GetAngularDistanceTravelled(float pitchThrottle, float yawThrottle,
                                             float fromAngVel, float time) const
 {
-    Vector const inertia = ShipMomentOfInertia(this);
-    Archetype::CShipArchetype const* const shipArch = Shiparch();
+    const Vector inertia = ShipMomentOfInertia(this);
+    const Archetype::CShipArchetype* const shipArch = Shiparch();
 
-    float const pitchAccel = m_Steering.GetAxisSteeringTorque(PITCH_AXIS, pitchThrottle) / inertia.x;
-    double const yawAccel = (double)(m_Steering.GetAxisSteeringTorque(YAW_AXIS, yawThrottle)) / inertia.y;
-    float const drag = m_AngularDragFactor * shipArch->AngularDragY;
-    float const combinedAccel = (float)(
+    const float pitchAccel = m_Steering.GetAxisSteeringTorque(PITCH_AXIS, pitchThrottle) / inertia.x;
+    const double yawAccel = (double)(m_Steering.GetAxisSteeringTorque(YAW_AXIS, yawThrottle)) / inertia.y;
+    const float drag = m_AngularDragFactor * shipArch->AngularDragY;
+    const float combinedAccel = (float)(
         std::sqrt(yawAccel * yawAccel + (double)pitchAccel * pitchAccel));
-    float const combinedInertia = (float)(
+    const float combinedInertia = (float)(
         std::sqrt((double)inertia.y * inertia.y + (double)inertia.x * inertia.x));
 
     if (time < 0.0f)
         return 0.0f;
     if (drag < MIN_ESTIMATE_DRAG)
         return 0.0f;
-    double const startSpeed = (fromAngVel < 0.0f) ? 0.0 : (double)fromAngVel;
-    double const t = (time > MAX_ESTIMATE_SECONDS) ? (double)MAX_ESTIMATE_SECONDS : (double)time;
+    const double startSpeed = (fromAngVel < 0.0f) ? 0.0 : (double)fromAngVel;
+    const double t = (time > MAX_ESTIMATE_SECONDS) ? (double)MAX_ESTIMATE_SECONDS : (double)time;
 
-    double const terminal = (double)combinedAccel / drag * combinedInertia;
-    double const decay = std::exp(-1.0 / combinedInertia * t * drag);
+    const double terminal = (double)combinedAccel / drag * combinedInertia;
+    const double decay = std::exp(-1.0 / combinedInertia * t * drag);
     return (float)(terminal * t + ((1.0 - decay) * ((startSpeed - terminal) * combinedInertia)) / drag);
 }
 
 // Retail: 0x062b3fb0
 float CShip::GetAngularDistanceTravelled(float throttle, float fromAngVel, float time) const
 {
-    Vector const inertia = ShipMomentOfInertia(this);
-    Archetype::CShipArchetype const* const shipArch = Shiparch();
-    float const rollAccel = m_Steering.GetAxisSteeringTorque(ROLL_AXIS, throttle) / inertia.z;
-    float const drag = m_AngularDragFactor * shipArch->AngularDragZ;
+    const Vector inertia = ShipMomentOfInertia(this);
+    const Archetype::CShipArchetype* const shipArch = Shiparch();
+    const float rollAccel = m_Steering.GetAxisSteeringTorque(ROLL_AXIS, throttle) / inertia.z;
+    const float drag = m_AngularDragFactor * shipArch->AngularDragZ;
 
     if (time < 0.0f)
         return 0.0f;
     if (drag < MIN_ESTIMATE_DRAG)
         return 0.0f;
-    double const startSpeed = (fromAngVel < 0.0f) ? 0.0 : (double)fromAngVel;
-    double const t = (time > MAX_ESTIMATE_SECONDS) ? (double)MAX_ESTIMATE_SECONDS : (double)time;
+    const double startSpeed = (fromAngVel < 0.0f) ? 0.0 : (double)fromAngVel;
+    const double t = (time > MAX_ESTIMATE_SECONDS) ? (double)MAX_ESTIMATE_SECONDS : (double)time;
 
-    double const terminal = (double)rollAccel / drag * inertia.z;
-    double const decay = std::exp(-1.0 / inertia.z * drag * t);
+    const double terminal = (double)rollAccel / drag * inertia.z;
+    const double decay = std::exp(-1.0 / inertia.z * drag * t);
     return (float)(terminal * t + ((1.0 - decay) * ((startSpeed - terminal) * inertia.z)) / drag);
 }
 
@@ -1363,7 +1363,7 @@ float CShip::GetThrustPowerRatio() const
 // Retail: 0x062b1190
 void CShip::VerifyTarget()
 {
-    IObjRW const* const targetObj = m_Target.Get();
+    const IObjRW* const targetObj = m_Target.Get();
     if (targetObj == nullptr)
     {
         m_SubTargetIndex = SUBOBJ_ID_NONE;
@@ -1373,9 +1373,9 @@ void CShip::VerifyTarget()
         return;
 
     long subInst = INVALID_INSTANCE_INDEX;
-    CObject const* const obj = targetObj->Cobject();
+    const CObject* const obj = targetObj->Cobject();
     if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
-        subInst = static_cast<CEqObj const*>(obj)->SubObjIDToInst(m_SubTargetIndex);
+        subInst = static_cast<const CEqObj*>(obj)->SubObjIDToInst(m_SubTargetIndex);
 
     if (!IsDescendant(targetObj->GetIndex(), subInst))
         m_SubTargetIndex = SUBOBJ_ID_NONE;
@@ -1383,18 +1383,18 @@ void CShip::VerifyTarget()
 
 // Without a solution the position of the target. True if the point is in range.
 // Retail: 0x062b1290
-bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) const
+bool CShip::GetTgtLeadFirePos(const IObjInspect* targetInspect, Vector& outPos) const
 {
     if (targetInspect == nullptr)
         return false;
 
     bool lead = false;
-    ShipGunStats const& stats = GetGunStats();
+    const ShipGunStats& stats = GetGunStats();
     float rangeSq = 0.0f;
 
     if (stats.ActiveGunCount > 0)
     {
-        Vector const targetVelocity = targetInspect->GetVelocity();
+        const Vector targetVelocity = targetInspect->GetVelocity();
         Vector targetPos;
         if (targetInspect->GetSubObjCenterOfMass(m_SubTargetIndex, targetPos) != 0)
             targetPos = targetInspect->GetCenterOfMass();
@@ -1403,7 +1403,7 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
         relPos.x = (float)((double)targetPos.x - m_Transform.translation.x);
         relPos.y = (float)((double)targetPos.y - m_Transform.translation.y);
         relPos.z = (float)((double)targetPos.z - m_Transform.translation.z);
-        Vector const shipVelocity = GetVelocity();
+        const Vector shipVelocity = GetVelocity();
         Vector relVel;
         relVel.x = (float)((double)targetVelocity.x - shipVelocity.x);
         relVel.y = (float)((double)targetVelocity.y - shipVelocity.y);
@@ -1412,7 +1412,7 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
 
         if (CEGun::ComputeTimeToTgt(relPos, relVel, stats.AvgMuzzleVelocity, time))
         {
-            float const leadZ = (float)((double)relVel.z * time);
+            const float leadZ = (float)((double)relVel.z * time);
             outPos.x = (float)((double)relVel.x * time + targetPos.x);
             outPos.y = (float)((double)relVel.y * time + targetPos.y);
             outPos.z = (float)((double)leadZ + targetPos.z);
@@ -1429,10 +1429,10 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
     if (!lead)
         outPos = targetInspect->GetPosition();
 
-    double const dx = (double)outPos.x - m_Transform.translation.x;
-    double const dy = (double)outPos.y - m_Transform.translation.y;
-    double const dz = (double)outPos.z - m_Transform.translation.z;
-    double const distSq = dz * dz + dy * dy + dx * dx;
+    const double dx = (double)outPos.x - m_Transform.translation.x;
+    const double dy = (double)outPos.y - m_Transform.translation.y;
+    const double dz = (double)outPos.z - m_Transform.translation.z;
+    const double distSq = dz * dz + dy * dy + dx * dx;
     return distSq < rangeSq;
 }
 
@@ -1440,28 +1440,28 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
 // Retail: 0x062b4bf0
 bool CShip::CheckFormationFollowerStatus(float maxDistance)
 {
-    for (ObjRWWatcher const& watcher : m_FormationFollowers)
+    for (const ObjRWWatcher& watcher : m_FormationFollowers)
     {
-        IObjRW const* const follower = watcher.Get();
+        const IObjRW* const follower = watcher.Get();
         if (follower == nullptr)
             continue;
 
         Vector offset = {0.0f, 0.0f, 0.0f};
         follower->GetFormationOffset(offset);
 
-        Vector const slot = TransformPoint(GetTransform(), offset);
+        const Vector slot = TransformPoint(GetTransform(), offset);
 
-        Vector const& followerPos = follower->GetPosition();
-        double const dx = (double)followerPos.x - slot.x;
-        double const dy = (double)followerPos.y - slot.y;
-        double const dz = (double)followerPos.z - slot.z;
-        double const s = dz * dz + dy * dy + dx * dx;
+        const Vector& followerPos = follower->GetPosition();
+        const double dx = (double)followerPos.x - slot.x;
+        const double dy = (double)followerPos.y - slot.y;
+        const double dz = (double)followerPos.z - slot.z;
+        const double s = dz * dz + dy * dy + dx * dx;
 
         // The distance comes from the fast inverse square root.
-        float const sRounded = (float)s;
+        const float sRounded = (float)s;
         int bits = BitCast<int>(sRounded);
         bits = FAST_INV_SQRT_SEED - (bits >> 1);
-        float const y = BitCast<float>(bits);
+        const float y = BitCast<float>(bits);
         double dist = (double)y * y;
         dist *= s;
         dist *= (double)(0.5f);
@@ -1506,7 +1506,7 @@ void CShip::EnableControllers()
 // Helpers local to this file.
 namespace
 {
-    CSolar* FindAtmosphereSolar(IObjDB const* db, Vector const& position)
+    CSolar* FindAtmosphereSolar(const IObjDB* db, const Vector& position)
     {
         ISpatialPartition* const bucket = db->GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
         if (bucket == nullptr)
@@ -1521,8 +1521,8 @@ namespace
 
         for (unsigned i = 0; i < found.Count; ++i)
         {
-            IObjRW const* const candidate = static_cast<IObjRW*>(found.Items[i]);
-            CObject const* const obj = candidate->Cobject();
+            const IObjRW* const candidate = static_cast<IObjRW*>(found.Items[i]);
+            const CObject* const obj = candidate->Cobject();
             CSolar* const solar = ObjectCast<CSolar>(const_cast<CObject*>(obj), CObject::CLASS_SOLAR);
             // An object of another class can have an archetype with a solar type.
             if (solar == nullptr)
@@ -1546,13 +1546,13 @@ int CShip::Update(float dt, unsigned flags)
     {
         PhySys::Wakeup(this);
 
-        Archetype::CShipArchetype const* const shipArch = Shiparch();
+        const Archetype::CShipArchetype* const shipArch = Shiparch();
         float drag = shipArch->LinearDrag;
 
-        CEEngine const* const engine = GetEngine();
+        const CEEngine* const engine = GetEngine();
         if (engine != nullptr && engine->IsActive())
         {
-            double const engineDrag = engine->IsCruiseEngaged() ? engine->GetCruiseDrag()
+            const double engineDrag = engine->IsCruiseEngaged() ? engine->GetCruiseDrag()
                                                                  : engine->GetLinearDrag();
             drag = (float)(engineDrag + drag);
         }
@@ -1560,14 +1560,14 @@ int CShip::Update(float dt, unsigned flags)
         if (GetCurrentZone() != nullptr)
             drag = (float)((double)(GetCurrentZone()->GetDragModifier()) * drag);
 
-        float const linearDamping = (float)((double)drag / GetMass());
+        const float linearDamping = (float)((double)drag / GetMass());
 
         Vector angularDrag;
         angularDrag.x = (float)((double)m_AngularDragFactor * shipArch->AngularDragX);
         angularDrag.y = (float)((double)m_AngularDragFactor * shipArch->AngularDragY);
         angularDrag.z = (float)((double)m_AngularDragFactor * shipArch->AngularDragZ);
 
-        Vector const momentOfInertia = PhySys::GetMomentOfInertia(this);
+        const Vector momentOfInertia = PhySys::GetMomentOfInertia(this);
         Vector angularDamping;
         angularDamping.x = (float)((double)angularDrag.x / momentOfInertia.x);
         angularDamping.y = (float)((double)angularDrag.y / momentOfInertia.y);
@@ -1577,15 +1577,15 @@ int CShip::Update(float dt, unsigned flags)
 
     if (m_BayState == BAY_OPENING)
     {
-        float const scriptDuration =
+        const float scriptDuration =
             DALib::g_Anim->GetScriptDuration(m_BayAnim.Index);
-        float const storedDuration = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
+        const float storedDuration = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
         if (storedDuration >= scriptDuration)
             m_BayState = BAY_OPEN;
     }
     else if (m_BayState == BAY_CLOSING)
     {
-        float const storedDuration = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
+        const float storedDuration = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
         if (storedDuration <= 0.0f)
             m_BayState = BAY_CLOSED;
     }
@@ -1611,12 +1611,12 @@ int CShip::Update(float dt, unsigned flags)
 // Retail: 0x062b2aa0
 double CShip::OpenBay()
 {
-    int const oldCounter = m_BayDoorCounter;
+    const int oldCounter = m_BayDoorCounter;
     m_BayDoorCounter = oldCounter + 1;
     if (oldCounter != 0)
     {
-        float const stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
-        float const script = DALib::g_Anim->GetScriptDuration(m_BayAnim.Index);
+        const float stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
+        const float script = DALib::g_Anim->GetScriptDuration(m_BayAnim.Index);
         return (double)script - stored;
     }
 
@@ -1630,9 +1630,9 @@ double CShip::OpenBay()
 
     m_BayState = BAY_OPENING;
     m_BayAnim.Play(0);
-    float const stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
-    float const script = DALib::g_Anim->GetScriptDuration(m_BayAnim.Index);
-    float const result = (float)((double)script - stored);
+    const float stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
+    const float script = DALib::g_Anim->GetScriptDuration(m_BayAnim.Index);
+    const float result = (float)((double)script - stored);
 
     if (GetNotify() != nullptr)
     {
@@ -1655,7 +1655,7 @@ void CShip::NotifySetTarget(CShip* targetShip, bool isTarget)
     // targetShip is the ship that has or had this one as its target.
     if ((targetShip->m_TypeBits & (OBJ_FIGHTER | OBJ_FREIGHTER)) == 0)
         return;
-    unsigned const targeterID = targetShip->GetID();
+    const unsigned targeterID = targetShip->GetID();
 
     if (isTarget)
     {
@@ -1667,14 +1667,14 @@ void CShip::NotifySetTarget(CShip* targetShip, bool isTarget)
                 return;
             }
         }
-        SimpleWatcher const temp(targetShip);
+        const SimpleWatcher temp(targetShip);
         m_Targeters.push_back(temp);
         return;
     }
 
     for (SimpleWatcher& watcher : m_Targeters)
     {
-        CSimple const* const existing = watcher.Get();
+        const CSimple* const existing = watcher.Get();
         if (existing != nullptr && existing->GetID() == targeterID)
             watcher.Set(nullptr);
     }
@@ -1682,7 +1682,7 @@ void CShip::NotifySetTarget(CShip* targetShip, bool isTarget)
 
 // A manual launch can end in Start, so the action must be in the list before.
 // Retail: 0x062b2a20
-void CShip::Launch(IObjRW const* dockObj, CEqObj const* baseObj, int dockPortIndex)
+void CShip::Launch(const IObjRW* dockObj, const CEqObj* baseObj, int dockPortIndex)
 {
     CLaunchAction* action = new CLaunchAction(dockObj, baseObj, dockPortIndex);
     m_Actions.Add(action);
@@ -1701,7 +1701,7 @@ void CShip::SetThrottle(float throttleValue)
 }
 
 // Retail: 0x062b1730
-void CShip::SetNudgeVec(Vector const& nudgeValue)
+void CShip::SetNudgeVec(const Vector& nudgeValue)
 {
     m_NudgeEngine.SetNudgeVec(nudgeValue);
 }
@@ -1745,7 +1745,7 @@ void CShip::RequestExitTradelane()
         return;
     static_cast<CLaneAction*>(lane)->RequestExit();
 
-    for (ObjRWWatcher const& watcher : m_FollowFollowers)
+    for (const ObjRWWatcher& watcher : m_FollowFollowers)
     {
         IObjRW* const followerRW = watcher.Get();
         if (followerRW == nullptr)
@@ -1779,13 +1779,13 @@ void CShip::SetTradelaneSpeed(float speed)
 }
 
 // Retail: 0x062b4f00
-Vector const& CShip::GetFollowOffset() const
+const Vector& CShip::GetFollowOffset() const
 {
     return m_FollowOffset;
 }
 
 // Retail: 0x062b4ec0
-void CShip::SetFollowOffset(Vector const& offset)
+void CShip::SetFollowOffset(const Vector& offset)
 {
     m_FollowOffset = offset;
 }
@@ -1798,14 +1798,14 @@ void CShip::SetFollowLeader(IObjRW* leader)
 
 // The empty place keeps the numbers of the others.
 // Retail: 0x062b4e20
-FormationRtype CShip::RemoveFollowFollower(IObjRW const* follower)
+FormationRtype CShip::RemoveFollowFollower(const IObjRW* follower)
 {
     if (follower == nullptr)
         return FORMATION_RTYPE_NOT_FOUND;
 
     for (ObjRWWatcher& watcher : m_FollowFollowers)
     {
-        IObjRW const* const existing = watcher.Get();
+        const IObjRW* const existing = watcher.Get();
         if (existing != nullptr && existing->GetID() == follower->GetID())
         {
             watcher.Set(nullptr);
@@ -1816,14 +1816,14 @@ FormationRtype CShip::RemoveFollowFollower(IObjRW const* follower)
 }
 
 // Retail: 0x062b49b0
-FormationRtype CShip::RemoveFormationFollower(IObjRW const* follower)
+FormationRtype CShip::RemoveFormationFollower(const IObjRW* follower)
 {
     if (follower == nullptr)
         return FORMATION_RTYPE_NOT_FOUND;
 
     for (ObjRWWatcher& watcher : m_FormationFollowers)
     {
-        IObjRW const* const existing = watcher.Get();
+        const IObjRW* const existing = watcher.Get();
         if (existing != nullptr && existing->GetID() == follower->GetID())
         {
             watcher.Set(nullptr);
@@ -1839,12 +1839,12 @@ FormationRtype CShip::RemoveFormationFollower(IObjRW const* follower)
 void CShip::RecalculateFormationSpeed()
 {
     float minSpeed = NO_FOLLOWER_FORMATION_SPEED;
-    for (ObjRWWatcher const& watcher : m_FormationFollowers)
+    for (const ObjRWWatcher& watcher : m_FormationFollowers)
     {
-        IObjRW const* const follower = watcher.Get();
+        const IObjRW* const follower = watcher.Get();
         if (follower != nullptr)
         {
-            float const speed = follower->GetSpeed(1.0f, IObject::THRUST_EQUIP_ENGINE);
+            const float speed = follower->GetSpeed(1.0f, IObject::THRUST_EQUIP_ENGINE);
             if (minSpeed >= speed)
                 minSpeed = speed;
         }
@@ -1855,25 +1855,25 @@ void CShip::RecalculateFormationSpeed()
 // Helpers local to this file.
 namespace
 {
-    double RoundedDistance(Vector const& to, Vector const& from)
+    double RoundedDistance(const Vector& to, const Vector& from)
     {
-        float const x = (float)((double)to.x - from.x);
-        float const y = (float)((double)to.y - from.y);
-        float const z = (float)((double)to.z - from.z);
-        double const sum = (double)y * y + (double)z * z + (double)x * x;
+        const float x = (float)((double)to.x - from.x);
+        const float y = (float)((double)to.y - from.y);
+        const float z = (float)((double)to.z - from.z);
+        const double sum = (double)y * y + (double)z * z + (double)x * x;
         return sqrt(sum);
     }
 
-    double UnroundedDistance(Vector const& to, Vector const& from)
+    double UnroundedDistance(const Vector& to, const Vector& from)
     {
-        double const dx = (double)to.x - from.x;
-        double const dy = (double)to.y - from.y;
-        double const dz = (double)to.z - from.z;
+        const double dx = (double)to.x - from.x;
+        const double dy = (double)to.y - from.y;
+        const double dz = (double)to.z - from.z;
         return sqrt((dx * dx + dz * dz) + dy * dy);
     }
 } // namespace
 
-IObjRW* CShip::HostileScanCandidate(BaseWatcher const& entry)
+IObjRW* CShip::HostileScanCandidate(const BaseWatcher& entry)
 {
     IObjRW* const candidate = WatchedObject(entry);
     if (candidate == nullptr || !IsEnemy(candidate) || candidate->IsDying())
@@ -1889,12 +1889,12 @@ IObjRW* CShip::NextEnemy()
     float minAbove = ENEMY_SEARCH_FAR;
     float currentDist = ENEMY_SEARCH_NEAR;
 
-    IObjRW const* const targetObj = m_Target.Get();
+    const IObjRW* const targetObj = m_Target.Get();
     if (targetObj != nullptr && IsEnemy(targetObj))
         currentDist = (float)(RoundedDistance(m_Target.Get()->GetPosition(), m_Transform.translation));
 
-    CEScanner const* const scanner =
-        static_cast<CEScanner const*>(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
+    const CEScanner* const scanner =
+        static_cast<const CEScanner*>(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
 
     if (scanner != nullptr)
     {
@@ -1903,7 +1903,7 @@ IObjRW* CShip::NextEnemy()
             IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[i]);
             if (candidate == nullptr)
                 continue;
-            double const dist = RoundedDistance(candidate->GetPosition(), m_Transform.translation);
+            const double dist = RoundedDistance(candidate->GetPosition(), m_Transform.translation);
             if (dist < minAbove && dist > currentDist)
             {
                 minAbove = (float)dist;
@@ -1922,7 +1922,7 @@ IObjRW* CShip::NextEnemy()
         IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[i]);
         if (candidate == nullptr)
             continue;
-        double const dist = UnroundedDistance(candidate->GetPosition(), m_Transform.translation);
+        const double dist = UnroundedDistance(candidate->GetPosition(), m_Transform.translation);
         if (dist < nearest)
         {
             nearest = (float)dist;
@@ -1940,12 +1940,12 @@ IObjRW* CShip::PreviousEnemy()
     float maxBelow = ENEMY_SEARCH_NEAR;
     float currentDist = ENEMY_SEARCH_FAR;
 
-    IObjRW const* const targetObj = m_Target.Get();
+    const IObjRW* const targetObj = m_Target.Get();
     if (targetObj != nullptr && IsEnemy(targetObj))
         currentDist = (float)(RoundedDistance(m_Target.Get()->GetPosition(), m_Transform.translation));
 
-    CEScanner const* const scanner =
-        static_cast<CEScanner const*>(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
+    const CEScanner* const scanner =
+        static_cast<const CEScanner*>(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
 
     if (scanner != nullptr)
     {
@@ -1954,7 +1954,7 @@ IObjRW* CShip::PreviousEnemy()
             IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[i]);
             if (candidate == nullptr)
                 continue;
-            double const dist = RoundedDistance(candidate->GetPosition(), m_Transform.translation);
+            const double dist = RoundedDistance(candidate->GetPosition(), m_Transform.translation);
             if (dist > maxBelow && dist < currentDist)
             {
                 maxBelow = (float)dist;
@@ -1973,7 +1973,7 @@ IObjRW* CShip::PreviousEnemy()
         IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[i]);
         if (candidate == nullptr)
             continue;
-        double const dist = UnroundedDistance(candidate->GetPosition(), m_Transform.translation);
+        const double dist = UnroundedDistance(candidate->GetPosition(), m_Transform.translation);
         if (dist > farthest)
         {
             farthest = (float)dist;
@@ -1986,11 +1986,11 @@ IObjRW* CShip::PreviousEnemy()
 // Retail: 0x062b1a40
 IObjRW* CShip::NextTarget(bool reverse)
 {
-    CEScanner const* const scanner =
-        static_cast<CEScanner const*>(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
+    const CEScanner* const scanner =
+        static_cast<const CEScanner*>(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner == nullptr)
         return nullptr;
-    int const count = scanner->Scans.GetCount();
+    const int count = scanner->Scans.GetCount();
     if (count < 1)
         return nullptr;
 
@@ -2007,7 +2007,7 @@ IObjRW* CShip::NextTarget(bool reverse)
         }
     }
 
-    int const step = reverse ? -1 : 1;
+    const int step = reverse ? -1 : 1;
     int index = current;
     for (int steps = 0; steps < count; ++steps)
     {
@@ -2019,12 +2019,12 @@ IObjRW* CShip::NextTarget(bool reverse)
         if (index < 0 || index >= count || index == current)
             continue;
 
-        IObjRW const* const candidate = WatchedObject(scanner->Scans.GetEntries()[index]);
+        const IObjRW* const candidate = WatchedObject(scanner->Scans.GetEntries()[index]);
         if (candidate == nullptr)
             continue;
         // A dynamic asteroid or an equipment object has no type.
-        CObject const* const obj = candidate->Cobject();
-        CSimple const* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SIMPLE);
+        const CObject* const obj = candidate->Cobject();
+        const CSimple* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SIMPLE);
         if (simple == nullptr)
             continue;
         if (simple->GetType() == 0 || simple->GetType() == OBJ_ASTEROID)
@@ -2036,14 +2036,14 @@ IObjRW* CShip::NextTarget(bool reverse)
 
 // The formation speed stays as it is.
 // Retail: 0x062b4b10
-bool CShip::LeavingSystemUpdate(unsigned const& leavingObjID)
+bool CShip::LeavingSystemUpdate(const unsigned& leavingObjID)
 {
 
     bool found = false;
 
     for (ObjRWWatcher& watcher : m_FormationFollowers)
     {
-        IObjRW const* const follower = watcher.Get();
+        const IObjRW* const follower = watcher.Get();
         if (follower != nullptr && follower->GetID() == leavingObjID)
         {
             found = true;
@@ -2053,7 +2053,7 @@ bool CShip::LeavingSystemUpdate(unsigned const& leavingObjID)
 
     for (ObjRWWatcher& watcher : m_FollowFollowers)
     {
-        IObjRW const* const follower = watcher.Get();
+        const IObjRW* const follower = watcher.Get();
         if (follower != nullptr && follower->GetID() == leavingObjID)
         {
             watcher.Set(nullptr);
@@ -2063,7 +2063,7 @@ bool CShip::LeavingSystemUpdate(unsigned const& leavingObjID)
 
     for (SimpleWatcher& watcher : m_Targeters)
     {
-        CSimple const* const targeter = watcher.Get();
+        const CSimple* const targeter = watcher.Get();
         if (targeter != nullptr && targeter->GetID() == leavingObjID)
         {
             watcher.Set(nullptr);
@@ -2075,21 +2075,21 @@ bool CShip::LeavingSystemUpdate(unsigned const& leavingObjID)
 }
 
 // Retail: 0x06262d50
-Archetype::CShipArchetype const* CShip::Shiparch() const
+const Archetype::CShipArchetype* CShip::Shiparch() const
 {
-    return static_cast<Archetype::CShipArchetype const*>(GetArchetype());
+    return static_cast<const Archetype::CShipArchetype*>(GetArchetype());
 }
 
-float const CShip::JETTISON_CLEARANCE_TIME = 4.0f;
+const float CShip::JETTISON_CLEARANCE_TIME = 4.0f;
 
 // Retail: 0x062b2310
 long CShip::GetRenderableSubtarget() const
 {
-    IObjRW const* const targetObj = m_Target.Get();
+    const IObjRW* const targetObj = m_Target.Get();
     if (targetObj == nullptr || m_SubTargetIndex == SUBOBJ_ID_NONE)
         return INVALID_INSTANCE_INDEX;
-    CObject const* const obj = targetObj->Cobject();
+    const CObject* const obj = targetObj->Cobject();
     if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
         return INVALID_INSTANCE_INDEX;
-    return static_cast<CEqObj const*>(obj)->SubObjIDToInst(m_SubTargetIndex);
+    return static_cast<const CEqObj*>(obj)->SubObjIDToInst(m_SubTargetIndex);
 }

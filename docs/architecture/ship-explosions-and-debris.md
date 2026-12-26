@@ -139,7 +139,7 @@ When [[CSrvEqObj::LightFuse]] lights the first fuse with a `[destroy_root]` acti
 When [[CSrvEqObj::Destroy]] is called for the first time on an object that no player owns, with the kind `DESTROY_FUSE`, it sends `DEATH_FUSE_LIT`. [[CGcsCombatHandler::HandleMessage]] in Content.dll queues the ship's death conversation and returns its length. When the length is above 0, `Destroy` lights the fuse `death_comm` with that lifetime and returns without destroying the ship.
 
 :::excerpt CSrvEqObj::Destroy
-from: float const lifetime = AskDeathFuseLifetime\(\);
+from: const float lifetime = AskDeathFuseLifetime\(\);
 to: return false;
 caption: An NPC killed with a death conversation gets the death_comm fuse.
 :::
@@ -325,7 +325,7 @@ Stock `explosions.ini` has 22 explosions with `process = shatter`, 36 with `disa
 [[CAction_Explode::CollectChildPieces]] walks the model's part tree and detaches each part other than the root, up to `num_child_pieces`. It removes the parts beyond that number. [[CAction_Explode::Shatter]] gives each piece a debris record from `debris_type` ([[PickExplosionDebrisArch]]), a sphere body of 200 kg per metre of radius when it has no body, and a push away from the object's centre:
 
 :::excerpt CAction_Explode::Shatter
-from: float const debrisImpulse = m_Arch->DebrisImpulse;
+from: const float debrisImpulse = m_Arch->DebrisImpulse;
 to: PhySys::AddToAngularVelocityOS
 caption: Each piece leaves with the object's velocity plus debris_impulse away from the centre and a random part up to a quarter of it.
 :::
@@ -348,7 +348,7 @@ When the explosion has an `impulse`, [[CAction_Explode::Create]] pushes the play
 | `vanishing` (default) | The piece is removed. After a draw pass has found the piece outside the view or beyond its LOD distance ([[CClientDebrisGameobj::PickLOD]]), [[CClientDebrisGameobj::Update]] also removes it as soon as its remaining time is below the difference of the two `lifetime` values. |
 
 :::excerpt CClientDebrisGameobj::Update
-from: DebrisDeathMethod const method = m_DeathMethod;
+from: const DebrisDeathMethod method = m_DeathMethod;
 to: MarkForRemoval\(true\);
 caption: The lifetime countdown of a debris piece
 :::

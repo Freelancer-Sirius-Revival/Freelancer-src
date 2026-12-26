@@ -28,7 +28,7 @@ CAsteroid::~CAsteroid()
 }
 
 // Retail: 0x062a28f0
-void CAsteroid::Init(CreateParms const& parms)
+void CAsteroid::Init(const CreateParms& parms)
 {
     CSimple::Init(parms);
     m_AsteroidID = parms.AsteroidID;
@@ -39,7 +39,7 @@ void CAsteroid::Init(CreateParms const& parms)
 }
 
 // Retail: 0x062a2930
-void CAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
+void CAsteroid::InitPhysics(const Vector& velocity, const Vector& angularVelocity)
 {
     PhySys::CreateParms phy;
     phy.Mass = 1000.0f;
@@ -66,9 +66,9 @@ Vector CAsteroid::GetVelocity() const
 }
 
 // Retail: 0x06262d50
-Archetype::CAsteroidArchetype const* CAsteroid::Asteroidarch() const
+const Archetype::CAsteroidArchetype* CAsteroid::Asteroidarch() const
 {
-    return static_cast<Archetype::CAsteroidArchetype const*>(GetArchetype());
+    return static_cast<const Archetype::CAsteroidArchetype*>(GetArchetype());
 }
 
 // Retail: 0x062a22b0
@@ -90,7 +90,7 @@ bool CAsteroid::IsInstantKill() const
 }
 
 // Retail: 0x062a22e0
-CmnAsteroid::AsteroidField const* CAsteroid::GetOwnerField() const
+const CmnAsteroid::AsteroidField* CAsteroid::GetOwnerField() const
 {
     return m_OwnerField;
 }
@@ -114,13 +114,13 @@ CDynamicAsteroid::~CDynamicAsteroid()
 }
 
 // Retail: 0x062a2a70
-void CDynamicAsteroid::Init(CreateParms const& parms)
+void CDynamicAsteroid::Init(const CreateParms& parms)
 {
     InitPhysics(parms.Velocity, parms.AngularVelocity, parms.SystemID);
 }
 
 // Retail: 0x062a2a90
-void CDynamicAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocity, unsigned systemID)
+void CDynamicAsteroid::InitPhysics(const Vector& velocity, const Vector& angularVelocity, unsigned systemID)
 {
     PhySys::CreateParms phy;
     phy.LinearDamping = 0.00001f;
@@ -137,7 +137,7 @@ int CDynamicAsteroid::Update(float dt, unsigned flags)
 }
 
 // Retail: 0x06262d50
-Archetype::CDynamicAsteroidArchetype const* CDynamicAsteroid::DynamicAsteroidArch() const
+const Archetype::CDynamicAsteroidArchetype* CDynamicAsteroid::DynamicAsteroidArch() const
 {
-    return static_cast<Archetype::CDynamicAsteroidArchetype const*>(GetArchetype());
+    return static_cast<const Archetype::CDynamicAsteroidArchetype*>(GetArchetype());
 }

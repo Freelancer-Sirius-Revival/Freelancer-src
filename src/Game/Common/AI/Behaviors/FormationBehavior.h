@@ -17,8 +17,8 @@ public:
     int OnEvaluateReadiness(float elapsedTime) override;
     // Whether the target of the ship can be its leader.
     EvaluateResult Evaluate(unsigned int context) override;
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
-    void SetDirection(Vector const& dir) override;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override;
+    void SetDirection(const Vector& dir) override;
 
     void UpdateFollowerSteering() override;
     // In the space of the world.

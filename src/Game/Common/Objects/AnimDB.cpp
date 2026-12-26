@@ -39,12 +39,12 @@ struct AnimEntry
 
 using PlayMap = std::map<int, AnimSub>;
 
-static int GetTransformMode(CObject const* obj)
+static int GetTransformMode(const CObject* obj)
 {
     return obj->PhysicsControlMode;
 }
 
-static IVP_Controller* GetGolemController(CObject const* obj)
+static IVP_Controller* GetGolemController(const CObject* obj)
 {
     return obj->GolemController;
 }
@@ -56,7 +56,7 @@ static PlayMap s_PlayMap;
 // Retail: 0x0627d4a0
 void __cdecl Add(CVChannel* chan)
 {
-    for (AnimEntry const& entry : s_VChannels)
+    for (const AnimEntry& entry : s_VChannels)
     {
         if (entry.Channel == chan)
             return;
@@ -79,10 +79,10 @@ void __cdecl Add(CVChannel* chan)
 }
 
 // Retail: 0x0627d680
-void __cdecl Rem(CVChannel const* chan)
+void __cdecl Rem(const CVChannel* chan)
 {
-    auto const entry = std::find_if(s_VChannels.begin(), s_VChannels.end(),
-                                    [chan](AnimEntry const& candidate) { return candidate.Channel == chan; });
+    const auto entry = std::find_if(s_VChannels.begin(), s_VChannels.end(),
+                                    [chan](const AnimEntry& candidate) { return candidate.Channel == chan; });
     if (entry != s_VChannels.end())
         s_VChannels.erase(entry);
 }
@@ -98,8 +98,8 @@ static unsigned char __cdecl CollectChannel(void* channel, void* context)
 // Retail: 0x0627d8a0
 COMMON_API void __cdecl Add(int playbackID)
 {
-    std::pair<PlayMap::iterator, bool> const ins = s_PlayMap.try_emplace(playbackID);
-    PlayMap::iterator const it = ins.first;
+    const std::pair<PlayMap::iterator, bool> ins = s_PlayMap.try_emplace(playbackID);
+    const PlayMap::iterator it = ins.first;
     if (!ins.second)
         return;
     AnimSub& entry = it->second;
@@ -107,8 +107,8 @@ COMMON_API void __cdecl Add(int playbackID)
     std::vector<void*> channels;
     DALib::g_Anim->EnumObjects(&CollectChannel, (unsigned long)playbackID, &channels);
 
-    CObject const* lastInstance = nullptr;
-    for (void const* channel : channels)
+    const CObject* lastInstance = nullptr;
+    for (const void* channel : channels)
     {
         ChannelBinding binding;
         DALib::g_Channel->GetBinding(&binding, (unsigned long)channel);
@@ -137,7 +137,7 @@ COMMON_API void __cdecl Add(int playbackID)
 // Retail: 0x0627dc80
 COMMON_API void __cdecl Rem(int playbackID)
 {
-    std::pair<PlayMap::iterator, PlayMap::iterator> const range = s_PlayMap.equal_range(playbackID);
+    const std::pair<PlayMap::iterator, PlayMap::iterator> range = s_PlayMap.equal_range(playbackID);
     s_PlayMap.erase(range.first, range.second);
 }
 
@@ -156,7 +156,7 @@ static std::pair<typename std::vector<T>::iterator, bool> InsertUnique(std::vect
 
 // All objects below the instance. An instance without an object does not end the walk.
 // Retail: 0x0627e3b0
-static void CollectInstanceChildren(CObject const* obj, long instanceID, std::vector<CObject*>& objs)
+static void CollectInstanceChildren(const CObject* obj, long instanceID, std::vector<CObject*>& objs)
 {
     for (long child = NextChildInstance(instanceID); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(instanceID, child))
     {
@@ -201,11 +201,11 @@ void __cdecl Update(float dt)
             subs.push_back(&entry.Sub);
     }
 
-    for (int const instanceID : seenIDs)
+    for (const int instanceID : seenIDs)
         DALib::g_Engine->UpdateInstance(instanceID, 0, 0.0f);
 
     std::vector<CObject*> objs;
-    for (AnimSub const* sub : subs)
+    for (const AnimSub* sub : subs)
     {
         for (CObject* member : sub->Members)
         {
@@ -214,9 +214,9 @@ void __cdecl Update(float dt)
         }
     }
 
-    for (CObject const* obj : objs)
+    for (const CObject* obj : objs)
     {
-        int const mode = GetTransformMode(obj);
+        const int mode = GetTransformMode(obj);
         if (mode == PhySys::ANIM_TECHNIQUE_GOLEM)
         {
             // The controller moves the body to this pose.
@@ -225,12 +225,12 @@ void __cdecl Update(float dt)
             if (golem == nullptr)
                 continue;
 
-            IVP_Time const now = PhySys::GetCurrentTime(obj->PhysicsSystemID);
+            const IVP_Time now = PhySys::GetCurrentTime(obj->PhysicsSystemID);
 
-            Quaternion const golemQuat = MatrixToQuaternion(obj->GetOrientation());
-            IVP_U_Quat const golemIvpQuat = {golemQuat.x, golemQuat.y, golemQuat.z, golemQuat.w};
+            const Quaternion golemQuat = MatrixToQuaternion(obj->GetOrientation());
+            const IVP_U_Quat golemIvpQuat = {golemQuat.x, golemQuat.y, golemQuat.z, golemQuat.w};
 
-            Vector const golemZeroSpeed = {0.0f, 0.0f, 0.0f};
+            const Vector golemZeroSpeed = {0.0f, 0.0f, 0.0f};
 
             golem->set_target_position(obj->GetPosition(), golemZeroSpeed, now);
             golem->set_target_quaternion(&golemIvpQuat, now, nullptr, 0.0f);
@@ -239,12 +239,12 @@ void __cdecl Update(float dt)
         if (mode != PhySys::ANIM_TECHNIQUE_MERGED)
             continue;
 
-        Vector const pos = obj->GetPosition();
+        const Vector pos = obj->GetPosition();
 
-        Quaternion const mathQuat = MatrixToQuaternion(obj->GetOrientation());
+        const Quaternion mathQuat = MatrixToQuaternion(obj->GetOrientation());
 
         // IVP has w as the last value.
-        IVP_U_Quat const ivpQuat = {mathQuat.x, mathQuat.y, mathQuat.z, mathQuat.w};
+        const IVP_U_Quat ivpQuat = {mathQuat.x, mathQuat.y, mathQuat.z, mathQuat.w};
 
         PhySys::BeamBodyToWorldPose(nullptr, obj->BodyPtr, &ivpQuat, pos);
     }

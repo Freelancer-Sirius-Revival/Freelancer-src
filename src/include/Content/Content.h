@@ -14,10 +14,10 @@
 struct IDLL
 {
     IDLL();
-    IDLL(IDLL const& other);
-    IDLL& operator=(IDLL const& other);
+    IDLL(const IDLL& other);
+    IDLL& operator=(const IDLL& other);
 
-    virtual void HandleMessage(pub::Controller::Message messageID, void const* parms) = 0;
+    virtual void HandleMessage(pub::Controller::Message messageID, const void* parms) = 0;
     virtual ~IDLL();
 };
 
@@ -107,6 +107,6 @@ struct CStoryOnLoadCreateParms final : pub::Controller::CCreateParms
 };
 
 // Look up the controller name without regard to case. Release the result with DestroyInstance.
-extern "C" IDLL* __cdecl CreateInstance(unsigned int controllerID, char const* name,
-                                        void const* parms);
+extern "C" IDLL* __cdecl CreateInstance(unsigned int controllerID, const char* name,
+                                        const void* parms);
 extern "C" void __cdecl DestroyInstance(IDLL* instance);

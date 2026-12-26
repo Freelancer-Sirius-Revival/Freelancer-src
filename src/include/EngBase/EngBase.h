@@ -100,18 +100,18 @@ struct IEngine : IDAComponent
     virtual Genresult DACOM_API CreateFileSystem(const char* path, IFileSystem** out,
                                                 IComponentFactory* factory) = 0;
     // A name without a CRC receives a new, unused one.
-    virtual ArchetypeIndex DACOM_API CreateCompoundArchetype(NameKey const* name) = 0;
+    virtual ArchetypeIndex DACOM_API CreateCompoundArchetype(const NameKey* name) = 0;
     // Returns an existing archetype with this name, or loads it.
-    virtual ArchetypeIndex DACOM_API CreateArchetypeHandle(NameKey const* name,
+    virtual ArchetypeIndex DACOM_API CreateArchetypeHandle(const NameKey* name,
                                                            IFileSystem* fileSystem) = 0;
     virtual ArchetypeIndex DACOM_API DuplicateArchetype(ArchetypeIndex archIn,
-                                                  NameKey const* name) = 0;
+                                                  const NameKey* name) = 0;
     virtual unsigned long DACOM_API AddRefHandle(ArchetypeIndex handle) = 0;
     virtual unsigned long DACOM_API ReleaseHandle(ArchetypeIndex handle) = 0;
     virtual NameKey* DACOM_API GetArchetypeName(NameKey* out,
                                                     ArchetypeIndex handle) = 0;
     // The caller releases the handle.
-    virtual ArchetypeIndex DACOM_API FindArchetype(NameKey const* name) = 0;
+    virtual ArchetypeIndex DACOM_API FindArchetype(const NameKey* name) = 0;
     // Returns the answer of the first component that has one.
     virtual Genresult DACOM_API QueryEngineComponent(ArchetypeIndex archetype, const char* iid,
                                                      void** out) = 0;
@@ -126,7 +126,7 @@ struct IEngine : IDAComponent
         void* context) = 0;
     // Without callbacks the engine gives the instance its own transform. The caller keeps the
     // ownership of callbacks.
-    virtual InstanceIndex DACOM_API CreateInstanceFromName(NameKey const* name,
+    virtual InstanceIndex DACOM_API CreateInstanceFromName(const NameKey* name,
                                                            IFileSystem* fileSystem,
                                                            IEngineInstance* callbacks) = 0;
     virtual InstanceIndex DACOM_API CreateInstance(ArchetypeIndex handle,
@@ -279,7 +279,7 @@ struct IAnimation2 : IDAComponent
     virtual unsigned long DACOM_API SetOverlayPos(unsigned long playbackID, const Vector* pos) = 0;
     virtual unsigned long DACOM_API SetOverlayExtra(unsigned long playbackID,
                                                     const Matrix* extra) = 0;
-    virtual bool DACOM_API HasObject(unsigned long playbackID, void const* object) = 0;
+    virtual bool DACOM_API HasObject(unsigned long playbackID, const void* object) = 0;
     // Reads the first position channel.
     virtual bool DACOM_API TouchMapped(unsigned long playbackID, Vector* outPos,
                                        Vector* outSampledPos) = 0;
@@ -382,12 +382,12 @@ struct ChannelKeyBatch
 // context is ChannelBinding::SinkContext.
 struct IChannelSink
 {
-    virtual void DACOM_API OnKeys(unsigned long channelKey, void const* context,
-                                  ChannelKeyBatch const* batch) = 0;
+    virtual void DACOM_API OnKeys(unsigned long channelKey, const void* context,
+                                  const ChannelKeyBatch* batch) = 0;
     // The meaning of the arguments is not known.
-    virtual void DACOM_API OnOpaqueNotification(void const* argumentA, void const* argumentB) = 0;
+    virtual void DACOM_API OnOpaqueNotification(const void* argumentA, const void* argumentB) = 0;
     virtual void DACOM_API OnLoop(unsigned long channelKey, Transform* xform,
-                                  void const* context) = 0;
+                                  const void* context) = 0;
 };
 
 struct IChannel : IDAComponent
@@ -426,25 +426,25 @@ struct IRootData : IDAComponent
 };
 
 // In the order in which they were added, in lower case.
-typedef void(__cdecl* HardpointEnumProc)(char const* name, void* context);
+typedef void(__cdecl* HardpointEnumProc)(const char* name, void* context);
 
 struct IHardpoint : IDAComponent
 {
     // An unknown name leaves *out unchanged.
-    virtual bool DACOM_API GetHardpoint(ArchetypeIndex handle, NameKey const* key,
+    virtual bool DACOM_API GetHardpoint(ArchetypeIndex handle, const NameKey* key,
                                         HardpointInfo* out) = 0;
-    virtual bool DACOM_API AddHardpoint(ArchetypeIndex handle, NameKey const* key,
+    virtual bool DACOM_API AddHardpoint(ArchetypeIndex handle, const NameKey* key,
                                         const HardpointInfo* data) = 0;
     virtual Genresult DACOM_API EnumerateHardpoints(HardpointEnumProc callback,
                                                     ArchetypeIndex handle,
                                                     void* context) = 0;
     // Returns 0 on success.
-    virtual unsigned long DACOM_API ConnectHardpoints(InstanceIndex instA, NameKey const* keyA,
+    virtual unsigned long DACOM_API ConnectHardpoints(InstanceIndex instA, const NameKey* keyA,
                                                       InstanceIndex instB,
-                                                      NameKey const* keyB) = 0;
+                                                      const NameKey* keyB) = 0;
     // The name in lower case, or null.
-    virtual char const* DACOM_API FindHardpoint(ArchetypeIndex handle,
-                                                unsigned long const* crc) = 0;
+    virtual const char* DACOM_API FindHardpoint(ArchetypeIndex handle,
+                                                const unsigned long* crc) = 0;
 };
 
 // A key of a position and orientation channel.

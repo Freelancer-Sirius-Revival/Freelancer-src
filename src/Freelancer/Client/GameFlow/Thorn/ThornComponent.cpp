@@ -14,8 +14,8 @@
 #include <new>
 
 // Retail: 0x0044fbe0
-CThornComponent::CThornComponent(Csys const& scriptFrame, GFScript* owner,
-                                 ThornEntitySnap const* desc)
+CThornComponent::CThornComponent(const Csys& scriptFrame, GFScript* owner,
+                                 const ThornEntitySnap* desc)
     : m_RefCount(1),
       m_Frame(scriptFrame),
       m_Owner(owner),
@@ -36,10 +36,10 @@ Genresult DACOM_API CThornComponent::QueryInterface(const char* iid, void** out)
 {
     struct Facet
     {
-        char const* InterfaceID;
+        const char* InterfaceID;
         IDAComponent* Control;
     };
-    Facet const facets[] = {
+    const Facet facets[] = {
         {IID_ICompoundControl, static_cast<ICompoundControl*>(this)},
         {IID_ISoundControl, static_cast<ISoundControl*>(this)},
         {IID_IIKControl, static_cast<IIKControl*>(this)},
@@ -51,7 +51,7 @@ Genresult DACOM_API CThornComponent::QueryInterface(const char* iid, void** out)
         {IID_IReverbControl, static_cast<IReverbControl*>(this)},
     };
 
-    for (Facet const& facet : facets)
+    for (const Facet& facet : facets)
     {
         if (std::strcmp(facet.InterfaceID, iid) != 0)
             continue;
@@ -83,12 +83,12 @@ unsigned long DACOM_API CThornComponent::Release()
 }
 
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::StartMotion(ThornMotionEventDesc const*)
+Genresult DACOM_API CThornComponent::StartMotion(const ThornMotionEventDesc*)
 {
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::StopMotion(ThornMotionEventDesc const*)
+Genresult DACOM_API CThornComponent::StopMotion(const ThornMotionEventDesc*)
 {
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
@@ -97,17 +97,17 @@ Genresult DACOM_API CThornComponent::SetFloorHeight(float) { return GR_OK; }
 // Retail: 0x00451370
 Genresult DACOM_API CThornComponent::AdvanceTime(int) { return GR_OK; }
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::ConnectHardpoints(ThornConnectEventDesc const*)
+Genresult DACOM_API CThornComponent::ConnectHardpoints(const ThornConnectEventDesc*)
 {
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::DisconnectHardpoints(ThornConnectEventDesc const*)
+Genresult DACOM_API CThornComponent::DisconnectHardpoints(const ThornConnectEventDesc*)
 {
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
 // Retail: 0x0044fcd0
-Genresult DACOM_API CThornComponent::GetHardpointXform(int, char const*, Transform*)
+Genresult DACOM_API CThornComponent::GetHardpointXform(int, const char*, Transform*)
 {
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
@@ -125,12 +125,12 @@ Genresult DACOM_API CThornComponent::SetTransform(const Transform*) { return THO
 Genresult DACOM_API CThornComponent::GetTransform(Transform*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
 // Retail: 0x0044fce0
-Genresult DACOM_API CThornComponent::StartSound(ThornSoundEventDesc const*, int)
+Genresult DACOM_API CThornComponent::StartSound(const ThornSoundEventDesc*, int)
 {
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::StopSound(ThornSoundEventDesc const*)
+Genresult DACOM_API CThornComponent::StopSound(const ThornSoundEventDesc*)
 {
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
@@ -139,22 +139,22 @@ Genresult DACOM_API CThornComponent::SetPan(float) { return THORN_SLOT_NOT_IMPLE
 Genresult DACOM_API CThornComponent::GetAttenuation(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 Genresult DACOM_API CThornComponent::GetPan(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x0044fce0
-Genresult DACOM_API CThornComponent::SetAudioProps(ThornAudio8 const*, int) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetAudioProps(const ThornAudio8*, int) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x0044fce0
 Genresult DACOM_API CThornComponent::GetAudioProps(ThornAudio8*, int) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
 // Retail: 0x0044fcd0
-Genresult DACOM_API CThornComponent::StartIk(ThornStartIkDesc const*, Vector const*, Matrix const*)
+Genresult DACOM_API CThornComponent::StartIk(const ThornStartIkDesc*, const Vector*, const Matrix*)
 {
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::StopIk(ThornStartIkDesc const*)
+Genresult DACOM_API CThornComponent::StopIk(const ThornStartIkDesc*)
 {
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
 // Retail: 0x0044fcd0
-Genresult DACOM_API CThornComponent::UpdateIk(ThornStartIkDesc const*, Vector*, Matrix*)
+Genresult DACOM_API CThornComponent::UpdateIk(const ThornStartIkDesc*, Vector*, Matrix*)
 {
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
@@ -188,12 +188,12 @@ Genresult DACOM_API CThornComponent::GetFar(float*) { return THORN_SLOT_NOT_IMPL
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetOn(int) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::SetLight(D3DLight8 const*)
+Genresult DACOM_API CThornComponent::SetLight(const D3DLight8*)
 {
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::SetDirection(Vector const*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetDirection(const Vector*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetOn(int*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
@@ -218,7 +218,7 @@ Genresult DACOM_API CThornComponent::SetOn(bool) { return THORN_SLOT_NOT_IMPLEME
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetOn(bool*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::SetColor(int const*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetColor(const int*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetColor(int*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x0044fcd0
@@ -234,7 +234,7 @@ Genresult DACOM_API CThornComponent::SetTableMode(bool, unsigned int)
 // Retail: 0x0044fce0
 Genresult DACOM_API CThornComponent::GetTableMode(bool*, unsigned int*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 // Retail: 0x00454190
-Genresult DACOM_API CThornComponent::SetPacked(ThornFog8 const*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+Genresult DACOM_API CThornComponent::SetPacked(const ThornFog8*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 Genresult DACOM_API CThornComponent::GetPacked(ThornFog8*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
 // Retail: 0x0044fcf0
@@ -250,7 +250,7 @@ Genresult DACOM_API CThornComponent::GetReverb(unsigned int*, float*, float*, fl
 
 void CThornComponent::Stop() {}
 void CThornComponent::SetSpawnTable(CThornComponent**, int) {}
-bool CThornComponent::FindActor(char const*, void**, CCharacterObject**) const { return false; }
+bool CThornComponent::FindActor(const char*, void**, CCharacterObject**) const { return false; }
 void CThornComponent::DrawEffects(ICamera*) {}
 void CThornComponent::SetScene(CThornScene*) {}
 void CThornComponent::SetFlags(bool, bool, bool, bool) {}
@@ -260,7 +260,7 @@ bool CThornComponent::IsBackgroundSound() const { return false; }
 
 // Names are compared with case.
 // Retail: 0x00450070
-bool CThornComponent::MatchesEntity(ThornEntityType type, char const* name) const
+bool CThornComponent::MatchesEntity(ThornEntityType type, const char* name) const
 {
     if (m_Reference)
         return false;
@@ -271,11 +271,11 @@ bool CThornComponent::MatchesEntity(ThornEntityType type, char const* name) cons
 
 // The engine takes B first.
 // Retail: 0x0044fdd0
-void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int indexB,
-                                              char const* hpB)
+void CThornComponent::ConnectEntityHardpoints(int indexA, const char* hpA, int indexB,
+                                              const char* hpB)
 {
-    CThornComponent const* entityA = m_Owner->GetSpawned()[indexA];
-    CThornComponent const* entityB = m_Owner->GetSpawned()[indexB];
+    const CThornComponent* entityA = m_Owner->GetSpawned()[indexA];
+    const CThornComponent* entityB = m_Owner->GetSpawned()[indexB];
     if (entityA == nullptr || entityB == nullptr)
         return;
 
@@ -284,11 +284,11 @@ void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int i
     summaryA.AnalyzeInstance(entityA->GetEngineInstance());
     summaryB.AnalyzeInstance(entityB->GetEngineInstance());
 
-    NameKey const keyA = MakeNameKey(hpA);
-    NameKey const keyB = MakeNameKey(hpB);
+    const NameKey keyA = MakeNameKey(hpA);
+    const NameKey keyB = MakeNameKey(hpB);
 
-    long const instanceA = summaryA.FindNameInstance(hpA);
-    long const instanceB = summaryB.FindNameInstance(hpB);
+    const long instanceA = summaryA.FindNameInstance(hpA);
+    const long instanceB = summaryB.FindNameInstance(hpB);
     if (DALib::g_Hardpoint->ConnectHardpoints(instanceB, &keyB,
                                             instanceA, &keyA) != 0)
     {
@@ -301,11 +301,11 @@ void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int i
 }
 
 // Retail: 0x0044ff30
-void CThornComponent::DisconnectEntityHardpoints(int indexA, char const* hpA, int indexB,
-                                                 char const* hpB)
+void CThornComponent::DisconnectEntityHardpoints(int indexA, const char* hpA, int indexB,
+                                                 const char* hpB)
 {
-    CThornComponent const* entityA = m_Owner->GetSpawned()[indexA];
-    CThornComponent const* entityB = m_Owner->GetSpawned()[indexB];
+    const CThornComponent* entityA = m_Owner->GetSpawned()[indexA];
+    const CThornComponent* entityB = m_Owner->GetSpawned()[indexB];
     if (entityA == nullptr || entityB == nullptr)
         return;
 
@@ -314,8 +314,8 @@ void CThornComponent::DisconnectEntityHardpoints(int indexA, char const* hpA, in
     summaryA.AnalyzeInstance(entityA->GetEngineInstance());
     summaryB.AnalyzeInstance(entityB->GetEngineInstance());
 
-    long const instanceA = summaryA.FindNameInstance(hpA);
-    long const instanceB = summaryB.FindNameInstance(hpB);
+    const long instanceA = summaryA.FindNameInstance(hpA);
+    const long instanceB = summaryB.FindNameInstance(hpB);
     if (DALib::g_Engine->DestroyJoint(instanceB, instanceA) != 1)
     {
         g_Fdump(FDUMP_ERROR,
@@ -326,8 +326,8 @@ void CThornComponent::DisconnectEntityHardpoints(int indexA, char const* hpA, in
 
 }
 
-CThornReference::CThornReference(Csys const& scriptFrame, GFScript* owner,
-                                 ThornEntitySnap const* desc)
+CThornReference::CThornReference(const Csys& scriptFrame, GFScript* owner,
+                                 const ThornEntitySnap* desc)
     : CThornComponent(scriptFrame, owner, desc),
       m_Target(nullptr)
 {

@@ -19,7 +19,7 @@ CWinfactory<CNNNetworkOperation> g_NNNetworkOperationFactory("NN_NetworkOperatio
 
 namespace
 {
-    char const EXIT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
+    const char EXIT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
 } // namespace
 
 CNNNetworkOperation::CNNNetworkOperation()
@@ -42,7 +42,7 @@ bool CNNNetworkOperation::Create(CWin3D* newParent, void* data)
 {
     MouseSetCursor("Arrow", false);
 
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
 
     Vector framePosition = {0.0f, 0.0f, -1.0f};
     CreateStaticControl(
@@ -83,7 +83,7 @@ void CNNNetworkOperation::Draw()
 }
 
 // Retail: 0x00472450
-bool CNNNetworkOperation::KeyEvent(unsigned key, unsigned char const* modifiers)
+bool CNNNetworkOperation::KeyEvent(unsigned key, const unsigned char* modifiers)
 {
     // Escape closes the notice when the key is released.
     if ((*modifiers & WIN3D_KEY_PRESSED) != 0)
@@ -117,7 +117,7 @@ void NNNetworkOperationOpen(unsigned ids)
     if (created == nullptr)
         return;
     CNNNetworkOperation* const dialog = static_cast<CNNNetworkOperation*>(created);
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
     dialog->PlaceAtOffset(zero);
     if (dialog->GetWaitText() != nullptr)
         dialog->GetWaitText()->SetTextIDs(ids);

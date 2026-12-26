@@ -49,7 +49,7 @@ namespace
 
     DecompExtended::Registration s_TextMsgButtonKeysRegistration(TEXT_MSG_BUTTON_KEYS);
 
-    char const UI_TEXT_MSG_BUTTON_DEFAULT_STYLE[] =
+    const char UI_TEXT_MSG_BUTTON_DEFAULT_STYLE[] =
         "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
 
 } // namespace
@@ -69,18 +69,18 @@ CUITextMsgButton::~CUITextMsgButton()
 }
 
 // Retail: 0x00599eb0
-void CUITextMsgButton::SetPosition(Vector const* newPosition)
+void CUITextMsgButton::SetPosition(const Vector* newPosition)
 {
     // The mesh is at the centre of the button, on the plane z = -1.
-    Vector const half = {m_LocalWidth * 0.5f, m_LocalHeight * -0.5f, 0.0f};
-    Vector const centre = RotateVector(Placement.rotation, half) + *newPosition;
+    const Vector half = {m_LocalWidth * 0.5f, m_LocalHeight * -0.5f, 0.0f};
+    const Vector centre = RotateVector(Placement.rotation, half) + *newPosition;
     Offset = centre * (-1.0f / newPosition->z) - *newPosition;
     Offset.z = -1.0f - newPosition->z;
     CBaseRichTextWin::SetPosition(newPosition);
 }
 
 // Retail: 0x00599e00
-void CUITextMsgButton::SetOrientation(Matrix const* newOrientation)
+void CUITextMsgButton::SetOrientation(const Matrix* newOrientation)
 {
     CWinControl::SetOrientation(newOrientation);
     if (!m_MeshHolder.HasInstance())
@@ -115,12 +115,12 @@ void CUITextMsgButton::ApplyCaptionLayout()
 // Retail: 0x00599f60
 bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
 {
-    bool const result = CRichTextWin::Create(newParent, nullptr);
+    const bool result = CRichTextWin::Create(newParent, nullptr);
     m_Interactive = true;
     m_CaptionAttrs = s_TextMsgButtonIdleAttrs;
 
-    UIPayloadTextMsgButton const* const payload =
-        static_cast<UIPayloadTextMsgButton const*>(data);
+    const UIPayloadTextMsgButton* const payload =
+        static_cast<const UIPayloadTextMsgButton*>(data);
     if (payload != nullptr)
     {
         m_LocalWidth = payload->Right;
@@ -142,7 +142,7 @@ bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
 
     SetAlignMode(RICH_ALIGN_MIDDLE);
 
-    char const* const styleName = (payload != nullptr) ? payload->StyleName : nullptr;
+    const char* const styleName = (payload != nullptr) ? payload->StyleName : nullptr;
     if (styleName != nullptr && strcmp(styleName, "<none>") != 0)
     {
         if (strcmp(styleName, "<default>") == 0)
@@ -158,7 +158,7 @@ bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
 // Retail: 0x0059a260
 void CUITextMsgButton::Draw()
 {
-    bool const hovered = Win3DGetHover() == this;
+    const bool hovered = Win3DGetHover() == this;
     ColorRGBA8 pulse = {0, 0, 0, 0};
     NNUIPulseBlendFrom(&pulse, g_NNPaletteAmber);
 
@@ -167,7 +167,7 @@ void CUITextMsgButton::Draw()
     {
         if (hovered)
         {
-            unsigned long const color = PackRGBA(pulse) << 8;
+            const unsigned long color = PackRGBA(pulse) << 8;
             if ((m_CaptionAttrs.Packed & TEXT_ATTR_COLOR_MASK) != color)
             {
                 m_CaptionAttrs.Packed = (m_CaptionAttrs.Packed & ~TEXT_ATTR_COLOR_MASK) | color;
@@ -197,14 +197,14 @@ void CUITextMsgButton::Draw()
 }
 
 // Retail: 0x0059a240
-void CUITextMsgButton::MouseEnter(Vector const* /*ray*/)
+void CUITextMsgButton::MouseEnter(const Vector* /*ray*/)
 {
     if (m_Interactive)
         PlayUIRolloverSound();
 }
 
 // Retail: 0x0059a3d0
-bool CUITextMsgButton::MouseEvent(Win3DMouseEvent const* event)
+bool CUITextMsgButton::MouseEvent(const Win3DMouseEvent* event)
 {
     if (event->Action != WIN3D_MOUSE_PRESS)
         return false;

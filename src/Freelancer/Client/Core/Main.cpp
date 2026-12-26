@@ -146,7 +146,7 @@ namespace
     void AddConfiguredDirectServers()
     {
         char hostPort[0x80];
-        char const* cursor = s_DirectServers;
+        const char* cursor = s_DirectServers;
         while ((cursor = DecompExtended::NextListItem(cursor, hostPort, sizeof(hostPort))) != nullptr)
             g_LoginMgr.AddDirectServer(hostPort);
     }
@@ -216,7 +216,7 @@ namespace
     }
 
     // Until the reporter is done or no longer answers. Returns the result of the exception filter.
-    LONG WaitForCrashReporter(DwSharedMem const* block, HANDLE eventAlive, HANDLE eventDone,
+    LONG WaitForCrashReporter(const DwSharedMem* block, HANDLE eventAlive, HANDLE eventDone,
                               HANDLE mutex)
     {
         for (;;)
@@ -253,13 +253,13 @@ namespace
                      EXCEPTION_POINTERS* info)
     {
         LONG result = EXCEPTION_EXECUTE_HANDLER;
-        HANDLE const eventAlive = CreateEventA(&security, FALSE, FALSE, nullptr);
+        const HANDLE eventAlive = CreateEventA(&security, FALSE, FALSE, nullptr);
         if (eventAlive == nullptr)
             return result;
-        HANDLE const eventDone = CreateEventA(&security, FALSE, FALSE, nullptr);
+        const HANDLE eventDone = CreateEventA(&security, FALSE, FALSE, nullptr);
         if (eventDone != nullptr)
         {
-            HANDLE const mutex = CreateMutexA(&security, FALSE, nullptr);
+            const HANDLE mutex = CreateMutexA(&security, FALSE, nullptr);
             if (mutex != nullptr)
             {
                 if (DuplicateHandle(GetCurrentProcess(), GetCurrentProcess(), GetCurrentProcess(),
@@ -330,7 +330,7 @@ namespace
         SetUnhandledExceptionFilter(ClientCrashFilter);
     }
 
-    wchar_t const FATAL_ERROR_FALLBACK[] =
+    const wchar_t FATAL_ERROR_FALLBACK[] =
         L"Freelancer has encountered a fatal error and will now terminate.\n";
 
     // fallback is for a missing string.
@@ -423,7 +423,7 @@ namespace
                 ClientFatalError(IDS_ERR_EULA_MISSING, nullptr);
         }
 
-        EBUEulaFn const eulaFn = reinterpret_cast<EBUEulaFn>(GetProcAddress(eula, "EBUEula"));
+        const EBUEulaFn eulaFn = reinterpret_cast<EBUEulaFn>(GetProcAddress(eula, "EBUEula"));
         if (eulaFn == nullptr)
         {
             FreeLibrary(eula);
@@ -433,7 +433,7 @@ namespace
         char* const warranty =
             (GetFileAttributesA(s_WarrantyFile) != INVALID_FILE_ATTRIBUTES) ? s_WarrantyFile : nullptr;
 
-        int const result =
+        const int result =
             eulaFn("Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0", s_EulaFile, warranty, 1);
 
         FreeLibrary(eula);

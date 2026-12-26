@@ -10,7 +10,7 @@ namespace
 {
     LightGridNode s_LightGridRoot = {};
 
-    int const LIGHT_GRID_POOL_SIZE = LIGHT_GRID_MAX_NODES - 1; // the root is not in the pool
+    const int LIGHT_GRID_POOL_SIZE = LIGHT_GRID_MAX_NODES - 1; // the root is not in the pool
 
     LightGridPayload s_LightPayloadPool[LIGHT_GRID_POOL_SIZE] = {};
     LightGridPayload* s_LightPayloadFree = nullptr;
@@ -48,8 +48,8 @@ namespace
     }
 
     // The side of the grid in units, before and after the first LightGridRebuild.
-    int const LIGHT_GRID_INITIAL_EXTENT = 36000;
-    int const LIGHT_GRID_EXTENT = 200000;
+    const int LIGHT_GRID_INITIAL_EXTENT = 36000;
+    const int LIGHT_GRID_EXTENT = 200000;
 
     int s_LightGridExtent = 0;
 
@@ -85,9 +85,9 @@ namespace
         if (child == nullptr)
             return nullptr;
 
-        bool const plusX = quadrant == LIGHT_GRID_PLUS_X_MINUS_Z || quadrant == LIGHT_GRID_PLUS_X_PLUS_Z;
-        bool const plusZ = quadrant == LIGHT_GRID_PLUS_X_PLUS_Z || quadrant == LIGHT_GRID_MINUS_X_PLUS_Z;
-        int const half = node.HalfSize / 2;
+        const bool plusX = quadrant == LIGHT_GRID_PLUS_X_MINUS_Z || quadrant == LIGHT_GRID_PLUS_X_PLUS_Z;
+        const bool plusZ = quadrant == LIGHT_GRID_PLUS_X_PLUS_Z || quadrant == LIGHT_GRID_MINUS_X_PLUS_Z;
+        const int half = node.HalfSize / 2;
         child->HalfSize = half;
         child->CellX = node.CellX + (plusX ? half : -half);
         child->CellZ = node.CellZ + (plusZ ? half : -half);
@@ -97,12 +97,12 @@ namespace
 
     // The light goes into the smallest cells that are not smaller than its range.
     // Retail: 0x00537d20
-    void LightGridInsert(LightGridNode* node, LightGridPayload const& record)
+    void LightGridInsert(LightGridNode* node, const LightGridPayload& record)
     {
         if (node == nullptr)
             return;
 
-        int const radius = record.Range;
+        const int radius = record.Range;
         if (radius > node->HalfSize)
         {
             LightGridPayload* const payload = LightGridAllocPayload();
@@ -115,8 +115,8 @@ namespace
         }
 
         // The order decides which lights are left out when a pool is empty.
-        int const relX = record.Ix - node->CellX;
-        int const relZ = record.Iz - node->CellZ;
+        const int relX = record.Ix - node->CellX;
+        const int relZ = record.Iz - node->CellZ;
         if (relX < radius && relZ < radius)
             LightGridInsert(EnsureChild(*node, LIGHT_GRID_MINUS_X_MINUS_Z), record);
         if (relX < radius && -relZ < radius)
@@ -136,8 +136,8 @@ namespace
         if (node->Payload != nullptr)
             outNodes[count++] = node;
 
-        int const relX = x - node->CellX;
-        int const relZ = z - node->CellZ;
+        const int relX = x - node->CellX;
+        const int relZ = z - node->CellZ;
         if (relX < radius && relZ < radius)
             CollectNodes(node->Child[LIGHT_GRID_MINUS_X_MINUS_Z], x, z, radius, outNodes, count);
         if (relX < radius && -relZ < radius)
@@ -157,7 +157,7 @@ namespace
         return true;
     }
 
-    bool const LIGHT_GRID_STATIC_INIT = LightGridStaticInit();
+    const bool LIGHT_GRID_STATIC_INIT = LightGridStaticInit();
 } // namespace
 
 // Retail: 0x00537c30

@@ -30,18 +30,18 @@ public:
         return {0xff, 0x26, 0x26, 0xff};
     }
 
-    void Init(char const* meshPath, Vector const* newOffset, char const* hardpoint,
-              Vector const* newHalfExtents, bool newHorizontal, int newToolTip2IDs,
-              ColorRGBA8 const& newColor, ColorRGBA8 const& newHighlightColor);
+    void Init(const char* meshPath, const Vector* newOffset, const char* hardpoint,
+              const Vector* newHalfExtents, bool newHorizontal, int newToolTip2IDs,
+              const ColorRGBA8& newColor, const ColorRGBA8& newHighlightColor);
 
-    bool HitTest(Vector const* ray) override;
-    void SetPosition(Vector const* newPosition) override;
-    void SetOrientation(Matrix const* newOrientation) override;
+    bool HitTest(const Vector* ray) override;
+    void SetPosition(const Vector* newPosition) override;
+    void SetOrientation(const Matrix* newOrientation) override;
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    void MouseEnter(Vector const* ray) override;
-    void MouseLeave(Vector const* ray) override;
+    void MouseEnter(const Vector* ray) override;
+    void MouseLeave(const Vector* ray) override;
     int GetHitPriority() const override;
     void RefreshAttachment() override;
     void GetAttachOrientation(Matrix* outOrientation) override;
@@ -71,11 +71,11 @@ private:
     bool m_Show;
 
 private:
-    CCargoBarControl(CCargoBarControl const&) = delete;
-    CCargoBarControl& operator=(CCargoBarControl const&) = delete;
+    CCargoBarControl(const CCargoBarControl&) = delete;
+    CCargoBarControl& operator=(const CCargoBarControl&) = delete;
 };
 
 // Start values and text of a tool tip record (ToolTipHoverInfo.h).
 struct ToolTipHoverInfo;
 void ToolTipHoverInit(ToolTipHoverInfo* info);
-void ToolTipHoverSetCaption(ToolTipHoverInfo* info, wchar_t const* text);
+void ToolTipHoverSetCaption(ToolTipHoverInfo* info, const wchar_t* text);

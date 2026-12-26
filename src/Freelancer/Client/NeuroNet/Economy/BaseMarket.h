@@ -23,24 +23,24 @@ struct ClientMarketGood
 typedef std::map<unsigned, ClientMarketGood> ClientMarket;
 
 // Adds an entry for every good. Without base the data of the current base are used.
-void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const* base);
+void ClientMarketFill(ClientMarket* market, float priceVariance, const BaseData* base);
 
 // Appends the goods of a category that are in stock, in the order of their ids. Returns how many
 // were added.
-int ClientMarketCollectCategory(ClientMarket const* market,
-                                std::list<ClientMarketGood const*>* out, unsigned category);
+int ClientMarketCollectCategory(const ClientMarket* market,
+                                std::list<const ClientMarketGood*>* out, unsigned category);
 
 // In whole credits. 0 for a good that is not in the market, 1 for a negative price.
-float ClientMarketGetPrice(ClientMarket const* market, unsigned goodID);
+float ClientMarketGetPrice(const ClientMarket* market, unsigned goodID);
 
 // A TRANSACTION_* value, -1 for a good that is not in the market.
-int ClientMarketGetTransactionType(ClientMarket const* market, unsigned goodID);
+int ClientMarketGetTransactionType(const ClientMarket* market, unsigned goodID);
 
 // 0 for a good that is not in the market.
-float ClientMarketGetMinLevel(ClientMarket const* market, unsigned goodID);
+float ClientMarketGetMinLevel(const ClientMarket* market, unsigned goodID);
 
 // -1 for a good that is not in the market.
-float ClientMarketGetMinRep(ClientMarket const* market, unsigned goodID);
+float ClientMarketGetMinRep(const ClientMarket* market, unsigned goodID);
 
 // Null for a good that is not in the market.
 ClientMarketGood* ClientMarketFindEntry(ClientMarket* market, unsigned goodID);

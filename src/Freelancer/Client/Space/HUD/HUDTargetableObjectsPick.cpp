@@ -60,7 +60,7 @@ namespace
     DecompExtended::Registration s_PickKeysRegistration(PICK_KEYS);
 } // namespace
 
-bool CursorInBracket(Vector const& screen, float radius, int cursorX, int cursorY)
+bool CursorInBracket(const Vector& screen, float radius, int cursorX, int cursorY)
 {
     return cursorX >= (double)screen.x - radius && cursorX <= (double)screen.x + radius &&
            cursorY >= (double)screen.y - radius && cursorY <= (double)screen.y + radius;
@@ -68,8 +68,8 @@ bool CursorInBracket(Vector const& screen, float radius, int cursorX, int cursor
 
 // The object of the hit is the whole ship or station, the instance is the part.
 // Retail: 0x0051ddd0
-CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera const* camera, Vector const* to,
-                               CObject const* ignore, bool skipCloaked)
+CameraRayHit* CameraRayPickTo(CameraRayHit* out, const ICamera* camera, const Vector* to,
+                               const CObject* ignore, bool skipCloaked)
 {
     CameraRayHit result;
     result.Object = nullptr;
@@ -77,25 +77,25 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera const* camera, Vector c
     result.Point = {0.0f, 0.0f, 0.0f};
     result.Distance = 0.0f;
 
-    Vector const* const from = camera->GetPosition();
-    unsigned const systemID = StarSysGetActiveSystemID();
-    int const MAX_RAY_HITS = 8;
+    const Vector* const from = camera->GetPosition();
+    const unsigned systemID = StarSysGetActiveSystemID();
+    const int MAX_RAY_HITS = 8;
     PhySys::RayHit hits[MAX_RAY_HITS];
-    int const hitCount = PhySys::FindRayCollisions(systemID, *from, *to, hits, MAX_RAY_HITS);
+    const int hitCount = PhySys::FindRayCollisions(systemID, *from, *to, hits, MAX_RAY_HITS);
 
     for (int index = 0; index < hitCount; ++index)
     {
-        PhySys::RayHit const& hit = hits[index];
+        const PhySys::RayHit& hit = hits[index];
         if (hit.Object == ignore)
             continue;
-        CObject const* const hitRoot = GetRoot(hit.Object);
+        const CObject* const hitRoot = GetRoot(hit.Object);
         if (hitRoot == ignore)
             continue;
         if (hit.Object->IsShieldPart(hit.PartID))
             continue;
         if (skipCloaked && hitRoot != nullptr &&
             IsObjectClass(hitRoot, CObject::CLASS_SHIP) &&
-            static_cast<CEqObj const*>(hitRoot)->GetCloakPercentage() >= FULLY_CLOAKED_PERCENTAGE)
+            static_cast<const CEqObj*>(hitRoot)->GetCloakPercentage() >= FULLY_CLOAKED_PERCENTAGE)
         {
             continue;
         }
@@ -118,17 +118,17 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera const* camera, Vector c
 
 // Retail: 0x0051dd20
 CameraRayHit* CameraRayPick(CameraRayHit* out, ICamera* camera, float screenX, float screenY,
-                             CObject const* ignore, bool skipCloaked)
+                             const CObject* ignore, bool skipCloaked)
 {
     Vector direction;
     camera->Unproject(&direction, screenX, screenY);
 
-    double const scale = s_PickRayLength / LengthX87(direction);
+    const double scale = s_PickRayLength / LengthX87(direction);
     direction.x = (float)(direction.x * scale);
     direction.y = (float)(direction.y * scale);
     direction.z = (float)(direction.z * scale);
 
-    Vector const to = direction + *camera->GetPosition();
+    const Vector to = direction + *camera->GetPosition();
     CameraRayPickTo(out, camera, &to, ignore, skipCloaked);
     return out;
 }
@@ -144,7 +144,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return false;
-    CObject const* const playerShip = CObjectOfObjRW(player);
+    const CObject* const playerShip = CObjectOfObjRW(player);
     if (playerShip == nullptr)
         return false;
     if (!IsObjectClass(playerShip, CObject::CLASS_SHIP))
@@ -174,7 +174,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     int cursorY = 0;
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
-    HUDContactRecord const* record = nullptr;
+    const HUDContactRecord* record = nullptr;
     if (m_WaypointRecord.OnScreen &&
         CursorInBracket(m_WaypointRecord.Screen, m_WaypointRecord.ScreenRadius, cursorX, cursorY))
     {
@@ -220,14 +220,14 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     {
         hostileLimitSq = hit.Distance * hit.Distance;
     }
-    else if (CClientGameobj const* const nearGameobj = FindPickableNearCursor())
+    else if (const CClientGameobj* const nearGameobj = FindPickableNearCursor())
     {
-        IObjRW const* const nearObject = nearGameobj;
+        const IObjRW* const nearObject = nearGameobj;
         m_PickID = nearObject->GetID();
         hostileLimitSq = (float)LengthSquaredX87(nearObject->GetPosition() - *camera->GetPosition());
     }
 
-    IObjRW const* const hostile = FindHostileContactNearCursor();
+    const IObjRW* const hostile = FindHostileContactNearCursor();
     if (hostile == nullptr)
         return m_PickID != 0;
 
@@ -244,15 +244,15 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
 // A part of a station counts as the station. False when the object is gone.
 bool CHUDTargetableObjects::PickHotContact()
 {
-    IObjRW const* const hot = WatchedObject(m_ScanEntries->GetEntries()[m_HotIndex]);
+    const IObjRW* const hot = WatchedObject(m_ScanEntries->GetEntries()[m_HotIndex]);
     if (hot == nullptr)
         return false;
     m_PickID = hot->GetID();
     m_PickSubObjID = SUBOBJ_ID_NONE;
-    CObject const* const hotObject = hot->Cobject();
+    const CObject* const hotObject = hot->Cobject();
     if (hotObject != nullptr && IsObjectClass(hotObject, CObject::CLASS_SOLAR))
     {
-        CClientGameobj* const parent = ParentSolarObject(static_cast<CSolar const*>(hotObject));
+        CClientGameobj* const parent = ParentSolarObject(static_cast<const CSolar*>(hotObject));
         if (parent != nullptr)
             m_PickID = static_cast<IObjRW*>(parent)->GetID();
     }
@@ -261,7 +261,7 @@ bool CHUDTargetableObjects::PickHotContact()
 
 // A part of a station gives the id of the station and the part that was hit.
 // Retail: 0x004edeb0
-void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* outID,
+void CHUDTargetableObjects::PickRayTarget(const CameraRayHit* hit, unsigned* outID,
                                          unsigned short* outSubObjID)
 {
     *outID = 0;
@@ -270,18 +270,18 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return;
-    CObject const* const playerShip = CObjectOfObjRW(player);
+    const CObject* const playerShip = CObjectOfObjRW(player);
     if (playerShip == nullptr)
         return;
     if (!IsObjectClass(playerShip, CObject::CLASS_SHIP))
         return;
 
-    CObject const* const object = hit->Object;
+    const CObject* const object = hit->Object;
     if (object == nullptr)
         return;
     if (!IsObjectClass(object, CObject::CLASS_SIMPLE))
         return;
-    CSimple const* const simple = static_cast<CSimple const*>(object);
+    const CSimple* const simple = static_cast<const CSimple*>(object);
 
     float range = g_DefaultRadarRange;
     if (m_Scanner != nullptr)
@@ -290,7 +290,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
     if (range < g_DefaultRadarRange)
     {
         Vector center;
-        float const radius = object->GetPhysicalRadiusR(center);
+        const float radius = object->GetPhysicalRadiusR(center);
         if (std::fabs(LengthX87(center - playerShip->GetPosition()) - radius) > range)
             outOfRange = true;
     }
@@ -298,7 +298,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
     // Moons, planets and suns can be picked at any distance.
     if (!outOfRange)
     {
-        unsigned const type = simple->GetType();
+        const unsigned type = simple->GetType();
         if ((type & (OBJ_NON_TARGETABLE | OBJ_ASTEROID)) == 0)
         {
             if ((type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
@@ -308,14 +308,14 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
             else
             {
                 Vector center;
-                float const radius = object->GetPhysicalRadiusR(center);
+                const float radius = object->GetPhysicalRadiusR(center);
                 if (LengthX87(center - playerShip->GetPosition()) / radius < RAY_PICK_MAX_RADII)
                     *outID = simple->GetID();
             }
         }
     }
 
-    CObject const* const equipped = hit->Object;
+    const CObject* const equipped = hit->Object;
     if (equipped == nullptr)
         return;
     if (!IsObjectClass(equipped, CObject::CLASS_EQ_OBJ))
@@ -325,7 +325,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
 
     if (IsObjectClass(equipped, CObject::CLASS_SOLAR))
     {
-        CClientGameobj* const parent = ParentSolarObject(static_cast<CSolar const*>(equipped));
+        CClientGameobj* const parent = ParentSolarObject(static_cast<const CSolar*>(equipped));
         if (parent != nullptr)
         {
             *outID = static_cast<IObjRW*>(parent)->GetID();
@@ -334,7 +334,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
     }
 
     // Hits on the hull have no part.
-    *outSubObjID = static_cast<CEqObj const*>(equipped)->InstToSubobjID(hit->Instance);
+    *outSubObjID = static_cast<const CEqObj*>(equipped)->InstToSubobjID(hit->Instance);
     if (*outSubObjID == SUBOBJ_ID_ROOT)
         *outSubObjID = SUBOBJ_ID_NONE;
 }
@@ -348,18 +348,18 @@ CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
     for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(ClientGameobjKind::SOLAR); gameobj != nullptr;
          gameobj = gameobj->GetListNext())
     {
-        IObjRW const* const object = gameobj;
-        CObject const* const target = object->Cobject();
+        const IObjRW* const object = gameobj;
+        const CObject* const target = object->Cobject();
         if (target == nullptr)
             continue;
         if (!IsObjectClass(target, CObject::CLASS_SIMPLE))
             continue;
-        if ((static_cast<CSimple const*>(target)->GetType() & OBJ_TRADELANE_RING) == 0)
+        if ((static_cast<const CSimple*>(target)->GetType() & OBJ_TRADELANE_RING) == 0)
             continue;
 
-        Vector const center = object->GetCenterOfMass();
+        const Vector center = object->GetCenterOfMass();
         Vector partCenter;
-        float const radius = object->Cobject()->GetPhysicalRadiusR(partCenter);
+        const float radius = object->Cobject()->GetPhysicalRadiusR(partCenter);
         Vector screen;
         float screenRadius = 0.0f;
         float distance = 0.0f;
@@ -390,7 +390,7 @@ CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
 // Retail: 0x004f1c20
 IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
 {
-    IObjRW const* const player = GetPlayerObjRW();
+    const IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return nullptr;
 
@@ -400,12 +400,12 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
     int cursorY = 0;
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
-    double const width = (int)g_RenderSurfaceWidth;
-    double const height = (int)g_RenderSurfaceHeight;
-    float const halfWidth = (float)(width * 0.5);
-    float const cursorFracX = (float)((cursorX - halfWidth) / width);
-    float const halfHeight = (float)(height * 0.5);
-    float const cursorFracY = (float)((cursorY - halfHeight) / height);
+    const double width = (int)g_RenderSurfaceWidth;
+    const double height = (int)g_RenderSurfaceHeight;
+    const float halfWidth = (float)(width * 0.5);
+    const float cursorFracX = (float)((cursorX - halfWidth) / width);
+    const float halfHeight = (float)(height * 0.5);
+    const float cursorFracY = (float)((cursorY - halfHeight) / height);
 
     for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
     {
@@ -413,7 +413,7 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
             WatchedObject(m_ScanEntries->GetEntries()[index]);
         if (object == nullptr)
             continue;
-        HUDContactRecord const& record = m_Contacts.data()[index];
+        const HUDContactRecord& record = m_Contacts.data()[index];
         if (!record.OnScreen)
             continue;
         if ((record.TypeFlags & OBJ_FIGHTER) == 0)
@@ -421,9 +421,9 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
         if (GetAttitudeClass(player, object) != ATTITUDE_HOSTILE)
             continue;
 
-        double const dx = cursorFracX - ((double)record.Screen.x - halfWidth) / width;
-        double const dy = cursorFracY - ((double)record.Screen.y - halfHeight) / height;
-        double const r = record.ScreenRadius / width;
+        const double dx = cursorFracX - ((double)record.Screen.x - halfWidth) / width;
+        const double dy = cursorFracY - ((double)record.Screen.y - halfHeight) / height;
+        const double r = record.ScreenRadius / width;
         if (r * r + HOSTILE_PICK_SLACK_SQ <= dy * dy + dx * dx)
             continue;
 

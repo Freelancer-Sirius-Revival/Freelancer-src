@@ -26,7 +26,7 @@ namespace
 
     struct ALENameLess
     {
-        bool operator()(std::string const& a, std::string const& b) const
+        bool operator()(const std::string& a, const std::string& b) const
         {
             return _stricmp(a.c_str(), b.c_str()) < 0;
         }
@@ -40,7 +40,7 @@ namespace
     // By nickname, without regard to case.
     std::map<std::string, BeamEffectArch, ALENameLess> s_BeamArches;
 
-    void CopyZ(char* dest, int destChars, char const* src)
+    void CopyZ(char* dest, int destChars, const char* src)
     {
         if (dest == nullptr || destChars <= 0)
             return;
@@ -54,13 +54,13 @@ namespace
     }
 
     // Compares at most five characters.
-    bool Match5(char const* value, char const* literal)
+    bool Match5(const char* value, const char* literal)
     {
         if (value == nullptr || literal == nullptr)
             return false;
         int remain = MATCH_LENGTH;
-        char const* a = value;
-        char const* b = literal;
+        const char* a = value;
+        const char* b = literal;
         bool equal = true;
         while (remain != 0)
         {
@@ -75,7 +75,7 @@ namespace
     }
 
     // Retail: 0x0042ed30
-    BeamEffectArch* BeamArchFindOrInsert(char const* nickname)
+    BeamEffectArch* BeamArchFindOrInsert(const char* nickname)
     {
         // An existing entry keeps its values.
         return &s_BeamArches[std::string(nickname)];
@@ -120,7 +120,7 @@ bool VisEffectLoadSection(INIReader* reader)
     {
         if (reader->IsValue("nickname"))
         {
-            char const* const nick = StringAlloc(reader->GetValueString(), false);
+            const char* const nick = StringAlloc(reader->GetValueString(), false);
             entry = &s_VisEffects[std::string(nick)];
             entry->Nickname = nick;
         }
@@ -140,7 +140,7 @@ bool VisEffectLoadSection(INIReader* reader)
             }
             else if (reader->IsValue("textures"))
             {
-                char const* const texture = reader->GetValueString();
+                const char* const texture = reader->GetValueString();
                 entry->Textures.push_back(std::string(TextOrEmpty(texture)));
             }
         }
@@ -149,7 +149,7 @@ bool VisEffectLoadSection(INIReader* reader)
     return entry != nullptr;
 }
 // Retail: 0x0042dd20
-VisEffectArch* FindVisEffectByNickname(char const* nickname)
+VisEffectArch* FindVisEffectByNickname(const char* nickname)
 {
     std::map<std::string, VisEffectArch, ALENameLess>::iterator found =
         s_VisEffects.find(std::string(nickname));
@@ -278,7 +278,7 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
     if (reader->IsValue("head_texture"))
     {
         // Anything other than ball is star.
-        char const* value = reader->GetValueString();
+        const char* value = reader->GetValueString();
         if (!Match5(value, "star") && Match5(value, "ball"))
             HeadTextureKind = HEAD_TEXTURE_BALL;
         else
@@ -289,7 +289,7 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
         return false;
 
     // Anything other than thin is wide.
-    char const* value = reader->GetValueString();
+    const char* value = reader->GetValueString();
     if (!Match5(value, "wide") && Match5(value, "thin"))
         TrailTextureKind = TRAIL_TEXTURE_THIN;
     else
@@ -298,7 +298,7 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
 }
 
 // Retail: 0x0042e9e0
-BeamEffectArch* FindBeamEffectArchByNickname(char const* nickname)
+BeamEffectArch* FindBeamEffectArchByNickname(const char* nickname)
 {
     std::map<std::string, BeamEffectArch, ALENameLess>::iterator found =
         s_BeamArches.find(std::string(nickname));

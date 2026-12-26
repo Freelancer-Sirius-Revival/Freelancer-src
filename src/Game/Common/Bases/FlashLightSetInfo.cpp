@@ -22,7 +22,7 @@ FlashLightSetInfo::FlashLightSetInfo()
 }
 
 // Retail: 0x06273d70
-void FlashLightSetInfo::AddLightCsys(Csys const& lightFrame)
+void FlashLightSetInfo::AddLightCsys(const Csys& lightFrame)
 {
     m_FinalFrames[m_Cursor] = lightFrame;
     ++m_Cursor;
@@ -35,24 +35,24 @@ void FlashLightSetInfo::Unfixup()
 }
 
 // Retail: 0x06273db0
-void FlashLightSetInfo::Fixup(CHardpointSummary const* hpSum, RoomData const* room)
+void FlashLightSetInfo::Fixup(const CHardpointSummary* hpSum, const RoomData* room)
 {
     m_Cursor = 0;
     for (long index = 0; index < m_NumLights; ++index)
     {
-        char const* const hardpointName = m_HardpointNames[index].c_str();
+        const char* const hardpointName = m_HardpointNames[index].c_str();
         if (!m_HardpointNames[index].empty())
         {
-            HardpointInfo const* const info = hpSum->GetInfoByName(hardpointName);
+            const HardpointInfo* const info = hpSum->GetInfoByName(hardpointName);
             if (info != nullptr)
             {
-                long const hpInstance = hpSum->FindNameInstance(hardpointName);
+                const long hpInstance = hpSum->FindNameInstance(hardpointName);
                 Transform local;
                 local.rotation = info->Orient;
                 local.translation = info->Position;
-                Transform const* const instanceXform =
+                const Transform* const instanceXform =
                     DALib::g_Engine->GetInstanceTransform(hpInstance);
-                Transform const world = MultiplyTransforms(*instanceXform, local);
+                const Transform world = MultiplyTransforms(*instanceXform, local);
                 m_LightFrames[index].SetTransform(world);
             }
             else
@@ -64,11 +64,11 @@ void FlashLightSetInfo::Fixup(CHardpointSummary const* hpSum, RoomData const* ro
 
         if (m_SetpointNames[index].empty())
             continue;
-        char const* const setpointName = m_SetpointNames[index].c_str();
+        const char* const setpointName = m_SetpointNames[index].c_str();
 
         // The last setpoint with the name wins.
-        SetpointInfo const* found = nullptr;
-        for (SetpointInfo const* setpoint : room->Setpoints)
+        const SetpointInfo* found = nullptr;
+        for (const SetpointInfo* setpoint : room->Setpoints)
         {
             if (CallDacomStricmp(setpointName, setpoint->Name.c_str()) == 0)
                 found = setpoint;
@@ -101,7 +101,7 @@ void FlashLightSetInfo::Fixup(CHardpointSummary const* hpSum, RoomData const* ro
         for (long step = 0; step < m_NumLineLights; ++step)
         {
             // A single light is at the start of the line, as the first of several.
-            float const t = m_NumLineLights > 1 ? (float)((double)step / (m_NumLineLights - 1)) : 0.0f;
+            const float t = m_NumLineLights > 1 ? (float)((double)step / (m_NumLineLights - 1)) : 0.0f;
             m_FinalFrames[m_Cursor] = CsysInterpolate(m_LightFrames[0], m_LightFrames[1], t);
             ++m_Cursor;
         }

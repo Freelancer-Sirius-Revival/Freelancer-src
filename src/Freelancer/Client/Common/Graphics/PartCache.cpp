@@ -50,8 +50,8 @@ namespace
         IDAComponent* Ptr = nullptr;
 
         PartComHolder() = default;
-        PartComHolder(PartComHolder const&) = delete;
-        PartComHolder& operator=(PartComHolder const&) = delete;
+        PartComHolder(const PartComHolder&) = delete;
+        PartComHolder& operator=(const PartComHolder&) = delete;
         ~PartComHolder()
         {
             ReleaseCom(&Ptr);
@@ -93,45 +93,45 @@ void PartCache::Clear()
     m_MergedIndices.clear();
 }
 
-void PartCacheEntry::AddVertex(Vector const& source, Transform const& xform)
+void PartCacheEntry::AddVertex(const Vector& source, const Transform& xform)
 {
-    Vector const transformed = TransformPoint(xform, source);
+    const Vector transformed = TransformPoint(xform, source);
     m_Vertices.push_back({transformed.x, transformed.y, transformed.z, m_Tag});
 }
 
 // The entry stays empty without mesh or wire data, or when the wire does not fit the mesh.
 // Retail: 0x00405fb0
-void PartCacheEntry::BuildFromWire(IVMeshWire const* wire, Transform const* xform)
+void PartCacheEntry::BuildFromWire(const IVMeshWire* wire, const Transform* xform)
 {
     unsigned char* headerBytes = static_cast<unsigned char*>(wire->GetMeshData());
     unsigned char* partBytes = static_cast<unsigned char*>(wire->GetWireData());
     if (headerBytes == nullptr || partBytes == nullptr)
         return;
 
-    VmeshDataHeader const* meshHeader = reinterpret_cast<VmeshDataHeader*>(headerBytes);
-    VwireDataHeader const* partHeader = reinterpret_cast<VwireDataHeader*>(partBytes);
+    const VmeshDataHeader* meshHeader = reinterpret_cast<VmeshDataHeader*>(headerBytes);
+    const VwireDataHeader* partHeader = reinterpret_cast<VwireDataHeader*>(partBytes);
 
-    unsigned const remapCount = partHeader->RemapCount;
+    const unsigned remapCount = partHeader->RemapCount;
     if (remapCount == 0)
         return;
 
-    unsigned const stride = FvfStride(meshHeader->Fvf);
+    const unsigned stride = FvfStride(meshHeader->Fvf);
 
     m_Vertices.reserve(remapCount);
     m_Indices.reserve(partHeader->Count);
 
     // The new index of each mesh vertex, counted from IBBias.
-    unsigned short const headerVerts = meshHeader->Vertices;
+    const unsigned short headerVerts = meshHeader->Vertices;
     std::vector<unsigned short> remap(headerVerts, REMAP_UNUSED);
 
-    unsigned char const* vertexPool = meshHeader->VertexArray();
-    unsigned short const* partIndices = partHeader->IndexArray();
-    unsigned short const ibBias = partHeader->IBBias;
+    const unsigned char* vertexPool = meshHeader->VertexArray();
+    const unsigned short* partIndices = partHeader->IndexArray();
+    const unsigned short ibBias = partHeader->IBBias;
     for (unsigned index = 0; index < partHeader->Count; ++index)
     {
-        unsigned short const rawIndex = partIndices[index];
-        unsigned const meshVertex = (unsigned)ibBias + (unsigned)rawIndex;
-        bool const fits = meshVertex < headerVerts &&
+        const unsigned short rawIndex = partIndices[index];
+        const unsigned meshVertex = (unsigned)ibBias + (unsigned)rawIndex;
+        const bool fits = meshVertex < headerVerts &&
             (remap[rawIndex] != REMAP_UNUSED || m_Vertices.size() < remapCount);
         if (!fits)
         {
@@ -143,7 +143,7 @@ void PartCacheEntry::BuildFromWire(IVMeshWire const* wire, Transform const* xfor
         if (remap[rawIndex] == REMAP_UNUSED)
         {
             remap[rawIndex] = (unsigned short)m_Vertices.size();
-            AddVertex(*reinterpret_cast<Vector const*>(vertexPool + meshVertex * stride), *xform);
+            AddVertex(*reinterpret_cast<const Vector*>(vertexPool + meshVertex * stride), *xform);
         }
         m_Indices.push_back(remap[rawIndex]);
     }
@@ -151,7 +151,7 @@ void PartCacheEntry::BuildFromWire(IVMeshWire const* wire, Transform const* xfor
 
 // The entry stays empty when a group has no edges. The edges of a group are sorted by their angle.
 // Retail: 0x00406230
-void PartCacheEntry::BuildFromMesh(IMeshRead* mesh, Transform const* xform)
+void PartCacheEntry::BuildFromMesh(IMeshRead* mesh, const Transform* xform)
 {
     int groupCount = 0;
     mesh->GetFaceGroupCount(&groupCount);
@@ -199,7 +199,7 @@ void PartCacheEntry::BuildFromMesh(IMeshRead* mesh, Transform const* xform)
 
             for (unsigned end = 0; end < 2; ++end)
             {
-                unsigned const rawIndex = rawIndices.Data[pair * 2 + end];
+                const unsigned rawIndex = rawIndices.Data[pair * 2 + end];
                 if (remap[rawIndex] == REMAP_UNUSED)
                 {
                     remap[rawIndex] = (unsigned short)m_Vertices.size();
@@ -223,7 +223,7 @@ void PartCacheEntry::Build(InstanceIndex instance, unsigned tag)
     m_InstanceID = instance;
 
     IEngine* const engine = DALib::g_Engine;
-    Transform const transform = *engine->GetInstanceTransform(instance);
+    const Transform transform = *engine->GetInstanceTransform(instance);
     PartComHolder wire;
     if (engine->QueryInstance(instance, IID_IVMeshWire, reinterpret_cast<void**>(&wire.Ptr)) >= 0)
     {
@@ -347,7 +347,7 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
         m_Entries.back().Build(child, tag);
         child = engine->GetRelatedInstance(instance, RELATED_DESCENDANTS, child);
     }
-    for (PartCacheEntry const& entry : m_Entries)
+    for (const PartCacheEntry& entry : m_Entries)
     {
         m_TotalIndices += (unsigned)entry.m_Indices.size();
         m_TotalVertices += (unsigned)entry.m_Vertices.size();
@@ -373,24 +373,24 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
 namespace
 {
     // Pairs of render state and value, ended by a 0.
-    unsigned long const PART_DRAW_STATES_OFF[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
+    const unsigned long PART_DRAW_STATES_OFF[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
                                                 D3DRS_ALPHABLENDENABLE, 0, 0};
-    unsigned long const PART_DRAW_COLOUR_VERTEX_ON[] = {D3DRS_COLORVERTEX, 1,
+    const unsigned long PART_DRAW_COLOUR_VERTEX_ON[] = {D3DRS_COLORVERTEX, 1,
                                                      D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1,
                                                      0};
-    unsigned long const PART_DRAW_COLOUR_VERTEX_OFF[] = {D3DRS_COLORVERTEX, 0, 0};
+    const unsigned long PART_DRAW_COLOUR_VERTEX_OFF[] = {D3DRS_COLORVERTEX, 0, 0};
     // Pairs of texture stage state and value, ended by a 0.
-    unsigned long const PART_DRAW_STAGE0[] = {D3DTSS_COLOROP, D3DTOP_DISABLE,
+    const unsigned long PART_DRAW_STAGE0[] = {D3DTSS_COLOROP, D3DTOP_DISABLE,
                                              D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                              D3DTSS_COLORARG2, D3DTA_CURRENT,
                                              D3DTSS_ALPHAOP, D3DTOP_DISABLE,
                                              D3DTSS_ALPHAARG1, D3DTA_TEXTURE,
                                              D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
-    void PartDrawApplyStates(IRenderPipeline* pipeline, unsigned long const* table)
+    void PartDrawApplyStates(IRenderPipeline* pipeline, const unsigned long* table)
     {
         unsigned long state = table[0];
-        unsigned long const* cursor = table;
+        const unsigned long* cursor = table;
         while (state != 0)
         {
             pipeline->SetRenderState((D3DRENDERSTATETYPE)state, (int)cursor[1]);
@@ -401,7 +401,7 @@ namespace
 } // namespace
 
 // Retail: 0x00406510
-void PartCache::Draw(ICamera* camera, Transform const* xform)
+void PartCache::Draw(ICamera* camera, const Transform* xform)
 {
     PartDrawApplyStates(DALib::g_Pipeline, PART_DRAW_STATES_OFF);
     DALib::g_Pipeline->SetTextureStageTexture(0, nullptr);
@@ -424,25 +424,25 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
     VertexMemoryLock lockOut;
     DALib::g_VertexBuffer->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE, m_TotalVertices, &lockOut);
 
-    int const stride = (int)FvfStride(lockOut.Listing.Fvf);
+    const int stride = (int)FvfStride(lockOut.Listing.Fvf);
 
     unsigned vertexTotal = 0;
-    for (PartCacheEntry const& entry : m_Entries)
+    for (const PartCacheEntry& entry : m_Entries)
     {
         if (!entry.m_Active || entry.m_Vertices.empty())
         {
             continue;
         }
-        for (unsigned short const index : entry.m_Indices)
+        for (const unsigned short index : entry.m_Indices)
         {
             m_MergedIndices[indexTotal] = (unsigned short)(index + (unsigned short)vertexTotal);
             ++indexTotal;
         }
 
-        unsigned const vertexCount = (unsigned)entry.m_Vertices.size();
-        source.Position.Base = reinterpret_cast<unsigned char const*>(entry.m_Vertices.data());
+        const unsigned vertexCount = (unsigned)entry.m_Vertices.size();
+        source.Position.Base = reinterpret_cast<const unsigned char*>(entry.m_Vertices.data());
         source.Position.Count = vertexCount;
-        source.Diffuse.Base = reinterpret_cast<unsigned char const*>(&entry.m_Vertices[0].Tag);
+        source.Diffuse.Base = reinterpret_cast<const unsigned char*>(&entry.m_Vertices[0].Tag);
         source.Diffuse.Count = vertexCount;
         source.SrcCount = vertexCount;
         unsigned char* const dest =
@@ -452,7 +452,7 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
     }
     DALib::g_VertexBuffer->UnlockVertexMemory(&lockOut);
 
-    unsigned long const* stage = PART_DRAW_STAGE0;
+    const unsigned long* stage = PART_DRAW_STAGE0;
     unsigned long type = stage[0];
     while (type != 0)
     {
@@ -466,7 +466,7 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
     DALib::g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &combined);
     if (combined != 0)
     {
-        Transform const* const view =
+        const Transform* const view =
             camera->GetViewTransform();
         Transform product = MultiplyTransforms(*view, *xform);
         DALib::g_Pipeline->SetModelview(&product);
@@ -539,9 +539,9 @@ int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* s
 }
 
 // Retail: 0x00402720
-void RestoreRendererLods(RendererLODMap const& saved)
+void RestoreRendererLods(const RendererLODMap& saved)
 {
-    for (auto const& [inst, savedDetail] : saved)
+    for (const auto& [inst, savedDetail] : saved)
     {
         int detailIndex = savedDetail;
 

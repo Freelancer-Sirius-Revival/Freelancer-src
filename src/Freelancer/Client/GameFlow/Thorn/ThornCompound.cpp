@@ -17,13 +17,13 @@
 namespace
 {
     // Also the answer of PlayScript when it fails.
-    unsigned long const COMPOUND_NO_PLAYBACK = 0xFFFFFFFF;
+    const unsigned long COMPOUND_NO_PLAYBACK = 0xFFFFFFFF;
 
     constexpr int NO_MOTION_EVENT = -1;
 
     constexpr int NO_MOTION_SLOT = -1;
 
-    Matrix Transposed(Matrix const& source)
+    Matrix Transposed(const Matrix& source)
     {
         Matrix out;
         int row = 0;
@@ -41,14 +41,14 @@ namespace
 void CThornCompound::LocalFromInstance(Vector& outPos, Matrix& outOrient) const
 {
     const InstanceIndex instance = m_Instance;
-    Vector const localPos = GetFrame().TransToFrame(
+    const Vector localPos = GetFrame().TransToFrame(
         *DALib::g_Engine->GetInstancePosition(instance));
-    Matrix const localOrient = GetFrame().TransToFrame(
+    const Matrix localOrient = GetFrame().TransToFrame(
         *DALib::g_Engine->GetInstanceOrientation(instance));
-    Matrix const offsetTransposed = Transposed(m_Offset.Orient);
+    const Matrix offsetTransposed = Transposed(m_Offset.Orient);
 
-    Matrix const product = MultiplyMatrices(localOrient, offsetTransposed);
-    Vector const rotated = RotateVector(product, m_Offset.Pos);
+    const Matrix product = MultiplyMatrices(localOrient, offsetTransposed);
+    const Vector rotated = RotateVector(product, m_Offset.Pos);
 
     outPos = localPos - rotated;
     outOrient = product;
@@ -56,7 +56,7 @@ void CThornCompound::LocalFromInstance(Vector& outPos, Matrix& outOrient) const
 
 Vector CThornCompound::InstancePosFromLocal() const
 {
-    Vector const rotated = RotateVector(m_Local.Orient, m_Offset.Pos);
+    const Vector rotated = RotateVector(m_Local.Orient, m_Offset.Pos);
     Vector world = rotated + m_Local.Pos;
     return world;
 }
@@ -68,8 +68,8 @@ Matrix CThornCompound::InstanceOrientFromLocal() const
 
 // SetUseScene must be called afterwards.
 // Retail: 0x004510f0
-CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& offset, GFScript* owner,
-                               ThornEntitySnap const* desc)
+CThornCompound::CThornCompound(const Csys& scriptFrame, const Csys& offset, GFScript* owner,
+                               const ThornEntitySnap* desc)
     : CThornComponent(scriptFrame, owner, desc),
       m_Object(nullptr),
       m_Instance(INVALID_INSTANCE_INDEX),
@@ -89,7 +89,7 @@ CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& offset, GFSc
 
 // A motion that does not start keeps its slot until StopMotion.
 // Retail: 0x004513b0
-Genresult DACOM_API CThornCompound::StartMotion(ThornMotionEventDesc const* desc)
+Genresult DACOM_API CThornCompound::StartMotion(const ThornMotionEventDesc* desc)
 {
     if (m_AnimScript == COMPOUND_NO_ANIM_SCRIPT)
         return GR_OK;
@@ -111,7 +111,7 @@ Genresult DACOM_API CThornCompound::StartMotion(ThornMotionEventDesc const* desc
 
     m_EventID[slot] = desc->UniqueID;
     m_Playing[slot] = true;
-    unsigned long const playbackID = DALib::g_Anim->PlayScript(
+    const unsigned long playbackID = DALib::g_Anim->PlayScript(
         m_AnimScript, m_Instance, desc->Animation, nullptr, nullptr);
     m_Playback[slot] = playbackID;
     if (playbackID == COMPOUND_NO_PLAYBACK)
@@ -125,7 +125,7 @@ Genresult DACOM_API CThornCompound::StartMotion(ThornMotionEventDesc const* desc
 }
 
 // Retail: 0x00451450
-Genresult DACOM_API CThornCompound::StopMotion(ThornMotionEventDesc const* desc)
+Genresult DACOM_API CThornCompound::StopMotion(const ThornMotionEventDesc* desc)
 {
     if (m_AnimScript == COMPOUND_NO_ANIM_SCRIPT)
         return GR_OK;
@@ -154,7 +154,7 @@ Genresult DACOM_API CThornCompound::StopMotion(ThornMotionEventDesc const* desc)
 
 // A connected prop is not drawn on its own, also when the connection fails.
 // Retail: 0x00451e50
-Genresult DACOM_API CThornCompound::ConnectHardpoints(ThornConnectEventDesc const* desc)
+Genresult DACOM_API CThornCompound::ConnectHardpoints(const ThornConnectEventDesc* desc)
 {
     ConnectEntityHardpoints(desc->PrimaryIndex, desc->Hardpoint,
                             desc->SecondaryIndex, desc->ParentHardpoint);
@@ -163,7 +163,7 @@ Genresult DACOM_API CThornCompound::ConnectHardpoints(ThornConnectEventDesc cons
 }
 
 // Retail: 0x00451e90
-Genresult DACOM_API CThornCompound::DisconnectHardpoints(ThornConnectEventDesc const* desc)
+Genresult DACOM_API CThornCompound::DisconnectHardpoints(const ThornConnectEventDesc* desc)
 {
     DisconnectEntityHardpoints(desc->PrimaryIndex, desc->Hardpoint,
                                desc->SecondaryIndex, desc->ParentHardpoint);
@@ -173,28 +173,28 @@ Genresult DACOM_API CThornCompound::DisconnectHardpoints(ThornConnectEventDesc c
 
 // The result is in world space.
 // Retail: 0x00451b90
-Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const* name,
+Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, const char* name,
                                                       Transform* out)
 {
     if (targetType == THORN_TARGET_HARDPOINT)
     {
-        int const index = m_Hardpoints.FindName(name);
+        const int index = m_Hardpoints.FindName(name);
         if (index == NO_HARDPOINT)
             return GR_GENERIC;
-        long const hpInstance = m_Hardpoints.GetInstance(index);
-        HardpointInfo const info = m_Hardpoints.GetInfo(index);
-        Vector const instPos = *DALib::g_Engine->GetInstancePosition(hpInstance);
-        Matrix const instOrient = *DALib::g_Engine->GetInstanceOrientation(hpInstance);
+        const long hpInstance = m_Hardpoints.GetInstance(index);
+        const HardpointInfo info = m_Hardpoints.GetInfo(index);
+        const Vector instPos = *DALib::g_Engine->GetInstancePosition(hpInstance);
+        const Matrix instOrient = *DALib::g_Engine->GetInstanceOrientation(hpInstance);
 
-        Vector const rotated = RotateVector(instOrient, info.Position);
+        const Vector rotated = RotateVector(instOrient, info.Position);
         Vector world = rotated + instPos;
-        Matrix const product = MultiplyMatrices(instOrient, info.Orient);
+        const Matrix product = MultiplyMatrices(instOrient, info.Orient);
         out->translation = world;
         out->rotation = product;
         return GR_OK;
     }
 
-    bool const isRootPart = targetType == THORN_TARGET_PART &&
+    const bool isRootPart = targetType == THORN_TARGET_PART &&
                             (name[0] == '\0' || _stricmp(name, "root") == 0);
     if (targetType != THORN_TARGET_ROOT && !isRootPart)
     {
@@ -213,11 +213,11 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
 // Retail: 0x00451660
 Genresult DACOM_API CThornCompound::SetTransform(const Transform* transform12)
 {
-    Transform const* in = transform12;
+    const Transform* in = transform12;
     m_Local.Pos = in->translation;
     m_Local.Orient = in->rotation;
-    Vector const world = InstancePosFromLocal();
-    Matrix const worldOrient = InstanceOrientFromLocal();
+    const Vector world = InstancePosFromLocal();
+    const Matrix worldOrient = InstanceOrientFromLocal();
 
     const InstanceIndex inst = m_Instance;
     Vector enginePos = GetFrame().TransFromFrame(world);
@@ -244,7 +244,7 @@ Genresult DACOM_API CThornCompound::GetTransform(Transform* outTransform12)
 Genresult DACOM_API CThornCompound::SetPosition(const Vector* position)
 {
     m_Local.Pos = *position;
-    Vector const world = InstancePosFromLocal();
+    const Vector world = InstancePosFromLocal();
     const InstanceIndex inst = m_Instance;
     Vector enginePos = GetFrame().TransFromFrame(world);
     DALib::g_Engine->SetInstancePosition(inst, &enginePos);
@@ -277,9 +277,9 @@ Genresult DACOM_API CThornCompound::GetPosition(Vector* outPosition)
 Genresult DACOM_API CThornCompound::GetOrientation(Matrix* outOrient9)
 {
     const InstanceIndex inst = m_Instance;
-    Matrix const localOrient = GetFrame().TransToFrame(
+    const Matrix localOrient = GetFrame().TransToFrame(
         *DALib::g_Engine->GetInstanceOrientation(inst));
-    Matrix const offsetTransposed = Transposed(m_Offset.Orient);
+    const Matrix offsetTransposed = Transposed(m_Offset.Orient);
     *outOrient9 = MultiplyMatrices(localOrient, offsetTransposed);
     return GR_OK;
 }

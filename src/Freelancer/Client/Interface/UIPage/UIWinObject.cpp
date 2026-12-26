@@ -30,7 +30,7 @@ CUIWinObject::~CUIWinObject()
 }
 
 // Retail: 0x0059ab10
-void CUIWinObject::SetPosition(Vector const* newPosition)
+void CUIWinObject::SetPosition(const Vector* newPosition)
 {
     CWinObject::SetPosition(newPosition);
     m_MeshHolder.Update();
@@ -39,25 +39,25 @@ void CUIWinObject::SetPosition(Vector const* newPosition)
 // The mesh is at the depth m_Depth, moved along the line of sight so that it covers the centre of
 // the widget.
 // Retail: 0x0059a900
-void CUIWinObject::SetTransform(Transform const* newXform)
+void CUIWinObject::SetTransform(const Transform* newXform)
 {
-    Transform const& block = *newXform;
-    Vector const translation = block.translation;
+    const Transform& block = *newXform;
+    const Vector translation = block.translation;
 
-    Vector const halfExtent = {m_Width * 0.5f, m_Height * -0.5f, 0.0f};
-    Vector const center = RotateVector(block.rotation, halfExtent) + translation;
+    const Vector halfExtent = {m_Width * 0.5f, m_Height * -0.5f, 0.0f};
+    const Vector center = RotateVector(block.rotation, halfExtent) + translation;
 
     Vector position = center * (m_Depth / translation.z);
     position.z = m_Depth;
 
     Vector zero = {0.0f, 0.0f, 0.0f};
-    Vector const originOut = TransformPoint(block, zero);
+    const Vector originOut = TransformPoint(block, zero);
     m_Origin[0] = originOut.x;
     m_Origin[1] = originOut.y;
     m_Origin[2] = originOut.z;
 
     Vector cornerIn = {m_Width, -m_Height, 0.0f};
-    Vector const cornerOut = TransformPoint(block, cornerIn);
+    const Vector cornerOut = TransformPoint(block, cornerIn);
     m_Corner[0] = cornerOut.x;
     m_Corner[1] = cornerOut.y;
     m_Corner[2] = cornerOut.z;
@@ -74,12 +74,12 @@ bool CUIWinObject::Create(CWin3D* newParent, void* payload)
     if (payload == nullptr)
         return false;
 
-    UIPayloadWinObject const* objPayload = static_cast<UIPayloadWinObject const*>(payload);
+    const UIPayloadWinObject* objPayload = static_cast<const UIPayloadWinObject*>(payload);
     m_Width = objPayload->Right;
     m_Height = objPayload->Bottom;
     m_Depth = objPayload->Depth;
 
-    char const* meshPath = objPayload->MeshPath;
+    const char* meshPath = objPayload->MeshPath;
 
     if (!m_MeshHolder.LoadFromPath(meshPath, nullptr, false))
         return false;

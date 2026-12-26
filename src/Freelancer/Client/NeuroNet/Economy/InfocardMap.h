@@ -34,4 +34,4 @@ extern InfocardMap* g_InfocardMap;
 void InfocardMapCreate();
 void InfocardMapDestroy();
 // *outEntry stays valid until InfocardMapDestroy. False without an entry.
-bool InfocardMapFind(unsigned key, InfocardMapEntry const** outEntry);
+bool InfocardMapFind(unsigned key, const InfocardMapEntry** outEntry);

@@ -43,8 +43,8 @@ struct GFLightWrapper
 };
 
 // direction is relative to frame12.
-GFLightWrapper* GFLightWrapperCreate(Csys const* frame12, D3DLight8 const* source,
-                                      Vector const* direction, unsigned char group);
+GFLightWrapper* GFLightWrapperCreate(const Csys* frame12, const D3DLight8* source,
+                                      const Vector* direction, unsigned char group);
 
 // Sets *field to null, which can be null already.
 void GFLightWrapperDestroy(GFLightWrapper** field);
@@ -52,13 +52,13 @@ void GFLightWrapperDestroy(GFLightWrapper** field);
 // The score of a light at pos3. Returns false for a light with range 0. A directional light scores
 // 3, a point light 2 - distance^2 / range^2. A spot light that does not reach pos3 uses the cosine
 // of the angle in place of the 2. radius is not used.
-bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const* dir3,
-                  float const* pos3, float radius, float* outScore);
+bool GFLightScore(const D3DLight8* light, const Vector* lightPos3, const Vector* dir3,
+                  const float* pos3, float radius, float* outScore);
 
 // Sorts the lights of group by score, best first. *outCount is the number of entries to clear at
 // the start and the number of lights, at most maxCount, at the end. The arrays need room for count
 // lights.
-void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* pos3,
+void GFLightsSelectNearest(GFLightWrapper* const* list, int count, const float* pos3,
                            float radius, unsigned char group, int maxCount,
                            CEngineLight** outLights, float* outScores, int* outCount);
 
@@ -69,7 +69,7 @@ void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex 
 
 struct CThornLight : CThornComponent
 {
-    CThornLight(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
+    CThornLight(const Csys& scriptFrame, GFScript* owner, const ThornEntitySnap* desc);
 
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
@@ -80,8 +80,8 @@ struct CThornLight : CThornComponent
     Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
     Genresult DACOM_API SetOn(int on) override;
-    Genresult DACOM_API SetLight(D3DLight8 const* d3DLight8) override;
-    Genresult DACOM_API SetDirection(Vector const* dir) override;
+    Genresult DACOM_API SetLight(const D3DLight8* d3DLight8) override;
+    Genresult DACOM_API SetDirection(const Vector* dir) override;
     Genresult DACOM_API GetOn(int* outOn) override;
     Genresult DACOM_API GetLight(D3DLight8* outD3DLight8) override;
     Genresult DACOM_API GetDirection(Vector* outDir) override;
@@ -101,12 +101,12 @@ private:
 
 struct CThornLightReference : CThornReference
 {
-    CThornLightReference(Csys const& scriptFrame, GFScript* owner,
-                         ThornEntitySnap const* desc);
+    CThornLightReference(const Csys& scriptFrame, GFScript* owner,
+                         const ThornEntitySnap* desc);
 
     Genresult DACOM_API SetOn(int on) override;
-    Genresult DACOM_API SetLight(D3DLight8 const* d3DLight8) override;
-    Genresult DACOM_API SetDirection(Vector const* dir) override;
+    Genresult DACOM_API SetLight(const D3DLight8* d3DLight8) override;
+    Genresult DACOM_API SetDirection(const Vector* dir) override;
     Genresult DACOM_API GetOn(int* outOn) override;
     Genresult DACOM_API GetLight(D3DLight8* outD3DLight8) override;
     Genresult DACOM_API GetDirection(Vector* outDir) override;

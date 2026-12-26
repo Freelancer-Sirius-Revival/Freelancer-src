@@ -56,42 +56,42 @@ private:
     virtual void DACOM_API InitializeInstance(long inst);  // retail: initialize_instance
     virtual void DACOM_API CreateInstance(long inst);  // retail: create_instance
     virtual void DACOM_API DestroyInstance(long inst);  // retail: destroy_instance
-    virtual void DACOM_API SetPosition(long inst, Vector const& pos);  // retail: set_position
-    virtual Vector const& DACOM_API GetPosition(long inst) const;  // retail: get_position
+    virtual void DACOM_API SetPosition(long inst, const Vector& pos);  // retail: set_position
+    virtual const Vector& DACOM_API GetPosition(long inst) const;  // retail: get_position
     // retail: set_orientation
-    virtual void DACOM_API SetOrientation(long inst, Matrix const& orient);
-    virtual Matrix const& DACOM_API GetOrientation(long inst) const;  // retail: get_orientation
+    virtual void DACOM_API SetOrientation(long inst, const Matrix& orient);
+    virtual const Matrix& DACOM_API GetOrientation(long inst) const;  // retail: get_orientation
     // retail: set_transform
-    virtual void DACOM_API SetTransform(long inst, Transform const& xform);
-    virtual Transform const& DACOM_API GetTransform(long inst) const;  // retail: get_transform
+    virtual void DACOM_API SetTransform(long inst, const Transform& xform);
+    virtual const Transform& DACOM_API GetTransform(long inst) const;  // retail: get_transform
     // retail: get_centered_radius
     virtual void DACOM_API GetCenteredRadius(long inst, float* outRadius,
                                                Vector* outCenter) const;
     // retail: set_centered_radius
     virtual void DACOM_API SetCenteredRadius(long inst, float newRadius,
-                                               Vector const& center);
+                                               const Vector& center);
     // retail: set_instance_flags
     virtual void DACOM_API SetInstanceFlags(long inst, unsigned long flags);
     // retail: get_instance_flags
     virtual unsigned long DACOM_API GetInstanceFlags(long inst) const;
     virtual bool DACOM_API JointChanged(long inst);  // retail: joint_changed
     // The velocities of the base are always 0.
-    virtual Vector const& DACOM_API GetVelocity(long inst) const;  // retail: get_velocity
-    virtual void DACOM_API SetVelocity(long inst, Vector const& vel);  // retail: set_velocity
+    virtual const Vector& DACOM_API GetVelocity(long inst) const;  // retail: get_velocity
+    virtual void DACOM_API SetVelocity(long inst, const Vector& vel);  // retail: set_velocity
     // retail: get_angular_velocity
-    virtual Vector const& DACOM_API GetAngularVelocity(long inst) const;
+    virtual const Vector& DACOM_API GetAngularVelocity(long inst) const;
     // retail: set_angular_velocity
-    virtual void DACOM_API SetAngularVelocity(long inst, Vector const& angVel);
+    virtual void DACOM_API SetAngularVelocity(long inst, const Vector& angVel);
 
 public:
-    void SetPosition(Vector const& pos);  // retail: set_position
-    void SetOrientation(Matrix const& orient);  // retail: set_orientation
-    void SetTransform(Transform const& xform);  // retail: set_transform
-    Transform const& GetTransform() const;  // retail: get_transform
-    Matrix const& GetOrientation() const;  // retail: get_orientation
-    Vector const& GetPosition() const;  // retail: get_position
+    void SetPosition(const Vector& pos);  // retail: set_position
+    void SetOrientation(const Matrix& orient);  // retail: set_orientation
+    void SetTransform(const Transform& xform);  // retail: set_transform
+    const Transform& GetTransform() const;  // retail: get_transform
+    const Matrix& GetOrientation() const;  // retail: get_orientation
+    const Vector& GetPosition() const;  // retail: get_position
     long GetIndex() const;  // retail: get_index
-    float const GetRadius() const;  // retail: get_radius
+    const float GetRadius() const;  // retail: get_radius
     void UpdateTree() const;  // retail: update_tree
 
 protected:
@@ -104,7 +104,7 @@ private:
     unsigned long m_InstanceFlags;
 
 private:
-    void SetCenteredRadius(float newRadius, Vector const& center);  // retail: set_centered_radius
+    void SetCenteredRadius(float newRadius, const Vector& center);  // retail: set_centered_radius
 };
 
 struct COMMON_API CObject : public CEngineObject
@@ -132,13 +132,13 @@ struct COMMON_API CObject : public CEngineObject
     };
 
     // The flags of Update. UPDATE_DUMB has all NO_ bits.
-    static unsigned int const UPDATE_DEFAULT;
-    static unsigned int const NO_DYNAMICS;
-    static unsigned int const NO_SCANNER;
-    static unsigned int const NO_BEHAVIOR;
-    static unsigned int const NO_ACTIONS;
-    static unsigned int const NO_COUNTERMEASURE_AI;
-    static unsigned int const UPDATE_DUMB;
+    static const unsigned int UPDATE_DEFAULT;
+    static const unsigned int NO_DYNAMICS;
+    static const unsigned int NO_SCANNER;
+    static const unsigned int NO_BEHAVIOR;
+    static const unsigned int NO_ACTIONS;
+    static const unsigned int NO_COUNTERMEASURE_AI;
+    static const unsigned int UPDATE_DUMB;
 
 protected:
     explicit CObject(Class objectClass = CLASS_OBJECT);
@@ -156,7 +156,7 @@ public:
     static CObject* __cdecl Alloc(Class objectClass);
     static int __cdecl Count(Class objectClass);
     static CObject* __cdecl Find(long engineInstanceID, Class objectClass);
-    static CObject* __cdecl Find(unsigned const& id, Class objectClass);
+    static CObject* __cdecl Find(const unsigned& id, Class objectClass);
     // No new references. Both use one cursor for all classes.
     static CObject* __cdecl FindFirst(Class objectClass);
     static CObject* __cdecl FindNext();
@@ -187,18 +187,18 @@ public:
     virtual bool GetSurfaceExtents(Vector& outMin, Vector& outMax) const;
     virtual void UnmakePhysical();  // retail: unmake_physical
     // retail: remake_physical
-    virtual void RemakePhysical(PhySys::CreateParms const& parms, float radius);
+    virtual void RemakePhysical(const PhySys::CreateParms& parms, float radius);
     // Moves the attached objects, too. attach is optimizeForRepeatedCalls of PhySys::BeamR.
     // retail: beam_object
-    virtual void BeamObject(Vector const& pos, Matrix const& orient, bool attach);
+    virtual void BeamObject(const Vector& pos, const Matrix& orient, bool attach);
     // -1 if the part does not exist.
     long PartToInst(unsigned partID) const;  // retail: part_to_inst
     // 0 without a body.
     Vector GetMomentOfInertia() const;  // retail: get_moment_of_inertia
     // Does nothing without a body.
-    void AddImpulse(Vector const& impulse);  // retail: add_impulse
+    void AddImpulse(const Vector& impulse);  // retail: add_impulse
     // Does nothing without a body.
-    void AddImpulse(Vector const& impulse, Vector const& point);  // retail: add_impulse
+    void AddImpulse(const Vector& impulse, const Vector& point);  // retail: add_impulse
     // 0 if no part has this instance.
     unsigned InstToPart(long engineInst) const;  // retail: inst_to_part
     bool IsShieldPart(unsigned partID) const;  // retail: is_shield_part
@@ -215,7 +215,7 @@ public:
     static void* operator new(unsigned int size) noexcept;
     static void operator delete(void* ptr, unsigned int size);
 
-    CObject& operator=(CObject const&) = delete;
+    CObject& operator=(const CObject&) = delete;
 
     void SetBody(IVP_Real_Object* body, unsigned physicsSystemID)
     {
@@ -233,7 +233,7 @@ public:
     unsigned PhysicsSystemID;
     IVP_Real_Object* BodyPtr;           // null without physics
     // The archetype owns it. Null without physics.
-    PhyArch::Part const* PhyPart;
+    const PhyArch::Part* PhyPart;
     // Only for a body with several parts.
     IVP_SurfaceManager* SurfaceManager;
     // The controller that moves the body to a target: IVP_Controller_Golem for
@@ -254,7 +254,7 @@ private:
 };
 
 // True if object has all bits of objectClass. It must not be null.
-inline bool IsObjectClass(CObject const* object, CObject::Class objectClass)
+inline bool IsObjectClass(const CObject* object, CObject::Class objectClass)
 {
     return ((unsigned)object->ObjectClass & (unsigned)objectClass)
         == (unsigned)objectClass;
@@ -268,9 +268,9 @@ inline T* ObjectCast(CObject* object, CObject::Class objectClass)
 }
 
 template <class T>
-inline T const* ObjectCast(CObject const* object, CObject::Class objectClass)
+inline const T* ObjectCast(const CObject* object, CObject::Class objectClass)
 {
-    return (object != nullptr && IsObjectClass(object, objectClass)) ? static_cast<T const*>(object) : nullptr;
+    return (object != nullptr && IsObjectClass(object, objectClass)) ? static_cast<const T*>(object) : nullptr;
 }
 
 // The body of attached equipment.
@@ -280,5 +280,5 @@ public:
     explicit CEquipmentObj(Class objectClass = CLASS_EQUIPMENT_OBJ);
     virtual ~CEquipmentObj();
 
-    CEquipmentObj& operator=(CEquipmentObj const&) = delete;
+    CEquipmentObj& operator=(const CEquipmentObj&) = delete;
 };

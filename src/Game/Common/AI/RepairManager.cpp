@@ -41,20 +41,20 @@ CPotionHelper::CPotionHelper()
 
 // 1 after an error.
 // Retail: 0x062e6410
-float CHullHelper::GetRatio(IObjRW const* object) const
+float CHullHelper::GetRatio(const IObjRW* object) const
 {
     float health = 1.0f;
-    (void)static_cast<IObjInspect const*>(object)->GetStatus(health);
+    (void)static_cast<const IObjInspect*>(object)->GetStatus(health);
     return health;
 }
 
 // 1 after an error.
 // Retail: 0x062e6440
-float CShieldHelper::GetRatio(IObjRW const* object) const
+float CShieldHelper::GetRatio(const IObjRW* object) const
 {
     bool active = false;
     float health = 1.0f;
-    (void)static_cast<IObjInspect const*>(object)->GetShieldStatus(health, active);
+    (void)static_cast<const IObjInspect*>(object)->GetShieldStatus(health, active);
     return health;
 }
 
@@ -65,7 +65,7 @@ void CPotionHelper::Update(float dt, IObjRW* object)
     if (static_cast<IObjInspect*>(object)->IsPlayer())
         return;
 
-    double const elapsed = (double)dt + (double)m_Timer;
+    const double elapsed = (double)dt + (double)m_Timer;
     m_Timer = (float)elapsed;
 
     switch (m_State)
@@ -106,10 +106,10 @@ CRepairManager::CRepairManager()
 }
 
 // Retail: 0x062ecf60
-bool CRepairManager::Enumerate(unsigned short const& id, Archetype::CEquipmentArchetype const* arch,
+bool CRepairManager::Enumerate(const unsigned short& id, const Archetype::CEquipmentArchetype* arch,
                                int count)
 {
-    int const classType = (int)arch->GetClassType();
+    const int classType = (int)arch->GetClassType();
     if (classType == Archetype::A_CLASS_REPAIR_KIT)
     {
         m_Hull.AddCargo(id, count);
@@ -125,7 +125,7 @@ bool CRepairManager::Enumerate(unsigned short const& id, Archetype::CEquipmentAr
 
 void CRepairManager::Update(float dt)
 {
-    double const checkTimer = (double)dt + (double)m_CheckTimer;
+    const double checkTimer = (double)dt + (double)m_CheckTimer;
     m_CheckTimer = (float)checkTimer;
     if (checkTimer > CARGO_RECOUNT_PERIOD)
     {
@@ -146,22 +146,22 @@ bool CRepairManager::RefreshFromPersonality()
     if (owner == nullptr)
         return true;
 
-    SystemManager const* source = owner;
+    const SystemManager* source = owner;
 
     if (!owner->SelfTarget.Iface->IsPlayer()
         && owner->PersonalityData.FormationParams.LeaderMakesMeTougher != 0
         && !owner->FormationLeaders.IsLeaderSuppressed())
     {
-        CWatchable const* const node = owner->FormationLeaders.GetFormationLeaderWatcher().Target();
+        const CWatchable* const node = owner->FormationLeaders.GetFormationLeaderWatcher().Target();
         if (IsLiveWatchable(node))
         {
-            IObjRW const* const handle = ObjRwFromWatchable(node);
-            CObject const* const obj = handle->Cobject();
+            const IObjRW* const handle = ObjRwFromWatchable(node);
+            const CObject* const obj = handle->Cobject();
 
             if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
             {
-                IBehaviorManager const* const iface =
-                    const_cast<CEqObj*>(static_cast<CEqObj const*>(obj))->GetBehaviorInterface();
+                const IBehaviorManager* const iface =
+                    const_cast<CEqObj*>(static_cast<const CEqObj*>(obj))->GetBehaviorInterface();
                 if (iface != nullptr)
                 {
                     source = iface->GetSys();
@@ -171,7 +171,7 @@ bool CRepairManager::RefreshFromPersonality()
         }
     }
 
-    pub::AI::Personality::RepairUseStruct const& r = source->PersonalityData.RepairParams;
+    const pub::AI::Personality::RepairUseStruct& r = source->PersonalityData.RepairParams;
     m_Hull.SetUseParams(r.UseHullRepairPreDelay, r.UseHullRepairPostDelay,
                         r.UseHullRepairAtDamagePercent);
     m_Shield.SetUseParams(r.UseShieldRepairPreDelay, r.UseShieldRepairPostDelay,

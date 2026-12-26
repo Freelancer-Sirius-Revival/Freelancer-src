@@ -35,11 +35,11 @@ struct ObjectShipDesc
     char* LaunchScript;
     bool Shadow;
     float FloorHeight;
-    EquipDescList const* Equipment;    // copied by the ship
+    const EquipDescList* Equipment;    // copied by the ship
 
 private:
-    ObjectShipDesc(ObjectShipDesc const&) = delete;
-    ObjectShipDesc& operator=(ObjectShipDesc const&) = delete;
+    ObjectShipDesc(const ObjectShipDesc&) = delete;
+    ObjectShipDesc& operator=(const ObjectShipDesc&) = delete;
 };
 
 // The flame of one engine hardpoint.
@@ -50,8 +50,8 @@ struct ObjectShipEngineFX
 
     // Shows the flame_effect of the engine archID for lifetime seconds. A negative lifetime never
     // ends.
-    void Start(unsigned archID, float lifetime, InstanceIndex instance, Vector const& pos,
-               Matrix const& orient);
+    void Start(unsigned archID, float lifetime, InstanceIndex instance, const Vector& pos,
+               const Matrix& orient);
     // Moves the flame with the ship. After its lifetime the remaining particles fade out.
     void Update(float delta);
 
@@ -63,8 +63,8 @@ struct ObjectShipEngineFX
     float Lifetime;                    // seconds left, negative = endless
 
 private:
-    ObjectShipEngineFX(ObjectShipEngineFX const&) = delete;
-    ObjectShipEngineFX& operator=(ObjectShipEngineFX const&) = delete;
+    ObjectShipEngineFX(const ObjectShipEngineFX&) = delete;
+    ObjectShipEngineFX& operator=(const ObjectShipEngineFX&) = delete;
 };
 
 // The sound of one engine hardpoint.
@@ -78,8 +78,8 @@ struct ObjectShipEngineSound
     ISoundSource* Source;
 
 private:
-    ObjectShipEngineSound(ObjectShipEngineSound const&) = delete;
-    ObjectShipEngineSound& operator=(ObjectShipEngineSound const&) = delete;
+    ObjectShipEngineSound(const ObjectShipEngineSound&) = delete;
+    ObjectShipEngineSound& operator=(const ObjectShipEngineSound&) = delete;
 };
 
 enum ShipScriptState : int
@@ -92,7 +92,7 @@ enum ShipScriptState : int
 class CObjectShip : public CRoomObject
 {
 public:
-    CObjectShip(CRoomRuntime* owner, ObjectShipDesc const& desc);
+    CObjectShip(CRoomRuntime* owner, const ObjectShipDesc& desc);
     ~CObjectShip() override;
 
     bool UsesRoomAmbient() const override;
@@ -120,20 +120,20 @@ public:
     void SetEngineSoundAttenuation(float attenuation);
 
     // Copies the list. RebuildModel shows it.
-    void SetEquipment(EquipDescList const* list);
+    void SetEquipment(const EquipDescList* list);
     void SetShipArchetype(unsigned archID);
     void RebuildModel();
     // Shows an item that was added, unless it is in the cargo bay or was combined with an existing
     // one.
     void MountEquipment(int combined, unsigned archID, unsigned short id,
-                        CacheString const* hardpoint, int count, float health);
+                        const CacheString* hardpoint, int count, float health);
     // Hides an item when removeResult is 0, which means that nothing of it is left.
     void UnmountEquipment(int removeResult, unsigned archID, unsigned id,
-                          CacheString const* hardpoint, unsigned count);
+                          const CacheString* hardpoint, unsigned count);
 
     // Starts the launch. Without a launch script the mission briefing follows at once.
     void PlayLaunchScript();
-    void PlayLandingScript(char const* script);
+    void PlayLandingScript(const char* script);
 
 private:
     Archetype::CShipArchetype* m_Ship;
@@ -150,14 +150,14 @@ private:
     std::deque<ObjectShipEngineSound> m_RumbleSounds; // rumble_sound
     ShipScriptState m_ScriptState;
 
-    void Load(ObjectShipDesc const& desc);
+    void Load(const ObjectShipDesc& desc);
     // Creates one entry per hardpoint.
     void BuildHardpointArrays();
     // After a launch script the mission briefing follows.
     static void __cdecl OnScriptStopped(void* shipPtr, bool aborted);
 
-    CObjectShip(CObjectShip const&) = delete;
-    CObjectShip& operator=(CObjectShip const&) = delete;
+    CObjectShip(const CObjectShip&) = delete;
+    CObjectShip& operator=(const CObjectShip&) = delete;
 };
 
 // The ship in the current room, or null.
@@ -172,18 +172,18 @@ struct DealerShipDesc
     Matrix Orient;
     bool Shadow;
     float Height;                      // of the pad
-    EquipDescList const* Loadout;      // equipment of the ship package
+    const EquipDescList* Loadout;      // equipment of the ship package
 
 private:
-    DealerShipDesc(DealerShipDesc const&) = delete;
-    DealerShipDesc& operator=(DealerShipDesc const&) = delete;
+    DealerShipDesc(const DealerShipDesc&) = delete;
+    DealerShipDesc& operator=(const DealerShipDesc&) = delete;
 };
 
 // The room creates one for each ship package that the dealer sells.
 class CDealerShipObject : public CRoomObject  // retail: DealerShipObject
 {
 public:
-    CDealerShipObject(CRoomRuntime* owner, DealerShipDesc const& desc);
+    CDealerShipObject(CRoomRuntime* owner, const DealerShipDesc& desc);
     ~CDealerShipObject() override;
 
     bool UsesRoomAmbient() const override;
@@ -196,10 +196,10 @@ private:
     bool m_Shadow;
     EquipVisualSet m_Visuals;
 
-    void Load(DealerShipDesc const& desc);
+    void Load(const DealerShipDesc& desc);
 
-    CDealerShipObject(CDealerShipObject const&) = delete;
-    CDealerShipObject& operator=(CDealerShipObject const&) = delete;
+    CDealerShipObject(const CDealerShipObject&) = delete;
+    CDealerShipObject& operator=(const CDealerShipObject&) = delete;
 };
 
 // Shows the damage of the player's ship: removes the parts of the destroyed collision groups and
@@ -207,7 +207,7 @@ private:
 void GFShipApplyCollisionDamage(InstanceIndex instance);
 
 // Puts the hardpoint HpMount of the ship at frame, or its origin when it has none.
-void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame);
+void GFShipPlaceOnMount(InstanceIndex instance, const Csys* frame);
 
 // The frame of the ship relative to its hardpoint hpName; the identity when it does not have it.
-Csys GFShipMountOffset(CHardpointSummary const* summary, char const* hpName, InstanceIndex rootInstance);
+Csys GFShipMountOffset(const CHardpointSummary* summary, const char* hpName, InstanceIndex rootInstance);

@@ -64,7 +64,7 @@ namespace
         void UnlinkGameobj(CClientGameobj* go);
         CClientGameobj* AdvanceCursor(CClientGameobj** cursorInOut);
         void Update(float dt);
-        void ClearExcept(std::list<CClientGameobj*> const* keep, bool deleteFlag);
+        void ClearExcept(const std::list<CClientGameobj*>* keep, bool deleteFlag);
         void Reap();
     };
 
@@ -74,7 +74,7 @@ namespace
         ISpatialPartition* Spatial;
 
         IObjRW* __thiscall GetNext(ObjDBCursor* iter) override;
-        IObjRW* __thiscall FindByID(unsigned const* objectID) override;
+        IObjRW* __thiscall FindByID(const unsigned* objectID) override;
         Universe::ISystem* __thiscall GetZoneDB() const override;
         ISpatialPartition* __thiscall GetBucket(unsigned typeMask) const override;
     };
@@ -161,8 +161,8 @@ namespace
                 iter->List = nullptr;
                 return nullptr;
             }
-            CObject const* const obj = go->Cobject();
-            CSimple const* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SIMPLE);
+            const CObject* const obj = go->Cobject();
+            const CSimple* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SIMPLE);
             if ((simple->GetType() & mask) == 0)
                 continue;
             iter->Node = cursorScratch;
@@ -200,7 +200,7 @@ namespace
     }
 
     // Retail: 0x00542130
-    IObjRW* __thiscall CFIObjDB::FindByID(unsigned const* objectID)
+    IObjRW* __thiscall CFIObjDB::FindByID(const unsigned* objectID)
     {
         return ClientObjDB_FindObject(*objectID, ANY_GAMEOBJ_KIND);
     }
@@ -293,13 +293,13 @@ namespace
     // Removes the objects that are not in keep. With null all go. The caller also clears the
     // remote physics and the large solars.
     // Retail: 0x00542410
-    void GameobjList::ClearExcept(std::list<CClientGameobj*> const* keep, bool deleteFlag)
+    void GameobjList::ClearExcept(const std::list<CClientGameobj*>* keep, bool deleteFlag)
     {
         CClientGameobj* go = m_First;
         while (go != nullptr)
         {
             CClientGameobj* const next = go->GetListNext();
-            bool const kept = keep != nullptr && std::find(keep->begin(), keep->end(), go) != keep->end();
+            const bool kept = keep != nullptr && std::find(keep->begin(), keep->end(), go) != keep->end();
             if (!kept)
             {
                 UnlinkGameobj(go);
@@ -351,9 +351,9 @@ IObjDB* GetClientObjDB()
 // Retail: 0x00540c30
 void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
 {
-    CSimple const* const simple = ObjectCast<CSimple>(go->GetObject(), CObject::CLASS_SIMPLE);
+    const CSimple* const simple = ObjectCast<CSimple>(go->GetObject(), CObject::CLASS_SIMPLE);
 
-    ClientGameobjKind const kind = go->GetManagerKind();
+    const ClientGameobjKind kind = go->GetManagerKind();
     if (kind == ClientGameobjKind::SOLAR)
     {
         if (go->Cobject()->GetRadius() > g_LargeSolarRadius)
@@ -394,18 +394,18 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
 // Retail: 0x00541040
 void ClientObjDB_Unregister(CClientGameobj* go)
 {
-    CShip const* const ship = ObjectCast<CShip>(go->GetObject(), CObject::CLASS_SHIP);
-    std::list<RemotePhysBlock>::iterator const block =
+    const CShip* const ship = ObjectCast<CShip>(go->GetObject(), CObject::CLASS_SHIP);
+    const std::list<RemotePhysBlock>::iterator block =
         std::find_if(s_RemotePhysBlocks.begin(), s_RemotePhysBlocks.end(),
-                     [ship](RemotePhysBlock const& entry) { return entry.Ship == ship; });
+                     [ship](const RemotePhysBlock& entry) { return entry.Ship == ship; });
     if (block != s_RemotePhysBlocks.end())
         s_RemotePhysBlocks.erase(block);
 
-    ClientGameobjKind const kind = go->GetManagerKind();
+    const ClientGameobjKind kind = go->GetManagerKind();
     if (kind == ClientGameobjKind::SOLAR)
     {
         s_ClientObjDB.Lists[(int)ClientGameobjKind::SOLAR].UnlinkGameobj(go);
-        std::vector<CClientGameobj*>::iterator const large =
+        const std::vector<CClientGameobj*>::iterator large =
             std::find(s_LargeSolars.begin(), s_LargeSolars.end(), go);
         if (large != s_LargeSolars.end())
             s_LargeSolars.erase(large);
@@ -435,7 +435,7 @@ namespace
         if (spatial == nullptr)
             return;
 
-        ICamera const* const camera = GetClientSoundListenerObject();
+        const ICamera* const camera = GetClientSoundListenerObject();
         const Vector* const cameraPos = camera->GetPosition();
         Geometry::Sphere query;
         query.center = *cameraPos;
@@ -468,7 +468,7 @@ namespace
 // Retail: 0x00541380
 void ClientObjDB_UpdateAll(float dt)
 {
-    for (ClientGameobjKind const kind : LIST_ORDER)
+    for (const ClientGameobjKind kind : LIST_ORDER)
     {
         if (kind == ClientGameobjKind::SOLAR)
             UpdateClientSolars(dt);
@@ -480,12 +480,12 @@ void ClientObjDB_UpdateAll(float dt)
 // Retail: 0x00541510
 void ClientObjDB_Reap()
 {
-    for (ClientGameobjKind const kind : LIST_ORDER)
+    for (const ClientGameobjKind kind : LIST_ORDER)
         s_ClientObjDB.Lists[(int)kind].Reap();
 }
 
 // Retail: 0x005419a0
-CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj)
+CClientGameobj* ClientObjDB_FindByCObject(const CObject* obj)
 {
     // Another class is not an object of the game.
     ClientGameobjKind kind = ClientGameobjKind::NONE;
@@ -516,7 +516,7 @@ CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj)
 // Retail: 0x00540fc0
 CClientGameobj* ClientObjDB_GetKindHead(ClientGameobjKind kind)
 {
-    GameobjList const* const list = KindList(kind);
+    const GameobjList* const list = KindList(kind);
     return list != nullptr ? list->GetFirst() : nullptr;
 }
 
@@ -539,9 +539,9 @@ CClientGameobj* ClientObjDB_LargeSolarNext(size_t* it)
 }
 
 // Retail: 0x00540a40
-bool ClientObjDB_IsLargeSolar(CClientGameobj const* go)
+bool ClientObjDB_IsLargeSolar(const CClientGameobj* go)
 {
-    for (CClientGameobj const* const entry : s_LargeSolars)
+    for (const CClientGameobj* const entry : s_LargeSolars)
     {
         if (entry == nullptr)
             return false;
@@ -554,7 +554,7 @@ bool ClientObjDB_IsLargeSolar(CClientGameobj const* go)
 // Retail: 0x00540bd0
 void ClientObjDB_MoveBeams(float dt)
 {
-    for (CClientGameobj const* go = ClientObjDB_GetKindHead(ClientGameobjKind::BEAM); go != nullptr;
+    for (const CClientGameobj* go = ClientObjDB_GetKindHead(ClientGameobjKind::BEAM); go != nullptr;
          go = go->GetListNext())
     {
         CObject* const obj = go->GetObject();
@@ -568,7 +568,7 @@ namespace
 {
     // The object and the part that was hit. A shield that works takes the hit.
     // Retail: 0x0052fe60
-    void ResolveCollisionSide(CObject const* part, unsigned partID, CClientGameobj** outGo,
+    void ResolveCollisionSide(const CObject* part, unsigned partID, CClientGameobj** outGo,
                               unsigned short* outSubObjID)
     {
         *outGo = nullptr;
@@ -587,7 +587,7 @@ namespace
         long inst = part->GetIndex();
         if (part->SurfaceManager != nullptr)
         {
-            for (PartMapEntry const& entry : part->PartMap)
+            for (const PartMapEntry& entry : part->PartMap)
             {
                 if (entry.PartID == partID)
                 {
@@ -598,12 +598,12 @@ namespace
             if (inst == INVALID_INSTANCE_INDEX)
                 inst = part->GetIndex();
         }
-        CEqObj const* const eq = static_cast<CEqObj*>(obj);
-        unsigned short const subObjID = eq->InstToSubobjID(inst);
+        const CEqObj* const eq = static_cast<CEqObj*>(obj);
+        const unsigned short subObjID = eq->InstToSubobjID(inst);
         *outSubObjID = subObjID;
         if (SubObjectID::IsShieldEquipID(subObjID))
             return;
-        CEShield const* const shield = CEShield::Cast(eq->GetEquipManager().FindFirst(EQUIP_TYPE_SHIELD));
+        const CEShield* const shield = CEShield::Cast(eq->GetEquipManager().FindFirst(EQUIP_TYPE_SHIELD));
         if (shield == nullptr)
             return;
         if (!shield->IsFunctioning())
@@ -611,9 +611,9 @@ namespace
         *outSubObjID = shield->GetID();
     }
 
-    void const* SubObjArg(unsigned short subObjID)
+    const void* SubObjArg(unsigned short subObjID)
     {
-        return reinterpret_cast<void const*>((uintptr_t)subObjID);
+        return reinterpret_cast<const void*>((uintptr_t)subObjID);
     }
 } // namespace
 
@@ -622,7 +622,7 @@ namespace
 void ClientObjDB_ProcessCollisions()
 {
     // A beam at the end of its life is skipped.
-    for (CClientGameobj const* go = ClientObjDB_GetKindHead(ClientGameobjKind::BEAM); go != nullptr;
+    for (const CClientGameobj* go = ClientObjDB_GetKindHead(ClientGameobjKind::BEAM); go != nullptr;
          go = go->GetListNext())
     {
         CObject* const obj = go->GetObject();
@@ -634,11 +634,11 @@ void ClientObjDB_ProcessCollisions()
         PhySys::GenerateCollisions(beam);
     }
 
-    PhySys::CollisionEvent const* begin = nullptr;
-    PhySys::CollisionEvent const* end = nullptr;
+    const PhySys::CollisionEvent* begin = nullptr;
+    const PhySys::CollisionEvent* end = nullptr;
     PhySys::GetCollisions(StarSysGetActiveSystemID(), begin, end);
 
-    for (PhySys::CollisionEvent const* event = begin; event != end; ++event)
+    for (const PhySys::CollisionEvent* event = begin; event != end; ++event)
     {
         // An earlier collision can destroy an object of this one.
         if (event->ObjectA == nullptr || event->ObjectB == nullptr)
@@ -672,10 +672,10 @@ void ClientObjDB_ProcessCollisions()
 namespace
 {
     // False without an engine.
-    bool IsEngineKillOn(CShip const* ship)
+    bool IsEngineKillOn(const CShip* ship)
     {
-        CEquip const* const equip = const_cast<CEquip*>(ship->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
-        CEEngine const* const engine = CEEngine::Cast(equip);
+        const CEquip* const equip = const_cast<CEquip*>(ship->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
+        const CEEngine* const engine = CEEngine::Cast(equip);
         if (engine == nullptr)
             return false;
         return !engine->IsActive();
@@ -683,21 +683,21 @@ namespace
 
     // In degrees. Smaller for a ship that turns slowly for its size. An archetype without angular
     // drag, steering torque or radius gives MAX_TURN_THRESHOLD.
-    float ShipTurnThreshold(CShip const* ship)
+    float ShipTurnThreshold(const CShip* ship)
     {
-        Archetype::CShipArchetype const* const arch = ship->Shiparch();
-        float const drag = (arch->AngularDragX + arch->AngularDragY) / 2.0f;
-        float const torque = (arch->SteeringTorqueX + arch->SteeringTorqueY) / 2.0f;
-        float const radius = ship->GetRadius();
+        const Archetype::CShipArchetype* const arch = ship->Shiparch();
+        const float drag = (arch->AngularDragX + arch->AngularDragY) / 2.0f;
+        const float torque = (arch->SteeringTorqueX + arch->SteeringTorqueY) / 2.0f;
+        const float radius = ship->GetRadius();
         if (drag <= 0.0f || torque <= 0.0f || radius <= 0.0f)
             return MAX_TURN_THRESHOLD;
-        float const maxTurnSpeed = torque / drag * RADIANS_TO_DEGREES_FLOAT;
-        float const threshold = 15.0f * sqrtf(maxTurnSpeed) / sqrtf(radius);
+        const float maxTurnSpeed = torque / drag * RADIANS_TO_DEGREES_FLOAT;
+        const float threshold = 15.0f * sqrtf(maxTurnSpeed) / sqrtf(radius);
         return threshold < MAX_TURN_THRESHOLD ? threshold : MAX_TURN_THRESHOLD;
     }
 
     // In degrees.
-    float TurnAngle(Quaternion const& from, Quaternion const& to)
+    float TurnAngle(const Quaternion& from, const Quaternion& to)
     {
         float dot = from.w * to.w + from.x * to.x + from.y * to.y + from.z * to.z;
         dot = fabsf(dot);
@@ -710,10 +710,10 @@ namespace
     // test asks for it, after a switch of engine kill, after MAX_UPDATE_INTERVAL, or after a
     // turn. Within the shortest interval it waits. Freelancer 1.1 sends one whenever the sync
     // test asks.
-    bool PaceShipUpdate(RemotePhysBlock& block, Quaternion const& orientation, float dt,
+    bool PaceShipUpdate(RemotePhysBlock& block, const Quaternion& orientation, float dt,
                         bool syncDue)
     {
-        CShip const* const ship = block.Ship;
+        const CShip* const ship = block.Ship;
         block.SinceLastSend += dt;
         if (!block.TurnThresholdSet)
         {
@@ -721,16 +721,16 @@ namespace
             block.TurnThresholdSet = true;
         }
 
-        bool const engineKillOn = IsEngineKillOn(ship);
-        bool const engineKillSwitched = engineKillOn != block.EngineKillOn;
+        const bool engineKillOn = IsEngineKillOn(ship);
+        const bool engineKillSwitched = engineKillOn != block.EngineKillOn;
         block.EngineKillOn = engineKillOn;
 
-        bool const turned = block.SinceLastSend >= TURN_CHECK_DELAY &&
+        const bool turned = block.SinceLastSend >= TURN_CHECK_DELAY &&
                             TurnAngle(block.LastSentOrientation, orientation) >= block.TurnThreshold;
-        bool const due = syncDue || engineKillSwitched ||
+        const bool due = syncDue || engineKillSwitched ||
                          block.SinceLastSend >= MAX_UPDATE_INTERVAL || turned;
 
-        float const minInterval =
+        const float minInterval =
             ship->IsUsingTradelane() ? MIN_UPDATE_INTERVAL_IN_LANE : MIN_UPDATE_INTERVAL;
         if (block.SinceLastSend < minInterval)
         {
@@ -752,18 +752,18 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
     for (RemotePhysBlock& block : s_RemotePhysBlocks)
     {
         block.ElapsedTime += dt;
-        CShip const* const ship = block.Ship;
+        const CShip* const ship = block.Ship;
         block.Simulation.Doit(dt);
 
-        Quaternion const orientation = MatrixToQuaternion(ship->GetOrientation());
+        const Quaternion orientation = MatrixToQuaternion(ship->GetOrientation());
 
-        bool const syncDue = block.Simulation.CheckForSync(ship->GetPosition(),
+        const bool syncDue = block.Simulation.CheckForSync(ship->GetPosition(),
                                                             ship->GetPosition(), orientation);
         if (!PaceShipUpdate(block, orientation, dt, syncDue))
             continue;
 
         // The server passes the throttle on to the other players. It is 0 with engine kill.
-        float const throttle = IsEngineKillOn(ship) ? 0.0f : ship->GetThrottle();
+        const float throttle = IsEngineKillOn(ship) ? 0.0f : ship->GetThrottle();
         SPObjUpdateInfo info;
         info.ObjectID = ship->GetID();
         info.Orientation = orientation;
@@ -802,8 +802,8 @@ namespace
         CClientGameobj* go = ClientObjDB_GetKindHead(kind);
         for (; go != nullptr; go = go->GetListNext())
         {
-            CObject const* const obj = go->Cobject();
-            CEqObj const* const eqObj = ObjectCast<CEqObj>(obj, CObject::CLASS_EQ_OBJ);
+            const CObject* const obj = go->Cobject();
+            const CEqObj* const eqObj = ObjectCast<CEqObj>(obj, CObject::CLASS_EQ_OBJ);
             if (eqObj->GetVibe() == vibeID)
                 return go;
         }
@@ -819,7 +819,7 @@ CClientGameobj* ClientObjDB_FindObject(unsigned objectID, ClientGameobjKind kind
     if (kind != ANY_GAMEOBJ_KIND)
         return FindObjectInKind(kind, objectID);
 
-    ClientGameobjKind const ORDER[6] = {ClientGameobjKind::SHIP, ClientGameobjKind::GUIDED,
+    const ClientGameobjKind ORDER[6] = {ClientGameobjKind::SHIP, ClientGameobjKind::GUIDED,
                                         ClientGameobjKind::MINE, ClientGameobjKind::COUNTER_MEASURE,
                                         ClientGameobjKind::LOOT, ClientGameobjKind::SOLAR};
     for (int orderIndex = 0; orderIndex < 6; ++orderIndex)
@@ -846,16 +846,16 @@ CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID)
 // Called when the client leaves a system. The objects in keep stay, together with their remote
 // physics.
 // Retail: 0x00541210
-void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep)
+void ClientObjDB_ClearExcept(const std::list<CClientGameobj*>* keep)
 {
     s_RemotePhysBlocks.remove_if(
-        [keep](RemotePhysBlock const& block)
+        [keep](const RemotePhysBlock& block)
         {
             if (keep == nullptr)
                 return true;
-            for (CClientGameobj const* const keepGo : *keep)
+            for (const CClientGameobj* const keepGo : *keep)
             {
-                CShip const* const keepShip =
+                const CShip* const keepShip =
                     keepGo != nullptr ? ObjectCast<CShip>(keepGo->GetObject(), CObject::CLASS_SHIP) : nullptr;
                 if (keepShip == block.Ship)
                     return false;
@@ -863,7 +863,7 @@ void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep)
             return true;
         });
 
-    for (ClientGameobjKind const kind : LIST_ORDER)
+    for (const ClientGameobjKind kind : LIST_ORDER)
     {
         if (kind == ClientGameobjKind::SOLAR)
             s_LargeSolars.clear();
@@ -890,7 +890,7 @@ void ClientObjDB_RebuildSpatial()
     if (s_ClientObjDB.Spatial != nullptr)
         s_ClientObjDB.Spatial->Clear();
 
-    unsigned const solarCount = (unsigned)s_ClientObjDB.Lists[(int)ClientGameobjKind::SOLAR].GetCount();
+    const unsigned solarCount = (unsigned)s_ClientObjDB.Lists[(int)ClientGameobjKind::SOLAR].GetCount();
     if (solarCount == 0)
         return;
 

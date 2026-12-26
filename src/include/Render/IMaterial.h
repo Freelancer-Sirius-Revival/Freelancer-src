@@ -116,11 +116,11 @@ struct IMaterial : IDAComponent
     virtual Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) = 0;
     virtual Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) = 0;
     // Binds the material and asks the device whether it can draw it.
-    virtual Genresult DACOM_API ApplyVerify(void const* context, float extra) = 0;
+    virtual Genresult DACOM_API ApplyVerify(const void* context, float extra) = 0;
     // Animated materials also advance by delta.
     virtual Genresult DACOM_API ResolveTextures(float delta) = 0;
-    virtual Genresult DACOM_API Bind(MaterialSubmitContext const* context) = 0;
-    virtual Genresult DACOM_API Teardown(MaterialSubmitContext const* context) = 0;
+    virtual Genresult DACOM_API Bind(const MaterialSubmitContext* context) = 0;
+    virtual Genresult DACOM_API Teardown(const MaterialSubmitContext* context) = 0;
     virtual Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType,
                                        unsigned long start, unsigned long count,
                                        unsigned long ibStart, unsigned long indexSpan,

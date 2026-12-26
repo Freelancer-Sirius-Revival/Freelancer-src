@@ -16,18 +16,18 @@ public:
     CWinObject();
     ~CWinObject() override;
 
-    void SetPosition(Vector const* newPosition) override;
+    void SetPosition(const Vector* newPosition) override;
     void Destroy() override;
     void Update() override;
     void Draw() override;
 
     // Loads the mesh, then calls Create. materialPath can be null.
-    bool LoadMeshAndCreate(CWin3D* parent, char const* meshPath, char const* materialPath);
+    bool LoadMeshAndCreate(CWin3D* parent, const char* meshPath, const char* materialPath);
 
 protected:
     CClientMeshHolder m_MeshHolder;
 
 private:
-    CWinObject(CWinObject const&) = delete;
-    CWinObject& operator=(CWinObject const&) = delete;
+    CWinObject(const CWinObject&) = delete;
+    CWinObject& operator=(const CWinObject&) = delete;
 };

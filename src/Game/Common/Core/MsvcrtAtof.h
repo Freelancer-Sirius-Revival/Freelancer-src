@@ -2,4 +2,4 @@
 
 #pragma once
 
-double MsvcrtAtof(char const* text);
+double MsvcrtAtof(const char* text);

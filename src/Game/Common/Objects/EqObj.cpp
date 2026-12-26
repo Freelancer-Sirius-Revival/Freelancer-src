@@ -110,12 +110,12 @@ CEqObj::~CEqObj()
 
 // An item that fails does not stop the others.
 // Retail: 0x062a9690
-void CEqObj::LoadEquipAndCargo(EquipDescVector const& items, bool clear)
+void CEqObj::LoadEquipAndCargo(const EquipDescVector& items, bool clear)
 {
     if (clear)
         ClearEquipAndCargo();
 
-    for (EquipDesc const& item : items)
+    for (const EquipDesc& item : items)
         AddItem(item);
 }
 
@@ -126,7 +126,7 @@ void CEqObj::ClearEquipAndCargo()
 }
 
 // Retail: 0x062a96e0
-bool CEqObj::AddItem(EquipDesc const& desc)
+bool CEqObj::AddItem(const EquipDesc& desc)
 {
     if (desc.Equipped)
         return AddEquippedItem(desc);
@@ -135,9 +135,9 @@ bool CEqObj::AddItem(EquipDesc const& desc)
 
 // The item stays even if its hardpoint does not exist.
 // Retail: 0x062a9700
-bool CEqObj::AddEquippedItem(EquipDesc const& desc)
+bool CEqObj::AddEquippedItem(const EquipDesc& desc)
 {
-    Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(desc.ArchID);
+    const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
     if (arch == nullptr)
     {
         g_Fdump(FDUMP_WARNING,
@@ -172,9 +172,9 @@ bool CEqObj::AddEquippedItem(EquipDesc const& desc)
 }
 
 // Retail: 0x062a9820
-bool CEqObj::AddCargoItem(EquipDesc const& desc)
+bool CEqObj::AddCargoItem(const EquipDesc& desc)
 {
-    Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(desc.ArchID);
+    const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
     if (arch == nullptr)
     {
         g_Fdump(FDUMP_WARNING,
@@ -191,12 +191,12 @@ bool CEqObj::AddCargoItem(EquipDesc const& desc)
 
 // An item that list does not have gets the count 0, a new one is added.
 // Retail: 0x062a9920
-bool CEqObj::SyncCargo(EquipDescList const& list)
+bool CEqObj::SyncCargo(const EquipDescList& list)
 {
     EquipTraverser trav(EQUIP_TYPE_CARGO);
     while (CEquip* item = m_EquipManager.Traverse(trav))
     {
-        EquipDesc const* const desc = list.FindEquipmentItem(item->GetID());
+        const EquipDesc* const desc = list.FindEquipmentItem(item->GetID());
         CECargo* const cargo = static_cast<CECargo*>(item);
         if (desc != nullptr)
         {
@@ -209,13 +209,13 @@ bool CEqObj::SyncCargo(EquipDescList const& list)
         }
     }
 
-    for (EquipDesc const& desc : list)
+    for (const EquipDesc& desc : list)
     {
         if (desc.Equipped)
             continue;
         if (m_EquipManager.FindByID(desc.ID) != nullptr)
             continue;
-        Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(desc.ArchID);
+        const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
         if (arch == nullptr)
             continue;
         CECargo* const cargo = new CECargo(this, desc.ID, arch, desc.Mission);
@@ -227,16 +227,16 @@ bool CEqObj::SyncCargo(EquipDescList const& list)
 
 // Null for a type that is not supported.
 // Retail: 0x062a9a90
-CEquip* CEqObj::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype const* arch,
+CEquip* CEqObj::AllocEquip(unsigned short equipID, const Archetype::CEquipmentArchetype* arch,
                             bool missionFlag)
 {
-    int const classType = (int)arch->GetClassType();
+    const int classType = (int)arch->GetClassType();
 
     if (classType == Archetype::A_CLASS_GUN || classType == Archetype::A_CLASS_MINE_DROPPER ||
         classType == Archetype::A_CLASS_COUNTER_MEASURE_DROPPER)
     {
-        Archetype::CLauncherArchetype const* const launcherArch =
-            static_cast<Archetype::CLauncherArchetype const*>(arch);
+        const Archetype::CLauncherArchetype* const launcherArch =
+            static_cast<const Archetype::CLauncherArchetype*>(arch);
         if (Archetype::GetEquipment(launcherArch->ProjectileArchetype.ID) == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -251,31 +251,31 @@ CEquip* CEqObj::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetyp
     switch (classType)
     {
     case Archetype::A_CLASS_CARGO_POD:
-        return new CECargoPod(this, equipID, static_cast<Archetype::CCargoPodArchetype const*>(arch), missionFlag);
+        return new CECargoPod(this, equipID, static_cast<const Archetype::CCargoPodArchetype*>(arch), missionFlag);
     case Archetype::A_CLASS_POWER:
-        return new CEPower(this, equipID, static_cast<Archetype::CPowerArchetype const*>(arch), missionFlag);
+        return new CEPower(this, equipID, static_cast<const Archetype::CPowerArchetype*>(arch), missionFlag);
     case Archetype::A_CLASS_SHIELD_GENERATOR:
-        return new CEShieldGenerator(this, equipID, static_cast<Archetype::CShieldGeneratorArchetype const*>(arch), missionFlag);
+        return new CEShieldGenerator(this, equipID, static_cast<const Archetype::CShieldGeneratorArchetype*>(arch), missionFlag);
     case Archetype::A_CLASS_GUN:
-        return new CEGun(this, equipID, static_cast<Archetype::CGunArchetype const*>(arch), missionFlag);
+        return new CEGun(this, equipID, static_cast<const Archetype::CGunArchetype*>(arch), missionFlag);
     case Archetype::A_CLASS_MINE_DROPPER:
-        return new CEMineDropper(this, equipID, static_cast<Archetype::CMineDropperArchetype const*>(arch), missionFlag);
+        return new CEMineDropper(this, equipID, static_cast<const Archetype::CMineDropperArchetype*>(arch), missionFlag);
     case Archetype::A_CLASS_COUNTER_MEASURE_DROPPER:
-        return new CECounterMeasureDropper(this, equipID, static_cast<Archetype::CCounterMeasureDropperArchetype const*>(arch), missionFlag);
+        return new CECounterMeasureDropper(this, equipID, static_cast<const Archetype::CCounterMeasureDropperArchetype*>(arch), missionFlag);
     case Archetype::A_CLASS_SCANNER:
-        return new CEScanner(this, equipID, static_cast<Archetype::CScannerArchetype const*>(arch), missionFlag);
+        return new CEScanner(this, equipID, static_cast<const Archetype::CScannerArchetype*>(arch), missionFlag);
     case Archetype::A_CLASS_LIGHT:
-        return new CELightEquip(this, equipID, static_cast<Archetype::CLightArchetype const*>(arch), missionFlag);
+        return new CELightEquip(this, equipID, static_cast<const Archetype::CLightArchetype*>(arch), missionFlag);
     case Archetype::A_CLASS_ATTACHED_FX:
-        return new CEAttachedFX(this, equipID, static_cast<Archetype::CAttachedFXEquipArchetype const*>(arch), missionFlag);
+        return new CEAttachedFX(this, equipID, static_cast<const Archetype::CAttachedFXEquipArchetype*>(arch), missionFlag);
     case Archetype::A_CLASS_INTERNAL_FX:
-        return new CEInternalFX(this, equipID, static_cast<Archetype::CInternalFXEquipArchetype const*>(arch), missionFlag);
+        return new CEInternalFX(this, equipID, static_cast<const Archetype::CInternalFXEquipArchetype*>(arch), missionFlag);
     case Archetype::A_CLASS_REPAIR_DROID:
-        return new CERepairDroid(this, equipID, static_cast<Archetype::CRepairDroidArchetype const*>(arch), missionFlag);
+        return new CERepairDroid(this, equipID, static_cast<const Archetype::CRepairDroidArchetype*>(arch), missionFlag);
     case Archetype::A_CLASS_CLOAKING_DEVICE:
-        return new CECloakingDevice(this, equipID, static_cast<Archetype::CCloakingDeviceArchetype const*>(arch), missionFlag);
+        return new CECloakingDevice(this, equipID, static_cast<const Archetype::CCloakingDeviceArchetype*>(arch), missionFlag);
     case Archetype::A_CLASS_ARMOR:
-        return new CEArmor(this, equipID, static_cast<Archetype::CArmorArchetype const*>(arch), missionFlag);
+        return new CEArmor(this, equipID, static_cast<const Archetype::CArmorArchetype*>(arch), missionFlag);
     default:
         break;
     }
@@ -290,19 +290,19 @@ CEquip* CEqObj::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetyp
 // Retail: 0x062abbe0
 void CEqObj::LinkShields()
 {
-    Archetype::CEqObjArchetype const* const eq = Eqobjarch();
-    std::vector<Archetype::ShieldLink> const& links = eq->ShieldLinks;
-    for (Archetype::ShieldLink const& link : links)
+    const Archetype::CEqObjArchetype* const eq = Eqobjarch();
+    const std::vector<Archetype::ShieldLink>& links = eq->ShieldLinks;
+    for (const Archetype::ShieldLink& link : links)
     {
         CEShield* shield = nullptr;
-        for (CacheString const& generatorHp : link.GeneratorHps)
+        for (const CacheString& generatorHp : link.GeneratorHps)
         {
             CEShieldGenerator* const gen = CEShieldGenerator::Cast(m_EquipManager.FindByHardpoint(generatorHp));
             if (gen == nullptr || gen->GetLinkedShield() != nullptr)
                 continue;
             if (shield == nullptr)
             {
-                Archetype::CEquipmentArchetype const* const shieldArch = Archetype::GetEquipmentByName(link.ShieldArch);
+                const Archetype::CEquipmentArchetype* const shieldArch = Archetype::GetEquipmentByName(link.ShieldArch);
                 if (shieldArch == nullptr)
                 {
                     // The links after this one get no shield, either.
@@ -312,7 +312,7 @@ void CEqObj::LinkShields()
                           __FILE__, __LINE__, link.ShieldArch.GetLogString(), link.Hardpoint.Value);
                     return;
                 }
-                shield = new CEShield(this, link.EquipID, static_cast<Archetype::CShieldArchetype const*>(shieldArch), false);
+                shield = new CEShield(this, link.EquipID, static_cast<const Archetype::CShieldArchetype*>(shieldArch), false);
                 shield->Connect(link.Hardpoint.Value);
                 m_EquipManager.AddNewEquipment(shield);
             }
@@ -323,12 +323,12 @@ void CEqObj::LinkShields()
 
 // Groups without health are destroyed after all are read.
 // Retail: 0x062a9420
-void CEqObj::LoadArchGroups(std::list<CollisionGroupDesc> const& descs)
+void CEqObj::LoadArchGroups(const std::list<CollisionGroupDesc>& descs)
 {
-    Archetype::CEqObjArchetype const* const eq = Eqobjarch();
-    for (CollisionGroupDesc const& desc : descs)
+    const Archetype::CEqObjArchetype* const eq = Eqobjarch();
+    for (const CollisionGroupDesc& desc : descs)
     {
-        Archetype::CollisionGroup const* const groupArch = eq->GetGroupByID(desc.ID);
+        const Archetype::CollisionGroup* const groupArch = eq->GetGroupByID(desc.ID);
         // A server with other data can send a group that this archetype does not have.
         if (groupArch == nullptr)
         {
@@ -359,7 +359,7 @@ void CEqObj::ClearArchGroups()
 void CEqObj::GetCollisionGroupDescription(std::list<CollisionGroupDesc>& outDescs) const
 {
     ArchGrpTraverser traverser;
-    while (ArchGroup const* group = m_ArchGroups.Traverse(traverser))
+    while (const ArchGroup* group = m_ArchGroups.Traverse(traverser))
     {
         CollisionGroupDesc desc;
         group->GetCollisionGroupDesc(desc);
@@ -375,7 +375,7 @@ void CEqObj::GetEquipDescList(EquipDescVector& outList) const
     outList.Reserve(outList.Count() + m_EquipManager.GetInternalCount() + m_EquipManager.GetExternalCount());
 
     EquipTraverser walk;
-    while (CEquip const* eq = m_EquipManager.Traverse(walk))
+    while (const CEquip* eq = m_EquipManager.Traverse(walk))
     {
         if (eq->GetEquipDesc(desc))
             outList.Add(desc);
@@ -388,10 +388,10 @@ void CEqObj::InitDockingPoints(unsigned int baseID)
 {
     m_DockingPointBaseID = baseID;
 
-    Archetype::CEqObjArchetype const* const arch = Eqobjarch();
+    const Archetype::CEqObjArchetype* const arch = Eqobjarch();
     m_DockingPoints.reserve(arch->DockingSpheres.size());
 
-    for (Archetype::CEqObjArchetype::DockingSphere const& sphere : arch->DockingSpheres)
+    for (const Archetype::CEqObjArchetype::DockingSphere& sphere : arch->DockingSpheres)
     {
         int animChannel = NO_ANIM_SCRIPT;
         if (sphere.AnimName.c_str()[0] != '\0')
@@ -417,7 +417,7 @@ void CEqObj::InitDockingPoints(unsigned int baseID)
 
 // The collision groups come before the equipment.
 // Retail: 0x062a92e0
-void CEqObj::Init(CreateParms const& parms)
+void CEqObj::Init(const CreateParms& parms)
 {
     CSimple::Init(parms);
 
@@ -429,7 +429,7 @@ void CEqObj::Init(CreateParms const& parms)
 
     // The count can be higher than the number of ids that are copied.
     m_SpaceCostume.AccessoryCount = parms.SpaceCostume.AccessoryCount;
-    int const accessoryCount = (int)m_SpaceCostume.AccessoryCount;
+    const int accessoryCount = (int)m_SpaceCostume.AccessoryCount;
     for (int accessoryIndex = 0; accessoryIndex < accessoryCount &&
          accessoryIndex < (int)COSTUME_ACCESSORY_CAPACITY; ++accessoryIndex)
         m_SpaceCostume.AccessoryIDs[accessoryIndex] = parms.SpaceCostume.AccessoryIDs[accessoryIndex];
@@ -445,11 +445,11 @@ void CEqObj::Init(CreateParms const& parms)
 
     m_MaxPower = 0.0f;
     EquipTraverser powerWalk(EQUIP_TYPE_POWER);
-    while (CEquip const* powerEquip = m_EquipManager.Traverse(powerWalk))
+    while (const CEquip* powerEquip = m_EquipManager.Traverse(powerWalk))
     {
-        float const add = powerEquip->IsDestroyed()
+        const float add = powerEquip->IsDestroyed()
                               ? 0.0f
-                              : static_cast<Archetype::CPowerArchetype const*>(powerEquip->EquipArch())->Capacity;
+                              : static_cast<const Archetype::CPowerArchetype*>(powerEquip->EquipArch())->Capacity;
         m_MaxPower = add + m_MaxPower;
     }
     m_Power = m_MaxPower;
@@ -479,13 +479,13 @@ Archetype::CEqObjArchetype* CEqObj::Eqobjarch() const
 }
 
 // Retail: 0x062a9590
-bool CEqObj::IsDamagedObjAttached(CacheString const& name) const
+bool CEqObj::IsDamagedObjAttached(const CacheString& name) const
 {
     return m_AttachedDamageObjs.find(name) != m_AttachedDamageObjs.end();
 }
 
 // Retail: 0x062a95f0
-void CEqObj::AttachingDamagedObj(CacheString const& name)
+void CEqObj::AttachingDamagedObj(const CacheString& name)
 {
     m_AttachedDamageObjs.insert(name);
 }
@@ -496,7 +496,7 @@ unsigned CEqObj::GetName() const
 {
     FmtStr nameFmtA;
     FmtStr nameFmtB;
-    wchar_t const* wideName = nullptr;
+    const wchar_t* wideName = nullptr;
     Reputation::Vibe::GetName(m_VibeID, nameFmtA, nameFmtB, wideName);
     return nameFmtA.GetMadLibID();
 }
@@ -515,21 +515,21 @@ int CEqObj::IsCloaked() const
 }
 
 // Retail: 0x062aa640
-float CEqObj::AttitudeTowards(CEqObj const* other) const
+float CEqObj::AttitudeTowards(const CEqObj* other) const
 {
     // 0 if the lookup fails.
     float attitude = 0.0f;
-    VibeResult const result = Reputation::Vibe::AttitudeTowards(m_VibeID, other->m_VibeID, attitude);
+    const VibeResult result = Reputation::Vibe::AttitudeTowards(m_VibeID, other->m_VibeID, attitude);
     if (result != VIBE_RESULT_OK)
         return 0.0f;
     return attitude;
 }
 
 // Retail: 0x062aa600
-void CEqObj::AttitudeTowardsSymmetrical(float& outAtt, CEqObj const* other,
+void CEqObj::AttitudeTowardsSymmetrical(float& outAtt, const CEqObj* other,
                                           float& outReverse) const
 {
-    VibeResult const result = Reputation::Vibe::AttitudeTowardsSymmetrical(
+    const VibeResult result = Reputation::Vibe::AttitudeTowardsSymmetrical(
         m_VibeID, other->m_VibeID, outAtt, outReverse);
     if (result != VIBE_RESULT_OK)
     {
@@ -540,7 +540,7 @@ void CEqObj::AttitudeTowardsSymmetrical(float& outAtt, CEqObj const* other,
 
 // Only the owner deletes the behavior manager.
 // Retail: 0x062aa3d0
-void CEqObj::Disconnect(IObjRW const* watcher)
+void CEqObj::Disconnect(const IObjRW* watcher)
 {
     if (m_BehaviorMgr == nullptr)
         return;
@@ -564,7 +564,7 @@ void CEqObj::UnmakePhysical()
 
 // The shields need intruder checks on the new body.
 // Retail: 0x062aa360
-void CEqObj::RemakePhysical(PhySys::CreateParms const& parms, float radius)
+void CEqObj::RemakePhysical(const PhySys::CreateParms& parms, float radius)
 {
     CObject::RemakePhysical(parms, radius);
     EquipTraverser trav(EQUIP_TYPE_SHIELD);
@@ -583,7 +583,7 @@ int CEqObj::Update(float dt, unsigned flags)
     bool weaponsOfflineDestroyed = false;
     if (m_WeaponsOffline != 0)
     {
-        double const relHealth = CSimple::GetRelativeHealth();
+        const double relHealth = CSimple::GetRelativeHealth();
         weaponsOfflineDestroyed = (relHealth <= 0.0);
     }
 
@@ -610,7 +610,7 @@ int CEqObj::Update(float dt, unsigned flags)
 ObjActivateResult CEqObj::Activate(bool on, unsigned dockIndex)
 {
     // There is one docking point for each docking sphere (InitDockingPoints).
-    Archetype::CEqObjArchetype const* arch = Eqobjarch();
+    const Archetype::CEqObjArchetype* arch = Eqobjarch();
     if (dockIndex >= arch->DockingSpheres.size())
         return OBJ_ACTIVATE_FAILED;
     bool wasOn = m_DockingPoints[dockIndex].OpenRequested;
@@ -622,7 +622,7 @@ ObjActivateResult CEqObj::Activate(bool on, unsigned dockIndex)
 bool CEqObj::GetActivateState(std::vector<bool>& outStates)
 {
     bool anyActive = false;
-    for (DockAnimInfo const& entry : m_DockingPoints)
+    for (const DockAnimInfo& entry : m_DockingPoints)
     {
         bool active = entry.OpenRequested;
         outStates.push_back(active);
@@ -640,10 +640,10 @@ bool CEqObj::GetSubObjVelocity(unsigned short subObjID, Vector& out) const
     Vector local;
     if (SubObjectID::IsEquipID(subObjID))
     {
-        CEquip const* eq = m_EquipManager.FindByID(subObjID);
+        const CEquip* eq = m_EquipManager.FindByID(subObjID);
         if (eq == nullptr)
             return false;
-        CExternalEquip const* external = CExternalEquip::Cast(eq);
+        const CExternalEquip* external = CExternalEquip::Cast(eq);
         if (external == nullptr)
             return false;
         if (!external->GetVelocity(local))
@@ -653,7 +653,7 @@ bool CEqObj::GetSubObjVelocity(unsigned short subObjID, Vector& out) const
     {
         if (!SubObjectID::IsArchGroupID(subObjID))
             return false;
-        ArchGroup const* group = m_ArchGroups.FindByID(subObjID);
+        const ArchGroup* group = m_ArchGroups.FindByID(subObjID);
         if (group == nullptr)
             return false;
         if (!group->GetVelocity(local))
@@ -668,10 +668,10 @@ bool CEqObj::GetSubObjCenterOfMass(unsigned short subObjID, Vector& out) const
 {
     if (SubObjectID::IsEquipID(subObjID))
     {
-        CEquip const* eq = m_EquipManager.FindByID(subObjID);
+        const CEquip* eq = m_EquipManager.FindByID(subObjID);
         if (eq == nullptr)
             return false;
-        CExternalEquip const* external = CExternalEquip::Cast(eq);
+        const CExternalEquip* external = CExternalEquip::Cast(eq);
         if (external == nullptr)
             return false;
         Vector local{ 0.0f, 0.0f, 0.0f };
@@ -683,7 +683,7 @@ bool CEqObj::GetSubObjCenterOfMass(unsigned short subObjID, Vector& out) const
     if (!SubObjectID::IsArchGroupID(subObjID))
         return false;
 
-    ArchGroup const* group = m_ArchGroups.FindByID(subObjID);
+    const ArchGroup* group = m_ArchGroups.FindByID(subObjID);
     if (group == nullptr)
         return false;
     Vector local{ 0.0f, 0.0f, 0.0f };
@@ -699,7 +699,7 @@ bool CEqObj::GetSubObjMaxHitPts(unsigned short subObjID, float& out) const
     out = 0.0f;
     if (SubObjectID::IsEquipID(subObjID))
     {
-        CEquip const* eq = m_EquipManager.FindByID(subObjID);
+        const CEquip* eq = m_EquipManager.FindByID(subObjID);
         if (eq == nullptr)
             return false;
         out = eq->GetMaxHitPoints();
@@ -708,7 +708,7 @@ bool CEqObj::GetSubObjMaxHitPts(unsigned short subObjID, float& out) const
     if (!SubObjectID::IsArchGroupID(subObjID))
         return false;
 
-    ArchGroup const* group = m_ArchGroups.FindByID(subObjID);
+    const ArchGroup* group = m_ArchGroups.FindByID(subObjID);
     if (group == nullptr)
         return false;
     out = (float)group->GetMaxHitPoints();
@@ -722,7 +722,7 @@ bool CEqObj::GetSubObjRelativeHealth(unsigned short subObjID, float& out) const
     out = 0.0f;
     if (SubObjectID::IsEquipID(subObjID))
     {
-        CEquip const* eq = m_EquipManager.FindByID(subObjID);
+        const CEquip* eq = m_EquipManager.FindByID(subObjID);
         if (eq == nullptr)
             return false;
         out = (float)eq->GetRelativeHealth();
@@ -730,7 +730,7 @@ bool CEqObj::GetSubObjRelativeHealth(unsigned short subObjID, float& out) const
     }
     if (SubObjectID::IsArchGroupID(subObjID))
     {
-        ArchGroup const* group = m_ArchGroups.FindByID(subObjID);
+        const ArchGroup* group = m_ArchGroups.FindByID(subObjID);
         if (group == nullptr)
             return false;
         out = (float)group->GetRelativeHealth();
@@ -750,10 +750,10 @@ long CEqObj::SubObjIDToInst(unsigned short subObjID) const
 {
     if (SubObjectID::IsEquipID(subObjID))
     {
-        CEquip const* eq = m_EquipManager.FindByID(subObjID);
+        const CEquip* eq = m_EquipManager.FindByID(subObjID);
         if (eq == nullptr)
             return INVALID_INSTANCE_INDEX;
-        CAttachedEquip const* const attached = CAttachedEquip::Cast(eq);
+        const CAttachedEquip* const attached = CAttachedEquip::Cast(eq);
         if (attached == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
@@ -764,7 +764,7 @@ long CEqObj::SubObjIDToInst(unsigned short subObjID) const
     }
     if (SubObjectID::IsArchGroupID(subObjID))
     {
-        ArchGroup const* group = m_ArchGroups.FindByID(subObjID);
+        const ArchGroup* group = m_ArchGroups.FindByID(subObjID);
         if (group == nullptr)
             return INVALID_INSTANCE_INDEX;
         return group->GetRootIndex();
@@ -806,22 +806,22 @@ void CEqObj::DisableControllers()
 // Retail: 0x062aa980
 bool CEqObj::LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) const
 {
-    Archetype::CEqObjArchetype const* arch = Eqobjarch();
+    const Archetype::CEqObjArchetype* arch = Eqobjarch();
     if ((unsigned)hardpointIndex < (unsigned)arch->DockingSpheres.size())
     {
-        char const* hpName = arch->DockingSpheres[(unsigned)hardpointIndex].HardpointName.c_str();
+        const char* hpName = arch->DockingSpheres[(unsigned)hardpointIndex].HardpointName.c_str();
         if (HardpointPosition(this->m_EngineInstanceID, hpName, &outPos, &outOrient))
         {
             // Turns the frame by 90 degrees around its own y axis. The position of a ship depends
             // on this rounding.
-            double const SPREAD_ANGLE = HALF_PI_FLOAT;
-            Vector const col1{ outOrient.e[0][1], outOrient.e[1][1], outOrient.e[2][1] };
-            float const w = X87CosF(SPREAD_ANGLE);
-            double const len = sqrt(((double)col1.z * col1.z + (double)col1.x * col1.x) + (double)col1.y * col1.y);
-            float const scale = (float)(X87Sin(SPREAD_ANGLE) / len);
-            Quaternion const quat{ w, scale * col1.x, scale * col1.y, scale * col1.z };
+            const double SPREAD_ANGLE = HALF_PI_FLOAT;
+            const Vector col1{ outOrient.e[0][1], outOrient.e[1][1], outOrient.e[2][1] };
+            const float w = X87CosF(SPREAD_ANGLE);
+            const double len = sqrt(((double)col1.z * col1.z + (double)col1.x * col1.x) + (double)col1.y * col1.y);
+            const float scale = (float)(X87Sin(SPREAD_ANGLE) / len);
+            const Quaternion quat{ w, scale * col1.x, scale * col1.y, scale * col1.z };
 
-            Matrix const spreadMatrix = QuaternionToMatrix(quat);
+            const Matrix spreadMatrix = QuaternionToMatrix(quat);
             outOrient = MultiplyMatrices(spreadMatrix, outOrient);
             return true;
         }
@@ -838,13 +838,13 @@ bool CEqObj::LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) co
     outPos = this->m_Transform.translation;
     outOrient = this->m_Transform.rotation;
 
-    double const FALLBACK_ANGLE = PI_FLOAT;
-    double const cosA = X87Cos(FALLBACK_ANGLE);
-    double const sinA = X87Sin(FALLBACK_ANGLE);
+    const double FALLBACK_ANGLE = PI_FLOAT;
+    const double cosA = X87Cos(FALLBACK_ANGLE);
+    const double sinA = X87Sin(FALLBACK_ANGLE);
     for (int col = 0; col < 3; ++col)
     {
-        double const row0 = outOrient.e[0][col];
-        double const row2 = outOrient.e[2][col];
+        const double row0 = outOrient.e[0][col];
+        const double row2 = outOrient.e[2][col];
         outOrient.e[0][col] = (float)(sinA * row2 + row0 * cosA);
         outOrient.e[2][col] = (float)(cosA * row2 - row0 * sinA);
     }
@@ -868,13 +868,13 @@ bool CEqObj::GetExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) 
 
 // The sphere starts at the middle of the box around all spheres and grows until it covers each one.
 // Damage depends on this rounding.
-void CEqObj::ComputePartBoundingSphere(long rootInstance, Transform const& rootXform, unsigned short subObjID,
+void CEqObj::ComputePartBoundingSphere(long rootInstance, const Transform& rootXform, unsigned short subObjID,
                                        float& outRadius, Vector& outCenter) const
 {
     float rootExtent = 0.0f;
     Vector rootLocal = {0.0f, 0.0f, 0.0f};
     DALib::g_Engine->GetInstanceExtent(rootInstance, INSTANCE_EXTENT_SELF, &rootExtent, &rootLocal);
-    Vector const rootCenter = TransformPoint(rootXform, rootLocal);
+    const Vector rootCenter = TransformPoint(rootXform, rootLocal);
 
     float minX = rootCenter.x - rootExtent;
     float maxX = rootCenter.x + rootExtent;
@@ -897,7 +897,7 @@ void CEqObj::ComputePartBoundingSphere(long rootInstance, Transform const& rootX
         Vector childLocal;
         DALib::g_Engine->GetInstanceExtent(child, INSTANCE_EXTENT_SELF, &childExtent, &childLocal);
 
-        Vector const childCenter = TransformPoint(*DALib::g_Engine->GetInstanceTransform(child), childLocal);
+        const Vector childCenter = TransformPoint(*DALib::g_Engine->GetInstanceTransform(child), childLocal);
 
         Geometry::Sphere sphere;
         sphere.center = childCenter;
@@ -905,22 +905,22 @@ void CEqObj::ComputePartBoundingSphere(long rootInstance, Transform const& rootX
         childSpheres.push_back(sphere);
 
         // The sums are rounded to float only where they are stored.
-        double const candMinX = (double)childCenter.x - childExtent;
+        const double candMinX = (double)childCenter.x - childExtent;
         if (minX >= candMinX)
             minX = (float)candMinX;
-        double const candMaxX = (double)childCenter.x + childExtent;
+        const double candMaxX = (double)childCenter.x + childExtent;
         if (maxX <= candMaxX)
             maxX = (float)candMaxX;
-        double const candMinY = (double)childCenter.y - childExtent;
+        const double candMinY = (double)childCenter.y - childExtent;
         if (minY >= candMinY)
             minY = (float)candMinY;
-        double const candMaxY = (double)childCenter.y + childExtent;
+        const double candMaxY = (double)childCenter.y + childExtent;
         if (maxY <= candMaxY)
             maxY = (float)candMaxY;
-        double const candMinZ = (double)childCenter.z - childExtent;
+        const double candMinZ = (double)childCenter.z - childExtent;
         if (minZ >= candMinZ)
             minZ = (float)candMinZ;
-        double const candMaxZ = (double)childCenter.z + childExtent;
+        const double candMaxZ = (double)childCenter.z + childExtent;
         if (maxZ <= candMaxZ)
             maxZ = (float)candMaxZ;
     }
@@ -928,34 +928,34 @@ void CEqObj::ComputePartBoundingSphere(long rootInstance, Transform const& rootX
     // Only the z sum is rounded before it is halved.
     outCenter.x = (float)(((double)maxX + minX) * 0.5);
     outCenter.y = (float)(((double)maxY + minY) * 0.5);
-    float const sumZ = (float)((double)maxZ + minZ);
+    const float sumZ = (float)((double)maxZ + minZ);
     outCenter.z = (float)((double)sumZ * 0.5);
 
     // spanX is not rounded.
-    double const spanX = (double)maxX - minX;
-    float const spanY = (float)((double)maxY - minY);
-    float const spanZ = (float)((double)maxZ - minZ);
+    const double spanX = (double)maxX - minX;
+    const float spanY = (float)((double)maxY - minY);
+    const float spanZ = (float)((double)maxZ - minZ);
     double maxSpan = (spanX > spanY) ? spanX : (double)spanY;
     if (maxSpan <= spanZ)
         maxSpan = spanZ;
-    double const halfSpan = maxSpan * 0.5;
+    const double halfSpan = maxSpan * 0.5;
     outRadius = (float)halfSpan;
 
     {
-        double const dx = (double)outCenter.x - rootCenter.x;
-        double const dy = (double)outCenter.y - rootCenter.y;
-        double const dz = (double)outCenter.z - rootCenter.z;
-        double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + rootExtent;
+        const double dx = (double)outCenter.x - rootCenter.x;
+        const double dy = (double)outCenter.y - rootCenter.y;
+        const double dz = (double)outCenter.z - rootCenter.z;
+        const double reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + rootExtent;
         if (reach > halfSpan)
             outRadius = (float)reach;
     }
 
-    for (Geometry::Sphere const& sphere : childSpheres)
+    for (const Geometry::Sphere& sphere : childSpheres)
     {
-        double const dx = (double)sphere.center.x - outCenter.x;
-        double const dy = (double)sphere.center.y - outCenter.y;
-        double const dz = (double)sphere.center.z - outCenter.z;
-        double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + sphere.radius;
+        const double dx = (double)sphere.center.x - outCenter.x;
+        const double dy = (double)sphere.center.y - outCenter.y;
+        const double dz = (double)sphere.center.z - outCenter.z;
+        const double reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + sphere.radius;
         if (reach > outRadius)
             outRadius = (float)reach;
     }
@@ -1000,7 +1000,7 @@ bool CEqObj::IsBase() const
 }
 
 // Retail: 0x062876a0
-unsigned int const& CEqObj::GetDockTarget() const
+const unsigned int& CEqObj::GetDockTarget() const
 {
     return m_DockingPointBaseID;
 }
@@ -1064,11 +1064,11 @@ float CEqObj::GetTotalHitPts() const
     float total = GetHitPts();
 
     EquipTraverser trav(TotalHitPointsMask());
-    while (CEquip const* eq = m_EquipManager.Traverse(trav))
+    while (const CEquip* eq = m_EquipManager.Traverse(trav))
         total += eq->GetHitPoints();
 
     ArchGrpTraverser groupTrav;
-    while (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav))
+    while (const ArchGroup* group = m_ArchGroups.Traverse(groupTrav))
     {
         if (!group->IsDead())
             total += group->GetHitPoints();
@@ -1083,11 +1083,11 @@ float CEqObj::GetTotalMaxHitPts() const
     float total = GetMaxHitPts();
 
     EquipTraverser trav(TotalHitPointsMask());
-    while (CEquip const* eq = m_EquipManager.Traverse(trav))
+    while (const CEquip* eq = m_EquipManager.Traverse(trav))
         total += eq->GetMaxHitPoints();
 
     ArchGrpTraverser groupTrav;
-    while (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav))
+    while (const ArchGroup* group = m_ArchGroups.Traverse(groupTrav))
     {
         if (!group->IsDead())
             total = (float)(total + group->GetMaxHitPoints());
@@ -1102,14 +1102,14 @@ float CEqObj::GetTotalRelativeHealth() const
     float maximum = GetMaxHitPts();
 
     EquipTraverser trav(TotalHitPointsMask());
-    while (CEquip const* eq = m_EquipManager.Traverse(trav))
+    while (const CEquip* eq = m_EquipManager.Traverse(trav))
     {
         hit += eq->GetHitPoints();
         maximum += eq->GetMaxHitPoints();
     }
 
     ArchGrpTraverser groupTrav;
-    while (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav))
+    while (const ArchGroup* group = m_ArchGroups.Traverse(groupTrav))
     {
         if (!group->IsDead())
         {
@@ -1128,7 +1128,7 @@ bool CEqObj::GetSubObjHitPts(unsigned short subObjID, float& outHitPts) const
     outHitPts = 0.0f;
     if (SubObjectID::IsEquipID(subObjID))
     {
-        CEquip const* eq = m_EquipManager.FindByID(subObjID);
+        const CEquip* eq = m_EquipManager.FindByID(subObjID);
         if (eq != nullptr)
         {
             outHitPts = eq->GetHitPoints();
@@ -1137,7 +1137,7 @@ bool CEqObj::GetSubObjHitPts(unsigned short subObjID, float& outHitPts) const
     }
     else if (SubObjectID::IsArchGroupID(subObjID))
     {
-        ArchGroup const* group = m_ArchGroups.FindByID(subObjID);
+        const ArchGroup* group = m_ArchGroups.FindByID(subObjID);
         if (group != nullptr)
         {
             outHitPts = group->GetHitPoints();
@@ -1190,7 +1190,7 @@ unsigned short CEqObj::InstToSubobjID(long instance) const
 // Retail: 0x062aad30
 void CEqObj::FlushAnimations()
 {
-    for (DockAnimInfo const& dockingPoint : m_DockingPoints)
+    for (const DockAnimInfo& dockingPoint : m_DockingPoints)
     {
         if (dockingPoint.AnimChannel != NO_ANIM_SCRIPT)
         {
@@ -1219,8 +1219,8 @@ void CEqObj::UpdateDockingAnimations(float /*dt*/)
         if (entry.AnimChannel == NO_ANIM_SCRIPT)
             continue;
 
-        float const playbackTime = DALib::g_Anim->GetStoredDuration(entry.AnimChannel);
-        float const scriptDuration = DALib::g_Anim->GetScriptDuration(entry.AnimChannel);
+        const float playbackTime = DALib::g_Anim->GetStoredDuration(entry.AnimChannel);
+        const float scriptDuration = DALib::g_Anim->GetScriptDuration(entry.AnimChannel);
 
         if (entry.OpenRequested && playbackTime < scriptDuration)
         {
@@ -1257,9 +1257,9 @@ void CEqObj::UpdateDockingAnimations(float /*dt*/)
 
 // All equipment hears of a lost group before the group detaches.
 // Retail: 0x062abaa0
-void CEqObj::DestroyEquipment(DamageList const& damage, bool allowSeparation)
+void CEqObj::DestroyEquipment(const DamageList& damage, bool allowSeparation)
 {
-    for (DamageEntry const& entry : damage.Entries)
+    for (const DamageEntry& entry : damage.Entries)
     {
         if (entry.Fate == DamageEntry::SubObjFate::NONE)
             continue;
@@ -1301,7 +1301,7 @@ void CEqObj::DestroyEquipment(DamageList const& damage, bool allowSeparation)
 
 // The equipment comes first: it still needs the instances of the groups.
 // Retail: 0x062aba50
-void CEqObj::DestroySubObjs(DamageList const& list, bool allowSeparation)
+void CEqObj::DestroySubObjs(const DamageList& list, bool allowSeparation)
 {
     DestroyEquipment(list, allowSeparation);
     m_ArchGroups.DestroyGroups(list);
@@ -1317,7 +1317,7 @@ void CEqObj::Connect(IObjDB* objDB)
 
 // Nothing for a database that is not connected.
 // Retail: 0x062aa1c0
-void CEqObj::Disconnect(IObjDB const* objDB)
+void CEqObj::Disconnect(const IObjDB* objDB)
 {
     if (GetObjectDatabase() == nullptr || GetObjectDatabase() != objDB)
         return;

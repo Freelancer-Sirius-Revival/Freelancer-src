@@ -164,7 +164,7 @@ docs](#fixes), the comment gives the ID or heading of the entry.
 - Use the containers of the standard library, no hand-written containers or copy functions. Use a
   range-based `for` where the index is not needed.
 - A pointer or reference that a function or local variable only reads through points to `const`
-  (`IObjRW const* const target`), and a getter that changes nothing is a `const` method. `const`
+  (`const IObjRW* const target`), and a getter that changes nothing is a `const` method. `const`
   stays away where the object is changed or deleted, also through a pointer inside it:
   `PhySys::SetMass(CObject* object, float mass)`.
 - `new` and `delete` replace raw allocation calls where type and count are known. Change an

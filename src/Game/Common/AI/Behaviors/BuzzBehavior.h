@@ -56,8 +56,8 @@ public:
     int OnUpdate() override;
 
 private:
-    int FlyFastPath(AITarget const& target);
-    int FlyStages(AITarget* self, AITarget& target, IObjRW const* handle);
+    int FlyFastPath(const AITarget& target);
+    int FlyStages(AITarget* self, AITarget& target, const IObjRW* handle);
     int HeadAway(AITarget* self, AITarget& target);
     void RunHeadAwayStyle(AITarget* self, AITarget& target);
     void TurnAwayFromTarget(AITarget* self, AITarget& target);
@@ -68,8 +68,8 @@ private:
     bool IsTargetWithinAngle(AITarget* self, AITarget& target, float maxAngle);
     void WaggleTowardTarget(AITarget* self, AITarget& target);
     void AcquireLockAtFullThrottle();
-    int PassBy(AITarget const& target, IObjRW const* handle);
-    void RunPassByStyle(AITarget const& target, IObjRW const* handle);
+    int PassBy(const AITarget& target, const IObjRW* handle);
+    void RunPassByStyle(const AITarget& target, const IObjRW* handle);
     void MoveAlongHeading();
     void UpdateFaceIdea();
     void NotifyFormationLeader(bool breakApart, float breakTime, bool regroup);
@@ -82,11 +82,11 @@ private:
     void AcquireLockEffects();
 
 
-    static Matrix const& FetchHandleBasis(IObjInspect const* handle);
-    static Matrix const& GetOwnerBasis(SystemManager const* sysMgr);
+    static const Matrix& FetchHandleBasis(const IObjInspect* handle);
+    static const Matrix& GetOwnerBasis(const SystemManager* sysMgr);
 
     // In radians.
-    static double AngleToTarget(SystemManager* sysMgr, Vector const& candidatePos);
+    static double AngleToTarget(SystemManager* sysMgr, const Vector& candidatePos);
 
     CMoveIdea m_Move;
     CFaceIdea m_Face;

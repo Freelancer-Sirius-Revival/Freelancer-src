@@ -21,16 +21,16 @@ public:
 
     void Create(Archetype::CRootArchetype* arch) override;
     // Always false: the rocks exist only on the client.
-    bool Find(unsigned const& id) override;
+    bool Find(const unsigned& id) override;
     // The rock explodes. A shot of the player can release loot in a lootable zone.
-    void OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
-                     CClientGameobj* other, void const* otherSubObjID) override;
+    void OnCollision(const ClientCollisionRecord* contact, const void* subObjID,
+                     CClientGameobj* other, const void* otherSubObjID) override;
     // Without a position at the place of the rock. The process of the explosion archetype must be
     // PROCESS_NONE.
-    void Explode(Vector const* pos) override;
+    void Explode(const Vector* pos) override;
 
     // Both limits are per axis. The effect of the rock starts at intensity 0.
-    void Place(Vector const* pos, float maxVelocity, float maxAngularVelocity);
+    void Place(const Vector* pos, float maxVelocity, float maxAngularVelocity);
 
     // CClientGameobj::m_DynamicAsteroidOwner
     CliDynamicAsteroid* GetOwner() const;

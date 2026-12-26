@@ -43,14 +43,14 @@ struct StarGlowDesc
     ColorRGB InnerColor = {1.0f, 1.0f, 1.0f};
     ColorRGB OuterColor = {1.0f, 1.0f, 1.0f};
     float Alpha = 1.0f;
-    TexShape const* Shape = nullptr; // null until the first use
+    const TexShape* Shape = nullptr; // null until the first use
     bool ShapeAlpha = false;         // the texture has an alpha channel
 
     // The first section with this nickname.
-    StarSectionLoadResult LoadFromINI(char const* iniPath, char const* nickname);
+    StarSectionLoadResult LoadFromINI(const char* iniPath, const char* nickname);
 
     // right and up: the axes of the picture.
-    void DrawBillboard(Vector const& pos, float scale, Vector const& right, Vector const& up,
+    void DrawBillboard(const Vector& pos, float scale, const Vector& right, const Vector& up,
                        float alpha);
 };
 
@@ -65,7 +65,7 @@ struct SunCoronaSlot
 
     // Moves Alpha toward (1 - occlusion) * alphaScale. The steps are per frame.
     void ApproachAlpha(float occlusion, float stepUp, float stepDown, float alphaScale);
-    void EmitVertex(float sx, float sy, float scale, ColorRGB const* rgb, float intensityMul) const;
+    void EmitVertex(float sx, float sy, float scale, const ColorRGB* rgb, float intensityMul) const;
 };
 
 // [lens_glow], the corona.
@@ -86,7 +86,7 @@ private:
     int m_MaxLOD = CORONA_MAX_LOD;
     int m_LODReduction = 0;              // levels taken off by the option for sun effects
     char m_ShapeName[0x20] = {};
-    TexShape const* m_Shape = nullptr;   // null until the first draw
+    const TexShape* m_Shape = nullptr;   // null until the first draw
     bool m_ShapeAlpha = false;
     float m_GlowFadeIn = 0.25f;
     float m_GlowFadeOut = 0.25f;
@@ -97,9 +97,9 @@ private:
 public:
     SunEffectBody();
 
-    SunCoronaSlot const& GetCentre() const { return m_Centre; }
-    SunCoronaSlot const& GetRimSlot(int index) const { return m_Rim[index]; }
-    SunCoronaSlot const& GetInteriorSlot(int index) const { return m_Interior[index]; }
+    const SunCoronaSlot& GetCentre() const { return m_Centre; }
+    const SunCoronaSlot& GetRimSlot(int index) const { return m_Rim[index]; }
+    const SunCoronaSlot& GetInteriorSlot(int index) const { return m_Interior[index]; }
     float GetRadiusScale() const { return m_RadiusScale; }
     int GetLOD() const { return m_LOD; }
     int GetMaxLOD() const { return m_MaxLOD; }
@@ -112,7 +112,7 @@ public:
     void FadeSlotsToZero(float stepUp, float stepDown);
 
     // [lens_glow]
-    StarSectionLoadResult LensGlowLoadFromINI(char const* iniPath, char const* nickname);
+    StarSectionLoadResult LensGlowLoadFromINI(const char* iniPath, const char* nickname);
 
     // The places and texture coordinates of the samples. After the section is read.
     void BakeCorona();
@@ -120,8 +120,8 @@ public:
     // The visible share of the corona, 0 to 1.
     float ComputeCoronaFactor() const;
     // Tests with rays which samples are hidden.
-    void UpdateOcclusion(ICamera* cam, CStarSphere const* sphere, float dt);
-    void DrawCorona(CStarSphere const* sphere, float intensityMul);
+    void UpdateOcclusion(ICamera* cam, const CStarSphere* sphere, float dt);
+    void DrawCorona(const CStarSphere* sphere, float intensityMul);
 
 private:
     // The steps of UpdateOcclusion.
@@ -143,13 +143,13 @@ class StarLensFlare
 {
 public:
     // Replaces the beads.
-    StarSectionLoadResult LoadFromINI(char const* iniPath, char const* nickname);
-    void Draw(ICamera const* cam, CStarSphere const* sphere, float intensityMul);
+    StarSectionLoadResult LoadFromINI(const char* iniPath, const char* nickname);
+    void Draw(const ICamera* cam, const CStarSphere* sphere, float intensityMul);
 
 private:
     std::vector<LensFlareBead> m_Beads;
     char m_ShapeName[0x20] = {};
-    TexShape const* m_Shape = nullptr; // null until the first draw
+    const TexShape* m_Shape = nullptr; // null until the first draw
     float m_MinRadius = 5.0f;
     float m_MaxRadius = 800.0f;
 };
@@ -171,7 +171,7 @@ class StarSpines
 {
 public:
     // Replaces the spines.
-    StarSectionLoadResult LoadFromINI(char const* iniPath, char const* nickname);
+    StarSectionLoadResult LoadFromINI(const char* iniPath, const char* nickname);
     void Draw(CStarSphere* sphere, float intensityMul);
     // 0 without spines.
     float GetMaxLength() const;
@@ -179,7 +179,7 @@ public:
 private:
     std::vector<StarSpine> m_Spines;
     char m_ShapeName[0x20] = {};
-    TexShape const* m_Shape = nullptr; // null until the first draw
+    const TexShape* m_Shape = nullptr; // null until the first draw
     float m_MinRadius = 1.0f;
     float m_MaxRadius = 1000.0f;
 };
@@ -193,7 +193,7 @@ struct CStarSphere
 {
     explicit CStarSphere(IObjInspect* owner);
     virtual ~CStarSphere();
-    virtual StarLoadResult Load(char const* iniPath, char const* nickname);
+    virtual StarLoadResult Load(const char* iniPath, const char* nickname);
     virtual void UpdateIntensity(float dt);
     virtual void DrawSimple(CSpaceCamera* camera);
     virtual void Draw(CSpaceCamera* camera, float dt);
@@ -259,7 +259,7 @@ void LoadSolarStarArchINI();
 void ClearSolarStarArchShapes();
 
 // In the order of their creation.
-std::list<CStarSphere*> const& GetStarSphereList();
+const std::list<CStarSphere*>& GetStarSphereList();
 // owner: the solar.
 CStarSphere* StarSphereCreateListed(IObjInspect* owner);
 void StarSphereDestroyAll();

@@ -223,7 +223,7 @@ bool CDPClient::Send(unsigned char* data, unsigned long size)
 }
 
 // Retail: 0x065c2850
-void CDPClient::SetGUID(GUID const& guid)
+void CDPClient::SetGUID(const GUID& guid)
 {
     m_ApplicationGUID = guid;
 }

@@ -39,11 +39,11 @@ namespace
 {
     // Constants local to this file.
     // Turns the range of [Steer] into pixels: range x surface width x this.
-    double const STEER_RANGE_PIXELS_PER_WIDTH = 0.0012499999720603228;
+    const double STEER_RANGE_PIXELS_PER_WIDTH = 0.0012499999720603228;
     // The arrows: distance from the centre per steering range, depth, and size at the centre.
-    float const ARROW_OFFSET_PER_RANGE = 0.265f;
-    float const ARROW_DEPTH = -1.0f;
-    float const ARROW_BASE_SIZE = 0.1f;
+    const float ARROW_OFFSET_PER_RANGE = 0.265f;
+    const float ARROW_DEPTH = -1.0f;
+    const float ARROW_BASE_SIZE = 0.1f;
 
     CHUDItemFactory* s_HUDFactoryHead = nullptr;
     CHUDItemFactory* s_HUDFactoryTail = nullptr;
@@ -91,7 +91,7 @@ namespace
     // With the option INVERSE MOUSE the arrows point the other way while mouse flight is on.
     int HUDSteerCursorY(int cursorY)
     {
-        bool const flightView = IsMouseFlightLocked() || IsMouseFlightHoldThresholdReached();
+        const bool flightView = IsMouseFlightLocked() || IsMouseFlightHoldThresholdReached();
         if (flightView && GetGameOption(GAME_OPT_INVERSE_MOUSE) != 0)
             return (int)g_RenderSurfaceHeight - cursorY;
         return cursorY;
@@ -105,8 +105,8 @@ namespace
         if (ship == nullptr)
             return true;
 
-        IBehaviorManager const* const behavior = ship->GetBehaviorInterface();
-        bool const steeringAllowed = behavior == nullptr || behavior->GetAllowUserSteering();
+        const IBehaviorManager* const behavior = ship->GetBehaviorInterface();
+        const bool steeringAllowed = behavior == nullptr || behavior->GetAllowUserSteering();
         if (static_cast<CShip*>(ship)->IsUsingTradelane() || IsLetterboxVisible())
             return false;
         return steeringAllowed;
@@ -148,7 +148,7 @@ namespace
     }
 
     // Used in space without a test. Their constructors read no keys.
-    char const* const REQUIRED_SECTIONS[] = {"Waypoint", "Status", "Target", "Targetable_Objects"};
+    const char* const REQUIRED_SECTIONS[] = {"Waypoint", "Status", "Target", "Targetable_Objects"};
 
     void AppendHUDItem(CHUDItem* item)
     {
@@ -164,7 +164,7 @@ namespace
     }
 
     // Makes the element of a required section that hud.ini does not have.
-    void CreateMissingHUDItem(INIReader& reader, char const* section)
+    void CreateMissingHUDItem(INIReader& reader, const char* section)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: no section [%s] in the hud file '%s'; added\n",
               __FILE__, __LINE__, section, s_HUDINIPath);
@@ -185,7 +185,7 @@ namespace
 } // namespace
 
 // Retail: 0x004c8b10
-void HUDVec3ScaleByInverse(Vector* out, Vector const* in, float length)
+void HUDVec3ScaleByInverse(Vector* out, const Vector* in, float length)
 {
     *out = *in * (1.0f / length);
 }
@@ -220,7 +220,7 @@ CHUDItem::~CHUDItem()
 }
 
 // Retail: 0x0053e4a0
-void CHUDItem::SetViewport(int const*)
+void CHUDItem::SetViewport(const int*)
 {
 }
 
@@ -271,7 +271,7 @@ void CHUDItem::ShowToolTip()
     NNToolTipFeedHover(&info);
 }
 
-CHUDItemFactory::CHUDItemFactory(char const* name)
+CHUDItemFactory::CHUDItemFactory(const char* name)
 {
     m_Next = nullptr;
     m_SectionName = name;
@@ -348,7 +348,7 @@ void HUDElementListSetTarget(IObjRW* newTarget)
 }
 
 // Retail: 0x004c78a0
-void HUDElementListSetViewport(int const* viewRect4)
+void HUDElementListSetViewport(const int* viewRect4)
 {
     for (CHUDItem* item = s_HUDItemHead; item != nullptr; item = item->Next)
         item->SetViewport(viewRect4);
@@ -409,7 +409,7 @@ void HUDElementListShutdown()
 }
 
 // Retail: 0x004c7370
-void SetHUDINIPath(char const* path)
+void SetHUDINIPath(const char* path)
 {
     if (path == nullptr)
     {
@@ -523,7 +523,7 @@ CHUD_Steer::~CHUD_Steer()
 // Retail: 0x004c8680
 void CHUD_Steer::Render(CSpaceCamera*, float)
 {
-    bool const allowed = IsSteeringArrowAllowed();
+    const bool allowed = IsSteeringArrowAllowed();
 
     // While the mouse button was held for less than 0.25 s, only the locked mouse flight shows
     // arrows.
@@ -540,19 +540,19 @@ void CHUD_Steer::Render(CSpaceCamera*, float)
     int cursorY = 0;
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
-    int const surfaceW = (int)g_RenderSurfaceWidth;
-    int const surfaceH = (int)g_RenderSurfaceHeight;
+    const int surfaceW = (int)g_RenderSurfaceWidth;
+    const int surfaceH = (int)g_RenderSurfaceHeight;
 
-    float const cursorYf = (float)HUDSteerCursorY(cursorY);
-    float const halfW = (float)(surfaceW / 2);
-    float const halfH = (float)(surfaceH / 2);
+    const float cursorYf = (float)HUDSteerCursorY(cursorY);
+    const float halfW = (float)(surfaceW / 2);
+    const float halfH = (float)(surfaceH / 2);
     // The steering circle is scaled by the height on a wide screen, as the rest of the interface.
     // Freelancer 1.1 uses the width.
-    float const rangePixels = (float)(
+    const float rangePixels = (float)(
         m_Range * WidescreenEquivalentSurfaceWidth() * STEER_RANGE_PIXELS_PER_WIDTH);
-    int const cursorYi = (int)cursorYf;
-    Vector const offset = {cursorX - halfW, cursorYi - halfH, 0.0f};
-    float const deadZone = m_Radius / m_Range;
+    const int cursorYi = (int)cursorYf;
+    const Vector offset = {cursorX - halfW, cursorYi - halfH, 0.0f};
+    const float deadZone = m_Radius / m_Range;
 
     float length = Length(offset * (1.0f / rangePixels));
     if (s_ClampArrowLength && length > s_MaxArrowLength)
@@ -560,13 +560,13 @@ void CHUD_Steer::Render(CSpaceCamera*, float)
     if (length <= deadZone)
         length = 0.0f;
 
-    float const angle = HUDVectorAngle(offset.x, -offset.y);
+    const float angle = HUDVectorAngle(offset.x, -offset.y);
 
     Win3DBeginDraw();
 
     m_MeshHolder.SetColor(g_HUDChromeColorRGBA);
 
-    Matrix const rotation = RotationZ(angle);
+    const Matrix rotation = RotationZ(angle);
 
     for (float t = s_ArrowSpacing; t < length; t += s_ArrowSpacing)
     {

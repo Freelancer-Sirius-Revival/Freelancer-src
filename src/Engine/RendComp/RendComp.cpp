@@ -41,7 +41,7 @@ void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraX
         Transform modelview;
         if (extra != nullptr)
         {
-            Transform const extraWorld = MultiplyTransforms(*extra, *world);
+            const Transform extraWorld = MultiplyTransforms(*extra, *world);
             modelview = MultiplyTransforms(*cameraView, extraWorld);
         }
         else

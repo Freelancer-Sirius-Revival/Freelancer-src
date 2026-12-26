@@ -84,18 +84,18 @@ private:
     CUIScroll* m_Scroll;
     CommodityByBaseColumn m_SortColumn;
     int m_FirstRow;
-    static int const VISIBLE_ROWS = 13;
+    static const int VISIBLE_ROWS = 13;
     CommodityByBaseRowControls m_Rows[VISIBLE_ROWS];
 
 private:
     void Close();
-    void OnClick(CWinControl const* sender);
+    void OnClick(const CWinControl* sender);
     // COMMODITY_COLUMN_NONE for a control that is not a title.
-    CommodityByBaseColumn FindColumn(CWinControl const* title) const;
+    CommodityByBaseColumn FindColumn(const CWinControl* title) const;
     void SortByColumn(CommodityByBaseColumn column);
     // Closes the window and shows the base on the nav map.
     void ShowBaseOnMap(int line);
 
-    CNNCommodityByBase(CNNCommodityByBase const&) = delete;
-    CNNCommodityByBase& operator=(CNNCommodityByBase const&) = delete;
+    CNNCommodityByBase(const CNNCommodityByBase&) = delete;
+    CNNCommodityByBase& operator=(const CNNCommodityByBase&) = delete;
 };

@@ -213,7 +213,7 @@ public:
         for (size_t index = 0; index < m_Materials.size(); ++index)
         {
             IMaterial* previous = m_Materials[index];
-            NameKey const query = MakeNameKey(m_MaterialNames[index].c_str());
+            const NameKey query = MakeNameKey(m_MaterialNames[index].c_str());
             if (m_Library->FindMaterialByCRC(&query, &m_Materials[index]) != 0)
             {
                 m_Materials[index] = nullptr;
@@ -229,15 +229,15 @@ public:
 // Helpers local to this file.
 namespace
 {
-    int const SPHERE_CORNER_COUNT = 8;
+    const int SPHERE_CORNER_COUNT = 8;
     // 1 / sqrt(3): a corner of the cube on the unit sphere.
-    float const SPHERE_CORNER = 0.57735026f;
-    int const SPHERE_FACE_CORNERS[SPHERE_FACE_COUNT][4] = {
+    const float SPHERE_CORNER = 0.57735026f;
+    const int SPHERE_FACE_CORNERS[SPHERE_FACE_COUNT][4] = {
         {0, 3, 4, 7}, {0, 1, 4, 5}, {1, 2, 5, 6}, {2, 3, 6, 7}, {0, 1, 2, 3}, {4, 5, 6, 7}};
-    Vector const SPHERE_FACE_NORMALS[SPHERE_FACE_COUNT] = {
+    const Vector SPHERE_FACE_NORMALS[SPHERE_FACE_COUNT] = {
         {0.0f, 0.0f, 1.0f},  {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f},
         {-1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, -1.0f, 0.0f}};
-    Vector const SPHERE_CORNERS[SPHERE_CORNER_COUNT] = {
+    const Vector SPHERE_CORNERS[SPHERE_CORNER_COUNT] = {
         {SPHERE_CORNER, SPHERE_CORNER, SPHERE_CORNER},    {SPHERE_CORNER, SPHERE_CORNER, -SPHERE_CORNER},
         {-SPHERE_CORNER, SPHERE_CORNER, -SPHERE_CORNER},  {-SPHERE_CORNER, SPHERE_CORNER, SPHERE_CORNER},
         {SPHERE_CORNER, -SPHERE_CORNER, SPHERE_CORNER},   {SPHERE_CORNER, -SPHERE_CORNER, -SPHERE_CORNER},
@@ -300,7 +300,7 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    Vector const SPHERE_PATCH_CORNERS[4] = {
+    const Vector SPHERE_PATCH_CORNERS[4] = {
         {-SPHERE_CORNER, -SPHERE_CORNER, SPHERE_CORNER}, {SPHERE_CORNER, -SPHERE_CORNER, SPHERE_CORNER},
         {-SPHERE_CORNER, SPHERE_CORNER, SPHERE_CORNER},  {SPHERE_CORNER, SPHERE_CORNER, SPHERE_CORNER}};
 
@@ -598,7 +598,7 @@ public:
         m_Flags &= ~SPHERE_REBUILD_REQUESTED;
     }
 
-    FaceView ViewOf(ICamera const* camera, const Transform* world) const
+    FaceView ViewOf(const ICamera* camera, const Transform* world) const
     {
         FaceView view;
         const Matrix worldRotation = world->rotation;
@@ -615,7 +615,7 @@ public:
         view.BestFace = -1;
         for (int face = 0; face < SPHERE_FACE_COUNT; ++face)
         {
-            Vector const normal = RotateVector(worldRotation, SPHERE_FACE_NORMALS[face]);
+            const Vector normal = RotateVector(worldRotation, SPHERE_FACE_NORMALS[face]);
             const float dot = toCamera.x * normal.x + toCamera.z * normal.z + toCamera.y * normal.y;
             if (dot > best)
             {
@@ -958,7 +958,7 @@ public:
     {
         if (!IsValidHandle(handle))
             return false;
-        CSphereHandle const* sphere = static_cast<CSphereHandle*>(handle);
+        const CSphereHandle* sphere = static_cast<CSphereHandle*>(handle);
         float* box = out;
         if (sphere->Radius() >= 0.0f)
         {

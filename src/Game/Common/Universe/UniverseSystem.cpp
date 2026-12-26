@@ -29,7 +29,7 @@
 namespace CmnUniverse
 {
     // Larger than every zone.
-    float const NO_ZONE_RADIUS = 1.0e20f;
+    const float NO_ZONE_RADIUS = 1.0e20f;
     constexpr float POINT_QUERY_RADIUS = 0.1f;
     constexpr float PROPERTY_QUERY_RADIUS = 1.0f;
 
@@ -61,13 +61,13 @@ namespace CmnUniverse
     }
 
     // Retail: 0x0633afa0
-    FixedString<64> const& CSystem::GetMsgIDPrefix() const
+    const FixedString<64>& CSystem::GetMsgIDPrefix() const
     {
         return CCommReferrable::GetMsgIDPrefix();
     }
 
     // Retail: 0x063390f0
-    char const* CSystem::GetNickname() const
+    const char* CSystem::GetNickname() const
     {
         return Nickname.Value;
     }
@@ -85,13 +85,13 @@ namespace CmnUniverse
     }
 
     // Retail: 0x0629ba60
-    char const* CSystem::GetFile() const
+    const char* CSystem::GetFile() const
     {
         return File.Value;
     }
 
     // Retail: 0x0633b020
-    std::list<Universe::SystemZone> const* CSystem::GetZones() const
+    const std::list<Universe::SystemZone>* CSystem::GetZones() const
     {
         return &m_Zones;
     }
@@ -106,7 +106,7 @@ namespace CmnUniverse
             std::list<Universe::SystemZone>::const_iterator end = m_Zones.end();
             for (; it != end; ++it)
             {
-                Universe::IZone const* zone = it->Zone;
+                const Universe::IZone* zone = it->Zone;
                 SpatialEntry entry;
                 entry.Radius = zone->GetRadius();
                 entry.Position = zone->GetPos();
@@ -125,7 +125,7 @@ namespace CmnUniverse
 
     // Of the zones at the point that accept takes. Of two zones with the same radius the first counts.
     template <typename Accept>
-    Universe::IZone const* CSystem::FindSmallestZone(Vector const& point, float queryRadius, Accept accept) const
+    const Universe::IZone* CSystem::FindSmallestZone(const Vector& point, float queryRadius, Accept accept) const
     {
         ISpatialPartition* const tree = BuildZoneTree();
         if (tree == nullptr)
@@ -137,11 +137,11 @@ namespace CmnUniverse
         SpatialQueryResult result;
         SpatialFill(tree, &query, &result);
 
-        Universe::IZone const* best = nullptr;
+        const Universe::IZone* best = nullptr;
         float bestRadius = NO_ZONE_RADIUS;
         for (unsigned index = 0; index < result.Count; ++index)
         {
-            Universe::IZone const* const zone = static_cast<Universe::IZone const*>(result.Items[index]);
+            const Universe::IZone* const zone = static_cast<const Universe::IZone*>(result.Items[index]);
             if (accept(*zone) && zone->GetRadius() < bestRadius && zone->InZone(point, 0.0f))
             {
                 best = zone;
@@ -153,7 +153,7 @@ namespace CmnUniverse
 
     // Of two object zones with the same radius the first counts.
     // Retail: 0x0633b0c0
-    unsigned CSystem::GetSphereProperties(Geometry::Sphere const* query) const
+    unsigned CSystem::GetSphereProperties(const Geometry::Sphere* query) const
     {
         ISpatialPartition* tree = BuildZoneTree();
         SpatialQueryResult result;
@@ -164,7 +164,7 @@ namespace CmnUniverse
         float exclusiveRadius = 0.0f;
         for (unsigned index = 0; index < result.Count; ++index)
         {
-            Universe::IZone const* zone = static_cast<Universe::IZone const*>(result.Items[index]);
+            const Universe::IZone* zone = static_cast<const Universe::IZone*>(result.Items[index]);
             if (SphereCull(*query, zone))
                 continue;
             unsigned flags = zone->GetProperties();
@@ -188,7 +188,7 @@ namespace CmnUniverse
     }
 
     // Retail: 0x0633b230
-    unsigned CSystem::GetNestedProperties(Geometry::Sphere const* query) const
+    unsigned CSystem::GetNestedProperties(const Geometry::Sphere* query) const
     {
         ISpatialPartition* tree = BuildZoneTree();
         SpatialQueryResult result;
@@ -197,7 +197,7 @@ namespace CmnUniverse
         unsigned combined = 0;
         for (unsigned index = 0; index < result.Count; ++index)
         {
-            Universe::IZone const* zone = static_cast<Universe::IZone const*>(result.Items[index]);
+            const Universe::IZone* zone = static_cast<const Universe::IZone*>(result.Items[index]);
             if (!SphereCull(*query, zone))
                 combined |= zone->GetProperties();
         }
@@ -205,23 +205,23 @@ namespace CmnUniverse
     }
 
     // Retail: 0x0633b350
-    Universe::IZone const* CSystem::GetSmallestZoneAt(Vector const* point) const
+    const Universe::IZone* CSystem::GetSmallestZoneAt(const Vector* point) const
     {
-        return FindSmallestZone(*point, POINT_QUERY_RADIUS, [](Universe::IZone const&) { return true; });
+        return FindSmallestZone(*point, POINT_QUERY_RADIUS, [](const Universe::IZone&) { return true; });
     }
 
     // Retail: 0x0633b4b0
-    Universe::IZone const* CSystem::GetSmallestPhysicalZoneAt(Vector const* point) const
+    const Universe::IZone* CSystem::GetSmallestPhysicalZoneAt(const Vector* point) const
     {
         return FindSmallestZone(*point, POINT_QUERY_RADIUS,
-            [](Universe::IZone const& zone) { return zone.HasPhysicalEffect(); });
+            [](const Universe::IZone& zone) { return zone.HasPhysicalEffect(); });
     }
 
     // Retail: 0x0633b620
-    Universe::IZone const* CSystem::GetSmallestZoneWithPropertiesAt(Vector const* point, unsigned mask) const
+    const Universe::IZone* CSystem::GetSmallestZoneWithPropertiesAt(const Vector* point, unsigned mask) const
     {
         return FindSmallestZone(*point, PROPERTY_QUERY_RADIUS,
-            [mask](Universe::IZone const& zone) { return (mask & zone.GetProperties()) != 0; });
+            [mask](const Universe::IZone& zone) { return (mask & zone.GetProperties()) != 0; });
     }
 
     // Retail: 0x0633b790
@@ -263,7 +263,7 @@ namespace CmnUniverse
     }
 
     // Retail: 0x0633b010
-    Vector const* CSystem::GetPos() const
+    const Vector* CSystem::GetPos() const
     {
         return &Pos;
     }

@@ -37,18 +37,18 @@ public:
     ~CSaveGameWriter();
 
     // Replaces the file.
-    bool Open(char const* path);
+    bool Open(const char* path);
 
     // Encodes the file when [Saves] encrypt_saves is set. false when a write failed.
     bool Close();
 
     FILE* GetFile() const override;
-    void WriteSection(char const* name) override;
-    void WriteFloat(char const* key, float value) override;
-    void WriteUInt(char const* key, unsigned int value) override;
-    void WriteInt(char const* key, int value) override;
-    void WriteString(char const* key, char const* value) override;
-    void WriteLine(char const* text) override;
+    void WriteSection(const char* name) override;
+    void WriteFloat(const char* key, float value) override;
+    void WriteUInt(const char* key, unsigned int value) override;
+    void WriteInt(const char* key, int value) override;
+    void WriteString(const char* key, const char* value) override;
+    void WriteLine(const char* text) override;
 
 private:
     bool ReadBackAndEncode();
@@ -56,20 +56,20 @@ private:
 
     std::string m_Path;
 
-    CSaveGameWriter(CSaveGameWriter const&);
-    CSaveGameWriter& operator=(CSaveGameWriter const&);
+    CSaveGameWriter(const CSaveGameWriter&);
+    CSaveGameWriter& operator=(const CSaveGameWriter&);
 };
 
 // An FLS1 file is these four bytes without a terminator and then the encoded text.
 constexpr int SAVE_MAGIC_SIZE = 4;
-extern char const SERVER_FLS1_MAGIC[SAVE_MAGIC_SIZE + 1];
+extern const char SERVER_FLS1_MAGIC[SAVE_MAGIC_SIZE + 1];
 
 // Closes the file.
 struct SaveFileBuffer : public SaveFile
 {
     // Reads the whole file into Contents and decodes it. false when it cannot be opened, and for a
     // file of the form FLSG, which is not supported.
-    bool Load(char const* path);
+    bool Load(const char* path);
 
     ~SaveFileBuffer()
     {
@@ -81,18 +81,18 @@ struct SaveFileBuffer : public SaveFile
 void Server_FLS1Transform(char* data, int length);
 
 // The result is a static buffer.
-char const* Server_GetAccountsRoot();
+const char* Server_GetAccountsRoot();
 
 // "%02x-%08x": length and CRC of the lower-case name.
-void Server_AccountDirName(char* out, wchar_t const* accountName);
+void Server_AccountDirName(char* out, const wchar_t* accountName);
 
 // The full path of an account folder, MAX_PATH characters. The folder has the name of
 // Server_AccountDirName in multiplayer and the name of the account in single player.
-void Server_BuildAccountDir(char* out, wchar_t const* accountName);
+void Server_BuildAccountDir(char* out, const wchar_t* accountName);
 
 // Width 31, polynomial 0x8005, reflected, start value and final XOR 0, bytes swapped at the end.
 // Its low 16 bits are the key of the name and password files.
-unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCount);
+unsigned int Server_AccountCRC(const unsigned char* bytes, unsigned int byteCount);
 
 // The file that was written last.
 extern char g_ServerLastSavePath[MAX_PATH];

@@ -288,7 +288,7 @@ Personality::JobStruct::JobStruct()
 }
 
 // Stands for "not set".
-float const Personality::SCAN_CHANCE_DEFAULT = -1.0f;
+const float Personality::SCAN_CHANCE_DEFAULT = -1.0f;
 
 // Retail: 0x062daa30
 Personality::Personality()
@@ -329,7 +329,7 @@ float Personality::GetToughnessRatio(int toughness)
 // Retail: 0x062a87e0
 float Personality::GetRangeThresholdValue() const
 {
-    double const base = DEFAULT_ATTACK_RANGE;
+    const double base = DEFAULT_ATTACK_RANGE;
     if (JobParams.RangeThreshold == RANGE_THRESHOLD_TWO_THIRDS)
         return (float)(base * 0.66666666666666663);
     if (JobParams.RangeThreshold == RANGE_THRESHOLD_ONE_THIRD)

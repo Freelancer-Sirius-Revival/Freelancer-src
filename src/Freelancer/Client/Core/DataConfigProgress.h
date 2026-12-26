@@ -20,7 +20,7 @@ struct IntroConfigState
     bool DrawScripts;
 };
 
-IntroConfigState const* GetIntroConfigState();
+const IntroConfigState* GetIntroConfigState();
 
 // Always returns true.
-bool LoadClientINIData(char const* iniPath);
+bool LoadClientINIData(const char* iniPath);

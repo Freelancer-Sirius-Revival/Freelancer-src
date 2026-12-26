@@ -9,7 +9,7 @@
 #include <type_traits>
 
 template <class ToType, class FromType>
-inline ToType BitCast(FromType const& value)
+inline ToType BitCast(const FromType& value)
 {
     static_assert(sizeof(ToType) == sizeof(FromType), "BitCast: both types must have the same size");
     static_assert(std::is_trivially_copyable<ToType>::value, "BitCast: To must be trivially copyable");
@@ -20,7 +20,7 @@ inline ToType BitCast(FromType const& value)
 }
 
 template <class ToType, class FromType>
-inline void BitCopy(ToType& to, FromType const& from)
+inline void BitCopy(ToType& to, const FromType& from)
 {
     static_assert(sizeof(ToType) == sizeof(FromType), "BitCopy: both types must have the same size");
     static_assert(std::is_trivially_copyable<ToType>::value, "BitCopy: To must be trivially copyable");

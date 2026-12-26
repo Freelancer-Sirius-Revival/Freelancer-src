@@ -16,7 +16,7 @@ namespace
     std::map<unsigned, float> s_Feelings;       // by faction, empty in single player
     unsigned s_Revision = 0;
 
-    void SetFeelings(std::map<unsigned, float> const& feelings)
+    void SetFeelings(const std::map<unsigned, float>& feelings)
     {
         if (feelings == s_Feelings)
             return;
@@ -33,7 +33,7 @@ void RequestPlayerReputations()
     g_Server->RequestPlayerStats(GetPlayerConnectionID(), data, (int)sizeof(data));
 }
 
-void StorePlayerReputations(Reputation::Relation const* table, int count)
+void StorePlayerReputations(const Reputation::Relation* table, int count)
 {
     if (SinglePlayer())
         return;
@@ -50,7 +50,7 @@ void ForgetPlayerReputations()
 
 bool GetPlayerGroupFeeling(unsigned groupID, float* outFeeling)
 {
-    auto const known = s_Feelings.find(groupID);
+    const auto known = s_Feelings.find(groupID);
     if (known != s_Feelings.end())
     {
         *outFeeling = known->second;

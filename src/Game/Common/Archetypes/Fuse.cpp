@@ -20,19 +20,19 @@
 namespace
 {
     // Without an "at_t" key. No burn reaches this time.
-    float const NO_TRIGGER_TIME = -1.0f;
+    const float NO_TRIGGER_TIME = -1.0f;
     // "at_t" without a second value.
-    float const NO_RANDOM_RANGE = -1.0f;
+    const float NO_RANDOM_RANGE = -1.0f;
     // In seconds, for a "lifetime" that is missing or not above 0. The fuse burns in one update.
-    float const SHORTEST_LIFETIME = 0.001f;
+    const float SHORTEST_LIFETIME = 0.001f;
     // 1 / 32768, for rand().
-    float const RAND_SCALE = 3.0517578125e-05f;
+    const float RAND_SCALE = 3.0517578125e-05f;
 } // namespace
 
 std::list<FixedString<260>> FuseDB::s_FuseINIFiles;
 
 // Retail: 0x062be260
-void __cdecl FuseDB::AddFuseINIFile(char const* path)
+void __cdecl FuseDB::AddFuseINIFile(const char* path)
 {
     FixedString<260> stored;
     stored = path;
@@ -118,12 +118,12 @@ bool CFuseAction::ShouldRandomize() const
 // Retail: 0x062bef20
 float CFuseAction::Randomize()
 {
-    float const begin = m_AtT;
-    float const end = m_AtTEnd;
-    int const roll = rand();
+    const float begin = m_AtT;
+    const float end = m_AtTEnd;
+    const int roll = rand();
     m_AtTEnd = NO_RANDOM_RANGE;
-    double const scaled = (double)roll * RAND_SCALE;
-    double const span = (double)end - begin;
+    const double scaled = (double)roll * RAND_SCALE;
+    const double span = (double)end - begin;
     m_AtT = (float)(scaled * span + begin);
     return m_AtT;
 }
@@ -135,7 +135,7 @@ float CFuseAction::GetTriggerTime() const
 }
 
 // Retail: 0x062beeb0
-void CFuseAction::CopyArchProperties(CFuseAction const& other)
+void CFuseAction::CopyArchProperties(const CFuseAction& other)
 {
     m_AtT = other.m_AtT;
     m_AtTEnd = other.m_AtTEnd;
@@ -154,7 +154,7 @@ bool CFuseAction::ReadFuseActionValue(INIReader& reader)
 }
 
 // Retail: 0x062bd020
-CFuse::CFuse(IDString const& nicknameIn, float lifetimeIn)
+CFuse::CFuse(const IDString& nicknameIn, float lifetimeIn)
     : m_Nickname(nicknameIn)
     , m_LifetimeSec(lifetimeIn)
     , m_DeathFuse(false)
@@ -163,31 +163,31 @@ CFuse::CFuse(IDString const& nicknameIn, float lifetimeIn)
 }
 
 // Retail: 0x062bd960
-CFuse::CFuse(CFuse const& other)
+CFuse::CFuse(const CFuse& other)
     : m_Nickname(other.m_Nickname)
     , m_LifetimeSec(other.m_LifetimeSec)
     , m_DeathFuse(other.m_DeathFuse)
     , m_NeedsRandomize(other.m_NeedsRandomize)
 {
     // The burns are not copied.
-    for (auto const& [time, action] : other.m_Actions)
+    for (const auto& [time, action] : other.m_Actions)
     {
         CFuseAction* clone = action->Clone();
-        m_Actions.insert(std::pair<float const, CFuseAction*>(time, clone));
+        m_Actions.insert(std::pair<const float, CFuseAction*>(time, clone));
     }
 }
 
 // Retail: 0x062bd7e0
 CFuse::~CFuse()
 {
-    for (auto const& [time, action] : m_Actions)
+    for (const auto& [time, action] : m_Actions)
     {
         delete action;
     }
 }
 
 // Retail: 0x062bd100
-CFuse& CFuse::operator=(CFuse const& other)
+CFuse& CFuse::operator=(const CFuse& other)
 {
     // The actions are shared with other, not copied.
     m_Nickname = other.m_Nickname;
@@ -204,7 +204,7 @@ CFuse& CFuse::operator=(CFuse const& other)
 // Retail: 0x062bdb80
 void CFuse::FreeActions()
 {
-    for (auto const& [time, action] : m_Actions)
+    for (const auto& [time, action] : m_Actions)
     {
         delete action;
     }
@@ -250,7 +250,7 @@ bool CFuse::IsBurning() const
 // Retail: 0x062bdcf0
 bool CFuse::IsSpent() const
 {
-    for (FuseBurn const& burn : m_Burns)
+    for (const FuseBurn& burn : m_Burns)
     {
         if (burn.Lower <= 0.0f && burn.Upper >= 1.0f)
             return true;
@@ -265,7 +265,7 @@ bool CFuse::IsSpentAt(float t) const
         return false;
     if (t > 1.0f)
         return false;
-    for (FuseBurn const& burn : m_Burns)
+    for (const FuseBurn& burn : m_Burns)
     {
         if (burn.Lower <= t && t <= burn.Upper)
             return true;
@@ -276,7 +276,7 @@ bool CFuse::IsSpentAt(float t) const
 // Retail: 0x062bdd90
 bool CFuse::IgniteAt(unsigned sourceID, unsigned short subObjID, float atTIn)
 {
-    for (FuseBurn const& burn : m_Burns)
+    for (const FuseBurn& burn : m_Burns)
     {
         if (burn.SubObjID == subObjID && burn.IgniteT == atTIn)
             return false;
@@ -298,19 +298,19 @@ void CFuse::Burn(float dt)
     // sub-object. The step is rounded to float.
     if (m_Burns.empty())
         return;
-    float const step = (float)((double)dt / m_LifetimeSec);
+    const float step = (float)((double)dt / m_LifetimeSec);
 
     for (FuseBurn& burn : m_Burns)
     {
-        double const lowerX = (double)burn.Lower - step;
+        const double lowerX = (double)burn.Lower - step;
         burn.Lower = (lowerX < 0.0) ? 0.0f : (float)lowerX;
-        double const upperX = (double)step + burn.Upper;
+        const double upperX = (double)step + burn.Upper;
         burn.Upper = (upperX > 1.0) ? 1.0f : (float)upperX;
     }
 
     for (std::list<FuseBurn>::iterator it = m_Burns.begin(); it != m_Burns.end(); ++it)
     {
-        FuseBurn const& burn = *it;
+        const FuseBurn& burn = *it;
         // Lit at a time outside 0..1.
         if (burn.Lower > burn.Upper)
             continue;
@@ -336,7 +336,7 @@ bool CFuse::UnBurn(unsigned short subObjID, float atTIn)
         if (it->SubObjID != subObjID || it->IgniteT != atTIn)
             continue;
 
-        FuseBurn const burn = *it;
+        const FuseBurn burn = *it;
         m_Burns.erase(it);
         if (burn.Lower > burn.Upper)
             return true;
@@ -358,14 +358,14 @@ bool CFuse::UnBurn(unsigned short subObjID, float atTIn)
 // Retail: 0x062be040
 void CFuse::Load() const
 {
-    for (auto const& [time, action] : m_Actions)
+    for (const auto& [time, action] : m_Actions)
         action->Load();
 }
 
 // Retail: 0x062be070
 void CFuse::UnLoad() const
 {
-    for (auto const& [time, action] : m_Actions)
+    for (const auto& [time, action] : m_Actions)
         action->UnLoad();
 }
 
@@ -384,7 +384,7 @@ void CFuse::RandomizeActions()
         {
             it = m_Actions.erase(it);
             action->Randomize();
-            m_Actions.insert(std::pair<float const, CFuseAction*>(action->GetTriggerTime(), action));
+            m_Actions.insert(std::pair<const float, CFuseAction*>(action->GetTriggerTime(), action));
         }
         else
         {

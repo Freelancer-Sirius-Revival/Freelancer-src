@@ -20,7 +20,7 @@ namespace
     constexpr unsigned EFFECT_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
 
     // Pairs of a type and a value, up to a type of 0.
-    int const TSS_STAGE0[] = {
+    const int TSS_STAGE0[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE,
         D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_DIFFUSE,
@@ -30,7 +30,7 @@ namespace
         0
     };
 
-    int const TSS_STAGE1[] = {
+    const int TSS_STAGE1[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE,
         D3DTSS_COLORARG1, D3DTA_TEXTURE,
         D3DTSS_COLORARG2, D3DTA_CURRENT,
@@ -41,13 +41,13 @@ namespace
     };
 
     // Pairs of a state and a value, up to a state of 0.
-    int const RS_SETUP[] = {
+    const int RS_SETUP[] = {
         D3DRS_COLORVERTEX, 1,
         D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1,
         0
     };
 
-    int const RS_RESTORE[] = {
+    const int RS_RESTORE[] = {
         D3DRS_COLORVERTEX, 0,
         0
     };
@@ -56,26 +56,26 @@ namespace
 
 namespace
 {
-    void ApplyTssTable(IRenderPipeline* pipe, int stage, int const* table)
+    void ApplyTssTable(IRenderPipeline* pipe, int stage, const int* table)
     {
         int type = table[0];
-        int const* p = table;
+        const int* p = table;
         while (type != 0)
         {
-            int const value = p[1];
+            const int value = p[1];
             pipe->SetTextureStageState(stage, type, value);
             type = p[2];
             p = p + 2;
         }
     }
 
-    void ApplyRsTable(IRenderPipeline* pipe, int const* table)
+    void ApplyRsTable(IRenderPipeline* pipe, const int* table)
     {
         int state = table[0];
-        int const* p = table;
+        const int* p = table;
         while (state != 0)
         {
-            int const value = p[1];
+            const int value = p[1];
             pipe->SetRenderState((D3DRENDERSTATETYPE)state, value);
             state = p[2];
             p = p + 2;
@@ -83,7 +83,7 @@ namespace
     }
 
     // Null without a texture.
-    RpTextureHandle* ResolveBeamTextureHandle(TexShape const* shape, int frame)
+    RpTextureHandle* ResolveBeamTextureHandle(const TexShape* shape, int frame)
     {
         return shape->GetGPUHandle(frame);
     }
@@ -124,9 +124,9 @@ int EffectVertexBatch::Append(float x, float y, float z)
     {
         if ((m_StripCounter & 3) == 3)
         {
-            size_t const count = m_Vertices.size();
-            EffectVertex const first = m_Vertices[count - 3];
-            EffectVertex const third = m_Vertices[count - 1];
+            const size_t count = m_Vertices.size();
+            const EffectVertex first = m_Vertices[count - 3];
+            const EffectVertex third = m_Vertices[count - 1];
             m_Vertices.push_back(first);
             m_Vertices.push_back(third);
         }
@@ -177,7 +177,7 @@ void EffectVertexBatch::DrawPrimitive()
 
     if (m_CloseLoop)
     {
-        EffectVertex const first = m_Vertices.front();
+        const EffectVertex first = m_Vertices.front();
         m_Vertices.push_back(first);
     }
     DALib::g_Pipeline->DrawPrimitive(m_Type, EFFECT_FVF, m_Vertices.data(), (unsigned)m_Vertices.size(), nullptr);
@@ -186,7 +186,7 @@ void EffectVertexBatch::DrawPrimitive()
 // Retail: 0x004f9de0
 void EffectVertexBatch::Flush(ICamera* cam)
 {
-    EffectVertexBatch const* const batch = &g_EffectVertexBatch;
+    const EffectVertexBatch* const batch = &g_EffectVertexBatch;
 
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
     ApplyTssTable(DALib::g_Pipeline, 0, TSS_STAGE0);

@@ -217,8 +217,8 @@ namespace PhySys
         static void __cdecl UnRegister(CController* ctrl);
 
         // Only for the first object. There must be one.
-        void Push(Vector const& force, float dt);  // retail: push
-        void Rotate(Vector const& torque, float dt);  // retail: rotate
+        void Push(const Vector& force, float dt);  // retail: push
+        void Rotate(const Vector& torque, float dt);  // retail: rotate
 
     protected:
         void core_is_going_to_be_deleted_event(IVP_Core* core) override;
@@ -240,68 +240,68 @@ namespace PhySys
     COMMON_API void __cdecl Update(unsigned systemID, float dt);
 
     // retail: BuildIVP_Real
-    COMMON_API void __cdecl BuildIVPReal(CObject* object, CreateParms const& parms);
+    COMMON_API void __cdecl BuildIVPReal(CObject* object, const CreateParms& parms);
     // retail: BuildIVP_Sphere
-    COMMON_API void __cdecl BuildIVPSphere(CObject* object, float radius, CreateParms const& parms);
+    COMMON_API void __cdecl BuildIVPSphere(CObject* object, float radius, const CreateParms& parms);
 
     // Moves the body inside its core, and the core stays. With a reference body, worldQuat and
     // worldPosition are relative to it. Always true.
     bool __cdecl BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull,
                                      IVP_Real_Object* body,
-                                     IVP_U_Quat const* worldQuat,
-                                     Vector const& worldPosition);
+                                     const IVP_U_Quat* worldQuat,
+                                     const Vector& worldPosition);
 
     // Gives a golem its controller, or merges the body into the core of its root, as parms.Type
     // says.
-    void __cdecl AttachGolemController(CObject* object, CreateParms const& parms);
+    void __cdecl AttachGolemController(CObject* object, const CreateParms& parms);
 
     COMMON_API void __cdecl Attach(CObject* parent, CObject* child);
-    COMMON_API void __cdecl Detach(CObject* object, DetachParms const& parms);
+    COMMON_API void __cdecl Detach(CObject* object, const DetachParms& parms);
 
     COMMON_API void __cdecl SetMass(CObject* object, float mass);
-    COMMON_API float __cdecl GetMass(CObject const* object);
-    COMMON_API void __cdecl SetMomentOfInertia(CObject* object, Vector const& inertia);
-    COMMON_API Vector __cdecl GetMomentOfInertia(CObject const* object);
+    COMMON_API float __cdecl GetMass(const CObject* object);
+    COMMON_API void __cdecl SetMomentOfInertia(CObject* object, const Vector& inertia);
+    COMMON_API Vector __cdecl GetMomentOfInertia(const CObject* object);
 
-    COMMON_API void __cdecl GetDamping(CObject const* object, float& outLinear, Vector& outAngular);
-    COMMON_API void __cdecl SetDamping(CObject* object, float linear, Vector const& angular);
+    COMMON_API void __cdecl GetDamping(const CObject* object, float& outLinear, Vector& outAngular);
+    COMMON_API void __cdecl SetDamping(CObject* object, float linear, const Vector& angular);
 
-    COMMON_API Vector __cdecl GetVelocity(CObject const* object);
-    COMMON_API void __cdecl AddToVelocity(CObject* object, Vector const& delta);
-    COMMON_API Vector __cdecl GetAngularVelocityOS(CObject const* object);
-    COMMON_API void __cdecl AddToAngularVelocityOS(CObject* object, Vector const& delta);
+    COMMON_API Vector __cdecl GetVelocity(const CObject* object);
+    COMMON_API void __cdecl AddToVelocity(CObject* object, const Vector& delta);
+    COMMON_API Vector __cdecl GetAngularVelocityOS(const CObject* object);
+    COMMON_API void __cdecl AddToAngularVelocityOS(CObject* object, const Vector& delta);
 
-    COMMON_API void __cdecl AddImpulseAtPoint(CObject* object, Vector const& impulse, Vector const& point);
-    COMMON_API void __cdecl LinearImpulse(CObject* object, Vector const& direction, float magnitude);
-    COMMON_API void __cdecl AngularImpulse(CObject* object, Vector const& axis, float magnitude);
-    COMMON_API void __cdecl AngularImpulseOS(CObject* object, Vector const& axis, float magnitude);
+    COMMON_API void __cdecl AddImpulseAtPoint(CObject* object, const Vector& impulse, const Vector& point);
+    COMMON_API void __cdecl LinearImpulse(CObject* object, const Vector& direction, float magnitude);
+    COMMON_API void __cdecl AngularImpulse(CObject* object, const Vector& axis, float magnitude);
+    COMMON_API void __cdecl AngularImpulseOS(CObject* object, const Vector& axis, float magnitude);
 
     COMMON_API void __cdecl Wakeup(CObject* object);
     COMMON_API void __cdecl DeactivatePhysics(CObject* object);
     COMMON_API void __cdecl DeactivatePhysicsR(CObject* object);
 
-    COMMON_API bool __cdecl GetCollisionState(CObject const* object);
+    COMMON_API bool __cdecl GetCollisionState(const CObject* object);
     COMMON_API void __cdecl SetCollisionState(CObject* object, bool enable);
-    COMMON_API char const* __cdecl GetCollisionGroup(CObject const* object);
-    COMMON_API void __cdecl SetCollisionGroup(CObject* object, char const* const group);
+    COMMON_API const char* __cdecl GetCollisionGroup(const CObject* object);
+    COMMON_API void __cdecl SetCollisionGroup(CObject* object, const char* const group);
 
-    COMMON_API Vector __cdecl GetCenterOfMass(CObject const* object);
-    COMMON_API float __cdecl GetRadiusR(CObject const* object, bool includeChildren, Vector& outCenter);
+    COMMON_API Vector __cdecl GetCenterOfMass(const CObject* object);
+    COMMON_API float __cdecl GetRadiusR(const CObject* object, bool includeChildren, Vector& outCenter);
 
-    COMMON_API void __cdecl BeamR(CObject* object, Vector const& pos, Matrix const& orient,
+    COMMON_API void __cdecl BeamR(CObject* object, const Vector& pos, const Matrix& orient,
                                   bool optimizeForRepeatedCalls);
 
-    COMMON_API void __cdecl RCBegin(CSimple* object, Vector const& pos, Vector const& vel,
-                          Quaternion const& orient, Vector const& angVel);
-    COMMON_API void __cdecl RCSet(CSimple* object, Vector const& pos, Quaternion const& orient, double time);
+    COMMON_API void __cdecl RCBegin(CSimple* object, const Vector& pos, const Vector& vel,
+                          const Quaternion& orient, const Vector& angVel);
+    COMMON_API void __cdecl RCSet(CSimple* object, const Vector& pos, const Quaternion& orient, double time);
     COMMON_API void __cdecl RCEnd(CSimple* object);
 
-    COMMON_API void __cdecl ReMakePhysicalR(CObject* object, CreateParms const& parms, float radius);
+    COMMON_API void __cdecl ReMakePhysicalR(CObject* object, const CreateParms& parms, float radius);
     COMMON_API void __cdecl UnMakePhysicalR(CObject* object);
 
-    COMMON_API int __cdecl CreatePhantom(PhantomParms const& parms, Vector const& pos, void*& outHandle);
-    COMMON_API int __cdecl CreatePhantom(PhantomParms const& parms, float radius, void*& outHandle);
-    COMMON_API int __cdecl CreatePhantom(PhantomParms const& parms, PhyArch::Part const& part, void*& outHandle);
+    COMMON_API int __cdecl CreatePhantom(const PhantomParms& parms, const Vector& pos, void*& outHandle);
+    COMMON_API int __cdecl CreatePhantom(const PhantomParms& parms, float radius, void*& outHandle);
+    COMMON_API int __cdecl CreatePhantom(const PhantomParms& parms, const PhyArch::Part& part, void*& outHandle);
     COMMON_API void __cdecl DestroyPhantom(void* handle);
     COMMON_API int __cdecl AttachPhantom(CObject* object, void* handle);
     // The phantom keeps its owner.
@@ -311,17 +311,17 @@ namespace PhySys
     COMMON_API bool __cdecl GetClosestPhantomIntruderPos(void* handle, unsigned typeMask, unsigned excludedID,
                                                CSimple*& outObject, Vector& outPos);
 
-    COMMON_API int __cdecl FindRayCollisions(unsigned systemID, Vector const& from, Vector const& to,
+    COMMON_API int __cdecl FindRayCollisions(unsigned systemID, const Vector& from, const Vector& to,
                                    RayHit* hits, int maxHits);
     // Only the body of this object. The normals in hits stay as they are.
-    COMMON_API int __cdecl FindRayIntersect(CObject const* object, Vector const& from, Vector const& to,
+    COMMON_API int __cdecl FindRayIntersect(const CObject* object, const Vector& from, const Vector& to,
                                   RayHit* hits, int maxHits);
-    COMMON_API int __cdecl FindSphereCollisions(unsigned systemID, Vector const& center, float radius,
+    COMMON_API int __cdecl FindSphereCollisions(unsigned systemID, const Vector& center, float radius,
                                       CObject** outObjects, int maxObjects);
     COMMON_API void __cdecl GenerateCollisions(CBeam* beam);
     // The range is valid until the next Update.
-    COMMON_API void __cdecl GetCollisions(unsigned systemID, CollisionEvent const*& begin,
-                                CollisionEvent const*& end);
+    COMMON_API void __cdecl GetCollisions(unsigned systemID, const CollisionEvent*& begin,
+                                const CollisionEvent*& end);
 
     COMMON_API bool __cdecl AnyActive();
     COMMON_API unsigned __cdecl MovingObjectCount(unsigned systemID);
@@ -338,7 +338,7 @@ namespace Collision
     COMMON_API bool __cdecl Load(class INIReader& reader);
     COMMON_API void __cdecl Free();
     COMMON_API float __cdecl GetImpactDamageFromType(unsigned typeID);
-    COMMON_API float __cdecl CalcCollisionDamage(unsigned typeID, Vector const& normal, Vector const& relVel);
+    COMMON_API float __cdecl CalcCollisionDamage(unsigned typeID, const Vector& normal, const Vector& relVel);
     COMMON_API float __cdecl CalcCollisionDamage(float speed, float mass, float otherMass);
 }
 
@@ -346,4 +346,4 @@ namespace Collision
 // releases the object, and DetachInstance makes it a free body and returns it. If it is only a
 // part, DetachInstanceInPlace deletes it, and DetachInstance makes a new object of it.
 void __cdecl DetachInstanceInPlace(long instanceID);
-CObject* __cdecl DetachInstance(long instanceID, PhySys::DetachParms const& parms);
+CObject* __cdecl DetachInstance(long instanceID, const PhySys::DetachParms& parms);

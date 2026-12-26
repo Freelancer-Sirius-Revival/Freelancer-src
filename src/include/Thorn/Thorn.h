@@ -331,10 +331,10 @@ struct ThornMotionEventDesc : ThornEventDesc
     float TransTime;
     float TimeScale;
     float Weight;
-    char const* Animation;        // the animation script's name
+    const char* Animation;        // the animation script's name
     unsigned char UnusedMotionByte; // 0; nothing reads it
     float Heading;
-    char const* LockedBone;
+    const char* LockedBone;
     float TransScale;
     int UnusedMotionInt;          // 0; nothing reads it
 };
@@ -342,7 +342,7 @@ struct ThornMotionEventDesc : ThornEventDesc
 // The loader puts ik_id into Key; the event replaces it with its own address.
 struct ThornStartIkDesc : ThornEventDesc
 {
-    void const* Key;              // identifies the IK to IIKControl
+    const void* Key;              // identifies the IK to IIKControl
     int CountToRoot;
     int LookAtUpAxis;             // ThornAxis
     int LookAtFrontAxis;          // ThornAxis
@@ -350,15 +350,15 @@ struct ThornStartIkDesc : ThornEventDesc
     bool PointAt;
     bool MoveTo;
     float TransitionDuration;
-    char const* EndEffector;
-    char const* TargetPart;
+    const char* EndEffector;
+    const char* TargetPart;
     int TargetType;               // THORN_TARGET_*
 };
 
 struct ThornConnectEventDesc : ThornEventDesc
 {
-    char const* Hardpoint;       // on the primary entity
-    char const* ParentHardpoint;  // on the secondary entity
+    const char* Hardpoint;       // on the primary entity
+    const char* ParentHardpoint;  // on the secondary entity
 };
 
 struct ThornSpatialEventDesc : ThornEventDesc
@@ -464,7 +464,7 @@ struct IThornSaveParser
     virtual void DACOM_API SetEntityCount(unsigned int count) = 0;
     virtual void DACOM_API SetEventCount(unsigned int count) = 0;
     virtual void DACOM_API SetDuration(unsigned int ms) = 0;
-    virtual Genresult DACOM_API Save(IFileSystem* fileSystem, IScriptEngine const* engine,
+    virtual Genresult DACOM_API Save(IFileSystem* fileSystem, const IScriptEngine* engine,
                                      IThornComContext* comContext) = 0;
 };
 

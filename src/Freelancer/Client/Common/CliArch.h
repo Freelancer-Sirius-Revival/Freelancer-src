@@ -20,16 +20,16 @@ struct EquipDescVector;
 
 namespace Archetype
 {
-    char const* CliObjEnvmapMaterial(ICliObj* companion);
-    std::vector<CliMaterialPathPair> const* CliObjMaterialPaths(ICliObj* companion);
+    const char* CliObjEnvmapMaterial(ICliObj* companion);
+    const std::vector<CliMaterialPathPair>* CliObjMaterialPaths(ICliObj* companion);
     // companion must belong to a solar archetype.
-    char const* CliSolarShapeName(ICliObj* companion);
+    const char* CliSolarShapeName(ICliObj* companion);
     void CliObjRecomputeLODPickExplicit(ICliObj* companion, long engineIndex,
-                                        float const* blendSource, bool solarOrShip);
+                                        const float* blendSource, bool solarOrShip);
     // Without a blend source. Does nothing for engineIndex -1.
     void CliObjRecomputeInstanceLODPick(ICliObj* companion, long engineIndex);
     // Keeps the old value while the archetype is not loaded.
-    void CliObjRecomputeLODPick(ICliObj* companion, float const* blendSource);
+    void CliObjRecomputeLODPick(ICliObj* companion, const float* blendSource);
 
     // One line of surface_hit_effects or shield_hit_effects: the effects from this distance on.
     // LiveEffects has a reference on each effect, but a copy of the record does not have its own.
@@ -52,9 +52,9 @@ namespace Archetype
     public:
         CCliObjArchetype();
         ~CCliObjArchetype();
-        CCliObjArchetype(CCliObjArchetype const&) = delete;
+        CCliObjArchetype(const CCliObjArchetype&) = delete;
         // Copies every member but the reference count. The detail levels get their own list.
-        CCliObjArchetype& operator=(CCliObjArchetype const& other);
+        CCliObjArchetype& operator=(const CCliObjArchetype& other);
 
         void AddRef() override;
         void Release() override;
@@ -76,14 +76,14 @@ namespace Archetype
         EffectArch* PickDistanceRecord(float distance);
 
         // Keeps the old value while the archetype is not loaded.
-        void RecomputeLODPick(float const* blendSource);
-        void RecomputeLODPickExplicit(long engineIndex, float const* blendSource,
+        void RecomputeLODPick(const float* blendSource);
+        void RecomputeLODPickExplicit(long engineIndex, const float* blendSource,
                                       bool solarOrShip);
 
         float GetDistanceRender() const { return m_DistanceRender; }
         float GetLODPick() const { return m_LODPick; }
-        CacheString const& GetEnvmapMaterial() const { return m_EnvmapMaterial; }
-        std::vector<CliMaterialPathPair> const& GetMaterialPaths() const { return m_MaterialPaths; }
+        const CacheString& GetEnvmapMaterial() const { return m_EnvmapMaterial; }
+        const std::vector<CliMaterialPathPair>& GetMaterialPaths() const { return m_MaterialPaths; }
 
     protected:
         LODNode* m_LODHead;
@@ -146,13 +146,13 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        IDString const* DoorSound(bool open) const
+        const IDString* DoorSound(bool open) const
         {
             return open ? &m_OpenSound : &m_CloseSound;
         }
 
         // The icon of the nav map.
-        char const* ShapeName() const
+        const char* ShapeName() const
         {
             return m_ShapeName.Data;
         }
@@ -177,8 +177,8 @@ namespace Archetype
         void Inherit(ICliObj* donor) override;
 
         float GetConstEffectDelay() const { return m_ConstEffectDelay; }
-        IDString const& GetConstEffect() const { return m_ConstEffect; }
-        IDString const& GetOneShotSound() const { return m_OneShotSound; }
+        const IDString& GetConstEffect() const { return m_ConstEffect; }
+        const IDString& GetOneShotSound() const { return m_OneShotSound; }
 
     protected:
         float m_ConstEffectDelay;     // const_effect_delay
@@ -196,7 +196,7 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        IDString const& GetParticles() const { return m_Particles; }
+        const IDString& GetParticles() const { return m_Particles; }
         bool IsThrottleUsed() const { return m_UseThrottle; }
 
     private:
@@ -221,7 +221,7 @@ namespace Archetype
         bool Read(INIReader* reader) override;
         void Inherit(ICliObj* donor) override;
 
-        IDString const& GetParticleEffect() const { return m_ParticleEffect; }
+        const IDString& GetParticleEffect() const { return m_ParticleEffect; }
         bool HasParticleEffect() const { return m_HasParticleEffect; }
 
     private:
@@ -239,10 +239,10 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        IDString const& GetOperatingEffect() const { return m_OperatingEffect; }
-        IDString const& GetCompleteSound() const { return m_CompleteSound; }
+        const IDString& GetOperatingEffect() const { return m_OperatingEffect; }
+        const IDString& GetCompleteSound() const { return m_CompleteSound; }
         // Red, green and blue.
-        unsigned char const* GetColor() const { return m_Color; }
+        const unsigned char* GetColor() const { return m_Color; }
 
     private:
         unsigned char m_Color[3];     // "color"
@@ -260,8 +260,8 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        IDString const& GetParticles() const { return m_Particles; }
-        CacheString const& GetHPParticles() const { return m_HPParticles; }
+        const IDString& GetParticles() const { return m_Particles; }
+        const CacheString& GetHPParticles() const { return m_HPParticles; }
 
     private:
         IDString m_Particles;        // "particles"
@@ -278,7 +278,7 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        IDString const& GetUseSound() const { return m_UseSound; }
+        const IDString& GetUseSound() const { return m_UseSound; }
 
     private:
         IDString m_UseSound;             // "use_sound"
@@ -325,7 +325,7 @@ namespace Archetype
         // An effect of munition_hit_effect, or null.
         EffectArch* PickLiveEffect();
 
-        CacheString const& GetHPTrailParent() const { return m_HPTrailParent; }
+        const CacheString& GetHPTrailParent() const { return m_HPTrailParent; }
 
     protected:
         void ReleaseLiveEffects();
@@ -355,7 +355,7 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        IDString const& GetActiveEffect() const { return m_ActiveEffect; }
+        const IDString& GetActiveEffect() const { return m_ActiveEffect; }
 
     private:
         IDString m_ActiveEffect;     // "active_effect"
@@ -376,9 +376,9 @@ namespace Archetype
         // An effect of shield_hit_effects for a hit at this distance, or null.
         EffectArch* PickShieldHitEffect(float distance);
 
-        IDString const& GetCollapseParticle() const { return m_CollapseParticle; }
-        IDString const& GetCollapseSound() const { return m_CollapseSound; }
-        IDString const& GetRebuiltSound() const { return m_RebuiltSound; }
+        const IDString& GetCollapseParticle() const { return m_CollapseParticle; }
+        const IDString& GetCollapseSound() const { return m_CollapseSound; }
+        const IDString& GetRebuiltSound() const { return m_RebuiltSound; }
 
     private:
         IDString m_CollapseParticle;                       // "shield_collapse_particle"
@@ -415,7 +415,7 @@ namespace Archetype
         bool Read(INIReader* reader) override;
         void Inherit(ICliObj* donor) override;
 
-        IDString const& GetTurretSound() const { return m_TurretSound; }
+        const IDString& GetTurretSound() const { return m_TurretSound; }
 
     private:
         IDString m_TurretSound;      // "turret_sound"
@@ -434,15 +434,15 @@ namespace Archetype
         unsigned GetInsideSoundCone() const { return m_InsideSoundCone; }
         unsigned GetOutsideSoundCone() const { return m_OutsideSoundCone; }
         float GetOutsideConeAttenuation() const { return m_OutsideConeAttenuation; }
-        IDString const& GetRumbleSound() const { return m_RumbleSound; }
-        int const* GetRumblePitchRange() const { return m_RumblePitchRange; }
-        int const* GetRumbleAttenRange() const { return m_RumbleAttenRange; }
-        IDString const& GetCharacterLoopSound() const { return m_CharacterLoopSound; }
-        int const* GetCharacterPitchRange() const { return m_CharacterPitchRange; }
-        IDString const& GetFlameEffect() const { return m_FlameEffect; }
-        IDString const& GetTrailEffect() const { return m_TrailEffect; }
-        IDString const& GetTrailEffectPlayer() const { return m_TrailEffectPlayer; }
-        IDString const& GetCruiseDisruptEffect() const { return m_CruiseDisruptEffect; }
+        const IDString& GetRumbleSound() const { return m_RumbleSound; }
+        const int* GetRumblePitchRange() const { return m_RumblePitchRange; }
+        const int* GetRumbleAttenRange() const { return m_RumbleAttenRange; }
+        const IDString& GetCharacterLoopSound() const { return m_CharacterLoopSound; }
+        const int* GetCharacterPitchRange() const { return m_CharacterPitchRange; }
+        const IDString& GetFlameEffect() const { return m_FlameEffect; }
+        const IDString& GetTrailEffect() const { return m_TrailEffect; }
+        const IDString& GetTrailEffectPlayer() const { return m_TrailEffectPlayer; }
+        const IDString& GetCruiseDisruptEffect() const { return m_CruiseDisruptEffect; }
 
         // In the order of the engine's sound emitter slots.
         static IDString CCliEngineArchetype::* const SOUND_CUES[];
@@ -534,25 +534,25 @@ namespace Archetype
     // An effect of munition_hit_effect, or null.
     EffectArch* CliMunitionPickLiveEffect(ICliObj* companion);
     // companion must belong to a ship.
-    IDString const* CliShipBayDoorSound(ICliObj* companion, bool open);
+    const IDString* CliShipBayDoorSound(ICliObj* companion, bool open);
     // companion must belong to a solar.
-    IDString const* CliSolarDoorSound(ICliObj* companion, bool open);
+    const IDString* CliSolarDoorSound(ICliObj* companion, bool open);
     // companion must belong to an engine.
-    IDString const* CliEngineFlameEffect(ICliObj* companion);
-    IDString const* CliEngineRumbleSound(ICliObj* companion);
-    IDString const* CliEngineCharacterLoopSound(ICliObj* companion);
+    const IDString* CliEngineFlameEffect(ICliObj* companion);
+    const IDString* CliEngineRumbleSound(ICliObj* companion);
+    const IDString* CliEngineCharacterLoopSound(ICliObj* companion);
 
     // companion must belong to a projectile, mine or countermeasure.
-    IDString const* CliProjConstEffect(ICliObj* companion);
+    const IDString* CliProjConstEffect(ICliObj* companion);
     float CliProjConstEffectDelay(ICliObj* companion);
     // companion must belong to a munition. "" without the key.
-    char const* CliMunitionHPTrailParent(ICliObj* companion);
+    const char* CliMunitionHPTrailParent(ICliObj* companion);
     // companion must belong to a dynamic asteroid.
     bool CliDynamicAsteroidHasParticleEffect(ICliObj* companion);
-    IDString const* CliDynamicAsteroidParticleEffect(ICliObj* companion);
+    const IDString* CliDynamicAsteroidParticleEffect(ICliObj* companion);
 
     // Loads the companions of the mounted external equipment.
-    void LoadMountedEquipmentCompanions(EquipDescVector const* items, int loadMode);
+    void LoadMountedEquipmentCompanions(const EquipDescVector* items, int loadMode);
     // Also the materials of its direct children.
     void HookUpInstanceTreeMaterials(long engineIndex);
 }

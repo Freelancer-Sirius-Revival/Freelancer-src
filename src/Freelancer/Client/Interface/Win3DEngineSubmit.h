@@ -16,29 +16,29 @@ extern CSpaceCamera g_Win3DSceneCamera;
 // SHIP_WIRES is off.
 void SubmitWin3DTintedEngineInstance(ICamera* camera, InstanceIndex engineInstance,
                                      unsigned char materialSelector, unsigned long flags,
-                                     ColorRGBA8 const& colour, bool depthTested,
+                                     const ColorRGBA8& colour, bool depthTested,
                                      float scale);
 
 // The same with the wire material.
 void SubmitWin3DTintedEngineInstanceWrapped(ICamera* camera, InstanceIndex engineInstance,
                                             bool drawChildren,
-                                            ColorRGBA8 const& colour,
+                                            const ColorRGBA8& colour,
                                             bool depthTested, float scale,
                                             unsigned long flags);
 
 // Draws tinted with colour. useColorizeTexture replaces the texture of the mesh. Returns the result
 // of RenderInstance, or 1 for an invalid instance.
 int SubmitWin3DMaterialEngineInstance(ICamera* camera, InstanceIndex engineInstance, bool drawChildren,
-                                      ColorRGBA8 const& colour,
+                                      const ColorRGBA8& colour,
                                       bool depthTested, float scale,
                                       bool useColorizeTexture, unsigned long flags);
 
 // Draws the mesh black and the wires in front of it in colour.
 void SubmitWin3DOutlinedEngineInstance(ICamera* camera, InstanceIndex engineInstance,
-                                       bool drawChildren, ColorRGBA8 const& colour,
+                                       bool drawChildren, const ColorRGBA8& colour,
                                        float scale, unsigned long flags);
 
 // rayDir starts at the origin. The edges of the box do not count.
-bool Win3DRayHitsAABBHalfExtents(Vector const* halfExtents, Transform const* xform,
-                                 Vector const* rayDir);
+bool Win3DRayHitsAABBHalfExtents(const Vector* halfExtents, const Transform* xform,
+                                 const Vector* rayDir);
 

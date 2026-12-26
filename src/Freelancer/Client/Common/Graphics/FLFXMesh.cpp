@@ -42,14 +42,14 @@ namespace
 
     constexpr size_t FX_MESH_PATH_SIZE = 32;
 
-    char const FX_MESH_PATH_FORMAT[] = "fx\\misc\\%s.3db";
+    const char FX_MESH_PATH_FORMAT[] = "fx\\misc\\%s.3db";
 
     // The longest mesh name whose path fits.
     const size_t FX_MESH_NAME_MAX = FX_MESH_PATH_SIZE - (sizeof(FX_MESH_PATH_FORMAT) - 2);
 
     // The caller limits the length of the name.
     // Retail: 0x004f6ac0
-    void FXMeshPathFormat(char (&out)[FX_MESH_PATH_SIZE], char const* format, ...)
+    void FXMeshPathFormat(char (&out)[FX_MESH_PATH_SIZE], const char* format, ...)
     {
         char buffer[FX_MESH_PATH_SIZE];
         va_list args;
@@ -149,8 +149,8 @@ namespace
     // Retail: 0x004f6970
     Genresult DACOM_API CFLFXMesh::Render(ICamera* camera)
     {
-        SavedRenderState const depthWrite(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
-        SavedRenderState const depthFunc(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+        const SavedRenderState depthWrite(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
+        const SavedRenderState depthFunc(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
 
         CMeshHolder::Render(camera, DRAW_NO_CULL);
 
@@ -174,7 +174,7 @@ namespace
         // Retail: 0x004f6bf0
         virtual ~CFLFXMeshFactory() {}
 
-        Genresult DACOM_API CreateMesh(void* meshID, void const* meshName, Vector const* position,
+        Genresult DACOM_API CreateMesh(void* meshID, const void* meshName, const Vector* position,
                                   IFxMesh** out) override;
     };
 
@@ -225,8 +225,8 @@ namespace
 
     // Returns GR_OK in every case; *out stays unchanged when the mesh cannot be loaded.
     // Retail: 0x004f6810
-    Genresult DACOM_API CFLFXMeshFactory::CreateMesh(void* /*meshID*/, void const* meshName,
-                                               Vector const* position, IFxMesh** out)
+    Genresult DACOM_API CFLFXMeshFactory::CreateMesh(void* /*meshID*/, const void* meshName,
+                                               const Vector* position, IFxMesh** out)
     {
         // meshName is the text of the appearance's MeshApp_MeshName (CB-176).
         CFLFXMeshComponent* const mesh = new (std::nothrow) CFLFXMeshComponent;
@@ -235,7 +235,7 @@ namespace
 
         char path[FX_MESH_PATH_SIZE];
         // A missing or too long name gives a path that does not exist.
-        char const* name = static_cast<char const*>(meshName);
+        const char* name = static_cast<const char*>(meshName);
         if (name != nullptr && strlen(name) > FX_MESH_NAME_MAX)
             name = nullptr;
         FXMeshPathFormat(path, FX_MESH_PATH_FORMAT, name);

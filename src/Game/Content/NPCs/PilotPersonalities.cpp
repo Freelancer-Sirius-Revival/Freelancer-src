@@ -80,14 +80,14 @@ namespace
     // The names in attack_order and attack_preference.
     struct ShipClassName
     {
-        char const* Name;
+        const char* Name;
         int ClassID;
     };
 
-    int const SHIP_CLASS_NAME_COUNT = 12;
+    const int SHIP_CLASS_NAME_COUNT = 12;
     // Meters.
     constexpr float DEFAULT_ATTACK_PREFERENCE_RANGE = 5000.0f;
-    ShipClassName const SHIP_CLASS_NAMES[SHIP_CLASS_NAME_COUNT] = {
+    const ShipClassName SHIP_CLASS_NAMES[SHIP_CLASS_NAME_COUNT] = {
         { "FIGHTER", JobStruct::ATTACK_CLASS_FIGHTER },
         { "FREIGHTER", JobStruct::ATTACK_CLASS_FREIGHTER },
         { "TRANSPORT", JobStruct::ATTACK_CLASS_TRANSPORT },
@@ -105,10 +105,10 @@ namespace
     typedef Personality::JobStruct::AttackPreference AttackPreference;
 
     // The last record is kept for the end mark.
-    int const MAX_ATTACK_PREFERENCES =
+    const int MAX_ATTACK_PREFERENCES =
         (int)(sizeof(JobStruct::AttackPreferences) / sizeof(AttackPreference)) - 1;
 
-    void ReportFullAttackList(INIReader const* reader, char const* key)
+    void ReportFullAttackList(const INIReader* reader, const char* key)
     {
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: %s:%d: %s: a [JobBlock] can have %d targets; the others are "
@@ -119,7 +119,7 @@ namespace
 
     // Everything but FALSE is true.
     // Retail: 0x06f3c970
-    bool ParseTrueFalse(char const* text)
+    bool ParseTrueFalse(const char* text)
     {
         if (_stricmp(text, "TRUE") == 0)
             return true;
@@ -127,7 +127,7 @@ namespace
     }
 
     // EQUAL for an unknown name.
-    int ParseToughness(char const* text)
+    int ParseToughness(const char* text)
     {
         if (_stricmp(text, "EASIEST") == 0)
             return Personality::TOUGHNESS_EASIEST;
@@ -144,8 +144,8 @@ namespace
     // "<direction>, <weight>". Unknown directions are ignored.
     void ReadDirectionWeight(INIReader* reader, float& right, float& left, float& up, float& down)
     {
-        float const weight = reader->GetValueFloat(1);
-        char const* const name = reader->GetValueString(0);
+        const float weight = reader->GetValueFloat(1);
+        const char* const name = reader->GetValueString(0);
         if (_stricmp(name, "RIGHT") == 0)
             right = weight;
         else if (_stricmp(name, "LEFT") == 0)
@@ -201,8 +201,8 @@ namespace
             }
             else if (reader->IsValue("evade_dodge_style_weight"))
             {
-                float const weight = reader->GetValueFloat(1);
-                char const* const name = reader->GetValueString(0);
+                const float weight = reader->GetValueFloat(1);
+                const char* const name = reader->GetValueString(0);
                 if (_stricmp(name, "WAGGLE") == 0)
                     out->EvadeDodgeStyleWeightWaggle = weight;
                 else if (_stricmp(name, "WAGGLE_RANDOM") == 0)
@@ -243,8 +243,8 @@ namespace
                 out->EvadeBreakTurnThrottle = reader->GetValueFloat(0);
             else if (reader->IsValue("evade_break_style_weight"))
             {
-                float const weight = reader->GetValueFloat(1);
-                char const* const name = reader->GetValueString(0);
+                const float weight = reader->GetValueFloat(1);
+                const char* const name = reader->GetValueString(0);
                 if (_stricmp(name, "SIDEWAYS") == 0)
                     out->EvadeBreakStyleWeightSideways = weight;
                 else if (_stricmp(name, "OUTRUN") == 0)
@@ -269,8 +269,8 @@ namespace
                 outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("buzz_head_toward_style_weight"))
             {
-                float const weight = reader->GetValueFloat(1);
-                char const* const name = reader->GetValueString(0);
+                const float weight = reader->GetValueFloat(1);
+                const char* const name = reader->GetValueString(0);
                 if (_stricmp(name, "STRAIGHT_TO") == 0)
                     out->BuzzHeadTowardStyleWeightStraightTo = weight;
                 else if (_stricmp(name, "SLIDE") == 0)
@@ -332,8 +332,8 @@ namespace
                 outNickname->ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("buzz_pass_by_style_weight"))
             {
-                float const weight = reader->GetValueFloat(1);
-                char const* const name = reader->GetValueString(0);
+                const float weight = reader->GetValueFloat(1);
+                const char* const name = reader->GetValueString(0);
                 if (_stricmp(name, "BREAK_AWAY") == 0)
                     out->BuzzPassByStyleWeightBreakAway = weight;
                 else if (_stricmp(name, "STRAIGHT_BY") == 0)
@@ -703,7 +703,7 @@ namespace
     }
 
     // The words are searched as parts of the text.
-    int32_t ParseLootPreference(char const* value)
+    int32_t ParseLootPreference(const char* value)
     {
         std::string text = value;
         if (g_FixNpcLootPreference)
@@ -763,7 +763,7 @@ namespace
                 char delimiters[] = " ,\t\n";
                 AttackPreference* records = out->AttackPreferences;
                 int count = 0;
-                char const* token = std::strtok(const_cast<char*>(reader->GetValueString()), delimiters);
+                const char* token = std::strtok(const_cast<char*>(reader->GetValueString()), delimiters);
                 while (token != nullptr)
                 {
                     // ANYTHING also stands in the table and gets two records. In the last free
@@ -796,7 +796,7 @@ namespace
             }
             else if (reader->IsValue("field_targeting"))
             {
-                char const* text = reader->GetValueString();
+                const char* text = reader->GetValueString();
                 if (_stricmp(text, "NEVER") == 0)
                     out->FieldTargetingMode = JobStruct::FIELD_TARGETING_NEVER;
                 else if (_stricmp(text, "LOW_DENSITY") == 0)
@@ -1122,7 +1122,7 @@ void __cdecl ClearPilotPersonalities()
 
 // force_attack_formation stays as it is when the job does not have the key.
 // Retail: 0x06f3df10
-bool __cdecl ApplyPilotJob(IDString const* jobID, pub::AI::Personality* outPersonality)
+bool __cdecl ApplyPilotJob(const IDString* jobID, pub::AI::Personality* outPersonality)
 {
     if (jobID->IsEmpty())
         return false;
@@ -1141,7 +1141,7 @@ bool __cdecl ApplyPilotJob(IDString const* jobID, pub::AI::Personality* outPerso
 // Blocks that are unknown leave the personality as it is. The job of the inherited pilot comes
 // before the pilot's own.
 // Retail: 0x06f3e020
-bool __cdecl GetPilotPersonality(unsigned int const* pilotID, pub::AI::Personality* outPersonality)
+bool __cdecl GetPilotPersonality(const unsigned int* pilotID, pub::AI::Personality* outPersonality)
 {
     std::map<unsigned int, PilotRefs>::iterator pilot = s_Pilots.find(*pilotID);
     if (pilot == s_Pilots.end())
@@ -1267,7 +1267,7 @@ bool __cdecl GetPilotPersonality(unsigned int const* pilotID, pub::AI::Personali
 }
 
 // Retail: 0x06f3dfd0
-bool __cdecl GetPilotPersonalityWithJob(unsigned int const* pilotID, IDString const* jobID,
+bool __cdecl GetPilotPersonalityWithJob(const unsigned int* pilotID, const IDString* jobID,
                                         pub::AI::Personality* outPersonality)
 {
     if (!GetPilotPersonality(pilotID, outPersonality))

@@ -24,7 +24,7 @@ namespace
 
     bool s_FXRuntimeBound = false;
 
-    char const* EffectArchNickname(EffectArch const* arch)
+    const char* EffectArchNickname(const EffectArch* arch)
     {
         IDString name;
         name.ID = arch->NicknameID;
@@ -37,7 +37,7 @@ namespace
         while (reader->ReadValue())
             arch->ParseValue(reader);
 
-        std::pair<std::map<unsigned, EffectArch*>::iterator, bool> const inserted =
+        const std::pair<std::map<unsigned, EffectArch*>::iterator, bool> inserted =
             s_EffectArchs.insert(std::make_pair(arch->NicknameID, arch));
         if (inserted.second)
             return;
@@ -90,11 +90,11 @@ unsigned EffectArch::ColorDword() const
 }
 
 // Retail: 0x0040eac0
-int EffectArchLoadINI(char const* path, bool reload)
+int EffectArchLoadINI(const char* path, bool reload)
 {
     VisEffectBindFXRuntime();
 
-    size_t const oldCount = s_EffectArchs.size();
+    const size_t oldCount = s_EffectArchs.size();
 
     INIReader reader;
     if (reader.Open(path, false) && reader.ReadHeader())
@@ -177,7 +177,7 @@ bool EffectArch::ParseValue(INIReader* reader)
     }
     if (reader->IsValue("effect_type"))
     {
-        int const typeIndex = EffectTypeIndexFromName(reader->GetValueString());
+        const int typeIndex = EffectTypeIndexFromName(reader->GetValueString());
         if (typeIndex == EFFECT_TYPE_COUNT)
         {
             g_Fdump(FDUMP_ERROR,
@@ -188,7 +188,7 @@ bool EffectArch::ParseValue(INIReader* reader)
             return true;
         }
         EffectType = typeIndex;
-        EffectTypeInfo const* const info = EffectTypeInfoByIndex(typeIndex);
+        const EffectTypeInfo* const info = EffectTypeInfoByIndex(typeIndex);
         if (info == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -201,7 +201,7 @@ bool EffectArch::ParseValue(INIReader* reader)
     }
     if (reader->IsValue("vis_effect"))
     {
-        char const* const name = StringAlloc(reader->GetValueString(), false);
+        const char* const name = StringAlloc(reader->GetValueString(), false);
         VisEffect = FindVisEffectByNickname(name);
         if (VisEffect != nullptr)
             VisEffectName = VisEffect->Nickname;
@@ -214,7 +214,7 @@ bool EffectArch::ParseValue(INIReader* reader)
     }
     if (reader->IsValue("vis_generic"))
     {
-        char const* const name = StringAlloc(reader->GetValueString(), false);
+        const char* const name = StringAlloc(reader->GetValueString(), false);
         VisGeneric = FindVisEffectByNickname(name);
         if (VisGeneric == nullptr)
         {
@@ -225,7 +225,7 @@ bool EffectArch::ParseValue(INIReader* reader)
     }
     if (reader->IsValue("vis_beam"))
     {
-        char const* const name = StringAlloc(reader->GetValueString(), false);
+        const char* const name = StringAlloc(reader->GetValueString(), false);
         VisBeam = FindBeamEffectArchByNickname(name);
         if (VisBeam == nullptr)
         {
@@ -236,13 +236,13 @@ bool EffectArch::ParseValue(INIReader* reader)
     }
     if (reader->IsValue("snd_effect"))
     {
-        char const* const name = reader->GetValueString();
+        const char* const name = reader->GetValueString();
         IDString soundID;
         soundID.ID = CreateID(name);
         SndEffect = LookupClientSoundArch(&soundID);
         if (SndEffect == nullptr)
         {
-            char const* const soundText = soundID.GetLogString();
+            const char* const soundText = soundID.GetLogString();
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [Effect] %s couldn't find [Sound] %s.",
                   __FILE__, __LINE__, EffectArchNickname(this), soundText);
         }
@@ -250,7 +250,7 @@ bool EffectArch::ParseValue(INIReader* reader)
     }
     if (reader->IsValue("lgt_effect"))
     {
-        char const* const name = reader->GetValueString();
+        const char* const name = reader->GetValueString();
         if (name == nullptr)
         {
             LgtEffectLen = 0;
@@ -291,11 +291,11 @@ bool EffectArch::ParseValue(INIReader* reader)
 
 // The effect type, vis_generic and vis_beam keep the first definition.
 // Retail: 0x0040e6e0
-void EffectArch::Merge(EffectArch const* incoming)
+void EffectArch::Merge(const EffectArch* incoming)
 {
     if (incoming->VisEffect != VisEffect)
     {
-        char const* const newName =
+        const char* const newName =
             incoming->VisEffect != nullptr ? incoming->VisEffect->AlchemyPath : "NULL";
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: 'vis_effect' changed to %s",
               __FILE__, __LINE__, EffectArchNickname(this), newName);
@@ -305,7 +305,7 @@ void EffectArch::Merge(EffectArch const* incoming)
 
     if (incoming->SndEffect != SndEffect)
     {
-        char const* const newName =
+        const char* const newName =
             incoming->SndEffect != nullptr
                 ? incoming->SndEffect->GetFileName()
                 : "NULL";
@@ -341,8 +341,8 @@ void EffectArch::Merge(EffectArch const* incoming)
         LgtTimeScale = incoming->LgtTimeScale;
     }
 
-    unsigned const oldColor = ColorDword();
-    unsigned const newColor = incoming->ColorDword();
+    const unsigned oldColor = ColorDword();
+    const unsigned newColor = incoming->ColorDword();
     if (newColor != oldColor)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %x: 'lgt_color_value' changed to %x.",
@@ -371,7 +371,7 @@ void EffectArch::Merge(EffectArch const* incoming)
 // Retail: 0x0040ef30
 void EffectArchShutdown()
 {
-    for (std::pair<unsigned const, EffectArch*> const& entry : s_EffectArchs)
+    for (const std::pair<const unsigned, EffectArch*>& entry : s_EffectArchs)
         delete entry.second;
     s_EffectArchs.clear();
 
@@ -379,9 +379,9 @@ void EffectArchShutdown()
 }
 
 // Retail: 0x0040f080
-EffectArch* FindEffectArch(unsigned const* nicknameID)
+EffectArch* FindEffectArch(const unsigned* nicknameID)
 {
-    std::map<unsigned, EffectArch*>::iterator const found = s_EffectArchs.lower_bound(*nicknameID);
+    const std::map<unsigned, EffectArch*>::iterator found = s_EffectArchs.lower_bound(*nicknameID);
     if (found == s_EffectArchs.end() || *nicknameID < found->first)
         return nullptr;
     return found->second;

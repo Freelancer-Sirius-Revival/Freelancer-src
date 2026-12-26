@@ -78,7 +78,7 @@ namespace
         {
         }
 
-        void Line(std::wstring const& label, std::wstring const& value)
+        void Line(const std::wstring& label, const std::wstring& value)
         {
             std::wstring line;
             if (m_Labels)
@@ -88,7 +88,7 @@ namespace
             line += L"\n";
             AppendTextMaybeXMLRdl(line.c_str(), (unsigned)line.size(), m_Rdl, false);
         }
-        void Line(unsigned labelIDs, std::wstring const& value) { Line(IDsText(labelIDs), value); }
+        void Line(unsigned labelIDs, const std::wstring& value) { Line(IDsText(labelIDs), value); }
 
         // The next lines show n/a.
         void HideValues() { m_ValuesHidden = true; }
@@ -107,7 +107,7 @@ namespace
         HPAttachmentType Last;
         unsigned NameIDs;
     };
-    MountClassRange const MOUNT_CLASS_RANGES[] = {
+    const MountClassRange MOUNT_CLASS_RANGES[] = {
         {HP_TYPE_GUN_SPECIAL1, HP_TYPE_GUN_SPECIAL10, IDS_GUN_MISSILE_CLASS},
         {HP_TYPE_TURRET_SPECIAL1, HP_TYPE_TURRET_SPECIAL10, IDS_TURRET_CLASS},
         {HP_TYPE_FIGHTER_SHIELD_SPECIAL1, HP_TYPE_FIGHTER_SHIELD_SPECIAL10, IDS_FIGHTER_SHIELD_CLASS},
@@ -118,7 +118,7 @@ namespace
     // Nothing for a mount type without classes.
     void WriteMountClass(StatWriter& writer, HPAttachmentType hp)
     {
-        for (MountClassRange const& range : MOUNT_CLASS_RANGES)
+        for (const MountClassRange& range : MOUNT_CLASS_RANGES)
         {
             if (hp >= range.First && hp <= range.Last)
                 writer.Line(range.NameIDs, std::to_wstring((int)hp - (int)range.First + 1));
@@ -131,7 +131,7 @@ namespace
         outEnergy = 0.0f;
         if (explosionName.IsEmpty())
             return;
-        Archetype::Explosion const* explosion = Archetype::GetExplosion(explosionName);
+        const Archetype::Explosion* explosion = Archetype::GetExplosion(explosionName);
         if (explosion == nullptr)
             return;
         outHull = explosion->HullDamage;
@@ -143,7 +143,7 @@ namespace
         return hull * ShieldEquipConsts::g_HullDamageFactor + energy;
     }
 
-    void BuildShieldGenerator(StatWriter& writer, Archetype::CShieldGeneratorArchetype const* gen)
+    void BuildShieldGenerator(StatWriter& writer, const Archetype::CShieldGeneratorArchetype* gen)
     {
         WriteMountClass(writer, gen->GetHPType());
 
@@ -157,14 +157,14 @@ namespace
         writer.Line(IDS_REGEN_POWER_DRAIN, WholeText(gen->RebuildPowerDraw));
     }
 
-    void BuildThruster(StatWriter& writer, Archetype::CThrusterArchetype const* thruster)
+    void BuildThruster(StatWriter& writer, const Archetype::CThrusterArchetype* thruster)
     {
         writer.Line(IDS_THRUSTER_DRAIN, WholeText(thruster->PowerUsage));
         const float speed = (thruster->MaxThrust + THRUSTER_SPEED_BIAS) * THRUSTER_SPEED_SCALE;
         writer.Line(IDS_THRUSTER_TOP_SPEED, DecimalText(speed));
     }
 
-    HPAttachmentType MaxGunHPType(Archetype::CGunArchetype const* gun)
+    HPAttachmentType MaxGunHPType(const Archetype::CGunArchetype* gun)
     {
         HPAttachmentType best = HP_TYPE_NONE;
         const int count = gun->GetNumberOfHPTypes();
@@ -177,7 +177,7 @@ namespace
         return best;
     }
 
-    void BuildGun(StatWriter& writer, Archetype::CGunArchetype const* gun)
+    void BuildGun(StatWriter& writer, const Archetype::CGunArchetype* gun)
     {
         WriteMountClass(writer, MaxGunHPType(gun));
 
@@ -189,7 +189,7 @@ namespace
         if (projEquip->GetClassType() != Archetype::A_CLASS_MUNITION)
             return;
 
-        Archetype::CMunitionArchetype const* mun = static_cast<Archetype::CMunitionArchetype*>(projEquip);
+        const Archetype::CMunitionArchetype* mun = static_cast<Archetype::CMunitionArchetype*>(projEquip);
 
         float explHull = 0.0f;
         float explEnergy = 0.0f;
@@ -211,7 +211,7 @@ namespace
 
         if (!mun->Motor.IsEmpty())
         {
-            Archetype::MotorData const* motor = Archetype::GetMotor(mun->Motor.ID);
+            const Archetype::MotorData* motor = Archetype::GetMotor(mun->Motor.ID);
             if (motor != nullptr && motor->Lifetime > 0.0f)
             {
                 const float guided = mun->SeekerRange
@@ -236,7 +236,7 @@ namespace
             writer.Line(IDS_TURN_RATE, DecimalText(mun->MaxAngularVelocity));
     }
 
-    void BuildMineDropper(StatWriter& writer, Archetype::CMineDropperArchetype const* dropper)
+    void BuildMineDropper(StatWriter& writer, const Archetype::CMineDropperArchetype* dropper)
     {
         if (dropper->ProjectileArchetype.IsEmpty())
             return;
@@ -246,7 +246,7 @@ namespace
         if (projEquip->GetClassType() != Archetype::A_CLASS_MINE)
             return;
 
-        Archetype::CMineArchetype const* mine = static_cast<Archetype::CMineArchetype*>(projEquip);
+        const Archetype::CMineArchetype* mine = static_cast<Archetype::CMineArchetype*>(projEquip);
 
         float explHull = 0.0f;
         float explEnergy = 0.0f;
@@ -257,13 +257,13 @@ namespace
         writer.Line(IDS_TOP_SPEED, WholeText(mine->TopSpeed) + IDsText(IDS_UNIT_METERS_PER_SECOND));
     }
 
-    void BuildCounterMeasureStats(StatWriter& writer, Archetype::CCounterMeasureArchetype const* cm)
+    void BuildCounterMeasureStats(StatWriter& writer, const Archetype::CCounterMeasureArchetype* cm)
     {
         writer.Line(IDS_DECOY_RANGE, WholeText(cm->Range) + IDsText(IDS_UNIT_METERS));
         writer.Line(IDS_DECOY_EFFECTIVENESS, std::to_wstring(cm->DiversionPctg) + L"%");
     }
 
-    void BuildCmDropper(StatWriter& writer, Archetype::CCounterMeasureDropperArchetype const* dropper)
+    void BuildCmDropper(StatWriter& writer, const Archetype::CCounterMeasureDropperArchetype* dropper)
     {
         Archetype::CEquipmentArchetype* projEquip = Archetype::GetEquipmentByName(dropper->ProjectileArchetype);
         if (projEquip == nullptr)
@@ -274,11 +274,11 @@ namespace
     }
 
     // Only the damage of the explosion is shown.
-    void BuildExplosionProjectile(StatWriter& writer, Archetype::CEquipmentArchetype const* equip)
+    void BuildExplosionProjectile(StatWriter& writer, const Archetype::CEquipmentArchetype* equip)
     {
         if (equip->ExplosionArch.IsEmpty())
             return;
-        Archetype::Explosion const* explosion = Archetype::GetExplosion(equip->ExplosionArch);
+        const Archetype::Explosion* explosion = Archetype::GetExplosion(equip->ExplosionArch);
         if (explosion == nullptr)
             return;
 
@@ -288,7 +288,7 @@ namespace
     }
 
     // A non-breaking space in the name of an item hides its extra statistics.
-    bool HidesExtraStats(Archetype::CEquipmentArchetype const* equip)
+    bool HidesExtraStats(const Archetype::CEquipmentArchetype* equip)
     {
         wchar_t name[0x100];
         if (GetIDsStringW((unsigned)equip->IDsName, name, (int)_countof(name)) == 0)
@@ -297,10 +297,10 @@ namespace
     }
 
     // The force of the engine divided by the drag of engine and ship.
-    float EngineTopSpeed(Archetype::CEngineArchetype const* engine)
+    float EngineTopSpeed(const Archetype::CEngineArchetype* engine)
     {
         float drag = engine->LinearDrag;
-        Archetype::CShipArchetype const* const ship = Archetype::GetShip(GetPlayerShipArchetypeID());
+        const Archetype::CShipArchetype* const ship = Archetype::GetShip(GetPlayerShipArchetypeID());
         if (ship != nullptr)
             drag += ship->LinearDrag;
         if (drag <= 0.0f)
@@ -318,7 +318,7 @@ namespace
         {
         case Archetype::A_CLASS_POWER:
         {
-            Archetype::CPowerArchetype const* const power =
+            const Archetype::CPowerArchetype* const power =
                 static_cast<Archetype::CPowerArchetype*>(equip);
             writer.Line(IDS_ENERGY_CAPACITY, WholeText(power->Capacity));
             writer.Line(Get(STAT_CHARGE_RATE), WholeText(power->ChargeRate) + Get(STAT_UNIT_PER_SECOND));
@@ -329,7 +329,7 @@ namespace
         }
         case Archetype::A_CLASS_ENGINE:
         {
-            Archetype::CEngineArchetype const* const engine =
+            const Archetype::CEngineArchetype* const engine =
                 static_cast<Archetype::CEngineArchetype*>(equip);
             writer.Line(IDS_TOP_SPEED,
                         WholeText(EngineTopSpeed(engine)) + IDsText(IDS_UNIT_METERS_PER_SECOND));
@@ -339,7 +339,7 @@ namespace
         }
         case Archetype::A_CLASS_SCANNER:
         {
-            Archetype::CScannerArchetype const* const scanner =
+            const Archetype::CScannerArchetype* const scanner =
                 static_cast<Archetype::CScannerArchetype*>(equip);
             writer.Line(IDS_STAT_RANGE, WholeText(scanner->RadarRange) + IDsText(IDS_UNIT_METERS));
             writer.Line(Get(STAT_CARGO_SCAN_RANGE),
@@ -348,7 +348,7 @@ namespace
         }
         case Archetype::A_CLASS_TRACTOR:
         {
-            Archetype::CTractorArchetype const* const tractor =
+            const Archetype::CTractorArchetype* const tractor =
                 static_cast<Archetype::CTractorArchetype*>(equip);
             writer.Line(IDS_STAT_RANGE, WholeText(tractor->MaxLength) + IDsText(IDS_UNIT_METERS));
             writer.Line(Get(STAT_REACH_SPEED),
@@ -357,7 +357,7 @@ namespace
         }
         case Archetype::A_CLASS_ARMOR:
         {
-            Archetype::CArmorArchetype const* const armor =
+            const Archetype::CArmorArchetype* const armor =
                 static_cast<Archetype::CArmorArchetype*>(equip);
             // A hit_pts_scale of 1.5 is a bonus of 50 %.
             writer.Line(Get(STAT_HULL_BONUS), WholeText((armor->HitPtsScale - 1.0f) * 100.0f) + L"%");

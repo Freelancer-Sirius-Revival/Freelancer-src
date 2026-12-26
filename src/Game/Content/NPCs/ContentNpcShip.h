@@ -64,25 +64,25 @@ struct ContentNpcShipParams : public ContentShipParams
     int Level = 0;
 
     ContentNpcShipParams();
-    ContentNpcShipParams(ContentNpcShipParams const& other) = default;
-    ContentNpcShipParams& operator=(ContentNpcShipParams const&) = delete;
+    ContentNpcShipParams(const ContentNpcShipParams& other) = default;
+    ContentNpcShipParams& operator=(const ContentNpcShipParams&) = delete;
     ~ContentNpcShipParams();
 };
 
 // arch can be null. pilot replaces the pilot of the archetype, job its JobBlock; both can be
 // null.
-void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* arch,
-                              IDString* pilot, IDString const* job);
+void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, const NpcShipArch* arch,
+                              IDString* pilot, const IDString* job);
 // False for an unknown archetype.
 bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int archID,
-                                  IDString* pilot, IDString const* job);
+                                  IDString* pilot, const IDString* job);
 // Sets a costume and a voice of the faction. False for an unknown faction.
 bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, ContentNpcShipParams* params);
 
 class CContentNpcShip : public CContentShipBase, public pub::AI::CContentCallback
 {
 public:
-    explicit CContentNpcShip(ContentNpcShipParams const* params);
+    explicit CContentNpcShip(const ContentNpcShipParams* params);
     ~CContentNpcShip() override;
 
     bool IsNpcShip() const override;
@@ -93,9 +93,9 @@ public:
     void OnDirectiveComplete(int completedBehavior, int directiveResult) override;
 
     void TetherObjectEvent(Uint objectID1, Uint objectID2, TetherStatusType status,
-                             Vector const& position) override;
+                             const Vector& position) override;
     void LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgressType progress,
-                           float value, Vector const& position) override;
+                           float value, const Vector& position) override;
     void ShipInSightsEvent(Uint objectID) override;
     bool RequestFleeDestination(Uint objectID, FleeReason reason, FleeDestinationType& outType,
                                   Vector& outPosition, Uint& outParam,
@@ -107,7 +107,7 @@ public:
 
     bool IsSpacePopShip() const;
     // Where the ship flees to: a position, an object, or the dock of an object.
-    void SetFleePosition(Vector const& position, float distance);
+    void SetFleePosition(const Vector& position, float distance);
     void SetFleeObject(unsigned int objectID, float distance, bool dock);
     void SetLastHailPlayer(CContentPlayerState* player);
     // The guide chooses where the ship flees to.
@@ -118,12 +118,12 @@ public:
     // A line that calls the player back has been played.
     void OnCommLineDone();
     // With newSystem null the ship leaves all systems. position and orientation can be null.
-    void Relocate(CSystemInfo* newSystem, Vector const* position, Matrix const* orientation);
-    void SetGuideFromDesc(CGuideDescBase const* desc, bool start);
+    void Relocate(CSystemInfo* newSystem, const Vector* position, const Matrix* orientation);
+    void SetGuideFromDesc(const CGuideDescBase* desc, bool start);
     // With newGuide null the old guide is cancelled.
     void SetGuide(CContentGuide* newGuide, bool start, bool reset);
     // The guide is removed when it is done.
-    void ForwardToGuide(pub::Controller::Message msgID, void const* parms);
+    void ForwardToGuide(pub::Controller::Message msgID, const void* parms);
     // 0 without a guide.
     GuideType GetGuideType() const;
     CContentGuide* GetGuide() const;
@@ -132,13 +132,13 @@ public:
         return std::find(m_LabelIDs.begin(), m_LabelIDs.end(), labelID) != m_LabelIDs.end();
     }
 
-    std::list<unsigned int> const& GetLabelIDs() const { return m_LabelIDs; }
+    const std::list<unsigned int>& GetLabelIDs() const { return m_LabelIDs; }
     void AddLabelID(unsigned int labelID) { m_LabelIDs.push_back(labelID); }
     CContentPlayerState* GetLastHailPlayer() const { return m_LastHailPlayer; }
     double GetLastHailTime() const { return m_LastHailTime; }
     NpcCreationKind GetCreationKind() const { return m_CreationKind; }
     void SetCommLinesLeft(int value) { m_CommLinesLeft = value; }
-    IDString const& GetPilotID() const { return m_PilotID; }
+    const IDString& GetPilotID() const { return m_PilotID; }
     bool IsExcludedFromShipCount() const { return m_ExcludeFromShipCount; }
     void SetEncounterParamsID(unsigned int id) { m_EncounterParamsID.ID = id; }
 
@@ -146,7 +146,7 @@ private:
     // Draws the line for the progress of a lead directive and starts what follows it. 0 for no
     // line.
     unsigned int StartLeadLine(unsigned int objectID, LeadProgressType progress, float value,
-                               Vector const& position);
+                               const Vector& position);
 
     ContentGuideHandle m_Guide;
     std::list<unsigned int> m_LabelIDs;

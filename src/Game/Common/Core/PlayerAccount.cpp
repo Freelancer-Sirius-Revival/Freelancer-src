@@ -337,7 +337,7 @@ std::wstring CPlayerAccount::GetServerSignature(const char* text)
         CMD5Hash signature;
         signature.FromString(text);
         unsigned char* signatureBytes = signature.GetStatePtr();
-        unsigned char const* verifyBytes = m_HashVerify->GetStatePtr();
+        const unsigned char* verifyBytes = m_HashVerify->GetStatePtr();
         for (int index = 0; index < MD5_DIGEST_BYTES; ++index)
             signatureBytes[index] ^= verifyBytes[MD5_DIGEST_BYTES - 1 - index];
 

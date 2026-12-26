@@ -18,8 +18,8 @@ struct ToolTipHoverInfo
     {
     }
     ~ToolTipHoverInfo();
-    ToolTipHoverInfo(ToolTipHoverInfo const&) = delete;
-    ToolTipHoverInfo& operator=(ToolTipHoverInfo const&) = delete;
+    ToolTipHoverInfo(const ToolTipHoverInfo&) = delete;
+    ToolTipHoverInfo& operator=(const ToolTipHoverInfo&) = delete;
 
     int IDs;                     // identifies the control; often the string id
     int IDsAlt;                  // string id of the text when Caption is empty
@@ -35,5 +35,5 @@ struct ToolTipHoverInfo
 };
 
 // Shows the tool tip in this frame. Does nothing before the tool tip exists.
-void NNToolTipFeedHover(ToolTipHoverInfo const* info);
+void NNToolTipFeedHover(const ToolTipHoverInfo* info);
 

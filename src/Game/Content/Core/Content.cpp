@@ -40,8 +40,8 @@ void __cdecl SpacePopSetGcsClampEnabled(bool enabled)
 }
 
 IDLL::IDLL() = default;
-IDLL::IDLL(IDLL const& other) = default;
-IDLL& IDLL::operator=(IDLL const& other) = default;
+IDLL::IDLL(const IDLL& other) = default;
+IDLL& IDLL::operator=(const IDLL& other) = default;
 
 IDLL::~IDLL()
 {
@@ -50,17 +50,17 @@ IDLL::~IDLL()
 // Types and helpers local to this file.
 namespace
 {
-    typedef IDLL* (*CreateFactoryFn)(char const* name, unsigned int controllerID,
-                                   void const* parms);
+    typedef IDLL* (*CreateFactoryFn)(const char* name, unsigned int controllerID,
+                                   const void* parms);
 
     struct FactoryEntry
     {
-        char const* Name;
+        const char* Name;
         CreateFactoryFn Create;
     };
 
     // The names are not case-sensitive. An unknown name gives null.
-    FactoryEntry const FACTORIES[] = {
+    const FactoryEntry FACTORIES[] = {
         { "GameSupport", &CreateGameSupport },
         { "SpaceSupport", &CreateSpaceSupport },
         { "BaseSupport", &CreateBaseSupport },
@@ -86,12 +86,12 @@ namespace
         { "GenericMission", &CreateGenericMission },
     };
 
-    int const FACTORY_COUNT = sizeof(FACTORIES) / sizeof(FACTORIES[0]);
+    const int FACTORY_COUNT = sizeof(FACTORIES) / sizeof(FACTORIES[0]);
     static_assert(FACTORY_COUNT == 23, "retail CreateInstance has 23 names");
 } // namespace
 
 // Retail: 0x06eeec50
-IDLL* __cdecl CreateInstance(unsigned int controllerID, char const* name, void const* parms)
+IDLL* __cdecl CreateInstance(unsigned int controllerID, const char* name, const void* parms)
 {
     for (int index = 0; index < FACTORY_COUNT; ++index)
     {

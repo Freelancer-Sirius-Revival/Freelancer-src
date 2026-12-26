@@ -15,7 +15,7 @@ namespace
     CWinFactory* s_WinFactoryHead = nullptr;
 } // namespace
 
-CWinFactory::CWinFactory(char const* name)
+CWinFactory::CWinFactory(const char* name)
     : Next(nullptr)
 {
     ClassName[0] = '\0';
@@ -66,7 +66,7 @@ void WinFactoryUnregister(CWinFactory* factory)
 
 // The factory registered last wins when two have the same name.
 // Retail: 0x0059db20
-CWin3D* WinFactoryCreate(char const* nickname, char const* className, CWin3D* parent,
+CWin3D* WinFactoryCreate(const char* nickname, const char* className, CWin3D* parent,
                         void* payload)
 {
     if (className == nullptr)

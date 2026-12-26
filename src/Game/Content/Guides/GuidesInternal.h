@@ -27,14 +27,14 @@ extern float g_PatrolScanMaxAttitude;
 // A ship of this class does not lead its target to a lane entry.
 extern unsigned int g_GuideLargeShipsClass;
 
-Vector GetShipPosition(CContentNpcShip const* ship);
+Vector GetShipPosition(const CContentNpcShip* ship);
 
 // A guide that goes back and forth between two objects.
 class CTargetGuide : public CContentGuide
 {
 public:
-    explicit CTargetGuide(CGuideDesc const* desc);
-    CTargetGuide(CTargetGuide const& other) = default;
+    explicit CTargetGuide(const CGuideDesc* desc);
+    CTargetGuide(const CTargetGuide& other) = default;
 
     void Reset() override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
@@ -65,8 +65,8 @@ private:
 class CNothingGuide final : public CTargetGuide
 {
 public:
-    explicit CNothingGuide(CGuideDesc const* desc);
-    CNothingGuide(CNothingGuide const& other) = default;
+    explicit CNothingGuide(const CGuideDesc* desc);
+    CNothingGuide(const CNothingGuide& other) = default;
     ~CNothingGuide() override;
 
     CContentGuide* Clone() override;
@@ -102,7 +102,7 @@ public:
     virtual GuideRouteType GetType() const = 0;
     virtual GuideRouteStatus GetStatus() const = 0;
     // Only the cargo scanner uses the message.
-    virtual GuideRouteStatus HandleEvent(pub::Controller::Message msgID, void const* parms);
+    virtual GuideRouteStatus HandleEvent(pub::Controller::Message msgID, const void* parms);
     // Appends the next directives to *out.
     virtual GuideRouteStatus Update(MissionDirectiveList* out) = 0;
     virtual void SetShip(CContentNpcShip* ship);
@@ -112,7 +112,7 @@ protected:
 
 protected:
     CGuideRoute() = default;
-    CGuideRoute(CGuideRoute const& other) = default;
+    CGuideRoute(const CGuideRoute& other) = default;
     ~CGuideRoute() = default;
 };
 
@@ -131,7 +131,7 @@ class CTradeRoute final : public CGuideRoute
 {
 public:
     CTradeRoute() = default;
-    CTradeRoute(CTradeRoute const& other) = default;
+    CTradeRoute(const CTradeRoute& other) = default;
     ~CTradeRoute() = default;
 
     CGuideRoute* Clone() override;
@@ -146,7 +146,7 @@ private:
     friend class CTradeGuide;
 
     // The next part of the way from start to the target. Without one the route is done.
-    void AddPathDirectives(Vector const& start, MissionDirectiveList* out);
+    void AddPathDirectives(const Vector& start, MissionDirectiveList* out);
 
     TradeRouteState m_State = TRADE_ROUTE_START;
     Vector m_Center = {};
@@ -166,8 +166,8 @@ enum TradeGuideState
 class CTradeGuide final : public CTargetGuide
 {
 public:
-    explicit CTradeGuide(CGuideDesc const* desc);
-    CTradeGuide(CTradeGuide const& other);
+    explicit CTradeGuide(const CGuideDesc* desc);
+    CTradeGuide(const CTradeGuide& other);
     ~CTradeGuide() override;
 
     CContentGuide* Clone() override;
@@ -204,7 +204,7 @@ class CPatrolRoute final : public CGuideRoute
 {
 public:
     CPatrolRoute() = default;
-    CPatrolRoute(CPatrolRoute const& other) = default;
+    CPatrolRoute(const CPatrolRoute& other) = default;
     ~CPatrolRoute() = default;
 
     CGuideRoute* Clone() override;
@@ -257,13 +257,13 @@ class CCargoScanRoute final : public CGuideRoute
 {
 public:
     explicit CCargoScanRoute(CContentNpcShip* ship);
-    CCargoScanRoute(CCargoScanRoute const& other);
+    CCargoScanRoute(const CCargoScanRoute& other);
     virtual ~CCargoScanRoute();
 
     CGuideRoute* Clone() override;
     GuideRouteType GetType() const override;
     GuideRouteStatus GetStatus() const override;
-    GuideRouteStatus HandleEvent(pub::Controller::Message msgID, void const* parms) override;
+    GuideRouteStatus HandleEvent(pub::Controller::Message msgID, const void* parms) override;
     // Replaces the directives in out by the scanner's own.
     GuideRouteStatus Update(MissionDirectiveList* out) override;
     void SetShip(CContentNpcShip* ship) override;
@@ -286,13 +286,13 @@ private:
     void AddTrailDirective();
     // The target can be scanned by others again.
     void ReleaseTarget();
-    void OnCommComplete(pub::Controller::CommCompleteMessage const& done);
-    void OnLootAcquired(LootAcquiredMessage const& acquired);
-    void OnCargoJettisoned(pub::Controller::CargoJettisonedMessage const& jettisoned);
-    void OnLootSpawned(pub::Controller::LootSpawnedMessage const& spawned);
-    void OnObjectDestroyed(ObjectDestroyedMessage const& destroyed);
-    void OnSystemExit(pub::Controller::SystemExitMessage const& systemExit);
-    void OnCombatState(pub::Controller::CombatStateMessage const& combat);
+    void OnCommComplete(const pub::Controller::CommCompleteMessage& done);
+    void OnLootAcquired(const LootAcquiredMessage& acquired);
+    void OnCargoJettisoned(const pub::Controller::CargoJettisonedMessage& jettisoned);
+    void OnLootSpawned(const pub::Controller::LootSpawnedMessage& spawned);
+    void OnObjectDestroyed(const ObjectDestroyedMessage& destroyed);
+    void OnSystemExit(const pub::Controller::SystemExitMessage& systemExit);
+    void OnCombatState(const pub::Controller::CombatStateMessage& combat);
     // Resets the scan and returns true when the target is gone or flies in a trade lane.
     bool ResetIfTargetLost();
     // Leaves a running timer alone.
@@ -312,7 +312,7 @@ private:
     unsigned int m_CommSpeakerID = 0;              // of the last comm
     unsigned int m_CargoGoodID = 0;                // the good found
     // Valid only during SCAN_SCANNING.
-    EquipDesc const* m_Cargo = nullptr;
+    const EquipDesc* m_Cargo = nullptr;
     std::vector<unsigned int> m_ScannedIDs;
     std::vector<unsigned int> m_LootIDs;           // the jettisoned cargo
     float m_AnswerTimer = 0.0f;                    // seconds in SCAN_WAIT_ANSWER
@@ -337,15 +337,15 @@ enum PatrolGuideState
 class CPatrolGuide final : public CTargetGuide
 {
 public:
-    explicit CPatrolGuide(CGuideDesc const* desc);
-    CPatrolGuide(CPatrolGuide const& other);
+    explicit CPatrolGuide(const CGuideDesc* desc);
+    CPatrolGuide(const CPatrolGuide& other);
     ~CPatrolGuide() override;
 
     CContentGuide* Clone() override;
     void Start() override;
     void Reset() override;
     void OnDirectivesDone() override;
-    void HandleEvent(pub::Controller::Message msgID, void const* parms) override;
+    void HandleEvent(pub::Controller::Message msgID, const void* parms) override;
     void SetShip(CContentNpcShip* ship) override;
     void OnScanStateChange(bool scanning) override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
@@ -371,8 +371,8 @@ extern float g_WanderMaxRange;
 class CWanderGuide final : public CTargetGuide
 {
 public:
-    explicit CWanderGuide(CGuideDesc const* desc);
-    CWanderGuide(CWanderGuide const& other) = default;
+    explicit CWanderGuide(const CGuideDesc* desc);
+    CWanderGuide(const CWanderGuide& other) = default;
     ~CWanderGuide() override;
 
     CContentGuide* Clone() override;
@@ -381,14 +381,14 @@ public:
 
 private:
     // These replace m_Directive.
-    void SetGotoDirective(Vector const& destination, float arrivalRange);
+    void SetGotoDirective(const Vector& destination, float arrivalRange);
     void SetDelayDirective(float seconds);
 
     // A random point around the ship, in the zone and with a free way to it.
-    bool PickFreePoint(Vector const& shipPosition, Vector* outPoint);
+    bool PickFreePoint(const Vector& shipPosition, Vector* outPoint);
 
     RefHandle<CObjListDirective> m_Directive;
-    unsigned int const* m_Zone = nullptr;          // id of the zone, null for no limit
+    const unsigned int* m_Zone = nullptr;          // id of the zone, null for no limit
     float m_MinRange = g_WanderMinRange;
     float m_MaxRange = g_WanderMaxRange;
     float m_Height = 500.0f;                       // y of the wander points
@@ -398,10 +398,10 @@ private:
 class CFLineGuide : public CContentGuide
 {
 public:
-    explicit CFLineGuide(CMetaBehavior const* desc);
-    CFLineGuide(CFLineGuide const& other) = default;
+    explicit CFLineGuide(const CMetaBehavior* desc);
+    CFLineGuide(const CFLineGuide& other) = default;
 
-    FixedString<0x100> const& GetLine() const { return m_Line; }
+    const FixedString<0x100>& GetLine() const { return m_Line; }
 
 private:
     FixedString<0x100> m_Line;
@@ -430,15 +430,15 @@ enum GotoGuideState
 class CGotoGuide : public CFLineGuide
 {
 public:
-    explicit CGotoGuide(CMbGotoGuide const* desc);
-    CGotoGuide(CGotoGuide const& other) = default;
+    explicit CGotoGuide(const CMbGotoGuide* desc);
+    CGotoGuide(const CGotoGuide& other) = default;
     ~CGotoGuide() override;
 
     CContentGuide* Clone() override;
     void Start() override;
     void Reset() override;
     void OnDirectivesDone() override;
-    void HandleEvent(pub::Controller::Message msgID, void const* parms) override;
+    void HandleEvent(pub::Controller::Message msgID, const void* parms) override;
     void SetShip(CContentNpcShip* ship) override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                 Vector& outPosition, unsigned int& outParam,
@@ -448,7 +448,7 @@ public:
     // Asks for a restart when the state changes.
     void SetState(GotoGuideState newState);
     // One heartbeat.
-    void HandleTimer(float deltaSeconds, NNPathLeg const& leg, double approachSquared);
+    void HandleTimer(float deltaSeconds, const NNPathLeg& leg, double approachSquared);
     // Starts again when a restart is asked for.
     void FinishEvent();
     bool IsTargetOnPath(int kind, unsigned int objectID);
@@ -488,13 +488,13 @@ protected:
 private:
     void RemoveCombatant(unsigned int objectID);
     // Parts of HandleTimer, each for one state.
-    void UpdateApproach(NNPathLeg const& leg, double approachSquared);
-    void UpdateWait(float deltaSeconds, NNPathLeg const& leg);
+    void UpdateApproach(const NNPathLeg& leg, double approachSquared);
+    void UpdateWait(float deltaSeconds, const NNPathLeg& leg);
     void UpdateLegDone();
     // Goes on to the next leg, or to the destination.
     void FinishLeg();
     // Leads the target to destination.
-    void QueueGuideDirective(Vector const& destination, float range, bool flyThrough,
+    void QueueGuideDirective(const Vector& destination, float range, bool flyThrough,
                              ScriptPriority priority, MissionDirectiveList* list);
 };
 
@@ -502,13 +502,13 @@ private:
 class CDockGuide final : public CGotoGuide
 {
 public:
-    explicit CDockGuide(CMbDockGuide const* desc);
-    CDockGuide(CDockGuide const& other);
+    explicit CDockGuide(const CMbDockGuide* desc);
+    CDockGuide(const CDockGuide& other);
     ~CDockGuide() override = default;
 
     CContentGuide* Clone() override;
     void Start() override;
-    void HandleEvent(pub::Controller::Message msgID, void const* parms) override;
+    void HandleEvent(pub::Controller::Message msgID, const void* parms) override;
     void RefreshTarget() override;
 
 private:

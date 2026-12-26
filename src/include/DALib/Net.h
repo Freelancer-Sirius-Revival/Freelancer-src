@@ -74,9 +74,9 @@ class DALIB_NET_BASE_API IDPMsgHandler
 {
 public:
     // Declared so that the class has no move members, which would be exported too.
-    IDPMsgHandler& operator=(IDPMsgHandler const&) = default;
+    IDPMsgHandler& operator=(const IDPMsgHandler&) = default;
 
-    virtual void OnReceive(unsigned char const* data, unsigned long size)
+    virtual void OnReceive(const unsigned char* data, unsigned long size)
     {
         (void)data;
         (void)size;
@@ -88,7 +88,7 @@ public:
     virtual void OnDisconnect()
     {
     }
-    virtual void OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE const* response)
+    virtual void OnAddHost(const _DPNMSG_ENUM_HOSTS_RESPONSE* response)
     {
         (void)response;
     }
@@ -184,7 +184,7 @@ public:
     void CancelEnums();
     // Also true while DirectPlay still sends the message.
     bool Send(unsigned char* data, unsigned long size);
-    void SetGUID(GUID const& applicationGUID);
+    void SetGUID(const GUID& applicationGUID);
     bool EnumerateHosts();
     // The last three go to IDirectPlay8Client::EnumHosts as dwEnumCount, dwRetryInterval and
     // dwTimeOut.
@@ -255,7 +255,7 @@ public:
     // Sends the queued messages in blocks. False when the connection is closed.
     bool SendMsgs();
     // Queues a copy of the data and calls SendMsgs; always true.
-    bool Send(void const* data, unsigned long size);
+    bool Send(const void* data, unsigned long size);
     bool Disconnect();
     bool GetConnectionStats(_DPN_CONNECTION_INFO* info);
     double GetLinkSaturation() const;
@@ -292,24 +292,24 @@ public:
     // A derived server returns its own CDPClientProxy class.
     virtual CDPClientProxy* CreateClientProxy();
 
-    void SetGUID(GUID const& guid);
+    void SetGUID(const GUID& guid);
     void SetSessionName(const wchar_t* name);
     void SetMaxPlayers(int maxPlayers);
     void SetPassword(const wchar_t* password);
     // Copies the answer to host queries, at most 0x400 bytes. Null data removes it.
-    bool SetEnumResponse(void const* data, unsigned long size);
+    bool SetEnumResponse(const void* data, unsigned long size);
 
     bool BeginHosting(unsigned int port);
     void StopHosting();
 
     bool SendTo(CDPClientProxy* proxy, void* data, unsigned long size);
     void DisconnectClient(unsigned long playerID);
-    bool GetConnectionStats(CDPClientProxy const* proxy, _DPN_CONNECTION_INFO* info);
+    bool GetConnectionStats(const CDPClientProxy* proxy, _DPN_CONNECTION_INFO* info);
     bool GetConnectionStats(_DPN_CONNECTION_INFO* info);
-    unsigned int GetSendQSize(CDPClientProxy const* proxy) const;
-    unsigned int GetSendQBytes(CDPClientProxy const* proxy) const;
+    unsigned int GetSendQSize(const CDPClientProxy* proxy) const;
+    unsigned int GetSendQBytes(const CDPClientProxy* proxy) const;
     // Decomp-only. See CDPClientProxy::GetAddress.
-    void GetClientAddress(CDPClientProxy const* proxy, wchar_t* address, unsigned int capacity);
+    void GetClientAddress(const CDPClientProxy* proxy, wchar_t* address, unsigned int capacity);
     // Appends one port for each host address; 0 when it has none.
     void GetPort(std::vector<unsigned long>& ports);
 
@@ -356,9 +356,9 @@ private:
 class DALIB_NET_API CGunWrapper : public Gun2::IGUNQueueRead
 {
 public:
-    CGunWrapper(const char* dllPath, GUID const& guid, const char* serverName, unsigned long port,
-                wchar_t const* cdKey);
-    virtual long __stdcall Read(Gun2::GUNQueueMessage const* message) override;
+    CGunWrapper(const char* dllPath, const GUID& guid, const char* serverName, unsigned long port,
+                const wchar_t* cdKey);
+    virtual long __stdcall Read(const Gun2::GUNQueueMessage* message) override;
     virtual ~CGunWrapper();
 
     IGunConnection::ConnectStatus GetStatus() const;

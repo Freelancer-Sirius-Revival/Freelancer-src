@@ -80,7 +80,7 @@ struct UIPayloadScrollCycle
 struct UIPageData
 {
     UIWidgetEntry** Entries;       // ends with null; null before LoadFromFile
-    char const* File;              // for messages; null before LoadFromFile
+    const char* File;              // for messages; null before LoadFromFile
 };
 
 extern char g_UIPageDefaultStyle[];
@@ -94,7 +94,7 @@ public:
 
     // False when the file cannot be opened or a line is wrong; a wrong line is logged. The old
     // content is lost in both cases.
-    bool LoadFromFile(char const* fullPath);
+    bool LoadFromFile(const char* fullPath);
 
     UIPageData* GetPageData() { return &m_Data; }
 
@@ -102,21 +102,21 @@ private:
     void ClearAllocations();
     // The memory is freed by ClearAllocations.
     void* TrackedNew(unsigned size);
-    char* TrackedDup(char const* src);
-    wchar_t* TrackedWiden(char const* src);
-    UIWidgetEntry* NewEntry(char const* type, char const* name, float left, float top,
+    char* TrackedDup(const char* src);
+    wchar_t* TrackedWiden(const char* src);
+    UIWidgetEntry* NewEntry(const char* type, const char* name, float left, float top,
                              float right, float bottom);
     // type is the first word of the line. Null for an unknown type or a wrong number of fields.
     // command keeps its value when the line has none.
-    UIWidgetEntry* ParseLine(char const* line, char const* type, float const& command);
+    UIWidgetEntry* ParseLine(const char* line, const char* type, const float& command);
     // Null for a wrong number of fields, and for a table without columns.
-    UIWidgetEntry* ParseTextLine(char const* line, char const* type, char const* name);
-    UIWidgetEntry* ParseTextMsgButtonLine(char const* line, char const* type, char const* name,
-                                          float const& command);
-    UIWidgetEntry* ParseWinObjectLine(char const* line, char const* type, char const* name);
-    UIWidgetEntry* ParseBoundsLine(char const* line, char const* type, char const* name);
-    UIWidgetEntry* ParseTableLine(char const* line, char const* type, char const* name);
-    UIWidgetEntry* ParseScrollCycleLine(char const* line, char const* type, char const* name);
+    UIWidgetEntry* ParseTextLine(const char* line, const char* type, const char* name);
+    UIWidgetEntry* ParseTextMsgButtonLine(const char* line, const char* type, const char* name,
+                                          const float& command);
+    UIWidgetEntry* ParseWinObjectLine(const char* line, const char* type, const char* name);
+    UIWidgetEntry* ParseBoundsLine(const char* line, const char* type, const char* name);
+    UIWidgetEntry* ParseTableLine(const char* line, const char* type, const char* name);
+    UIWidgetEntry* ParseScrollCycleLine(const char* line, const char* type, const char* name);
     // Fills m_Data.
     void PublishEntries();
 
@@ -124,6 +124,6 @@ private:
     UIPageData m_Data;
     std::set<void*> m_Allocations;
 
-    UIPageDesc(UIPageDesc const&) = delete;
-    UIPageDesc& operator=(UIPageDesc const&) = delete;
+    UIPageDesc(const UIPageDesc&) = delete;
+    UIPageDesc& operator=(const UIPageDesc&) = delete;
 };

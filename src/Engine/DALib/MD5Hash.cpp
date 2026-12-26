@@ -55,7 +55,7 @@ CMD5Hash::~CMD5Hash() = default;
 
 // Little-endian; writes whole words, so length must be a multiple of 4.
 // Retail: 0x065c67d0
-void CMD5Hash::Encode(unsigned char* output, unsigned long const* input, unsigned long length)
+void CMD5Hash::Encode(unsigned char* output, const unsigned long* input, unsigned long length)
 {
     for (unsigned long offset = 0; offset < length; offset += 4)
     {
@@ -69,7 +69,7 @@ void CMD5Hash::Encode(unsigned char* output, unsigned long const* input, unsigne
 
 // Little-endian; reads whole words, so length must be a multiple of 4.
 // Retail: 0x065c6820
-void CMD5Hash::Decode(unsigned long* output, unsigned char const* input, unsigned long length)
+void CMD5Hash::Decode(unsigned long* output, const unsigned char* input, unsigned long length)
 {
     for (unsigned long offset = 0; offset < length; offset += 4)
     {
@@ -82,7 +82,7 @@ void CMD5Hash::Decode(unsigned long* output, unsigned char const* input, unsigne
 
 // Adds one 64-byte block to the digest.
 // Retail: 0x065c5da0
-void CMD5Hash::Transform(unsigned char const* block)
+void CMD5Hash::Transform(const unsigned char* block)
 {
     unsigned long a = m_State[0];
     unsigned long b = m_State[1];
@@ -174,7 +174,7 @@ void CMD5Hash::Transform(unsigned char const* block)
 // Retail: 0x065c6870
 bool CMD5Hash::AddData(void* const data, unsigned long length)
 {
-    unsigned char const* const input = (unsigned char*)data;
+    const unsigned char* const input = (unsigned char*)data;
     unsigned long previousBitCountLow = m_BitCountLow;
     m_BitCountLow += length << 3;
     if (m_BitCountLow < previousBitCountLow)
@@ -233,7 +233,7 @@ void CMD5Hash::FromString(const char* text)
 }
 
 // Retail: 0x065c6a10
-bool CMD5Hash::Compare(CMD5Hash const& other)
+bool CMD5Hash::Compare(const CMD5Hash& other)
 {
     return m_State[0] == other.m_State[0] && m_State[1] == other.m_State[1] &&
            m_State[2] == other.m_State[2] && m_State[3] == other.m_State[3];

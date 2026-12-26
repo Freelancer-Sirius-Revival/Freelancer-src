@@ -16,10 +16,10 @@ struct VisEffectArch;
 
 struct CThornPsys : CThornComponent
 {
-    CThornPsys(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
+    CThornPsys(const Csys& scriptFrame, GFScript* owner, const ThornEntitySnap* desc);
 
     // Logs an error when no [VisEffect] has the name.
-    void BindVisEffect(char const* effectName);
+    void BindVisEffect(const char* effectName);
 
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
@@ -48,8 +48,8 @@ private:
 
 struct CThornPlayerEnginePsys : CThornComponent
 {
-    CThornPlayerEnginePsys(Csys const& scriptFrame, GFScript* owner,
-                           ThornEntitySnap const* desc);
+    CThornPlayerEnginePsys(const Csys& scriptFrame, GFScript* owner,
+                           const ThornEntitySnap* desc);
 
     Genresult DACOM_API Start() override;
     Genresult DACOM_API StopEffect() override;

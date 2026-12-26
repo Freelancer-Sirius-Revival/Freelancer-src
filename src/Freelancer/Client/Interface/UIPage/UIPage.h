@@ -15,7 +15,7 @@
 #include <string>
 
 // Size of a widget after the rotation mat. z is the depth of the widget.
-void UIWidgetProjectExtent(Matrix const* mat, float z, float width, float height,
+void UIWidgetProjectExtent(const Matrix* mat, float z, float width, float height,
                            float* outWidth, float* outHeight);
 
 // The widgets draw a red frame around their area ([Developer] menu_layout_frames of
@@ -23,7 +23,7 @@ void UIWidgetProjectExtent(Matrix const* mat, float z, float width, float height
 extern bool g_UIPageLayoutFrames;
 
 // A red rectangle in the coordinates of model.
-void UIPageDrawLayoutFrame(Transform const* model, float x0, float y0, float x1, float y1);
+void UIPageDrawLayoutFrame(const Transform* model, float x0, float y0, float x1, float y1);
 
 namespace UIPage
 {
@@ -34,11 +34,11 @@ namespace UIPage
         virtual ~IUIPage() {}
         virtual unsigned GetCount() const = 0;
         // In the order of the names. Null when index is too large.
-        virtual char const* GetWidgetName(unsigned index) const = 0;
+        virtual const char* GetWidgetName(unsigned index) const = 0;
         // As GetWidgetName.
         virtual CWin3D* GetWidget(unsigned index) const = 0;
         // Null when there is none.
-        virtual CWin3D* FindWidget(char const* name) = 0;
+        virtual CWin3D* FindWidget(const char* name) = 0;
     };
 
     // Owns the widgets of a page.
@@ -49,23 +49,23 @@ namespace UIPage
         ~CPage() override;
 
         unsigned GetCount() const override;
-        char const* GetWidgetName(unsigned index) const override;
+        const char* GetWidgetName(unsigned index) const override;
         CWin3D* GetWidget(unsigned index) const override;
-        CWin3D* FindWidget(char const* name) override;
+        CWin3D* FindWidget(const char* name) override;
 
         // Creates the widgets and places them with mat. False for an unknown widget type; the
         // widgets before it stay.
-        bool Instantiate(UIWidgetEntry** entries, CWin3D* parent, Transform const* mat);
+        bool Instantiate(UIWidgetEntry** entries, CWin3D* parent, const Transform* mat);
 
     private:
         std::map<std::string, CWin3D*> m_Widgets;
 
-        CPage(CPage const&) = delete;
-        CPage& operator=(CPage const&) = delete;
+        CPage(const CPage&) = delete;
+        CPage& operator=(const CPage&) = delete;
     };
 
     // Null for an unknown widget type.
-    std::unique_ptr<CPage> CreatePage(UIPageData const* data, Transform const* mat, CWin3D* parent);
+    std::unique_ptr<CPage> CreatePage(const UIPageData* data, const Transform* mat, CWin3D* parent);
 
     // Base of the pages of the main menu.
     class CMasterWin : public CWin3D, public IUIPage, public CEventHandler  // retail: MasterWin
@@ -80,9 +80,9 @@ namespace UIPage
 
         // Without a created page they return 0 or null.
         unsigned GetCount() const override;
-        char const* GetWidgetName(unsigned index) const override;
+        const char* GetWidgetName(unsigned index) const override;
         CWin3D* GetWidget(unsigned index) const override;
-        CWin3D* FindWidget(char const* name) override;
+        CWin3D* FindWidget(const char* name) override;
 
         bool OnEvent(unsigned msgID) override;
 
@@ -91,7 +91,7 @@ namespace UIPage
         std::unique_ptr<CPage> m_PageObject;
 
     private:
-        CMasterWin(CMasterWin const&) = delete;
-        CMasterWin& operator=(CMasterWin const&) = delete;
+        CMasterWin(const CMasterWin&) = delete;
+        CMasterWin& operator=(const CMasterWin&) = delete;
     };
 }

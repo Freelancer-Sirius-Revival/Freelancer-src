@@ -38,7 +38,7 @@ namespace
     constexpr float MIN_NUDGE_LENGTH = 0.1f;
 
     // The object must not be null.
-    void MirrorWatchedPosition(IBehaviorManager const* context, BaseWatcher const& watcher)
+    void MirrorWatchedPosition(const IBehaviorManager* context, const BaseWatcher& watcher)
     {
         PathfindManager* const pathfind = context->GetPathfind();
         pathfind->CachedTargetPosition = WatchedObject(watcher)->GetPosition();
@@ -107,13 +107,13 @@ bool CMatchThrottle2Idea::SetContext(IObjRW* object, SystemManager* sys, IBehavi
     if (!CBaseIdea::SetContext(object, sys, manager))
         return false;
 
-    IObjInspect const* const owner = m_Object;
+    const IObjInspect* const owner = m_Object;
 
-    float const cruiseSpeed = Behavior_GetSpeed(owner, 1.0f, THRUST_EQUIP_CRUISE);
+    const float cruiseSpeed = Behavior_GetSpeed(owner, 1.0f, THRUST_EQUIP_CRUISE);
     m_CruiseSpeed = (float)(
         (double)Behavior_GetTimeToAccelerate(owner, 0.0f, cruiseSpeed, 0.0f, THRUST_EQUIP_CRUISE) + 300.0f);
 
-    float const engineSpeed = Behavior_GetSpeed(owner, 1.0f, THRUST_EQUIP_ENGINE);
+    const float engineSpeed = Behavior_GetSpeed(owner, 1.0f, THRUST_EQUIP_ENGINE);
     m_EngineSpeed = (float)(
         (double)Behavior_GetTimeToAccelerate(owner, 0.0f, engineSpeed, 0.0f, THRUST_EQUIP_ENGINE) + 50.0f);
     return true;
@@ -123,7 +123,7 @@ bool CMatchThrottle2Idea::SetContext(IObjRW* object, SystemManager* sys, IBehavi
 void CMatchThrottle2Idea::SyncCruise(float deltaTime)
 {
     (void)deltaTime;
-    IObjRW const* const watched = WatchedObject(m_Watcher);
+    const IObjRW* const watched = WatchedObject(m_Watcher);
     if (watched == nullptr || m_Object == nullptr)
         return;
 
@@ -136,12 +136,12 @@ void CMatchThrottle2Idea::SyncCruise(float deltaTime)
 
     bool cruise = false;
     watched->IsCruiseActive(cruise);
-    Vector const velocity = watched->GetVelocity();
-    unsigned char const engaged = thrust.CruiseEngaged;
+    const Vector velocity = watched->GetVelocity();
+    const unsigned char engaged = thrust.CruiseEngaged;
 
     if (cruise)
     {
-        double const speedSq = ((double)velocity.y * velocity.y +
+        const double speedSq = ((double)velocity.y * velocity.y +
                                 (double)velocity.z * velocity.z) +
                                (double)velocity.x * velocity.x;
         if (speedSq > CRUISE_JOIN_SPEED * CRUISE_JOIN_SPEED && engaged == 0)
@@ -157,7 +157,7 @@ void CMatchThrottle2Idea::SyncCruise(float deltaTime)
 void CMatchThrottle2Idea::Commit()
 {
     SystemManager* const sys = m_SysMgr;
-    Vector const zero{ 0.0f, 0.0f, 0.0f };
+    const Vector zero{ 0.0f, 0.0f, 0.0f };
     sys->Thrust.SetNudgeDirection(zero);
     if (!m_KeepThrottleOnCommit)
     {
@@ -169,7 +169,7 @@ void CMatchThrottle2Idea::Commit()
 }
 
 // Retail: 0x062d65f0
-void CMatchThrottle2Idea::SetWatchAndPosition(IObjRW const* object, Vector const& point)
+void CMatchThrottle2Idea::SetWatchAndPosition(const IObjRW* object, const Vector& point)
 {
     m_Watcher.Set(object);
     m_Position = point;
@@ -178,7 +178,7 @@ void CMatchThrottle2Idea::SetWatchAndPosition(IObjRW const* object, Vector const
 }
 
 // Retail: 0x062d6670
-void CMatchThrottle2Idea::SetWatchAndDistance(IObjRW const* object, float distance)
+void CMatchThrottle2Idea::SetWatchAndDistance(const IObjRW* object, float distance)
 {
     m_Watcher.Set(object);
     m_Position = Vector{ 0.0f, 0.0f, 0.0f };
@@ -186,7 +186,7 @@ void CMatchThrottle2Idea::SetWatchAndDistance(IObjRW const* object, float distan
     MirrorWatchedPosition(m_BehaviorMgr, m_Watcher);
 }
 
-Vector CMatchThrottle2Idea::ComputeAimVector(IObjRW const* watched, float distance)
+Vector CMatchThrottle2Idea::ComputeAimVector(const IObjRW* watched, float distance)
 {
     AITarget* const nav = &m_SysMgr->SelfTarget;
 
@@ -202,8 +202,8 @@ Vector CMatchThrottle2Idea::ComputeAimVector(IObjRW const* watched, float distan
         }
         else
         {
-            float const ownRadius = nav->Radius();
-            float const standoff = (float)(
+            const float ownRadius = nav->Radius();
+            const float standoff = (float)(
                 ((double)Behavior_GetObjectExtent(watched) + ownRadius) + m_Distance);
             Vector away = nav->Position() - watchedCenter;
             Vector awayDir;
@@ -221,26 +221,26 @@ Vector CMatchThrottle2Idea::ComputeAimVector(IObjRW const* watched, float distan
     return aim;
 }
 
-void CMatchThrottle2Idea::UpdateNudgeMatch(IObjRW const* watched)
+void CMatchThrottle2Idea::UpdateNudgeMatch(const IObjRW* watched)
 {
     if ((m_BehaviorMgr->GetPathfind()->GetAvoid().Kind & AVOID_RECORD_NUDGE) != 0 || !m_MatchNudge)
         return;
 
     Vector nudge{ 0.0f, 0.0f, 0.0f };
     watched->GetNudgeVec(nudge);
-    double const nudgeLenD = std::sqrt(((double)nudge.z * nudge.z + (double)nudge.y * nudge.y) +
+    const double nudgeLenD = std::sqrt(((double)nudge.z * nudge.z + (double)nudge.y * nudge.y) +
                                        (double)nudge.x * nudge.x);
-    float const nudgeLen = (float)nudgeLenD;
+    const float nudgeLen = (float)nudgeLenD;
     if (nudgeLenD <= MIN_NUDGE_LENGTH)
     {
-        Vector const zero{ 0.0f, 0.0f, 0.0f };
+        const Vector zero{ 0.0f, 0.0f, 0.0f };
         m_SysMgr->Thrust.SetNudgeDirection(zero);
         return;
     }
 
     // The ship slides with the speed of the other one.
-    float const nudgeSpeed = watched->GetSpeed(nudgeLen, THRUST_EQUIP_TRADELANE);
-    float const nudgeThrottle = m_Object->GetProjectedThrottle(nudgeSpeed, THRUST_EQUIP_TRADELANE);
+    const float nudgeSpeed = watched->GetSpeed(nudgeLen, THRUST_EQUIP_TRADELANE);
+    const float nudgeThrottle = m_Object->GetProjectedThrottle(nudgeSpeed, THRUST_EQUIP_TRADELANE);
     Vector nudgeDir;
     VecNormalize3(&nudge, &nudgeDir);
     Vector out = nudgeDir * nudgeThrottle;
@@ -252,25 +252,25 @@ int CMatchThrottle2Idea::Update(float deltaTime)
 {
     (void)deltaTime;
     m_CatchingUp = false;
-    IObjRW const* const watched = WatchedObject(m_Watcher);
+    const IObjRW* const watched = WatchedObject(m_Watcher);
     if (watched == nullptr || m_Object == nullptr)
         return IDEA_RESULT_NO_TARGET;
 
-    IObjRW const* const owner = m_Object;
+    const IObjRW* const owner = m_Object;
     SystemManager* const sys = m_SysMgr;
     AITarget* const nav = &m_SysMgr->SelfTarget;
 
-    Vector const& watchedPos = watched->GetPosition();
+    const Vector& watchedPos = watched->GetPosition();
     Vector delta = nav->Position() - watchedPos;
 
     // An estimate, less than 0.2% too low.
-    double const distSq = ((double)delta.x * delta.x + (double)delta.y * delta.y) +
+    const double distSq = ((double)delta.x * delta.x + (double)delta.y * delta.y) +
                           (double)delta.z * delta.z;
-    float const distSqF = (float)distSq;
-    int const distSqBits = BitCast<int>(distSqF);
-    int const seedBits = FAST_INV_SQRT_SEED - (distSqBits >> 1);
-    float const seed = BitCast<float>(seedBits);
-    float const distance = (float)(
+    const float distSqF = (float)distSq;
+    const int distSqBits = BitCast<int>(distSqF);
+    const int seedBits = FAST_INV_SQRT_SEED - (distSqBits >> 1);
+    const float seed = BitCast<float>(seedBits);
+    const float distance = (float)(
         ((1.5f - (((double)seed * seed) * distSq) * 0.5f) * seed) * distSq);
 
     bool watchedCruise = false;
@@ -278,30 +278,30 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     if (m_MatchCruise)
         watched->IsCruiseActive(watchedCruise, watchedLane);
 
-    Vector const watchedVel = watched->GetVelocity();
-    float const watchedSpeed = (float)std::sqrt(
+    const Vector watchedVel = watched->GetVelocity();
+    const float watchedSpeed = (float)std::sqrt(
         ((double)watchedVel.x * watchedVel.x + (double)watchedVel.y * watchedVel.y) +
         (double)watchedVel.z * watchedVel.z);
-    Vector const ownVel = owner->GetVelocity();
-    float const ownSpeed = (float)std::sqrt(
+    const Vector ownVel = owner->GetVelocity();
+    const float ownSpeed = (float)std::sqrt(
         ((double)ownVel.x * ownVel.x + (double)ownVel.y * ownVel.y) +
         (double)ownVel.z * ownVel.z);
 
-    ThrustEquipType const matchType = (watchedCruise && !watchedLane) ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE;
-    float const matchThrottle = Behavior_GetProjectedThrottle(owner, watchedSpeed, matchType);
+    const ThrustEquipType matchType = (watchedCruise && !watchedLane) ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE;
+    const float matchThrottle = Behavior_GetProjectedThrottle(owner, watchedSpeed, matchType);
 
-    Vector const aim = ComputeAimVector(watched, distance);
+    const Vector aim = ComputeAimVector(watched, distance);
 
     Vector watchedFwd;
     GetNegatedIfaceDirection(&watchedFwd, watched);
-    Transform const& ownXf = sys->SelfTarget.Iface->GetTransform();
+    const Transform& ownXf = sys->SelfTarget.Iface->GetTransform();
     Vector ownFwd;
     ownFwd.x = -ownXf.rotation.e[0][2];
     ownFwd.y = -ownXf.rotation.e[1][2];
     ownFwd.z = -ownXf.rotation.e[2][2];
 
     float throttle;
-    double const facing = ((double)ownFwd.x * watchedFwd.x + (double)ownFwd.z * watchedFwd.z) +
+    const double facing = ((double)ownFwd.x * watchedFwd.x + (double)ownFwd.z * watchedFwd.z) +
                           (double)ownFwd.y * watchedFwd.y;
     if (facing <= 0.0 && m_Distance <= 0.0f)
     {
@@ -312,10 +312,10 @@ int CMatchThrottle2Idea::Update(float deltaTime)
         // How far the point is ahead of the ship, along the direction of the other one.
         Vector aimDir;
         VecNormalize3(&aim, &aimDir);
-        double const cos = ClampedDot3(watchedFwd, aimDir);
-        double const aimLen = std::sqrt(((double)aim.x * aim.x + (double)aim.z * aim.z) +
+        const double cos = ClampedDot3(watchedFwd, aimDir);
+        const double aimLen = std::sqrt(((double)aim.x * aim.x + (double)aim.z * aim.z) +
                                         (double)aim.y * aim.y);
-        float const closing = (float)(aimLen * cos);
+        const float closing = (float)(aimLen * cos);
 
         ThrustEquipType equipment;
         if (watchedCruise)
@@ -336,8 +336,8 @@ int CMatchThrottle2Idea::Update(float deltaTime)
             if ((double)watchedSpeed > 0.01 && ownSpeed > watchedSpeed && closing > 0.0f)
             {
                 // The ship is faster and must slow down before the point.
-                float const slowTime = Behavior_GetTimeToAccelerate(owner, 0.0f, ownSpeed, watchedSpeed, equipment);
-                float const slowDistance = Behavior_GetDistanceTravelled(owner, 0.0f, ownSpeed, slowTime, equipment);
+                const float slowTime = Behavior_GetTimeToAccelerate(owner, 0.0f, ownSpeed, watchedSpeed, equipment);
+                const float slowDistance = Behavior_GetDistanceTravelled(owner, 0.0f, ownSpeed, slowTime, equipment);
                 m_ReferenceSpeed = slowDistance;
                 if (closing <= slowDistance && (double)slowDistance > 0.01)
                     m_ThrottleBias = 0.0f;
@@ -378,7 +378,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
         }
         if (m_AllowAfterburner || sys->DamageReactions.IsActive(DAMAGE_AFTERBURNER))
         {
-            bool const thrustersAllowed =
+            const bool thrustersAllowed =
                 !sys->SelfTarget.Iface->IsPlayer() || !s_CatchUpThrustersNpcOnly;
             if (thrustersAllowed && mode == THROTTLE_MODE_ENGINE)
                 sys->Thrust.SetThrustersActive(throttle > THRUSTERS_THROTTLE);

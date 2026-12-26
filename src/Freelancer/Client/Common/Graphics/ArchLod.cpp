@@ -57,23 +57,23 @@ namespace Archetype
 
         DecompExtended::Registration s_ArchLODKeysRegistration(ARCH_LOD_KEYS);
 
-        static float const ARCH_LOD_FAR_CUTOFF = 15000.0f;
-        static float const ARCH_LOD_RANGE_SCALE = 0.700208f;
+        static const float ARCH_LOD_FAR_CUTOFF = 15000.0f;
+        static const float ARCH_LOD_RANGE_SCALE = 0.700208f;
 
         // Models with fewer ranges use all levels.
         const unsigned MIN_RANGES_FOR_MIN_SPEC_LOD = 3;
 
         // Null when no node is for this part.
-        LODNode const* FindLODNode(LODNode const* head, unsigned long partCRC)
+        const LODNode* FindLODNode(const LODNode* head, unsigned long partCRC)
         {
-            LODNode const* node = head;
+            const LODNode* node = head;
             while (node != nullptr && node->ObjCRC != 0 && node->ObjCRC != partCRC)
                 node = node->Next;
             return node;
         }
 
         // Turn off the first levels, but not more than there are ranges. Returns how many.
-        int DisableTopLevels(ArchetypeIndex meshHandle, float const* ranges, int cap)
+        int DisableTopLevels(ArchetypeIndex meshHandle, const float* ranges, int cap)
         {
             for (int index = 0; index < cap; ++index)
             {
@@ -119,11 +119,11 @@ namespace Archetype
                 }
             }
 
-            unsigned long const partCRC = DACOM_CRC::GetCRC32(partName);
-            LODNode const* const match = FindLODNode(ctx->Head, partCRC);
+            const unsigned long partCRC = DACOM_CRC::GetCRC32(partName);
+            const LODNode* const match = FindLODNode(ctx->Head, partCRC);
             if (match == nullptr)
                 return 1;
-            float const* const raw = match->Ranges;
+            const float* const raw = match->Ranges;
 
             float priorScaled = raw[0] * ctx->DistanceScale * ARCH_LOD_RANGE_SCALE;
             int cap = ctx->MinSpecCap;
@@ -131,11 +131,11 @@ namespace Archetype
                 cap = lodCount;
 
             // A mod's model can have more than MAX_LOD_RANGES levels.
-            int const farSlot = lodCount < MAX_LOD_RANGES ? lodCount : MAX_LOD_RANGES;
-            bool const farClamp = raw[farSlot] < ARCH_LOD_FAR_CUTOFF &&
+            const int farSlot = lodCount < MAX_LOD_RANGES ? lodCount : MAX_LOD_RANGES;
+            const bool farClamp = raw[farSlot] < ARCH_LOD_FAR_CUTOFF &&
                                   raw[farSlot] * s_ArchLODScale > ARCH_LOD_FAR_CUTOFF;
 
-            int const applied = DisableTopLevels(meshHandle, raw, cap);
+            const int applied = DisableTopLevels(meshHandle, raw, cap);
 
             if (applied >= lodCount)
                 return 1;
@@ -152,7 +152,7 @@ namespace Archetype
                     return 1;
                 if (farClamp && range * ctx->DistanceScale > ARCH_LOD_FAR_CUTOFF)
                     range = index + ARCH_LOD_FAR_CUTOFF;
-                float const currentScaled = range * ARCH_LOD_RANGE_SCALE;
+                const float currentScaled = range * ARCH_LOD_RANGE_SCALE;
                 if (range > ctx->MaxDistance)
                     ctx->MaxDistance = range;
                 DALib::g_Renderer->SetArchetypeLODRange(meshHandle, index, priorScaled, currentScaled);
@@ -222,7 +222,7 @@ namespace Archetype
                 // The last obj of a section counts.
                 delete node;
                 node = MakeLODNode();
-                char const* name = reader->GetValueString();
+                const char* name = reader->GetValueString();
                 node->ObjCRC = DACOM_CRC::GetCRC32(name);
             }
             else
@@ -258,7 +258,7 @@ namespace Archetype
     }
 
     // Retail: 0x004021b0
-    float ComputeLODPick(long engineIndex, LODNode* lodHead, float const* blendSource,
+    float ComputeLODPick(long engineIndex, LODNode* lodHead, const float* blendSource,
                          bool solarOrShip)
     {
         if (blendSource != nullptr && lodHead != nullptr && blendSource != lodHead->Ranges)
@@ -296,7 +296,7 @@ namespace Archetype
     // Free the list and leave the slot empty. A list that is also the source is kept, because it
     // belongs to the source.
     // Retail: 0x00402500
-    void ResetLODChain(LODNode** slot, LODNode const* source)
+    void ResetLODChain(LODNode** slot, const LODNode* source)
     {
         if (*slot != source)
             FreeLODList(*slot);

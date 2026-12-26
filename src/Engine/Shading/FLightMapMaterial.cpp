@@ -9,7 +9,7 @@
 
 // The light map is multiplied with the picture behind it.
 // Retail: 0x06eba720
-Genresult DACOM_API CFLightMapMaterial::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CFLightMapMaterial::Bind(const MaterialSubmitContext* context)
 {
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     PipelineApplyRsTable(m_Pipeline, RS_NO_VERTEX_COLOR);

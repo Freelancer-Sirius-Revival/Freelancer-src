@@ -232,7 +232,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x0623fc30
-    void CGenericFXObjectBase::InitNodeFromArchetype(CGenericFXObjectBase const* archetype)
+    void CGenericFXObjectBase::InitNodeFromArchetype(const CGenericFXObjectBase* archetype)
     {
         m_Duration = archetype->m_PropertySet->GetLifeSpan();
         if (m_PropertySet != nullptr)
@@ -247,7 +247,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06244120
-    void CGenericFXObjectBase::InitAppearanceFromArchetype(CGenericFXObjectBase const* archetype)
+    void CGenericFXObjectBase::InitAppearanceFromArchetype(const CGenericFXObjectBase* archetype)
     {
         InitNodeFromArchetype(archetype);
         m_AssociatedFields = archetype->m_AssociatedFields;
@@ -430,7 +430,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06244430
-    Genresult DACOM_API CGenericFXObjectBase::RemoveField(IDAComponent const* field)
+    Genresult DACOM_API CGenericFXObjectBase::RemoveField(const IDAComponent* field)
     {
         const auto found = std::find_if(m_AssociatedFields.begin(), m_AssociatedFields.end(),
                                         [field](const ComReference<IGenericFx>& associated)

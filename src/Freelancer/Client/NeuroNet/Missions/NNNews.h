@@ -23,8 +23,8 @@ class CNNTextControl;
 class CRichTextWin;
 class CUIScroll;
 
-int const NEWS_ROWS = 5;
-int const NEWS_ICON_COUNT = 7;
+const int NEWS_ROWS = 5;
+const int NEWS_ICON_COUNT = 7;
 
 
 struct NewsRow : ListRow
@@ -90,16 +90,16 @@ private:
     // start is a character, offset the pixels of it that are already out of view.
     void TickerShow(int start, float offset);
     void RevealSelected();
-    static void ShowHeadline(NewsRow& row, NewsBroadcastProperties const& item);
+    static void ShowHeadline(NewsRow& row, const NewsBroadcastProperties& item);
     static void ClearRow(NewsRow& row);
     // The row of a frame, -1 for another control.
-    int FindRow(CWinControl const* control) const;
-    void OnClick(CWinControl const* sender);
+    int FindRow(const CWinControl* control) const;
+    void OnClick(const CWinControl* sender);
     // Both frames of a row are highlighted together.
-    void HighlightRowOf(CWinControl const* sender, bool highlighted);
+    void HighlightRowOf(const CWinControl* sender, bool highlighted);
     // Nothing when no row shows the selected news.
     void SetSelectedDrawLayer(unsigned layer);
 
-    CNNNews(CNNNews const&) = delete;
-    CNNNews& operator=(CNNNews const&) = delete;
+    CNNNews(const CNNNews&) = delete;
+    CNNNews& operator=(const CNNNews&) = delete;
 };

@@ -36,7 +36,7 @@ enum TradeEndReason : int
     TRADE_END_PARTNER_BUSY = 6,
 };
 
-int const DEFAULT_GAME_SERVER_PORT = 14041;
+const int DEFAULT_GAME_SERVER_PORT = 14041;
 
 // The argument of IServer::Startup.
 #pragma pack(push, 1)
@@ -362,14 +362,14 @@ struct CharacterID // retail: CHARACTER_ID
     COMMON_API bool IsValid() const;  // retail: is_valid
     COMMON_API void Invalidate();  // retail: invalidate
 
-    COMMON_API CharacterID const& operator=(CharacterID const& other);
+    COMMON_API const CharacterID& operator=(const CharacterID& other);
 };
 
 static_assert(sizeof(CharacterID) == 0x200, "CharacterID must match the retail 512-byte buffer");
 
-COMMON_API bool operator<(CharacterID const& lhs, CharacterID const& rhs);
-COMMON_API bool operator==(CharacterID const& lhs, CharacterID const& rhs);
-COMMON_API bool operator!=(CharacterID const& lhs, CharacterID const& rhs);
+COMMON_API bool operator<(const CharacterID& lhs, const CharacterID& rhs);
+COMMON_API bool operator==(const CharacterID& lhs, const CharacterID& rhs);
+COMMON_API bool operator!=(const CharacterID& lhs, const CharacterID& rhs);
 
 // The choices for a new character. A received name is cut to the size of Name.
 struct CreateCharacterInfo // retail: SCreateCharacterInfo

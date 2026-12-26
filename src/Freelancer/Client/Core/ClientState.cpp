@@ -162,7 +162,7 @@ ClientState g_PendingClientStateID = CLIENT_STATE_STAY;
 
 // The server gets the request about the autosave at once, before the state changes.
 // Retail: 0x005b2c70
-void QueueLoadGameCharacter(CharacterID const* charID, bool skipAutosave)
+void QueueLoadGameCharacter(const CharacterID* charID, bool skipAutosave)
 {
     if (charID->Buffer[0] == 0)
         return;
@@ -221,7 +221,7 @@ IEnvironment* EnterClientState(ClientState stateID, IEnvironment* previousState)
 // Retail: 0x005b0880
 bool IsClientIntroEnvironment()
 {
-    IEnvironment const* const current = g_ClientGlobals.CurrentState;
+    const IEnvironment* const current = g_ClientGlobals.CurrentState;
     if (current == nullptr)
         return false;
     return current->GetEnvironmentType() == ENVIRONMENT_INTRO;

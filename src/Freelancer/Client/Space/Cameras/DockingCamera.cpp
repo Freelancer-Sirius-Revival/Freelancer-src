@@ -37,21 +37,21 @@ CDockingCamera::CDockingCamera()
 
 // Cancel steering and strafing even when the watched object stays the same.
 // Retail: 0x0051eaa0
-void CDockingCamera::Attach(IObjRW const* object)
+void CDockingCamera::Attach(const IObjRW* object)
 {
     // The ship stops steering and strafing, because the docking sequence flies it.
     ResetPlayerBehaviorDirection();
     SetPlayerStrafeBurst(STRAFE_NONE);
 
-    CWatchable const* const target =
-        (object != nullptr) ? static_cast<CWatchable const*>(object) : nullptr;
+    const CWatchable* const target =
+        (object != nullptr) ? static_cast<const CWatchable*>(object) : nullptr;
 
     if (target != m_Watched.Target())
         m_Watched.Set(target);
 }
 
 // Retail: 0x0051ea50
-bool CDockingCamera::Activate(int const* viewRect4)
+bool CDockingCamera::Activate(const int* viewRect4)
 {
     const bool baseResult = CGameCamera::Activate(viewRect4);
 
@@ -74,7 +74,7 @@ void CDockingCamera::Deactivate()
 // Retail: 0x0051eae0
 void CDockingCamera::Update(float deltaSeconds)
 {
-    IObjRW const* const ship = GetPlayerShipObjRW();
+    const IObjRW* const ship = GetPlayerShipObjRW();
     if (ship != nullptr)
     {
         // The camera only turns.

@@ -31,7 +31,7 @@ struct CThornComponent : ICompoundControl,
                          IFogControl,
                          IReverbControl
 {
-    CThornComponent(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
+    CThornComponent(const Csys& scriptFrame, GFScript* owner, const ThornEntitySnap* desc);
 
     virtual ~CThornComponent();
 
@@ -41,33 +41,33 @@ struct CThornComponent : ICompoundControl,
     unsigned long DACOM_API Release() override;
 
     // ICompoundControl
-    Genresult DACOM_API StartMotion(ThornMotionEventDesc const* desc) override;
-    Genresult DACOM_API StopMotion(ThornMotionEventDesc const* desc) override;
+    Genresult DACOM_API StartMotion(const ThornMotionEventDesc* desc) override;
+    Genresult DACOM_API StopMotion(const ThornMotionEventDesc* desc) override;
     Genresult DACOM_API SetFloorHeight(float height) override;
     Genresult DACOM_API AdvanceTime(int deltaMs) override;
-    Genresult DACOM_API ConnectHardpoints(ThornConnectEventDesc const* desc) override;
-    Genresult DACOM_API DisconnectHardpoints(ThornConnectEventDesc const* desc) override;
-    Genresult DACOM_API GetHardpointXform(int targetType, char const* name,
+    Genresult DACOM_API ConnectHardpoints(const ThornConnectEventDesc* desc) override;
+    Genresult DACOM_API DisconnectHardpoints(const ThornConnectEventDesc* desc) override;
+    Genresult DACOM_API GetHardpointXform(int targetType, const char* name,
                                           Transform* outXform) override;
     Genresult DACOM_API GetFloorHeight(float* outHeight) override;
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
     // ISoundControl
-    Genresult DACOM_API StartSound(ThornSoundEventDesc const* desc, int timeMs) override;
-    Genresult DACOM_API StopSound(ThornSoundEventDesc const* desc) override;
+    Genresult DACOM_API StartSound(const ThornSoundEventDesc* desc, int timeMs) override;
+    Genresult DACOM_API StopSound(const ThornSoundEventDesc* desc) override;
     Genresult DACOM_API SetAttenuation(float attenuation) override;
     Genresult DACOM_API SetPan(float pan) override;
     Genresult DACOM_API GetAttenuation(float* outAttenuation) override;
     Genresult DACOM_API GetPan(float* outPan) override;
-    Genresult DACOM_API SetAudioProps(ThornAudio8 const* props, int mask) override;
+    Genresult DACOM_API SetAudioProps(const ThornAudio8* props, int mask) override;
     Genresult DACOM_API GetAudioProps(ThornAudio8* props, int mask) override;
 
     // IIKControl
-    Genresult DACOM_API StartIk(ThornStartIkDesc const* desc, Vector const* position,
-                                Matrix const* orientation) override;
-    Genresult DACOM_API StopIk(ThornStartIkDesc const* desc) override;
-    Genresult DACOM_API UpdateIk(ThornStartIkDesc const* desc, Vector* position,
+    Genresult DACOM_API StartIk(const ThornStartIkDesc* desc, const Vector* position,
+                                const Matrix* orientation) override;
+    Genresult DACOM_API StopIk(const ThornStartIkDesc* desc) override;
+    Genresult DACOM_API UpdateIk(const ThornStartIkDesc* desc, Vector* position,
                                  Matrix* orientation) override;
 
     // IGeoTransformControl
@@ -88,8 +88,8 @@ struct CThornComponent : ICompoundControl,
 
     // ID3DLightControl
     Genresult DACOM_API SetOn(int on) override;
-    Genresult DACOM_API SetLight(D3DLight8 const* d3DLight8) override;
-    Genresult DACOM_API SetDirection(Vector const* dir) override;
+    Genresult DACOM_API SetLight(const D3DLight8* d3DLight8) override;
+    Genresult DACOM_API SetDirection(const Vector* dir) override;
     Genresult DACOM_API GetOn(int* outOn) override;
     Genresult DACOM_API GetLight(D3DLight8* outD3DLight8) override;
     Genresult DACOM_API GetDirection(Vector* outDir) override;
@@ -104,7 +104,7 @@ struct CThornComponent : ICompoundControl,
     // IFogControl
     Genresult DACOM_API SetOn(bool on) override;
     Genresult DACOM_API GetOn(bool* outOn) override;
-    Genresult DACOM_API SetColor(int const* rgb3) override;
+    Genresult DACOM_API SetColor(const int* rgb3) override;
     Genresult DACOM_API GetColor(int* outRGB3) override;
     Genresult DACOM_API SetRange(float start, float end, float density) override;
     Genresult DACOM_API GetRange(float* outStart, float* outEnd,
@@ -112,7 +112,7 @@ struct CThornComponent : ICompoundControl,
     Genresult DACOM_API SetTableMode(bool table, unsigned int mode) override;
     Genresult DACOM_API GetTableMode(bool* outTable,
                                      unsigned int* outMode) override;
-    Genresult DACOM_API SetPacked(ThornFog8 const* packed) override;
+    Genresult DACOM_API SetPacked(const ThornFog8* packed) override;
     Genresult DACOM_API GetPacked(ThornFog8* out) override;
     Genresult DACOM_API SetRangeValue(const float* start, const float* end,
                                       const float* density) override;
@@ -128,7 +128,7 @@ struct CThornComponent : ICompoundControl,
     // Called when all objects of the script exist. table can have null entries.
     virtual void SetSpawnTable(CThornComponent** table, int count);
     // Only a character answers true, when actorName is its name.
-    virtual bool FindActor(char const* actorName, void** outVoiceID, CCharacterObject** outActor) const;
+    virtual bool FindActor(const char* actorName, void** outVoiceID, CCharacterObject** outActor) const;
     // INVALID_INSTANCE_INDEX for entities without one.
     virtual InstanceIndex GetEngineInstance() const = 0;
     virtual void DrawEffects(ICamera* camera);
@@ -142,15 +142,15 @@ struct CThornComponent : ICompoundControl,
     virtual bool IsBackgroundSound() const;
 
     // False for references.
-    bool MatchesEntity(ThornEntityType type, char const* name) const;
+    bool MatchesEntity(ThornEntityType type, const char* name) const;
 
     // Connects hardpoint hpB of the entity indexB to hardpoint hpA of the entity indexA. Logs an
     // error when it fails.
-    void ConnectEntityHardpoints(int indexA, char const* hpA, int indexB, char const* hpB);
+    void ConnectEntityHardpoints(int indexA, const char* hpA, int indexB, const char* hpB);
     // Logs an error when it fails.
-    void DisconnectEntityHardpoints(int indexA, char const* hpA, int indexB, char const* hpB);
+    void DisconnectEntityHardpoints(int indexA, const char* hpA, int indexB, const char* hpB);
 
-    Csys const& GetFrame() const { return m_Frame; }
+    const Csys& GetFrame() const { return m_Frame; }
     GFScript* GetOwner() const { return m_Owner; }
     char* GetName() const { return m_Name; }
 
@@ -168,7 +168,7 @@ private:
 struct CThornReference : CThornComponent
 {
     // The caller or the derived constructor sets the target.
-    CThornReference(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
+    CThornReference(const Csys& scriptFrame, GFScript* owner, const ThornEntitySnap* desc);
 
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;

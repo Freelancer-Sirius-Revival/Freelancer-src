@@ -343,7 +343,7 @@ CMixerOverlay::CMixerOverlay(const ChannelBinding* desc)
         m_Values[1] = position->y;
         m_Values[2] = position->z;
         const Matrix* orientation = g_AnimEngine->GetInstanceOrientation(desc->Instance);
-        Quaternion const quat = MatrixToQuaternion(*orientation);
+        const Quaternion quat = MatrixToQuaternion(*orientation);
         m_Values[3] = quat.w;
         m_Values[4] = quat.x;
         m_Values[5] = quat.y;
@@ -509,7 +509,7 @@ namespace
     // blends back to the nodes before it.
     void FinishLeaf(MixerList* list, CMixerLeaf* leaf)
     {
-        CMixerNode const* next = leaf->Next;
+        const CMixerNode* next = leaf->Next;
         if (next != nullptr)
         {
             if (next->Type == CMixerNode::BLEND_NODE || (next->Next != nullptr && next->Next->Type == CMixerNode::BLEND_NODE))
@@ -532,7 +532,7 @@ namespace
         list->Append(back);
     }
 
-    void WriteMixedValue(const ChannelBinding* desc, MixerList const* list)
+    void WriteMixedValue(const ChannelBinding* desc, const MixerList* list)
     {
         MixerStack stack;
         for (CMixerNode* cursor = list->Head; cursor != nullptr; cursor = cursor->Next)
@@ -706,7 +706,7 @@ void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
         else if (after != nullptr && after->Type == CMixerNode::BLEND_NODE)
         {
             // The blend after it fades to this leaf.
-            CMixerNode const* afterNext = after->Next;
+            const CMixerNode* afterNext = after->Next;
             if (afterNext != nullptr && afterNext->Next != nullptr && afterNext->Next->Type == CMixerNode::BLEND_NODE)
             {
                 CMixerOverlay* overlay = new CMixerOverlay(&entry->first);
@@ -809,7 +809,7 @@ void AnimPlayback::WriteOverlayPos(const Vector* pos, MixerDescMap* inner)
 // Retail: 0x06612b80
 void AnimPlayback::WriteOverlayOrient(const Matrix* mat, MixerDescMap* inner)
 {
-    Quaternion const quat = MatrixToQuaternion(*mat);
+    const Quaternion quat = MatrixToQuaternion(*mat);
     unsigned long index = 0;
     while (index < this->Typed.size())
     {

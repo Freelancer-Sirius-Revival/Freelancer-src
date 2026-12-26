@@ -34,21 +34,21 @@ constexpr float LAG_CHECK_SECONDS = 1.0f;
 
 // The station that a part belongs to. Null for a solar that is no part or when the station is not
 // in space.
-CClientGameobj* ParentSolarObject(CSolar const* solar);
+CClientGameobj* ParentSolarObject(const CSolar* solar);
 
 // Only such ships are marked.
-bool IsShipWithAffiliation(IObjRW const* object);
+bool IsShipWithAffiliation(const IObjRW* object);
 
 bool NotBelow(double value, float limit);
 
 // radius is half the size of the bracket in pixels.
-bool CursorInBracket(Vector const& screen, float radius, int cursorX, int cursorY);
+bool CursorInBracket(const Vector& screen, float radius, int cursorX, int cursorY);
 
 // The point at the border of the view in the direction of local, which is in the space of the
 // camera. The fractions move it inwards.
-Vector EdgeArrowPoint(Vector const& local, float sideFraction, float topFraction);
+Vector EdgeArrowPoint(const Vector& local, float sideFraction, float topFraction);
 
 // scale is in units at EDGE_ARROW_DEPTH.
-bool IsCursorOverEdgeArrow(Vector const& arrowPos, float scale);
+bool IsCursorOverEdgeArrow(const Vector& arrowPos, float scale);
 
 void QueueHazardVoiceLine(unsigned voiceID);

@@ -34,7 +34,7 @@
 using namespace CmnCequip;
 
 // Retail: 0x0629d120
-CEThruster::CEThruster(CEqObj* ownerObj, unsigned short equipID, Archetype::CThrusterArchetype const* archObj,
+CEThruster::CEThruster(CEqObj* ownerObj, unsigned short equipID, const Archetype::CThrusterArchetype* archObj,
                        bool missionFlag)
     : CAttachedEquip(EQUIP_TYPE_THRUSTER, ownerObj, equipID, archObj, missionFlag)
     , CPhysControllerEquip()
@@ -78,9 +78,9 @@ void CEThruster::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
 
     CShip* const ship = ObjectCast<CShip>(m_Owner, CObject::CLASS_SHIP);
 
-    Archetype::CThrusterArchetype const* thrustArch = ThrusterArch();
-    double const cost = (double)thrustArch->PowerUsage * (double)eventSim->delta_time;
-    double const pool = ship->GetThrustPower();
+    const Archetype::CThrusterArchetype* thrustArch = ThrusterArch();
+    const double cost = (double)thrustArch->PowerUsage * (double)eventSim->delta_time;
+    const double pool = ship->GetThrustPower();
     if (cost > pool)
     {
         Notify(INotify::NOT_ENOUGH_POWER, nullptr);
@@ -133,12 +133,12 @@ CEThruster* __cdecl CEThruster::Cast(CEquip* equip)
     return static_cast<CEThruster*>(equip);
 }
 
-CEThruster const* __cdecl CEThruster::Cast(CEquip const* equip)
+const CEThruster* __cdecl CEThruster::Cast(const CEquip* equip)
 {
     return Cast(const_cast<CEquip*>(equip));
 }
 
-Archetype::CThrusterArchetype const* CEThruster::ThrusterArch() const
+const Archetype::CThrusterArchetype* CEThruster::ThrusterArch() const
 {
-    return static_cast<Archetype::CThrusterArchetype const*>(m_Arch);
+    return static_cast<const Archetype::CThrusterArchetype*>(m_Arch);
 }

@@ -26,7 +26,7 @@
 
 namespace
 {
-    unsigned const KEY_CMD_NICKNAME_COUNT = 0xCC;
+    const unsigned KEY_CMD_NICKNAME_COUNT = 0xCC;
 
     constexpr int MAX_KEY_CODE = 0xff;
     // A primary and an alternate key.
@@ -46,7 +46,7 @@ namespace
     constexpr unsigned MOUSE_BUTTON1_HELD = 2;
     constexpr unsigned MOUSE_BUTTON2_HELD = 4;
 
-    char const* const KEY_CMD_NICKNAMES[KEY_CMD_NICKNAME_COUNT] = {
+    const char* const KEY_CMD_NICKNAMES[KEY_CMD_NICKNAME_COUNT] = {
 #include "KeyMapNicknames.inc"
     };
 
@@ -66,7 +66,7 @@ namespace
     std::list<KeyMapHeldKey> s_HeldKeys;
 
     // Returns USER_NONE for an unknown name.
-    unsigned ResolveNicknameID(char const* name)
+    unsigned ResolveNicknameID(const char* name)
     {
         unsigned index = 0;
         for (; index < KEY_CMD_NICKNAME_COUNT; ++index)
@@ -84,7 +84,7 @@ namespace
         outBinding->VirtualKey = 0;
         outBinding->Modifiers = 0;
 
-        char const* token = reader.GetValueString(0);
+        const char* token = reader.GetValueString(0);
         if (token == nullptr || token[0] == '\0')
             return false;
 
@@ -116,7 +116,7 @@ namespace
         unsigned paramIndex = 1;
         while (!reader.IsValueEmpty(paramIndex))
         {
-            char const* mod = reader.GetValueString(paramIndex);
+            const char* mod = reader.GetValueString(paramIndex);
             if (mod == nullptr || mod[0] == '\0')
                 break;
             if (_strnicmp(mod, "shift", sizeof("shift") - 1) == 0)
@@ -163,7 +163,7 @@ namespace
                 {
                     do
                     {
-                        char const* const stateTok = reader.GetValueString(paramIndex);
+                        const char* const stateTok = reader.GetValueString(paramIndex);
                         if (_stricmp(stateTok, "keydown") == 0)
                             mask |= KEY_CMD_STATE_KEY_DOWN;
                         else if (_stricmp(stateTok, "keyup") == 0)
@@ -199,9 +199,9 @@ namespace
 } // namespace
 
 // Retail: 0x00576550
-bool KeyCmd::BindingMatchesState(KeyBinding const* binding, HUDCmdRecord const* record) const
+bool KeyCmd::BindingMatchesState(const KeyBinding* binding, const HUDCmdRecord* record) const
 {
-    unsigned const needBit =
+    const unsigned needBit =
         record->KeyDown ? KEY_CMD_STATE_KEY_DOWN : KEY_CMD_STATE_KEY_UP;
     if ((StateMask & needBit) == 0)
         return false;
@@ -216,7 +216,7 @@ bool KeyCmd::BindingMatchesState(KeyBinding const* binding, HUDCmdRecord const* 
 }
 
 // Retail: 0x00576bb0
-bool LoadKeyMapINI(char const* relPath, bool fatal)
+bool LoadKeyMapINI(const char* relPath, bool fatal)
 {
     char fullPath[MAX_PATH];
     GetFileSysPath(fullPath, relPath, nullptr);
@@ -231,7 +231,7 @@ bool LoadKeyMapINI(char const* relPath, bool fatal)
               __FILE__, __LINE__, fullPath);
     }
 
-    static KeyCmd const defaultKeyCmd = {0u, 0u, 0u, KEY_CMD_STATE_KEY_DOWN,
+    static const KeyCmd defaultKeyCmd = {0u, 0u, 0u, KEY_CMD_STATE_KEY_DOWN,
                                           std::vector<KeyBinding>()};
 
     bool groupRead = false;
@@ -268,7 +268,7 @@ bool LoadKeyMapINI(char const* relPath, bool fatal)
 }
 
 // Retail: 0x00576f40
-bool LoadUserKeyMapINI(char const* path)
+bool LoadUserKeyMapINI(const char* path)
 {
     char fullPath[MAX_PATH];
     GetFileSysPath(fullPath, path, nullptr);
@@ -313,7 +313,7 @@ bool LoadUserKeyMapINI(char const* path)
 }
 
 // Retail: 0x005772d0
-bool SaveUserKeyMapINI(char const* fullPath)
+bool SaveUserKeyMapINI(const char* fullPath)
 {
     FILE* file = fopen(fullPath, "w");
     if (file == nullptr)
@@ -322,20 +322,20 @@ bool SaveUserKeyMapINI(char const* fullPath)
     fprintf(file, "; Freelancer - User Key Commands\n");
     fprintf(file, "\n[KeyMap=1.1]\n");
 
-    for (KeyCmd const& cmd : s_KeyCmds)
+    for (const KeyCmd& cmd : s_KeyCmds)
     {
         if (cmd.Bindings.empty())
             continue;
         if (cmd.NicknameID == 0)
             continue;
 
-        char const* nick = (cmd.NicknameID < KEY_CMD_NICKNAME_COUNT)
+        const char* nick = (cmd.NicknameID < KEY_CMD_NICKNAME_COUNT)
                                ? KEY_CMD_NICKNAMES[cmd.NicknameID]
                                : "USER_NONE";
         fprintf(file, "\n[KeyCmd]\n");
         fprintf(file, "nickname = %s\n", nick);
 
-        for (KeyBinding const& binding : cmd.Bindings)
+        for (const KeyBinding& binding : cmd.Bindings)
         {
             fprintf(file, "key = %d", binding.VirtualKey);
             if (binding.Modifiers == KEY_MOD_SHIFT)
@@ -354,13 +354,13 @@ bool SaveUserKeyMapINI(char const* fullPath)
 }
 
 // Retail: 0x00575d60
-char const* GetKeyMapINIRelPath()
+const char* GetKeyMapINIRelPath()
 {
     return "interface/KeyMap.ini";
 }
 
 // Retail: 0x00575d70
-char const* EnsureUserKeyMapPath()
+const char* EnsureUserKeyMapPath()
 {
     if (s_UserKeyMapPath[0] == '\0')
     {
@@ -380,7 +380,7 @@ char const* EnsureUserKeyMapPath()
 }
 
 // Retail: 0x00577ef0
-KeyCmd* FindKeyCmdByNickname(char const* nickname)
+KeyCmd* FindKeyCmdByNickname(const char* nickname)
 {
     return FindKeyCmdByID(ResolveNicknameID(nickname));
 }
@@ -388,7 +388,7 @@ KeyCmd* FindKeyCmdByNickname(char const* nickname)
 // Retail: 0x00577e10
 bool KeyMapFindCommandBinding(unsigned nicknameID, KeyBindingLookup* out, unsigned bindingIndex)
 {
-    for (KeyCmd const& cmd : s_KeyCmds)
+    for (const KeyCmd& cmd : s_KeyCmds)
     {
         if (cmd.NicknameID != nicknameID)
             continue;
@@ -478,7 +478,7 @@ bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newMod
 }
 
 // Retail: 0x00576b60
-KeyMapGroup* FindKeyMapGroup(char const* groupNickname)
+KeyMapGroup* FindKeyMapGroup(const char* groupNickname)
 {
     for (KeyMapGroup& group : s_KeyMapGroups)
     {
@@ -507,11 +507,11 @@ namespace
     // '?' for them: from the 8 key it is the rouble sign, from the key left of 1 the hryvnia sign.
     unsigned WideCharOfTypedByte(unsigned charCode, LPARAM keyData)
     {
-        bool const unmapped = charCode == '?';
+        const bool unmapped = charCode == '?';
         if (!unmapped && (charCode < 0x80 || charCode > 0xff))
             return charCode;
 
-        LANGID const language = LOWORD(GetKeyboardLayout(0));
+        const LANGID language = LOWORD(GetKeyboardLayout(0));
         char codePageText[8] = {};
         if (GetLocaleInfoA(MAKELCID(language, SORT_DEFAULT), LOCALE_IDEFAULTANSICODEPAGE,
                            codePageText, (int)sizeof(codePageText)) == 0)
@@ -523,8 +523,8 @@ namespace
         {
             constexpr unsigned ROUBLE_SIGN = 0x20bd;
             constexpr unsigned HRYVNIA_SIGN = 0x20b4;
-            UINT const scanCode = (UINT)((keyData >> KEY_DATA_HIGH_WORD_SHIFT) & KEY_DATA_SCAN_CODE_MASK);
-            UINT const key = MapVirtualKeyA(scanCode, MAPVK_VSC_TO_VK);
+            const UINT scanCode = (UINT)((keyData >> KEY_DATA_HIGH_WORD_SHIFT) & KEY_DATA_SCAN_CODE_MASK);
+            const UINT key = MapVirtualKeyA(scanCode, MAPVK_VSC_TO_VK);
             if (key == '8')
                 return ROUBLE_SIGN;
             if (key == VK_OEM_3)
@@ -532,7 +532,7 @@ namespace
             return charCode;
         }
 
-        char const byte = (char)charCode;
+        const char byte = (char)charCode;
         wchar_t wide = 0;
         if (MultiByteToWideChar(CYRILLIC_CODE_PAGE, 0, &byte, 1, &wide, 1) != 1)
             return charCode;
@@ -596,7 +596,7 @@ namespace
     // the modifiers of the record.
     bool TrackHeldKey(HUDCmdRecord* record)
     {
-        unsigned const key = record->Key;
+        const unsigned key = record->Key;
         if (key == VK_SHIFT || key == VK_CONTROL || key == VK_MENU || record->Repeat)
             return false;
 
@@ -626,7 +626,7 @@ namespace
     }
 
     // Sends the commands of the record's key until one is consumed.
-    bool DispatchKeyBindings(HUDCmdRecord const* record, HUDDispatchMode mode)
+    bool DispatchKeyBindings(const HUDCmdRecord* record, HUDDispatchMode mode)
     {
         for (std::list<KeyMapGroup*>::iterator groupIt = s_ActiveGroups.begin();
              groupIt != s_ActiveGroups.end(); ++groupIt)
@@ -635,11 +635,11 @@ namespace
             for (std::list<KeyCmd*>::iterator cmdIt = group->Commands.begin();
                  cmdIt != group->Commands.end(); ++cmdIt)
             {
-                KeyCmd const* const cmd = *cmdIt;
+                const KeyCmd* const cmd = *cmdIt;
                 unsigned bindIndex = 0;
                 for (; bindIndex < cmd->Bindings.size(); ++bindIndex)
                 {
-                    KeyBinding const* binding = &cmd->Bindings[bindIndex];
+                    const KeyBinding* binding = &cmd->Bindings[bindIndex];
                     if ((unsigned)binding->VirtualKey != record->Key)
                         continue;
                     if (!cmd->BindingMatchesState(binding, record))
@@ -655,7 +655,7 @@ namespace
     // IDS_DASHES when Windows has no name. outName must be empty.
     void GetKeyboardKeyName(unsigned vk, wchar_t (&outName)[256])
     {
-        UINT const scan = MapVirtualKeyA(vk, MAPVK_VK_TO_VSC);
+        const UINT scan = MapVirtualKeyA(vk, MAPVK_VK_TO_VSC);
         LONG lParam = (LONG)(scan << KEY_DATA_HIGH_WORD_SHIFT);
         bool extended = false;
         if (vk == VK_UP || vk == VK_END || vk == VK_HOME || vk == VK_LEFT || vk == VK_RIGHT ||
@@ -705,8 +705,8 @@ namespace
     // When Windows has no name, the string fallbackIDs is used.
     void AppendModifierName(wchar_t (&prefix)[256], int key, unsigned fallbackIDs)
     {
-        size_t const len = wcslen(prefix);
-        UINT const scan = MapVirtualKeyA(key, MAPVK_VK_TO_VSC);
+        const size_t len = wcslen(prefix);
+        const UINT scan = MapVirtualKeyA(key, MAPVK_VK_TO_VSC);
         if (GetKeyNameTextW((LONG)(scan << KEY_DATA_HIGH_WORD_SHIFT), prefix + len,
                             (int)(_countof(prefix) - len))
             == 0)
@@ -717,7 +717,7 @@ namespace
 } // namespace
 
 // Retail: 0x00577490
-bool RegisterAcceleratorGroup(char const* groupNickname)
+bool RegisterAcceleratorGroup(const char* groupNickname)
 {
     EnsureKeyMapLoaded();
 
@@ -728,7 +728,7 @@ bool RegisterAcceleratorGroup(char const* groupNickname)
         return false;
     }
 
-    for (KeyMapGroup const* const active : s_ActiveGroups)
+    for (const KeyMapGroup* const active : s_ActiveGroups)
     {
         if (active == group)
             return true;
@@ -738,13 +738,13 @@ bool RegisterAcceleratorGroup(char const* groupNickname)
 }
 
 // Retail: 0x00577590
-void UnregisterAcceleratorGroup(char const* groupNickname)
+void UnregisterAcceleratorGroup(const char* groupNickname)
 {
     if (s_ActiveGroups.empty())
         return;
     EnsureKeyMapLoaded();
 
-    KeyMapGroup const* const group = FindKeyMapGroup(groupNickname);
+    const KeyMapGroup* const group = FindKeyMapGroup(groupNickname);
     if (group == nullptr)
     {
         MessageBoxA(nullptr, "Invalid accelerator", "Error:", MB_OK);
@@ -823,8 +823,8 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
     // Not for characters.
     if (record->Key != 0)
     {
-        unsigned const liveModifiers = record->Modifiers;
-        bool const restoreModifiers = kind == USER_KEY && TrackHeldKey(record);
+        const unsigned liveModifiers = record->Modifiers;
+        const bool restoreModifiers = kind == USER_KEY && TrackHeldKey(record);
 
         // The modifiers of the press stay in the record here.
         if (DispatchKeyBindings(record, mode))
@@ -842,7 +842,7 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
 
 // The input focus does not apply to the mouse.
 // Retail: 0x00577680
-bool KeyMapRouteMouseEvent(HUDCmdRecord const* event)
+bool KeyMapRouteMouseEvent(const HUDCmdRecord* event)
 {
     HUDCmdRecord* const record = HUDCommandRecord();
 
@@ -899,9 +899,9 @@ bool KeyMapRouteMouseEvent(HUDCmdRecord const* event)
 // Retail: 0x00577dd0
 bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out)
 {
-    for (KeyMapGroup const* const group : s_ActiveGroups)
+    for (const KeyMapGroup* const group : s_ActiveGroups)
     {
-        for (KeyCmd const* const cmd : group->Commands)
+        for (const KeyCmd* const cmd : group->Commands)
         {
             if (cmd->NicknameID != nicknameID)
                 continue;
@@ -909,7 +909,7 @@ bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out)
             if (cmd->Bindings.empty())
                 continue;
 
-            KeyBinding const& binding = cmd->Bindings[0];
+            const KeyBinding& binding = cmd->Bindings[0];
             out->VirtualKey = binding.VirtualKey;
             out->Modifiers = binding.Modifiers;
             return true;
@@ -922,13 +922,13 @@ bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out)
 // Retail: 0x005784a0
 bool KeyMapIsCommandHeld(unsigned nicknameID)
 {
-    KeyCmd const* const cmd = FindKeyCmdByID(nicknameID);
+    const KeyCmd* const cmd = FindKeyCmdByID(nicknameID);
     if (cmd == nullptr)
         return false;
 
-    for (KeyBinding const& binding : cmd->Bindings)
+    for (const KeyBinding& binding : cmd->Bindings)
     {
-        unsigned const modifiers = KeyMapGetModifierState();
+        const unsigned modifiers = KeyMapGetModifierState();
         if ((modifiers & binding.Modifiers) != binding.Modifiers)
             continue;
 
@@ -954,13 +954,13 @@ bool KeyMapIsCommandHeld(unsigned nicknameID)
 }
 
 // Retail: 0x00577f50
-void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, unsigned destChars)
+void KeyMapFormatBindingName(const KeyBindingLookup* binding, wchar_t* dest, unsigned destChars)
 {
     if (binding == nullptr || dest == nullptr || destChars == 0)
         return;
     dest[0] = L'\0';
 
-    unsigned const vk = (unsigned)binding->VirtualKey;
+    const unsigned vk = (unsigned)binding->VirtualKey;
     wchar_t keyName[256];
     keyName[0] = L'\0';
 
@@ -989,8 +989,8 @@ void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, uns
     if ((binding->Modifiers & KEY_MOD_ALT) != 0)
         AppendModifierName(prefix, VK_MENU, IDS_ALT);
 
-    size_t const prefixLen = wcslen(prefix);
-    size_t const keyLen = wcslen(keyName);
+    const size_t prefixLen = wcslen(prefix);
+    const size_t keyLen = wcslen(keyName);
     if (prefixLen + keyLen < destChars)
     {
         wcscpy(dest, prefix);

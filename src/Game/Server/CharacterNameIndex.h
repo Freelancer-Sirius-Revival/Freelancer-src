@@ -17,11 +17,11 @@ class CharacterNameIndex
 {
 public:
     // Reads the index in the folder of the accounts. Without the file the index is empty.
-    explicit CharacterNameIndex(std::string const& accountsRoot);
+    explicit CharacterNameIndex(const std::string& accountsRoot);
 
     // The name of the character in the save. readName is called when the index does not have it.
-    std::wstring GetName(std::string const& accountDir, _finddata_t const& save,
-                         std::function<std::wstring()> const& readName);
+    std::wstring GetName(const std::string& accountDir, const _finddata_t& save,
+                         const std::function<std::wstring()>& readName);
 
     // Writes the index when it has changed. Saves that GetName was not asked for are left out.
     void Write() const;

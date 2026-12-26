@@ -18,7 +18,7 @@ public:
     int OnEvaluateReadiness(float elapsedTime) override;
     EvaluateResult Evaluate(unsigned int context) override;
     // Takes a CDirectiveFollowOp.
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override;
     void UpdateFollowerSteering() override;
     // In the space of the world.
     Vector GetRotatedOffset() const override;

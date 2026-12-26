@@ -48,12 +48,12 @@ public:
     CAccount();
     virtual ~CAccount();
 
-    void DeleteCharacterFromID(CaseInsensitiveString const& charID);
+    void DeleteCharacterFromID(const CaseInsensitiveString& charID);
     // Disconnects the client of the account, if there is one.
     void ForceLogout();
     void InitFromFolder(const char* folderPath);
 
-    void SetDirectoryPath(char const* value) { DirectoryPath = value; }
+    void SetDirectoryPath(const char* value) { DirectoryPath = value; }
 
     // The account name.
     CaseInsensitiveWString Name;
@@ -112,28 +112,28 @@ public:
     // Adds a character whose file is in the folder of the account.
     void AddCharacter(CAccount* account, const wchar_t* name);
 
-    void UnlockAccountAccess(CaseInsensitiveWString const& accountName);
+    void UnlockAccountAccess(const CaseInsensitiveWString& accountName);
     void ReadCharacterName(const char* filePath, CaseInsensitiveWString& outName);
-    void SetMOTD(std::wstring const& message);
+    void SetMOTD(const std::wstring& message);
     std::wstring& GetMOTD();
-    void DeleteCharacterFromID(CaseInsensitiveString const& charID);
-    bool DeleteCharacterFromName(CaseInsensitiveWString const& charName);
+    void DeleteCharacterFromID(const CaseInsensitiveString& charID);
+    bool DeleteCharacterFromName(const CaseInsensitiveWString& charName);
 
-    bool CreateAccount(CaseInsensitiveWString const& accountName);
-    void DeleteAccount(CaseInsensitiveWString const& accountName);
-    bool BanAccount(CaseInsensitiveWString const& accountName, bool ban);
-    bool GetAccountBanned(CaseInsensitiveWString const& accountName);
-    bool SetAccountPassword(CaseInsensitiveWString const& accountName, CaseInsensitiveWString const& password);
+    bool CreateAccount(const CaseInsensitiveWString& accountName);
+    void DeleteAccount(const CaseInsensitiveWString& accountName);
+    bool BanAccount(const CaseInsensitiveWString& accountName, bool ban);
+    bool GetAccountBanned(const CaseInsensitiveWString& accountName);
+    bool SetAccountPassword(const CaseInsensitiveWString& accountName, const CaseInsensitiveWString& password);
 
-    CAccount* FindAccountFromName(CaseInsensitiveWString const& name);
-    CAccount* FindAccountFromCharacterName(CaseInsensitiveWString const& charName);
-    CAccount* FindAccountFromCharacterID(CaseInsensitiveString const& charID);
-    bool GetAccountAdminRights(CaseInsensitiveWString const& name);
-    bool SetAccountAdminRights(CaseInsensitiveWString const& name, bool admin);
+    CAccount* FindAccountFromName(const CaseInsensitiveWString& name);
+    CAccount* FindAccountFromCharacterName(const CaseInsensitiveWString& charName);
+    CAccount* FindAccountFromCharacterID(const CaseInsensitiveString& charID);
+    bool GetAccountAdminRights(const CaseInsensitiveWString& name);
+    bool SetAccountAdminRights(const CaseInsensitiveWString& name, bool admin);
     // Disconnects the client of the account first.
-    void LockAccountAccess(CaseInsensitiveWString const& accountName);
+    void LockAccountAccess(const CaseInsensitiveWString& accountName);
 
-    std::map<CaseInsensitiveWString, CAccount*> const& GetAccountNameMap() const { return m_AccountNameMap; }
+    const std::map<CaseInsensitiveWString, CAccount*>& GetAccountNameMap() const { return m_AccountNameMap; }
 
 private:
     // names is null after the start of the server.

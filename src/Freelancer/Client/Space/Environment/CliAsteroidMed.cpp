@@ -24,16 +24,16 @@ CCliMedAsteroidGameobj::CCliMedAsteroidGameobj()
 }
 
 // Retail: 0x00524ee0
-bool CCliMedAsteroidGameobj::Find(unsigned const& id)
+bool CCliMedAsteroidGameobj::Find(const unsigned& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_ASTEROID);
     return m_Object != nullptr;
 }
 
 // Retail: 0x00524f20
-void CCliMedAsteroidGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
-                                                   void const* subObjID, CClientGameobj const* other,
-                                                   void const* otherSubObjID)
+void CCliMedAsteroidGameobj::OnSurfaceCollisionHit(const ClientCollisionRecord* contact,
+                                                   const void* subObjID, const CClientGameobj* other,
+                                                   const void* otherSubObjID)
 {
     if (m_WatchListed != 0 && other != nullptr && other->GetObject() != nullptr &&
         IsObjectClass(other->GetObject(), CObject::CLASS_SHIP))
@@ -45,9 +45,9 @@ void CCliMedAsteroidGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* 
 }
 
 // Retail: 0x00524f80
-void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
-                                                     void const* subObjID, CClientGameobj const* other,
-                                                     void const* otherSubObjID)
+void CCliMedAsteroidGameobj::ReportCollisionToServer(const ClientCollisionRecord* contact,
+                                                     const void* subObjID, const CClientGameobj* other,
+                                                     const void* otherSubObjID)
 {
     if (m_WatchListed == 0)
     {
@@ -62,10 +62,10 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
     // the player.
     if (!SinglePlayer())
     {
-        CObject const* const otherObj = other->GetObject();
+        const CObject* const otherObj = other->GetObject();
         unsigned owner = 0;
         if (otherObj != nullptr && IsObjectClass(otherObj, CObject::CLASS_SIMPLE))
-            owner = static_cast<CSimple const*>(otherObj)->GetOwnerPlayer();
+            owner = static_cast<const CSimple*>(otherObj)->GetOwnerPlayer();
         else
             owner = GetPlayerConnectionID();
         if (owner != GetPlayerConnectionID())
@@ -85,7 +85,7 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
 
 // Once; while another action waits, nothing happens.
 // Retail: 0x00525040
-void CCliMedAsteroidGameobj::Explode(Vector const* pos)
+void CCliMedAsteroidGameobj::Explode(const Vector* pos)
 {
     if (m_Actions.GetActionCount() != 0)
         return;
@@ -102,7 +102,7 @@ void CCliMedAsteroidGameobj::Explode(Vector const* pos)
               "Explosion process for asteroid should be set to none");
         return;
     }
-    Vector const* const where = (pos != nullptr) ? pos : &GetPosition();
+    const Vector* const where = (pos != nullptr) ? pos : &GetPosition();
     m_Actions.Add(CAction_Explode::Create(m_ExplosionArch, this, where));
 }
 
@@ -115,15 +115,15 @@ CliAsteroidCube::CliAsteroidCube()
 // Retail: 0x00524af0
 CliAsteroidCube::~CliAsteroidCube()
 {
-    for (std::pair<unsigned long const, CCliMedAsteroidGameobj*> const& entry : Asteroids)
+    for (const std::pair<const unsigned long, CCliMedAsteroidGameobj*>& entry : Asteroids)
         entry.second->MarkForRemoval(true);
 }
 
 // A new asteroid goes into the object database, one that is gone is removed later.
 // Retail: 0x00524cb0
-void CliAsteroidCube::ApplyEvent(CmnAsteroid::AsteroidMarker const* event)
+void CliAsteroidCube::ApplyEvent(const CmnAsteroid::AsteroidMarker* event)
 {
-    std::map<unsigned long, CCliMedAsteroidGameobj*>::iterator const it =
+    const std::map<unsigned long, CCliMedAsteroidGameobj*>::iterator it =
         Asteroids.find(event->AsteroidID);
 
     if (event->CubeActive)
@@ -135,7 +135,7 @@ void CliAsteroidCube::ApplyEvent(CmnAsteroid::AsteroidMarker const* event)
             return;
         }
         CCliMedAsteroidGameobj* const med = new CCliMedAsteroidGameobj();
-        Asteroids.insert(std::pair<unsigned long const, CCliMedAsteroidGameobj*>(
+        Asteroids.insert(std::pair<const unsigned long, CCliMedAsteroidGameobj*>(
             event->AsteroidID, med));
         med->Find(event->ObjID);
         med->PostCreateInit();

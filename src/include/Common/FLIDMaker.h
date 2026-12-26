@@ -23,7 +23,7 @@ public:
     static void __cdecl Shutdown();
 
     int Initialize();
-    unsigned int CreateStaticID(char const* name);
+    unsigned int CreateStaticID(const char* name);
     unsigned int AllocateObjectID();
 
     static FLIDMaker* s_TheMaker;  // retail: m_pTheMaker
@@ -43,12 +43,12 @@ inline bool IsSetID(unsigned int id)
     return (id & FLIDMaker::ID_VALUE_MASK) != 0;
 }
 
-COMMON_API unsigned int __cdecl CreateID(char const* name);
+COMMON_API unsigned int __cdecl CreateID(const char* name);
 
 // As CreateID, and keeps the name for the log. Not for names that a player enters.
-COMMON_API unsigned int __cdecl CreateNicknameID(char const* name);
+COMMON_API unsigned int __cdecl CreateNicknameID(const char* name);
 // Valid for four calls on the calling thread.
-COMMON_API char const* __cdecl FormatLogID(unsigned int id, bool hex = false);
+COMMON_API const char* __cdecl FormatLogID(unsigned int id, bool hex = false);
 
 // The id of a nickname. It does not keep the name: GetString returns the id as hexadecimal number.
 struct IDString  // retail: ID_String
@@ -58,11 +58,11 @@ public:
 
     COMMON_API void Clear();  // retail: clear
     COMMON_API bool IsEmpty() const;
-    COMMON_API char const* GetString() const;  // retail: get_string
-    char const* GetLogString() const { return FormatLogID(ID, true); }
+    COMMON_API const char* GetString() const;  // retail: get_string
+    const char* GetLogString() const { return FormatLogID(ID, true); }
 };
 
 // The hash of "<base id in hexadecimal>_<name>".
-COMMON_API unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name);
+COMMON_API unsigned int __cdecl MakeLocationID(unsigned int baseID, const char* name);
 // A 16-bit hash of the first 127 characters, without case.
-COMMON_API unsigned short __cdecl MakeID(char const* name);  // retail: MakeId
+COMMON_API unsigned short __cdecl MakeID(const char* name);  // retail: MakeId

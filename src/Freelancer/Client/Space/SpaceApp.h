@@ -38,7 +38,7 @@ struct CSpaceApp : public IEnvironment, public CEventHandler
 
     // The new camera watches attachTarget, or keeps its object with null. First and third person
     // also become the choice for SPACE_CAMERA_PLAYER.
-    static CGameCamera* SwitchCameraMode(SpaceCameraMode mode, IObjRW const* attachTarget);
+    static CGameCamera* SwitchCameraMode(SpaceCameraMode mode, const IObjRW* attachTarget);
 
     static CGameCamera* GetActiveCamera();
 
@@ -66,7 +66,7 @@ struct CSpaceApp : public IEnvironment, public CEventHandler
     static void BeginDockingCameraSequence(float seconds);
 
     // Lets the script scriptName watch object. Without transform the camera stays where it is.
-    static void SetupScriptCamera(IObjRW const* object, const Transform* transform, const char* scriptName);
+    static void SetupScriptCamera(const IObjRW* object, const Transform* transform, const char* scriptName);
 
     static bool GetScriptCameraLatch();
 
@@ -114,10 +114,10 @@ private:
     void HandleFinishedCamera();
 
     void UpdateSpaceDocking();
-    void BeginDocking(CEqObj* eqObj, IObjRW const* port, int portIndex);
+    void BeginDocking(CEqObj* eqObj, const IObjRW* port, int portIndex);
 
-    CSpaceApp(CSpaceApp const&) = delete;
-    CSpaceApp& operator=(CSpaceApp const&) = delete;
+    CSpaceApp(const CSpaceApp&) = delete;
+    CSpaceApp& operator=(const CSpaceApp&) = delete;
 };
 
 extern CSpaceApp g_SpaceApp;
@@ -128,11 +128,11 @@ IEnvironment* GetSpaceState();
 
 // The place of a camera at the dock: the hardpoint with this name and the letter of the port ('A'
 // for 0). False when the dock has none; csys is then the identity.
-bool GetDockCameraCsys(IObjRW const* dock, char const* hardpoint, int portIndex, Transform* csys);
+bool GetDockCameraCsys(const IObjRW* dock, const char* hardpoint, int portIndex, Transform* csys);
 
-void SetPendingLandBase(unsigned const* baseID);
+void SetPendingLandBase(const unsigned* baseID);
 
-void SetPendingJumpSystem(unsigned const* systemID);
+void SetPendingJumpSystem(const unsigned* systemID);
 
 // The player enters the base of a dock in this system. baseID is the dock's GetDockTarget().
-void EnterBaseFromDock(unsigned const* baseID);
+void EnterBaseFromDock(const unsigned* baseID);

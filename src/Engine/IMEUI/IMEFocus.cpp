@@ -115,7 +115,7 @@ namespace
             unsigned digit = 0;
             while (*text != 0)
             {
-                wchar_t const character = *text++;
+                const wchar_t character = *text++;
                 if (character >= L'0' && character <= L'9')
                     digit = character - L'0';
                 else if (character >= L'A' && character <= L'F')
@@ -177,7 +177,7 @@ namespace
     void HideLanguageBar()
     {
         ITfLangBarMgr* manager = nullptr;
-        HRESULT const result = CoCreateInstance(CLSID_TF_LangBarMgr, nullptr, CLSCTX_INPROC_SERVER,
+        const HRESULT result = CoCreateInstance(CLSID_TF_LangBarMgr, nullptr, CLSCTX_INPROC_SERVER,
             __uuidof(ITfLangBarMgr), reinterpret_cast<void**>(&manager));
         if (FAILED(result) || manager == nullptr)
             return;
@@ -194,7 +194,7 @@ namespace
     void RestoreLanguageBar()
     {
         ITfLangBarMgr* manager = nullptr;
-        HRESULT const result = CoCreateInstance(CLSID_TF_LangBarMgr, nullptr, CLSCTX_INPROC_SERVER,
+        const HRESULT result = CoCreateInstance(CLSID_TF_LangBarMgr, nullptr, CLSCTX_INPROC_SERVER,
             __uuidof(ITfLangBarMgr), reinterpret_cast<void**>(&manager));
         if (SUCCEEDED(result) && manager != nullptr)
         {
@@ -269,7 +269,7 @@ IMEFocus::IMEFocus(const IMEFocus& other)
     dummy->Box = NULL;
     m_ListHead = dummy;
     m_NumBoxes = 0;
-    for (IMEBoxNode const* source = other.m_ListHead->Next; source != other.m_ListHead; source = source->Next)
+    for (const IMEBoxNode* source = other.m_ListHead->Next; source != other.m_ListHead; source = source->Next)
     {
         IMEBoxNode* node = new IMEBoxNode{dummy, dummy->Prev, source->Box};
         dummy->Prev->Next = node;
@@ -308,7 +308,7 @@ IMEFocus& IMEFocus::operator=(const IMEFocus& other)
     if (this != &other)
     {
         IMEBoxNode* node = m_ListHead->Next;
-        IMEBoxNode const* source = other.m_ListHead->Next;
+        const IMEBoxNode* source = other.m_ListHead->Next;
         while (node != m_ListHead && source != other.m_ListHead)
         {
             node->Box = source->Box;
@@ -422,7 +422,7 @@ void IMEFocus::Draw(void* context)
 {
     if (m_RevertLevel3Drawing)
         IMEUI_Render(true, false);
-    IMEBoxNode const* node = m_ListHead->Next;
+    const IMEBoxNode* node = m_ListHead->Next;
     while (node != m_ListHead)
     {
         node->Box->Draw(context);
@@ -471,7 +471,7 @@ IMEInputBox* IMEFocus::GetInputBox(int index) const
 {
     if (index < 0)
         return NULL;
-    IMEBoxNode const* node = m_ListHead->Next;
+    const IMEBoxNode* node = m_ListHead->Next;
     while (node != m_ListHead)
     {
         if (--index < 0)
@@ -536,7 +536,7 @@ IMEInputBox* IMEFocus::RemoveInputBox(int index)
 {
     if (index < 0)
         return NULL;
-    IMEBoxNode const* head = m_ListHead;
+    const IMEBoxNode* head = m_ListHead;
     IMEBoxNode* node = head->Next;
     while (node != head)
     {
@@ -564,7 +564,7 @@ IMEInputBox* IMEFocus::RemoveInputBox(IMEInputBox* inputBox)
 {
     if (inputBox == NULL || m_ListHead == NULL)
         return NULL;
-    IMEBoxNode const* head = m_ListHead;
+    const IMEBoxNode* head = m_ListHead;
     IMEBoxNode* node = head->Next;
     while (node != head)
     {

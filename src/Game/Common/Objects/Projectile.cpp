@@ -56,11 +56,11 @@ CProjectile::~CProjectile()
 
 // InitPhysics needs the owner.
 // Retail: 0x062afac0
-void CProjectile::Init(CreateParms const& parms)
+void CProjectile::Init(const CreateParms& parms)
 {
     m_OwnerID = parms.OwnerID;
     CSimple::Init(parms);
-    Archetype::CProjectileArchetype const* const proj = Projarch();
+    const Archetype::CProjectileArchetype* const proj = Projarch();
     m_Lifetime = proj->Lifetime;
     m_OwnerSafeTime = proj->OwnerSafeTime;
 }
@@ -83,9 +83,9 @@ int CProjectile::Update(float dt, unsigned flags)
 }
 
 // Retail: 0x06262d50
-Archetype::CProjectileArchetype const* CProjectile::Projarch() const
+const Archetype::CProjectileArchetype* CProjectile::Projarch() const
 {
-    return static_cast<Archetype::CProjectileArchetype const*>(GetArchetype());
+    return static_cast<const Archetype::CProjectileArchetype*>(GetArchetype());
 }
 
 // Retail: 0x06286090
@@ -95,7 +95,7 @@ void CProjectile::SetDead()
 }
 
 // Retail: 0x062860a0
-unsigned int const& CProjectile::GetOwner() const
+const unsigned int& CProjectile::GetOwner() const
 {
     return m_OwnerID;
 }
@@ -125,15 +125,15 @@ CMunition::~CMunition()
 }
 
 // Retail: 0x06262d50
-Archetype::CMunitionArchetype const* CBeam::Munitionarch() const
+const Archetype::CMunitionArchetype* CBeam::Munitionarch() const
 {
-    return static_cast<Archetype::CMunitionArchetype const*>(GetArchetype());
+    return static_cast<const Archetype::CMunitionArchetype*>(GetArchetype());
 }
 
 // Retail: 0x06262d50
-Archetype::CMunitionArchetype const* CMunition::Munitionarch() const
+const Archetype::CMunitionArchetype* CMunition::Munitionarch() const
 {
-    return static_cast<Archetype::CMunitionArchetype const*>(GetArchetype());
+    return static_cast<const Archetype::CMunitionArchetype*>(GetArchetype());
 }
 
 // Retail: 0x062acbd0
@@ -150,14 +150,14 @@ CGuided::~CGuided()
 }
 
 // Retail: 0x062accb0
-void CGuided::Init(CreateParms const& parms)
+void CGuided::Init(const CreateParms& parms)
 {
     CProjectile::Init(parms);
-    CWatchable const* newTarget = parms.Target;
+    const CWatchable* newTarget = parms.Target;
     m_TargetWatch.Set(newTarget);
     m_SubTarget = parms.SubTarget;
     m_SeekerElapsed = 0.0f;
-    Archetype::CMunitionArchetype const* const mun = Munitionarch();
+    const Archetype::CMunitionArchetype* const mun = Munitionarch();
     if (mun->Motor.IsEmpty())
         m_MotorArch = nullptr;
     else
@@ -173,50 +173,50 @@ int CGuided::Update(float dt, unsigned flags)
 
 // True inside the cone and the range.
 // Retail: 0x062acd60
-bool __cdecl CGuided::SeekerCanSee(Vector const& from, Vector const& target, Vector const& forward,
-                                     Archetype::CMunitionArchetype const* arch)
+bool __cdecl CGuided::SeekerCanSee(const Vector& from, const Vector& target, const Vector& forward,
+                                     const Archetype::CMunitionArchetype* arch)
 {
-    float const dx = target.x - from.x;
-    float const dy = target.y - from.y;
-    float const dz = target.z - from.z;
-    double const distSq = ((double)dy * dy + (double)dz * dz) + (double)dx * dx;
-    double const range = arch->SeekerRange;
+    const float dx = target.x - from.x;
+    const float dy = target.y - from.y;
+    const float dz = target.z - from.z;
+    const double distSq = ((double)dy * dy + (double)dz * dz) + (double)dx * dx;
+    const double range = arch->SeekerRange;
     if (range * range <= distSq)
         return false;
-    double const invDist = 1.0 / sqrt(distSq);
-    double const dot = (dz * invDist * forward.z + dy * invDist * forward.y) + dx * invDist * forward.x;
+    const double invDist = 1.0 / sqrt(distSq);
+    const double dot = (dz * invDist * forward.z + dy * invDist * forward.y) + dx * invDist * forward.x;
     return dot >= arch->SeekerFovCos;
 }
 
 // Retail: 0x062ace20
-bool CGuided::SeekerCanSee(Vector const& pos) const
+bool CGuided::SeekerCanSee(const Vector& pos) const
 {
     // Rounds differently from the static function.
-    float const forwardX = -m_Transform.rotation.e[0][2];
-    float const forwardY = -m_Transform.rotation.e[1][2];
-    float const forwardZ = -m_Transform.rotation.e[2][2];
-    float const dx = pos.x - m_Transform.translation.x;
-    float const dy = pos.y - m_Transform.translation.y;
-    double const dzWide = (double)pos.z - m_Transform.translation.z;
-    float const dz = (float)dzWide;
-    double const distSq = (dzWide * dz + (double)dy * dy) + (double)dx * dx;
+    const float forwardX = -m_Transform.rotation.e[0][2];
+    const float forwardY = -m_Transform.rotation.e[1][2];
+    const float forwardZ = -m_Transform.rotation.e[2][2];
+    const float dx = pos.x - m_Transform.translation.x;
+    const float dy = pos.y - m_Transform.translation.y;
+    const double dzWide = (double)pos.z - m_Transform.translation.z;
+    const float dz = (float)dzWide;
+    const double distSq = (dzWide * dz + (double)dy * dy) + (double)dx * dx;
 
-    Archetype::CMunitionArchetype const* const mun = Munitionarch();
-    double const range = mun->SeekerRange;
+    const Archetype::CMunitionArchetype* const mun = Munitionarch();
+    const double range = mun->SeekerRange;
     if (distSq >= range * range)
         return false;
 
     if (!s_SeekerFovCheck)
         return true;
 
-    double const invDist = 1.0 / sqrt(distSq);
-    double const dot = (dz * invDist * forwardZ + dy * invDist * forwardY) + dx * invDist * forwardX;
+    const double invDist = 1.0 / sqrt(distSq);
+    const double dot = (dz * invDist * forwardZ + dy * invDist * forwardY) + dx * invDist * forwardX;
     return dot >= mun->SeekerFovCos;
 }
 
 // A missile has no damping.
 // Retail: 0x062acf00
-void CGuided::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
+void CGuided::InitPhysics(const Vector& velocity, const Vector& angularVelocity)
 {
     PhySys::CreateParms phy;
     phy.LinearDamping = 0.0f;
@@ -243,11 +243,11 @@ IObjRW* CGuided::GetTarget() const
 }
 
 // Retail: 0x062868c0
-void CGuided::SetTarget(IObjRW const* target)
+void CGuided::SetTarget(const IObjRW* target)
 {
     if (!Munitionarch()->IsGuided())
         return;
-    CWatchable const* newTarget = target;
+    const CWatchable* newTarget = target;
     m_TargetWatch.Set(newTarget);
 }
 
@@ -277,7 +277,7 @@ bool CGuided::MotorOn() const
 }
 
 // Retail: 0x06286960
-Archetype::MotorData const* CGuided::GetMotorArch() const
+const Archetype::MotorData* CGuided::GetMotorArch() const
 {
     return m_MotorArch;
 }
@@ -294,7 +294,7 @@ CBeam::~CBeam()
 
 // A beam has no body.
 // Retail: 0x062ad190
-void CBeam::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
+void CBeam::InitPhysics(const Vector& velocity, const Vector& angularVelocity)
 {
     (void)angularVelocity;
     SetInstanceUserData(m_EngineInstanceID, this);
@@ -332,20 +332,20 @@ void CBeam::Move(float dt)
     }
     m_LastPos = m_Transform.translation;
     // The path of the beam depends on this rounding.
-    float const stepZ = dt * m_Velocity.z;
+    const float stepZ = dt * m_Velocity.z;
     m_Transform.translation.x = (float)((double)dt * m_Velocity.x + m_Transform.translation.x);
     m_Transform.translation.y = (float)((double)dt * m_Velocity.y + m_Transform.translation.y);
     m_Transform.translation.z = stepZ + m_Transform.translation.z;
 }
 
 // Retail: 0x06286990
-void CBeam::SetVelocity(Vector const& vel)
+void CBeam::SetVelocity(const Vector& vel)
 {
     m_Velocity = vel;
 }
 
 // Retail: 0x06286970
-Vector const& CBeam::GetLastPos() const
+const Vector& CBeam::GetLastPos() const
 {
     if (m_Moved != 0)
         return m_LastPos;
@@ -353,7 +353,7 @@ Vector const& CBeam::GetLastPos() const
 }
 
 // Retail: 0x062869b0
-char const* CBeam::GetCollisionGroup() const
+const char* CBeam::GetCollisionGroup() const
 {
     return m_CollisionGroup;
 }

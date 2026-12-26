@@ -69,7 +69,7 @@ void CFLIMEInputBox::DrawString(int x, int y, unsigned color, const wchar_t* tex
 
     int size[2];
     m_CompositionString->GetSize(size);
-    int const left = x - size[0];
+    const int left = x - size[0];
 
     // color is 0xAARRGGBB, the font takes RGBA bytes.
     unsigned char rgba[4];
@@ -86,8 +86,8 @@ void CFLIMEInputBox::DrawString(int x, int y, unsigned color, const wchar_t* tex
 
     m_TextString->SetText(text);
 
-    unsigned const sumX = (unsigned)GetMarginX() + (unsigned)left;
-    unsigned const sumY = (unsigned)GetMarginY() + (unsigned)y;
+    const unsigned sumX = (unsigned)GetMarginX() + (unsigned)left;
+    const unsigned sumY = (unsigned)GetMarginY() + (unsigned)y;
     FontStringDrawOrigin origin;
     origin.x = (float)sumX;
     origin.y = (float)sumY;

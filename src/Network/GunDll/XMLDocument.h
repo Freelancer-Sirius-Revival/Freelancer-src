@@ -41,29 +41,29 @@ public:
     // Not virtual; use GunXMLRelease.
     ~CXmlDocument();
 
-    virtual HRESULT __stdcall GetName(FXMLNode const* node, char** name) const;
-    virtual HRESULT __stdcall GetAttrCount(FXMLNode const* node, unsigned long* count);
+    virtual HRESULT __stdcall GetName(const FXMLNode* node, char** name) const;
+    virtual HRESULT __stdcall GetAttrCount(const FXMLNode* node, unsigned long* count);
     // GUN_E_XML_BADINDEX when index is too large.
-    virtual HRESULT __stdcall GetAttrAt(FXMLNode const* node, unsigned long index, char** name, wchar_t** value) const;
+    virtual HRESULT __stdcall GetAttrAt(const FXMLNode* node, unsigned long index, char** name, wchar_t** value) const;
     // The same as GetAttr.
-    virtual HRESULT __stdcall GetAttrStr(FXMLNode const* node, const char* name, wchar_t** value);
+    virtual HRESULT __stdcall GetAttrStr(const FXMLNode* node, const char* name, wchar_t** value);
     // Compares without regard to case. GUN_E_ATTRIBUTENOTFOUND without the attribute.
-    virtual HRESULT __stdcall GetAttr(FXMLNode const* node, const char* name, wchar_t** value);
+    virtual HRESULT __stdcall GetAttr(const FXMLNode* node, const char* name, wchar_t** value);
     // Reads a decimal number.
-    virtual HRESULT __stdcall GetAttrInt(FXMLNode const* node, const char* name, int* value);
+    virtual HRESULT __stdcall GetAttrInt(const FXMLNode* node, const char* name, int* value);
     // Only tests the text; guid is not written.
-    virtual HRESULT __stdcall GetAttrGUID(FXMLNode const* node, const char* name, GUID* guid);
+    virtual HRESULT __stdcall GetAttrGUID(const FXMLNode* node, const char* name, GUID* guid);
     // Reads a hexadecimal number.
-    virtual HRESULT __stdcall GetAttrHex(FXMLNode const* node, const char* name, unsigned long* value);
+    virtual HRESULT __stdcall GetAttrHex(const FXMLNode* node, const char* name, unsigned long* value);
     // Reads a hexadecimal number.
-    virtual HRESULT __stdcall GetAttrHex2(FXMLNode const* node, const char* name, HRESULT* value);
-    virtual HRESULT __stdcall GetText(FXMLNode const* node, wchar_t** text) const;
-    virtual HRESULT __stdcall GetChildCount(FXMLNode const* node, unsigned long* count);
+    virtual HRESULT __stdcall GetAttrHex2(const FXMLNode* node, const char* name, HRESULT* value);
+    virtual HRESULT __stdcall GetText(const FXMLNode* node, wchar_t** text) const;
+    virtual HRESULT __stdcall GetChildCount(const FXMLNode* node, unsigned long* count);
     // index must be below GetChildCount. GUN_E_XML_BADINDEX when it is not, but a node without
     // children is then read through a null pointer.
-    virtual HRESULT __stdcall GetChild(FXMLNode const* node, unsigned long index, FXMLNode** child);
+    virtual HRESULT __stdcall GetChild(const FXMLNode* node, unsigned long index, FXMLNode** child);
     // The first child with this name, without regard to case. GUN_E_XML_NOTFOUND without one.
-    virtual HRESULT __stdcall GetChildByName(FXMLNode const* node, const char* name, FXMLNode** child);
+    virtual HRESULT __stdcall GetChildByName(const FXMLNode* node, const char* name, FXMLNode** child);
     // Appends the whole document to out. Texts of elements are left out, attributes are kept.
     virtual void __stdcall Serialize(std::wstring& out);
 

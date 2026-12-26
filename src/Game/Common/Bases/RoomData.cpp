@@ -143,22 +143,22 @@ RoomData::~RoomData()
 // Helpers local to this file.
 namespace
 {
-    double const INV255_DOUBLE = 0.00392156862745098;
+    const double INV255_DOUBLE = 0.00392156862745098;
 
     float AmbientChannel(unsigned int raw)
     {
-        int const value = (int)raw;
+        const int value = (int)raw;
         return (float)(value * INV255_DOUBLE);
     }
 
     // blobDirection turned by the entity's orientation, with length 1.
-    void TurnLightDirection(Csys const& frame, Vector const& blobDirection, Vector& out)
+    void TurnLightDirection(const Csys& frame, const Vector& blobDirection, Vector& out)
     {
-        Vector const turned = RotateVector(frame.Orient, blobDirection);
-        double const lengthSq = (double)turned.x * turned.x +
+        const Vector turned = RotateVector(frame.Orient, blobDirection);
+        const double lengthSq = (double)turned.x * turned.x +
                                 (double)turned.y * turned.y +
                                 (double)turned.z * turned.z;
-        double const invLength = 1.0 / sqrt(lengthSq);
+        const double invLength = 1.0 / sqrt(lengthSq);
         out.x = (float)(turned.x * invLength);
         out.y = (float)(turned.y * invLength);
         out.z = (float)(turned.z * invLength);
@@ -168,28 +168,28 @@ namespace
 // Sorts the entities of the script by type. Then each setpoint whose name follows the convention
 // gets a character placement.
 // Retail: 0x06274b40
-void RoomData::ReadSetScript(char const* relPath)
+void RoomData::ReadSetScript(const char* relPath)
 {
     IScriptEngine* engine = ThornScriptLoad(relPath);
     if (engine == nullptr)
         return;
 
-    int const entityCount = (int)engine->GetEntityCount();
+    const int entityCount = (int)engine->GetEntityCount();
     for (int index = 0; index < entityCount; ++index)
     {
-        ThornEntity const* const entity = static_cast<ThornEntity const*>(engine->GetEntityDesc(index));
+        const ThornEntity* const entity = static_cast<const ThornEntity*>(engine->GetEntityDesc(index));
         Csys frame;
         CsysFromPosOrient(frame, entity->Pos, entity->Orient);
-        char const* const templateObject = entity->TemplateName;
-        char const* const name = entity->Name;
-        unsigned char const lightGroup = entity->LtGrp;
-        signed char const layer = (signed char)entity->SrtGrp;
-        int const type = entity->Type;
-        unsigned const flags = (unsigned)entity->Flags;
-        unsigned long const renderType = ThornGetRenderType(entity);
-        bool const litDynamic = (flags & THORN_ENTITY_FLAG_LIT_DYNAMIC) != 0;
-        bool const litAmbient = (flags & THORN_ENTITY_FLAG_LIT_AMBIENT) != 0;
-        char const* const categoryName = ThornGetUserString(engine, index, "category");
+        const char* const templateObject = entity->TemplateName;
+        const char* const name = entity->Name;
+        const unsigned char lightGroup = entity->LtGrp;
+        const signed char layer = (signed char)entity->SrtGrp;
+        const int type = entity->Type;
+        const unsigned flags = (unsigned)entity->Flags;
+        const unsigned long renderType = ThornGetRenderType(entity);
+        const bool litDynamic = (flags & THORN_ENTITY_FLAG_LIT_DYNAMIC) != 0;
+        const bool litAmbient = (flags & THORN_ENTITY_FLAG_LIT_AMBIENT) != 0;
+        const char* const categoryName = ThornGetUserString(engine, index, "category");
 
         if (type == THORN_ENTITY_COMPOUND)
         {
@@ -207,14 +207,14 @@ void RoomData::ReadSetScript(char const* relPath)
                       __FILE__, __LINE__, name, relPath);
                 continue;
             }
-            PetalCategory const category = PetalInterfaceDatabase::GetCategory(categoryName);
+            const PetalCategory category = PetalInterfaceDatabase::GetCategory(categoryName);
             if (category == PETAL_CATEGORY_ROOM)
                 roomMain = true;
-            char const* loadout = ThornGetUserString(engine, index, "loadout");
+            const char* loadout = ThornGetUserString(engine, index, "loadout");
             if (loadout == nullptr)
                 loadout = "";
             unsigned long priorityID = 0;
-            char const* const priorityText = ThornGetUserString(engine, index, "priority");
+            const char* const priorityText = ThornGetUserString(engine, index, "priority");
             if (priorityText != nullptr)
                 priorityID = CreateID(priorityText);
             bool runningLights = false;
@@ -228,14 +228,14 @@ void RoomData::ReadSetScript(char const* relPath)
         {
             // A camera is a setpoint as well.
             AddSetScriptCamera(frame, name,
-                               static_cast<ThornCameraProperties const*>(&entity->Camera));
+                               static_cast<const ThornCameraProperties*>(&entity->Camera));
             AddSetScriptSetpoint(frame, name);
         }
         else if (type == THORN_ENTITY_LIGHT)
         {
-            ThornLightProps const& blob = entity->Light;
+            const ThornLightProps& blob = entity->Light;
             Vector blobDirection = blob.Direction;
-            int const lightType = blob.D3d.Type;
+            const int lightType = blob.D3d.Type;
             Vector blobColor;
             blobColor.x = blob.D3d.Diffuse[0];
             blobColor.y = blob.D3d.Diffuse[1];
@@ -261,7 +261,7 @@ void RoomData::ReadSetScript(char const* relPath)
             }
             else if (blob.On != 0)
             {
-                AddSetScriptLight(frame, static_cast<ThornLightProperties const*>(&blob), lightGroup);
+                AddSetScriptLight(frame, static_cast<const ThornLightProperties*>(&blob), lightGroup);
             }
         }
         else if (type == THORN_ENTITY_MARKER)
@@ -278,7 +278,7 @@ void RoomData::ReadSetScript(char const* relPath)
 
     ThornScriptDestroy(&engine);
 
-    for (SetpointInfo const* setpoint : Setpoints)
+    for (const SetpointInfo* setpoint : Setpoints)
     {
         if (!setpoint->Props.Valid)
             continue;
@@ -292,7 +292,7 @@ void RoomData::ReadSetScript(char const* relPath)
 }
 
 // Retail: 0x062770a0
-void RoomData::ReadFromINI(char const* relPath)
+void RoomData::ReadFromINI(const char* relPath)
 {
     char fullPath[PATH_CHARS];
     GetFileSysPath(fullPath, relPath, DALib::g_DataFileSystem);
@@ -468,7 +468,7 @@ void RoomData::SetupCamera()
         return;
     }
 
-    for (RoomCameraInfo const* candidate : Cameras)
+    for (const RoomCameraInfo* candidate : Cameras)
     {
         if (CallDacomStricmp(CameraName.c_str(), candidate->Name.c_str()) == 0)
         {
@@ -480,7 +480,7 @@ void RoomData::SetupCamera()
 
 // Retail: 0x06277c10
 void RoomData::Init(unsigned newBaseID, unsigned newRoomID,
-                    char const* newNickname, char const* newFile)
+                    const char* newNickname, const char* newFile)
 {
     BaseID = newBaseID;
     RoomID = newRoomID;
@@ -507,7 +507,7 @@ void RoomData::Unfixup()
 }
 
 // Retail: 0x06277000
-void RoomData::FixupFlashLightList(CHardpointSummary const* hpSum)
+void RoomData::FixupFlashLightList(const CHardpointSummary* hpSum)
 {
     for (FlashLightSetInfo* lightSet : FlashLightSets)
         lightSet->Fixup(hpSum, this);
@@ -543,7 +543,7 @@ void RoomData::EnumerateCharacterPlacementINI(
     reader.Close();
 }
 
-RoomCameraInfo const* RoomData::GetCameraInfo() const
+const RoomCameraInfo* RoomData::GetCameraInfo() const
 {
     return &Camera;
 }
@@ -676,9 +676,9 @@ void RoomData::ReadAmbientScript(INIReader* reader)
         return;
     }
 
-    char const* const typeName = values[first];
-    char const* const scriptPath = values[first + 1];
-    char const* priorityName = nullptr;
+    const char* const typeName = values[first];
+    const char* const scriptPath = values[first + 1];
+    const char* priorityName = nullptr;
     if (valueCount == 3)
         priorityName = values[first + 2];
 
@@ -904,7 +904,7 @@ void RoomData::ReadFlashLightLineBlock(INIReader* reader)
 }
 
 // Retail: 0x06275960
-void RoomData::AddSetScriptLight(Csys const& frame, ThornLightProperties const* props,
+void RoomData::AddSetScriptLight(const Csys& frame, const ThornLightProperties* props,
                                  unsigned char type)
 {
     RoomLightInfo* const light = AppendRoomRecord(Lights);
@@ -915,10 +915,10 @@ void RoomData::AddSetScriptLight(Csys const& frame, ThornLightProperties const* 
 }
 
 // Retail: 0x062759b0
-void RoomData::AddSetScriptProp(char const* templateObject, char const* name, PetalCategory category,
-                                   Csys const& frame, bool litAmbient, bool litDynamic, bool fog,
+void RoomData::AddSetScriptProp(const char* templateObject, const char* name, PetalCategory category,
+                                   const Csys& frame, bool litAmbient, bool litDynamic, bool fog,
                                    bool roomMain, unsigned char lightGroup, signed char layer,
-                                   unsigned long renderType, char const* loadout,
+                                   unsigned long renderType, const char* loadout,
                                    unsigned long priorityID, bool runningLights)
 {
     RoomPropInfo* const prop = AppendRoomRecord(Props);
@@ -939,8 +939,8 @@ void RoomData::AddSetScriptProp(char const* templateObject, char const* name, Pe
 }
 
 // Retail: 0x06275a50
-void RoomData::AddSetScriptCamera(Csys const& frame, char const* name,
-                                  ThornCameraProperties const* camProps)
+void RoomData::AddSetScriptCamera(const Csys& frame, const char* name,
+                                  const ThornCameraProperties* camProps)
 {
     RoomCameraInfo* const info = AppendRoomRecord(Cameras);
     info->Name = name;
@@ -951,7 +951,7 @@ void RoomData::AddSetScriptCamera(Csys const& frame, char const* name,
 }
 
 // Retail: 0x06276180
-void RoomData::AddSetScriptSetpoint(Csys const& frame, char const* name)
+void RoomData::AddSetScriptSetpoint(const Csys& frame, const char* name)
 {
     SetpointInfo* const setpoint = AppendRoomRecord(Setpoints);
     setpoint->Name = name;
@@ -966,10 +966,10 @@ void RoomData::UnsetupCamera()
 }
 
 // Retail: 0x06275fa0
-RoomCameraInfo const* RoomData::FindCamera(char const* name, char const* scriptName) const
+const RoomCameraInfo* RoomData::FindCamera(const char* name, const char* scriptName) const
 {
-    RoomCameraInfo const* found = nullptr;
-    for (RoomCameraInfo const* camera : Cameras)
+    const RoomCameraInfo* found = nullptr;
+    for (const RoomCameraInfo* camera : Cameras)
     {
         if (CallDacomStricmp(name, camera->Name.c_str()) == 0)
             found = camera;
@@ -983,13 +983,13 @@ RoomCameraInfo const* RoomData::FindCamera(char const* name, char const* scriptN
 }
 
 // Retail: 0x06276030
-RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char const* scriptName) const
+const RoomCameraInfo* RoomData::FindCameraGeneric(const char* pattern, const char* scriptName) const
 {
     char generic[0x400];
     MakeSetpointNameGeneric(pattern, generic);
 
-    RoomCameraInfo const* found = nullptr;
-    for (RoomCameraInfo const* camera : Cameras)
+    const RoomCameraInfo* found = nullptr;
+    for (const RoomCameraInfo* camera : Cameras)
     {
         char candidate[0x400];
         MakeSetpointNameGeneric(camera->Name.c_str(), candidate);
@@ -1005,10 +1005,10 @@ RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char cons
 }
 
 // Retail: 0x062761c0
-SetpointInfo const* RoomData::FindSetpoint(char const* name, char const* scriptName) const
+const SetpointInfo* RoomData::FindSetpoint(const char* name, const char* scriptName) const
 {
-    SetpointInfo const* found = nullptr;
-    for (SetpointInfo const* setpoint : Setpoints)
+    const SetpointInfo* found = nullptr;
+    for (const SetpointInfo* setpoint : Setpoints)
     {
         if (CallDacomStricmp(name, setpoint->Name.c_str()) == 0)
             found = setpoint;
@@ -1022,13 +1022,13 @@ SetpointInfo const* RoomData::FindSetpoint(char const* name, char const* scriptN
 }
 
 // Retail: 0x06276250
-SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char const* scriptName) const
+const SetpointInfo* RoomData::FindSetpointGeneric(const char* pattern, const char* scriptName) const
 {
     char generic[0x400];
     MakeSetpointNameGeneric(pattern, generic);
 
-    SetpointInfo const* found = nullptr;
-    for (SetpointInfo const* setpoint : Setpoints)
+    const SetpointInfo* found = nullptr;
+    for (const SetpointInfo* setpoint : Setpoints)
     {
         char candidate[0x400];
         MakeSetpointNameGeneric(setpoint->Name.c_str(), candidate);
@@ -1045,7 +1045,7 @@ SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char cons
 
 // The last placement with the name wins.
 // Retail: 0x062763b0
-CharPlaceInfo* RoomData::FindCharacterPlacement(char const* name)
+CharPlaceInfo* RoomData::FindCharacterPlacement(const char* name)
 {
     CharPlaceInfo* found = nullptr;
     for (CharPlaceInfo* placement : CharacterPlacements)
@@ -1057,10 +1057,10 @@ CharPlaceInfo* RoomData::FindCharacterPlacement(char const* name)
 }
 
 // Retail: 0x06276420
-SetpointInfo const* RoomData::ApplySetpoint(char const* name, std::string* outName,
-                                             Csys* outFrame, char const* scriptName)
+const SetpointInfo* RoomData::ApplySetpoint(const char* name, std::string* outName,
+                                             Csys* outFrame, const char* scriptName)
 {
-    SetpointInfo const* const setpoint = FindSetpoint(name, scriptName);
+    const SetpointInfo* const setpoint = FindSetpoint(name, scriptName);
     if (setpoint == nullptr)
         return nullptr;
     if (outName != nullptr && outName->empty())
@@ -1071,9 +1071,9 @@ SetpointInfo const* RoomData::ApplySetpoint(char const* name, std::string* outNa
 
 // The part between the first and the last "/", or "" with fewer than two.
 // Retail: 0x062764e0
-void __cdecl RoomData::MakeSetpointNameGeneric(char const* name, char* outGeneric)
+void __cdecl RoomData::MakeSetpointNameGeneric(const char* name, char* outGeneric)
 {
-    char const* const firstSlash = strchr(name, '/');
+    const char* const firstSlash = strchr(name, '/');
     if (firstSlash != nullptr)
     {
         strcpy(outGeneric, firstSlash + 1);

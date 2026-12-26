@@ -7,18 +7,18 @@
 
 #include "Math/Math3D.h"
 
-inline double LengthSquaredX87(Vector const& v)
+inline double LengthSquaredX87(const Vector& v)
 {
     return ((double)v.x * v.x + (double)v.y * v.y) + (double)v.z * v.z;
 }
 
-inline double LengthX87(Vector const& v)
+inline double LengthX87(const Vector& v)
 {
     return std::sqrt(LengthSquaredX87(v));
 }
 
 // Each component is rounded once.
-inline Vector ScaleByDouble(Vector const& v, double s)
+inline Vector ScaleByDouble(const Vector& v, double s)
 {
     return {(float)(v.x * s), (float)(v.y * s), (float)(v.z * s)};
 }
@@ -26,7 +26,7 @@ inline Vector ScaleByDouble(Vector const& v, double s)
 // v must not be the zero vector. Each component is rounded once.
 inline void NormalizeX87(Vector& v)
 {
-    double const inv = 1.0 / LengthX87(v);
+    const double inv = 1.0 / LengthX87(v);
     v.x = (float)(inv * v.x);
     v.y = (float)(inv * v.y);
     v.z = (float)(inv * v.z);

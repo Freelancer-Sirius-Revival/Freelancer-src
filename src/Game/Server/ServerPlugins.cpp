@@ -37,11 +37,11 @@ namespace
     {
     public:
         void SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size,
-                               void const* data) override
+                               const void* data) override
         {
             if (PluginHost::HasHooks(s_Host, DECOMP_SERVER_CHAT_DELIVER, DECOMP_HOOK_BEFORE))
             {
-                int const isRdl = senderID.ID != ChatAddress::GROUP_CONTROL ? 1 : 0;
+                const int isRdl = senderID.ID != ChatAddress::GROUP_CONTROL ? 1 : 0;
                 DecompServerChatDeliverArgs args = {sizeof(args), targetID.ID, senderID.ID, isRdl,
                                                     data, (unsigned int)size};
                 if (PluginHost::RunHooks(s_Host, DECOMP_SERVER_CHAT_DELIVER, DECOMP_HOOK_BEFORE,
@@ -63,7 +63,7 @@ namespace
 
     bool Run(DecompServerHook hookID, DecompHookStep step, void* args)
     {
-        bool const refusable = hookID == DECOMP_SERVER_SUBMIT_CHAT ||
+        const bool refusable = hookID == DECOMP_SERVER_SUBMIT_CHAT ||
                                (hookID >= DECOMP_SERVER_LOGIN && hookID <= DECOMP_SERVER_TERMINATE_TRADE) ||
                                hookID == DECOMP_SERVER_DAMAGE_ENTRY || hookID == DECOMP_SERVER_EXPLOSION_HIT;
         return PluginHost::RunHooks(s_Host, (unsigned int)hookID, step, args, refusable) ==
@@ -72,7 +72,7 @@ namespace
 
     // The functions of DecompServerApi.
 
-    void __cdecl SendChat(unsigned int clientID, unsigned int sender, void const* rdl,
+    void __cdecl SendChat(unsigned int clientID, unsigned int sender, const void* rdl,
                           unsigned int size)
     {
         if (s_ChatClient == nullptr || rdl == nullptr || size == 0)
@@ -80,7 +80,7 @@ namespace
         s_ChatClient->SendCommonChatMsg(ChatID(clientID), ChatID(sender), size, rdl);
     }
 
-    void __cdecl SubmitChat(unsigned int sender, unsigned int target, void const* rdl,
+    void __cdecl SubmitChat(unsigned int sender, unsigned int target, const void* rdl,
                             unsigned int size, int systemID)
     {
         if (rdl == nullptr || size == 0)
@@ -105,7 +105,7 @@ namespace
     {
         if (info == nullptr || info->Size < sizeof(DecompPlayerInfo) || !g_Players.IsValid(clientID))
             return 0;
-        PlayerData const& player = g_Players[clientID];
+        const PlayerData& player = g_Players[clientID];
         DecompPlayerInfo result = {sizeof(DecompPlayerInfo)};
         result.ClientID = clientID;
         result.SystemID = player.SystemID;
@@ -119,7 +119,7 @@ namespace
         return 1;
     }
 
-    int __cdecl SaveGame(unsigned int clientID, char const* fileName, wchar_t const* description)
+    int __cdecl SaveGame(unsigned int clientID, const char* fileName, const wchar_t* description)
     {
         // Only a name, so that the file stays in the folder of the account.
         if (fileName == nullptr || fileName[0] == '\0' || strchr(fileName, '\\') != nullptr ||
@@ -131,16 +131,16 @@ namespace
         return g_Players[clientID].SaveGame(fileName, description, 0) ? 1 : 0;
     }
 
-    int __cdecl MovePlayer(unsigned int clientID, unsigned int systemID, float const position[3],
-                           float const orientation[9])
+    int __cdecl MovePlayer(unsigned int clientID, unsigned int systemID, const float position[3],
+                           const float orientation[9])
     {
         if (position == nullptr || orientation == nullptr || systemID == 0 ||
             !g_Players.IsValid(clientID))
         {
             return 0;
         }
-        Vector const target = {position[0], position[1], position[2]};
-        Matrix const rotation(orientation[0], orientation[1], orientation[2], orientation[3],
+        const Vector target = {position[0], position[1], position[2]};
+        const Matrix rotation(orientation[0], orientation[1], orientation[2], orientation[3],
                               orientation[4], orientation[5], orientation[6], orientation[7],
                               orientation[8]);
         return Server_MovePlayerShip(clientID, target, &rotation, systemID) ? 1 : 0;
@@ -148,7 +148,7 @@ namespace
 
     unsigned int __cdecl GetLoadoutArchetype(unsigned int loadoutID)
     {
-        Loadout::Map const* const loadout = Loadout::Get(loadoutID);
+        const Loadout::Map* const loadout = Loadout::Get(loadoutID);
         return loadout != nullptr ? loadout->ShipArchetypeID : 0;
     }
 
@@ -168,13 +168,13 @@ namespace
 
     unsigned int __cdecl GetGoodsForSale(unsigned int baseID, unsigned int* goods, unsigned int capacity)
     {
-        BaseEntry const* const entry = IsSetID(baseID) ? GetBaseDB()->FindBase(baseID) : nullptr;
+        const BaseEntry* const entry = IsSetID(baseID) ? GetBaseDB()->FindBase(baseID) : nullptr;
         if (entry == nullptr || goods == nullptr)
             return 0;
         unsigned int count = 0;
-        for (auto const& [goodID, marketGood] : entry->Data->Market)
+        for (const auto& [goodID, marketGood] : entry->Data->Market)
         {
-            bool const sold = marketGood.Type == TRANSACTION_BUY_AND_SELL ||
+            const bool sold = marketGood.Type == TRANSACTION_BUY_AND_SELL ||
                               marketGood.Type == TRANSACTION_SALE_ONLY;
             if (sold && count < capacity)
                 goods[count++] = marketGood.GoodID;
@@ -182,7 +182,7 @@ namespace
         return count;
     }
 
-    DecompServerApi const SERVER_API_TABLE = {
+    const DecompServerApi SERVER_API_TABLE = {
         sizeof(DecompServerApi),
         SendChat,
         SubmitChat,
@@ -209,7 +209,7 @@ namespace
 void ServerPluginsAttach()
 {
     s_Host = SinglePlayer() ? DECOMP_HOST_LOCAL_SERVER : DECOMP_HOST_DEDICATED_SERVER;
-    PluginHost::HostTables const tables = {nullptr, &SERVER_API_TABLE, DECOMP_SERVER_HOOK_COUNT};
+    const PluginHost::HostTables tables = {nullptr, &SERVER_API_TABLE, DECOMP_SERVER_HOOK_COUNT};
     PluginHost::Attach(s_Host, tables);
 }
 
@@ -268,13 +268,13 @@ bool ServerPluginsClientCall(DecompServerHook hookID, DecompHookStep step, Decom
 }
 
 bool ServerPluginsSubmitChatBefore(ServerPluginsChatLine& line, ChatID sender, unsigned long size,
-                                   void const* data, ChatID target, int systemID, bool isText)
+                                   const void* data, ChatID target, int systemID, bool isText)
 {
     isText = isText && data != nullptr && target.ID != ChatAddress::GROUP_CONTROL;
     line.Args = {sizeof(DecompServerSubmitChatArgs), sender.ID, target.ID, systemID, data,
                  (unsigned int)size, isText ? line.Text : nullptr, 0};
     line.Text[0] = L'\0';
-    bool const before = HasHook(DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_BEFORE);
+    const bool before = HasHook(DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_BEFORE);
     if (!before && !HasHook(DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_AFTER))
         return false;
     if (isText)
@@ -283,7 +283,7 @@ bool ServerPluginsSubmitChatBefore(ServerPluginsChatLine& line, ChatID sender, u
         CBinaryRDLReader reader;
         unsigned int ignored = 0;
         reader.ExtractTextFromBuffer(line.Text, sizeof(line.Text) / sizeof(line.Text[0]) - 1,
-                                     ignored, static_cast<char const*>(data), (unsigned int)size);
+                                     ignored, static_cast<const char*>(data), (unsigned int)size);
         line.Text[sizeof(line.Text) / sizeof(line.Text[0]) - 1] = L'\0';
     }
     line.Args.Skipped = before && Run(DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_BEFORE, &line.Args) ? 1 : 0;

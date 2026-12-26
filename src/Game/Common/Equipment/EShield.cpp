@@ -43,7 +43,7 @@ namespace
 
 // Retail: 0x0629cd30
 CEShieldGenerator::CEShieldGenerator(CEqObj* ownerObj, unsigned short equipID,
-                                     Archetype::CShieldGeneratorArchetype const* archObj, bool missionFlag)
+                                     const Archetype::CShieldGeneratorArchetype* archObj, bool missionFlag)
     : CAttachedEquip(EQUIP_TYPE_SHIELD_GEN, ownerObj, equipID, archObj, missionFlag)
 {
     m_LinkedShield = nullptr;
@@ -78,7 +78,7 @@ bool CEShieldGenerator::Update(float dt, unsigned flags)
     if (IsFunctioning())
     {
         bool recharging = m_LinkedShield->GetRelativeHealth() < 1.0f;
-        Archetype::CShieldGeneratorArchetype const* genArch = static_cast<Archetype::CShieldGeneratorArchetype const*>(m_Arch);
+        const Archetype::CShieldGeneratorArchetype* genArch = static_cast<const Archetype::CShieldGeneratorArchetype*>(m_Arch);
         double draw = (double)realDt * genArch->ConstantPowerDraw;
         if (recharging)
             draw += (double)realDt * genArch->RebuildPowerDraw;
@@ -138,13 +138,13 @@ CEShieldGenerator* __cdecl CEShieldGenerator::Cast(CEquip* equip)
     return static_cast<CEShieldGenerator*>(equip);
 }
 
-CEShieldGenerator const* __cdecl CEShieldGenerator::Cast(CEquip const* equip)
+const CEShieldGenerator* __cdecl CEShieldGenerator::Cast(const CEquip* equip)
 {
     return Cast(const_cast<CEquip*>(equip));
 }
 
 // Retail: 0x0629bd70
-CEShield::CEShield(CEqObj* ownerObj, unsigned short equipID, Archetype::CShieldArchetype const* archObj,
+CEShield::CEShield(CEqObj* ownerObj, unsigned short equipID, const Archetype::CShieldArchetype* archObj,
                    bool missionFlag)
     : CAttachedEquip(EQUIP_TYPE_SHIELD, ownerObj, equipID, archObj, missionFlag)
 {
@@ -290,7 +290,7 @@ float CEShield::GetHitPoints() const
 // The physics needs to know that this part is a shield. Its radius becomes the extent of the
 // instance.
 // Retail: 0x0629c470
-bool CEShield::Connect(char const* hpName)
+bool CEShield::Connect(const char* hpName)
 {
     if (!CAttachedEquip::Connect(hpName))
         return false;
@@ -305,11 +305,11 @@ bool CEShield::Connect(char const* hpName)
         PhySys::SetCollisionStatePhantom(m_IntruderChecker->GetPhantom(), !m_Online);
     }
 
-    long const root = GetAttachment()->GetRootIndex();
-    CObject const* radiusOwner = GetAttachment()->GetPhysicsOwner();
+    const long root = GetAttachment()->GetRootIndex();
+    const CObject* radiusOwner = GetAttachment()->GetPhysicsOwner();
     Vector worldCenter;
-    float const radius = radiusOwner->GetPhysicalRadiusR(worldCenter);
-    Transform const* instXform = DALib::g_Engine->GetInstanceTransform(root);
+    const float radius = radiusOwner->GetPhysicalRadiusR(worldCenter);
+    const Transform* instXform = DALib::g_Engine->GetInstanceTransform(root);
     Vector localCenter = InverseTransformPoint(*instXform, worldCenter);
     DALib::g_Engine->SetInstanceExtent(root, INSTANCE_EXTENT_SELF, radius, &localCenter);
 
@@ -360,7 +360,7 @@ void CEShieldIntruderChecker::Deleted(CObject* obj)
 }
 
 // Retail: 0x0629cb70
-void CEShieldIntruderChecker::Attach(CEShield const* shield)
+void CEShieldIntruderChecker::Attach(const CEShield* shield)
 {
     if (m_Phantom != nullptr)
     {
@@ -378,7 +378,7 @@ void CEShieldIntruderChecker::Attach(CEShield const* shield)
     parms.PhysicalUnmoveable = 0;
     parms.Position = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(parms.Orientation);
-    char const* group = PhySys::GetCollisionGroup(body);
+    const char* group = PhySys::GetCollisionGroup(body);
     unsigned byte = 0;
     do
     {
@@ -391,7 +391,7 @@ void CEShieldIntruderChecker::Attach(CEShield const* shield)
 
     NameKey name;
     DALib::g_Engine->GetInstanceName(&name, shield->GetRootIndex());
-    PhyArch::Part const* part = shield->EquipArch()->GetPhyPart(name.CRC);
+    const PhyArch::Part* part = shield->EquipArch()->GetPhyPart(name.CRC);
     if (part != nullptr)
     {
         PhySys::CreatePhantom(parms, *part, m_Phantom);
@@ -424,7 +424,7 @@ void CEShield::AddGen(CEShieldGenerator* gen)
         m_DominantGenArch = genArch;
 
     // The average is rounded to float once.
-    int const existingCount = (int)m_Gens.size();
+    const int existingCount = (int)m_Gens.size();
     m_OfflineThreshold = (float)(((double)existingCount * (double)m_OfflineThreshold +
                                 (double)genArch->OfflineThreshold) /
                                (double)(existingCount + 1));
@@ -442,9 +442,9 @@ void CEShield::AddGen(CEShieldGenerator* gen)
 
 // Everything is calculated again from the generators that are left.
 // Retail: 0x0629c820
-void CEShield::RemGen(CEShieldGenerator const* gen)
+void CEShield::RemGen(const CEShieldGenerator* gen)
 {
-    Archetype::CShieldGeneratorArchetype const* oldDominantGenArch = m_DominantGenArch;
+    const Archetype::CShieldGeneratorArchetype* oldDominantGenArch = m_DominantGenArch;
 
     m_DominantGenArch = nullptr;
     m_OfflineThreshold = 0.0f;
@@ -474,7 +474,7 @@ void CEShield::RemGen(CEShieldGenerator const* gen)
         Notify(INotify::SHIELD_GENERATOR_SET_CHANGED, nullptr);
     }
 
-    unsigned const remainingCount = (unsigned)m_Gens.size();
+    const unsigned remainingCount = (unsigned)m_Gens.size();
     if (remainingCount != 0)
         m_OfflineThreshold = (float)((double)m_OfflineThreshold / (double)remainingCount);
 
@@ -491,7 +491,7 @@ CEShield* __cdecl CEShield::Cast(CEquip* equip)
     return static_cast<CEShield*>(equip);
 }
 
-CEShield const* __cdecl CEShield::Cast(CEquip const* equip)
+const CEShield* __cdecl CEShield::Cast(const CEquip* equip)
 {
     return Cast(const_cast<CEquip*>(equip));
 }
@@ -515,19 +515,19 @@ float CEShield::GetOfflineRebuildTime() const
 }
 
 // Retail: 0x0629ba60
-Archetype::CShieldGeneratorArchetype const* CEShield::ShieldGenArch() const
+const Archetype::CShieldGeneratorArchetype* CEShield::ShieldGenArch() const
 {
     return m_DominantGenArch;
 }
 
 // Retail: 0x0629c9b0
-double CEShield::GetWeaponModifier(IDString const& weaponType) const
+double CEShield::GetWeaponModifier(const IDString& weaponType) const
 {
     float sum = 0.0f;
-    unsigned const count = (unsigned)m_Gens.size();
-    for (CEShieldGenerator const* gen : m_Gens)
+    const unsigned count = (unsigned)m_Gens.size();
+    for (const CEShieldGenerator* gen : m_Gens)
     {
-        Archetype::CShieldGeneratorArchetype const* genArch = gen->ShieldGenArch();
+        const Archetype::CShieldGeneratorArchetype* genArch = gen->ShieldGenArch();
         sum = WeaponModDBGetShieldMod(weaponType.ID, genArch->ShieldType.ID) + sum;
     }
     if (count == 0)
@@ -536,15 +536,15 @@ double CEShield::GetWeaponModifier(IDString const& weaponType) const
 }
 
 // Retail: 0x0629fb90
-Archetype::CShieldGeneratorArchetype const* CEShieldGenerator::ShieldGenArch() const
+const Archetype::CShieldGeneratorArchetype* CEShieldGenerator::ShieldGenArch() const
 {
-    return static_cast<Archetype::CShieldGeneratorArchetype const*>(m_Arch);
+    return static_cast<const Archetype::CShieldGeneratorArchetype*>(m_Arch);
 }
 
 // Retail: 0x0629fb90
-Archetype::CShieldArchetype const* CEShield::ShieldArch() const
+const Archetype::CShieldArchetype* CEShield::ShieldArch() const
 {
-    return static_cast<Archetype::CShieldArchetype const*>(m_Arch);
+    return static_cast<const Archetype::CShieldArchetype*>(m_Arch);
 }
 
 // Retail: 0x0629ba00

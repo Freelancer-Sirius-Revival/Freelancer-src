@@ -116,7 +116,7 @@ namespace
         }
     }
 
-    unsigned int FinalizeStaticID(FlidCRCState const* state)
+    unsigned int FinalizeStaticID(const FlidCRCState* state)
     {
         unsigned int width32 = state->RegisterWidth;
         unsigned int crcWidth = state->CRCWidth;
@@ -213,7 +213,7 @@ int FLIDMaker::Initialize()
 
 // Only the first 255 characters count, without case.
 // Retail: 0x0630d1f0
-unsigned int FLIDMaker::CreateStaticID(char const* name)
+unsigned int FLIDMaker::CreateStaticID(const char* name)
 {
     if (m_CRCState == nullptr)
         Initialize();
@@ -233,7 +233,7 @@ unsigned int FLIDMaker::CreateStaticID(char const* name)
     m_CRCState->RunningCRC = 0;
 
     unsigned int remain = length;
-    char const* ptr = local;
+    const char* ptr = local;
     while (remain > 0)
     {
         m_CRCState->UpdateCRC((unsigned char)*ptr);
@@ -252,7 +252,7 @@ unsigned int FLIDMaker::AllocateObjectID()
     return id & ID_VALUE_MASK;
 }
 
-unsigned int __cdecl CreateID(char const* name)
+unsigned int __cdecl CreateID(const char* name)
 {
     FLIDMaker* maker = FLIDMaker::GetInstance();
     if (maker == nullptr)
@@ -272,31 +272,31 @@ namespace
     std::map<unsigned int, std::string> s_Nicknames;
 }
 
-unsigned int __cdecl CreateNicknameID(char const* name)
+unsigned int __cdecl CreateNicknameID(const char* name)
 {
-    unsigned int const id = CreateID(name);
+    const unsigned int id = CreateID(name);
     if (id == 0 || !name || !*name)
         return id;
 
     std::lock_guard<std::mutex> guard(s_NicknameLock);
-    auto const entry = s_Nicknames.try_emplace(id, name);
+    const auto entry = s_Nicknames.try_emplace(id, name);
     if (!entry.second && _stricmp(entry.first->second.c_str(), name) != 0)
         entry.first->second.clear();
     return id;
 }
 
-char const* __cdecl FormatLogID(unsigned int id, bool hex)
+const char* __cdecl FormatLogID(unsigned int id, bool hex)
 {
     // One message can name several objects. The copy is made under the lock, because another thread
     // can add names.
     static thread_local char slots[LOG_ID_TEXT_SLOTS][128];
     static thread_local unsigned int next;
     char* const text = slots[next++ % LOG_ID_TEXT_SLOTS];
-    int const length = snprintf(text, sizeof(slots[0]), hex ? "0x%x" : "%u", id);
+    const int length = snprintf(text, sizeof(slots[0]), hex ? "0x%x" : "%u", id);
     if ((id & FLIDMaker::STATIC_ID_FLAG) != 0)
     {
         std::lock_guard<std::mutex> guard(s_NicknameLock);
-        auto const found = s_Nicknames.find(id);
+        const auto found = s_Nicknames.find(id);
         if (found != s_Nicknames.end() && !found->second.empty())
             snprintf(text + length, sizeof(slots[0]) - length, " (%.110s)", found->second.c_str());
     }
@@ -313,7 +313,7 @@ bool IDString::IsEmpty() const
     return ID == 0;
 }
 
-char const* IDString::GetString() const
+const char* IDString::GetString() const
 {
     unsigned int slotOffset = (s_IDStringHexSlot & (ID_STRING_HEX_SLOTS - 1)) * ID_STRING_HEX_SLOT_BYTES;
     s_IDStringHexSlot += 1;
@@ -343,7 +343,7 @@ void CharacterID::Invalidate()
 }
 
 // Retail: 0x0632e720
-CharacterID const& CharacterID::operator=(CharacterID const& other)
+const CharacterID& CharacterID::operator=(const CharacterID& other)
 {
     strcpy(Buffer, other.Buffer);
     return *this;
@@ -351,25 +351,25 @@ CharacterID const& CharacterID::operator=(CharacterID const& other)
 
 // Without case.
 // Retail: 0x0632e740
-bool operator<(CharacterID const& lhs, CharacterID const& rhs)
+bool operator<(const CharacterID& lhs, const CharacterID& rhs)
 {
     return CallDacomStricmp(lhs.Buffer, rhs.Buffer) < 0;
 }
 
 // Retail: 0x0632e760
-bool operator==(CharacterID const& lhs, CharacterID const& rhs)
+bool operator==(const CharacterID& lhs, const CharacterID& rhs)
 {
     return CallDacomStricmp(lhs.Buffer, rhs.Buffer) == 0;
 }
 
 // Retail: 0x0632e780
-bool operator!=(CharacterID const& lhs, CharacterID const& rhs)
+bool operator!=(const CharacterID& lhs, const CharacterID& rhs)
 {
     return CallDacomStricmp(lhs.Buffer, rhs.Buffer) != 0;
 }
 
 // Retail: 0x062662d0
-unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name)
+unsigned int __cdecl MakeLocationID(unsigned int baseID, const char* name)
 {
     char local[0x100];
     _snprintf(local, sizeof(local), "%X_%s", baseID, name);
@@ -378,7 +378,7 @@ unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name)
 }
 
 // Retail: 0x0630e510
-unsigned short __cdecl MakeID(char const* name)
+unsigned short __cdecl MakeID(const char* name)
 {
     InitMakeIDTable();
 
@@ -395,7 +395,7 @@ unsigned short __cdecl MakeID(char const* name)
     unsigned short crc = MAKE_ID_CRC_START;
 
     unsigned int remain = length;
-    char const* ptr = local;
+    const char* ptr = local;
     while (remain > 0)
     {
         unsigned int index = (crc & 0xFFu) ^ (unsigned char)*ptr;

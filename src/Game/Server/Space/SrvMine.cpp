@@ -64,7 +64,7 @@ bool CSrvMine::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x06d02cb0
-bool CSrvMine::Find(unsigned int const& id)
+bool CSrvMine::Find(const unsigned int& id)
 {
     (void)id;
     return false;
@@ -75,8 +75,8 @@ bool CSrvMine::Find(unsigned int const& id)
 // Retail: 0x06cf3560
 void CSrvMine::Arm()
 {
-    Archetype::CMineArchetype const* const arch =
-        static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
+    const Archetype::CMineArchetype* const arch =
+        static_cast<const Archetype::CMineArchetype*>(m_Object->GetArchetype());
     float radius;
     if (arch->SeekDist > 0.0f)
     {
@@ -137,17 +137,17 @@ bool CSrvMine::Update(float dt)
                                                  m_Target);
             if (closest != nullptr)
             {
-                Archetype::CMineArchetype const* const arch =
-                    static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
-                float const detonationSq = (float)(
+                const Archetype::CMineArchetype* const arch =
+                    static_cast<const Archetype::CMineArchetype*>(m_Object->GetArchetype());
+                const float detonationSq = (float)(
                     (double)arch->DetonationDist *
                     (double)arch->DetonationDist);
 
-                Vector const& pos = GetPosition();
-                double const dx = (double)m_Target.x - (double)pos.x;
-                double const dy = (double)m_Target.y - (double)pos.y;
-                double const dz = (double)m_Target.z - (double)pos.z;
-                double const distSq = (dz * dz + dx * dx) + dy * dy;
+                const Vector& pos = GetPosition();
+                const double dx = (double)m_Target.x - (double)pos.x;
+                const double dy = (double)m_Target.y - (double)pos.y;
+                const double dz = (double)m_Target.z - (double)pos.z;
+                const double distSq = (dz * dz + dx * dx) + dy * dy;
                 if (distSq < (double)detonationSq)
                 {
                     Destroy(DESTROY_FUSE, closest->GetID());
@@ -189,12 +189,12 @@ bool CSrvMine::Destroy(DestroyType kind, unsigned int objID)
 // Retail: 0x06cf3990
 void CSrvMine::Added(CObject* obj)
 {
-    Archetype::CMineArchetype const* const arch =
-        static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
+    const Archetype::CMineArchetype* const arch =
+        static_cast<const Archetype::CMineArchetype*>(m_Object->GetArchetype());
     if (arch->SeekDist > 0.0f)
     {
         // A seeking mine counts the objects inside.
-        CObject const* const root = GetRoot(obj);
+        const CObject* const root = GetRoot(obj);
         if (root != nullptr && IsObjectClass(root, CObject::CLASS_SIMPLE))
             ++m_IntruderCount;
         return;
@@ -204,9 +204,9 @@ void CSrvMine::Added(CObject* obj)
     CObject* const root = GetRoot(obj);
     if (root == nullptr || !IsObjectClass(root, CObject::CLASS_SIMPLE))
         return;
-    CSimple const* const toucher = static_cast<CSimple*>(root);
+    const CSimple* const toucher = static_cast<CSimple*>(root);
 
-    CMine const* const cm = Cmine();
+    const CMine* const cm = Cmine();
     if (toucher->GetID() == cm->GetOwner() && cm->IsOwnerSafe())
         return;
 
@@ -217,11 +217,11 @@ void CSrvMine::Added(CObject* obj)
 // Retail: 0x06cf3a50
 void CSrvMine::Deleted(CObject* obj)
 {
-    Archetype::CMineArchetype const* const arch =
-        static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
+    const Archetype::CMineArchetype* const arch =
+        static_cast<const Archetype::CMineArchetype*>(m_Object->GetArchetype());
     if (arch->SeekDist <= 0.0f)
         return;
-    CObject const* const root = GetRoot(obj);
+    const CObject* const root = GetRoot(obj);
     if (root != nullptr && IsObjectClass(root, CObject::CLASS_SIMPLE))
         --m_IntruderCount;
 }
@@ -235,29 +235,29 @@ void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
     if (!m_Seeking)
         return;
 
-    Vector const velocity = GetVelocity();
-    Vector const& pos = GetPosition();
+    const Vector velocity = GetVelocity();
+    const Vector& pos = GetPosition();
     Vector dir;
     dir.z = (float)((double)m_Target.z - (double)pos.z);
     dir.y = (float)((double)m_Target.y - (double)pos.y);
     dir.x = (float)((double)m_Target.x - (double)pos.x);
 
-    double const lengthSq = ((double)dir.z * (double)dir.z +
+    const double lengthSq = ((double)dir.z * (double)dir.z +
                              (double)dir.y * (double)dir.y) +
                             (double)dir.x * (double)dir.x;
-    double const inverse = 1.0 / std::sqrt(lengthSq);
+    const double inverse = 1.0 / std::sqrt(lengthSq);
     dir.x = (float)((double)dir.x * inverse);
     dir.y = (float)((double)dir.y * inverse);
     dir.z = (float)((double)dir.z * inverse);
 
-    float const speed = (float)(
+    const float speed = (float)(
         ((double)dir.z * (double)velocity.z +
          (double)velocity.y * (double)dir.y) +
         (double)velocity.x * (double)dir.x);
 
-    Archetype::CMineArchetype const* const arch =
-        static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
-    double const missing = (double)arch->TopSpeed - (double)speed;
+    const Archetype::CMineArchetype* const arch =
+        static_cast<const Archetype::CMineArchetype*>(m_Object->GetArchetype());
+    const double missing = (double)arch->TopSpeed - (double)speed;
     float delta = (float)missing;
     // Also true for NaN, from a mine at the position of its target.
     if (!(missing > 0.0))
@@ -266,21 +266,21 @@ void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
     if (arch->TopSpeed <= delta)
         delta = arch->TopSpeed;
 
-    float const dt = eventSim->delta_time;
+    const float dt = eventSim->delta_time;
     if (arch->Acceleration != UNLIMITED_ACCELERATION)
     {
-        double const cap = (double)arch->Acceleration * (double)dt;
+        const double cap = (double)arch->Acceleration * (double)dt;
         if ((double)delta > cap)
             delta = (float)cap;
     }
 
     // makes up for the drag
-    double const dragDt = ((double)arch->LinearDrag / (double)arch->Mass) *
+    const double dragDt = ((double)arch->LinearDrag / (double)arch->Mass) *
                           (double)dt;
-    double const k = ((double)delta + (double)speed) * dragDt +
+    const double k = ((double)delta + (double)speed) * dragDt +
                      (double)delta;
 
-    IVP_Real_Object const* const body = static_cast<IVP_Real_Object*>(m_Object->BodyPtr);
+    const IVP_Real_Object* const body = static_cast<IVP_Real_Object*>(m_Object->BodyPtr);
     Vector& coreSpeed = body->core->Speed;
     coreSpeed.x = (float)((double)dir.x * k + (double)coreSpeed.x);
     coreSpeed.y = (float)((double)dir.y * k + (double)coreSpeed.y);
@@ -289,7 +289,7 @@ void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
 
 // Any hit destroys the mine.
 // Retail: 0x06cf4230
-void CSrvMine::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
+void CSrvMine::DamageSubObj(const SubObjDamage& hit, DamageList& damage)
 {
     (void)hit;
     damage.Destroyed = true;
@@ -297,7 +297,7 @@ void CSrvMine::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 
 // Munitions that seek destroy the mine at once.
 // Retail: 0x06cf4240
-void CSrvMine::MunitionHit(MunitionImpact const& hit, DamageList& damage)
+void CSrvMine::MunitionHit(const MunitionImpact& hit, DamageList& damage)
 {
     if (hit.Munition->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
     {

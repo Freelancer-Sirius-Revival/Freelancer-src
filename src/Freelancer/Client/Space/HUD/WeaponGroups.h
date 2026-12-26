@@ -14,10 +14,10 @@ struct CObject;
 struct IObjRW;
 
 // Ids are 0 to 5.
-int const WEAPON_GROUP_COUNT = 6;
-int const NO_WEAPON_GROUP_INDEX = -1;
+const int WEAPON_GROUP_COUNT = 6;
+const int NO_WEAPON_GROUP_INDEX = -1;
 // Weapons are chosen one by one.
-int const NO_CURRENT_WEAPON_GROUP = -1;
+const int NO_CURRENT_WEAPON_GROUP = -1;
 
 struct WeaponGroup
 {
@@ -31,13 +31,13 @@ public:
     WeaponGroups();
     ~WeaponGroups();
 
-    void SetShip(IObjRW const* newShip);
+    void SetShip(const IObjRW* newShip);
 
     // NO_WEAPON_GROUP_INDEX when there is none.
     int FindGroupIndex(int id) const;
 
     // A bit for each group with this hardpoint.
-    unsigned GetGroupMask(char const* hardpoint) const;
+    unsigned GetGroupMask(const char* hardpoint) const;
 
     // The group gets the active weapons of the ship. Also sent to the server.
     void StoreActive(int id);
@@ -50,7 +50,7 @@ public:
 
     void SendToServer();
 
-    void ReadFromServer(char const* data, int size);
+    void ReadFromServer(const char* data, int size);
 
     int GetCurrent() const;
     void SetCurrent(int group);
@@ -59,10 +59,10 @@ public:
 
     // Nothing happens when the group does not exist or already has the hardpoint. Also sent to
     // the server.
-    void AddHardpoint(int id, char const* hardpoint);
+    void AddHardpoint(int id, const char* hardpoint);
 
     // Also sent to the server.
-    void RemoveHardpoint(char const* hardpoint);
+    void RemoveHardpoint(const char* hardpoint);
 
 private:
     BaseWatcher m_Ship;
@@ -77,8 +77,8 @@ private:
 
     WeaponGroup* FindOrAddGroup(int id);
 
-    WeaponGroups(WeaponGroups const&) = delete;
-    WeaponGroups& operator=(WeaponGroups const&) = delete;
+    WeaponGroups(const WeaponGroups&) = delete;
+    WeaponGroups& operator=(const WeaponGroups&) = delete;
 };
 
 extern WeaponGroups g_WeaponGroups;

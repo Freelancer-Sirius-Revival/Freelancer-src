@@ -54,9 +54,9 @@ namespace
 
     // Whether host is the player's ship, checked by id (CB-175): while the ship is created,
     // which is when its lights are activated, GetPlayerObjRW does not answer it yet.
-    bool IsPlayerShipHost(IObjRW const* host)
+    bool IsPlayerShipHost(const IObjRW* host)
     {
-        unsigned const hostID = host->GetID();
+        const unsigned hostID = host->GetID();
         return hostID != 0 && hostID == GetPlayerCharacterID();
     }
 
@@ -90,11 +90,11 @@ bool CCliEquipLight::Init(Archetype::ICliObj* companion)
     m_Companion = companion;
     m_BlinkRate = 0.0f;
     m_BlinkDuty = 1.0f;
-    Archetype::CCliEQLightArchetype const* const view =
-        static_cast<Archetype::CCliEQLightArchetype const*>(m_Companion);
+    const Archetype::CCliEQLightArchetype* const view =
+        static_cast<const Archetype::CCliEQLightArchetype*>(m_Companion);
 
     // 10% shorter to 10% longer than avg_delay.
-    float const period =
+    const float period =
         ((float)rand() * RAND_UNIT * BLINK_JITTER_SCALE + BLINK_JITTER_BASE) * view->AvgDelay;
     if (period > 0.0f)
     {
@@ -106,7 +106,7 @@ bool CCliEquipLight::Init(Archetype::ICliObj* companion)
     m_BlinkPhase = (float)rand() * RAND_UNIT;
 
     // Without the shape there is no flare.
-    TexShape const* const shine = g_EffectShapeDB.Find("shine");
+    const TexShape* const shine = g_EffectShapeDB.Find("shine");
     m_HasShine = shine != nullptr;
     if (m_HasShine)
         DALib::g_TextureLib->GetTextureFrame(shine->Texture, 0, &m_TexFrame);
@@ -163,13 +163,13 @@ bool CCliEquipLight::DrawFlare(CSpaceCamera* cam)
     GetWorldTransform(&world);
     ScreenQuadBeginBatchFrame(&m_TexFrame, SCREEN_QUAD_BLEND_ONE_ONE, true);
 
-    Archetype::CCliEQLightArchetype const* const view =
-        static_cast<Archetype::CCliEQLightArchetype const*>(m_Companion);
+    const Archetype::CCliEQLightArchetype* const view =
+        static_cast<const Archetype::CCliEQLightArchetype*>(m_Companion);
     float fade = s_FlareGlowScale;
     if (view->FlareConeCos[0] > view->FlareConeCos[1])
     {
-        Vector const direction = Normalize(world.translation - *AsCamera(cam)->GetPosition());
-        float const cosAngle = Dot(direction, GetMatrixColumn(world.rotation, 2));
+        const Vector direction = Normalize(world.translation - *AsCamera(cam)->GetPosition());
+        const float cosAngle = Dot(direction, GetMatrixColumn(world.rotation, 2));
 
         // Between the two cosines the flare fades.
         if (cosAngle < view->FlareConeCos[1])
@@ -183,8 +183,8 @@ bool CCliEquipLight::DrawFlare(CSpaceCamera* cam)
         }
     }
 
-    ColorRGB const glow = view->GlowColor * (m_BlinkBrightness * fade);
-    ColorRGB const bulb = view->MinColor * (1.0f - m_BlinkBrightness) +
+    const ColorRGB glow = view->GlowColor * (m_BlinkBrightness * fade);
+    const ColorRGB bulb = view->MinColor * (1.0f - m_BlinkBrightness) +
                           view->Color * m_BlinkBrightness;
     ScreenQuadEnqueueFlare(AsCamera(cam), &world.translation, &bulb, &glow, view->BulbSize,
                            view->GlowSize);
@@ -198,8 +198,8 @@ float CCliEquipLight::GetWorldPos(Vector* out)
     Transform world;
     GetWorldTransform(&world);
     *out = world.translation;
-    Archetype::CCliEQLightArchetype const* const view =
-        static_cast<Archetype::CCliEQLightArchetype const*>(m_Companion);
+    const Archetype::CCliEQLightArchetype* const view =
+        static_cast<const Archetype::CCliEQLightArchetype*>(m_Companion);
     if (view->BulbSize < view->GlowSize)
         return view->GlowSize;
     return view->BulbSize;
@@ -215,7 +215,7 @@ bool CCliEquipLight::IsAlive() const
 // Retail: 0x004fdcf0
 bool CCliEquipLight::UpdateVisibility(float /*Dt*/, CSpaceCamera* /*Cam*/)
 {
-    unsigned char const flags = EffectFlags;
+    const unsigned char flags = EffectFlags;
     EffectFlags = (unsigned char)(flags & ~EFFECT_FLAG_LIVE);
     return (flags & EFFECT_FLAG_LIVE) != 0;
 }
@@ -237,7 +237,7 @@ bool CCliEquipLight::TickDraw(float dt, CSpaceCamera* cam)
     }
 
     // Rises to 1 and falls back to 0.
-    float const wave = BLINK_PEAK / m_BlinkDuty * m_BlinkPhase;
+    const float wave = BLINK_PEAK / m_BlinkDuty * m_BlinkPhase;
     m_BlinkBrightness = wave > 1.0f ? BLINK_PEAK - wave : wave;
     return true;
 }
@@ -301,11 +301,11 @@ void CCliLightEquipFX::Notify(Event code, void* /*param*/)
 bool CCliLightEquipFX::Activate()
 {
     // The player's ship is compared by its id (CB-175).
-    bool const playerShip = IsPlayerShipHost(static_cast<IObjRW*>(m_Host));
-    bool const lightSource = s_LightSourcesOnEveryShip || playerShip;
+    const bool playerShip = IsPlayerShipHost(static_cast<IObjRW*>(m_Host));
+    const bool lightSource = s_LightSourcesOnEveryShip || playerShip;
     CCliEquipLight* const light = new CCliEquipLight(lightSource);
 
-    CExternalEquip const* const external = static_cast<CExternalEquip const*>(m_Equip);
+    const CExternalEquip* const external = static_cast<const CExternalEquip*>(m_Equip);
     HardpointInfo hardpoint;
     if (!external->GetHardPointInfo(hardpoint))
     {
@@ -317,11 +317,11 @@ bool CCliLightEquipFX::Activate()
     Transform local;
     local.rotation = hardpoint.Orient;
     local.translation = hardpoint.Position;
-    long const part = external->GetParentConnector(false);
+    const long part = external->GetParentConnector(false);
     light->Attach(m_Host, (int)part, &local);
 
     Archetype::ICliObj* const lightArch = (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr;
-    bool const ok = light->Init(lightArch);
+    const bool ok = light->Init(lightArch);
     if (ok)
     {
         m_Companion.Clear();

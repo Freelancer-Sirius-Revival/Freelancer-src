@@ -14,7 +14,7 @@
 struct CGameLight;
 
 // The lights that are on.
-std::list<CGameLight*> const& GetGameLights();
+const std::list<CGameLight*>& GetGameLights();
 
 // The animations of fx\lightanim.ini ([LightAnim]).
 namespace Light
@@ -52,7 +52,7 @@ inline void OwnerListDeleteData<Light::CAnimationArch>(Light::CAnimationArch* da
 }
 
 // Adds the animations of the file.
-void LightAnimationLoad(char const* path);
+void LightAnimationLoad(const char* path);
 void LightAnimationFreeAll();
 
 struct CGameLight;
@@ -90,7 +90,7 @@ struct CGameLight : CEngineLight
     static void* operator new(size_t size) noexcept;
     static void operator delete(void* memory);
 
-    static CGameLight* CreatePoint(Vector const* pos3, unsigned char const rgb[3], float range);
+    static CGameLight* CreatePoint(const Vector* pos3, const unsigned char rgb[3], float range);
 
     // End all animations. Lights that only their animation or the list kept are deleted; the others
     // stay on.
@@ -103,11 +103,11 @@ struct CGameLight : CEngineLight
     // stop following it, and are switched off.
     static void DetachInstance(long instance);
 
-    GameLightAnimSlot const& GetAnim() const { return m_Anim; }
+    const GameLightAnimSlot& GetAnim() const { return m_Anim; }
     static const unsigned NO_ENGINE_INSTANCE = 0xffffffff;
 
     unsigned GetEngineIndex() const { return m_EngineIndex; }
-    void SetLocalXform(Transform const& value) { m_LocalXform = value; }
+    void SetLocalXform(const Transform& value) { m_LocalXform = value; }
 
 private:
     std::list<CGameLight*>::iterator m_ListPlace; // in the list of the lights that are on
@@ -137,14 +137,14 @@ public:
     void AnimDetach();
 
     // The velocity in units per second.
-    void SetFreeMotionOffset(float const* offset);
+    void SetFreeMotionOffset(const float* offset);
 
     // Let the light follow an instance, at this place relative to it.
-    void AttachLocalXform(int engineIndex, Transform const* localXform);
+    void AttachLocalXform(int engineIndex, const Transform* localXform);
 };
 
 // Null when there is no such animation.
-Light::CAnimationArch* GameLightFindAnimByName(char const* name);
+Light::CAnimationArch* GameLightFindAnimByName(const char* name);
 
 
 // Move and animate all lights that are on.

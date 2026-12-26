@@ -45,7 +45,7 @@ void Win3DColor3Ubv(const unsigned char* rgb);
 
 void Win3DColor4Ub(unsigned char r, unsigned char g, unsigned char b, unsigned char a);
 
-void Win3DColor4Ubv(ColorRGBA8 const& colour);
+void Win3DColor4Ubv(const ColorRGBA8& colour);
 
 void Win3DTexCoord2f(float u, float v);
 
@@ -62,7 +62,7 @@ enum Win3DClearBits
 void ClearWin3DBuffers(unsigned int bits);
 
 // Clears the colour buffer to R, G, B, A bytes and also the depth buffer.
-void ClearWin3DBuffersToColor(unsigned char const* rgba);
+void ClearWin3DBuffersToColor(const unsigned char* rgba);
 
 void Win3DEnd();
 
@@ -104,7 +104,7 @@ void Win3DSetDepthWrite(bool enabled);
 
 // Without a camera the viewport is the whole surface. The file and line are not used.
 struct ICamera;
-void Win3DSetViewport(ICamera const* cam, const char* sourceFile, int sourceLine);
+void Win3DSetViewport(const ICamera* cam, const char* sourceFile, int sourceLine);
 
 enum Win3DQuery
 {
@@ -131,7 +131,7 @@ void Win3DSetOrtho2D();
 // fovDeg in degrees. Does not change the modelview.
 void Win3DSetPerspective(float fovDeg, float aspect, float nearPlane, float farPlane);
 
-void Win3DApplyCameraPerspective(ICamera const* camera);
+void Win3DApplyCameraPerspective(const ICamera* camera);
 
 // Sets the camera's projection and its view.
 void Win3DApplyCamera(ICamera* camera);
@@ -153,7 +153,7 @@ void Win3DIdentityRotation3X3(Matrix* out);
 
 // camera may be null; then xform is the modelview, with the shear of a shifted widescreen HUD
 // window.
-void Win3DBindModelview(ICamera* camera, Transform const* xform);
+void Win3DBindModelview(ICamera* camera, const Transform* xform);
 
 // Writes cols * rows points of three floats: rings from pole to pole.
 void Win3DBuildSpherePoints(float* outPoints, float radius, int cols, int rows);
@@ -162,11 +162,11 @@ void Win3DBuildSpherePoints(float* outPoints, float radius, int cols, int rows);
 void Win3DDrawSphereGrid(const float* points, int cols, int rows);
 
 // cols * rows must not exceed 0x400.
-void Win3DDrawWireSphere(ICamera* camera, Transform const* xform, float radius, int cols, int rows);
+void Win3DDrawWireSphere(ICamera* camera, const Transform* xform, float radius, int cols, int rows);
 
 // out may be one of the inputs.
-void Win3DVec3Add(Vector* out, Vector const* a, Vector const* b);
-void Win3DVec3Sub(Vector* out, Vector const* a, Vector const* b);
+void Win3DVec3Add(Vector* out, const Vector* a, const Vector* b);
+void Win3DVec3Sub(Vector* out, const Vector* a, const Vector* b);
 
 struct Win3DFuzzyLine
 {
@@ -186,7 +186,7 @@ struct Win3DFuzzyLine
 
 // Draws a line with random offsets in segments of about Width: a line strip, or with a texture one
 // additive quad per segment that faces the eye. A curved line goes to Win3DDrawFuzzyArc.
-void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line);
+void Win3DDrawFuzzyLine(const Win3DFuzzyLine* line);
 
 // Draws the arc about Control from Start to End in the same way.
-void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line);
+void Win3DDrawFuzzyArc(const Win3DFuzzyLine* line);

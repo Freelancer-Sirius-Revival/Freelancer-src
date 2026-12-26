@@ -124,13 +124,13 @@ namespace
 
     const wchar_t* LockRdlResource(HMODULE module, unsigned int lowID, unsigned int& outCount)
     {
-        HRSRC const info = FindResourceExA(module, RT_HTML, MAKEINTRESOURCEA(lowID),
+        const HRSRC info = FindResourceExA(module, RT_HTML, MAKEINTRESOURCEA(lowID),
                                            IDS_RESOURCE_LANGUAGE);
         if (info == nullptr)
             return nullptr;
 
         const DWORD bytes = SizeofResource(module, info);
-        HGLOBAL const data = LoadResource(module, info);
+        const HGLOBAL data = LoadResource(module, info);
         if (data == nullptr)
             return nullptr;
         const wchar_t* cursor = static_cast<const wchar_t*>(LockResource(data));
@@ -152,11 +152,11 @@ namespace
         const unsigned int blockIndex = (lowID >> STRING_TABLE_BLOCK_SHIFT) + 1;
         const unsigned int entryIndex = lowID & STRING_TABLE_ENTRY_MASK;
 
-        HRSRC const info = FindResourceExA(module, RT_STRING, MAKEINTRESOURCEA(blockIndex),
+        const HRSRC info = FindResourceExA(module, RT_STRING, MAKEINTRESOURCEA(blockIndex),
                                            IDS_RESOURCE_LANGUAGE);
         if (info == nullptr)
             return nullptr;
-        HGLOBAL const data = LoadResource(module, info);
+        const HGLOBAL data = LoadResource(module, info);
         if (data == nullptr)
             return nullptr;
         const unsigned short* cursor = static_cast<const unsigned short*>(LockResource(data));
@@ -175,7 +175,7 @@ namespace
 // Retail: 0x0057da40
 bool LoadIDsIntoRdl(unsigned int ids, RenderDisplayList& rdl)
 {
-    HMODULE const module = GetIDsResourceModule(ids);
+    const HMODULE module = GetIDsResourceModule(ids);
     if (module == nullptr)
         return false;
 
@@ -230,7 +230,7 @@ void LoadStyledIDs(RenderDisplayList& rdl, unsigned short style, unsigned ids)
 {
     rdl.Clear();
     {
-        CStyleNode const node(style);
+        const CStyleNode node(style);
         rdl.Append(node);
     }
     if (LoadIDsIntoRdl(ids, rdl))
@@ -242,7 +242,7 @@ TextRenderAttributes PackTextAttributes(unsigned char bold, unsigned char italic
                                         unsigned char underline, unsigned char fontIndex,
                                         unsigned long rgb)
 {
-    unsigned char const flags = (unsigned char)(
+    const unsigned char flags = (unsigned char)(
         (bold & 1u) | ((italic & 1u) << 1) | ((underline & 1u) << 2) |
         ((fontIndex << TEXT_ATTR_FONT_SHIFT) & TEXT_ATTR_FONT_MASK));
     TextRenderAttributes attrs;

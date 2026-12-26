@@ -21,17 +21,17 @@ class IBehaviorManager;
 
 namespace
 {
-    float const FLIGHT_DISTANCE = 2000.0f;
-    float const SEARCH_RADIUS = 60.0f;
+    const float FLIGHT_DISTANCE = 2000.0f;
+    const float SEARCH_RADIUS = 60.0f;
     // The seconds after the first ship was found.
-    float const ESTIMATE_TIME = 1.0f;
-    float const PRIORITY_TIME = 12.0f;
-    float const STOP_TIME = 38.0f;
+    const float ESTIMATE_TIME = 1.0f;
+    const float PRIORITY_TIME = 12.0f;
+    const float STOP_TIME = 38.0f;
     // THRUST_EQUIP_ENGINE of Common/Equip.h.
-    int const THRUST_ENGINE = 1;
-    int const MANEUVER_COUNT = 16;
+    const int THRUST_ENGINE = 1;
+    const int MANEUVER_COUNT = 16;
     // EVAL_UNAVAILABLE of Common/IObjInspect.h.
-    int const MANEUVER_UNAVAILABLE = 2;
+    const int MANEUVER_UNAVAILABLE = 2;
 
     // The start of IDirectiveInfo (Common/IObjInspect.h).
     struct DirectiveInfo
@@ -41,18 +41,18 @@ namespace
         unsigned int BehaviorID;
     };
 
-    typedef unsigned int(__cdecl* CreateIDFn)(char const* nickname);
-    typedef int(__cdecl* FindSphereCollisionsFn)(unsigned int systemID, Vector const& center, float radius,
+    typedef unsigned int(__cdecl* CreateIDFn)(const char* nickname);
+    typedef int(__cdecl* FindSphereCollisionsFn)(unsigned int systemID, const Vector& center, float radius,
                                                  CObject** outObjects, int maxObjects);
-    typedef float(__thiscall* GetSpeedFn)(CObject const* ship, float throttle, int thrustType);
-    typedef Vector*(__thiscall* GetVelocityFn)(CObject const* object, Vector* outVelocity);
-    typedef IBehaviorManager*(__thiscall* GetBehaviorInterfaceFn)(CObject const* object);
-    typedef DirectiveInfo const*(__thiscall* GetCurrentDirectiveFn)(IBehaviorManager const* manager);
+    typedef float(__thiscall* GetSpeedFn)(const CObject* ship, float throttle, int thrustType);
+    typedef Vector*(__thiscall* GetVelocityFn)(const CObject* object, Vector* outVelocity);
+    typedef IBehaviorManager*(__thiscall* GetBehaviorInterfaceFn)(const CObject* object);
+    typedef const DirectiveInfo*(__thiscall* GetCurrentDirectiveFn)(const IBehaviorManager* manager);
     typedef int(__thiscall* EvaluateFn)(IBehaviorManager* manager, int behaviorIndex);
 
     struct Ship
     {
-        char const* Name;
+        const char* Name;
         Vector StartPosition;
         CObject* Object;
         float EstimatedSpeed;
@@ -70,7 +70,7 @@ namespace
         SHIP_COUNT
     };
 
-    DecompPluginHost const* s_Host = nullptr;
+    const DecompPluginHost* s_Host = nullptr;
     Ship s_Ships[SHIP_COUNT] = {
         {"Open", {-32900.0f, 150.0f, -26700.0f}},
         {"Zoned", {-32900.0f, 3150.0f, -26700.0f}},
@@ -89,21 +89,21 @@ namespace
     bool s_WasUnlocked = false;
 
     template <class Function>
-    Function Export(char const* module, char const* name)
+    Function Export(const char* module, const char* name)
     {
         return reinterpret_cast<Function>(GetProcAddress(GetModuleHandleA(module), name));
     }
 
-    void Log(char const* text)
+    void Log(const char* text)
     {
         s_Host->Log(s_Host->Plugin, DECOMP_LOG_NOTICE, text);
     }
 
     bool FindShips()
     {
-        FindSphereCollisionsFn const find = Export<FindSphereCollisionsFn>(
+        const FindSphereCollisionsFn find = Export<FindSphereCollisionsFn>(
             "Common.dll", "?FindSphereCollisions@PhySys@@YAHIABVVector@@MPAPAUCObject@@H@Z");
-        unsigned int const systemID = Export<CreateIDFn>("Common.dll", "?CreateID@@YAIPBD@Z")("Li01");
+        const unsigned int systemID = Export<CreateIDFn>("Common.dll", "?CreateID@@YAIPBD@Z")("Li01");
         bool foundAll = true;
         for (Ship& ship : s_Ships)
         {
@@ -115,22 +115,22 @@ namespace
         return foundAll;
     }
 
-    IBehaviorManager* Manager(Ship const& ship)
+    IBehaviorManager* Manager(const Ship& ship)
     {
         return Export<GetBehaviorInterfaceFn>(
             "Common.dll", "?GetBehaviorInterface@CEqObj@@QBEPAVIBehaviorManager@@XZ")(ship.Object);
     }
 
-    unsigned int OrderPriority(Ship const& ship)
+    unsigned int OrderPriority(const Ship& ship)
     {
-        DirectiveInfo const* const info = Export<GetCurrentDirectiveFn>(
+        const DirectiveInfo* const info = Export<GetCurrentDirectiveFn>(
             "Common.dll", "?GetCurrentDirective@IBehaviorManager@@QBEPBUIDirectiveInfo@@XZ")(Manager(ship));
         return info->Priority;
     }
 
     int CountFreeManeuvers()
     {
-        EvaluateFn const evaluate = Export<EvaluateFn>(
+        const EvaluateFn evaluate = Export<EvaluateFn>(
             "Common.dll", "?ExternalPlayerEvaluate@IBehaviorManager@@QAE?AW4EvaluateResult@@H@Z");
         int count = 0;
         for (int index = 0; index < MANEUVER_COUNT; ++index)
@@ -143,13 +143,13 @@ namespace
 
     void UpdateFlight(float deltaSeconds)
     {
-        GetVelocityFn const getVelocity = Export<GetVelocityFn>("Common.dll", "?GetVelocity@CObject@@UBE?AVVector@@XZ");
+        const GetVelocityFn getVelocity = Export<GetVelocityFn>("Common.dll", "?GetVelocity@CObject@@UBE?AVVector@@XZ");
         for (int index = SHIP_OPEN; index <= SHIP_ZONED; ++index)
         {
             Ship& ship = s_Ships[index];
             Vector velocity = {};
             getVelocity(ship.Object, &velocity);
-            float const speed =
+            const float speed =
                 sqrtf(velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z);
             ship.TopSpeed = fmaxf(ship.TopSpeed, speed);
             ship.Distance += velocity.z * deltaSeconds;
@@ -158,7 +158,7 @@ namespace
 
     void LogEstimate()
     {
-        GetSpeedFn const getSpeed =
+        const GetSpeedFn getSpeed =
             Export<GetSpeedFn>("Common.dll", "?GetSpeed@CShip@@QBEMMW4ThrustEquipType@IObject@@@Z");
         for (int index = SHIP_OPEN; index <= SHIP_ZONED; ++index)
             s_Ships[index].EstimatedSpeed = getSpeed(s_Ships[index].Object, 1.0f, THRUST_ENGINE);
@@ -170,7 +170,7 @@ namespace
     {
         for (int index = SHIP_OPEN; index <= SHIP_ZONED; ++index)
         {
-            Ship const& ship = s_Ships[index];
+            const Ship& ship = s_Ships[index];
             char text[0x100];
             sprintf_s(text, "%s: expected %.1f m/s, real %.1f m/s, stops %.1f m before the target", ship.Name,
                       ship.EstimatedSpeed, ship.TopSpeed, FLIGHT_DISTANCE - ship.Distance);
@@ -190,7 +190,7 @@ namespace
 
     void UpdateManeuvers()
     {
-        int const count = CountFreeManeuvers();
+        const int count = CountFreeManeuvers();
         if (!s_WasLocked && count < s_FreeManeuvers)
         {
             s_WasLocked = true;
@@ -222,7 +222,7 @@ namespace
             s_ShipsFound = FindShips();
             return DECOMP_CONTINUE;
         }
-        float const deltaSeconds = static_cast<DecompFrameArgs const*>(args)->DeltaSeconds;
+        const float deltaSeconds = static_cast<const DecompFrameArgs*>(args)->DeltaSeconds;
         s_Time += deltaSeconds;
         UpdateFlight(deltaSeconds);
         if (!s_EstimateLogged && s_Time >= ESTIMATE_TIME)
@@ -246,7 +246,7 @@ namespace
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(DecompPluginHost const* host)
+int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 {
     if (host->Host != DECOMP_HOST_GAME)
         return 0;

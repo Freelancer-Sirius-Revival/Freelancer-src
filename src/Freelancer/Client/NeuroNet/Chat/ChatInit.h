@@ -66,7 +66,7 @@ public:
 
     // Copies name. A name that exists is replaced, and group, rank and system of the player are
     // reset.
-    void AddChannel(ChatID id, RenderDisplayList const& name);
+    void AddChannel(ChatID id, const RenderDisplayList& name);
     void RemovePlayerChannels();
     // Null when the id is not in the table.
     RenderDisplayList* FindName(ChatID id) const;
@@ -79,8 +79,8 @@ public:
     std::map<unsigned, ChatPlayerInfo> PlayerInfo;
 
 private:
-    ChatChannelTable(ChatChannelTable const&) = delete;
-    ChatChannelTable& operator=(ChatChannelTable const&) = delete;
+    ChatChannelTable(const ChatChannelTable&) = delete;
+    ChatChannelTable& operator=(const ChatChannelTable&) = delete;
 };
 
 // False for the id of a player and for CHAT_ID_NONE.
@@ -129,8 +129,8 @@ struct ChatMessageStore
     int MaxCount;     // the index of the last message in Recent, counted from the newest
 
 private:
-    ChatMessageStore(ChatMessageStore const&) = delete;
-    ChatMessageStore& operator=(ChatMessageStore const&) = delete;
+    ChatMessageStore(const ChatMessageStore&) = delete;
+    ChatMessageStore& operator=(const ChatMessageStore&) = delete;
 };
 
 // The names that the chat has already looked up, by id.
@@ -167,10 +167,10 @@ void ChatInit();
 void ChatShutdown();
 
 // Messages of CHAT_ID_GROUP_INVITE go to the group window, all others to the history.
-void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes);
+void ChatDispatchIncoming(ChatID sender, const void* buffer, unsigned sizeBytes);
 
 // notify posts a notice.
-void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify);
+void ChatPlayerJoined(const wchar_t* name, unsigned playerID, bool notify);
 // notify posts a notice.
 void ChatPlayerLeft(unsigned playerID, bool notify);
 // Nothing happens for an unknown player.
@@ -180,8 +180,8 @@ void ChatSetPlayerSystemID(unsigned playerID, unsigned value);
 // Null for an unknown player.
 RenderDisplayList* ChatFindPlayerName(unsigned playerID);
 
-void ChatPostLostAffiliation(wchar_t const* name);
-void ChatPostNewAffiliation(wchar_t const* name);
+void ChatPostLostAffiliation(const wchar_t* name);
+void ChatPostNewAffiliation(const wchar_t* name);
 
 // Not in Freelancer 1.1: with enabled the chat also works in single player.
 void ChatSetInSinglePlayer(bool enabled);

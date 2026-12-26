@@ -32,12 +32,12 @@ struct EngineCharacterBodyDesc
 {
     // Takes the parts of the costume; an id of 0 is skipped. An id without a description gets an
     // empty path, whose load fails.
-    explicit EngineCharacterBodyDesc(Costume const& source);
+    explicit EngineCharacterBodyDesc(const Costume& source);
 
     // The body becomes the first part. With PART_CAPACITY parts nothing is added.
-    void AddPart(int typeID, char const* path);
+    void AddPart(int typeID, const char* path);
     // Does not change the number of parts.
-    void SetPart(int index, int typeID, char const* path);
+    void SetPart(int index, int typeID, const char* path);
     // The last slot is lost.
     void ShiftPartsUp();
     // Null when there are no parts or the load fails.
@@ -49,8 +49,8 @@ private:
     DeformPartDesc m_Entry[PART_CAPACITY] = {};
     EngineCharacterPartPath m_Part[PART_CAPACITY];
 
-    EngineCharacterBodyDesc(EngineCharacterBodyDesc const&) = delete;
-    EngineCharacterBodyDesc& operator=(EngineCharacterBodyDesc const&) = delete;
+    EngineCharacterBodyDesc(const EngineCharacterBodyDesc&) = delete;
+    EngineCharacterBodyDesc& operator=(const EngineCharacterBodyDesc&) = delete;
 };
 
 // An accessory and the hardpoints that hold it.
@@ -68,8 +68,8 @@ struct EngineCharacterAccessoryLink
     std::vector<Archetype::CliMaterialPathPair> MaterialPaths;
 
 private:
-    EngineCharacterAccessoryLink(EngineCharacterAccessoryLink const&) = delete;
-    EngineCharacterAccessoryLink& operator=(EngineCharacterAccessoryLink const&) = delete;
+    EngineCharacterAccessoryLink(const EngineCharacterAccessoryLink&) = delete;
+    EngineCharacterAccessoryLink& operator=(const EngineCharacterAccessoryLink&) = delete;
 };
 
 // The loaded model with its accessories and up to four running animations.
@@ -87,21 +87,21 @@ struct EngineCharacterBody
     // Advance the animations. When the last one has ended, all slots become free.
     void Advance(float dt);
     // Load the model of a costume in place of the present one. False when it cannot be loaded.
-    bool Build(Costume const& key);
+    bool Build(const Costume& key);
     // Needs a model.
     bool IsPlaybackIdle() const;
     // Start an animation of the character information. False for an empty name, when all four slots
     // are in use, or when it cannot be started.
-    bool PlayAnimation(char const* name, float startTime, float blendDuration, float speed, int flags);
+    bool PlayAnimation(const char* name, float startTime, float blendDuration, float speed, int flags);
 
     static const int PLAYBACK_SLOT_FREE = -1;
 
     void* GetDeformable() const { return m_Deformable; }
     int GetAnimID(int index) const { return m_AnimIDs[index]; }
     int& GetMutableAnimID(int index) { return m_AnimIDs[index]; }
-    FixedString<0x80> const& GetAnimName(int index) const { return m_AnimNames[index]; }
-    void SetAnimName(int index, char const* name) { m_AnimNames[index] = name; }
-    void SetRootTransform(Transform const& rootTransform) { m_RootTransform = rootTransform; }
+    const FixedString<0x80>& GetAnimName(int index) const { return m_AnimNames[index]; }
+    void SetAnimName(int index, const char* name) { m_AnimNames[index] = name; }
+    void SetRootTransform(const Transform& rootTransform) { m_RootTransform = rootTransform; }
 
 private:
     static const int ACCESSORY_HOLDER_COUNT = COSTUME_ACCESSORY_CAPACITY;
@@ -115,8 +115,8 @@ private:
     Transform m_RootTransform;          // the root bone at the start of the last animation
 
 private:
-    EngineCharacterBody(EngineCharacterBody const&) = delete;
-    EngineCharacterBody& operator=(EngineCharacterBody const&) = delete;
+    EngineCharacterBody(const EngineCharacterBody&) = delete;
+    EngineCharacterBody& operator=(const EngineCharacterBody&) = delete;
 };
 
 // The bodies by costume. They stay loaded until DeleteAll.
@@ -133,14 +133,14 @@ public:
     EngineCharacterCache();
     ~EngineCharacterCache();
 
-    EngineCharacterBody* FindOrCreate(Costume const& key);
+    EngineCharacterBody* FindOrCreate(const Costume& key);
 
     // The list stays usable.
     void DeleteAll();
 
 private:
-    EngineCharacterCache(EngineCharacterCache const&) = delete;
-    EngineCharacterCache& operator=(EngineCharacterCache const&) = delete;
+    EngineCharacterCache(const EngineCharacterCache&) = delete;
+    EngineCharacterCache& operator=(const EngineCharacterCache&) = delete;
 
     std::list<EngineCharacterCacheNode> m_Nodes;
 };

@@ -23,13 +23,13 @@ namespace Archetype
 
 struct CThornSound : CThornComponent
 {
-    CThornSound(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
+    CThornSound(const Csys& scriptFrame, GFScript* owner, const ThornEntitySnap* desc);
     ~CThornSound() override;
 
     // Finds the sound, except for a voice line, which SetSpawnTable finds.
-    void BindTemplate(char const* templateName, bool voice);
+    void BindTemplate(const char* templateName, bool voice);
     // Does nothing for null.
-    void SetSpeaker(char const* speaker);
+    void SetSpeaker(const char* speaker);
     void SetSpatial(bool spatial);
     // True when a voice line has finished and m_HoldScript is set. The script then skips the rest
     // of its event.
@@ -38,13 +38,13 @@ struct CThornSound : CThornComponent
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
-    Genresult DACOM_API StartSound(ThornSoundEventDesc const* desc, int timeMs) override;
-    Genresult DACOM_API StopSound(ThornSoundEventDesc const* desc) override;
+    Genresult DACOM_API StartSound(const ThornSoundEventDesc* desc, int timeMs) override;
+    Genresult DACOM_API StopSound(const ThornSoundEventDesc* desc) override;
     Genresult DACOM_API SetAttenuation(float attenuation) override;
     Genresult DACOM_API SetPan(float pan) override;
     Genresult DACOM_API GetAttenuation(float* outAttenuation) override;
     Genresult DACOM_API GetPan(float* outPan) override;
-    Genresult DACOM_API SetAudioProps(ThornAudio8 const* props, int mask) override;
+    Genresult DACOM_API SetAudioProps(const ThornAudio8* props, int mask) override;
     Genresult DACOM_API GetAudioProps(ThornAudio8* props, int mask) override;
 
     Genresult DACOM_API SetPosition(const Vector* position) override;
@@ -85,19 +85,19 @@ private:
     Csys m_Local;
 
     // Finds the voice line for the character actor with the voice voiceID.
-    void ResolveVoice(void const* voiceID, CCharacterObject const* actor);
+    void ResolveVoice(const void* voiceID, const CCharacterObject* actor);
 };
 
 struct CThornPlayerEngineSound : CThornComponent
 {
-    CThornPlayerEngineSound(Csys const& scriptFrame, GFScript* owner,
-                            ThornEntitySnap const* desc);
+    CThornPlayerEngineSound(const Csys& scriptFrame, GFScript* owner,
+                            const ThornEntitySnap* desc);
 
-    Genresult DACOM_API StartSound(ThornSoundEventDesc const* desc, int timeMs) override;
-    Genresult DACOM_API StopSound(ThornSoundEventDesc const* desc) override;
+    Genresult DACOM_API StartSound(const ThornSoundEventDesc* desc, int timeMs) override;
+    Genresult DACOM_API StopSound(const ThornSoundEventDesc* desc) override;
     Genresult DACOM_API SetAttenuation(float attenuation) override;
     Genresult DACOM_API GetAttenuation(float* outAttenuation) override;
-    Genresult DACOM_API SetAudioProps(ThornAudio8 const* props, int mask) override;
+    Genresult DACOM_API SetAudioProps(const ThornAudio8* props, int mask) override;
     Genresult DACOM_API GetAudioProps(ThornAudio8* props, int mask) override;
 
     void Stop() override;
@@ -109,17 +109,17 @@ private:
 
 struct CThornSoundReference : CThornReference
 {
-    CThornSoundReference(Csys const& scriptFrame, GFScript* owner,
-                         ThornEntitySnap const* desc);
+    CThornSoundReference(const Csys& scriptFrame, GFScript* owner,
+                         const ThornEntitySnap* desc);
     ~CThornSoundReference() override;
 
-    Genresult DACOM_API StartSound(ThornSoundEventDesc const* desc, int timeMs) override;
-    Genresult DACOM_API StopSound(ThornSoundEventDesc const* desc) override;
+    Genresult DACOM_API StartSound(const ThornSoundEventDesc* desc, int timeMs) override;
+    Genresult DACOM_API StopSound(const ThornSoundEventDesc* desc) override;
     Genresult DACOM_API SetAttenuation(float attenuation) override;
     Genresult DACOM_API SetPan(float pan) override;
     Genresult DACOM_API GetAttenuation(float* outAttenuation) override;
     Genresult DACOM_API GetPan(float* outPan) override;
-    Genresult DACOM_API SetAudioProps(ThornAudio8 const* props, int mask) override;
+    Genresult DACOM_API SetAudioProps(const ThornAudio8* props, int mask) override;
     Genresult DACOM_API GetAudioProps(ThornAudio8* props, int mask) override;
 
 };

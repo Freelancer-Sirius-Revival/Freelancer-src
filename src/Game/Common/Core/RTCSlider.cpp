@@ -41,7 +41,7 @@ namespace
     float s_RTCSliderValue = 0.0f;
     std::map<unsigned, RTCSliderSetting> s_RTCSliderSettings;
 
-    bool SettingIsEnabled(RTCSliderSetting const& setting)
+    bool SettingIsEnabled(const RTCSliderSetting& setting)
     {
         if (setting.CompareMode == SLIDER_COMPARE_AT_LEAST)
             return setting.Threshold <= s_RTCSliderValue;
@@ -51,7 +51,7 @@ namespace
     }
 
     // Retail: 0x06301640
-    RTCSliderSetting const* FindSliderSetting(unsigned nameID)
+    const RTCSliderSetting* FindSliderSetting(unsigned nameID)
     {
         std::map<unsigned, RTCSliderSetting>::const_iterator it = s_RTCSliderSettings.find(nameID);
         if (it == s_RTCSliderSettings.end())
@@ -75,7 +75,7 @@ namespace
 
 // The first value of a name counts.
 // Retail: 0x0627a5b0
-void __cdecl RtcSlider::Load(char const* path)
+void __cdecl RtcSlider::Load(const char* path)
 {
     INIReader reader;
     if (!reader.Open(path, false))
@@ -133,9 +133,9 @@ void __cdecl RtcSlider::Load(char const* path)
 }
 
 // Retail: 0x0627a5c0
-bool __cdecl RtcSlider::IsEnabled(char const* name)
+bool __cdecl RtcSlider::IsEnabled(const char* name)
 {
-    RTCSliderSetting const* setting = FindSliderSetting(CreateID(name));
+    const RTCSliderSetting* setting = FindSliderSetting(CreateID(name));
     if (setting == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Cannot find performance slider setting for name %s\n",
@@ -150,7 +150,7 @@ bool __cdecl RtcSlider::IsEnabled(unsigned long nameCRC)
 {
     if (nameCRC == 0)
         return true;
-    RTCSliderSetting const* setting = FindSliderSetting(nameCRC);
+    const RTCSliderSetting* setting = FindSliderSetting(nameCRC);
     if (setting == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Cannot find performance slider setting for name_crc %u\n",
@@ -176,7 +176,7 @@ float __cdecl RtcSlider::GetSlider()
 // Retail: 0x0627a740
 float __cdecl RtcSlider::GetFpsCap()
 {
-    RTCSliderSetting const* fps20 = FindSliderSetting(CreateID("fps_20_cap"));
+    const RTCSliderSetting* fps20 = FindSliderSetting(CreateID("fps_20_cap"));
     if (fps20 == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Cannot find performance slider setting for name %s\n",
@@ -186,7 +186,7 @@ float __cdecl RtcSlider::GetFpsCap()
     if (SettingIsEnabled(*fps20))
         return FPS_CAP20;
 
-    RTCSliderSetting const* fps30 = FindSliderSetting(CreateID("fps_30_cap"));
+    const RTCSliderSetting* fps30 = FindSliderSetting(CreateID("fps_30_cap"));
     if (fps30 == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Cannot find performance slider setting for name %s\n",

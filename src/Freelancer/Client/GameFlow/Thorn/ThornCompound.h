@@ -14,14 +14,14 @@ void* const COMPOUND_NO_ANIM_SCRIPT = reinterpret_cast<void*>((intptr_t)(-1));
 
 struct CThornCompound : CThornComponent
 {
-    CThornCompound(Csys const& scriptFrame, Csys const& offset, GFScript* owner,
-                   ThornEntitySnap const* desc);
+    CThornCompound(const Csys& scriptFrame, const Csys& offset, GFScript* owner,
+                   const ThornEntitySnap* desc);
 
-    Genresult DACOM_API StartMotion(ThornMotionEventDesc const* desc) override;
-    Genresult DACOM_API StopMotion(ThornMotionEventDesc const* desc) override;
-    Genresult DACOM_API ConnectHardpoints(ThornConnectEventDesc const* desc) override;
-    Genresult DACOM_API DisconnectHardpoints(ThornConnectEventDesc const* desc) override;
-    Genresult DACOM_API GetHardpointXform(int targetType, char const* name,
+    Genresult DACOM_API StartMotion(const ThornMotionEventDesc* desc) override;
+    Genresult DACOM_API StopMotion(const ThornMotionEventDesc* desc) override;
+    Genresult DACOM_API ConnectHardpoints(const ThornConnectEventDesc* desc) override;
+    Genresult DACOM_API DisconnectHardpoints(const ThornConnectEventDesc* desc) override;
+    Genresult DACOM_API GetHardpointXform(int targetType, const char* name,
                                           Transform* outXform) override;
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;

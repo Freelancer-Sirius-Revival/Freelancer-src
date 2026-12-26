@@ -26,13 +26,13 @@ void CButtonMover::OnMoveFinished()
 }
 
 // Retail: 0x0043d8a0
-bool CButtonMover::OnMoveStep(CWinControl* /*control*/, Vector const*)
+bool CButtonMover::OnMoveStep(CWinControl* /*control*/, const Vector*)
 {
     return false;
 }
 
 // Retail: 0x0055dee0
-void CButtonMover::AddButton(CWinControl* control, Vector const* start, Vector const* end)
+void CButtonMover::AddButton(CWinControl* control, const Vector* start, const Vector* end)
 {
     ButtonMoveEntry entry;
     entry.Start = *start;
@@ -58,7 +58,7 @@ void CButtonMover::Update()
         return;
     }
 
-    double const sum = GetClientFrameTimeCapped() + m_Elapsed;
+    const double sum = GetClientFrameTimeCapped() + m_Elapsed;
     m_Elapsed = (float)sum;
     if (sum >= m_Duration)
     {
@@ -66,12 +66,12 @@ void CButtonMover::Update()
         m_Active = false;
     }
 
-    float const t = m_Elapsed / m_Duration;
+    const float t = m_Elapsed / m_Duration;
 
-    int const count = (int)m_Entries.size();
+    const int count = (int)m_Entries.size();
     for (int index = 0; index < count; ++index)
     {
-        ButtonMoveEntry const& entry = m_Entries[index];
+        const ButtonMoveEntry& entry = m_Entries[index];
         Vector position = entry.Start + (entry.End - entry.Start) * t;
         if (!OnMoveStep(entry.Control, &position))
         {
@@ -94,10 +94,10 @@ void CButtonMover::Finish()
     }
     m_Active = false;
 
-    int const count = (int)m_Entries.size();
+    const int count = (int)m_Entries.size();
     for (int index = 0; index < count; ++index)
     {
-        ButtonMoveEntry const& entry = m_Entries[index];
+        const ButtonMoveEntry& entry = m_Entries[index];
         Vector position = entry.End;
         if (!OnMoveStep(entry.Control, &position))
         {
@@ -120,7 +120,7 @@ void CButtonScaler::OnScaleFinished()
 }
 
 // Retail: 0x0043d8a0
-bool CButtonScaler::OnScaleStep(CWinControl* /*control*/, float const* /*scale*/)
+bool CButtonScaler::OnScaleStep(CWinControl* /*control*/, const float* /*scale*/)
 {
     return false;
 }
@@ -154,7 +154,7 @@ void CButtonScaler::Update()
         return;
     }
 
-    double const sum = GetClientFrameTimeCapped() + m_Elapsed;
+    const double sum = GetClientFrameTimeCapped() + m_Elapsed;
     m_Elapsed = (float)sum;
     if (sum >= m_Duration)
     {
@@ -162,12 +162,12 @@ void CButtonScaler::Update()
         m_Active = false;
     }
 
-    float const s = (1.0f - cosf(m_Elapsed / m_Duration * PI_FLOAT)) * 0.5f;
+    const float s = (1.0f - cosf(m_Elapsed / m_Duration * PI_FLOAT)) * 0.5f;
 
-    int const count = (int)m_Entries.size();
+    const int count = (int)m_Entries.size();
     for (int index = 0; index < count; ++index)
     {
-        ButtonScaleEntry const& entry = m_Entries[index];
+        const ButtonScaleEntry& entry = m_Entries[index];
         float scale = (entry.To - entry.From) * s + entry.From;
         if (entry.Control == nullptr)
         {

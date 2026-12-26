@@ -90,7 +90,7 @@ void CMissionPlayer::SendObjectives()
         if (!m_ForceResendObjectives && (objective->Objective.Type & OBJECTIVE_REQUEST_PENDING) != 0)
         {
             bool known = false;
-            for (CMissionObjective const* keptObjective : m_SentObjectives.GetObjectives())
+            for (const CMissionObjective* keptObjective : m_SentObjectives.GetObjectives())
             {
                 if (keptObjective->IsSame(objective))
                 {

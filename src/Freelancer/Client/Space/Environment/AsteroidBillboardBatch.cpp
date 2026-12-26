@@ -114,8 +114,8 @@ void AsteroidBillboardBatch::Reset()
 // Retail: 0x0054f830
 void AsteroidBillboardBatch::BindCursors(unsigned char* base, unsigned fvf)
 {
-    int const vertexStride = (int)FvfStride(Lock.Listing.Fvf);
-    unsigned const colorOffset = FvfPositionSize(fvf) + FvfNormalSize(fvf);
+    const int vertexStride = (int)FvfStride(Lock.Listing.Fvf);
+    const unsigned colorOffset = FvfPositionSize(fvf) + FvfNormalSize(fvf);
 
     PosCursor.Ptr = base;
     PosCursor.Stride = vertexStride;
@@ -143,9 +143,9 @@ void AsteroidBillboardBatch::Vertex(float x, float y, float z)
 }
 
 // Retail: 0x0054f800
-void BillboardApplyRenderStates(IRenderPipeline* pipeline, unsigned const* table)
+void BillboardApplyRenderStates(IRenderPipeline* pipeline, const unsigned* table)
 {
-    unsigned const* entry = table;
+    const unsigned* entry = table;
     while (entry[0] != 0)
     {
         pipeline->SetRenderState((D3DRENDERSTATETYPE)entry[0], (int)entry[1]);

@@ -20,7 +20,7 @@
 #include <vector>
 #include <windows.h>
 
-void __cdecl AppendMissionLogData(FmtStr const* fmt, unsigned char*& buffer, int& offset, int maxSize)
+void __cdecl AppendMissionLogData(const FmtStr* fmt, unsigned char*& buffer, int& offset, int maxSize)
 {
     int result = fmt->Flatten(buffer, maxSize);
     offset += result;
@@ -41,7 +41,7 @@ void __cdecl ExtractMissionLogData(FmtStr* fmt, unsigned char*& buffer, int& rem
 }
 
 // maxSize counts from the end of the header.
-int __cdecl PackMissionLogData(int type, FmtStr const* fmt, unsigned char* buffer, int maxSize)
+int __cdecl PackMissionLogData(int type, const FmtStr* fmt, unsigned char* buffer, int maxSize)
 {
     MissionLogDataHeader* const header = reinterpret_cast<MissionLogDataHeader*>(buffer);
     header->Type = type;
@@ -60,7 +60,7 @@ int __cdecl PackMissionLogData(int type, FmtStr const* fmt, unsigned char* buffe
 }
 
 // Retail: 0x0630d570
-FmtStr::Val::Val(unsigned short type, void const* data, unsigned char flags)
+FmtStr::Val::Val(unsigned short type, const void* data, unsigned char flags)
 {
     Next = nullptr;
     Value = (unsigned int)(std::uintptr_t)data;
@@ -69,14 +69,14 @@ FmtStr::Val::Val(unsigned short type, void const* data, unsigned char flags)
 }
 
 // Retail: 0x0630d660
-FmtStr::Val::Val(void const* src, int& outConsumed)
+FmtStr::Val::Val(const void* src, int& outConsumed)
 {
     Next = nullptr;
     outConsumed = InitFromVoid(src);
 }
 
 // Retail: 0x0630d680
-FmtStr::Val::Val(void const* src)
+FmtStr::Val::Val(const void* src)
 {
     Next = nullptr;
     InitFromVoid(src);
@@ -99,7 +99,7 @@ FmtStr::Val::~Val()
 
 // Next is copied too. Nested strings and markers are copied.
 // Retail: 0x0630d6c0
-FmtStr::Val const& FmtStr::Val::operator=(const Val& other)
+const FmtStr::Val& FmtStr::Val::operator=(const Val& other)
 {
     Next = other.Next;
     Value = other.Value;
@@ -118,8 +118,8 @@ namespace
 {
     bool NavCoordinateNear(float a, float b)
     {
-        double const delta = (double)a - (double)b;
-        double const diff = delta * delta;
+        const double delta = (double)a - (double)b;
+        const double diff = delta * delta;
         return diff <= 0.01f;
     }
 } // namespace
@@ -134,8 +134,8 @@ bool FmtStr::Val::operator==(const Val& other) const
     }
     if (TypeTag == FmtStr::TAG_NAV_MARKER)
     {
-        FmtStr::NavMarker const* const thisMarker = Marker;
-        FmtStr::NavMarker const* const otherMarker = other.Marker;
+        const FmtStr::NavMarker* const thisMarker = Marker;
+        const FmtStr::NavMarker* const otherMarker = other.Marker;
         if (thisMarker->SystemID != otherMarker->SystemID ||
             thisMarker->TextIDs != otherMarker->TextIDs)
         {
@@ -217,7 +217,7 @@ unsigned int FmtStr::Val::GetFlattenedSize() const
         return FMT_VAL_SIMPLE_BYTES;
     }
     unsigned int total = sizeof(FmtStrFlat);
-    for (Val const* v = Subtree->m_Head; v != nullptr; v = v->Next)
+    for (const Val* v = Subtree->m_Head; v != nullptr; v = v->Next)
     {
         total += v->GetFlattenedSize();
     }
@@ -241,11 +241,11 @@ void FmtStr::AppendValueNode(unsigned short tag, unsigned int value, ValueKind k
 }
 
 // Retail: 0x0630de20
-void FmtStr::CopyChain(Val const* src)
+void FmtStr::CopyChain(const Val* src)
 {
     Destroy();
     Val** link = &m_Head;
-    for (Val const* source = src; source != nullptr; source = source->Next)
+    for (const Val* source = src; source != nullptr; source = source->Next)
     {
         *link = new Val(*source);
         link = &(*link)->Next;
@@ -294,8 +294,8 @@ bool FmtStr::operator==(const FmtStr& other) const
     {
         return false;
     }
-    Val const* a = m_Head;
-    Val const* b = other.m_Head;
+    const Val* a = m_Head;
+    const Val* b = other.m_Head;
     while (a != nullptr && b != nullptr)
     {
         if (!(*a == *b))
@@ -351,7 +351,7 @@ void FmtStr::AppendNavMarker(const NavMarker& marker)
 // Reads one value in packed form. It keeps its running number, and the counter of its kind does not
 // move. Returns the bytes read.
 // Retail: 0x0630d870
-int FmtStr::AppendVoid(void const* data)
+int FmtStr::AppendVoid(const void* data)
 {
     int consumed = 0;
     LinkTail(new Val(data, consumed));
@@ -433,15 +433,15 @@ int FmtStr::Flatten(void* dest, unsigned int maxSize) const
     header->MadLibID = m_MadLibID;
 
     unsigned short nodeCount = 0;
-    for (Val const* v = m_Head; v != nullptr; v = v->Next)
+    for (const Val* v = m_Head; v != nullptr; v = v->Next)
         nodeCount += 1;
     header->NodeCount = nodeCount;
 
     unsigned char* cursor = base + sizeof(FmtStrFlat);
     unsigned int remaining = maxSize - sizeof(FmtStrFlat);
-    for (Val const* v = m_Head; v != nullptr; v = v->Next)
+    for (const Val* v = m_Head; v != nullptr; v = v->Next)
     {
-        unsigned int const written = v->Flatten(cursor, remaining);
+        const unsigned int written = v->Flatten(cursor, remaining);
         cursor += written;
         remaining -= written;
     }
@@ -451,7 +451,7 @@ int FmtStr::Flatten(void* dest, unsigned int maxSize) const
 // Does not check the data: use FmtStrFlatSize first. The counters of the kinds start at 0 again.
 // Returns the bytes read.
 // Retail: 0x0630e010
-int FmtStr::Unflatten(void const* src, unsigned int size)
+int FmtStr::Unflatten(const void* src, unsigned int size)
 {
     (void)size;
     Destroy();
@@ -460,12 +460,12 @@ int FmtStr::Unflatten(void const* src, unsigned int size)
     if (src == nullptr)
         return 0;
 
-    unsigned char const* const base = reinterpret_cast<unsigned char const*>(src);
-    FmtStrFlat const* const header = static_cast<FmtStrFlat const*>(src);
+    const unsigned char* const base = reinterpret_cast<const unsigned char*>(src);
+    const FmtStrFlat* const header = static_cast<const FmtStrFlat*>(src);
     m_MadLibID = header->MadLibID;
-    unsigned short const nodeCount = header->NodeCount;
+    const unsigned short nodeCount = header->NodeCount;
 
-    unsigned char const* cursor = base + sizeof(FmtStrFlat);
+    const unsigned char* cursor = base + sizeof(FmtStrFlat);
     Val** link = &m_Head;
     for (unsigned int index = 0; index < nodeCount; ++index)
     {

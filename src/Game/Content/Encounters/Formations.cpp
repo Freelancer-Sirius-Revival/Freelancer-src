@@ -26,7 +26,7 @@ void SetMatrixIdentity(Matrix* mat)
 int Formation::CountPlayerSlots() const
 {
     int count = 0;
-    for (FormationSlot const& slot : Slots)
+    for (const FormationSlot& slot : Slots)
     {
         if (slot.PlayerSlot)
             ++count;
@@ -38,7 +38,7 @@ int Formation::CountPlayerSlots() const
 int Formation::CountShipSlots() const
 {
     int count = 0;
-    for (FormationSlot const& slot : Slots)
+    for (const FormationSlot& slot : Slots)
     {
         if (!slot.PlayerSlot)
             ++count;
@@ -53,7 +53,7 @@ Vector Formation::GetSlotPosition(unsigned int index) const
     Vector result;
     if (index < Slots.size())
     {
-        Vector const rotated = RotateVector(Orientation, Slots[index].Position);
+        const Vector rotated = RotateVector(Orientation, Slots[index].Position);
         result = rotated + Position;
         return result;
     }
@@ -69,8 +69,8 @@ bool Formation::GetSlotTransform(unsigned int index, Vector* outPosition,
     if (index >= Slots.size())
         return false;
 
-    FormationSlot const& slot = Slots[index];
-    Vector const rotated = RotateVector(Orientation, slot.Position);
+    const FormationSlot& slot = Slots[index];
+    const Vector rotated = RotateVector(Orientation, slot.Position);
     Vector world = rotated + Position;
     *outPosition = world;
 
@@ -127,7 +127,7 @@ void __cdecl LoadFormation(INIReader* reader)
     }
 
     // The first formation with a nickname counts.
-    g_Formations.insert(std::pair<unsigned int const, Formation>(key.ID, formation));
+    g_Formations.insert(std::pair<const unsigned int, Formation>(key.ID, formation));
 }
 
 // Retail: 0x06efd070

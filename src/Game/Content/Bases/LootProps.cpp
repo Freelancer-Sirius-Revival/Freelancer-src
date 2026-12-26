@@ -15,8 +15,8 @@ namespace
 {
     std::vector<FLootProps> s_LootProps;
 
-    unsigned int const ID_DEFAULT_COMMODITY = CreateID("default_commodity");
-    unsigned int const ID_DEFAULT_EQUIPMENT = CreateID("default_equipment");
+    const unsigned int ID_DEFAULT_COMMODITY = CreateID("default_commodity");
+    const unsigned int ID_DEFAULT_EQUIPMENT = CreateID("default_equipment");
 
     std::vector<PhantomLoot> s_PhantomLoots;
 
@@ -132,9 +132,9 @@ FLootProps* __cdecl FindLootProps(unsigned int nickname)
 }
 
 // Retail: 0x06f05440
-void __cdecl CollectPhantomLoot(int toughness, std::vector<PhantomLoot const*>* out)
+void __cdecl CollectPhantomLoot(int toughness, std::vector<const PhantomLoot*>* out)
 {
-    for (PhantomLoot const& loot : s_PhantomLoots)
+    for (const PhantomLoot& loot : s_PhantomLoots)
     {
         if (loot.ToughnessMin > toughness || loot.ToughnessMax < toughness)
             continue;

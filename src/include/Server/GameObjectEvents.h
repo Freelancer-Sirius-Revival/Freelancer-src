@@ -40,7 +40,7 @@ struct SubObjDamage
 // The argument of MunitionHit.
 struct MunitionImpact
 {
-    Archetype::CMunitionArchetype const* Munition;
+    const Archetype::CMunitionArchetype* Munition;
     unsigned short SubObjID;
     Vector HitPos;
 };
@@ -52,9 +52,9 @@ struct ExplosionDamageEvent
     unsigned int InflictorID;
     DamageCause Cause;
     Vector Position;
-    Archetype::Explosion const* ExplosionArch;
+    const Archetype::Explosion* ExplosionArch;
     // Objects of this PhySys collision group are left out, without regard to case. Can be null.
-    char const* SkipCollisionGroup;
+    const char* SkipCollisionGroup;
 };
 
 // The argument of OnCollision. Each of the two objects gets its own record.
@@ -72,9 +72,9 @@ struct CollisionEvent
 struct FLootRecord
 {
     unsigned int ID;                                 // without the flag bits
-    Archetype::CEquipmentArchetype const* Arch;                // of the loot object
+    const Archetype::CEquipmentArchetype* Arch;                // of the loot object
     float HitPts;
-    Archetype::CEquipmentArchetype const* ContentsArch;        // of the contents; Arch itself unless it is
+    const Archetype::CEquipmentArchetype* ContentsArch;        // of the contents; Arch itself unless it is
                                                                // a cargo pod
     float ContentsHitPts;
     int Count;

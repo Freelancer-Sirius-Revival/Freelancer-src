@@ -75,6 +75,6 @@ struct ServerMissionObjectiveStateInfo;
 
 // The handlers of the messages REPLACEMISSIONOBJECTIVE, SETMISSIONOBJECTIVES and
 // SETMISSIONOBJECTIVESTATE.
-void BestPathReplaceObjective(ServerReplaceMissionObjectiveInfo const* info);
-void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info);
-void BestPathSetObjectiveState(ServerMissionObjectiveStateInfo const* info);
+void BestPathReplaceObjective(const ServerReplaceMissionObjectiveInfo* info);
+void BestPathSetObjectives(const ServerSetMissionObjectivesInfo* info);
+void BestPathSetObjectiveState(const ServerMissionObjectiveStateInfo* info);

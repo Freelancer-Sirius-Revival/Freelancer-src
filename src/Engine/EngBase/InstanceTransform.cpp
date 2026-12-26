@@ -71,42 +71,42 @@ void DACOM_API CInstanceTransform::DestroyInstance(long inst)
 }
 
 // Retail: 0x0661f380
-void DACOM_API CInstanceTransform::SetPosition(long inst, Vector const& pos)
+void DACOM_API CInstanceTransform::SetPosition(long inst, const Vector& pos)
 {
     (void)inst;
     m_Xform.translation = pos;
 }
 
 // Retail: 0x0661f3a0
-Vector const& DACOM_API CInstanceTransform::GetPosition(long inst) const
+const Vector& DACOM_API CInstanceTransform::GetPosition(long inst) const
 {
     (void)inst;
     return m_Xform.translation;
 }
 
 // Retail: 0x0661f3b0
-void DACOM_API CInstanceTransform::SetOrientation(long inst, Matrix const& orient)
+void DACOM_API CInstanceTransform::SetOrientation(long inst, const Matrix& orient)
 {
     (void)inst;
     m_Xform.rotation = orient;
 }
 
 // Retail: 0x0661f3d0
-Matrix const& DACOM_API CInstanceTransform::GetOrientation(long inst) const
+const Matrix& DACOM_API CInstanceTransform::GetOrientation(long inst) const
 {
     (void)inst;
     return m_Xform.rotation;
 }
 
 // Retail: 0x0661f3d0
-Transform const& DACOM_API CInstanceTransform::GetTransform(long inst) const
+const Transform& DACOM_API CInstanceTransform::GetTransform(long inst) const
 {
     (void)inst;
     return m_Xform;
 }
 
 // Retail: 0x0661f3e0
-void DACOM_API CInstanceTransform::SetTransform(long inst, Transform const& newXform)
+void DACOM_API CInstanceTransform::SetTransform(long inst, const Transform& newXform)
 {
     (void)inst;
     m_Xform = newXform;
@@ -123,7 +123,7 @@ void DACOM_API CInstanceTransform::GetCenteredRadius(long inst, float* outRadius
 
 // Retail: 0x0661f430
 void DACOM_API CInstanceTransform::SetCenteredRadius(long inst, float newRadius,
-                                                       Vector const& newCenter)
+                                                       const Vector& newCenter)
 {
     (void)inst;
     m_Radius = newRadius;
@@ -147,8 +147,8 @@ unsigned long DACOM_API CInstanceTransform::GetInstanceFlags(long inst) const
 // Helpers local to this file.
 namespace
 {
-    void CopyTransformState(IEngineInstance* dest, IEngineInstance const* source,
-                            EngineInstance const* instance)
+    void CopyTransformState(IEngineInstance* dest, const IEngineInstance* source,
+                            const EngineInstance* instance)
     {
         dest->SetTransform(ToIndex(instance), source->GetTransform(ToIndex(instance)));
         float radius = 0.0f;
@@ -169,7 +169,7 @@ Genresult DACOM_API CEngineObject::SetInstanceTransform(InstanceIndex instanceIn
     EngineInstance* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr)
         return GR_OK;
-    bool const ownedOldTransform = (instance->Flags & INSTANCE_FLAG_OWNED_TRANSFORM) != 0;
+    const bool ownedOldTransform = (instance->Flags & INSTANCE_FLAG_OWNED_TRANSFORM) != 0;
     IEngineInstance* old = instance->Callbacks;
     IEngineInstance* attached = transform;
     if (attached == nullptr)

@@ -47,7 +47,7 @@ struct UIFastTableRow
     }
 
     // GroupID is not copied: a row that a resize adds or moves to other memory gets group 0.
-    UIFastTableRow(UIFastTableRow const& other)
+    UIFastTableRow(const UIFastTableRow& other)
         : Hoverable(other.Hoverable)
         , Selectable(other.Selectable)
         , RowLine(other.RowLine)
@@ -71,12 +71,12 @@ struct RegKeyStack;
 struct UIFastTableEdges
 {
     // Values "Columns" and "Rows" of the top key. An empty vector is not stored.
-    bool SaveToRegistry(RegKeyStack const* stack) const;
+    bool SaveToRegistry(const RegKeyStack* stack) const;
     // A value that is missing or not REG_BINARY leaves its vector unchanged. Always returns true.
-    bool LoadFromRegistry(RegKeyStack const* stack);
+    bool LoadFromRegistry(const RegKeyStack* stack);
     // keyName is a key under the registry key of the game. False when it cannot be opened.
-    bool SaveToKey(char const* keyName) const;
-    bool LoadFromKey(char const* keyName);
+    bool SaveToKey(const char* keyName) const;
+    bool LoadFromKey(const char* keyName);
 
     std::vector<float> Rows;
     std::vector<float> Cols;
@@ -86,12 +86,12 @@ struct UIFastTableTip
 {
     UIFastTableTip();
 
-    UIFastTableTip(UIFastTableTip const& other);
+    UIFastTableTip(const UIFastTableTip& other);
 
     ToolTipHoverInfo Info;
 
 private:
-    UIFastTableTip& operator=(UIFastTableTip const&) = delete;
+    UIFastTableTip& operator=(const UIFastTableTip&) = delete;
 };
 
 // CUIFastTable::m_TipMode: what has a tool tip of its own.
@@ -116,15 +116,15 @@ public:
     CUIFastTable();
     ~CUIFastTable() override;
 
-    bool HitTest(Vector const* ray) override;
-    void SetPosition(Vector const* newPosition) override;
-    void SetTransform(Transform const* newXform) override;
+    bool HitTest(const Vector* ray) override;
+    void SetPosition(const Vector* newPosition) override;
+    void SetTransform(const Transform* newXform) override;
     // data is a UIPayloadTable*.
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    void MouseLeave(Vector const* ray) override;
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    void MouseLeave(const Vector* ray) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
     bool Relayout() override;
     // Null when the rows, columns or cells have their own tool tips.
     ToolTipHoverInfo* GetToolTipHoverInfo() override;
@@ -139,8 +139,8 @@ public:
     bool GetCell(unsigned row, unsigned column, UIFastTableCell** outCell);
     // Replaces the text of a cell by content in a style and an alignment, followed by endImage.
     void SetCellText(unsigned row, unsigned column, unsigned short styleID, TextJustify justify,
-                     RenderDisplayList const& content,
-                     CTextRenderContext::CTextImage const* endImage = nullptr);
+                     const RenderDisplayList& content,
+                     const CTextRenderContext::CTextImage* endImage = nullptr);
     // Removes texts and payloads. The mouse cannot select the rows any more.
     void ClearRowsFrom(unsigned firstRow);
     // Call it after a change of the cell's text.
@@ -154,15 +154,15 @@ public:
     UIFastTableRow* GetRow(unsigned row);
     void GetEdges(UIFastTableEdges* out);
     // Has no effect when the numbers of rows or columns or the first column edge differ.
-    void SetEdges(UIFastTableEdges const* in);
+    void SetEdges(const UIFastTableEdges* in);
     // The edges that StoreEdges has written to the registry. Without them the columns get
     // defaultColumns, an array of columnCount edges.
-    void RestoreEdges(char const* keyName, float const* defaultColumns, unsigned columnCount);
-    void StoreEdges(char const* keyName);
+    void RestoreEdges(const char* keyName, const float* defaultColumns, unsigned columnCount);
+    void StoreEdges(const char* keyName);
     void ClearSelection();
     bool SelectRow(unsigned row);
     bool GetSelectedRow(unsigned* outRow);
-    void SetFrameColor(ColorRGBA8 const& colour);
+    void SetFrameColor(const ColorRGBA8& colour);
     // Has no effect when the current distance is negative.
     void SetGrabDistance(float distance);
     void SetResizable(bool rows, bool columns);
@@ -175,8 +175,8 @@ public:
     // Null in the other modes.
     ToolTipHoverInfo* GetCellTip(unsigned row, unsigned column);
 
-    std::vector<float> const& GetRowEdges() const { return m_RowEdges; }
-    std::vector<float> const& GetColEdges() const { return m_ColEdges; }
+    const std::vector<float>& GetRowEdges() const { return m_RowEdges; }
+    const std::vector<float>& GetColEdges() const { return m_ColEdges; }
 
 private:
     float m_Width;
@@ -224,16 +224,16 @@ private:
 
 protected:
     // The point of the table's plane under the ray, in the table's coordinates.
-    Vector RayToLocal(Vector const* ray) const;
-    void DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const;
+    Vector RayToLocal(const Vector* ray) const;
+    void DrawRowQuad(const ColorRGBA8& colour, unsigned row) const;
 
 private:
     // Pixel positions of the edges, all but the first relative to the first.
-    void ProjectColumnEdges(float const* projection, int viewX, int viewW,
+    void ProjectColumnEdges(const float* projection, int viewX, int viewW,
                             std::vector<int>& outPixels) const;
-    void ProjectRowEdges(float const* projection, int viewY, int viewH,
+    void ProjectRowEdges(const float* projection, int viewY, int viewH,
                          std::vector<int>& outPixels) const;
-    void LayoutCell(UIFastTableCell& cell, RECT const& rect);
+    void LayoutCell(UIFastTableCell& cell, const RECT& rect);
 
     void FollowDraggedEdge();
     void FeedHoverToolTip();
@@ -246,8 +246,8 @@ private:
     void DrawGridLines() const;
     void OutlineHoveredRows() const;
 
-    CUIFastTable(CUIFastTable const&) = delete;
-    CUIFastTable& operator=(CUIFastTable const&) = delete;
+    CUIFastTable(const CUIFastTable&) = delete;
+    CUIFastTable& operator=(const CUIFastTable&) = delete;
 };
 
 // firstItem is the item for the first row below the fixed ones. Called when the scroll bar moves,
@@ -277,6 +277,6 @@ private:
     CUIScroll* m_ScrollBar;
 
 private:
-    CUIScrollTable(CUIScrollTable const&) = delete;
-    CUIScrollTable& operator=(CUIScrollTable const&) = delete;
+    CUIScrollTable(const CUIScrollTable&) = delete;
+    CUIScrollTable& operator=(const CUIScrollTable&) = delete;
 };

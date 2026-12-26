@@ -37,9 +37,9 @@ public:
     virtual void OnMoveFinished();
     // Called per control and frame. Return true when position is dealt with; otherwise the
     // control's own offset is set to it.
-    virtual bool OnMoveStep(CWinControl* control, Vector const* position);
+    virtual bool OnMoveStep(CWinControl* control, const Vector* position);
 
-    void AddButton(CWinControl* control, Vector const* start, Vector const* end);
+    void AddButton(CWinControl* control, const Vector* start, const Vector* end);
     // Also empties the list, so call AddButton after it.
     void Start(float seconds);
     void Update();
@@ -67,7 +67,7 @@ public:
     virtual void OnScaleFinished();
     // Called per control and frame. Return true when scale is dealt with; otherwise the control's
     // mesh is scaled.
-    virtual bool OnScaleStep(CWinControl* control, float const* scale);
+    virtual bool OnScaleStep(CWinControl* control, const float* scale);
 
     void AddButton(CWinControl* control, float from, float to);
     // Also empties the list.

@@ -15,8 +15,8 @@ unsigned int __cdecl ServerPluginGetFrameTime();
 
 // ServerPluginPlayers.cpp
 unsigned int __cdecl ServerPluginAddEquipment(unsigned int clientID, unsigned int archID, int count,
-                                              float health, char const* hardpoint, int mission);
-int __cdecl ServerPluginSetEquipment(unsigned int clientID, void const* equipment);
+                                              float health, const char* hardpoint, int mission);
+int __cdecl ServerPluginSetEquipment(unsigned int clientID, const void* equipment);
 
 // ServerPluginCharacters.cpp
 int __cdecl ServerPluginSaveCharacter(unsigned int clientID);

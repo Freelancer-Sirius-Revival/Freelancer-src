@@ -17,13 +17,13 @@
 #include "SoundManager/SoundManager.h"
 
 // Retail: 0x004fd480
-GameobjEffectList::Entry::Entry(EffectCompanion const& source)
+GameobjEffectList::Entry::Entry(const EffectCompanion& source)
 {
     Companion.Init(source.EffectArchetype, source.Effect, source.Sound, source.Light);
 }
 
 // Retail: 0x004fcea0
-void GameobjEffectList::Insert(EffectCompanion const& companion)
+void GameobjEffectList::Insert(const EffectCompanion& companion)
 {
     m_Entries.emplace_back(companion);
 }
@@ -72,7 +72,7 @@ void GameobjEffectList::Clear(EffectType effectType)
 {
     for (Entry& entry : m_Entries)
     {
-        EffectArch const* const arch = entry.Companion.EffectArchetype;
+        const EffectArch* const arch = entry.Companion.EffectArchetype;
         if (effectType == EFT_NONE || (arch != nullptr && arch->EffectType == effectType))
             entry.Companion.StopAndClear();
     }

@@ -127,7 +127,7 @@ namespace AlchemyImpl
         m_ViewXform = MultiplyTransforms(*cameraView, m_NodeWorldXform);
 
         const Vector cameraPos = *g_DrawCookie->GetPosition();
-        Vector const step = RotateVector(cameraView->rotation, cameraPos - m_LastCameraPos);
+        const Vector step = RotateVector(cameraView->rotation, cameraPos - m_LastCameraPos);
         const float stepLength = Length(step);
         m_Fade = ComputeFade(stepLength);
         m_LastCameraPos = cameraPos;
@@ -143,7 +143,7 @@ namespace AlchemyImpl
         for (PooledParticle* item = m_InstanceListHead; item != nullptr; item = item->Next)
         {
             PooledDustParticle* const particle = static_cast<PooledDustParticle*>(item);
-            Vector const viewPos = TransformPoint(m_ViewXform, particle->Pos);
+            const Vector viewPos = TransformPoint(m_ViewXform, particle->Pos);
             if (viewPos.z <= MAX_VIEW_Z && particle->LastViewPos.z <= MAX_VIEW_Z)
                 StoreStreak(particle, viewPos, frame);
             particle->LastViewPos = viewPos;

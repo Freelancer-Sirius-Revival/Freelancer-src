@@ -36,10 +36,10 @@ namespace DecompStrings
         bool GetProgramFolder(std::wstring& folder)
         {
             wchar_t path[MAX_PATH];
-            DWORD const length = GetModuleFileNameW(nullptr, path, MAX_PATH);
+            const DWORD length = GetModuleFileNameW(nullptr, path, MAX_PATH);
             if (length == 0 || length >= MAX_PATH)
                 return false;
-            wchar_t const* const lastSlash = wcsrchr(path, L'\\');
+            const wchar_t* const lastSlash = wcsrchr(path, L'\\');
             if (lastSlash == nullptr)
                 return false;
             folder.assign(path, (size_t)(lastSlash + 1 - path));
@@ -48,10 +48,10 @@ namespace DecompStrings
 
         // The printf placeholders of text, each from its '%' to its conversion letter. "%%" is
         // none.
-        std::vector<std::wstring> GetPlaceholders(wchar_t const* text)
+        std::vector<std::wstring> GetPlaceholders(const wchar_t* text)
         {
             std::vector<std::wstring> placeholders;
-            wchar_t const* cursor = text;
+            const wchar_t* cursor = text;
             while (*cursor != L'\0')
             {
                 if (*cursor != L'%')
@@ -64,7 +64,7 @@ namespace DecompStrings
                     cursor += 2;
                     continue;
                 }
-                wchar_t const* end = cursor + 1;
+                const wchar_t* end = cursor + 1;
                 while (*end != L'\0' && wcschr(CONVERSION_LETTERS, *end) == nullptr)
                     ++end;
                 if (*end != L'\0')
@@ -76,7 +76,7 @@ namespace DecompStrings
         }
 
         // The text of the DLL counts only when it has the placeholders of the English one.
-        CachedText LookUp(Text const& text)
+        CachedText LookUp(const Text& text)
         {
             CachedText result = {false, std::wstring()};
             if (s_Module == nullptr)
@@ -84,8 +84,8 @@ namespace DecompStrings
 
             // With size 0 LoadStringW returns a pointer into the DLL. The text there has no
             // terminator.
-            wchar_t const* resource = nullptr;
-            int const length =
+            const wchar_t* resource = nullptr;
+            const int length =
                 LoadStringW(s_Module, text.ID, reinterpret_cast<LPWSTR>(&resource), 0);
             if (length <= 0 || resource == nullptr)
                 return result;
@@ -112,7 +112,7 @@ namespace DecompStrings
                                   LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
     }
 
-    wchar_t const* Get(Text const& text)
+    const wchar_t* Get(const Text& text)
     {
         std::map<unsigned int, CachedText>::iterator found = s_Texts.find(text.ID);
         if (found == s_Texts.end())
@@ -123,16 +123,16 @@ namespace DecompStrings
     }
 
     // True also when the folder of the EXE is not known.
-    bool RequireResourceDll(wchar_t const* fileName)
+    bool RequireResourceDll(const wchar_t* fileName)
     {
         std::wstring folder;
         if (!GetProgramFolder(folder))
             return true;
-        DWORD const attributes = GetFileAttributesW((folder + fileName).c_str());
+        const DWORD attributes = GetFileAttributesW((folder + fileName).c_str());
         if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
             return true;
 
-        std::wstring const folderName = folder.substr(0, folder.size() - 1);
+        const std::wstring folderName = folder.substr(0, folder.size() - 1);
         wchar_t message[0x800];
         _snwprintf(message, _countof(message) - 1, Get(RESOURCE_DLL_MISSING), fileName,
                    folderName.c_str());

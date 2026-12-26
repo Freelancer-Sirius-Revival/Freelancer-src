@@ -41,7 +41,7 @@ namespace
 
     bool IsRolloverEnabled()
     {
-        PerfOption const* const option = FindPerfOption("enable_rollover");
+        const PerfOption* const option = FindPerfOption("enable_rollover");
         return option->Applied >= 0.999;
     }
 
@@ -91,7 +91,7 @@ void CNNRolloverControl::InitRolloverDefaults()
 }
 
 // Retail: 0x0053f330
-bool CNNRolloverControl::HitTest(Vector const* /*Ray*/)
+bool CNNRolloverControl::HitTest(const Vector* /*Ray*/)
 {
     return false;
 }
@@ -139,10 +139,10 @@ void CNNRolloverControl::LoadRolloverTable()
         {
             if (reader.IsValue("map"))
             {
-                int const key = (int)reader.GetValueFloat(0);
-                int const value = (int)reader.GetValueFloat(1);
+                const int key = (int)reader.GetValueFloat(0);
+                const int value = (int)reader.GetValueFloat(1);
                 // A repeated key keeps its first value.
-                m_Table.insert(std::pair<int const, int>(key, value));
+                m_Table.insert(std::pair<const int, int>(key, value));
             }
         } while (reader.ReadValue());
     } while (reader.ReadHeader());
@@ -205,7 +205,7 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
 }
 
 // Retail: 0x004b5ca0
-void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
+void CNNRolloverControl::FeedHover(const ToolTipHoverInfo* info)
 {
     if (info->IDsAlt == 0)
         return;
@@ -227,7 +227,7 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
             return;
     }
 
-    std::map<int, int>::const_iterator const found = m_Table.find(info->IDsAlt);
+    const std::map<int, int>::const_iterator found = m_Table.find(info->IDsAlt);
     if (found == m_Table.end())
         return;
 
@@ -265,14 +265,14 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
 }
 
 // Retail: 0x004b5fd0
-void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float holdSeconds)
+void CNNRolloverControl::ShowHover(const ToolTipHoverInfo* info, float holdSeconds)
 {
     ShowHoverAt(info, holdSeconds, IsClientIntroEnvironment() ? m_AnchorXIntro : m_AnchorXSpace);
 }
 
 // A repeated call for the same control changes neither the remaining time nor the place.
 // Retail: 0x004b6130
-void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float holdSeconds, float anchorX)
+void CNNRolloverControl::ShowHoverAt(const ToolTipHoverInfo* info, float holdSeconds, float anchorX)
 {
     if (info->IDsAlt == 0)
         return;
@@ -325,8 +325,8 @@ void CNNRolloverControl::Draw()
     m_Text.SetScale(0.29f, Placement.translation.z);
     int extent[2];
     m_Text.GetExtent(extent);
-    float const extentW = (float)(unsigned)extent[0];
-    float const extentH = (float)(unsigned)extent[1];
+    const float extentW = (float)(unsigned)extent[0];
+    const float extentH = (float)(unsigned)extent[1];
     m_Width = extentW;
     m_Height = extentH;
 
@@ -382,7 +382,7 @@ void NNRolloverTickGlobal(double deltaSeconds)
 }
 
 // Retail: 0x004b62b0
-void NNRolloverFeedHoverGlobal(ToolTipHoverInfo const* info)
+void NNRolloverFeedHoverGlobal(const ToolTipHoverInfo* info)
 {
     if (s_RolloverSingleton == nullptr)
         return;
@@ -390,7 +390,7 @@ void NNRolloverFeedHoverGlobal(ToolTipHoverInfo const* info)
 }
 
 // Retail: 0x004b62d0
-void NNRolloverShowHoverGlobal(ToolTipHoverInfo const* info, float holdSeconds)
+void NNRolloverShowHoverGlobal(const ToolTipHoverInfo* info, float holdSeconds)
 {
     if (s_RolloverSingleton == nullptr)
         return;
@@ -408,7 +408,7 @@ void NNRolloverShowIDsGlobal(int ids, float holdSeconds)
 }
 
 // Retail: 0x004b6420
-void NNRolloverShowHoverAtGlobal(ToolTipHoverInfo const* info, float holdSeconds,
+void NNRolloverShowHoverAtGlobal(const ToolTipHoverInfo* info, float holdSeconds,
                                  float anchorX)
 {
     if (s_RolloverSingleton == nullptr)

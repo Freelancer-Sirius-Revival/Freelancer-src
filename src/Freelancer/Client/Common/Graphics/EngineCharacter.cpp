@@ -19,7 +19,7 @@
 
 namespace
 {
-    char const* CStrOrEmpty(std::string const& text)
+    const char* CStrOrEmpty(const std::string& text)
     {
         return text.c_str();
     }
@@ -41,7 +41,7 @@ namespace
 
 // The body must be the first part.
 // Retail: 0x004c9f00
-EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
+EngineCharacterBodyDesc::EngineCharacterBodyDesc(const Costume& source)
 {
     for (DeformPartDesc& entry : m_Entry)
         entry.LODLimit = DEFORM_SKIN_ALL_LODS;
@@ -55,22 +55,22 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
         int CostumePart;
         int Type;
     };
-    PartKind const kinds[] = {{COSTUME_BODY, BODYPART_BODY},
+    const PartKind kinds[] = {{COSTUME_BODY, BODYPART_BODY},
                               {COSTUME_HEAD, BODYPART_HEAD},
                               {COSTUME_LEFT_HAND, BODYPART_LEFT_HAND},
                               {COSTUME_RIGHT_HAND, BODYPART_RIGHT_HAND}};
-    for (PartKind const& kind : kinds)
+    for (const PartKind& kind : kinds)
     {
-        unsigned long const id = source.PartIDs[kind.CostumePart];
+        const unsigned long id = source.PartIDs[kind.CostumePart];
         if (id == 0)
             continue;
-        Bodypart const* const found = GetCostumeDescriptions()->FindBodypart(kind.Type, id);
+        const Bodypart* const found = GetCostumeDescriptions()->FindBodypart(kind.Type, id);
         AddPart(kind.Type, found != nullptr ? CStrOrEmpty(found->Mesh) : nullptr);
     }
 }
 
 // Retail: 0x004ca070
-void EngineCharacterBodyDesc::AddPart(int typeID, char const* path)
+void EngineCharacterBodyDesc::AddPart(int typeID, const char* path)
 {
     int slot = m_Table.Count;
     if (slot >= PART_CAPACITY)
@@ -85,7 +85,7 @@ void EngineCharacterBodyDesc::AddPart(int typeID, char const* path)
 }
 
 // Retail: 0x004ca220
-void EngineCharacterBodyDesc::SetPart(int index, int typeID, char const* path)
+void EngineCharacterBodyDesc::SetPart(int index, int typeID, const char* path)
 {
     EngineCharacterPartPath& record = m_Part[index];
     record.Path = path; // null becomes ""
@@ -106,7 +106,7 @@ void EngineCharacterBodyDesc::ShiftPartsUp()
     for (int index = PART_CAPACITY - 1; index >= 1; --index)
     {
         EngineCharacterPartPath& to = m_Part[index];
-        EngineCharacterPartPath const& from = m_Part[index - 1];
+        const EngineCharacterPartPath& from = m_Part[index - 1];
         to.Path = from.Path.Data;
         to.TypeID = from.TypeID;
         to.Source = from.Source;
@@ -127,7 +127,7 @@ void* EngineCharacterBodyDesc::CreateDeformable()
     Archetype::CliMaterialEntry* materials[PART_CAPACITY];
     for (int index = 0; index < m_Table.Count; ++index)
     {
-        char const* const pathText = m_Table.Entries[index].LODs->Name;
+        const char* const pathText = m_Table.Entries[index].LODs->Name;
         materials[index] =
             Archetype::ResolveMaterialEntry(pathText, true, DEFAULT_TEXTURE_SIZE_LIMIT);
     }
@@ -165,8 +165,8 @@ InstanceIndex EngineCharacterAccessoryLink::Connect(long bone)
     bool failed = true;
     if (FindHardpoint(bone, CharacterHardpoint.Data, hardpoint))
     {
-        NameKey const accessoryKey = MakeNameKey(AccessoryHardpoint.Data);
-        NameKey const characterKey = MakeNameKey(CharacterHardpoint.Data);
+        const NameKey accessoryKey = MakeNameKey(AccessoryHardpoint.Data);
+        const NameKey characterKey = MakeNameKey(CharacterHardpoint.Data);
         failed = DALib::g_Hardpoint->ConnectHardpoints(hardpoint,
                                                      &characterKey, instance,
                                                      &accessoryKey) != 0;
@@ -254,7 +254,7 @@ void EngineCharacterBody::Advance(float dt)
 {
     if (m_Deformable == nullptr)
         return;
-    float const scaled = dt * m_AnimRate;
+    const float scaled = dt * m_AnimRate;
 
     int bone = INVALID_INSTANCE_INDEX;
     DALib::g_Deform->GetFirstBone(m_Deformable, &bone);
@@ -277,7 +277,7 @@ void EngineCharacterBody::Advance(float dt)
 }
 
 // Retail: 0x0059b220
-bool EngineCharacterBody::Build(Costume const& key)
+bool EngineCharacterBody::Build(const Costume& key)
 {
     Reset();
 
@@ -286,10 +286,10 @@ bool EngineCharacterBody::Build(Costume const& key)
         m_Deformable = desc.CreateDeformable();
     }
 
-    CostumeDescriptions const* const descs = GetCostumeDescriptions();
+    const CostumeDescriptions* const descs = GetCostumeDescriptions();
     for (int index = 0; index < (int)key.AccessoryCount && index < ACCESSORY_HOLDER_COUNT; ++index)
     {
-        Accessory const* const found = descs->FindAccessory(key.AccessoryIDs[index]);
+        const Accessory* const found = descs->FindAccessory(key.AccessoryIDs[index]);
         if (found == nullptr)
             continue;
 
@@ -303,7 +303,7 @@ bool EngineCharacterBody::Build(Costume const& key)
         if (found->Materials.empty())
             continue;
 
-        char const* const first = CStrOrEmpty(found->Materials.front());
+        const char* const first = CStrOrEmpty(found->Materials.front());
         CacheString material;
         material.Value = StringAlloc(first, true);
         m_Accessories[index].SetMaterials(material.Value, nullptr);
@@ -321,7 +321,7 @@ bool EngineCharacterBody::IsPlaybackIdle() const
 }
 
 // Retail: 0x00560ab0
-bool EngineCharacterBody::PlayAnimation(char const* name, float startTime, float blendDuration, float speed,
+bool EngineCharacterBody::PlayAnimation(const char* name, float startTime, float blendDuration, float speed,
                                          int flags)
 {
     GetRootTransform(&m_RootTransform);
@@ -346,7 +346,7 @@ bool EngineCharacterBody::PlayAnimation(char const* name, float startTime, float
 
     void* const script = GetCharacterInfoDB()->AcquireScriptByName(m_AnimNames[slot].Data);
 
-    Genresult const result = DALib::g_Deform->Play(m_Deformable, &m_AnimIDs[slot], script,
+    const Genresult result = DALib::g_Deform->Play(m_Deformable, &m_AnimIDs[slot], script,
                                                  name, startTime, blendDuration, speed, 1.0f,
                                                  (unsigned long)flags, -1.0f, nullptr);
     if (result != GR_OK)
@@ -372,7 +372,7 @@ EngineCharacterCache::~EngineCharacterCache()
 
 // A costume whose load failed is kept too and gives null from then on.
 // Retail: 0x004c9a80
-EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
+EngineCharacterBody* EngineCharacterCache::FindOrCreate(const Costume& key)
 {
     for (EngineCharacterCacheNode& node : m_Nodes)
     {

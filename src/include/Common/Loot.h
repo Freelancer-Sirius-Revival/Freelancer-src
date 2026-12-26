@@ -14,7 +14,7 @@ public:
     {
         unsigned OwnerID;
         int NameID;          // 0 for the name of the contents
-        Archetype::CEquipmentArchetype const* ContentsArch;
+        const Archetype::CEquipmentArchetype* ContentsArch;
         unsigned Units;
         float ContentsHitPts;
         bool CanAITractor;
@@ -24,9 +24,9 @@ public:
     explicit CLoot(Class objectClass = CLASS_LOOT);
     virtual ~CLoot();
 
-    CLoot& operator=(CLoot const&) = delete;
+    CLoot& operator=(const CLoot&) = delete;
 
-    virtual void Init(CreateParms const& parms);  // retail: init
+    virtual void Init(const CreateParms& parms);  // retail: init
     virtual int Update(float dt, unsigned flags);  // retail: update
     // Also changes the contents if they are the container itself.
     virtual void SetHitPts(float newHitPts);  // retail: set_hit_pts
@@ -34,7 +34,7 @@ public:
 
 protected:
     // retail: init_physics
-    virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
+    virtual void InitPhysics(const Vector& velocity, const Vector& angularVelocity);
 
 public:
     unsigned GetOwner() const;  // retail: get_owner
@@ -52,7 +52,7 @@ public:
 private:
     unsigned m_OwnerID;
     int m_NameID;                   // 0 for the name of the contents
-    Archetype::CEquipmentArchetype const* m_ContentsArch;
+    const Archetype::CEquipmentArchetype* m_ContentsArch;
     unsigned m_Units;
     float m_ContentsHitPts;
     float m_OwnerSafeTime;          // seconds until others may take it

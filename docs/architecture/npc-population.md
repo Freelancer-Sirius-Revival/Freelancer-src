@@ -175,7 +175,7 @@ Where the original can crash on missing data, the decomp logs an error in `FLSpe
 A ship is protected while it travels in a trade lane or is near a player: within 2,500 m in single player (`[NpcLife] persist_distance_sp`) and 6,500 m in multiplayer (`persist_distance_mp`). While a player travels in a lane, protection also covers 2,500 m around the lane segment and 4,000 m around the exit ring (`lane_end_persist_distance_sp`, `lane_end_persist_distance_mp`). In single player it also covers ships within 4,000 m in the player's 70-degree view cone.
 
 :::excerpt CSystemInfo::GetNpcShipLifeRate
-from: float const laneEndRadius
+from: const float laneEndRadius
 to: return rate > NPC_MAX_DECAY_RATE
 caption: Beyond the protection radius, each extra 100 m adds one second of decay per second, up to 15.
 :::

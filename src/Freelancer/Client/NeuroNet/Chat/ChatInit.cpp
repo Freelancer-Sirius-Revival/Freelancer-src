@@ -110,7 +110,7 @@ namespace
         TextRenderAttributes Attributes;
     };
 
-    TextStyleAttributes const TEXT_STYLES[] = {
+    const TextStyleAttributes TEXT_STYLES[] = {
         {TEXT_STYLE_PLAYER_NAME, {0xffffff10}},
         {TEXT_STYLE_CHAT_CONSOLE, {0x1dbf3b16u}},
         {TEXT_STYLE_CHAT_UNIVERSE, {0xffffff00}},
@@ -140,7 +140,7 @@ namespace
     constexpr unsigned long PACKED_RGB = 0x00ffffff;
     constexpr unsigned ALL_TEXT_ATTRS = 0xffffffff;
 
-    TextRenderAttributes MakeTextAttributes(unsigned long flags, ColorRGBA8 const& colour)
+    TextRenderAttributes MakeTextAttributes(unsigned long flags, const ColorRGBA8& colour)
     {
         return {flags | ((PackRGBA(colour) & PACKED_RGB) << TEXT_ATTRS_COLOUR_SHIFT)};
     }
@@ -161,12 +161,12 @@ void ChatSetInputTarget(ChatID target)
 // Retail: 0x00468c20
 void ChatRegisterTextStyles()
 {
-    for (TextStyleAttributes const& entry : TEXT_STYLES)
+    for (const TextStyleAttributes& entry : TEXT_STYLES)
         StyleCollection::SetStyle(entry.Style, entry.Attributes);
     StyleCollection::SetStyle(TEXT_STYLE_NOTICE, s_ChatStyleAttrsNotice);
 
     // These styles follow [Interface] hud_colour.
-    ColorRGBA8 const chrome = g_HUDChromeColorRGBA;
+    const ColorRGBA8 chrome = g_HUDChromeColorRGBA;
     StyleCollection::SetStyle(TEXT_STYLE_BODY, MakeTextAttributes(0x00, chrome));
     StyleCollection::SetStyle(TEXT_STYLE_PAGE_BODY, MakeTextAttributes(0x00, chrome));
     StyleCollection::SetStyle(0x686c, MakeTextAttributes(0x28, chrome));      // nothing uses it
@@ -206,17 +206,17 @@ namespace
     // clock() in whole seconds, as milliseconds.
     int ChatNowMsRounded()
     {
-        int const ticks = (int)clock();
+        const int ticks = (int)clock();
         return (ticks / 1000) * 1000;
     }
 
-    void ChatNotice(int line, char const* message)
+    void ChatNotice(int line, const char* message)
     {
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, line, message);
     }
 
     // debugText replaces the string when it cannot be loaded.
-    void BuildPrefix(RenderDisplayList& prefix, unsigned ids, wchar_t const* debugText)
+    void BuildPrefix(RenderDisplayList& prefix, unsigned ids, const wchar_t* debugText)
     {
         prefix.Append(CStyleNode(TEXT_STYLE_NOTICE));
         LoadIDsTextIntoRdl(ids, prefix, debugText);
@@ -224,7 +224,7 @@ namespace
 
     RenderDisplayList* CacheFindName(ChatNameCache& cache, unsigned id)
     {
-        ChatNameCache::iterator const found = cache.find(id);
+        const ChatNameCache::iterator found = cache.find(id);
         if (found != cache.end())
             return found->second.get();
         return nullptr;
@@ -251,7 +251,7 @@ namespace
         display.Append(para);
     }
 
-    void PostNotice(RenderDisplayList& prefix, wchar_t const* name)
+    void PostNotice(RenderDisplayList& prefix, const wchar_t* name)
     {
         ChatMessageEntry* const entry = ChatAcquireEntry();
         CRDLRefNode ref(prefix);
@@ -296,7 +296,7 @@ ChatChannelTable::~ChatChannelTable()
 }
 
 // Retail: 0x0045f860
-void ChatChannelTable::AddChannel(ChatID id, RenderDisplayList const& name)
+void ChatChannelTable::AddChannel(ChatID id, const RenderDisplayList& name)
 {
     NameMap::iterator it = Names.find(id.ID);
     if (it == Names.end())
@@ -330,7 +330,7 @@ void ChatChannelTable::RemovePlayerChannels()
     NameMap::iterator it = Names.begin();
     while (it != Names.end())
     {
-        unsigned const key = it->first;
+        const unsigned key = it->first;
         if (ChatIsChannel(key) || key == CHAT_ID_NONE.ID)
         {
             ++it;
@@ -418,15 +418,15 @@ ChatMessageEntry* ChatMessageStore::Acquire()
 void ChatMessageStore::RebuildRecent()
 {
     // From the newest message back.
-    int const nowMs = ChatNowMsRounded();
+    const int nowMs = ChatNowMsRounded();
     LastClockMs = nowMs;
 
     int kept = 0;
     std::list<ChatMessageEntry*>::reverse_iterator it = Active.rbegin();
     for (; it != Active.rend(); ++it)
     {
-        ChatMessageEntry const* const entry = *it;
-        unsigned const age = (unsigned)(nowMs - entry->TimestampMs);
+        const ChatMessageEntry* const entry = *it;
+        const unsigned age = (unsigned)(nowMs - entry->TimestampMs);
         if ((unsigned)MaxAgeMs < age || MaxCount < kept)
             break;
         LastClockMs = entry->TimestampMs;
@@ -515,7 +515,7 @@ void ChatInit()
         WinFactoryCreate("NN_GroupControl", "NN_GroupControl", nullptr, nullptr));
     if (g_ChatGroupControl != nullptr)
     {
-        Vector const position = {0.0f, 0.0f, -1.0f};
+        const Vector position = {0.0f, 0.0f, -1.0f};
         g_ChatGroupControl->SetPosition(&position);
         g_ChatGroupControl->HideAndDeactivate();
     }
@@ -540,7 +540,7 @@ void ChatShutdown()
 
 // A message that cannot be decoded is not shown.
 // Retail: 0x0046a150
-void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes)
+void ChatDispatchIncoming(ChatID sender, const void* buffer, unsigned sizeBytes)
 {
     if (sender.ID == CHAT_ID_GROUP_INVITE.ID)
     {
@@ -552,7 +552,7 @@ void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes)
     ChatMessageEntry* const entry = ChatAcquireEntry();
 
     CBinaryRDLReader reader;
-    if (!reader.ReadBuffer(entry->Body, static_cast<char const*>(buffer), sizeBytes))
+    if (!reader.ReadBuffer(entry->Body, static_cast<const char*>(buffer), sizeBytes))
     {
         if (g_Chat != nullptr)
             g_Chat->Messages.Discard(entry);
@@ -563,7 +563,7 @@ void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes)
 }
 
 // Retail: 0x0046aa10
-void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify)
+void ChatPlayerJoined(const wchar_t* name, unsigned playerID, bool notify)
 {
     if (g_Chat != nullptr)
     {
@@ -586,14 +586,14 @@ void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify)
 // Retail: 0x0046aeb0
 void ChatPlayerLeft(unsigned playerID, bool notify)
 {
-    ChatID const key = ChatIDForPlayer(playerID);
+    const ChatID key = ChatIDForPlayer(playerID);
     if (g_Chat == nullptr)
         return;
     ChatChannelTable& table = g_Chat->Channels;
-    ChatChannelTable::NameMap::iterator const it = table.Names.find(key.ID);
+    const ChatChannelTable::NameMap::iterator it = table.Names.find(key.ID);
     if (it == table.Names.end())
         return;
-    RenderDisplayList const* const name = it->second.get();
+    const RenderDisplayList* const name = it->second.get();
 
     if (notify && s_ShowDepartingPlayerMessages)
     {
@@ -653,13 +653,13 @@ RenderDisplayList* ChatFindPlayerName(unsigned playerID)
 }
 
 // Retail: 0x0046a4d0
-void ChatPostLostAffiliation(wchar_t const* name)
+void ChatPostLostAffiliation(const wchar_t* name)
 {
     PostNotice(s_ChatPrefixLostAffiliation, name);
 }
 
 // Retail: 0x0046a770
-void ChatPostNewAffiliation(wchar_t const* name)
+void ChatPostNewAffiliation(const wchar_t* name)
 {
     PostNotice(s_ChatPrefixNewAffiliation, name);
 }
@@ -697,7 +697,7 @@ void ChatSetInputOpen(bool open)
             input = WinFactoryCreate("CTID", "ChatTextInputDisplay", nullptr, nullptr);
             if (input == nullptr)
                 return;
-            Vector const position = {g_ChatInputWidth * -0.5f, s_ChatInputY, -1.0f};
+            const Vector position = {g_ChatInputWidth * -0.5f, s_ChatInputY, -1.0f};
             input->SetPosition(&position);
         }
         CChatTextInputDisplay* const line = static_cast<CChatTextInputDisplay*>(input);
@@ -827,7 +827,7 @@ RenderDisplayList* ChatGetSystemName(unsigned systemID)
     RenderDisplayList* const cached = CacheFindName(g_Chat->SystemNames, systemID);
     if (cached != nullptr)
         return cached;
-    Universe::ISystem const* const system = Universe::GetSystem(systemID);
+    const Universe::ISystem* const system = Universe::GetSystem(systemID);
     return CacheNewName(g_Chat->SystemNames, systemID, system != nullptr,
                         system != nullptr ? (unsigned)system->GetStridName() : 0);
 }
@@ -838,7 +838,7 @@ RenderDisplayList* ChatGetShipArchName(unsigned shipArchID)
     RenderDisplayList* const cached = CacheFindName(g_Chat->ShipArchNames, shipArchID);
     if (cached != nullptr)
         return cached;
-    Archetype::CShipArchetype const* const ship = Archetype::GetShip(shipArchID);
+    const Archetype::CShipArchetype* const ship = Archetype::GetShip(shipArchID);
     return CacheNewName(g_Chat->ShipArchNames, shipArchID, ship != nullptr,
                         ship != nullptr ? (unsigned)ship->IDsName : 0);
 }
@@ -849,7 +849,7 @@ RenderDisplayList* ChatGetBaseName(unsigned baseID)
     RenderDisplayList* const cached = CacheFindName(g_Chat->BaseNames, baseID);
     if (cached != nullptr)
         return cached;
-    Universe::IBase const* const base = Universe::GetBase(baseID);
+    const Universe::IBase* const base = Universe::GetBase(baseID);
     return CacheNewName(g_Chat->BaseNames, baseID, base != nullptr,
                         base != nullptr ? (unsigned)base->StridName : 0);
 }

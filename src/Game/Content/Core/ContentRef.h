@@ -12,8 +12,8 @@ class CContentRefObject
 public:
     CContentRefObject() = default;
     // The copy is a new object and has one reference, whatever the source has.
-    CContentRefObject(CContentRefObject const&) {}
-    CContentRefObject& operator=(CContentRefObject const&) = delete;
+    CContentRefObject(const CContentRefObject&) {}
+    CContentRefObject& operator=(const CContentRefObject&) = delete;
     virtual unsigned int AddRef();
     virtual unsigned int Release();
     virtual ~CContentRefObject() = default;
@@ -35,11 +35,11 @@ public:
         if (m_Object != nullptr)
             m_Object->AddRef();
     }
-    RefHandle(RefHandle const& other)
+    RefHandle(const RefHandle& other)
         : RefHandle(other.m_Object)
     {
     }
-    RefHandle& operator=(RefHandle const& other)
+    RefHandle& operator=(const RefHandle& other)
     {
         // The other handle can hold the last reference to the object of this one.
         T* const old = m_Object;

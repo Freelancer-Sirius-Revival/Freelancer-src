@@ -79,7 +79,7 @@ bool GFScriptSequenceSkipLatch()
 namespace
 {
     // The fade functions take the values of the ducking configuration for this level or time.
-    float const USE_DUCKING_CONFIG = 1.0e10f;
+    const float USE_DUCKING_CONFIG = 1.0e10f;
 
     constexpr int NO_CURRENT_ENTRY = -1;
 } // namespace
@@ -121,7 +121,7 @@ GFScript* GFScriptEntry::Create(CRoomRuntime* room, GFScriptSequence* seq)
 }
 
 // Retail: 0x00454920
-GFScriptSequence::GFScriptSequence(CRoomRuntime* room, GFScriptSettings const& settings)
+GFScriptSequence::GFScriptSequence(CRoomRuntime* room, const GFScriptSettings& settings)
     : m_Settings(settings),
       m_Stopped(true),
       m_Playing(false),
@@ -173,7 +173,7 @@ GFScriptSequence::~GFScriptSequence()
 }
 
 // Retail: 0x00454e80
-void GFScriptSequence::SetName(char const* name)
+void GFScriptSequence::SetName(const char* name)
 {
     MallocStrfree(&m_Name);
     MallocStrcpy(&m_Name, name);
@@ -181,7 +181,7 @@ void GFScriptSequence::SetName(char const* name)
 
 // The text on arrival waits for the length of the script.
 // Retail: 0x00454eb0
-void GFScriptSequence::AddScript(char const* file, ScriptEntryKind kind, Csys const* frame,
+void GFScriptSequence::AddScript(const char* file, ScriptEntryKind kind, const Csys* frame,
                                   IScriptEngine* scriptEngine)
 {
     GFScriptEntry& entry = m_Entries.emplace_back();
@@ -200,7 +200,7 @@ void GFScriptSequence::AddScript(char const* file, ScriptEntryKind kind, Csys co
 // Retail: 0x00454f30
 void GFScriptSequence::SetDialog(CharacterDialogType offerType, int offerID,
                                  pub::Controller::MissionOfferKind offerKind,
-                                 FmtStr const& dialogName, FmtStr const& dialogDescription)
+                                 const FmtStr& dialogName, const FmtStr& dialogDescription)
 {
     m_OfferType = offerType;
     m_OfferID = offerID;
@@ -233,7 +233,7 @@ void GFScriptSequence::StartEntry(int index)
     if (m_Settings.Location != 0 && NextEntryIndex() >= (int)m_Entries.size())
         settings.Fade = true;
 
-    GFScriptEntry const& started = m_Entries[m_Current];
+    const GFScriptEntry& started = m_Entries[m_Current];
     started.Script->Start(started.Engine, started.ScriptFile, m_Name, settings);
 
     if (m_Settings.Transition && GFScriptSequenceSkipLatch() && m_Playing && m_Settings.Skippable)
@@ -241,7 +241,7 @@ void GFScriptSequence::StartEntry(int index)
     if (m_Settings.HoldTime)
         HoldGameflowTime();
 
-    GFScript const* const script = m_Entries[m_Current].Script;
+    const GFScript* const script = m_Entries[m_Current].Script;
     if (!m_PlayerSaved && script->HasPlayerActor())
     {
         m_PlayerSaved = true;
@@ -293,7 +293,7 @@ void GFScriptSequence::Setup()
 
     m_HasAmbient = false;
     m_HasMusic = false;
-    for (GFScriptEntry const& entry : m_Entries)
+    for (const GFScriptEntry& entry : m_Entries)
     {
         IScriptEngine* const engine = entry.Engine;
         bool ambient = false;
@@ -373,8 +373,8 @@ void GFScriptSequence::StopPlayback(bool aborted)
         m_Room->RequestCharacterScripts();
     }
 
-    bool const restoreAmbient = m_Settings.DuckAmbient && !moved;
-    bool const restoreMusic = m_Settings.DuckMusic && !moved;
+    const bool restoreAmbient = m_Settings.DuckAmbient && !moved;
+    const bool restoreMusic = m_Settings.DuckMusic && !moved;
     if (restoreAmbient)
     {
         FadeClientBackgroundAmbient(0.0f, USE_DUCKING_CONFIG);
@@ -388,7 +388,7 @@ void GFScriptSequence::StopPlayback(bool aborted)
     if (m_Settings.RestoreCamera && !moved)
         RoomCameraSetView(GetRoomRuntimeRoomCamera(m_Room), m_RoomView);
 
-    for (GFScriptEntry const& entry : m_Entries)
+    for (const GFScriptEntry& entry : m_Entries)
         GFScriptCharacterAnimations(entry.Engine, false);
 
     m_Stopped = true;
@@ -428,7 +428,7 @@ bool GFScriptSequence::OfferHasOnlyAcceptBranch() const
     bool hasAccept = false;
     for (int index = m_Current + 1; index < (int)m_Entries.size(); ++index)
     {
-        ScriptEntryKind const kind = m_Entries[index].Kind;
+        const ScriptEntryKind kind = m_Entries[index].Kind;
         if (kind == SCRIPT_ENTRY_DECLINE)
             return false;
         if (kind == SCRIPT_ENTRY_ACCEPT || kind == SCRIPT_ENTRY_INFO)
@@ -529,7 +529,7 @@ void __cdecl GFScriptSequence::OnInfoDialogClosed(void* context, OfferAnswer)
 }
 
 // Retail: 0x00455b80
-void GFScriptSequence::AddProp(CObjectProp* prop, char const* propName)
+void GFScriptSequence::AddProp(CObjectProp* prop, const char* propName)
 {
     Prop& entry = m_Props.emplace_back();
     entry.Prop.reset(prop);
@@ -556,7 +556,7 @@ void GFScriptSequence::SetPropDetached(InstanceIndex instance, bool detached)
 }
 
 // Retail: 0x00455d70
-void GFScriptSequence::AddCharacter(CCharacterObject* character, char const* charName)
+void GFScriptSequence::AddCharacter(CCharacterObject* character, const char* charName)
 {
     Character& entry = m_Characters.emplace_back();
     entry.Character.reset(character);
@@ -564,11 +564,11 @@ void GFScriptSequence::AddCharacter(CCharacterObject* character, char const* cha
 }
 
 // Retail: 0x00455ed0
-CCharacterObject* GFScriptSequence::FindCharacter(char const* charName) const
+CCharacterObject* GFScriptSequence::FindCharacter(const char* charName) const
 {
     if (charName == nullptr)
         return nullptr;
-    for (Character const& character : m_Characters)
+    for (const Character& character : m_Characters)
     {
         if (_stricmp(character.Name.c_str(), charName) == 0)
             return character.Character.get();
@@ -582,7 +582,7 @@ int GFScriptSequence::FindNextBranchEntry(ScriptEntryKind branch) const
 {
     for (int index = m_Current + 1; index < (int)m_Entries.size(); ++index)
     {
-        ScriptEntryKind const kind = m_Entries[index].Kind;
+        const ScriptEntryKind kind = m_Entries[index].Kind;
         if (kind == SCRIPT_ENTRY_PLAIN || kind == branch)
             return index;
         if (branch == SCRIPT_ENTRY_ACCEPT && kind == SCRIPT_ENTRY_INFO)
@@ -594,7 +594,7 @@ int GFScriptSequence::FindNextBranchEntry(ScriptEntryKind branch) const
 // Retail: 0x00455fc0
 int GFScriptSequence::NextEntryIndex() const
 {
-    ScriptEntryKind const kind = m_Entries[m_Current].Kind;
+    const ScriptEntryKind kind = m_Entries[m_Current].Kind;
     switch (kind)
     {
     case SCRIPT_ENTRY_PLAIN:
@@ -655,7 +655,7 @@ bool GFScriptSequence::Update(int ms)
             break;
         }
 
-        ScriptEntryKind const kind = m_Entries[m_Current].Kind;
+        const ScriptEntryKind kind = m_Entries[m_Current].Kind;
         if (kind == SCRIPT_ENTRY_OFFER || kind == SCRIPT_ENTRY_INFO)
             m_Skip = false;
         StartEntry(m_Current);
@@ -699,7 +699,7 @@ void GFScriptSequence::AdvanceCurrent(float scale)
 
 // Retail: 0x00456540
 GFScriptSequence* CGFScriptManager::CreateSequence(CRoomRuntime* room,
-                                                   GFScriptSettings const& settings)
+                                                   const GFScriptSettings& settings)
 {
     GFScriptSequence* const sequence = new GFScriptSequence(room, settings);
     m_Sequences.push_back(sequence);
@@ -724,7 +724,7 @@ void CGFScriptManager::Update(int ms)
         }
     }
 
-    float const seconds = ms * 0.001f;
+    const float seconds = ms * 0.001f;
     if (!TickClientAudioFade(seconds))
         return;
     for (it = m_Sequences.begin(); it != m_Sequences.end(); ++it)
@@ -734,7 +734,7 @@ void CGFScriptManager::Update(int ms)
             continue;
         if (sequence->m_Current == NO_CURRENT_ENTRY)
             continue;
-        GFScript const* const script = sequence->m_Entries[sequence->m_Current].Script;
+        const GFScript* const script = sequence->m_Entries[sequence->m_Current].Script;
         if (script == nullptr)
             continue;
         for (CThornComponent* const object : script->GetSpawned())
@@ -747,9 +747,9 @@ void CGFScriptManager::Update(int ms)
 
 // A playing sequence always has a current entry.
 // Retail: 0x00456740
-void CGFScriptManager::DrawEffects(CRoomRuntime const* room, ICamera* camera)
+void CGFScriptManager::DrawEffects(const CRoomRuntime* room, ICamera* camera)
 {
-    for (GFScriptSequence const* const sequence : m_Sequences)
+    for (const GFScriptSequence* const sequence : m_Sequences)
     {
         if (sequence->m_Room != room)
             continue;
@@ -760,15 +760,15 @@ void CGFScriptManager::DrawEffects(CRoomRuntime const* room, ICamera* camera)
 }
 
 // Retail: 0x00456790
-CThornComponent* CGFScriptManager::FindCreatedEntity(ThornEntityType type, char const* entityName)
+CThornComponent* CGFScriptManager::FindCreatedEntity(ThornEntityType type, const char* entityName)
 {
-    for (GFScriptSequence const* const sequence : m_Sequences)
+    for (const GFScriptSequence* const sequence : m_Sequences)
     {
         if (!sequence->m_Settings.Findable)
             continue;
         if (sequence->m_Current == NO_CURRENT_ENTRY)
             continue;
-        GFScript const* const script = sequence->m_Entries[sequence->m_Current].Script;
+        const GFScript* const script = sequence->m_Entries[sequence->m_Current].Script;
         if (script == nullptr)
             continue;
         for (CThornComponent* const object : script->GetSpawned())
@@ -806,7 +806,7 @@ bool CGFScriptManager::OnEvent(unsigned msgID)
 // Retail: 0x004568a0
 bool CGFScriptManager::CanSkipAll() const
 {
-    for (GFScriptSequence const* const sequence : m_Sequences)
+    for (const GFScriptSequence* const sequence : m_Sequences)
     {
         if (sequence->m_Settings.Letterbox && !sequence->m_Settings.Skippable)
             return false;

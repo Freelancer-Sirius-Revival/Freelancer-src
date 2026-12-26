@@ -25,7 +25,7 @@ struct GunBlob;
 void __stdcall GunWriteBlob(std::wstring& out, const char* childName, const GunBlob* blob);
 // Reads the first attribute of the child childName, whatever its name. GUN_E_XML_NOTFOUND without
 // the child, GUN_E_XML_BADINDEX without an attribute. The caller frees *blob.
-HRESULT __stdcall GunReadBlob(CXmlDocument* document, FXMLNode const* node, const char* childName, GunBlob** blob);
+HRESULT __stdcall GunReadBlob(CXmlDocument* document, const FXMLNode* node, const char* childName, GunBlob** blob);
 // null gives null.
 HRESULT __stdcall GunCopyBlob(GunBlob** copy, const GunBlob* blob);
 HRESULT __stdcall GunFreeBlob(GunBlob* blob);
@@ -69,9 +69,9 @@ HRESULT __stdcall GunCopyRow(const GunRow* row, GunRow** copy);
 
 // The attributes of node in their order become the columns; their names do not matter. Without
 // attributes *row is null.
-HRESULT __stdcall GunReadRow(CXmlDocument* document, FXMLNode const* node, GunRow** row);
+HRESULT __stdcall GunReadRow(CXmlDocument* document, const FXMLNode* node, GunRow** row);
 // One row per child childName. Without one *rows is null and *count 0.
-HRESULT __stdcall GunReadRowList(CXmlDocument* document, FXMLNode const* parent, const char* childName,
+HRESULT __stdcall GunReadRowList(CXmlDocument* document, const FXMLNode* parent, const char* childName,
                                  GunRow*** rows, unsigned long* count);
 // Frees the array too.
 HRESULT __stdcall GunFreeRowList(GunRow** rows, unsigned long count);
@@ -88,7 +88,7 @@ void __stdcall GunWriteNumList(std::wstring& out, const char* childName, const i
                                unsigned long count);
 // One number per child childName; its attribute Num is required. Without a child *numbers is null
 // and *count 0.
-HRESULT __stdcall GunReadNumList(CXmlDocument* document, FXMLNode const* parent, const char* childName, int** numbers,
+HRESULT __stdcall GunReadNumList(CXmlDocument* document, const FXMLNode* parent, const char* childName, int** numbers,
                                  unsigned long* count);
 // null for no numbers. Without memory the result is S_OK and *copy is not written.
 HRESULT __stdcall GunCopyNumList(int** copy, const int* numbers, unsigned long count);
@@ -124,11 +124,11 @@ void __stdcall GunWriteHostData(std::wstring& out, const char* childName, const 
 // <childName >items</childName> ; items can be null.
 void __stdcall GunWriteHostItemTable(std::wstring& out, const char* childName, GunItemList* items);
 // The children New, Mod and Del are required.
-HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode const* parent, const char* childName,
+HRESULT __stdcall GunReadHostData(CXmlDocument* document, const FXMLNode* parent, const char* childName,
                                   GunHostData** hostData);
 // Reads the children Item of node. ItemId is required; every other attribute becomes a property.
 // Without an item *items is null.
-HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode const* node,
+HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, const FXMLNode* node,
                                        std::unique_ptr<GunItemList>* items);
 HRESULT __stdcall GunCopyHostData(GunHostData** copy, const GunHostData* hostData);
 // null gives null.

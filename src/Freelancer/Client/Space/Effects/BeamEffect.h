@@ -65,7 +65,7 @@ struct BeamEffectArch
 struct CBeamEffect : CEffectBase
 {
     explicit CBeamEffect(unsigned typeID);
-    bool Start(EffectArch const* effectArch) override;
+    bool Start(const EffectArch* effectArch) override;
     void Kill() override;
     float GetWorldPos(Vector* out) override;
     bool IsAlive() const override { return true; }
@@ -86,10 +86,10 @@ private:
 
 public:
     // [BeamSpear]. t: 0 to 1, how far the beam has grown.
-    void BuildSingleSegment(Transform const* worldXform, float t, float intensity);
+    void BuildSingleSegment(const Transform* worldXform, float t, float intensity);
 
     // [BeamBolt]. t: 0 to 1, how far the beam has grown.
-    void BuildMultiSegment(Transform const* worldXform, float t, float intensity);
+    void BuildMultiSegment(const Transform* worldXform, float t, float intensity);
 
     void SetProgressFromSpeed(float speed);
 
@@ -104,4 +104,4 @@ struct CSpaceCamera;
 extern int g_BeamEffectLiveCount;
 // Null until the first beam.
 struct TexShape;
-extern TexShape const* g_BeamEffectTexture;
+extern const TexShape* g_BeamEffectTexture;

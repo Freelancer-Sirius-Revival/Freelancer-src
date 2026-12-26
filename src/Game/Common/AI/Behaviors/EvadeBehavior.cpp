@@ -44,14 +44,14 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    bool IsWatching(BaseWatcher const& watcher)
+    bool IsWatching(const BaseWatcher& watcher)
     {
         return WatchedObject(watcher) != nullptr;
     }
 
-    bool WatchedOutsideCone(BaseWatcher const& watcher, IObjRW const* owner, float cos)
+    bool WatchedOutsideCone(const BaseWatcher& watcher, const IObjRW* owner, float cos)
     {
-        IObjRW const* const watched = WatchedObject(watcher);
+        const IObjRW* const watched = WatchedObject(watcher);
         return IsPointOutsideHeadingCone(watched->GetPosition(),
                                          owner,
                                          cos);
@@ -80,7 +80,7 @@ CEvadeBehavior::CEvadeBehavior()
 // Retail: 0x062c79d0
 bool CEvadeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    bool const ok = BindContext(owner, manager, sys);
+    const bool ok = BindContext(owner, manager, sys);
     if (!ok)
         return ok;
 
@@ -101,12 +101,12 @@ bool CEvadeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
 // Retail: 0x062c8690
 int CEvadeBehavior::PickDodgeStyle()
 {
-    pub::AI::Personality::EvadeDodgeUseStruct const& p = m_SysMgr->PersonalityData.EvadeDodgeParams;
-    float const sum = (float)((((double)p.EvadeDodgeStyleWeightWaggle +
+    const pub::AI::Personality::EvadeDodgeUseStruct& p = m_SysMgr->PersonalityData.EvadeDodgeParams;
+    const float sum = (float)((((double)p.EvadeDodgeStyleWeightWaggle +
                                             p.EvadeDodgeStyleWeightWaggleRandom) +
                                            p.EvadeDodgeStyleWeightSlide) +
                                           p.EvadeDodgeStyleWeightCorkscrew);
-    double const r = (double)std::rand() * sum * RAND_SCALE;
+    const double r = (double)std::rand() * sum * RAND_SCALE;
 
     double bound = p.EvadeDodgeStyleWeightWaggle;
     if (r < bound)
@@ -139,9 +139,9 @@ void CEvadeBehavior::OnEngage()
         m_BreakAway.SetThrottle(throttle);
     }
 
-    pub::AI::Personality const& pers = m_SysMgr->PersonalityData;
-    pub::AI::Personality::EvadeDodgeUseStruct const& d = pers.EvadeDodgeParams;
-    pub::AI::Personality::EvadeBreakUseStruct const& b = pers.EvadeBreakParams;
+    const pub::AI::Personality& pers = m_SysMgr->PersonalityData;
+    const pub::AI::Personality::EvadeDodgeUseStruct& d = pers.EvadeDodgeParams;
+    const pub::AI::Personality::EvadeBreakUseStruct& b = pers.EvadeBreakParams;
 
     m_Dodge.SetConeAngle(d.EvadeDodgeConeAngle);
     m_Dodge.SetConeAngleVariancePercent(d.EvadeDodgeConeAngleVariancePercent);
@@ -162,7 +162,7 @@ void CEvadeBehavior::OnEngage()
     m_Dodge.SetPickerWeights(d.EvadeDodgeDirectionWeightLeft, d.EvadeDodgeDirectionWeightRight,
                             d.EvadeDodgeDirectionWeightUp, d.EvadeDodgeDirectionWeightDown);
 
-    int const style = PickDodgeStyle();
+    const int style = PickDodgeStyle();
     m_Dodge.SetDodgeStyle(style);
     if (style == DODGE_STYLE_SLIDE)
     {
@@ -171,10 +171,10 @@ void CEvadeBehavior::OnEngage()
 
     int breakStyle;
     {
-        float const sum = (float)(((double)b.EvadeBreakStyleWeightOutrun +
+        const float sum = (float)(((double)b.EvadeBreakStyleWeightOutrun +
                                               b.EvadeBreakStyleWeightSideways) +
                                              b.EvadeBreakStyleWeightReverse);
-        double const r = (double)std::rand() * sum * RAND_SCALE;
+        const double r = (double)std::rand() * sum * RAND_SCALE;
         if (r < b.EvadeBreakStyleWeightReverse)
             breakStyle = BREAK_STYLE_REVERSE;
         else if (r < (double)b.EvadeBreakStyleWeightOutrun + b.EvadeBreakStyleWeightReverse)
@@ -193,16 +193,16 @@ void CEvadeBehavior::OnEngage()
 
     // Up to the variance earlier.
     {
-        float const spread = (float)((double)b.EvadeBreakAfterburnerDelay *
+        const float spread = (float)((double)b.EvadeBreakAfterburnerDelay *
                                                 b.EvadeBreakAfterburnerDelayVariancePercent);
-        double const r = (double)std::rand() * spread * RAND_SCALE;
+        const double r = (double)std::rand() * spread * RAND_SCALE;
         m_BreakAway.SetAfterburnerDelay((float)((double)b.EvadeBreakAfterburnerDelay - r));
     }
 
     if (!m_SysMgr->SelfTarget.Iface->IsPlayer())
         return;
 
-    Transform const& xf = m_SysMgr->SelfTarget.Iface->GetTransform();
+    const Transform& xf = m_SysMgr->SelfTarget.Iface->GetTransform();
     Vector forward;
     forward.x = -xf.rotation.e[0][2];
     forward.y = -xf.rotation.e[1][2];
@@ -256,7 +256,7 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
             if (GetIfaceSpeed(WatchedObject(m_EvadedWatcher)) > EVADE_MIN_THREAT_SPEED &&
                 WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, m_EvadeConeCos))
             {
-                unsigned int const selfID = sys->SelfTarget.Iface->GetID();
+                const unsigned int selfID = sys->SelfTarget.Iface->GetID();
                 if (victim->GetID() == selfID)
                 {
                     return BEHAVIOR_READINESS_WEIGHTED;
@@ -264,12 +264,12 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
             }
 
             // Or it attacks a follower.
-            int const FOLLOWER_CAPACITY = 16;
+            const int FOLLOWER_CAPACITY = 16;
             IObjRW* followers[FOLLOWER_CAPACITY];
-            int const count = m_OwnerContext->GetFormationFollowers(followers, FOLLOWER_CAPACITY);
+            const int count = m_OwnerContext->GetFormationFollowers(followers, FOLLOWER_CAPACITY);
             for (int index = 0; index < count; ++index)
             {
-                IObjRW const* const follower = followers[index];
+                const IObjRW* const follower = followers[index];
                 if (follower == nullptr)
                     continue;
                 if (!IsPointOutsideHeadingCone(WatchedObject(m_EvadedWatcher)->GetPosition(), follower, m_EvadeConeCos))
@@ -289,7 +289,7 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
 // Retail: 0x062c7d00
 void CEvadeBehavior::PostUpdate()
 {
-    SystemManager const* const sys = m_SysMgr;
+    const SystemManager* const sys = m_SysMgr;
     // The ship breaks away without a dodge.
     if (sys->PersonalityData.JobParams.ForceAttackFormation != 0 && sys->DamageReactions.IsActive(DAMAGE_EVADE_BREAK))
         m_Elapsed = m_DodgeTime;
@@ -301,7 +301,7 @@ void CEvadeBehavior::PostUpdate()
 int CEvadeBehavior::OnUpdate()
 {
     SystemManager* const sys = m_SysMgr;
-    pub::AI::Personality const& pers = sys->PersonalityData;
+    const pub::AI::Personality& pers = sys->PersonalityData;
 
     // An NPC only evades an object that is not ahead of it.
     if (!m_SysMgr->SelfTarget.Iface->IsPlayer())
@@ -310,7 +310,7 @@ int CEvadeBehavior::OnUpdate()
             return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    int const oldMode = m_EvadeMode;
+    const int oldMode = m_EvadeMode;
     if (sys->TargetList.HasMissileReactionTarget())
     {
         m_EvadeMode = EVADE_MODE_MISSILE;
@@ -368,10 +368,10 @@ int CEvadeBehavior::OnUpdate()
 
         if (m_DodgeMore)
         {
-            pub::AI::Personality::EvadeDodgeUseStruct const& d = pers.EvadeDodgeParams;
-            double const angle = (double)d.EvadeDodgeConeAngle * DODGE_MORE_CONE_SCALE;
+            const pub::AI::Personality::EvadeDodgeUseStruct& d = pers.EvadeDodgeParams;
+            const double angle = (double)d.EvadeDodgeConeAngle * DODGE_MORE_CONE_SCALE;
             m_Dodge.SetConeAngle((angle > HALF_PI_FLOAT) ? HALF_PI_FLOAT : (float)angle);
-            double const turn = (double)d.EvadeDodgeWaggleAxisConeAngle * DODGE_MORE_CONE_SCALE;
+            const double turn = (double)d.EvadeDodgeWaggleAxisConeAngle * DODGE_MORE_CONE_SCALE;
             m_Dodge.SetWaggleAxisConeAngle((turn > HALF_PI_FLOAT) ? HALF_PI_FLOAT : (float)turn);
             double interval = d.EvadeDodgeIntervalTime;
             if (interval > DODGE_MORE_INTERVAL_LIMIT)
@@ -413,7 +413,7 @@ int CEvadeBehavior::OnUpdate()
 
     case EVADE_MODE_MISSILE:
     {
-        IObjRW const* const missile = sys->TargetList.GetIncomingMissile();
+        const IObjRW* const missile = sys->TargetList.GetIncomingMissile();
         DodgeMissileMode mode;
         if (sys->TargetList.IsMissileWithinEvadeBreakTime())
             mode = DODGE_MISSILE_BREAK;
@@ -436,13 +436,13 @@ int CEvadeBehavior::OnUpdate()
 
 // Without directiveOp the nearest hostile ship is the threat.
 // Retail: 0x062c8630
-bool CEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
+bool CEvadeBehavior::OnApplyDirective(const pub::AI::CBaseOp* directiveOp)
 {
     SystemManager* const sys = m_SysMgr;
-    IObjRW const* target;
+    const IObjRW* target;
     if (directiveOp != nullptr)
     {
-        target = sys->TargetList.FindVerifiedObject(static_cast<pub::AI::CDirectiveEvadeOp const*>(directiveOp)->ThreatID);
+        target = sys->TargetList.FindVerifiedObject(static_cast<const pub::AI::CDirectiveEvadeOp*>(directiveOp)->ThreatID);
     }
     else
     {
@@ -465,7 +465,7 @@ void CEvadeBehavior::OnObjectLeftSystem(unsigned int leftID)
 }
 
 // Retail: 0x062c78c0
-IObjRW const* CEvadeBehavior::GetTarget() const
+const IObjRW* CEvadeBehavior::GetTarget() const
 {
     return WatchedObject(m_EvadedWatcher);
 }

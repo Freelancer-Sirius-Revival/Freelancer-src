@@ -83,7 +83,7 @@ public:
     CNNInventory();
     ~CNNInventory() override;
 
-    void SetPosition(Vector const* newPosition) override;
+    void SetPosition(const Vector* newPosition) override;
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
@@ -93,7 +93,7 @@ public:
 
     void SetTradeMode(NNTradeMode mode) { SetProperty(INV_PROP_SET_TRADE_MODE, (uintptr_t)mode, 0); }
     // resultFn is called once with resultArg when the window closes.
-    void OpenWindow(void const* resultArg, NNInventoryResultFn resultFn)
+    void OpenWindow(const void* resultArg, NNInventoryResultFn resultFn)
     {
         SetProperty(INV_PROP_OPEN, reinterpret_cast<uintptr_t>(resultArg),
                     reinterpret_cast<uintptr_t>(resultFn));
@@ -136,14 +136,14 @@ public:
     void SelectRow(int row);
     // Changes the filter when needed. When no item is on the hardpoint, the old filter and the
     // first row return.
-    void SelectHardpoint(char const* name);
+    void SelectHardpoint(const char* name);
     // A single item is jettisoned at once, a stack asks for the quantity.
     void JettisonSelected();
     // state is true for an equipped item, which is then unequipped. Equipping an internal item
     // unequips the others of its class.
     void ToggleEquip(EquipDesc* item, bool state);
     // NN_FILTER_NONE without desc.
-    static NNItemFilter GetItemFilterMode(EquipDesc const* desc);
+    static NNItemFilter GetItemFilterMode(const EquipDesc* desc);
     // Clears the shared info card of both windows of a trade.
     void ClearInfoCard();
     // archID is an equipment, or a ship while m_ShowShipInfoCard is set. With archID 0 the text ids
@@ -167,19 +167,19 @@ public:
     };
     // Counts an entry of the list and fills its row when the page shows it. Returns whether it is
     // selected.
-    bool FillItemRow(int* counter, ItemRow const& item);
+    bool FillItemRow(int* counter, const ItemRow& item);
 
     NNItemFilter GetMode() const { return m_Mode; }
-    InventoryShipModel const& GetShip() const { return m_Ship; }
+    const InventoryShipModel& GetShip() const { return m_Ship; }
     InventoryShipModel& GetShip() { return m_Ship; }
     bool GetDealerMode() const { return m_DealerMode; }
-    CacheString const& GetPendingMountHardpoint() const { return m_PendingMountHardpoint; }
+    const CacheString& GetPendingMountHardpoint() const { return m_PendingMountHardpoint; }
     void ClearPendingMountHardpoint() { m_PendingMountHardpoint.Clear(); }
-    void SetPendingMountHardpointValue(char const* value) { m_PendingMountHardpoint.Value = value; }
+    void SetPendingMountHardpointValue(const char* value) { m_PendingMountHardpoint.Value = value; }
     CRichTextWin* GetInfoCardFacts() const { return m_InfoCardFacts; }
     void SetInfoCardPanes(CRichTextWin* facts, CRichTextWin* stats, CRichTextWin* values);
     int GetSelectedIndex() const { return m_SelectedIndex; }
-    EquipDescList const& GetSavedLoadout() const { return m_SavedLoadout; }
+    const EquipDescList& GetSavedLoadout() const { return m_SavedLoadout; }
     EquipDescList& GetSavedLoadout() { return m_SavedLoadout; }
     bool GetTradePending() const { return m_TradePending; }
     bool GetCheckHardpointAfterBuy() const { return m_CheckHardpointAfterBuy; }
@@ -280,69 +280,69 @@ protected:
     CWinControl* m_TradeRouteText;
     CWinControl* m_TradeRouteButton;
 
-    bool HardpointTakesItem(EquipDesc const& item, char const* hardpoint);
+    bool HardpointTakesItem(const EquipDesc& item, const char* hardpoint);
     void CloseScrollGap(int rowCount);
 
 private:
     // The parts of CreateControls. base and filterBase move the controls into the own window.
-    void CreateTitle(Vector const& base, bool ownWindow);
-    void CreateItemRow(int row, Vector const& base, float priceX);
-    void CreateFilterButtons(Vector const& filterBase);
-    void CreateTradeRouteButton(Vector const& base);
-    void CreateCargoBar(Vector const& filterBase);
-    void CreateShipView(Vector const& base);
+    void CreateTitle(const Vector& base, bool ownWindow);
+    void CreateItemRow(int row, const Vector& base, float priceX);
+    void CreateFilterButtons(const Vector& filterBase);
+    void CreateTradeRouteButton(const Vector& base);
+    void CreateCargoBar(const Vector& filterBase);
+    void CreateShipView(const Vector& base);
     void CreateShipInfoControls(bool ownWindow);
-    void CreateJettisonControls(Vector const& base);
+    void CreateJettisonControls(const Vector& base);
 
     // The parts of OnControlNotify.
-    void HighlightRowOf(CWinControl const* control, bool highlighted);
-    void ReadJettisonQuantity(wchar_t const* text);
+    void HighlightRowOf(const CWinControl* control, bool highlighted);
+    void ReadJettisonQuantity(const wchar_t* text);
     void SetJettisonQuantity(int quantity);
-    bool HandleWindowButton(CWinControl const* control);
+    bool HandleWindowButton(const CWinControl* control);
     void OpenTradeRoutes();
-    void HandleRowClick(CWinControl const* control);
-    void HandleToolClick(CWinControl const* control);
+    void HandleRowClick(const CWinControl* control);
+    void HandleToolClick(const CWinControl* control);
     void MarkSelectionOnDealerShip();
 
     struct ItemListState;
     void ResyncWithPlayerLoadout(NNTradeMode dealerTradeMode);
-    int ItemSalePrice(ItemListState const& rows, EquipDesc const& item, CGoodInfo const* good,
+    int ItemSalePrice(const ItemListState& rows, const EquipDesc& item, const CGoodInfo* good,
                       NNItemFilter filter);
     void AddHardpointRows(ItemListState& rows);
     void AddLoadoutRows(ItemListState& rows);
     void AddMissingAmmoRows(ItemListState& rows);
-    void UpdateSelectionControls(ItemListState const& rows);
+    void UpdateSelectionControls(const ItemListState& rows);
     void SetItemName(unsigned row, unsigned archID, bool selected, bool transfer);
     void SetItemPrice(unsigned row, int price, bool mission, bool selected, bool transfer);
-    void SetDealIcon(unsigned row, CGoodInfo const& good, unsigned archID, bool transfer);
-    void SetItemMesh(unsigned row, CGoodInfo const* good, bool selected, bool transfer);
+    void SetDealIcon(unsigned row, const CGoodInfo& good, unsigned archID, bool transfer);
+    void SetItemMesh(unsigned row, const CGoodInfo* good, bool selected, bool transfer);
     void AdjustItemScroll(int rowCount, int focusIndex);
-    void UpdateSelectionInfo(ItemListState const& rows, bool rebuilt);
+    void UpdateSelectionInfo(const ItemListState& rows, bool rebuilt);
     void SendLoadout();
-    void DropOnHardpoint(char const* name);
+    void DropOnHardpoint(const char* name);
     void Open(void* resultArg, NNInventoryResultFn resultFn);
     void JettisonChosenQuantity();
-    void MoveDealerItem(EquipDesc* desc, Archetype::CShipArchetype const& shipArch);
+    void MoveDealerItem(EquipDesc* desc, const Archetype::CShipArchetype& shipArch);
     bool AddPurchase(unsigned archID, int count);
     int VisibleRow(int listIndex) const;
-    bool IsRowControl(int row, CWinControl const* control) const;
+    bool IsRowControl(int row, const CWinControl* control) const;
     int UpdateCargoVolumeChange();
     void DrawCargoBar();
     void ShowCargoBarToolTip();
-    bool ShowItemToolTip(CWinControl const* control);
+    bool ShowItemToolTip(const CWinControl* control);
     void SetItemEquipped(EquipDesc* item, bool equipped);
     void ToggleInternalItem(EquipDesc* item, bool state);
     void ClearPartnerShownInfo();
     void ShowSingleInfoCard(unsigned titleIDs);
     void ShowInfoCardPanes();
     void ShowTextInfoCard(unsigned ids);
-    void ShowShipPanes(Archetype::CShipArchetype const& shipArch);
-    void ShowEquipmentPanes(unsigned archID, RenderDisplayList const& info);
+    void ShowShipPanes(const Archetype::CShipArchetype& shipArch);
+    void ShowEquipmentPanes(unsigned archID, const RenderDisplayList& info);
     bool ShowsPrices() const;
     void UpdateTradeRouteButton();
 
-    CNNInventory(CNNInventory const&) = delete;
-    CNNInventory& operator=(CNNInventory const&) = delete;
+    CNNInventory(const CNNInventory&) = delete;
+    CNNInventory& operator=(const CNNInventory&) = delete;
 };
 
 extern NNItemFilter g_NNInventoryLastMode;
@@ -361,12 +361,12 @@ extern unsigned g_NNVoiceShipPurchaseCompleteID;
 NNItemFilter NNItemFilterMode(unsigned archID);
 
 // Whether list has a launcher for the ammo. It need not be mounted.
-bool NNListHasLauncherFor(EquipDescList const* list, unsigned ammoArchID);
+bool NNListHasLauncherFor(const EquipDescList* list, unsigned ammoArchID);
 
 // Opens the inventory with a dealer next to it. Does nothing while a dealer is open.
-void NNInventoryOpenDealer(NNTradeMode tradeMode, NNInventoryResultFn resultFn, void const* resultArg,
+void NNInventoryOpenDealer(NNTradeMode tradeMode, NNInventoryResultFn resultFn, const void* resultArg,
                            unsigned shipPackage);
 
 // index counts the ships that the base sells; an invalid one opens the first ship. Does nothing
 // when the base sells none.
-void NNInventoryOpenShipDealer(int index, NNInventoryResultFn resultFn, void const* resultArg);
+void NNInventoryOpenShipDealer(int index, NNInventoryResultFn resultFn, const void* resultArg);

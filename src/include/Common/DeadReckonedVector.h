@@ -22,24 +22,24 @@ public:
     CDeadReckonedVector();
     virtual ~CDeadReckonedVector();
 
-    void AddSample(Vector const& pos, double timestamp);
+    void AddSample(const Vector& pos, double timestamp);
 
     // The distance to the tracked position.
-    double CalcError(Vector const& pos) const
+    double CalcError(const Vector& pos) const
     {
-        double const dx = (double)pos.x - m_TrackedPosition.x;
-        double const dy = (double)pos.y - m_TrackedPosition.y;
-        double const dz = (double)pos.z - m_TrackedPosition.z;
+        const double dx = (double)pos.x - m_TrackedPosition.x;
+        const double dy = (double)pos.y - m_TrackedPosition.y;
+        const double dz = (double)pos.z - m_TrackedPosition.z;
         return sqrt((dx * dx + dz * dz) + dy * dy);
     }
 
     double ConvergeTime();
     // Moves on by dt seconds.
     void Doit(double dt);
-    Vector const& GetProjectedPosition() const;
+    const Vector& GetProjectedPosition() const;
 
     // 0 is the newest sample, 2 the oldest.
-    Vector const& GetSample(int index) const
+    const Vector& GetSample(int index) const
     {
         return m_Samples[index];
     }
@@ -47,14 +47,14 @@ public:
     // A vector that is too short stays as it is.
     void NormalizeProjectedPosition()
     {
-        double const x = m_ProjectedPosition.x;
-        double const y = m_ProjectedPosition.y;
-        double const z = m_ProjectedPosition.z;
-        double const len = sqrt((x * x + y * y) + z * z);
+        const double x = m_ProjectedPosition.x;
+        const double y = m_ProjectedPosition.y;
+        const double z = m_ProjectedPosition.z;
+        const double len = sqrt((x * x + y * y) + z * z);
         if (len <= DEAD_RECKONED_MIN_LENGTH)
             return;
 
-        double const invLen = 1.0 / len;
+        const double invLen = 1.0 / len;
         m_ProjectedPosition.x = (float)(invLen * x);
         m_ProjectedPosition.y = (float)(invLen * y);
         m_ProjectedPosition.z = (float)(invLen * z);
@@ -62,14 +62,14 @@ public:
 
     void NormalizeTrackedPosition()
     {
-        double const x = m_TrackedPosition.x;
-        double const y = m_TrackedPosition.y;
-        double const z = m_TrackedPosition.z;
-        double const len = sqrt((x * x + y * y) + z * z);
+        const double x = m_TrackedPosition.x;
+        const double y = m_TrackedPosition.y;
+        const double z = m_TrackedPosition.z;
+        const double len = sqrt((x * x + y * y) + z * z);
         if (len <= DEAD_RECKONED_MIN_LENGTH)
             return;
 
-        double const invLen = 1.0 / len;
+        const double invLen = 1.0 / len;
         m_TrackedPosition.x = (float)(invLen * x);
         m_TrackedPosition.y = (float)(invLen * y);
         m_TrackedPosition.z = (float)(invLen * z);

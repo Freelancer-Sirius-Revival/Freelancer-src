@@ -27,9 +27,9 @@ struct NavBarButton
     // A room button (control ButtonControlN), otherwise a tab (RoomControlN).
     bool RoomSwitch;
     std::string Name;                // key in m_INIValues
-    char const* IDsName;             // IDS_HOTSPOT_* name of the tooltip
+    const char* IDsName;             // IDS_HOTSPOT_* name of the tooltip
     CWinControl* Control;
-    RoomButtonInfo const* Hotspot;   // null for the launch tab
+    const RoomButtonInfo* Hotspot;   // null for the launch tab
     bool Open;                      // its window is open
     Vector Position;               // set by LayoutTabs
     unsigned Type;                   // room id or HOTSPOT_* behaviour
@@ -64,11 +64,11 @@ public:
     void RefreshRepairTab(bool force);
     // Tells the windows of repair, ships, news and missions to close.
     static void NotifyServiceWindows();
-    bool SetINIValue(char const* name, char const* value);
+    bool SetINIValue(const char* name, const char* value);
     // Creates the buttons again from the hotspots of the room.
     void Rebuild();
     // Null when all controls of its kind are in use.
-    NavBarButton* AddButton(unsigned type, bool roomSwitch, char const* name, char const* idsName);
+    NavBarButton* AddButton(unsigned type, bool roomSwitch, const char* name, const char* idsName);
     // The first call starts the fade to black; the second one enters the room.
     void SelectRoomButton(NavBarButton* button);
     // Moves the camera to the desk of the selected room and fades in.
@@ -82,19 +82,19 @@ public:
     void MakeServiceBackground(unsigned type, float scale);
     void OnButtonClicked(NavBarButton* button);
     // Plays the script that leads from one hotspot to the other, or moves the camera.
-    void ActivateButton(NavBarButton const* from, NavBarButton* to);
+    void ActivateButton(const NavBarButton* from, NavBarButton* to);
     // A click. A hotspot with state_read first plays its transition from the current button.
     void PressButton(NavBarButton* button);
     // Shows either the desk tab or the dealer tab.
     void ToggleDealerTabs(bool showDesk);
     // name is a script file. ScriptDone runs when it stops.
-    void StartScript(char const* name, bool fade, bool letterbox);
+    void StartScript(const char* name, bool fade, bool letterbox);
     // Called when a script or a camera movement stops.
     static void __cdecl ScriptDone(void* bar, bool aborted);
     // Returns true when the bar handles the click.
     bool CharacterClicked(CCharacterObject* character, CharacterRole role);
     // Replaces the background of the window that opens.
-    void MakeScaledBackground(float scale, char const* mesh, Vector const* position);
+    void MakeScaledBackground(float scale, const char* mesh, const Vector* position);
 
     // Creates the bar when there is none and tells it that a room was entered.
     static void Ensure();
@@ -143,7 +143,7 @@ private:
     void CloseOpenService();
     void StartServiceClose(NavBarButton* button);
     void DeleteScaledBackground();
-    bool IsHotspotShown(RoomButtonInfo const* hotspot) const;
+    bool IsHotspotShown(const RoomButtonInfo* hotspot) const;
     void HideUnusedControls(std::list<std::string>& names);
 
     std::string m_VirtualRoom;
@@ -151,7 +151,7 @@ public:
     std::list<NavBarButton> Buttons;
 private:
     std::map<std::string, std::string> m_INIValues;
-    char const* m_DefaultMesh;                // set by Create
+    const char* m_DefaultMesh;                // set by Create
     std::list<std::string> m_RoomControlNames;
     std::list<std::string> m_ButtonControlNames;
 public:
@@ -173,6 +173,6 @@ private:
     NavBarButton* m_QueuedClose;
     NavBarButton* m_QueuedOpen;
 
-    CNavBar(CNavBar const&) = delete;
-    CNavBar& operator=(CNavBar const&) = delete;
+    CNavBar(const CNavBar&) = delete;
+    CNavBar& operator=(const CNavBar&) = delete;
 };

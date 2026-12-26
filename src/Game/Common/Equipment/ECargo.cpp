@@ -33,7 +33,7 @@
 
 using namespace CmnCequip;
 
-CECargo::CECargo(CEqObj* ownerObj, unsigned short equipID, Archetype::CEquipmentArchetype const* archObj,
+CECargo::CECargo(CEqObj* ownerObj, unsigned short equipID, const Archetype::CEquipmentArchetype* archObj,
                  bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_CARGO, ownerObj, equipID, archObj, missionFlag)
 {
@@ -69,12 +69,12 @@ void CECargo::Destroy()
 
 // A hardpoint other than the bay names the cargo pod that holds the stack.
 // Retail: 0x06295510
-void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& hardpoint)
+void CECargo::Init(float healthFrac, unsigned stackCount, const CacheString& hardpoint)
 {
     m_HitPts = GetMaxHitPoints() * healthFrac;
     m_Count = stackCount;
 
-    char const* hp = hardpoint.Value;
+    const char* hp = hardpoint.Value;
     if (hp[0] == '\0')
         return;
     if (CallDacomStricmp(hp, EquipDesc::CARGO_BAY_HP_NAME.Value) == 0)
@@ -198,7 +198,7 @@ CECargo* __cdecl CECargo::Cast(CEquip* equip)
     return static_cast<CECargo*>(equip);
 }
 
-CECargo const* __cdecl CECargo::Cast(CEquip const* equip)
+const CECargo* __cdecl CECargo::Cast(const CEquip* equip)
 {
     return Cast(const_cast<CEquip*>(equip));
 }
@@ -210,7 +210,7 @@ unsigned CECargo::GetType() const
 }
 
 // Retail: 0x0629d880
-CECargoPod const* CECargo::GetContainer() const
+const CECargoPod* CECargo::GetContainer() const
 {
     return m_CargoPod;
 }

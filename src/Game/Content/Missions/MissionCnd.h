@@ -25,7 +25,7 @@ public:
 
     virtual void Parse(INIReader& reader) = 0;
     // On activation of the trigger eventID is -1 and eventParms null.
-    virtual bool Matches(pub::Controller::Message eventID, void const* eventParms) = 0;
+    virtual bool Matches(pub::Controller::Message eventID, const void* eventParms) = 0;
     // Runs on activation and when the trigger is armed again.
     virtual void OnActivate();
     virtual void OnMissionEnd();
@@ -42,7 +42,7 @@ class CCndBaseEnter : public CCnd
 public:
     explicit CCndBaseEnter(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     unsigned int m_BaseID; // 0 matches any base
@@ -53,7 +53,7 @@ class CCndBaseExit : public CCnd
 public:
     explicit CCndBaseExit(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     unsigned int m_BaseID;
@@ -65,7 +65,7 @@ class CCndCargoScanned : public CCnd
 public:
     explicit CCndCargoScanned(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
 
 private:
@@ -81,7 +81,7 @@ class CCndCharSelect : public CCnd
 public:
     explicit CCndCharSelect(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     unsigned int m_LocationID;
@@ -95,7 +95,7 @@ class CCndCommComplete : public CCnd
 public:
     explicit CCndCommComplete(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
 
 private:
@@ -117,7 +117,7 @@ class CCndCmpToPlane : public CCnd
 public:
     explicit CCndCmpToPlane(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
 
 private:
@@ -146,7 +146,7 @@ class CCndDestroyed : public CCnd
 public:
     explicit CCndDestroyed(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
     void Save(FILE* file) override;
     void Load(INIReader* reader) override;
@@ -166,7 +166,7 @@ class CCndDistCircle : public CCnd
 public:
     explicit CCndDistCircle(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
 
 private:
@@ -194,7 +194,7 @@ class CCndDistShip : public CCnd
 public:
     explicit CCndDistShip(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
     void Save(FILE* file) override;
     void Load(INIReader* reader) override;
@@ -218,7 +218,7 @@ class CCndDistVec : public CCnd
 public:
     explicit CCndDistVec(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
     void Save(FILE* file) override;
     void Load(INIReader* reader) override;
@@ -241,7 +241,7 @@ class CCndDistVecLbl : public CCnd
 public:
     explicit CCndDistVecLbl(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
     void Save(FILE* file) override;
     void Load(INIReader* reader) override;
@@ -268,7 +268,7 @@ class CCndEncLaunched : public CCnd
 public:
     explicit CCndEncLaunched(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     unsigned int m_EncounterID;
@@ -280,7 +280,7 @@ class CCndHasMsn : public CCnd
 public:
     explicit CCndHasMsn(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     bool m_WantsNoMission;
@@ -292,7 +292,7 @@ class CCndHealthDec : public CCnd
 public:
     explicit CCndHealthDec(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
 
 private:
@@ -309,7 +309,7 @@ class CCndInSpace : public CCnd
 public:
     explicit CCndInSpace(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     bool m_InSpace;
@@ -321,7 +321,7 @@ class CCndInTradelane : public CCnd
 public:
     explicit CCndInTradelane(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     FixedString<0x30> m_ObjectLabel;
@@ -334,7 +334,7 @@ class CCndInZone : public CCnd
 public:
     explicit CCndInZone(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
 
 private:
@@ -350,7 +350,7 @@ class CCndJumpgateAct : public CCnd
 public:
     explicit CCndJumpgateAct(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     FixedString<0x30> m_Jumpgate;
@@ -363,7 +363,7 @@ class CCndJumpInComplete : public CCnd
 public:
     explicit CCndJumpInComplete(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     unsigned int m_SystemID; // 0 matches any system
@@ -375,7 +375,7 @@ class CCndLaunchComplete : public CCnd
 public:
     explicit CCndLaunchComplete(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
 
 private:
@@ -391,7 +391,7 @@ class CCndLocEnter : public CCnd
 public:
     explicit CCndLocEnter(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     unsigned int m_LocationID;
@@ -403,7 +403,7 @@ class CCndLocExit : public CCnd
 public:
     explicit CCndLocExit(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     unsigned int m_LocationID;
@@ -416,7 +416,7 @@ class CCndLootAcquired : public CCnd
 public:
     explicit CCndLootAcquired(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
     void Save(FILE* file) override;
     void Load(INIReader* reader) override;
@@ -441,7 +441,7 @@ class CCndMsnResponse : public CCnd
 public:
     explicit CCndMsnResponse(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     CndMsnResponse m_Response;
@@ -460,7 +460,7 @@ class CCndNpcSystemEnter : public CCnd
 public:
     explicit CCndNpcSystemEnter(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
     void Save(FILE* file) override;
     void Load(INIReader* reader) override;
@@ -483,7 +483,7 @@ class CCndNpcSystemExit : public CCnd
 public:
     explicit CCndNpcSystemExit(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
     void Save(FILE* file) override;
     void Load(INIReader* reader) override;
@@ -502,7 +502,7 @@ class CCndPlayerLaunch : public CCnd
 public:
     explicit CCndPlayerLaunch(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 };
 
 // Cnd_PlayerManeuver: message PLAYER_MANEUVER.
@@ -511,7 +511,7 @@ class CCndPlayerManeuver : public CCnd
 public:
     explicit CCndPlayerManeuver(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
 
 private:
@@ -527,7 +527,7 @@ class CCndPopUpDialog : public CCnd
 public:
     explicit CCndPopUpDialog(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     unsigned int m_ButtonMask; // a POP_UP_BUTTON_* flag
@@ -539,7 +539,7 @@ class CCndProjHit : public CCnd
 public:
     explicit CCndProjHit(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
     void Save(FILE* file) override;
     void Load(INIReader* reader) override;
@@ -559,7 +559,7 @@ class CCndProjHitShipToLbl : public CCnd
 public:
     explicit CCndProjHitShipToLbl(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
     void Save(FILE* file) override;
     void Load(INIReader* reader) override;
@@ -578,7 +578,7 @@ class CCndRTCDone : public CCnd
 public:
     explicit CCndRTCDone(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     FixedString<0x80> m_RTCFile;
@@ -590,7 +590,7 @@ class CCndRumorHeard : public CCnd
 public:
     explicit CCndRumorHeard(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     unsigned int m_LocationID;
@@ -604,7 +604,7 @@ class CCndSpaceEnter : public CCnd
 public:
     explicit CCndSpaceEnter(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     unsigned int m_SystemID;
@@ -615,7 +615,7 @@ class CCndSpaceExit : public CCnd
 public:
     explicit CCndSpaceExit(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     unsigned int m_SystemID;
@@ -627,7 +627,7 @@ class CCndSystemEnter : public CCnd
 public:
     explicit CCndSystemEnter(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     unsigned int m_FromSystemID; // optional
@@ -640,7 +640,7 @@ class CCndSystemExit : public CCnd
 public:
     explicit CCndSystemExit(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     unsigned int m_SystemID;
@@ -653,7 +653,7 @@ class CCndTetherBroke : public CCnd
 public:
     explicit CCndTetherBroke(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
     void Save(FILE* file) override;
     void Load(INIReader* reader) override;
@@ -682,7 +682,7 @@ class CCndTimer : public CCnd
 public:
     explicit CCndTimer(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
     void Save(FILE* file) override;
     void Load(INIReader* reader) override;
@@ -699,7 +699,7 @@ class CCndTlEntered : public CCnd
 public:
     explicit CCndTlEntered(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
 
 private:
@@ -717,7 +717,7 @@ class CCndTlExited : public CCnd
 public:
     explicit CCndTlExited(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
 
 private:
@@ -735,7 +735,7 @@ class CCndTrue : public CCnd
 public:
     explicit CCndTrue(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 };
 
 // Cnd_WatchTrigger: message HEARTBEAT.
@@ -744,7 +744,7 @@ class CCndWatchTrigger : public CCnd
 public:
     explicit CCndWatchTrigger(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
 
 private:
     unsigned int m_WatchedTriggerID;
@@ -765,7 +765,7 @@ class CCndWatchVibe : public CCnd
 public:
     explicit CCndWatchVibe(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
+    bool Matches(pub::Controller::Message eventID, const void* eventParms) override;
     void OnActivate() override;
 
 private:

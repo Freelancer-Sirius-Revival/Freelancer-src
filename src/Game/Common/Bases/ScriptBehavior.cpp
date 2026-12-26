@@ -11,7 +11,7 @@ namespace
 {
     // The fields that a behavior and its description have in common. The strings are copied.
     template <typename Source>
-    void CopySettings(ScriptBehavior& to, Source const& from)
+    void CopySettings(ScriptBehavior& to, const Source& from)
     {
         to.ApplySpatial = from.ApplySpatial;
         to.Autoplay = from.Autoplay;
@@ -49,7 +49,7 @@ ScriptBehavior::ScriptBehavior()
 }
 
 // Retail: 0x0632d760
-ScriptBehavior::ScriptBehavior(ScriptBehavior const& other)
+ScriptBehavior::ScriptBehavior(const ScriptBehavior& other)
 {
     Clear();
     *this = other;
@@ -62,7 +62,7 @@ ScriptBehavior::~ScriptBehavior()
 }
 
 // Retail: 0x0632e370
-ScriptBehavior& ScriptBehavior::operator=(ScriptBehavior const& other)
+ScriptBehavior& ScriptBehavior::operator=(const ScriptBehavior& other)
 {
     Destroy();
     BehaviorID = other.BehaviorID;
@@ -126,7 +126,7 @@ unsigned long ScriptBehavior::GetKey() const
 }
 
 // Retail: 0x0632e530
-void ScriptBehavior::Init(CharacterBehaviorDescription const& desc)
+void ScriptBehavior::Init(const CharacterBehaviorDescription& desc)
 {
     Destroy();
     BehaviorID = -1;

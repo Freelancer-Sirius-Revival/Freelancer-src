@@ -20,9 +20,9 @@ KnowledgeMap* g_KnowledgeMap = nullptr;
 
 namespace
 {
-    KnowledgeMapEntry const* KnowledgeFind(KnowledgeMap const* map, unsigned key)
+    const KnowledgeMapEntry* KnowledgeFind(const KnowledgeMap* map, unsigned key)
     {
-        std::map<unsigned, KnowledgeMapEntry>::const_iterator const it = map->Entries.find(key);
+        const std::map<unsigned, KnowledgeMapEntry>::const_iterator it = map->Entries.find(key);
         if (it == map->Entries.end())
         {
             return nullptr;
@@ -32,7 +32,7 @@ namespace
 
     void KnowledgeMarkLine(unsigned id, unsigned char flags)
     {
-        unsigned char const known = GetPlayerVisitFlags(id);
+        const unsigned char known = GetPlayerVisitFlags(id);
         SetPlayerVisitFlags(id, (unsigned char)(known | flags), true);
     }
 } // namespace
@@ -59,14 +59,14 @@ void KnowledgeMap::Load()
             {
                 continue;
             }
-            unsigned const key = (unsigned)(int)reader.GetValueFloat(0);
+            const unsigned key = (unsigned)(int)reader.GetValueFloat(0);
             unsigned id = CreateID(reader.GetValueString(1));
-            unsigned char const flags =
+            const unsigned char flags =
                 (unsigned char)(int)reader.GetValueFloat(2);
             if ((flags & VISIT_FACTION) != 0)
             {
                 // With VISIT_FACTION the second value names a faction.
-                char const* const nickname = reader.GetValueString(1);
+                const char* const nickname = reader.GetValueString(1);
                 FixedString<16> name;
                 name.Length = 0;
                 name.Data[0] = '\0';
@@ -77,13 +77,13 @@ void KnowledgeMap::Load()
                 id = Reputation::GetID(name);
             }
 
-            std::map<unsigned, KnowledgeMapEntry>::iterator const it = Entries.find(key);
+            const std::map<unsigned, KnowledgeMapEntry>::iterator it = Entries.find(key);
             if (it == Entries.end())
             {
                 KnowledgeMapEntry entry;
                 entry.ID = id;
                 entry.Flags = flags;
-                Entries.insert(std::pair<unsigned const, KnowledgeMapEntry>(key, entry));
+                Entries.insert(std::pair<const unsigned, KnowledgeMapEntry>(key, entry));
             }
             else
             {
@@ -99,13 +99,13 @@ void KnowledgeMap::Load()
 // Retail: 0x00459210
 void KnowledgeMap::MarkKnown(unsigned key)
 {
-    KnowledgeMapEntry const* const entry = KnowledgeFind(this, key);
+    const KnowledgeMapEntry* const entry = KnowledgeFind(this, key);
     if (entry == nullptr)
     {
         return;
     }
     KnowledgeMarkLine(entry->ID, entry->Flags);
-    for (KnowledgeMapLink const& link : entry->More)
+    for (const KnowledgeMapLink& link : entry->More)
     {
         KnowledgeMarkLine(link.ID, link.Flags);
     }
@@ -113,12 +113,12 @@ void KnowledgeMap::MarkKnown(unsigned key)
 
 // A string token becomes known even when it is not the result.
 // Retail: 0x004592b0
-bool KnowledgeMap::Resolve(FmtStr const* text, unsigned* outID, unsigned char* outFlags)
+bool KnowledgeMap::Resolve(const FmtStr* text, unsigned* outID, unsigned char* outFlags)
 {
-    KnowledgeMapEntry const* entry = KnowledgeFind(this, text->GetMadLibID());
+    const KnowledgeMapEntry* entry = KnowledgeFind(this, text->GetMadLibID());
     if (entry == nullptr)
     {
-        for (FmtStr::Val const* val = text->GetHead(); val != nullptr; val = val->Next)
+        for (const FmtStr::Val* val = text->GetHead(); val != nullptr; val = val->Next)
         {
             unsigned key = 0;
             switch (val->TypeTag)
@@ -189,7 +189,7 @@ void KnowledgeMapReveal(unsigned key)
 }
 
 // Retail: 0x00459950
-void KnowledgeMapRevealFmtStr(FmtStr const* text)
+void KnowledgeMapRevealFmtStr(const FmtStr* text)
 {
     if (g_KnowledgeMap == nullptr)
     {
@@ -197,7 +197,7 @@ void KnowledgeMapRevealFmtStr(FmtStr const* text)
     }
     g_KnowledgeMap->MarkKnown(text->GetMadLibID());
 
-    for (FmtStr::Val const* val = text->GetHead(); val != nullptr; val = val->Next)
+    for (const FmtStr::Val* val = text->GetHead(); val != nullptr; val = val->Next)
     {
         switch (val->TypeTag)
         {
@@ -206,27 +206,27 @@ void KnowledgeMapRevealFmtStr(FmtStr const* text)
             break;
         case FmtStr::TAG_SYSTEM:
         {
-            unsigned const key =
+            const unsigned key =
                 (unsigned)Universe::GetSystem(val->Value)->GetStridName();
             g_KnowledgeMap->MarkKnown(key);
             break;
         }
         case FmtStr::TAG_BASE:
         {
-            unsigned const key =
+            const unsigned key =
                 (unsigned)Universe::GetBase(val->Value)->StridName;
             g_KnowledgeMap->MarkKnown(key);
             break;
         }
         case FmtStr::TAG_REP_GROUP:
         {
-            unsigned const key = Reputation::GetName(val->Value);
+            const unsigned key = Reputation::GetName(val->Value);
             g_KnowledgeMap->MarkKnown(key);
             break;
         }
         case FmtStr::TAG_ZONE_ID:
         {
-            Universe::IZone const* const zone = Universe::GetZone(val->Value);
+            const Universe::IZone* const zone = Universe::GetZone(val->Value);
             if (zone != nullptr)
             {
                 g_KnowledgeMap->MarkKnown((unsigned)zone->GetName());
@@ -243,7 +243,7 @@ void KnowledgeMapRevealFmtStr(FmtStr const* text)
 }
 
 // Retail: 0x00459ad0
-bool KnowledgeMapLookupFmtStr(FmtStr const* text, unsigned* outID, unsigned char* outFlags)
+bool KnowledgeMapLookupFmtStr(const FmtStr* text, unsigned* outID, unsigned char* outFlags)
 {
     if (g_KnowledgeMap == nullptr)
     {

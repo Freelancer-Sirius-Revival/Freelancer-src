@@ -16,25 +16,25 @@ struct CZone : Universe::IZone  // retail: ZONE
     CZone(CZone&& other);
     ~CZone();
 
-    double GetImmersion(Vector const& point) const override;
+    double GetImmersion(const Vector& point) const override;
     unsigned GetID() const override;
     unsigned GetSystem() const override;
-    Transform const& GetTransform() const override;
-    Vector const& GetPos() const override;
-    Matrix const& GetOrientation() const override;
+    const Transform& GetTransform() const override;
+    const Vector& GetPos() const override;
+    const Matrix& GetOrientation() const override;
     unsigned GetShape() const override;
     unsigned long GetProperties() const override;
-    Vector const& GetFogColor() const override;
+    const Vector& GetFogColor() const override;
     Vector GetSize() const override;
     long GetMeshHandle() const override;
     float GetRadius() const override;
-    bool InZone(Vector const& point, float margin) const override;
-    bool InZoneXZ(Vector const& point, float margin) const override;
-    double GetDistance(Vector const& point) const override;
-    double GetRadiusAlong(Vector const& direction) const override;
-    Vector GetSurfacePoint(Vector const& point) const override;
-    double ClassifyPoint(Vector const& point) const override;
-    bool Intersect(Vector const& start, Vector const& end, Vector& outHit) const override;
+    bool InZone(const Vector& point, float margin) const override;
+    bool InZoneXZ(const Vector& point, float margin) const override;
+    double GetDistance(const Vector& point) const override;
+    double GetRadiusAlong(const Vector& direction) const override;
+    Vector GetSurfacePoint(const Vector& point) const override;
+    double ClassifyPoint(const Vector& point) const override;
+    bool Intersect(const Vector& start, const Vector& end, Vector& outHit) const override;
     float GetEdgeFraction() const override;
     bool HasPhysicalEffect() const override;
     float GetDragModifier() const override;
@@ -42,10 +42,10 @@ struct CZone : Universe::IZone  // retail: ZONE
     float GetInterference() const override;
     int GetPopulationCount() const override;
     bool GetPopulationEntry(int index, unsigned& outID, float& outWeight) const override;
-    WeightedVector<unsigned int> const& GetPopulation() const override;
+    const WeightedVector<unsigned int>& GetPopulation() const override;
     bool HasPathLabel() const override;
     IDString GetMusic() const override;
-    bool GetSpacedust(char const*& outSpacedust, int& outMaxParticles) const override;
+    bool GetSpacedust(const char*& outSpacedust, int& outMaxParticles) const override;
     CmnAsteroid::LootableZoneEntry* GetLootableInfo() const override;
     unsigned char GetVisit() const override;
     int GetName() const override;
@@ -58,11 +58,11 @@ struct CZone : Universe::IZone  // retail: ZONE
 
 private:
     // A copy would release the mesh handle and the loot record a second time.
-    CZone(CZone const& other) = default;
+    CZone(const CZone& other) = default;
 
     // The point in the frame of the zone.
-    Vector ToLocal(Vector const& point) const;
+    Vector ToLocal(const Vector& point) const;
     // The frame of the zone with half of the size.
     ZoneFrame HalfSizeFrame() const;
-    double ClassifyBox(Vector const& point) const;
+    double ClassifyBox(const Vector& point) const;
 };

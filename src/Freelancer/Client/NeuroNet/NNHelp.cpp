@@ -62,14 +62,14 @@ bool g_InfoCardBaseShips = true;
 
 namespace
 {
-    char const INFO_WINDOW_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
-    char const CLOSE_BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
+    const char INFO_WINDOW_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
+    const char CLOSE_BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
 
-    wchar_t const LINE_BREAK[] = L"\n";
-    wchar_t const DOUBLE_LINE_BREAK[] = L"\n\n";
-    wchar_t const EMPTY_PARAGRAPH[] = L"<RDL><TEXT><PARA/></TEXT></RDL>";
-    wchar_t const ITEM_TAIL[] = L"\n     ";
-    wchar_t const PRICE_LEAD[] = L" ";
+    const wchar_t LINE_BREAK[] = L"\n";
+    const wchar_t DOUBLE_LINE_BREAK[] = L"\n\n";
+    const wchar_t EMPTY_PARAGRAPH[] = L"<RDL><TEXT><PARA/></TEXT></RDL>";
+    const wchar_t ITEM_TAIL[] = L"\n     ";
+    const wchar_t PRICE_LEAD[] = L" ";
 
     // [Waypoint] player_waypoint_label_ids.
     int s_PlayerWaypointLabelIDs = IDS_PLAYER_WAYPOINT;
@@ -114,7 +114,7 @@ namespace
                               card, false);
     }
 
-    void AppendText(RenderDisplayList& card, wchar_t const* text)
+    void AppendText(RenderDisplayList& card, const wchar_t* text)
     {
         wcscpy(g_NNTextScratchB, text);
         AppendScratchB(card);
@@ -154,7 +154,7 @@ namespace
     }
 
     // A waypoint always counts as known.
-    unsigned char InfoVisitFlags(CSimple const* simple)
+    unsigned char InfoVisitFlags(const CSimple* simple)
     {
         unsigned char visit = HUDObjectVisitFlags(simple);
         if ((simple->GetType() & OBJ_WAYPOINT) != 0)
@@ -164,8 +164,8 @@ namespace
 
     void FormatPlayerWaypointNumber(wchar_t* out, int waypointIndex)
     {
-        PlayerWaypointRecord const* const record = GetPlayerWaypoint(waypointIndex);
-        int const number = record != nullptr ? record->AutoID : waypointIndex + 1;
+        const PlayerWaypointRecord* const record = GetPlayerWaypoint(waypointIndex);
+        const int number = record != nullptr ? record->AutoID : waypointIndex + 1;
         swprintf(out, g_NNTextScratchCapacity, L" %d\n", number);
     }
 
@@ -184,13 +184,13 @@ namespace
     // An object of a mission uses the ids_info of MissionCreatedSolars.ini, found by base, then by
     // nickname. A solar without an info card uses that of its archetype, or else the name of the
     // archetype (CB-143).
-    unsigned ObjectInfocard(CEqObj const* eqObj)
+    unsigned ObjectInfocard(const CEqObj* eqObj)
     {
-        int const vibe = (int)eqObj->GetVibe();
+        const int vibe = (int)eqObj->GetVibe();
         unsigned infocard = 0;
         if (IsObjectClass(eqObj, CObject::CLASS_SOLAR))
         {
-            CSolar const* const solar = static_cast<CSolar const*>(eqObj);
+            const CSolar* const solar = static_cast<const CSolar*>(eqObj);
             int missionInfo = 0;
             Vector position;
             if (solar->IsDynamic())
@@ -206,7 +206,7 @@ namespace
                 if (infocard != 0)
                     return infocard;
             }
-            Archetype::CSolarArchetype const* const arch = solar->Solararch();
+            const Archetype::CSolarArchetype* const arch = solar->Solararch();
             if (arch == nullptr)
                 return 0;
             return (unsigned)(arch->IDsInfo != 0 ? arch->IDsInfo : arch->IDsName);
@@ -217,22 +217,22 @@ namespace
 
     struct NNHelpNameSortRecord
     {
-        ClientMarketGood const* Entry;
+        const ClientMarketGood* Entry;
         wchar_t Name[64];
     };
 
-    void AppendShipsForSale(RenderDisplayList& card, ClientMarket const& market)
+    void AppendShipsForSale(RenderDisplayList& card, const ClientMarket& market)
     {
         AppendSectionTitle(card, IDS_SHIPS_FOR_SALE);
-        std::list<ClientMarketGood const*> goods;
+        std::list<const ClientMarketGood*> goods;
         ClientMarketCollectCategory(&market, &goods, GOOD_CATEGORY_SHIP);
         int listed = 0;
-        for (ClientMarketGood const* const entry : goods)
+        for (const ClientMarketGood* const entry : goods)
         {
             // A package without a hull good or ship archetype is left out.
-            CGoodInfo const* const package = GoodList::FindByID(entry->Info.GoodID);
-            CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
-            Archetype::CShipArchetype const* const ship =
+            const CGoodInfo* const package = GoodList::FindByID(entry->Info.GoodID);
+            const CGoodInfo* const hull = GoodList::FindByID(package->HullGoodID);
+            const Archetype::CShipArchetype* const ship =
                 hull != nullptr ? Archetype::GetShip(hull->ShipArchID) : nullptr;
             if (ship == nullptr)
             {
@@ -251,21 +251,21 @@ namespace
     }
 
     // Commodities in stock that cost at most their good_buy price.
-    void AppendCommoditiesSelling(RenderDisplayList& card, ClientMarket const& market)
+    void AppendCommoditiesSelling(RenderDisplayList& card, const ClientMarket& market)
     {
         AppendSectionTitle(card, IDS_COMMODITIES_SELLING);
-        std::list<ClientMarketGood const*> commodities;
+        std::list<const ClientMarketGood*> commodities;
         ClientMarketCollectCategory(&market, &commodities, GOOD_CATEGORY_COMMODITY);
         NNHelpSortGoodsByName(&commodities);
         int listed = 0;
-        for (ClientMarketGood const* const entry : commodities)
+        for (const ClientMarketGood* const entry : commodities)
         {
             if (entry->Stock <= 0)
                 continue;
-            unsigned const arch = Good2Arch(entry->Info.GoodID);
-            Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(arch);
-            CGoodInfo const* const info = GoodList::FindByArchetype(arch);
-            float const price = ClientMarketGetPrice(&market, info->ID);
+            const unsigned arch = Good2Arch(entry->Info.GoodID);
+            const Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(arch);
+            const CGoodInfo* const info = GoodList::FindByArchetype(arch);
+            const float price = ClientMarketGetPrice(&market, info->ID);
             if (price > info->GoodBuyPrice)
                 continue;
             AppendPricedItem(card, (unsigned)equip->IDsName, price);
@@ -276,19 +276,19 @@ namespace
     }
 
     // Goods that the base buys for at least their good_sell price.
-    void AppendCommoditiesBuying(RenderDisplayList& card, ClientMarket const& market)
+    void AppendCommoditiesBuying(RenderDisplayList& card, const ClientMarket& market)
     {
         AppendSectionTitle(card, IDS_COMMODITIES_BUYING);
-        std::list<CGoodInfo*> const* const allGoods = GoodListGet()->GetList();
+        const std::list<CGoodInfo*>* const allGoods = GoodListGet()->GetList();
         std::list<CGoodInfo*> candidates(allGoods->begin(), allGoods->end());
         int listed = 0;
-        for (CGoodInfo const* const good : candidates)
+        for (const CGoodInfo* const good : candidates)
         {
             if (good->ArchID == 0)
                 continue;
-            Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(good->ArchID);
-            CGoodInfo const* const info = GoodList::FindByArchetype(good->ArchID);
-            float const price = ClientMarketGetPrice(&market, info->ID);
+            const Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(good->ArchID);
+            const CGoodInfo* const info = GoodList::FindByArchetype(good->ArchID);
+            const float price = ClientMarketGetPrice(&market, info->ID);
             if (price < info->GoodSellPrice)
                 continue;
             AppendPricedItem(card, (unsigned)equip->IDsName, price);
@@ -299,18 +299,18 @@ namespace
     }
 
     // Without ammunition.
-    void AppendEquipmentForSale(RenderDisplayList& card, ClientMarket const& market)
+    void AppendEquipmentForSale(RenderDisplayList& card, const ClientMarket& market)
     {
         AppendSectionTitle(card, IDS_EQUIPMENT_FOR_SALE);
-        std::list<ClientMarketGood const*> goods;
+        std::list<const ClientMarketGood*> goods;
         ClientMarketCollectCategory(&market, &goods, GOOD_CATEGORY_EQUIPMENT);
         NNHelpSortGoodsByName(&goods);
         int listed = 0;
-        for (ClientMarketGood const* const entry : goods)
+        for (const ClientMarketGood* const entry : goods)
         {
             if (entry->Stock <= 0)
                 continue;
-            Archetype::CEquipmentArchetype const* const equip =
+            const Archetype::CEquipmentArchetype* const equip =
                 Archetype::GetEquipment(Good2Arch(entry->Info.GoodID));
             if (equip->GetHPType() == HP_TYPE_MUNITION)
                 continue;
@@ -327,13 +327,13 @@ namespace
         CClientGameobj* const player = static_cast<CClientGameobj*>(GetPlayerObjRW());
         if (player == nullptr)
             return;
-        CBase const* const playerBase = static_cast<IObjInspectImpl*>(player);
+        const CBase* const playerBase = static_cast<IObjInspectImpl*>(player);
         if (playerBase == nullptr)
             return;
         CObject* const playerObject = playerBase->Cobject();
         if (playerObject == nullptr || !IsObjectClass(playerObject, CObject::CLASS_SHIP))
             return;
-        IObjRW const* const target = static_cast<CShip*>(playerObject)->GetTarget();
+        const IObjRW* const target = static_cast<CShip*>(playerObject)->GetTarget();
         if (target == nullptr)
             return;
         s_NNHelpPendingTargetID = target->GetID();
@@ -342,17 +342,17 @@ namespace
 
     // Uses the object in space that is the base or docks with it, else a base of a mission. False
     // without an ids_info; outVisitFlags can be set even then.
-    bool FindBaseInfocard(Universe::ISystem const* system, unsigned baseID,
+    bool FindBaseInfocard(const Universe::ISystem* system, unsigned baseID,
                           unsigned char& outVisitFlags, int& outIDsInfo)
     {
         Universe::SystemObject object;
-        unsigned const count = (unsigned)system->GetObjectCount();
+        const unsigned count = (unsigned)system->GetObjectCount();
 
-        auto takeMatch = [&outVisitFlags, &outIDsInfo](Universe::SystemObject const& match)
+        auto takeMatch = [&outVisitFlags, &outIDsInfo](const Universe::SystemObject& match)
         {
             outVisitFlags = match.Visit;
             outIDsInfo = match.IDsInfo;
-            unsigned char const mapFlags = GetPlayerVisitFlags(CreateID(match.Nickname.Data));
+            const unsigned char mapFlags = GetPlayerVisitFlags(CreateID(match.Nickname.Data));
             outVisitFlags = (unsigned char)(outVisitFlags | mapFlags);
             return outIDsInfo != 0;
         };
@@ -376,7 +376,7 @@ namespace
             }
         }
         LoadMissionCreatedSolars();
-        int const solarCount = (int)g_MissionCreatedSolars.size();
+        const int solarCount = (int)g_MissionCreatedSolars.size();
         for (int index = 0; index < solarCount; ++index)
         {
             if (g_MissionCreatedSolars[index].BaseID == baseID)
@@ -393,16 +393,16 @@ namespace
     {
         AppendText(card, DOUBLE_LINE_BREAK);
         LoadIDsIntoRdl((unsigned)idsInfo, card);
-        InfocardMapEntry const* entry = nullptr;
+        const InfocardMapEntry* entry = nullptr;
         if (!InfocardMapFind((unsigned)idsInfo, &entry))
             return;
 
         // A list needs its key, its visit flag and its value in InfocardMap.ini.
-        bool const commodities = g_InfoCardBaseCommodities &&
+        const bool commodities = g_InfoCardBaseCommodities &&
                                  (visitFlags & VISIT_COMMODITIES) != 0 && entry->ShowCommodities;
-        bool const equipment = g_InfoCardBaseEquipment && (visitFlags & VISIT_EQUIPMENT) != 0 &&
+        const bool equipment = g_InfoCardBaseEquipment && (visitFlags & VISIT_EQUIPMENT) != 0 &&
                                entry->ShowEquipment;
-        bool const ships =
+        const bool ships =
             g_InfoCardBaseShips && (visitFlags & VISIT_SHIPS) != 0 && entry->ShowShips;
         NNHelpAppendBaseGoods(&card, baseID, commodities, equipment, ships);
 
@@ -414,14 +414,14 @@ namespace
     }
 
     // The system, the sector and the zone of the player.
-    void AppendPlayerLocation(RenderDisplayList& card, Universe::ISystem const* system,
+    void AppendPlayerLocation(RenderDisplayList& card, const Universe::ISystem* system,
                               int systemName)
     {
-        IObjRW const* const player = GetPlayerObjRW();
+        const IObjRW* const player = GetPlayerObjRW();
         if (player == nullptr)
             return;
 
-        int const capacity = g_NNTextScratchCapacity;
+        const int capacity = g_NNTextScratchCapacity;
         GetIDsStringWWithRawFallback((unsigned)systemName, g_NNTextScratchA, capacity);
         wcscpy(g_NNTextScratchB, g_NNTextScratchA);
         GetIDsStringWWithRawFallback(IDS_SYSTEM_COMMA, g_NNTextScratchA, capacity);
@@ -430,7 +430,7 @@ namespace
         wcscat(g_NNTextScratchB, g_NNTextScratchA);
         AppendScratchB(card);
 
-        Universe::IZone const* const zone = NavMapZoneAt(
+        const Universe::IZone* const zone = NavMapZoneAt(
             system, &player->GetPosition(), true, false, false);
         if (zone == nullptr)
             return;
@@ -448,9 +448,9 @@ namespace
         wcscat(g_NNTextScratchB, g_NNTextScratchA);
     }
 
-    void AddAttitudeLine(IObjRW const* player, IObjRW const* object)
+    void AddAttitudeLine(const IObjRW* player, const IObjRW* object)
     {
-        AttitudeClass const attitude = GetAttitudeClass(player, object);
+        const AttitudeClass attitude = GetAttitudeClass(player, object);
         AddLineText(IDS_ATTITUDE);
         unsigned attitudeIDs = 0;
         if (IsPlayerGroupMember(player, object))
@@ -466,10 +466,10 @@ namespace
         wcscat(g_NNTextScratchB, LINE_BREAK);
     }
 
-    void AddHullAndShieldLines(CSimple const* simple)
+    void AddHullAndShieldLines(const CSimple* simple)
     {
-        float const maxHitPts = simple->GetMaxHitPts();
-        int const hull = (int)((double)simple->GetHitPts() / maxHitPts * 100.0);
+        const float maxHitPts = simple->GetMaxHitPts();
+        const int hull = (int)((double)simple->GetHitPts() / maxHitPts * 100.0);
         AddLineText(IDS_HEALTH);
         FormatPercentLine(g_NNTextScratchA, hull);
         wcscat(g_NNTextScratchB, g_NNTextScratchA);
@@ -478,20 +478,20 @@ namespace
             return;
         float shieldMax = 0.0f;
         float shieldCur = 0.0f;
-        HUDSampleShieldHitPoints(const_cast<CEqObj*>(static_cast<CEqObj const*>(simple)),
+        HUDSampleShieldHitPoints(const_cast<CEqObj*>(static_cast<const CEqObj*>(simple)),
                                  &shieldMax, &shieldCur, nullptr);
         if (shieldMax <= 0.0f)
             return;
-        int const shield = (int)((double)shieldCur / shieldMax * 100.0);
+        const int shield = (int)((double)shieldCur / shieldMax * 100.0);
         AddLineText(IDS_SHIELD);
         FormatPercentLine(g_NNTextScratchA, shield);
         wcscat(g_NNTextScratchB, g_NNTextScratchA);
     }
 
     // Returns the info card of the ship's faction, 0 without one.
-    unsigned AddFactionLine(CShip const* ship)
+    unsigned AddFactionLine(const CShip* ship)
     {
-        unsigned const group = FactionNameIDs(ship->GetGroupName());
+        const unsigned group = FactionNameIDs(ship->GetGroupName());
         if (group == 0)
             return 0;
         AddLineText(IDS_FACTION);
@@ -500,10 +500,10 @@ namespace
         wcscat(g_NNTextScratchB, groupName);
         wcscat(g_NNTextScratchB, LINE_BREAK);
 
-        int const vibe = (int)ship->GetVibe();
+        const int vibe = (int)ship->GetVibe();
         unsigned affiliation = 0;
         Reputation::Vibe::GetAffiliation(vibe, affiliation, false);
-        unsigned const affiliationCard = Reputation::GetInfoCard(affiliation);
+        const unsigned affiliationCard = Reputation::GetInfoCard(affiliation);
         if (affiliationCard != 0)
             wcscat(g_NNTextScratchB, LINE_BREAK);
         return affiliationCard;
@@ -523,7 +523,7 @@ namespace
             wcscat(g_NNTextScratchB, g_NNTextScratchA);
             return;
         }
-        BestPathWaypoint const* const waypoint = MissionWaypointStop(waypointIndex);
+        const BestPathWaypoint* const waypoint = MissionWaypointStop(waypointIndex);
         if (waypoint == nullptr)
             return;
         waypoint->Marker.Sprintf(g_NNTextScratchA, g_NNTextScratchCapacity);
@@ -532,22 +532,22 @@ namespace
     }
 
     // The lists of goods need a base and an entry in InfocardMap.ini.
-    void AppendObjectInfocard(RenderDisplayList& card, CEqObj const* eqObj, unsigned char visit)
+    void AppendObjectInfocard(RenderDisplayList& card, const CEqObj* eqObj, unsigned char visit)
     {
-        unsigned const infocard = ObjectInfocard(eqObj);
+        const unsigned infocard = ObjectInfocard(eqObj);
         if (infocard == 0)
             return;
         LoadIDsIntoRdl(infocard, card);
         AppendText(card, LINE_BREAK);
-        unsigned const dockBase = eqObj->GetBase();
-        InfocardMapEntry const* entry = nullptr;
+        const unsigned dockBase = eqObj->GetBase();
+        const InfocardMapEntry* entry = nullptr;
         if (!InfocardMapFind(infocard, &entry) || dockBase == 0)
             return;
 
         // Only the keys and the visit flags choose the lists here.
-        bool const commodities = g_InfoCardBaseCommodities && (visit & VISIT_COMMODITIES) != 0;
-        bool const equipment = g_InfoCardBaseEquipment && (visit & VISIT_EQUIPMENT) != 0;
-        bool const ships = g_InfoCardBaseShips && (visit & VISIT_SHIPS) != 0;
+        const bool commodities = g_InfoCardBaseCommodities && (visit & VISIT_COMMODITIES) != 0;
+        const bool equipment = g_InfoCardBaseEquipment && (visit & VISIT_EQUIPMENT) != 0;
+        const bool ships = g_InfoCardBaseShips && (visit & VISIT_SHIPS) != 0;
         NNHelpAppendBaseGoods(&card, dockBase, commodities, equipment, ships);
         AppendText(card, LINE_BREAK);
         if ((visit & VISIT_EXTRA_INFO) != 0 && entry->ExtraIDs != 0)
@@ -560,16 +560,16 @@ namespace
 
 // Equal names keep their order.
 // Retail: 0x00475dd0
-void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods)
+void NNHelpSortGoodsByName(std::list<const ClientMarketGood*>* goods)
 {
     std::vector<NNHelpNameSortRecord> records;
     records.reserve(goods->size());
-    for (ClientMarketGood const* const entry : *goods)
+    for (const ClientMarketGood* const entry : *goods)
     {
         NNHelpNameSortRecord record;
         record.Entry = entry;
         record.Name[0] = L'\0';
-        Archetype::CEquipmentArchetype const* const equip =
+        const Archetype::CEquipmentArchetype* const equip =
             Archetype::GetEquipment(Good2Arch(entry->Info.GoodID));
         if (equip != nullptr)
             GetIDsStringWWithRawFallback((unsigned)equip->IDsName, record.Name, (int)_countof(record.Name));
@@ -577,11 +577,11 @@ void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods)
     }
 
     std::stable_sort(records.begin(), records.end(),
-                     [](NNHelpNameSortRecord const& a, NNHelpNameSortRecord const& b)
+                     [](const NNHelpNameSortRecord& a, const NNHelpNameSortRecord& b)
                      { return _wcsicmp(a.Name, b.Name) < 0; });
 
     goods->clear();
-    for (NNHelpNameSortRecord const& record : records)
+    for (const NNHelpNameSortRecord& record : records)
         goods->push_back(record.Entry);
 }
 
@@ -594,7 +594,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, bool commod
         return;
 
     // A base without a file in universe.ini has no data.
-    BaseData const* const base = BaseDataListGet()->GetBaseData(baseID);
+    const BaseData* const base = BaseDataListGet()->GetBaseData(baseID);
     if (base == nullptr)
         return;
 
@@ -625,28 +625,28 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     {
-        Vector const position = {0.397f, 0.238f, 0.0f};
-        Vector const half = {0.018f, 0.018f, 0.0f};
+        const Vector position = {0.397f, 0.238f, 0.0f};
+        const Vector half = {0.018f, 0.018f, 0.0f};
         m_CloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, "PlayerInfoCloseButton",
                                             CLOSE_BUTTON_MESH, nullptr, "ui_select_item", nullptr,
                                             &position, nullptr, &half, IDS_TIP_CLOSE, NO_TOOL_TIP,
                                             NO_COMMAND);
     }
     {
-        Vector const position = {-0.418f, 0.256f, 0.0f};
+        const Vector position = {-0.418f, 0.256f, 0.0f};
         m_Title = CreateTextControl("PlayerInfoTitle", "PageHeader", &position, nullptr, 0.836f,
                                     0.03f, IDS_CURRENT_INFORMATION, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                     TEXT_ANCHOR_TOP_LEFT);
     }
     {
-        Vector const position = {-0.409f, 0.208f, 0.0f};
+        const Vector position = {-0.409f, 0.208f, 0.0f};
         m_Text = CreateRichTextWin("PlayerInfoText", 0.795f, 0.455f, &position,
                                    RICH_TEXT_AUTO_SCROLLBAR);
     }
 
     if (s_NNHelpPendingTarget)
     {
-        CClientGameobj const* const found = ClientObjDB_FindObject(s_NNHelpPendingTargetID, ANY_GAMEOBJ_KIND);
+        const CClientGameobj* const found = ClientObjDB_FindObject(s_NNHelpPendingTargetID, ANY_GAMEOBJ_KIND);
         if (found != nullptr)
             ShowObjectInfo(found);
         s_NNHelpPendingTargetID = 0;
@@ -655,7 +655,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
     else
     {
         int systemName = 0;
-        Universe::ISystem const* const system = Universe::GetSystem(GetPlayerStarSystemID());
+        const Universe::ISystem* const system = Universe::GetSystem(GetPlayerStarSystemID());
         if (system != nullptr)
             systemName = system->GetStridName();
 
@@ -664,13 +664,13 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
 
         if (IsPlayerDocked())
         {
-            int const baseName = GetClientCurrentBaseStridName();
+            const int baseName = GetClientCurrentBaseStridName();
             if (baseName != 0 && systemName != 0)
             {
                 FormatTwoNames(IDS_BASE_AND_SYSTEM_FORMAT, (unsigned)baseName, (unsigned)systemName);
                 AppendScratchB(card);
 
-                unsigned const baseID = GetPlayerBaseID();
+                const unsigned baseID = GetPlayerBaseID();
                 unsigned char visitFlags = 0;
                 int idsInfo = 0;
                 if (FindBaseInfocard(system, baseID, visitFlags, idsInfo))
@@ -713,23 +713,23 @@ intptr_t CNNHelp::OnControlNotify(WinControlNotify event, CWinControl* sender,
 
 // The visit flags decide how much is shown.
 // Retail: 0x004754a0
-void CNNHelp::ShowObjectInfo(IObjRW const* object)
+void CNNHelp::ShowObjectInfo(const IObjRW* object)
 {
     if (object == nullptr)
         return;
-    CObject const* const target = object->Cobject();
+    const CObject* const target = object->Cobject();
     if (target == nullptr)
         return;
     if (!IsObjectClass(target, CObject::CLASS_SIMPLE))
         return;
-    CSimple const* const simple = static_cast<CSimple const*>(target);
+    const CSimple* const simple = static_cast<const CSimple*>(target);
 
-    unsigned const typeBits = simple->GetType();
+    const unsigned typeBits = simple->GetType();
     unsigned infoIDs = 0;
     RenderDisplayList card;
     card.Append(CStyleNode(TEXT_STYLE_BODY));
 
-    unsigned char const visit = InfoVisitFlags(simple);
+    const unsigned char visit = InfoVisitFlags(simple);
     g_NNTextScratchB[0] = L'\0';
     wchar_t name[0x80];
 
@@ -751,7 +751,7 @@ void CNNHelp::ShowObjectInfo(IObjRW const* object)
         m_Title->SetText(g_NNTextScratchB);
         g_NNTextScratchB[0] = L'\0';
 
-        IObjRW const* const player = GetPlayerObjRW();
+        const IObjRW* const player = GetPlayerObjRW();
         HUDWideText pilot = {nullptr, 0};
         GetShipPilotNameWhole(target, &pilot);
         if (pilot.Text != nullptr && pilot.Text[0] != L'\0')
@@ -768,7 +768,7 @@ void CNNHelp::ShowObjectInfo(IObjRW const* object)
         {
             AddHullAndShieldLines(simple);
             if (IsObjectClass(target, CObject::CLASS_SHIP))
-                infoIDs = AddFactionLine(static_cast<CShip const*>(target));
+                infoIDs = AddFactionLine(static_cast<const CShip*>(target));
         }
 
         if ((typeBits & OBJ_WAYPOINT) != 0)
@@ -778,14 +778,14 @@ void CNNHelp::ShowObjectInfo(IObjRW const* object)
         if ((typeBits & OBJ_LOOT) != 0)
         {
             m_Title->SetText(g_NNTextScratchB);
-            CObject const* const loot = object->Cobject();
+            const CObject* const loot = object->Cobject();
             if (loot != nullptr && IsObjectClass(loot, CObject::CLASS_LOOT))
             {
-                Archetype::CEquipmentArchetype const* const contents =
-                    static_cast<CLoot const*>(loot)->ContentsArch();
+                const Archetype::CEquipmentArchetype* const contents =
+                    static_cast<const CLoot*>(loot)->ContentsArch();
                 if (contents != nullptr)
                 {
-                    CGoodInfo const* const good = GoodList::FindByArchetype(contents->Nickname.ID);
+                    const CGoodInfo* const good = GoodList::FindByArchetype(contents->Nickname.ID);
                     if (good != nullptr)
                         infoIDs = (unsigned)good->IDsInfo;
                     else
@@ -799,9 +799,9 @@ void CNNHelp::ShowObjectInfo(IObjRW const* object)
         if (infoIDs != 0)
             LoadIDsIntoRdl(infoIDs, card);
 
-        CObject const* const owner = object->Cobject();
+        const CObject* const owner = object->Cobject();
         if (owner != nullptr && IsObjectClass(owner, CObject::CLASS_EQ_OBJ))
-            AppendObjectInfocard(card, static_cast<CEqObj const*>(owner), visit);
+            AppendObjectInfocard(card, static_cast<const CEqObj*>(owner), visit);
 
         if (pilot.Text != nullptr)
             free(pilot.Text);

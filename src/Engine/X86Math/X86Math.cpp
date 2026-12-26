@@ -61,7 +61,7 @@ namespace
         Entries[INV_SQRT_ONE_INDEX] = 0xFF;
     }
 
-    InvSqrtTable const s_InvSqrtTable;
+    const InvSqrtTable s_InvSqrtTable;
 
     // Added from the left, not rounded to float.
     inline double SumOfProducts(float a0, float b0, float a1, float b1, float a2, float b2)
@@ -70,9 +70,9 @@ namespace
     }
 
     // The transposed matrix of the cofactors, each times scale.
-    Matrix ScaledAdjugate(Matrix const& matrix, float scale)
+    Matrix ScaledAdjugate(const Matrix& matrix, float scale)
     {
-        Matrix const& m = matrix;
+        const Matrix& m = matrix;
         Matrix result;
         result.e[0][0] = (m.e[1][1] * m.e[2][2] - m.e[1][2] * m.e[2][1]) * scale;
         result.e[0][1] = -(m.e[0][1] * m.e[2][2] - m.e[0][2] * m.e[2][1]) * scale;
@@ -88,9 +88,9 @@ namespace
 } // namespace
 
 // Retail: 0x06f71830
-Vector RotateVector(Matrix const& rotation, Vector const& vector)
+Vector RotateVector(const Matrix& rotation, const Vector& vector)
 {
-    Matrix const& m = rotation;
+    const Matrix& m = rotation;
     Vector result;
     result.x = (float)SumOfProducts(m.e[0][2], vector.z, m.e[0][1], vector.y, m.e[0][0], vector.x);
     result.y = (float)SumOfProducts(m.e[1][2], vector.z, m.e[1][0], vector.x, m.e[1][1], vector.y);
@@ -99,9 +99,9 @@ Vector RotateVector(Matrix const& rotation, Vector const& vector)
 }
 
 // Retail: 0x06f718f0
-Vector InverseRotateVector(Matrix const& rotation, Vector const& vector)
+Vector InverseRotateVector(const Matrix& rotation, const Vector& vector)
 {
-    Matrix const& m = rotation;
+    const Matrix& m = rotation;
     Vector result;
     result.x = (float)SumOfProducts(m.e[2][0], vector.z, m.e[1][0], vector.y, m.e[0][0], vector.x);
     result.y = (float)SumOfProducts(m.e[2][1], vector.z, m.e[0][1], vector.x, m.e[1][1], vector.y);
@@ -109,15 +109,15 @@ Vector InverseRotateVector(Matrix const& rotation, Vector const& vector)
     return result;
 }
 
-Vector RotateVectorByQuaternion(Quaternion const& rotation, Vector const& vector)
+Vector RotateVectorByQuaternion(const Quaternion& rotation, const Vector& vector)
 {
-    Quaternion const& q = rotation;
-    float const squaredAxis = q.x * q.x + q.y * q.y + q.z * q.z;
-    float const scale = q.w * q.w - squaredAxis;
-    float const dot = q.x * vector.x + q.y * vector.y + q.z * vector.z;
-    float const crossX = q.y * vector.z - q.z * vector.y;
-    float const crossY = q.z * vector.x - q.x * vector.z;
-    float const crossZ = q.x * vector.y - q.y * vector.x;
+    const Quaternion& q = rotation;
+    const float squaredAxis = q.x * q.x + q.y * q.y + q.z * q.z;
+    const float scale = q.w * q.w - squaredAxis;
+    const float dot = q.x * vector.x + q.y * vector.y + q.z * vector.z;
+    const float crossX = q.y * vector.z - q.z * vector.y;
+    const float crossY = q.z * vector.x - q.x * vector.z;
+    const float crossZ = q.x * vector.y - q.y * vector.x;
     Vector result;
     result.x = vector.x * scale + q.x * (2.0f * dot) + crossX * (q.w * 2.0f);
     result.y = vector.y * scale + q.y * (2.0f * dot) + crossY * (q.w * 2.0f);
@@ -126,10 +126,10 @@ Vector RotateVectorByQuaternion(Quaternion const& rotation, Vector const& vector
 }
 
 // Retail: 0x06f71890
-Vector TransformPoint(Transform const& transform, Vector const& point)
+Vector TransformPoint(const Transform& transform, const Vector& point)
 {
-    Matrix const& m = transform.rotation;
-    Vector const& offset = transform.translation;
+    const Matrix& m = transform.rotation;
+    const Vector& offset = transform.translation;
     Vector result;
     result.x = (float)(SumOfProducts(m.e[0][2], point.z, m.e[0][1], point.y, m.e[0][0], point.x) + offset.x);
     result.y = (float)(SumOfProducts(m.e[1][2], point.z, m.e[1][0], point.x, m.e[1][1], point.y) + offset.y);
@@ -137,44 +137,44 @@ Vector TransformPoint(Transform const& transform, Vector const& point)
     return result;
 }
 
-Vector InverseTransformPoint(Transform const& transform, Vector const& point)
+Vector InverseTransformPoint(const Transform& transform, const Vector& point)
 {
     return InverseRotateVector(transform.rotation, point - transform.translation);
 }
 
 // Retail: 0x06f719b0
-void RotateVectors(Vector* results, Matrix const& rotation, Vector const* vectors, int count)
+void RotateVectors(Vector* results, const Matrix& rotation, const Vector* vectors, int count)
 {
     for (int index = 0; index < count; ++index)
         results[index] = RotateVector(rotation, vectors[index]);
 }
 
-void InverseRotateVectors(Vector* results, Matrix const& rotation, Vector const* vectors, int count)
+void InverseRotateVectors(Vector* results, const Matrix& rotation, const Vector* vectors, int count)
 {
     for (int index = 0; index < count; ++index)
         results[index] = InverseRotateVector(rotation, vectors[index]);
 }
 
 // Retail: 0x06f71fb0
-void TransformPoints(Vector* results, Transform const& transform, Vector const* points, int count)
+void TransformPoints(Vector* results, const Transform& transform, const Vector* points, int count)
 {
     for (int index = 0; index < count; ++index)
         results[index] = TransformPoint(transform, points[index]);
 }
 
-void InverseTransformPoints(Vector* results, Transform const& transform, Vector const* points, int count)
+void InverseTransformPoints(Vector* results, const Transform& transform, const Vector* points, int count)
 {
     for (int index = 0; index < count; ++index)
         results[index] = InverseTransformPoint(transform, points[index]);
 }
 
 // Retail: 0x06f71670
-Matrix MultiplyMatrices(Matrix const& a, Matrix const& b)
+Matrix MultiplyMatrices(const Matrix& a, const Matrix& b)
 {
     Matrix result;
     for (int row = 0; row < 3; ++row)
     {
-        float const* const left = a.e[row];
+        const float* const left = a.e[row];
         result.e[row][0] = (float)SumOfProducts(left[2], b.e[2][0], b.e[1][0], left[1], left[0], b.e[0][0]);
         result.e[row][1] = (float)SumOfProducts(b.e[0][1], left[0], left[2], b.e[2][1], b.e[1][1], left[1]);
         result.e[row][2] = (float)SumOfProducts(b.e[0][2], left[0], left[2], b.e[2][2], b.e[1][2], left[1]);
@@ -183,11 +183,11 @@ Matrix MultiplyMatrices(Matrix const& a, Matrix const& b)
 }
 
 // Retail: 0x06f716f0
-Transform MultiplyTransforms(Transform const& a, Transform const& b)
+Transform MultiplyTransforms(const Transform& a, const Transform& b)
 {
-    Matrix const& left = a.rotation;
-    Matrix const& right = b.rotation;
-    Vector const& offset = b.translation;
+    const Matrix& left = a.rotation;
+    const Matrix& right = b.rotation;
+    const Vector& offset = b.translation;
     Transform product;
     Matrix& result = product.rotation;
     result.e[0][0] = (float)SumOfProducts(left.e[0][0], right.e[0][0], left.e[0][1], right.e[1][0], right.e[2][0], left.e[0][2]);
@@ -208,7 +208,7 @@ Transform MultiplyTransforms(Transform const& a, Transform const& b)
     return product;
 }
 
-Matrix ScaleMatrix(Matrix const& matrix, float scale)
+Matrix ScaleMatrix(const Matrix& matrix, float scale)
 {
     Matrix result;
     for (int row = 0; row < 3; ++row)
@@ -219,31 +219,31 @@ Matrix ScaleMatrix(Matrix const& matrix, float scale)
     return result;
 }
 
-float Determinant(Matrix const& matrix)
+float Determinant(const Matrix& matrix)
 {
-    Matrix const& m = matrix;
+    const Matrix& m = matrix;
     return m.e[0][0] * m.e[1][1] * m.e[2][2] + m.e[0][1] * m.e[1][2] * m.e[2][0] +
            m.e[0][2] * m.e[1][0] * m.e[2][1] - m.e[0][0] * m.e[1][2] * m.e[2][1] -
            m.e[0][1] * m.e[1][0] * m.e[2][2] - m.e[0][2] * m.e[1][1] * m.e[2][0];
 }
 
-bool InvertMatrix(Matrix const& matrix, Matrix& inverse)
+bool InvertMatrix(const Matrix& matrix, Matrix& inverse)
 {
-    float const determinant = Determinant(matrix);
-    bool const invertible = std::fabs(determinant) > MIN_DETERMINANT;
+    const float determinant = Determinant(matrix);
+    const bool invertible = std::fabs(determinant) > MIN_DETERMINANT;
     inverse = ScaledAdjugate(matrix, invertible ? 1.0f / determinant : 1.0f);
     return invertible;
 }
 
-bool InvertAffineTransform(Transform const& transform, Transform& inverse)
+bool InvertAffineTransform(const Transform& transform, Transform& inverse)
 {
-    Matrix const& m = transform.rotation;
-    Vector const& t = transform.translation;
-    float const determinant = m.e[0][0] * (m.e[1][1] * m.e[2][2] - m.e[2][1] * m.e[1][2]) -
+    const Matrix& m = transform.rotation;
+    const Vector& t = transform.translation;
+    const float determinant = m.e[0][0] * (m.e[1][1] * m.e[2][2] - m.e[2][1] * m.e[1][2]) -
                               m.e[0][1] * (m.e[1][0] * m.e[2][2] - m.e[2][0] * m.e[1][2]) +
                               m.e[0][2] * (m.e[1][0] * m.e[2][1] - m.e[2][0] * m.e[1][1]);
-    bool const invertible = std::fabs(determinant) > MIN_DETERMINANT;
-    float const scale = invertible ? 1.0f / determinant : 1.0f;
+    const bool invertible = std::fabs(determinant) > MIN_DETERMINANT;
+    const float scale = invertible ? 1.0f / determinant : 1.0f;
 
     Transform result;
     result.rotation = ScaledAdjugate(m, scale);
@@ -260,7 +260,7 @@ bool InvertAffineTransform(Transform const& transform, Transform& inverse)
     return invertible;
 }
 
-Quaternion MultiplyQuaternions(Quaternion const& a, Quaternion const& b)
+Quaternion MultiplyQuaternions(const Quaternion& a, const Quaternion& b)
 {
     Quaternion result;
     result.w = a.w * b.w - (a.x * b.x + a.y * b.y + a.z * b.z);
@@ -272,16 +272,16 @@ Quaternion MultiplyQuaternions(Quaternion const& a, Quaternion const& b)
 
 // Starts with the largest component, so that a half turn does not divide by almost zero.
 // Retail: 0x06f72290
-Quaternion MatrixToQuaternion(Matrix const& rotation)
+Quaternion MatrixToQuaternion(const Matrix& rotation)
 {
-    Matrix const& m = rotation;
+    const Matrix& m = rotation;
     Quaternion result;
-    double const trace = ((double)m.e[1][1] + m.e[0][0]) + m.e[2][2];
+    const double trace = ((double)m.e[1][1] + m.e[0][0]) + m.e[2][2];
     if (trace > 0.0)
     {
-        double const root = std::sqrt(trace + 1.0);
+        const double root = std::sqrt(trace + 1.0);
         result.w = (float)(0.5 * root);
-        double const scale = 0.5 / root;
+        const double scale = 0.5 / root;
         result.x = (float)(((double)m.e[2][1] - m.e[1][2]) * scale);
         result.y = (float)(((double)m.e[0][2] - m.e[2][0]) * scale);
         result.z = (float)(((double)m.e[1][0] - m.e[0][1]) * scale);
@@ -292,13 +292,13 @@ Quaternion MatrixToQuaternion(Matrix const& rotation)
     int i = m.e[1][1] > m.e[0][0] ? 1 : 0;
     if (m.e[2][2] > m.e[i][i])
         i = 2;
-    int const j = NEXT_AXIS[i];
-    int const k = NEXT_AXIS[j];
+    const int j = NEXT_AXIS[i];
+    const int k = NEXT_AXIS[j];
 
     float* const axes = &result.x;
-    double const root = std::sqrt(((double)m.e[i][i] - ((double)m.e[k][k] + m.e[j][j])) + 1.0);
+    const double root = std::sqrt(((double)m.e[i][i] - ((double)m.e[k][k] + m.e[j][j])) + 1.0);
     axes[i] = (float)(0.5 * root);
-    double const scale = 0.5 / root;
+    const double scale = 0.5 / root;
     result.w = (float)(((double)m.e[k][j] - m.e[j][k]) * scale);
     axes[j] = (float)(((double)m.e[i][j] + m.e[j][i]) * scale);
     axes[k] = (float)(((double)m.e[i][k] + m.e[k][i]) * scale);
@@ -306,22 +306,22 @@ Quaternion MatrixToQuaternion(Matrix const& rotation)
 }
 
 // Retail: 0x06f723c0
-Matrix QuaternionToMatrix(Quaternion const& rotation)
+Matrix QuaternionToMatrix(const Quaternion& rotation)
 {
-    Quaternion const& q = rotation;
-    double const scale = 2.0 / ((((double)q.w * q.w + (double)q.x * q.x) + (double)q.y * q.y) + (double)q.z * q.z);
-    double const xs = scale * q.x;
-    float const ys = (float)(scale * q.y);
-    float const zs = (float)(scale * q.z);
-    float const wx = (float)(xs * q.w);
-    float const wy = (float)((double)ys * q.w);
-    float const wz = (float)((double)zs * q.w);
-    double const xx = xs * q.x;
-    double const xy = (double)ys * q.x;
-    double const xz = (double)zs * q.x;
-    float const yy = (float)((double)ys * q.y);
-    float const yz = (float)((double)zs * q.y);
-    double const zz = (double)zs * q.z;
+    const Quaternion& q = rotation;
+    const double scale = 2.0 / ((((double)q.w * q.w + (double)q.x * q.x) + (double)q.y * q.y) + (double)q.z * q.z);
+    const double xs = scale * q.x;
+    const float ys = (float)(scale * q.y);
+    const float zs = (float)(scale * q.z);
+    const float wx = (float)(xs * q.w);
+    const float wy = (float)((double)ys * q.w);
+    const float wz = (float)((double)zs * q.w);
+    const double xx = xs * q.x;
+    const double xy = (double)ys * q.x;
+    const double xz = (double)zs * q.x;
+    const float yy = (float)((double)ys * q.y);
+    const float yz = (float)((double)zs * q.y);
+    const double zz = (double)zs * q.z;
 
     Matrix result;
     result.e[0][0] = (float)(1.0 - (yy + zz));
@@ -338,9 +338,9 @@ Matrix QuaternionToMatrix(Quaternion const& rotation)
 
 // Blends towards -b when the dot product is negative.
 // Retail: 0x06f724d0
-Quaternion BlendQuaternions(Quaternion const& a, Quaternion const& b, float t)
+Quaternion BlendQuaternions(const Quaternion& a, const Quaternion& b, float t)
 {
-    double const dot = SumOfProducts(a.y, b.y, a.x, b.x, b.z, a.z) + (double)a.w * b.w;
+    const double dot = SumOfProducts(a.y, b.y, a.x, b.x, b.z, a.z) + (double)a.w * b.w;
     Quaternion result;
     if (dot < 0.0)
     {
@@ -357,10 +357,10 @@ Quaternion BlendQuaternions(Quaternion const& a, Quaternion const& b, float t)
         result.z = (float)(((double)b.z - a.z) * t + a.z);
     }
 
-    double const length =
+    const double length =
         std::sqrt((((double)result.w * result.w + (double)result.x * result.x) + (double)result.y * result.y) +
                   (double)result.z * result.z);
-    double const scale = 1.0 / length;
+    const double scale = 1.0 / length;
     result.w = (float)(scale * result.w);
     result.x = (float)(scale * result.x);
     result.y = (float)(scale * result.y);
@@ -371,9 +371,9 @@ Quaternion BlendQuaternions(Quaternion const& a, Quaternion const& b, float t)
 // A first guess from the table, then two Newton steps.
 float FastInverseSqrt(float x)
 {
-    unsigned int const bits = BitCast<unsigned int>(x);
-    unsigned int const exponent = (bits >> FLOAT_EXPONENT_SHIFT) & FLOAT_EXPONENT_MASK;
-    unsigned int const tableIndex = (bits >> INV_SQRT_INDEX_SHIFT) & INV_SQRT_INDEX_MASK;
+    const unsigned int bits = BitCast<unsigned int>(x);
+    const unsigned int exponent = (bits >> FLOAT_EXPONENT_SHIFT) & FLOAT_EXPONENT_MASK;
+    const unsigned int tableIndex = (bits >> INV_SQRT_INDEX_SHIFT) & INV_SQRT_INDEX_MASK;
     unsigned int guess = (INV_SQRT_GUESS_EXPONENT_BASE - (exponent << (FLOAT_EXPONENT_SHIFT - 1))) &
                          FLOAT_SIGN_EXPONENT_MASK;
     guess |= (unsigned int)s_InvSqrtTable.Entries[tableIndex] << INV_SQRT_BYTE_SHIFT;

@@ -46,10 +46,10 @@ CDeathCamera::CDeathCamera()
 
 // Capture the starting velocity for drift. The death sequence supplies the shake timer.
 // Retail: 0x00549470
-void CDeathCamera::Attach(IObjRW const* object)
+void CDeathCamera::Attach(const IObjRW* object)
 {
-    CWatchable const* const target =
-        (object != nullptr) ? static_cast<CWatchable const*>(object) : nullptr;
+    const CWatchable* const target =
+        (object != nullptr) ? static_cast<const CWatchable*>(object) : nullptr;
 
     if (target != this->m_Watched.Target())
         this->m_Watched.Set(target);
@@ -61,21 +61,21 @@ void CDeathCamera::Attach(IObjRW const* object)
         return;
     }
 
-    CObject const* const watchedObject = static_cast<IObjInspectImpl*>(watchee)->GetCObject();
+    const CObject* const watchedObject = static_cast<IObjInspectImpl*>(watchee)->GetCObject();
     if (watchedObject != nullptr &&
         ((unsigned)watchedObject->ObjectClass & EQ_OBJ_SHIP_TYPE_MASK) == EQ_OBJ_SHIP_TYPE_MASK &&
-        static_cast<CShip const*>(watchedObject)->GetAtmosphereSolar() != nullptr)
+        static_cast<const CShip*>(watchedObject)->GetAtmosphereSolar() != nullptr)
     {
         MaxDriftSpeed = DEATH_SHIP_MAX_DRIFT_SPEED;
         DriftDamping = DEATH_DRIFT_DAMPING;
     }
 
-    IObjInspect const* const inspect = watchee;
+    const IObjInspect* const inspect = watchee;
     const Vector velocity = inspect->GetVelocity();
     DriftDirection = velocity;
 
     // A slow wreck drifts slowly.
-    float const length = Length(DriftDirection);
+    const float length = Length(DriftDirection);
     if (length > MaxDriftSpeed)
         DriftDirection *= MaxDriftSpeed / length;
 }
@@ -96,12 +96,12 @@ void CDeathCamera::Update(float deltaSeconds)
     // Stops at exactly 0, which IsFinished tests.
     ShakeTimer = std::max<float>(ShakeTimer - deltaSeconds, 0.0f);
 
-    float const elapsed = ShakeDuration - ShakeTimer;
+    const float elapsed = ShakeDuration - ShakeTimer;
     if (elapsed < SHAKE_WINDOW_SECONDS)
     {
         // Falls with the square of the time left.
-        float const timeLeft = (SHAKE_WINDOW_SECONDS - elapsed) * SHAKE_TIME_SCALE;
-        float const amplitude = timeLeft * timeLeft * SHAKE_AMPLITUDE_SCALE;
+        const float timeLeft = (SHAKE_WINDOW_SECONDS - elapsed) * SHAKE_TIME_SCALE;
+        const float amplitude = timeLeft * timeLeft * SHAKE_AMPLITUDE_SCALE;
         ShakeOrientation = MultiplyMatrices(RandomShakeRotation(amplitude), ShakeOrientation);
     }
 

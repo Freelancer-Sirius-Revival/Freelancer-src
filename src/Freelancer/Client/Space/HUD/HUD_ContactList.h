@@ -62,8 +62,8 @@ enum ContactFilter : int
 struct HUDContactEntry
 {
     // obj is null for a waypoint. index is then the index of the waypoint.
-    HUDContactEntry(ContactKind kind, IObjRW const* obj, int index = 0);
-    HUDContactEntry(HUDContactEntry const& other);
+    HUDContactEntry(ContactKind kind, const IObjRW* obj, int index = 0);
+    HUDContactEntry(const HUDContactEntry& other);
 
     IObjRW* Object() const;
 
@@ -76,11 +76,11 @@ struct HUDContactEntry
     bool WatchListed;           // The object is on the watch list of the client.
 
 private:
-    HUDContactEntry& operator=(HUDContactEntry const&) = delete;
+    HUDContactEntry& operator=(const HUDContactEntry&) = delete;
 };
 
-int const CONTACT_LIST_ROWS = 8;
-int const CONTACT_LIST_ICON_COUNT = 16;
+const int CONTACT_LIST_ROWS = 8;
+const int CONTACT_LIST_ICON_COUNT = 16;
 
 
 class CHUD_ContactList : public CHUDItem, public CWinControl, public CEventHandler
@@ -103,8 +103,8 @@ public:
     void SelectEntry(int index);
     void RebuildContacts();
     // CONTACT_NONE when the object has no row.
-    ContactKind ClassifyContact(CSimple const* object);
-    void AddShipEntry(CShip const* ship, CClientGameobj const* gameobj);
+    ContactKind ClassifyContact(const CSimple* object);
+    void AddShipEntry(const CShip* ship, const CClientGameobj* gameobj);
 
 private:
     ButtonMontageTile* m_Tiles[CONTACT_LIST_ICON_COUNT];
@@ -136,39 +136,39 @@ private:
     static constexpr int NO_ROW = -1;
 
     // NO_ROW when control is no icon or text of a row.
-    int FindRow(CWinControl const* control) const;
-    void OnClick(CWinControl const* sender);
+    int FindRow(const CWinControl* control) const;
+    void OnClick(const CWinControl* sender);
     // On a row also opens the view of the target. Returns false for another control.
-    bool OnDoubleClick(CWinControl const* sender);
+    bool OnDoubleClick(const CWinControl* sender);
     void SetFilter(ContactFilter filter);
-    void AddFormationContacts(CShip const* playerShip);
-    void AddLeaderAndFollowers(CShip const* playerShip);
-    void AddGroupMembers(CShip const* playerShip);
+    void AddFormationContacts(const CShip* playerShip);
+    void AddLeaderAndFollowers(const CShip* playerShip);
+    void AddGroupMembers(const CShip* playerShip);
     void AddShipByID(unsigned shipID);
-    void AddShipContacts(IObjRW const* player, Vector const& playerPos, float rangeSq, unsigned excludeID);
-    void AddLootContacts(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID);
-    void AddSolarContacts(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID);
-    void AddLargeSolars(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID);
-    void AddNearbySolars(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID);
-    void AddSolarByType(CSimple const* simple, CClientGameobj* gameobj, double distSq, bool depotsShown);
+    void AddShipContacts(const IObjRW* player, const Vector& playerPos, float rangeSq, unsigned excludeID);
+    void AddLootContacts(const Vector& playerPos, bool limited, float rangeLimit, unsigned excludeID);
+    void AddSolarContacts(const Vector& playerPos, bool limited, float rangeLimit, unsigned excludeID);
+    void AddLargeSolars(const Vector& playerPos, bool limited, float rangeLimit, unsigned excludeID);
+    void AddNearbySolars(const Vector& playerPos, bool limited, float rangeLimit, unsigned excludeID);
+    void AddSolarByType(const CSimple* simple, CClientGameobj* gameobj, double distSq, bool depotsShown);
     void AddWaypointContacts();
     void AddWatchListContacts(unsigned excludeID);
-    void AddUnlistedTarget(CShip const* playerShip);
+    void AddUnlistedTarget(const CShip* playerShip);
     bool RebuildWhenDue();
-    bool RefreshRow(int row, HUDContactEntry const& entry, IObjRW const* player, unsigned playerTargetID);
-    bool LayOutRow(int row, HUDContactEntry const& entry, IObjRW const* player, unsigned playerTargetID,
+    bool RefreshRow(int row, const HUDContactEntry& entry, const IObjRW* player, unsigned playerTargetID);
+    bool LayOutRow(int row, const HUDContactEntry& entry, const IObjRW* player, unsigned playerTargetID,
                    bool refreshNames);
-    void SetRowIcon(int row, ContactKind kind, IObjRW const* obj);
-    void PulseRowUnderCursor(int row, Vector const& ray, ColorRGBA8& colour);
-    void SetRowColour(int row, ColorRGBA8 const& colour);
-    void SetRowRange(int row, HUDContactEntry const& entry);
-    bool SetRowName(int row, HUDContactEntry const& entry, IObjRW* obj, IObjRW const* player, bool refreshNames,
+    void SetRowIcon(int row, ContactKind kind, const IObjRW* obj);
+    void PulseRowUnderCursor(int row, const Vector& ray, ColorRGBA8& colour);
+    void SetRowColour(int row, const ColorRGBA8& colour);
+    void SetRowRange(int row, const HUDContactEntry& entry);
+    bool SetRowName(int row, const HUDContactEntry& entry, IObjRW* obj, const IObjRW* player, bool refreshNames,
                     wchar_t* name);
 
     // Exchanges the labels of the rows with the strings of the name texts. A second call puts
     // them back.
     void SwapRowLabels();
 
-    CHUD_ContactList(CHUD_ContactList const&) = delete;
-    CHUD_ContactList& operator=(CHUD_ContactList const&) = delete;
+    CHUD_ContactList(const CHUD_ContactList&) = delete;
+    CHUD_ContactList& operator=(const CHUD_ContactList&) = delete;
 };

@@ -31,15 +31,15 @@ namespace
         return {0xff, 0xff, 0xff, (unsigned char)(alpha * 255.0f)};
     }
 
-    float const NAV_MAP_FLAT_MESH_SCALE = 1.5f;
+    const float NAV_MAP_FLAT_MESH_SCALE = 1.5f;
 
     // The offset of the grid from the pan.
-    float const NAV_MAP_GRID_OFFSET_X = 0.027000000700354576f;
-    float const NAV_MAP_GRID_OFFSET_Y = 0.011500000022351742f;
+    const float NAV_MAP_GRID_OFFSET_X = 0.027000000700354576f;
+    const float NAV_MAP_GRID_OFFSET_Y = 0.011500000022351742f;
 
     // Where the two side panels are while closed, as in NNNavMap.cpp.
-    float const NAV_MAP_INFO_PANEL_X = -0.434f;
-    float const NAV_MAP_OBJECTIVE_PANEL_X = 0.421f;
+    const float NAV_MAP_INFO_PANEL_X = -0.434f;
+    const float NAV_MAP_OBJECTIVE_PANEL_X = 0.421f;
 
     // A control and its x while the side panels are closed and open.
     struct NavMapSlide
@@ -51,9 +51,9 @@ namespace
     };
 } // namespace
 
-Vector CNNNavMap::FramePoint(Vector const& mapPoint) const
+Vector CNNNavMap::FramePoint(const Vector& mapPoint) const
 {
-    Vector const half = m_MapSize * 0.5f;
+    const Vector half = m_MapSize * 0.5f;
     return {(m_PanOffset.x + mapPoint.x / m_MapExtentX * half.x) * m_ZoomScale,
             (m_PanOffset.y - mapPoint.z / m_MapExtentZ * half.y) * m_ZoomScale,
             (m_PanOffset.z + half.z) * m_ZoomScale};
@@ -64,20 +64,20 @@ float CNNNavMap::MarkerSize(float size, bool zooming) const
     if (!zooming)
         return size / fmaxf(m_ZoomScale * 0.5f, 1.0f);
 
-    float const zoomFrom = m_MapExtentX / m_ZoomDistance;
-    float const zoomTo = m_MapExtentX / (m_ZoomDistance + m_TransitionDelta.z);
-    float const sizeFrom = size / fmaxf(zoomFrom * 0.5f, 1.0f);
-    float const sizeTo = size / fmaxf(zoomTo * 0.5f, 1.0f);
+    const float zoomFrom = m_MapExtentX / m_ZoomDistance;
+    const float zoomTo = m_MapExtentX / (m_ZoomDistance + m_TransitionDelta.z);
+    const float sizeFrom = size / fmaxf(zoomFrom * 0.5f, 1.0f);
+    const float sizeTo = size / fmaxf(zoomTo * 0.5f, 1.0f);
     return sizeFrom + (sizeTo - sizeFrom) * m_TransitionEase;
 }
 
 // Retail: 0x004963d0
 void CNNNavMap::SetMapMeshTransform(NavMapView view, float alpha)
 {
-    bool const zoomed = view == NAV_MAP_VIEW_SYSTEM_ZOOMED;
+    const bool zoomed = view == NAV_MAP_VIEW_SYSTEM_ZOOMED;
     CClientMeshHolder& mesh = zoomed ? m_ZoomedViewMapMesh : m_ZoomedMapMesh;
-    Vector const& position = zoomed ? m_ZoomedMeshPosition : m_MeshPosition;
-    float const scale =
+    const Vector& position = zoomed ? m_ZoomedMeshPosition : m_MeshPosition;
+    const float scale =
         m_ZoomScale * (zoomed ? g_NavMapSettings.ZoomedMeshScale : NAV_MAP_FLAT_MESH_SCALE);
 
     IEngine* const engine = DALib::g_Engine;
@@ -93,7 +93,7 @@ void CNNNavMap::SetMapMeshTransform(NavMapView view, float alpha)
 // Retail: 0x0049fbf0
 void CNNNavMap::PlaceGridLabels()
 {
-    NavMapSettings const& settings = g_NavMapSettings;
+    const NavMapSettings& settings = g_NavMapSettings;
     // During a zoom a label moves from its place in one view to that in the other.
     float scaleFrom = 1.0f;
     float scaleTo = 1.0f;
@@ -135,10 +135,10 @@ void CNNNavMap::PlaceGridLabels()
     // they appear.
     for (int index = 0; index < GRID_LABELS; ++index)
     {
-        double const step = (double)index * settings.GridSpacing;
-        double const a = (fromX + step + settings.GridLetterStartX) * scaleFrom;
-        double const b = (toX + step + settings.GridLetterStartX) * scaleTo;
-        float const x = (float)((b - a) * ease + a);
+        const double step = (double)index * settings.GridSpacing;
+        const double a = (fromX + step + settings.GridLetterStartX) * scaleFrom;
+        const double b = (toX + step + settings.GridLetterStartX) * scaleTo;
+        const float x = (float)((b - a) * ease + a);
         CWinControl* const label = m_GridLetters[index];
         if (x > settings.GridLetterMaxX || x < settings.GridLetterMinX)
         {
@@ -146,16 +146,16 @@ void CNNNavMap::PlaceGridLabels()
             continue;
         }
         label->Show();
-        Vector const pos = {x, settings.GridLetterY, 0.0f};
+        const Vector pos = {x, settings.GridLetterY, 0.0f};
         label->SetOwnOffset(pos);
     }
 
     for (int index = 0; index < GRID_LABELS; ++index)
     {
-        double const step = settings.GridNumberStartY - (double)index * settings.GridSpacing;
-        double const a = (fromY + step) * scaleFrom;
-        double const b = (toY + step) * scaleTo;
-        float const y = (float)((b - a) * ease + a);
+        const double step = settings.GridNumberStartY - (double)index * settings.GridSpacing;
+        const double a = (fromY + step) * scaleFrom;
+        const double b = (toY + step) * scaleTo;
+        const float y = (float)((b - a) * ease + a);
         CWinControl* const label = m_GridNumbers[index];
         if (y > settings.GridNumberMaxY || y < settings.GridNumberMinY)
         {
@@ -163,7 +163,7 @@ void CNNNavMap::PlaceGridLabels()
             continue;
         }
         label->Show();
-        Vector const pos = {settings.GridNumberX, y, 0.0f};
+        const Vector pos = {settings.GridNumberX, y, 0.0f};
         label->SetOwnOffset(pos);
     }
 }
@@ -218,7 +218,7 @@ void CNNNavMap::EnterSystemView()
     AddPlayerMarker();
     m_UniverseButton->Show();
 
-    bool const showRow = m_CurrentSystem != nullptr && !IsSkippedSystem(m_CurrentSystem);
+    const bool showRow = m_CurrentSystem != nullptr && !IsSkippedSystem(m_CurrentSystem);
     m_LabelButton->SetVisible(showRow);
     m_PhysicalFilter->SetVisible(showRow);
     m_PoliticalFilter->SetVisible(showRow);
@@ -272,8 +272,8 @@ void CNNNavMap::EnterUniverseView()
     BuildUniverseItems();
     AddPlayerMarker();
 
-    unsigned const playerSystem = GetPlayerStarSystemID();
-    for (NavMapItem const* const item : m_Items)
+    const unsigned playerSystem = GetPlayerStarSystemID();
+    for (const NavMapItem* const item : m_Items)
     {
         if (item->Kind != NAV_MAP_ITEM_SOLAR)
             continue;
@@ -340,13 +340,13 @@ void CNNNavMap::SyncSidePanels()
     {
         for (int index = 0; index < OBJECTIVE_ROWS; ++index)
         {
-            CWinControl const* const objective = m_MissionObjective[index];
+            const CWinControl* const objective = m_MissionObjective[index];
             if (objective != nullptr && objective->HasFlag(WIN3D_VISIBLE))
             {
                 anyShown = true;
                 break;
             }
-            CWinControl const* const text = m_ObjectiveText[index];
+            const CWinControl* const text = m_ObjectiveText[index];
             if (text != nullptr && text->HasFlag(WIN3D_VISIBLE))
             {
                 anyShown = true;
@@ -370,10 +370,10 @@ void CNNNavMap::SlideSidePanels(bool open)
     CButtonMover::Start(SIDE_PANEL_SLIDE_SECONDS);
     m_SidePanelsOpen = open;
 
-    Vector const leftOut = {1.045f, -0.23f, -0.22f};
-    Vector const leftIn = {0.657f, -0.23f, -0.22f};
-    Vector const rightIn = {0.19f, -0.23f, -0.22f};
-    Vector const rightOut = {0.585f, -0.23f, -0.22f};
+    const Vector leftOut = {1.045f, -0.23f, -0.22f};
+    const Vector leftIn = {0.657f, -0.23f, -0.22f};
+    const Vector rightIn = {0.19f, -0.23f, -0.22f};
+    const Vector rightOut = {0.585f, -0.23f, -0.22f};
     if (open)
     {
         CButtonMover::AddButton(m_LeftWindow, &leftOut, &leftIn);
@@ -385,7 +385,7 @@ void CNNNavMap::SlideSidePanels(bool open)
         CButtonMover::AddButton(m_RightWindow, &rightOut, &rightIn);
     }
 
-    NavMapSlide const slides[17] = {
+    const NavMapSlide slides[17] = {
         {m_ClearAllWaypointsButton, NAV_MAP_OBJECTIVE_PANEL_X - 0.516f,
          -0.516f, -0.237f},
         {m_ClearAllWaypointsText, NAV_MAP_OBJECTIVE_PANEL_X - 0.659f,
@@ -423,9 +423,9 @@ void CNNNavMap::SlideSidePanels(bool open)
 
     for (int index = 0; index < (int)_countof(slides); ++index)
     {
-        NavMapSlide const& slide = slides[index];
-        Vector const off = {slide.OffX, slide.y, 0.0f};
-        Vector const on = {slide.OnX, slide.y, 0.0f};
+        const NavMapSlide& slide = slides[index];
+        const Vector off = {slide.OffX, slide.y, 0.0f};
+        const Vector on = {slide.OnX, slide.y, 0.0f};
         if (open)
             CButtonMover::AddButton(slide.Control, &off, &on);
         else

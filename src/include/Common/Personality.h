@@ -412,7 +412,7 @@ public:
     static float GetToughnessRatio(int toughness);  // retail: get_toughness_ratio
     float GetRangeThresholdValue() const;  // retail: get_range_threshold_value
 
-    static float const SCAN_CHANCE_DEFAULT;
+    static const float SCAN_CHANCE_DEFAULT;
 };
 
 constexpr int RANGE_THRESHOLD_TWO_THIRDS = 1;

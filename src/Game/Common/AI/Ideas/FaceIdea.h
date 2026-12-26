@@ -32,22 +32,22 @@ public:
     void Commit() override;
 
     // object can be null.
-    void SetWatchObject(IObjRW const* object);
+    void SetWatchObject(const IObjRW* object);
 
-    void SetPosition(Vector const& point);
+    void SetPosition(const Vector& point);
 
     // The length of dir does not matter.
-    void SetDirection(Vector const& dir);
+    void SetDirection(const Vector& dir);
 
-    void SetBasis(Matrix const& basis);
+    void SetBasis(const Matrix& basis);
 
-    void SetAxis(Vector const& axis);
+    void SetAxis(const Vector& axis);
 
     // value is an angular speed.
     void SetThrottleScale(float value);
 
     // Added once to the input around the axes of the ship. Zero takes it back.
-    void SetUpVector(Vector const& up);
+    void SetUpVector(const Vector& up);
 
     void SetFacingTolerance(float value);
 
@@ -58,8 +58,8 @@ public:
     void ClearWatcher() { m_Watcher.Set(nullptr); }
 
 private:
-    void BuildAimFrame(Matrix& outFrame, Vector const& dir, bool gate);
-    void ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& throttleFrame);
+    void BuildAimFrame(Matrix& outFrame, const Vector& dir, bool gate);
+    void ApplyTurnThrottleLimit(Vector& steerVector, const Matrix& throttleFrame);
 
     BaseWatcher m_Watcher;             // for FACE_TARGET_OBJECT
     Vector m_Position;                 // for FACE_TARGET_POINT

@@ -28,8 +28,8 @@ class CEvadeBehavior : public CBehavior  // retail: EvadeBehavior
 public:
     CEvadeBehavior();
 
-    CEvadeBehavior(CEvadeBehavior const&) = delete;
-    CEvadeBehavior& operator=(CEvadeBehavior const&) = delete;
+    CEvadeBehavior(const CEvadeBehavior&) = delete;
+    CEvadeBehavior& operator=(const CEvadeBehavior&) = delete;
 
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
 
@@ -45,11 +45,11 @@ public:
     void PostUpdate() override;
 
     // Without directiveOp the nearest hostile ship is the threat.
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override;
 
     void OnObjectLeftSystem(unsigned int leftID) override;
 
-    IObjRW const* GetTarget() const override;
+    const IObjRW* GetTarget() const override;
 
     // A DodgeStyle, at random by the weights of the personality.
     int PickDodgeStyle();

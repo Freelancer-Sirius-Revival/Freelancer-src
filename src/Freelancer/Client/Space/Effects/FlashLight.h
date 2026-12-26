@@ -17,21 +17,21 @@ namespace Archetype
 // A light with a glow (texture "shine") and a bulb (texture "bulb").
 struct FlashLight
 {
-    explicit FlashLight(Archetype::ICliObj const* companion);
+    explicit FlashLight(const Archetype::ICliObj* companion);
 
     // A light without a flare cone. The period is in seconds, phase is 0 to 1.
-    FlashLight(Vector const* color, Vector const* minColor, float period, float phase,
+    FlashLight(const Vector* color, const Vector* minColor, float period, float phase,
                 float blinkDuration, float bulbSize, float glowSize);
 
-    void SetFrame(Csys const& frame);
+    void SetFrame(const Csys& frame);
 
     // delta is in seconds.
     void Update(float delta);
 
     // The glow. It gets weaker outside the flare cone.
-    void DrawShine(ICamera const* camera);
+    void DrawShine(const ICamera* camera);
     // The bulb.
-    void DrawBulb(ICamera const* camera);
+    void DrawBulb(const ICamera* camera);
 
 private:
     Vector m_Color;
@@ -49,17 +49,17 @@ private:
     Vector m_Pos;
 
 public:
-    void SetOrient(Matrix const& orient) { m_Orient = orient; }
-    void SetPos(Vector const& pos) { m_Pos = pos; }
+    void SetOrient(const Matrix& orient) { m_Orient = orient; }
+    void SetPos(const Vector& pos) { m_Pos = pos; }
 };
 
 // The lights of one object, each at a hardpoint.
 struct FlashLightSet
 {
     void Clear() { m_Lights.clear(); }
-    void Add(Archetype::ICliObj const* companion, int hardpointIndex);
+    void Add(const Archetype::ICliObj* companion, int hardpointIndex);
     // Moves the lights to their hardpoints. delta is in seconds.
-    void Update(CHardpointSummary const* hardpoints, float delta);
+    void Update(const CHardpointSummary* hardpoints, float delta);
     // Draws at most FLASHLIGHT_DRAW_MAX lights.
     void Draw(ICamera* camera);
 

@@ -31,6 +31,6 @@ private:
     bool m_Charging;
 
 private:
-    CHUD_CruiseProgress(CHUD_CruiseProgress const&) = delete;
-    CHUD_CruiseProgress& operator=(CHUD_CruiseProgress const&) = delete;
+    CHUD_CruiseProgress(const CHUD_CruiseProgress&) = delete;
+    CHUD_CruiseProgress& operator=(const CHUD_CruiseProgress&) = delete;
 };

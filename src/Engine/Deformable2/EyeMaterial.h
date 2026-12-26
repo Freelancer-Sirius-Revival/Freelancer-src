@@ -49,10 +49,10 @@ public:
     Genresult DACOM_API Initialize(IDAComponent* outer) override;
     Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) override;
     Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) override;
-    Genresult DACOM_API ApplyVerify(void const* context, float extra) override;
+    Genresult DACOM_API ApplyVerify(const void* context, float extra) override;
     Genresult DACOM_API ResolveTextures(float delta) override;
-    Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
-    Genresult DACOM_API Teardown(MaterialSubmitContext const* context) override;
+    Genresult DACOM_API Bind(const MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(const MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart,
                                unsigned long indexSpan, unsigned long flags) override;
@@ -102,8 +102,8 @@ public:
     // IMaterial only.
     IDAComponent* FindInterface(const char* iid);
 
-    Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
-    Genresult DACOM_API Teardown(MaterialSubmitContext const* context) override;
+    Genresult DACOM_API Bind(const MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(const MaterialSubmitContext* context) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
     unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) const override;

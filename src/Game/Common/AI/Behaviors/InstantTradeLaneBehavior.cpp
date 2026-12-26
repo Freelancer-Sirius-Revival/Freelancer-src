@@ -28,7 +28,7 @@ CInstantTradeLaneBehavior::CInstantTradeLaneBehavior()
 // Retail: 0x062cee70
 bool CInstantTradeLaneBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    bool const installed = BindContext(owner, manager, sys);
+    const bool installed = BindContext(owner, manager, sys);
 
     if (!installed)
         return installed;
@@ -59,7 +59,7 @@ void CInstantTradeLaneBehavior::OnDisengage()
     if (m_OwnerContext == nullptr)
         return;
 
-    bool const wasInLane = m_InTradeLane;
+    const bool wasInLane = m_InTradeLane;
     m_LaneRequestActive = false;
     m_DisengageRequested = true;
 
@@ -67,7 +67,7 @@ void CInstantTradeLaneBehavior::OnDisengage()
     {
         m_InTradeLane = false;
 
-        CObject const* const obj = m_OwnerContext->Cobject();
+        const CObject* const obj = m_OwnerContext->Cobject();
 
         CShip* const ship = ObjectCast<CShip>(const_cast<CObject*>(obj), CObject::CLASS_SHIP);
 
@@ -119,8 +119,8 @@ int CInstantTradeLaneBehavior::OnUpdate()
     {
         if (m_SecondRing == nullptr)
         {
-            IObjInspect const* secondRing = nullptr;
-            int const laneResult = m_OwnerContext->GetLaneStart(
+            const IObjInspect* secondRing = nullptr;
+            const int laneResult = m_OwnerContext->GetLaneStart(
                 m_EntranceRing, secondRing, m_LaneStart, m_LaneDirection);
 
             if (laneResult != 0)
@@ -135,7 +135,7 @@ int CInstantTradeLaneBehavior::OnUpdate()
 
     case ITL_STATE_ENTER:
     {
-        int const enterResult = m_OwnerContext->GoTradelane(m_EntranceRing, m_SecondRing, true, m_SpawnOffset);
+        const int enterResult = m_OwnerContext->GoTradelane(m_EntranceRing, m_SecondRing, true, m_SpawnOffset);
 
         if (enterResult != 0)
         {
@@ -155,7 +155,7 @@ int CInstantTradeLaneBehavior::OnUpdate()
     case ITL_STATE_FAILED:
     {
         // OnDisengage can change the state.
-        pub::AI::DirectiveResult const directiveResult = (m_LaneState == ITL_STATE_FAILED)
+        const pub::AI::DirectiveResult directiveResult = (m_LaneState == ITL_STATE_FAILED)
                                                              ? pub::AI::DIRECTIVE_RESULT_FAILED
                                                              : pub::AI::DIRECTIVE_RESULT_COMPLETED;
 
@@ -173,10 +173,10 @@ int CInstantTradeLaneBehavior::OnUpdate()
 }
 
 // Retail: 0x062cf0f0
-bool CInstantTradeLaneBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
+bool CInstantTradeLaneBehavior::OnApplyDirective(const pub::AI::CBaseOp* directiveOp)
 {
-    pub::AI::CDirectiveInstantTradelaneOp const* const op =
-        static_cast<pub::AI::CDirectiveInstantTradelaneOp const*>(directiveOp);
+    const pub::AI::CDirectiveInstantTradelaneOp* const op =
+        static_cast<const pub::AI::CDirectiveInstantTradelaneOp*>(directiveOp);
     m_DisengageRequested = false;
 
     m_EntranceRing = m_SysMgr->TargetList.FindVerifiedObject(op->TradeLaneID);
@@ -192,12 +192,12 @@ bool CInstantTradeLaneBehavior::OnApplyDirective(pub::AI::CBaseOp const* directi
 }
 
 // Retail: 0x062cf1d0
-void CInstantTradeLaneBehavior::OnEvent(BehaviorManagerEvent const* event)
+void CInstantTradeLaneBehavior::OnEvent(const BehaviorManagerEvent* event)
 {
     if (event->EventType != BehaviorManagerEvent::EVENT_TRADELANE)
         return;
 
-    BehaviorTradelaneEvent const* const lane = static_cast<BehaviorTradelaneEvent const*>(event->Data);
+    const BehaviorTradelaneEvent* const lane = static_cast<const BehaviorTradelaneEvent*>(event->Data);
     if (lane->EnteringLane != 0 || m_OwnerContext->GetID() != lane->ShipID)
         return;
 

@@ -49,15 +49,15 @@ struct COMMON_API CShip : public CEqObj, public PhySys::CController
     CShip();
     virtual ~CShip();
 
-    CShip& operator=(CShip const&) = delete;
+    CShip& operator=(const CShip&) = delete;
 
-    virtual void Init(CreateParms const& parms);  // retail: init
+    virtual void Init(const CreateParms& parms);  // retail: init
 
 protected:
     // retail: init_physics
-    virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
+    virtual void InitPhysics(const Vector& velocity, const Vector& angularVelocity);
     // retail: alloc_equip
-    virtual CEquip* AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype const* arch,
+    virtual CEquip* AllocEquip(unsigned short equipID, const Archetype::CEquipmentArchetype* arch,
                                 bool missionFlag);
 
 public:
@@ -68,10 +68,10 @@ public:
     // isTarget: targetShip now has this ship as its target, otherwise no longer.
     void NotifySetTarget(CShip* targetShip, bool isTarget);  // retail: notify_set_target
     // Starts the launch from a dock.
-    void Launch(IObjRW const* dockObj, CEqObj const* baseObj, int dockPortIndex);  // retail: launch
+    void Launch(const IObjRW* dockObj, const CEqObj* baseObj, int dockPortIndex);  // retail: launch
 
     void SetThrottle(float throttleValue);  // retail: set_throttle
-    void SetNudgeVec(Vector const& nudgeValue);  // retail: set_nudge_vec
+    void SetNudgeVec(const Vector& nudgeValue);  // retail: set_nudge_vec
     void SetStrafeDir(StrafeDir dir);  // retail: set_strafe_dir
     void SetSubTarget(unsigned short subTargetID);  // retail: set_sub_target
 
@@ -80,12 +80,12 @@ public:
     // Also asks the ships that follow this one to leave.
     void RequestExitTradelane();  // retail: request_exit_tradelane
     void SetTradelaneSpeed(float speed);  // retail: set_tradelane_speed
-    Vector const& GetFollowOffset() const;  // retail: get_follow_offset
-    void SetFollowOffset(Vector const& offset);  // retail: set_follow_offset
+    const Vector& GetFollowOffset() const;  // retail: get_follow_offset
+    void SetFollowOffset(const Vector& offset);  // retail: set_follow_offset
 
     void SetFollowLeader(IObjRW* leader);  // retail: set_follow_leader
-    FormationRtype RemoveFollowFollower(IObjRW const* follower);  // retail: remove_follow_follower
-    FormationRtype RemoveFormationFollower(IObjRW const* follower);  // retail: remove_formation_follower
+    FormationRtype RemoveFollowFollower(const IObjRW* follower);  // retail: remove_follow_follower
+    FormationRtype RemoveFormationFollower(const IObjRW* follower);  // retail: remove_formation_follower
 
 private:
     void RecalculateFormationSpeed();  // retail: recalculate_formation_speed
@@ -99,14 +99,14 @@ public:
 
 private:
     // The object if it is a hostile ship or solar and not dying, else null.
-    IObjRW* HostileScanCandidate(BaseWatcher const& entry);
+    IObjRW* HostileScanCandidate(const BaseWatcher& entry);
 
 public:
     // Removes the object from the lists of followers and of ships that target this one.
-    bool LeavingSystemUpdate(unsigned const& leavingObjID);  // retail: leaving_system_update
-    Archetype::CShipArchetype const* Shiparch() const;  // retail: shiparch
+    bool LeavingSystemUpdate(const unsigned& leavingObjID);  // retail: leaving_system_update
+    const Archetype::CShipArchetype* Shiparch() const;  // retail: shiparch
 
-    static float const JETTISON_CLEARANCE_TIME;
+    static const float JETTISON_CLEARANCE_TIME;
     // The engine instance of the subtarget.
     long GetRenderableSubtarget() const;  // retail: get_renderable_subtarget
 
@@ -125,41 +125,41 @@ public:
     Vector GetNudgeVec() const;  // retail: get_nudge_vec
     StrafeDir GetStrafeDir() const;  // retail: get_strafe_dir
     bool GetFarthestActiveGunRange(float& outRange) const;  // retail: get_farthest_active_gun_range
-    ShipGunStats const& GetGunStats() const;  // retail: get_gun_stats
+    const ShipGunStats& GetGunStats() const;  // retail: get_gun_stats
     double GetCargoHoldRemaining() const;  // retail: get_cargo_hold_remaining
     int GetRepairKitCapacityRemaining() const;  // retail: get_repair_kit_capacity_remaining
     int GetShieldBatteryCapacityRemaining() const;  // retail: get_shield_battery_capacity_remaining
     // retail: get_ammo_capacity_remaining
     int GetAmmoCapacityRemaining(unsigned equipClassType) const;
     // retail: get_ammo_capacity_remaining
-    int GetAmmoCapacityRemaining(Archetype::CEquipmentArchetype const* arch) const;
+    int GetAmmoCapacityRemaining(const Archetype::CEquipmentArchetype* arch) const;
     // retail: get_space_for_cargo_type
-    int GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch) const;
-    wchar_t const* GetPilotName() const;  // retail: get_pilot_name
+    int GetSpaceForCargoType(const Archetype::CEquipmentArchetype* cargoArch) const;
+    const wchar_t* GetPilotName() const;  // retail: get_pilot_name
     bool IsLaunching() const;  // retail: is_launching
     bool IsJumping() const;  // retail: is_jumping
-    bool IsEnemy(IObjInspect const* otherInspect) const;  // retail: is_enemy
+    bool IsEnemy(const IObjInspect* otherInspect) const;  // retail: is_enemy
     unsigned GetGroupName() const;  // retail: get_group_name
     // The number of fighters and freighters that have this ship as their target, hostile or not.
     int GetTargetedEnemyCount() const;  // retail: get_targeted_enemy_count
     FormationRtype AddFormationFollower(IObjRW* follower);  // retail: add_formation_follower
     FormationRtype AddFollowFollower(IObjRW* follower);  // retail: add_follow_follower
     // retail: generate_follow_offset
-    bool GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffset) const;
+    bool GenerateFollowOffset(const IObjInspect* inspect, Transform& outOffset) const;
     unsigned GetTradelaneEntranceRing() const;  // retail: get_tradelane_entrance_ring
     // The last ring that the ship has passed, or the entrance ring.
     unsigned GetTradelaneExitRing() const;  // retail: get_tradelane_exit_ring
     float GetTradelaneSpeed() const;  // retail: get_tradelane_speed
     // From entranceRing towards secondRing. midLane starts at full speed. spawnOffset is not used.
     // retail: go_tradelane
-    int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
-                     IObjRW const* tradelaneObj, bool midLane, float spawnOffset);
+    int GoTradelane(const IObjInspect* entranceRing, const IObjInspect* secondRing,
+                     const IObjRW* tradelaneObj, bool midLane, float spawnOffset);
     // Moves the ship to this pose at full throttle.
-    void AirlockIn(Vector const& pos, Matrix const& orient);  // retail: airlock_in
+    void AirlockIn(const Vector& pos, const Matrix& orient);  // retail: airlock_in
     // Starts to close the bay and returns the seconds until it is closed.
     float CloseBay();  // retail: close_bay
     // retail: jump_in
-    void JumpIn(IObjRW const* jumpObj, Vector const& pos, Matrix const& orient, float duration);
+    void JumpIn(const IObjRW* jumpObj, const Vector& pos, const Matrix& orient, float duration);
 
 private:
     // For one kind of thrust.
@@ -215,7 +215,7 @@ public:
     // Drops a subtarget that is no longer a part of the target.
     void VerifyTarget();
     // retail: get_tgt_lead_fire_pos
-    bool GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) const;
+    bool GetTgtLeadFirePos(const IObjInspect* targetInspect, Vector& outPos) const;
     // False if a follower is farther than maxDistance, in metres, from its place.
     bool CheckFormationFollowerStatus(float maxDistance);  // retail: check_formation_follower_status
     virtual void FlushAnimations();  // retail: flush_animations
@@ -241,8 +241,8 @@ public:
     bool IsPlayer() const { return m_IsPlayer != 0; }  // retail: is_player
     enum BayState GetBayState() const { return (enum BayState)m_BayState; }  // retail: get_bay_state
     float GetThrottle() const { return m_Throttle; }  // retail: get_throttle
-    Vector const& GetAxisThrottle() const { return m_Steering.GetAxisThrottle(); }  // retail: get_axis_throttle
-    void SetAxisThrottle(Vector const& axisThrottleValue) { m_Steering.SetAxisThrottle(axisThrottleValue); }  // retail: set_axis_throttle
+    const Vector& GetAxisThrottle() const { return m_Steering.GetAxisThrottle(); }  // retail: get_axis_throttle
+    void SetAxisThrottle(const Vector& axisThrottleValue) { m_Steering.SetAxisThrottle(axisThrottleValue); }  // retail: set_axis_throttle
     float GetThrustPower() const { return m_ThrustPower; }  // retail: get_thrust_power
     void SetThrustPower(float power) { m_ThrustPower = power; }  // retail: set_thrust_power
     float GetMaxThrustPower() const { return m_MaxThrustPower; }  // retail: get_max_thrust_power
@@ -252,11 +252,11 @@ public:
     // 0 if the ship has no group name of its own.
     unsigned GetGroupNameID() const { return m_GroupNameID; }
 
-    ObjRWWatcher const& GetFormationLeader() const { return m_FormationLeader; }
-    void SetFormationLeader(IObjRW const* leader);
+    const ObjRWWatcher& GetFormationLeader() const { return m_FormationLeader; }
+    void SetFormationLeader(const IObjRW* leader);
     // A follower that left has an empty watcher in the list.
-    std::vector<ObjRWWatcher> const& GetFormationFollowerSlots() const { return m_FormationFollowers; }
-    std::vector<ObjRWWatcher> const& GetFollowFollowerSlots() const { return m_FollowFollowers; }
+    const std::vector<ObjRWWatcher>& GetFormationFollowerSlots() const { return m_FormationFollowers; }
+    const std::vector<ObjRWWatcher>& GetFollowFollowerSlots() const { return m_FollowFollowers; }
 
     bool HasJumpedOut() const { return m_JumpedOut != 0; }
     void SetJumpedOut(bool jumpedOut) { m_JumpedOut = jumpedOut; }

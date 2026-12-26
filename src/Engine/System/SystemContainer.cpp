@@ -132,7 +132,7 @@ Genresult CSystemContainer::NonDelegatingQueryInterface(const char* iid, void** 
     if (CAggregatedComponent::NonDelegatingQueryInterface(iid, out) == GR_OK)
         return GR_OK;
 
-    ComponentNode const* node = m_Head;
+    const ComponentNode* node = m_Head;
     while (node != nullptr)
     {
         Genresult result = node->Inner->QueryInterface(iid, out);
@@ -195,7 +195,7 @@ Genresult DACOM_API CSystemContainer::Initialize()
 Genresult DACOM_API CSystemContainer::Shutdown()
 {
     Genresult result = (Genresult)((intptr_t)(static_cast<ISystemContainer*>(this)));
-    ComponentNode const* node = m_Head;
+    const ComponentNode* node = m_Head;
     while (node != nullptr)
     {
         result = (Genresult)((intptr_t)node->SystemComponent);

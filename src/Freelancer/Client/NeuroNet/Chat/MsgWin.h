@@ -14,7 +14,7 @@ public:
     CMsgWin();
     ~CMsgWin() override;
 
-    bool HitTest(Vector const* ray) override;
+    bool HitTest(const Vector* ray) override;
 
     // Also posts a notice when the affiliation of the player has changed.
     void Update() override;
@@ -37,8 +37,8 @@ private:
     bool m_AtScreenEdge;
 
 private:
-    CMsgWin(CMsgWin const&) = delete;
-    CMsgWin& operator=(CMsgWin const&) = delete;
+    CMsgWin(const CMsgWin&) = delete;
+    CMsgWin& operator=(const CMsgWin&) = delete;
 };
 
 // Replaces g_ChatMsgWin.

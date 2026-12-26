@@ -6,7 +6,7 @@
 
 #include <string.h>
 
-char const* g_FreelancerRegKey = "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0";
+const char* g_FreelancerRegKey = "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0";
 
 RegKeyStack::RegKeyStack()
     : m_Depth(0)
@@ -54,7 +54,7 @@ void RegKeyStack::PopClose()
 }
 
 // Retail: 0x00568830
-HKEY RegKeyStack::Open(char const* subKey, REGSAM access)
+HKEY RegKeyStack::Open(const char* subKey, REGSAM access)
 {
     if (m_Depth <= 0 || m_Keys[m_Depth - 1] == nullptr || m_Depth >= (int)_countof(m_Keys))
         return nullptr;
@@ -66,7 +66,7 @@ HKEY RegKeyStack::Open(char const* subKey, REGSAM access)
     return key;
 }
 
-HKEY RegKeyStack::Create(char const* subKey, REGSAM access)
+HKEY RegKeyStack::Create(const char* subKey, REGSAM access)
 {
     if (m_Depth <= 0 || m_Keys[m_Depth - 1] == nullptr || m_Depth >= (int)_countof(m_Keys))
         return nullptr;
@@ -88,8 +88,8 @@ HKEY RegKeyStack::Top() const
 }
 
 // Retail: 0x005b6b90
-LONG RegKeyStack::SetString(char const* name, char const* value)
+LONG RegKeyStack::SetString(const char* name, const char* value)
 {
-    return RegSetValueExA(Top(), name, 0, REG_SZ, reinterpret_cast<BYTE const*>(value),
+    return RegSetValueExA(Top(), name, 0, REG_SZ, reinterpret_cast<const BYTE*>(value),
                           (DWORD)(strlen(value) + 1));
 }

@@ -496,7 +496,7 @@ namespace
         { FLPACKET_CLIENT_RTCDONE, HandlePacketAs<ForwardClientAndValue<CRTCDonePacket, &IServer::RTCDone>> },
     };
 
-    void DispatchClientPacket(unsigned int clientID, CDAPacket const* packet)
+    void DispatchClientPacket(unsigned int clientID, const CDAPacket* packet)
     {
         IServer* server = RemoteClientGetServer();
         const unsigned int channel = packet->GetChannel();

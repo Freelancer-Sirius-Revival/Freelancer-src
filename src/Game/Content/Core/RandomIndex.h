@@ -19,12 +19,12 @@ template <typename ContainerType, typename WeightType>
 auto PickByWeight(ContainerType& values, WeightType weight) -> decltype(values.begin())
 {
     double sum = 0.0;
-    for (auto const& value : values)
+    for (const auto& value : values)
         sum += std::invoke(weight, value);
     if (sum == 0.0)
         return values.end();
-    float const storedSum = (float)sum;
-    float const target = (float)((double)rand() * (1.0 / 32768.0) * (double)storedSum);
+    const float storedSum = (float)sum;
+    const float target = (float)((double)rand() * (1.0 / 32768.0) * (double)storedSum);
     double running = 0.0;
     for (auto it = values.begin(); it != values.end(); ++it)
     {

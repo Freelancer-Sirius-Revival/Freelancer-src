@@ -245,9 +245,9 @@ struct CDeformable final : CAggregatedComponent<CDeformable, IDeformable, IEngin
 
     Genresult InitializeFromDescriptor(EngineComponentDesc* desc);
 
-    Genresult DACOM_API Create(void** outInstance, DeformPartTable const* parts, void* forwardSink, void* sinkContext,
+    Genresult DACOM_API Create(void** outInstance, const DeformPartTable* parts, void* forwardSink, void* sinkContext,
                                 void* unused) override;
-    Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable const* parts, void* forwardSink,
+    Genresult DACOM_API CreateAlias(void** outInstance, const DeformPartTable* parts, void* forwardSink,
                                     void* sinkContext,
                                       void* unused) override;
     Genresult DACOM_API Destroy(void* instance) override;
@@ -262,7 +262,7 @@ struct CDeformable final : CAggregatedComponent<CDeformable, IDeformable, IEngin
     Genresult DACOM_API StartAim(void* instance, void** out, const DeformAimDesc* aimDesc,
                                   float blendDuration) override;
     Genresult DACOM_API StopAim(void* instance, void* node) override;
-    Genresult DACOM_API SetLOD(void* instance, float dt, int const* lodIDs) override;
+    Genresult DACOM_API SetLOD(void* instance, float dt, const int* lodIDs) override;
     Genresult DACOM_API Draw(void* instance, ICamera* camera, void* lodIDs, void* renderArg,
                               int* outLOD, unsigned int flags) override;
     Genresult DACOM_API GetFirstBone(void* instance, int* out) override;
@@ -347,16 +347,16 @@ struct CBoneRuntime : IEngineInstance
     void DACOM_API InitializeInstance(long inst) override;
     void DACOM_API CreateInstance(long inst) override;
     void DACOM_API DestroyInstance(long inst) override;
-    void DACOM_API SetPosition(long inst, Vector const& pos) override;
-    Vector const& DACOM_API GetPosition(long inst) const override;
-    void DACOM_API SetOrientation(long inst, Matrix const& orient) override;
-    Matrix const& DACOM_API GetOrientation(long inst) const override;
-    void DACOM_API SetTransform(long inst, Transform const& xform) override;
-    Transform const& DACOM_API GetTransform(long inst) const override;
+    void DACOM_API SetPosition(long inst, const Vector& pos) override;
+    const Vector& DACOM_API GetPosition(long inst) const override;
+    void DACOM_API SetOrientation(long inst, const Matrix& orient) override;
+    const Matrix& DACOM_API GetOrientation(long inst) const override;
+    void DACOM_API SetTransform(long inst, const Transform& xform) override;
+    const Transform& DACOM_API GetTransform(long inst) const override;
     void DACOM_API GetCenteredRadius(long inst, float* outRadius,
                                        Vector* outCenter) const override;
     void DACOM_API SetCenteredRadius(long inst, float radius,
-                                       Vector const& center) override;
+                                       const Vector& center) override;
     void DACOM_API SetInstanceFlags(long inst, unsigned long instFlags) override;
     unsigned long DACOM_API GetInstanceFlags(long inst) const override;
     bool DACOM_API JointChanged(long inst) override;
@@ -421,7 +421,7 @@ struct IkListNode
 };
 
 IkListNode* const INVALID_AIM_NODE = reinterpret_cast<IkListNode*>((ptrdiff_t)-1);
-unsigned long const NO_IK_PLAYBACK = 0xFFFFFFFF;
+const unsigned long NO_IK_PLAYBACK = 0xFFFFFFFF;
 
 enum IkStateFlag
 {
@@ -532,11 +532,11 @@ struct DeformPart
 class CDeformInstance : public IChannelSink
 {
 public:
-    void DACOM_API OnKeys(unsigned long channelKey, void const* context,
-                          ChannelKeyBatch const* batch) override;
-    void DACOM_API OnOpaqueNotification(void const* argumentA, void const* argumentB) override;
+    void DACOM_API OnKeys(unsigned long channelKey, const void* context,
+                          const ChannelKeyBatch* batch) override;
+    void DACOM_API OnOpaqueNotification(const void* argumentA, const void* argumentB) override;
     void DACOM_API OnLoop(unsigned long channelKey, Transform* xform,
-                          void const* context) override;
+                          const void* context) override;
 
     void DestroyAllList();
 
@@ -550,7 +550,7 @@ public:
 
     CDeformInstance();
 
-    bool ConnectParts(DeformPartTable const* parts, void* forwardSink, void* sinkContext);
+    bool ConnectParts(const DeformPartTable* parts, void* forwardSink, void* sinkContext);
 
     void Teardown();
 

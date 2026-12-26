@@ -136,7 +136,7 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
         char searchPattern[MAX_PATH];
         _makepath(searchPattern, nullptr, accountDir, "*", "fl");
         struct _finddata_t findData;
-        intptr_t const findHandle = _findfirst(searchPattern, &findData);
+        const intptr_t findHandle = _findfirst(searchPattern, &findData);
         char restartName[MAX_PATH];
         sprintf(restartName, "%s.fl", g_RestartFileName);
         bool foundRestart = false;
@@ -145,7 +145,7 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
             int findResult = 0;
             while (findResult == 0)
             {
-                bool const skip = !s_ReuseRestartFile && SinglePlayer() &&
+                const bool skip = !s_ReuseRestartFile && SinglePlayer() &&
                                   _stricmp(findData.name, restartName) == 0;
                 if (!skip && LoadSavedCharacter(accountDir, findData.name))
                 {
@@ -201,7 +201,7 @@ void PlayerData::Teardown()
     // The request of this player.
     if (TradeRequestPartner != 0)
     {
-        unsigned int const partner = TradeRequestPartner;
+        const unsigned int partner = TradeRequestPartner;
         g_ClientInterface->SendCommonPlayerTradeStopTradeRequest(partner,
                                                                   db[ClientID].ShipObjectID);
         std::vector<unsigned int>& partnerInbound = db[partner].InboundTradeRequests;
@@ -315,17 +315,17 @@ PlayerData::PlayerData()
 // Destroys the ship of a multiplayer player who is too far from the origin of the system, and
 // returns false.
 // Retail: 0x06d498f0
-bool PlayerData::CheckPositionBound(Vector const* position)
+bool PlayerData::CheckPositionBound(const Vector* position)
 {
     if (SinglePlayer())
         return true;
     CSrvGameObject* const shipObj = Server_LookupLiveObject(ShipObjectID);
     if (shipObj == nullptr)
         return true;
-    double const x = position->x;
-    double const y = position->y;
-    double const z = position->z;
-    double const distSq = x * x + y * y + z * z;
+    const double x = position->x;
+    const double y = position->y;
+    const double z = position->z;
+    const double distSq = x * x + y * y + z * z;
     if (distSq <= s_MaxDistanceFromOriginSq)
         return true;
     shipObj->Destroy(DESTROY_FUSE, ShipObjectID);
@@ -337,8 +337,8 @@ namespace
 {
     // Restart.fl comes first, then AutoSave.fl, then the latest save.
     // Retail: 0x06d49960
-    bool CharacterInfoGoesBefore(CharacterSet::CharacterInfo const& newObject,
-                                  CharacterSet::CharacterInfo const& existing)
+    bool CharacterInfoGoesBefore(const CharacterSet::CharacterInfo& newObject,
+                                  const CharacterSet::CharacterInfo& existing)
     {
         if (newObject.IsRestart != existing.IsRestart)
             return newObject.IsRestart;
@@ -350,7 +350,7 @@ namespace
         FILETIME existingTime;
         existingTime.dwLowDateTime = existing.TimestampLow;
         existingTime.dwHighDateTime = existing.TimestampHigh;
-        LONG const order = CompareFileTime(&newTime, &existingTime);
+        const LONG order = CompareFileTime(&newTime, &existingTime);
         return order == 1;
     }
 } // namespace
@@ -371,7 +371,7 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
     sprintf(restartName, "%s.fl", g_RestartFileName);
     sprintf(autoSaveName, "%s.fl", "AutoSave");
 
-    for (auto const& [characterID, saved] : SavedCharacters)
+    for (const auto& [characterID, saved] : SavedCharacters)
     {
         CharacterSet::CharacterInfo* info = new CharacterSet::CharacterInfo();
 
@@ -431,7 +431,7 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
 
 // false for Restart.fl, which cannot be deleted. The selected character is deselected first.
 // Retail: 0x06d49f60
-bool PlayerData::DestroyCharacter(CharacterID const& id, unsigned int sessionID)
+bool PlayerData::DestroyCharacter(const CharacterID& id, unsigned int sessionID)
 {
     if (SelectedCharacter == id)
         DeselectCharacter(sessionID);
@@ -529,11 +529,11 @@ void PlayerData::ReloadShipData()
     {
         if (cur->Equipped)
             continue;
-        Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(cur->ArchID);
+        const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(cur->ArchID);
         // The id comes from a save or a client and can be unknown.
         if (arch == nullptr)
             continue;
-        Archetype::AClassType const aClassType = arch->GetClassType();
+        const Archetype::AClassType aClassType = arch->GetClassType();
         if (aClassType == Archetype::A_CLASS_SHIELD_BATTERY ||
             aClassType == Archetype::A_CLASS_REPAIR_KIT ||
             aClassType == Archetype::A_CLASS_MUNITION ||
@@ -555,7 +555,7 @@ namespace
 {
     // The player leaves the group and the player lists and stays connected. The controllers see a
     // logout and a new login.
-    void LogOutCharacter(PlayerData const& owner, unsigned int sessionID)
+    void LogOutCharacter(const PlayerData& owner, unsigned int sessionID)
     {
         Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &sessionID);
         if (owner.Group != nullptr)
@@ -582,17 +582,17 @@ void PlayerData::DeselectCharacter(unsigned int sessionID)
 // In multiplayer the player first leaves the world with the old character, then he and the other
 // players get each other's names, groups, ranks and systems.
 // Retail: 0x06d4a5d0
-bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID)
+bool PlayerData::SelectCharacter(const CharacterID& id, unsigned int sessionID)
 {
     std::map<CharacterID, PlayerData::SavedCharacter>::iterator found =
         SavedCharacters.find(id);
     if (found == SavedCharacters.end())
         return false;
-    PlayerData::SavedCharacter const& record = found->second;
+    const PlayerData::SavedCharacter& record = found->second;
 
     if (!SinglePlayer())
     {
-        PlayerData const& owner = g_Players[sessionID];
+        const PlayerData& owner = g_Players[sessionID];
 
         unsigned int ownGroupID = 0;
         if (g_Players.IsValid(sessionID) && owner.Group != nullptr)
@@ -614,14 +614,14 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID)
 
         g_ClientInterface->SendServerPlayerListClear(sessionID);
 
-        wchar_t const* const recordName = record.Name.c_str();
+        const wchar_t* const recordName = record.Name.c_str();
 
-        unsigned int const maxPlayers = g_Players.GetMaxPlayerCount();
+        const unsigned int maxPlayers = g_Players.GetMaxPlayerCount();
         for (unsigned int other = 1; other <= maxPlayers; ++other)
         {
             if (!g_Players.IsValid(other))
                 continue;
-            PlayerData const& otherSlot = g_Players[other];
+            const PlayerData& otherSlot = g_Players[other];
             // Players without a character are not in the lists.
             if (IsMPServer() && otherSlot.SelectedCharacter.Buffer[0] == '\0')
                 continue;
@@ -636,7 +636,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID)
 
             if (other != sessionID)
             {
-                wchar_t const* otherName = otherSlot.GetCharacterName();
+                const wchar_t* otherName = otherSlot.GetCharacterName();
                 g_ClientInterface->SendServerPlayerListAdd(sessionID, otherName, other, true);
                 g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(sessionID, other, otherGroupID);
                 g_ClientInterface->SendServerMiscObjUpdateRank(sessionID, other,
@@ -665,7 +665,7 @@ bool PlayerData::ShouldQueueVisit(unsigned int solarID, unsigned char flags) con
     std::map<unsigned int, unsigned char>::const_iterator found = VisitMap.find(solarID);
     if (found != VisitMap.end())
     {
-        unsigned char const stored = s_WreckLootOnce ? found->second : (unsigned char)VISIT_SHIPS;
+        const unsigned char stored = s_WreckLootOnce ? found->second : (unsigned char)VISIT_SHIPS;
         flags = (unsigned char)(flags | stored);
     }
     if ((flags & VISIT_SHIPS) != 0 && (flags & VISIT_EQUIPMENT) != 0)
@@ -698,7 +698,7 @@ void PlayerData::SetGroupMission(unsigned int missionID, unsigned int setBy)
 // Retail: 0x06d4b450
 void PlayerData::FlushPendingVisits()
 {
-    for (PendingSolarVisit const& visit : PendingVisits)
+    for (const PendingSolarVisit& visit : PendingVisits)
     {
         MergeVisitFlags(visit.SolarID, (unsigned char)(visit.VisitFlags | VISIT_EQUIPMENT));
     }
@@ -715,9 +715,9 @@ namespace
     // The types of gun and shield hardpoints. The best comes first.
     typedef std::vector<HPAttachmentType> HPTypeRanking;
 
-    HPTypeRanking const& GunRanking()
+    const HPTypeRanking& GunRanking()
     {
-        static HPTypeRanking const RANKING = {
+        static const HPTypeRanking RANKING = {
             HP_TYPE_GUN_SPECIAL10, HP_TYPE_TURRET_SPECIAL10,
             HP_TYPE_GUN_SPECIAL9,  HP_TYPE_TURRET_SPECIAL9,
             HP_TYPE_GUN_SPECIAL8,  HP_TYPE_TURRET_SPECIAL8,
@@ -731,9 +731,9 @@ namespace
         return RANKING;
     }
 
-    HPTypeRanking const& ShieldRanking()
+    const HPTypeRanking& ShieldRanking()
     {
-        static HPTypeRanking const RANKING = {
+        static const HPTypeRanking RANKING = {
             HP_TYPE_FIGHTER_SHIELD_SPECIAL10, HP_TYPE_ELITE_SHIELD_SPECIAL10, HP_TYPE_FREIGHTER_SHIELD_SPECIAL10,
             HP_TYPE_FIGHTER_SHIELD_SPECIAL9,  HP_TYPE_ELITE_SHIELD_SPECIAL9,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL9,
             HP_TYPE_FIGHTER_SHIELD_SPECIAL8,  HP_TYPE_ELITE_SHIELD_SPECIAL8,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL8,
@@ -748,28 +748,28 @@ namespace
     }
 
     // The place in the ranking, or its size when the type is not in it.
-    size_t RankOfType(HPTypeRanking const& ranking, HPAttachmentType type)
+    size_t RankOfType(const HPTypeRanking& ranking, HPAttachmentType type)
     {
         return (size_t)(std::find(ranking.begin(), ranking.end(), type) - ranking.begin());
     }
 
     // The place of the best type that the hull has.
-    size_t RankOfHull(HPTypeRanking const& ranking, Archetype::CShipArchetype const& hull)
+    size_t RankOfHull(const HPTypeRanking& ranking, const Archetype::CShipArchetype& hull)
     {
-        HPTypeRanking::const_iterator const best = std::find_if(ranking.begin(), ranking.end(),
+        const HPTypeRanking::const_iterator best = std::find_if(ranking.begin(), ranking.end(),
             [&hull](HPAttachmentType type) { return hull.GetLegalHps(type) != nullptr; });
         return (size_t)(best - ranking.begin());
     }
 
     // Items with an invalid count do not count.
-    int CountArchInList(std::list<EquipDesc> const& items, unsigned int archID)
+    int CountArchInList(const std::list<EquipDesc>& items, unsigned int archID)
     {
         int total = 0;
-        for (EquipDesc const& item : items)
+        for (const EquipDesc& item : items)
         {
             if (item.ArchID != archID)
                 continue;
-            int const count = item.Count;
+            const int count = item.Count;
             if (count > 0 && count < STACK_COUNT_LIMIT)
                 total += count;
         }
@@ -777,20 +777,20 @@ namespace
     }
 
     // The ship package with this hull that the base sells, or null.
-    CGoodInfo const* BaseShipPackage(BaseData const& data, unsigned int shipArch)
+    const CGoodInfo* BaseShipPackage(const BaseData& data, unsigned int shipArch)
     {
-        for (auto const& [goodID, marketGood] : data.Market)
+        for (const auto& [goodID, marketGood] : data.Market)
         {
             if (marketGood.Type != TRANSACTION_BUY_AND_SELL &&
                 marketGood.Type != TRANSACTION_SALE_ONLY)
                 continue;
-            CGoodInfo const* good = GoodList::FindByID(marketGood.GoodID);
+            const CGoodInfo* good = GoodList::FindByID(marketGood.GoodID);
             if (good == nullptr)
                 continue;
             if (good->Category != (unsigned)GOOD_CATEGORY_SHIP)
                 continue;
             // A package can name no hull in a modified goods file.
-            CGoodInfo const* hull = GoodList::FindByID(good->HullGoodID);
+            const CGoodInfo* hull = GoodList::FindByID(good->HullGoodID);
             if (hull == nullptr)
                 continue;
             if (hull->ShipArchID == shipArch)
@@ -806,10 +806,10 @@ namespace
     {
         if (ArchIsCombinable(archID))
             return true;
-        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
+        const Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
         if (equip == nullptr || equip->IDsName == 0)
             return false;
-        int const hpType = (int)equip->GetHPType();
+        const int hpType = (int)equip->GetHPType();
         return hpType < HP_TYPE_INTERNAL || hpType == HP_TYPE_CARGO_POD ||
                hpType > HP_TYPE_FREIGHTER_SHIELD_SPECIAL10;
     }
@@ -819,7 +819,7 @@ namespace
 // Retail: 0x06d4faa0
 bool PlayerData::HoldOverCapacity() const
 {
-    Archetype::CShipArchetype const* hull = Archetype::GetShip(ShipArchetype);
+    const Archetype::CShipArchetype* hull = Archetype::GetShip(ShipArchetype);
     if (hull == nullptr)
         return false;
     return Equipment.GetCargoSpaceOccupied() > hull->HoldSize;
@@ -835,16 +835,16 @@ long long PlayerData::TotalEquipmentValue() const
 
     long long total = Cash;
 
-    for (EquipDesc const& item : Equipment)
+    for (const EquipDesc& item : Equipment)
     {
-        unsigned int const goodID = Arch2Good(item.ArchID);
+        const unsigned int goodID = Arch2Good(item.ArchID);
         if (goodID == 0)
             continue;
 
         float price = 0.0f;
         pub::Market::GetPrice(CurrentBase, goodID, price);
 
-        int const value = ValuedAtFullPrice(item.ArchID)
+        const int value = ValuedAtFullPrice(item.ArchID)
             ? (int)price
             : (int)(Resale::g_UsedEquipmentFraction * price + USED_PRICE_ROUNDING);
         total += (long long)value * item.Count;
@@ -852,8 +852,8 @@ long long PlayerData::TotalEquipmentValue() const
 
     if (IsSetID(ShipArchetype))
     {
-        GoodInfoList const* goods = GoodListGet();
-        CGoodInfo const* shipGood = (goods != nullptr)
+        const GoodInfoList* goods = GoodListGet();
+        const CGoodInfo* shipGood = (goods != nullptr)
             ? goods->FindByShipArch(ShipArchetype)
             : nullptr;
         if (shipGood != nullptr)
@@ -872,26 +872,26 @@ long long PlayerData::TotalEquipmentValue() const
 // Retail: 0x06d50120
 bool PlayerData::EquipmentExceedsShipSpecs() const
 {
-    Archetype::CShipArchetype const* hull = Archetype::GetShip(ShipArchetype);
+    const Archetype::CShipArchetype* hull = Archetype::GetShip(ShipArchetype);
     if (hull == nullptr)
         return false;
 
-    size_t const hullShieldRank = RankOfHull(ShieldRanking(), *hull);
-    size_t const hullGunRank = RankOfHull(GunRanking(), *hull);
+    const size_t hullShieldRank = RankOfHull(ShieldRanking(), *hull);
+    const size_t hullGunRank = RankOfHull(GunRanking(), *hull);
 
-    CacheString const& cargoBayHP = EquipDesc::CARGO_BAY_HP_NAME;
+    const CacheString& cargoBayHP = EquipDesc::CARGO_BAY_HP_NAME;
 
-    for (EquipDesc const& item : Equipment)
+    for (const EquipDesc& item : Equipment)
     {
         // by address; hardpoint names are shared strings
         if (item.Hardpoint.Value == cargoBayHP.Value)
             continue;
 
-        Archetype::CEquipmentArchetype const* equip = Archetype::GetEquipment(item.ArchID);
+        const Archetype::CEquipmentArchetype* equip = Archetype::GetEquipment(item.ArchID);
         if (equip == nullptr)
             continue;
 
-        Archetype::AClassType const aClassType = equip->GetClassType();
+        const Archetype::AClassType aClassType = equip->GetClassType();
 
         if (aClassType == Archetype::A_CLASS_SHIELD_GENERATOR)
         {
@@ -901,12 +901,12 @@ bool PlayerData::EquipmentExceedsShipSpecs() const
 
         if (aClassType != Archetype::A_CLASS_GUN)
             continue;
-        Archetype::CGunArchetype const* gunArch = static_cast<Archetype::CGunArchetype const*>(equip);
+        const Archetype::CGunArchetype* gunArch = static_cast<const Archetype::CGunArchetype*>(equip);
         HPAttachmentType best = HP_TYPE_NONE;
-        int const types = gunArch->GetNumberOfHPTypes();
+        const int types = gunArch->GetNumberOfHPTypes();
         for (int typeIndex = 0; typeIndex < types; ++typeIndex)
         {
-            HPAttachmentType const candidate = gunArch->GetHPTypeByIndex(typeIndex);
+            const HPAttachmentType candidate = gunArch->GetHPTypeByIndex(typeIndex);
             if (candidate > best)
                 best = candidate;
         }
@@ -925,19 +925,19 @@ bool PlayerData::EquipmentNotSoldOnBase() const
 {
     if (CurrentBase == 0)
         return false;
-    BaseEntry const* base = GetBaseDB()->FindBase(CurrentBase);
+    const BaseEntry* base = GetBaseDB()->FindBase(CurrentBase);
     if (base == nullptr)
         return false;
-    BaseData const& data = *base->Data;
+    const BaseData& data = *base->Data;
 
-    bool const shipUnchanged = (EquipSnapshotArch == ShipArchetype);
+    const bool shipUnchanged = (EquipSnapshotArch == ShipArchetype);
 
     // Empty when the ship did not change.
     std::list<EquipDesc> shipAddons;
 
     if (!shipUnchanged)
     {
-        CGoodInfo const* const shipGood = BaseShipPackage(data, ShipArchetype);
+        const CGoodInfo* const shipGood = BaseShipPackage(data, ShipArchetype);
         if (shipGood == nullptr)
             return true;
         shipAddons.assign(shipGood->AddonLow.begin(), shipGood->AddonLow.end());
@@ -947,22 +947,22 @@ bool PlayerData::EquipmentNotSoldOnBase() const
 
     if (shipUnchanged)
     {
-        for (EquipDesc const& item : Equipment)
+        for (const EquipDesc& item : Equipment)
         {
-            unsigned short const id = item.ID;
+            const unsigned short id = item.ID;
             if (EquipSnapshot.FindEquipmentItem(id) != nullptr)
                 work.RemoveEquipmentItem(id, REMOVE_WHOLE_STACK);
         }
     }
 
-    for (EquipDesc const& item : work)
+    for (const EquipDesc& item : work)
     {
-        unsigned int const archID = item.ArchID;
+        const unsigned int archID = item.ArchID;
 
         if (Archetype::GetEquipment(archID) == nullptr)
             return true;
 
-        unsigned int const goodID = Arch2Good(archID);
+        const unsigned int goodID = Arch2Good(archID);
         if (goodID != 0)
         {
             std::map<unsigned int, MarketGoodInfo>::const_iterator it = data.Market.find(goodID);
@@ -974,8 +974,8 @@ bool PlayerData::EquipmentNotSoldOnBase() const
             }
         }
 
-        int const accounted = CountArchInList(EquipSnapshot.GetItems(), archID);
-        int const onBoard = CountArchInList(Equipment.GetItems(), archID);
+        const int accounted = CountArchInList(EquipSnapshot.GetItems(), archID);
+        const int onBoard = CountArchInList(Equipment.GetItems(), archID);
         if (onBoard <= accounted)
             continue;
 
@@ -1004,7 +1004,7 @@ bool PlayerData::CheckForCheats()
         return false;
 
     CheatReason reason;
-    char const* reasonName;
+    const char* reasonName;
     if (EquipmentExceedsShipSpecs())
     {
         reason = CHEAT_REASON_EXCEEDS_SHIP_SPECS;
@@ -1061,7 +1061,7 @@ void PlayerData::SetShipArch(unsigned int shipArch)
 
         if (IsSetID(shipArch))
         {
-            Archetype::CShipArchetype const* const arch = Archetype::GetShip(shipArch);
+            const Archetype::CShipArchetype* const arch = Archetype::GetShip(shipArch);
             if (arch != nullptr)
             {
                 arch->GetUndamagedCollisionGroupList(CollisionGroups);
@@ -1083,7 +1083,7 @@ void PlayerData::SetShipArch(unsigned int shipArch)
 
 // The client is not told.
 // Retail: 0x06d4f170
-void PlayerData::ModifyEquipment(unsigned short id, CacheString const& hardpoint, int count,
+void PlayerData::ModifyEquipment(unsigned short id, const CacheString& hardpoint, int count,
                                   float health, bool equipped)
 {
     if (!EquipGateOpen())
@@ -1121,7 +1121,7 @@ void PlayerData::SetRelativeHealth(float relativeHealth, bool notify)
 
 // Items without an id get one. The client gets the whole list.
 // Retail: 0x06d4eeb0
-void PlayerData::LoadEquipment(EquipDescList const& newList)
+void PlayerData::LoadEquipment(const EquipDescList& newList)
 {
     if (!EquipGateOpen())
         return;
@@ -1158,7 +1158,7 @@ unsigned short PlayerData::NextEquipID()
 // Stackable goods that do not belong to a mission join a stack on board and return its id.
 // SUBOBJ_ID_NONE when the item is refused.
 // Retail: 0x06d4efc0
-unsigned short PlayerData::AddEquipment(unsigned int archID, CacheString const& hardpoint,
+unsigned short PlayerData::AddEquipment(unsigned int archID, const CacheString& hardpoint,
                                          int count, float health, bool equipped,
                                          bool mission, bool notify)
 {
@@ -1172,7 +1172,7 @@ unsigned short PlayerData::AddEquipment(unsigned int archID, CacheString const& 
     {
         // Also without a stack on board.
         combine = true;
-        EquipDesc const* existing = Equipment.FindMatchingCargo(archID, 0, 1.0f);
+        const EquipDesc* existing = Equipment.FindMatchingCargo(archID, 0, 1.0f);
         if (existing != nullptr)
         {
             equipID = existing->ID;
@@ -1196,7 +1196,7 @@ unsigned short PlayerData::AddEquipment(unsigned int archID, CacheString const& 
     desc.SetEquipped(equipped);
     desc.Mission = mission;
 
-    int const combined = Equipment.AddEquipmentItem(desc, combine);
+    const int combined = Equipment.AddEquipmentItem(desc, combine);
 
     if (notify)
     {
@@ -1215,7 +1215,7 @@ void PlayerData::RemoveEquipment(unsigned short id, int count, bool notify)
     if (!EquipGateOpen())
         return;
 
-    int const result = Equipment.RemoveEquipmentItem(id, count);
+    const int result = Equipment.RemoveEquipmentItem(id, count);
 
     if (notify)
     {
@@ -1229,7 +1229,7 @@ void PlayerData::RemoveEquipment(unsigned short id, int count, bool notify)
 // Retail: 0x06d4f260
 void PlayerData::RemoveCargo(unsigned int archID, int count, float health, bool notify)
 {
-    EquipDesc const* found = Equipment.FindMatchingCargo(archID, count, health);
+    const EquipDesc* found = Equipment.FindMatchingCargo(archID, count, health);
     if (found == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
@@ -1242,7 +1242,7 @@ void PlayerData::RemoveCargo(unsigned int archID, int count, float health, bool 
 
 // The controllers are not told.
 // Retail: 0x06d4f320
-void PlayerData::SetCollisionGroups(std::list<CollisionGroupDesc> const& groups)
+void PlayerData::SetCollisionGroups(const std::list<CollisionGroupDesc>& groups)
 {
     if (&CollisionGroups == &groups)
         return;

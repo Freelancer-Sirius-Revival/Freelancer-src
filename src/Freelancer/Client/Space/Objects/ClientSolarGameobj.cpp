@@ -81,7 +81,7 @@ void CClientSolarGameobj::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x00547760
-bool CClientSolarGameobj::Find(unsigned const& id)
+bool CClientSolarGameobj::Find(const unsigned& id)
 {
     return FindAndConnect(this, CObject::CLASS_SOLAR, id);
 }
@@ -125,14 +125,14 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
         return StarSphere->MaxGlowScale();
     }
 
-    CSimple const* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
+    const CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
     if ((simple->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
     {
         float radius = 0.0f;
-        long const inst = GetIndex();
+        const long inst = GetIndex();
         DALib::g_Engine->GetInstanceExtent(inst, INSTANCE_EXTENT_SUBTREE,
                                          &radius, &center);
-        Transform const& xform = GetTransform();
+        const Transform& xform = GetTransform();
         center = TransformPoint(xform, center);
         return radius;
     }
@@ -144,12 +144,12 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
 namespace
 {
     // 1 without a player.
-    float WaypointMarkerSize(CClientGameobj const* waypoint)
+    float WaypointMarkerSize(const CClientGameobj* waypoint)
     {
-        IObjRW const* const player = GetPlayerObjRW();
+        const IObjRW* const player = GetPlayerObjRW();
         if (player == nullptr)
             return 1.0f;
-        float const distance = Length(waypoint->GetPosition() - player->GetPosition());
+        const float distance = Length(waypoint->GetPosition() - player->GetPosition());
         if (distance <= WAYPOINT_SCALE_START_DISTANCE)
             return 1.0f;
         return std::min<float>(distance * WAYPOINT_SCALE_PER_METRE, WAYPOINT_MAX_SCALE);
@@ -159,10 +159,10 @@ namespace
 // Suns and planets have game options of their own. The waypoint is only drawn while the mouse
 // cursor is on the screen.
 // Retail: 0x00548220
-LodResult CClientSolarGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform,
+LodResult CClientSolarGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached, const Transform* xform,
                                           void* extra)
 {
-    CSimple const* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
+    const CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
 
     if (StarSphere != nullptr)
     {
@@ -172,7 +172,7 @@ LodResult CClientSolarGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached
         return {SPHERE_INSIDE, LOD_GROUP_NONE};
     }
 
-    unsigned const typeBits = simple->GetType();
+    const unsigned typeBits = simple->GetType();
     bool submit = false;
     if ((typeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
     {
@@ -194,19 +194,19 @@ LodResult CClientSolarGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached
 
     if (!GetClientMouseCursorDrawFlag())
         return {};
-    CHUD_Waypoint const* const waypoint = CHUD_Waypoint::GetInstance();
+    const CHUD_Waypoint* const waypoint = CHUD_Waypoint::GetInstance();
     if (waypoint == nullptr)
         return {};
-    bool const active = CHUD_Waypoint::GetInstance()->IsActive();
-    float const fade = CHUD_Waypoint::GetInstance()->GetScale();
+    const bool active = CHUD_Waypoint::GetInstance()->IsActive();
+    const float fade = CHUD_Waypoint::GetInstance()->GetScale();
     if (!active)
         return {};
 
     ColorRGBA8 color = g_NNPaletteViolet;
-    float const size = WaypointMarkerSize(this);
+    const float size = WaypointMarkerSize(this);
 
     color.a = (unsigned char)(long)(color.a * fade);
-    long const inst = GetIndex();
+    const long inst = GetIndex();
     LodResult lod;
     lod.Sphere = (unsigned short)SubmitWin3DMaterialEngineInstance(
         camera, (intptr_t)inst, true, color, false, size, false,
@@ -216,8 +216,8 @@ LodResult CClientSolarGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached
         (ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & OBJ_WAYPOINT) == 0)
         return lod;
 
-    ColorRGBA8 const outline = {0xff, 0x80, 0xff, (unsigned char)(long)(fade * 255.0f)};
-    long const outlineInst = GetIndex();
+    const ColorRGBA8 outline = {0xff, 0x80, 0xff, (unsigned char)(long)(fade * 255.0f)};
+    const long outlineInst = GetIndex();
     SubmitWin3DTintedEngineInstanceWrapped(
         camera, (intptr_t)outlineInst, true, outline, false, size,
         0);
@@ -225,9 +225,9 @@ LodResult CClientSolarGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached
 }
 
 // Retail: 0x00548520
-void CClientSolarGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
-                                                void const* subObjID, CClientGameobj const* other,
-                                                void const* otherSubObjID)
+void CClientSolarGameobj::OnSurfaceCollisionHit(const ClientCollisionRecord* contact,
+                                                const void* subObjID, const CClientGameobj* other,
+                                                const void* otherSubObjID)
 {
     if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
         return;
@@ -236,8 +236,8 @@ void CClientSolarGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* con
 
 // Moons, planets, suns and black holes ignore hits.
 // Retail: 0x00548570
-void CClientSolarGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                                        CClientGameobj const* munition)
+void CClientSolarGameobj::OnMunitionHit(const ClientCollisionRecord* contact, const void* subObjID,
+                                        const CClientGameobj* munition)
 {
     if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
         return;
@@ -245,7 +245,7 @@ void CClientSolarGameobj::OnMunitionHit(ClientCollisionRecord const* contact, vo
 }
 
 // Retail: 0x005485b0
-void CClientSolarGameobj::Explode(Vector const* pos)
+void CClientSolarGameobj::Explode(const Vector* pos)
 {
     CClientEquippedObj::Explode(pos);
 }
@@ -277,7 +277,7 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
         }
         else if (reader.IsValue("voice"))
         {
-            char const* const voice = reader.GetValueString();
+            const char* const voice = reader.GetValueString();
             CSolar* const solar = ObjectCast<CSolar>(m_Object, CObject::CLASS_SOLAR);
             solar->VoiceID = CreateID(voice);
         }
@@ -310,16 +310,16 @@ namespace
 {
     void SolarDoorSound(CClientSolarGameobj* go, bool open)
     {
-        CObject const* const obj = go->GetObject();
-        CObject const* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
+        const CObject* const obj = go->GetObject();
+        const CObject* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
         EffectArch arch;
-        IDString const* const soundID =
+        const IDString* const soundID =
             Archetype::CliSolarDoorSound(solar->GetArchetype()->Companion, open);
         arch.SndEffect = LookupClientSoundArch(soundID);
 
         Transform pose;
         TransformSetIdentity(pose);
-        long const engineIndex = go->GetIndex();
+        const long engineIndex = go->GetIndex();
         CreateEffectOnGameobj(go, &arch, engineIndex, &pose);
     }
 } // namespace
@@ -328,19 +328,19 @@ namespace
 // Retail: 0x005478f0
 void CClientSolarGameobj::Notify(Event code, void* param)
 {
-    int const kind = (int)code;
+    const int kind = (int)code;
     if (kind == INotify::DOCK_ANIM_STARTED)
     {
-        CObject const* const obj = m_Object;
-        CObject const* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
-        Archetype::CEqObjArchetype const* const solarArch =
-            static_cast<Archetype::CEqObjArchetype const*>(solar->GetArchetype());
+        const CObject* const obj = m_Object;
+        const CObject* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
+        const Archetype::CEqObjArchetype* const solarArch =
+            static_cast<const Archetype::CEqObjArchetype*>(solar->GetArchetype());
         if (solarArch->DockingCamera)
-            SolarDoorSound(this, *static_cast<unsigned char const*>(param) != 0);
+            SolarDoorSound(this, *static_cast<const unsigned char*>(param) != 0);
     }
     else if (kind == INotify::SOLAR_GATE_STATE_CHANGED)
     {
-        int const state = *static_cast<int const*>(param);
+        const int state = *static_cast<const int*>(param);
         if (state == INotify::GATE_STATE_OPENING)
         {
             SolarDoorSound(this, true);
@@ -371,11 +371,11 @@ void CClientSolarGameobj::Notify(Event code, void* param)
     {
         // A trade lane ring without its shield is disrupted. The lane works again when the shield
         // is back.
-        CObject const* const obj = m_Object;
-        CSimple const* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SOLAR);
+        const CObject* const obj = m_Object;
+        const CSimple* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SOLAR);
         if ((simple->GetType() & OBJ_TRADELANE_RING) != 0)
             TradeLaneActive =
-                TradeLaneSolarLaneSwitch(this, *static_cast<bool const*>(param));
+                TradeLaneSolarLaneSwitch(this, *static_cast<const bool*>(param));
     }
     CClientEquippedObj::Notify(code, param);
 }

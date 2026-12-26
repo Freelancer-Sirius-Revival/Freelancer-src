@@ -20,8 +20,8 @@ namespace
 {
     // Returns the vibe id, which is the id of the nickname.
     // Retail: 0x062b8ab0
-    int AllocObjectVibe(IDString const* nick, unsigned idsName, FixedString<16> const* group,
-                        unsigned infocard, Archetype::CSolarArchetype const* arch)
+    int AllocObjectVibe(const IDString* nick, unsigned idsName, const FixedString<16>* group,
+                        unsigned infocard, const Archetype::CSolarArchetype* arch)
     {
         int handle = (int)nick->ID;
         Reputation::Vibe::Alloc(handle);
@@ -51,7 +51,7 @@ namespace
         group.Clear();
         unsigned idsName = 0;
         unsigned infocard = 0;
-        Archetype::CSolarArchetype const* arch = nullptr;
+        const Archetype::CSolarArchetype* arch = nullptr;
 
         while (reader.ReadValue())
         {
@@ -88,7 +88,7 @@ namespace
 } // namespace
 
 // Retail: 0x062b8a80
-int __cdecl SolarReps::FindSolarRep(IDString const& id)
+int __cdecl SolarReps::FindSolarRep(const IDString& id)
 {
     if (Reputation::Vibe::Verify((int)id.ID))
         return (int)id.ID;

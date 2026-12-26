@@ -11,7 +11,7 @@
 
 // Start the letterbox before requesting cinematic invincibility.
 // Retail: 0x0051e920
-bool CStaticCamera::Activate(int const* viewRect4)
+bool CStaticCamera::Activate(const int* viewRect4)
 {
     const bool baseResult = CGameCamera::Activate(viewRect4);
 

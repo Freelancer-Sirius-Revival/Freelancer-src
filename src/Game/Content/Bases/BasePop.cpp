@@ -33,7 +33,7 @@ namespace
     {
     public:
         explicit CBasePop(unsigned int controllerID);
-        void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
+        void HandleMessage(pub::Controller::Message messageID, const void* parms) override;
 
         bool HasPlayer(unsigned int playerID) const { return m_PlayerNpcs.find(playerID) != m_PlayerNpcs.end(); }
 
@@ -59,12 +59,12 @@ namespace
     // Retail: 0x06eb4720
     void CollectBasePopPlacements(unsigned int roomID, std::vector<int>* out)
     {
-        int const count = pub::GF::GetNumCharacterPlacements(roomID);
+        const int count = pub::GF::GetNumCharacterPlacements(roomID);
         for (int index = 0; index < count; ++index)
         {
             PlacementNameState state = MATCHED_NONE;
             char* name = _strdup(pub::GF::GetCharacterPlacementName(roomID, index));
-            for (char const* token = std::strtok(name, "\\/"); token != nullptr;
+            for (const char* token = std::strtok(name, "\\/"); token != nullptr;
                  token = std::strtok(nullptr, "\\/"))
             {
                 switch (state)
@@ -101,9 +101,9 @@ namespace
     template <typename T>
     T TakeRandom(std::vector<T>* values)
     {
-        int const count = (int)values->size();
-        int const index = count == 1 ? 0 : RandomIndex(count);
-        T const value = (*values)[index];
+        const int count = (int)values->size();
+        const int index = count == 1 ? 0 : RandomIndex(count);
+        const T value = (*values)[index];
         values->erase(values->begin() + index);
         return value;
     }
@@ -111,9 +111,9 @@ namespace
     // Creates a bar character for the player with an offer and a script. Its role is the
     // nickname of the npc.
     // Retail: 0x06eb2b10
-    BarCharacterList::iterator CreateBasePopCharacter(CContentPlayerState const* player,
+    BarCharacterList::iterator CreateBasePopCharacter(const CContentPlayerState* player,
                                                        CContentBase* base, unsigned int roomID,
-                                                       int placement, BaseNpc const* npc)
+                                                       int placement, const BaseNpc* npc)
     {
         BarCharacterDesc desc(npc->Desc, player->GetPlayerID(), roomID, placement);
         desc.Nickname = npc->Desc.Nickname;
@@ -128,10 +128,10 @@ namespace
     }
 
     // The factions with a weight, each with its npcs that may be in this room.
-    std::vector<BaseFaction> CollectRoomFactions(CContentBase const& base, unsigned int roomID)
+    std::vector<BaseFaction> CollectRoomFactions(const CContentBase& base, unsigned int roomID)
     {
         std::vector<BaseFaction> factions;
-        for (BaseFaction const& baseFaction : base.Factions)
+        for (const BaseFaction& baseFaction : base.Factions)
         {
             if (baseFaction.Weight <= 0.0f)
                 continue;
@@ -139,7 +139,7 @@ namespace
             faction.Npcs.clear();
             for (unsigned int npcID : baseFaction.Npcs)
             {
-                std::vector<unsigned int> const& rooms = base.Npcs.find(npcID)->second.Rooms;
+                const std::vector<unsigned int>& rooms = base.Npcs.find(npcID)->second.Rooms;
                 if (rooms.empty() || std::find(rooms.begin(), rooms.end(), roomID) != rooms.end())
                     faction.Npcs.push_back(npcID);
             }
@@ -152,12 +152,12 @@ namespace
     // Adds characters until the room has its character_density. The characters the player
     // already sees count too.
     // Retail: 0x06eb2ca0
-    void SpawnBasePopCharacters(std::vector<int>* placements, CContentPlayerState const* player,
+    void SpawnBasePopCharacters(std::vector<int>* placements, const CContentPlayerState* player,
                                 CContentBase* base, unsigned int roomID,
                                 std::vector<BarCharacterList::iterator>* out)
     {
         int present = 0;
-        BaseRoomState const* roomState = base->FindRoomState(roomID);
+        const BaseRoomState* roomState = base->FindRoomState(roomID);
         if (roomState != nullptr)
             present = roomState->CountCharacters(player->GetPlayerID());
         int wanted = base->GetRoomDensity(roomID) - present;
@@ -169,11 +169,11 @@ namespace
         std::vector<BaseFaction> factions = CollectRoomFactions(*base, roomID);
         while (!factions.empty() && wanted > 0 && !placements->empty())
         {
-            std::vector<BaseFaction>::iterator const faction =
+            const std::vector<BaseFaction>::iterator faction =
                 PickByWeight(factions, &BaseFaction::Weight);
-            unsigned int const npcID = TakeRandom(&faction->Npcs);
-            int const placement = TakeRandom(placements);
-            BaseNpc const* npc = &base->Npcs.find(npcID)->second;
+            const unsigned int npcID = TakeRandom(&faction->Npcs);
+            const int placement = TakeRandom(placements);
+            const BaseNpc* npc = &base->Npcs.find(npcID)->second;
             out->push_back(CreateBasePopCharacter(player, base, roomID, placement, npc));
             --wanted;
             if (faction->Npcs.empty())
@@ -191,7 +191,7 @@ namespace
 
     void CBasePop::OnLocationEnter(unsigned int playerID, unsigned int roomID)
     {
-        CContentPlayerState const* state = FindContentPlayerState(playerID);
+        const CContentPlayerState* state = FindContentPlayerState(playerID);
         if (state == nullptr)
             return;
         CContentBase* base = state->GetBaseRecord();
@@ -201,10 +201,10 @@ namespace
         CollectBasePopPlacements(roomID, &placements);
 
         // Skips placements where the player already has a character or a reservation.
-        BaseRoomState const* roomState = base->FindRoomState(roomID);
+        const BaseRoomState* roomState = base->FindRoomState(roomID);
         if (roomState != nullptr)
         {
-            auto const isTaken = [roomState, playerID](int placement)
+            const auto isTaken = [roomState, playerID](int placement)
             {
                 return roomState->HasCharacter(playerID, placement) ||
                        roomState->HasLock(playerID, placement);
@@ -238,10 +238,10 @@ namespace
     }
 
     // Retail: 0x06eb30d0
-    void CBasePop::HandleMessage(pub::Controller::Message messageID, void const* parms)
+    void CBasePop::HandleMessage(pub::Controller::Message messageID, const void* parms)
     {
-        pub::Controller::LocationMessage const* msg =
-            static_cast<pub::Controller::LocationMessage const*>(parms);
+        const pub::Controller::LocationMessage* msg =
+            static_cast<const pub::Controller::LocationMessage*>(parms);
         if (messageID == pub::Controller::Message::LOCATION_ENTER)
             OnLocationEnter(msg->PlayerID, msg->LocationID);
         else if (messageID == pub::Controller::Message::LOCATION_EXIT)
@@ -252,13 +252,13 @@ namespace
 // Retail: 0x06eb3390
 bool __cdecl BasePopHasPlayer(unsigned int playerID)
 {
-    CBasePop const* instance = s_BasePopInstance;
+    const CBasePop* instance = s_BasePopInstance;
     if (instance == nullptr)
         return false;
     return instance->HasPlayer(playerID);
 }
 
-IDLL* CreateBasePop(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
+IDLL* CreateBasePop(const char* /*Name*/, unsigned int controllerID, const void* /*Parms*/)
 {
     return new (std::nothrow) CBasePop(controllerID);
 }

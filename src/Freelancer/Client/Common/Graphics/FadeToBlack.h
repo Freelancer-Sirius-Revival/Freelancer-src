@@ -45,4 +45,4 @@ const float* GetFadeColour();
 // Draw the fade over the viewport of cam, or over the whole surface without a camera. Blending and
 // culling are not restored.
 struct ICamera;
-void DrawFade(ICamera const* cam);
+void DrawFade(const ICamera* cam);

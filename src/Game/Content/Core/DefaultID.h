@@ -6,4 +6,4 @@
 
 #include "Common/FLIDMaker.h"
 
-static unsigned int const ID_DEFAULT = CreateID("default");
+static const unsigned int ID_DEFAULT = CreateID("default");

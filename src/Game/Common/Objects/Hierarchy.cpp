@@ -59,7 +59,7 @@ bool __cdecl IsDescendant(long parentInst, long childInst)
 
 // In world space.
 // Retail: 0x0630ef30
-bool __cdecl HardpointPosition(long instance, char const* hpName, Vector* outPos, Matrix* outOrient)
+bool __cdecl HardpointPosition(long instance, const char* hpName, Vector* outPos, Matrix* outOrient)
 {
     long foundOn;
     HardpointInfo info;
@@ -67,15 +67,15 @@ bool __cdecl HardpointPosition(long instance, char const* hpName, Vector* outPos
         return false;
 
     const Vector* const instancePos = DALib::g_Engine->GetInstancePosition(foundOn);
-    float const posX = instancePos->x;
-    float const posY = instancePos->y;
-    float const posZ = instancePos->z;
-    Matrix const instanceOrient =
+    const float posX = instancePos->x;
+    const float posY = instancePos->y;
+    const float posZ = instancePos->z;
+    const Matrix instanceOrient =
         *DALib::g_Engine->GetInstanceOrientation(foundOn);
 
     if (outPos != nullptr)
     {
-        Vector const rotated = RotateVector(instanceOrient, info.Position);
+        const Vector rotated = RotateVector(instanceOrient, info.Position);
         outPos->x = rotated.x + posX;
         outPos->y = rotated.y + posY;
         outPos->z = rotated.z + posZ;
@@ -125,11 +125,11 @@ int __cdecl CompoundInstanceCount(long instance)
 namespace
 {
     // Retail: 0x063036d0
-    bool __cdecl CompoundInstanceNameMatches(long instance, char const* name)
+    bool __cdecl CompoundInstanceNameMatches(long instance, const char* name)
     {
         NameKey info = {nullptr, 0};
-        NameKey const* const result = DALib::g_Engine->GetInstanceName(&info, instance);
-        char const* found = result->Name;
+        const NameKey* const result = DALib::g_Engine->GetInstanceName(&info, instance);
+        const char* found = result->Name;
         if (found == nullptr)
             found = "";
         return CallDacomStricmp(found, name) == 0;
@@ -137,7 +137,7 @@ namespace
 
     struct NameSearch
     {
-        char const* Name;
+        const char* Name;
         long Match;
     };
 
@@ -166,7 +166,7 @@ std::vector<long> __cdecl CompoundInstanceList(long instance)
 
 // The instance itself can match, too.
 // Retail: 0x06303720
-long __cdecl CompoundInstanceFindFirstName(long instance, char const* name)
+long __cdecl CompoundInstanceFindFirstName(long instance, const char* name)
 {
     NameSearch search = {name, INVALID_INSTANCE_INDEX};
     CompoundInstanceAnalyze(instance, MatchInstanceName, &search);
@@ -175,17 +175,17 @@ long __cdecl CompoundInstanceFindFirstName(long instance, char const* name)
 
 // The first descendant with the name, depth first. Ignores case.
 // Retail: 0x0630e750
-long __cdecl FindChild(long instance, char const* name)
+long __cdecl FindChild(long instance, const char* name)
 {
     for (long child = NextChildInstance(instance); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(instance, child))
     {
         NameKey info = {nullptr, 0};
-        char const* childName = DALib::g_Engine->GetInstanceName(&info, child)->Name;
+        const char* childName = DALib::g_Engine->GetInstanceName(&info, child)->Name;
         if (childName == nullptr)
             childName = "";
         if (_stricmp(childName, name) == 0)
             return child;
-        long const found = FindChild(child, name);
+        const long found = FindChild(child, name);
         if (found != INVALID_INSTANCE_INDEX)
             return found;
     }
@@ -207,7 +207,7 @@ COMMON_API long __cdecl GetRoot(long inst)
 
 // The object itself if it has no instance.
 // Retail: 0x0630e660
-COMMON_API CObject* __cdecl GetRoot(CObject const* obj)
+COMMON_API CObject* __cdecl GetRoot(const CObject* obj)
 {
     long inst = obj->GetIndex();
     if (inst == INVALID_INSTANCE_INDEX)
@@ -230,18 +230,18 @@ COMMON_API void __cdecl HardpointToObject(long inst, HardpointInfo& info)
     world.rotation = info.Orient;
     world.translation = info.Position;
 
-    Transform const* const instXform =
+    const Transform* const instXform =
         DALib::g_Engine->GetInstanceTransform(inst);
 
-    Vector const rotated = InverseRotateVector(instXform->rotation, instXform->translation);
-    Matrix const& r = instXform->rotation;
+    const Vector rotated = InverseRotateVector(instXform->rotation, instXform->translation);
+    const Matrix& r = instXform->rotation;
     Transform inverse;
     inverse.rotation = Matrix(r.e[0][0], r.e[1][0], r.e[2][0],
                               r.e[0][1], r.e[1][1], r.e[2][1],
                               r.e[0][2], r.e[1][2], r.e[2][2]);
     inverse.translation = -rotated;
 
-    Transform const local = MultiplyTransforms(inverse, world);
+    const Transform local = MultiplyTransforms(inverse, world);
     info.Position = local.translation;
     info.Orient = local.rotation;
 }
@@ -249,7 +249,7 @@ COMMON_API void __cdecl HardpointToObject(long inst, HardpointInfo& info)
 // Helpers local to this file.
 namespace
 {
-    void __cdecl NumHardpointsCountCallback(char const* /*Name*/, void* context)
+    void __cdecl NumHardpointsCountCallback(const char* /*Name*/, void* context)
     {
         int* const count = static_cast<int*>(context);
         ++*count;
@@ -261,7 +261,7 @@ COMMON_API int __cdecl NumHardpoints(long inst, bool includeDescendants)
 {
     // The released handle stays valid as a key.
     int count = 0;
-    auto const countHardpointsOn = [&](long handle)
+    const auto countHardpointsOn = [&](long handle)
     {
         const ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(handle);
         DALib::g_Engine->ReleaseHandle(arch);
@@ -297,7 +297,7 @@ namespace
 
 // instance is an archetype index. The frame is in the space of the part that has the hardpoint.
 // Retail: 0x0630eda0
-bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* outPos, Matrix* outOrient)
+bool __cdecl HardpointPositionLocal(long instance, const char* hpName, Vector* outPos, Matrix* outOrient)
 {
     if (DALib::g_Engine->IsCompoundArchetype(instance))
     {
@@ -311,7 +311,7 @@ bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* o
         return false;
     }
 
-    NameKey const key = MakeNameKey(hpName);
+    const NameKey key = MakeNameKey(hpName);
     HardpointInfo info;
     if (!DALib::g_Hardpoint->GetHardpoint(instance, &key, &info))
         return false;
@@ -327,7 +327,7 @@ namespace
 {
     // outHandle is the part that has the hardpoint.
     // Retail: 0x0630e870
-    bool FindHardpointCore(long handle, char const* name, long* outHandle, HardpointInfo* outInfo)
+    bool FindHardpointCore(long handle, const char* name, long* outHandle, HardpointInfo* outInfo)
     {
         IEngine* const engine = DALib::g_Engine;
 
@@ -335,9 +335,9 @@ namespace
         if (part == INVALID_ARCHETYPE_INDEX)
             return false;
 
-        NameKey const query = MakeNameKey(name);
+        const NameKey query = MakeNameKey(name);
 
-        bool const found = DALib::g_Hardpoint->GetHardpoint(part, &query, outInfo);
+        const bool found = DALib::g_Hardpoint->GetHardpoint(part, &query, outInfo);
 
         engine->ReleaseHandle(part);
 
@@ -358,15 +358,15 @@ namespace
         }
     }
 
-    Transform const* EngineGetTransform(long handle)
+    const Transform* EngineGetTransform(long handle)
     {
-        IEngine const* const engine = DALib::g_Engine;
+        const IEngine* const engine = DALib::g_Engine;
         return engine->GetInstanceTransform(handle);
     }
 } // namespace
 
 // Retail: 0x0630e940
-bool __cdecl FindHardpoint(long handle, char const* name, long& outHandle)
+bool __cdecl FindHardpoint(long handle, const char* name, long& outHandle)
 {
     HardpointInfo scratch;
     return FindHardpointCore(handle, name, &outHandle, &scratch);
@@ -374,7 +374,7 @@ bool __cdecl FindHardpoint(long handle, char const* name, long& outHandle)
 
 // The frame is in the space of the part.
 // Retail: 0x0630eb70
-bool __cdecl FindHardpointOS(long handle, char const* name, long& outHandle,
+bool __cdecl FindHardpointOS(long handle, const char* name, long& outHandle,
                               HardpointInfo& outInfo)
 {
     return FindHardpointCore(handle, name, &outHandle, &outInfo);
@@ -382,7 +382,7 @@ bool __cdecl FindHardpointOS(long handle, char const* name, long& outHandle,
 
 // The frame is in the space of handle.
 // Retail: 0x0630e960
-bool __cdecl FindHardpointPS(long handle, char const* name, long& outHandle,
+bool __cdecl FindHardpointPS(long handle, const char* name, long& outHandle,
                               HardpointInfo& outInfo)
 {
     if (!FindHardpointCore(handle, name, &outHandle, &outInfo))
@@ -394,25 +394,25 @@ bool __cdecl FindHardpointPS(long handle, char const* name, long& outHandle,
     local.rotation = outInfo.Orient;
     local.translation = outInfo.Position;
 
-    Transform const* const found = EngineGetTransform(outHandle);
-    Transform const world = MultiplyTransforms(*found, local);
+    const Transform* const found = EngineGetTransform(outHandle);
+    const Transform world = MultiplyTransforms(*found, local);
     outInfo.Position = world.translation;
     outInfo.Orient = world.rotation;
     local = world;
 
-    Transform const* const space = EngineGetTransform(handle);
-    Vector const rotated = InverseRotateVector(space->rotation, space->translation);
+    const Transform* const space = EngineGetTransform(handle);
+    const Vector rotated = InverseRotateVector(space->rotation, space->translation);
     Vector negRotated;
     Vec3Assign(&negRotated, -rotated.x, -rotated.y, -rotated.z);
-    Matrix const& r = space->rotation;
-    Matrix const transposed(r.e[0][0], r.e[1][0], r.e[2][0],
+    const Matrix& r = space->rotation;
+    const Matrix transposed(r.e[0][0], r.e[1][0], r.e[2][0],
                             r.e[0][1], r.e[1][1], r.e[2][1],
                             r.e[0][2], r.e[1][2], r.e[2][2]);
     Transform inverse;
     inverse.rotation = transposed;
     inverse.translation = negRotated;
 
-    Transform const result = MultiplyTransforms(inverse, local);
+    const Transform result = MultiplyTransforms(inverse, local);
     outInfo.Position = result.translation;
     outInfo.Orient = result.rotation;
     return true;
@@ -421,13 +421,13 @@ bool __cdecl FindHardpointPS(long handle, char const* name, long& outHandle,
 // Retail: 0x0630eba0
 void __cdecl HardpointToWorld(long handle, HardpointInfo& info)
 {
-    Transform const* const parent = EngineGetTransform(handle);
+    const Transform* const parent = EngineGetTransform(handle);
 
     Transform local;
     local.rotation = info.Orient;
     local.translation = info.Position;
 
-    Transform const world = MultiplyTransforms(*parent, local);
+    const Transform world = MultiplyTransforms(*parent, local);
     info.Position = world.translation;
     info.Orient = world.rotation;
 }
@@ -454,13 +454,13 @@ int CHardpointSummary::GetCount() const
 }
 
 // Retail: 0x063346f0
-char const* CHardpointSummary::GetName(int index) const
+const char* CHardpointSummary::GetName(int index) const
 {
     return m_Entries[index].Name.c_str();
 }
 
 // Retail: 0x06334700
-HardpointInfo const& CHardpointSummary::GetInfo(int index) const
+const HardpointInfo& CHardpointSummary::GetInfo(int index) const
 {
     return m_Entries[index].Info;
 }
@@ -473,7 +473,7 @@ long CHardpointSummary::GetInstance(int index) const
 
 // The last one with the name.
 // Retail: 0x06334720
-int CHardpointSummary::FindName(char const* name) const
+int CHardpointSummary::FindName(const char* name) const
 {
     for (int index = GetCount() - 1; index >= 0; --index)
     {
@@ -484,16 +484,16 @@ int CHardpointSummary::FindName(char const* name) const
 }
 
 // Retail: 0x06334770
-long CHardpointSummary::FindNameInstance(char const* name) const
+long CHardpointSummary::FindNameInstance(const char* name) const
 {
-    int const index = FindName(name);
+    const int index = FindName(name);
     return index != NO_HARDPOINT ? GetInstance(index) : INVALID_INSTANCE_INDEX;
 }
 
 // Retail: 0x063347c0
-HardpointInfo const* CHardpointSummary::GetInfoByName(char const* name) const
+const HardpointInfo* CHardpointSummary::GetInfoByName(const char* name) const
 {
-    int const index = FindName(name);
+    const int index = FindName(name);
     return index != NO_HARDPOINT ? &GetInfo(index) : nullptr;
 }
 
@@ -506,16 +506,16 @@ struct CHardpointSummary::FillContext
 };
 
 // Retail: 0x06334880
-void CHardpointSummary::FillHardpointNameCallback(char const* name, void* context)
+void CHardpointSummary::FillHardpointNameCallback(const char* name, void* context)
 {
-    FillContext const* const fill = static_cast<FillContext const*>(context);
+    const FillContext* const fill = static_cast<const FillContext*>(context);
 
     // Zero if the part does not know the name.
     Entry entry = {};
     entry.Name = name;
     entry.Instance = fill->Instance;
 
-    NameKey const query = MakeNameKey(name);
+    const NameKey query = MakeNameKey(name);
     HardpointInfo found;
     if (DALib::g_Hardpoint->GetHardpoint(fill->Part, &query, &found))
         entry.Info = found;

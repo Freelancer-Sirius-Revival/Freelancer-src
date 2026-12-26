@@ -100,7 +100,7 @@ public:
     uint8_t  KillEngine;          // 1
 
     CDirectiveFaceOp();
-    CDirectiveFaceOp& operator=(CDirectiveFaceOp const& other) = delete;
+    CDirectiveFaceOp& operator=(const CDirectiveFaceOp& other) = delete;
 
     bool Validate() override;  // retail: validate
 };
@@ -111,7 +111,7 @@ public:
     Uint   TargetID;               // not 0
 
     CDirectiveStrafeOp();
-    CDirectiveStrafeOp& operator=(CDirectiveStrafeOp const& other) = delete;
+    CDirectiveStrafeOp& operator=(const CDirectiveStrafeOp& other) = delete;
 
     bool Validate() override;  // retail: validate
 };
@@ -123,7 +123,7 @@ public:
     float  TrailDistance;
 
     CDirectiveTrailOp();
-    CDirectiveTrailOp& operator=(CDirectiveTrailOp const& other) = delete;
+    CDirectiveTrailOp& operator=(const CDirectiveTrailOp& other) = delete;
 
     bool Validate() override;  // retail: validate
 };
@@ -134,7 +134,7 @@ public:
     Uint   TargetID;
 
     CDirectiveRamOp();
-    CDirectiveRamOp& operator=(CDirectiveRamOp const& other) = delete;
+    CDirectiveRamOp& operator=(const CDirectiveRamOp& other) = delete;
 
     bool Validate() override;  // retail: validate
 };
@@ -145,7 +145,7 @@ public:
     Uint    TargetID;              // not 0
 
     CDirectiveTractorBeamOp();
-    CDirectiveTractorBeamOp& operator=(CDirectiveTractorBeamOp const& other) = delete;
+    CDirectiveTractorBeamOp& operator=(const CDirectiveTractorBeamOp& other) = delete;
 
     bool Validate() override;  // retail: validate
 };
@@ -155,7 +155,7 @@ class COMMON_API CDirectiveFormationOp : public CBaseOp  // retail: DirectiveFor
 public:
 
     CDirectiveFormationOp();
-    CDirectiveFormationOp& operator=(CDirectiveFormationOp const& other) = delete;
+    CDirectiveFormationOp& operator=(const CDirectiveFormationOp& other) = delete;
 
     bool Validate() override;  // retail: validate
 };
@@ -166,7 +166,7 @@ public:
     Uint   ThreatID;
 
     CDirectiveEvadeOp();
-    CDirectiveEvadeOp& operator=(CDirectiveEvadeOp const& other) = delete;
+    CDirectiveEvadeOp& operator=(const CDirectiveEvadeOp& other) = delete;
 
     bool Validate() override;  // retail: validate
 };
@@ -181,7 +181,7 @@ public:
     float    Duration;
 
     CDirectiveDrasticEvadeOp();
-    CDirectiveDrasticEvadeOp& operator=(CDirectiveDrasticEvadeOp const& other) = delete;
+    CDirectiveDrasticEvadeOp& operator=(const CDirectiveDrasticEvadeOp& other) = delete;
 
     bool Validate() override;  // retail: validate
 };
@@ -214,7 +214,7 @@ public:
     ::TerminalType TerminalType;
 
     CDirectiveLaunchOp();
-    CDirectiveLaunchOp& operator=(CDirectiveLaunchOp const& other) = delete;
+    CDirectiveLaunchOp& operator=(const CDirectiveLaunchOp& other) = delete;
 
     bool Validate() override;  // retail: validate
 };
@@ -228,7 +228,7 @@ public:
     float SpawnOffset;  // in metres from TradeLaneID
 
     CDirectiveInstantTradelaneOp();
-    CDirectiveInstantTradelaneOp& operator=(CDirectiveInstantTradelaneOp const& other) = delete;
+    CDirectiveInstantTradelaneOp& operator=(const CDirectiveInstantTradelaneOp& other) = delete;
 
     bool Validate() override;  // retail: validate
 };
@@ -239,7 +239,7 @@ public:
     float  DelaySeconds;           // not 0
 
     CDirectiveDelayOp();
-    CDirectiveDelayOp& operator=(CDirectiveDelayOp const& other) = delete;
+    CDirectiveDelayOp& operator=(const CDirectiveDelayOp& other) = delete;
 
     bool Validate() override;  // retail: validate
 };
@@ -249,7 +249,7 @@ class COMMON_API CDirectiveCancelOp : public CBaseOp  // retail: DirectiveCancel
 public:
 
     CDirectiveCancelOp();
-    CDirectiveCancelOp& operator=(CDirectiveCancelOp const& other) = delete;
+    CDirectiveCancelOp& operator=(const CDirectiveCancelOp& other) = delete;
 
     bool Validate() override;  // retail: validate
 };
@@ -260,7 +260,7 @@ public:
     Uint     ShipID;
 
     CDirectiveWaitForShip();
-    CDirectiveWaitForShip& operator=(CDirectiveWaitForShip const& other) = delete;
+    CDirectiveWaitForShip& operator=(const CDirectiveWaitForShip& other) = delete;
 
     bool Validate() override;  // retail: validate
 };
@@ -270,10 +270,10 @@ class COMMON_API CDirectiveWaitForPlayerManeuverOp : public CBaseOp
 {
 public:
     // A name for BehaviorTypes::GetBehaviorID.
-    char const* BehaviorName;
+    const char* BehaviorName;
 
     CDirectiveWaitForPlayerManeuverOp();
-    CDirectiveWaitForPlayerManeuverOp& operator=(CDirectiveWaitForPlayerManeuverOp const& other) = delete;
+    CDirectiveWaitForPlayerManeuverOp& operator=(const CDirectiveWaitForPlayerManeuverOp& other) = delete;
 
     bool Validate() override;  // retail: validate
 };
@@ -283,7 +283,7 @@ class COMMON_API CDirectiveIdleOp : public CBaseOp  // retail: DirectiveIdleOp
 public:
 
     CDirectiveIdleOp();
-    CDirectiveIdleOp& operator=(CDirectiveIdleOp const& other) = delete;
+    CDirectiveIdleOp& operator=(const CDirectiveIdleOp& other) = delete;
 
     bool Validate() override;  // retail: validate
 };
@@ -302,7 +302,7 @@ public:
     float   GuideRange;            // 400
 
     CDirectiveGuideOp();
-    CDirectiveGuideOp& operator=(CDirectiveGuideOp const& other) = delete;
+    CDirectiveGuideOp& operator=(const CDirectiveGuideOp& other) = delete;
 
     bool Validate() override;  // retail: validate
 };
@@ -313,7 +313,7 @@ struct COMMON_API CSetFlagParams : public CBaseOp  // retail: SetFlagParams
     uint8_t  Enabled;
 
     CSetFlagParams();
-    CSetFlagParams& operator=(CSetFlagParams const& other) = delete;
+    CSetFlagParams& operator=(const CSetFlagParams& other) = delete;
 
     bool Validate() override;  // retail: validate
 };
@@ -328,7 +328,7 @@ struct COMMON_API CSetPersonalityParams : public CBaseOp  // retail: SetPersonal
     Personality Value;
 
     CSetPersonalityParams();
-    CSetPersonalityParams& operator=(CSetPersonalityParams const& other) = delete;
+    CSetPersonalityParams& operator=(const CSetPersonalityParams& other) = delete;
 
     bool Validate() override;  // retail: validate
 };
@@ -359,7 +359,7 @@ struct COMMON_API CSetZoneBehaviorParams : public CBaseOp  // retail: SetZoneBeh
     float   Radius;                // not 0
 
     CSetZoneBehaviorParams();
-    CSetZoneBehaviorParams& operator=(CSetZoneBehaviorParams const& other) = delete;
+    CSetZoneBehaviorParams& operator=(const CSetZoneBehaviorParams& other) = delete;
 
     bool Validate() override;  // retail: validate
 };

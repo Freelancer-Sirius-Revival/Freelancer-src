@@ -94,7 +94,7 @@ The server sends the same layout ([[CommonUpdateObjectInfo]]) to clients. In a f
 In multiplayer [[CSpaceApp::Update]] calls [[ClientObjDB_UpdateRemotePhysics]] every frame. For the player's ship it keeps a [[CRemotePhysicsSimulation]] that receives only the updates the client sends, so it predicts the position that the server and the other clients draw. A new prediction starts at the system origin, so the first frame after the ship is created sends an update.
 
 :::excerpt ClientObjDB_UpdateRemotePhysics
-from: bool const syncDue
+from: const bool syncDue
 to: GetPlayerConnectionID\(\)\);
 caption: The sync test, PaceShipUpdate and the fields of the outgoing update
 :::
@@ -154,7 +154,7 @@ The copies on the server and the other clients drift from the owner's ship durin
 A due update waits until 40 ms have passed since the last update, or 750 ms in a trade lane.
 
 :::excerpt PaceShipUpdate
-from: bool const turned
+from: const bool turned
 to: return block.SendPending \|\| due;
 caption: The four update conditions and the minimum interval
 :::

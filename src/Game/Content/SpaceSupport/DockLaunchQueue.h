@@ -14,7 +14,7 @@ extern std::map<unsigned int, std::list<ContentNpcShipParams>> g_DockLaunchQueue
 
 // Adds a copy of *params to the queue of dockTarget and launches from every queue. True when
 // ships still wait at dockTarget.
-bool __cdecl QueueDockLaunch(ContentNpcShipParams const* params, unsigned int dockTarget,
+bool __cdecl QueueDockLaunch(const ContentNpcShipParams* params, unsigned int dockTarget,
                              CContentNpcShip** outShip);
 
 // Creates the waiting ships whose dock target lets them out. At a jump object they jump in; at

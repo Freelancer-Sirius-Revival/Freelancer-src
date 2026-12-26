@@ -37,7 +37,7 @@ public:
     // Uses the vertices of the mesh data and its own indices.
     int DACOM_API Draw() override
     {
-        VmeshData const* data = VMeshDataFind(m_DataID);
+        const VmeshData* data = VMeshDataFind(m_DataID);
         if (data == nullptr)
             return GR_NOT_FOUND;
         VmeshGroup* group = data->Group;
@@ -63,7 +63,7 @@ public:
     // Retail: 0x06c2f7e0
     void* DACOM_API GetMeshData() const override
     {
-        VmeshData const* data = VMeshDataFind(m_DataID);
+        const VmeshData* data = VMeshDataFind(m_DataID);
         if (data == nullptr)
             return nullptr;
         return data->Header;

@@ -31,7 +31,7 @@ public:
     CVoiceMsg();
 
     int GetSmArchID() override { return m_SmArchID; }
-    char const* GetFileName() const override;
+    const char* GetFileName() const override;
     SoundSourceType GetSourceType() const override { return SOUND_SOURCE_VOICE; }
     bool Acquire() override;
     int Release() override;
@@ -66,22 +66,22 @@ public:
     CVoiceProfile();
 
     // Ignored when the profile has a .utf.
-    void SetSoundFile(unsigned int msgID, char const* file) override;
+    void SetSoundFile(unsigned int msgID, const char* file) override;
     // The name inside the .utf is "0x%X" of the message id.
-    char const* GetSoundFile(unsigned int msgID) override;
+    const char* GetSoundFile(unsigned int msgID) override;
     // The caller releases it.
     IFileSystem* OpenScriptFileSystem() override;
     unsigned int GetID() const override { return m_ID.ID; }
     // The id as text, not m_Name.
-    char const* GetName() const override { return m_ID.GetString(); }
+    const char* GetName() const override { return m_ID.GetString(); }
     CVoiceMsg* FindMessage(unsigned int msgID) override;
     std::list<std::string>& GetScripts() override { return m_Scripts; }
-    char const* GetUnusedString() const override { return ""; }
+    const char* GetUnusedString() const override { return ""; }
 
     void ResolveScriptFile();
 
     // Returns the number of new profiles.
-    static int LoadClientVoicesINI(char const* fullPath);
+    static int LoadClientVoicesINI(const char* fullPath);
 };
 
 // Null when unknown.

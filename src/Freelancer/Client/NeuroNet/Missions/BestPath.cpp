@@ -42,11 +42,11 @@ namespace
         for (CClientGameobj* go = ClientObjDB_GetKindHead(ClientGameobjKind::SOLAR); go != nullptr;
              go = go->GetListNext())
         {
-            CObject const* const obj = go->GetObject();
-            CEqObj const* const solar = ObjectCast<CEqObj>(obj, CObject::CLASS_SOLAR);
+            const CObject* const obj = go->GetObject();
+            const CEqObj* const solar = ObjectCast<CEqObj>(obj, CObject::CLASS_SOLAR);
             if (solar->GetBase() == s_BestPathBaseID)
             {
-                s_BestPathBaseWatcher.Set(static_cast<CWatchable const*>(static_cast<IObjRW*>(go)));
+                s_BestPathBaseWatcher.Set(static_cast<const CWatchable*>(static_cast<IObjRW*>(go)));
                 return;
             }
         }
@@ -61,7 +61,7 @@ namespace
             s_BestPathBaseSystem = 0;
             s_BestPathBaseWatcher.Set(nullptr);
             s_BestPathBaseSearched = false;
-            Universe::IBase const* const base = Universe::GetBase(baseID);
+            const Universe::IBase* const base = Universe::GetBase(baseID);
             if (base != nullptr)
             {
                 s_BestPathBaseSystem = base->SystemID;
@@ -75,9 +75,9 @@ namespace
         return WatchedObject(s_BestPathBaseWatcher);
     }
 
-    FmtStr::Val const* FindObjectToken(BestPathWaypoint const* waypoint)
+    const FmtStr::Val* FindObjectToken(const BestPathWaypoint* waypoint)
     {
-        for (FmtStr::Val const* token = waypoint->Marker.GetHead(); token != nullptr; token = token->Next)
+        for (const FmtStr::Val* token = waypoint->Marker.GetHead(); token != nullptr; token = token->Next)
         {
             if (token->TypeTag == FmtStr::TAG_BASE || token->TypeTag == FmtStr::TAG_REP_INSTANCE)
                 return token;
@@ -85,9 +85,9 @@ namespace
         return nullptr;
     }
 
-    IObjRW* ResolveObjectToken(FmtStr::Val const* token)
+    IObjRW* ResolveObjectToken(const FmtStr::Val* token)
     {
-        unsigned const data = token->Value;
+        const unsigned data = token->Value;
         if (token->TypeTag == FmtStr::TAG_REP_INSTANCE)
             return ClientObjDB_FindEqObjByVibeID(data);
         return ResolveBaseObject(data);
@@ -99,7 +99,7 @@ int BestPathGetWaypointCount()
 {
     if (g_BestPaths.empty())
         return 0;
-    BestPath const& path = g_BestPaths.begin()->second;
+    const BestPath& path = g_BestPaths.begin()->second;
     if (path.Waypoints.empty())
         return 0;
     return (int)path.Waypoints.size();
@@ -132,10 +132,10 @@ BestPath* BestPathGetFirst()
 int BestPathFirstIncompleteWaypoint()
 {
     // A state with a request bit is not complete either.
-    int const count = BestPathGetWaypointCount();
+    const int count = BestPathGetWaypointCount();
     for (int index = 0; index < count; ++index)
     {
-        BestPathWaypoint const* const waypoint = BestPathGetWaypoint(index);
+        const BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
         if (waypoint->ObjectiveState != NN_OBJECTIVE_COMPLETE)
             return index;
     }
@@ -147,10 +147,10 @@ bool BestPathHasText()
 {
     if (g_BestPaths.empty())
         return false;
-    BestPath const& path = g_BestPaths.begin()->second;
+    const BestPath& path = g_BestPaths.begin()->second;
     if (path.Waypoints.empty())
         return false;
-    unsigned const madLibID = path.Text.GetMadLibID();
+    const unsigned madLibID = path.Text.GetMadLibID();
     return madLibID != 1 && madLibID != 0;
 }
 
@@ -158,11 +158,11 @@ bool BestPathHasText()
 // Retail: 0x004c5530
 unsigned BestPathWaypointHash(int index)
 {
-    BestPathWaypoint const* const waypoint = BestPathGetWaypoint(index);
+    const BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
     if (waypoint == nullptr)
         return 0;
     unsigned hash = waypoint->Marker.GetMadLibID();
-    for (FmtStr::Val const* token = waypoint->Marker.GetHead(); token != nullptr; token = token->Next)
+    for (const FmtStr::Val* token = waypoint->Marker.GetHead(); token != nullptr; token = token->Next)
     {
         hash = (hash << 1) | (hash >> 31);
         if (token->TypeTag != FmtStr::TAG_REP_INSTANCE && token->TypeTag != FmtStr::TAG_NAV_MARKER)
@@ -174,7 +174,7 @@ unsigned BestPathWaypointHash(int index)
 // Retail: 0x004c5110
 IObjRW* BestPathWaypoint::ResolveObject() const
 {
-    FmtStr::Val const* const token = FindObjectToken(this);
+    const FmtStr::Val* const token = FindObjectToken(this);
     if (token == nullptr)
         return nullptr;
     return ResolveObjectToken(token);
@@ -184,10 +184,10 @@ IObjRW* BestPathWaypoint::ResolveObject() const
 // Retail: 0x004c52d0
 bool BestPathWaypoint::ResolvePosition(Vector* outPos, unsigned* outSystem) const
 {
-    FmtStr::Val const* const objectToken = FindObjectToken(this);
+    const FmtStr::Val* const objectToken = FindObjectToken(this);
     if (objectToken != nullptr)
     {
-        IObjRW const* const object = ResolveObjectToken(objectToken);
+        const IObjRW* const object = ResolveObjectToken(objectToken);
         if (object != nullptr)
         {
             *outSystem = GetPlayerStarSystemID();
@@ -196,12 +196,12 @@ bool BestPathWaypoint::ResolvePosition(Vector* outPos, unsigned* outSystem) cons
         }
     }
 
-    for (FmtStr::Val const* token = Marker.GetHead(); token != nullptr; token = token->Next)
+    for (const FmtStr::Val* token = Marker.GetHead(); token != nullptr; token = token->Next)
     {
         if (token->TypeTag != FmtStr::TAG_NAV_MARKER)
             continue;
 
-        FmtStr::NavMarker const* const block = token->Marker;
+        const FmtStr::NavMarker* const block = token->Marker;
         *outSystem = block->SystemID;
         BitCopy(*outPos, block->Position);
         return true;
@@ -219,7 +219,7 @@ void BestPathObjectivesChanged()
         return;
 
     ResetPlayerWaypoints();
-    int const count = BestPathGetWaypointCount();
+    const int count = BestPathGetWaypointCount();
     for (int index = 0; index < count; ++index)
     {
         BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
@@ -234,10 +234,10 @@ void BestPathObjectivesChanged()
 }
 
 // Retail: 0x005a5b60
-void BestPathReplaceObjective(ServerReplaceMissionObjectiveInfo const* info)
+void BestPathReplaceObjective(const ServerReplaceMissionObjectiveInfo* info)
 {
     // An unknown mission or index is ignored.
-    std::map<unsigned, BestPath>::iterator const it = g_BestPaths.find(info->MissionID);
+    const std::map<unsigned, BestPath>::iterator it = g_BestPaths.find(info->MissionID);
     if (it == g_BestPaths.end())
         return;
     if (info->ObjectiveIndex >= it->second.Waypoints.size())
@@ -249,12 +249,12 @@ void BestPathReplaceObjective(ServerReplaceMissionObjectiveInfo const* info)
 
 // The old route goes even when the message is ignored.
 // Retail: 0x005a5bc0
-void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
+void BestPathSetObjectives(const ServerSetMissionObjectivesInfo* info)
 {
     g_BestPaths.clear();
 
     // An empty objective does not replace the waypoints of the player.
-    unsigned const titleMadLib = info->Title.GetMadLibID();
+    const unsigned titleMadLib = info->Title.GetMadLibID();
     if ((titleMadLib == 0 || titleMadLib == 1) && GetPlayerWaypointCount() > 0 &&
         (info->MissionType == RM_MISSION_TYPE_SCRIPTED ||
          info->MissionType == RM_MISSION_TYPE_UNKNOWN_8))
@@ -262,7 +262,7 @@ void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
 
     if (info->Count != 0)
     {
-        std::pair<std::map<unsigned, BestPath>::iterator, bool> const inserted =
+        const std::pair<std::map<unsigned, BestPath>::iterator, bool> inserted =
             g_BestPaths.insert(std::make_pair(info->MissionID, BestPath()));
         BestPath& path = inserted.first->second;
 
@@ -294,9 +294,9 @@ void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
 }
 
 // Retail: 0x005a5e80
-void BestPathSetObjectiveState(ServerMissionObjectiveStateInfo const* info)
+void BestPathSetObjectiveState(const ServerMissionObjectiveStateInfo* info)
 {
-    std::map<unsigned, BestPath>::iterator const it = g_BestPaths.find(info->MissionID);
+    const std::map<unsigned, BestPath>::iterator it = g_BestPaths.find(info->MissionID);
     if (it == g_BestPaths.end())
         return;
     if (info->ObjectiveIndex >= it->second.Waypoints.size())

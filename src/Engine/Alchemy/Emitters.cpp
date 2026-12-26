@@ -227,7 +227,7 @@ namespace AlchemyImpl
     }
 
     // Adds the value of every key of Emitter_EmitCount between the last emission and now.
-    long CFXEmitterBase::AddKeyedBursts(CFXEmitterPropertySet const* set, long emitCount) const
+    long CFXEmitterBase::AddKeyedBursts(const CFXEmitterPropertySet* set, long emitCount) const
     {
         IDAComponent* keyObject = nullptr;
         set->EmitCountRamp->GetKeyValue(0, &keyObject);
@@ -269,7 +269,7 @@ namespace AlchemyImpl
 
         ComputeRelativeTransform(m_AssociatedAppearance, &m_EmitterXform);
 
-        CFXEmitterPropertySet const* const set = EmitterProps();
+        const CFXEmitterPropertySet* const set = EmitterProps();
         m_Pressure = (float)set->PressureRamp->Eval(m_AppearanceOuterTime, m_Age);
         m_InitLifeSpan =
             (float)set->InitLifeSpanRamp->Eval(m_AppearanceOuterTime, m_Age);
@@ -416,7 +416,7 @@ namespace AlchemyImpl
     // Retail: 0x0621b9d0
     Genresult DACOM_API CFXConeEmitter::UpdateNode(float dt)
     {
-        CFXConeEmitterPropertySet const* const set = ConeProps();
+        const CFXConeEmitterPropertySet* const set = ConeProps();
         const float time = dt + m_Age;
         m_MinRadius = (float)set->MinRadiusRamp->Eval(m_AppearanceOuterTime, time);
         m_RadiusRange = (float)(set->MaxRadiusRamp->Eval(m_AppearanceOuterTime, time) -
@@ -496,7 +496,7 @@ namespace AlchemyImpl
     // Retail: 0x0621d360
     Genresult DACOM_API CFXCubeEmitter::UpdateNode(float dt)
     {
-        CFXCubeEmitterPropertySet const* const set = CubeProps();
+        const CFXCubeEmitterPropertySet* const set = CubeProps();
         const float time = dt + m_Age;
         m_Width = (float)set->WidthRamp->Eval(m_AppearanceOuterTime, time);
         m_Height = (float)set->HeightRamp->Eval(m_AppearanceOuterTime, time);
@@ -569,7 +569,7 @@ namespace AlchemyImpl
     // Retail: 0x0623bcf0
     Genresult DACOM_API CFXSphereEmitter::UpdateNode(float dt)
     {
-        CFXSphereEmitterPropertySet const* const set = SphereProps();
+        const CFXSphereEmitterPropertySet* const set = SphereProps();
         const float time = dt + m_Age;
         m_MinRadius = (float)set->GetMinRadiusRamp()->Eval(m_AppearanceOuterTime, time);
         m_RadiusRange = (float)(set->GetMaxRadiusRamp()->Eval(m_AppearanceOuterTime, time) -

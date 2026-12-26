@@ -40,7 +40,7 @@ public:
     CDockBehavior();
 
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* systemManager) override;
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override;
     void OnObjectLeftSystem(unsigned int leftID) override;
     void OnEngage() override;
     void OnDisengage() override;
@@ -49,22 +49,22 @@ public:
     { return m_DirectiveAccepted ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY; }
     EvaluateResult Evaluate(unsigned int context) override;
     bool AllowUserSteering() override;
-    void SetDirection(Vector const& direction) override;
+    void SetDirection(const Vector& direction) override;
     void SetThrottle(float throttle) override;
     void SetCruise(bool on) override;
     void SetAfterburner(bool on) override;
     void SlideStrafeBurst(StrafeDir dir) override;
-    void OnEvent(BehaviorManagerEvent const* event) override;
+    void OnEvent(const BehaviorManagerEvent* event) override;
 
     // True keeps the callback, for a second answer when the port is busy.
     bool OnResult(RequestEventType requestType, int response, int dockPortIndex) override;
 
     bool CopyDockOp(pub::AI::CDirectiveDockOp* out) const;
     IObjRW* GetWatchedTarget() const;
-    IObjRW const* GetTarget() const override { return GetWatchedTarget(); }
+    const IObjRW* GetTarget() const override { return GetWatchedTarget(); }
     IObjRW* GetDockTarget() const override { return GetWatchedTarget(); }
     int GetDockPortIndex() const { return m_DockPortIndex; }
-    void SetMiddlePointOffset(Vector const& offset);
+    void SetMiddlePointOffset(const Vector& offset);
 
 private:
     // The part of OnUpdate for m_DockState. Returns the result of the update.
@@ -78,7 +78,7 @@ private:
     void UpdateApproachSpeedLimits();
     void CancelOwnerRequest(RequestEventType requestType);
     void RefreshApproachState();
-    static double const DOCK_POINT_RADIUS_SCALE;
+    static const double DOCK_POINT_RADIUS_SCALE;
     // The way to the middle point of a gate or ring, or to the dock itself.
     pub::AI::CDirectiveGotoOp MakeGotoOp() const;
 
@@ -97,7 +97,7 @@ private:
     bool m_StraightApproach;  // without the middle point
     ICRSplineSegment m_Spline;
 
-    IObjInspect const* m_LaneNextRing;
+    const IObjInspect* m_LaneNextRing;
     Vector m_ApproachDirection;
     bool m_InTradeLane;
     bool m_TradeLaneExited;  // the ship has left the lane, no exit request is necessary

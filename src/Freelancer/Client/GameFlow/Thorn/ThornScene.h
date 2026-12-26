@@ -31,7 +31,7 @@ extern GFFogState g_GFFog;
 void GFFogReset();
 void GFFogSetOn(bool on);
 bool GFFogIsActive();
-void GFFogSetColor(int const* rgb3);
+void GFFogSetColor(const int* rgb3);
 void GFFogGetColor(int* rgb3);
 void GFFogSetRangeValue(const float* start, const float* end, const float* density);
 void GFFogGetRange(float* start, float* end, float* density);
@@ -41,11 +41,11 @@ void GFFogApply();
 
 struct CThornScene : CThornComponent
 {
-    CThornScene(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
+    CThornScene(const Csys& scriptFrame, GFScript* owner, const ThornEntitySnap* desc);
 
     Genresult DACOM_API SetOn(bool on) override;
     Genresult DACOM_API GetOn(bool* outOn) override;
-    Genresult DACOM_API SetColor(int const* rgb3) override;
+    Genresult DACOM_API SetColor(const int* rgb3) override;
     Genresult DACOM_API GetColor(int* outRGB3) override;
     Genresult DACOM_API SetRange(float start, float end, float density) override;
     Genresult DACOM_API GetRange(float* outStart, float* outEnd,
@@ -53,7 +53,7 @@ struct CThornScene : CThornComponent
     Genresult DACOM_API SetTableMode(bool table, unsigned int mode) override;
     Genresult DACOM_API GetTableMode(bool* outTable,
                                      unsigned int* outMode) override;
-    Genresult DACOM_API SetPacked(ThornFog8 const* packed) override;
+    Genresult DACOM_API SetPacked(const ThornFog8* packed) override;
     Genresult DACOM_API GetPacked(ThornFog8* out) override;
     Genresult DACOM_API SetRangeValue(const float* start, const float* end,
                                       const float* density) override;
@@ -65,10 +65,10 @@ struct CThornScene : CThornComponent
 
     InstanceIndex GetEngineInstance() const override;
 
-    virtual Genresult DACOM_API SetAmbient(int const* rgb3);
+    virtual Genresult DACOM_API SetAmbient(const int* rgb3);
     virtual Genresult DACOM_API GetAmbient(int* outRGB3);
 
-    int const* GetAmbientRGB() const { return m_Ambient; }
+    const int* GetAmbientRGB() const { return m_Ambient; }
 
 private:
     // 0..255 each.

@@ -71,10 +71,10 @@ namespace
 
     DecompExtended::Registration s_ChatPanelKeysRegistration(CHAT_PANEL_KEYS);
 
-    unsigned const CHAT_HEADER_IDS[CChatControl::PRIVATE_COLUMNS] = {
+    const unsigned CHAT_HEADER_IDS[CChatControl::PRIVATE_COLUMNS] = {
         IDS_COLUMN_PLAYER, IDS_COLUMN_GROUP, IDS_COLUMN_RANK, IDS_COLUMN_SYSTEM};
-    float const CHAT_PRIVATE_COLUMN_EDGES[CChatControl::PRIVATE_COLUMNS] = {0.0f, 0.086143f, 0.163329f, 0.234f};
-    wchar_t const CHAT_GAP[] = L"  ";
+    const float CHAT_PRIVATE_COLUMN_EDGES[CChatControl::PRIVATE_COLUMNS] = {0.0f, 0.086143f, 0.163329f, 0.234f};
+    const wchar_t CHAT_GAP[] = L"  ";
 
     // For names without player data. Nothing writes to it.
     ChatPlayerInfo* ChatZeroPlayerInfo()
@@ -90,78 +90,78 @@ namespace
     }
 
     // Retail: 0x004666d0
-    int __cdecl ChatCompareNameAsc(void const* a, void const* b)
+    int __cdecl ChatCompareNameAsc(const void* a, const void* b)
     {
-        ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
-        ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
+        const ChatControlEntry* const ea = static_cast<const ChatControlEntry*>(a);
+        const ChatControlEntry* const eb = static_cast<const ChatControlEntry*>(b);
         return LexCompare(*ea->Name, *eb->Name, false);
     }
 
     // Retail: 0x004666f0
-    int __cdecl ChatCompareGroupAsc(void const* a, void const* b)
+    int __cdecl ChatCompareGroupAsc(const void* a, const void* b)
     {
-        ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
-        ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
+        const ChatControlEntry* const ea = static_cast<const ChatControlEntry*>(a);
+        const ChatControlEntry* const eb = static_cast<const ChatControlEntry*>(b);
         return (int)(ea->Info->GroupID - eb->Info->GroupID);
     }
 
     // Retail: 0x00466710
-    int __cdecl ChatCompareRankAsc(void const* a, void const* b)
+    int __cdecl ChatCompareRankAsc(const void* a, const void* b)
     {
-        ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
-        ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
+        const ChatControlEntry* const ea = static_cast<const ChatControlEntry*>(a);
+        const ChatControlEntry* const eb = static_cast<const ChatControlEntry*>(b);
         return (int)(ea->Info->Rank - eb->Info->Rank);
     }
 
     // Retail: 0x00466730
-    int __cdecl ChatCompareSystemAsc(void const* a, void const* b)
+    int __cdecl ChatCompareSystemAsc(const void* a, const void* b)
     {
-        ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
-        ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
-        RenderDisplayList const* const nameB = ChatGetSystemName(eb->Info->SystemID);
-        RenderDisplayList const* const nameA = ChatGetSystemName(ea->Info->SystemID);
+        const ChatControlEntry* const ea = static_cast<const ChatControlEntry*>(a);
+        const ChatControlEntry* const eb = static_cast<const ChatControlEntry*>(b);
+        const RenderDisplayList* const nameB = ChatGetSystemName(eb->Info->SystemID);
+        const RenderDisplayList* const nameA = ChatGetSystemName(ea->Info->SystemID);
         return LexCompare(*nameA, *nameB, false);
     }
 
     // Retail: 0x00466920
-    int __cdecl ChatCompareNameDesc(void const* a, void const* b)
+    int __cdecl ChatCompareNameDesc(const void* a, const void* b)
     {
-        ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
-        ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
+        const ChatControlEntry* const ea = static_cast<const ChatControlEntry*>(a);
+        const ChatControlEntry* const eb = static_cast<const ChatControlEntry*>(b);
         return -LexCompare(*ea->Name, *eb->Name, false);
     }
 
     // Retail: 0x00466940
-    int __cdecl ChatCompareGroupDesc(void const* a, void const* b)
+    int __cdecl ChatCompareGroupDesc(const void* a, const void* b)
     {
-        ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
-        ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
+        const ChatControlEntry* const ea = static_cast<const ChatControlEntry*>(a);
+        const ChatControlEntry* const eb = static_cast<const ChatControlEntry*>(b);
         return (int)(eb->Info->GroupID - ea->Info->GroupID);
     }
 
     // Retail: 0x00466960
-    int __cdecl ChatCompareRankDesc(void const* a, void const* b)
+    int __cdecl ChatCompareRankDesc(const void* a, const void* b)
     {
-        ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
-        ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
+        const ChatControlEntry* const ea = static_cast<const ChatControlEntry*>(a);
+        const ChatControlEntry* const eb = static_cast<const ChatControlEntry*>(b);
         return (int)(eb->Info->Rank - ea->Info->Rank);
     }
 
     // Retail: 0x00466980
-    int __cdecl ChatCompareSystemDesc(void const* a, void const* b)
+    int __cdecl ChatCompareSystemDesc(const void* a, const void* b)
     {
-        ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
-        ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
-        RenderDisplayList const* const nameB = ChatGetSystemName(eb->Info->SystemID);
-        RenderDisplayList const* const nameA = ChatGetSystemName(ea->Info->SystemID);
+        const ChatControlEntry* const ea = static_cast<const ChatControlEntry*>(a);
+        const ChatControlEntry* const eb = static_cast<const ChatControlEntry*>(b);
+        const RenderDisplayList* const nameB = ChatGetSystemName(eb->Info->SystemID);
+        const RenderDisplayList* const nameA = ChatGetSystemName(ea->Info->SystemID);
         return -LexCompare(*nameA, *nameB, false);
     }
 
-    typedef int(__cdecl* ChatCompareFn)(void const*, void const*);
+    typedef int(__cdecl* ChatCompareFn)(const void*, const void*);
 
-    ChatCompareFn const CHAT_COMPARE_ASC[CChatControl::PRIVATE_COLUMNS] = {ChatCompareNameAsc, ChatCompareGroupAsc,
+    const ChatCompareFn CHAT_COMPARE_ASC[CChatControl::PRIVATE_COLUMNS] = {ChatCompareNameAsc, ChatCompareGroupAsc,
                                                ChatCompareRankAsc, ChatCompareSystemAsc};
-    ChatCompareFn const CHAT_COMPARE_DESC[CChatControl::PRIVATE_COLUMNS] = {ChatCompareNameDesc, ChatCompareGroupDesc,
+    const ChatCompareFn CHAT_COMPARE_DESC[CChatControl::PRIVATE_COLUMNS] = {ChatCompareNameDesc, ChatCompareGroupDesc,
                                                 ChatCompareRankDesc, ChatCompareSystemDesc};
 
     // Retail: 0x004650f0
@@ -190,7 +190,7 @@ namespace
     }
 
     // debugText replaces the string when it cannot be loaded.
-    void LoadPaneTitle(RenderDisplayList& title, unsigned ids, wchar_t const* debugText)
+    void LoadPaneTitle(RenderDisplayList& title, unsigned ids, const wchar_t* debugText)
     {
         title.Append(CStyleNode(TEXT_STYLE_CHAT_PANE_TITLE));
         LoadIDsTextIntoRdl(ids, title, debugText);
@@ -202,7 +202,7 @@ namespace
         text.Append(gap);
     }
 
-    void AppendImage(RenderDisplayList& text, CTextRenderContext::CTextImage const* textImage)
+    void AppendImage(RenderDisplayList& text, const CTextRenderContext::CTextImage* textImage)
     {
         CImageNode image(textImage);
         text.Append(image);
@@ -285,10 +285,10 @@ CChatControl::~CChatControl()
 }
 
 // The title is above the pane, whose upper left corner is (x, paneY).
-CRichTextWin* CChatControl::CreatePaneTitle(char const* name, float x, float paneY,
+CRichTextWin* CChatControl::CreatePaneTitle(const char* name, float x, float paneY,
                                             RenderDisplayList& text)
 {
-    Vector const attachOffset = {x, CHAT_TITLE_HEIGHT + paneY, 0.0f};
+    const Vector attachOffset = {x, CHAT_TITLE_HEIGHT + paneY, 0.0f};
     CRichTextWin* const title = CreateRichTextWin(name, 0.35f, CHAT_TITLE_HEIGHT, &attachOffset,
                                                   RICH_TEXT_NO_AUTO_SCROLLBAR);
     CRDLRefNode ref(text);
@@ -319,7 +319,7 @@ bool CChatControl::Create(CWin3D* newParent, void*)
     m_HistoryDisplay = static_cast<CMsgWin*>(WinFactoryCreate("HistoryDisplay", "MsgWin", this, nullptr));
     if (m_HistoryDisplay != nullptr)
     {
-        Vector const attachOffset = {-0.05f, s_ChatHistoryY, 0.0f};
+        const Vector attachOffset = {-0.05f, s_ChatHistoryY, 0.0f};
         m_HistoryDisplay->SetAttachOffset(&attachOffset);
         m_HistoryDisplay->SetNormSize(s_ChatHistoryWidth, 0.335f);
         m_HistoryDisplay->SetAutoScrollbar(true);
@@ -333,8 +333,8 @@ bool CChatControl::Create(CWin3D* newParent, void*)
     }
 
     {
-        Vector const position = {0.44f, 0.23f, 0.0f};
-        Vector const half = {0.02f, 0.02f, 0.0f};
+        const Vector position = {0.44f, 0.23f, 0.0f};
+        const Vector half = {0.02f, 0.02f, 0.0f};
         m_BtnCCClose = CreateButtonControl(BUTTON_FLAGS_NONE, "BtnCCClose",
                                            "Interface\\NeuroNet\\Inventory\\X.3db", nullptr,
                                            "ui_select_item", nullptr, &position, nullptr, &half,
@@ -352,7 +352,7 @@ bool CChatControl::Create(CWin3D* newParent, void*)
     }
     if (m_BroadcastList != nullptr)
     {
-        Vector const attachOffset = {s_ChatBroadcastX, CHAT_BROADCAST_Y, 0.0f};
+        const Vector attachOffset = {s_ChatBroadcastX, CHAT_BROADCAST_Y, 0.0f};
         m_BroadcastList->SetAttachOffset(&attachOffset);
         m_BroadcastList->SetFrameColor(g_HUDChromeColorRGBA);
         m_BroadcastList->SetResizable(false, false);
@@ -377,7 +377,7 @@ bool CChatControl::Create(CWin3D* newParent, void*)
     }
     if (m_PrivateList != nullptr)
     {
-        Vector const attachOffset = {s_ChatPrivateX, s_ChatPrivateY, 0.0f};
+        const Vector attachOffset = {s_ChatPrivateX, s_ChatPrivateY, 0.0f};
         m_PrivateList->SetAttachOffset(&attachOffset);
         m_PrivateList->SetFrameColor(g_HUDChromeColorRGBA);
         m_PrivateList->SetResizable(false, false);
@@ -455,7 +455,7 @@ void CChatControl::RefreshCounts()
     unsigned channels = 0;
     if (m_Table != nullptr)
     {
-        for (auto const& [key, name] : m_Table->Names)
+        for (const auto& [key, name] : m_Table->Names)
         {
             if (key == CHAT_ID_NONE.ID)
                 continue;
@@ -470,8 +470,8 @@ void CChatControl::RefreshCounts()
 }
 
 // A disabled channel is grey and cannot be selected.
-void CChatControl::RenderBroadcastRow(unsigned row, ChatControlEntry const& entry,
-                                      ChatID const& current)
+void CChatControl::RenderBroadcastRow(unsigned row, const ChatControlEntry& entry,
+                                      const ChatID& current)
 {
     UIFastTableCell* cell = nullptr;
     if (!m_BroadcastList->GetCell(row, 0, &cell))
@@ -523,11 +523,11 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
     if (m_Table == nullptr)
         return;
 
-    ChatID const current = g_ChatInputTarget;
+    const ChatID current = g_ChatInputTarget;
 
     std::vector<ChatControlEntry> entries(m_Table->Names.size());
     int count = 0;
-    for (auto const& [key, name] : m_Table->Names)
+    for (const auto& [key, name] : m_Table->Names)
     {
         if (!ChatIsChannel(key) || key == CHAT_ID_NONE.ID)
             continue;
@@ -548,7 +548,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
             if (row >= visibleRows)
                 return;
 
-            ChatControlEntry const& entry =
+            const ChatControlEntry& entry =
                 entries[(size_t)firstItem + (size_t)row];
             RenderBroadcastRow(row, entry, current);
             ++row;
@@ -567,9 +567,9 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
 
 // One group of two rows, so that a click on either selects the player.
 // Retail: 0x00465ab0
-void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry, bool enabled)
+void CChatControl::RenderPrivateRow(unsigned row, const ChatControlEntry* entry, bool enabled)
 {
-    ChatID const current = g_ChatInputTarget;
+    const ChatID current = g_ChatInputTarget;
     UIFastTableCell* cell = nullptr;
 
     if (m_PrivateList->GetCell(row, 0, &cell))
@@ -600,12 +600,12 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
             m_PrivateList->SelectRow(row);
     }
 
-    unsigned const detail = row + 1;
+    const unsigned detail = row + 1;
     UIFastTableRow* const detailRow = m_PrivateList->GetRow(detail);
     if (detailRow == nullptr)
         return;
 
-    unsigned short const detailStyle =
+    const unsigned short detailStyle =
         (unsigned short)(entry->Key == current.ID ? TEXT_STYLE_ROW_DETAIL_SELECTED
                                                              : TEXT_STYLE_ROW_DETAIL);
     wchar_t buffer[64];
@@ -669,7 +669,7 @@ void CChatControl::RenderPrivateHeader()
         if (!m_PrivateList->GetCell(0, column, &cell))
             continue;
         RenderDisplayList& text = cell->Source;
-        bool const sorted = column == m_SortColumn;
+        const bool sorted = column == m_SortColumn;
         StartCellText(text, TEXT_JUSTIFY_CENTER,
                       sorted ? TEXT_STYLE_CHAT_HEADER_SORTED : TEXT_STYLE_CHAT_HEADER);
         {
@@ -692,11 +692,11 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     if (m_Table == nullptr)
         return;
 
-    unsigned const ownKey = ChatIDForPlayer(GetPlayerConnectionID()).ID;
+    const unsigned ownKey = ChatIDForPlayer(GetPlayerConnectionID()).ID;
     std::vector<ChatControlEntry> entries;
     std::vector<ChatControlEntry> groupEntries;
     std::vector<ChatControlEntry> otherEntries;
-    for (auto const& [key, name] : m_Table->Names)
+    for (const auto& [key, name] : m_Table->Names)
     {
         if (ChatIsChannel(key) || key == CHAT_ID_NONE.ID)
             continue;
@@ -712,7 +712,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
             otherEntries.push_back(entry);
     }
 
-    ChatCompareFn const compare =
+    const ChatCompareFn compare =
         m_SortAscending[m_SortColumn] ? CHAT_COMPARE_ASC[m_SortColumn] : CHAT_COMPARE_DESC[m_SortColumn];
     if (!groupEntries.empty())
         qsort(groupEntries.data(), groupEntries.size(), sizeof(ChatControlEntry), compare);
@@ -720,7 +720,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
         qsort(otherEntries.data(), otherEntries.size(), sizeof(ChatControlEntry), compare);
     entries.insert(entries.end(), groupEntries.begin(), groupEntries.end());
     entries.insert(entries.end(), otherEntries.begin(), otherEntries.end());
-    int const total = (int)entries.size();
+    const int total = (int)entries.size();
 
     RenderPrivateHeader();
     m_PrivateList->ClearSelection();
@@ -731,7 +731,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     {
         if (m_PrivateList->GetRowEdges().empty() || row >= m_PrivateList->GetRowEdges().size())
             break;
-        ChatControlEntry const* const entry = &entries[index];
+        const ChatControlEntry* const entry = &entries[index];
         RenderPrivateRow(row, entry, entry->Key != ownKey);
         ++index;
         row += PRIVATE_ROWS_PER_PLAYER;
@@ -797,7 +797,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
     }
 
     CUIScrollTable* const list = reinterpret_cast<CUIScrollTable*>((uintptr_t)value);
-    bool const ownList = list == m_BroadcastList || list == m_PrivateList;
+    const bool ownList = list == m_BroadcastList || list == m_PrivateList;
 
     if (msg == WIN_MSG_SELECTION_CHANGED && ownList)
     {
@@ -821,7 +821,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
         // The header sorts by its column; a second click reverses the order.
         if (list != m_PrivateList)
             return true;
-        unsigned const column = extra & PRESS_COLUMN_MASK;
+        const unsigned column = extra & PRESS_COLUMN_MASK;
         if ((extra & PRESS_ROW_MASK) != 0 || column >= PRIVATE_COLUMNS)
             return true;
         if (column == m_SortColumn)

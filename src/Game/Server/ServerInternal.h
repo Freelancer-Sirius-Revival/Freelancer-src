@@ -56,16 +56,16 @@ constexpr int INVALID_FIND_HANDLE = -1;
 unsigned short AccountNameFileXorKey();
 // For names in the log: control characters and line separators become '?', also those that appear
 // when the character is narrowed to char. null gives an empty text.
-std::wstring Server_LogName(wchar_t const* name);
+std::wstring Server_LogName(const wchar_t* name);
 
 // SrvMisc.cpp
 namespace pub
 {
 namespace SpaceObj
 {
-void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
+void SpaceObj_BuildTransportLoadout(const Archetype::CShipArchetype* arch,
                                     SubObjectID::EquipIDMaker* idMaker,
-                                    COwnerList<CargoDesc> const* cargo,
+                                    const COwnerList<CargoDesc>* cargo,
                                     EquipDescVector* out);
 } // namespace SpaceObj
 } // namespace pub
@@ -84,7 +84,7 @@ extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int flid, float in
 extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int timerID,
                                                  unsigned int userData, float timeout);
 extern "C" bool __cdecl Server_ControllerExists(const unsigned int& flid);
-unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceName, void const* parms,
+unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceName, const void* parms,
                                      pub::Controller::Priority priority);
 // The controller is destroyed in the next tick.
 void Server_ControllerDestroy(unsigned int flid);
@@ -112,7 +112,7 @@ void Server_StepSystems(float dt);
 void Server_ExpireTimers(float dt);
 
 // IServerImpl.cpp
-void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...);
+void Server_FormatTString256(FixedString<256>* out, const char* fmt, ...);
 // Everything the server sends to clients goes through these.
 extern IClient* g_ClientInterface;
 extern IChatClient* g_ChatClientInterface;
@@ -129,5 +129,5 @@ void Server_LoadSinglePlayerState(INIReader& reader);
 // orientation keeps the present one. A move to another system is complete when the client reports
 // the switch. false when the player has no ship in space, and for another system also when it
 // does not exist, the ship is leaving through a dock or gate, or another move waits.
-bool Server_MovePlayerShip(unsigned int playerID, Vector const& position, Matrix const* orientation,
+bool Server_MovePlayerShip(unsigned int playerID, const Vector& position, const Matrix* orientation,
                            unsigned int systemID = 0);

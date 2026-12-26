@@ -81,9 +81,9 @@ public:
     // ship i has the classes of element i. Without names the ships are numbered, else each ship
     // removes the first name from the list. directives go to the first ship only. False when the
     // player has no system, or a ship has no archetype.
-    bool SpawnFormation(Transform const& placement, int count,
-                        MissionDirectiveList const& directives,
-                        std::list<RandEncShipChoice> const* choices,
+    bool SpawnFormation(const Transform& placement, int count,
+                        const MissionDirectiveList& directives,
+                        const std::list<RandEncShipChoice>* choices,
                         std::list<FixedString<0x30>>* names, int priority, unsigned int dockTarget);
 
     // Null until the encounter is armed.
@@ -124,9 +124,9 @@ public:
 
     // The ships follow the path of the zone around the ring. A ship without an archetype is left
     // out. Always returns true.
-    bool SpawnLaneFormation(Transform const& placement, int count,
-                            MissionDirectiveList const& directives,
-                            std::list<RandEncShipChoice> const* choices,
+    bool SpawnLaneFormation(const Transform& placement, int count,
+                            const MissionDirectiveList& directives,
+                            const std::list<RandEncShipChoice>* choices,
                             std::list<FixedString<0x30>>* names);
 
     // Percent at each trade lane entry. It grows by 15 each time there is no attack.
@@ -172,7 +172,7 @@ class CRandEncPopulator : public CContentRefObject
 public:
     // True when the encounter starts. SPACE_EXIT resets it.
     virtual bool Accept(CRandEncParams* params, pub::Controller::Message messageID,
-                        void const* messageParms) = 0;
+                        const void* messageParms) = 0;
     virtual void Parse(INIReader* reader, CRandEncParams* params) = 0;
     virtual void Reset(CRandEncParams* params) = 0;
 };
@@ -182,7 +182,7 @@ class CRandEncTLPopulator : public CRandEncPopulator
 public:
     // SYSTEM_ENTER restores the start chance when the chance is 50 % or less.
     bool Accept(CRandEncParams* params, pub::Controller::Message messageID,
-                void const* messageParms) override;
+                const void* messageParms) override;
     void Parse(INIReader* reader, CRandEncParams* params) override;
     void Reset(CRandEncParams* params) override;
 
@@ -195,7 +195,7 @@ class CRandEncSPPopulator : public CRandEncPopulator
 public:
     // Handles only HEARTBEAT, with the elapsed seconds as a float, and SPACE_EXIT.
     bool Accept(CRandEncParams* params, pub::Controller::Message messageID,
-                void const* messageParms) override;
+                const void* messageParms) override;
     void Parse(INIReader* reader, CRandEncParams* params) override;
     void Reset(CRandEncParams* params) override;
 
@@ -210,12 +210,12 @@ typename std::list<ElementType>::iterator RandEncPickWeighted(std::list<ElementT
                                                            float ElementType::*weight)
 {
     float sum = 0.0f;
-    for (ElementType const& element : *elements)
+    for (const ElementType& element : *elements)
         sum = sum + element.*weight;
     if (sum == 0.0f)
         return elements->end();
-    double const scaled = (double)std::rand() * (double)(3.0517578125e-05f);
-    float const pick = (float)((double)sum * scaled);
+    const double scaled = (double)std::rand() * (double)(3.0517578125e-05f);
+    const float pick = (float)((double)sum * scaled);
     sum = 0.0f;
     for (typename std::list<ElementType>::iterator it = elements->begin(); it != elements->end();
          ++it)
@@ -228,7 +228,7 @@ typename std::list<ElementType>::iterator RandEncPickWeighted(std::list<ElementT
 }
 
 // "TLParams" or "SPParams". False, with *out null, for another name.
-bool __cdecl CreateRandEncParams(char const* name, CRandEncParams** out);
+bool __cdecl CreateRandEncParams(const char* name, CRandEncParams** out);
 bool __cdecl CreateRandEncParamsByType(RandEncParamsType type, CRandEncParams** out);
 // "TLPzr" or "SPPzr". False, with *out null, for another name.
-bool __cdecl CreateRandEncPopulator(char const* name, CRandEncPopulator** out);
+bool __cdecl CreateRandEncPopulator(const char* name, CRandEncPopulator** out);

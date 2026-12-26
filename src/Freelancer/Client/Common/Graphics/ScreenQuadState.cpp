@@ -25,7 +25,7 @@
 #include <vector>
 #include <windows.h>
 
-TextureFrame const SCREEN_QUAD_DEFAULT_FRAME = {nullptr, 0.0f, 0.0f, 1.0f, 1.0f};
+const TextureFrame SCREEN_QUAD_DEFAULT_FRAME = {nullptr, 0.0f, 0.0f, 1.0f, 1.0f};
 
 namespace
 {
@@ -87,7 +87,7 @@ namespace
         ScreenQuadBatch* Current = nullptr; // the live batch that new quads go to
         TextureFrame MatKey = {};
 
-        ScreenQuadBatch* BeginBatch(TextureFrame const* frame, ScreenQuadBlend blendMode, bool find);
+        ScreenQuadBatch* BeginBatch(const TextureFrame* frame, ScreenQuadBlend blendMode, bool find);
     };
 
     // By material key.
@@ -102,7 +102,7 @@ namespace
 
     // Compares the texture only; a batch that is found keeps its blend mode.
     // Retail: 0x004045d0
-    ScreenQuadBatch* ScreenQuadBatchContainer::BeginBatch(TextureFrame const* frame,
+    ScreenQuadBatch* ScreenQuadBatchContainer::BeginBatch(const TextureFrame* frame,
                                                           ScreenQuadBlend blendMode, bool find)
     {
         MatKey = *frame;
@@ -143,7 +143,7 @@ namespace
         if (s_ActiveContainer != nullptr)
             return s_ActiveContainer;
 
-        std::pair<std::map<unsigned long, ScreenQuadBatchContainer>::iterator, bool> const inserted =
+        const std::pair<std::map<unsigned long, ScreenQuadBatchContainer>::iterator, bool> inserted =
             s_BatchMap.try_emplace(s_MaterialListKey);
         s_ActiveContainer = &inserted.first->second;
         if (inserted.second)
@@ -151,24 +151,24 @@ namespace
         return s_ActiveContainer;
     }
 
-    float BatchU0(ScreenQuadBatchContainer const* c)
+    float BatchU0(const ScreenQuadBatchContainer* c)
     {
         return c->MatKey.U0;
     }
-    float BatchV0(ScreenQuadBatchContainer const* c)
+    float BatchV0(const ScreenQuadBatchContainer* c)
     {
         return c->MatKey.V0;
     }
-    float BatchU1(ScreenQuadBatchContainer const* c)
+    float BatchU1(const ScreenQuadBatchContainer* c)
     {
         return c->MatKey.U1;
     }
-    float BatchV1(ScreenQuadBatchContainer const* c)
+    float BatchV1(const ScreenQuadBatchContainer* c)
     {
         return c->MatKey.V1;
     }
 
-    void WriteRecordVertex(ScreenQuadGPUVert* out, ScreenQuadRecord const& rec, float x, float y,
+    void WriteRecordVertex(ScreenQuadGPUVert* out, const ScreenQuadRecord& rec, float x, float y,
                            float u, float v)
     {
         out->x = x;
@@ -188,7 +188,7 @@ namespace
     {
         pipe->SetTextureStageTexture(0, TextureHandle);
 
-        ScreenQuadBlend const mode = BlendMode;
+        const ScreenQuadBlend mode = BlendMode;
         if (mode == SCREEN_QUAD_BLEND_ONE_ONE)
         {
             pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
@@ -201,7 +201,7 @@ namespace
         }
         pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, (mode != SCREEN_QUAD_BLEND_OPAQUE) ? 1 : 0);
 
-        unsigned int const vertexCount =
+        const unsigned int vertexCount =
             (unsigned int)(RotatedVerts.size() + Records.size() * 4);
         if (vertexCount != 0)
         {
@@ -210,7 +210,7 @@ namespace
             {
                 ScreenQuadGPUVert* dst =
                     static_cast<ScreenQuadGPUVert*>(lock.Vertices);
-                for (ScreenQuadRecord const& rec : Records)
+                for (const ScreenQuadRecord& rec : Records)
                 {
                     WriteRecordVertex(dst + 0, rec, rec.x0, rec.y0, rec.u0, rec.v0);
                     WriteRecordVertex(dst + 1, rec, rec.x0, rec.y1, rec.u0, rec.v1);
@@ -223,8 +223,8 @@ namespace
 
                 vbm->UnlockVertexMemory(&lock);
 
-                unsigned int const quadCount = vertexCount >> 2;
-                unsigned int const indexCount = quadCount * 6;
+                const unsigned int quadCount = vertexCount >> 2;
+                const unsigned int indexCount = quadCount * 6;
                 void* const scratchIB = reinterpret_cast<void*>(SCRATCH_INDEX_BUFFER);
                 unsigned int indexOffset = 0;
                 void* indices = nullptr;
@@ -312,18 +312,18 @@ void ScreenQuadResetDrawBatchCache()
 namespace
 {
     // Draws nothing for a radius of one pixel or less, or for black.
-    void EnqueueFlareQuad(ScreenQuadBatchContainer const* c, int const* rect, float const* color,
+    void EnqueueFlareQuad(const ScreenQuadBatchContainer* c, const int* rect, const float* color,
                           float radiusX, float radiusY, float screenX, float screenY,
                           float depthA, float invDepth)
     {
         if (radiusX <= MIN_PIXEL_RADIUS)
             return;
-        unsigned int const r = (unsigned int)(int)(color[0] * COLOUR_BYTE_SCALE);
-        unsigned int const g = (unsigned int)(int)(color[1] * COLOUR_BYTE_SCALE);
-        unsigned int const b = (unsigned int)(int)(color[2] * COLOUR_BYTE_SCALE);
+        const unsigned int r = (unsigned int)(int)(color[0] * COLOUR_BYTE_SCALE);
+        const unsigned int g = (unsigned int)(int)(color[1] * COLOUR_BYTE_SCALE);
+        const unsigned int b = (unsigned int)(int)(color[2] * COLOUR_BYTE_SCALE);
         if (b + g + r <= MIN_FLARE_COLOR_SUM)
             return;
-        unsigned int const packed =
+        const unsigned int packed =
             OPAQUE_ALPHA | ((r & 0xff) << 16) | ((g & 0xff) << 8) | (b & 0xff);
 
         float x0 = screenX - radiusX;
@@ -357,8 +357,8 @@ namespace
     }
 
     // The right and bottom edges are outside.
-    bool CornersInsideViewport(float const (&cornerX)[4], float const (&cornerY)[4],
-                               int const* rect)
+    bool CornersInsideViewport(const float (&cornerX)[4], const float (&cornerY)[4],
+                               const int* rect)
     {
         for (int index = 0; index < 4; ++index)
         {
@@ -372,7 +372,7 @@ namespace
     // Returns the first of the four new vertices.
     ScreenQuadGPUVert* AppendRotatedQuad(ScreenQuadBatch* batch)
     {
-        size_t const count = batch->RotatedVerts.size();
+        const size_t count = batch->RotatedVerts.size();
         batch->RotatedVerts.resize(count + 4);
         return &batch->RotatedVerts[count];
     }
@@ -412,34 +412,34 @@ namespace
 } // namespace
 
 // Retail: 0x004038f0
-bool ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const* bulbColor,
-                            ColorRGB const* glowColor, float bulbSize, float glowSize)
+bool ScreenQuadEnqueueFlare(ICamera* cam, const Vector* position, const ColorRGB* bulbColor,
+                            const ColorRGB* glowColor, float bulbSize, float glowSize)
 {
-    Transform const* const view = cam->GetViewTransform();
-    Vector const camSpace = TransformPoint(*view, *position);
+    const Transform* const view = cam->GetViewTransform();
+    const Vector camSpace = TransformPoint(*view, *position);
 
     // The flare is drawn a little in front of its position.
-    float const depth = camSpace.z * (1.0f - FLARE_DEPTH_BIAS);
+    const float depth = camSpace.z * (1.0f - FLARE_DEPTH_BIAS);
     if (depth >= cam->GetZNear())
         return false;
 
     // The size in pixels of one unit at this depth.
-    float const invDepth = -1.0f / depth;
-    float const pixelsPerUnitX = (float)cam->GetXScaleOverNear() * cam->GetZNear() * invDepth;
-    float const pixelsPerUnitY = (float)cam->GetYScaleOverNear() * cam->GetZNear() * invDepth;
-    float const bulbRadiusX = bulbSize * pixelsPerUnitX;
-    float const bulbRadiusY = std::fabs(bulbSize * pixelsPerUnitY);
-    float const glowRadiusX = glowSize * pixelsPerUnitX;
-    float const glowRadiusY = std::fabs(glowSize * pixelsPerUnitY);
+    const float invDepth = -1.0f / depth;
+    const float pixelsPerUnitX = (float)cam->GetXScaleOverNear() * cam->GetZNear() * invDepth;
+    const float pixelsPerUnitY = (float)cam->GetYScaleOverNear() * cam->GetZNear() * invDepth;
+    const float bulbRadiusX = bulbSize * pixelsPerUnitX;
+    const float bulbRadiusY = std::fabs(bulbSize * pixelsPerUnitY);
+    const float glowRadiusX = glowSize * pixelsPerUnitX;
+    const float glowRadiusY = std::fabs(glowSize * pixelsPerUnitY);
     if (bulbRadiusX < MIN_PIXEL_RADIUS && glowRadiusX < MIN_PIXEL_RADIUS)
         return false;
 
-    int const* const rect = cam->GetViewport();
-    float const screenX = (rect[0] + rect[2]) * 0.5f + camSpace.x * pixelsPerUnitX;
-    float const screenY = (rect[1] + rect[3]) * 0.5f + camSpace.y * pixelsPerUnitY;
-    float const depthA = 1.0f - cam->GetZNear() * invDepth;
+    const int* const rect = cam->GetViewport();
+    const float screenX = (rect[0] + rect[2]) * 0.5f + camSpace.x * pixelsPerUnitX;
+    const float screenY = (rect[1] + rect[3]) * 0.5f + camSpace.y * pixelsPerUnitY;
+    const float depthA = 1.0f - cam->GetZNear() * invDepth;
 
-    ScreenQuadBatchContainer const* const c = EnsureBatchContainer();
+    const ScreenQuadBatchContainer* const c = EnsureBatchContainer();
 
     EnqueueFlareQuad(c, rect, &bulbColor->r, bulbRadiusX, bulbRadiusY, screenX, screenY, depthA,
                      invDepth);
@@ -450,18 +450,18 @@ bool ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const
 }
 
 // Retail: 0x00402e30
-void ScreenQuadBeginBatchFrame(TextureFrame const* frame, ScreenQuadBlend blendMode, bool find)
+void ScreenQuadBeginBatchFrame(const TextureFrame* frame, ScreenQuadBlend blendMode, bool find)
 {
     EnsureBatchContainer()->BeginBatch(frame, blendMode, find);
 }
 
-void ScreenQuadAppendRecord(ScreenQuadRecord const& record)
+void ScreenQuadAppendRecord(const ScreenQuadRecord& record)
 {
     EnsureBatchContainer()->Current->Records.push_back(record);
 }
 
 // Retail: 0x004034a0
-void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long argb, float size,
+void ScreenQuadEnqueueIcon(ICamera* cam, const Vector* position, unsigned long argb, float size,
                            float angle)
 {
     float screenX = 0.0f;
@@ -472,12 +472,12 @@ void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long a
     if (!ScreenQuadProjectObjectExtent(cam, position, size, &screenX, &screenY, &halfW, &halfH,
                                        &invDepth))
         return;
-    ScreenQuadBatchContainer const* const c = EnsureBatchContainer();
-    int const* const rect = cam->GetViewport();
-    float const u0 = BatchU0(c);
-    float const v0 = BatchV0(c);
-    float const u1 = BatchU1(c);
-    float const v1 = BatchV1(c);
+    const ScreenQuadBatchContainer* const c = EnsureBatchContainer();
+    const int* const rect = cam->GetViewport();
+    const float u0 = BatchU0(c);
+    const float v0 = BatchV0(c);
+    const float u1 = BatchU1(c);
+    const float v1 = BatchV1(c);
 
     if (std::fabs(angle) <= ICON_MIN_ROTATION)
     {
@@ -497,7 +497,7 @@ void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long a
                              (float)rect[3], halfH + halfH) == SCREEN_QUAD_CLIP_REJECTED)
             return;
 
-        float const depthA = 1.0f - cam->GetZNear() * invDepth;
+        const float depthA = 1.0f - cam->GetZNear() * invDepth;
         ScreenQuadRecord rec;
         rec.x0 = x0;
         rec.y0 = y0;
@@ -515,25 +515,25 @@ void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long a
     }
 
     // Half the width and half the height of the icon, rotated by angle.
-    float const cosine = std::cos(angle);
-    float const sine = std::sin(angle);
-    float const cosHalfW = cosine * halfW;
-    float const sinHalfW = sine * halfW;
-    float const cosHalfH = cosine * halfH;
-    float const sinHalfH = sine * halfH;
-    float const depthA = 1.0f - cam->GetZNear() * invDepth;
+    const float cosine = std::cos(angle);
+    const float sine = std::sin(angle);
+    const float cosHalfW = cosine * halfW;
+    const float sinHalfW = sine * halfW;
+    const float cosHalfH = cosine * halfH;
+    const float sinHalfH = sine * halfH;
+    const float depthA = 1.0f - cam->GetZNear() * invDepth;
 
-    float const cornerX[4] = {screenX - cosHalfW - sinHalfH, screenX - cosHalfW + sinHalfH,
+    const float cornerX[4] = {screenX - cosHalfW - sinHalfH, screenX - cosHalfW + sinHalfH,
                               screenX + cosHalfW + sinHalfH, screenX + cosHalfW - sinHalfH};
-    float const cornerY[4] = {screenY + sinHalfW - cosHalfH, screenY + sinHalfW + cosHalfH,
+    const float cornerY[4] = {screenY + sinHalfW - cosHalfH, screenY + sinHalfW + cosHalfH,
                               screenY - sinHalfW + cosHalfH, screenY - sinHalfW - cosHalfH};
 
     if (!CornersInsideViewport(cornerX, cornerY, rect))
         return;
 
     ScreenQuadGPUVert* const verts = AppendRotatedQuad(c->Current);
-    float const vertU[4] = {u0, u0, u1, u1};
-    float const vertV[4] = {v0, v1, v1, v0};
+    const float vertU[4] = {u0, u0, u1, u1};
+    const float vertV[4] = {v0, v1, v1, v0};
     for (int index = 0; index < 4; ++index)
     {
         ScreenQuadGPUVert& vert = verts[index];
@@ -553,9 +553,9 @@ unsigned long g_ScreenQuadCurrentListKey = 0xffffffff;
 // Retail: 0x00403ea0
 void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
 {
-    SavedRenderState const clipping(pipe, D3DRS_CLIPPING, FALSE);
-    SavedRenderState const ambient(pipe, D3DRS_AMBIENT, AMBIENT_WHITE);
-    SavedRenderState const culling(pipe, D3DRS_CULLMODE, D3DCULL_NONE);
+    const SavedRenderState clipping(pipe, D3DRS_CLIPPING, FALSE);
+    const SavedRenderState ambient(pipe, D3DRS_AMBIENT, AMBIENT_WHITE);
+    const SavedRenderState culling(pipe, D3DRS_CULLMODE, D3DCULL_NONE);
 
     SetScreenQuadStates(pipe);
 
@@ -565,7 +565,7 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
     }
     else
     {
-        std::map<unsigned long, ScreenQuadBatchContainer>::iterator const found = s_BatchMap.find(key);
+        const std::map<unsigned long, ScreenQuadBatchContainer>::iterator found = s_BatchMap.find(key);
         if (found != s_BatchMap.end())
             FlushContainer(&found->second);
     }
@@ -588,9 +588,9 @@ void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned
     Win3DPushProjection();
     Win3DSetOrtho2D();
 
-    SavedRenderState const clipping(DALib::g_Pipeline, D3DRS_CLIPPING, FALSE);
-    SavedRenderState const ambient(DALib::g_Pipeline, D3DRS_AMBIENT, AMBIENT_WHITE);
-    SavedRenderState const culling(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
+    const SavedRenderState clipping(DALib::g_Pipeline, D3DRS_CLIPPING, FALSE);
+    const SavedRenderState ambient(DALib::g_Pipeline, D3DRS_AMBIENT, AMBIENT_WHITE);
+    const SavedRenderState culling(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
 
     SetScreenQuadStates(DALib::g_Pipeline);
 
@@ -605,8 +605,8 @@ void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned
         DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
     }
 
-    SavedRenderState const depthFunc(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
-    SavedRenderState const depthWrite(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
+    const SavedRenderState depthFunc(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
+    const SavedRenderState depthWrite(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
 
     ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("image"));
 
@@ -634,12 +634,12 @@ void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned
     BitCopy(u1, frame.U1);
     BitCopy(v1, frame.V1);
 
-    float const spanX = x1 - x0;
-    float const hiX = (float)(int)(g_RenderSurfaceWidth - 1);
+    const float spanX = x1 - x0;
+    const float hiX = (float)(int)(g_RenderSurfaceWidth - 1);
     if (ScreenQuadClip1D(&x0, &x1, &u0, &u1, 0.0f, hiX, spanX) != SCREEN_QUAD_CLIP_REJECTED)
     {
-        float const spanY = y1 - y0;
-        float const hiY = (float)(int)(g_RenderSurfaceHeight - 1);
+        const float spanY = y1 - y0;
+        const float hiY = (float)(int)(g_RenderSurfaceHeight - 1);
         if (ScreenQuadClip1D(&y0, &y1, &v0, &v1, 0.0f, hiY, spanY) != SCREEN_QUAD_CLIP_REJECTED)
         {
             ScreenQuadRecord rec;
@@ -668,28 +668,28 @@ void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned
 }
 
 // Retail: 0x00403350
-bool ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float size,
+bool ScreenQuadProjectObjectExtent(ICamera* cam, const Vector* position, float size,
                                    float* outScreenX, float* outScreenY,
                                    float* outHalfW, float* outHalfH,
                                    float* outInvDepth)
 {
-    Transform const* const view = cam->GetViewTransform();
-    Vector const camSpace = TransformPoint(*view, *position);
+    const Transform* const view = cam->GetViewTransform();
+    const Vector camSpace = TransformPoint(*view, *position);
 
     if (camSpace.z >= cam->GetZNear())
         return false;
 
     // The size in pixels of one unit at this depth.
-    float const invDepth = -1.0f / camSpace.z;
-    float const pixelsPerUnitX = (float)cam->GetXScaleOverNear() * cam->GetZNear() * invDepth;
-    float const pixelsPerUnitY = (float)cam->GetYScaleOverNear() * cam->GetZNear() * invDepth;
+    const float invDepth = -1.0f / camSpace.z;
+    const float pixelsPerUnitX = (float)cam->GetXScaleOverNear() * cam->GetZNear() * invDepth;
+    const float pixelsPerUnitY = (float)cam->GetYScaleOverNear() * cam->GetZNear() * invDepth;
     *outInvDepth = invDepth;
     *outHalfW = pixelsPerUnitX * size * 0.5f;
     *outHalfH = std::fabs(pixelsPerUnitY * size * 0.5f);
     if (*outHalfW < MIN_PIXEL_RADIUS)
         return false;
 
-    int const* const rect = cam->GetViewport();
+    const int* const rect = cam->GetViewport();
     *outScreenX = (rect[0] + rect[2]) * 0.5f + camSpace.x * pixelsPerUnitX;
     *outScreenY = (rect[1] + rect[3]) * 0.5f + camSpace.y * pixelsPerUnitY;
     return true;

@@ -32,24 +32,24 @@ namespace SpaceObj
 // hardpoints; the last one takes the rest. A good without pod_appearance ends it. A ship without
 // them takes all goods into its hold.
 // Retail: 0x06d5f990
-void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
+void SpaceObj_BuildTransportLoadout(const Archetype::CShipArchetype* arch,
                                            SubObjectID::EquipIDMaker* idMaker,
-                                           COwnerList<CargoDesc> const* cargo,
+                                           const COwnerList<CargoDesc>* cargo,
                                            EquipDescVector* out)
 {
-    std::vector<CacheString> const* const podHardpoints = arch->GetLegalHps(HP_TYPE_CARGO_POD);
+    const std::vector<CacheString>* const podHardpoints = arch->GetLegalHps(HP_TYPE_CARGO_POD);
     if (podHardpoints != nullptr && !podHardpoints->empty())
     {
-        int const hardpointCount = (int)podHardpoints->size();
+        const int hardpointCount = (int)podHardpoints->size();
         int cargoIndex = 0;
-        for (MetaNode<CargoDesc> const* node = cargo->GetHead(); node != nullptr;
+        for (const MetaNode<CargoDesc>* node = cargo->GetHead(); node != nullptr;
              node = node->Next)
         {
-            CargoDesc const* const desc = node->Data;
-            CGoodInfo const* const good = GoodList::FindByID(desc->GoodID);
-            unsigned int const archID = good->ArchID;
-            Archetype::CEquipmentArchetype const* const equipment = Archetype::GetEquipment(archID);
-            Archetype::CCargoPodArchetype const* const pod = equipment->GetPodAppearance();
+            const CargoDesc* const desc = node->Data;
+            const CGoodInfo* const good = GoodList::FindByID(desc->GoodID);
+            const unsigned int archID = good->ArchID;
+            const Archetype::CEquipmentArchetype* const equipment = Archetype::GetEquipment(archID);
+            const Archetype::CCargoPodArchetype* const pod = equipment->GetPodAppearance();
             if (pod == nullptr)
             {
                 g_Fdump(FDUMP_WARNING,
@@ -58,7 +58,7 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                       equipment->Nickname.GetLogString());
                 return;
             }
-            int const unitsPerHardpoint = (int)(
+            const int unitsPerHardpoint = (int)(
                 (double)desc->Count / (double)hardpointCount);
             int remainingUnits = (int)desc->Count;
             for (std::vector<CacheString>::const_iterator hardpoint = podHardpoints->begin();
@@ -86,9 +86,9 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
         return;
     }
 
-    for (MetaNode<CargoDesc> const* node = cargo->GetHead(); node != nullptr; node = node->Next)
+    for (const MetaNode<CargoDesc>* node = cargo->GetHead(); node != nullptr; node = node->Next)
     {
-        CargoDesc const* const desc = node->Data;
+        const CargoDesc* const desc = node->Data;
         EquipDesc cargoItem;
         cargoItem.SetID(idMaker->CreateEquipID());
         cargoItem.SetArchID(Good2Arch(desc->GoodID));

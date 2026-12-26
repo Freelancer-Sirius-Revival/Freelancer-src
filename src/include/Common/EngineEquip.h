@@ -12,7 +12,7 @@
 class COMMON_API CEPower : public CInternalEquip
 {
 public:
-    CEPower(CEqObj* ownerObj, unsigned short equipID, Archetype::CPowerArchetype const* arch,
+    CEPower(CEqObj* ownerObj, unsigned short equipID, const Archetype::CPowerArchetype* arch,
             bool missionFlag);
     virtual ~CEPower();
 
@@ -23,10 +23,10 @@ public:
     float GetThrustCapacity() const;
     float GetThrustChargeRate() const;
     static CEPower* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CEPower const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static const CEPower* __cdecl Cast(const CEquip* equip);  // retail: cast
 
 protected:
-    Archetype::CPowerArchetype const* PowerArch() const;
+    const Archetype::CPowerArchetype* PowerArch() const;
 };
 
 // The base of equipment that is also a physics controller. The destructor unregisters the
@@ -66,13 +66,13 @@ enum CruiseState : int
 class COMMON_API CEEngine : public CInternalEquip, public CPhysControllerEquip
 {
 public:
-    CEEngine(CShip* ownerShip, unsigned short equipID, Archetype::CEngineArchetype const* arch,
+    CEEngine(CShip* ownerShip, unsigned short equipID, const Archetype::CEngineArchetype* arch,
              bool missionFlag);
     virtual ~CEEngine();
 
     static CEEngine* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CEEngine const* __cdecl Cast(CEquip const* equip);  // retail: cast
-    Archetype::CEngineArchetype const* EngineArch() const;
+    static const CEEngine* __cdecl Cast(const CEquip* equip);  // retail: cast
+    const Archetype::CEngineArchetype* EngineArch() const;
 
     // "HpEngine0" and the index. Index 10 gives "HpEngine010".
     static void __cdecl BuildNozzleHPName(int index, CacheString& out);
@@ -115,7 +115,7 @@ protected:
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
 public:
-    std::vector<ExhaustNozzleInfo> const& NozzleInfos() const { return m_Nozzles; }
+    const std::vector<ExhaustNozzleInfo>& NozzleInfos() const { return m_Nozzles; }
 
 private:
     // The nozzles that are not destroyed.

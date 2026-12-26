@@ -43,14 +43,14 @@ namespace
 
     // Decomp-only: m_HalfFovXDeg is the angle of a 4:3 surface; the tangent that is used for
     // drawing is multiplied by this factor.
-    double HorPlusScale(CRoomCamera const* camera)
+    double HorPlusScale(const CRoomCamera* camera)
     {
         return WidescreenHorPlusScale((long long)camera->GetViewportEdge(VIEWPORT_RIGHT) -
                                       camera->GetViewportEdge(VIEWPORT_LEFT) + 1);
     }
 } // namespace
 
-CRoomCamera::CRoomCamera(ViewRect const& viewport)
+CRoomCamera::CRoomCamera(const ViewRect& viewport)
     : m_RefCount(1)
 {
     TransformSetIdentity(m_WorldXform);
@@ -65,7 +65,7 @@ CRoomCamera::~CRoomCamera()
 }
 
 // Retail: 0x005564b0
-void CRoomCamera::InitFromViewRect(int const* viewRect4)
+void CRoomCamera::InitFromViewRect(const int* viewRect4)
 {
     m_ZNear = 1.0f;
     m_ZFar = DEFAULT_ZFAR;
@@ -117,7 +117,7 @@ void CRoomCamera::RebuildPlaneY()
 }
 
 // Retail: 0x00558600
-Genresult DACOM_API CRoomCamera::QueryInterface(char const* iid, void** out)
+Genresult DACOM_API CRoomCamera::QueryInterface(const char* iid, void** out)
 {
     if (strcmp(IID_ICamera, iid) == 0)
     {
@@ -163,7 +163,7 @@ const Matrix* DACOM_API CRoomCamera::GetOrientation() const
 }
 
 // Retail: 0x0040f380
-int const* DACOM_API CRoomCamera::GetViewport() const
+const int* DACOM_API CRoomCamera::GetViewport() const
 {
     return m_Viewport;
 }
@@ -215,12 +215,12 @@ double DACOM_API CRoomCamera::GetYScaleOverNear() const
 // Retail: 0x005568b0
 bool DACOM_API CRoomCamera::Project(float* outX, float* outY, float* outZ, const Vector* world)
 {
-    Vector const local = InverseTransformPoint(m_WorldXform, *world);
+    const Vector local = InverseTransformPoint(m_WorldXform, *world);
 
     if (local.z > -m_ZNear)
         return false;
 
-    double const k = -1.0 / local.z;
+    const double k = -1.0 / local.z;
     *outX = (float)(local.x * m_XScale * k + m_Viewport[VIEWPORT_LEFT] + m_HalfWidth);
     *outY = (float)(local.y * m_YScale * k + m_Viewport[VIEWPORT_TOP] + m_HalfHeight);
     *outZ = -local.z;
@@ -232,17 +232,17 @@ bool DACOM_API CRoomCamera::Project(float* outX, float* outY, float* outZ, const
 // Retail: 0x00556950
 void DACOM_API CRoomCamera::Unproject(Vector* outWorld3, float screenX, float screenY)
 {
-    float const a = (screenX - (m_Viewport[VIEWPORT_LEFT] + m_HalfWidth)) / m_XScale;
-    float const b = (screenY - (m_Viewport[VIEWPORT_TOP] + m_HalfHeight)) / m_YScale;
-    Matrix const& m = *GetOrientation();
+    const float a = (screenX - (m_Viewport[VIEWPORT_LEFT] + m_HalfWidth)) / m_XScale;
+    const float b = (screenY - (m_Viewport[VIEWPORT_TOP] + m_HalfHeight)) / m_YScale;
+    const Matrix& m = *GetOrientation();
 
-    float const xOfA = m.e[0][0] * a;
-    float const xOfB = m.e[0][1] * b;
-    float const zOfA = m.e[2][0] * a;
-    float const x = xOfA + xOfB;
-    float const y = m.e[1][0] * a + m.e[1][1] * b;
-    float const z = zOfA + m.e[2][1] * b;
-    Vector const offset = {x - m.e[0][2], y - m.e[1][2], z - m.e[2][2]};
+    const float xOfA = m.e[0][0] * a;
+    const float xOfB = m.e[0][1] * b;
+    const float zOfA = m.e[2][0] * a;
+    const float x = xOfA + xOfB;
+    const float y = m.e[1][0] * a + m.e[1][1] * b;
+    const float z = zOfA + m.e[2][1] * b;
+    const Vector offset = {x - m.e[0][2], y - m.e[1][2], z - m.e[2][2]};
     *outWorld3 = offset * m_ZNear;
 }
 
@@ -250,12 +250,12 @@ void DACOM_API CRoomCamera::Unproject(Vector* outWorld3, float screenX, float sc
 // Retail: 0x00556780
 int DACOM_API CRoomCamera::ClassifySphere(const Vector* center, float radius)
 {
-    float const z = center->z;
+    const float z = center->z;
     if (z - radius > -m_ZNear || z + radius < -m_ZFar)
         return SPHERE_OUTSIDE;
     // Distance of the centre from the nearer side planes; positive is outside.
-    float const distX = fabsf(center->x) * m_PlaneX.x + z * m_PlaneX.z;
-    float const distY = fabsf(center->y) * m_PlaneY.y + z * m_PlaneY.z;
+    const float distX = fabsf(center->x) * m_PlaneX.x + z * m_PlaneX.z;
+    const float distY = fabsf(center->y) * m_PlaneY.y + z * m_PlaneY.z;
     if (distX > radius || distY > radius)
         return SPHERE_OUTSIDE;
 
@@ -267,8 +267,8 @@ int DACOM_API CRoomCamera::ClassifySphere(const Vector* center, float radius)
         return result;
 
     // The size of the sphere on the screen in pixels.
-    float const share = radius / z;
-    float const area = -m_YScale * m_XScale * share * share * PI_FLOAT;
+    const float share = radius / z;
+    const float area = -m_YScale * m_XScale * share * share * PI_FLOAT;
     if (area < 1.0f)
         return SPHERE_TOO_SMALL;
     return result;
@@ -302,34 +302,34 @@ void CRoomCamera::GetVelocity(Vector* /*Out3*/)
     // Not used by a room camera.
 }
 
-bool CRoomCamera::SetProperty(char const* /*Key*/, char const* /*Value*/)
+bool CRoomCamera::SetProperty(const char* /*Key*/, const char* /*Value*/)
 {
     // Not used by a room camera.
     return false;
 }
 
 // Retail: 0x00556b70
-void CRoomCamera::SetPosition(Vector const* pos3)
+void CRoomCamera::SetPosition(const Vector* pos3)
 {
     m_WorldXform.translation = *pos3;
 }
 
 // Retail: 0x00556b90
-void CRoomCamera::SetOrientation(Matrix const* orient9)
+void CRoomCamera::SetOrientation(const Matrix* orient9)
 {
     m_WorldXform.rotation = *orient9;
 }
 
 // Retail: 0x00556bb0
-void CRoomCamera::SetTransform(Transform const* transform)
+void CRoomCamera::SetTransform(const Transform* transform)
 {
     m_WorldXform.rotation = transform->rotation;
     m_WorldXform.translation = transform->translation;
 }
 
 // Retail: 0x00556280
-CRoomCamera* CRoomCamera::Create(Vector const& position, Matrix const& orientation,
-                                 Rect const& viewport, float halfFovXDeg, float zNear,
+CRoomCamera* CRoomCamera::Create(const Vector& position, const Matrix& orientation,
+                                 const Rect& viewport, float halfFovXDeg, float zNear,
                                  float zFar)
 {
     const ViewRect edges = RectToViewRect(viewport);
@@ -363,19 +363,19 @@ void RoomCameraDestroy(CRoomCamera* camera)
 }
 
 // Retail: 0x00556cb0
-void RoomCameraSetPosition(CRoomCamera* camera, Vector const* pos3)
+void RoomCameraSetPosition(CRoomCamera* camera, const Vector* pos3)
 {
     camera->SetPosition(pos3);
 }
 
 // Retail: 0x00556cc0
-void RoomCameraSetOrientation(CRoomCamera* camera, Matrix const* orient9)
+void RoomCameraSetOrientation(CRoomCamera* camera, const Matrix* orient9)
 {
     camera->SetOrientation(orient9);
 }
 
 // Retail: 0x00556cd0
-void RoomCameraSetTransform(CRoomCamera* camera, Transform const* transform)
+void RoomCameraSetTransform(CRoomCamera* camera, const Transform* transform)
 {
     camera->SetTransform(transform);
 }
@@ -389,8 +389,8 @@ void RoomCameraSetHalfFovX(CRoomCamera* camera, float halfFovXDeg)
 void CRoomCamera::SetHalfFovXValue(const float* halfFovXDeg)
 {
     // The edges are inclusive.
-    int const width = m_Viewport[VIEWPORT_RIGHT] - m_Viewport[VIEWPORT_LEFT] + 1;
-    int const height = m_Viewport[VIEWPORT_BOTTOM] - m_Viewport[VIEWPORT_TOP] + 1;
+    const int width = m_Viewport[VIEWPORT_RIGHT] - m_Viewport[VIEWPORT_LEFT] + 1;
+    const int height = m_Viewport[VIEWPORT_BOTTOM] - m_Viewport[VIEWPORT_TOP] + 1;
     SetProjection(*halfFovXDeg, (float)width / height);
 }
 
@@ -416,12 +416,12 @@ void CRoomCamera::SetZFarValue(const float* zFar)
     m_ZFar = *zFar;
 }
 
-RoomCameraView RoomCameraGetView(ICamera const* camera)
+RoomCameraView RoomCameraGetView(const ICamera* camera)
 {
     return {camera->GetTransform(), camera->GetHalfFovXDeg(), camera->GetZNear(), camera->GetZFar()};
 }
 
-void RoomCameraSetView(CRoomCamera* camera, RoomCameraView const& view)
+void RoomCameraSetView(CRoomCamera* camera, const RoomCameraView& view)
 {
     RoomCameraSetTransform(camera, &view.Pose);
     RoomCameraSetHalfFovX(camera, view.HalfFovXDeg);

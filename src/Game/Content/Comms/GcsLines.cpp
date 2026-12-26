@@ -106,7 +106,7 @@ namespace
 } // namespace
 
 // Retail: 0x06eec2b0
-void FormatTString64(FixedString<0x40>* out, char const* format, ...)
+void FormatTString64(FixedString<0x40>* out, const char* format, ...)
 {
     // The formatted text must fit into 63 characters.
     char buffer[0x40];
@@ -119,21 +119,21 @@ void FormatTString64(FixedString<0x40>* out, char const* format, ...)
 
 // The cosine makes the lower numbers more likely.
 // Retail: 0x06eeb010
-int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voiceID,
+int __cdecl PickVoiceLine(const char* name, const char* suffix, unsigned int voiceID,
                           FixedString<0x40>* out)
 {
     int result = GCS_NAME_NO_VOICE;
-    VoiceProperties const* const voice = FindVoiceProperties(voiceID);
+    const VoiceProperties* const voice = FindVoiceProperties(voiceID);
     if (voice != nullptr)
     {
-        int const count = voice->GetPermutationCount(pub::GetNicknameID(name));
+        const int count = voice->GetPermutationCount(pub::GetNicknameID(name));
         if (count > 0)
         {
-            float const countFloat = (float)count;
-            double const countDouble = (double)count;
-            double const spread = cos((double)rand() *
+            const float countFloat = (float)count;
+            const double countDouble = (double)count;
+            const double spread = cos((double)rand() *
                                       (double)(1.0f / 32768.0f) * (double)HALF_PI_FLOAT);
-            double const pick = floor(countDouble -
+            const double pick = floor(countDouble -
                                       spread * (double)(countFloat - 1.0f) + 0.5);
             FormatTString64(out, "%s_%02d%s", name, (int)pick, suffix);
             return GCS_NAME_OK;
@@ -145,7 +145,7 @@ int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voi
 }
 
 // Retail: 0x06eeaf10
-FixedString<0x40> __cdecl MakeVoiceLineName(char const* name, char const* suffix,
+FixedString<0x40> __cdecl MakeVoiceLineName(const char* name, const char* suffix,
                                         unsigned int voiceID)
 {
     FixedString<0x40> result;
@@ -166,7 +166,7 @@ int __cdecl GetBaseMsgIDPrefix(unsigned int baseID, FixedString<0x40>* out)
 // Retail: 0x06eeb190
 int __cdecl GetFactionMsgIDPrefix(unsigned int factionID, FixedString<0x40>* out)
 {
-    CFactionProps const* const props = GetFactionProps(factionID);
+    const CFactionProps* const props = GetFactionProps(factionID);
     if (props == nullptr)
         return GCS_NAME_NO_RECORD;
     *out = props->GetMsgIDPrefix().Data;
@@ -177,9 +177,9 @@ int __cdecl GetFactionMsgIDPrefix(unsigned int factionID, FixedString<0x40>* out
 namespace
 {
     // How NPCs call the player of the ship: the settings, which a plugin of the server can change.
-    DecompServerCallSignArgs GetPlayerCallSign(CContentSpaceObj const* ship)
+    DecompServerCallSignArgs GetPlayerCallSign(const CContentSpaceObj* ship)
     {
-        CContentPlayerState const* const player = FindContentPlayerStateByShip(ship->SpaceObjID);
+        const CContentPlayerState* const player = FindContentPlayerStateByShip(ship->SpaceObjID);
         DecompServerCallSignArgs callSign = {sizeof(callSign)};
         callSign.ClientID = player != nullptr ? player->GetPlayerID() : 0;
         callSign.Formation = s_PlayerFormation;
@@ -196,7 +196,7 @@ namespace
 
 // Retail: 0x06eeb210
 FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CContentSpaceObj* object,
-                                              char const* suffix)
+                                              const char* suffix)
 {
     FixedString<0x40> result;
     result.Clear();
@@ -208,7 +208,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CCont
         // faction.
         if (!static_cast<CContentShipBase*>(object)->IsNpcShip())
             return result;
-        char const* name = nullptr;
+        const char* name = nullptr;
         switch (static_cast<CContentNpcShip*>(object)->GetGuideType())
         {
         case GUIDE_TYPE_TRADE:
@@ -225,7 +225,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CCont
             return result;
         }
         result = name;
-        CFactionProps const* const props = GetFactionProps(object->ReputationHandle->GetAffiliation());
+        const CFactionProps* const props = GetFactionProps(object->ReputationHandle->GetAffiliation());
         if (props == nullptr)
         {
             result.Clear();
@@ -305,7 +305,7 @@ FixedString<0x40> __cdecl MakeObjectLocationName(unsigned int spaceObjID)
         return result;
     }
 
-    CContentBase const* const base = FindContentBaseInfo(baseID);
+    const CContentBase* const base = FindContentBaseInfo(baseID);
     if (base != nullptr)
         result = base->GetMsgIDPrefix().Data;
     result.Append(s_BaseNameSeparator);
@@ -321,7 +321,7 @@ bool __cdecl HasFormationWingmen(CContentSpaceObj* ship)
 }
 
 // Retail: 0x06eeb590
-void __cdecl MakeNumberNames(int number, char const* suffix, std::vector<FixedString<0x40>>* out)
+void __cdecl MakeNumberNames(int number, const char* suffix, std::vector<FixedString<0x40>>* out)
 {
     if (out->capacity() < 3)
         out->reserve(3);
@@ -337,7 +337,7 @@ void __cdecl MakeNumberNames(int number, char const* suffix, std::vector<FixedSt
     bool first = true;
     while (number > 0)
     {
-        int const digit = number % 10;
+        const int digit = number % 10;
         number /= 10;
         name.Clear();
         FormatTString64(&name, "gcs_misc_number_%d", digit);
@@ -352,7 +352,7 @@ void __cdecl MakeNumberNames(int number, char const* suffix, std::vector<FixedSt
 }
 
 // Retail: 0x06eec0c0
-FixedString<0x40> __cdecl MakeDockApproachName(TerminalType dockType, char const* suffix)
+FixedString<0x40> __cdecl MakeDockApproachName(TerminalType dockType, const char* suffix)
 {
     FixedString<0x40> result;
     result.Clear();
@@ -393,7 +393,7 @@ FixedString<0x40> __cdecl MakeFleeReasonName(pub::AI::CContentCallback::FleeReas
 }
 
 // Retail: 0x06eeb900
-bool __cdecl GivesFormationOrders(CContentSpaceObj const* leader)
+bool __cdecl GivesFormationOrders(const CContentSpaceObj* leader)
 {
     constexpr unsigned int ORDERING_LEADER_ID_DIVISOR = 5;
     return leader->SpaceObjID % ORDERING_LEADER_ID_DIVISOR == 0;
@@ -426,7 +426,7 @@ bool CGcsLine::CanPlay() const
 void CGcsLine::Play()
 {
     unsigned int texts[MAX_COMM_TEXTS];
-    int const textCount = (int)TextIDs.size();
+    const int textCount = (int)TextIDs.size();
     for (int index = 0; index < textCount; ++index)
         texts[index] = TextIDs[index];
     if (CostumeID != 0)
@@ -460,7 +460,7 @@ void CGcsLine::Play()
 }
 
 // Retail: 0x06ed67c0
-bool CGcsLine::IsDone(pub::Controller::CommCompleteMessage const* done) const
+bool CGcsLine::IsDone(const pub::Controller::CommCompleteMessage* done) const
 {
     return System->GetSystemID() == done->SystemID && Listener == done->ListenerID &&
            Speaker == done->SpeakerID && TextIDs.back() == done->LastTextID;
@@ -474,9 +474,9 @@ float CGcsLine::GetDuration() const
         pub::SpaceObj::GetVoiceID(Speaker, voice);
     constexpr float UNKNOWN_LINE_DURATION = 5.0f;
     float sum = 0.0f;
-    for (unsigned int const& textID : TextIDs)
+    for (const unsigned int& textID : TextIDs)
     {
-        float const duration = FindVoiceLineDuration(voice, textID);
+        const float duration = FindVoiceLineDuration(voice, textID);
         if (duration == -1.0f)
             return UNKNOWN_LINE_DURATION;
         sum = (float)((double)duration + (double)sum);
@@ -487,7 +487,7 @@ float CGcsLine::GetDuration() const
 bool CGcsLine::HasVoiceRoles(unsigned int roles)
 {
     pub::SpaceObj::GetVoiceID(Speaker, VoiceID);
-    VoiceProperties const* const voice = FindVoiceProperties(VoiceID);
+    const VoiceProperties* const voice = FindVoiceProperties(VoiceID);
     if (voice == nullptr || !voice->SupportsRoles(roles))
     {
         System = nullptr;
@@ -511,23 +511,23 @@ bool CGcsLine::CanSpeak(unsigned int roles)
     return true;
 }
 
-void CGcsLine::PushText(char const* name)
+void CGcsLine::PushText(const char* name)
 {
     TextIDs.push_back(pub::GetNicknameID(name));
 }
 
 // Retail: 0x06ed6800
-void CGcsLine::PushText(FixedString<0x40> const& name)
+void CGcsLine::PushText(const FixedString<0x40>& name)
 {
     PushText(name.Data);
 }
 
-void CGcsLine::PushVoiceLine(char const* name, char const* suffix)
+void CGcsLine::PushVoiceLine(const char* name, const char* suffix)
 {
     PushText(MakeVoiceLineName(name, suffix, VoiceID));
 }
 
-void CGcsLine::BuildSingleVoiceLine(unsigned int roles, char const* name)
+void CGcsLine::BuildSingleVoiceLine(unsigned int roles, const char* name)
 {
     if (!CanSpeak(roles))
         return;
@@ -547,7 +547,7 @@ bool CGcsPlayerListLine::CanPlay() const
     // The first player with a ship decides.
     for (unsigned int playerID : m_PlayerIDs)
     {
-        CContentPlayerState const* const state = FindContentPlayerState(playerID);
+        const CContentPlayerState* const state = FindContentPlayerState(playerID);
         if (state == nullptr || state->GetShipObject() == nullptr)
             continue;
         if (Speaker != 0 && pub::SpaceObj::ExistsAndAlive(Speaker) != 0)
@@ -563,12 +563,12 @@ bool CGcsPlayerListLine::CanPlay() const
 void CGcsPlayerListLine::Play()
 {
     unsigned int texts[MAX_COMM_TEXTS];
-    int const copyCount = (int)TextIDs.size();
+    const int copyCount = (int)TextIDs.size();
     for (int index = 0; index < copyCount; ++index)
         texts[index] = TextIDs[index];
 
     Costume commCostume;
-    Costume const* commCostumePtr = nullptr;
+    const Costume* commCostumePtr = nullptr;
     if (CostumeID != 0)
     {
         commCostume.PartIDs[COSTUME_HEAD] = 0;
@@ -581,7 +581,7 @@ void CGcsPlayerListLine::Play()
     }
 
     // Also null when the last player has no state.
-    CContentPlayerState const* lastState = nullptr;
+    const CContentPlayerState* lastState = nullptr;
     for (unsigned int playerID : m_PlayerIDs)
     {
         lastState = FindContentPlayerState(playerID);
@@ -610,11 +610,11 @@ void CGcsPlayerListLine::Play()
 }
 
 // Retail: 0x06ed6560
-bool CGcsPlayerListLine::IsDone(pub::Controller::CommCompleteMessage const* done) const
+bool CGcsPlayerListLine::IsDone(const pub::Controller::CommCompleteMessage* done) const
 {
     for (unsigned int playerID : m_PlayerIDs)
     {
-        CContentPlayerState const* const state = FindContentPlayerStateByShip(done->ListenerID);
+        const CContentPlayerState* const state = FindContentPlayerStateByShip(done->ListenerID);
         if (state != nullptr && state->GetPlayerID() == playerID && Speaker == done->SpeakerID &&
             TextIDs.back() == done->LastTextID)
             return true;
@@ -637,12 +637,12 @@ namespace
         FixedString<0x40> name;
         name.Clear();
         unsigned int faction = ship->ReputationHandle->GetAffiliation();
-        bool const player = !static_cast<CContentShipBase*>(ship)->IsNpcShip();
+        const bool player = !static_cast<CContentShipBase*>(ship)->IsNpcShip();
         if (player)
         {
             // The value "player" stands for the fallback name, any other for a faction. An empty one
             // keeps the affiliation of the player.
-            DecompServerCallSignArgs const callSign = GetPlayerCallSign(ship);
+            const DecompServerCallSignArgs callSign = GetPlayerCallSign(ship);
             unsigned int group = 0;
             if (strcmp(callSign.Faction, "player") == 0)
                 faction = 0;
@@ -705,7 +705,7 @@ void CGcsLine::PushShipName(CContentSpaceObj* ship)
     PushCallSign(ship);
 }
 
-void CGcsLine::PushShortShipName(CContentSpaceObj* ship, char const* suffix)
+void CGcsLine::PushShortShipName(CContentSpaceObj* ship, const char* suffix)
 {
     PushText(MakeShortFactionName(ship));
     PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr));
@@ -729,8 +729,8 @@ void CGcsLine::PushShipType(CContentShipBase* ship)
     PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_BUSINESS, ship, nullptr));
 }
 
-void CGcsLine::PushFormationVoiceLine(CContentSpaceObj* ship, char const* name,
-                                      char const* suffix)
+void CGcsLine::PushFormationVoiceLine(CContentSpaceObj* ship, const char* name,
+                                      const char* suffix)
 {
     FixedString<0x40> formationName;
     formationName.Clear();
@@ -738,7 +738,7 @@ void CGcsLine::PushFormationVoiceLine(CContentSpaceObj* ship, char const* name,
     PushVoiceLine(formationName.Data, suffix);
 }
 
-void CGcsLine::PushNumber(int number, char const* suffix)
+void CGcsLine::PushNumber(int number, const char* suffix)
 {
     FixedString<0x40> name;
     name.Clear();
@@ -767,7 +767,7 @@ CGcsLineLaunchClearance::CGcsLineLaunchClearance(CSystemInfo* system, unsigned i
 
     PushText(MakeObjectLocationName(Speaker));
 
-    char const* clearance = "";
+    const char* clearance = "";
     switch (terminalType)
     {
     case TERM_BERTH:
@@ -986,7 +986,7 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* system, unsigned int speaker,
         return;
     }
 
-    int const pick = RandomIndex(2);
+    const int pick = RandomIndex(2);
     if (pick == 1)
     {
         BeginText(7);
@@ -1078,7 +1078,7 @@ CGcsLinePatrolStatus::CGcsLinePatrolStatus(CSystemInfo* system, unsigned int spe
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
-    int const pointsToGo = static_cast<CPatrolGuide*>(GetShipGuide(ship))->GetPathPointsToGo();
+    const int pointsToGo = static_cast<CPatrolGuide*>(GetShipGuide(ship))->GetPathPointsToGo();
     if (pointsToGo == 0)
     {
         BeginText(1);
@@ -1086,7 +1086,7 @@ CGcsLinePatrolStatus::CGcsLinePatrolStatus(CSystemInfo* system, unsigned int spe
         return;
     }
     BeginText(3);
-    char const* have = nullptr;
+    const char* have = nullptr;
     if (HasFormationWingmen(ship))
         have = pointsToGo == 1 ? "gcs_patrol_wehaveonly+" : "gcs_patrol_wehave+";
     else
@@ -1109,8 +1109,8 @@ CGcsLineTradeStatus::CGcsLineTradeStatus(CSystemInfo* system, unsigned int speak
     BeginText(4);
 
     CTradeGuide* const guide = static_cast<CTradeGuide*>(GetShipGuide(ship));
-    unsigned int const tradeGood = guide->GetTradeGood();
-    char const* preposition = nullptr;
+    const unsigned int tradeGood = guide->GetTradeGood();
+    const char* preposition = nullptr;
     if (tradeGood != 0)
     {
         PushFormationVoiceLine(ship, "gcs_trade_carrying", "+");
@@ -1119,7 +1119,7 @@ CGcsLineTradeStatus::CGcsLineTradeStatus(CSystemInfo* system, unsigned int speak
     }
     else
     {
-        unsigned int const returnGood = guide->GetReturnGood();
+        const unsigned int returnGood = guide->GetReturnGood();
         if (returnGood == 0)
         {
             System = nullptr;
@@ -1531,10 +1531,10 @@ CGcsLineStationEngage::CGcsLineStationEngage(CSystemInfo* system, unsigned int s
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_DOCK))
         return;
     // Without a voice name the line stays empty and cannot play.
-    FixedString<0x40> const place = MakeObjectLocationName(Speaker);
+    const FixedString<0x40> place = MakeObjectLocationName(Speaker);
     if (place.Length == 0)
         return;
-    int const pick = RandomIndex(2);
+    const int pick = RandomIndex(2);
     if (pick == 1)
     {
         BeginText(4);
@@ -1688,7 +1688,7 @@ CGcsLineFidgetStatusReport::CGcsLineFidgetStatusReport(CSystemInfo* system,
     // Relative health below which the damage is large, and medium. Any other damage is small.
     constexpr double LARGE_DAMAGE_HEALTH = 0.3;
     constexpr double MEDIUM_DAMAGE_HEALTH = 0.75;
-    char const* name = "gcs_fidget_saystatus_damagenone";
+    const char* name = "gcs_fidget_saystatus_damagenone";
     if ((double)health < LARGE_DAMAGE_HEALTH)
         name = "gcs_fidget_saystatus_damagelarge";
     else if ((double)health < MEDIUM_DAMAGE_HEALTH)
@@ -1740,7 +1740,7 @@ CGcsLineFidgetPatrolStatus::CGcsLineFidgetPatrolStatus(CSystemInfo* system,
     if (!HasVoiceRoles(VOICE_ROLE_FIDGET))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
-    int const pointsToGo = static_cast<CPatrolGuide*>(GetShipGuide(ship))->GetPathPointsToGo();
+    const int pointsToGo = static_cast<CPatrolGuide*>(GetShipGuide(ship))->GetPathPointsToGo();
     if (pointsToGo == 0)
     {
         BeginText(1);

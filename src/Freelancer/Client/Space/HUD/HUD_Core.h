@@ -17,7 +17,7 @@ class CNNTextControl;
 
 // Shield hit points above the point where the shield goes offline, and their maximum, for all
 // shields of object. outAnyActive may be null. It is only set to true, never to false.
-void HUDSampleShieldHitPoints(CEqObj const* object, float* outMax, float* outCur, bool* outAnyActive);
+void HUDSampleShieldHitPoints(const CEqObj* object, float* outMax, float* outCur, bool* outAnyActive);
 
 // Set by the constructor of CHUDTarget. Null when there is no panel.
 extern CHUDTarget* g_HUDTargetPanel;
@@ -48,6 +48,6 @@ private:
     CWinControl* m_NumberBoxes;
 
 private:
-    CHUD_Core(CHUD_Core const&) = delete;
-    CHUD_Core& operator=(CHUD_Core const&) = delete;
+    CHUD_Core(const CHUD_Core&) = delete;
+    CHUD_Core& operator=(const CHUD_Core&) = delete;
 };

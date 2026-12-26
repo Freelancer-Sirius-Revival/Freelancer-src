@@ -45,14 +45,14 @@ namespace
 
     DecompExtended::Registration s_NavMapPanelKeysRegistration(NAV_MAP_PANEL_KEYS);
 
-    bool IsSystemOnPlayerRoute(Universe::ISystem const* system)
+    bool IsSystemOnPlayerRoute(const Universe::ISystem* system)
     {
         if (GetPlayerStarSystemID() == system->GetID())
             return true;
-        int const count = GetPlayerWaypointCount();
+        const int count = GetPlayerWaypointCount();
         for (int index = 0; index < count; ++index)
         {
-            PlayerWaypointRecord const* const record = GetPlayerWaypoint(index);
+            const PlayerWaypointRecord* const record = GetPlayerWaypoint(index);
             if (record->SystemID == system->GetID())
                 return true;
         }
@@ -60,13 +60,13 @@ namespace
     }
 
     // Writes "Waypoint %d", the system and the sector to g_NNTextScratchB.
-    void FormatPlayerWaypoint(PlayerWaypointRecord const* record)
+    void FormatPlayerWaypoint(const PlayerWaypointRecord* record)
     {
         GetIDsStringWWithRawFallback(IDS_NAVMAP_PLAYER_WAYPOINT_N, g_NNTextScratchA, g_NNTextScratchCapacity);
         _swprintf(g_NNTextScratchB, g_NNTextScratchA, record->AutoID);
         wchar_t sector[0x100];
         NavMapSectorName(&record->Pos, sector);
-        Universe::ISystem const* const system = Universe::GetSystem(record->SystemID);
+        const Universe::ISystem* const system = Universe::GetSystem(record->SystemID);
         if (system != nullptr)
         {
             GetIDsStringWWithRawFallback(IDS_SYSTEM_NAME_FORMAT, g_NNTextScratchA,
@@ -97,14 +97,14 @@ void CNNNavMap::BuildJumpLinks()
         if (!from->Shown || (from->Type & OBJ_SUN) == 0)
             continue;
 
-        Universe::ISystem const* const system = from->System;
-        int const connectionCount = system->GetConnectionCount();
+        const Universe::ISystem* const system = from->System;
+        const int connectionCount = system->GetConnectionCount();
         for (int index = 0; index < connectionCount; ++index)
         {
             Universe::SystemConnection connection;
             system->GetConnection((unsigned)index, &connection);
-            unsigned char const visitFlags = GetPlayerVisitFlags(connection.ObjectID);
-            unsigned char const flags = (unsigned char)(visitFlags | connection.Visit);
+            const unsigned char visitFlags = GetPlayerVisitFlags(connection.ObjectID);
+            const unsigned char flags = (unsigned char)(visitFlags | connection.Visit);
             if ((flags & VISIT_SHOWN) == 0)
                 continue;
 
@@ -119,11 +119,11 @@ void CNNNavMap::BuildJumpLinks()
     }
 }
 
-bool CNNNavMap::IsSystemOnBestPath(Universe::ISystem const* system)
+bool CNNNavMap::IsSystemOnBestPath(const Universe::ISystem* system)
 {
     if (GetPlayerStarSystemID() == system->GetID())
         return true;
-    int const count = BestPathGetWaypointCount();
+    const int count = BestPathGetWaypointCount();
     for (int index = 0; index < count; ++index)
     {
         if (BestPathWaypointSystem(index) == system)
@@ -136,7 +136,7 @@ bool CNNNavMap::IsSystemOnBestPath(Universe::ISystem const* system)
 // Retail: 0x004976e0
 void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
 {
-    for (NavMapJumpLink const& existing : m_JumpLinks)
+    for (const NavMapJumpLink& existing : m_JumpLinks)
     {
         if ((existing.From == from && existing.To == to) ||
             (existing.From == to && existing.To == from))
@@ -155,17 +155,17 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
 }
 
 // Retail: 0x0049a8f0
-Universe::ISystem const* CNNNavMap::BestPathWaypointSystem(int index)
+const Universe::ISystem* CNNNavMap::BestPathWaypointSystem(int index)
 {
-    FmtStr::Val const* token = BestPathGetWaypoint(index)->Marker.GetHead();
+    const FmtStr::Val* token = BestPathGetWaypoint(index)->Marker.GetHead();
     while (token != nullptr)
     {
-        unsigned short const tag = token->TypeTag;
+        const unsigned short tag = token->TypeTag;
         if (tag == FmtStr::TAG_BASE)
         {
             // The system with an object that docks with the base.
-            unsigned const baseID = token->Value;
-            for (Universe::ISystem const* system = Universe::GetFirstSystem(); system != nullptr;
+            const unsigned baseID = token->Value;
+            for (const Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
                  system = Universe::GetNextSystem())
             {
                 Vector position;
@@ -188,7 +188,7 @@ Universe::ISystem const* CNNNavMap::BestPathWaypointSystem(int index)
 
 bool CNNNavMap::CanAbortMission()
 {
-    BestPath const* const first = BestPathGetFirst();
+    const BestPath* const first = BestPathGetFirst();
     return first != nullptr && first->MissionType != RM_MISSION_TYPE_SCRIPTED &&
            first->MissionType != RM_MISSION_TYPE_UNKNOWN_8;
 }
@@ -196,7 +196,7 @@ bool CNNNavMap::CanAbortMission()
 // Retail: 0x0049a580
 void CNNNavMap::RefreshMissionInfo()
 {
-    BestPath const* const path = g_BestPaths.empty() ? nullptr : &g_BestPaths.begin()->second;
+    const BestPath* const path = g_BestPaths.empty() ? nullptr : &g_BestPaths.begin()->second;
     if (path == nullptr)
     {
         m_AbortMissionButton->Hide();
@@ -214,7 +214,7 @@ void CNNNavMap::RefreshMissionInfo()
     m_InfoText->Flags |= WIN3D_VISIBLE;
     SetPaneText(m_InfoText, g_NNTextScratchB);
 
-    bool const canAbort = CanAbortMission();
+    const bool canAbort = CanAbortMission();
     m_AbortMissionButton->SetVisible(canAbort);
     m_AbortMissionText->SetVisible(canAbort);
 }
@@ -265,13 +265,13 @@ void CNNNavMap::RefreshObjectives()
 
     if (!m_BestPathObjectives)
     {
-        int const count = GetPlayerWaypointCount();
+        const int count = GetPlayerWaypointCount();
         UpdateObjectiveScroll(count);
 
         for (int index = m_ObjectiveFirstRow; index < count; ++index)
         {
             g_NNTextScratchB[0] = L'\0';
-            PlayerWaypointRecord const* const record = GetPlayerWaypoint(index);
+            const PlayerWaypointRecord* const record = GetPlayerWaypoint(index);
             if (record != nullptr)
                 FormatPlayerWaypoint(record);
 
@@ -290,18 +290,18 @@ void CNNNavMap::RefreshObjectives()
     }
 
     // Stops without a number are not listed.
-    int const total = BestPathGetWaypointCount();
+    const int total = BestPathGetWaypointCount();
     int listed = 0;
     int stopNumber = 1;
     for (int index = 0; index < total; ++index)
     {
-        BestPathWaypoint const* const waypoint = BestPathGetWaypoint(index);
+        const BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
         if (waypoint == nullptr)
             continue;
-        unsigned const kind = waypoint->ObjectiveState & OBJECTIVE_STATE_MASK;
+        const unsigned kind = waypoint->ObjectiveState & OBJECTIVE_STATE_MASK;
         if (kind == OBJECTIVE_STATE_NO_NUMBER)
             continue;
-        int const number = stopNumber;
+        const int number = stopNumber;
         if (kind == OBJECTIVE_STATE_NUMBERED)
             ++stopNumber;
         ++listed;
@@ -341,7 +341,7 @@ bool CNNNavMap::IsMapCovered()
 // Retail: 0x004a0220
 void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
 {
-    bool const baseList = mode == NAV_MAP_FILTER_BASE_LIST;
+    const bool baseList = mode == NAV_MAP_FILTER_BASE_LIST;
     for (int index = 0; index < BASE_LIST_ROWS; ++index)
     {
         m_BaseTexts[index]->SetClickable(baseList);
@@ -420,10 +420,10 @@ void CNNNavMap::RefreshMissionZones()
 
     m_MissionZoneIDs.clear();
 
-    int const count = BestPathGetWaypointCount();
+    const int count = BestPathGetWaypointCount();
     for (int index = 0; index < count; ++index)
     {
-        for (FmtStr::Val const* token = BestPathGetWaypoint(index)->Marker.GetHead();
+        for (const FmtStr::Val* token = BestPathGetWaypoint(index)->Marker.GetHead();
              token != nullptr; token = token->Next)
         {
             if (token->TypeTag == FmtStr::TAG_ZONE_ID)
@@ -434,7 +434,7 @@ void CNNNavMap::RefreshMissionZones()
     if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE || m_Transition)
         return;
 
-    bool const hasZones = !m_MissionZoneIDs.empty();
+    const bool hasZones = !m_MissionZoneIDs.empty();
     m_MissionFilter->SetVisible(hasZones);
     if (!hasZones && g_NavMapChoices.FilterMode == NAV_MAP_FILTER_MISSION)
         SetFilterMode(NAV_MAP_FILTER_PHYSICAL);

@@ -50,9 +50,9 @@ namespace
     DecompExtended::Registration s_ObjListKeysRegistration(OBJ_LIST_KEYS);
 
     // 0 when the ship has no system.
-    unsigned int FindTargetID(CContentShipBase const* ship, FixedString<0x30> const& name)
+    unsigned int FindTargetID(const CContentShipBase* ship, const FixedString<0x30>& name)
     {
-        CSystemInfo const* system = ship->GetSystem();
+        const CSystemInfo* system = ship->GetSystem();
         if (system == nullptr)
             return 0;
         return system->FindObjectIDByName(name, ship->GetControllerID());
@@ -60,7 +60,7 @@ namespace
 
     // Without the object *outID is 0 and the ship goes on to its next directive, which can delete
     // the present one.
-    bool FindTargetOrAdvance(CContentShipBase* ship, FixedString<0x30> const& name,
+    bool FindTargetOrAdvance(CContentShipBase* ship, const FixedString<0x30>& name,
                              unsigned int* outID)
     {
         *outID = FindTargetID(ship, name);
@@ -71,7 +71,7 @@ namespace
     }
 
     // Without a priority of its own the op gets that of the ship.
-    void DefaultPriority(pub::AI::CBaseOp* op, CContentShipBase const* ship)
+    void DefaultPriority(pub::AI::CBaseOp* op, const CContentShipBase* ship)
     {
         if (op->Priority == 0)
             op->Priority = (uint32_t)ship->GetPriority();
@@ -100,12 +100,12 @@ namespace
     }
 
     // Submits the op to every other ship of the formation.
-    void SubmitStateToFormation(CContentShipBase const* ship, pub::AI::CBaseOp* op)
+    void SubmitStateToFormation(const CContentShipBase* ship, pub::AI::CBaseOp* op)
     {
-        CSystemInfo const* system = ship->GetSystem();
+        const CSystemInfo* system = ship->GetSystem();
         if (system == nullptr)
             return;
-        for (CContentNpcShip const* other : system->GetSpaceObjs())
+        for (const CContentNpcShip* other : system->GetSpaceObjs())
         {
             if (other->SpaceObjID == ship->SpaceObjID)
                 continue;
@@ -117,7 +117,7 @@ namespace
         }
     }
 
-    void ParseGotoKind(char const* kind, uint8_t* noCruise, uint8_t* cruise)
+    void ParseGotoKind(const char* kind, uint8_t* noCruise, uint8_t* cruise)
     {
         if (_stricmp(kind, "goto") == 0)
             return;
@@ -219,11 +219,11 @@ namespace
 
     struct ObjListKey
     {
-        char const* Key;
+        const char* Key;
         ObjListDirectiveType Type;
     };
 
-    ObjListKey const OBJ_LIST_DIRECTIVE_KEYS[] = {
+    const ObjListKey OBJ_LIST_DIRECTIVE_KEYS[] = {
         {"Avoidance", OBJLIST_AVOIDANCE},
         {"BreakFormation", OBJLIST_BREAK_FORMATION},
         {"CancelObjective", OBJLIST_CANCEL_OBJECTIVE},
@@ -355,7 +355,7 @@ ObjListDirectiveType CObjListIdle::GetType() const
 namespace
 {
     bool ExecuteGotoToObject(CContentShipBase* ship, pub::AI::CDirectiveGotoOp* op,
-                             FixedString<0x30> const& objectName)
+                             const FixedString<0x30>& objectName)
     {
         if (objectName.Length != 0 && !FindTargetOrAdvance(ship, objectName, &op->TetherObjectID))
             return true;
@@ -488,7 +488,7 @@ ObjListDirectiveType CObjListGotoVec::GetType() const
 }
 
 // Retail: 0x06f26460
-void CObjListGotoVec::SetDestination(Vector const& destination, float range, float maxSpeed,
+void CObjListGotoVec::SetDestination(const Vector& destination, float range, float maxSpeed,
                                      unsigned int objectID, bool noCruise, bool cruise)
 {
     Op.GotoKind = GOTO_KIND_POINT;
@@ -616,8 +616,8 @@ ObjListDirectiveType CObjListGuide::GetType() const
 }
 
 // Retail: 0x06f26770
-void CObjListGuide::SetGuide(unsigned int targetID, Vector const& followOffset,
-                             Vector const& destination, float range, bool noCruise,
+void CObjListGuide::SetGuide(unsigned int targetID, const Vector& followOffset,
+                             const Vector& destination, float range, bool noCruise,
                              bool cruise, bool startFollowing, bool flyThrough)
 {
     m_Op.GotoParams.GotoKind = GOTO_KIND_POINT;
@@ -725,7 +725,7 @@ bool CObjListSetLifeTime::Execute(CContentShipBase* ship)
         npcShip->Longevity = (float)m_LifeTime;
         npcShip->LifeTime = (float)m_LifeTime;
     }
-    CSystemInfo const* system = ship->GetSystem();
+    const CSystemInfo* system = ship->GetSystem();
     if (system != nullptr)
     {
         for (CContentNpcShip* other : system->GetSpaceObjs())
@@ -786,7 +786,7 @@ ObjListDirectiveType CObjListSetPriority::GetType() const
 namespace
 {
     bool ExecuteZone(CContentShipBase* ship, pub::AI::CSetZoneBehaviorParams* op,
-                     FixedString<0x30> const& objectName)
+                     const FixedString<0x30>& objectName)
     {
         if (objectName.Length != 0 && !FindTargetOrAdvance(ship, objectName, &op->TargetID))
             return true;
@@ -857,7 +857,7 @@ ObjListDirectiveType CObjListStayInRange::GetType() const
 }
 
 // Retail: 0x06f27db0
-void CObjListStayInRange::SetSphere(Vector const& center, float radius)
+void CObjListStayInRange::SetSphere(const Vector& center, float radius)
 {
     m_Op.TargetPoint = center;
     m_Op.Radius = radius;
@@ -897,7 +897,7 @@ bool CObjListMakeNewFormation::Execute(CContentShipBase* ship)
     if (system != nullptr)
     {
         members.push_back(ship);
-        for (FixedString<0x30> const& memberName : m_MemberNames)
+        for (const FixedString<0x30>& memberName : m_MemberNames)
         {
             CContentNpcShip* member = system->FindSpaceObjByNickname(memberName.Data);
             if (member == nullptr || member->SpaceObjID == ship->SpaceObjID)
@@ -957,7 +957,7 @@ bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
         leaderSlot = slotCount - 1;
 
     unsigned int memberSlot = 0;
-    for (FixedString<0x30> const& memberName : m_MemberNames)
+    for (const FixedString<0x30>& memberName : m_MemberNames)
     {
         CContentNpcShip* member = system->FindSpaceObjByNickname(memberName.Data);
         if (member == nullptr || member->SpaceObjID == ship->SpaceObjID)
@@ -1141,7 +1141,7 @@ void CObjListLaunch::Parse(INIReader* reader)
 {
     m_Op.LaunchObjectID = pub::GetNicknameID(reader->GetValueString(0));
     m_Op.DockPortIndex = reader->GetValueInt(1);
-    char const* kind = reader->GetValueString(2);
+    const char* kind = reader->GetValueString(2);
     if (_stricmp(kind, "NONE") == 0)
         m_Op.TerminalType = TERM_NONE;
     else if (_stricmp(kind, "BERTH") == 0)
@@ -1192,7 +1192,7 @@ bool CObjListWaitForPlayerManeuver::Execute(CContentShipBase* ship)
         return true;
     if (pub::AI::GetBehaviorID(playerID) == BEHAVIOR_FORMATION)
     {
-        CContentPlayerShip const* playerShip = FindContentPlayerStateByShip(playerID)->GetShipObject();
+        const CContentPlayerShip* playerShip = FindContentPlayerStateByShip(playerID)->GetShipObject();
         if (playerShip != nullptr && ship->GetFormationID() == playerShip->GetFormationID())
         {
             ship->AdvanceDirective();

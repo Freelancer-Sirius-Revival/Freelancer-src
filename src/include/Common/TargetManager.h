@@ -41,11 +41,11 @@ public:
 
     // The first two of outLevels are from 0 to 3, the third is 1 in a nebula. Returns 0 in a zone
     // with damage, else 1.
-    int QueryZonePropertyLevels(IObjInspect const* probeSrc, int* outLevels);
+    int QueryZonePropertyLevels(const IObjInspect* probeSrc, int* outLevels);
 
     // Chooses by the attack preferences, null if none fits. outWeaponFlags gets the weapons for it.
     AITarget* SelectAttackCandidate(AITarget** candidates, int candidateCount,
-                                     IObjRW const* stickyTarget, int* outWeaponFlags);
+                                     const IObjRW* stickyTarget, int* outWeaponFlags);
 
     // 0 to 1.
     double GetHostilePowerRatio();
@@ -79,7 +79,7 @@ public:
 private:
     struct CandidateScan
     {
-        Vector const& SelfPos;
+        const Vector& SelfPos;
         IObjRW* Leader;           // null without a leader
         PathfindManager* Probe;
         float HostileThreshold;   // -1 to 1
@@ -88,16 +88,16 @@ private:
 
     // The steps of UpdateAttackTargetOverride, in this order. True if the fight has moved too far
     // away.
-    bool EndCombatOnDrift(Vector const& selfPos);
+    bool EndCombatOnDrift(const Vector& selfPos);
     // See Personality::JobStruct::FieldTargetingMode.
-    bool IsInTargetableZoneTier(IObjInspect const* object);
+    bool IsInTargetableZoneTier(const IObjInspect* object);
     // Returns the attitude up to which a ship is a target.
-    float HostileAttitudeLimit(std::vector<AITarget>& targets, Vector const& selfPos);
+    float HostileAttitudeLimit(std::vector<AITarget>& targets, const Vector& selfPos);
     bool IsAggressionAboveThreshold();
     // Up to 16.
-    int GatherAttackCandidates(std::vector<AITarget>& targets, CandidateScan const& scan,
+    int GatherAttackCandidates(std::vector<AITarget>& targets, const CandidateScan& scan,
                                AITarget** slots);
-    bool IsAttackCandidate(AITarget* candidate, CandidateScan const& scan, bool skipContainmentTest);
+    bool IsAttackCandidate(AITarget* candidate, const CandidateScan& scan, bool skipContainmentTest);
     void EngageTarget(IObjInspect* selectedIface, int weaponFlags, bool followLeader,
                       IObjRW* leaderTarget);
     void FollowLeaderTarget(IObjRW* leaderTarget);

@@ -24,7 +24,7 @@ public:
     intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
     // shipArchID is the archetype of the scanned ship. The list is copied.
-    void SetCargo(EquipDescList const* cargo, unsigned shipArchID)
+    void SetCargo(const EquipDescList* cargo, unsigned shipArchID)
     {
         SetProperty(INV_SCANNER_PROP_SET_CARGO, reinterpret_cast<uintptr_t>(cargo), shipArchID);
     }
@@ -38,9 +38,9 @@ private:
     EquipDescList m_ScannedCargo;
 
 private:
-    CNNScanner(CNNScanner const&) = delete;
-    CNNScanner& operator=(CNNScanner const&) = delete;
+    CNNScanner(const CNNScanner&) = delete;
+    CNNScanner& operator=(const CNNScanner&) = delete;
 };
 
 // shipArchID is the archetype of the scanned ship. Does nothing when the scanner cannot open now.
-void OpenNNScanner(EquipDescList const* cargo, unsigned shipArchID);
+void OpenNNScanner(const EquipDescList* cargo, unsigned shipArchID);

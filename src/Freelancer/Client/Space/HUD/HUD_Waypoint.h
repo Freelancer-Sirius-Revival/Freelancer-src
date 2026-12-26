@@ -29,17 +29,17 @@ public:
 
     // Marks this position and targets it. user is true for a waypoint of the player. index and id
     // are those of its list.
-    void SetWaypoint(Vector const* pos, bool user, int index, int id);
+    void SetWaypoint(const Vector* pos, bool user, int index, int id);
     // False without a waypoint.
     bool GetWaypointEntry(bool* outUser, int* outIndex);
     // The active waypoint lies within 2 m on each axis.
-    bool IsWaypointAt(Vector const* pos) const;
+    bool IsWaypointAt(const Vector* pos) const;
     float GetScale() const;
     // Null without a waypoint.
     IObjRW* GetWaypointObject() const;
     bool IsActive() const;
 
-    BaseWatcher const& GetWaypoint() const { return m_Waypoint; }
+    const BaseWatcher& GetWaypoint() const { return m_Waypoint; }
     BaseWatcher& GetWaypoint() { return m_Waypoint; }
 
     // Null when there is none.
@@ -60,7 +60,7 @@ public:
     static void SelectPlayerWaypoint(int index);
 
 private:
-    bool UpdateActiveWaypoint(IObjRW const* player);
+    bool UpdateActiveWaypoint(const IObjRW* player);
     bool IsWaypointListed() const;
     void OnWaypointReached();
     void SpinWaypoint(float deltaSeconds);
@@ -76,6 +76,6 @@ private:
     bool m_Active;                  // the waypoint is targeted
 
 private:
-    CHUD_Waypoint(CHUD_Waypoint const&) = delete;
-    CHUD_Waypoint& operator=(CHUD_Waypoint const&) = delete;
+    CHUD_Waypoint(const CHUD_Waypoint&) = delete;
+    CHUD_Waypoint& operator=(const CHUD_Waypoint&) = delete;
 };

@@ -60,9 +60,9 @@ namespace
         MAPPED_FILE_OPEN_FAILED = -8,
     };
 
-    char const INCOMPLETE_TGA[] =
+    const char INCOMPLETE_TGA[] =
         "%s(%d) : *** ERROR: %s: the file ends before the picture does, or the picture has no size\n";
-    char const BIG_IMAGE_FAILED[] = "Failed to create a BigImage from an image source!\n";
+    const char BIG_IMAGE_FAILED[] = "Failed to create a BigImage from an image source!\n";
 
 
     // Settings of the texture stages 0 and 1, ending with a zero type.
@@ -71,7 +71,7 @@ namespace
         int Type;
         int Value;
     };
-    TextureStageSetting const IMAGE_STAGE0[] = {
+    const TextureStageSetting IMAGE_STAGE0[] = {
         {D3DTSS_COLOROP, D3DTOP_MODULATE},
         {D3DTSS_COLORARG1, D3DTA_TEXTURE},
         {D3DTSS_COLORARG2, D3DTA_DIFFUSE},
@@ -79,7 +79,7 @@ namespace
         {D3DTSS_ALPHAARG1, D3DTA_TEXTURE},
         {D3DTSS_ALPHAARG2, D3DTA_DIFFUSE},
         {0, 0}};
-    TextureStageSetting const IMAGE_STAGE1[] = {
+    const TextureStageSetting IMAGE_STAGE1[] = {
         {D3DTSS_COLOROP, D3DTOP_DISABLE},
         {D3DTSS_COLORARG1, D3DTA_TEXTURE},
         {D3DTSS_COLORARG2, D3DTA_CURRENT},
@@ -108,7 +108,7 @@ namespace
         }
 
         // Retail: 0x005658d0
-        MappedFileResult Open(char const* path, unsigned long findHandle)
+        MappedFileResult Open(const char* path, unsigned long findHandle)
         {
             FileSystemDesc desc;
             desc.Init(path, "FileSystem");
@@ -155,26 +155,26 @@ namespace
         IFileSystem* Fs;
 
     private:
-        ImageMappedFile(ImageMappedFile const&) = delete;
-        ImageMappedFile& operator=(ImageMappedFile const&) = delete;
+        ImageMappedFile(const ImageMappedFile&) = delete;
+        ImageMappedFile& operator=(const ImageMappedFile&) = delete;
     };
 
     // For a colour-mapped image the depth is that of a colour map entry.
     // Retail: 0x005657d0
-    bool TGAHasAlpha(unsigned char const* header)
+    bool TGAHasAlpha(const unsigned char* header)
     {
-        unsigned char const bits =
+        const unsigned char bits =
             ((header[TGA_IMAGE_TYPE] & TGA_IMAGE_TYPE_MASK) == TGA_COLOUR_MAPPED)
                 ? header[TGA_COLOUR_MAP_ENTRY_BITS]
                 : header[TGA_PIXEL_DEPTH];
-        int const alphaBits = (bits == 32) ? 8 : 0;
+        const int alphaBits = (bits == 32) ? 8 : 0;
         return alphaBits > 0;
     }
 
     // Retail: 0x00565800
-    int TGAPaletteEntries(unsigned char const* header)
+    int TGAPaletteEntries(const unsigned char* header)
     {
-        unsigned char const type = (unsigned char)(header[TGA_IMAGE_TYPE] & TGA_IMAGE_TYPE_MASK);
+        const unsigned char type = (unsigned char)(header[TGA_IMAGE_TYPE] & TGA_IMAGE_TYPE_MASK);
         if (type == TGA_COLOUR_MAPPED)
         {
             short length = 0;
@@ -188,7 +188,7 @@ namespace
         return 0;
     }
 
-    short TGAShort(unsigned char const* at)
+    short TGAShort(const unsigned char* at)
     {
         short value = 0;
         memcpy(&value, at, sizeof(value));
@@ -235,12 +235,12 @@ void CUIImage::Release()
 }
 
 // Retail: 0x00565430
-bool CUIImage::Load(char const* path)
+bool CUIImage::Load(const char* path)
 {
-    char const* const dot = strrchr(path, '.');
+    const char* const dot = strrchr(path, '.');
     if (dot != nullptr)
     {
-        char const* const extension = dot + 1;
+        const char* const extension = dot + 1;
         if (_stricmp(extension, "bmp") == 0)
             return LoadBmp(path);
     }
@@ -248,7 +248,7 @@ bool CUIImage::Load(char const* path)
 }
 
 // Retail: 0x005650f0
-bool CUIImage::LoadBmp(char const* path)
+bool CUIImage::LoadBmp(const char* path)
 {
     if (m_BigImage != nullptr)
         return true;
@@ -260,7 +260,7 @@ bool CUIImage::LoadBmp(char const* path)
     fullPath.append(path);
 
     bool result = false;
-    HBITMAP const bitmap = static_cast<HBITMAP>(
+    const HBITMAP bitmap = static_cast<HBITMAP>(
         LoadImageA(nullptr, fullPath.c_str(), IMAGE_BITMAP, 0, 0,
                    LR_LOADFROMFILE | LR_CREATEDIBSECTION));
     if (bitmap == nullptr)
@@ -270,8 +270,8 @@ bool CUIImage::LoadBmp(char const* path)
     memset(&dib, 0, sizeof(dib));
     if (GetObjectA(bitmap, sizeof(dib), &dib) == sizeof(dib))
     {
-        unsigned long const compression = dib.dsBmih.biCompression;
-        unsigned short const bitCount = dib.dsBmih.biBitCount;
+        const unsigned long compression = dib.dsBmih.biCompression;
+        const unsigned short bitCount = dib.dsBmih.biBitCount;
         if ((compression == BI_RGB || compression == BI_BITFIELDS) &&
             (bitCount == 16 || bitCount == 24 || bitCount == 32))
         {
@@ -321,7 +321,7 @@ bool CUIImage::LoadBmp(char const* path)
 }
 
 // Retail: 0x00565490
-bool CUIImage::LoadTGA(char const* path)
+bool CUIImage::LoadTGA(const char* path)
 {
     if (m_BigImage != nullptr)
         return true;
@@ -343,19 +343,19 @@ bool CUIImage::LoadTGA(char const* path)
     bool result = false;
     {
         ImageMappedFile mapped(subFs);
-        bool const opened = mapped.Open(path, NO_FILE_HANDLE) == MAPPED_FILE_OK;
-        unsigned long const fileSize = opened ? subFs->GetSize(mapped.Handle, nullptr) : 0;
+        const bool opened = mapped.Open(path, NO_FILE_HANDLE) == MAPPED_FILE_OK;
+        const unsigned long fileSize = opened ? subFs->GetSize(mapped.Handle, nullptr) : 0;
         if (opened && fileSize < TGA_HEADER_SIZE)
         {
             g_Fdump(FDUMP_ERROR, INCOMPLETE_TGA, __FILE__, __LINE__, path);
         }
         else if (opened)
         {
-            unsigned char const* const header =
-                static_cast<unsigned char const*>(mapped.View);
+            const unsigned char* const header =
+                static_cast<const unsigned char*>(mapped.View);
 
             unsigned long imageFormat = (unsigned long)PixelFormatFromD3D(0);
-            unsigned char const type =
+            const unsigned char type =
                 (unsigned char)(header[TGA_IMAGE_TYPE] & TGA_IMAGE_TYPE_MASK);
             if (type == TGA_COLOUR_MAPPED && header[TGA_COLOUR_MAP_TYPE] == TGA_HAS_COLOUR_MAP)
                 PixelFormatFind(&imageFormat, 8, 0, 0, 0, 0);
@@ -368,17 +368,17 @@ bool CUIImage::LoadTGA(char const* path)
             else
                 PixelFormatFind(&imageFormat, 0x18, 8, 8, 8, 0);
 
-            unsigned long const bpp = PixelFormatGetDesc((int)imageFormat)->Bpp;
+            const unsigned long bpp = PixelFormatGetDesc((int)imageFormat)->Bpp;
             if (bpp >= 0x20)
             {
-                long const width = (long)TGAShort(header + TGA_WIDTH);
-                long const height = (long)TGAShort(header + TGA_HEIGHT);
-                unsigned long const pitch =
+                const long width = (long)TGAShort(header + TGA_WIDTH);
+                const long height = (long)TGAShort(header + TGA_HEIGHT);
+                const unsigned long pitch =
                     ((bpp + 7) >> 3) * (unsigned long)width;
                 unsigned long targetFormat = 0;
                 PixelFormatFind(&targetFormat, 0x20, 8, 8, 8, 8);
 
-                unsigned char const* pixels = nullptr;
+                const unsigned char* pixels = nullptr;
                 if ((header[TGA_IMAGE_TYPE] & TGA_IMAGE_TYPE_MASK) == TGA_COLOUR_MAPPED)
                     pixels = header + header[TGA_ID_LENGTH] +
                              (TGA_PALETTE_ENTRY_BYTES * TGAPaletteEntries(header) + TGA_HEADER_SIZE);
@@ -399,7 +399,7 @@ bool CUIImage::LoadTGA(char const* path)
                 imageDesc.DrawTile = &ScreenQuadDrawBigImageTile;
 
                 Release();
-                unsigned long long const pixelBytes = (unsigned long long)pitch * height;
+                const unsigned long long pixelBytes = (unsigned long long)pitch * height;
                 if (width <= 0 || height <= 0 || (pixels - header) + pixelBytes > fileSize)
                 {
                     g_Fdump(FDUMP_ERROR, INCOMPLETE_TGA, __FILE__, __LINE__, path);
@@ -442,23 +442,23 @@ void CUIImage::Draw()
     Win3DSetOrtho2D();
 
     IRenderPipeline* pipeline = DALib::g_Pipeline;
-    SavedRenderState const cullMode(pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
-    SavedRenderState const depthFunc(pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
-    SavedRenderState const depthWrite(pipeline, D3DRS_ZWRITEENABLE, FALSE);
-    SavedRenderState const depthTest(pipeline, D3DRS_ZENABLE, FALSE);
-    SavedRenderState const srcBlend(pipeline, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-    SavedRenderState const destBlend(pipeline, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-    SavedRenderState const alphaBlend(pipeline, D3DRS_ALPHABLENDENABLE, TRUE);
+    const SavedRenderState cullMode(pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
+    const SavedRenderState depthFunc(pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
+    const SavedRenderState depthWrite(pipeline, D3DRS_ZWRITEENABLE, FALSE);
+    const SavedRenderState depthTest(pipeline, D3DRS_ZENABLE, FALSE);
+    const SavedRenderState srcBlend(pipeline, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    const SavedRenderState destBlend(pipeline, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    const SavedRenderState alphaBlend(pipeline, D3DRS_ALPHABLENDENABLE, TRUE);
 
-    for (TextureStageSetting const* setting = IMAGE_STAGE0; setting->Type != 0; ++setting)
+    for (const TextureStageSetting* setting = IMAGE_STAGE0; setting->Type != 0; ++setting)
         pipeline->SetTextureStageState(0, setting->Type, setting->Value);
-    for (TextureStageSetting const* setting = IMAGE_STAGE1; setting->Type != 0; ++setting)
+    for (const TextureStageSetting* setting = IMAGE_STAGE1; setting->Type != 0; ++setting)
         pipeline->SetTextureStageState(1, setting->Type, setting->Value);
 
     RECT dest;
     // Decomp-only widescreen: the picture keeps 4:3.
-    LONG const imageWidth = (LONG)(WidescreenEquivalentSurfaceWidth() + 0.5);
-    LONG const spare = (LONG)g_RenderSurfaceWidth - imageWidth;
+    const LONG imageWidth = (LONG)(WidescreenEquivalentSurfaceWidth() + 0.5);
+    const LONG spare = (LONG)g_RenderSurfaceWidth - imageWidth;
     if (s_ImageWidescreenAlign < 0)
         dest.left = 0;
     else if (s_ImageWidescreenAlign > 0)
@@ -468,7 +468,7 @@ void CUIImage::Draw()
     dest.top = (LONG)g_RenderSurfaceHeight;
     dest.right = dest.left + imageWidth;
     dest.bottom = 0;
-    float const color[3] = {1.0f, 1.0f, 1.0f};
+    const float color[3] = {1.0f, 1.0f, 1.0f};
     m_BigImage->SetAlpha(1.0f);
     m_BigImage->SetColor(color);
     m_BigImage->Draw(nullptr, &dest);

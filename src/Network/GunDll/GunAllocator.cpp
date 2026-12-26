@@ -89,7 +89,7 @@ void __stdcall CGunAllocator::Free(void* block)
 }
 
 // Retail: 0x1002f7f0
-SIZE_T __stdcall CGunAllocator::GetSize(void const* block) const
+SIZE_T __stdcall CGunAllocator::GetSize(const void* block) const
 {
     return HeapSize(m_Heap, 0, block);
 }

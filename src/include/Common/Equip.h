@@ -45,11 +45,11 @@ struct IObject
 };
 
 typedef IObject::ThrustEquipType ThrustEquipType;
-ThrustEquipType const THRUST_EQUIP_NORMAL = IObject::THRUST_EQUIP_NORMAL;
-ThrustEquipType const THRUST_EQUIP_ENGINE = IObject::THRUST_EQUIP_ENGINE;
-ThrustEquipType const THRUST_EQUIP_THRUSTER = IObject::THRUST_EQUIP_THRUSTER;
-ThrustEquipType const THRUST_EQUIP_TRADELANE = IObject::THRUST_EQUIP_TRADELANE;
-ThrustEquipType const THRUST_EQUIP_CRUISE = IObject::THRUST_EQUIP_CRUISE;
+const ThrustEquipType THRUST_EQUIP_NORMAL = IObject::THRUST_EQUIP_NORMAL;
+const ThrustEquipType THRUST_EQUIP_ENGINE = IObject::THRUST_EQUIP_ENGINE;
+const ThrustEquipType THRUST_EQUIP_THRUSTER = IObject::THRUST_EQUIP_THRUSTER;
+const ThrustEquipType THRUST_EQUIP_TRADELANE = IObject::THRUST_EQUIP_TRADELANE;
+const ThrustEquipType THRUST_EQUIP_CRUISE = IObject::THRUST_EQUIP_CRUISE;
 
 // The bay doors of a ship. Without a door animation the bay opens and closes at once.
 enum BayState
@@ -97,12 +97,12 @@ struct AnimScriptRef
         : Index(NO_ANIM_SCRIPT)
     {
     }
-    AnimScriptRef& operator=(AnimScriptRef const&) = delete;
+    AnimScriptRef& operator=(const AnimScriptRef&) = delete;
     ~AnimScriptRef();
 
     // Gets the animation from the script of the object's archetype. False if the script has none of
     // this name.
-    bool Open(CObject const& object, char const* animName);
+    bool Open(const CObject& object, const char* animName);
     // Plays from the present position. PLAY_FLAG_LOOP, PLAY_FLAG_REVERSE or 0. AnimDB advances it.
     void Play(unsigned flags) const;
     void Stop();
@@ -183,14 +183,14 @@ class COMMON_API CEquip
 {
 public:
     CEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
-           Archetype::CEquipmentArchetype const* arch, bool missionFlag);
+           const Archetype::CEquipmentArchetype* arch, bool missionFlag);
     virtual ~CEquip();
 
     static void* operator new(size_t size) noexcept;
     static void operator delete(void* block);
 
-    CEquip(CEquip const&) = delete;
-    CEquip& operator=(CEquip const&) = delete;
+    CEquip(const CEquip&) = delete;
+    CEquip& operator=(const CEquip&) = delete;
 
     virtual bool IsActive() const;
     virtual bool IsDestroyed() const;
@@ -219,14 +219,14 @@ public:
 
     unsigned GetType() const;
     unsigned short GetID() const;
-    Archetype::CEquipmentArchetype const* EquipArch() const;
+    const Archetype::CEquipmentArchetype* EquipArch() const;
     Archetype::CEquipmentArchetype* GetArch() const { return m_Arch; }
     CEqObj* GetOwner() const;
     // For log lines. The next call for any equipment overwrites the text.
-    char const* IdentifyEquipment() const;
+    const char* IdentifyEquipment() const;
     void ConnectServerEquip(INotify* notifyParam);
     void ConnectClientEquip(INotify* notifyParam);
-    void NotifyDisconnecting(INotify const* notifyParam);
+    void NotifyDisconnecting(const INotify* notifyParam);
     void Notify(INotify::Event code, void* param);
 
 protected:
@@ -250,13 +250,13 @@ class COMMON_API CInternalEquip : public CEquip
 {
 public:
     CInternalEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
-                   Archetype::CEquipmentArchetype const* arch, bool missionFlag);
+                   const Archetype::CEquipmentArchetype* arch, bool missionFlag);
     virtual ~CInternalEquip();
 
     virtual bool GetEquipDesc(EquipDesc& desc) const override;
 
     static CInternalEquip* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CInternalEquip const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static const CInternalEquip* __cdecl Cast(const CEquip* equip);  // retail: cast
 };
 
 // Equipment on a hardpoint of its owner.
@@ -264,7 +264,7 @@ class COMMON_API CExternalEquip : public CEquip
 {
 public:
     CExternalEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
-                   Archetype::CEquipmentArchetype const* arch, bool missionFlag);
+                   const Archetype::CEquipmentArchetype* arch, bool missionFlag);
     virtual ~CExternalEquip();
 
     virtual bool GetEquipDesc(EquipDesc& desc) const override;
@@ -274,7 +274,7 @@ public:
     virtual bool GetConnectionPosition(Vector* outPos, Matrix* outMatrix) const override;
     // Finds the hardpoint on the owner. False if it does not exist.
     virtual bool IsConnected() const;
-    virtual bool Connect(char const* hpName);
+    virtual bool Connect(const char* hpName);
     virtual CacheString GetParentHPName() const;
     virtual long GetParentConnector(bool search) const;
     // The hardpoint in the space of the part that carries it.
@@ -285,7 +285,7 @@ public:
     // it is not connected.
     virtual bool GetCenterOfMass(Vector& out) const;
     static CExternalEquip* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CExternalEquip const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static const CExternalEquip* __cdecl Cast(const CEquip* equip);  // retail: cast
 
 protected:
     virtual void Disconnect();
@@ -306,8 +306,8 @@ public:
     virtual long GetRootIndex() const = 0;
     virtual CObject* GetPhysicsOwner() const = 0;
     virtual void EnableCollisions(bool enable) = 0;
-    virtual bool Connect(CAttachedEquip const* equip) = 0;
-    virtual CObject* Disconnect(CAttachedEquip const* equip, bool makeDebris) = 0;
+    virtual bool Connect(const CAttachedEquip* equip) = 0;
+    virtual CObject* Disconnect(const CAttachedEquip* equip, bool makeDebris) = 0;
 };
 
 class COMMON_API CNonPhysAttachment : public CAttachmentObj
@@ -319,8 +319,8 @@ public:
     virtual long GetRootIndex() const;
     virtual CObject* GetPhysicsOwner() const;
     virtual void EnableCollisions(bool enable);
-    virtual bool Connect(CAttachedEquip const* equip);
-    virtual CObject* Disconnect(CAttachedEquip const* equip, bool makeDebris);
+    virtual bool Connect(const CAttachedEquip* equip);
+    virtual CObject* Disconnect(const CAttachedEquip* equip, bool makeDebris);
 
 private:
     long m_EngineInstanceID;
@@ -339,8 +339,8 @@ public:
     virtual long GetRootIndex() const;
     virtual CObject* GetPhysicsOwner() const;
     virtual void EnableCollisions(bool enable);
-    virtual bool Connect(CAttachedEquip const* equip);
-    virtual CObject* Disconnect(CAttachedEquip const* equip, bool makeDebris);
+    virtual bool Connect(const CAttachedEquip* equip);
+    virtual CObject* Disconnect(const CAttachedEquip* equip, bool makeDebris);
 
 private:
     CObject* m_EquipObject;
@@ -353,14 +353,14 @@ class COMMON_API CAttachedEquip : public CExternalEquip
 {
 public:
     CAttachedEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
-                   Archetype::CEquipmentArchetype const* arch, bool missionFlag);
+                   const Archetype::CEquipmentArchetype* arch, bool missionFlag);
     virtual ~CAttachedEquip();
 
     virtual bool Update(float dt, unsigned flags) override;
     virtual float GetHitPoints() const override;
     virtual void SetHitPoints(float hit) override;
     virtual bool IsConnected() const override;
-    virtual bool Connect(char const* hpName) override;
+    virtual bool Connect(const char* hpName) override;
     virtual bool GetVelocity(Vector& out) const override;
     // The centre of the bounding sphere in world space. False while it is not connected.
     virtual bool GetCenterOfMass(Vector& out) const override;
@@ -373,9 +373,9 @@ public:
     CObject* GetPhysicsOwner() const;
     // The caller takes over the reference.
     CObject* RetrieveDebrisObject();
-    Archetype::CAttachedEquipmentArchetype const* AttachedEquipArch() const;
+    const Archetype::CAttachedEquipmentArchetype* AttachedEquipArch() const;
     static CAttachedEquip* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CAttachedEquip const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static const CAttachedEquip* __cdecl Cast(const CEquip* equip);  // retail: cast
 
 protected:
     virtual void Disconnect() override;
@@ -404,7 +404,7 @@ private:
 class COMMON_API CECargo : public CInternalEquip
 {
 public:
-    CECargo(CEqObj* ownerObj, unsigned short equipID, Archetype::CEquipmentArchetype const* arch,
+    CECargo(CEqObj* ownerObj, unsigned short equipID, const Archetype::CEquipmentArchetype* arch,
             bool missionFlag);
     virtual ~CECargo();
 
@@ -414,9 +414,9 @@ public:
     virtual void SetHitPoints(float hit) override;
     virtual bool GetEquipDesc(EquipDesc& desc) const override;
     virtual unsigned GetType() const;
-    virtual void Init(float healthFrac, unsigned stackCount, CacheString const& hardpoint);
+    virtual void Init(float healthFrac, unsigned stackCount, const CacheString& hardpoint);
 
-    CECargoPod const* GetContainer() const;
+    const CECargoPod* GetContainer() const;
 
     void AddToStack(unsigned amount, float healthFrac);
     // Also sets the hit points to the maximum.
@@ -425,7 +425,7 @@ public:
     unsigned GetCount() const;
     void SetCount(unsigned count);
     static CECargo* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CECargo const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static const CECargo* __cdecl Cast(const CEquip* equip);  // retail: cast
 
     CECargoPod* GetCargoPod() const { return m_CargoPod; }
     void SetCargoPod(CECargoPod* pod) { m_CargoPod = pod; }
@@ -473,22 +473,22 @@ public:
     int CleanUp();
     int Size() const;
     bool HasDecayingCargo() const;
-    CEquip const* FindFirst(unsigned typeMask) const;
+    const CEquip* FindFirst(unsigned typeMask) const;
     CEquip* FindFirst(unsigned typeMask);
     CEquip* Traverse(EquipTraverser& walk);
-    CEquip const* Traverse(EquipTraverser& walk) const;
+    const CEquip* Traverse(EquipTraverser& walk) const;
     // The same items in the reverse order.
     CEquip* ReverseTraverse(EquipTraverser& walk);
-    CEquip const* ReverseTraverse(EquipTraverser& walk) const;
+    const CEquip* ReverseTraverse(EquipTraverser& walk) const;
     CEquip* FindByID(unsigned short equipID);
-    CEquip const* FindByID(unsigned short equipID) const;
-    CExternalEquip* FindByHardpoint(CacheString const& hardpoint);
-    CExternalEquip const* FindByHardpoint(CacheString const& hardpoint) const;
+    const CEquip* FindByID(unsigned short equipID) const;
+    CExternalEquip* FindByHardpoint(const CacheString& hardpoint);
+    const CExternalEquip* FindByHardpoint(const CacheString& hardpoint) const;
     // The id of the attached equipment that instance belongs to, or SUBOBJ_ID_NONE.
     unsigned short InstToSubObjID(long instance) const;
     // True if other and the equipment have the same ids and archetypes and nearly the same health.
     // Other hardpoints are allowed.
-    bool VerifyListSync(EquipDescList const& other) const;
+    bool VerifyListSync(const EquipDescList& other) const;
 
 private:
     int CleanUp(std::list<CEquip*>& list);

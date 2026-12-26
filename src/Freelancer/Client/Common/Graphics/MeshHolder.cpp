@@ -61,7 +61,7 @@ CMeshHolder::~CMeshHolder()
 
 void CClientMeshHolder::AnalyzeBoundInstance()
 {
-    long const inst = EngineInstance;
+    const long inst = EngineInstance;
     CompoundInstanceAnalyze(inst, MeshAnalyzeSetUserData, &m_InstanceColor);
 }
 
@@ -116,7 +116,7 @@ void CClientMeshHolder::ReleaseWithAnim()
 
 // Returns the result of the mesh load even when no instance could be created.
 // Retail: 0x00420dd0
-bool CMeshHolder::Load(char const* path, char const* auxPath)
+bool CMeshHolder::Load(const char* path, const char* auxPath)
 {
     bool ok = false;
 
@@ -158,7 +158,7 @@ bool CMeshHolder::Load(char const* path, char const* auxPath)
 }
 
 // Retail: 0x00420f30
-void CMeshHolder::SetMaterials(char const* path, char const* auxPath)
+void CMeshHolder::SetMaterials(const char* path, const char* auxPath)
 {
     if (path != nullptr)
         m_MaterialEntry = Archetype::ResolveMaterialEntry(path, true, DEFAULT_TEXTURE_SIZE_LIMIT);
@@ -193,7 +193,7 @@ float CMeshHolder::GetBoundingSphere(Vector* outCenter) const
     float radius = 0.0f;
     DALib::g_Engine->GetInstanceExtent(EngineInstance, INSTANCE_EXTENT_SUBTREE, &radius, outCenter);
     const Transform* const instanceXform = DALib::g_Engine->GetInstanceTransform(EngineInstance);
-    Vector const world = TransformPoint(*instanceXform, *outCenter);
+    const Vector world = TransformPoint(*instanceXform, *outCenter);
     *outCenter = world;
     return radius;
 }
@@ -211,7 +211,7 @@ void CMeshHolder::Render(ICamera* camera, unsigned long flags)
 }
 
 // Retail: 0x00420fd0
-void CMeshHolder::SetPosition(Vector const* position)
+void CMeshHolder::SetPosition(const Vector* position)
 {
     DALib::g_Engine->SetInstancePosition(EngineInstance, position);
 }
@@ -229,7 +229,7 @@ const Matrix* CMeshHolder::GetOrientation() const
 }
 
 // Retail: 0x00421010
-void CMeshHolder::SetOrientation(Matrix const* orientation)
+void CMeshHolder::SetOrientation(const Matrix* orientation)
 {
     DALib::g_Engine->SetInstanceOrientation(EngineInstance, orientation);
 }
@@ -241,7 +241,7 @@ void CMeshHolder::Update()
 }
 
 // Retail: 0x004a1af0
-void CClientMeshHolder::SetColor(ColorRGBA8 const& colour)
+void CClientMeshHolder::SetColor(const ColorRGBA8& colour)
 {
     m_InstanceColor.Ambient.r = colour.r / 255.0f;
     m_InstanceColor.Ambient.g = colour.g / 255.0f;
@@ -250,7 +250,7 @@ void CClientMeshHolder::SetColor(ColorRGBA8 const& colour)
 }
 
 // Retail: 0x0059ec80
-bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPath,
+bool CClientMeshHolder::LoadFromPath(const char* relPath, const char* materialPath,
                                      bool registerCache)
 {
     NameKey name = MakeNameKey(relPath);
@@ -285,14 +285,14 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
         }
     }
 
-    bool const result = HasInstance();
+    const bool result = HasInstance();
     if (fsOut != nullptr)
         fsOut->Release();
     return result;
 }
 
 // Retail: 0x0059e980
-bool Win3DModelCachePreload(char const* path, char const* auxPath)
+bool Win3DModelCachePreload(const char* path, const char* auxPath)
 {
     NameKey name = MakeNameKey(path);
     const ArchetypeIndex found = DALib::g_Engine->FindArchetype(&name);

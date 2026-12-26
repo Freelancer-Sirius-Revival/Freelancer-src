@@ -16,16 +16,16 @@ public:
     CTextWin();
     ~CTextWin() override;
 
-    bool HitTest(Vector const* ray) override;
+    bool HitTest(const Vector* ray) override;
     bool Create(CWin3D* newParent, void* data) override;
     void Destroy() override;
     void Draw() override;
 
-    virtual void SetText(wchar_t const* newText);
+    virtual void SetText(const wchar_t* newText);
 
     void InitTextDefaults();
 
-    void SetFont(char const* fontName, float scale);
+    void SetFont(const char* fontName, float scale);
 
     void SetEnabled(bool value) { m_Enabled = value; }
     void SetHorizontalAlign(FontAlign value) { m_HorizontalAlign = value; }
@@ -49,8 +49,8 @@ protected:
     FontAlign m_HorizontalAlign;
 
 private:
-    CTextWin(CTextWin const&) = delete;
-    CTextWin& operator=(CTextWin const&) = delete;
+    CTextWin(const CTextWin&) = delete;
+    CTextWin& operator=(const CTextWin&) = delete;
 };
 
 // World units at depth z to pixels.
@@ -58,4 +58,4 @@ void TextWinProjectExtent(float width, float height, float z, float* outWidth,
                           float* outHeight);
 
 // World to pixels, {0, 0} for a point behind the camera.
-void TextWinProjectPoint(Vector const* world, float* outX, float* outY);
+void TextWinProjectPoint(const Vector* world, float* outX, float* outY);

@@ -15,7 +15,7 @@
 #include "Server/Pub.h"
 
 // Retail: 0x06f571a0
-CContentShipBase::CContentShipBase(ContentShipParams const* params)
+CContentShipBase::CContentShipBase(const ContentShipParams* params)
     : CContentSpaceObj(params)
     , m_ClassIDs(params->ClassIDs)
     , m_ShipArchID(params->ShipArchID)
@@ -108,7 +108,7 @@ void CContentShipBase::GetTopDamagers(unsigned int* outTopPlayer, unsigned int* 
     unsigned int topPlayer = 0;
     float maxAny = 0.0f;
     float maxPlayer = 0.0f;
-    for (auto const& [attackerID, damage] : m_Damage)
+    for (const auto& [attackerID, damage] : m_Damage)
     {
         if (FindContentPlayerStateByShip(attackerID) != nullptr && damage >= maxPlayer)
         {
@@ -139,7 +139,7 @@ bool CContentShipBase::HasClassID(unsigned int classID) const
 // Retail: 0x06f575d0
 bool CContentShipBase::IsInShipClass(unsigned int shipClassID) const
 {
-    std::vector<unsigned int> const* members = FindShipClass(shipClassID);
+    const std::vector<unsigned int>* members = FindShipClass(shipClassID);
     if (members == nullptr)
         return false;
     for (unsigned int member : *members)
@@ -206,7 +206,7 @@ void CContentShipBase::AddDirective(CObjListDirective* directive)
 }
 
 // Retail: 0x06f57840
-void CContentShipBase::SetDirectives(MissionDirectiveList const* newList, int priority)
+void CContentShipBase::SetDirectives(const MissionDirectiveList* newList, int priority)
 {
     m_Priority = priority;
     pub::AI::CDirectiveCancelOp op;
@@ -230,7 +230,7 @@ void CContentShipBase::AdvanceDirective()
     if (m_CurrentDirective == m_Directives.end())
         return;
 
-    RefHandle<CObjListDirective> const next = *m_CurrentDirective;
+    const RefHandle<CObjListDirective> next = *m_CurrentDirective;
     m_ActiveDirective = next;
     if (!next->Execute(this))
         AdvanceDirective();
@@ -246,7 +246,7 @@ void CContentShipBase::RestartDirectives()
 // A first Dock directive gets the docking target of this ship, also in the list of the leader,
 // which shares the object.
 // Retail: 0x06f579c0
-void CContentShipBase::FollowDirectivesOf(CContentShipBase const* leader)
+void CContentShipBase::FollowDirectivesOf(const CContentShipBase* leader)
 {
     pub::AI::CDirectiveCancelOp op;
     pub::AI::SubmitDirective(SpaceObjID, &op);

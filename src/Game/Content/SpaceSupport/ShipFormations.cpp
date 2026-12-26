@@ -32,8 +32,8 @@ void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsign
     if (formationID == NO_FORMATION_ID)
         return;
 
-    std::map<unsigned int, CSystemInfo> const* systems = GetSystemInfos();
-    for (auto const& [systemID, system] : *systems)
+    const std::map<unsigned int, CSystemInfo>* systems = GetSystemInfos();
+    for (const auto& [systemID, system] : *systems)
     {
         for (CContentNpcShip* ship : system.GetSpaceObjs())
         {
@@ -42,8 +42,8 @@ void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsign
         }
     }
 
-    std::map<unsigned int, std::unique_ptr<CContentPlayerState>> const& players = GetContentPlayerStates();
-    for (auto const& [playerID, player] : players)
+    const std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players = GetContentPlayerStates();
+    for (const auto& [playerID, player] : players)
     {
         CContentShipBase* ship = player->GetShipObject();
         if (ship != nullptr && ship->GetFormationID() == formationID)
@@ -60,8 +60,8 @@ void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsign
 // Retail: 0x06f67660
 CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID)
 {
-    std::map<unsigned int, CSystemInfo> const* systems = GetSystemInfos();
-    for (auto const& [systemID, system] : *systems)
+    const std::map<unsigned int, CSystemInfo>* systems = GetSystemInfos();
+    for (const auto& [systemID, system] : *systems)
     {
         for (CContentNpcShip* ship : system.GetSpaceObjs())
         {
@@ -69,8 +69,8 @@ CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID)
                 return ship;
         }
 
-        std::map<unsigned int, std::unique_ptr<CContentPlayerState>> const& players = GetContentPlayerStates();
-        for (auto const& [playerID, player] : players)
+        const std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players = GetContentPlayerStates();
+        for (const auto& [playerID, player] : players)
         {
             CContentShipBase* ship = player->GetShipObject();
             if (ship != nullptr && ship->GetFormationID() == formationID &&
@@ -83,7 +83,7 @@ CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID)
 
 // A follower whose leader does not exist gets no orders.
 // Retail: 0x06f671a0
-void __cdecl ResetFormationState(CContentShipBase const* ship)
+void __cdecl ResetFormationState(const CContentShipBase* ship)
 {
     unsigned int formationID = ship->GetFormationID();
     Vector offset = {0.0f, 0.0f, 0.0f};
@@ -96,7 +96,7 @@ void __cdecl ResetFormationState(CContentShipBase const* ship)
     pub::AI::CSetPersonalityParams params;
     if (ship->IsFormationWingman())
     {
-        CContentShipBase const* leader = FindFormationLeader(formationID);
+        const CContentShipBase* leader = FindFormationLeader(formationID);
         if (leader == nullptr)
             return;
         params.StateGraphID = pub::StateGraph::GetStateGraph(
@@ -124,7 +124,7 @@ void __cdecl RemoveFromFormation(CContentShipBase* ship)
         CollectFormationMembers(&members, formationID);
         for (int index = 0; index < (int)members.size(); ++index)
         {
-            CContentShipBase const* member = members[index];
+            const CContentShipBase* member = members[index];
             unsigned int memberID = member->SpaceObjID;
             CContentShipBase* live = member->GetSystem()->FindShip(memberID);
             if (live != nullptr && live->GetFormationID() != NO_FORMATION_ID)
@@ -144,7 +144,7 @@ void __cdecl RemoveFromFormation(CContentShipBase* ship)
 }
 
 // Retail: 0x06f66dc0
-void __cdecl ReleaseFormationMembers(CContentShipBase const* ship, std::list<CContentShipBase*>* ships)
+void __cdecl ReleaseFormationMembers(const CContentShipBase* ship, std::list<CContentShipBase*>* ships)
 {
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, ship->GetFormationID());
@@ -154,7 +154,7 @@ void __cdecl ReleaseFormationMembers(CContentShipBase const* ship, std::list<CCo
         unsigned int memberID = member->SpaceObjID;
         if (memberID == ship->SpaceObjID)
             continue;
-        CContentPlayerState const* player = FindContentPlayerStateByShip(memberID);
+        const CContentPlayerState* player = FindContentPlayerStateByShip(memberID);
         if (player != nullptr && player->GetShipObject() != nullptr)
             ships->push_back(player->GetShipObject());
         RemoveFromFormation(member);
@@ -171,7 +171,7 @@ void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* forma
     if (ships->empty() || formation == nullptr)
         return;
 
-    CContentShipBase const* first = ships->front();
+    const CContentShipBase* first = ships->front();
     if (first->GetFormationID() != NO_FORMATION_ID && first->IsNpcShip())
         ReleaseFormationMembers(first, ships);
 
@@ -214,7 +214,7 @@ void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* forma
 // System 0 means that the ship leaves its system.
 // Retail: 0x06f67740
 void __cdecl RelocateShip(unsigned int shipID, unsigned int systemID,
-                          Vector const& position, Matrix const& orientation)
+                          const Vector& position, const Matrix& orientation)
 {
     pub::SpaceObj::Relocate(shipID, systemID, position, orientation);
     if (systemID == 0)
@@ -227,15 +227,15 @@ float __cdecl SetObjectAttitude(unsigned int objA, unsigned int objB, float lo, 
 {
     float result = NO_ATTITUDE;
     int repA;
-    int const resultA = pub::SpaceObj::GetRep(objA, repA);
+    const int resultA = pub::SpaceObj::GetRep(objA, repA);
     int repB;
-    int const resultB = pub::SpaceObj::GetRep(objB, repB);
+    const int resultB = pub::SpaceObj::GetRep(objB, repB);
     if (resultA != 0 || resultB != 0)
         return result;
     result = lo;
     if (lo != hi)
     {
-        double const random = (double)rand() * (1.0 / 32768.0);
+        const double random = (double)rand() * (1.0 / 32768.0);
         result = (float)(random * ((double)hi - lo) + lo);
     }
     pub::Reputation::SetAttitude(repA, repB, result);
@@ -245,9 +245,9 @@ float __cdecl SetObjectAttitude(unsigned int objA, unsigned int objB, float lo, 
 // Helpers local to this file.
 namespace
 {
-    bool IsSlotTaken(std::vector<CContentShipBase*> const& members, int slot)
+    bool IsSlotTaken(const std::vector<CContentShipBase*>& members, int slot)
     {
-        for (CContentShipBase const* member : members)
+        for (const CContentShipBase* member : members)
         {
             if (member->GetFormationSlot() == (unsigned int)slot)
                 return true;
@@ -267,7 +267,7 @@ namespace
     }
 
     // False for a player whose leader docks at a locked gate, a docking ring or a station.
-    bool CanFollowToDockTarget(CContentPlayerState const* player, CContentShipBase const* leader)
+    bool CanFollowToDockTarget(const CContentPlayerState* player, const CContentShipBase* leader)
     {
         unsigned int dockTargetID = 0;
         int dockIndex = 0;
@@ -284,17 +284,17 @@ namespace
     FormationRtype JoinFormation(CContentShipBase* ship, CContentShipBase* leader,
                                  Formation* newFormation)
     {
-        unsigned int const shipFormation = ship->GetFormationID();
-        unsigned int const formationID = EnsureFormation(leader, newFormation);
+        const unsigned int shipFormation = ship->GetFormationID();
+        const unsigned int formationID = EnsureFormation(leader, newFormation);
         if (shipFormation == formationID)
             return FORMATION_RTYPE_SELF;
 
         std::vector<CContentShipBase*> members;
         CollectFormationMembers(&members, formationID);
-        CContentShipBase const* const first = members.front();
+        const CContentShipBase* const first = members.front();
         if (first->IsFormationWingman())
             return FORMATION_RTYPE_REFUSED;
-        CContentPlayerState const* const player = FindContentPlayerStateByShip(ship->SpaceObjID);
+        const CContentPlayerState* const player = FindContentPlayerStateByShip(ship->SpaceObjID);
         if (!CanFollowToDockTarget(player, first))
             return FORMATION_RTYPE_DOCK_TARGET_LOCKED;
 
@@ -314,16 +314,16 @@ namespace
     FormationRtype JoinPlayerFormation(CContentShipBase* ship, CContentShipBase* leader,
                                        Formation* formation)
     {
-        CContentPlayerState const* const shipPlayer = FindContentPlayerStateByShip(ship->SpaceObjID);
-        CContentPlayerState const* const leaderPlayer = FindContentPlayerStateByShip(leader->SpaceObjID);
+        const CContentPlayerState* const shipPlayer = FindContentPlayerStateByShip(ship->SpaceObjID);
+        const CContentPlayerState* const leaderPlayer = FindContentPlayerStateByShip(leader->SpaceObjID);
         if (shipPlayer != nullptr && leaderPlayer != nullptr &&
             !shipPlayer->IsGroupMember(leaderPlayer->GetPlayerID()))
             return FORMATION_RTYPE_REFUSED;
-        CContentShipBase const* const shipLeader = ship->GetFormationLeader();
+        const CContentShipBase* const shipLeader = ship->GetFormationLeader();
         if (shipLeader != nullptr && shipLeader == leader->GetFormationLeader())
             return FORMATION_RTYPE_SELF;
 
-        unsigned int const formationID = EnsureFormation(leader, formation);
+        const unsigned int formationID = EnsureFormation(leader, formation);
         std::vector<CContentShipBase*> joining;
         if (shipLeader == ship && ship->GetFormationID() != NO_FORMATION_ID)
         {
@@ -348,7 +348,7 @@ namespace
 
         std::vector<CContentShipBase*> members;
         CollectFormationMembers(&members, formationID);
-        int const slotCount = (int)formation->Slots.size();
+        const int slotCount = (int)formation->Slots.size();
         for (CContentShipBase* joiningShip : joining)
         {
             int slot = 0;
@@ -386,7 +386,7 @@ FormationRtype __cdecl HandleFormationRequest(unsigned int shipID,
     if (multiplayerFreighter == nullptr || freighterBasic == nullptr)
         return FORMATION_RTYPE_REFUSED;
 
-    bool const hasPlayer = FindContentPlayerStateByShip(shipID) != nullptr ||
+    const bool hasPlayer = FindContentPlayerStateByShip(shipID) != nullptr ||
                            FindContentPlayerStateByShip(leaderID) != nullptr;
     if (hasPlayer && !pub::SinglePlayer())
         return JoinPlayerFormation(ship, leader, multiplayerFreighter);
@@ -394,15 +394,15 @@ FormationRtype __cdecl HandleFormationRequest(unsigned int shipID,
 }
 
 // Retail: 0x06f67440
-int __cdecl CountNpcShipsNear(CSystemInfo const* system, SpaceObjPlacement const* placement,
+int __cdecl CountNpcShipsNear(const CSystemInfo* system, const SpaceObjPlacement* placement,
                               float radius, float coneRange,
-                              unsigned int const* classID)
+                              const unsigned int* classID)
 {
     // Ahead of the placement.
     constexpr double CONE_HALF_ANGLE_RADIANS = 0.6108652334660292;
     float radiusSquare = (float)((double)radius * radius);
     int count = 0;
-    for (CContentNpcShip const* ship : system->GetSpaceObjs())
+    for (const CContentNpcShip* ship : system->GetSpaceObjs())
     {
         if (ship->IsExcludedFromShipCount())
             continue;
@@ -416,7 +416,7 @@ int __cdecl CountNpcShipsNear(CSystemInfo const* system, SpaceObjPlacement const
         {
             if (coneRange <= 0.0f)
                 continue;
-            Vector const v = position - placement->Position;
+            const Vector v = position - placement->Position;
             float vx = v.x;
             float vy = v.y;
             float vz = v.z;
@@ -449,7 +449,7 @@ int __cdecl CountNpcShipsNear(CSystemInfo const* system, SpaceObjPlacement const
 
 // Retail: 0x06f66c80
 void __cdecl PlaceFormationBlocks(std::list<ContentNpcShipParams>* blocks, Formation* formation,
-                                  Transform const& placement)
+                                  const Transform& placement)
 {
     unsigned int formationID = AllocateFormationID();
     int slot = 0;

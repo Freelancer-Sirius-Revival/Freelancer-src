@@ -126,7 +126,7 @@ CNNTextControl::~CNNTextControl()
 }
 
 // Retail: 0x0058a110
-void CNNTextControl::Init(char const* styleName, Vector const* position, char const* hardpoint,
+void CNNTextControl::Init(const char* styleName, const Vector* position, const char* hardpoint,
                          float width, float height, unsigned ids,
                          int justification,
                          int textToolTipIDs, bool topLeftAnchor)
@@ -216,14 +216,14 @@ bool CNNTextControl::Create(CWin3D* newParent, void* data)
 }
 
 // Retail: 0x0058a230
-bool CNNTextControl::HitTest(Vector const* ray)
+bool CNNTextControl::HitTest(const Vector* ray)
 {
     if (m_TextToolTipIDs == 0 && !m_Clickable)
         return false;
 
-    float const halfWidth = m_Width * 0.5f;
-    float const halfHeight = m_Height * 0.5f;
-    Vector const halfExtents = {halfWidth, halfHeight, 0.0f};
+    const float halfWidth = m_Width * 0.5f;
+    const float halfHeight = m_Height * 0.5f;
+    const Vector halfExtents = {halfWidth, halfHeight, 0.0f};
     Transform xform;
     MatrixSetIdentity(xform.rotation);
     // Offset is the upper left corner of the text.
@@ -251,7 +251,7 @@ bool CNNTextControl::HitTest(Vector const* ray)
 
 // A release sends the click even when the mouse has left the text.
 // Retail: 0x0058ad90
-bool CNNTextControl::MouseEvent(Win3DMouseEvent const* event)
+bool CNNTextControl::MouseEvent(const Win3DMouseEvent* event)
 {
     if (!m_Clickable)
         return false;
@@ -280,7 +280,7 @@ bool CNNTextControl::MouseEvent(Win3DMouseEvent const* event)
 }
 
 // Retail: 0x0058af70
-void CNNTextControl::SetOrientation(Matrix const* newOrientation)
+void CNNTextControl::SetOrientation(const Matrix* newOrientation)
 {
     m_Attached = true;
     Matrix attach;
@@ -304,7 +304,7 @@ void CNNTextControl::Update()
 {
     CWin3D::Update();
 
-    bool const hasChildren = m_FontString->HasChildSlots();
+    const bool hasChildren = m_FontString->HasChildSlots();
     if (m_Typewriter && hasChildren && HasFlag(WIN3D_VISIBLE) && !ShouldSkipLocalServerTick())
     {
         AdvanceTypewriter();
@@ -337,7 +337,7 @@ void CNNTextControl::AdvanceTypewriter()
         }
     }
     m_TypeElapsed = (float)(m_TypeElapsed + GetClientFrameTimeCapped());
-    int const length = (int)m_PendingText.length();
+    const int length = (int)m_PendingText.length();
     while (m_TypeElapsed > m_TypeInterval)
     {
         m_TypeElapsed = m_TypeElapsed - m_TypeInterval;
@@ -387,7 +387,7 @@ void CNNTextControl::StoreTextIDs(unsigned ids)
     if (ids != 0)
     {
         wchar_t buffer[0x1000];
-        unsigned const count = GetIDsStringWWithRawFallback(ids, buffer, _countof(buffer));
+        const unsigned count = GetIDsStringWWithRawFallback(ids, buffer, _countof(buffer));
         std::wstring temp;
         if (count == 0)
             temp.assign(L"IDS?");
@@ -400,14 +400,14 @@ void CNNTextControl::StoreTextIDs(unsigned ids)
 }
 
 // Retail: 0x0058a530
-void CNNTextControl::StoreText(wchar_t const* text)
+void CNNTextControl::StoreText(const wchar_t* text)
 {
     m_FontString->SetScale(m_Width, OffsetPosition().z);
     m_FontString->SetText(text);
 }
 
 // Retail: 0x0058a580
-void CNNTextControl::SetNumberText(char const* format)
+void CNNTextControl::SetNumberText(const char* format)
 {
     m_FontString->SetScale(m_Width, OffsetPosition().z);
     m_FontString->SetNumberText(format);
@@ -420,7 +420,7 @@ void CNNTextControl::SetFont(IFont* font)
 }
 
 // Retail: 0x0058a790
-void CNNTextControl::SetFontByName(char const* styleName)
+void CNNTextControl::SetFontByName(const char* styleName)
 {
     IFont* const font = FindMenuFontImp(styleName);
     if (font == nullptr)
@@ -444,7 +444,7 @@ void CNNTextControl::SetCachedDraw(bool cached, bool invalidate)
 }
 
 // Retail: 0x0058ae70
-void CNNTextControl::SetPosition(Vector const* newPosition)
+void CNNTextControl::SetPosition(const Vector* newPosition)
 {
     // Moves the anchor from the middle to the upper left corner.
     m_Attached = true;
@@ -456,7 +456,7 @@ void CNNTextControl::SetPosition(Vector const* newPosition)
         attach.y += m_Height * 0.5f;
     }
 
-    Vector const placed = *newPosition + attach;
+    const Vector placed = *newPosition + attach;
     CWinControl::SetPosition(&placed); // the position is final here
     if (m_Width > 0.0f)
         m_FontString->SetScale(m_Width, OffsetPosition().z);
@@ -467,7 +467,7 @@ void CNNTextControl::Draw()
 {
     // Decomp-only: some owners draw their children without the loop of Win3D, so the shift is set
     // here.
-    WidescreenHUDShiftScope const widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
+    const WidescreenHUDShiftScope widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
     if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_NEURONET) == 0)
@@ -480,7 +480,7 @@ void CNNTextControl::Draw()
     if (m_Typewriter)
         ShowTypedText();
 
-    Vector const world = OffsetPosition();
+    const Vector world = OffsetPosition();
     m_FontString->SetScale(m_Width, world.z);
     if (m_FontString->ChildCount() == 0)
         return;
@@ -514,7 +514,7 @@ void CNNTextControl::Draw()
             m_CachedPlacementValid = true;
             TextWinProjectPoint(&world, &m_CachedX, &m_CachedY);
             int extent[2] = {0, 0};
-            int const* const textExtent = m_FontString->GetExtent(extent);
+            const int* const textExtent = m_FontString->GetExtent(extent);
             m_CachedX += (screenWidth - textExtent[0]) * 0.5f;
             m_CachedSurfaceWidth = g_RenderSurfaceWidth;
         }
@@ -544,7 +544,7 @@ void CNNTextControl::ShowTypedText()
         m_Typewriter = false;
         EndTyping();
     }
-    std::wstring const typed = m_PendingText.substr(0, (size_t)m_TypedCount);
+    const std::wstring typed = m_PendingText.substr(0, (size_t)m_TypedCount);
     m_FontString->SetScale(m_Width, OffsetPosition().z);
     m_FontString->SetText(typed.c_str());
 }
@@ -589,7 +589,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
     {
     case WIN_PROP_OFFSET:
     {
-        Offset = *reinterpret_cast<Vector const*>(value);
+        Offset = *reinterpret_cast<const Vector*>(value);
         if (m_MeshHolder.EngineInstance == INVALID_INSTANCE_INDEX)
             return 0;
         Vector local;
@@ -599,7 +599,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
             local.x = local.x - m_Width * 0.5f;
             local.y = m_Height * 0.5f + local.y;
         }
-        Vector const position = local + Offset;
+        const Vector position = local + Offset;
         CWinControl::SetPosition(&position);
         return 0;
     }
@@ -607,7 +607,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
         m_Highlighted = value != 0;
         return 0;
     case TEXT_PROP_SET_TEXT:
-        StoreText(reinterpret_cast<wchar_t const*>(value));
+        StoreText(reinterpret_cast<const wchar_t*>(value));
         break;
     case TEXT_PROP_SET_IDS:
         StoreTextIDs((unsigned)value);
@@ -627,7 +627,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
         return 0;
     case WIN_PROP_COLOUR:
         m_ColourOverride = extra == 1;
-        m_OverrideColour = *reinterpret_cast<ColorRGBA8 const*>(value);
+        m_OverrideColour = *reinterpret_cast<const ColorRGBA8*>(value);
         return 0;
     case TEXT_PROP_TYPEWRITER:
     {
@@ -663,9 +663,9 @@ CWinfactory<CNNEditControl> g_EditControlFactory("EditControl");
 
 namespace
 {
-    wchar_t const EDIT_CURSOR[] = L"|";
-    float const EDIT_BLINK_SECONDS = 0.5f;
-    int const EDIT_NO_MAX_LENGTH = -1;
+    const wchar_t EDIT_CURSOR[] = L"|";
+    const float EDIT_BLINK_SECONDS = 0.5f;
+    const int EDIT_NO_MAX_LENGTH = -1;
 } // namespace
 
 CNNEditControl::CNNEditControl()
@@ -704,7 +704,7 @@ void CNNEditControl::Update()
         m_CursorTimer -= EDIT_BLINK_SECONDS;
         if (!m_CursorShown)
         {
-            std::wstring const text = std::wstring(m_FontString->GetText()) + EDIT_CURSOR;
+            const std::wstring text = std::wstring(m_FontString->GetText()) + EDIT_CURSOR;
             StoreText(text.c_str());
             m_CursorShown = true;
         }
@@ -719,7 +719,7 @@ void CNNEditControl::Update()
 
 // The maximum length counts a visible cursor too.
 // Retail: 0x0058b7a0
-bool CNNEditControl::KeyEvent(unsigned key, unsigned char const* modifiers)
+bool CNNEditControl::KeyEvent(unsigned key, const unsigned char* modifiers)
 {
     if (!HasFlag(WIN3D_ACTIVE) || !m_Editable)
         return false;
@@ -762,7 +762,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char const* modifiers)
     RemoveCursor();
     m_CursorTimer = 0.0f;
 
-    std::wstring const text = std::wstring(m_FontString->GetText()) + wide[0];
+    const std::wstring text = std::wstring(m_FontString->GetText()) + wide[0];
     StoreText(text.c_str());
     ReportText(m_FontString->GetText());
     return true;
@@ -782,7 +782,7 @@ void CNNEditControl::EraseLastCharacter()
     ReportText(text.empty() ? nullptr : m_FontString->GetText());
 }
 
-void CNNEditControl::ReportText(wchar_t const* text)
+void CNNEditControl::ReportText(const wchar_t* text)
 {
     TellParent(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(text));
 }

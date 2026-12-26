@@ -24,7 +24,7 @@ void CFreeFlightBehavior::OnEngage()
     m_ArrivalRange = 0.0f;
     m_Move.SetArrivalRange(0.0f);
     m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-    SystemManager const* const sys = m_SysMgr;
+    const SystemManager* const sys = m_SysMgr;
     SetAvoidanceAllowed(sys->Thrust.AutoAvoidance != 0);
     m_GotoKind = GOTO_KIND_POINT;
     m_SteerAxisSet = true;
@@ -58,7 +58,7 @@ EvaluateResult CFreeFlightBehavior::Evaluate(unsigned int context)
 }
 
 // Retail: 0x062c6fd0
-bool CFreeFlightBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
+bool CFreeFlightBehavior::OnApplyDirective(const pub::AI::CBaseOp* directiveOp)
 {
     (void)directiveOp;
     m_DisengageRequested = false;

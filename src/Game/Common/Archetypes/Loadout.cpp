@@ -16,9 +16,9 @@
 namespace
 {
     // A number is the archetype id, any other text a nickname.
-    unsigned ParseArchToken(char const* text)
+    unsigned ParseArchToken(const char* text)
     {
-        unsigned const asInt = MsvcrtAtoi(text);
+        const unsigned asInt = MsvcrtAtoi(text);
         if (asInt != 0)
             return asInt;
         return CreateNicknameID(text);
@@ -91,10 +91,10 @@ bool __cdecl Loadout::ReadCargoLine(INIReader& reader, EquipDesc& desc)
 
 // Returns the number of new loadouts. A known nickname replaces the existing loadout.
 // Retail: 0x063115e0
-int __cdecl Loadout::Load(char const* path, bool reload)
+int __cdecl Loadout::Load(const char* path, bool reload)
 {
     (void)reload;
-    size_t const saved = s_Loadouts.size();
+    const size_t saved = s_Loadouts.size();
 
     INIReader reader;
     if (!reader.Open(path, false))
@@ -116,12 +116,12 @@ int __cdecl Loadout::Load(char const* path, bool reload)
                 if (current != nullptr)
                     continue;
 
-                unsigned const nicknameID = CreateNicknameID(reader.GetValueString());
+                const unsigned nicknameID = CreateNicknameID(reader.GetValueString());
                 Loadout::Map fresh;
                 fresh.NicknameID = 0;
                 fresh.ShipArchetypeID = 0;
-                std::pair<std::map<unsigned, Loadout::Map>::iterator, bool> const inserted =
-                    s_Loadouts.insert(std::pair<unsigned const, Loadout::Map>(nicknameID, fresh));
+                const std::pair<std::map<unsigned, Loadout::Map>::iterator, bool> inserted =
+                    s_Loadouts.insert(std::pair<const unsigned, Loadout::Map>(nicknameID, fresh));
                 current = &inserted.first->second;
                 current->NicknameID = nicknameID;
                 if (!inserted.second)
@@ -152,7 +152,7 @@ int __cdecl Loadout::Load(char const* path, bool reload)
                 // An item that joined an existing one needs no id.
                 EquipDesc desc;
                 ReadCargoLine(reader, desc);
-                bool const combinable = ArchIsCombinable(desc.ArchID) && desc.IsInternal();
+                const bool combinable = ArchIsCombinable(desc.ArchID) && desc.IsInternal();
                 if (current->Items.AddEquipmentItem(desc, combinable) == 0)
                     current->Items.Back().SetID(current->IDMaker.CreateEquipID());
             }
@@ -174,7 +174,7 @@ void __cdecl Loadout::Free()
 }
 
 // Retail: 0x06311580
-Loadout::Map const* __cdecl Loadout::Get(unsigned int id)
+const Loadout::Map* __cdecl Loadout::Get(unsigned int id)
 {
     std::map<unsigned, Loadout::Map>::iterator found = s_Loadouts.find(id);
     if (found == s_Loadouts.end())
@@ -183,7 +183,7 @@ Loadout::Map const* __cdecl Loadout::Get(unsigned int id)
 }
 
 // Retail: 0x063115d0
-unsigned int __cdecl Loadout::GetID(char const* name)
+unsigned int __cdecl Loadout::GetID(const char* name)
 {
     return CreateID(name);
 }

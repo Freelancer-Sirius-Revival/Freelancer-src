@@ -42,7 +42,7 @@ namespace Archetype
     namespace
     {
         // The names of the hardpoint types in the INI files.
-        NamedValue const HP_TYPES[] = {
+        const NamedValue HP_TYPES[] = {
             {"hp_gun", HP_TYPE_GUN},
             {"hp_shield_generator", HP_TYPE_SHIELD_GENERATOR},
             {"hp_fighter_shield_generator", HP_TYPE_FIGHTER_SHIELD_GENERATOR},
@@ -111,16 +111,16 @@ namespace Archetype
 
     namespace CmnArchetype
     {
-        CEquipmentArchetype* LookupLootAppearance(char const* name)
+        CEquipmentArchetype* LookupLootAppearance(const char* name)
         {
             IDString key;
             key.ID = CreateID(name);
             return GetEquipmentByName(key);
         }
 
-        bool TryLookupHPType(char const* name, unsigned* outValue)
+        bool TryLookupHPType(const char* name, unsigned* outValue)
         {
-            NamedValue const* const type = FindNamedValue(HP_TYPES, name);
+            const NamedValue* const type = FindNamedValue(HP_TYPES, name);
             if (type == nullptr)
                 return false;
             *outValue = type->Value;
@@ -135,11 +135,11 @@ namespace Archetype
             return true;
         }
 
-        bool ReadRotationInertia(INIReader& reader, char const* owner, float& outX, float& outY, float& outZ)
+        bool ReadRotationInertia(INIReader& reader, const char* owner, float& outX, float& outY, float& outZ)
         {
-            float const x = reader.GetValueFloat(0);
-            float const y = reader.GetValueFloat(1);
-            float const z = reader.GetValueFloat(2);
+            const float x = reader.GetValueFloat(0);
+            const float y = reader.GetValueFloat(1);
+            const float z = reader.GetValueFloat(2);
             if (!(x > 0.0f && y > 0.0f && z > 0.0f))
             {
                 g_Fdump(FDUMP_ERROR,
@@ -186,7 +186,7 @@ namespace Archetype
         g_LargeToSmall.insert(std::pair<unsigned, unsigned short>(largeID, smallID));
     }
 
-    void ArchDBDumpNoNickname(char const* kindName)
+    void ArchDBDumpNoNickname(const char* kindName)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Loaded '%s' has no nickname .. not adding to database.\n",
@@ -199,7 +199,7 @@ namespace Archetype
               __FILE__, __LINE__, FormatLogID(nicknameID));
     }
 
-    void ArchDBDumpMiss(IDString const& name)
+    void ArchDBDumpMiss(const IDString& name)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ArchDB::Get(%s) failed. ID=%d",
               __FILE__, __LINE__, name.GetLogString(), name.ID);
@@ -250,7 +250,7 @@ namespace Archetype
     // Types and helpers local to this file.
     namespace
     {
-        NamedValue const OBJECT_TYPES[] = {
+        const NamedValue OBJECT_TYPES[] = {
             { "NONE", OBJ_NONE },
             { "MOON", OBJ_MOON },
             { "PLANET", OBJ_PLANET },
@@ -302,9 +302,9 @@ namespace Archetype
 }  // namespace Archetype
 
 // Retail: 0x062ef3d0
-unsigned __cdecl DecodeType(char const* name)
+unsigned __cdecl DecodeType(const char* name)
 {
-    Archetype::NamedValue const* const type = Archetype::FindNamedValue(Archetype::OBJECT_TYPES, name);
+    const Archetype::NamedValue* const type = Archetype::FindNamedValue(Archetype::OBJECT_TYPES, name);
     if (type != nullptr)
         return type->Value;
 
@@ -363,7 +363,7 @@ namespace Archetype
     }
 
     // Retail: 0x062f01f0
-    CRootArchetype::CRootArchetype(CRootArchetype const& other)
+    CRootArchetype::CRootArchetype(const CRootArchetype& other)
     {
         Companion = nullptr;
         operator=(other);
@@ -453,7 +453,7 @@ namespace Archetype
     }
 
     // The nickname and the mesh stay.
-    void CRootArchetype::Redefine(CRootArchetype const& other)
+    void CRootArchetype::Redefine(const CRootArchetype& other)
     {
         CliObjRedefineCompanion(Companion, other.Companion);
 
@@ -469,7 +469,7 @@ namespace Archetype
     }
 
     // The engine and animation handles are copied without a new reference.
-    CRootArchetype const& CRootArchetype::operator=(CRootArchetype const& other)
+    const CRootArchetype& CRootArchetype::operator=(const CRootArchetype& other)
     {
         CliObjRelease(Companion);
         Companion = other.Companion;
@@ -523,7 +523,7 @@ namespace Archetype
 
     // Without animIndex a mesh that is already loaded needs no file.
     // Retail: 0x062efe40
-    bool __cdecl LoadMesh(char const* path, long* engineIndex, int* animIndex)
+    bool __cdecl LoadMesh(const char* path, long* engineIndex, int* animIndex)
     {
         if (engineIndex != nullptr && animIndex == nullptr)
         {
@@ -582,7 +582,7 @@ namespace Archetype
         if (EngineIndex == INVALID_ARCHETYPE_INDEX)
             return false;
 
-        char const* path = DAArchetype.Value;
+        const char* path = DAArchetype.Value;
         char drive[4];
         char dir[MAX_PATH];
         char name[256];
@@ -612,7 +612,7 @@ namespace Archetype
         return EngineIndex != INVALID_ARCHETYPE_INDEX;
     }
 
-    PhyArch::Part const* CRootArchetype::GetPhyPart(unsigned partID) const
+    const PhyArch::Part* CRootArchetype::GetPhyPart(unsigned partID) const
     {
         std::map<unsigned int, PhyArch::Part>::const_iterator it = PhyParts.find(partID);
         if (it == PhyParts.end())
@@ -628,7 +628,7 @@ namespace Archetype
             return DALib::g_Engine->CreateInstance(EngineIndex, engineInstance);
         }
 
-        char const* path = DAArchetype.Value;
+        const char* path = DAArchetype.Value;
         if (path[0] == '\0')
         {
             g_Fdump(FDUMP_ERROR,
@@ -656,7 +656,7 @@ namespace Archetype
     // Retail: 0x062f0d50
     int CRootArchetype::Release()
     {
-        int const count = LoadCount - 1;
+        const int count = LoadCount - 1;
         LoadCount = count;
         if (count == 0)
             FreeResources();
@@ -687,7 +687,7 @@ namespace Archetype
         return g_ShipDB.Get(nicknameID);
     }
 
-    CShipArchetype* __cdecl GetShipByName(IDString const& name)
+    CShipArchetype* __cdecl GetShipByName(const IDString& name)
     {
         return g_ShipDB.Get(name);
     }
@@ -697,7 +697,7 @@ namespace Archetype
         return g_SolarDB.Get(nicknameID);
     }
 
-    CSolarArchetype* __cdecl GetSolarByName(IDString const& name)
+    CSolarArchetype* __cdecl GetSolarByName(const IDString& name)
     {
         return g_SolarDB.Get(name);
     }
@@ -707,7 +707,7 @@ namespace Archetype
         return g_EquipmentDB.Get(nicknameID);
     }
 
-    CEquipmentArchetype* __cdecl GetEquipmentByName(IDString const& name)
+    CEquipmentArchetype* __cdecl GetEquipmentByName(const IDString& name)
     {
         return g_EquipmentDB.Get(name);
     }
@@ -717,7 +717,7 @@ namespace Archetype
         return g_SimpleDB.Get(nicknameID);
     }
 
-    CRootArchetype* __cdecl GetSimpleByName(IDString const& name)
+    CRootArchetype* __cdecl GetSimpleByName(const IDString& name)
     {
         return g_SimpleDB.Get(name);
     }
@@ -727,7 +727,7 @@ namespace Archetype
         return g_AsteroidDB.Get(nicknameID);
     }
 
-    CAsteroidArchetype* __cdecl GetAsteroidByName(IDString const& name)
+    CAsteroidArchetype* __cdecl GetAsteroidByName(const IDString& name)
     {
         return g_AsteroidDB.Get(name);
     }
@@ -737,18 +737,18 @@ namespace Archetype
         return g_DynamicAsteroidDB.Get(nicknameID);
     }
 
-    CDynamicAsteroidArchetype* __cdecl GetDynamicAsteroidByName(IDString const& name)
+    CDynamicAsteroidArchetype* __cdecl GetDynamicAsteroidByName(const IDString& name)
     {
         return g_DynamicAsteroidDB.Get(name);
     }
 
-    MotorData const* __cdecl GetMotor(unsigned nicknameID)
+    const MotorData* __cdecl GetMotor(unsigned nicknameID)
     {
         return g_MotorDB.Get(nicknameID);
     }
 
     // Retail: 0x0630bd10
-    Explosion* __cdecl GetExplosion(IDString const& name)
+    Explosion* __cdecl GetExplosion(const IDString& name)
     {
         std::map<unsigned, Explosion>::iterator found = g_ExplosionDB.find(name.ID);
         if (found == g_ExplosionDB.end())
@@ -826,7 +826,7 @@ namespace Archetype
     int __cdecl GetArchMaxHitPts(unsigned largeID)
     {
         // Only the last lookup logs a miss.
-        CRootArchetype const* record = g_ShipDB.Find(largeID);
+        const CRootArchetype* record = g_ShipDB.Find(largeID);
         if (record == nullptr)
             record = g_SolarDB.Find(largeID);
         if (record == nullptr)

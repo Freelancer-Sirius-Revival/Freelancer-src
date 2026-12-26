@@ -221,7 +221,7 @@ namespace
         Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
         Genresult DACOM_API RegisterComponent(IDAComponent* factory, const char* name,
                                               unsigned long priority) override;
-        Genresult DACOM_API UnregisterComponent(IDAComponent const* factory, const char* name) override;
+        Genresult DACOM_API UnregisterComponent(const IDAComponent* factory, const char* name) override;
         Genresult DACOM_API EnumerateComponents(const char* name, ComponentEnumCallback callback,
                                                 void* context) override;
         Genresult DACOM_API AddLibrary(const char* dllName) override;
@@ -316,7 +316,7 @@ namespace
     }
 
     // Retail: 0x065b23a0
-    Genresult DACOM_API CFCOManager::UnregisterComponent(IDAComponent const* factory, const char* name)
+    Genresult DACOM_API CFCOManager::UnregisterComponent(const IDAComponent* factory, const char* name)
     {
         ComponentRegistry::iterator first = m_Registry.begin();
         ComponentRegistry::iterator last = m_Registry.end();

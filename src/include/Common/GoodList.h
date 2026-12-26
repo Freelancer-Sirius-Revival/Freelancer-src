@@ -50,10 +50,10 @@ struct COMMON_API CGoodDescList : public COwnerList<GoodDesc>  // retail: GoodDe
 {
     CGoodDescList();
 
-    CGoodDescList(CGoodDescList const& other);
+    CGoodDescList(const CGoodDescList& other);
 
     // Appends copies of the elements of other. It does not clear the list first.
-    CGoodDescList const& operator=(CGoodDescList const& other);
+    const CGoodDescList& operator=(const CGoodDescList& other);
 };
 
 // Adds a good. If combinable is set and the list has the good, only its count grows and the result
@@ -68,7 +68,7 @@ COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescL
 
 // The last entry of the good, or null. outNode can be null.
 // retail: find_good_item
-COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList const* list, unsigned int goodID,
+COMMON_API GoodDesc* __cdecl FindGoodItem(const CGoodDescList* list, unsigned int goodID,
                                             MetaNode<GoodDesc>** outNode);
 
 // The two sides of a trade, sent over the network. The Unused members are sent, but nothing reads
@@ -77,10 +77,10 @@ class COMMON_API TradeResponseInfo
 {
 public:
     TradeResponseInfo() : UnusedInt1(0), UnusedFlag(false) {}
-    TradeResponseInfo(TradeResponseInfo const& other) = default;
+    TradeResponseInfo(const TradeResponseInfo& other) = default;
     ~TradeResponseInfo() { Destroy(); }
 
-    TradeResponseInfo& operator=(TradeResponseInfo const& other)
+    TradeResponseInfo& operator=(const TradeResponseInfo& other)
     {
         Destroy();
         UnusedInt1 = other.UnusedInt1;
@@ -167,16 +167,16 @@ public:
     GoodInfoList();
     ~GoodInfoList();
 
-    void Load(char const* relPath);  // retail: load
+    void Load(const char* relPath);  // retail: load
     void Destroy();  // retail: destroy
 
-    CGoodInfo const* FindByID(unsigned id) const;  // retail: find_by_id
-    CGoodInfo const* FindByName(char const* name) const;  // retail: find_by_name
-    CGoodInfo const* FindByArchetype(unsigned archID) const;  // retail: find_by_archetype
-    CGoodInfo const* FindByShipArch(unsigned archID) const;  // retail: find_by_ship_arch
+    const CGoodInfo* FindByID(unsigned id) const;  // retail: find_by_id
+    const CGoodInfo* FindByName(const char* name) const;  // retail: find_by_name
+    const CGoodInfo* FindByArchetype(unsigned archID) const;  // retail: find_by_archetype
+    const CGoodInfo* FindByShipArch(unsigned archID) const;  // retail: find_by_ship_arch
 
     // In the order of the files.
-    std::list<CGoodInfo*> const* GetList() const;  // retail: get_list
+    const std::list<CGoodInfo*>* GetList() const;  // retail: get_list
 
 private:
     // False for a good that must not enter the list: a duplicate, or one without its hull or its
@@ -188,17 +188,17 @@ private:
     std::map<unsigned, CGoodInfo*> m_ByArch;
 };
 
-COMMON_API void __cdecl GoodListLoad(char const* relPath);  // retail: GoodList_load
+COMMON_API void __cdecl GoodListLoad(const char* relPath);  // retail: GoodList_load
 COMMON_API void __cdecl GoodListDestroy();  // retail: GoodList_destroy
 COMMON_API GoodInfoList* __cdecl GoodListGet();  // retail: GoodList_get
 
 namespace GoodList
 {
-    COMMON_API CGoodInfo const* __cdecl FindByID(unsigned id);  // retail: find_by_id
+    COMMON_API const CGoodInfo* __cdecl FindByID(unsigned id);  // retail: find_by_id
     // retail: find_by_nickname
-    COMMON_API CGoodInfo const* __cdecl FindByNickname(char const* name);
+    COMMON_API const CGoodInfo* __cdecl FindByNickname(const char* name);
     // retail: find_by_archetype
-    COMMON_API CGoodInfo const* __cdecl FindByArchetype(unsigned archID);
+    COMMON_API const CGoodInfo* __cdecl FindByArchetype(unsigned archID);
 }
 
 COMMON_API unsigned int __cdecl Good2Arch(unsigned int goodID);

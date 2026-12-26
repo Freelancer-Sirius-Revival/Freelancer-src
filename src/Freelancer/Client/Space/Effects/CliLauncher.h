@@ -76,16 +76,16 @@ public:
 
     // Fires at target when energy, ammunition and refire time allow it. Consumes them, or tells the
     // player why the gun does not fire.
-    virtual bool TryFire(Vector const* target);
+    virtual bool TryFire(const Vector* target);
     // Fires straight ahead and tells the server.
     virtual bool FireBarrelAim();
     // A shot that the server has decided. In multiplayer it consumes the ammunition.
-    virtual void FireDirect(Vector const* target);
+    virtual void FireDirect(const Vector* target);
 
     // Guns with the same id share one sound (CClientEquippedObj).
     IDString OneShotSoundID() const;
     // shotCount: the number of guns that fire together. The sound is quieter the more there are.
-    void PlayFireSound(Vector const* pos, int shotCount);
+    void PlayFireSound(const Vector* pos, int shotCount);
 
 protected:
     // Ends the animation and the effects of a launcher that is destroyed.
@@ -93,14 +93,14 @@ protected:
 
 public:
     // One for every barrel.
-    void FireProjectiles(Vector const* target);
+    void FireProjectiles(const Vector* target);
 
     // The use animation and the muzzle flash.
     void PlayMuzzleFX();
 
 private:
     // At the barrels after the first (CB-142). Replaces a flash that is still running.
-    void PlayBarrelFlashes(Archetype::CCliLauncherArchetype const* companion);
+    void PlayBarrelFlashes(const Archetype::CCliLauncherArchetype* companion);
     // detach: the flashes leave the ship first.
     void ReleaseBarrelFlashes(bool detach);
 };
@@ -125,9 +125,9 @@ struct CCliGunFX : CCliLauncherFX
     void Notify(Event code, void* param) override;
     bool Update(float dt) override;
     // The server starts guided missiles.
-    bool TryFire(Vector const* target) override;
+    bool TryFire(const Vector* target) override;
     // The server starts guided missiles. A gun of a player also takes the target point.
-    void FireDirect(Vector const* target) override;
+    void FireDirect(const Vector* target) override;
 
     // The sound of a turret that turns; null without one.
     ISoundSource* TurretVoice;

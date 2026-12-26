@@ -29,7 +29,7 @@ public:
 
     void RefreshAccountList();
     // Red: banned, green: admin, italic: logged in.
-    void UpdateAccountStyle(CAccount const* account);
+    void UpdateAccountStyle(const CAccount* account);
 
 private:
     CAccount* GetAccountOfRow(int row) const;

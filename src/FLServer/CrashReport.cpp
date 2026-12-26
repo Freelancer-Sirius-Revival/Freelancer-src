@@ -23,16 +23,16 @@ namespace
     wchar_t s_CrashAppName[0x80];
 
     // The wait for dw15's alive signal and for the mutex shared with it.
-    DWORD const CRASH_REPORTER_WAIT_MILLISECONDS = 20000;
+    const DWORD CRASH_REPORTER_WAIT_MILLISECONDS = 20000;
 
-    DWORD const CRASH_BLOCK_BYTES = sizeof(DwSharedMem);
+    const DWORD CRASH_BLOCK_BYTES = sizeof(DwSharedMem);
     // PROCESS_ALL_ACCESS as the SDKs before Windows Vista define it.
-    DWORD const PROCESS_ALL_ACCESS_XP = STANDARD_RIGHTS_REQUIRED | SYNCHRONIZE | 0xfff;
+    const DWORD PROCESS_ALL_ACCESS_XP = STANDARD_RIGHTS_REQUIRED | SYNCHRONIZE | 0xfff;
 
     // Waits until dw15 signals done, stops signalling alive, or the wait for the mutex fails.
     // Returns EXCEPTION_CONTINUE_SEARCH when dw15 says the process may continue (Result 0x10),
     // else EXCEPTION_EXECUTE_HANDLER.
-    LONG WaitForCrashReporter(DwSharedMem const* block, HANDLE eventAlive, HANDLE eventDone,
+    LONG WaitForCrashReporter(const DwSharedMem* block, HANDLE eventAlive, HANDLE eventDone,
         HANDLE mutex)
     {
         LONG result = EXCEPTION_EXECUTE_HANDLER;
@@ -161,7 +161,7 @@ namespace
         {
             return EXCEPTION_EXECUTE_HANDLER;
         }
-        LONG const result = RunCrashReporter(info, mapping, block, eventAlive, eventDone, mutex);
+        const LONG result = RunCrashReporter(info, mapping, block, eventAlive, eventDone, mutex);
         CloseHandle(mutex);
         return result;
     }
@@ -175,7 +175,7 @@ namespace
         {
             return EXCEPTION_EXECUTE_HANDLER;
         }
-        LONG const result = ReportWithMutex(info, security, mapping, block, eventAlive, eventDone);
+        const LONG result = ReportWithMutex(info, security, mapping, block, eventAlive, eventDone);
         CloseHandle(eventDone);
         return result;
     }
@@ -189,7 +189,7 @@ namespace
         {
             return EXCEPTION_EXECUTE_HANDLER;
         }
-        LONG const result = ReportWithDoneEvent(info, security, mapping, block, eventAlive);
+        const LONG result = ReportWithDoneEvent(info, security, mapping, block, eventAlive);
         CloseHandle(eventAlive);
         return result;
     }
@@ -204,7 +204,7 @@ namespace
             return EXCEPTION_EXECUTE_HANDLER;
         }
         memset(block, 0, sizeof(*block));
-        LONG const result = ReportWithAliveEvent(info, security, mapping, block);
+        const LONG result = ReportWithAliveEvent(info, security, mapping, block);
         UnmapViewOfFile(block);
         return result;
     }

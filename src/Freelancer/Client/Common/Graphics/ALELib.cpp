@@ -21,7 +21,7 @@ namespace
 
     struct ALENameLess
     {
-        bool operator()(std::string const& a, std::string const& b) const
+        bool operator()(const std::string& a, const std::string& b) const
         {
             return _stricmp(a.c_str(), b.c_str()) < 0;
         }
@@ -39,7 +39,7 @@ namespace
 
 // A file that was loaded before is not loaded again, even when nothing uses it now.
 // Retail: 0x00401160
-int ALELibLoad(char const* aleName)
+int ALELibLoad(const char* aleName)
 {
     if (aleName[0] == '\0')
         return ALE_NO_HANDLE;
@@ -104,7 +104,7 @@ int ALELibRelease(int handle)
         return ALE_RELEASE_UNKNOWN;
 
     it->second.RefCount -= 1;
-    int const count = it->second.RefCount;
+    const int count = it->second.RefCount;
     if (count < 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s ref count < 0!",

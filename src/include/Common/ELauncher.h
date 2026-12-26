@@ -32,7 +32,7 @@ struct ProjLaunchInfo
     unsigned short LockSubID;         // the locked part of the target, or SUBOBJ_ID_NONE
 };
 
-int const LAUNCHER_BARREL_COUNT = 8;
+const int LAUNCHER_BARREL_COUNT = 8;
 // A target this far ahead makes a launcher fire along its barrels.
 constexpr double BARREL_AIM_DISTANCE = 1.0e10;
 
@@ -44,21 +44,21 @@ public:
 
     virtual bool Update(float dt, unsigned flags) override;
     virtual bool IsDisabled() const override;
-    virtual bool Connect(char const* hpName) override;
+    virtual bool Connect(const char* hpName) override;
     virtual void GetStatus(EquipStatus& outStatus) const override;
     // Restarts the refire timer, unless the result is FIRE_REFIRE_DELAY.
-    virtual FireResult Fire(Vector const& target);
+    virtual FireResult Fire(const Vector& target);
     // Takes the ammunition and the power of one shot from every barrel. Fire does not do this.
     virtual void ConsumeFireResources();
     // Appends one record for each barrel.
-    virtual void ComputeLaunchInfo(std::vector<ProjLaunchInfo>& out, Vector const& target) const;
+    virtual void ComputeLaunchInfo(std::vector<ProjLaunchInfo>& out, const Vector& target) const;
     virtual double GetPowerDrawPerFire() const;
     virtual int GetAmmoCount() const;
     virtual bool AmmoNeedsMet() const;
 
     // retail: ComputeProjectilePosAndVelocity_OneBarrel
     void ComputeProjectilePosAndVelocityOneBarrel(Vector& pos, Vector& vel, int barrel,
-                                                   Vector const& target) const;
+                                                   const Vector& target) const;
     unsigned GetProjectilesPerFire() const;
     // The hardpoint of a barrel in the space of its engine instance.
     struct Barrel
@@ -68,25 +68,25 @@ public:
         Vector Position;
     };
 
-    Barrel const* GetBarrelInfo(unsigned index) const;
+    const Barrel* GetBarrelInfo(unsigned index) const;
     Vector GetBarrelPosWS(unsigned barrel) const;
     Vector GetBarrelDirWS(unsigned barrel) const;
     Vector GetAvgBarrelPosWS() const;
     Vector GetAvgBarrelDirWS() const;
     static CELauncher* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CELauncher const* __cdecl Cast(CEquip const* equip);  // retail: cast
-    Archetype::CLauncherArchetype const* LauncherArch() const;
-    Archetype::CProjectileArchetype const* ProjectileArch() const;
+    static const CELauncher* __cdecl Cast(const CEquip* equip);  // retail: cast
+    const Archetype::CLauncherArchetype* LauncherArch() const;
+    const Archetype::CProjectileArchetype* ProjectileArch() const;
 
 protected:
     CELauncher(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
-               Archetype::CLauncherArchetype const* arch, bool missionFlag);
+               const Archetype::CLauncherArchetype* arch, bool missionFlag);
 
     virtual void Disconnect() override;
     // retail: ComputeLaunchInfo_OneBarrel
     virtual void ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
-                                             Vector const& target) const;
-    virtual FireResult CanFire(Vector const& target) const;
+                                             const Vector& target) const;
+    virtual FireResult CanFire(const Vector& target) const;
     virtual bool PowerNeedsMet() const;
     virtual void DrawPower(int barrelCount);
     virtual void DrawAmmoFromCargo(int barrelCount);
@@ -94,7 +94,7 @@ protected:
 
 public:
     Archetype::CEquipmentArchetype* GetProjectile() const { return m_Projectile; }
-    Barrel const* GetBarrels() const { return m_Barrels; }
+    const Barrel* GetBarrels() const { return m_Barrels; }
     // In seconds. The timer stops at 10000.
     float GetRefireElapsed() const { return m_RefireElapsed; }
 
@@ -146,43 +146,43 @@ public:
         unsigned char m_Settled;
     };
 
-    CEGun(CEqObj* ownerObj, unsigned short equipID, Archetype::CGunArchetype const* arch,
+    CEGun(CEqObj* ownerObj, unsigned short equipID, const Archetype::CGunArchetype* arch,
           bool missionFlag);
     virtual ~CEGun();
 
     virtual bool Update(float dt, unsigned flags) override;
-    virtual bool Connect(char const* hpName) override;
+    virtual bool Connect(const char* hpName) override;
     virtual void ConsumeFireResources() override;
     // A change makes the ship calculate its gun statistics again.
     virtual bool Activate(bool on) override;
     bool IsGuided() const;  // retail: is_guided
-    bool SetTarget(CSimple const* target, unsigned short subID);
+    bool SetTarget(const CSimple* target, unsigned short subID);
     void GetTarget(CSimple*& outTarget, unsigned short& outSubID) const;
-    void SetTargetPoint(Vector const& point);
+    void SetTargetPoint(const Vector& point);
     bool ComputeTgtLeadPosition(Vector& out) const;
     // angle is the largest difference to the barrel's direction, in radians.
-    bool CanSeeTargetPoint(Vector const& point, float angle) const;
+    bool CanSeeTargetPoint(const Vector& point, float angle) const;
     bool CanSeeTargetObject(float angle) const;
-    bool CanPointAt(Vector const& point, float angle) const;
+    bool CanPointAt(const Vector& point, float angle) const;
     Vector GetTurretOrigin() const;
     // True while the yaw or the pitch joint turns.
     bool IsJointInMotion() const;
     float GetMunitionRange() const;
     float GetSecondsTillLock() const;
     // The earliest time at which a projectile of this speed can hit. False if it cannot.
-    static bool __cdecl ComputeTimeToTgt(Vector const& relPos, Vector const& relVel, float speed,
+    static bool __cdecl ComputeTimeToTgt(const Vector& relPos, const Vector& relVel, float speed,
                                          float& outTime);
     static CEGun* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CEGun const* __cdecl Cast(CEquip const* equip);  // retail: cast
-    Archetype::CGunArchetype const* GunArch() const;
-    Archetype::CMunitionArchetype const* MunitionArch() const;
+    static const CEGun* __cdecl Cast(const CEquip* equip);  // retail: cast
+    const Archetype::CGunArchetype* GunArch() const;
+    const Archetype::CMunitionArchetype* MunitionArch() const;
 
 protected:
     virtual void Disconnect() override;
     // retail: ComputeLaunchInfo_OneBarrel
     virtual void ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
-                                             Vector const& target) const override;
-    virtual FireResult CanFire(Vector const& target) const override;
+                                             const Vector& target) const override;
+    virtual FireResult CanFire(const Vector& target) const override;
 
     bool GetTargetObjectPos(Vector& out) const;
     void LoseJoints();
@@ -191,9 +191,9 @@ protected:
     void LocateJoints();
     void ComputeTurretFrame();
     // The angles of a world direction in the space of the turret, in radians.
-    void DecomposeJointMotion(Vector const& dir, float& outYaw, float& outPitch) const;
+    void DecomposeJointMotion(const Vector& dir, float& outYaw, float& outPitch) const;
     // The angles that the joints need to point the barrel in a world direction, in radians.
-    void ComputeAimAngles(Vector const& dir, float& outYaw, float& outPitch) const;
+    void ComputeAimAngles(const Vector& dir, float& outYaw, float& outPitch) const;
     Vector GetTgtLeadDirection() const;
 
 private:
@@ -201,7 +201,7 @@ private:
     void BindTurretJoints(long root);
 
 public:
-    Matrix const& GetTurretFrame() const { return m_TurretFrame; }
+    const Matrix& GetTurretFrame() const { return m_TurretFrame; }
 
 private:
     CJointChannel m_Yaw;
@@ -217,29 +217,29 @@ private:
 
 protected:
     // After this time in seconds the gun aims at its target object again.
-    static float const TARGET_POINT_VALID_TIME;
+    static const float TARGET_POINT_VALID_TIME;
 };
 
 class COMMON_API CEMineDropper : public CELauncher
 {
 public:
-    CEMineDropper(CEqObj* ownerObj, unsigned short equipID, Archetype::CMineDropperArchetype const* arch,
+    CEMineDropper(CEqObj* ownerObj, unsigned short equipID, const Archetype::CMineDropperArchetype* arch,
                   bool missionFlag);
     virtual ~CEMineDropper();
     static CEMineDropper* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CEMineDropper const* __cdecl Cast(CEquip const* equip);  // retail: cast
-    Archetype::CMineDropperArchetype const* MineDropperArch();
-    Archetype::CMineArchetype const* MineArch();
+    static const CEMineDropper* __cdecl Cast(const CEquip* equip);  // retail: cast
+    const Archetype::CMineDropperArchetype* MineDropperArch();
+    const Archetype::CMineArchetype* MineArch();
 
 protected:
-    virtual FireResult CanFire(Vector const& target) const override;
+    virtual FireResult CanFire(const Vector& target) const override;
 };
 
 class COMMON_API CECounterMeasureDropper : public CELauncher
 {
 public:
     CECounterMeasureDropper(CEqObj* ownerObj, unsigned short equipID,
-                            Archetype::CCounterMeasureDropperArchetype const* arch, bool missionFlag);
+                            const Archetype::CCounterMeasureDropperArchetype* arch, bool missionFlag);
     virtual ~CECounterMeasureDropper();
 
     // Sends INCOMING_MISSILE_DETECTED if a missile in the AI range has the owner as its target.
@@ -247,7 +247,7 @@ public:
     virtual bool Update(float dt, unsigned flags) override;
 
     static CECounterMeasureDropper* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CECounterMeasureDropper const* __cdecl Cast(CEquip const* equip);  // retail: cast
-    Archetype::CCounterMeasureDropperArchetype const* CounterMeasureDropperArch();
-    Archetype::CCounterMeasureArchetype const* CounterMeasureArch();
+    static const CECounterMeasureDropper* __cdecl Cast(const CEquip* equip);  // retail: cast
+    const Archetype::CCounterMeasureDropperArchetype* CounterMeasureDropperArch();
+    const Archetype::CCounterMeasureArchetype* CounterMeasureArch();
 };

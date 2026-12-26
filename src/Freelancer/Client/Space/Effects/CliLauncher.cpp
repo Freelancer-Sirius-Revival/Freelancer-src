@@ -68,16 +68,16 @@ namespace
 } // namespace
 
 // Retail: 0x0052dde0
-void CCliLauncherFX::FireProjectiles(Vector const* target)
+void CCliLauncherFX::FireProjectiles(const Vector* target)
 {
-    CELauncher const* const launch = LaunchEquip();
+    const CELauncher* const launch = LaunchEquip();
     std::vector<ProjLaunchInfo> infos;
     launch->ComputeLaunchInfo(infos, *target);
-    unsigned const barrelCount = (unsigned)infos.size();
+    const unsigned barrelCount = (unsigned)infos.size();
 
     for (unsigned barrel = 0; barrel < barrelCount; ++barrel)
     {
-        ProjLaunchInfo const& info = infos[barrel];
+        const ProjLaunchInfo& info = infos[barrel];
         CClientBeamGameobj* const beam = new CClientBeamGameobj();
 
         Archetype::CEquipmentArchetype* const projArch = launch->GetProjectile();
@@ -117,10 +117,10 @@ void CCliLauncherFX::FireProjectiles(Vector const* target)
 }
 
 // Retail: 0x0052d410
-bool CCliLauncherFX::TryFire(Vector const* target)
+bool CCliLauncherFX::TryFire(const Vector* target)
 {
     CELauncher* const launch = LaunchEquip();
-    FireResult const result = launch->Fire(*target);
+    const FireResult result = launch->Fire(*target);
     if (result == FIRE_OK)
     {
         PlayMuzzleFX();
@@ -128,14 +128,14 @@ bool CCliLauncherFX::TryFire(Vector const* target)
         // The server does the same for its own copy of the inventory.
         if (IsPlayerShipID(m_Host->GetID()))
         {
-            Archetype::CProjectileArchetype const* const munition =
+            const Archetype::CProjectileArchetype* const munition =
                 launch->ProjectileArch();
             if (munition->RequiresAmmo)
             {
-                EquipDesc const* const item = FindPlayerNonMissionEquip(munition->GetID());
+                const EquipDesc* const item = FindPlayerNonMissionEquip(munition->GetID());
                 if (item != nullptr)
                 {
-                    int const perFire = (int)launch->GetProjectilesPerFire();
+                    const int perFire = (int)launch->GetProjectilesPerFire();
                     RemovePlayerEquip(item->GetID(), perFire);
                 }
             }
@@ -162,13 +162,13 @@ bool CCliLauncherFX::TryFire(Vector const* target)
 }
 
 // Retail: 0x0052dd00
-bool CCliGunFX::TryFire(Vector const* target)
+bool CCliGunFX::TryFire(const Vector* target)
 {
-    bool const fired = CCliLauncherFX::TryFire(target);
+    const bool fired = CCliLauncherFX::TryFire(target);
     if (fired)
     {
         // The server starts guided missiles.
-        CEGun const* const gun = static_cast<CEGun const*>(m_Equip);
+        const CEGun* const gun = static_cast<const CEGun*>(m_Equip);
         if (gun->MunitionArch()->Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
             FireProjectiles(target);
     }
@@ -176,7 +176,7 @@ bool CCliGunFX::TryFire(Vector const* target)
 }
 
 // Retail: 0x0052d510
-void CCliLauncherFX::FireDirect(Vector const*)
+void CCliLauncherFX::FireDirect(const Vector*)
 {
     if (m_Equip == nullptr)
         return;
@@ -188,7 +188,7 @@ void CCliLauncherFX::FireDirect(Vector const*)
 }
 
 // Retail: 0x0052dd40
-void CCliGunFX::FireDirect(Vector const* target)
+void CCliGunFX::FireDirect(const Vector* target)
 {
     // Begins like CCliLauncherFX::FireDirect.
     if (m_Equip == nullptr)
@@ -215,18 +215,18 @@ void CCliGunFX::FireDirect(Vector const* target)
 // Retail: 0x0052d280
 bool CCliLauncherFX::FireBarrelAim()
 {
-    CELauncher const* const launch = LaunchEquip();
-    Vector const pos = launch->GetAvgBarrelPosWS();
+    const CELauncher* const launch = LaunchEquip();
+    const Vector pos = launch->GetAvgBarrelPosWS();
     Vector dir = launch->GetAvgBarrelDirWS();
-    double const length = std::sqrt(((double)dir.y * dir.y +
+    const double length = std::sqrt(((double)dir.y * dir.y +
                                      (double)dir.z * dir.z) +
                                     (double)dir.x * dir.x);
-    double const scale = BARREL_AIM_DISTANCE / length;
+    const double scale = BARREL_AIM_DISTANCE / length;
     dir.x = (float)(dir.x * scale);
     dir.y = (float)(dir.y * scale);
     dir.z = (float)(dir.z * scale);
     Vector aim = pos + dir;
-    bool const fired = TryFire(&aim);
+    const bool fired = TryFire(&aim);
     if (!fired)
         return fired;
 
@@ -257,7 +257,7 @@ IDString CCliLauncherFX::OneShotSoundID() const
 }
 
 // Retail: 0x0052ced0
-void CCliLauncherFX::PlayFireSound(Vector const* pos, int shotCount)
+void CCliLauncherFX::PlayFireSound(const Vector* pos, int shotCount)
 {
     if (m_OneShotSoundArch == nullptr)
         return;
@@ -267,7 +267,7 @@ void CCliLauncherFX::PlayFireSound(Vector const* pos, int shotCount)
     m_FireVoice->SetPosition(const_cast<Vector*>(pos));
     // Several guns together are less loud than their sum.
     Archetype::ISound* const arch = m_OneShotSoundArch;
-    int const attenuation = -(arch->GetAttenuation() * (shotCount - 1));
+    const int attenuation = -(arch->GetAttenuation() * (shotCount - 1));
     m_FireVoice->SetAttenuation((float)attenuation);
     m_FireVoice->SetPitch(arch->GetRandomPitch());
     // A sound that is still playing starts again.
@@ -282,7 +282,7 @@ namespace
     CObject* ResolvePlayerShipObject()
     {
         IObjRW* const playerRw = GetPlayerObjRW();
-        CBase const* const base = static_cast<IObjInspectImpl*>(playerRw);
+        const CBase* const base = static_cast<IObjInspectImpl*>(playerRw);
         if (base == nullptr)
             return nullptr;
         CObject* nested = base->Cobject();
@@ -292,19 +292,19 @@ namespace
         return nested;
     }
 
-    Archetype::CCliLauncherArchetype* GunCompanionFX(CELauncher const* launch)
+    Archetype::CCliLauncherArchetype* GunCompanionFX(const CELauncher* launch)
     {
         if (launch == nullptr || launch->EquipArch() == nullptr)
             return nullptr;
-        Archetype::CRootArchetype const* root = launch->GetArch();
+        const Archetype::CRootArchetype* root = launch->GetArch();
         if (root->Companion == nullptr)
             return nullptr;
         return static_cast<Archetype::CCliLauncherArchetype*>(root->Companion);
     }
 
     // A white light that moves with the ship. Nothing without light_anim.
-    void PlayMuzzleLight(Archetype::CCliLauncherArchetype const* companion, CELauncher const* launch,
-                         Vector const& barrelWs, CClientGameobj const* host)
+    void PlayMuzzleLight(const Archetype::CCliLauncherArchetype* companion, const CELauncher* launch,
+                         const Vector& barrelWs, const CClientGameobj* host)
     {
         if (companion->LightAnim.Length == 0)
             return;
@@ -318,7 +318,7 @@ namespace
         }
 
         Vector pos3 = barrelWs;
-        unsigned char const rgba[4] = {0xff, 0xff, 0xff, 0xff};
+        const unsigned char rgba[4] = {0xff, 0xff, 0xff, 0xff};
         CGameLight* const light = CGameLight::CreatePoint(&pos3, rgba, companion->FlashRadius);
         if (light == nullptr)
         {
@@ -327,7 +327,7 @@ namespace
             return;
         }
 
-        Vector const hostVelocity = host->GetVelocity();
+        const Vector hostVelocity = host->GetVelocity();
         light->SetFreeMotionOffset(&hostVelocity.x);
 
         // The archetype of the animation is not valid. The registered light keeps its own
@@ -343,11 +343,11 @@ namespace
 // Retail: 0x0052cfd0
 void CCliLauncherFX::PlayMuzzleFX()
 {
-    CELauncher const* const launch = LaunchEquip();
+    const CELauncher* const launch = LaunchEquip();
 
-    Archetype::CCliLauncherArchetype const* const companion = GunCompanionFX(launch);
+    const Archetype::CCliLauncherArchetype* const companion = GunCompanionFX(launch);
 
-    Vector const barrelWs = launch->GetBarrelPosWS(0);
+    const Vector barrelWs = launch->GetBarrelPosWS(0);
     if (launch == nullptr || launch->IsDestroyed() || companion == nullptr)
         return;
 
@@ -387,11 +387,11 @@ void CCliLauncherFX::PlayMuzzleFX()
     }
 
     // A launcher without the hardpoint HpFire01. CELauncher::Connect logs it.
-    CELauncher::Barrel const* const barrel = launch->GetBarrelInfo(0);
+    const CELauncher::Barrel* const barrel = launch->GetBarrelInfo(0);
     if (barrel == nullptr || barrel->EngineIndex == INVALID_INSTANCE_INDEX)
         return;
 
-    EffectArch const* const effectArch = FindEffectArch(&companion->FlashParticle.ID);
+    const EffectArch* const effectArch = FindEffectArch(&companion->FlashParticle.ID);
     CParticleEffect* const effect = new CParticleEffect(0);
     m_MuzzleEffect = effect;
 
@@ -422,12 +422,12 @@ LauncherAnimHandle::~LauncherAnimHandle()
 namespace
 {
     // Voice messages for the player's own equipment.
-    unsigned const MINE_DROPPER_DESTROYED_ID = CreateID("mine_dropper_destroyed");
-    unsigned const CM_DROPPER_DESTROYED_ID =
+    const unsigned MINE_DROPPER_DESTROYED_ID = CreateID("mine_dropper_destroyed");
+    const unsigned CM_DROPPER_DESTROYED_ID =
         CreateID("countermeasure_dropper_destroyed");
-    unsigned const GUN_DESTROYED_ID = CreateID("gun_destroyed");
-    unsigned const LAUNCHER_DESTROYED_ID = CreateID("launcher_destroyed");
-    unsigned const TURRET_DESTROYED_ID = CreateID("turret_destroyed");
+    const unsigned GUN_DESTROYED_ID = CreateID("gun_destroyed");
+    const unsigned LAUNCHER_DESTROYED_ID = CreateID("launcher_destroyed");
+    const unsigned TURRET_DESTROYED_ID = CreateID("turret_destroyed");
 
     // The player's ship exists and has hit points left.
     bool IsLivePlayerHost(CClientGameobj* host)
@@ -436,7 +436,7 @@ namespace
             return false;
         if (host->IsDead())
             return false;
-        CSimple const* simple = nullptr;
+        const CSimple* simple = nullptr;
         if (host != nullptr && host->GetObject() != nullptr &&
             IsObjectClass(host->GetObject(), CObject::CLASS_EQ_OBJ))
         {
@@ -466,7 +466,7 @@ CCliLauncherFX::~CCliLauncherFX()
     if (m_MuzzleEffect != nullptr)
     {
         CEffectBase* const effect = m_MuzzleEffect;
-        Transform const identity = IdentityTransform();
+        const Transform identity = IdentityTransform();
         effect->Attach(nullptr, INVALID_INSTANCE_INDEX, &identity);
         effect->Kill();
         effect->Release();
@@ -514,10 +514,10 @@ void CCliLauncherFX::DropOnDestroying()
     m_MuzzleEffect = nullptr;
 }
 
-void CCliLauncherFX::PlayBarrelFlashes(Archetype::CCliLauncherArchetype const* companion)
+void CCliLauncherFX::PlayBarrelFlashes(const Archetype::CCliLauncherArchetype* companion)
 {
-    CELauncher const* const launch = LaunchEquip();
-    unsigned const barrels = launch->GetProjectilesPerFire();
+    const CELauncher* const launch = LaunchEquip();
+    const unsigned barrels = launch->GetProjectilesPerFire();
     if (barrels > 1 && m_BarrelFlashes.size() < barrels - 1)
         m_BarrelFlashes.resize(barrels - 1, nullptr);
 
@@ -532,11 +532,11 @@ void CCliLauncherFX::PlayBarrelFlashes(Archetype::CCliLauncherArchetype const* c
             flash = nullptr;
         }
 
-        CELauncher::Barrel const* const barrel = launch->GetBarrelInfo(index);
+        const CELauncher::Barrel* const barrel = launch->GetBarrelInfo(index);
         if (barrel == nullptr || barrel->EngineIndex == INVALID_INSTANCE_INDEX)
             continue;
 
-        EffectArch const* const effectArch = FindEffectArch(&companion->FlashParticle.ID);
+        const EffectArch* const effectArch = FindEffectArch(&companion->FlashParticle.ID);
         CParticleEffect* const effect = new CParticleEffect(0);
         Transform barrelXform;
         barrelXform.rotation = barrel->Orient;
@@ -559,7 +559,7 @@ void CCliLauncherFX::ReleaseBarrelFlashes(bool detach)
             continue;
         if (detach)
         {
-            Transform const identity = IdentityTransform();
+            const Transform identity = IdentityTransform();
             flash->Attach(nullptr, INVALID_INSTANCE_INDEX, &identity);
         }
         flash->Kill();
@@ -589,8 +589,8 @@ bool CCliLauncherFX::Update(float dt)
             {
                 IDString sparksID;
                 sparksID.ID = CreateID("multi_sparks02");
-                Transform const local = IdentityTransform();
-                long const part = static_cast<CAttachedEquip*>(launch)->GetRootIndex();
+                const Transform local = IdentityTransform();
+                const long part = static_cast<CAttachedEquip*>(launch)->GetRootIndex();
                 CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&sparksID, m_Host, (int)part, &local,
                                                                &m_Companion);
             }
@@ -639,7 +639,7 @@ void CCliCmDropperFX::Notify(Event code, void* param)
             owner = GetPlayerConnectionID();
         if (owner == GetPlayerConnectionID())
         {
-            unsigned short const equipID = m_Equip->GetID();
+            const unsigned short equipID = m_Equip->GetID();
             static_cast<IObjAffect*>(m_Host)->FireWeapons(&equipID, 1, nullptr,
                                                     (int)GetPlayerConnectionID());
         }
@@ -666,7 +666,7 @@ void CCliGunFX::Notify(Event code, void* param)
         // The message names a turret, a missile launcher or a gun.
         if (IsLivePlayerHost(m_Host))
         {
-            CEGun const* const gun = static_cast<CEGun const*>(m_Equip);
+            const CEGun* const gun = static_cast<const CEGun*>(m_Equip);
             unsigned msgID = 0;
             if (gun->GunArch()->AutoTurret)
                 msgID = TURRET_DESTROYED_ID;
@@ -682,10 +682,10 @@ void CCliGunFX::Notify(Event code, void* param)
         if (voice != nullptr)
         {
             voice->Stop();
-            Transform const identity = IdentityTransform();
+            const Transform identity = IdentityTransform();
             voice->SetPose(INVALID_INSTANCE_INDEX, &identity);
-            IDString const* const motionSound =
-                &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->Companion)->GetTurretSound();
+            const IDString* const motionSound =
+                &static_cast<const Archetype::CCliGunArchetype*>(m_Equip->EquipArch()->Companion)->GetTurretSound();
             if (!motionSound->IsEmpty())
                 UnloadClientSoundArch(motionSound);
         }
@@ -700,16 +700,16 @@ bool CCliGunFX::Update(float dt)
 {
     if (m_Equip != nullptr && TurretVoice != nullptr)
     {
-        CEGun const* const gun = static_cast<CEGun const*>(m_Equip);
+        const CEGun* const gun = static_cast<const CEGun*>(m_Equip);
         ISoundSource* const voice = TurretVoice;
         if (gun->IsJointInMotion())
         {
             // The voice starts the companion's turret sound at the gun.
             if (!voice->IsActive())
             {
-                IDString const* const motionSound =
-                    &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->Companion)->GetTurretSound();
-                Transform const identity = IdentityTransform();
+                const IDString* const motionSound =
+                    &static_cast<const Archetype::CCliGunArchetype*>(m_Equip->EquipArch()->Companion)->GetTurretSound();
+                const Transform identity = IdentityTransform();
                 voice->SetPose((int)gun->GetRootIndex(), &identity);
                 voice->Start(LookupClientSoundArch(motionSound), 0);
             }
@@ -718,7 +718,7 @@ bool CCliGunFX::Update(float dt)
         {
             // Leaves the ship.
             voice->Stop();
-            Transform const identity = IdentityTransform();
+            const Transform identity = IdentityTransform();
             voice->SetPose(INVALID_INSTANCE_INDEX, &identity);
         }
     }
@@ -727,7 +727,7 @@ bool CCliGunFX::Update(float dt)
 
 namespace
 {
-    unsigned const MULTI_SPARKS02_ID = CreateID("multi_sparks02");
+    const unsigned MULTI_SPARKS02_ID = CreateID("multi_sparks02");
 
 } // namespace
 
@@ -745,15 +745,15 @@ CCliLauncherFX::CCliLauncherFX(CEquip* equip, CClientGameobj* host)
 {
     // use_animation. A name with a leading underscore is an animation of the ship or station, for guns
     // that are a part of its model.
-    CELauncher const* const launch = LaunchEquip();
-    Archetype::CLauncherArchetype const* const launchArch =
-        static_cast<Archetype::CLauncherArchetype const*>(launch->EquipArch());
-    char const* const useAnimation = launchArch->UseAnimation.Value;
+    const CELauncher* const launch = LaunchEquip();
+    const Archetype::CLauncherArchetype* const launchArch =
+        static_cast<const Archetype::CLauncherArchetype*>(launch->EquipArch());
+    const char* const useAnimation = launchArch->UseAnimation.Value;
     if (useAnimation[0] != '\0')
     {
         if (useAnimation[0] == '_')
         {
-            CEqObj const* const owner = launch->GetOwner();
+            const CEqObj* const owner = launch->GetOwner();
             m_AnimJointIndex.Value = (int)DALib::g_Anim->PlayScript(
                 AsOpaqueDword(owner->GetArchetype()->GetScriptIndex()), owner->GetIndex(),
                 useAnimation + 1, nullptr, nullptr);
@@ -767,9 +767,9 @@ CCliLauncherFX::CCliLauncherFX(CEquip* equip, CClientGameobj* host)
     }
 
     // dry_fire_sound
-    Archetype::CCliLauncherArchetype const* const launcherComp =
-        static_cast<Archetype::CCliLauncherArchetype const*>(launch->EquipArch()->Companion);
-    IDString const* const dryFireSound = &launcherComp->DryFireSound;
+    const Archetype::CCliLauncherArchetype* const launcherComp =
+        static_cast<const Archetype::CCliLauncherArchetype*>(launch->EquipArch()->Companion);
+    const IDString* const dryFireSound = &launcherComp->DryFireSound;
     if (!dryFireSound->IsEmpty())
     {
         m_DryFireSoundArch = LookupClientSoundArch(dryFireSound);
@@ -778,10 +778,10 @@ CCliLauncherFX::CCliLauncherFX(CEquip* equip, CClientGameobj* host)
     }
 
     // one_shot_sound of the projectile
-    Archetype::CEquipmentArchetype const* const munition = launch->GetProjectile();
-    Archetype::CCliProjArchetype const* const munitionComp =
-        static_cast<Archetype::CCliProjArchetype const*>(munition->Companion);
-    IDString const* const oneShotSound = &munitionComp->GetOneShotSound();
+    const Archetype::CEquipmentArchetype* const munition = launch->GetProjectile();
+    const Archetype::CCliProjArchetype* const munitionComp =
+        static_cast<const Archetype::CCliProjArchetype*>(munition->Companion);
+    const IDString* const oneShotSound = &munitionComp->GetOneShotSound();
     if (!oneShotSound->IsEmpty())
     {
         m_OneShotSoundArch = LookupClientSoundArch(oneShotSound);
@@ -790,7 +790,7 @@ CCliLauncherFX::CCliLauncherFX(CEquip* equip, CClientGameobj* host)
     }
 
     // const_effect of the projectile
-    IDString const* const constEffect = &munitionComp->GetConstEffect();
+    const IDString* const constEffect = &munitionComp->GetConstEffect();
     if (!constEffect->IsEmpty())
     {
         m_ConstEffectArch = FindEffectArch(&constEffect->ID);
@@ -840,8 +840,8 @@ CCliGunFX::CCliGunFX(CEquip* equip, CClientGameobj* host)
     , TurretVoice(nullptr)
 {
     // A gun without a turret sound.
-    IDString const* const turretSound =
-        &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->Companion)->GetTurretSound();
+    const IDString* const turretSound =
+        &static_cast<const Archetype::CCliGunArchetype*>(m_Equip->EquipArch()->Companion)->GetTurretSound();
     if (turretSound->IsEmpty() || DALib::g_Sound == nullptr)
         return;
 
@@ -849,7 +849,7 @@ CCliGunFX::CCliGunFX(CEquip* equip, CClientGameobj* host)
     TurretVoice = CreateClientSoundSource3D();
     // At the turret.
     TurretVoice->SetLooping(true);
-    long const rootIndex = LaunchEquip()->GetRootIndex();
-    Transform const identity = IdentityTransform();
+    const long rootIndex = LaunchEquip()->GetRootIndex();
+    const Transform identity = IdentityTransform();
     TurretVoice->SetPose((int)rootIndex, &identity);
 }

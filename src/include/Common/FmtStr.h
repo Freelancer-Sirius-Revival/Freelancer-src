@@ -30,15 +30,15 @@ struct FmtStr
         unsigned short TypeTag; // a ValTag
         unsigned char Flags;
 
-        Val(unsigned short type, void const* data, unsigned char flags);
+        Val(unsigned short type, const void* data, unsigned char flags);
         // From the packed form. outConsumed is the number of bytes read.
-        Val(void const* src, int& outConsumed);
-        explicit Val(void const* src);
+        Val(const void* src, int& outConsumed);
+        explicit Val(const void* src);
         // A copy owns copies of the nested string and the marker.
         Val(const Val& other);
         ~Val();
 
-        Val const& operator=(const Val& other);
+        const Val& operator=(const Val& other);
         bool operator==(const Val& other) const;
 
         static void* operator new(size_t size);
@@ -141,7 +141,7 @@ public:
     COMMON_API void Append(Val* node);  // retail: append
     COMMON_API void AppendFmtStr(const FmtStr& other);  // retail: append_fmt_str
     COMMON_API void AppendNavMarker(const NavMarker& marker);  // retail: append_nav_marker
-    COMMON_API int AppendVoid(void const* data);  // retail: append_void
+    COMMON_API int AppendVoid(const void* data);  // retail: append_void
 
     COMMON_API void AppendBase(const unsigned int& id);  // retail: append_base
     COMMON_API void AppendGood(const unsigned int& id);  // retail: append_good
@@ -156,13 +156,13 @@ public:
     COMMON_API void AppendZoneID(const unsigned int& id);  // retail: append_zone_id
 
     COMMON_API int Flatten(void* dest, unsigned int maxSize) const;  // retail: flatten
-    COMMON_API int Unflatten(void const* src, unsigned int size);  // retail: unflatten
+    COMMON_API int Unflatten(const void* src, unsigned int size);  // retail: unflatten
 
     // The size of the text in the mission log block of a character file (CharacterFile.cpp).
     int MissionLogEntrySize() const;
 
     // The value of the kind code with the running number index, or null.
-    Val const* FindVal(unsigned char index, unsigned short code) const;
+    const Val* FindVal(unsigned char index, unsigned short code) const;
     // Writes at most destChars characters with the terminator. Returns the number without the
     // terminator.
     // retail: sprintf
@@ -170,7 +170,7 @@ public:
 
 private:
     // Replaces the values by copies of src.
-    void CopyChain(Val const* src);
+    void CopyChain(const Val* src);
 
     void LinkTail(Val* node);
     void AppendValueNode(unsigned short tag, unsigned int value, ValueKind kind);
@@ -215,18 +215,18 @@ const unsigned int FMT_STR_FLAT_MAX_DEPTH = 16;
 
 // The bytes of the packed FmtStr at data. 0 when it does not fit in size bytes or nests deeper than
 // depth levels. Used to check data from a packet before FmtStr::Unflatten reads it.
-inline unsigned int FmtStrFlatSizeAt(unsigned char const* data, unsigned int size,
+inline unsigned int FmtStrFlatSizeAt(const unsigned char* data, unsigned int size,
                                      unsigned int depth)
 {
     if (size < sizeof(FmtStrFlat))
         return 0;
-    unsigned short const nodeCount = reinterpret_cast<FmtStrFlat const*>(data)->NodeCount;
+    const unsigned short nodeCount = reinterpret_cast<const FmtStrFlat*>(data)->NodeCount;
     unsigned int used = sizeof(FmtStrFlat);
     for (unsigned int index = 0; index < nodeCount; ++index)
     {
         if (size - used < FMT_VAL_HEADER_BYTES)
             return 0;
-        unsigned short const tag = reinterpret_cast<FmtValFlat const*>(data + used)->TypeTag;
+        const unsigned short tag = reinterpret_cast<const FmtValFlat*>(data + used)->TypeTag;
         unsigned int nodeSize = FMT_VAL_SIMPLE_BYTES;
         if (tag == FmtStr::TAG_NAV_MARKER)
         {
@@ -236,7 +236,7 @@ inline unsigned int FmtStrFlatSizeAt(unsigned char const* data, unsigned int siz
         {
             if (depth == 0)
                 return 0;
-            unsigned int const nested =
+            const unsigned int nested =
                 FmtStrFlatSizeAt(data + used + FMT_VAL_HEADER_BYTES,
                                  size - used - FMT_VAL_HEADER_BYTES, depth - 1);
             if (nested == 0)
@@ -250,7 +250,7 @@ inline unsigned int FmtStrFlatSizeAt(unsigned char const* data, unsigned int siz
     return used;
 }
 
-inline unsigned int FmtStrFlatSize(void const* data, unsigned int size)
+inline unsigned int FmtStrFlatSize(const void* data, unsigned int size)
 {
-    return FmtStrFlatSizeAt(static_cast<unsigned char const*>(data), size, FMT_STR_FLAT_MAX_DEPTH);
+    return FmtStrFlatSizeAt(static_cast<const unsigned char*>(data), size, FMT_STR_FLAT_MAX_DEPTH);
 }

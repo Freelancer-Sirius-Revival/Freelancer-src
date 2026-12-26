@@ -67,7 +67,7 @@ namespace AlchemyImpl
         Genresult DACOM_API SubmitChildNodes(IDAComponent* node) override;
         Genresult DACOM_API GetRootNode(IDAComponent** out) const override;
         // *out is written only when a node has the hash searchKey. A null startNode means the root.
-        Genresult DACOM_API FindNode(IDAComponent** out, void const* searchKey, IDAComponent* startNode) override;
+        Genresult DACOM_API FindNode(IDAComponent** out, const void* searchKey, IDAComponent* startNode) override;
         Genresult DACOM_API SetUpdateCallback(void* fn) override;
         Genresult DACOM_API SetFilterCallback(void* fn) override;
 
@@ -83,7 +83,7 @@ namespace AlchemyImpl
         {
             return g_Defaults.UseMaterialBatcher;
         }
-        Genresult DACOM_API EnqueueAppearance(void const* listIndexRaw, IDAComponent* appearanceRaw) override;
+        Genresult DACOM_API EnqueueAppearance(const void* listIndexRaw, IDAComponent* appearanceRaw) override;
         void* DACOM_API GetVertexBufferHandle() const override
         {
             return g_VBHandle;

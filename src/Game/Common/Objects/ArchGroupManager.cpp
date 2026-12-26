@@ -22,7 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-ArchGroup::ArchGroup(Archetype::CollisionGroup const& groupArch, CEqObj* const ownerObj)
+ArchGroup::ArchGroup(const Archetype::CollisionGroup& groupArch, CEqObj* const ownerObj)
 {
     m_Owner = ownerObj;
     m_Arch = &groupArch;
@@ -50,13 +50,13 @@ ArchGroup::~ArchGroup()
 // Retail: 0x062a0e00
 void ArchGroup::LoadDamageObjs()
 {
-    for (Archetype::DamageObjInfo const& damageObj : m_Arch->DmgObjs.Items)
+    for (const Archetype::DamageObjInfo& damageObj : m_Arch->DmgObjs.Items)
     {
         Archetype::CRootArchetype* const simple = Archetype::GetSimple(damageObj.Arch.ID);
         if (simple != nullptr)
             simple->Load();
     }
-    for (Archetype::DamageObjInfo const& damageObj : m_Arch->GroupDmgObjs.Items)
+    for (const Archetype::DamageObjInfo& damageObj : m_Arch->GroupDmgObjs.Items)
     {
         Archetype::CRootArchetype* const simple = Archetype::GetSimple(damageObj.Arch.ID);
         if (simple != nullptr)
@@ -67,13 +67,13 @@ void ArchGroup::LoadDamageObjs()
 // Retail: 0x062a0e70
 void ArchGroup::FreeDamageObjs()
 {
-    for (Archetype::DamageObjInfo const& damageObj : m_Arch->DmgObjs.Items)
+    for (const Archetype::DamageObjInfo& damageObj : m_Arch->DmgObjs.Items)
     {
         Archetype::CRootArchetype* const simple = Archetype::GetSimple(damageObj.Arch.ID);
         if (simple != nullptr)
             simple->Release();
     }
-    for (Archetype::DamageObjInfo const& damageObj : m_Arch->GroupDmgObjs.Items)
+    for (const Archetype::DamageObjInfo& damageObj : m_Arch->GroupDmgObjs.Items)
     {
         Archetype::CRootArchetype* const simple = Archetype::GetSimple(damageObj.Arch.ID);
         if (simple != nullptr)
@@ -82,11 +82,11 @@ void ArchGroup::FreeDamageObjs()
 }
 
 // Retail: 0x062a0c10
-void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList const& list) const
+void ArchGroup::AttachDamageObjs(CObject* target, const Archetype::DamageObjInfoList& list) const
 {
-    for (Archetype::DamageObjInfo const& info : list.Items)
+    for (const Archetype::DamageObjInfo& info : list.Items)
     {
-        CacheString const& hpName = info.Hardpoint;
+        const CacheString& hpName = info.Hardpoint;
 
         long handle = INVALID_INSTANCE_INDEX;
         HardpointInfo hpInfo;
@@ -116,8 +116,8 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
         simple->CreateInstance(obj);
         obj->Open(simple);
 
-        NameKey const childKey = MakeNameKey("DpConnect");
-        NameKey const parentKey = MakeNameKey(info.Hardpoint.Value);
+        const NameKey childKey = MakeNameKey("DpConnect");
+        const NameKey parentKey = MakeNameKey(info.Hardpoint.Value);
         if (DALib::g_Hardpoint->ConnectHardpoints(handle, &parentKey,
                                                 obj->GetIndex(), &childKey) == 0)
         {
@@ -235,7 +235,7 @@ void ArchGroup::GetCollisionGroupDesc(CollisionGroupDesc& out) const
 }
 
 // Retail: 0x062a06b0
-CacheString const& ArchGroup::Name() const
+const CacheString& ArchGroup::Name() const
 {
     return m_Arch->ObjName;
 }
@@ -268,14 +268,14 @@ bool ArchGroup::GetVelocity(Vector& out) const
     out = {0.0f, 0.0f, 0.0f};
     if (m_State == STATE_DESTROYED || m_RootIndex == INVALID_INSTANCE_INDEX)
         return false;
-    out = PhySys::GetVelocity(static_cast<CObject const*>(DALib::g_Engine->GetInstanceUserData(m_RootIndex)));
+    out = PhySys::GetVelocity(static_cast<const CObject*>(DALib::g_Engine->GetInstanceUserData(m_RootIndex)));
     return true;
 }
 
 // Retail: 0x062a07a0
 void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
 {
-    long const rootInst = (m_State == STATE_DESTROYED) ? INVALID_INSTANCE_INDEX : m_RootIndex;
+    const long rootInst = (m_State == STATE_DESTROYED) ? INVALID_INSTANCE_INDEX : m_RootIndex;
     m_Owner->ComputePartBoundingSphere(rootInst, *DALib::g_Engine->GetInstanceTransform(rootInst), m_Arch->ID,
                                        outRadius, outCenter);
 }
@@ -293,10 +293,10 @@ bool ArchGroup::GetCenterOfMass(Vector& out) const
         GetBoundingSphere(m_BoundRadius, m_BoundCenter);
     }
 
-    Transform const* const xform =
+    const Transform* const xform =
         DALib::g_Engine->GetInstanceTransform(m_RootIndex);
 
-    Vector const world = TransformPoint(*xform, m_BoundCenter);
+    const Vector world = TransformPoint(*xform, m_BoundCenter);
     out = world;
     return true;
 }
@@ -341,7 +341,7 @@ float ArchGroup::GetHitPoints() const
 // Retail: 0x062a0210
 void ArchGroup::SetHitPoints(float newHitPts)
 {
-    float const oldHitPts = m_HitPts;
+    const float oldHitPts = m_HitPts;
     m_HitPts = newHitPts;
     if (newHitPts > 0.0f && newHitPts < oldHitPts)
         m_Owner->Notify(INotify::ARCH_GROUP_DAMAGED, this);
@@ -380,7 +380,7 @@ bool ArchGroup::IsRootHealthProxy() const
 }
 
 // Retail: 0x062a0710
-IDString const& ArchGroup::DebrisTypeName() const
+const IDString& ArchGroup::DebrisTypeName() const
 {
     return m_Arch->DebrisType;
 }
@@ -416,25 +416,25 @@ float ArchGroup::ExplosionResistance() const
 }
 
 // Retail: 0x062a0740
-Archetype::DamageObjInfoList const& ArchGroup::ParentDamageObjs() const
+const Archetype::DamageObjInfoList& ArchGroup::ParentDamageObjs() const
 {
     return m_Arch->DmgObjs;
 }
 
 // Retail: 0x062a0750
-Archetype::DamageObjInfoList const& ArchGroup::GroupDamageObjs() const
+const Archetype::DamageObjInfoList& ArchGroup::GroupDamageObjs() const
 {
     return m_Arch->GroupDmgObjs;
 }
 
 // Retail: 0x062a0760
-std::vector<Archetype::GroupFuse> const& ArchGroup::FuseIgnitions() const
+const std::vector<Archetype::GroupFuse>& ArchGroup::FuseIgnitions() const
 {
     return m_Arch->Fuses;
 }
 
 // Retail: 0x062a0700
-IDString const& ArchGroup::ExplosionTypeName() const
+const IDString& ArchGroup::ExplosionTypeName() const
 {
     return m_Arch->SeparationExplosion;
 }
@@ -466,7 +466,7 @@ bool ArchGroupManager::Init(CEqObj* ownerObj)
 // Retail: 0x062a17f0
 bool ArchGroupManager::AddNewArchGroup(ArchGroup* group)
 {
-    unsigned short const groupID = group->GetID();
+    const unsigned short groupID = group->GetID();
     if (m_Groups.find(groupID) != m_Groups.end())
     {
         g_Fdump(FDUMP_WARNING,
@@ -482,8 +482,8 @@ bool ArchGroupManager::AddNewArchGroup(ArchGroup* group)
 // Retail: 0x062a1680
 int ArchGroupManager::Clear()
 {
-    int const oldCount = Size();
-    for (auto const& [groupID, group] : m_Groups)
+    const int oldCount = Size();
+    for (const auto& [groupID, group] : m_Groups)
     {
         delete group;
     }
@@ -496,7 +496,7 @@ int ArchGroupManager::NumLiving() const
 {
     int livingCount = 0;
     ArchGrpTraverser traverser;
-    while (ArchGroup const* group = Traverse(traverser))
+    while (const ArchGroup* group = Traverse(traverser))
     {
         if (!group->IsDead())
             ++livingCount;
@@ -538,9 +538,9 @@ bool ArchGroupManager::DestroyDeadGroups()
 }
 
 // Retail: 0x062a1960
-bool ArchGroupManager::DestroyGroups(DamageList const& list)
+bool ArchGroupManager::DestroyGroups(const DamageList& list)
 {
-    for (DamageEntry const& entry : list.Entries)
+    for (const DamageEntry& entry : list.Entries)
     {
         if (!SubObjectID::IsArchGroupID(entry.SubObjID))
             continue;
@@ -566,7 +566,7 @@ void ArchGroupManager::DestroyDeadGroup(ArchGroup& group)
 }
 
 // Retail: 0x062a1ac0
-void ArchGroupManager::DestroyLowerGroups(ArchGroup const& deadGroup)
+void ArchGroupManager::DestroyLowerGroups(const ArchGroup& deadGroup)
 {
     std::map<unsigned short, ArchGroup*>::iterator it = m_Groups.begin();
     while (it != m_Groups.end())
@@ -580,13 +580,13 @@ void ArchGroupManager::DestroyLowerGroups(ArchGroup const& deadGroup)
             }
             else
             {
-                char const* const entryName = entry->Name().Value;
-                char const* const deadName = deadGroup.Name().Value;
+                const char* const entryName = entry->Name().Value;
+                const char* const deadName = deadGroup.Name().Value;
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: DestroyLowerGroups(%s): Deleting UnDead lower group[%s].",
                       __FILE__, __LINE__, deadName, entryName);
-                unsigned const entryID = entry->GetID();
-                long const entryRoot = entry->GetRootIndex();
+                const unsigned entryID = entry->GetID();
+                const long entryRoot = entry->GetRootIndex();
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Dead DUMP: Inst:%d\t ID:%d",
                       __FILE__, __LINE__, entryRoot, entryID);
 
@@ -608,7 +608,7 @@ ArchGroup* ArchGroupManager::FindByID(unsigned short groupID)
     return it->second;
 }
 
-ArchGroup const* ArchGroupManager::FindByID(unsigned short groupID) const
+const ArchGroup* ArchGroupManager::FindByID(unsigned short groupID) const
 {
     return const_cast<ArchGroupManager*>(this)->FindByID(groupID);
 }
@@ -631,7 +631,7 @@ bool ArchGroupManager::IsOnMap(unsigned short groupID, bool checkDestroyed) cons
 }
 
 // Retail: 0x062a14e0
-ArchGroup* ArchGroupManager::FindByName(CacheString const& name)
+ArchGroup* ArchGroupManager::FindByName(const CacheString& name)
 {
     ArchGroup* result = nullptr;
     for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups.begin();
@@ -644,7 +644,7 @@ ArchGroup* ArchGroupManager::FindByName(CacheString const& name)
     return result;
 }
 
-ArchGroup const* ArchGroupManager::FindByName(CacheString const& name) const
+const ArchGroup* ArchGroupManager::FindByName(const CacheString& name) const
 {
     return const_cast<ArchGroupManager*>(this)->FindByName(name);
 }
@@ -686,12 +686,12 @@ ArchGroup* ArchGroupManager::Traverse(ArchGrpTraverser& traverser)
 }
 
 // Retail: 0x062a15f0
-ArchGroup const* ArchGroupManager::Traverse(ArchGrpTraverser& traverser) const
+const ArchGroup* ArchGroupManager::Traverse(ArchGrpTraverser& traverser) const
 {
     return const_cast<ArchGroupManager*>(this)->Traverse(traverser);
 }
 
-int const ArchGroupManager::MAX_GROUP_DEPTH = 0x7FFF;
+const int ArchGroupManager::MAX_GROUP_DEPTH = 0x7FFF;
 
 // Of two groups with the same depth the one with the lower id counts.
 // Retail: 0x062a1600
@@ -705,8 +705,8 @@ unsigned short ArchGroupManager::InstToSubObjID(long instIndex) const
     for (std::map<unsigned short, ArchGroup*>::const_iterator it = m_Groups.begin();
          it != m_Groups.end() && bestDepth > 0; ++it)
     {
-        ArchGroup const* const group = it->second;
-        int const depth = group->InstDepthInGroup(instIndex);
+        const ArchGroup* const group = it->second;
+        const int depth = group->InstDepthInGroup(instIndex);
         if (depth != -1 && depth < bestDepth)
         {
             bestDepth = depth;

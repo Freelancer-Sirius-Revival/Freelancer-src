@@ -35,18 +35,18 @@ CWinfactory<CNNStaticControl> g_StaticControlFactory("StaticControl");
 namespace
 {
     // Smallest squared difference from the start angles that Update corrects.
-    float const ANGLE_EPSILON_SQUARED = 0.0001f;
+    const float ANGLE_EPSILON_SQUARED = 0.0001f;
     // Vertical, in degrees.
-    float const WINDOW_FOV_Y = 35.0f;
+    const float WINDOW_FOV_Y = 35.0f;
     // z of the mesh while it is drawn with its own camera.
-    float const WINDOW_DEPTH = -87.0f;
+    const float WINDOW_DEPTH = -87.0f;
     // The viewport is this many pixels smaller than the box on each side.
-    int const WINDOW_INSET_PIXELS = 2;
+    const int WINDOW_INSET_PIXELS = 2;
     // The two flags in an argument of WIN_PROP_RENDER_FLAGS.
-    uintptr_t const RENDER_FLAGS_LOW_WORD = 0xffff;
-    int const RENDER_FLAGS_HIGH_WORD_SHIFT = 16;
+    const uintptr_t RENDER_FLAGS_LOW_WORD = 0xffff;
+    const int RENDER_FLAGS_HIGH_WORD_SHIFT = 16;
 
-    bool HasInstance(CWinControl const* control)
+    bool HasInstance(const CWinControl* control)
     {
         return control->GetMeshHolder().EngineInstance !=
                INVALID_INSTANCE_INDEX;
@@ -65,12 +65,12 @@ namespace
     // Turns the matrix in the plane of two of its columns.
     void RotateColumns(Matrix* m, int colA, int colB, float angle)
     {
-        float const c = cosf(angle);
-        float const s = sinf(angle);
+        const float c = cosf(angle);
+        const float s = sinf(angle);
         for (int row = 0; row < 3; ++row)
         {
-            float const a = m->e[row][colA];
-            float const b = m->e[row][colB];
+            const float a = m->e[row][colA];
+            const float b = m->e[row][colB];
             m->e[row][colA] = c * a + s * b;
             m->e[row][colB] = c * b - s * a;
         }
@@ -121,16 +121,16 @@ CNNStaticControl::~CNNStaticControl()
 
 // The children get the position without the offset.
 // Retail: 0x005896b0
-void CNNStaticControl::SetPosition(Vector const* newPosition)
+void CNNStaticControl::SetPosition(const Vector* newPosition)
 {
     Vector attach;
     GetAttachPosition(&attach);
-    Vector const placed = *newPosition + attach;
+    const Vector placed = *newPosition + attach;
     Placement.translation = placed;
 
     if (HasInstance(this))
     {
-        Vector const instance = OffsetPosition();
+        const Vector instance = OffsetPosition();
         DALib::g_Engine->SetInstancePosition(m_MeshHolder.EngineInstance, &instance);
         DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
     }
@@ -141,11 +141,11 @@ void CNNStaticControl::SetPosition(Vector const* newPosition)
 
 // The angles turn only the mesh, not Placement.
 // Retail: 0x00588d00
-void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
+void CNNStaticControl::SetOrientation(const Matrix* newOrientation)
 {
     Matrix attach;
     GetAttachOrientation(&attach);
-    Matrix const result = MultiplyMatrices(*newOrientation, attach);
+    const Matrix result = MultiplyMatrices(*newOrientation, attach);
     Placement.rotation = result;
     if (!HasInstance(this))
         return;
@@ -276,7 +276,7 @@ void CNNStaticControl::Update()
         return;
     }
 
-    Matrix const identity = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
+    const Matrix identity = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
     if (m_EnableRotation)
     {
         m_CurYaw += (float)GetClientFrameTimeCapped() * m_RotationSpeed;
@@ -286,7 +286,7 @@ void CNNStaticControl::Update()
     }
 
     // The rotation is off: back to the start angles.
-    Vector const off = m_StartYpr - Vector{m_CurYaw, m_CurPitch, m_CurRoll};
+    const Vector off = m_StartYpr - Vector{m_CurYaw, m_CurPitch, m_CurRoll};
     if (off.x * off.x > ANGLE_EPSILON_SQUARED || off.y * off.y > ANGLE_EPSILON_SQUARED ||
         off.z * off.z > ANGLE_EPSILON_SQUARED)
     {
@@ -304,7 +304,7 @@ void CNNStaticControl::Draw()
 {
     // Decomp-only: some owners draw their children without the loop of Win3D, so the shift is set
     // here.
-    WidescreenHUDShiftScope const widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
+    const WidescreenHUDShiftScope widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
     CWin3D::Draw();
     if (GetGameOption(GAME_OPT_NEURONET) == 0)
         return;
@@ -354,11 +354,11 @@ void CNNStaticControl::Draw()
         if (!ProjectWindowRect(placed, rect))
             return;
 
-        Vector const behind = {0.0f, 0.0f, WINDOW_DEPTH};
+        const Vector behind = {0.0f, 0.0f, WINDOW_DEPTH};
         m_MeshHolder.SetPosition(&behind);
         DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
         m_Camera.SetViewport(rect);
-        CSpaceCamera const* const sceneCamera = Win3DGetCamera();
+        const CSpaceCamera* const sceneCamera = Win3DGetCamera();
         m_Camera.ZNear = sceneCamera->ZNear;
         m_Camera.ZFar = sceneCamera->ZFar;
         m_Camera.SetFovY(WINDOW_FOV_Y);
@@ -396,7 +396,7 @@ void CNNStaticControl::Draw()
     PostDraw();
 }
 
-bool CNNStaticControl::ProjectWindowRect(Vector const& centre, int (&outRect)[4]) const
+bool CNNStaticControl::ProjectWindowRect(const Vector& centre, int (&outRect)[4]) const
 {
     ICamera* const winCamera = AsCamera(Win3DGetCamera());
     float x = 0.0f;
@@ -421,10 +421,10 @@ bool CNNStaticControl::ProjectWindowRect(Vector const& centre, int (&outRect)[4]
     outRect[1] = top + WINDOW_INSET_PIXELS;
     outRect[2] = right - WINDOW_INSET_PIXELS;
     outRect[3] = bottom - WINDOW_INSET_PIXELS;
-    int const height = (int)g_RenderSurfaceHeight;
+    const int height = (int)g_RenderSurfaceHeight;
     if (outRect[1] >= height || outRect[3] >= height)
         return false;
-    int const width = (int)g_RenderSurfaceWidth;
+    const int width = (int)g_RenderSurfaceWidth;
     if (outRect[0] >= width || outRect[2] >= width)
         return false;
     if (outRect[0] < 0 || outRect[2] < 0 || outRect[1] < 0 || outRect[3] < 0)
@@ -432,7 +432,7 @@ bool CNNStaticControl::ProjectWindowRect(Vector const& centre, int (&outRect)[4]
     return true;
 }
 
-void CNNStaticControl::DrawMesh(CSpaceCamera* viewCamera, ColorRGBA8 const& colour, float scale)
+void CNNStaticControl::DrawMesh(CSpaceCamera* viewCamera, const ColorRGBA8& colour, float scale)
 {
     m_MeshHolder.SetColor(colour);
     if (m_NoZEnable)
@@ -463,7 +463,7 @@ void CNNStaticControl::DrawMesh(CSpaceCamera* viewCamera, ColorRGBA8 const& colo
 }
 
 // Retail: 0x00588fe0
-bool CNNStaticControl::MouseEvent(Win3DMouseEvent const* event)
+bool CNNStaticControl::MouseEvent(const Win3DMouseEvent* event)
 {
     // The release counts as a click too.
     if (event->Button != WIN3D_MOUSE_LEFT)
@@ -488,7 +488,7 @@ void CNNStaticControl::ShowToolTip()
     }
     else
     {
-        Vector const position = OffsetPosition();
+        const Vector position = OffsetPosition();
         info.WorldPos[0] = position.x;
         info.WorldPos[1] = position.y;
         info.WorldPos[2] = position.z;
@@ -508,7 +508,7 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t value, uintptr_t extra
     {
     case STATIC_PROP_SET_ROLL:
     {
-        float const angle = BitCast<float>(value);
+        const float angle = BitCast<float>(value);
         if (HasInstance(this))
             TurnInstanceAngle(this, 0, 1, m_CurRoll, angle);
         m_CurRoll = angle;
@@ -519,7 +519,7 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t value, uintptr_t extra
         return BitCast<intptr_t>(m_CurRoll);
     case STATIC_PROP_SET_PITCH:
     {
-        float const angle = BitCast<float>(value);
+        const float angle = BitCast<float>(value);
         if (HasInstance(this))
             TurnInstanceAngle(this, 1, 2, m_CurPitch, angle);
         m_CurPitch = angle;
@@ -530,7 +530,7 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t value, uintptr_t extra
         return BitCast<intptr_t>(m_CurPitch);
     case STATIC_PROP_SET_YAW:
     {
-        float const angle = BitCast<float>(value);
+        const float angle = BitCast<float>(value);
         if (HasInstance(this))
             TurnInstanceAngle(this, 2, 0, m_CurYaw, angle);
         m_CurYaw = angle;
@@ -554,8 +554,8 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t value, uintptr_t extra
     }
     case STATIC_PROP_COLOURS:
         m_UseColours = true;
-        m_MeshColour = *reinterpret_cast<ColorRGBA8 const*>(value);
-        m_WireColour = *reinterpret_cast<ColorRGBA8 const*>(extra);
+        m_MeshColour = *reinterpret_cast<const ColorRGBA8*>(value);
+        m_WireColour = *reinterpret_cast<const ColorRGBA8*>(extra);
         return 0;
     case WIN_PROP_RENDER_FLAGS:
         // value holds NO_MESH_RENDER and NO_WIRE_RENDER, extra NO_Z_ENABLE and NO_COLORING.
@@ -569,7 +569,7 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t value, uintptr_t extra
         m_EnableRotation = value == 1;
         if (m_EnableRotation)
             return 0;
-        Matrix const identity = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
+        const Matrix identity = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
         SetOrientation(&identity);
         return 0;
     }
@@ -582,13 +582,13 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t value, uintptr_t extra
 }
 
 // Retail: 0x00588540
-void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, char const* hardpoint,
-                           Vector const* newHalfExtents, bool newNoZEnable,
+void CNNStaticControl::Init(const char* newMeshPath, const Vector* newOffset, const char* hardpoint,
+                           const Vector* newHalfExtents, bool newNoZEnable,
                            bool newZClear, bool newNoMeshRender,
                            bool newNoWireRender, bool newNoColoring,
                            bool newRenderToWindow, bool /*newNoClearRender*/,
                            int newForceRadius, int newRotationSpeed,
-                           bool newEnableRotation, Vector const* newStartYpr)
+                           bool newEnableRotation, const Vector* newStartYpr)
 {
     if (newMeshPath != nullptr)
         SetMesh(newMeshPath, 0);

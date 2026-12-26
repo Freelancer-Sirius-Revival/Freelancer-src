@@ -21,7 +21,7 @@
 // Helpers local to this file.
 namespace
 {
-    Vector DodgeCross(Vector const& dir, Vector const& axis)
+    Vector DodgeCross(const Vector& dir, const Vector& axis)
     {
         Vector result;
         result.x = (float)((double)dir.y * axis.z - (double)axis.y * dir.z);
@@ -48,18 +48,18 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
         return IDEA_RESULT_NO_TARGET;
     }
 
-    IObjRW const* const missile = WatchedObject(m_MissileWatcher);
+    const IObjRW* const missile = WatchedObject(m_MissileWatcher);
     if (missile == nullptr)
     {
         return IDEA_RESULT_DONE;
     }
 
-    IBehaviorManager const* const manager = m_BehaviorMgr;
+    const IBehaviorManager* const manager = m_BehaviorMgr;
     AITarget* const nav = &m_SysMgr->SelfTarget;
-    IObjInspect const* const owner = nav->Iface;
+    const IObjInspect* const owner = nav->Iface;
     ThrustManager* const thrust = &m_SysMgr->Thrust;
 
-    double const HEAD_ON_COSINE = (double)0.7f;
+    const double HEAD_ON_COSINE = (double)0.7f;
 
     if (SteerOutOfZone())
         return IDEA_RESULT_RUNNING;
@@ -68,8 +68,8 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
 
     if (m_Mode == DODGE_MISSILE_SLIDE)
     {
-        Vector const& missilePos = missile->GetPosition();
-        Vector const& ownPos = nav->Position();
+        const Vector& missilePos = missile->GetPosition();
+        const Vector& ownPos = nav->Position();
         Vector delta{ missilePos.x - ownPos.x,
                       missilePos.y - ownPos.y,
                       missilePos.z - ownPos.z };
@@ -77,9 +77,9 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
         Vector dir{ 0.0f, 0.0f, 0.0f };
         VecNormalize3(&delta, &dir);
 
-        Matrix const& rot = owner->GetTransform().rotation;
-        Vector const fwd = MatrixColumn2(rot);
-        double const headOnDot = (double)dir.z * fwd.z
+        const Matrix& rot = owner->GetTransform().rotation;
+        const Vector fwd = MatrixColumn2(rot);
+        const double headOnDot = (double)dir.z * fwd.z
                                + (double)dir.y * fwd.y
                                + (double)dir.x * fwd.x;
         if (std::fabs(headOnDot) <= HEAD_ON_COSINE)
@@ -87,9 +87,9 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
             return IDEA_RESULT_RUNNING;
         }
 
-        Matrix const& rot2 = owner->GetTransform().rotation;
-        Vector const up{ rot2.e[0][1], rot2.e[1][1], rot2.e[2][1] };
-        Vector const cross = DodgeCross(dir, up);
+        const Matrix& rot2 = owner->GetTransform().rotation;
+        const Vector up{ rot2.e[0][1], rot2.e[1][1], rot2.e[2][1] };
+        const Vector cross = DodgeCross(dir, up);
 
         Vector sideways;
         VecNormalize3(&cross, &sideways);
@@ -100,8 +100,8 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
 
     if (m_Mode == DODGE_MISSILE_BREAK)
     {
-        Vector const& missilePos = missile->GetPosition();
-        Vector const& ownPos = nav->Position();
+        const Vector& missilePos = missile->GetPosition();
+        const Vector& ownPos = nav->Position();
         Vector delta{ missilePos.x - ownPos.x,
                       missilePos.y - ownPos.y,
                       missilePos.z - ownPos.z };
@@ -109,13 +109,13 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
         Vector dir{ 0.0f, 0.0f, 0.0f };
         VecNormalize3(&delta, &dir);
 
-        Matrix const& rot = owner->GetTransform().rotation;
-        Vector const fwd = MatrixColumn2(rot);
-        double const headOnDot = (double)dir.z * fwd.z
+        const Matrix& rot = owner->GetTransform().rotation;
+        const Vector fwd = MatrixColumn2(rot);
+        const double headOnDot = (double)dir.z * fwd.z
                                + (double)dir.y * fwd.y
                                + (double)dir.x * fwd.x;
 
-        Matrix const& rot2 = owner->GetTransform().rotation;
+        const Matrix& rot2 = owner->GetTransform().rotation;
         Vector axis{ 0.0f, 0.0f, 0.0f };
         if (std::fabs(headOnDot) >= HEAD_ON_COSINE)
         {
@@ -130,20 +130,20 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
             axis.z = rot2.e[2][2];
         }
 
-        Vector const cross = DodgeCross(dir, axis);
+        const Vector cross = DodgeCross(dir, axis);
 
         Vector escape;
         VecNormalize3(&cross, &escape);
 
-        Matrix const& rot3 = owner->GetTransform().rotation;
-        Vector const upHint{ rot3.e[0][1], rot3.e[1][1], rot3.e[2][1] };
+        const Matrix& rot3 = owner->GetTransform().rotation;
+        const Vector upHint{ rot3.e[0][1], rot3.e[1][1], rot3.e[2][1] };
         Matrix basis;
         BuildOrientationBasis(basis, owner->GetTransform().rotation, escape, &upHint);
 
         Vector throttle = TurnHelper::GetAngularThrottle(owner->GetTransform().rotation,
                                                            basis, nullptr);
 
-        Vector const up = manager->GetShipUpDirection();
+        const Vector up = manager->GetShipUpDirection();
         ComputeBankedSteeringFrame(nav, up, basis, throttle, BANK_VECTOR_WORLD);
         command = throttle;
     }
@@ -159,7 +159,7 @@ int CDodgeMissileIdea::Update(float /*deltaTime*/)
 }
 
 // Retail: 0x062d9ae0
-void CDodgeMissileIdea::SetWatchObject(IObjRW const* object)
+void CDodgeMissileIdea::SetWatchObject(const IObjRW* object)
 {
     m_MissileWatcher.Set(object);
 }
@@ -167,7 +167,7 @@ void CDodgeMissileIdea::SetWatchObject(IObjRW const* object)
 // Retail: 0x062d9a70
 void CDodgeMissileIdea::Commit()
 {
-    Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
+    const Vector zeroVector{ 0.0f, 0.0f, 0.0f };
     m_SysMgr->Thrust.SetNudgeDirection(zeroVector);
     m_SysMgr->Thrust.SetAxisThrottle(zeroVector);
     m_SysMgr->Thrust.SetThrustersActive(false);

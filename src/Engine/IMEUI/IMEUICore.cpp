@@ -433,7 +433,7 @@ bool IMEUI_IgnoreHotKey(const MSG* message)
         return false;
 
     struct HotKey { bool Control; bool Shift; UINT Key; };
-    int const HOT_KEY_COUNT = 20;
+    const int HOT_KEY_COUNT = 20;
     static const HotKey hotKeys[HOT_KEY_COUNT] = {
         {false,false,VK_APPS}, {true,false,'8'}, {true,false,'Y'},
         {true,false,VK_DELETE}, {true,false,VK_F7}, {true,false,VK_F9},
@@ -796,7 +796,7 @@ void IMEUI_GetReadingString(HWND window)
     HIMC context = ImmGetContext(window);
     if (!context) return;
     ReadingText text = {};
-    INPUTCONTEXT const* lockedContext = NULL;
+    const INPUTCONTEXT* lockedContext = NULL;
     std::vector<wchar_t> reading;
     if (s_GetReadingString)
     {
@@ -933,7 +933,7 @@ namespace
             s_RenderedComposition[renderedLength + 1] = 0;
             int lineX = g_Position.x;
             int lineY = g_Position.y;
-            wchar_t const* line = s_RenderedComposition;
+            const wchar_t* line = s_RenderedComposition;
             while (*line && line - s_RenderedComposition < MAX_COMPSTRING_SIZE)
             {
                 s_CompositionFont->SetPosition(lineX, lineY);

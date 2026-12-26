@@ -23,15 +23,15 @@ constexpr int REMOVE_WHOLE_STACK = -1;
 struct COMMON_API EquipDesc
 {
     EquipDesc();
-    static CacheString const CARGO_BAY_HP_NAME;
+    static const CacheString CARGO_BAY_HP_NAME;
 
-    bool operator==(EquipDesc const& other) const { return ID == other.ID; }
-    bool operator!=(EquipDesc const& other) const { return ID != other.ID; }
-    bool operator<(EquipDesc const& other) const { return ID < other.ID; }
-    bool operator>(EquipDesc const& other) const { return ID > other.ID; }
+    bool operator==(const EquipDesc& other) const { return ID == other.ID; }
+    bool operator!=(const EquipDesc& other) const { return ID != other.ID; }
+    bool operator<(const EquipDesc& other) const { return ID < other.ID; }
+    bool operator>(const EquipDesc& other) const { return ID > other.ID; }
 
     unsigned short GetID() const;  // retail: get_id
-    CacheString const& GetHardpoint() const;  // retail: get_hardpoint
+    const CacheString& GetHardpoint() const;  // retail: get_hardpoint
     unsigned GetArchID() const;  // retail: get_arch_id
     unsigned char IsEquipped() const;  // retail: is_equipped
     int GetCount() const;  // retail: get_count
@@ -41,7 +41,7 @@ struct COMMON_API EquipDesc
     void SetID(unsigned short newID);  // retail: set_id
     void SetArchID(unsigned arch);  // retail: set_arch_id
     void SetCount(int newCount);  // retail: set_count
-    void SetHardpoint(CacheString const& hp);  // retail: set_hardpoint
+    void SetHardpoint(const CacheString& hp);  // retail: set_hardpoint
     void SetEquipped(unsigned char on);  // retail: set_equipped
     float GetStatus() const;  // retail: get_status
     void SetStatus(float healthValue);  // retail: set_status
@@ -53,9 +53,9 @@ struct COMMON_API EquipDesc
     double GetCargoSpaceOccupied() const;  // retail: get_cargo_space_occupied
 
     // True if archetype, mission flag, owner and hardpoint are the same.
-    bool IsSameStack(EquipDesc const& other) const;
+    bool IsSameStack(const EquipDesc& other) const;
     // Adds count and health of added.
-    void AddToStack(EquipDesc const& added);
+    void AddToStack(const EquipDesc& added);
 
     // The selection mark of the client's trade screens.
     unsigned char Cached;
@@ -83,18 +83,18 @@ extern template class COMMON_API std::vector<EquipDesc>;
 struct COMMON_API EquipDescVector
 {
     EquipDescVector() = default;
-    explicit EquipDescVector(EquipDescList const& other);
+    explicit EquipDescVector(const EquipDescList& other);
 
-    void Append(EquipDescVector const& other);  // retail: append
+    void Append(const EquipDescVector& other);  // retail: append
 
     // With combinable an item of the same stack takes desc in, and the result is 1. Otherwise desc
     // is appended and the result is 0.
-    int AddEquipmentItem(EquipDesc const& desc, bool combinable);  // retail: add_equipment_item
+    int AddEquipmentItem(const EquipDesc& desc, bool combinable);  // retail: add_equipment_item
 
     // The first item with this archetype after prev, or the first one if prev is null. Null if
     // there is none.
     // retail: traverse_equipment_type
-    EquipDesc* TraverseEquipmentType(unsigned type, EquipDesc const* prev);
+    EquipDesc* TraverseEquipmentType(unsigned type, const EquipDesc* prev);
 
     std::vector<EquipDesc>::iterator begin() { return m_Items.begin(); }
     std::vector<EquipDesc>::const_iterator begin() const { return m_Items.begin(); }
@@ -102,7 +102,7 @@ struct COMMON_API EquipDescVector
     std::vector<EquipDesc>::const_iterator end() const { return m_Items.end(); }
     std::size_t Count() const { return m_Items.size(); }
     EquipDesc& Back() { return m_Items.back(); }
-    void Add(EquipDesc const& desc) { m_Items.push_back(desc); }
+    void Add(const EquipDesc& desc) { m_Items.push_back(desc); }
     void Reserve(std::size_t count) { m_Items.reserve(count); }
     void Clear() { m_Items.clear(); }
 
@@ -119,25 +119,25 @@ public:
     ~EquipDescList();
 
     // As in EquipDescVector. desc keeps its id.
-    int AddEquipmentItem(EquipDesc const& desc, bool combinable);  // retail: add_equipment_item
+    int AddEquipmentItem(const EquipDesc& desc, bool combinable);  // retail: add_equipment_item
 
     EquipDesc* FindEquipmentItem(unsigned short id);  // retail: find_equipment_item
-    EquipDesc const* FindEquipmentItem(unsigned short id) const;  // retail: find_equipment_item
+    const EquipDesc* FindEquipmentItem(unsigned short id) const;  // retail: find_equipment_item
 
     // Compares the pointers of the hardpoint names.
-    EquipDesc* FindEquipmentItem(CacheString const& hp);  // retail: find_equipment_item
-    EquipDesc const* FindEquipmentItem(CacheString const& hp) const;  // retail: find_equipment_item
+    EquipDesc* FindEquipmentItem(const CacheString& hp);  // retail: find_equipment_item
+    const EquipDesc* FindEquipmentItem(const CacheString& hp) const;  // retail: find_equipment_item
 
     // retail: traverse_equipment_type
-    EquipDesc* TraverseEquipmentType(unsigned type, EquipDesc const* prev);
+    EquipDesc* TraverseEquipmentType(unsigned type, const EquipDesc* prev);
     // retail: traverse_equipment_type
-    EquipDesc const* TraverseEquipmentType(unsigned type, EquipDesc const* prev) const;
+    const EquipDesc* TraverseEquipmentType(unsigned type, const EquipDesc* prev) const;
 
     // An item without the mission flag. For an archetype that stacks: the first one with at least
     // needCount units. For others: an item that is not mounted, with the smallest targetHealth -
     // Health.
     // retail: find_matching_cargo
-    EquipDesc const* FindMatchingCargo(unsigned type, int needCount, float targetHealth) const;
+    const EquipDesc* FindMatchingCargo(unsigned type, int needCount, float targetHealth) const;
 
     // REMOVE_WHOLE_STACK removes the item. A part of a stack leaves the rest with full health.
     // Returns -1 if there is no such item, 0 if it is gone and 1 if some are left.
@@ -145,19 +145,19 @@ public:
 
     float GetCargoSpaceOccupied() const;  // retail: get_cargo_space_occupied
 
-    void Append(EquipDescList const& other);  // retail: append
+    void Append(const EquipDescList& other);  // retail: append
 
-    explicit EquipDescList(EquipDescVector const& other);
+    explicit EquipDescList(const EquipDescVector& other);
 
     std::list<EquipDesc>::iterator begin() { return m_Items.begin(); }
     std::list<EquipDesc>::const_iterator begin() const { return m_Items.begin(); }
     std::list<EquipDesc>::iterator end() { return m_Items.end(); }
     std::list<EquipDesc>::const_iterator end() const { return m_Items.end(); }
-    std::list<EquipDesc> const& GetItems() const { return m_Items; }
+    const std::list<EquipDesc>& GetItems() const { return m_Items; }
     std::size_t Count() const { return m_Items.size(); }
     EquipDesc& Front() { return m_Items.front(); }
     EquipDesc& Back() { return m_Items.back(); }
-    void Add(EquipDesc const& desc) { m_Items.push_back(desc); }
+    void Add(const EquipDesc& desc) { m_Items.push_back(desc); }
     std::list<EquipDesc>::iterator Erase(std::list<EquipDesc>::const_iterator where) { return m_Items.erase(where); }
     void Clear() { m_Items.clear(); }
     template <class Iterator>

@@ -9,18 +9,18 @@
 #include "Server/Controller.h"
 
 // True for a message to every state or to the current state.
-inline bool RmIsForCurrentState(CStateMachine const* machine, CStateMachineMessage const* message)
+inline bool RmIsForCurrentState(const CStateMachine* machine, const CStateMachineMessage* message)
 {
     return message->DeliveryState == -1 || machine->GetState() == message->DeliveryState;
 }
 
 // The message of this type for the current state, else null.
-inline CStateMachineMessage const* RmMessageOf(CStateMachine const* machine,
-                                               CSMEventData const* event, unsigned int type)
+inline const CStateMachineMessage* RmMessageOf(const CStateMachine* machine,
+                                               const CSMEventData* event, unsigned int type)
 {
     if (event->GetEventType() != SMET_MESSAGE)
         return nullptr;
-    CStateMachineMessage const* message = static_cast<CSMMessage const*>(event)->Message;
+    const CStateMachineMessage* message = static_cast<const CSMMessage*>(event)->Message;
     if (!RmIsForCurrentState(machine, message))
         return nullptr;
     if (message->MessageType != type)
@@ -28,50 +28,50 @@ inline CStateMachineMessage const* RmMessageOf(CStateMachine const* machine,
     return message;
 }
 
-inline bool IsRmMessage(CStateMachine const* machine, CSMEventData const* event,
-                        unsigned int const& type)
+inline bool IsRmMessage(const CStateMachine* machine, const CSMEventData* event,
+                        const unsigned int& type)
 {
     if (event->GetEventType() != SMET_MESSAGE)
         return false;
-    CStateMachineMessage const* message = static_cast<CSMMessage const*>(event)->Message;
+    const CStateMachineMessage* message = static_cast<const CSMMessage*>(event)->Message;
     return RmIsForCurrentState(machine, message) && message->MessageType == type;
 }
 
 // The fired message of the trigger with this cookie, else null.
-inline CRmTriggerFiredMessage const* RmFiredTriggerOf(CStateMachine const* machine,
-                                                      CSMEventData const* event,
+inline const CRmTriggerFiredMessage* RmFiredTriggerOf(const CStateMachine* machine,
+                                                      const CSMEventData* event,
                                                       unsigned int cookie)
 {
-    CStateMachineMessage const* message = RmMessageOf(machine, event, RM_MSG_TRIGGER_FIRED);
+    const CStateMachineMessage* message = RmMessageOf(machine, event, RM_MSG_TRIGGER_FIRED);
     if (message == nullptr)
         return nullptr;
-    CRmTriggerFiredMessage const* fired = static_cast<CRmTriggerFiredMessage const*>(message);
+    const CRmTriggerFiredMessage* fired = static_cast<const CRmTriggerFiredMessage*>(message);
     if (fired->Cookie != cookie)
         return nullptr;
     return fired;
 }
 
 // The event of this controller message, else null. ControllerID holds the id of the message.
-inline CSMControllerEvent const* RmControllerOf(CSMEventData const* event,
+inline const CSMControllerEvent* RmControllerOf(const CSMEventData* event,
                                                 pub::Controller::Message messageID)
 {
     if (event->GetEventType() != SMET_CONTROLLER)
         return nullptr;
-    CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
+    const CSMControllerEvent* controller = static_cast<const CSMControllerEvent*>(event);
     if ((pub::Controller::Message)controller->ControllerID != messageID)
         return nullptr;
     return controller;
 }
 
-inline bool IsRmControllerEvent(CSMEventData const* event, pub::Controller::Message messageID)
+inline bool IsRmControllerEvent(const CSMEventData* event, pub::Controller::Message messageID)
 {
     if (event->GetEventType() != SMET_CONTROLLER)
         return false;
-    return (pub::Controller::Message)static_cast<CSMControllerEvent const*>(event)->ControllerID ==
+    return (pub::Controller::Message)static_cast<const CSMControllerEvent*>(event)->ControllerID ==
            messageID;
 }
 
-inline bool RmIsEnterEvent(CSMEventData const* event)
+inline bool RmIsEnterEvent(const CSMEventData* event)
 {
     return event->GetEventType() < SMET_CONTROLLER && event->GetEventType() == SMET_ENTER;
 }

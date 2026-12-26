@@ -42,9 +42,9 @@
 // Constants local to this file.
 namespace
 {
-    unsigned const VOICE_INCOMING_TORPEDO = CreateID("incoming_torpedo");
+    const unsigned VOICE_INCOMING_TORPEDO = CreateID("incoming_torpedo");
 
-    unsigned const VOICE_INCOMING_MISSILE = CreateID("incoming_missile");
+    const unsigned VOICE_INCOMING_MISSILE = CreateID("incoming_missile");
 
     // Milliseconds. Above the first the icon is lit, above the second red and blinking.
     constexpr int LAG_ALERT_PING_MS = 600;
@@ -116,21 +116,21 @@ void CHUDTargetableObjects::CollectLeadMarkers()
     if (player == nullptr)
         return;
     ICamera* const camera = GetClientSoundListenerObject();
-    int const lastColumn = (int)g_RenderSurfaceWidth - 1;
-    int const lastRow = (int)g_RenderSurfaceHeight - 1;
+    const int lastColumn = (int)g_RenderSurfaceWidth - 1;
+    const int lastRow = (int)g_RenderSurfaceHeight - 1;
 
     for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(ClientGameobjKind::DYNAMIC_ASTEROID); gameobj != nullptr;
          gameobj = gameobj->GetListNext())
     {
         if (gameobj->IsDead())
             continue;
-        CObject const* const object = CObjectOfObjRW(gameobj);
-        CObject const* const engine = ObjectCast<CObject>(object, CObject::CLASS_OBJECT);
+        const CObject* const object = CObjectOfObjRW(gameobj);
+        const CObject* const engine = ObjectCast<CObject>(object, CObject::CLASS_OBJECT);
         if (!PhySys::GetCollisionState(engine))
             continue;
 
         // Only marks inside of the screen.
-        IObjRW const* const objRW = gameobj;
+        const IObjRW* const objRW = gameobj;
         Vector screen = {0.0f, 0.0f, 0.0f};
         if (!camera->ProjectVec(&screen, &objRW->GetPosition()))
             continue;
@@ -158,7 +158,7 @@ void CHUDTargetableObjects::CollectLeadMarkers()
         if (clamped)
             continue;
 
-        CShip const* const playerShip = HUDShipOfObjRw(player);
+        const CShip* const playerShip = HUDShipOfObjRw(player);
         Vector lead;
         if (!playerShip->GetTgtLeadFirePos(objRW, lead))
             continue;
@@ -177,19 +177,19 @@ void CHUDTargetableObjects::CollectLeadMarkers()
 // Retail: 0x004f2070
 void CHUDTargetableObjects::DrawLeadMarkers()
 {
-    IObjRW const* const player = GetPlayerObjRW();
+    const IObjRW* const player = GetPlayerObjRW();
     IObjRW* playerTarget = nullptr;
     player->GetTarget(playerTarget);
 
-    unsigned long const edgeColor = ((unsigned long)s_LeadMarkColour.r << 16) |
+    const unsigned long edgeColor = ((unsigned long)s_LeadMarkColour.r << 16) |
                                     ((unsigned long)s_LeadMarkColour.g << 8) |
                                     (unsigned long)s_LeadMarkColour.b;
-    unsigned long const color = ((unsigned long)s_LeadMarkColour.a << 24) | edgeColor;
+    const unsigned long color = ((unsigned long)s_LeadMarkColour.a << 24) | edgeColor;
 
     // Other objects than these have no mark.
-    for (HUDLeadMarker const& marker : m_LeadMarkers)
+    for (const HUDLeadMarker& marker : m_LeadMarkers)
     {
-        IObjRW const* const object = WatchedObject(marker.Target);
+        const IObjRW* const object = WatchedObject(marker.Target);
         if (object == nullptr)
             continue;
         unsigned type = 0;
@@ -197,7 +197,7 @@ void CHUDTargetableObjects::DrawLeadMarkers()
         float size = 0.0f;
         // The size follows the height on a wide screen, as the rest of the interface. Freelancer
         // 1.1 uses the width.
-        float const unit = (float)(WidescreenEquivalentSurfaceWidth() * LEAD_MARK_UNIT);
+        const float unit = (float)(WidescreenEquivalentSurfaceWidth() * LEAD_MARK_UNIT);
         if (object == playerTarget)
             size = unit * TARGET_LEAD_MARK_UNITS;
         else if ((type & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_GUNBOAT | OBJ_CRUISER | OBJ_TRANSPORT | OBJ_MINING | OBJ_GUIDED | OBJ_MINE)) != 0)
@@ -207,13 +207,13 @@ void CHUDTargetableObjects::DrawLeadMarkers()
         if (size == 0.0f)
             continue;
 
-        float const x = marker.LeadScreen.x;
-        float const y = marker.LeadScreen.y;
-        Vector const leftEnd = {x - size, y, 0.0f};
-        Vector const rightEnd = {x + size, y, 0.0f};
+        const float x = marker.LeadScreen.x;
+        const float y = marker.LeadScreen.y;
+        const Vector leftEnd = {x - size, y, 0.0f};
+        const Vector rightEnd = {x + size, y, 0.0f};
         Win3DImmedDrawLine(&leftEnd, &rightEnd, color, edgeColor, s_LeadMarkLineWidth);
-        Vector const topEnd = {x, y - size, 0.0f};
-        Vector const bottomEnd = {x, y + size, 0.0f};
+        const Vector topEnd = {x, y - size, 0.0f};
+        const Vector bottomEnd = {x, y + size, 0.0f};
         Win3DImmedDrawLine(&topEnd, &bottomEnd, color, edgeColor, s_LeadMarkLineWidth);
     }
 }
@@ -234,7 +234,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
     if (playerTarget != nullptr)
         playerTargetID = playerTarget->GetID();
 
-    bool const rayUsed = LatchRayTargetAttitude(player);
+    const bool rayUsed = LatchRayTargetAttitude(player);
 
     // As fractions of the screen from its centre.
     ICamera* const camera = GetClientSoundListenerObject();
@@ -242,30 +242,30 @@ void CHUDTargetableObjects::UpdateAimPoint()
     int cursorY = 0;
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
-    double const width = (int)g_RenderSurfaceWidth;
-    double const height = (int)g_RenderSurfaceHeight;
+    const double width = (int)g_RenderSurfaceWidth;
+    const double height = (int)g_RenderSurfaceHeight;
     float bestScreenDistSq = FLT_MAX;
     float bestDepthSq = FLT_MAX;
     AttitudeClass bestAttitude = ATTITUDE_NEUTRAL;
-    float const halfWidth = (float)(width * 0.5);
-    float const cursorFracX = (float)((cursorX - halfWidth) / width);
-    float const halfHeight = (float)(height * 0.5);
-    float const cursorFracY = (float)((cursorY - halfHeight) / height);
+    const float halfWidth = (float)(width * 0.5);
+    const float cursorFracX = (float)((cursorX - halfWidth) / width);
+    const float halfHeight = (float)(height * 0.5);
+    const float cursorFracY = (float)((cursorY - halfHeight) / height);
     if (rayUsed)
         bestDepthSq = m_RayHit.Distance * m_RayHit.Distance;
 
-    HUDLeadMarker const* best = nullptr;
-    for (HUDLeadMarker const& marker : m_LeadMarkers)
+    const HUDLeadMarker* best = nullptr;
+    for (const HUDLeadMarker& marker : m_LeadMarkers)
     {
-        IObjRW const* const object = WatchedObject(marker.Target);
-        float const screenLimitSq = (object->GetID() == playerTargetID) ? TARGET_LEAD_MARK_PICK_SQ
+        const IObjRW* const object = WatchedObject(marker.Target);
+        const float screenLimitSq = (object->GetID() == playerTargetID) ? TARGET_LEAD_MARK_PICK_SQ
                                                                            : LEAD_MARK_PICK_SQ;
-        double const dx = cursorFracX - ((double)marker.LeadScreen.x - halfWidth) / width;
-        double const dy = cursorFracY - ((double)marker.LeadScreen.y - halfHeight) / height;
-        double const screenDistSq = dy * dy + dx * dx;
+        const double dx = cursorFracX - ((double)marker.LeadScreen.x - halfWidth) / width;
+        const double dy = cursorFracY - ((double)marker.LeadScreen.y - halfHeight) / height;
+        const double screenDistSq = dy * dy + dx * dx;
         if (screenDistSq >= screenLimitSq)
             continue;
-        double const depthSq = LengthSquaredX87(marker.LeadWorld - *camera->GetPosition());
+        const double depthSq = LengthSquaredX87(marker.LeadWorld - *camera->GetPosition());
         if (depthSq >= bestDepthSq)
             continue;
         bestScreenDistSq = (float)screenDistSq;
@@ -282,7 +282,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
     {
         m_FireAttitudeFlag = true;
         m_FireAttitude = bestAttitude;
-        bool const autoAim5 =
+        const bool autoAim5 =
             GetGameOption(GAME_OPT_PLAYER_GROUP) > 0 && GetGameOption(GAME_OPT_AUTO_AIM) == 5;
         if (!autoAim5 && bestScreenDistSq < LEAD_MARK_SNAP_SQ)
         {
@@ -291,8 +291,8 @@ void CHUDTargetableObjects::UpdateAimPoint()
         }
 
         // Otherwise the weapons aim at the mouse, at the distance of the mark.
-        Vector const direction = CursorRayDirection(camera, cursorX, cursorY);
-        double const distance = LengthX87(best->LeadWorld - *camera->GetPosition());
+        const Vector direction = CursorRayDirection(camera, cursorX, cursorY);
+        const double distance = LengthX87(best->LeadWorld - *camera->GetPosition());
         Vector reach;
         reach.x = (float)(direction.x * distance);
         reach.y = (float)(direction.y * distance);
@@ -303,9 +303,9 @@ void CHUDTargetableObjects::UpdateAimPoint()
 
     // Without a mark the aim point lies at the range of the guns or at the object under the
     // mouse.
-    Vector const direction = CursorRayDirection(camera, cursorX, cursorY);
+    const Vector direction = CursorRayDirection(camera, cursorX, cursorY);
     float gunRange = 0.0f;
-    CShip const* const playerShip = HUDShipOfObjRw(player);
+    const CShip* const playerShip = HUDShipOfObjRw(player);
     if (!playerShip->GetFarthestActiveGunRange(gunRange))
         gunRange = NO_GUN_RANGE;
 
@@ -315,19 +315,19 @@ void CHUDTargetableObjects::UpdateAimPoint()
     m_AimPoint = direction * reach + *camera->GetPosition();
 }
 
-bool CHUDTargetableObjects::LatchRayTargetAttitude(IObjRW const* player)
+bool CHUDTargetableObjects::LatchRayTargetAttitude(const IObjRW* player)
 {
-    CObject const* const rayTarget = m_RayHit.Object;
+    const CObject* const rayTarget = m_RayHit.Object;
     if (rayTarget == nullptr || !IsObjectClass(rayTarget, CObject::CLASS_SIMPLE))
         return false;
-    double const speedSq = LengthSquaredX87(rayTarget->GetVelocity());
-    CSimple const* const simple = static_cast<CSimple const*>(rayTarget);
+    const double speedSq = LengthSquaredX87(rayTarget->GetVelocity());
+    const CSimple* const simple = static_cast<const CSimple*>(rayTarget);
     if (speedSq >= SLOW_RAY_TARGET_SPEED_SQ ||
         (simple->GetType() & (OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_LOOT)) == 0)
     {
         return false;
     }
-    CClientGameobj const* const gameobj = ClientObjDB_FindObject(simple->GetID(), ANY_GAMEOBJ_KIND);
+    const CClientGameobj* const gameobj = ClientObjDB_FindObject(simple->GetID(), ANY_GAMEOBJ_KIND);
     if (gameobj != nullptr)
     {
         m_FireAttitude = GetAttitudeClass(player, gameobj);
@@ -341,7 +341,7 @@ bool CHUDTargetableObjects::LatchRayTargetAttitude(IObjRW const* player)
 void CHUDTargetableObjects::UpdateMissileAlert()
 {
     bool toggled = false;
-    double const timer = GetClientFrameTimeCapped() + m_MissileBlinkTimer;
+    const double timer = GetClientFrameTimeCapped() + m_MissileBlinkTimer;
     m_MissileBlinkTimer = (float)timer;
     if (!NotBelow(timer, MISSILE_BLINK_MIN_PERIOD))
         return;
@@ -355,12 +355,12 @@ void CHUDTargetableObjects::UpdateMissileAlert()
     // Only missiles that follow the player.
     float nearestSq = NO_MISSILE_DISTANCE_SQ;
     bool any = false;
-    IObjRW const* const player = GetPlayerObjRW();
+    const IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr)
     {
         for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
         {
-            IObjRW const* const missile =
+            const IObjRW* const missile =
                 WatchedObject(m_ScanEntries->GetEntries()[index]);
             if (missile == nullptr)
                 continue;
@@ -373,7 +373,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
                 continue;
             if (player->GetID() != missileTarget->GetID())
                 continue;
-            double const distanceSq = LengthSquaredX87(player->GetPosition() - missile->GetPosition());
+            const double distanceSq = LengthSquaredX87(player->GetPosition() - missile->GetPosition());
             if (distanceSq >= nearestSq)
                 continue;
             nearestSq = (float)distanceSq;
@@ -381,9 +381,9 @@ void CHUDTargetableObjects::UpdateMissileAlert()
             if (m_MissileWarned)
                 continue;
             m_MissileWarned = true;
-            Archetype::CRootArchetype const* const arch = missile->Cobject()->GetArchetype();
+            const Archetype::CRootArchetype* const arch = missile->Cobject()->GetArchetype();
             if (arch != nullptr &&
-                static_cast<Archetype::CMunitionArchetype const*>(arch)->HPType == HP_TYPE_TORPEDO)
+                static_cast<const Archetype::CMunitionArchetype*>(arch)->HPType == HP_TYPE_TORPEDO)
             {
                 QueueHazardVoiceLine(VOICE_INCOMING_TORPEDO);
             }
@@ -412,7 +412,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
 // Retail: 0x004f1800
 void CHUDTargetableObjects::UpdateTrailAlert()
 {
-    double const timer = GetClientFrameTimeCapped() + m_TrailBlinkTimer;
+    const double timer = GetClientFrameTimeCapped() + m_TrailBlinkTimer;
     m_TrailBlinkTimer = (float)timer;
     if (!NotBelow(timer, TRAIL_BLINK_PERIOD))
         return;
@@ -424,10 +424,10 @@ void CHUDTargetableObjects::UpdateTrailAlert()
     }
 
     bool show = false;
-    CEqObj const* const playerShip = HUDShipOfObjRw(GetPlayerObjRW());
+    const CEqObj* const playerShip = HUDShipOfObjRw(GetPlayerObjRW());
     if (playerShip != nullptr)
     {
-        IBehaviorManager const* const behavior = playerShip->GetBehaviorInterface();
+        const IBehaviorManager* const behavior = playerShip->GetBehaviorInterface();
         if (behavior != nullptr && behavior->GetClosestTrailingShip() < TRAIL_ALERT_RANGE &&
             !m_TrailBlinkOn)
         {
@@ -443,13 +443,13 @@ void CHUDTargetableObjects::UpdateLagAlert()
 {
     if (SinglePlayer())
         return;
-    double const timer = GetClientFrameTimeCapped() + m_LagTimer;
+    const double timer = GetClientFrameTimeCapped() + m_LagTimer;
     m_LagTimer = (float)timer;
     if (!NotBelow(timer, LAG_CHECK_SECONDS))
         return;
     m_LagTimer = (float)(timer - LAG_CHECK_SECONDS);
 
-    bool const slow = CDPClient::GetPingDelay() > LAG_ALERT_PING_MS;
+    const bool slow = CDPClient::GetPingDelay() > LAG_ALERT_PING_MS;
     if (CDPClient::GetPingDelay() > LAG_ALERT_SEVERE_PING_MS)
     {
         m_LagBlinkOn = !m_LagBlinkOn;

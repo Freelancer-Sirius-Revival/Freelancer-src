@@ -5,7 +5,7 @@
 
 #pragma once
 
-int const NN_TEXT_SCRATCH_CAPACITY = 0x1000;
+const int NN_TEXT_SCRATCH_CAPACITY = 0x1000;
 extern wchar_t g_NNTextScratchA[NN_TEXT_SCRATCH_CAPACITY];
 extern wchar_t g_NNTextScratchB[NN_TEXT_SCRATCH_CAPACITY];
 extern int g_NNTextScratchCapacity;

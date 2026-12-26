@@ -52,15 +52,15 @@ namespace
 
 namespace
 {
-    char const BACKGROUND_MESH[] = "Interface\\NeuroNet\\Inventory\\repair_bakgrnd.cmp";
-    char const CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\X.3db";
-    char const CHECK_MESH[] = "Interface\\NeuroNet\\Inventory\\check.3db";
-    char const BLACK_BOX_MESH[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
-    char const CHECK_TOGGLE_MESH[] = "Interface\\NeuroNet\\Inventory\\checktoggle.3db";
-    char const SELECT_SOUND[] = "ui_select_item";
-    wchar_t const COUNT_FORMAT[] = L"%d";
+    const char BACKGROUND_MESH[] = "Interface\\NeuroNet\\Inventory\\repair_bakgrnd.cmp";
+    const char CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\X.3db";
+    const char CHECK_MESH[] = "Interface\\NeuroNet\\Inventory\\check.3db";
+    const char BLACK_BOX_MESH[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
+    const char CHECK_TOGGLE_MESH[] = "Interface\\NeuroNet\\Inventory\\checktoggle.3db";
+    const char SELECT_SOUND[] = "ui_select_item";
+    const wchar_t COUNT_FORMAT[] = L"%d";
 
-    unsigned const NN_VOICE_REPAIR_COMPLETE_ID = CreateID("repair_complete");
+    const unsigned NN_VOICE_REPAIR_COMPLETE_ID = CreateID("repair_complete");
 
     // [Repair] equipment_cost_fraction: the part of the price that the repair of a destroyed item
     // costs.
@@ -91,12 +91,12 @@ namespace
     DecompExtended::Registration s_RepairKeysRegistration(REPAIR_KEYS);
 
     // Null when the archetype has no material path.
-    char const* FirstMaterialPath(Archetype::CEquipmentArchetype const* equipment)
+    const char* FirstMaterialPath(const Archetype::CEquipmentArchetype* equipment)
     {
         Archetype::ICliObj* const companion = equipment->Companion;
         if (companion == nullptr)
             return nullptr;
-        std::vector<Archetype::CliMaterialPathPair> const* const paths =
+        const std::vector<Archetype::CliMaterialPathPair>* const paths =
             Archetype::CliObjMaterialPaths(companion);
         if (paths->empty())
             return nullptr;
@@ -115,7 +115,7 @@ namespace
     }
 } // namespace
 
-void RepairRow::HighlightOthers(CWinControl const* underMouse, bool on)
+void RepairRow::HighlightOthers(const CWinControl* underMouse, bool on)
 {
     for (CWinControl* const control : {CheckBoxFrame, CheckBox, IconFrame, Box})
     {
@@ -143,7 +143,7 @@ CNNRepair::~CNNRepair()
 int CNNRepair::SelectedTotal() const
 {
     int total = 0;
-    for (RepairItem const& item : m_Items)
+    for (const RepairItem& item : m_Items)
     {
         if (item.Selected)
             total += item.Cost;
@@ -172,23 +172,23 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     {
-        Vector const position = {0.0f, -0.204f, 0.0f};
-        Vector const half = {0.133f, 0.026f, 0.0f};
+        const Vector position = {0.0f, -0.204f, 0.0f};
+        const Vector half = {0.133f, 0.026f, 0.0f};
         m_OkButton = CreateWireButtonControl(
             WIRE_FLAGS_NONE, "RepairOkButton", "ui_execute_transaction", &position, &half,
             IDS_TIP_REPAIR_THE_SELECTED_ITEMS, NO_COMMAND, WIRE_EDGE_DEFAULT);
         m_OkButton->Hide();
     }
     {
-        Vector const position = {0.0f, -0.216f, 0.0f};
+        const Vector position = {0.0f, -0.216f, 0.0f};
         m_RepairText = CreateTextControl("RepairText", "ButtonText", &position, nullptr, 0.265f,
                                          0.06f, IDS_REPAIR, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                          TEXT_ANCHOR_CENTER);
         m_RepairText->Hide();
     }
     {
-        Vector const position = {0.22f, 0.231f, 0.0f};
-        Vector const half = {0.02f, 0.02f, 0.0f};
+        const Vector position = {0.22f, 0.231f, 0.0f};
+        const Vector half = {0.02f, 0.02f, 0.0f};
         m_CancelButton = CreateButtonControl(BUTTON_FLAGS_NONE, "RepairCancelButton", CLOSE_MESH,
                                              nullptr, SELECT_SOUND, nullptr, &position, nullptr,
                                              &half, IDS_DIALOG_CANCEL, NO_TOOL_TIP, NO_COMMAND);
@@ -198,15 +198,15 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
     for (int index = 0; index < REPAIR_ROWS; ++index)
     {
         RepairRow& row = m_Rows[index];
-        float const step = (float)index * 0.0282f;
-        float const checkY = 0.14f - step;
-        float const rowY = 0.141f - step;
-        float const damageY = 0.13f - step;
-        Vector const smallObject = {0.014f, 0.014f, 0.0f};
+        const float step = (float)index * 0.0282f;
+        const float checkY = 0.14f - step;
+        const float rowY = 0.141f - step;
+        const float damageY = 0.13f - step;
+        const Vector smallObject = {0.014f, 0.014f, 0.0f};
 
         sprintf(name, "RepairCheckBox%d", index);
         {
-            Vector const position = {-0.215f, checkY, 0.0f};
+            const Vector position = {-0.215f, checkY, 0.0f};
             row.CheckBox = CreateToggleButtonControl(
                 BUTTON_FLAG_NO_COLOR_CHANGE, name, CHECK_MESH, BLACK_BOX_MESH, SELECT_SOUND,
                 nullptr, &position, nullptr, &smallObject, IDS_TIP_SELECT_UNSELECT_FOR_REPAIR,
@@ -214,22 +214,22 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
         }
         sprintf(name, "RepairCheckBoxFrame%d", index);
         {
-            Vector const position = {-0.215f, checkY, 0.0f};
+            const Vector position = {-0.215f, checkY, 0.0f};
             row.CheckBoxFrame = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
                                                         &position, &smallObject, NO_TOOL_TIP,
                                                         NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
         sprintf(name, "RepairIconFrames%d", index);
         {
-            Vector const position = {-0.176f, rowY, 0.0f};
+            const Vector position = {-0.176f, rowY, 0.0f};
             row.IconFrame = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
                                                     &position, &smallObject, NO_TOOL_TIP,
                                                     NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
         sprintf(name, "RepairSmallIcons%d", index);
         {
-            Vector const position = {-0.176f, rowY, -1.1f};
-            Vector const zero = {0.0f, 0.0f, 0.0f};
+            const Vector position = {-0.176f, rowY, -1.1f};
+            const Vector zero = {0.0f, 0.0f, 0.0f};
             row.Icon = CreateStaticControl(
                 STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_RENDER_TO_WINDOW |
                 STATIC_FLAG_NO_CLEAR_RENDER,
@@ -238,30 +238,30 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
         }
         sprintf(name, "RepairTextArea%d", index);
         {
-            Vector const position = {0.02f, rowY, 0.0f};
-            Vector const half = {0.171f, 0.014f, 0.0f};
+            const Vector position = {0.02f, rowY, 0.0f};
+            const Vector half = {0.171f, 0.014f, 0.0f};
             row.Box = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
                                               &position, &half, NO_TOOL_TIP, NO_COMMAND,
                                               WIRE_EDGE_DEFAULT);
         }
         sprintf(name, "RepairItemName%d", index);
         {
-            Vector const position = {-0.01f, rowY, 0.0f};
+            const Vector position = {-0.01f, rowY, 0.0f};
             row.Name = CreateTextControl(name, "ItemName", &position, nullptr, 0.27f,
                                          0.03f, IDS_NEURAL_NET, FONT_ALIGN_START,
                                          NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         }
         sprintf(name, "RepairItemPrice%d", index);
         {
-            Vector const position = {0.136f, rowY, 0.0f};
+            const Vector position = {0.136f, rowY, 0.0f};
             row.Price = CreateTextControl(name, "ItemName", &position, nullptr, 0.105f,
                                           0.03f, IDS_CHANGE_VIEW, FONT_ALIGN_END,
                                           NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         }
         sprintf(name, "RepairItemDamage%d", index);
         {
-            Vector const position = {-0.176f, damageY, 0.001f};
-            Vector const half = {0.014f, 0.002f, 0.0f};
+            const Vector position = {-0.176f, damageY, 0.001f};
+            const Vector half = {0.014f, 0.002f, 0.0f};
             row.Health = CreateCargoBarControl(name, "", &position, nullptr, &half,
                                                WIN_HORIZONTAL, IDS_TIP_ITEM_HEALTH,
                                                g_NNPaletteGreen, g_NNPaletteGreen);
@@ -270,41 +270,41 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
     }
 
     {
-        Vector const position = {0.19f, 0.14f, -1.0f};
+        const Vector position = {0.19f, 0.14f, -1.0f};
         m_Scroll = CreateUIScroll("RepairScroll", &position, 0.018f, 0.23f, 0, 5, REPAIR_ROWS, WIN_VERTICAL);
     }
     {
-        Vector const position = {0.01f, 0.233f, 0.0f};
+        const Vector position = {0.01f, 0.233f, 0.0f};
         CreateTextControl("RepairList", "PageHeader", &position, nullptr, 0.483f, 0.03f,
                           IDS_DAMAGED_ITEMS, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
     {
-        Vector const position = {-0.215f, -0.13f, 0.0f};
-        Vector const half = {0.02f, 0.02f, 0.0f};
+        const Vector position = {-0.215f, -0.13f, 0.0f};
+        const Vector half = {0.02f, 0.02f, 0.0f};
         m_ToggleChecks = CreateButtonControl(
             BUTTON_FLAGS_NONE, "RepairToggleChecks", CHECK_TOGGLE_MESH, nullptr, SELECT_SOUND,
             nullptr, &position, nullptr, &half, IDS_TIP_TOGGLE_ALL_REPAIR_SELECTIONS, NO_TOOL_TIP,
             NO_COMMAND);
     }
     {
-        Vector const position = {0.005f, 0.192f, 0.0f};
+        const Vector position = {0.005f, 0.192f, 0.0f};
         m_PlayerCash = CreateTextControl("RepairPlayerCash", "Normal", &position, nullptr, 0.488f,
                                          0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                          TEXT_ANCHOR_CENTER);
     }
     {
-        Vector const position = {-0.067f, -0.13f, 0.0f};
+        const Vector position = {-0.067f, -0.13f, 0.0f};
         CreateTextControl("RepairTotalCostText", "Normal", &position, nullptr, 0.15f, 0.03f,
                           IDS_TOTAL_COST, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
     {
-        Vector const position = {0.12f, -0.13f, 0.0f};
+        const Vector position = {0.12f, -0.13f, 0.0f};
         m_TotalCost = CreateTextControl("RepairTotalCost", "Normal", &position, nullptr, 0.15f,
                                         0.03f, NO_TEXT, FONT_ALIGN_END, NO_TOOL_TIP,
                                         TEXT_ANCHOR_CENTER);
     }
     {
-        Vector const position = {0.005f, -0.195f, 0.0f};
+        const Vector position = {0.005f, -0.195f, 0.0f};
         m_NotEnoughCash = CreateTextControl("RepairNotEnoughCash", "Normal", &position, nullptr,
                                             0.488f, 0.03f, IDS_ERR_NO_CREDITS_TO_REPAIR,
                                             FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
@@ -358,7 +358,7 @@ void CNNRepair::CloseFromOutside()
     CWin3D::DeleteTree(this);
 }
 
-int CNNRepair::FindRow(CWinControl const* sender) const
+int CNNRepair::FindRow(const CWinControl* sender) const
 {
     for (int row = 0; row < REPAIR_ROWS; ++row)
     {
@@ -368,9 +368,9 @@ int CNNRepair::FindRow(CWinControl const* sender) const
     return NO_ROW;
 }
 
-void CNNRepair::HighlightRowOf(CWinControl const* sender, bool highlighted)
+void CNNRepair::HighlightRowOf(const CWinControl* sender, bool highlighted)
 {
-    int const row = FindRow(sender);
+    const int row = FindRow(sender);
     if (row == NO_ROW)
         return;
     if (highlighted)
@@ -382,13 +382,13 @@ void CNNRepair::HighlightRowOf(CWinControl const* sender, bool highlighted)
 
 void CNNRepair::SelectItem(int row, bool selected)
 {
-    unsigned const index = (unsigned)(m_ScrollOffset + row);
+    const unsigned index = (unsigned)(m_ScrollOffset + row);
     if (index < m_Items.size())
         m_Items[index].Selected = selected;
     ShowTotalCost();
 }
 
-void CNNRepair::OnClick(CWinControl const* sender)
+void CNNRepair::OnClick(const CWinControl* sender)
 {
     // A click on the icon or the text of a row toggles its check box.
     for (int row = 0; row < REPAIR_ROWS; ++row)
@@ -396,7 +396,7 @@ void CNNRepair::OnClick(CWinControl const* sender)
         if (!m_Rows[row].HasFrame(sender))
             continue;
         CWinControl* const checkBox = m_Rows[row].CheckBox;
-        bool const wasSelected = !checkBox->IsInSecondState();
+        const bool wasSelected = !checkBox->IsInSecondState();
         checkBox->SetSecondState(wasSelected);
         SelectItem(row, !wasSelected);
         return;
@@ -423,7 +423,7 @@ void CNNRepair::OnClick(CWinControl const* sender)
     }
 }
 
-void CNNRepair::AddHullItem(Archetype::CShipArchetype const* ship, float health, float repairScale)
+void CNNRepair::AddHullItem(const Archetype::CShipArchetype* ship, float health, float repairScale)
 {
     int hullCost = 0;
     if (ship != nullptr)
@@ -431,7 +431,7 @@ void CNNRepair::AddHullItem(Archetype::CShipArchetype const* ship, float health,
         float hullValue = ship->HitPts;
         if (s_HullCostFromShipPrice)
         {
-            CGoodInfo const* const good = GoodListGet()->FindByShipArch(GetPlayerShipArchetypeID());
+            const CGoodInfo* const good = GoodListGet()->FindByShipArch(GetPlayerShipArchetypeID());
             if (good != nullptr)
                 hullValue = good->Price;
         }
@@ -445,10 +445,10 @@ void CNNRepair::AddHullItem(Archetype::CShipArchetype const* ship, float health,
         m_Items.push_back(MakeRepairItem(REPAIR_ITEM_HULL, IDS_SHIP_HULL, hullCost, health));
 }
 
-void CNNRepair::AddCollisionGroupItems(Archetype::CShipArchetype const* ship, float repairScale)
+void CNNRepair::AddCollisionGroupItems(const Archetype::CShipArchetype* ship, float repairScale)
 {
-    std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
-    for (CollisionGroupDesc const& desc : groups)
+    const std::list<CollisionGroupDesc>& groups = GetPlayerCollisionGroupList();
+    for (const CollisionGroupDesc& desc : groups)
     {
         if (BitCast<uint32_t>(desc.Health) == FULL_HEALTH_BITS)
             continue;
@@ -457,7 +457,7 @@ void CNNRepair::AddCollisionGroupItems(Archetype::CShipArchetype const* ship, fl
         if (ship != nullptr)
         {
             // The save or the server can name a group that the ship does not have.
-            Archetype::CollisionGroup const* const group = ship->GetGroupByID(desc.ID);
+            const Archetype::CollisionGroup* const group = ship->GetGroupByID(desc.ID);
             if (group == nullptr)
                 continue;
             nameIDs = (int)HUDCollisionGroupTypeIDs(group->Type);
@@ -475,35 +475,35 @@ void CNNRepair::AddCollisionGroupItems(Archetype::CShipArchetype const* ship, fl
 
 void CNNRepair::AddEquipmentItems()
 {
-    EquipDescList const equipment(GetPlayerEquipDescList());
-    ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
-    for (EquipDesc const& desc : equipment)
+    const EquipDescList equipment(GetPlayerEquipDescList());
+    const ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
+    for (const EquipDesc& desc : equipment)
     {
         // Items without a hardpoint type need no repair.
-        Archetype::CEquipmentArchetype const* weapon = nullptr;
-        Archetype::CEquipmentArchetype const* shield = nullptr;
+        const Archetype::CEquipmentArchetype* weapon = nullptr;
+        const Archetype::CEquipmentArchetype* shield = nullptr;
         if (ShipViewEquipmentHPClass(desc.ArchID, &weapon, &shield) == HP_TYPE_COMMODITY)
             continue;
 
-        unsigned const goodID = Arch2Good(desc.ArchID);
-        int const marketPrice = (int)ClientMarketGetPrice(market, goodID);
-        int const unitRepairCost =
+        const unsigned goodID = Arch2Good(desc.ArchID);
+        const int marketPrice = (int)ClientMarketGetPrice(market, goodID);
+        const int unitRepairCost =
             (int)((double)(uint32_t)marketPrice * s_EquipmentRepairFraction);
-        float const stackRepairCost =
+        const float stackRepairCost =
             (float)((uint32_t)unitRepairCost * (1.0 - desc.Health) * desc.Count);
 
-        Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(desc.ArchID);
+        const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
         if (arch == nullptr)
             continue;
-        int const idsName = arch->IDsName;
+        const int idsName = arch->IDsName;
         if (idsName == 0 && !s_ListUnnamedEquipment)
             continue;
         if (desc.Health == 1.0f)
             continue;
 
-        char const* mesh = nullptr;
-        char const* material = nullptr;
-        CGoodInfo const* const good = GoodList::FindByID(goodID);
+        const char* mesh = nullptr;
+        const char* material = nullptr;
+        const CGoodInfo* const good = GoodList::FindByID(goodID);
         if (good != nullptr)
         {
             mesh = good->ItemIcon.Value;
@@ -536,10 +536,10 @@ void CNNRepair::PopulateList()
 {
     m_Items.clear();
 
-    float const repairScale = GetClientCurrentLocationBaseData()->ShipRepairCost;
-    float const health = GetPlayerHealthScale();
-    unsigned const shipArchID = GetPlayerShipArchetypeID();
-    Archetype::CShipArchetype const* const ship =
+    const float repairScale = GetClientCurrentLocationBaseData()->ShipRepairCost;
+    const float health = GetPlayerHealthScale();
+    const unsigned shipArchID = GetPlayerShipArchetypeID();
+    const Archetype::CShipArchetype* const ship =
         shipArchID != 0 ? Archetype::GetShip(shipArchID) : nullptr;
 
     AddHullItem(ship, health, repairScale);
@@ -556,7 +556,7 @@ void CNNRepair::RefreshRows()
 {
     for (int row = 0; row < REPAIR_ROWS; ++row)
     {
-        int const index = m_ScrollOffset + row;
+        const int index = m_ScrollOffset + row;
         if (index < (int)m_Items.size())
             ShowItem(m_Rows[row], m_Items[index]);
         else
@@ -564,7 +564,7 @@ void CNNRepair::RefreshRows()
     }
 }
 
-void CNNRepair::ShowItem(RepairRow& row, RepairItem const& item)
+void CNNRepair::ShowItem(RepairRow& row, const RepairItem& item)
 {
     for (CWinControl* const control :
          {row.Name, row.Price, row.CheckBox, row.CheckBoxFrame, row.IconFrame, row.Box})
@@ -602,7 +602,7 @@ void CNNRepair::ClearRow(RepairRow& row)
 // Retail: 0x004b40d0
 void CNNRepair::DoRepair()
 {
-    int const total = SelectedTotal();
+    const int total = SelectedTotal();
     if ((int)GetPlayerCredits() < total)
         return;
 
@@ -612,7 +612,7 @@ void CNNRepair::DoRepair()
 
     bool groupsChanged = false;
     bool equipmentChanged = false;
-    for (RepairItem const& item : m_Items)
+    for (const RepairItem& item : m_Items)
     {
         if (!item.Selected)
             continue;
@@ -659,7 +659,7 @@ void CNNRepair::Draw()
     if (HUDIsMousePickBlocked())
         return;
 
-    int const total = SelectedTotal();
+    const int total = SelectedTotal();
     if (total == 0)
     {
         m_NotEnoughCash->Hide();
@@ -668,7 +668,7 @@ void CNNRepair::Draw()
     }
     else
     {
-        bool const over = total > (int)GetPlayerCredits();
+        const bool over = total > (int)GetPlayerCredits();
         m_NotEnoughCash->SetVisible(over);
         m_OkButton->SetVisible(!over);
         m_RepairText->SetVisible(!over);
@@ -697,20 +697,20 @@ bool CNNRepair::PlayerNeedsRepair()
     if (GetPlayerHealthScale() != 1.0f)
         return true;
 
-    std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
-    for (CollisionGroupDesc const& group : groups)
+    const std::list<CollisionGroupDesc>& groups = GetPlayerCollisionGroupList();
+    for (const CollisionGroupDesc& group : groups)
     {
         if (BitCast<uint32_t>(group.Health) != FULL_HEALTH_BITS)
             return true;
     }
 
-    EquipDescList const equipment(GetPlayerEquipDescList());
-    for (EquipDesc const& equip : equipment)
+    const EquipDescList equipment(GetPlayerEquipDescList());
+    for (const EquipDesc& equip : equipment)
     {
         if (equip.Health == 1.0f)
             continue;
-        Archetype::CEquipmentArchetype const* weapon = nullptr;
-        Archetype::CEquipmentArchetype const* shield = nullptr;
+        const Archetype::CEquipmentArchetype* weapon = nullptr;
+        const Archetype::CEquipmentArchetype* shield = nullptr;
         if (ShipViewEquipmentHPClass(equip.ArchID, &weapon, &shield) != HP_TYPE_COMMODITY)
             return true;
     }

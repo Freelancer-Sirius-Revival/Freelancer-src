@@ -46,16 +46,16 @@ public:
     // The throttle stays as it is in trade lane mode and with MOVE_STOP_FLY_THROUGH.
     void Commit() override;
 
-    void SetPosition(Vector const& pos);
+    void SetPosition(const Vector& pos);
 
     // dir must not be 0.
-    void SetDirection(Vector const& dir);
+    void SetDirection(const Vector& dir);
 
     // Forward in the orientation.
-    void SetDirectionFrom(Matrix const* src);
+    void SetDirectionFrom(const Matrix* src);
 
     // object can be null.
-    void SetWatchObject(IObjRW const* object);
+    void SetWatchObject(const IObjRW* object);
 
     // Clears the throttle or nudge of the old mode, but not the engine throttle on the change to
     // cruise.
@@ -75,16 +75,16 @@ public:
 
     void SetKillEngineOffBearing(unsigned char value);
 
-    void SetOffset(Vector const& value) { m_Offset = value; }
+    void SetOffset(const Vector& value) { m_Offset = value; }
 
     void EnterCruiseMode();
 
     void ClearWatcher() { m_Watcher.Set(nullptr); }
 
 private:
-    int UpdateCruiseMode(Vector const& goal, bool withinBrakingRange);
-    int UpdateTradelaneMode(Vector const& goal, Vector const& lead, bool withinBrakingRange);
-    int UpdateEngineMode(Vector const& goal, PathfindManager const* pathfind, bool withinBrakingRange);
+    int UpdateCruiseMode(const Vector& goal, bool withinBrakingRange);
+    int UpdateTradelaneMode(const Vector& goal, const Vector& lead, bool withinBrakingRange);
+    int UpdateEngineMode(const Vector& goal, const PathfindManager* pathfind, bool withinBrakingRange);
 
     BaseWatcher m_Watcher;          // for MOVE_TARGET_OBJECT
     Vector m_Position;              // for MOVE_TARGET_POINT

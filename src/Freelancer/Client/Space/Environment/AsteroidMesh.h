@@ -37,15 +37,15 @@ class AsteroidMesh
 public:
     AsteroidMesh() = default;
     ~AsteroidMesh();
-    AsteroidMesh(AsteroidMesh const&) = delete;
-    AsteroidMesh& operator=(AsteroidMesh const&) = delete;
+    AsteroidMesh(const AsteroidMesh&) = delete;
+    AsteroidMesh& operator=(const AsteroidMesh&) = delete;
 
     void Clear();
     // The material and the primitive type of the first face group. The material of the first mesh
     // is kept.
     void TakeMaterial(IMeshRead* mesh);
     // Adds the vertices and indices of a mesh at a place in this one.
-    void Append(IRenderableMesh* mesh, Matrix const& orient, Vector const& offset);
+    void Append(IRenderableMesh* mesh, const Matrix& orient, const Vector& offset);
 
     bool IsEmpty() const { return m_Vertices.empty(); }
     bool HasMaterial() const { return m_Material != nullptr; }
@@ -55,7 +55,7 @@ public:
     bool Upload(VertexMemoryLock& outLock) const;
     // At the transform that is set (SetAsteroidTransform). The opaque states are set for every
     // draw, the blend states only when blending is false. blending: the blend states are set.
-    void Draw(VertexMemoryLock const& lock, D3DMATERIAL8 const& material, bool& blending) const;
+    void Draw(const VertexMemoryLock& lock, const D3DMATERIAL8& material, bool& blending) const;
 
 private:
     std::vector<AsteroidMeshVertex> m_Vertices;
@@ -65,14 +65,14 @@ private:
 };
 
 // The renderer lights either in view space or in world space.
-void SetAsteroidTransform(Transform const& world, Transform const& view);
+void SetAsteroidTransform(const Transform& world, const Transform& view);
 
 // lit: false shows the diffuse colour as the ambient one. The alpha is 0.
-D3DMATERIAL8 AsteroidMaterial(ColorRGB const& diffuse, ColorRGB const& ambient, bool lit);
+D3DMATERIAL8 AsteroidMaterial(const ColorRGB& diffuse, const ColorRGB& ambient, bool lit);
 
 // Pairs of a state and a value up to a state of 0.
-extern unsigned const RS_ASTEROID_OPAQUE[7];
-extern unsigned const RS_ASTEROID_BLEND[11];
+extern const unsigned RS_ASTEROID_OPAQUE[7];
+extern const unsigned RS_ASTEROID_BLEND[11];
 
 // D3DRS_ALPHAREF
 constexpr int ASTEROID_ALPHA_REF_BLEND = 5;

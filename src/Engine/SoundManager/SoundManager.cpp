@@ -130,7 +130,7 @@ namespace
 
     long BufferVolume(long foreground)
     {
-        long const adjusted = foreground + s_FocusOffset;
+        const long adjusted = foreground + s_FocusOffset;
         return adjusted < DSBVOLUME_MIN ? DSBVOLUME_MIN : adjusted;
     }
 
@@ -142,7 +142,7 @@ namespace
     std::vector<HANDLE> s_RetiredEvents;
     SoundInstanceList s_Instances;
     // Wakes the notify thread after a change of the list. Auto-reset.
-    HANDLE const s_MixerEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+    const HANDLE s_MixerEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
     HANDLE s_NotifyThread = nullptr;
     // The number of the current notify thread. A thread with another number ends.
     std::atomic<unsigned long> s_NotifyGeneration = 0;
@@ -293,7 +293,7 @@ namespace
         *out = {x, y, z};
     }
 
-    void NoticeArch(int line, const char* fmt, ISoundSource const* playKey)
+    void NoticeArch(int line, const char* fmt, const ISoundSource* playKey)
     {
         if (s_DisplayExtraDebug == 0)
             return;
@@ -871,7 +871,7 @@ CSoundManager::~CSoundManager()
 }
 
 // The manager takes its bit count from the fourth word and ignores the second.
-Genresult DACOM_API CSoundManager::SetPcmFormat(unsigned short const* fmt)
+Genresult DACOM_API CSoundManager::SetPcmFormat(const unsigned short* fmt)
 {
     m_SampleRate = fmt[FMT8_SAMPLES_PER_SEC];
     m_Channels = fmt[FMT8_CHANNELS];
@@ -1057,7 +1057,7 @@ void CSoundManager::ApplyListener()
 }
 
 // Retail: 0x06ee23d0
-Genresult DACOM_API CSoundManager::SetOrientation(Vector const* front, Vector const* up)
+Genresult DACOM_API CSoundManager::SetOrientation(const Vector* front, const Vector* up)
 {
     // Front is stored negated; both Z components are scaled by m_CoordScale.
     const float scale = (float)m_CoordScale;
@@ -1086,7 +1086,7 @@ Genresult DACOM_API CSoundManager::SetOrientationFromMatrix(const Matrix* orient
 }
 
 // Retail: 0x06ee24a0
-Genresult DACOM_API CSoundManager::SetListenerPosition(Vector const* pos)
+Genresult DACOM_API CSoundManager::SetListenerPosition(const Vector* pos)
 {
     // The scaled Z is stored back.
     const float scale = (float)m_CoordScale;
@@ -1099,7 +1099,7 @@ Genresult DACOM_API CSoundManager::SetListenerPosition(Vector const* pos)
 }
 
 // Retail: 0x06ee2500
-Genresult DACOM_API CSoundManager::SetListenerVelocity(Vector const* vel)
+Genresult DACOM_API CSoundManager::SetListenerVelocity(const Vector* vel)
 {
     // The scaled Z is stored back.
     const float scale = (float)m_CoordScale;
@@ -1157,7 +1157,7 @@ Genresult DACOM_API CSoundManager::GetOrientationMatrix(Matrix* out9)
     Vector spaceFront;
     Vector spaceUp;
     GetOrientationSpace(&spaceFront, &spaceUp);
-    Vector const right = (m_Flags & SOUND_FLAG_RIGHT_HANDED) != 0 ? Cross(m_Front, m_Up)
+    const Vector right = (m_Flags & SOUND_FLAG_RIGHT_HANDED) != 0 ? Cross(m_Front, m_Up)
                                                                   : Cross(m_Up, m_Front);
     out9->e[0][0] = right.x;
     out9->e[0][1] = spaceUp.x;
@@ -1205,7 +1205,7 @@ float DACOM_API CSoundManager::GetRolloffFactor() const
 }
 
 // Retail: 0x06ee2890
-Genresult DACOM_API CSoundManager::EaxGetInstance(void const* id, GUID const* set, unsigned long prop, void* buf,
+Genresult DACOM_API CSoundManager::EaxGetInstance(const void* id, const GUID* set, unsigned long prop, void* buf,
                                                  unsigned long cb, unsigned long* pcb)
 {
     // The global instance list, matched on the play key. The Get result is ignored.
@@ -1229,7 +1229,7 @@ Genresult DACOM_API CSoundManager::EaxGetInstance(void const* id, GUID const* se
 }
 
 // Retail: 0x06ee2a40
-Genresult DACOM_API CSoundManager::EaxSetInstance(void const* id, GUID const* set, unsigned long prop, void* data,
+Genresult DACOM_API CSoundManager::EaxSetInstance(const void* id, const GUID* set, unsigned long prop, void* data,
                                                  unsigned long cb)
 {
     // As EaxGetInstance.
@@ -1253,7 +1253,7 @@ Genresult DACOM_API CSoundManager::EaxSetInstance(void const* id, GUID const* se
 }
 
 // Retail: 0x06ee2940
-Genresult DACOM_API CSoundManager::EaxGetPrimary(GUID const* set, unsigned long prop, void* buf,
+Genresult DACOM_API CSoundManager::EaxGetPrimary(const GUID* set, unsigned long prop, void* buf,
                                                 unsigned long cb, unsigned long* pcb)
 {
     // A 22050/16/2 probe buffer is created, but the property set is queried on the primary
@@ -1287,7 +1287,7 @@ Genresult DACOM_API CSoundManager::EaxGetPrimary(GUID const* set, unsigned long 
 }
 
 // Retail: 0x06ee2af0
-Genresult DACOM_API CSoundManager::EaxSetPrimary(GUID const* set, unsigned long prop, void* data,
+Genresult DACOM_API CSoundManager::EaxSetPrimary(const GUID* set, unsigned long prop, void* data,
                                                 unsigned long cb)
 {
     // As EaxGetPrimary.
@@ -1400,7 +1400,7 @@ SoundInstanceList::iterator CSoundManager::FindInstanceByKey(const void* playKey
                         [playKey](const SoundInstance& instance) { return instance.PlayKey == playKey; });
 }
 
-bool CSoundManager::IsAttached(ISoundSource const* playKey) const
+bool CSoundManager::IsAttached(const ISoundSource* playKey) const
 {
     return std::find(m_AttachedSources.begin(), m_AttachedSources.end(), playKey) != m_AttachedSources.end();
 }
@@ -1498,7 +1498,7 @@ namespace
     }
 
     // Sets the buffer's frequency from the archetype's sample rate and the source's pitch.
-    void ApplyPitch(SoundInstance* instance, CSoundArchetype const* archetype)
+    void ApplyPitch(SoundInstance* instance, const CSoundArchetype* archetype)
     {
         // Unsigned clamp to [DSBFREQUENCY_MIN, DSBFREQUENCY_MAX].
         const int rate = (int)archetype->GetSamplesPerSec();
@@ -1924,7 +1924,7 @@ SoundInstance* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
 // Retail: 0x06ee2be0
 int DACOM_API CSoundManager::CreateArchetypePcm(void* fmt, unsigned long byteCount,
                                                 unsigned long loopStart, unsigned long loopEnd,
-                                                void const* samples, unsigned long archFlags)
+                                                const void* samples, unsigned long archFlags)
 {
     CSoundArchetype* archetype = new (std::nothrow) CSoundArchetype();
     if (archetype == nullptr)
@@ -1944,7 +1944,7 @@ int DACOM_API CSoundManager::CreateArchetypePcm(void* fmt, unsigned long byteCou
 }
 
 // Retail: 0x06ee2dc0
-int DACOM_API CSoundManager::CreateArchetypeFromSource(void const* source, unsigned long archFlags)
+int DACOM_API CSoundManager::CreateArchetypeFromSource(const void* source, unsigned long archFlags)
 {
     // CreateArchetypePcm's sequence with the arguments read from a PCM descriptor
     // (SoundPcmSource), read only once the device is known to exist.
@@ -2554,7 +2554,7 @@ bool CSoundManager::StopDetachedInstances()
 }
 
 // Stops the instance of a source that does not play in this tick. True when there was one.
-bool CSoundManager::StopSkippedSource(ISoundSource const* playKey, bool channelLimitReached)
+bool CSoundManager::StopSkippedSource(const ISoundSource* playKey, bool channelLimitReached)
 {
     bool stopped = false;
     const SoundInstanceList::iterator existing = FindInstanceByKey(playKey);
@@ -2754,7 +2754,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
     return GR_OK;
 }
 
-Genresult DACOM_API CSoundManager::StopInstanceBuffer(ISoundSource const* playKey)
+Genresult DACOM_API CSoundManager::StopInstanceBuffer(const ISoundSource* playKey)
 {
     const SoundInstanceList::iterator found = FindInstanceByKey(playKey);
     if (found == s_Instances.end() || found->Buffer == nullptr)
@@ -2764,7 +2764,7 @@ Genresult DACOM_API CSoundManager::StopInstanceBuffer(ISoundSource const* playKe
 }
 
 // Retail: 0x06ee6f70
-Genresult DACOM_API CSoundManager::PlayInstanceBuffer(ISoundSource const* playKey)
+Genresult DACOM_API CSoundManager::PlayInstanceBuffer(const ISoundSource* playKey)
 {
     const SoundInstanceList::iterator found = FindInstanceByKey(playKey);
     if (found == s_Instances.end() || found->Buffer == nullptr)

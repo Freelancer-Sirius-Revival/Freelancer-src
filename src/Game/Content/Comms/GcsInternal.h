@@ -590,7 +590,7 @@ private:
 class CGcsDockHailConversation : public CGcsEventConversation
 {
 public:
-    explicit CGcsDockHailConversation(CGcsObjectEvent const* event);
+    explicit CGcsDockHailConversation(const CGcsObjectEvent* event);
     bool IsValid() const override;
 
 private:
@@ -604,7 +604,7 @@ private:
 class CGcsDockConversation : public CGcsEventConversation
 {
 public:
-    explicit CGcsDockConversation(CGcsDockGrantedEvent const* event);
+    explicit CGcsDockConversation(const CGcsDockGrantedEvent* event);
     // Also needs the ship and the dock target in the system.
     bool IsValid() const override;
 
@@ -623,7 +623,7 @@ private:
 class CGcsLaunchConversation : public CGcsEventConversation
 {
 public:
-    explicit CGcsLaunchConversation(CGcsLaunchEvent const* event);
+    explicit CGcsLaunchConversation(const CGcsLaunchEvent* event);
 
 private:
     unsigned int m_Speaker;               // the dock
@@ -637,7 +637,7 @@ private:
 class CGcsPlayerHailConversation : public CGcsEventConversation
 {
 public:
-    explicit CGcsPlayerHailConversation(CGcsPlayerObjectEvent const* event);
+    explicit CGcsPlayerHailConversation(const CGcsPlayerObjectEvent* event);
 
 private:
     CContentPlayerState* m_Player;
@@ -648,7 +648,7 @@ private:
 class CGcsScanConversation : public CGcsEventConversation
 {
 public:
-    explicit CGcsScanConversation(CGcsScanEvent const* event);
+    explicit CGcsScanConversation(const CGcsScanEvent* event);
 
 private:
     unsigned int m_Speaker;               // the patrol
@@ -659,7 +659,7 @@ private:
 class CGcsCombatConversation : public CGcsEventConversation
 {
 public:
-    explicit CGcsCombatConversation(CGcsCombatEvent const* event);
+    explicit CGcsCombatConversation(const CGcsCombatEvent* event);
 
 private:
     // One function per event type.
@@ -668,22 +668,22 @@ private:
     void AddKilledLines(unsigned int objectA, unsigned int objectB);
     void AddInSightsLines(unsigned int objectA, unsigned int objectB);
     void AddEngageLines(unsigned int objectA, unsigned int objectB);
-    void AddCombatOverLines(CGcsCombatOverEvent const* event, unsigned int objectA);
-    void AddNoEngageLines(CGcsCombatNoEngageEvent const* event, unsigned int objectA);
+    void AddCombatOverLines(const CGcsCombatOverEvent* event, unsigned int objectA);
+    void AddNoEngageLines(const CGcsCombatNoEngageEvent* event, unsigned int objectA);
     // A offers B its help, or B asks A for help and A comes.
     void AddHelpLines(unsigned int objectA, unsigned int objectB);
-    void AddFleeLines(CGcsCombatFleeEvent const* event, unsigned int objectA);
+    void AddFleeLines(const CGcsCombatFleeEvent* event, unsigned int objectA);
     // Every NPC wingman of the formation acknowledges.
-    void AddFormationAcks(CContentShipBase const* ship);
+    void AddFormationAcks(const CContentShipBase* ship);
     // The leader reports the enemy, or an NPC wingman asks to attack.
-    bool AddEnemySightedLine(CContentShipBase const* ship);
+    bool AddEnemySightedLine(const CContentShipBase* ship);
 };
 
 // An NPC ship near a player talks to its wingmen. The subject depends on the ship's guide.
 class CGcsFidgetConversation : public CGcsEventConversation
 {
 public:
-    explicit CGcsFidgetConversation(CGcsFidgetEvent const* event);
+    explicit CGcsFidgetConversation(const CGcsFidgetEvent* event);
 
 private:
     CContentSpaceObj* m_Ship;             // an NPC ship
@@ -691,5 +691,5 @@ private:
 
 private:
     // The leader asks and every wingman answers. False when a line cannot play.
-    bool AddStatusQuery(std::vector<CContentShipBase*> const& members);
+    bool AddStatusQuery(const std::vector<CContentShipBase*>& members);
 };

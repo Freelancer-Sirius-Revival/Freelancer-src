@@ -30,7 +30,7 @@ public:
 
     int OnUpdate() override;
 
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override;
 
 private:
     // In seconds.

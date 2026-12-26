@@ -43,7 +43,7 @@ struct ObstacleAvoidance
     float Breadth;
     float ElapsedTime;                   // turns the spiral of the rays
 
-    static int const SLOT_COUNT = 25;
+    static const int SLOT_COUNT = 25;
     Slot Slots[SLOT_COUNT];
 
     int CursorIndex;                         // the next slot to replace
@@ -76,15 +76,15 @@ private:
 
     void AgeTimers(float dt);
     // hits needs room for 8. Returns the number of hits.
-    int CastSpiralProbe(ProbeFrame const& frame, float spiralAngle, PhySys::RayHit* hits) const;
-    ProbeResult ScanProbeHits(ProbeFrame const& frame, PhySys::RayHit const* hits, int hitCount,
-                              unsigned ownType, Vector const& target, bool haveTarget);
-    void SteerTowardTarget(ProbeFrame const& frame, Vector const& target, bool haveTarget);
+    int CastSpiralProbe(const ProbeFrame& frame, float spiralAngle, PhySys::RayHit* hits) const;
+    ProbeResult ScanProbeHits(const ProbeFrame& frame, const PhySys::RayHit* hits, int hitCount,
+                              unsigned ownType, const Vector& target, bool haveTarget);
+    void SteerTowardTarget(const ProbeFrame& frame, const Vector& target, bool haveTarget);
     Slot* ChooseSlot();
-    void CastConeRays(ProbeFrame const& frame);
+    void CastConeRays(const ProbeFrame& frame);
     // The mean direction away from all slots in use. False if there are none.
-    bool AverageEscapeDirection(Transform const& ship, Vector& outDirection) const;
-    void SteerAlongEscape(ProbeFrame const& frame, Vector const& escape, float speed);
+    bool AverageEscapeDirection(const Transform& ship, Vector& outDirection) const;
+    void SteerAlongEscape(const ProbeFrame& frame, const Vector& escape, float speed);
 };
 
 // The throttle per axis that turns a ship from a to b, in world space. The largest of x and y is 1.
@@ -92,5 +92,5 @@ private:
 namespace TurnHelper
 {
     // retail: get_angular_throttle
-    COMMON_API Vector __cdecl GetAngularThrottle(Matrix const& a, Matrix const& b, float* outAngle);
+    COMMON_API Vector __cdecl GetAngularThrottle(const Matrix& a, const Matrix& b, float* outAngle);
 }

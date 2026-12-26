@@ -36,8 +36,8 @@ CWinfactory<CNNPause> g_NNPauseFactory("NN_Pause");
 
 namespace
 {
-    char const PAUSE_BLACK_PLANE_MESH[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
-    char const PAUSE_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\escapewindow2.cmp";
+    const char PAUSE_BLACK_PLANE_MESH[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
+    const char PAUSE_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\escapewindow2.cmp";
 
     // [Interface] pause_menu_in_space_multiplayer.
     bool s_PauseMenuInSpaceMultiplayer = true;
@@ -117,8 +117,8 @@ int CNNPause::ChooseButtonActions()
     int count = 0;
     if (SinglePlayer())
     {
-        bool const docked = GetClientLocationCurrentBase() != 0;
-        bool const canSkip = g_GFScriptManager.CanSkipAll();
+        const bool docked = GetClientLocationCurrentBase() != 0;
+        const bool canSkip = g_GFScriptManager.CanSkipAll();
         if (canSkip && docked)
         {
             m_ButtonAction[1] = PAUSE_ACTION_SAVE;
@@ -154,23 +154,23 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     NNRolloverHideGlobal();
     MouseSetCursor("arrow", false);
 
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
 
-    Vector const planePosition = {0.0f, 0.0f, -1.0f};
+    const Vector planePosition = {0.0f, 0.0f, -1.0f};
     CreateStaticControl(
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
         "Pause_BlackPlane", PAUSE_BLACK_PLANE_MESH, &planePosition, nullptr, &zero, &zero);
 
-    Vector const framePosition = {0.0f, 0.009000003f, -1.0f};
+    const Vector framePosition = {0.0f, 0.009000003f, -1.0f};
     CreateStaticControl(
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
         "PauseFrame", PAUSE_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
 
-    Vector const titlePosition = {-0.000000014901161f, 0.22000001f, -1.0f};
+    const Vector titlePosition = {-0.000000014901161f, 0.22000001f, -1.0f};
     m_Title = CreateTextControl("PauseTitle", "PageHeader", &titlePosition, nullptr, 0.35f, 0.03f,
                                 NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
-    int const count = ChooseButtonActions();
+    const int count = ChooseButtonActions();
 
     float rowOrigin = 0.149f;
     float rowStep = 0.0825f;
@@ -182,12 +182,12 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
 
     for (int index = 0; index < count; ++index)
     {
-        float const rowY = rowOrigin - (float)index * rowStep;
+        const float rowY = rowOrigin - (float)index * rowStep;
         char name[0x100];
 
         sprintf(name, "PauseButtonBox%d", index);
-        Vector const boxPosition = {0.0f, rowY, -1.0f};
-        Vector const boxExtents = {0.175f, 0.028f, 0.0f};
+        const Vector boxPosition = {0.0f, rowY, -1.0f};
+        const Vector boxExtents = {0.175f, 0.028f, 0.0f};
         m_ButtonBox[index] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, nullptr, &boxPosition,
                                                      &boxExtents, NO_TOOL_TIP, NO_COMMAND,
                                                      WIRE_EDGE_DEFAULT);
@@ -199,8 +199,8 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         }
 
         sprintf(name, "PauseButtonText%d", index);
-        float const textY = rowY + 0.005f;
-        Vector const textPosition = {0.000000010244548f, textY, -1.0f};
+        const float textY = rowY + 0.005f;
+        const Vector textPosition = {0.000000010244548f, textY, -1.0f};
         m_ButtonText[index] = CreateTextControl(name, "ButtonText", &textPosition, nullptr, 0.27f,
                                                 0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                                 TEXT_ANCHOR_CENTER);
@@ -384,7 +384,7 @@ void NNPauseOpen()
     if (created == nullptr)
         return;
     CNNPause* const pause = static_cast<CNNPause*>(created);
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
     pause->PlaceAtOffset(zero);
     pause->CaptureMouse();
 }

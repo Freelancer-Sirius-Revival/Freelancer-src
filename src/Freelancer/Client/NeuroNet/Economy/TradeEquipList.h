@@ -20,7 +20,7 @@ class CNNButtonControl;
 constexpr unsigned CREDITS_ARCH_ID = 0;
 
 // The selection mark of an entry is kept in EquipDesc::Cached.
-inline bool HasTradeMark(EquipDesc const* item) { return item->Cached != 0; }
+inline bool HasTradeMark(const EquipDesc* item) { return item->Cached != 0; }
 inline void SetTradeMark(EquipDesc* item, bool marked) { item->Cached = marked; }
 
 // The name of the control that is created next.
@@ -28,11 +28,11 @@ extern char g_TradeWidgetName[0x400];
 extern int g_TradeWidgetNameCounter;
 
 // Writes a unique name into g_TradeWidgetName.
-void FormatTradeWidgetName(char const* base);
+void FormatTradeWidgetName(const char* base);
 
 // The mesh, its material and the string ids of an item. The icon is used unless shopArchetype is
 // set. An item without a good uses its archetype; without both the ids stay unchanged.
-void GetTradeItemVisuals(EquipDesc const* item, CacheString* outMesh, CacheString* outMaterial,
+void GetTradeItemVisuals(const EquipDesc* item, CacheString* outMesh, CacheString* outMaterial,
                          int* outIDsName, int* outIDsInfo, bool shopArchetype);
 
 // The controls belong to the parent window and are not deleted with the row.
@@ -42,7 +42,7 @@ public:
     explicit CTradeEquipListLine(CTradeEquipList* newOwner);
     virtual ~CTradeEquipListLine();
 
-    void Init(CWinControl* parent, Vector const* position);
+    void Init(CWinControl* parent, const Vector* position);
     void Hide();
     // The info card button stays hidden.
     void Show();
@@ -66,8 +66,8 @@ public:
     bool InUse;
 
 private:
-    CTradeEquipListLine(CTradeEquipListLine const&) = delete;
-    CTradeEquipListLine& operator=(CTradeEquipListLine const&) = delete;
+    CTradeEquipListLine(const CTradeEquipListLine&) = delete;
+    CTradeEquipListLine& operator=(const CTradeEquipListLine&) = delete;
 };
 
 // The rows and the trade window point to the entries of Items. A pointer stays valid until its
@@ -77,16 +77,16 @@ class CTradeEquipList
 public:
     // The names are hardpoints of the parent: the first row, the scroll bar, its two arrows and the
     // two ends of the thumb.
-    CTradeEquipList(CWinControl* newParent, char const* rowsHP, char const* scrollBackHP,
-                    char const* scrollUpHP, char const* scrollDownHP, char const* thumbTopHP,
-                    char const* thumbBottomHP, int newVisibleRows, bool newInfoCard,
+    CTradeEquipList(CWinControl* newParent, const char* rowsHP, const char* scrollBackHP,
+                    const char* scrollUpHP, const char* scrollDownHP, const char* thumbTopHP,
+                    const char* thumbBottomHP, int newVisibleRows, bool newInfoCard,
                     bool newHighlight);
     virtual ~CTradeEquipList();
 
     // With count 0 the entry of the credits is removed. Returns count.
     int SetMoney(int count);
     // The new entry has no selection mark.
-    void AddItem(EquipDesc const& item);
+    void AddItem(const EquipDesc& item);
     // Returns what is left of the entry, null when it is gone.
     EquipDesc* RemoveItem(unsigned short id, int count);
     // Fills the list with the player's credits and cargo.
@@ -111,6 +111,6 @@ public:
 private:
     void UpdateScrollRange();
 
-    CTradeEquipList(CTradeEquipList const&) = delete;
-    CTradeEquipList& operator=(CTradeEquipList const&) = delete;
+    CTradeEquipList(const CTradeEquipList&) = delete;
+    CTradeEquipList& operator=(const CTradeEquipList&) = delete;
 };

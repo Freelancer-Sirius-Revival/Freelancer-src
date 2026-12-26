@@ -47,7 +47,7 @@ private:
     // Update deletes the window.
     bool m_ClosePending;
     CWinControl* m_Title;
-    static int const MAX_BUTTONS = 5;
+    static const int MAX_BUTTONS = 5;
     CWireButtonControl* m_ButtonBox[MAX_BUTTONS];
     CWinControl* m_ButtonText[MAX_BUTTONS];
     PauseAction m_ButtonAction[MAX_BUTTONS];

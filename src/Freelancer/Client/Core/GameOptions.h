@@ -97,7 +97,7 @@ enum GameOption
 struct GameOptionDesc
 {
     int         Index;
-    char const* Name;
+    const char* Name;
     int         DefaultValue;
     int         Selectable;    // 0 for a heading
 };

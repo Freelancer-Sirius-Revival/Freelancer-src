@@ -65,9 +65,9 @@ namespace
 // A random one of the first 64 formations that fit: each mandatory slot type is requested, and
 // each requested type has a slot.
 // Retail: 0x06f97d90
-RmSolarFormation* __cdecl PickSolarFormation(std::vector<RmSolarType> const& spawnTypes)
+RmSolarFormation* __cdecl PickSolarFormation(const std::vector<RmSolarType>& spawnTypes)
 {
-    int const MAX_CANDIDATES = 64;
+    const int MAX_CANDIDATES = 64;
     RmSolarFormation* candidates[MAX_CANDIDATES];
     int candidateCount = 0;
 
@@ -123,10 +123,10 @@ RmSolarFormation* __cdecl PickSolarFormation(std::vector<RmSolarType> const& spa
 
 // Without a named zone the number of the nav map cell.
 // Retail: 0x06f98010
-unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const& position)
+unsigned int __cdecl GetRmZoneAtPosition(const CSystemInfo* system, const Vector& position)
 {
-    Vector const where = position;
-    unsigned int const MAX_ZONES = 20;
+    const Vector where = position;
+    const unsigned int MAX_ZONES = 20;
     constexpr float ZONE_REACH = 1.0f;
     // Half the width of the nav map at scale 1. It has 8 by 8 cells.
     constexpr float NAV_MAP_HALF_WIDTH = 133333.0f;
@@ -143,14 +143,14 @@ unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const
         unsigned int nameID = 0;
         if (pub::Zone::GetName(zones[index], nameID) == 0 && nameID != 0)
         {
-            float const radius = pub::Zone::GetRadius(zones[index]);
+            const float radius = pub::Zone::GetRadius(zones[index]);
             named.push_back(std::pair<unsigned int, float>(zones[index], radius));
         }
     }
 
     unsigned int bestZone = 0;
     float bestRadius = -1.0f;
-    for (auto const& [zoneID, radius] : named)
+    for (const auto& [zoneID, radius] : named)
     {
         if (radius < bestRadius || bestRadius == -1.0f)
         {
@@ -163,12 +163,12 @@ unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const
 
     float scale = 0.0f;
     pub::GetNavMapScale(system->GetSystemID(), scale);
-    float const size = NAV_MAP_HALF_WIDTH / scale;
-    float const cell = size * 0.25f;
-    int const column = (int)(
+    const float size = NAV_MAP_HALF_WIDTH / scale;
+    const float cell = size * 0.25f;
+    const int column = (int)(
         std::floor(((double)where.x + (double)size) /
                    (double)cell));
-    int const row = (int)(
+    const int row = (int)(
         std::floor(((double)where.z + (double)size) /
                    (double)cell));
     return (unsigned int)(row + column * NAV_MAP_GRID_CELLS + 1);
@@ -416,7 +416,7 @@ void CRandomMissionGenerator::Link()
     if (m_Linked)
         return;
 
-    for (auto const& [nodeID, parent] : m_Nodes)
+    for (const auto& [nodeID, parent] : m_Nodes)
     {
         for (unsigned int index = 0; index < parent.Children.size(); ++index)
         {
@@ -435,13 +435,13 @@ void CRandomMissionGenerator::Link()
     m_RootNodeID = m_Nodes.begin()->first;
     for (;;)
     {
-        CRmVignetteNode const& node = m_Nodes.find(m_RootNodeID)->second;
+        const CRmVignetteNode& node = m_Nodes.find(m_RootNodeID)->second;
         if (node.Parents.empty())
             break;
         m_RootNodeID = node.Parents[0];
     }
 
-    for (auto const& [nodeID, node] : m_Nodes)
+    for (const auto& [nodeID, node] : m_Nodes)
     {
         if (node.Implemented)
             continue;
@@ -456,7 +456,7 @@ void CRandomMissionGenerator::Link()
         }
     }
 
-    for (auto const& [nodeID, node] : m_Nodes)
+    for (const auto& [nodeID, node] : m_Nodes)
     {
         if (node.Implemented && node.Children.empty())
             m_LeafNodeIDs.push_back(node.NodeID);
@@ -467,7 +467,7 @@ void CRandomMissionGenerator::Link()
 }
 
 // Also disables nodes that another, implemented parent shares.
-void CRandomMissionGenerator::DisableChildren(std::vector<unsigned int> const& childIDs)
+void CRandomMissionGenerator::DisableChildren(const std::vector<unsigned int>& childIDs)
 {
     for (unsigned int index = 0; index < childIDs.size(); ++index)
     {
@@ -508,7 +508,7 @@ void CRandomMissionGenerator::PropagateDifficultyWindows(unsigned int nodeID)
                 window.Add(&child.Params.Difficulty);
             }
         }
-        for (CRmDifficultyWindow const& window : shifted.Windows)
+        for (const CRmDifficultyWindow& window : shifted.Windows)
         {
             child.Windows.AddUnique(&window);
         }
@@ -541,7 +541,7 @@ bool CRmDifficultyWindow::IsInRange(float difficulty) const
 }
 
 // Retail: 0x06f98cc0
-bool CRmDifficultyWindow::Overlaps(CRmDifficultyWindow const* other) const
+bool CRmDifficultyWindow::Overlaps(const CRmDifficultyWindow* other) const
 {
     if (IsInRange(other->m_Min))
         return true;
@@ -567,12 +567,12 @@ void CRmDifficultyWindow::Set(float minValue, float maxValue)
 }
 
 // Retail: 0x06f98dc0
-bool CRmDifficultyWindow::Equals(CRmDifficultyWindow const* other) const
+bool CRmDifficultyWindow::Equals(const CRmDifficultyWindow* other) const
 {
     return other->m_Min == m_Min && other->m_Max == m_Max;
 }
 
-void CRmDifficultyWindow::Add(CRmDifficultyWindow const* other)
+void CRmDifficultyWindow::Add(const CRmDifficultyWindow* other)
 {
     m_Min = other->m_Min + m_Min;
     m_Max = other->m_Max + m_Max;
@@ -583,9 +583,9 @@ CRmDifficultyWindowList::~CRmDifficultyWindowList()
 {
 }
 
-void CRmDifficultyWindowList::AddUnique(CRmDifficultyWindow const* window)
+void CRmDifficultyWindowList::AddUnique(const CRmDifficultyWindow* window)
 {
-    for (CRmDifficultyWindow const& known : Windows)
+    for (const CRmDifficultyWindow& known : Windows)
     {
         if (window->GetMin() == known.GetMin() && window->GetMax() == known.GetMax())
             return;
@@ -593,7 +593,7 @@ void CRmDifficultyWindowList::AddUnique(CRmDifficultyWindow const* window)
     Windows.push_back(*window);
 }
 
-void CRmDifficultyWindowList::PushBack(CRmDifficultyWindow const* window)
+void CRmDifficultyWindowList::PushBack(const CRmDifficultyWindow* window)
 {
     Windows.push_back(*window);
 }
@@ -614,7 +614,7 @@ CRmOfferText::CRmOfferText()
 // Retail: 0x06f99010
 void CRmOfferText::Parse(INIReader* reader)
 {
-    char const* mode = reader->GetValueString(0);
+    const char* mode = reader->GetValueString(0);
     if (_stricmp(mode, "append") == 0)
         m_Append = true;
     else if (_stricmp(mode, "replace") == 0)
@@ -632,7 +632,7 @@ void CRmOfferText::Parse(INIReader* reader)
             entry = &m_Entries.back();
         }
 
-        char const* token = reader->GetValueString(index);
+        const char* token = reader->GetValueString(index);
         if (MsvcrtAtoi(token) != 0)
         {
             entry->StrID = reader->GetValueInt(index);
@@ -670,9 +670,9 @@ bool CRmOfferText::IsEmpty() const
 void CRmOfferText::Build(bool offerGroupSingular, bool hostileGroupSingular, FmtStr* out,
                          IRmTextParamSource* source)
 {
-    for (RmOfferTextEntry const& entry : m_Entries)
+    for (const RmOfferTextEntry& entry : m_Entries)
     {
-        bool const hasOfferGroup = Contains(entry.Params, RM_TEXT_PARAM_OFFER_GROUP);
+        const bool hasOfferGroup = Contains(entry.Params, RM_TEXT_PARAM_OFFER_GROUP);
         bool build = false;
         if (entry.Form == RM_OFFER_TEXT_SINGULAR)
         {
@@ -706,7 +706,7 @@ void CRmOfferText::Build(bool offerGroupSingular, bool hostileGroupSingular, Fmt
 // Constants local to this file.
 namespace
 {
-    RmNamedValue const OBJECTIVE_NAMES[] = {
+    const RmNamedValue OBJECTIVE_NAMES[] = {
         {"guide_to_main_battle", RM_OBJ_GUIDE_TO_MAIN_BATTLE},
         {"guide_to_pre_battle", RM_OBJ_GUIDE_TO_PRE_BATTLE},
         {"guide_to_main_from_pre", RM_OBJ_GUIDE_TO_MAIN_FROM_PRE},
@@ -987,7 +987,7 @@ void CRmTreePath::Load(INIReader* reader)
     if (!reader->IsValue("tree_path"))
         return;
     Bits.clear();
-    for (char const* bit = TextOrEmpty(reader->GetValueString(0)); *bit != '\0'; ++bit)
+    for (const char* bit = TextOrEmpty(reader->GetValueString(0)); *bit != '\0'; ++bit)
         Bits.push_back(*bit == 'T');
 }
 
@@ -1000,11 +1000,11 @@ bool CRmPathFilter::HasMissionType() const
 
 // Only the first child of a node sets its flag.
 // Retail: 0x06f9a1a0
-bool CRmPathFilter::ApplyNode(CRmVignetteNode const* node, bool bit)
+bool CRmPathFilter::ApplyNode(const CRmVignetteNode* node, bool bit)
 {
     if (!bit)
         return false;
-    IDString const& nickname = node->Nickname;
+    const IDString& nickname = node->Nickname;
     if (nickname.ID == CreateID("random_mission"))
     {
         m_RandomMission = true;
@@ -1050,14 +1050,14 @@ std::unique_ptr<CRmPathFilter> CRmPathFilter::Specialize() const
 // Retail: 0x06f9a430
 bool CRmPathFilter::SupportsTextParam(int param) const
 {
-    unsigned int const index = (unsigned int)param - RM_TEXT_PARAM_OFFER_GROUP;
+    const unsigned int index = (unsigned int)param - RM_TEXT_PARAM_OFFER_GROUP;
     if (index > RM_TEXT_PARAM_TARGET_ZONE - RM_TEXT_PARAM_OFFER_GROUP)
         return false;
     return index <= RM_TEXT_PARAM_BIG_SOLAR - RM_TEXT_PARAM_OFFER_GROUP ||
            index >= RM_TEXT_PARAM_FACTION_HIT - RM_TEXT_PARAM_OFFER_GROUP;
 }
 
-CRmDestroySolarsFilter::CRmDestroySolarsFilter(CRmPathFilter const& base)
+CRmDestroySolarsFilter::CRmDestroySolarsFilter(const CRmPathFilter& base)
     : CRmPathFilter(base)
 {
 }
@@ -1069,10 +1069,10 @@ bool CRmDestroySolarsFilter::HasMissionType() const
 }
 
 // Retail: 0x06f9a470
-bool CRmDestroySolarsFilter::ApplyNode(CRmVignetteNode const* node, bool bit)
+bool CRmDestroySolarsFilter::ApplyNode(const CRmVignetteNode* node, bool bit)
 {
     constexpr int NODE_COUNT = 14;
-    static char const* const names[NODE_COUNT] = {
+    static const char* const names[NODE_COUNT] = {
         "big_solar", "pk_big_solar", "defensive_solars", "pk_defensive_solars", "cavalry",
         "hostile_ships", "pk_hostile_ships", "hostile_ships_at_installation",
         "hostile_ships_after_30_s", "hostile_waves", "friendly_ships",
@@ -1087,7 +1087,7 @@ bool CRmDestroySolarsFilter::ApplyNode(CRmVignetteNode const* node, bool bit)
 
     if (!bit)
         return false;
-    IDString const& nickname = node->Nickname;
+    const IDString& nickname = node->Nickname;
     for (int index = 0; index < NODE_COUNT; ++index)
     {
         if (nickname.ID == CreateID(names[index]))
@@ -1136,7 +1136,7 @@ bool CRmCavalryFilter::HasMissionType() const
 }
 
 // Retail: 0x06f9a6f0
-bool CRmCavalryFilter::ApplyNode(CRmVignetteNode const* /*Node*/, bool /*Bit*/)
+bool CRmCavalryFilter::ApplyNode(const CRmVignetteNode* /*Node*/, bool /*Bit*/)
 {
     return false;
 }
@@ -1148,7 +1148,7 @@ bool CRmDestroyShipsFilter::HasMissionType() const
 }
 
 // Retail: 0x06f9a6f0
-bool CRmDestroyShipsFilter::ApplyNode(CRmVignetteNode const* /*Node*/, bool /*Bit*/)
+bool CRmDestroyShipsFilter::ApplyNode(const CRmVignetteNode* /*Node*/, bool /*Bit*/)
 {
     return false;
 }
@@ -1160,13 +1160,13 @@ bool CRmLootItemFilter::HasMissionType() const
 }
 
 // Retail: 0x06f9a6f0
-bool CRmLootItemFilter::ApplyNode(CRmVignetteNode const* /*Node*/, bool /*Bit*/)
+bool CRmLootItemFilter::ApplyNode(const CRmVignetteNode* /*Node*/, bool /*Bit*/)
 {
     return false;
 }
 
 // In the order of RmAssassinateNode.
-char const* const RM_ASSASSINATE_NODE_NAMES[RM_ASN_NODE_COUNT] = {
+const char* const RM_ASSASSINATE_NODE_NAMES[RM_ASN_NODE_COUNT] = {
     "assassinate_ship", "assassinate_solar", "target_drops_critical_loot", "bring_back_loot",
     "tractor_in_loot", "destroy_loot", "target_spawns_with_wave", "pre_battle",
     "target_spawns_at_pre_battle", "pre_battle_non_target_wave", "pre_battle_wave_runs",
@@ -1179,7 +1179,7 @@ char const* const RM_ASSASSINATE_NODE_NAMES[RM_ASN_NODE_COUNT] = {
 };
 
 // Retail: 0x06f9b390
-CRmAssassinateFilter::CRmAssassinateFilter(CRmPathFilter const& base)
+CRmAssassinateFilter::CRmAssassinateFilter(const CRmPathFilter& base)
     : CRmPathFilter(base)
 {
 }
@@ -1191,11 +1191,11 @@ bool CRmAssassinateFilter::HasMissionType() const
 }
 
 // Retail: 0x06f9b3f0
-bool CRmAssassinateFilter::ApplyNode(CRmVignetteNode const* node, bool bit)
+bool CRmAssassinateFilter::ApplyNode(const CRmVignetteNode* node, bool bit)
 {
     if (!bit)
         return false;
-    IDString const& nickname = node->Nickname;
+    const IDString& nickname = node->Nickname;
     for (int index = 0; index < RM_ASN_NODE_COUNT; ++index)
     {
         if (nickname.ID == CreateID(RM_ASSASSINATE_NODE_NAMES[index]))
@@ -1252,22 +1252,22 @@ namespace
 
 // The weighted pick counts each leaf once, however many paths lead to it.
 // Retail: 0x06f9cb00
-unsigned int CRandomMissionGenerator::PickOfferNode(RmOfferQuery const* query)
+unsigned int CRandomMissionGenerator::PickOfferNode(const RmOfferQuery* query)
 {
     WeightedVector<unsigned int> candidates;
-    unsigned int const offerGroup = (unsigned int)query->OfferGroup;
+    const unsigned int offerGroup = (unsigned int)query->OfferGroup;
     for (unsigned int leafID : m_LeafNodeIDs)
     {
-        CRmVignetteNode const& node = m_Nodes.find(leafID)->second;
-        std::vector<unsigned int> const& offerGroups = node.Params.OfferGroups;
+        const CRmVignetteNode& node = m_Nodes.find(leafID)->second;
+        const std::vector<unsigned int>& offerGroups = node.Params.OfferGroups;
         if (std::find(offerGroups.begin(), offerGroups.end(), offerGroup) == offerGroups.end())
             continue;
-        std::vector<unsigned int> const& hostileGroups = node.Params.HostileGroups;
+        const std::vector<unsigned int>& hostileGroups = node.Params.HostileGroups;
         if (std::find(hostileGroups.begin(), hostileGroups.end(), query->EnemyGroup) ==
             hostileGroups.end())
             continue;
-        float const difficulty = query->Difficulty;
-        for (CRmDifficultyWindow const& window : node.Windows.Windows)
+        const float difficulty = query->Difficulty;
+        for (const CRmDifficultyWindow& window : node.Windows.Windows)
         {
             if (!window.IsInRange(difficulty))
                 continue;
@@ -1280,7 +1280,7 @@ unsigned int CRandomMissionGenerator::PickOfferNode(RmOfferQuery const* query)
     if (candidates.Items.empty())
         return 0xffffffff;
 
-    std::pair<unsigned int, float> const* picked = candidates.Pick();
+    const std::pair<unsigned int, float>* picked = candidates.Pick();
     if (picked != candidates.Items.data() + candidates.Items.size())
         return picked->first;
     return 0xffffffff;
@@ -1295,7 +1295,7 @@ void CRandomMissionGenerator::CollectTreePaths(std::vector<CRmTreePath>* outPath
 {
     static std::list<bool> choices;
 
-    CRmVignetteNode const& node = m_Nodes.find(nodeID)->second;
+    const CRmVignetteNode& node = m_Nodes.find(nodeID)->second;
     if (node.Parents.empty())
     {
         outPaths->push_back(CRmTreePath());
@@ -1307,8 +1307,8 @@ void CRandomMissionGenerator::CollectTreePaths(std::vector<CRmTreePath>* outPath
 
     for (unsigned int parentID : node.Parents)
     {
-        CRmVignetteNode const& parent = m_Nodes.find(parentID)->second;
-        bool const bit = parent.Children.front() == nodeID;
+        const CRmVignetteNode& parent = m_Nodes.find(parentID)->second;
+        const bool bit = parent.Children.front() == nodeID;
 
         std::list<CRmDifficultyWindow>::const_iterator parentWindow =
             parent.Windows.Windows.begin();
@@ -1317,14 +1317,14 @@ void CRandomMissionGenerator::CollectTreePaths(std::vector<CRmTreePath>* outPath
         if (parentWindow == parent.Windows.Windows.end())
             continue;
 
-        std::vector<unsigned int> const& offerGroups = parent.Params.OfferGroups;
+        const std::vector<unsigned int>& offerGroups = parent.Params.OfferGroups;
         if (!offerGroups.empty() &&
             std::find(offerGroups.begin(), offerGroups.end(),
                       (unsigned int)offerGroup) == offerGroups.end())
             continue;
 
         choices.insert(choices.begin(), bit);
-        CRmDifficultyWindow const shifted(window.GetMin() - parent.Params.Difficulty.GetMax(),
+        const CRmDifficultyWindow shifted(window.GetMin() - parent.Params.Difficulty.GetMax(),
                                           window.GetMax() - parent.Params.Difficulty.GetMin());
         CollectTreePaths(outPaths, parent.NodeID, shifted, offerGroup);
         choices.erase(choices.begin());
@@ -1347,9 +1347,9 @@ CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* pat
         unsigned int currentID = m_RootNodeID;
         for (bool bit : path.Bits)
         {
-            CRmVignetteNode const& node = m_Nodes.find(currentID)->second;
-            bool const uniform = (node.FirstChildChance == UNIFORM_CHILD_CHANCE);
-            double const chance =
+            const CRmVignetteNode& node = m_Nodes.find(currentID)->second;
+            const bool uniform = (node.FirstChildChance == UNIFORM_CHILD_CHANCE);
+            const double chance =
                 uniform ? 1.0 / (double)node.Children.size()
                          : (double)node.FirstChildChance;
             if (bit)
@@ -1366,16 +1366,16 @@ CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* pat
     }
 
     double sum = 0.0;
-    for (RmWeightedPath const& weightedPath : weighted)
+    for (const RmWeightedPath& weightedPath : weighted)
         sum += weightedPath.Weight;
-    float const total = (float)sum;
+    const float total = (float)sum;
     if (sum == 0.0)
         return nullptr;
 
-    float const target = (float)(
+    const float target = (float)(
         (double)rand() * (double)(3.0517578e-05f) * total);
     double accum = 0.0;
-    for (RmWeightedPath const& weightedPath : weighted)
+    for (const RmWeightedPath& weightedPath : weighted)
     {
         accum += weightedPath.Weight;
         if ((double)target <= accum)
@@ -1468,7 +1468,7 @@ namespace
 
     // From easy to hard; pilot_choices of KillableSolars.ini says how many of them a solar
     // uses.
-    char const* const RM_SOLAR_PILOT_NAMES[RM_SOLAR_PILOT_COUNT] = {
+    const char* const RM_SOLAR_PILOT_NAMES[RM_SOLAR_PILOT_COUNT] = {
         "pilot_rm_solar_easiest",
         "pilot_rm_solar_easy",
         "pilot_rm_solar_hard",
@@ -1478,15 +1478,15 @@ namespace
     // The difficulty number that the player sees.
     float RemapRmOfferDifficulty(float difficulty)
     {
-        double const logThreshold = 0.900376;
-        double const logScale = 6.3693;
-        double const logOffset = 13.668;
-        double const cubeScale = 15.193;
-        double const squareScale = 28.236;
-        double const linearScale = 28.682;
-        double const cubicOffset = 1.0113;
+        const double logThreshold = 0.900376;
+        const double logScale = 6.3693;
+        const double logOffset = 13.668;
+        const double cubeScale = 15.193;
+        const double squareScale = 28.236;
+        const double linearScale = 28.682;
+        const double cubicOffset = 1.0113;
 
-        double const d = (double)difficulty;
+        const double d = (double)difficulty;
         double mapped = 0.0;
         if (d >= logThreshold)
             mapped = std::log(d) * logScale + logOffset;
@@ -1494,7 +1494,7 @@ namespace
             mapped = d * linearScale + (d * d * d * cubeScale - d * d * squareScale) - cubicOffset;
         if (mapped < 0.0)
             mapped = 0.0;
-        int const rounded = (int)std::floor(mapped + 0.5);
+        const int rounded = (int)std::floor(mapped + 0.5);
         float rank = (float)rounded;
         if (1.0f > rank)
             rank = 1.0f;
@@ -1512,11 +1512,11 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned
     std::list<NpcShipArch*> archs;
     GetFactionShipLineArchs(faction, &line, &archs);
 
-    int const MAX_NPC_LEVEL = 25;
+    const int MAX_NPC_LEVEL = 25;
     bool levels[MAX_NPC_LEVEL + 1] = {};
-    for (NpcShipArch const* arch : archs)
+    for (const NpcShipArch* arch : archs)
     {
-        int const level = arch->Level;
+        const int level = arch->Level;
         if (level > 0 && level <= MAX_NPC_LEVEL)
             levels[level] = true;
     }
@@ -1527,7 +1527,7 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned
         counts[level] = -1;
         if (!levels[level])
             continue;
-        std::vector<float> const& diffs = g_RmNpcRankToDifficulty[level];
+        const std::vector<float>& diffs = g_RmNpcRankToDifficulty[level];
         for (unsigned int index = 0; index < diffs.size(); ++index)
         {
             if (diffs[index] <= difficulty)
@@ -1536,23 +1536,23 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned
             if (index == 0)
                 break;
 
-            double const below = (double)difficulty - diffs[index - 1];
-            double const above = (double)diffs[index] - difficulty;
-            unsigned int const picked = (above < below) ? index : index - 1;
+            const double below = (double)difficulty - diffs[index - 1];
+            const double above = (double)diffs[index] - difficulty;
+            const unsigned int picked = (above < below) ? index : index - 1;
             counts[level] = (int)picked + 1;
             break;
         }
     }
 
     std::vector<RmFormationSizeChoice> choices;
-    bool const singlePlayer = pub::SinglePlayer();
-    int const* const weights =
+    const bool singlePlayer = pub::SinglePlayer();
+    const int* const weights =
         singlePlayer ? s_RmFormationSizeWeightsSp : s_RmFormationSizeWeightsMp;
-    unsigned int const weightCount =
+    const unsigned int weightCount =
         singlePlayer ? s_RmFormationSizeWeightCountSp : s_RmFormationSizeWeightCountMp;
     for (int level = 1; level <= MAX_NPC_LEVEL; ++level)
     {
-        int const count = counts[level];
+        const int count = counts[level];
         if (count < 1)
             continue;
         RmFormationSizeChoice choice;
@@ -1570,7 +1570,7 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned
             sum += choices[index].Weight;
         if (sum != 0.0f)
         {
-            float const target = (float)rand() * (1.0f / 32768.0f) * sum;
+            const float target = (float)rand() * (1.0f / 32768.0f) * sum;
             float running = 0.0f;
             for (unsigned int index = 0; index < choices.size(); ++index)
             {
@@ -1597,7 +1597,7 @@ namespace
 
     // Logs once per faction.
     void LogShipGroupFaction(int line, unsigned int faction, unsigned int formationID,
-                             char const* problem)
+                             const char* problem)
     {
         if (!s_ReportedShipGroupFactions.insert(faction).second)
             return;
@@ -1613,14 +1613,14 @@ namespace
 // Retail: 0x06f97580
 bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize size,
                           int firstTargetFlags, int otherTargetFlags, RmShipKind firstShipKind,
-                          RmShipKind otherShipKind, RmLootSpawn const* loot, NpcNameParams* targetName,
+                          RmShipKind otherShipKind, const RmLootSpawn* loot, NpcNameParams* targetName,
                           bool matchLevel)
 {
     if (size.Count == 0)
         return false;
 
     unsigned int formationType = CreateID("fighters");
-    CFactionProps const* const props = GetFactionProps(groupID);
+    const CFactionProps* const props = GetFactionProps(groupID);
     if (props == nullptr)
     {
         LogShipGroupFaction(__LINE__, groupID, group->Formation.ID,
@@ -1628,7 +1628,7 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
         return false;
     }
     props->GetFormation(formationType, &group->Formation.ID);
-    Formation const* const formation = FindFormation(group->Formation.ID);
+    const Formation* const formation = FindFormation(group->Formation.ID);
     if (formation == nullptr)
     {
         LogShipGroupFaction(__LINE__, groupID, group->Formation.ID,
@@ -1651,7 +1651,7 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
     classID = CreateID(levelClass);
     AppendUnique(&classIDs, classID);
 
-    NpcShipArch const* const arch = PickFactionShipLineArch(groupID, &classes, -1);
+    const NpcShipArch* const arch = PickFactionShipLineArch(groupID, &classes, -1);
     if (arch == nullptr)
         return false;
     if (matchLevel)
@@ -1664,14 +1664,14 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
     }
 
     CRmShipSpawn ship;
-    bool const hasLoot = (loot != nullptr);
+    const bool hasLoot = (loot != nullptr);
     ship.RandomName = true;
     ship.Npc.Affiliation = groupID;
     ship.Npc.NpcShipArch.ID = arch->Nickname.ID;
     bool first = true;
     for (int index = 0; index < size.Count; ++index)
     {
-        int const slots = slotsLeft;
+        const int slots = slotsLeft;
         --slotsLeft;
         if (slots <= 0)
             break;
@@ -1714,7 +1714,7 @@ namespace
     std::set<unsigned int> s_ReportedBonusLoot;
 
     // The "type" word in VignetteCriticalLoot.ini.
-    char const* CriticalLootModeName(RmCriticalLootMode mode)
+    const char* CriticalLootModeName(RmCriticalLootMode mode)
     {
         switch (mode)
         {
@@ -1754,12 +1754,12 @@ namespace
 
 // Without fitting critical loot there is no offer; without bonus loot the group has no loot.
 // Retail: 0x06f979b0
-bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* component,
-                              RmShipBlock const* block, Vector const& position,
+bool __cdecl BuildRmShipGroup(const RmOfferQuery* query, CRmShipComponent* component,
+                              const RmShipBlock* block, const Vector& position,
                               bool friendly, NpcNameParams* targetName)
 {
     component->Active = true;
-    unsigned int const groupID =
+    const unsigned int groupID =
         friendly ? (unsigned int)query->OfferGroup : query->EnemyGroup;
 
     component->Groups.push_back(RmShipGroup());
@@ -1788,7 +1788,7 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
     bool lootFlag = true;
     if (!block->DropsCriticalLoot)
     {
-        float const roll = (float)((double)rand() *
+        const float roll = (float)((double)rand() *
                                               (double)(1.0f / 32768.0f));
         lootFlag = GetRmBonusLootDropChance() > roll;
     }
@@ -1800,7 +1800,7 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
         loot.Info.CanAITractor = false;
         if (block->DropsCriticalLoot)
         {
-            RmCriticalLoot const* const critical =
+            const RmCriticalLoot* const critical =
                 PickCriticalLoot(groupID, block->CriticalLootMode);
             if (critical == nullptr)
             {
@@ -1815,7 +1815,7 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
         }
         else
         {
-            RmBonusLootEntry const* const bonus =
+            const RmBonusLootEntry* const bonus =
                 PickRmBonusLoot(query->EnemyGroup, query->Difficulty);
             if (bonus == nullptr)
             {
@@ -1828,7 +1828,7 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
                 loot.CriticalLoot = nullptr;
                 loot.CriticalLootMode = RM_CRITICAL_LOOT_NONE;
                 loot.Info.EquipArchID = bonus->Archetype;
-                int const minimum = bonus->NumToDropMin;
+                const int minimum = bonus->NumToDropMin;
                 loot.Info.Units = (unsigned int)(
                     RandomIndex(bonus->NumToDropMax - minimum + 1) + minimum);
             }
@@ -1848,14 +1848,14 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
             (double)MIN_LOOT_HIT_POINTS_SCALE);
     }
 
-    RmShipKind const firstShipKind = block->FirstShipIsTarget ? RM_SHIP_KIND_BIG : RM_SHIP_KIND_DEFENSIVE;
+    const RmShipKind firstShipKind = block->FirstShipIsTarget ? RM_SHIP_KIND_BIG : RM_SHIP_KIND_DEFENSIVE;
     return BuildRmShips(group, groupID, block->Size, firstTargetFlags, otherTargetFlags,
                         firstShipKind, RM_SHIP_KIND_DEFENSIVE, hasLoot ? &loot : nullptr,
                         targetName, !friendly);
 }
 
 // Retail: 0x06f9a410
-bool CRmPathFilter::CreateOffer(RmOfferQuery const* /*Query*/, RefHandle<CRmOffer>* outOffer)
+bool CRmPathFilter::CreateOffer(const RmOfferQuery* /*Query*/, RefHandle<CRmOffer>* outOffer)
 {
     outOffer->Reset();
     return false;
@@ -1865,7 +1865,7 @@ bool CRmPathFilter::CreateOffer(RmOfferQuery const* /*Query*/, RefHandle<CRmOffe
 namespace
 {
     // At least one ship of level 1.
-    RmShipBlock CopyFriendlyRmShipBlock(RmShipBlock const* block)
+    RmShipBlock CopyFriendlyRmShipBlock(const RmShipBlock* block)
     {
         RmShipBlock copy = *block;
         if (block->Size.Count == 0)
@@ -1878,21 +1878,21 @@ namespace
     }
 
     // delay is in seconds after the start of the phase.
-    bool AddFriendlyShips(RmOfferQuery const* query, CRmShipComponent* ships,
-                          Vector const& position, float share, int delay)
+    bool AddFriendlyShips(const RmOfferQuery* query, CRmShipComponent* ships,
+                          const Vector& position, float share, int delay)
     {
         RmShipBlock block = {};
         block.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
         block.SpawnTriggerParam = delay;
         PickRmShipFormationSize(&block.Size, share, (unsigned int)query->OfferGroup);
-        RmShipBlock const friendly = CopyFriendlyRmShipBlock(&block);
+        const RmShipBlock friendly = CopyFriendlyRmShipBlock(&block);
         return BuildRmShipGroup(query, ships, &friendly, position, true, nullptr);
     }
 } // namespace
 
 // *outOffer gets the offer even when a part of it failed.
 // Retail: 0x06f9a700
-bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer)
+bool CRmDestroySolarsFilter::CreateOffer(const RmOfferQuery* query, RefHandle<CRmOffer>* outOffer)
 {
     constexpr float HOSTILE_SHIPS_DIFFICULTY_SHARE = 0.6f;
     // Seconds after the start of the phase.
@@ -1900,12 +1900,12 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CR
     constexpr int HOSTILE_AFTER_30_S_DELAY = 8;
     constexpr int FRIENDLY_AFTER_30_S_DELAY = 9;
 
-    RefHandle<CRmVignetteOffer> const offer = MakeRef<CRmVignetteOffer>(RM_MACHINE_DESTROY_SOLARS);
+    const RefHandle<CRmVignetteOffer> offer = MakeRef<CRmVignetteOffer>(RM_MACHINE_DESTROY_SOLARS);
 
     offer->General.Active = true;
     offer->Type = RM_MISSION_TYPE_DESTROY_SOLARS;
     bool success = FillSolarSpawns(query, &offer->Solars);
-    Vector const position = query->ObjectivePos;
+    const Vector position = query->ObjectivePos;
     offer->Ships.Position = position;
 
     double divisor =
@@ -1914,9 +1914,9 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CR
         (double)(int)m_HostileWaves * 0.5;
     if (divisor < 1.0)
         divisor = 1.0;
-    float const hostileShare =
+    const float hostileShare =
         (float)((double)HOSTILE_SHIPS_DIFFICULTY_SHARE / divisor * query->Difficulty);
-    float const friendlyShare = hostileShare * 0.5f;
+    const float friendlyShare = hostileShare * 0.5f;
 
     if (m_HostileShipsAtInstallation)
     {
@@ -1926,14 +1926,14 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CR
         block.Size.Difficulty = 0.0f;
         block.SpawnTriggerParam = -1;
         PickRmShipFormationSize(&block.Size, hostileShare, query->EnemyGroup);
-        bool const built =
+        const bool built =
             BuildRmShipGroup(query, &offer->Ships, &block, position, false, nullptr);
         success = success && built;
     }
 
     if (m_FriendlyShipsAtInstallation)
     {
-        bool const built = AddFriendlyShips(query, &offer->Ships, position, friendlyShare,
+        const bool built = AddFriendlyShips(query, &offer->Ships, position, friendlyShare,
                                             FRIENDLY_AT_INSTALLATION_DELAY);
         success = success && built;
     }
@@ -1955,14 +1955,14 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CR
             block.SpawnTriggerParam = HOSTILE_AFTER_30_S_DELAY;
         }
         PickRmShipFormationSize(&block.Size, hostileShare, query->EnemyGroup);
-        bool const built =
+        const bool built =
             BuildRmShipGroup(query, &offer->Ships, &block, position, false, nullptr);
         success = success && built;
     }
 
     if (m_FriendlyShipsAfter30S)
     {
-        bool const built = AddFriendlyShips(query, &offer->Ships, position, friendlyShare,
+        const bool built = AddFriendlyShips(query, &offer->Ships, position, friendlyShare,
                                             FRIENDLY_AFTER_30_S_DELAY);
         success = success && built;
     }
@@ -1983,7 +1983,7 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CR
             block.SpawnTriggerParam = HOSTILE_WAVE_DELAY;
         }
         PickRmShipFormationSize(&block.Size, hostileShare, query->EnemyGroup);
-        bool const built =
+        const bool built =
             BuildRmShipGroup(query, &offer->Ships, &block, position, false, nullptr);
         success = success && built;
     }
@@ -1994,7 +1994,7 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CR
 
 // Splits the difficulty between the solar types and the hostile ships.
 // Retail: 0x06f9ac80
-bool CRmDestroySolarsFilter::FillSolarSpawns(RmOfferQuery const* query,
+bool CRmDestroySolarsFilter::FillSolarSpawns(const RmOfferQuery* query,
                                              CRmSolarComponent* solars) const
 {
     solars->Position = query->ObjectivePos;
@@ -2057,15 +2057,15 @@ namespace
 {
     // Fills the formation's slots of each solar type until the difficulty is used up. The flags
     // make big or defensive solars mission targets.
-    void SpawnFormationSolars(RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
+    void SpawnFormationSolars(const RmOfferQuery* query, unsigned int enemyGroup, float difficulty,
                               RmSolarFormation* formation,
-                              std::vector<std::pair<RmKillableSolar*, float>> const& entries,
+                              const std::vector<std::pair<RmKillableSolar*, float>>& entries,
                               std::list<RmSolarSpawn>* outSolars, bool pkBigSolar,
                               bool pkDefensiveSolars)
     {
-        int const slotCount = formation->GetSlotCount();
+        const int slotCount = formation->GetSlotCount();
         float committed = 0.0f;
-        for (auto const& [arch, scaled] : entries)
+        for (const auto& [arch, scaled] : entries)
         {
             int mode = 0;
             if (arch->SolarType == RM_SOLAR_BIG)
@@ -2082,7 +2082,7 @@ namespace
             float used = 0.0f;
             for (int slotIndex = 0; slotIndex < slotCount; ++slotIndex)
             {
-                RmSolarFormationSlot const* const slot =
+                const RmSolarFormationSlot* const slot =
                     formation->GetSlot((unsigned int)slotIndex);
                 if (slot->SolarType == arch->SolarType && (used == 0.0f || committed < difficulty))
                 {
@@ -2098,13 +2098,13 @@ namespace
                     solar.ArchetypeID = arch->ArchetypeID;
                     solar.LoadoutID = arch->LoadoutID;
 
-                    float const fractionCap = 0.999f;
+                    const float fractionCap = 0.999f;
                     float fraction = (scaled - arch->DifficultyMin) /
                                      (arch->DifficultyMax - arch->DifficultyMin);
                     // Also true for NaN, from equal difficulty limits.
                     if (!(fraction < fractionCap))
                         fraction = fractionCap;
-                    int const pilotIndex = (int)(
+                    const int pilotIndex = (int)(
                         (double)arch->PilotChoices * fraction);
                     unsigned int pilotID = CreateID(RM_SOLAR_PILOT_NAMES[pilotIndex]);
                     GetPilotPersonality(&pilotID, &solar.PilotPersonality);
@@ -2132,9 +2132,9 @@ namespace
 
 // Retail: 0x06f9af40
 void CRmDestroySolarsFilter::SpawnSolars(
-    RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
+    const RmOfferQuery* query, unsigned int enemyGroup, float difficulty,
     RmSolarFormation* formation,
-    std::vector<std::pair<RmKillableSolar*, float>> const& entries,
+    const std::vector<std::pair<RmKillableSolar*, float>>& entries,
     std::list<RmSolarSpawn>* outSolars) const
 {
     SpawnFormationSolars(query, enemyGroup, difficulty, formation, entries, outSolars, m_PkBigSolar,
@@ -2144,9 +2144,9 @@ void CRmDestroySolarsFilter::SpawnSolars(
 // Splits the difficulty between the waves. *outOffer gets the offer even when a part of it
 // failed.
 // Retail: 0x06f9b790
-bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer)
+bool CRmAssassinateFilter::CreateOffer(const RmOfferQuery* query, RefHandle<CRmOffer>* outOffer)
 {
-    RefHandle<CRmVignetteOffer> const offer = MakeRef<CRmVignetteOffer>(
+    const RefHandle<CRmVignetteOffer> offer = MakeRef<CRmVignetteOffer>(
         m_Flags[RM_ASN_ASSASSINATE_SHIP] ? RM_MACHINE_ASSASSINATE_SHIP : RM_MACHINE_ASSASSINATE_SOLAR);
 
     offer->General.Active = true;
@@ -2173,7 +2173,7 @@ bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CRmO
 
     if (m_Flags[RM_ASN_ASSASSINATE_SHIP])
     {
-        FactionNames const* const names = GetFactionNames(scaled.EnemyGroup);
+        const FactionNames* const names = GetFactionNames(scaled.EnemyGroup);
         if (names->GetMaleFirstNames().IsEmpty())
             return false;
         offer->TargetName.Gender = GENDER_MALE;
@@ -2188,7 +2188,7 @@ bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CRmO
                     ? (int)m_Flags[RM_ASN_PRE_BATTLE_WAVE2] + 1
                     : (int)m_Flags[RM_ASN_PRE_BATTLE_NON_TARGET_WAVE] +
                           (int)m_Flags[RM_ASN_TARGET_SPAWNS_AT_PRE_BATTLE];
-    int const mainBattle =
+    const int mainBattle =
         m_Flags[RM_ASN_PK_ALL_SHIPS]
             ? (int)m_Flags[RM_ASN_CONTINUOUS_REENFORCEMENTS] +
                   (int)m_Flags[RM_ASN_MAIN_BATTLE_WAVE2] * 2
@@ -2205,7 +2205,7 @@ bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CRmO
     bool success = true;
     if (m_Flags[RM_ASN_PRE_BATTLE])
         success = FillTargetShips(&scaled, &offer->TargetShips, share, &offer->TargetName);
-    bool const ships =
+    const bool ships =
         FillShipGroups(&scaled, &offer->Ships, share, &offer->Solars, &offer->TargetName);
     success = success && ships;
 
@@ -2233,7 +2233,7 @@ namespace
         block->SpawnTriggerParam = spawnTriggerParam;
     }
 
-    RmCriticalLootMode GetRmCriticalLootKind(bool const* flags)
+    RmCriticalLootMode GetRmCriticalLootKind(const bool* flags)
     {
         if (flags[RM_ASN_BRING_BACK_LOOT])
             return RM_CRITICAL_LOOT_RETURN;
@@ -2244,7 +2244,7 @@ namespace
 } // namespace
 
 // Retail: 0x06f9c100
-bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
+bool CRmAssassinateFilter::FillTargetShips(const RmOfferQuery* query,
                                            CRmTargetShipComponent* targetShips, float share,
                                            NpcNameParams* targetName) const
 {
@@ -2263,7 +2263,7 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
     int endTriggerParam = -1;
     bool success = true;
 
-    Vector const offset = RandomInsideRing(s_RmAssassinateTargetDistance,
+    const Vector offset = RandomInsideRing(s_RmAssassinateTargetDistance,
                                            s_RmAssassinateTargetDistance - TARGET_RING_WIDTH,
                                            TARGET_RING_HALF_HEIGHT);
     Vector position = query->ObjectivePos + offset;
@@ -2285,7 +2285,7 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
             block.SpawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
             block.SpawnTriggerParam = FOLLOW_UP_SHIPS_LEFT;
             PickRmShipFormationSize(&block.Size, share, query->EnemyGroup);
-            bool const built =
+            const bool built =
                 BuildRmShipGroup(query, targetShips, &block, position, false, nullptr);
             success = success && built;
         }
@@ -2318,7 +2318,7 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
                 block.CriticalLootMode = GetRmCriticalLootKind(m_Flags);
             if (m_Flags[RM_ASN_PRE_BATTLE_NON_TARGET_WAVE])
             {
-                std::vector<CRmShipSpawn> const& ships = targetShips->Groups.back().Ships;
+                const std::vector<CRmShipSpawn>& ships = targetShips->Groups.back().Ships;
                 if (ships.size() > 1)
                 {
                     block.SpawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
@@ -2338,7 +2338,7 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
             endTriggerParam = TARGET_RUN_HEALTH_PERCENT;
             PickRmShipFormationSize(&block.Size, share * TARGET_GROUP_SHARE_FACTOR,
                                     query->EnemyGroup);
-            bool const built =
+            const bool built =
                 BuildRmShipGroup(query, targetShips, &block, position, false, targetName);
             success = success && built;
         }
@@ -2350,7 +2350,7 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
 }
 
 // Retail: 0x06f9c410
-bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComponent* ships,
+bool CRmAssassinateFilter::FillShipGroups(const RmOfferQuery* query, CRmShipComponent* ships,
                                           float share, CRmSolarComponent* solars,
                                           NpcNameParams* targetName) const
 {
@@ -2368,13 +2368,13 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
     // battle.
     constexpr float LONE_TARGET_SHARE_FACTOR = 1.3f;
 
-    Vector const position = query->ObjectivePos;
+    const Vector position = query->ObjectivePos;
     bool success = true;
     if (m_Flags[RM_ASN_DEFENSIVE_SOLARS_AT_MAIN_BATTLE])
         success = FillDefensiveSolars(query, solars);
     ships->Position = query->ObjectivePos;
     float friendlyShare = share * 0.5f;
-    unsigned int const offerGroup = (unsigned int)query->OfferGroup;
+    const unsigned int offerGroup = (unsigned int)query->OfferGroup;
 
     RmShipBlock hostile;
     RmShipBlock friendly;
@@ -2386,15 +2386,15 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
         if (m_Flags[RM_ASN_MAIN_BATTLE_WAVE1])
         {
             PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
-            bool const built =
+            const bool built =
                 BuildRmShipGroup(query, ships, &hostile, position, false, nullptr);
             success = success && built;
         }
         if (m_Flags[RM_ASN_FRIENDLY_SHIPS_AT_MAIN_BATTLE])
         {
             PickRmShipFormationSize(&friendly.Size, friendlyShare, offerGroup);
-            RmShipBlock const copy = CopyFriendlyRmShipBlock(&friendly);
-            bool const built = BuildRmShipGroup(query, ships, &copy, position, true, nullptr);
+            const RmShipBlock copy = CopyFriendlyRmShipBlock(&friendly);
+            const bool built = BuildRmShipGroup(query, ships, &copy, position, true, nullptr);
             success = success && built;
         }
         if (m_Flags[RM_ASN_MAIN_BATTLE_WAVE2])
@@ -2410,7 +2410,7 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
                 hostile.SpawnTriggerParam = SECOND_WAVE_DELAY;
             }
             PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
-            bool const built =
+            const bool built =
                 BuildRmShipGroup(query, ships, &hostile, position, false, nullptr);
             success = success && built;
         }
@@ -2419,8 +2419,8 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
             friendly.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
             friendly.SpawnTriggerParam = FRIENDLY_AFTER_30_S_DELAY;
             PickRmShipFormationSize(&friendly.Size, friendlyShare, offerGroup);
-            RmShipBlock const copy = CopyFriendlyRmShipBlock(&friendly);
-            bool const built = BuildRmShipGroup(query, ships, &copy, position, true, nullptr);
+            const RmShipBlock copy = CopyFriendlyRmShipBlock(&friendly);
+            const bool built = BuildRmShipGroup(query, ships, &copy, position, true, nullptr);
             success = success && built;
         }
         if (m_Flags[RM_ASN_CONTINUOUS_REENFORCEMENTS])
@@ -2430,7 +2430,7 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
             hostile.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
             hostile.SpawnTriggerParam = HOSTILE_WAVE_DELAY;
             PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
-            bool const built =
+            const bool built =
                 BuildRmShipGroup(query, ships, &hostile, position, false, nullptr);
             return success && built;
         }
@@ -2444,8 +2444,8 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
         {
             if (wave != 0)
                 friendly.SpawnTriggerParam = LATER_WHOOP_UP_DELAY;
-            RmShipBlock const copy = CopyFriendlyRmShipBlock(&friendly);
-            bool const built =
+            const RmShipBlock copy = CopyFriendlyRmShipBlock(&friendly);
+            const bool built =
                 BuildRmShipGroup(query, ships, &copy, position, true, nullptr);
             success = success && built;
         }
@@ -2454,10 +2454,10 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
 
     if (m_Flags[RM_ASN_MAIN_BATTLE_NON_TARGET_WAVE])
     {
-        bool const target = m_Flags[RM_ASN_TARGET_SPAWNS_AT_MAIN_BATTLE];
+        const bool target = m_Flags[RM_ASN_TARGET_SPAWNS_AT_MAIN_BATTLE];
         ResetRmShipBlock(&hostile, target, false, target, false, false, RM_SPAWN_DEFAULT, -1);
         PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
-        bool const built = BuildRmShipGroup(query, ships, &hostile, position, false, nullptr);
+        const bool built = BuildRmShipGroup(query, ships, &hostile, position, false, nullptr);
         success = success && built;
     }
     if (m_Flags[RM_ASN_TARGET_SPAWNS_AT_MAIN_BATTLE])
@@ -2479,7 +2479,7 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
         if (!m_Flags[RM_ASN_MAIN_BATTLE_NON_TARGET_WAVE])
             friendlyShare = friendlyShare * LONE_TARGET_SHARE_FACTOR;
         PickRmShipFormationSize(&hostile.Size, friendlyShare, query->EnemyGroup);
-        bool const built =
+        const bool built =
             BuildRmShipGroup(query, ships, &hostile, position, false, targetName);
         success = success && built;
     }
@@ -2488,7 +2488,7 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
         ResetRmShipBlock(&hostile, false, false, false, false, false, RM_SPAWN_WAVE_DELAY,
                          HOSTILE_WAVE_DELAY);
         PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
-        bool const built = BuildRmShipGroup(query, ships, &hostile, position, false, nullptr);
+        const bool built = BuildRmShipGroup(query, ships, &hostile, position, false, nullptr);
         success = success && built;
     }
     if (!m_Flags[RM_ASN_CONTINUOUS_REENFORCEMENTS])
@@ -2497,25 +2497,25 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
     ResetRmShipBlock(&hostile, false, false, false, false, false, RM_SPAWN_WAVE_DELAY,
                      REINFORCEMENT_DELAY);
     PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
-    bool const built = BuildRmShipGroup(query, ships, &hostile, position, false, nullptr);
+    const bool built = BuildRmShipGroup(query, ships, &hostile, position, false, nullptr);
     success = success && built;
     return success;
 }
 
 // Uses a quarter of the difficulty for the solars.
 // Retail: 0x06f9bee0
-bool CRmAssassinateFilter::FillDefensiveSolars(RmOfferQuery const* query,
+bool CRmAssassinateFilter::FillDefensiveSolars(const RmOfferQuery* query,
                                                CRmSolarComponent* solars) const
 {
     constexpr int MAX_DEFENSIVE_SOLARS = 3;
     constexpr float DEFENSIVE_SOLARS_DIFFICULTY_SHARE = 0.25f;
 
-    int const count = RandomIndex(MAX_DEFENSIVE_SOLARS) + 1;
+    const int count = RandomIndex(MAX_DEFENSIVE_SOLARS) + 1;
     solars->Active = true;
     solars->Position = query->ObjectivePos;
 
     std::vector<RmSolarType> types;
-    RmSolarType const type = RM_SOLAR_DEFENSIVE;
+    const RmSolarType type = RM_SOLAR_DEFENSIVE;
     AppendUnique(&types, type);
 
     RmSolarFormation* const formation = PickSolarFormation(types);
@@ -2526,8 +2526,8 @@ bool CRmAssassinateFilter::FillDefensiveSolars(RmOfferQuery const* query,
     pub::System::GetNestedProperties(query->DestSys, query->ObjectivePos, nestedProps);
 
     std::vector<std::pair<RmKillableSolar*, float>> entries;
-    float const total = query->Difficulty * DEFENSIVE_SOLARS_DIFFICULTY_SHARE;
-    float const perSolar =
+    const float total = query->Difficulty * DEFENSIVE_SOLARS_DIFFICULTY_SHARE;
+    const float perSolar =
         (float)((double)total / (double)count);
     RmKillableSolar* const entry = PickKillableSolar(
         query->EnemyGroup, type, (unsigned int)nestedProps, perSolar);
@@ -2542,9 +2542,9 @@ bool CRmAssassinateFilter::FillDefensiveSolars(RmOfferQuery const* query,
 // None of the solars is a mission target.
 // Retail: 0x06f9bb00
 void CRmAssassinateFilter::SpawnSolars(
-    RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
+    const RmOfferQuery* query, unsigned int enemyGroup, float difficulty,
     RmSolarFormation* formation,
-    std::vector<std::pair<RmKillableSolar*, float>> const& entries,
+    const std::vector<std::pair<RmKillableSolar*, float>>& entries,
     std::list<RmSolarSpawn>* outSolars) const
 {
     SpawnFormationSolars(query, enemyGroup, difficulty, formation, entries, outSolars, false, false);
@@ -2553,7 +2553,7 @@ void CRmAssassinateFilter::SpawnSolars(
 // Releases the old offer first, so *outOffer is null when nothing fits. Picks a leaf, then a
 // path that leads to it.
 // Retail: 0x06f9f6d0
-bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer,
+bool CRandomMissionGenerator::BuildOffer(const RmOfferQuery* query, RefHandle<CRmOffer>* outOffer,
                                          CRmTreePath* outPath)
 {
     outOffer->Reset();
@@ -2578,7 +2578,7 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CR
         return false;
     // The offer texts and the costume need the [FactionProps] of both factions. A saved mission
     // can name factions that a mod has removed.
-    unsigned int const offerGroup = (unsigned int)query->OfferGroup;
+    const unsigned int offerGroup = (unsigned int)query->OfferGroup;
     if (GetFactionProps(offerGroup) == nullptr || GetFactionProps(query->EnemyGroup) == nullptr)
         return false;
     if (query->Reward <= 0)
@@ -2596,9 +2596,9 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CR
     if (query->ObjectiveZone == 0)
         return false;
     {
-        double const x = query->ObjectivePos.x;
-        double const y = query->ObjectivePos.y;
-        double const z = query->ObjectivePos.z;
+        const double x = query->ObjectivePos.x;
+        const double y = query->ObjectivePos.y;
+        const double z = query->ObjectivePos.z;
         if (x * x + y * y + z * z == 0.0)
             return false;
     }
@@ -2607,7 +2607,7 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CR
     if (query->DestSys == 0)
         return false;
 
-    unsigned int const offerNodeID = PickOfferNode(query);
+    const unsigned int offerNodeID = PickOfferNode(query);
     if (offerNodeID == 0xffffffff)
         return false;
     if (!ChooseTreePath(outPath, offerNodeID, query->Difficulty, query->OfferGroup))
@@ -2617,25 +2617,25 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CR
 
 // The offer is created only when the walk reaches the end of the path.
 // Retail: 0x06f9e9b0
-bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
-                                                 RmOfferQuery const* query,
+bool CRandomMissionGenerator::BuildOfferFromPath(const CRmTreePath* path,
+                                                 const RmOfferQuery* query,
                                                  RefHandle<CRmOffer>* outOffer)
 {
     std::unique_ptr<CRmPathFilter> filter = std::make_unique<CRmPathFilter>();
     CSystemInfo* system = FindSystemInfo(query->DestSys);
-    VignetteZoneType const zoneType = system->FindZone(query->ObjectiveZone)->VignetteType;
+    const VignetteZoneType zoneType = system->FindZone(query->ObjectiveZone)->VignetteType;
 
     bool builtFlag = false;
-    CRmVignetteNode const* node = &m_Nodes.find(m_RootNodeID)->second;
+    const CRmVignetteNode* node = &m_Nodes.find(m_RootNodeID)->second;
     std::vector<bool>::const_iterator bitIt = path->Bits.begin();
     for (; bitIt != path->Bits.end(); ++bitIt)
     {
         if ((node->Params.AllowableZoneTypes & zoneType) == 0)
             break;
-        bool const bit = *bitIt;
+        const bool bit = *bitIt;
         if (filter->ApplyNode(node, bit) && filter->HasMissionType())
             filter = filter->Specialize();
-        unsigned int const nextID = bit ? node->Children[0] : node->Children[1];
+        const unsigned int nextID = bit ? node->Children[0] : node->Children[1];
         node = &m_Nodes.find(nextID)->second;
     }
 
@@ -2669,14 +2669,14 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
 // For each objective the text of the last node counts. A "replace" offer text drops the texts
 // before it.
 // Retail: 0x06f9e1f0
-void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
-                                              CRmTreePath const* path, CRmPathFilter* filter,
+void CRandomMissionGenerator::BuildOfferTexts(const RmOfferQuery* query,
+                                              const CRmTreePath* path, CRmPathFilter* filter,
                                               CRmOffer* source, RefHandle<CRmOffer>* outOffer)
 {
     CRmOffer* const offer = *outOffer;
     FmtStr* const text = &offer->Text;
-    bool const offerGroupSingular = GetFactionProps((unsigned int)query->OfferGroup)->SingularNickname;
-    bool const hostileGroupSingular = GetFactionProps(query->EnemyGroup)->SingularNickname;
+    const bool offerGroupSingular = GetFactionProps((unsigned int)query->OfferGroup)->SingularNickname;
+    const bool hostileGroupSingular = GetFactionProps(query->EnemyGroup)->SingularNickname;
 
     CRmVignetteNode* node = &m_Nodes.find(m_RootNodeID)->second;
     CRmObjectiveText objectives;
@@ -2685,8 +2685,8 @@ void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
     std::vector<bool>::const_iterator bitIt = path->Bits.begin();
     for (;;)
     {
-        std::map<int, CRmParamText> const& nodeTexts = node->Params.ObjectiveText.Texts;
-        for (auto const& [key, nodeText] : nodeTexts)
+        const std::map<int, CRmParamText>& nodeTexts = node->Params.ObjectiveText.Texts;
+        for (const auto& [key, nodeText] : nodeTexts)
         {
             std::pair<std::map<int, CRmParamText>::iterator, bool> inserted =
                 objectives.Texts.insert(std::make_pair(key, CRmParamText()));
@@ -2696,7 +2696,7 @@ void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
         std::vector<CRmOfferText>& offerTexts = node->Params.OfferTexts;
         if (!offerTexts.empty())
         {
-            int const count = (int)offerTexts.size();
+            const int count = (int)offerTexts.size();
             int index = 0;
             if (count - 1 != 0)
                 index = RandomIndex(count);
@@ -2716,7 +2716,7 @@ void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
 
         if (node->Children.empty())
             break;
-        unsigned int const nextID = *bitIt ? node->Children[0] : node->Children[1];
+        const unsigned int nextID = *bitIt ? node->Children[0] : node->Children[1];
         node = &m_Nodes.find(nextID)->second;
         ++bitIt;
     }
@@ -2727,8 +2727,8 @@ void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
 // The guide objectives get a nav marker, the others mark their targets. The first objective
 // with a key counts.
 // Retail: 0x06f9dee0
-void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer,
-                                              CRmObjectiveText const* texts,
+void CRandomMissionGenerator::BuildObjectives(const RmOfferQuery* query, RefHandle<CRmOffer>* outOffer,
+                                              const CRmObjectiveText* texts,
                                               CRmPathFilter* /*Filter*/)
 {
     RefHandle<CRmOffer> holder(*outOffer);
@@ -2738,7 +2738,7 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, RefHand
     CRmObjectiveMap* const targetMap = &offer->TargetShips.Objectives;
     CRmObjectiveMap* const shipMap = &offer->Ships.Objectives;
 
-    for (auto const& [textKey, text] : texts->Texts)
+    for (const auto& [textKey, text] : texts->Texts)
     {
         int key = textKey;
         std::unique_ptr<CRmObjective> objective;
@@ -2808,26 +2808,26 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, RefHand
 }
 
 // Retail: 0x06f9e770
-void CRandomMissionGenerator::BuildCommSequences(CRmTreePath const* path, RefHandle<CRmOffer> offer)
+void CRandomMissionGenerator::BuildCommSequences(const CRmTreePath* path, RefHandle<CRmOffer> offer)
 {
     CRmVignetteOffer* const vignette = static_cast<CRmVignetteOffer*>(offer.Get());
-    CRmVignetteNode const* node = &m_Nodes.find(m_RootNodeID)->second;
+    const CRmVignetteNode* node = &m_Nodes.find(m_RootNodeID)->second;
     std::vector<bool>::const_iterator bitIt = path->Bits.begin();
     for (;;)
     {
-        std::vector<RmCommSequence> const& sequences = node->Params.CommSequences;
-        for (RmCommSequence const& sequence : sequences)
+        const std::vector<RmCommSequence>& sequences = node->Params.CommSequences;
+        for (const RmCommSequence& sequence : sequences)
         {
             CRmConversation& conversation = vignette->General.Conversations.emplace_back();
             conversation.SetTrigger(sequence.Trigger);
-            double const fraction =
+            const double fraction =
                 (double)std::rand() * (double)(3.0517578125e-05f);
-            double const delay =
+            const double delay =
                 ((double)sequence.MaxDelay - (double)sequence.MinDelay) *
                     fraction +
                 (double)sequence.MinDelay;
             conversation.SetDelay((float)delay);
-            for (RmCommLine const& commLine : sequence.Lines)
+            for (const RmCommLine& commLine : sequence.Lines)
             {
                 CRmLine* const line = new CRmLine();
                 line->TargetKind = sequence.Target;
@@ -2838,7 +2838,7 @@ void CRandomMissionGenerator::BuildCommSequences(CRmTreePath const* path, RefHan
         }
         if (node->Children.empty())
             break;
-        unsigned int const nextID = *bitIt ? node->Children[0] : node->Children[1];
+        const unsigned int nextID = *bitIt ? node->Children[0] : node->Children[1];
         node = &m_Nodes.find(nextID)->second;
         ++bitIt;
     }

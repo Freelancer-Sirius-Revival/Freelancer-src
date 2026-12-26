@@ -23,10 +23,10 @@ class PathfindManager;
 // The object of a watcher's target. Null for null.
 inline IObjRW* ObjRwFromWatchable(void* watchableSubObject);
 
-inline IObjRW* ObjRwFromWatchable(CWatchable const* watchable);
+inline IObjRW* ObjRwFromWatchable(const CWatchable* watchable);
 
 // The object that watcher watches, or null.
-inline IObjRW* WatchedObject(BaseWatcher const& watcher)
+inline IObjRW* WatchedObject(const BaseWatcher& watcher)
 {
     return ObjRwFromWatchable(watcher.Target());
 }
@@ -35,9 +35,9 @@ inline IObjRW* WatchedObject(BaseWatcher const& watcher)
 #include "SystemManager.h"
 
 // object is an IObjRW.
-inline IObjInspect const* ObjInspectOf(void const* object)
+inline const IObjInspect* ObjInspectOf(const void* object)
 {
-    return static_cast<IObjInspect const*>(object);
+    return static_cast<const IObjInspect*>(object);
 }
 
 // The results of IObjInspect and IObjAffect. -1 and -4 have several meanings and stay numbers.
@@ -90,44 +90,44 @@ struct IObjAffect
 
     virtual int SetThrottle(float throttle) = 0;
 
-    virtual int SetAxisThrottle(Vector const& axisThrottle) = 0;
+    virtual int SetAxisThrottle(const Vector& axisThrottle) = 0;
 
-    virtual int SetNudgeVec(Vector const& nudgeVec) = 0;
+    virtual int SetNudgeVec(const Vector& nudgeVec) = 0;
 
     virtual int SetStrafeDir(StrafeDir dir) = 0;
     // Also switches the engine on.
 
-    virtual FormationRtype SetFormationLeader(IObjRW const* leader) = 0;
+    virtual FormationRtype SetFormationLeader(const IObjRW* leader) = 0;
     // The server also reports the leader and the offset to the player.
 
-    virtual FormationRtype SetFormationOffset(Vector const& offset) = 0;
+    virtual FormationRtype SetFormationOffset(const Vector& offset) = 0;
 
     virtual FormationRtype AddFormationFollower(IObjRW* follower) = 0;
-    virtual FormationRtype RemoveFormationFollower(IObjRW const* follower) = 0;
+    virtual FormationRtype RemoveFormationFollower(const IObjRW* follower) = 0;
     virtual int GetFormationFollowerCount() const = 0;
     virtual FormationRtype SetFollowLeader(IObjRW* leader) = 0;
-    virtual FormationRtype SetFollowOffset(Vector const& offset) = 0;
+    virtual FormationRtype SetFollowOffset(const Vector& offset) = 0;
     virtual FormationRtype AddFollowFollower(IObjRW* follower) = 0;
-    virtual FormationRtype RemoveFollowFollower(IObjRW const* follower) = 0;
+    virtual FormationRtype RemoveFollowFollower(const IObjRW* follower) = 0;
 
-    virtual int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
+    virtual int FireWeapons(const unsigned short* equipIDs, unsigned count, const Vector* targetPos,
                         int sourceClient) = 0;
     // Without targetPos the launchers fire along their barrels.
 
     virtual int JettisonCargo(unsigned short equipID, int count, int sourceClient) = 0;
 
-    virtual int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
+    virtual int TractorAll(const unsigned short* equipID, const std::vector<IObjRW*>& targets,
                         int sourceClient) = 0;
     // OBJ_RESULT_NOT_FOUND if equipID is no tractor beam, -4 if no target is accepted.
 
-    virtual int TractorSingle(unsigned short const* equipID, IObjRW const* target, int sourceClient) = 0;
+    virtual int TractorSingle(const unsigned short* equipID, const IObjRW* target, int sourceClient) = 0;
 
-    virtual int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
+    virtual int SetGunTarget(const unsigned short* equipID, IObjRW* target, unsigned short subTarget,
                         int sourceClient) = 0;
 
     virtual int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) = 0;
 
-    virtual int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) = 0;
+    virtual int ToggleItem(const unsigned short* equipID, bool activate, int sourceClient) = 0;
 
     virtual int ToggleCruise(bool engage, bool instant, int sourceClient) = 0;
 
@@ -136,15 +136,15 @@ struct IObjAffect
     virtual int UseItem(unsigned short equipID, unsigned count, int sourceClient) = 0;
     // Removes count units of cargo, or all if there are fewer.
 
-    virtual int RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
+    virtual int RequestEvent(RequestEventType requestType, const unsigned* targetID, const unsigned* secondID,
                         bool noTimeout, CRequestCB* callback) = 0;
     // Only one request can be open at a time.
 
     // unusedValue is 0 for a dock or a trade lane and -1 for a formation; nothing reads it.
-    virtual int RequestCancel(RequestEventType requestType, unsigned const* targetID, int unusedValue) = 0;
+    virtual int RequestCancel(RequestEventType requestType, const unsigned* targetID, int unusedValue) = 0;
 
     // The direction goes from entranceRing to secondRing. midLane starts at full speed.
-    virtual int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
+    virtual int GoTradelane(const IObjInspect* entranceRing, const IObjInspect* secondRing,
                              bool midLane, float spawnOffset) = 0;
 
     virtual int StopTradelane() = 0;
@@ -175,22 +175,22 @@ inline IObjRW* ObjRwFromWatchable(void* watchableSubObject)
     return static_cast<IObjRW*>(static_cast<CWatchable*>(watchableSubObject));
 }
 
-inline IObjRW* ObjRwFromWatchable(CWatchable const* watchable)
+inline IObjRW* ObjRwFromWatchable(const CWatchable* watchable)
 {
     return static_cast<IObjRW*>(const_cast<CWatchable*>(watchable));
 }
 
-inline bool IsLiveWatchable(CWatchable const* target)
+inline bool IsLiveWatchable(const CWatchable* target)
 {
     return target != nullptr;
 }
 
-inline bool IsWatcherLive(BaseWatcher const& watcher)
+inline bool IsWatcherLive(const BaseWatcher& watcher)
 {
     return IsLiveWatchable(watcher.Target());
 }
 
-inline void CShip::SetFormationLeader(IObjRW const* leader)
+inline void CShip::SetFormationLeader(const IObjRW* leader)
 {
     m_FormationLeader.Set(leader);
 }
@@ -202,13 +202,13 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     virtual ~IObjInspectImpl();
 
     int GetToughness() const override;  // retail: get_toughness
-    Vector const& GetPosition() const override;  // retail: get_position
+    const Vector& GetPosition() const override;  // retail: get_position
     Vector GetVelocity() const override;  // retail: get_velocity
     Vector GetAngularVelocity() const override;  // retail: get_angular_velocity
-    Transform const& GetTransform() const override;  // retail: get_transform
-    Matrix const& GetOrientation() const override;  // retail: get_orientation
+    const Transform& GetTransform() const override;  // retail: get_transform
+    const Matrix& GetOrientation() const override;  // retail: get_orientation
     long GetIndex() const override;  // retail: get_index
-    unsigned int const GetID() const override;  // retail: get_id
+    const unsigned int GetID() const override;  // retail: get_id
     int GetGoodID(unsigned& outID) const override;  // retail: get_good_id
     // retail: get_archetype_extents
     int GetArchetypeExtents(Vector& minimum, Vector& maximum) const override;
@@ -220,7 +220,7 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     int GetShieldStatus(float& health, bool& active) const override;  // retail: get_shield_status
     // retail: get_shield_status
     int GetShieldStatus(float& curHealth, float& maxHealth, bool& active) const override;
-    int GetData(void const*& outData) const override;  // retail: get_data
+    int GetData(const void*& outData) const override;  // retail: get_data
     // retail: get_time_to_accelerate
     float GetTimeToAccelerate(float from, float to, float dt,
                                  ThrustEquipType type) const override;
@@ -267,35 +267,35 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     int GetZoneProps(unsigned long& outProps) const override;  // retail: get_zone_props
     float GetScannerInterference() const override;  // retail: get_scanner_interference
     int GetPower(float& outPower) const override;  // retail: get_power
-    int GetReputation(float& outRep, Uint const& groupID) const override;  // retail: get_reputation
+    int GetReputation(float& outRep, const Uint& groupID) const override;  // retail: get_reputation
     // retail: get_attitude_towards
-    int GetAttitudeTowards(float& outAtt, IObjInspect const* other) const override;
+    int GetAttitudeTowards(float& outAtt, const IObjInspect* other) const override;
     // retail: get_attitude_towards_symmetrical
-    int GetAttitudeTowardsSymmetrical(float& outAtt, IObjInspect const* other,
+    int GetAttitudeTowardsSymmetrical(float& outAtt, const IObjInspect* other,
                                           float& outReverse) const override;
     bool IsPlayer() const override;  // retail: is_player
     // retail: get_hardpoint
-    int GetHardpoint(char const* name, Vector* pos, Matrix* orient) const override;
+    int GetHardpoint(const char* name, Vector* pos, Matrix* orient) const override;
 private:
     // retail: find_equipment
-    int FindEquipment(CEquip const*& outEquip, unsigned short const& equipID) const;
+    int FindEquipment(const CEquip*& outEquip, const unsigned short& equipID) const;
 
 public:
     // retail: find_equipment
     int FindEquipment(unsigned short* const buf, Uint maxCount, Uint typeMask) const override;
     // retail: get_equipment_status
-    int GetEquipmentStatus(EquipStatus& outStatus, unsigned short const& id) const override;
+    int GetEquipmentStatus(EquipStatus& outStatus, const unsigned short& id) const override;
     // retail: get_equipment_val
-    int GetEquipmentVal(EquipmentVal& outVal, unsigned short const& id,
+    int GetEquipmentVal(EquipmentVal& outVal, const unsigned short& id,
                            EquipmentValType type, float param) const override;
     // retail: can_point_at
-    int CanPointAt(bool& outCanPoint, unsigned short const& equipID,
-                      Vector const& point, float angle) const override;
+    int CanPointAt(bool& outCanPoint, const unsigned short& equipID,
+                      const Vector& point, float angle) const override;
     // retail: is_pointing_at
-    int IsPointingAt(bool& outIsPointing, unsigned short const& equipID,
+    int IsPointingAt(bool& outIsPointing, const unsigned short& equipID,
                        float angle) const override;
     // retail: get_tgt_lead_fire_pos
-    int GetTgtLeadFirePos(unsigned short const& equipID, Vector& outPos) const override;
+    int GetTgtLeadFirePos(const unsigned short& equipID, Vector& outPos) const override;
     int GetSubtarget(unsigned short& outSub) const override;  // retail: get_subtarget
     // retail: get_subtarget_center_of_mass
     int GetSubtargetCenterOfMass(Vector& outCenter) const override;
@@ -304,9 +304,9 @@ public:
     int GetSubObjCenterOfMass(unsigned short subID, Vector& outCenter) const override;
     bool IsTargetable() const override;  // retail: is_targetable
     // retail: get_scanlist
-    int GetScanlist(ScanList const*& outList, Uint typeMask, bool keepCache) const override;
+    int GetScanlist(const ScanList*& outList, Uint typeMask, bool keepCache) const override;
     int GetHoldLeft(float& outHold) const override;  // retail: get_hold_left
-    CObject const* Cobject() const override;  // retail: cobject
+    const CObject* Cobject() const override;  // retail: cobject
     bool HasDockHardpoints() const override;  // retail: has_dock_hardpoints
     // retail: get_dock_hardpoints
     int GetDockHardpoints(int index, TerminalType* type, Transform* xformA,
@@ -322,18 +322,18 @@ public:
     int GetFollowOffset(Vector& outOffset) const override;  // retail: get_follow_offset
     int GetFollowLeader(IObjRW*& outLeader) const override;  // retail: get_follow_leader
     // retail: generate_follow_offset
-    bool GenerateFollowOffset(IObjInspect const* leader, Transform& outXform) const override;
+    bool GenerateFollowOffset(const IObjInspect* leader, Transform& outXform) const override;
     int GetBehaviorID() const override;  // retail: get_behavior_id
     // retail: get_formation_followers
     int GetFormationFollowers(IObjRW** const outFollowers, Uint maxCount) const override;
     int GetAtmosphereRange(float& outRange) const override;  // retail: get_atmosphere_range
     int IsUsingTradelane(bool* outUsing) const override;  // retail: is_using_tradelane
     // retail: get_lane_start
-    int GetLaneStart(IObjInspect const* ring, IObjInspect const*& outLane,
+    int GetLaneStart(const IObjInspect* ring, const IObjInspect*& outLane,
                        Vector& outStart, Vector& outDirection) const override;
     // retail: get_lane_direction
-    int GetLaneDirection(Transform const& xform, bool* outDir) const override;
-    int GetRingSide(Transform const& xform, bool* outSide) const override;  // retail: get_ring_side
+    int GetLaneDirection(const Transform& xform, bool* outDir) const override;
+    int GetRingSide(const Transform& xform, bool* outSide) const override;  // retail: get_ring_side
     int TraverseRings(Uint& outRing, bool forward) const override;  // retail: traverse_rings
     bool IsDying() const override;  // retail: is_dying
 

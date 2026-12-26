@@ -45,14 +45,14 @@ namespace
         ChatSetInSinglePlayer(enabled != 0);
     }
 
-    void __cdecl PostChat(void const* rdl, unsigned int size)
+    void __cdecl PostChat(const void* rdl, unsigned int size)
     {
         if (rdl == nullptr || size == 0)
             return;
         ChatDispatchIncoming(CHAT_ID_NONE, rdl, size);
     }
 
-    int __cdecl SubmitChat(unsigned int target, wchar_t const* text)
+    int __cdecl SubmitChat(unsigned int target, const wchar_t* text)
     {
         IChatServer* const chatServer = g_ChatServer;
         if (chatServer == nullptr || text == nullptr)
@@ -77,12 +77,12 @@ namespace
         DecompClientPlayerState result = {sizeof(DecompClientPlayerState)};
         result.SinglePlayer = SinglePlayer() ? 1 : 0;
         result.InSpace = GetPlayerShipID() != 0 && GetPlayerBaseID() == 0 ? 1 : 0;
-        CShip const* const ship = result.InSpace != 0 ? GetPlayerShipObject() : nullptr;
-        IObjRW const* const target = ship != nullptr ? ship->GetTarget() : nullptr;
+        const CShip* const ship = result.InSpace != 0 ? GetPlayerShipObject() : nullptr;
+        const IObjRW* const target = ship != nullptr ? ship->GetTarget() : nullptr;
         unsigned int type = 0;
         if (target != nullptr && target->GetType(type) == 0 && (type & OBJ_WAYPOINT) != 0)
         {
-            Vector const& position = target->GetPosition();
+            const Vector& position = target->GetPosition();
             result.TargetIsWaypoint = 1;
             result.Waypoint[0] = position.x;
             result.Waypoint[1] = position.y;
@@ -95,7 +95,7 @@ namespace
     {
         if (!SinglePlayer() || GetPlayerBaseID() == 0 || IsLetterboxVisible())
             return 0;
-        BaseData const* const base = BaseDataListGet()->GetBaseData(baseID);
+        const BaseData* const base = BaseDataListGet()->GetBaseData(baseID);
         if (base == nullptr || base->StartRoomID == 0)
             return 0;
         QueueClientLocationChange(base->StartRoomID, 0.0f, true);
@@ -106,12 +106,12 @@ namespace
     // change.
     std::map<std::string, std::string> s_ValueJournal;
 
-    int __cdecl GetValue(char const* name, char* buffer, unsigned int capacity)
+    int __cdecl GetValue(const char* name, char* buffer, unsigned int capacity)
     {
         return ClientValueGet(name, buffer, capacity);
     }
 
-    int __cdecl SetValue(char const* name, char const* value)
+    int __cdecl SetValue(const char* name, const char* value)
     {
         if (!ClientValueExists(name))
             return 0;
@@ -126,7 +126,7 @@ namespace
 
     void RestoreValues()
     {
-        for (auto const& [name, value] : s_ValueJournal)
+        for (const auto& [name, value] : s_ValueJournal)
         {
             ClientValueSet(name.c_str(), value.c_str());
             g_Fdump(FDUMP_NOTICE, "Plugin value restored: %s = %s\n", name.c_str(),
@@ -141,13 +141,13 @@ namespace
         CharacterID found;
         if (g_LoginMgr.RequestCharacterInfo() != SERVER_WAIT_ANSWERED)
             return found;
-        CharacterSet::CharacterInfo const* const autosave = g_LoginMgr.FindAutoSaveCharacter();
+        const CharacterSet::CharacterInfo* const autosave = g_LoginMgr.FindAutoSaveCharacter();
         if (autosave != nullptr)
             found = autosave->ID;
         return found;
     }
 
-    int __cdecl LoadGame(char const* fileName)
+    int __cdecl LoadGame(const char* fileName)
     {
         if (!SinglePlayer() || g_Server == nullptr)
             return 0;
@@ -184,7 +184,7 @@ namespace
         return CNavBar::LaunchFromBar() ? 1 : 0;
     }
 
-    int __cdecl PlayGameSound(char const* sound, char const* voice)
+    int __cdecl PlayGameSound(const char* sound, const char* voice)
     {
         if (sound == nullptr)
             return 0;
@@ -208,17 +208,17 @@ namespace
         return 1;
     }
 
-    int __cdecl ShipAnimation(char const* script, DecompAnimationDirection direction)
+    int __cdecl ShipAnimation(const char* script, DecompAnimationDirection direction)
     {
         return ClientShipAnimation(script, direction);
     }
 
-    unsigned int __cdecl NicknameID(char const* nickname)
+    unsigned int __cdecl NicknameID(const char* nickname)
     {
         return nickname != nullptr ? CreateID(nickname) : 0;
     }
 
-    DecompClientApi const CLIENT_API = {
+    const DecompClientApi CLIENT_API = {
         sizeof(DecompClientApi),
         SetChatInSinglePlayer,
         PostChat,
@@ -237,7 +237,7 @@ namespace
 
 void ClientPluginsAttach()
 {
-    PluginHost::HostTables const tables = {&CLIENT_API, nullptr, DECOMP_CLIENT_HOOK_COUNT};
+    const PluginHost::HostTables tables = {&CLIENT_API, nullptr, DECOMP_CLIENT_HOOK_COUNT};
     PluginHost::Attach(DECOMP_HOST_GAME, tables);
 }
 
@@ -248,7 +248,7 @@ void ClientPluginsDetach()
 
 void ClientPluginsSessionStart()
 {
-    bool const singlePlayer = SinglePlayer();
+    const bool singlePlayer = SinglePlayer();
     if (!singlePlayer)
     {
         PluginHost::RestoreSettings(DECOMP_HOST_GAME);
@@ -281,7 +281,7 @@ bool ClientPluginsHaveHook(DecompClientHook hookID, DecompHookStep step)
 
 bool ClientPluginsRun(DecompClientHook hookID, DecompHookStep step, void* args)
 {
-    bool const refusable = hookID == DECOMP_CLIENT_CHAT_SUBMIT;
+    const bool refusable = hookID == DECOMP_CLIENT_CHAT_SUBMIT;
     return PluginHost::RunHooks(DECOMP_HOST_GAME, (unsigned int)hookID, step, args, refusable) ==
            DECOMP_SKIP;
 }

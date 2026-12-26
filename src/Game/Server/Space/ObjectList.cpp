@@ -9,7 +9,7 @@
 unsigned int CObjectList::CountType(unsigned int mask) const
 {
     unsigned int count = 0;
-    for (CSrvGameObject const* const obj : *this)
+    for (const CSrvGameObject* const obj : *this)
     {
         if ((mask & obj->GetTypeBits()) != 0)
             ++count;
@@ -20,12 +20,12 @@ unsigned int CObjectList::CountType(unsigned int mask) const
 // The ids of the objects within radius of pos, at most maxCount. A negative radius takes all.
 // Retail: 0x06cf5020
 unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int maxCount,
-                                           Vector const* pos, float radius,
+                                           const Vector* pos, float radius,
                                            unsigned int typeMask) const
 {
-    float const radiusSq = (float)((double)radius * (double)radius);
+    const float radiusSq = (float)((double)radius * (double)radius);
     unsigned int count = 0;
-    for (CSrvGameObject const* const wrapper : *this)
+    for (const CSrvGameObject* const wrapper : *this)
     {
         if (count >= maxCount)
             break;
@@ -34,7 +34,7 @@ unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int max
         CObject* const raw = wrapper->GetCObject();
         if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_SIMPLE))
             continue;
-        CSimple const* const simple = static_cast<CSimple*>(raw);
+        const CSimple* const simple = static_cast<CSimple*>(raw);
         if ((simple->GetType() & typeMask) == 0)
             continue;
         if ((typeMask & OBJ_SHIP_MASK) != 0 && wrapper->IsDestroyed())
@@ -42,11 +42,11 @@ unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int max
 
         if ((double)radius >= 0.0)
         {
-            Vector const& position = simple->GetPosition();
-            double const dx = (double)pos->x - (double)position.x;
-            double const dy = (double)pos->y - (double)position.y;
-            double const dz = (double)pos->z - (double)position.z;
-            double const distSq = (dx * dx + dz * dz) + dy * dy;
+            const Vector& position = simple->GetPosition();
+            const double dx = (double)pos->x - (double)position.x;
+            const double dy = (double)pos->y - (double)position.y;
+            const double dz = (double)pos->z - (double)position.z;
+            const double distSq = (dx * dx + dz * dz) + dy * dy;
             if (distSq > (double)radiusSq)
                 continue;
         }
@@ -67,7 +67,7 @@ CSrvGameObject* CObjectList::FindByID(unsigned int id) const
     return nullptr;
 }
 
-bool CObjectList::Remove(CSrvGameObject const* obj)
+bool CObjectList::Remove(const CSrvGameObject* obj)
 {
     MetaNode<CSrvGameObject>* node = nullptr;
     while (Traverse(node, true))

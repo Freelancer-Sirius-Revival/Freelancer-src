@@ -56,7 +56,7 @@ public:
     void RefreshCounts();
     void FillBroadcast(int firstItem, unsigned visibleRows);
     void FillPrivate(int firstItem, unsigned visibleRows);
-    void RenderPrivateRow(unsigned row, ChatControlEntry const* entry, bool enabled);
+    void RenderPrivateRow(unsigned row, const ChatControlEntry* entry, bool enabled);
 
 private:
     int m_TableGeneration;               // ChatChannelTable::Generation at the last refresh
@@ -81,10 +81,10 @@ private:
 
 private:
     void RefreshAll();
-    CRichTextWin* CreatePaneTitle(char const* name, float x, float paneY, RenderDisplayList& text);
-    void RenderBroadcastRow(unsigned row, ChatControlEntry const& entry, ChatID const& current);
+    CRichTextWin* CreatePaneTitle(const char* name, float x, float paneY, RenderDisplayList& text);
+    void RenderBroadcastRow(unsigned row, const ChatControlEntry& entry, const ChatID& current);
     void RenderPrivateHeader();
 
-    CChatControl(CChatControl const&) = delete;
-    CChatControl& operator=(CChatControl const&) = delete;
+    CChatControl(const CChatControl&) = delete;
+    CChatControl& operator=(const CChatControl&) = delete;
 };

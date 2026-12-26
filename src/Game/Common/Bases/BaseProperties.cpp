@@ -32,7 +32,7 @@ MissionVendorProperties::~MissionVendorProperties()
 }
 
 // Retail: 0x0631ac40
-MissionVendorProperties& MissionVendorProperties::operator=(MissionVendorProperties const& other)
+MissionVendorProperties& MissionVendorProperties::operator=(const MissionVendorProperties& other)
 {
     Destroy();
     Key = other.Key;
@@ -76,7 +76,7 @@ unsigned long MissionVendorProperties::GetKey() const
 }
 
 // Retail: 0x0631add0
-char const* MissionVendorProperties::GetIconTexture() const
+const char* MissionVendorProperties::GetIconTexture() const
 {
     switch (MissionClass)
     {
@@ -91,7 +91,7 @@ char const* MissionVendorProperties::GetIconTexture() const
 }
 
 // Retail: 0x0631ad10
-void MissionVendorProperties::Init(MissionVendorOfferDescription const& desc)
+void MissionVendorProperties::Init(const MissionVendorOfferDescription& desc)
 {
     Destroy();
     BaseID = desc.BaseID;
@@ -153,7 +153,7 @@ MissionVendorAcceptanceInfo::~MissionVendorAcceptanceInfo()
 }
 
 // Retail: 0x0631b080
-MissionVendorAcceptanceInfo& MissionVendorAcceptanceInfo::operator=(MissionVendorAcceptanceInfo const& other)
+MissionVendorAcceptanceInfo& MissionVendorAcceptanceInfo::operator=(const MissionVendorAcceptanceInfo& other)
 {
     Destroy();
     Key = other.Key;
@@ -213,7 +213,7 @@ NewsBroadcastProperties::NewsBroadcastProperties()
 }
 
 // Retail: 0x06308dd0
-NewsBroadcastProperties::NewsBroadcastProperties(NewsBroadcastProperties const& other)
+NewsBroadcastProperties::NewsBroadcastProperties(const NewsBroadcastProperties& other)
     : Key(other.Key)
     , BaseID(other.BaseID)
     , Breaking(other.Breaking)
@@ -235,7 +235,7 @@ NewsBroadcastProperties::~NewsBroadcastProperties()
 }
 
 // Retail: 0x0631b5c0
-NewsBroadcastProperties& NewsBroadcastProperties::operator=(NewsBroadcastProperties const& other)
+NewsBroadcastProperties& NewsBroadcastProperties::operator=(const NewsBroadcastProperties& other)
 {
     Destroy();
     Key = other.Key;
@@ -282,13 +282,13 @@ unsigned long NewsBroadcastProperties::GetKey() const
 }
 
 // Retail: 0x0631b790
-char const* NewsBroadcastProperties::GetLogoTexture() const
+const char* NewsBroadcastProperties::GetLogoTexture() const
 {
     return (LogoTexture != nullptr) ? LogoTexture : "genericnews";
 }
 
 // Retail: 0x0631b6a0
-void NewsBroadcastProperties::Init(NewsBroadcastDescription const& desc)
+void NewsBroadcastProperties::Init(const NewsBroadcastDescription& desc)
 {
     Destroy();
     BaseID = desc.BaseID;
@@ -362,7 +362,7 @@ CharacterProperties::~CharacterProperties()
 
 // Does not free the strings that this record had.
 // Retail: 0x0632db50
-CharacterProperties& CharacterProperties::operator=(CharacterProperties const& other)
+CharacterProperties& CharacterProperties::operator=(const CharacterProperties& other)
 {
     Key = other.Key;
     SessionID = other.SessionID;
@@ -395,7 +395,7 @@ unsigned long CharacterProperties::GetKey() const
 
 // For an empty record: earlier strings are not freed.
 // Retail: 0x0632dc10
-void CharacterProperties::Init(CharacterDescription const& desc)
+void CharacterProperties::Init(const CharacterDescription& desc)
 {
     Key = 0;
     SessionID = 0;
@@ -498,7 +498,7 @@ unsigned long AmbientScriptProperties::GetKey() const
 }
 
 // Retail: 0x0631b8e0
-AmbientScriptProperties& AmbientScriptProperties::operator=(AmbientScriptProperties const& other)
+AmbientScriptProperties& AmbientScriptProperties::operator=(const AmbientScriptProperties& other)
 {
     Destroy();
     Key = other.Key;
@@ -511,7 +511,7 @@ AmbientScriptProperties& AmbientScriptProperties::operator=(AmbientScriptPropert
 
 // Key is 0 until the server stores the handle.
 // Retail: 0x0631b930
-void AmbientScriptProperties::Init(AmbientScriptDescription const& desc)
+void AmbientScriptProperties::Init(const AmbientScriptDescription& desc)
 {
     MallocStrfree(&Name);
     Key = 0;
@@ -557,14 +557,14 @@ CCostumeHint::~CCostumeHint()
 }
 
 // Retail: 0x063112b0
-CCostumeHint& CCostumeHint::operator=(CCostumeHint const& other)
+CCostumeHint& CCostumeHint::operator=(const CCostumeHint& other)
 {
     m_Kind = other.m_Kind;
     AssignCostume(m_Cost, other.m_Cost);
     return *this;
 }
 
-void CCostumeHint::AssignCost(Costume const& source)
+void CCostumeHint::AssignCost(const Costume& source)
 {
     m_Cost.CopyFrom(&source);
 }
@@ -580,7 +580,7 @@ unsigned CCostumeHint::Serialize(unsigned char** outBuf)
 
 // size is at most sizeof(Costume).
 // Retail: 0x063113d0
-void CCostumeHint::UnSerialize(unsigned char const* buf, unsigned size)
+void CCostumeHint::UnSerialize(const unsigned char* buf, unsigned size)
 {
     memcpy(&m_Cost, buf, size);
 }

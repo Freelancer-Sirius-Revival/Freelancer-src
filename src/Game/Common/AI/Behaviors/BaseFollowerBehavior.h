@@ -18,8 +18,8 @@ class CBaseFollowerBehavior : public CBehavior  // retail: BaseFollowerBehavior
 public:
     CBaseFollowerBehavior();
 
-    CBaseFollowerBehavior(CBaseFollowerBehavior const&) = delete;
-    CBaseFollowerBehavior& operator=(CBaseFollowerBehavior const&) = delete;
+    CBaseFollowerBehavior(const CBaseFollowerBehavior&) = delete;
+    CBaseFollowerBehavior& operator=(const CBaseFollowerBehavior&) = delete;
 
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
     void OnEngage() override;
@@ -29,12 +29,12 @@ public:
     // No derived class overrides it.
     int OnUpdate() override;
     void PostUpdate() override;
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override = 0;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override = 0;
     void SetAfterburner(bool on) override { (void)on; }
     void SlideStrafeBurst(StrafeDir dir) override;
     bool AllowHeadTracking() override { return false; }
     void OnObjectLeftSystem(unsigned int leftID) override;
-    void OnEvent(BehaviorManagerEvent const* event) override;
+    void OnEvent(const BehaviorManagerEvent* event) override;
     virtual void UpdateFollowerSteering() = 0;
     virtual Vector GetRotatedOffset() const = 0;
 
@@ -43,15 +43,15 @@ public:
 protected:
     // Whether candidate can be the leader of follower: a ship below capital size that does not
     // itself follow this ship, for two players in the same group.
-    static bool MayLead(IObjInspect const* follower, IObjRW const* candidate);
+    static bool MayLead(const IObjInspect* follower, const IObjRW* candidate);
 
     // delta is in seconds.
     void UpdateFormationExit(float delta);
 
 private:
     // True if the update ends with outResult.
-    bool UpdatePlayerCatchUp(IObjRW const* watched, int& outResult);
-    bool UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiveOrder const& order, int& outResult);
+    bool UpdatePlayerCatchUp(const IObjRW* watched, int& outResult);
+    bool UpdateTradeLaneOrder(IObjRW* owner, const FollowerDirectiveOrder& order, int& outResult);
 
 protected:
     // The ship to follow.

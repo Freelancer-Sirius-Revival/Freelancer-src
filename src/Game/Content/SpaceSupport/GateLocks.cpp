@@ -28,12 +28,12 @@ namespace
 
     std::vector<GateLock> s_ContentGateLocks;
 
-    unsigned int const EVERY_PLAYER = 0;
+    const unsigned int EVERY_PLAYER = 0;
 
     std::vector<GateLock>::iterator FindGateLock(unsigned int gateID)
     {
         return std::find_if(s_ContentGateLocks.begin(), s_ContentGateLocks.end(),
-                            [gateID](GateLock const& lock) { return lock.GateID == gateID; });
+                            [gateID](const GateLock& lock) { return lock.GateID == gateID; });
     }
 
     // Else only the locks for every player count.
@@ -53,7 +53,7 @@ namespace
 // Retail: 0x06f6d400
 void RegisterContentGateLock(unsigned int playerID, unsigned int gateID)
 {
-    std::vector<GateLock>::iterator const lock = FindGateLock(gateID);
+    const std::vector<GateLock>::iterator lock = FindGateLock(gateID);
     if (lock != s_ContentGateLocks.end())
         AppendUnique(&lock->PlayerIDs, playerID);
     else
@@ -64,7 +64,7 @@ void RegisterContentGateLock(unsigned int playerID, unsigned int gateID)
 // Retail: 0x06f6d2b0
 void CollectContentGateLocks(unsigned int playerID, std::vector<unsigned int>& outGates)
 {
-    for (GateLock const& gate : s_ContentGateLocks)
+    for (const GateLock& gate : s_ContentGateLocks)
     {
         if (Contains(gate.PlayerIDs, playerID) || Contains(gate.PlayerIDs, EVERY_PLAYER))
             AppendUnique(&outGates, gate.GateID);
@@ -74,7 +74,7 @@ void CollectContentGateLocks(unsigned int playerID, std::vector<unsigned int>& o
 // Retail: 0x06f6ce90
 bool IsContentGateLocked(unsigned int playerID, unsigned int gateID)
 {
-    std::vector<GateLock>::iterator const lock = FindGateLock(gateID);
+    const std::vector<GateLock>::iterator lock = FindGateLock(gateID);
     if (lock == s_ContentGateLocks.end())
         return false;
     return Contains(lock->PlayerIDs, EVERY_PLAYER) || Contains(lock->PlayerIDs, playerID);
@@ -137,7 +137,7 @@ void UnregisterContentGateLock(unsigned int playerID, unsigned int gateID)
         return;
     }
 
-    std::vector<GateLock>::iterator const lock = FindGateLock(gateID);
+    const std::vector<GateLock>::iterator lock = FindGateLock(gateID);
     if (lock == s_ContentGateLocks.end())
         return;
     // For EVERY_PLAYER the locks of the single players go too.
@@ -151,10 +151,10 @@ bool IsGateLockedForShip(unsigned int shipID, unsigned int gateID)
     if (shipID == 0)
         return false;
 
-    CContentPlayerState const* player = FindContentPlayerStateByShip(shipID);
+    const CContentPlayerState* player = FindContentPlayerStateByShip(shipID);
     if (player != nullptr)
     {
-        unsigned int const playerID = s_PlayerGateLocks ? player->GetPlayerID() : EVERY_PLAYER;
+        const unsigned int playerID = s_PlayerGateLocks ? player->GetPlayerID() : EVERY_PLAYER;
         return IsContentGateLocked(playerID, gateID);
     }
 

@@ -27,6 +27,6 @@ namespace CmnReputation
     // Filled by EnsureStoryFactionIDs.
     extern std::vector<unsigned> g_StoryFactionIDs;
 
-    Group const* FindGroupConst(unsigned groupID);
+    const Group* FindGroupConst(unsigned groupID);
     void EnsureStoryFactionIDs();
 }

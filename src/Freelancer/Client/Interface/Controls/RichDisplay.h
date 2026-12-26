@@ -50,8 +50,8 @@ public:
     CBaseRichTextWin();
     ~CBaseRichTextWin() override;
 
-    bool HitTest(Vector const* ray) override;
-    void SetPosition(Vector const* newPosition) override;
+    bool HitTest(const Vector* ray) override;
+    void SetPosition(const Vector* newPosition) override;
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void UpdateInactive() override;
@@ -65,7 +65,7 @@ public:
     virtual ToolTipHoverInfo* GetToolTipHoverInfo();
 
     void SetDrawFrame(bool draw);
-    void SetFrameColor(ColorRGBA8 const& colour);
+    void SetFrameColor(const ColorRGBA8& colour);
     void SetNeverHit(bool never);
     void SetToolTipEnabled(bool enabled);
     void SetScrollOrigin(int scrollX, int scrollY);
@@ -79,7 +79,7 @@ public:
     CUIScroll* CreateScrollBarV();
     void ShowScrollBarV(bool show);
     float GetScrollBarGap() const;
-    void SetAttachOffset(Vector const* newOffset);
+    void SetAttachOffset(const Vector* newOffset);
     void SetNormSize(float width, float height);
     // Calculates the pixel rectangle of the window and creates the bitmap and the image when their
     // size changes.
@@ -127,8 +127,8 @@ private:
     void DrawFrameLines();
     void RebuildSurface(int width, int height);
 
-    CBaseRichTextWin(CBaseRichTextWin const&) = delete;
-    CBaseRichTextWin& operator=(CBaseRichTextWin const&) = delete;
+    CBaseRichTextWin(const CBaseRichTextWin&) = delete;
+    CBaseRichTextWin& operator=(const CBaseRichTextWin&) = delete;
 };
 
 class CRichTextWin : public CBaseRichTextWin  // retail: RichTextWin
@@ -141,17 +141,17 @@ public:
     void Update() override;
     bool Relayout() override;
     // Create with a size and a text.
-    virtual void CreateWithText(CWin3D* newParent, wchar_t const* text, float width,
+    virtual void CreateWithText(CWin3D* newParent, const wchar_t* text, float width,
                                 float height);
 
     void ClearContent();
-    void AppendContent(RenderDisplayList const& source);
+    void AppendContent(const RenderDisplayList& source);
     // Appends a copy of the node.
-    void AppendNode(CRDLNode const& node);
+    void AppendNode(const CRDLNode& node);
     // The style is the id of a text style and applies to the text that follows.
     void AppendStyle(unsigned short style);
     void AppendJustify(TextJustify justify);
-    void AppendImage(CTextRenderContext::CTextImage const* image);
+    void AppendImage(const CTextRenderContext::CTextImage* image);
     void AppendParagraph();
     // list must live as long as the content.
     void AppendReference(RenderDisplayList& list);
@@ -165,8 +165,8 @@ private:
     bool m_WordWrap;
 
 private:
-    CRichTextWin(CRichTextWin const&) = delete;
-    CRichTextWin& operator=(CRichTextWin const&) = delete;
+    CRichTextWin(const CRichTextWin&) = delete;
+    CRichTextWin& operator=(const CRichTextWin&) = delete;
 };
 
 // CRichTextEditWin: an editable text. Each character has its own attributes (m_Cells). A change
@@ -196,10 +196,10 @@ public:
     void Update() override;
     void Draw() override;
     // The parent gets the event when there is one.
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
     virtual void CreateSized(CWin3D* newParent, float width, float height);
-    virtual bool OnKeyDown(HUDCmdRecord const* record);
-    virtual bool OnChar(HUDCmdRecord const* record);
+    virtual bool OnKeyDown(const HUDCmdRecord* record);
+    virtual bool OnChar(const HUDCmdRecord* record);
     // For derived classes.
     virtual void OnActivated();
     virtual void OnDeactivating();
@@ -217,7 +217,7 @@ public:
     void SetEditable(bool newEditable);
     void ClearText();
     // attr null = the current attributes.
-    void SetText(wchar_t const* text, TextRenderAttributes const* attr);
+    void SetText(const wchar_t* text, const TextRenderAttributes* attr);
     // Copies at most maxChars - 1 characters and a terminator. Returns the number written with the
     // terminator. With maxChars <= 0 writes nothing and returns the length of the text.
     int GetText(wchar_t* buffer, int maxChars);
@@ -226,16 +226,16 @@ public:
     void Deactivate(bool hide);
     void SetCaseMode(RichTextCase mode);
     void SetFilterIsAllowList(bool allowList);
-    void AddFilterChars(wchar_t const* chars, int count);
+    void AddFilterChars(const wchar_t* chars, int count);
     void SetReplacementChar(wchar_t ch);
     void RebuildDisplay();
     // Limits the position to the text and takes the attributes of the character before it.
     void SetCaret(int position);
 
-    RenderDisplayList const& GetPrefix() const { return m_Prefix; }
+    const RenderDisplayList& GetPrefix() const { return m_Prefix; }
     RenderDisplayList& GetPrefix() { return m_Prefix; }
-    RenderDisplayList const& GetTextDisplay() const { return m_TextDisplay; }
-    RenderDisplayList const& GetFixedStyle() const { return m_FixedStyle; }
+    const RenderDisplayList& GetTextDisplay() const { return m_TextDisplay; }
+    const RenderDisplayList& GetFixedStyle() const { return m_FixedStyle; }
     RenderDisplayList& GetFixedStyle() { return m_FixedStyle; }
 
 protected:
@@ -285,8 +285,8 @@ private:
     // Expects the orthographic projection.
     void DrawCaret();
     // Whether Ctrl is held and the player can change these attributes (TEXT_ATTR_...).
-    bool AllowsFormatKey(HUDCmdRecord const* record, unsigned attributes) const;
+    bool AllowsFormatKey(const HUDCmdRecord* record, unsigned attributes) const;
 
-    CRichTextEditWin(CRichTextEditWin const&) = delete;
-    CRichTextEditWin& operator=(CRichTextEditWin const&) = delete;
+    CRichTextEditWin(const CRichTextEditWin&) = delete;
+    CRichTextEditWin& operator=(const CRichTextEditWin&) = delete;
 };

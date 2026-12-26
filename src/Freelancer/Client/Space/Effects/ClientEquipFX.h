@@ -25,8 +25,8 @@ struct CClientEquip : INotify
     // EQUIP_DESTROYING clears m_Equip.
     void Notify(Event code, void* param) override;
 
-    CClientEquip(CClientEquip const&) = delete;
-    CClientEquip& operator=(CClientEquip const&) = delete;
+    CClientEquip(const CClientEquip&) = delete;
+    CClientEquip& operator=(const CClientEquip&) = delete;
 
 protected:
     CEquip* m_Equip;

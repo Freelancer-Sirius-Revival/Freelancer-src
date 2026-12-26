@@ -47,13 +47,13 @@ public:
     void Destroy() override;
     void Update() override;
     void Draw() override;
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
     bool ProcessMessage(unsigned msg, unsigned command, unsigned extra) override;
     bool OnEvent(unsigned msgID) override;
 
     MenuState GetResult() const;
     // Loads the page file and creates the page. False when the file cannot be read.
-    bool Load(char const* fullPath);
+    bool Load(const char* fullPath);
     bool HasResult() const;
 
 private:
@@ -94,8 +94,8 @@ private:
     void BeginLeave(CharacterCreateLeave direction);
     void ReadNameIntoSelection();
 
-    CPageCharacterCreate(CPageCharacterCreate const&) = delete;
-    CPageCharacterCreate& operator=(CPageCharacterCreate const&) = delete;
+    CPageCharacterCreate(const CPageCharacterCreate&) = delete;
+    CPageCharacterCreate& operator=(const CPageCharacterCreate&) = delete;
 };
 
 CPageCharacterCreate& GetPageCharacterCreate();

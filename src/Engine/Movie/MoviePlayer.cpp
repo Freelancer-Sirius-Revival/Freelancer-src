@@ -197,7 +197,7 @@ bool MoviePlayer::WaitUntilPaused()
         {
             return false;
         }
-        bool const paused = stateHr == S_OK && state == State_Paused;
+        const bool paused = stateHr == S_OK && state == State_Paused;
 
         MSG message;
         while (PeekMessageA(&message, nullptr, 0, 0, PM_NOREMOVE) != 0)
@@ -239,7 +239,7 @@ void MoviePlayer::ShowVideoWindow()
 // its largest ideal size and centred.
 void MoviePlayer::FitVideo(bool fullscreen)
 {
-    HWND const frameWindow = fullscreen ? GetDesktopWindow() : m_Window;
+    const HWND frameWindow = fullscreen ? GetDesktopWindow() : m_Window;
     RECT client;
     GetClientRect(frameWindow, &client);
 
@@ -250,10 +250,10 @@ void MoviePlayer::FitVideo(bool fullscreen)
     hr = m_VideoWindow->SetWindowPosition(0, 0, client.right, client.bottom);
     Movie_LogNegativeCode(hr, __FILE__, __LINE__);
 
-    long const width = client.right < idealWidth ? client.right : idealWidth;
-    long const height = client.bottom < idealHeight ? client.bottom : idealHeight;
-    long const left = (client.right - width) / 2;
-    long const top = (client.bottom - height) / 2;
+    const long width = client.right < idealWidth ? client.right : idealWidth;
+    const long height = client.bottom < idealHeight ? client.bottom : idealHeight;
+    const long left = (client.right - width) / 2;
+    const long top = (client.bottom - height) / 2;
     hr = m_BasicVideo->SetDestinationPosition(left, top, width, height);
     Movie_LogNegativeCode(hr, __FILE__, __LINE__);
 }

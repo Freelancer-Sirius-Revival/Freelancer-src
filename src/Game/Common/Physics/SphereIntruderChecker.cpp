@@ -31,7 +31,7 @@ void CSphereIntruderChecker::Deleted(CObject* /*Object*/)
 
 // Switching the phantom on calls Added for each object inside.
 // Retail: 0x06332660
-void CSphereIntruderChecker::CheckSphere(unsigned systemID, Vector const& center, float radius,
+void CSphereIntruderChecker::CheckSphere(unsigned systemID, const Vector& center, float radius,
                                          std::list<CObject*>& out)
 {
     m_Intruders.clear();

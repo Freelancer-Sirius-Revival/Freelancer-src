@@ -121,7 +121,7 @@ extern const unsigned int COMMON_SERVER_BOUND_CODEC_COUNT;
 const RPCServerBoundCodec* RPCFindServerBoundCodec(unsigned int channel, unsigned int opcode);
 
 // Hands a packet of channel 1 or 3 to the server. The caller releases the packet.
-void RPCDispatchToServer(CDAPacket const* packet, unsigned int sessionID);
+void RPCDispatchToServer(const CDAPacket* packet, unsigned int sessionID);
 
 // The bodies of IServerImpl::HandleCharacterInfo and HandleDamageObject.
 class CDAPCharacterInfo;

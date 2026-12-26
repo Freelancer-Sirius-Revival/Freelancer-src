@@ -104,13 +104,13 @@ void CSrvTractor::Notify(Event code, void* param)
     // param is the TractorArm
     if (code == TRACTOR_ARM_ACQUIRE_TIME_UP)
     {
-        CLoot const* const target = static_cast<TractorArm*>(param)->GetTarget();
+        const CLoot* const target = static_cast<TractorArm*>(param)->GetTarget();
         if (target != nullptr)
         {
-            CObject const* const raw = (GetOwner() != nullptr) ? GetOwner()->GetCObject() : nullptr;
-            CShip const* const shipCobj = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
+            const CObject* const raw = (GetOwner() != nullptr) ? GetOwner()->GetCObject() : nullptr;
+            const CShip* const shipCobj = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
 
-            int const space = shipCobj->GetSpaceForCargoType(target->ContentsArch());
+            const int space = shipCobj->GetSpaceForCargoType(target->ContentsArch());
             if (space != 0)
             {
                 CSrvGameObject* const lootObj = GetOwner()->GetOwnerSystem()->FindObject(target->GetID(), OBJ_LOOT);
@@ -171,7 +171,7 @@ bool CSrvRepairDroid::Update(float dt)
     if (droid->GetOwner()->GetSubObjHitPts(m_TargetID, current))
     {
         // The droid pays for the repair.
-        float const amount = static_cast<CERepairDroid*>(droid)->RepairDroidArch()->RepairRate * m_RepairTimer;
+        const float amount = static_cast<CERepairDroid*>(droid)->RepairDroidArch()->RepairRate * m_RepairTimer;
         float droidHitPts = 0.0f;
         if (droid->GetHitPoints() - amount > 0.0f)
             droidHitPts = droid->GetHitPoints() - amount;
@@ -183,7 +183,7 @@ bool CSrvRepairDroid::Update(float dt)
         else
             droid->GetOwner()->GetSubObjMaxHitPts(m_TargetID, maxHitPts);
 
-        double const repaired = (double)amount + current;
+        const double repaired = (double)amount + current;
         float newHitPts = maxHitPts;
         if (repaired < maxHitPts)
             newHitPts = (float)repaired;
@@ -207,16 +207,16 @@ unsigned short CSrvRepairDroid::PickTarget() const
     float lowest = 1.0f;
     unsigned short best = SUBOBJ_ID_NONE;
 
-    CEqObj const* const ce = m_Equip->GetOwner();
+    const CEqObj* const ce = m_Equip->GetOwner();
     EquipTraverser walk;
-    EquipManager const& equipment = ce->GetEquipManager();
-    while (CEquip const* item = equipment.Traverse(walk))
+    const EquipManager& equipment = ce->GetEquipManager();
+    while (const CEquip* item = equipment.Traverse(walk))
     {
         if (CAttachedEquip::Cast(item) == nullptr)
             continue;
         if (item->GetType() == EQUIP_TYPE_SHIELD)
             continue;
-        double const relative = item->GetRelativeHealth();
+        const double relative = item->GetRelativeHealth();
         if (relative < lowest)
         {
             lowest = (float)relative;
@@ -225,10 +225,10 @@ unsigned short CSrvRepairDroid::PickTarget() const
     }
 
     ArchGrpTraverser groups;
-    ArchGroupManager const& groupManager = ce->GetArchGroups();
-    while (ArchGroup const* group = groupManager.Traverse(groups))
+    const ArchGroupManager& groupManager = ce->GetArchGroups();
+    while (const ArchGroup* group = groupManager.Traverse(groups))
     {
-        double const relative = group->GetRelativeHealth();
+        const double relative = group->GetRelativeHealth();
         if (relative < lowest)
         {
             lowest = (float)relative;
@@ -246,11 +246,11 @@ CSrvLauncher::CSrvLauncher(CEquip* equip, CSrvEqObj* owner)
 
 Vector CSrvLauncher::GetForwardAim() const
 {
-    CELauncher const* const launcher = static_cast<CELauncher*>(m_Equip);
-    Vector const position = launcher->GetAvgBarrelPosWS();
+    const CELauncher* const launcher = static_cast<CELauncher*>(m_Equip);
+    const Vector position = launcher->GetAvgBarrelPosWS();
     Vector direction = launcher->GetAvgBarrelDirWS();
 
-    double const scale = BARREL_AIM_DISTANCE /
+    const double scale = BARREL_AIM_DISTANCE /
         sqrt(((double)direction.y * direction.y + (double)direction.z * direction.z) +
              (double)direction.x * direction.x);
     direction.x = (float)(direction.x * scale);
@@ -268,7 +268,7 @@ bool CSrvLauncher::FireForward(int sourceClient)
 }
 
 // Retail: 0x06ced940
-bool CSrvLauncher::Fire(Vector const& target)
+bool CSrvLauncher::Fire(const Vector& target)
 {
     if (m_Equip == nullptr || m_Equip->IsDestroyed())
         return false;
@@ -283,7 +283,7 @@ bool CSrvLauncher::Fire(Vector const& target)
 }
 
 // Retail: 0x06ced9a0
-bool CSrvLauncher::FireUnchecked(Vector const& target)
+bool CSrvLauncher::FireUnchecked(const Vector& target)
 {
     if (!UseAmmo())
         return false;
@@ -291,14 +291,14 @@ bool CSrvLauncher::FireUnchecked(Vector const& target)
     return true;
 }
 
-std::vector<ServerLaunchRecord> CSrvLauncher::MakeLaunchRecords(Archetype::CEquipmentArchetype const* projectile,
-                                                                Vector const& target) const
+std::vector<ServerLaunchRecord> CSrvLauncher::MakeLaunchRecords(const Archetype::CEquipmentArchetype* projectile,
+                                                                const Vector& target) const
 {
     std::vector<ProjLaunchInfo> shots;
     static_cast<CELauncher*>(m_Equip)->ComputeLaunchInfo(shots, target);
 
     std::vector<ServerLaunchRecord> records;
-    for (ProjLaunchInfo const& shot : shots)
+    for (const ProjLaunchInfo& shot : shots)
     {
         ServerLaunchRecord record;
         record.OwnerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
@@ -334,18 +334,18 @@ bool CSrvLauncher::UseAmmo()
     }
 
     // The ammunition of a player also leaves his cargo.
-    unsigned int const ownerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
-    unsigned int const ownerID = GetOwner()->GetID();
+    const unsigned int ownerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
+    const unsigned int ownerID = GetOwner()->GetID();
     if (!g_Players.IsValid(ownerPlayer))
         return true;
 
     PlayerData& player = g_Players[ownerPlayer];
     if (player.ShipObjectID == ownerID)
     {
-        Archetype::CProjectileArchetype const* const projectile = launcher->ProjectileArch();
+        const Archetype::CProjectileArchetype* const projectile = launcher->ProjectileArch();
         if (projectile->RequiresAmmo)
         {
-            int const rounds = s_FixAmmoPerBarrel ? (int)launcher->GetProjectilesPerFire() : 1;
+            const int rounds = s_FixAmmoPerBarrel ? (int)launcher->GetProjectilesPerFire() : 1;
             player.RemoveCargo(projectile->Nickname.ID, rounds, 1.0f, false);
         }
     }
@@ -358,9 +358,9 @@ CSrvMineDropper::CSrvMineDropper(CEquip* equip, CSrvEqObj* owner)
 }
 
 // Retail: 0x06ced9d0
-void CSrvMineDropper::Launch(Vector const& target)
+void CSrvMineDropper::Launch(const Vector& target)
 {
-    for (ServerLaunchRecord const& record :
+    for (const ServerLaunchRecord& record :
          MakeLaunchRecords(static_cast<CEMineDropper*>(m_Equip)->MineArch(), target))
         GetOwner()->GetOwnerSystem()->CreateMine(record);
 }
@@ -378,7 +378,7 @@ void CSrvCounterMeasureDropper::Notify(Event code, void* param)
     {
         if (GetOwner()->Csimple()->GetOwnerPlayer() != 0)
             return;
-        unsigned short const equipID = m_Equip->GetID();
+        const unsigned short equipID = m_Equip->GetID();
         GetOwner()->FireWeapons(&equipID, 1, nullptr, NO_SOURCE_CLIENT);
         return;
     }
@@ -386,9 +386,9 @@ void CSrvCounterMeasureDropper::Notify(Event code, void* param)
 }
 
 // Retail: 0x06cedc30
-void CSrvCounterMeasureDropper::Launch(Vector const& target)
+void CSrvCounterMeasureDropper::Launch(const Vector& target)
 {
-    for (ServerLaunchRecord const& record :
+    for (const ServerLaunchRecord& record :
          MakeLaunchRecords(static_cast<CECounterMeasureDropper*>(m_Equip)->CounterMeasureArch(), target))
         GetOwner()->GetOwnerSystem()->CreateCounterMeasure(record);
 }
@@ -404,7 +404,7 @@ bool CSrvGun::IsGuided() const
 }
 
 // Retail: 0x06cedd90
-void CSrvGun::Launch(Vector const& target)
+void CSrvGun::Launch(const Vector& target)
 {
     if (IsGuided())
         LaunchGuided(target);
@@ -435,15 +435,15 @@ bool CSrvGun::FireForward(int sourceClient)
         }
     }
 
-    std::vector<unsigned short> const equipIDs = { m_Equip->GetID() };
-    unsigned int const ownerID = GetOwner()->GetID();
+    const std::vector<unsigned short> equipIDs = { m_Equip->GetID() };
+    const unsigned int ownerID = GetOwner()->GetID();
     system->NotifyFireWeapon(ownerID, equipIDs, target, sourceClient);
     return true;
 }
 
 // A shot reported by a client. Creates only guided munitions; the client creates its own bullets.
 // Retail: 0x06cee000
-bool CSrvGun::FireUnchecked(Vector const& target)
+bool CSrvGun::FireUnchecked(const Vector& target)
 {
     if (!UseAmmo())
         return false;
@@ -453,7 +453,7 @@ bool CSrvGun::FireUnchecked(Vector const& target)
 }
 
 // Retail: 0x06cee1f0
-void CSrvGun::LaunchBullets(Vector const& target)
+void CSrvGun::LaunchBullets(const Vector& target)
 {
     std::vector<ProjLaunchInfo> shots;
     static_cast<CELauncher*>(m_Equip)->ComputeLaunchInfo(shots, target);
@@ -464,7 +464,7 @@ void CSrvGun::LaunchBullets(Vector const& target)
     record.Arch = static_cast<CEGun*>(m_Equip)->MunitionArch();
     record.EquipID = m_Equip->GetID();
 
-    for (ProjLaunchInfo const& shot : shots)
+    for (const ProjLaunchInfo& shot : shots)
     {
         record.Position = shot.Pos;
         record.Orientation = shot.Orient;
@@ -474,9 +474,9 @@ void CSrvGun::LaunchBullets(Vector const& target)
 }
 
 // Retail: 0x06cee040
-void CSrvGun::LaunchGuided(Vector const& target)
+void CSrvGun::LaunchGuided(const Vector& target)
 {
-    for (ServerLaunchRecord const& record :
+    for (const ServerLaunchRecord& record :
          MakeLaunchRecords(static_cast<CEGun*>(m_Equip)->MunitionArch(), target))
         GetOwner()->GetOwnerSystem()->CreateGuided(record);
 }

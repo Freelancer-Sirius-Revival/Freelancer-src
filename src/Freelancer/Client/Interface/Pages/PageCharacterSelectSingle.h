@@ -66,10 +66,10 @@ public:
     // USER_CANCEL goes back to the main menu.
     bool OnEvent(unsigned msgID) override;
 
-    UIPageDesc const& GetDesc() const { return m_Desc; }
+    const UIPageDesc& GetDesc() const { return m_Desc; }
     UIPageDesc& GetDesc() { return m_Desc; }
     MenuState GetResult() const { return m_Result; }
-    CharacterID const& GetSelectedCharacter() const { return m_SelectedCharacter; }
+    const CharacterID& GetSelectedCharacter() const { return m_SelectedCharacter; }
     bool GetLoadRequested() const { return m_LoadRequested; }
     void SetIntroBaseLeft(bool value) { m_IntroBaseLeft = value; }
     void SetSlideT(double value) { m_SlideT = value; }
@@ -116,7 +116,7 @@ private:
 private:
     void UpdateScrollVisibility();
     // Null shows "-" and disables Load and Delete.
-    void ShowDetails(CharacterSet::CharacterInfo const* info);
+    void ShowDetails(const CharacterSet::CharacterInfo* info);
     // Fills both lists without Restart.fl.
     void RefillLists();
     void DeleteSelectedCharacter();
@@ -130,8 +130,8 @@ private:
     // index is below STATIC_COUNT.
     CWin3D*& StaticSlot(int index);
 
-    CPageCharacterSelectSingle(CPageCharacterSelectSingle const&) = delete;
-    CPageCharacterSelectSingle& operator=(CPageCharacterSelectSingle const&) = delete;
+    CPageCharacterSelectSingle(const CPageCharacterSelectSingle&) = delete;
+    CPageCharacterSelectSingle& operator=(const CPageCharacterSelectSingle&) = delete;
 };
 
 CPageCharacterSelectSingle& GetPageCharacterSelectSingle();

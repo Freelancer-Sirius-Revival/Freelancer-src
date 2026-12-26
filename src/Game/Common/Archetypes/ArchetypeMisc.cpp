@@ -105,7 +105,7 @@ namespace Archetype
     }
 
     // Retail: 0x062f7ba0
-    void MotorData::Redefine(MotorData const& other)
+    void MotorData::Redefine(const MotorData& other)
     {
         Accel = other.Accel;
         Lifetime = other.Lifetime;
@@ -143,7 +143,7 @@ namespace Archetype
     }
 
     // Retail: 0x0630b730
-    Explosion::Explosion(IDString const& nickname)
+    Explosion::Explosion(const IDString& nickname)
         : Nickname(nickname)
     {
         Reset();
@@ -216,7 +216,7 @@ namespace Archetype
         if (reader.IsValue("process"))
         {
             // An unknown name leaves the value as it is.
-            char const* text = reader.GetValueString();
+            const char* text = reader.GetValueString();
             if (CallDacomStricmp(text, "none") == 0)
                 Process = PROCESS_NONE;
             else if (CallDacomStricmp(text, "shatter") == 0)

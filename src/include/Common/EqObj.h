@@ -75,22 +75,22 @@ public:
 protected:
     virtual ~CEqObj();
 
-    CEqObj& operator=(CEqObj const&) = delete;
+    CEqObj& operator=(const CEqObj&) = delete;
 
-    virtual void Init(CreateParms const& parms);  // retail: init
+    virtual void Init(const CreateParms& parms);  // retail: init
 
 public:
     // An item that fails does not stop the others.
     // retail: load_equip_and_cargo
-    virtual void LoadEquipAndCargo(EquipDescVector const& items, bool clear);
+    virtual void LoadEquipAndCargo(const EquipDescVector& items, bool clear);
     virtual void ClearEquipAndCargo();  // retail: clear_equip_and_cargo
-    virtual bool AddItem(EquipDesc const& desc);  // retail: add_item
+    virtual bool AddItem(const EquipDesc& desc);  // retail: add_item
     // Appends the equipment that is saved and sent.
     virtual void GetEquipDescList(EquipDescVector& outList) const;  // retail: get_equip_desc_list
 
 protected:
     // retail: alloc_equip
-    virtual CEquip* AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype const* arch,
+    virtual CEquip* AllocEquip(unsigned short equipID, const Archetype::CEquipmentArchetype* arch,
                                 bool missionFlag);
 
 public:
@@ -101,15 +101,15 @@ public:
     virtual void EnableControllers() override;  // retail: enable_controllers
     virtual void FlushAnimations();  // retail: flush_animations
     virtual void Connect(IObjDB* objDB);  // retail: connect
-    virtual void Disconnect(IObjDB const* objDB);  // retail: disconnect
+    virtual void Disconnect(const IObjDB* objDB);  // retail: disconnect
     virtual void Connect(INotify* notifyParam);  // retail: connect
     virtual void Disconnect(INotify* notifyParam);  // retail: disconnect
     virtual void Notify(INotify::Event eventParam, void* context);  // retail: notify
     // Deletes the behavior manager if watcher is its object.
-    virtual void Disconnect(IObjRW const* watcher);  // retail: disconnect
+    virtual void Disconnect(const IObjRW* watcher);  // retail: disconnect
     virtual void UnmakePhysical() override;  // retail: unmake_physical
     // retail: remake_physical
-    virtual void RemakePhysical(PhySys::CreateParms const& parms, float radius) override;
+    virtual void RemakePhysical(const PhySys::CreateParms& parms, float radius) override;
     virtual int Update(float dt, unsigned flags) override;  // retail: update
     // Opens or closes a dock.
     virtual ObjActivateResult Activate(bool on, unsigned dockIndex);  // retail: activate
@@ -131,26 +131,26 @@ public:
     // retail: create_behavior_interface
     IBehaviorManager* CreateBehaviorInterface(IObjRW* owner, int graphID);
     // Makes the cargo the same as list: counts, hit points, and new items.
-    bool SyncCargo(EquipDescList const& list);  // retail: sync_cargo
+    bool SyncCargo(const EquipDescList& list);  // retail: sync_cargo
 
     Archetype::CEqObjArchetype* Eqobjarch() const;  // retail: eqobjarch
-    bool IsDamagedObjAttached(CacheString const& name) const;  // retail: is_damaged_obj_attached
-    void AttachingDamagedObj(CacheString const& name);  // retail: attaching_damaged_obj
+    bool IsDamagedObjAttached(const CacheString& name) const;  // retail: is_damaged_obj_attached
+    void AttachingDamagedObj(const CacheString& name);  // retail: attaching_damaged_obj
 
 protected:
-    bool AddEquippedItem(EquipDesc const& desc);  // retail: add_equipped_item
-    bool AddCargoItem(EquipDesc const& desc);  // retail: add_cargo_item
+    bool AddEquippedItem(const EquipDesc& desc);  // retail: add_equipped_item
+    bool AddCargoItem(const EquipDesc& desc);  // retail: add_cargo_item
 
 public:
     // A group without health is removed after all are read.
-    void LoadArchGroups(std::list<CollisionGroupDesc> const& descs);  // retail: load_arch_groups
+    void LoadArchGroups(const std::list<CollisionGroupDesc>& descs);  // retail: load_arch_groups
     void ClearArchGroups();  // retail: clear_arch_groups
     // Appends all groups, also the destroyed ones.
     // retail: get_collision_group_description
     void GetCollisionGroupDescription(std::list<CollisionGroupDesc>& outDescs) const;
-    float AttitudeTowards(CEqObj const* other) const;  // retail: attitude_towards
+    float AttitudeTowards(const CEqObj* other) const;  // retail: attitude_towards
     // retail: attitude_towards_symmetrical
-    void AttitudeTowardsSymmetrical(float& outAtt, CEqObj const* other,
+    void AttitudeTowardsSymmetrical(float& outAtt, const CEqObj* other,
                                       float& outReverse) const;
     // The point at which a ship leaves the dock. False for an index that does not exist; the result
     // is then the position of this object.
@@ -167,7 +167,7 @@ public:
     int IsCloaked() const;  // retail: is_cloaked
     unsigned GetBase() const;  // retail: get_base
     bool IsBase() const;  // retail: is_base
-    unsigned int const& GetDockTarget() const;  // retail: get_dock_target
+    const unsigned int& GetDockTarget() const;  // retail: get_dock_target
     bool IsDock() const;  // retail: is_dock
     float GetPower() const;  // retail: get_power
     void SetPower(float newPower);  // retail: set_power
@@ -176,7 +176,7 @@ public:
     float GetPowerRatio() const;  // retail: get_power_ratio
     int GetVibe() const;  // retail: get_vibe
     // Destroys the equipment and groups that have a fate in list.
-    virtual void DestroySubObjs(DamageList const& list, bool allowSeparation);  // retail: destroy_sub_objs
+    virtual void DestroySubObjs(const DamageList& list, bool allowSeparation);  // retail: destroy_sub_objs
     // The number of parts that can be destroyed.
     virtual int EnumerateSubObjs() const;  // retail: enumerate_sub_objs
     // 0 without a base.
@@ -205,19 +205,19 @@ protected:
 public:
     // The sphere around rootInstance and the parts below it that belong to subObjID, in the space of
     // rootXform.
-    void ComputePartBoundingSphere(long rootInstance, Transform const& rootXform, unsigned short subObjID,
+    void ComputePartBoundingSphere(long rootInstance, const Transform& rootXform, unsigned short subObjID,
                                    float& outRadius, Vector& outCenter) const;
 
 private:
     void UpdateDockingAnimations(float dt);  // retail: update_docking_animations
-    void DestroyEquipment(DamageList const& damage, bool allowSeparation);  // retail: destroy_equipment
+    void DestroyEquipment(const DamageList& damage, bool allowSeparation);  // retail: destroy_equipment
 
 public:
-    EquipManager const& GetEquipManager() const { return m_EquipManager; }
+    const EquipManager& GetEquipManager() const { return m_EquipManager; }
     EquipManager& GetEquipManager() { return m_EquipManager; }
-    Costume const& GetSpaceCostume() const { return m_SpaceCostume; }
+    const Costume& GetSpaceCostume() const { return m_SpaceCostume; }
     void SetCloakPercent(float value) { m_CloakPercent = value; }
-    ArchGroupManager const& GetArchGroups() const { return m_ArchGroups; }
+    const ArchGroupManager& GetArchGroups() const { return m_ArchGroups; }
     ArchGroupManager& GetArchGroups() { return m_ArchGroups; }
     unsigned char GetWeaponsOffline() const { return m_WeaponsOffline; }
     INotify* GetNotify() const { return m_Notify; }

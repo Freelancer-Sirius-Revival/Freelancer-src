@@ -57,9 +57,9 @@ struct SpawnRequest
     std::vector<SpacePopExclusionSphere> ExclusionSpheres;
 
     SpawnRequest(bool arrival, SpawnZoneList zoneList, unsigned int controllerID,
-                  CContentPlayerShip* playerShip, SpaceObjPlacement const& placement,
-                  Vector const& velocity,
-                  std::vector<SpacePopExclusionSphere> const& exclusionSpheres);
+                  CContentPlayerShip* playerShip, const SpaceObjPlacement& placement,
+                  const Vector& velocity,
+                  const std::vector<SpacePopExclusionSphere>& exclusionSpheres);
 };
 
 // NPC ships with this controller id belong to SpacePop.
@@ -81,7 +81,7 @@ bool __cdecl SpacePopGetPopulationEnabled();
 void __cdecl SpacePopSetEncounterEnabled(bool enabled);
 bool __cdecl SpacePopGetEncounterEnabled();
 void __cdecl SpacePopSetAttackClamp(bool enabled);
-bool __cdecl SpacePopPositionIsExcluded(unsigned int systemID, Vector const& position);
+bool __cdecl SpacePopPositionIsExcluded(unsigned int systemID, const Vector& position);
 // The systemID of a sphere for every system.
 constexpr unsigned int EXCLUSION_SPHERE_ALL_SYSTEMS = 0;
 void __cdecl SpacePopAddExclusionSphere(unsigned int systemID, float x, float y, float z,
@@ -93,19 +93,19 @@ void __cdecl SpacePopClearExclusionSpheres();
 // Raises the attitudes between a new ship and the ships of the other side, SpacePop or not, to
 // just above hostile. When g_SpacePopAttackClamp is off, only for a player with
 // PLAYER_FLAG_MISSION_AREA.
-void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip const* playerShip,
-                                         ContentNpcShipParams const* params);
+void __cdecl SpacePopClampBlockAttitudes(const CContentPlayerShip* playerShip,
+                                         const ContentNpcShipParams* params);
 // outAtShip: the zones at the position that have a patrol path, and the smallest zone without
 // one at a random place of the list. outNear and outAhead: the population_additive zones near
 // the position and in view. When a zone at the position has density 0, *outBlocked is true and
 // the other two lists are empty.
-void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* placement,
+void __cdecl CollectSpacePopZones(CSystemInfo* system, const SpaceObjPlacement* placement,
                                   std::vector<SystemZone*>* outAtShip,
                                   std::vector<SystemZone*>* outNear,
                                   std::vector<SystemZone*>* outAhead, bool* outBlocked);
 
 // True when the position is inside (or, without inside, outside) all of the spheres, or with
 // all false at least one of them. Always true without a list.
-bool __cdecl TestExclusionSpheres(Vector const& position,
-                                  std::vector<SpacePopExclusionSphere> const* spheres,
+bool __cdecl TestExclusionSpheres(const Vector& position,
+                                  const std::vector<SpacePopExclusionSphere>* spheres,
                                   bool all, bool inside);

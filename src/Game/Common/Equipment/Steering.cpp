@@ -78,7 +78,7 @@ bool CPhysControllerEquip::IsControllerEnabled() const
     return m_ControllerEnabled;
 }
 
-float const CSteering::AXIS_CHANGE_THRESHOLD = 1e-6f;
+const float CSteering::AXIS_CHANGE_THRESHOLD = 1e-6f;
 
 // Retail: 0x062bb5e0
 CSteering::CSteering()
@@ -114,10 +114,10 @@ bool CSteering::IsActive() const
 // Retail: 0x062bb610
 double CSteering::GetAxisSteeringTorque(unsigned axis, float factor) const
 {
-    float const zero = 0.0f;
+    const float zero = 0.0f;
     if (!IsControllerEnabled() || !m_Active)
         return zero;
-    Archetype::CShipArchetype const* shipArch = m_OwnerShip->Shiparch();
+    const Archetype::CShipArchetype* shipArch = m_OwnerShip->Shiparch();
     if (axis == 0)
         return (double)shipArch->SteeringTorqueX * factor;
     if (axis == 1)
@@ -127,7 +127,7 @@ double CSteering::GetAxisSteeringTorque(unsigned axis, float factor) const
     return (double)zero * factor;
 }
 
-Vector const& CSteering::GetAxisThrottle() const
+const Vector& CSteering::GetAxisThrottle() const
 {
     return m_AxisThrottle;
 }
@@ -135,17 +135,17 @@ Vector const& CSteering::GetAxisThrottle() const
 // Each axis is limited to -1 to 1. A very small change is ignored, so that the controller can
 // sleep.
 // Retail: 0x062bb6a0
-void CSteering::SetAxisThrottle(Vector const& throttle)
+void CSteering::SetAxisThrottle(const Vector& throttle)
 {
-    float const clampedZ = throttle.z < -1.0f ? -1.0f : (throttle.z > 1.0f ? 1.0f : throttle.z);
-    float const clampedY = throttle.y < -1.0f ? -1.0f : (throttle.y > 1.0f ? 1.0f : throttle.y);
-    float const clampedX = throttle.x < -1.0f ? -1.0f : (throttle.x > 1.0f ? 1.0f : throttle.x);
+    const float clampedZ = throttle.z < -1.0f ? -1.0f : (throttle.z > 1.0f ? 1.0f : throttle.z);
+    const float clampedY = throttle.y < -1.0f ? -1.0f : (throttle.y > 1.0f ? 1.0f : throttle.y);
+    const float clampedX = throttle.x < -1.0f ? -1.0f : (throttle.x > 1.0f ? 1.0f : throttle.x);
 
-    float const thresholdSq = AXIS_CHANGE_THRESHOLD * AXIS_CHANGE_THRESHOLD;
+    const float thresholdSq = AXIS_CHANGE_THRESHOLD * AXIS_CHANGE_THRESHOLD;
 
-    double const dx = (double)m_AxisThrottle.x - clampedX;
-    double const dy = (double)m_AxisThrottle.y - clampedY;
-    double const dz = (double)m_AxisThrottle.z - clampedZ;
+    const double dx = (double)m_AxisThrottle.x - clampedX;
+    const double dy = (double)m_AxisThrottle.y - clampedY;
+    const double dz = (double)m_AxisThrottle.z - clampedZ;
     if (dx * dx <= thresholdSq && dy * dy <= thresholdSq && dz * dz <= thresholdSq)
         return;
 
@@ -169,26 +169,26 @@ void CSteering::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<I
         return;
     if (!m_Active)
         return;
-    double const lenSq = ((double)m_AxisThrottle.x * m_AxisThrottle.x + (double)m_AxisThrottle.y * m_AxisThrottle.y) +
+    const double lenSq = ((double)m_AxisThrottle.x * m_AxisThrottle.x + (double)m_AxisThrottle.y * m_AxisThrottle.y) +
                          (double)m_AxisThrottle.z * m_AxisThrottle.z;
     if (lenSq == 0.0)
         return;
 
-    Transform const& shipXform = m_OwnerShip->GetTransform();
-    Vector const local = InverseRotateVector(shipXform.rotation, m_AxisThrottle);
+    const Transform& shipXform = m_OwnerShip->GetTransform();
+    const Vector local = InverseRotateVector(shipXform.rotation, m_AxisThrottle);
 
-    Archetype::CShipArchetype const* shipArch = m_OwnerShip->Shiparch();
+    const Archetype::CShipArchetype* shipArch = m_OwnerShip->Shiparch();
     Vector scaled;
     scaled.x = local.x * shipArch->SteeringTorqueX;
     scaled.y = local.y * shipArch->SteeringTorqueY;
     scaled.z = local.z * shipArch->SteeringTorqueZ;
 
-    Vector const torque = RotateVector(shipXform.rotation, scaled);
+    const Vector torque = RotateVector(shipXform.rotation, scaled);
     Rotate(torque, eventSim->delta_time);
 }
 
 // SetNudgeVec uses s_NudgeChangeThreshold instead.
-float const CNudgeEngine::NUDGE_CHANGE_THRESHOLD = 9.9999997e-05f;
+const float CNudgeEngine::NUDGE_CHANGE_THRESHOLD = 9.9999997e-05f;
 
 // Helpers local to this file.
 namespace
@@ -247,23 +247,23 @@ Vector CNudgeEngine::GetNudgeVec() const
 }
 
 // Retail: 0x062ad250
-void CNudgeEngine::SetNudgeVec(Vector const& vec)
+void CNudgeEngine::SetNudgeVec(const Vector& vec)
 {
-    float const thresholdSq = s_NudgeChangeThreshold * s_NudgeChangeThreshold;
-    double const diffX = (double)m_CurrentNudge.x - vec.x;
-    double const diffY = (double)m_CurrentNudge.y - vec.y;
-    double const diffZ = (double)m_CurrentNudge.z - vec.z;
+    const float thresholdSq = s_NudgeChangeThreshold * s_NudgeChangeThreshold;
+    const double diffX = (double)m_CurrentNudge.x - vec.x;
+    const double diffY = (double)m_CurrentNudge.y - vec.y;
+    const double diffZ = (double)m_CurrentNudge.z - vec.z;
     if (diffX * diffX <= thresholdSq && diffY * diffY <= thresholdSq && diffZ * diffZ <= thresholdSq)
         return;
 
     Wakeup();
 
-    double const len = sqrt(((double)vec.z * vec.z + (double)vec.y * vec.y) + (double)vec.x * vec.x);
+    const double len = sqrt(((double)vec.z * vec.z + (double)vec.y * vec.y) + (double)vec.x * vec.x);
     m_CurrentNudge = vec;
     if (len <= 1.0)
         return;
 
-    double const inv = 1.0 / len;
+    const double inv = 1.0 / len;
     m_CurrentNudge.x = (float)(inv * m_CurrentNudge.x);
     m_CurrentNudge.y = (float)(inv * m_CurrentNudge.y);
     m_CurrentNudge.z = (float)(inv * m_CurrentNudge.z);
@@ -282,14 +282,14 @@ void CNudgeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vecto
         return;
     if (!m_Active)
         return;
-    double const lenSq = ((double)m_CurrentNudge.x * m_CurrentNudge.x + (double)m_CurrentNudge.y * m_CurrentNudge.y) +
+    const double lenSq = ((double)m_CurrentNudge.x * m_CurrentNudge.x + (double)m_CurrentNudge.y * m_CurrentNudge.y) +
                          (double)m_CurrentNudge.z * m_CurrentNudge.z;
     if (lenSq == 0.0)
         return;
 
-    Vector const world = RotateVector(m_OwnerShip->GetTransform().rotation, m_CurrentNudge);
+    const Vector world = RotateVector(m_OwnerShip->GetTransform().rotation, m_CurrentNudge);
 
-    float const scale = m_OwnerShip->Shiparch()->NudgeForce;
+    const float scale = m_OwnerShip->Shiparch()->NudgeForce;
     Vector force = world * scale;
     Push(force, eventSim->delta_time);
 }
@@ -343,8 +343,8 @@ void CStrafeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
         return;
 
     // The difference is rounded to float once.
-    double const cost = (double)m_OwnerShip->Shiparch()->StrafePowerUsage * eventSim->delta_time;
-    double const pool = m_OwnerShip->GetThrustPower();
+    const double cost = (double)m_OwnerShip->Shiparch()->StrafePowerUsage * eventSim->delta_time;
+    const double pool = m_OwnerShip->GetThrustPower();
     if (cost > pool)
     {
         m_CurrentStrafe = STRAFE_NONE;
@@ -352,7 +352,7 @@ void CStrafeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     }
     m_OwnerShip->SetThrustPower((float)(pool - cost));
 
-    Matrix const& ori = m_OwnerShip->GetOrientation();
+    const Matrix& ori = m_OwnerShip->GetOrientation();
     Vector dir;
     switch (m_CurrentStrafe)
     {
@@ -382,10 +382,10 @@ void CStrafeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     case STRAFE_RIGHT_DOWN:
     {
         // The sum of two axes has the length 1.
-        float const side = (m_CurrentStrafe == STRAFE_LEFT_UP || m_CurrentStrafe == STRAFE_LEFT_DOWN)
+        const float side = (m_CurrentStrafe == STRAFE_LEFT_UP || m_CurrentStrafe == STRAFE_LEFT_DOWN)
                                ? -DIAGONAL_AXIS_SHARE
                                : DIAGONAL_AXIS_SHARE;
-        float const up = (m_CurrentStrafe == STRAFE_LEFT_UP || m_CurrentStrafe == STRAFE_RIGHT_UP)
+        const float up = (m_CurrentStrafe == STRAFE_LEFT_UP || m_CurrentStrafe == STRAFE_RIGHT_UP)
                              ? DIAGONAL_AXIS_SHARE
                              : -DIAGONAL_AXIS_SHARE;
         dir.x = ori.e[0][0] * side + ori.e[0][1] * up;
@@ -400,7 +400,7 @@ void CStrafeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
         return;
     }
 
-    float const strafeForce = m_OwnerShip->Shiparch()->StrafeForce;
+    const float strafeForce = m_OwnerShip->Shiparch()->StrafeForce;
     Vector force = dir * strafeForce;
     Push(force, eventSim->delta_time);
 }

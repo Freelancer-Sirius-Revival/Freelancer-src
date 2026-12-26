@@ -218,7 +218,7 @@ namespace AlchemyImpl
             return GR_OK;
         }
         Genresult DACOM_API EndBatchedDraw() override { return GR_OK; }
-        Genresult DACOM_API RemoveField(IDAComponent const* field) override;
+        Genresult DACOM_API RemoveField(const IDAComponent* field) override;
         Genresult DACOM_API BeginFields() override;
         Genresult DACOM_API TestParticleSpawn(const ParticleSpawn* spawn, float age, float duration) override;
         Genresult DACOM_API SpawnParticle(const ParticleSpawn* /*Spawn*/, float /*Age*/,
@@ -287,10 +287,10 @@ namespace AlchemyImpl
         const PooledParticle* GetFirstInstanceParticle() const { return m_InstanceListHead; }
 
         // Takes over the property set of the archetype, with a reference, and its life span.
-        void InitNodeFromArchetype(CGenericFXObjectBase const* archetype);
+        void InitNodeFromArchetype(const CGenericFXObjectBase* archetype);
 
         // Also takes over the associated fields.
-        void InitAppearanceFromArchetype(CGenericFXObjectBase const* archetype);
+        void InitAppearanceFromArchetype(const CGenericFXObjectBase* archetype);
 
         // The transform of this node in the space of other.
         Genresult ComputeRelativeTransform(IDAComponent* other, Transform* out);

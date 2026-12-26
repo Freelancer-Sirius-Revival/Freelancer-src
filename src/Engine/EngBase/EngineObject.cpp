@@ -213,7 +213,7 @@ unsigned long DACOM_API CEngineObject::EnumerateEngineComponents(
 {
     if (callback != nullptr)
     {
-        for (EngineComponentEntry const& entry : m_EngineComponents)
+        for (const EngineComponentEntry& entry : m_EngineComponents)
         {
             if ((unsigned char)(callback(entry.Name.c_str(), entry.Object)) == 0)
                 break;
@@ -351,7 +351,7 @@ Genresult DACOM_API CEngineObject::QueryEngineComponent(ArchetypeIndex archetype
     if (archetype == INVALID_ARCHETYPE_INDEX || iid == nullptr)
         return GR_INVALID_PARMS;
 
-    for (EngineComponentEntry const& entry : m_EngineComponents)
+    for (const EngineComponentEntry& entry : m_EngineComponents)
     {
         const Genresult result = AsEngineComponent(entry.Object)->QueryArchetype(
             archetype, iid, out);
@@ -365,7 +365,7 @@ Genresult DACOM_API CEngineObject::QueryEngineComponent(ArchetypeIndex archetype
 // Retail: 0x066218a0
 ArchetypeIndex DACOM_API CEngineObject::GetInstanceArchetype(InstanceIndex instanceIndex)
 {
-    EngineInstance const* instance = InstanceFromIndex(instanceIndex);
+    const EngineInstance* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr)
         return INVALID_ARCHETYPE_INDEX;
     AddRefHandle(ToIndex(instance->Archetype));
@@ -389,7 +389,7 @@ Genresult DACOM_API CEngineObject::QueryInstance(InstanceIndex instanceIndex, co
     *out = nullptr;
     if (instanceIndex == INVALID_INSTANCE_INDEX || iid == nullptr)
         return GR_INVALID_PARMS;
-    for (EngineComponentEntry const& entry : m_EngineComponents)
+    for (const EngineComponentEntry& entry : m_EngineComponents)
     {
         const Genresult result = AsEngineComponent(entry.Object)->QueryInstance(instanceIndex, iid, out);
         if (result >= 0)
@@ -410,7 +410,7 @@ Genresult DACOM_API CEngineObject::SetInstanceUserData(InstanceIndex instanceInd
 // Retail: 0x06621a60
 void* DACOM_API CEngineObject::GetInstanceUserData(InstanceIndex instanceIndex) const
 {
-    EngineInstance const* instance = InstanceFromIndex(instanceIndex);
+    const EngineInstance* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr)
         return nullptr;
     return instance->UserData;
@@ -462,7 +462,7 @@ void DACOM_API CEngineObject::SetInstancePosition(InstanceIndex instanceIndex,
 // Retail: 0x06621b40
 const Vector* DACOM_API CEngineObject::GetInstancePosition(InstanceIndex instanceIndex) const
 {
-    EngineInstance const* instance = InstanceFromIndex(instanceIndex);
+    const EngineInstance* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr)
         return &g_IdentityTransform.translation;
     return &instance->Callbacks->GetPosition(ToIndex(instance));
@@ -481,7 +481,7 @@ void DACOM_API CEngineObject::SetInstanceOrientation(InstanceIndex instanceIndex
 // Retail: 0x06621ba0
 const Matrix* DACOM_API CEngineObject::GetInstanceOrientation(InstanceIndex instanceIndex) const
 {
-    EngineInstance const* instance = InstanceFromIndex(instanceIndex);
+    const EngineInstance* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr)
         return &g_IdentityTransform.rotation;
     return &instance->Callbacks->GetOrientation(ToIndex(instance));
@@ -499,7 +499,7 @@ void DACOM_API CEngineObject::SetInstanceMatrix(InstanceIndex instanceIndex, con
 // Retail: 0x06621c00
 const Transform* DACOM_API CEngineObject::GetInstanceTransform(InstanceIndex instanceIndex) const
 {
-    EngineInstance const* instance = InstanceFromIndex(instanceIndex);
+    const EngineInstance* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr)
         return &g_IdentityTransform;
     return &instance->Callbacks->GetTransform(ToIndex(instance));
@@ -532,7 +532,7 @@ void DACOM_API CEngineObject::SetTransformUser(InstanceIndex instanceIndex, unsi
 // Retail: 0x06621c70
 unsigned long DACOM_API CEngineObject::GetTransformUser(InstanceIndex instanceIndex) const
 {
-    EngineInstance const* instance = InstanceFromIndex(instanceIndex);
+    const EngineInstance* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr)
         return 0;
     return instance->Callbacks->GetInstanceFlags(ToIndex(instance));
@@ -551,7 +551,7 @@ Genresult DACOM_API CEngineObject::QueryInterface(const char* iid, void** out)
     if (CCountedComponent::QueryInterface(iid, out) == GR_OK)
         return GR_OK;
 
-    for (EngineComponentEntry const& entry : m_Components)
+    for (const EngineComponentEntry& entry : m_Components)
     {
         if (entry.Object->QueryInterface(iid, out) >= 0)
             return GR_OK;
@@ -572,7 +572,7 @@ InstanceIndex DACOM_API CEngineObject::GetInstanceRoot(InstanceIndex instanceInd
 // Retail: 0x066224b0
 InstanceIndex DACOM_API CEngineObject::GetInstanceParent(InstanceIndex instanceIndex) const
 {
-    EngineInstance const* instance = InstanceFromIndex(instanceIndex);
+    const EngineInstance* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr || instance->Parent == nullptr)
         return INVALID_INSTANCE_INDEX;
     return ToIndex(instance->Parent);
@@ -585,8 +585,8 @@ InstanceIndex DACOM_API CEngineObject::GetRelatedInstance(InstanceIndex fromInde
                                                           unsigned long flags,
                                                           InstanceIndex cursorIndex) const
 {
-    EngineInstance const* root = InstanceFromIndex(fromIndex);
-    EngineInstance const* node = InstanceFromIndex(cursorIndex);
+    const EngineInstance* root = InstanceFromIndex(fromIndex);
+    const EngineInstance* node = InstanceFromIndex(cursorIndex);
     if (root == nullptr)
         return INVALID_INSTANCE_INDEX;
     if (node == nullptr)
@@ -610,7 +610,7 @@ InstanceIndex DACOM_API CEngineObject::GetRelatedInstance(InstanceIndex fromInde
 // Retail: 0x06622530
 NameKey* DACOM_API CEngineObject::GetInstanceName(NameKey* out, InstanceIndex instanceIndex)
 {
-    EngineInstance const* instance = InstanceFromIndex(instanceIndex);
+    const EngineInstance* instance = InstanceFromIndex(instanceIndex);
     if (out == nullptr)
         return nullptr;
     if (instance == nullptr || instance->ParentArchetype == nullptr ||

@@ -33,10 +33,10 @@ struct CharacterLODSet
 
     // bodyParts in the order body, head, left hand, right hand. Instance is null when the body
     // cannot be loaded.
-    void BuildDeformable(Bodypart const* const* bodyParts);
+    void BuildDeformable(const Bodypart* const* bodyParts);
 
 private:
-    void ReadLODs(Bodypart const* const* bodyParts, DeformPartDesc const* entries);
+    void ReadLODs(const Bodypart* const* bodyParts, const DeformPartDesc* entries);
 };
 
 // What a character is created from.
@@ -53,8 +53,8 @@ struct CharacterDesc
     Matrix Orient;
 
 private:
-    CharacterDesc(CharacterDesc const&) = delete;
-    CharacterDesc& operator=(CharacterDesc const&) = delete;
+    CharacterDesc(const CharacterDesc&) = delete;
+    CharacterDesc& operator=(const CharacterDesc&) = delete;
 };
 
 struct CCharacterObject;
@@ -67,7 +67,7 @@ public:
     ~CCharacterHotspot() override;
 
     // The rectangle is empty when the character is not in view.
-    void UpdateScreenRect(ICamera const* camera);
+    void UpdateScreenRect(const ICamera* camera);
 
     void SetCharacter(CCharacterObject* character) { m_Character = character; }
 
@@ -94,23 +94,23 @@ enum CharacterRole : int
 
 struct CCharacterObject : CRoomObject
 {
-    CCharacterObject(CRoomRuntime* owner, CharacterDesc const& desc);
+    CCharacterObject(CRoomRuntime* owner, const CharacterDesc& desc);
     ~CCharacterObject() override;
 
     void SetFloorHeight(float value) override;
     void Update(double deltaSeconds) override;
     InstanceIndex GetEngineInstance() const override;
     void DrawOpaque(ICamera* camera) override;
-    void OnHotspotEnter(unsigned long cookie, int const* point) override;
-    void OnHotspotLeave(unsigned long cookie, int const* point) override;
-    void OnHotspotClick(unsigned long cookie, int const* point) override;
+    void OnHotspotEnter(unsigned long cookie, const int* point) override;
+    void OnHotspotLeave(unsigned long cookie, const int* point) override;
+    void OnHotspotClick(unsigned long cookie, const int* point) override;
 
     // Starts the idle script again, or creates it when there is none.
     void RestartOwnScript();
     // A script that loops at the placement. Null for an empty name or when it cannot be created.
-    GFScriptSequence* CreateOwnScript(char const* scriptName, bool spatial);
+    GFScriptSequence* CreateOwnScript(const char* scriptName, bool spatial);
     // Replaces the idle script, unless it already has this name.
-    void SetOwnScript(char const* scriptName, bool spatial);
+    void SetOwnScript(const char* scriptName, bool spatial);
     // Only a character with a behaviour or a role reacts to the mouse.
     void UpdateHotspotEnabled();
 
@@ -121,16 +121,16 @@ struct CCharacterObject : CRoomObject
     // destroyed.
     void TakeOverForScript(bool keepOwnScript);
     // The part named partName, or -1. The last results are cached.
-    long FindPart(char const* partName);
+    long FindPart(const char* partName);
     // The character animates its body while it has motion or aim handles. A handle of -1 is
     // ignored.
     void AddMotionHandle(int handle);
     void RemoveMotionHandle(int handle);
-    void AddAimHandle(void const* handle);
-    void RemoveAimHandle(void const* handle);
+    void AddAimHandle(const void* handle);
+    void RemoveAimHandle(const void* handle);
     // Turns a $BGCS_* name into the name of a voice message in voices.ini, by gender, base and
     // faction. The result is in a static buffer and valid until the next call.
-    char const* ResolveBgcsContextToken(char const* templateName) const;
+    const char* ResolveBgcsContextToken(const char* templateName) const;
 
     struct PartCacheEntry
     {
@@ -142,13 +142,13 @@ struct CCharacterObject : CRoomObject
     static const int PART_CACHE_ENTRIES = 5;
     static const int MAX_ACCESSORIES = 8;
 
-    CharacterLODSet const& GetLOD() const { return m_LOD; }
-    CharacterProperties const& GetProps() const { return m_Props; }
-    void ReplaceProps(CharacterProperties const& props);
+    const CharacterLODSet& GetLOD() const { return m_LOD; }
+    const CharacterProperties& GetProps() const { return m_Props; }
+    void ReplaceProps(const CharacterProperties& props);
     CharPlaceInfo* GetPlacement() const { return m_Placement; }
     int GetPlacementIndex() const { return m_PlacementIndex; }
     CharacterRole GetRole() const { return m_Role; }
-    CHardpointSummary const& GetHardpoints() const { return m_Hardpoints; }
+    const CHardpointSummary& GetHardpoints() const { return m_Hardpoints; }
     CHardpointSummary& GetHardpoints() { return m_Hardpoints; }
 
 private:
@@ -179,31 +179,31 @@ private:
     bool m_SharedDeform;                // the body is the shared one
 
     // Creates the idle script and plays it, unless another script controls the character.
-    void StartOwnScript(char const* scriptName, bool spatial);
+    void StartOwnScript(const char* scriptName, bool spatial);
     void DestroyOwnScript();
-    void Load(CharacterDesc const& desc);
-    void LoadAccessory(int index, Accessory const& accessory);
-    void ConnectAccessory(int index, Accessory const& accessory);
+    void Load(const CharacterDesc& desc);
+    void LoadAccessory(int index, const Accessory& accessory);
+    void ConnectAccessory(int index, const Accessory& accessory);
     // Chooses the LODs by the distance to camera.
-    void PickLods(ICamera const* camera);
+    void PickLods(const ICamera* camera);
 
-    CCharacterObject(CCharacterObject const&) = delete;
-    CCharacterObject& operator=(CCharacterObject const&) = delete;
+    CCharacterObject(const CCharacterObject&) = delete;
+    CCharacterObject& operator=(const CCharacterObject&) = delete;
 };
 
 void ReleaseSharedCharacterLOD();
 
 // placementIndex of a character without a placement.
 constexpr int NO_CHARACTER_PLACEMENT = -1;
-CCharacterObject* CreateCharacterObject(CharacterProperties const& props, CharPlaceInfo* placement,
+CCharacterObject* CreateCharacterObject(const CharacterProperties& props, CharPlaceInfo* placement,
                                         int placementIndex, CRoomRuntime* owner,
-                                        bool scriptSpatial, Csys const& frame);
+                                        bool scriptSpatial, const Csys& frame);
 
 // Plays the behaviour behaviorKey of the room with black bars. callback runs when it stops and gets
 // context.
 void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* room,
-                                  CharPlaceInfo const* placement, unsigned behaviorKey,
+                                  const CharPlaceInfo* placement, unsigned behaviorKey,
                                   void(__cdecl* callback)(void* context, bool aborted), void* context);
 
 // Nothing happens when the current room has no such setpoint.
-void PlacePlayerAtSetpoint(char const* setpointName);
+void PlacePlayerAtSetpoint(const char* setpointName);

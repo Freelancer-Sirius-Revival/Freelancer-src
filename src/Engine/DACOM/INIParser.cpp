@@ -570,7 +570,7 @@ namespace
         // Retail: 0x065b44e0
         int DACOM_API ReadLine(void* handle, int index, char* buffer, unsigned int bufferSize) override
         {
-            INISection const* section = INIDatabase::SectionFromHandle(handle);
+            const INISection* section = INIDatabase::SectionFromHandle(handle);
             if (section == nullptr)
                 return 0;
             if (buffer == nullptr)
@@ -584,7 +584,7 @@ namespace
         // Retail: 0x065b4540
         int DACOM_API GetString(void* handle, const char* key, char* buffer, unsigned int bufferSize) override
         {
-            INISection const* section = INIDatabase::SectionFromHandle(handle);
+            const INISection* section = INIDatabase::SectionFromHandle(handle);
             if (section == nullptr)
                 return 0;
             if (buffer == nullptr)
@@ -612,7 +612,7 @@ namespace
         {
             if (visitor == nullptr || handle == nullptr)
                 return 0;
-            INISection const* section = INIDatabase::SectionFromHandle(handle);
+            const INISection* section = INIDatabase::SectionFromHandle(handle);
             if (section == nullptr)
                 return 0;
             for (const INIKeyValue& pair : section->Keys)

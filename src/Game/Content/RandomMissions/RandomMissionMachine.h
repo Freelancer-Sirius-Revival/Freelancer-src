@@ -81,8 +81,8 @@ public:
     // Copies source.
     explicit CRmConversationMessage(CRmConversationBase* source);
     // Shares the conversation; Clone gives its copy one of its own.
-    CRmConversationMessage(CRmConversationMessage const& other) = default;
-    CRmConversationMessage& operator=(CRmConversationMessage const&) = delete;
+    CRmConversationMessage(const CRmConversationMessage& other) = default;
+    CRmConversationMessage& operator=(const CRmConversationMessage&) = delete;
     ~CRmConversationMessage() override;
     CStateMachineMessage* Clone() const override;
 
@@ -165,8 +165,8 @@ class CRmOwnedRecordList : public CRmRecordList
 {
 public:
     CRmOwnedRecordList() = default;
-    CRmOwnedRecordList(CRmOwnedRecordList const&) = delete;
-    CRmOwnedRecordList& operator=(CRmOwnedRecordList const&) = delete;
+    CRmOwnedRecordList(const CRmOwnedRecordList&) = delete;
+    CRmOwnedRecordList& operator=(const CRmOwnedRecordList&) = delete;
     ~CRmOwnedRecordList();
 };
 
@@ -189,7 +189,7 @@ class CRmSolarMachine : public CRmSubMachine
 public:
     explicit CRmSolarMachine(unsigned int ownerID);
 
-    bool OnStateEvent(CSMEventData const* event, int const& state) override;
+    bool OnStateEvent(const CSMEventData* event, const int& state) override;
 
     // RM_SOLAR_NONE, RM_RECORD_ANY and mask 0 match everything.
     CRmRecordList Query(RmSolarType kind, RmRecordState state, unsigned int mask);
@@ -202,7 +202,7 @@ class CRmShipMachine : public CRmSubMachine
 public:
     explicit CRmShipMachine(unsigned int ownerID);
 
-    bool OnStateEvent(CSMEventData const* event, int const& state) override;
+    bool OnStateEvent(const CSMEventData* event, const int& state) override;
 
     // A value of 0 matches everything.
     CRmRecordList Query(RmShipKind kind, RmRecordState state, unsigned int mask);
@@ -217,7 +217,7 @@ class CRmLootMachine : public CRmSubMachine
 public:
     explicit CRmLootMachine(unsigned int ownerID);
 
-    bool OnStateEvent(CSMEventData const* event, int const& state) override;
+    bool OnStateEvent(const CSMEventData* event, const int& state) override;
 
     // A value of 0 matches everything.
     CRmRecordList Query(RmCriticalLootMode criticalLootMode, RmLootKind kind,
@@ -227,12 +227,12 @@ public:
 
 private:
     // Takes the loot from its holder and creates it again next to the ship. It keeps its record.
-    void DropLoot(CRmLootMessage const& drop);
-    void OnObjectDestroyed(ObjectDestroyedMessage const& destroyed);
-    void OnLootAcquired(LootAcquiredMessage const& acquired);
+    void DropLoot(const CRmLootMessage& drop);
+    void OnObjectDestroyed(const ObjectDestroyedMessage& destroyed);
+    void OnLootAcquired(const LootAcquiredMessage& acquired);
     // Reports to the owner when record was the last critical loot in space.
-    void ReportCriticalLootGone(CRmLootRecord const* record, unsigned int shipID);
-    void OnDockEvent(pub::Controller::DockEventMessage const& dock);
+    void ReportCriticalLootGone(const CRmLootRecord* record, unsigned int shipID);
+    void OnDockEvent(const pub::Controller::DockEventMessage& dock);
     void OnSystemUnloaded(unsigned int systemID);
 };
 
@@ -243,7 +243,7 @@ public:
     CRmShipCountTrigger(unsigned int cookie, unsigned int ownerID, CRmRecordList* records,
                         int threshold);
 
-    bool OnArmed(CSMEventData const* event, int const& state) override;
+    bool OnArmed(const CSMEventData* event, const int& state) override;
     virtual int CountAlive() const;
 
 private:
@@ -258,7 +258,7 @@ public:
     CRmShipHealthTrigger(unsigned int cookie, unsigned int ownerID, CRmRecordList* records,
                          int threshold, RmShipKind kind);
 
-    bool OnArmed(CSMEventData const* event, int const& state) override;
+    bool OnArmed(const CSMEventData* event, const int& state) override;
     // In percent; -1 when no ship of the kind is alive.
     virtual int GetLowestHealth();
 
@@ -293,12 +293,12 @@ public:
     virtual CRmSpawnRecord* FindSolarByName(FixedString<0x30> name) const;
     virtual CRmSpawnRecord* FindShipByName(FixedString<0x30> name) const;
     // Sets the speaker of the line, or its listeners.
-    virtual bool ResolveLine(bool speaker, CRmLine* line, CContentPlayerState const* player);
+    virtual bool ResolveLine(bool speaker, CRmLine* line, const CContentPlayerState* player);
     // A mission that has ended is not saved.
     virtual bool CanSave() const;
-    virtual bool OnIdle(CSMEventData const* event, int const& state);
-    virtual bool OnWaitStart(CSMEventData const* event, int const& state);
-    virtual bool OnStarted(CSMEventData const* event, int const& state);
+    virtual bool OnIdle(const CSMEventData* event, const int& state);
+    virtual bool OnWaitStart(const CSMEventData* event, const int& state);
+    virtual bool OnStarted(const CSMEventData* event, const int& state);
     // Only for the players in this machine's system.
     virtual void RefreshObjectives();
     virtual void SendPlaceholderObjectives();
@@ -306,9 +306,9 @@ public:
     // The path to the first objective.
     virtual bool UpdatePathObjectives(CMissionPlayer* player, bool* changed);
     virtual void OnPlayerJoined(unsigned int playerID);
-    virtual void SetPlayerAttitudes(CContentPlayerState const* player);
-    virtual void SpawnSolars(std::list<RmSolarSpawn> const* solars);
-    virtual bool SpawnSolar(RmSolarSpawn const* solar);
+    virtual void SetPlayerAttitudes(const CContentPlayerState* player);
+    virtual void SpawnSolars(const std::list<RmSolarSpawn>* solars);
+    virtual bool SpawnSolar(const RmSolarSpawn* solar);
     // notFirst: the group is not the first of its component.
     virtual bool SpawnShipGroup(RmShipGroup* group, bool notFirst);
     virtual bool SpawnLoot(RmLootSpawn* loot);
@@ -320,7 +320,7 @@ public:
     std::map<unsigned int, CContentPlayerState*>* GetMissionPlayerMap() const;
 
 protected:
-    bool OnStateEvent(CSMEventData const* event, int const& state) override;
+    bool OnStateEvent(const CSMEventData* event, const int& state) override;
 
     // Takes the objective over and builds the mission objective from it.
     void AddObjective(int key, CRmObjective* objective);
@@ -340,15 +340,15 @@ protected:
 
 private:
     // Everything but the position and the directives.
-    void FillShipParams(RmShipGroup const& group, CRmShipSpawn const& ship,
+    void FillShipParams(const RmShipGroup& group, const CRmShipSpawn& ship,
                         ContentNpcShipParams* params);
     // The object is not known yet.
-    CRmShipRecord MakeShipRecord(RmShipGroup const& group, CRmShipSpawn const& ship);
+    CRmShipRecord MakeShipRecord(const RmShipGroup& group, const CRmShipSpawn& ship);
     // Completes the records with the created ships, sets the pilots' jobs and copies the records
     // to the ship machine. Both lists have the same order.
     void AddSpawnedShips(std::vector<CRmShipRecord>* records,
-                         std::list<CContentNpcShip*> const& created);
-    void SetSpawnedAttitudes(std::vector<CRmShipRecord> const& records);
+                         const std::list<CContentNpcShip*>& created);
+    void SetSpawnedAttitudes(const std::vector<CRmShipRecord>& records);
 
 protected:
     CRmSolarMachine* m_Solars = nullptr;              // owned by the group
@@ -407,23 +407,23 @@ public:
     // Shows the reward. Players near the mission area get a timer for it.
     void OnSucceeded() override;
     // Also takes the critical loot from the players.
-    virtual void UnmarkObjects(std::vector<CContentPlayerState*> const& players);
+    virtual void UnmarkObjects(const std::vector<CContentPlayerState*>& players);
 
 protected:
-    bool OnStateEvent(CSMEventData const* event, int const& state) override;
+    bool OnStateEvent(const CSMEventData* event, const int& state) override;
 
 private:
     // One function per state.
-    bool HandleAnyState(CSMEventData const* event);
-    bool HandleStart(CSMEventData const* event);
-    bool HandlePreBattle(CSMEventData const* event);
-    bool HandleTargetBattle(CSMEventData const* event);
-    bool HandleApproachMain(CSMEventData const* event);
-    bool HandleMainBattle(CSMEventData const* event);
-    bool HandleCriticalLoot(CSMEventData const* event);
-    bool HandleSucceeded(CSMEventData const* event);
-    bool HandleFailed(CSMEventData const* event);
-    bool HandleDone(CSMEventData const* event);
+    bool HandleAnyState(const CSMEventData* event);
+    bool HandleStart(const CSMEventData* event);
+    bool HandlePreBattle(const CSMEventData* event);
+    bool HandleTargetBattle(const CSMEventData* event);
+    bool HandleApproachMain(const CSMEventData* event);
+    bool HandleMainBattle(const CSMEventData* event);
+    bool HandleCriticalLoot(const CSMEventData* event);
+    bool HandleSucceeded(const CSMEventData* event);
+    bool HandleFailed(const CSMEventData* event);
+    bool HandleDone(const CSMEventData* event);
 
     // The ships are no longer targets, and their marks are removed.
     void ClearShipTargets();
@@ -438,7 +438,7 @@ private:
     bool HasLootObjective();
     void SendSystemConversations(unsigned int playerID, unsigned int systemID);
     // Adds or extends the kill objective for the targets of a spawned group.
-    void MarkGroupTargets(CRmRecordList const* members, CRmObjectiveMap* map);
+    void MarkGroupTargets(const CRmRecordList* members, CRmObjectiveMap* map);
     bool IsMissionPlayer(unsigned int playerID) const;
     // Removes the countdown when nothing else is active. False while another objective is.
     bool DropLoneCountdown();
@@ -446,26 +446,26 @@ private:
     void DeleteCountdown();
     // The fired message of the trigger with this cookie, else null. A trigger that fires only
     // once is removed.
-    CRmTriggerFiredMessage const* TakeFiredTrigger(CSMEventData const* event, unsigned int cookie);
+    const CRmTriggerFiredMessage* TakeFiredTrigger(const CSMEventData* event, unsigned int cookie);
     // Until the state changes, watches for a player who comes within radius of center.
-    void WatchApproach(unsigned int cookie, Vector const& center, float radius);
+    void WatchApproach(unsigned int cookie, const Vector& center, float radius);
     // Until the state changes, watches for the players leaving the combat area around center.
-    void WatchLeave(unsigned int cookie, Vector const& center);
+    void WatchLeave(unsigned int cookie, const Vector& center);
     // The holder drops the loot.
-    void SendDropLoot(CRmLootRecord const* record);
+    void SendDropLoot(const CRmLootRecord* record);
 
     void OnCriticalLootSpawned(unsigned int lootID);
-    void OnPlayerShipDestroyed(ObjectDestroyedMessage const* destroyed);
-    void OnLeftCombatArea(CRmTriggerFiredMessage const* fired, unsigned int reenterCookie,
+    void OnPlayerShipDestroyed(const ObjectDestroyedMessage* destroyed);
+    void OnLeftCombatArea(const CRmTriggerFiredMessage* fired, unsigned int reenterCookie,
                           unsigned int countdownCookie);
-    void OnReenteredCombatArea(CRmTriggerFiredMessage const* fired, unsigned int leaveCookie);
-    void OnReturnCountdownOver(CRmTriggerFiredMessage const* fired);
+    void OnReenteredCombatArea(const CRmTriggerFiredMessage* fired, unsigned int leaveCookie);
+    void OnReturnCountdownOver(const CRmTriggerFiredMessage* fired);
     void OnReturnCountdownTick();
     void OnTargetBattleOver();
     // The ships of the target battle fly to the main battle.
     void SendShipsToMainBattle();
     void OnSolarDestroyedOnApproach(unsigned int solarID);
-    void OnCriticalLootPickedUp(CRmLootMessage const* picked);
+    void OnCriticalLootPickedUp(const CRmLootMessage* picked);
     void OnCriticalLootDropped(unsigned int lootID);
 
     // The game time at which the players left the combat area; -1 while they are in it.

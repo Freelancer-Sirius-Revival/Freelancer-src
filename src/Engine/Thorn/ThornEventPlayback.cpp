@@ -99,7 +99,7 @@ namespace
             result.FarPlane = (target.FarPlane - captured.FarPlane) * u + captured.FarPlane;
     }
 
-    ISubtitleControl* SubtitleOf(CThornEntity const* entity)
+    ISubtitleControl* SubtitleOf(const CThornEntity* entity)
     {
         if (entity == nullptr)
             return nullptr;
@@ -184,7 +184,7 @@ float CThornPropertyAnimEvent::EvaluateProgress(int timeMs, bool noPeriodWrap)
 bool CThornUserEvent::Start(ThornScene& scene, int timeMs)
 {
     ApplyEndTime();
-    CThornEntity const* primary = scene.EntityAt(m_PrimaryIndex);
+    const CThornEntity* primary = scene.EntityAt(m_PrimaryIndex);
     if (primary == nullptr || primary->GetUserEventControl() == nullptr)
         return false;
     IUserEventControl* control = primary->GetUserEventControl();
@@ -440,7 +440,7 @@ void CThornPathEvent::Update(int timeMs, ThornScene& scene)
             Quaternion pathOrientation;
             if (path->GetOrientationAt(percent, &pathOrientation) == GR_OK)
             {
-                Matrix const pathMatrix = QuaternionToMatrix(pathOrientation);
+                const Matrix pathMatrix = QuaternionToMatrix(pathOrientation);
                 const Matrix* secondaryMatrix = secondary->InnerGetOrient();
                 orientation = MultiplyMatrices(*secondaryMatrix, pathMatrix);
             }
@@ -633,7 +633,7 @@ void CThornMotionEvent::Stop(ThornScene& scene)
         control->StopMotion(&m_Desc);
 }
 
-void CThornIKEvent::BuildIkPose(CThornCompoundEntity const* primary, CThornEntity* secondary,
+void CThornIKEvent::BuildIkPose(const CThornCompoundEntity* primary, CThornEntity* secondary,
                                 Vector* pos, Matrix* orient)
 {
     if (primary->GetCompoundControl() != nullptr)
@@ -1014,7 +1014,7 @@ void CThornFloorHeightEvent::Update(int timeMs, ThornScene& scene)
     }
 }
 
-void CThornSubtitleEvent::DispatchSubtitleControl(ThornScene const& scene, bool show)
+void CThornSubtitleEvent::DispatchSubtitleControl(const ThornScene& scene, bool show)
 {
     ISubtitleControl* control = SubtitleOf(scene.EntityAt(m_PrimaryIndex));
     if (control == nullptr)

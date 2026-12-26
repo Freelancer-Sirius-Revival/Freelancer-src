@@ -25,8 +25,8 @@ class CUIScroll;
 // Why the board is empty. Set by the message GFMISSIONVENDORWHYEMPTY.
 extern MVEmptyReason g_MissionVendorNoMissionsReason;
 
-int const MISSION_VENDOR_ROWS = 5;
-int const MISSION_VENDOR_ICON_COUNT = 7;
+const int MISSION_VENDOR_ROWS = 5;
+const int MISSION_VENDOR_ICON_COUNT = 7;
 
 
 struct MissionVendorRow : ListRow
@@ -54,7 +54,7 @@ public:
     void CloseWindow();
 
     // An accepted offer closes the board; otherwise the selection is cleared and the reason shown.
-    static void OnAcceptResult(MissionVendorAcceptanceInfo const& result);
+    static void OnAcceptResult(const MissionVendorAcceptanceInfo& result);
 
 private:
     Vector m_BasePosition;
@@ -90,16 +90,16 @@ private:
     void UpdateVideo();
     void ResetVideo();
     void RevealSelectedOffer();
-    static void ShowOffer(MissionVendorRow& row, MissionVendorProperties const& offer);
+    static void ShowOffer(MissionVendorRow& row, const MissionVendorProperties& offer);
     static void ClearRow(MissionVendorRow& row);
     // The row of a frame, -1 for another control.
-    int FindRow(CWinControl const* control) const;
-    void OnClick(CWinControl const* sender);
+    int FindRow(const CWinControl* control) const;
+    void OnClick(const CWinControl* sender);
     // Both frames of a row are highlighted together.
-    void HighlightRowOf(CWinControl const* sender, bool highlighted);
+    void HighlightRowOf(const CWinControl* sender, bool highlighted);
     // Nothing when no row shows the selected offer.
     void SetSelectedDrawLayer(unsigned layer);
 
-    CNNMissionVendor(CNNMissionVendor const&) = delete;
-    CNNMissionVendor& operator=(CNNMissionVendor const&) = delete;
+    CNNMissionVendor(const CNNMissionVendor&) = delete;
+    CNNMissionVendor& operator=(const CNNMissionVendor&) = delete;
 };

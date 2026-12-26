@@ -32,33 +32,33 @@ public:
     };
 
     explicit CSimple(Class objectClass = CLASS_SIMPLE);
-    CSimple(CSimple const& other);
+    CSimple(const CSimple& other);
     virtual ~CSimple();
 
-    CSimple& operator=(CSimple const&) = delete;
+    CSimple& operator=(const CSimple&) = delete;
 
-    virtual void Init(CreateParms const& parms);  // retail: init
+    virtual void Init(const CreateParms& parms);  // retail: init
     virtual void CachePhysicalProps();  // retail: cache_physical_props
     virtual unsigned GetName() const;  // retail: get_name
     virtual bool IsTargetable() const;  // retail: is_targetable
     virtual void Connect(IObjDB* objDB);  // retail: connect
-    virtual void Disconnect(IObjDB const* objDB);  // retail: disconnect
+    virtual void Disconnect(const IObjDB* objDB);  // retail: disconnect
     virtual void Open(Archetype::CRootArchetype* arch);  // retail: open
     virtual float GetPhysicalRadiusR(Vector& outCenter) const;  // retail: get_physical_radius_r
     float GetMaxHitPts() const;  // retail: get_max_hit_pts
     float GetHitPts() const;  // retail: get_hit_pts
     // Without limits.
     virtual void SetHitPts(float newHitPts);  // retail: set_hit_pts
-    virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity) = 0;
+    virtual void InitPhysics(const Vector& velocity, const Vector& angularVelocity) = 0;
     // 0 to 1.
     double GetRelativeHealth() const;  // retail: get_relative_health
     // 0 to 1: the interference of the zone times the immersion.
     float GetScannerInterference() const;  // retail: get_scanner_interference
     // Also refreshes the centre of mass and the radius.
     // retail: beam_object
-    virtual void BeamObject(Vector const& pos, Matrix const& orient, bool attach) override;
+    virtual void BeamObject(const Vector& pos, const Matrix& orient, bool attach) override;
     virtual void UnmakePhysical();  // retail: unmake_physical
-    unsigned int const& GetID() const;  // retail: get_id
+    const unsigned int& GetID() const;  // retail: get_id
     unsigned int GetType() const;  // retail: get_type
     IObjDB* GetObjectDatabase() const;  // retail: get_object_database
     unsigned int GetOwnerPlayer() const;
@@ -74,9 +74,9 @@ public:
         SIMPLE_FLAG_TARGETABLE = 0x01,
     };
 
-    CWatchable const& GetSelfWatchable() const { return *this; }
+    const CWatchable& GetSelfWatchable() const { return *this; }
     // Null for null.
-    static CSimple* FromSelfWatchable(CWatchable const* watchable)
+    static CSimple* FromSelfWatchable(const CWatchable* watchable)
     {
         return static_cast<CSimple*>(const_cast<CWatchable*>(watchable));
     }
@@ -98,7 +98,7 @@ protected:
     // The hardpoints that already have a damage object. Compared by the pointers of the names.
     struct CacheStringLess
     {
-        bool operator()(CacheString const& left, CacheString const& right) const
+        bool operator()(const CacheString& left, const CacheString& right) const
         {
             return left.Value < right.Value;
         }

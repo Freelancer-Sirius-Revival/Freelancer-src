@@ -51,7 +51,7 @@ struct ServerPluginsChatLine
 // Runs the SUBMIT_CHAT hooks. true when one of them dropped the line. A hook can change
 // line.Args.Target. The text is only decoded when there is a hook and isText is true.
 bool ServerPluginsSubmitChatBefore(ServerPluginsChatLine& line, ChatID sender, unsigned long size,
-                                   void const* data, ChatID target, int systemID, bool isText);
+                                   const void* data, ChatID target, int systemID, bool isText);
 
 // Also call it for a dropped line.
 void ServerPluginsSubmitChatAfter(ServerPluginsChatLine& line);

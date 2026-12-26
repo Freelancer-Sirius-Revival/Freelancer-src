@@ -527,7 +527,7 @@ bool ReadClientShipPosition(float pos[3]) {
             return false;
         }
         const uint8_t* inspect = watched - gs.watchableInObjRW + gs.inspectInObjRW;
-        const auto getPosition = (*reinterpret_cast<FnGetPosition const* const*>(inspect))[0];
+        const auto getPosition = (*reinterpret_cast<const FnGetPosition* const*>(inspect))[0];
         const float* position = getPosition(inspect, nullptr);
         if (position == nullptr) {
             return false;
@@ -556,7 +556,7 @@ bool ReadClientShipThrottle(float& throttle) {
             return false;
         }
         const uint8_t* inspect = watched - gs.watchableInObjRW + gs.inspectInObjRW;
-        const auto getThrottle = (*reinterpret_cast<FnGetThrottle const* const*>(inspect))[gs.getThrottleSlot];
+        const auto getThrottle = (*reinterpret_cast<const FnGetThrottle* const*>(inspect))[gs.getThrottleSlot];
         float value = 0.0f;
         getThrottle(inspect, nullptr, &value);
         throttle = value;
@@ -579,7 +579,7 @@ bool ReadClientShipTarget(bool& hasTarget) {
             return false;
         }
         const uint8_t* inspect = watched - gs.watchableInObjRW + gs.inspectInObjRW;
-        const auto getTarget = (*reinterpret_cast<FnGetTarget const* const*>(inspect))[gs.getTargetSlot];
+        const auto getTarget = (*reinterpret_cast<const FnGetTarget* const*>(inspect))[gs.getTargetSlot];
         void* target = nullptr;
         getTarget(inspect, nullptr, &target);
         hasTarget = target != nullptr;

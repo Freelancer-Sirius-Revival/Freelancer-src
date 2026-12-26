@@ -56,10 +56,10 @@ private:
 public:
     CScriptCamObjectTransform();
 
-    BaseWatcher const& GetWatched() const { return m_Watched; }
+    const BaseWatcher& GetWatched() const { return m_Watched; }
     BaseWatcher& GetWatched() { return m_Watched; }
-    void SetReferenceOrientation(Matrix const& value) { m_ReferenceFrame.rotation = value; }
-    void SetReferencePosition(Vector const& value) { m_ReferenceFrame.translation = value; }
+    void SetReferenceOrientation(const Matrix& value) { m_ReferenceFrame.rotation = value; }
+    void SetReferencePosition(const Vector& value) { m_ReferenceFrame.translation = value; }
 
     Genresult DACOM_API SetPosition(const Vector* position3);
     Genresult DACOM_API SetOrientation(const Matrix* orientation9);
@@ -74,9 +74,9 @@ struct CScriptCamera : CGameCamera
 {
     // Deactivate must have released the script.
     ~CScriptCamera();
-    char const* GetName() const override;
+    const char* GetName() const override;
     bool IsFinished() const override;
-    bool Activate(int const* viewRect4) override;
+    bool Activate(const int* viewRect4) override;
     void Deactivate() override;
     void Update(float deltaSeconds) override;
 
@@ -99,7 +99,7 @@ public:
 
     // Sets the script and the object; a running script is freed first. Without a name there is no
     // script, without a transform the last starting transform stays.
-    void Setup(const char* scriptName, IObjRW const* object, const Transform* transform);
+    void Setup(const char* scriptName, const IObjRW* object, const Transform* transform);
 
 private:
     // Frees the script and forgets its name and the watched object.

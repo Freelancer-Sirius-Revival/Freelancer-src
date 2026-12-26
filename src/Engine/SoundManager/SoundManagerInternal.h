@@ -182,7 +182,7 @@ public:
 
     IDAComponent* FindInterface(const char* iid);
 
-    Genresult DACOM_API SetPcmFormat(unsigned short const* fmt) override;
+    Genresult DACOM_API SetPcmFormat(const unsigned short* fmt) override;
     Genresult DACOM_API GetPcmFormat(unsigned short* fmt) override;
     Genresult DACOM_API SetMasterGain(float gain) override;
     Genresult DACOM_API SetMaxChannels(unsigned long count) override;
@@ -192,10 +192,10 @@ public:
     unsigned long DACOM_API GetSpeakerConfig() const override;
     Genresult DACOM_API SetEaxPreview(int env, float vol, float decay, float damp) override;
     Genresult DACOM_API GetEaxPreview(unsigned int* env, float* vol, float* decay, float* damp) override;
-    Genresult DACOM_API SetOrientation(Vector const* front, Vector const* up) override;
+    Genresult DACOM_API SetOrientation(const Vector* front, const Vector* up) override;
     Genresult DACOM_API SetOrientationFromMatrix(const Matrix* orient) override;
-    Genresult DACOM_API SetListenerPosition(Vector const* pos) override;
-    Genresult DACOM_API SetListenerVelocity(Vector const* vel) override;
+    Genresult DACOM_API SetListenerPosition(const Vector* pos) override;
+    Genresult DACOM_API SetListenerVelocity(const Vector* vel) override;
     Genresult DACOM_API SetDistanceFactor(float value) override;
     Genresult DACOM_API SetDopplerFactor(float value) override;
     Genresult DACOM_API SetRolloffFactor(float value) override;
@@ -206,18 +206,18 @@ public:
     float DACOM_API GetDistanceFactor() const override;
     float DACOM_API GetDopplerFactor() const override;
     float DACOM_API GetRolloffFactor() const override;
-    Genresult DACOM_API EaxGetInstance(void const* id, GUID const* set, unsigned long prop, void* buf,
+    Genresult DACOM_API EaxGetInstance(const void* id, const GUID* set, unsigned long prop, void* buf,
                                        unsigned long cb, unsigned long* pcb) override;
-    Genresult DACOM_API EaxSetInstance(void const* id, GUID const* set, unsigned long prop, void* data,
+    Genresult DACOM_API EaxSetInstance(const void* id, const GUID* set, unsigned long prop, void* data,
                                        unsigned long cb) override;
-    Genresult DACOM_API EaxGetPrimary(GUID const* set, unsigned long prop, void* buf, unsigned long cb,
+    Genresult DACOM_API EaxGetPrimary(const GUID* set, unsigned long prop, void* buf, unsigned long cb,
                                       unsigned long* pcb) override;
-    Genresult DACOM_API EaxSetPrimary(GUID const* set, unsigned long prop, void* data,
+    Genresult DACOM_API EaxSetPrimary(const GUID* set, unsigned long prop, void* data,
                                       unsigned long cb) override;
     int DACOM_API CreateArchetypePcm(void* fmt, unsigned long byteCount, unsigned long loopStart,
-                                     unsigned long loopEnd, void const* samples,
+                                     unsigned long loopEnd, const void* samples,
                                      unsigned long archFlags) override;
-    int DACOM_API CreateArchetypeFromSource(void const* source, unsigned long archFlags) override;
+    int DACOM_API CreateArchetypeFromSource(const void* source, unsigned long archFlags) override;
     int DACOM_API CreateArchetypeFromWav(IDAComponent* fileSystem, unsigned long archFlags) override;
     Genresult DACOM_API DestroyArchetype(int id) override;
     Genresult DACOM_API QueryArchetype(int id, void** out) override;
@@ -232,8 +232,8 @@ public:
     unsigned long DACOM_API GetTickCountSlot() const override;
     Genresult GetDeviceSnapshot(void* out) override;
     Genresult DACOM_API MixerTick(ISoundListenerPose* listenerPose) override;
-    Genresult DACOM_API StopInstanceBuffer(ISoundSource const* playKey) override;
-    Genresult DACOM_API PlayInstanceBuffer(ISoundSource const* playKey) override;
+    Genresult DACOM_API StopInstanceBuffer(const ISoundSource* playKey) override;
+    Genresult DACOM_API PlayInstanceBuffer(const ISoundSource* playKey) override;
     Genresult DACOM_API GetArchetypeFormat(int id, void* out) override;
     Genresult DACOM_API GetArchetypeSamples(int id, void* out) override;
     unsigned long DACOM_API GetArchetypeFrames(int id) override;
@@ -255,7 +255,7 @@ public:
     void StopAllInstances();
     SoundInstanceList::iterator FindInstanceByKey(const void* playKey) const;
     SoundInstance* CreateInstanceFromKey(ISoundSource* playKey);
-    bool IsAttached(ISoundSource const* playKey) const;
+    bool IsAttached(const ISoundSource* playKey) const;
     bool MixerApplyInstance(SoundInstance* instance);
     void MixerApplyEax(SoundInstance* instance);
     void RefreshInstancePose(SoundInstance* instance);
@@ -273,7 +273,7 @@ private:
     void ApplyBuffer3D(SoundInstance* instance, bool was3d, unsigned long apply);
     bool ApplySoftware3DPan(SoundInstance* instance, float dist);
     bool StopDetachedInstances();
-    bool StopSkippedSource(ISoundSource const* playKey, bool channelLimitReached);
+    bool StopSkippedSource(const ISoundSource* playKey, bool channelLimitReached);
     void StartInstance(SoundInstance* instance);
 
     char m_DeviceIDString[0x28] = {};

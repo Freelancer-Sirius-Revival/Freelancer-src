@@ -21,9 +21,9 @@ namespace
 {
 
     // Ignores case.
-    bool ContainsNoCase(char const* text, char const* word)
+    bool ContainsNoCase(const char* text, const char* word)
     {
-        size_t const length = strlen(word);
+        const size_t length = strlen(word);
         for (; *text != '\0'; ++text)
         {
             if (_strnicmp(text, word, length) == 0)
@@ -34,7 +34,7 @@ namespace
 
     // A zone that is cut out of an asteroid field or a nebula, found by its property flags or
     // by "exclusion" in its nickname.
-    bool IsExclusionZone(unsigned int zoneID, char const* nickname)
+    bool IsExclusionZone(unsigned int zoneID, const char* nickname)
     {
         unsigned long properties = 0;
         pub::Zone::GetProperties(zoneID, properties);
@@ -55,7 +55,7 @@ bool SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)
 {
     Vector size;
     pub::Zone::GetSize(ZoneID, size);
-    Vector const position = pub::Zone::GetPos(ZoneID);
+    const Vector position = pub::Zone::GetPos(ZoneID);
     Matrix orientation;
     pub::Zone::GetOrientation(ZoneID, orientation);
 
@@ -95,9 +95,9 @@ PatrolPath* SystemZone::GetPath() const
 }
 
 // Retail: 0x06fa7fb0
-WeightedVector<unsigned int> const* SystemZone::GetPopulationFactions() const
+const WeightedVector<unsigned int>* SystemZone::GetPopulationFactions() const
 {
-    WeightedVector<unsigned int> const* factions;
+    const WeightedVector<unsigned int>* factions;
     pub::Zone::GetPopulation(ZoneID, factions);
     return factions;
 }
@@ -111,7 +111,7 @@ float SystemZone::GetTradelaneAttack() const
 }
 
 // Retail: 0x06fa77c0
-void CSystemZoneEnumerator::OnZone(unsigned int const* zoneID, INIReader* reader)
+void CSystemZoneEnumerator::OnZone(const unsigned int* zoneID, INIReader* reader)
 {
     SystemZone zone;
     zone.ZoneID = *zoneID;
@@ -176,7 +176,7 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
             unsigned int index = 0;
             while (!reader->IsValueEmpty(index))
             {
-                char const* usage = reader->GetValueString(index);
+                const char* usage = reader->GetValueString(index);
                 if (_stricmp(usage, "trade") == 0)
                     pathLabel->Usage |= PATH_USAGE_TRADE;
                 else if (_stricmp(usage, "patrol") == 0)

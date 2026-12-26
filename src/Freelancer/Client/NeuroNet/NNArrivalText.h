@@ -49,8 +49,8 @@ public:
     void DestroySelf();
 
 private:
-    CNNArrivalText(CNNArrivalText const&) = delete;
-    CNNArrivalText& operator=(CNNArrivalText const&) = delete;
+    CNNArrivalText(const CNNArrivalText&) = delete;
+    CNNArrivalText& operator=(const CNNArrivalText&) = delete;
 };
 
 // The Show functions create the window when needed.
@@ -63,4 +63,4 @@ void NNArrivalTextHurry();
 void NNArrivalTextShowRaw(float delay, uintptr_t stringID);
 void NNArrivalTextShowSystemNow();
 // The text is shown after two seconds and does not wait for the letterbox.
-void NNArrivalTextShowText(wchar_t const* text);
+void NNArrivalTextShowText(const wchar_t* text);

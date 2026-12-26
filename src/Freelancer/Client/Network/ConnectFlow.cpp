@@ -24,14 +24,14 @@
 
 // Clear the previous player state before starting the server. Failure closes the connection.
 // Retail: 0x005a8770
-bool ConnectToServer(char const* iniPath)
+bool ConnectToServer(const char* iniPath)
 {
     RefreshLoadingProgress();
     PreConnectReset();
 
     if (StartServer(iniPath))
     {
-        ServerWaitResult const result = g_LoginMgr.Connect(true);
+        const ServerWaitResult result = g_LoginMgr.Connect(true);
         if (result == SERVER_WAIT_ANSWERED)
         {
             return true;
@@ -119,7 +119,7 @@ bool LoginToServer()
 }
 
 // Retail: 0x005a8960
-bool ConnectAndLogin(char const* iniPath)
+bool ConnectAndLogin(const char* iniPath)
 {
     if (!ConnectToServer(iniPath))
     {

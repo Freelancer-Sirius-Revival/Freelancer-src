@@ -45,8 +45,8 @@ private:
     CNNTextControl* m_Text;
 
 private:
-    CMissionObjectiveWindow(CMissionObjectiveWindow const&) = delete;
-    CMissionObjectiveWindow& operator=(CMissionObjectiveWindow const&) = delete;
+    CMissionObjectiveWindow(const CMissionObjectiveWindow&) = delete;
+    CMissionObjectiveWindow& operator=(const CMissionObjectiveWindow&) = delete;
 };
 
 // The window of the mission log. After the death of the player it is forced open: the game pauses
@@ -91,8 +91,8 @@ private:
     bool m_PausedGame;
 
 private:
-    CNNStoryStar(CNNStoryStar const&) = delete;
-    CNNStoryStar& operator=(CNNStoryStar const&) = delete;
+    CNNStoryStar(const CNNStoryStar&) = delete;
+    CNNStoryStar& operator=(const CNNStoryStar&) = delete;
 };
 
 // The icon flies from the middle of the screen to the mission log button. The window deletes itself
@@ -111,8 +111,8 @@ protected:
     CWinControl* m_Icon;
 
 private:
-    CMissionLogMoveToNNWindow(CMissionLogMoveToNNWindow const&) = delete;
-    CMissionLogMoveToNNWindow& operator=(CMissionLogMoveToNNWindow const&) = delete;
+    CMissionLogMoveToNNWindow(const CMissionLogMoveToNNWindow&) = delete;
+    CMissionLogMoveToNNWindow& operator=(const CMissionLogMoveToNNWindow&) = delete;
 };
 
 // The icon flies out of the button to the middle.
@@ -135,16 +135,16 @@ void StoryStarRequeueLastObjective();
 // Removes the banner and, unless g_NNStoryStarKeepPending is set, the objectives.
 void StoryStarReset();
 // type is a MISSION_MSG_* value.
-void StoryStarOnMissionMessage(FmtStr const* text, int type);
+void StoryStarOnMissionMessage(const FmtStr* text, int type);
 // An objective with the same text as the last one is not added.
-void StoryStarPushPending(FmtStr const* text);
+void StoryStarPushPending(const FmtStr* text);
 // Keeps only the log lines and removes the pending objectives.
 void StoryStarPruneHistory();
 // An objective with the same text as the newest one is not added.
-void StoryStarAddHistory(FmtStr const* text);
+void StoryStarAddHistory(const FmtStr* text);
 // data is the log that the server packed: a MissionLogDataHeader and the texts.
 void StoryStarLoadHistory(unsigned char* data, int size);
 // Replaces the ids of objects, such as bases and factions, by the ids of their names.
-void StoryStarResolveIDs(FmtStr const* text);
+void StoryStarResolveIDs(const FmtStr* text);
 // Opens the banner when an objective or a new rank waits and no other window is open.
 void StoryStarTick();

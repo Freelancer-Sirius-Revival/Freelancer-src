@@ -13,10 +13,10 @@ using namespace CmnPhySys;
 
 // The start pose does not count as a sample.
 CRemotePhysicsController::CRemotePhysicsController(IVP_Real_Object* body,
-                                                   FLControllerGolemParms const& parms,
-                                                   Vector const& position,
-                                                   Quaternion const& orientation,
-                                                   Vector const& velocity)
+                                                   const FLControllerGolemParms& parms,
+                                                   const Vector& position,
+                                                   const Quaternion& orientation,
+                                                   const Vector& velocity)
     : IVP_Controller_Golem(body, parms)
     , CRemotePhysicsSimulation()
 {
@@ -32,8 +32,8 @@ CRemotePhysicsController::~CRemotePhysicsController()
 }
 
 // Retail: 0x062923a0
-void CRemotePhysicsController::RemoteUpdate(Vector const& position,
-                                            Quaternion const& orientation,
+void CRemotePhysicsController::RemoteUpdate(const Vector& position,
+                                            const Quaternion& orientation,
                                             double timestamp)
 {
     CRemotePhysicsSimulation::RemoteUpdate(position, orientation, timestamp);
@@ -69,7 +69,7 @@ void CRemotePhysicsController::do_simulation_controller(IVP_Event_Sim* eventSim,
 }
 
 // Retail: 0x06292570
-int CRemotePhysicsController::beam_to_target(IVP_Event_Sim const* eventSim, BeamReason reason)
+int CRemotePhysicsController::beam_to_target(const IVP_Event_Sim* eventSim, BeamReason reason)
 {
     IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation(Core);
 
@@ -80,8 +80,8 @@ int CRemotePhysicsController::beam_to_target(IVP_Event_Sim const* eventSim, Beam
 
 // angVel has no effect.
 // Retail: 0x06285900
-void __cdecl PhySys::RCBegin(CSimple* object, Vector const& pos, Vector const& vel,
-                             Quaternion const& orient, Vector const& angVel)
+void __cdecl PhySys::RCBegin(CSimple* object, const Vector& pos, const Vector& vel,
+                             const Quaternion& orient, const Vector& angVel)
 {
     (void)angVel;
 
@@ -108,7 +108,7 @@ void __cdecl PhySys::RCBegin(CSimple* object, Vector const& pos, Vector const& v
 
 // The controller of object must be the one from RCBegin, or null.
 // Retail: 0x06285b00
-void __cdecl PhySys::RCSet(CSimple* object, Vector const& pos, Quaternion const& orient, double time)
+void __cdecl PhySys::RCSet(CSimple* object, const Vector& pos, const Quaternion& orient, double time)
 {
     IVP_Controller* const rc = object->GolemController;
     if (rc != nullptr)
@@ -154,7 +154,7 @@ namespace
 
 // Nothing calls it.
 // Retail: 0x06291bb0
-void CRemotePhysicsSimulation::Tracef(char const* format, ...)
+void CRemotePhysicsSimulation::Tracef(const char* format, ...)
 {
     if (!m_Logging)
         return;
@@ -215,11 +215,11 @@ void CRemotePhysicsSimulation::Reset()
 
 // The orientation goes in as the first two columns of its matrix.
 // Retail: 0x06291e10
-void CRemotePhysicsSimulation::RemoteUpdate(Vector const& position,
-                                            Quaternion const& orientation,
+void CRemotePhysicsSimulation::RemoteUpdate(const Vector& position,
+                                            const Quaternion& orientation,
                                             double timestamp)
 {
-    Matrix const basis = QuaternionToMatrix(orientation);
+    const Matrix basis = QuaternionToMatrix(orientation);
 
     m_PositionDRV.AddSample(position, timestamp);
 
@@ -239,22 +239,22 @@ void CRemotePhysicsSimulation::RemoteUpdate(Vector const& position,
 
     m_BlendFromVelocity = m_Velocity;
 
-    double const windowD = m_PositionDRV.ConvergeTime();
-    float const windowF = (float)windowD;
+    const double windowD = m_PositionDRV.ConvergeTime();
+    const float windowF = (float)windowD;
 
-    Vector const& accel = m_PositionDRV.GetAcceleration();
-    Vector const& velocity = m_PositionDRV.GetVelocity();
+    const Vector& accel = m_PositionDRV.GetAcceleration();
+    const Vector& velocity = m_PositionDRV.GetVelocity();
 
-    float const halfAccelX = accel.x * 0.5f;
-    float const halfAccelY = accel.y * 0.5f;
-    float const halfAccelZ = accel.z * 0.5f;
+    const float halfAccelX = accel.x * 0.5f;
+    const float halfAccelY = accel.y * 0.5f;
+    const float halfAccelZ = accel.z * 0.5f;
 
-    float const scaledX = (float)(halfAccelX * windowD);
-    float const scaledY = (float)(halfAccelY * windowD);
-    float const scaledZ = (float)(halfAccelZ * windowD);
+    const float scaledX = (float)(halfAccelX * windowD);
+    const float scaledY = (float)(halfAccelY * windowD);
+    const float scaledZ = (float)(halfAccelZ * windowD);
 
-    float const productY = scaledY * windowF;
-    float const productZ = scaledZ * windowF;
+    const float productY = scaledY * windowF;
+    const float productZ = scaledZ * windowF;
     Vec3Assign(&m_BlendToVelocity,
                (float)((double)scaledX * windowF + velocity.x),
                productY + velocity.y,
@@ -279,10 +279,10 @@ void CRemotePhysicsSimulation::Doit(double dt)
     m_OrientAxisYDRV.NormalizeProjectedPosition();
     m_OrientAxisYDRV.NormalizeTrackedPosition();
 
-    Vector const& u = m_OrientAxisXDRV.GetProjectedPosition();
-    Vector const& w = m_OrientAxisYDRV.GetProjectedPosition();
+    const Vector& u = m_OrientAxisXDRV.GetProjectedPosition();
+    const Vector& w = m_OrientAxisYDRV.GetProjectedPosition();
 
-    double const dot = ((double)w.z * u.z + (double)w.y * u.y) + (double)w.x * u.x;
+    const double dot = ((double)w.z * u.z + (double)w.y * u.y) + (double)w.x * u.x;
 
     Vector proj;
     Vec3Assign(&proj, (float)(u.x * dot), (float)(u.y * dot), (float)(u.z * dot));
@@ -290,7 +290,7 @@ void CRemotePhysicsSimulation::Doit(double dt)
     Vector perp;
     Vec3Assign(&perp, w.x - proj.x, w.y - proj.y, w.z - proj.z);
 
-    double const invPerpLen =
+    const double invPerpLen =
         1.0f / sqrt(((double)perp.x * perp.x + (double)perp.y * perp.y) + (double)perp.z * perp.z);
     Vector v;
     Vec3Assign(&v, (float)(perp.x * invPerpLen), (float)(perp.y * invPerpLen),
@@ -302,7 +302,7 @@ void CRemotePhysicsSimulation::Doit(double dt)
                (float)((double)u.z * v.x - (double)v.z * u.x),
                (float)((double)v.y * u.x - (double)u.y * v.x));
 
-    Matrix const basis(u.x, v.x, cross.x,
+    const Matrix basis(u.x, v.x, cross.x,
                        u.y, v.y, cross.y,
                        u.z, v.z, cross.z);
 
@@ -314,9 +314,9 @@ void CRemotePhysicsSimulation::Doit(double dt)
     Vector published;
     if (m_SimulationTime < m_ConvergeWindow)
     {
-        float const t = (float)(m_SimulationTime / m_ConvergeWindow);
-        Vector const& from = m_BlendFromVelocity;
-        Vector const& to = m_BlendToVelocity;
+        const float t = (float)(m_SimulationTime / m_ConvergeWindow);
+        const Vector& from = m_BlendFromVelocity;
+        const Vector& to = m_BlendToVelocity;
         Vec3Assign(&published,
                    (float)(((double)to.x - from.x) * t + from.x),
                    (float)(((double)to.y - from.y) * t + from.y),
@@ -332,9 +332,9 @@ void CRemotePhysicsSimulation::Doit(double dt)
 // True after m_SyncBackoff seconds, which doubles the wait for the next time. Also true if the
 // position or an axis is too far off, which sets the wait back to INITIAL_SYNC_BACKOFF.
 // Retail: 0x062925c0
-bool CRemotePhysicsSimulation::CheckForSync(Vector const& observerPosition,
-                                            Vector const& position,
-                                            Quaternion const& orientation)
+bool CRemotePhysicsSimulation::CheckForSync(const Vector& observerPosition,
+                                            const Vector& position,
+                                            const Quaternion& orientation)
 {
     if (m_SimulationTime > m_SyncBackoff)
     {
@@ -345,10 +345,10 @@ bool CRemotePhysicsSimulation::CheckForSync(Vector const& observerPosition,
     // A larger distance to the observer allows a larger error.
     double blendScale = 1.0;
     {
-        double const dx = (double)observerPosition.x - position.x;
-        double const dy = (double)observerPosition.y - position.y;
-        double const dz = (double)observerPosition.z - position.z;
-        double const sampleDist = sqrt((dz * dz + dx * dx) + dy * dy);
+        const double dx = (double)observerPosition.x - position.x;
+        const double dy = (double)observerPosition.y - position.y;
+        const double dz = (double)observerPosition.z - position.z;
+        const double sampleDist = sqrt((dz * dz + dx * dx) + dy * dy);
         if (sampleDist > BLEND_SCALE_START_DISTANCE)
         {
             blendScale = sampleDist * BLEND_SCALE_PER_DISTANCE;
@@ -359,37 +359,37 @@ bool CRemotePhysicsSimulation::CheckForSync(Vector const& observerPosition,
 
     bool forceSync = false;
     {
-        Vector const& tracked = m_PositionDRV.GetTrackedPosition();
-        float const ex = position.x - tracked.x;
-        float const ey = position.y - tracked.y;
-        float const ez = position.z - tracked.z;
-        double const posError = sqrt(((double)ey * ey + (double)ez * ez) + (double)ex * ex);
+        const Vector& tracked = m_PositionDRV.GetTrackedPosition();
+        const float ex = position.x - tracked.x;
+        const float ey = position.y - tracked.y;
+        const float ez = position.z - tracked.z;
+        const double posError = sqrt(((double)ey * ey + (double)ez * ez) + (double)ex * ex);
         if (posError > s_RemoteSyncPositionTolerance * blendScale)
             forceSync = true;
     }
 
     if (!forceSync)
     {
-        Matrix const basis = QuaternionToMatrix(orientation);
+        const Matrix basis = QuaternionToMatrix(orientation);
 
-        double const axisThreshold = s_RemoteSyncOrientTolerance * blendScale;
+        const double axisThreshold = s_RemoteSyncOrientTolerance * blendScale;
 
-        Vector const& axisXTracked = m_OrientAxisXDRV.GetTrackedPosition();
-        float const xx = basis.e[0][0] - axisXTracked.x;
-        float const xy = basis.e[1][0] - axisXTracked.y;
-        float const xz = basis.e[2][0] - axisXTracked.z;
-        double const axisXError = sqrt(((double)xy * xy + (double)xz * xz) + (double)xx * xx);
+        const Vector& axisXTracked = m_OrientAxisXDRV.GetTrackedPosition();
+        const float xx = basis.e[0][0] - axisXTracked.x;
+        const float xy = basis.e[1][0] - axisXTracked.y;
+        const float xz = basis.e[2][0] - axisXTracked.z;
+        const double axisXError = sqrt(((double)xy * xy + (double)xz * xz) + (double)xx * xx);
         if (axisXError > axisThreshold)
         {
             forceSync = true;
         }
         else
         {
-            Vector const& axisYTracked = m_OrientAxisYDRV.GetTrackedPosition();
-            float const yx = basis.e[0][1] - axisYTracked.x;
-            double const yy = (double)basis.e[1][1] - axisYTracked.y;
-            double const yz = (double)basis.e[2][1] - axisYTracked.z;
-            double const axisYError = sqrt((yz * yz + yy * yy) + (double)yx * yx);
+            const Vector& axisYTracked = m_OrientAxisYDRV.GetTrackedPosition();
+            const float yx = basis.e[0][1] - axisYTracked.x;
+            const double yy = (double)basis.e[1][1] - axisYTracked.y;
+            const double yz = (double)basis.e[2][1] - axisYTracked.z;
+            const double axisYError = sqrt((yz * yz + yy * yy) + (double)yx * yx);
             if (axisYError > axisThreshold)
                 forceSync = true;
         }

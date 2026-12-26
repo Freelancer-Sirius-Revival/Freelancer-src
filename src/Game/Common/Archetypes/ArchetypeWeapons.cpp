@@ -32,7 +32,7 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        unsigned LookupHPType(char const* name)
+        unsigned LookupHPType(const char* name)
         {
             unsigned value = HP_TYPE_GUN;
             if (TryLookupHPType(name, &value))
@@ -116,10 +116,10 @@ namespace Archetype
     }
 
     // DamagePerFire and UseAnimation stay.
-    void CLauncherArchetype::Redefine(CRootArchetype const& other)
+    void CLauncherArchetype::Redefine(const CRootArchetype& other)
     {
         CAttachedEquipmentArchetype::Redefine(other);
-        CLauncherArchetype const* donor = static_cast<CLauncherArchetype const*>(&other);
+        const CLauncherArchetype* donor = static_cast<const CLauncherArchetype*>(&other);
         PowerUsage = donor->PowerUsage;
         MuzzleVelocity = donor->MuzzleVelocity;
         ProjectileArchetype.ID = donor->ProjectileArchetype.ID;
@@ -176,7 +176,7 @@ namespace Archetype
         if (reader.IsValue("gun_azimuth"))
         {
             AzimuthMin = reader.GetValueFloat(0);
-            double const maxRaw = reader.ValueNum(1);
+            const double maxRaw = reader.ValueNum(1);
             AzimuthMax = (float)maxRaw;
             double delta = maxRaw - AzimuthMin;
             if (delta >= 0.0 && delta <= MAX_GUN_SPAN_DEGREES && delta >= MIN_GUN_SPAN_DEGREES)
@@ -187,7 +187,7 @@ namespace Archetype
         if (reader.IsValue("gun_elevation"))
         {
             ElevationMin = reader.GetValueFloat(0);
-            double const maxRaw = reader.ValueNum(1);
+            const double maxRaw = reader.ValueNum(1);
             ElevationMax = (float)maxRaw;
             double delta = maxRaw - ElevationMin;
             if (delta >= 0.0 && delta <= MAX_GUN_SPAN_DEGREES && delta >= MIN_GUN_SPAN_DEGREES)
@@ -210,10 +210,10 @@ namespace Archetype
     }
 
     // CachedMunitionRange stays.
-    void CGunArchetype::Redefine(CRootArchetype const& other)
+    void CGunArchetype::Redefine(const CRootArchetype& other)
     {
         CLauncherArchetype::Redefine(other);
-        CGunArchetype const* donor = static_cast<CGunArchetype const*>(&other);
+        const CGunArchetype* donor = static_cast<const CGunArchetype*>(&other);
         DispersionAngle = donor->DispersionAngle;
         TurnRate = donor->TurnRate;
     }
@@ -251,7 +251,7 @@ namespace Archetype
     HPAttachmentType CGunArchetype::GetHPTypeByIndex(int index) const
     {
         // For a gun without hp_gun_type.
-        static HPAttachmentType const EMPTY_GUN_HP_TYPES[DEFAULT_GUN_HP_COUNT + 1] = {
+        static const HPAttachmentType EMPTY_GUN_HP_TYPES[DEFAULT_GUN_HP_COUNT + 1] = {
             HP_TYPE_GUN,            HP_TYPE_GUN_SPECIAL1,    HP_TYPE_GUN_SPECIAL2,    HP_TYPE_GUN_SPECIAL3,
             HP_TYPE_GUN_SPECIAL4,    HP_TYPE_GUN_SPECIAL5,    HP_TYPE_GUN_SPECIAL6,    HP_TYPE_GUN_SPECIAL7,
             HP_TYPE_GUN_SPECIAL8,    HP_TYPE_GUN_SPECIAL9,    HP_TYPE_GUN_SPECIAL10,   HP_TYPE_TURRET_SPECIAL1,
@@ -314,10 +314,10 @@ namespace Archetype
     }
 
     // Retail: 0x062f6d20
-    void CCounterMeasureDropperArchetype::Redefine(CRootArchetype const& other)
+    void CCounterMeasureDropperArchetype::Redefine(const CRootArchetype& other)
     {
         CLauncherArchetype::Redefine(other);
-        CCounterMeasureDropperArchetype const* donor = static_cast<CCounterMeasureDropperArchetype const*>(&other);
+        const CCounterMeasureDropperArchetype* donor = static_cast<const CCounterMeasureDropperArchetype*>(&other);
         AIRangeSq = donor->AIRangeSq;
     }
 
@@ -375,10 +375,10 @@ namespace Archetype
     }
 
     // LootAppearance stays.
-    void CProjectileArchetype::Redefine(CRootArchetype const& other)
+    void CProjectileArchetype::Redefine(const CRootArchetype& other)
     {
         CEquipmentArchetype::Redefine(other);
-        CProjectileArchetype const* donor = static_cast<CProjectileArchetype const*>(&other);
+        const CProjectileArchetype* donor = static_cast<const CProjectileArchetype*>(&other);
         Lifetime = donor->Lifetime;
         OwnerSafeTime = donor->OwnerSafeTime;
         RequiresAmmo = donor->RequiresAmmo;
@@ -441,7 +441,7 @@ namespace Archetype
 
         if (reader.IsValue("seeker"))
         {
-            char const* kind = reader.GetValueString();
+            const char* kind = reader.GetValueString();
             if (CallDacomStricmp("dumb", kind) == 0)
                 Seeker = SEEKER_DUMB;
             else if (CallDacomStricmp("lock", kind) == 0)
@@ -552,10 +552,10 @@ namespace Archetype
     }
 
     // Seeker and DetonationDistSq stay.
-    void CMunitionArchetype::Redefine(CRootArchetype const& other)
+    void CMunitionArchetype::Redefine(const CRootArchetype& other)
     {
         CProjectileArchetype::Redefine(other);
-        CMunitionArchetype const* donor = static_cast<CMunitionArchetype const*>(&other);
+        const CMunitionArchetype* donor = static_cast<const CMunitionArchetype*>(&other);
         HullDamage = donor->HullDamage;
         EnergyDamage = donor->EnergyDamage;
         WeaponType.ID = donor->WeaponType.ID;
@@ -628,10 +628,10 @@ namespace Archetype
         return false;
     }
 
-    void CMineArchetype::Redefine(CRootArchetype const& other)
+    void CMineArchetype::Redefine(const CRootArchetype& other)
     {
         CProjectileArchetype::Redefine(other);
-        CMineArchetype const* donor = static_cast<CMineArchetype const*>(&other);
+        const CMineArchetype* donor = static_cast<const CMineArchetype*>(&other);
         LinearDrag = donor->LinearDrag;
         DetonationDist = donor->DetonationDist;
         SeekDist = donor->SeekDist;
@@ -685,10 +685,10 @@ namespace Archetype
         return false;
     }
 
-    void CCounterMeasureArchetype::Redefine(CRootArchetype const& other)
+    void CCounterMeasureArchetype::Redefine(const CRootArchetype& other)
     {
         CProjectileArchetype::Redefine(other);
-        CCounterMeasureArchetype const* donor = static_cast<CCounterMeasureArchetype const*>(&other);
+        const CCounterMeasureArchetype* donor = static_cast<const CCounterMeasureArchetype*>(&other);
         LinearDrag = donor->LinearDrag;
         Range = donor->Range;
         DiversionPctg = donor->DiversionPctg;
@@ -723,7 +723,7 @@ namespace Archetype
             return CachedMunitionRange;
         }
 
-        CMunitionArchetype const* muni = static_cast<CMunitionArchetype*>(found);
+        const CMunitionArchetype* muni = static_cast<CMunitionArchetype*>(found);
         if (muni->Motor.IsEmpty())
         {
             CachedMunitionRange = muni->Lifetime * MuzzleVelocity;
@@ -731,7 +731,7 @@ namespace Archetype
             return CachedMunitionRange;
         }
 
-        MotorData const* motor = g_MotorDB.Get(muni->Motor.ID);
+        const MotorData* motor = g_MotorDB.Get(muni->Motor.ID);
         if (motor == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -742,13 +742,13 @@ namespace Archetype
         }
 
         // The sum is rounded to float once, at the end.
-        double const mv = MuzzleVelocity;
-        double const burnTime = motor->Lifetime;
-        double const accel = motor->Accel;
+        const double mv = MuzzleVelocity;
+        const double burnTime = motor->Lifetime;
+        const double accel = motor->Accel;
         double sum = motor->Delay * mv;
         sum = sum + burnTime * burnTime * accel * 0.5;
         sum = sum + mv * burnTime;
-        double const postBurn = (muni->Lifetime - burnTime) * (burnTime * accel + mv);
+        const double postBurn = (muni->Lifetime - burnTime) * (burnTime * accel + mv);
         CachedMunitionRange = (float)(postBurn + sum);
         RangeCached = true;
         return CachedMunitionRange;

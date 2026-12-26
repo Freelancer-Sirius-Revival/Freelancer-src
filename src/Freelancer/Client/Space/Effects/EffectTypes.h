@@ -75,7 +75,7 @@ constexpr int EFFECT_LOD_TABLE_ROWS = 8;
 
 struct EffectTypeInfo
 {
-    char const* Nickname;
+    const char* Nickname;
     float Priority;
     float GenericPriority;
     EffectLODType LODType;    // lod_type
@@ -100,7 +100,7 @@ struct EffectLODSizes
 
     // False when the effect is too small on the screen to be drawn. outBlend: 0 at MinLODScreenSize
     // to 1 at MaxLODScreenSize.
-    bool RowBlend(ICamera const* cam, float distance, float radius, float* outBlend) const;
+    bool RowBlend(const ICamera* cam, float distance, float radius, float* outBlend) const;
 };
 
 extern EffectTypeInfo g_EffectTypeTable[EFFECT_TYPE_COUNT];
@@ -111,7 +111,7 @@ extern float g_EffectDistanceScale;
 extern EffectLODSizes g_EffectLODTable[EFFECT_LOD_TABLE_ROWS];
 
 // EFFECT_TYPE_COUNT for an unknown name.
-int EffectTypeIndexFromName(char const* nickname);
+int EffectTypeIndexFromName(const char* nickname);
 
 // index must be valid.
 EffectTypeInfo* EffectTypeInfoByIndex(int index);
@@ -126,4 +126,4 @@ bool LoadEffectTypeSection(class INIReader* reader);
 bool LoadEffectLODSection(class INIReader* reader);
 
 // EffectLODSizes::RowBlend for the type. Always true with 1 for a type without lod_type.
-bool EffectTypeLODBlend(int typeIndex, ICamera const* cam, float distance, float* outBlend);
+bool EffectTypeLODBlend(int typeIndex, const ICamera* cam, float distance, float* outBlend);

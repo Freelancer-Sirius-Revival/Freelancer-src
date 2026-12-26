@@ -55,14 +55,14 @@ namespace CmnPhySys
 {
     // Moves the parts of object to where their joints put them.
     // Retail: 0x062883c0
-    void PhySys_UpdateJointedChildren(long instance, CObject const* object)
+    void PhySys_UpdateJointedChildren(long instance, const CObject* object)
     {
         if (instance == INVALID_INSTANCE_INDEX)
             return;
 
         IEngine* const engine = DALib::g_Engine;
 
-        Transform const* const parentTransform =
+        const Transform* const parentTransform =
             engine->GetInstanceTransform(instance);
 
         for (long child = NextChildInstance(instance); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(instance, child))
@@ -72,13 +72,13 @@ namespace CmnPhySys
 
             // Other joints leave the part at the pose of its parent.
             Transform local = *parentTransform;
-            EngineJointBlock const* const joint = engine->GetInstanceRelative(child);
-            Matrix const parentRotation = local.rotation;
+            const EngineJointBlock* const joint = engine->GetInstanceRelative(child);
+            const Matrix parentRotation = local.rotation;
 
             if (joint->Type == JOINT_TYPE_FIX)
             {
                 local.rotation = MultiplyMatrices(local.rotation, joint->Orient);
-                Vector const offset = RotateVector(parentRotation, joint->ChildPos);
+                const Vector offset = RotateVector(parentRotation, joint->ChildPos);
                 local.translation += offset;
             }
             else if (joint->Type == JOINT_TYPE_PRIS)
@@ -88,12 +88,12 @@ namespace CmnPhySys
                 engine->GetJointParams(child, 0, &parameter);
 
                 local.rotation = MultiplyMatrices(local.rotation, joint->Orient);
-                Vector const childOffset = RotateVector(local.rotation, joint->ChildPos);
+                const Vector childOffset = RotateVector(local.rotation, joint->ChildPos);
 
                 Vector scaled = joint->Axis * parameter;
                 Vector slid = joint->ParentPos + scaled;
 
-                Vector const parentOffset = RotateVector(parentRotation, slid);
+                const Vector parentOffset = RotateVector(parentRotation, slid);
                 Vector delta = parentOffset - childOffset;
                 local.translation += delta;
             }
@@ -103,12 +103,12 @@ namespace CmnPhySys
                 float angle;
                 engine->GetJointParams(child, 0, &angle);
 
-                float const halfAngle = angle * 0.5f;
-                float const sinHalf = X87SinF(halfAngle);
-                double const axisLength = sqrt((double)joint->Axis.x * joint->Axis.x +
+                const float halfAngle = angle * 0.5f;
+                const float sinHalf = X87SinF(halfAngle);
+                const double axisLength = sqrt((double)joint->Axis.x * joint->Axis.x +
                                                (double)joint->Axis.y * joint->Axis.y +
                                                (double)joint->Axis.z * joint->Axis.z);
-                float const axisScale = (float)((double)sinHalf / axisLength);
+                const float axisScale = (float)((double)sinHalf / axisLength);
 
                 Quaternion rotation;
                 rotation.w = X87CosF(halfAngle);
@@ -116,12 +116,12 @@ namespace CmnPhySys
                 rotation.y = joint->Axis.y * axisScale;
                 rotation.z = joint->Axis.z * axisScale;
 
-                Matrix const jointRotation = QuaternionToMatrix(rotation);
+                const Matrix jointRotation = QuaternionToMatrix(rotation);
                 local.rotation = MultiplyMatrices(local.rotation,
                                                   MultiplyMatrices(jointRotation, joint->Orient));
 
-                Vector const childOffset = RotateVector(local.rotation, joint->ChildPos);
-                Vector const parentOffset = RotateVector(parentRotation, joint->ParentPos);
+                const Vector childOffset = RotateVector(local.rotation, joint->ChildPos);
+                const Vector parentOffset = RotateVector(parentRotation, joint->ParentPos);
                 Vector delta = parentOffset - childOffset;
                 local.translation += delta;
             }
@@ -140,7 +140,7 @@ namespace CmnPhySys
 }
 
 // Retail: 0x062802d0
-PhyArch::Part const* __cdecl PhyArch::GetDefaultPart()
+const PhyArch::Part* __cdecl PhyArch::GetDefaultPart()
 {
     if (s_DefaultPartStorage.Surface == nullptr)
     {

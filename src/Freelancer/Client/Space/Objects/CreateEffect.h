@@ -13,4 +13,4 @@ class Transform;
 // stays in the effect list of go, which keeps the address of arch although arch is a local
 // variable of the caller.
 void CreateEffectOnGameobj(CClientGameobj* go, EffectArch* arch, long engineIndex,
-                           Transform const* pose);
+                           const Transform* pose);

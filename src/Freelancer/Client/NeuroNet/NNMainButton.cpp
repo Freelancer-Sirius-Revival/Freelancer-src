@@ -64,13 +64,13 @@ namespace
     struct NNPanel
     {
         unsigned Command;               // also the id of the panel
-        char const* WindowName;
-        char const* ButtonName;
-        char const* RootName;
-        char const* IconMesh;
+        const char* WindowName;
+        const char* ButtonName;
+        const char* RootName;
+        const char* IconMesh;
         float IconX;
         int ToolTipIDs;
-        char const* BackgroundMesh;
+        const char* BackgroundMesh;
         Vector BackgroundPosition;
         float BackgroundScale;          // when the background starts to grow
         Vector OpenTarget;              // where the icon slides to
@@ -81,7 +81,7 @@ namespace
     constexpr char CHARACTER_BACKGROUND_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
 
     // By NNPanelIndex.
-    NNPanel const PANELS[NN_PANEL_COUNT] = {
+    const NNPanel PANELS[NN_PANEL_COUNT] = {
         {USER_NAV_MAP, "NeuroNetNavMap", "NNNavmapButton", "NNNavmapButtonRoot",
          "interface\\NeuroNet\\icons\\NN_Map.3db", 0.45600003f, IDS_TIP_NAV_MAP_MISSION_LOG,
          "Interface\\NeuroNet\\NavMap\\NewNavMap\\navmap_background.cmp", {0.0f, 0.07f, -1.47f}, 0.08f,
@@ -156,9 +156,9 @@ CNNMainButton::~CNNMainButton()
 // button is hidden until it slides out to open the panel.
 void CNNMainButton::CreatePanelButtons(NNPanelIndex slot)
 {
-    NNPanel const& panel = PANELS[slot];
-    Vector const position = {panel.IconX, 0.459f, -1.25f};
-    Vector const halfExtents = {0.018f, 0.018f, 0.0f};
+    const NNPanel& panel = PANELS[slot];
+    const Vector position = {panel.IconX, 0.459f, -1.25f};
+    const Vector halfExtents = {0.018f, 0.018f, 0.0f};
 
     CWinControl* const button =
         CreateButtonControl(BUTTON_FLAGS_NONE, panel.ButtonName, panel.IconMesh, nullptr,
@@ -179,11 +179,11 @@ void CNNMainButton::CreatePanelButtons(NNPanelIndex slot)
 // Retail: 0x0045b8f0
 bool CNNMainButton::Create(CWin3D* newParent, void* data)
 {
-    Vector const halfExtents = {0.0f, 0.0f, 0.0f};
-    Vector const startYpr = {0.0f, 0.0f, 0.0f};
+    const Vector halfExtents = {0.0f, 0.0f, 0.0f};
+    const Vector startYpr = {0.0f, 0.0f, 0.0f};
     if (SinglePlayer())
     {
-        Vector const position = {0.403f, 0.366f,
+        const Vector position = {0.403f, 0.366f,
                                  -1.0f};
         CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
                             "NNBackground", "Interface\\HUD\\HUD_nnbox5.cmp",
@@ -191,7 +191,7 @@ bool CNNMainButton::Create(CWin3D* newParent, void* data)
     }
     else
     {
-        Vector const position = {0.362f, 0.366f,
+        const Vector position = {0.362f, 0.366f,
                                  -1.0f};
         CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
                             "NNBackground", "Interface\\HUD\\HUD_nnbox7.cmp",
@@ -207,10 +207,10 @@ bool CNNMainButton::Create(CWin3D* newParent, void* data)
             CreatePanelButtons((NNPanelIndex)slot);
     }
 
-    unsigned const events[] = {USER_NAV_MAP, USER_INVENTORY, USER_STORY_STAR, USER_PLAYER_STATS, USER_HELP,
+    const unsigned events[] = {USER_NAV_MAP, USER_INVENTORY, USER_STORY_STAR, USER_PLAYER_STATS, USER_HELP,
                                   USER_CHAT_WINDOW, USER_GROUP_WINDOW, USER_DISPLAY_LAST_OBJECTIVE,
                                   USER_INVENTORY_CLOSE};
-    for (unsigned const event : events)
+    for (const unsigned event : events)
         RegisterEvent(event);
 
     return CWin3D::Create(newParent, data);
@@ -405,7 +405,7 @@ void CNNMainButton::OnMoveFinished()
 
     if (m_OpenButton != nullptr)
     {
-        float const scale =
+        const float scale =
             m_InfoCardLayout ? INFO_CARD_PANEL_SCALE : PANELS[NNPanelSlot(m_OpenPanelID)].BackgroundScale;
         MakeScaledBackground(scale);
         CButtonScaler::Start(s_BarAnimationSeconds);
@@ -432,7 +432,7 @@ void CNNMainButton::OnScaleFinished()
         {
             CButtonMover::Start(s_BarAnimationSeconds);
         }
-        Vector const zero = {0.0f, 0.0f, 0.0f};
+        const Vector zero = {0.0f, 0.0f, 0.0f};
         m_ClosingButton->SetPosition(&zero);
         CButtonMover::AddButton(m_ClosingButton, &m_ClosingStart, &m_ClosingButton->GetHomeOffset());
         m_ClosingButton->SetToolTipIDs(m_ClosingToolTipIDs);
@@ -459,8 +459,8 @@ void CNNMainButton::OnScaleFinished()
         return;
     }
 
-    NNPanelIndex const slot = NNPanelSlot(m_OpenPanelID);
-    char const* const name = PANELS[slot].WindowName;
+    const NNPanelIndex slot = NNPanelSlot(m_OpenPanelID);
+    const char* const name = PANELS[slot].WindowName;
     CWin3D* window = Win3DFindByName(name);
     if (window == nullptr)
     {
@@ -486,7 +486,7 @@ void CNNMainButton::OnScaleFinished()
 }
 
 // Retail: 0x0045c7a0
-void CNNMainButton::SetPanelOrigin(int panelID, Vector const* origin)
+void CNNMainButton::SetPanelOrigin(int panelID, const Vector* origin)
 {
     m_PanelOrigin[NNPanelSlot(panelID)] = *origin;
 }
@@ -535,7 +535,7 @@ void CNNMainButton::OpenPanel(CWinControl* button, int panelID)
     PlayOrRewindUISoundSlot(UI_SOUND_MOTION_SWISH);
     button->ShowAndActivate();
     CButtonMover::Start(s_BarAnimationSeconds);
-    Vector const target =
+    const Vector target =
         m_InfoCardLayout ? INFO_CARD_OPEN_TARGET : PANELS[NNPanelSlot(panelID)].OpenTarget;
     CButtonMover::AddButton(button, &button->GetHomeOffset(), &target);
     m_OpenButton = button;
@@ -568,7 +568,7 @@ void CNNMainButton::ClosePanel()
     PlayOrRewindUISoundSlot(UI_SOUND_MOTION_SWISH);
     m_ClosingButton = m_OpenButton;
     m_ClosingToolTipIDs = m_SavedToolTipIDs;
-    NNPanel const& panel = PANELS[NNPanelSlot(m_OpenPanelID)];
+    const NNPanel& panel = PANELS[NNPanelSlot(m_OpenPanelID)];
     m_ClosingStart = m_InfoCardLayout ? INFO_CARD_OPEN_TARGET : panel.OpenTarget;
 
     CWin3D* const window = Win3DFindByName(panel.WindowName);
@@ -579,7 +579,7 @@ void CNNMainButton::ClosePanel()
 
     MakeScaledBackground(1.0f);
     CButtonScaler::Start(s_BarAnimationSeconds);
-    float const scale = m_InfoCardLayout ? INFO_CARD_PANEL_SCALE : panel.BackgroundScale;
+    const float scale = m_InfoCardLayout ? INFO_CARD_PANEL_SCALE : panel.BackgroundScale;
     CButtonScaler::AddButton(m_ScaledBackground, 1.0f, scale);
 
     m_OpenButton = nullptr;
@@ -591,11 +591,11 @@ void CNNMainButton::MakeScaledBackground(float scale)
 {
     FreeScaledBackground();
 
-    Vector const halfExtents = {0.0f, 0.0f, 0.0f};
-    Vector const startYpr = {0.0f, 0.0f, 0.0f};
+    const Vector halfExtents = {0.0f, 0.0f, 0.0f};
+    const Vector startYpr = {0.0f, 0.0f, 0.0f};
     if (m_InfoCardLayout)
     {
-        Vector const position = {0.0f, -0.086f, -1.288f};
+        const Vector position = {0.0f, -0.086f, -1.288f};
         m_ScaledBackground = CreateStaticControl(
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "ScaledBackground",
             "Interface\\NeuroNet\\Inventory\\INV_biginforcard_center.cmp", &position, nullptr,
@@ -603,7 +603,7 @@ void CNNMainButton::MakeScaledBackground(float scale)
     }
     else
     {
-        NNPanel const& panel = PANELS[NNPanelSlot(m_OpenPanelID)];
+        const NNPanel& panel = PANELS[NNPanelSlot(m_OpenPanelID)];
         m_ScaledBackground = CreateStaticControl(
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "ScaledBackground",
             panel.BackgroundMesh, &panel.BackgroundPosition, nullptr, &halfExtents, &startYpr);
@@ -635,7 +635,7 @@ void CNNMainButton::SetGroupButtonAlert(bool alert)
 // Retail: 0x0045da50
 void CNNMainButton::SetGroupButtonMesh(GroupButtonMesh mode)
 {
-    char const* path = nullptr;
+    const char* path = nullptr;
     switch (mode)
     {
     case GROUP_BUTTON_MESH_REQUEST:
@@ -711,7 +711,7 @@ void CNNMainButton::UpdateRootHighlights()
         {
             continue;
         }
-        bool const lit = m_Buttons[index] == m_OpenButton || m_Buttons[index] == m_ClosingButton;
+        const bool lit = m_Buttons[index] == m_OpenButton || m_Buttons[index] == m_ClosingButton;
         root->SetLit(lit);
     }
 }

@@ -55,7 +55,7 @@ extern GFCameraPool g_GFCameraPool;
 
 struct CThornCamera : CThornComponent
 {
-    CThornCamera(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
+    CThornCamera(const Csys& scriptFrame, GFScript* owner, const ThornEntitySnap* desc);
 
     // Takes a slot of the pool.
     void Register(CRoomCamera* camera, int priority, bool canBeActive);
@@ -85,8 +85,8 @@ private:
 struct CThornCameraReference : CThornReference
 {
     // The caller sets the target.
-    CThornCameraReference(Csys const& scriptFrame, GFScript* owner,
-                          ThornEntitySnap const* desc);
+    CThornCameraReference(const Csys& scriptFrame, GFScript* owner,
+                          const ThornEntitySnap* desc);
 
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;

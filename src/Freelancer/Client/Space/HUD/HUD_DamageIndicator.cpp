@@ -33,7 +33,7 @@ namespace
 {
     CHUD_DamageIndicator* s_HUDDamageIndicator = nullptr;
 
-    char const DAMAGE_BOTTOM_MESH[] = "interface\\hud\\HUD_damagebottom.3db";
+    const char DAMAGE_BOTTOM_MESH[] = "interface\\hud\\HUD_damagebottom.3db";
 
     float s_FlashSeconds = 0.7f;
     float s_MaxAlpha = 0.8f;
@@ -52,9 +52,9 @@ namespace
 
     DecompExtended::Registration s_DamageIndicatorKeysRegistration(DAMAGE_INDICATOR_KEYS);
 
-    float const FLASH_AHEAD = 0.35f;
-    float const FLASH_MAX = 1.0f;
-    float const QUADRANT_TURN = PI_FLOAT / 8.0f;
+    const float FLASH_AHEAD = 0.35f;
+    const float FLASH_MAX = 1.0f;
+    const float QUADRANT_TURN = PI_FLOAT / 8.0f;
 
     void AddFlash(float& flash, float amount)
     {
@@ -84,7 +84,7 @@ namespace
         return true;
     }
 
-    void DrawPart(HUDDamageIndicatorPart& part, ColorRGBA8 const& colour)
+    void DrawPart(HUDDamageIndicatorPart& part, const ColorRGBA8& colour)
     {
         part.Holder.SetColor(colour);
         DALib::g_Renderer->RenderInstance(Win3DGetCamera(), part.Holder.EngineInstance, 1.0f, 0, nullptr,
@@ -105,7 +105,7 @@ CHUD_DamageIndicator* GetHUDDamageIndicator()
 }
 
 // Retail: 0x004d72a0
-HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
+HUDDamageIndicatorPart::HUDDamageIndicatorPart(const char* path, float degrees)
     : Flash(0.0f)
 {
     Holder.LoadFromPath(path, 0, true);
@@ -172,7 +172,7 @@ void CHUD_DamageIndicator::Update()
     {
         SetHiddenWithChildren(true);
     }
-    double const frameTime = GetClientFrameTimeCapped();
+    const double frameTime = GetClientFrameTimeCapped();
     FadeFlash(m_PartDeg0.Flash, frameTime);
     FadeFlash(m_PartDeg180.Flash, frameTime);
     FadeFlash(m_PartDegMinus90.Flash, frameTime);
@@ -187,7 +187,7 @@ void CHUD_DamageIndicator::UpdateInactive()
     {
         SetHiddenWithChildren(false);
     }
-    double const frameTime = GetClientFrameTimeCapped();
+    const double frameTime = GetClientFrameTimeCapped();
     FadeFlash(m_PartDeg0.Flash, frameTime);
     FadeFlash(m_PartDeg180.Flash, frameTime);
     FadeFlash(m_PartDegMinus90.Flash, frameTime);
@@ -224,9 +224,9 @@ void CHUD_DamageIndicator::Draw()
 
 // Flashes one arrow for the direction from the ship to worldPos.
 // Retail: 0x004d6d40
-void CHUD_DamageIndicator::FlashFromPosition(Vector const* worldPos)
+void CHUD_DamageIndicator::FlashFromPosition(const Vector* worldPos)
 {
-    IObjRW const* const player = GetPlayerObjRW();
+    const IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
     {
         return;
@@ -234,9 +234,9 @@ void CHUD_DamageIndicator::FlashFromPosition(Vector const* worldPos)
     FlashQuadrant(InverseTransformPoint(player->GetTransform(), *worldPos));
 }
 
-void CHUD_DamageIndicator::FlashQuadrant(Vector const& local)
+void CHUD_DamageIndicator::FlashQuadrant(const Vector& local)
 {
-    Vector const turned = InverseRotateVector(RotationZ(QUADRANT_TURN), local);
+    const Vector turned = InverseRotateVector(RotationZ(QUADRANT_TURN), local);
     if (turned.y > 0.0f)
         AddFlash(turned.x > 0.0f ? m_PartDeg180.Flash : m_PartDegMinus90.Flash, s_FlashSeconds);
     else
@@ -245,15 +245,15 @@ void CHUD_DamageIndicator::FlashQuadrant(Vector const& local)
 
 // The source of the hit lies somewhere back along the direction.
 // Retail: 0x004d6cd0
-void CHUD_DamageIndicator::FlashAlongRay(Vector const* origin, Vector const* direction)
+void CHUD_DamageIndicator::FlashAlongRay(const Vector* origin, const Vector* direction)
 {
-    float const BACKTRACK = -1000.0f;
-    Vector const point = *origin + *direction * BACKTRACK;
+    const float BACKTRACK = -1000.0f;
+    const Vector point = *origin + *direction * BACKTRACK;
     FlashTowards(&point);
 }
 
 // Retail: 0x004d6f00
-void CHUD_DamageIndicator::FlashTowardsPoint(Vector const* point, float /*radius*/)
+void CHUD_DamageIndicator::FlashTowardsPoint(const Vector* point, float /*radius*/)
 {
     FlashTowards(point);
 }
@@ -261,9 +261,9 @@ void CHUD_DamageIndicator::FlashTowardsPoint(Vector const* point, float /*radius
 // A hit from the front flashes all four arrows a little and one more strongly. A hit from behind
 // flashes none.
 // Retail: 0x004d6f10
-void CHUD_DamageIndicator::FlashTowards(Vector const* point)
+void CHUD_DamageIndicator::FlashTowards(const Vector* point)
 {
-    IObjRW const* const player = GetPlayerObjRW();
+    const IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
     {
         return;
@@ -271,18 +271,18 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
     float radius = 0.0f;
     Vector center;
     player->GetPhysicalRadius(radius, center);
-    Transform const& shipXform = player->GetTransform();
+    const Transform& shipXform = player->GetTransform();
 
     // The view point is one radius behind the center of the ship.
     Transform frame;
     frame.rotation = shipXform.rotation;
     frame.translation = center + RotateVector(shipXform.rotation, {0.0f, 0.0f, -radius});
 
-    Vector const local = InverseTransformPoint(frame, *point);
+    const Vector local = InverseTransformPoint(frame, *point);
 
-    float const absX = fabsf(local.x);
-    float const absY = fabsf(local.y);
-    float const absZ = fabsf(local.z);
+    const float absX = fabsf(local.x);
+    const float absY = fabsf(local.y);
+    const float absZ = fabsf(local.z);
     if (absZ > absX && absZ > absY)
     {
         if (local.z < 0.0f)

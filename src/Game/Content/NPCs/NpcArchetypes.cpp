@@ -85,7 +85,7 @@ void __cdecl LoadNpcShipArchs(INIReader* reader, NpcShipArchMap* map)
             }
             else if (reader->IsValue("level"))
             {
-                char const* text = reader->GetValueString(0);
+                const char* text = reader->GetValueString(0);
                 while ((*text < '0' || *text > '9') && *text != '\0')
                     ++text;
                 arch.Level = MsvcrtAtoi(text);
@@ -241,7 +241,7 @@ bool __cdecl LoadNpcCharacterDesc(IDString* outNickname, NpcCharacterDesc* desc,
 // Helpers local to this file.
 namespace
 {
-    int NameValue(FmtStr::Val const* node)
+    int NameValue(const FmtStr::Val* node)
     {
         return (int)node->Value;
     }
@@ -250,7 +250,7 @@ namespace
 // The ids that BuildNpcName has reserved. An escort has only a last name, 1 stands for the first
 // one.
 // Retail: 0x06f322a0
-bool __cdecl GetSecondNameValues(FmtStr const* /*first*/, FmtStr const* second,
+bool __cdecl GetSecondNameValues(const FmtStr* /*first*/, const FmtStr* second,
                                  int* outFirst, int* outLast)
 {
     *outLast = 1;
@@ -261,14 +261,14 @@ bool __cdecl GetSecondNameValues(FmtStr const* /*first*/, FmtStr const* second,
     case NPC_NAME_LEADER:
     case NPC_NAME_RANKED_PILOT:
     {
-        FmtStr::Val const* node = second->GetHead()->Next;
+        const FmtStr::Val* node = second->GetHead()->Next;
         *outFirst = NameValue(node);
         *outLast = NameValue(node->Next);
         return true;
     }
     case NPC_NAME_PILOT:
     {
-        FmtStr::Val const* node = second->GetHead();
+        const FmtStr::Val* node = second->GetHead();
         *outFirst = NameValue(node);
         *outLast = NameValue(node->Next);
         return true;
@@ -283,7 +283,7 @@ bool __cdecl GetSecondNameValues(FmtStr const* /*first*/, FmtStr const* second,
 
 // The name of a large ship.
 // Retail: 0x06f32320
-bool __cdecl GetSecondNameThirdValue(FmtStr const* /*first*/, FmtStr const* second, int* out)
+bool __cdecl GetSecondNameThirdValue(const FmtStr* /*first*/, const FmtStr* second, int* out)
 {
     *out = 1;
     if (second->GetMadLibID() != NPC_NAME_LONE_LARGE_SHIP && second->GetMadLibID() != NPC_NAME_LARGE_SHIP)
@@ -294,7 +294,7 @@ bool __cdecl GetSecondNameThirdValue(FmtStr const* /*first*/, FmtStr const* seco
 
 // The formation designation. A named leader has no name word before it.
 // Retail: 0x06f32350
-bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* /*second*/, int* out)
+bool __cdecl GetFirstNameValue(const FmtStr* first, const FmtStr* /*second*/, int* out)
 {
     *out = 1;
     switch (first->GetMadLibID())
@@ -316,7 +316,7 @@ bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* /*second*/, in
 
 // The number after the formation designation.
 // Retail: 0x06f323c0
-bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* /*second*/, int* out)
+bool __cdecl GetFirstNameLastValue(const FmtStr* first, const FmtStr* /*second*/, int* out)
 {
     *out = -1;
     switch (first->GetMadLibID())
@@ -338,7 +338,7 @@ bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* /*second*/
 
 // Always returns false, but calls rand.
 // Retail: 0x06f32420
-bool __cdecl RollNpcNameValue(FmtStr const* /*first*/, FmtStr const* /*second*/, int* out)
+bool __cdecl RollNpcNameValue(const FmtStr* /*first*/, const FmtStr* /*second*/, int* out)
 {
     *out = RandomIndex(5) + 1;
     return false;
@@ -392,7 +392,7 @@ bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
         }
         else if (reader->IsValue("voice"))
         {
-            char const* value = reader->GetValueString();
+            const char* value = reader->GetValueString();
             size_t length = 0;
             if (value != nullptr)
             {

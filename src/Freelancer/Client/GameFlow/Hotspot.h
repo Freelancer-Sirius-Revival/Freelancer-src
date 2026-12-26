@@ -31,7 +31,7 @@ public:
     virtual ~CHotspot();
 
     // Calls the function of the owner for the event.
-    void SendEvent(HotspotEvent event, int const* point);
+    void SendEvent(HotspotEvent event, const int* point);
 
     CRoomObject* Owner;
     unsigned long Cookie;   // passed to the owner
@@ -42,7 +42,7 @@ public:
 
 // point is x, y. When several enabled hotspots contain it, the one whose centre is nearest wins,
 // relative to its size. outHotspot is null when there is none.
-bool FindHotspotAt(int const* point, CHotspot** outHotspot);
+bool FindHotspotAt(const int* point, CHotspot** outHotspot);
 
 // Logs a warning for each hotspot that still exists. True when there is none.
 bool ReportLeakedHotspots();

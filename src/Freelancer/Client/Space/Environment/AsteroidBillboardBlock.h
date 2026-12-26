@@ -52,7 +52,7 @@ private:
     int m_Count = 100;                 // count
     Universe::IZone* m_ZoneRef = nullptr;
     float m_DensityScale = 1.0f;       // 0 to 1; hides rocks with a higher Phase
-    TexShape const* m_Shape = nullptr; // shape
+    const TexShape* m_Shape = nullptr; // shape
     float m_SizeMin = 500.0f;
     float m_SizeMax = 100.0f;
     float m_SphereFadeWidth = 700.0f;  // metres, the shell of the sphere in which the rocks fade
@@ -72,29 +72,29 @@ private:
 
 public:
     // From the ambient light and up to m_MaxLights directional lights near pos.
-    AsteroidBillboardColors ComputeLighting(Vector const& pos, Vector const& forward,
-                                            Vector const& right) const;
+    AsteroidBillboardColors ComputeLighting(const Vector& pos, const Vector& forward,
+                                            const Vector& right) const;
 
     void Draw(CSpaceCamera* camera, Exclusion::CAsteroidExclusionZoneMgr* excl, Exclusion::ExcludeObjectType excludeType);
     // The steps of Draw.
-    bool PlaceRock(AsteroidBillboardRock* rock, Vector const& farCenter, bool scatterAll,
+    bool PlaceRock(AsteroidBillboardRock* rock, const Vector& farCenter, bool scatterAll,
                    Exclusion::CAsteroidExclusionZoneMgr* excl, Exclusion::ExcludeObjectType excludeType,
                    float& distSq);
-    bool FadeRock(AsteroidBillboardRock* rock, Vector const& camPos, Vector const& forward, float distSq);
+    bool FadeRock(AsteroidBillboardRock* rock, const Vector& camPos, const Vector& forward, float distSq);
 
     // shapes: the shapes of the field.
     void ParseINI(INIReader& reader, ShapeDB* shapes);
     // For the current detail.
     void EnsureRocks();
     // False when the camera is too far from the zone to see a rock.
-    bool NearCamera(Vector const& camPos);
+    bool NearCamera(const Vector& camPos);
     // One triangle.
-    void EmitRock(AsteroidBillboardRock const& rock, Vector const& right, ColorRGB const& cornerColor,
-                  ColorRGB const& centerColor);
+    void EmitRock(const AsteroidBillboardRock& rock, const Vector& right, const ColorRGB& cornerColor,
+                  const ColorRGB& centerColor);
     // A rock at the farther depth is drawn fully, one before the nearer depth not at all.
     void SetFadePlanes(float a, float b);
     // From the colours of the field.
-    void ApplyTints(ColorRGB const* diffuse, ColorRGB const* ambient);
+    void ApplyTints(const ColorRGB* diffuse, const ColorRGB* ambient);
     // 0 to 1. Builds the rocks again.
     void SetQuality(float detail);
 };
@@ -102,4 +102,4 @@ public:
 // Turn up, the up axis the billboards of one block keep from frame to frame, square to the view
 // axis of the camera and return their right axis. A camera that looks along up sets both to its
 // own axes.
-Vector UpdateBillboardAxes(Vector& up, Matrix const& cameraOrientation);
+Vector UpdateBillboardAxes(Vector& up, const Matrix& cameraOrientation);

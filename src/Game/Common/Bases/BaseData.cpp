@@ -92,7 +92,7 @@ unsigned BaseData::GetStartLocation() const
 }
 
 // Retail: 0x06261dc0
-std::map<unsigned, MarketGoodInfo> const* BaseData::GetMarket() const
+const std::map<unsigned, MarketGoodInfo>* BaseData::GetMarket() const
 {
     return &Market;
 }
@@ -104,7 +104,7 @@ std::list<RoomData*>* BaseData::GetRoomDataList()
 }
 
 // Retail: 0x06261dd0
-std::list<RoomData*> const* BaseData::GetConstRoomDataList() const
+const std::list<RoomData*>* BaseData::GetConstRoomDataList() const
 {
     return &Rooms;
 }
@@ -121,7 +121,7 @@ void BaseData::SetMarketGood(unsigned goodID, int minInventory, int maxInventory
         return;
     }
 
-    CGoodInfo const* const good = GoodList::FindByID(goodID);
+    const CGoodInfo* const good = GoodList::FindByID(goodID);
     if (good == nullptr)
     {
         g_Fdump(FDUMP_ERROR,
@@ -213,7 +213,7 @@ void BaseData::ReadRoomBlock(INIReader* reader)
 }
 
 // Retail: 0x06265100
-void BaseData::ReadFromINI(char const* relPath, unsigned newBaseID)
+void BaseData::ReadFromINI(const char* relPath, unsigned newBaseID)
 {
     BaseID = newBaseID;
 
@@ -284,7 +284,7 @@ std::list<BaseData*>* BaseDataList::GetBaseDataList()
 }
 
 // Retail: 0x06261260
-std::list<BaseData*> const* BaseDataList::GetConstBaseDataList() const
+const std::list<BaseData*>* BaseDataList::GetConstBaseDataList() const
 {
     return &m_Bases;
 }
@@ -310,13 +310,13 @@ RoomData* BaseDataList::GetUnloadedRoomData(unsigned roomID) const
 // Retail: 0x06265780
 void BaseDataList::Load()
 {
-    Universe::IBase const* base = Universe::GetFirstBase();
+    const Universe::IBase* base = Universe::GetFirstBase();
     while (base != nullptr)
     {
         BaseData* data = new BaseData();
         m_Bases.push_back(data);
 
-        char const* file = base->GetFile();
+        const char* file = base->GetFile();
         if (file != nullptr && file[0] != '\0')
         {
             data->ReadFromINI(file, base->GetID());
@@ -332,10 +332,10 @@ void BaseDataList::Load()
 
     for (BaseData* data : m_Bases)
     {
-        m_ByID.insert(std::pair<unsigned const, BaseData*>(data->BaseID, data));
+        m_ByID.insert(std::pair<const unsigned, BaseData*>(data->BaseID, data));
         for (RoomData* room : data->Rooms)
         {
-            m_RoomByID.insert(std::pair<unsigned const, RoomData*>(room->RoomID, room));
+            m_RoomByID.insert(std::pair<const unsigned, RoomData*>(room->RoomID, room));
         }
     }
 }
@@ -348,7 +348,7 @@ namespace
     void ReadMarketGoodLine(INIReader& reader, BaseData* base)
     {
         unsigned goodID = 0;
-        CGoodInfo const* info = GoodList::FindByNickname(reader.GetValueString(0));
+        const CGoodInfo* info = GoodList::FindByNickname(reader.GetValueString(0));
         if (info != nullptr)
             goodID = info->ID;
 
@@ -382,7 +382,7 @@ namespace
 } // namespace
 
 // Retail: 0x06265900
-void BaseDataList::LoadMarketData(char const* relPath)
+void BaseDataList::LoadMarketData(const char* relPath)
 {
     char fullPath[PATH_CHARS];
     GetFileSysPath(fullPath, relPath, DALib::g_DataFileSystem);
@@ -410,7 +410,7 @@ void BaseDataList::LoadMarketData(char const* relPath)
         {
             if (reader.IsValue("base"))
             {
-                char const* nickname = reader.GetValueString();
+                const char* nickname = reader.GetValueString();
                 unsigned baseID = Universe::GetBaseID(nickname);
                 if (baseID == 0)
                 {
@@ -448,7 +448,7 @@ void __cdecl BaseDataListLoad()
 }
 
 // Retail: 0x06266270
-void __cdecl BaseDataListLoadMarketData(char const* relPath)
+void __cdecl BaseDataListLoadMarketData(const char* relPath)
 {
     s_BaseDataList->LoadMarketData(relPath);
 }

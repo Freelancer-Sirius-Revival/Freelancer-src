@@ -32,7 +32,7 @@ namespace Archetype
     {
         // The loaded wav in ISoundManager, or NO_SM_ARCH_ID.
         virtual int GetSmArchID() = 0;
-        virtual char const* GetFileName() const = 0;
+        virtual const char* GetFileName() const = 0;
         virtual SoundSourceType GetSourceType() const = 0;
         // Count a use and load the wav for the first one. False when the wav cannot be loaded; the
         // use counts nevertheless.
@@ -68,18 +68,18 @@ namespace Archetype
     struct IVoice
     {
         // Ignored when the profile has a .utf.
-        virtual void SetSoundFile(unsigned int msgID, char const* file) = 0;
+        virtual void SetSoundFile(unsigned int msgID, const char* file) = 0;
         // Valid until the next call. "" when the message is unknown.
-        virtual char const* GetSoundFile(unsigned int msgID) = 0;
+        virtual const char* GetSoundFile(unsigned int msgID) = 0;
         // The profile's .utf, null without one. The caller releases it.
         virtual IFileSystem* OpenScriptFileSystem() = 0;
         virtual unsigned int GetID() const = 0;
-        virtual char const* GetName() const = 0;
+        virtual const char* GetName() const = 0;
         // Null when absent.
         virtual IVoiceMsg* FindMessage(unsigned int msgID) = 0;
         // `script =`
         virtual std::list<std::string>& GetScripts() = 0;
         // Always "".
-        virtual char const* GetUnusedString() const = 0;
+        virtual const char* GetUnusedString() const = 0;
     };
 }

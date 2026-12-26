@@ -46,12 +46,12 @@ void AsteroidExclusionZone::UpdateDist(const Vector& pos)
     if (ZonePtr == nullptr)
         return;
 
-    unsigned const shape = ZonePtr->GetShape();
-    Vector const zonePos = ZonePtr->GetPos();
+    const unsigned shape = ZonePtr->GetShape();
+    const Vector zonePos = ZonePtr->GetPos();
 
-    float const dx = pos.x - zonePos.x;
-    float const dy = pos.y - zonePos.y;
-    float const dz = pos.z - zonePos.z;
+    const float dx = pos.x - zonePos.x;
+    const float dy = pos.y - zonePos.y;
+    const float dz = pos.z - zonePos.z;
     float len = 0.0f;
     double radius = 0.0;
 
@@ -64,7 +64,7 @@ void AsteroidExclusionZone::UpdateDist(const Vector& pos)
     else if (shape == Universe::ZONE_SHAPE_ELLIPSOID)
     {
         len = (float)(sqrt(((double)dz * dz + (double)dx * dx) + (double)dy * dy));
-        double const inv = 1.0f / (double)len;
+        const double inv = 1.0f / (double)len;
         Vector dir;
         dir.x = (float)(dx * inv);
         dir.y = (float)(dy * inv);
@@ -77,7 +77,7 @@ void AsteroidExclusionZone::UpdateDist(const Vector& pos)
         return;
     }
 
-    double const dist = len - radius;
+    const double dist = len - radius;
     if (dist < 0.0)
         MaxDistSq = 0.0f;
     else
@@ -90,14 +90,14 @@ AsteroidExclusionZone::~AsteroidExclusionZone()
 }
 
 // Retail: 0x06261d90
-Universe::IZone const* AsteroidExclusionZone::GetZone() const
+const Universe::IZone* AsteroidExclusionZone::GetZone() const
 {
     return ZonePtr;
 }
 
 // False when the centre of zone is outside parent. The zone is set all the same.
 // Retail: 0x062bc620
-bool AsteroidExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone const* parent)
+bool AsteroidExclusionZone::SetZone(const Universe::IZone* zone, const Universe::IZone* parent)
 {
     ZonePtr = zone;
     if (zone == nullptr)
@@ -120,7 +120,7 @@ NebulaExclusionZone::~NebulaExclusionZone()
 }
 
 // Retail: 0x06261d90
-Universe::IZone const* NebulaExclusionZone::GetZone() const
+const Universe::IZone* NebulaExclusionZone::GetZone() const
 {
     return ZonePtr;
 }
@@ -143,12 +143,12 @@ void NebulaExclusionZone::UpdateDist(const Vector& pos)
     if (ZonePtr == nullptr)
         return;
 
-    Vector const zonePos = ZonePtr->GetPos();
-    double const dx = (double)pos.x - zonePos.x;
-    double const dy = (double)pos.y - zonePos.y;
-    double const dz = (double)pos.z - zonePos.z;
-    float const length = (float)(sqrt((dz * dz + dx * dx) + dy * dy));
-    double const dist = length - (double)(ZonePtr->GetRadius());
+    const Vector zonePos = ZonePtr->GetPos();
+    const double dx = (double)pos.x - zonePos.x;
+    const double dy = (double)pos.y - zonePos.y;
+    const double dz = (double)pos.z - zonePos.z;
+    const float length = (float)(sqrt((dz * dz + dx * dx) + dy * dy));
+    const double dist = length - (double)(ZonePtr->GetRadius());
     if (dist < 0.0)
         MaxDistSq = 0.0f;
     else
@@ -157,7 +157,7 @@ void NebulaExclusionZone::UpdateDist(const Vector& pos)
 
 // Logs a zone with a wrong shape or outside the nebula. The zone is set all the same.
 // Retail: 0x062bcc90
-bool NebulaExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone const* parent)
+bool NebulaExclusionZone::SetZone(const Universe::IZone* zone, const Universe::IZone* parent)
 {
     ZonePtr = zone;
 
@@ -168,8 +168,8 @@ bool NebulaExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone c
             __FILE__, __LINE__, zone->GetID());
     }
 
-    double const immersion = parent->GetImmersion(zone->GetPos());
-    float const inside = (float)immersion;
+    const double immersion = parent->GetImmersion(zone->GetPos());
+    const float inside = (float)immersion;
 
     if (immersion >= 1.0)
         return inside > 0.0f;
@@ -178,8 +178,8 @@ bool NebulaExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone c
     parentID.ID = parent->GetID();
     IDString zoneID;
     zoneID.ID = zone->GetID();
-    char const* const parentText = parentID.GetLogString();
-    char const* const zoneText = zoneID.GetLogString();
+    const char* const parentText = parentID.GetLogString();
+    const char* const zoneText = zoneID.GetLogString();
     g_Fdump(FDUMP_ERROR,
         "%s(%d) : *** ERROR: DATA ERROR: nebula exclusion zone (%s) is not fully inside nebula zone (%s)\n",
         __FILE__, __LINE__, zoneText, parentText);
@@ -205,7 +205,7 @@ namespace
     struct ZoneCloser
     {
         template <typename ZoneType>
-        bool operator()(ZoneType const* a, ZoneType const* b) const
+        bool operator()(const ZoneType* a, const ZoneType* b) const
         {
             return a->MaxDistSq < b->MaxDistSq;
         }
@@ -244,14 +244,14 @@ bool CAsteroidExclusionZoneMgr::IsExcluded(const Vector& pos, ExcludeObjectType 
 }
 
 // Retail: 0x062bbde0
-void CAsteroidExclusionZoneMgr::push_back(Universe::IZone const* zone, Universe::IZone const* parent)
+void CAsteroidExclusionZoneMgr::push_back(const Universe::IZone* zone, const Universe::IZone* parent)
 {
     m_Zones.push_back(new AsteroidExclusionZone());
     back()->SetZone(zone, parent);
 }
 
 // Retail: 0x062bbfe0
-void CAsteroidExclusionZoneMgr::Sort(Vector const* observer)
+void CAsteroidExclusionZoneMgr::Sort(const Vector* observer)
 {
     for (AsteroidExclusionZone* zone : m_Zones)
         zone->UpdateDist(*observer);
@@ -268,9 +268,9 @@ AsteroidExclusionZone* CAsteroidExclusionZoneMgr::back()
 int CAsteroidExclusionZoneMgr::GetMaxBillboardCount() const
 {
     int maxCount = -1;
-    for (AsteroidExclusionZone const* zone : m_Zones)
+    for (const AsteroidExclusionZone* zone : m_Zones)
     {
-        int const count = (int)((long long)(zone->BillboardCount));
+        const int count = (int)((long long)(zone->BillboardCount));
         if ((float)count > 0.0f && count > maxCount)
             maxCount = count;
     }
@@ -281,10 +281,10 @@ int CAsteroidExclusionZoneMgr::GetMaxBillboardCount() const
 // Retail: 0x062bc420
 void CAsteroidExclusionZoneMgr::NormalizeBillboardDensity(int totalCount)
 {
-    float const inverse = (float)(1.0 / (double)totalCount);
+    const float inverse = (float)(1.0 / (double)totalCount);
     for (AsteroidExclusionZone* zone : m_Zones)
     {
-        int const count = (int)((long long)zone->BillboardCount);
+        const int count = (int)((long long)zone->BillboardCount);
         if ((double)count > 0.0)
             zone->BillboardCount = (float)((double)count * inverse);
     }
@@ -308,7 +308,7 @@ bool CAsteroidExclusionZoneMgr::IsCliasteroidExcluded(const Vector& pos, float* 
     // The list is sorted, so the first zone beyond the limit ends the search. Of several
     // frequencies the last counts.
     *outFrequency = NO_VALUE;
-    for (AsteroidExclusionZone const* zone : m_Zones)
+    for (const AsteroidExclusionZone* zone : m_Zones)
     {
         if (zone->MaxDistSq > m_MaxCliDist)
             return false;
@@ -327,7 +327,7 @@ bool CAsteroidExclusionZoneMgr::IsCliasteroidExcluded(const Vector& pos, float* 
 bool CAsteroidExclusionZoneMgr::IsCmnasteroidExcluded(const Vector& pos, float* outFrequency)
 {
     *outFrequency = NO_VALUE;
-    for (AsteroidExclusionZone const* zone : m_Zones)
+    for (const AsteroidExclusionZone* zone : m_Zones)
     {
         if (zone->ZonePtr->GetImmersion(pos) != 0.0f)
         {
@@ -343,7 +343,7 @@ bool CAsteroidExclusionZoneMgr::IsCmnasteroidExcluded(const Vector& pos, float* 
 bool CAsteroidExclusionZoneMgr::IsBillboardExcluded(const Vector& pos, float* outDensity)
 {
     bool found = false;
-    for (AsteroidExclusionZone const* zone : m_Zones)
+    for (const AsteroidExclusionZone* zone : m_Zones)
     {
         if (zone->ExcludeBillboards)
         {
@@ -351,7 +351,7 @@ bool CAsteroidExclusionZoneMgr::IsBillboardExcluded(const Vector& pos, float* ou
                 return true;
             continue;
         }
-        float const density = zone->BillboardCount;
+        const float density = zone->BillboardCount;
         if (found || density <= 0.0f)
             continue;
         if (zone->ZonePtr->GetImmersion(pos) != 0.0f)
@@ -367,7 +367,7 @@ bool CAsteroidExclusionZoneMgr::IsBillboardExcluded(const Vector& pos, float* ou
 // Retail: 0x062bc370
 bool CAsteroidExclusionZoneMgr::IsDynamicAsteroidExcluded(const Vector& pos) const
 {
-    for (AsteroidExclusionZone const* zone : m_Zones)
+    for (const AsteroidExclusionZone* zone : m_Zones)
     {
         if (zone->MaxDistSq > m_MaxDynDist)
             return false;
@@ -396,7 +396,7 @@ bool CNebulaExclusionZoneMgr::IsExcluded(const Vector& pos, ExcludeObjectType ty
     (void)outValue;
     if (type != EOT_NEBULA)
         return false;
-    for (NebulaExclusionZone const* zone : m_Zones)
+    for (const NebulaExclusionZone* zone : m_Zones)
     {
         if (zone->ZonePtr->GetImmersion(pos) != 0.0f)
             return true;
@@ -406,10 +406,10 @@ bool CNebulaExclusionZoneMgr::IsExcluded(const Vector& pos, ExcludeObjectType ty
 
 // Logs mistakes in the data. The zone is added all the same.
 // Retail: 0x062bc720
-void CNebulaExclusionZoneMgr::push_back(Universe::IZone const* zone, Universe::IZone const* parent)
+void CNebulaExclusionZoneMgr::push_back(const Universe::IZone* zone, const Universe::IZone* parent)
 {
     m_Zones.push_back(new NebulaExclusionZone());
-    bool const inside = back()->SetZone(zone, parent);
+    const bool inside = back()->SetZone(zone, parent);
     if (zone->GetEdgeFraction() <= 0.0f)
     {
         g_Fdump(FDUMP_ERROR,
@@ -424,19 +424,19 @@ void CNebulaExclusionZoneMgr::push_back(Universe::IZone const* zone, Universe::I
 }
 
 // Retail: 0x062bc890
-void CNebulaExclusionZoneMgr::Sort(Vector const* observer)
+void CNebulaExclusionZoneMgr::Sort(const Vector* observer)
 {
-    Vector const& observerPos = *observer;
+    const Vector& observerPos = *observer;
     for (NebulaExclusionZone* zone : m_Zones)
     {
         if (zone->ZonePtr == nullptr)
             continue;
-        Vector const zonePos = zone->ZonePtr->GetPos();
-        float const dx = observerPos.x - zonePos.x;
-        float const dy = observerPos.y - zonePos.y;
-        float const dz = observerPos.z - zonePos.z;
-        float const length = (float)(sqrt(((double)dy * dy + (double)dz * dz) + (double)dx * dx));
-        double const dist = length - (double)(zone->ZonePtr->GetRadius());
+        const Vector zonePos = zone->ZonePtr->GetPos();
+        const float dx = observerPos.x - zonePos.x;
+        const float dy = observerPos.y - zonePos.y;
+        const float dz = observerPos.z - zonePos.z;
+        const float length = (float)(sqrt(((double)dy * dy + (double)dz * dz) + (double)dx * dx));
+        const double dist = length - (double)(zone->ZonePtr->GetRadius());
         if (dist < 0.0)
             zone->MaxDistSq = 0.0f;
         else
@@ -462,7 +462,7 @@ bool CNebulaExclusionZoneMgr::IsInExclusionZone(const Vector& pos,
     {
         if (nearOnly && zone->MaxDistSq > NEAR_ONLY_DIST_SQ)
             return false;
-        double const inside = zone->ZonePtr->GetImmersion(pos);
+        const double inside = zone->ZonePtr->GetImmersion(pos);
         if (inside > MIN_IMMERSION)
         {
             *outZone = zone;

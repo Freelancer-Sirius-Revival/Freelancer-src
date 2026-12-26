@@ -24,14 +24,14 @@ namespace ErrorHandler
     // is at least the severity. The section [Error] of iniPath can add channels with "log =
     // <name>". assertHandler is not used.
     // retail: activate
-    COMMON_API void __cdecl Activate(char const* iniPath,
-                                      int (__cdecl* assertHandler)(char const*, char const*, bool));
+    COMMON_API void __cdecl Activate(const char* iniPath,
+                                      int (__cdecl* assertHandler)(const char*, const char*, bool));
     COMMON_API void __cdecl Deactivate();  // retail: deactivate
 
     // Lines with a severity above severityLimit are left out. Returns null when the channel has no
     // output. Channels are freed only by Deactivate.
     // retail: new_log
-    COMMON_API void* __cdecl NewLog(char const* name, int logID, int severityLimit,
+    COMMON_API void* __cdecl NewLog(const char* name, int logID, int severityLimit,
                                       bool text, bool window, bool timestamps = false,
                                       bool collapseRepeats = false);
 
@@ -40,10 +40,10 @@ namespace ErrorHandler
     COMMON_API void __cdecl LogDisable(int logID);  // retail: log_disable
     // Here ALL_LOG_IDS stands only for a channel with that id.
     COMMON_API bool __cdecl IsLogEnabled(int logID);  // retail: is_log_enabled
-    COMMON_API void __cdecl LogComment(int logID, char const* format, ...);  // retail: log_comment
+    COMMON_API void __cdecl LogComment(int logID, const char* format, ...);  // retail: log_comment
 
     // Logs the Windows message for errorCode. format receives source, line and the message.
     // retail: log_last_error
-    COMMON_API void __cdecl LogLastError(char const* source, int line, SeverityLevel severity,
-                                            char const* format, unsigned long errorCode);
+    COMMON_API void __cdecl LogLastError(const char* source, int line, SeverityLevel severity,
+                                            const char* format, unsigned long errorCode);
 }

@@ -59,16 +59,16 @@ namespace
     DecompExtended::Registration s_EquippedObjKeysRegistration(EQUIPPED_OBJ_KEYS);
 
     // A launcher with several barrels counts once for the sound.
-    int OneShotSoundShare(CELauncher const* launch)
+    int OneShotSoundShare(const CELauncher* launch)
     {
         return launch->GetProjectilesPerFire() != 0 ? 1 : 0;
     }
 
     // Fires at the target, or along the barrels when there is no target or the projectile has
     // force_gun_ori. A shot at the target goes into info for the server.
-    bool FireLauncher(CCliLauncherFX* launcher, Vector const* targetPos, FireWeaponInfo& info)
+    bool FireLauncher(CCliLauncherFX* launcher, const Vector* targetPos, FireWeaponInfo& info)
     {
-        CELauncher const* const launch = launcher->LaunchEquip();
+        const CELauncher* const launch = launcher->LaunchEquip();
         if (targetPos == nullptr || launch->ProjectileArch()->ForceGunOri)
             return launcher->FireBarrelAim();
         if (!launcher->TryFire(targetPos))
@@ -85,16 +85,16 @@ namespace
             CCliLauncherFX* const launcher = fired[i];
             if (launcher == nullptr)
                 continue;
-            CELauncher const* const launch = launcher->LaunchEquip();
+            const CELauncher* const launch = launcher->LaunchEquip();
             int shotCount = OneShotSoundShare(launch);
             Vector pos = launch->GetBarrelPosWS(0);
-            IDString const soundID = launcher->OneShotSoundID();
+            const IDString soundID = launcher->OneShotSoundID();
             for (unsigned j = i + 1; j < firedCount; ++j)
             {
-                CCliLauncherFX const* const other = fired[j];
+                const CCliLauncherFX* const other = fired[j];
                 if (other == nullptr || other->OneShotSoundID().ID != soundID.ID)
                     continue;
-                CELauncher const* const otherLaunch = other->LaunchEquip();
+                const CELauncher* const otherLaunch = other->LaunchEquip();
                 shotCount = shotCount + OneShotSoundShare(otherLaunch);
                 pos += otherLaunch->GetBarrelPosWS(0);
                 fired[j] = nullptr;
@@ -120,25 +120,25 @@ CClientEquippedObj::~CClientEquippedObj()
 
     // Without an object there are no fuses to unload, for example when the server created an
     // object with an archetype that the client does not have.
-    CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+    const CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
     if (eqObj == nullptr)
     {
         m_SubTargets.clear();
         return;
     }
-    Archetype::CEqObjArchetype const* const eqArch = static_cast<Archetype::CEqObjArchetype const*>(eqObj->GetArchetype());
-    for (Archetype::GroupFuse const& fuse : eqArch->Fuses)
+    const Archetype::CEqObjArchetype* const eqArch = static_cast<const Archetype::CEqObjArchetype*>(eqObj->GetArchetype());
+    for (const Archetype::GroupFuse& fuse : eqArch->Fuses)
     {
-        CClientFuse const* const proto = ClientFuseDB::Find(fuse.Fuse.ID);
+        const CClientFuse* const proto = ClientFuseDB::Find(fuse.Fuse.ID);
         if (proto != nullptr)
             proto->UnLoad();
     }
     ArchGrpTraverser groupCursor;
-    while (ArchGroup const* group = eqObj->GetArchGroups().Traverse(groupCursor))
+    while (const ArchGroup* group = eqObj->GetArchGroups().Traverse(groupCursor))
     {
-        for (Archetype::GroupFuse const& fuse : group->FuseIgnitions())
+        for (const Archetype::GroupFuse& fuse : group->FuseIgnitions())
         {
-            CClientFuse const* const proto = ClientFuseDB::Find(fuse.Fuse.ID);
+            const CClientFuse* const proto = ClientFuseDB::Find(fuse.Fuse.ID);
             if (proto != nullptr)
                 proto->UnLoad();
         }
@@ -164,7 +164,7 @@ void CClientEquippedObj::Notify(Event code, void* param)
         }
         else
         {
-            IDString const* const explosion = &attached->AttachedEquipArch()->SeparationExplosion;
+            const IDString* const explosion = &attached->AttachedEquipArch()->SeparationExplosion;
             SpawnPartDebris(partObject, &attached->AttachedEquipArch()->DebrisType, explosion);
         }
         break;
@@ -183,7 +183,7 @@ void CClientEquippedObj::Notify(Event code, void* param)
         }
         else
         {
-            IDString const* const explosion = &group->ExplosionTypeName();
+            const IDString* const explosion = &group->ExplosionTypeName();
             SpawnPartDebris(partObject, &group->DebrisTypeName(), explosion);
         }
         break;
@@ -200,14 +200,14 @@ void CClientEquippedObj::Notify(Event code, void* param)
 // Without an archetype of its own the debris uses the default one. The explosion starts on the
 // debris, at the place of this object.
 // Retail: 0x00533d10
-void CClientEquippedObj::SpawnPartDebris(CObject* partObject, IDString const* debrisType,
-                                         IDString const* explosion)
+void CClientEquippedObj::SpawnPartDebris(CObject* partObject, const IDString* debrisType,
+                                         const IDString* explosion)
 {
-    DebrisArch const* debrisArch = FindDebrisArch(debrisType);
+    const DebrisArch* debrisArch = FindDebrisArch(debrisType);
     if (debrisArch == nullptr)
     {
-        char const* const archName = partObject->GetArchetype()->Nickname.GetLogString();
-        char const* const typeName = debrisType->GetLogString();
+        const char* const archName = partObject->GetArchetype()->Nickname.GetLogString();
+        const char* const typeName = debrisType->GetLogString();
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: ID(0x%X) Exploding: Couldn't find debris_type[%s] with "
               "archetype[%s], using default.",
@@ -251,7 +251,7 @@ void CClientEquippedObj::CreateEquipFX(unsigned short equipID)
     CEquip* equip = eq->GetEquipManager().FindByID(equipID);
     if (equip == nullptr)
         return;
-    unsigned const type = equip->GetType();
+    const unsigned type = equip->GetType();
     CClientEquip* wrapper = nullptr;
 
     if (type == (unsigned)EQUIP_TYPE_LIGHT)
@@ -296,10 +296,10 @@ namespace
     {
         if (host == nullptr)
             return;
-        CObject const* obj = host->GetObject();
+        const CObject* obj = host->GetObject();
         if (obj == nullptr)
             return;
-        Archetype::CRootArchetype const* arch = obj->GetArchetype();
+        const Archetype::CRootArchetype* arch = obj->GetArchetype();
         if (arch == nullptr || arch->ExplosionArch.IsEmpty())
             return;
         Archetype::Explosion* expl = Archetype::GetExplosion(arch->ExplosionArch);
@@ -311,30 +311,30 @@ namespace
     {
         // Lights the fuses whose hit point limit is reached, and loads the archetypes of all fuses.
         CObject* const obj = host->GetEqObject();
-        Archetype::CEqObjArchetype const* const eqArch =
-            static_cast<Archetype::CEqObjArchetype const*>(obj->GetArchetype());
-        for (Archetype::GroupFuse const& node : eqArch->Fuses)
+        const Archetype::CEqObjArchetype* const eqArch =
+            static_cast<const Archetype::CEqObjArchetype*>(obj->GetArchetype());
+        for (const Archetype::GroupFuse& node : eqArch->Fuses)
         {
             if (static_cast<CSimple*>(obj)->GetHitPts() <= node.HitPointThreshold)
             {
                 host->LightFuse(0, &node.Fuse, SUBOBJ_ID_ROOT, node.StartOffset, FUSE_KEEP_LIFETIME);
             }
-            CClientFuse const* proto = ClientFuseDB::Find(node.Fuse.ID);
+            const CClientFuse* proto = ClientFuseDB::Find(node.Fuse.ID);
             if (proto != nullptr)
                 proto->Load();
         }
 
-        CEqObj const* eq = static_cast<CEqObj*>(obj);
+        const CEqObj* eq = static_cast<CEqObj*>(obj);
         ArchGrpTraverser trav;
-        while (ArchGroup const* group = eq->GetArchGroups().Traverse(trav))
+        while (const ArchGroup* group = eq->GetArchGroups().Traverse(trav))
         {
-            for (Archetype::GroupFuse const& node : group->FuseIgnitions())
+            for (const Archetype::GroupFuse& node : group->FuseIgnitions())
             {
                 if (group->GetHitPoints() <= node.HitPointThreshold)
                 {
                     host->LightFuse(0, &node.Fuse, group->GetID(), node.StartOffset, FUSE_KEEP_LIFETIME);
                 }
-                CClientFuse const* proto = ClientFuseDB::Find(node.Fuse.ID);
+                const CClientFuse* proto = ClientFuseDB::Find(node.Fuse.ID);
                 if (proto != nullptr)
                     proto->Load();
             }
@@ -346,9 +346,9 @@ namespace
 void CClientEquippedObj::RebuildEquipFX()
 {
     ClearEquipFX();
-    CEqObj const* eq = GetEqObject();
+    const CEqObj* eq = GetEqObject();
     EquipTraverser walk;
-    while (CEquip const* equip = eq->GetEquipManager().Traverse(walk))
+    while (const CEquip* equip = eq->GetEquipManager().Traverse(walk))
     {
         CreateEquipFX(equip->GetID());
     }
@@ -359,10 +359,10 @@ void CClientEquippedObj::RebuildEquipFX()
 // Retail: 0x00533100
 CClientEquip* CClientEquippedObj::FindEquipFX(unsigned short equipID)
 {
-    CEqObj const* const eq = GetEqObject();
+    const CEqObj* const eq = GetEqObject();
     if (eq == nullptr)
         return nullptr;
-    CEquip const* const equip = eq->GetEquipManager().FindByID(equipID);
+    const CEquip* const equip = eq->GetEquipManager().FindByID(equipID);
     for (CClientEquip* const wrapper : EquipFX)
     {
         if (wrapper->GetEquip() == equip)
@@ -379,10 +379,10 @@ void CClientEquippedObj::PostCreateInit()
 
 // A fuse that burns already is lit again. Only a new copy gets random actions and overrideLifetime.
 // Retail: 0x00534240
-bool CClientEquippedObj::LightFuse(unsigned sourceID, IDString const* fuseNickname,
+bool CClientEquippedObj::LightFuse(unsigned sourceID, const IDString* fuseNickname,
                                    unsigned short subObjID, float atT, float overrideLifetime)
 {
-    IDString const& fuseID = *fuseNickname;
+    const IDString& fuseID = *fuseNickname;
 
     for (CClientFuse& fuse : Fuses)
     {
@@ -393,7 +393,7 @@ bool CClientEquippedObj::LightFuse(unsigned sourceID, IDString const* fuseNickna
         }
     }
 
-    CClientFuse const* proto = ClientFuseDB::Find(fuseID.ID);
+    const CClientFuse* proto = ClientFuseDB::Find(fuseID.ID);
     if (proto == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Fuse(%s) not found in FuseDB. Aborting.",
@@ -438,7 +438,7 @@ void CClientEquippedObj::Update(float dt)
 // Retail: 0x00533710
 LodResult CClientEquippedObj::PickLOD(CSpaceCamera* camera, LodResult cached)
 {
-    CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+    const CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
     if (eqObj->GetCloakPercentage() >= 1.0f)
         return {SPHERE_OUTSIDE, LOD_GROUP_NONE};
     return CClientGameobj::PickLOD(camera, cached);
@@ -446,23 +446,23 @@ LodResult CClientEquippedObj::PickLOD(CSpaceCamera* camera, LodResult cached)
 
 // A cloaked object gets an opacity. It is removed when the cloak drops.
 // Retail: 0x00533780
-LodResult CClientEquippedObj::SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform,
+LodResult CClientEquippedObj::SubmitDraw(CSpaceCamera* camera, LodResult cached, const Transform* xform,
                                          void* extra)
 {
-    CEqObj const* const eqObj = GetEqObject();
-    float const fade = eqObj->GetCloakPercentage();
+    const CEqObj* const eqObj = GetEqObject();
+    const float fade = eqObj->GetCloakPercentage();
     if (fade > 0.0f)
     {
         // The value is stored as the bits of the float.
-        float const opacity = 1.0f - fade;
+        const float opacity = 1.0f - fade;
         m_CloakOverrideActive = true;
-        long const inst = GetIndex();
+        const long inst = GetIndex();
         SetAppearanceInstanceValue((intptr_t)inst, AsOpaqueDword(opacity));
 
-        CEqObj const* const again = GetEqObject();
+        const CEqObj* const again = GetEqObject();
         if (again != nullptr)
         {
-            Archetype::CEqObjArchetype const* const arch = again->Eqobjarch();
+            const Archetype::CEqObjArchetype* const arch = again->Eqobjarch();
             if (arch != nullptr && !arch->Nomad)
                 GetAppearanceOverrideMaterial(3, &extra);
         }
@@ -470,7 +470,7 @@ LodResult CClientEquippedObj::SubmitDraw(CSpaceCamera* camera, LodResult cached,
     else if (m_CloakOverrideActive)
     {
         m_CloakOverrideActive = false;
-        long const inst = GetIndex();
+        const long inst = GetIndex();
         if (inst != INVALID_INSTANCE_INDEX)
             RemoveAppearanceInstanceValue((int)inst);
     }
@@ -485,11 +485,11 @@ void CClientEquippedObj::PreSubmitDraw()
 
 // In single player only the destroyed parts are removed here.
 // Retail: 0x005339e0
-void CClientEquippedObj::ApplyDamageList(DamageList const& damage)
+void CClientEquippedObj::ApplyDamageList(const DamageList& damage)
 {
     if (!SinglePlayer())
     {
-        for (DamageEntry const& entry : damage.Entries)
+        for (const DamageEntry& entry : damage.Entries)
         {
             if (entry.SubObjID == SUBOBJ_ID_ROOT)
             {
@@ -537,11 +537,11 @@ void CClientEquippedObj::ApplyDamageList(DamageList const& damage)
 
 // A hit on a shield is handled by the effect of the shield.
 // Retail: 0x005340b0
-void CClientEquippedObj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
-                                               void const* subObjID, CClientGameobj const* other,
-                                               void const* otherSubObjID)
+void CClientEquippedObj::OnSurfaceCollisionHit(const ClientCollisionRecord* contact,
+                                               const void* subObjID, const CClientGameobj* other,
+                                               const void* otherSubObjID)
 {
-    unsigned short const subObj = (unsigned short)reinterpret_cast<uintptr_t>(subObjID);
+    const unsigned short subObj = (unsigned short)reinterpret_cast<uintptr_t>(subObjID);
     if (SubObjectID::IsShieldEquipID(subObj))
     {
         CClientEquip* const wrapper = FindEquipFX(subObj);
@@ -556,10 +556,10 @@ void CClientEquippedObj::OnSurfaceCollisionHit(ClientCollisionRecord const* cont
 
 // A hit on a shield is handled by the effect of the shield.
 // Retail: 0x00534190
-void CClientEquippedObj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                                       CClientGameobj const* munition)
+void CClientEquippedObj::OnMunitionHit(const ClientCollisionRecord* contact, const void* subObjID,
+                                       const CClientGameobj* munition)
 {
-    unsigned short const subObj = (unsigned short)reinterpret_cast<uintptr_t>(subObjID);
+    const unsigned short subObj = (unsigned short)reinterpret_cast<uintptr_t>(subObjID);
     if (SubObjectID::IsShieldEquipID(subObj))
     {
         CClientEquip* const wrapper = FindEquipFX(subObj);
@@ -584,9 +584,9 @@ void CClientEquippedObj::SetSubTarget(unsigned short subObj, unsigned targetID, 
 // Retail: 0x005357f0
 void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
 {
-    std::pair<std::map<unsigned short, EquipSubTarget>::iterator, bool> const inserted =
+    const std::pair<std::map<unsigned short, EquipSubTarget>::iterator, bool> inserted =
         m_SubTargets.insert(std::make_pair(subObj, EquipSubTarget()));
-    EquipSubTarget const& entry = inserted.first->second;
+    const EquipSubTarget& entry = inserted.first->second;
 
     if (entry.TargetID == 0)
         return;
@@ -602,19 +602,19 @@ void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
         GetSubtarget(currentSub);
         if (current != nullptr)
         {
-            unsigned const currentID = current->GetID();
-            unsigned const targetGoID = target->GetID();
+            const unsigned currentID = current->GetID();
+            const unsigned targetGoID = target->GetID();
             if (currentID == targetGoID && currentSub == entry.TargetSubObj)
                 return;
         }
     }
     else
     {
-        CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-        CEquip const* const equip = eqObj->GetEquipManager().FindByID(subObj);
+        const CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+        const CEquip* const equip = eqObj->GetEquipManager().FindByID(subObj);
         if (equip == nullptr)
             return;
-        CEGun const* const gun = CEGun::Cast(equip);
+        const CEGun* const gun = CEGun::Cast(equip);
         if (gun == nullptr)
             return;
         CSimple* gunTarget = nullptr;
@@ -622,7 +622,7 @@ void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
         gun->GetTarget(gunTarget, gunSub);
         if (gunTarget != nullptr)
         {
-            unsigned const targetGoID = target->GetID();
+            const unsigned targetGoID = target->GetID();
             if (gunTarget->GetID() == targetGoID && gunSub == entry.TargetSubObj)
                 return;
         }
@@ -634,7 +634,7 @@ void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
 
 // Attached equipment except shields comes off, all other parts are destroyed.
 // Retail: 0x00533be0
-void CClientEquippedObj::Explode(Vector const* pos)
+void CClientEquippedObj::Explode(const Vector* pos)
 {
     EquipTraverser walk;
     for (;;)
@@ -666,7 +666,7 @@ void CClientEquippedObj::Explode(Vector const* pos)
 }
 
 // Retail: 0x005343d0
-bool CClientEquippedObj::UnLightFuse(IDString const* fuseID, unsigned short subObjID, float atT)
+bool CClientEquippedObj::UnLightFuse(const IDString* fuseID, unsigned short subObjID, float atT)
 {
     for (CClientFuse& fuse : Fuses)
     {
@@ -682,7 +682,7 @@ bool CClientEquippedObj::UnLightFuse(IDString const* fuseID, unsigned short subO
 // Retail: 0x00534420
 bool CClientEquippedObj::IsDeathFuseBurning() const
 {
-    for (CClientFuse const& fuse : Fuses)
+    for (const CClientFuse& fuse : Fuses)
     {
         if (fuse.IsDeathFuse() && !fuse.IsSpent())
             return true;
@@ -700,30 +700,30 @@ bool CClientEquippedObj::IsDying() const
 // Retail: 0x00535650
 int CClientEquippedObj::ScanCargo(IObjRW* scanned, EquipDescVector& outCargo) const
 {
-    int const result = IObjInspectImpl::ScanCargo(scanned, outCargo);
+    const int result = IObjInspectImpl::ScanCargo(scanned, outCargo);
     if (IsPlayerShipID(GetID()))
     {
-        unsigned const scannedID = scanned->GetID();
-        unsigned const selfID = GetID();
+        const unsigned scannedID = scanned->GetID();
+        const unsigned selfID = GetID();
         GetLocalServerInterface()->SPScanCargo(selfID, scannedID, GetPlayerConnectionID());
     }
     return result;
 }
 
-unsigned CClientEquippedObj::HostObjectID(CClientEquippedObj const* host)
+unsigned CClientEquippedObj::HostObjectID(const CClientEquippedObj* host)
 {
-    IObjInspect const* inspect = host;
+    const IObjInspect* inspect = host;
     return inspect->GetID();
 }
 
-unsigned CClientEquippedObj::TargetObjectID(IObjRW const* target)
+unsigned CClientEquippedObj::TargetObjectID(const IObjRW* target)
 {
     if (target == nullptr)
         return 0;
     return target->GetID();
 }
 
-void CClientEquippedObj::InvokeServerSetTarget(SetTargetInfo const& info)
+void CClientEquippedObj::InvokeServerSetTarget(const SetTargetInfo& info)
 {
     // Null after the connection has ended.
     IServer* const server = GetLocalServerInterface();
@@ -734,13 +734,13 @@ void CClientEquippedObj::InvokeServerSetTarget(SetTargetInfo const& info)
 
 // True only for USER_USE_ITEM.
 // Retail: 0x00534460
-bool CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
+bool CClientEquippedObj::HandleEquipMsg(const SpaceCommand* command)
 {
     if (command->ID == USER_USE_ITEM)
     {
         // Without an id all active weapons fire.
         unsigned short hp = command->EquipID;
-        unsigned short const* ids = nullptr;
+        const unsigned short* ids = nullptr;
         unsigned count = 0;
         if (command->EquipID != 0 || command->EquipIDHigh != 0)
         {
@@ -748,7 +748,7 @@ bool CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
             count = 1;
         }
         Vector target = command->TargetPos;
-        int const playerID = (int)GetPlayerConnectionID();
+        const int playerID = (int)GetPlayerConnectionID();
         FireWeapons(ids, count, &target, playerID);
         return true;
     }
@@ -756,15 +756,15 @@ bool CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
     if (command->ID != USER_ACTIVATE_ITEM)
         return false;
 
-    CEqObj const* ship = GetEqObject();
+    const CEqObj* ship = GetEqObject();
 
-    CEquip const* equip = ship->GetEquipManager().FindByID(command->EquipID);
+    const CEquip* equip = ship->GetEquipManager().FindByID(command->EquipID);
     if (equip == nullptr || equip->IsDestroyed())
         return false;
 
-    int const playerID = (int)GetPlayerConnectionID();
+    const int playerID = (int)GetPlayerConnectionID();
     unsigned short hpID = equip->GetID();
-    int const sub = command->ActivateSubOp;
+    const int sub = command->ActivateSubOp;
 
     switch (sub)
     {
@@ -776,14 +776,14 @@ bool CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
         return false;
     case ACTIVATE_SUB_OP_TOGGLE:
     {
-        bool const active = equip->IsActive();
+        const bool active = equip->IsActive();
         ToggleItem(&hpID, !active, playerID);
         return false;
     }
     case ACTIVATE_SUB_OP_EXCLUSIVE:
     {
         EquipTraverser trav((int)equip->GetType());
-        while (CEquip const* walk = ship->GetEquipManager().Traverse(trav))
+        while (const CEquip* walk = ship->GetEquipManager().Traverse(trav))
         {
             unsigned short walkID = walk->GetID();
             if (walk == equip)
@@ -800,11 +800,11 @@ bool CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
     }
     case ACTIVATE_SUB_OP_SYNC_TYPE:
     {
-        bool const want = equip->IsActive();
+        const bool want = equip->IsActive();
         EquipTraverser trav((int)equip->GetType());
-        while (CEquip const* walk = ship->GetEquipManager().Traverse(trav))
+        while (const CEquip* walk = ship->GetEquipManager().Traverse(trav))
         {
-            bool const cur = walk->IsActive();
+            const bool cur = walk->IsActive();
             if (cur != want)
             {
                 unsigned short walkID = walk->GetID();
@@ -821,8 +821,8 @@ bool CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
 // Shots of this client are aimed here and sent to the server. Shots of other players are repeated
 // from the data of the server.
 // Retail: 0x00534870
-int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned count,
-                                    Vector const* targetPos, int sourceClient)
+int CClientEquippedObj::FireWeapons(const unsigned short* equipIDs, unsigned count,
+                                    const Vector* targetPos, int sourceClient)
 {
     // Only the first launchers play a sound.
     constexpr unsigned MAX_SOUND_LAUNCHERS = 10;
@@ -843,7 +843,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                 CCliLauncherFX* const launcher = FindLauncherFX(equipIDs[i]);
                 if (launcher == nullptr)
                     continue;
-                bool const firedFlag = FireLauncher(launcher, targetPos, info);
+                const bool firedFlag = FireLauncher(launcher, targetPos, info);
                 if (firedFlag && firedCount < MAX_SOUND_LAUNCHERS)
                 {
                     fired[firedCount] = launcher;
@@ -855,14 +855,14 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
         {
             for (CClientEquip* const wrapper : EquipFX)
             {
-                CELauncher const* const launch = CELauncher::Cast(wrapper->GetEquip());
+                const CELauncher* const launch = CELauncher::Cast(wrapper->GetEquip());
                 if (launch == nullptr || !launch->IsActive())
                     continue;
                 if (!s_FireCountermeasuresWithWeapons &&
                     launch->GetType() == (unsigned)EQUIP_TYPE_CM_DROPPER)
                     continue;
                 CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(wrapper);
-                bool const firedFlag = FireLauncher(launcher, targetPos, info);
+                const bool firedFlag = FireLauncher(launcher, targetPos, info);
                 if (firedFlag && firedCount < MAX_SOUND_LAUNCHERS)
                 {
                     fired[firedCount] = launcher;
@@ -902,7 +902,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                 {
                     // The target position of an unguided gun is relative to its target. The next
                     // launchers use the same world position.
-                    CEGun const* const gun = CEGun::Cast(launcher->GetEquip());
+                    const CEGun* const gun = CEGun::Cast(launcher->GetEquip());
                     if (gun != nullptr && !gun->MunitionArch()->IsGuided())
                     {
                         CSimple* target = nullptr;
@@ -937,7 +937,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
 // Null when the id is no launcher.
 CCliLauncherFX* CClientEquippedObj::FindLauncherFX(unsigned short equipID)
 {
-    CEquip const* const equip = static_cast<CEqObj*>(m_Object)->GetEquipManager().FindByID(equipID);
+    const CEquip* const equip = static_cast<CEqObj*>(m_Object)->GetEquipManager().FindByID(equipID);
     if (CELauncher::Cast(equip) == nullptr)
         return nullptr;
     for (CClientEquip* const wrapper : EquipFX)
@@ -952,7 +952,7 @@ CCliLauncherFX* CClientEquippedObj::FindLauncherFX(unsigned short equipID)
 namespace
 {
     // Null when the target is not loot.
-    CLoot* TractorLootOf(IObjRW const* target)
+    CLoot* TractorLootOf(const IObjRW* target)
     {
         return ObjectCast<CLoot>(const_cast<CObject*>(target->Cobject()), CObject::CLASS_LOOT);
     }
@@ -965,8 +965,8 @@ bool IsLocalRequest(int sourceClient)
 
 // Returns -4 when no target was accepted. The server gets all targets, also the refused ones.
 // Retail: 0x00535010
-int CClientEquippedObj::TractorAll(unsigned short const* equipID,
-                                std::vector<IObjRW*> const& targets, int sourceClient)
+int CClientEquippedObj::TractorAll(const unsigned short* equipID,
+                                const std::vector<IObjRW*>& targets, int sourceClient)
 {
     const bool local = IsLocalRequest(sourceClient);
     if (SinglePlayer() && !local)
@@ -981,7 +981,7 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
     if (tractor == nullptr)
         return OBJ_RESULT_NOT_FOUND;
     int accepted = 0;
-    for (IObjRW const* const target : targets)
+    for (const IObjRW* const target : targets)
     {
         if (tractor->AddTarget(TractorLootOf(target)) == TRACTOR_OK)
             ++accepted;
@@ -995,7 +995,7 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
     TractorObjectsInfo info;
     info.ObjectID = GetID();
     info.TractorEquipID = *equipID;
-    for (IObjRW const* const target : targets)
+    for (const IObjRW* const target : targets)
         info.TargetIDs.push_back(target->GetID());
     GetLocalServerInterface()->TractorObjects(GetPlayerConnectionID(), info);
     return 0;
@@ -1003,7 +1003,7 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
 
 // Returns -4 without a target.
 // Retail: 0x00534e60
-int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW const* target, int sourceClient)
+int CClientEquippedObj::TractorSingle(const unsigned short* equipID, const IObjRW* target, int sourceClient)
 {
     const bool local = IsLocalRequest(sourceClient);
     if (SinglePlayer() && !local)
@@ -1033,10 +1033,10 @@ int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW cons
 
 // Only a change by this client goes to the server.
 // Retail: 0x005351d0
-int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* target,
+int CClientEquippedObj::SetGunTarget(const unsigned short* equipID, IObjRW* target,
                                      unsigned short subTarget, int sourceClient)
 {
-    bool const local = IsLocalRequest(sourceClient);
+    const bool local = IsLocalRequest(sourceClient);
 
     if (SinglePlayer() && !local)
         return 0;
@@ -1057,7 +1057,7 @@ int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* targ
             ? const_cast<CSimple*>(ObjectCast<CSimple>(target->Cobject(), CObject::CLASS_SIMPLE))
             : nullptr;
 
-    bool const changed = gun->SetTarget(targetSimple, subTarget);
+    const bool changed = gun->SetTarget(targetSimple, subTarget);
     if (!changed || !local)
         return 0;
 
@@ -1072,9 +1072,9 @@ int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* targ
 
 // Only a change by this client goes to the server.
 // Retail: 0x00535330
-int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate, int sourceClient)
+int CClientEquippedObj::ToggleItem(const unsigned short* equipID, bool activate, int sourceClient)
 {
-    bool const local = IsLocalRequest(sourceClient);
+    const bool local = IsLocalRequest(sourceClient);
     if (SinglePlayer() && !local)
         return 0;
 
@@ -1088,14 +1088,14 @@ int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate,
     // The engine stays on while the ship strafes or uses a thruster.
     if (!activate && equip->GetType() == (unsigned)EQUIP_TYPE_ENGINE)
     {
-        CShip const* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
+        const CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
         if (ship->GetStrafeDir() != STRAFE_NONE)
             return 0;
         if (ship->AnyThrustersOn())
             return 0;
     }
 
-    bool const active = equip->IsActive();
+    const bool active = equip->IsActive();
     if (active == activate)
         return 0;
     equip->Activate(activate);
@@ -1120,8 +1120,8 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
     if (!IsLocalRequest(sourceClient))
         return OBJ_RESULT_REFUSED;
 
-    CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-    CECargo const* const cargo = CECargo::Cast(eqObj->GetEquipManager().FindByID(equipID));
+    const CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+    const CECargo* const cargo = CECargo::Cast(eqObj->GetEquipManager().FindByID(equipID));
     if (cargo == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
@@ -1135,7 +1135,7 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
     const Archetype::AClassType classType = cargo->EquipArch()->GetClassType();
     if (classType == Archetype::A_CLASS_REPAIR_KIT)
     {
-        CEqObj const* const hull = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+        const CEqObj* const hull = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
         if (hull->GetRelativeHealth() >= 1.0f)
             return 0;
     }
@@ -1144,8 +1144,8 @@ int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sour
         EquipTraverser walk((int)EQUIP_TYPE_SHIELD);
         for (;;)
         {
-            CEqObj const* const owner = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-            CEquip const* const shield = owner->GetEquipManager().Traverse(walk);
+            const CEqObj* const owner = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+            const CEquip* const shield = owner->GetEquipManager().Traverse(walk);
             if (shield == nullptr)
                 return 0;
             if (shield->GetRelativeHealth() >= 1.0f)

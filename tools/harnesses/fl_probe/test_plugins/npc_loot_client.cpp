@@ -18,7 +18,7 @@ DECOMP_PLUGIN_DECLARE("fl_probe_npc_loot", "");
 
 namespace
 {
-    char const* const LIST_FILE = "fl_probe_npc_loot.txt";
+    const char* const LIST_FILE = "fl_probe_npc_loot.txt";
 
     struct Crate
     {
@@ -30,23 +30,23 @@ namespace
         bool Finished;
     };
 
-    typedef int(__cdecl* CreateLootFn)(unsigned int& outID, pub::SpaceObj::LootInfo const& info);
+    typedef int(__cdecl* CreateLootFn)(unsigned int& outID, const pub::SpaceObj::LootInfo& info);
     typedef int(__cdecl* ExistsFn)(unsigned int objID);
     typedef int(__cdecl* DestroyFn)(unsigned int objID, DestroyType type);
-    typedef unsigned int(__cdecl* CreateIDFn)(char const* nickname);
+    typedef unsigned int(__cdecl* CreateIDFn)(const char* nickname);
 
-    DecompPluginHost const* s_Host = nullptr;
+    const DecompPluginHost* s_Host = nullptr;
     std::vector<Crate> s_Crates;
     float s_SessionTime = 0.0f;
     bool s_InSession = false;
 
     template <class Function>
-    Function Export(char const* module, char const* name)
+    Function Export(const char* module, const char* name)
     {
         return reinterpret_cast<Function>(GetProcAddress(GetModuleHandleA(module), name));
     }
 
-    void Log(char const* contents, char const* result)
+    void Log(const char* contents, const char* result)
     {
         char text[0x100];
         sprintf_s(text, "%s %s", contents, result);
@@ -57,8 +57,8 @@ namespace
     {
         char path[MAX_PATH] = "";
         GetModuleFileNameA(nullptr, path, MAX_PATH);
-        std::string const exePath = path;
-        std::string const listPath = exePath.substr(0, exePath.find_last_of('\\') + 1) + LIST_FILE;
+        const std::string exePath = path;
+        const std::string listPath = exePath.substr(0, exePath.find_last_of('\\') + 1) + LIST_FILE;
 
         FILE* file = nullptr;
         if (fopen_s(&file, listPath.c_str(), "r") != 0)
@@ -80,8 +80,8 @@ namespace
 
     void PlaceCrate(Crate* crate)
     {
-        CreateIDFn const createID = Export<CreateIDFn>("Common.dll", "?CreateID@@YAIPBD@Z");
-        CreateLootFn const createLoot =
+        const CreateIDFn createID = Export<CreateIDFn>("Common.dll", "?CreateID@@YAIPBD@Z");
+        const CreateLootFn createLoot =
             Export<CreateLootFn>("Server.dll", "?CreateLoot@SpaceObj@pub@@YAHAAIABULootInfo@12@@Z");
 
         pub::SpaceObj::LootInfo info = {};
@@ -101,8 +101,8 @@ namespace
 
     void FinishCrate(Crate* crate)
     {
-        ExistsFn const existsAndAlive = Export<ExistsFn>("Server.dll", "?ExistsAndAlive@SpaceObj@pub@@YAHI@Z");
-        DestroyFn const destroy = Export<DestroyFn>("Server.dll", "?Destroy@SpaceObj@pub@@YAHIW4DestroyType@@@Z");
+        const ExistsFn existsAndAlive = Export<ExistsFn>("Server.dll", "?ExistsAndAlive@SpaceObj@pub@@YAHI@Z");
+        const DestroyFn destroy = Export<DestroyFn>("Server.dll", "?Destroy@SpaceObj@pub@@YAHIW4DestroyType@@@Z");
         crate->Finished = true;
         if (existsAndAlive(crate->ObjectID) != 0)
         {
@@ -123,7 +123,7 @@ namespace
     {
         if (!s_InSession)
             return DECOMP_CONTINUE;
-        s_SessionTime += static_cast<DecompFrameArgs const*>(args)->DeltaSeconds;
+        s_SessionTime += static_cast<const DecompFrameArgs*>(args)->DeltaSeconds;
         for (Crate& crate : s_Crates)
         {
             if (crate.Finished || s_SessionTime < crate.StartTime)
@@ -137,7 +137,7 @@ namespace
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(DecompPluginHost const* host)
+int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 {
     if (host->Host != DECOMP_HOST_GAME)
         return 0;

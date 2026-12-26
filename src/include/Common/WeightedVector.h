@@ -18,19 +18,19 @@ public:
     WeightedVector() {}
 
     // Each value gets the weight 1.
-    explicit WeightedVector(std::vector<T> const& ids)
+    explicit WeightedVector(const std::vector<T>& ids)
     {
         Items.reserve(ids.size());
-        for (T const& id : ids)
+        for (const T& id : ids)
             Items.push_back(std::pair<T, float>(id, 1.0f));
     }
 
     // Each value gets the weight 1.
-    WeightedVector const& operator=(std::vector<T> const& ids)
+    const WeightedVector& operator=(const std::vector<T>& ids)
     {
         Items.clear();
         Items.reserve(ids.size());
-        for (T const& id : ids)
+        for (const T& id : ids)
             Items.push_back(std::pair<T, float>(id, 1.0f));
         return *this;
     }
@@ -38,7 +38,7 @@ public:
     double GetSumOfWeights() const
     {
         double sum = 0.0;
-        for (std::pair<T, float> const& item : Items)
+        for (const std::pair<T, float>& item : Items)
             sum += item.second;
         return sum;
     }
@@ -46,20 +46,20 @@ public:
     // Calls rand once unless the weights add up to 0.
     // The end when the weights add up to 0. The sums must stay double: rounded to float they can
     // lead to another choice.
-    std::pair<T, float> const* Pick() const
+    const std::pair<T, float>* Pick() const
     {
-        std::pair<T, float> const* end = Items.data() + Items.size();
+        const std::pair<T, float>* end = Items.data() + Items.size();
         if (Items.empty())
             return end;
         double sum = 0.0;
-        for (std::pair<T, float> const& item : Items)
+        for (const std::pair<T, float>& item : Items)
             sum += item.second;
-        float const total = (float)sum;
+        const float total = (float)sum;
         if (sum == 0.0)
             return end;
-        float const target = (float)((double)rand() * (1.0f / 32768.0f) * total);
+        const float target = (float)((double)rand() * (1.0f / 32768.0f) * total);
         double acc = 0.0;
-        for (std::pair<T, float> const& item : Items)
+        for (const std::pair<T, float>& item : Items)
         {
             acc += item.second;
             if (target <= acc)
@@ -70,7 +70,7 @@ public:
 
     std::pair<T, float>* Pick()
     {
-        WeightedVector const& constThis = *this;
+        const WeightedVector& constThis = *this;
         return const_cast<std::pair<T, float>*>(constThis.Pick());
     }
 

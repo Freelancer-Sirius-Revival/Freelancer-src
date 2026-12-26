@@ -64,12 +64,12 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    double BankDot(Vector const& a, Vector const& b);
+    double BankDot(const Vector& a, const Vector& b);
     void BankNormalizeOrZero(Vector& v);
 
-    float ClampedFloatDot(Vector const& a, Vector const& b)
+    float ClampedFloatDot(const Vector& a, const Vector& b)
     {
-        float const d = (float)BankDot(a, b);
+        const float d = (float)BankDot(a, b);
         if (d > 1.0f)
             return 1.0f;
         if (d < -1.0f)
@@ -81,13 +81,13 @@ namespace
 // reference gives the roll if upHint is null or too close to forward. A forward that is almost
 // zero gives reference.
 // Retail: 0x062e1f40
-void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& forward, Vector const* upHint)
+void BuildOrientationBasis(Matrix& out, const Matrix& reference, const Vector& forward, const Vector* upHint)
 {
     Matrix result;
 
     Vector zRaw = -forward;
 
-    double const zRawSq = ((double)zRaw.y * zRaw.y + (double)zRaw.z * zRaw.z) + (double)zRaw.x * zRaw.x;
+    const double zRawSq = ((double)zRaw.y * zRaw.y + (double)zRaw.z * zRaw.z) + (double)zRaw.x * zRaw.x;
     if (zRawSq < MIN_FORWARD_LENGTH_SQUARED)
     {
         out = reference;
@@ -123,8 +123,8 @@ void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& f
     // The axes of reference replace the up direction.
     Vector right = MatrixColumn0(reference);
     Vector up = MatrixColumn1(reference);
-    float const d0 = ClampedFloatDot(right, z);
-    float const d1 = ClampedFloatDot(up, z);
+    const float d0 = ClampedFloatDot(right, z);
+    const float d1 = ClampedFloatDot(up, z);
 
     if (std::fabs((double)d1) < (double)NEARLY_PARALLEL_COSINE)
     {
@@ -168,16 +168,16 @@ void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& f
 
 // False if direction is too short or too close to reference.
 // Retail: 0x062e3460
-bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float dotThreshold, Vector const* reference)
+bool BuildPerpendicularFrame(const Vector& direction, Matrix* outFrame, float dotThreshold, const Vector* reference)
 {
-    double const lenSqDir = ((double)direction.x * direction.x +
+    const double lenSqDir = ((double)direction.x * direction.x +
                              (double)direction.y * direction.y) +
                             (double)direction.z * direction.z;
     if (lenSqDir < MIN_FRAME_DIRECTION_LENGTH_SQUARED)
         return false;
 
     Vector negDir{ -direction.x, -direction.y, -direction.z };
-    double const negDirLen = std::sqrt(((double)negDir.x * negDir.x +
+    const double negDirLen = std::sqrt(((double)negDir.x * negDir.x +
                                         (double)negDir.y * negDir.y) +
                                        (double)negDir.z * negDir.z);
     if (negDirLen > (double)MIN_DIRECTION_LENGTH)
@@ -185,7 +185,7 @@ bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float do
     else
         negDir = Vector{ 0.0f, 0.0f, 0.0f };
 
-    Vector const column2 = negDir;
+    const Vector column2 = negDir;
     Vector ref{ 0.0f, 1.0f, 0.0f };
     if (reference != nullptr)
         ref = *reference;
@@ -204,7 +204,7 @@ bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float do
     right.x = (float)((double)negDir.z * ref.y - (double)negDir.y * ref.z);
     right.y = (float)((double)ref.z * negDir.x - (double)negDir.z * ref.x);
     right.z = (float)((double)negDir.y * ref.x - (double)ref.y * negDir.x);
-    double const rightLen = std::sqrt(((double)right.z * right.z +
+    const double rightLen = std::sqrt(((double)right.z * right.z +
                                        (double)right.y * right.y) +
                                       (double)right.x * right.x);
     if (rightLen > (double)MIN_DIRECTION_LENGTH)
@@ -230,7 +230,7 @@ bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float do
 // Turns reference by spreadAngle about a random axis, then rolls it by bankAngle. Without a
 // bankAngle y is up. Both are in radians.
 // Retail: 0x062e2630
-Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
+Matrix* BuildRandomSpreadFrame(Matrix& out, const Matrix& reference,
                                           float spreadAngle, float bankAngle)
 {
     Matrix working;
@@ -246,29 +246,29 @@ Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
         }
     }
 
-    Quaternion const quat0 = MatrixToQuaternion(reference);
+    const Quaternion quat0 = MatrixToQuaternion(reference);
 
-    Vector const randomAxis = RandomVector(1.0f);
-    double const halfAngle = (double)spreadAngle * 0.5f;
+    const Vector randomAxis = RandomVector(1.0f);
+    const double halfAngle = (double)spreadAngle * 0.5f;
     Quaternion quat1;
     quat1.w = X87CosF(halfAngle);
-    double const axisLen = std::sqrt(((double)randomAxis.y * randomAxis.y +
+    const double axisLen = std::sqrt(((double)randomAxis.y * randomAxis.y +
                                       (double)randomAxis.z * randomAxis.z) +
                                      (double)randomAxis.x * randomAxis.x);
-    float const axisScale = (float)(X87Sin(halfAngle) / axisLen);
+    const float axisScale = (float)(X87Sin(halfAngle) / axisLen);
     quat1.x = randomAxis.x * axisScale;
     quat1.y = randomAxis.y * axisScale;
     quat1.z = randomAxis.z * axisScale;
 
-    Quaternion const combined = MultiplyQuaternions(quat0, quat1);
+    const Quaternion combined = MultiplyQuaternions(quat0, quat1);
 
     frame = QuaternionToMatrix(combined);
 
     working = frame;
 
-    bool const useReferenceUp = bankAngle > 0.0f;
+    const bool useReferenceUp = bankAngle > 0.0f;
 
-    Vector const forward{ -frame.e[0][2], -frame.e[1][2], -frame.e[2][2] };
+    const Vector forward{ -frame.e[0][2], -frame.e[1][2], -frame.e[2][2] };
 
     Vector upHint;
     if (useReferenceUp)
@@ -287,15 +287,15 @@ Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
     {
         // Freelancer means to choose the side of the roll here, but the roll is always positive.
         // The number is drawn all the same, because it changes the ones that follow.
-        double const rollAngle = bankAngle;
+        const double rollAngle = bankAngle;
         (void)std::rand();
 
-        float const cosRoll = X87CosF(rollAngle);
-        double const sinRoll = X87Sin(rollAngle);
+        const float cosRoll = X87CosF(rollAngle);
+        const double sinRoll = X87Sin(rollAngle);
         for (int row = 0; row < 3; ++row)
         {
-            double const col0 = working.e[row][0];
-            double const col1 = working.e[row][1];
+            const double col0 = working.e[row][0];
+            const double col1 = working.e[row][1];
             working.e[row][0] = (float)(sinRoll * col1 + col0 * cosRoll);
             working.e[row][1] = (float)(cosRoll * col1 - col0 * sinRoll);
         }
@@ -309,24 +309,24 @@ Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
 namespace
 {
     // The part of source along column.
-    Vector LimitProjectOntoColumn(Vector const& source, Vector const& column)
+    Vector LimitProjectOntoColumn(const Vector& source, const Vector& column)
     {
         Vector sourceDir;
         VecNormalize3(&source, &sourceDir);
         Vector columnDir;
         VecNormalize3(&column, &columnDir);
-        float const cosine = (float)(ClampedDot3(sourceDir, columnDir));
-        double const length = std::sqrt(((double)source.x * source.x +
+        const float cosine = (float)(ClampedDot3(sourceDir, columnDir));
+        const double length = std::sqrt(((double)source.x * source.x +
                                          (double)source.y * source.y) +
                                         (double)source.z * source.z);
-        float const scale = (float)(length * cosine);
+        const float scale = (float)(length * cosine);
         Vector projected = columnDir * scale;
         return projected;
     }
 
-    float LimitClampedAcos(Vector const& a, Vector const& b)
+    float LimitClampedAcos(const Vector& a, const Vector& b)
     {
-        double const dot = ((double)a.z * b.z + (double)a.y * b.y) + (double)a.x * b.x;
+        const double dot = ((double)a.z * b.z + (double)a.y * b.y) + (double)a.x * b.x;
         float clamped = (float)dot;
         if (dot > 1.0)
             clamped = 1.0f;
@@ -339,8 +339,8 @@ namespace
 // Limits pitch and yaw together, so that the ship does not turn past the target. Roll is limited on
 // its own.
 // Retail: 0x062e2c70
-Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector command,
-                                            Matrix const* targetFrame, float turnAngle,
+Vector* LimitAxisThrottleForTurn(Vector& out, const IObjInspect* obj, Vector command,
+                                            const Matrix* targetFrame, float turnAngle,
                                             float referenceAngle, bool bankBlend)
 {
     if (obj == nullptr)
@@ -349,31 +349,31 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
         return &out;
     }
 
-    Matrix const frame = obj->GetTransform().rotation;
+    const Matrix frame = obj->GetTransform().rotation;
 
-    Vector const col0 = MatrixColumn0(frame);
-    Vector const col1 = MatrixColumn1(frame);
-    Vector const col2 = MatrixColumn2(frame);
+    const Vector col0 = MatrixColumn0(frame);
+    const Vector col1 = MatrixColumn1(frame);
+    const Vector col2 = MatrixColumn2(frame);
 
     Vector p0 = LimitProjectOntoColumn(command, col0);
     Vector p1 = LimitProjectOntoColumn(command, col1);
     Vector p2 = LimitProjectOntoColumn(command, col2);
 
-    float const angleZ = LimitClampedAcos(MatrixColumn2(*targetFrame), col2);
-    float const angleY = LimitClampedAcos(MatrixColumn1(*targetFrame), col1);
+    const float angleZ = LimitClampedAcos(MatrixColumn2(*targetFrame), col2);
+    const float angleY = LimitClampedAcos(MatrixColumn1(*targetFrame), col1);
 
-    Vector const angularVelocity = obj->GetAngularVelocity();
-    Vector const localAngularVelocity = InverseRotateVector(frame, angularVelocity);
+    const Vector angularVelocity = obj->GetAngularVelocity();
+    const Vector localAngularVelocity = InverseRotateVector(frame, angularVelocity);
 
-    double const angularSpeedXYD = std::sqrt((double)localAngularVelocity.x * localAngularVelocity.x +
+    const double angularSpeedXYD = std::sqrt((double)localAngularVelocity.x * localAngularVelocity.x +
                                              (double)localAngularVelocity.y * localAngularVelocity.y);
     float angularSpeedXY = (float)angularSpeedXYD;
     if (angularSpeedXYD < (double)MIN_TURN_ANGULAR_SPEED)
         angularSpeedXY = 0.0f;
 
-    float const angleForCall = (turnAngle < 0.0f) ? 0.0f : turnAngle;
-    float const speedForTime = ((double)angularSpeedXY < MIN_TURN_TIME_ANGULAR_SPEED) ? 0.0f : angularSpeedXY;
-    float const timeToTurn = obj->GetTimeToAccelerateAngularly(0.0f, 0.0f, speedForTime, angleForCall);
+    const float angleForCall = (turnAngle < 0.0f) ? 0.0f : turnAngle;
+    const float speedForTime = ((double)angularSpeedXY < MIN_TURN_TIME_ANGULAR_SPEED) ? 0.0f : angularSpeedXY;
+    const float timeToTurn = obj->GetTimeToAccelerateAngularly(0.0f, 0.0f, speedForTime, angleForCall);
 
     double reach;
     if (timeToTurn < 0.0f || timeToTurn == 0.0f)
@@ -382,7 +382,7 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
     }
     else
     {
-        float const speedForDistance = ((double)angularSpeedXY < MIN_TURN_TIME_ANGULAR_SPEED) ? 0.0f : angularSpeedXY;
+        const float speedForDistance = ((double)angularSpeedXY < MIN_TURN_TIME_ANGULAR_SPEED) ? 0.0f : angularSpeedXY;
         reach = obj->GetAngularDistanceTravelled(0.0f, 0.0f, speedForDistance, timeToTurn);
     }
 
@@ -406,21 +406,21 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
     Vector axisThrottle{ 0.0f, 0.0f, 0.0f };
     obj->GetAxisThrottle(axisThrottle);
 
-    Vector const q0 = LimitProjectOntoColumn(axisThrottle, col0);
-    Vector const q1 = LimitProjectOntoColumn(axisThrottle, col1);
+    const Vector q0 = LimitProjectOntoColumn(axisThrottle, col0);
+    const Vector q1 = LimitProjectOntoColumn(axisThrottle, col1);
 
     Vector commandPlane = p0 + p1;
     Vector throttlePlane = q0 + q1;
 
-    double const throttlePlaneLen = std::sqrt(((double)throttlePlane.x * throttlePlane.x +
+    const double throttlePlaneLen = std::sqrt(((double)throttlePlane.x * throttlePlane.x +
                                                (double)throttlePlane.y * throttlePlane.y) +
                                               (double)throttlePlane.z * throttlePlane.z);
-    double const commandPlaneLen = std::sqrt(((double)commandPlane.z * commandPlane.z +
+    const double commandPlaneLen = std::sqrt(((double)commandPlane.z * commandPlane.z +
                                               (double)commandPlane.y * commandPlane.y) +
                                              (double)commandPlane.x * commandPlane.x);
     if (commandPlaneLen + AXIS_THROTTLE_MARGIN > throttlePlaneLen)
     {
-        double const limit = throttlePlaneLen + AXIS_THROTTLE_MARGIN;
+        const double limit = throttlePlaneLen + AXIS_THROTTLE_MARGIN;
         if ((double)ratio > limit)
             ratio = (float)limit;
     }
@@ -431,7 +431,7 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
     float zFactor = 1.0f;
     if (bankBlend)
     {
-        double const p2LenSq = ((double)p2.x * p2.x + (double)p2.y * p2.y) + (double)p2.z * p2.z;
+        const double p2LenSq = ((double)p2.x * p2.x + (double)p2.y * p2.y) + (double)p2.z * p2.z;
         if (p2LenSq > MIN_ROLL_COMMAND_LENGTH_SQUARED)
         {
             Vector normalized;
@@ -441,7 +441,7 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
 
         if (angleY < BANK_BLEND_RAMP_ANGLE)
         {
-            double const t = (double)angleY * BANK_BLEND_RAMP_SCALE;
+            const double t = (double)angleY * BANK_BLEND_RAMP_SCALE;
             zFactor = (float)(t * t * BANK_BLEND_PLATEAU);
         }
         else
@@ -463,14 +463,14 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
 namespace
 {
     // Retail: 0x062c47a0
-    double BankDot(Vector const& a, Vector const& b)
+    double BankDot(const Vector& a, const Vector& b)
     {
         return ((double)a.z * b.z + (double)a.y * b.y) + (double)a.x * b.x;
     }
 
     void BankNormalizeOrZero(Vector& v)
     {
-        double const length = std::sqrt(((double)v.x * v.x + (double)v.y * v.y) +
+        const double length = std::sqrt(((double)v.x * v.x + (double)v.y * v.y) +
                                         (double)v.z * v.z);
         if (length > (double)MIN_DIRECTION_LENGTH)
             v /= (float)length;
@@ -478,17 +478,17 @@ namespace
             v = Vector{ 0.0f, 0.0f, 0.0f };
     }
 
-    float ComputeBankRollScale(AITarget const* elem, Vector const& bankLocal, Vector const& targetDir)
+    float ComputeBankRollScale(const AITarget* elem, const Vector& bankLocal, const Vector& targetDir)
     {
-        Vector const ifaceForward3 = MatrixColumn2(elem->Iface->GetTransform().rotation);
-        Vector const negForward3{ -ifaceForward3.x, -ifaceForward3.y, -ifaceForward3.z };
+        const Vector ifaceForward3 = MatrixColumn2(elem->Iface->GetTransform().rotation);
+        const Vector negForward3{ -ifaceForward3.x, -ifaceForward3.y, -ifaceForward3.z };
         Matrix perpFrame;
         if (!BuildPerpendicularFrame(negForward3, &perpFrame, PERPENDICULAR_FRAME_MAX_COSINE, &targetDir))
             return 0.0f;
 
-        Vector const perpRight = MatrixColumn0(perpFrame);
-        Transform const& xform = elem->Iface->GetTransform();
-        Vector const localRight = InverseRotateVector(xform.rotation, perpRight);
+        const Vector perpRight = MatrixColumn0(perpFrame);
+        const Transform& xform = elem->Iface->GetTransform();
+        const Vector localRight = InverseRotateVector(xform.rotation, perpRight);
 
         Vector rollAxis{ -bankLocal.y, bankLocal.x, 0.0f };
         BankNormalizeOrZero(rollAxis);
@@ -499,10 +499,10 @@ namespace
         else if (dot < -1.0)
             dot = -1.0;
 
-        double const bankLength = std::sqrt(((double)bankLocal.z * bankLocal.z +
+        const double bankLength = std::sqrt(((double)bankLocal.z * bankLocal.z +
                                              (double)bankLocal.x * bankLocal.x) +
                                             (double)bankLocal.y * bankLocal.y);
-        double const scaled = -dot * bankLength;
+        const double scaled = -dot * bankLength;
         float rollScale = (float)scaled;
         if (scaled < -1.0)
             rollScale = -1.0f;
@@ -516,16 +516,16 @@ namespace
 namespace
 {
     // The order of the additions differs from that of BankDot, and with it the rounding.
-    double DotXZY(Vector const& a, Vector const& b)
+    double DotXZY(const Vector& a, const Vector& b)
     {
         return ((double)a.x * b.x + (double)a.z * b.z) + (double)a.y * b.y;
     }
 
     // The angle in radians by which the ship leans into the curve. It grows with the throttle and
     // with rollScale, whose sign it has.
-    float GetBankAngle(IObjInspect const* ship, float rollScale)
+    float GetBankAngle(const IObjInspect* ship, float rollScale)
     {
-        double const absRollScale = std::fabs((double)rollScale);
+        const double absRollScale = std::fabs((double)rollScale);
         if (absRollScale <= (double)MIN_ROLL_SCALE)
             return 0.0f;
 
@@ -534,20 +534,20 @@ namespace
         throttle = std::fabs(throttle);
         if (throttle < MIN_BANK_THROTTLE)
             throttle = MIN_BANK_THROTTLE;
-        double const maxBank = ship->GetMaxBankAngle();
-        float const bankAngle = (float)(maxBank * throttle * absRollScale);
+        const double maxBank = ship->GetMaxBankAngle();
+        const float bankAngle = (float)(maxBank * throttle * absRollScale);
         return rollScale < 0.0f ? -bankAngle : bankAngle;
     }
 
     // Turns the x and y axes of frame about its z axis. angle is in radians.
     void RollFrame(Matrix& frame, float angle)
     {
-        double const cosine = X87Cos((double)angle);
-        double const sine = X87Sin((double)angle);
+        const double cosine = X87Cos((double)angle);
+        const double sine = X87Sin((double)angle);
         for (int row = 0; row < 3; ++row)
         {
-            double const x = frame.e[row][0];
-            double const y = frame.e[row][1];
+            const double x = frame.e[row][0];
+            const double y = frame.e[row][1];
             frame.e[row][0] = (float)(x * cosine + sine * y);
             frame.e[row][1] = (float)(cosine * y - x * sine);
         }
@@ -555,16 +555,16 @@ namespace
 
     // The direction of the roll command, 1 or -1. A ship that is closer to level flight than the
     // bank angle rolls with yawCommand instead.
-    float GetRollDirection(Matrix const& shipFrame, Vector const& targetDir, float rollScale,
+    float GetRollDirection(const Matrix& shipFrame, const Vector& targetDir, float rollScale,
                            bool closerThanBankAngle, float yawCommand)
     {
         float side = 0.0f;
-        Vector const shipY = MatrixColumn1(shipFrame);
+        const Vector shipY = MatrixColumn1(shipFrame);
         if (std::fabs(BankDot(shipY, targetDir)) < (double)NEARLY_PARALLEL_COSINE)
         {
             Vector sideAxis;
             VecCross3(&sideAxis, &shipY, &targetDir);
-            double const exactSide = BankDot(MatrixColumn2(shipFrame), sideAxis);
+            const double exactSide = BankDot(MatrixColumn2(shipFrame), sideAxis);
             side = (float)exactSide;
             if (exactSide > 0.0 && rollScale > 0.0f)
                 return 1.0f;
@@ -578,26 +578,26 @@ namespace
 
     // The strength of the roll command, 0 to 1. It falls when less than the angle remains that the
     // ship needs to stop its roll.
-    double GetRollStrength(IObjInspect const* ship, float remainingAngle)
+    double GetRollStrength(const IObjInspect* ship, float remainingAngle)
     {
-        float const angularSpeed = ship->GetAngularSpeedZ(1.0f);
-        double const stopAngle =
+        const float angularSpeed = ship->GetAngularSpeedZ(1.0f);
+        const double stopAngle =
             (double)(ship->GetAngularDistanceTravelled(0.0f, angularSpeed, COAST_TIME)) +
             ROLL_BLEND_ANGLE_PAD;
         if ((double)remainingAngle >= stopAngle)
             return 1.0;
-        double const share = (double)remainingAngle / stopAngle;
-        double const strength = share * share;
+        const double share = (double)remainingAngle / stopAngle;
+        const double strength = share * share;
         return strength < (double)MIN_ROLL_BLEND ? 0.0 : strength;
     }
 
     // Makes the frame of the ship leaning into the curve and the roll command that leads to it.
-    void BankIntoCurve(IObjInspect const* ship, Vector const& targetDir, float rollScale, float bankAngle,
+    void BankIntoCurve(const IObjInspect* ship, const Vector& targetDir, float rollScale, float bankAngle,
                        Matrix& outFrame, Vector& bankLocal)
     {
-        Matrix const& shipFrame = ship->GetTransform().rotation;
-        Vector const shipX = MatrixColumn0(shipFrame);
-        Vector const shipZ = MatrixColumn2(shipFrame);
+        const Matrix& shipFrame = ship->GetTransform().rotation;
+        const Vector shipX = MatrixColumn0(shipFrame);
+        const Vector shipZ = MatrixColumn2(shipFrame);
 
         // Without a bank the x axis is at right angles to the direction of the target.
         Vector right;
@@ -613,10 +613,10 @@ namespace
 
         // The second normalization changes the last bits.
         BankNormalizeOrZero(right);
-        bool const closerThanBankAngle =
+        const bool closerThanBankAngle =
             ClampedFloatDot(right, shipX) > X87CosF(std::fabs((double)bankAngle));
-        float const remainingAngle = X87AcosF(ClampedFloatDot(MatrixColumn0(outFrame), shipX));
-        float const direction = GetRollDirection(shipFrame, targetDir, rollScale,
+        const float remainingAngle = X87AcosF(ClampedFloatDot(MatrixColumn0(outFrame), shipX));
+        const float direction = GetRollDirection(shipFrame, targetDir, rollScale,
                                                  closerThanBankAngle, bankLocal.y);
         bankLocal.z = (float)(GetRollStrength(ship, remainingAngle) * direction);
     }
@@ -625,17 +625,17 @@ namespace
 // Changes workingFrame and bankVector so that the ship rolls into a curve. They can change even if
 // the result is false.
 // Retail: 0x062e37e0
-bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix& workingFrame, Vector& bankVector, unsigned char mode)
+bool ComputeBankedSteeringFrame(AITarget* elem, const Vector& targetDir, Matrix& workingFrame, Vector& bankVector, unsigned char mode)
 {
     // Only fighters and freighters bank.
     if ((elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) == 0)
         return false;
 
     // The ship flies along its negative z axis.
-    IObjInspect const* const ship = elem->Iface;
-    Matrix const& shipFrame = ship->GetTransform().rotation;
-    Vector const shipZ = MatrixColumn2(shipFrame);
-    Vector const wantedZ = MatrixColumn2(workingFrame);
+    const IObjInspect* const ship = elem->Iface;
+    const Matrix& shipFrame = ship->GetTransform().rotation;
+    const Vector shipZ = MatrixColumn2(shipFrame);
+    const Vector wantedZ = MatrixColumn2(workingFrame);
 
     Vector bankLocal = bankVector;
     if (mode != BANK_VECTOR_LOCAL)
@@ -647,15 +647,15 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
 
     // An NPC does not bank for a target below it. A player does.
     bool steer = false;
-    float const targetAlign = (float)(std::fabs(DotXZY(shipZ, targetDir)));
+    const float targetAlign = (float)(std::fabs(DotXZY(shipZ, targetDir)));
     if (targetAlign <= STEER_ALIGNED_COSINE)
         steer = DotXZY(MatrixColumn1(shipFrame), targetDir) >= 0.0 || ship->IsPlayer();
 
     Matrix newFrame = workingFrame;
     if (steer)
     {
-        float const rollScale = ComputeBankRollScale(elem, bankLocal, targetDir);
-        float const bankAngle = GetBankAngle(ship, rollScale);
+        const float rollScale = ComputeBankRollScale(elem, bankLocal, targetDir);
+        const float bankAngle = GetBankAngle(ship, rollScale);
         if (std::fabs(BankDot(shipZ, targetDir)) < (double)NEARLY_PARALLEL_COSINE &&
             std::fabs((double)rollScale) > (double)MIN_ROLL_SCALE)
         {
@@ -669,7 +669,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
         }
     }
 
-    Vector const upHint = MatrixColumn1(newFrame);
+    const Vector upHint = MatrixColumn1(newFrame);
     Matrix finalFrame;
     BuildOrientationBasis(finalFrame, shipFrame, -wantedZ, &upHint);
     workingFrame = finalFrame;
@@ -685,13 +685,13 @@ namespace CmnAiSteer
         return sys->SelfTarget.Position();
     }
 
-    Matrix const* IfaceOrientation(SystemManager const* sys)
+    const Matrix* IfaceOrientation(const SystemManager* sys)
     {
         return &sys->SelfTarget.Iface->GetTransform().rotation;
     }
 
     // Retail: 0x062e3730
-    void SteeringFrameFromRelativeDir(Matrix& out, Matrix const& reference, Vector const& relDir, Vector const& upHint)
+    void SteeringFrameFromRelativeDir(Matrix& out, const Matrix& reference, const Vector& relDir, const Vector& upHint)
     {
         Vector hint = upHint;
         Matrix frame;
@@ -713,15 +713,15 @@ namespace CmnAiSteer
 
 // The shortest turn in world space. outAngle can be null and gets the angle in radians.
 // Retail: 0x062e28f0
-Vector TurnHelper::GetAngularThrottle(Matrix const& a, Matrix const& b, float* outAngle)
+Vector TurnHelper::GetAngularThrottle(const Matrix& a, const Matrix& b, float* outAngle)
 {
-    Matrix const transposedA(a.e[0][0], a.e[1][0], a.e[2][0],
+    const Matrix transposedA(a.e[0][0], a.e[1][0], a.e[2][0],
                               a.e[0][1], a.e[1][1], a.e[2][1],
                               a.e[0][2], a.e[1][2], a.e[2][2]);
 
-    Matrix const relativeMat = MultiplyMatrices(b, transposedA);
+    const Matrix relativeMat = MultiplyMatrices(b, transposedA);
 
-    Quaternion const quat = MatrixToQuaternion(relativeMat);
+    const Quaternion quat = MatrixToQuaternion(relativeMat);
 
     float clampedW = quat.w;
     if (quat.w < -1.0f)
@@ -733,26 +733,26 @@ Vector TurnHelper::GetAngularThrottle(Matrix const& a, Matrix const& b, float* o
     Vector axis;
     axis.x = X87AsinF(quat.x);
     axis.y = X87AsinF(quat.y);
-    double const asinZ = X87Asin((double)quat.z);
+    const double asinZ = X87Asin((double)quat.z);
     axis.z = (float)asinZ;
-    double const axisLenSq = (asinZ * axis.z + (double)axis.x * axis.x) + (double)axis.y * axis.y;
+    const double axisLenSq = (asinZ * axis.z + (double)axis.x * axis.x) + (double)axis.y * axis.y;
     if (axisLenSq > (double)MIN_TURN_AXIS_LENGTH_SQUARED)
     {
-        double const inv = 1.0 / std::sqrt(axisLenSq);
+        const double inv = 1.0 / std::sqrt(axisLenSq);
         axis.x = (float)(axis.x * inv);
         axis.y = (float)(axis.y * inv);
         axis.z = (float)(inv * axis.z);
     }
 
-    Vector const localAxis = InverseRotateVector(a, axis);
+    const Vector localAxis = InverseRotateVector(a, axis);
 
     Vector scaled = localAxis;
-    double const absX = std::fabs((double)localAxis.x);
-    double const absY = std::fabs((double)localAxis.y);
-    double const maxXY = (absX > absY) ? absX : absY;
+    const double absX = std::fabs((double)localAxis.x);
+    const double absY = std::fabs((double)localAxis.y);
+    const double maxXY = (absX > absY) ? absX : absY;
     if (maxXY > MIN_TURN_AXIS_XY)
     {
-        double const invMax = 1.0 / maxXY;
+        const double invMax = 1.0 / maxXY;
         scaled.x = (float)(localAxis.x * invMax);
         scaled.y = (float)(invMax * localAxis.y);
     }

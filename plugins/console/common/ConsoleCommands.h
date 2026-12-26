@@ -19,22 +19,22 @@ namespace Console
 
     struct CommandInfo
     {
-        wchar_t const* Name;
+        const wchar_t* Name;
         // A second name, or null.
-        wchar_t const* Alias;
+        const wchar_t* Alias;
         CommandSide Side;
         // The help topic (game, base, move, ship, hud, player, misc).
-        wchar_t const* Group;
+        const wchar_t* Group;
         // The arguments as the help shows them, and what the command does.
-        wchar_t const* Usage;
+        const wchar_t* Usage;
     };
 
-    extern CommandInfo const COMMANDS[];
-    extern unsigned int const COMMAND_COUNT;
+    extern const CommandInfo COMMANDS[];
+    extern const unsigned int COMMAND_COUNT;
 
     // The help topics in the order the help lists them.
-    extern wchar_t const* const GROUPS[];
-    extern unsigned int const GROUP_COUNT;
+    extern const wchar_t* const GROUPS[];
+    extern const unsigned int GROUP_COUNT;
 
     const int COMMAND_UNKNOWN = -1;
     const int COMMAND_AMBIGUOUS = -2;
@@ -42,16 +42,16 @@ namespace Console
     // The command a word names, case ignored: a name or alias that equals the word, else the
     // one command with a name or alias that starts with it. Returns its index in COMMANDS, or
     // COMMAND_UNKNOWN / COMMAND_AMBIGUOUS.
-    int FindCommand(wchar_t const* word, size_t length);
+    int FindCommand(const wchar_t* word, size_t length);
 
     // Splits a line into its first word (begin, length) and the rest after the blanks that
     // follow it (args). Returns false for a line of blanks.
-    bool SplitCommand(wchar_t const* line, wchar_t const*& word, size_t& length,
-                      wchar_t const*& args);
+    bool SplitCommand(const wchar_t* line, const wchar_t*& word, size_t& length,
+                      const wchar_t*& args);
 
     // A number with an optional k (times 1000) at its end; blanks around it are skipped. False
     // when the text is not such a number.
-    bool ParseNumber(wchar_t const* text, double& out);
+    bool ParseNumber(const wchar_t* text, double& out);
 
     // The match a name search takes: "*" the second, "**" the third, "*N" the Nth (N from 1).
     // Cuts the marker off the end of text (a writable copy) and returns the index from 0.
@@ -59,5 +59,5 @@ namespace Console
 
     // Text with &, <, > and " written as XML entities, appended to out (capacity in characters,
     // out always zero-terminated).
-    void AppendXmlEscaped(wchar_t* out, size_t capacity, wchar_t const* text);
+    void AppendXmlEscaped(wchar_t* out, size_t capacity, const wchar_t* text);
 } // namespace Console

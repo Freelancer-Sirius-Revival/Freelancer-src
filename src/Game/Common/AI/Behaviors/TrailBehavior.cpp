@@ -38,12 +38,12 @@ namespace
         return &sys->SelfTarget;
     }
 
-    pub::AI::Personality::TrailUseStruct const& TrailParamsOf(SystemManager const* sys)
+    const pub::AI::Personality::TrailUseStruct& TrailParamsOf(const SystemManager* sys)
     {
         return sys->PersonalityData.TrailParams;
     }
 
-    bool OwnShipIsPlayer(SystemManager const* sys)
+    bool OwnShipIsPlayer(const SystemManager* sys)
     {
         return sys->SelfTarget.Iface->IsPlayer();
     }
@@ -81,7 +81,7 @@ CTrailBehavior::CTrailBehavior()
 // Retail: 0x062ca570
 bool CTrailBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    bool const ok = BindContext(owner, manager, sys);
+    const bool ok = BindContext(owner, manager, sys);
     if (!ok)
         return ok;
 
@@ -105,7 +105,7 @@ void CTrailBehavior::OnEngage()
     CBehavior::OnEngage();
     SetAvoidanceAllowed(true);
 
-    IObjRW const* leader = m_SysMgr->Targeting.GetTarget();
+    const IObjRW* leader = m_SysMgr->Targeting.GetTarget();
     if (leader == nullptr)
         leader = WatchedObject(m_DirectiveTarget);
 
@@ -134,7 +134,7 @@ void CTrailBehavior::OnEngage()
         m_LeaderID = 0;
     }
 
-    pub::AI::Personality::TrailUseStruct const& p = TrailParamsOf(m_SysMgr);
+    const pub::AI::Personality::TrailUseStruct& p = TrailParamsOf(m_SysMgr);
     m_FacingCos = X87CosF((double)p.TrailLockConeAngle);
     m_LagTime = p.TrailBreakTime;
     m_AxisTime = p.TrailMinNoLockTime;
@@ -167,7 +167,7 @@ int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
 
     if (!sys->FormationLeaders.MustHoldFormation())
     {
-        IObjRW const* const leader = sys->Targeting.GetTarget();
+        const IObjRW* const leader = sys->Targeting.GetTarget();
         if (leader != nullptr)
         {
             if (GetIfaceSpeed(sys->Targeting.GetTarget()) >= MIN_TRAIL_TARGET_SPEED)
@@ -201,7 +201,7 @@ EvaluateResult CTrailBehavior::Evaluate(unsigned int context)
     if (!g_PlayerTrailAvailable)
         return EVAL_UNAVAILABLE;
 
-    IObjRW const* const owner = m_OwnerContext;
+    const IObjRW* const owner = m_OwnerContext;
     IObjRW* target = nullptr;
     owner->GetTarget(target);
     if (target == nullptr)
@@ -218,11 +218,11 @@ EvaluateResult CTrailBehavior::Evaluate(unsigned int context)
     if ((targetType & OBJ_SHIP_MASK) == 0 || (targetType & OBJ_CAPITAL) != 0)
         return EVAL_UNAVAILABLE;
 
-    int const targetBehavior = target->GetBehaviorID();
+    const int targetBehavior = target->GetBehaviorID();
     if (targetBehavior == BEHAVIOR_GUIDE || targetBehavior == BEHAVIOR_FOLLOW || targetBehavior == BEHAVIOR_LAUNCH)
         return EVAL_UNAVAILABLE;
 
-    unsigned const typeAgain = GetObjectTypeOrZero(target);
+    const unsigned typeAgain = GetObjectTypeOrZero(target);
     if ((typeAgain & OBJ_SHIP_MASK) == 0 || (typeAgain & (OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING)) != 0)
         return EVAL_UNAVAILABLE;
 
@@ -237,7 +237,7 @@ void CTrailBehavior::PostUpdate()
         m_MatchThrottle.SyncCruise(m_DeltaTime);
 }
 
-bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW const* leader, int& outResult)
+bool CTrailBehavior::UpdateNpcLagManoeuvre(const IObjRW* leader, int& outResult)
 {
     SystemManager* const sys = m_SysMgr;
     AITarget* const nav = NavOf(sys);
@@ -248,12 +248,12 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW const* leader, int& outResult)
     Vector toLeaderDir;
     VecNormalize3(&toLeader, &toLeaderDir);
 
-    Transform const& ownXf = sys->SelfTarget.Iface->GetTransform();
+    const Transform& ownXf = sys->SelfTarget.Iface->GetTransform();
     Vector ownFwd;
     ownFwd.x = -ownXf.rotation.e[0][2];
     ownFwd.y = -ownXf.rotation.e[1][2];
     ownFwd.z = -ownXf.rotation.e[2][2];
-    float const facingCos = (float)ClampedDot3(toLeaderDir, ownFwd);
+    const float facingCos = (float)ClampedDot3(toLeaderDir, ownFwd);
 
     // Without the target in its cone the ship rolls after m_AxisTime seconds.
     if (m_AxisArmed && !m_TargetInCone && (double)m_AxisPause + m_AxisTime > m_AxisTimer)
@@ -313,7 +313,7 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW const* leader, int& outResult)
 
     if (m_TargetInCone)
     {
-        bool const wasBelow = m_SightTimer < m_SightTime;
+        const bool wasBelow = m_SightTimer < m_SightTime;
         m_SightTimer = static_cast<float>((double)m_DeltaTime + m_SightTimer);
         if (m_SightTimer > m_SightTime && wasBelow)
         {
@@ -341,7 +341,7 @@ int CTrailBehavior::OnUpdate()
         return BEHAVIOR_UPDATE_FINISHED;
 
     bool trailTarget = false;
-    IObjRW const* leader = nullptr;
+    const IObjRW* leader = nullptr;
     if (m_HasDirectiveTarget && WatchedObject(m_DirectiveTarget) != nullptr)
     {
         leader = WatchedObject(m_DirectiveTarget);
@@ -379,7 +379,7 @@ int CTrailBehavior::OnUpdate()
     m_TrailOffset = (float)(
         (double)Behavior_GetObjectExtent(leader) + m_TrailDistance);
 
-    Matrix const leaderRotation = leader->GetTransform().rotation;
+    const Matrix leaderRotation = leader->GetTransform().rotation;
     Vector leaderCenter;
     GetIfacePositionOrZero(&leaderCenter, leader);
 
@@ -387,7 +387,7 @@ int CTrailBehavior::OnUpdate()
     local.x = 0.0f;
     local.y = 0.0f;
     local.z = m_TrailOffset;
-    Vector const offset = RotateVector(leaderRotation, local);
+    const Vector offset = RotateVector(leaderRotation, local);
     Vector trailPoint = offset + leaderCenter;
 
     m_MatchThrottleDriving = IsAlignedAndOutsideHeadingCone(NavOf(sys), leader, 0.0f);
@@ -423,13 +423,13 @@ int CTrailBehavior::OnUpdate()
 }
 
 // Retail: 0x062cb110
-bool CTrailBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
+bool CTrailBehavior::OnApplyDirective(const pub::AI::CBaseOp* directiveOp)
 {
     if (directiveOp != nullptr)
     {
-        pub::AI::CDirectiveTrailOp const* const op = static_cast<pub::AI::CDirectiveTrailOp const*>(directiveOp);
+        const pub::AI::CDirectiveTrailOp* const op = static_cast<const pub::AI::CDirectiveTrailOp*>(directiveOp);
         m_TrailDistance = op->TrailDistance;
-        IObjRW const* const target = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
+        const IObjRW* const target = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
         if (target != nullptr)
         {
             m_DirectiveTarget.Set(target);
@@ -444,7 +444,7 @@ bool CTrailBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 
 // Only z counts, it is the distance in metres.
 // Retail: 0x062cb170
-void CTrailBehavior::SetDirection(Vector const& dir)
+void CTrailBehavior::SetDirection(const Vector& dir)
 {
     if (dir.z > 0.0f)
         m_TrailDistance = dir.z;

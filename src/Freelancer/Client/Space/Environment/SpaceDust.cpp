@@ -21,15 +21,15 @@
 
 namespace
 {
-    float const DUST_DETAIL_THRESHOLD = 0.75f;
-    float const DUST_INTENSITY_PER_PARTICLE = 0.002f;
-    float const FADE_CUTOFF = 1e-5f;
-    float const SYSTEM_DUST_INTENSITY_SCALE = 0.002f;
-    int const DEFAULT_ZONE_DUST_PARTICLES = 50;
-    unsigned const PROP_DUST_ZONE_MASK = Universe::ZONE_PROP_SPACEDUST;
+    const float DUST_DETAIL_THRESHOLD = 0.75f;
+    const float DUST_INTENSITY_PER_PARTICLE = 0.002f;
+    const float FADE_CUTOFF = 1e-5f;
+    const float SYSTEM_DUST_INTENSITY_SCALE = 0.002f;
+    const int DEFAULT_ZONE_DUST_PARTICLES = 50;
+    const unsigned PROP_DUST_ZONE_MASK = Universe::ZONE_PROP_SPACEDUST;
 
     // The dust effect is this far ahead of the camera, in metres.
-    int const SPACE_DUST_OFFSET_Z = -60;
+    const int SPACE_DUST_OFFSET_Z = -60;
 
     CacheString MakeClearedCacheString()
     {
@@ -80,11 +80,11 @@ namespace
     }
 
     // Logs an error for an unknown effect.
-    void CreateDustEffect(CParticleEffect** slot, char const* name)
+    void CreateDustEffect(CParticleEffect** slot, const char* name)
     {
         *slot = new CParticleEffect(0);
-        unsigned const nicknameID = CreateID(name);
-        EffectArch const* const arch = FindEffectArch(&nicknameID);
+        const unsigned nicknameID = CreateID(name);
+        const EffectArch* const arch = FindEffectArch(&nicknameID);
         if (arch != nullptr)
         {
             (*slot)->Start(arch);
@@ -97,7 +97,7 @@ namespace
         }
     }
 
-    void PlaceDustEffect(CParticleEffect* effect, Transform const& dustXform, float intensity)
+    void PlaceDustEffect(CParticleEffect* effect, const Transform& dustXform, float intensity)
     {
         effect->LocalXform = dustXform;
         effect->SetIntensity(intensity);
@@ -116,16 +116,16 @@ namespace
 
     // The smallest dust zone counts. Its dust gets denser with the immersion, while the dust of the
     // zone before fades out.
-    void UpdateZoneDust(Universe::ISystem const* system, Transform const& dustXform)
+    void UpdateZoneDust(const Universe::ISystem* system, const Transform& dustXform)
     {
-        Vector const& dustPos = dustXform.translation;
+        const Vector& dustPos = dustXform.translation;
         CacheString name;
         name.Clear();
         int particles = 0;
         float blend = 1.0f;
         if (system != nullptr)
         {
-            Universe::IZone const* const zone = system->GetSmallestZoneWithPropertiesAt(&dustPos, PROP_DUST_ZONE_MASK);
+            const Universe::IZone* const zone = system->GetSmallestZoneWithPropertiesAt(&dustPos, PROP_DUST_ZONE_MASK);
             if (zone != nullptr)
             {
                 if (!zone->GetSpacedust(name.Value, particles))
@@ -159,7 +159,7 @@ namespace
         s_ZoneDustParticles = particles;
         if (s_FadingDustEffect != nullptr)
         {
-            float const fade =
+            const float fade =
                 (float)s_FadingDustParticles * DUST_INTENSITY_PER_PARTICLE * (1.0f - blend);
             if (fade > FADE_CUTOFF)
             {
@@ -183,7 +183,7 @@ namespace
 
 // The first update creates the effect.
 // Retail: 0x0054bde0
-void SpaceDustSetSystemDust(CacheString const* dust)
+void SpaceDustSetSystemDust(const CacheString* dust)
 {
     s_SystemDust.Value = dust->Value;
     s_SystemDustAtFullDetail = s_SystemDustFullDetail;
@@ -203,7 +203,7 @@ void SpaceDustShutdown()
 
 // Taken at a point ahead of the camera.
 // Retail: 0x0054beb0
-void SpaceDustUpdate(Universe::ISystem const* system, ICamera const* camera)
+void SpaceDustUpdate(const Universe::ISystem* system, const ICamera* camera)
 {
     if (GetGameOption(GAME_OPT_BACKGROUND_GROUP) == 0 &&
         (s_SystemDustEffect != nullptr || s_ZoneDustEffect != nullptr ||
@@ -216,8 +216,8 @@ void SpaceDustUpdate(Universe::ISystem const* system, ICamera const* camera)
     Transform offset;
     Win3DIdentityRotation3X3(&offset.rotation);
     offset.translation = {0.0f, 0.0f, (float)SPACE_DUST_OFFSET_Z};
-    Transform const camXform = camera->GetTransform();
-    Transform const dustXform = MultiplyTransforms(camXform, offset);
+    const Transform camXform = camera->GetTransform();
+    const Transform dustXform = MultiplyTransforms(camXform, offset);
 
     // Only at a high detail.
     if (GetPerfSpaceDustDetail() > DUST_DETAIL_THRESHOLD)
@@ -231,8 +231,8 @@ void SpaceDustUpdate(Universe::ISystem const* system, ICamera const* camera)
 
     if (s_SystemDustEffect != nullptr)
     {
-        float const detail = GetPerfSpaceDustDetail();
-        float const particles = (1.0f - detail) * (float)s_SystemDustAtZeroDetail +
+        const float detail = GetPerfSpaceDustDetail();
+        const float particles = (1.0f - detail) * (float)s_SystemDustAtZeroDetail +
                                 detail * (float)s_SystemDustAtFullDetail;
         PlaceDustEffect(s_SystemDustEffect, dustXform, particles * SYSTEM_DUST_INTENSITY_SCALE);
         return;

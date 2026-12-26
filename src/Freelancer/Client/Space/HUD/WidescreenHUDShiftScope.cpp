@@ -35,7 +35,7 @@ namespace
     Vector s_BaseViewPos = {};
 
     // These stay in the middle, although their window is moved.
-    bool IsCentredChild(CWin3D const* object)
+    bool IsCentredChild(const CWin3D* object)
     {
         return strcmp(object->GetName(), "SpecialModeText") == 0 ||
                strcmp(object->GetName(), "SpecialModeTextCancel") == 0 ||
@@ -44,11 +44,11 @@ namespace
     }
 
     // wanted is object or one of its parents below root.
-    bool ChainContains(CWin3D const* object, CWin3D const* root, CWin3D const* wanted)
+    bool ChainContains(const CWin3D* object, const CWin3D* root, const CWin3D* wanted)
     {
         if (wanted == nullptr)
             return false;
-        for (CWin3D const* walk = object; walk != nullptr && walk != root; walk = walk->GetParent())
+        for (const CWin3D* walk = object; walk != nullptr && walk != root; walk = walk->GetParent())
         {
             if (walk == wanted)
                 return true;
@@ -58,9 +58,9 @@ namespace
 
     // Part of the shift of a NeuroNet button. A button that opens a panel flies from the edge to
     // the middle and loses the shift on its way; a closing one gets it back.
-    float NeuroNetShare(CNNMainButton const* main, CWin3D const* object)
+    float NeuroNetShare(const CNNMainButton* main, const CWin3D* object)
     {
-        CButtonMover const* const mover = main;
+        const CButtonMover* const mover = main;
         if (ChainContains(object, main, main->GetOpenButton()))
             return mover->IsActive() ? 1.0f - mover->GetProgress() : 0.0f;
         if (ChainContains(object, main, main->GetClosingButton()))
@@ -69,9 +69,9 @@ namespace
     }
 
     // object or one of its parents below root has this name.
-    bool ChainHasName(CWin3D const* object, CWin3D const* root, char const* name)
+    bool ChainHasName(const CWin3D* object, const CWin3D* root, const char* name)
     {
-        for (CWin3D const* walk = object; walk != nullptr && walk != root; walk = walk->GetParent())
+        for (const CWin3D* walk = object; walk != nullptr && walk != root; walk = walk->GetParent())
         {
             if (strcmp(walk->GetName(), name) == 0)
                 return true;
@@ -80,33 +80,33 @@ namespace
     }
 
     // 1 moves to the right, -1 to the left, 0 not at all.
-    float CornerShare(CWin3D const* root, CWin3D const* object)
+    float CornerShare(const CWin3D* root, const CWin3D* object)
     {
         if (strcmp(root->GetName(), "HUD_Status") == 0)
             return 1.0f;
         if (strcmp(root->GetName(), "HUD_Target") == 0 || strcmp(root->GetName(), "HUD_ContactList") == 0)
             return -1.0f;
-        if (dynamic_cast<CHUD_Receiver const*>(root) != nullptr)
+        if (dynamic_cast<const CHUD_Receiver*>(root) != nullptr)
             return -1.0f;
-        if (dynamic_cast<CNNArrivalText const*>(root) != nullptr)
+        if (dynamic_cast<const CNNArrivalText*>(root) != nullptr)
             return -1.0f;
-        if (CMsgWin const* const messages = dynamic_cast<CMsgWin const*>(root))
+        if (const CMsgWin* const messages = dynamic_cast<const CMsgWin*>(root))
             return messages->IsAtScreenEdge() ? -1.0f : 0.0f;
-        if (CNNRolloverControl const* const rollover = dynamic_cast<CNNRolloverControl const*>(root))
+        if (const CNNRolloverControl* const rollover = dynamic_cast<const CNNRolloverControl*>(root))
             return rollover->IsAtScreenEdge() ? -1.0f : 0.0f;
-        if (CNNMainButton const* const main = dynamic_cast<CNNMainButton const*>(root))
+        if (const CNNMainButton* const main = dynamic_cast<const CNNMainButton*>(root))
             return NeuroNetShare(main, object);
 
         // The icon of the mission log flies between the middle and its button. The class of the
         // way out derives from that of the way in, so it is tested first.
-        if (CMissionLogMoveFromNNWindow const* const out = dynamic_cast<CMissionLogMoveFromNNWindow const*>(root))
+        if (const CMissionLogMoveFromNNWindow* const out = dynamic_cast<const CMissionLogMoveFromNNWindow*>(root))
             return 1.0f - out->GetProgress();
-        if (CMissionLogMoveToNNWindow const* const in = dynamic_cast<CMissionLogMoveToNNWindow const*>(root))
+        if (const CMissionLogMoveToNNWindow* const in = dynamic_cast<const CMissionLogMoveToNNWindow*>(root))
             return in->GetProgress();
 
-        if (dynamic_cast<CPageServerSelect const*>(root) != nullptr)
+        if (dynamic_cast<const CPageServerSelect*>(root) != nullptr)
             return ChainHasName(object, root, "Version") ? 1.0f : 0.0f;
-        if (dynamic_cast<CTypeSelect const*>(root) != nullptr)
+        if (dynamic_cast<const CTypeSelect*>(root) != nullptr)
             return ChainHasName(object, root, "Version") ? 1.0f : -1.0f;
         return 0.0f;
     }
@@ -153,22 +153,22 @@ namespace
     }
 } // namespace
 
-float WidescreenHUDShiftPixelsFor(CWin3D const* object)
+float WidescreenHUDShiftPixelsFor(const CWin3D* object)
 {
     if (object == nullptr)
         return 0.0f;
-    CWin3D const* root = object;
-    for (CWin3D const* walk = object; walk != nullptr; walk = walk->GetParent())
+    const CWin3D* root = object;
+    for (const CWin3D* walk = object; walk != nullptr; walk = walk->GetParent())
     {
         if (IsCentredChild(walk))
             return 0.0f;
         root = walk;
     }
-    float const share = CornerShare(root, object);
+    const float share = CornerShare(root, object);
     if (share == 0.0f)
         return 0.0f;
     // Half of the width beside the 4:3 interface, in whole pixels.
-    double const spare = (g_RenderSurfaceWidth - WidescreenEquivalentSurfaceWidth()) * 0.5;
+    const double spare = (g_RenderSurfaceWidth - WidescreenEquivalentSurfaceWidth()) * 0.5;
     if (spare < 1.0)
         return 0.0f;
     return (float)floor(share * floor(spare) + 0.5);
@@ -180,12 +180,12 @@ float WidescreenHUDCurrentShift()
 }
 
 // For a control that supplies its matrix itself.
-bool WidescreenHUDShearModelview(Transform const* in, Transform* out)
+bool WidescreenHUDShearModelview(const Transform* in, Transform* out)
 {
     if (s_HUDShift == 0.0f)
         return false;
-    CSpaceCamera const* const cam = Win3DGetCamera();
-    float const s = s_HUDShift / cam->XScale;
+    const CSpaceCamera* const cam = Win3DGetCamera();
+    const float s = s_HUDShift / cam->XScale;
     *out = *in;
     for (int column = 0; column < 3; ++column)
     {

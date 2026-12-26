@@ -18,7 +18,7 @@
 
 namespace
 {
-    char const FAILED_TO_OPEN[] = "%s(%d) : *** WARNING: Failed to open %s\n";
+    const char FAILED_TO_OPEN[] = "%s(%d) : *** WARNING: Failed to open %s\n";
 
     // The value of m_AnimScript when there is none.
     void* NoAnimScript()
@@ -29,11 +29,11 @@ namespace
     struct ScriptEnumContext
     {
         CharacterInfoDB* DB;
-        std::string const* File;
+        const std::string* File;
     };
 
     // Retail: 0x00434f20
-    void __cdecl AddEnumeratedScript(char const* name, void* context)
+    void __cdecl AddEnumeratedScript(const char* name, void* context)
     {
         ScriptEnumContext* const ctx = static_cast<ScriptEnumContext*>(context);
         ctx->DB->AddScript(name, ctx->File);
@@ -64,7 +64,7 @@ CharacterInfoDB::~CharacterInfoDB()
 // Retail: 0x00434d10
 void* CharacterInfoDB::AcquireScript(unsigned id)
 {
-    std::map<unsigned, CharacterScript>::iterator const it = m_Scripts.find(id);
+    const std::map<unsigned, CharacterScript>::iterator it = m_Scripts.find(id);
     if (it == m_Scripts.end())
     {
         return NoAnimScript();
@@ -72,12 +72,12 @@ void* CharacterInfoDB::AcquireScript(unsigned id)
     CharacterScript& script = it->second;
     if (script.RefCount == 0)
     {
-        char const* const path = script.File->c_str();
+        const char* const path = script.File->c_str();
         IFileSystem* file = nullptr;
         DAEngineCreateFilesystem(path, &file, nullptr);
         if (file != nullptr)
         {
-            char const* names[1];
+            const char* names[1];
             names[0] = script.Name.c_str();
             DALib::g_Anim->AddScriptNames(m_AnimScript, file, names, 1);
             DAEngineReleaseFilesystem(&file);
@@ -94,7 +94,7 @@ void* CharacterInfoDB::AcquireScript(unsigned id)
 // Retail: 0x00434e20
 void CharacterInfoDB::ReleaseScript(unsigned id)
 {
-    std::map<unsigned, CharacterScript>::iterator const it = m_Scripts.find(id);
+    const std::map<unsigned, CharacterScript>::iterator it = m_Scripts.find(id);
     if (it == m_Scripts.end())
     {
         return;
@@ -105,27 +105,27 @@ void CharacterInfoDB::ReleaseScript(unsigned id)
     {
         return;
     }
-    char const* names[1];
+    const char* names[1];
     names[0] = script.Name.c_str();
     DALib::g_Anim->RemoveScriptNames(m_AnimScript, names, 1);
 }
 
 // Retail: 0x00434e90
-void* CharacterInfoDB::AcquireScriptByName(char const* name)
+void* CharacterInfoDB::AcquireScriptByName(const char* name)
 {
     return AcquireScript(CreateID(name));
 }
 
 // Retail: 0x00434eb0
-void CharacterInfoDB::ReleaseScriptByName(char const* name)
+void CharacterInfoDB::ReleaseScriptByName(const char* name)
 {
     ReleaseScript(CreateID(name));
 }
 
 // Retail: 0x00434f40
-void CharacterInfoDB::AddScript(char const* name, std::string const* file)
+void CharacterInfoDB::AddScript(const char* name, const std::string* file)
 {
-    unsigned const id = CreateID(name);
+    const unsigned id = CreateID(name);
     CharacterScript script;
     script.Name = name;
     script.ID = id;
@@ -135,16 +135,16 @@ void CharacterInfoDB::AddScript(char const* name, std::string const* file)
 }
 
 // Retail: 0x00435100
-void CharacterInfoDB::Load(CostumeDescriptions const* descs)
+void CharacterInfoDB::Load(const CostumeDescriptions* descs)
 {
     m_AnimScript = DALib::g_Anim->CreateEmptyScript();
 
-    for (std::string const& animationName : descs->AnimationNames)
+    for (const std::string& animationName : descs->AnimationNames)
     {
-        char const* const fileName = animationName.c_str();
+        const char* const fileName = animationName.c_str();
 
         bool known = false;
-        for (std::string const& scriptFile : m_ScriptFiles)
+        for (const std::string& scriptFile : m_ScriptFiles)
         {
             if (strcmp(fileName, scriptFile.c_str()) == 0)
             {
@@ -159,7 +159,7 @@ void CharacterInfoDB::Load(CostumeDescriptions const* descs)
 
         // The scripts keep a pointer to this element.
         m_ScriptFiles.push_back(std::string(fileName));
-        std::string const* const stored = &m_ScriptFiles.back();
+        const std::string* const stored = &m_ScriptFiles.back();
 
         IFileSystem* file = nullptr;
         DAEngineCreateFilesystem(fileName, &file, nullptr);
@@ -180,9 +180,9 @@ void CharacterInfoDB::Load(CostumeDescriptions const* descs)
 }
 
 // Retail: 0x00435320
-void CharacterInfoDB::QueueScript(char const* name)
+void CharacterInfoDB::QueueScript(const char* name)
 {
-    std::map<unsigned, CharacterScript>::iterator const it = m_Scripts.find(CreateID(name));
+    const std::map<unsigned, CharacterScript>::iterator it = m_Scripts.find(CreateID(name));
     if (it == m_Scripts.end())
     {
         return;
@@ -200,9 +200,9 @@ void CharacterInfoDB::FlushQueuedScripts()
             return;
         }
 
-        int const MAX_NEW_NAMES = 256;
-        std::string const* file = nullptr;
-        char const* names[MAX_NEW_NAMES];
+        const int MAX_NEW_NAMES = 256;
+        const std::string* file = nullptr;
+        const char* names[MAX_NEW_NAMES];
         int count = 0;
         std::list<CharacterScript*>::iterator it = m_Queued.begin();
         while (it != m_Queued.end())
@@ -235,7 +235,7 @@ void CharacterInfoDB::FlushQueuedScripts()
             continue;
         }
 
-        char const* const path = file->c_str();
+        const char* const path = file->c_str();
         IFileSystem* fs = nullptr;
         DAEngineCreateFilesystem(path, &fs, nullptr);
         if (fs != nullptr)
@@ -278,8 +278,8 @@ void CharacterInfoDB::Shutdown()
 // Retail: 0x004355e0
 void PreloadCharacterScripts()
 {
-    CostumeDescriptions const* const descs = GetCostumeDescriptions();
-    for (std::string const& preloadName : descs->PreloadNames)
+    const CostumeDescriptions* const descs = GetCostumeDescriptions();
+    for (const std::string& preloadName : descs->PreloadNames)
     {
         s_CharacterInfoDB.AcquireScript(CreateID(preloadName.c_str()));
     }

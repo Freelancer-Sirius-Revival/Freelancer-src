@@ -17,22 +17,22 @@ namespace Archetype
     {
     public:
         explicit CEqObjArchetype(ICliObj* companion = nullptr);
-        CEqObjArchetype(CEqObjArchetype const& other);
+        CEqObjArchetype(const CEqObjArchetype& other);
         virtual ~CEqObjArchetype();
 
         // For the "inherit" key of a new archetype. It does not copy ShieldIDNext, ShieldLinks,
         // Fuses, Nomad and DockingCamera.
-        CEqObjArchetype const& operator=(CEqObjArchetype const& other);
+        const CEqObjArchetype& operator=(const CEqObjArchetype& other);
 
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
         // retail: get_group_by_id
-        CollisionGroup const* GetGroupByID(unsigned short groupID) const;
+        const CollisionGroup* GetGroupByID(unsigned short groupID) const;
         // retail: get_group_by_name
-        CollisionGroup const* GetGroupByName(CacheString const& name) const;
-        bool TraverseGroups(CollisionGroup const*& cursor) const;  // retail: traverse_groups
+        const CollisionGroup* GetGroupByName(const CacheString& name) const;
+        bool TraverseGroups(const CollisionGroup*& cursor) const;  // retail: traverse_groups
         bool DockTerminalValid(int index) const;  // retail: dock_terminal_valid
         // All collision groups with a health of 1.
         // retail: get_undamaged_collision_group_list
@@ -64,7 +64,7 @@ namespace Archetype
         virtual ~CSolarArchetype();
 
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
         bool Destructible;
@@ -96,15 +96,15 @@ namespace Archetype
         virtual ~CShipArchetype();
 
         // 9.
-        static int const MAX_EXHAUST_NOZZLES;
+        static const int MAX_EXHAUST_NOZZLES;
 
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
         // Null if no "hp_type" line of the ship names type.
         // retail: get_legal_hps
-        std::vector<CacheString> const* GetLegalHps(HPAttachmentType type) const;
+        const std::vector<CacheString>* GetLegalHps(HPAttachmentType type) const;
 
         CacheString BayDoorAnim;
         CacheString HPBaySurface;

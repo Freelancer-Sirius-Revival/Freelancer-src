@@ -47,14 +47,14 @@ struct EquipStatus
     void InitBits();
 };
 
-unsigned char const EQUIP_STATUS_FLAG_ACTIVE = 0x01;
-unsigned char const EQUIP_STATUS_FLAG_DESTROYED = 0x02;
-unsigned char const EQUIP_STATUS_FLAG_DISABLED = 0x04;
+const unsigned char EQUIP_STATUS_FLAG_ACTIVE = 0x01;
+const unsigned char EQUIP_STATUS_FLAG_DESTROYED = 0x02;
+const unsigned char EQUIP_STATUS_FLAG_DISABLED = 0x04;
 
 // The bits of EquipStatus::EquipFlags for a launcher.
-unsigned const LAUNCHER_STATUS_REFIRE_ELAPSED = 0x02;
-unsigned const LAUNCHER_STATUS_INSUFFICIENT_AMMO = 0x04;
-unsigned const LAUNCHER_STATUS_POWER_NEEDS_MET = 0x08;
+const unsigned LAUNCHER_STATUS_REFIRE_ELAPSED = 0x02;
+const unsigned LAUNCHER_STATUS_INSUFFICIENT_AMMO = 0x04;
+const unsigned LAUNCHER_STATUS_POWER_NEEDS_MET = 0x08;
 
 // The value that GetEquipmentVal returns. Float unless noted.
 enum EquipmentValType
@@ -117,22 +117,22 @@ struct IObjInspect
     // Return true to go on.
     struct CCargoEnumerator  // retail: CargoEnumerator
     {
-        virtual bool Enumerate(unsigned short const& id, Archetype::CEquipmentArchetype const* arch, int count) = 0;
+        virtual bool Enumerate(const unsigned short& id, const Archetype::CEquipmentArchetype* arch, int count) = 0;
     };
     struct CSubtargetEnumerator  // retail: SubtargetEnumerator
     {
         virtual bool EnumerateEquip(unsigned short id, unsigned type) = 0;
         virtual bool EnumerateSubpart(unsigned short id, unsigned collisionGroup) = 0;
     };
-    virtual Vector const& GetPosition() const = 0;
+    virtual const Vector& GetPosition() const = 0;
     virtual Vector GetVelocity() const = 0;
     virtual Vector GetAngularVelocity() const = 0;
-    virtual Transform const& GetTransform() const = 0;
-    virtual Matrix const& GetOrientation() const = 0;
+    virtual const Transform& GetTransform() const = 0;
+    virtual const Matrix& GetOrientation() const = 0;
     virtual Vector GetCenterOfMass() const = 0;
     virtual int GetSubObjCenterOfMass(unsigned short subID, Vector& outCenter) const = 0;
     virtual long GetIndex() const = 0;
-    virtual unsigned int const GetID() const = 0;
+    virtual const unsigned int GetID() const = 0;
     virtual int GetGoodID(unsigned& outID) const = 0;
     virtual int GetArchetypeExtents(Vector& minimum, Vector& maximum) const = 0;
     virtual int GetPhysicalRadius(float& radius, Vector& center) const = 0;
@@ -152,11 +152,11 @@ struct IObjInspect
     virtual int IsCruiseActive(bool& outCruise, bool& outCharging) const = 0;
     virtual int IsCruiseActive(bool& outActive) const = 0;
     virtual int AreThrustersActive(bool& outActive) const = 0;
-    virtual int GetAttitudeTowards(float& outAtt, IObjInspect const* other) const = 0;
-    virtual int GetAttitudeTowardsSymmetrical(float& outAtt, IObjInspect const* other,
+    virtual int GetAttitudeTowards(float& outAtt, const IObjInspect* other) const = 0;
+    virtual int GetAttitudeTowardsSymmetrical(float& outAtt, const IObjInspect* other,
                                                   float& outReverse) const = 0;
 
-    virtual int GetReputation(float& outRep, Uint const& groupID) const = 0;
+    virtual int GetReputation(float& outRep, const Uint& groupID) const = 0;
     virtual int GetTarget(IObjRW*& outTarget) const = 0;
     virtual int GetSubtarget(unsigned short& outSub) const = 0;
     virtual int GetSubtargetCenterOfMass(Vector& outCenter) const = 0;
@@ -170,13 +170,13 @@ struct IObjInspect
     virtual float GetScannerInterference() const = 0;
     virtual int GetHoldLeft(float& outHold) const = 0;
     virtual int EnumerateCargo(CCargoEnumerator* cargoEnumerator) const = 0;
-    virtual int GetData(void const*& outData) const = 0;
+    virtual int GetData(const void*& outData) const = 0;
     virtual int GetFormationOffset(Vector& outOffset) const = 0;
     virtual int GetFormationLeader(IObjRW*& outLeader) const = 0;
     virtual int GetFollowOffset(Vector& outOffset) const = 0;
     virtual int GetFollowLeader(IObjRW*& outLeader) const = 0;
     virtual bool IsPlayer() const = 0;
-    virtual int GetHardpoint(char const* name, Vector* pos, Matrix* orient) const = 0;
+    virtual int GetHardpoint(const char* name, Vector* pos, Matrix* orient) const = 0;
     virtual bool HasDockHardpoints() const = 0;
     virtual int GetDockHardpoints(int index, TerminalType* type, Transform* xformA,
                                      Transform* xformB, Transform* xformC,
@@ -205,39 +205,39 @@ struct IObjInspect
     virtual float GetProjectedAxisThrottleZ(float speed) const = 0;
     virtual float GetMaxBankAngle() const = 0;
     // The scanner owns the list. Without keepCache it scans again.
-    virtual int GetScanlist(ScanList const*& outList, Uint typeMask, bool keepCache) const = 0;
-    virtual int GetTgtLeadFirePos(unsigned short const& equipID, Vector& outPos) const = 0;
-    virtual int IsPointingAt(bool& outIsPointing, unsigned short const& equipID,
+    virtual int GetScanlist(const ScanList*& outList, Uint typeMask, bool keepCache) const = 0;
+    virtual int GetTgtLeadFirePos(const unsigned short& equipID, Vector& outPos) const = 0;
+    virtual int IsPointingAt(bool& outIsPointing, const unsigned short& equipID,
                                float angle) const = 0;
 
-    virtual int CanPointAt(bool& outCanPoint, unsigned short const& equipID,
-                              Vector const& point, float angle) const = 0;
+    virtual int CanPointAt(bool& outCanPoint, const unsigned short& equipID,
+                              const Vector& point, float angle) const = 0;
 
     virtual int FindEquipment(unsigned short* const buf, Uint maxCount, Uint typeMask) const = 0;
-    virtual int GetEquipmentStatus(EquipStatus& outStatus, unsigned short const& id) const = 0;
-    virtual int GetEquipmentVal(EquipmentVal& outVal, unsigned short const& id,
+    virtual int GetEquipmentStatus(EquipStatus& outStatus, const unsigned short& id) const = 0;
+    virtual int GetEquipmentVal(EquipmentVal& outVal, const unsigned short& id,
                                    EquipmentValType type, float param) const = 0;
 
     virtual int ScanCargo(IObjRW* scanner, EquipDescVector& outCargo) const = 0;
     virtual int EnumerateSubtargets(CSubtargetEnumerator* subtargetEnumerator) const = 0;
     // True towards next_ring, for an approach from the +Z side of the ring's physical centre.
-    virtual int GetLaneDirection(Transform const& xform, bool* outDir) const = 0;
+    virtual int GetLaneDirection(const Transform& xform, bool* outDir) const = 0;
     // True on the +Z side of the ring's model origin.
-    virtual int GetRingSide(Transform const& xform, bool* outSide) const = 0;
+    virtual int GetRingSide(const Transform& xform, bool* outSide) const = 0;
     virtual int TraverseRings(Uint& outRing, bool forward) const = 0;
     virtual int IsUsingTradelane(bool* outUsing) const = 0;
     // Without outLane the direction comes from the nearer side. If the next ring is missing, the
     // other direction is used.
-    virtual int GetLaneStart(IObjInspect const* ring, IObjInspect const*& outLane,
+    virtual int GetLaneStart(const IObjInspect* ring, const IObjInspect*& outLane,
                                Vector& outStart, Vector& outDirection) const = 0;
 
-    virtual bool GenerateFollowOffset(IObjInspect const* leader, Transform& outXform) const = 0;
+    virtual bool GenerateFollowOffset(const IObjInspect* leader, Transform& outXform) const = 0;
     virtual int GetAtmosphereRange(float& outRange) const = 0;
     virtual int GetToughness() const = 0;
     virtual int GetBehaviorID() const = 0;
     // Returns the number of all followers, which can be higher than maxCount.
     virtual int GetFormationFollowers(IObjRW** const outFollowers, Uint maxCount) const = 0;
-    virtual CObject const* Cobject() const = 0;
+    virtual const CObject* Cobject() const = 0;
 };
 
 // Exported by Common.dll (IObjInspectImpl.cpp).

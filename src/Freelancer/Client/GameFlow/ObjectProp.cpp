@@ -54,7 +54,7 @@ PropData::PropData()
 }
 
 // Retail: 0x00445f40
-CObjectProp::CObjectProp(CRoomRuntime* owner, PropData const& data)
+CObjectProp::CObjectProp(CRoomRuntime* owner, const PropData& data)
     : CRoomObject(owner)
     , m_Instance(ROOM_OBJECT_NO_INSTANCE)
     , m_Type(PETAL_CATEGORY_ROOM)
@@ -70,7 +70,7 @@ CObjectProp::~CObjectProp()
 {
     if (!m_Detached && m_Instance != ROOM_OBJECT_NO_INSTANCE)
     {
-        for (InstanceIndex const instance : m_Attached)
+        for (const InstanceIndex instance : m_Attached)
             DALib::g_Engine->DestroyInstance(instance);
         DALib::g_Engine->DestroyInstance(m_Instance);
     }
@@ -80,7 +80,7 @@ CObjectProp::~CObjectProp()
 // Retail: 0x00446a60
 void CObjectProp::Update(double deltaSeconds)
 {
-    float const delta = (float)deltaSeconds;
+    const float delta = (float)deltaSeconds;
     if (RunningLights)
         m_Flashlights.Update(m_Hardpoints, delta);
     DALib::g_Anim->MixerWalk((unsigned long)m_Instance, delta);
@@ -121,21 +121,21 @@ void CObjectProp::DrawTranslucent(ICamera* camera)
 }
 
 // Retail: 0x004464f0
-void CObjectProp::Load(PropData const& data)
+void CObjectProp::Load(const PropData& data)
 {
     m_Name = data.Name;
     m_Type = data.Type;
-    char const* templateObject = data.TemplateObject.c_str();
+    const char* templateObject = data.TemplateObject.c_str();
 
-    Archetype::CRootArchetype const* arch = nullptr;
+    const Archetype::CRootArchetype* arch = nullptr;
     switch (data.Type)
     {
     case PETAL_CATEGORY_ROOM:
     case PETAL_CATEGORY_EQUIPMENT_CART:
     case PETAL_CATEGORY_PROP:
     {
-        unsigned const id = ResolveTemplate(templateObject);
-        PetalInterfaceDatabase::PetalRecord const* record =
+        const unsigned id = ResolveTemplate(templateObject);
+        const PetalInterfaceDatabase::PetalRecord* record =
             PetalDBGet()->FindRecord(data.Type, id);
         LoadPetal(record, templateObject);
         break;
@@ -186,8 +186,8 @@ void CObjectProp::Load(PropData const& data)
 }
 
 // Retail: 0x00446160
-void CObjectProp::LoadPetal(PetalInterfaceDatabase::PetalRecord const* record,
-                            char const* templateObject)
+void CObjectProp::LoadPetal(const PetalInterfaceDatabase::PetalRecord* record,
+                            const char* templateObject)
 {
     if (record == nullptr)
     {
@@ -197,20 +197,20 @@ void CObjectProp::LoadPetal(PetalInterfaceDatabase::PetalRecord const* record,
     }
 
     std::vector<Archetype::CliMaterialPathPair> extras;
-    for (char const* const material : record->Extras)
+    for (const char* const material : record->Extras)
         extras.push_back({material, DEFAULT_TEXTURE_SIZE_LIMIT});
 
-    char const* mesh = record->Mesh.c_str();
+    const char* mesh = record->Mesh.c_str();
     m_Instance = MiscUtilLoadEngineInstance(mesh, &m_Scripts, &extras, &MaterialEntries, nullptr);
 }
 
 // Retail: 0x00446280
-unsigned CObjectProp::ResolveTemplate(char const* templateObject)
+unsigned CObjectProp::ResolveTemplate(const char* templateObject)
 {
     if (templateObject[0] != '$')
         return CreateID(templateObject);
 
-    Universe::IBase const* base = Universe::GetBase(Owner->GetBaseID());
+    const Universe::IBase* base = Universe::GetBase(Owner->GetBaseID());
     if (_stricmp(templateObject, "$ship_sml_01") == 0)
         return base->ShipSml[0];
     if (_stricmp(templateObject, "$ship_sml_02") == 0)
@@ -248,9 +248,9 @@ unsigned CObjectProp::ResolveTemplate(char const* templateObject)
 }
 
 // Retail: 0x004467e0
-void CObjectProp::LoadLoadout(char const* loadoutName)
+void CObjectProp::LoadLoadout(const char* loadoutName)
 {
-    Loadout::Map const* loadoutMap = Loadout::Get(CreateID(loadoutName));
+    const Loadout::Map* loadoutMap = Loadout::Get(CreateID(loadoutName));
     if (loadoutMap == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find loadout %s\n", __FILE__, __LINE__,
@@ -262,7 +262,7 @@ void CObjectProp::LoadLoadout(char const* loadoutName)
     m_Hardpoints->AnalyzeInstance(reinterpret_cast<long>(m_Instance));
 
     // Unknown equipment is left out.
-    for (EquipDesc const& item : loadoutMap->Items)
+    for (const EquipDesc& item : loadoutMap->Items)
     {
         if (Archetype::GetEquipment(item.GetArchID()) == nullptr)
         {
@@ -278,7 +278,7 @@ void CObjectProp::LoadLoadout(char const* loadoutName)
 
 // The prop owns the mesh even when it cannot be connected.
 // Retail: 0x004468f0
-void CObjectProp::AttachEquipment(EquipDesc const* item, CHardpointSummary const* summary)
+void CObjectProp::AttachEquipment(const EquipDesc* item, const CHardpointSummary* summary)
 {
     Archetype::CEquipmentArchetype* arch = Archetype::GetEquipment(item->GetArchID());
     Archetype::ICliObj* companion = arch->Companion;
@@ -288,7 +288,7 @@ void CObjectProp::AttachEquipment(EquipDesc const* item, CHardpointSummary const
     {
         if (!static_cast<Archetype::CLightArchetype*>(arch)->AlwaysOn)
             return;
-        int const index = summary->FindName(item->GetHardpoint().Value);
+        const int index = summary->FindName(item->GetHardpoint().Value);
         if (index == NO_HARDPOINT)
             return;
         m_Flashlights.Add(companion, index);
@@ -312,15 +312,15 @@ void CObjectProp::AttachEquipment(EquipDesc const* item, CHardpointSummary const
     DALib::g_Engine->ReleaseHandle(archHandle);
 
     // Connects the HP_child of the equipment to the hardpoint of the loadout.
-    char const* hpName = item->GetHardpoint().Value;
-    char const* hpChild = static_cast<Archetype::CAttachedEquipmentArchetype*>(arch)->HPChild.Value;
+    const char* hpName = item->GetHardpoint().Value;
+    const char* hpChild = static_cast<Archetype::CAttachedEquipmentArchetype*>(arch)->HPChild.Value;
     if (hpName == nullptr || hpChild == nullptr)
         return;
-    long const parent = summary->FindNameInstance(hpName);
+    const long parent = summary->FindNameInstance(hpName);
     if (parent == -1)
         return;
-    NameKey const childKey = MakeNameKey(hpChild);
-    NameKey const parentKey = MakeNameKey(hpName);
+    const NameKey childKey = MakeNameKey(hpChild);
+    const NameKey parentKey = MakeNameKey(hpName);
     DALib::g_Hardpoint->ConnectHardpoints(parent, &parentKey, child,
                                         &childKey);
 }

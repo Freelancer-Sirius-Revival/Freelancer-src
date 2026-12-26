@@ -54,19 +54,19 @@ private:
     void AllocateSlots();
     void LoadMesh();
     // The steps of Update.
-    void UpdateSpawnAllowed(Vector const& centre, Exclusion::CAsteroidExclusionZoneMgr* exclusionMgr);
-    void PlaceInSlot(int index, Vector const& centre);
+    void UpdateSpawnAllowed(const Vector& centre, Exclusion::CAsteroidExclusionZoneMgr* exclusionMgr);
+    void PlaceInSlot(int index, const Vector& centre);
     void StartEffect(CCliDynamicAsteroidGameobj* go);
 
 public:
     explicit CliDynamicAsteroid(CmnAsteroid::AsteroidField* cmnField);
     ~CliDynamicAsteroid();
-    CliDynamicAsteroid(CliDynamicAsteroid const&) = delete;
-    CliDynamicAsteroid& operator=(CliDynamicAsteroid const&) = delete;
+    CliDynamicAsteroid(const CliDynamicAsteroid&) = delete;
+    CliDynamicAsteroid& operator=(const CliDynamicAsteroid&) = delete;
 
     void SetZone(Universe::IZone* zone) { m_Zone = zone; }
     CmnAsteroid::AsteroidField* GetCmnField() const { return m_CmnField; }
-    Vector const& GetCameraPos() const { return m_CameraPos; }
+    const Vector& GetCameraPos() const { return m_CameraPos; }
     void SetDetailScale(float detailScale) { m_DetailScale = detailScale; }
 
     // The rocks must be released before (ReleaseSlots). invDetailScale enlarges the rocks.
@@ -75,7 +75,7 @@ public:
     void ParseINI(INIReader& reader);
 
     // From the colours of the field.
-    void ApplyParentTints(CliAsteroid const* parent);
+    void ApplyParentTints(const CliAsteroid* parent);
 
     // The object database deletes the rocks later.
     void ReleaseSlots();

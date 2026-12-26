@@ -21,10 +21,10 @@ namespace PhyArch
         // The extents have no value.
         Part();
         // Copies the pointer Surface, so other must not have a surface.
-        Part(Part const& other);
+        Part(const Part& other);
         ~Part();
         // Copies the surface.
-        Part& operator=(Part const& other);
+        Part& operator=(const Part& other);
         void Clear();  // retail: clear
 
         // 0 for a part with '!fxd'.
@@ -36,9 +36,9 @@ namespace PhyArch
         std::vector<unsigned> HardpointIDs;
     };
 
-    COMMON_API bool __cdecl LoadSurfaces(char const* surPath, std::map<unsigned int, Part>& parts);
+    COMMON_API bool __cdecl LoadSurfaces(const char* surPath, std::map<unsigned int, Part>& parts);
 
     // A box with sides of length 1.
-    COMMON_API Part const* __cdecl GetDefaultPart();
+    COMMON_API const Part* __cdecl GetDefaultPart();
 
 }

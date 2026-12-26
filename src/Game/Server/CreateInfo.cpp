@@ -36,7 +36,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
 {
     info->UsingTradelane = ship->IsUsingTradelane();
 
-    Archetype::CRootArchetype const* const arch = ship->GetArchetype();
+    const Archetype::CRootArchetype* const arch = ship->GetArchetype();
     info->ArchetypeNickname = arch->GetID();
 
     info->Position = ship->GetPosition();
@@ -115,19 +115,19 @@ void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
 {
     desc->LootID = loot->GetID();
 
-    Archetype::CEquipmentArchetype const* const contents = loot->ContentsArch();
+    const Archetype::CEquipmentArchetype* const contents = loot->ContentsArch();
     desc->ContentsNickname = contents->GetID();
 
     desc->ContentsHitPts = loot->GetContentsHitPts();
     desc->Units = loot->GetUnits();
 
-    Archetype::CRootArchetype const* const container = loot->GetArchetype();
+    const Archetype::CRootArchetype* const container = loot->GetArchetype();
     desc->ContainerNickname = container->GetID();
 
     desc->HitPts = loot->GetHitPts();
 
     // Only a name that differs from that of the contents is sent.
-    unsigned int const name = loot->GetName();
+    const unsigned int name = loot->GetName();
     if (name != (unsigned int)contents->IDsName)
         desc->NameOverride = name;
 
@@ -140,11 +140,11 @@ void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
 // For countermeasures and mines.
 // Retail: 0x06d07c80
 void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
-                                             CProjectile const* projectile)
+                                             const CProjectile* projectile)
 {
     info->ObjID = projectile->GetID();
 
-    Archetype::CRootArchetype const* const arch = projectile->GetArchetype();
+    const Archetype::CRootArchetype* const arch = projectile->GetArchetype();
     info->ArchetypeNickname = arch->GetID();
 
     info->SubObjID = SUBOBJ_ID_NONE;
@@ -157,9 +157,9 @@ void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
 }
 
 // Retail: 0x06d07d40
-void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided const* guided)
+void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, const CGuided* guided)
 {
-    Archetype::CRootArchetype const* const arch = guided->GetArchetype();
+    const Archetype::CRootArchetype* const arch = guided->GetArchetype();
     info->ArchetypeNickname = arch->GetID();
     info->OwnerPlayer = 0;
     info->ObjID = guided->GetID();
@@ -167,7 +167,7 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided co
     info->Orientation = MatrixToQuaternion(guided->GetOrientation());
     info->OwnerID = guided->GetOwner();
 
-    IObjRW const* const target = static_cast<IObjRW*>(guided->GetTarget());
+    const IObjRW* const target = static_cast<IObjRW*>(guided->GetTarget());
     info->TargetID = (target != nullptr) ? target->GetID() : 0;
 
     info->TargetSubObjID = guided->GetSubTarget();

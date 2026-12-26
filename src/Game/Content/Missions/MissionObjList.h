@@ -105,7 +105,7 @@ public:
     ObjListDirectiveType GetType() const override;
     // Goes to the point without flying through it. The object becomes the tether object when
     // the id is set.
-    void SetDestination(Vector const& destination, float range, float maxSpeed,
+    void SetDestination(const Vector& destination, float range, float maxSpeed,
                         unsigned int objectID, bool noCruise, bool cruise);
 
     int GetFailTextID() const override { return m_FailTextID; }
@@ -158,8 +158,8 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     ObjListDirectiveType GetType() const override;
-    void SetGuide(unsigned int targetID, Vector const& followOffset,
-                  Vector const& destination, float range, bool noCruise, bool cruise,
+    void SetGuide(unsigned int targetID, const Vector& followOffset,
+                  const Vector& destination, float range, bool noCruise, bool cruise,
                   bool startFollowing, bool flyThrough);
 
     void SetOpPriority(uint32_t priority) { m_Op.Priority = priority; }
@@ -237,7 +237,7 @@ public:
     void Parse(INIReader* reader) override;
     ObjListDirectiveType GetType() const override;
     // The ship stays inside the sphere.
-    void SetSphere(Vector const& center, float radius);
+    void SetSphere(const Vector& center, float radius);
 
 private:
     pub::AI::CSetZoneBehaviorParams m_Op;

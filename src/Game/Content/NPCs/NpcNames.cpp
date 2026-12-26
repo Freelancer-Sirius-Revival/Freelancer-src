@@ -32,7 +32,7 @@ namespace
 
     // The designation and number of the request, or free ones when it has none. They count as
     // used.
-    void AppendFormationDesig(FactionNames* names, NpcNameRequest const& request, FmtStr* out)
+    void AppendFormationDesig(FactionNames* names, const NpcNameRequest& request, FmtStr* out)
     {
         int desig = request.Desig;
         int desigNumber = request.DesigNumber;
@@ -79,7 +79,7 @@ NpcNameRequest::NpcNameRequest(int nameIndex, int formationSize, int escortNumbe
 {
 }
 
-CNpcNameReputation::CNpcNameReputation(NpcNameParams const* params)
+CNpcNameReputation::CNpcNameReputation(const NpcNameParams* params)
 {
     pub::Reputation::Alloc(m_Reputation, params->First, params->Second);
     pub::Reputation::SetAffiliation(m_Reputation, params->Affiliation);
@@ -157,7 +157,7 @@ bool __cdecl PickNpcNameGender(unsigned int affiliation, NpcNameParams* params)
 
 // Reserves the names it uses. The first string names the formation, the second the pilot or ship.
 // Retail: 0x06f319d0
-bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* request,
+bool __cdecl BuildNpcName(unsigned int affiliation, const NpcNameRequest* request,
                           NpcNameParams* out, bool namedLeader)
 {
     out->Affiliation = affiliation;
@@ -170,7 +170,7 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
         unsigned int fighterNamedTypes = OBJ_FIGHTER | OBJ_FREIGHTER;
         if (!s_FreightersNamedLikeFighters && names->HasLargeShipNames())
             fighterNamedTypes = OBJ_FIGHTER;
-        bool const fighterNamed = (shipType & fighterNamedTypes) != 0;
+        const bool fighterNamed = (shipType & fighterNamedTypes) != 0;
 
         unsigned int firstID;
         if (request->FormationSize == 1)
@@ -241,7 +241,7 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
 }
 
 // Retail: 0x06f31910
-bool __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentPlayerStateBase** out)
+bool __cdecl CreateNpcNameReputation(const NpcNameParams* params, CContentPlayerStateBase** out)
 {
     CNpcNameReputation* object = new CNpcNameReputation(params);
     *out = object;
@@ -249,7 +249,7 @@ bool __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentPlayer
 }
 
 // Retail: 0x06f31d40
-bool __cdecl CreateMsnNpcReputation(MsnNpc const* npc, CContentPlayerStateBase** out)
+bool __cdecl CreateMsnNpcReputation(const MsnNpc* npc, CContentPlayerStateBase** out)
 {
     NpcNameParams name;
     name.Second.BeginMadLib((unsigned int)npc->IndividualName);

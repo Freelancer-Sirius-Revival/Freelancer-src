@@ -23,7 +23,7 @@ CWinfactory<CNNConfirm> g_NNConfirmFactory("NN_Confirm");
 
 namespace
 {
-    char const CONFIRM_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
+    const char CONFIRM_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
 } // namespace
 
 CNNConfirm::CNNConfirm()
@@ -43,23 +43,23 @@ CNNConfirm::~CNNConfirm()
 // Retail: 0x004883b0
 bool CNNConfirm::Create(CWin3D* newParent, void* data)
 {
-    NNConfirmPayload const* const payload = static_cast<NNConfirmPayload const*>(data);
-    wchar_t const* const question = payload->Text;
+    const NNConfirmPayload* const payload = static_cast<const NNConfirmPayload*>(data);
+    const wchar_t* const question = payload->Text;
 
-    Vector const base = {-0.018f, 0.0f, -1.0f};
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector base = {-0.018f, 0.0f, -1.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
 
-    Vector const framePosition = base + Vector{0.02f, 0.015f, 0.0f};
+    const Vector framePosition = base + Vector{0.02f, 0.015f, 0.0f};
     CreateStaticControl(
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
         "Confirm_deleteBox", CONFIRM_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
 
-    float const ROW_OFFSET_Y = 0.05f;
-    float const TEXT_OFFSET_X = 0.025f;
-    float const YES_OFFSET_X = 0.085f;
-    float const NO_OFFSET_X = 0.13f;
+    const float ROW_OFFSET_Y = 0.05f;
+    const float TEXT_OFFSET_X = 0.025f;
+    const float YES_OFFSET_X = 0.085f;
+    const float NO_OFFSET_X = 0.13f;
 
-    Vector const textPosition = base + Vector{TEXT_OFFSET_X, ROW_OFFSET_Y, 0.0f};
+    const Vector textPosition = base + Vector{TEXT_OFFSET_X, ROW_OFFSET_Y, 0.0f};
     m_Text = CreateTextControl("Confirm_delTxt", payload->Style, &textPosition, nullptr, 0.4f,
                                0.12f, IDS_ACCEPT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                TEXT_ANCHOR_CENTER);
@@ -68,12 +68,12 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     font->EnableMultiLine();
     m_Text->SetText(question);
 
-    Vector const buttonExtents = {0.09f, 0.021f, 0.0f};
-    Vector const yesPosition = base + Vector{-YES_OFFSET_X, -ROW_OFFSET_Y, 0.0f};
+    const Vector buttonExtents = {0.09f, 0.021f, 0.0f};
+    const Vector yesPosition = base + Vector{-YES_OFFSET_X, -ROW_OFFSET_Y, 0.0f};
     m_YesBox = CreateWireButtonControl(WIRE_FLAGS_NONE, "Confirm_delBtnYes", nullptr, &yesPosition,
                                        &buttonExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
-    Vector const noPosition = base + Vector{NO_OFFSET_X, -ROW_OFFSET_Y, 0.0f};
+    const Vector noPosition = base + Vector{NO_OFFSET_X, -ROW_OFFSET_Y, 0.0f};
     m_NoBox = CreateWireButtonControl(WIRE_FLAGS_NONE, "Confirm_delBtnNo", nullptr, &noPosition,
                                       &buttonExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
@@ -163,7 +163,7 @@ namespace
         if (created == nullptr)
             return nullptr;
         CNNConfirm* const dialog = static_cast<CNNConfirm*>(created);
-        Vector const zero = {0.0f, 0.0f, 0.0f};
+        const Vector zero = {0.0f, 0.0f, 0.0f};
         dialog->PlaceAtOffset(zero);
         dialog->CaptureMouse();
         return created;
@@ -171,7 +171,7 @@ namespace
 } // namespace
 
 // Retail: 0x004889e0
-CWin3D* NNConfirmOpen(CWin3D* parent, wchar_t const* text, char const* style)
+CWin3D* NNConfirmOpen(CWin3D* parent, const wchar_t* text, const char* style)
 {
     NNConfirmPayload payload;
     payload.Text = text;
@@ -182,7 +182,7 @@ CWin3D* NNConfirmOpen(CWin3D* parent, wchar_t const* text, char const* style)
 }
 
 // Retail: 0x00488a80
-void NNConfirmOpenFormatted(CWin3D* parent, wchar_t const* name, char const* style)
+void NNConfirmOpenFormatted(CWin3D* parent, const wchar_t* name, const char* style)
 {
     wchar_t format[0x400];
     wchar_t formatted[0x400];

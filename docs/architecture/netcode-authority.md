@@ -128,7 +128,7 @@ Each server handler calls a check in [[src/Game/Server/AntiCheat.cpp]] before it
 [[AntiCheat::AcceptMunitionCollision]] rejects a hit when the sender owns neither the attacking ship nor the hit object. For a hit by the sender's own ship, it rejects a munition that no launcher the ship carried since launch fires, and it counts valid hits for the rate and range measurements.
 
 :::excerpt AntiCheat::AcceptMunitionCollision
-from: bool const ownShipAttacks
+from: const bool ownShipAttacks
 to: return false;
 caption: A hit report is rejected when the sender owns neither the attacker nor the hit object.
 :::
@@ -250,8 +250,8 @@ The server creates wreck loot through [[CSrvEqObj::DropLoot]]. For a tractor bea
 Each client creates small breakable asteroids near its camera. When a round of the local player's ship destroys one, [[CCliDynamicAsteroidGameobj::OnCollision]] takes the lootable zone at the camera position, rolls for a drop with probability 1 / `dynamic_loot_difficulty` and sends `MineAsteroid`. The quantity is the `dynamic_loot_count` minimum plus a random share of the range divided by the asteroid detail scale (0.5 to 1, from the client's asteroid detail option), so below full detail it can exceed the maximum, up to twice the maximum less the minimum.
 
 :::excerpt CCliDynamicAsteroidGameobj::OnCollision
-from: double const roll
-to: unsigned const quantity
+from: const double roll
+to: const unsigned quantity
 caption: The mining client rolls for the drop and calculates the quantity.
 :::
 

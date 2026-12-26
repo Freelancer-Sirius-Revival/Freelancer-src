@@ -73,9 +73,9 @@ An NPC fires all its guns after heavy damage:
 
 ```cpp
 // 1.1
-unsigned char const forceAll = sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_FIRE_GUNS_DAMAGE].Active;
+const unsigned char forceAll = sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_FIRE_GUNS_DAMAGE].Active;
 // 1.2
-bool const forceAll = sys->DamageReactions.IsActive(DAMAGE_FIRE_GUNS);
+const bool forceAll = sys->DamageReactions.IsActive(DAMAGE_FIRE_GUNS);
 ```
 
 A ship gets a new list of orders:

@@ -24,19 +24,19 @@ DECOMP_PLUGIN_DECLARE("console", DECOMP_BUILD_STAMP);
 // Variables local to this file.
 namespace
 {
-    DecompPluginHost const* s_Host = nullptr;
+    const DecompPluginHost* s_Host = nullptr;
     // The client id of the player whose command runs.
     unsigned int s_Player = 0;
 } // namespace
 
 namespace ConsoleServer
 {
-    DecompPluginHost const& Host()
+    const DecompPluginHost& Host()
     {
         return *s_Host;
     }
 
-    DecompServerApi const& Server()
+    const DecompServerApi& Server()
     {
         return *s_Host->Server;
     }
@@ -46,14 +46,14 @@ namespace ConsoleServer
         return s_Player;
     }
 
-    unsigned int NicknameID(wchar_t const* text)
+    unsigned int NicknameID(const wchar_t* text)
     {
         char name[0x100];
         Narrow(text, name, sizeof(name));
         return CreateID(name);
     }
 
-    void TakeWord(wchar_t const*& text, wchar_t* word, size_t capacity)
+    void TakeWord(const wchar_t*& text, wchar_t* word, size_t capacity)
     {
         size_t length = 0;
         while (*text != L'\0' && *text != L' ' && *text != L'\t')
@@ -67,7 +67,7 @@ namespace ConsoleServer
             ++text;
     }
 
-    void Narrow(wchar_t const* text, char* out, size_t capacity)
+    void Narrow(const wchar_t* text, char* out, size_t capacity)
     {
         if (WideCharToMultiByte(CP_ACP, 0, text, -1, out, (int)capacity, nullptr, nullptr) == 0)
             out[0] = '\0';
@@ -81,32 +81,32 @@ namespace
     using namespace ConsoleServer;
 
     // Shows a display list in the chat window of the player whose command runs.
-    void PostToPlayer(void const* rdl, unsigned int size)
+    void PostToPlayer(const void* rdl, unsigned int size)
     {
         s_Host->Server->SendChat(s_Player, 0, rdl, size);
     }
 
     int __cdecl OnSubmitChat(void* /*context*/, void* args)
     {
-        DecompServerSubmitChatArgs const* const chat =
-            static_cast<DecompServerSubmitChatArgs const*>(args);
+        const DecompServerSubmitChatArgs* const chat =
+            static_cast<const DecompServerSubmitChatArgs*>(args);
         // A player's line to the console channel.
-        unsigned int const sender = chat->Sender;
+        const unsigned int sender = chat->Sender;
         if (chat->Target != 0 || sender == 0 || (sender & 0xffff0000) != 0 || chat->Text == nullptr)
             return DECOMP_CONTINUE;
         DecompPlayerInfo player = {sizeof(player)};
         if (s_Host->Server->GetPlayer(sender, &player) == 0)
             return DECOMP_CONTINUE;
 
-        wchar_t const* word = nullptr;
+        const wchar_t* word = nullptr;
         size_t length = 0;
-        wchar_t const* rest = nullptr;
+        const wchar_t* rest = nullptr;
         if (!Console::SplitCommand(chat->Text, word, length, rest))
             return DECOMP_CONTINUE;
-        int const index = Console::FindCommand(word, length);
+        const int index = Console::FindCommand(word, length);
         if (index < 0 || Console::COMMANDS[index].Side != Console::SIDE_SERVER)
             return DECOMP_CONTINUE;
-        Console::CommandInfo const& command = Console::COMMANDS[index];
+        const Console::CommandInfo& command = Console::COMMANDS[index];
 
         s_Player = sender;
         wchar_t line[0x200];
@@ -128,7 +128,7 @@ namespace
     // arrived there.
     int __cdecl OnUpdate(void* /*context*/, void* /*args*/)
     {
-        unsigned int const player = PendingMovePlayer();
+        const unsigned int player = PendingMovePlayer();
         if (player == 0)
             return DECOMP_CONTINUE;
         s_Player = player;

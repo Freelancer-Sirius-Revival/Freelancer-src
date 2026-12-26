@@ -455,7 +455,7 @@ void CAttribStackNode::Execute(CTextRenderContext& ctx, bool)
 
 CImageNode::CImageNode() : CRDLNode() { m_Img = nullptr; }
 // Retail: 0x063295f0
-CImageNode::CImageNode(CTextRenderContext::CTextImage const* img) : CRDLNode() { m_Img = img; }
+CImageNode::CImageNode(const CTextRenderContext::CTextImage* img) : CRDLNode() { m_Img = img; }
 
 // Retail: 0x06329610
 CImageNode::~CImageNode()
@@ -472,9 +472,9 @@ void CImageNode::Execute(CTextRenderContext& ctx, bool draw)
 }
 
 // Retail: 0x062d1ad0
-CTextRenderContext::CTextImage const* CImageNode::GetImage() const { return m_Img; }
+const CTextRenderContext::CTextImage* CImageNode::GetImage() const { return m_Img; }
 // Retail: 0x06309b30
-void CImageNode::SetImage(CTextRenderContext::CTextImage const* img) { m_Img = img; }
+void CImageNode::SetImage(const CTextRenderContext::CTextImage* img) { m_Img = img; }
 
 // The image stands on the baseline.
 // Retail: 0x06329640
@@ -619,7 +619,7 @@ CClipNode::CClipNode() : CRDLNode()
 }
 
 // Retail: 0x06329940
-CClipNode::CClipNode(tagRECT const& rect) : CRDLNode()
+CClipNode::CClipNode(const tagRECT& rect) : CRDLNode()
 {
     m_ClipRect.left = rect.left;
     m_ClipRect.top = rect.top;
@@ -628,7 +628,7 @@ CClipNode::CClipNode(tagRECT const& rect) : CRDLNode()
 }
 
 // Retail: 0x06329970
-void CClipNode::SetRect(tagRECT const& rect)
+void CClipNode::SetRect(const tagRECT& rect)
 {
     m_ClipRect.left = rect.left;
     m_ClipRect.top = rect.top;

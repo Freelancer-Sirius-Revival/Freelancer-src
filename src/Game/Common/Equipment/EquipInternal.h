@@ -15,7 +15,7 @@ namespace CmnCequip
                                          EQUIP_TYPE_THRUSTER | EQUIP_TYPE_CARGO_POD | EQUIP_TYPE_CLOAK;
 
     // The joint to the parent. Null without a parent. The engine owns it.
-    inline EngineJointBlock const* InstanceRelative(long instance)
+    inline const EngineJointBlock* InstanceRelative(long instance)
     {
         return DALib::g_Engine->GetInstanceRelative(instance);
     }

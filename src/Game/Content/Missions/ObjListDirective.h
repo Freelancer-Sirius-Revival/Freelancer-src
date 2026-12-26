@@ -68,7 +68,7 @@ public:
 
     ~CObjListDirective() override = default;
 
-    void SetName(char const* name) { m_Name = name; }
+    void SetName(const char* name) { m_Name = name; }
 
     // False when the directive could not start; the ship then goes on to the next one.
     virtual bool Execute(CContentShipBase* ship) = 0;

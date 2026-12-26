@@ -37,7 +37,7 @@ enum GuideType
 };
 
 // Case-sensitive.
-GuideType __cdecl ParseGuideBehavior(char const* name);
+GuideType __cdecl ParseGuideBehavior(const char* name);
 
 // What a guide is built from.
 class CGuideDescBase : public CContentRefObject
@@ -90,7 +90,7 @@ struct CGuideDesc : public CGuideDescBase
 {
     SpawnPlan Plan;
     // Points to the id of the zone in which the ship wanders; null for no limit.
-    unsigned int const* WanderZone = nullptr;
+    const unsigned int* WanderZone = nullptr;
     // The good the ship brings to its destination and the good it takes back. They change
     // places on the way back.
     unsigned int TradeGood = 0;
@@ -206,12 +206,12 @@ protected:
     bool m_Done = false;
 
 public:
-    explicit CContentGuide(CGuideDescBase const* desc)
+    explicit CContentGuide(const CGuideDescBase* desc)
         : m_Ship(desc->Ship)
         , m_Type(desc->Type)
     {
     }
-    CContentGuide(CContentGuide const& other) = default;
+    CContentGuide(const CContentGuide& other) = default;
 
     ~CContentGuide() override = default;
     virtual CContentGuide* Clone() = 0;
@@ -221,7 +221,7 @@ public:
     // The ship has finished its directives.
     virtual void OnDirectivesDone() = 0;
     // A message of SpaceSupport.
-    virtual void HandleEvent(pub::Controller::Message msgID, void const* parms)
+    virtual void HandleEvent(pub::Controller::Message msgID, const void* parms)
     {
         (void)msgID;
         (void)parms;
@@ -270,4 +270,4 @@ public:
 
 // *outGuide gets a new guide, which the caller owns. False, with *outGuide null, for a type
 // without a guide.
-bool __cdecl CreateGuide(CGuideDescBase const* desc, CContentGuide** outGuide);
+bool __cdecl CreateGuide(const CGuideDescBase* desc, CContentGuide** outGuide);

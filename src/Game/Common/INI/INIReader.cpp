@@ -57,7 +57,7 @@ namespace
     // capital, 0x04 small letter, 0x08 decimal digit, 0x10 hexadecimal digit, 0x20 identifier, 0x40
     // white space, 0x80 operator. A character from 0x80 up has a negative index in the digit table
     // and reads the class table.
-    unsigned char const PARSE_TABLES[256] = {
+    const unsigned char PARSE_TABLES[256] = {
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x40, 0x00, 0x00, 0x40, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x40, 0x80, 0x00, 0x20, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00, 0x80, 0x80, 0x00, 0x80, 0x00, 0x80,
@@ -76,9 +76,9 @@ namespace
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     };
 
-    unsigned char const PARSE_CLASS_SPACE = 0x40;
-    unsigned char const PARSE_CLASS_DIGIT = 0x08;
-    unsigned char const PARSE_CLASS_HEX = 0x10;
+    const unsigned char PARSE_CLASS_SPACE = 0x40;
+    const unsigned char PARSE_CLASS_DIGIT = 0x08;
+    const unsigned char PARSE_CLASS_HEX = 0x10;
 
     const int PARSE_CLASS_INDEX_MASK = 0x7f;
     const int PARSE_DIGIT_TABLE_START = 0x80;
@@ -94,18 +94,18 @@ namespace
     }
 
     // Without the sign.
-    double ParseBaseN(char const* begin, char const* end, int base, char const* original)
+    double ParseBaseN(const char* begin, const char* end, int base, const char* original)
     {
         double value = 0.0;
         double frac = 0.0;
-        for (char const* cursor = begin; cursor < end; cursor += 1)
+        for (const char* cursor = begin; cursor < end; cursor += 1)
         {
             if (*cursor == '.')
             {
                 frac = base;
                 continue;
             }
-            int const digit = ParseDigitValue(*cursor);
+            const int digit = ParseDigitValue(*cursor);
             if (digit >= base)
             {
                 g_Fdump(FDUMP_WARNING,
@@ -128,16 +128,16 @@ namespace
 
     int ParseToLower(char ch)
     {
-        int const value = (signed char)ch;
+        const int value = (signed char)ch;
         if (value >= 'A' && value <= 'Z')
             return value + ('a' - 'A');
         return value;
     }
 
     // Cuts src at the end of the buffer.
-    void AppendBounded(char* dest, unsigned int destChars, char const* src)
+    void AppendBounded(char* dest, unsigned int destChars, const char* src)
     {
-        size_t const used = strlen(dest);
+        const size_t used = strlen(dest);
         size_t add = strlen(src);
         if (used + add >= destChars)
             add = destChars - 1 - used;
@@ -149,16 +149,16 @@ namespace
 // Field index of a list with commas, without blanks at both ends. The next call overwrites the
 // result.
 // Retail: 0x0631be30
-char const* __cdecl StringIndex(char const* text, unsigned int index)
+const char* __cdecl StringIndex(const char* text, unsigned int index)
 {
-    char const* cursor = text;
+    const char* cursor = text;
     unsigned int remain = index;
     for (;;)
     {
         while (HasParseClass(*cursor, PARSE_CLASS_SPACE))
             cursor += 1;
 
-        char const* const comma = strchr(cursor, ',');
+        const char* const comma = strchr(cursor, ',');
         if (remain != 0)
         {
             if (comma == nullptr)
@@ -171,7 +171,7 @@ char const* __cdecl StringIndex(char const* text, unsigned int index)
             continue;
         }
 
-        char const* end = comma;
+        const char* end = comma;
         if (end == nullptr)
             end = cursor + strlen(cursor);
         while (end > cursor && HasParseClass(end[-1], PARSE_CLASS_SPACE))
@@ -188,11 +188,11 @@ char const* __cdecl StringIndex(char const* text, unsigned int index)
 // Reads 'x' as the code of the character, 0x and a digit h as hexadecimal, and digits with b as
 // binary or with d as decimal.
 // Retail: 0x0631bb70
-double __cdecl ParseNumber(char const* text)
+double __cdecl ParseNumber(const char* text)
 {
     int sign = 1;
     int base = 10;
-    char const* start = text;
+    const char* start = text;
     if (*start == '+')
         start += 1;
     if (*start == '-')
@@ -217,7 +217,7 @@ double __cdecl ParseNumber(char const* text)
     }
 
     double value = 0.0;
-    char const* end = start;
+    const char* end = start;
     if (base == 16)
     {
         while (HasParseClass(*end, PARSE_CLASS_HEX))
@@ -240,10 +240,10 @@ double __cdecl ParseNumber(char const* text)
     {
         while (HasParseClass(*end, PARSE_CLASS_HEX))
             end += 1;
-        ptrdiff_t const run = end - start;
+        const ptrdiff_t run = end - start;
         if (run > 0)
         {
-            int const last = ParseToLower(end[-1]);
+            const int last = ParseToLower(end[-1]);
             if (run > 1)
             {
                 if (last == 'd')
@@ -292,7 +292,7 @@ double __cdecl ParseNumber(char const* text)
 
 // Unlike ParseNumber it reads decimal numbers only.
 // Retail: 0x0631bee0
-double __cdecl ValueNum(char const* text, unsigned int index)
+double __cdecl ValueNum(const char* text, unsigned int index)
 {
     return MsvcrtAtof(StringIndex(text, index));
 }
@@ -322,17 +322,17 @@ INIReader::BiniFile::BiniFile()
 // Retail: 0x0630fbd0
 bool INIReader::BiniFile::Init()
 {
-    BINI_Header const* candidate = nullptr;
+    const BINI_Header* candidate = nullptr;
     if (m_View != nullptr)
     {
         m_Cursor = 0;
-        unsigned int const start = m_Cursor;
+        const unsigned int start = m_Cursor;
         if (start < m_Size)
         {
             unsigned int take = m_Size - start;
             if (take > BINI_HEADER_BYTES)
                 take = BINI_HEADER_BYTES;
-            BINI_Header const* const read = reinterpret_cast<BINI_Header const*>((m_View + start));
+            const BINI_Header* const read = reinterpret_cast<const BINI_Header*>((m_View + start));
             m_Cursor = start + take;
             if (take == BINI_HEADER_BYTES && read->Magic == BINI_MAGIC && read->StringTableOffset < m_Size)
                 candidate = read;
@@ -344,18 +344,18 @@ bool INIReader::BiniFile::Init()
     m_FileHeader = candidate;
     if (candidate == nullptr)
         return false;
-    m_StringBase = reinterpret_cast<char const*>(candidate) + candidate->StringTableOffset;
+    m_StringBase = reinterpret_cast<const char*>(candidate) + candidate->StringTableOffset;
     m_Block = nullptr;
     m_Value = nullptr;
     return true;
 }
 
-char const* INIReader::BiniFile::String(unsigned int offset) const
+const char* INIReader::BiniFile::String(unsigned int offset) const
 {
     return m_StringBase + offset;
 }
 
-BiniParam const* INIReader::BiniFile::ParamAt(unsigned int index) const
+const BiniParam* INIReader::BiniFile::ParamAt(unsigned int index) const
 {
     return &m_Params[index];
 }
@@ -371,7 +371,7 @@ void INIReader::BiniFile::ReportMissingParam(unsigned int index) const
 
 // The next call overwrites the text of a number.
 // Retail: 0x0630ff40
-char const* INIReader::BiniFile::FormatParam(unsigned int index)
+const char* INIReader::BiniFile::FormatParam(unsigned int index)
 {
     if (m_Value == nullptr)
         return EMPTY_C;
@@ -381,7 +381,7 @@ char const* INIReader::BiniFile::FormatParam(unsigned int index)
         return EMPTY_C;
     }
 
-    BiniParam const* const param = ParamAt(index);
+    const BiniParam* const param = ParamAt(index);
     switch (param->Type)
     {
     case BINI_PARAM_BYTE:
@@ -400,14 +400,14 @@ char const* INIReader::BiniFile::FormatParam(unsigned int index)
     }
 }
 
-char const* INIReader::BiniFile::JoinParams()
+const char* INIReader::BiniFile::JoinParams()
 {
     m_Joined[0] = '\0';
     if (m_Value == nullptr)
         return m_Joined;
     for (int index = 0; index < m_Value->ParamCount; index += 1)
     {
-        char const* const piece = FormatParam(index);
+        const char* const piece = FormatParam(index);
         if (index > 0)
             AppendBounded(m_Joined, JOIN_CHARS, ", ");
         AppendBounded(m_Joined, JOIN_CHARS, piece);
@@ -430,7 +430,7 @@ INIReader::~INIReader()
 
 // A BINI file is recognised by its header.
 // Retail: 0x0630f9b0
-bool INIReader::Open(char const* path, bool fatal)
+bool INIReader::Open(const char* path, bool fatal)
 {
     RefreshLoadingProgress();
 
@@ -468,7 +468,7 @@ bool INIReader::Open(char const* path, bool fatal)
 }
 
 // Retail: 0x0630fc50
-bool INIReader::OpenMemory(char const* buffer, unsigned int bytes)
+bool INIReader::OpenMemory(const char* buffer, unsigned int bytes)
 {
     FileMap temp;
     if (!temp.OpenMemory(buffer, bytes))
@@ -543,7 +543,7 @@ bool INIReader::IsEnd() const
     // The string table is the end of the data.
     if (m_BiniFlag)
     {
-        unsigned int const table = m_Bini.m_FileHeader->StringTableOffset;
+        const unsigned int table = m_Bini.m_FileHeader->StringTableOffset;
         if (m_Bini.GetView() != nullptr)
             return m_Bini.GetCursor() >= table;
         return table == 0;
@@ -590,7 +590,7 @@ bool INIReader::ReadBiniHeader()
         while (m_Bini.m_ValueIndex < m_Bini.m_Block->ValueCount)
         {
             unsigned int got = BINI_VALUE_BYTES;
-            m_Bini.m_Value = static_cast<BINI_Value const*>(m_Bini.RequestPointer(got));
+            m_Bini.m_Value = static_cast<const BINI_Value*>(m_Bini.RequestPointer(got));
             if (got != BINI_VALUE_BYTES)
                 m_Bini.m_Value = nullptr;
             else
@@ -605,7 +605,7 @@ bool INIReader::ReadBiniHeader()
         return false;
 
     unsigned int got = BINI_BLOCK_BYTES;
-    m_Bini.m_Block = static_cast<BINI_Block const*>(m_Bini.RequestPointer(got));
+    m_Bini.m_Block = static_cast<const BINI_Block*>(m_Bini.RequestPointer(got));
     if (got != BINI_BLOCK_BYTES)
     {
         m_Bini.m_Block = nullptr;
@@ -629,8 +629,8 @@ bool INIReader::ReadTextValue()
     LineParser32 line;
     for (;;)
     {
-        unsigned int const savedLine = m_Text.LineNum;
-        unsigned int const savedCursor = m_Text.Tell();
+        const unsigned int savedLine = m_Text.LineNum;
+        const unsigned int savedCursor = m_Text.Tell();
         line.Clear();
         if (!m_Text.ReadLine(line))
         {
@@ -641,7 +641,7 @@ bool INIReader::ReadTextValue()
         line.SkipWhite();
         if (!(line.HasMore()))
             continue;
-        char const ch = line.PeekChar();
+        const char ch = line.PeekChar();
         if (ch == '\0' || ch == ';')
             continue;
         if (ch == '[')
@@ -676,7 +676,7 @@ bool INIReader::ReadValue()
         return false;
 
     unsigned int got = BINI_VALUE_BYTES;
-    m_Bini.m_Value = static_cast<BINI_Value const*>(m_Bini.RequestPointer(got));
+    m_Bini.m_Value = static_cast<const BINI_Value*>(m_Bini.RequestPointer(got));
     if (got != BINI_VALUE_BYTES)
     {
         m_Bini.m_Value = nullptr;
@@ -684,14 +684,14 @@ bool INIReader::ReadValue()
     }
 
     unsigned int paramBytes = m_Bini.m_Value->ParamCount * BINI_PARAM_BYTES;
-    m_Bini.m_Params = static_cast<BiniParam const*>(m_Bini.RequestPointer(paramBytes));
+    m_Bini.m_Params = static_cast<const BiniParam*>(m_Bini.RequestPointer(paramBytes));
     ++m_Bini.m_ValueIndex;
     return true;
 }
 
 // Searches from the start of the file.
 // Retail: 0x06310250
-bool INIReader::FindHeader(char const* name)
+bool INIReader::FindHeader(const char* name)
 {
     Reset();
     while (ReadHeader())
@@ -703,20 +703,20 @@ bool INIReader::FindHeader(char const* name)
 }
 
 // Retail: 0x063103c0
-bool INIReader::IsHeader(char const* name) const
+bool INIReader::IsHeader(const char* name) const
 {
     return CallDacomStricmp(GetHeaderPtr(), name) == 0;
 }
 
 // Retail: 0x06310410
-bool INIReader::IsValue(char const* name) const
+bool INIReader::IsValue(const char* name) const
 {
     return CallDacomStricmp(GetNamePtr(), name) == 0;
 }
 
 // Empty when there is no current section.
 // Retail: 0x063104c0
-char const* INIReader::GetHeaderPtr() const
+const char* INIReader::GetHeaderPtr() const
 {
     if (m_BiniFlag)
         return m_Bini.m_Block != nullptr ? m_Bini.String(m_Bini.m_Block->NameOffset) : EMPTY_C;
@@ -725,7 +725,7 @@ char const* INIReader::GetHeaderPtr() const
 
 // Empty when a BINI file has no current value.
 // Retail: 0x063104e0
-char const* INIReader::GetNamePtr() const
+const char* INIReader::GetNamePtr() const
 {
     if (m_BiniFlag)
         return m_Bini.m_Value != nullptr ? m_Bini.String(m_Bini.m_Value->NameOffset) : EMPTY_C;
@@ -733,7 +733,7 @@ char const* INIReader::GetNamePtr() const
 }
 
 // Retail: 0x06310040
-char const* INIReader::GetFileName() const
+const char* INIReader::GetFileName() const
 {
     if (m_BiniFlag)
         return m_Bini.GetFileName();
@@ -741,14 +741,14 @@ char const* INIReader::GetFileName() const
 }
 
 // Retail: 0x06263450
-char const* INIReader::GetName() const
+const char* INIReader::GetName() const
 {
     return GetFileName();
 }
 
 // For messages.
 // Retail: 0x0630fe10
-char const* INIReader::GetLinePtr()
+const char* INIReader::GetLinePtr()
 {
     if (m_BiniFlag)
     {
@@ -772,7 +772,7 @@ unsigned int INIReader::GetNumParameters() const
     if (m_BiniFlag)
         return m_Bini.m_Value != nullptr ? m_Bini.m_Value->ParamCount : 0;
 
-    char const* cursor = m_ValueParams;
+    const char* cursor = m_ValueParams;
     unsigned int count = 0;
     if (*cursor == '\0')
         return count;
@@ -812,7 +812,7 @@ bool INIReader::GetValueBool(unsigned int index) const
             m_Bini.ReportMissingParam(index);
             return false;
         }
-        BiniParam const* const param = m_Bini.ParamAt(index);
+        const BiniParam* const param = m_Bini.ParamAt(index);
         switch (param->Type)
         {
         case BINI_PARAM_BYTE:
@@ -823,7 +823,7 @@ bool INIReader::GetValueBool(unsigned int index) const
             return param->FloatValue != 0.0;
         case BINI_PARAM_STRING:
         {
-            char const* const field = m_Bini.String(param->StringOffset);
+            const char* const field = m_Bini.String(param->StringOffset);
             if (CallDacomStricmp(field, "true") == 0)
                 return true;
             if (CallDacomStricmp(field, "false") == 0)
@@ -835,7 +835,7 @@ bool INIReader::GetValueBool(unsigned int index) const
         }
     }
 
-    char const* const field = StringIndex(m_ValueParams, index);
+    const char* const field = StringIndex(m_ValueParams, index);
     if (CallDacomStricmp(field, "true") == 0)
         return true;
     if (CallDacomStricmp(field, "1") == 0)
@@ -862,7 +862,7 @@ int INIReader::GetValueInt(unsigned int index) const
             m_Bini.ReportMissingParam(index);
             return 0;
         }
-        BiniParam const* const param = m_Bini.ParamAt(index);
+        const BiniParam* const param = m_Bini.ParamAt(index);
         switch (param->Type)
         {
         case BINI_PARAM_BYTE:
@@ -892,7 +892,7 @@ double INIReader::ValueAsNumber(unsigned int index)
             m_Bini.ReportMissingParam(index);
             return 0.0;
         }
-        BiniParam const* const param = m_Bini.ParamAt(index);
+        const BiniParam* const param = m_Bini.ParamAt(index);
         switch (param->Type)
         {
         case BINI_PARAM_BYTE:
@@ -917,7 +917,7 @@ double INIReader::GetValueFloat(unsigned int index)
 }
 
 // Retail: 0x06310a30
-char const* INIReader::GetValueString(unsigned int index)
+const char* INIReader::GetValueString(unsigned int index)
 {
     if (m_BiniFlag)
         return m_Bini.FormatParam(index);
@@ -925,7 +925,7 @@ char const* INIReader::GetValueString(unsigned int index)
 }
 
 // Retail: 0x06310b70
-char const* INIReader::GetValueString()
+const char* INIReader::GetValueString()
 {
     if (m_BiniFlag)
         return m_Bini.JoinParams();
@@ -934,7 +934,7 @@ char const* INIReader::GetValueString()
 
 // The next call overwrites the result.
 // Retail: 0x06310d20
-wchar_t const* INIReader::GetValueWstring()
+const wchar_t* INIReader::GetValueWstring()
 {
     if (m_BiniFlag)
     {
@@ -946,13 +946,13 @@ wchar_t const* INIReader::GetValueWstring()
 }
 
 // Retail: 0x062634c0
-char const* INIReader::GetValuePtr()
+const char* INIReader::GetValuePtr()
 {
     return GetValueString();
 }
 
 // Retail: 0x062634d0
-char const* INIReader::GetIndexedValue(unsigned int index)
+const char* INIReader::GetIndexedValue(unsigned int index)
 {
     return GetValueString(index);
 }
@@ -985,7 +985,7 @@ void INIReader::GetState(State& out) const
 {
     if (m_BiniFlag)
     {
-        std::uintptr_t const base = (std::uintptr_t)m_Bini.GetView();
+        const std::uintptr_t base = (std::uintptr_t)m_Bini.GetView();
         out.Cursor = m_Bini.Tell();
         out.BiniReader.BlockOffset = (int)((std::uintptr_t)m_Bini.m_Block - base);
         out.BiniReader.ValueIndex = m_Bini.m_ValueIndex;
@@ -1003,16 +1003,16 @@ void INIReader::GetState(State& out) const
 
 // Only for a state of the same file.
 // Retail: 0x06310fc0
-void INIReader::SetState(State const& in)
+void INIReader::SetState(const State& in)
 {
     if (m_BiniFlag)
     {
-        std::uintptr_t const base = (std::uintptr_t)m_Bini.GetView();
+        const std::uintptr_t base = (std::uintptr_t)m_Bini.GetView();
         m_Bini.Seek(in.Cursor);
-        m_Bini.m_Block = reinterpret_cast<BINI_Block const*>((base + in.BiniReader.BlockOffset));
+        m_Bini.m_Block = reinterpret_cast<const BINI_Block*>((base + in.BiniReader.BlockOffset));
         m_Bini.m_ValueIndex = in.BiniReader.ValueIndex;
-        m_Bini.m_Value = reinterpret_cast<BINI_Value const*>((base + in.BiniReader.ValueOffset));
-        m_Bini.m_Params = reinterpret_cast<BiniParam const*>((base + in.BiniReader.ParamsOffset));
+        m_Bini.m_Value = reinterpret_cast<const BINI_Value*>((base + in.BiniReader.ValueOffset));
+        m_Bini.m_Params = reinterpret_cast<const BiniParam*>((base + in.BiniReader.ParamsOffset));
         return;
     }
 
@@ -1024,9 +1024,9 @@ void INIReader::SetState(State const& in)
 }
 
 // Retail: 0x06311080
-bool INIReader::IsNumber(char const* candidate) const
+bool INIReader::IsNumber(const char* candidate) const
 {
-    char const* cursor = candidate;
+    const char* cursor = candidate;
     bool sawExp = false;
     bool sawDot = false;
     bool signLocked = true;
@@ -1041,7 +1041,7 @@ bool INIReader::IsNumber(char const* candidate) const
     if (*cursor == '\'')
     {
         cursor += 1;
-        int const lower = ParseToLower(*cursor);
+        const int lower = ParseToLower(*cursor);
         if (lower >= 'a' && lower <= 'z' && cursor[1] == '\'')
             return true;
     }
@@ -1053,7 +1053,7 @@ bool INIReader::IsNumber(char const* candidate) const
         {
             if (ch >= '0' && ch <= '9')
                 continue;
-            int const lower = ParseToLower(ch);
+            const int lower = ParseToLower(ch);
             if (lower < 'a' || lower > 'f')
                 return false;
         }

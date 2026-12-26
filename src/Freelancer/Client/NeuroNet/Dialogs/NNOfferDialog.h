@@ -44,7 +44,7 @@ public:
 
     // singleButton: only Accept is shown, in the middle, and Escape does not answer. text is read
     // during the call only.
-    void Open(OfferDialogType type, FmtStr const* text, bool singleButton,
+    void Open(OfferDialogType type, const FmtStr* text, bool singleButton,
               NNOfferDialogCallback callback, void* context);
 
 private:

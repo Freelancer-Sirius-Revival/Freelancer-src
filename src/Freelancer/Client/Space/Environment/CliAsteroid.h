@@ -61,8 +61,8 @@ private:
 
 public:
     CmnAsteroid::AsteroidField* GetCmnField() const { return m_CmnField; }
-    ColorRGB const& GetDiffuseColor() const { return m_DiffuseColor; }
-    ColorRGB const& GetAmbientColor() const { return m_AmbientColor; }
+    const ColorRGB& GetDiffuseColor() const { return m_DiffuseColor; }
+    const ColorRGB& GetAmbientColor() const { return m_AmbientColor; }
 
     CliAsteroid();
 
@@ -75,7 +75,7 @@ public:
     ~CliAsteroid();
 
     // fieldINIRel: relative to DATA.
-    void LoadFieldINI(char const* fieldINIRel);
+    void LoadFieldINI(const char* fieldINIRel);
 
     // The pieces of all bands.
     int PieceCount();
@@ -104,20 +104,20 @@ private:
     void LoadDynamicAsteroidsSection(INIReader& reader);
     void RaiseBillboardCount();
     // Merges the meshes of the asteroids of a cube.
-    void MergeCubeMesh(int lod, char const* fieldINIRel);
+    void MergeCubeMesh(int lod, const char* fieldINIRel);
 
     AsteroidBand* FindBand(int pieceIndex);
 
     void DrawNearField(CSpaceCamera* cam);
     // The parts of DrawNearField.
     void DrawCubes(CSpaceCamera* cam);
-    bool IsCubeExcluded(Vector const& cubePos, float& outEmptyFreq) const;
+    bool IsCubeExcluded(const Vector& cubePos, float& outEmptyFreq) const;
     // Also sets the render states of the cubes.
     bool UploadMesh(VertexMemoryLock& outLock);
 };
 
 // fieldINIRel: relative to DATA.
-bool CliAsteroidCreateAndLoad(char const* fieldINIRel, char const* zoneNickname);
+bool CliAsteroidCreateAndLoad(const char* fieldINIRel, const char* zoneNickname);
 void CliAsteroidUpdateFields(CSpaceCamera* camera, float dt);
 // When the system is unloaded.
 void CliAsteroidDestroyAll();
@@ -133,7 +133,7 @@ constexpr int ASTEROID_DEFAULT_CUBE_SIZE = 250;
 constexpr float EXCLUSION_DIST_NONE = -1.0f;
 
 // The fields of the system.
-std::list<CliAsteroid*> const& GetAsteroidFields();
+const std::list<CliAsteroid*>& GetAsteroidFields();
 
 // Draws the fields when the option for asteroids is on.
 void CliAsteroidTickFields(CSpaceCamera* cam);

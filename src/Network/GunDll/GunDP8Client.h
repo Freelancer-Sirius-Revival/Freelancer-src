@@ -119,7 +119,7 @@ public:
     virtual unsigned long __stdcall GetLocalPlayerID() const = 0;
     virtual HRESULT __stdcall Close(unsigned long unused) = 0;
     virtual HRESULT __stdcall GetSendQueueInfo(DWORD* messages, DWORD* bytes, unsigned long priority) = 0;
-    virtual HRESULT __stdcall HandleEvent(Gun2::GUNQueueMessage const* item, unsigned long context) = 0;
+    virtual HRESULT __stdcall HandleEvent(const Gun2::GUNQueueMessage* item, unsigned long context) = 0;
     virtual HRESULT __stdcall CancelEnum(DWORD handle) = 0;
     virtual HRESULT __stdcall Connect(const char* host, GunHostPort hostPort, const GUID* application,
                                       const GUID* instance, DWORD* handleOut) = 0;
@@ -159,7 +159,7 @@ public:
     // Closes DirectPlay too.
     ~CGunDP8Client();
 
-    HRESULT DoConnect(GunConnectRequest const* request);
+    HRESULT DoConnect(const GunConnectRequest* request);
     void OnLatencyProbe(unsigned long value);
     // Stores the id of the local player.
     void OnCreatePlayer(const void* message);
@@ -177,7 +177,7 @@ public:
     unsigned long __stdcall GetLocalPlayerID() const override;
     HRESULT __stdcall Close(unsigned long unused) override;
     HRESULT __stdcall GetSendQueueInfo(DWORD* messages, DWORD* bytes, unsigned long priority) override;
-    HRESULT __stdcall HandleEvent(Gun2::GUNQueueMessage const* item, unsigned long context) override;
+    HRESULT __stdcall HandleEvent(const Gun2::GUNQueueMessage* item, unsigned long context) override;
     HRESULT __stdcall CancelEnum(DWORD handle) override;
     HRESULT __stdcall Connect(const char* host, GunHostPort hostPort, const GUID* application, const GUID* instance,
                               DWORD* handleOut) override;

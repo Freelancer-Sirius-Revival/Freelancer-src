@@ -20,7 +20,7 @@
 namespace
 {
     void VMeshDataMapInsert(VmeshData* data);
-    void VMeshDataMapErase(VmeshData const* data);
+    void VMeshDataMapErase(const VmeshData* data);
 } // namespace
 
 namespace
@@ -350,7 +350,7 @@ namespace
     }
 
     // Retail: 0x06c2e8b0
-    void VMeshDataMapErase(VmeshData const* data)
+    void VMeshDataMapErase(const VmeshData* data)
     {
         const auto range = s_VmeshDataMap.equal_range(data->CRC);
         for (VmeshDataMap::iterator it = range.first; it != range.second; ++it)

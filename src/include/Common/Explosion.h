@@ -15,7 +15,7 @@ namespace Archetype
     public:
         MotorData();
         bool Read(INIReader& reader);
-        void Redefine(MotorData const& other);
+        void Redefine(const MotorData& other);
 
             IDString Nickname;
         float Delay;              // seconds
@@ -41,7 +41,7 @@ namespace Archetype
     struct COMMON_API Explosion
     {
     public:
-        explicit Explosion(IDString const& nickname);
+        explicit Explosion(const IDString& nickname);
         void Reset();  // retail: reset
 
         // The values of the "process" key.

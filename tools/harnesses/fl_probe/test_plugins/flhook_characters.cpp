@@ -23,31 +23,31 @@ namespace
     ReturnCode s_ReturnCode = ReturnCode::Default;
     std::function<void()> s_NextFrame;
 
-    std::string const TEXT_VALUE = "first, second; third = 3";
-    std::wstring const OFFLINE_NAME = L"fl_probe_offline";
-    std::wstring const RENAMED_OFFLINE = L"fl_probe_moved";
-    std::wstring const RENAMED_ONLINE = L"fl_probe_renamed";
-    std::wstring const CREATED_NAME = L"fl_probe_created";
-    std::wstring const FREE_NAME = L"fl_probe_free";
+    const std::string TEXT_VALUE = "first, second; third = 3";
+    const std::wstring OFFLINE_NAME = L"fl_probe_offline";
+    const std::wstring RENAMED_OFFLINE = L"fl_probe_moved";
+    const std::wstring RENAMED_ONLINE = L"fl_probe_renamed";
+    const std::wstring CREATED_NAME = L"fl_probe_created";
+    const std::wstring FREE_NAME = L"fl_probe_free";
 
-    void Check(char const* test, std::string const& what, bool passed)
+    void Check(const char* test, const std::string& what, bool passed)
     {
         Console::ConInfo(std::format("ct {}: {} {}", test, what, passed ? "ok" : "BROKEN"));
     }
 
-    std::filesystem::path CharacterPath(CAccount const* account, std::wstring const& name)
+    std::filesystem::path CharacterPath(const CAccount* account, const std::wstring& name)
     {
         return std::filesystem::path(CoreGlobals::c()->accPath) / Hk::Client::GetAccountDirName(account) /
                (Hk::Client::GetCharFileName(name, true).value() + L".fl");
     }
 
-    std::string RawFile(std::filesystem::path const& path)
+    std::string RawFile(const std::filesystem::path& path)
     {
         std::ifstream file(path, std::ios::binary);
         return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
     }
 
-    int CountLines(std::string const& text, std::string const& start)
+    int CountLines(const std::string& text, const std::string& start)
     {
         std::istringstream lines(text);
         std::string line;
@@ -67,23 +67,23 @@ namespace
 
     bool Saved(ClientId client)
     {
-        std::variant<uint, std::wstring> const player = client;
+        const std::variant<uint, std::wstring> player = client;
         return Hk::Player::SaveChar(player).has_value();
     }
 
-    void CheckFile(char const* test, ClientId client, bool encoded)
+    void CheckFile(const char* test, ClientId client, bool encoded)
     {
-        std::wstring const name = ActiveName(client);
-        std::filesystem::path const path = CharacterPath(Players.FindAccountFromClientID(client), name);
-        std::string const raw = RawFile(path);
+        const std::wstring name = ActiveName(client);
+        const std::filesystem::path path = CharacterPath(Players.FindAccountFromClientID(client), name);
+        const std::string raw = RawFile(path);
         Check(test, encoded ? "file is encoded" : "file is plain text", raw.starts_with("FLS1") == encoded && !raw.empty());
         Check(test, "IsEncoded", Hk::Client::IsEncoded(path.string()) == encoded);
 
-        auto const lines = Hk::Player::ReadCharFile(client);
+        const auto lines = Hk::Player::ReadCharFile(client);
         std::string text;
         if (lines.has_value())
         {
-            for (std::wstring const& line : lines.value())
+            for (const std::wstring& line : lines.value())
                 text += wstos(line) + "\n";
         }
         Check(test, "one flhook section", CountLines(text, "[flhook]") == 1);
@@ -130,9 +130,9 @@ namespace
         Check("drop", "account free", account->ClientID == 0 && !account->Locked);
     }
 
-    bool HasCharacter(CAccount const* account, std::wstring const& name)
+    bool HasCharacter(const CAccount* account, const std::wstring& name)
     {
-        for (auto const& character : account->Characters)
+        for (const auto& character : account->Characters)
         {
             if (_wcsicmp(character.c_str(), name.c_str()) == 0)
                 return Hk::Client::GetAccountByCharName(name).value_or(nullptr) == account &&
@@ -141,17 +141,17 @@ namespace
         return false;
     }
 
-    bool IsGone(CAccount const* account, std::wstring const& name)
+    bool IsGone(const CAccount* account, const std::wstring& name)
     {
         return Hk::Client::GetAccountByCharName(name).has_error() && !std::filesystem::exists(CharacterPath(account, name));
     }
 
-    std::string NameLine(std::wstring const& name)
+    std::string NameLine(const std::wstring& name)
     {
         return wstos(Hk::Ini::GetFromPlayerFile(name, L"name").value_or(L""));
     }
 
-    std::string NameHex(std::wstring const& name)
+    std::string NameHex(const std::wstring& name)
     {
         char hex[0x100];
         WideToHex(name.c_str(), hex);
@@ -159,20 +159,20 @@ namespace
     }
 
     // A rename that fails: to a name in use, and to a name whose file exists already.
-    void FailedRenames(char const* test, std::variant<uint, std::wstring> const& player, std::wstring const& name)
+    void FailedRenames(const char* test, const std::variant<uint, std::wstring>& player, const std::wstring& name)
     {
         CAccount* const account = Hk::Client::GetAccountByCharName(name).value();
-        std::string const before = RawFile(CharacterPath(account, name));
-        size_t const characters = account->Characters.size();
+        const std::string before = RawFile(CharacterPath(account, name));
+        const size_t characters = account->Characters.size();
         // The rename disconnects a player, which saves the character.
-        bool const offline = account->ClientID == 0;
+        const bool offline = account->ClientID == 0;
 
-        auto const taken = Hk::Player::Rename(player, name, false);
+        const auto taken = Hk::Player::Rename(player, name, false);
         Check(test, "name in use refused", taken.has_error() && taken.error() == Error::AlreadyExists);
-        auto const tooLong = Hk::Player::Rename(player, std::wstring(24, L'n'), false);
+        const auto tooLong = Hk::Player::Rename(player, std::wstring(24, L'n'), false);
         Check(test, "long name refused", tooLong.has_error() && tooLong.error() == Error::CharacterNameTooLong);
 
-        std::filesystem::path const blocker = CharacterPath(account, FREE_NAME);
+        const std::filesystem::path blocker = CharacterPath(account, FREE_NAME);
         std::ofstream(blocker) << "blocker";
         Check(test, "failed rename reported", Hk::Player::Rename(name, FREE_NAME, false).has_error());
         Check(test, "failed rename keeps the character",
@@ -186,10 +186,10 @@ namespace
     // Money, rank and ship value from the file of a character that nobody plays.
     void OfflineValues()
     {
-        std::wstring const name = OFFLINE_NAME;
-        auto const cash = [&name] { return Hk::Player::GetCash(name).value_or(UINT_MAX); };
+        const std::wstring name = OFFLINE_NAME;
+        const auto cash = [&name] { return Hk::Player::GetCash(name).value_or(UINT_MAX); };
         Check("offline", "cash", cash() == 2000);
-        uint const value = Hk::Player::GetShipValue(name).value_or(0u);
+        const uint value = Hk::Player::GetShipValue(name).value_or(0u);
         Check("offline", "ship value above the cash", value > 2000);
         Check("offline", "cash added", Hk::Player::AddCash(name, 500).has_value() && cash() == 2500);
         Check("offline", "ship value follows the cash", Hk::Player::GetShipValue(name).value_or(0u) == value + 500);
@@ -237,7 +237,7 @@ namespace
 
     void RenameOnline(ClientId client)
     {
-        std::wstring const name = ActiveName(client);
+        const std::wstring name = ActiveName(client);
         CAccount* const account = Players.FindAccountFromClientID(client);
         FailedRenames("online", client, name);
         // The failed rename has disconnected the player.
@@ -293,7 +293,7 @@ namespace
     void CheckMail(ClientId client, int all, int unread)
     {
         MailManager* const mail = MailManager::i();
-        auto const list = mail->GetMail(client, false, 1);
+        const auto list = mail->GetMail(client, false, 1);
         Check("mail", std::format("{} mail", all), list.has_value() && list.value().size() == (size_t)all);
         Check("mail", std::format("{} unread", unread), mail->GetUnreadMail(client).value_or(-1) == unread);
     }
@@ -305,7 +305,7 @@ namespace
         item.subject = "Third subject";
         item.author = "fl_probe";
         item.body = "x";
-        std::string const name = wstos(ActiveName(client));
+        const std::string name = wstos(ActiveName(client));
         mail->SendNewMail(client, item);
         mail->SendNewMail(OFFLINE_NAME, item);
         Check("mail", "name changed", mail->UpdateCharacterName(name, wstos(OFFLINE_NAME)).value_or(-1) == 1);
@@ -318,10 +318,10 @@ namespace
         Check("mail", "clean-up deletes mail of unknown names", mail->GetUnreadMail(OFFLINE_NAME).value_or(-1) == 0);
     }
 
-    void UserCmdTest(ClientId& client, std::wstring const& param)
+    void UserCmdTest(ClientId& client, const std::wstring& param)
     {
-        std::wstring const test = GetParam(param, L' ', 0);
-        ClientId const id = client;
+        const std::wstring test = GetParam(param, L' ', 0);
+        const ClientId id = client;
         if (test == L"set")
             SetValues(id);
         else if (test == L"get")
@@ -349,7 +349,7 @@ namespace
             std::exchange(s_NextFrame, nullptr)();
     }
 
-    std::vector const s_Commands = {{CreateUserCommand(L"/ct", L"<test>", UserCmdTest, L"Tests of fl_probe.")}};
+    const std::vector s_Commands = {{CreateUserCommand(L"/ct", L"<test>", UserCmdTest, L"Tests of fl_probe.")}};
 } // namespace
 
 DefaultDllMain();

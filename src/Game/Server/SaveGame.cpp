@@ -9,14 +9,14 @@
 #include <windows.h>
 #include <cstring>
 
-char const SERVER_FLS1_MAGIC[SAVE_MAGIC_SIZE + 1] = "FLS1";
+const char SERVER_FLS1_MAGIC[SAVE_MAGIC_SIZE + 1] = "FLS1";
 
 // Constants local to this file.
 namespace
 {
     constexpr int FLS1_KEY_INDEX_MASK = 3;
     constexpr unsigned int FLS1_KEY_HIGH_BIT = 0x80u;
-    char const* const FLS1_KEY_STRING =
+    const char* const FLS1_KEY_STRING =
         "Genesis - In the beginning Yahweh created the heavens and the ea";
 
     // [Saves] encrypt_saves of decomp_extended.ini
@@ -40,8 +40,8 @@ void Server_FLS1Transform(char* data, int length)
 
     for (int i = 0; i < length; ++i)
     {
-        unsigned char const keyByte = (unsigned char)FLS1_KEY_STRING[i & FLS1_KEY_INDEX_MASK];
-        unsigned char const mask = (unsigned char)(
+        const unsigned char keyByte = (unsigned char)FLS1_KEY_STRING[i & FLS1_KEY_INDEX_MASK];
+        const unsigned char mask = (unsigned char)(
             (unsigned char)(keyByte + (unsigned char)i) | FLS1_KEY_HIGH_BIT);
         data[i] = (char)((unsigned char)data[i] ^ mask);
     }
@@ -68,21 +68,21 @@ void SaveFile::CloseFile()
 void SaveFile::ReadTail(long offset)
 {
     fseek(File, 0, SEEK_END);
-    long const size = ftell(File) - offset;
+    const long size = ftell(File) - offset;
     fseek(File, offset, SEEK_SET);
     Contents.resize((size_t)size);
-    size_t const read = fread(&Contents[0], 1, (size_t)size, File);
+    const size_t read = fread(&Contents[0], 1, (size_t)size, File);
     Contents.resize(read);
 }
 
 // Retail: 0x06d48b60
 void SaveFile::Encode()
 {
-    int const length = (int)Contents.size();
+    const int length = (int)Contents.size();
     Server_FLS1Transform(&Contents[0], length);
 }
 
-bool SaveFileBuffer::Load(char const* path)
+bool SaveFileBuffer::Load(const char* path)
 {
     File = fopen(path, "rt");
     if (File == nullptr)
@@ -124,7 +124,7 @@ CSaveGameWriter::~CSaveGameWriter()
     Close();
 }
 
-bool CSaveGameWriter::Open(char const* path)
+bool CSaveGameWriter::Open(const char* path)
 {
     m_Path = path;
     // Close reads the file through the same handle. Text mode turns CRLF into LF, so an encoded
@@ -140,8 +140,8 @@ bool CSaveGameWriter::Close()
     if (File == nullptr)
         return true;
 
-    bool const complete = !ferror(File) && (!s_EncryptSaves || ReadBackAndEncode());
-    int const result = fclose(File);
+    const bool complete = !ferror(File) && (!s_EncryptSaves || ReadBackAndEncode());
+    const int result = fclose(File);
     File = nullptr;
     if (!complete || result != 0)
         return false;
@@ -153,12 +153,12 @@ bool CSaveGameWriter::ReadBackAndEncode()
 {
     if (fflush(File) != 0 || fseek(File, 0, SEEK_END) != 0)
         return false;
-    long const size = ftell(File);
+    const long size = ftell(File);
     if (size < 0 || fseek(File, 0, SEEK_SET) != 0)
         return false;
 
     Contents.resize((size_t)size);
-    size_t const got = fread(&Contents[0], 1, (size_t)size, File);
+    const size_t got = fread(&Contents[0], 1, (size_t)size, File);
     if (ferror(File))
         return false;
     Contents.resize(got);
@@ -172,9 +172,9 @@ bool CSaveGameWriter::RewriteEncoded()
     if (output == nullptr)
         return false;
 
-    bool const complete = fwrite(SERVER_FLS1_MAGIC, 1, SAVE_MAGIC_SIZE, output) == SAVE_MAGIC_SIZE &&
+    const bool complete = fwrite(SERVER_FLS1_MAGIC, 1, SAVE_MAGIC_SIZE, output) == SAVE_MAGIC_SIZE &&
                           fwrite(Contents.data(), 1, Contents.size(), output) == Contents.size();
-    int const result = fclose(output);
+    const int result = fclose(output);
     return complete && result == 0;
 }
 
@@ -186,38 +186,38 @@ FILE* CSaveGameWriter::GetFile() const
 
 // The file must be open for all writers.
 // Retail: 0x06d4c260
-void CSaveGameWriter::WriteSection(char const* name)
+void CSaveGameWriter::WriteSection(const char* name)
 {
     fprintf(File, "\n[%s]\n", name);
 }
 
 // Retail: 0x06d4c2e0
-void CSaveGameWriter::WriteFloat(char const* key, float value)
+void CSaveGameWriter::WriteFloat(const char* key, float value)
 {
     fprintf(File, "%s = %g\n", key, (double)value);
 }
 
 // Retail: 0x06d4c2c0
-void CSaveGameWriter::WriteUInt(char const* key, unsigned int value)
+void CSaveGameWriter::WriteUInt(const char* key, unsigned int value)
 {
     fprintf(File, "%s = %u\n", key, value);
 }
 
 // Retail: 0x06d4c2a0
-void CSaveGameWriter::WriteInt(char const* key, int value)
+void CSaveGameWriter::WriteInt(const char* key, int value)
 {
     fprintf(File, "%s = %d\n", key, value);
 }
 
 // Retail: 0x06d4c280
-void CSaveGameWriter::WriteString(char const* key, char const* value)
+void CSaveGameWriter::WriteString(const char* key, const char* value)
 {
     fprintf(File, "%s = %s\n", key, value);
 }
 
 // text is a format string. null writes an empty line.
 // Retail: 0x06d4c230
-void CSaveGameWriter::WriteLine(char const* text)
+void CSaveGameWriter::WriteLine(const char* text)
 {
     if (text != nullptr)
         fprintf(File, text);

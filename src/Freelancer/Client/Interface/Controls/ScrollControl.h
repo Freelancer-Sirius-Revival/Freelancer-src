@@ -34,29 +34,29 @@ public:
 
     // A null mesh or hardpoint name leaves that part as it is. Without prevMesh the previous button
     // is not set up at all.
-    void Init(char const* backMesh, Vector const* backOffset, char const* backHP,
-              Vector const* backMouse, bool backNoMeshRender, char const* nextMesh,
-              Vector const* nextOffset, char const* nextHP, Vector const* nextMouse,
-              bool nextNoMeshRender, char const* prevMesh, Vector const* prevOffset,
-              char const* prevHP, Vector const* prevMouse, bool prevNoMeshRender,
-              char const* thumbMesh, Vector const* newThumbOffset0, Vector const* newThumbOffset1,
-              char const* newThumbHP0, char const* newThumbHP1, Vector const* newThumbMouse,
+    void Init(const char* backMesh, const Vector* backOffset, const char* backHP,
+              const Vector* backMouse, bool backNoMeshRender, const char* nextMesh,
+              const Vector* nextOffset, const char* nextHP, const Vector* nextMouse,
+              bool nextNoMeshRender, const char* prevMesh, const Vector* prevOffset,
+              const char* prevHP, const Vector* prevMouse, bool prevNoMeshRender,
+              const char* thumbMesh, const Vector* newThumbOffset0, const Vector* newThumbOffset1,
+              const char* newThumbHP0, const char* newThumbHP1, const Vector* newThumbMouse,
               bool newThumbNoMeshRender, int newMinRange, int newMaxRange, int newPageSize,
               bool newSliderBehavior, bool newNoZEnable);
 
-    bool HitTest(Vector const* ray) override;
-    void SetPosition(Vector const* newPosition) override;
-    void SetOrientation(Matrix const* newOrientation) override;
+    bool HitTest(const Vector* ray) override;
+    void SetPosition(const Vector* newPosition) override;
+    void SetOrientation(const Matrix* newOrientation) override;
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    void MouseOver(Vector const* ray) override;
-    void MouseEnter(Vector const* ray) override;
-    void MouseLeave(Vector const* ray) override;
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    void MouseOver(const Vector* ray) override;
+    void MouseEnter(const Vector* ray) override;
+    void MouseLeave(const Vector* ray) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
     void RefreshAttachment() override;
     intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
-    void AddAttachOffset(Vector const* delta) override;
+    void AddAttachOffset(const Vector* delta) override;
 
     // Moves the thumb to the current value. With an empty range or a value outside it the thumb
     // becomes invalid, and the bar is not drawn and takes no input.
@@ -131,6 +131,6 @@ private:
     bool m_PrevHover;
     bool m_PageTowardMin;
 
-    CScrollControl(CScrollControl const&) = delete;
-    CScrollControl& operator=(CScrollControl const&) = delete;
+    CScrollControl(const CScrollControl&) = delete;
+    CScrollControl& operator=(const CScrollControl&) = delete;
 };

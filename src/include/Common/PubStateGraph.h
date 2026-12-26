@@ -34,14 +34,14 @@ namespace pub
             ESCORT = 1
         };
 
-        void __cdecl LoadFromFile(char const* path);
+        void __cdecl LoadFromFile(const char* path);
         void __cdecl Free();
         COMMON_API void __cdecl RefreshStateGraph();  // retail: refresh_state_graph
         // retail: get_state_graph
-        COMMON_API int __cdecl GetStateGraph(char const* name, Type graphType);
+        COMMON_API int __cdecl GetStateGraph(const char* name, Type graphType);
         // retail: get_state_graph
         COMMON_API int __cdecl GetStateGraph(int graphID, Type graphType);
         // retail: get_state_graph_internal
-        COMMON_API IStateGraph const* __cdecl GetStateGraphInternal(int graphID);
+        COMMON_API const IStateGraph* __cdecl GetStateGraphInternal(int graphID);
     }
 }

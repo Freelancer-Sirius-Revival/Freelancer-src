@@ -92,7 +92,7 @@ public:
     explicit PathfindManager(IBehaviorManager* newOwner);
 
     COMMON_API void ClearUserZone();  // retail: clear_user_zone
-    COMMON_API void SubmitUserZone(UserZone const& zone);  // retail: submit_user_zone
+    COMMON_API void SubmitUserZone(const UserZone& zone);  // retail: submit_user_zone
     COMMON_API bool GetUserZone(UserZone& outZone);  // retail: get_user_zone
 
     // Cruise is only possible while this is true.
@@ -121,7 +121,7 @@ public:
     bool SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, unsigned excludeID);
 
     // True without a zone.
-    bool UserZoneContainsPoint(Vector const* probePoint);
+    bool UserZoneContainsPoint(const Vector* probePoint);
 
     // False if the ship is where it has to be. outDir leads into the zone, or out of it if Invert is
     // set.
@@ -144,11 +144,11 @@ public:
     };
 
 private:
-    IObjRW* FindDeflectionObstacle(Vector const& ship, Vector const& target, bool lookahead,
+    IObjRW* FindDeflectionObstacle(const Vector& ship, const Vector& target, bool lookahead,
                                    Capsule& bestCapsule);
-    bool TryCelestialEscape(IObjRW const* obstacle, Capsule const& capsule,
-                            Vector const& ship, bool lookahead, Vector& destination);
-    void CommitDeflection(Transform const& ship, Vector const& point);
+    bool TryCelestialEscape(const IObjRW* obstacle, const Capsule& capsule,
+                            const Vector& ship, bool lookahead, Vector& destination);
+    void CommitDeflection(const Transform& ship, const Vector& point);
 
     bool m_UserZoneActive;
     UserZone m_Zone;
@@ -187,11 +187,11 @@ private:
 
 public:
     void SetAvoidExcludeID(int value) { m_AvoidExcludeID = value; }
-    AvoidRecord const& GetAvoid() const { return m_Avoid; }
+    const AvoidRecord& GetAvoid() const { return m_Avoid; }
     void SetObstacleAvoidanceEnabled(unsigned char value) { m_ObstacleAvoidanceEnabled = value; }
     void SetNudgeObstacleTypeMask(int value) { m_NudgeObstacleTypeMask = value; }
     unsigned int GetCachedObstacleID() const { return m_CachedObstacleID; }
     bool HasCachedObstacle() const { return m_HasCachedObstacle; }
 
-    void SetObjectDB(IObjDB const* objectDB);
+    void SetObjectDB(const IObjDB* objectDB);
 };

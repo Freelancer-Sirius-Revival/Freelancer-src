@@ -48,8 +48,8 @@ struct CEqObjCreateInfo
         Orientation = {0.0f, 0.0f, 0.0f, 0.0f};
     }
 
-    CEqObjCreateInfo(CEqObjCreateInfo const& other) = default;
-    CEqObjCreateInfo& operator=(CEqObjCreateInfo const&) = delete;
+    CEqObjCreateInfo(const CEqObjCreateInfo& other) = default;
+    CEqObjCreateInfo& operator=(const CEqObjCreateInfo&) = delete;
 
     // Does not reset HitPts, the costume, Position, Orientation and the cause and inflictor of
     // Damage.
@@ -144,7 +144,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
 struct CShipCreateRequest : CShipCreateInfo
 {
     SubObjectID::EquipIDMaker EquipIDs;
-    void const* EquipStateData;
+    const void* EquipStateData;
     unsigned int MarkPlayerID;
 };
 
@@ -249,6 +249,6 @@ void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot);
 
 // For mines and countermeasures.
 void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
-                                             CProjectile const* projectile);
+                                             const CProjectile* projectile);
 
-void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided const* guided);
+void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, const CGuided* guided);

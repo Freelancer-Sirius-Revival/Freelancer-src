@@ -6,7 +6,7 @@
 
 #include <string.h>
 
-ContentStageName const CONTENT_STAGE_NAMES[CONTENT_STAGE_NAME_COUNT] = {
+const ContentStageName CONTENT_STAGE_NAMES[CONTENT_STAGE_NAME_COUNT] = {
     { "base_0_rank",          STORY_CHAPTER_BASE_RANK },
     { "mission_01a_loaded",   STORY_CHAPTER_MISSION01A },
     { "mission_01a_accepted", STORY_CHAPTER_MISSION01A_ACCEPTED },
@@ -52,9 +52,9 @@ ContentStageName const CONTENT_STAGE_NAMES[CONTENT_STAGE_NAME_COUNT] = {
     { nullptr, 0 },
 };
 
-int FindContentStageValue(char const* name, int defaultValue)
+int FindContentStageValue(const char* name, int defaultValue)
 {
-    for (ContentStageName const& stage : CONTENT_STAGE_NAMES)
+    for (const ContentStageName& stage : CONTENT_STAGE_NAMES)
     {
         if (stage.Name != nullptr && _stricmp(name, stage.Name) == 0)
             return stage.Value;

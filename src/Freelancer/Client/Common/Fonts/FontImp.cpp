@@ -25,19 +25,19 @@
 namespace
 {
 // The width of this text decides the scale of a font.
-wchar_t const PANGRAM[] = L"In the beginning the Earth was without form and void.";
+const wchar_t PANGRAM[] = L"In the beginning the Earth was without form and void.";
 
 // 1 / 800.
-float const PANGRAM_WIDTH_SCALE = 0.00125f;
+const float PANGRAM_WIDTH_SCALE = 0.00125f;
 
 // The font heights are meant for this resolution.
-int const REFERENCE_SURFACE_WIDTH = 800;
-double const REFERENCE_SURFACE_HEIGHT = 600.0;
+const int REFERENCE_SURFACE_WIDTH = 800;
+const double REFERENCE_SURFACE_HEIGHT = 600.0;
 
-double const PANGRAM_RATIO_TOLERANCE = 0.001;
-int const MIN_SEARCH_HEIGHT = 4;
+const double PANGRAM_RATIO_TOLERANCE = 0.001;
+const int MIN_SEARCH_HEIGHT = 4;
 
-DWORD const NT4_MAJOR_VERSION = 4;
+const DWORD NT4_MAJOR_VERSION = 4;
 
 std::list<CFontImp> s_FontList;
 
@@ -46,7 +46,7 @@ bool s_FontWholeStringExtent = true;
 bool s_FontOsVersionProbed = false;
 
 // Retail: 0x004183c0
-void FontIDFormat(FixedString<64>* dst, char const* fmt, ...)
+void FontIDFormat(FixedString<64>* dst, const char* fmt, ...)
 {
     char buffer[0x40];
     va_list args;
@@ -89,7 +89,7 @@ CFontImp::~CFontImp()
 }
 
 // Retail: 0x00417ca0
-void CFontImp::SetName(char const* nickname)
+void CFontImp::SetName(const char* nickname)
 {
     if (m_ID.Length == 0)
     {
@@ -139,13 +139,13 @@ double CFontImp::MeasurePangramRatio(int height, int width)
 // Retail: 0x00416f50
 int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float target)
 {
-    int const startHeight = (int)std::floor(screenH * fixed + 0.5);
+    const int startHeight = (int)std::floor(screenH * fixed + 0.5);
     int delta = 0;
     Realize(startHeight);
     int extent[2];
     MeasureString(extent, PANGRAM, FONT_LENGTH_TO_NUL);
     double ratio = (double)extent[0] / screenW;
-    int const step = ratio > target ? -1 : 1;
+    const int step = ratio > target ? -1 : 1;
     if (std::fabs(ratio - target) <= PANGRAM_RATIO_TOLERANCE)
         return delta;
 
@@ -197,7 +197,7 @@ namespace
 
     // Use the font files that [FontFiles] of fonts.ini names (relative to the DATA folder) without
     // installing them.
-    void AddPrivateFontFiles(char const* iniPath, IFileSystem* filesys)
+    void AddPrivateFontFiles(const char* iniPath, IFileSystem* filesys)
     {
         INIReader reader;
         if (!reader.Open(iniPath, false))
@@ -208,7 +208,7 @@ namespace
                 continue;
             while (reader.ReadValue())
             {
-                char const* const value = reader.GetValueString();
+                const char* const value = reader.GetValueString();
                 if (value == nullptr || value[0] == '\0')
                     continue;
                 char fontPath[MAX_PATH];
@@ -228,19 +228,19 @@ int CFontImp::ComputeScaleDelta()
     {
         return 0;
     }
-    int const surfaceWidth = FontSurfaceWidth();
-    std::map<int, int>::iterator const hit = m_ScaleDeltaByWidth.find(surfaceWidth);
+    const int surfaceWidth = FontSurfaceWidth();
+    const std::map<int, int>::iterator hit = m_ScaleDeltaByWidth.find(surfaceWidth);
     if (hit != m_ScaleDeltaByWidth.end())
     {
         return hit->second;
     }
-    bool const hadFont = m_Font != nullptr;
-    int const oldHeight = m_RealizedHeight;
+    const bool hadFont = m_Font != nullptr;
+    const int oldHeight = m_RealizedHeight;
     Realize((int)std::floor(m_FixedHeight * REFERENCE_SURFACE_HEIGHT + 0.5));
     int extent[2];
     MeasureString(extent, PANGRAM, FONT_LENGTH_TO_NUL);
-    float const target = extent[0] * PANGRAM_WIDTH_SCALE;
-    int const delta = SearchScaleDelta(m_FixedHeight, surfaceWidth,
+    const float target = extent[0] * PANGRAM_WIDTH_SCALE;
+    const int delta = SearchScaleDelta(m_FixedHeight, surfaceWidth,
                                        (int)g_RenderSurfaceHeight, target);
     m_ScaleDeltaByWidth[surfaceWidth] = delta;
     if (hadFont)
@@ -256,18 +256,18 @@ int CFontImp::ComputeScaleDeltaByRatio()
     {
         return 0;
     }
-    int const surfaceWidth = FontSurfaceWidth();
-    std::map<int, int>::iterator const hit = m_ScaleDeltaByWidth.find(surfaceWidth);
+    const int surfaceWidth = FontSurfaceWidth();
+    const std::map<int, int>::iterator hit = m_ScaleDeltaByWidth.find(surfaceWidth);
     if (hit != m_ScaleDeltaByWidth.end())
     {
         return hit->second;
     }
-    bool const hadFont = m_Font != nullptr;
-    int const oldHeight = m_RealizedHeight;
-    float const target = (float)MeasurePangramRatio(
+    const bool hadFont = m_Font != nullptr;
+    const int oldHeight = m_RealizedHeight;
+    const float target = (float)MeasurePangramRatio(
         (int)std::floor(m_FixedHeight * REFERENCE_SURFACE_HEIGHT + 0.5),
         REFERENCE_SURFACE_WIDTH);
-    int const delta = SearchScaleDelta(m_FixedHeight, surfaceWidth,
+    const int delta = SearchScaleDelta(m_FixedHeight, surfaceWidth,
                                        (int)g_RenderSurfaceHeight, target);
     m_ScaleDeltaByWidth[surfaceWidth] = delta;
     if (hadFont)
@@ -285,13 +285,13 @@ void CFontImp::RefreshScale(bool ratioTarget)
         return;
     }
     m_LayoutGeneration = g_FontLayoutGeneration;
-    float const base = GetFixedHeight() * (int)g_RenderSurfaceHeight;
-    int const delta = ratioTarget ? ComputeScaleDeltaByRatio() : ComputeScaleDelta();
+    const float base = GetFixedHeight() * (int)g_RenderSurfaceHeight;
+    const int delta = ratioTarget ? ComputeScaleDeltaByRatio() : ComputeScaleDelta();
     Realize((int)std::floor(delta + base + 0.5));
 }
 
 // Retail: 0x00415a80
-bool CFontImp::Init(FontDesc const& desc)
+bool CFontImp::Init(const FontDesc& desc)
 {
     // A second call replaces the DC and the font. The DC goes first, see the destructor.
     if (m_Dc != nullptr)
@@ -318,13 +318,13 @@ bool CFontImp::Init(FontDesc const& desc)
 }
 
 // Retail: 0x00416550
-char const* CFontImp::GetID()
+const char* CFontImp::GetID()
 {
     return m_ID.Data;
 }
 
 // Retail: 0x00416560
-char const* CFontImp::GetName() const
+const char* CFontImp::GetName() const
 {
     return m_Name.Data;
 }
@@ -343,7 +343,7 @@ HFONT__* CFontImp::GetHFont()
 }
 
 // Retail: 0x00416820
-LOGFONTA const* CFontImp::GetLogFont()
+const LOGFONTA* CFontImp::GetLogFont()
 {
     RefreshScale(false);
     return &m_LogFont;
@@ -353,12 +353,12 @@ LOGFONTA const* CFontImp::GetLogFont()
 float CFontImp::GetGlyphAdvance(wchar_t ch)
 {
     RefreshScale(true);
-    HDC const selectedDc = m_Dc;
-    HGDIOBJ const previous = SelectObject(selectedDc, m_Font);
-    UINT const glyph = (unsigned short)ch;
+    const HDC selectedDc = m_Dc;
+    const HGDIOBJ previous = SelectObject(selectedDc, m_Font);
+    const UINT glyph = (unsigned short)ch;
     INT width = 0;
     GetCharWidthW(m_Dc, glyph, glyph, &width);
-    float const advance = (float)width;
+    const float advance = (float)width;
     SelectObject(selectedDc, previous);
     return advance;
 }
@@ -382,7 +382,7 @@ int CFontImp::GetInitLineHeight() const
 
 // In pixels, 0 x 0 when the text is empty or cannot be measured.
 // Retail: 0x00415f60
-void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
+void CFontImp::MeasureString(int* outWH, const wchar_t* text, int len)
 {
     RefreshScale(false);
 
@@ -390,8 +390,8 @@ void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
     int height = 0;
     if (text != nullptr && len != 0)
     {
-        HDC const selectedDc = m_Dc;
-        HGDIOBJ const previous = SelectObject(selectedDc, m_Font);
+        const HDC selectedDc = m_Dc;
+        const HGDIOBJ previous = SelectObject(selectedDc, m_Font);
         if (len == FONT_LENGTH_TO_NUL)
         {
             len = (int)wcslen(text);
@@ -404,7 +404,7 @@ void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
             version.dwOSVersionInfoSize = sizeof(version);
 #pragma warning(push)
 #pragma warning(disable : 4996) // deprecated
-            BOOL const versionFlag = GetVersionExA(&version);
+            const BOOL versionFlag = GetVersionExA(&version);
 #pragma warning(pop)
             if (versionFlag)
             {
@@ -426,10 +426,10 @@ void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
         {
             extent.cx = 0;
             extent.cy = m_Metrics.tmHeight;
-            unsigned const count = (unsigned)len;
+            const unsigned count = (unsigned)len;
             for (unsigned index = 0; index < count; ++index)
             {
-                UINT const glyph = (unsigned short)text[index];
+                const UINT glyph = (unsigned short)text[index];
                 INT glyphWidth = 0;
                 ok = GetCharWidthW(selectedDc, glyph, glyph, &glyphWidth);
                 if (!ok)
@@ -453,7 +453,7 @@ void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
 
 // The number of characters that fit into maxWidth pixels.
 // Retail: 0x004172b0
-int CFontImp::ProbeString(int maxWidth, wchar_t const* text, int len)
+int CFontImp::ProbeString(int maxWidth, const wchar_t* text, int len)
 {
     RefreshScale(true);
     int count = 0;
@@ -463,9 +463,9 @@ int CFontImp::ProbeString(int maxWidth, wchar_t const* text, int len)
     {
         len = (int)wcslen(text);
     }
-    HDC const selectedDc = m_Dc;
-    HGDIOBJ const previous = SelectObject(selectedDc, m_Font);
-    unsigned const limit = (unsigned)maxWidth;
+    const HDC selectedDc = m_Dc;
+    const HGDIOBJ previous = SelectObject(selectedDc, m_Font);
+    const unsigned limit = (unsigned)maxWidth;
     if ((unsigned)len > 0)
     {
         do
@@ -474,10 +474,10 @@ int CFontImp::ProbeString(int maxWidth, wchar_t const* text, int len)
             {
                 break;
             }
-            UINT const glyph = (unsigned short)text[index];
+            const UINT glyph = (unsigned short)text[index];
             INT width = 0;
             GetCharWidthW(m_Dc, glyph, glyph, &width);
-            unsigned const next = (unsigned)width + sum;
+            const unsigned next = (unsigned)width + sum;
             if (next > limit)
             {
                 break;
@@ -492,12 +492,12 @@ int CFontImp::ProbeString(int maxWidth, wchar_t const* text, int len)
 }
 
 // Retail: 0x004170e0
-int CFontImp::GetCharWidths(wchar_t const* text, int len, int* outWidths)
+int CFontImp::GetCharWidths(const wchar_t* text, int len, int* outWidths)
 {
     RefreshScale(true);
 
-    HDC const selectedDc = m_Dc;
-    HGDIOBJ const previous = SelectObject(selectedDc, m_Font);
+    const HDC selectedDc = m_Dc;
+    const HGDIOBJ previous = SelectObject(selectedDc, m_Font);
     if (len == FONT_LENGTH_TO_NUL)
     {
         len = (int)wcslen(text);
@@ -505,7 +505,7 @@ int CFontImp::GetCharWidths(wchar_t const* text, int len, int* outWidths)
     int sum = 0;
     for (unsigned index = 0; index < (unsigned)len; ++index)
     {
-        UINT const glyph = (unsigned short)text[index];
+        const UINT glyph = (unsigned short)text[index];
         INT width = 0;
         GetCharWidthW(m_Dc, glyph, glyph, &width);
         sum += width;
@@ -517,7 +517,7 @@ int CFontImp::GetCharWidths(wchar_t const* text, int len, int* outWidths)
 
 // The font files first, so that the fonts below can use them.
 // Retail: 0x00417800
-int LoadFonts(char const* path, IFileSystem* filesys)
+int LoadFonts(const char* path, IFileSystem* filesys)
 {
     char fullPath[MAX_PATH];
     int count = 0;
@@ -544,7 +544,7 @@ int LoadFonts(char const* path, IFileSystem* filesys)
         {
             if (reader.IsValue("nickname"))
             {
-                char const* const value = reader.GetValueString();
+                const char* const value = reader.GetValueString();
                 if (value == nullptr)
                 {
                     nickname.Length = 0;
@@ -557,7 +557,7 @@ int LoadFonts(char const* path, IFileSystem* filesys)
             }
             else if (reader.IsValue("font"))
             {
-                char const* const value = reader.GetValueString(0);
+                const char* const value = reader.GetValueString(0);
                 if (value == nullptr)
                 {
                     fontName.Length = 0;
@@ -599,7 +599,7 @@ int LoadFonts(char const* path, IFileSystem* filesys)
 }
 
 // Retail: 0x004177b0
-IFont* FindMenuFontImp(char const* nickname)
+IFont* FindMenuFontImp(const char* nickname)
 {
     for (CFontImp& font : s_FontList)
     {

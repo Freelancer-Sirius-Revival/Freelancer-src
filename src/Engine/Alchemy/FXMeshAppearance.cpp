@@ -177,7 +177,7 @@ namespace AlchemyImpl
         MeshProps()->ParticleTransform->Evaluate(m_AppearanceOuterTime, phase, &anim);
         const Transform t = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                               position };
-        Transform const a = MultiplyTransforms(world, t);
+        const Transform a = MultiplyTransforms(world, t);
         Transform b = MultiplyTransforms(a, anim);
         mesh->SetTransform(&b);
     }
@@ -204,9 +204,9 @@ namespace AlchemyImpl
         Vector worldPosition = TransformPoint(*world, spawn->Pos);
 
         // The client's factory loads the mesh by its name (CB-176).
-        CFXMeshAppearancePropertySet const* const set = MeshProps();
+        const CFXMeshAppearancePropertySet* const set = MeshProps();
         void* const meshIDArg = reinterpret_cast<void*>((std::uintptr_t)set->MeshID);
-        void const* const meshNameArg = set->MeshName.Buffer;
+        const void* const meshNameArg = set->MeshName.Buffer;
         IFxMeshFactory* const factory = g_FXMeshFactory;
         // The factory also reports success when the mesh file does not load.
         if (factory->CreateMesh(meshIDArg, meshNameArg, &worldPosition, &mesh) != 0 ||

@@ -91,7 +91,7 @@ void StreamingSound::ApplyBufferVolume()
 {
     if (m_Buffer == nullptr)
         return;
-    long const volume = m_Volume + FocusOffset;
+    const long volume = m_Volume + FocusOffset;
     m_Buffer->SetVolume(volume < DSBVOLUME_MIN ? DSBVOLUME_MIN : volume);
 }
 
@@ -378,7 +378,7 @@ bool StreamingSound::AcmConvertBlock(void* dest, unsigned long destBytes)
     PrepareAcmSource(srcWant);
     if (m_AcmHeader.pbSrc == nullptr || m_AcmHeader.cbSrcLength == 0)
         return false;
-    WAVEFORMATEX const* fmt = m_FmtBlob;
+    const WAVEFORMATEX* fmt = m_FmtBlob;
     if (fmt->wFormatTag == WAVE_FORMAT_MPEGLAYER3 &&
         m_AcmHeader.pbSrc == m_DataPtr && m_EncoderDelayBytes == ENCODER_DELAY_UNSET)
         m_EncoderDelayBytes = (long)(PcmFrameBytes() * m_TrimSamples);
@@ -524,7 +524,7 @@ unsigned long StreamingSound::FillPcmLocked(unsigned long want)
             return copied;
         if (!LockBufferRegion(take))
             return copied;
-        unsigned char const* src = m_DataPtr + m_DataCursor;
+        const unsigned char* src = m_DataPtr + m_DataCursor;
         CopyBytes(m_LockPtr1, src, m_LockBytes1);
         if (m_LockBytes2 != 0)
             CopyBytes(m_LockPtr2, src + m_LockBytes1, m_LockBytes2);

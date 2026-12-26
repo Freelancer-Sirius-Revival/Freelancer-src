@@ -937,7 +937,7 @@ namespace
     }
 
     // AddEvent copies the record and takes its own reference to the curve.
-    void AddParsedEvent(ThornEventDesc const* desc, const ThornEventDesc& common)
+    void AddParsedEvent(const ThornEventDesc* desc, const ThornEventDesc& common)
     {
         int resultID;
         s_Load.Engine->AddEvent(desc, &resultID);

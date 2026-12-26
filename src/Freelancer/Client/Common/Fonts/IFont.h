@@ -22,13 +22,13 @@ const int FONT_LENGTH_TO_NUL = -1;
 class IFont
 {
 public:
-    virtual char const* GetID() = 0;
+    virtual const char* GetID() = 0;
     // The nickname in fonts.ini.
-    virtual char const* GetName() const = 0;
+    virtual const char* GetName() const = 0;
     // As a fraction of the screen height.
     virtual float GetFixedHeight() const = 0;
     virtual HFONT__* GetHFont() = 0;
-    virtual tagLOGFONTA const* GetLogFont() = 0;
+    virtual const tagLOGFONTA* GetLogFont() = 0;
     // In pixels. The name GetCharWidth is a macro in Windows.h.
     virtual float GetGlyphAdvance(wchar_t ch) = 0;
     // In pixels at the current resolution.
@@ -36,9 +36,9 @@ public:
     // In pixels at the resolution of the start.
     virtual int GetInitLineHeight() const = 0;
     // Writes width and height in pixels.
-    virtual void MeasureString(int* outWH, wchar_t const* text, int len) = 0;
+    virtual void MeasureString(int* outWH, const wchar_t* text, int len) = 0;
     // The number of leading characters that fit into maxWidth pixels.
-    virtual int ProbeString(int maxWidth, wchar_t const* text, int len) = 0;
+    virtual int ProbeString(int maxWidth, const wchar_t* text, int len) = 0;
     // Writes the width of each character and returns the sum, in pixels.
-    virtual int GetCharWidths(wchar_t const* text, int len, int* outWidths) = 0;
+    virtual int GetCharWidths(const wchar_t* text, int len, int* outWidths) = 0;
 };

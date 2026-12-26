@@ -33,7 +33,7 @@ void IAction::operator delete(void* ptr)
 }
 
 // Retail: 0x0629ff10
-char const* IAction::GetID() const
+const char* IAction::GetID() const
 {
     return "";
 }
@@ -112,17 +112,17 @@ bool ActionDB::Remove(IAction* action)
         prev = curr;
         curr = curr->Next;
     }
-    bool const result = (curr == action);
+    const bool result = (curr == action);
     delete action;
     return result;
 }
 
 // Retail: 0x062a0030
-IAction* ActionDB::Find(char const* name) const
+IAction* ActionDB::Find(const char* name) const
 {
     for (IAction* curr = m_Head; curr != nullptr; curr = curr->Next)
     {
-        char const* actionID = curr->GetID();
+        const char* actionID = curr->GetID();
         if (strcmp(name, actionID) == 0)
         {
             return curr;
@@ -135,7 +135,7 @@ IAction* ActionDB::Find(char const* name) const
 int ActionDB::GetActionCount() const
 {
     int count = 0;
-    for (IAction const* curr = m_Head; curr != nullptr; curr = curr->Next)
+    for (const IAction* curr = m_Head; curr != nullptr; curr = curr->Next)
     {
         ++count;
     }

@@ -46,13 +46,13 @@ void MissionDialog::Load(INIReader* reader)
     }
 }
 
-CContentSpaceObj* MissionDialog::FindParticipant(FixedString<0x30> const& name,
+CContentSpaceObj* MissionDialog::FindParticipant(const FixedString<0x30>& name,
                                                  unsigned int playerID) const
 {
-    unsigned int const objectID = System->FindObjectIDByName(name, ControllerID);
+    const unsigned int objectID = System->FindObjectIDByName(name, ControllerID);
     if (name == "Player")
     {
-        CContentPlayerState const* player = FindContentPlayerStateByShip(objectID);
+        const CContentPlayerState* player = FindContentPlayerStateByShip(objectID);
         if (player == nullptr)
             player = FindContentPlayerState(playerID);
         return player != nullptr ? player->GetShipObject() : nullptr;
@@ -66,17 +66,17 @@ CContentSpaceObj* MissionDialog::FindParticipant(FixedString<0x30> const& name,
 bool MissionDialog::Start(unsigned int playerID)
 {
     bool result = true;
-    CContentPlayerState const* playerState = FindContentPlayerState(playerID);
+    const CContentPlayerState* playerState = FindContentPlayerState(playerID);
     if (playerState != nullptr)
     {
-        CSystemInfo const* playerSystem = playerState->GetSystemRecord();
+        const CSystemInfo* playerSystem = playerState->GetSystemRecord();
         if (playerSystem != nullptr && System != nullptr && playerSystem->GetSystemID() != System->GetSystemID())
             return false;
     }
     if (System == nullptr)
         return result;
 
-    CContentSpaceObj const* speaker = nullptr;
+    const CContentSpaceObj* speaker = nullptr;
     unsigned int targetID = 0;
     unsigned int textID = 0;
     for (auto& [speakerName, lines] : Speakers)
@@ -85,7 +85,7 @@ bool MissionDialog::Start(unsigned int playerID)
         for (MissionDialogLine& line : lines)
         {
             // Without a target the line keeps its old target id.
-            CContentSpaceObj const* const target = FindParticipant(line.Target, playerID);
+            const CContentSpaceObj* const target = FindParticipant(line.Target, playerID);
             if (target == nullptr)
             {
                 result = false;
@@ -115,8 +115,8 @@ bool MissionDialog::Start(unsigned int playerID)
     if (speaker == nullptr)
         return result;
     float duration = 0.5f;
-    std::map<unsigned int, std::unique_ptr<CContentPlayerState>> const& players = GetContentPlayerStates();
-    for (auto const& [otherPlayerID, otherPlayer] : players)
+    const std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players = GetContentPlayerStates();
+    for (const auto& [otherPlayerID, otherPlayer] : players)
     {
         if (targetID == otherPlayer->GetShipID())
         {

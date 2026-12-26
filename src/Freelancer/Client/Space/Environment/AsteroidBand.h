@@ -31,7 +31,7 @@ struct AsteroidBandParticle
 
     // The distances are squared. Between inner and near the particle fades in, between far and
     // outer it fades out.
-    void UpdateFade(Vector const* camPos, float innerSq, float nearSq, float farSq, float outerSq);
+    void UpdateFade(const Vector* camPos, float innerSq, float nearSq, float farSq, float outerSq);
 };
 
 // A part of the ring that is drawn in one go (CliAsteroid::DrawFarPiece).
@@ -56,7 +56,7 @@ enum AsteroidBandCull : int
 struct AsteroidBand
 {
 private:
-    TexShape const* m_Shape = nullptr;  // shape
+    const TexShape* m_Shape = nullptr;  // shape
     Universe::IZone* m_Zone = nullptr;  // of the field or of the exclusion band
     float m_AmbientIntensity = 1.0f;    // ambient_intensity
     ColorRGB m_TintedDiffuse = {1.0f, 1.0f, 1.0f};   // color_shift included
@@ -101,12 +101,12 @@ public:
     // The colours of the particles from the lights near the zone.
     void BakeLighting();
     // The fade of the particles. The second call computes the lighting.
-    void Update(Vector const* camPos);
+    void Update(const Vector* camPos);
     void DrawPiece(int pieceIndex);
     float* GetPiecePos(int pieceIndex, float* outXYZ);
     float GetPieceRadius(int pieceIndex) const;
     // From the colours of the field.
-    void ApplyTints(ColorRGB const* diffuse, ColorRGB const* ambient);
+    void ApplyTints(const ColorRGB* diffuse, const ColorRGB* ambient);
     // 0 to 1.
-    void SetAmbientIncrease(ColorRGB const& increase);
+    void SetAmbientIncrease(const ColorRGB& increase);
 };

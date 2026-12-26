@@ -15,8 +15,8 @@ class CNNTextControl;
 // The data of CNNConfirm::Create. Both pointers must be set.
 struct NNConfirmPayload
 {
-    wchar_t const* Text;
-    char const* Style;   // a text style, as in "ConfirmText"
+    const wchar_t* Text;
+    const char* Style;   // a text style, as in "ConfirmText"
 };
 
 class CNNConfirm : public CWinControl, public CEventHandler
@@ -49,7 +49,7 @@ private:
 };
 
 // Returns null when a confirmation is already open. Without a style the text uses "ConfirmText".
-CWin3D* NNConfirmOpen(CWin3D* parent, wchar_t const* text, char const* style);
+CWin3D* NNConfirmOpen(CWin3D* parent, const wchar_t* text, const char* style);
 
 // Asks whether to delete name. Without a style the text uses "ConfirmPlayerText".
-void NNConfirmOpenFormatted(CWin3D* parent, wchar_t const* name, char const* style);
+void NNConfirmOpenFormatted(CWin3D* parent, const wchar_t* name, const char* style);

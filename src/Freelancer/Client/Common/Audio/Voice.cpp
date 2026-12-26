@@ -47,7 +47,7 @@ CVoiceMsg::CVoiceMsg()
 }
 
 // Retail: 0x00431200
-char const* CVoiceMsg::GetFileName() const
+const char* CVoiceMsg::GetFileName() const
 {
     return m_Owner->GetSoundFile(m_ID.ID);
 }
@@ -86,7 +86,7 @@ CVoiceProfile::CVoiceProfile() : m_Name(nullptr)
 }
 
 // Retail: 0x00431410
-void CVoiceProfile::SetSoundFile(unsigned int msgID, char const* file)
+void CVoiceProfile::SetSoundFile(unsigned int msgID, const char* file)
 {
     if (!m_UTFPath.empty())
         return;
@@ -94,11 +94,11 @@ void CVoiceProfile::SetSoundFile(unsigned int msgID, char const* file)
 }
 
 // Retail: 0x004314e0
-char const* CVoiceProfile::GetSoundFile(unsigned int msgID)
+const char* CVoiceProfile::GetSoundFile(unsigned int msgID)
 {
     if (!m_UTFPath.empty())
     {
-        CVoiceMsg const* msg = FindMessage(msgID);
+        const CVoiceMsg* msg = FindMessage(msgID);
         if (msg == nullptr)
             return "";
         sprintf(s_VoiceFileScratch, "0x%X", msg->m_ID.ID);
@@ -165,13 +165,13 @@ CVoiceProfile* CVoiceProfile::ReadVoiceSection(INIReader& reader)
     {
         if (reader.IsValue("nickname"))
         {
-            char const* nickname = reader.GetValueString();
+            const char* nickname = reader.GetValueString();
             local.m_ID.ID = CreateNicknameID(nickname);
             local.m_Name = StringAlloc(nickname, false);
         }
         else if (reader.IsValue("extend"))
         {
-            char const* extend = reader.GetValueString();
+            const char* extend = reader.GetValueString();
             if (extend == nullptr)
             {
                 extendLength = 0;
@@ -184,7 +184,7 @@ CVoiceProfile* CVoiceProfile::ReadVoiceSection(INIReader& reader)
         }
         else if (reader.IsValue("script"))
         {
-            char const* script = reader.GetValueString();
+            const char* script = reader.GetValueString();
             local.m_Scripts.push_back(std::string(script));
         }
         else
@@ -267,9 +267,9 @@ void CVoiceProfile::ReadSoundSection(INIReader& reader)
 
 // A [Sound] section belongs to the last [Voice] before it.
 // Retail: 0x00430b00
-int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
+int CVoiceProfile::LoadClientVoicesINI(const char* fullPath)
 {
-    unsigned int const startCount = (unsigned int)s_VoiceProfiles.size();
+    const unsigned int startCount = (unsigned int)s_VoiceProfiles.size();
 
     INIReader reader;
     CVoiceProfile* current = nullptr;
@@ -299,7 +299,7 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
 
     reader.Close();
 
-    int const added = (int)s_VoiceProfiles.size() - (int)startCount;
+    const int added = (int)s_VoiceProfiles.size() - (int)startCount;
     return added;
 }
 

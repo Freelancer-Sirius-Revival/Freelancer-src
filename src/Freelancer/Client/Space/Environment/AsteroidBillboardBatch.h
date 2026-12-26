@@ -55,11 +55,11 @@ public:
     BillboardVertexCursor UVCursor;
 
 private:
-    AsteroidBillboardBatch(AsteroidBillboardBatch const&) = delete;
-    AsteroidBillboardBatch& operator=(AsteroidBillboardBatch const&) = delete;
+    AsteroidBillboardBatch(const AsteroidBillboardBatch&) = delete;
+    AsteroidBillboardBatch& operator=(const AsteroidBillboardBatch&) = delete;
 };
 
 extern AsteroidBillboardBatch g_AsteroidBillboardBatch;
 
 // table: pairs of a state and a value up to a state of 0.
-void BillboardApplyRenderStates(IRenderPipeline* pipeline, unsigned const* table);
+void BillboardApplyRenderStates(IRenderPipeline* pipeline, const unsigned* table);

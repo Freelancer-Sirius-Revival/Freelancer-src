@@ -10,14 +10,14 @@
 
 #include <wchar.h>
 
-void SetPaneContent(CRichTextWin* pane, RenderDisplayList const& content)
+void SetPaneContent(CRichTextWin* pane, const RenderDisplayList& content)
 {
     pane->ClearContent();
     pane->AppendContent(content);
     pane->SetScrollOrigin(0, 0);
 }
 
-void SetPaneText(CRichTextWin* pane, wchar_t const* text)
+void SetPaneText(CRichTextWin* pane, const wchar_t* text)
 {
     RenderDisplayList content;
     content.Append(CStyleNode(TEXT_STYLE_BODY));

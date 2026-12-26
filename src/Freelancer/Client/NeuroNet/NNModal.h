@@ -51,7 +51,7 @@ void NNMainButtonOnModalOpen();
 // Closes the open panel and the window that the bar of the base has opened.
 void NNCloseOpenPanels();
 
-void NNMainButtonSetPanelOrigin(int panelID, Vector const* origin);
+void NNMainButtonSetPanelOrigin(int panelID, const Vector* origin);
 
 bool NNMainButtonHasActivePanel();
 

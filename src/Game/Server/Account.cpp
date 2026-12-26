@@ -61,10 +61,10 @@ void CAccount::InitFromFolder(const char* folderPath)
     {
         unsigned short raw[ACCOUNT_NAME_FILE_CHARS];
         wchar_t decoded[ACCOUNT_NAME_FILE_CHARS + 1];
-        size_t const count = fread(raw, sizeof(raw[0]), ACCOUNT_NAME_FILE_CHARS, file);
+        const size_t count = fread(raw, sizeof(raw[0]), ACCOUNT_NAME_FILE_CHARS, file);
         decoded[count] = L'\0';
         fclose(file);
-        unsigned short const xorKey = AccountNameFileXorKey();
+        const unsigned short xorKey = AccountNameFileXorKey();
         for (size_t i = 0; i < count; ++i)
             decoded[i] = (wchar_t)(raw[i] ^ xorKey);
         Name.assign(decoded, wcslen(decoded));
@@ -100,7 +100,7 @@ void CAccount::ForceLogout()
 
 // Deletes the file of the character and removes its name.
 // Retail: 0x06d56bd0
-void CAccount::DeleteCharacterFromID(CaseInsensitiveString const& charID)
+void CAccount::DeleteCharacterFromID(const CaseInsensitiveString& charID)
 {
     std::list<CaseInsensitiveWString>::iterator it = Characters.begin();
     for (; it != Characters.end(); ++it)

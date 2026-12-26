@@ -60,7 +60,7 @@ namespace
     {
         if (dirA == 0.0f)
             return false;
-        float const t = -(originA / dirA);
+        const float t = -(originA / dirA);
         if (t <= 0.0f)
             return false;
         if (std::fabs(originB + dirB * t) >= halfB)
@@ -78,7 +78,7 @@ void CClientMeshHolder::SubmitWin3DEngineInstance(ICamera* camera, bool depthTes
 {
     ApplyDepthStates(GetPipe(), depthTested);
 
-    Transform const* xform = nullptr;
+    const Transform* xform = nullptr;
     unsigned long slotFlags = flags;
     Transform scaleMtx;
     if (scale != 1.0f)
@@ -95,7 +95,7 @@ void CClientMeshHolder::SubmitWin3DEngineInstance(ICamera* camera, bool depthTes
 // Retail: 0x00434310
 void SubmitWin3DTintedEngineInstance(ICamera* camera, InstanceIndex engineInstance,
                                      unsigned char materialSelector, unsigned long flags,
-                                     ColorRGBA8 const& colour, bool depthTested,
+                                     const ColorRGBA8& colour, bool depthTested,
                                      float scale)
 {
     if (GetGameOption(GAME_OPT_SHIP_WIRES) == 0)
@@ -132,7 +132,7 @@ void SubmitWin3DTintedEngineInstance(ICamera* camera, InstanceIndex engineInstan
     tint.Floats[3] = colour.a * BYTE_TO_UNIT;
     material->SetParameterValue(0, &tint);
 
-    Transform const* xform = nullptr;
+    const Transform* xform = nullptr;
     unsigned long slotFlags = flags;
     Transform scaleMtx;
     if (scale != 1.0f)
@@ -151,7 +151,7 @@ void SubmitWin3DTintedEngineInstance(ICamera* camera, InstanceIndex engineInstan
 // Retail: 0x00434630
 void SubmitWin3DTintedEngineInstanceWrapped(ICamera* camera, InstanceIndex engineInstance,
                                             bool drawChildren,
-                                            ColorRGBA8 const& colour,
+                                            const ColorRGBA8& colour,
                                             bool depthTested, float scale,
                                             unsigned long flags)
 {
@@ -165,7 +165,7 @@ void SubmitWin3DTintedEngineInstanceWrapped(ICamera* camera, InstanceIndex engin
 
 // Retail: 0x00433f40
 int SubmitWin3DMaterialEngineInstance(ICamera* camera, InstanceIndex engineInstance, bool drawChildren,
-                                      ColorRGBA8 const& colour,
+                                      const ColorRGBA8& colour,
                                       bool depthTested, float scale,
                                       bool useColorizeTexture, unsigned long flags)
 {
@@ -208,7 +208,7 @@ int SubmitWin3DMaterialEngineInstance(ICamera* camera, InstanceIndex engineInsta
     unsigned long slotFlags = flags | DRAW_NO_CULL;
     if (!drawChildren)
         slotFlags |= DRAW_NO_CHILDREN;
-    Transform const* xform = nullptr;
+    const Transform* xform = nullptr;
     Transform scaleMtx;
     if (scale != 1.0f)
     {
@@ -217,7 +217,7 @@ int SubmitWin3DMaterialEngineInstance(ICamera* camera, InstanceIndex engineInsta
         xform = &scaleMtx;
         slotFlags |= DRAW_ROTATE_OFFSET | DRAW_CONJUGATE;
     }
-    int const result =
+    const int result =
         DALib::g_Renderer->RenderInstance(camera, engineInstance, 1.0f, slotFlags, xform, material);
 
     pipe->SetRenderState(D3DRS_ZFUNC, savedDepthFunc);
@@ -228,10 +228,10 @@ int SubmitWin3DMaterialEngineInstance(ICamera* camera, InstanceIndex engineInsta
 // The black mesh writes the depth that hides wires behind it.
 // Retail: 0x00434670
 void SubmitWin3DOutlinedEngineInstance(ICamera* camera, InstanceIndex engineInstance,
-                                       bool drawChildren, ColorRGBA8 const& colour,
+                                       bool drawChildren, const ColorRGBA8& colour,
                                        float scale, unsigned long flags)
 {
-    ColorRGBA8 const black = {0, 0, 0, 0};
+    const ColorRGBA8 black = {0, 0, 0, 0};
     SubmitWin3DMaterialEngineInstance(camera, engineInstance, drawChildren, black, false, scale, false,
                                       flags);
     unsigned long orFlags = flags | DRAW_NO_VERTEX_COPY | DRAW_NO_CULL;
@@ -241,19 +241,19 @@ void SubmitWin3DOutlinedEngineInstance(ICamera* camera, InstanceIndex engineInst
 }
 
 // Retail: 0x005a1130
-bool Win3DRayHitsAABBHalfExtents(Vector const* halfExtents, Transform const* xform,
-                                 Vector const* rayDir)
+bool Win3DRayHitsAABBHalfExtents(const Vector* halfExtents, const Transform* xform,
+                                 const Vector* rayDir)
 {
     // The ray starts at the origin of the world.
     if (halfExtents->x == 0.0f && halfExtents->y == 0.0f && halfExtents->z == 0.0f)
         return false;
 
 
-    Vector const out = InverseTransformPoint(*xform, *rayDir);
+    const Vector out = InverseTransformPoint(*xform, *rayDir);
 
-    float const localDir[3] = {out.x + xform->translation.x, out.y + xform->translation.y,
+    const float localDir[3] = {out.x + xform->translation.x, out.y + xform->translation.y,
                                out.z + xform->translation.z};
-    float const localOrigin[3] = {-xform->translation.x, -xform->translation.y,
+    const float localOrigin[3] = {-xform->translation.x, -xform->translation.y,
                                   -xform->translation.z};
 
     if (SlabHitStrict(localOrigin[0], localOrigin[1], localOrigin[2], localDir[0], localDir[1],

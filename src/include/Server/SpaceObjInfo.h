@@ -140,7 +140,7 @@ struct EQInfo
     EquipDescVector CargoOut;
 };
 
-SERVER_API EquipmentRtype __cdecl ActivateEquipment(unsigned int const& objID, EQInfo* info);
+SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objID, EQInfo* info);
 
 // One docking sphere of an object.
 struct TerminalInfo
@@ -170,11 +170,11 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
 SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector& pos,
                                   const float& radius, bool& outEmpty);
 
-SERVER_API int __cdecl Create(unsigned int& outID, ShipInfo const& info);
+SERVER_API int __cdecl Create(unsigned int& outID, const ShipInfo& info);
 
-SERVER_API int __cdecl CreateSolar(unsigned int& outID, SolarInfo const& info);
+SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SolarInfo& info);
 
-SERVER_API int __cdecl CreateLoot(unsigned int& outID, LootInfo const& info);
+SERVER_API int __cdecl CreateLoot(unsigned int& outID, const LootInfo& info);
 
 SERVER_API int __cdecl GetHealth(const unsigned int& objIDRef, float& outCurrent, float& outMax);
 

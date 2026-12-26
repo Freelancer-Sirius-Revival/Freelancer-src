@@ -28,7 +28,7 @@ CWinfactory<CNNError> g_NNErrorFactory("NN_Error");
 
 namespace
 {
-    char const ERROR_FRAME_MESH[] = "Interface\\NeuroNet\\errorexplanation.cmp";
+    const char ERROR_FRAME_MESH[] = "Interface\\NeuroNet\\errorexplanation.cmp";
 
     constexpr DWORD MODAL_FRAME_SLEEP_MS = 10;
 } // namespace
@@ -53,7 +53,7 @@ bool CNNError::Create(CWin3D* newParent, void* data)
 {
     MouseSetCursor("Arrow", false);
 
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
 
     Vector framePosition = {0.0f, 0.0f, -1.7f};
     CreateStaticControl(
@@ -113,7 +113,7 @@ void CNNError::Draw()
 }
 
 // Retail: 0x00472940
-bool CNNError::KeyEvent(unsigned key, unsigned char const* modifiers)
+bool CNNError::KeyEvent(unsigned key, const unsigned char* modifiers)
 {
     if ((*modifiers & WIN3D_KEY_PRESSED) == 0)
         return false;
@@ -144,7 +144,7 @@ bool CNNError::OnEvent(unsigned msgID)
 namespace
 {
     // Shows text, or the string ids when text is null. Does nothing when an error box is open.
-    void RaiseErrorDialog(wchar_t const* text, unsigned ids, CWin3D* parent)
+    void RaiseErrorDialog(const wchar_t* text, unsigned ids, CWin3D* parent)
     {
         if (Win3DFindByClassName("NN_Error") != nullptr)
             return;
@@ -152,7 +152,7 @@ namespace
         if (created == nullptr)
             return;
         CNNError* const dialog = static_cast<CNNError*>(created);
-        Vector const zero = {0.0f, 0.0f, 0.0f};
+        const Vector zero = {0.0f, 0.0f, 0.0f};
         dialog->PlaceAtOffset(zero);
         if (dialog->GetTitle() != nullptr)
             dialog->GetTitle()->HideAndDeactivate();
@@ -222,7 +222,7 @@ void CNNError::RunModal(unsigned ids, bool updateServer, CWin3D* parent)
     PumpUntilErrorDismissed(updateServer);
 }
 
-void CNNError::RunModalText(wchar_t const* text, bool updateServer, CWin3D* parent)
+void CNNError::RunModalText(const wchar_t* text, bool updateServer, CWin3D* parent)
 {
     RaiseErrorDialog(text, 0, parent);
     PumpUntilErrorDismissed(updateServer);
@@ -230,7 +230,7 @@ void CNNError::RunModalText(wchar_t const* text, bool updateServer, CWin3D* pare
 
 // Updates all windows but draws only the error box and the cursor.
 // Retail: 0x00473e00
-bool CNNError::RunModalMessage(char const* message)
+bool CNNError::RunModalMessage(const char* message)
 {
     if (Win3DFindByClassName("NN_Error") != nullptr)
         return true;
@@ -239,7 +239,7 @@ bool CNNError::RunModalMessage(char const* message)
     if (created != nullptr)
     {
         CNNError* const dialog = static_cast<CNNError*>(created);
-        Vector const zero = {0.0f, 0.0f, 0.0f};
+        const Vector zero = {0.0f, 0.0f, 0.0f};
         dialog->PlaceAtOffset(zero);
         if (dialog->GetTitle() != nullptr)
             dialog->GetTitle()->ShowAndActivate();

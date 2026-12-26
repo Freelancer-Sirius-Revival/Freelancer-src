@@ -14,7 +14,7 @@ public:
     CUIStaticText();
     ~CUIStaticText() override;
 
-    void SetTransform(Transform const* newXform) override;
+    void SetTransform(const Transform* newXform) override;
     // payload is a UIPayloadText*. Always returns true.
     bool Create(CWin3D* newParent, void* payload) override;
     void Draw() override;

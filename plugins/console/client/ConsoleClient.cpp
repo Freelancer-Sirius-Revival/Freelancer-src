@@ -19,24 +19,24 @@ DECOMP_PLUGIN_DECLARE("console", "");
 // Variables local to this file.
 namespace
 {
-    DecompPluginHost const* s_Host = nullptr;
+    const DecompPluginHost* s_Host = nullptr;
     // A single player session is running.
     bool s_SinglePlayer = false;
 } // namespace
 
 namespace ConsoleClient
 {
-    DecompPluginHost const& Host()
+    const DecompPluginHost& Host()
     {
         return *s_Host;
     }
 
-    DecompClientApi const& Client()
+    const DecompClientApi& Client()
     {
         return *s_Host->Client;
     }
 
-    void PrintStyled(unsigned short style, wchar_t const* text)
+    void PrintStyled(unsigned short style, const wchar_t* text)
     {
         wchar_t tags[32];
         swprintf(tags, sizeof(tags) / sizeof(tags[0]), L"<STYLE id=\"%u\"/>", (unsigned int)style);
@@ -55,13 +55,13 @@ namespace
         if (!s_SinglePlayer || submit->Text == nullptr)
             return DECOMP_CONTINUE;
 
-        wchar_t const* word = nullptr;
+        const wchar_t* word = nullptr;
         size_t length = 0;
-        wchar_t const* rest = nullptr;
+        const wchar_t* rest = nullptr;
         if (!Console::SplitCommand(submit->Text, word, length, rest))
             return DECOMP_SKIP;
 
-        int const index = Console::FindCommand(word, length);
+        const int index = Console::FindCommand(word, length);
         if (index < 0)
         {
             Printf(COLOUR_ERROR, L"%s command: %.*s (commands lists them)",
@@ -69,7 +69,7 @@ namespace
                    word);
             return DECOMP_SKIP;
         }
-        Console::CommandInfo const& command = Console::COMMANDS[index];
+        const Console::CommandInfo& command = Console::COMMANDS[index];
         if (command.Side == Console::SIDE_SERVER)
         {
             // A waypoint exists only on the client: jump to a targeted waypoint goes to its
@@ -97,7 +97,7 @@ namespace
         swprintf(line, sizeof(line) / sizeof(line[0]), *rest != L'\0' ? L"%s %s" : L"%s",
                  command.Name, rest);
         Log(line);
-        CommandFn const handler = FindHandler(command.Name);
+        const CommandFn handler = FindHandler(command.Name);
         if (handler != nullptr)
             handler(rest);
         else
@@ -107,7 +107,7 @@ namespace
 
     int __cdecl OnSessionStart(void* /*context*/, void* args)
     {
-        DecompSessionArgs const* const session = static_cast<DecompSessionArgs const*>(args);
+        const DecompSessionArgs* const session = static_cast<const DecompSessionArgs*>(args);
         s_SinglePlayer = session->SinglePlayer != 0;
         ResetSession();
         return DECOMP_CONTINUE;
@@ -123,7 +123,7 @@ namespace
     int __cdecl OnFrame(void* /*context*/, void* args)
     {
         if (s_SinglePlayer)
-            UpdateFrame(static_cast<DecompFrameArgs const*>(args)->DeltaSeconds);
+            UpdateFrame(static_cast<const DecompFrameArgs*>(args)->DeltaSeconds);
         return DECOMP_CONTINUE;
     }
 } // namespace

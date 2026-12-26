@@ -62,20 +62,20 @@ namespace
     DecompExtended::Registration s_TypeSelectKeysRegistration(TYPE_SELECT_KEYS);
 
     // Place of the pictures of the buttons, from top to bottom, and size of the buttons.
-    float const MAIN_COLUMN_POS_X = -0.33f;
-    float const MAIN_COLUMN_POS_Z = -1.0f;
-    float const MAIN_COLUMN_POS_Y0 = 0.155f;
-    float const MAIN_COLUMN_POS_Y_STEP = 0.0815f;
-    float const MAIN_COLUMN_BOX_WIDTH = 0.25f;
+    const float MAIN_COLUMN_POS_X = -0.33f;
+    const float MAIN_COLUMN_POS_Z = -1.0f;
+    const float MAIN_COLUMN_POS_Y0 = 0.155f;
+    const float MAIN_COLUMN_POS_Y_STEP = 0.0815f;
+    const float MAIN_COLUMN_BOX_WIDTH = 0.25f;
     // The part that lights up and takes the click. With the height of the font instead, the boxes
     // would overlap at a high resolution.
-    float const MAIN_COLUMN_BOX_HEIGHT = 0.03f;
+    const float MAIN_COLUMN_BOX_HEIGHT = 0.03f;
 
-    float const VERSION_POS_X = 0.32f;
-    float const VERSION_POS_Y = -0.35f;
-    float const VERSION_POS_Z = -1.0f;
+    const float VERSION_POS_X = 0.32f;
+    const float VERSION_POS_Y = -0.35f;
+    const float VERSION_POS_Z = -1.0f;
 
-    char const FRONT_BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
+    const char FRONT_BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
 
     struct MainColumnSlot
     {
@@ -83,7 +83,7 @@ namespace
         MenuState Command;
     };
 
-    MainColumnSlot const MAIN_COLUMN_SLOTS[CTypeSelect::BUTTON_COUNT] = {
+    const MainColumnSlot MAIN_COLUMN_SLOTS[CTypeSelect::BUTTON_COUNT] = {
         {IDS_NEW_GAME, MENU_STATE_NEW_GAME},
         {IDS_LOAD_GAME, MENU_STATE_LOAD_GAME},
         {IDS_MAIN_MENU_MULTIPLAYER, MENU_STATE_MULTIPLAYER},
@@ -91,11 +91,11 @@ namespace
         {IDS_EXIT, MENU_STATE_EXIT},
     };
 
-    float const COLUMN_REST_DISTANCE = 0.455f;
-    float const SLIDE_X = -COLUMN_REST_DISTANCE;
-    float const COLUMN_TOP_Y = 0.1725f;
-    float const COLUMN_STEP_Y = 0.0822f;
-    float const COLUMN_Z = -1.0f;
+    const float COLUMN_REST_DISTANCE = 0.455f;
+    const float SLIDE_X = -COLUMN_REST_DISTANCE;
+    const float COLUMN_TOP_Y = 0.1725f;
+    const float COLUMN_STEP_Y = 0.0822f;
+    const float COLUMN_Z = -1.0f;
 
     // m_AnimTime goes from SLIDE_IN_START to SLIDE_IN_END while the buttons move in, and from
     // SLIDE_OUT_START to SLIDE_OUT_HIDDEN while they move out.
@@ -120,11 +120,11 @@ namespace
 // Each button arrives 0.1 later than the one above it.
 void CTypeSelect::PlaceColumnButton(unsigned index)
 {
-    float const slide = (float)((6 - (int)index) * 0.1f + m_AnimTime);
-    bool const resting = slide - COLUMN_REST_DISTANCE > SLIDE_X;
-    Vector const position = {resting ? SLIDE_X : slide - COLUMN_REST_DISTANCE,
+    const float slide = (float)((6 - (int)index) * 0.1f + m_AnimTime);
+    const bool resting = slide - COLUMN_REST_DISTANCE > SLIDE_X;
+    const Vector position = {resting ? SLIDE_X : slide - COLUMN_REST_DISTANCE,
                              COLUMN_TOP_Y - index * COLUMN_STEP_Y, COLUMN_Z};
-    Vector const staticOffset = {resting ? 0.0f : slide, 0.0f, 0.0f};
+    const Vector staticOffset = {resting ? 0.0f : slide, 0.0f, 0.0f};
     m_Buttons[index].SetPosition(&position);
     m_Statics[index]->SetPosition(&staticOffset);
 }
@@ -142,14 +142,14 @@ CTextMsgButton::~CTextMsgButton()
 }
 
 // Retail: 0x005664e0
-void CTextMsgButton::MouseEnter(Vector const* /*Ray*/)
+void CTextMsgButton::MouseEnter(const Vector* /*Ray*/)
 {
     if (m_Enabled)
         PlayUIRolloverSound();
 }
 
 // Retail: 0x005664a0
-bool CTextMsgButton::MouseEvent(Win3DMouseEvent const* event)
+bool CTextMsgButton::MouseEvent(const Win3DMouseEvent* event)
 {
     if (event->Action != WIN3D_MOUSE_PRESS)
         return false;
@@ -163,7 +163,7 @@ bool CTextMsgButton::MouseEvent(Win3DMouseEvent const* event)
 }
 
 // Retail: 0x005753d0
-void CTextMsgButton::Init(CWin3D* newParent, wchar_t const* caption, float boxWidth,
+void CTextMsgButton::Init(CWin3D* newParent, const wchar_t* caption, float boxWidth,
                          float boxHeight, int newCommand)
 {
     m_Command = newCommand;
@@ -221,7 +221,7 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
 
 void CTypeSelect::BuildColumn()
 {
-    Vector const zeroVector = {0.0f, 0.0f, 0.0f};
+    const Vector zeroVector = {0.0f, 0.0f, 0.0f};
     for (unsigned index = 0; index < BUTTON_COUNT; ++index)
     {
         CNNStaticControl* const picture =
@@ -229,7 +229,7 @@ void CTypeSelect::BuildColumn()
         m_Statics[index] = picture;
         if (picture == nullptr)
             continue;
-        Vector const offset = {MAIN_COLUMN_POS_X,
+        const Vector offset = {MAIN_COLUMN_POS_X,
                                MAIN_COLUMN_POS_Y0 - (float)index * MAIN_COLUMN_POS_Y_STEP,
                                MAIN_COLUMN_POS_Z};
         picture->Init(FRONT_BUTTON_MESH, &offset, nullptr, &zeroVector, false, false, false, true,
@@ -240,7 +240,7 @@ void CTypeSelect::BuildColumn()
 
     for (unsigned index = 0; index < BUTTON_COUNT; ++index)
     {
-        MainColumnSlot const& slot = MAIN_COLUMN_SLOTS[index];
+        const MainColumnSlot& slot = MAIN_COLUMN_SLOTS[index];
         CTextMsgButton& button = m_Buttons[index];
         wchar_t caption[0x40];
         GetIDsStringWWithRawFallback(slot.LabelIDs, caption, _countof(caption));
@@ -258,18 +258,18 @@ void CTypeSelect::BuildVersion()
     m_Version = versionText;
     if (versionText == nullptr)
         return;
-    Vector const versionPos = {VERSION_POS_X, VERSION_POS_Y, VERSION_POS_Z};
+    const Vector versionPos = {VERSION_POS_X, VERSION_POS_Y, VERSION_POS_Z};
     versionText->Init("Normal", &versionPos, nullptr, MAIN_COLUMN_BOX_WIDTH, MAIN_COLUMN_BOX_HEIGHT,
                       NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     wchar_t format[0x100];
     GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, _countof(format));
     // The game's version is in the high word.
-    unsigned const versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);
+    const unsigned versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);
     wchar_t text[0x100];
     swprintf(text, _countof(text), format, HIBYTE(versionWord), LOBYTE(versionWord));
     // The version of the decomp follows.
-    size_t const gameVersionLength = wcslen(text);
+    const size_t gameVersionLength = wcslen(text);
     swprintf(text + gameVersionLength, _countof(text) - gameVersionLength,
              DecompStrings::Get(DecompStrings::MENU_VERSION_SUFFIX), DecompVersion::MAJOR,
              DecompVersion::MINOR);
@@ -307,14 +307,14 @@ void CTypeSelect::Update()
 {
     CWin3D::Update();
 
-    unsigned const now = timeGetTime();
+    const unsigned now = timeGetTime();
     if (now - m_LastPollMs > m_PollIntervalMs)
     {
         m_Buttons[MULTIPLAYER_BUTTON].SetEnabled(ProbeMultiplayerAvailable());
         m_LastPollMs = now;
     }
 
-    bool const slideIn = (m_AnimTime <= SLIDE_IN_END) && !m_Animating;
+    const bool slideIn = (m_AnimTime <= SLIDE_IN_END) && !m_Animating;
     if (m_AnimTime > SLIDE_IN_END && !m_Animating)
         return;
 

@@ -23,7 +23,7 @@ namespace
     // size - 1, in 32-bit unsigned arithmetic.
     uint32_t MinHash_Index(void* Elem, uint32_t Size)
     {
-        uint32_t const Key = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(Elem));
+        const uint32_t Key = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(Elem));
         return (((Key * 101u) >> 8) + Key * 1001u) & (Size - 1u);
     }
 
@@ -80,7 +80,7 @@ IVP_U_Min_Hash::~IVP_U_Min_Hash()
 // Retail: 0x0634d2d0
 void IVP_U_Min_Hash::add_sort(IVP_U_Min_Hash_Elem* Elem, int32_t Pos)
 {
-    float const Value = Elem->value;
+    const float Value = Elem->value;
     int32_t Index = Pos + static_cast<int32_t>(size);
     stadium[Index] = Elem;
     uint32_t Level = size >> 1;
@@ -147,7 +147,7 @@ void IVP_U_Min_Hash::remove_sort(IVP_U_Min_Hash_Elem* Removed, int32_t Pos)
 // Retail: 0x0634d3e0
 void IVP_U_Min_Hash::add(void* Elem, float Value)
 {
-    uint32_t const Index = MinHash_Index(Elem, size);
+    const uint32_t Index = MinHash_Index(Elem, size);
 
     IVP_U_Min_Hash_Elem* const New = new IVP_U_Min_Hash_Elem;
     New->seq = G_IVP_MinHashCounter;
@@ -168,7 +168,7 @@ void IVP_U_Min_Hash::add(void* Elem, float Value)
 // Retail: 0x0634d470
 void IVP_U_Min_Hash::remove(void* Elem)
 {
-    uint32_t const Index = MinHash_Index(Elem, size);
+    const uint32_t Index = MinHash_Index(Elem, size);
     IVP_U_Min_Hash_Elem** const Bucket = &buckets[Index];
 
     // Find the element, remembering its predecessor.

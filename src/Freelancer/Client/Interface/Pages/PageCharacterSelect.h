@@ -71,7 +71,7 @@ public:
     class CCharacterRowData : public UIFastTableRowData
     {
     public:
-        explicit CCharacterRowData(CharacterID const& source);
+        explicit CCharacterRowData(const CharacterID& source);
 
         CharacterID ID;
     };
@@ -86,11 +86,11 @@ public:
     // USER_CANCEL connects again and goes to the list of servers.
     bool OnEvent(unsigned msgID) override;
 
-    UIPageDesc const& GetDesc() const { return m_Desc; }
+    const UIPageDesc& GetDesc() const { return m_Desc; }
     UIPageDesc& GetDesc() { return m_Desc; }
     MenuState GetResult() const { return m_Result; }
-    void SetCurrentCharacter(CharacterID const& value) { m_CurrentCharacter = value; }
-    CharacterID const& GetSelectedCharacter() const { return m_SelectedCharacter; }
+    void SetCurrentCharacter(const CharacterID& value) { m_CurrentCharacter = value; }
+    const CharacterID& GetSelectedCharacter() const { return m_SelectedCharacter; }
     bool GetLoadRequested() const { return m_LoadRequested; }
     void SetIntroBaseLeft(bool value) { m_IntroBaseLeft = value; }
 
@@ -142,15 +142,15 @@ private:
     // The column that sorts the table gets the arrow.
     void FillHeaderRow();
     // Set the text of a cell below the header.
-    void SetCell(unsigned row, unsigned column, RenderDisplayList const& content, bool selected);
-    void SetCell(unsigned row, unsigned column, std::wstring const& text, bool selected);
+    void SetCell(unsigned row, unsigned column, const RenderDisplayList& content, bool selected);
+    void SetCell(unsigned row, unsigned column, const std::wstring& text, bool selected);
     // Name, description and restrictions of the server.
     void ShowServerDetails();
     // Fills the visible rows with the sorted characters.
     void RebuildTable();
-    void FillRow(unsigned row, CharacterSet::CharacterInfo const* character);
+    void FillRow(unsigned row, const CharacterSet::CharacterInfo* character);
     // Null for an empty row.
-    CCharacterRowData const* GetRowData(unsigned row) const;
+    const CCharacterRowData* GetRowData(unsigned row) const;
     void SelectClickedRow();
     void DeleteSelectedCharacter();
     // Load and Delete need a selected character, New a free place in the account.
@@ -168,8 +168,8 @@ private:
     // slideT is 0 for the positions at rest.
     void PlaceControls(double slideT);
 
-    CPageCharacterSelect(CPageCharacterSelect const&) = delete;
-    CPageCharacterSelect& operator=(CPageCharacterSelect const&) = delete;
+    CPageCharacterSelect(const CPageCharacterSelect&) = delete;
+    CPageCharacterSelect& operator=(const CPageCharacterSelect&) = delete;
 };
 
 CPageCharacterSelect& GetPageCharacterSelect();

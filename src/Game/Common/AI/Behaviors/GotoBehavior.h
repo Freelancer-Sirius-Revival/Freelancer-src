@@ -68,32 +68,32 @@ public:
     int OnEvaluateReadiness(float elapsedTime) override;
     EvaluateResult Evaluate(unsigned int context) override;
     // Takes a CDirectiveGotoOp.
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override;
     // False if there is no directive.
     bool CopyGotoOp(pub::AI::CDirectiveGotoOp* out) const;
     bool AllowUserSteering() override { return true; }
-    void SetDirection(Vector const& dir) override;
+    void SetDirection(const Vector& dir) override;
     void SetThrottle(float throttle) override;
     void SetCruise(bool on) override;
     void BrakeReverse(bool on) override;
     void OnObjectLeftSystem(unsigned int leftID) override;
-    IObjRW const* GetTarget() const override;
+    const IObjRW* GetTarget() const override;
 
 private:
     // The parts of OnUpdate.
-    float ChooseThrottle(AITarget const* self) const;
+    float ChooseThrottle(const AITarget* self) const;
     int EndGoto(int result);
     bool SteerTowardPoint(AITarget* self, float clearance);
-    int EndWithLostDestination(AITarget const* self);
+    int EndWithLostDestination(const AITarget* self);
     bool IsDestinationMoving() const;
-    bool SteerTowardObject(AITarget const* self, float clearance);
+    bool SteerTowardObject(const AITarget* self, float clearance);
     int FlySpline(float throttle);
-    int FlyWithIdeas(AITarget const* self, float throttle, float clearance);
-    bool ChooseCruise(AITarget const* self, float clearance);
+    int FlyWithIdeas(const AITarget* self, float throttle, float clearance);
+    bool ChooseCruise(const AITarget* self, float clearance);
     void ApplyFormationEnvelope(float& throttle, bool& cruise);
     bool IsTetherCruising() const;
     void SwitchCruiseMode(bool cruise);
     float CapThrottleForTether(float throttle, bool tetherCruise);
-    int RunMoveIdea(AITarget const* self, float throttle);
+    int RunMoveIdea(const AITarget* self, float throttle);
     bool WaitsForTether() const;
 };

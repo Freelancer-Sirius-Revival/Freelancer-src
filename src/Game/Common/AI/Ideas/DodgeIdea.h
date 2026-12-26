@@ -29,7 +29,7 @@ public:
     void Commit() override;
 
     // For the waggle styles, instead of the forward direction of the ship.
-    void SetPreferredForward(Vector const& value);
+    void SetPreferredForward(const Vector& value);
 
     void SetIntervalTime(float value) { m_IntervalTime = value; }
     void SetIntervalTimeVariancePercent(float value) { m_IntervalTimeVariancePercent = value; }
@@ -48,16 +48,16 @@ public:
 
     void ClearWatcher() { m_Picker.Watcher.Set(nullptr); }
     void SetPickerWeights(float left, float right, float up, float down) { m_Picker.SetWeights(left, right, up, down); }
-    void SetPickerWatchObject(IObjRW const* object) { m_Picker.SetWatchObject(object); }
+    void SetPickerWatchObject(const IObjRW* object) { m_Picker.SetWatchObject(object); }
 
 private:
     void DrawNextManeuver(SystemManager* sys, PathfindManager* pathfind);
-    void DrawWaggleFrame(SystemManager const* sys);
+    void DrawWaggleFrame(const SystemManager* sys);
     void DrawRandomWaggleFrame(SystemManager* sys);
     float ComputeDodgeThrottle(SystemManager* sys);
-    void ApplyBankedStyleSteering(SystemManager* sys, IBehaviorManager const* manager, Matrix& frame,
+    void ApplyBankedStyleSteering(SystemManager* sys, const IBehaviorManager* manager, Matrix& frame,
                                   bool scaleTurnThrottle);
-    void ApplySlideSteering(SystemManager* sys, IBehaviorManager const* manager, PathfindManager const* pathfind,
+    void ApplySlideSteering(SystemManager* sys, const IBehaviorManager* manager, const PathfindManager* pathfind,
                             float deltaTime);
 
     DirectionPicker m_Picker;

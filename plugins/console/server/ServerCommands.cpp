@@ -49,14 +49,14 @@ namespace ConsoleServer
 
         PlayerData& Slot()
         {
-            unsigned int const player = Player();
+            const unsigned int player = Player();
             return g_Players[player];
         }
 
         // The player's ship in space, else 0 after an error line.
         unsigned int ShipInSpace()
         {
-            PlayerData const& slot = Slot();
+            const PlayerData& slot = Slot();
             if (IsSetID(slot.CurrentBase) || slot.ShipObjectID == 0)
             {
                 Print(COLOUR_ERROR, L"Not in space.");
@@ -68,7 +68,7 @@ namespace ConsoleServer
         // The target of the player's ship in space, else 0 after an error line.
         unsigned int ShipTarget()
         {
-            unsigned int const ship = ShipInSpace();
+            const unsigned int ship = ShipInSpace();
             if (ship == 0)
                 return 0;
             unsigned int target = 0;
@@ -84,7 +84,7 @@ namespace ConsoleServer
             wchar_t digits[16];
             swprintf(digits, sizeof(digits) / sizeof(digits[0]), L"%u",
                      value < 0 ? (unsigned int)-(long long)value : (unsigned int)value);
-            size_t const count = wcslen(digits);
+            const size_t count = wcslen(digits);
             size_t length = 0;
             if (value < 0 && length + 1 < capacity)
                 out[length++] = L'-';
@@ -109,19 +109,19 @@ namespace ConsoleServer
 
         // ---- Game ----
 
-        void CommandAutosave(wchar_t const* /*args*/)
+        void CommandAutosave(const wchar_t* /*args*/)
         {
             pub::Save(Player(), 1);
             Print(COLOUR_TEXT, L"Game saved.");
         }
 
-        void CommandSave(wchar_t const* args)
+        void CommandSave(const wchar_t* args)
         {
             // The file name the client part's load takes: one character qsave<C>, longer text
             // the hex id of the text, nothing qsave.
             char file[64];
             wchar_t description[0x200];
-            size_t const length = wcslen(args);
+            const size_t length = wcslen(args);
             if (length == 0)
             {
                 strcpy_s(file, sizeof(file), "qsave");
@@ -130,8 +130,8 @@ namespace ConsoleServer
             else if (length == 1)
             {
                 // A colon would name an alternate data stream.
-                wchar_t const slot = args[0] == L':' ? L'?' : (wchar_t)towupper(args[0]);
-                wchar_t const text[2] = {slot, L'\0'};
+                const wchar_t slot = args[0] == L':' ? L'?' : (wchar_t)towupper(args[0]);
+                const wchar_t text[2] = {slot, L'\0'};
                 char narrow[8];
                 Narrow(text, narrow, sizeof(narrow));
                 sprintf_s(file, sizeof(file), "qsave%s", narrow);
@@ -144,13 +144,13 @@ namespace ConsoleServer
                 // The leading blank marks a description typed in the console.
                 swprintf(description, sizeof(description) / sizeof(description[0]), L" %s", args);
             }
-            bool const saved = Server().SaveGame(Player(), file, description) != 0;
+            const bool saved = Server().SaveGame(Player(), file, description) != 0;
             Print(saved ? COLOUR_TEXT : COLOUR_ERROR, saved ? L"Game saved." : L"Game NOT saved.");
         }
 
         // ---- Base ----
 
-        void CommandSetShip(wchar_t const* args)
+        void CommandSetShip(const wchar_t* args)
         {
             if (!IsSetID(Slot().CurrentBase))
             {
@@ -166,7 +166,7 @@ namespace ConsoleServer
                 Print(COLOUR_ERROR, L"setship loadout [ship]");
                 return;
             }
-            unsigned int const loadoutID = NicknameID(loadoutName);
+            const unsigned int loadoutID = NicknameID(loadoutName);
             if (Loadout::Get(loadoutID) == nullptr)
             {
                 Print(COLOUR_ERROR, L"Loadout not found.");
@@ -186,7 +186,7 @@ namespace ConsoleServer
                     return;
                 }
             }
-            Archetype::CShipArchetype const* const ship = Archetype::GetShip(shipID);
+            const Archetype::CShipArchetype* const ship = Archetype::GetShip(shipID);
             if (ship == nullptr)
             {
                 Print(COLOUR_ERROR, L"Ship not found.");
@@ -207,16 +207,16 @@ namespace ConsoleServer
 
         // ---- Ship ----
 
-        void CommandKillSelf(wchar_t const* /*args*/)
+        void CommandKillSelf(const wchar_t* /*args*/)
         {
-            unsigned int const ship = ShipInSpace();
+            const unsigned int ship = ShipInSpace();
             if (ship != 0)
                 pub::SpaceObj::Destroy(ship, DESTROY_FUSE);
         }
 
-        void CommandKillTarget(wchar_t const* /*args*/)
+        void CommandKillTarget(const wchar_t* /*args*/)
         {
-            unsigned int const target = ShipTarget();
+            const unsigned int target = ShipTarget();
             if (target == 0)
                 return;
             unsigned int type = 0;
@@ -229,39 +229,39 @@ namespace ConsoleServer
             pub::SpaceObj::Destroy(target, DESTROY_FUSE);
         }
 
-        void CommandDrainSelf(wchar_t const* /*args*/)
+        void CommandDrainSelf(const wchar_t* /*args*/)
         {
-            unsigned int const ship = ShipInSpace();
+            const unsigned int ship = ShipInSpace();
             if (ship != 0)
                 pub::SpaceObj::DrainShields(ship);
         }
 
-        void CommandDrainTarget(wchar_t const* /*args*/)
+        void CommandDrainTarget(const wchar_t* /*args*/)
         {
-            unsigned int const target = ShipTarget();
+            const unsigned int target = ShipTarget();
             if (target != 0)
                 pub::SpaceObj::DrainShields(target);
         }
 
         // ---- HUD ----
 
-        void CommandMark(wchar_t const* /*args*/)
+        void CommandMark(const wchar_t* /*args*/)
         {
-            unsigned int const target = ShipTarget();
+            const unsigned int target = ShipTarget();
             if (target != 0)
                 pub::Player::MarkObj(Player(), target, MARK_OBJ_MARK);
         }
 
-        void CommandUnmark(wchar_t const* /*args*/)
+        void CommandUnmark(const wchar_t* /*args*/)
         {
-            unsigned int const target = ShipTarget();
+            const unsigned int target = ShipTarget();
             if (target != 0)
                 pub::Player::MarkObj(Player(), target, MARK_OBJ_UNMARK);
         }
 
         // ---- Player ----
 
-        void CommandCash(wchar_t const* args)
+        void CommandCash(const wchar_t* args)
         {
             int cash = 0;
             if (*args != L'\0')
@@ -273,7 +273,7 @@ namespace ConsoleServer
                     return;
                 }
                 // With a sign the amount changes the cash, without it the amount is the cash.
-                bool const relative = *args == L'+' || *args == L'-';
+                const bool relative = *args == L'+' || *args == L'-';
                 if (!relative)
                 {
                     pub::Player::InspectCash(Player(), cash);
@@ -287,7 +287,7 @@ namespace ConsoleServer
             Printf(COLOUR_TEXT, L"Cash: %s credits", text);
         }
 
-        void CommandCargo(wchar_t const* args)
+        void CommandCargo(const wchar_t* args)
         {
             wchar_t goodName[64];
             wchar_t countText[64];
@@ -308,13 +308,13 @@ namespace ConsoleServer
                     return;
                 }
             }
-            CGoodInfo const* const good = GoodList::FindByArchetype(NicknameID(goodName));
+            const CGoodInfo* const good = GoodList::FindByArchetype(NicknameID(goodName));
             if (good == nullptr)
             {
                 Print(COLOUR_ERROR, L"Cargo not found.");
                 return;
             }
-            unsigned int const goodID = good->ID;
+            const unsigned int goodID = good->ID;
             unsigned int added = 0;
             if (good->Combinable)
             {
@@ -340,29 +340,29 @@ namespace ConsoleServer
                 Printf(COLOUR_TEXT, L"Added %s (%u) to cargo hold.", name, added);
         }
 
-        void CommandMonkey(wchar_t const* /*args*/)
+        void CommandMonkey(const wchar_t* /*args*/)
         {
             pub::Player::SetMonkey(Player());
             Print(COLOUR_TEXT, L"Monkey.");
         }
 
-        void CommandRobot(wchar_t const* /*args*/)
+        void CommandRobot(const wchar_t* /*args*/)
         {
             pub::Player::SetRobot(Player());
             Print(COLOUR_TEXT, L"Robot.");
         }
 
-        void CommandTrent(wchar_t const* /*args*/)
+        void CommandTrent(const wchar_t* /*args*/)
         {
             pub::Player::SetTrent(Player());
             Print(COLOUR_TEXT, L"Trent.");
         }
 
-        void CommandCostume(wchar_t const* args)
+        void CommandCostume(const wchar_t* args)
         {
             char name[64];
             Narrow(args, name, sizeof(name));
-            CostumeDescriptions const* const costumes = GetCostumeDescriptions();
+            const CostumeDescriptions* const costumes = GetCostumeDescriptions();
             if (name[0] == '\0' || costumes == nullptr || costumes->FindCostume(name) == nullptr)
             {
                 Print(COLOUR_ERROR, L"Costume not found.");
@@ -375,7 +375,7 @@ namespace ConsoleServer
         // The voice has [mVoiceProp] data in the files the missions read.
         bool VoiceExists(unsigned int voiceID)
         {
-            char const* const FILES[] = {"audio\\voices_space_male.ini",
+            const char* const FILES[] = {"audio\\voices_space_male.ini",
                                          "audio\\voices_space_female.ini",
                                          "audio\\voices_recognizable.ini",
                                          "missions\\voice_properties.ini"};
@@ -384,7 +384,7 @@ namespace ConsoleServer
                 return false;
             char dataDir[MAX_PATH];
             dataPath->GetFileSysPath(dataDir, MAX_PATH);
-            for (char const* file : FILES)
+            for (const char* file : FILES)
             {
                 char path[MAX_PATH];
                 _makepath(path, nullptr, dataDir, file, nullptr);
@@ -405,7 +405,7 @@ namespace ConsoleServer
             return false;
         }
 
-        void CommandVoice(wchar_t const* args)
+        void CommandVoice(const wchar_t* args)
         {
             PlayerData& slot = Slot();
             if (*args == L'\0')
@@ -422,7 +422,7 @@ namespace ConsoleServer
                 ++args;
             char name[sizeof(slot.Voice)];
             Narrow(args, name, sizeof(name));
-            bool const trent = _stricmp(name, "trent_voice") == 0;
+            const bool trent = _stricmp(name, "trent_voice") == 0;
             if (name[0] == '\0' || (!trent && !VoiceExists(CreateID(name))))
             {
                 Print(COLOUR_ERROR, L"Voice not found.");
@@ -441,16 +441,16 @@ namespace ConsoleServer
 
         // A reputation word: H, h, nh, n, nf, f, F (hostile to friendly), a value from -1 to 1,
         // or a percentage.
-        bool ParseReputation(wchar_t const* text, float& out)
+        bool ParseReputation(const wchar_t* text, float& out)
         {
             struct Named
             {
-                wchar_t const* Word;
+                const wchar_t* Word;
                 float Value;
             };
-            Named const NAMED[] = {{L"H", -0.9f}, {L"h", -0.6f}, {L"nh", -0.2f}, {L"n", 0.0f},
+            const Named NAMED[] = {{L"H", -0.9f}, {L"h", -0.6f}, {L"nh", -0.2f}, {L"n", 0.0f},
                                    {L"nf", 0.2f},  {L"f", 0.6f},  {L"F", 0.9f}};
-            for (Named const& named : NAMED)
+            for (const Named& named : NAMED)
             {
                 if (wcscmp(text, named.Word) == 0)
                 {
@@ -510,7 +510,7 @@ namespace ConsoleServer
         // The faction the first word of text names: a nickname, l, b, k or r for a house's
         // police, or the start of a short name (with *, ** or *N for a later match). Moves text
         // past the word. NO_AFFILIATION after an error line.
-        unsigned int FindFaction(wchar_t const*& text)
+        unsigned int FindFaction(const wchar_t*& text)
         {
             wchar_t word[64];
             TakeWord(text, word, sizeof(word) / sizeof(word[0]));
@@ -518,7 +518,7 @@ namespace ConsoleServer
             Narrow(word, nickname, sizeof(nickname));
             if (nickname[0] != '\0' && nickname[1] == '\0')
             {
-                char const* police = nullptr;
+                const char* police = nullptr;
                 switch (nickname[0] | 0x20)
                 {
                 case 'l':
@@ -545,7 +545,7 @@ namespace ConsoleServer
                 return groupID;
 
             unsigned int skip = Console::TakeMatchIndex(word);
-            size_t const length = wcslen(word);
+            const size_t length = wcslen(word);
             unsigned int freelancers = NO_AFFILIATION;
             pub::Reputation::GetReputationGroup(freelancers, "fc_n_grp");
             unsigned int found = NO_AFFILIATION;
@@ -571,7 +571,7 @@ namespace ConsoleServer
             return found;
         }
 
-        void CommandReputation(wchar_t const* args)
+        void CommandReputation(const wchar_t* args)
         {
             if (*args == L'\0')
             {
@@ -588,7 +588,7 @@ namespace ConsoleServer
                     Print(COLOUR_ERROR, L"No reputation stored (rep = stores it).");
                     return;
                 }
-                for (std::pair<unsigned int, float> const& stored : s_StoredReputation)
+                for (const std::pair<unsigned int, float>& stored : s_StoredReputation)
                     pub::Reputation::SetReputation(vibe, stored.first, stored.second);
                 s_StoredReputation.clear();
                 Print(COLOUR_TEXT, L"Rep loaded.");
@@ -606,7 +606,7 @@ namespace ConsoleServer
                     });
                     Print(COLOUR_INFO, L"Rep saved.");
                 }
-                wchar_t const* rest = args + 1;
+                const wchar_t* rest = args + 1;
                 while (*rest == L' ' || *rest == L'\t')
                     ++rest;
                 if (*rest == L'\0')
@@ -622,7 +622,7 @@ namespace ConsoleServer
                     return;
                 }
                 // Every faction feels about the player as it feels about this one.
-                unsigned int const model = FindFaction(rest);
+                const unsigned int model = FindFaction(rest);
                 if (model == NO_AFFILIATION)
                     return;
                 ForEachGroup([&](unsigned int group) {
@@ -636,8 +636,8 @@ namespace ConsoleServer
                 return;
             }
 
-            wchar_t const* rest = args;
-            unsigned int const group = FindFaction(rest);
+            const wchar_t* rest = args;
+            const unsigned int group = FindFaction(rest);
             if (group == NO_AFFILIATION)
                 return;
             if (*rest != L'\0')
@@ -659,11 +659,11 @@ namespace ConsoleServer
 
         struct Handler
         {
-            wchar_t const* Name;
+            const wchar_t* Name;
             CommandFn Run;
         };
 
-        Handler const HANDLERS[] = {
+        const Handler HANDLERS[] = {
             {L"autosave", CommandAutosave},
             {L"cargo", CommandCargo},
             {L"cash", CommandCash},
@@ -684,9 +684,9 @@ namespace ConsoleServer
         };
     } // namespace
 
-    CommandFn FindHandler(wchar_t const* name)
+    CommandFn FindHandler(const wchar_t* name)
     {
-        for (Handler const& handler : HANDLERS)
+        for (const Handler& handler : HANDLERS)
         {
             if (wcscmp(handler.Name, name) == 0)
                 return handler.Run;

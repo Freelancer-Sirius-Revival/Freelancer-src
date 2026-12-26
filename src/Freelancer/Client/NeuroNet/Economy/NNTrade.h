@@ -50,9 +50,9 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Draw() override;
     // Digits and backspace change the quantity.
-    bool KeyEvent(unsigned key, unsigned char const* modifiers) override;
+    bool KeyEvent(unsigned key, const unsigned char* modifiers) override;
     // Adds Offset. A missing hardpoint gives the identity without Offset.
-    bool GetHardpointTransform(char const* name, Transform* outXform) override;
+    bool GetHardpointTransform(const char* name, Transform* outXform) override;
     // WIN_MSG_HIDE deletes this object.
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
@@ -63,9 +63,9 @@ public:
     void SetQuantity(int newQuantity);
     void SetMode(NNTradePanel newMode);
     // The other player has offered item.
-    void AddTargetItem(EquipDesc const* item);
+    void AddTargetItem(const EquipDesc* item);
     // The other player has taken item back.
-    void RemoveTargetItem(EquipDesc const* item);
+    void RemoveTargetItem(const EquipDesc* item);
     void SetTarget(unsigned objectID);
     void SetTargetAccepted(bool accepted);
     void SetPlayerAccepted(bool accepted);
@@ -126,7 +126,7 @@ private:
     void CreateTitle();
     void CreatePlayerTexts();
     void CreateQuantityPanel();
-    void CreateItemCard(TradeItemCard& card, struct TradeCardLayout const& layout);
+    void CreateItemCard(TradeItemCard& card, const struct TradeCardLayout& layout);
     void CreateLists();
     void CollapseHUDPanels();
 
@@ -143,16 +143,16 @@ private:
     EquipDesc* TakeBackItem();
     EquipDesc* OfferItem();
     void AcceptQuantity();
-    void ClickRow(CTradeEquipListLine* line, CWinControl const* control);
-    void OnClick(CWinControl const* sender);
-    void OnScroll(CWinControl const* sender, int value);
+    void ClickRow(CTradeEquipListLine* line, const CWinControl* control);
+    void OnClick(const CWinControl* sender);
+    void OnScroll(const CWinControl* sender, int value);
     // The frames of a row are highlighted together.
     void HighlightRowOf(CWinControl* sender, bool highlighted);
     // Clears the selection of the list whose card this is.
     void CloseItemCard(CTradeEquipList* list);
 
-    CNNTrade(CNNTrade const&) = delete;
-    CNNTrade& operator=(CNNTrade const&) = delete;
+    CNNTrade(const CNNTrade&) = delete;
+    CNNTrade& operator=(const CNNTrade&) = delete;
 };
 
 // Null while no trade is open.

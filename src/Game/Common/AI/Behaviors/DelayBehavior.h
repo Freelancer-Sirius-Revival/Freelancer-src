@@ -17,7 +17,7 @@ public:
     // Reports the end of the delay once.
     int OnUpdate() override;
     // directiveOp is a CDirectiveDelayOp.
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override;
 
 private:
     CIdleIdea m_Idle;

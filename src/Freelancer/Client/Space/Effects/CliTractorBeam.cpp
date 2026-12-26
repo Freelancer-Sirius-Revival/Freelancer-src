@@ -50,7 +50,7 @@ namespace
     }
 
     // The owner is always a tractor.
-    CETractor* BeamTractor(CCliTractorBeam const* self)
+    CETractor* BeamTractor(const CCliTractorBeam* self)
     {
         return static_cast<CETractor*>(self->GetOwner()->GetEquip());
     }
@@ -60,8 +60,8 @@ namespace
 float CCliTractorBeam::GetWorldPos(Vector* out)
 {
     // The radius is max_length.
-    CETractor const* const tractor = BeamTractor(this);
-    Vector const source = tractor->GetSourcePos();
+    const CETractor* const tractor = BeamTractor(this);
+    const Vector source = tractor->GetSourcePos();
     *out = source;
     return tractor->TractorArch()->MaxLength;
 }
@@ -76,11 +76,11 @@ bool CCliTractorBeam::UpdateVisibility(float dt, CSpaceCamera* cam)
 // Retail: 0x00512da0
 bool CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
 {
-    CETractor const* const tractor = BeamTractor(this);
+    const CETractor* const tractor = BeamTractor(this);
     if (!tractor->IsFunctioning())
         return false;
 
-    Vector const source = tractor->GetSourcePos();
+    const Vector source = tractor->GetSourcePos();
     Win3DFuzzyLine line = {};
     line.Color.r = m_Color.r;
     line.Color.g = m_Color.g;
@@ -96,7 +96,7 @@ bool CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
     Win3DApplyCamera(AsCamera(cam));
 
     int drawn = 0;
-    for (TractorArm const& arm : tractor->GetTractorArms())
+    for (const TractorArm& arm : tractor->GetTractorArms())
     {
         if (drawn > ARM_DRAW_LIMIT)
             break;
@@ -104,20 +104,20 @@ bool CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
         // The loot is gone.
         if (arm.TargetWatch.Target() == nullptr)
             continue;
-        CLoot const* const loot = arm.GetTarget();
+        const CLoot* const loot = arm.GetTarget();
         if (loot == nullptr)
             continue;
 
-        Vector const tip = arm.GetTipPos();
-        Vector const toTip = tip - source;
-        Vector const lootPos = loot->GetPosition();
-        Vector const toLoot = lootPos - source;
+        const Vector tip = arm.GetTipPos();
+        const Vector toTip = tip - source;
+        const Vector lootPos = loot->GetPosition();
+        const Vector toLoot = lootPos - source;
 
         // The beam ends on a sphere around the loot. excess: how far it would go beyond.
         Vector radiusCentre;
-        float const radius = loot->GetPhysicalRadiusR(radiusCentre) * LOOT_RADIUS_SCALE;
-        float const reach = Length(toLoot) - radius;
-        float const excess = Length(toTip) - reach;
+        const float radius = loot->GetPhysicalRadiusR(radiusCentre) * LOOT_RADIUS_SCALE;
+        const float reach = Length(toLoot) - radius;
+        const float excess = Length(toTip) - reach;
 
         // Trembles a little.
         Vector endPoint = excess > 0.0f ? source + Normalize(toLoot) * reach : tip;
@@ -133,16 +133,16 @@ bool CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
         if (excess > 0.0f)
         {
             // Wider the longer the beam holds the loot.
-            float const spread = excess / radius * SPARK_SPREAD_SCALE;
-            Matrix const look = LookMatrixYup(toLoot);
+            const float spread = excess / radius * SPARK_SPREAD_SCALE;
+            const Matrix look = LookMatrixYup(toLoot);
 
-            Vector const centre = lootPos - Normalize(toTip) * SPARK_PULL_BACK;
+            const Vector centre = lootPos - Normalize(toTip) * SPARK_PULL_BACK;
 
             for (int spark = 0; spark < SPARKS_PER_ARM; ++spark)
             {
                 // On a cone around the beam.
-                float const theta = RandomScaled(TWO_PI_FLOAT);
-                Vector const local = RotateVector(
+                const float theta = RandomScaled(TWO_PI_FLOAT);
+                const Vector local = RotateVector(
                     look, {cosf(theta) * sinf(spread), sinf(theta) * sinf(spread), cosf(spread)});
 
                 // A curve from the end of the beam around the loot.
@@ -179,8 +179,8 @@ bool CCliTractorBeam::Init(CClientEquip* owner)
     this->m_Owner = owner;
 
     // In bytes.
-    unsigned char const* const color =
-        static_cast<Archetype::CCliTractorArchetype const*>(owner->GetEquip()->EquipArch()->Companion)
+    const unsigned char* const color =
+        static_cast<const Archetype::CCliTractorArchetype*>(owner->GetEquip()->EquipArch()->Companion)
             ->GetColor();
     m_Color.r = (float)color[0] * BYTE_TO_UNIT;
     m_Color.g = (float)color[1] * BYTE_TO_UNIT;

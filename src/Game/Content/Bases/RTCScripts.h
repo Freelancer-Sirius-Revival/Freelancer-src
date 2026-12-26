@@ -51,10 +51,10 @@ struct CharacterEncounter
     CharacterEncounter();
 
     // False when the file cannot be opened.
-    bool Load(char const* path);
+    bool Load(const char* path);
 
     // The value of the first action of this type, or null.
-    char const* FindActionText(CharacterEncounterActionType type) const;
+    const char* FindActionText(CharacterEncounterActionType type) const;
 
 private:
     void LoadValue(INIReader& reader);

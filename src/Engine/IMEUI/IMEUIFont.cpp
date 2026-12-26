@@ -56,7 +56,7 @@ void CImeUiFont::SetLogFont(const LOGFONTA* font)
 
 void CImeUiFont::SetHeight(int height)
 {
-    int const negativeHeight = -height;
+    const int negativeHeight = -height;
     if (m_LogFont.lfHeight != negativeHeight)
     {
         m_LogFont.lfHeight = negativeHeight;

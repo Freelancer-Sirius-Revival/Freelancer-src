@@ -35,13 +35,13 @@ public:
     CUITable();
     ~CUITable() override;
 
-    bool HitTest(Vector const* ray) override;
-    void SetPosition(Vector const* newPosition) override;
-    void SetTransform(Transform const* newXform) override;
+    bool HitTest(const Vector* ray) override;
+    void SetPosition(const Vector* newPosition) override;
+    void SetTransform(const Transform* newXform) override;
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
 
     // x stays between the neighbouring edges. False for edge 0 and an unknown edge.
     bool SetColumnEdge(unsigned index, float x);
@@ -79,9 +79,9 @@ private:
 
 private:
     // The point of the table's plane under the ray, in the table's coordinates.
-    Vector RayToLocal(Vector const* ray) const;
-    void DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const;
+    Vector RayToLocal(const Vector* ray) const;
+    void DrawRowQuad(const ColorRGBA8& colour, unsigned row) const;
 
-    CUITable(CUITable const&) = delete;
-    CUITable& operator=(CUITable const&) = delete;
+    CUITable(const CUITable&) = delete;
+    CUITable& operator=(const CUITable&) = delete;
 };

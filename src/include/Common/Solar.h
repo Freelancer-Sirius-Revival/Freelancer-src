@@ -12,18 +12,18 @@ public:
     explicit CSolar(Class objectClass = CLASS_SOLAR);
     virtual ~CSolar();
 
-    CSolar& operator=(CSolar const&) = delete;
+    CSolar& operator=(const CSolar&) = delete;
 
-    Archetype::CSolarArchetype const* Solararch() const;  // retail: solararch
+    const Archetype::CSolarArchetype* Solararch() const;  // retail: solararch
 
     // "anim": the names of animations that always run, from the StringCache.
     struct CreateParms : public CEqObj::CreateParms
     {
-        std::list<char const*> ContinualAnims;
+        std::list<const char*> ContinualAnims;
     };
 
     // Hides CEqObj::Init.
-    void Init(CreateParms const& parms);  // retail: init
+    void Init(const CreateParms& parms);  // retail: init
 
     virtual void CachePhysicalProps() override;  // retail: cache_physical_props
     virtual float GetMass() const override;  // retail: get_mass
@@ -44,7 +44,7 @@ public:
     static bool __cdecl ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, CreateParms& outParms);
 
     // 1 inside the atmosphere, 0 at its edge and outside.
-    float GetAtmosphereImmersion(Vector const& pos) const;  // retail: get_atmosphere_immersion
+    float GetAtmosphereImmersion(const Vector& pos) const;  // retail: get_atmosphere_immersion
 
     bool IsPlanetary() const;  // retail: is_planetary
     // Also true for an object without type bits.
@@ -55,16 +55,16 @@ public:
     bool IsDynamic() const;  // retail: is_dynamic
 
     float GetAtmosphereRange() const;  // retail: get_atmosphere_range
-    IDString const& GetLoadout() const;  // retail: get_loadout
+    const IDString& GetLoadout() const;  // retail: get_loadout
     unsigned GetPrevTradeRing() const;  // retail: get_prev_trade_ring
     unsigned GetNextTradeRing() const;  // retail: get_next_trade_ring
-    IDString const& GetParentNickname() const;
+    const IDString& GetParentNickname() const;
     unsigned GetDestSystem() const;  // retail: get_dest_system
-    IDString const& GetDestGate() const;  // retail: get_dest_gate
+    const IDString& GetDestGate() const;  // retail: get_dest_gate
     unsigned char GetVisitValue() const;
     void SetVisitValue(unsigned char newValue);
     unsigned int GetTradelaneSpaceName() const;  // retail: get_tradelane_space_name
-    IDString const& GetNickname() const { return m_Nickname; }
+    const IDString& GetNickname() const { return m_Nickname; }
 
 private:
     // The nickname of the object, not of the archetype.
@@ -92,15 +92,15 @@ private:
 protected:
     // Only the angular velocity is applied: solars do not move.
     // retail: init_physics
-    virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity) override;
+    virtual void InitPhysics(const Vector& velocity, const Vector& angularVelocity) override;
     // Starts the animation of a gate.
-    void ConfigureSystemGate(char const* animName);  // retail: configure_system_gate
+    void ConfigureSystemGate(const char* animName);  // retail: configure_system_gate
     void UpdateSystemGate(float dt);  // retail: update_system_gate
     // Also makes trade lane equipment, but no engine.
     // retail: alloc_equip
-    virtual CEquip* AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype const* arch,
+    virtual CEquip* AllocEquip(unsigned short equipID, const Archetype::CEquipmentArchetype* arch,
                                 bool missionFlag) override;
 
     // Starts an animation that always runs.
-    void InitContinualAnim(char const* animName);  // retail: init_continual_anim
+    void InitContinualAnim(const char* animName);  // retail: init_continual_anim
 };

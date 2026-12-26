@@ -91,7 +91,7 @@ namespace
     ShapeDB s_StarSysShapeDB;
     std::list<CNebulaEffect*> s_Nebulae;
 
-    Universe::ISystem const* s_System = nullptr;
+    const Universe::ISystem* s_System = nullptr;
 
     // What the music follows.
     enum MusicState
@@ -124,8 +124,8 @@ namespace
     {
     public:
         // [Music]
-        void ReadSection(INIReader& reader, char const* path);
-        void SetOverride(MusicOverride const& value) { m_Override = value; }
+        void ReadSection(INIReader& reader, const char* path);
+        void SetOverride(const MusicOverride& value) { m_Override = value; }
         // The player fights. Counts for the next Update.
         void NoteBattle() { m_BattleHit = true; }
         // Changes the track with a fade.
@@ -176,7 +176,7 @@ namespace
     };
     // fileName: for the message.
     // Retail: 0x00553100
-    void PreloadObjectArchetype(char const* name, int kind, char const* fileName)
+    void PreloadObjectArchetype(const char* name, int kind, const char* fileName)
     {
         // An archetype that does not exist is left out.
         Archetype::CRootArchetype* arch = nullptr;
@@ -190,7 +190,7 @@ namespace
         {
             IDString nick;
             nick.ID = CreateID(name);
-            unsigned const id = Archetype::GetSolarID(nick);
+            const unsigned id = Archetype::GetSolarID(nick);
             if (IsSetID(id))
                 arch = Archetype::GetSolar(id);
             else
@@ -203,7 +203,7 @@ namespace
         {
             IDString nick;
             nick.ID = CreateID(name);
-            unsigned const id = Archetype::GetAsteroidID(nick);
+            const unsigned id = Archetype::GetAsteroidID(nick);
             if (IsSetID(id))
                 arch = Archetype::GetAsteroid(id);
             else
@@ -246,7 +246,7 @@ namespace
 
     // All solars of the system file.
     // Retail: 0x005547c0
-    void PreloadSystemObjectArchetypes(unsigned const* systemID)
+    void PreloadSystemObjectArchetypes(const unsigned* systemID)
     {
         char path[MAX_PATH];
         Universe::GetFilename(path, Universe::GetSystem(*systemID)->GetFile());
@@ -268,7 +268,7 @@ namespace
     }
 
     // src may be null.
-    void CopyTruncated(char* dest, unsigned capacity, char const* src)
+    void CopyTruncated(char* dest, unsigned capacity, const char* src)
     {
         if (src == nullptr)
         {
@@ -293,7 +293,7 @@ namespace
     {
         while (reader.ReadValue())
         {
-            char const* const value = reader.GetValueString();
+            const char* const value = reader.GetValueString();
             if (reader.IsValue("snd"))
             {
                 IDString snd;
@@ -304,7 +304,7 @@ namespace
             }
             if (reader.IsValue("voice"))
             {
-                unsigned const voiceID = CreateNicknameID(reader.GetValueString(0));
+                const unsigned voiceID = CreateNicknameID(reader.GetValueString(0));
                 PreloadVoiceLine(voiceID, CreateNicknameID(reader.GetValueString(1)));
                 continue;
             }
@@ -344,7 +344,7 @@ namespace
     }
 
     // [Nebula]. path: for the message.
-    void LoadNebulaSection(INIReader& reader, char const* path)
+    void LoadNebulaSection(INIReader& reader, const char* path)
     {
         char file[0x100];
         char zone[0x40];
@@ -382,7 +382,7 @@ namespace
     }
 
     // Retail: 0x00553740
-    void StarSysLoadINI(char const* path)
+    void StarSysLoadINI(const char* path)
     {
         ClientObjDB_FreeSpatial();
         SpaceResetFarClip();
@@ -526,7 +526,7 @@ namespace
             archetype->Release();
         s_PreloadArchetypes.clear();
 
-        for (unsigned const soundID : s_PreloadSounds)
+        for (const unsigned soundID : s_PreloadSounds)
         {
             IDString snd;
             snd.ID = soundID;
@@ -534,7 +534,7 @@ namespace
         }
         s_PreloadSounds.clear();
 
-        for (StarSysVoiceLine const& line : s_PreloadVoices)
+        for (const StarSysVoiceLine& line : s_PreloadVoices)
         {
             CVoiceProfile* const voice = LookupClientVoice(line.VoiceID);
             if (voice == nullptr)
@@ -592,9 +592,9 @@ namespace
         if (objB != nullptr && !IsObjectClass(objB, CObject::CLASS_SIMPLE))
             objB = nullptr;
 
-        unsigned const ownerA = objA != nullptr ? static_cast<CSimple*>(objA)->GetOwnerPlayer() : 0;
-        unsigned const ownerB = objB != nullptr ? static_cast<CSimple*>(objB)->GetOwnerPlayer() : 0;
-        unsigned const self = GetPlayerConnectionID();
+        const unsigned ownerA = objA != nullptr ? static_cast<CSimple*>(objA)->GetOwnerPlayer() : 0;
+        const unsigned ownerB = objB != nullptr ? static_cast<CSimple*>(objB)->GetOwnerPlayer() : 0;
+        const unsigned self = GetPlayerConnectionID();
         if (ownerA != self && ownerB != self)
             return IVP_FALSE;
 
@@ -616,14 +616,14 @@ namespace
         if (!IsObjectClass(obj, CObject::CLASS_SHIP))
             return false;
 
-        CEScanner const* const scanner =
+        const CEScanner* const scanner =
             static_cast<CEScanner*>(static_cast<CEqObj*>(obj)->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
         if (scanner == nullptr)
             return false;
 
         for (int i = 0; i < scanner->Scans.GetCount(); ++i)
         {
-            IObjRW const* const target = WatchedObject(scanner->Scans.GetEntries()[i]);
+            const IObjRW* const target = WatchedObject(scanner->Scans.GetEntries()[i]);
             if (target == nullptr)
                 continue;
             if (GetAttitudeClass(PlayerObjRW(), target) == ATTITUDE_HOSTILE)
@@ -755,7 +755,7 @@ void StarSphereApplyDetail(float value)
 }
 
 // Retail: 0x005556a0
-Universe::ISystem const* StarSysGetSystem()
+const Universe::ISystem* StarSysGetSystem()
 {
     return s_System;
 }
@@ -776,13 +776,13 @@ std::list<CNebulaEffect*>& StarSysNebulaList()
 
 // hint is tested first, then the nebulae in the order of the system file.
 // Retail: 0x005553b0
-CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEffect* hint)
+CNebulaEffect* StarSysFindNebula(const Vector* pos, float* outFactor, CNebulaEffect* hint)
 {
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0 && GetGameOption(GAME_OPT_NEBULA) != 0)
     {
         if (hint != nullptr)
         {
-            float const factor = hint->ZoneExteriorFactor(pos);
+            const float factor = hint->ZoneExteriorFactor(pos);
             if (factor > 0.0f)
             {
                 if (outFactor != nullptr)
@@ -792,7 +792,7 @@ CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEff
         }
         for (CNebulaEffect* const nebula : s_Nebulae)
         {
-            float const factor = nebula->ZoneExteriorFactor(pos);
+            const float factor = nebula->ZoneExteriorFactor(pos);
             if (factor > 0.0f)
             {
                 if (outFactor != nullptr)
@@ -808,7 +808,7 @@ CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEff
 
 // The fog colour inside a nebula, otherwise space_color.
 // Retail: 0x005552e0
-void StarSysGetFogColor(Vector const* pos, unsigned char* outRGB)
+void StarSysGetFogColor(const Vector* pos, unsigned char* outRGB)
 {
     float factor = 0.0f;
     CNebulaEffect* const nebula = StarSysFindNebula(pos, &factor, nullptr);
@@ -827,20 +827,20 @@ void StarSysGetFogColor(Vector const* pos, unsigned char* outRGB)
 }
 
 // Retail: 0x00555460
-unsigned char const* StarSysSpaceColor()
+const unsigned char* StarSysSpaceColor()
 {
     return s_SpaceColor;
 }
 
 // The next call overwrites the result.
 // Retail: 0x00555470
-unsigned char const* StarSysAmbientColor()
+const unsigned char* StarSysAmbientColor()
 {
     // The option for ambient light is added.
-    int const ambient = GetGameOption(GAME_OPT_AMBIENT);
+    const int ambient = GetGameOption(GAME_OPT_AMBIENT);
     for (int i = 0; i < 3; ++i)
     {
-        int const sum = (int)g_StarSysAmbientRGB[i] + ambient;
+        const int sum = (int)g_StarSysAmbientRGB[i] + ambient;
         g_StarSysAmbientWorkRGB[i] =
             sum > 0xff ? (unsigned char)0xff : (unsigned char)sum;
     }
@@ -953,7 +953,7 @@ void StarSysLeaveWithoutPlayer()
     StarSysLeave(nullptr);
 }
 
-void SystemMusic::ReadSection(INIReader& reader, char const* path)
+void SystemMusic::ReadSection(INIReader& reader, const char* path)
 {
     while (reader.ReadValue())
     {
@@ -977,14 +977,14 @@ unsigned SystemMusic::SpaceTrack() const
     if (m_Override.Tracks.Space != 0)
         return m_Override.Tracks.Space;
 
-    IObjRW const* const player = PlayerObjRW();
+    const IObjRW* const player = PlayerObjRW();
     if (s_System != nullptr && player != nullptr)
     {
-        Universe::IZone const* const zone =
+        const Universe::IZone* const zone =
             s_System->GetSmallestZoneWithPropertiesAt(&player->GetPosition(), Universe::ZONE_PROP_MUSIC);
         if (zone != nullptr)
         {
-            IDString const zoneMusic = zone->GetMusic();
+            const IDString zoneMusic = zone->GetMusic();
             if (!zoneMusic.IsEmpty())
                 return zoneMusic.ID;
         }
@@ -1002,23 +1002,23 @@ void SystemMusic::Update(float dt)
         source->Release();
     }
 
-    unsigned const spaceTrack = SpaceTrack();
-    unsigned const dangerTrack =
+    const unsigned spaceTrack = SpaceTrack();
+    const unsigned dangerTrack =
         m_Override.Tracks.Danger != 0 ? m_Override.Tracks.Danger : m_System.Danger;
-    unsigned const battleTrack =
+    const unsigned battleTrack =
         m_Override.Tracks.Battle != 0 ? m_Override.Tracks.Battle : m_System.Battle;
-    unsigned const overrideTrack = m_Override.Track;
+    const unsigned overrideTrack = m_Override.Track;
 
-    bool const wasBattle = m_State == MUSIC_STATE_BATTLE;
-    bool const battleHit = m_BattleHit;
+    const bool wasBattle = m_State == MUSIC_STATE_BATTLE;
+    const bool battleHit = m_BattleHit;
     m_BattleHit = false;
 
     bool playerJumping = false;
     {
-        IObjRW const* const player = GetPlayerObjRW();
+        const IObjRW* const player = GetPlayerObjRW();
         // The player's object is a ship.
         if (player != nullptr)
-            playerJumping = static_cast<CClientShipGameobj const*>(player)->GetJumpState() != JUMP_STATE_NONE;
+            playerJumping = static_cast<const CClientShipGameobj*>(player)->GetJumpState() != JUMP_STATE_NONE;
     }
 
     if (wasBattle && battleHit)
@@ -1132,7 +1132,7 @@ void StarSysUpdate(float dt)
 // Retail: 0x00553660
 bool StarSysHasVoiceMessage(unsigned voiceID, unsigned msgID)
 {
-    for (StarSysVoiceLine const& line : s_PreloadVoices)
+    for (const StarSysVoiceLine& line : s_PreloadVoices)
     {
         if (line.MsgID == msgID && line.VoiceID == voiceID)
             return true;
@@ -1167,13 +1167,13 @@ void StarSysClearMusicOverride()
 
 // A hit between the player and a hostile object starts the battle music.
 // Retail: 0x00553250
-void StarSysNoteDamage(IObjRW const* victim, DamageList const* damage)
+void StarSysNoteDamage(const IObjRW* victim, const DamageList* damage)
 {
-    IObjRW const* const player = PlayerObjRW();
+    const IObjRW* const player = PlayerObjRW();
     if (player == nullptr)
         return;
-    unsigned const playerID = player->GetID();
-    unsigned const inflictorID = damage->InflictorID;
+    const unsigned playerID = player->GetID();
+    const unsigned inflictorID = damage->InflictorID;
 
     bool hostileHitPlayer = false;
     if (victim->GetID() == playerID)
@@ -1197,7 +1197,7 @@ void StarSysNoteDamage(IObjRW const* victim, DamageList const* damage)
 // Retail: 0x005532d0
 void StarSysNoteTargetChange(unsigned shipID)
 {
-    IObjRW const* const player = PlayerObjRW();
+    const IObjRW* const player = PlayerObjRW();
     if (player == nullptr)
         return;
     if (shipID != player->GetID())
@@ -1210,7 +1210,7 @@ void StarSysNoteTargetChange(unsigned shipID)
         return;
     if (!IsObjectClass(obj, CObject::CLASS_SHIP))
         return;
-    IObjRW const* const target = static_cast<CShip*>(obj)->GetTarget();
+    const IObjRW* const target = static_cast<CShip*>(obj)->GetTarget();
     if (target == nullptr)
         return;
     if (GetAttitudeClass(PlayerObjRW(), target) == ATTITUDE_HOSTILE)
@@ -1225,21 +1225,21 @@ void StarSysSuppressPlayerCollisions(double seconds)
 
 namespace
 {
-    CShip const* ShipOfObject(IObjInspect const* object)
+    const CShip* ShipOfObject(const IObjInspect* object)
     {
-        CObject const* const cobject = object->Cobject();
+        const CObject* const cobject = object->Cobject();
         if (cobject == nullptr || !IsObjectClass(cobject, CObject::CLASS_SHIP))
             return nullptr;
-        return static_cast<CShip const*>(cobject);
+        return static_cast<const CShip*>(cobject);
     }
 } // namespace
 
-bool IsPlayerGroupMember(IObjInspect const* playerShip, IObjInspect const* other)
+bool IsPlayerGroupMember(const IObjInspect* playerShip, const IObjInspect* other)
 {
     if (playerShip == nullptr || other == nullptr || playerShip == other)
         return false;
-    CShip const* const own = ShipOfObject(playerShip);
-    CShip const* const theirs = ShipOfObject(other);
+    const CShip* const own = ShipOfObject(playerShip);
+    const CShip* const theirs = ShipOfObject(other);
     if (own == nullptr || theirs == nullptr || !theirs->IsPlayer())
         return false;
     return own->GroupID != 0 && own->GroupID == theirs->GroupID;
@@ -1247,7 +1247,7 @@ bool IsPlayerGroupMember(IObjInspect const* playerShip, IObjInspect const* other
 
 // A missing object or a failed query counts as neutral.
 // Retail: 0x0045a490
-AttitudeClass GetAttitudeClass(IObjInspect const* target, IObjInspect const* viewer)
+AttitudeClass GetAttitudeClass(const IObjInspect* target, const IObjInspect* viewer)
 {
     if (target == nullptr || viewer == nullptr)
         return ATTITUDE_NEUTRAL;

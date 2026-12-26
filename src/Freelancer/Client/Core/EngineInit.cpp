@@ -109,7 +109,7 @@ namespace
     struct CDataConfigPump : public DataConfig::CProgressCB
     {
         // Retail: 0x005b1fe0
-        int OnProgress(char const*) override
+        int OnProgress(const char*) override
         {
             return PumpInitMessages() ? DATA_CONFIG_PROGRESS_CONTINUE : DATA_CONFIG_PROGRESS_ABORT;
         }
@@ -159,8 +159,8 @@ namespace
         std::wstring text;
         MEMORYSTATUS status;
         GlobalMemoryStatus(&status);
-        int const totalPhysMb = (int)(status.dwTotalPhys >> BYTES_TO_MB_SHIFT);
-        int const availVirtualMb = (int)(status.dwAvailVirtual >> BYTES_TO_MB_SHIFT);
+        const int totalPhysMb = (int)(status.dwTotalPhys >> BYTES_TO_MB_SHIFT);
+        const int availVirtualMb = (int)(status.dwAvailVirtual >> BYTES_TO_MB_SHIFT);
 
         if (totalPhysMb < MIN_PHYSICAL_MEMORY_MB)
         {
@@ -180,7 +180,7 @@ namespace
         DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_SUPPORT_LEVEL, &level);
         if (level != 0 && level < 4)
         {
-            unsigned const levelIDs[4] = {0, 0xcd, 0xce, 0xcf};
+            const unsigned levelIDs[4] = {0, 0xcd, 0xce, 0xcf};
             text += StartupText(levelIDs[level]) + L"\n\n";
         }
         return text;
@@ -194,14 +194,14 @@ namespace
         if (message == WM_INITDIALOG)
         {
             SetWindowTextW(dialog, StartupText(IDS_FREELANCER_CRITICAL_WARNING).c_str());
-            SetWindowTextW(GetDlgItem(dialog, LOW_MACHINE_WARNING_TEXT), reinterpret_cast<wchar_t const*>(lParam));
+            SetWindowTextW(GetDlgItem(dialog, LOW_MACHINE_WARNING_TEXT), reinterpret_cast<const wchar_t*>(lParam));
             SetWindowTextW(GetDlgItem(dialog, LOW_MACHINE_WARNING_QUESTION),
                            StartupText(IDS_STARTUP_CONTINUE_QUESTION).c_str());
             SetWindowTextW(GetDlgItem(dialog, IDYES), StartupText(IDS_YES).c_str());
             SetWindowTextW(GetDlgItem(dialog, IDNO), StartupText(IDS_NO).c_str());
 
             // The box is checked while the warning is shown at every start.
-            HWND const checkBox = GetDlgItem(dialog, LOW_MACHINE_WARNING_CHECK_BOX);
+            const HWND checkBox = GetDlgItem(dialog, LOW_MACHINE_WARNING_CHECK_BOX);
             SetWindowTextW(checkBox, StartupText(IDS_STARTUP_CHECK_EVERY_TIME).c_str());
             SendMessageA(checkBox, BM_SETCHECK, GetSkipMachineWarnings() ? BST_UNCHECKED : BST_CHECKED, 0);
             EnableWindow(checkBox, GetSkipMachineWarnings() ? FALSE : TRUE);
@@ -210,7 +210,7 @@ namespace
         if (message != WM_COMMAND)
             return FALSE;
 
-        LRESULT const checked =
+        const LRESULT checked =
             SendMessageA(GetDlgItem(dialog, LOW_MACHINE_WARNING_CHECK_BOX), BM_GETCHECK, 0, 0);
         switch (wParam)
         {
@@ -235,7 +235,7 @@ namespace
         WinFactoryCreate("Rollover", "Rollover", nullptr, nullptr);
     }
 
-    void ReportMissingComponent(char const* name)
+    void ReportMissingComponent(const char* name)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing DA component (%s)\n", __FILE__, __LINE__,
               name);
@@ -290,7 +290,7 @@ namespace
     // False when the player does not want to go on.
     bool ConfirmLowMachineWarning()
     {
-        std::wstring const warningText = BuildLowMachineWarning();
+        const std::wstring warningText = BuildLowMachineWarning();
         if (warningText.empty())
             return true;
 
@@ -300,7 +300,7 @@ namespace
         {
             ++shows;
         }
-        INT_PTR const result =
+        const INT_PTR result =
             DialogBoxParamA(g_ClientGlobals.Resources, MAKEINTRESOURCEA(LOW_MACHINE_WARNING_DIALOG),
                             g_ClientGlobals.Window, LowMachineWarningDialogProc,
                             reinterpret_cast<LPARAM>(warningText.c_str()));
@@ -311,9 +311,9 @@ namespace
         return result == LOW_MACHINE_WARNING_ACCEPTED;
     }
 
-    char const* StartupPicturePath()
+    const char* StartupPicturePath()
     {
-        bool const trueColor = g_Display.ColorBpp == 32;
+        const bool trueColor = g_Display.ColorBpp == 32;
         if ((unsigned)g_Display.Width >= 1280)
         {
             return trueColor ? "../Data/Interface/Intro/images/startupscreen_1280.tga"
@@ -392,7 +392,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     if (!PlayStartupMovies())
         return false;
 
-    char const* const splashPath = StartupPicturePath();
+    const char* const splashPath = StartupPicturePath();
 
     LoadingScreenRegister();
     CLoadingScreen::SetImage(splashPath);

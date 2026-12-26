@@ -45,7 +45,7 @@ inline Gun2::GUNQueueMessage GunQueueItem(unsigned long flags, unsigned long kin
 class CGunQueueHandler
 {
 public:
-    virtual HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage const* item) = 0;
+    virtual HRESULT __stdcall OnQueueItem(const Gun2::GUNQueueMessage* item) = 0;
 };
 
 class CGunEventQueue

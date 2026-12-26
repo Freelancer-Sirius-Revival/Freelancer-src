@@ -45,17 +45,17 @@
 
 namespace
 {
-    unsigned const MOUSE_BUFFER_ENTRIES = 128;
-    unsigned const MOUSE_BUTTON_COUNT = 8;
-    unsigned const MOUSE_WHEEL_BUTTON = 8;
+    const unsigned MOUSE_BUFFER_ENTRIES = 128;
+    const unsigned MOUSE_BUTTON_COUNT = 8;
+    const unsigned MOUSE_WHEEL_BUTTON = 8;
     // The largest distance between the presses of a double click, in pixels per axis.
-    int const DOUBLE_CLICK_SLOP = 4;
-    unsigned const MAX_CURSORS = 20;
-    int const ACQUIRE_ATTEMPTS = 100;
-    unsigned const BUTTON_DOWN_SHIFT = 7;
-    int const COLOR_BYTE_MAX = 0xff;
+    const int DOUBLE_CLICK_SLOP = 4;
+    const unsigned MAX_CURSORS = 20;
+    const int ACQUIRE_ATTEMPTS = 100;
+    const unsigned BUTTON_DOWN_SHIFT = 7;
+    const int COLOR_BYTE_MAX = 0xff;
     // Far from every cursor position.
-    int const NO_LAST_CLICK = -777;
+    const int NO_LAST_CLICK = -777;
 
     // The cursor movement per mouse count as a fraction of the surface width ([Mouse] cursor_speed
     // of decomp_extended.ini).
@@ -127,9 +127,9 @@ namespace
     DecompExtended::Registration s_MouseWheelKeysRegistration(MOUSE_WHEEL_KEYS);
 
     // Notches per unit of the wheel (1/120).
-    float const WHEEL_SCALE = 0.008333334f;
+    const float WHEEL_SCALE = 0.008333334f;
     // The cursor has its natural size at a surface width of 800.
-    float const CURSOR_QUAD_SCALE = 0.00125f;
+    const float CURSOR_QUAD_SCALE = 0.00125f;
 
     enum CursorForm
     {
@@ -228,19 +228,19 @@ namespace
         // The four corners of the cursor at x, y.
         bool ComputeQuad(float* out, int x, int y) const;
         static void DrawCursor();
-        static void LoadCursors(char const* path, IFileSystem* baseDir);
+        static void LoadCursors(const char* path, IFileSystem* baseDir);
 
-        FixedString<32> const& GetName() const { return m_Name; }
+        const FixedString<32>& GetName() const { return m_Name; }
         unsigned GetFrameCount() const { return m_FrameCount; }
         unsigned GetFrame() const { return m_Frame; }
         void SetFrame(unsigned frame) { m_Frame = frame; }
         // Cut to the size of the name.
-        void AppendToName(char const* suffix)
+        void AppendToName(const char* suffix)
         {
             strncat(m_Name.Data, suffix, sizeof(m_Name.Data) - 1 - m_Name.Length);
             m_Name.Length = (unsigned)strlen(m_Name.Data);
         }
-        void SetColour(ColorRGBA8 const& colour) { m_Color = colour; }
+        void SetColour(const ColorRGBA8& colour) { m_Color = colour; }
     };
 
     // Retail: 0x0041e550
@@ -282,7 +282,7 @@ namespace
 
     // The result is cut to the size of the name.
     // Retail: 0x00420620
-    void FormatShapeName(FixedString<24>* out, char const* format, ...)
+    void FormatShapeName(FixedString<24>* out, const char* format, ...)
     {
         char buffer[0x18];
         va_list args;
@@ -434,8 +434,8 @@ namespace
                 s_CursorZ = 0;
             }
 
-            int const width = (int)g_RenderSurfaceWidth;
-            int const height = (int)g_RenderSurfaceHeight;
+            const int width = (int)g_RenderSurfaceWidth;
+            const int height = (int)g_RenderSurfaceHeight;
             if (s_CursorX < 0)
                 s_CursorX = 0;
             else if (s_CursorX >= width)
@@ -487,7 +487,7 @@ namespace
             return true;
 
         UnacquireAndFlush();
-        HRESULT const result = s_Mouse.Device->SetCooperativeLevel(
+        const HRESULT result = s_Mouse.Device->SetCooperativeLevel(
             g_ClientGlobals.Window, DISCL_EXCLUSIVE | DISCL_FOREGROUND);
         s_Mouse.Exclusive = result >= 0;
         return s_Mouse.Exclusive;
@@ -535,8 +535,8 @@ namespace
     // Move one axis. The fraction of a pixel is kept for the next call.
     void ApplyAxis(int value, double scale, float* remainder, int* pos)
     {
-        double const moved = scale * value + *remainder;
-        int const whole = (int)moved;
+        const double moved = scale * value + *remainder;
+        const int whole = (int)moved;
         *remainder = (float)(moved - whole);
         *pos += whole;
     }
@@ -545,10 +545,10 @@ namespace
     // the next press does not make another one.
     bool DetectDoubleClick(unsigned buttonIndex, unsigned timestamp)
     {
-        unsigned const previous = s_Mouse.LastPressTime[buttonIndex];
-        unsigned const elapsed = (timestamp > previous) ? timestamp - previous : 0;
-        int const dx = s_CursorX - s_LastClickX;
-        int const dy = s_CursorY - s_LastClickY;
+        const unsigned previous = s_Mouse.LastPressTime[buttonIndex];
+        const unsigned elapsed = (timestamp > previous) ? timestamp - previous : 0;
+        const int dx = s_CursorX - s_LastClickX;
+        const int dy = s_CursorY - s_LastClickY;
         s_LastClickX = s_CursorX;
         s_LastClickY = s_CursorY;
         if (elapsed < s_Mouse.DoubleClickTime && abs(dx) <= DOUBLE_CLICK_SLOP &&
@@ -563,7 +563,7 @@ namespace
 
     void OnButtonChange(unsigned buttonIndex, bool down, unsigned timestamp)
     {
-        unsigned const bit = 1u << buttonIndex;
+        const unsigned bit = 1u << buttonIndex;
         if (down)
             s_MouseButtons |= bit;
         else
@@ -580,14 +580,14 @@ namespace
     void ReadBufferedButtons()
     {
         DWORD count = (DWORD)s_Mouse.Buffer.size();
-        HRESULT const result = s_Mouse.Device->GetDeviceData(sizeof(DIDEVICEOBJECTDATA),
+        const HRESULT result = s_Mouse.Device->GetDeviceData(sizeof(DIDEVICEOBJECTDATA),
                                                              s_Mouse.Buffer.data(), &count, 0);
         if (result < 0)
             return;
 
         for (DWORD index = 0; index < count; ++index)
         {
-            DIDEVICEOBJECTDATA const& entry = s_Mouse.Buffer[index];
+            const DIDEVICEOBJECTDATA& entry = s_Mouse.Buffer[index];
             if (entry.dwOfs < DIMOFS_BUTTON0 || entry.dwOfs > DIMOFS_BUTTON7)
                 continue;
             OnButtonChange(entry.dwOfs - DIMOFS_BUTTON0, ((entry.dwData >> BUTTON_DOWN_SHIFT) & 1) != 0,
@@ -599,7 +599,7 @@ namespace
     // Retail: 0x0041fd90
     bool ReadImmediate()
     {
-        HRESULT const result = s_Mouse.Device->GetDeviceState(sizeof(s_Mouse.State), &s_Mouse.State);
+        const HRESULT result = s_Mouse.Device->GetDeviceState(sizeof(s_Mouse.State), &s_Mouse.State);
         if (result < 0)
             return false;
 
@@ -607,12 +607,12 @@ namespace
         ApplyAxis(s_Mouse.State.lY, AxisScale(), &s_Mouse.Remainder[1], &s_CursorY);
         ApplyAxis(s_Mouse.State.lZ, WHEEL_SCALE, &s_Mouse.Remainder[2], &s_CursorZ);
 
-        unsigned const timestamp = (unsigned)GetClientFrameTimestampMs();
+        const unsigned timestamp = (unsigned)GetClientFrameTimestampMs();
         unsigned index = 0;
         for (; index < MOUSE_BUTTON_COUNT; ++index)
         {
-            bool const down = (s_Mouse.State.rgbButtons[index] >> BUTTON_DOWN_SHIFT) != 0;
-            bool const held = (s_MouseButtons & (1u << index)) != 0;
+            const bool down = (s_Mouse.State.rgbButtons[index] >> BUTTON_DOWN_SHIFT) != 0;
+            const bool held = (s_MouseButtons & (1u << index)) != 0;
             if (down == held)
                 continue;
             OnButtonChange(index, down, timestamp);
@@ -625,7 +625,7 @@ namespace
     // Retail: 0x0041f970
     bool ClampOrRelease(int dx, int dy)
     {
-        bool const mayRelease = !s_Mouse.ClampToSurface && !MouseConfinedInWindow();
+        const bool mayRelease = !s_Mouse.ClampToSurface && !MouseConfinedInWindow();
         bool release = false;
         if (dx != 0)
         {
@@ -695,7 +695,7 @@ namespace
     bool MouseCursor::ComputeQuad(float* out, int x, int y) const
     {
         // Decomp-only (widescreen): the cursor keeps its size relative to the interface.
-        float const surfaceScale = (float)WidescreenEquivalentSurfaceWidth() * CURSOR_QUAD_SCALE;
+        const float surfaceScale = (float)WidescreenEquivalentSurfaceWidth() * CURSOR_QUAD_SCALE;
         if (m_Shape == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing shape (%s)\n", __FILE__, __LINE__,
@@ -703,13 +703,13 @@ namespace
             return false;
         }
 
-        float const width = (float)m_Shape->PixelW;
-        float const height = (float)m_Shape->PixelH;
-        float const sine = sinf(m_Angle) * m_Scale * surfaceScale;
-        float const cosine = cosf(m_Angle) * m_Scale * surfaceScale;
+        const float width = (float)m_Shape->PixelW;
+        const float height = (float)m_Shape->PixelH;
+        const float sine = sinf(m_Angle) * m_Scale * surfaceScale;
+        const float cosine = cosf(m_Angle) * m_Scale * surfaceScale;
 
-        float const left = x - cosine * m_HotspotX + sine * m_HotspotY;
-        float const top = y - sine * m_HotspotX - cosine * m_HotspotY;
+        const float left = x - cosine * m_HotspotX + sine * m_HotspotY;
+        const float top = y - sine * m_HotspotX - cosine * m_HotspotY;
         out[0] = left;
         out[1] = top;
         out[2] = left + cosine * width;
@@ -730,7 +730,7 @@ namespace
 
         if (s_CurrentCursor != nullptr)
         {
-            float const time = (float)GetClientElapsedTime();
+            const float time = (float)GetClientElapsedTime();
             s_CurrentCursor->Animate(&g_MouseShapeDB, time);
         }
 
@@ -738,16 +738,16 @@ namespace
             return;
         if (s_CurrentCursor == nullptr)
             return;
-        TexShape const* const shape = s_CurrentCursor->m_Shape;
+        const TexShape* const shape = s_CurrentCursor->m_Shape;
         if (shape == nullptr)
             return;
 
         Win3DSetOrtho2D();
 
         IRenderPipeline* const pipeline = DALib::g_Pipeline;
-        SavedRenderState const depthTest(pipeline, D3DRS_ZENABLE, FALSE);
-        SavedRenderState const cullMode(pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
-        SavedRenderState const alphaTest(pipeline, D3DRS_ALPHATESTENABLE, FALSE);
+        const SavedRenderState depthTest(pipeline, D3DRS_ZENABLE, FALSE);
+        const SavedRenderState cullMode(pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
+        const SavedRenderState alphaTest(pipeline, D3DRS_ALPHATESTENABLE, FALSE);
 
         Win3DBindTexture(shape->GetGPUHandle(0));
         unsigned char token = 0;
@@ -783,9 +783,9 @@ namespace
             break;
         }
 
-        SavedRenderState const srcBlend(pipeline, D3DRS_SRCBLEND, sourceBlend);
-        SavedRenderState const dstBlend(pipeline, D3DRS_DESTBLEND, destBlend);
-        SavedRenderState const alphaBlend(pipeline, D3DRS_ALPHABLENDENABLE,
+        const SavedRenderState srcBlend(pipeline, D3DRS_SRCBLEND, sourceBlend);
+        const SavedRenderState dstBlend(pipeline, D3DRS_DESTBLEND, destBlend);
+        const SavedRenderState alphaBlend(pipeline, D3DRS_ALPHABLENDENABLE,
                                           s_CurrentCursor->m_Blend != CURSOR_BLEND_NONE ? TRUE : FALSE);
 
         float quad[8];
@@ -811,7 +811,7 @@ namespace
         {
             if (reader.IsValue("shape"))
             {
-                char const* const shape = reader.GetValueString(0);
+                const char* const shape = reader.GetValueString(0);
                 if (shape == nullptr)
                 {
                     m_ShapeName.Length = 0;
@@ -825,7 +825,7 @@ namespace
             }
             else if (reader.IsValue("hotspot"))
             {
-                float const hotspotX = reader.GetValueFloat(0);
+                const float hotspotX = reader.GetValueFloat(0);
                 m_HotspotY = reader.GetValueFloat(1);
                 m_HotspotX = hotspotX;
             }
@@ -835,9 +835,9 @@ namespace
             }
             else if (reader.IsValue("color"))
             {
-                int const red = (int)reader.GetValueFloat(0);
-                int const green = (int)reader.GetValueFloat(1);
-                int const blue = (int)reader.GetValueFloat(2);
+                const int red = (int)reader.GetValueFloat(0);
+                const int green = (int)reader.GetValueFloat(1);
+                const int blue = (int)reader.GetValueFloat(2);
                 int alpha = (int)reader.GetValueFloat(3);
                 if (alpha == 0)
                     alpha = COLOR_BYTE_MAX;
@@ -851,7 +851,7 @@ namespace
                 FixedString<0x80> format;
                 format.Length = 0;
                 format.Data[0] = '\0';
-                char const* const text = reader.GetValueString(0);
+                const char* const text = reader.GetValueString(0);
                 if (text != nullptr)
                     format.Length = CopyBoundedString(format.Data, sizeof(format.Data), text);
                 int frameCount = (int)reader.GetValueFloat(1);
@@ -894,7 +894,7 @@ namespace
 
     // Load the first MAX_CURSORS cursors.
     // Retail: 0x0041df30
-    void MouseCursor::LoadCursors(char const* path, IFileSystem* baseDir)
+    void MouseCursor::LoadCursors(const char* path, IFileSystem* baseDir)
     {
         INIReader reader;
 
@@ -924,7 +924,7 @@ namespace
                         __FILE__, __LINE__, MAX_CURSORS, fullPath);
                 break;
             }
-            char const* const nickname = reader.GetValueString(0);
+            const char* const nickname = reader.GetValueString(0);
             MouseCursor* const cursor = new MouseCursor;
             cursor->m_Name = nickname;
 
@@ -944,7 +944,7 @@ namespace
     bool s_TargetCursorVariantValid[TARGET_CURSOR_VARIANT_COUNT][CURSOR_FORM_COUNT] = {};
     bool s_TargetCursorVariantsBuilt = false;
 
-    MouseCursor* FindCursor(char const* name)
+    MouseCursor* FindCursor(const char* name)
     {
         for (unsigned index = 0; index < s_CursorCount; ++index)
         {
@@ -957,13 +957,13 @@ namespace
     // Copies, so that the colours do not change the originals.
     void BuildTargetCursorVariants()
     {
-        char const* const BASES[CURSOR_FORM_COUNT] = {"neutral", "fire_neutral"};
-        char const* const SUFFIXES[TARGET_CURSOR_VARIANT_COUNT] = {"_group", "_trade"};
+        const char* const BASES[CURSOR_FORM_COUNT] = {"neutral", "fire_neutral"};
+        const char* const SUFFIXES[TARGET_CURSOR_VARIANT_COUNT] = {"_group", "_trade"};
         for (int variant = 0; variant < TARGET_CURSOR_VARIANT_COUNT; ++variant)
         {
             for (int form = 0; form < CURSOR_FORM_COUNT; ++form)
             {
-                MouseCursor const* const base = FindCursor(BASES[form]);
+                const MouseCursor* const base = FindCursor(BASES[form]);
                 s_TargetCursorVariantValid[variant][form] = base != nullptr;
                 if (base == nullptr)
                     continue;
@@ -974,7 +974,7 @@ namespace
         s_TargetCursorVariantsBuilt = true;
     }
 
-    CursorForm TargetCursorForm(char const* name)
+    CursorForm TargetCursorForm(const char* name)
     {
         if (_stricmp(name, "friendly") == 0 || _stricmp(name, "neutral") == 0 ||
             _stricmp(name, "hostile") == 0)
@@ -991,7 +991,7 @@ bool MouseConfinedInWindow()
     if (s_ConfineCursor)
         return true;
 
-    IEnvironment const* const state = g_ClientGlobals.CurrentState;
+    const IEnvironment* const state = g_ClientGlobals.CurrentState;
     return state != nullptr && state->GetEnvironmentType() == ENVIRONMENT_SPACE &&
            MouseFlightUsesCursor();
 }
@@ -1078,22 +1078,22 @@ void MouseFrameUpdate()
     {
         s_Mouse.Device->Poll();
 
-        int const startX = s_CursorX;
-        int const startY = s_CursorY;
-        int const startZ = s_CursorZ;
+        const int startX = s_CursorX;
+        const int startY = s_CursorY;
+        const int startZ = s_CursorZ;
 
         ReadBufferedButtons();
         s_Mouse.Acquired = ReadImmediate();
 
         // The window's wheel movement counts only when the device reported none in this frame and
         // the last, so that a wheel that reaches both counts once.
-        bool const deviceWheel = s_CursorZ != startZ;
+        const bool deviceWheel = s_CursorZ != startZ;
         if (s_WindowWheelDelta != 0 && !deviceWheel && !s_DeviceWheelLastFrame)
             ApplyAxis(s_WindowWheelDelta, WHEEL_SCALE, &s_Mouse.Remainder[2], &s_CursorZ);
         s_DeviceWheelLastFrame = deviceWheel;
 
-        int const dx = s_CursorX - startX;
-        int const dy = s_CursorY - startY;
+        const int dx = s_CursorX - startX;
+        const int dy = s_CursorY - startY;
         int wheel = s_CursorZ - startZ;
         if (dx != 0 || dy != 0)
         {
@@ -1160,7 +1160,7 @@ void MouseShutdown()
 
 // The default is stored even before the cursors are loaded.
 // Retail: 0x0041dde0
-void MouseSetCursor(char const* name, bool setDefault)
+void MouseSetCursor(const char* name, bool setDefault)
 {
     if (setDefault)
         s_DefaultCursorName = name;
@@ -1173,7 +1173,7 @@ void MouseSetCursor(char const* name, bool setDefault)
     MouseCursor* found = nullptr;
     if (name != nullptr)
     {
-        bool const isDefault = _stricmp(name, "DEFAULT") == 0;
+        const bool isDefault = _stricmp(name, "DEFAULT") == 0;
         found = FindCursor(isDefault ? s_DefaultCursorName.Data : name);
     }
 
@@ -1240,11 +1240,11 @@ void MouseCursorToSystemCursor()
 }
 
 // The copy continues the animation of the cursor it replaces.
-void MouseUseTargetCursorVariant(TargetCursorVariant variant, ColorRGBA8 const& colour)
+void MouseUseTargetCursorVariant(TargetCursorVariant variant, const ColorRGBA8& colour)
 {
     if (!s_CursorsReady || s_CurrentCursor == nullptr)
         return;
-    CursorForm const form = TargetCursorForm(s_CurrentCursor->GetName().Data);
+    const CursorForm form = TargetCursorForm(s_CurrentCursor->GetName().Data);
     if (form == CURSOR_FORM_NONE)
         return;
     if (!s_TargetCursorVariantsBuilt)

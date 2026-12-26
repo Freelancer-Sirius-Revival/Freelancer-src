@@ -96,7 +96,7 @@ void RemovePlayerWaypoint(int index)
 int GetPlayerWaypointMaxID()
 {
     int maxID = 0;
-    for (PlayerWaypointRecord const& record : s_PlayerWaypoints)
+    for (const PlayerWaypointRecord& record : s_PlayerWaypoints)
     {
         if (record.AutoID > maxID)
             maxID = record.AutoID;
@@ -112,7 +112,7 @@ unsigned GetPlayerWaypointTailTag()
 
 // The id of the object at the destination stays here; the last waypoint of the reply takes it.
 // Retail: 0x004c4eb0
-void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, unsigned toSystemID)
+void RequestPlayerBestPath(const Vector& from, const Vector& to, unsigned tag, unsigned toSystemID)
 {
     s_PlayerWaypointTailTag = tag;
     BestPathRequest request;
@@ -164,11 +164,11 @@ void SetMissionOfferSequence(GFScriptSequence* sequence)
 // False when the list is full. Removed waypoints leave gaps in the ids, so the largest id can
 // also reach the limit.
 // Retail: 0x004c4780
-bool AddPlayerWaypoint(Vector const& pos, unsigned systemID, unsigned objectID)
+bool AddPlayerWaypoint(const Vector& pos, unsigned systemID, unsigned objectID)
 {
     if (GetPlayerWaypointCount() >= MAX_PLAYER_WAYPOINTS)
         return false;
-    int const maxID = GetPlayerWaypointMaxID();
+    const int maxID = GetPlayerWaypointMaxID();
     if (maxID >= MAX_PLAYER_WAYPOINTS)
         return false;
     PlayerWaypointRecord record;
@@ -186,7 +186,7 @@ float GetPlayerShipHoldSize()
 {
     if (GetPlayerShipArchetypeID() == 0)
         return 0.0f;
-    Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(GetPlayerShipArchetypeID());
+    const Archetype::CShipArchetype* const shipArch = Archetype::GetShip(GetPlayerShipArchetypeID());
     return shipArch->HoldSize;
 }
 
@@ -289,13 +289,13 @@ CClientShipGameobj* SpawnPlayerShip()
 
     parms.VibeID = (unsigned)GetPlayerRepVibe();
 
-    unsigned const* const comParts = GetPlayerComCostumeParts();
+    const unsigned* const comParts = GetPlayerComCostumeParts();
     parms.SpaceCostume.PartIDs[COSTUME_HEAD] = comParts[COSTUME_HEAD];
     parms.SpaceCostume.PartIDs[COSTUME_BODY] = comParts[COSTUME_BODY];
     parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = comParts[COSTUME_LEFT_HAND];
     parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = comParts[COSTUME_RIGHT_HAND];
     parms.SpaceCostume.AccessoryCount = GetPlayerComCostumeAccessoryCount();
-    unsigned const* const comAccessories = GetPlayerComCostumeAccessories();
+    const unsigned* const comAccessories = GetPlayerComCostumeAccessories();
     for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
         parms.SpaceCostume.AccessoryIDs[index] = comAccessories[index];
 
@@ -305,7 +305,7 @@ CClientShipGameobj* SpawnPlayerShip()
     parms.Equipment = EquipDescVector(GetPlayerEquipDescList());
     parms.ArchGroupDescs = GetPlayerCollisionGroupList();
 
-    int const vibeID = GetPlayerRepVibe();
+    const int vibeID = GetPlayerRepVibe();
     unsigned rank = 0;
     Reputation::Vibe::GetRank(vibeID, rank);
     parms.Rank = rank;
@@ -325,7 +325,7 @@ CClientShipGameobj* SpawnPlayerShip()
 
     s_PlayerShipID = s_PlayerCharacterID;
 
-    s_PlayerShipWatcher.Set(static_cast<CWatchable const*>(static_cast<IObjRW*>(go)));
+    s_PlayerShipWatcher.Set(static_cast<const CWatchable*>(static_cast<IObjRW*>(go)));
 
     s_PlayerLaunchAcknowledged = false;
     GetLocalServerInterface()

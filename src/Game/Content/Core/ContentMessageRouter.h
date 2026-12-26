@@ -33,11 +33,11 @@ public:
     void RouteMessage(CStateMachineMessage* msg, float delay, unsigned int target,
                       unsigned int sender, int scope) override;
     unsigned int RegisterHandler(CMessageHandler* handler) override;
-    void UnregisterHandler(CMessageHandler const* handler) override;
+    void UnregisterHandler(const CMessageHandler* handler) override;
     CMessageHandler* LookupHandlerByID(unsigned int id) override;
     virtual ~CContentMessageRouter();
     // SpaceSupport passes its timer messages on to this function.
-    virtual void OnTimerExpired(pub::Controller::TimerExpired const* timer);
+    virtual void OnTimerExpired(const pub::Controller::TimerExpired* timer);
 
 private:
     std::list<std::unique_ptr<CStateMachineMessage>> m_PendingMessages;   // ordered by delivery time

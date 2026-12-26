@@ -69,7 +69,7 @@
 
 namespace
 {
-    RoomCameraView ViewOfRoomDataCamera(RoomCameraInfo const& info)
+    RoomCameraView ViewOfRoomDataCamera(const RoomCameraInfo& info)
     {
         RoomCameraView view;
         view.Pose.rotation = info.Frame.Orient;
@@ -180,17 +180,17 @@ void CRoomObject::DrawEffects(ICamera* /*Camera*/)
 }
 
 // Retail: 0x0053aaa0
-void CRoomObject::OnHotspotEnter(unsigned long /*Cookie*/, int const* /*Point*/)
+void CRoomObject::OnHotspotEnter(unsigned long /*Cookie*/, const int* /*Point*/)
 {
 }
 
 // Retail: 0x0053aaa0
-void CRoomObject::OnHotspotLeave(unsigned long /*Cookie*/, int const* /*Point*/)
+void CRoomObject::OnHotspotLeave(unsigned long /*Cookie*/, const int* /*Point*/)
 {
 }
 
 // Retail: 0x0053aaa0
-void CRoomObject::OnHotspotClick(unsigned long /*Cookie*/, int const* /*Point*/)
+void CRoomObject::OnHotspotClick(unsigned long /*Cookie*/, const int* /*Point*/)
 {
 }
 
@@ -199,7 +199,7 @@ namespace
     // Places with a special posture are for scripts and get no character.
     // Retail: 0x004356d0
     void BuildCharacterPlacements(std::vector<RoomCharPlacement>& placements,
-                                  std::vector<CharPlaceInfo*> const& source)
+                                  const std::vector<CharPlaceInfo*>& source)
     {
         for (CharPlaceInfo* const info : source)
         {
@@ -213,7 +213,7 @@ namespace
     }
 
     // Retail: 0x00435b40
-    bool CostumeHasParts(Costume const& cost)
+    bool CostumeHasParts(const Costume& cost)
     {
         return cost.PartIDs[COSTUME_HEAD] != 0 || cost.PartIDs[COSTUME_BODY] != 0 ||
                cost.PartIDs[COSTUME_LEFT_HAND] != 0 || cost.PartIDs[COSTUME_RIGHT_HAND] != 0 ||
@@ -225,7 +225,7 @@ namespace
     // character has no place. Returns null when no place is free.
     // Retail: 0x00435960
     CCharacterObject* CreatePlacedCharacter(std::vector<RoomCharPlacement>& placements,
-                                            CharacterProperties const& props,
+                                            const CharacterProperties& props,
                                             CRoomRuntime* room)
     {
         int charType = (int)props.CharType;
@@ -253,7 +253,7 @@ namespace
             {
                 if (placements[index].Character != nullptr)
                     continue;
-                CharPlaceInfo const* const info = placements[index].Info;
+                const CharPlaceInfo* const info = placements[index].Info;
                 if (charType == info->CharType && (int)props.Posture == info->Posture)
                 {
                     found = index;
@@ -272,7 +272,7 @@ namespace
         if (found == -1)
             return nullptr;
         CharPlaceInfo* const info = placements[found].Info;
-        Csys const frame = info->Frame;
+        const Csys frame = info->Frame;
         CCharacterObject* const character = CreateCharacterObject(props, info, found, room, false, frame);
         placements[found].Character = character;
         return character;
@@ -358,7 +358,7 @@ CRoomRuntime::~CRoomRuntime()
 // Retail: 0x0044a030
 void CRoomRuntime::LoadProps()
 {
-    for (RoomPropInfo const* record : m_Room->Props)
+    for (const RoomPropInfo* record : m_Room->Props)
     {
         if (!RtcSlider::IsEnabled((unsigned long)record->PriorityID))
             continue;
@@ -390,7 +390,7 @@ void CRoomRuntime::LoadProps()
 }
 
 // Retail: 0x0044a2f0
-CObjectProp* CRoomRuntime::FindProp(char const* name)
+CObjectProp* CRoomRuntime::FindProp(const char* name)
 {
     for (CObjectProp* const prop : m_Props)
     {
@@ -431,13 +431,13 @@ void CRoomRuntime::NotifyControllers(int buttonType)
     }
 }
 
-RoomCameraInfo const* CRoomRuntime::FindRoomDataCamera(char const* cameraName) const
+const RoomCameraInfo* CRoomRuntime::FindRoomDataCamera(const char* cameraName) const
 {
-    std::vector<RoomCameraInfo*> const& cameras = m_Room->Cameras;
-    int const count = (int)cameras.size();
+    const std::vector<RoomCameraInfo*>& cameras = m_Room->Cameras;
+    const int count = (int)cameras.size();
     for (int index = 0; index < count; ++index)
     {
-        RoomCameraInfo const* const info = cameras[index];
+        const RoomCameraInfo* const info = cameras[index];
         if (_stricmp(cameraName, info->Name.c_str()) == 0)
             return info;
     }
@@ -451,14 +451,14 @@ namespace
         return fabsf(a - b) < eps;
     }
 
-    float const CAMERA_POS_EPS = 1e-7f;
-    float const CAMERA_FOV_EPS = 1e-4f;
-    float const CAMERA_QUAT_EPS = 1e-5f;
+    const float CAMERA_POS_EPS = 1e-7f;
+    const float CAMERA_FOV_EPS = 1e-4f;
+    const float CAMERA_QUAT_EPS = 1e-5f;
 
-    bool IsSameCameraView(RoomCameraView const& a, RoomCameraView const& b)
+    bool IsSameCameraView(const RoomCameraView& a, const RoomCameraView& b)
     {
-        Quaternion const quatA = MatrixToQuaternion(a.Pose.rotation);
-        Quaternion const quatB = MatrixToQuaternion(b.Pose.rotation);
+        const Quaternion quatA = MatrixToQuaternion(a.Pose.rotation);
+        const Quaternion quatB = MatrixToQuaternion(b.Pose.rotation);
         return CameraMoveNear(a.Pose.translation.x, b.Pose.translation.x, CAMERA_POS_EPS) &&
                CameraMoveNear(a.Pose.translation.y, b.Pose.translation.y, CAMERA_POS_EPS) &&
                CameraMoveNear(a.Pose.translation.z, b.Pose.translation.z, CAMERA_POS_EPS) &&
@@ -473,20 +473,20 @@ namespace
 } // namespace
 
 // Retail: 0x0044bd50
-bool CRoomRuntime::IsCameraAt(char const* cameraName) const
+bool CRoomRuntime::IsCameraAt(const char* cameraName) const
 {
-    RoomCameraInfo const* const info = FindRoomDataCamera(cameraName);
+    const RoomCameraInfo* const info = FindRoomDataCamera(cameraName);
     if (info == nullptr)
         return false;
     return IsSameCameraView(ViewOfRoomDataCamera(*info), RoomCameraGetView(m_Camera));
 }
 
 // Retail: 0x0044c290
-bool CRoomRuntime::SnapCamera(char const* cameraName)
+bool CRoomRuntime::SnapCamera(const char* cameraName)
 {
     m_CameraMoving = false;
     g_NNKeepPanelOpen = false;
-    RoomCameraInfo const* const info = FindRoomDataCamera(cameraName);
+    const RoomCameraInfo* const info = FindRoomDataCamera(cameraName);
     if (info == nullptr)
         return false;
 
@@ -496,12 +496,12 @@ bool CRoomRuntime::SnapCamera(char const* cameraName)
 
 // Does nothing during another movement, or when the camera is already there.
 // Retail: 0x0044ba60
-bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback done,
+bool CRoomRuntime::TrackCamera(const char* cameraName, RoomCameraDoneCallback done,
                                void* doneContext)
 {
     if (m_CameraMoving)
         return false;
-    RoomCameraInfo const* const info = FindRoomDataCamera(cameraName);
+    const RoomCameraInfo* const info = FindRoomDataCamera(cameraName);
     if (info == nullptr)
         return false;
 
@@ -532,9 +532,9 @@ void CRoomRuntime::UpdateCameraMove(float delta)
     if (!m_CameraMoving)
         return;
 
-    double const elapsed = (double)m_CameraMoveElapsed + delta;
+    const double elapsed = (double)m_CameraMoveElapsed + delta;
     m_CameraMoveElapsed = (float)elapsed;
-    bool const done = elapsed > m_CameraMoveDuration;
+    const bool done = elapsed > m_CameraMoveDuration;
 
     if ((GFScriptSequenceSkipLatch() && m_CameraMoveSkippable) || done)
     {
@@ -543,11 +543,11 @@ void CRoomRuntime::UpdateCameraMove(float delta)
     }
 
     // The share of the way, slow at both ends.
-    float const phase = m_CameraMoveElapsed / m_CameraMoveDuration * PI_FLOAT;
-    float const t = (1.0f - cosf(phase)) * 0.5f;
+    const float phase = m_CameraMoveElapsed / m_CameraMoveDuration * PI_FLOAT;
+    const float t = (1.0f - cosf(phase)) * 0.5f;
 
-    RoomCameraView const& from = m_CameraFrom;
-    RoomCameraView const& to = m_CameraTo;
+    const RoomCameraView& from = m_CameraFrom;
+    const RoomCameraView& to = m_CameraTo;
     RoomCameraView view;
     view.Pose.rotation = QuaternionToMatrix(BlendQuaternions(
         MatrixToQuaternion(from.Pose.rotation), MatrixToQuaternion(to.Pose.rotation), t));
@@ -574,7 +574,7 @@ bool CRoomRuntime::TrackScriptCamera(bool stepForward, RoomCameraDoneCallback do
 {
     // Moves to the next or the previous of the cameras Camera_Track_1, Camera_Track_2, ... With
     // repeatIfThere a camera at the current position is skipped once.
-    char const* const FIRST_TRACK = "Camera_Track_1";
+    const char* const FIRST_TRACK = "Camera_Track_1";
     char name[0x100];
 
     if (m_TrackCameraIndex == 0)
@@ -646,7 +646,7 @@ CCharacterObject* CRoomRuntime::PlayerCharacter()
         CCharacterObject* const character = m_Characters[slot];
         if (character == nullptr)
             continue;
-        CharPlaceInfo const* const placement = character->GetPlacement();
+        const CharPlaceInfo* const placement = character->GetPlacement();
         if (placement != nullptr && placement->CharType == SETPOINT_CHAR_PC)
             return character;
     }
@@ -666,14 +666,14 @@ CCharacterObject* CRoomRuntime::FindCharacterByRole(CharacterRole role)
 }
 
 // Retail: 0x00449d50
-CCharacterObject* CRoomRuntime::FindCharacterByName(char const* name)
+CCharacterObject* CRoomRuntime::FindCharacterByName(const char* name)
 {
     for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
         if (character == nullptr)
             continue;
-        CharPlaceInfo const* const placement = character->GetPlacement();
+        const CharPlaceInfo* const placement = character->GetPlacement();
         if (placement == nullptr)
             continue;
         SetpointProperties setpoint;
@@ -687,7 +687,7 @@ CCharacterObject* CRoomRuntime::FindCharacterByName(char const* name)
 // Retail: 0x00449e10
 void CRoomRuntime::DeleteCharacter(int slot)
 {
-    CCharacterObject const* const character = m_Characters[slot];
+    const CCharacterObject* const character = m_Characters[slot];
     if (character == nullptr)
         return;
     if (character->GetPlacementIndex() != -1)
@@ -697,7 +697,7 @@ void CRoomRuntime::DeleteCharacter(int slot)
 }
 
 // Retail: 0x00449e60
-void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
+void CRoomRuntime::UpdateCharacter(const CharacterProperties& props)
 {
     if (props.RoomID != m_RoomID)
         return;
@@ -707,7 +707,7 @@ void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
     int slot = 0;
     for (slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
-        CCharacterObject const* const character = m_Characters[slot];
+        const CCharacterObject* const character = m_Characters[slot];
         if (character != nullptr && character->GetProps().GetKey() == props.GetKey())
             break;
     }
@@ -738,10 +738,10 @@ void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
 
 namespace
 {
-    void PlaySceneScripts(CRoomRuntime* room, std::vector<RoomSceneScript> const& scripts,
+    void PlaySceneScripts(CRoomRuntime* room, const std::vector<RoomSceneScript>& scripts,
                           bool findable, ScriptEntryKind kind, bool loop)
     {
-        for (RoomSceneScript const& script : scripts)
+        for (const RoomSceneScript& script : scripts)
         {
             GFScriptSettings settings;
             settings.Findable = findable;
@@ -757,7 +757,7 @@ namespace
         }
     }
 
-    void PlayGoodscartScript(CRoomRuntime* room, char const* script)
+    void PlayGoodscartScript(CRoomRuntime* room, const char* script)
     {
         GFScriptSettings settings;
         settings.PropsToRoom = true;
@@ -769,7 +769,7 @@ namespace
         sequence->Play();
     }
 
-    void PlayPlacementScript(CRoomRuntime* room, CCharacterObject* character, char const* script)
+    void PlayPlacementScript(CRoomRuntime* room, CCharacterObject* character, const char* script)
     {
         GFScriptSettings settings;
         settings.BindMode = SCRIPT_BIND_MIRROR_FIRST;
@@ -791,19 +791,19 @@ bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
     *outCharacterKey = 0;
     *outBehaviorKey = -1;
     bool found = false;
-    MirrorPropertyBucket<CharacterProperties> const* const characters =
+    const MirrorPropertyBucket<CharacterProperties>* const characters =
         GetClientLocationRoomCharacters(m_RoomID);
-    MirrorPropertyBucket<ScriptBehavior> const* const behaviors =
+    const MirrorPropertyBucket<ScriptBehavior>* const behaviors =
         GetClientLocationRoomScriptBehaviors(m_RoomID);
 
     MetaNode<CharacterProperties>* characterNode = nullptr;
     while (characters->List.Traverse(characterNode, true))
     {
-        CharacterProperties const* const character = characterNode->Data;
+        const CharacterProperties* const character = characterNode->Data;
         if (character->BehaviorID == NO_BASE_DB_HANDLE)
             continue;
 
-        ScriptBehavior const* behavior = nullptr;
+        const ScriptBehavior* behavior = nullptr;
         MetaNode<ScriptBehavior>* behaviorNode = nullptr;
         while (behavior == nullptr && behaviors->List.Traverse(behaviorNode, true))
         {
@@ -856,9 +856,9 @@ void CRoomRuntime::CheckStartScript()
     m_SceneFlags[ROOM_START_SCRIPT_CHECKED] = true;
 }
 
-void CRoomRuntime::AddSceneScript(int type, char const* path, bool soundsUseFade)
+void CRoomRuntime::AddSceneScript(int type, const char* path, bool soundsUseFade)
 {
-    RoomSceneScript const script = {TextOrEmpty(path), soundsUseFade};
+    const RoomSceneScript script = {TextOrEmpty(path), soundsUseFade};
     switch (type)
     {
     case AMBIENT_SCRIPT_AMBIENT:
@@ -876,21 +876,21 @@ void CRoomRuntime::AddSceneScript(int type, char const* path, bool soundsUseFade
 // Retail: 0x0044a540
 void CRoomRuntime::StartScenes()
 {
-    RoomData const* const room = this->m_Room;
+    const RoomData* const room = this->m_Room;
     for (int recordIndex = 0; recordIndex < (int)room->AmbientScripts.size();
          ++recordIndex)
     {
-        AmbientScriptInfo const& record = *room->AmbientScripts[recordIndex];
+        const AmbientScriptInfo& record = *room->AmbientScripts[recordIndex];
         if (RtcSlider::IsEnabled((unsigned long)record.Priority))
             AddSceneScript(record.Type, record.Path.c_str(), true);
     }
 
-    MirrorPropertyBucket<AmbientScriptProperties> const* const scripts =
+    const MirrorPropertyBucket<AmbientScriptProperties>* const scripts =
         GetClientLocationRoomAmbientScripts(m_RoomID);
     MetaNode<AmbientScriptProperties>* cursor = nullptr;
     while (scripts->List.Traverse(cursor, true))
     {
-        AmbientScriptProperties const* const script = cursor->Data;
+        const AmbientScriptProperties* const script = cursor->Data;
         AddSceneScript((int)script->ScriptID, script->Name, script->SoundsUseFade);
     }
 
@@ -923,7 +923,7 @@ void CRoomRuntime::StartScenes()
             continue;
         if (character->GetPlacementIndex() == -1)
             continue;
-        std::string const& startScript = m_Placements[character->GetPlacementIndex()].Info->StartScript;
+        const std::string& startScript = m_Placements[character->GetPlacementIndex()].Info->StartScript;
         if (startScript.empty())
             continue;
         PlayPlacementScript(this, character, startScript.c_str());
@@ -952,7 +952,7 @@ void CRoomRuntime::UpdateButtons(float delta)
 // Retail: 0x0044ab70
 void CRoomRuntime::Update(double deltaSeconds)
 {
-    float const delta = (float)deltaSeconds;
+    const float delta = (float)deltaSeconds;
 
     UpdateCameraMove(delta);
 
@@ -1027,8 +1027,8 @@ void RoomShipPad::CreateForSaleShip(unsigned goodID)
     desc.Orient = Place->Frame.Orient;
     desc.Shadow = true;
     desc.Height = Place->Frame.Pos.y;
-    CGoodInfo const* const package = GoodList::FindByID(goodID);
-    CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
+    const CGoodInfo* const package = GoodList::FindByID(goodID);
+    const CGoodInfo* const hull = GoodList::FindByID(package->HullGoodID);
     desc.Ship = hull != nullptr ? Archetype::GetShip(hull->ShipArchID) : nullptr;
     if (desc.Ship == nullptr)
     {
@@ -1066,9 +1066,9 @@ RoomShipPadTable::~RoomShipPadTable()
 }
 
 // Retail: 0x00448a60
-void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket const* market)
+void RoomShipPadTable::Build(CRoomRuntime* runtime, const ClientMarket* market)
 {
-    std::vector<ShipPlaceInfo*> const& placements = runtime->GetRoom()->ShipPlacements;
+    const std::vector<ShipPlaceInfo*>& placements = runtime->GetRoom()->ShipPlacements;
     Count = (int)placements.size();
 
     RoomShipPad blank = {};
@@ -1084,7 +1084,7 @@ void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket const* market)
     int found = -1;
     for (index = 0; index < Count; ++index)
     {
-        RoomShipPad const& pad = Pads[index];
+        const RoomShipPad& pad = Pads[index];
         if (pad.Ship == nullptr && pad.ForSale == nullptr && pad.Place->ForPlayerShip)
         {
             found = index;
@@ -1099,17 +1099,17 @@ void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket const* market)
         Pads[PlayerPad].CreatePlayerShip();
     }
 
-    std::list<ClientMarketGood const*> packages;
+    std::list<const ClientMarketGood*> packages;
     ClientMarketCollectCategory(market, &packages, GOOD_CATEGORY_SHIP);
 
     // A package without a free pad is not shown.
-    std::list<ClientMarketGood const*>::const_iterator it;
+    std::list<const ClientMarketGood*>::const_iterator it;
     for (it = packages.begin(); it != packages.end(); ++it)
     {
         int freePad = -1;
         for (index = 0; index < Count; ++index)
         {
-            RoomShipPad const& pad = Pads[index];
+            const RoomShipPad& pad = Pads[index];
             if (pad.Ship == nullptr && pad.ForSale == nullptr && pad.Place->ForSaleShip)
             {
                 freePad = index;
@@ -1136,7 +1136,7 @@ bool RoomShipPadTable::PlayLanding()
         return false;
     if (PlayerPad == -1)
         return false;
-    RoomShipPad const& pad = Pads[PlayerPad];
+    const RoomShipPad& pad = Pads[PlayerPad];
     if (pad.Place->LandingScript.empty())
         return false;
     if (pad.Ship == nullptr)
@@ -1161,20 +1161,20 @@ void ClearRoomObjectList()
 // Retail: 0x004498b0
 void CRoomRuntime::StartAnimations()
 {
-    RoomData const* room = this->m_Room;
+    const RoomData* room = this->m_Room;
     for (int index = 0; index < (int)room->Animations.size(); ++index)
     {
-        char const* const name = room->Animations[index].Name.c_str();
-        int const script = m_Scripts.Find(name);
+        const char* const name = room->Animations[index].Name.c_str();
+        const int script = m_Scripts.Find(name);
         if (script == -1)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: animation name %s is not present in room mesh",
                   __FILE__, __LINE__, name);
             continue;
         }
-        unsigned long const playback = m_Scripts.Play(m_MainInstance, script);
+        const unsigned long playback = m_Scripts.Play(m_MainInstance, script);
         m_AnimationPlaybacks[index] = playback;
-        unsigned long const flags = room->Animations[index].Loop ? LOOP_FLAG_LOOP : 0u;
+        const unsigned long flags = room->Animations[index].Loop ? LOOP_FLAG_LOOP : 0u;
         DALib::g_Anim->EvalPlayback(playback, flags, CHANNEL_TIME_RESUME, 1.0f,
                                    0.0f, 1.0f, 1.0f, nullptr);
     }
@@ -1187,20 +1187,20 @@ void CRoomRuntime::LoadFlashlights()
     for (int setIndex = 0; setIndex < (int)m_Room->FlashLightSets.size();
          ++setIndex)
     {
-        FlashLightSetInfo const* set = m_Room->FlashLightSets[setIndex];
-        int const count = (int)set->GetCursor();
+        const FlashLightSetInfo* set = m_Room->FlashLightSets[setIndex];
+        const int count = (int)set->GetCursor();
         if (count <= 0)
             continue;
 
         // The time between the lights is gap; the last one is followed by endpause.
-        float const period = (count - 1) * set->GetGap() + set->GetEndPause();
-        float const step = period > 0.0f ? set->GetGap() / period : 0.0f;
+        const float period = (count - 1) * set->GetGap() + set->GetEndPause();
+        const float step = period > 0.0f ? set->GetGap() / period : 0.0f;
 
-        Vector const black = {0.0f, 0.0f, 0.0f};
+        const Vector black = {0.0f, 0.0f, 0.0f};
         for (int lightIndex = 0; lightIndex < (int)set->GetCursor(); ++lightIndex)
         {
-            float const phase = -(lightIndex * step);
-            float const bulbSize = set->GetScale() * FLASHLIGHT_BULB_SHARE;
+            const float phase = -(lightIndex * step);
+            const float bulbSize = set->GetScale() * FLASHLIGHT_BULB_SHARE;
             FlashLight* light = new FlashLight(set->GetColor(),
                                                  &black, period, phase, set->GetBlink(), bulbSize,
                                                  set->GetScale());
@@ -1226,7 +1226,7 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
         runtime->m_Scripts.Load(runtime->m_MainScript);
     runtime->StartAnimations();
 
-    for (RoomLightInfo const* const light : room->Lights)
+    for (const RoomLightInfo* const light : room->Lights)
     {
         runtime->m_RoomLights.push_back(
             GFLightWrapperCreate(&light->Frame, &light->D3d, &light->Direction, light->Type));
@@ -1261,12 +1261,12 @@ void DestroyRoomRuntime(CRoomRuntime* runtime)
     delete runtime;
 }
 
-ICamera* GetRoomRuntimeCamera(CRoomRuntime const* runtime)
+ICamera* GetRoomRuntimeCamera(const CRoomRuntime* runtime)
 {
     return runtime != nullptr ? runtime->GetCamera() : nullptr;
 }
 
-CRoomCamera* GetRoomRuntimeRoomCamera(CRoomRuntime const* runtime)
+CRoomCamera* GetRoomRuntimeRoomCamera(const CRoomRuntime* runtime)
 {
     return runtime != nullptr ? runtime->GetCamera() : nullptr;
 }
@@ -1299,7 +1299,7 @@ void CRoomRuntime::CollectLights(ICamera* /*Camera*/)
 }
 
 // Retail: 0x00559590
-int const* CRoomObject::GetAmbientOverride() const
+const int* CRoomObject::GetAmbientOverride() const
 {
     if (AmbientSource == nullptr)
         return nullptr;
@@ -1330,7 +1330,7 @@ namespace
         return appearance;
     }
 
-    void ApplyGlareLight(RoomData const& data, InstanceIndex instance)
+    void ApplyGlareLight(const RoomData& data, InstanceIndex instance)
     {
         const Vector* instancePos = DALib::g_Engine->GetInstancePosition(instance);
         Vector pos = {instancePos->x, instancePos->y, instancePos->z};
@@ -1345,24 +1345,24 @@ namespace
         }
         float color[3] = {data.GlareLightColor.x, data.GlareLightColor.y,
                           data.GlareLightColor.z};
-        Microsoft::WRL::ComPtr<IFLAppearance> const appearance = QueryAppearance();
+        const Microsoft::WRL::ComPtr<IFLAppearance> appearance = QueryAppearance();
         if (appearance != nullptr)
             appearance->SetDirectionalLight(&direction.x, color);
     }
 
     void DisableDirectionalLight()
     {
-        Microsoft::WRL::ComPtr<IFLAppearance> const appearance = QueryAppearance();
+        const Microsoft::WRL::ComPtr<IFLAppearance> appearance = QueryAppearance();
         if (appearance != nullptr)
             appearance->SetDirectionalLightEnabled(false);
     }
 
     // Returns the material for drawing with an environment map, or null.
-    void* ApplyEnvironmentMap(CRoomObject const* object)
+    void* ApplyEnvironmentMap(const CRoomObject* object)
     {
         if (!object->EnvMap || GetPerfOptionSlot(PERF_SLOT_USE_ENVIRONMENT_MAPS) <= 0.0f)
             return nullptr;
-        Microsoft::WRL::ComPtr<IFLAppearance> const appearance = QueryAppearance();
+        const Microsoft::WRL::ComPtr<IFLAppearance> appearance = QueryAppearance();
         if (appearance == nullptr)
             return nullptr;
 
@@ -1374,7 +1374,7 @@ namespace
 } // namespace
 
 // Retail: 0x0044af60
-void CRoomRuntime::DrawObject(CRoomObject const* object)
+void CRoomRuntime::DrawObject(const CRoomObject* object)
 {
     const InstanceIndex instance = object->GetEngineInstance();
     if (instance == ROOM_OBJECT_NO_INSTANCE)
@@ -1387,7 +1387,7 @@ void CRoomRuntime::DrawObject(CRoomObject const* object)
     else
         DisableDirectionalLight();
 
-    RoomRenderMode const mode = object->RenderMode;
+    const RoomRenderMode mode = object->RenderMode;
     if (mode == ROOM_RENDER_MESH)
     {
         void* const envValue = ApplyEnvironmentMap(object);
@@ -1395,13 +1395,13 @@ void CRoomRuntime::DrawObject(CRoomObject const* object)
     }
     else if (mode == ROOM_RENDER_STARSPHERE)
     {
-        Microsoft::WRL::ComPtr<IFLAppearance> const appearance = QueryAppearance();
+        const Microsoft::WRL::ComPtr<IFLAppearance> appearance = QueryAppearance();
         if (appearance != nullptr)
             appearance->DrawStarsphere(m_Camera, instance);
     }
     else if (mode == ROOM_RENDER_BACKDROP)
     {
-        Microsoft::WRL::ComPtr<IFLAppearance> const appearance = QueryAppearance();
+        const Microsoft::WRL::ComPtr<IFLAppearance> appearance = QueryAppearance();
         if (appearance != nullptr)
             appearance->DrawBackdrop(m_Camera, instance);
     }
@@ -1422,7 +1422,7 @@ void CRoomRuntime::DrawShadow(unsigned long instance, float height, bool fixedSh
         return;
     if (!m_Room->ShadowLight)
         return;
-    Microsoft::WRL::ComPtr<IFLAppearance> const appearance = QueryAppearance();
+    const Microsoft::WRL::ComPtr<IFLAppearance> appearance = QueryAppearance();
     if (appearance == nullptr)
         return;
     unsigned long pair[2] = {instance, BitCast<unsigned long>(height)};
@@ -1435,9 +1435,9 @@ void CRoomRuntime::DrawShadow(unsigned long instance, float height, bool fixedSh
 }
 
 // Retail: 0x0044ae80
-void CRoomRuntime::LightObject(CRoomObject const* object)
+void CRoomRuntime::LightObject(const CRoomObject* object)
 {
-    int const fog = (GFFogIsActive() && object->Fog) ? 1 : 0;
+    const int fog = (GFFogIsActive() && object->Fog) ? 1 : 0;
     DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, fog);
 
     if (!object->UsesRoomAmbient())
@@ -1446,7 +1446,7 @@ void CRoomRuntime::LightObject(CRoomObject const* object)
     }
     else
     {
-        int const* override = object->GetAmbientOverride();
+        const int* override = object->GetAmbientOverride();
         if (override == nullptr)
         {
             GFSetSceneAmbient(m_FrameAmbient.r, m_FrameAmbient.g, m_FrameAmbient.b);
@@ -1487,13 +1487,13 @@ void CRoomRuntime::Draw()
 
     // Negative layers come first: the background.
     std::set<signed char> layers;
-    for (CRoomObject const* const object : s_RoomObjects)
+    for (const CRoomObject* const object : s_RoomObjects)
     {
         if (object->Owner == this)
             layers.insert((signed char)object->Layer);
     }
 
-    for (signed char const layer : layers)
+    for (const signed char layer : layers)
     {
         ForEachRoomObjectInLayer(this, (unsigned char)layer, [this](CRoomObject* object) {
             RoomBatcherTagObject(this, object);
@@ -1503,7 +1503,7 @@ void CRoomRuntime::Draw()
     }
     RoomBatcherEnd();
 
-    for (signed char const layer : layers)
+    for (const signed char layer : layers)
     {
         ForEachRoomObjectInLayer(this, (unsigned char)layer, [this](CRoomObject* object) {
             object->DrawTranslucent(m_Camera);
@@ -1530,7 +1530,7 @@ void CRoomRuntime::Draw()
 
     if (DALib::g_Alchemy->BeginDraw() >= 0)
     {
-        for (signed char const layer : layers)
+        for (const signed char layer : layers)
         {
             ForEachRoomObjectInLayer(this, (unsigned char)layer, [this](CRoomObject* object) {
                 object->DrawEffects(m_Camera);

@@ -49,7 +49,7 @@ public:
     void OnScaleFinished() override;
 
     // The position of the panel's button while the panel is open.
-    void SetPanelOrigin(int panelID, Vector const* origin);
+    void SetPanelOrigin(int panelID, const Vector* origin);
     CWinControl* GetPanelButton(int panelID) const;
     // Does nothing during an animation. Another open panel is closed first.
     void OpenPanel(CWinControl* button, int panelID);
@@ -98,8 +98,8 @@ private:
     // A root is lit while its button is open or closing.
     void UpdateRootHighlights();
 
-    CNNMainButton(CNNMainButton const&) = delete;
-    CNNMainButton& operator=(CNNMainButton const&) = delete;
+    CNNMainButton(const CNNMainButton&) = delete;
+    CNNMainButton& operator=(const CNNMainButton&) = delete;
 };
 
 // While set, the open panel stays when the HUD stops picking or NN_Exit opens.

@@ -24,10 +24,10 @@ public:
     void Commit() override;
 
     // Flies to point, at the speed of object. object must not be null.
-    void SetWatchAndPosition(IObjRW const* object, Vector const& point);
+    void SetWatchAndPosition(const IObjRW* object, const Vector& point);
 
     // Keeps distance metres away from object. object must not be null.
-    void SetWatchAndDistance(IObjRW const* object, float distance);
+    void SetWatchAndDistance(const IObjRW* object, float distance);
 
     void SetMatchCruise(unsigned char value) { m_MatchCruise = value; }
     void SetKeepThrottleOnCommit(unsigned char value) { m_KeepThrottleOnCommit = value; }
@@ -40,8 +40,8 @@ public:
     void SetMaxBearing(float angle) { m_MaxBearing = angle; }
 
 private:
-    Vector ComputeAimVector(IObjRW const* watched, float distance);
-    void UpdateNudgeMatch(IObjRW const* watched);
+    Vector ComputeAimVector(const IObjRW* watched, float distance);
+    void UpdateNudgeMatch(const IObjRW* watched);
 
     BaseWatcher m_Watcher;          // the ship to follow
     Vector m_Position;

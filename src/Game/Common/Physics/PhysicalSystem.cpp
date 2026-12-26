@@ -77,9 +77,9 @@ namespace
     DecompExtended::Registration s_PhysicsKeysRegistration(PHYSICS_KEYS, ApplyCollisionTolerance);
 
     // The fourth value of the start point holds the part id.
-    unsigned PhySys_PartIDOfEdge(IVP_Compact_Edge const* edge)
+    unsigned PhySys_PartIDOfEdge(const IVP_Compact_Edge* edge)
     {
-        IVP_U_Float_Point const* point = edge->GetStartPoint();
+        const IVP_U_Float_Point* point = edge->GetStartPoint();
         return BitCast<unsigned>(point->HesseVal);
     }
 } // namespace
@@ -127,7 +127,7 @@ void CPhysicalSystem::event_pre_collision(IVP_Event_Collision* event)
     if ((double)(event->d_time_since_last_collision) <= PhySys::g_MinTimeBetweenCollisions)
         return;
 
-    IVP_Contact_Situation const* const situation = event->contact_situation;
+    const IVP_Contact_Situation* const situation = event->contact_situation;
     CObject* const objectA = static_cast<CObject*>(situation->objects[0]->client_data);
     CObject* const objectB = static_cast<CObject*>(situation->objects[1]->client_data);
 
@@ -170,7 +170,7 @@ void CPhysicalSystem::event_pre_collision(IVP_Event_Collision* event)
 // Retail: 0x0628c770
 int32_t CPhysicalSystem::check_objects_for_collision_detection(IVP_Real_Object* a, IVP_Real_Object* b)
 {
-    int32_t const result = IVP_Collision_Filter_Coll_Group_Ident::check_objects_for_collision_detection(a, b);
+    const int32_t result = IVP_Collision_Filter_Coll_Group_Ident::check_objects_for_collision_detection(a, b);
     if (PhySys::g_CollisionFilter != nullptr && result == 1)
         return (int32_t)PhySys::g_CollisionFilter(a, b);
     return result;
@@ -203,7 +203,7 @@ namespace
         quat.y = bodyQuat.y;
         quat.z = bodyQuat.z;
 
-        Matrix const orientation = QuaternionToMatrix(quat);
+        const Matrix orientation = QuaternionToMatrix(quat);
 
         object->SetPosition(position);
         object->SetOrientation(orientation);
@@ -226,7 +226,7 @@ namespace
 // Retail: 0x0628c900
 void CPhysicalSystem::AddRef()
 {
-    int const previousRefCount = RefCount;
+    const int previousRefCount = RefCount;
     RefCount = previousRefCount + 1;
     if (previousRefCount != 0)
         return;
@@ -238,7 +238,7 @@ void CPhysicalSystem::AddRef()
     Environment = IVP_Environment_Manager::get_environment_manager()->create_environment(
         &parms, "digitalanvil", IVP_LICENSE_KEY);
 
-    float const psiTime = 1.0f / PhySys::g_PhysicalSimRate;
+    const float psiTime = 1.0f / PhySys::g_PhysicalSimRate;
     G_IVP_MindistSettings.max_spawned_mindist_count = PhySys::g_MaxSpawnedMindistCount;
     Environment->set_delta_PSI_time(psiTime);
 
@@ -333,9 +333,9 @@ void CPhysicalSystem::SimulateStep(float dt)
 // Finds the nearest object on the way of the beam that is not in the beam's collision group. The
 // beam moves to the hit point, and the hit becomes a collision.
 // Retail: 0x0628ccf0
-void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, float length)
+void CPhysicalSystem::GenerateCollisions(CBeam* beam, const Vector& direction, float length)
 {
-    Vector const& source = (beam->GetMoved() != 0) ? beam->GetStoredLastPos() : beam->GetPosition();
+    const Vector& source = (beam->GetMoved() != 0) ? beam->GetStoredLastPos() : beam->GetPosition();
     Vector start = source;
 
     // A longer ray, with half of the fudge in front of the start.
@@ -372,7 +372,7 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
 
     for (;;)
     {
-        IVP_Ray_Hit const* const hit = static_cast<IVP_Ray_Hit*>(solver.min_hash.find_min_elem());
+        const IVP_Ray_Hit* const hit = static_cast<IVP_Ray_Hit*>(solver.min_hash.find_min_elem());
         if (hit == nullptr)
             return;
         IVP_Real_Object* const hitObject = hit->hit_real_object;
@@ -436,9 +436,9 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
 
 namespace CmnPhySys
 {
-    void PhySys_OrientationToIvpQuat(Matrix const& orientation, IVP_U_Quat& out)
+    void PhySys_OrientationToIvpQuat(const Matrix& orientation, IVP_U_Quat& out)
     {
-        Quaternion const quat = MatrixToQuaternion(orientation);
+        const Quaternion quat = MatrixToQuaternion(orientation);
         out.x = quat.x;
         out.y = quat.y;
         out.z = quat.z;
@@ -468,7 +468,7 @@ void CPhysicalSystem::CreatePolygonBody(CObject* object,
 
 // The ball has no object.
 // Retail: 0x0628c860
-IVP_Ball* CPhysicalSystem::CreateBallBody(Vector const& position, Matrix const& orientation, float radius,
+IVP_Ball* CPhysicalSystem::CreateBallBody(const Vector& position, const Matrix& orientation, float radius,
                                          IVP_RealObjectConstructionTemplate* bodyTemplate)
 {
     IVP_U_Point ballPosition;
@@ -535,7 +535,7 @@ void __cdecl PhySys::Update(unsigned systemID, float dt)
 
 // The nearest hits come first. Hits without an object are left out.
 // Retail: 0x0628d1a0
-int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, PhySys::RayHit* hits, int maxHits)
+int CPhysicalSystem::FindRayCollisions(const Vector& from, const Vector& to, PhySys::RayHit* hits, int maxHits)
 {
     const float dx = (float)((double)to.x - from.x);
     const float dy = (float)((double)to.y - from.y);
@@ -583,7 +583,7 @@ int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, Phy
             normalOs.x = hit->hit_surface_direction_os.x;
             normalOs.y = hit->hit_surface_direction_os.y;
             normalOs.z = hit->hit_surface_direction_os.z;
-            Vector const normalWs = RotateVector(client->GetOrientation(), normalOs);
+            const Vector normalWs = RotateVector(client->GetOrientation(), normalOs);
             out->Normal.x = normalWs.x;
             out->Normal.y = normalWs.y;
             out->Normal.z = normalWs.z;
@@ -603,7 +603,7 @@ int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, Phy
 
 // Bodies without an object are left out.
 // Retail: 0x0628d450
-int CPhysicalSystem::FindSphereCollisions(Vector const& center, float radius, CObject** outObjects, int maxObjects)
+int CPhysicalSystem::FindSphereCollisions(const Vector& center, float radius, CObject** outObjects, int maxObjects)
 {
     FIVP_Sphere_Query_Record record;
     record.Center.x = center.x;

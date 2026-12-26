@@ -44,11 +44,11 @@ namespace
 class CBehaviorTypeDesc
 {
 public:
-    explicit CBehaviorTypeDesc(int typeID, char const* name)
+    explicit CBehaviorTypeDesc(int typeID, const char* name)
         : m_TypeID(typeID)
     {
         int length = (int)strlen(name);
-        int const MAX_NAME_LENGTH = (int)sizeof(m_Name) - 1;
+        const int MAX_NAME_LENGTH = (int)sizeof(m_Name) - 1;
         if (length > MAX_NAME_LENGTH)
             length = MAX_NAME_LENGTH;
         memcpy(m_Name, name, (size_t)length);
@@ -59,7 +59,7 @@ public:
 
     virtual int GetTypeID() const { return m_TypeID; }
     virtual CBehavior* CreateBehavior() = 0;
-    virtual char const* GetName() const { return m_Name; }
+    virtual const char* GetName() const { return m_Name; }
 
 protected:
     int m_TypeID;
@@ -73,7 +73,7 @@ template <class BehaviorClassType>
 class CBehaviorTypeDescImpl : public CBehaviorTypeDesc
 {
 public:
-    CBehaviorTypeDescImpl(int typeID, char const* name)
+    CBehaviorTypeDescImpl(int typeID, const char* name)
         : CBehaviorTypeDesc(typeID, name)
     {
     }
@@ -111,7 +111,7 @@ namespace
 } // namespace
 
 // Retail: 0x062d1680
-int __cdecl BehaviorTypes::GetBehaviorID(char const* name)
+int __cdecl BehaviorTypes::GetBehaviorID(const char* name)
 {
     for (int i = 0; i < s_BehaviorCount; ++i)
     {
@@ -122,13 +122,13 @@ int __cdecl BehaviorTypes::GetBehaviorID(char const* name)
 }
 
 // Retail: 0x062d1650
-char const* __cdecl BehaviorTypes::GetBehaviorName(int id)
+const char* __cdecl BehaviorTypes::GetBehaviorName(int id)
 {
     if (id == BEHAVIOR_NONE)
         return "BEHAVIOR_ID_NONE";
     if (id < 0 || id >= BEHAVIOR_REGISTRY_SIZE)
         return nullptr;
-    CBehaviorTypeDesc const* desc = s_BehaviorRegistry[id];
+    const CBehaviorTypeDesc* desc = s_BehaviorRegistry[id];
     if (desc == nullptr)
         return nullptr;
     return desc->GetName();

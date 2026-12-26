@@ -73,7 +73,7 @@ namespace
     // The same, shown at every log level.
     void AlwaysLogResourceString(ServerControl& control, UINT stringID)
     {
-        ServerLogLevel const savedLevel = control.LogLevel;
+        const ServerLogLevel savedLevel = control.LogLevel;
         control.SetLogLevel(LOG_LEVEL_TRACE1);
         LogResourceString(stringID);
         control.SetLogLevel(savedLevel);
@@ -315,7 +315,7 @@ namespace
             if (wrapper == NULL)
             {
                 _swprintf(versionText, L"%d", g_ServerVersion);
-                ServerControl const& control = g_App->GetServerControl();
+                const ServerControl& control = g_App->GetServerControl();
                 wrapper = new CGunWrapper("gundll.dll", control.AppGUID,
                     control.ListServerHost.c_str(), control.ListServerPort, versionText);
                 g_App->SetGunWrapper(wrapper);
@@ -414,19 +414,19 @@ namespace
     // Retail: 0x0040cb40
     DWORD WINAPI ServerThreadProc(LPVOID)
     {
-        HRESULT const result = CoInitialize(NULL);
+        const HRESULT result = CoInitialize(NULL);
         CFLServerDoc* const document = InitializeServerThread();
         long long lastTicks = Timing::ReadTicks();
         srand(timeGetTime());
         while (s_ServerRunning)
         {
-            long long const ticks = Timing::ReadTicks();
-            double const elapsed = Timing::Seconds(ticks - lastTicks);
+            const long long ticks = Timing::ReadTicks();
+            const double elapsed = Timing::Seconds(ticks - lastTicks);
             if ((double)SERVER_FRAME_PERIOD > elapsed)
                 SleepEx((DWORD)(long)(((double)SERVER_FRAME_PERIOD - elapsed) * 1000.0), FALSE);
 
             // The displayed load includes the wait for the permission to run, but not the sleep.
-            DWORD const frameStart = timeGetTime();
+            const DWORD frameStart = timeGetTime();
             WaitForServerRunPermission();
             lastTicks = ticks;
             Timing::Read();
@@ -439,7 +439,7 @@ namespace
 
             Timing::Read();
             GiveClientRunPermission();
-            DWORD const frameEnd = timeGetTime();
+            const DWORD frameEnd = timeGetTime();
             // Decomp-only.
             ServerPluginsSetFrameTime(frameEnd - frameStart);
             if (document == NULL)
@@ -493,7 +493,7 @@ namespace
 
     // Major and minor version in the upper bytes, the build in the lower 16 bits. A file without a
     // version counts as 1.0, build 11.
-    unsigned int GetProgramVersion(char const* modulePath)
+    unsigned int GetProgramVersion(const char* modulePath)
     {
         unsigned int major;
         unsigned int minor;
@@ -928,7 +928,7 @@ LPCTSTR CFLServerApp::GetServerTitle() const
 // Retail: 0x0040d420
 CView* CFLServerApp::SwitchView()
 {
-    CFrameWnd const* frame = static_cast<CFrameWnd*>(m_pMainWnd);
+    const CFrameWnd* frame = static_cast<CFrameWnd*>(m_pMainWnd);
     CView* oldView = frame->GetActiveView();
     CView* newView = m_MainView;
     if (oldView == m_MainView)

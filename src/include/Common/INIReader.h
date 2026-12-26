@@ -69,17 +69,17 @@ struct COMMON_API FileMap
     FileMap();
     ~FileMap();
 
-    FileMap(FileMap const&) = delete;
-    FileMap& operator=(FileMap const&) = delete;
+    FileMap(const FileMap&) = delete;
+    FileMap& operator=(const FileMap&) = delete;
 
-    bool Open(char const* path);  // retail: open
-    bool OpenMemory(void const* buffer, unsigned int bytes);  // retail: open_memory
+    bool Open(const char* path);  // retail: open
+    bool OpenMemory(const void* buffer, unsigned int bytes);  // retail: open_memory
     void Close();  // retail: close
     void Seek(unsigned int pos);  // retail: seek
     unsigned int Tell() const;  // retail: tell
     bool Eof() const;  // retail: eof
     unsigned int GetFileLength() const;  // retail: get_file_length
-    char const* GetFileName() const;  // retail: get_file_name
+    const char* GetFileName() const;  // retail: get_file_name
     // Moves the read position. bytes is reduced to what is left of the file.
     void* RequestPointer(unsigned int& bytes);  // retail: request_pointer
     unsigned int Read(void* dest, unsigned int bytes);  // retail: read
@@ -108,13 +108,13 @@ struct COMMON_API LineParser32
     LineParser32();
 
     void Clear();  // retail: clear
-    void Set(char const* text, unsigned int count);  // retail: set
+    void Set(const char* text, unsigned int count);  // retail: set
     bool Whitespace(char ch) const;  // retail: whitespace
     void SkipWhite();  // retail: skip_white
     char GetChar() const;  // retail: get_char
     bool SkipChar(char ch);  // retail: skip_char
     int FindChar(char ch) const;  // retail: find_char
-    unsigned int ReadString(char* dest, char const* terminators);  // retail: read_string
+    unsigned int ReadString(char* dest, const char* terminators);  // retail: read_string
     bool TerminateLine(char ch);  // retail: terminate_line
     unsigned int FetchString(char* dest, unsigned int endPos);  // retail: fetch_string
     unsigned int ReadTerminator(char* dest, char term);  // retail: read_terminator
@@ -148,7 +148,7 @@ struct COMMON_API TextFile32 : public FileMap
 // Reads sections, values and parameters of a text file or a BINI file.
 class INIReader  // retail: INI_Reader
 {
-    static unsigned int const NAME_CHARS = 0x400;
+    static const unsigned int NAME_CHARS = 0x400;
 
 public:
     // A saved read position. For a BINI file only Cursor and BiniReader are set.
@@ -181,8 +181,8 @@ public:
     COMMON_API INIReader();
     COMMON_API ~INIReader();
 
-    COMMON_API bool Open(char const* path, bool fatal);  // retail: open
-    COMMON_API bool OpenMemory(char const* buffer, unsigned int bytes);  // retail: open_memory
+    COMMON_API bool Open(const char* path, bool fatal);  // retail: open
+    COMMON_API bool OpenMemory(const char* buffer, unsigned int bytes);  // retail: open_memory
     COMMON_API void Close();  // retail: close
     COMMON_API void Reset();  // retail: reset
     COMMON_API void Seek(unsigned int pos);  // retail: seek
@@ -191,40 +191,40 @@ public:
 
     COMMON_API bool ReadHeader();  // retail: read_header
     COMMON_API bool ReadValue();  // retail: read_value
-    COMMON_API bool FindHeader(char const* name);  // retail: find_header
-    COMMON_API bool IsHeader(char const* name) const;  // retail: is_header
-    COMMON_API bool IsValue(char const* name) const;  // retail: is_value
+    COMMON_API bool FindHeader(const char* name);  // retail: find_header
+    COMMON_API bool IsHeader(const char* name) const;  // retail: is_header
+    COMMON_API bool IsValue(const char* name) const;  // retail: is_value
     COMMON_API bool IsEnd() const;  // retail: is_end
 
-    COMMON_API char const* GetHeaderPtr() const;  // retail: get_header_ptr
-    COMMON_API char const* GetNamePtr() const;  // retail: get_name_ptr
-    COMMON_API char const* GetFileName() const;  // retail: get_file_name
-    COMMON_API char const* GetName() const;  // retail: get_name
-    COMMON_API char const* GetLinePtr();  // retail: get_line_ptr
+    COMMON_API const char* GetHeaderPtr() const;  // retail: get_header_ptr
+    COMMON_API const char* GetNamePtr() const;  // retail: get_name_ptr
+    COMMON_API const char* GetFileName() const;  // retail: get_file_name
+    COMMON_API const char* GetName() const;  // retail: get_name
+    COMMON_API const char* GetLinePtr();  // retail: get_line_ptr
 
     COMMON_API unsigned int GetNumParameters() const;  // retail: get_num_parameters
     COMMON_API bool IsValueEmpty(unsigned int index) const;  // retail: is_value_empty
     COMMON_API bool GetValueBool(unsigned int index) const;  // retail: get_value_bool
     COMMON_API int GetValueInt(unsigned int index) const;  // retail: get_value_int
     COMMON_API double GetValueFloat(unsigned int index);  // retail: get_value_float
-    COMMON_API char const* GetValueString(unsigned int index);  // retail: get_value_string
+    COMMON_API const char* GetValueString(unsigned int index);  // retail: get_value_string
     // All parameters as one text, separated by ", " in a BINI file.
-    COMMON_API char const* GetValueString();  // retail: get_value_string
-    COMMON_API wchar_t const* GetValueWstring();  // retail: get_value_wstring
-    COMMON_API char const* GetValuePtr();  // retail: get_value_ptr
-    COMMON_API char const* GetIndexedValue(unsigned int index);  // retail: get_indexed_value
+    COMMON_API const char* GetValueString();  // retail: get_value_string
+    COMMON_API const wchar_t* GetValueWstring();  // retail: get_value_wstring
+    COMMON_API const char* GetValuePtr();  // retail: get_value_ptr
+    COMMON_API const char* GetIndexedValue(unsigned int index);  // retail: get_indexed_value
     COMMON_API bool GetBool(unsigned int index) const;  // retail: get_bool
     COMMON_API double ValueNum(unsigned int index);  // retail: value_num
     // Three values in a row, starting with the one at first.
     COMMON_API Vector GetVector(unsigned int first = 0);  // retail: get_vector
 
     COMMON_API void GetState(State& out) const;  // retail: get_state
-    COMMON_API void SetState(State const& in);  // retail: set_state
-    COMMON_API bool IsNumber(char const* candidate) const;  // retail: is_number
+    COMMON_API void SetState(const State& in);  // retail: set_state
+    COMMON_API bool IsNumber(const char* candidate) const;  // retail: is_number
 
 private:
     // The size of the buffer for all parameters of a BINI value. Longer texts are cut.
-    static unsigned int const JOIN_CHARS = 0x1000;
+    static const unsigned int JOIN_CHARS = 0x1000;
 
     // A BINI file with the current section, value and parameters.
     struct BiniFile : public FileMap
@@ -232,21 +232,21 @@ private:
         BiniFile();
 
         bool Init();
-        char const* FormatParam(unsigned int index);
+        const char* FormatParam(unsigned int index);
         void ReportMissingParam(unsigned int index) const;
-        BiniParam const* ParamAt(unsigned int index) const;
-        char const* String(unsigned int offset) const;
-        char const* JoinParams();                           // separated by ", "
+        const BiniParam* ParamAt(unsigned int index) const;
+        const char* String(unsigned int offset) const;
+        const char* JoinParams();                           // separated by ", "
 
         friend class INIReader;
 
     private:
-        BINI_Header const* m_FileHeader;
-        char const* m_StringBase;
-        BINI_Block const* m_Block;
+        const BINI_Header* m_FileHeader;
+        const char* m_StringBase;
+        const BINI_Block* m_Block;
         short m_ValueIndex;
-        BINI_Value const* m_Value;
-        BiniParam const* m_Params;       // m_Value->ParamCount entries
+        const BINI_Value* m_Value;
+        const BiniParam* m_Params;       // m_Value->ParamCount entries
         char m_Joined[JOIN_CHARS];
     };
 

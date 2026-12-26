@@ -133,18 +133,18 @@ public:
     ~CRandomMissionLoader() override;
 
     // Returns an RmCreateResult. outMission gets no reference of its own.
-    virtual int CreateMission(RmMissionRequest const* request,
+    virtual int CreateMission(const RmMissionRequest* request,
                               CRandomMissionData** outMission);
     // Reads [RandomMission] of a saved game.
     virtual bool Load(INIReader* reader, CRandomMissionData** outMission,
                       unsigned int playerID);
     // Does nothing. The offers call it before they release the loader.
     virtual void ReleaseMission(CRandomMissionData* mission);
-    virtual void GetOfferDescription(CRandomMissionData const* mission,
+    virtual void GetOfferDescription(const CRandomMissionData* mission,
                                      MissionVendorOfferDescription* outDescription);
     // False, with a reason, when the way to the mission's system is blocked. Tests m_Mission,
     // not the argument.
-    virtual bool CanAccept(CRandomMissionData const* mission, FmtStr* outReason, int* outCode);
+    virtual bool CanAccept(const CRandomMissionData* mission, FmtStr* outReason, int* outCode);
 
 private:
     // Builds the offer from the seed. Returns RM_CREATE_OK or RM_CREATE_NO_OFFER.
@@ -153,20 +153,20 @@ private:
     bool IsRouteBlocked(unsigned int fromSystem, unsigned int toSystem, unsigned int playerID) const;
     // 0 when there is none.
     unsigned int PickObjectiveZone(unsigned int playerID, CSystemInfo* system,
-                                   Vector const& position, float range);
+                                   const Vector& position, float range);
     // Zones near the position, along the trade lanes and behind the jumps.
     void CollectZonesInRange(unsigned int playerID, CSystemInfo* system,
-                             Vector const& position, float range,
+                             const Vector& position, float range,
                              std::vector<unsigned int>* outZones);
     void CollectZonesAlongTradeLanes(unsigned int playerID, CSystemInfo* system,
-                                     Vector const& position, float range,
+                                     const Vector& position, float range,
                                      std::vector<unsigned int>* outZones);
-    void CollectZonesThroughJumps(unsigned int playerID, CSystemInfo const* system,
-                                  Vector const& position, float range,
+    void CollectZonesThroughJumps(unsigned int playerID, const CSystemInfo* system,
+                                  const Vector& position, float range,
                                   std::vector<unsigned int>* outZones);
     // A random faction of the system that is hostile to offerGroup, or NO_AFFILIATION.
-    unsigned int PickEnemyGroup(CSystemInfo const* system, Vector const& position, int offerGroup);
+    unsigned int PickEnemyGroup(const CSystemInfo* system, const Vector& position, int offerGroup);
 };
 
 // missionType is not used. Always true; *outLoader is null when there is no memory.
-bool __cdecl CreateRandomMissionLoader(char const* missionType, CRandomMissionLoader** outLoader);
+bool __cdecl CreateRandomMissionLoader(const char* missionType, CRandomMissionLoader** outLoader);

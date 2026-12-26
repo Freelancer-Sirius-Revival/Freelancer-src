@@ -69,7 +69,7 @@ struct HardpointRecord
     std::string Name; // in lower case
     HardpointInfo Data;
 
-    HardpointRecord(unsigned long crc, char const* name);
+    HardpointRecord(unsigned long crc, const char* name);
 };
 
 // The key is the archetype id.
@@ -84,16 +84,16 @@ struct CInstanceTransform : IEngineInstance
     void DACOM_API InitializeInstance(long inst) override;
     void DACOM_API CreateInstance(long inst) override;
     void DACOM_API DestroyInstance(long inst) override;
-    void DACOM_API SetPosition(long inst, Vector const& pos) override;
-    Vector const& DACOM_API GetPosition(long inst) const override;
-    void DACOM_API SetOrientation(long inst, Matrix const& orient) override;
-    Matrix const& DACOM_API GetOrientation(long inst) const override;
-    void DACOM_API SetTransform(long inst, Transform const& newXform) override;
-    Transform const& DACOM_API GetTransform(long inst) const override;
+    void DACOM_API SetPosition(long inst, const Vector& pos) override;
+    const Vector& DACOM_API GetPosition(long inst) const override;
+    void DACOM_API SetOrientation(long inst, const Matrix& orient) override;
+    const Matrix& DACOM_API GetOrientation(long inst) const override;
+    void DACOM_API SetTransform(long inst, const Transform& newXform) override;
+    const Transform& DACOM_API GetTransform(long inst) const override;
     void DACOM_API GetCenteredRadius(long inst, float* outRadius,
                                        Vector* outCenter) const override;
     void DACOM_API SetCenteredRadius(long inst, float newRadius,
-                                       Vector const& newCenter) override;
+                                       const Vector& newCenter) override;
     void DACOM_API SetInstanceFlags(long inst, unsigned long flags) override;
     unsigned long DACOM_API GetInstanceFlags(long inst) const override;
     bool DACOM_API JointChanged(long inst) override;
@@ -185,12 +185,12 @@ extern EngBaseFreeList g_ArchetypeHandlePool;
 extern Transform g_IdentityTransform;
 
 // The block of a destroyed instance can be in use again, which these tests do not notice.
-inline bool IsValidInstance(EngineInstance const* instance)
+inline bool IsValidInstance(const EngineInstance* instance)
 {
     return instance != INVALID_INSTANCE && instance != nullptr;
 }
 
-inline bool IsValidArchetype(ArchetypeHandle const* handle)
+inline bool IsValidArchetype(const ArchetypeHandle* handle)
 {
     return handle != INVALID_ARCHETYPE && handle != nullptr;
 }
@@ -243,13 +243,13 @@ public:
     Genresult DACOM_API SetFilesystem(IDAComponent* newPath) override;
     Genresult DACOM_API GetSearchPath(IDAComponent** out) const override;
     Genresult DACOM_API CreateFileSystem(const char* path, IFileSystem** out, IComponentFactory* factory) override;
-    ArchetypeIndex DACOM_API CreateCompoundArchetype(NameKey const* name) override;
-    ArchetypeIndex DACOM_API CreateArchetypeHandle(NameKey const* name, IFileSystem* fileSystem) override;
-    ArchetypeIndex DACOM_API DuplicateArchetype(ArchetypeIndex archIn, NameKey const* name) override;
+    ArchetypeIndex DACOM_API CreateCompoundArchetype(const NameKey* name) override;
+    ArchetypeIndex DACOM_API CreateArchetypeHandle(const NameKey* name, IFileSystem* fileSystem) override;
+    ArchetypeIndex DACOM_API DuplicateArchetype(ArchetypeIndex archIn, const NameKey* name) override;
     unsigned long DACOM_API AddRefHandle(ArchetypeIndex handle) override;
     unsigned long DACOM_API ReleaseHandle(ArchetypeIndex handle) override;
     NameKey* DACOM_API GetArchetypeName(NameKey* out, ArchetypeIndex handle) override;
-    ArchetypeIndex DACOM_API FindArchetype(NameKey const* name) override;
+    ArchetypeIndex DACOM_API FindArchetype(const NameKey* name) override;
     Genresult DACOM_API QueryEngineComponent(ArchetypeIndex archetype, const char* iid,
                                              void** out) override;
     bool DACOM_API IsCompoundArchetype(ArchetypeIndex handle) const override;
@@ -258,7 +258,7 @@ public:
     Genresult DACOM_API EnumerateArchetypeChildren(
         ArchetypeIndex handle, int(__cdecl* callback)(ArchetypeIndex, ArchetypeIndex, int, void*),
         void* context) override;
-    InstanceIndex DACOM_API CreateInstanceFromName(NameKey const* name, IFileSystem* fileSystem,
+    InstanceIndex DACOM_API CreateInstanceFromName(const NameKey* name, IFileSystem* fileSystem,
                                              IEngineInstance* transform) override;
     InstanceIndex DACOM_API CreateInstance(ArchetypeIndex handle, IEngineInstance* transform) override;
     Genresult DACOM_API DestroyInstance(InstanceIndex instance) override;
@@ -299,7 +299,7 @@ public:
                                                InstanceIndex cursor) const override;
     InstanceIndex DACOM_API GetInstanceRoot(InstanceIndex instance) override;
     const char* DACOM_API FindArchetypeChild(ArchetypeIndex handle, ArchetypeIndex childHandle) const override;
-    ArchetypeHandle* LookupArchetype(NameKey const* name);
+    ArchetypeHandle* LookupArchetype(const NameKey* name);
     void DestroyInstanceBody(EngineInstance* instance);
     Genresult LinkCmpndPartHandle(const char* name, IFileSystem* cmpndFs, unsigned long findHandle,
                                   IFileSystem* parentFs, ArchetypeChild* child);
@@ -307,14 +307,14 @@ public:
     EngineInstance* CreateInstanceTree(ArchetypeHandle* handle, IEngineInstance* callbacks);
 
 private:
-    void ReportMissingPart(ArchetypeHandle const* handle, const char* role, const char* part, int line);
-    void UpdateInstanceTree(EngineInstance const* instance, unsigned long flags, float deltaSeconds);
+    void ReportMissingPart(const ArchetypeHandle* handle, const char* role, const char* part, int line);
+    void UpdateInstanceTree(const EngineInstance* instance, unsigned long flags, float deltaSeconds);
 
     void ReplaceSearchPath(IDAComponent* newPath);
-    void FanoutCreateArchetype(ArchetypeHandle const* handle, IFileSystem* fileSystem);
-    void FanoutDuplicateArchetype(ArchetypeHandle const* newHandle, ArchetypeHandle const* oldHandle);
-    void FanoutUpdateInstance(EngineInstance const* instance, float deltaSeconds);
+    void FanoutCreateArchetype(const ArchetypeHandle* handle, IFileSystem* fileSystem);
+    void FanoutDuplicateArchetype(const ArchetypeHandle* newHandle, const ArchetypeHandle* oldHandle);
+    void FanoutUpdateInstance(const EngineInstance* instance, float deltaSeconds);
     EngineInstance* CreateLeafInstance(ArchetypeHandle* handle, IEngineInstance* callbacks);
     void InsertRootInstance(EngineInstance* instance);
-    void EraseRootInstance(EngineInstance const* instance);
+    void EraseRootInstance(const EngineInstance* instance);
 };

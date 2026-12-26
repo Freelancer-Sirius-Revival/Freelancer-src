@@ -24,9 +24,9 @@ struct IFLAppearance : IDAComponent
     virtual Genresult DACOM_API GetOverrideMaterial(unsigned long index, void** out) const = 0;
     virtual Genresult DACOM_API DrawBackdrop(ICamera* camera, InstanceIndex extra) = 0;
     virtual Genresult DACOM_API DrawStarsphere(ICamera* camera, InstanceIndex extra) = 0;
-    virtual Genresult DACOM_API DrawFadingShadows(ICamera* camera, void const* instances,
-                                                  void const* instanceCount, void* unused) = 0;
-    virtual Genresult DACOM_API DrawFixedShadows(ICamera* camera, void const* instances, void const* instanceCount,
+    virtual Genresult DACOM_API DrawFadingShadows(ICamera* camera, const void* instances,
+                                                  const void* instanceCount, void* unused) = 0;
+    virtual Genresult DACOM_API DrawFixedShadows(ICamera* camera, const void* instances, const void* instanceCount,
                                                  void* unused) = 0;
     // outCount receives submissions, indices and vertices. It is unchanged when the override
     // material is missing.

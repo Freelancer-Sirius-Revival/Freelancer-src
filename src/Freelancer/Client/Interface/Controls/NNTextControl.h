@@ -18,12 +18,12 @@ public:
     CNNTextControl();
     ~CNNTextControl() override;
 
-    void Init(char const* styleName, Vector const* position, char const* hardpoint,
+    void Init(const char* styleName, const Vector* position, const char* hardpoint,
               float width, float height, unsigned ids, int justification,
               int textToolTipIDs, bool topLeftAnchor);
 
     // format is a printf format for the numbers of the text (FontString::SetNumberText).
-    void SetNumberText(char const* format);
+    void SetNumberText(const char* format);
 
     void SetFont(IFont* font);
 
@@ -31,10 +31,10 @@ public:
     void SetCachedDraw(bool cached, bool invalidate);
 
     // An unknown style changes nothing.
-    void SetFontByName(char const* styleName);
+    void SetFontByName(const char* styleName);
     void SetWidth(float newWidth);
 
-    void SetPosition(Vector const* newPosition) override;
+    void SetPosition(const Vector* newPosition) override;
 
     // Reads font, offset, hardpoint, width, height, font_scale (ignored), stringID, justification
     // and tooltip from the INIReader in data.
@@ -42,13 +42,13 @@ public:
 
     // Only for a text with a tool tip or a clickable one. A hit shows the tool tip and sends
     // WIN_NOTIFY_TEXT_HOVER to the parent.
-    bool HitTest(Vector const* ray) override;
+    bool HitTest(const Vector* ray) override;
 
     // Only for a clickable text: sends WIN_NOTIFY_CLICK or WIN_NOTIFY_DOUBLE_CLICK to the parent.
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
 
     // Does not turn the children, unlike CWinControl.
-    void SetOrientation(Matrix const* newOrientation) override;
+    void SetOrientation(const Matrix* newOrientation) override;
 
     // Shows the whole text when it still appears letter by letter.
     void UpdateInactive() override;
@@ -72,12 +72,12 @@ public:
 
     FontString* GetFontString() const { return m_FontString; }
     void SetFontString(FontString* value) { m_FontString = value; }
-    void SetTextColour(ColorRGBA8 const& colour) { m_TextColour = colour; }
+    void SetTextColour(const ColorRGBA8& colour) { m_TextColour = colour; }
     bool IsTypewriter() const { return m_Typewriter; }
     void SetHoverPulse(bool value) { m_HoverPulse = value; }
     // Colours of the two phases of a blinking text.
-    void SetBlinkColourOn(ColorRGBA8 const& colour) { m_BlinkColourOn = colour; }
-    void SetBlinkColourOff(ColorRGBA8 const& colour) { m_BlinkColourOff = colour; }
+    void SetBlinkColourOn(const ColorRGBA8& colour) { m_BlinkColourOn = colour; }
+    void SetBlinkColourOff(const ColorRGBA8& colour) { m_BlinkColourOff = colour; }
 
     // Limit of the word wrap; at most 0x400 lines.
     void SetMaxLines(int value) { m_FontString->SetMaxLines(value); }
@@ -85,7 +85,7 @@ public:
 protected:
     // Unlike TEXT_PROP_SET_TEXT, leaves the text of the typewriter and the cursor flag of an edit
     // control.
-    void StoreText(wchar_t const* text);
+    void StoreText(const wchar_t* text);
 
 private:
     // "IDS?" for a missing string, an empty text for 0.
@@ -150,7 +150,7 @@ public:
     // Does nothing while the control is not editable.
     void Update() override;
     // Enter, Backspace and characters.
-    bool KeyEvent(unsigned key, unsigned char const* modifiers) override;
+    bool KeyEvent(unsigned key, const unsigned char* modifiers) override;
     intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
     void RemoveCursor();
@@ -165,8 +165,8 @@ private:
 private:
     void EraseLastCharacter();
     // text can be null for an empty text.
-    void ReportText(wchar_t const* text);
+    void ReportText(const wchar_t* text);
 
-    CNNEditControl(CNNEditControl const&) = delete;
-    CNNEditControl& operator=(CNNEditControl const&) = delete;
+    CNNEditControl(const CNNEditControl&) = delete;
+    CNNEditControl& operator=(const CNNEditControl&) = delete;
 };

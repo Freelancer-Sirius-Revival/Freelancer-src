@@ -21,25 +21,25 @@ namespace Archetype
 
     struct CliMaterialPathPair
     {
-        char const* Path;
+        const char* Path;
         unsigned TextureSizeLimit;  // in pixels, or DEFAULT_TEXTURE_SIZE_LIMIT
     };
 
     // Load the file or take another reference. Null when it contains nothing usable.
     // textureSizeLimit only applies with high detail textures off.
-    CliMaterialEntry* ResolveMaterialEntry(char const* path, bool forceApply, unsigned textureSizeLimit);
+    CliMaterialEntry* ResolveMaterialEntry(const char* path, bool forceApply, unsigned textureSizeLimit);
 
     // The same with a file system that is already open; path is only the name.
-    CliMaterialEntry* ResolveMaterialEntryFromFs(IFileSystem* filesys, char const* path,
+    CliMaterialEntry* ResolveMaterialEntryFromFs(IFileSystem* filesys, const char* path,
                                                   bool forceApply, unsigned textureSizeLimit);
 
     // Load up to maximum files. Returns how many entries were written; an entry is null when its
     // file could not be loaded.
-    int ResolveMaterialEntryList(std::vector<CliMaterialPathPair> const* paths,
+    int ResolveMaterialEntryList(const std::vector<CliMaterialPathPair>* paths,
                                  CliMaterialEntry** out, int maximum);
 
     // Find the textures of the materials again. -1 for a null entry, otherwise 0.
-    int ForceRealizeMaterialEntry(CliMaterialEntry const* entry);
+    int ForceRealizeMaterialEntry(const CliMaterialEntry* entry);
 
     // Release a reference and set the slot to null; the last reference unloads the file.
     int ReleaseMaterialEntrySlot(CliMaterialEntry** slot);

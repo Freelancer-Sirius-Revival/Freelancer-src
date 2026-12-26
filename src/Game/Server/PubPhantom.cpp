@@ -78,7 +78,7 @@ void CServerPhantom::Deleted(CObject* obj)
 std::list<CServerPhantom*> s_Phantoms;
 bool s_PhantomPumpBusy = false;
 
-std::list<CServerPhantom*>::iterator FindPhantom(void const* handle)
+std::list<CServerPhantom*>::iterator FindPhantom(const void* handle)
 {
     std::list<CServerPhantom*>::iterator it = s_Phantoms.begin();
     while (it != s_Phantoms.end() && *it != handle)
@@ -103,7 +103,7 @@ void DispatchPhantomEvents(CServerPhantom* phantom, std::list<unsigned int>& obj
 
 // The shape is the size of a box or the radius of a sphere.
 template <typename Shape>
-void* AddPhantom(unsigned int systemID, Shape const& shape, Vector const& pos, Matrix const& orient,
+void* AddPhantom(unsigned int systemID, const Shape& shape, const Vector& pos, const Matrix& orient,
                  unsigned int typeMask)
 {
     CServerPhantom* const phantom = new CServerPhantom();
@@ -203,7 +203,7 @@ SERVER_API int __cdecl SetActive(void* handle, bool active)
 SERVER_API int __cdecl Attach(const unsigned int& objID, void* handle)
 {
     if (s_PhantomPumpBusy) return PUB_RESULT_BUSY;
-    CSrvGameObject const* const obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
     std::list<CServerPhantom*>::iterator it = FindPhantom(handle);
     if (it == s_Phantoms.end()) return -3;

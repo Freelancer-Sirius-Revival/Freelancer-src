@@ -439,7 +439,7 @@ namespace AlchemyImpl
 
     // *out receives no reference.
     // Retail: 0x06202180
-    Genresult DACOM_API CAlchemy::FindNode(IDAComponent** out, void const* searchKey, IDAComponent* startNode)
+    Genresult DACOM_API CAlchemy::FindNode(IDAComponent** out, const void* searchKey, IDAComponent* startNode)
     {
         IDAComponent** outPtr = out;
         IDAComponent* start = startNode;
@@ -523,7 +523,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    Genresult DACOM_API CAlchemy::EnqueueAppearance(void const* listIndexRaw, IDAComponent* appearanceRaw)
+    Genresult DACOM_API CAlchemy::EnqueueAppearance(const void* listIndexRaw, IDAComponent* appearanceRaw)
     {
         const unsigned long listIndex =
             (unsigned long)reinterpret_cast<unsigned int>(listIndexRaw);

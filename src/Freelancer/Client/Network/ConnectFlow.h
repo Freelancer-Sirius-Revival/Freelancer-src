@@ -10,9 +10,9 @@
 //   LoginToServer     CLoginMgr::Login (single player retries with account creation), error
 //                     dialog on failure
 //   ConnectAndLogin   both
-bool ConnectToServer(char const* iniPath);
+bool ConnectToServer(const char* iniPath);
 bool LoginToServer();
-bool ConnectAndLogin(char const* iniPath);
+bool ConnectAndLogin(const char* iniPath);
 
 // The player list reset before a connect and when the connection is torn down.
 void PreConnectReset();

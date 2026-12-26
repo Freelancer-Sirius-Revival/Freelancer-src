@@ -47,13 +47,13 @@ wchar_t g_NNLoadSaveText[0x100];
 
 namespace
 {
-    char const BLACK_PLANE_MESH[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
-    char const FRAME_MESH[] = "Interface\\LoadSave\\LS_background.cmp";
-    char const BUTTON_MESH[] = "Interface\\LoadSave\\FRONT_button.cmp";
-    char const INFO_FRAME_MESH[] = "Interface\\LoadSave\\FRONT_infowindow.cmp";
-    char const DESCRIP_BUTTON_MESH[] = "Interface\\LoadSave\\LS_bottomframe.3db";
-    char const CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
-    wchar_t const EMPTY_TEXT[] = L"";
+    const char BLACK_PLANE_MESH[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
+    const char FRAME_MESH[] = "Interface\\LoadSave\\LS_background.cmp";
+    const char BUTTON_MESH[] = "Interface\\LoadSave\\FRONT_button.cmp";
+    const char INFO_FRAME_MESH[] = "Interface\\LoadSave\\FRONT_infowindow.cmp";
+    const char DESCRIP_BUTTON_MESH[] = "Interface\\LoadSave\\LS_bottomframe.3db";
+    const char CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
+    const wchar_t EMPTY_TEXT[] = L"";
 
     // In front of the black plane.
     constexpr float CONTROL_DEPTH = -1.05f;
@@ -68,36 +68,36 @@ namespace
     constexpr int SAVE_NAME_MAX_CHARS = 30;
     constexpr long MAX_GENERATED_SAVE_NUMBER = 1000000000;
 
-    void CreateBackground(CNNLoadSave* window, char const* name, char const* mesh,
-                          Vector const& position)
+    void CreateBackground(CNNLoadSave* window, const char* name, const char* mesh,
+                          const Vector& position)
     {
-        Vector const zero = {0.0f, 0.0f, 0.0f};
+        const Vector zero = {0.0f, 0.0f, 0.0f};
         window->CreateStaticControl(
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
             name, mesh, &position, nullptr, &zero, &zero);
     }
 
-    CNNButtonControl* CreatePageButton(CNNLoadSave* window, char const* name, float y,
+    CNNButtonControl* CreatePageButton(CNNLoadSave* window, const char* name, float y,
                                        int toolTipIDs)
     {
-        Vector const position = {BUTTON_X, y, CONTROL_DEPTH};
-        Vector const half = {BUTTON_HALF_WIDTH, 0.021f, 0.0f};
+        const Vector position = {BUTTON_X, y, CONTROL_DEPTH};
+        const Vector half = {BUTTON_HALF_WIDTH, 0.021f, 0.0f};
         return window->CreateButtonControl(BUTTON_FLAG_NO_COLOR_CHANGE, name, BUTTON_MESH, nullptr,
                                            nullptr, nullptr, &position, nullptr, &half, toolTipIDs,
                                            NO_TOOL_TIP, NO_COMMAND);
     }
 
-    CNNTextControl* CreatePageButtonText(CNNLoadSave* window, char const* name, float y)
+    CNNTextControl* CreatePageButtonText(CNNLoadSave* window, const char* name, float y)
     {
-        Vector const position = {BUTTON_X, y, CONTROL_DEPTH};
+        const Vector position = {BUTTON_X, y, CONTROL_DEPTH};
         return window->CreateTextControl(name, "ButtonText", &position, nullptr, 0.27f, 0.03f,
                                          NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                          TEXT_ANCHOR_CENTER);
     }
 
-    CNNTextControl* CreateInfoText(CNNLoadSave* window, char const* name, float y)
+    CNNTextControl* CreateInfoText(CNNLoadSave* window, const char* name, float y)
     {
-        Vector const position = {-0.32f, y, CONTROL_DEPTH};
+        const Vector position = {-0.32f, y, CONTROL_DEPTH};
         return window->CreateTextControl(name, "Normal", &position, nullptr, 0.25f, 0.02f, NO_TEXT,
                                          FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
@@ -148,12 +148,12 @@ CNNLoadSave::~CNNLoadSave()
 // Retail: 0x00485be0
 bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 {
-    m_Mode = *static_cast<NNLoadSaveMode const*>(data);
+    m_Mode = *static_cast<const NNLoadSaveMode*>(data);
 
     CreateBackground(this, "LoadSave_BlackPlane", BLACK_PLANE_MESH, {0.0f, 0.0f, -1.0f});
     CreateBackground(this, "LoadSave_Frame", FRAME_MESH, {0.14f, 0.0f, CONTROL_DEPTH});
 
-    Vector const titlePosition = {0.145f, 0.25f, CONTROL_DEPTH};
+    const Vector titlePosition = {0.145f, 0.25f, CONTROL_DEPTH};
     m_Title = CreateTextControl("LoadSave_Title", "PageHeader", &titlePosition, nullptr, 0.27f,
                                 0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     m_Title->SetTextIDs(IDS_LOAD_SAVE_TITLE);
@@ -165,8 +165,8 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
         CreateDescriptionEdit();
     CreateListScroll();
 
-    Vector const closePosition = {0.41500002f, 0.26f, CONTROL_DEPTH};
-    Vector const closeHalf = {0.02f, 0.02f, 0.0f};
+    const Vector closePosition = {0.41500002f, 0.26f, CONTROL_DEPTH};
+    const Vector closeHalf = {0.02f, 0.02f, 0.0f};
     m_CloseButton = CreateButtonControl(BUTTON_FLAG_ACTION, "LoadSave_Close", CLOSE_MESH, nullptr,
                                         nullptr, nullptr, &closePosition, nullptr, &closeHalf,
                                         IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
@@ -186,7 +186,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 void CNNLoadSave::CreatePageButtons()
 {
     // Save and Load share a place.
-    float const buttonY = 0.27f;
+    const float buttonY = 0.27f;
     m_Buttons[BUTTON_SAVE] = CreatePageButton(this, "LoadSave_SaveGame", buttonY,
                                               IDS_TIP_SAVE_GAME_TYPED_DESCRIPTION);
     m_Buttons[BUTTON_LOAD] = CreatePageButton(this, "LoadSave_LoadGame", buttonY,
@@ -225,7 +225,7 @@ void CNNLoadSave::CreateSaveInfo()
 {
     CreateBackground(this, "LoadSave_InfoFrame", INFO_FRAME_MESH, {BUTTON_X, -0.2f, CONTROL_DEPTH});
 
-    float const infoY = -0.125f;
+    const float infoY = -0.125f;
     m_InfoTitles[INFO_LOCATION] = CreateInfoText(this, "LoadSave_InfoLocationTitle", infoY);
     m_InfoValues[INFO_LOCATION] = CreateInfoText(this, "LoadSave_InfoLocationData", infoY - 0.02f);
     m_InfoTitles[INFO_CREDITS] = CreateInfoText(this, "LoadSave_InfoCreditsTitle", infoY - 0.0425f);
@@ -245,10 +245,10 @@ void CNNLoadSave::CreateSaveInfo()
 
 void CNNLoadSave::CreateLists()
 {
-    bool const saving = m_Mode == NN_LOAD_SAVE_MODE_SAVE;
+    const bool saving = m_Mode == NN_LOAD_SAVE_MODE_SAVE;
     m_VisibleRows = saving ? SAVE_MODE_VISIBLE_ROWS : LOAD_MODE_VISIBLE_ROWS;
-    float const listHeight = LIST_ROW_HEIGHT * (float)m_VisibleRows;
-    float const listY = saving ? 0.11f : 0.21f;
+    const float listHeight = LIST_ROW_HEIGHT * (float)m_VisibleRows;
+    const float listY = saving ? 0.11f : 0.21f;
 
     m_NameList.Create(this, nullptr);
     m_NameList.Height = listHeight;
@@ -273,23 +273,23 @@ void CNNLoadSave::CreateLists()
 
 void CNNLoadSave::CreateDescriptionEdit()
 {
-    float const descripX = 0.125f;
-    float const descripY = 0.158f;
-    Vector const editPosition = {descripX - 0.26f, descripY + 0.015f, CONTROL_DEPTH};
+    const float descripX = 0.125f;
+    const float descripY = 0.158f;
+    const Vector editPosition = {descripX - 0.26f, descripY + 0.015f, CONTROL_DEPTH};
     m_DescripEdit = CreateUITextEdit("LoadSave_Edit2", &editPosition, 0.52f, 0.03f,
                                      const_cast<wchar_t*>(EMPTY_TEXT));
     m_DescripEdit->SetMaxLength(SAVE_NAME_MAX_CHARS);
     m_DescripEdit->Activate();
 
-    Vector const buttonPosition = {descripX, descripY, CONTROL_DEPTH};
-    Vector const buttonHalf = {0.27f, 0.029f, 0.0f};
+    const Vector buttonPosition = {descripX, descripY, CONTROL_DEPTH};
+    const Vector buttonHalf = {0.27f, 0.029f, 0.0f};
     m_DescripButton = CreateButtonControl(
         BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_DescripButton", DESCRIP_BUTTON_MESH, nullptr,
         nullptr, nullptr, &buttonPosition, nullptr, &buttonHalf,
         IDS_TIP_SPECIFIES_DESCRIPTION_SAVEGAME, NO_TOOL_TIP, NO_COMMAND);
     m_DescripButton->SetNoMeshRender(true);
 
-    Vector const textPosition = {-0.009f, 0.204f, CONTROL_DEPTH};
+    const Vector textPosition = {-0.009f, 0.204f, CONTROL_DEPTH};
     m_DescripText = CreateTextControl("LoadSave_DescripText", "ListText", &textPosition, nullptr,
                                       0.27f, 0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                       TEXT_ANCHOR_CENTER);
@@ -298,9 +298,9 @@ void CNNLoadSave::CreateDescriptionEdit()
 
 void CNNLoadSave::CreateListScroll()
 {
-    bool const saving = m_Mode == NN_LOAD_SAVE_MODE_SAVE;
-    Vector const position = {0.40600002f, saving ? 0.107f : 0.21f, CONTROL_DEPTH};
-    float const height = saving ? 0.37f : 0.465f;
+    const bool saving = m_Mode == NN_LOAD_SAVE_MODE_SAVE;
+    const Vector position = {0.40600002f, saving ? 0.107f : 0.21f, CONTROL_DEPTH};
+    const float height = saving ? 0.37f : 0.465f;
     m_Scroll = CreateUIScroll("LoadSave_Scroll", &position, 0.02f, height, 0, 100, m_VisibleRows,
                               WIN_VERTICAL);
 }
@@ -373,7 +373,7 @@ void CNNLoadSave::ClearListsAndSelection()
     SelectSave(-1);
 }
 
-CWinControl* CNNLoadSave::ButtonTextFor(CWinControl const* button) const
+CWinControl* CNNLoadSave::ButtonTextFor(const CWinControl* button) const
 {
     for (int index = 0; index < BUTTON_COUNT; ++index)
     {
@@ -418,7 +418,7 @@ bool CNNLoadSave::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
     case WIN_MSG_DOUBLE_CLICK:
         if (m_Mode == NN_LOAD_SAVE_MODE_LOAD || m_Mode == NN_LOAD_SAVE_MODE_STORY_STAR)
         {
-            int const selected = SelectListRow((int)extra);
+            const int selected = SelectListRow((int)extra);
             if (selected != -1)
                 LoadSave(selected);
         }
@@ -453,7 +453,7 @@ int CNNLoadSave::SelectListRow(int row)
         if (row < m_TimeList.ItemCount)
             m_TimeList.SelectedIndex = row;
     }
-    int const selected = m_NameList.SelectedIndex;
+    const int selected = m_NameList.SelectedIndex;
     if (selected >= -1 && selected < m_TimeList.ItemCount)
         m_TimeList.SelectedIndex = selected;
     SelectSave(selected);
@@ -467,7 +467,7 @@ void CNNLoadSave::HandleConfirmAnswer(bool yes)
     case LOAD_SAVE_CONFIRM_DELETE:
         if (yes && m_NameList.SelectedIndex != -1)
         {
-            CharacterID const id = m_Entries[m_NameList.SelectedIndex].Info->ID;
+            const CharacterID id = m_Entries[m_NameList.SelectedIndex].Info->ID;
             m_Entries.clear();
             ClearListsAndSelection();
             if (g_LoginMgr.DestroyCharacter(id) != SERVER_WAIT_ANSWERED)
@@ -494,7 +494,7 @@ void CNNLoadSave::HandleConfirmAnswer(bool yes)
     }
 }
 
-void CNNLoadSave::HandleButtonClick(CWinControl const* button)
+void CNNLoadSave::HandleButtonClick(const CWinControl* button)
 {
     if (button == m_Buttons[BUTTON_SAVE])
     {
@@ -515,7 +515,7 @@ void CNNLoadSave::HandleButtonClick(CWinControl const* button)
             return;
         wchar_t format[0x400];
         wchar_t text[0x400];
-        wchar_t const* const name = m_Entries[m_NameList.SelectedIndex].Name.c_str();
+        const wchar_t* const name = m_Entries[m_NameList.SelectedIndex].Name.c_str();
         m_ConfirmMode = LOAD_SAVE_CONFIRM_DELETE;
         if (m_DescripEdit != nullptr)
             m_DescripEdit->Deactivate(false);
@@ -588,7 +588,7 @@ intptr_t CNNLoadSave::OnControlNotify(WinControlNotify event, CWinControl* sende
 // Retail: 0x00487550
 void CNNLoadSave::SaveGame()
 {
-    NNLoadSaveEntry const* selected = nullptr;
+    const NNLoadSaveEntry* selected = nullptr;
     if (m_NameList.SelectedIndex != -1)
     {
         selected = &m_Entries[m_NameList.SelectedIndex];
@@ -633,7 +633,7 @@ void CNNLoadSave::SaveGame()
 
 void CNNLoadSave::StoreSave()
 {
-    CharacterID const id = m_OverwriteID;
+    const CharacterID id = m_OverwriteID;
     m_Entries.clear();
     ClearListsAndSelection();
     m_SaveAllowed = false;
@@ -673,7 +673,7 @@ void FitSaveListColumns(CUIListBoxBase& names, CUIListBoxBase& times, float dept
     }
 
     // The list box cuts the width to whole pixels.
-    float const extra = (widest + 1) / pixelsPerUnit - times.Width;
+    const float extra = (widest + 1) / pixelsPerUnit - times.Width;
     if (extra > 0.0f && extra < names.Width)
     {
         names.Width -= extra;
@@ -682,21 +682,21 @@ void FitSaveListColumns(CUIListBoxBase& names, CUIListBoxBase& times, float dept
     }
 
     // Only the label in the list is shortened.
-    int const gap = names.Font->GetLineHeight() / 6;
-    int const available = (int)(names.Width * pixelsPerUnit) - gap;
+    const int gap = names.Font->GetLineHeight() / 6;
+    const int available = (int)(names.Width * pixelsPerUnit) - gap;
     names.Font->MeasureString(extent, L"...", -1);
-    int const prefixWidth = available - extent[0];
+    const int prefixWidth = available - extent[0];
     if (prefixWidth <= 0)
         return;
     for (int row = 0; row < names.ItemCount; ++row)
     {
         if (names.Items[row] == nullptr)
             continue;
-        wchar_t const* const name = names.Items[row]->GetText();
+        const wchar_t* const name = names.Items[row]->GetText();
         names.Font->MeasureString(extent, name, -1);
         if (extent[0] > available)
         {
-            int const count = names.Font->ProbeString(prefixWidth, name, -1);
+            const int count = names.Font->ProbeString(prefixWidth, name, -1);
             std::wstring label(name, count);
             label += L"...";
             names.SetItemText(row, label.c_str());
@@ -726,10 +726,10 @@ void CNNLoadSave::RefreshSaveList()
                 continue;
             NNLoadSaveEntry entry;
             entry.Info = info;
-            wchar_t const* const entryText = NNLoadSaveEntryText(info);
+            const wchar_t* const entryText = NNLoadSaveEntryText(info);
             entry.Name.assign(entryText, wcslen(entryText));
-            _FILETIME const stamp = {info->TimestampLow, info->TimestampHigh};
-            wchar_t const* const timeText = FiletimeToWstring(stamp);
+            const _FILETIME stamp = {info->TimestampLow, info->TimestampHigh};
+            const wchar_t* const timeText = FiletimeToWstring(stamp);
             entry.Time.assign(timeText, wcslen(timeText));
             m_Entries.push_back(entry);
         }
@@ -751,13 +751,13 @@ void CNNLoadSave::RefreshSaveList()
 
     // The number after the largest <prefix>N.
     int largest = 0;
-    for (NNLoadSaveEntry const& entry : m_Entries)
+    for (const NNLoadSaveEntry& entry : m_Entries)
     {
-        wchar_t const* const name = entry.Name.c_str();
+        const wchar_t* const name = entry.Name.c_str();
         if (wcsncmp(name, m_SaveNamePrefix.c_str(), (size_t)m_SaveNamePrefixLength) != 0)
             continue;
         wchar_t* end = nullptr;
-        long const value = wcstol(name + m_SaveNamePrefixLength, &end, 10);
+        const long value = wcstol(name + m_SaveNamePrefixLength, &end, 10);
         if (end == nullptr || *end != 0)
             continue;
         if (value > MAX_GENERATED_SAVE_NUMBER)
@@ -817,7 +817,7 @@ void CNNLoadSave::SelectSave(int index)
         return;
     }
 
-    int const count = (int)m_Entries.size();
+    const int count = (int)m_Entries.size();
     if (index < 0 || index >= count)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid index %d for savegame\n",
@@ -825,9 +825,9 @@ void CNNLoadSave::SelectSave(int index)
         return;
     }
 
-    CharacterSet::CharacterInfo const* const info = m_Entries[index].Info;
+    const CharacterSet::CharacterInfo* const info = m_Entries[index].Info;
 
-    Universe::ISystem const* const system = Universe::GetSystem(info->SystemID);
+    const Universe::ISystem* const system = Universe::GetSystem(info->SystemID);
     if (system != nullptr)
         m_InfoValues[INFO_LOCATION]->SetTextIDs(system->GetStridName());
     else
@@ -840,7 +840,7 @@ void CNNLoadSave::SelectSave(int index)
     m_InfoValues[INFO_RANK]->SetText(number);
 
     // The ship of another mod can be unknown.
-    Archetype::CShipArchetype const* const ship =
+    const Archetype::CShipArchetype* const ship =
         info->ShipArchetype != 0 ? Archetype::GetShip(info->ShipArchetype) : nullptr;
     if (ship != nullptr)
     {
@@ -853,7 +853,7 @@ void CNNLoadSave::SelectSave(int index)
 
     if (m_DescripEdit != nullptr)
     {
-        wchar_t const* description = nullptr;
+        const wchar_t* description = nullptr;
         if (info->DescripStrID != 0)
         {
             if (GetIDsStringWWithRawFallback(
@@ -891,14 +891,14 @@ void CNNLoadSave::SelectSave(int index)
 // Retail: 0x004880f0
 void CNNLoadSave::LoadSave(int index)
 {
-    int const count = (int)m_Entries.size();
+    const int count = (int)m_Entries.size();
     if (index < 0 || index >= count)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid index %d for savegame\n",
               __FILE__, __LINE__, index);
         return;
     }
-    CharacterSet::CharacterInfo const* const info = m_Entries[index].Info;
+    const CharacterSet::CharacterInfo* const info = m_Entries[index].Info;
     QueueLoadGameCharacter(&info->ID, info->IsAutoSave);
     ResumeAndDelete();
     FadeIn(true);
@@ -933,14 +933,14 @@ void CNNLoadSave::Update()
     ResumeAndDelete();
 }
 
-void CNNLoadSave::PlaceWithLists(Vector const& offset)
+void CNNLoadSave::PlaceWithLists(const Vector& offset)
 {
     PlaceAtOffset(offset);
-    Vector const namePosition = {Placement.translation.x + m_NameListOffset[0],
+    const Vector namePosition = {Placement.translation.x + m_NameListOffset[0],
                                  Placement.translation.y + m_NameListOffset[1],
                                  Placement.translation.z + m_NameListOffset[2]};
     m_NameList.SetPosition(&namePosition);
-    Vector const timePosition = {Placement.translation.x + m_TimeListOffset[0],
+    const Vector timePosition = {Placement.translation.x + m_TimeListOffset[0],
                                  Placement.translation.y + m_TimeListOffset[1],
                                  Placement.translation.z + m_TimeListOffset[2]};
     m_TimeList.SetPosition(&timePosition);
@@ -955,13 +955,13 @@ void OpenNNLoadSave(NNLoadSaveMode mode)
     if (created == nullptr)
         return;
     CNNLoadSave* const loadSave = static_cast<CNNLoadSave*>(created);
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
     loadSave->PlaceWithLists(zero);
     loadSave->CaptureMouse();
 }
 
 // Retail: 0x00488b70
-wchar_t const* NNLoadSaveEntryText(CharacterSet::CharacterInfo const* info)
+const wchar_t* NNLoadSaveEntryText(const CharacterSet::CharacterInfo* info)
 {
     if (info->DescripStrID != 0)
     {

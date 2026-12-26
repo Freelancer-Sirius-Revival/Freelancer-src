@@ -108,14 +108,14 @@ namespace
     // Null when the class of the player's object does not fit.
     CEqObj* PlayerEqObj(CObject::Class objectClass)
     {
-        CBase const* const base = static_cast<IObjInspectImpl*>(GetPlayerObjRW());
+        const CBase* const base = static_cast<IObjInspectImpl*>(GetPlayerObjRW());
         return base != nullptr ? ObjectCast<CEqObj>(base->Cobject(), objectClass) : nullptr;
     }
 
 } // namespace
 
 // Retail: 0x00543f00
-bool GetDockCameraCsys(IObjRW const* dock, char const* hardpoint, int portIndex, Transform* csys)
+bool GetDockCameraCsys(const IObjRW* dock, const char* hardpoint, int portIndex, Transform* csys)
 {
     TransformSetIdentity(*csys);
     char name[0x40];
@@ -140,13 +140,13 @@ void CSpaceApp::UpdateSpaceDocking()
     }
     else if (!m_DockingPending)
     {
-        CGameCamera const* const cam = GetActiveCamera();
-        IObjRW const* const watchedObjRW = WatchedObject(cam->GetWatched());
+        const CGameCamera* const cam = GetActiveCamera();
+        const IObjRW* const watchedObjRW = WatchedObject(cam->GetWatched());
         // Only while the camera watches the player's ship.
         CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
         if (eqObj != nullptr && watchedObjRW == GetPlayerObjRW())
         {
-            IObjRW const* port = nullptr;
+            const IObjRW* port = nullptr;
             int portIndex = 0;
             m_DockingPending = eqObj->GetBehaviorInterface()->GetDockingPort(port, portIndex);
             if (m_DockingPending)
@@ -154,12 +154,12 @@ void CSpaceApp::UpdateSpaceDocking()
         }
     }
 
-    IObjRW const* const playerObjRW = GetPlayerObjRW();
+    const IObjRW* const playerObjRW = GetPlayerObjRW();
     if (!m_DockingPending || playerObjRW == nullptr)
         return;
 
-    CClientShipGameobj const* const ship = static_cast<CClientShipGameobj const*>(playerObjRW);
-    JumpState const dockState = ship->GetJumpState();
+    const CClientShipGameobj* const ship = static_cast<const CClientShipGameobj*>(playerObjRW);
+    const JumpState dockState = ship->GetJumpState();
     if (m_DockingActive)
     {
         if (dockState == JUMP_STATE_NONE)
@@ -174,7 +174,7 @@ void CSpaceApp::UpdateSpaceDocking()
     }
 }
 
-void CSpaceApp::BeginDocking(CEqObj* eqObj, IObjRW const* port, int portIndex)
+void CSpaceApp::BeginDocking(CEqObj* eqObj, const IObjRW* port, int portIndex)
 {
     IServer* const server = GetLocalServerInterface();
     if (server != nullptr)
@@ -262,7 +262,7 @@ void CSpaceApp::RestoreViewAfterRear()
 {
     if (m_ActiveCamera == &m_RearView)
     {
-        CHUD_Status const* const status = GetHUDStatus();
+        const CHUD_Status* const status = GetHUDStatus();
         if (status->TurretView)
         {
             if (m_CameraReady)
@@ -369,13 +369,13 @@ bool CSpaceApp::SkipToDockTarget()
         return false;
     if (!m_DockingPending)
         return false;
-    CEqObj const* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
+    const CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
     if (eqObj == nullptr)
         return false;
     IBehaviorManager* const manager = eqObj->GetBehaviorInterface();
     if (manager == nullptr)
         return false;
-    IObjRW const* port = nullptr;
+    const IObjRW* port = nullptr;
     int portIndex = -1;
     manager->GetDockingPort(port, portIndex);
     if (port == nullptr)
@@ -494,13 +494,13 @@ void CSpaceApp::SetStaticCameraTransform(const Transform* csys)
 }
 
 // Retail: 0x00548ef0
-void SetPendingLandBase(unsigned const* baseID)
+void SetPendingLandBase(const unsigned* baseID)
 {
     s_PendingLandBase = *baseID;
 }
 
 // Retail: 0x0054bc60
-void EnterBaseFromDock(unsigned const* baseID)
+void EnterBaseFromDock(const unsigned* baseID)
 {
     SetPlayerBaseID(*baseID);
     SetPlayerLocationID(0);
@@ -508,7 +508,7 @@ void EnterBaseFromDock(unsigned const* baseID)
 }
 
 // Retail: 0x00548ed0
-void SetPendingJumpSystem(unsigned const* systemID)
+void SetPendingJumpSystem(const unsigned* systemID)
 {
     s_PendingJumpSystem = *systemID;
 }
@@ -636,8 +636,8 @@ namespace
             *Flag = false;
         }
 
-        ScopedFlag(ScopedFlag const&) = delete;
-        ScopedFlag& operator=(ScopedFlag const&) = delete;
+        ScopedFlag(const ScopedFlag&) = delete;
+        ScopedFlag& operator=(const ScopedFlag&) = delete;
 
         bool* Flag;
     };
@@ -832,11 +832,11 @@ void CSpaceApp::DrawSpaceFrame(float deltaSeconds)
 // Back to the view of the player, or the message that his ship is lost.
 void CSpaceApp::HandleFinishedCamera()
 {
-    CGameCamera const* const camera = GetActiveCamera();
+    const CGameCamera* const camera = GetActiveCamera();
     if (camera == nullptr || !camera->IsFinished())
         return;
 
-    IObjRW const* const player = GetPlayerObjRW();
+    const IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr)
     {
         SwitchCameraMode(SPACE_CAMERA_PLAYER, player);
@@ -862,7 +862,7 @@ ClientState CSpaceApp::Update(float deltaSeconds)
     SetClientAudioMode(GetActiveCamera()->GetSoundMode());
     TickClientSoundMixer(GetActiveCamera(), deltaSeconds);
 
-    bool const sceneBegun = BeginClientRenderFrame();
+    const bool sceneBegun = BeginClientRenderFrame();
     if (sceneBegun)
     {
         DrawSpaceFrame(deltaSeconds);
@@ -875,7 +875,7 @@ ClientState CSpaceApp::Update(float deltaSeconds)
         ClientObjDB_UpdateRemotePhysics(deltaSeconds);
     ProcessPendingSystemSwitch();
 
-    IObjRW const* const player = GetPlayerObjRW();
+    const IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr)
     {
         SetPlayerLastPosition(&player->GetPosition().x);

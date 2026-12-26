@@ -60,7 +60,7 @@ CSrvLoot::CSrvLoot()
 }
 
 // Retail: 0x06d02cb0
-bool CSrvLoot::Find(unsigned int const& id)
+bool CSrvLoot::Find(const unsigned int& id)
 {
     // Loot cannot be found by id.
     (void)id;
@@ -75,7 +75,7 @@ bool CSrvLoot::Update(float dt)
         return false;
 
     // The client of a player moves his loot.
-    unsigned int const mode = (Csimple()->GetOwnerPlayer() != 0) ? CObject::UPDATE_DUMB
+    const unsigned int mode = (Csimple()->GetOwnerPlayer() != 0) ? CObject::UPDATE_DUMB
                                                             : CObject::UPDATE_DEFAULT;
     m_Object->Update(dt, mode);
 
@@ -86,24 +86,24 @@ bool CSrvLoot::Update(float dt)
 
     if (!IsInvincible())
     {
-        double const newCheckTimer = (double)dt + (double)m_CheckTimer;
+        const double newCheckTimer = (double)dt + (double)m_CheckTimer;
         m_CheckTimer = (float)newCheckTimer;
         m_UnseenLife = m_UnseenLife - dt;
         if (newCheckTimer > PLAYER_SCAN_INTERVAL_SECONDS)
         {
-            float const radiusSq = g_LootUnseenRadius * g_LootUnseenRadius;
+            const float radiusSq = g_LootUnseenRadius * g_LootUnseenRadius;
             ObjDBCursor cursor(OBJ_SHIP_MASK);
-            IObjRW const* other = GetOwnerSystem()->GetNext(&cursor);
+            const IObjRW* other = GetOwnerSystem()->GetNext(&cursor);
             while (other != nullptr)
             {
                 if (other->IsPlayer())
                 {
-                    Vector const& mine = GetPosition();
-                    Vector const& theirs = other->GetPosition();
-                    double const dx = (double)theirs.x - (double)mine.x;
-                    double const dy = (double)theirs.y - (double)mine.y;
-                    double const dz = (double)theirs.z - (double)mine.z;
-                    double const distSq = (dx * dx + dz * dz) + dy * dy;
+                    const Vector& mine = GetPosition();
+                    const Vector& theirs = other->GetPosition();
+                    const double dx = (double)theirs.x - (double)mine.x;
+                    const double dy = (double)theirs.y - (double)mine.y;
+                    const double dz = (double)theirs.z - (double)mine.z;
+                    const double distSq = (dx * dx + dz * dz) + dy * dy;
                     if (distSq < (double)radiusSq)
                         m_UnseenLife = g_LootUnseenLifeTime;
                 }
@@ -151,9 +151,9 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
     // reported, but not refused
     if (IsInDamageCallback())
     {
-        char const* const causeName = DamageList::DmgCauseToString(damage.Cause);
-        char const* const archName = Cloot()->GetArchetype()->Nickname.GetLogString();
-        unsigned int const id = GetID();
+        const char* const causeName = DamageList::DmgCauseToString(damage.Cause);
+        const char* const archName = Cloot()->GetArchetype()->Nickname.GetLogString();
+        const unsigned int id = GetID();
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ID(0x%X) Arch(%s): Tried to apply damage of type %s within "
               "another damage callback.",
@@ -164,7 +164,7 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
 
     if (damage.Count != 0)
     {
-        for (DamageEntry const& entry : damage.Entries)
+        for (const DamageEntry& entry : damage.Entries)
         {
             if (entry.SubObjID == SUBOBJ_ID_ROOT)
             {
@@ -194,18 +194,18 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
 // Retail: 0x06cf2910
 bool CSrvLoot::UpdateDecay(float dt)
 {
-    Archetype::CEquipmentArchetype const* const contents = Cloot()->ContentsArch();
+    const Archetype::CEquipmentArchetype* const contents = Cloot()->ContentsArch();
     if (contents->GetClassType() != Archetype::A_CLASS_COMMODITY)
         return true;
 
-    double const decay =
-        (double)static_cast<Archetype::CCommodityArchetype const*>(Cloot()->ContentsArch())
+    const double decay =
+        (double)static_cast<const Archetype::CCommodityArchetype*>(Cloot()->ContentsArch())
                                 ->GetDecayPerSecond() *
         (double)dt;
     if (decay <= 0.0)
         return true;
 
-    double const newAccum = decay + (double)m_DecayAccum;
+    const double newAccum = decay + (double)m_DecayAccum;
     m_DecayAccum = (float)newAccum;
     if (newAccum <= (double)Cloot()->ContentsArch()->HitPts)
         return true;
@@ -242,7 +242,7 @@ void CSrvLoot::SplitStack()
         return;
 
     unsigned int remaining = Cloot()->GetUnits();
-    unsigned int const perContainer =
+    const unsigned int perContainer =
         (unsigned int)Cloot()->ContentsArch()->UnitsPerContainer;
     if (perContainer >= remaining)
         return;
@@ -261,7 +261,7 @@ void CSrvLoot::SplitStack()
         record.ContentsArch = Cloot()->ContentsArch();
         record.ContentsHitPts = Cloot()->GetContentsHitPts();
         record.Count = (int)((remaining > perContainer) ? perContainer : remaining);
-        Archetype::CEquipmentArchetype const* const appearance =
+        const Archetype::CEquipmentArchetype* const appearance =
             const_cast<Archetype::CEquipmentArchetype*>(record.ContentsArch)->GetLootAppearance();
         record.Arch = appearance;
         record.HitPts = appearance->HitPts;
@@ -270,10 +270,10 @@ void CSrvLoot::SplitStack()
         record.Velocity = GetVelocity();
 
         // Pushes it in a random direction.
-        int const speedRoll = rand();
-        double const speed = (double)speedRoll * RAND_SCALE_DOUBLE;
-        Vector const direction = RandomOnUnitSphere();
-        double const speed2 = speed + speed;
+        const int speedRoll = rand();
+        const double speed = (double)speedRoll * RAND_SCALE_DOUBLE;
+        const Vector direction = RandomOnUnitSphere();
+        const double speed2 = speed + speed;
         Vector push;
         push.x = (float)(speed2 * (double)direction.x);
         push.y = (float)(speed2 * (double)direction.y);
@@ -290,16 +290,16 @@ void CSrvLoot::SplitStack()
                                                (double)record.Velocity.z);
 
         // Spins it around the X and Z axes.
-        Matrix const& rot = record.Orientation;
-        int const spinRollA = rand();
-        float const spinA = (float)(
+        const Matrix& rot = record.Orientation;
+        const int spinRollA = rand();
+        const float spinA = (float)(
             (double)spinRollA * RAND_SCALE_DOUBLE * SPLIT_SPIN_RANGE - SPLIT_SPIN_OFFSET);
         Vector spinX = {(float)((double)rot.e[0][0] * (double)spinA),
                         (float)((double)rot.e[1][0] * (double)spinA),
                         (float)((double)rot.e[2][0] * (double)spinA)};
 
-        int const spinRollB = rand();
-        float const spinB = (float)(
+        const int spinRollB = rand();
+        const float spinB = (float)(
             (double)spinRollB * RAND_SCALE_DOUBLE * SPLIT_SPIN_RANGE - SPLIT_SPIN_OFFSET);
         Vector spinZ = {(float)((double)rot.e[0][2] * (double)spinB),
                         (float)((double)rot.e[1][2] * (double)spinB),
@@ -317,7 +317,7 @@ void CSrvLoot::SplitStack()
 
     if (!records.empty())
     {
-        int const count = (int)records.size();
+        const int count = (int)records.size();
         GetOwnerSystem()->CreateLoot(GetID(), LOOT_CREATE_DROPPED, &records[0], count);
     }
 }

@@ -29,7 +29,7 @@ struct GateTunnelCoeff
 };
 
 // A natural cubic spline through the n + 1 values y. out gets n segments.
-void GateTunnelSolveSpline(float const* y, int n, std::vector<GateTunnelCoeff>* out);
+void GateTunnelSolveSpline(const float* y, int n, std::vector<GateTunnelCoeff>* out);
 
 // A curve through random values.
 struct GateTunnelCurve
@@ -49,7 +49,7 @@ struct GateTunnelCurve
     double Scroll(int shift);
 
     // stride is the number of floats from one value to the next.
-    void SetFromSamples(int count, float const* source, int stride);
+    void SetFromSamples(int count, const float* source, int stride);
 
     float GetMinimum() const { return m_Minimum; }
     float GetMaximum() const { return m_Maximum; }
@@ -102,8 +102,8 @@ struct CGateTunnel
     virtual void EnterInTunnelState();
     virtual void EnterJumpInState();
 
-    CGateTunnel(CGateTunnel const&) = delete;
-    CGateTunnel& operator=(CGateTunnel const&) = delete;
+    CGateTunnel(const CGateTunnel&) = delete;
+    CGateTunnel& operator=(const CGateTunnel&) = delete;
 
     void SetState(GateTunnelState newState);
     void Update(float dt);
@@ -112,7 +112,7 @@ struct CGateTunnel
     // normalized.
     void BuildFrame(Transform* out, float t) const;
     // The part of the path from t0 to t1, relative to the ship.
-    void EmitLayer(float t0, float t1, GateTunnelLayer const* layer, int layerIndex);
+    void EmitLayer(float t0, float t1, const GateTunnelLayer* layer, int layerIndex);
     void RebuildPath(int shift);
     void RebuildColorOffsets(int shift);
 
@@ -175,10 +175,10 @@ public:
     void SetShip(CClientShipGameobj* ship);
 
     // Reads the sections [gate_tunnel] and [layer].
-    static void LoadINI(char const* path);
+    static void LoadINI(const char* path);
 
-    IDString const& GetID() const { return m_ID; }
-    void SetFrame(Transform const& frame) { m_Frame = frame; }
+    const IDString& GetID() const { return m_ID; }
+    void SetFrame(const Transform& frame) { m_Frame = frame; }
     CGameLight* GetLight() const { return m_Light; }
 };
 
@@ -186,6 +186,6 @@ public:
 extern std::vector<std::unique_ptr<CGateTunnel>> g_GateTunnels;
 
 // Null for an unknown tunnel, with a warning.
-CGateTunnel* GateTunnelFind(IDString const* id);
+CGateTunnel* GateTunnelFind(const IDString* id);
 
 void GateTunnelsClear();

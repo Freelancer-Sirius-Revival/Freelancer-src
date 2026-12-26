@@ -70,8 +70,8 @@ struct CPhysicalSystem : public IVP_Listener_Object,
     // The environment stays: Release deletes it.
     virtual ~CPhysicalSystem() {}
 
-    CPhysicalSystem(CPhysicalSystem const&) = delete;
-    CPhysicalSystem& operator=(CPhysicalSystem const&) = delete;
+    CPhysicalSystem(const CPhysicalSystem&) = delete;
+    CPhysicalSystem& operator=(const CPhysicalSystem&) = delete;
 
     // The first reference creates the environment.
     void AddRef();
@@ -79,11 +79,11 @@ struct CPhysicalSystem : public IVP_Listener_Object,
     void Release();
     void Update(float dt);
     void SimulateStep(float dt);
-    void GenerateCollisions(CBeam* beam, Vector const& direction, float length);
-    int FindRayCollisions(Vector const& from, Vector const& to, PhySys::RayHit* hits, int maxHits);
-    int FindSphereCollisions(Vector const& center, float radius, CObject** outObjects, int maxObjects);
+    void GenerateCollisions(CBeam* beam, const Vector& direction, float length);
+    int FindRayCollisions(const Vector& from, const Vector& to, PhySys::RayHit* hits, int maxHits);
+    int FindSphereCollisions(const Vector& center, float radius, CObject** outObjects, int maxObjects);
     void CreatePolygonBody(CObject* object, IVP_RealObjectConstructionTemplate* bodyTemplate);
-    IVP_Ball* CreateBallBody(Vector const& position, Matrix const& orientation, float radius,
+    IVP_Ball* CreateBallBody(const Vector& position, const Matrix& orientation, float radius,
                              IVP_RealObjectConstructionTemplate* bodyTemplate);
 
     // IVP_Listener_Object
@@ -155,13 +155,13 @@ namespace CmnPhySys
         return DALib::g_Engine->GetInstanceParent(instance);
     }
 
-    void PhySys_UpdateJointedChildren(long instance, CObject const* object);
-    void PhySys_OrientationToIvpQuat(Matrix const& orientation, IVP_U_Quat& out);
+    void PhySys_UpdateJointedChildren(long instance, const CObject* object);
+    void PhySys_OrientationToIvpQuat(const Matrix& orientation, IVP_U_Quat& out);
     // Accepts null.
     void PhySys_DeleteBody(IVP_Real_Object* body);
     // dst = a + b * scale (Phantom.cpp).
-    void PhySys_Vec3AddMul(Vector& dst, Vector const& a, Vector const& b, float scale);
+    void PhySys_Vec3AddMul(Vector& dst, const Vector& a, const Vector& b, float scale);
     // 1 without a phantom, else 0.
     int PhySys_GetPhantomPosition(void* handle, Vector* outPosition);
-    int PhySys_SetPhantomPosition(void* handle, Vector const* newPosition);
+    int PhySys_SetPhantomPosition(void* handle, const Vector* newPosition);
 }

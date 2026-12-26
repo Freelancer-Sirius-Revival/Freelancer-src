@@ -37,12 +37,12 @@ struct AITarget
     IObjInspect* Iface = nullptr;
 
     // Also forgets the stored values.
-    void Init(IObjInspect const* newAttitudeRef, IObjInspect const* newIface);
+    void Init(const IObjInspect* newAttitudeRef, const IObjInspect* newIface);
 
     unsigned GetFlags();
 
     // The centre and the radius, read from the object once per update.
-    Vector const& Position();
+    const Vector& Position();
     float Radius();
 
     // The first is the attitude of the ship towards this object.
@@ -76,13 +76,13 @@ public:
     std::vector<AITarget>& Build();
 
     // False without a working scanner.
-    bool GetOwnScanList(ScanList const*& outList, unsigned filterMask) const;
+    bool GetOwnScanList(const ScanList*& outList, unsigned filterMask) const;
 
     // Null for none.
     IObjRW* FindVerifiedObject(unsigned id) const;
 
     // The docking ring of a planet. Null for none.
-    IObjRW* FindObjectDockingAtBase(IObjInspect const* baseIface) const;
+    IObjRW* FindObjectDockingAtBase(const IObjInspect* baseIface) const;
 
     // The distance of the nearest ship that is hostile to the owner, is behind it and has it as its
     // target, but not a player. FLT_MAX for none.
@@ -99,7 +99,7 @@ public:
     // maxAngle is in radians, maxRange in metres.
     bool HasHostileInMineCone(float maxAngle, float maxRange);
 
-    void OnMissileLaunched(BehaviorMissileLaunchedEvent const& launch);
+    void OnMissileLaunched(const BehaviorMissileLaunchedEvent& launch);
 
     // m_MinMissileImpactTime is the shortest time of all updates, until no missile follows the ship
     // any more.

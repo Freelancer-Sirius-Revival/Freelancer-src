@@ -15,8 +15,8 @@
 // it.
 inline double WidescreenHorPlusScale(long long viewportWidth)
 {
-    long long const surfaceWidth = (long long)g_RenderSurfaceWidth;
-    long long const surfaceHeight = (long long)g_RenderSurfaceHeight;
+    const long long surfaceWidth = (long long)g_RenderSurfaceWidth;
+    const long long surfaceHeight = (long long)g_RenderSurfaceHeight;
     if (surfaceHeight <= 0 || viewportWidth != surfaceWidth)
         return 1.0;
     if (surfaceWidth * 3 <= surfaceHeight * 4)

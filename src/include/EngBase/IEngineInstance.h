@@ -19,16 +19,16 @@ struct IEngineInstance
     virtual void DACOM_API InitializeInstance(InstanceIndex inst) = 0;
     virtual void DACOM_API CreateInstance(InstanceIndex inst) = 0;
     virtual void DACOM_API DestroyInstance(InstanceIndex inst) = 0;
-    virtual void DACOM_API SetPosition(InstanceIndex inst, Vector const& pos) = 0;
-    virtual Vector const& DACOM_API GetPosition(InstanceIndex inst) const = 0;
-    virtual void DACOM_API SetOrientation(InstanceIndex inst, Matrix const& orient) = 0;
-    virtual Matrix const& DACOM_API GetOrientation(InstanceIndex inst) const = 0;
-    virtual void DACOM_API SetTransform(InstanceIndex inst, Transform const& xform) = 0;
-    virtual Transform const& DACOM_API GetTransform(InstanceIndex inst) const = 0;
+    virtual void DACOM_API SetPosition(InstanceIndex inst, const Vector& pos) = 0;
+    virtual const Vector& DACOM_API GetPosition(InstanceIndex inst) const = 0;
+    virtual void DACOM_API SetOrientation(InstanceIndex inst, const Matrix& orient) = 0;
+    virtual const Matrix& DACOM_API GetOrientation(InstanceIndex inst) const = 0;
+    virtual void DACOM_API SetTransform(InstanceIndex inst, const Transform& xform) = 0;
+    virtual const Transform& DACOM_API GetTransform(InstanceIndex inst) const = 0;
     virtual void DACOM_API GetCenteredRadius(InstanceIndex inst, float* outRadius,
                                                Vector* outCenter) const = 0;
     virtual void DACOM_API SetCenteredRadius(InstanceIndex inst, float radius,
-                                               Vector const& center) = 0;
+                                               const Vector& center) = 0;
     virtual void DACOM_API SetInstanceFlags(InstanceIndex inst, unsigned long flags) = 0;
     virtual unsigned long DACOM_API GetInstanceFlags(InstanceIndex inst) const = 0;
     // True when the children must be updated too.

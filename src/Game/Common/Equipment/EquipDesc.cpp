@@ -32,7 +32,7 @@ namespace
     std::set<unsigned> s_ReportedMissingCargoArchIDs;
 } // namespace
 
-CacheString const EquipDesc::CARGO_BAY_HP_NAME = { StringAlloc("BAY", false) };
+const CacheString EquipDesc::CARGO_BAY_HP_NAME = { StringAlloc("BAY", false) };
 
 // Retail: 0x06309ae0
 EquipDesc::EquipDesc()
@@ -55,7 +55,7 @@ unsigned short EquipDesc::GetID() const
 }
 
 // Retail: 0x06263b80
-CacheString const& EquipDesc::GetHardpoint() const
+const CacheString& EquipDesc::GetHardpoint() const
 {
     return Hardpoint;
 }
@@ -84,7 +84,7 @@ void EquipDesc::SetCount(int newCount)
 }
 
 // Retail: 0x06309b40
-void EquipDesc::SetHardpoint(CacheString const& hp)
+void EquipDesc::SetHardpoint(const CacheString& hp)
 {
     Hardpoint = hp;
 }
@@ -159,7 +159,7 @@ double EquipDesc::GetCargoSpaceOccupied() const
         return 0.0;
     if (Hardpoint.Value != CARGO_BAY_HP_NAME.Value && !CmnCobject::g_ExternalEquipmentUsesHold)
         return 0.0;
-    Archetype::CEquipmentArchetype const* arch = Archetype::g_EquipmentDB.Find(ArchID);
+    const Archetype::CEquipmentArchetype* arch = Archetype::g_EquipmentDB.Find(ArchID);
     if (arch == nullptr)
     {
         if (s_ReportedMissingCargoArchIDs.insert(ArchID).second)
@@ -175,7 +175,7 @@ double EquipDesc::GetCargoSpaceOccupied() const
 }
 
 // The hardpoint names are compared without case.
-bool EquipDesc::IsSameStack(EquipDesc const& other) const
+bool EquipDesc::IsSameStack(const EquipDesc& other) const
 {
     return ArchID == other.ArchID && Mission == other.Mission && Owner == other.Owner &&
            CallDacomStricmp(Hardpoint.Value, other.Hardpoint.Value) == 0;
@@ -183,7 +183,7 @@ bool EquipDesc::IsSameStack(EquipDesc const& other) const
 
 // The healths of two damaged items are added. Below 1 the two become one item, from 1 on one item
 // is full and the other keeps the rest.
-void EquipDesc::AddToStack(EquipDesc const& added)
+void EquipDesc::AddToStack(const EquipDesc& added)
 {
     // A health of NaN counts as full.
     if (!(Health < 1.0f))
@@ -197,8 +197,8 @@ void EquipDesc::AddToStack(EquipDesc const& added)
     }
     else
     {
-        double const sum = (double)Health + added.Health;
-        int const total = added.Count + Count;
+        const double sum = (double)Health + added.Health;
+        const int total = added.Count + Count;
         if (sum >= 1.0)
         {
             Count = total;
@@ -213,19 +213,19 @@ void EquipDesc::AddToStack(EquipDesc const& added)
 }
 
 // Retail: 0x06309e40
-EquipDescVector::EquipDescVector(EquipDescList const& other)
+EquipDescVector::EquipDescVector(const EquipDescList& other)
     : m_Items(other.begin(), other.end())
 {
 }
 
 // Retail: 0x06309be0
-void EquipDescVector::Append(EquipDescVector const& other)
+void EquipDescVector::Append(const EquipDescVector& other)
 {
     m_Items.insert(m_Items.end(), other.m_Items.begin(), other.m_Items.end());
 }
 
 // Retail: 0x0630a0b0
-int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
+int EquipDescVector::AddEquipmentItem(const EquipDesc& desc, bool combinable)
 {
     if (combinable)
     {
@@ -243,7 +243,7 @@ int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
 }
 
 // Retail: 0x0630a350
-EquipDesc* EquipDescVector::TraverseEquipmentType(unsigned type, EquipDesc const* prev)
+EquipDesc* EquipDescVector::TraverseEquipmentType(unsigned type, const EquipDesc* prev)
 {
     for (EquipDesc& item : m_Items)
     {
@@ -278,7 +278,7 @@ EquipDescList::~EquipDescList()
 }
 
 // Retail: 0x0630a4d0
-int EquipDescList::AddEquipmentItem(EquipDesc const& desc, bool combinable)
+int EquipDescList::AddEquipmentItem(const EquipDesc& desc, bool combinable)
 {
     if (combinable)
     {
@@ -296,14 +296,14 @@ int EquipDescList::AddEquipmentItem(EquipDesc const& desc, bool combinable)
 }
 
 // Retail: 0x0630a460
-void EquipDescList::Append(EquipDescList const& other)
+void EquipDescList::Append(const EquipDescList& other)
 {
-    for (EquipDesc const& item : other.m_Items)
+    for (const EquipDesc& item : other.m_Items)
         m_Items.push_back(item);
 }
 
 // Retail: 0x0630a380
-EquipDescList::EquipDescList(EquipDescVector const& other)
+EquipDescList::EquipDescList(const EquipDescVector& other)
     : m_Items(other.begin(), other.end())
 {
 }
@@ -347,13 +347,13 @@ EquipDesc* EquipDescList::FindEquipmentItem(unsigned short id)
     return nullptr;
 }
 
-EquipDesc const* EquipDescList::FindEquipmentItem(unsigned short id) const
+const EquipDesc* EquipDescList::FindEquipmentItem(unsigned short id) const
 {
     return const_cast<EquipDescList*>(this)->FindEquipmentItem(id);
 }
 
 // Retail: 0x0630a6e0
-EquipDesc* EquipDescList::FindEquipmentItem(CacheString const& hp)
+EquipDesc* EquipDescList::FindEquipmentItem(const CacheString& hp)
 {
     for (EquipDesc& item : m_Items)
     {
@@ -364,13 +364,13 @@ EquipDesc* EquipDescList::FindEquipmentItem(CacheString const& hp)
 }
 
 // Retail: 0x0630a6e0
-EquipDesc const* EquipDescList::FindEquipmentItem(CacheString const& hp) const
+const EquipDesc* EquipDescList::FindEquipmentItem(const CacheString& hp) const
 {
     return const_cast<EquipDescList*>(this)->FindEquipmentItem(hp);
 }
 
 // Retail: 0x0630a710
-EquipDesc* EquipDescList::TraverseEquipmentType(unsigned type, EquipDesc const* prev)
+EquipDesc* EquipDescList::TraverseEquipmentType(unsigned type, const EquipDesc* prev)
 {
     for (EquipDesc& item : m_Items)
     {
@@ -386,18 +386,18 @@ EquipDesc* EquipDescList::TraverseEquipmentType(unsigned type, EquipDesc const* 
 }
 
 // Retail: 0x0630a750
-EquipDesc const* EquipDescList::TraverseEquipmentType(unsigned type, EquipDesc const* prev) const
+const EquipDesc* EquipDescList::TraverseEquipmentType(unsigned type, const EquipDesc* prev) const
 {
     return const_cast<EquipDescList*>(this)->TraverseEquipmentType(type, prev);
 }
 
 // The difference has a sign: a healthier item wins over one that is closer to targetHealth.
 // Retail: 0x0630a790
-EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, float targetHealth) const
+const EquipDesc* EquipDescList::FindMatchingCargo(unsigned type, int needCount, float targetHealth) const
 {
     if (ArchIsCombinable(type))
     {
-        for (EquipDesc const& item : m_Items)
+        for (const EquipDesc& item : m_Items)
         {
             if (item.ArchID == type && !item.Mission && item.Count >= needCount)
                 return &item;
@@ -405,14 +405,14 @@ EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, 
         return nullptr;
     }
 
-    EquipDesc const* best = nullptr;
+    const EquipDesc* best = nullptr;
     float bestDiff = NO_MATCH_HEALTH_DIFF;
-    for (EquipDesc const& item : m_Items)
+    for (const EquipDesc& item : m_Items)
     {
         if (item.ArchID != type || item.Mission || item.Equipped)
             continue;
 
-        double const diff = (double)targetHealth - item.Health;
+        const double diff = (double)targetHealth - item.Health;
         if (diff < bestDiff)
         {
             bestDiff = (float)diff;
@@ -427,7 +427,7 @@ EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, 
 float EquipDescList::GetCargoSpaceOccupied() const
 {
     float total = 0.0f;
-    for (EquipDesc const& item : m_Items)
+    for (const EquipDesc& item : m_Items)
         total = (float)(item.GetCargoSpaceOccupied() + total);
     return total;
 }

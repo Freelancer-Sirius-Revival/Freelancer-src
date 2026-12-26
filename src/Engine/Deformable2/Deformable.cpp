@@ -92,7 +92,7 @@ CDeformable::CDeformable()
 }
 
 // Retail: 0x065f1e50
-Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable const* parts, void* forwardSink, void* sinkContext,
+Genresult DACOM_API CDeformable::Create(void** outInstance, const DeformPartTable* parts, void* forwardSink, void* sinkContext,
                                         void* /*unused*/)
 {
     if (parts->Count <= 0)
@@ -111,7 +111,7 @@ Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable cons
 }
 
 // Retail: 0x065f1860
-Genresult DACOM_API CDeformable::CreateAlias(void** outInstance, DeformPartTable const* parts, void* forwardSink,
+Genresult DACOM_API CDeformable::CreateAlias(void** outInstance, const DeformPartTable* parts, void* forwardSink,
                                                    void* sinkContext, void* unused)
 {
     return Create(outInstance, parts, forwardSink, sinkContext, unused);
@@ -330,7 +330,7 @@ Genresult DACOM_API CDeformable::StopAim(void* instance, void* node)
 }
 
 // Retail: 0x065f2040
-Genresult DACOM_API CDeformable::SetLOD(void* instance, float dt, int const* lodIDs)
+Genresult DACOM_API CDeformable::SetLOD(void* instance, float dt, const int* lodIDs)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr)
@@ -356,7 +356,7 @@ Genresult DACOM_API CDeformable::Draw(void* instance, ICamera* camera, void* lod
 // Retail: 0x065f20b0
 Genresult DACOM_API CDeformable::GetFirstBone(void* instance, int* out)
 {
-    CDeformInstance const* deformInstance = static_cast<CDeformInstance*>(instance);
+    const CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr)
     {
         *out = -1;
@@ -389,7 +389,7 @@ Genresult DACOM_API CDeformable::SetPoseOri(void* instance, const Matrix* ori)
 // Retail: 0x065f2130
 Genresult DACOM_API CDeformable::GetOffset(void* instance, float* out)
 {
-    CDeformInstance const* deformInstance = static_cast<CDeformInstance*>(instance);
+    const CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr)
         return GR_GENERIC;
     *out = deformInstance->GetHeight();
@@ -422,7 +422,7 @@ Genresult DACOM_API CDeformable::GetListCount(void* instance, int* out)
 // Retail: 0x065f21a0
 Genresult DACOM_API CDeformable::CopyList(void* instance, int* out)
 {
-    CDeformInstance const* deformInstance = static_cast<CDeformInstance*>(instance);
+    const CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr || out == nullptr)
         return GR_GENERIC;
     deformInstance->CopyList(out);
@@ -441,7 +441,7 @@ Genresult DACOM_API CDeformable::WalkHardpoints(void* instance, HardpointUserFn 
 // Retail: 0x065f21f0
 Genresult DACOM_API CDeformable::GetMeshStats(void* instance, unsigned int* out)
 {
-    CDeformInstance const* deformInstance = static_cast<CDeformInstance*>(instance);
+    const CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr || out == nullptr)
         return GR_GENERIC;
     if (!deformInstance->GetMeshStats(out))
@@ -452,7 +452,7 @@ Genresult DACOM_API CDeformable::GetMeshStats(void* instance, unsigned int* out)
 Genresult DACOM_API CDeformable::GetBoundSphere(void* instance, float* outRadius,
                                                       Vector* outCenter)
 {
-    CDeformInstance const* deformInstance = static_cast<CDeformInstance*>(instance);
+    const CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr)
         return GR_GENERIC;
     if (!deformInstance->GetBoundSphere(outRadius, outCenter))

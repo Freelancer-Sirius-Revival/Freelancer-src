@@ -31,8 +31,8 @@ struct CEffectBase
     explicit CEffectBase(unsigned typeID);
     void AddRef();
     int Release();
-    void Attach(IObjRW const* owner, int engineIndex, Transform const* localXform);
-    virtual bool Start(EffectArch const* arch);
+    void Attach(const IObjRW* owner, int engineIndex, const Transform* localXform);
+    virtual bool Start(const EffectArch* arch);
     virtual void Kill();
     virtual float GetWorldPos(Vector* out) = 0;
     virtual void SetIntensity(float intensity);
@@ -75,10 +75,10 @@ struct CEffectBase
     bool InCameraView(CSpaceCamera* cam);
 
     // The parts of UpdateVisibility. viewPos: the centre of the effect in the space of the camera.
-    static bool IsBehindCamera(ICamera const* camera, Vector const& viewPos, float radius);
+    static bool IsBehindCamera(const ICamera* camera, const Vector& viewPos, float radius);
     // perf (GetPerfGenericEffectPerf): 0 gives the limit pbubble far, 1 gives pbubble near.
-    bool IsTooFar(Vector const& viewPos, float radius, float perf) const;
-    static bool IsBesideView(CSpaceCamera const* cam, Vector const& viewPos, float radius);
+    bool IsTooFar(const Vector& viewPos, float radius, float perf) const;
+    static bool IsBesideView(const CSpaceCamera* cam, const Vector& viewPos, float radius);
 
     // At the owner while attached.
     void GetWorldTransform(Transform* out) const;

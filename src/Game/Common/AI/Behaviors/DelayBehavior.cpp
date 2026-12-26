@@ -17,7 +17,7 @@ namespace
 // Retail: 0x062d0a70
 bool CDelayBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    bool const ok = BindContext(owner, manager, sys);
+    const bool ok = BindContext(owner, manager, sys);
     if (ok)
     {
         m_Idle.SetContext(m_OwnerContext, m_SysMgr, manager);
@@ -42,7 +42,7 @@ int CDelayBehavior::OnUpdate()
 
     m_Idle.Update(m_DeltaTime);
 
-    double const sum = (double)m_DelayElapsed + m_DeltaTime;
+    const double sum = (double)m_DelayElapsed + m_DeltaTime;
     m_DelayElapsed = (float)sum;
     if (sum > m_DelayDuration)
     {
@@ -56,9 +56,9 @@ int CDelayBehavior::OnUpdate()
 
 // OnEngage sets m_DelayElapsed to 0 afterwards.
 // Retail: 0x062d0b40
-bool CDelayBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
+bool CDelayBehavior::OnApplyDirective(const pub::AI::CBaseOp* directiveOp)
 {
-    auto const* const op = static_cast<pub::AI::CDirectiveDelayOp const*>(directiveOp);
+    const auto* const op = static_cast<const pub::AI::CDirectiveDelayOp*>(directiveOp);
     m_DelayDuration = op->DelaySeconds;
     m_DelayElapsed = op->DelaySeconds;
     return true;

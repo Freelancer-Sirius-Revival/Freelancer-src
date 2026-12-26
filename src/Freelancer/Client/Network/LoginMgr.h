@@ -25,7 +25,7 @@ struct ServerInfo;
 struct ServerCharSelectVerifiedInfo;
 
 // True when a comes before b in ascending order.
-typedef bool (*ServerCompareFn)(ServerInfo const& a, ServerInfo const& b);
+typedef bool (*ServerCompareFn)(const ServerInfo& a, const ServerInfo& b);
 
 // The values ServerInfo::Ping holds before a round trip is known.
 enum ServerPing : int
@@ -122,13 +122,13 @@ public:
 
     // The list server's reply GUN_TYPE_PAGE_RES into m_Servers / m_PendingDirectServers, the next page
     // requested through the browser. Reached through the CGunWrapper m_Gun (CreateGun).
-    virtual long __stdcall Read(Gun2::GUNQueueMessage const* message) override;
+    virtual long __stdcall Read(const Gun2::GUNQueueMessage* message) override;
 
     // One DirectPlay enum-hosts reply. Builds a ServerInfo from the session desc, the sender's
     // "hostname" / "port" components and the reply data "AllowPvp:AllowNewPlayers:Version:ID:
     // ServerSig:" followed by a wide Description; refreshes the m_Servers entry with the same
     // ServerSig and ID, or appends a new one.
-    void OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE const* response) override;
+    void OnAddHost(const _DPNMSG_ENUM_HOSTS_RESPONSE* response) override;
 
     ServerWaitResult Connect(bool disconnectFirst);
     void OnConnectResponse(unsigned int clientID);  // called by IClientImpl::OnConnect
@@ -142,19 +142,19 @@ public:
     std::wstring GetLoginName() const;              // A copy of m_LoginName
     std::wstring GetLoginPassword() const;          // A copy of m_LoginPassword
     ServerInfo GetCurrentServer() const;           // A copy of m_CurrentServer
-    void OnLoginResponse(unsigned int clientID, unsigned char const* status);
+    void OnLoginResponse(unsigned int clientID, const unsigned char* status);
     ServerWaitResult RequestCharacterInfo();
     // RequestCharacterInfo's shape around IServer::DestroyCharacter: no server ->
     // SERVER_WAIT_FAILED; otherwise the list is dropped and the answer awaited
     // (SERVER_WAIT_ANSWERED = it came).
-    ServerWaitResult DestroyCharacter(CharacterID const& charID);
+    ServerWaitResult DestroyCharacter(const CharacterID& charID);
     // DestroyCharacter's shape around IServer::CreateNewCharacter: no server ->
     // SERVER_WAIT_FAILED; the list dropped, the request sent, the answer awaited. An
     // answer that came with a roster returns the wait's result; an answer with an empty roster
     // asks for the character info again and turns that wait's SERVER_WAIT_ANSWERED into
     // SERVER_WAIT_NAME_REFUSED. SERVER_WAIT_ANSWERED means created, SERVER_WAIT_NAME_REFUSED
     // means refused.
-    ServerWaitResult CreateNewCharacter(CreateCharacterInfo const& info);
+    ServerWaitResult CreateNewCharacter(const CreateCharacterInfo& info);
     // The record at index in Characters, or null past the end.
     CharacterSet::CharacterInfo* CharacterAt(int index);
     void Reset();
@@ -163,13 +163,13 @@ public:
     // last one) a default ServerInfo whose Address is the widened host, IpAddress
     // ntohl(inet_addr(host)) and one port atoi(port) is appended to m_DirectServers; true
     // otherwise.
-    bool AddDirectServer(char const* hostPort);
+    bool AddDirectServer(const char* hostPort);
     IGunConnection::ConnectStatus GetGunStatus() const;
     void DestroyGun();
     ServerInfo* FindServer(unsigned int id);
     // False unless server.AddressValid and server.SessionValid are set; otherwise
     // m_CurrentServer = server, true.
-    bool SetCurrentServer(ServerInfo const& server);
+    bool SetCurrentServer(const ServerInfo& server);
     // With the internet list picked (g_InternetServerList) and no Gun yet: a CGunWrapper on
     // "gundll.dll" for m_ListServerHost:m_ListServerPort, request count 0. Always true.
     bool CreateGun();
@@ -185,21 +185,21 @@ public:
     bool PumpServerList();
     // The result borrows entries from m_Servers. The descending order swaps a and b.
     void GetFilteredServers(std::vector<ServerInfo*>& out, ServerCompareFn compare,
-                            bool ascending, CServerFilter const& filter);
+                            bool ascending, const CServerFilter& filter);
     // Erase the first m_PendingDirectServers entry with EnumInFlight set that matches server
     // (same ServerSig and ID when ServerSig is not empty, else same Address and Port when Port
     // is not zero); m_InFlightDirectEnums - 1.
-    void RemovePendingDirect(ServerInfo const& server);
+    void RemovePendingDirect(const ServerInfo& server);
     // The same match over m_RetryDirectServers, any entry, no count change.
-    void RemoveRetryDirect(ServerInfo const& server);
-    bool IsKnownLogin(ServerInfo const& server) const;
-    unsigned int GetLoginTime(ServerInfo const& server);
-    void SetSelectCharacterName(wchar_t const* name);
+    void RemoveRetryDirect(const ServerInfo& server);
+    bool IsKnownLogin(const ServerInfo& server) const;
+    unsigned int GetLoginTime(const ServerInfo& server);
+    void SetSelectCharacterName(const wchar_t* name);
 
     // The Characters walks. Each walks from the head and returns the record, or null at the end
     // of the list.
-    CharacterSet::CharacterInfo* FindCharacterByName(wchar_t const* name);
-    CharacterSet::CharacterInfo* FindCharacterByID(CharacterID const& charID);
+    CharacterSet::CharacterInfo* FindCharacterByName(const wchar_t* name);
+    CharacterSet::CharacterInfo* FindCharacterByID(const CharacterID& charID);
     CharacterSet::CharacterInfo* FindRestartCharacter();
     CharacterSet::CharacterInfo* FindAutoSaveCharacter();
     // m_Factions emptied, then refilled with a copy of every NewChar [Faction] record
@@ -211,33 +211,33 @@ public:
     bool SelectAutoCharacter();
     // The record whose ID == charID (CharacterID operator==), then SelectCharacter; with no
     // match SelectCharacter(nullptr), i.e. false.
-    bool SelectCharacterByID(CharacterID const& charID);
+    bool SelectCharacterByID(const CharacterID& charID);
     // IServer::CharacterSelect, wait for the answer (m_CharacterSelectResponse), then copy the
     // record, its name included, into the player globals (Player.cpp).
     bool SelectCharacter(CharacterSet::CharacterInfo* info);
     // Called by IClientImpl::SendServerCharSelectVerified with the CharacterSelect answer:
     // m_CharacterSelectResponse set and the response fields (Player.cpp
     // NotifyCharacterSelectComplete).
-    void OnCharacterSelectResponse(ServerCharSelectVerifiedInfo const& response);
-    void SetListServerHost(char const* host);
+    void OnCharacterSelectResponse(const ServerCharSelectVerifiedInfo& response);
+    void SetListServerHost(const char* host);
     void SetListServerPort(unsigned int port);
-    void SetAppGUID(GUID const& guid);
-    void LoadConfig(char const* iniPath);
+    void SetAppGUID(const GUID& guid);
+    void LoadConfig(const char* iniPath);
 
     // m_CurrentServer itself (GetCurrentServer hands out a copy).
-    ServerInfo const& GetCurrentServerRef() const { return m_CurrentServer; }
-    void SetServerPassword(std::wstring const& value) { m_ServerPassword = value; }
-    void SetServerPassword(wchar_t const* value) { m_ServerPassword = value; }
+    const ServerInfo& GetCurrentServerRef() const { return m_CurrentServer; }
+    void SetServerPassword(const std::wstring& value) { m_ServerPassword = value; }
+    void SetServerPassword(const wchar_t* value) { m_ServerPassword = value; }
     // m_LoginName itself (GetLoginName hands out a copy).
-    std::wstring const& GetLoginNameRef() const { return m_LoginName; }
-    void SetLoginName(wchar_t const* value) { m_LoginName = value; }
+    const std::wstring& GetLoginNameRef() const { return m_LoginName; }
+    void SetLoginName(const wchar_t* value) { m_LoginName = value; }
     void SetLoginName(std::wstring&& value) { m_LoginName = std::move(value); }
-    void SetLoginPassword(wchar_t const* value) { m_LoginPassword = value; }
+    void SetLoginPassword(const wchar_t* value) { m_LoginPassword = value; }
     void SetLoginPassword(std::wstring&& value) { m_LoginPassword = std::move(value); }
     void SetCreateAccount(bool value) { m_CreateAccount = value; }
     LoginStatus GetLoginStatus() const { return m_LoginStatus; }
     void SetCharacterInfoArrived(bool value) { m_CharacterInfoArrived = value; }
-    wchar_t const* GetSelectCharacterName() const { return m_SelectCharacterName; }
+    const wchar_t* GetSelectCharacterName() const { return m_SelectCharacterName; }
     unsigned int GetServerListPage() const { return m_ServerListPage; }
 
 private:
@@ -246,7 +246,7 @@ private:
     void ExpireDirectEnums(unsigned long now);
     void RequeueRetryDirects();
     void StartDirectEnums();
-    void SetListServerPing(ServerInfo const& entry, ServerPing ping);
+    void SetListServerPing(const ServerInfo& entry, ServerPing ping);
 
     ServerInfo m_CurrentServer;
     std::wstring m_ServerPassword;                    // handed to IServer::Connect
@@ -304,4 +304,4 @@ extern bool g_InternetServerList;  // set at the start
 constexpr float SERVER_WAIT_DIALOG_SECONDS = 5.0f;
 constexpr float SERVER_WAIT_LIMIT_SECONDS = 60.0f;
 
-ServerWaitResult WaitForServerResponse(bool const* response, float mpTimeout, float spTimeout);
+ServerWaitResult WaitForServerResponse(const bool* response, float mpTimeout, float spTimeout);

@@ -15,15 +15,15 @@ class Vector;
 struct HUDDamageIndicatorPart
 {
     // Turns the mesh by degrees around the view axis.
-    HUDDamageIndicatorPart(char const* path, float degrees);
+    HUDDamageIndicatorPart(const char* path, float degrees);
     ~HUDDamageIndicatorPart();
 
     CClientMeshHolder Holder;
     float Flash;               // 0 to 1, counts down in seconds.
 
 private:
-    HUDDamageIndicatorPart(HUDDamageIndicatorPart const&) = delete;
-    HUDDamageIndicatorPart& operator=(HUDDamageIndicatorPart const&) = delete;
+    HUDDamageIndicatorPart(const HUDDamageIndicatorPart&) = delete;
+    HUDDamageIndicatorPart& operator=(const HUDDamageIndicatorPart&) = delete;
 };
 
 class CHUD_DamageIndicator : public CHUDItem, public CWinControl
@@ -38,18 +38,18 @@ public:
     void Draw() override;
 
     // worldPos is the source of the hit.
-    void FlashFromPosition(Vector const* worldPos);
+    void FlashFromPosition(const Vector* worldPos);
     // A hit with this direction.
-    void FlashAlongRay(Vector const* origin, Vector const* direction);
+    void FlashAlongRay(const Vector* origin, const Vector* direction);
     // radius is not used.
-    void FlashTowardsPoint(Vector const* point, float radius);
+    void FlashTowardsPoint(const Vector* point, float radius);
     // point is the source of the hit. A hit from the front flashes all four arrows.
-    void FlashTowards(Vector const* point);
+    void FlashTowards(const Vector* point);
 
 private:
     // Flash the arrow of the quadrant around the ship's nose axis that local, a point in the
     // ship's frame, lies in.
-    void FlashQuadrant(Vector const& local);
+    void FlashQuadrant(const Vector& local);
 
     HUDDamageIndicatorPart m_PartDeg180;
     HUDDamageIndicatorPart m_PartDeg0;
@@ -57,8 +57,8 @@ private:
     HUDDamageIndicatorPart m_PartDeg90;
 
 private:
-    CHUD_DamageIndicator(CHUD_DamageIndicator const&) = delete;
-    CHUD_DamageIndicator& operator=(CHUD_DamageIndicator const&) = delete;
+    CHUD_DamageIndicator(const CHUD_DamageIndicator&) = delete;
+    CHUD_DamageIndicator& operator=(const CHUD_DamageIndicator&) = delete;
 };
 
 // Null when there is none.

@@ -25,30 +25,30 @@ namespace AntiCheat
 {
 // For a login and the selection of a character.
 void ResetSession(unsigned int sessionID);
-void OnLaunch(unsigned int sessionID, CSrvGameObject const* ship);
+void OnLaunch(unsigned int sessionID, const CSrvGameObject* ship);
 // Forgets the ship packages bought on the last base.
 void OnBaseEnter(unsigned int sessionID);
 // A sale that is not paid yet is dropped. The ship packages stay known for the save that follows.
 void OnBaseExit(unsigned int sessionID);
 void OnTradeLane(unsigned int sessionID, bool isInLane);
 // The ship was moved by "/teleport"; the jump is not logged.
-void OnAdminTeleport(unsigned int sessionID, Vector const& target);
+void OnAdminTeleport(unsigned int sessionID, const Vector& target);
 
 // Only for objects of the sender, with a damage that is finite and not negative.
-bool AcceptObjCollision(SPObjCollisionInfo const& info, CSrvGameObject const* target, unsigned int sessionID);
+bool AcceptObjCollision(const SPObjCollisionInfo& info, const CSrvGameObject* target, unsigned int sessionID);
 // Only for objects of the sender.
-bool AcceptBadLandsCollision(SPBadLandsObjCollisionInfo const& info, CSrvGameObject const* target,
+bool AcceptBadLandsCollision(const SPBadLandsObjCollisionInfo& info, const CSrvGameObject* target,
                              unsigned int sessionID);
 // Only for hits of the sender's ship with a munition that it can fire, or on objects of the
 // sender. Measures the rate and the range.
-bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject const* victim,
+bool AcceptMunitionCollision(const SPMunitionCollisionInfo& info, const CSrvGameObject* victim,
                              unsigned int sessionID);
 // Only for a player in space near the position, with loot and an amount that a zone there gives.
 // Measures the rate.
-bool AcceptMineAsteroid(unsigned int systemID, Vector const& position, unsigned int lootID,
+bool AcceptMineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID,
                         unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID);
 // Only for the sender's ship and finite values. Measures the speed and jumps of the position.
-bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, unsigned int sessionID);
+bool AcceptObjUpdate(const SPObjUpdateInfo& info, const CSrvGameObject* obj, unsigned int sessionID);
 // The base where the ship may land: the ship must be in the dock queue and inside the docking
 // sphere. 0 otherwise, which is logged.
 unsigned int QueuedDockBase(unsigned int baseID, unsigned int sessionID);
@@ -56,21 +56,21 @@ unsigned int QueuedDockBase(unsigned int baseID, unsigned int sessionID);
 // Hail: logged when the ship is not that of the sender. LaunchComplete, JumpInComplete: logged
 // when the object is in another system.
 void ObserveHail(unsigned int shipID);
-void ObserveCompletion(char const* check, unsigned int objectID);
+void ObserveCompletion(const char* check, unsigned int objectID);
 // Logged when neither ship is that of the sender.
 void ObserveCommComplete(unsigned int speakerID, unsigned int listenerID);
 // Logged when the hull is repaired without a cash request.
 void ObserveHullStatus(unsigned int sessionID, float oldHealth, float newHealth);
-void MeasureTradeDistance(unsigned int sessionID, CSrvGameObject const* ownShip, CSrvGameObject const* partnerShip);
+void MeasureTradeDistance(unsigned int sessionID, const CSrvGameObject* ownShip, const CSrvGameObject* partnerShip);
 // Adds a line to the report of PlayerData::CheckForCheats: the surplus and what the player has
 // more of than at the landing.
-void ReportDetector(PlayerData const& player, char const* reason, long long surplus);
+void ReportDetector(const PlayerData& player, const char* reason, long long surplus);
 // How many of archID the ship packages bought since the landing contain.
 int PackageCountThisVisit(unsigned int sessionID, unsigned int archID);
 
 // The requests of a trade on a base, in the order in which they come.
-void OnGoodBuy(GFGoodBuyInfo const& info, unsigned int sessionID);
-void OnGoodSell(GFGoodSellInfo const& info, unsigned int sessionID);
+void OnGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID);
+void OnGoodSell(const GFGoodSellInfo& info, unsigned int sessionID);
 // false for the payment of a sale, which OnRemoveItem makes later; otherwise delta is the amount
 // to use.
 bool CashChange(int& delta, unsigned int sessionID);

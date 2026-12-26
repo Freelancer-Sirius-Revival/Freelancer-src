@@ -52,7 +52,7 @@ void __cdecl pub::StateGraph::Free()
 
 // The file has one row and one column for each behavior, in the order of their numbers.
 // Retail: 0x062df5d0
-void __cdecl pub::StateGraph::LoadFromFile(char const* path)
+void __cdecl pub::StateGraph::LoadFromFile(const char* path)
 {
     FILE* file = fopen(path, "r");
     if (file == nullptr)
@@ -76,7 +76,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
 
     // An array from an earlier call is not freed here.
     s_StateGraphCount = graphCount;
-    unsigned const bytes = (unsigned)graphCount * (unsigned)sizeof(IStateGraph);
+    const unsigned bytes = (unsigned)graphCount * (unsigned)sizeof(IStateGraph);
     s_StateGraphs = static_cast<IStateGraph*>(::operator new(bytes, std::nothrow));
     if (s_StateGraphs != nullptr)
     {
@@ -135,7 +135,7 @@ void __cdecl pub::StateGraph::RefreshStateGraph()
 }
 
 // Retail: 0x062df450
-int __cdecl pub::StateGraph::GetStateGraph(char const* name, Type graphType)
+int __cdecl pub::StateGraph::GetStateGraph(const char* name, Type graphType)
 {
     int index = 0;
     for (; index < s_StateGraphCount; ++index)
@@ -156,7 +156,7 @@ int __cdecl pub::StateGraph::GetStateGraph(int graphID, Type graphType)
     if (graphID < 0 || graphID >= s_StateGraphCount)
         return NO_STATE_GRAPH_ID;
 
-    char const* name = s_StateGraphs[graphID].Name;
+    const char* name = s_StateGraphs[graphID].Name;
     int index = 0;
     for (; index < s_StateGraphCount; ++index)
     {
@@ -170,7 +170,7 @@ int __cdecl pub::StateGraph::GetStateGraph(int graphID, Type graphType)
 }
 
 // Retail: 0x062df540
-IStateGraph const* __cdecl pub::StateGraph::GetStateGraphInternal(int graphID)
+const IStateGraph* __cdecl pub::StateGraph::GetStateGraphInternal(int graphID)
 {
     int index = 0;
     for (; index < s_StateGraphCount; ++index)

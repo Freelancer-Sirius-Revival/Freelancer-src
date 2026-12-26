@@ -69,8 +69,8 @@ public:
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     // Lists the factions that the player has met, without those of the story.
-    void OnPlayerStats(PlayerStatsHeader const* stats, PlayerStatsShipKills const* shipKills,
-                       Reputation::Relation const* reputations);
+    void OnPlayerStats(const PlayerStatsHeader* stats, const PlayerStatsShipKills* shipKills,
+                       const Reputation::Relation* reputations);
     // By rising attitude, the player's own faction last.
     void SortFactions();
     // Does nothing when the row is gone or the faction has no info card.
@@ -95,16 +95,16 @@ private:
 private:
     void CreateFactionRow(int index);
     void CreateStatRows();
-    void OnClick(CWinControl const* sender);
+    void OnClick(const CWinControl* sender);
     // Shows the statistics again.
     void CloseFactionInfocard();
     // affiliation is the player's own faction, whose name pulses.
-    static void ShowFaction(FactionRow& row, NNPlayerInfoFaction const& faction,
+    static void ShowFaction(FactionRow& row, const NNPlayerInfoFaction& faction,
                             unsigned affiliation);
     static void HideRow(FactionRow& row);
 
-    CNNPlayerInfo(CNNPlayerInfo const&) = delete;
-    CNNPlayerInfo& operator=(CNNPlayerInfo const&) = delete;
+    CNNPlayerInfo(const CNNPlayerInfo&) = delete;
+    CNNPlayerInfo& operator=(const CNNPlayerInfo&) = delete;
 };
 
 
@@ -112,5 +112,5 @@ private:
 extern CNNPlayerInfo* g_NNPlayerInfo;
 
 // The reply to REQUEST_PLAYER_STATS.
-void NNPlayerInfoOnPlayerStats(PlayerStatsHeader const* stats, PlayerStatsShipKills const* shipKills,
-                               Reputation::Relation const* reputations);
+void NNPlayerInfoOnPlayerStats(const PlayerStatsHeader* stats, const PlayerStatsShipKills* shipKills,
+                               const Reputation::Relation* reputations);

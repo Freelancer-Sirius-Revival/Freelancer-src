@@ -257,7 +257,7 @@ bool HUDDispatchCommand(unsigned msgID, HUDDispatchMode mode);
 void HUDPushInputFocus(CEventHandler* handler);
 
 // Gives the focus back to the previous handler. handler need not have the focus.
-void HUDPopInputFocus(CEventHandler const* handler);
+void HUDPopInputFocus(const CEventHandler* handler);
 
 // Null when all handlers get the commands.
 CEventHandler* HUDGetInputFocus();
@@ -286,8 +286,8 @@ protected:
     ~CEventHandler();
 
 private:
-    CEventHandler(CEventHandler const&) = delete;
-    CEventHandler& operator=(CEventHandler const&) = delete;
+    CEventHandler(const CEventHandler&) = delete;
+    CEventHandler& operator=(const CEventHandler&) = delete;
 
 public:
     // Removes the handler from the cancel stack, except for its first skip entries.

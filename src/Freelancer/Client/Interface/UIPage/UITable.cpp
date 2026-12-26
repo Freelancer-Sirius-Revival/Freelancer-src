@@ -18,9 +18,9 @@
 
 namespace
 {
-    ColorRGBA8 const UI_TABLE_FRAME_RGBA = {0x00, 0xff, 0x00, 0xff};
-    ColorRGBA8 const UI_TABLE_SELECTED_RGBA = {0xa0, 0x00, 0x00, 0xa0};
-    ColorRGBA8 const UI_TABLE_HOVERED_RGBA = {0x80, 0x80, 0x80, 0x80};
+    const ColorRGBA8 UI_TABLE_FRAME_RGBA = {0x00, 0xff, 0x00, 0xff};
+    const ColorRGBA8 UI_TABLE_SELECTED_RGBA = {0xa0, 0x00, 0x00, 0xa0};
+    const ColorRGBA8 UI_TABLE_HOVERED_RGBA = {0x80, 0x80, 0x80, 0x80};
 
     void UITableSetDrawStates()
     {
@@ -34,7 +34,7 @@ namespace
     }
 } // namespace
 
-void CUITable::DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const
+void CUITable::DrawRowQuad(const ColorRGBA8& colour, unsigned row) const
 {
     Win3DColor4Ubv(colour);
     Win3DBegin(WIN3D_QUADS);
@@ -53,10 +53,10 @@ void CUITable::DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const
     Win3DEnd();
 }
 
-Vector CUITable::RayToLocal(Vector const* ray) const
+Vector CUITable::RayToLocal(const Vector* ray) const
 {
-    double const scale = (double)Placement.translation.z / ray->z;
-    Vector const scaled = {(float)(ray->x * scale), (float)(ray->y * scale),
+    const double scale = (double)Placement.translation.z / ray->z;
+    const Vector scaled = {(float)(ray->x * scale), (float)(ray->y * scale),
                            (float)(ray->z * scale)};
     return TransformPoint(m_InverseTransform, scaled);
 }
@@ -101,14 +101,14 @@ bool CUITable::SetColumnEdge(unsigned index, float x)
 {
     if (index == 0 || index >= m_ColumnEdges.size())
         return false;
-    unsigned const prev = index - 1;
+    const unsigned prev = index - 1;
     unsigned count = 2;
     if (prev + 2 > m_ColumnEdges.size())
         count = (unsigned)m_ColumnEdges.size() - prev;
-    float const minGap = m_GrabDistance + m_GrabDistance;
-    float const minX = minGap + m_ColumnEdges[prev];
-    float const next = index + 1 == m_ColumnEdges.size() ? m_Width : m_ColumnEdges[index + 1];
-    float const maxX = next - minGap;
+    const float minGap = m_GrabDistance + m_GrabDistance;
+    const float minX = minGap + m_ColumnEdges[prev];
+    const float next = index + 1 == m_ColumnEdges.size() ? m_Width : m_ColumnEdges[index + 1];
+    const float maxX = next - minGap;
     if (x < minX)
         x = minX;
     else if (x > maxX)
@@ -126,15 +126,15 @@ bool CUITable::SetRowEdge(unsigned index, float y)
 {
     if (index == 0 || index >= m_RowEdges.size())
         return false;
-    unsigned const prev = index - 1;
+    const unsigned prev = index - 1;
     unsigned count = 2;
     if (prev + 2 > m_RowEdges.size())
         count = (unsigned)m_RowEdges.size() - prev;
-    float const minGap = m_GrabDistance + m_GrabDistance;
-    float const maxY = m_RowEdges[prev] - minGap;
+    const float minGap = m_GrabDistance + m_GrabDistance;
+    const float maxY = m_RowEdges[prev] - minGap;
     // The last row ends at the bottom of the table (CB-222).
-    float const next = index + 1 == m_RowEdges.size() ? -m_Height : m_RowEdges[index + 1];
-    float const minY = next + minGap;
+    const float next = index + 1 == m_RowEdges.size() ? -m_Height : m_RowEdges[index + 1];
+    const float minY = next + minGap;
     if (y < minY)
         y = minY;
     else if (y > maxY)
@@ -158,11 +158,11 @@ void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, u
         rowCount = (unsigned)m_RowEdges.size() - rowStart;
     if (colCount == 0)
         colCount = (unsigned)m_ColumnEdges.size() - colStart;
-    unsigned const rowEnd = rowStart + rowCount;
-    unsigned const colEnd = colStart + colCount;
+    const unsigned rowEnd = rowStart + rowCount;
+    const unsigned colEnd = colStart + colCount;
     for (unsigned row = rowStart; row < rowEnd; ++row)
     {
-        float const rowHeight = row < (unsigned)m_RowEdges.size() - 1
+        const float rowHeight = row < (unsigned)m_RowEdges.size() - 1
                                     ? m_RowEdges[row] - m_RowEdges[row + 1]
                                     : m_RowEdges[row] + m_Height;
         for (unsigned col = colStart; col < colEnd; ++col)
@@ -171,7 +171,7 @@ void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, u
             if (row < m_RowEdges.size() && col < m_ColumnEdges.size())
             {
                 // The number of cells is cut to 32 bits, so a huge table has fewer cells than places.
-                unsigned const flat = (unsigned)m_ColumnEdges.size() * row + col;
+                const unsigned flat = (unsigned)m_ColumnEdges.size() * row + col;
                 if (flat < m_Cells.size())
                     cell = &m_Cells[flat];
             }
@@ -184,7 +184,7 @@ void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, u
             Transform world = MultiplyTransforms(Placement, offset);
             (*cell)->SetTransform(&world);
 
-            float const columnWidth = col < (unsigned)m_ColumnEdges.size() - 1
+            const float columnWidth = col < (unsigned)m_ColumnEdges.size() - 1
                                           ? m_ColumnEdges[col + 1] - m_ColumnEdges[col]
                                           : m_Width - m_ColumnEdges[col];
             (*cell)->SetNormSize(columnWidth, rowHeight);
@@ -200,22 +200,22 @@ bool CUITable::Create(CWin3D* newParent, void* data)
     CWin3D::Create(newParent, nullptr);
     if (data != nullptr)
     {
-        UIPayloadTable const* const table = static_cast<UIPayloadTable const*>(data);
+        const UIPayloadTable* const table = static_cast<const UIPayloadTable*>(data);
         m_Width = table->Right;
         m_Height = table->Bottom;
         m_RowEdges.resize((unsigned)table->RowCount, 0.0f);
         m_ColumnEdges.resize((unsigned)table->ColumnCount, 0.0f);
         m_Cells.resize((unsigned)table->ColumnCount * (unsigned)table->RowCount,
                      nullptr);
-        UITableRow const prototype(true, true);
+        const UITableRow prototype(true, true);
         m_Rows.resize((unsigned)table->RowCount, prototype);
     }
 
     if (m_ColumnEdges.empty() || m_RowEdges.empty())
         return true;
 
-    float const rowStep = m_Height / (float)m_RowEdges.size();
-    float const columnStep = m_Width / (float)m_ColumnEdges.size();
+    const float rowStep = m_Height / (float)m_RowEdges.size();
+    const float columnStep = m_Width / (float)m_ColumnEdges.size();
     for (unsigned i = 0; i < m_RowEdges.size(); ++i)
         m_RowEdges[i] = -(i * rowStep);
     for (unsigned i = 0; i < m_ColumnEdges.size(); ++i)
@@ -224,7 +224,7 @@ bool CUITable::Create(CWin3D* newParent, void* data)
 }
 
 // Retail: 0x005987e0
-void CUITable::SetTransform(Transform const* newXform)
+void CUITable::SetTransform(const Transform* newXform)
 {
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);
@@ -233,7 +233,7 @@ void CUITable::SetTransform(Transform const* newXform)
 }
 
 // Retail: 0x00598850
-void CUITable::SetPosition(Vector const* newPosition)
+void CUITable::SetPosition(const Vector* newPosition)
 {
     Placement.translation = *newPosition;
     InvertAffineTransform(Placement, m_InverseTransform);
@@ -249,7 +249,7 @@ void CUITable::Update()
     {
         Vector ray;
         Win3DGetMouseRay(&ray);
-        Vector const local = RayToLocal(&ray);
+        const Vector local = RayToLocal(&ray);
         if (m_DragColumn)
         {
             SetColumnEdge(m_DragEdge, local.x + m_DragOffset);
@@ -267,7 +267,7 @@ void CUITable::Update()
 
     Vector ray;
     Win3DGetMouseRay(&ray);
-    Vector const local = RayToLocal(&ray);
+    const Vector local = RayToLocal(&ray);
     m_Hovered = false;
     m_DragArmed = false;
     m_Dragging = false;
@@ -277,7 +277,7 @@ void CUITable::Update()
         return;
     if (local.y > 0.0f)
         return;
-    float const bottom = -m_Height;
+    const float bottom = -m_Height;
     if (local.y <= bottom)
         return;
 
@@ -285,7 +285,7 @@ void CUITable::Update()
     {
         for (unsigned i = 1; i < m_ColumnEdges.size(); ++i)
         {
-            float const edge = m_ColumnEdges[i];
+            const float edge = m_ColumnEdges[i];
             if (fabs((double)local.x - edge) >= m_GrabDistance)
                 continue;
 
@@ -301,8 +301,8 @@ void CUITable::Update()
     unsigned i = 0;
     while (i < m_RowEdges.size())
     {
-        float const edge = m_RowEdges[i];
-        float const next = i + 1 < m_RowEdges.size() ? m_RowEdges[i + 1] : bottom;
+        const float edge = m_RowEdges[i];
+        const float next = i + 1 < m_RowEdges.size() ? m_RowEdges[i + 1] : bottom;
         if (m_RowsResizable && i > 0
             && m_GrabDistance > fabs((double)local.y - edge))
         {
@@ -350,12 +350,12 @@ void CUITable::Draw()
     Win3DVertex3f(0.0f, -m_Height, 0.0f);
     Win3DEnd();
     Win3DBegin(WIN3D_LINES);
-    for (float const edge : m_RowEdges)
+    for (const float edge : m_RowEdges)
     {
         Win3DVertex3f(0.0f, edge, 0.0f);
         Win3DVertex3f(m_Width, edge, 0.0f);
     }
-    for (float const edge : m_ColumnEdges)
+    for (const float edge : m_ColumnEdges)
     {
         Win3DVertex3f(edge, 0.0f, 0.0f);
         Win3DVertex3f(edge, -m_Height, 0.0f);
@@ -364,7 +364,7 @@ void CUITable::Draw()
 }
 
 // Retail: 0x00599090
-bool CUITable::MouseEvent(Win3DMouseEvent const* event)
+bool CUITable::MouseEvent(const Win3DMouseEvent* event)
 {
     if (event->Button == WIN3D_MOUSE_LEFT)
     {
@@ -372,7 +372,7 @@ bool CUITable::MouseEvent(Win3DMouseEvent const* event)
         {
             if (m_Hovered)
             {
-                unsigned const row = m_HoveredRow;
+                const unsigned row = m_HoveredRow;
                 if (row < m_RowEdges.size() && m_Rows[row].Selectable
                     && m_Rows[row].Hoverable)
                 {
@@ -401,9 +401,9 @@ bool CUITable::MouseEvent(Win3DMouseEvent const* event)
 }
 
 // Retail: 0x00599160
-bool CUITable::HitTest(Vector const* ray)
+bool CUITable::HitTest(const Vector* ray)
 {
-    Vector const local = RayToLocal(ray);
+    const Vector local = RayToLocal(ray);
     if (local.x < 0.0f)
         return false;
     if (local.x >= m_Width)

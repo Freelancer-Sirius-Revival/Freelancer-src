@@ -75,7 +75,7 @@ void RPCEndSession();
 RPCConnection* RPCCreateConnection();
 
 // Hands the packet to the client. The caller releases it.
-void RPCHandleIncomingPacket(CDAPacket const* packet);
+void RPCHandleIncomingPacket(const CDAPacket* packet);
 
 IClient* RPCGetClientProxy();
 IChatClient* RPCGetChatClientProxy();

@@ -58,16 +58,16 @@ namespace CmnUniverse
     // Retail: 0x062d1ad0
     unsigned CBase::GetID() const { return NicknameID; }
     // Retail: 0x062a66a0
-    char const* CBase::GetNickname() const { return Nickname.Value; }
+    const char* CBase::GetNickname() const { return Nickname.Value; }
     // Retail: 0x0629fb90
     int CBase::GetStridName() const { return StridName; }
     // Retail: 0x06263a70
-    char const* CBase::GetFile() const { return File.Value; }
+    const char* CBase::GetFile() const { return File.Value; }
     // Retail: 0x06263bb0
     unsigned CBase::GetSystem() const { return SystemID; }
 
     // Retail: 0x0633ba50
-    char const* CBase::GetBgcsBaseRunBy() const { return BgcsBaseRunBy.c_str(); }
+    const char* CBase::GetBgcsBaseRunBy() const { return BgcsBaseRunBy.c_str(); }
 
     // Retail: 0x063275a0
     unsigned CBase::GetShipSml01() const { return ShipSml[0]; }

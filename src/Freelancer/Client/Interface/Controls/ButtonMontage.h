@@ -49,8 +49,8 @@ enum MontageMirror
 
 // Queues one icon, turned by angle; NNMontageFlushButtons draws it. Returns false without a tile or
 // its texture.
-bool NNMontageDrawTileAt(ButtonMontageTile const* tile, Vector const* position,
-                         ColorRGBA8 const& colour, float size, MontageMirror mode, float angle);
+bool NNMontageDrawTileAt(const ButtonMontageTile* tile, const Vector* position,
+                         const ColorRGBA8& colour, float size, MontageMirror mode, float angle);
 
 void ButtonMontageEnsure();
 

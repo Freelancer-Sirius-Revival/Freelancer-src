@@ -27,7 +27,7 @@ to: ClientMarketRequestBuy\(GetClientLocationCurrentBase\(\), goodID, count\);
 [[ReqAddPlayerCargo]] requests delivery to the cargo bay and [[ReqPlayerSpendCash]] a deduction of the market entry's package price times the quantity. The trade stays pending until the server replies.
 
 :::excerpt CNNInventory::BuyFromDealer
-from: bool const inHold = AddPurchase
+from: const bool inHold = AddPurchase
 to: m_TradePending = true;
 :::
 
@@ -67,7 +67,7 @@ to: PLAYER_WORTH_CHANGED
 
 :::excerpt AntiCheat::CashChange
 from: if \(buy.Active && buy.Contained\)
-to: int const amount = -\(int\)cost;
+to: const int amount = -\(int\)cost;
 :::
 
 ## Credit balance update

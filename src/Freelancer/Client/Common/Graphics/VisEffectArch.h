@@ -23,7 +23,7 @@ class INIReader;
 // A [VisEffect] section. The .ale file and the textures are loaded while it is in use.
 struct VisEffectArch
 {
-    char const* Nickname = "";
+    const char* Nickname = "";
     char AlchemyPath[MAX_PATH];      // alchemy
     unsigned long EffectCRC = 0;     // effect_crc
     std::vector<std::string> Textures; // textures, one per value
@@ -36,8 +36,8 @@ struct VisEffectArch
     VisEffectArch() = default;
     // Releases the textures and the .ale file when the effect is still in use.
     ~VisEffectArch();
-    VisEffectArch(VisEffectArch const&) = delete;
-    VisEffectArch& operator=(VisEffectArch const&) = delete;
+    VisEffectArch(const VisEffectArch&) = delete;
+    VisEffectArch& operator=(const VisEffectArch&) = delete;
 
     // The first reference loads the textures and the .ale file. Returns true only when this call
     // loaded the .ale file.
@@ -57,5 +57,5 @@ private:
 bool VisEffectLoadSection(INIReader* reader);
 bool BeamEffectLoadSection(INIReader* reader);
 
-VisEffectArch* FindVisEffectByNickname(char const* nickname);
-BeamEffectArch* FindBeamEffectArchByNickname(char const* nickname);
+VisEffectArch* FindVisEffectByNickname(const char* nickname);
+BeamEffectArch* FindBeamEffectArchByNickname(const char* nickname);

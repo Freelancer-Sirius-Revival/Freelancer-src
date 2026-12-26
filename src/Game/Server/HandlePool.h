@@ -19,7 +19,7 @@ public:
     {
         for (unsigned int step = 1; step <= CAPACITY; ++step)
         {
-            unsigned int const handle = (m_Last + step) % CAPACITY;
+            const unsigned int handle = (m_Last + step) % CAPACITY;
             if (!m_InUse[handle])
             {
                 m_InUse[handle] = true;

@@ -36,7 +36,7 @@ bool CUIListBox::Create(CWin3D* newParent, void* payload)
     if (payload == nullptr)
         return true;
 
-    UIPayloadBounds const* desc = static_cast<UIPayloadBounds const*>(payload);
+    const UIPayloadBounds* desc = static_cast<const UIPayloadBounds*>(payload);
     m_LocalWidth = desc->Right;
     Width = desc->Right;
     m_LocalHeight = desc->Bottom;
@@ -45,7 +45,7 @@ bool CUIListBox::Create(CWin3D* newParent, void* payload)
 }
 
 // Retail: 0x0059a530
-void CUIListBox::SetTransform(Transform const* newXform)
+void CUIListBox::SetTransform(const Transform* newXform)
 {
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);

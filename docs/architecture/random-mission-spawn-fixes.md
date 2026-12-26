@@ -118,7 +118,7 @@ From the moment a mission player comes within 10,000 m of a battle position unti
 [[CSpacePop::PopulateArrival]] repeats the test, and each `SpawnRequest` receives the sphere list so that new ships are placed outside every sphere.
 
 :::excerpt CSpacePop::PopulateZones
-from: std::vector<SpacePopExclusionSphere> const spheres
+from: const std::vector<SpacePopExclusionSphere> spheres
 to: return;
 caption: PopulateZones returns before any spawn request when the player position is inside a sphere.
 :::

@@ -57,7 +57,7 @@ CHUD_CruiseProgress::~CHUD_CruiseProgress()
 // Retail: 0x004d5db0
 bool CHUD_CruiseProgress::Create(CWin3D* newParent, void* data)
 {
-    Vector const textPos = {-0.243f, -0.263f, 0.0f};
+    const Vector textPos = {-0.243f, -0.263f, 0.0f};
     m_CruiseProgressText = CreateTextControl("CruiseProgressText", "SubHeader", &textPos, nullptr,
                                              0.485f, 0.04f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                              TEXT_ANCHOR_TOP_LEFT);
@@ -110,7 +110,7 @@ void CHUD_CruiseProgress::Draw()
     {
         return;
     }
-    IObjRW const* const player = GetPlayerObjRW();
+    const IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
     {
         return;
@@ -132,8 +132,8 @@ void CHUD_CruiseProgress::Draw()
     {
         return;
     }
-    CEqObj const* const ship = static_cast<CEqObj*>(object);
-    CEEngine const* const engine = CEEngine::Cast(ship->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
+    const CEqObj* const ship = static_cast<CEqObj*>(object);
+    const CEEngine* const engine = CEEngine::Cast(ship->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
     if (engine == nullptr)
     {
         return;
@@ -145,13 +145,13 @@ void CHUD_CruiseProgress::Draw()
         return;
     }
 
-    float const chargeTime = engine->EngineArch()->CruiseChargeTime;
+    const float chargeTime = engine->EngineArch()->CruiseChargeTime;
     if (chargeTime == 0.0f)
     {
         return;
     }
-    float const elapsed = engine->GetCruiseChargeTimeElapsed();
-    float const ratio = elapsed / chargeTime;
+    const float elapsed = engine->GetCruiseChargeTimeElapsed();
+    const float ratio = elapsed / chargeTime;
 
     CNNTextControl* const text = m_CruiseProgressText;
     wchar_t line[60];
@@ -161,7 +161,7 @@ void CHUD_CruiseProgress::Draw()
         m_Charging = false;
         text->SetCachedDraw(false, false);
         text->SetColourOverride(g_NNPaletteRed, true);
-        int const seconds = (int)ceilf(-elapsed);
+        const int seconds = (int)ceilf(-elapsed);
         // No '%' at the end: the CRT rejects an incomplete conversion.
         swprintf(line, sizeof(line) / sizeof(line[0]), L"%s - %d", m_CountdownCaption, seconds);
         text->SetText(line);
@@ -175,7 +175,7 @@ void CHUD_CruiseProgress::Draw()
     text->SetCachedDraw(true, !m_Charging);
     m_Charging = true;
     text->SetColourOverride(g_NNPaletteCyan, true);
-    int const percent = (int)(ratio * 100.0 + 0.5);
+    const int percent = (int)(ratio * 100.0 + 0.5);
     swprintf(line, sizeof(line) / sizeof(line[0]), L"%s - %d%%", m_ChargingCaption, percent);
     text->SetText(line);
     text->Draw();

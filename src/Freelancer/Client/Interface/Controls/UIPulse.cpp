@@ -45,12 +45,12 @@ namespace
 
     DecompExtended::Registration s_PaletteKeysRegistration(PALETTE_KEYS);
 
-    float const PULSE_PERIOD_SECONDS = 0.3f;
+    const float PULSE_PERIOD_SECONDS = 0.3f;
 
     // Each completed period reverses the direction.
     float s_PulsePhase = 0.0f;
     bool s_PulseDir = false;
-    ColorRGBA8 const PULSE_MID = {0xB9, 0xB9, 0xB9, 0xFF};
+    const ColorRGBA8 PULSE_MID = {0xB9, 0xB9, 0xB9, 0xFF};
 
     unsigned char BlendByte(unsigned char from, unsigned char to, float t)
     {
@@ -66,9 +66,9 @@ namespace
     // From base over mid to amber, or back when the direction is reversed.
     ColorRGBA8 PulseColor(ColorRGBA8 base, ColorRGBA8 mid)
     {
-        float const norm = s_PulsePhase / PULSE_PERIOD_SECONDS;
-        ColorRGBA8 const start = s_PulseDir ? g_NNPaletteAmber : base;
-        ColorRGBA8 const end = s_PulseDir ? base : g_NNPaletteAmber;
+        const float norm = s_PulsePhase / PULSE_PERIOD_SECONDS;
+        const ColorRGBA8 start = s_PulseDir ? g_NNPaletteAmber : base;
+        const ColorRGBA8 end = s_PulseDir ? base : g_NNPaletteAmber;
         if (norm < 0.5f)
             return BlendColor(mid, start, norm + norm);
         return BlendColor(end, mid, (norm - 0.5f) + (norm - 0.5f));
@@ -125,11 +125,11 @@ void NNUIPulseBlend(ColorRGBA8* outColour)
 // Retail: 0x00561f20
 void NNUIPulseBlendFrom(ColorRGBA8* outColour, ColorRGBA8 baseColour)
 {
-    int const midSum = MidpointByte(baseColour.r, g_NNPaletteAmber.r) +
+    const int midSum = MidpointByte(baseColour.r, g_NNPaletteAmber.r) +
                        MidpointByte(baseColour.g, g_NNPaletteAmber.g) +
                        MidpointByte(baseColour.b, g_NNPaletteAmber.b);
-    unsigned char const grey = (unsigned char)(midSum / 3);
-    ColorRGBA8 const dim = {grey, grey, grey, 0xFF};
+    const unsigned char grey = (unsigned char)(midSum / 3);
+    const ColorRGBA8 dim = {grey, grey, grey, 0xFF};
     *outColour = PulseColor(baseColour, dim);
 }
 

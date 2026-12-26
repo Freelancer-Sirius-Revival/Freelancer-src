@@ -17,10 +17,10 @@ ContentSpaceObjParams::ContentSpaceObjParams()
 
 ContentSpaceObjParams::~ContentSpaceObjParams() = default;
 
-ContentSpaceObjParams::ContentSpaceObjParams(ContentSpaceObjParams const& other) = default;
+ContentSpaceObjParams::ContentSpaceObjParams(const ContentSpaceObjParams& other) = default;
 
 // Retail: 0x06eb7190
-CContentSpaceObj::CContentSpaceObj(ContentSpaceObjParams const* params)
+CContentSpaceObj::CContentSpaceObj(const ContentSpaceObjParams* params)
     : SpaceObjID(0)
     , ReputationHandle(params->ReputationHandle)
     , Base(params->Base)

@@ -55,37 +55,37 @@ void DACOM_API CEngineObject::DestroyInstance(long inst)
     m_EngineInstanceID = INVALID_INSTANCE_INDEX;
 }
 
-void DACOM_API CEngineObject::SetPosition(long inst, Vector const& pos)
+void DACOM_API CEngineObject::SetPosition(long inst, const Vector& pos)
 {
     (void)inst;
     SetPosition(pos);
 }
 
-Vector const& DACOM_API CEngineObject::GetPosition(long inst) const
+const Vector& DACOM_API CEngineObject::GetPosition(long inst) const
 {
     (void)inst;
     return m_Transform.translation;
 }
 
-void DACOM_API CEngineObject::SetOrientation(long inst, Matrix const& orient)
+void DACOM_API CEngineObject::SetOrientation(long inst, const Matrix& orient)
 {
     (void)inst;
     SetOrientation(orient);
 }
 
-Matrix const& DACOM_API CEngineObject::GetOrientation(long inst) const
+const Matrix& DACOM_API CEngineObject::GetOrientation(long inst) const
 {
     (void)inst;
     return m_Transform.rotation;
 }
 
-void DACOM_API CEngineObject::SetTransform(long inst, Transform const& xform)
+void DACOM_API CEngineObject::SetTransform(long inst, const Transform& xform)
 {
     (void)inst;
     SetTransform(xform);
 }
 
-Transform const& DACOM_API CEngineObject::GetTransform(long inst) const
+const Transform& DACOM_API CEngineObject::GetTransform(long inst) const
 {
     (void)inst;
     return GetTransform();
@@ -101,7 +101,7 @@ void DACOM_API CEngineObject::GetCenteredRadius(long inst, float* outRadius,
 }
 
 void DACOM_API CEngineObject::SetCenteredRadius(long inst, float newRadius,
-                                                 Vector const& center)
+                                                 const Vector& center)
 {
     (void)inst;
     m_Radius = newRadius;
@@ -130,7 +130,7 @@ bool DACOM_API CEngineObject::JointChanged(long inst)
 
 // The base has no velocity.
 // Retail: 0x063099b0
-Vector const& DACOM_API CEngineObject::GetVelocity(long inst) const
+const Vector& DACOM_API CEngineObject::GetVelocity(long inst) const
 {
     (void)inst;
     static const Vector zero = {0.0f, 0.0f, 0.0f};
@@ -138,14 +138,14 @@ Vector const& DACOM_API CEngineObject::GetVelocity(long inst) const
 }
 
 // Retail: 0x062a8910
-void DACOM_API CEngineObject::SetVelocity(long inst, Vector const& vel)
+void DACOM_API CEngineObject::SetVelocity(long inst, const Vector& vel)
 {
     (void)inst;
     (void)vel;
 }
 
 // Retail: 0x063099f0
-Vector const& DACOM_API CEngineObject::GetAngularVelocity(long inst) const
+const Vector& DACOM_API CEngineObject::GetAngularVelocity(long inst) const
 {
     (void)inst;
     static const Vector zero = {0.0f, 0.0f, 0.0f};
@@ -153,44 +153,44 @@ Vector const& DACOM_API CEngineObject::GetAngularVelocity(long inst) const
 }
 
 // Retail: 0x062a8910
-void DACOM_API CEngineObject::SetAngularVelocity(long inst, Vector const& angVel)
+void DACOM_API CEngineObject::SetAngularVelocity(long inst, const Vector& angVel)
 {
     (void)inst;
     (void)angVel;
 }
 
 // Retail: 0x0627cb10
-void CEngineObject::SetPosition(Vector const& pos)
+void CEngineObject::SetPosition(const Vector& pos)
 {
     m_Transform.translation = pos;
 }
 
 // Retail: 0x0627cb30
-void CEngineObject::SetOrientation(Matrix const& orient)
+void CEngineObject::SetOrientation(const Matrix& orient)
 {
     CopyMatrix9(m_Transform.rotation, orient);
 }
 
 // Retail: 0x0627cb50
-void CEngineObject::SetTransform(Transform const& xform)
+void CEngineObject::SetTransform(const Transform& xform)
 {
     CopyMatrix9(m_Transform.rotation, xform.rotation);
     m_Transform.translation = xform.translation;
 }
 
-Transform const& CEngineObject::GetTransform() const
+const Transform& CEngineObject::GetTransform() const
 {
     return m_Transform;
 }
 
 // Retail: 0x06263b80
-Matrix const& CEngineObject::GetOrientation() const
+const Matrix& CEngineObject::GetOrientation() const
 {
     return m_Transform.rotation;
 }
 
 // Retail: 0x06356500
-Vector const& CEngineObject::GetPosition() const
+const Vector& CEngineObject::GetPosition() const
 {
     return m_Transform.translation;
 }
@@ -202,7 +202,7 @@ long CEngineObject::GetIndex() const
 }
 
 // Retail: 0x0627cb70
-float const CEngineObject::GetRadius() const
+const float CEngineObject::GetRadius() const
 {
     return m_Radius;
 }
@@ -214,7 +214,7 @@ void CEngineObject::UpdateTree() const
 }
 
 // Retail: 0x0627cb80
-void CEngineObject::SetCenteredRadius(float newRadius, Vector const& center)
+void CEngineObject::SetCenteredRadius(float newRadius, const Vector& center)
 {
     SetCenteredRadius(m_EngineInstanceID, newRadius, center);
 }

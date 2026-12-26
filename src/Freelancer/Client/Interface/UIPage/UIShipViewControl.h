@@ -12,13 +12,13 @@ public:
     CUIShipViewControl();
     ~CUIShipViewControl() override;
 
-    void SetTransform(Transform const* newXform) override;
+    void SetTransform(const Transform* newXform) override;
     bool Create(CWin3D* newParent, void* payload) override;
 
 private:
     Vector m_HalfExtent;
 
 private:
-    CUIShipViewControl(CUIShipViewControl const&) = delete;
-    CUIShipViewControl& operator=(CUIShipViewControl const&) = delete;
+    CUIShipViewControl(const CUIShipViewControl&) = delete;
+    CUIShipViewControl& operator=(const CUIShipViewControl&) = delete;
 };

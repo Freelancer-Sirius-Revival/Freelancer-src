@@ -58,16 +58,16 @@ namespace PhySys
 // Helpers local to this file.
 namespace
 {
-    bool PhySys_LedgeIsAttached(CObject const* owner, IVP_Compact_Ledge const* ledge)
+    bool PhySys_LedgeIsAttached(const CObject* owner, const IVP_Compact_Ledge* ledge)
     {
         return owner->PartToInst((unsigned)ledge->ClientData) != INVALID_INSTANCE_INDEX;
     }
 
-    void PhySys_DropDetachedLedges(CObject const* owner, IVP_SurfaceManager_OutList* outList)
+    void PhySys_DropDetachedLedges(const CObject* owner, IVP_SurfaceManager_OutList* outList)
     {
         for (int32_t index = outList->Count - 1; index >= 0; --index)
         {
-            IVP_Compact_Ledge const* const ledge = outList->Elems[index];
+            const IVP_Compact_Ledge* const ledge = outList->Elems[index];
             if (PhySys_LedgeIsAttached(owner, ledge))
                 continue;
             for (int32_t move = index; move < outList->Count - 1; ++move)
@@ -114,7 +114,7 @@ namespace
 {
     // Replaces the inertia that IVP computes.
     void PhySys_FillTemplateInertia(IVP_RealObjectConstructionTemplate& bodyTemplate,
-                                    Vector const& inertia)
+                                    const Vector& inertia)
     {
         bodyTemplate.AutoCheckRotInertia = 0;
         bodyTemplate.InertiaBoxVector.x = inertia.x;
@@ -124,7 +124,7 @@ namespace
     }
 
     void PhySys_FillTemplateMassAndDamping(IVP_RealObjectConstructionTemplate& bodyTemplate, float mass,
-                                           float linearDamping, Vector const& angularDamping)
+                                           float linearDamping, const Vector& angularDamping)
     {
         bodyTemplate.MassInput = mass;
         bodyTemplate.SpeedDampInput = linearDamping;
@@ -135,7 +135,7 @@ namespace
 
     // retail: BuildPartIVP_Real
     // Retail: 0x06289100
-    void PhySys_BuildPartIVP_Real(CObject* object, PhyArch::Part const* part, PhySys::CreateParms const& parms)
+    void PhySys_BuildPartIVP_Real(CObject* object, const PhyArch::Part* part, const PhySys::CreateParms& parms)
     {
         if (part->Surface == nullptr)
         {
@@ -189,16 +189,16 @@ namespace
     // A free part ('!fxd') becomes an object of its own, any other belongs to owner. The parts
     // below belong to the same object as this one.
     // Retail: 0x06288b30
-    void PhySys_BuildInstanceIVP_Real(CObject* owner, long instance, PhySys::CreateParms const& parms)
+    void PhySys_BuildInstanceIVP_Real(CObject* owner, long instance, const PhySys::CreateParms& parms)
     {
         IEngine* const engine = DALib::g_Engine;
 
         // The part id is the CRC of the name.
         NameKey name;
         engine->GetInstanceName(&name, instance);
-        unsigned const partID = name.CRC;
+        const unsigned partID = name.CRC;
 
-        PhyArch::Part const* const part = owner->GetArchetype()->GetPhyPart(partID);
+        const PhyArch::Part* const part = owner->GetArchetype()->GetPhyPart(partID);
         CObject* recursionOwner = owner;
         if (part != nullptr && part->NotFixed == 0)
         {
@@ -226,9 +226,9 @@ namespace
 
 // The parts get mass and damping by the kind of animation.
 // Retail: 0x06288970
-void __cdecl PhySys::BuildIVPReal(CObject* object, CreateParms const& parms)
+void __cdecl PhySys::BuildIVPReal(CObject* object, const CreateParms& parms)
 {
-    long const instance = object->GetIndex();
+    const long instance = object->GetIndex();
 
     PhySys_SetInstanceObject(instance, object);
 
@@ -236,14 +236,14 @@ void __cdecl PhySys::BuildIVPReal(CObject* object, CreateParms const& parms)
     DALib::g_Engine->GetInstanceName(&name, instance);
     PhySys_AppendPart(object, name.CRC, instance);
 
-    PhyArch::Part const* part = object->GetArchetype()->GetPhyPart(name.CRC);
+    const PhyArch::Part* part = object->GetArchetype()->GetPhyPart(name.CRC);
     if (part == nullptr)
         part = PhyArch::GetDefaultPart();
     PhySys_BuildPartIVP_Real(object, part, parms);
 
     if (object->BodyPtr == nullptr)
     {
-        char const* const partName = TextOrEmpty(name.Name);
+        const char* const partName = TextOrEmpty(name.Name);
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: BuildIVP_Real(): failed to create ivp_real for part (%s) in file (%s).",
               __FILE__, __LINE__, partName, object->GetArchetype()->DAArchetype.Value);
         return;
@@ -276,7 +276,7 @@ void __cdecl PhySys::BuildIVPReal(CObject* object, CreateParms const& parms)
 
 // Only a ball with collisions gets a collision state manager.
 // Retail: 0x06289370
-void __cdecl PhySys::BuildIVPSphere(CObject* object, float radius, CreateParms const& parms)
+void __cdecl PhySys::BuildIVPSphere(CObject* object, float radius, const CreateParms& parms)
 {
     IVP_RealObjectConstructionTemplate bodyTemplate;
     bodyTemplate.set_short_name(parms.Name);
@@ -330,7 +330,7 @@ namespace
 
     // The body gets a core of its own with the values of parms.
     // Retail: 0x062847e0
-    void PhySys_DetachBody(CObject* object, PhySys::DetachParms const& parms)
+    void PhySys_DetachBody(CObject* object, const PhySys::DetachParms& parms)
     {
         IVP_Real_Object* const body = object->BodyPtr;
         if (body != nullptr)
@@ -400,7 +400,7 @@ namespace
             CObject* const childObject = PhySys_InstanceObject(childID);
             if (childObject != nullptr && childObject != ref)
             {
-                bool const desired = (childObject->BodyPtr != nullptr)
+                const bool desired = (childObject->BodyPtr != nullptr)
                     ? childObject->CollisionStateMgr->GetDesiredCollisionState()
                     : false;
                 saveList.push_back(std::make_pair(childObject, desired));
@@ -420,7 +420,7 @@ namespace
         }
     }
 
-    void PhySys_RestoreCollisionStates(CollisionSaveList const& saveList)
+    void PhySys_RestoreCollisionStates(const CollisionSaveList& saveList)
     {
         for (size_t index = 0; index < saveList.size(); ++index)
         {
@@ -446,7 +446,7 @@ void __cdecl PhySys::Attach(CObject* parent, CObject* child)
 
 // A merged body gets its own core and keeps the objects below it. A golem loses its controller.
 // Retail: 0x06284910
-void __cdecl PhySys::Detach(CObject* object, DetachParms const& parms)
+void __cdecl PhySys::Detach(CObject* object, const DetachParms& parms)
 {
     if (object->PhysicsControlMode == PhySys::ANIM_TECHNIQUE_MERGED)
     {
@@ -541,11 +541,11 @@ void __cdecl PhySys::DeactivatePhysicsR(CObject* object)
 // Helpers local to this file.
 namespace
 {
-    void PhySys_ReMakeInstance(CObject* owner, long instance, PhySys::CreateParms const& parms);
+    void PhySys_ReMakeInstance(CObject* owner, long instance, const PhySys::CreateParms& parms);
 
     // radius is for an object without a surface manager. Also for all objects below.
     // Retail: 0x0628a510
-    void PhySys_ReMakeBody(CObject* object, PhySys::CreateParms const& parms, float radius)
+    void PhySys_ReMakeBody(CObject* object, const PhySys::CreateParms& parms, float radius)
     {
         IVP_RealObjectConstructionTemplate bodyTemplate;
         bodyTemplate.set_short_name(parms.Name);
@@ -568,7 +568,7 @@ namespace
             body->client_data = object;
         }
 
-        long const instance = object->GetIndex();
+        const long instance = object->GetIndex();
         for (long child = NextChildInstance(instance); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(instance, child))
         {
             PhySys_ReMakeInstance(object, child, parms);
@@ -577,7 +577,7 @@ namespace
 
     // Another object gets a new body and is attached to the root of owner.
     // Retail: 0x0628a700
-    void PhySys_ReMakeInstance(CObject* owner, long instance, PhySys::CreateParms const& parms)
+    void PhySys_ReMakeInstance(CObject* owner, long instance, const PhySys::CreateParms& parms)
     {
         CObject* const child = PhySys_InstanceObject(instance);
         if (child != nullptr && child != owner)
@@ -599,7 +599,7 @@ namespace
 
 // Uses the surface managers that UnMakePhysicalR has kept.
 // Retail: 0x0628a4e0
-void __cdecl PhySys::ReMakePhysicalR(CObject* object, CreateParms const& parms, float radius)
+void __cdecl PhySys::ReMakePhysicalR(CObject* object, const CreateParms& parms, float radius)
 {
     PhySys_ReMakeBody(object, parms, radius);
     if (parms.EnableCollisions != 0)
@@ -654,7 +654,7 @@ namespace
     // Makes an object from the part at instance with everything below it. The object has the
     // velocity of owner.
     // Retail: 0x0628a0c0
-    CObject* PhySys_SplitInstance(CObject* owner, long instance, PhySys::DetachParms const& parms)
+    CObject* PhySys_SplitInstance(CObject* owner, long instance, const PhySys::DetachParms& parms)
     {
         IEngine* const engine = DALib::g_Engine;
 
@@ -664,7 +664,7 @@ namespace
 
         NameKey name;
         engine->GetInstanceName(&name, instance);
-        PhyArch::Part const* part = owner->GetArchetype()->GetPhyPart(name.CRC);
+        const PhyArch::Part* part = owner->GetArchetype()->GetPhyPart(name.CRC);
         if (part == nullptr)
             part = PhyArch::GetDefaultPart();
 
@@ -718,7 +718,7 @@ namespace
 // Retail: 0x0628a410
 void __cdecl DetachInstanceInPlace(long instanceID)
 {
-    long const parentID = PhySys_InstanceParent(instanceID);
+    const long parentID = PhySys_InstanceParent(instanceID);
     DALib::g_Engine->DestroyJoint(parentID, instanceID);
     CObject* const owner = PhySys_InstanceObject(instanceID);
 
@@ -741,9 +741,9 @@ void __cdecl DetachInstanceInPlace(long instanceID)
 
 // A part becomes a new object.
 // Retail: 0x0628a050
-CObject* __cdecl DetachInstance(long instanceID, PhySys::DetachParms const& parms)
+CObject* __cdecl DetachInstance(long instanceID, const PhySys::DetachParms& parms)
 {
-    long const parentID = PhySys_InstanceParent(instanceID);
+    const long parentID = PhySys_InstanceParent(instanceID);
     DALib::g_Engine->DestroyJoint(parentID, instanceID);
     CObject* const owner = PhySys_InstanceObject(instanceID);
     if (owner->GetIndex() == instanceID)

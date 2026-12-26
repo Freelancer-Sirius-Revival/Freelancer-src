@@ -18,17 +18,17 @@ class CLootBehavior : public CBehavior  // retail: LootBehavior
 public:
     CLootBehavior();
 
-    CLootBehavior(CLootBehavior const&) = delete;
-    CLootBehavior& operator=(CLootBehavior const&) = delete;
+    CLootBehavior(const CLootBehavior&) = delete;
+    CLootBehavior& operator=(const CLootBehavior&) = delete;
 
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
     void OnDisengage() override;
     int OnEvaluateReadiness(float elapsedTime) override;
     int OnUpdate() override;
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override;
 
     // False if another NPC already flies to this loot.
-    bool IsLootUnclaimed(IObjRW const* loot) const;
+    bool IsLootUnclaimed(const IObjRW* loot) const;
     // False if there is no loot that the pilot wants.
     bool AcquireLootTarget();
 

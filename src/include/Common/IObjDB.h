@@ -33,7 +33,7 @@ struct IObjDB
     virtual IObjRW* __thiscall GetNext(ObjDBCursor* cursor) = 0;
 
     // Null if there is no such object.
-    virtual IObjRW* __thiscall FindByID(unsigned const* objectID) = 0;
+    virtual IObjRW* __thiscall FindByID(const unsigned* objectID) = 0;
 
     virtual Universe::ISystem* __thiscall GetZoneDB() const = 0;
 
@@ -50,7 +50,7 @@ class INIReader;
 // The vibe of a solar by its nickname, or NO_VIBE_ID.
 namespace SolarReps
 {
-    COMMON_API int __cdecl FindSolarRep(IDString const& id);
+    COMMON_API int __cdecl FindSolarRep(const IDString& id);
 }
 
 namespace Reputation

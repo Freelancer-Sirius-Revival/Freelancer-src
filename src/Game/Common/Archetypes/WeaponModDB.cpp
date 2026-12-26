@@ -31,7 +31,7 @@ namespace
 // A second [WeaponType] with the same nickname adds to the first. The first shield_mod of a shield
 // type stays.
 // Retail: 0x06341790
-void __cdecl WeaponModDBLoad(char const* path)
+void __cdecl WeaponModDBLoad(const char* path)
 {
     INIReader reader;
     if (!reader.Open(path, false))

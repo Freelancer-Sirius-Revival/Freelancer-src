@@ -40,7 +40,7 @@ void EquipVisualSet::Clear()
         Archetype::ReleaseMaterialEntrySlot(&entry);
     m_MaterialEntries.clear();
 
-    for (long const instance : m_Instances)
+    for (const long instance : m_Instances)
     {
         if (instance != INVALID_INSTANCE_INDEX)
             DALib::g_Engine->DestroyInstance(instance);
@@ -68,7 +68,7 @@ void EquipVisualSet::Populate(long rootInstance)
 }
 
 Archetype::CEquipmentArchetype* EquipVisualSet::FindEquipment(unsigned archID,
-                                                              char const* hardpoint)
+                                                              const char* hardpoint)
 {
     Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
     if (equip != nullptr)
@@ -84,7 +84,7 @@ Archetype::CEquipmentArchetype* EquipVisualSet::FindEquipment(unsigned archID,
 }
 
 // Retail: 0x00457fe0
-bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* equip)
+bool EquipVisualSet::Attach(int hpIndex, const Archetype::CEquipmentArchetype* equip)
 {
     if (m_Instances[hpIndex] != INVALID_INSTANCE_INDEX)
         return false;
@@ -92,10 +92,10 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
     if (equip == nullptr)
         return false;
 
-    unsigned const archID = equip->Nickname.ID;
+    const unsigned archID = equip->Nickname.ID;
     Archetype::ICliObj* const companion = equip->Companion;
 
-    CGoodInfo const* const good = GoodList::FindByArchetype(archID);
+    const CGoodInfo* const good = GoodList::FindByArchetype(archID);
     if (good == nullptr)
         return false;
     if (!good->HasVisualAttachment())
@@ -105,12 +105,12 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
                                                       Archetype::CliObjMaterialPaths(companion),
                                                       &m_MaterialEntries, nullptr);
 
-    char const* const hpChild = good->HPChild.Value;
+    const char* const hpChild = good->HPChild.Value;
     if (hpChild != nullptr)
     {
         // The hardpoint HPChild of the model is connected to the ship's hardpoint.
-        NameKey const childKey = MakeNameKey(hpChild);
-        NameKey const parentKey = MakeNameKey(m_Summary->GetName(hpIndex));
+        const NameKey childKey = MakeNameKey(hpChild);
+        const NameKey parentKey = MakeNameKey(m_Summary->GetName(hpIndex));
         const InstanceIndex child = m_Instances[hpIndex];
         const InstanceIndex parent = m_Summary->GetInstance(hpIndex);
         DALib::g_Hardpoint->ConnectHardpoints(parent, &parentKey, child, &childKey);
@@ -121,7 +121,7 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
     // must be set.
     EngineJointBlock joint;
     memset(&joint, 0, sizeof(joint));
-    HardpointInfo const& info = m_Summary->GetInfo(hpIndex);
+    const HardpointInfo& info = m_Summary->GetInfo(hpIndex);
     joint.ChildPos = info.Position;
     joint.Orient = info.Orient;
     const InstanceIndex child = m_Instances[hpIndex];
@@ -141,13 +141,13 @@ void EquipVisualSet::Detach(int hpIndex)
 }
 
 // Retail: 0x004581b0
-void EquipVisualSet::AttachAll(EquipDescList const* list)
+void EquipVisualSet::AttachAll(const EquipDescList* list)
 {
-    for (EquipDesc const& desc : *list)
+    for (const EquipDesc& desc : *list)
     {
         if (desc.IsInternal())
             continue;
-        int const hpIndex = m_Summary->FindName(desc.Hardpoint.Value);
+        const int hpIndex = m_Summary->FindName(desc.Hardpoint.Value);
         if (hpIndex == -1)
             continue;
         Attach(hpIndex, FindEquipment(desc.ArchID, desc.Hardpoint.Value));
@@ -155,23 +155,23 @@ void EquipVisualSet::AttachAll(EquipDescList const* list)
 }
 
 // Retail: 0x00458220
-void EquipVisualSet::AddFlashLights(EquipDescList const* list)
+void EquipVisualSet::AddFlashLights(const EquipDescList* list)
 {
-    for (EquipDesc const& desc : *list)
+    for (const EquipDesc& desc : *list)
     {
-        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(desc.ArchID);
+        const Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(desc.ArchID);
         if (desc.IsInternal())
             continue;
-        int const hpIndex = m_Summary->FindName(desc.Hardpoint.Value);
+        const int hpIndex = m_Summary->FindName(desc.Hardpoint.Value);
         if (hpIndex == -1)
             continue;
         // AttachAll has logged a missing archetype.
         if (equip == nullptr)
             continue;
-        Archetype::ICliObj const* const companion = equip->Companion;
+        const Archetype::ICliObj* const companion = equip->Companion;
         if (equip->GetClassType() != Archetype::A_CLASS_LIGHT)
             continue;
-        if (!static_cast<Archetype::CLightArchetype const*>(static_cast<Archetype::CRootArchetype const*>(equip))
+        if (!static_cast<const Archetype::CLightArchetype*>(static_cast<const Archetype::CRootArchetype*>(equip))
                  ->AlwaysOn)
             continue;
         m_FlashLights.Add(companion, hpIndex);

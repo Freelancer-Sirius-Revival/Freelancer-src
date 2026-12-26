@@ -226,7 +226,7 @@ int CTriMeshArch::CompactVertices()
 {
     TriMeshGroup** begin = m_Groups.data();
     const size_t count = m_Groups.size();
-    TriMeshGroup const* first = begin[0];
+    const TriMeshGroup* first = begin[0];
     bool same = true;
     unsigned long sumVertices = 0;
     unsigned long sumElements[STREAM_COUNT] = {};

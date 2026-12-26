@@ -56,7 +56,7 @@ public:
     void TransformToLowerNullTriangle();
     int SolveLowerNullMatrix();
     // Copy the Indices x Indices sub-matrix (and right-hand side) out of Big.
-    void FillFromBiggerMatrix(IVP_Great_Matrix_Many_Zero const* Big, int const* Indices, int Count);
+    void FillFromBiggerMatrix(const IVP_Great_Matrix_Many_Zero* Big, const int* Indices, int Count);
     // Result = Matrix * Desired.
     void MultAlignedMatrix();
 };

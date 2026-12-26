@@ -29,7 +29,7 @@ bool PumpMessages(int* exitCode)
             break;
         }
 
-        IMEFocus const* const ime = IMEFocus::GetSingleton();
+        const IMEFocus* const ime = IMEFocus::GetSingleton();
         if ((ime == nullptr || !ime->IgnoreHotKey(&msg)) &&
             !KeyMapRouteInputMessage(msg.message, (unsigned)msg.wParam,
                                      (unsigned)msg.lParam))

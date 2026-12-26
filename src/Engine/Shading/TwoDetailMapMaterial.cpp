@@ -101,7 +101,7 @@ MaterialParamTarget __thiscall CTwoDetailMapMaterial::GetParameterAddress(unsign
 }
 
 // Retail: 0x06eb9920
-Genresult DACOM_API CIllumDetailMapMaterial::ApplyVerify(void const* /*context*/, float /*extra*/)
+Genresult DACOM_API CIllumDetailMapMaterial::ApplyVerify(const void* /*context*/, float /*extra*/)
 {
     m_DetailPassCount = 2;
     m_DetailMultiPassEnabled = GetMaterialGlobalRecordValue(MATERIAL_RECORD_DETAIL_TEXTURES) >= 1;

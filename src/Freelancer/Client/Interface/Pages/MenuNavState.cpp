@@ -76,11 +76,11 @@ namespace
     constexpr double MILLISECONDS_PER_SECOND = 1000.0;
     constexpr double SECONDS_PER_MILLISECOND = 0.001;
 
-    char const PAGE_SERVER_SELECT[] = "Interface\\intro\\PAGE_ServerSelect.page";
-    char const PAGE_ACCOUNT_SELECT[] = "Interface\\intro\\PAGE_AccountSelect.page";
-    char const PAGE_CHARACTER_SELECT[] = "Interface\\intro\\PAGE_CharacterSelect.page";
-    char const PAGE_CHARACTER_CREATE[] = "Interface\\intro\\PAGE_CharacterCreate.page";
-    char const PAGE_CHAR_SELECT_SINGLE[] = "Interface\\intro\\PAGE_CharSelectSingle.page";
+    const char PAGE_SERVER_SELECT[] = "Interface\\intro\\PAGE_ServerSelect.page";
+    const char PAGE_ACCOUNT_SELECT[] = "Interface\\intro\\PAGE_AccountSelect.page";
+    const char PAGE_CHARACTER_SELECT[] = "Interface\\intro\\PAGE_CharacterSelect.page";
+    const char PAGE_CHARACTER_CREATE[] = "Interface\\intro\\PAGE_CharacterCreate.page";
+    const char PAGE_CHAR_SELECT_SINGLE[] = "Interface\\intro\\PAGE_CharSelectSingle.page";
 
     // [MainMenu] show_single_player_buttons, show_multiplayer_button.
     bool s_ShowSinglePlayerButtons = true;
@@ -126,7 +126,7 @@ namespace
     {
         static int s_PickedNumber = 0;
 
-        int const startupPick = GetIntroConfigState()->IntroBasePick;
+        const int startupPick = GetIntroConfigState()->IntroBasePick;
         if (s_IntroBaseCount == DEFAULT_INTRO_BASE_COUNT && !s_NewIntroEachVisit)
             return (startupPick == 1 || startupPick == 2) ? startupPick + 1 : 1;
 
@@ -346,7 +346,7 @@ void MenuNavState::EnterState(MenuState state)
 
     case MENU_STATE_NEW_GAME:
         {
-            CharacterSet::CharacterInfo const* const restart = g_LoginMgr.FindRestartCharacter();
+            const CharacterSet::CharacterInfo* const restart = g_LoginMgr.FindRestartCharacter();
             if (restart == nullptr)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
@@ -451,11 +451,11 @@ void MenuNavState::EnterGame()
     }
     else
     {
-        CharacterSet::CharacterInfo const* const autoSave =
+        const CharacterSet::CharacterInfo* const autoSave =
             g_LoginMgr.FindAutoSaveCharacter();
         if (autoSave != nullptr)
         {
-            CharacterID const local = autoSave->ID;
+            const CharacterID local = autoSave->ID;
             selected = g_LoginMgr.SelectCharacterByID(local);
         }
     }
@@ -474,7 +474,7 @@ void MenuNavState::EnterGame()
 void MenuNavState::EnterSingleCharacterSelect()
 {
     ReleaseActivePage();
-    char const* const pagePath = GetFullFilename(PAGE_CHAR_SELECT_SINGLE);
+    const char* const pagePath = GetFullFilename(PAGE_CHAR_SELECT_SINGLE);
     CPageCharacterSelectSingle& singlePage = GetPageCharacterSelectSingle();
     singlePage.BuildStatics();
     if (singlePage.GetDesc().LoadFromFile(pagePath))
@@ -540,7 +540,7 @@ void MenuNavState::RestoreIntroBase()
     if (ActivePage == nullptr || CurrentState == MENU_STATE_IN_GAME ||
         !GetIntroConfigState()->DrawScripts || GetClientLocationCurrentBase() != 0)
         return;
-    unsigned const baseID = PickIntroBase();
+    const unsigned baseID = PickIntroBase();
     if (baseID == 0)
         return;
     // A character that is loaded again has not entered an intro base.
@@ -559,7 +559,7 @@ ClientState MenuNavState::Update(float deltaSeconds)
     {
         didEnter = true;
         RefreshLoadingProgress();
-        MenuState const leaving = PrevState;
+        const MenuState leaving = PrevState;
 
         if (leaving == MENU_STATE_SERVER_SELECT)
         {
@@ -578,7 +578,7 @@ ClientState MenuNavState::Update(float deltaSeconds)
     if (didEnter)
         RestoreIntroBase();
 
-    ClientState const transitionCode = PollState();
+    const ClientState transitionCode = PollState();
 
     SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
     TickClientSoundMixer(nullptr, deltaSeconds);
@@ -613,7 +613,7 @@ ClientState MenuNavState::PollState()
     {
     case MENU_STATE_MAIN_MENU:
     {
-        MenuState const next = GetTypeSelect().NextState;
+        const MenuState next = GetTypeSelect().NextState;
         if (next != MENU_STATE_NONE)
         {
             CurrentState = next;
@@ -671,7 +671,7 @@ ClientState MenuNavState::PollState()
             options.Result = MENU_STATE_NONE;
             break;
         }
-        bool const closed = static_cast<CNNPreferences*>(preferences)->IsClosed();
+        const bool closed = static_cast<CNNPreferences*>(preferences)->IsClosed();
         if (closed)
         {
             CWin3D::DeleteTree(preferences);
@@ -691,7 +691,7 @@ ClientState MenuNavState::PollState()
         return CLIENT_STATE_QUIT;
     case MENU_STATE_CHARACTER_CREATE:
     {
-        CPageCharacterCreate const& createPage = GetPageCharacterCreate();
+        const CPageCharacterCreate& createPage = GetPageCharacterCreate();
         if (createPage.HasResult())
             CurrentState = createPage.GetResult();
         break;
@@ -724,13 +724,13 @@ ClientState MenuNavState::PollState()
 
 void MenuNavState::UpdateIntroScene(float deltaSeconds)
 {
-    double const dt = std::min<double>(deltaSeconds, MAX_SCENE_FRAME_SECONDS);
-    double const sum = ScriptTimeRemainder + dt;
-    double const milliseconds = floor(sum * MILLISECONDS_PER_SECOND);
+    const double dt = std::min<double>(deltaSeconds, MAX_SCENE_FRAME_SECONDS);
+    const double sum = ScriptTimeRemainder + dt;
+    const double milliseconds = floor(sum * MILLISECONDS_PER_SECOND);
     ScriptTimeRemainder = (float)((float)sum - milliseconds * SECONDS_PER_MILLISECOND);
     g_GFScriptManager.Update((int)milliseconds);
 
-    float const dtFloat = (float)dt;
+    const float dtFloat = (float)dt;
     TickClientLocationController(dtFloat);
 
     std::list<CRoomObject*>& objects = GetRoomObjectList();
@@ -809,7 +809,7 @@ namespace
             m_Nav.PrevState = MENU_STATE_NONE;
 
             MenuNavConsumeIntroModeRequest();
-            IntroMode const latch = MenuNavGetIntroModeLatch();
+            const IntroMode latch = MenuNavGetIntroModeLatch();
             if (latch == INTRO_MODE_CHARACTER_SELECT || latch == INTRO_MODE_RELOAD_CHARACTER)
             {
                 m_Nav.CurrentState = MENU_STATE_RETURN_FROM_GAME;

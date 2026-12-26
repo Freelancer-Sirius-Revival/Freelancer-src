@@ -181,7 +181,7 @@ flowchart TB
 [[ServerThreadProc]] measures the time since the previous sample before it sleeps towards the 1/30 s target interval, and passes the measured time to the simulation. After a 10 ms measurement it sleeps about 23 ms and advances the simulation by 10 ms; the sleep is part of the next measurement. The load value in the server window covers the time from the end of the sleep to the end of the tick, including the wait for run permission.
 
 :::excerpt ServerThreadProc
-from: long long const ticks
+from: const long long ticks
 to: GiveClientRunPermission
 caption: FLServer handles queued requests under the server lock before advancing global time and running the simulation.
 :::

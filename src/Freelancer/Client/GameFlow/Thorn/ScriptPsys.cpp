@@ -14,7 +14,7 @@
 #include <cstring>
 
 // Retail: 0x00453d70
-CThornPsys::CThornPsys(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc)
+CThornPsys::CThornPsys(const Csys& scriptFrame, GFScript* owner, const ThornEntitySnap* desc)
     : CThornComponent(scriptFrame, owner, desc),
       m_Vis(nullptr),
       m_Sparam(0.0f)
@@ -26,7 +26,7 @@ CThornPsys::CThornPsys(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap
 
 // The copy of the name is never freed.
 // Retail: 0x00453e60
-void CThornPsys::BindVisEffect(char const* effectName)
+void CThornPsys::BindVisEffect(const char* effectName)
 {
     m_Vis = FindVisEffectByNickname(StringAlloc(effectName, false));
     if (m_Vis != nullptr)
@@ -100,7 +100,7 @@ Genresult DACOM_API CThornPsys::StopEffect()
 // Retail: 0x00453ff0
 Genresult DACOM_API CThornPsys::Tick(int deltaMs)
 {
-    float const dt = deltaMs * 0.001f;
+    const float dt = deltaMs * 0.001f;
     if (m_Particles.GetEffect() == nullptr)
         return GR_OK;
 
@@ -151,8 +151,8 @@ void CThornPsys::DrawEffects(ICamera* camera)
 }
 
 // Retail: 0x004540c0
-CThornPlayerEnginePsys::CThornPlayerEnginePsys(Csys const& scriptFrame, GFScript* owner,
-                                               ThornEntitySnap const* desc)
+CThornPlayerEnginePsys::CThornPlayerEnginePsys(const Csys& scriptFrame, GFScript* owner,
+                                               const ThornEntitySnap* desc)
     : CThornComponent(scriptFrame, owner, desc),
       m_Sparam(0.0f)
 {

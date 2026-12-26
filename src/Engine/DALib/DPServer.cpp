@@ -64,7 +64,7 @@ namespace
     // reads as one.
     std::string ConnectAddress(IDirectPlay8Address* address)
     {
-        std::string const text = RemoteAddressText(address);
+        const std::string text = RemoteAddressText(address);
         return text.empty() ? "(unknown)" : ConnectionAddressKey(text);
     }
 
@@ -276,7 +276,7 @@ void CDPServer::UpdateDescription()
 }
 
 // Retail: 0x065c4e50
-void CDPServer::SetGUID(GUID const& guid)
+void CDPServer::SetGUID(const GUID& guid)
 {
     m_AppDesc.guidApplication = guid;
 }
@@ -445,7 +445,7 @@ void CDPServer::DisconnectClient(unsigned long playerID)
 }
 
 // Retail: 0x065c53f0
-bool CDPServer::GetConnectionStats(CDPClientProxy const* proxy, DPN_CONNECTION_INFO* info)
+bool CDPServer::GetConnectionStats(const CDPClientProxy* proxy, DPN_CONNECTION_INFO* info)
 {
     if (m_Server == nullptr || proxy == nullptr || info == nullptr)
         return false;
@@ -464,7 +464,7 @@ bool CDPServer::GetConnectionStats(DPN_CONNECTION_INFO* info)
 }
 
 // Retail: 0x065c5480
-unsigned int CDPServer::GetSendQSize(CDPClientProxy const* proxy) const
+unsigned int CDPServer::GetSendQSize(const CDPClientProxy* proxy) const
 {
     if (m_Server == nullptr || proxy == nullptr)
         return 0;
@@ -475,7 +475,7 @@ unsigned int CDPServer::GetSendQSize(CDPClientProxy const* proxy) const
 
 // The bytes waiting in DirectPlay for this client; GetSendQSize gives the messages.
 // Retail: 0x065c54c0
-unsigned int CDPServer::GetSendQBytes(CDPClientProxy const* proxy) const
+unsigned int CDPServer::GetSendQBytes(const CDPClientProxy* proxy) const
 {
     if (m_Server == nullptr || proxy == nullptr)
         return 0;
@@ -484,13 +484,13 @@ unsigned int CDPServer::GetSendQBytes(CDPClientProxy const* proxy) const
     return numBytes;
 }
 
-void CDPServer::GetClientAddress(CDPClientProxy const* proxy, wchar_t* address, unsigned int capacity)
+void CDPServer::GetClientAddress(const CDPClientProxy* proxy, wchar_t* address, unsigned int capacity)
 {
     IDirectPlay8Address* remote = nullptr;
     if (m_Server == nullptr || proxy == nullptr ||
         FAILED(m_Server->GetClientAddress(proxy->m_PlayerID, &remote, 0)) || remote == nullptr)
         return;
-    std::string const text = RemoteAddressText(remote);
+    const std::string text = RemoteAddressText(remote);
     remote->Release();
     if (text.size() >= capacity)
         return;
@@ -499,7 +499,7 @@ void CDPServer::GetClientAddress(CDPClientProxy const* proxy, wchar_t* address, 
 }
 
 // Retail: 0x065c5500
-bool CDPServer::SetEnumResponse(void const* data, unsigned long size)
+bool CDPServer::SetEnumResponse(const void* data, unsigned long size)
 {
     if (size > sizeof(m_EnumResponseData))
         return false;

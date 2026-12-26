@@ -95,9 +95,9 @@ struct CContentCallback  // retail: ContentCallback
     // retail: follow_event
     SHARED_INLINE_API virtual void FollowEvent(Uint objectID1, Uint objectID2, FollowStatusType status, float distance) {}
     // retail: tether_object_event
-    SHARED_INLINE_API virtual void TetherObjectEvent(Uint objectID1, Uint objectID2, TetherStatusType status, Vector const& position) {}
+    SHARED_INLINE_API virtual void TetherObjectEvent(Uint objectID1, Uint objectID2, TetherStatusType status, const Vector& position) {}
     // retail: lead_object_event
-    SHARED_INLINE_API virtual void LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgressType progress, float value, Vector const& position) {}
+    SHARED_INLINE_API virtual void LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgressType progress, float value, const Vector& position) {}
     // retail: ship_in_sights_event
     SHARED_INLINE_API virtual void ShipInSightsEvent(Uint objectID) {}
     // retail: request_flee_destination

@@ -40,8 +40,8 @@ struct HUDStatusCaption : HUDWideText
     ~HUDStatusCaption();
 
 private:
-    HUDStatusCaption(HUDStatusCaption const&) = delete;
-    HUDStatusCaption& operator=(HUDStatusCaption const&) = delete;
+    HUDStatusCaption(const HUDStatusCaption&) = delete;
+    HUDStatusCaption& operator=(const HUDStatusCaption&) = delete;
 };
 
 // A row of the weapon list.
@@ -61,7 +61,7 @@ struct HUDStatusHPRow
     int Row;
 };
 
-int const HUD_WEAPON_ROWS = 10;
+const int HUD_WEAPON_ROWS = 10;
 
 class CHUD_Status : public CHUDTargetBase, public CButtonScaler
 {
@@ -74,7 +74,7 @@ public:
     void ToggleExpanded() override;
     void HideExpandedControls(bool hide) override;
 
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     // Next step of the animation.
@@ -123,7 +123,7 @@ public:
     void RebuildWeaponList();
 
     // Row of the table of hardpoint types, 0 when nothing fits.
-    int FindHardpointRow(char const* hardpoint);
+    int FindHardpointRow(const char* hardpoint);
 
 
 private:
@@ -168,7 +168,7 @@ private:
     int m_GroupOrder[WEAPON_GROUP_COUNT] = {0, 1, 2, 3, 4, 5};
     FontString m_ReloadTimes[HUD_WEAPON_ROWS];  // empty while the weapon can fire
 
-    void OnClick(CWinControl const* sender);
+    void OnClick(const CWinControl* sender);
     void UpdateDockingCaption();
     void UpdateWeaponListVisibility();
     void SelectFirstWeaponGroup();
@@ -186,6 +186,6 @@ private:
 
     int DisplayedWeaponGroup(unsigned groups) const;
 
-    CHUD_Status(CHUD_Status const&) = delete;
-    CHUD_Status& operator=(CHUD_Status const&) = delete;
+    CHUD_Status(const CHUD_Status&) = delete;
+    CHUD_Status& operator=(const CHUD_Status&) = delete;
 };

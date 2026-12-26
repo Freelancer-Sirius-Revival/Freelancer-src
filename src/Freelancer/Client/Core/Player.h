@@ -16,7 +16,7 @@ EquipDescList& GetPlayerEquipDescList();
 unsigned GetPlayerEquipRevision();
 unsigned GetPlayerCollisionRevision();
 // Changes an item of the equipment list. False when there is no item with this id.
-bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int count,
+bool ModifyPlayerEquip(unsigned short id, const CacheString* hardpoint, int count,
                              float health, unsigned char equipped);
 // The first item of this archetype that does not belong to a mission; null for none.
 EquipDesc* FindPlayerNonMissionEquip(unsigned archID);
@@ -24,12 +24,12 @@ EquipDesc* FindPlayerNonMissionEquip(unsigned archID);
 bool RemovePlayerEquip(unsigned short id, int count);
 // Adds to an item of the same kind when the archetype allows it, and puts the item on the ship
 // model shown on a base.
-void AddPlayerEquip(EquipDesc const* desc);
+void AddPlayerEquip(const EquipDesc* desc);
 std::list<CollisionGroupDesc>& GetPlayerCollisionGroupList();
 // The costume of the comm window: four body parts and the accessories.
-unsigned const* GetPlayerComCostumeParts();
+const unsigned* GetPlayerComCostumeParts();
 int GetPlayerComCostumeAccessoryCount();
-unsigned const* GetPlayerComCostumeAccessories();
+const unsigned* GetPlayerComCostumeAccessories();
 unsigned GetPlayerVoiceID();
 int GetPlayerRepVibe();
 float GetPlayerHealthScale();
@@ -43,10 +43,10 @@ unsigned GetPlayerBaseID();
 unsigned GetPlayerLocationID();
 
 void SetPlayerShipArchetypeID(unsigned shipArchID);
-void SyncPlayerEquipDescList(EquipDescList const& source);
-void SyncPlayerCollisionGroupList(std::list<CollisionGroupDesc> const& source);
-void SetPlayerBaseCostume(Costume const& source);
-void SetPlayerComCostume(Costume const& source);
+void SyncPlayerEquipDescList(const EquipDescList& source);
+void SyncPlayerCollisionGroupList(const std::list<CollisionGroupDesc>& source);
+void SetPlayerBaseCostume(const Costume& source);
+void SetPlayerComCostume(const Costume& source);
 void SetPlayerVoiceID(unsigned voiceID);
 void SetPlayerRepVibe(int vibe);
 void SetPlayerHealthScale(float scale);
@@ -56,23 +56,23 @@ void SetPlayerBaseID(unsigned baseID);
 void SetPlayerLocationID(unsigned locationID);
 
 // Three floats and nine floats, from every frame in space.
-float const* GetPlayerLastPosition();
-void SetPlayerLastPosition(float const* position);
-float const* GetPlayerLastOrientation();
-void SetPlayerLastOrientation(float const* orientation);
+const float* GetPlayerLastPosition();
+void SetPlayerLastPosition(const float* position);
+const float* GetPlayerLastOrientation();
+void SetPlayerLastOrientation(const float* orientation);
 
 // Takes the state of a character over. False for null.
-bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo);
+bool ApplyCharacterSelectEquipFields(const CharacterSet::CharacterInfo* charInfo);
 
 // Decomp-only: true when the client knows the base, the system and the ship of the character.
-bool IsCharacterInfoPlayable(CharacterSet::CharacterInfo const* charInfo);
+bool IsCharacterInfoPlayable(const CharacterSet::CharacterInfo* charInfo);
 
 // Adds the characters of the server's answer to the list of the login manager.
-void CharacterSelectReceiveCharacterInfo(CharacterSet const& set);
+void CharacterSelectReceiveCharacterInfo(const CharacterSet& set);
 
 // Takes over the reputation and the clock from the server's answer.
 struct ServerCharSelectVerifiedInfo;
-void NotifyCharacterSelectComplete(ServerCharSelectVerifiedInfo const& response);
+void NotifyCharacterSelectComplete(const ServerCharSelectVerifiedInfo& response);
 
 wchar_t* GetPlayerCharacterName();
 
@@ -92,17 +92,17 @@ void SetPlayerCollisionGroupHealth(unsigned short id, float health);
 // Requests to the server. The Modify and Remove functions change the client's own copy too.
 
 bool IsPlayerDocked();
-void ReqPlayerEquipment(EquipDescList const* list);
-bool ReqModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int count,
+void ReqPlayerEquipment(const EquipDescList* list);
+bool ReqModifyPlayerEquip(unsigned short id, const CacheString* hardpoint, int count,
                                 float health, unsigned char equipped);
 void ReqPlayerShipArch(unsigned archID);
 void ReqPlayerHullStatus(float health);
-void ReqPlayerCollisionGroups(std::list<CollisionGroupDesc> const* groups);
+void ReqPlayerCollisionGroups(const std::list<CollisionGroupDesc>* groups);
 void ReqPlayerCash(int cash);
 void ReqPlayerSpendCash(int amount);
 void ReqPlayerGainCash(int amount);
 // Adds one item, mounted on hardpoint.
-void ReqAddPlayerItemOnHardpoint(unsigned archID, CacheString const* hardpoint, float health);
+void ReqAddPlayerItemOnHardpoint(unsigned archID, const CacheString* hardpoint, float health);
 // Adds one item to the cargo hold, mounted.
 void ReqAddPlayerMountedCargo(unsigned archID, float health);
 // Adds count items to the cargo hold, not mounted.

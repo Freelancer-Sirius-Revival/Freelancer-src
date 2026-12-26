@@ -41,7 +41,7 @@ struct NpcNameParams
 class CNpcNameReputation : public CContentPlayerStateBase
 {
 public:
-    explicit CNpcNameReputation(NpcNameParams const* params);
+    explicit CNpcNameReputation(const NpcNameParams* params);
     // Releases the names after 30 seconds.
     ~CNpcNameReputation() override;
 
@@ -58,10 +58,10 @@ extern int g_NpcNameReputationCount;
 bool __cdecl PickNpcNameGender(unsigned int affiliation, NpcNameParams* params);
 
 // The faction must have [FactionProps]. Always true.
-bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* request,
+bool __cdecl BuildNpcName(unsigned int affiliation, const NpcNameRequest* request,
                           NpcNameParams* out, bool namedLeader);
 
-bool __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentPlayerStateBase** out);
+bool __cdecl CreateNpcNameReputation(const NpcNameParams* params, CContentPlayerStateBase** out);
 
 // The name is the individual_name of the NPC.
-bool __cdecl CreateMsnNpcReputation(MsnNpc const* npc, CContentPlayerStateBase** out);
+bool __cdecl CreateMsnNpcReputation(const MsnNpc* npc, CContentPlayerStateBase** out);

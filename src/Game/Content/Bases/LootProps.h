@@ -48,4 +48,4 @@ FLootProps* __cdecl FindDefaultEquipmentLootProps();
 FLootProps* __cdecl FindLootProps(unsigned int nickname);
 
 // Appends every [PhantomLoot] whose toughness range holds toughness, both ends included.
-void __cdecl CollectPhantomLoot(int toughness, std::vector<PhantomLoot const*>* out);
+void __cdecl CollectPhantomLoot(int toughness, std::vector<const PhantomLoot*>* out);

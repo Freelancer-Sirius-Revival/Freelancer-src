@@ -18,7 +18,7 @@ struct TradeLaneRing;
 
 // False when an obstacle lies closer to the segment than its radius, plus 600 m for a moon or
 // planet. Always true when the solar detection of SpacePop is off.
-bool __cdecl IsSegmentClear(Vector const& from, Vector const& to, CSystemInfo const* system);
+bool __cdecl IsSegmentClear(const Vector& from, const Vector& to, const CSystemInfo* system);
 
 // The mean centre of the obstacles within range / 2 plus their radius, and 400 m for a moon or
 // planet. False and the origin when there are none.
@@ -26,17 +26,17 @@ bool __cdecl FindObstacleCenter(unsigned int systemID, Vector center, float rang
                                 Vector* outCenter);
 
 // A power of two, because CWanderGuide wraps the index with a mask.
-int const WANDER_POINT_COUNT = 16;
+const int WANDER_POINT_COUNT = 16;
 
 // WANDER_POINT_COUNT points in the xz plane at random distances, 22.5 degrees apart or, with
 // [Wander] random_directions, in random directions.
-void __cdecl PickPointsAround(Vector const& center, float minRange, float maxRange,
+void __cdecl PickPointsAround(const Vector& center, float minRange, float maxRange,
                               Vector* outPoints);
 
 // Where a ship at position enters the lane: at the nearest ring whose plane lies between
 // position and target, else at the nearest ring. target is optional.
-void __cdecl FindEntryRing(TradeLaneRing* out, Vector const& position,
-                           std::vector<TradeLaneRing> const& rings, Vector const* target);
+void __cdecl FindEntryRing(TradeLaneRing* out, const Vector& position,
+                           const std::vector<TradeLaneRing>& rings, const Vector* target);
 
 // True when the faction of reputation is at the base.
 bool __cdecl IsBaseOfAffiliation(int reputation, unsigned int baseID);
@@ -46,18 +46,18 @@ double __cdecl FastLength(double lengthSquared);
 
 // legs must be empty. A path ends with a flight to the destination. False for a direct flight
 // that is already within range.
-bool __cdecl BuildNNPath(CSystemInfo* system, Vector const& from, Vector const& to,
+bool __cdecl BuildNNPath(CSystemInfo* system, const Vector& from, const Vector& to,
                          std::list<NNPathLeg>* legs, float range);
 
 // Appends one directive for each leg of BuildNNPath. Lanes become OBJLIST_DOCK, flights
 // OBJLIST_GOTO_VEC with range.
-void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const& from, Vector const& to,
+void __cdecl BuildPathDirectives(CSystemInfo* system, const Vector& from, const Vector& to,
                                  MissionDirectiveList* directives, float range);
 
 class CContentShipBase;
 
 // False when otherID is not a ship of the ship's system.
-bool __cdecl IsSameShipOrFormation(CContentShipBase const* ship, unsigned int otherID);
+bool __cdecl IsSameShipOrFormation(const CContentShipBase* ship, unsigned int otherID);
 
 // Sets the attitude of shipID towards otherID, and back when mutual. With formations it applies
 // to all ships of both formations. The attitude of a player's ship is never set.

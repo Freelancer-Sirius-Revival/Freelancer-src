@@ -25,7 +25,7 @@ namespace
         unsigned paramIndex = 0;
         while (!reader.IsValueEmpty(paramIndex))
         {
-            std::string const anim(reader.GetValueString(paramIndex));
+            const std::string anim(reader.GetValueString(paramIndex));
             paramIndex += 1;
             outAnims.push_back(anim);
         }
@@ -48,7 +48,7 @@ NewChar::CDatabase::~CDatabase()
 // Of two entries with the same nickname the first one stays. False only if the file cannot be
 // opened.
 // Retail: 0x063149d0
-bool NewChar::CDatabase::Load(char const* path)
+bool NewChar::CDatabase::Load(const char* path)
 {
     INIReader reader;
     if (!reader.Open(path, false))
@@ -190,7 +190,7 @@ void NewChar::CDatabase::Shutdown()
 }
 
 // Retail: 0x06313eb0
-NewCharPilot const* NewChar::CDatabase::FindPilot(unsigned nicknameID) const
+const NewCharPilot* NewChar::CDatabase::FindPilot(unsigned nicknameID) const
 {
     std::map<unsigned, NewCharPilot>::const_iterator it = m_Pilots.find(nicknameID);
     if (it == m_Pilots.end())
@@ -199,7 +199,7 @@ NewCharPilot const* NewChar::CDatabase::FindPilot(unsigned nicknameID) const
 }
 
 // Retail: 0x06313e60
-NewCharPackage const* NewChar::CDatabase::FindPackage(unsigned nicknameID) const
+const NewCharPackage* NewChar::CDatabase::FindPackage(unsigned nicknameID) const
 {
     std::map<unsigned, NewCharPackage>::const_iterator it = m_Packages.find(nicknameID);
     if (it == m_Packages.end())
@@ -208,7 +208,7 @@ NewCharPackage const* NewChar::CDatabase::FindPackage(unsigned nicknameID) const
 }
 
 // Retail: 0x06313e10
-NewCharFaction const* NewChar::CDatabase::FindFaction(unsigned nicknameID) const
+const NewCharFaction* NewChar::CDatabase::FindFaction(unsigned nicknameID) const
 {
     std::map<unsigned, NewCharFaction>::const_iterator it = m_Factions.find(nicknameID);
     if (it == m_Factions.end())
@@ -217,9 +217,9 @@ NewCharFaction const* NewChar::CDatabase::FindFaction(unsigned nicknameID) const
 }
 
 // Retail: 0x06313f50
-bool NewChar::CDatabase::ForEachFaction(bool(__cdecl* callback)(unsigned, NewCharFaction const*, void*), void* context) const
+bool NewChar::CDatabase::ForEachFaction(bool(__cdecl* callback)(unsigned, const NewCharFaction*, void*), void* context) const
 {
-    for (auto const& [factionID, faction] : m_Factions)
+    for (const auto& [factionID, faction] : m_Factions)
     {
         if (!callback(factionID, &faction, context))
             return false;
@@ -246,7 +246,7 @@ bool NewChar::CDatabase::RemoveFaction(unsigned nicknameID)
 }
 
 // Retail: 0x063146c0
-bool NewChar::CDatabase::InsertExtra(NewCharExtra const& extra)
+bool NewChar::CDatabase::InsertExtra(const NewCharExtra& extra)
 {
     if (m_Extras.find(extra.ID) != m_Extras.end())
         return false;
@@ -257,7 +257,7 @@ bool NewChar::CDatabase::InsertExtra(NewCharExtra const& extra)
 }
 
 // Retail: 0x06314100
-bool NewChar::CDatabase::InsertFaction(NewCharFaction const& faction)
+bool NewChar::CDatabase::InsertFaction(const NewCharFaction& faction)
 {
     if (m_Factions.find(faction.NicknameID) != m_Factions.end())
         return false;
@@ -266,7 +266,7 @@ bool NewChar::CDatabase::InsertFaction(NewCharFaction const& faction)
 }
 
 // Retail: 0x06314280
-bool NewChar::CDatabase::InsertPackage(NewCharPackage const& package)
+bool NewChar::CDatabase::InsertPackage(const NewCharPackage& package)
 {
     if (m_Packages.find(package.NicknameID) != m_Packages.end())
         return false;
@@ -275,7 +275,7 @@ bool NewChar::CDatabase::InsertPackage(NewCharPackage const& package)
 }
 
 // Retail: 0x063144c0
-bool NewChar::CDatabase::InsertPilot(NewCharPilot const& pilot)
+bool NewChar::CDatabase::InsertPilot(const NewCharPilot& pilot)
 {
     if (m_Pilots.find(pilot.NicknameID) != m_Pilots.end())
         return false;
@@ -290,7 +290,7 @@ bool NewChar::CDatabase::RemoveExtra(unsigned id)
 }
 
 // Retail: 0x06313f00
-NewCharExtra const* NewChar::CDatabase::FindExtra(unsigned id) const
+const NewCharExtra* NewChar::CDatabase::FindExtra(unsigned id) const
 {
     std::map<unsigned, NewCharExtra>::const_iterator it = m_Extras.find(id);
     if (it == m_Extras.end())

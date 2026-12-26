@@ -47,10 +47,10 @@ public:
     float GetPriceVariance() const;  // retail: get_price_variance
     float GetShipRepairCost() const;  // retail: get_ship_repair_cost
     unsigned GetStartLocation() const;  // retail: get_start_location
-    std::map<unsigned, MarketGoodInfo> const* GetMarket() const;  // retail: get_market
+    const std::map<unsigned, MarketGoodInfo>* GetMarket() const;  // retail: get_market
     std::list<RoomData*>* GetRoomDataList();  // retail: get_room_data_list
-    std::list<RoomData*> const* GetConstRoomDataList() const;  // retail: get_const_room_data_list
-    void ReadFromINI(char const* relPath, unsigned baseID);  // retail: read_from_ini
+    const std::list<RoomData*>* GetConstRoomDataList() const;  // retail: get_const_room_data_list
+    void ReadFromINI(const char* relPath, unsigned baseID);  // retail: read_from_ini
     // priceMult scales the good's nominal price.
     // retail: set_market_good
     void SetMarketGood(unsigned goodID, int minInventory, int maxInventory,
@@ -83,13 +83,13 @@ public:
 
     void Load();  // retail: load
     // Under an unknown base name the goods go to the base before it.
-    void LoadMarketData(char const* relPath);  // retail: load_market_data
+    void LoadMarketData(const char* relPath);  // retail: load_market_data
     BaseData* GetBaseData(unsigned baseID) const;  // retail: get_base_data
     RoomData* GetRoomData(unsigned roomID) const;  // retail: get_room_data
     // Like GetRoomData: the room can already be loaded.
     RoomData* GetUnloadedRoomData(unsigned roomID) const;  // retail: get_unloaded_room_data
     std::list<BaseData*>* GetBaseDataList();  // retail: get_base_data_list
-    std::list<BaseData*> const* GetConstBaseDataList() const;  // retail: get_const_base_data_list
+    const std::list<BaseData*>* GetConstBaseDataList() const;  // retail: get_const_base_data_list
 
 private:
     std::list<BaseData*> m_Bases;
@@ -99,6 +99,6 @@ private:
 
 COMMON_API void __cdecl BaseDataListLoad();  // retail: BaseDataList_load
 // retail: BaseDataList_load_market_data
-COMMON_API void __cdecl BaseDataListLoadMarketData(char const* relPath);
+COMMON_API void __cdecl BaseDataListLoadMarketData(const char* relPath);
 COMMON_API void __cdecl BaseDataListDestroy();  // retail: BaseDataList_destroy
 COMMON_API BaseDataList* __cdecl BaseDataListGet();  // retail: BaseDataList_get

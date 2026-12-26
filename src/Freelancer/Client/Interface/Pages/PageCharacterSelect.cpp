@@ -44,16 +44,16 @@ namespace
 {
     CPageCharacterSelect s_PageCharacterSelect;
 
-    char const CHARACTER_TABLE_KEY[] = "CharacterTable"; // also the name of the widget
+    const char CHARACTER_TABLE_KEY[] = "CharacterTable"; // also the name of the widget
 
-    unsigned const COLUMN_HEADER_IDS[CHARACTER_COLUMN_COUNT] = {
+    const unsigned COLUMN_HEADER_IDS[CHARACTER_COLUMN_COUNT] = {
         IDS_COLUMN_CHARACTER_NAME, IDS_COLUMN_RANK, IDS_COLUMN_FUNDS, IDS_COLUMN_SHIP_TYPE,
         IDS_COLUMN_LOCATION};
-    unsigned const COLUMN_HEADER_TIP_IDS[CHARACTER_COLUMN_COUNT] = {
+    const unsigned COLUMN_HEADER_TIP_IDS[CHARACTER_COLUMN_COUNT] = {
         IDS_TIP_CHARACTER_NAME_COLUMN, IDS_TIP_CHARACTER_RANK, IDS_TIP_CHARACTER_FUNDS,
         IDS_TIP_CHARACTER_SHIP_TYPE, IDS_TIP_CHARACTER_LOCATION};
     // Used when the registry has none.
-    float const DEFAULT_COLUMN_EDGES[CHARACTER_COLUMN_COUNT] = {0.0f, 0.22849f, 0.316979f, 0.413802f,
+    const float DEFAULT_COLUMN_EDGES[CHARACTER_COLUMN_COUNT] = {0.0f, 0.22849f, 0.316979f, 0.413802f,
                                           0.640625f};
 
     // m_SlideT goes from SLIDE_IN_START past 0 while the page moves in, stays at SLIDE_SETTLED, and
@@ -74,40 +74,40 @@ namespace
     // The compare functions return a number below 0 when a comes before b in ascending order.
 
     // Retail: 0x00568f70
-    int CompareName(CharacterSet::CharacterInfo const& a, CharacterSet::CharacterInfo const& b)
+    int CompareName(const CharacterSet::CharacterInfo& a, const CharacterSet::CharacterInfo& b)
     {
         return _wcsicoll(a.Name.c_str(), b.Name.c_str());
     }
 
     // Retail: 0x00568fd0
-    int CompareRank(CharacterSet::CharacterInfo const& a, CharacterSet::CharacterInfo const& b)
+    int CompareRank(const CharacterSet::CharacterInfo& a, const CharacterSet::CharacterInfo& b)
     {
         return (int)(a.Rank - b.Rank);
     }
 
     // Retail: 0x00568fb0
-    int CompareMoney(CharacterSet::CharacterInfo const& a, CharacterSet::CharacterInfo const& b)
+    int CompareMoney(const CharacterSet::CharacterInfo& a, const CharacterSet::CharacterInfo& b)
     {
         return a.Money - b.Money;
     }
 
     // Retail: 0x00568ff0
-    int CompareShip(CharacterSet::CharacterInfo const& a, CharacterSet::CharacterInfo const& b)
+    int CompareShip(const CharacterSet::CharacterInfo& a, const CharacterSet::CharacterInfo& b)
     {
         return LexCompare(*ChatGetShipArchName(a.ShipArchetype), *ChatGetShipArchName(b.ShipArchetype),
                           false);
     }
 
     // Retail: 0x00569030
-    int CompareSystem(CharacterSet::CharacterInfo const& a, CharacterSet::CharacterInfo const& b)
+    int CompareSystem(const CharacterSet::CharacterInfo& a, const CharacterSet::CharacterInfo& b)
     {
         return LexCompare(*ChatGetSystemName(a.SystemID), *ChatGetSystemName(b.SystemID), false);
     }
 
-    typedef int (*CharacterCompareFn)(CharacterSet::CharacterInfo const&,
-                                      CharacterSet::CharacterInfo const&);
+    typedef int (*CharacterCompareFn)(const CharacterSet::CharacterInfo&,
+                                      const CharacterSet::CharacterInfo&);
 
-    CharacterCompareFn const COLUMN_COMPARE[CHARACTER_COLUMN_COUNT] = {
+    const CharacterCompareFn COLUMN_COMPARE[CHARACTER_COLUMN_COUNT] = {
         CompareName, CompareRank, CompareMoney, CompareShip, CompareSystem};
 
     struct CharacterOrder
@@ -117,10 +117,10 @@ namespace
     };
 
     // For qsort_s with an array of CharacterInfo*; order is a CharacterOrder.
-    int __cdecl CompareInOrder(void* order, void const* a, void const* b)
+    int __cdecl CompareInOrder(void* order, const void* a, const void* b)
     {
-        CharacterOrder const& characterOrder = *static_cast<CharacterOrder const*>(order);
-        int const result =
+        const CharacterOrder& characterOrder = *static_cast<const CharacterOrder*>(order);
+        const int result =
             characterOrder.Compare(**static_cast<CharacterSet::CharacterInfo* const*>(a),
                                    **static_cast<CharacterSet::CharacterInfo* const*>(b));
         return characterOrder.Ascending ? result : -result;
@@ -131,10 +131,10 @@ namespace
     bool SelectFirstFaction()
     {
         memset(&g_CharacterCreateSelection, 0, sizeof(g_CharacterCreateSelection));
-        std::vector<NewCharFaction> const& factions = g_LoginMgr.GetFactions();
+        const std::vector<NewCharFaction>& factions = g_LoginMgr.GetFactions();
         for (size_t index = 0; index < factions.size(); ++index)
         {
-            NewCharFaction const& faction = factions[index];
+            const NewCharFaction& faction = factions[index];
             if (faction.Bases.empty() || faction.Packages.empty() || faction.Pilots.empty())
                 continue;
             g_CharacterCreateSelection.FactionIndex = (int)index;
@@ -152,7 +152,7 @@ namespace
     }
 } // namespace
 
-CPageCharacterSelect::CCharacterRowData::CCharacterRowData(CharacterID const& source)
+CPageCharacterSelect::CCharacterRowData::CCharacterRowData(const CharacterID& source)
 {
     ID = source;
 }
@@ -281,7 +281,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     LoadIDsCut(m_MotdHeader, IDS_SERVER_NEWS);
     LoadIDsCut(m_DetailsRestricted, IDS_OTHER_INFORMATION);
 
-    ColorRGBA8 const chromeColor = g_HUDChromeColorRGBA;
+    const ColorRGBA8 chromeColor = g_HUDChromeColorRGBA;
     m_CharacterTable->SetFrameColor(chromeColor);
     m_CharacterTable->SetGrabDistance(0.004f);
     m_CharacterTable->SetResizable(false, true);
@@ -342,7 +342,7 @@ void CPageCharacterSelect::FillHeaderRow()
 {
     for (unsigned column = 0; column < CHARACTER_COLUMN_COUNT; ++column)
     {
-        bool const sorted = column == m_SortColumn;
+        const bool sorted = column == m_SortColumn;
         m_CharacterTable->SetCellText(
             0, column, sorted ? TEXT_STYLE_COLUMN_HEADER_SORTED : TEXT_STYLE_COLUMN_HEADER,
             TEXT_JUSTIFY_CENTER, m_ColumnHeaders[column],
@@ -353,7 +353,7 @@ void CPageCharacterSelect::FillHeaderRow()
 
 void CPageCharacterSelect::ShowServerDetails()
 {
-    ServerInfo const server = g_LoginMgr.GetCurrentServer();
+    const ServerInfo server = g_LoginMgr.GetCurrentServer();
     m_ServerDetails->ClearContent();
     m_ServerDetails->AppendJustify(TEXT_JUSTIFY_CENTER);
     m_ServerDetails->AppendStyle(TEXT_STYLE_LIST);
@@ -362,7 +362,7 @@ void CPageCharacterSelect::ShowServerDetails()
     m_ServerDetails->AppendJustify(TEXT_JUSTIFY_LEFT);
     m_ServerDetails->AppendStyle(TEXT_STYLE_PAGE_BODY);
     {
-        CTextNode const name(server.Name.c_str(), -1);
+        const CTextNode name(server.Name.c_str(), -1);
         m_ServerDetails->AppendNode(name);
     }
     m_ServerDetails->AppendParagraph();
@@ -400,16 +400,16 @@ void CPageCharacterSelect::ShowServerDetails()
 }
 
 // Retail: 0x00568880
-void CPageCharacterSelect::SetCell(unsigned row, unsigned column, RenderDisplayList const& content,
+void CPageCharacterSelect::SetCell(unsigned row, unsigned column, const RenderDisplayList& content,
                                    bool selected)
 {
-    unsigned short const styleID = selected ? TEXT_STYLE_ROW_SELECTED : TEXT_STYLE_ROW;
-    TextJustify const justify =
+    const unsigned short styleID = selected ? TEXT_STYLE_ROW_SELECTED : TEXT_STYLE_ROW;
+    const TextJustify justify =
         column == CHARACTER_COLUMN_NAME ? TEXT_JUSTIFY_LEFT : TEXT_JUSTIFY_CENTER;
     m_CharacterTable->SetCellText(row, column, styleID, justify, content);
 }
 
-void CPageCharacterSelect::SetCell(unsigned row, unsigned column, std::wstring const& text,
+void CPageCharacterSelect::SetCell(unsigned row, unsigned column, const std::wstring& text,
                                    bool selected)
 {
     RenderDisplayList content;
@@ -422,10 +422,10 @@ void CPageCharacterSelect::RebuildTable()
 {
     m_CharacterTable->ClearSelection();
 
-    int const characterCount = (int)g_LoginMgr.Characters.Count();
-    unsigned const rowCount = (unsigned)m_CharacterTable->GetRowEdges().size();
+    const int characterCount = (int)g_LoginMgr.Characters.Count();
+    const unsigned rowCount = (unsigned)m_CharacterTable->GetRowEdges().size();
     m_CharacterScroll->SetRange(0.0f, (float)characterCount);
-    int const visibleRows = (int)rowCount - 1;
+    const int visibleRows = (int)rowCount - 1;
     m_CharacterScroll->SetPage((float)visibleRows);
     m_CharacterScroll->SetStep(1.0f);
     m_FirstVisible = (int)m_CharacterScroll->GetValue();
@@ -450,7 +450,7 @@ void CPageCharacterSelect::RebuildTable()
     {
         if (row >= rowCount)
             return;
-        CharacterSet::CharacterInfo const* const character = characters[(size_t)index];
+        const CharacterSet::CharacterInfo* const character = characters[(size_t)index];
         if (character != nullptr)
         {
             FillRow(row, character);
@@ -462,15 +462,15 @@ void CPageCharacterSelect::RebuildTable()
     m_CharacterTable->ClearRowsFrom(row);
 }
 
-CPageCharacterSelect::CCharacterRowData const* CPageCharacterSelect::GetRowData(unsigned row) const
+const CPageCharacterSelect::CCharacterRowData* CPageCharacterSelect::GetRowData(unsigned row) const
 {
-    return static_cast<CCharacterRowData const*>(m_CharacterTable->GetRow(row)->Payload.get());
+    return static_cast<const CCharacterRowData*>(m_CharacterTable->GetRow(row)->Payload.get());
 }
 
 // Retail: 0x00569170
-void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo const* character)
+void CPageCharacterSelect::FillRow(unsigned row, const CharacterSet::CharacterInfo* character)
 {
-    bool const selected = character->ID == m_SelectedCharacter;
+    const bool selected = character->ID == m_SelectedCharacter;
 
     SetCell(row, CHARACTER_COLUMN_NAME, character->Name, selected);
     SetCell(row, CHARACTER_COLUMN_MONEY, std::to_wstring(character->Money), selected);
@@ -513,10 +513,10 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned value, unsigned
             if (!m_CharacterTable->GetSelectedRow(&selectedRow))
                 return true;
 
-            CCharacterRowData const* const data = GetRowData(selectedRow);
+            const CCharacterRowData* const data = GetRowData(selectedRow);
             if (data == nullptr)
                 return true;
-            CharacterSet::CharacterInfo const* const character =
+            const CharacterSet::CharacterInfo* const character =
                 g_LoginMgr.FindCharacterByID(data->ID);
             NNConfirmOpenFormatted(this, character->Name.c_str(), nullptr);
             return true;
@@ -558,7 +558,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned value, unsigned
         // A click on a column header sorts by the column, or changes the direction.
         if ((uintptr_t)value != reinterpret_cast<uintptr_t>(m_CharacterTable))
             return false;
-        unsigned const column = extra & CUIFastTable::PRESS_COLUMN_MASK;
+        const unsigned column = extra & CUIFastTable::PRESS_COLUMN_MASK;
         if ((extra & CUIFastTable::PRESS_ROW_MASK) != 0 || column >= CHARACTER_COLUMN_COUNT)
             return false;
         if (column == m_SortColumn)
@@ -589,24 +589,24 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned value, unsigned
 // Draws the old and the new row again.
 void CPageCharacterSelect::SelectClickedRow()
 {
-    CharacterID const oldSelection = m_SelectedCharacter;
+    const CharacterID oldSelection = m_SelectedCharacter;
     m_SelectedCharacter = g_NoCharacterID;
     unsigned clickedRow = 0;
     if (!m_CharacterTable->GetSelectedRow(&clickedRow))
         return;
-    CCharacterRowData const* const clicked = GetRowData(clickedRow);
+    const CCharacterRowData* const clicked = GetRowData(clickedRow);
     if (clicked == nullptr)
         return;
     m_SelectedCharacter = clicked->ID;
 
-    CharacterSet::CharacterInfo const* newCharacter = nullptr;
-    CharacterSet::CharacterInfo const* oldCharacter = nullptr;
-    int const count = (int)g_LoginMgr.Characters.Count();
+    const CharacterSet::CharacterInfo* newCharacter = nullptr;
+    const CharacterSet::CharacterInfo* oldCharacter = nullptr;
+    const int count = (int)g_LoginMgr.Characters.Count();
     for (int index = 0; index < count; ++index)
     {
         if (newCharacter != nullptr && oldCharacter != nullptr)
             break;
-        CharacterSet::CharacterInfo const* const character = g_LoginMgr.CharacterAt(index);
+        const CharacterSet::CharacterInfo* const character = g_LoginMgr.CharacterAt(index);
         if (character->ID == m_SelectedCharacter)
             newCharacter = character;
         if (character->ID == oldSelection)
@@ -619,7 +619,7 @@ void CPageCharacterSelect::SelectClickedRow()
 
     for (unsigned row = 1; row < m_CharacterTable->GetRowEdges().size(); ++row)
     {
-        CCharacterRowData const* const other = GetRowData(row);
+        const CCharacterRowData* const other = GetRowData(row);
         if (other != nullptr && other->ID == oldSelection)
         {
             FillRow(row, oldCharacter);
@@ -634,8 +634,8 @@ void CPageCharacterSelect::DeleteSelectedCharacter()
 {
     unsigned selectedRow = 1;
     m_CharacterTable->GetSelectedRow(&selectedRow);
-    CharacterID const victim = GetRowData(selectedRow)->ID;
-    ServerWaitResult const destroyed = g_LoginMgr.DestroyCharacter(victim);
+    const CharacterID victim = GetRowData(selectedRow)->ID;
+    const ServerWaitResult destroyed = g_LoginMgr.DestroyCharacter(victim);
     if (destroyed == SERVER_WAIT_ANSWERED)
     {
         m_CharacterTable->ClearSelection();
@@ -649,7 +649,7 @@ void CPageCharacterSelect::DeleteSelectedCharacter()
     {
         CNNError::RunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
         g_LoginMgr.ReloadFactions();
-        ServerWaitResult const relisted = g_LoginMgr.RequestCharacterInfo();
+        const ServerWaitResult relisted = g_LoginMgr.RequestCharacterInfo();
         if (relisted != SERVER_WAIT_ANSWERED)
         {
             if (relisted != SERVER_WAIT_CANCELLED)
@@ -662,7 +662,7 @@ void CPageCharacterSelect::DeleteSelectedCharacter()
 // Retail: 0x0056a230
 void CPageCharacterSelect::UpdateButtons()
 {
-    bool const hasSelection = m_SelectedCharacter != g_NoCharacterID;
+    const bool hasSelection = m_SelectedCharacter != g_NoCharacterID;
     m_LoadCharacter->SetAvailable(hasSelection);
     m_DeleteCharacter->SetAvailable(hasSelection);
     m_NewCharacter->SetAvailable(g_LoginMgr.Characters.Count() <
@@ -692,7 +692,7 @@ void CPageCharacterSelect::Update()
     RefreshMotd();
     CWin3D::Update();
 
-    bool const belowOne = m_SlideT < SLIDE_IN_END;
+    const bool belowOne = m_SlideT < SLIDE_IN_END;
     if (belowOne && !m_Leaving)
     {
         SlideIn();
@@ -714,7 +714,7 @@ void CPageCharacterSelect::Update()
     unsigned selectedRow = 0;
     if (!m_CharacterTable->GetSelectedRow(&selectedRow))
         return;
-    CCharacterRowData const* const chosen = GetRowData(selectedRow);
+    const CCharacterRowData* const chosen = GetRowData(selectedRow);
     if (chosen == nullptr)
         return;
     m_CharacterChosen = true;
@@ -740,7 +740,7 @@ void CPageCharacterSelect::SlideIn()
     {
         PlaceControls(0.0);
         SetMoving(false);
-        int const count = (int)g_LoginMgr.Characters.Count();
+        const int count = (int)g_LoginMgr.Characters.Count();
         m_CharacterScroll->SetShown(count > (int)m_CharacterTable->GetRowEdges().size() - 1);
         m_SlideT = SLIDE_SETTLED;
     }
@@ -813,22 +813,22 @@ void CPageCharacterSelect::SetMoving(bool moving)
 
 void CPageCharacterSelect::PlaceControls(double slideT)
 {
-    Vector const along = {(float)slideT, 0.0f, 0.0f};
-    Vector const up = {0.0f, (float)slideT, 0.0f};
+    const Vector along = {(float)slideT, 0.0f, 0.0f};
+    const Vector up = {0.0f, (float)slideT, 0.0f};
     for (CUITextMsgButton* button : GetButtons())
         button->SetOwnOffset(along);
-    Vector const characterBox = m_CharacterBoxHome - along * BOX_SLIDE_FACTOR;
+    const Vector characterBox = m_CharacterBoxHome - along * BOX_SLIDE_FACTOR;
     m_CharacterBox->SetPosition(&characterBox);
-    Vector const motdBox = m_MotdBoxHome + up;
+    const Vector motdBox = m_MotdBoxHome + up;
     m_MotdBox->SetPosition(&motdBox);
-    Vector const detailsBox = m_DetailsBoxHome + along * BOX_SLIDE_FACTOR;
+    const Vector detailsBox = m_DetailsBoxHome + along * BOX_SLIDE_FACTOR;
     m_ServerDetailsBox->SetPosition(&detailsBox);
 }
 
 // Retail: 0x0056abb0
 void CPageCharacterSelect::RefreshMotd()
 {
-    int const version = ChatGetServerMotdVersion();
+    const int version = ChatGetServerMotdVersion();
     if (version == m_MotdVersion)
         return;
     m_MotdVersion = version;

@@ -454,7 +454,7 @@ bool CThornCameraEntity::AddMonitorLink(CThornCameraEntity* other)
 }
 
 // Retail: 0x06f41660
-bool CThornCameraEntity::RemoveMonitorLink(CThornCameraEntity const* other)
+bool CThornCameraEntity::RemoveMonitorLink(const CThornCameraEntity* other)
 {
     const std::list<CThornCameraEntity*>::iterator link =
         std::find(m_MonitorLinks.begin(), m_MonitorLinks.end(), other);

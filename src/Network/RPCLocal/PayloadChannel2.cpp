@@ -751,7 +751,7 @@ void Fill(CServerCreateSolarPacket& packet, const CSolarCreateInfo& info)
     Reputation::Vibe::AttitudeTowards(wire.Header.VibeGroupID, info.VibeOtherGroupID, wire.Attitude);
     FmtStr nameA;
     FmtStr nameB;
-    wchar_t const* displayName = nullptr;
+    const wchar_t* displayName = nullptr;
     Reputation::Vibe::GetName(wire.Header.VibeGroupID, nameA, nameB, displayName);
     // The display name is not sent, unlike in CREATESHIP.
     wire.NameA = RPCFlattenFmtStr(nameA);
@@ -778,7 +778,7 @@ void Fill(CServerCreateShipPacket& packet, const CShipCreateInfo& info)
     }
     FmtStr nameA;
     FmtStr nameB;
-    wchar_t const* displayName = nullptr;
+    const wchar_t* displayName = nullptr;
     Reputation::Vibe::GetName(wire.Header.VibeGroupID, nameA, nameB, displayName);
     // A display name takes the place of the two FmtStrs.
     if (displayName != nullptr && displayName[0] != L'\0')

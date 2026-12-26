@@ -103,37 +103,37 @@ namespace
 
     // A resource string of 0x100 characters holds at most 128 numbers. Freelancer 1.1 has room
     // for 16 and no test.
-    int const COMM_PERMUTATION_SLOTS = 0x80;
+    const int COMM_PERMUTATION_SLOTS = 0x80;
 
-    int const NO_VOICE_PRIORITY = -100;
+    const int NO_VOICE_PRIORITY = -100;
     // Bits of one random number for the offsets of the noise.
-    int const STATIC_U_MASK = 0xff;
-    int const STATIC_V_SHIFT = 4;
-    int const STATIC_V_MASK = 0xfc;
+    const int STATIC_U_MASK = 0xff;
+    const int STATIC_V_SHIFT = 4;
+    const int STATIC_V_MASK = 0xfc;
     // Larger than any distance to the head.
-    float const RECEIVER_LIGHT_RADIUS = 1.0e9f;
+    const float RECEIVER_LIGHT_RADIUS = 1.0e9f;
 
-    float const LINE_RETRY_SECONDS = 3.0f;
-    float const ADVANCE_STEP = 0.2f;
-    float const APPEARANCE_WARM_UP = 0.1f;
-    float const HALF = 0.5f;
-    float const FRAME_INSET = 0.105f;
-    float const FRAME_SIZE = 0.207f;
-    float const PORTRAIT_U1 = 1.0f;
-    float const PORTRAIT_V1 = 1.0f;
-    float const PORTRAIT_Z = -30.0f;
-    float const PORTRAIT_HALF = 3.0f;
-    unsigned char const STATIC_BRIGHTNESS = 0xff;
-    float const PAN_PITCH_LIMIT = 0.1745329350233078f;
-    float const PAN_MIN_DISTANCE = 0.1f;
-    float const PAN_RANGE_SCALE = 1.0f / 180.0f;
-    float const PAN_FLOOR_SCALE = 0.01f;
-    float const PAN_SCALE = 100.0f;
+    const float LINE_RETRY_SECONDS = 3.0f;
+    const float ADVANCE_STEP = 0.2f;
+    const float APPEARANCE_WARM_UP = 0.1f;
+    const float HALF = 0.5f;
+    const float FRAME_INSET = 0.105f;
+    const float FRAME_SIZE = 0.207f;
+    const float PORTRAIT_U1 = 1.0f;
+    const float PORTRAIT_V1 = 1.0f;
+    const float PORTRAIT_Z = -30.0f;
+    const float PORTRAIT_HALF = 3.0f;
+    const unsigned char STATIC_BRIGHTNESS = 0xff;
+    const float PAN_PITCH_LIMIT = 0.1745329350233078f;
+    const float PAN_MIN_DISTANCE = 0.1f;
+    const float PAN_RANGE_SCALE = 1.0f / 180.0f;
+    const float PAN_FLOOR_SCALE = 0.01f;
+    const float PAN_SCALE = 100.0f;
 
     // IsPlayerShipID of PlayerSpawn.h is a different test.
     bool IsPlayerObjRwID(unsigned objectID)
     {
-        IObjRW const* const player = GetPlayerObjRW();
+        const IObjRW* const player = GetPlayerObjRW();
         if (player == nullptr)
         {
             return false;
@@ -149,7 +149,7 @@ namespace
         {
             return nullptr;
         }
-        CBase const* const base = static_cast<IObjInspectImpl*>(gameobj);
+        const CBase* const base = static_cast<IObjInspectImpl*>(gameobj);
         CObject* const object = base->Cobject();
         if (object == nullptr || !IsObjectClass(object, CObject::CLASS_EQ_OBJ))
         {
@@ -158,7 +158,7 @@ namespace
         return object;
     }
 
-    CSimple* SimpleOfWatchable(CWatchable const* watched)
+    CSimple* SimpleOfWatchable(const CWatchable* watched)
     {
         if (watched == nullptr)
         {
@@ -167,7 +167,7 @@ namespace
         return CSimple::FromSelfWatchable(watched);
     }
 
-    CWatchable const* WatchableOf(CObject* object)
+    const CWatchable* WatchableOf(CObject* object)
     {
         if (object == nullptr)
         {
@@ -177,20 +177,20 @@ namespace
     }
 
     // The caption without a text. More than 16 texts count as 16.
-    unsigned LastTextID(CommMessage const* msg)
+    unsigned LastTextID(const CommMessage* msg)
     {
         if (msg->TextCount == 0)
             return msg->CaptionIDs;
-        int const slots = (int)(sizeof(msg->TextIDs) / sizeof(msg->TextIDs[0]));
-        int const last = (msg->TextCount < slots) ? msg->TextCount - 1 : slots - 1;
+        const int slots = (int)(sizeof(msg->TextIDs) / sizeof(msg->TextIDs[0]));
+        const int last = (msg->TextCount < slots) ? msg->TextCount - 1 : slots - 1;
         return msg->TextIDs[last];
     }
 
     // A CVoiceMsg is a sound archetype of its own.
-    bool PlayVoiceMsgArch(CVoiceMsg* msg, SoundPlayKey const* playKey, ISoundSource** outSource)
+    bool PlayVoiceMsgArch(CVoiceMsg* msg, const SoundPlayKey* playKey, ISoundSource** outSource)
     {
         ISoundSource* handle = nullptr;
-        bool const ok = PlayClientSoundArch(msg, playKey, &handle, false);
+        const bool ok = PlayClientSoundArch(msg, playKey, &handle, false);
         *outSource = handle;
         return ok;
     }
@@ -213,7 +213,7 @@ namespace
 
     // Reads numbers with blanks or commas between them. Without a string the lines play in their
     // order. Returns the count.
-    int ReadPlayOrder(CommMessage const* msg, int* outPermutation)
+    int ReadPlayOrder(const CommMessage* msg, int* outPermutation)
     {
         if (msg->PermutationIDs == 0)
         {
@@ -237,7 +237,7 @@ namespace
             return 0;
         }
         int permutationCount = 0;
-        wchar_t const* scan = orderText;
+        const wchar_t* scan = orderText;
         for (;;)
         {
             while (*scan == L' ' || *scan == L'\t' || *scan == L',')
@@ -245,7 +245,7 @@ namespace
                 ++scan;
             }
             wchar_t* end = nullptr;
-            long const value = wcstol(scan, &end, 10);
+            const long value = wcstol(scan, &end, 10);
             // Not a number.
             if (end <= scan)
             {
@@ -263,9 +263,9 @@ namespace
     {
         CEngineLight* const newLight = new CEngineLight(LIGHT_NONE);
         newLight->SetType(LIGHT_POINT, false);
-        Vector const lightPos = {0.23f, 0.31f, -0.92f};
+        const Vector lightPos = {0.23f, 0.31f, -0.92f};
         newLight->SetPosition(&lightPos);
-        unsigned char const lightColour[3] = {0x80, 0x80, 0x80};
+        const unsigned char lightColour[3] = {0x80, 0x80, 0x80};
         newLight->SetColorBytes(lightColour);
         newLight->SetRadius(RECEIVER_LIGHT_RADIUS);
         if (!newLight->Enable())
@@ -278,7 +278,7 @@ namespace
 
     // Takes one of the four animation slots of the body. -1 when none is free or the name is
     // empty. The caller then leaves the script out.
-    int AssignScriptSlot(EngineCharacterBody* body, char const* scriptName)
+    int AssignScriptSlot(EngineCharacterBody* body, const char* scriptName)
     {
         Transform root;
         body->GetRootTransform(&root);
@@ -364,7 +364,7 @@ bool CommInbox::Pop(CommMessage* out)
 // Messages from and to the player's ship have a queue of their own.
 // Retail: 0x0053bfb0
 void ClientSendComm(unsigned, unsigned sender, unsigned receiver, unsigned voiceID,
-                    Costume const& senderCostume, unsigned captionIDs, unsigned const* textIDs,
+                    const Costume& senderCostume, unsigned captionIDs, const unsigned* textIDs,
                     int textCount, unsigned permutationIDs, float linger, bool)
 {
     CommMessage record;
@@ -383,7 +383,7 @@ void ClientSendComm(unsigned, unsigned sender, unsigned receiver, unsigned voice
     record.Linger = linger;
 
     CommInbox* inbox = &g_CommInboxOther;
-    IObjRW const* const player = GetPlayerObjRW();
+    const IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr && (player->GetID() == sender ||
                               player->GetID() == receiver))
     {
@@ -486,7 +486,7 @@ void CommVoice::StopVoice()
 
 // outLastMsgID gets the last line that is played. The server hears it at the end of the message.
 // Retail: 0x004cae10
-void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool positionalArg,
+void CommVoice::Play(const CommMessage* msg, bool staticSound, bool duck, bool positionalArg,
                       unsigned* outSender, unsigned* outReceiver, unsigned* outLastMsgID)
 {
     *outSender = 0;
@@ -498,7 +498,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
     StopLines();
 
     int permutation[COMM_PERMUTATION_SLOTS];
-    int const permutationCount = ReadPlayOrder(msg, permutation);
+    const int permutationCount = ReadPlayOrder(msg, permutation);
 
     unsigned lastMsgID = 0;
     for (int index = 0; index < msg->TextCount; ++index)
@@ -511,7 +511,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
                   __FILE__, __LINE__, index, permutationCount);
             continue;
         }
-        int const part = permutation[index];
+        const int part = permutation[index];
         if (part < 0 || part >= msg->TextCount)
         {
             g_Fdump(FDUMP_WARNING,
@@ -520,7 +520,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
                   __FILE__, __LINE__, part, msg->TextCount);
             continue;
         }
-        unsigned const msgID = msg->TextIDs[part];
+        const unsigned msgID = msg->TextIDs[part];
         CVoiceMsg* const voiceMsg = profile->FindMessage(msgID);
         if (voiceMsg == nullptr)
         {
@@ -546,7 +546,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
 
     if (msg->Sender != 0)
     {
-        CWatchable const* const watch = WatchableOf(CommObjectOf(msg->Sender));
+        const CWatchable* const watch = WatchableOf(CommObjectOf(msg->Sender));
         if (watch != m_Speaker.Target())
         {
             m_Speaker.Set(watch);
@@ -579,7 +579,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
     staticID.ID = CreateID("comm_static_1");
     Archetype::ISound* const staticArch = LookupClientSoundArch(&staticID);
     ISoundSource* handle = nullptr;
-    bool const started = PlayClientSoundArch(staticArch, nullptr, &handle, false);
+    const bool started = PlayClientSoundArch(staticArch, nullptr, &handle, false);
     m_Static = handle;
     if (started)
     {
@@ -608,14 +608,14 @@ bool CommVoice::PlayLine(CommLine* line)
 // Retail: 0x004cc060
 float CommVoice::Pan(float x, float y, float z)
 {
-    float const planarLength = sqrtf(x * x + y * y);
+    const float planarLength = sqrtf(x * x + y * y);
     if (fabsf(z) * PAN_PITCH_LIMIT > planarLength || planarLength <= PAN_MIN_DISTANCE)
     {
         return 0.0f;
     }
-    float const angle = atan2f(-x, fabsf(y)) * (GetClientDialoguePanRange() * PAN_RANGE_SCALE);
-    float const factor = GetClientDialoguePanFactor();
-    float const cosine = std::max<float>(cosf(angle), factor * PAN_FLOOR_SCALE);
+    const float angle = atan2f(-x, fabsf(y)) * (GetClientDialoguePanRange() * PAN_RANGE_SCALE);
+    const float factor = GetClientDialoguePanFactor();
+    const float cosine = std::max<float>(cosf(angle), factor * PAN_FLOOR_SCALE);
     return factor * -sinf(angle) * PAN_SCALE / cosine;
 }
 
@@ -687,10 +687,10 @@ bool CommWindow::ReadINI(INIReader& reader)
 // Retail: 0x004ccde0
 void CommWindow::Layout(ICamera* cam)
 {
-    bool const closed = State == COMM_WINDOW_CLOSED;
-    Vector const centre = closed ? BtnPos : WinPos;
-    float const halfW = closed ? 0.0f : WinSizeX * HALF;
-    float const halfH = closed ? 0.0f : WinSizeY * HALF;
+    const bool closed = State == COMM_WINDOW_CLOSED;
+    const Vector centre = closed ? BtnPos : WinPos;
+    const float halfW = closed ? 0.0f : WinSizeX * HALF;
+    const float halfH = closed ? 0.0f : WinSizeY * HALF;
 
     Win3DIdentityRotation3X3(&CornerXform[0].rotation);
     CornerXform[0].translation = centre + Vector{-halfW, halfH, 0.0f};
@@ -718,7 +718,7 @@ void CommWindow::Layout(ICamera* cam)
 void CommWindow::DrawCorners()
 {
     CEngineLight::ClearRegisteredList();
-    unsigned char const white[3] = {0xff, 0xff, 0xff};
+    const unsigned char white[3] = {0xff, 0xff, 0xff};
     EngineLightSetAmbientRGBBytes(white);
     if (!Corner.HasInstance())
     {
@@ -783,7 +783,7 @@ void CommChannel::Reset()
 }
 
 // Retail: 0x004cad10
-void CommChannel::PlayNoPortrait(CommMessage const* msg, bool positionalArg)
+void CommChannel::PlayNoPortrait(const CommMessage* msg, bool positionalArg)
 {
     Reset();
     Play(msg, false, false, positionalArg, &m_CompleteSender, &m_CompleteReceiver, &m_CompleteMsgID);
@@ -796,7 +796,7 @@ void CommChannel::Appearance(CObject* speakerObject, Costume speakerCostume, uns
                              CVoiceProfile* profile, CWin3D* parent)
 {
     Reset();
-    CWatchable const* const watch = WatchableOf(speakerObject);
+    const CWatchable* const watch = WatchableOf(speakerObject);
     if (watch != GetSpeaker().Target())
     {
         GetSpeaker().Set(watch);
@@ -825,7 +825,7 @@ void CommChannel::Appearance(CObject* speakerObject, Costume speakerCostume, uns
         return;
     }
     m_CommText->ShowAndActivate();
-    Vector const textPos = {-0.51f, 0.229f, -1.0f};
+    const Vector textPos = {-0.51f, 0.229f, -1.0f};
     m_CommText->Init("Normal", &textPos, nullptr, 0.129f, 0.06f, NO_TEXT, FONT_ALIGN_CENTER,
                      NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     FontString* const font = m_CommText->GetFontString();
@@ -840,14 +840,14 @@ void CommChannel::Appearance(CObject* speakerObject, Costume speakerCostume, uns
 
 // Poses the head as hud.ini says. The scripts of the voice run once to settle the pose and then
 // start again for the window.
-void CommChannel::CreatePortrait(Costume const& costume, CVoiceProfile* profile)
+void CommChannel::CreatePortrait(const Costume& costume, CVoiceProfile* profile)
 {
     m_Body = g_EngineCharacterCache.FindOrCreate(costume);
     if (m_Body == nullptr)
     {
         return;
     }
-    int const gender = GetCostumeDescriptions()->GetCostumeGender(costume);
+    const int gender = GetCostumeDescriptions()->GetCostumeGender(costume);
     Transform pose;
     pose.rotation = m_SpeakerRotate;
     if (gender == GENDER_MALE)
@@ -871,11 +871,11 @@ void CommChannel::CreatePortrait(Costume const& costume, CVoiceProfile* profile)
     DALib::g_Deform->SetPosePos(m_Body->GetDeformable(), &pose.translation);
     DALib::g_Deform->SetPoseOri(m_Body->GetDeformable(), &pose.rotation);
 
-    std::list<std::string> const& scripts = profile->GetScripts();
-    for (std::string const& script : scripts)
+    const std::list<std::string>& scripts = profile->GetScripts();
+    for (const std::string& script : scripts)
     {
-        char const* const scriptName = script.c_str();
-        int const playbackSlot = AssignScriptSlot(m_Body, scriptName);
+        const char* const scriptName = script.c_str();
+        const int playbackSlot = AssignScriptSlot(m_Body, scriptName);
         if (playbackSlot == -1)
             continue;
         void* const animScript =
@@ -891,17 +891,17 @@ void CommChannel::CreatePortrait(Costume const& costume, CVoiceProfile* profile)
     float remaining = APPEARANCE_WARM_UP;
     do
     {
-        float const step = std::min<float>(remaining, ADVANCE_STEP);
+        const float step = std::min<float>(remaining, ADVANCE_STEP);
         m_Body->Advance(step);
         remaining -= step;
     } while (remaining > 0.0f);
 
     m_Body->StopAnimations();
 
-    for (std::string const& script : scripts)
+    for (const std::string& script : scripts)
     {
-        char const* const scriptName = script.c_str();
-        int const playbackSlot = AssignScriptSlot(m_Body, scriptName);
+        const char* const scriptName = script.c_str();
+        const int playbackSlot = AssignScriptSlot(m_Body, scriptName);
         if (playbackSlot == -1)
             continue;
         void* const animScript =
@@ -934,7 +934,7 @@ bool CommChannel::BuildCaption()
         if (again != nullptr &&
             IsObjectClass(again, CObject::CLASS_SHIP))
         {
-            unsigned const groupIDs = static_cast<CShip const*>(ObjectOfSimple(again))->GetGroupName();
+            const unsigned groupIDs = static_cast<const CShip*>(ObjectOfSimple(again))->GetGroupName();
             if (groupIDs != 0)
             {
                 AppendCaptionLine(groupIDs, lineCount);
@@ -942,7 +942,7 @@ bool CommChannel::BuildCaption()
         }
         if (lineCount == 0)
         {
-            unsigned const nameIDsOfObject =
+            const unsigned nameIDsOfObject =
                 GetObjectIDsName(ObjectOfSimple(SimpleOfWatchable(GetSpeaker().Target())));
             if (nameIDsOfObject != 0)
             {
@@ -966,7 +966,7 @@ bool CommChannel::BuildCaption()
 // Retail: 0x004cbc40
 bool CommChannel::TickVoice(float dt)
 {
-    bool const noLines = m_Lines.empty();
+    const bool noLines = m_Lines.empty();
     if ((IsSpeakerWatched() && SimpleOfWatchable(GetSpeaker().Target()) == nullptr) || noLines)
     {
         StopVoice();
@@ -977,11 +977,11 @@ bool CommChannel::TickVoice(float dt)
         float panValue = 0.0f;
         if (!CSpaceApp::GetScriptCameraLatch() && IsPositional())
         {
-            ICamera const* const listener = GetClientSoundListenerObject();
-            CSimple const* const speakerSimple = SimpleOfWatchable(GetSpeaker().Target());
+            const ICamera* const listener = GetClientSoundListenerObject();
+            const CSimple* const speakerSimple = SimpleOfWatchable(GetSpeaker().Target());
             if (speakerSimple != nullptr && listener != nullptr)
             {
-                Vector const local =
+                const Vector local =
                     InverseTransformPoint(listener->GetTransform(), speakerSimple->GetPosition());
                 panValue = Pan(local.x, local.y, local.z);
             }
@@ -1026,7 +1026,7 @@ bool CommChannel::TickVoice(float dt)
         }
         busy = m_Linger > 0.0f;
     }
-    bool const finished = !busy;
+    const bool finished = !busy;
     if (m_WasBusy)
     {
         if (!busy)
@@ -1076,10 +1076,10 @@ void CommChannel::WindowTick(float dt, CGameCamera* cam)
     }
     m_Window.Layout(AsCamera(Win3DGetCamera()));
 
-    Vector const upper = m_Window.CornerXform[0].translation;
-    Vector const lower = m_Window.CornerXform[3].translation;
+    const Vector upper = m_Window.CornerXform[0].translation;
+    const Vector lower = m_Window.CornerXform[3].translation;
     int projected[4];
-    int const* const screen = HUDProjectScreenRect(projected, &upper, &lower);
+    const int* const screen = HUDProjectScreenRect(projected, &upper, &lower);
     int viewRect[4] = {screen[0], screen[1], screen[2], screen[3]};
     cam->SetViewport(viewRect);
 
@@ -1092,7 +1092,7 @@ void CommChannel::WindowTick(float dt, CGameCamera* cam)
         float remaining = dt;
         do
         {
-            float const step = std::min<float>(remaining, ADVANCE_STEP);
+            const float step = std::min<float>(remaining, ADVANCE_STEP);
             m_Body->Advance(step);
             remaining -= step;
         } while (remaining > 0.0f);
@@ -1132,9 +1132,9 @@ void CommChannel::DrawFrame()
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
     DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
 
-    float const winX = m_Window.WinPos.x;
-    float const winY = m_Window.WinPos.y;
-    float const winZ = m_Window.WinPos.z;
+    const float winX = m_Window.WinPos.x;
+    const float winY = m_Window.WinPos.y;
+    const float winZ = m_Window.WinPos.z;
     Transform model;
     TransformSetIdentity(model);
     Win3DBindModelview(nullptr, &model);
@@ -1147,10 +1147,10 @@ void CommChannel::DrawFrame()
     Win3DBegin(WIN3D_LINES);
     Win3DColor4Ubv(g_HUDChromeColorRGBA);
 
-    float const left = winX - FRAME_INSET;
-    float const top = winY + FRAME_INSET;
-    float const right = left + FRAME_SIZE;
-    float const bottom = top - FRAME_SIZE;
+    const float left = winX - FRAME_INSET;
+    const float top = winY + FRAME_INSET;
+    const float right = left + FRAME_SIZE;
+    const float bottom = top - FRAME_SIZE;
     Win3DVertex3f(left, top, winZ);
     Win3DVertex3f(right, top, winZ);
     Win3DVertex3f(right, top, winZ);
@@ -1184,13 +1184,13 @@ void CommChannel::DrawPortrait(CGameCamera* cam, CEngineLight* light, RpTextureH
     Win3DVertex3f(-PORTRAIT_HALF, -PORTRAIT_HALF, PORTRAIT_Z);
     Win3DEnd();
 
-    unsigned char const dim[3] = {0x14, 0x14, 0x14};
+    const unsigned char dim[3] = {0x14, 0x14, 0x14};
     EngineLightSetAmbientRGBBytes(dim);
     CEngineLight* const lights[1] = {light};
     EngineLightApplyList(lights, 1, camIface, nullptr);
     if (GetGameOption(GAME_OPT_LIGHTING) == 0)
     {
-        unsigned char const full[3] = {0xff, 0xff, 0xff};
+        const unsigned char full[3] = {0xff, 0xff, 0xff};
         EngineLightSetAmbientRGBBytes(full);
     }
     Win3DEnable(WIN3D_CULL_FACE);
@@ -1211,7 +1211,7 @@ void CommChannel::DrawPortrait(CGameCamera* cam, CEngineLight* light, RpTextureH
 
 // Both texture offsets come from the same random number.
 // Retail: 0x004cc9a0
-void CommDrawStatic(int const* rect)
+void CommDrawStatic(const int* rect)
 {
     TextureRef* const staticTexture = GetHUDStaticTexture();
     if (staticTexture->Texture == nullptr)
@@ -1252,16 +1252,16 @@ void CommDrawStatic(int const* rect)
     default:
         return;
     }
-    int const random = rand();
-    float const u = (random & STATIC_U_MASK) * s_StaticUvStep;
-    float const v = ((random >> STATIC_V_SHIFT) & STATIC_V_MASK) * s_StaticUvStep;
+    const int random = rand();
+    const float u = (random & STATIC_U_MASK) * s_StaticUvStep;
+    const float v = ((random >> STATIC_V_SHIFT) & STATIC_V_MASK) * s_StaticUvStep;
     Win3DBegin(WIN3D_QUADS);
     Win3DTexCoord2f(u, v);
     Win3DVertex3f((float)rect[0], (float)rect[1], 0.0f);
-    float const u1 = u + 1.0f;
+    const float u1 = u + 1.0f;
     Win3DTexCoord2f(u1, v);
     Win3DVertex3f((float)rect[2], (float)rect[1], 0.0f);
-    float const v1 = v + 1.0f;
+    const float v1 = v + 1.0f;
     Win3DTexCoord2f(u1, v1);
     Win3DVertex3f((float)rect[2], (float)rect[3], 0.0f);
     Win3DTexCoord2f(u, v1);
@@ -1309,8 +1309,8 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
         }
         else if (reader.IsValue("speaker_rotate"))
         {
-            Vector const angles = reader.GetVector();
-            Matrix const rotation = EulerMatrix(angles);
+            const Vector angles = reader.GetVector();
+            const Matrix rotation = EulerMatrix(angles);
             m_SpeakerRotate = rotation;
         }
         else if (reader.IsValue("video_fovx"))
@@ -1344,8 +1344,8 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     if (m_LowEndCommButton == nullptr)
         return;
 
-    Vector const commButtonOffset = {-0.1617f, 0.0986f, -0.362f};
-    Vector const commButtonHalfExtents = {0.0f, 0.0f, 0.0f};
+    const Vector commButtonOffset = {-0.1617f, 0.0986f, -0.362f};
+    const Vector commButtonHalfExtents = {0.0f, 0.0f, 0.0f};
     static_cast<CNNButtonControl*>(m_LowEndCommButton)
         ->Init("interface\\HUD\\HUD_genericcomm.3db", nullptr, nullptr, nullptr,
                &commButtonOffset, nullptr, &commButtonHalfExtents, false, false, false, false,
@@ -1405,7 +1405,7 @@ void CHUD_Receiver::Update()
     }
     CWin3D::Update();
 
-    float const dt = (float)GetClientFrameTimeCapped();
+    const float dt = (float)GetClientFrameTimeCapped();
     UpdateSlot(&m_PlayerSlot, dt);
     UpdateSlot(&m_OtherSlot, dt);
     ClientSoundFadeDB(g_CommDuck.CurrentDB, g_CommDuck.TargetDB, dt, &g_CommDuck.FadeRemaining,
@@ -1463,7 +1463,7 @@ void CHUD_Receiver::Draw()
 }
 
 // Retail: 0x004cdf40
-int CHUD_Receiver::MaxVoicePriority(CommMessage const* msg)
+int CHUD_Receiver::MaxVoicePriority(const CommMessage* msg)
 {
     int best = NO_VOICE_PRIORITY;
     CVoiceProfile* const profile = LookupClientVoice(msg->VoiceID);
@@ -1473,11 +1473,11 @@ int CHUD_Receiver::MaxVoicePriority(CommMessage const* msg)
     }
     for (int index = 0; index < msg->TextCount; ++index)
     {
-        CVoiceMsg const* const voiceMsg = profile->FindMessage(msg->TextIDs[index]);
+        const CVoiceMsg* const voiceMsg = profile->FindMessage(msg->TextIDs[index]);
         if (voiceMsg == nullptr)
             continue;
 
-        int const priority = voiceMsg->GetPriority();
+        const int priority = voiceMsg->GetPriority();
         if (priority > best)
         {
             best = priority;
@@ -1487,7 +1487,7 @@ int CHUD_Receiver::MaxVoicePriority(CommMessage const* msg)
 }
 
 // Retail: 0x004cdfc0
-void CHUD_Receiver::CommCancelled(CommMessage const* msg)
+void CHUD_Receiver::CommCancelled(const CommMessage* msg)
 {
     if (SinglePlayer() || s_ReportCompleteInMultiplayer)
     {
@@ -1501,7 +1501,7 @@ void CHUD_Receiver::CommCancelled(CommMessage const* msg)
 // Retail: 0x004ce4c0
 void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
 {
-    bool const finished = slot->Channel->TickVoice(dt);
+    const bool finished = slot->Channel->TickVoice(dt);
     if (finished)
     {
         slot->Priority = 0;
@@ -1512,7 +1512,7 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
     {
         return;
     }
-    int const best = MaxVoicePriority(&head);
+    const int best = MaxVoicePriority(&head);
 
     // A message with a negative priority is dropped while a higher one plays.
     bool droppedFlag = false;
@@ -1569,8 +1569,8 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
     }
     msg->Attenuation = 0.0f;
 
-    CWatchable const* const targetWatch = CHUDItem::m_Target.Target();
-    IObjRW const* const targetRw = ObjRwFromWatchable(targetWatch);
+    const CWatchable* const targetWatch = CHUDItem::m_Target.Target();
+    const IObjRW* const targetRw = ObjRwFromWatchable(targetWatch);
     if (targetWatch != nullptr && targetRw != nullptr && msg->Sender != 0)
     {
         CObject* const senderObject = CommObjectOf(msg->Sender);
@@ -1595,14 +1595,14 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
         return;
     }
 
-    bool const toPlayer = IsPlayerObjRwID(msg->Receiver);
-    bool const fromPlayer = IsPlayerObjRwID(msg->Sender);
-    bool const noCostume = msg->SenderCostume.PartIDs[COSTUME_HEAD] == 0 &&
+    const bool toPlayer = IsPlayerObjRwID(msg->Receiver);
+    const bool fromPlayer = IsPlayerObjRwID(msg->Sender);
+    const bool noCostume = msg->SenderCostume.PartIDs[COSTUME_HEAD] == 0 &&
                             msg->SenderCostume.PartIDs[COSTUME_BODY] == 0 &&
                             msg->SenderCostume.PartIDs[COSTUME_LEFT_HAND] == 0 &&
                             msg->SenderCostume.PartIDs[COSTUME_RIGHT_HAND] == 0 &&
                             msg->SenderCostume.AccessoryCount == 0;
-    bool const letterbox = IsLetterboxVisible();
+    const bool letterbox = IsLetterboxVisible();
     if (toPlayer && !fromPlayer && !noCostume && !letterbox)
     {
         CommChannel* const channel = slot->Channel;
@@ -1620,9 +1620,9 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
 
 // By the distance from the hull of the sender. False when a message between others is out of
 // range.
-bool CHUD_Receiver::SetDistanceAttenuation(CommMessage* msg, CObject const* sender, IObjRW const* listener)
+bool CHUD_Receiver::SetDistanceAttenuation(CommMessage* msg, const CObject* sender, const IObjRW* listener)
 {
-    float const distance =
+    const float distance =
         (float)(LengthX87(sender->GetPosition() - listener->GetPosition()) - sender->GetRadius());
     if (IsPlayerObjRwID(msg->Receiver))
     {
@@ -1666,19 +1666,19 @@ void SetHUDCommInstance(CHUD_Receiver* instance)
 // Retail: 0x004cc880
 bool HUDCommIsWatchedObjectID(unsigned objectID)
 {
-    CHUD_Receiver const* const instance = s_HUDCommInstance;
+    const CHUD_Receiver* const instance = s_HUDCommInstance;
     if (instance == nullptr)
     {
         return false;
     }
 
-    CSimple const* const first = SimpleOfWatchable(instance->GetOtherChannel().GetSpeaker().Target());
+    const CSimple* const first = SimpleOfWatchable(instance->GetOtherChannel().GetSpeaker().Target());
     if (first != nullptr && first->GetID() == objectID)
     {
         return true;
     }
 
-    CSimple const* const second = SimpleOfWatchable(instance->GetPlayerChannel().GetSpeaker().Target());
+    const CSimple* const second = SimpleOfWatchable(instance->GetPlayerChannel().GetSpeaker().Target());
     if (second != nullptr && second->GetID() == objectID)
     {
         return true;
@@ -1689,17 +1689,17 @@ bool HUDCommIsWatchedObjectID(unsigned objectID)
 // Retail: 0x004cc8d0
 bool HUDCommIsWindowOpen()
 {
-    CHUD_Receiver const* const instance = s_HUDCommInstance;
+    const CHUD_Receiver* const instance = s_HUDCommInstance;
     if (instance == nullptr)
     {
         return false;
     }
-    bool const open = instance->GetPlayerChannel().GetWindow().IsDrawn();
+    const bool open = instance->GetPlayerChannel().GetWindow().IsDrawn();
     return !IsLetterboxVisible() && open;
 }
 
 // Retail: 0x004cc900
-void HUDCommPreloadCostume(Costume const* speakerCostume)
+void HUDCommPreloadCostume(const Costume* speakerCostume)
 {
     if (s_HUDCommInstance == nullptr)
     {

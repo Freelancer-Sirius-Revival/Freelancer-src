@@ -42,10 +42,10 @@ namespace
     // The result decides where ships are placed: z is scaled with the unrounded reciprocal, x and
     // y with the rounded one.
     // Retail: 0x06f37d00
-    Vector DivideVector(Vector const& v, float divisor)
+    Vector DivideVector(const Vector& v, float divisor)
     {
-        double const exactReciprocal = 1.0 / (double)divisor;
-        float const reciprocal = (float)exactReciprocal;
+        const double exactReciprocal = 1.0 / (double)divisor;
+        const float reciprocal = (float)exactReciprocal;
         Vector result;
         result.z = (float)(exactReciprocal * v.z);
         result.y = (float)((double)reciprocal * v.y);
@@ -53,7 +53,7 @@ namespace
         return result;
     }
 
-    double LengthSquaredXZY(Vector const& v)
+    double LengthSquaredXZY(const Vector& v)
     {
         return (double)v.x * v.x + (double)v.z * v.z
              + (double)v.y * v.y;
@@ -64,15 +64,15 @@ namespace
                                                             unsigned int objectID)
     {
         return std::find_if(objects->begin(), objects->end(),
-                            [objectID](PatrolPathObject const& object)
+                            [objectID](const PatrolPathObject& object)
                             { return object.ObjectID == objectID; });
     }
 
-    bool IsSamePoint(Vector const& a, Vector const& b)
+    bool IsSamePoint(const Vector& a, const Vector& b)
     {
-        double const deltaX = (double)a.x - b.x;
-        double const deltaY = (double)a.y - b.y;
-        double const deltaZ = (double)a.z - b.z;
+        const double deltaX = (double)a.x - b.x;
+        const double deltaY = (double)a.y - b.y;
+        const double deltaZ = (double)a.z - b.z;
         return deltaX * deltaX <= SAME_POINT_TOLERANCE_SQUARED &&
                deltaY * deltaY <= SAME_POINT_TOLERANCE_SQUARED &&
                deltaZ * deltaZ <= SAME_POINT_TOLERANCE_SQUARED;
@@ -90,7 +90,7 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
     MissionEligible = (*first)->MissionEligible;
 
     int indexCount = 0;
-    for (ZonePathLabel const* it = *first; it != *last; ++it)
+    for (const ZonePathLabel* it = *first; it != *last; ++it)
         indexCount += (int)it->Indices.size();
 
     // The labels ordered by their path index. A label with several indices is used for each of
@@ -114,12 +114,12 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
 }
 
 // Two neighbouring zones meet at the midpoint of their nearest ends.
-void PatrolPath::BuildPoints(std::vector<ZonePathLabel*> const& steps)
+void PatrolPath::BuildPoints(const std::vector<ZonePathLabel*>& steps)
 {
     if (steps.empty())
         return;
 
-    ZonePathLabel const& first = *steps.front();
+    const ZonePathLabel& first = *steps.front();
     if (steps.size() == 1)
     {
         Points.push_back(first.Start);
@@ -128,13 +128,13 @@ void PatrolPath::BuildPoints(std::vector<ZonePathLabel*> const& steps)
     }
 
     // The path starts at the end of the first zone that is farther from the second one.
-    ZonePathLabel const& second = *steps[1];
+    const ZonePathLabel& second = *steps[1];
     Vector closest;
-    float const startDistance = (float)DistanceSquaredToSegment(first.Start, second.Start,
+    const float startDistance = (float)DistanceSquaredToSegment(first.Start, second.Start,
                                                                 second.End, &closest);
-    double const endDistance = DistanceSquaredToSegment(first.End, second.Start, second.End,
+    const double endDistance = DistanceSquaredToSegment(first.End, second.Start, second.End,
                                                         &closest);
-    bool const startIsNearer = (double)startDistance < endDistance ||
+    const bool startIsNearer = (double)startDistance < endDistance ||
                                IsSamePoint(first.End, first.Start);
     Points.push_back(startIsNearer ? first.End : first.Start);
 
@@ -142,10 +142,10 @@ void PatrolPath::BuildPoints(std::vector<ZonePathLabel*> const& steps)
     Vector current = startIsNearer ? first.Start : first.End;
     for (size_t index = 1; index < steps.size(); ++index)
     {
-        ZonePathLabel const& step = *steps[index];
-        bool const fromStart = LengthSquaredXZY(current - step.End) >
+        const ZonePathLabel& step = *steps[index];
+        const bool fromStart = LengthSquaredXZY(current - step.End) >
                                LengthSquaredXZY(current - step.Start);
-        Vector const& nearEnd = fromStart ? step.Start : step.End;
+        const Vector& nearEnd = fromStart ? step.Start : step.End;
         Points.push_back(DivideVector(current + nearEnd, 2.0f));
         current = fromStart ? step.End : step.Start;
     }
@@ -154,7 +154,7 @@ void PatrolPath::BuildPoints(std::vector<ZonePathLabel*> const& steps)
     Loop = LengthSquaredXZY(Points.front() - current) < LOOP_DISTANCE_SQUARED;
     if (Loop)
     {
-        Vector const sum = current + Points.front();
+        const Vector sum = current + Points.front();
         current = sum * 0.5f;
         Points.front() = current;
     }
@@ -163,13 +163,13 @@ void PatrolPath::BuildPoints(std::vector<ZonePathLabel*> const& steps)
 
 // An object can be near several points.
 // Retail: 0x06f378c0
-bool PatrolPath::RegisterObject(unsigned int objectID, Vector const& position)
+bool PatrolPath::RegisterObject(unsigned int objectID, const Vector& position)
 {
     bool registered = false;
     for (unsigned int index = 0; index < Points.size(); ++index)
     {
         Vector offset = Points[index] - position;
-        double const distanceSquared = (double)offset.z * offset.z
+        const double distanceSquared = (double)offset.z * offset.z
                                      + (double)offset.y * offset.y
                                      + (double)offset.x * offset.x;
         if (distanceSquared >= (double)g_PatrolPathObjectDistanceSq)
@@ -201,7 +201,7 @@ void PatrolPath::FindObjectsInRange(std::vector<PatrolPathObject>* out, int firs
     if (last == -1)
         last = (int)Points.size() - 1;
 
-    for (PatrolPathObject const& object : Objects)
+    for (const PatrolPathObject& object : Objects)
     {
         unsigned int type = 0xffffffff;
         if (typeMask != 0)
@@ -245,7 +245,7 @@ bool PatrolPath::GetZoneSegments(unsigned int zoneID, std::vector<PatrolPathSegm
     if (found == ZoneSteps.end())
         return false;
 
-    std::vector<int> const& steps = found->second;
+    const std::vector<int>& steps = found->second;
     out->reserve(steps.size() * 2);
 
     for (int step : steps)
@@ -264,7 +264,7 @@ int PatrolPath::GetZoneIDs(std::vector<unsigned int>* out)
     out->clear();
     out->reserve(ZoneSteps.size());
 
-    for (auto const& [zoneID, steps] : ZoneSteps)
+    for (const auto& [zoneID, steps] : ZoneSteps)
     {
         out->push_back(zoneID);
     }

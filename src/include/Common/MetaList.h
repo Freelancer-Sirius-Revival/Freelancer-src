@@ -194,13 +194,13 @@ public:
 
 protected:
     // Copies nothing.
-    CMetaList(CMetaList const& other)
+    CMetaList(const CMetaList& other)
     {
         (void)other;
     }
 
     // Copies nothing.
-    void operator=(CMetaList const& other)
+    void operator=(const CMetaList& other)
     {
         (void)other;
     }
@@ -255,7 +255,7 @@ public:
     }
 
     // Copies nothing.
-    COwnerList(COwnerList const& other)
+    COwnerList(const COwnerList& other)
         : CMetaList<T>(other)
     {
     }
@@ -266,7 +266,7 @@ public:
     }
 
     // Copies nothing.
-    COwnerList& operator=(COwnerList const& other)
+    COwnerList& operator=(const COwnerList& other)
     {
         CMetaList<T>::operator=(other);
         return *this;

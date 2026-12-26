@@ -46,13 +46,13 @@ struct TextureRef
     int AlphaCache;   // ALPHA_UNPROBED, 0 or 1 (has alpha)
 
     TextureRef();
-    TextureRef(TextureRef const& other);
+    TextureRef(const TextureRef& other);
     ~TextureRef();
-    TextureRef& operator=(TextureRef const& other) = delete;
+    TextureRef& operator=(const TextureRef& other) = delete;
 
     // Releases the current texture and finds name. Logs an error and returns false when it does not
     // exist.
-    bool Load(char const* name);
+    bool Load(const char* name);
 
     // Takes a reference to texture and releases the current one.
     void SetTexture(void* texture);
@@ -80,7 +80,7 @@ struct TexShape : TextureRef
 // Ignores case.
 struct ShapeKeyLess
 {
-    bool operator()(FixedString<24> const& a, FixedString<24> const& b) const;
+    bool operator()(const FixedString<24>& a, const FixedString<24>& b) const;
 };
 
 class ShapeDB
@@ -89,20 +89,20 @@ public:
     typedef std::map<FixedString<24>, TexShape, ShapeKeyLess> ShapeMap;
 
     ShapeDB();
-    ShapeDB(ShapeDB const& other) = delete;
-    ShapeDB& operator=(ShapeDB const& other) = delete;
+    ShapeDB(const ShapeDB& other) = delete;
+    ShapeDB& operator=(const ShapeDB& other) = delete;
 
     // Reads a shapes ini file, relative to baseDir when it is given. Returns the number of shapes
     // in the database.
-    int Load(char const* path, IFileSystem* baseDir);
+    int Load(const char* path, IFileSystem* baseDir);
 
     void Clear();
 
     // A new shape has no texture.
-    TexShape* FindOrCreate(FixedString<24> const& key);
+    TexShape* FindOrCreate(const FixedString<24>& key);
 
     // Returns null and logs a warning for an unknown name.
-    TexShape* Find(char const* name);
+    TexShape* Find(const char* name);
 
     unsigned Count() const;
 
@@ -124,7 +124,7 @@ extern ShapeDB g_StarSphereShapeDB;
 extern ShapeDB g_UIShapeDB;
 
 // Remembers a [Data] effect_shapes = file for WarmUpEffectShapes.
-void AddEffectShapesFile(char const* path);
+void AddEffectShapesFile(const char* path);
 void ClearEffectShapesFiles();
 // Loads the remembered files into g_EffectShapeDB and creates the mesh factory of the effect
 // runtime. Returns the result of the last ShapeDB::Load.

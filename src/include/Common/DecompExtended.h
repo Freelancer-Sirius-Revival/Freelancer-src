@@ -108,7 +108,7 @@ namespace DecompExtended
     class EnumName
     {
     public:
-        char const* Name;
+        const char* Name;
         int Value;
     };
 
@@ -117,8 +117,8 @@ namespace DecompExtended
     class Key
     {
     public:
-        char const* Section;
-        char const* Name;
+        const char* Section;
+        const char* Name;
         KeyType Type;
         void* Variable;
         double Default;
@@ -126,17 +126,17 @@ namespace DecompExtended
         double Max;
         Conversion ValueConversion;
         KeySide Side;
-        char const* Unit;
-        char const* Description;
+        const char* Unit;
+        const char* Description;
         // Text and IntList only.
-        char const* DefaultText = nullptr;
+        const char* DefaultText = nullptr;
         // Text: the size of the buffer. IntList: the entries of the array.
         unsigned int Capacity = 0;
         unsigned char Form = 0;
         // Colour only.
         bool AlphaInFile = false;
         // Enum and Flags only.
-        EnumName const* Names = nullptr;
+        const EnumName* Names = nullptr;
         unsigned int NameCount = 0;
         // IntList: receives the number of values. Null when the file must give a value for every
         // entry.
@@ -188,31 +188,31 @@ namespace DecompExtended
         }
     };
 
-    constexpr Key Float(char const* section, char const* name, float* variable,
-                        float defaultValue, KeySide side, char const* unit,
-                        char const* description)
+    constexpr Key Float(const char* section, const char* name, float* variable,
+                        float defaultValue, KeySide side, const char* unit,
+                        const char* description)
     {
         return Key{section, name, TYPE_FLOAT, variable, defaultValue, -FLT_MAX, FLT_MAX,
                    CONVERSION_NONE, side, unit, description};
     }
 
-    constexpr Key Double(char const* section, char const* name, double* variable,
-                         double defaultValue, KeySide side, char const* unit,
-                         char const* description)
+    constexpr Key Double(const char* section, const char* name, double* variable,
+                         double defaultValue, KeySide side, const char* unit,
+                         const char* description)
     {
         return Key{section, name, TYPE_DOUBLE, variable, defaultValue, -DBL_MAX, DBL_MAX,
                    CONVERSION_NONE, side, unit, description};
     }
 
-    constexpr Key Int(char const* section, char const* name, int* variable, int defaultValue,
-                      KeySide side, char const* unit, char const* description)
+    constexpr Key Int(const char* section, const char* name, int* variable, int defaultValue,
+                      KeySide side, const char* unit, const char* description)
     {
         return Key{section, name, TYPE_INT, variable, (double)defaultValue, (double)INT_MIN,
                    (double)INT_MAX, CONVERSION_NONE, side, unit, description};
     }
 
-    constexpr Key Bool(char const* section, char const* name, bool* variable,
-                       bool defaultValue, KeySide side, char const* description)
+    constexpr Key Bool(const char* section, const char* name, bool* variable,
+                       bool defaultValue, KeySide side, const char* description)
     {
         return Key{section, name, TYPE_BOOL, variable, defaultValue ? 1.0 : 0.0, 0.0, 1.0,
                    CONVERSION_NONE, side, "", description};
@@ -220,8 +220,8 @@ namespace DecompExtended
 
     // A longer text is refused.
     template <unsigned int CAPACITY>
-    constexpr Key Text(char const* section, char const* name, char (&variable)[CAPACITY],
-                       char const* defaultValue, KeySide side, char const* description)
+    constexpr Key Text(const char* section, const char* name, char (&variable)[CAPACITY],
+                       const char* defaultValue, KeySide side, const char* description)
     {
         Key key = {section, name, TYPE_TEXT, variable, 0.0, 0.0, 0.0, CONVERSION_NONE, side, "",
                    description};
@@ -232,9 +232,9 @@ namespace DecompExtended
 
     // variable is an unsigned char[4], an unsigned long or an unsigned int.
     template <typename VARIABLE>
-    constexpr Key Colour(char const* section, char const* name, VARIABLE* variable,
+    constexpr Key Colour(const char* section, const char* name, VARIABLE* variable,
                          ColourInfo defaultValue, ColourLayout layout, KeySide side,
-                         char const* description)
+                         const char* description)
     {
         static_assert(sizeof(VARIABLE) == 4, "a colour variable has four bytes");
         Key key = {section, name, TYPE_COLOUR, variable, (double)defaultValue.Packed(), 0.0,
@@ -245,8 +245,8 @@ namespace DecompExtended
     }
 
     template <unsigned int COUNT>
-    constexpr Key Enum(char const* section, char const* name, int* variable, int defaultValue,
-                       EnumName const (&names)[COUNT], KeySide side, char const* description)
+    constexpr Key Enum(const char* section, const char* name, int* variable, int defaultValue,
+                       const EnumName (&names)[COUNT], KeySide side, const char* description)
     {
         Key key = {section, name, TYPE_ENUM, variable, (double)defaultValue, (double)INT_MIN,
                    (double)INT_MAX, CONVERSION_NONE, side, "", description};
@@ -257,9 +257,9 @@ namespace DecompExtended
 
     // The names are separated by commas. Nothing gives 0.
     template <unsigned int COUNT>
-    constexpr Key Flags(char const* section, char const* name, unsigned int* variable,
-                        unsigned int defaultValue, EnumName const (&names)[COUNT],
-                        KeySide side, char const* description)
+    constexpr Key Flags(const char* section, const char* name, unsigned int* variable,
+                        unsigned int defaultValue, const EnumName (&names)[COUNT],
+                        KeySide side, const char* description)
     {
         Key key = {section, name, TYPE_FLAGS, variable, (double)defaultValue, 0.0,
                    (double)UINT_MAX, CONVERSION_NONE, side, "", description};
@@ -271,9 +271,9 @@ namespace DecompExtended
     // With count null the file must give a value for every entry. Else it gives up to COUNT values,
     // and the other entries become 0. defaultValue is the start value of the array as text.
     template <unsigned int COUNT>
-    constexpr Key IntList(char const* section, char const* name, int (&variable)[COUNT],
-                          unsigned int* count, char const* defaultValue, KeySide side,
-                          char const* unit, char const* description)
+    constexpr Key IntList(const char* section, const char* name, int (&variable)[COUNT],
+                          unsigned int* count, const char* defaultValue, KeySide side,
+                          const char* unit, const char* description)
     {
         Key key = {section, name, TYPE_INT_LIST, variable, 0.0, (double)INT_MIN,
                    (double)INT_MAX, CONVERSION_NONE, side, unit, description};
@@ -285,9 +285,9 @@ namespace DecompExtended
 
     // Copies the item at cursor and returns the text after it, null when there is none. An item
     // that is too long is cut.
-    //     char const* cursor = s_List;
+    //     const char* cursor = s_List;
     //     while ((cursor = NextListItem(cursor, item, sizeof(item))) != nullptr) ...
-    inline char const* NextListItem(char const* cursor, char* item, unsigned int capacity)
+    inline const char* NextListItem(const char* cursor, char* item, unsigned int capacity)
     {
         if (cursor == nullptr || *cursor == '\0')
             return nullptr;
@@ -304,26 +304,26 @@ namespace DecompExtended
 
     // When the file was read before, its values are set now. changed is called after a value of the
     // table was set; it can be null.
-    COMMON_API void Register(Key const* keys, unsigned int count, void (*changed)());
+    COMMON_API void Register(const Key* keys, unsigned int count, void (*changed)());
 
-    COMMON_API void Unregister(Key const* keys);
+    COMMON_API void Unregister(const Key* keys);
 
     // The value as the file has it, cut to fit capacity. Returns the length of the whole text, -1
     // for an unknown key.
-    COMMON_API int GetText(char const* section, char const* name, char* buffer,
+    COMMON_API int GetText(const char* section, const char* name, char* buffer,
                            unsigned int capacity);
 
     // Sets the key in all tables, with the rules of the file, and keeps the value for tables
     // registered later. origin names the source in the log when the value is refused.
     // mustMatchAllowed permits keys with SIDE_MUST_MATCH.
-    COMMON_API bool SetText(char const* section, char const* name, char const* text,
-                            char const* origin, bool mustMatchAllowed);
+    COMMON_API bool SetText(const char* section, const char* name, const char* text,
+                            const char* origin, bool mustMatchAllowed);
 
     // Reads the file from dataPath (null: the folder of the data file system), then from the folder
     // of the EXE, which wins. The last decomp_extended line in [Data] of iniPath can name another
     // file, or switch the file off with "none" or an empty value. Only the first call reads. Errors
     // are kept until ReportCollected.
-    COMMON_API void LoadAtStart(char const* iniPath, char const* dataPath);
+    COMMON_API void LoadAtStart(const char* iniPath, const char* dataPath);
 
     // Logs the errors found so far. Later ones are logged at once. Call it when the log file is
     // open.
@@ -334,7 +334,7 @@ namespace DecompExtended
     {
     public:
         template <unsigned int COUNT>
-        explicit Registration(Key const (&keys)[COUNT], void (*changed)() = nullptr)
+        explicit Registration(const Key (&keys)[COUNT], void (*changed)() = nullptr)
             : m_Keys(keys)
         {
             Register(keys, COUNT, changed);
@@ -345,10 +345,10 @@ namespace DecompExtended
             Unregister(m_Keys);
         }
 
-        Registration(Registration const&) = delete;
-        Registration& operator=(Registration const&) = delete;
+        Registration(const Registration&) = delete;
+        Registration& operator=(const Registration&) = delete;
 
     private:
-        Key const* m_Keys;
+        const Key* m_Keys;
     };
 } // namespace DecompExtended

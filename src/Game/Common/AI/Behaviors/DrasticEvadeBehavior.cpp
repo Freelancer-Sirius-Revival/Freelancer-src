@@ -51,23 +51,23 @@ int CDrasticEvadeBehavior::OnUpdate()
 {
     if (m_EvadeMode == DRASTIC_EVADE_NUDGE)
     {
-        double const timer = (double)m_DeltaTime + (double)m_Elapsed;
+        const double timer = (double)m_DeltaTime + (double)m_Elapsed;
         m_Elapsed = (float)timer;
         IObjAffect* const affect = m_OwnerContext;
         if (timer < (double)m_Duration)
         {
-            Vector const nudge = { m_NudgeOffset.x, m_NudgeOffset.y, 0.0f };
+            const Vector nudge = { m_NudgeOffset.x, m_NudgeOffset.y, 0.0f };
             affect->SetNudgeVec(nudge);
             return BEHAVIOR_UPDATE_RUNNING;
         }
-        Vector const zero = { 0.0f, 0.0f, 0.0f };
+        const Vector zero = { 0.0f, 0.0f, 0.0f };
         affect->SetNudgeVec(zero);
         return BEHAVIOR_UPDATE_FINISHED;
     }
 
     if (m_EvadeMode == DRASTIC_EVADE_REVERSE)
     {
-        double const timer = (double)m_DeltaTime + (double)m_Elapsed;
+        const double timer = (double)m_DeltaTime + (double)m_Elapsed;
         m_Elapsed = (float)timer;
         ThrustManager* const thrust = &m_SysMgr->Thrust;
         if (timer < (double)m_Duration)
@@ -83,10 +83,10 @@ int CDrasticEvadeBehavior::OnUpdate()
 }
 
 // Retail: 0x062c87c0
-bool CDrasticEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
+bool CDrasticEvadeBehavior::OnApplyDirective(const pub::AI::CBaseOp* directiveOp)
 {
-    pub::AI::CDirectiveDrasticEvadeOp const* const op =
-        static_cast<pub::AI::CDirectiveDrasticEvadeOp const*>(directiveOp);
+    const pub::AI::CDirectiveDrasticEvadeOp* const op =
+        static_cast<const pub::AI::CDirectiveDrasticEvadeOp*>(directiveOp);
     m_EvadeMode = (int)op->Mode;
     if (m_EvadeMode == DRASTIC_EVADE_NUDGE)
         m_NudgeOffset = op->Nudge;

@@ -59,7 +59,7 @@ void Server_CleanupPhysics()
 // Retail: 0x06d00010
 void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID)
 {
-    unsigned int const systemID = slot.SystemID;
+    const unsigned int systemID = slot.SystemID;
     if (!IsSetID(systemID))
     {
         return;
@@ -114,7 +114,7 @@ void ShipQueueDockExited(CSrvShip* exitedShip)
 
 // Removes all entries of the ship.
 // Retail: 0x06d00180
-void ShipForgetDockExited(CSrvShip const* exitedShip)
+void ShipForgetDockExited(const CSrvShip* exitedShip)
 {
     std::list<CSrvShip*>::iterator it = g_DockExitedShips.begin();
     while (it != g_DockExitedShips.end())
@@ -136,7 +136,7 @@ void Server_UpdateSpace(float dt)
 
     for (std::list<CSrvShip*>::iterator it = g_DockExitedShips.begin(); it != g_DockExitedShips.end(); ++it)
     {
-        CSrvShip const* const exited = *it;
+        const CSrvShip* const exited = *it;
         pub::Controller::ShipLeftSystemMessage event;
         event.SystemID = exited->GetOwnerSystem()->GetSystemInfo()->NicknameID;
         event.ShipID = exited->GetID();
@@ -165,7 +165,7 @@ BaseWatcher g_LookupCacheObject;
 
 // Ends the transit. false when the object is not in transit.
 // Retail: 0x06d00380
-bool Server_TakeInTransit(CSrvGameObject const* obj, PhySys::CreateParms& outParms)
+bool Server_TakeInTransit(const CSrvGameObject* obj, PhySys::CreateParms& outParms)
 {
     std::list<InTransitObject>::iterator it = g_InTransitObjects.begin();
     while (it != g_InTransitObjects.end() && it->Obj != obj)
@@ -177,9 +177,9 @@ bool Server_TakeInTransit(CSrvGameObject const* obj, PhySys::CreateParms& outPar
     g_InTransitObjects.erase(it);
 
     // the cached system is wrong for it now
-    CWatchable const* const watched = g_LookupCacheObject.Target();
+    const CWatchable* const watched = g_LookupCacheObject.Target();
     if (watched != nullptr &&
-        static_cast<CSrvGameObject const*>(static_cast<IObjRW const*>(watched)) == obj)
+        static_cast<const CSrvGameObject*>(static_cast<const IObjRW*>(watched)) == obj)
         g_LookupCacheObject.Set(nullptr);
     return true;
 }
@@ -196,9 +196,9 @@ bool Server_DestroyInTransit(CSrvGameObject* obj)
 
     g_InTransitObjects.erase(it);
 
-    CWatchable const* const watched = g_LookupCacheObject.Target();
-    CSrvGameObject const* const cached = (watched != nullptr)
-        ? static_cast<CSrvGameObject const*>(static_cast<IObjRW const*>(watched))
+    const CWatchable* const watched = g_LookupCacheObject.Target();
+    const CSrvGameObject* const cached = (watched != nullptr)
+        ? static_cast<const CSrvGameObject*>(static_cast<const IObjRW*>(watched))
         : nullptr;
     if (cached == obj)
         g_LookupCacheObject.Set(nullptr);
@@ -217,7 +217,7 @@ bool Server_DestroyInTransit(CSrvGameObject* obj)
 }
 
 // Retail: 0x06d00560
-void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms)
+void Server_PushInTransit(CSrvGameObject* obj, const PhySys::CreateParms& parms)
 {
     InTransitObject entry;
     entry.Parms = parms;
@@ -227,13 +227,13 @@ void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms)
 
 // Call it before the object goes away or changes the system.
 // Retail: 0x06d005d0
-void Server_LookupCacheForget(unsigned int const& objID)
+void Server_LookupCacheForget(const unsigned int& objID)
 {
-    CWatchable const* const watched = g_LookupCacheObject.Target();
+    const CWatchable* const watched = g_LookupCacheObject.Target();
     if (watched == nullptr)
         return;
-    CSrvGameObject const* const obj =
-        static_cast<CSrvGameObject const*>(static_cast<IObjRW const*>(watched));
+    const CSrvGameObject* const obj =
+        static_cast<const CSrvGameObject*>(static_cast<const IObjRW*>(watched));
     if (obj->Csimple()->GetID() != objID)
         return;
     g_LookupCacheObject.Set(nullptr);
@@ -243,12 +243,12 @@ void Server_LookupCacheForget(unsigned int const& objID)
 // Also finds destroyed objects that still exist, and objects between two systems; for those
 // outSys is null.
 // Retail: 0x06d006c0
-bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSystem*& outSys)
+bool Server_FindObject(const unsigned int& id, CSrvGameObject*& outObj, CStarSystem*& outSys)
 {
     outObj = nullptr;
     outSys = nullptr;
 
-    CWatchable const* const watched = g_LookupCacheObject.Target();
+    const CWatchable* const watched = g_LookupCacheObject.Target();
     if (watched != nullptr)
     {
         CSrvGameObject* const cached =
@@ -268,7 +268,7 @@ bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSys
     }
     if (outObj == nullptr)
     {
-        for (InTransitObject const& transit : g_InTransitObjects)
+        for (const InTransitObject& transit : g_InTransitObjects)
         {
             if (transit.Obj->GetID() == id)
             {
@@ -294,7 +294,7 @@ bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSys
         }
     }
 
-    g_LookupCacheObject.Set(static_cast<CWatchable const*>(outObj));
+    g_LookupCacheObject.Set(static_cast<const CWatchable*>(outObj));
     g_LookupCacheSystem = outSys;
     return true;
 }
@@ -354,38 +354,38 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
                   __FILE__, __LINE__,
                   g_Players[playerID].ExitedBaseID);
 
-            CSrvGameObject const* const base = system->FindObject(g_Players[playerID].ExitedBaseID);
-            CObject const* const baseRaw = (base != nullptr) ? base->GetCObject() : nullptr;
-            CSimple const* const baseSimple = ObjectCast<CSimple>(baseRaw, CObject::CLASS_SIMPLE);
+            const CSrvGameObject* const base = system->FindObject(g_Players[playerID].ExitedBaseID);
+            const CObject* const baseRaw = (base != nullptr) ? base->GetCObject() : nullptr;
+            const CSimple* const baseSimple = ObjectCast<CSimple>(baseRaw, CObject::CLASS_SIMPLE);
 
             if (baseSimple == nullptr)
             {
-                unsigned int const baseID = g_Players[playerID].ExitedBaseID;
+                const unsigned int baseID = g_Players[playerID].ExitedBaseID;
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: Base %s has no object in its system to launch from; "
                       "the ship launches at the system's origin\n",
                       __FILE__, __LINE__, FormatLogID(baseID, true));
                 *outPos = {0.0f, 0.0f, 0.0f};
-                Matrix const identity(1.0f, 0.0f, 0.0f,
+                const Matrix identity(1.0f, 0.0f, 0.0f,
                                       0.0f, 1.0f, 0.0f,
                                       0.0f, 0.0f, 1.0f);
                 *outOrient = MatrixToQuaternion(identity);
                 g_Players[playerID].ExitedBaseID = 0;
                 return;
             }
-            Vector const& basePos = baseSimple->GetPosition();
+            const Vector& basePos = baseSimple->GetPosition();
 
             Vector dir = -basePos;
-            double const len = std::sqrt((double)dir.x * dir.x +
+            const double len = std::sqrt((double)dir.x * dir.x +
                                          (double)dir.y * dir.y +
                                          (double)dir.z * dir.z);
-            double const inv = 1.0 / len;
+            const double inv = 1.0 / len;
             dir.x = (float)(dir.x * inv);
             dir.y = (float)(dir.y * inv);
             dir.z = (float)(dir.z * inv);
 
             Vector center;
-            float const radius = baseSimple->GetPhysicalRadiusR(center);
+            const float radius = baseSimple->GetPhysicalRadiusR(center);
 
             // The point is 2.2 radii from the base, toward the origin of the system.
             Vector scaled;
@@ -401,12 +401,12 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
             outPos->y = (float)((double)basePos.y + off.y);
             outPos->z = (float)((double)basePos.z + off.z);
 
-            Matrix const look = LookMatrix(dir);
+            const Matrix look = LookMatrix(dir);
             *outOrient = MatrixToQuaternion(look);
         }
         else
         {
-            CSrvGameObject const* const ring = rings.front();
+            const CSrvGameObject* const ring = rings.front();
             *outObjID = ring->GetID();
             if ((ring->GetTypeBits() & OBJ_DOCKING_RING) != 0)
             {
@@ -419,12 +419,12 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
                 msg.DockTargetID = *outObjID;
                 msg.PlayerID = playerID;
                 Server_ControllerDispatch(0, pub::Controller::Message::FREE_TERMINAL_REQUEST, &msg);
-                int const reported = g_ReportedFreeTerminal;
+                const int reported = g_ReportedFreeTerminal;
                 *outKind = (reported == pub::AI::NO_DOCK_PORT) ? FIRST_LAUNCH_PORT : reported;
             }
 
-            CObject const* const ringRaw = ring->GetCObject();
-            CEqObj const* const ringEq = ObjectCast<CEqObj>(ringRaw, CObject::CLASS_EQ_OBJ);
+            const CObject* const ringRaw = ring->GetCObject();
+            const CEqObj* const ringEq = ObjectCast<CEqObj>(ringRaw, CObject::CLASS_EQ_OBJ);
             Matrix launchOrient;
             ringEq->LaunchPos(*outPos, launchOrient, *outKind);
 
@@ -435,18 +435,18 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
         return;
     }
 
-    IDString const& startingRing = g_Players[playerID].StartingRing;
+    const IDString& startingRing = g_Players[playerID].StartingRing;
     if (!startingRing.IsEmpty())
     {
         CStarSystem* const system = SysDB_LookupSystem(g_Players[playerID].SystemID);
-        CSrvGameObject const* const found = system->FindSolar(&startingRing.ID);
-        CObject const* const foundRaw = (found != nullptr) ? found->GetCObject() : nullptr;
-        CSolar const* const solar = ObjectCast<CSolar>(foundRaw, CObject::CLASS_SOLAR);
+        const CSrvGameObject* const found = system->FindSolar(&startingRing.ID);
+        const CObject* const foundRaw = (found != nullptr) ? found->GetCObject() : nullptr;
+        const CSolar* const solar = ObjectCast<CSolar>(foundRaw, CObject::CLASS_SOLAR);
         // The initial position is used.
         if (solar != nullptr)
         {
             *outObjID = solar->GetID();
-            int const kind = (solar->GetType() & OBJ_DOCKING_RING) != 0
+            const int kind = (solar->GetType() & OBJ_DOCKING_RING) != 0
                 ? Archetype::DOCKING_RING_LAUNCH_PORT : FIRST_LAUNCH_PORT;
             *outKind = kind;
             Matrix launchOrient;

@@ -14,15 +14,15 @@ public:
     CUITextMsgButton();
     ~CUITextMsgButton() override;
 
-    void SetPosition(Vector const* newPosition) override;
+    void SetPosition(const Vector* newPosition) override;
     // The mesh is not turned.
-    void SetOrientation(Matrix const* newOrientation) override;
+    void SetOrientation(const Matrix* newOrientation) override;
     // data is a UIPayloadTextMsgButton*.
     bool Create(CWin3D* newParent, void* data) override;
     void Draw() override;
-    void MouseEnter(Vector const* ray) override;
+    void MouseEnter(const Vector* ray) override;
     // A click sends WIN_MSG_COMMAND with m_MessageArg to the parent.
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
 
     // Call it after a change of GetTextBodyList.
     void ApplyCaptionLayout();
@@ -35,7 +35,7 @@ public:
     }
 
     void SetInteractive(bool value) { m_Interactive = value; }
-    RenderDisplayList const& GetTextBodyList() const { return m_TextBodyList; }
+    const RenderDisplayList& GetTextBodyList() const { return m_TextBodyList; }
     RenderDisplayList& GetTextBodyList() { return m_TextBodyList; }
 
 private:
@@ -48,6 +48,6 @@ private:
     TextRenderAttributes m_CaptionAttrs;
 
 private:
-    CUITextMsgButton(CUITextMsgButton const&) = delete;
-    CUITextMsgButton& operator=(CUITextMsgButton const&) = delete;
+    CUITextMsgButton(const CUITextMsgButton&) = delete;
+    CUITextMsgButton& operator=(const CUITextMsgButton&) = delete;
 };

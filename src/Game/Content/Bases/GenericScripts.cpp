@@ -30,7 +30,7 @@ std::vector<std::string>
 // Types and helpers local to this file.
 namespace
 {
-    int const GENERIC_SCRIPT_SLOTS = (int)(sizeof(g_GenericScripts) / sizeof(g_GenericScripts[0]));
+    const int GENERIC_SCRIPT_SLOTS = (int)(sizeof(g_GenericScripts) / sizeof(g_GenericScripts[0]));
 
     // The reputation with a bar character's faction from which it makes offers.
     float s_BarOfferMinReputation = 0.0f;
@@ -49,10 +49,10 @@ namespace
     struct GenericScriptSegment
     {
         GenericScriptSegmentType Value;
-        char const* Name;
+        const char* Name;
     };
 
-    GenericScriptSegment const GENERIC_SCRIPT_SEGMENTS[GSEG_COUNT] = {
+    const GenericScriptSegment GENERIC_SCRIPT_SEGMENTS[GSEG_COUNT] = {
         {GSEG_FIDGET, "FIDGET"}, {GSEG_A01AG, "A01aG"}, {GSEG_A02AG, "A02aG"},
         {GSEG_A02CG, "A02cG"}, {GSEG_A02DG, "A02dG"}, {GSEG_A02EB, "A02eB"},
         {GSEG_A03AG, "A03aG"}, {GSEG_A04AG, "A04aG"}, {GSEG_C01AR, "C01aR"},
@@ -79,10 +79,10 @@ namespace
 
     // Case-insensitive.
     // Retail: 0x06f02aa0
-    int CompareScriptNames(std::string const& left, std::string const& right)
+    int CompareScriptNames(const std::string& left, const std::string& right)
     {
-        size_t const count = left.size() < right.size() ? left.size() : right.size();
-        int const result = _memicmp(left.c_str(), right.c_str(), count);
+        const size_t count = left.size() < right.size() ? left.size() : right.size();
+        const int result = _memicmp(left.c_str(), right.c_str(), count);
         if (result != 0)
             return result;
         if (left.size() < right.size())
@@ -100,7 +100,7 @@ namespace
 } // namespace
 
 // Retail: 0x06f01d70
-void __cdecl LoadGenericScripts(char const* path)
+void __cdecl LoadGenericScripts(const char* path)
 {
     INIReader reader;
     if (!OpenContentDataINI(path, &reader))
@@ -126,7 +126,7 @@ void __cdecl LoadGenericScripts(char const* path)
             }
             else if (reader.IsValue("set_segment"))
             {
-                char const* name = reader.GetValueString();
+                const char* name = reader.GetValueString();
                 segment = GSEG_COUNT;
                 for (int index = 0; index < GSEG_COUNT; ++index)
                 {
@@ -142,7 +142,7 @@ void __cdecl LoadGenericScripts(char const* path)
                 std::string script(reader.GetValueString());
                 // Without a valid gender, posture or set_segment the index can lie outside the
                 // table; the script is then left out.
-                int const slot = posture + GENERIC_SCRIPT_POSTURE_COUNT *
+                const int slot = posture + GENERIC_SCRIPT_POSTURE_COUNT *
                                                (gender + GENERIC_SCRIPT_GENDER_COUNT * segment);
                 if (slot >= GENERIC_SCRIPT_SLOTS)
                 {
@@ -169,10 +169,10 @@ void __cdecl UnloadGenericScripts()
 }
 
 // Retail: 0x06f020c0
-char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeGender gender,
+const char* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeGender gender,
                                        SetpointPosture posture, unsigned int voiceID)
 {
-    int const slot = (posture != 0 ? 1 : 0) +
+    const int slot = (posture != 0 ? 1 : 0) +
                      GENERIC_SCRIPT_POSTURE_COUNT *
                          ((gender != GENDER_MALE ? 1 : 0) + GENERIC_SCRIPT_GENDER_COUNT * segment);
     std::vector<std::string>& scripts = g_GenericScripts[slot];
@@ -186,7 +186,7 @@ char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeG
         for (std::vector<std::string>::iterator script = scripts.begin(); script != scripts.end(); ++script)
         {
             bool excludedFlag = false;
-            for (std::string const& excludedName : excluded->second)
+            for (const std::string& excludedName : excluded->second)
             {
                 if (CompareScriptNames(*script, excludedName) == 0)
                 {
@@ -204,7 +204,7 @@ char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeG
         }
         else
         {
-            unsigned int const index = PickIndex((unsigned int)candidates.size());
+            const unsigned int index = PickIndex((unsigned int)candidates.size());
             chosen = candidates[index];
         }
     }
@@ -223,13 +223,13 @@ char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeG
 }
 
 // Retail: 0x06f020a0
-char const* __cdecl PickFidgetScript(CostumeGender gender, SetpointPosture posture)
+const char* __cdecl PickFidgetScript(CostumeGender gender, SetpointPosture posture)
 {
     return PickGenericScript(GSEG_FIDGET, gender, posture, 0);
 }
 
 // Retail: 0x06f01ab0
-void CharacterBehaviorDescription::AppendText(char const* text, unsigned int value)
+void CharacterBehaviorDescription::AppendText(const char* text, unsigned int value)
 {
     if (text != nullptr && text[0] != '\0')
     {
@@ -254,9 +254,9 @@ namespace
     constexpr float RM_OFFER_DIFFICULTY_TOLERANCE = (RM_DIFFICULTY_STEP - 1.0f) * 0.5f + 1.0f;
 
     // Retail: 0x06f4b050
-    RmOfferDifficulty CompareRmOfferDifficulty(CContentPlayerState const* player, float difficulty)
+    RmOfferDifficulty CompareRmOfferDifficulty(const CContentPlayerState* player, float difficulty)
     {
-        double const stageDifficulty = GetRmStageDifficulty((int)player->GetMissionNumber());
+        const double stageDifficulty = GetRmStageDifficulty((int)player->GetMissionNumber());
         if (difficulty < stageDifficulty / RM_OFFER_DIFFICULTY_TOLERANCE)
             return RM_OFFER_EASY;
         if (difficulty > stageDifficulty * RM_OFFER_DIFFICULTY_TOLERANCE)
@@ -265,14 +265,14 @@ namespace
     }
 
     // The roles that sell something.
-    bool IsShopRole(BarCharacter const* character)
+    bool IsShopRole(const BarCharacter* character)
     {
-        char const* role = character->Role.Data;
+        const char* role = character->Role.Data;
         return _stricmp("trader", role) == 0 || _stricmp("shipdealer", role) == 0 ||
                _stricmp("equipment", role) == 0;
     }
 
-    bool IsBartenderRole(BarCharacter const* character)
+    bool IsBartenderRole(const BarCharacter* character)
     {
         return _stricmp("bartender", character->Role.Data) == 0;
     }
@@ -281,7 +281,7 @@ namespace
     struct CBarScripts
     {
         CharacterBehaviorDescription* Behavior;
-        BarCharacter const* Character;
+        const BarCharacter* Character;
         SetpointPosture Posture;
 
         // Draws a script of the segment that fits the character's gender, posture and voice.
@@ -302,7 +302,7 @@ namespace
 
     // The text gets the group, the price and up to three hostile groups.
     // Retail: 0x06f019c0
-    void FormatBribeOfferText(FmtStr* text, CBarBribeOffer const* bribe)
+    void FormatBribeOfferText(FmtStr* text, const CBarBribeOffer* bribe)
     {
         text->BeginMadLib((unsigned int)bribe->TextIDs);
         text->AppendRepGroup(bribe->Group);
@@ -318,7 +318,7 @@ namespace
     constexpr unsigned int KNOW_OFFER_NAME_STRID = 0x3efd;
 
     // Retail: 0x06f01a30
-    void FormatKnowOfferText(CharacterBehaviorDescription* behavior, BaseNpcKnow const* know)
+    void FormatKnowOfferText(CharacterBehaviorDescription* behavior, const BaseNpcKnow* know)
     {
         behavior->DescFmtStr.BeginMadLib(KNOW_OFFER_DESC_STRID);
         behavior->DescFmtStr.AppendString((unsigned int)know->InfoIDs);
@@ -332,7 +332,7 @@ namespace
 
     // Only single player rates the difficulty of the job.
     // Retail: 0x06f00870
-    void BuildMissionOfferScripts(CBarScripts& scripts, CContentPlayerState const* state)
+    void BuildMissionOfferScripts(CBarScripts& scripts, const CContentPlayerState* state)
     {
         scripts.Behavior->DialogType = DIALOG_MISSION;
         scripts.Add(GSEG_F01JG);
@@ -343,8 +343,8 @@ namespace
         }
 
         FmtStr reason;
-        CBarMissionOffer const* offer =
-            static_cast<CBarMissionOffer const*>(scripts.Character->Offer.Object.Get());
+        const CBarMissionOffer* offer =
+            static_cast<const CBarMissionOffer*>(scripts.Character->Offer.Object.Get());
         int code = 0;
         if (!offer->GetData().Loader->CanAccept(offer->GetData().Mission, &reason, &code))
         {
@@ -360,8 +360,8 @@ namespace
         else
         {
             scripts.Add(GSEG_F04GP);
-            RmOfferDifficulty const fit = CompareRmOfferDifficulty(state, offer->GetData().Mission->Difficulty);
-            GenericScriptSegmentType const segment = fit == RM_OFFER_EASY ? GSEG_F05AG :
+            const RmOfferDifficulty fit = CompareRmOfferDifficulty(state, offer->GetData().Mission->Difficulty);
+            const GenericScriptSegmentType segment = fit == RM_OFFER_EASY ? GSEG_F05AG :
                                                      fit == RM_OFFER_SUITABLE ? GSEG_F05BG : GSEG_F05CG;
             scripts.Add(segment);
         }
@@ -406,7 +406,7 @@ namespace
     // Retail: 0x06f011f0
     bool BuildVnpcScripts(CBarScripts& scripts, unsigned int vnpcTalkCount)
     {
-        BarCharacter const* character = scripts.Character;
+        const BarCharacter* character = scripts.Character;
         if (IsShopRole(character))
             return true;
         if (IsBartenderRole(character))
@@ -415,7 +415,7 @@ namespace
             return true;
         }
 
-        CContentPlayerState const* state = FindContentPlayerState(character->PlayerID);
+        const CContentPlayerState* state = FindContentPlayerState(character->PlayerID);
         VnpcMissionState missionState = VNPC_MISSION_NONE;
         if (!state->FindVnpcMissionState(state->GetBaseRecord()->BaseID, character->Nickname.ID,
                                          &missionState))
@@ -446,9 +446,9 @@ namespace
     }
 
     // Retail: 0x06f01600
-    void BuildOfferScripts(CBarScripts& scripts, CContentPlayerState const* state, bool vnpc)
+    void BuildOfferScripts(CBarScripts& scripts, const CContentPlayerState* state, bool vnpc)
     {
-        BarCharacter const* character = scripts.Character;
+        const BarCharacter* character = scripts.Character;
         CharacterBehaviorDescription* behavior = scripts.Behavior;
         switch (character->Offer.Kind)
         {
@@ -463,8 +463,8 @@ namespace
             scripts.Add(GSEG_C01AR, SCRIPT_ENTRY_OFFER);
             scripts.Add(GSEG_F07AP, SCRIPT_ENTRY_ACCEPT);
             scripts.Add(GSEG_F07CP, SCRIPT_ENTRY_DECLINE);
-            CBarBribeOffer const* bribe =
-                static_cast<CBarBribeOffer const*>(character->Offer.Object.Get());
+            const CBarBribeOffer* bribe =
+                static_cast<const CBarBribeOffer*>(character->Offer.Object.Get());
             scripts.Add(CanAfford(character->PlayerID, bribe->Price) ? GSEG_F10AR : GSEG_F08DR,
                         SCRIPT_ENTRY_ACCEPT);
             scripts.Add(pub::SinglePlayer() ? GSEG_F10BR : GSEG_F10BRM, SCRIPT_ENTRY_DECLINE);
@@ -477,7 +477,7 @@ namespace
         {
             scripts.Add(IsBartenderRole(character) ? GSEG_F01BB : GSEG_F01EG);
             scripts.Add(GSEG_F02AP);
-            BaseNpcKnow const* know = character->Offer.Know;
+            const BaseNpcKnow* know = character->Offer.Know;
             switch (know->RepLevel)
             {
             case 0:
@@ -520,7 +520,7 @@ namespace
             scripts.Add(GSEG_F09BP);
             scripts.Add(GSEG_F10AR);
             // Up to eight ids, ended by a 0.
-            BaseNpcRumor const* rumor = character->Offer.Rumor;
+            const BaseNpcRumor* rumor = character->Offer.Rumor;
             behavior->DescFmtStr.BeginMadLib((unsigned int)rumor->IDs[0]);
             for (int index = 1; index < BaseNpcRumor::MAX_IDS && rumor->IDs[index] != 0; ++index)
                 behavior->DescFmtStr.AppendString((unsigned int)rumor->IDs[index]);
@@ -544,7 +544,7 @@ namespace
     }
 
     // Retail: 0x06f015e0
-    unsigned long CreateBarBehavior(CharacterBehaviorDescription const* behavior)
+    unsigned long CreateBarBehavior(const CharacterBehaviorDescription* behavior)
     {
         if (behavior->ScriptCount == 0)
             return NO_BASE_DB_HANDLE;
@@ -566,7 +566,7 @@ namespace
     // reaction is the third script of the long form.
     void AddGreetingTalk(CBarScripts& scripts, GenericScriptSegmentType reaction)
     {
-        bool const longForm = (unsigned int)RollPercent() < LONG_GREETING_CHANCE_PERCENT;
+        const bool longForm = (unsigned int)RollPercent() < LONG_GREETING_CHANCE_PERCENT;
         scripts.Add(GSEG_D01AN);
         if (pub::SinglePlayer() && longForm)
         {
@@ -581,7 +581,7 @@ namespace
     }
 
     // For the first talk with the player.
-    void AddGreeting(CBarScripts& scripts, CContentPlayerState const* state)
+    void AddGreeting(CBarScripts& scripts, const CContentPlayerState* state)
     {
         if (IsBartenderRole(scripts.Character))
         {
@@ -600,7 +600,7 @@ namespace
         scripts.Add(GSEG_W04CP);
         AddGreetingTalk(scripts, GSEG_D04AG);
         scripts.Add(GSEG_D06AG);
-        bool const local = state->GetBaseRecord()->LocalFaction == scripts.Character->Affiliation;
+        const bool local = state->GetBaseRecord()->LocalFaction == scripts.Character->Affiliation;
         scripts.Add(local ? GSEG_D07AG : GSEG_D07BG);
     }
 
@@ -620,9 +620,9 @@ namespace
 
     // Creates the behavior of a bar character. -1 when no script fits.
     // Retail: 0x06f00b90
-    unsigned long BuildBarBehavior(BarCharacter const* character)
+    unsigned long BuildBarBehavior(const BarCharacter* character)
     {
-        bool const shop = IsShopRole(character);
+        const bool shop = IsShopRole(character);
         CharacterBehaviorDescription behavior;
         behavior.LocationID = (int)character->RoomID;
         behavior.Autoplay = 0;
@@ -641,17 +641,17 @@ namespace
         pub::GF::GetCharacterPlacementPosture(character->RoomID, character->Placement, posture);
         CBarScripts scripts = {&behavior, character, posture};
 
-        CContentPlayerState const* state = FindContentPlayerState(character->PlayerID);
-        unsigned int const vnpcTalkCount =
+        const CContentPlayerState* state = FindContentPlayerState(character->PlayerID);
+        const unsigned int vnpcTalkCount =
             state->GetVnpcTalkCount(state->GetBaseRecord()->BaseID, character->Nickname.ID);
-        bool const firstTalk = vnpcTalkCount == 0;
+        const bool firstTalk = vnpcTalkCount == 0;
         if (firstTalk)
             AddGreeting(scripts, state);
 
         float attitude = 0.0f;
         pub::Reputation::GetReputation(state->GetReputation(), character->Affiliation, attitude);
-        bool const friendly = attitude >= s_BarOfferMinReputation;
-        bool const servesEveryone = shop || IsBartenderRole(character);
+        const bool friendly = attitude >= s_BarOfferMinReputation;
+        const bool servesEveryone = shop || IsBartenderRole(character);
         if (!friendly && !servesEveryone)
         {
             AddRefusal(scripts, firstTalk);
@@ -683,7 +683,7 @@ void __cdecl StartBarCharacterScript(BarCharacterList::iterator character)
 }
 
 // Retail: 0x06f02330
-void __cdecl LoadGcsExclusions(char const* path)
+void __cdecl LoadGcsExclusions(const char* path)
 {
     INIReader reader;
     // An empty "voice" repeats the voice before it, also across sections.
@@ -706,8 +706,8 @@ void __cdecl LoadGcsExclusions(char const* path)
                 current = g_GcsExclusions.find(voiceID);
                 if (current == g_GcsExclusions.end())
                 {
-                    std::vector<std::string> const empty;
-                    std::pair<unsigned int const, std::vector<std::string>> const entry(voiceID, empty);
+                    const std::vector<std::string> empty;
+                    const std::pair<const unsigned int, std::vector<std::string>> entry(voiceID, empty);
                     current = g_GcsExclusions.insert(entry).first;
                 }
             }

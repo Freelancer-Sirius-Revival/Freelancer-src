@@ -26,7 +26,7 @@
 namespace
 {
     // A smaller radius or force does nothing. An object closer to the point is pushed straight up.
-    double const IMPULSE_MINIMUM = 0.0001;
+    const double IMPULSE_MINIMUM = 0.0001;
 
     // The hardpoint name for the root of the object.
     char* s_FuseRootHardpoint = StringAlloc("ROOT", false);
@@ -46,13 +46,13 @@ namespace
     DecompExtended::Registration s_FuseKeysRegistration(FUSE_KEYS);
 } // namespace
 
-CClientFuse::CClientFuse(IDString const& nickname, float lifetime)
+CClientFuse::CClientFuse(const IDString& nickname, float lifetime)
     : CFuse(nickname, lifetime)
     , m_Host(nullptr)
 {
 }
 
-CClientFuse::CClientFuse(CClientFuse const& other)
+CClientFuse::CClientFuse(const CClientFuse& other)
     : CFuse(other)
     , m_Host(other.m_Host)
 {
@@ -109,7 +109,7 @@ bool CClientFuse::Read(INIReader& reader)
 void CClientFuse::BindHost(CClientGameobj* newHost)
 {
     m_Host = newHost;
-    for (std::pair<float const, CFuseAction*> const& entry : m_Actions)
+    for (const std::pair<const float, CFuseAction*>& entry : m_Actions)
         static_cast<CClientFuseAction*>(entry.second)->SetHost(newHost);
 }
 
@@ -208,7 +208,7 @@ void CStartExplosionAction::Trigger(unsigned sourceID, unsigned short subObjID)
                 HardpointToWorld(hpHandle, info);
 
                 // pos_offset is in the frame of the hardpoint.
-                Vector const turned = RotateVector(info.Orient, m_PosOffset);
+                const Vector turned = RotateVector(info.Orient, m_PosOffset);
                 Vector pos = turned + info.Position;
 
                 CAction_Explode* const explode = CAction_Explode::Create(arch, GetHost(), &pos);
@@ -228,7 +228,7 @@ void CStartExplosionAction::UnTrigger(unsigned short subObjID)
 }
 
 // Retail: 0x0052b110
-void CStartExplosionAction::CopyArchProperties(CStartExplosionAction const& other)
+void CStartExplosionAction::CopyArchProperties(const CStartExplosionAction& other)
 {
     // Load must run for the copy.
     CFuseAction::CopyArchProperties(other);
@@ -287,8 +287,8 @@ void CStartCameraParticlesAction::Trigger(unsigned sourceID, unsigned short subO
 {
     if (!IsTriggered())
     {
-        Vector const velocity = {0.0f, 0.0f, 0.0f};
-        Transform const& hostXform = GetHost()->GetTransform();
+        const Vector velocity = {0.0f, 0.0f, 0.0f};
+        const Transform& hostXform = GetHost()->GetTransform();
 
         if (!m_Effect.IsEmpty())
         {
@@ -308,7 +308,7 @@ void CStartCameraParticlesAction::UnTrigger(unsigned short subObjID)
 }
 
 // Retail: 0x0052b350
-void CStartCameraParticlesAction::CopyArchProperties(CStartCameraParticlesAction const& other)
+void CStartCameraParticlesAction::CopyArchProperties(const CStartCameraParticlesAction& other)
 {
     CFuseAction::CopyArchProperties(other);
     m_Effect = other.m_Effect;
@@ -358,9 +358,9 @@ bool CStartEffectAction::Read(INIReader& reader)
         {
             if (!m_Hardpoints.empty())
             {
-                float const x = reader.GetValueFloat(0);
-                float const y = reader.GetValueFloat(1);
-                float const z = reader.GetValueFloat(2);
+                const float x = reader.GetValueFloat(0);
+                const float y = reader.GetValueFloat(1);
+                const float z = reader.GetValueFloat(2);
                 StartEffectHardpoint& last = m_Hardpoints.back();
                 last.PosOffset = {x, y, z};
             }
@@ -371,11 +371,11 @@ bool CStartEffectAction::Read(INIReader& reader)
             {
                 // Degrees, about x, z and y in this order of the values. The turn about y comes
                 // first, then x, then z.
-                Matrix const x =
+                const Matrix x =
                     RotationX((float)reader.GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT);
-                Matrix const z =
+                const Matrix z =
                     RotationZ((float)reader.GetValueFloat(1) * DEGREES_TO_RADIANS_FLOAT);
-                Matrix const y =
+                const Matrix y =
                     RotationY((float)reader.GetValueFloat(2) * DEGREES_TO_RADIANS_FLOAT);
                 m_Hardpoints.back().Orientation = MultiplyMatrices(z, MultiplyMatrices(x, y));
             }
@@ -403,7 +403,7 @@ int CStartEffectAction::UnLoad()
 }
 
 // False when the host has no such hardpoint; outEngineIndex can change all the same.
-bool CStartEffectAction::ResolveHardpoint(StartEffectHardpoint const& entry, long& outEngineIndex,
+bool CStartEffectAction::ResolveHardpoint(const StartEffectHardpoint& entry, long& outEngineIndex,
                                           Transform& outLocal) const
 {
     if (_stricmp(entry.Hardpoint.Value, s_FuseRootHardpoint) == 0)
@@ -419,7 +419,7 @@ bool CStartEffectAction::ResolveHardpoint(StartEffectHardpoint const& entry, lon
         return false;
 
     // pos_offset is in the frame of the hardpoint.
-    Vector const turned = RotateVector(info.Orient, entry.PosOffset);
+    const Vector turned = RotateVector(info.Orient, entry.PosOffset);
     outLocal.translation = turned + info.Position;
     outLocal.rotation = MultiplyMatrices(info.Orient, entry.Orientation);
     return true;
@@ -429,14 +429,14 @@ bool CStartEffectAction::ResolveHardpoint(StartEffectHardpoint const& entry, lon
 // has none of them.
 bool CStartEffectAction::PickHardpoint(long& outEngineIndex, Transform& outLocal) const
 {
-    int const count = (int)m_Hardpoints.size();
+    const int count = (int)m_Hardpoints.size();
     if (count == 0)
     {
         outEngineIndex = GetHost()->GetIndex();
         return true;
     }
 
-    int const start = (std::rand() * count) / (RAND_MAX + 1);
+    const int start = (std::rand() * count) / (RAND_MAX + 1);
     int index = start;
     do
     {
@@ -465,9 +465,9 @@ void CStartEffectAction::StartOnHost()
         return;
     }
 
-    Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(engineIndex);
+    const Transform* const instanceXform = DALib::g_Engine->GetInstanceTransform(engineIndex);
     Transform world = MultiplyTransforms(*instanceXform, local);
-    Vector const velocity = GetHost()->GetVelocity();
+    const Vector velocity = GetHost()->GetVelocity();
     // It keeps the speed of the host.
     CLI_EFFECT_FACTORY_STANDARD.CreateWorldEffectFromID(&m_Effect, &world, &velocity, nullptr);
 }
@@ -499,7 +499,7 @@ void CStartEffectAction::UnTrigger(unsigned short subObjID)
 }
 
 // Retail: 0x0052b8c0
-void CStartEffectAction::CopyArchProperties(CStartEffectAction const& other)
+void CStartEffectAction::CopyArchProperties(const CStartEffectAction& other)
 {
     CFuseAction::CopyArchProperties(other);
     m_Effect = other.m_Effect;
@@ -552,11 +552,11 @@ bool CClientImpulseAction::Read(INIReader& reader)
 }
 
 // The force falls to 0 at the radius.
-void CClientImpulseAction::PushAway(CObject* obj, Vector const& pos) const
+void CClientImpulseAction::PushAway(CObject* obj, const Vector& pos) const
 {
-    float const force = m_Force * s_FuseImpulseScale;
+    const float force = m_Force * s_FuseImpulseScale;
     Vector impulse = obj->GetPosition() - pos;
-    float const distance = (float)LengthX87(impulse);
+    const float distance = (float)LengthX87(impulse);
 
     if (!(force > 0.0f && distance < m_Radius))
         return;
@@ -568,7 +568,7 @@ void CClientImpulseAction::PushAway(CObject* obj, Vector const& pos) const
     }
     else
     {
-        double const scale = (1.0 - (double)distance / m_Radius) * force / distance;
+        const double scale = (1.0 - (double)distance / m_Radius) * force / distance;
         impulse.x = (float)(impulse.x * scale);
         impulse.y = (float)(impulse.y * scale);
         impulse.z = (float)(impulse.z * scale);
@@ -591,14 +591,14 @@ void CClientImpulseAction::PushNearbyDebris() const
     HardpointToWorld(GetHost()->GetIndex(), info);
 
     // The offset is turned the other way round than in the other actions.
-    Vector const turned = InverseRotateVector(info.Orient, m_PosOffset);
+    const Vector turned = InverseRotateVector(info.Orient, m_PosOffset);
     Vector pos = turned + info.Position;
 
     // A NaN from the file does nothing either.
     if (!(m_Radius > IMPULSE_MINIMUM && m_Force > IMPULSE_MINIMUM))
         return;
 
-    CClientGameobj const* go = ClientObjDB_GetKindHead(ClientGameobjKind::DEBRIS);
+    const CClientGameobj* go = ClientObjDB_GetKindHead(ClientGameobjKind::DEBRIS);
     while (go != nullptr)
     {
         CObject* const obj = GetEffectObject(go);
@@ -619,7 +619,7 @@ void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 }
 
 // Retail: 0x0052c080
-void CClientImpulseAction::CopyArchProperties(CClientImpulseAction const& other)
+void CClientImpulseAction::CopyArchProperties(const CClientImpulseAction& other)
 {
     CFuseAction::CopyArchProperties(other);
     m_Hardpoint = other.m_Hardpoint;
@@ -662,7 +662,7 @@ int CClientIgniteFuseAction::Load()
     if (!m_FuseLoaded)
     {
         m_FuseLoaded = true;
-        CClientFuse const* target = ClientFuseDB::Find(m_FuseID.ID);
+        const CClientFuse* target = ClientFuseDB::Find(m_FuseID.ID);
         if (target != nullptr)
             target->Load();
     }
@@ -675,7 +675,7 @@ int CClientIgniteFuseAction::UnLoad()
     if (m_FuseLoaded)
     {
         m_FuseLoaded = false;
-        CClientFuse const* target = ClientFuseDB::Find(m_FuseID.ID);
+        const CClientFuse* target = ClientFuseDB::Find(m_FuseID.ID);
         if (target != nullptr)
             target->UnLoad();
     }
@@ -683,7 +683,7 @@ int CClientIgniteFuseAction::UnLoad()
 }
 
 // Retail: 0x0052b350
-void CClientIgniteFuseAction::CopyArchProperties(CClientIgniteFuseAction const& other)
+void CClientIgniteFuseAction::CopyArchProperties(const CClientIgniteFuseAction& other)
 {
     // Load must run for the copy.
     CFuseAction::CopyArchProperties(other);
@@ -709,7 +709,7 @@ CClientFuse* ClientFuseDB::Find(unsigned fuseID)
 // Retail: 0x0052a690
 void ClientFuseDB::Clear()
 {
-    for (std::pair<unsigned const, CClientFuse*> const& entry : s_Fuses)
+    for (const std::pair<const unsigned, CClientFuse*>& entry : s_Fuses)
     {
         delete entry.second;
     }
@@ -719,12 +719,12 @@ void ClientFuseDB::Clear()
 // Retail: 0x0052a7a0
 void ClientFuseDB::LoadAll()
 {
-    for (FixedString<260> const& path : s_FuseINIFiles)
+    for (const FixedString<260>& path : s_FuseINIFiles)
         LoadFile(path.Data);
 }
 
 // Retail: 0x0052a7d0
-void ClientFuseDB::LoadFile(char const* path)
+void ClientFuseDB::LoadFile(const char* path)
 {
     INIReader reader;
     if (!reader.Open(path, false))

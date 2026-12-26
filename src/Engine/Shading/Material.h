@@ -14,7 +14,7 @@ constexpr unsigned long ADDRESS_MODE_CLAMP = D3DTADDRESS_CLAMP - D3DTADDRESS_WRA
 void BindDetailTexture(IRenderPipeline* pipeline, const TexBlock& block, unsigned long stage);
 // Switches the vertex colours on when the vertices of the context have them. context can be null.
 void BindMaterialAndContext(IRenderPipeline* pipeline, const D3DMATERIAL8* material,
-                            MaterialSubmitContext const* context);
+                            const MaterialSubmitContext* context);
 
 // The part every Shading material shares. The sixteen material classes derive
 // from it and add their own members after it; CMaterialObject<> makes each a component.
@@ -27,10 +27,10 @@ public:
     Genresult DACOM_API Initialize(IDAComponent* outer) override;
     Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) override;
     Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) override;
-    Genresult DACOM_API ApplyVerify(void const* context, float extra) override;
+    Genresult DACOM_API ApplyVerify(const void* context, float extra) override;
     Genresult DACOM_API ResolveTextures(float delta) override;
-    Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
-    Genresult DACOM_API Teardown(MaterialSubmitContext const* context) override;
+    Genresult DACOM_API Bind(const MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(const MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                unsigned long flags) override;
@@ -79,17 +79,17 @@ protected:
     Genresult InitializeOwnedSchema();
     Genresult LoadDeclaredSchema(IFileSystem* fileSystem);
     void ApplyOcFlag();
-    Genresult SubmitIndexedListing(MaterialSubmitContext const* context, unsigned long primType,
+    Genresult SubmitIndexedListing(const MaterialSubmitContext* context, unsigned long primType,
                                    unsigned long start, unsigned long count, unsigned long ibStart,
                                    unsigned long indexSpan);
-    Genresult SubmitCopiedVertices(MaterialSubmitContext const* context, unsigned long primType,
+    Genresult SubmitCopiedVertices(const MaterialSubmitContext* context, unsigned long primType,
                                    unsigned long start, unsigned long count, unsigned long ibStart,
                                    unsigned long indexSpan);
-    Genresult SubmitKernel(MaterialSubmitContext const* context, unsigned long primType, unsigned long start, unsigned long count,
+    Genresult SubmitKernel(const MaterialSubmitContext* context, unsigned long primType, unsigned long start, unsigned long count,
                            unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
     // Draws the back faces of the "Two" materials, with the normals turned round. Returns
     // firstPass without drawing when that is an error or the vertices are not available.
-    Genresult SubmitBackFacePass(Genresult firstPass, MaterialSubmitContext const* context, unsigned long primType,
+    Genresult SubmitBackFacePass(Genresult firstPass, const MaterialSubmitContext* context, unsigned long primType,
                                  unsigned long start, unsigned long count, unsigned long ibStart,
                                  unsigned long indexSpan);
 };
@@ -112,9 +112,9 @@ enum SinglePassParam
 class CSinglePassMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void const* context, float extra) override;
-    Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
-    Genresult DACOM_API Teardown(MaterialSubmitContext const* context) override;
+    Genresult DACOM_API ApplyVerify(const void* context, float extra) override;
+    Genresult DACOM_API Bind(const MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(const MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                unsigned long flags) override;
@@ -157,9 +157,9 @@ enum DcDtEtParam
 class CDcDtEtMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void const* context, float extra) override;
+    Genresult DACOM_API ApplyVerify(const void* context, float extra) override;
     Genresult DACOM_API ResolveTextures(float delta) override;
-    Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
+    Genresult DACOM_API Bind(const MaterialSubmitContext* context) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
     unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) const override;
@@ -184,7 +184,7 @@ enum EcEtParam
 class CEcEtMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
+    Genresult DACOM_API Bind(const MaterialSubmitContext* context) override;
     const char* __thiscall ClassName() override;
     unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) const override;
     MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
@@ -216,9 +216,9 @@ enum AtmosphereParam
 class CAtmosphereMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void const* context, float extra) override;
+    Genresult DACOM_API ApplyVerify(const void* context, float extra) override;
     Genresult DACOM_API ResolveTextures(float delta) override;
-    Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
+    Genresult DACOM_API Bind(const MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                unsigned long flags) override;
@@ -261,9 +261,9 @@ enum BtDetailParam
 class CBtDetailMapMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void const* context, float extra) override;
-    Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
-    Genresult DACOM_API Teardown(MaterialSubmitContext const* context) override;
+    Genresult DACOM_API ApplyVerify(const void* context, float extra) override;
+    Genresult DACOM_API Bind(const MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(const MaterialSubmitContext* context) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
     unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) const override;
@@ -324,8 +324,8 @@ void ResetDetailStages(IRenderPipeline* pipeline);
 class CDetailPassMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void const* context, float extra) override;
-    Genresult DACOM_API Teardown(MaterialSubmitContext const* context) override;
+    Genresult DACOM_API ApplyVerify(const void* context, float extra) override;
+    Genresult DACOM_API Teardown(const MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                unsigned long flags) override;
@@ -365,9 +365,9 @@ protected:
 class CDetailMapMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void const* context, float extra) override;
-    Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
-    Genresult DACOM_API Teardown(MaterialSubmitContext const* context) override;
+    Genresult DACOM_API ApplyVerify(const void* context, float extra) override;
+    Genresult DACOM_API Bind(const MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(const MaterialSubmitContext* context) override;
     const char* __thiscall ClassName() override;
     Genresult __thiscall StoreParameterValue(unsigned long index,
                                              const ShadingPropertyRecord* entry,
@@ -429,7 +429,7 @@ protected:
 class CIllumDetailMapMaterial : public CTwoDetailMapMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void const* context, float extra) override;
+    Genresult DACOM_API ApplyVerify(const void* context, float extra) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                unsigned long flags) override;
@@ -466,7 +466,7 @@ extern const ShadingPropertyRecord TEXTURE_PARAMETERS[TEXTURE_PARAMETER_COUNT];
 class CFLightMapMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
+    Genresult DACOM_API Bind(const MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                unsigned long flags) override;
@@ -479,7 +479,7 @@ public:
 class CNebulaMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
+    Genresult DACOM_API Bind(const MaterialSubmitContext* context) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
     unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) const override;
@@ -499,8 +499,8 @@ public:
 class CNullMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void const* context, float extra) override;
-    Genresult DACOM_API Teardown(MaterialSubmitContext const* context) override;
+    Genresult DACOM_API ApplyVerify(const void* context, float extra) override;
+    Genresult DACOM_API Teardown(const MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                unsigned long flags) override;
@@ -531,11 +531,11 @@ public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
-    Genresult DACOM_API CreateInnerMaterial(char const* name) override;
+    Genresult DACOM_API CreateInnerMaterial(const char* name) override;
     Genresult DACOM_API SetBatchBin(unsigned long bin) override;
     Genresult DACOM_API GetBatchBin(unsigned long* out) override;
-    Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
-    Genresult DACOM_API Teardown(MaterialSubmitContext const* context) override;
+    Genresult DACOM_API Bind(const MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(const MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start, unsigned long count,
                               unsigned long ibStart, unsigned long indexSpan, unsigned long flags) override;
 
@@ -555,10 +555,10 @@ public:
     Genresult DACOM_API Initialize(IDAComponent* outer) override;
     Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) override;
     Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) override;
-    Genresult DACOM_API ApplyVerify(void const* context, float extra) override;
+    Genresult DACOM_API ApplyVerify(const void* context, float extra) override;
     Genresult DACOM_API ResolveTextures(float delta) override;
-    Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
-    Genresult DACOM_API Teardown(MaterialSubmitContext const* context) override;
+    Genresult DACOM_API Bind(const MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(const MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                unsigned long flags) override;

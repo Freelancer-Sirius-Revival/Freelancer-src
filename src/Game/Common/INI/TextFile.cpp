@@ -61,7 +61,7 @@ void FileMap::Close()
 }
 
 // Retail: 0x06262750
-bool FileMap::Open(char const* path)
+bool FileMap::Open(const char* path)
 {
     Close();
     m_FileName = path;
@@ -87,7 +87,7 @@ bool FileMap::Open(char const* path)
 }
 
 // Retail: 0x06262980
-bool FileMap::OpenMemory(void const* buffer, unsigned int bytes)
+bool FileMap::OpenMemory(const void* buffer, unsigned int bytes)
 {
     if (buffer == nullptr || bytes == 0)
         return false;
@@ -128,7 +128,7 @@ unsigned int FileMap::GetFileLength() const
 }
 
 // Retail: 0x062629d0
-char const* FileMap::GetFileName() const
+const char* FileMap::GetFileName() const
 {
     return m_FileName.c_str();
 }
@@ -139,10 +139,10 @@ void* FileMap::RequestPointer(unsigned int& bytes)
 {
     if (m_View != nullptr && m_Cursor < m_Size)
     {
-        unsigned int const remain = m_Size - m_Cursor;
+        const unsigned int remain = m_Size - m_Cursor;
         if (bytes > remain)
             bytes = remain;
-        unsigned int const start = m_Cursor;
+        const unsigned int start = m_Cursor;
         m_Cursor = start + bytes;
         return m_View + start;
     }
@@ -156,11 +156,11 @@ unsigned int FileMap::Read(void* dest, unsigned int bytes)
     if (m_View == nullptr || m_Cursor >= m_Size)
         return 0;
 
-    unsigned int const remain = m_Size - m_Cursor;
+    const unsigned int remain = m_Size - m_Cursor;
     if (bytes > remain)
         bytes = remain;
 
-    char const* const src = m_View + m_Cursor;
+    const char* const src = m_View + m_Cursor;
     m_Cursor += bytes;
     if (src != nullptr)
         memcpy(dest, src, bytes);
@@ -174,7 +174,7 @@ namespace
     template <typename T>
     bool ReadBiniPtr(FileMap& map, T*& out)
     {
-        unsigned int const want = sizeof(T);
+        const unsigned int want = sizeof(T);
         unsigned int got = want;
         out = static_cast<T*>(map.RequestPointer(got));
         if (got != want)
@@ -236,7 +236,7 @@ void LineParser32::Clear()
 }
 
 // Retail: 0x06262e70
-void LineParser32::Set(char const* text, unsigned int count)
+void LineParser32::Set(const char* text, unsigned int count)
 {
     if (count > sizeof(m_Buffer) - 1)
         count = sizeof(m_Buffer) - 1;
@@ -291,10 +291,10 @@ int LineParser32::FindChar(char ch) const
 
 // The position moves past the terminator.
 // Retail: 0x06262f70
-unsigned int LineParser32::ReadString(char* dest, char const* terminators)
+unsigned int LineParser32::ReadString(char* dest, const char* terminators)
 {
-    char const* const start = m_Buffer + m_Position;
-    unsigned int const count = (unsigned int)strcspn(start, terminators);
+    const char* const start = m_Buffer + m_Position;
+    const unsigned int count = (unsigned int)strcspn(start, terminators);
     memcpy(dest, start, count);
     dest[count] = '\0';
     m_Position += count + 1;
@@ -323,7 +323,7 @@ unsigned int LineParser32::FetchString(char* dest, unsigned int endPos)
     int count = (int)(endPos - m_Position);
     if (count > 0)
     {
-        char const* last = m_Buffer + m_Position + count - 1;
+        const char* last = m_Buffer + m_Position + count - 1;
         while (*last == ' ' || *last == '\t')
         {
             count -= 1;
@@ -341,7 +341,7 @@ unsigned int LineParser32::FetchString(char* dest, unsigned int endPos)
 // Retail: 0x0630f1d0
 unsigned int LineParser32::ReadTerminator(char* dest, char term)
 {
-    unsigned int const remain = m_Length - m_Position;
+    const unsigned int remain = m_Length - m_Position;
     unsigned int count = 0;
     if (remain != 0)
     {
@@ -352,7 +352,7 @@ unsigned int LineParser32::ReadTerminator(char* dest, char term)
             count += 1;
         } while (count < remain);
     }
-    char const* const start = m_Buffer + m_Position;
+    const char* const start = m_Buffer + m_Position;
     m_Position += count;
     while (count != 0 && (start[count - 1] == ' ' || start[count - 1] == '\t'))
         count -= 1;
@@ -365,13 +365,13 @@ unsigned int LineParser32::ReadTerminator(char* dest, char term)
 // Retail: 0x0630f250
 unsigned int LineParser32::ReadTerminator2(char* dest, char termA, char termB)
 {
-    unsigned int const remain = m_Length - m_Position;
+    const unsigned int remain = m_Length - m_Position;
     unsigned int count = 0;
     if (remain != 0)
     {
         do
         {
-            char const ch = m_Buffer[m_Position + count];
+            const char ch = m_Buffer[m_Position + count];
             if (ch == termA || ch == termB)
                 break;
             dest[count] = ch;
@@ -406,16 +406,16 @@ unsigned int TextFile32::GetLineNum() const
 // Retail: 0x0630f2c0
 bool TextFile32::ReadLine(LineParser32& line)
 {
-    unsigned int const start = (m_View != nullptr) ? m_Cursor : 0;
+    const unsigned int start = (m_View != nullptr) ? m_Cursor : 0;
     LineNum += 1;
 
     if (m_View != nullptr && m_Cursor < m_Size)
     {
         unsigned int window = sizeof(line.m_Buffer) - 1;
-        unsigned int const remain = m_Size - m_Cursor;
+        const unsigned int remain = m_Size - m_Cursor;
         if (remain < window)
             window = remain;
-        char const* const src = m_View + m_Cursor;
+        const char* const src = m_View + m_Cursor;
         m_Cursor += window;
         if (src != nullptr)
         {
@@ -423,7 +423,7 @@ bool TextFile32::ReadLine(LineParser32& line)
             unsigned int consumed = window;
             for (unsigned int index = 0; index < window; index += 1)
             {
-                char const ch = src[index];
+                const char ch = src[index];
                 if (ch != '\r' && ch != '\n')
                     continue;
 
@@ -440,7 +440,7 @@ bool TextFile32::ReadLine(LineParser32& line)
             line.m_Length = textLength;
             line.m_Position = 0;
 
-            unsigned int const newCursor = start + consumed;
+            const unsigned int newCursor = start + consumed;
             if (m_View != nullptr)
                 m_Cursor = (newCursor <= m_Size) ? newCursor : m_Size;
             return true;

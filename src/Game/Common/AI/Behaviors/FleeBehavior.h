@@ -26,7 +26,7 @@ public:
 
     int OnUpdate() override;
 
-    void OnEvent(BehaviorManagerEvent const* event) override;
+    void OnEvent(const BehaviorManagerEvent* event) override;
 
 private:
     void RefreshDelegates();

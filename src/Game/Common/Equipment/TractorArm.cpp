@@ -13,7 +13,7 @@
 // Helpers local to this file.
 namespace
 {
-    CWatchable const* LootWatchable(CLoot const* target)
+    const CWatchable* LootWatchable(const CLoot* target)
     {
         if (target == nullptr)
             return nullptr;
@@ -43,7 +43,7 @@ CLoot* TractorArm::GetTarget() const
 }
 
 // Retail: 0x0629ded0
-void TractorArm::SetTarget(CLoot const* target)
+void TractorArm::SetTarget(const CLoot* target)
 {
     TargetWatch.Set(LootWatchable(target));
     PullOffset = Vector{0.0f, 0.0f, 0.0f};
@@ -71,8 +71,8 @@ void TractorArm::Update(float dt)
     if (State == MODE_OFF)
         return;
 
-    CLoot const* target = GetTarget();
-    TractorFailureCode const code = Owner->VerifyTarget(target);
+    const CLoot* target = GetTarget();
+    const TractorFailureCode code = Owner->VerifyTarget(target);
     if (code != TRACTOR_OK)
     {
         ErrorCode = code;
@@ -83,22 +83,22 @@ void TractorArm::Update(float dt)
 
     if (State == MODE_REACHING)
     {
-        Vector const sourcePos = Owner->GetSourcePos();
-        Vector const candidate{sourcePos.x + PullOffset.x, sourcePos.y + PullOffset.y,
+        const Vector sourcePos = Owner->GetSourcePos();
+        const Vector candidate{sourcePos.x + PullOffset.x, sourcePos.y + PullOffset.y,
                                 sourcePos.z + PullOffset.z};
-        Vector const delta{target->GetPosition().x - candidate.x, target->GetPosition().y - candidate.y,
+        const Vector delta{target->GetPosition().x - candidate.x, target->GetPosition().y - candidate.y,
                             target->GetPosition().z - candidate.z};
 
-        double const dx = delta.x;
-        double const dy = (double)target->GetPosition().y - candidate.y;
-        double const dz = delta.z;
-        double const maxStep = (double)dt * static_cast<Archetype::CTractorArchetype const*>(Owner->EquipArch())->ReachSpeed;
-        double const distSq = dz * dz + dy * dy + dx * dx;
+        const double dx = delta.x;
+        const double dy = (double)target->GetPosition().y - candidate.y;
+        const double dz = delta.z;
+        const double maxStep = (double)dt * static_cast<const Archetype::CTractorArchetype*>(Owner->EquipArch())->ReachSpeed;
+        const double distSq = dz * dz + dy * dy + dx * dx;
         if (distSq > maxStep * maxStep)
         {
-            double const frac = maxStep / sqrt(distSq);
-            float const stepY = (float)(dy * frac);
-            float const stepZ = (float)(dz * frac);
+            const double frac = maxStep / sqrt(distSq);
+            const float stepY = (float)(dy * frac);
+            const float stepZ = (float)(dz * frac);
             PullOffset.x = (float)(dx * frac + PullOffset.x);
             PullOffset.y = stepY + PullOffset.y;
             PullOffset.z = stepZ + PullOffset.z;
@@ -127,13 +127,13 @@ Vector TractorArm::GetTipPos() const
 {
     if (State == MODE_REACHING)
     {
-        Vector const source = Owner->GetSourcePos();
+        const Vector source = Owner->GetSourcePos();
         return Vector{source.x + PullOffset.x, source.y + PullOffset.y, source.z + PullOffset.z};
     }
 
     if (State == MODE_HOLDING)
     {
-        CLoot const* target = GetTarget();
+        const CLoot* target = GetTarget();
         if (target != nullptr)
             return target->GetPosition();
     }
@@ -141,5 +141,5 @@ Vector TractorArm::GetTipPos() const
     return Owner->GetSourcePos();
 }
 
-float const TractorArm::ACQUIRE_DELAY = 1.0f;
-float const TractorArm::GRAB_TOLERANCE_SQUARED = 1.0f;
+const float TractorArm::ACQUIRE_DELAY = 1.0f;
+const float TractorArm::GRAB_TOLERANCE_SQUARED = 1.0f;

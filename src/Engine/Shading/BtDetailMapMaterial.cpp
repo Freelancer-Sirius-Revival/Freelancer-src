@@ -37,7 +37,7 @@ CBtDetailMapMaterial::CBtDetailMapMaterial()
 }
 
 // Retail: 0x06eb52b0
-Genresult DACOM_API CBtDetailMapMaterial::ApplyVerify(void const* /*context*/, float /*extra*/)
+Genresult DACOM_API CBtDetailMapMaterial::ApplyVerify(const void* /*context*/, float /*extra*/)
 {
     m_SecondaryTextureEnabled = GetMaterialGlobalRecordValue(MATERIAL_RECORD_DETAIL_TEXTURES) >= 1;
     Setup();
@@ -63,7 +63,7 @@ Genresult DACOM_API CBtDetailMapMaterial::ApplyVerify(void const* /*context*/, f
 }
 
 // Retail: 0x06eb5100
-Genresult DACOM_API CBtDetailMapMaterial::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CBtDetailMapMaterial::Bind(const MaterialSubmitContext* context)
 {
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     PipelineApplyRsTable(m_Pipeline, RS_LIT_OPAQUE);
@@ -81,7 +81,7 @@ Genresult DACOM_API CBtDetailMapMaterial::Bind(MaterialSubmitContext const* cont
 }
 
 // Retail: 0x06eb50a0
-Genresult DACOM_API CBtDetailMapMaterial::Teardown(MaterialSubmitContext const* context)
+Genresult DACOM_API CBtDetailMapMaterial::Teardown(const MaterialSubmitContext* context)
 {
     PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
     return CMaterial::Teardown(context);

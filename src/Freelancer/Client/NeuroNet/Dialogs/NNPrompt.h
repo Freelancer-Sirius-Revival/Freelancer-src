@@ -61,9 +61,9 @@ public:
 
     // Keeps the old text when the string ids cannot be loaded.
     void SetPromptIDs(unsigned ids, unsigned short styleID);
-    void SetPromptRdl(RenderDisplayList const* text, unsigned short styleID);
+    void SetPromptRdl(const RenderDisplayList* text, unsigned short styleID);
     // Replaces the caption of a button; the button must exist in the form of the prompt.
-    void SetButtonRdl(PromptButton which, RenderDisplayList const* caption);
+    void SetButtonRdl(PromptButton which, const RenderDisplayList* caption);
 
     CRichTextEditWin* GetPromptEdit() const { return m_PromptEdit; }
     void SetEditText(std::wstring* value) { m_EditText = value; }
@@ -80,8 +80,8 @@ public:
 
     // *outChoice becomes 0 for the left button and 1 for the right one. False for Cancel or when
     // the program ends. Enter returns true and leaves *outChoice unchanged.
-    static bool RunChoice(RenderDisplayList const* text, unsigned short styleID,
-                          RenderDisplayList const* yesCaption, RenderDisplayList const* noCaption,
+    static bool RunChoice(const RenderDisplayList* text, unsigned short styleID,
+                          const RenderDisplayList* yesCaption, const RenderDisplayList* noCaption,
                           int* outChoice, bool updateServer);
 
 private:

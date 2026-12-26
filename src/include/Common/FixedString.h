@@ -20,7 +20,7 @@ struct FixedString  // retail: TString
     }
 
     // Case-sensitive. A null str is the empty text.
-    bool operator==(char const* str) const
+    bool operator==(const char* str) const
     {
         if (str == nullptr)
             return Length == 0;
@@ -35,7 +35,7 @@ struct FixedString  // retail: TString
     }
 
     // A longer text is cut. Null gives the empty text.
-    FixedString& operator=(char const* str)
+    FixedString& operator=(const char* str)
     {
         if (str == nullptr)
         {
@@ -53,11 +53,11 @@ struct FixedString  // retail: TString
     }
 
     // A text that does not fit is cut.
-    void Append(char const* tail)
+    void Append(const char* tail)
     {
         if (tail == nullptr)
             return;
-        unsigned int const room = n - Length;
+        const unsigned int room = n - Length;
         unsigned int count = (unsigned int)strlen(tail);
         if (count >= room)
             count = room - 1;

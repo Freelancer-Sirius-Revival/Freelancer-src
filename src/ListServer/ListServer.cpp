@@ -392,7 +392,7 @@ bool ListServer::MergeHostData(const HostDataLists& lists, std::vector<HostPrope
 }
 
 // A changed identity counts as a new registration.
-void ListServer::ChangeEntry(ClientConnection const& connection, HostEntry& entry, const std::vector<HostProperty>& properties)
+void ListServer::ChangeEntry(const ClientConnection& connection, HostEntry& entry, const std::vector<HostProperty>& properties)
 {
     unsigned long changed = 0;
     for (const HostProperty& property : properties)

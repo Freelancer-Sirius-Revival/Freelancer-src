@@ -22,10 +22,10 @@ namespace Loadout
         SubObjectID::EquipIDMaker IDMaker;
     };
 
-    COMMON_API int __cdecl Load(char const* path, bool reload);
+    COMMON_API int __cdecl Load(const char* path, bool reload);
     COMMON_API void __cdecl Free();
-    COMMON_API Map const* __cdecl Get(unsigned int id);
-    COMMON_API unsigned int __cdecl GetID(char const* name);
+    COMMON_API const Map* __cdecl Get(unsigned int id);
+    COMMON_API unsigned int __cdecl GetID(const char* name);
 
     COMMON_API bool __cdecl ReadEquipLine(INIReader& reader, EquipDesc& desc);
     // A number as the third value ends the line: hardpoint, health and mission stay unset.

@@ -55,10 +55,10 @@ CNNPlayerInfo* g_NNPlayerInfo = nullptr;
 
 namespace
 {
-    char const INFO_WINDOW_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
-    char const CLOSE_BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
-    char const UNFRIENDLY_BAR_MESH[] = "Interface\\NeuroNet\\Inventory\\PSTAT_grandienthate.3db";
-    char const FRIENDLY_BAR_MESH[] = "Interface\\NeuroNet\\Inventory\\PSTAT_grandientlove.3db";
+    const char INFO_WINDOW_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
+    const char CLOSE_BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
+    const char UNFRIENDLY_BAR_MESH[] = "Interface\\NeuroNet\\Inventory\\PSTAT_grandienthate.3db";
+    const char FRIENDLY_BAR_MESH[] = "Interface\\NeuroNet\\Inventory\\PSTAT_grandientlove.3db";
 
     // [PlayerInfo] always_listed_factions: nicknames, separated by commas.
     char s_AlwaysListedFactions[0x100] = "li_p_grp";
@@ -88,12 +88,12 @@ namespace
     // In front of the bar.
     constexpr float BAR_SHADE_DEPTH = 0.001f;
 
-    wchar_t const INT_FORMAT[] = L"%d";
-    wchar_t const TIME_FORMAT[] = L"%.02d:%.02d:%.02d";
+    const wchar_t INT_FORMAT[] = L"%d";
+    const wchar_t TIME_FORMAT[] = L"%.02d:%.02d:%.02d";
 
     // An entry of HEADING_IDS that adds space instead of a row.
     constexpr unsigned HEADING_GAP = 1;
-    unsigned const HEADING_IDS[] = {
+    const unsigned HEADING_IDS[] = {
         IDS_PLAYER_INFO_LEVEL, IDS_PLAYER_INFO_WORTH, IDS_PLAYER_INFO_NEXT_LEVEL,
         HEADING_GAP,
         IDS_PLAYER_INFO_MISSIONS, IDS_PLAYER_INFO_TOTAL_KILLS, IDS_PLAYER_INFO_PLAY_TIME,
@@ -121,14 +121,14 @@ namespace
         unsigned affiliation = NO_AFFILIATION;
         if (!SinglePlayer())
         {
-            int const playerVibe = GetPlayerRepVibe();
+            const int playerVibe = GetPlayerRepVibe();
             Reputation::Vibe::GetAffiliation(playerVibe, affiliation, false);
         }
         return affiliation;
     }
 
     // Begins a quad in the frame of bar; the caller adds the corners.
-    void BindBarFrame(CWinControl const* bar)
+    void BindBarFrame(const CWinControl* bar)
     {
         Transform frame;
         frame.rotation = bar->Placement.rotation;
@@ -142,9 +142,9 @@ namespace
     }
 
     // Leaves the depth test at D3DCMP_ALWAYS.
-    void DrawBarShade(CWinControl const* bar, float edgeX, float endX)
+    void DrawBarShade(const CWinControl* bar, float edgeX, float endX)
     {
-        float const halfY = bar->HalfExtents.y;
+        const float halfY = bar->HalfExtents.y;
         IRenderPipeline* const pipe = DALib::g_Pipeline;
         pipe->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
         pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
@@ -176,7 +176,7 @@ CNNPlayerInfo::CNNPlayerInfo()
 
     // These factions are listed before the player meets them.
     char name[0x40];
-    char const* cursor = s_AlwaysListedFactions;
+    const char* cursor = s_AlwaysListedFactions;
     while ((cursor = DecompExtended::NextListItem(cursor, name, sizeof(name))) != nullptr)
     {
         FixedString<16> groupName;
@@ -198,12 +198,12 @@ void CNNPlayerInfo::CreateFactionRow(int index)
     FactionRow& row = m_Rows[index];
     char controlName[0x80];
 
-    float const rowY = -0.01f - (float)index * 0.068f;
+    const float rowY = -0.01f - (float)index * 0.068f;
 
     sprintf(controlName, "PlayerInfoFactionFrame%d", index);
     {
-        Vector const position = {-0.231f, rowY + 0.149f, 0.0f};
-        Vector const half = {0.173f, 0.034f, 0.0f};
+        const Vector position = {-0.231f, rowY + 0.149f, 0.0f};
+        const Vector half = {0.173f, 0.034f, 0.0f};
         row.Frame = CreateWireButtonControl(
             WIRE_FLAGS_NONE, controlName, "ui_item_select", &position, &half, NO_TOOL_TIP,
             NO_COMMAND, WIRE_EDGE_DEFAULT);
@@ -211,19 +211,19 @@ void CNNPlayerInfo::CreateFactionRow(int index)
 
     sprintf(controlName, "PlayerInfoFactionName%d", index);
     {
-        Vector const position = {-0.22500001f, rowY + 0.16f, 0.0f};
+        const Vector position = {-0.22500001f, rowY + 0.16f, 0.0f};
         row.Name = CreateTextControl(controlName, "ItemName", &position, nullptr, 0.358f,
                                      0.04f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                      TEXT_ANCHOR_CENTER);
     }
 
-    float const barY = rowY + 0.134f;
-    Vector const half = {0.061f, 0.014f, 0.0f};
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const float barY = rowY + 0.134f;
+    const Vector half = {0.061f, 0.014f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
 
     sprintf(controlName, "PlayerInfoUnfriendlyBar%d", index);
     {
-        Vector const position = {-0.292f, barY, 0.0f};
+        const Vector position = {-0.292f, barY, 0.0f};
         row.UnfriendlyBar = CreateStaticControl(
             STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, controlName,
             UNFRIENDLY_BAR_MESH, &position, nullptr, &half, &zero);
@@ -234,7 +234,7 @@ void CNNPlayerInfo::CreateFactionRow(int index)
 
     sprintf(controlName, "PlayerInfofriendlyBar%d", index);
     {
-        Vector const position = {-0.17040001f, barY, 0.0f};
+        const Vector position = {-0.17040001f, barY, 0.0f};
         row.FriendlyBar = CreateStaticControl(
             STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, controlName,
             FRIENDLY_BAR_MESH, &position, nullptr, &half, &zero);
@@ -260,17 +260,17 @@ void CNNPlayerInfo::CreateStatRows()
         }
         else
         {
-            float const pairY = 0.19f - y - 0.03f;
+            const float pairY = 0.19f - y - 0.03f;
 
             sprintf(controlName, "PlayerInfoHeading%d", pair);
-            Vector const headingPosition = {0.19f, pairY, 0.0f};
+            const Vector headingPosition = {0.19f, pairY, 0.0f};
             CWinControl* const heading = CreateTextControl(
                 controlName, "ItemName", &headingPosition, nullptr, 0.358f, 0.04f, ids,
                 FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
             m_StatHeadings[pair] = heading;
 
             sprintf(controlName, "PlayerInfoStat%d", pair);
-            Vector const statPosition = {0.38f, pairY, 0.0f};
+            const Vector statPosition = {0.38f, pairY, 0.0f};
             m_StatValues[pair] = CreateTextControl(controlName, "ItemName", &statPosition, nullptr,
                                                    0.188f, 0.04f, NO_TEXT, FONT_ALIGN_START,
                                                    NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
@@ -298,44 +298,44 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     {
-        Vector const position = {0.405f, 0.239f, 0.0f};
-        Vector const half = {0.018f, 0.018f, 0.0f};
+        const Vector position = {0.405f, 0.239f, 0.0f};
+        const Vector half = {0.018f, 0.018f, 0.0f};
         m_CloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, "PlayerInfoCloseButton",
                                             CLOSE_BUTTON_MESH, nullptr, "ui_select_item", nullptr,
                                             &position, nullptr, &half, IDS_TIP_CLOSE, NO_TOOL_TIP,
                                             NO_COMMAND);
     }
     {
-        Vector const position = {-0.418f, 0.257f, 0.0f};
+        const Vector position = {-0.418f, 0.257f, 0.0f};
         CreateTextControl("PlayerInfoMainTitle", "PageHeader", &position, nullptr, 0.839f, 0.03f,
                           IDS_PLAYER_STATUS, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     {
-        Vector const position = {-0.405f, 0.21f, 0.0f};
+        const Vector position = {-0.405f, 0.21f, 0.0f};
         CreateTextControl("PlayerInfoTitle", "SubHeader", &position, nullptr, 0.35f, 0.03f,
                           IDS_REPUTATION, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     {
-        Vector const position = {0.009f, 0.21f, 0.0f};
+        const Vector position = {0.009f, 0.21f, 0.0f};
         m_PlayerStatsTitle = CreateTextControl("PlayerStatsTitle", "SubHeader", &position, nullptr,
                                                0.355f, 0.03f, IDS_STATS, FONT_ALIGN_CENTER,
                                                NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     {
-        Vector const position = {0.01f, 0.172f, 0.0f};
+        const Vector position = {0.01f, 0.172f, 0.0f};
         m_FactionInfoCard = CreateRichTextWin("FactionInfoCard", 0.384f, 0.34f, &position,
                                               RICH_TEXT_AUTO_SCROLLBAR);
         m_FactionInfoCard->Flags &= ~WIN3D_VISIBLE;
     }
     {
-        Vector const position = {0.2f, -0.21f, 0.0f};
-        Vector const half = {0.133f, 0.026f, 0.0f};
+        const Vector position = {0.2f, -0.21f, 0.0f};
+        const Vector half = {0.133f, 0.026f, 0.0f};
         m_CloseInfocardButton = CreateWireButtonControl(
             WIRE_FLAGS_NONE, "NavMapCloseInfocardButton", "ui_select_item", &position, &half,
             IDS_TIP_CLOSE_THE_INFOCARD, NO_COMMAND, WIRE_EDGE_DEFAULT);
     }
     {
-        Vector const position = {0.07f, -0.19f, 0.0f};
+        const Vector position = {0.07f, -0.19f, 0.0f};
         m_CloseInfocardText = CreateTextControl(
             "NavMapCloseInfocardText", "ButtonText", &position, nullptr, 0.262f, 0.03f, IDS_CLOSE,
             FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -347,7 +347,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
         CreateFactionRow(row);
 
     {
-        Vector const position = {-0.045f, 0.176f, 0.0f};
+        const Vector position = {-0.045f, 0.176f, 0.0f};
         m_Scroll = CreateUIScroll("PlayerInfoScroll", &position, 0.019f, 0.412f, 0,
                                   FACTION_ROWS - 1, FACTION_ROWS, WIN_VERTICAL);
     }
@@ -372,7 +372,7 @@ intptr_t CNNPlayerInfo::OnControlNotify(WinControlNotify event, CWinControl* sen
     return 0;
 }
 
-void CNNPlayerInfo::OnClick(CWinControl const* sender)
+void CNNPlayerInfo::OnClick(const CWinControl* sender)
 {
     if (sender == m_CloseButton)
     {
@@ -427,7 +427,7 @@ void CNNPlayerInfo::HideRow(FactionRow& row)
         control->HideAndDeactivate();
 }
 
-void CNNPlayerInfo::ShowFaction(FactionRow& row, NNPlayerInfoFaction const& faction,
+void CNNPlayerInfo::ShowFaction(FactionRow& row, const NNPlayerInfoFaction& faction,
                                 unsigned affiliation)
 {
     for (CWinControl* const control : {row.Name, row.Frame, row.UnfriendlyBar, row.FriendlyBar})
@@ -445,7 +445,7 @@ void CNNPlayerInfo::ShowFaction(FactionRow& row, NNPlayerInfoFaction const& fact
     }
     row.Name->SetColourOverride(colour, true);
 
-    HUDReputationBandValue const band = HUDReputationBand(faction.Attitude);
+    const HUDReputationBandValue band = HUDReputationBand(faction.Attitude);
     unsigned captionIDs = IDS_PLAYER_INFO_NEUTRAL;
     if (band == REPUTATION_BAND_FRIEND)
         captionIDs = IDS_PLAYER_INFO_FRIENDLY;
@@ -460,11 +460,11 @@ void CNNPlayerInfo::Draw()
     if (GetGameOption(GAME_OPT_HUD) == 0)
         return;
 
-    unsigned const affiliation = PlayerAffiliation();
+    const unsigned affiliation = PlayerAffiliation();
 
     for (int row = 0; row < FACTION_ROWS; ++row)
     {
-        int const index = m_FirstRow + row;
+        const int index = m_FirstRow + row;
         if (index < (int)m_Factions.size())
             ShowFaction(m_Rows[row], m_Factions[index], affiliation);
         else
@@ -478,24 +478,24 @@ void CNNPlayerInfo::Draw()
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     for (int row = 0; row < FACTION_ROWS; ++row)
     {
-        int const index = m_FirstRow + row;
+        const int index = m_FirstRow + row;
         if (index >= (int)m_Factions.size())
             continue;
-        NNPlayerInfoFaction const& faction = m_Factions[index];
+        const NNPlayerInfoFaction& faction = m_Factions[index];
 
-        CWinControl const* bar = nullptr;
+        const CWinControl* bar = nullptr;
         if (faction.Attitude < 0.0f)
         {
             bar = m_Rows[row].UnfriendlyBar;
-            float const halfX = bar->HalfExtents.x;
-            float const x = halfX * (1.0f + 2.0f * faction.Attitude);
+            const float halfX = bar->HalfExtents.x;
+            const float x = halfX * (1.0f + 2.0f * faction.Attitude);
             DrawBarShade(bar, x, -halfX);
         }
         else
         {
             bar = m_Rows[row].FriendlyBar;
-            float const halfX = bar->HalfExtents.x;
-            float const x = halfX * (1.0f - 2.0f * faction.Attitude);
+            const float halfX = bar->HalfExtents.x;
+            const float x = halfX * (1.0f - 2.0f * faction.Attitude);
             DrawBarShade(bar, -x, halfX);
         }
 
@@ -505,7 +505,7 @@ void CNNPlayerInfo::Draw()
     }
 
     // The statistics are requested once a second.
-    double const timer = GetClientFrameTimeCapped() + m_StatsRequestTimer;
+    const double timer = GetClientFrameTimeCapped() + m_StatsRequestTimer;
     m_StatsRequestTimer = (float)timer;
     if (timer <= STATS_REQUEST_INTERVAL_SECONDS)
         return;
@@ -519,35 +519,35 @@ void CNNPlayerInfo::Draw()
 // Retail: 0x004a8750
 void CNNPlayerInfo::SortFactions()
 {
-    unsigned const affiliation = PlayerAffiliation();
+    const unsigned affiliation = PlayerAffiliation();
 
     // The worst attitude comes first and the player's own faction last. Equal attitudes keep their
     // order.
-    auto const sortKey = [affiliation](NNPlayerInfoFaction const& faction)
+    const auto sortKey = [affiliation](const NNPlayerInfoFaction& faction)
     {
-        double const attitude = faction.Attitude;
+        const double attitude = faction.Attitude;
         return faction.GroupID == affiliation ? attitude + OWN_FACTION_SORT_BONUS : attitude;
     };
     std::stable_sort(m_Factions.begin(), m_Factions.end(),
-                     [&sortKey](NNPlayerInfoFaction const& a, NNPlayerInfoFaction const& b)
+                     [&sortKey](const NNPlayerInfoFaction& a, const NNPlayerInfoFaction& b)
                      { return sortKey(a) < sortKey(b); });
 }
 
 // Retail: 0x004a8820
-void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
-                                 PlayerStatsShipKills const* shipKills,
-                                 Reputation::Relation const* reputations)
+void CNNPlayerInfo::OnPlayerStats(const PlayerStatsHeader* stats,
+                                 const PlayerStatsShipKills* shipKills,
+                                 const Reputation::Relation* reputations)
 {
     SetIntText(m_StatValues[PLAYER_STAT_SYSTEMS_VISITED], stats->SystemsVisited);
     SetIntText(m_StatValues[PLAYER_STAT_BASES_VISITED], stats->BasesVisited);
     SetIntText(m_StatValues[PLAYER_STAT_JUMP_HOLES], stats->HolesVisited);
 
     {
-        int const totalSeconds = (int)stats->TotalTimePlayed;
-        int const seconds = totalSeconds % 60;
-        int const totalMinutes = totalSeconds / 60;
-        int const minutes = totalMinutes % 60;
-        int const hours = totalMinutes / 60;
+        const int totalSeconds = (int)stats->TotalTimePlayed;
+        const int seconds = totalSeconds % 60;
+        const int totalMinutes = totalSeconds / 60;
+        const int minutes = totalMinutes % 60;
+        const int hours = totalMinutes / 60;
         _swprintf(g_NNTextScratchB, TIME_FORMAT, hours, minutes, seconds);
         SetScratchText(m_StatValues[PLAYER_STAT_PLAY_TIME]);
     }
@@ -559,11 +559,11 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
     int fighters = 0;
     for (int entry = 0; entry < stats->ShipKillCount; ++entry)
     {
-        PlayerStatsShipKills const& kills = shipKills[entry];
-        Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(kills.ShipArchID);
+        const PlayerStatsShipKills& kills = shipKills[entry];
+        const Archetype::CShipArchetype* const shipArch = Archetype::GetShip(kills.ShipArchID);
         if (shipArch == nullptr)
             continue;
-        unsigned const type = shipArch->ObjectType;
+        const unsigned type = shipArch->ObjectType;
         if ((type & OBJ_FREIGHTER) != 0)
             freighters += kills.Count;
         else if ((type & OBJ_TRANSPORT) != 0)
@@ -585,7 +585,7 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
     FormatGroupedNumber(g_NNTextScratchB, stats->Worth, -1);
     SetScratchText(m_StatValues[PLAYER_STAT_WORTH]);
 
-    int const requirement = stats->MoneyNeededToNextRank;
+    const int requirement = stats->MoneyNeededToNextRank;
     if (requirement == MAX_LEVEL_REQUIREMENT)
         GetIDsStringWWithRawFallback(IDS_MAX_LEVEL, g_NNTextScratchB, g_NNTextScratchCapacity);
     else if (requirement > 0)
@@ -598,7 +598,7 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
     m_Factions.clear();
     for (int entry = 0; entry < stats->ReputationCount; ++entry)
     {
-        Reputation::Relation const& rep = reputations[entry];
+        const Reputation::Relation& rep = reputations[entry];
         if ((GetPlayerVisitFlags(rep.GroupID) & VISIT_SHOWN) == 0)
             continue;
         if (Reputation::IsStoryFaction(rep.GroupID))
@@ -619,8 +619,8 @@ void CNNPlayerInfo::ShowFactionInfocard(int row)
     // A new reply can have shortened the list since the last Draw.
     if (row < 0 || row >= (int)m_Factions.size())
         return;
-    unsigned const groupID = m_Factions[row].GroupID;
-    unsigned const infoCard = Reputation::GetInfoCard(groupID);
+    const unsigned groupID = m_Factions[row].GroupID;
+    const unsigned infoCard = Reputation::GetInfoCard(groupID);
     if (infoCard == 0)
         return;
 
@@ -639,8 +639,8 @@ void CNNPlayerInfo::ShowFactionInfocard(int row)
 }
 
 // Retail: 0x004a8e40
-void NNPlayerInfoOnPlayerStats(PlayerStatsHeader const* stats, PlayerStatsShipKills const* shipKills,
-                               Reputation::Relation const* reputations)
+void NNPlayerInfoOnPlayerStats(const PlayerStatsHeader* stats, const PlayerStatsShipKills* shipKills,
+                               const Reputation::Relation* reputations)
 {
     StorePlayerReputations(reputations, stats->ReputationCount);
     CNNDealer::RefreshBaseFeeling();

@@ -126,7 +126,7 @@ namespace
     std::list<LoadedController>::iterator FindPriorityPosition(pub::Controller::Priority priority)
     {
         return std::find_if(s_ActiveControllers.begin(), s_ActiveControllers.end(),
-            [priority](LoadedController const& controller) { return controller.Priority >= priority; });
+            [priority](const LoadedController& controller) { return controller.Priority >= priority; });
     }
 
     // Must run only after the last nested heartbeat or broadcast.
@@ -161,7 +161,7 @@ namespace
 
     void DestroyPendingControllers()
     {
-        for (std::list<LoadedController>::iterator const controller : s_DestroyPending)
+        for (const std::list<LoadedController>::iterator controller : s_DestroyPending)
         {
             DestroyControllerInstance(controller->ModuleHandle, controller->InterfacePtr);
             char moduleName[MAX_PATH];
@@ -180,9 +180,9 @@ namespace
             return;
 
         // The sum must not be rounded for the test.
-        double const elapsed = (double)dt + (double)controller.HeartbeatAccum;
+        const double elapsed = (double)dt + (double)controller.HeartbeatAccum;
         controller.HeartbeatAccum = (float)elapsed;
-        double const period = (double)controller.HeartbeatPeriod;
+        const double period = (double)controller.HeartbeatPeriod;
         if (elapsed < period)
             return;
 
@@ -218,7 +218,7 @@ typedef decltype(&CreateInstance) ControllerCreateInstanceFn;
 // missing or that does not export CreateInstance.
 // Retail: 0x06d43ce0
 unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceName,
-                                             void const* parms, pub::Controller::Priority priority)
+                                             const void* parms, pub::Controller::Priority priority)
 {
     unsigned int flid = FLIDMaker::GetInstance()->AllocateObjectID();
     if (flid == 0) return 0;
@@ -245,7 +245,7 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
 
     const bool deferred = (s_ReentrancyGuard != 0);
     std::list<LoadedController>& controllers = deferred ? s_DeferredControllers : s_ActiveControllers;
-    std::list<LoadedController>::iterator const controller = controllers.insert(
+    const std::list<LoadedController>::iterator controller = controllers.insert(
         deferred ? controllers.end() : FindPriorityPosition(priority),
         { nullptr, mod, pub::Controller::HEARTBEAT_OFF, 0.0f, flid, priority });
 
@@ -348,14 +348,14 @@ extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Control
     if (!IsSetID(flid))
     {
         s_ReentrancyGuard++;
-        for (LoadedController const& controller : s_ActiveControllers)
+        for (const LoadedController& controller : s_ActiveControllers)
             controller.InterfacePtr->HandleMessage(msgID, msgData);
         s_ReentrancyGuard--;
         if (s_ReentrancyGuard == 0)
             Server_ControllerDrainDeferred();
         return 0;
     }
-    LoadedController const* controller = Server_ControllerFind(flid);
+    const LoadedController* controller = Server_ControllerFind(flid);
     if (controller == nullptr) return PUB_RESULT_NOT_FOUND;
     controller->InterfacePtr->HandleMessage(msgID, msgData);
     return 0;
@@ -366,7 +366,7 @@ extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Control
 // Retail: 0x06d43f70
 void Server_ControllerDestroy(unsigned int flid)
 {
-    for (std::list<LoadedController>::iterator const controller : s_DestroyPending)
+    for (const std::list<LoadedController>::iterator controller : s_DestroyPending)
     {
         if (controller->Flid == flid) return;
     }
@@ -386,7 +386,7 @@ void Server_ControllerDestroy(unsigned int flid)
 // Retail: 0x06d43c00
 void Server_ControllerCleanup()
 {
-    s_ActiveControllers.sort([](LoadedController const& a, LoadedController const& b) { return a.Flid < b.Flid; });
+    s_ActiveControllers.sort([](const LoadedController& a, const LoadedController& b) { return a.Flid < b.Flid; });
     for (std::list<LoadedController>::reverse_iterator controller = s_ActiveControllers.rbegin();
          controller != s_ActiveControllers.rend(); ++controller)
     {

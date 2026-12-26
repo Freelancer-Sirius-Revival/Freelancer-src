@@ -36,8 +36,8 @@ namespace
         if (objRW == nullptr)
             return nullptr;
 
-        CBase const* const base = static_cast<IObjInspectImpl*>(objRW);
-        CEqObj const* const eqObj = static_cast<CEqObj*>(base->Cobject());
+        const CBase* const base = static_cast<IObjInspectImpl*>(objRW);
+        const CEqObj* const eqObj = static_cast<CEqObj*>(base->Cobject());
         if (eqObj == nullptr || !IsObjectClass(eqObj, CObject::CLASS_SHIP))
             return nullptr;
         return eqObj->GetArchetype();
@@ -50,7 +50,7 @@ bool InitPlayerCockpitSlice()
 
     // The ship can be missing when a packet of the local server removed it just after the spawn.
     // The default cockpit is loaded then.
-    Archetype::CRootArchetype const* const arch = ShipArchetypeOf(objRW);
+    const Archetype::CRootArchetype* const arch = ShipArchetypeOf(objRW);
     const char* const cockpitPath =
         arch != nullptr ? static_cast<Archetype::CCliShipArchetype*>(arch->Companion)->CockpitINI.Value
                         : "";

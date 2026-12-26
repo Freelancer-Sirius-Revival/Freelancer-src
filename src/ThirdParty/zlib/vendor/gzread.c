@@ -49,7 +49,7 @@ local int gz_avail(gz_statep state) {
     if (state->eof == 0) {
         if (strm->avail_in) {       /* copy what's there to the start */
             unsigned char *p = state->in;
-            unsigned const char *q = strm->next_in;
+            const unsigned char *q = strm->next_in;
             unsigned n = strm->avail_in;
             do {
                 *p++ = *q++;

@@ -12,14 +12,14 @@ struct RenderMode;
 
 struct PerfOption
 {
-    char const* Name;
+    const char* Name;
     int         IDsName;        // 0 = not in the options menu
     void        (*Apply)(float);
     float       Value = 0.f;
     float       Applied = -1.f; // the value of the last Apply; -1 for never
 };
 
-PerfOption* FindPerfOption(char const* name);
+PerfOption* FindPerfOption(const char* name);
 PerfOption* FindPerfOptionByIDs(int idsName);
 
 // Values that other code reads through GetPerfOptionSlot.
@@ -42,8 +42,8 @@ void ApplyChangedPerfOptions();
 
 // fileName has no folder. Loading reads the resolution of [Display] into display; saving takes it
 // from g_Display. The options for the display mode go to and come from RenderMgr.
-bool LoadPerfOptions(char const* fileName, RenderMode* display);
-void SavePerfOptions(char const* fileName);
+bool LoadPerfOptions(const char* fileName, RenderMode* display);
+void SavePerfOptions(const char* fileName);
 
 // 0.25 to 1, from the abilities of the graphics card.
 float ProbeMachineGraphicsLevel();

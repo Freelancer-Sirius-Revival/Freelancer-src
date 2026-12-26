@@ -66,12 +66,12 @@ namespace
 
     DecompExtended::Registration s_GunKeysRegistration(GUN_KEYS);
 
-    CSimple* DecodeLockWatchable(CWatchable const* watch)
+    CSimple* DecodeLockWatchable(const CWatchable* watch)
     {
         return CSimple::FromSelfWatchable(watch);
     }
 
-    CWatchable const* EncodeLockWatchable(CSimple const* target)
+    const CWatchable* EncodeLockWatchable(const CSimple* target)
     {
         if (target == nullptr)
             return nullptr;
@@ -80,7 +80,7 @@ namespace
 
 } // namespace
 
-float const CEGun::TARGET_POINT_VALID_TIME = 2.0f;
+const float CEGun::TARGET_POINT_VALID_TIME = 2.0f;
 
 double CEGun::CJointChannel::AbsDelta() const
 {
@@ -100,7 +100,7 @@ bool CEGun::CJointChannel::IsWithin(float threshold) const
 }
 
 // The yaw joint turns the other way round, so the yaw is negated.
-void CEGun::ComputeAimAngles(Vector const& dir, float& outYaw, float& outPitch) const
+void CEGun::ComputeAimAngles(const Vector& dir, float& outYaw, float& outPitch) const
 {
     DecomposeJointMotion(dir, outYaw, outPitch);
     outYaw = -outYaw;
@@ -116,7 +116,7 @@ Vector CEGun::GetTgtLeadDirection() const
 
 bool CEGun::CJointChannel::AimAt(float angle)
 {
-    bool const moves = m_EngineIndex != INVALID_INSTANCE_INDEX &&
+    const bool moves = m_EngineIndex != INVALID_INSTANCE_INDEX &&
                        (double)SEE_TARGET_ANGLE * JOINT_MOVE_ANGLE_FACTOR < fabs((double)angle - m_Current);
     if (moves)
         AnimDB::Add(this);
@@ -150,7 +150,7 @@ void CEGun::CJointChannel::Bind(CEGun* newOwner, long instance)
     m_Owner = newOwner;
     m_EngineIndex = (int)instance;
     // A range of 2 pi or more is a full turn.
-    EngineJointBlock const* const rel = InstanceRelative(instance);
+    const EngineJointBlock* const rel = InstanceRelative(instance);
     if (rel != nullptr)
     {
         if (fabs((double)rel->Minimum - rel->Maximum) >= (double)TWO_PI_FLOAT)
@@ -178,10 +178,10 @@ void CEGun::CJointChannel::Tick(float dt)
     }
 
     float next = m_Current;
-    float const rate =
+    const float rate =
         (m_Owner != nullptr) ? m_Owner->GunArch()->TurnRate : 0.0f;
-    double const step = (double)rate * (double)dt;
-    float const stepF = (float)step;
+    const double step = (double)rate * (double)dt;
+    const float stepF = (float)step;
     // The last step ends at the desired angle.
     if (step > fabs(delta))
     {
@@ -216,7 +216,7 @@ int CEGun::CJointChannel::GetID() const
 }
 
 // Retail: 0x06296f40
-CEGun::CEGun(CEqObj* ownerObj, unsigned short equipID, Archetype::CGunArchetype const* archObj,
+CEGun::CEGun(CEqObj* ownerObj, unsigned short equipID, const Archetype::CGunArchetype* archObj,
              bool missionFlag)
     : CELauncher(EQUIP_TYPE_GUN, ownerObj, equipID, archObj, missionFlag)
     , m_LockWatcher()
@@ -242,7 +242,7 @@ CEGun* __cdecl CEGun::Cast(CEquip* equip)
     return static_cast<CEGun*>(equip);
 }
 
-CEGun const* __cdecl CEGun::Cast(CEquip const* equip)
+const CEGun* __cdecl CEGun::Cast(const CEquip* equip)
 {
     return Cast(const_cast<CEquip*>(equip));
 }
@@ -268,28 +268,28 @@ bool CEGun::IsGuided() const
 
 // The target must be in the cone of g_MuzzleConeAngle around the first barrel.
 // Retail: 0x062976f0
-FireResult CEGun::CanFire(Vector const& target) const
+FireResult CEGun::CanFire(const Vector& target) const
 {
     FireResult result = CELauncher::CanFire(target);
     if (result != FIRE_OK)
         return result;
 
-    float const coneAngle = g_MuzzleConeAngle * DEGREES_TO_RADIANS_FLOAT;
+    const float coneAngle = g_MuzzleConeAngle * DEGREES_TO_RADIANS_FLOAT;
     Vector muzzle = GetBarrelPosWS(0);
     Vector delta = target - muzzle;
     // The server and the client decide with these values whether a gun fires. The components are
     // rounded to float, the length and the products are not.
-    double const len = sqrt((double)delta.z * delta.z + (double)delta.y * delta.y +
+    const double len = sqrt((double)delta.z * delta.z + (double)delta.y * delta.y +
                             (double)delta.x * delta.x);
-    double const inv = 1.0 / len;
+    const double inv = 1.0 / len;
     Vector norm;
     norm.x = (float)(delta.x * inv);
     norm.y = (float)(delta.y * inv);
     norm.z = (float)(delta.z * inv);
 
     Vector dir = GetBarrelDirWS(0);
-    double const dot = (double)norm.z * dir.z + (double)norm.y * dir.y + (double)norm.x * dir.x;
-    double const coneCos = X87Cos((double)coneAngle);
+    const double dot = (double)norm.z * dir.z + (double)norm.y * dir.y + (double)norm.x * dir.x;
+    const double coneCos = X87Cos((double)coneAngle);
     // Also true for NaN, from a target at the muzzle.
     if (!(coneCos < dot))
         return FIRE_MUZZLE_CONE;
@@ -297,7 +297,7 @@ FireResult CEGun::CanFire(Vector const& target) const
     if (!s_GunsFireInCruise && m_Owner != nullptr &&
         IsObjectClass(m_Owner, CObject::CLASS_SHIP))
     {
-        CShip const* ship = static_cast<CShip*>(m_Owner);
+        const CShip* ship = static_cast<CShip*>(m_Owner);
         if (ship->IsCruiseActive())
             return FIRE_CRUISE;
     }
@@ -314,13 +314,13 @@ void CEGun::ConsumeFireResources()
 // Dispersion changes the direction, not the speed. A missile gets the target only after its lock.
 // Retail: 0x06297870
 void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
-                                       Vector const& target) const
+                                       const Vector& target) const
 {
-    Archetype::CMunitionArchetype const* const munition = static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
+    const Archetype::CMunitionArchetype* const munition = static_cast<const Archetype::CMunitionArchetype*>(GetProjectile());
     if (munition->Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
     {
         // A bullet has the velocity of its owner added.
-        Vector const ownerVel = m_Owner->GetVelocity();
+        const Vector ownerVel = m_Owner->GetVelocity();
         Vector dirVel;
         ComputeProjectilePosAndVelocityOneBarrel(out.Pos, dirVel, barrel, target);
         out.Velocity = dirVel + ownerVel;
@@ -333,32 +333,32 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
 
     // The start velocity goes to the other side in a packet: the values are rounded to float only
     // where they are stored.
-    float const spread = GunArch()->DispersionAngle;
+    const float spread = GunArch()->DispersionAngle;
     if (spread > 0.0f)
     {
         Vector& vel = out.Velocity;
-        Vector const randObject = RandomVector(1.0f);
+        const Vector randObject = RandomVector(1.0f);
         Vector perp;
         perp.x = (float)((double)vel.z * randObject.y - (double)randObject.z * vel.y);
         perp.y = (float)((double)randObject.z * vel.x - (double)vel.z * randObject.x);
         perp.z = (float)((double)vel.y * randObject.x - (double)vel.x * randObject.y);
-        float const speed = (float)(sqrt(((double)vel.x * vel.x +
+        const float speed = (float)(sqrt(((double)vel.x * vel.x +
                                                      (double)vel.y * vel.y) +
                                                     (double)vel.z * vel.z));
         // 1 / 32768, for rand().
-        int const randValue = rand();
-        double const lean = X87Tan((double)randValue * (1.0 / 32768.0) * spread) * speed;
-        double const scale = lean / sqrt(((double)perp.z * perp.z +
+        const int randValue = rand();
+        const double lean = X87Tan((double)randValue * (1.0 / 32768.0) * spread) * speed;
+        const double scale = lean / sqrt(((double)perp.z * perp.z +
                                           (double)perp.y * perp.y) +
                                          (double)perp.x * perp.x);
-        double const leanX = perp.x * scale;
-        float const leanY = (float)(perp.y * scale);
-        float const leanZ = (float)(perp.z * scale);
+        const double leanX = perp.x * scale;
+        const float leanY = (float)(perp.y * scale);
+        const float leanZ = (float)(perp.z * scale);
         vel.x = (float)(leanX + vel.x);
         vel.y = leanY + vel.y;
         vel.z = leanZ + vel.z;
         // Back to the old speed.
-        double const keep = (double)speed /
+        const double keep = (double)speed /
                             sqrt(((double)vel.x * vel.x + (double)vel.y * vel.y) +
                                  (double)vel.z * vel.z);
         vel.x = (float)(keep * vel.x);
@@ -370,7 +370,7 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
     if (munition->Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
         return;
 
-    double const remaining = (double)munition->TimeToLock - m_LockElapsed;
+    const double remaining = (double)munition->TimeToLock - m_LockElapsed;
     if (remaining > 0.0)
         return;
 
@@ -383,10 +383,10 @@ void CEGun::ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
 }
 
 // Retail: 0x062981e0
-bool CEGun::SetTarget(CSimple const* target, unsigned short subID)
+bool CEGun::SetTarget(const CSimple* target, unsigned short subID)
 {
     // A turret starts to aim at once, unless it has a target point.
-    CSimple const* current = DecodeLockWatchable(m_LockWatcher.Target());
+    const CSimple* current = DecodeLockWatchable(m_LockWatcher.Target());
     if (target == current && subID == m_LockSubID)
         return false;
     m_LockElapsed = 0.0f;
@@ -412,7 +412,7 @@ void CEGun::GetTarget(CSimple*& outTarget, unsigned short& outSubID) const
 }
 
 // Retail: 0x06298470
-void CEGun::SetTargetPoint(Vector const& point)
+void CEGun::SetTargetPoint(const Vector& point)
 {
     m_TargetPoint = point - GetTurretOrigin();
     m_TargetPointAge = 0.0f;
@@ -427,7 +427,7 @@ bool CEGun::Update(float dt, unsigned flags)
 
     if (IsMovable())
     {
-        double const newAge = (double)dt + m_TargetPointAge;
+        const double newAge = (double)dt + m_TargetPointAge;
         m_TargetPointAge = (float)newAge;
         float yawRad = -0.0f;
         float pitchRad = 0.0f;
@@ -482,14 +482,14 @@ void CEGun::BindTurretJoints(long root)
 
     for (long child = NextChildInstance(root); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(root, child))
     {
-        EngineJointBlock const* const childRel = InstanceRelative(child);
+        const EngineJointBlock* const childRel = InstanceRelative(child);
         if (childRel != nullptr && childRel->Type == JOINT_TYPE_REV)
             m_Pitch.Bind(this, child);
     }
 }
 
 // Retail: 0x062975b0
-bool CEGun::Connect(char const* hpName)
+bool CEGun::Connect(const char* hpName)
 {
     if (!CELauncher::Connect(hpName))
         return false;
@@ -510,9 +510,9 @@ void CEGun::ComputeTurretFrame()
 {
     // The axes of the turret, in the space of the connector: pitch axis, yaw axis and their cross
     // product.
-    long const root = GetRootIndex();
-    long const conn = GetParentConnector(false);
-    Matrix const connOri = *DALib::g_Engine->GetInstanceOrientation(conn);
+    const long root = GetRootIndex();
+    const long conn = GetParentConnector(false);
+    const Matrix connOri = *DALib::g_Engine->GetInstanceOrientation(conn);
 
     // Without a yaw joint it is the y axis of the root.
     Vector localYaw;
@@ -522,24 +522,24 @@ void CEGun::ComputeTurretFrame()
     }
     else
     {
-        EngineJointBlock const* const rel = InstanceRelative(root);
+        const EngineJointBlock* const rel = InstanceRelative(root);
         Vector up = {0.0f, 1.0f, 0.0f};
         localYaw = RotateVector(rel->Orient, up);
     }
-    Vector const yawAxisWS = RotateVector(connOri, localYaw);
+    const Vector yawAxisWS = RotateVector(connOri, localYaw);
 
     // Without a pitch joint it is the x axis of the root.
     Vector pitchAxisWS;
     if (m_Pitch.GetEngineIndex() != INVALID_INSTANCE_INDEX)
     {
         const InstanceIndex parent = DALib::g_Engine->GetInstanceParent((long)m_Pitch.GetEngineIndex());
-        Matrix const parentOri = *DALib::g_Engine->GetInstanceOrientation(parent);
-        EngineJointBlock const* const rel = InstanceRelative(m_Pitch.GetEngineIndex());
+        const Matrix parentOri = *DALib::g_Engine->GetInstanceOrientation(parent);
+        const EngineJointBlock* const rel = InstanceRelative(m_Pitch.GetEngineIndex());
         pitchAxisWS = RotateVector(parentOri, rel->Axis);
     }
     else
     {
-        Matrix const rootOri = *DALib::g_Engine->GetInstanceOrientation(root);
+        const Matrix rootOri = *DALib::g_Engine->GetInstanceOrientation(root);
         Vector right = {1.0f, 0.0f, 0.0f};
         pitchAxisWS = RotateVector(rootOri, right);
     }
@@ -552,10 +552,10 @@ void CEGun::ComputeTurretFrame()
     crossAxisWS.z = (float)((double)yawAxisWS.y * pitchAxisWS.x -
                                        (double)pitchAxisWS.y * yawAxisWS.x);
 
-    Matrix const connOriT(connOri.e[0][0], connOri.e[1][0], connOri.e[2][0],
+    const Matrix connOriT(connOri.e[0][0], connOri.e[1][0], connOri.e[2][0],
                           connOri.e[0][1], connOri.e[1][1], connOri.e[2][1],
                           connOri.e[0][2], connOri.e[1][2], connOri.e[2][2]);
-    Matrix const basis(pitchAxisWS.x, yawAxisWS.x, crossAxisWS.x,
+    const Matrix basis(pitchAxisWS.x, yawAxisWS.x, crossAxisWS.x,
                        pitchAxisWS.y, yawAxisWS.y, crossAxisWS.y,
                        pitchAxisWS.z, yawAxisWS.z, crossAxisWS.z);
     m_TurretFrame = MultiplyMatrices(connOriT, basis);
@@ -563,18 +563,18 @@ void CEGun::ComputeTurretFrame()
 
 // CanPointAt negates the yaw before it compares it with the limits of the joint.
 // Retail: 0x06297fc0
-void CEGun::DecomposeJointMotion(Vector const& dir, float& outYaw, float& outPitch) const
+void CEGun::DecomposeJointMotion(const Vector& dir, float& outYaw, float& outPitch) const
 {
     long conn = GetParentConnector(false);
     const Matrix* ori = DALib::g_Engine->GetInstanceOrientation(conn);
     Matrix connOri(ori->e[0][0], ori->e[0][1], ori->e[0][2], ori->e[1][0], ori->e[1][1], ori->e[1][2], ori->e[2][0], ori->e[2][1], ori->e[2][2]);
 
-    Matrix const combined = MultiplyMatrices(connOri, m_TurretFrame);
+    const Matrix combined = MultiplyMatrices(connOri, m_TurretFrame);
     Matrix inv(combined.e[0][0], combined.e[1][0], combined.e[2][0],
                combined.e[0][1], combined.e[1][1], combined.e[2][1],
                combined.e[0][2], combined.e[1][2], combined.e[2][2]);
 
-    Vector const local = RotateVector(inv, dir);
+    const Vector local = RotateVector(inv, dir);
 
     outYaw = X87Atan2F((double)local.x, -(double)local.z);
     double horiz = sqrt((double)local.z * local.z + (double)local.x * local.x);
@@ -595,10 +595,10 @@ Vector CEGun::GetTurretOrigin() const
     if (m_Pitch.GetEngineIndex() != INVALID_INSTANCE_INDEX)
     {
         const InstanceIndex pitchInst = (long)m_Pitch.GetEngineIndex();
-        Matrix const pitchOri = *DALib::g_Engine->GetInstanceOrientation(pitchInst);
-        Vector const pitchPos = *DALib::g_Engine->GetInstancePosition(pitchInst);
-        EngineJointBlock const* const rel = InstanceRelative(m_Pitch.GetEngineIndex());
-        Vector const offset = RotateVector(pitchOri, rel->ChildPos);
+        const Matrix pitchOri = *DALib::g_Engine->GetInstanceOrientation(pitchInst);
+        const Vector pitchPos = *DALib::g_Engine->GetInstancePosition(pitchInst);
+        const EngineJointBlock* const rel = InstanceRelative(m_Pitch.GetEngineIndex());
+        const Vector offset = RotateVector(pitchOri, rel->ChildPos);
         Vector origin = pitchPos - offset;
         return origin;
     }
@@ -625,7 +625,7 @@ float CEGun::GetMunitionRange() const
 {
     if (IsDestroyed())
         return 0.0f;
-    Archetype::CMunitionArchetype const* const proj = static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
+    const Archetype::CMunitionArchetype* const proj = static_cast<const Archetype::CMunitionArchetype*>(GetProjectile());
     if (proj->Seeker == Archetype::CMunitionArchetype::SEEKER_LOCK && proj->SeekerRange > 0.0f && proj->SeekerFovCos < 1.0f)
         return proj->SeekerRange;
     return GunArch()->GetMunitionRange();
@@ -634,31 +634,31 @@ float CEGun::GetMunitionRange() const
 // Retail: 0x06298ee0
 float CEGun::GetSecondsTillLock() const
 {
-    Archetype::CMunitionArchetype const* const proj = static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
+    const Archetype::CMunitionArchetype* const proj = static_cast<const Archetype::CMunitionArchetype*>(GetProjectile());
     if (proj->Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
         return 0.0f;
-    double const remaining = (double)proj->TimeToLock - m_LockElapsed;
+    const double remaining = (double)proj->TimeToLock - m_LockElapsed;
     if (0.0 > remaining)
         return 0.0f;
     return (float)remaining;
 }
 
 // Retail: 0x062984d0
-bool CEGun::CanSeeTargetPoint(Vector const& point, float angle) const
+bool CEGun::CanSeeTargetPoint(const Vector& point, float angle) const
 {
     Vector muzzle = GetBarrelPosWS(0);
-    double const dx = (double)point.x - muzzle.x;
-    double const dy = (double)point.y - muzzle.y;
-    double const dzRetained = (double)point.z - muzzle.z;
-    float const dz = (float)dzRetained;
-    double const len = sqrt((dzRetained * dz + dx * dx) + dy * dy);
-    float const inv = (float)(1.0 / len);
-    float const nx = (float)(dx * inv);
-    float const ny = (float)(dy * inv);
-    float const nz = (float)((double)dz * inv);
+    const double dx = (double)point.x - muzzle.x;
+    const double dy = (double)point.y - muzzle.y;
+    const double dzRetained = (double)point.z - muzzle.z;
+    const float dz = (float)dzRetained;
+    const double len = sqrt((dzRetained * dz + dx * dx) + dy * dy);
+    const float inv = (float)(1.0 / len);
+    const float nx = (float)(dx * inv);
+    const float ny = (float)(dy * inv);
+    const float nz = (float)((double)dz * inv);
     Vector dir = GetBarrelDirWS(0);
-    double const dot = (double)dir.z * nz + (double)dir.y * ny + (double)nx * dir.x;
-    double const coneCos = X87Cos((double)angle);
+    const double dot = (double)dir.z * nz + (double)dir.y * ny + (double)nx * dir.x;
+    const double coneCos = X87Cos((double)angle);
     return coneCos < dot;
 }
 
@@ -698,11 +698,11 @@ namespace
         double hi = (double)angle;
         if (engineIndex != INVALID_INSTANCE_INDEX)
         {
-            EngineJointBlock const* const rel = InstanceRelative(engineIndex);
+            const EngineJointBlock* const rel = InstanceRelative(engineIndex);
             lo = (float)((double)negAngle + rel->Minimum);
             hi = (double)angle + rel->Maximum;
         }
-        double const twoPi = (double)TWO_PI_FLOAT;
+        const double twoPi = (double)TWO_PI_FLOAT;
         double loX = (double)lo;
         while (loX > 0.0)
             loX -= twoPi;
@@ -717,7 +717,7 @@ namespace
 } // namespace
 
 // Retail: 0x06298860
-bool CEGun::CanPointAt(Vector const& point, float angle) const
+bool CEGun::CanPointAt(const Vector& point, float angle) const
 {
     if (IsDestroyed())
         return false;
@@ -728,7 +728,7 @@ bool CEGun::CanPointAt(Vector const& point, float angle) const
     float pitchRad = 0.0f;
     DecomposeJointMotion(dir, yawRad, pitchRad);
 
-    float const negAngle = -angle;
+    const float negAngle = -angle;
     if (!JointWindowContains(m_Yaw.GetEngineIndex(), angle, negAngle, -yawRad))
         return false;
     if (!JointWindowContains(m_Pitch.GetEngineIndex(), angle, negAngle, pitchRad))
@@ -745,7 +745,7 @@ bool CEGun::GetTargetObjectPos(Vector& out) const
     if (m_LockSubID != SUBOBJ_ID_NONE &&
         IsObjectClass(target, CObject::CLASS_EQ_OBJ))
     {
-        CEqObj const* eqTarget = static_cast<CEqObj const*>(target);
+        const CEqObj* eqTarget = static_cast<const CEqObj*>(target);
         if (eqTarget->GetSubObjCenterOfMass(m_LockSubID, out))
             return true;
     }
@@ -754,28 +754,28 @@ bool CEGun::GetTargetObjectPos(Vector& out) const
 }
 
 // Retail: 0x06298f40
-bool CEGun::ComputeTimeToTgt(Vector const& relPos, Vector const& relVel, float speed,
+bool CEGun::ComputeTimeToTgt(const Vector& relPos, const Vector& relVel, float speed,
                              float& outTime)
 {
-    double const dot = (double)relPos.y * relVel.y +
+    const double dot = (double)relPos.y * relVel.y +
                        (double)relPos.z * relVel.z +
                        (double)relPos.x * relVel.x;
-    float const vel2 = (float)((double)relVel.x * relVel.x +
+    const float vel2 = (float)((double)relVel.x * relVel.x +
                                          (double)relVel.y * relVel.y +
                                          (double)relVel.z * relVel.z -
                                          (double)speed * speed);
-    double const pos2 = (double)relPos.x * relPos.x +
+    const double pos2 = (double)relPos.x * relPos.x +
                         (double)relPos.y * relPos.y +
                         (double)relPos.z * relPos.z;
-    double const disc = dot * dot - pos2 * vel2;
+    const double disc = dot * dot - pos2 * vel2;
     if (disc < 0.0)
         return false;
-    double const root = sqrt(disc);
-    double const inv = 1.0 / vel2;
-    float const t1 = (float)((root - dot) * inv);
-    float const t2 = (float)((-dot - root) * inv);
-    bool const firstPositive = t1 > 0.0f;
-    bool const secondPositive = t2 > 0.0f;
+    const double root = sqrt(disc);
+    const double inv = 1.0 / vel2;
+    const float t1 = (float)((root - dot) * inv);
+    const float t2 = (float)((-dot - root) * inv);
+    const bool firstPositive = t1 > 0.0f;
+    const bool secondPositive = t2 > 0.0f;
     if (!firstPositive && !secondPositive)
         return false;
     outTime = firstPositive && (!secondPositive || t1 < t2) ? t1 : t2;
@@ -786,7 +786,7 @@ bool CEGun::ComputeTimeToTgt(Vector const& relPos, Vector const& relVel, float s
 // Retail: 0x06298b10
 bool CEGun::ComputeTgtLeadPosition(Vector& out) const
 {
-    CSimple const* target = DecodeLockWatchable(m_LockWatcher.Target());
+    const CSimple* target = DecodeLockWatchable(m_LockWatcher.Target());
     if (target == nullptr)
         return false;
     if (IsDestroyed())
@@ -797,7 +797,7 @@ bool CEGun::ComputeTgtLeadPosition(Vector& out) const
     if (m_LockSubID != SUBOBJ_ID_NONE &&
         IsObjectClass(target, CObject::CLASS_EQ_OBJ))
     {
-        CEqObj const* eqTarget = static_cast<CEqObj const*>(target);
+        const CEqObj* eqTarget = static_cast<const CEqObj*>(target);
         if (!eqTarget->GetSubObjCenterOfMass(m_LockSubID, tgtPos))
             tgtPos = target->GetCenterOfMass();
         if (!eqTarget->GetSubObjVelocity(m_LockSubID, tgtVel))
@@ -810,7 +810,7 @@ bool CEGun::ComputeTgtLeadPosition(Vector& out) const
     }
 
     // The object that carries the first barrel, else the owner.
-    CObject const* shooter = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(
+    const CObject* shooter = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(
         (long)(GetBarrels()[0].EngineIndex)));
     if (shooter == nullptr)
         shooter = m_Owner;
@@ -839,15 +839,15 @@ bool CEGun::ComputeTgtLeadPosition(Vector& out) const
 }
 
 // Retail: 0x0629fb90
-Archetype::CGunArchetype const* CEGun::GunArch() const
+const Archetype::CGunArchetype* CEGun::GunArch() const
 {
-    return static_cast<Archetype::CGunArchetype const*>(m_Arch);
+    return static_cast<const Archetype::CGunArchetype*>(m_Arch);
 }
 
 // Retail: 0x062969c0
-Archetype::CMunitionArchetype const* CEGun::MunitionArch() const
+const Archetype::CMunitionArchetype* CEGun::MunitionArch() const
 {
-    return static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
+    return static_cast<const Archetype::CMunitionArchetype*>(GetProjectile());
 }
 
 // Retail: 0x06298170

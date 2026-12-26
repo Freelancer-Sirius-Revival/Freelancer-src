@@ -43,7 +43,7 @@ public:
 
     // A line from a to b in color that fades to edgeColor at the distance width on both sides.
     // Draws both lists first when this one is full.
-    void AddLine(Vector const* a, Vector const* b, unsigned long color, unsigned long edgeColor,
+    void AddLine(const Vector* a, const Vector* b, unsigned long color, unsigned long edgeColor,
                  float width);
 
     // Draws the lines. The lists stay filled until the reset.
@@ -64,7 +64,7 @@ void Win3DImmedBatchReset();
 void Win3DImmedBatchFlushAll();
 
 // A line of the HUD.
-void Win3DImmedDrawLine(Vector const* a, Vector const* b, unsigned long color,
+void Win3DImmedDrawLine(const Vector* a, const Vector* b, unsigned long color,
                         unsigned long edgeColor, float width);
 
 // Draws the collected texts.

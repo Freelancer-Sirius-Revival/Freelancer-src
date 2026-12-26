@@ -88,7 +88,7 @@ to: OnEngage\(\);
 Each tick, [[CSrvEqObj::ProcessDockQueue]] checks whether queued ships have entered their assigned docking spheres. A ship at a gate or hole completes docking, and a ship at a station joins the landing queue unless it used a mooring point.
 
 :::excerpt CSrvEqObj::ProcessDockQueue
-from: int const port = it->Port;
+from: const int port = it->Port;
 to: GetOwnerSystem\(\)->QueueDock
 :::
 

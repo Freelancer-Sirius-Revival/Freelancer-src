@@ -13,6 +13,6 @@ public:
     void OnEngage() override;
     void OnDisengage() override;
     EvaluateResult Evaluate(unsigned int context) override;
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override;
     void EngageEngine(bool on) override;
 };

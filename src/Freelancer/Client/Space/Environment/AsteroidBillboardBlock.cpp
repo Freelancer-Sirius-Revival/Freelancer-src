@@ -26,8 +26,8 @@
 
 namespace
 {
-    float const LIGHT_SIDE_OFFSET = 1.0f;
-    float const LIGHT_WRAP = 0.5f;
+    const float LIGHT_SIDE_OFFSET = 1.0f;
+    const float LIGHT_WRAP = 0.5f;
     constexpr float BYTE_TO_UNIT = 0.003921568859368563f;
     constexpr float RAND_SCALE = 1.0f / 32768.0f;
     // Half the angle of the cone that the rock sphere fills, 35 degrees.
@@ -44,28 +44,28 @@ namespace
     constexpr float START_DIST_SCALE_AT_ZERO_DETAIL = 0.75f;
 
     // Pairs of a state and a value up to a state of 0.
-    unsigned const STAGE0_STATES[] = {D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+    const unsigned STAGE0_STATES[] = {D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                       D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
                                       D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE,
                                       0, 0};
-    unsigned const STAGE1_STATES[] = {D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
+    const unsigned STAGE1_STATES[] = {D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                       D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
                                       D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT,
                                       0, 0};
-    unsigned const RENDER_STATES_MATERIAL[] = {D3DRS_COLORVERTEX, 1, D3DRS_DIFFUSEMATERIALSOURCE,
+    const unsigned RENDER_STATES_MATERIAL[] = {D3DRS_COLORVERTEX, 1, D3DRS_DIFFUSEMATERIALSOURCE,
                                               D3DMCS_COLOR1, 0, 0};
-    unsigned const RENDER_STATES_OPAQUE[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
+    const unsigned RENDER_STATES_OPAQUE[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
                                             D3DRS_ALPHABLENDENABLE, 0, 0, 0};
-    unsigned const RENDER_STATES_BLEND[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
+    const unsigned RENDER_STATES_BLEND[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
                                            D3DRS_ALPHABLENDENABLE, 1, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA,
                                            D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
-    unsigned const RENDER_STATES_MATERIAL_OFF[] = {D3DRS_COLORVERTEX, 0, 0, 0};
-    unsigned const RENDER_STATES_RESTORE[] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0,
+    const unsigned RENDER_STATES_MATERIAL_OFF[] = {D3DRS_COLORVERTEX, 0, 0, 0};
+    const unsigned RENDER_STATES_RESTORE[] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0,
                                              D3DRS_ALPHABLENDENABLE, 0, 0, 0};
 
-    void ApplyTextureStageStates(IRenderPipeline* pipeline, int stage, unsigned const* table)
+    void ApplyTextureStageStates(IRenderPipeline* pipeline, int stage, const unsigned* table)
     {
-        unsigned const* entry = table;
+        const unsigned* entry = table;
         while (entry[0] != 0)
         {
             pipeline->SetTextureStageState(stage, (int)entry[0],
@@ -84,8 +84,8 @@ namespace
     constexpr float MIN_SIDE_AXIS_SQ = 1e-8f;
 
     // dir can have any length.
-    ColorRGB LightFrom(Vector const& dir, Vector const& lightDir, ColorRGB const& lightAmbient,
-                       ColorRGB const& lightColor)
+    ColorRGB LightFrom(const Vector& dir, const Vector& lightDir, const ColorRGB& lightAmbient,
+                       const ColorRGB& lightColor)
     {
         return lightAmbient + lightColor * LightWeight(Dot(Normalize(dir), lightDir));
     }
@@ -94,18 +94,18 @@ namespace
 // The rocks share one colour for the tip and four for the corners, so the light is computed once
 // per field.
 // Retail: 0x0054e130
-AsteroidBillboardColors AsteroidBillboardBlock::ComputeLighting(Vector const& pos, Vector const& forward,
-                                                                Vector const& right) const
+AsteroidBillboardColors AsteroidBillboardBlock::ComputeLighting(const Vector& pos, const Vector& forward,
+                                                                const Vector& right) const
 {
     CEngineLight* slots[NEARBY_LIGHT_SLOTS];
-    int const lightCount =
+    const int lightCount =
         CollectNearbyLights(slots, NEARBY_LIGHT_SLOTS, &pos.x, NEARBY_LIGHT_RADIUS, false);
 
     unsigned char ambientBytes[3];
     EngineLightGetAmbientRGBBytes(ambientBytes);
-    ColorRGB const systemAmbient = {(float)ambientBytes[0], (float)ambientBytes[1],
+    const ColorRGB systemAmbient = {(float)ambientBytes[0], (float)ambientBytes[1],
                                     (float)ambientBytes[2]};
-    ColorRGB const ambient =
+    const ColorRGB ambient =
         systemAmbient * (m_AmbientIntensity * BYTE_TO_UNIT) * m_TintedAmbient * m_ColorShift;
     AsteroidBillboardColors colors = {ambient, {ambient, ambient, ambient, ambient}};
 
@@ -125,8 +125,8 @@ AsteroidBillboardColors AsteroidBillboardBlock::ComputeLighting(Vector const& po
         light->Sample(&pos.x, &lightDir.x, &lightAmbient.r, &lightColor.r);
         lightColor = lightColor * m_TintedDiffuse;
 
-        Vector const side = right * LIGHT_SIDE_OFFSET;
-        Vector const top = m_Up * LIGHT_SIDE_OFFSET;
+        const Vector side = right * LIGHT_SIDE_OFFSET;
+        const Vector top = m_Up * LIGHT_SIDE_OFFSET;
         colors.Corner[0] += LightFrom(forward + side, lightDir, lightAmbient, lightColor);
         colors.Corner[1] += LightFrom(forward - side, lightDir, lightAmbient, lightColor);
         colors.Corner[2] += LightFrom(forward + top, lightDir, lightAmbient, lightColor);
@@ -144,8 +144,8 @@ AsteroidBillboardColors AsteroidBillboardBlock::ComputeLighting(Vector const& po
 
 // A rock is one triangle. The tip has the colour of the centre.
 // Retail: 0x0054f9f0
-void AsteroidBillboardBlock::EmitRock(AsteroidBillboardRock const& rock, Vector const& right,
-                                       ColorRGB const& cornerColor, ColorRGB const& centerColor)
+void AsteroidBillboardBlock::EmitRock(const AsteroidBillboardRock& rock, const Vector& right,
+                                       const ColorRGB& cornerColor, const ColorRGB& centerColor)
 {
     AsteroidBillboardBatch& batch = g_AsteroidBillboardBatch;
 
@@ -155,7 +155,7 @@ void AsteroidBillboardBlock::EmitRock(AsteroidBillboardRock const& rock, Vector 
     float v0 = 0.0f;
     float u1 = 0.0f;
     float v1 = 0.0f;
-    int const corner = (int)rock.FlipU + (int)rock.FlipV * 2;
+    const int corner = (int)rock.FlipU + (int)rock.FlipV * 2;
     if (corner == 0)
     {
         v0 = 0.0f;
@@ -187,12 +187,12 @@ void AsteroidBillboardBlock::EmitRock(AsteroidBillboardRock const& rock, Vector 
         }
     }
 
-    float const size = rock.HalfSize * 2.0f;
-    Vector const halfBase = (rock.SwapAxes ? right : m_Up) * size;
-    Vector const toApex = (rock.SwapAxes ? m_Up : right) * (rock.NegateApex ? -size : size);
-    Vector const baseLow = rock.Pos - halfBase;
-    Vector const baseHigh = rock.Pos + halfBase;
-    Vector const apex = rock.Pos + toApex;
+    const float size = rock.HalfSize * 2.0f;
+    const Vector halfBase = (rock.SwapAxes ? right : m_Up) * size;
+    const Vector toApex = (rock.SwapAxes ? m_Up : right) * (rock.NegateApex ? -size : size);
+    const Vector baseLow = rock.Pos - halfBase;
+    const Vector baseHigh = rock.Pos + halfBase;
+    const Vector apex = rock.Pos + toApex;
 
     batch.u = u0;
     batch.v = v0;
@@ -214,15 +214,15 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
 {
     ICamera* const cam = AsCamera(camera);
 
-    Vector const camPos = *cam->GetPosition();
-    Matrix const& orientation = *cam->GetOrientation();
-    Vector const forward = -GetMatrixColumn(orientation, 2);
+    const Vector camPos = *cam->GetPosition();
+    const Matrix& orientation = *cam->GetOrientation();
+    const Vector forward = -GetMatrixColumn(orientation, 2);
 
-    Vector const farCenter = camPos + forward * m_SphereAhead;
+    const Vector farCenter = camPos + forward * m_SphereAhead;
 
-    Vector const right = UpdateBillboardAxes(m_Up, orientation);
+    const Vector right = UpdateBillboardAxes(m_Up, orientation);
 
-    AsteroidBillboardColors const colors =
+    const AsteroidBillboardColors colors =
         GetGameOption(GAME_OPT_LIGHTING) != 0
             ? ComputeLighting(camPos, forward, right)
             : AsteroidBillboardColors{m_TintedDiffuse, {m_TintedDiffuse, m_TintedDiffuse,
@@ -232,7 +232,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
         return;
 
     // After a cut of the camera every rock gets a new place.
-    bool const scatterAll = camera->Cut;
+    const bool scatterAll = camera->Cut;
 
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     pipe->SetModelview(cam->GetViewTransform());
@@ -272,7 +272,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
             }
 
             // The flip comes from the first rock for all of them.
-            int const index =
+            const int index =
                 (int)m_Rocks[0].FlipU + (int)rock.FlipV * 2;
             EmitRock(rock, right, colors.Corner[index], colors.Center);
         }
@@ -303,7 +303,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
                               "asteroid billboard render count mistake");
                         continue;
                     }
-                    int const index = (int)m_Rocks[0].FlipU +
+                    const int index = (int)m_Rocks[0].FlipU +
                                       (int)rock.FlipV * 2;
                     EmitRock(rock, right, colors.Corner[index], colors.Center);
                 }
@@ -322,9 +322,9 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
     BillboardApplyRenderStates(pipe, RENDER_STATES_RESTORE);
 }
 
-Vector UpdateBillboardAxes(Vector& up, Matrix const& cameraOrientation)
+Vector UpdateBillboardAxes(Vector& up, const Matrix& cameraOrientation)
 {
-    Vector const back = GetMatrixColumn(cameraOrientation, 2);
+    const Vector back = GetMatrixColumn(cameraOrientation, 2);
     Vector right = Cross(up, back);
     if (Dot(right, right) < MIN_SIDE_AXIS_SQ)
         right = GetMatrixColumn(cameraOrientation, 0);
@@ -335,11 +335,11 @@ Vector UpdateBillboardAxes(Vector& up, Matrix const& cameraOrientation)
 
 // Gives rocks outside the sphere a new place, after a cut all of them. False: not drawn in this
 // frame.
-bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const& farCenter, bool scatterAll,
+bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, const Vector& farCenter, bool scatterAll,
                                        Exclusion::CAsteroidExclusionZoneMgr* excl,
                                        Exclusion::ExcludeObjectType excludeType, float& distSq)
 {
-    Vector const& rockPos = rock->Pos;
+    const Vector& rockPos = rock->Pos;
     if (scatterAll)
     {
         rock->Pos = farCenter + RandomInsideSphere(m_SphereRadius);
@@ -373,12 +373,12 @@ bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const
             }
         }
 
-        Vector const fromCenter = rock->Pos - farCenter;
+        const Vector fromCenter = rock->Pos - farCenter;
         distSq = Dot(fromCenter, fromCenter);
     }
     else
     {
-        Vector const fromCenter = rock->Pos - farCenter;
+        const Vector fromCenter = rock->Pos - farCenter;
         distSq = Dot(fromCenter, fromCenter);
         if (distSq > m_SphereRadius * m_SphereRadius + ROCK_KEEP_MARGIN_SQ)
         {
@@ -420,17 +420,17 @@ bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const
 }
 
 // A rock that is already faint is not drawn.
-bool AsteroidBillboardBlock::FadeRock(AsteroidBillboardRock* rock, Vector const& camPos, Vector const& forward,
+bool AsteroidBillboardBlock::FadeRock(AsteroidBillboardRock* rock, const Vector& camPos, const Vector& forward,
                                       float distSq)
 {
-    float const depth = Dot(rock->Pos - camPos, forward);
+    const float depth = Dot(rock->Pos - camPos, forward);
 
     // The width of the shell in which the rocks fade. Behind the centre of the sphere it grows with
     // the depth.
     float band = m_SphereFadeWidth;
     if (depth > m_SphereAhead)
     {
-        float const t = std::min<float>(1.0f, (depth - m_SphereAhead) / m_SphereRadius);
+        const float t = std::min<float>(1.0f, (depth - m_SphereAhead) / m_SphereRadius);
         band = ((1.0f - m_FadeDistPercent) * t * 0.5f + m_FadeDistPercent) * m_SphereRadius;
     }
     rock->Alpha =
@@ -463,7 +463,7 @@ namespace
 void AsteroidBillboardBlock::SetQuality(float detail)
 {
     m_CountScale = (1.0f - detail) * COUNT_SCALE_AT_ZERO_DETAIL + detail;
-    float const detailSq = detail * detail;
+    const float detailSq = detail * detail;
     m_StartDistScale = (1.0f - detailSq) * START_DIST_SCALE_AT_ZERO_DETAIL + detailSq;
     EnsureRocks();
 }
@@ -484,7 +484,7 @@ void AsteroidBillboardBlock::SetFadePlanes(float a, float b)
 }
 
 // Retail: 0x0054fee0
-void AsteroidBillboardBlock::ApplyTints(ColorRGB const* diffuse, ColorRGB const* ambient)
+void AsteroidBillboardBlock::ApplyTints(const ColorRGB* diffuse, const ColorRGB* ambient)
 {
     m_TintedDiffuse = CapAtOne(m_ColorShift * *diffuse);
     m_TintedAmbient = CapAtOne(*ambient);
@@ -504,8 +504,8 @@ void AsteroidBillboardBlock::ParseINI(INIReader& reader, ShapeDB* shapes)
     {
         if (reader.IsValue("shape"))
         {
-            char const* name = reader.GetValueString();
-            TexShape const* shape = shapes->Find(name);
+            const char* name = reader.GetValueString();
+            const TexShape* shape = shapes->Find(name);
             this->m_Shape = shape;
         }
         else if (reader.IsValue("count"))
@@ -558,7 +558,7 @@ void AsteroidBillboardBlock::EnsureRocks()
     if (!m_Parsed)
         return;
 
-    int const rockCount = (int)((double)m_Count * m_CountScale);
+    const int rockCount = (int)((double)m_Count * m_CountScale);
     if (rockCount <= 0)
     {
         // The block is set up all the same.
@@ -587,8 +587,8 @@ void AsteroidBillboardBlock::EnsureRocks()
 
     if (m_StartDist > 0.0f)
     {
-        float const startDist = m_StartDistScale * m_StartDist;
-        float const t = tanf(ROCK_CONE_HALF_ANGLE);
+        const float startDist = m_StartDistScale * m_StartDist;
+        const float t = tanf(ROCK_CONE_HALF_ANGLE);
         m_SphereRadius = startDist * t / (1.0f - t);
         m_SphereAhead = m_SphereRadius + startDist;
         m_SphereFadeWidth = m_SphereRadius * m_FadeDistPercent;
@@ -597,7 +597,7 @@ void AsteroidBillboardBlock::EnsureRocks()
     // A shape without a loaded texture is dropped.
     if (m_Shape != nullptr)
     {
-        RpTextureHandle const* const handle = m_Shape->GetGPUHandle(0);
+        const RpTextureHandle* const handle = m_Shape->GetGPUHandle(0);
         if (DALib::g_Pipeline->IsTexture(handle) != 0)
             m_Shape = nullptr;
     }
@@ -605,16 +605,16 @@ void AsteroidBillboardBlock::EnsureRocks()
 
 // False when the camera is too far from the zone to see a rock.
 // Retail: 0x0054e040
-bool AsteroidBillboardBlock::NearCamera(Vector const& camPos)
+bool AsteroidBillboardBlock::NearCamera(const Vector& camPos)
 {
-    Universe::IZone const* zone = m_ZoneRef;
+    const Universe::IZone* zone = m_ZoneRef;
     if (zone == nullptr)
         return true;
 
-    float const margin = (m_SphereAhead + m_SphereRadius) * BILLBOARD_MARGIN_SCALE;
+    const float margin = (m_SphereAhead + m_SphereRadius) * BILLBOARD_MARGIN_SCALE;
 
-    Vector const fromZone = camPos - zone->GetPos();
-    float const dist = Length(fromZone);
+    const Vector fromZone = camPos - zone->GetPos();
+    const float dist = Length(fromZone);
     if (dist > zone->GetRadius() + margin)
         return false;
     return dist - zone->GetRadiusAlong(Normalize(fromZone)) <= margin;

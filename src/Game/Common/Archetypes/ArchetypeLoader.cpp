@@ -22,11 +22,11 @@ namespace
     // The equipment sections. FactoryTypeID is the class type of the archetype.
     struct EquipmentKind
     {
-        char const* Name;
+        const char* Name;
         int FactoryTypeID;
     };
 
-    EquipmentKind const EQUIPMENT_KINDS[] = {
+    const EquipmentKind EQUIPMENT_KINDS[] = {
         { "LootCrate", Archetype::A_CLASS_LOOT_CRATE },
         { "Commodity", Archetype::A_CLASS_COMMODITY },
         { "Power", Archetype::A_CLASS_POWER },
@@ -54,7 +54,7 @@ namespace
         { "CounterMeasure", Archetype::A_CLASS_COUNTER_MEASURE },
     };
 
-    EquipmentKind const* MatchEquipmentKind(INIReader const& reader)
+    const EquipmentKind* MatchEquipmentKind(const INIReader& reader)
     {
         unsigned count = sizeof(EQUIPMENT_KINDS) / sizeof(EQUIPMENT_KINDS[0]);
         for (unsigned index = 0; index < count; ++index)
@@ -119,7 +119,7 @@ namespace
             record->Companion->Bind(record);
     }
 
-    void LogSectionWithoutNickname(INIReader const& reader, char const* sectionName)
+    void LogSectionWithoutNickname(const INIReader& reader, const char* sectionName)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: [%s] has no nickname; the section is left out\n",
               __FILE__, __LINE__, reader.GetFileName(), sectionName);
@@ -128,7 +128,7 @@ namespace
     // The existing archetype takes the values of the new one.
     template <typename T>
     void RedefineLiveRecord(INIReader& reader, Archetype::ArchDB<T>& db, T* record,
-                            char const* sectionName)
+                            const char* sectionName)
     {
         T* live = db.Find(record->Nickname.ID);
         if (live == nullptr)
@@ -187,7 +187,7 @@ namespace
 
     // Releases the archetype until it is unloaded, logs the number of open references and deletes
     // it.
-    void FreeRootRecord(Archetype::CRootArchetype* record, char const* format, int line)
+    void FreeRootRecord(Archetype::CRootArchetype* record, const char* format, int line)
     {
         if (record == nullptr)
             return;
@@ -257,7 +257,7 @@ namespace
 
     // The values of a ship, solar or asteroid, with the "inherit" key.
     template <typename T>
-    void ReadInheritingValues(INIReader& reader, T* record, Archetype::ArchDB<T> const& db)
+    void ReadInheritingValues(INIReader& reader, T* record, const Archetype::ArchDB<T>& db)
     {
         while (reader.ReadValue())
         {
@@ -269,7 +269,7 @@ namespace
 
             IDString donorID;
             donorID.ID = CreateNicknameID(reader.GetValueString());
-            T const* const donor = db.Get(donorID.ID);
+            const T* const donor = db.Get(donorID.ID);
             if (donor != nullptr)
             {
                 Archetype::InheritFrom(*record, *donor);
@@ -283,7 +283,7 @@ namespace
     }
 
     // A [LOD] section belongs to the archetype before it.
-    void ApplyLODHeader(INIReader& reader, Archetype::CRootArchetype const* current)
+    void ApplyLODHeader(INIReader& reader, const Archetype::CRootArchetype* current)
     {
         if (current == nullptr || current->Companion == nullptr)
             return;
@@ -291,7 +291,7 @@ namespace
     }
 
     // Null for a known nickname. With reload the existing archetype then takes the new values.
-    Archetype::CEquipmentArchetype* LoadEquipmentSection(INIReader& reader, EquipmentKind const& kind,
+    Archetype::CEquipmentArchetype* LoadEquipmentSection(INIReader& reader, const EquipmentKind& kind,
                                                          bool reload, Archetype::ICliObjFactory* factory)
     {
         Archetype::ICliObj* const companion = CreateCompanion(factory, kind.FactoryTypeID);
@@ -331,12 +331,12 @@ namespace
     // than the launcher, so a missing one is no error here.
     void CheckLauncherProjectile(Archetype::CEquipmentArchetype* record)
     {
-        Archetype::AClassType const projectileClass = ProjectileClassOf(record->GetClassType());
+        const Archetype::AClassType projectileClass = ProjectileClassOf(record->GetClassType());
         if (projectileClass == Archetype::A_CLASS_ROOT)
             return;
 
         Archetype::CLauncherArchetype* const launcher = static_cast<Archetype::CLauncherArchetype*>(record);
-        Archetype::CEquipmentArchetype const* const projectile =
+        const Archetype::CEquipmentArchetype* const projectile =
             Archetype::g_EquipmentDB.Find(launcher->ProjectileArchetype.ID);
         if (projectile == nullptr || projectile->GetClassType() == projectileClass)
             return;
@@ -351,14 +351,14 @@ namespace
 } // namespace
 
 // Retail: 0x062f7c50
-int __cdecl Archetype::LoadEquipment(char const* path, bool reload, ICliObjFactory* factory)
+int __cdecl Archetype::LoadEquipment(const char* path, bool reload, ICliObjFactory* factory)
 {
     unsigned saved = g_EquipmentDB.Size() + g_MotorDB.Size();
 
     INIReader reader;
     if (reader.Open(path, false))
     {
-        CRootArchetype const* current = nullptr;
+        const CRootArchetype* current = nullptr;
         while (reader.ReadHeader())
         {
             if (reader.IsHeader("Motor"))
@@ -373,7 +373,7 @@ int __cdecl Archetype::LoadEquipment(char const* path, bool reload, ICliObjFacto
             }
             else
             {
-                EquipmentKind const* kind = MatchEquipmentKind(reader);
+                const EquipmentKind* kind = MatchEquipmentKind(reader);
                 if (kind != nullptr)
                 {
                     current = LoadEquipmentSection(reader, *kind, reload, factory);
@@ -392,7 +392,7 @@ int __cdecl Archetype::LoadEquipment(char const* path, bool reload, ICliObjFacto
 }
 
 // Retail: 0x062f35b0
-int __cdecl Archetype::LoadSolar(char const* path, bool reload, ICliObjFactory* factory)
+int __cdecl Archetype::LoadSolar(const char* path, bool reload, ICliObjFactory* factory)
 {
     unsigned saved = g_SolarDB.Size();
 
@@ -431,7 +431,7 @@ int __cdecl Archetype::LoadSolar(char const* path, bool reload, ICliObjFactory* 
             }
             else
             {
-                unsigned short const groupID = groupIDs.CreateGroupID();
+                const unsigned short groupID = groupIDs.CreateGroupID();
                 ReadCollisionGroup(reader, current, groupID);
             }
         }
@@ -449,7 +449,7 @@ int __cdecl Archetype::LoadSolar(char const* path, bool reload, ICliObjFactory* 
 }
 
 // Retail: 0x062f29d0
-int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* factory)
+int __cdecl Archetype::LoadShips(const char* path, bool reload, ICliObjFactory* factory)
 {
     unsigned saved = g_ShipDB.Size();
 
@@ -488,7 +488,7 @@ int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* 
             // SUBOBJ_ID_NONE: all ids are used.
             if (current != nullptr)
             {
-                unsigned short const groupID = groupIDs.CreateGroupID();
+                const unsigned short groupID = groupIDs.CreateGroupID();
                 if (groupID == SUBOBJ_ID_NONE)
                 {
                     g_Fdump(FDUMP_WARNING,
@@ -518,7 +518,7 @@ int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* 
 
 // A section with a known nickname is ignored.
 // Retail: 0x062fa0d0
-int __cdecl Archetype::LoadAsteroids(char const* path, ICliObjFactory* factory)
+int __cdecl Archetype::LoadAsteroids(const char* path, ICliObjFactory* factory)
 {
     unsigned savedAsteroids = g_AsteroidDB.Size();
     unsigned savedDynamic = g_DynamicAsteroidDB.Size();
@@ -555,7 +555,7 @@ int __cdecl Archetype::LoadAsteroids(char const* path, ICliObjFactory* factory)
 }
 
 // Retail: 0x062f1000
-int __cdecl Archetype::LoadSimples(char const* path, bool reload, ICliObjFactory* factory)
+int __cdecl Archetype::LoadSimples(const char* path, bool reload, ICliObjFactory* factory)
 {
     unsigned saved = g_SimpleDB.Size();
 
@@ -590,7 +590,7 @@ bool __cdecl Archetype::LoadExplosion(INIReader& reader, bool reload)
             IDString recordNickname;
             recordNickname.ID = CreateNicknameID(reader.GetValueString());
             std::pair<std::map<unsigned, Explosion>::iterator, bool> inserted =
-                g_ExplosionDB.insert(std::pair<unsigned const, Explosion>(
+                g_ExplosionDB.insert(std::pair<const unsigned, Explosion>(
                     recordNickname.ID, Explosion(recordNickname)));
             live = &inserted.first->second;
 

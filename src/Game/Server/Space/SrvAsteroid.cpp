@@ -83,11 +83,11 @@ struct SrvAsteroidCube
     // Retail: 0x06d048f0
     ~SrvAsteroidCube()
     {
-        for (auto const& [asteroidID, object] : Objects)
+        for (const auto& [asteroidID, object] : Objects)
             object->DestroyNotify();
     }
 
-    void ApplyMarker(CmnAsteroid::AsteroidMarker const* marker);
+    void ApplyMarker(const CmnAsteroid::AsteroidMarker* marker);
 };
 
 // A field and its cubes with live objects.
@@ -113,14 +113,14 @@ struct SrvAsteroidField
     }
 
     void SetField(CmnAsteroid::AsteroidField* field);
-    void Load(char const* path);
+    void Load(const char* path);
     void Update();
 };
 
 // Retail: 0x06d03480
-void SrvAsteroid_UpdateSystem(IObjDB const* db)
+void SrvAsteroid_UpdateSystem(const IObjDB* db)
 {
-    Universe::ISystem const* info = db->GetZoneDB();
+    const Universe::ISystem* info = db->GetZoneDB();
     unsigned int systemID = info->NicknameID;
     SrvAsteroidSystemMap::iterator it = s_SrvAsteroidSystems.find(systemID);
     if (it == s_SrvAsteroidSystems.end())
@@ -168,7 +168,7 @@ namespace
 
 // A longer text is cut.
 // Retail: 0x06d03cf0
-unsigned int SrvAsteroid_CopyBounded(char* dst, unsigned int size, char const* src)
+unsigned int SrvAsteroid_CopyBounded(char* dst, unsigned int size, const char* src)
 {
     unsigned int length = (unsigned int)strlen(src);
     if (length >= size)
@@ -206,7 +206,7 @@ void SrvAsteroidSystem::Load(const char* path)
         {
             if (reader.IsValue("file"))
             {
-                char const* value = reader.GetValueString();
+                const char* value = reader.GetValueString();
                 if (value == nullptr)
                 {
                     fileLen = 0;
@@ -219,7 +219,7 @@ void SrvAsteroidSystem::Load(const char* path)
             }
             else if (reader.IsValue("zone"))
             {
-                char const* value = reader.GetValueString();
+                const char* value = reader.GetValueString();
                 if (value == nullptr)
                 {
                     zoneLen = 0;
@@ -236,7 +236,7 @@ void SrvAsteroidSystem::Load(const char* path)
             continue;
 
         // the field is placed relative to its zone
-        Universe::IZone const* zone = Universe::GetZone(zoneName);
+        const Universe::IZone* zone = Universe::GetZone(zoneName);
         if (zone == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -320,7 +320,7 @@ int SrvAsteroidSystem::Release()
 // Reads [Field] of the file. empty_cube_frequency must be the same as on the client, so that both
 // leave the same cubes empty.
 // Retail: 0x06d04140
-void SrvAsteroidField::Load(char const* path)
+void SrvAsteroidField::Load(const char* path)
 {
     int fillDist = 0;
     float emptyFreq = 0.0f;
@@ -365,7 +365,7 @@ void SrvAsteroidField::Load(char const* path)
 // Retail: 0x06d04480
 void SrvAsteroidField::Update()
 {
-    for (CmnAsteroid::AsteroidMarker const& marker : Field->GetChanges())
+    for (const CmnAsteroid::AsteroidMarker& marker : Field->GetChanges())
     {
         SrvAsteroidCube* record;
         std::map<unsigned long, SrvAsteroidCube>::iterator it = Cubes.find(marker.CubeID);
@@ -407,7 +407,7 @@ void SrvAsteroidField::SetField(CmnAsteroid::AsteroidField* field)
 
 // Creates or destroys the object of an asteroid. The system must be loaded.
 // Retail: 0x06d04ab0
-void SrvAsteroidCube::ApplyMarker(CmnAsteroid::AsteroidMarker const* marker)
+void SrvAsteroidCube::ApplyMarker(const CmnAsteroid::AsteroidMarker* marker)
 {
     std::map<unsigned long, CSrvGameObject*>::iterator it = Objects.find(marker->AsteroidID);
     if (!marker->CubeActive)
@@ -426,8 +426,8 @@ void SrvAsteroidCube::ApplyMarker(CmnAsteroid::AsteroidMarker const* marker)
         if (marker->Mine)
         {
             CSrvMedMine* const mine = system.CreateMedMine(marker->ObjID);
-            Archetype::CAsteroidArchetype const* const arch =
-                static_cast<Archetype::CAsteroidArchetype const*>(mine->Cobject()->GetArchetype());
+            const Archetype::CAsteroidArchetype* const arch =
+                static_cast<const Archetype::CAsteroidArchetype*>(mine->Cobject()->GetArchetype());
             mine->Arm(arch->DetectRadius, SystemID);
             obj = mine;
         }
@@ -464,14 +464,14 @@ bool CSrvMedMine::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x06d04c30
-bool CSrvMedAsteroid::Find(unsigned int const& id)
+bool CSrvMedAsteroid::Find(const unsigned int& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_ASTEROID);
     return m_Object != nullptr;
 }
 
 // Retail: 0x06d04c30
-bool CSrvMedMine::Find(unsigned int const& id)
+bool CSrvMedMine::Find(const unsigned int& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_ASTEROID);
     return m_Object != nullptr;
@@ -479,21 +479,21 @@ bool CSrvMedMine::Find(unsigned int const& id)
 
 // Asteroids take no damage.
 // Retail: 0x06d28880
-void CSrvMedAsteroid::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
+void CSrvMedAsteroid::DamageSubObj(const SubObjDamage& hit, DamageList& damage)
 {
     (void)hit;
     (void)damage;
 }
 
 // Retail: 0x06d28880
-void CSrvMedAsteroid::MunitionHit(MunitionImpact const& hit, DamageList& damage)
+void CSrvMedAsteroid::MunitionHit(const MunitionImpact& hit, DamageList& damage)
 {
     (void)hit;
     (void)damage;
 }
 
 // Retail: 0x06d28880
-void CSrvMedAsteroid::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
+void CSrvMedAsteroid::ExplosionHit(const ExplosionDamageEvent& blast, DamageList& damage)
 {
     (void)blast;
     (void)damage;
@@ -525,21 +525,21 @@ CSrvMedMine::~CSrvMedMine()
 
 // Mines take no damage from hits.
 // Retail: 0x06d28880
-void CSrvMedMine::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
+void CSrvMedMine::DamageSubObj(const SubObjDamage& hit, DamageList& damage)
 {
     (void)hit;
     (void)damage;
 }
 
 // Retail: 0x06d28880
-void CSrvMedMine::MunitionHit(MunitionImpact const& hit, DamageList& damage)
+void CSrvMedMine::MunitionHit(const MunitionImpact& hit, DamageList& damage)
 {
     (void)hit;
     (void)damage;
 }
 
 // Retail: 0x06d28880
-void CSrvMedMine::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
+void CSrvMedMine::ExplosionHit(const ExplosionDamageEvent& blast, DamageList& damage)
 {
     (void)blast;
     (void)damage;
@@ -564,8 +564,8 @@ void CSrvMedMine::Arm(float detectRadius, unsigned int systemID)
     PhySys::AttachPhantom(m_Object, m_Phantom);
     PhySys::SetCollisionStatePhantom(m_Phantom, true);
 
-    Archetype::CAsteroidArchetype const* const arch =
-        static_cast<Archetype::CAsteroidArchetype const*>(m_Object->GetArchetype());
+    const Archetype::CAsteroidArchetype* const arch =
+        static_cast<const Archetype::CAsteroidArchetype*>(m_Object->GetArchetype());
     m_Explosion = Archetype::GetExplosion(arch->ExplosionArch);
     m_ExplosionOffset = arch->ExplosionOffset;
     m_RechargeTime = arch->RechargeTime;
@@ -596,20 +596,20 @@ bool CSrvMedMine::Update(float dt)
 // Retail: 0x06d04fb0
 void CSrvMedMine::Added(CObject* obj)
 {
-    CObject const* const root = GetRoot(obj);
+    const CObject* const root = GetRoot(obj);
     if (root == nullptr)
         return;
     if (!IsObjectClass(root, CObject::CLASS_SHIP))
         return;
 
-    Vector const& minePos = GetPosition();
+    const Vector& minePos = GetPosition();
     m_Direction.x = obj->GetPosition().x - minePos.x;
     m_Direction.y = obj->GetPosition().y - minePos.y;
     m_Direction.z = obj->GetPosition().z - minePos.z;
 
-    float const length = sqrtf((m_Direction.x * m_Direction.x + m_Direction.y * m_Direction.y) +
+    const float length = sqrtf((m_Direction.x * m_Direction.x + m_Direction.y * m_Direction.y) +
                                m_Direction.z * m_Direction.z);
-    float const inverse = 1.0f / length;
+    const float inverse = 1.0f / length;
     m_Direction *= inverse;
 
     ++m_IntruderCount;
@@ -618,7 +618,7 @@ void CSrvMedMine::Added(CObject* obj)
 // Retail: 0x06d05070
 void CSrvMedMine::Deleted(CObject* obj)
 {
-    CObject const* const root = GetRoot(obj);
+    const CObject* const root = GetRoot(obj);
     if (root == nullptr)
         return;
     if (!IsObjectClass(root, CObject::CLASS_SHIP))

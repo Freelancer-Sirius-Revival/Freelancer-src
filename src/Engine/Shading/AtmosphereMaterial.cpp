@@ -42,7 +42,7 @@ CAtmosphereMaterial::CAtmosphereMaterial() : m_FadeOff(1.0f), m_Alpha(0.75f), m_
 }
 
 // Retail: 0x06eb2cb0
-Genresult DACOM_API CAtmosphereMaterial::ApplyVerify(void const* /*context*/, float /*extra*/)
+Genresult DACOM_API CAtmosphereMaterial::ApplyVerify(const void* /*context*/, float /*extra*/)
 {
     Setup();
     const bool savedReady = m_AtmosphereReady;
@@ -77,7 +77,7 @@ Genresult DACOM_API CAtmosphereMaterial::ResolveTextures(float /*delta*/)
 }
 
 // Retail: 0x06eb2b40
-Genresult DACOM_API CAtmosphereMaterial::Bind(MaterialSubmitContext const* /*context*/)
+Genresult DACOM_API CAtmosphereMaterial::Bind(const MaterialSubmitContext* /*context*/)
 {
     if (!m_AtmosphereReady)
         return GR_OK;
@@ -122,7 +122,7 @@ Genresult DACOM_API CAtmosphereMaterial::Submit(MaterialSubmitContext* context, 
 {
     if (!m_AtmosphereReady)
         return GR_OK;
-    MaterialSubmitContext const* submitContext = context;
+    const MaterialSubmitContext* submitContext = context;
     const RpVertexSrcDesc* source = submitContext->SourceVertices;
     IVertexBufferManager* manager = m_VBMgr;
     VertexMemoryLock lock;
@@ -148,7 +148,7 @@ Genresult DACOM_API CAtmosphereMaterial::Submit(MaterialSubmitContext* context, 
     const float radiusOverScale = (float)((double)radius / m_Scale);
     const Transform viewWorld = MultiplyTransforms(*submitContext->View, *submitContext->World);
     const Vector origin = {};
-    Vector const camera = InverseTransformPoint(viewWorld, origin);
+    const Vector camera = InverseTransformPoint(viewWorld, origin);
 
     const double squaredXY = (double)camera.x * camera.x + (double)camera.y * camera.y;
     const double lengthWide = std::sqrt(squaredXY + (double)camera.z * camera.z);

@@ -59,14 +59,14 @@ namespace
 // Retail: 0x06d5df60
 void Server_ExpireTimers(float dt)
 {
-    unsigned int const MAX_EXPIRED_PER_TICK = 128;
+    const unsigned int MAX_EXPIRED_PER_TICK = 128;
     std::list<Timer> expired;
 
     // All timers advance. A timer expires when its time is below 0.
     std::list<Timer>::iterator next = s_Timers.begin();
     while (next != s_Timers.end())
     {
-        std::list<Timer>::iterator const timer = next++;
+        const std::list<Timer>::iterator timer = next++;
         timer->RemainingTime -= dt;
         if (expired.size() < MAX_EXPIRED_PER_TICK && timer->RemainingTime < 0.0f)
         {
@@ -84,7 +84,7 @@ void Server_ExpireTimers(float dt)
         }
     }
 
-    for (Timer const& timer : expired)
+    for (const Timer& timer : expired)
     {
         Server_ControllerDispatch(timer.TargetController, pub::Controller::Message::TIMER_EXPIRED,
                                   &timer.Expired);
@@ -99,7 +99,7 @@ namespace pub
 SERVER_API int __cdecl TranslateGoodToMsgIDPrefix(unsigned int goodID,
                                                    FixedString<64>& outPrefix)
 {
-    CGoodInfo const* info = GoodList::FindByID(goodID);
+    const CGoodInfo* info = GoodList::FindByID(goodID);
     if (info == nullptr)
         return PUB_RESULT_INVALID_ARGUMENT;
 
@@ -124,7 +124,7 @@ SERVER_API int __cdecl TranslateShipToMsgIDPrefix(unsigned int shipArchID,
 // Retail: 0x06d5e160
 SERVER_API int __cdecl TranslateSystemToMsgIDPrefix(unsigned int systemID, FixedString<64>& outPrefix)
 {
-    Universe::ISystem const* sys = Universe::GetSystem(systemID);
+    const Universe::ISystem* sys = Universe::GetSystem(systemID);
     if (sys == nullptr)
     {
         return PUB_RESULT_INVALID_ARGUMENT;
@@ -145,7 +145,7 @@ SERVER_API int __cdecl GetFullHealth(const unsigned int& objID, unsigned int& ou
 {
     if (!IsSetID(objID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    Archetype::CShipArchetype const* shipArch = Archetype::GetShip(objID);
+    const Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
     if (shipArch == nullptr)
         return PUB_RESULT_NOT_FOUND;
     outHealth = (unsigned int)(long long)shipArch->HitPts;
@@ -157,7 +157,7 @@ SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& objID, unsigned int&
 {
     if (!IsSetID(objID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    Archetype::CShipArchetype const* shipArch = Archetype::GetShip(objID);
+    const Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
     unsigned int stridValue = (unsigned int)shipArch->IDsName;
     outStrid = stridValue;
     return IsSetID(stridValue) ? 0 : PUB_RESULT_NOT_FOUND;
@@ -165,11 +165,11 @@ SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& objID, unsigned int&
 
 // -3 when the ship has no such hardpoint. The ship must exist.
 // Retail: 0x06d5e270
-SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID,
+SERVER_API int __cdecl FindHardpoint(const char* name, unsigned int shipArchID,
                                      Vector& outPos, Matrix& outRot)
 {
-    Archetype::CShipArchetype const* shipArch = Archetype::GetShip(shipArchID);
-    char const* daPath = shipArch->DAArchetype.Value;
+    const Archetype::CShipArchetype* shipArch = Archetype::GetShip(shipArchID);
+    const char* daPath = shipArch->DAArchetype.Value;
     long engineIndex = (long)shipArchID;
     bool loaded = Archetype::LoadMesh(daPath, &engineIndex, nullptr);
     if (!loaded)
@@ -181,7 +181,7 @@ SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID,
 }
 
 // Retail: 0x06d5e2e0
-SERVER_API int __cdecl GetShipID(unsigned int& outShipID, char const* shipName)
+SERVER_API int __cdecl GetShipID(unsigned int& outShipID, const char* shipName)
 {
     if (shipName == nullptr || shipName[0] == '\0')
         return PUB_RESULT_INVALID_ARGUMENT;
@@ -202,7 +202,7 @@ SERVER_API int __cdecl GetType(const unsigned int& objID, unsigned int& outType)
 {
     if (!IsSetID(objID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    Archetype::CShipArchetype const* shipArch = Archetype::GetShip(objID);
+    const Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
     if (shipArch == nullptr)
         return PUB_RESULT_NOT_FOUND;
     outType = shipArch->ObjectType;
@@ -215,7 +215,7 @@ SERVER_API int __cdecl GetSolarType(const unsigned int& objID, unsigned int& out
 {
     if (!IsSetID(objID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    Archetype::CSolarArchetype const* solarArch = Archetype::GetSolar(objID);
+    const Archetype::CSolarArchetype* solarArch = Archetype::GetSolar(objID);
     if (solarArch == nullptr)
         return PUB_RESULT_NOT_FOUND;
     outType = solarArch->ObjectType;
@@ -228,7 +228,7 @@ SERVER_API int __cdecl GetMaxHitPoints(const unsigned int& objID, int& outHP)
 {
     if (!IsSetID(objID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    Archetype::CSolarArchetype const* solarArch = Archetype::GetSolar(objID);
+    const Archetype::CSolarArchetype* solarArch = Archetype::GetSolar(objID);
     if (solarArch == nullptr)
         return PUB_RESULT_NOT_FOUND;
     outHP = (int)(long long)solarArch->HitPts;
@@ -241,7 +241,7 @@ SERVER_API int __cdecl GetGoodProperties(const unsigned int& goodID, float& outV
     if (!IsSetID(goodID))
         return PUB_RESULT_INVALID_ARGUMENT;
     unsigned int archID = Good2Arch(goodID);
-    Archetype::CEquipmentArchetype const* equip = Archetype::GetEquipment(archID);
+    const Archetype::CEquipmentArchetype* equip = Archetype::GetEquipment(archID);
     if (equip == nullptr)
         return PUB_RESULT_NOT_FOUND;
     outVolume = equip->Volume;
@@ -252,7 +252,7 @@ SERVER_API int __cdecl GetGoodProperties(const unsigned int& goodID, float& outV
 // Retail: 0x06d5e440
 SERVER_API int __cdecl IsCommodity(const unsigned int& goodID, bool& outCommodity)
 {
-    CGoodInfo const* info = GoodList::FindByID(goodID);
+    const CGoodInfo* info = GoodList::FindByID(goodID);
     if (info == nullptr)
         return PUB_RESULT_INVALID_ARGUMENT;
     outCommodity = (info->Category == GOOD_CATEGORY_COMMODITY);
@@ -266,7 +266,7 @@ SERVER_API int __cdecl GetCargoHoldSize(const unsigned int& shipArchID, unsigned
     outSize = 0;
     if (!IsSetID(shipArchID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    Archetype::CShipArchetype const* shipArch = Archetype::GetShip(shipArchID);
+    const Archetype::CShipArchetype* shipArch = Archetype::GetShip(shipArchID);
     if (shipArch == nullptr)
         return PUB_RESULT_NOT_FOUND;
     outSize = (unsigned int)(long long)shipArch->HoldSize;
@@ -279,12 +279,12 @@ SERVER_API int __cdecl GetLoadoutName(const unsigned int& loadoutID, char* outBu
 {
     if (outBuffer == nullptr || outBuffer[0] == '\0')
         return LOADOUT_NAME_BUFFER_MISSING;
-    Loadout::Map const* loadoutMap = Loadout::Get(loadoutID);
+    const Loadout::Map* loadoutMap = Loadout::Get(loadoutID);
     if (loadoutMap == nullptr)
         return PUB_RESULT_NOT_FOUND;
     IDString name;
     name.ID = loadoutMap->NicknameID;
-    char const* str = name.GetString();
+    const char* str = name.GetString();
     if (str == nullptr)
         return PUB_RESULT_NOT_FOUND;
     strncpy(outBuffer, str, (size_t)maxLen);
@@ -310,7 +310,7 @@ SERVER_API int __cdecl GetLoadout(EquipDescVector& outLoadout, const unsigned in
     {
         return PUB_RESULT_INVALID_ARGUMENT;
     }
-    Loadout::Map const* loadoutMap = Loadout::Get(loadoutID);
+    const Loadout::Map* loadoutMap = Loadout::Get(loadoutID);
     if (loadoutMap == nullptr)
     {
         return PUB_RESULT_NOT_FOUND;
@@ -336,7 +336,7 @@ SERVER_API int __cdecl GetGoodID(unsigned int& outID, const char* nickname)
 {
     if (nickname == nullptr || nickname[0] == '\0')
         return PUB_RESULT_INVALID_ARGUMENT;
-    CGoodInfo const* info = GoodList::FindByNickname(nickname);
+    const CGoodInfo* info = GoodList::FindByNickname(nickname);
     if (info == nullptr)
         return PUB_RESULT_NOT_FOUND;
     unsigned int id = info->ID;
@@ -370,7 +370,7 @@ SERVER_API int __cdecl GetCostumeID(int& outID, const char* nickname)
 {
     if (nickname == nullptr || nickname[0] == '\0')
         return PUB_RESULT_INVALID_ARGUMENT;
-    CostumeEntry const* found = GetCostumeDescriptions()->FindCostume(nickname);
+    const CostumeEntry* found = GetCostumeDescriptions()->FindCostume(nickname);
     int id = 0;
     if (found != nullptr)
         id = (int)found->ID;
@@ -404,12 +404,12 @@ SERVER_API int __cdecl GetRwTime(double& outTime)
 // Retail: 0x06d5e8c0
 SERVER_API bool __cdecl NextSystemID(unsigned int& outID)
 {
-    Universe::ISystem const* sys = Universe::GetFirstSystem();
+    const Universe::ISystem* sys = Universe::GetFirstSystem();
     if (outID != 0)
     {
         while (sys != nullptr)
         {
-            bool const match = (sys->NicknameID == outID);
+            const bool match = (sys->NicknameID == outID);
             sys = Universe::GetNextSystem();
             if (match)
                 break;
@@ -425,12 +425,12 @@ SERVER_API bool __cdecl NextSystemID(unsigned int& outID)
 // Retail: 0x06d5e910
 SERVER_API bool __cdecl NextBaseID(unsigned int& outID)
 {
-    Universe::IBase const* base = Universe::GetFirstBase();
+    const Universe::IBase* base = Universe::GetFirstBase();
     if (outID != 0)
     {
         while (base != nullptr)
         {
-            bool const match = (base->NicknameID == outID);
+            const bool match = (base->NicknameID == outID);
             base = Universe::GetNextBase();
             if (match)
                 break;
@@ -483,7 +483,7 @@ SERVER_API int __cdecl GetBaseID(unsigned int& outID, const char* nickname)
 SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const unsigned int& systemID)
 {
     reader.Close();
-    Universe::ISystem const* sys = Universe::GetSystem(systemID);
+    const Universe::ISystem* sys = Universe::GetSystem(systemID);
     if (sys == nullptr)
         return PUB_RESULT_NOT_FOUND;
     char path[MAX_PATH];
@@ -500,7 +500,7 @@ SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const unsigned int& 
 SERVER_API int __cdecl BuildBaseReader(INIReader& reader, const unsigned int& baseID)
 {
     reader.Close();
-    Universe::IBase const* base = Universe::GetBase(baseID);
+    const Universe::IBase* base = Universe::GetBase(baseID);
     if (base == nullptr)
         return PUB_RESULT_NOT_FOUND;
     char dataDir[MAX_PATH];
@@ -516,7 +516,7 @@ SERVER_API int __cdecl BuildBaseReader(INIReader& reader, const unsigned int& ba
 // Retail: 0x06d5eb60
 SERVER_API unsigned int __cdecl GetSystemNickname(char* outBuffer, unsigned int maxLen, const unsigned int& systemID)
 {
-    Universe::ISystem const* sys = Universe::GetSystem(systemID);
+    const Universe::ISystem* sys = Universe::GetSystem(systemID);
     if (sys == nullptr)
         return 0;
     unsigned int needed = (unsigned int)strlen(sys->Nickname.Value) + 1;
@@ -530,7 +530,7 @@ SERVER_API unsigned int __cdecl GetSystemNickname(char* outBuffer, unsigned int 
 // Retail: 0x06d5ebc0
 SERVER_API unsigned int __cdecl GetBaseNickname(char* outBuffer, unsigned int maxLen, const unsigned int& baseID)
 {
-    Universe::IBase const* base = Universe::GetBase(baseID);
+    const Universe::IBase* base = Universe::GetBase(baseID);
     if (base == nullptr)
         return 0;
     unsigned int needed = (unsigned int)strlen(base->Nickname.Value) + 1;
@@ -543,7 +543,7 @@ SERVER_API unsigned int __cdecl GetBaseNickname(char* outBuffer, unsigned int ma
 // Retail: 0x06d5ec20
 SERVER_API int __cdecl GetBaseStridName(unsigned int& outStrid, const unsigned int& baseID)
 {
-    Universe::IBase const* base = Universe::GetBase(baseID);
+    const Universe::IBase* base = Universe::GetBase(baseID);
     if (base)
     {
         outStrid = base->StridName;
@@ -556,7 +556,7 @@ SERVER_API int __cdecl GetBaseStridName(unsigned int& outStrid, const unsigned i
 // Retail: 0x06d5ec50
 SERVER_API int __cdecl GetLocations(const unsigned int& baseID, unsigned int* const outLocations, unsigned int maxCount, unsigned int& outCount)
 {
-    static char const* const roomNames[] = {
+    static const char* const roomNames[] = {
         "Bar", "Deck", "Trader", "Equipment", "Cityscape", "ShipDealer", "Planetside"
     };
     unsigned int count = 0;
@@ -581,7 +581,7 @@ SERVER_API int __cdecl GetLocations(const unsigned int& baseID, unsigned int* co
 // Retail: 0x06d5ed10
 SERVER_API unsigned int __cdecl GetLocationNickname(char* outBuffer, unsigned int maxLen, const unsigned int& roomID)
 {
-    RoomData const* room = BaseDataListGet()->GetRoomData(roomID);
+    const RoomData* room = BaseDataListGet()->GetRoomData(roomID);
     unsigned int needed = (unsigned int)room->Nickname.size() + 1;
     if (needed > maxLen)
         return needed;
@@ -594,7 +594,7 @@ SERVER_API unsigned int __cdecl GetLocationNickname(char* outBuffer, unsigned in
 SERVER_API int __cdecl GetBases(const unsigned int& systemID, unsigned int* const outBases, unsigned int maxCount, unsigned int& outCount)
 {
     unsigned int count = 0;
-    Universe::IBase const* base = Universe::GetFirstBase();
+    const Universe::IBase* base = Universe::GetFirstBase();
     while (base != nullptr)
     {
         if (base->SystemID == systemID && count < maxCount)
@@ -611,7 +611,7 @@ SERVER_API int __cdecl GetBases(const unsigned int& systemID, unsigned int* cons
 SERVER_API int __cdecl GetSystem(unsigned int& outSystemID, const unsigned int& baseID)
 {
     outSystemID = 0;
-    Universe::IBase const* base = Universe::GetBase(baseID);
+    const Universe::IBase* base = Universe::GetBase(baseID);
     if (base)
     {
         outSystemID = base->SystemID;
@@ -716,7 +716,7 @@ SERVER_API int __cdecl Save(unsigned int playerID, unsigned int saveType)
 SERVER_API int __cdecl GetNavMapScale(unsigned int systemID, float& outScale)
 {
     outScale = 0.0f;
-    Universe::ISystem const* sys = Universe::GetSystem(systemID);
+    const Universe::ISystem* sys = Universe::GetSystem(systemID);
     if (sys == nullptr)
         return -1;
     outScale = sys->NavMapScale;

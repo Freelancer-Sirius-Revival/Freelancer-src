@@ -25,7 +25,7 @@ class CContentShipBase;
 class CRmConversationBase;
 
 // The text is cut to 63 characters; it must fit into 63 before that, there is no bound.
-void FormatTString64(FixedString<0x40>* out, char const* format, ...);
+void FormatTString64(FixedString<0x40>* out, const char* format, ...);
 
 // The results of PickVoiceLine and the two prefix functions.
 enum GcsNameResult
@@ -38,11 +38,11 @@ enum GcsNameResult
 
 // Picks a recording "<name>_NN<suffix>" of the voice; low numbers are more likely. *out is
 // empty when the voice or its recordings are missing.
-int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voiceID,
+int __cdecl PickVoiceLine(const char* name, const char* suffix, unsigned int voiceID,
                           FixedString<0x40>* out);
 
 // The recording PickVoiceLine picks, or an empty name.
-FixedString<0x40> __cdecl MakeVoiceLineName(char const* name, char const* suffix,
+FixedString<0x40> __cdecl MakeVoiceLineName(const char* name, const char* suffix,
                                         unsigned int voiceID);
 
 // The voice prefix of a base (msg_id_prefix). *out stays as it is for an unknown base.
@@ -62,22 +62,22 @@ enum GcsObjectReference
 // designation, its number, or a second number spoken after a dash. Empty when the ship has
 // none.
 FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CContentSpaceObj* object,
-                                              char const* suffix);
+                                              const char* suffix);
 // The voice name of the base a solar docks to, or of the system behind a jump gate or hole.
 // Empty for any other object.
 FixedString<0x40> __cdecl MakeObjectLocationName(unsigned int spaceObjID);
 bool __cdecl HasFormationWingmen(CContentSpaceObj* ship);
 // One voice line per decimal digit, the first digit first. The suffix belongs to the last
 // digit. A negative number gives nothing.
-void __cdecl MakeNumberNames(int number, char const* suffix, std::vector<FixedString<0x40>>* out);
+void __cdecl MakeNumberNames(int number, const char* suffix, std::vector<FixedString<0x40>>* out);
 // The voice line of a flee reason.
 FixedString<0x40> __cdecl MakeFleeReasonName(pub::AI::CContentCallback::FleeReason reason,
                                              unsigned int voiceID);
 // True for the formation leaders that give orders in combat, one in five by the id. The wingmen of
 // such a leader say nothing on their own.
-bool __cdecl GivesFormationOrders(CContentSpaceObj const* leader);
+bool __cdecl GivesFormationOrders(const CContentSpaceObj* leader);
 // "To dock", "to moor" or "to land", by the terminal type. Empty for any other type.
-FixedString<0x40> __cdecl MakeDockApproachName(TerminalType dockType, char const* suffix);
+FixedString<0x40> __cdecl MakeDockApproachName(TerminalType dockType, const char* suffix);
 
 // The voice roles a line can need; "supports_roles" of voice_properties.ini.
 enum VoiceRole : unsigned int
@@ -127,7 +127,7 @@ public:
     // client.
     virtual void Play();
     // True when the message reports the end of this line.
-    virtual bool IsDone(pub::Controller::CommCompleteMessage const* done) const;
+    virtual bool IsDone(const pub::Controller::CommCompleteMessage* done) const;
     // The seconds of all texts; 5 when one of them is unknown.
     virtual float GetDuration() const;
 
@@ -161,22 +161,22 @@ protected:
     }
     // PushText takes the full name of a recording, PushVoiceLine picks one. The suffix "-" ends
     // the phrase, "+" leaves it open.
-    void PushText(char const* name);
-    void PushText(FixedString<0x40> const& name);
-    void PushVoiceLine(char const* name, char const* suffix);
+    void PushText(const char* name);
+    void PushText(const FixedString<0x40>& name);
+    void PushVoiceLine(const char* name, const char* suffix);
     // Adds "_p" (plural) to the name for a ship with wingmen, else "_s".
-    void PushFormationVoiceLine(CContentSpaceObj* ship, char const* name, char const* suffix);
+    void PushFormationVoiceLine(CContentSpaceObj* ship, const char* name, const char* suffix);
     // The ship as "Liberty Alpha 1-1".
     void PushShipName(CContentSpaceObj* ship);
     // The ship as "Liberty Alpha 1".
-    void PushShortShipName(CContentSpaceObj* ship, char const* suffix);
+    void PushShortShipName(CContentSpaceObj* ship, const char* suffix);
     // The ship as "Alpha 1-1".
     void PushCallSign(CContentSpaceObj* ship);
     // The ship's model and its business.
     void PushShipType(CContentShipBase* ship);
-    void PushNumber(int number, char const* suffix);
+    void PushNumber(int number, const char* suffix);
     // A line with one text.
-    void BuildSingleVoiceLine(unsigned int roles, char const* name);
+    void BuildSingleVoiceLine(unsigned int roles, const char* name);
 };
 
 // A line that can be copied. The random mission lines derive from it.
@@ -201,7 +201,7 @@ public:
     // a ship.
     void Play() override;
     // The line ends for all when it ends for one player.
-    bool IsDone(pub::Controller::CommCompleteMessage const* done) const override;
+    bool IsDone(const pub::Controller::CommCompleteMessage* done) const override;
     CGcsCloneableLine* Clone() override;
 
     void ClearPlayerIDs() { m_PlayerIDs.clear(); }
@@ -223,13 +223,13 @@ public:
     virtual bool IsValid() const = 0;
     // The line that has ended is deleted and the next one plays. The conversation is finished
     // when that one cannot play. False when the message belongs to no line.
-    virtual bool OnMessage(pub::Controller::CommCompleteMessage const* done);
+    virtual bool OnMessage(const pub::Controller::CommCompleteMessage* done);
     virtual bool IsFinished() const;
 
     // Takes ownership.
     void AppendLine(CGcsLine* line) { m_Lines.emplace_back(line); }
 
-    std::vector<std::unique_ptr<CGcsLine>> const& GetLines() const { return m_Lines; }
+    const std::vector<std::unique_ptr<CGcsLine>>& GetLines() const { return m_Lines; }
 
 protected:
     std::vector<std::unique_ptr<CGcsLine>> m_Lines;
@@ -417,17 +417,17 @@ public:
 
     // A line has ended: plays the next line of its conversation and deletes a finished
     // conversation.
-    void OnMessage(pub::Controller::CommCompleteMessage const* done);
+    void OnMessage(const pub::Controller::CommCompleteMessage* done);
     // Sends the reports that are due. Does nothing in single player.
     void Update(float deltaTime);
     // The seconds of the first line for GCS_EVENT_KILLED, 1 for any other event, 0 when no
     // conversation starts.
-    float QueueConversation(CGcsEvent const* event);
+    float QueueConversation(const CGcsEvent* event);
     // Starts a copy of the conversation. False when it cannot take place.
     bool Add(CRmConversationBase* conversation);
 
     // Update reports the end of the line after entry.Delay seconds. Used in multiplayer.
-    void AppendDelayedMessage(GcsDelayedMessage const& entry) { m_DelayedMessages.push_back(entry); }
+    void AppendDelayedMessage(const GcsDelayedMessage& entry) { m_DelayedMessages.push_back(entry); }
 
 private:
     bool m_Enabled = true;
@@ -450,7 +450,7 @@ class CGcsHandler
 {
 public:
     virtual ~CGcsHandler() = default;
-    virtual void HandleMessage(pub::Controller::Message messageID, void const* parms) = 0;
+    virtual void HandleMessage(pub::Controller::Message messageID, const void* parms) = 0;
     virtual GcsHandlerType GetType() const = 0;
 };
 
@@ -461,7 +461,7 @@ class CGcsDockHailHandler : public CGcsHandler
 public:
     CGcsDockHailHandler() = default;
     ~CGcsDockHailHandler() override;
-    void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
+    void HandleMessage(pub::Controller::Message messageID, const void* parms) override;
     GcsHandlerType GetType() const override;
 
     // The ship is not hailed for delay seconds, by the phantom or, when that is null, by any
@@ -487,7 +487,7 @@ class CGcsCombatHandler : public CGcsHandler
 {
 public:
     // Sets the fuse time of a DeathFuseLitMessage to the length of the dying ship's line.
-    void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
+    void HandleMessage(pub::Controller::Message messageID, const void* parms) override;
     GcsHandlerType GetType() const override;
 };
 
@@ -499,7 +499,7 @@ class CGcsFidgetHandler : public CGcsHandler
 {
 public:
     // On each heartbeat, by chance, for each player.
-    void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
+    void HandleMessage(pub::Controller::Message messageID, const void* parms) override;
     GcsHandlerType GetType() const override;
 };
 
@@ -513,7 +513,7 @@ public:
     CGcsHandlerSet() = default;
     ~CGcsHandlerSet();
     // A player's hail is answered here; every handler gets the other messages.
-    virtual void HandleMessage(pub::Controller::Message messageID, void const* parms);
+    virtual void HandleMessage(pub::Controller::Message messageID, const void* parms);
 
     // Adds each handler once.
     void AddHandler(GcsHandlerType type);

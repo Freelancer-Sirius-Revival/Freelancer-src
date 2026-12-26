@@ -70,7 +70,7 @@ bool CSrvSolar::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x06d02cb0
-bool CSrvSolar::Find(unsigned int const& id)
+bool CSrvSolar::Find(const unsigned int& id)
 {
     // Solars cannot be found by id.
     (void)id;
@@ -97,7 +97,7 @@ bool CSrvSolar::Destroy(DestroyType kind, unsigned int objID)
 
 // The root of an indestructible solar takes no damage.
 // Retail: 0x06d02d40
-void CSrvSolar::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
+void CSrvSolar::DamageSubObj(const SubObjDamage& hit, DamageList& damage)
 {
     if (!Csolar()->IsDestructible() && hit.SubObjID == SUBOBJ_ID_ROOT)
         return;
@@ -105,7 +105,7 @@ void CSrvSolar::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 }
 
 // Tells the controllers and the behavior about a hit without damage.
-void CSrvSolar::ReportHitWithoutDamage(DamageList const& damage)
+void CSrvSolar::ReportHitWithoutDamage(const DamageList& damage)
 {
     ObjectDamagedMessage event = {};
     event.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
@@ -130,7 +130,7 @@ void CSrvSolar::ReportHitWithoutDamage(DamageList const& damage)
 
 // A hit on the root of an indestructible solar only drains power.
 // Retail: 0x06d02d90
-void CSrvSolar::MunitionHit(MunitionImpact const& hit, DamageList& damage)
+void CSrvSolar::MunitionHit(const MunitionImpact& hit, DamageList& damage)
 {
     if (Csolar()->IsDestructible() || hit.SubObjID != SUBOBJ_ID_ROOT)
     {
@@ -143,7 +143,7 @@ void CSrvSolar::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 }
 
 // Retail: 0x06d02f20
-void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& out)
+void CSrvSolar::ExplosionHitHull(const ExplosionDamageEvent& blast, DamageList& out)
 {
     if (Csolar()->IsDestructible())
     {
@@ -160,13 +160,13 @@ void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
 void CSrvSolar::ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& outPos, Matrix& outOrient)
 {
     (void)arriving;
-    unsigned int const typeBits = GetTypeBits();
+    const unsigned int typeBits = GetTypeBits();
 
     if ((typeBits & OBJ_JUMP_GATE) != 0 || (typeBits & OBJ_JUMP_HOLE) != 0)
     {
-        Transform const xform = GetTransform();
-        int const random = rand();
-        double const angle = (double)((float)random * RAND_SCALE_FLOAT)
+        const Transform xform = GetTransform();
+        const int random = rand();
+        const double angle = (double)((float)random * RAND_SCALE_FLOAT)
                            * (double)TWO_PI_FLOAT;
         Vector local = {(float)(cos(angle) * s_ArrivalRingRadius),
                         (float)(sin(angle) * s_ArrivalRingRadius), -s_ArrivalDistanceBehind};
@@ -179,13 +179,13 @@ void CSrvSolar::ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& ou
     {
         outPos = GetPosition();
         outOrient = GetTransform().rotation;
-        double const pi = PI_FLOAT;
-        double const c = cos(pi);
-        double const s = sin(pi);
+        const double pi = PI_FLOAT;
+        const double c = cos(pi);
+        const double s = sin(pi);
         for (int column = 0; column < 3; ++column)
         {
-            double const row0 = outOrient.e[0][column];
-            double const row2 = outOrient.e[2][column];
+            const double row0 = outOrient.e[0][column];
+            const double row2 = outOrient.e[2][column];
             outOrient.e[0][column] = (float)(row0 * c + s * row2);
             outOrient.e[2][column] = (float)(c * row2 - row0 * s);
         }

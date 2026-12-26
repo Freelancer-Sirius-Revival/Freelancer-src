@@ -34,7 +34,7 @@ namespace
     }
 } // namespace
 
-std::list<CGameLight*> const& GetGameLights()
+const std::list<CGameLight*>& GetGameLights()
 {
     return s_GameLights;
 }
@@ -59,13 +59,13 @@ void CGameLight::Disable()
         return;
     CEngineLight::Disable();
     s_GameLights.erase(m_ListPlace);
-    int const remaining = --m_RefCount;
+    const int remaining = --m_RefCount;
     if (remaining <= 0)
         delete this;
 }
 
 // Retail: 0x005377a0
-void CGameLight::SetFreeMotionOffset(float const* offset)
+void CGameLight::SetFreeMotionOffset(const float* offset)
 {
     m_VelocityX = offset[0];
     m_VelocityY = offset[1];
@@ -73,12 +73,12 @@ void CGameLight::SetFreeMotionOffset(float const* offset)
 }
 
 // Retail: 0x005377c0
-void CGameLight::AttachLocalXform(int engineIndex, Transform const* localXform)
+void CGameLight::AttachLocalXform(int engineIndex, const Transform* localXform)
 {
     m_EngineIndex = engineIndex;
     m_LocalXform = *localXform;
 
-    Transform const* const instance =
+    const Transform* const instance =
         DALib::g_Engine->GetInstanceTransform(engineIndex);
 
 
@@ -121,7 +121,7 @@ CGameLight::CGameLight() : CEngineLight(LIGHT_NONE)
 }
 
 // Retail: 0x00537af0
-CGameLight* CGameLight::CreatePoint(Vector const* pos3, unsigned char const rgb[3], float range)
+CGameLight* CGameLight::CreatePoint(const Vector* pos3, const unsigned char rgb[3], float range)
 {
     CGameLight* const light = new CGameLight;
     if (light == nullptr)
@@ -152,7 +152,7 @@ Light::CAnimationArch::~CAnimationArch()
 }
 
 // Retail: 0x00538b20
-void LightAnimationLoad(char const* path)
+void LightAnimationLoad(const char* path)
 {
     INIReader reader;
     if (!reader.Open(path, false) || !reader.ReadHeader())
@@ -169,7 +169,7 @@ void LightAnimationLoad(char const* path)
         {
             if (reader.IsValue("name"))
             {
-                char const* const value = reader.GetValueString();
+                const char* const value = reader.GetValueString();
                 if (value == nullptr)
                     anim->Name[0] = '\0';
                 else
@@ -217,9 +217,9 @@ void LightAnimationFreeAll()
 }
 
 // Retail: 0x00538e80
-Light::CAnimationArch* GameLightFindAnimByName(char const* name)
+Light::CAnimationArch* GameLightFindAnimByName(const char* name)
 {
-    for (MetaNode<Light::CAnimationArch> const* node = s_LightAnimations.GetHead(); node != nullptr;
+    for (const MetaNode<Light::CAnimationArch>* node = s_LightAnimations.GetHead(); node != nullptr;
          node = node->Next)
     {
         if (_stricmp(node->Data->Name, name) == 0)
@@ -247,7 +247,7 @@ void GameLightAnimSlot::BindAnimKeys(Light::CAnimationArch* anim, float newRange
     KeyCount = (int)Def->Count();
 
     int index = 0;
-    for (MetaNode<Light::AnimFrame> const* node = Def->GetHead(); node != nullptr;
+    for (const MetaNode<Light::AnimFrame>* node = Def->GetHead(); node != nullptr;
          node = node->Next)
     {
         this->Keys[index] = *node->Data;
@@ -260,8 +260,8 @@ void GameLightAnimSlot::BindAnimKeys(Light::CAnimationArch* anim, float newRange
     this->RangeScale = newRangeScale;
     CurrentIndex = 0;
 
-    int const count = KeyCount;
-    Light::AnimFrame const* const animKeys = this->Keys;
+    const int count = KeyCount;
+    const Light::AnimFrame* const animKeys = this->Keys;
     if (animKeys[count - 1].Time <= startTime)
     {
         CurrentIndex = ANIM_PAST_END;
@@ -283,7 +283,7 @@ bool CGameLight::AttachAnim(Light::CAnimationArch* anim, float intensityScale, f
         return false;
     this->m_Anim.BindAnimKeys(anim, GetD3d().Range, intensityScale, timeScale,
                             startTime);
-    bool const bound = this->m_Anim.Keys != nullptr;
+    const bool bound = this->m_Anim.Keys != nullptr;
     if (bound)
         ++m_RefCount;
     return bound;
@@ -293,14 +293,14 @@ bool CGameLight::AttachAnim(Light::CAnimationArch* anim, float intensityScale, f
 // Retail: 0x005386d0
 void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
 {
-    Light::AnimFrame const* const animKeys = this->Keys;
+    const Light::AnimFrame* const animKeys = this->Keys;
     if (animKeys == nullptr)
         return;
     if (CurrentIndex < 0)
         return;
 
-    int const count = KeyCount;
-    Light::AnimFrame const* const last = &animKeys[count - 1];
+    const int count = KeyCount;
+    const Light::AnimFrame* const last = &animKeys[count - 1];
     this->Elapsed += dt;
 
     if (this->Elapsed < last->Time)
@@ -316,22 +316,22 @@ void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
         CurrentIndex = ANIM_PAST_END;
     }
 
-    int const current = CurrentIndex;
+    const int current = CurrentIndex;
     if (current != ANIM_PAST_END)
     {
-        Light::AnimFrame const& from = animKeys[current];
-        Light::AnimFrame const& to = animKeys[current + 1];
-        float const blend = (this->Elapsed - from.Time) / (to.Time - from.Time);
+        const Light::AnimFrame& from = animKeys[current];
+        const Light::AnimFrame& to = animKeys[current + 1];
+        const float blend = (this->Elapsed - from.Time) / (to.Time - from.Time);
 
         unsigned char rgb[3];
         for (int channel = 0; channel < 3; ++channel)
         {
-            int const delta = to.Color[channel] - from.Color[channel];
+            const int delta = to.Color[channel] - from.Color[channel];
             rgb[channel] = (unsigned char)(int)(from.Color[channel] + delta * blend);
         }
         light->SetColorBytes(rgb);
 
-        float const intensity = from.Intensity + (to.Intensity - from.Intensity) * blend;
+        const float intensity = from.Intensity + (to.Intensity - from.Intensity) * blend;
         light->SetRadius(intensity * RangeScale);
         return;
     }
@@ -362,7 +362,7 @@ void CGameLight::Tick(float dt)
     }
     else
     {
-        Transform const* const instance = DALib::g_Engine->GetInstanceTransform(
+        const Transform* const instance = DALib::g_Engine->GetInstanceTransform(
             m_EngineIndex);
         Transform world = MultiplyTransforms(*instance, m_LocalXform);
         SetTransform(&world.rotation, &world.translation);
@@ -404,7 +404,7 @@ void CGameLight::DetachInstance(long instance)
 {
     ForEachGameLight([instance](CGameLight* light)
     {
-        long const attached = (long)light->m_EngineIndex;
+        const long attached = (long)light->m_EngineIndex;
         if (attached == INVALID_INSTANCE_INDEX || (attached != instance && !IsDescendant(instance, attached)))
             return;
         light->m_EngineIndex = NO_ENGINE_INSTANCE;
@@ -431,7 +431,7 @@ void CGameLight::AddRef()
 // Retail: 0x00537ad0
 int CGameLight::Release()
 {
-    int const next = m_RefCount - 1;
+    const int next = m_RefCount - 1;
     m_RefCount = next;
     if (next <= 0)
     {
@@ -453,7 +453,7 @@ void CGameLight::AnimDetach()
     }
 
     Disable();
-    int const remaining = --m_RefCount;
+    const int remaining = --m_RefCount;
     if (remaining <= 0)
         delete this;
 }
@@ -463,8 +463,8 @@ void CGameLight::Load(INIReader* reader)
 {
     while (reader->ReadValue())
     {
-        char const* const value = reader->GetValueString();
-        char const* const name = reader->GetNamePtr();
+        const char* const value = reader->GetValueString();
+        const char* const name = reader->GetNamePtr();
         this->ReadValue(name, value);
     }
     Enable();

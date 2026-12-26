@@ -23,21 +23,21 @@ struct CObject;
 
 struct COMMON_API OptionSpec  // retail: option_spec
 {
-    char const* Name;
+    const char* Name;
     unsigned long Value;
 };
 
 // Cuts string at the first separator. Returns 0xffffffff when no option matches.
 // retail: select_option_from_string
-COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec const* const options, int count);
+COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, const OptionSpec* const options, int count);
 
 // The copy is allocated with malloc. The old text of *dest is not freed.
-COMMON_API char const* __cdecl MallocStrcpy(char** dest, char const* src);  // retail: malloc_strcpy
+COMMON_API const char* __cdecl MallocStrcpy(char** dest, const char* src);  // retail: malloc_strcpy
 
 COMMON_API void __cdecl MallocStrfree(char** str);  // retail: malloc_strfree
 
 // retail: malloc_wstrcpy
-COMMON_API wchar_t const* __cdecl MallocWstrcpy(wchar_t** dest, wchar_t const* src);
+COMMON_API const wchar_t* __cdecl MallocWstrcpy(wchar_t** dest, const wchar_t* src);
 
 COMMON_API void __cdecl MallocWstrfree(wchar_t** str);  // retail: malloc_wstrfree
 
@@ -58,19 +58,19 @@ COMMON_API unsigned long __cdecl SafeWaitForSingleObject(HANDLE handle, unsigned
 
 // Text of hexadecimal digits only is read as UTF-16, four digits per character. Any other text is
 // converted from the ANSI code page.
-COMMON_API void __cdecl HexToWide(char const* src, wchar_t* dst);
+COMMON_API void __cdecl HexToWide(const char* src, wchar_t* dst);
 
 // Four hexadecimal digits per character.
-COMMON_API void __cdecl WideToHex(wchar_t const* src, char* dst);
+COMMON_API void __cdecl WideToHex(const wchar_t* src, char* dst);
 
 // Short date and time of day, in a buffer that the next call overwrites.
 struct _FILETIME;
 // retail: filetime_to_wstring
-COMMON_API wchar_t const* __cdecl FiletimeToWstring(_FILETIME const& time);
+COMMON_API const wchar_t* __cdecl FiletimeToWstring(const _FILETIME& time);
 
 // Reads "{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}". Returns null for the GUID of zeros.
 struct _GUID;
-COMMON_API _GUID* __cdecl ParseGUID(char const* text, _GUID* out);
+COMMON_API _GUID* __cdecl ParseGUID(const char* text, _GUID* out);
 
 #ifdef COMMON_EXPORTS
 // True at start. Other modules use SinglePlayer() and SetMultiPlayer().
@@ -83,14 +83,14 @@ COMMON_API extern IDString g_FireFailedSound;  // retail: FIRE_FAILED_SOUND
 COMMON_API extern IDString g_SndCargoJettisoned;  // retail: SND_CARGO_JETTISONED
 COMMON_API extern IDString g_SpaceflightLocationID;  // retail: SpaceflightLocationID
 
-COMMON_API extern unsigned short const SUBOBJ_ID_NONE;
-COMMON_API extern unsigned short const SUBOBJ_ID_ROOT;
-COMMON_API extern unsigned short const SUBOBJ_ID_POWER;
+COMMON_API extern const unsigned short SUBOBJ_ID_NONE;
+COMMON_API extern const unsigned short SUBOBJ_ID_ROOT;
+COMMON_API extern const unsigned short SUBOBJ_ID_POWER;
 
 // Message types of the state machines. They are drawn at static initialisation, SMM_CHANGE_STATE
 // first.
-COMMON_API extern unsigned const SMM_TIMEOUT;
-COMMON_API extern unsigned const SMM_CHANGE_STATE;
+COMMON_API extern const unsigned SMM_TIMEOUT;
+COMMON_API extern const unsigned SMM_CHANGE_STATE;
 
 COMMON_API Vector __cdecl RandomVector(float radius);
 COMMON_API Vector __cdecl RandomOnUnitSphere();  // retail: random_on_unit_sphere
@@ -104,23 +104,23 @@ COMMON_API Vector __cdecl RandomInsideEllipsoid(float a, float b, float c);
 // retail: random_inside_ring
 COMMON_API Vector __cdecl RandomInsideRing(float outer, float inner, float halfHeight); // around y
 // retail: random_sphere_constrained
-COMMON_API Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle);
+COMMON_API Vector __cdecl RandomSphereConstrained(const Vector& dir, float angle);
 // retail: random_sphere_constrained_2
-COMMON_API Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, float maxAngle);
+COMMON_API Vector __cdecl RandomSphereConstrainedRange(const Vector& dir, float minAngle, float maxAngle);
 
 // size is the size of dest in bytes, also for SafeWcscpy.
-COMMON_API char* __cdecl SafeStrcpy(char* dest, int size, char const* src);  // retail: safe_strcpy
-COMMON_API char* __cdecl SafeStrcat(char* dest, int size, char const* src);  // retail: safe_strcat
+COMMON_API char* __cdecl SafeStrcpy(char* dest, int size, const char* src);  // retail: safe_strcpy
+COMMON_API char* __cdecl SafeStrcat(char* dest, int size, const char* src);  // retail: safe_strcat
 // retail: safe_wcscpy
-COMMON_API wchar_t* __cdecl SafeWcscpy(wchar_t* dest, int size, wchar_t const* src);
+COMMON_API wchar_t* __cdecl SafeWcscpy(wchar_t* dest, int size, const wchar_t* src);
 
 // Case-sensitive. Two null pointers are equal.
-COMMON_API bool __cdecl Strequal(char const* a, char const* b);  // retail: strequal
+COMMON_API bool __cdecl Strequal(const char* a, const char* b);  // retail: strequal
 
 // Creates the folders above it too.
-COMMON_API void __cdecl BuildDirectory(char const* path);
+COMMON_API void __cdecl BuildDirectory(const char* path);
 
-COMMON_API void __cdecl DebugPrint(char const* format, ...);
+COMMON_API void __cdecl DebugPrint(const char* format, ...);
 
 struct IFileSystem;
 
@@ -133,10 +133,10 @@ COMMON_API void __cdecl SetIsMPServer(bool isMPServer);
 // DataConfig::Shutdown frees the game data.
 COMMON_API void __cdecl CleanUpDatabases();
 
-COMMON_API void __cdecl GetFileSysPath(char* dest, char const* relOrAbs, IFileSystem* filesys);
+COMMON_API void __cdecl GetFileSysPath(char* dest, const char* relOrAbs, IFileSystem* filesys);
 
 // In a static buffer.
-COMMON_API char const* __cdecl GetFullFilename(char const* relOrAbs);
+COMMON_API const char* __cdecl GetFullFilename(const char* relOrAbs);
 
 // Creates the folder and writes its path to dest:
 // - GetUserLocalDataPath: Freelancer in the local application data
@@ -150,8 +150,8 @@ COMMON_API bool __cdecl GetScreenShotPath(char* const dest);
 constexpr int ACCESS_EXISTS = 0;
 
 // retail: DAEngine_create_filesystem
-COMMON_API void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem** out,
-                                        char const* implementation);
+COMMON_API void __cdecl DAEngineCreateFilesystem(const char* path, IFileSystem** out,
+                                        const char* implementation);
 // retail: DAEngine_release_filesystem
 COMMON_API void __cdecl DAEngineReleaseFilesystem(IFileSystem** filesys);
 
@@ -159,11 +159,11 @@ COMMON_API float __cdecl GetSphereIntersectVol(float dist, float radiusA, float 
 // In front of the near plane the outputs are set, in pixels and with the depth in the camera's
 // space, also when the sphere is outside the viewport.
 // retail: get_projected_bounding_sphere
-COMMON_API long __cdecl GetProjectedBoundingSphere(ICamera const* camera, Vector const& center, float radius,
+COMMON_API long __cdecl GetProjectedBoundingSphere(const ICamera* camera, const Vector& center, float radius,
                                                   float& outScreenX, float& outScreenY,
                                                   float& outRadius, float& outDepth);
 struct ViewRect;
 // retail: get_projected_bounding_box
-COMMON_API long __cdecl GetProjectedBoundingBox(ICamera const* camera, Vector const& center, float radius, ViewRect* rect, float& outZ);
+COMMON_API long __cdecl GetProjectedBoundingBox(const ICamera* camera, const Vector& center, float radius, ViewRect* rect, float& outZ);
 COMMON_API void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outParentPush, Vector& outChildPush,
                                                  Vector& outPoint);

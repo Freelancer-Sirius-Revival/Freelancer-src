@@ -168,7 +168,7 @@ public:
     // A process has one streamer; a second one is refused with GR_GENERIC.
     Genresult InitializeFromDescriptor(const AggregatedComponentDesc* desc);
 
-    int DACOM_API InitializeDevice(StreamerInitDesc const* desc) override;
+    int DACOM_API InitializeDevice(const StreamerInitDesc* desc) override;
     void* DACOM_API CreateStream(const char* path, IDAComponent* fileSystem,
                                  unsigned long flags) override;
     Genresult DACOM_API DestroyStream(void* handle) override;

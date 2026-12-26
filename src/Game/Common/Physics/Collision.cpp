@@ -62,8 +62,8 @@ float __cdecl Collision::GetImpactDamageFromType(unsigned typeID)
 // The damage of the type, times the speed as a part of max_impact_speed, times the cosine between
 // the speed and the normal. relVel is the velocity.
 // Retail: 0x06302ba0
-float __cdecl Collision::CalcCollisionDamage(unsigned typeID, Vector const& normal,
-                                              Vector const& relVel)
+float __cdecl Collision::CalcCollisionDamage(unsigned typeID, const Vector& normal,
+                                              const Vector& relVel)
 {
     const double relVelX = (double)relVel.x;
     const double relVelY = (double)relVel.y;

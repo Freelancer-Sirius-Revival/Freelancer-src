@@ -47,7 +47,7 @@ BEGIN_MESSAGE_MAP(CChatAccountDlg, CDialog)
 END_MESSAGE_MAP()
 
 // Retail: 0x004141e0
-CChatAccountDlg* CChatAccountDlg::FindByName(CaseInsensitiveWString const& name)
+CChatAccountDlg* CChatAccountDlg::FindByName(const CaseInsensitiveWString& name)
 {
     std::map<CaseInsensitiveWString, CChatAccountDlg*>::iterator it =
         s_ChatAccountDialogs.find(name);
@@ -107,7 +107,7 @@ void CChatAccountDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
     ChatInputMessage message;
     if (TakeChatInput(m_InputEdit, ChatStyle::PLAYER, message))
     {
-        CAccount const* account = g_Players.FindAccountFromName(m_AccountName);
+        const CAccount* account = g_Players.FindAccountFromName(m_AccountName);
         const ChatID target = account != nullptr ? ChatIDForPlayer(account->ClientID) : CHAT_ID_CONSOLE;
         g_Server.SubmitChat(CHAT_ID_CONSOLE, message.Size, message.Data, target, NO_CHAT_SYSTEM_ID);
     }
@@ -120,7 +120,7 @@ void CChatAccountDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 void __cdecl CChatAccountDlg::OnPrivateChat(wchar_t* text, int clientID)
 {
     LockServer();
-    CAccount const* account = g_Players.FindAccountFromClientID((unsigned int)clientID);
+    const CAccount* account = g_Players.FindAccountFromClientID((unsigned int)clientID);
     if (account != nullptr)
     {
         std::map<CaseInsensitiveWString, CChatAccountDlg*>::iterator it =

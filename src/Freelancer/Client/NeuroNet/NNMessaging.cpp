@@ -39,8 +39,8 @@ namespace
             }
         }
 
-        NNVoiceMessage(NNVoiceMessage const&) = delete;
-        NNVoiceMessage& operator=(NNVoiceMessage const&) = delete;
+        NNVoiceMessage(const NNVoiceMessage&) = delete;
+        NNVoiceMessage& operator=(const NNVoiceMessage&) = delete;
 
         void Play();
     };
@@ -51,7 +51,7 @@ namespace
     CVoiceProfile* s_NNVoiceProfile = nullptr;
 
     // Further lines are dropped with a warning.
-    int const NN_VOICE_QUEUE_CAPACITY = 4;
+    const int NN_VOICE_QUEUE_CAPACITY = 4;
 
     // Retail: 0x00489a80
     void NNVoiceMessage::Play()
@@ -95,7 +95,7 @@ namespace
     // Retail: 0x00489b50
     void NNVoiceQueuePush(unsigned msgID, bool keyBit2)
     {
-        int const countBefore = (int)s_NNVoiceQueue.size();
+        const int countBefore = (int)s_NNVoiceQueue.size();
         if (countBefore >= NN_VOICE_QUEUE_CAPACITY)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
@@ -103,7 +103,7 @@ namespace
                   "NN Message inbox overflow!");
             return;
         }
-        for (NNVoiceMessage const& message : s_NNVoiceQueue)
+        for (const NNVoiceMessage& message : s_NNVoiceQueue)
         {
             if (message.MsgID == msgID)
             {
@@ -152,7 +152,7 @@ void NNVoiceEnqueue(unsigned msgID, bool keyBit2)
 }
 
 // Retail: 0x00489ea0
-void NNVoiceEnqueueByName(char const* name)
+void NNVoiceEnqueueByName(const char* name)
 {
     NNVoiceQueuePush(CreateID(name), false);
 }

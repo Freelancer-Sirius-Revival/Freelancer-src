@@ -20,16 +20,16 @@ public:
     void Notify(Event code, void* param) override;
 
     void Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned const& id) override;
+    bool Find(const unsigned& id) override;
     void PostCreateInit() override;
     void Update(float dt) override;
     float GetPhysicalRadiusAndCenter(Vector& center) override;
-    LodResult SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform, void* extra) override;
-    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                               CClientGameobj const* other, void const* otherSubObjID) override;
-    void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                       CClientGameobj const* munition) override;
-    void Explode(Vector const* pos) override;
+    LodResult SubmitDraw(CSpaceCamera* camera, LodResult cached, const Transform* xform, void* extra) override;
+    void OnSurfaceCollisionHit(const ClientCollisionRecord* contact, const void* subObjID,
+                               const CClientGameobj* other, const void* otherSubObjID) override;
+    void OnMunitionHit(const ClientCollisionRecord* contact, const void* subObjID,
+                       const CClientGameobj* munition) override;
+    void Explode(const Vector* pos) override;
 
     // Reads the client keys of an [Object] section: ring, voice, jump_effect and star.
     void ReadINI(INIReader& reader);

@@ -79,8 +79,8 @@ namespace
     // At most the number of texture streams in RpVertexSrcDesc.
     unsigned int SourceTexSetCount(unsigned int srcFvf)
     {
-        unsigned int const streams = sizeof(RpVertexSrcDesc::Tex) / sizeof(RpVertexStream);
-        unsigned int const count = (srcFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
+        const unsigned int streams = sizeof(RpVertexSrcDesc::Tex) / sizeof(RpVertexStream);
+        const unsigned int count = (srcFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
         return count < streams ? count : streams;
     }
 

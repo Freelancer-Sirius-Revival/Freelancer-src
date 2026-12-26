@@ -90,7 +90,7 @@ struct IFileSystem : IComponentFactory
     virtual int DACOM_API OpenNode(const char* name) = 0;
     virtual int DACOM_API GetPathAttributes(const char* path) = 0;
     virtual int DACOM_API GetFileSystemError() const = 0;
-    virtual int DACOM_API OpenByDesc(FileSystemDesc const* desc) = 0;
+    virtual int DACOM_API OpenByDesc(const FileSystemDesc* desc) = 0;
     virtual int DACOM_API GetFilePosition(unsigned long handle, unsigned long* highOut) = 0;
     virtual void DACOM_API GetFileSysPath(char* out, unsigned long maxChars) = 0;
     virtual int DACOM_API GetAccessFlags() const = 0;

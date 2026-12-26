@@ -48,7 +48,7 @@ struct QueuedNotification
     float Timer;                  // in seconds
 };
 
-int const BEHAVIOR_REGISTRY_SIZE = STATE_GRAPH_BEHAVIORS;
+const int BEHAVIOR_REGISTRY_SIZE = STATE_GRAPH_BEHAVIORS;
 
 // A candidate for the next behavior.
 struct BehaviorScore
@@ -153,16 +153,16 @@ public:
     COMMON_API EvaluateResult ExternalPlayerEvaluate(int behaviorIndex);
     COMMON_API bool GetCameraLevelStatus() const;  // retail: get_camera_level_status
     COMMON_API float GetClosestTrailingShip() const;  // retail: get_closest_trailing_ship
-    COMMON_API IDirectiveInfo const* GetCurrentDirective() const;  // retail: get_current_directive
-    COMMON_API IObjRW const* GetDebuggerTarget() const;  // retail: get_debugger_target
+    COMMON_API const IDirectiveInfo* GetCurrentDirective() const;  // retail: get_current_directive
+    COMMON_API const IObjRW* GetDebuggerTarget() const;  // retail: get_debugger_target
     // retail: get_docking_port
-    COMMON_API bool GetDockingPort(IObjRW const*& outPort, int& outIndex);
+    COMMON_API bool GetDockingPort(const IObjRW*& outPort, int& outIndex);
     COMMON_API unsigned GetParentID() const;  // retail: get_parent_id
     // retail: get_personality
     COMMON_API void GetPersonality(pub::AI::Personality& outPersonality);
     COMMON_API pub::AI::ScanResponse GetScanResponse() const;  // retail: get_scan_response
     COMMON_API const Vector GetShipUpDirection() const;  // retail: get_ship_up_direction
-    COMMON_API IStateGraph const* GetStateGraph() const;  // retail: get_state_graph
+    COMMON_API const IStateGraph* GetStateGraph() const;  // retail: get_state_graph
     COMMON_API SystemManager* GetSys() const;  // retail: get_sys
     COMMON_API bool GetUserTurningInputState() const;  // retail: get_user_turning_input_state
     COMMON_API bool LockManeuvers(bool lock);  // retail: lock_maneuvers
@@ -178,17 +178,17 @@ public:
     // retail: set_content_callback
     COMMON_API void SetContentCallback(pub::AI::CContentCallback* callback);
     // retail: set_current_directive
-    COMMON_API bool SetCurrentDirective(IDirectiveInfo const& dir, pub::AI::CBaseOp const* op);
+    COMMON_API bool SetCurrentDirective(const IDirectiveInfo& dir, const pub::AI::CBaseOp* op);
     // retail: set_directive_callback
     COMMON_API void SetDirectiveCallback(pub::AI::CDirectiveCallback* callback);
 
     // Removes callback from all slots. An object calls this before it is deleted.
-    void ClearDirectiveCallback(pub::AI::CDirectiveCallback const* callback);
+    void ClearDirectiveCallback(const pub::AI::CDirectiveCallback* callback);
     // retail: set_directive_priority
     COMMON_API pub::AI::OpRtype SetDirectivePriority(pub::AI::DirectivePriority priority);
     // retail: set_personality
-    COMMON_API void SetPersonality(pub::AI::Personality const& personality);
-    COMMON_API void SetShipUpDirection(Vector const& dir);  // retail: set_ship_up_direction
+    COMMON_API void SetPersonality(const pub::AI::Personality& personality);
+    COMMON_API void SetShipUpDirection(const Vector& dir);  // retail: set_ship_up_direction
     COMMON_API void SetStateGraph(int graphID, bool force);  // retail: set_state_graph
     COMMON_API void SetTurnSensitivity(float sensitivity);  // retail: set_turn_sensitivity
     // 1 - sensitivity, with sensitivity limited to 0 to 0.9.
@@ -196,7 +196,7 @@ public:
     // Null if the owner is gone. Do not keep the pointer.
     IObjRW* OwnerObject() const { return ObjRwFromWatchable(m_OwnerWatcher.Target()); }
     COMMON_API void SetUserTurningInputState(bool state);  // retail: set_user_turning_input_state
-    COMMON_API void SubmitCameraUp(Vector const& up);  // retail: submit_camera_up
+    COMMON_API void SubmitCameraUp(const Vector& up);  // retail: submit_camera_up
     // retail: update_current_behavior_afterburner
     COMMON_API void UpdateCurrentBehaviorAfterburner(bool on);
     // retail: update_current_behavior_auto_avoidance
@@ -207,7 +207,7 @@ public:
     COMMON_API void UpdateCurrentBehaviorBrakeReverse(bool on);
     COMMON_API void UpdateCurrentBehaviorCruise(bool on);  // retail: update_current_behavior_cruise
     // retail: update_current_behavior_direction
-    COMMON_API void UpdateCurrentBehaviorDirection(Vector const& dir);
+    COMMON_API void UpdateCurrentBehaviorDirection(const Vector& dir);
     // retail: update_current_behavior_engage_engine
     COMMON_API void UpdateCurrentBehaviorEngageEngine(bool on);
     // retail: update_current_behavior_slide_strafe_burst
@@ -218,14 +218,14 @@ public:
 
     // duration is the delay in seconds.
     void UpdateNotificationQueue(float dt);
-    void QueueNotification(IObjRW const* target, FormationNotification notification, float duration);
-    void InsertNotification(IObjRW const* target, FormationNotification notification, float duration);
+    void QueueNotification(const IObjRW* target, FormationNotification notification, float duration);
+    void InsertNotification(const IObjRW* target, FormationNotification notification, float duration);
 
     void UpdateBehaviorTick(float dt);
 
     // directiveArg is given to the new behavior, and the result is whether it accepts. force
     // restarts the current behavior. False if a player may not use the behavior.
-    bool SetCurrentBehavior(int newIndex, bool force, pub::AI::CBaseOp const* directiveArg);
+    bool SetCurrentBehavior(int newIndex, bool force, const pub::AI::CBaseOp* directiveArg);
 
     void NotifyDirectiveCallbacks();
 
@@ -246,21 +246,21 @@ public:
 
     // The same for Goto and Dock.
     bool NotifyTetherEvent(Uint objectID1, Uint objectID2,
-                           pub::AI::CContentCallback::TetherStatusType status, Vector const& position);
+                           pub::AI::CContentCallback::TetherStatusType status, const Vector& position);
 
     // The same for Guide.
     bool NotifyGuideEvent(unsigned selfID, unsigned watchedID, int eventCode, float clearance,
-                          Vector const* point);
+                          const Vector* point);
 
     // Null disconnects.
     void ConnectObjectDB(IObjDB* objectDB);
 
-    virtual void OnEvent(BehaviorManagerEvent const* event);
+    virtual void OnEvent(const BehaviorManagerEvent* event);
 
 private:
     // The steps of UpdateBehaviorTick, in this order.
     void UpdateTargeting(float dt);
-    void ReportTargetInSights(IObjRW const* target);
+    void ReportTargetInSights(const IObjRW* target);
     void ReapplyCommandedDirection();
     void ReportScanState();
     // Whether it is time to choose a behavior again.
@@ -271,7 +271,7 @@ private:
     void UpdatePlayerControlState(int behaviorStatus);
     // Null for none.
     IObjRW* FindLeaderDockTarget();
-    bool IsWithinDockProbeRange(IObjRW const* target) const;
+    bool IsWithinDockProbeRange(const IObjRW* target) const;
     void ReevaluateBehavior();
     // Fills m_BehaviorScores and returns their number.
     int ScoreCandidateBehaviors(int& preferredBehavior);
@@ -282,7 +282,7 @@ public:
     PathfindManager* GetPathfind() const { return m_Pathfind; }
     int GetCurrentBehaviorIndex() const { return m_CurrentBehaviorIndex; }
     IObjDB* GetObjectDB() const { return m_ObjectDB; }
-    BaseWatcher const& GetOwnerWatcher() const { return m_OwnerWatcher; }
+    const BaseWatcher& GetOwnerWatcher() const { return m_OwnerWatcher; }
     pub::AI::CContentCallback* GetContentCbPtr() const { return m_ContentCbPtr; }
     unsigned GetContentCbCreationType() const { return m_ContentCbCreationType; }
     bool GetAllowUserSteering() const { return m_AllowUserSteering; }
@@ -318,7 +318,7 @@ private:
     // directive.
     unsigned char m_ScanState;
     unsigned char m_LevelCameraFlag;
-    static int const DIRECTIVE_CALLBACK_CAPACITY = 5;
+    static const int DIRECTIVE_CALLBACK_CAPACITY = 5;
     pub::AI::CDirectiveCallback* m_DirectiveCallbacks[DIRECTIVE_CALLBACK_CAPACITY];
     pub::AI::CContentCallback* m_ContentCbPtr;
     unsigned m_ContentCbCreationType;
@@ -346,8 +346,8 @@ private:
 
 namespace BehaviorTypes
 {
-    COMMON_API int __cdecl GetBehaviorID(char const* name);  // retail: get_behavior_id
-    COMMON_API char const* __cdecl GetBehaviorName(int id);  // retail: get_behavior_name
+    COMMON_API int __cdecl GetBehaviorID(const char* name);  // retail: get_behavior_id
+    COMMON_API const char* __cdecl GetBehaviorName(int id);  // retail: get_behavior_name
 }
 
 // The numbers are also the rows and columns of a state graph.

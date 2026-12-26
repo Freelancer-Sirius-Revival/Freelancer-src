@@ -57,7 +57,7 @@ void Transpose9(Matrix* out9, const Matrix* in9)
 
 Transform InvertTransform(const Transform& csys)
 {
-    Vector const rotatedPosition = InverseRotateVector(csys.rotation, csys.translation);
+    const Vector rotatedPosition = InverseRotateVector(csys.rotation, csys.translation);
     Transform inverse;
     Transpose9(&inverse.rotation, &csys.rotation);
     inverse.translation = -rotatedPosition;

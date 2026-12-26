@@ -77,7 +77,7 @@ static void LuaErrorMessage(void)
     lua_Object param = lua_getparam(1);
     if (lua_isstring(param) == 0)
         return;
-    char const* message = lua_getstring(param);
+    const char* message = lua_getstring(param);
     g_Fdump(FDUMP_ERROR, FDUMP_FMT, __FILE__, __LINE__, message);
 }
 
@@ -109,7 +109,7 @@ enum LuaValueTag : unsigned int
 namespace
 {
     // An unknown tag gives 0.
-    void PushInvokeArg(FLuaTaggedValue const* argument)
+    void PushInvokeArg(const FLuaTaggedValue* argument)
     {
         unsigned int tag = argument->Tag;
         if (tag == LUA_STRING_VALUE)
@@ -141,7 +141,7 @@ namespace
         if (buffer == nullptr || bufferSize == 0)
         {
             int length = StringLength(key);
-            char const* value = lua_getstring(valueObj);
+            const char* value = lua_getstring(valueObj);
             if (value != nullptr)
                 length += StringLength(value);
             return length + 1;
@@ -161,7 +161,7 @@ namespace
                 buffer[keyLen] = '=';
                 used = keyLen + 1;
             }
-            char const* value = lua_getstring(valueObj);
+            const char* value = lua_getstring(valueObj);
             if (value != nullptr)
                 strncpy(buffer + used, value, bufferSize - used);
         }
@@ -241,7 +241,7 @@ Genresult DACOM_API CFLuaObject::InvokeGlobal(const char* name, FLuaTaggedValue*
     int argIndex = 0;
     while (argIndex < argc)
     {
-        FLuaTaggedValue const* argument = argv[argIndex];
+        const FLuaTaggedValue* argument = argv[argIndex];
         PushInvokeArg(argument);
         ++argIndex;
     }
@@ -256,7 +256,7 @@ Genresult DACOM_API CFLuaObject::InvokeGlobal(const char* name, FLuaTaggedValue*
         {
             if (lua_isstring(result) != 0)
             {
-                char const* text = lua_getstring(result);
+                const char* text = lua_getstring(result);
                 out->Tag = LUA_STRING_VALUE;
                 out->Unused = 0;
                 out->Payload.String = _strdup(text);
@@ -357,7 +357,7 @@ void* DACOM_API CFLuaObject::OpenSection(const char* name, unsigned int flags)
 
 int DACOM_API CFLuaObject::CloseSection(void* handle)
 {
-    SectionHandle const* target = static_cast<SectionHandle*>(handle);
+    const SectionHandle* target = static_cast<SectionHandle*>(handle);
     if (target == nullptr)
         return 0;
 
@@ -406,7 +406,7 @@ namespace
         lua_Object valueObj = lua_getparam(2);
         if (keyObj == LUA_NOOBJECT || valueObj == LUA_NOOBJECT || lua_isnil(keyObj) != 0)
             return 0;
-        char const* key = lua_getstring(keyObj);
+        const char* key = lua_getstring(keyObj);
         if (key == nullptr)
             return 0;
         return FormatKeyValue(buffer, bufferSize, key, valueObj);
@@ -416,7 +416,7 @@ namespace
 // Always returns 0 for the globals.
 int DACOM_API CFLuaObject::ReadLine(void* handle, int index, char* buffer, unsigned int bufferSize)
 {
-    SectionHandle const* target = static_cast<SectionHandle*>(handle);
+    const SectionHandle* target = static_cast<SectionHandle*>(handle);
     if (target == nullptr)
         return 0;
 
@@ -441,7 +441,7 @@ int DACOM_API CFLuaObject::ReadLine(void* handle, int index, char* buffer, unsig
 // Returns the number of characters copied; without a buffer, the length of the value.
 int DACOM_API CFLuaObject::GetString(void* handle, const char* key, char* buffer, unsigned int bufferSize)
 {
-    SectionHandle const* target = static_cast<SectionHandle*>(handle);
+    const SectionHandle* target = static_cast<SectionHandle*>(handle);
     if (target == nullptr)
         return 0;
 
@@ -465,7 +465,7 @@ int DACOM_API CFLuaObject::GetString(void* handle, const char* key, char* buffer
         value = lua_gettable();
     }
 
-    char const* source = lua_getstring(value);
+    const char* source = lua_getstring(value);
     if (source == nullptr)
     {
         lua_setstate(previous);

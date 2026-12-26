@@ -33,7 +33,7 @@ public:
     void Draw(CSpaceCamera* camera, float* screenPos) const;
 
     // Pixels.
-    void DrawBracket(float const* screenPos, float halfSize) const;
+    void DrawBracket(const float* screenPos, float halfSize) const;
 };
 
 // The player has asked for a trade and has no answer yet.
@@ -70,7 +70,7 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     void OnMoveFinished() override;
@@ -86,8 +86,8 @@ public:
     void HailFromRadioKey();
 
 private:
-    void OnClick(CWinControl const* sender);
-    void ShowFallbackLabels(CSimple const* simple, CShip const* ship, bool show);
+    void OnClick(const CWinControl* sender);
+    void ShowFallbackLabels(const CSimple* simple, const CShip* ship, bool show);
     void DropInvalidTarget();
     void ToggleScanner();
     void OpenPanel(TargetPanelMode mode);
@@ -97,8 +97,8 @@ private:
     void InviteTargetToGroup();
     void RequestTrade();
     void UpdateButtons(bool full);
-    void UpdateRankLine(CShip const* viewShip);
-    void UpdateScanButton(CShip const* viewShip);
+    void UpdateRankLine(const CShip* viewShip);
+    void UpdateScanButton(const CShip* viewShip);
     void UpdateTradeButton();
     // Drops a target that no longer exists. Returns the target of the player's ship.
     IObjRW* SyncPlayerTarget();
@@ -114,7 +114,7 @@ private:
     void DrawScanSweep();
 
 public:
-    void AddHardpointName(char const* name) { m_HardpointNames.push_back(std::string(name)); }
+    void AddHardpointName(const char* name) { m_HardpointNames.push_back(std::string(name)); }
 
 private:
     // The button of the shown mode is lit.
@@ -168,6 +168,6 @@ private:
     bool m_FirstUpdate;
 
 private:
-    CHUDTarget(CHUDTarget const&) = delete;
-    CHUDTarget& operator=(CHUDTarget const&) = delete;
+    CHUDTarget(const CHUDTarget&) = delete;
+    CHUDTarget& operator=(const CHUDTarget&) = delete;
 };

@@ -11,12 +11,12 @@
 struct IServer;
 class IChatServer;
 
-IServer* LoadServerModule(char const* dllName);
+IServer* LoadServerModule(const char* dllName);
 IServer* GetLoadedServer();
 IChatServer* GetLoadedChatServer();
 void FreeServerModule();
 
-bool StartServer(char const* iniPath);
+bool StartServer(const char* iniPath);
 void ShutdownServerConnection();
 
 // The active g_Server interface, including RemoteServer.dll in multiplayer.

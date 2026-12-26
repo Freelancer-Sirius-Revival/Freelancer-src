@@ -11,13 +11,13 @@
 class CLaunchAction : public IAction, public PhySys::CController, public pub::AI::CDirectiveCallback
 {
 public:
-    CLaunchAction(IObjRW const* ship, CEqObj const* baseObj, int dockPortIndex);
+    CLaunchAction(const IObjRW* ship, const CEqObj* baseObj, int dockPortIndex);
     virtual ~CLaunchAction();
 
-    virtual char const* GetID() const override { return "Launch"; }
+    virtual const char* GetID() const override { return "Launch"; }
 
     // baseObj is the object of the constructor.
-    void Start(CEqObj const& baseObj);
+    void Start(const CEqObj& baseObj);
 
     virtual bool Update(float dt) override;
 
@@ -45,10 +45,10 @@ private:
 class CJumpInAction : public IAction, public PhySys::CController
 {
 public:
-    CJumpInAction(IObjRW const* jumpObj, Vector const& pos, Matrix const& orient, float duration);
+    CJumpInAction(const IObjRW* jumpObj, const Vector& pos, const Matrix& orient, float duration);
     virtual ~CJumpInAction();
 
-    virtual char const* GetID() const override { return "JumpIn"; }
+    virtual const char* GetID() const override { return "JumpIn"; }
     virtual bool Update(float dt) override;
 
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,

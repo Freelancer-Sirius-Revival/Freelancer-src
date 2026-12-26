@@ -443,11 +443,11 @@ void ResolveNpcCommOffsetsFromPdb(HMODULE content) {
     WriteLogLine(msg);
 }
 
-float const* g_GameMouseSpeed = nullptr;
+const float* g_GameMouseSpeed = nullptr;
 
-double const* g_GameMouseAxisScale = nullptr;
+const double* g_GameMouseAxisScale = nullptr;
 
-unsigned const* g_GameSurfaceWidth = nullptr;
+const unsigned* g_GameSurfaceWidth = nullptr;
 
 bool g_GameCursorResolved = false;
 

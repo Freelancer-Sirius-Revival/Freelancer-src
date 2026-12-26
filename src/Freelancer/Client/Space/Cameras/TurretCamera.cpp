@@ -99,7 +99,7 @@ namespace
     // The distance after one wheel notch. modifiers: KEY_MOD_*.
     float ZoomedTetherDistance(float distance, bool outward, unsigned modifiers)
     {
-        unsigned const keys = modifiers & (KEY_MOD_SHIFT | KEY_MOD_CONTROL | KEY_MOD_ALT);
+        const unsigned keys = modifiers & (KEY_MOD_SHIFT | KEY_MOD_CONTROL | KEY_MOD_ALT);
         float step = 0.0f;
         if (keys == (KEY_MOD_SHIFT | KEY_MOD_CONTROL))
             step = 10.0f;
@@ -119,7 +119,7 @@ namespace
         }
         else
         {
-            float const factor =
+            const float factor =
                 (distance < WHEEL_ZOOM_FAR_DISTANCE) ? WHEEL_ZOOM_NEAR_FACTOR : WHEEL_ZOOM_FAR_FACTOR;
             result = outward ? distance * factor : distance / factor;
             if (outward && result < distance + WHEEL_ZOOM_MIN_OUTWARD_STEP)
@@ -153,7 +153,7 @@ CTurretCamera::CTurretCamera()
 
 // The zoom lasts only for this view.
 // Retail: 0x0051a640
-bool CTurretCamera::Activate(int const* viewRect4)
+bool CTurretCamera::Activate(const int* viewRect4)
 {
     static const unsigned TURRET_EVENTS[] = {USER_LOOK_ROTATE_CAMERA_LEFT, USER_LOOK_ROTATE_CAMERA_RIGHT,
                                               USER_LOOK_ROTATE_CAMERA_UP, USER_LOOK_ROTATE_CAMERA_DOWN,
@@ -190,8 +190,8 @@ bool CTurretCamera::ReadSteering(float deltaSeconds, float& outYaw, float& outPi
         return false;
 
     // The distance of the cursor from the centre, -1 to 1.
-    float const halfWidth = (float)g_RenderSurfaceWidth * 0.5f;
-    float const halfHeight = (float)g_RenderSurfaceHeight * 0.5f;
+    const float halfWidth = (float)g_RenderSurfaceWidth * 0.5f;
+    const float halfHeight = (float)g_RenderSurfaceHeight * 0.5f;
     int cursorX = 0;
     int cursorY = 0;
     int cursorZ = 0;
@@ -232,7 +232,7 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds)
         return true;
 
     IObjRW* const object = GameCameraGetTarget(hud);
-    Matrix const* const shipRot = &object->GetTransform().rotation;
+    const Matrix* const shipRot = &object->GetTransform().rotation;
 
     float yaw = 0.0f;
     float pitch = 0.0f;
@@ -240,7 +240,7 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds)
         MoveTargetAngles(yaw, pitch);
 
     // Moves towards the target angles.
-    float const ease = std::min<float>(deltaSeconds * m_AccelSpeed, 1.0f);
+    const float ease = std::min<float>(deltaSeconds * m_AccelSpeed, 1.0f);
     m_Yaw += (m_TargetYaw - m_Yaw) * ease;
     m_Pitch += (m_TargetPitch - m_Pitch) * ease;
 
@@ -255,7 +255,7 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds)
 
 // The view starts straight behind the ship.
 // Retail: 0x0051a6a0
-void CTurretCamera::Attach(IObjRW const* object)
+void CTurretCamera::Attach(const IObjRW* object)
 {
     m_Yaw = 0.0f;
     m_Pitch = 0.0f;
@@ -310,12 +310,12 @@ bool CTurretCamera::OnEvent(unsigned msgID)
         return true;
     case USER_WHEEL:
     {
-        int const wheel = GetClientMouseWheel();
+        const int wheel = GetClientMouseWheel();
         if (wheel == 0)
             return true;
         if (MouseIsArrowCursor() && Win3DWheelUnderMouse())
             return true;
-        bool const outward = (wheel > 0) != s_WheelZoomInverse;
+        const bool outward = (wheel > 0) != s_WheelZoomInverse;
         m_Tether.z = ZoomedTetherDistance(m_Tether.z, outward, HUDCommandRecord()->Modifiers);
         return true;
     }
@@ -380,7 +380,7 @@ bool CTurretCamera::Load(const char* cockpitINIPath)
     return ok;
 }
 
-char const* CTurretCamera::GetName() const
+const char* CTurretCamera::GetName() const
 {
     return TurretCameraGetName();
 }

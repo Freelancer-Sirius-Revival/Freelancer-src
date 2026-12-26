@@ -41,7 +41,7 @@ namespace Archetype
     namespace
     {
         // The types of the "docking_sphere" key.
-        NamedValue const DOCK_TYPES[] = {
+        const NamedValue DOCK_TYPES[] = {
             {"berth", TERM_BERTH},
             {"moor_small", TERM_MOOR_SMALL},
             {"moor_medium", TERM_MOOR_MEDIUM},
@@ -53,7 +53,7 @@ namespace Archetype
         };
 
         // The names of the "type" key.
-        NamedValue const COLLISION_GROUP_TYPES[] = {
+        const NamedValue COLLISION_GROUP_TYPES[] = {
             {"Fin", CollisionGroup::GROUP_TYPE_FIN},
             {"Top_Fin", CollisionGroup::GROUP_TYPE_TOP_FIN},
             {"Port_Fin", CollisionGroup::GROUP_TYPE_PORT_FIN},
@@ -76,7 +76,7 @@ namespace Archetype
         };
 
         // The names of the "linked_equip" key.
-        NamedValue const LINKED_EQUIP_TYPES[] = {
+        const NamedValue LINKED_EQUIP_TYPES[] = {
             {"scanner", EQUIP_TYPE_SCANNER},
             {"engine", EQUIP_TYPE_ENGINE},
             {"weapon", EQUIP_TYPE_GUN},
@@ -94,7 +94,7 @@ namespace Archetype
         };
 
         // True if the hardpoint or the archetype is missing.
-        bool DamageObjUnmatched(DamageObjInfo const& info)
+        bool DamageObjUnmatched(const DamageObjInfo& info)
         {
             if (info.Hardpoint.Value[0] == '\0')
                 return true;
@@ -105,7 +105,7 @@ namespace Archetype
 
         // The two keys of a pair can come in any order: they fill the last entry if it lacks this
         // half, otherwise they start a new one.
-        void FillOrPushHP(std::vector<DamageObjInfo>& list, char const* hp)
+        void FillOrPushHP(std::vector<DamageObjInfo>& list, const char* hp)
         {
             if (!list.empty() && list.back().Hardpoint.Value[0] == '\0')
             {
@@ -156,8 +156,8 @@ namespace Archetype
         }
 
         // One incomplete pair drops the whole list.
-        void DropUnmatchedDamage(CollisionGroup const* group, DamageObjInfoList& list,
-                                 char const* fmt, int line)
+        void DropUnmatchedDamage(const CollisionGroup* group, DamageObjInfoList& list,
+                                 const char* fmt, int line)
         {
             if (list.IsValid())
                 return;
@@ -182,25 +182,25 @@ namespace Archetype
     }
 
     // Retail: 0x0626f840
-    bool DamageObjInfo::operator<(DamageObjInfo const& other) const
+    bool DamageObjInfo::operator<(const DamageObjInfo& other) const
     {
         return Arch.ID < other.Arch.ID;
     }
 
     // Retail: 0x0626f820
-    bool DamageObjInfo::operator==(DamageObjInfo const& other) const
+    bool DamageObjInfo::operator==(const DamageObjInfo& other) const
     {
         return Arch.ID == other.Arch.ID;
     }
 
     // Retail: 0x0626f860
-    bool DamageObjInfo::operator!=(DamageObjInfo const& other) const
+    bool DamageObjInfo::operator!=(const DamageObjInfo& other) const
     {
         return Arch.ID != other.Arch.ID;
     }
 
     // Retail: 0x0626f880
-    bool DamageObjInfo::operator>(DamageObjInfo const& other) const
+    bool DamageObjInfo::operator>(const DamageObjInfo& other) const
     {
         return other.Arch.ID < Arch.ID;
     }
@@ -208,7 +208,7 @@ namespace Archetype
     // Retail: 0x0626f8c0
     bool DamageObjInfoList::IsValid() const
     {
-        for (DamageObjInfo const& info : Items)
+        for (const DamageObjInfo& info : Items)
         {
             if (DamageObjUnmatched(info))
                 return false;
@@ -255,7 +255,7 @@ namespace Archetype
             }
             else if (reader.IsValue("type"))
             {
-                NamedValue const* const type = FindNamedValue(COLLISION_GROUP_TYPES, reader.GetValueString());
+                const NamedValue* const type = FindNamedValue(COLLISION_GROUP_TYPES, reader.GetValueString());
                 group->Type = type != nullptr ? type->Value : DEFAULT_GROUP_TYPE;
             }
             else if (reader.IsValue("hit_pts"))
@@ -320,7 +320,7 @@ namespace Archetype
             }
             else if (reader.IsValue("linked_equip"))
             {
-                NamedValue const* const type = FindNamedValue(LINKED_EQUIP_TYPES, reader.GetValueString(0));
+                const NamedValue* const type = FindNamedValue(LINKED_EQUIP_TYPES, reader.GetValueString(0));
                 group->LinkedEquipType = type != nullptr ? type->Value : EQUIP_TYPE_NONE;
                 group->LinkedEquipHealth = reader.GetValueFloat(1);
             }
@@ -354,7 +354,7 @@ namespace Archetype
     }
 
     // Retail: 0x062f1460
-    CEqObjArchetype::CEqObjArchetype(CEqObjArchetype const& other)
+    CEqObjArchetype::CEqObjArchetype(const CEqObjArchetype& other)
         : CRootArchetype(nullptr)
         , CollisionGroups(nullptr)
         , ShieldIDNext(SubObjectID::SHIELD_ID_BASE)
@@ -376,16 +376,16 @@ namespace Archetype
     }
 
     // Does not free the collision groups that this archetype had.
-    CEqObjArchetype const& CEqObjArchetype::operator=(CEqObjArchetype const& other)
+    const CEqObjArchetype& CEqObjArchetype::operator=(const CEqObjArchetype& other)
     {
         CRootArchetype::operator=(other);
 
         DockingSpheres = other.DockingSpheres;
 
-        CollisionGroup const* srcHead = other.CollisionGroups;
+        const CollisionGroup* srcHead = other.CollisionGroups;
         CollisionGroup* newHead = nullptr;
         CollisionGroup** tail = &newHead;
-        for (CollisionGroup const* cur = srcHead; cur != nullptr; cur = cur->Next)
+        for (const CollisionGroup* cur = srcHead; cur != nullptr; cur = cur->Next)
         {
             CollisionGroup* newNode = new CollisionGroup(*cur);
             newNode->Next = nullptr;
@@ -398,7 +398,7 @@ namespace Archetype
     }
 
     // Retail: 0x062f1c60
-    void CEqObjArchetype::Redefine(CRootArchetype const& other)
+    void CEqObjArchetype::Redefine(const CRootArchetype& other)
     {
         CRootArchetype::Redefine(other);
     }
@@ -418,7 +418,7 @@ namespace Archetype
         {
             DockingSphere sphere;
 
-            NamedValue const* const type = FindNamedValue(DOCK_TYPES, reader.GetValueString(0));
+            const NamedValue* const type = FindNamedValue(DOCK_TYPES, reader.GetValueString(0));
             sphere.Type = type != nullptr ? type->Value : TERM_NONE;
 
             char* hardpointAlloc = StringAlloc(reader.GetValueString(1), false);
@@ -447,7 +447,7 @@ namespace Archetype
         if (reader.IsValue("shield_link"))
         {
             ShieldLink link;
-            char const* archName = reader.GetValueString(0);
+            const char* archName = reader.GetValueString(0);
             link.ShieldArch.ID = CreateID(archName);
             ++ShieldIDNext;
             link.EquipID = ShieldIDNext;
@@ -479,9 +479,9 @@ namespace Archetype
         return A_CLASS_EQ_OBJ;
     }
 
-    CollisionGroup const* CEqObjArchetype::GetGroupByID(unsigned short groupID) const
+    const CollisionGroup* CEqObjArchetype::GetGroupByID(unsigned short groupID) const
     {
-        CollisionGroup const* group = CollisionGroups;
+        const CollisionGroup* group = CollisionGroups;
         while (group != nullptr)
         {
             if (group->ID == groupID)
@@ -491,9 +491,9 @@ namespace Archetype
         return nullptr;
     }
 
-    CollisionGroup const* CEqObjArchetype::GetGroupByName(CacheString const& name) const
+    const CollisionGroup* CEqObjArchetype::GetGroupByName(const CacheString& name) const
     {
-        CollisionGroup const* group = CollisionGroups;
+        const CollisionGroup* group = CollisionGroups;
         while (group != nullptr)
         {
             // The StringCache has each string only once, so the pointers are compared.
@@ -505,7 +505,7 @@ namespace Archetype
     }
 
     // Start with a null cursor. It is null again after the last group.
-    bool CEqObjArchetype::TraverseGroups(CollisionGroup const*& cursor) const
+    bool CEqObjArchetype::TraverseGroups(const CollisionGroup*& cursor) const
     {
         if (cursor == nullptr)
         {
@@ -520,7 +520,7 @@ namespace Archetype
     bool CEqObjArchetype::GetUndamagedCollisionGroupList(std::list<CollisionGroupDesc>& outDescs) const
     {
         outDescs.clear();
-        for (CollisionGroup const* group = CollisionGroups; group != nullptr; group = group->Next)
+        for (const CollisionGroup* group = CollisionGroups; group != nullptr; group = group->Next)
         {
             CollisionGroupDesc desc;
             desc.ID = group->ID;
@@ -599,10 +599,10 @@ namespace Archetype
     }
 
     // Of the solar's own values only Toughness changes.
-    void CSolarArchetype::Redefine(CRootArchetype const& other)
+    void CSolarArchetype::Redefine(const CRootArchetype& other)
     {
         CRootArchetype::Redefine(other);
-        CSolarArchetype const* donor = static_cast<CSolarArchetype const*>(&other);
+        const CSolarArchetype* donor = static_cast<const CSolarArchetype*>(&other);
         Toughness = donor->Toughness;
     }
 
@@ -612,7 +612,7 @@ namespace Archetype
         return A_CLASS_SOLAR;
     }
 
-    int const CShipArchetype::MAX_EXHAUST_NOZZLES = 9;
+    const int CShipArchetype::MAX_EXHAUST_NOZZLES = 9;
 
     CShipArchetype::CShipArchetype(ICliObj* companion)
         : CEqObjArchetype(companion)
@@ -787,7 +787,7 @@ namespace Archetype
         unsigned value = 0;
         if (!TryLookupHPType(reader.GetValueString(0), &value) || value == HP_TYPE_NONE)
             return true;
-        HPAttachmentType const type = (HPAttachmentType)value;
+        const HPAttachmentType type = (HPAttachmentType)value;
 
         LegalHps.push_back(LegalHPTypes());
         LegalHPTypes& entry = LegalHps.back();
@@ -804,9 +804,9 @@ namespace Archetype
 
     // An empty list is not null: the server's equipment check needs the difference.
     // Retail: 0x062f29a0
-    std::vector<CacheString> const* CShipArchetype::GetLegalHps(HPAttachmentType type) const
+    const std::vector<CacheString>* CShipArchetype::GetLegalHps(HPAttachmentType type) const
     {
-        for (LegalHPTypes const& legal : LegalHps)
+        for (const LegalHPTypes& legal : LegalHps)
         {
             if (legal.Type == type)
                 return &legal.Hardpoints;
@@ -816,10 +816,10 @@ namespace Archetype
 
     // The other values stay.
     // Retail: 0x062f27f0
-    void CShipArchetype::Redefine(CRootArchetype const& other)
+    void CShipArchetype::Redefine(const CRootArchetype& other)
     {
         CRootArchetype::Redefine(other);
-        CShipArchetype const* donor = static_cast<CShipArchetype const*>(&other);
+        const CShipArchetype* donor = static_cast<const CShipArchetype*>(&other);
         HPBaySurface.Value = donor->HPBaySurface.Value;
         HPBayExternal.Value = donor->HPBayExternal.Value;
         HPTractorSource.Value = donor->HPTractorSource.Value;

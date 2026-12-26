@@ -54,7 +54,7 @@ struct PrefOption
     bool Header;           // caption only
 
     // seed also sets the value of the option.
-    void ParseLine(INIReader const& reader, bool seed);
+    void ParseLine(const INIReader& reader, bool seed);
 };
 
 enum KeyBindingKind : int
@@ -130,8 +130,8 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    bool MouseEvent(Win3DMouseEvent const* event) override;
-    bool KeyEvent(unsigned key, unsigned char const* modifiers) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
+    bool KeyEvent(unsigned key, const unsigned char* modifiers) override;
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
@@ -224,21 +224,21 @@ private:
     void EndKeyCapture();
     void ClearDirty();
     void FinishPageConfirmation();
-    void ShowControlTip(CWin3D const* source);
-    bool HandlePageConfirmation(CWin3D const* source);
-    bool HandleVideoConfirmation(CWin3D const* source);
-    bool HandleKeyConfirmation(CWin3D const* source);
+    void ShowControlTip(const CWin3D* source);
+    bool HandlePageConfirmation(const CWin3D* source);
+    bool HandleVideoConfirmation(const CWin3D* source);
+    bool HandleKeyConfirmation(const CWin3D* source);
 
     // Null when the current page shows no options.
-    std::vector<PrefOption> const* CurrentOptions() const;
+    const std::vector<PrefOption>* CurrentOptions() const;
     int ResolutionRow() const;
     void SelectDefaultResolution();
-    void HandleSliderChange(CWin3D const* source, int value);
+    void HandleSliderChange(const CWin3D* source, int value);
     // The test sound of a volume slider plays while the slider moves.
-    void StopTestSound(CWin3D const* slider);
-    void OnClick(CWin3D const* source);
-    void HandleKeyMapClick(CWin3D const* source);
-    void HandleOptionClick(CWin3D const* source, std::vector<PrefOption> const& options);
+    void StopTestSound(const CWin3D* slider);
+    void OnClick(const CWin3D* source);
+    void HandleKeyMapClick(const CWin3D* source);
+    void HandleOptionClick(const CWin3D* source, const std::vector<PrefOption>& options);
     void RequestPage(PrefPage page);
 
     void CreatePageColumn();
@@ -252,7 +252,7 @@ private:
     void ShowKeyDialog();
     bool TryBindKey(int vk, unsigned mods);
     void HideVideoConfirmDialog();
-    std::vector<KeyRow> const& CurrentKeyGroup() const;
+    const std::vector<KeyRow>& CurrentKeyGroup() const;
     void SelectGroup(int group);
     void StartPageChange(PrefPage page);
     void ShowCurrentPage();
@@ -265,12 +265,12 @@ private:
     void LeaveCurrentPage();
     void GotoRequestedPage();
     bool FindVideoMode(struct RenderMode* out, int width, int height, int bpp) const;
-    void LoadKeyList(char const* path);
+    void LoadKeyList(const char* path);
     void AddKeyRow(int commandID, int category);
     void FillKeyRows(int first);
     void BeginKeyCapture(int row, bool alt);
-    bool LoadOptList(char const* path);
-    void ApplyDefaults(std::vector<PrefOption> const& options, bool skipHeaders);
+    bool LoadOptList(const char* path);
+    void ApplyDefaults(const std::vector<PrefOption>& options, bool skipHeaders);
     void ApplyPercent(int percent);
     void TakeSnapshot();
     void Revert(bool apply);
@@ -278,7 +278,7 @@ private:
     void RevertVideoMode(int row);
     void MoveVideoModeCycleToRow(int index);
     void ShowApplyResolutionButton(OptionRowControls& controls);
-    static void ShowDifficultyRow(OptionRowControls& controls, PerfOption const* option);
+    static void ShowDifficultyRow(OptionRowControls& controls, const PerfOption* option);
     static void ShowSoundElementsRow(OptionRowControls& controls);
     void ShowDetailPresetRow(OptionRowControls& controls);
     void RefreshRows(int id);

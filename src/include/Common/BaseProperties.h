@@ -77,8 +77,8 @@ struct NewsBroadcastDescription
     FmtStr CategoryName;     // "category"
     FmtStr Headline;         // "headline"
     FmtStr Text;             // "text"
-    char const* LogoTexture; // "logo"
-    char const* AudioName;   // "audio"
+    const char* LogoTexture; // "logo"
+    const char* AudioName;   // "audio"
     // The session that gets the broadcast, 0 for every session.
     unsigned Filter;
 
@@ -93,9 +93,9 @@ struct CharacterDescription
     Costume Cost;
     unsigned NameIDs;
     unsigned FactionID;
-    char const* Script;
+    const char* Script;
     unsigned BehaviorID;
-    char const* Location;
+    const char* Location;
     unsigned VoiceID;
     // The session that sees the character, 0 for every session.
     unsigned Filter;
@@ -105,18 +105,18 @@ class COMMON_API MissionVendorProperties
 {
 public:
     MissionVendorProperties();
-    MissionVendorProperties(MissionVendorProperties const& other) = default;
+    MissionVendorProperties(const MissionVendorProperties& other) = default;
     ~MissionVendorProperties();
-    MissionVendorProperties& operator=(MissionVendorProperties const& other);
+    MissionVendorProperties& operator=(const MissionVendorProperties& other);
 
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
-    void Init(MissionVendorOfferDescription const& desc);  // retail: init
+    void Init(const MissionVendorOfferDescription& desc);  // retail: init
     void Marshal(class MarshalBuffer* buf) const;  // retail: marshal
     void Unmarshal(class MarshalBuffer* buf);  // retail: unmarshal
     // retail: get_key
     unsigned long GetKey() const;
-    char const* GetIconTexture() const;  // retail: get_icon_texture
+    const char* GetIconTexture() const;  // retail: get_icon_texture
 
     int Key;                    // the handle, set by the server
     unsigned BaseID;
@@ -136,9 +136,9 @@ class COMMON_API MissionVendorAcceptanceInfo  // retail: MissionVendorAcceptance
 {
 public:
     MissionVendorAcceptanceInfo();
-    MissionVendorAcceptanceInfo(MissionVendorAcceptanceInfo const& other) = default;
+    MissionVendorAcceptanceInfo(const MissionVendorAcceptanceInfo& other) = default;
     ~MissionVendorAcceptanceInfo();
-    MissionVendorAcceptanceInfo& operator=(MissionVendorAcceptanceInfo const& other);
+    MissionVendorAcceptanceInfo& operator=(const MissionVendorAcceptanceInfo& other);
 
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
@@ -157,18 +157,18 @@ class COMMON_API NewsBroadcastProperties
 public:
     NewsBroadcastProperties();
     // Each copy owns its LogoTexture.
-    NewsBroadcastProperties(NewsBroadcastProperties const& other);
+    NewsBroadcastProperties(const NewsBroadcastProperties& other);
     ~NewsBroadcastProperties();
-    NewsBroadcastProperties& operator=(NewsBroadcastProperties const& other);
+    NewsBroadcastProperties& operator=(const NewsBroadcastProperties& other);
 
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
-    void Init(NewsBroadcastDescription const& desc);  // retail: init
+    void Init(const NewsBroadcastDescription& desc);  // retail: init
     void Marshal(class MarshalBuffer* buf) const;  // retail: marshal
     void Unmarshal(class MarshalBuffer* buf);  // retail: unmarshal
     // retail: get_key
     unsigned long GetKey() const;
-    char const* GetLogoTexture() const;  // retail: get_logo_texture
+    const char* GetLogoTexture() const;  // retail: get_logo_texture
 
     int Key;                    // the handle, set by the server
     unsigned BaseID;
@@ -187,10 +187,10 @@ class COMMON_API CharacterProperties
 public:
     CharacterProperties();
     ~CharacterProperties();
-    CharacterProperties& operator=(CharacterProperties const& other);
+    CharacterProperties& operator=(const CharacterProperties& other);
 
     void Destroy();  // retail: destroy
-    void Init(CharacterDescription const& desc);  // retail: init
+    void Init(const CharacterDescription& desc);  // retail: init
     void Marshal(class MarshalBuffer* buf) const;  // retail: marshal
     void Unmarshal(class MarshalBuffer* buf);  // retail: unmarshal
     // retail: get_key
@@ -223,7 +223,7 @@ struct AmbientScriptDescription
     unsigned RoomID;
     unsigned ScriptID;
     unsigned Flags;       // the low byte is SoundsUseFade
-    char const* Name;
+    const char* Name;
     // The session that gets the script, 0 for every session.
     unsigned Filter;
 };
@@ -234,11 +234,11 @@ class COMMON_API AmbientScriptProperties
 public:
     AmbientScriptProperties();
     ~AmbientScriptProperties();
-    AmbientScriptProperties& operator=(AmbientScriptProperties const& other);
+    AmbientScriptProperties& operator=(const AmbientScriptProperties& other);
 
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
-    void Init(AmbientScriptDescription const& desc);  // retail: init
+    void Init(const AmbientScriptDescription& desc);  // retail: init
     void Marshal(class MarshalBuffer* buf) const;  // retail: marshal
     void Unmarshal(class MarshalBuffer* buf);  // retail: unmarshal
     // retail: get_key
@@ -273,7 +273,7 @@ struct COMMON_API CBaseHint  // retail: BaseHint
     virtual ~CBaseHint();
 
     virtual unsigned Serialize(unsigned char** outBuf) = 0;
-    virtual void UnSerialize(unsigned char const* buf, unsigned size) = 0;
+    virtual void UnSerialize(const unsigned char* buf, unsigned size) = 0;
     virtual void CleanUp(unsigned char* buf) = 0;
 
     unsigned GetKind() const { return m_Kind; }
@@ -286,17 +286,17 @@ protected:
 struct COMMON_API CCostumeHint : public CBaseHint  // retail: CostumeHint
 {
     CCostumeHint();
-    CCostumeHint(CCostumeHint const& other) = default;
+    CCostumeHint(const CCostumeHint& other) = default;
     virtual ~CCostumeHint();
-    CCostumeHint& operator=(CCostumeHint const& other);
+    CCostumeHint& operator=(const CCostumeHint& other);
 
     // CleanUp releases the buffer.
     unsigned Serialize(unsigned char** outBuf) override;
-    void UnSerialize(unsigned char const* buf, unsigned size) override;
+    void UnSerialize(const unsigned char* buf, unsigned size) override;
     void CleanUp(unsigned char* buf) override;
 
-    Costume const& GetCost() const { return m_Cost; }
-    void AssignCost(Costume const& source);
+    const Costume& GetCost() const { return m_Cost; }
+    void AssignCost(const Costume& source);
 
 private:
     Costume m_Cost;

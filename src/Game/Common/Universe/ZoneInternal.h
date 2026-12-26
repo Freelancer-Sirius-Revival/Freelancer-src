@@ -19,7 +19,7 @@
 #include <math.h>
 #include <stdlib.h>
 
-char const ZONE_TYPE_NOT_SUPPORTED[] = "PCI - zone type not supported!\n";
+const char ZONE_TYPE_NOT_SUPPORTED[] = "PCI - zone type not supported!\n";
 
 // A point this close to the centre has no direction. Its distance is the smallest radius, negative.
 constexpr double NEAR_CENTRE_LENGTH = 1.0e-4;
@@ -37,7 +37,7 @@ struct CullPlane
     Vector Normal;
     float d;
 
-    void Set(Vector const& point, Vector const& n);
+    void Set(const Vector& point, const Vector& n);
 };
 
 struct ZoneEllipsoid
@@ -49,17 +49,17 @@ private:
     Matrix m_Scaled;
 
 public:
-    Matrix const& GetOrientation() const { return m_Orientation; }
-    Vector const& GetPos() const { return m_Pos; }
+    const Matrix& GetOrientation() const { return m_Orientation; }
+    const Vector& GetPos() const { return m_Pos; }
 
-    void SetFrame(Matrix const& orientation, Vector const& pos)
+    void SetFrame(const Matrix& orientation, const Vector& pos)
     {
         m_Orientation = orientation;
         m_Pos = pos;
     }
 
     // m_Scaled has each axis multiplied by its squared radius.
-    void SetRadii(Vector const& radii)
+    void SetRadii(const Vector& radii)
     {
         m_Scaled = m_Orientation;
         m_Radius[0] = radii.x;
@@ -67,7 +67,7 @@ public:
         m_Radius[2] = radii.z;
         for (int axis = 0; axis < 3; ++axis)
         {
-            double const square = (double)(m_Radius[axis]) * m_Radius[axis];
+            const double square = (double)(m_Radius[axis]) * m_Radius[axis];
             for (int row = 0; row < 3; ++row)
                 m_Scaled.e[row][axis] = (float)(square * m_Scaled.e[row][axis]);
         }
@@ -75,9 +75,9 @@ public:
 
     float MinRadius() const
     {
-        float const r0 = m_Radius[0];
-        float const r1 = m_Radius[1];
-        float const r2 = m_Radius[2];
+        const float r0 = m_Radius[0];
+        const float r1 = m_Radius[1];
+        const float r2 = m_Radius[2];
         if (r0 < r1)
         {
             if (r0 < r2)
@@ -90,45 +90,45 @@ public:
     }
 
     // dir has the length 1.
-    double RadiusAlong(Vector const& dir) const
+    double RadiusAlong(const Vector& dir) const
     {
-        double const a = (double)(m_Radius[0]) * m_Radius[0];
-        double const b = (double)(m_Radius[1]) * m_Radius[1];
-        double const c = (double)(m_Radius[2]) * m_Radius[2];
-        double const x = dir.x;
-        double const y = dir.y;
-        double const z = dir.z;
-        double const sum = ((((x * x) * c) * b) + (((z * z) * b) * a)) + (((y * y) * c) * a);
-        double const product = (a * (c * b)) * sum;
+        const double a = (double)(m_Radius[0]) * m_Radius[0];
+        const double b = (double)(m_Radius[1]) * m_Radius[1];
+        const double c = (double)(m_Radius[2]) * m_Radius[2];
+        const double x = dir.x;
+        const double y = dir.y;
+        const double z = dir.z;
+        const double sum = ((((x * x) * c) * b) + (((z * z) * b) * a)) + (((y * y) * c) * a);
+        const double product = (a * (c * b)) * sum;
         // Also true for NaN.
         if (!(product > MIN_ELLIPSOID_PRODUCT))
             return 0.0;
         return sqrt(product) / sum;
     }
 
-    int PlaneSide(CullPlane const& plane) const;
+    int PlaneSide(const CullPlane& plane) const;
 
     // Negative inside.
-    double SignedDistance(Vector const& point) const;
+    double SignedDistance(const Vector& point) const;
 };
 
-inline double VecLength(Vector const& v)
+inline double VecLength(const Vector& v)
 {
     return sqrt(((double)v.x * v.x + (double)v.y * v.y) + (double)v.z * v.z);
 }
 
-inline double VecLengthSq(Vector const& v)
+inline double VecLengthSq(const Vector& v)
 {
     return ((double)v.x * v.x + (double)v.y * v.y) + (double)v.z * v.z;
 }
 
 // dim has half of the size.
-inline bool ClampToBoxSurface(ZoneFrame const& frame, Vector const& src, Vector& dst)
+inline bool ClampToBoxSurface(const ZoneFrame& frame, const Vector& src, Vector& dst)
 {
     return frame.ClampPointToBoxSurface(&src, &dst);
 }
 
-inline ZoneFrame GetZoneFrame(Universe::IZone const& zone)
+inline ZoneFrame GetZoneFrame(const Universe::IZone& zone)
 {
     ZoneFrame frame;
     frame.xform.rotation = zone.GetOrientationMatrix();
@@ -145,11 +145,11 @@ inline void ZoneTypeNotSupported(const char* file, int line)
 }
 
 // From the middle of the ring's cross section to its surface. w has the length 1.
-inline double RingSurfaceScale(Vector const& size, Vector const& w)
+inline double RingSurfaceScale(const Vector& size, const Vector& w)
 {
-    double const halfH = (double)size.z * 0.5;
-    double const absY = fabs((double)w.y);
-    double const cutoff = halfH / sqrt((double)size.x * size.x + halfH * halfH);
+    const double halfH = (double)size.z * 0.5;
+    const double absY = fabs((double)w.y);
+    const double cutoff = halfH / sqrt((double)size.x * size.x + halfH * halfH);
     if (absY > cutoff)
         return halfH / absY;
     return (((double)size.x - size.y) * 0.5) / sqrt((double)w.z * w.z + (double)w.x * w.x);

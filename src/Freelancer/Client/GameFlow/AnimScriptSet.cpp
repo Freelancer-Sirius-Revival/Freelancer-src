@@ -10,10 +10,10 @@
 namespace
 {
     // Retail: 0x00555ba0
-    void __cdecl AddScriptName(char const* name, void* context)
+    void __cdecl AddScriptName(const char* name, void* context)
     {
         AnimScriptSet* const set = static_cast<AnimScriptSet*>(context);
-        float const duration =
+        const float duration =
             DALib::g_Anim->GetNamedDuration(reinterpret_cast<void*>(set->Script), name);
         set->Scripts.push_back({name, duration});
     }
@@ -40,7 +40,7 @@ void AnimScriptSet::Destroy()
 }
 
 // Retail: 0x00555b20
-int AnimScriptSet::Find(char const* name) const
+int AnimScriptSet::Find(const char* name) const
 {
     for (size_t index = 0; index < Scripts.size(); ++index)
     {

@@ -32,7 +32,7 @@ namespace
         // Retail: 0x06f2aa00
         void DACOM_API SetDuration(unsigned int ms) override { m_DurationMs = ms; }
 
-        Genresult DACOM_API Save(IFileSystem* fileSystem, IScriptEngine const* engine,
+        Genresult DACOM_API Save(IFileSystem* fileSystem, const IScriptEngine* engine,
                                  IThornComContext* comContext) override
         {
             // An empty scene is saved only when it has a duration.

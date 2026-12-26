@@ -72,11 +72,11 @@ namespace ConsoleServer
         // A ship that has not arrived within this time does not jump to the object any more.
         const unsigned long long PENDING_JUMP_TIMEOUT_MS = 60000;
 
-        double const DEGREES_PER_RADIAN = 57.29577951308232;
+        const double DEGREES_PER_RADIAN = 57.29577951308232;
 
         // ---- Matrix helpers: the columns are the ship's right, up and backward axes. ----
 
-        Vector Column(Matrix const& m, int index)
+        Vector Column(const Matrix& m, int index)
         {
             Vector v;
             v.x = m.e[0][index];
@@ -85,25 +85,25 @@ namespace ConsoleServer
             return v;
         }
 
-        void MoveAlong(Vector& position, Matrix const& m, int column, float distance)
+        void MoveAlong(Vector& position, const Matrix& m, int column, float distance)
         {
-            Vector const axis = Column(m, column);
+            const Vector axis = Column(m, column);
             position.x += axis.x * distance;
             position.y += axis.y * distance;
             position.z += axis.z * distance;
         }
 
-        void MoveRight(Vector& position, Matrix const& m, float distance)
+        void MoveRight(Vector& position, const Matrix& m, float distance)
         {
             MoveAlong(position, m, 0, distance);
         }
 
-        void MoveUp(Vector& position, Matrix const& m, float distance)
+        void MoveUp(Vector& position, const Matrix& m, float distance)
         {
             MoveAlong(position, m, 1, distance);
         }
 
-        void MoveForward(Vector& position, Matrix const& m, float distance)
+        void MoveForward(Vector& position, const Matrix& m, float distance)
         {
             MoveAlong(position, m, 2, -distance);
         }
@@ -118,11 +118,11 @@ namespace ConsoleServer
             }
         }
 
-        float DistanceSquared(Vector const& a, Vector const& b)
+        float DistanceSquared(const Vector& a, const Vector& b)
         {
-            float const dx = a.x - b.x;
-            float const dy = a.y - b.y;
-            float const dz = a.z - b.z;
+            const float dx = a.x - b.x;
+            const float dy = a.y - b.y;
+            const float dz = a.z - b.z;
             return dx * dx + dy * dy + dz * dz;
         }
 
@@ -138,12 +138,12 @@ namespace ConsoleServer
         }
 
         // Pitch, yaw and roll in degrees of an orientation (EulerMatrix's angles).
-        Vector EulerAngles(Matrix const& m)
+        Vector EulerAngles(const Matrix& m)
         {
-            double const horizontal = std::hypot((double)m.e[0][0], (double)m.e[1][0]);
+            const double horizontal = std::hypot((double)m.e[0][0], (double)m.e[1][0]);
             double pitch = 0.0;
             double roll = 0.0;
-            double const yaw = std::atan2(-(double)m.e[2][0], horizontal);
+            const double yaw = std::atan2(-(double)m.e[2][0], horizontal);
             if (horizontal > GIMBAL_LIMIT)
             {
                 pitch = std::atan2((double)m.e[2][1], (double)m.e[2][2]);
@@ -179,7 +179,7 @@ namespace ConsoleServer
 
         // Moves the ship, else false after an error line. A move to another system ends a moment
         // later, when the client has switched.
-        bool MoveShip(Placement const& to)
+        bool MoveShip(const Placement& to)
         {
             float orientation[9];
             for (int row = 0; row < 3; ++row)
@@ -187,7 +187,7 @@ namespace ConsoleServer
                 for (int column = 0; column < 3; ++column)
                     orientation[row * 3 + column] = to.Orientation.e[row][column];
             }
-            float const position[3] = {to.Position.x, to.Position.y, to.Position.z};
+            const float position[3] = {to.Position.x, to.Position.y, to.Position.z};
             if (Server().MovePlayer(Player(), to.SystemID, position, orientation) == 0)
             {
                 Print(COLOUR_ERROR, L"The ship could not be moved.");
@@ -197,7 +197,7 @@ namespace ConsoleServer
         }
 
         // Moves the ship; bookmark 0 keeps the place it leaves.
-        bool MoveTo(Placement const& from, Placement const& to)
+        bool MoveTo(const Placement& from, const Placement& to)
         {
             if (!MoveShip(to))
                 return false;
@@ -211,7 +211,7 @@ namespace ConsoleServer
 
         void SystemName(unsigned int systemID, wchar_t* out, size_t capacity)
         {
-            Universe::ISystem const* const system = Universe::GetSystem(systemID);
+            const Universe::ISystem* const system = Universe::GetSystem(systemID);
             if (system == nullptr)
             {
                 swprintf(out, capacity, L"%08x", systemID);
@@ -221,15 +221,15 @@ namespace ConsoleServer
                 MultiByteToWideChar(CP_ACP, 0, system->Nickname.Value, -1, out, (int)capacity);
         }
 
-        void PrintPosition(Vector const& position)
+        void PrintPosition(const Vector& position)
         {
             Printf(COLOUR_TEXT, L"pos = %g, %g, %g", (double)position.x, (double)position.y,
                    (double)position.z);
         }
 
-        void PrintRotation(Matrix const& orientation)
+        void PrintRotation(const Matrix& orientation)
         {
-            Vector const angles = EulerAngles(orientation);
+            const Vector angles = EulerAngles(orientation);
             Printf(COLOUR_TEXT, L"rotate = %g, %g, %g", (double)angles.x, (double)angles.y,
                    (double)angles.z);
         }
@@ -237,12 +237,12 @@ namespace ConsoleServer
         // Up to count numbers separated by commas, or by blanks when there is no comma. An empty
         // component (two commas) keeps its value; given marks the ones written. Returns the
         // number of components, or -1 after an error line.
-        int ParseValues(wchar_t const* text, double* values, bool* given, int count)
+        int ParseValues(const wchar_t* text, double* values, bool* given, int count)
         {
             for (int index = 0; index < count; ++index)
                 given[index] = false;
-            bool const commas = wcschr(text, L',') != nullptr;
-            wchar_t const separator = commas ? L',' : L' ';
+            const bool commas = wcschr(text, L',') != nullptr;
+            const wchar_t separator = commas ? L',' : L' ';
             int index = 0;
             while (*text != L'\0')
             {
@@ -267,7 +267,7 @@ namespace ConsoleServer
                     while (*text == L' ' || *text == L'\t')
                         ++text;
                 }
-                wchar_t const* start = part;
+                const wchar_t* start = part;
                 while (*start == L' ' || *start == L'\t')
                     ++start;
                 if (*start != L'\0')
@@ -292,7 +292,7 @@ namespace ConsoleServer
             bool any = false;
             for (unsigned int index = 0; index < BOOKMARK_COUNT; ++index)
             {
-                Bookmark const& mark = s_Bookmarks[index];
+                const Bookmark& mark = s_Bookmarks[index];
                 if (!mark.Set)
                     continue;
                 any = true;
@@ -307,10 +307,10 @@ namespace ConsoleServer
         }
 
         // pos =, pos =N and pos N. Returns false when args is not a bookmark form.
-        bool BookmarkCommand(wchar_t const* args)
+        bool BookmarkCommand(const wchar_t* args)
         {
-            bool const store = args[0] == L'=';
-            wchar_t const* digits = store ? args + 1 : args;
+            const bool store = args[0] == L'=';
+            const wchar_t* digits = store ? args + 1 : args;
             if (store && *digits == L'\0')
             {
                 ListBookmarks();
@@ -318,7 +318,7 @@ namespace ConsoleServer
             }
             if (!iswdigit(digits[0]) || digits[1] != L'\0')
                 return false;
-            unsigned int const index = (unsigned int)(digits[0] - L'0');
+            const unsigned int index = (unsigned int)(digits[0] - L'0');
             Placement here;
             unsigned int ship = 0;
             if (store)
@@ -342,7 +342,7 @@ namespace ConsoleServer
             }
             if (!CurrentPlace(here, ship))
                 return true;
-            Placement const target = s_Bookmarks[index].Place;
+            const Placement target = s_Bookmarks[index].Place;
             if (MoveTo(here, target))
                 PrintPosition(target.Position);
             return true;
@@ -351,7 +351,7 @@ namespace ConsoleServer
         // ---- pos, posr, rot, rotr ----
 
         // pos and posr: x, y, z and optionally pitch, yaw, roll.
-        void MovePosition(wchar_t const* args, bool relative)
+        void MovePosition(const wchar_t* args, bool relative)
         {
             Placement here;
             unsigned int ship = 0;
@@ -365,7 +365,7 @@ namespace ConsoleServer
             }
             double values[6];
             bool given[6];
-            int const count = ParseValues(args, values, given, 6);
+            const int count = ParseValues(args, values, given, 6);
             if (count < 0)
                 return;
             Placement target = here;
@@ -375,7 +375,7 @@ namespace ConsoleServer
                 if (given[index])
                     *axes[index] = relative ? *axes[index] + (float)values[index] : (float)values[index];
             }
-            bool const rotation = count > 3;
+            const bool rotation = count > 3;
             if (rotation)
             {
                 Vector angles = EulerAngles(here.Orientation);
@@ -384,7 +384,7 @@ namespace ConsoleServer
                 {
                     if (given[index + 3])
                     {
-                        float const value = (float)values[index + 3];
+                        const float value = (float)values[index + 3];
                         *turns[index] = relative ? *turns[index] + value : value;
                     }
                 }
@@ -400,7 +400,7 @@ namespace ConsoleServer
         // The system's nickname, or its id in hex when the universe does not have it.
         void SystemNickname(unsigned int systemID, wchar_t* out, size_t capacity)
         {
-            Universe::ISystem const* const system = Universe::GetSystem(systemID);
+            const Universe::ISystem* const system = Universe::GetSystem(systemID);
             if (system == nullptr)
                 swprintf(out, capacity, L"%08x", systemID);
             else
@@ -408,10 +408,10 @@ namespace ConsoleServer
         }
 
         // Unicode text on the Windows clipboard. The server part runs in the game's process.
-        bool SetClipboardText(wchar_t const* text)
+        bool SetClipboardText(const wchar_t* text)
         {
-            size_t const bytes = (wcslen(text) + 1) * sizeof(wchar_t);
-            HGLOBAL const memory = GlobalAlloc(GMEM_MOVEABLE, bytes);
+            const size_t bytes = (wcslen(text) + 1) * sizeof(wchar_t);
+            const HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, bytes);
             if (memory == nullptr)
                 return false;
             void* const data = GlobalLock(memory);
@@ -428,7 +428,7 @@ namespace ConsoleServer
                 return false;
             }
             EmptyClipboard();
-            bool const set = SetClipboardData(CF_UNICODETEXT, memory) != nullptr;
+            const bool set = SetClipboardData(CF_UNICODETEXT, memory) != nullptr;
             CloseClipboard();
             // The clipboard owns the memory once it is set.
             if (!set)
@@ -442,10 +442,10 @@ namespace ConsoleServer
             if (!OpenClipboard(GetActiveWindow()))
                 return false;
             bool found = false;
-            HANDLE const memory = GetClipboardData(CF_UNICODETEXT);
+            const HANDLE memory = GetClipboardData(CF_UNICODETEXT);
             if (memory != nullptr)
             {
-                wchar_t const* const data = static_cast<wchar_t const*>(GlobalLock(memory));
+                const wchar_t* const data = static_cast<const wchar_t*>(GlobalLock(memory));
                 if (data != nullptr)
                 {
                     wcsncpy_s(out, capacity, data, _TRUNCATE);
@@ -466,7 +466,7 @@ namespace ConsoleServer
                 return;
             wchar_t nickname[64];
             SystemNickname(here.SystemID, nickname, sizeof(nickname) / sizeof(nickname[0]));
-            Vector const angles = EulerAngles(here.Orientation);
+            const Vector angles = EulerAngles(here.Orientation);
             wchar_t text[256];
             swprintf(text, sizeof(text) / sizeof(text[0]), L"%s %g, %g, %g, %g, %g, %g", nickname,
                      (double)here.Position.x, (double)here.Position.y, (double)here.Position.z,
@@ -492,16 +492,16 @@ namespace ConsoleServer
             size_t length = wcslen(text);
             while (length > 0 && iswspace(text[length - 1]))
                 text[--length] = L'\0';
-            wchar_t const* rest = text;
+            const wchar_t* rest = text;
             while (iswspace(*rest))
                 ++rest;
             wchar_t word[64];
             TakeWord(rest, word, sizeof(word) / sizeof(word[0]));
-            Universe::ISystem const* const system =
+            const Universe::ISystem* const system =
                 word[0] != L'\0' ? Universe::GetSystem(NicknameID(word)) : nullptr;
             double values[6];
             bool given[6];
-            int const count = system != nullptr ? ParseValues(rest, values, given, 6) : -1;
+            const int count = system != nullptr ? ParseValues(rest, values, given, 6) : -1;
             if (count < 3 || !given[0] || !given[1] || !given[2])
             {
                 Print(COLOUR_ERROR, L"The clipboard holds no position of pos copy.");
@@ -534,7 +534,7 @@ namespace ConsoleServer
             PrintPosition(target.Position);
         }
 
-        void CommandPos(wchar_t const* args)
+        void CommandPos(const wchar_t* args)
         {
             if (_wcsicmp(args, L"copy") == 0)
             {
@@ -551,13 +551,13 @@ namespace ConsoleServer
             MovePosition(args, false);
         }
 
-        void CommandPosRelative(wchar_t const* args)
+        void CommandPosRelative(const wchar_t* args)
         {
             MovePosition(args, true);
         }
 
         // rot and rotr: pitch, yaw, roll.
-        void Rotate(wchar_t const* args, bool relative)
+        void Rotate(const wchar_t* args, bool relative)
         {
             Placement here;
             unsigned int ship = 0;
@@ -570,7 +570,7 @@ namespace ConsoleServer
             }
             double values[3];
             bool given[3];
-            int const count = ParseValues(args, values, given, 3);
+            const int count = ParseValues(args, values, given, 3);
             if (count < 0)
                 return;
             Vector angles = EulerAngles(here.Orientation);
@@ -579,7 +579,7 @@ namespace ConsoleServer
             {
                 if (given[index])
                 {
-                    float const value = (float)values[index];
+                    const float value = (float)values[index];
                     *turns[index] = relative ? *turns[index] + value : value;
                 }
             }
@@ -589,12 +589,12 @@ namespace ConsoleServer
                 PrintRotation(target.Orientation);
         }
 
-        void CommandRot(wchar_t const* args)
+        void CommandRot(const wchar_t* args)
         {
             Rotate(args, false);
         }
 
-        void CommandRotRelative(wchar_t const* args)
+        void CommandRotRelative(const wchar_t* args)
         {
             Rotate(args, true);
         }
@@ -607,12 +607,12 @@ namespace ConsoleServer
         struct ObjectSearch : pub::System::CSysObjEnumerator
         {
             unsigned int ExactID;
-            wchar_t const* Text;
+            const wchar_t* Text;
             bool ByNickname;
             unsigned int Skip;
             unsigned int Found;
 
-            bool OnObject(pub::System::SysObj const* object) override
+            bool OnObject(const pub::System::SysObj* object) override
             {
                 bool match = false;
                 if (ExactID != 0)
@@ -655,9 +655,9 @@ namespace ConsoleServer
         };
 
         // The object a jump word names in the system, or 0 after an error line.
-        unsigned int FindObject(wchar_t const* args, unsigned int systemID)
+        unsigned int FindObject(const wchar_t* args, unsigned int systemID)
         {
-            unsigned int const id = NicknameID(args);
+            const unsigned int id = NicknameID(args);
             unsigned int objectSystem = 0;
             if (pub::SpaceObj::GetSystem(id, objectSystem) == 0 && objectSystem != 0)
                 return id;
@@ -673,7 +673,7 @@ namespace ConsoleServer
                 return exact.Found;
 
             wchar_t text[128];
-            bool const byNickname = args[0] == L'~';
+            const bool byNickname = args[0] == L'~';
             wcsncpy_s(text, sizeof(text) / sizeof(text[0]), byNickname ? args + 1 : args, _TRUNCATE);
             ObjectSearch search;
             search.ExactID = 0;
@@ -791,7 +791,7 @@ namespace ConsoleServer
                 pub::SpaceObj::GetRadius(ship, shipRadius, center);
                 Vector probe = place.Position;
                 MoveForward(probe, place.Orientation, -shipRadius / 2.0f);
-                float const probeRadius = shipRadius / 2.0f - 1.0f;
+                const float probeRadius = shipRadius / 2.0f - 1.0f;
                 bool empty = true;
                 pub::SpaceObj::IsPosEmpty(place.SystemID, probe, probeRadius, empty);
                 if (!empty)
@@ -802,7 +802,7 @@ namespace ConsoleServer
             }
         }
 
-        void CommandJump(wchar_t const* args)
+        void CommandJump(const wchar_t* args)
         {
             Placement here;
             unsigned int ship = 0;
@@ -812,13 +812,13 @@ namespace ConsoleServer
 
             double values[3];
             bool given[3];
-            bool const numbers = *args != L'\0' &&
+            const bool numbers = *args != L'\0' &&
                                  (iswdigit(*args) || *args == L'-' || *args == L'+' ||
                                   *args == L'.' || *args == L',');
             if (numbers)
             {
                 // Forward, right, up.
-                int const count = ParseValues(args, values, given, 3);
+                const int count = ParseValues(args, values, given, 3);
                 if (count < 0)
                     return;
                 if (given[0])
@@ -870,11 +870,11 @@ namespace ConsoleServer
 
         // The system a word names: a nickname, "." for the current system, or part of a name
         // (case kept; *, ** or *N for a later match). Null after an error line.
-        Universe::ISystem const* FindSystem(wchar_t const* word, unsigned int currentSystem)
+        const Universe::ISystem* FindSystem(const wchar_t* word, unsigned int currentSystem)
         {
             if (wcscmp(word, L".") == 0)
                 return Universe::GetSystem(currentSystem);
-            Universe::ISystem const* system = Universe::GetSystem(NicknameID(word));
+            const Universe::ISystem* system = Universe::GetSystem(NicknameID(word));
             if (system != nullptr)
                 return system;
             wchar_t text[128];
@@ -882,7 +882,7 @@ namespace ConsoleServer
             unsigned int skip = Console::TakeMatchIndex(text);
             if (text[0] != L'\0')
             {
-                for (Universe::ISystem const* candidate = Universe::GetFirstSystem(); candidate != nullptr;
+                for (const Universe::ISystem* candidate = Universe::GetFirstSystem(); candidate != nullptr;
                      candidate = Universe::GetNextSystem())
                 {
                     wchar_t name[128];
@@ -911,7 +911,7 @@ namespace ConsoleServer
         // system [system [object | x, y, z[, pitch, yaw, roll]]]: show the system, or go to a
         // system: to a position, to an object as jump places the ship, or to the ship's current
         // position there.
-        void CommandSystem(wchar_t const* args)
+        void CommandSystem(const wchar_t* args)
         {
             if (*args == L'\0')
             {
@@ -926,13 +926,13 @@ namespace ConsoleServer
                 return;
             wchar_t word[64];
             TakeWord(args, word, sizeof(word) / sizeof(word[0]));
-            Universe::ISystem const* const system = FindSystem(word, here.SystemID);
+            const Universe::ISystem* const system = FindSystem(word, here.SystemID);
             if (system == nullptr)
                 return;
             Placement target = here;
             target.SystemID = system->NicknameID;
 
-            bool const numbers = *args != L'\0' &&
+            const bool numbers = *args != L'\0' &&
                                  (iswdigit(*args) || *args == L'-' || *args == L'+' ||
                                   *args == L'.' || *args == L',');
             bool rotation = false;
@@ -940,7 +940,7 @@ namespace ConsoleServer
             {
                 double values[6];
                 bool given[6];
-                int const count = ParseValues(args, values, given, 6);
+                const int count = ParseValues(args, values, given, 6);
                 if (count < 0)
                     return;
                 float* const axes[3] = {&target.Position.x, &target.Position.y, &target.Position.z};
@@ -964,7 +964,7 @@ namespace ConsoleServer
             }
             else if (*args != L'\0')
             {
-                unsigned int const object = FindObject(args, target.SystemID);
+                const unsigned int object = FindObject(args, target.SystemID);
                 if (object == 0)
                     return;
                 unsigned int objectSystem = 0;
@@ -1007,13 +1007,13 @@ namespace ConsoleServer
 
         // ---- base ----
 
-        void BaseName(Universe::IBase const* base, wchar_t* out, size_t capacity)
+        void BaseName(const Universe::IBase* base, wchar_t* out, size_t capacity)
         {
             if (!GetResourceText((unsigned int)base->StridName, out, capacity))
                 MultiByteToWideChar(CP_ACP, 0, base->Nickname.Value, -1, out, (int)capacity);
         }
 
-        void PrintBase(Universe::IBase const* base)
+        void PrintBase(const Universe::IBase* base)
         {
             wchar_t name[128];
             BaseName(base, name, sizeof(name) / sizeof(name[0]));
@@ -1025,7 +1025,7 @@ namespace ConsoleServer
 
         // The base a word names: a nickname, "." for the last base, or part of a name (case
         // kept; *, ** or *N for a later match). Null after an error line.
-        Universe::IBase* FindBase(wchar_t const* args, unsigned int lastBase)
+        Universe::IBase* FindBase(const wchar_t* args, unsigned int lastBase)
         {
             if (wcscmp(args, L".") == 0)
                 return Universe::GetBase(lastBase);
@@ -1055,15 +1055,15 @@ namespace ConsoleServer
             return nullptr;
         }
 
-        void CommandBase(wchar_t const* args)
+        void CommandBase(const wchar_t* args)
         {
             DecompPlayerInfo info = {sizeof(info)};
             if (Server().GetPlayer(Player(), &info) == 0)
                 return;
-            unsigned int const lastBase = g_Players[Player()].LastBaseID;
+            const unsigned int lastBase = g_Players[Player()].LastBaseID;
             if (*args == L'\0')
             {
-                Universe::IBase const* const base =
+                const Universe::IBase* const base =
                     Universe::GetBase(info.BaseID != 0 ? info.BaseID : lastBase);
                 if (base == nullptr)
                     Print(COLOUR_ERROR, L"Base not found.");
@@ -1075,12 +1075,12 @@ namespace ConsoleServer
             {
                 // Docked: only the client can leave the base without a launch. The single player
                 // server runs in the game's process, where the client part exports this.
-                Universe::IBase const* const target = FindBase(args, lastBase);
+                const Universe::IBase* const target = FindBase(args, lastBase);
                 if (target == nullptr || target->NicknameID == info.BaseID)
                     return;
                 typedef int(__cdecl * EnterBaseFn)(unsigned int);
-                HMODULE const client = GetModuleHandleA("console_client.dll");
-                EnterBaseFn const enterBase =
+                const HMODULE client = GetModuleHandleA("console_client.dll");
+                const EnterBaseFn enterBase =
                     client != nullptr ? reinterpret_cast<EnterBaseFn>(
                                             GetProcAddress(client, "ConsoleClientEnterBase"))
                                       : nullptr;
@@ -1097,7 +1097,7 @@ namespace ConsoleServer
                 Print(COLOUR_ERROR, L"Not in space.");
                 return;
             }
-            Universe::IBase const* const base = FindBase(args, lastBase);
+            const Universe::IBase* const base = FindBase(args, lastBase);
             if (base == nullptr)
                 return;
             PrintBase(base);
@@ -1106,11 +1106,11 @@ namespace ConsoleServer
 
         struct Handler
         {
-            wchar_t const* Name;
+            const wchar_t* Name;
             CommandFn Run;
         };
 
-        Handler const HANDLERS[] = {
+        const Handler HANDLERS[] = {
             {L"base", CommandBase},
             {L"jump", CommandJump},
             {L"pos", CommandPos},
@@ -1121,9 +1121,9 @@ namespace ConsoleServer
         };
     } // namespace
 
-    CommandFn FindMoveHandler(wchar_t const* name)
+    CommandFn FindMoveHandler(const wchar_t* name)
     {
-        for (Handler const& handler : HANDLERS)
+        for (const Handler& handler : HANDLERS)
         {
             if (wcscmp(handler.Name, name) == 0)
                 return handler.Run;
@@ -1145,7 +1145,7 @@ namespace ConsoleServer
 
     void RunPendingMove()
     {
-        PendingJump const jump = s_PendingJump;
+        const PendingJump jump = s_PendingJump;
         DecompPlayerInfo info = {sizeof(info)};
         if (Server().GetPlayer(jump.Player, &info) == 0)
         {

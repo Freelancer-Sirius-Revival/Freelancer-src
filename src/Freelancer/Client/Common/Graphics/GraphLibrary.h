@@ -10,8 +10,8 @@
 
 // The range of a parameter. A caller passes one to Evaluate to map its own range onto the X range
 // of the curve.
-static unsigned char const GRAPH_RANGE_WRAP = 0;
-static unsigned char const GRAPH_RANGE_CLAMP = 1;
+static const unsigned char GRAPH_RANGE_WRAP = 0;
+static const unsigned char GRAPH_RANGE_CLAMP = 1;
 
 struct GraphRange
 {
@@ -54,15 +54,15 @@ enum GraphElemType
 class IGraph
 {
 public:
-    virtual char const* GetName() const = 0;
+    virtual const char* GetName() const = 0;
     virtual int GetElemType() const = 0;
     virtual unsigned GetCount() const = 0;
     virtual GraphRange* GetRange() = 0;
     virtual GraphDesc* GetDesc(GraphDesc* out) = 0;
-    virtual void SetData(GraphDesc const* desc) = 0;
+    virtual void SetData(const GraphDesc* desc) = 0;
     // Without a range, t is an X value of the curve. A curve without keys gives 0.
-    virtual double Evaluate(float t, GraphRange const* range) = 0;
-    virtual unsigned EvaluateColor(float t, GraphRange const* range) = 0;
+    virtual double Evaluate(float t, const GraphRange* range) = 0;
+    virtual unsigned EvaluateColor(float t, const GraphRange* range) = 0;
     virtual int AddRef() = 0;
     virtual int Release() = 0;
 };
@@ -72,23 +72,23 @@ class CGraphData : public IGraph
 public:
     // SetData sets m_ElemType.
     CGraphData();
-    CGraphData(CGraphData const&) = delete;
-    CGraphData& operator=(CGraphData const&) = delete;
+    CGraphData(const CGraphData&) = delete;
+    CGraphData& operator=(const CGraphData&) = delete;
 
-    char const* GetName() const override;
+    const char* GetName() const override;
     int GetElemType() const override;
     unsigned GetCount() const override;
     GraphRange* GetRange() override;
     GraphDesc* GetDesc(GraphDesc* out) override;
-    void SetData(GraphDesc const* desc) override;
-    double Evaluate(float t, GraphRange const* caller) override;
-    unsigned EvaluateColor(float t, GraphRange const* caller) override;
+    void SetData(const GraphDesc* desc) override;
+    double Evaluate(float t, const GraphRange* caller) override;
+    unsigned EvaluateColor(float t, const GraphRange* caller) override;
     int AddRef() override;
     int Release() override;
 
     // Set the name and take the library's reference. False when the curve has references or keys
     // already.
-    bool SetName(char const* newName);
+    bool SetName(const char* newName);
 
 private:
     std::string m_Name;
@@ -99,7 +99,7 @@ private:
 };
 
 // Returns a reference, or null with a warning. Upper and lower case are the same.
-IGraph* GraphLibraryFind(char const* name);
+IGraph* GraphLibraryFind(const char* name);
 // Returns the number of new curves.
-int GraphLibraryLoad(char const* path);
+int GraphLibraryLoad(const char* path);
 void GraphLibraryShutdown();

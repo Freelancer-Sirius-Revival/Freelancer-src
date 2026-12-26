@@ -294,7 +294,7 @@ void CMaterialImpl::ReleaseMaterialResources()
 {
     for (unsigned long index = 0; index < m_TextureVerifyCount; ++index)
     {
-        FlmTextureRecord const* record = &m_TextureBlock[index];
+        const FlmTextureRecord* record = &m_TextureBlock[index];
         if (record->PlaybackGroupID != NO_PLAYBACK_GROUP)
             m_TextureLibrary->DecRefByID(record->PlaybackGroupID);
     }
@@ -447,7 +447,7 @@ Genresult DACOM_API CMaterialImpl::SaveProperties(IFileSystem* fileSystem)
 
 // Returns the result of the device check; a failed bind is not reported.
 // Retail: 0x066f15d0
-Genresult DACOM_API CMaterialImpl::ApplyVerify(void const* /*Context*/, float /*Extra*/)
+Genresult DACOM_API CMaterialImpl::ApplyVerify(const void* /*Context*/, float /*Extra*/)
 {
     Setup();
     Bind(nullptr);
@@ -471,14 +471,14 @@ Genresult DACOM_API CMaterialImpl::ResolveTextures(float /*Delta*/)
 }
 
 // Retail: 0x066f3330
-Genresult DACOM_API CMaterialImpl::Teardown(MaterialSubmitContext const* context)
+Genresult DACOM_API CMaterialImpl::Teardown(const MaterialSubmitContext* context)
 {
     if (ContextWantsColorVertex(context))
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, FALSE);
     return GR_OK;
 }
 
-Genresult CMaterialImpl::DrawMesh(MaterialSubmitContext const* context, unsigned long primType, unsigned long start,
+Genresult CMaterialImpl::DrawMesh(const MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                   unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                   unsigned long flags)
 {
@@ -505,7 +505,7 @@ Genresult CMaterialImpl::DrawMesh(MaterialSubmitContext const* context, unsigned
 
 // Copies the vertices into the dynamic vertex buffer and draws them.
 // Retail: 0x066f60d0
-Genresult CMaterialImpl::DrawVertexCopy(MaterialSubmitContext const* context, unsigned long primType,
+Genresult CMaterialImpl::DrawVertexCopy(const MaterialSubmitContext* context, unsigned long primType,
                                         unsigned long start,
                                         unsigned long count, unsigned long ibStart, unsigned long indexSpan)
 {
@@ -762,7 +762,7 @@ void CMaterialImpl::RecomputeOpacityFlags()
     if (m_AlphaBlend)
         return;
     int actualFormat = PixelFormatFromD3D(D3DFMT_UNKNOWN);
-    RpTextureHandle const* const handle = m_TextureBlock->Frame.Handle;
+    const RpTextureHandle* const handle = m_TextureBlock->Frame.Handle;
     if (handle == nullptr)
         return;
     if (m_Pipeline->GetTextureFormat(handle, &actualFormat) < 0)
@@ -792,7 +792,7 @@ MaterialParamTarget __thiscall CMaterialImpl::GetParameterAddress(unsigned long 
 
 void CMaterialImpl::ApplyTssFromTextureBlock(unsigned long stage, const FlmTextureRecord* record)
 {
-    unsigned long const coord = (record->Wrap >= TEXTURE_WRAP_FIRST_COORD_SET)
+    const unsigned long coord = (record->Wrap >= TEXTURE_WRAP_FIRST_COORD_SET)
                                     ? (record->Wrap - TEXTURE_WRAP_FIRST_COORD_SET) : 0;
     PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_TEXCOORDINDEX, coord);
     // The address modes are stored minus D3DTADDRESS_WRAP.
@@ -805,7 +805,7 @@ RpTextureHandle* CMaterialImpl::TextureHandleAt(const FlmTextureRecord* record) 
     return record->Frame.Handle;
 }
 
-bool CMaterialImpl::ContextWantsColorVertex(MaterialSubmitContext const* context) const
+bool CMaterialImpl::ContextWantsColorVertex(const MaterialSubmitContext* context) const
 {
     if (context == nullptr)
         return false;
@@ -820,7 +820,7 @@ float CMaterialImpl::GetDiffuseAlpha() const
     return m_Material.Diffuse.a;
 }
 
-Genresult CMaterialImpl::TeardownReplacedMaterial(MaterialSubmitContext const* context)
+Genresult CMaterialImpl::TeardownReplacedMaterial(const MaterialSubmitContext* context)
 {
     ScopedComponentReference batched;
     if (context->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)

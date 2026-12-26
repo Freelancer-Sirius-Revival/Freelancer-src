@@ -64,7 +64,7 @@ void PlayUISoundSlotLooped(unsigned int slot);
 // Starts a playing sound again.
 void PlayOrRewindUISoundSlot(unsigned int slot);
 // Plays the sound of slot, or for slot -1 the sound with the nickname soundName.
-void PlayButtonClickSound(int slot, std::string const& soundName);
+void PlayButtonClickSound(int slot, const std::string& soundName);
 void StopUISoundSlot(unsigned int slot);
 // Only in the intro menu and while the local server is paused.
 void PlayUIRolloverSound();

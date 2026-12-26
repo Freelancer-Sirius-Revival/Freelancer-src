@@ -48,7 +48,7 @@ public:
 
     CGunWrapper* GetGunWrapper() const { return m_GunWrapper; }
     void SetGunWrapper(CGunWrapper* value) { m_GunWrapper = value; }
-    ServerControl const& GetServerControl() const { return m_ServerControl; }
+    const ServerControl& GetServerControl() const { return m_ServerControl; }
     ServerControl& GetServerControl() { return m_ServerControl; }
     CDocument* GetMainDocument() const { return m_MainDocument; }
 

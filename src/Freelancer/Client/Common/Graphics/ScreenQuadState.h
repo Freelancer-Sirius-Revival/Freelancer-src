@@ -44,7 +44,7 @@ void ScreenQuadSetMaterialKey(unsigned long key);
 void ScreenQuadResetDrawBatchCache();
 
 // No texture and the UV rectangle 0, 0, 1, 1.
-extern TextureFrame const SCREEN_QUAD_DEFAULT_FRAME;
+extern const TextureFrame SCREEN_QUAD_DEFAULT_FRAME;
 
 // Queues the bulb and the glow of a flare, each only when its radius is above one pixel and its
 // colour is not black. Returns false when the flare is behind the near plane or both radii are
@@ -52,8 +52,8 @@ extern TextureFrame const SCREEN_QUAD_DEFAULT_FRAME;
 struct ICamera;
 struct ColorRGB;
 class Vector;
-bool ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const* bulbColor,
-                            ColorRGB const* glowColor, float bulbSize, float glowSize);
+bool ScreenQuadEnqueueFlare(ICamera* cam, const Vector* position, const ColorRGB* bulbColor,
+                            const ColorRGB* glowColor, float bulbSize, float glowSize);
 
 enum ScreenQuadBlend : int
 {
@@ -64,19 +64,19 @@ enum ScreenQuadBlend : int
 
 // Makes the batch of the frame's texture current for ScreenQuadAppendRecord. With find an earlier
 // batch of that texture is used again and keeps its blend mode.
-void ScreenQuadBeginBatchFrame(TextureFrame const* frame, ScreenQuadBlend blendMode, bool find);
+void ScreenQuadBeginBatchFrame(const TextureFrame* frame, ScreenQuadBlend blendMode, bool find);
 
-void ScreenQuadAppendRecord(ScreenQuadRecord const& record);
+void ScreenQuadAppendRecord(const ScreenQuadRecord& record);
 
 // size in world units, angle in radians, argb a D3DCOLOR. An icon without rotation is clipped to
 // the viewport; a rotated one is drawn only when it is completely inside.
-void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long argb, float size,
+void ScreenQuadEnqueueIcon(ICamera* cam, const Vector* position, unsigned long argb, float size,
                            float angle);
 
 // The position and half size in pixels of a square of size world units that faces the camera.
 // outInvDepth is 1 / distance. Returns false when it is behind the near plane or its half width is
 // below one pixel.
-bool ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float size,
+bool ScreenQuadProjectObjectExtent(ICamera* cam, const Vector* position, float size,
                                    float* outScreenX, float* outScreenY,
                                    float* outHalfW, float* outHalfH,
                                    float* outInvDepth);

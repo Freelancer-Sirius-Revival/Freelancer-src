@@ -19,7 +19,7 @@ namespace
     constexpr size_t HEX_DIGITS_PER_CHAR = 4;
 } // namespace
 
-CharacterNameIndex::CharacterNameIndex(std::string const& accountsRoot)
+CharacterNameIndex::CharacterNameIndex(const std::string& accountsRoot)
     : m_Path(accountsRoot + "\\character_names.txt")
 {
     std::ifstream file(m_Path);
@@ -46,13 +46,13 @@ CharacterNameIndex::CharacterNameIndex(std::string const& accountsRoot)
     }
 }
 
-std::wstring CharacterNameIndex::GetName(std::string const& accountDir, _finddata_t const& save,
-                                         std::function<std::wstring()> const& readName)
+std::wstring CharacterNameIndex::GetName(const std::string& accountDir, const _finddata_t& save,
+                                         const std::function<std::wstring()>& readName)
 {
-    std::string const key = accountDir.substr(accountDir.find_last_of('\\') + 1) + "\\" + save.name;
+    const std::string key = accountDir.substr(accountDir.find_last_of('\\') + 1) + "\\" + save.name;
     Entry entry = { save.time_write, save.size, L"" };
 
-    EntryMap::const_iterator const known = m_Previous.find(key);
+    const EntryMap::const_iterator known = m_Previous.find(key);
     if (known != m_Previous.end() && known->second.Time == entry.Time && known->second.Size == entry.Size)
     {
         entry.Name = known->second.Name;
@@ -73,10 +73,10 @@ void CharacterNameIndex::Write() const
         return;
 
     // Written beside the old file first, so a stopped server leaves no half index.
-    std::string const newPath = m_Path + ".new";
+    const std::string newPath = m_Path + ".new";
     std::ofstream file(newPath);
     file << INDEX_HEADER << '\n';
-    for (auto const& [save, entry] : m_Current)
+    for (const auto& [save, entry] : m_Current)
     {
         std::vector<char> hexName(entry.Name.size() * HEX_DIGITS_PER_CHAR + 1);
         WideToHex(entry.Name.c_str(), hexName.data());

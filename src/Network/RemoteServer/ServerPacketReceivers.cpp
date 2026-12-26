@@ -997,7 +997,7 @@ namespace
           HandlePacketAs<ForwardValue<CServerMissionSaveAPacket, &IClient::SendServerMissionSaveA>> },
     };
 
-    void RPCHandleIncomingPacket(CDAPacket const* packet)
+    void RPCHandleIncomingPacket(const CDAPacket* packet)
     {
         const unsigned int channel = packet->GetChannel();
         if (channel == PACKET_CHANNEL_COMMON)

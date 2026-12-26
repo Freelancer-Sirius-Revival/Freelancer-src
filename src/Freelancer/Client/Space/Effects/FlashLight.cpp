@@ -30,17 +30,17 @@ namespace
     // A set draws no more lights than this.
     constexpr int FLASHLIGHT_DRAW_MAX = 32;
 
-    float const RAND_SCALE = 1.0f / (RAND_MAX + 1);
-    float const JITTER_SPAN = 0.2f;
-    float const JITTER_BASE = 0.9f;
+    const float RAND_SCALE = 1.0f / (RAND_MAX + 1);
+    const float JITTER_SPAN = 0.2f;
+    const float JITTER_BASE = 0.9f;
 
     // A square that faces the camera.
-    void EmitFlareQuad(ICamera const* camera, Vector const& center, float halfSize)
+    void EmitFlareQuad(const ICamera* camera, const Vector& center, float halfSize)
     {
-        Matrix const& view = *camera->GetOrientation();
-        Vector const right = GetMatrixColumn(view, 0) * halfSize;
-        Vector const up = GetMatrixColumn(view, 1) * halfSize;
-        auto const emitVertex = [](float u, float v, Vector const& point)
+        const Matrix& view = *camera->GetOrientation();
+        const Vector right = GetMatrixColumn(view, 0) * halfSize;
+        const Vector up = GetMatrixColumn(view, 1) * halfSize;
+        const auto emitVertex = [](float u, float v, const Vector& point)
         {
             Win3DTexCoord2f(u, v);
             Win3DVertex3f(point.x, point.y, point.z);
@@ -53,13 +53,13 @@ namespace
 } // namespace
 
 // Retail: 0x00557700
-FlashLight::FlashLight(Archetype::ICliObj const* companion)
+FlashLight::FlashLight(const Archetype::ICliObj* companion)
 {
     MatrixSetIdentity(m_Orient);
     m_Pos = {0.0f, 0.0f, 0.0f};
 
-    Archetype::CCliEQLightArchetype const* const light =
-        static_cast<Archetype::CCliEQLightArchetype const*>(companion);
+    const Archetype::CCliEQLightArchetype* const light =
+        static_cast<const Archetype::CCliEQLightArchetype*>(companion);
     m_Color = {light->Color.r, light->Color.g, light->Color.b};
     m_MinColor = {light->MinColor.r, light->MinColor.g, light->MinColor.b};
     m_BulbSize = light->BulbSize;
@@ -70,7 +70,7 @@ FlashLight::FlashLight(Archetype::ICliObj const* companion)
     m_BlinkFraction = 1.0f;
 
     // 10% shorter to 10% longer than avg_delay.
-    float const period =
+    const float period =
         ((float)rand() * RAND_SCALE * JITTER_SPAN + JITTER_BASE) * light->AvgDelay;
     // Without a period the light is always on.
     if (period > 0.0f)
@@ -84,7 +84,7 @@ FlashLight::FlashLight(Archetype::ICliObj const* companion)
 }
 
 // Retail: 0x00557630
-FlashLight::FlashLight(Vector const* color, Vector const* minColor, float period,
+FlashLight::FlashLight(const Vector* color, const Vector* minColor, float period,
                          float phase, float blinkDuration, float bulbSize, float glowSize)
 {
     MatrixSetIdentity(m_Orient);
@@ -109,7 +109,7 @@ FlashLight::FlashLight(Vector const* color, Vector const* minColor, float period
 }
 
 // Retail: 0x00557810
-void FlashLight::SetFrame(Csys const& frame)
+void FlashLight::SetFrame(const Csys& frame)
 {
     m_Orient = frame.Orient;
     m_Pos = frame.Pos;
@@ -141,7 +141,7 @@ void FlashLight::Update(float delta)
 }
 
 // Retail: 0x005579b0
-void FlashLight::DrawShine(ICamera const* camera)
+void FlashLight::DrawShine(const ICamera* camera)
 {
     if (m_GlowColor.x == 0.0f && m_GlowColor.y == 0.0f && m_GlowColor.z == 0.0f)
         return;
@@ -150,19 +150,19 @@ void FlashLight::DrawShine(ICamera const* camera)
     float level = 1.0f;
     if (m_FlareConeInnerCos > m_FlareConeOuterCos)
     {
-        Vector const direction = Normalize(m_Pos - *camera->GetPosition());
-        float const cosAngle = Dot(direction, GetMatrixColumn(m_Orient, 2));
+        const Vector direction = Normalize(m_Pos - *camera->GetPosition());
+        const float cosAngle = Dot(direction, GetMatrixColumn(m_Orient, 2));
         level = std::clamp((cosAngle - m_FlareConeOuterCos) /
                                (m_FlareConeInnerCos - m_FlareConeOuterCos), 0.0f, 1.0f);
     }
 
-    Vector const shade = m_GlowColor * level;
+    const Vector shade = m_GlowColor * level;
     Win3DColor3f(shade.x, shade.y, shade.z);
     EmitFlareQuad(camera, m_Pos, m_GlowSize);
 }
 
 // Retail: 0x00557d70
-void FlashLight::DrawBulb(ICamera const* camera)
+void FlashLight::DrawBulb(const ICamera* camera)
 {
     if (m_BlendColor.x == 0.0f && m_BlendColor.y == 0.0f && m_BlendColor.z == 0.0f)
         return;
@@ -172,22 +172,22 @@ void FlashLight::DrawBulb(ICamera const* camera)
 }
 
 // Retail: 0x00558310
-void FlashLightSet::Add(Archetype::ICliObj const* companion, int hardpointIndex)
+void FlashLightSet::Add(const Archetype::ICliObj* companion, int hardpointIndex)
 {
     m_Lights.push_back({FlashLight(companion), hardpointIndex});
 }
 
 // Retail: 0x00558470
-void FlashLightSet::Update(CHardpointSummary const* hardpoints, float delta)
+void FlashLightSet::Update(const CHardpointSummary* hardpoints, float delta)
 {
     for (PlacedLight& placedLight : m_Lights)
     {
-        Csys const world = DALibEngineGetCsys(hardpoints->GetInstance(placedLight.HardpointIndex));
-        HardpointInfo const& info = hardpoints->GetInfo(placedLight.HardpointIndex);
+        const Csys world = DALibEngineGetCsys(hardpoints->GetInstance(placedLight.HardpointIndex));
+        const HardpointInfo& info = hardpoints->GetInfo(placedLight.HardpointIndex);
         Csys local;
         local.Pos = info.Position;
         local.Orient = info.Orient;
-        Csys const placed = world.TransFromFrame(local);
+        const Csys placed = world.TransFromFrame(local);
         placedLight.Light.SetOrient(placed.Orient);
         placedLight.Light.SetPos(placed.Pos);
         placedLight.Light.Update(delta);
@@ -259,7 +259,7 @@ void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
 void LoadFlashlightTextures()
 {
     // The two records keep their textures, so the group can go.
-    int const group = MiscUtilLoadTextureLibrary("fx\\efx.txm");
+    const int group = MiscUtilLoadTextureLibrary("fx\\efx.txm");
 
     NameKey query = MakeNameKey("bulb");
     DALib::g_TextureLib->FindTextureByCRC(&query, &g_FlashlightBulbTexture);

@@ -25,19 +25,19 @@ namespace ConsoleServer
     const unsigned int COLOUR_HOSTILE = 0x4040ff00;
 
     // The host's tables; valid while the plugin is attached.
-    DecompPluginHost const& Host();
-    DecompServerApi const& Server();
+    const DecompPluginHost& Host();
+    const DecompServerApi& Server();
 
     // The client id of the player whose command runs.
     unsigned int Player();
 
     // A server command: args is the text after the command word (blanks skipped).
-    typedef void (*CommandFn)(wchar_t const* args);
+    typedef void (*CommandFn)(const wchar_t* args);
 
     // The handler of a server command by its name in the shared table, null for a command the
     // server part does not run. ServerCommands.cpp and MoveCommands.cpp.
-    CommandFn FindHandler(wchar_t const* name);
-    CommandFn FindMoveHandler(wchar_t const* name);
+    CommandFn FindHandler(const wchar_t* name);
+    CommandFn FindMoveHandler(const wchar_t* name);
 
     // A new session: the bookmarks and the stored reputation are forgotten.
     void ResetSession();
@@ -56,10 +56,10 @@ namespace ConsoleServer
     bool GetResourceText(unsigned int ids, wchar_t* buffer, size_t capacity);
 
     // The nickname id of a typed word (CreateID of its characters).
-    unsigned int NicknameID(wchar_t const* text);
+    unsigned int NicknameID(const wchar_t* text);
     // The first word of text into word (at most capacity - 1 characters); text moves past the
     // word and the blanks after it.
-    void TakeWord(wchar_t const*& text, wchar_t* word, size_t capacity);
+    void TakeWord(const wchar_t*& text, wchar_t* word, size_t capacity);
     // Text converted to the ANSI code page into out (always zero-terminated).
-    void Narrow(wchar_t const* text, char* out, size_t capacity);
+    void Narrow(const wchar_t* text, char* out, size_t capacity);
 } // namespace ConsoleServer

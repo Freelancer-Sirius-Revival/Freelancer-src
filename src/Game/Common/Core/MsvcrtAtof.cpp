@@ -45,7 +45,7 @@ namespace
     // The powers of ten of MSVCRT: five words of mantissa and the exponent with its bias. Seven
     // rows for each octal digit of the power: 1 to 7, then 8 to 56, then the multiples of 64, 512
     // and 4096.
-    static unsigned short const POSITIVE_POWERS[29][6] = {
+    static const unsigned short POSITIVE_POWERS[29][6] = {
         {0x0000, 0x0000, 0x0000, 0x0000, 0xa000, 0x4002},
         {0x0000, 0x0000, 0x0000, 0x0000, 0xc800, 0x4005},
         {0x0000, 0x0000, 0x0000, 0x0000, 0xfa00, 0x4008},
@@ -77,7 +77,7 @@ namespace
         {0xc94c, 0x979b, 0x8a20, 0x5202, 0xc460, 0x7525},
     };
 
-    static unsigned short const NEGATIVE_POWERS[29][6] = {
+    static const unsigned short NEGATIVE_POWERS[29][6] = {
         {0xcccd, 0xcccd, 0xcccc, 0xcccc, 0xcccc, 0x3ffb},
         {0x3d71, 0xd70a, 0x70a3, 0x0a3d, 0xa3d7, 0x3ff8},
         {0x645a, 0xdf3b, 0x8d4f, 0x6e97, 0x8312, 0x3ff5},
@@ -121,7 +121,7 @@ namespace
     }
 
     // The product is rounded to 80 bits.
-    void Multiply(ExtendedDecimal& left, ExtendedDecimal const& right)
+    void Multiply(ExtendedDecimal& left, const ExtendedDecimal& right)
     {
         int exponent = left.Exponent + right.Exponent - (EXTENDED_EXPONENT_BIAS - 1);
         if (left.Exponent >= EXTENDED_EXPONENT_OVERFLOW ||
@@ -184,7 +184,7 @@ namespace
 
     void MultiplyPower(ExtendedDecimal& value, int power)
     {
-        bool const negative = power < 0;
+        const bool negative = power < 0;
         unsigned int remaining = negative ? -power : power;
         unsigned int group = 0;
         while (remaining != 0)
@@ -193,7 +193,7 @@ namespace
             remaining >>= 3;
             if (digit != 0)
             {
-                unsigned short const* row = negative ? NEGATIVE_POWERS[group + digit - 1] :
+                const unsigned short* row = negative ? NEGATIVE_POWERS[group + digit - 1] :
                     POSITIVE_POWERS[group + digit - 1];
                 ExtendedDecimal factor;
                 memcpy(factor.Mantissa, row, sizeof(factor.Mantissa));
@@ -212,7 +212,7 @@ namespace
         }
     }
 
-    double ToDouble(ExtendedDecimal const& value, bool negative)
+    double ToDouble(const ExtendedDecimal& value, bool negative)
     {
         uint64_t bits = negative ? DOUBLE_SIGN_BIT : 0;
         uint64_t high = value.Mantissa[1] |
@@ -227,7 +227,7 @@ namespace
         else if (high != 0)
         {
             uint64_t significand = high >> DROPPED_BITS;
-            uint64_t const tail = high & DROPPED_MASK;
+            const uint64_t tail = high & DROPPED_MASK;
             // Exactly half is rounded down, also for an odd number.
             if (tail > DROPPED_HALF || (tail == DROPPED_HALF && value.Mantissa[0] != 0))
                 ++significand;
@@ -258,7 +258,7 @@ namespace
                             (value.Mantissa[0] >> shift)) :
                             (unsigned short)(high >> (shift - 16)));
                     uint64_t rounded = shifted >> DROPPED_BITS;
-                    uint64_t const remainder = shifted & DROPPED_MASK;
+                    const uint64_t remainder = shifted & DROPPED_MASK;
                     if (remainder > DROPPED_HALF || (remainder == DROPPED_HALF && extra != 0))
                         ++rounded;
                     fraction = rounded >> 1;
@@ -271,15 +271,15 @@ namespace
 } // namespace
 
 // Uses 24 digits. The next one rounds.
-double MsvcrtAtof(char const* text)
+double MsvcrtAtof(const char* text)
 {
-    char const* cursor = text;
+    const char* cursor = text;
     while (isspace((unsigned char)*cursor))
         ++cursor;
-    bool const negative = *cursor == '-';
+    const bool negative = *cursor == '-';
     if (*cursor == '+' || *cursor == '-')
         ++cursor;
-    int const MAX_DIGITS = 24;
+    const int MAX_DIGITS = 24;
     unsigned char digits[MAX_DIGITS] = {};
     int stored = 0;
     int significant = 0;
@@ -287,7 +287,7 @@ double MsvcrtAtof(char const* text)
     bool pointFlag = false;
     bool anyDigit = false;
     unsigned int roundDigit = 0;
-    unsigned char const point = localeconv()->decimal_point[0];
+    const unsigned char point = localeconv()->decimal_point[0];
     for (;; ++cursor)
     {
         unsigned char c = *cursor;
@@ -317,7 +317,7 @@ double MsvcrtAtof(char const* text)
     if (*cursor == 'e' || *cursor == 'E' || *cursor == 'd' || *cursor == 'D')
     {
         ++cursor;
-        bool const exponentNegative = *cursor == '-';
+        const bool exponentNegative = *cursor == '-';
         if (*cursor == '+' || *cursor == '-')
             ++cursor;
         while (*cursor >= '0' && *cursor <= '9')

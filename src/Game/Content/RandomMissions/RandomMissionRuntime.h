@@ -16,8 +16,8 @@ enum RmFailReason : int;
 
 class INIReader;
 
-int const RM_TEXT_PARAM_NAME_COUNT = 15;
-extern RmNamedValue const RM_TEXT_PARAM_NAMES[RM_TEXT_PARAM_NAME_COUNT];
+const int RM_TEXT_PARAM_NAME_COUNT = 15;
+extern const RmNamedValue RM_TEXT_PARAM_NAMES[RM_TEXT_PARAM_NAME_COUNT];
 
 // The values an offer can put into a text.
 enum RmTextParam
@@ -39,11 +39,11 @@ enum RmTextParam
     RM_TEXT_PARAM_TARGET_SYSTEM = 14,
 };
 
-int const RM_COMM_TRIGGER_NAME_COUNT = 17;
-extern RmNamedValue const RM_COMM_TRIGGER_NAMES[RM_COMM_TRIGGER_NAME_COUNT];
+const int RM_COMM_TRIGGER_NAME_COUNT = 17;
+extern const RmNamedValue RM_COMM_TRIGGER_NAMES[RM_COMM_TRIGGER_NAME_COUNT];
 
-int const RM_COMM_TARGET_NAME_COUNT = 12;
-extern RmNamedValue const RM_COMM_TARGET_NAMES[RM_COMM_TARGET_NAME_COUNT];
+const int RM_COMM_TARGET_NAME_COUNT = 12;
+extern const RmNamedValue RM_COMM_TARGET_NAMES[RM_COMM_TARGET_NAME_COUNT];
 
 // When a comm sequence is sent.
 enum RmCommTrigger
@@ -85,35 +85,35 @@ enum RmCommTarget
     RM_TARGET_PLAYERS_OUT_OF_SYSTEM = 11,
 };
 
-extern unsigned int const RM_MSG_START_MACHINE;       // mission to machine
-extern unsigned int const RM_MSG_MACHINE_STARTED;     // machine to mission
-extern unsigned int const RM_MSG_MACHINE_SUCCEEDED;   // machine to mission
-extern unsigned int const RM_MSG_MACHINE_FAILED;      // machine to mission, CRmMachineFailedMessage
-extern unsigned int const RM_MSG_REFRESH_OBJECTIVES;
+extern const unsigned int RM_MSG_START_MACHINE;       // mission to machine
+extern const unsigned int RM_MSG_MACHINE_STARTED;     // machine to mission
+extern const unsigned int RM_MSG_MACHINE_SUCCEEDED;   // machine to mission
+extern const unsigned int RM_MSG_MACHINE_FAILED;      // machine to mission, CRmMachineFailedMessage
+extern const unsigned int RM_MSG_REFRESH_OBJECTIVES;
 // CRmShipMessage. A group is reported when all its ships are destroyed, and when its last
 // living target is.
-extern unsigned int const RM_MSG_SHIP_DESTROYED;
-extern unsigned int const RM_MSG_GROUP_DESTROYED;
-extern unsigned int const RM_MSG_GROUP_TARGETS_DESTROYED;
-extern unsigned int const RM_MSG_SOLAR_DESTROYED;         // CRmSolarMessage
+extern const unsigned int RM_MSG_SHIP_DESTROYED;
+extern const unsigned int RM_MSG_GROUP_DESTROYED;
+extern const unsigned int RM_MSG_GROUP_TARGETS_DESTROYED;
+extern const unsigned int RM_MSG_SOLAR_DESTROYED;         // CRmSolarMessage
 // CRmLootMessage.
-extern unsigned int const RM_MSG_CRITICAL_LOOT_SPAWNED;
-extern unsigned int const RM_MSG_LOOT_DESTROYED;          // shot
-extern unsigned int const RM_MSG_LOOT_PICKED_UP;           // Value is the ship
-extern unsigned int const RM_MSG_CRITICAL_LOOT_GONE;       // no critical loot is left in space
-extern unsigned int const RM_MSG_LOOT_HOLDER_DOCKED;       // CRmLootPlayerMessage
-extern unsigned int const RM_MSG_LOOT_DROPPED;            // Value is the ship of the old holder
-extern unsigned int const RM_MSG_LOOT_LOST;               // vanished
-extern unsigned int const RM_MSG_COUNTDOWN_TICK;          // updates the return-to-battle countdown
-extern unsigned int const RM_MSG_SPAWN_GROUP;             // CRmCookieMessage, serial of the group
-extern unsigned int const RM_MSG_CONVERSATION;           // CRmConversationMessage
-extern unsigned int const RM_MSG_PLAYER_LEFT;             // CRmPlayerLeftMessage
-extern unsigned int const RM_MSG_DROP_LOOT;               // Value is the ship of the holder
+extern const unsigned int RM_MSG_CRITICAL_LOOT_SPAWNED;
+extern const unsigned int RM_MSG_LOOT_DESTROYED;          // shot
+extern const unsigned int RM_MSG_LOOT_PICKED_UP;           // Value is the ship
+extern const unsigned int RM_MSG_CRITICAL_LOOT_GONE;       // no critical loot is left in space
+extern const unsigned int RM_MSG_LOOT_HOLDER_DOCKED;       // CRmLootPlayerMessage
+extern const unsigned int RM_MSG_LOOT_DROPPED;            // Value is the ship of the old holder
+extern const unsigned int RM_MSG_LOOT_LOST;               // vanished
+extern const unsigned int RM_MSG_COUNTDOWN_TICK;          // updates the return-to-battle countdown
+extern const unsigned int RM_MSG_SPAWN_GROUP;             // CRmCookieMessage, serial of the group
+extern const unsigned int RM_MSG_CONVERSATION;           // CRmConversationMessage
+extern const unsigned int RM_MSG_PLAYER_LEFT;             // CRmPlayerLeftMessage
+extern const unsigned int RM_MSG_DROP_LOOT;               // Value is the ship of the holder
 
 struct CContentPlayerState;
 
 // CRmTriggerFiredMessage.
-extern unsigned int const RM_MSG_TRIGGER_FIRED;
+extern const unsigned int RM_MSG_TRIGGER_FIRED;
 
 // A trigger sends it to its owner.
 class CRmTriggerFiredMessage : public CStateMachineMessage
@@ -147,14 +147,14 @@ public:
     CRmTrigger(unsigned int cookie, unsigned int ownerID, bool oneShot,
                float rearmDelay);
 
-    bool OnStateEvent(CSMEventData const* event, int const& state) override;
+    bool OnStateEvent(const CSMEventData* event, const int& state) override;
 
     virtual void SetActivator(unsigned int activator);
-    virtual bool OnIdle(CSMEventData const* event, int const& state);
-    virtual bool OnArmed(CSMEventData const* event, int const& state) = 0;
-    virtual bool OnFired(CSMEventData const* event, int const& state);
-    virtual bool OnRearmWait(CSMEventData const* event, int const& state);
-    virtual bool OnDone(CSMEventData const* event, int const& state);
+    virtual bool OnIdle(const CSMEventData* event, const int& state);
+    virtual bool OnArmed(const CSMEventData* event, const int& state) = 0;
+    virtual bool OnFired(const CSMEventData* event, const int& state);
+    virtual bool OnRearmWait(const CSMEventData* event, const int& state);
+    virtual bool OnDone(const CSMEventData* event, const int& state);
     virtual void Fire();
 
 private:
@@ -171,22 +171,22 @@ class CRmProximityTrigger : public CRmTrigger
 {
 public:
     CRmProximityTrigger(unsigned int cookie, unsigned int ownerID, unsigned int systemID,
-                        Vector const& center, float radius,
-                        std::vector<CContentPlayerState*> const* players);
-    bool OnArmed(CSMEventData const* event, int const& state) override;
+                        const Vector& center, float radius,
+                        const std::vector<CContentPlayerState*>* players);
+    bool OnArmed(const CSMEventData* event, const int& state) override;
 
 private:
     Vector m_Center;
     float m_RadiusSq;
     unsigned int m_SystemID;
-    std::vector<CContentPlayerState*> const* m_Players;  // of the runtime machine
+    const std::vector<CContentPlayerState*>* m_Players;  // of the runtime machine
 };
 
 class CRmTimerTrigger : public CRmTrigger
 {
 public:
     CRmTimerTrigger(unsigned int cookie, unsigned int ownerID, float delay);
-    bool OnArmed(CSMEventData const* event, int const& state) override;
+    bool OnArmed(const CSMEventData* event, const int& state) override;
 
 private:
     float m_Delay;
@@ -198,15 +198,15 @@ class CRmProximityLeaveTrigger : public CRmTrigger
 {
 public:
     CRmProximityLeaveTrigger(unsigned int cookie, unsigned int ownerID,
-                             unsigned int systemID, Vector const& center, float radius,
-                             std::vector<CContentPlayerState*> const* players);
-    bool OnArmed(CSMEventData const* event, int const& state) override;
+                             unsigned int systemID, const Vector& center, float radius,
+                             const std::vector<CContentPlayerState*>* players);
+    bool OnArmed(const CSMEventData* event, const int& state) override;
 
 private:
     Vector m_Center;
     float m_RadiusSq;
     unsigned int m_SystemID;
-    std::vector<CContentPlayerState*> const* m_Players;
+    const std::vector<CContentPlayerState*>* m_Players;
 };
 
 // A state machine group with two kinds of machines: m_Machines stay until they are removed,
@@ -270,7 +270,7 @@ public:
     virtual FmtStr* Build(IRmTextParamSource* source);
     virtual bool IsEmpty() const;
 
-    std::vector<RmTextParam> const& GetParams() const { return m_Params; }
+    const std::vector<RmTextParam>& GetParams() const { return m_Params; }
 };
 
 // An objective of a random mission. The runtime machine makes a mission objective from it.
@@ -341,7 +341,7 @@ class CRmObjectiveNavMarker : public CRmObjective
 {
 public:
     CRmObjectiveNavMarker() = default;
-    explicit CRmObjectiveNavMarker(CRmParamText const* source);
+    explicit CRmObjectiveNavMarker(const CRmParamText* source);
 
     // The marker is part of the text and is built with it only once.
     FmtStr* Build(IRmTextParamSource* source) override;
@@ -364,7 +364,7 @@ class CRmRecordList;
 class CRmObjectiveTargets : public CRmObjectiveNavMarker
 {
 public:
-    explicit CRmObjectiveTargets(CRmParamText const* source);
+    explicit CRmObjectiveTargets(const CRmParamText* source);
     // Removes the remaining marks.
     ~CRmObjectiveTargets() override;
 
@@ -376,15 +376,15 @@ public:
     CRmObjective* Clone() const override;
     RmObjectiveKind GetType() const override;
     // Moves the marks of the players from the old objects to the new ones.
-    virtual void SetTargets(std::vector<unsigned int> const& ids,
+    virtual void SetTargets(const std::vector<unsigned int>& ids,
                             std::vector<CContentPlayerState*>* players, unsigned int systemID,
                             Vector position);
     // Marks only living objects with one of the flags.
-    virtual void SetTargetRecords(CRmRecordList const* records,
+    virtual void SetTargetRecords(const CRmRecordList* records,
                                   std::vector<CContentPlayerState*>* players,
                                   unsigned int mask, unsigned int systemID, Vector position);
 
-    std::vector<unsigned int> const& GetIDs() const { return m_IDs; }
+    const std::vector<unsigned int>& GetIDs() const { return m_IDs; }
 
 private:
     std::vector<unsigned int> m_IDs;

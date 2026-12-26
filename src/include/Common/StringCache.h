@@ -4,11 +4,11 @@
 
 #pragma once
 
-COMMON_API char const* __cdecl StringIndex(char const* text, unsigned int index);
-COMMON_API double __cdecl ParseNumber(char const* text);
+COMMON_API const char* __cdecl StringIndex(const char* text, unsigned int index);
+COMMON_API double __cdecl ParseNumber(const char* text);
 // Never null; the pointer stays valid until the process ends. Equal strings (without case) share
 // one pointer unless temporary is set. When the pool is full the result is the empty string.
-COMMON_API char* __cdecl StringAlloc(char const* text, bool temporary);
+COMMON_API char* __cdecl StringAlloc(const char* text, bool temporary);
 // Names the client whose packet the calling thread handles (1 to 128, 0 for none). The log line
 // about a full pool lists the bytes that the game data and each client took.
 COMMON_API void __cdecl StringCacheSetSource(unsigned int clientID);
@@ -17,7 +17,7 @@ COMMON_API unsigned int __cdecl StringCacheGetSource();
 
 // The value of a field in a comma-separated list. Reads plain decimal numbers only, unlike
 // ParseNumber.
-COMMON_API double __cdecl ValueNum(char const* text, unsigned int index);
+COMMON_API double __cdecl ValueNum(const char* text, unsigned int index);
 
 // Drops the index of the pool. The strings stay valid.
 COMMON_API void __cdecl StringShutdown();

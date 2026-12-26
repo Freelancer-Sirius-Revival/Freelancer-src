@@ -62,7 +62,7 @@ void __stdcall GunWriteBlob(std::wstring& out, const char* childName, const GunB
 
 // Decoded on the heap, because a server can send a value that is too large for the stack.
 // Retail: 0x1002e100
-HRESULT __stdcall GunReadBlob(CXmlDocument* document, FXMLNode const* node, const char* childName, GunBlob** blob)
+HRESULT __stdcall GunReadBlob(CXmlDocument* document, const FXMLNode* node, const char* childName, GunBlob** blob)
 {
     FXMLNode* child = nullptr;
     HRESULT result = document->GetChildByName(node, childName, &child);
@@ -192,7 +192,7 @@ HRESULT __stdcall GunCopyRow(const GunRow* row, GunRow** copy)
 }
 
 // Retail: 0x1002d980
-HRESULT __stdcall GunReadRow(CXmlDocument* document, FXMLNode const* node, GunRow** row)
+HRESULT __stdcall GunReadRow(CXmlDocument* document, const FXMLNode* node, GunRow** row)
 {
     unsigned long count = 0;
     GunRow* created = nullptr;
@@ -231,7 +231,7 @@ HRESULT __stdcall GunReadRow(CXmlDocument* document, FXMLNode const* node, GunRo
 
 // A child without attributes becomes a null row, which counts.
 // Retail: 0x1002da70
-HRESULT __stdcall GunReadRowList(CXmlDocument* document, FXMLNode const* parent, const char* childName,
+HRESULT __stdcall GunReadRowList(CXmlDocument* document, const FXMLNode* parent, const char* childName,
                                  GunRow*** rows, unsigned long* count)
 {
     unsigned long children = 0;
@@ -367,7 +367,7 @@ void __stdcall GunWriteNumList(std::wstring& out, const char* childName, const i
 }
 
 // Retail: 0x1002b4f0
-HRESULT __stdcall GunReadNumList(CXmlDocument* document, FXMLNode const* parent, const char* childName, int** numbers,
+HRESULT __stdcall GunReadNumList(CXmlDocument* document, const FXMLNode* parent, const char* childName, int** numbers,
                                  unsigned long* count)
 {
     unsigned long children = 0;
@@ -501,7 +501,7 @@ void __stdcall GunWriteHostData(std::wstring& out, const char* childName, const 
 
 // ItemId is the id of the item; all other attributes are its properties.
 // Retail: 0x1002c970
-HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode const* node,
+HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, const FXMLNode* node,
                                        std::unique_ptr<GunItemList>* items)
 {
     std::unique_ptr<GunItemList> list(GunItemList::Create());
@@ -558,7 +558,7 @@ HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode const* n
 }
 
 // Retail: 0x1002d200
-HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode const* parent, const char* childName,
+HRESULT __stdcall GunReadHostData(CXmlDocument* document, const FXMLNode* parent, const char* childName,
                                   GunHostData** hostData)
 {
     std::unique_ptr<GunItemList> newItems;

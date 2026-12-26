@@ -22,7 +22,7 @@ namespace DecompStrings
     struct Text
     {
         unsigned int ID;
-        wchar_t const* English;
+        const wchar_t* English;
     };
 
     // Loads DecompResources.dll as a data file from the folder of the program's exe file. Without
@@ -31,12 +31,12 @@ namespace DecompStrings
 
     // The text to show for text: the DLL's text or text.English (see above). The pointer stays
     // valid until the process ends. Called from the program's main thread only.
-    COMMON_API wchar_t const* Get(Text const& text);
+    COMMON_API const wchar_t* Get(const Text& text);
 
     // Whether the file fileName (a resource DLL of the original game) is in the folder of the
     // program's exe file. When it is not, shows RESOURCE_DLL_MISSING in a message box and
     // returns false; the caller then ends the program.
-    COMMON_API bool RequireResourceDll(wchar_t const* fileName);
+    COMMON_API bool RequireResourceDll(const wchar_t* fileName);
 
     // The dealers' message for a good or ship whose required reputation the base does not meet,
     // with the required reputation from -100 to 100 for %d ([Dealer]

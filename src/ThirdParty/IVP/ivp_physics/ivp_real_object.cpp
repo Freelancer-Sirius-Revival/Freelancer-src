@@ -864,9 +864,9 @@ void IVP_Real_Object::async_add_speed_object_ws(const IVP_U_Point* SpeedWs)
 {
     EnsureInSimulation();
     IVP_Core* const Core = core;
-    float const Y = SpeedWs->k[1] + Core->SpeedChange.y;
-    float const Z = SpeedWs->k[2] + Core->SpeedChange.z;
-    float const X = Core->SpeedChange.x + SpeedWs->k[0];
+    const float Y = SpeedWs->k[1] + Core->SpeedChange.y;
+    const float Z = SpeedWs->k[2] + Core->SpeedChange.z;
+    const float X = Core->SpeedChange.x + SpeedWs->k[0];
     Core->SpeedChange.z = Z;
     Core->SpeedChange.x = X;
     Core->SpeedChange.y = Y;
@@ -878,9 +878,9 @@ void IVP_Real_Object::async_add_rot_speed_object_cs(const IVP_U_Point* RotSpeedC
 {
     EnsureInSimulation();
     IVP_Core* const Core = core;
-    float const Y = RotSpeedCs->k[1] + Core->RotSpeedChange.y;
-    float const Z = RotSpeedCs->k[2] + Core->RotSpeedChange.z;
-    float const X = Core->RotSpeedChange.x + RotSpeedCs->k[0];
+    const float Y = RotSpeedCs->k[1] + Core->RotSpeedChange.y;
+    const float Z = RotSpeedCs->k[2] + Core->RotSpeedChange.z;
+    const float X = Core->RotSpeedChange.x + RotSpeedCs->k[0];
     Core->RotSpeedChange.z = Z;
     Core->RotSpeedChange.x = X;
     Core->RotSpeedChange.y = Y;

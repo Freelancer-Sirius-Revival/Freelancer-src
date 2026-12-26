@@ -36,7 +36,7 @@ namespace
 
     void ReadIntroPathValue(INIReader& reader, char (&field)[IntroConfigState::PATH_CAPACITY])
     {
-        char const* const value = reader.GetValueString();
+        const char* const value = reader.GetValueString();
         if (value == nullptr)
         {
             field[0] = '\0';
@@ -47,7 +47,7 @@ namespace
 
     // A setting whose key is missing keeps its value.
     // Retail: 0x00564b30
-    void LoadIntroConfigFromINI(char const* introINIPath)
+    void LoadIntroConfigFromINI(const char* introINIPath)
     {
         INIReader reader;
         // The path has been resolved by the caller; this resolves it a second time.
@@ -139,14 +139,14 @@ namespace
     }
 } // namespace
 
-IntroConfigState const* GetIntroConfigState()
+const IntroConfigState* GetIntroConfigState()
 {
     return &s_IntroConfigState;
 }
 
 // Without the file, SoundCFG.ini is not read either.
 // Retail: 0x005b0c30
-bool LoadClientINIData(char const* iniPath)
+bool LoadClientINIData(const char* iniPath)
 {
     INIReader reader;
     if (!reader.Open(iniPath, false))
@@ -170,11 +170,11 @@ bool LoadClientINIData(char const* iniPath)
                 if (!reader.IsValue("DLL"))
                     continue;
 
-                HMODULE const module = LoadLibraryA(reader.GetValueString());
+                const HMODULE module = LoadLibraryA(reader.GetValueString());
                 if (module == nullptr)
                 {
-                    char const* const name = reader.GetValueString();
-                    DWORD const error = GetLastError();
+                    const char* const name = reader.GetValueString();
+                    const DWORD error = GetLastError();
                     g_Fdump(FDUMP_ERROR,
                           "%s(%d) : *** ERROR: Couldn't load %s! Error code %d\n",
                           __FILE__, __LINE__, name, error);

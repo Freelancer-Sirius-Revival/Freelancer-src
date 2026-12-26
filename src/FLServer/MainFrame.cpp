@@ -256,7 +256,7 @@ int CMainFrame::OnCreate(LPCREATESTRUCT createStruct)
     }
     ::SetTimer(m_hWnd, BANDWIDTH_SAMPLE_TIMER_ID, BANDWIDTH_SAMPLE_MS, NULL);
     ::SetTimer(m_hWnd, TIMER112_ID, TIMER112_MS, NULL);
-    CMenu const* menu = CMenu::FromHandle(::GetMenu(m_hWnd));
+    const CMenu* menu = CMenu::FromHandle(::GetMenu(m_hWnd));
     if (menu != NULL)
     {
         DeleteMenu(menu->m_hMenu, DEBUG_MENU_POSITION, MF_BYPOSITION);

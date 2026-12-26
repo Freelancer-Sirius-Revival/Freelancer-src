@@ -66,23 +66,23 @@
 namespace
 {
     // The shield of this ship is not shown.
-    unsigned const SHIELDLESS_SHIP_ID = CreateID("Ku07_02");
+    const unsigned SHIELDLESS_SHIP_ID = CreateID("Ku07_02");
 
-    int const GAUGE_CHIP_COUNT = 16;
-    float const POWER_GAUGE_DESIGN_Y = 735.0f;
-    float const SHIELD_GAUGE_DESIGN_Y = 745.0f;
-    float const HULL_GAUGE_DESIGN_Y = 755.0f;
+    const int GAUGE_CHIP_COUNT = 16;
+    const float POWER_GAUGE_DESIGN_Y = 735.0f;
+    const float SHIELD_GAUGE_DESIGN_Y = 745.0f;
+    const float HULL_GAUGE_DESIGN_Y = 755.0f;
     // So that a ship that still moves does not show 0.
-    float const MIN_ROUNDED_SPEED = 1.0e-5f;
-    double const MIN_ROUNDED_REVERSE_SPEED = 1.0e-5;
-    int const LOW_THRUST_PERCENT = 25;
+    const float MIN_ROUNDED_SPEED = 1.0e-5f;
+    const double MIN_ROUNDED_REVERSE_SPEED = 1.0e-5;
+    const int LOW_THRUST_PERCENT = 25;
     // Nothing shown yet.
-    int const NO_SHOWN_SPEED = -999;
-    int const NO_SHOWN_THRUST = -1;
+    const int NO_SHOWN_SPEED = -999;
+    const int NO_SHOWN_THRUST = -1;
 } // namespace
 
 // Retail: 0x004d4b50
-void HUDSampleShieldHitPoints(CEqObj const* object, float* outMax, float* outCur, bool* outAnyActive)
+void HUDSampleShieldHitPoints(const CEqObj* object, float* outMax, float* outCur, bool* outAnyActive)
 {
     *outMax = 0.0f;
     *outCur = 0.0f;
@@ -92,13 +92,13 @@ void HUDSampleShieldHitPoints(CEqObj const* object, float* outMax, float* outCur
     }
 
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
-    while (CEquip const* item = object->GetEquipManager().Traverse(walk))
+    while (const CEquip* item = object->GetEquipManager().Traverse(walk))
     {
-        CEShield const* const shield = CEShield::Cast(item);
+        const CEShield* const shield = CEShield::Cast(item);
         if (shield != nullptr)
         {
-            float const cap = shield->GetMaxHitPoints();
-            float const floor = (float)(int)((double)shield->GetOfflineThreshold() * cap);
+            const float cap = shield->GetMaxHitPoints();
+            const float floor = (float)(int)((double)shield->GetOfflineThreshold() * cap);
             *outMax += std::max<float>(cap - floor, 0.0f);
 
             if (shield->IsActive() && outAnyActive != nullptr)
@@ -165,13 +165,13 @@ namespace
 
     DecompExtended::Registration s_GaugeKeysRegistration(GAUGE_KEYS);
 
-    double const DESIGN_LINE_TO_SCREEN = 0.0013020833333333333;
+    const double DESIGN_LINE_TO_SCREEN = 0.0013020833333333333;
 
     // -1: the list of the current material key.
     unsigned long s_HUDCoreListKey = 0xffffffff;
 
     // At most 1. 0 without a shield.
-    float ShieldRatio(CBase const* base)
+    float ShieldRatio(const CBase* base)
     {
         float shieldMax = 0.0f;
         float shieldCur = 0.0f;
@@ -190,7 +190,7 @@ namespace
 
     // Speed along the forward axis of the ship, or in the trade lane. A speed between 0 and 1 is
     // shown as 1.
-    int DisplayedSpeed(CShip const* ship)
+    int DisplayedSpeed(const CShip* ship)
     {
         float speed = 0.0f;
         if (ship->IsUsingTradelane())
@@ -199,8 +199,8 @@ namespace
         }
         else
         {
-            Vector const axis = GetMatrixColumn(ship->GetOrientation(), 2);
-            Vector const velocity = ship->GetVelocity();
+            const Vector axis = GetMatrixColumn(ship->GetOrientation(), 2);
+            const Vector velocity = ship->GetVelocity();
             speed = (float)-((double)axis.z * velocity.z + (double)axis.y * velocity.y +
                              (double)axis.x * velocity.x);
             if (ship->IsCruiseActive() && speed > s_CruiseSpeedTextCap)
@@ -247,39 +247,39 @@ bool CHUD_Core::Create(CWin3D* newParent, void* data)
 {
     SetMesh("Interface\\hud\\HUD_guagewindow.cmp", 0);
 
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
 
-    Vector const backgroundPos = {0.005f, -0.365f, -1.0f};
+    const Vector backgroundPos = {0.005f, -0.365f, -1.0f};
     m_NumberBoxes = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
                                         "Background2", "Interface\\hud\\HUD_numberboxes.cmp",
                                         &backgroundPos, nullptr, &zero, &zero);
 
-    Vector const barHalf = {0.085f, 0.0055f, 0.0f};
+    const Vector barHalf = {0.085f, 0.0055f, 0.0f};
 
-    Vector const healthPos = {0.005f, -0.376f, -1.0f};
+    const Vector healthPos = {0.005f, -0.376f, -1.0f};
     m_HealthBar = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
                                       "HealthBar", "Interface\\hud\\HUD_hullgauge.3db", &healthPos,
                                       nullptr, &barHalf, &zero);
     m_HealthBar->SetToolTipIDs(IDS_TIP_PLAYER_SHIP_HULL_HEALTH);
 
-    Vector const shieldPos = {0.005f, -0.366f, -1.0f};
+    const Vector shieldPos = {0.005f, -0.366f, -1.0f};
     m_ShieldBar = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
                                       "ShieldBar", "Interface\\hud\\HUD_shieldgauge.3db",
                                       &shieldPos, nullptr, &barHalf, &zero);
     m_ShieldBar->SetToolTipIDs(IDS_TIP_PLAYER_SHIELD_STATUS);
 
-    Vector const powerPos = {0.005f, -0.355f, -1.0f};
+    const Vector powerPos = {0.005f, -0.355f, -1.0f};
     m_PowerBar = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
                                      "PowerBar", "Interface\\hud\\HUD_energygauge.3db", &powerPos,
                                      nullptr, &barHalf, &zero);
     m_PowerBar->SetToolTipIDs(IDS_TIP_AVAILABLE_POWER);
 
-    Vector const velocityPos = {0.108f, 0.008f, 0.0f};
+    const Vector velocityPos = {0.108f, 0.008f, 0.0f};
     m_VelocityText = CreateTextControl("VelocityText", "Normal", &velocityPos, nullptr, 0.056f,
                                        0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                        TEXT_ANCHOR_TOP_LEFT);
 
-    Vector const thrustPos = {-0.16f, 0.008f, 0.0f};
+    const Vector thrustPos = {-0.16f, 0.008f, 0.0f};
     m_ThrustText = CreateTextControl("ThrustText", "Normal", &thrustPos, nullptr, 0.056f, 0.03f,
                                      NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
@@ -308,7 +308,7 @@ bool CHUD_Core::OnEvent(unsigned msgID)
 
     CHUD_Status* const status = GetHUDStatus();
     CHUDTargetBase* target = g_HUDTargetPanel;
-    bool const statusOpen = status->GetExpanded();
+    const bool statusOpen = status->GetExpanded();
     if (!statusOpen && !target->GetExpanded())
     {
         static_cast<CEventHandler*>(status)->OnEvent(USER_MINIMIZE_HUD);
@@ -334,23 +334,23 @@ bool CHUD_Core::OnEvent(unsigned msgID)
 // Retail: 0x004d5410
 void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
 {
-    int const surfaceWidth = (int)g_RenderSurfaceWidth;
-    int const surfaceHeight = (int)g_RenderSurfaceHeight;
+    const int surfaceWidth = (int)g_RenderSurfaceWidth;
+    const int surfaceHeight = (int)g_RenderSurfaceHeight;
 
-    float const thickness = (float)(surfaceHeight * s_ChipHalfHeight * 2.0);
+    const float thickness = (float)(surfaceHeight * s_ChipHalfHeight * 2.0);
     // Decomp-only: the bars keep the size of a 4:3 screen in the middle of a wide screen.
     // Freelancer 1.1 uses the full width.
-    int const segmentWidth = (int)(WidescreenEquivalentSurfaceWidth() * s_ChipStep);
-    float const chipWidth = (float)(segmentWidth * s_ChipFill);
-    float const span = (float)(segmentWidth * GAUGE_CHIP_COUNT);
+    const int segmentWidth = (int)(WidescreenEquivalentSurfaceWidth() * s_ChipStep);
+    const float chipWidth = (float)(segmentWidth * s_ChipFill);
+    const float span = (float)(segmentWidth * GAUGE_CHIP_COUNT);
 
     ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("core_bars"));
     ScreenQuadBeginBatchFrame(&SCREEN_QUAD_DEFAULT_FRAME, SCREEN_QUAD_BLEND_OPAQUE, false);
 
     float left = surfaceWidth / 2 - span * 0.5f + segmentWidth * 0.5f;
-    float const y0 = (float)(designY * DESIGN_LINE_TO_SCREEN * surfaceHeight);
-    float const y1 = y0 + thickness;
-    float const fillEnd = left + span * ratio;
+    const float y0 = (float)(designY * DESIGN_LINE_TO_SCREEN * surfaceHeight);
+    const float y1 = y0 + thickness;
+    const float fillEnd = left + span * ratio;
 
     for (int chip = 0; chip < GAUGE_CHIP_COUNT; ++chip)
     {
@@ -429,7 +429,7 @@ void CHUD_Core::Draw()
     {
         return;
     }
-    CShip const* const ship = static_cast<CShip*>(object);
+    const CShip* const ship = static_cast<CShip*>(object);
 
     float powerRatio = 0.0f;
     if (ship->GetMaxPower() > 0.0f)
@@ -438,7 +438,7 @@ void CHUD_Core::Draw()
     }
     DrawBars(POWER_GAUGE_DESIGN_Y, s_PowerBarColour, powerRatio);
 
-    CBase const* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(player));
+    const CBase* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(player));
     DrawBars(SHIELD_GAUGE_DESIGN_Y, s_ShieldBarColour, ShieldRatio(base));
 
     if (base == nullptr)
@@ -454,10 +454,10 @@ void CHUD_Core::Draw()
     {
         return;
     }
-    float const hull = (float)static_cast<CSimple*>(hullObject)->GetRelativeHealth();
+    const float hull = (float)static_cast<CSimple*>(hullObject)->GetRelativeHealth();
     DrawBars(HULL_GAUGE_DESIGN_Y, s_HullBarColour, hull);
 
-    int const speed = DisplayedSpeed(ship);
+    const int speed = DisplayedSpeed(ship);
     char text[32];
     if (m_LastVelocity != speed)
     {
@@ -479,7 +479,7 @@ void CHUD_Core::Draw()
     {
         thrustRatio = (double)ship->GetThrustPower() / ship->GetMaxThrustPower();
     }
-    int const thrust = (int)(thrustRatio * 100.0);
+    const int thrust = (int)(thrustRatio * 100.0);
     if (m_LastThrust != thrust)
     {
         m_LastThrust = thrust;

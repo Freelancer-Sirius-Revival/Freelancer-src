@@ -34,7 +34,7 @@ CDPClientProxy::~CDPClientProxy()
 }
 
 // Retail: 0x065c3a00
-bool CDPClientProxy::Send(void const* data, unsigned long size)
+bool CDPClientProxy::Send(const void* data, unsigned long size)
 {
     CDPMessage* const message = new CDPMessage();
     message->SenderID = m_PlayerID;

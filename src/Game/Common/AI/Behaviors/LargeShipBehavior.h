@@ -30,11 +30,11 @@ public:
     int OnUpdate() override;
 
 private:
-    void SteerTo(Vector const& goal, float arrivalRange);
+    void SteerTo(const Vector& goal, float arrivalRange);
     void ScanForAvoidance(bool canChangeGoal);
-    void ChooseAvoidanceGoal(SystemManager const* sys, std::vector<AITarget>& list, Vector const& selfPos,
-                             Vector const& hostileCentre);
-    bool CheckAvoidancePath(SystemManager const* sys, std::vector<AITarget>& list, Vector const& selfPos);
+    void ChooseAvoidanceGoal(const SystemManager* sys, std::vector<AITarget>& list, const Vector& selfPos,
+                             const Vector& hostileCentre);
+    bool CheckAvoidancePath(const SystemManager* sys, std::vector<AITarget>& list, const Vector& selfPos);
 
     CMoveIdea m_Move;
     CFaceIdea m_Face;

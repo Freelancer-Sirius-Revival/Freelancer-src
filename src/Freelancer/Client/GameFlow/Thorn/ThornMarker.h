@@ -12,7 +12,7 @@
 
 struct CThornMarker : CThornComponent
 {
-    CThornMarker(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
+    CThornMarker(const Csys& scriptFrame, GFScript* owner, const ThornEntitySnap* desc);
 
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
@@ -31,7 +31,7 @@ private:
 struct CThornMarkerReference : CThornReference
 {
     // The caller sets the target.
-    CThornMarkerReference(Csys const& scriptFrame, GFScript* owner,
-                          ThornEntitySnap const* desc);
+    CThornMarkerReference(const Csys& scriptFrame, GFScript* owner,
+                          const ThornEntitySnap* desc);
 
 };

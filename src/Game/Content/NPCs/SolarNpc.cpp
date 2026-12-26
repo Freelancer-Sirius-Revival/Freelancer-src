@@ -57,7 +57,7 @@ bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
     return result;
 }
 
-CSolarNpcReputation::CSolarNpcReputation(char const* nickname, unsigned int const& group)
+CSolarNpcReputation::CSolarNpcReputation(const char* nickname, const unsigned int& group)
 {
     pub::Reputation::GetReputation(m_Reputation, nickname);
     pub::Reputation::SetAffiliation(m_Reputation, group);
@@ -65,7 +65,7 @@ CSolarNpcReputation::CSolarNpcReputation(char const* nickname, unsigned int cons
 
 // The solar creates its own reputation. Without a reputation group it has none.
 // Retail: 0x06ed5720
-CSolarNpc::CSolarNpc(CSolarNpcDesc const* desc)
+CSolarNpc::CSolarNpc(const CSolarNpcDesc* desc)
     : CContentSpaceObj(desc)
     , m_StateGraph(desc->StateGraph)
     , m_HasPersonality(desc->PilotKnown)

@@ -56,14 +56,14 @@ struct IScriptControl : IDAComponent
 // Compound and deformable entities: motions, hardpoints and floor height.
 struct ICompoundControl : IDAComponent
 {
-    virtual Genresult DACOM_API StartMotion(ThornMotionEventDesc const* desc) = 0;
-    virtual Genresult DACOM_API StopMotion(ThornMotionEventDesc const* desc) = 0;
+    virtual Genresult DACOM_API StartMotion(const ThornMotionEventDesc* desc) = 0;
+    virtual Genresult DACOM_API StopMotion(const ThornMotionEventDesc* desc) = 0;
     virtual Genresult DACOM_API SetFloorHeight(float height) = 0;
     virtual Genresult DACOM_API AdvanceTime(int deltaMs) = 0;
-    virtual Genresult DACOM_API ConnectHardpoints(ThornConnectEventDesc const* desc) = 0;
-    virtual Genresult DACOM_API DisconnectHardpoints(ThornConnectEventDesc const* desc) = 0;
+    virtual Genresult DACOM_API ConnectHardpoints(const ThornConnectEventDesc* desc) = 0;
+    virtual Genresult DACOM_API DisconnectHardpoints(const ThornConnectEventDesc* desc) = 0;
     // targetType is THORN_TARGET_*: the root, a named hardpoint or a named part.
-    virtual Genresult DACOM_API GetHardpointXform(int targetType, char const* name,
+    virtual Genresult DACOM_API GetHardpointXform(int targetType, const char* name,
                                                   Transform* outXform) = 0;
     virtual Genresult DACOM_API GetFloorHeight(float* outHeight) = 0;
     virtual Genresult DACOM_API SetTransform(const Transform* transform12) = 0;
@@ -75,10 +75,10 @@ struct IIKControl : IDAComponent
 {
     // StartIk begins an aim, UpdateIk moves its target and StopIk ends it. The Key of the
     // descriptor identifies the aim.
-    virtual Genresult DACOM_API StartIk(ThornStartIkDesc const* desc, Vector const* position,
-                                        Matrix const* orientation) = 0;
-    virtual Genresult DACOM_API StopIk(ThornStartIkDesc const* desc) = 0;
-    virtual Genresult DACOM_API UpdateIk(ThornStartIkDesc const* desc, Vector* position,
+    virtual Genresult DACOM_API StartIk(const ThornStartIkDesc* desc, const Vector* position,
+                                        const Matrix* orientation) = 0;
+    virtual Genresult DACOM_API StopIk(const ThornStartIkDesc* desc) = 0;
+    virtual Genresult DACOM_API UpdateIk(const ThornStartIkDesc* desc, Vector* position,
                                          Matrix* orientation) = 0;
 };
 
@@ -105,8 +105,8 @@ struct ILightControl : IDAComponent
 struct ID3DLightControl : IDAComponent
 {
     virtual Genresult DACOM_API SetOn(int on) = 0;
-    virtual Genresult DACOM_API SetLight(D3DLight8 const* d3DLight8) = 0;
-    virtual Genresult DACOM_API SetDirection(Vector const* dir) = 0;
+    virtual Genresult DACOM_API SetLight(const D3DLight8* d3DLight8) = 0;
+    virtual Genresult DACOM_API SetDirection(const Vector* dir) = 0;
     virtual Genresult DACOM_API GetOn(int* outOn) = 0;
     virtual Genresult DACOM_API GetLight(D3DLight8* outD3DLight8) = 0;
     virtual Genresult DACOM_API GetDirection(Vector* outDir) = 0;
@@ -118,7 +118,7 @@ struct IFogControl : IDAComponent
 {
     virtual Genresult DACOM_API SetOn(bool on) = 0;
     virtual Genresult DACOM_API GetOn(bool* outOn) = 0;
-    virtual Genresult DACOM_API SetColor(int const* rgb3) = 0;
+    virtual Genresult DACOM_API SetColor(const int* rgb3) = 0;
     virtual Genresult DACOM_API GetColor(int* outRGB3) = 0;
     virtual Genresult DACOM_API SetRange(float start, float end, float density) = 0;
     virtual Genresult DACOM_API GetRange(float* outStart, float* outEnd,
@@ -126,7 +126,7 @@ struct IFogControl : IDAComponent
     virtual Genresult DACOM_API SetTableMode(bool table, unsigned int mode) = 0;
     virtual Genresult DACOM_API GetTableMode(bool* outTable,
                                              unsigned int* outMode) = 0;
-    virtual Genresult DACOM_API SetPacked(ThornFog8 const* packed) = 0;
+    virtual Genresult DACOM_API SetPacked(const ThornFog8* packed) = 0;
     virtual Genresult DACOM_API GetPacked(ThornFog8* out) = 0;
     virtual Genresult DACOM_API SetRangeValue(const float* start, const float* end,
                                               const float* density) = 0;
@@ -156,15 +156,15 @@ struct ThornAudio8;
 // Sound entities.
 struct ISoundControl : IDAComponent
 {
-    virtual Genresult DACOM_API StartSound(ThornSoundEventDesc const* desc, int timeMs) = 0;
+    virtual Genresult DACOM_API StartSound(const ThornSoundEventDesc* desc, int timeMs) = 0;
     // The attenuation is added to the fade of the sound.
-    virtual Genresult DACOM_API StopSound(ThornSoundEventDesc const* desc) = 0;
+    virtual Genresult DACOM_API StopSound(const ThornSoundEventDesc* desc) = 0;
     virtual Genresult DACOM_API SetAttenuation(float attenuation) = 0;
     virtual Genresult DACOM_API SetPan(float pan) = 0;
     virtual Genresult DACOM_API GetAttenuation(float* outAttenuation) = 0;
     virtual Genresult DACOM_API GetPan(float* outPan) = 0;
     // Bit i of mask (THORN_AUDIO_BIT_*) selects the i-th field of props.
-    virtual Genresult DACOM_API SetAudioProps(ThornAudio8 const* props, int mask) = 0;
+    virtual Genresult DACOM_API SetAudioProps(const ThornAudio8* props, int mask) = 0;
     virtual Genresult DACOM_API GetAudioProps(ThornAudio8* props, int mask) = 0;
 };
 
@@ -178,6 +178,6 @@ struct ISubtitleControl : IDAComponent
 // Not implemented by any module (see ILightControl).
 struct IUserEventControl : IDAComponent
 {
-    virtual Genresult DACOM_API StartUserEvent(ThornUserEventDesc const* desc) = 0;
-    virtual Genresult DACOM_API StopUserEvent(ThornUserEventDesc const* desc) = 0;
+    virtual Genresult DACOM_API StartUserEvent(const ThornUserEventDesc* desc) = 0;
+    virtual Genresult DACOM_API StopUserEvent(const ThornUserEventDesc* desc) = 0;
 };

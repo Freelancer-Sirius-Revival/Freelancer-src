@@ -41,9 +41,9 @@ namespace
 } // namespace
 
 // Retail: 0x06303840
-COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec const* const options, int count)
+COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, const OptionSpec* const options, int count)
 {
-    char const* token = strtok(string, ",;/ ");
+    const char* token = strtok(string, ",;/ ");
     if (token != nullptr && count > 0)
     {
         for (int i = 0; i < count; ++i)
@@ -58,7 +58,7 @@ COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec
 }
 
 // Retail: 0x06334400
-char const* __cdecl MallocStrcpy(char** dest, char const* src)
+const char* __cdecl MallocStrcpy(char** dest, const char* src)
 {
     if (src != nullptr)
     {
@@ -80,7 +80,7 @@ void __cdecl MallocStrfree(char** str)
 }
 
 // Retail: 0x06334450
-wchar_t const* __cdecl MallocWstrcpy(wchar_t** dest, wchar_t const* src)
+const wchar_t* __cdecl MallocWstrcpy(wchar_t** dest, const wchar_t* src)
 {
     if (src != nullptr)
     {
@@ -110,8 +110,8 @@ namespace
     HANDLE s_RunPermissionServerEvent =
         CreateEventA(nullptr, TRUE, TRUE, "MicrosoftFreelancerServerCanRunEvent");
 
-    unsigned long const CLIENT_RUN_TIMEOUT_MS = 5000;
-    unsigned long const SERVER_RUN_TIMEOUT_MS = 500;
+    const unsigned long CLIENT_RUN_TIMEOUT_MS = 5000;
+    const unsigned long SERVER_RUN_TIMEOUT_MS = 500;
 } // namespace
 
 // Retail: 0x0631d9b0
@@ -157,8 +157,8 @@ unsigned long __cdecl SafeWaitForSingleObject(HANDLE handle, unsigned long timeo
         }
 
         // Not QS_ALLINPUT, which since Windows Vista also contains QS_RAWINPUT.
-        unsigned long const RETAIL_WAKE_MASK = 0xff;
-        DWORD const result =
+        const unsigned long RETAIL_WAKE_MASK = 0xff;
+        const DWORD result =
             MsgWaitForMultipleObjects(1, &handle, FALSE, timeout, RETAIL_WAKE_MASK);
         if (result != 1)
             return result;
@@ -177,14 +177,14 @@ namespace
         return ch >= 'A' && ch <= 'F';
     }
 
-    char const* SkipGUIDField(char const* cursor)
+    const char* SkipGUIDField(const char* cursor)
     {
         while (*cursor != '\0' && IsGUIDHexDigit(*cursor))
             cursor += 1;
         return cursor;
     }
 
-    unsigned long ReadGUIDByte(char const* pair)
+    unsigned long ReadGUIDByte(const char* pair)
     {
         char buf[3];
         buf[0] = pair[0];
@@ -193,7 +193,7 @@ namespace
         return strtoul(buf, nullptr, 16);
     }
 
-    char const NULL_GUID_TEXT[] = "{00000000-0000-0000-0000-000000000000}";
+    const char NULL_GUID_TEXT[] = "{00000000-0000-0000-0000-000000000000}";
 } // namespace
 
 // Variables local to this file.
@@ -203,7 +203,7 @@ namespace
 } // namespace
 
 // Retail: 0x06303360
-wchar_t const* __cdecl FiletimeToWstring(_FILETIME const& time)
+const wchar_t* __cdecl FiletimeToWstring(const _FILETIME& time)
 {
     if (time.dwHighDateTime == 0 && time.dwLowDateTime == 0)
     {
@@ -233,10 +233,10 @@ wchar_t const* __cdecl FiletimeToWstring(_FILETIME const& time)
 }
 
 // Retail: 0x063032b0
-void __cdecl HexToWide(char const* src, wchar_t* dst)
+void __cdecl HexToWide(const char* src, wchar_t* dst)
 {
     bool allHex = true;
-    for (char const* scan = src; *scan != '\0'; ++scan)
+    for (const char* scan = src; *scan != '\0'; ++scan)
     {
         if (isxdigit((unsigned char)*scan) == 0)
         {
@@ -247,12 +247,12 @@ void __cdecl HexToWide(char const* src, wchar_t* dst)
 
     if (!allHex)
     {
-        size_t const needed = mbstowcs(nullptr, src, 0);
+        const size_t needed = mbstowcs(nullptr, src, 0);
         mbstowcs(dst, src, needed + 1);
         return;
     }
 
-    char const* cursor = src;
+    const char* cursor = src;
     wchar_t* out = dst;
     unsigned int value = 0;
     int read = sscanf(cursor, "%04x", &value);
@@ -268,9 +268,9 @@ void __cdecl HexToWide(char const* src, wchar_t* dst)
 }
 
 // Retail: 0x06303260
-void __cdecl WideToHex(wchar_t const* src, char* dst)
+void __cdecl WideToHex(const wchar_t* src, char* dst)
 {
-    wchar_t const* cursor = src;
+    const wchar_t* cursor = src;
     char* out = dst;
     while (*cursor != 0)
     {
@@ -283,9 +283,9 @@ void __cdecl WideToHex(wchar_t const* src, char* dst)
 
 // Only a text that starts with the brace counts as the GUID of zeros.
 // Retail: 0x0631b980
-_GUID* __cdecl ParseGUID(char const* text, _GUID* out)
+_GUID* __cdecl ParseGUID(const char* text, _GUID* out)
 {
-    char const* cursor = text;
+    const char* cursor = text;
     while (*cursor != '\0' && *cursor != '{')
         cursor += 1;
 
@@ -300,19 +300,19 @@ _GUID* __cdecl ParseGUID(char const* text, _GUID* out)
 
     cursor += 1;
 
-    char const* field = cursor;
+    const char* field = cursor;
     cursor = SkipGUIDField(cursor);
-    unsigned long const data1 = strtoul(field, nullptr, 16);
+    const unsigned long data1 = strtoul(field, nullptr, 16);
     cursor += 1;
 
     field = cursor;
     cursor = SkipGUIDField(cursor);
-    unsigned long const data2 = strtoul(field, nullptr, 16);
+    const unsigned long data2 = strtoul(field, nullptr, 16);
     cursor += 1;
 
     field = cursor;
     cursor = SkipGUIDField(cursor);
-    unsigned long const data3 = strtoul(field, nullptr, 16);
+    const unsigned long data3 = strtoul(field, nullptr, 16);
     cursor += 1;
 
     // The fourth group has two bytes.
@@ -334,7 +334,7 @@ _GUID* __cdecl ParseGUID(char const* text, _GUID* out)
     out->Data3 = (unsigned short)data3;
     memcpy(out->Data4, data4, sizeof(data4));
 
-    static _GUID const NULL_GUID = {0, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}};
+    static const _GUID NULL_GUID = {0, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}};
     if (memcmp(out, &NULL_GUID, sizeof(_GUID)) == 0)
         return nullptr;
     return out;
@@ -350,24 +350,24 @@ IDString g_FireFailedSound = { CreateID("fire_dry") };
 IDString g_SndCargoJettisoned = { CreateID("cargo_jettison") };
 IDString g_SpaceflightLocationID = { CreateID("Spaceflight") };
 
-unsigned short const SUBOBJ_ID_NONE = 0;
-unsigned short const SUBOBJ_ID_ROOT = 1;
-unsigned short const SUBOBJ_ID_POWER = 2;
+const unsigned short SUBOBJ_ID_NONE = 0;
+const unsigned short SUBOBJ_ID_ROOT = 1;
+const unsigned short SUBOBJ_ID_POWER = 2;
 
 // The ids are drawn in this order: SMM_CHANGE_STATE is 1 and SMM_TIMEOUT is 2.
-unsigned const SMM_CHANGE_STATE = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned const SMM_TIMEOUT = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned SMM_CHANGE_STATE = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned SMM_TIMEOUT = CStateMachineMessage::GenerateUniqueMessageType();
 
 namespace
 {
-float const RAND_UNIT_SCALE = 3.0517578125e-05f;      // 1/32768
-double const RAND_TWO_PI = TWO_PI_FLOAT;
-double const RAND_ONE_THIRD = 0.3333333333333333;
-float const RAND_ZERO = 0.0f;
-float const RAND_HALF = 0.5f;
-float const RAND_ONE = 1.0f;
-double const RAND_ALIGNED_DOT = 0.998;
-int const RAND_HALF_RANGE = RAND_MAX / 2;
+const float RAND_UNIT_SCALE = 3.0517578125e-05f;      // 1/32768
+const double RAND_TWO_PI = TWO_PI_FLOAT;
+const double RAND_ONE_THIRD = 0.3333333333333333;
+const float RAND_ZERO = 0.0f;
+const float RAND_HALF = 0.5f;
+const float RAND_ONE = 1.0f;
+const double RAND_ALIGNED_DOT = 0.998;
+const int RAND_HALF_RANGE = RAND_MAX / 2;
 
 double RandUnit()
 {
@@ -378,10 +378,10 @@ double RandUnit()
 // Retail: 0x06303450
 Vector __cdecl RandomVector(float radius)
 {
-    float const x = (float)(rand() - RAND_HALF_RANGE);
-    float const y = (float)(rand() - RAND_HALF_RANGE);
-    double const z = (double)(rand() - RAND_HALF_RANGE);
-    double const scale = (double)radius / sqrt(z * z + (double)y * y + (double)x * x);
+    const float x = (float)(rand() - RAND_HALF_RANGE);
+    const float y = (float)(rand() - RAND_HALF_RANGE);
+    const double z = (double)(rand() - RAND_HALF_RANGE);
+    const double scale = (double)radius / sqrt(z * z + (double)y * y + (double)x * x);
 
     Vector result;
     result.x = (float)((double)x * scale);
@@ -393,19 +393,19 @@ Vector __cdecl RandomVector(float radius)
 // Retail: 0x0631da50
 Vector __cdecl RandomOnUnitSphere()
 {
-    float const u1 = (float)(RandUnit());
-    float const u2 = (float)(RandUnit());
+    const float u1 = (float)(RandUnit());
+    const float u2 = (float)(RandUnit());
 
-    double const cosRaw = (double)u1 + (double)u1 - 1.0;
+    const double cosRaw = (double)u1 + (double)u1 - 1.0;
     float cosTheta = (float)cosRaw;
     if (cosRaw < -1.0)
         cosTheta = -1.0f;
     if (cosTheta > 1.0f)
         cosTheta = 1.0f;
 
-    double const theta = acos((double)cosTheta);
-    double const phi = (double)u2 * RAND_TWO_PI;
-    double const sinTheta = X87Sin(theta);
+    const double theta = acos((double)cosTheta);
+    const double phi = (double)u2 * RAND_TWO_PI;
+    const double sinTheta = X87Sin(theta);
 
     Vector result;
     result.x = (float)(X87Sin(phi) * sinTheta);
@@ -417,13 +417,13 @@ Vector __cdecl RandomOnUnitSphere()
 // Retail: 0x0631db20
 Vector __cdecl RandomInsideSphere(float radius)
 {
-    float const scaled = (float)(pow(RandUnit(), RAND_ONE_THIRD) * radius);
+    const float scaled = (float)(pow(RandUnit(), RAND_ONE_THIRD) * radius);
 
-    double const cosRaw = RandUnit() * 2.0 - 1.0;
-    float const cosTheta = (float)cosRaw;
-    float const sinScaled = (float)(X87Sin(acos(cosRaw)) * scaled);
+    const double cosRaw = RandUnit() * 2.0 - 1.0;
+    const float cosTheta = (float)cosRaw;
+    const float sinScaled = (float)(X87Sin(acos(cosRaw)) * scaled);
 
-    double const phi = RandUnit() * RAND_TWO_PI;
+    const double phi = RandUnit() * RAND_TWO_PI;
 
     Vector result;
     result.x = (float)(X87Sin(phi) * sinScaled);
@@ -435,9 +435,9 @@ Vector __cdecl RandomInsideSphere(float radius)
 // Retail: 0x0631dd30
 Vector __cdecl RandomInsideBox(float x, float y, float z)
 {
-    float const resultX = (float)((double)(rand()) * x * RAND_UNIT_SCALE);
-    float const resultY = (float)((double)(rand()) * y * RAND_UNIT_SCALE);
-    float const resultZ = (float)((double)(rand()) * z * RAND_UNIT_SCALE);
+    const float resultX = (float)((double)(rand()) * x * RAND_UNIT_SCALE);
+    const float resultY = (float)((double)(rand()) * y * RAND_UNIT_SCALE);
+    const float resultZ = (float)((double)(rand()) * z * RAND_UNIT_SCALE);
 
     Vector result;
     result.x = resultX;
@@ -449,10 +449,10 @@ Vector __cdecl RandomInsideBox(float x, float y, float z)
 // Retail: 0x0631dbd0
 Vector __cdecl RandomInsideCylinder(float radius, float halfHeight)
 {
-    float const scaled = (float)(sqrt(RandUnit()) * radius);
-    float const negHalfHeight = -halfHeight;
-    double const t = RandUnit();
-    double const phi = RandUnit() * RAND_TWO_PI;
+    const float scaled = (float)(sqrt(RandUnit()) * radius);
+    const float negHalfHeight = -halfHeight;
+    const double t = RandUnit();
+    const double phi = RandUnit() * RAND_TWO_PI;
 
     Vector result;
     result.x = (float)(X87Sin(phi) * scaled);
@@ -464,15 +464,15 @@ Vector __cdecl RandomInsideCylinder(float radius, float halfHeight)
 // Retail: 0x0631ddb0
 Vector __cdecl RandomInsideEllipsoid(float a, float b, float c)
 {
-    float const scaledA = (float)(pow(RandUnit(), RAND_ONE_THIRD) * a);
-    float const scaledB = (float)(pow(RandUnit(), RAND_ONE_THIRD) * b);
-    float const scaledC = (float)(pow(RandUnit(), RAND_ONE_THIRD) * c);
+    const float scaledA = (float)(pow(RandUnit(), RAND_ONE_THIRD) * a);
+    const float scaledB = (float)(pow(RandUnit(), RAND_ONE_THIRD) * b);
+    const float scaledC = (float)(pow(RandUnit(), RAND_ONE_THIRD) * c);
 
-    double const cosRaw = RandUnit() * 2.0 - 1.0;
-    float const cosTheta = (float)cosRaw;
-    float const sinTheta = X87SinF(acos(cosRaw));
+    const double cosRaw = RandUnit() * 2.0 - 1.0;
+    const float cosTheta = (float)cosRaw;
+    const float sinTheta = X87SinF(acos(cosRaw));
 
-    double const phi = RandUnit() * RAND_TWO_PI;
+    const double phi = RandUnit() * RAND_TWO_PI;
 
     Vector result;
     result.x = (float)(X87Sin(phi) * ((double)sinTheta * scaledA));
@@ -484,10 +484,10 @@ Vector __cdecl RandomInsideEllipsoid(float a, float b, float c)
 // Retail: 0x0631dc80
 Vector __cdecl RandomInsideRing(float outer, float inner, float halfHeight)
 {
-    float const scaled = (float)(sqrt(RandUnit()) * ((double)outer - inner) + inner);
-    float const negHalfHeight = -halfHeight;
-    double const t = RandUnit();
-    double const phi = RandUnit() * RAND_TWO_PI;
+    const float scaled = (float)(sqrt(RandUnit()) * ((double)outer - inner) + inner);
+    const float negHalfHeight = -halfHeight;
+    const double t = RandUnit();
+    const double phi = RandUnit() * RAND_TWO_PI;
 
     Vector result;
     result.x = (float)(X87Sin(phi) * scaled);
@@ -498,37 +498,37 @@ Vector __cdecl RandomInsideRing(float outer, float inner, float halfHeight)
 
 // A direction whose part along dir is between -sin(angle) and 1. A dir of +z gives NaN.
 // Retail: 0x0631deb0
-Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle)
+Vector __cdecl RandomSphereConstrained(const Vector& dir, float angle)
 {
-    double const zeroZ = (double)dir.z * RAND_ZERO;
-    float const axisX = (float)((double)dir.y - zeroZ);
-    float const axisY = (float)(zeroZ - dir.x);
-    float const zeroX = (float)((double)dir.x * RAND_ZERO);
-    float const zeroY = (float)((double)dir.y * RAND_ZERO);
-    float const axisZ = (float)((double)zeroX - zeroY);
+    const double zeroZ = (double)dir.z * RAND_ZERO;
+    const float axisX = (float)((double)dir.y - zeroZ);
+    const float axisY = (float)(zeroZ - dir.x);
+    const float zeroX = (float)((double)dir.x * RAND_ZERO);
+    const float zeroY = (float)((double)dir.y * RAND_ZERO);
+    const float axisZ = (float)((double)zeroX - zeroY);
 
-    double const halfAngle = acos((double)zeroY + zeroX + dir.z) * RAND_HALF;
+    const double halfAngle = acos((double)zeroY + zeroX + dir.z) * RAND_HALF;
     Quaternion rotation;
     rotation.w = X87CosF(halfAngle);
-    float const axisScale = (float)(X87Sin(halfAngle) /
+    const float axisScale = (float)(X87Sin(halfAngle) /
         sqrt((double)axisZ * axisZ + (double)axisY * axisY +
              (double)axisX * axisX));
     rotation.x = axisScale * axisX;
     rotation.y = axisScale * axisY;
     rotation.z = axisScale * axisZ;
 
-    float const negSinAngle = -X87SinF((double)angle);
-    float const height = (float)(RandUnit() * ((double)RAND_ONE - negSinAngle) + negSinAngle);
-    float const phi = (float)(RandUnit() * RAND_TWO_PI);
-    double const ring = X87Cos(asin((double)height));
+    const float negSinAngle = -X87SinF((double)angle);
+    const float height = (float)(RandUnit() * ((double)RAND_ONE - negSinAngle) + negSinAngle);
+    const float phi = (float)(RandUnit() * RAND_TWO_PI);
+    const double ring = X87Cos(asin((double)height));
 
     Vector point;
     point.x = (float)(X87Cos((double)phi) * ring);
     point.y = (float)(X87Sin((double)phi) * ring);
     point.z = height;
 
-    Matrix const frame = QuaternionToMatrix(rotation);
-    Vector const rotated = InverseRotateVector(frame, point);
+    const Matrix frame = QuaternionToMatrix(rotation);
+    const Vector rotated = InverseRotateVector(frame, point);
 
     Vector result = rotated;
     return result;
@@ -537,18 +537,18 @@ Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle)
 // A direction with an angle between minAngle and maxAngle to dir. For a dir close to +z (dot
 // product above 0.998) the turn to dir is left out.
 // Retail: 0x0631e050
-Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, float maxAngle)
+Vector __cdecl RandomSphereConstrainedRange(const Vector& dir, float minAngle, float maxAngle)
 {
-    double const angleValue = RandUnit() * ((double)maxAngle - minAngle) + minAngle;
+    const double angleValue = RandUnit() * ((double)maxAngle - minAngle) + minAngle;
     Vector cone;
     cone.x = X87SinF(angleValue);
     cone.y = 0.0f;
     cone.z = X87CosF(angleValue);
 
-    double const phiRaw = RandUnit() * RAND_TWO_PI;
-    float const phiStored = (float)phiRaw;
-    float const cosPhi = X87CosF(phiRaw);
-    float const sinPhi = X87SinF((double)phiStored);
+    const double phiRaw = RandUnit() * RAND_TWO_PI;
+    const float phiStored = (float)phiRaw;
+    const float cosPhi = X87CosF(phiRaw);
+    const float sinPhi = X87SinF((double)phiStored);
     Matrix spin;
     spin.e[0][0] = cosPhi;
     spin.e[0][1] = -sinPhi;
@@ -560,12 +560,12 @@ Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, f
     spin.e[2][1] = 0.0f;
     spin.e[2][2] = 1.0f;
 
-    Vector const spun = RotateVector(spin, cone);
+    const Vector spun = RotateVector(spin, cone);
 
-    double const zeroY = (double)dir.y * RAND_ZERO;
-    double const zeroX = (double)dir.x * RAND_ZERO;
-    double const dot = zeroX + zeroY + dir.z;
-    float const dotStored = (float)dot;
+    const double zeroY = (double)dir.y * RAND_ZERO;
+    const double zeroX = (double)dir.x * RAND_ZERO;
+    const double dot = zeroX + zeroY + dir.z;
+    const float dotStored = (float)dot;
 
     Vector result;
     // Also true for NaN, from a dir that was normalised from a zero vector.
@@ -575,13 +575,13 @@ Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, f
         return result;
     }
 
-    double const zeroZ = (double)dir.z * RAND_ZERO;
-    float const axisX = (float)((double)dir.y - zeroZ);
-    float const axisY = (float)(zeroZ - dir.x);
-    float const axisZ = (float)(zeroX - zeroY);
+    const double zeroZ = (double)dir.z * RAND_ZERO;
+    const float axisX = (float)((double)dir.y - zeroZ);
+    const float axisY = (float)(zeroZ - dir.x);
+    const float axisZ = (float)(zeroX - zeroY);
 
-    double const halfAngle = acos((double)dotStored) * RAND_HALF;
-    double const axisScale = X87Sin(halfAngle) /
+    const double halfAngle = acos((double)dotStored) * RAND_HALF;
+    const double axisScale = X87Sin(halfAngle) /
         sqrt((double)axisZ * axisZ + (double)axisY * axisY +
              (double)axisX * axisX);
 
@@ -591,15 +591,15 @@ Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, f
     rotation.y = (float)((double)axisY * axisScale);
     rotation.z = (float)((double)axisZ * axisScale);
 
-    Matrix const frame = QuaternionToMatrix(rotation);
-    Vector const rotated = InverseRotateVector(frame, spun);
+    const Matrix frame = QuaternionToMatrix(rotation);
+    const Vector rotated = InverseRotateVector(frame, spun);
 
     result = rotated;
     return result;
 }
 
 // Retail: 0x063047d0
-char* __cdecl SafeStrcpy(char* dest, int size, char const* src)
+char* __cdecl SafeStrcpy(char* dest, int size, const char* src)
 {
     char* const result = strncpy(dest, src, (size_t)size);
     dest[size - 1] = '\0';
@@ -608,9 +608,9 @@ char* __cdecl SafeStrcpy(char* dest, int size, char const* src)
 
 // Returns null when dest is full.
 // Retail: 0x06304800
-char* __cdecl SafeStrcat(char* dest, int size, char const* src)
+char* __cdecl SafeStrcat(char* dest, int size, const char* src)
 {
-    int const length = (int)strlen(dest);
+    const int length = (int)strlen(dest);
     if (length >= size)
         return nullptr;
 
@@ -620,16 +620,16 @@ char* __cdecl SafeStrcat(char* dest, int size, char const* src)
 }
 
 // Retail: 0x06304840
-wchar_t* __cdecl SafeWcscpy(wchar_t* dest, int size, wchar_t const* src)
+wchar_t* __cdecl SafeWcscpy(wchar_t* dest, int size, const wchar_t* src)
 {
-    unsigned int const count = (unsigned int)size / sizeof(wchar_t);
+    const unsigned int count = (unsigned int)size / sizeof(wchar_t);
     wchar_t* const result = wcsncpy(dest, src, count);
     dest[(int)count - 1] = 0;
     return result;
 }
 
 // Retail: 0x06334480
-bool __cdecl Strequal(char const* a, char const* b)
+bool __cdecl Strequal(const char* a, const char* b)
 {
     if (a == nullptr || b == nullptr)
         return a == b;
@@ -638,7 +638,7 @@ bool __cdecl Strequal(char const* a, char const* b)
 
 // '/' becomes '\\'.
 // Retail: 0x06304410
-void __cdecl BuildDirectory(char const* path)
+void __cdecl BuildDirectory(const char* path)
 {
     char buffer[MAX_PATH];
     strncpy(buffer, path, MAX_PATH);
@@ -673,7 +673,7 @@ void __cdecl BuildDirectory(char const* path)
 
 // Does nothing with the text.
 // Retail: 0x06302dc0
-void __cdecl DebugPrint(char const* format, ...)
+void __cdecl DebugPrint(const char* format, ...)
 {
     if (format == nullptr)
         return;
@@ -750,7 +750,7 @@ namespace
         filesys->GetFileSysPath(out, maxChars);
     }
 
-    bool AppendAndEnsureDir(char* dest, char const* subdir)
+    bool AppendAndEnsureDir(char* dest, const char* subdir)
     {
         char folder[PATH_CHARS];
         strncpy(folder, dest, PATH_CHARS);
@@ -778,7 +778,7 @@ namespace
     bool FillFolderAboveGame(char* const dest)
     {
         char exePath[PATH_CHARS];
-        DWORD const length = GetModuleFileNameA(nullptr, exePath, PATH_CHARS);
+        const DWORD length = GetModuleFileNameA(nullptr, exePath, PATH_CHARS);
         if (length == 0 || length >= PATH_CHARS)
         {
             *dest = '\0';
@@ -836,7 +836,7 @@ void __cdecl CleanUpDatabases()
 // A path that starts with '\\' or has a drive is copied. Another one is appended to the root of
 // filesys, or of DALib::g_DataFileSystem without filesys.
 // Retail: 0x06302df0
-void __cdecl GetFileSysPath(char* dest, char const* relOrAbs, IFileSystem* filesys)
+void __cdecl GetFileSysPath(char* dest, const char* relOrAbs, IFileSystem* filesys)
 {
     if (relOrAbs == nullptr)
     {
@@ -848,7 +848,7 @@ void __cdecl GetFileSysPath(char* dest, char const* relOrAbs, IFileSystem* files
     const bool absDrive = relOrAbs[0] != '\0' && relOrAbs[1] == ':';
     if (absSlash || absDrive)
     {
-        char const* source = relOrAbs;
+        const char* source = relOrAbs;
         char* out = dest;
         char copied;
         do
@@ -876,7 +876,7 @@ void __cdecl GetFileSysPath(char* dest, char const* relOrAbs, IFileSystem* files
 }
 
 // Retail: 0x06302ea0
-char const* __cdecl GetFullFilename(char const* relOrAbs)
+const char* __cdecl GetFullFilename(const char* relOrAbs)
 {
     IFileSystem* filesys = DALib::g_DataFileSystem;
     char rootDir[PATH_CHARS];
@@ -918,7 +918,7 @@ bool __cdecl GetUserDataPath(char* const dest)
 // Retail: 0x063030b0
 bool __cdecl GetScreenShotPath(char* const dest)
 {
-    bool const besideGame = s_ScreenshotRoot == SCREENSHOT_ROOT_GAME ||
+    const bool besideGame = s_ScreenshotRoot == SCREENSHOT_ROOT_GAME ||
                             (s_ScreenshotRoot == SCREENSHOT_ROOT_AUTO && s_FoldersBesideGame);
     if (!FillUserBaseFolder(dest, CSIDL_FLAG_CREATE | CSIDL_MYPICTURES, besideGame))
         return false;
@@ -926,8 +926,8 @@ bool __cdecl GetScreenShotPath(char* const dest)
 }
 
 // Retail: 0x06303140
-void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem** out,
-                                        char const* implementation)
+void __cdecl DAEngineCreateFilesystem(const char* path, IFileSystem** out,
+                                        const char* implementation)
 {
     *out = nullptr;
     if (path == nullptr || path[0] == '\0')
@@ -1013,68 +1013,68 @@ float __cdecl GetSphereIntersectVol(float dist, float radiusA, float radiusB)
 // A centre behind the near plane leaves the outputs as they are. Otherwise they are set, also for a
 // result of 0.
 // Retail: 0x063044d0
-long __cdecl GetProjectedBoundingSphere(ICamera const* camera, Vector const& center, float radius,
+long __cdecl GetProjectedBoundingSphere(const ICamera* camera, const Vector& center, float radius,
                                          float& outScreenX, float& outScreenY,
                                          float& outRadius, float& outDepth)
 {
-    Transform const cameraXform = camera->GetTransform();
-    Vector const view = InverseTransformPoint(cameraXform, center);
+    const Transform cameraXform = camera->GetTransform();
+    const Vector view = InverseTransformPoint(cameraXform, center);
 
     if (-(double)(camera->GetZNear()) < (double)view.z)
         return 0;
     outDepth = -view.z;
 
-    int const* const viewport = camera->GetViewport();
-    float const centerX = (float)(
+    const int* const viewport = camera->GetViewport();
+    const float centerX = (float)(
         (double)(viewport[VIEWPORT_RIGHT] - viewport[VIEWPORT_LEFT]) * (double)(0.5f) +
         (double)(viewport[VIEWPORT_LEFT]));
-    float const centerY = (float)(
+    const float centerY = (float)(
         (double)(viewport[VIEWPORT_BOTTOM] - viewport[VIEWPORT_TOP]) * (double)(0.5f) +
         (double)(viewport[VIEWPORT_TOP]));
-    float const invZ = (float)(-1.0 / (double)view.z);
-    float const xOverZ = (float)((double)view.x * (double)invZ);
+    const float invZ = (float)(-1.0 / (double)view.z);
+    const float xOverZ = (float)((double)view.x * (double)invZ);
 
-    float const xScale = (float)(camera->GetXScaleOverNear());
+    const float xScale = (float)(camera->GetXScaleOverNear());
     outScreenX = (float)((double)(camera->GetZNear()) * (double)xScale *
                                   (double)xOverZ +
                               (double)centerX);
 
-    float const yScale = (float)(camera->GetYScaleOverNear());
-    double const screenY = (double)(camera->GetZNear()) * (double)yScale *
+    const float yScale = (float)(camera->GetYScaleOverNear());
+    const double screenY = (double)(camera->GetZNear()) * (double)yScale *
                                ((double)view.y * (double)invZ) +
                            (double)centerY;
     outScreenY = (float)screenY;
 
-    double const x = (double)view.x;
-    double const y = (double)view.y;
-    double const z = (double)view.z;
-    float const dist = (float)(std::sqrt((x * x + z * z) + y * y));
+    const double x = (double)view.x;
+    const double y = (double)view.y;
+    const double z = (double)view.z;
+    const float dist = (float)(std::sqrt((x * x + z * z) + y * y));
     if (radius > dist)
         radius = dist;
 
-    float const deltaX = (float)(std::fabs((double)outScreenX - (double)centerX));
-    float const deltaY = (float)(std::fabs(screenY - (double)centerY));
+    const float deltaX = (float)(std::fabs((double)outScreenX - (double)centerX));
+    const float deltaY = (float)(std::fabs(screenY - (double)centerY));
 
-    float const absXOverZ = (float)(std::fabs((double)xOverZ));
-    double const angle = X87Atan((double)absXOverZ);
-    double const halfAngle = X87Asin((double)radius / (double)dist);
-    float const delta = (float)((double)absXOverZ - X87Tan(angle - halfAngle));
+    const float absXOverZ = (float)(std::fabs((double)xOverZ));
+    const double angle = X87Atan((double)absXOverZ);
+    const double halfAngle = X87Asin((double)radius / (double)dist);
+    const float delta = (float)((double)absXOverZ - X87Tan(angle - halfAngle));
 
-    float const scaledDelta = (float)(camera->GetXScaleOverNear() * (double)delta);
-    double const screenRadius = (double)(camera->GetZNear()) * (double)scaledDelta;
+    const float scaledDelta = (float)(camera->GetXScaleOverNear() * (double)delta);
+    const double screenRadius = (double)(camera->GetZNear()) * (double)scaledDelta;
     outRadius = (float)screenRadius;
 
-    int const halfWidth = (viewport[VIEWPORT_RIGHT] - viewport[VIEWPORT_LEFT] + 1) >> 1;
+    const int halfWidth = (viewport[VIEWPORT_RIGHT] - viewport[VIEWPORT_LEFT] + 1) >> 1;
     if ((double)halfWidth + screenRadius <= (double)deltaX)
         return 0;
-    int const halfHeight = (viewport[VIEWPORT_BOTTOM] - viewport[VIEWPORT_TOP] + 1) >> 1;
+    const int halfHeight = (viewport[VIEWPORT_BOTTOM] - viewport[VIEWPORT_TOP] + 1) >> 1;
     if ((double)deltaY >= (double)halfHeight + screenRadius)
         return 0;
     return 1;
 }
 
 // Retail: 0x063046d0
-long __cdecl GetProjectedBoundingBox(ICamera const* camera, Vector const& center, float radius, ViewRect* rect,
+long __cdecl GetProjectedBoundingBox(const ICamera* camera, const Vector& center, float radius, ViewRect* rect,
                                      float& outZ)
 {
     float screenX, screenY, halfExtent;
@@ -1094,14 +1094,14 @@ namespace
 {
     void NormalizeExplosionVector(Vector& v)
     {
-        double const x = v.x;
-        double const y = v.y;
-        double const z = v.z;
-        double const len = sqrt((x * x + y * y) + z * z);
+        const double x = v.x;
+        const double y = v.y;
+        const double z = v.z;
+        const double len = sqrt((x * x + y * y) + z * z);
         if (len == 0.0)
             return;
 
-        double const inv = 1.0 / len;
+        const double inv = 1.0 / len;
         v.x = (float)(inv * v.x);
         v.y = (float)(inv * v.y);
         v.z = (float)(inv * v.z);
@@ -1116,7 +1116,7 @@ void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outParentPush, 
 {
     const InstanceIndex instance = engineHandle;
     const InstanceIndex parent = DALib::g_Engine->GetInstanceParent(instance);
-    EngineJointBlock const* const relative = DALib::g_Engine->GetInstanceRelative(instance);
+    const EngineJointBlock* const relative = DALib::g_Engine->GetInstanceRelative(instance);
     // A part without a parent gets no push.
     if (relative == nullptr)
     {
@@ -1125,14 +1125,14 @@ void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outParentPush, 
         outPoint = *DALib::g_Engine->GetInstancePosition(instance);
         return;
     }
-    int const type = (int)relative->Type;
+    const int type = (int)relative->Type;
     if (type > JOINT_TYPE_FIX && type <= JOINT_TYPE_SPHERE)
     {
-        Matrix const* const orient = DALib::g_Engine->GetInstanceOrientation(instance);
-        Vector const arm = RotateVector(*orient, relative->ChildPos);
+        const Matrix* const orient = DALib::g_Engine->GetInstanceOrientation(instance);
+        const Vector arm = RotateVector(*orient, relative->ChildPos);
         outPoint = *DALib::g_Engine->GetInstancePosition(instance) + arm;
 
-        Matrix const* const parentOrient = DALib::g_Engine->GetInstanceOrientation(parent);
+        const Matrix* const parentOrient = DALib::g_Engine->GetInstanceOrientation(parent);
         outChildPush = RotateVector(*parentOrient, relative->ParentPos);
         NormalizeExplosionVector(outChildPush);
 
@@ -1144,7 +1144,7 @@ void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outParentPush, 
     outPoint = *DALib::g_Engine->GetInstancePosition(instance);
 
     // The child position with the orientation of the parent.
-    Matrix const* const parentOrient = DALib::g_Engine->GetInstanceOrientation(parent);
+    const Matrix* const parentOrient = DALib::g_Engine->GetInstanceOrientation(parent);
     outChildPush = RotateVector(*parentOrient, relative->ChildPos);
     NormalizeExplosionVector(outChildPush);
 

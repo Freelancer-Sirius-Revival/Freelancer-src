@@ -32,8 +32,8 @@ public:
     CWinControl* Bar;
 
 private:
-    CLoadingProgressBar(CLoadingProgressBar const&) = delete;
-    CLoadingProgressBar& operator=(CLoadingProgressBar const&) = delete;
+    CLoadingProgressBar(const CLoadingProgressBar&) = delete;
+    CLoadingProgressBar& operator=(const CLoadingProgressBar&) = delete;
 };
 
 class CLoadingScreen : public ILoadingScreen  // retail: LoadingScreen
@@ -55,7 +55,7 @@ public:
     // Afterwards the screen does nothing.
     static void Shutdown();
     // Returns false when the image does not load.
-    static bool SetImage(char const* path);
+    static bool SetImage(const char* path);
     static void ReleaseImage();
     static bool HasImage();
     static void SetClear(bool value);
@@ -69,8 +69,8 @@ private:
     bool m_Disabled;
 
 private:
-    CLoadingScreen(CLoadingScreen const&) = delete;
-    CLoadingScreen& operator=(CLoadingScreen const&) = delete;
+    CLoadingScreen(const CLoadingScreen&) = delete;
+    CLoadingScreen& operator=(const CLoadingScreen&) = delete;
 };
 
 // The bar is visible.

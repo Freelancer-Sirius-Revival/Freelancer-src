@@ -23,15 +23,15 @@ namespace Archetype
         // A name in the INI files and what it stands for.
         struct NamedValue
         {
-            char const* Name;
+            const char* Name;
             unsigned Value;
         };
 
         // Null for an unknown name. Upper and lower case are the same.
         template <std::size_t COUNT>
-        NamedValue const* FindNamedValue(NamedValue const (&table)[COUNT], char const* name)
+        const NamedValue* FindNamedValue(const NamedValue (&table)[COUNT], const char* name)
         {
-            for (NamedValue const& entry : table)
+            for (const NamedValue& entry : table)
             {
                 if (CallDacomStricmp(name, entry.Name) == 0)
                     return &entry;
@@ -39,17 +39,17 @@ namespace Archetype
             return nullptr;
         }
 
-        CEquipmentArchetype* LookupLootAppearance(char const* name);
+        CEquipmentArchetype* LookupLootAppearance(const char* name);
 
         // False for an unknown name, which leaves outValue as it is.
-        bool TryLookupHPType(char const* name, unsigned* outValue);
+        bool TryLookupHPType(const char* name, unsigned* outValue);
 
         // Reads the "loot_appearance" key. False for any other key.
         bool ReadLootAppearance(INIReader& reader, CEquipmentArchetype*& out);
 
         // Reads the "rotation_inertia" key. The physics divides by the three values: false, with an
         // error line, if one of them is not above 0. owner is the name in the error line.
-        bool ReadRotationInertia(INIReader& reader, char const* owner, float& outX, float& outY, float& outZ);
+        bool ReadRotationInertia(INIReader& reader, const char* owner, float& outX, float& outY, float& outZ);
 
         // A null companion is skipped.
         void CliObjAddRef(ICliObj* companion);
@@ -58,14 +58,14 @@ namespace Archetype
         // The "inherit" key: record takes the values of donor and keeps its own nickname and its
         // own companion, which inherits from the companion of donor.
         template <typename T>
-        void InheritFrom(T& record, T const& donor)
+        void InheritFrom(T& record, const T& donor)
         {
             ICliObj* const ownCompanion = record.Companion;
             // operator= releases the companion of record and refers to the one of donor.
             CliObjAddRef(ownCompanion);
             if (donor.Companion != nullptr)
                 CliObjInherit(ownCompanion, donor.Companion);
-            IDString const ownNickname = record.Nickname;
+            const IDString ownNickname = record.Nickname;
 
             record = donor;
 

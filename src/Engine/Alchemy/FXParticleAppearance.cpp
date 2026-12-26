@@ -389,7 +389,7 @@ namespace AlchemyImpl
     {
         for (PooledParticle* record = m_InstanceListHead; record != nullptr; record = record->Next)
         {
-            ParticleAppRecord const* const r = AsParticleRecord(record);
+            const ParticleAppRecord* const r = AsParticleRecord(record);
             if (r->LifeEffect != nullptr)
                 (r->LifeEffect->*method)(value);
             if (r->DeathEffect != nullptr)
@@ -419,7 +419,7 @@ namespace AlchemyImpl
         bool found = false;
         for (PooledParticle* record = m_InstanceListHead; record != nullptr; record = record->Next)
         {
-            ParticleAppRecord const* const r = AsParticleRecord(record);
+            const ParticleAppRecord* const r = AsParticleRecord(record);
             for (IFxEffect* const effect : {r->LifeEffect, r->DeathEffect})
             {
                 BoundingSphere child;

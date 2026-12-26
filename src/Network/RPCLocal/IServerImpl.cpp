@@ -665,7 +665,7 @@ void IServerImpl::HandlePacket(CDAPacket* packet)
 
 // A packet without a codec is dropped.
 
-void RPCHandleIncomingPacket(CDAPacket const* packet)
+void RPCHandleIncomingPacket(const CDAPacket* packet)
 {
     const RPCDeliverFn deliver = RPCFindClientBoundDeliver(packet->GetChannel(), packet->GetOpcode());
     if (deliver == nullptr)

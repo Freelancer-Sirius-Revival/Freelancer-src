@@ -31,7 +31,7 @@ void InfocardMap::Load()
             {
                 continue;
             }
-            unsigned const key = (unsigned)(int)reader.GetValueFloat(0);
+            const unsigned key = (unsigned)(int)reader.GetValueFloat(0);
             InfocardMapEntry entry;
             entry.ExtraIDs = (int)reader.GetValueFloat(1);
             entry.ShowEquipment = true;
@@ -50,7 +50,7 @@ void InfocardMap::Load()
                 entry.ShowShips = (int)reader.GetValueFloat(4) != 0;
             }
             // The first line of a key counts.
-            Entries.insert(std::pair<unsigned const, InfocardMapEntry>(key, entry));
+            Entries.insert(std::pair<const unsigned, InfocardMapEntry>(key, entry));
         } while (reader.ReadValue());
     } while (reader.ReadHeader());
 }
@@ -80,14 +80,14 @@ void InfocardMapDestroy()
 }
 
 // Retail: 0x00458890
-bool InfocardMapFind(unsigned key, InfocardMapEntry const** outEntry)
+bool InfocardMapFind(unsigned key, const InfocardMapEntry** outEntry)
 {
-    InfocardMap const* const map = g_InfocardMap;
+    const InfocardMap* const map = g_InfocardMap;
     if (map == nullptr)
     {
         return false;
     }
-    std::map<unsigned, InfocardMapEntry>::const_iterator const it = map->Entries.find(key);
+    const std::map<unsigned, InfocardMapEntry>::const_iterator it = map->Entries.find(key);
     if (it == map->Entries.end())
     {
         return false;

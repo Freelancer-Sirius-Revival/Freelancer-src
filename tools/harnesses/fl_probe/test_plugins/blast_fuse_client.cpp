@@ -19,23 +19,23 @@ class CObject;
 namespace
 {
     // The planet Li01_01 of li01.ini and its archetype.
-    Vector const PLANET_POSITION = {-33270.0f, 0.0f, -33039.0f};
-    float const PLANET_RADIUS = 4000.0f;
-    float const BLAST_RADIUS = 200.0f;
+    const Vector PLANET_POSITION = {-33270.0f, 0.0f, -33039.0f};
+    const float PLANET_RADIUS = 4000.0f;
+    const float BLAST_RADIUS = 200.0f;
 
-    int const SHIP_COUNT = 5;
-    unsigned int const CONTENT_CONTROLLER_ID = 2;
+    const int SHIP_COUNT = 5;
+    const unsigned int CONTENT_CONTROLLER_ID = 2;
     // The fuse burns for 1 s.
-    float const CREATE_TIME = 3.0f;
-    float const FUSE_TIME = 4.0f;
-    float const MEASURE_TIME = 4.8f;
+    const float CREATE_TIME = 3.0f;
+    const float FUSE_TIME = 4.0f;
+    const float MEASURE_TIME = 4.8f;
 
-    typedef unsigned int(__cdecl* CreateIDFn)(char const* nickname);
-    typedef int(__cdecl* FindSphereCollisionsFn)(unsigned int systemID, Vector const& center, float radius,
+    typedef unsigned int(__cdecl* CreateIDFn)(const char* nickname);
+    typedef int(__cdecl* FindSphereCollisionsFn)(unsigned int systemID, const Vector& center, float radius,
                                                  CObject** outObjects, int maxObjects);
-    typedef int(__cdecl* CreateShipFn)(unsigned int& outID, pub::SpaceObj::ShipInfo const& info);
+    typedef int(__cdecl* CreateShipFn)(unsigned int& outID, const pub::SpaceObj::ShipInfo& info);
     typedef int(__cdecl* GetRepFn)(unsigned int objID, int& vibeHandle);
-    typedef int(__cdecl* LightFuseFn)(unsigned int const& objID, char const* fuseName, float delay);
+    typedef int(__cdecl* LightFuseFn)(const unsigned int& objID, const char* fuseName, float delay);
     typedef int(__cdecl* GetMotionFn)(unsigned int objID, Vector& outLinear, Vector& outAngular);
 
     enum Phase
@@ -46,31 +46,31 @@ namespace
         PHASE_DONE
     };
 
-    DecompPluginHost const* s_Host = nullptr;
+    const DecompPluginHost* s_Host = nullptr;
     float s_SessionTime = 0.0f;
     bool s_InSession = false;
     Phase s_Phase = PHASE_CREATE;
     unsigned int s_ShipIDs[SHIP_COUNT] = {};
 
     template <class Function>
-    Function Export(char const* module, char const* name)
+    Function Export(const char* module, const char* name)
     {
         return reinterpret_cast<Function>(GetProcAddress(GetModuleHandleA(module), name));
     }
 
-    void Log(char const* text)
+    void Log(const char* text)
     {
         s_Host->Log(s_Host->Plugin, DECOMP_LOG_NOTICE, text);
     }
 
-    unsigned int ID(char const* nickname)
+    unsigned int ID(const char* nickname)
     {
         return Export<CreateIDFn>("Common.dll", "?CreateID@@YAIPBD@Z")(nickname);
     }
 
     void SearchAbovePlanet(float height)
     {
-        FindSphereCollisionsFn const find = Export<FindSphereCollisionsFn>(
+        const FindSphereCollisionsFn find = Export<FindSphereCollisionsFn>(
             "Common.dll", "?FindSphereCollisions@PhySys@@YAHIABVVector@@MPAPAUCObject@@H@Z");
         CObject* objects[8] = {};
         Vector center = PLANET_POSITION;
@@ -83,8 +83,8 @@ namespace
 
     void CreateShips()
     {
-        CreateShipFn const create = Export<CreateShipFn>("Server.dll", "?Create@SpaceObj@pub@@YAHAAIABUShipInfo@12@@Z");
-        GetRepFn const getRep = Export<GetRepFn>("Server.dll", "?GetRep@SpaceObj@pub@@YAHIAAH@Z");
+        const CreateShipFn create = Export<CreateShipFn>("Server.dll", "?Create@SpaceObj@pub@@YAHAAIABUShipInfo@12@@Z");
+        const GetRepFn getRep = Export<GetRepFn>("Server.dll", "?GetRep@SpaceObj@pub@@YAHIAAH@Z");
         pub::SpaceObj::ShipInfo info = {};
         info.ControllerID = CONTENT_CONTROLLER_ID;
         info.SystemID = ID("Li01");
@@ -105,8 +105,8 @@ namespace
 
     void LightFuses()
     {
-        LightFuseFn const lightFuse = Export<LightFuseFn>("Server.dll", "?LightFuse@SpaceObj@pub@@YAHABIPBDM@Z");
-        for (unsigned int const& shipID : s_ShipIDs)
+        const LightFuseFn lightFuse = Export<LightFuseFn>("Server.dll", "?LightFuse@SpaceObj@pub@@YAHABIPBDM@Z");
+        for (const unsigned int& shipID : s_ShipIDs)
         {
             if (lightFuse(shipID, "death_comm", 0.0f) != 0)
                 Log("fuse not lit");
@@ -116,9 +116,9 @@ namespace
     // turn_throttle of death_comm: 0.7 to 0.95 about the z axis, 0 to 0.1 about the others.
     void MeasureTumble()
     {
-        GetMotionFn const getMotion = Export<GetMotionFn>("Server.dll", "?GetMotion@SpaceObj@pub@@YAHIAAVVector@@0@Z");
+        const GetMotionFn getMotion = Export<GetMotionFn>("Server.dll", "?GetMotion@SpaceObj@pub@@YAHIAAVVector@@0@Z");
         int rolling = 0;
-        for (unsigned int const shipID : s_ShipIDs)
+        for (const unsigned int shipID : s_ShipIDs)
         {
             Vector velocity = {};
             Vector turn = {};
@@ -145,7 +145,7 @@ namespace
     {
         if (!s_InSession)
             return DECOMP_CONTINUE;
-        s_SessionTime += static_cast<DecompFrameArgs const*>(args)->DeltaSeconds;
+        s_SessionTime += static_cast<const DecompFrameArgs*>(args)->DeltaSeconds;
         if (s_Phase == PHASE_CREATE && s_SessionTime >= CREATE_TIME)
         {
             SearchAbovePlanet(100.0f);
@@ -167,7 +167,7 @@ namespace
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(DecompPluginHost const* host)
+int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 {
     if (host->Host != DECOMP_HOST_GAME)
         return 0;

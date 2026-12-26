@@ -82,7 +82,7 @@ namespace
     }
 
     // Moves the cursor of FindNext on if it points to the object.
-    void RemoveFromClassList(CObject const* object)
+    void RemoveFromClassList(const CObject* object)
     {
         if (object == nullptr)
             return;
@@ -107,13 +107,13 @@ namespace
 namespace CmnCobject
 {
 
-    unsigned GetObjectDBSystemID(IObjDB const* db)
+    unsigned GetObjectDBSystemID(const IObjDB* db)
     {
-        Universe::ISystem const* const system = db->GetZoneDB();
+        const Universe::ISystem* const system = db->GetZoneDB();
         return system->GetID();
     }
 
-    void CopyMatrix9(Matrix& dst, Matrix const& src)
+    void CopyMatrix9(Matrix& dst, const Matrix& src)
     {
         unsigned row = 0;
         for (; row < 3; ++row)
@@ -295,7 +295,7 @@ CObject* __cdecl CObject::Alloc(Class objectClass)
 // Retail: 0x062ae7e0
 int __cdecl CObject::Count(Class objectClass)
 {
-    std::list<CObject*> const* const list = ListForClass(objectClass);
+    const std::list<CObject*>* const list = ListForClass(objectClass);
     if (list == nullptr)
         return -1;
     return (int)list->size();
@@ -306,7 +306,7 @@ CObject* __cdecl CObject::Find(long engineInstanceID, Class objectClass)
 {
     if (engineInstanceID == INVALID_INSTANCE_INDEX)
         return nullptr;
-    std::list<CObject*> const* const list = ListForClass(objectClass);
+    const std::list<CObject*>* const list = ListForClass(objectClass);
     if (list == nullptr)
         return nullptr;
     for (CObject* obj : *list)
@@ -321,17 +321,17 @@ CObject* __cdecl CObject::Find(long engineInstanceID, Class objectClass)
 }
 
 // Retail: 0x062aeb00
-CObject* __cdecl CObject::Find(unsigned const& id, Class objectClass)
+CObject* __cdecl CObject::Find(const unsigned& id, Class objectClass)
 {
     // Objects of three classes have no id.
-    std::list<CObject*> const* list = ListForClass(objectClass);
+    const std::list<CObject*>* list = ListForClass(objectClass);
     if (list == nullptr)
         return nullptr;
     for (CObject* obj : *list)
     {
         if (!ClassHasSimpleID(obj->ObjectClass))
             continue;
-        CSimple const* const simple = static_cast<CSimple*>(obj);
+        const CSimple* const simple = static_cast<CSimple*>(obj);
         if (simple->GetID() == id)
         {
             obj->AddRef();
@@ -425,7 +425,7 @@ namespace
     // A child with the user data parent is a part of the same object, any other child is an
     // attached object.
     // Retail: 0x062ad6f0
-    void CollectHierarchyObjects(CObject const* parent, long inst, CheapSet<CObject*, std::less<CObject*>>& set)
+    void CollectHierarchyObjects(const CObject* parent, long inst, CheapSet<CObject*, std::less<CObject*>>& set)
     {
         for (long child = NextChildInstance(inst); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(inst, child))
         {
@@ -449,7 +449,7 @@ void CObject::GetIntruderSetR(CheapSet<CObject*, std::less<CObject*>>& out)
     CheapSet<CObject*, std::less<CObject*>> hierarchy;
     hierarchy.Insert(this);
     CollectHierarchyObjects(this, m_EngineInstanceID, hierarchy);
-    for (CObject const* obj : hierarchy.Items)
+    for (const CObject* obj : hierarchy.Items)
     {
         if (PhySys::GetCollisionState(obj))
             obj->CollisionStateMgr->GetIntrudingCobjs(true, out);
@@ -487,14 +487,14 @@ Vector CObject::GetAngularVelocity() const
 {
     if (BodyPtr != nullptr)
     {
-        Vector const objSpace = PhySys::GetAngularVelocityOS(this);
+        const Vector objSpace = PhySys::GetAngularVelocityOS(this);
         return RotateVector(m_Transform.rotation, objSpace);
     }
     return Vector{0.0f, 0.0f, 0.0f};
 }
 
 // Retail: 0x062ada80
-void CObject::BeamObject(Vector const& pos, Matrix const& orient, bool attach)
+void CObject::BeamObject(const Vector& pos, const Matrix& orient, bool attach)
 {
     PhySys::BeamR(this, pos, orient, attach);
 }
@@ -517,7 +517,7 @@ void CObject::UnmakePhysical()
 }
 
 // Retail: 0x062ad4f0
-void CObject::RemakePhysical(PhySys::CreateParms const& parms, float radius)
+void CObject::RemakePhysical(const PhySys::CreateParms& parms, float radius)
 {
     PhySys::ReMakePhysicalR(this, parms, radius);
     EnableControllers();
@@ -528,7 +528,7 @@ long CObject::PartToInst(unsigned partID) const
 {
     if (SurfaceManager == nullptr)
         return m_EngineInstanceID;
-    for (PartMapEntry const& part : PartMap)
+    for (const PartMapEntry& part : PartMap)
     {
         if (part.PartID == partID)
             return part.EngineInstanceID;
@@ -548,7 +548,7 @@ Vector CObject::GetMomentOfInertia() const
 }
 
 // Retail: 0x0627d0e0
-void CObject::AddImpulse(Vector const& impulse)
+void CObject::AddImpulse(const Vector& impulse)
 {
     if (BodyPtr != nullptr)
     {
@@ -557,7 +557,7 @@ void CObject::AddImpulse(Vector const& impulse)
 }
 
 // Retail: 0x0627d100
-void CObject::AddImpulse(Vector const& impulse, Vector const& point)
+void CObject::AddImpulse(const Vector& impulse, const Vector& point)
 {
     if (BodyPtr != nullptr)
     {
@@ -568,7 +568,7 @@ void CObject::AddImpulse(Vector const& impulse, Vector const& point)
 // Retail: 0x0627d220
 unsigned CObject::InstToPart(long engineInst) const
 {
-    for (PartMapEntry const& part : PartMap)
+    for (const PartMapEntry& part : PartMap)
     {
         if (part.EngineInstanceID == engineInst)
             return part.PartID;
@@ -579,7 +579,7 @@ unsigned CObject::InstToPart(long engineInst) const
 // Retail: 0x0627d250
 bool CObject::IsShieldPart(unsigned partID) const
 {
-    for (PartMapEntry const& part : PartMap)
+    for (const PartMapEntry& part : PartMap)
     {
         if (part.PartID == partID)
             return part.ShieldPart != 0;
@@ -674,13 +674,13 @@ COMMON_API IBehaviorManager* __cdecl GetBehaviorManager(IObjRW* obj)
     return eqObj->CreateBehaviorInterface(obj, 0);
 }
 
-unsigned int const CObject::UPDATE_DEFAULT = 0x00;
-unsigned int const CObject::NO_DYNAMICS = 0x01;
-unsigned int const CObject::NO_SCANNER = 0x04;
-unsigned int const CObject::NO_BEHAVIOR = 0x08;
-unsigned int const CObject::NO_ACTIONS = 0x10;
-unsigned int const CObject::NO_COUNTERMEASURE_AI = 0x20;
-unsigned int const CObject::UPDATE_DUMB =
+const unsigned int CObject::UPDATE_DEFAULT = 0x00;
+const unsigned int CObject::NO_DYNAMICS = 0x01;
+const unsigned int CObject::NO_SCANNER = 0x04;
+const unsigned int CObject::NO_BEHAVIOR = 0x08;
+const unsigned int CObject::NO_ACTIONS = 0x10;
+const unsigned int CObject::NO_COUNTERMEASURE_AI = 0x20;
+const unsigned int CObject::UPDATE_DUMB =
     NO_DYNAMICS | NO_SCANNER | NO_BEHAVIOR | NO_ACTIONS | NO_COUNTERMEASURE_AI;
 
 // Retail: 0x062ada20

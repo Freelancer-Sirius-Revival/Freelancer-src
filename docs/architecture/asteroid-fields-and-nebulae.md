@@ -213,7 +213,7 @@ stage: s08
 The inside fade rises from 0 at the surface to 1 at a depth of `near` + `distance`. The edge patches fade out while it rises from 0.5 to 1. At 1 the client draws neither fill sheets nor edge patches.
 
 :::excerpt CNebulaEffect::UpdateInsideFade
-from: float const depth =
+from: const float depth =
 to: m_InsideFade = -depth / fogSpan;
 caption: UpdateInsideFade computes the depth relative to the zone surface and the inside fade.
 :::

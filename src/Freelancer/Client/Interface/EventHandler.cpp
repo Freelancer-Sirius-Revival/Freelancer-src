@@ -59,7 +59,7 @@ namespace
             s_HUDCmdRegistryPtr = new std::vector<HUDCmdRegEntry>();
     }
 
-    void EraseAllRegistrations(CEventHandler const* handler)
+    void EraseAllRegistrations(const CEventHandler* handler)
     {
         if (s_HUDCmdRegistryPtr == nullptr)
             return;
@@ -166,14 +166,14 @@ bool HUDDispatchCommand(unsigned msgID, HUDDispatchMode mode)
 {
     if (s_HUDCmdRegistryPtr == nullptr)
         return false;
-    std::vector<HUDCmdRegEntry> const& registry = *s_HUDCmdRegistryPtr;
+    const std::vector<HUDCmdRegEntry>& registry = *s_HUDCmdRegistryPtr;
 
     s_HUDCmdRecord.MsgID = msgID;
 
     // More than 32 handlers of a command are ignored.
     CEventHandler* collected[32];
     int count = 0;
-    for (HUDCmdRegEntry const& entry : registry)
+    for (const HUDCmdRegEntry& entry : registry)
     {
         if (entry.MsgID != msgID)
             continue;
@@ -190,7 +190,7 @@ bool HUDDispatchCommand(unsigned msgID, HUDDispatchMode mode)
     for (int index = count - 1; index >= 0; --index)
     {
         CEventHandler* handler = collected[index];
-        bool const handled = handler->OnEvent(msgID);
+        const bool handled = handler->OnEvent(msgID);
         if (handled)
             return true;
     }
@@ -245,7 +245,7 @@ void HUDPushInputFocus(CEventHandler* handler)
 }
 
 // Retail: 0x00577c30
-void HUDPopInputFocus(CEventHandler const* handler)
+void HUDPopInputFocus(const CEventHandler* handler)
 {
     if (s_HUDCmdMode1Filter == handler)
     {

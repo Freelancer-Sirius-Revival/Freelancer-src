@@ -16,11 +16,11 @@ struct CSystemInfo;
 extern std::list<CContentNpcShip*> g_SpaceSupportGuidedShips;
 
 void __cdecl RegisterGuidedShip(CContentNpcShip* ship);
-void __cdecl UnregisterGuidedShip(CContentNpcShip const* ship);
+void __cdecl UnregisterGuidedShip(const CContentNpcShip* ship);
 
 struct NNPathLeg;
 
 // BuildNNPath, but legs gets one direct flight when it returns false. Returns the result of
 // BuildNNPath.
-bool __cdecl BuildBestPathLegs(CSystemInfo* system, Vector const& from, Vector const& to,
+bool __cdecl BuildBestPathLegs(CSystemInfo* system, const Vector& from, const Vector& to,
                                std::list<NNPathLeg>* legs, float range);

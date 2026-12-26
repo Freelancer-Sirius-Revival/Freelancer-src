@@ -28,10 +28,10 @@ namespace
     // Constants local to this file.
     // The button returns at twice this speed. Within the snap distance of 0 or a full turn the
     // angle becomes 0.
-    float const SPIN_DEGREES_PER_SECOND = 180.0f;
-    double const SPIN_REST_SNAP_DEGREES = 1.0;
+    const float SPIN_DEGREES_PER_SECOND = 180.0f;
+    const double SPIN_REST_SNAP_DEGREES = 1.0;
 
-    void HolderSetMatrixAndUpdate(CClientMeshHolder* holder, Transform const* transform)
+    void HolderSetMatrixAndUpdate(CClientMeshHolder* holder, const Transform* transform)
     {
         DALib::g_Engine->SetInstanceMatrix(holder->EngineInstance, transform);
         holder->Update();
@@ -46,7 +46,7 @@ CWinButton::CWinButton()
 }
 
 // Retail: 0x0059f200
-bool WinButtonProjectedRect(CClientMeshHolder const* holder, float* outRect4)
+bool WinButtonProjectedRect(const CClientMeshHolder* holder, float* outRect4)
 {
     if (!holder->HasInstance())
         return false;
@@ -70,7 +70,7 @@ bool WinButtonProjectedRect(CClientMeshHolder const* holder, float* outRect4)
 }
 
 // Retail: 0x0059f2e0
-bool CWinButton::HitTest(Vector const*)
+bool CWinButton::HitTest(const Vector*)
 {
     float rect[4];
     if (!WinButtonProjectedRect(&m_MeshHolder, rect))
@@ -80,8 +80,8 @@ bool CWinButton::HitTest(Vector const*)
     int cursorY = 0;
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
-    float const y = (float)cursorY;
-    float const x = (float)cursorX;
+    const float y = (float)cursorY;
+    const float x = (float)cursorX;
     if (x < rect[0])
         return false;
     if (x > rect[2])
@@ -94,7 +94,7 @@ bool CWinButton::HitTest(Vector const*)
 }
 
 // Retail: 0x004c9320
-void CWinButton::SetPosition(Vector const* newPosition)
+void CWinButton::SetPosition(const Vector* newPosition)
 {
     m_RestPose.translation = *newPosition;
     Placement.rotation = m_RestPose.rotation;
@@ -103,7 +103,7 @@ void CWinButton::SetPosition(Vector const* newPosition)
 }
 
 // Retail: 0x004c92e0
-void CWinButton::SetOrientation(Matrix const* newOrientation)
+void CWinButton::SetOrientation(const Matrix* newOrientation)
 {
     Placement.rotation = *newOrientation;
     m_RestPose.rotation = Placement.rotation;
@@ -112,7 +112,7 @@ void CWinButton::SetOrientation(Matrix const* newOrientation)
 }
 
 // Retail: 0x004c92b0
-void CWinButton::SetTransform(Transform const& newTransform)
+void CWinButton::SetTransform(const Transform& newTransform)
 {
     Placement.rotation = newTransform.rotation;
     Placement.translation = newTransform.translation;
@@ -123,9 +123,9 @@ void CWinButton::SetTransform(Transform const& newTransform)
 // Retail: 0x0059f360
 void CWinButton::Update()
 {
-    double const dt = GetClientFrameTimeCapped();
+    const double dt = GetClientFrameTimeCapped();
 
-    double const delta = dt * SPIN_DEGREES_PER_SECOND;
+    const double delta = dt * SPIN_DEGREES_PER_SECOND;
     if (m_Hover)
     {
         m_SpinAngle = (float)(delta + m_SpinAngle);
@@ -133,17 +133,17 @@ void CWinButton::Update()
     else
     {
         // The angle returns to 0 the shorter way.
-        double const delta2 = delta + delta;
+        const double delta2 = delta + delta;
         if (m_SpinAngle > 180.0f)
         {
-            double const next = delta2 + m_SpinAngle;
+            const double next = delta2 + m_SpinAngle;
             m_SpinAngle = (float)next;
             if (next > 360.0 - SPIN_REST_SNAP_DEGREES)
                 m_SpinAngle = 0.0f;
         }
         else
         {
-            double const next = m_SpinAngle - delta2;
+            const double next = m_SpinAngle - delta2;
             m_SpinAngle = (float)next;
             if (next < SPIN_REST_SNAP_DEGREES)
                 m_SpinAngle = 0.0f;
@@ -156,7 +156,7 @@ void CWinButton::Update()
         m_SpinAngle += 360.0f;
 
     Vector angles = {0.0f, m_SpinAngle, 0.0f};
-    Matrix const spin = RotateMatrix(angles);
+    const Matrix spin = RotateMatrix(angles);
     Transform live;
     live.rotation = MultiplyMatrices(m_RestPose.rotation, spin);
     live.translation = m_RestPose.translation;
@@ -184,13 +184,13 @@ void CWinButton::Draw()
 }
 
 // Retail: 0x004c9380
-void CWinButton::MouseOver(Vector const* ray)
+void CWinButton::MouseOver(const Vector* ray)
 {
     m_Hover = HitTest(ray);
 }
 
 // Retail: 0x004c93a0
-void CWinButton::MouseLeave(Vector const*)
+void CWinButton::MouseLeave(const Vector*)
 {
     m_Hover = false;
 }
@@ -206,7 +206,7 @@ CHUD_Button::CHUD_Button(INIReader& reader)
     {
         if (reader.IsValue("action"))
         {
-            char const* const value = reader.GetValueString();
+            const char* const value = reader.GetValueString();
             m_Action = value;
             m_CommandID = 0;
             if (m_Action == "radio")
@@ -249,7 +249,7 @@ CHUD_Button::~CHUD_Button()
 // Retail: 0x004c93d0
 void CHUD_Button::Update()
 {
-    bool const visible = IsCockpitResourceStringLoading() &&
+    const bool visible = IsCockpitResourceStringLoading() &&
                           GetGameOption(GAME_OPT_INTERFACE_GROUP) != 0 &&
                           GetGameOption(GAME_OPT_HUD) != 0;
     Flags = (unsigned char)((Flags & ~WIN3D_VISIBLE) | (visible ? WIN3D_VISIBLE : 0));
@@ -267,7 +267,7 @@ void CHUD_Button::Draw()
 
 // Sends the space command of the button.
 // Retail: 0x004c9430
-bool CHUD_Button::MouseEvent(Win3DMouseEvent const* event)
+bool CHUD_Button::MouseEvent(const Win3DMouseEvent* event)
 {
     if (event->Button != WIN3D_MOUSE_LEFT)
         return false;

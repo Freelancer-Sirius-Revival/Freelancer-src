@@ -43,21 +43,21 @@ class NpcShipEventList
 {
 public:
     // Takes TIMER_EXPIRED, OBJECT_DESTROYED and COMM_COMPLETE.
-    void HandleMessage(pub::Controller::Message msgID, void const* parms);
+    void HandleMessage(pub::Controller::Message msgID, const void* parms);
     void SetCommLine(CContentNpcShip* ship, unsigned int commLineID);
-    void ClearTimer(CContentNpcShip const* ship);
+    void ClearTimer(const CContentNpcShip* ship);
     // Ends the repeat of the lead or tether line.
-    void EndRepeat(CContentShipBase const* ship);
+    void EndRepeat(const CContentShipBase* ship);
     // The ship does not talk for delay seconds.
     void StartTimer(CContentNpcShip* ship, float delay);
     // Repeats the event in 30 s, in place of the ship's timer.
     void QueueLeadEvent(CContentNpcShip* ship, unsigned int objectID,
                         pub::AI::CContentCallback::LeadProgressType progress,
-                        float value, Vector const& position);
+                        float value, const Vector& position);
     // Repeats the event in 30 s, in place of the ship's timer.
     void QueueTetherEvent(CContentNpcShip* ship, unsigned int objectID,
                           pub::AI::CContentCallback::TetherStatusType status,
-                          Vector const& position);
+                          const Vector& position);
 
     pub::AI::CContentCallback::LeadProgressType GetLastLeadProgress() const
     {

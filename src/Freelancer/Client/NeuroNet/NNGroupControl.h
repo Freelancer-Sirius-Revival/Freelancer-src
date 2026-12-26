@@ -68,9 +68,9 @@ public:
     // Shows the oldest request.
     void RefreshRequestDisplay();
     void AddTradeRequest(unsigned shipID);
-    void HandleInviteMessage(void const* buffer, unsigned sizeBytes);
+    void HandleInviteMessage(const void* buffer, unsigned sizeBytes);
 
-    std::set<unsigned> const& GetGroupMembers() const { return m_GroupMembers; }
+    const std::set<unsigned>& GetGroupMembers() const { return m_GroupMembers; }
     void ClearMembersAndRequests();
     // Does nothing without a request of the ship.
     void RemoveTradeRequest(unsigned shipID);
@@ -105,8 +105,8 @@ private:
     void RemoveShownRequest();
     void LeaveGroup();
 
-    CNNGroupControl(CNNGroupControl const&) = delete;
-    CNNGroupControl& operator=(CNNGroupControl const&) = delete;
+    CNNGroupControl(const CNNGroupControl&) = delete;
+    CNNGroupControl& operator=(const CNNGroupControl&) = delete;
 };
 
 // Sends a BaseGroupMessage opcode about player to the server. Does nothing without a chat server.

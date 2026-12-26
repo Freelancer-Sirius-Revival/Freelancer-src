@@ -26,22 +26,22 @@
 
 namespace
 {
-    char const EMPTY[] = "";
+    const char EMPTY[] = "";
 
-    float const ZERO = 0.0f;
-    float const ONE = 1.0f;
-    float const UV_INSET = 0.01f;
+    const float ZERO = 0.0f;
+    const float ONE = 1.0f;
+    const float UV_INSET = 0.01f;
 
-    int const NO_TEXTURE_GROUP = -1;
+    const int NO_TEXTURE_GROUP = -1;
 
 
-    std::vector<char const*> s_EffectShapeFiles;
+    std::vector<const char*> s_EffectShapeFiles;
 
     // Null and a warning when the texture is missing. Returns no reference of its own.
-    void* FindLibraryTexture(ITextureLibrary2* library, char const* name)
+    void* FindLibraryTexture(ITextureLibrary2* library, const char* name)
     {
         void* texture = nullptr;
-        NameKey const query = MakeNameKey(name);
+        const NameKey query = MakeNameKey(name);
         if (library->FindTextureByCRC(&query, &texture) != GR_OK)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: '%s'\n\nmissing texture (%s)",
@@ -66,7 +66,7 @@ TextureRef::TextureRef() : Texture(nullptr), AlphaCache(ALPHA_UNPROBED)
 }
 
 // Retail: 0x00426f80
-TextureRef::TextureRef(TextureRef const& other)
+TextureRef::TextureRef(const TextureRef& other)
 {
     Texture = nullptr;
     Texture = other.Texture;
@@ -87,7 +87,7 @@ TextureRef::~TextureRef()
 
 
 // Retail: 0x004255c0
-bool TextureRef::Load(char const* name)
+bool TextureRef::Load(const char* name)
 {
     if (Texture != nullptr)
     {
@@ -95,7 +95,7 @@ bool TextureRef::Load(char const* name)
         Texture = nullptr;
     }
 
-    NameKey const query = MakeNameKey(name);
+    const NameKey query = MakeNameKey(name);
     if (DALib::g_TextureLib->FindTextureByCRC(&query, &Texture) != GR_OK)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: texture (%s) is not defined", __FILE__, __LINE__,
@@ -143,8 +143,8 @@ void TexShape::SetRect(float x, float y, float w, float h)
     DALib::g_Pipeline
         ->GetTextureDim(frame.Handle, &texW, &texH, &levels);
 
-    float const textureWidth = (float)texW;
-    float const textureHeight = (float)texH;
+    const float textureWidth = (float)texW;
+    const float textureHeight = (float)texH;
 
     // A rectangle in 0..1 is a share of the texture size.
     if (x <= ONE && y <= ONE)
@@ -167,8 +167,8 @@ void TexShape::SetRect(float x, float y, float w, float h)
 
     // Inset by 0.01 pixels on each edge, so that a neighbouring shape in the same texture does not
     // show.
-    float const right = x + w;
-    float const bottom = y + h;
+    const float right = x + w;
+    const float bottom = y + h;
     u0 = (x + UV_INSET) / textureWidth;
     v0 = (y + UV_INSET) / textureHeight;
     u1 = (right - UV_INSET) / textureWidth;
@@ -183,7 +183,7 @@ void TexShape::SetFullRect()
         SetRect(0.f, 0.f, 0.f, 0.f);
 }
 
-bool ShapeKeyLess::operator()(FixedString<24> const& a, FixedString<24> const& b) const
+bool ShapeKeyLess::operator()(const FixedString<24>& a, const FixedString<24>& b) const
 {
     return _stricmp(a.Data, b.Data) < 0;
 }
@@ -199,14 +199,14 @@ unsigned ShapeDB::Count() const
 
 
 // Retail: 0x00426e20
-TexShape* ShapeDB::FindOrCreate(FixedString<24> const& key)
+TexShape* ShapeDB::FindOrCreate(const FixedString<24>& key)
 {
     ShapeMap::value_type entry(key, TexShape());
-    std::pair<ShapeMap::iterator, bool> const result = m_Shapes.insert(entry);
+    const std::pair<ShapeMap::iterator, bool> result = m_Shapes.insert(entry);
     return &result.first->second;
 }
 
-TexShape* ShapeDB::Find(char const* name)
+TexShape* ShapeDB::Find(const char* name)
 {
     FixedString<24> key;
     key = name;
@@ -218,7 +218,7 @@ TexShape* ShapeDB::Find(char const* name)
     }
     else
     {
-        ShapeMap::iterator const it = m_Shapes.find(key);
+        const ShapeMap::iterator it = m_Shapes.find(key);
         hit = (it == m_Shapes.end()) ? nullptr : &*it;
         m_LastFound = hit;
     }
@@ -261,10 +261,10 @@ struct ShapeDB::LoadState
     bool ExpectTexture;
 
     // Does nothing when fileName is the current file.
-    void LoadTextureFile(char const* fileName);
+    void LoadTextureFile(const char* fileName);
 };
 
-void ShapeDB::LoadState::LoadTextureFile(char const* fileName)
+void ShapeDB::LoadState::LoadTextureFile(const char* fileName)
 {
     FixedString<MAX_PATH> value;
     value.Length = 0;
@@ -298,7 +298,7 @@ void ShapeDB::LoadState::LoadTextureFile(char const* fileName)
 // The textures are loaded at full size. The groups are released at the end; the shapes keep the
 // textures they use.
 // Retail: 0x00425b30
-int ShapeDB::Load(char const* path, IFileSystem* baseDir)
+int ShapeDB::Load(const char* path, IFileSystem* baseDir)
 {
     static std::vector<int> loadedGroups;
 
@@ -344,7 +344,7 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
         }
     }
 
-    for (int const group : loadedGroups)
+    for (const int group : loadedGroups)
         library->GarbageCollect(group);
     loadedGroups.clear();
     library->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, savedSizeLimit);
@@ -379,7 +379,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             FixedString<260> name;
             name.Length = 0;
             name.Data[0] = '\0';
-            char const* const value = reader.GetValueString(0);
+            const char* const value = reader.GetValueString(0);
             if (value != nullptr)
                 name.Length = CopyBoundedString(name.Data, sizeof(name.Data), value);
 
@@ -399,7 +399,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             FixedString<260> shapeName;
             shapeName.Length = 0;
             shapeName.Data[0] = '\0';
-            char const* const value = reader.GetValueString(0);
+            const char* const value = reader.GetValueString(0);
             if (value != nullptr)
                 shapeName.Length = CopyBoundedString(shapeName.Data, sizeof(shapeName.Data), value);
 
@@ -430,7 +430,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
                       __FILE__, __LINE__, EMPTY);
             }
 
-            char const* const value = reader.GetValueString(0);
+            const char* const value = reader.GetValueString(0);
             void* const texture = FindLibraryTexture(state.Library, value);
             if (texture == nullptr)
                 continue;
@@ -496,7 +496,7 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
     {
         if (reader.IsValue("name") || reader.IsValue("shape_name"))
         {
-            char const* const value = reader.GetValueString(0);
+            const char* const value = reader.GetValueString(0);
             if (value == nullptr)
             {
                 shapeName.Length = 0;
@@ -572,7 +572,7 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
 }
 
 // Retail: 0x004f7230
-void AddEffectShapesFile(char const* path)
+void AddEffectShapesFile(const char* path)
 {
     s_EffectShapeFiles.push_back(StringAlloc(path, true));
 }
@@ -589,7 +589,7 @@ void ClearEffectShapesFiles()
 int WarmUpEffectShapes()
 {
     int result = 0;
-    for (char const* const file : s_EffectShapeFiles)
+    for (const char* const file : s_EffectShapeFiles)
     {
         result = g_EffectShapeDB.Load(file, nullptr);
     }

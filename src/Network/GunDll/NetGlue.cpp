@@ -44,7 +44,7 @@ HRESULT __stdcall CNetSinkBase::Send(const char* bytes, unsigned long length)
 {
     if (m_Endpoint == nullptr)
         return GUN_E_NOTCONNECTED;
-    void const* out = this;
+    const void* out = this;
     HRESULT result = m_Endpoint->Append(&out, bytes, length);
     if (result >= 0)
     {
@@ -390,7 +390,7 @@ void __stdcall CNetClientGlue::CCallbacks::OnLatency(unsigned long value)
 
 // An error does not stop the queue.
 // Retail: 0x10008d90
-HRESULT __stdcall CNetClientGlue::CQueueHandler::OnQueueItem(Gun2::GUNQueueMessage const* item)
+HRESULT __stdcall CNetClientGlue::CQueueHandler::OnQueueItem(const Gun2::GUNQueueMessage* item)
 {
     if (item->Kind == GUN_TRANSPORT_RECEIVE || item->Kind == GUN_TRANSPORT_MESSAGE)
     {

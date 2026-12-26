@@ -35,10 +35,10 @@ public:
 
     // Loads a .3db with the materials of path and auxPath and replaces the instance. Returns the
     // result of Archetype::LoadMesh.
-    bool Load(char const* path, char const* auxPath);
+    bool Load(const char* path, const char* auxPath);
 
     // Null paths are skipped. The previous entries are not released.
-    void SetMaterials(char const* path, char const* auxPath);
+    void SetMaterials(const char* path, const char* auxPath);
 
     // Releases the current instance and both material entries, then creates an instance of
     // archHandle.
@@ -53,13 +53,13 @@ public:
 
     void Render(ICamera* camera, unsigned long flags);
 
-    void SetPosition(Vector const* position);
+    void SetPosition(const Vector* position);
 
     const Vector* GetPosition() const;
 
     const Matrix* GetOrientation() const;
 
-    void SetOrientation(Matrix const* orientation);
+    void SetOrientation(const Matrix* orientation);
 
     void Update();
 };
@@ -72,8 +72,8 @@ struct CClientMeshHolder : CMeshHolder
 {
     CClientMeshHolder() = default;
     ~CClientMeshHolder() override;
-    CClientMeshHolder(CClientMeshHolder const&) = delete;
-    CClientMeshHolder& operator=(CClientMeshHolder const&) = delete;
+    CClientMeshHolder(const CClientMeshHolder&) = delete;
+    CClientMeshHolder& operator=(const CClientMeshHolder&) = delete;
 
     static const int NO_ANIM_SCRIPT = -1;
 
@@ -94,12 +94,12 @@ public:
     void ReleaseWithAnim();
 
     // Ambient alpha stays unchanged.
-    void SetColor(ColorRGBA8 const& colour);
+    void SetColor(const ColorRGBA8& colour);
 
     // Uses the loaded archetype of relPath when there is one, otherwise loads the file;
     // materialPath may be null. With registerCache a newly loaded archetype stays in the model
     // cache. Returns whether an instance is bound.
-    bool LoadFromPath(char const* relPath, char const* materialPath, bool registerCache);
+    bool LoadFromPath(const char* relPath, const char* materialPath, bool registerCache);
 
     // False without an instance; outAABB is not set then.
     bool QueryAABB(ClientMeshAABB* outAABB);
@@ -125,7 +125,7 @@ struct Win3DModelCacheEntry
     Archetype::CliMaterialEntry* AuxMaterialEntry;
 };
 
-bool Win3DModelCachePreload(char const* path, char const* auxPath);
+bool Win3DModelCachePreload(const char* path, const char* auxPath);
 
 void Win3DModelCacheClear();
 

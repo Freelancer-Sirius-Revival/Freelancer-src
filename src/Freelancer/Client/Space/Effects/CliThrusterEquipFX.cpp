@@ -14,22 +14,22 @@
 // Constants local to this file.
 namespace
 {
-    unsigned const THRUSTER_DESTROYED_ID = CreateID("thruster_destroyed");
+    const unsigned THRUSTER_DESTROYED_ID = CreateID("thruster_destroyed");
 } // namespace
 
 // Retail: 0x0052ec40
 CCliThrusterEquipFX::CCliThrusterEquipFX(CEquip* equip, CClientGameobj* host)
     : CClientEquip(equip, host)
 {
-    Archetype::CCliEQThrusterArchetype const* const comp =
-        static_cast<Archetype::CCliEQThrusterArchetype const*>(equip->EquipArch()->Companion);
-    char const* const hpName = comp->GetHPParticles().Value;
+    const Archetype::CCliEQThrusterArchetype* const comp =
+        static_cast<const Archetype::CCliEQThrusterArchetype*>(equip->EquipArch()->Companion);
+    const char* const hpName = comp->GetHPParticles().Value;
     if (hpName[0] == '\0')
         return;
-    IDString const* const particles = &comp->GetParticles();
+    const IDString* const particles = &comp->GetParticles();
     if (particles->IsEmpty())
         return;
-    long const root = static_cast<CAttachedEquip*>(equip)->GetRootIndex();
+    const long root = static_cast<CAttachedEquip*>(equip)->GetRootIndex();
     long hpHandle;
     HardpointInfo hpInfo;
     if (!FindHardpointPS(root, hpName, hpHandle, hpInfo))
@@ -68,10 +68,10 @@ void CCliThrusterEquipFX::Notify(Event code, void* param)
     case NOT_ENOUGH_POWER:
     {
         // An object that is not a CSimple counts as the player's.
-        CObject const* const obj = m_Host->GetObject();
-        unsigned const owner =
+        const CObject* const obj = m_Host->GetObject();
+        const unsigned owner =
             (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
-                ? static_cast<CSimple const*>(obj)->GetOwnerPlayer()
+                ? static_cast<const CSimple*>(obj)->GetOwnerPlayer()
                 : GetPlayerConnectionID();
         if (owner == GetPlayerConnectionID())
             static_cast<IObjAffect*>(m_Host)->ToggleThrusters(

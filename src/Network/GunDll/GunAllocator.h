@@ -25,7 +25,7 @@ public:
     // without memory.
     virtual void* __stdcall Realloc(void* block, SIZE_T size);
     virtual void __stdcall Free(void* block);
-    virtual SIZE_T __stdcall GetSize(void const* block) const;
+    virtual SIZE_T __stdcall GetSize(const void* block) const;
 
 private:
     HANDLE m_Heap;               // the process heap

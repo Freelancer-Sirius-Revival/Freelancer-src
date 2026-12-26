@@ -265,7 +265,7 @@ Genresult DACOM_API CDirectX9::SelectIB(void* handle, unsigned int baseVertexInd
     const unsigned int baseVertex = baseVertexIndex;
     if (handle == nullptr)
     {
-        Rp9IB const* prevIB = cache.IndexBuffer;
+        const Rp9IB* prevIB = cache.IndexBuffer;
         const unsigned int prevBase = cache.BaseVertex;
         if (prevIB != nullptr || prevBase != 0)
         {
@@ -280,7 +280,7 @@ Genresult DACOM_API CDirectX9::SelectIB(void* handle, unsigned int baseVertexInd
     if (wrapper == nullptr || wrapper->GPU == nullptr)
         return (Genresult)E_FAIL;
 
-    Rp9IB const* current = cache.IndexBuffer;
+    const Rp9IB* current = cache.IndexBuffer;
     const unsigned int currentBase = cache.BaseVertex;
     if (wrapper != current || baseVertex != currentBase)
     {
@@ -294,7 +294,7 @@ Genresult DACOM_API CDirectX9::SelectIB(void* handle, unsigned int baseVertexInd
 // Retail: 0x06d13d23
 Genresult DACOM_API CDirectX9::GetIBCapacity(void* handle, unsigned int* outCapacity)
 {
-    Rp9IB const* wrapper = ResolveIBHandle(handle);
+    const Rp9IB* wrapper = ResolveIBHandle(handle);
     if (wrapper == nullptr || outCapacity == nullptr)
         return (Genresult)E_FAIL;
     *outCapacity = wrapper->Capacity;
@@ -306,7 +306,7 @@ Genresult DACOM_API CDirectX9::IsIBValid(void* handle)
 {
     if (handle == nullptr)
         return GR_OK;
-    Rp9IB const* wrapper = ResolveIBHandle(handle);
+    const Rp9IB* wrapper = ResolveIBHandle(handle);
     if (wrapper != nullptr && wrapper->GPU != nullptr)
         return 1;
     return GR_OK;
@@ -548,7 +548,7 @@ Genresult DACOM_API CDirectX9::SelectVB(void* handle)
     if (wrapper == nullptr || wrapper->GPU == nullptr)
         return (Genresult)E_FAIL;
 
-    Rp9VB const* current = cache.VertexBuffer;
+    const Rp9VB* current = cache.VertexBuffer;
     const unsigned long overrideFvf = cache.Fvf;
     if (wrapper != current || overrideFvf != 0)
     {
@@ -563,7 +563,7 @@ Genresult DACOM_API CDirectX9::GetVBInfo(void* handle, unsigned int* outFvf, uns
 {
     if (handle == nullptr || handle == SHARED_VB)
         return (Genresult)E_FAIL;
-    Rp9VB const* wrapper = static_cast<Rp9VB*>(handle);
+    const Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
     if (wrapper->GPU == nullptr)
         return (Genresult)E_FAIL;
     Genresult result = (Genresult)E_FAIL;
@@ -586,6 +586,6 @@ Genresult DACOM_API CDirectX9::IsVBValid(void* handle)
         return GR_OK;
     if (handle == SHARED_VB)
         return 1;
-    Rp9VB const* wrapper = static_cast<Rp9VB*>(handle);
+    const Rp9VB* wrapper = static_cast<Rp9VB*>(handle);
     return (wrapper->GPU != nullptr) ? (Genresult)(1) : GR_OK;
 }

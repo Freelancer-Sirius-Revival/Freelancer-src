@@ -113,15 +113,15 @@ namespace
 
     DecompExtended::Registration s_TargetBaseKeysRegistration(TARGET_BASE_KEYS);
 
-    Transform const* InstanceTransform(InstanceIndex instance)
+    const Transform* InstanceTransform(InstanceIndex instance)
     {
         return DALib::g_Engine->GetInstanceTransform(instance);
     }
 
-    float const SUB_TARGET_PICK_SLACK = 0.4f;
+    const float SUB_TARGET_PICK_SLACK = 0.4f;
 
     // The wireframe is darker than the interface color.
-    float const VIEW_WIRE_DIM = 0.7f;
+    const float VIEW_WIRE_DIM = 0.7f;
 
     constexpr float DAMAGE_LIGHT = 0.25f;
     constexpr float DAMAGE_MEDIUM = 0.5f;
@@ -149,7 +149,7 @@ namespace
 
     typedef Archetype::CollisionGroup CollisionGroup;
 
-    CollisionTypeIDs const COLLISION_TYPE_IDS[] = {
+    const CollisionTypeIDs COLLISION_TYPE_IDS[] = {
         {0x00000000u, IDS_PART_COMPONENT},
         {0x00000001u, IDS_PART_COMPONENT},
         {CollisionGroup::GROUP_TYPE_FIN, IDS_PART_FIN},
@@ -181,13 +181,13 @@ namespace
 } // namespace
 
 // Retail: 0x004e65d0
-HUDInstanceBounds::HUDInstanceBounds(InstanceIndex instance, Transform const* xform,
+HUDInstanceBounds::HUDInstanceBounds(InstanceIndex instance, const Transform* xform,
                                        bool includeShieldParts)
 {
     float radius = 0.0f;
     Vector center;
     DALib::g_Engine->GetInstanceExtent(instance, INSTANCE_EXTENT_SUBTREE, &radius, &center);
-    Transform const* const instanceXform = InstanceTransform(instance);
+    const Transform* const instanceXform = InstanceTransform(instance);
     center = TransformPoint(*instanceXform, center);
 
     Vector local = InverseTransformPoint(*xform, center);
@@ -214,7 +214,7 @@ Vector* HUDInstanceBounds::GetCenter(Vector* out) const
 
 // A shield part is left out with all of its children.
 // Retail: 0x004e69c0
-void HUDInstanceBounds::ExpandChildren(InstanceIndex instance, Transform const* xform,
+void HUDInstanceBounds::ExpandChildren(InstanceIndex instance, const Transform* xform,
                                         bool includeShieldParts)
 {
     InstanceIndex child = DALib::g_Engine->GetRelatedInstance(
@@ -224,7 +224,7 @@ void HUDInstanceBounds::ExpandChildren(InstanceIndex instance, Transform const* 
         if (includeShieldParts || !IsShieldPart(child))
         {
             Vector center;
-            float const radius = GetPartSphere(child, &center);
+            const float radius = GetPartSphere(child, &center);
 
             Vector local = InverseTransformPoint(*xform, center);
             Vector low;
@@ -273,7 +273,7 @@ float HUDInstanceBounds::GetPartSphere(InstanceIndex instance, Vector* outCenter
 {
     float radius = 0.0f;
     DALib::g_Engine->GetInstanceExtent(instance, INSTANCE_EXTENT_SUBTREE, &radius, outCenter);
-    Transform const* const xform = InstanceTransform(instance);
+    const Transform* const xform = InstanceTransform(instance);
     *outCenter = TransformPoint(*xform, *outCenter);
     return radius;
 }
@@ -281,9 +281,9 @@ float HUDInstanceBounds::GetPartSphere(InstanceIndex instance, Vector* outCenter
 // Retail: 0x004e6960
 bool HUDInstanceBounds::IsShieldPart(InstanceIndex instance) const
 {
-    CObject const* const object = static_cast<CObject const*>(
+    const CObject* const object = static_cast<const CObject*>(
         DALib::g_Engine->GetInstanceUserData(instance));
-    long const engineInst = instance;
+    const long engineInst = instance;
     return object->IsShieldPart(object->InstToPart(engineInst));
 }
 
@@ -295,7 +295,7 @@ HUDSpherePick::HUDSpherePick()
 }
 
 // Retail: 0x00422bc0
-void HUDSpherePick::Setup(Vector const* from, Vector const* to)
+void HUDSpherePick::Setup(const Vector* from, const Vector* to)
 {
     Origin = *from;
     Dir = *to - *from;
@@ -306,15 +306,15 @@ void HUDSpherePick::Setup(Vector const* from, Vector const* to)
 
 // A centre behind the ray counts with the cosine 1.
 // Retail: 0x00422c70
-float HUDRaySphereClosest(Vector const* origin, Vector const* dir, Vector const* center,
+float HUDRaySphereClosest(const Vector* origin, const Vector* dir, const Vector* center,
                           float radius, Vector* outRay, Vector* outSurface,
-                          Transform const* xform)
+                          const Transform* xform)
 {
-    Vector const world = TransformPoint(*xform, *center);
+    const Vector world = TransformPoint(*xform, *center);
 
     Vector toCenter = world - *origin;
 
-    float const along = toCenter.x * dir->x + toCenter.z * dir->z + toCenter.y * dir->y;
+    const float along = toCenter.x * dir->x + toCenter.z * dir->z + toCenter.y * dir->y;
     float cosine = 1.0f;
     if (along < 0.0f)
     {
@@ -330,8 +330,8 @@ float HUDRaySphereClosest(Vector const* origin, Vector const* dir, Vector const*
     }
 
     Vector gap = *outRay - world;
-    float const distance = sqrtf(gap.z * gap.z + gap.y * gap.y + gap.x * gap.x);
-    float const scale = radius / distance;
+    const float distance = sqrtf(gap.z * gap.z + gap.y * gap.y + gap.x * gap.x);
+    const float scale = radius / distance;
     *outSurface = world + gap * scale;
 
     if (distance < radius)
@@ -360,21 +360,21 @@ bool HUDSpherePick::Test(InstanceIndex instance, float slack)
     float radius;
     Vector center;
     DALib::g_Engine->GetInstanceExtent(instance, INSTANCE_EXTENT_SELF, &radius, &center);
-    Transform const* const xform = InstanceTransform(instance);
+    const Transform* const xform = InstanceTransform(instance);
     Vector rayPoint;
     Vector surfacePoint;
-    float const cosine = HUDRaySphereClosest(&Origin, &Dir, &center, radius, &rayPoint,
+    const float cosine = HUDRaySphereClosest(&Origin, &Dir, &center, radius, &rayPoint,
                                              &surfacePoint, xform);
 
     if (cosine <= PICK_MIN_COSINE)
     {
         return hit;
     }
-    float const key = -cosine;
-    float const dx = rayPoint.x - surfacePoint.x;
-    float const dy = rayPoint.y - surfacePoint.y;
-    float const dz = rayPoint.z - surfacePoint.z;
-    float const gap = sqrtf(dx * dx + dz * dz + dy * dy);
+    const float key = -cosine;
+    const float dx = rayPoint.x - surfacePoint.x;
+    const float dy = rayPoint.y - surfacePoint.y;
+    const float dz = rayPoint.z - surfacePoint.z;
+    const float gap = sqrtf(dx * dx + dz * dz + dy * dy);
     if (gap > slack)
     {
         return hit;
@@ -439,15 +439,15 @@ ColorRGBA8 HUDDamageColor(float damage)
     if (damage <= DAMAGE_HEAVY)
         return {0xff, 0x40, 0x40, 0xff};
 
-    float const phase = NNUIPulsePhaseNorm();
-    float const level = NNUIPulseDirection() ? 1.0f - phase : phase;
-    unsigned char const red = (unsigned char)(255.0f * level);
-    unsigned char const green = (unsigned char)(red * level);
+    const float phase = NNUIPulsePhaseNorm();
+    const float level = NNUIPulseDirection() ? 1.0f - phase : phase;
+    const unsigned char red = (unsigned char)(255.0f * level);
+    const unsigned char green = (unsigned char)(red * level);
     return {red, green, green, 0xff};
 }
 
 // Retail: 0x004c71b0
-int* HUDProjectScreenRect(int* outRect4, Vector const* a, Vector const* b)
+int* HUDProjectScreenRect(int* outRect4, const Vector* a, const Vector* b)
 {
     // A corner that cannot be projected is 0, 0. That needs a position in hud.ini at or behind
     // the near plane.
@@ -481,7 +481,7 @@ int* HUDProjectScreenRect(int* outRect4, Vector const* a, Vector const* b)
 
 CObject* CObjectOfObjRW(IObjRW* objRW)
 {
-    CBase const* const base = static_cast<IObjInspectImpl*>(objRW);
+    const CBase* const base = static_cast<IObjInspectImpl*>(objRW);
     return base != nullptr ? base->Cobject() : nullptr;
 }
 
@@ -494,17 +494,17 @@ CShip* HUDShipOfObjRw(IObjRW* objRw)
 // Helpers local to this file.
 namespace
 {
-    unsigned HUDShipGroupID(CObject const* ship)
+    unsigned HUDShipGroupID(const CObject* ship)
     {
-        return static_cast<CShip const*>(ship)->GroupID;
+        return static_cast<const CShip*>(ship)->GroupID;
     }
 } // namespace
 
 // Retail: 0x004d4c70
-bool HUDIsUnvisitedSolar(CSimple const* object)
+bool HUDIsUnvisitedSolar(const CSimple* object)
 {
     // A marked object is known.
-    CClientGameobj const* const gameobj = ClientObjDB_FindObject(object->GetID(), ANY_GAMEOBJ_KIND);
+    const CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), ANY_GAMEOBJ_KIND);
     if (gameobj != nullptr)
     {
         unsigned type = 0;
@@ -514,23 +514,23 @@ bool HUDIsUnvisitedSolar(CSimple const* object)
     }
     if (!IsObjectClass(object, CObject::CLASS_SOLAR))
         return false;
-    unsigned char const ownVisit = static_cast<CSolar const*>(object)->GetVisitValue();
-    unsigned char const mapFlags = GetPlayerVisitFlags(object->GetID());
+    const unsigned char ownVisit = static_cast<const CSolar*>(object)->GetVisitValue();
+    const unsigned char mapFlags = GetPlayerVisitFlags(object->GetID());
     return ((mapFlags | ownVisit) & VISIT_SHOWN) == 0;
 }
 
-bool HUDIsUnknownTarget(CSimple const* object)
+bool HUDIsUnknownTarget(const CSimple* object)
 {
     if ((object->GetType() & OBJ_WAYPOINT) != 0)
         return false;
     return HUDIsUnvisitedSolar(object);
 }
 
-unsigned HUDWaypointNameIDs(CObject const* object, unsigned name)
+unsigned HUDWaypointNameIDs(const CObject* object, unsigned name)
 {
     if (name != IDS_WAYPOINT || object == nullptr || !IsObjectClass(object, CObject::CLASS_SIMPLE))
         return name;
-    if ((static_cast<CSimple const*>(object)->GetType() & OBJ_WAYPOINT) == 0)
+    if ((static_cast<const CSimple*>(object)->GetType() & OBJ_WAYPOINT) == 0)
         return name;
     CHUD_Waypoint* const waypoint = CHUD_Waypoint::GetInstance();
     bool user = false;
@@ -541,22 +541,22 @@ unsigned HUDWaypointNameIDs(CObject const* object, unsigned name)
 }
 
 // Retail: 0x004d4d00
-unsigned char HUDObjectVisitFlags(CObject const* object)
+unsigned char HUDObjectVisitFlags(const CObject* object)
 {
     if (object == nullptr)
         return 1;
     if (!IsObjectClass(object, CObject::CLASS_SOLAR))
         return 1;
-    CSolar const* const solar = static_cast<CSolar const*>(object);
-    unsigned char const ownVisit = solar->GetVisitValue();
-    unsigned char const mapFlags = GetPlayerVisitFlags(solar->GetID());
+    const CSolar* const solar = static_cast<const CSolar*>(object);
+    const unsigned char ownVisit = solar->GetVisitValue();
+    const unsigned char mapFlags = GetPlayerVisitFlags(solar->GetID());
     return (unsigned char)(mapFlags | ownVisit);
 }
 
 // Retail: 0x004d4d50
-unsigned HUDObjectTypeIDs(CSimple const* object)
+unsigned HUDObjectTypeIDs(const CSimple* object)
 {
-    unsigned const bits = object->GetType();
+    const unsigned bits = object->GetType();
     if ((bits & OBJ_MOON) != 0)
         return IDS_UNKNOWN_MOON;
     if ((bits & OBJ_PLANET) != 0)
@@ -581,7 +581,7 @@ namespace
     unsigned s_CaptionOwnerBaseID = 0;
     unsigned s_CaptionOwnerIDsName = 0;
 
-    void HUDWideTextAssign(HUDWideText* out, wchar_t const* source, size_t length)
+    void HUDWideTextAssign(HUDWideText* out, const wchar_t* source, size_t length)
     {
         out->Reserve((unsigned)(length + 1));
         wcsncpy(out->Text, source, length);
@@ -595,9 +595,9 @@ namespace
     }
 
     // "System, sector".
-    void HUDCaptionAppendLocation(CSimple const* object)
+    void HUDCaptionAppendLocation(const CSimple* object)
     {
-        Universe::ISystem const* const system =
+        const Universe::ISystem* const system =
             Universe::GetSystem(GetPlayerStarSystemID());
         if (system != nullptr)
         {
@@ -612,13 +612,13 @@ namespace
     }
 
     // " (n)" for a stack of loot.
-    void HUDCaptionAppendLootCount(CSimple const* object)
+    void HUDCaptionAppendLootCount(const CSimple* object)
     {
         if (!IsObjectClass(object, CObject::CLASS_LOOT))
         {
             return;
         }
-        unsigned const units = static_cast<CLoot const*>(object)->GetUnits();
+        const unsigned units = static_cast<const CLoot*>(object)->GetUnits();
         if (units <= 1)
         {
             return;
@@ -628,7 +628,7 @@ namespace
         wcscat(g_NNTextScratchB, count);
     }
 
-    bool HUDCaptionLocationTail(CSimple const* object, HUDWideText* out, HUDCaptionMode mode)
+    bool HUDCaptionLocationTail(const CSimple* object, HUDWideText* out, HUDCaptionMode mode)
     {
         if (mode == CAPTION_NAME_AND_LOCATION)
         {
@@ -643,7 +643,7 @@ namespace
     }
 
     // For an object without a faction. Loot has a count and no place.
-    bool HUDCaptionPlain(CSimple const* object, unsigned name, unsigned typeBits,
+    bool HUDCaptionPlain(const CSimple* object, unsigned name, unsigned typeBits,
                          HUDWideText* out, HUDCaptionMode mode)
     {
         if (mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION)
@@ -683,9 +683,9 @@ namespace
 
     // The name of the base behind a docking ring. The last one is cached. fallbackIDs without a
     // base.
-    unsigned HUDDockOwnerName(CEqObj const* ring, unsigned fallbackIDs)
+    unsigned HUDDockOwnerName(const CEqObj* ring, unsigned fallbackIDs)
     {
-        unsigned const ownerBase = ring->GetDockTarget();
+        const unsigned ownerBase = ring->GetDockTarget();
         if (ownerBase == 0)
         {
             return fallbackIDs;
@@ -694,7 +694,7 @@ namespace
         {
             return s_CaptionOwnerIDsName;
         }
-        for (CClientGameobj const* scan = ClientObjDB_GetKindHead(ClientGameobjKind::SOLAR); scan != nullptr;
+        for (const CClientGameobj* scan = ClientObjDB_GetKindHead(ClientGameobjKind::SOLAR); scan != nullptr;
              scan = scan->GetListNext())
         {
             unsigned base = 0;
@@ -703,7 +703,7 @@ namespace
             {
                 continue;
             }
-            CObject const* const owner = scan->Cobject();
+            const CObject* const owner = scan->Cobject();
             if (owner == nullptr || !IsObjectClass(owner, CObject::CLASS_SIMPLE))
             {
                 return fallbackIDs;
@@ -717,7 +717,7 @@ namespace
 } // namespace
 
 // Retail: 0x005472a0
-unsigned GetObjectIDsName(CObject const* object)
+unsigned GetObjectIDsName(const CObject* object)
 {
     if (object == nullptr)
     {
@@ -727,17 +727,17 @@ unsigned GetObjectIDsName(CObject const* object)
     {
         return (unsigned)object->GetArchetype()->IDsName;
     }
-    return static_cast<CSimple const*>(object)->GetName();
+    return static_cast<const CSimple*>(object)->GetName();
 }
 
 // Retail: 0x005472d0
-unsigned GetShipPilotName(CObject const* object, HUDWideText* out)
+unsigned GetShipPilotName(const CObject* object, HUDWideText* out)
 {
-    wchar_t const* const empty = L"";
+    const wchar_t* const empty = L"";
     HUDWideTextAssign(out, empty, wcslen(empty));
     if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP))
     {
-        wchar_t const* const pilot = static_cast<CShip const*>(object)->GetPilotName();
+        const wchar_t* const pilot = static_cast<const CShip*>(object)->GetPilotName();
         if (pilot != nullptr)
         {
             HUDWideTextAssign(out, pilot, wcslen(pilot));
@@ -759,15 +759,15 @@ unsigned GetShipPilotName(CObject const* object, HUDWideText* out)
 }
 
 // The field for the name of the pilot is short. The caption has the whole name.
-unsigned GetShipPilotNameWhole(CObject const* object, HUDWideText* out)
+unsigned GetShipPilotNameWhole(const CObject* object, HUDWideText* out)
 {
     if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP))
         return GetShipPilotName(object, out);
-    wchar_t const* const shortName = static_cast<CShip const*>(object)->GetPilotName();
+    const wchar_t* const shortName = static_cast<const CShip*>(object)->GetPilotName();
     if (shortName == nullptr || shortName[0] == 0)
         return GetShipPilotName(object, out);
 
-    bool const built = HUDBuildObjectCaption(static_cast<CSimple const*>(object), out,
+    const bool built = HUDBuildObjectCaption(static_cast<const CSimple*>(object), out,
                                              CAPTION_LOCATION, false);
     g_NNTextScratchA[0] = 0;
     g_NNTextScratchB[0] = 0;
@@ -778,17 +778,17 @@ unsigned GetShipPilotNameWhole(CObject const* object, HUDWideText* out)
 
 // Z gives the row and X the column.
 // Retail: 0x0048dc10
-void NavMapSectorName(Vector const* pos, wchar_t* out)
+void NavMapSectorName(const Vector* pos, wchar_t* out)
 {
     float scale = 1.0f;
-    Universe::ISystem const* const system =
+    const Universe::ISystem* const system =
         Universe::GetSystem(GetPlayerStarSystemID());
     if (system != nullptr)
     {
         scale = system->GetNavMapScale();
     }
-    float const rowCoord = scale * pos->z + s_SectorRowOffset;
-    float const columnCoord = scale * pos->x;
+    const float rowCoord = scale * pos->z + s_SectorRowOffset;
+    const float columnCoord = scale * pos->x;
     wchar_t format[0x40];
     GetIDsStringWWithRawFallback(IDS_SECTOR_FORMAT, format, _countof(format));
 
@@ -859,18 +859,18 @@ namespace
 {
     // The last ring in the direction of next_ring or prev_ring. Null when the client does not have
     // a ring of the lane, or when the rings form a circle.
-    CSolar const* LastTradeRing(CSolar const* ring, bool forward)
+    const CSolar* LastTradeRing(const CSolar* ring, bool forward)
     {
-        std::set<CSolar const*> visited;
+        std::set<const CSolar*> visited;
         while (visited.insert(ring).second)
         {
-            unsigned const nextID = forward ? ring->GetNextTradeRing() : ring->GetPrevTradeRing();
+            const unsigned nextID = forward ? ring->GetNextTradeRing() : ring->GetPrevTradeRing();
             if (nextID == 0)
                 return ring;
-            CObject const* const next = CObjectOfObjRW(ClientObjDB_FindObject(nextID, ANY_GAMEOBJ_KIND));
+            const CObject* const next = CObjectOfObjRW(ClientObjDB_FindObject(nextID, ANY_GAMEOBJ_KIND));
             if (next == nullptr || !IsObjectClass(next, CObject::CLASS_SOLAR))
                 return nullptr;
-            ring = static_cast<CSolar const*>(next);
+            ring = static_cast<const CSolar*>(next);
         }
         return nullptr;
     }
@@ -878,21 +878,21 @@ namespace
 
 // "A->B" in the direction in which the player looks at the ring.
 // Retail: 0x004e8d30
-bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
+bool HUDTradelaneCaption(const CSimple* object, wchar_t* out, int capacity)
 {
-    CSolar const* const ring = ObjectCast<CSolar>(object, CObject::CLASS_SOLAR);
-    IObjRW const* const player = GetPlayerObjRW();
+    const CSolar* const ring = ObjectCast<CSolar>(object, CObject::CLASS_SOLAR);
+    const IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr || ring == nullptr)
     {
         return false;
     }
 
     // The player is in front of the ring.
-    Vector const forward = -GetMatrixColumn(object->GetOrientation(), 2);
-    bool const swapFlag = Dot(player->GetPosition() - object->GetPosition(), forward) > 0.0f;
+    const Vector forward = -GetMatrixColumn(object->GetOrientation(), 2);
+    const bool swapFlag = Dot(player->GetPosition() - object->GetPosition(), forward) > 0.0f;
 
-    CSolar const* const head = LastTradeRing(ring, false);
-    CSolar const* const tail = LastTradeRing(ring, true);
+    const CSolar* const head = LastTradeRing(ring, false);
+    const CSolar* const tail = LastTradeRing(ring, true);
     if (head == nullptr || tail == nullptr)
     {
         return false;
@@ -905,7 +905,7 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
     }
     if (swapFlag)
     {
-        unsigned const swap = first;
+        const unsigned swap = first;
         first = second;
         second = swap;
     }
@@ -913,7 +913,7 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
     // False when the text does not fit.
     wchar_t text[0x100];
     GetIDsStringWWithRawFallback(first, text, _countof(text) - 1);
-    int const firstLength = (int)wcslen(text) + TRADELANE_ARROW_LENGTH;
+    const int firstLength = (int)wcslen(text) + TRADELANE_ARROW_LENGTH;
     if (firstLength >= capacity)
     {
         return false;
@@ -932,17 +932,17 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
 // The text is built in the shared text buffers. The second line of a ship can be the name of its
 // pilot.
 // Retail: 0x004e8100
-bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMode mode,
+bool HUDBuildObjectCaption(const CSimple* object, HUDWideText* out, HUDCaptionMode mode,
                            bool factionShortName)
 {
     wchar_t* const line = g_NNTextScratchB;
     wchar_t* const scratch = g_NNTextScratchA;
 
-    unsigned const typeBits = object->GetType();
-    unsigned const name = HUDWaypointNameIDs(object, GetObjectIDsName(object));
+    const unsigned typeBits = object->GetType();
+    const unsigned name = HUDWaypointNameIDs(object, GetObjectIDsName(object));
     line[0] = 0;
     bool watched = false;
-    CClientGameobj const* const gameobj = ClientObjDB_FindObject(object->GetID(), ANY_GAMEOBJ_KIND);
+    const CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), ANY_GAMEOBJ_KIND);
     if (gameobj != nullptr && (typeBits & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
     {
         watched = gameobj->GetWatchListed();
@@ -966,8 +966,8 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMo
         return HUDCaptionPlain(object, name, typeBits, out, mode);
     }
 
-    CEqObj const* const eqObj = static_cast<CEqObj const*>(object);
-    int const vibeID = (int)eqObj->GetVibe();
+    const CEqObj* const eqObj = static_cast<const CEqObj*>(object);
+    const int vibeID = (int)eqObj->GetVibe();
     unsigned affiliation = 0;
     if (Reputation::Vibe::GetAffiliation(vibeID, affiliation, false) != VIBE_RESULT_OK ||
         affiliation == NO_AFFILIATION)
@@ -987,7 +987,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMo
         // The name of a player is the whole caption.
         FmtStr name1;
         FmtStr name2;
-        wchar_t const* displayName = nullptr;
+        const wchar_t* displayName = nullptr;
         if (Reputation::Vibe::GetName(vibeID, name1, name2, displayName) == VIBE_RESULT_OK &&
             eqObj->GetOwnerPlayer() != 0 && displayName != nullptr)
         {
@@ -997,15 +997,15 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMo
         return false;
     }
 
-    unsigned const shortName = Reputation::GetShortName(affiliation);
+    const unsigned shortName = Reputation::GetShortName(affiliation);
     if ((typeBits & OBJ_SHIP_MASK) != 0)
     {
         FmtStr name1;
         FmtStr name2;
-        wchar_t const* displayName = nullptr;
+        const wchar_t* displayName = nullptr;
         if (Reputation::Vibe::GetName(vibeID, name1, name2, displayName) == VIBE_RESULT_OK)
         {
-            bool const noName1 = name1.GetMadLibID() == 0;
+            const bool noName1 = name1.GetMadLibID() == 0;
             if (mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION)
             {
                 if (!noName1)
@@ -1059,12 +1059,12 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMo
     }
 
     // The kind of the object, or its name.
-    unsigned const kindIDs = HUDObjectKindIDs(typeBits);
-    unsigned const secondIDs = kindIDs != 0 ? kindIDs : name;
+    const unsigned kindIDs = HUDObjectKindIDs(typeBits);
+    const unsigned secondIDs = kindIDs != 0 ? kindIDs : name;
     if (mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION)
     {
         // For a docking ring the owner instead of the faction.
-        unsigned const firstIDs =
+        const unsigned firstIDs =
             (typeBits & OBJ_DOCKING_RING) != 0 ? HUDDockOwnerName(eqObj, shortName) : shortName;
         GetIDsStringWWithRawFallback(firstIDs, line, g_NNTextScratchCapacity);
         GetIDsStringWWithRawFallback(secondIDs, scratch, g_NNTextScratchCapacity);
@@ -1113,7 +1113,7 @@ namespace
     // False for a ship without a group.
     bool IsInPlayerGroup(CClientGameobj* gameobj)
     {
-        CObject const* const object = CObjectOfObjRW(gameobj);
+        const CObject* const object = CObjectOfObjRW(gameobj);
         if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP) ||
             HUDShipGroupID(object) == 0)
         {
@@ -1125,7 +1125,7 @@ namespace
             return false;
         }
         // The player in space is always a ship.
-        CObject const* playerShip = CObjectOfObjRW(playerRw);
+        const CObject* playerShip = CObjectOfObjRW(playerRw);
         if (playerShip != nullptr && !IsObjectClass(playerShip, CObject::CLASS_SHIP))
         {
             playerShip = nullptr;
@@ -1136,7 +1136,7 @@ namespace
 
 // A trade request comes first, then the group, then the attitude to the player.
 // Retail: 0x0045a4e0
-ColorRGBA8 HUDReputationColor(IObjRW const* player, IObjRW const* other)
+ColorRGBA8 HUDReputationColor(const IObjRW* player, const IObjRW* other)
 {
     if (other == nullptr || player == nullptr)
         return g_NNPaletteWhite;
@@ -1194,7 +1194,7 @@ CHUDTargetBase::~CHUDTargetBase()
 
 // OnViewObjectChanged runs before the wireframe is built and can change the object.
 // Retail: 0x004e6270
-void CHUDTargetBase::SetViewObject(IObjRW const* target)
+void CHUDTargetBase::SetViewObject(const IObjRW* target)
 {
     IObjRW* found = nullptr;
     if (target != nullptr)
@@ -1203,7 +1203,7 @@ void CHUDTargetBase::SetViewObject(IObjRW const* target)
         found = gameobj;
         if (gameobj != nullptr)
         {
-            CObject const* const object = gameobj->Cobject();
+            const CObject* const object = gameobj->Cobject();
             if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SIMPLE))
             {
                 found = nullptr;
@@ -1211,40 +1211,40 @@ void CHUDTargetBase::SetViewObject(IObjRW const* target)
         }
     }
 
-    IObjRW const* const current = WatchedObject(m_ViewObject);
+    const IObjRW* const current = WatchedObject(m_ViewObject);
     if (current == found)
     {
         return;
     }
-    CWatchable const* const newWatched = (found != nullptr) ? static_cast<CWatchable*>(found) : nullptr;
+    const CWatchable* const newWatched = (found != nullptr) ? static_cast<CWatchable*>(found) : nullptr;
     m_ViewObject.Set(newWatched);
     OnViewObjectChanged();
 
-    IObjRW const* const viewed = WatchedObject(m_ViewObject);
+    const IObjRW* const viewed = WatchedObject(m_ViewObject);
     if (viewed == nullptr)
     {
         m_PartCache.Clear();
         return;
     }
 
-    Transform const* const xform = &viewed->GetTransform();
+    const Transform* const xform = &viewed->GetTransform();
     const InstanceIndex instance = viewed->GetIndex();
     HUDInstanceBounds bounds(instance, xform, false);
 
     Vector center;
     m_ViewCenter = *bounds.GetCenter(&center);
 
-    float const spanX = bounds.Max.x - bounds.Min.x;
-    float const spanZ = bounds.Max.z - bounds.Min.z;
+    const float spanX = bounds.Max.x - bounds.Min.x;
+    const float spanZ = bounds.Max.z - bounds.Min.z;
     m_ViewRadius = std::max<float>(spanX, spanZ) * 0.5f;
 
     // The order of the bytes is alpha, red, green, blue.
-    ColorRGBA8 const& chrome = g_HUDChromeColorRGBA;
-    unsigned const byte0 = DimChromeByte(chrome.r);
-    unsigned const byte1 = DimChromeByte(chrome.g);
-    unsigned const byte2 = DimChromeByte(chrome.b);
-    unsigned const byte3 = DimChromeByte(chrome.a);
-    unsigned const tag = (byte3 << 24) | (byte0 << 16) | (byte1 << 8) | byte2;
+    const ColorRGBA8& chrome = g_HUDChromeColorRGBA;
+    const unsigned byte0 = DimChromeByte(chrome.r);
+    const unsigned byte1 = DimChromeByte(chrome.g);
+    const unsigned byte2 = DimChromeByte(chrome.b);
+    const unsigned byte3 = DimChromeByte(chrome.a);
+    const unsigned tag = (byte3 << 24) | (byte0 << 16) | (byte1 << 8) | byte2;
 
     // The same level of detail at any distance.
     const InstanceIndex buildInstance = viewed->GetIndex();
@@ -1300,7 +1300,7 @@ void CHUDTargetBase::HideGroupAndEquipParts()
     CEqObj* const eqObj = static_cast<CEqObj*>(object);
 
     ArchGrpTraverser groupWalk;
-    while (ArchGroup const* group = eqObj->GetArchGroups().Traverse(groupWalk))
+    while (const ArchGroup* group = eqObj->GetArchGroups().Traverse(groupWalk))
     {
         m_PartCache.MarkHidden(group->GetRootIndex(), false);
     }
@@ -1308,7 +1308,7 @@ void CHUDTargetBase::HideGroupAndEquipParts()
     EquipTraverser equipWalk(ATTACHED_EQUIP_MASK);
     while (CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk))
     {
-        long const root = static_cast<CAttachedEquip*>(equip)->GetRootIndex();
+        const long root = static_cast<CAttachedEquip*>(equip)->GetRootIndex();
         if (root != INVALID_INSTANCE_INDEX)
         {
             m_PartCache.MarkHidden(root, true);
@@ -1319,9 +1319,9 @@ void CHUDTargetBase::HideGroupAndEquipParts()
 // Helpers local to this file.
 namespace
 {
-    float const VIEW_HALF_FOV_X = 35.0f;
+    const float VIEW_HALF_FOV_X = 35.0f;
 
-    unsigned PackPartTag(ColorRGBA8 const& colour)
+    unsigned PackPartTag(const ColorRGBA8& colour)
     {
         return ((unsigned)colour.a << 24) | ((unsigned)colour.r << 16) |
                ((unsigned)colour.g << 8) | (unsigned)colour.b;
@@ -1334,20 +1334,20 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
 {
     SetViewportToHitBox(screenShift);
 
-    static float const invTanHalfFov = 1.0f / tanf(VIEW_HALF_FOV_X * HUD_DEGREES_TO_RADIANS);
+    static const float invTanHalfFov = 1.0f / tanf(VIEW_HALF_FOV_X * HUD_DEGREES_TO_RADIANS);
     m_ViewCamera.SetHalfFovX(VIEW_HALF_FOV_X);
 
-    IObjRW const* const viewed = WatchedObject(m_ViewObject);
-    Transform const& viewedXform = viewed->GetTransform();
+    const IObjRW* const viewed = WatchedObject(m_ViewObject);
+    const Transform& viewedXform = viewed->GetTransform();
 
     float distance = invTanHalfFov * m_ViewRadius * VIEW_DISTANCE_MARGIN;
     Matrix rotation;
-    CShip const* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
+    const CShip* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
     if (!fixedOrbit && ship != nullptr)
     {
         rotation = GetDirectionMatrix(ship->GetTransform(), viewed->GetPosition());
 
-        CObject const* const viewedObject = GetViewCObject();
+        const CObject* const viewedObject = GetViewCObject();
         if (viewedObject != nullptr &&
             IsObjectClass(viewedObject, CObject::CLASS_LOOT))
         {
@@ -1379,18 +1379,18 @@ void CHUDTargetBase::SetViewportToHitBox(float screenShift)
     corner1.y = m_HitCenter.y - m_HitHalfHeight;
     corner1.z = m_HitCenter.z;
     int box[4];
-    int const* const projected = HUDProjectScreenRect(box, &corner0, &corner1);
-    int const left = projected[0];
-    int const top = projected[1];
-    int const right = projected[2];
-    int const bottom = projected[3];
+    const int* const projected = HUDProjectScreenRect(box, &corner0, &corner1);
+    const int left = projected[0];
+    const int top = projected[1];
+    const int right = projected[2];
+    const int bottom = projected[3];
 
     // The inset at the bottom also comes from the width.
-    double const screenWidth = WidescreenEquivalentSurfaceWidth();
-    double const widthInset = (right - left) * 0.125;
-    double const heightInset = (bottom - top) * 0.125;
-    int const shiftedLeft = (int)(screenWidth * screenShift + left);
-    int const shiftedRight = (int)(screenWidth * screenShift + right);
+    const double screenWidth = WidescreenEquivalentSurfaceWidth();
+    const double widthInset = (right - left) * 0.125;
+    const double heightInset = (bottom - top) * 0.125;
+    const int shiftedLeft = (int)(screenWidth * screenShift + left);
+    const int shiftedRight = (int)(screenWidth * screenShift + right);
     int viewport[4];
     viewport[0] = (int)(shiftedLeft + widthInset);
     viewport[1] = (int)(top + heightInset);
@@ -1420,13 +1420,13 @@ void CHUDTargetBase::ColourGroupParts()
     {
         return;
     }
-    CEqObj const* const eqObj = static_cast<CEqObj*>(object);
+    const CEqObj* const eqObj = static_cast<CEqObj*>(object);
 
     ArchGrpTraverser groupWalk;
-    while (ArchGroup const* group = eqObj->GetArchGroups().Traverse(groupWalk))
+    while (const ArchGroup* group = eqObj->GetArchGroups().Traverse(groupWalk))
     {
         ColorRGBA8 colour = g_HUDChromeColorRGBA;
-        float const damage = (float)(1.0f - group->GetRelativeHealth());
+        const float damage = (float)(1.0f - group->GetRelativeHealth());
         if (damage > 0.0f)
             colour = HUDDamageColor(damage);
 
@@ -1466,7 +1466,7 @@ void CHUDTargetBase::ColourEquipParts()
     while (CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk))
     {
         ColorRGBA8 colour = g_NNPaletteBlue;
-        float const damage = (float)(1.0f - equip->GetRelativeHealth());
+        const float damage = (float)(1.0f - equip->GetRelativeHealth());
         // A destroyed part with a fixed color.
         bool fixedColour = false;
         if (s_ZeroHealthPartColour != ZERO_HEALTH_PART_FLASHING && damage == 1.0f)
@@ -1489,10 +1489,10 @@ void CHUDTargetBase::ColourEquipParts()
         // show damage.
         if (!fixedColour && CELauncher::Cast(equip) != nullptr)
         {
-            CEGun const* const gun = CEGun::Cast(equip);
+            const CEGun* const gun = CEGun::Cast(equip);
             if (gun != nullptr)
             {
-                Archetype::CGunArchetype const* const arch = gun->GunArch();
+                const Archetype::CGunArchetype* const arch = gun->GunArch();
                 if (arch != nullptr && !arch->AutoTurret)
                 {
                     colour = equip->IsActive() ? g_NNPaletteAmber : g_HUDChromeColorRGBA;
@@ -1507,7 +1507,7 @@ void CHUDTargetBase::ColourEquipParts()
             colour = pulsed;
         }
 
-        long const root = static_cast<CAttachedEquip*>(equip)->GetRootIndex();
+        const long root = static_cast<CAttachedEquip*>(equip)->GetRootIndex();
         if (root != INVALID_INSTANCE_INDEX)
         {
             m_PartCache.ActivatePart(root, true, PackPartTag(colour));
@@ -1531,7 +1531,7 @@ void CHUDTargetBase::UpdateSubTargetToolTip()
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
     unsigned short pickedSub = 0;
     int pickedCount = 0;
-    unsigned const ids = PickSubTarget(cursorX, cursorY, &pickedSub, &pickedCount);
+    const unsigned ids = PickSubTarget(cursorX, cursorY, &pickedSub, &pickedCount);
     if (ids == 0)
     {
         m_SubTargetID = SUBOBJ_ID_NONE;
@@ -1585,8 +1585,8 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
     }
     CEqObj* const eqObj = static_cast<CEqObj*>(object);
 
-    float const screenX = (float)x;
-    float const screenY = (float)y;
+    const float screenX = (float)x;
+    const float screenY = (float)y;
     ICamera* const camera = AsCamera(&m_ViewCamera);
     Vector unprojected;
     camera->Unproject(&unprojected, screenX, screenY);
@@ -1594,7 +1594,7 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
     Vector rayEnd = unprojected + *cameraPos;
 
     // The mouse must be over the panel.
-    CSpaceCamera const* const uiCamera = Win3DGetCamera();
+    const CSpaceCamera* const uiCamera = Win3DGetCamera();
     Vector nearObject;
     uiCamera->ScreenToNearPlane(nearObject, screenX, screenY);
     Matrix orientation = uiCamera->WorldXform.rotation;
@@ -1612,19 +1612,19 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
     EquipTraverser equipWalk(ATTACHED_NO_SHIELD_MASK);
     while (CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk))
     {
-        CAttachedEquip const* const attached = static_cast<CAttachedEquip*>(equip);
+        const CAttachedEquip* const attached = static_cast<CAttachedEquip*>(equip);
         if (attached->IsConnected() &&
             pick.Test(attached->GetRootIndex(), SUB_TARGET_PICK_SLACK))
         {
             *outSubID = equip->GetID();
             result = (unsigned)equip->EquipArch()->IDsName;
-            CELauncher const* const launcher = CELauncher::Cast(equip);
+            const CELauncher* const launcher = CELauncher::Cast(equip);
             *outCount = (launcher != nullptr) ? launcher->GetAmmoCount() : 1;
         }
     }
 
     ArchGrpTraverser groupWalk;
-    while (ArchGroup const* group = eqObj->GetArchGroups().Traverse(groupWalk))
+    while (const ArchGroup* group = eqObj->GetArchGroups().Traverse(groupWalk))
     {
         if (group->GetRootIndex() != INVALID_INSTANCE_INDEX &&
             pick.Test(group->GetRootIndex(), SUB_TARGET_PICK_SLACK))
@@ -1638,7 +1638,7 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
 }
 
 // Retail: 0x004e7d20
-bool CHUDTargetBase::HitTest(Vector const* ray)
+bool CHUDTargetBase::HitTest(const Vector* ray)
 {
     if (!GetClientMouseCursorDrawFlag())
     {
@@ -1656,11 +1656,11 @@ bool CHUDTargetBase::HitTest(Vector const* ray)
     if (m_Expanded)
     {
         // The point where the ray meets the plane of the panel.
-        float const scale = m_HitCenter.z / ray->z;
-        float const planeX = scale * ray->x;
-        float const planeY = scale * ray->y;
-        float const dx = planeX - (m_HitCenter.x - m_HitHalfWidth);
-        float const dy = (m_HitCenter.y + m_HitHalfHeight) - planeY;
+        const float scale = m_HitCenter.z / ray->z;
+        const float planeX = scale * ray->x;
+        const float planeY = scale * ray->y;
+        const float dx = planeX - (m_HitCenter.x - m_HitHalfWidth);
+        const float dy = (m_HitCenter.y + m_HitHalfHeight) - planeY;
         if (dx > 0.0f && dx < m_HitHalfWidth + m_HitHalfWidth && dy > 0.0f &&
             m_HitHalfHeight + m_HitHalfHeight > dy)
         {
@@ -1706,7 +1706,7 @@ void CHUDTargetBase::Draw()
             {
                 continue;
             }
-            CWinControl const* const asControl = child->AsWinControl();
+            const CWinControl* const asControl = child->AsWinControl();
             child->Draw();
             if (asControl == m_ViewPanel)
             {

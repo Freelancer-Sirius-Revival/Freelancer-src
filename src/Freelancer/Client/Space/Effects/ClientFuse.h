@@ -26,9 +26,9 @@ struct EffectArch;
 class CClientFuse : public CFuse
 {
 public:
-    CClientFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = FUSE_NO_LIFETIME);
+    CClientFuse(const IDString& nickname = IDString{CreateID("")}, float lifetime = FUSE_NO_LIFETIME);
     // Copies the actions too.
-    CClientFuse(CClientFuse const& other);
+    CClientFuse(const CClientFuse& other);
     ~CClientFuse() override;
 
     // [fuse] and the sections of its actions.
@@ -77,7 +77,7 @@ public:
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CStartExplosionAction const& other);
+    virtual void CopyArchProperties(const CStartExplosionAction& other);
 
 private:
     IDString m_Explosion;
@@ -103,7 +103,7 @@ public:
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CStartCameraParticlesAction const& other);
+    virtual void CopyArchProperties(const CStartCameraParticlesAction& other);
 
 private:
     IDString m_Effect;
@@ -135,7 +135,7 @@ public:
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CStartEffectAction const& other);
+    virtual void CopyArchProperties(const CStartEffectAction& other);
 
 private:
     IDString m_Effect;
@@ -146,7 +146,7 @@ private:
     OwnedEffectCompanion m_Companion;
 
     // The steps of Trigger.
-    bool ResolveHardpoint(StartEffectHardpoint const& entry, long& outEngineIndex,
+    bool ResolveHardpoint(const StartEffectHardpoint& entry, long& outEngineIndex,
                           Transform& outLocal) const;
     bool PickHardpoint(long& outEngineIndex, Transform& outLocal) const;
     void StartOnHost();
@@ -165,7 +165,7 @@ public:
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CClientImpulseAction const& other);
+    virtual void CopyArchProperties(const CClientImpulseAction& other);
 
 private:
     // Not copied by CopyArchProperties.
@@ -175,7 +175,7 @@ private:
     Vector m_PosOffset;
 
     // The steps of Trigger.
-    void PushAway(CObject* obj, Vector const& pos) const;
+    void PushAway(CObject* obj, const Vector& pos) const;
     void PushNearbyDebris() const;
 };
 
@@ -192,7 +192,7 @@ public:
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CClientIgniteFuseAction const& other);
+    virtual void CopyArchProperties(const CClientIgniteFuseAction& other);
 
 private:
     IDString m_FuseID;  // fuse
@@ -211,7 +211,7 @@ public:
     static CClientFuse* Find(unsigned fuseID);
 
 private:
-    static void LoadFile(char const* path);
+    static void LoadFile(const char* path);
 
     static std::map<unsigned, CClientFuse*> s_Fuses;
 };

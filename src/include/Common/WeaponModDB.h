@@ -15,7 +15,7 @@ struct WeaponType
     std::map<unsigned, float> ShieldMods;
 };
 
-void __cdecl WeaponModDBLoad(char const* path);
+void __cdecl WeaponModDBLoad(const char* path);
 void __cdecl WeaponModDBDestroy();
 // 1 without an entry.
 float __cdecl WeaponModDBGetShieldMod(unsigned weaponTypeID, unsigned shieldTypeID);

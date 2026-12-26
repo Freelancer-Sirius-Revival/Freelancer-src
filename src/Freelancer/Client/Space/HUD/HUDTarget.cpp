@@ -69,7 +69,7 @@ bool g_TargetPanelAlwaysWireframe = false;
 // Helpers local to this file.
 namespace
 {
-    unsigned const SCANNING_CARGO_VOICE_ID = CreateID("scanning_cargo");
+    const unsigned SCANNING_CARGO_VOICE_ID = CreateID("scanning_cargo");
 
     // Meters. Beyond it the trade button is hidden, and an open trade ends.
     float s_TradeRange = 1500.0f;
@@ -147,15 +147,15 @@ namespace
 
     // Seconds between two updates of the labels and buttons. A timer with this value makes the
     // next update refresh them.
-    float const LABEL_REFRESH_SECONDS = 1.0f;
-    float const PANEL_FULL_SCALE = 1.0f;
-    float const PANEL_COLLAPSED_SCALE = 0.1f;
-    float const SCAN_DEFAULT_DISTANCE = 999999.0f;
-    float const RANK_MAX = 10000.0f;
-    float const SWEEP_STEP = 0.3f;
-    float const SWEEP_RATE = 3.3333333f;
-    float const SWEEP_ROUND = 0.49999f;
-    float const FLASH_EXPONENT = 7.0f;
+    const float LABEL_REFRESH_SECONDS = 1.0f;
+    const float PANEL_FULL_SCALE = 1.0f;
+    const float PANEL_COLLAPSED_SCALE = 0.1f;
+    const float SCAN_DEFAULT_DISTANCE = 999999.0f;
+    const float RANK_MAX = 10000.0f;
+    const float SWEEP_STEP = 0.3f;
+    const float SWEEP_RATE = 3.3333333f;
+    const float SWEEP_ROUND = 0.49999f;
+    const float FLASH_EXPONENT = 7.0f;
 
     constexpr float FLASH_OUTER_BRACKET_SCALE = 1.4f;
     constexpr float FLASH_OUTER_BRACKET_DIM = 0.25f;
@@ -173,9 +173,9 @@ namespace
 
     constexpr int SWEEP_ALPHA = 0x80;
 
-    Vector const MINIMIZED_FRAME_POSITION = {-0.4105f, -0.37f, -1.0f};
-    Vector const MINIMIZED_FRAME_LOWERED = {-0.4105f, PANEL_ROW_LOWERED_Y, -1.0f};
-    Vector const TOGGLE_OPEN_POSITION = {-0.375f, -0.27f, 0.0f};
+    const Vector MINIMIZED_FRAME_POSITION = {-0.4105f, -0.37f, -1.0f};
+    const Vector MINIMIZED_FRAME_LOWERED = {-0.4105f, PANEL_ROW_LOWERED_Y, -1.0f};
+    const Vector TOGGLE_OPEN_POSITION = {-0.375f, -0.27f, 0.0f};
 
     CObject* CObjectOfObjRw(IObjRW* rw)
     {
@@ -183,8 +183,8 @@ namespace
         {
             return nullptr;
         }
-        IObjInspectImpl const* const impl = static_cast<IObjInspectImpl*>(rw);
-        CBase const* const base = impl;
+        const IObjInspectImpl* const impl = static_cast<IObjInspectImpl*>(rw);
+        const CBase* const base = impl;
         if (base == nullptr)
         {
             return nullptr;
@@ -192,7 +192,7 @@ namespace
         return base->Cobject();
     }
 
-    bool IsGameobjDead(CClientGameobj const* gameobj)
+    bool IsGameobjDead(const CClientGameobj* gameobj)
     {
         return (gameobj->GetFlags() & GAMEOBJ_FLAG_DEAD) != 0;
     }
@@ -211,23 +211,23 @@ namespace
         g_TradeRequested = false;
     }
 
-    float PositionDistance(Vector const& a, Vector const& b)
+    float PositionDistance(const Vector& a, const Vector& b)
     {
-        float const dx = a.x - b.x;
-        float const dy = a.y - b.y;
-        float const dz = a.z - b.z;
+        const float dx = a.x - b.x;
+        const float dy = a.y - b.y;
+        const float dz = a.z - b.z;
         return sqrtf(dz * dz + dy * dy + dx * dx);
     }
 
     // Retail: 0x004e45b0
-    void __cdecl CollectHardpointName(char const* name, void* context)
+    void __cdecl CollectHardpointName(const char* name, void* context)
     {
         static_cast<CHUDTarget*>(context)->AddHardpointName(name);
     }
 
-    bool IsControlShown(CWin3D const* control)
+    bool IsControlShown(const CWin3D* control)
     {
-        unsigned char const shown = WIN3D_ACTIVE | WIN3D_VISIBLE;
+        const unsigned char shown = WIN3D_ACTIVE | WIN3D_VISIBLE;
         return control != nullptr && (control->Flags & shown) == shown;
     }
 
@@ -239,7 +239,7 @@ namespace
     }
 
     // Sets the color for the next lines.
-    void SetDimmedColor(unsigned char const* colour, float factor)
+    void SetDimmedColor(const unsigned char* colour, float factor)
     {
         Win3DColor3Ub((unsigned char)(colour[0] * factor), (unsigned char)(colour[1] * factor),
                       (unsigned char)(colour[2] * factor));
@@ -247,20 +247,20 @@ namespace
 
     // True for a group of at least two ships that still exist. Without a leader the player must
     // be its first member.
-    bool IsInLiveGroup(CShip const* ship)
+    bool IsInLiveGroup(const CShip* ship)
     {
-        int const members = (int)GetFormationMemberCount();
+        const int members = (int)GetFormationMemberCount();
         if (WatchedObject(ship->GetFormationLeader()) == nullptr &&
             (members == 0 || GetFormationMemberID(0) != ship->GetID()))
         {
             return false;
         }
-        unsigned const playerID = GetPlayerObjRW()->GetID();
+        const unsigned playerID = GetPlayerObjRW()->GetID();
         int live = 0;
         bool foundPlayer = false;
         for (int index = 0; index < members; ++index)
         {
-            unsigned const memberID = GetFormationMemberID((unsigned)index);
+            const unsigned memberID = GetFormationMemberID((unsigned)index);
             if (memberID != 0 && ClientObjDB_FindObject(memberID, ClientGameobjKind::SHIP) != nullptr)
             {
                 if (memberID == playerID)
@@ -274,7 +274,7 @@ namespace
     }
 
     // False without a cargo scanner.
-    bool IsInCargoScanRange(IObjRW const* target)
+    bool IsInCargoScanRange(const IObjRW* target)
     {
         IObjRW* const player = GetPlayerObjRW();
         CObject* const playerObject = CObjectOfObjRw(player);
@@ -282,8 +282,8 @@ namespace
         {
             return false;
         }
-        CEqObj const* const playerEq = static_cast<CEqObj*>(playerObject);
-        CEScanner const* const scanner =
+        const CEqObj* const playerEq = static_cast<CEqObj*>(playerObject);
+        const CEScanner* const scanner =
             CEScanner::Cast(playerEq->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
         return scanner != nullptr &&
                PositionDistance(target->GetPosition(), player->GetPosition()) <=
@@ -330,15 +330,15 @@ void HUDSubTargetFlash::Update(float deltaSeconds, unsigned short newSubID)
 }
 
 // Retail: 0x004dfca0
-void HUDSubTargetFlash::DrawBracket(float const* screenPos, float halfSize) const
+void HUDSubTargetFlash::DrawBracket(const float* screenPos, float halfSize) const
 {
     // Four squares at the corners and four ticks at the sides that point inwards.
-    float const s = halfSize;
-    float const a = (s * m_CornerFrac) + (s * m_CornerFrac);
-    float const b = s * m_TickFrac;
-    float const c = (s * m_TickLenFrac) + (s * m_TickLenFrac);
-    float const px = screenPos[0];
-    float const py = screenPos[1];
+    const float s = halfSize;
+    const float a = (s * m_CornerFrac) + (s * m_CornerFrac);
+    const float b = s * m_TickFrac;
+    const float c = (s * m_TickLenFrac) + (s * m_TickLenFrac);
+    const float px = screenPos[0];
+    const float py = screenPos[1];
 
     Win3DBegin(WIN3D_LINES);
 
@@ -422,7 +422,7 @@ void HUDSubTargetFlash::Draw(CSpaceCamera* camera, float* screenPos) const
     screenPos[1] = (float)(int)(screenPos[1] + 0.5);
 
     // The brackets shrink to m_BaseSize while the timer runs down.
-    float const size = powf(2.0f, FLASH_EXPONENT / m_Duration * m_Timer) * m_BaseSize;
+    const float size = powf(2.0f, FLASH_EXPONENT / m_Duration * m_Timer) * m_BaseSize;
 
     if (m_Timer > 0.0f)
     {
@@ -504,7 +504,7 @@ CHUDTarget::CHUDTarget(INIReader& /*reader*/)
     m_SmallFont = FindMenuFontImp("HudSmall");
     m_PlayerNameFont = FindMenuFontImp("PlayerName");
 
-    unsigned const EVENTS[] = {USER_TARGET, USER_NEXT_SUBTARGET, USER_PREV_SUBTARGET, USER_TARGET_CHANGED,
+    const unsigned EVENTS[] = {USER_TARGET, USER_NEXT_SUBTARGET, USER_PREV_SUBTARGET, USER_TARGET_CHANGED,
                                     USER_CONTACT_LIST, USER_SWITCH_TO_TARGET, USER_FORMATION_LIST,
                                     USER_TRACTOR_BEAM, USER_NEXT_ENEMY, USER_PREV_ENEMY,
                                     USER_CLOSEST_ENEMY, USER_FIRE_FORWARD, USER_GROUP_INVITE,
@@ -526,9 +526,9 @@ CHUDTarget::~CHUDTarget()
 // Retail: 0x004e0ee0
 bool CHUDTarget::Create(CWin3D* newParent, void* data)
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
 
-    Vector const backgroundPos = {-0.3405f, -0.243f, -0.91f};
+    const Vector backgroundPos = {-0.3405f, -0.243f, -0.91f};
     m_ViewPanel = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
                                       "TargetBackground", "Interface\\hud\\HUD_target.cmp",
                                       &backgroundPos, nullptr, &zero, &zero);
@@ -540,42 +540,42 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
     HalfExtents = {0.109f, 0.02f, 0.0f};
     m_HitOffset = {-0.402f, -0.371f, 0.0f};
 
-    Vector const toggleHalf = {0.02f, 0.02f, 0.0f};
+    const Vector toggleHalf = {0.02f, 0.02f, 0.0f};
     m_ToggleButton = CreateButtonControl(
         BUTTON_FLAG_ACTION, "HudTargetOpen", "interface\\hud\\hud_ShipTarget.3db", nullptr,
         "ui_window_open", nullptr, &m_HomePosition, nullptr, &toggleHalf, IDS_TIP_TARGET_STATUS,
         NO_TOOL_TIP, NO_COMMAND);
     m_ToggleButton->SetSpin(true);
 
-    Vector const shipNamePos = {-0.488f, -0.2f, 0.0f};
+    const Vector shipNamePos = {-0.488f, -0.2f, 0.0f};
     m_ShipName = CreateTextControl("TargetShipName", "HudSmall", &shipNamePos, nullptr, 0.205f,
                                    0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                    TEXT_ANCHOR_TOP_LEFT);
     m_ShipName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
     m_ShipName->SetHomeOffset(shipNamePos);
 
-    Vector const subNamePos = {-0.488f, -0.218f, 0.0f};
+    const Vector subNamePos = {-0.488f, -0.218f, 0.0f};
     m_SubtargetName = CreateTextControl("SubtargetName", "HudSmall", &subNamePos, nullptr, 0.205f,
                                         0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                         TEXT_ANCHOR_TOP_LEFT);
     m_SubtargetName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
     m_SubtargetName->SetHomeOffset(subNamePos);
 
-    Vector const smallHalf = {0.014f, 0.014f, 0.0f};
+    const Vector smallHalf = {0.014f, 0.014f, 0.0f};
 
-    Vector const previousPos = {-0.262f, -0.237f, 0.0f};
+    const Vector previousPos = {-0.262f, -0.237f, 0.0f};
     m_PreviousButton = CreateButtonControl(
         BUTTON_FLAG_ACTION, "TargetPreviousButton", "interface\\hud\\HUD_previoussub.3db", nullptr,
         "ui_item_select", nullptr, &previousPos, nullptr, &smallHalf, IDS_TIP_PREVIOUS_SUB_TARGET,
         NO_TOOL_TIP, NO_COMMAND);
 
-    Vector const nextPos = {-0.262f, -0.268f, 0.0f};
+    const Vector nextPos = {-0.262f, -0.268f, 0.0f};
     m_NextButton = CreateButtonControl(BUTTON_FLAG_ACTION, "TargetNextButton",
                                        "interface\\hud\\HUD_nextsub.3db", nullptr, "ui_item_select",
                                        nullptr, &nextPos, nullptr, &smallHalf,
                                        IDS_TIP_NEXT_SUB_TARGET, NO_TOOL_TIP, NO_COMMAND);
 
-    Vector const scanPos = {-0.411f, -0.37f, 0.0f};
+    const Vector scanPos = {-0.411f, -0.37f, 0.0f};
     m_ScanButton = CreateButtonControl(BUTTON_FLAG_ACTION, "TargetScanButton",
                                        "interface\\hud\\HUD_scanshipinactive.3db", nullptr,
                                        "ui_item_select", nullptr, &scanPos, nullptr, &smallHalf,
@@ -586,7 +586,7 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
         "ui_item_select", nullptr, &scanPos, nullptr, &smallHalf, IDS_TIP_TOGGLE_TRACTOR_BEAM,
         NO_TOOL_TIP, USER_TRACTOR_BEAM);
 
-    Vector const commPos = {-0.445f, -0.37f, 0.0f};
+    const Vector commPos = {-0.445f, -0.37f, 0.0f};
     m_CommButton = CreateButtonControl(BUTTON_FLAG_ACTION, "TargetCommButton",
                                        "interface\\hud\\HUD_communication.3db", nullptr,
                                        "ui_item_select", nullptr, &commPos, nullptr, &smallHalf,
@@ -597,38 +597,38 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
         nullptr, "ui_item_select", nullptr, &commPos, nullptr, &smallHalf,
         IDS_TIP_INVITE_TO_JOIN_GROUP, NO_TOOL_TIP, NO_COMMAND);
 
-    Vector const tradePos = {-0.202f, -0.37f, 0.0f};
+    const Vector tradePos = {-0.202f, -0.37f, 0.0f};
     m_TradeButton = CreateButtonControl(BUTTON_FLAG_ACTION, "TargetTradeButton",
                                         "interface\\hud\\HUD_trade.3db", nullptr, "ui_item_select",
                                         nullptr, &tradePos, nullptr, &smallHalf,
                                         IDS_TIP_REQUEST_TO_TRADE, NO_TOOL_TIP, NO_COMMAND);
 
-    Vector const closePos = {-0.386f, -0.308f, -0.5f};
+    const Vector closePos = {-0.386f, -0.308f, -0.5f};
     m_CloseButton = CreateButtonControl(BUTTON_FLAG_ACTION, "TargetCloseButton",
                                         "interface\\NeuroNet\\Inventory\\x.3db", nullptr,
                                         "ui_select_item", nullptr, &closePos, nullptr, &smallHalf,
                                         IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
 
-    Vector const contactListPos = {-0.343f, -0.37f, 0.0f};
+    const Vector contactListPos = {-0.343f, -0.37f, 0.0f};
     m_ContactListButton = CreateButtonControl(
         BUTTON_FLAG_ACTION, "SwitchToContactList", "interface\\hud\\HUD_contactlist.3db", nullptr,
         "ui_select_item", nullptr, &contactListPos, nullptr, &smallHalf,
         IDS_TIP_SWITCH_TO_CONTACT_LIST, NO_TOOL_TIP, USER_CONTACT_LIST);
 
-    Vector const targetPos = {-0.377f, -0.37f, 0.0f};
+    const Vector targetPos = {-0.377f, -0.37f, 0.0f};
     m_TargetButton = CreateButtonControl(
         BUTTON_FLAG_ACTION, "SwitchToTarget", "interface\\HUD\\HUD_targetedobject.3db", nullptr,
         "ui_select_item", nullptr, &targetPos, nullptr, &smallHalf, IDS_TIP_SWITCH_TO_TARGET,
         NO_TOOL_TIP, USER_SWITCH_TO_TARGET);
 
-    Vector const nextEnemyPos = {-0.479f, -0.37f, 0.0f};
+    const Vector nextEnemyPos = {-0.479f, -0.37f, 0.0f};
     m_NextEnemyButton = CreateButtonControl(
         BUTTON_FLAG_ACTION, "NextEnemyButton", "interface\\HUD\\HUD_nextenemy.3db", nullptr,
         "ui_select_item", nullptr, &nextEnemyPos, nullptr, &smallHalf, IDS_TIP_CLOSEST_ENEMY,
         NO_TOOL_TIP, USER_CLOSEST_ENEMY);
 
     // Only the open panel has this button.
-    Vector const formationPos = {-0.363f, -0.171f, 0.0f};
+    const Vector formationPos = {-0.363f, -0.171f, 0.0f};
     m_FormationButton = CreateButtonControl(
         BUTTON_FLAG_ACTION, "FormationList", "interface\\HUD\\HUD_formation.3db", nullptr,
         "ui_select_item", nullptr, &formationPos, nullptr, &smallHalf, IDS_TIP_FORMATION_MEMBERS,
@@ -645,7 +645,7 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
         {m_TargetButton, targetPos, {-0.329f, -0.171f, 0.0f}},
     };
 
-    Vector const rankPos = {-0.49f, -0.361f, 0.0f};
+    const Vector rankPos = {-0.49f, -0.361f, 0.0f};
     m_RankText = CreateTextControl("TargetRankText", "HudSmall", &rankPos, nullptr, 0.228f, 0.03f,
                                    NO_TEXT, FONT_ALIGN_CENTER, IDS_TIP_TOUGHNESS_RATING,
                                    TEXT_ANCHOR_TOP_LEFT);
@@ -684,9 +684,9 @@ void CHUDTarget::ToggleExpanded()
         CButtonMover::Start(s_PanelAnimationSeconds);
         CButtonMover::AddButton(m_ToggleButton, &m_HomePosition, &TOGGLE_OPEN_POSITION);
         CButtonMover::AddButton(m_MinimizedFrame, &MINIMIZED_FRAME_POSITION, &MINIMIZED_FRAME_LOWERED);
-        for (PanelRowControl const& row : m_RowControls)
+        for (const PanelRowControl& row : m_RowControls)
         {
-            Vector const lowered = row.Lowered();
+            const Vector lowered = row.Lowered();
             CButtonMover::AddButton(row.Control, &row.Closed, &lowered);
         }
 
@@ -719,7 +719,7 @@ void CHUDTarget::HideExpandedControls(bool hide)
 // Retail: 0x004e3c90
 void CHUDTarget::DrawViewObject()
 {
-    IObjRW const* const view = WatchedObject(m_ViewObject);
+    const IObjRW* const view = WatchedObject(m_ViewObject);
     if (view == nullptr)
     {
         return;
@@ -752,20 +752,20 @@ void CHUDTarget::DrawViewObject()
             Win3DDisable(WIN3D_DEPTH_TEST);
             m_ViewCamera.SetFovY(WIRE_SPHERE_FOV_Y);
             Win3DApplyCameraPerspective(AsCamera(&m_ViewCamera));
-            ColorRGBA8 const& chrome = g_HUDChromeColorRGBA;
-            ColorRGBA8 const colour = {DimChromeByte80(chrome.r), DimChromeByte80(chrome.g),
+            const ColorRGBA8& chrome = g_HUDChromeColorRGBA;
+            const ColorRGBA8 colour = {DimChromeByte80(chrome.r), DimChromeByte80(chrome.g),
                                        DimChromeByte80(chrome.b), DimChromeByte80(chrome.a)};
             Win3DColor4Ubv(colour);
             Vector center;
-            float const radius = simple->GetPhysicalRadiusR(center);
-            IObjRW const* const viewed = WatchedObject(m_ViewObject);
+            const float radius = simple->GetPhysicalRadiusR(center);
+            const IObjRW* const viewed = WatchedObject(m_ViewObject);
             Win3DDrawWireSphere(&m_ViewCamera, &viewed->GetTransform(), radius, WIRE_SPHERE_SEGMENTS,
                                 WIRE_SPHERE_SEGMENTS);
         }
         else
         {
             ColourViewParts();
-            IObjRW const* const viewed = WatchedObject(m_ViewObject);
+            const IObjRW* const viewed = WatchedObject(m_ViewObject);
             m_PartCache.Draw(AsCamera(&m_ViewCamera),
                            &viewed->GetTransform());
         }
@@ -785,7 +785,7 @@ void CHUDTarget::DrawViewObject()
     {
         return;
     }
-    CEqObj const* const eqObj = static_cast<CEqObj*>(static_cast<CObject*>(simple));
+    const CEqObj* const eqObj = static_cast<CEqObj*>(static_cast<CObject*>(simple));
     Vector where;
     if (!eqObj->GetSubObjCenterOfMass(m_SubTargetFlash.SubID, where))
     {
@@ -817,9 +817,9 @@ void CHUDTarget::UpdateLabels()
     {
         return;
     }
-    CSimple const* const simple = static_cast<CSimple*>(object);
+    const CSimple* const simple = static_cast<CSimple*>(object);
 
-    bool const show =
+    const bool show =
         m_Expanded && !CButtonMover::IsActive() && !CButtonScaler::IsActive();
 
     wchar_t idsText[0x80];
@@ -839,8 +839,8 @@ void CHUDTarget::UpdateLabels()
         return;
     }
 
-    CShip const* const ship = ObjectCast<CShip>(object, CObject::CLASS_SHIP);
-    bool const playerShip = ship != nullptr && ship->IsPlayer();
+    const CShip* const ship = ObjectCast<CShip>(object, CObject::CLASS_SHIP);
+    const bool playerShip = ship != nullptr && ship->IsPlayer();
 
     // The name of a player has a font of its own and lies lower.
     CNNTextControl* const labels[2] = {m_ShipName,
@@ -896,7 +896,7 @@ void CHUDTarget::UpdateLabels()
 
 // For a target without a caption: name of the pilot or of the object, then the subtarget or the
 // group.
-void CHUDTarget::ShowFallbackLabels(CSimple const* simple, CShip const* ship, bool show)
+void CHUDTarget::ShowFallbackLabels(const CSimple* simple, const CShip* ship, bool show)
 {
     wchar_t nameText[0x100];
     wchar_t subText[0x100];
@@ -932,7 +932,7 @@ void CHUDTarget::ShowFallbackLabels(CSimple const* simple, CShip const* ship, bo
         }
         else if (ship != nullptr)
         {
-            unsigned const group = ship->GetGroupName();
+            const unsigned group = ship->GetGroupName();
             if (group != 0)
             {
                 if (GetIDsStringWWithRawFallback(group, idsText, _countof(idsText)) == 0)
@@ -973,7 +973,7 @@ void CHUDTarget::OnViewObjectChanged()
         scanner->ProcessMessage(WIN_MSG_HIDE, 0, 0);
     }
 
-    IObjRW const* const view = WatchedObject(m_ViewObject);
+    const IObjRW* const view = WatchedObject(m_ViewObject);
     if (view != nullptr)
     {
         CWin3D* const help = Win3DFindByName("NN_Help");
@@ -986,7 +986,7 @@ void CHUDTarget::OnViewObjectChanged()
         if (WatchedObject(CHUDItem::m_Target) != nullptr && WatchedObject(m_ViewObject) != nullptr &&
             m_ShipName != nullptr && m_SubtargetName != nullptr)
         {
-            ColorRGBA8 const colour =
+            const ColorRGBA8 colour =
                 HUDReputationColor(WatchedObject(CHUDItem::m_Target), WatchedObject(m_ViewObject));
             m_ShipName->SetColourOverride(colour, true);
             m_SubtargetName->SetColourOverride(colour, true);
@@ -1019,7 +1019,7 @@ void CHUDTarget::OnViewObjectChanged()
         m_HardpointCursor = 0;
 
         m_ClearPlayerTarget = false;
-        IObjRW const* const player = GetPlayerObjRW();
+        const IObjRW* const player = GetPlayerObjRW();
         if (WatchedObject(m_ViewObject) != nullptr && player != nullptr)
         {
             if (GetAttitudeClass(player, WatchedObject(m_ViewObject)) == ATTITUDE_HOSTILE)
@@ -1047,7 +1047,7 @@ intptr_t CHUDTarget::OnControlNotify(WinControlNotify event, CWinControl* sender
     return CHUDTargetBase::OnControlNotify(event, sender, value);
 }
 
-void CHUDTarget::OnClick(CWinControl const* sender)
+void CHUDTarget::OnClick(const CWinControl* sender)
 {
     if (sender == m_CloseButton)
     {
@@ -1072,12 +1072,12 @@ void CHUDTarget::OnClick(CWinControl const* sender)
     }
     else if (sender == m_CommButton)
     {
-        IObjRW const* const player = GetPlayerObjRW();
+        const IObjRW* const player = GetPlayerObjRW();
         if (player == nullptr)
             return;
-        unsigned const systemID = GetPlayerStarSystemID();
-        unsigned const viewID = view->GetID();
-        unsigned const playerID = player->GetID();
+        const unsigned systemID = GetPlayerStarSystemID();
+        const unsigned viewID = view->GetID();
+        const unsigned playerID = player->GetID();
         g_Server->Hail(playerID, viewID, systemID);
     }
     else if (sender == m_TradeButton)
@@ -1092,7 +1092,7 @@ void CHUDTarget::HailFromRadioKey()
         return;
 
     IObjRW* const view = WatchedObject(m_ViewObject);
-    IObjRW const* const player = GetPlayerObjRW();
+    const IObjRW* const player = GetPlayerObjRW();
     if (view == nullptr || player == nullptr)
         return;
 
@@ -1101,9 +1101,9 @@ void CHUDTarget::HailFromRadioKey()
         static_cast<CShip*>(viewObject)->IsPlayer())
         return;
 
-    unsigned const systemID = GetPlayerStarSystemID();
-    unsigned const viewID = view->GetID();
-    unsigned const playerID = player->GetID();
+    const unsigned systemID = GetPlayerStarSystemID();
+    const unsigned viewID = view->GetID();
+    const unsigned playerID = player->GetID();
     g_Server->Hail(playerID, viewID, systemID);
 }
 
@@ -1137,7 +1137,7 @@ void CHUDTarget::Update()
     if (m_FirstUpdate)
     {
         m_FirstUpdate = false;
-        bool const sessionExpanded = TestGameSessionFlags(SESSION_TARGET_PANEL_EXPANDED);
+        const bool sessionExpanded = TestGameSessionFlags(SESSION_TARGET_PANEL_EXPANDED);
         if (sessionExpanded != m_Expanded)
         {
             ToggleExpanded();
@@ -1161,13 +1161,13 @@ void CHUDTarget::Update()
         UpdateFormationButton();
     }
 
-    CShip const* playerShip = nullptr;
+    const CShip* playerShip = nullptr;
     {
         CObject* const targetObject = CObjectOfObjRw(WatchedObject(CHUDItem::m_Target));
         if (targetObject != nullptr && IsObjectClass(targetObject, CObject::CLASS_SHIP))
         {
             playerShip = static_cast<CShip*>(targetObject);
-            IObjRW const* const current = SyncPlayerTarget();
+            const IObjRW* const current = SyncPlayerTarget();
             if (current == nullptr && m_HadViewObject && m_Expanded)
             {
                 m_Mode = TARGET_PANEL_CONTACT_LIST;
@@ -1229,8 +1229,8 @@ void CHUDTarget::Update()
 
     if (playerShip != nullptr && WatchedObject(m_ViewObject) != nullptr)
     {
-        unsigned short const sub = playerShip->GetSubTarget();
-        bool const changed = sub != m_SubTargetFlash.SubID;
+        const unsigned short sub = playerShip->GetSubTarget();
+        const bool changed = sub != m_SubTargetFlash.SubID;
         m_SubTargetFlash.Update((float)GetClientFrameTimeCapped(), sub);
         if (g_TargetPanelAlwaysWireframe && m_Expanded && m_Mode != TARGET_PANEL_TARGET)
         {
@@ -1255,31 +1255,31 @@ void CHUDTarget::Update()
 // Drops a target that is cloaked or too far away. A marked target has no maximum distance.
 void CHUDTarget::DropInvalidTarget()
 {
-    IObjRW const* const synced = SyncPlayerTarget();
+    const IObjRW* const synced = SyncPlayerTarget();
     if (synced == nullptr || WatchedObject(CHUDItem::m_Target) == nullptr)
     {
         return;
     }
-    CClientGameobj const* const gameobj = ClientObjDB_FindObject(synced->GetID(), ClientGameobjKind::SHIP);
+    const CClientGameobj* const gameobj = ClientObjDB_FindObject(synced->GetID(), ClientGameobjKind::SHIP);
     if (gameobj == nullptr)
     {
         return;
     }
 
-    CObject const* const object = gameobj->Cobject();
+    const CObject* const object = gameobj->Cobject();
     bool clear = false;
     if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP) &&
-        static_cast<CEqObj const*>(object)->GetCloakPercentage() >= FULLY_CLOAKED_PERCENTAGE)
+        static_cast<const CEqObj*>(object)->GetCloakPercentage() >= FULLY_CLOAKED_PERCENTAGE)
     {
         clear = true;
     }
     else if (!gameobj->GetWatchListed())
     {
-        Vector const& from = gameobj->GetPosition();
-        Vector const& to = WatchedObject(CHUDItem::m_Target)->GetPosition();
-        float const dx = to.x - from.x;
-        float const dy = to.y - from.y;
-        float const dz = to.z - from.z;
+        const Vector& from = gameobj->GetPosition();
+        const Vector& to = WatchedObject(CHUDItem::m_Target)->GetPosition();
+        const float dx = to.x - from.x;
+        const float dy = to.y - from.y;
+        const float dz = to.z - from.z;
         clear = (dx * dx + dz * dz) + dy * dy > s_MaxTargetDistanceSquared;
     }
     if (clear)
@@ -1295,8 +1295,8 @@ void CHUDTarget::UpdateFormationButton()
     CObject* const playerObject = CObjectOfObjRw(GetPlayerObjRW());
     if (playerObject != nullptr && IsObjectClass(playerObject, CObject::CLASS_SHIP))
     {
-        CShip const* const ship = static_cast<CShip*>(playerObject);
-        IBehaviorManager const* const behavior = ship->GetBehaviorInterface();
+        const CShip* const ship = static_cast<CShip*>(playerObject);
+        const IBehaviorManager* const behavior = ship->GetBehaviorInterface();
         if (behavior != nullptr)
         {
             formation = behavior->GetCurrentBehaviorIndex() == BEHAVIOR_FORMATION;
@@ -1328,13 +1328,13 @@ void CHUDTarget::HideTargetDetails()
 }
 
 // Retail: 0x004e4af0
-bool CHUDTarget::MouseEvent(Win3DMouseEvent const* event)
+bool CHUDTarget::MouseEvent(const Win3DMouseEvent* event)
 {
     if (event->Button != WIN3D_MOUSE_LEFT)
         return true;
 
     NNToolTipHideGlobal();
-    IObjRW const* const view = WatchedObject(m_ViewObject);
+    const IObjRW* const view = WatchedObject(m_ViewObject);
     if (m_SubTargetID == SUBOBJ_ID_NONE || event->Action != WIN3D_MOUSE_PRESS || view == nullptr)
         return true;
 
@@ -1381,7 +1381,7 @@ void CHUDTarget::OnScaleFinished()
     {
         m_Expanded = true;
         SetGameSessionFlags(SESSION_TARGET_PANEL_EXPANDED, true);
-        for (PanelRowControl const& row : m_RowControls)
+        for (const PanelRowControl& row : m_RowControls)
             row.Control->SetOwnOffset(row.Open);
 
         if (m_Mode != TARGET_PANEL_TARGET)
@@ -1428,9 +1428,9 @@ void CHUDTarget::OnScaleFinished()
     CButtonMover::Start(s_PanelAnimationSeconds);
     CButtonMover::AddButton(m_ToggleButton, &TOGGLE_OPEN_POSITION, &m_HomePosition);
     CButtonMover::AddButton(m_MinimizedFrame, &MINIMIZED_FRAME_LOWERED, &MINIMIZED_FRAME_POSITION);
-    for (PanelRowControl const& row : m_RowControls)
+    for (const PanelRowControl& row : m_RowControls)
     {
-        Vector const lowered = row.Lowered();
+        const Vector lowered = row.Lowered();
         row.Control->SetOwnOffset(lowered);
         CButtonMover::AddButton(row.Control, &lowered, &row.Closed);
     }
@@ -1477,7 +1477,7 @@ void CHUDTarget::SwitchToTarget()
     if (s_SwitchToTargetTogglesTopDown && m_Expanded &&
         (g_TargetPanelAlwaysWireframe || m_Mode == TARGET_PANEL_TARGET))
     {
-        int const topDown = GetGameOption(GAME_OPT_TARGET_WINDOW_LOCK);
+        const int topDown = GetGameOption(GAME_OPT_TARGET_WINDOW_LOCK);
         SetGameOption(GAME_OPT_TARGET_WINDOW_LOCK, topDown != 0 ? 0 : 1);
     }
     OpenPanel(TARGET_PANEL_TARGET);
@@ -1532,7 +1532,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
 
     case USER_TRACTOR_BEAM:
     {
-        CShip const* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
+        const CShip* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
         if (ship == nullptr)
             return true;
         playerShip->RequestTractor(ship->GetTarget());
@@ -1568,7 +1568,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
     case USER_FORMATION_LIST:
     {
         // Outside of a formation the list would be empty.
-        IBehaviorManager const* const behavior = playerShipObject->GetBehaviorInterface();
+        const IBehaviorManager* const behavior = playerShipObject->GetBehaviorInterface();
         if (behavior != nullptr && behavior->GetCurrentBehaviorIndex() != BEHAVIOR_FORMATION)
             return true;
         OpenPanel(TARGET_PANEL_FORMATION);
@@ -1608,19 +1608,19 @@ bool CHUDTarget::OnEvent(unsigned msgID)
 // Invites the player who owns the target.
 void CHUDTarget::InviteTargetToGroup()
 {
-    CShip const* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
+    const CShip* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
     if (ship == nullptr)
         return;
-    IObjRW const* const shipTarget = ship->GetTarget();
+    const IObjRW* const shipTarget = ship->GetTarget();
     if (shipTarget == nullptr)
         return;
 
-    CObject const* const targetObject = shipTarget->Cobject();
+    const CObject* const targetObject = shipTarget->Cobject();
     if (targetObject != nullptr && IsObjectClass(targetObject, CObject::CLASS_SHIP) &&
-        static_cast<CSimple const*>(targetObject)->GetOwnerPlayer() != 0)
+        static_cast<const CSimple*>(targetObject)->GetOwnerPlayer() != 0)
     {
-        unsigned const owner =
-            (unsigned)static_cast<CSimple const*>(targetObject)->GetOwnerPlayer();
+        const unsigned owner =
+            (unsigned)static_cast<const CSimple*>(targetObject)->GetOwnerPlayer();
         NNGroupSendWireMessage(BaseGroupMessage::INVITE, ChatID(owner & 0xffff));
     }
 }
@@ -1637,14 +1637,14 @@ void CHUDTarget::RequestTrade()
     {
         return;
     }
-    CSimple const* const simple = static_cast<CSimple*>(viewObjectPtr);
+    const CSimple* const simple = static_cast<CSimple*>(viewObjectPtr);
     if (simple->GetOwnerPlayer() == 0)
     {
         return;
     }
     g_Server->RequestTrade(GetPlayerConnectionID(), simple->GetOwnerPlayer());
     g_TradeRequested = true;
-    RenderDisplayList const* const ownerName =
+    const RenderDisplayList* const ownerName =
         ChatFindPlayerName(simple->GetOwnerPlayer() & 0xffff);
     if (ownerName == nullptr)
     {
@@ -1681,7 +1681,7 @@ TargetPanelMode CHUDTarget::GetMode(bool raw) const
 // Retail: 0x004e54c0
 void CHUDTarget::OpenScanner()
 {
-    IObjRW const* const player = GetPlayerObjRW();
+    const IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
     {
         return;
@@ -1709,12 +1709,12 @@ void CHUDTarget::OpenScanner()
         return;
     }
     unsigned archID = 0;
-    CObject const* const targetObject = ObjectCast<CObject>(scanTarget->Cobject(), CObject::CLASS_OBJECT);
+    const CObject* const targetObject = ObjectCast<CObject>(scanTarget->Cobject(), CObject::CLASS_OBJECT);
     if (targetObject != nullptr)
     {
         archID = targetObject->GetArchetype()->Nickname.ID;
     }
-    EquipDescList const cargoList(cargo);
+    const EquipDescList cargoList(cargo);
     OpenNNScanner(&cargoList, archID);
 }
 
@@ -1734,7 +1734,7 @@ void CHUDTarget::UpdateButtons(bool full)
         if (WatchedObject(CHUDItem::m_Target) != nullptr && WatchedObject(m_ViewObject) != nullptr &&
             m_ShipName != nullptr && m_SubtargetName != nullptr)
         {
-            ColorRGBA8 const colour =
+            const ColorRGBA8 colour =
                 HUDReputationColor(WatchedObject(CHUDItem::m_Target), WatchedObject(m_ViewObject));
             m_ShipName->SetColourOverride(colour, true);
             m_SubtargetName->SetColourOverride(colour, true);
@@ -1742,13 +1742,13 @@ void CHUDTarget::UpdateButtons(bool full)
         UpdateLabels();
     }
 
-    CObject const* const viewCObject = CObjectOfObjRw(WatchedObject(m_ViewObject));
-    CShip const* const viewShip = ObjectCast<CShip>(viewCObject, CObject::CLASS_SHIP);
-    bool const loot = viewCObject != nullptr && IsObjectClass(viewCObject, CObject::CLASS_LOOT);
+    const CObject* const viewCObject = CObjectOfObjRw(WatchedObject(m_ViewObject));
+    const CShip* const viewShip = ObjectCast<CShip>(viewCObject, CObject::CLASS_SHIP);
+    const bool loot = viewCObject != nullptr && IsObjectClass(viewCObject, CObject::CLASS_LOOT);
     if (full)
     {
-        bool const subTargets = WatchedObject(m_ViewObject) != nullptr && m_SubTargetCount > 0;
-        bool const showArrows = subTargets && m_Expanded;
+        const bool subTargets = WatchedObject(m_ViewObject) != nullptr && m_SubTargetCount > 0;
+        const bool showArrows = subTargets && m_Expanded;
         if (m_PreviousButton != nullptr)
         {
             m_PreviousButton->SetVisible(showArrows);
@@ -1772,7 +1772,7 @@ void CHUDTarget::UpdateButtons(bool full)
 
     if (m_CommButton != nullptr)
     {
-        bool const playerShip = viewShip != nullptr && viewShip->IsPlayer();
+        const bool playerShip = viewShip != nullptr && viewShip->IsPlayer();
         m_CommButton->SetVisible(viewShip != nullptr && !playerShip);
         m_RequestGroupButton->SetVisible(playerShip);
     }
@@ -1780,7 +1780,7 @@ void CHUDTarget::UpdateButtons(bool full)
 }
 
 // Shown for ships while the panel is open.
-void CHUDTarget::UpdateRankLine(CShip const* viewShip)
+void CHUDTarget::UpdateRankLine(const CShip* viewShip)
 {
     if (viewShip == nullptr)
     {
@@ -1808,9 +1808,9 @@ void CHUDTarget::UpdateRankLine(CShip const* viewShip)
 }
 
 // Lit while the scanner window is open. Out of range the window closes.
-void CHUDTarget::UpdateScanButton(CShip const* viewShip)
+void CHUDTarget::UpdateScanButton(const CShip* viewShip)
 {
-    bool const canScan = viewShip != nullptr && IsInCargoScanRange(WatchedObject(m_ViewObject));
+    const bool canScan = viewShip != nullptr && IsInCargoScanRange(WatchedObject(m_ViewObject));
     m_ScanButton->SetVisible(canScan);
     CWin3D* const scannerWindow = Win3DFindByName("NN_Scanner");
     m_ScannerOpen = scannerWindow != nullptr;
@@ -1825,10 +1825,10 @@ void CHUDTarget::UpdateScanButton(CShip const* viewShip)
 // Retail: 0x004e27e0
 void CHUDTarget::UpdateTradeButton()
 {
-    CObject const* const viewCObject = CObjectOfObjRw(WatchedObject(m_ViewObject));
-    CSimple const* const viewShip = ObjectCast<CSimple>(viewCObject, CObject::CLASS_SHIP);
+    const CObject* const viewCObject = CObjectOfObjRw(WatchedObject(m_ViewObject));
+    const CSimple* const viewShip = ObjectCast<CSimple>(viewCObject, CObject::CLASS_SHIP);
     float distance = SCAN_DEFAULT_DISTANCE;
-    IObjRW const* const player = GetPlayerObjRW();
+    const IObjRW* const player = GetPlayerObjRW();
     bool withdraw = true;
     if (viewShip != nullptr && player != nullptr)
     {
@@ -1865,10 +1865,10 @@ IObjRW* CHUDTarget::SyncPlayerTarget()
     if (ship == nullptr)
         return nullptr;
     ship->VerifyTarget();
-    IObjRW const* const view = WatchedObject(m_ViewObject);
+    const IObjRW* const view = WatchedObject(m_ViewObject);
     if (view != nullptr)
     {
-        CClientGameobj const* const gameobj = ClientObjDB_FindObject(view->GetID(), ANY_GAMEOBJ_KIND);
+        const CClientGameobj* const gameobj = ClientObjDB_FindObject(view->GetID(), ANY_GAMEOBJ_KIND);
         if (gameobj == nullptr || IsGameobjDead(gameobj))
         {
             ClearTargetOf(WatchedObject(CHUDItem::m_Target));
@@ -1881,7 +1881,7 @@ IObjRW* CHUDTarget::SyncPlayerTarget()
 // Retail: 0x004e4ba0
 void CHUDTarget::SelectNextSubTarget()
 {
-    int const count = RebuildSubTargets(&m_SubTargets);
+    const int count = RebuildSubTargets(&m_SubTargets);
     if (m_SubTargetCount != count)
     {
         m_SubTargetCount = count;
@@ -1896,10 +1896,10 @@ void CHUDTarget::SelectNextSubTarget()
     {
         m_SubTargetCursor = 0;
     }
-    int const wanted = m_SubTargetCursor;
+    const int wanted = m_SubTargetCursor;
     unsigned short key = SUBOBJ_ID_NONE;
     int index = 0;
-    for (std::pair<unsigned short const, long> const& subTarget : m_SubTargets)
+    for (const std::pair<const unsigned short, long>& subTarget : m_SubTargets)
     {
         if (index == wanted)
         {
@@ -1919,7 +1919,7 @@ void CHUDTarget::SelectNextSubTarget()
 // Retail: 0x004e4cc0
 void CHUDTarget::SelectPreviousSubTarget()
 {
-    int const count = RebuildSubTargets(&m_SubTargets);
+    const int count = RebuildSubTargets(&m_SubTargets);
     if (m_SubTargetCount != count)
     {
         m_SubTargetCount = count;
@@ -1934,10 +1934,10 @@ void CHUDTarget::SelectPreviousSubTarget()
     {
         m_SubTargetCursor = m_SubTargetCount - 1;
     }
-    int const wanted = m_SubTargetCursor;
+    const int wanted = m_SubTargetCursor;
     unsigned short key = SUBOBJ_ID_NONE;
     int index = 0;
-    for (std::pair<unsigned short const, long> const& subTarget : m_SubTargets)
+    for (const std::pair<const unsigned short, long>& subTarget : m_SubTargets)
     {
         if (index == wanted)
         {
@@ -1963,7 +1963,7 @@ int CHUDTarget::RebuildSubTargets(std::map<unsigned short, long>* map)
     {
         CEqObj* const eqObj = static_cast<CEqObj*>(object);
         ArchGrpTraverser groupWalk;
-        while (ArchGroup const* group = eqObj->GetArchGroups().Traverse(groupWalk))
+        while (const ArchGroup* group = eqObj->GetArchGroups().Traverse(groupWalk))
         {
             (*map)[group->GetID()] = group->GetRootIndex();
         }
@@ -1971,7 +1971,7 @@ int CHUDTarget::RebuildSubTargets(std::map<unsigned short, long>* map)
         EquipTraverser equipWalk(ATTACHED_NO_SHIELD_MASK);
         while (CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk))
         {
-            CAttachedEquip const* const attached = static_cast<CAttachedEquip*>(equip);
+            const CAttachedEquip* const attached = static_cast<CAttachedEquip*>(equip);
             if (attached->IsConnected() && equip->EquipArch()->IDsName != 0)
             {
                 (*map)[equip->GetID()] = attached->GetRootIndex();
@@ -1994,10 +1994,10 @@ void CHUDTarget::GetSubTargetName(wchar_t* out)
     {
         return;
     }
-    CEqObj const* const eqObj = static_cast<CEqObj*>(object);
+    const CEqObj* const eqObj = static_cast<CEqObj*>(object);
     wchar_t name[0x80];
     unsigned length = 0;
-    ArchGroup const* const group = eqObj->GetArchGroups().FindByID(m_SubTargetFlash.SubID);
+    const ArchGroup* const group = eqObj->GetArchGroups().FindByID(m_SubTargetFlash.SubID);
     if (group != nullptr)
     {
         length = GetIDsStringWWithRawFallback(
@@ -2005,7 +2005,7 @@ void CHUDTarget::GetSubTargetName(wchar_t* out)
     }
     else
     {
-        CAttachedEquip const* const attached =
+        const CAttachedEquip* const attached =
             CAttachedEquip::Cast(eqObj->GetEquipManager().FindByID(m_SubTargetFlash.SubID));
         if (attached == nullptr || !attached->IsConnected())
         {
@@ -2029,15 +2029,15 @@ void CHUDTarget::NextHardpointScreenPos(Vector* outScreen)
     {
         m_HardpointCursor = 0;
     }
-    int const index = m_HardpointCursor;
+    const int index = m_HardpointCursor;
     m_HardpointCursor = index + 1;
     if (m_HardpointCursor >= m_HardpointCount)
     {
         m_HardpointCursor = 0;
     }
-    char const* const name = m_HardpointNames[(size_t)index].c_str();
+    const char* const name = m_HardpointNames[(size_t)index].c_str();
 
-    IObjRW const* const view = WatchedObject(m_ViewObject);
+    const IObjRW* const view = WatchedObject(m_ViewObject);
     long instance = INVALID_INSTANCE_INDEX;
     HardpointInfo info;
     if (!FindHardpointOS(view->GetIndex(), name, instance, info))
@@ -2048,19 +2048,19 @@ void CHUDTarget::NextHardpointScreenPos(Vector* outScreen)
     {
         return;
     }
-    Transform const* const xform = DALib::g_Engine->GetInstanceTransform(instance);
+    const Transform* const xform = DALib::g_Engine->GetInstanceTransform(instance);
     Vector local = info.Position;
-    Vector const world = TransformPoint(*xform, local);
+    const Vector world = TransformPoint(*xform, local);
 
     ICamera* const camera = AsCamera(&m_ViewCamera);
-    Vector const worldPoint = {world.x, world.y, world.z};
+    const Vector worldPoint = {world.x, world.y, world.z};
     if (!camera->ProjectVec(outScreen, &worldPoint))
     {
         outScreen->x = m_ViewCamera.ScreenCenterX;
         outScreen->y = m_ViewCamera.ScreenCenterY;
         return;
     }
-    int const* const viewport = camera->GetViewport();
+    const int* const viewport = camera->GetViewport();
     outScreen->x = outScreen->x - (float)viewport[0];
     outScreen->y = outScreen->y - (float)viewport[1];
 }
@@ -2091,39 +2091,39 @@ void CHUDTarget::DrawScanSweep()
         m_SweepFrom = m_SweepTo;
         NextHardpointScreenPos(&m_SweepTo);
     }
-    float const t = m_SweepTime * SWEEP_RATE;
-    float const deltaX = m_SweepTo.x - m_SweepFrom.x;
-    float const deltaY = m_SweepTo.y - m_SweepFrom.y;
-    float const pointX = deltaX * t + m_SweepFrom.x;
-    float const pointY = deltaY * t + m_SweepFrom.y;
-    float const x = (float)floor((double)pointX + SWEEP_ROUND);
-    float const y = (float)floor((double)pointY + SWEEP_ROUND);
+    const float t = m_SweepTime * SWEEP_RATE;
+    const float deltaX = m_SweepTo.x - m_SweepFrom.x;
+    const float deltaY = m_SweepTo.y - m_SweepFrom.y;
+    const float pointX = deltaX * t + m_SweepFrom.x;
+    const float pointY = deltaY * t + m_SweepFrom.y;
+    const float x = (float)floor((double)pointX + SWEEP_ROUND);
+    const float y = (float)floor((double)pointY + SWEEP_ROUND);
 
     Win3DDisable(WIN3D_TEXTURE2D);
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DSetOrtho2DForCamera(&m_ViewCamera);
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
-    ColorRGBA8 const red = {0xff, 0, 0, SWEEP_ALPHA};
+    const ColorRGBA8 red = {0xff, 0, 0, SWEEP_ALPHA};
     Win3DColor4Ubv(red);
     Win3DBegin(WIN3D_LINES);
 
-    int const* const viewport = m_ViewCamera.Viewport;
-    float const height = (float)(viewport[3] - viewport[1] + 1);
-    float const width = (float)(viewport[2] - viewport[0] + 1);
+    const int* const viewport = m_ViewCamera.Viewport;
+    const float height = (float)(viewport[3] - viewport[1] + 1);
+    const float width = (float)(viewport[2] - viewport[0] + 1);
     Win3DVertex3f(x, 0.0f, 0.0f);
     Win3DVertex3f(x, height, 0.0f);
     Win3DVertex3f(0.0f, y, 0.0f);
     Win3DVertex3f(width, y, 0.0f);
 
     // The newest line of the trail is the brightest.
-    int const step = SWEEP_ALPHA / (m_SweepTrailCount + 1);
-    float const stepF = (float)step;
+    const int step = SWEEP_ALPHA / (m_SweepTrailCount + 1);
+    const float stepF = (float)step;
     float alpha = (float)SWEEP_ALPHA;
     for (int index = m_SweepTrailCount - 1; index >= 0; --index)
     {
         alpha = alpha - stepF;
-        ColorRGBA8 const fade = {0xff, 0, 0, (unsigned char)(int)alpha};
+        const ColorRGBA8 fade = {0xff, 0, 0, (unsigned char)(int)alpha};
         Win3DColor4Ubv(fade);
         if (index >= SWEEP_TRAIL_CAPACITY)
             continue;

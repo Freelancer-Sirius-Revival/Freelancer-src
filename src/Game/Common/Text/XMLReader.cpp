@@ -27,13 +27,13 @@
 // The names of the TRA attribute color.
 struct RdlxNamedColor
 {
-    wchar_t const* Name;
+    const wchar_t* Name;
     unsigned long Value; // COLORREF
 };
 // Types and helpers local to this file.
 namespace
 {
-    int const RDLX_NAMED_COLOR_COUNT = 8;
+    const int RDLX_NAMED_COLOR_COUNT = 8;
     const RdlxNamedColor RDLX_NAMED_COLORS[RDLX_NAMED_COLOR_COUNT] = {
         {L"gray", 0x00808080},   {L"blue", 0x00E04848},  {L"green", 0x001DBF3B},
         {L"aqua", 0x00E0C387},   {L"red", 0x001D1DBF},    {L"fuchsia", 0x00C20088},
@@ -136,13 +136,13 @@ struct RdlxParseContext
 namespace
 {
     // PUSH, POP and the other tags append one node each. RDL and unknown tags append nothing.
-    void __cdecl ParseRdlxTag(RdlxParseContext& ctx, wchar_t const* tagName,
+    void __cdecl ParseRdlxTag(RdlxParseContext& ctx, const wchar_t* tagName,
                               unsigned int tagNameLen, ISAXAttributesRdlx* attributes);
 
-    void __cdecl ParseRdlxEndElement(RdlxParseContext& ctx, wchar_t const* tagName,
+    void __cdecl ParseRdlxEndElement(RdlxParseContext& ctx, const wchar_t* tagName,
                                      unsigned int tagNameLen);
 
-    void __cdecl ParseRdlxCharacters(RdlxParseContext const& ctx, wchar_t const* text,
+    void __cdecl ParseRdlxCharacters(const RdlxParseContext& ctx, const wchar_t* text,
                                      unsigned int len);
 } // namespace
 
@@ -161,7 +161,7 @@ namespace
 
     // Reads one character more than len, the closing quote. "0x" must be lower case.
     // Retail: 0x0632bd50
-    unsigned long ParseRdlxNumber(wchar_t const* value, int len)
+    unsigned long ParseRdlxNumber(const wchar_t* value, int len)
     {
         std::wstring temp(value, (std::wstring::size_type)len + 1);
         if (len > 2 && temp[0] == L'0' && temp[1] == L'x')
@@ -171,7 +171,7 @@ namespace
         return (unsigned long)wcstol(temp.c_str(), nullptr, 10);
     }
 
-    bool ParseRdlxBool(wchar_t const* value, int len)
+    bool ParseRdlxBool(const wchar_t* value, int len)
     {
         if (wcsncmp(value, L"true", len) == 0)
         {
@@ -188,7 +188,7 @@ namespace
 
     // "#RRGGBB", a name, or a number that is one more than the colour. White with a warning for
     // anything else.
-    unsigned int ParseRdlxColor(wchar_t const* value, int len)
+    unsigned int ParseRdlxColor(const wchar_t* value, int len)
     {
         if (value[0] == L'#')
         {
@@ -238,8 +238,8 @@ namespace
         attributes->getLength(&attrCount);
         for (int i = 0; i < attrCount; ++i)
         {
-            wchar_t const* name = nullptr; int nameLen = 0;
-            wchar_t const* value = nullptr; int valueLen = 0;
+            const wchar_t* name = nullptr; int nameLen = 0;
+            const wchar_t* value = nullptr; int valueLen = 0;
             attributes->getLocalName(i, &name, &nameLen);
             attributes->getValue(i, &value, &valueLen);
             visit(name, nameLen, value, valueLen);
@@ -259,7 +259,7 @@ namespace
             defBits |= bit;
         };
 
-        ForEachAttribute(attributes, [&](wchar_t const* name, int nameLen, wchar_t const* value, int valueLen)
+        ForEachAttribute(attributes, [&](const wchar_t* name, int nameLen, const wchar_t* value, int valueLen)
         {
             bool explicitValue = (wcsncmp(value, L"default", valueLen) != 0);
 
@@ -290,7 +290,7 @@ namespace
             {
                 if (explicitValue || value[0] == L'#')
                 {
-                    unsigned int const colorValue = ParseRdlxColor(value, valueLen);
+                    const unsigned int colorValue = ParseRdlxColor(value, valueLen);
                     attrsIn = (attrsIn & TEXT_ATTR_FONT_BYTE) | (colorValue << TEXT_ATTR_COLOR_SHIFT);
                     mask |= TEXT_ATTR_COLOR_MASK;
                 }
@@ -305,9 +305,9 @@ namespace
                 {
                     // The font number starts at 1. A number outside 1 to 32 wraps and does not
                     // reach the colour.
-                    unsigned char const fontByte = (unsigned char)ParseRdlxNumber(value, valueLen);
-                    unsigned char const oldByte0 = (unsigned char)(attrsIn & TEXT_ATTR_FONT_BYTE);
-                    unsigned char const byte0 = (unsigned char)(
+                    const unsigned char fontByte = (unsigned char)ParseRdlxNumber(value, valueLen);
+                    const unsigned char oldByte0 = (unsigned char)(attrsIn & TEXT_ATTR_FONT_BYTE);
+                    const unsigned char byte0 = (unsigned char)(
                         (unsigned char)((fontByte << TEXT_ATTR_FONT_SHIFT) - 1) ^
                         (~oldByte0 & TEXT_ATTR_STYLE_MASK));
                     attrsIn = (attrsIn & ~TEXT_ATTR_FONT_BYTE) | byte0;
@@ -343,7 +343,7 @@ namespace
     {
         CPositionNode temp;
         float posH = 0.0f, posV = 0.0f;
-        ForEachAttribute(attributes, [&](wchar_t const* name, int nameLen, wchar_t const* value, int valueLen)
+        ForEachAttribute(attributes, [&](const wchar_t* name, int nameLen, const wchar_t* value, int valueLen)
         {
             // Decimal only, unlike the other numbers.
             if (wcsncmp(name, L"v", nameLen) == 0)
@@ -371,7 +371,7 @@ namespace
     {
         CStyleNode temp;
         unsigned short styleID = 0;
-        ForEachAttribute(attributes, [&](wchar_t const* name, int nameLen, wchar_t const* value, int valueLen)
+        ForEachAttribute(attributes, [&](const wchar_t* name, int nameLen, const wchar_t* value, int valueLen)
         {
             if (wcsncmp(name, L"id", nameLen) == 0)
             {
@@ -386,7 +386,7 @@ namespace
     void ParseJustTag(RenderDisplayList* rdl, ISAXAttributesRdlx* attributes)
     {
         TextJustify mode = TEXT_JUSTIFY_LEFT;
-        ForEachAttribute(attributes, [&](wchar_t const* name, int nameLen, wchar_t const* value, int valueLen)
+        ForEachAttribute(attributes, [&](const wchar_t* name, int nameLen, const wchar_t* value, int valueLen)
         {
             (void)valueLen;
             if (wcsncmp(name, L"loc", nameLen) != 0)
@@ -402,7 +402,7 @@ namespace
     }
 
     // Retail: 0x0632b020
-    void __cdecl ParseRdlxTag(RdlxParseContext& ctx, wchar_t const* tagName, unsigned int tagNameLen,
+    void __cdecl ParseRdlxTag(RdlxParseContext& ctx, const wchar_t* tagName, unsigned int tagNameLen,
                               ISAXAttributesRdlx* attributes)
     {
         if (wcsncmp(tagName, L"RDL", tagNameLen) == 0)
@@ -472,7 +472,7 @@ namespace
     // wcsncmp with tagNameLen also matches the start of a name, so RDL and TRA are tested first: a
     // tag "T" does not end the text.
     // Retail: 0x0632bdd0
-    void __cdecl ParseRdlxEndElement(RdlxParseContext& ctx, wchar_t const* tagName, unsigned int tagNameLen)
+    void __cdecl ParseRdlxEndElement(RdlxParseContext& ctx, const wchar_t* tagName, unsigned int tagNameLen)
     {
         if (wcsncmp(tagName, L"RDL", tagNameLen) == 0)
             return;
@@ -485,9 +485,9 @@ namespace
     }
 
     // Retail: 0x0632be60
-    void __cdecl ParseRdlxCharacters(RdlxParseContext const& ctx, wchar_t const* text, unsigned int len)
+    void __cdecl ParseRdlxCharacters(const RdlxParseContext& ctx, const wchar_t* text, unsigned int len)
     {
-        RenderDisplayList const* rdl = ctx.Rdl;
+        const RenderDisplayList* rdl = ctx.Rdl;
         if (rdl->GetCount() == 0 || !ctx.TextNodeOpen)
         {
             return;

@@ -83,7 +83,7 @@ namespace
         const char* materialName = materialNode.Data<char>();
         if (materialName == nullptr)
             return;
-        NameKey const query = MakeNameKey(materialName);
+        const NameKey query = MakeNameKey(materialName);
         if (g_MaterialLibrary->FindMaterialByCRC(&query, &group->Material) < 0)
         {
             char message[0x2000];
@@ -806,7 +806,7 @@ int FaceGroup::Draw(MaterialSubmitContext* context, int startIndex)
 // Retail: 0x065f73a0
 bool CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
 {
-    CBoneRuntime const* const boneSlots = part->LOD->GetBoneSlots();
+    const CBoneRuntime* const boneSlots = part->LOD->GetBoneSlots();
     const Transform* const root =
         &boneSlots[0].LocalTransform;
     const Transform* const view = camera->GetViewTransform();

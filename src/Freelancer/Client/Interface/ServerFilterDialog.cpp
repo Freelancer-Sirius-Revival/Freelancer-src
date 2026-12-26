@@ -27,14 +27,14 @@ CWinfactory<CServerFilterDialog> g_ServerFilterDialogFactory("ServerFilterDialog
 
 namespace
 {
-    float const FILTER_LABEL_X = -0.2f + 0.03f;
+    const float FILTER_LABEL_X = -0.2f + 0.03f;
 
-    float const FILTER_DATA_X = 0.28f + FILTER_LABEL_X + 0.03f;
+    const float FILTER_DATA_X = 0.28f + FILTER_LABEL_X + 0.03f;
 
     constexpr float FILTER_ROW_HEIGHT = 0.03f;
 
     // In the order of ServerFilterRow.
-    ServerFilterRowDesc const SERVER_FILTER_ROWS[SERVER_FILTER_ROW_COUNT] = {
+    const ServerFilterRowDesc SERVER_FILTER_ROWS[SERVER_FILTER_ROW_COUNT] = {
         {0.12f, 0.0f, -0.2f, FILTER_LABEL_X, 0.12f, true, IDS_FILTER_PING,
          IDS_TIP_FILTER_PING},
         {0.06f, 0.0f, -0.2f, FILTER_LABEL_X, FILTER_DATA_X, false, IDS_FILTER_KNOWN,
@@ -50,15 +50,15 @@ namespace
     // The number in the names of the controls. It is never reset, so that each name is unique.
     int s_ServerFilterRowCounter = 1;
 
-    char const* const SERVER_FILTER_DIALOG_CLASS = "ServerFilterDialog";
+    const char* const SERVER_FILTER_DIALOG_CLASS = "ServerFilterDialog";
 
-    char const CHECK_MESH[] = "Interface\\NeuroNet\\Inventory\\check.3db";
-    char const CHECK_ALT_MESH[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
-    char const CHECK_SOUND[] = "ui_shipview_select";
-    char const BACK_PLANE_MESH[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
-    char const BACKGROUND_MESH[] = "Interface\\intro\\objects\\MULTI_attentionreq'd.cmp";
-    char const CANCEL_MESH[] = "Interface\\NeuroNet\\Inventory\\X.3db";
-    char const SELECT_SOUND[] = "ui_select_item";
+    const char CHECK_MESH[] = "Interface\\NeuroNet\\Inventory\\check.3db";
+    const char CHECK_ALT_MESH[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
+    const char CHECK_SOUND[] = "ui_shipview_select";
+    const char BACK_PLANE_MESH[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
+    const char BACKGROUND_MESH[] = "Interface\\intro\\objects\\MULTI_attentionreq'd.cmp";
+    const char CANCEL_MESH[] = "Interface\\NeuroNet\\Inventory\\X.3db";
+    const char SELECT_SOUND[] = "ui_select_item";
 } // namespace
 
 CServerFilterDialog::CServerFilterDialog()
@@ -75,13 +75,13 @@ CServerFilterDialog::~CServerFilterDialog()
 }
 
 // Retail: 0x00562a60
-void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const& desc)
+void ServerFilterDialogRow::Build(CWinControl* dialog, const ServerFilterRowDesc& desc)
 {
     char name[0x2000];
-    Vector const* const dialogOffset = &dialog->Offset;
+    const Vector* const dialogOffset = &dialog->Offset;
 
-    Vector const checkOffset = {desc.x, desc.y, desc.z};
-    Vector const checkHalfExtents = {0.012f, 0.012f, 0.0f};
+    const Vector checkOffset = {desc.x, desc.y, desc.z};
+    const Vector checkHalfExtents = {0.012f, 0.012f, 0.0f};
     _snprintf(name, sizeof(name), "FilterCheck%d", s_ServerFilterRowCounter);
     Check = dialog->CreateToggleButtonControl(BUTTON_FLAGS_NONE, name, CHECK_MESH, CHECK_ALT_MESH,
                                               CHECK_SOUND, nullptr, &checkOffset, nullptr,
@@ -98,8 +98,8 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
         Label->AppendContent(text);
     }
 
-    float const middleY = desc.y + FILTER_ROW_HEIGHT * 0.5f;
-    Vector const labelOffset = *dialogOffset + Vector{desc.LabelX, middleY, desc.z};
+    const float middleY = desc.y + FILTER_ROW_HEIGHT * 0.5f;
+    const Vector labelOffset = *dialogOffset + Vector{desc.LabelX, middleY, desc.z};
     Label->SetAttachOffset(&labelOffset);
 
     Label->SetNormSize(desc.Editable ? 0.28f : 0.38f, FILTER_ROW_HEIGHT);
@@ -117,21 +117,21 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
         _snprintf(name, sizeof(name), "FilterData%d", s_ServerFilterRowCounter);
         Edit = static_cast<CRichTextEditWin*>(
             WinFactoryCreate(name, "RichTextEditWin", dialog, nullptr));
-        Vector const dataOffset = *dialogOffset + Vector{desc.DataX, middleY, desc.z};
+        const Vector dataOffset = *dialogOffset + Vector{desc.DataX, middleY, desc.z};
         Edit->SetAttachOffset(&dataOffset);
         Edit->SetNormSize(0.1f, FILTER_ROW_HEIGHT);
         Edit->SetFixedStyle(true);
         Edit->SetIMEEnabled(false);
         {
-            CStyleNode const style(TEXT_STYLE_BODY);
+            const CStyleNode style(TEXT_STYLE_BODY);
             Edit->GetFixedStyle().Append(style);
         }
         {
-            CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
+            const CJustifyNode justify(TEXT_JUSTIFY_CENTER);
             Edit->GetPrefix().Append(justify);
         }
         {
-            CTextNode const space(L" ", -1);
+            const CTextNode space(L" ", -1);
             Edit->GetPrefix().Append(space);
         }
         Edit->SetMaxLength(4);
@@ -193,9 +193,9 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
     Offset.z = -1.0f;
     SetMesh(BACK_PLANE_MESH, nullptr);
 
-    Vector const backgroundOffset = {Offset.x, Offset.y, Offset.z + 0.01f};
-    Vector const zeroHalfExtents = {0.0f, 0.0f, 0.0f};
-    Vector const backgroundStartYpr = {0.0f, 0.0f, 0.0f};
+    const Vector backgroundOffset = {Offset.x, Offset.y, Offset.z + 0.01f};
+    const Vector zeroHalfExtents = {0.0f, 0.0f, 0.0f};
+    const Vector backgroundStartYpr = {0.0f, 0.0f, 0.0f};
     CreateStaticControl(
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
         "Filter_BG", BACKGROUND_MESH, &backgroundOffset, nullptr, &zeroHalfExtents, &backgroundStartYpr);
@@ -204,7 +204,7 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
     m_Backup = *m_Target;
 
     m_Title = static_cast<CRichTextWin*>(WinFactoryCreate("FilterTitle", "RichTextWin", this, nullptr));
-    Vector const titleOffset = {Offset.x + -0.15f, Offset.y + 0.19f, Offset.z};
+    const Vector titleOffset = {Offset.x + -0.15f, Offset.y + 0.19f, Offset.z};
     m_Title->SetAttachOffset(&titleOffset);
     m_Title->SetNormSize(0.3f, 0.04f);
     {
@@ -216,14 +216,14 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
         m_Title->AppendContent(text);
     }
 
-    Vector const cancelOffset = {0.225f, 0.175f, -1.0f};
-    Vector const cancelHalfExtents = {0.02f, 0.02f, 0.0f};
+    const Vector cancelOffset = {0.225f, 0.175f, -1.0f};
+    const Vector cancelHalfExtents = {0.02f, 0.02f, 0.0f};
     m_CancelButton = CreateButtonControl(
         BUTTON_FLAGS_NONE, "FilterCancel", CANCEL_MESH, nullptr, SELECT_SOUND, nullptr,
         &cancelOffset, nullptr, &cancelHalfExtents, IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
 
-    Vector const okOffset = {0.0f, -0.17f, -1.0f};
-    Vector const okHalfExtents = {0.05f, 0.017f, 0.0f};
+    const Vector okOffset = {0.0f, -0.17f, -1.0f};
+    const Vector okHalfExtents = {0.05f, 0.017f, 0.0f};
     m_OkButton = CreateRichTextWireButtonControl(WIRE_FLAGS_NONE, "FilterOk", SELECT_SOUND,
                                                  &okOffset, &okHalfExtents, IDS_TIP_ACCEPT, IDS_OK,
                                                  NO_COMMAND, WIRE_EDGE_DEFAULT);
@@ -239,7 +239,7 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
 }
 
 // Retail: 0x005635a0
-bool CServerFilterDialog::MouseEvent(Win3DMouseEvent const* event)
+bool CServerFilterDialog::MouseEvent(const Win3DMouseEvent* event)
 {
     // A click on an edit box or its label moves the focus there.
     if (event->Action != WIN3D_MOUSE_PRESS)
@@ -266,7 +266,7 @@ bool CServerFilterDialog::MouseEvent(Win3DMouseEvent const* event)
 }
 
 // Retail: 0x00563530
-bool CServerFilterDialog::KeyEvent(unsigned key, unsigned char const* modifiers)
+bool CServerFilterDialog::KeyEvent(unsigned key, const unsigned char* modifiers)
 {
     // On the release of the key.
     if ((*modifiers & WIN3D_KEY_PRESSED) != 0 || key != VK_ESCAPE)
@@ -342,7 +342,7 @@ bool ServerFilterDialogRun(CWin3D* parent, CServerFilter* filter)
         // Measured in each frame, because one slow frame would otherwise speed up the game until
         // the dialog closes.
         UpdateClientTiming();
-        double const delta = GetClientFrameTimeCapped();
+        const double delta = GetClientFrameTimeCapped();
         Win3DUpdateAll(delta);
         CallClientStateUpdateSlot((float)delta);
     }

@@ -224,7 +224,7 @@ void DACOM_API CImaInstance::Tick(float dt)
 {
     if (m_Data == nullptr || dt <= 0.0f)
         return;
-    MaKeyBlock const* block = GetKeyBlock();
+    const MaKeyBlock* block = GetKeyBlock();
     if (block->Count == 0)
         return;
     double comparisonTime = (double)dt + m_Time;
@@ -250,7 +250,7 @@ bool DACOM_API CImaInstance::FillUVMatrix(float* out)
     out[UV_MATRIX_V_SCALE] = 1.0f;
     out[UV_MATRIX_Z_SCALE] = 1.0f;
     out[UV_MATRIX_W_SCALE] = 1.0f;
-    MaKeyBlock const* block = m_Data->KeyBlock();
+    const MaKeyBlock* block = m_Data->KeyBlock();
 
     float uOffsetKey = 0.0f;
     float vOffsetKey = 0.0f;

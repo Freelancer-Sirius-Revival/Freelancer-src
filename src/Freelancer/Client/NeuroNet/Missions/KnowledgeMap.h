@@ -34,7 +34,7 @@ struct KnowledgeMap
     void MarkKnown(unsigned key);
     // Finds the first line for the text itself or for its first string, system, base or faction
     // that has one.
-    bool Resolve(FmtStr const* text, unsigned* outID, unsigned char* outFlags);
+    bool Resolve(const FmtStr* text, unsigned* outID, unsigned char* outFlags);
 
     std::map<unsigned, KnowledgeMapEntry> Entries;
 };
@@ -45,5 +45,5 @@ void KnowledgeMapCreate();
 void KnowledgeMapDestroy();
 void KnowledgeMapReveal(unsigned key);
 // Makes everything known that text names, including nested texts.
-void KnowledgeMapRevealFmtStr(FmtStr const* text);
-bool KnowledgeMapLookupFmtStr(FmtStr const* text, unsigned* outID, unsigned char* outFlags);
+void KnowledgeMapRevealFmtStr(const FmtStr* text);
+bool KnowledgeMapLookupFmtStr(const FmtStr* text, unsigned* outID, unsigned char* outFlags);

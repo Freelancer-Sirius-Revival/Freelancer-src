@@ -29,20 +29,20 @@ namespace
 
         // INIReader::Open could draw a frame of the loading screen, so the text is parsed from
         // memory.
-        HANDLE const file = CreateFileA(iniPath, GENERIC_READ, FILE_SHARE_READ, nullptr,
+        const HANDLE file = CreateFileA(iniPath, GENERIC_READ, FILE_SHARE_READ, nullptr,
                                         OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
         if (file == INVALID_HANDLE_VALUE)
             return;
-        DWORD const bytes = GetFileSize(file, nullptr);
+        const DWORD bytes = GetFileSize(file, nullptr);
         std::vector<char> text(bytes != INVALID_FILE_SIZE ? bytes : 0);
         DWORD bytesRead = 0;
-        bool const read = !text.empty() &&
+        const bool read = !text.empty() &&
                            ReadFile(file, text.data(), bytes, &bytesRead, nullptr) != FALSE &&
                            bytesRead == bytes;
         CloseHandle(file);
 
         INIReader reader;
-        bool const open = read && reader.OpenMemory(text.data(), bytes);
+        const bool open = read && reader.OpenMemory(text.data(), bytes);
         if (!open)
             return;
         if (!reader.ReadHeader())

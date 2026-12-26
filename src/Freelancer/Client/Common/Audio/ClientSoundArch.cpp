@@ -66,7 +66,7 @@ namespace
     struct CClientSoundArch : Archetype::ISound
     {
         int GetSmArchID() override;
-        char const* GetFileName() const override;
+        const char* GetFileName() const override;
         SoundSourceType GetSourceType() const override;
         bool Acquire() override;
         int Release() override;
@@ -84,18 +84,18 @@ namespace
         unsigned GetID() override { return m_NicknameID; }
 
         void ResolveLOD(int lod);
-        void Redefine(CClientSoundArch const& src, bool force);
+        void Redefine(const CClientSoundArch& src, bool force);
         bool ParseValue(INIReader& reader);
         // Limit the values that were read, with a warning for a wrong one.
         void CheckValues();
-        static void Register(CClientSoundArch const& arch, bool force);
+        static void Register(const CClientSoundArch& arch, bool force);
 
         void ResetRange()
         {
             m_RangeMax = SOUND_NO_RANGE;
             m_RangeMin = SOUND_NO_RANGE;
         }
-        void SetNickname(char const* nick) { m_NicknameID = CreateNicknameID(nick); }
+        void SetNickname(const char* nick) { m_NicknameID = CreateNicknameID(nick); }
         // category holds SOUND_PERSIST_ bits.
         bool IsPersistent(unsigned category) const { return (m_Persist & category) != 0; }
 
@@ -103,7 +103,7 @@ namespace
         // The archetype for this level of detail; null for silence.
         CClientSoundArch* FindLODTarget(int lod);
         // False when value is unknown.
-        bool ParseType(char const* value);
+        bool ParseType(const char* value);
 
         // The comments give the INI keys.
         unsigned m_NicknameID = 0;               // "nickname"
@@ -172,7 +172,7 @@ namespace
         void __thiscall SetPan(float newPan) override;
         void __thiscall SetLooping(bool looping) override { Looping = looping; }
         // Only a source with a position uses these.
-        unsigned long __thiscall SetPosition(void const* /*position*/) override { return 0; }
+        unsigned long __thiscall SetPosition(const void* /*position*/) override { return 0; }
         void __thiscall SetVelocity(const Vector* /*Velocity*/) override {}
         void __thiscall SetPose(int /*AttachHandle*/, const Transform* /*Transform*/) override {}
         void __thiscall SetPitch(float newPitch) override;
@@ -239,7 +239,7 @@ namespace
     // Its velocity is the listener's velocity.
     ICamera* s_SoundListenerObject = nullptr;
 
-    bool IsStreamHandle(void const* handle)
+    bool IsStreamHandle(const void* handle)
     {
         return handle != nullptr && handle != reinterpret_cast<void*>(STREAM_HANDLE_NOT_FOUND);
     }
@@ -307,7 +307,7 @@ namespace
         Genresult DACOM_API GetConeOutsideVolume(float* out) override;
         Genresult DACOM_API GetVelocity(Vector* out) override;
         // In world space, also when attached.
-        unsigned long __thiscall SetPosition(void const* position) override;
+        unsigned long __thiscall SetPosition(const void* position) override;
         void __thiscall SetVelocity(const Vector* velocity) override;
         void __thiscall SetPose(int attachHandle, const Transform* pose) override;
         // Retail: 0x00428810
@@ -356,7 +356,7 @@ namespace
     // The sound_level_of_detail option; 0 uses every archetype itself.
     int s_SoundLOD = 0;
     // `lod1` or `lod2` with this name means silence.
-    unsigned const SOUND_NONE_ID = CreateID("NONE");
+    const unsigned SOUND_NONE_ID = CreateID("NONE");
 
     float s_DuckTargetDB = 0.f;
     float s_DuckCurrentDB = 0.f;
@@ -396,7 +396,7 @@ namespace
 
     // Null without a file.
     // Retail: 0x0042adc0
-    char const* CClientSoundArch::GetFileName() const
+    const char* CClientSoundArch::GetFileName() const
     {
         return m_File.empty() ? nullptr : m_File.c_str();
     }
@@ -471,7 +471,7 @@ namespace
     // The volume change for the audio mode: in space the cockpit's sounds are silent, in HUD mode
     // the others are quieter.
     // Retail: 0x00429950
-    float SourceModeDB(CSoundSource const* source, int mode)
+    float SourceModeDB(const CSoundSource* source, int mode)
     {
         if (mode == CLIENT_AUDIO_MODE_HUD && !source->Cockpit)
             return GetClientCockpitAttenuation();
@@ -482,9 +482,9 @@ namespace
 
     // The options, the ducking and the audio mode. Interface sounds and SOUND_SOURCE_VOICE are not
     // ducked; interface sounds are silent in space.
-    float SourceCategoryDB(CSoundSource const* source)
+    float SourceCategoryDB(const CSoundSource* source)
     {
-        int const mode = GetClientAudioMode();
+        const int mode = GetClientAudioMode();
         float base = 0.0f;
         float modeDB = 0.0f;
         bool duck = false;
@@ -542,7 +542,7 @@ namespace
     unsigned long DACOM_API CSoundSource::Release()
     {
         --m_RefCount;
-        int const remaining = m_RefCount;
+        const int remaining = m_RefCount;
         if (remaining == 0)
             delete this;
         return (unsigned long)remaining;
@@ -590,7 +590,7 @@ namespace
             return GR_NO_VALUE;
         }
 
-        float const total = m_Arch->GetAttenuation() + m_AttenuationDB + SourceCategoryDB(this);
+        const float total = m_Arch->GetAttenuation() + m_AttenuationDB + SourceCategoryDB(this);
         *out = std::clamp(total, SILENCE_DB, 0.0f);
         return GR_OK;
     }
@@ -668,9 +668,9 @@ namespace
     }
 
     // Retail: 0x00429ca0
-    unsigned long __thiscall CSpatialSource::SetPosition(void const* position)
+    unsigned long __thiscall CSpatialSource::SetPosition(const void* position)
     {
-        Vector const* const worldPos = static_cast<Vector const*>(position);
+        const Vector* const worldPos = static_cast<const Vector*>(position);
         if (m_Source3DID != INVALID_INSTANCE_INDEX)
             m_Position = InverseTransformPoint(*DALib::g_Engine->GetInstanceTransform(m_Source3DID), *worldPos);
         else
@@ -691,7 +691,7 @@ namespace
     {
         if (m_Arch == nullptr)
             return GR_NO_VALUE;
-        float const scale = GetPerfOptionSlot(PERF_SLOT_SOUND_MAX_DIST_SCALE);
+        const float scale = GetPerfOptionSlot(PERF_SLOT_SOUND_MAX_DIST_SCALE);
         *out = m_Arch->GetRangeMax() * scale;
         return GR_OK;
     }
@@ -799,7 +799,7 @@ namespace
     {
         if (m_TickLatched)
         {
-            unsigned const now = DALib::g_Sound->GetTickCountSlot();
+            const unsigned now = DALib::g_Sound->GetTickCountSlot();
             m_StartTick = (int)(now - (unsigned)offset);
         }
         else
@@ -821,7 +821,7 @@ namespace
             return;
         if (m_TickLatched)
         {
-            unsigned const now = DALib::g_Sound->GetTickCountSlot();
+            const unsigned now = DALib::g_Sound->GetTickCountSlot();
             m_StartTick = (int)((unsigned)m_StartTick +
                 now - (unsigned)m_PauseTick);
         }
@@ -869,7 +869,7 @@ namespace
             return;
 
         // Move the uses from the old link to the new one.
-        int const uses = GetUseCount();
+        const int uses = GetUseCount();
         for (int index = 0; index < uses; ++index)
         {
             Release();
@@ -893,7 +893,7 @@ namespace
     {
         if (m_Arch == nullptr)
             return 0;
-        int const archID = m_Arch->GetSmArchID();
+        const int archID = m_Arch->GetSmArchID();
         if (archID == NO_SM_ARCH_ID)
             return 0;
 
@@ -924,9 +924,9 @@ namespace
         if (m_Arch->GetSmArchID() == NO_SM_ARCH_ID)
             return true;
 
-        unsigned const now = DALib::g_Sound->GetTickCountSlot();
-        unsigned const duration = GetDurationMs();
-        unsigned const end = (unsigned)m_StartTick + duration;
+        const unsigned now = DALib::g_Sound->GetTickCountSlot();
+        const unsigned duration = GetDurationMs();
+        const unsigned end = (unsigned)m_StartTick + duration;
         return end < now;
     }
 
@@ -938,7 +938,7 @@ namespace
             return 0;
         if (UsesSoundManager && !m_TickLatched)
         {
-            unsigned const now = DALib::g_Sound->GetTickCountSlot();
+            const unsigned now = DALib::g_Sound->GetTickCountSlot();
             m_StartTick = (int)(now - (unsigned)m_StartTick);
             m_TickLatched = true;
         }
@@ -952,7 +952,7 @@ namespace
     {
         if (m_Arch != nullptr)
         {
-            float const totalDB = m_Arch->GetAttenuation() + m_AttenuationDB + SourceCategoryDB(this);
+            const float totalDB = m_Arch->GetAttenuation() + m_AttenuationDB + SourceCategoryDB(this);
             if (totalDB <= SILENCE_DB)
             {
                 m_MixerScale = MIXER_NO_SCORE;
@@ -968,8 +968,8 @@ namespace
 
         Vector pos;
         GetPosition(&pos);
-        Vector const offset = *listener - pos;
-        float const distSq = Dot(offset, offset);
+        const Vector offset = *listener - pos;
+        const float distSq = Dot(offset, offset);
 
         float maxRange;
         if (GetMaxDistance(&maxRange) == GR_OK && maxRange * maxRange < distSq)
@@ -981,8 +981,8 @@ namespace
         float minRange;
         if (GetMinDistance(&minRange) != GR_OK)
             minRange = 1.f;
-        float const guess = BitCast<float>(FAST_INV_SQRT_SEED - (BitCast<int>(distSq) >> 1));
-        float const inverseDistance = (1.5f - guess * guess * distSq * 0.5f) * guess;
+        const float guess = BitCast<float>(FAST_INV_SQRT_SEED - (BitCast<int>(distSq) >> 1));
+        const float inverseDistance = (1.5f - guess * guess * distSq * 0.5f) * guess;
         m_MixerScale = 10.0f * log10f(minRange * inverseDistance);
     }
 
@@ -994,8 +994,8 @@ namespace
             return;
         if (GetArch() == nullptr)
             return;
-        float const totalDB = GetArch()->GetAttenuation() + m_AttenuationDB + SourceCategoryDB(this);
-        float const hundredths = totalDB * 100.0f;
+        const float totalDB = GetArch()->GetAttenuation() + m_AttenuationDB + SourceCategoryDB(this);
+        const float hundredths = totalDB * 100.0f;
         long volume = hundredths > 0.f ? 0 : (long)hundredths;
         if (hundredths < STREAM_VOLUME_FLOOR)
             volume = STREAM_VOLUME_SILENT;
@@ -1020,7 +1020,7 @@ namespace
     struct MixerRanksBefore
     {
         // Retail: 0x0042a970
-        bool operator()(CSoundSource const* a, CSoundSource const* b) const
+        bool operator()(const CSoundSource* a, const CSoundSource* b) const
         {
             return a != nullptr && b != nullptr && b->GetMixerScale() < a->GetMixerScale();
         }
@@ -1175,11 +1175,11 @@ namespace
     // Retail: 0x0042a210
     bool __thiscall CStreamedSource::AltStart(void* archArg)
     {
-        Archetype::ISound const* const soundArch = static_cast<Archetype::ISound*>(archArg);
+        const Archetype::ISound* const soundArch = static_cast<Archetype::ISound*>(archArg);
         if (DALib::g_Streamer == nullptr)
             return true;
-        unsigned long const mode = IsLooping() ? STREAM_CREATE_LOOP : 0u;
-        char const* const name = soundArch->GetFileName();
+        const unsigned long mode = IsLooping() ? STREAM_CREATE_LOOP : 0u;
+        const char* const name = soundArch->GetFileName();
         m_StreamHandle = DALib::g_Streamer->CreateStream(name, DALib::g_DataFileSystem, mode);
         if (!IsStreamHandle(m_StreamHandle))
         {
@@ -1244,7 +1244,7 @@ namespace
             return true;
         if (IsFadedOut())
             return true;
-        unsigned long const status = DALib::g_Streamer->QueryStatus(m_StreamHandle);
+        const unsigned long status = DALib::g_Streamer->QueryStatus(m_StreamHandle);
         if (status == STREAM_STATUS_FINISHED || status == STREAM_STATUS_INVALID)
             return true;
         return CSoundSource::IsFinished();
@@ -1296,7 +1296,7 @@ namespace
     }
 
     // parentFs null means the DATA folder. Null when the file cannot be opened.
-    Microsoft::WRL::ComPtr<IDAComponent> OpenWavFileSystem(char const* relPath, IFileSystem* parentFs)
+    Microsoft::WRL::ComPtr<IDAComponent> OpenWavFileSystem(const char* relPath, IFileSystem* parentFs)
     {
         FileSystemDesc desc;
         desc.Init(relPath, "FileSystem");
@@ -1351,16 +1351,16 @@ namespace
     // With the same file and without force, the loaded wav stays. Otherwise the uses are released
     // and taken again, which loads the new wav.
     // Retail: 0x0042bc70
-    void CClientSoundArch::Redefine(CClientSoundArch const& src, bool force)
+    void CClientSoundArch::Redefine(const CClientSoundArch& src, bool force)
     {
         if (!force && m_File == src.m_File)
         {
-            int const keepSmArchID = m_SmArchID;
+            const int keepSmArchID = m_SmArchID;
             *this = src;
             m_SmArchID = keepSmArchID;
             return;
         }
-        int const uses = GetUseCount();
+        const int uses = GetUseCount();
         for (int index = 0; index < uses; ++index)
             Release();
         *this = src;
@@ -1371,9 +1371,9 @@ namespace
     // Add arch to the registry, or redefine the archetype of the same nickname. The second of two
     // nicknames with the same id is refused.
     // Retail: 0x0042aef0
-    void CClientSoundArch::Register(CClientSoundArch const& arch, bool force)
+    void CClientSoundArch::Register(const CClientSoundArch& arch, bool force)
     {
-        std::map<unsigned, CClientSoundArch>::iterator const found = s_SoundArchs.find(arch.m_NicknameID);
+        const std::map<unsigned, CClientSoundArch>::iterator found = s_SoundArchs.find(arch.m_NicknameID);
         if (found == s_SoundArchs.end())
         {
             s_SoundArchs.insert({arch.m_NicknameID, arch});
@@ -1395,21 +1395,21 @@ namespace
         existing.Redefine(arch, force);
     }
 
-    bool CClientSoundArch::ParseType(char const* value)
+    bool CClientSoundArch::ParseType(const char* value)
     {
         struct TypeName
         {
-            char const* Name;
+            const char* Name;
             SoundSourceType Type;
         };
-        static TypeName const TYPES[] = {
+        static const TypeName TYPES[] = {
             {"normal", SOUND_SOURCE_SFX},
             {"interface", SOUND_SOURCE_INTERFACE},
             {"voice", SOUND_SOURCE_VOICE},
             {"music", SOUND_SOURCE_MUSIC},
             {"ambience", SOUND_SOURCE_AMBIENT},
         };
-        for (TypeName const& type : TYPES)
+        for (const TypeName& type : TYPES)
         {
             if (_stricmp(value, type.Name) == 0)
             {
@@ -1445,7 +1445,7 @@ namespace
         }
         if (reader.IsValue("persistent"))
         {
-            char const* value = reader.GetValueString();
+            const char* value = reader.GetValueString();
             if (_stricmp("space", value) == 0)
                 m_Persist = SOUND_PERSIST_SPACE;
             else if (_stricmp("gameflow", value) == 0)
@@ -1457,7 +1457,7 @@ namespace
         }
         if (reader.IsValue("type"))
         {
-            char const* value = reader.GetValueString();
+            const char* value = reader.GetValueString();
             if (!ParseType(value))
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown 'type' value %s.\n",
@@ -1506,7 +1506,7 @@ namespace
 
     void CClientSoundArch::CheckValues()
     {
-        int const clamped = std::clamp((int)m_Attenuation, (int)SILENCE_DB, 0);
+        const int clamped = std::clamp((int)m_Attenuation, (int)SILENCE_DB, 0);
         if (clamped != m_Attenuation)
         {
             g_Fdump(FDUMP_WARNING,
@@ -1547,7 +1547,7 @@ namespace
         IDString id;
         id.ID = nicknameID;
 
-        float const silenceFloat = GetClientCrossFadeSilence();
+        const float silenceFloat = GetClientCrossFadeSilence();
         float fadeTime = GetClientMusicFadeTime();
         if (fade >= 0.f)
             fadeTime = fade;
@@ -1556,7 +1556,7 @@ namespace
         {
             if (!id.IsEmpty())
             {
-                Archetype::ISound const* const current = LookupClientSoundArch(&id);
+                const Archetype::ISound* const current = LookupClientSoundArch(&id);
                 if ((*slot)->GetArch() == current)
                     return true;
             }
@@ -1628,7 +1628,7 @@ namespace
         // Retail: 0x0052f460
         Genresult DACOM_API GetConeOrientation(Vector* out) override
         {
-            Transform const& xform = m_Ship->GetTransform();
+            const Transform& xform = m_Ship->GetTransform();
             out->x = xform.rotation.e[0][2];
             out->y = xform.rotation.e[1][2];
             out->z = xform.rotation.e[2][2];
@@ -1678,7 +1678,7 @@ namespace
         Archetype::ISound* m_ExteriorArch;
     };
 
-    Archetype::ISound* ThrusterLookupArch(IDString const& name)
+    Archetype::ISound* ThrusterLookupArch(const IDString& name)
     {
         return LookupClientSoundArch(&name);
     }
@@ -1714,10 +1714,10 @@ ISoundSource* CThrusterSoundSource::Create(CClientEquippedObj* ship)
         self->m_ExteriorArch->Acquire();
 
     // An object that is not a CSimple counts as this client's.
-    CObject const* const obj = ship->GetObject();
-    unsigned const owner =
+    const CObject* const obj = ship->GetObject();
+    const unsigned owner =
         (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
-            ? static_cast<CSimple const*>(obj)->GetOwnerPlayer()
+            ? static_cast<const CSimple*>(obj)->GetOwnerPlayer()
             : GetPlayerConnectionID();
     if (owner == GetPlayerConnectionID())
     {
@@ -1745,14 +1745,14 @@ void CThrusterSoundSource::Tick()
     Vector positionSum = {0.0f, 0.0f, 0.0f};
     float sumThrust = 0.0f;
     int count = 0;
-    for (CClientEquip const* const wrapper : m_Ship->EquipFX)
+    for (const CClientEquip* const wrapper : m_Ship->EquipFX)
     {
         CEquip* const equip = wrapper->GetEquip();
         if (equip->GetType() != EQUIP_TYPE_THRUSTER)
             continue;
         if (!equip->IsFunctioning())
             continue;
-        CEThruster const* const thruster = static_cast<CEThruster*>(equip);
+        const CEThruster* const thruster = static_cast<CEThruster*>(equip);
         if (!thruster->CouldThrust())
             continue;
         Vector where;
@@ -1774,7 +1774,7 @@ void CThrusterSoundSource::Tick()
         Start(CurrentArch(), 0);
 
     // The volume rises with the thrust between g_MinVolumeForce and g_MaxVolumeForce.
-    float const rampLength = ThrusterEquipConsts::g_MaxVolumeForce - ThrusterEquipConsts::g_MinVolumeForce;
+    const float rampLength = ThrusterEquipConsts::g_MaxVolumeForce - ThrusterEquipConsts::g_MinVolumeForce;
     float level;
     if (sumThrust < ThrusterEquipConsts::g_MinVolumeForce)
         level = 0.0f;
@@ -1805,9 +1805,9 @@ void TickClientThrusterSound(ISoundSource* sound, float /*Dt*/)
 }
 
 // Retail: 0x0042b030
-int LoadClientSoundArchINI(char const* fullPath, bool force)
+int LoadClientSoundArchINI(const char* fullPath, bool force)
 {
-    size_t const oldCount = s_SoundArchs.size();
+    const size_t oldCount = s_SoundArchs.size();
 
     INIReader reader;
     if (reader.Open(fullPath, false))
@@ -1823,7 +1823,7 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
             {
                 if (reader.IsValue("nickname"))
                 {
-                    char const* const nick = reader.GetValueString();
+                    const char* const nick = reader.GetValueString();
                     scratch.SetNickname(nick);
                 }
                 else
@@ -1850,11 +1850,11 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
 }
 
 // Retail: 0x0042ae40
-Archetype::ISound* LookupClientSoundArch(IDString const* id)
+Archetype::ISound* LookupClientSoundArch(const IDString* id)
 {
     if (!id->IsEmpty())
     {
-        std::map<unsigned, CClientSoundArch>::iterator const found = s_SoundArchs.find(id->ID);
+        const std::map<unsigned, CClientSoundArch>::iterator found = s_SoundArchs.find(id->ID);
         if (found != s_SoundArchs.end())
             return &found->second;
     }
@@ -1911,7 +1911,7 @@ unsigned char ReleaseClientSoundArch(Archetype::ISound* arch)
 }
 
 // Retail: 0x00427a10
-bool PreloadClientSoundArch(IDString const* id)
+bool PreloadClientSoundArch(const IDString* id)
 {
     if (id->IsEmpty())
         return false;
@@ -1922,7 +1922,7 @@ bool PreloadClientSoundArch(IDString const* id)
 }
 
 // Retail: 0x00427a40
-void UnloadClientSoundArch(IDString const* id)
+void UnloadClientSoundArch(const IDString* id)
 {
     if (id->IsEmpty())
         return;
@@ -1956,13 +1956,13 @@ Archetype::ISound* GetClientEquipSoundEmitterArch(ISoundSource* emitter)
 
 // A streamed sound has no position.
 // Retail: 0x00428680
-bool PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey,
+bool PlayClientSoundArch(Archetype::ISound* arch, const SoundPlayKey* playKey,
                          ISoundSource** outHandle, bool altStart)
 {
     if (arch == nullptr)
         return false;
 
-    unsigned const flags = playKey != nullptr ? playKey->Flags : 0;
+    const unsigned flags = playKey != nullptr ? playKey->Flags : 0;
     CSoundSource* source = nullptr;
     if (arch->IsStreamer() || (flags & SOUND_KEY_STREAMER) != 0)
         source = new CStreamedSource();
@@ -1981,8 +1981,8 @@ bool PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey,
     }
     source->StorePitch(arch->GetRandomPitch());
 
-    int const offset = playKey != nullptr ? (int)playKey->Offset : 0;
-    bool const ok = altStart ? source->AltStart(arch) : source->Start(arch, offset);
+    const int offset = playKey != nullptr ? (int)playKey->Offset : 0;
+    const bool ok = altStart ? source->AltStart(arch) : source->Start(arch, offset);
 
     // The list of playing sources holds its own reference.
     if (ok && outHandle != nullptr)
@@ -2000,7 +2000,7 @@ bool RestartClientStreamedSound(ISoundSource* handle, Archetype::ISound* arch, i
 }
 
 // Retail: 0x004285f0
-bool PlayClientSoundArchIfIdle(Archetype::ISound* arch, SoundPlayKey const* playKey,
+bool PlayClientSoundArchIfIdle(Archetype::ISound* arch, const SoundPlayKey* playKey,
                                ISoundSource** outHandle)
 {
     if (CountClientSoundArchSources(arch) != 0)
@@ -2009,7 +2009,7 @@ bool PlayClientSoundArchIfIdle(Archetype::ISound* arch, SoundPlayKey const* play
 }
 
 // Retail: 0x00428640
-void PlayOrRewindClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey, ISoundSource** outHandle)
+void PlayOrRewindClientSoundArch(Archetype::ISound* arch, const SoundPlayKey* playKey, ISoundSource** outHandle)
 {
     for (CSoundSource* const source : s_PlayingSources)
     {
@@ -2048,16 +2048,16 @@ namespace
 } // namespace
 
 // Retail: 0x004285c0
-void StopClientSoundArch(Archetype::ISound const* arch)
+void StopClientSoundArch(const Archetype::ISound* arch)
 {
-    StopSourcesIf([arch](CSoundSource const* source) { return source->GetArch() == arch; });
+    StopSourcesIf([arch](const CSoundSource* source) { return source->GetArch() == arch; });
 }
 
 // Retail: 0x00428000
-int CountClientSoundArchSources(Archetype::ISound const* arch)
+int CountClientSoundArchSources(const Archetype::ISound* arch)
 {
     int count = 0;
-    for (CSoundSource const* const source : s_PlayingSources)
+    for (const CSoundSource* const source : s_PlayingSources)
     {
         if (source->GetArch() == arch)
             ++count;
@@ -2173,11 +2173,11 @@ void PopClientSoundDucking()
 }
 
 // Retail: 0x00428430
-void StopAllClientSoundsExceptArch(Archetype::ISound const* keepArch)
+void StopAllClientSoundsExceptArch(const Archetype::ISound* keepArch)
 {
     StopBackgroundSource(s_BackgroundMusic);
     StopBackgroundSource(s_BackgroundAmbient);
-    StopSourcesIf([keepArch](CSoundSource const* source) { return source->GetArch() != keepArch; });
+    StopSourcesIf([keepArch](const CSoundSource* source) { return source->GetArch() != keepArch; });
     if (DALib::g_Sound != nullptr)
         DALib::g_Sound->MixerTick(nullptr);
     s_DuckTargetDB = 0.f;
@@ -2221,7 +2221,7 @@ namespace
 
     // Without a camera the listener stays where it is. The velocity comes from
     // s_SoundListenerObject.
-    void UpdateMixerListener(ICamera const* camera)
+    void UpdateMixerListener(const ICamera* camera)
     {
         ISoundManager* const sound = DALib::g_Sound;
         if (camera != nullptr)
@@ -2291,7 +2291,7 @@ namespace
 } // namespace
 
 // Retail: 0x00428040
-void TickClientSoundMixer(ICamera const* camera, float deltaSeconds)
+void TickClientSoundMixer(const ICamera* camera, float deltaSeconds)
 {
     UpdateDuckingFade(deltaSeconds);
     UpdateMixerListener(camera);
@@ -2301,16 +2301,16 @@ void TickClientSoundMixer(ICamera const* camera, float deltaSeconds)
 }
 
 // Retail: 0x0042b5e0
-int CreateSoundArchWav(Archetype::ISound const* arch, IFileSystem* parentFs)
+int CreateSoundArchWav(const Archetype::ISound* arch, IFileSystem* parentFs)
 {
     if (DALib::g_Sound == nullptr || DALib::g_DataFileSystem == nullptr)
         return NO_SM_ARCH_ID;
 
-    char const* const relPath = arch->GetFileName();
+    const char* const relPath = arch->GetFileName();
 
     // The wav is opened as a file system of its own, which can lie inside the .utf of a voice
     // profile.
-    Microsoft::WRL::ComPtr<IDAComponent> const wav = OpenWavFileSystem(relPath, parentFs);
+    const Microsoft::WRL::ComPtr<IDAComponent> wav = OpenWavFileSystem(relPath, parentFs);
     int smID = NO_SM_ARCH_ID;
     if (wav == nullptr)
     {
@@ -2321,13 +2321,13 @@ int CreateSoundArchWav(Archetype::ISound const* arch, IFileSystem* parentFs)
     else
     {
         // The option USE_3D_SOUNDS.
-        bool const no3DSounds = GetPerfOptionSlot(PERF_SLOT_USE3D_SOUNDS) < 1.f;
-        bool const is2d = arch->Is2d();
+        const bool no3DSounds = GetPerfOptionSlot(PERF_SLOT_USE3D_SOUNDS) < 1.f;
+        const bool is2d = arch->Is2d();
         unsigned flags = (is2d || no3DSounds) ? (SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE | SOUND_ARCH_PAN)
                                               : (SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE | SOUND_ARCH3D);
-        bool const pitchBendOn = GetGameOption(GAME_OPT_AUDIO_GROUP) != 0 &&
+        const bool pitchBendOn = GetGameOption(GAME_OPT_AUDIO_GROUP) != 0 &&
                                   GetGameOption(GAME_OPT_PITCH_BEND_SOUNDS) != 0;
-        bool const bendable = arch->IsPitchBendable();
+        const bool bendable = arch->IsPitchBendable();
         if (bendable && pitchBendOn)
             flags |= SOUND_ARCH_FREQUENCY;
         smID = DALib::g_Sound->CreateArchetypeFromWav(wav.Get(), flags);
@@ -2454,9 +2454,9 @@ bool ClientSoundFadeDB(float fromDB, float toDB, float dt, float* remaining, flo
     }
 
     // Double, because the powers of the two ends can be nine orders of magnitude apart.
-    double const from = exp(fromDB * DB_TO_LN_POWER);
-    double const to = exp(toDB * DB_TO_LN_POWER);
-    double const power = from + (to - from) * (dt / (*remaining + dt));
+    const double from = exp(fromDB * DB_TO_LN_POWER);
+    const double to = exp(toDB * DB_TO_LN_POWER);
+    const double power = from + (to - from) * (dt / (*remaining + dt));
     *outDB = power > SILENCE_POWER_RATIO ? (float)(10.0 * log10(power)) : SILENCE_DB;
     return true;
 }

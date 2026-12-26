@@ -37,7 +37,7 @@ constexpr uintptr_t STREAM_HANDLE_NOT_FOUND = 0xFFFFFFFF;
 struct IStreamer2 : IDAComponent
 {
     // Uses the given device or opens one, and starts the thread that fills the buffers.
-    virtual int DACOM_API InitializeDevice(StreamerInitDesc const* desc) = 0; // not 0 on success
+    virtual int DACOM_API InitializeDevice(const StreamerInitDesc* desc) = 0; // not 0 on success
     // Returns STREAM_HANDLE_NOT_FOUND when path does not exist in fileSystem, null after other
     // errors.
     virtual void* DACOM_API CreateStream(const char* path, IDAComponent* fileSystem,

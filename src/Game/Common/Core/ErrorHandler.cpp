@@ -40,7 +40,7 @@ namespace
         int Flags;
         char Text[0x400];
 
-        bool Matches(int flags, char const* line) const
+        bool Matches(int flags, const char* line) const
         {
             return Flags == flags && strcmp(Text, line) == 0;
         }
@@ -60,7 +60,7 @@ namespace
         bool Window;      // "$Window"
         ::File LogFile;
 
-        void Configure(char const* name, int id, int limit, bool flagText, bool flagWindow);
+        void Configure(const char* name, int id, int limit, bool flagText, bool flagWindow);
 
         bool CollapseRepeats;
         LogMessage Recent[2] = {};
@@ -68,17 +68,17 @@ namespace
         unsigned RepeatLength = 0;  // 1 for one message, 2 for a pair
         unsigned Skipped = 0;
 
-        void Write(char const* line, int flags = 0);
-        bool IsRepeat(int flags, char const* line);
+        void Write(const char* line, int flags = 0);
+        bool IsRepeat(int flags, const char* line);
         void FlushRepeats();
-        void WriteLine(char const* line);
+        void WriteLine(const char* line);
 
         ~LogEntry();
     };
 
     // A name with '$' is one of the virtual outputs, any other a file.
     // Retail: 0x0630b0f0
-    void LogEntry::Configure(char const* name, int id, int limit, bool flagText,
+    void LogEntry::Configure(const char* name, int id, int limit, bool flagText,
                              bool flagWindow)
     {
         LogID = id;
@@ -120,7 +120,7 @@ namespace
     }
 
     // Finds one repeated message, or two messages that take turns.
-    bool LogEntry::IsRepeat(int flags, char const* line)
+    bool LogEntry::IsRepeat(int flags, const char* line)
     {
         if (RepeatLength != 2 && Recent[Last].Matches(flags, line))
             RepeatLength = 1;
@@ -140,7 +140,7 @@ namespace
     {
         if (Skipped != 0)
         {
-            unsigned const copies = Skipped / RepeatLength;
+            const unsigned copies = Skipped / RepeatLength;
             if (copies != 0)
             {
                 char summary[96];
@@ -159,7 +159,7 @@ namespace
         Recent[0].Text[0] = Recent[1].Text[0] = '\0';
     }
 
-    void LogEntry::Write(char const* line, int flags)
+    void LogEntry::Write(const char* line, int flags)
     {
         if (!LogFile.IsOpen())
             return;
@@ -173,7 +173,7 @@ namespace
         // channel.
         FILE* file = LogFile.GetHandle();
         _lock_file(file);
-        bool const eligible = (flags & FDUMP_SEVERITY_MASK) >= SEVERITY_LEVEL_WARNING &&
+        const bool eligible = (flags & FDUMP_SEVERITY_MASK) >= SEVERITY_LEVEL_WARNING &&
                               line[0] != '\0';
         if (!eligible || !IsRepeat(flags, line))
         {
@@ -190,11 +190,11 @@ namespace
         _unlock_file(file);
     }
 
-    void LogEntry::WriteLine(char const* line)
+    void LogEntry::WriteLine(const char* line)
     {
         FILE* file = LogFile.GetHandle();
-        size_t const length = strlen(line);
-        bool const addNewline = length != 0 && line[length - 1] != '\n';
+        const size_t length = strlen(line);
+        const bool addNewline = length != 0 && line[length - 1] != '\n';
         if (Timestamps && length != 0)
         {
             SYSTEMTIME now;
@@ -212,13 +212,13 @@ namespace
 
     LogEntry* s_ErrorLogListHead = nullptr;
     LogEntry* s_ErrorLogListTail = nullptr;
-    void(__cdecl* s_PreviousFdump)(int, char const*, ...) = nullptr;
+    void(__cdecl* s_PreviousFdump)(int, const char*, ...) = nullptr;
 } // namespace
 
 namespace ErrorHandler
 {
     // Retail: 0x0630b320
-    void* __cdecl NewLog(char const* name, int logID, int severityLimit, bool text, bool window,
+    void* __cdecl NewLog(const char* name, int logID, int severityLimit, bool text, bool window,
                          bool timestamps, bool collapseRepeats)
     {
         LogEntry* e = new LogEntry;
@@ -293,7 +293,7 @@ namespace ErrorHandler
     }
 
     // Retail: 0x0630b540
-    void __cdecl LogComment(int logID, char const* format, ...)
+    void __cdecl LogComment(int logID, const char* format, ...)
     {
         char buffer[0x400];
         buffer[0] = '\0';
@@ -339,12 +339,12 @@ namespace ErrorHandler
     namespace
     {
         // Retail: 0x0630abd0
-        void __cdecl FdumpHook(int flags, char const* format, ...)
+        void __cdecl FdumpHook(int flags, const char* format, ...)
         {
             // The low four bits with their sign.
-            int const severity = (int)((unsigned)flags << (32 - FDUMP_SEVERITY_BITS)) >>
+            const int severity = (int)((unsigned)flags << (32 - FDUMP_SEVERITY_BITS)) >>
                                  (32 - FDUMP_SEVERITY_BITS);
-            unsigned const severityBits = (unsigned)severity;
+            const unsigned severityBits = (unsigned)severity;
 
             for (LogEntry* e = s_ErrorLogListHead; e != nullptr; e = e->Next)
             {
@@ -358,7 +358,7 @@ namespace ErrorHandler
                 char line[0x400];
                 va_list args;
                 va_start(args, format);
-                int const length = _vsnprintf(line, sizeof(line), format, args);
+                const int length = _vsnprintf(line, sizeof(line), format, args);
                 va_end(args);
                 line[sizeof(line) - 1] = '\0';
                 TrimLogSourcePath(line);
@@ -367,12 +367,12 @@ namespace ErrorHandler
                     _strupr(line);
 
                 // Two cut messages can be equal in the part that is kept.
-                bool const complete = length >= 0 && (size_t)length < sizeof(line);
+                const bool complete = length >= 0 && (size_t)length < sizeof(line);
                 e->Write(line, complete ? flags : 0);
             }
         }
 
-        void ReadErrorLogs(char const* iniPath)
+        void ReadErrorLogs(const char* iniPath)
         {
             INIReader reader;
             if (!reader.Open(iniPath, false) || !reader.ReadHeader())
@@ -390,7 +390,7 @@ namespace ErrorHandler
                     // The next GetValue call overwrites the text.
                     char name[0x80];
                     name[0] = '\0';
-                    char const* nameSource = reader.GetValueString(0);
+                    const char* nameSource = reader.GetValueString(0);
                     if (nameSource != nullptr)
                     {
                         size_t nameLen = strlen(nameSource);
@@ -412,8 +412,8 @@ namespace ErrorHandler
     } // namespace
 
     // Retail: 0x0630ad30
-    void __cdecl Activate(char const* iniPath,
-                           int (__cdecl* assertHandler)(char const*, char const*, bool))
+    void __cdecl Activate(const char* iniPath,
+                           int (__cdecl* assertHandler)(const char*, const char*, bool))
     {
         (void)assertHandler;
         s_PreviousFdump = g_Fdump;
@@ -424,8 +424,8 @@ namespace ErrorHandler
     }
 
     // Retail: 0x0630b680
-    void __cdecl LogLastError(char const* source, int line, SeverityLevel severity,
-                                 char const* format, unsigned long errorCode)
+    void __cdecl LogLastError(const char* source, int line, SeverityLevel severity,
+                                 const char* format, unsigned long errorCode)
     {
         char* msgBuf = nullptr;
         FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM |

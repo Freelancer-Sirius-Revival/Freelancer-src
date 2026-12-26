@@ -330,7 +330,7 @@ bool DACOM_API CFVMeshPart::Draw(ICamera* camera, InstanceIndex inst, unsigned l
             Transform product;
             if (xform != nullptr)
             {
-                Transform const local = MultiplyTransforms(*xform, *world);
+                const Transform local = MultiplyTransforms(*xform, *world);
                 product = MultiplyTransforms(*view, local);
             }
             else
@@ -496,7 +496,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(MeshChannel /*channel*/, Mesh
         return -1;
 
     const VmeshRef* ref = m_Owner->Ref();
-    VmeshDataHeader const* header = m_Owner->GetHeader();
+    const VmeshDataHeader* header = m_Owner->GetHeader();
     const unsigned int selected = m_Owner->SelectedGroupIndex();
     if (selected >= header->FaceGroups || ref->IndexStart + ref->IndexCount > header->Indices)
         return -1;

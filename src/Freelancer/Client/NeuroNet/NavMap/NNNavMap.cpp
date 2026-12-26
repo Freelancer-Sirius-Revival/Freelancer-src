@@ -315,38 +315,38 @@ namespace
     DecompExtended::Registration s_NavMapKeysRegistration(NAV_MAP_KEYS, UpdateNavMapDerivedValues);
 
     // Where the two side panels are while closed.
-    float const NAV_MAP_INFO_PANEL_X = -0.434f;
-    float const NAV_MAP_OBJECTIVE_PANEL_X = 0.421f;
+    const float NAV_MAP_INFO_PANEL_X = -0.434f;
+    const float NAV_MAP_OBJECTIVE_PANEL_X = 0.421f;
 
     // The centre and half extents of the teleport button in the lower right corner of the map.
-    float const NAV_MAP_TELEPORT_BUTTON_X = 0.225f;
-    float const NAV_MAP_TELEPORT_BUTTON_Y = -0.267f;
-    float const NAV_MAP_TELEPORT_BUTTON_HALF_WIDTH = 0.04f;
-    float const NAV_MAP_TELEPORT_BUTTON_HALF_HEIGHT = 0.016f;
+    const float NAV_MAP_TELEPORT_BUTTON_X = 0.225f;
+    const float NAV_MAP_TELEPORT_BUTTON_Y = -0.267f;
+    const float NAV_MAP_TELEPORT_BUTTON_HALF_WIDTH = 0.04f;
+    const float NAV_MAP_TELEPORT_BUTTON_HALF_HEIGHT = 0.016f;
 
-    char const NAV_MAP_SPACE_OBJECTS_DIR[] =
+    const char NAV_MAP_SPACE_OBJECTS_DIR[] =
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\";
-    char const NAV_MAP_SPACE_OBJECTS_MAT[] =
+    const char NAV_MAP_SPACE_OBJECTS_MAT[] =
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\spaceobjects.mat";
 
-    char const* const NAV_MAP_TERRAIN_SHAPE_NAMES[CNNNavMap::TERRAIN_SHAPES] = {
+    const char* const NAV_MAP_TERRAIN_SHAPE_NAMES[CNNNavMap::TERRAIN_SHAPES] = {
         "asteroidtest",         "nav_terrain_debris", "dustcloud",
         "nav_terrain_mines",    "nav_terrain_badlands", "nav_terrain_ice",
         "nav_terrain_lava",     "nav_terrain_nomadast", "nav_terrain_ice"};
 
-    CNNButtonControl* CreateFilterButton(CNNNavMap* map, char const* name, char const* mesh,
-                                         Vector const& position, unsigned toolTipIDs)
+    CNNButtonControl* CreateFilterButton(CNNNavMap* map, const char* name, const char* mesh,
+                                         const Vector& position, unsigned toolTipIDs)
     {
-        Vector const half = {0.018f, 0.018f, 0.0f};
+        const Vector half = {0.018f, 0.018f, 0.0f};
         return map->CreateButtonControl(BUTTON_FLAGS_NONE, name, mesh, nullptr, "ui_filter_select",
                                         nullptr, &position, nullptr, &half, toolTipIDs, NO_TOOL_TIP,
                                         NO_COMMAND);
     }
 
-    CNNButtonControl* CreateToolButton(CNNNavMap* map, char const* name, char const* mesh,
-                                       Vector const& position, unsigned toolTipIDs)
+    CNNButtonControl* CreateToolButton(CNNNavMap* map, const char* name, const char* mesh,
+                                       const Vector& position, unsigned toolTipIDs)
     {
-        Vector const half = {0.02f, 0.02f, 0.0f};
+        const Vector half = {0.02f, 0.02f, 0.0f};
         CNNButtonControl* const button = map->CreateButtonControl(
             BUTTON_FLAGS_NONE, name, mesh, nullptr, "ui_select_item", nullptr, &position, nullptr,
             &half, toolTipIDs, NO_TOOL_TIP, NO_COMMAND);
@@ -355,53 +355,53 @@ namespace
     }
 
     // A button of the row above the map.
-    CNNButtonControl* CreateFrameButton(CNNNavMap* map, char const* name, char const* mesh, float x,
+    CNNButtonControl* CreateFrameButton(CNNNavMap* map, const char* name, const char* mesh, float x,
                                         int toolTipIDs)
     {
-        Vector const position = {x, 0.295f, 0.0f};
-        Vector const half = {0.018f, 0.018f, 0.0f};
+        const Vector position = {x, 0.295f, 0.0f};
+        const Vector half = {0.018f, 0.018f, 0.0f};
         return map->CreateButtonControl(BUTTON_FLAGS_NONE, name, mesh, nullptr, "ui_select_item",
                                         nullptr, &position, nullptr, &half, toolTipIDs, NO_TOOL_TIP,
                                         NO_COMMAND);
     }
 
     // A box that is clicked; its caption is a text of its own.
-    CWireButtonControl* CreateBoxButton(CNNNavMap* map, char const* name, Vector const& position,
+    CWireButtonControl* CreateBoxButton(CNNNavMap* map, const char* name, const Vector& position,
                                         float halfWidth, int toolTipIDs)
     {
-        Vector const halfExtents = {halfWidth, 0.026f, 0.0f};
+        const Vector halfExtents = {halfWidth, 0.026f, 0.0f};
         return map->CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item", &position,
                                             &halfExtents, toolTipIDs, NO_COMMAND,
                                             WIRE_EDGE_DEFAULT);
     }
 
     // position is the upper left corner.
-    CNNTextControl* CreateLine(CNNNavMap* map, char const* name, char const* style,
-                               Vector const& position, float width, unsigned ids,
+    CNNTextControl* CreateLine(CNNNavMap* map, const char* name, const char* style,
+                               const Vector& position, float width, unsigned ids,
                                int justification)
     {
         return map->CreateTextControl(name, style, &position, nullptr, width, 0.03f, ids,
                                       justification, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
 
-    CWireStaticControl* CreateObjectiveBox(CNNNavMap* map, char const* name, float y)
+    CWireStaticControl* CreateObjectiveBox(CNNNavMap* map, const char* name, float y)
     {
-        Vector const halfExtents = {0.146f, 0.068f, 0.0f};
-        Vector const position = {NAV_MAP_OBJECTIVE_PANEL_X - 0.547f, y, 0.0f};
+        const Vector halfExtents = {0.146f, 0.068f, 0.0f};
+        const Vector position = {NAV_MAP_OBJECTIVE_PANEL_X - 0.547f, y, 0.0f};
         return map->CreateWireStaticControl(WIRE_FLAGS_NONE, name, &position, &halfExtents,
                                             NO_TOOL_TIP, WIRE_EDGE_DEFAULT);
     }
 
-    CNNTextControl* CreateObjectiveText(CNNNavMap* map, char const* name, float y)
+    CNNTextControl* CreateObjectiveText(CNNNavMap* map, const char* name, float y)
     {
-        Vector const position = {NAV_MAP_OBJECTIVE_PANEL_X - 0.686f, y, 0.0f};
+        const Vector position = {NAV_MAP_OBJECTIVE_PANEL_X - 0.686f, y, 0.0f};
         CNNTextControl* const text =
             CreateLine(map, name, "NewsMission", position, 0.285f, NO_TEXT, FONT_ALIGN_START);
         text->GetFontString()->EnableMultiLine();
         return text;
     }
 
-    CNNTextControl* CreateFactionLabel(CNNNavMap* map, char const* name, Vector const& position,
+    CNNTextControl* CreateFactionLabel(CNNNavMap* map, const char* name, const Vector& position,
                                        unsigned ids)
     {
         CNNTextControl* const label =
@@ -576,7 +576,7 @@ CNNNavMap::~CNNNavMap()
 
 // The open side panels belong to the map.
 // Retail: 0x00492270
-bool CNNNavMap::HitTest(Vector const* ray)
+bool CNNNavMap::HitTest(const Vector* ray)
 {
     if (CWinControl::HitTest(ray))
         return true;
@@ -588,7 +588,7 @@ bool CNNNavMap::HitTest(Vector const* ray)
     if (m_MeshHolder.HasInstance())
         xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
 
-    Vector const halfExtents = {0.19f, 0.28f, 0.0f};
+    const Vector halfExtents = {0.19f, 0.28f, 0.0f};
     Transform box = xform;
     box.translation.x = xform.translation.x + 0.54f;
     if (Win3DRayHitsAABBHalfExtents(&halfExtents, &box, ray))
@@ -600,7 +600,7 @@ bool CNNNavMap::HitTest(Vector const* ray)
 }
 
 // Retail: 0x004948a0
-void CNNNavMap::SetPosition(Vector const* newPosition)
+void CNNNavMap::SetPosition(const Vector* newPosition)
 {
     CWinControl::SetPosition(newPosition);
     m_MapLabelOrigin.x = newPosition->x + 0.2f;
@@ -663,13 +663,13 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
 
 void CNNNavMap::CreateSideWindows()
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    Vector const rightPosition = {0.19f, -0.23f, -0.22f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
+    const Vector rightPosition = {0.19f, -0.23f, -0.22f};
     m_RightWindow = CreateStaticControl(
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "NavMapRightWindow",
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_navmap_right.cmp", &rightPosition, nullptr,
         &zero, &zero);
-    Vector const leftPosition = {1.045f, -0.23f, -0.22f};
+    const Vector leftPosition = {1.045f, -0.23f, -0.22f};
     m_LeftWindow = CreateStaticControl(
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "NavMapLeftWindow",
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_navmap_left.cmp", &leftPosition, nullptr,
@@ -700,13 +700,13 @@ void CNNNavMap::CreateBriefingControls()
 {
     m_CloseButton->HideAndDeactivate();
 
-    Vector const titlePosition = {-0.76f, 0.47f, 0.0f};
+    const Vector titlePosition = {-0.76f, 0.47f, 0.0f};
     m_MissionBriefingText = CreateTextControl(
         "MissionBriefingText", "MissionObjective", &titlePosition, nullptr, 1.48f, 0.06f,
         IDS_MISSION_BRIEFING, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
-    Vector const buttonPosition = {-0.004f, -0.443f, 0.0f};
-    Vector const buttonHalfExtents = {0.153f, 0.036f, 0.0f};
+    const Vector buttonPosition = {-0.004f, -0.443f, 0.0f};
+    const Vector buttonHalfExtents = {0.153f, 0.036f, 0.0f};
     m_ContinueButton = CreateWireButtonControl(
         WIRE_FLAGS_NONE, "NavMapContinueButton", "ui_select_item", &buttonPosition,
         &buttonHalfExtents, IDS_TIP_CONTINUE_WITH_YOUR_MISSION, NO_COMMAND, WIRE_EDGE_DEFAULT);
@@ -719,12 +719,12 @@ void CNNNavMap::CreateBriefingControls()
 // The name of the system, the two messages above it and the teleport button.
 void CNNNavMap::CreateMapTexts()
 {
-    Vector const namePosition = {g_NavMapSettings.SystemNameX, g_NavMapSettings.SystemNameY, 0.0f};
+    const Vector namePosition = {g_NavMapSettings.SystemNameX, g_NavMapSettings.SystemNameY, 0.0f};
     m_SystemNameText = CreateTextControl("NavMapSystemName", "SubHeader", &namePosition, nullptr,
                                          0.549f, 0.06f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                          TEXT_ANCHOR_TOP_LEFT);
 
-    Vector const messagePosition = {-0.314f, -0.222f, 0.0f};
+    const Vector messagePosition = {-0.314f, -0.222f, 0.0f};
     m_DebugText = CreateTextControl("NavMapDebugText", "Normal", &messagePosition, nullptr, 0.64f,
                                     0.06f, IDS_TELEPORT_TO, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                     TEXT_ANCHOR_TOP_LEFT);
@@ -740,14 +740,14 @@ void CNNNavMap::CreateMapTexts()
 
 void CNNNavMap::CreateTeleportButton()
 {
-    Vector const position = {NAV_MAP_TELEPORT_BUTTON_X, NAV_MAP_TELEPORT_BUTTON_Y, 0.0f};
-    Vector const halfExtents = {NAV_MAP_TELEPORT_BUTTON_HALF_WIDTH,
+    const Vector position = {NAV_MAP_TELEPORT_BUTTON_X, NAV_MAP_TELEPORT_BUTTON_Y, 0.0f};
+    const Vector halfExtents = {NAV_MAP_TELEPORT_BUTTON_HALF_WIDTH,
                                 NAV_MAP_TELEPORT_BUTTON_HALF_HEIGHT, 0.0f};
     m_TeleportButton = CreateWireButtonControl(
         WIRE_FLAGS_NONE, "NavMapTeleportButton", "ui_select_item", &position, &halfExtents,
         NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
-    Vector const textPosition = {position.x - halfExtents.x, position.y + 0.015f, 0.0f};
+    const Vector textPosition = {position.x - halfExtents.x, position.y + 0.015f, 0.0f};
     m_TeleportText = CreateLine(this, "NavMapTeleportText", "HudSmall", textPosition,
                                 2.0f * halfExtents.x, NO_TEXT, FONT_ALIGN_CENTER);
     m_TeleportText->SetText(DecompStrings::Get(DecompStrings::NAV_MAP_TELEPORT));
@@ -811,8 +811,8 @@ void CNNNavMap::CreateFilterButtons()
 
 void CNNNavMap::CreateObjectTools()
 {
-    Vector const zoomPosition = {0.25f, 0.298f, 0.0f};
-    Vector const waypointPosition = {-0.68f, 0.228f, 0.0f};
+    const Vector zoomPosition = {0.25f, 0.298f, 0.0f};
+    const Vector waypointPosition = {-0.68f, 0.228f, 0.0f};
     m_InZoomButton = CreateToolButton(this, "NavMapInZoom",
                                       "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_zoomin.cmp",
                                       zoomPosition, IDS_TIP_ZOOM_IN);
@@ -847,12 +847,12 @@ void CNNNavMap::CreateObjectTools()
 // The title and text of the mission and the info card.
 void CNNNavMap::CreateInfoPanel()
 {
-    Vector const textOffset = {NAV_MAP_INFO_PANEL_X + 0.93f, -0.06f, 0.0f};
+    const Vector textOffset = {NAV_MAP_INFO_PANEL_X + 0.93f, -0.06f, 0.0f};
     m_InfoText = CreateRichTextWin("NavMapInfoText", 0.27f, 0.33f, &textOffset,
                                    RICH_TEXT_AUTO_SCROLLBAR);
     m_InfoText->Flags &= ~WIN3D_VISIBLE;
 
-    Vector const cardOffset = {0.4f, -0.02f, 0.0f};
+    const Vector cardOffset = {0.4f, -0.02f, 0.0f};
     m_InfoCard = CreateRichTextWin("NavMapInfoCard", 0.43f, 0.41f, &cardOffset,
                                    RICH_TEXT_AUTO_SCROLLBAR);
     m_InfoCard->Flags &= ~WIN3D_VISIBLE;
@@ -899,7 +899,7 @@ void CNNNavMap::CreateMissionButtons()
 // The mesh behind the open object tools.
 void CNNNavMap::CreateOptionBridge()
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
     m_OptionBridge = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
                                          "NavMapOptionBridge",
                                          "Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_selector.3db",
@@ -913,7 +913,7 @@ void CNNNavMap::CreateObjectiveRows()
     m_MissionObjective[1] = CreateObjectiveBox(this, "NavMapMissionObjective2", 0.046f);
     m_MissionObjective[2] = CreateObjectiveBox(this, "NavMapMissionObjective3", -0.089f);
     {
-        Vector const position = {NAV_MAP_OBJECTIVE_PANEL_X + 0.3261f, -0.058f, 0.0f};
+        const Vector position = {NAV_MAP_OBJECTIVE_PANEL_X + 0.3261f, -0.058f, 0.0f};
         m_ObjectiveScroll = CreateUIScroll("NavMapMissionObjectiveScroll", &position, 0.019f,
                                            0.285f, 0, 5, OBJECTIVE_ROWS, WIN_VERTICAL);
     }
@@ -936,12 +936,12 @@ void CNNNavMap::CreateFactionLabels()
 
 void CNNNavMap::CreateGridLabels()
 {
-    NavMapSettings const& settings = g_NavMapSettings;
+    const NavMapSettings& settings = g_NavMapSettings;
     char name[0x40];
     for (int index = 0; index < GRID_LABELS; ++index)
     {
         sprintf(name, "NavMapGridLetter%c", 'A' + index);
-        Vector const position = {(float)index * settings.GridSpacing + settings.GridLetterStartX,
+        const Vector position = {(float)index * settings.GridSpacing + settings.GridLetterStartX,
                                  settings.GridLetterY, 0.0f};
         m_GridLetters[index] = CreateLine(this, name, "Normal", position, 0.08f,
                                           (unsigned)(IDS_SECTOR_COLUMN_A + index),
@@ -950,7 +950,7 @@ void CNNNavMap::CreateGridLabels()
     for (int index = 0; index < GRID_LABELS; ++index)
     {
         sprintf(name, "NavMapGridNumber%d", index + 1);
-        Vector const position = {
+        const Vector position = {
             settings.GridNumberX,
             settings.GridNumberStartY - (float)index * settings.GridSpacing, 0.0f};
         m_GridNumbers[index] = CreateLine(this, name, "Normal", position, 0.032f,
@@ -962,11 +962,11 @@ void CNNNavMap::CreateLegendLabels()
 {
     struct LegendLabel
     {
-        char const* Name;
+        const char* Name;
         float y;
         unsigned IDs;
     };
-    static LegendLabel const LABELS[LEGEND_LABELS] = {
+    static const LegendLabel LABELS[LEGEND_LABELS] = {
         {"NavMapHostileLabel", 0.194f, IDS_HOSTILE_SPACE},
         {"NavMapFriendlyLabel", 0.09f, IDS_FRIENDLY_SPACE},
         {"NavMapNeutralLabel", 0.14f, IDS_NEUTRAL_SPACE},
@@ -974,7 +974,7 @@ void CNNNavMap::CreateLegendLabels()
         {"NavMapMissionWaypointsLabel", -0.198f, IDS_PLAYER_OR_MISSION_WAYPOINT}};
     for (int index = 0; index < LEGEND_LABELS; ++index)
     {
-        LegendLabel const& label = LABELS[index];
+        const LegendLabel& label = LABELS[index];
         m_LegendLabels[index] = CreateLine(this, label.Name, "Normal", {-0.159f, label.y, 0.0f},
                                            0.53f, label.IDs, FONT_ALIGN_START);
         m_LegendLabels[index]->Hide();
@@ -999,7 +999,7 @@ void CNNNavMap::CreateBaseList()
     char name[0x40];
     for (int index = 0; index < BASE_LIST_ROWS; ++index)
     {
-        float const y = 0.171f - (float)index * 0.03f;
+        const float y = 0.171f - (float)index * 0.03f;
         sprintf(name, "NavMapBaseText%d", index);
         m_BaseTexts[index] = CreateLine(this, name, "ItemName", {-0.259f, y, 0.0f}, 0.39f, NO_TEXT,
                                         FONT_ALIGN_START);
@@ -1008,7 +1008,7 @@ void CNNNavMap::CreateBaseList()
                                               NO_TEXT, FONT_ALIGN_START);
     }
 
-    Vector const scrollPosition = {0.829f, -0.058f, 0.0f};
+    const Vector scrollPosition = {0.829f, -0.058f, 0.0f};
     m_BaseListScroll = CreateUIScroll("NavMapBaseListScroll", &scrollPosition, 0.019f, 0.406f, 0, 5,
                                       3, WIN_VERTICAL);
     m_BaseTitleText = CreateLine(this, "NavMapBaseTitleText", "SubHeader", {-0.261f, 0.219f, 0.0f},
@@ -1034,7 +1034,7 @@ bool CNNNavMap::ProcessMessage(unsigned msg, unsigned, unsigned)
         if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
         {
             m_UniverseButton->Show();
-            bool const showFilters =
+            const bool showFilters =
                 m_CurrentSystem != nullptr && !IsSkippedSystem(m_CurrentSystem);
             if (showFilters)
             {
@@ -1047,7 +1047,7 @@ bool CNNNavMap::ProcessMessage(unsigned msg, unsigned, unsigned)
                 m_BaseListFilter->Show();
                 m_MineableFilter->Show();
 
-                bool const hasZones = !m_MissionZoneIDs.empty();
+                const bool hasZones = !m_MissionZoneIDs.empty();
                 m_MissionFilter->SetVisible(hasZones);
                 if (!hasZones && g_NavMapChoices.FilterMode == NAV_MAP_FILTER_MISSION)
                     SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
@@ -1159,7 +1159,7 @@ void CNNNavMap::InitialShow()
 
     if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
     {
-        NavMapRequest const request = s_Request;
+        const NavMapRequest request = s_Request;
         s_Request = NavMapRequest();
         m_CurrentSystem = Universe::GetSystem(request.SystemID != 0 ? request.SystemID
                                                                     : GetPlayerStarSystemID());
@@ -1196,34 +1196,34 @@ void CNNNavMap::InitialShow()
 // Retail: 0x004915b0
 void CNNNavMap::BuildUniverseItems()
 {
-    NavMapSettings const& settings = g_NavMapSettings;
+    const NavMapSettings& settings = g_NavMapSettings;
     m_SystemScale = settings.UniverseScale;
     m_MapExtentX = settings.UniverseExtent;
     m_MapExtentZ = settings.UniverseExtent;
 
-    for (Universe::ISystem const* system = Universe::GetFirstSystem(); system != nullptr;
+    for (const Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
          system = Universe::GetNextSystem())
     {
-        int const random = rand() * settings.StarSizeRange / (RAND_MAX + 1) + settings.StarSizeMin;
-        float const randomRadius = (float)random;
+        const int random = rand() * settings.StarSizeRange / (RAND_MAX + 1) + settings.StarSizeMin;
+        const float randomRadius = (float)random;
 
-        Vector const* const pos = system->GetPos();
-        float const scaledY = pos->y * settings.UniversePosScale;
-        float const x =
+        const Vector* const pos = system->GetPos();
+        const float scaledY = pos->y * settings.UniversePosScale;
+        const float x =
             pos->x * settings.UniversePosScale * settings.UniverseSpan - settings.UniverseOffset;
-        float const z =
+        const float z =
             scaledY * settings.UniverseSpan - settings.UniverseOffset + settings.UniverseLift;
 
-        unsigned const id = system->GetID();
-        unsigned char const visit = system->GetVisit();
-        int const idsInfo = system->GetIDsInfo();
-        int const stridName = system->GetStridName();
+        const unsigned id = system->GetID();
+        const unsigned char visit = system->GetVisit();
+        const int idsInfo = system->GetIDsInfo();
+        const int stridName = system->GetStridName();
         NavMapItem* const item = AddItem(NAV_MAP_ITEM_SOLAR, OBJ_SUN, x, 0.0f, z, randomRadius, "NAV_star", stridName,
                                           idsInfo, 0, id, visit);
 
         item->System = system;
         // rand() is called in every case, so that the other random values stay the same.
-        int const randomTint = rand() * NAV_MAP_STAR_TINTS / (RAND_MAX + 1);
+        const int randomTint = rand() * NAV_MAP_STAR_TINTS / (RAND_MAX + 1);
         item->Variant = s_UniverseStarTint == NAV_MAP_STAR_TINT_RANDOM ? randomTint
                                                                        : s_UniverseStarTint;
         int twinkle = rand() * NAV_MAP_STAR_PHASE_SPREAD / (RAND_MAX + 1) + NAV_MAP_STAR_PHASE_MIN;
@@ -1257,7 +1257,7 @@ void CNNNavMap::RefreshItemVisit(NavMapItem* item)
 
 // Retail: 0x00491f90
 NavMapItem* CNNNavMap::AddItem(NavMapItemKind kind, int type, float x, float y, float z, float size,
-                                     char const* meshName, int stridName, int idsInfo,
+                                     const char* meshName, int stridName, int idsInfo,
                                      float heading, unsigned id, unsigned char visit)
 {
     NavMapItem* const item = new NavMapItem();
@@ -1308,13 +1308,13 @@ void NavMapRequestFocus(unsigned id, bool zoneFlag)
 {
     if (zoneFlag)
     {
-        for (Universe::ISystem const* system = Universe::GetFirstSystem(); system != nullptr;
+        for (const Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
              system = Universe::GetNextSystem())
         {
-            std::list<Universe::SystemZone> const* const zones = system->GetZones();
-            for (Universe::SystemZone const& systemZone : *zones)
+            const std::list<Universe::SystemZone>* const zones = system->GetZones();
+            for (const Universe::SystemZone& systemZone : *zones)
             {
-                Universe::IZone const* const zone = systemZone.Zone;
+                const Universe::IZone* const zone = systemZone.Zone;
                 if (zone->GetID() != id)
                     continue;
                 s_Request = {system->GetID(), true, zone->GetPos()};
@@ -1324,7 +1324,7 @@ void NavMapRequestFocus(unsigned id, bool zoneFlag)
         return;
     }
 
-    for (Universe::ISystem const* system = Universe::GetFirstSystem(); system != nullptr;
+    for (const Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
          system = Universe::GetNextSystem())
     {
         if (system->GetID() == id)
@@ -1334,7 +1334,7 @@ void NavMapRequestFocus(unsigned id, bool zoneFlag)
         }
 
         Universe::SystemObject object;
-        unsigned const count = (unsigned)system->GetObjectCount();
+        const unsigned count = (unsigned)system->GetObjectCount();
         for (unsigned index = 0; index < count; ++index)
         {
             if (!system->GetSystemObject(index, &object))

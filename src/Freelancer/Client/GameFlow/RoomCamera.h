@@ -13,16 +13,16 @@ class CRoomCamera : public ICamera
 {
 public:
     // Identity orientation at the origin.
-    explicit CRoomCamera(ViewRect const& viewport);
+    explicit CRoomCamera(const ViewRect& viewport);
     virtual ~CRoomCamera();
 
-    Genresult DACOM_API QueryInterface(char const* iid, void** out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
     const Vector* DACOM_API GetPosition() const override;
     const Matrix* DACOM_API GetOrientation() const override;
-    int const* DACOM_API GetViewport() const override;
+    const int* DACOM_API GetViewport() const override;
     float DACOM_API GetHalfFovXDeg() const override;
     float DACOM_API GetFovYDeg() const override; // half of the vertical angle
     float DACOM_API GetZNear() const override;
@@ -40,14 +40,14 @@ public:
 
     bool DACOM_API ProjectVec(Vector* out3, const Vector* world) override;
     void GetVelocity(Vector* out3) override;
-    bool SetProperty(char const* key, char const* value) override;
+    bool SetProperty(const char* key, const char* value) override;
 
-    void SetPosition(Vector const* pos3);
-    void SetOrientation(Matrix const* orient9);
-    void SetTransform(Transform const* transform);
+    void SetPosition(const Vector* pos3);
+    void SetOrientation(const Matrix* orient9);
+    void SetTransform(const Transform* transform);
 
     // Null selects 0, 0, 639, 479.
-    void InitFromViewRect(int const* viewRect4);
+    void InitFromViewRect(const int* viewRect4);
     // aspect is width / height.
     void SetProjection(float halfFovXDeg, float aspect);
     // From m_TanHalfFovX.
@@ -57,8 +57,8 @@ public:
 
     int GetViewportEdge(int index) const { return m_Viewport[index]; }
 
-    static CRoomCamera* Create(Vector const& position, Matrix const& orientation,
-                               Rect const& viewport, float halfFovXDeg, float zNear,
+    static CRoomCamera* Create(const Vector& position, const Matrix& orientation,
+                               const Rect& viewport, float halfFovXDeg, float zNear,
                                float zFar);
     // Used by the camera entities of scripts.
     void SetHalfFovXValue(const float* halfFovXDeg);
@@ -105,13 +105,13 @@ CRoomCamera* RoomCameraCreate();
 // Ignores the reference count.
 void RoomCameraDestroy(CRoomCamera* camera);
 
-void RoomCameraSetPosition(CRoomCamera* camera, Vector const* pos3);
-void RoomCameraSetOrientation(CRoomCamera* camera, Matrix const* orient9);
-void RoomCameraSetTransform(CRoomCamera* camera, Transform const* transform);
+void RoomCameraSetPosition(CRoomCamera* camera, const Vector* pos3);
+void RoomCameraSetOrientation(CRoomCamera* camera, const Matrix* orient9);
+void RoomCameraSetTransform(CRoomCamera* camera, const Transform* transform);
 
 void RoomCameraSetHalfFovX(CRoomCamera* camera, float halfFovXDeg);
 void RoomCameraSetZNear(CRoomCamera* camera, float zNear);
 void RoomCameraSetZFar(CRoomCamera* camera, float zFar);
 
-RoomCameraView RoomCameraGetView(ICamera const* camera);
-void RoomCameraSetView(CRoomCamera* camera, RoomCameraView const& view);
+RoomCameraView RoomCameraGetView(const ICamera* camera);
+void RoomCameraSetView(CRoomCamera* camera, const RoomCameraView& view);

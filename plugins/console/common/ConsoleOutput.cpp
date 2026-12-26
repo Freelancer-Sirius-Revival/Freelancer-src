@@ -14,19 +14,19 @@
 // Variables local to this file.
 namespace
 {
-    DecompPluginHost const* s_Host = nullptr;
+    const DecompPluginHost* s_Host = nullptr;
     Console::PostDisplayListFn s_PostDisplayList = nullptr;
 } // namespace
 
 namespace Console
 {
-    void SetOutput(DecompPluginHost const* host, PostDisplayListFn post)
+    void SetOutput(const DecompPluginHost* host, PostDisplayListFn post)
     {
         s_Host = host;
         s_PostDisplayList = post;
     }
 
-    void Print(unsigned int colour, wchar_t const* text)
+    void Print(unsigned int colour, const wchar_t* text)
     {
         wchar_t tags[64];
         swprintf(tags, sizeof(tags) / sizeof(tags[0]),
@@ -34,7 +34,7 @@ namespace Console
         PrintTagged(tags, text);
     }
 
-    void Printf(unsigned int colour, wchar_t const* format, ...)
+    void Printf(unsigned int colour, const wchar_t* format, ...)
     {
         wchar_t text[0x400];
         va_list args;
@@ -44,15 +44,15 @@ namespace Console
         Print(colour, text);
     }
 
-    void PrintTagged(wchar_t const* tags, wchar_t const* text)
+    void PrintTagged(const wchar_t* tags, const wchar_t* text)
     {
         // The log gets every line, so a run without a screen shows the output.
         wchar_t logged[0x400];
         _snwprintf_s(logged, sizeof(logged) / sizeof(logged[0]), _TRUNCATE, L"> %s", text);
         Log(logged);
 
-        wchar_t const CLOSE[] = L"</TEXT><POP/></RDL>";
-        size_t const capacity = 0x800;
+        const wchar_t CLOSE[] = L"</TEXT><POP/></RDL>";
+        const size_t capacity = 0x800;
         wchar_t xml[capacity];
         swprintf(xml, capacity, L"<RDL><PUSH/>%s<TEXT>", tags);
         AppendXmlEscaped(xml, capacity - sizeof(CLOSE) / sizeof(CLOSE[0]), text);
@@ -63,7 +63,7 @@ namespace Console
             s_PostDisplayList(rdl, size);
     }
 
-    void Log(wchar_t const* text)
+    void Log(const wchar_t* text)
     {
         char line[0x400];
         if (WideCharToMultiByte(CP_UTF8, 0, text, -1, line, sizeof(line), nullptr, nullptr) == 0)

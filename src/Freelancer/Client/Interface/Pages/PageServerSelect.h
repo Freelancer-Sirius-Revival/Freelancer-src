@@ -58,7 +58,7 @@ public:
     class CServerRowData : public UIFastTableRowData  // retail: ServerRowData
     {
     public:
-        explicit CServerRowData(ServerInfo const& source);
+        explicit CServerRowData(const ServerInfo& source);
 
         ServerInfo Info;
     };
@@ -73,7 +73,7 @@ public:
     // USER_CANCEL goes back to the main menu.
     bool OnEvent(unsigned msgID) override;
 
-    UIPageDesc const& GetDesc() const { return m_Desc; }
+    const UIPageDesc& GetDesc() const { return m_Desc; }
     UIPageDesc& GetDesc() { return m_Desc; }
 
 private:
@@ -140,32 +140,32 @@ private:
     // The column that sorts the table gets the arrow.
     void FillHeaderRow();
     // Set the text of a cell below the header.
-    void SetCell(unsigned row, unsigned column, RenderDisplayList const& content,
+    void SetCell(unsigned row, unsigned column, const RenderDisplayList& content,
                  bool versionMatch, bool selected);
-    void SetCell(unsigned row, unsigned column, std::wstring const& text, bool versionMatch,
+    void SetCell(unsigned row, unsigned column, const std::wstring& text, bool versionMatch,
                  bool selected);
     // Removes the details of a server.
     void RefreshDetailsText();
     void RefreshListStatus();
     // Fills the visible rows with the filtered and sorted servers.
     void RebuildTable();
-    void FillRow(unsigned row, ServerInfo const* server);
+    void FillRow(unsigned row, const ServerInfo* server);
     // Null for an empty row.
-    CServerRowData const* GetRowData(unsigned row) const;
+    const CServerRowData* GetRowData(unsigned row) const;
     // Shows the details of the selected server and stores its id.
     void ShowSelectedRow();
     // newServer scrolls to the top.
-    void ShowServerDetails(ServerInfo const* server, bool newServer);
+    void ShowServerDetails(const ServerInfo* server, bool newServer);
     // The legend never has one.
     void SetToolTipsEnabled(bool enabled);
     // Starts the movement out and disables the buttons.
     void BeginLeave(ServerSelectLeave direction);
     // Asks for the password if the server needs one. False for a server of another version, when
     // the player cancels, or when the connection fails.
-    bool ConnectToServer(ServerInfo const* server);
+    bool ConnectToServer(const ServerInfo* server);
     // Null when none is selected. The pointer can point into the payload of the row, which FillRow
     // replaces.
-    ServerInfo const* GetSelectedServer() const;
+    const ServerInfo* GetSelectedServer() const;
     void ConnectToSelectedServer();
     void UpdateServerList();
     void SlideIn();
@@ -176,8 +176,8 @@ private:
     // slideT is 0 for the positions at rest.
     void PlaceControls(double slideT);
 
-    CPageServerSelect(CPageServerSelect const&) = delete;
-    CPageServerSelect& operator=(CPageServerSelect const&) = delete;
+    CPageServerSelect(const CPageServerSelect&) = delete;
+    CPageServerSelect& operator=(const CPageServerSelect&) = delete;
 };
 
 CPageServerSelect& GetPageServerSelect();

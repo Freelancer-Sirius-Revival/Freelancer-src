@@ -78,15 +78,15 @@ namespace
     DecompExtended::Registration s_ShipPreviewKeysRegistration(SHIP_PREVIEW_KEYS);
 
     // Vertical.
-    float const PREVIEW_FOV_Y_DEGREES = 25.0f;
-    float const PREVIEW_Z_NEAR = 0.1f;
-    float const PREVIEW_Z_FAR = 10000.0f;
+    const float PREVIEW_FOV_Y_DEGREES = 25.0f;
+    const float PREVIEW_Z_NEAR = 0.1f;
+    const float PREVIEW_Z_FAR = 10000.0f;
     // For ships with a radius of 1 or more.
-    float const MIN_FRAMED_REACH = 2.0f;
-    float const MOUSE_RAY_PROJECT_DISTANCE = 1000.0f;
+    const float MIN_FRAMED_REACH = 2.0f;
+    const float MOUSE_RAY_PROJECT_DISTANCE = 1000.0f;
     // A hull is long when its two smaller extents are less than this share of the sum of all three.
-    float const MINOR_EXTENTS_MAX_SHARE = 0.5f;
-    int const NO_LIST_RANK = 9999;
+    const float MINOR_EXTENTS_MAX_SHARE = 0.5f;
+    const int NO_LIST_RANK = 9999;
 
     // The order of the hardpoint list.
     struct HPTypeCaption
@@ -95,7 +95,7 @@ namespace
         int IDs;
     };
 
-    HPTypeCaption const SHIP_VIEW_HP_TYPE_CAPTIONS[] = {
+    const HPTypeCaption SHIP_VIEW_HP_TYPE_CAPTIONS[] = {
         {HP_TYPE_GUN_SPECIAL1, 1525}, {HP_TYPE_GUN_SPECIAL2, 1526}, {HP_TYPE_GUN_SPECIAL3, 1527},
         {HP_TYPE_GUN_SPECIAL4, 1528}, {HP_TYPE_GUN_SPECIAL5, 1529}, {HP_TYPE_GUN_SPECIAL6, 1530},
         {HP_TYPE_GUN_SPECIAL7, 1531}, {HP_TYPE_GUN_SPECIAL8, 1532}, {HP_TYPE_GUN_SPECIAL9, 1533},
@@ -117,7 +117,7 @@ namespace
         {HP_TYPE_FREIGHTER_SHIELD_SPECIAL7, 1727}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL8, 1728}, {HP_TYPE_FREIGHTER_SHIELD_SPECIAL9, 1729},
         {HP_TYPE_FREIGHTER_SHIELD_SPECIAL10, 1730}, {HP_TYPE_FREIGHTER_SHIELD_GENERATOR, 1519}, {HP_TYPE_THRUSTER, 1520}};
 
-    int const HP_CAPTION_COUNT = (int)(sizeof(SHIP_VIEW_HP_TYPE_CAPTIONS) / sizeof(HPTypeCaption));
+    const int HP_CAPTION_COUNT = (int)(sizeof(SHIP_VIEW_HP_TYPE_CAPTIONS) / sizeof(HPTypeCaption));
 
     ShipViewHPGroup HPTypeGroup(int hpType)
     {
@@ -136,7 +136,7 @@ namespace
         return DALib::g_Pipeline;
     }
 
-    void BuildYprOrientation(Matrix* m, Vector const* ypr)
+    void BuildYprOrientation(Matrix* m, const Vector* ypr)
     {
         HUDMatrixRotationY(m, ypr->x * DEGREES_TO_RADIANS_FLOAT);
         HUDMatrixRotateRows12(m, ypr->y * DEGREES_TO_RADIANS_FLOAT);
@@ -151,12 +151,12 @@ namespace
     }
 
     // The axis of a hull that is much longer on one axis; false for others.
-    bool FindDominantAxis(float const (&box)[6], Vector& outAxis)
+    bool FindDominantAxis(const float (&box)[6], Vector& outAxis)
     {
         outAxis = {0.0f, 0.0f, 0.0f};
-        float const dx = box[0] - box[1];
-        float const dy = box[2] - box[3];
-        float const dz = box[4] - box[5];
+        const float dx = box[0] - box[1];
+        const float dy = box[2] - box[3];
+        const float dz = box[4] - box[5];
         if (dx > dy && dx > dz && (dz + dy) / (dx + (dz + dy)) < MINOR_EXTENTS_MAX_SHARE)
         {
             outAxis.x = 1.0f;
@@ -177,9 +177,9 @@ namespace
     }
 
     template <class CArchetype>
-    bool TakesHPType(CArchetype const* equipment, int hpType)
+    bool TakesHPType(const CArchetype* equipment, int hpType)
     {
-        int const typeCount = equipment->GetNumberOfHPTypes();
+        const int typeCount = equipment->GetNumberOfHPTypes();
         for (int typeIndex = 0; typeIndex < typeCount; ++typeIndex)
         {
             if (hpType == (int)equipment->GetHPTypeByIndex(typeIndex))
@@ -188,7 +188,7 @@ namespace
         return false;
     }
 
-    bool IsListedBefore(ShipViewHPEntry const& left, ShipViewHPEntry const& right)
+    bool IsListedBefore(const ShipViewHPEntry& left, const ShipViewHPEntry& right)
     {
         if (left.SortKey != right.SortKey)
             return left.SortKey < right.SortKey;
@@ -197,15 +197,15 @@ namespace
 } // namespace
 
 // Retail: 0x005835f0
-int ShipViewEquipmentHPClass(unsigned archID, Archetype::CEquipmentArchetype const** outWeapon,
-                             Archetype::CEquipmentArchetype const** outShield)
+int ShipViewEquipmentHPClass(unsigned archID, const Archetype::CEquipmentArchetype** outWeapon,
+                             const Archetype::CEquipmentArchetype** outShield)
 {
     *outWeapon = nullptr;
     *outShield = nullptr;
-    Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
+    const Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
     if (equip == nullptr)
         return 0;
-    int const hpType = (int)equip->GetHPType();
+    const int hpType = (int)equip->GetHPType();
     if (hpType == HP_TYPE_NONE)
         return 1;
     if (hpType == HP_TYPE_GUN || hpType == HP_TYPE_TURRET || hpType == HP_TYPE_TORPEDO)
@@ -223,8 +223,8 @@ int ShipViewEquipmentHPClass(unsigned archID, Archetype::CEquipmentArchetype con
 }
 
 // Retail: 0x00583690
-int ShipViewEquipDescHPClass(EquipDesc const* desc, Archetype::CEquipmentArchetype const** outWeapon,
-                             Archetype::CEquipmentArchetype const** outShield)
+int ShipViewEquipDescHPClass(const EquipDesc* desc, const Archetype::CEquipmentArchetype** outWeapon,
+                             const Archetype::CEquipmentArchetype** outShield)
 {
     return ShipViewEquipmentHPClass(desc->ArchID, outWeapon, outShield);
 }
@@ -343,9 +343,9 @@ CShipViewControl::CShipViewControl()
     m_FovY = PREVIEW_FOV_Y_DEGREES;
     m_RotAccum.z = 0.0f;
 
-    float const directions[3][3] = {
+    const float directions[3][3] = {
         {1.0f, 1.0f, -1.0f}, {-0.965f, 0.259f, 0.965f}, {-1.0f, -1.0f, 1.0f}};
-    unsigned char const colors[3][4] = {
+    const unsigned char colors[3][4] = {
         {0xff, 0xff, 0xff, 0xff}, {0x32, 0x46, 0x64, 0xff}, {0x32, 0x46, 0x64, 0xff}};
     m_LightCount = 3;
     for (int index = 0; index < m_LightCount; ++index)
@@ -354,10 +354,10 @@ CShipViewControl::CShipViewControl()
         m_Lights[index] = light;
         light->SetType(LIGHT_DIRECTIONAL, false);
 
-        float const x = directions[index][0];
-        float const y = directions[index][1];
-        float const z = directions[index][2];
-        float const inverse = 1.0f / sqrtf(y * y + z * z + x * x);
+        const float x = directions[index][0];
+        const float y = directions[index][1];
+        const float z = directions[index][2];
+        const float inverse = 1.0f / sqrtf(y * y + z * z + x * x);
         Vector direction;
         direction.x = -(x * inverse);
         direction.y = -(y * inverse);
@@ -455,10 +455,10 @@ bool CShipViewControl::Create(CWin3D* newParent, void* data)
 }
 
 // Retail: 0x005842a0
-void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, Vector const* newYpr,
-                           Vector const* newViewSize, char const* hardpoint, bool /*showRect*/,
-                           bool /*showWire*/, ColorRGBA8 const& /*newRectColor*/,
-                           ColorRGBA8 const& /*newWireColor*/)
+void CShipViewControl::Init(const Vector* newRotSpeed, const Vector* newOffset, const Vector* newYpr,
+                           const Vector* newViewSize, const char* hardpoint, bool /*showRect*/,
+                           bool /*showWire*/, const ColorRGBA8& /*newRectColor*/,
+                           const ColorRGBA8& /*newWireColor*/)
 {
     m_RotSpeed = *newRotSpeed;
     m_ViewOffset = *newOffset;
@@ -497,7 +497,7 @@ void CShipViewControl::Draw()
     Win3DSetViewport(viewCamera, __FILE__, __LINE__);
 
     IRenderPipeline* const pipe = ShipViewPipeline();
-    int const* const view = viewCamera->GetViewport();
+    const int* const view = viewCamera->GetViewport();
     int clearRect[4];
     clearRect[0] = 0;
     clearRect[1] = 0;
@@ -521,25 +521,25 @@ void CShipViewControl::Draw()
     Win3DApplyCamera(AsCamera(Win3DGetCamera()));
     Win3DSetViewportRect(savedViewport[0], savedViewport[1], savedViewport[2],
                          savedViewport[3], __FILE__, __LINE__);
-    unsigned char const white[3] = {0xff, 0xff, 0xff};
+    const unsigned char white[3] = {0xff, 0xff, 0xff};
     CEngineLight::ClearRegisteredList();
     EngineLightSetAmbientRGBBytes(white);
 }
 
-void CShipViewControl::SetPosition(Vector const* newPosition)
+void CShipViewControl::SetPosition(const Vector* newPosition)
 {
     // The attachment of CWinControl is not used.
     CWin3D::SetPosition(newPosition);
 }
 
 // Retail: 0x005846b0
-bool CShipViewControl::IsPositionInViewport(Vector const* position)
+bool CShipViewControl::IsPositionInViewport(const Vector* position)
 {
     // Changes m_ScreenRect.
     ComputeScreenRect(position, false);
-    CSpaceCamera const* const winCamera = Win3DGetCamera();
-    int const width = winCamera->Viewport[2] - winCamera->Viewport[0] + 1;
-    int const height = winCamera->Viewport[3] - winCamera->Viewport[1] + 1;
+    const CSpaceCamera* const winCamera = Win3DGetCamera();
+    const int width = winCamera->Viewport[2] - winCamera->Viewport[0] + 1;
+    const int height = winCamera->Viewport[3] - winCamera->Viewport[1] + 1;
     return m_ScreenRect[0] > 0 && m_ScreenRect[2] < width && m_ScreenRect[1] > 0 &&
            m_ScreenRect[3] < height;
 }
@@ -603,7 +603,7 @@ void CShipViewControl::CentreOnLongestAxis(Transform& turned)
     along.x = radius * axis.x;
     along.y = axis.y * radius;
     along.z = axis.z * radius;
-    Vector const tip = TransformPoint(turned, along);
+    const Vector tip = TransformPoint(turned, along);
     Transform moved;
     moved.rotation = turned.rotation;
     moved.translation.x = (tip.x - centre.x) * 0.5f;
@@ -614,9 +614,9 @@ void CShipViewControl::CentreOnLongestAxis(Transform& turned)
 }
 
 // Retail: 0x00584bd0
-bool CShipViewControl::HitTest(Vector const* ray)
+bool CShipViewControl::HitTest(const Vector* ray)
 {
-    Vector const world = *ray * MOUSE_RAY_PROJECT_DISTANCE;
+    const Vector world = *ray * MOUSE_RAY_PROJECT_DISTANCE;
     float x;
     float y;
     float z;
@@ -629,19 +629,19 @@ void CShipViewControl::DragRotate(bool start)
 {
     Vector ray;
     Win3DGetMouseRay(&ray);
-    Vector const world = ray * MOUSE_RAY_PROJECT_DISTANCE;
+    const Vector world = ray * MOUSE_RAY_PROJECT_DISTANCE;
     float x;
     float y;
     float z;
     AsCamera(Win3DGetCamera())->Project(&x, &y, &z, &world);
 
-    float const left = (float)m_ScreenRect[0];
-    float const top = (float)m_ScreenRect[1];
+    const float left = (float)m_ScreenRect[0];
+    const float top = (float)m_ScreenRect[1];
     if (x <= left || x >= m_ScreenRect[2] || y <= top || y >= m_ScreenRect[3])
         return;
 
-    float const halfWidth = (float)(m_ScreenRect[2] - m_ScreenRect[0]) * 0.5f;
-    float const halfHeight = (float)(m_ScreenRect[3] - m_ScreenRect[1]) * 0.5f;
+    const float halfWidth = (float)(m_ScreenRect[2] - m_ScreenRect[0]) * 0.5f;
+    const float halfHeight = (float)(m_ScreenRect[3] - m_ScreenRect[1]) * 0.5f;
     Vector angles;
     angles.x = 180.0f - (left + halfWidth - x) / fabsf(halfWidth) * 90.0f;
     angles.y = -90.0f - (top + halfHeight - y) / fabsf(halfHeight) * 90.0f;
@@ -654,8 +654,8 @@ void CShipViewControl::DragRotate(bool start)
 
     // Upside down, the mouse turns the ship the other way.
     float yawDelta = angles.x - m_DragLast.x;
-    float const pitchDelta = angles.y - m_DragLast.y;
-    float const rollDelta = -m_DragLast.z;
+    const float pitchDelta = angles.y - m_DragLast.y;
+    const float rollDelta = -m_DragLast.z;
     if (m_DragYpr.y > 180.0f || m_DragYpr.y < -180.0f)
         yawDelta = -yawDelta;
     m_DragYpr.x = yawDelta + m_DragYpr.x;
@@ -701,13 +701,13 @@ void CShipViewControl::DragRotate(bool start)
 }
 
 // Retail: 0x00585070
-void CShipViewControl::SetDragYpr(Vector const* ypr)
+void CShipViewControl::SetDragYpr(const Vector* ypr)
 {
     m_DragYpr = *ypr;
 }
 
 // Retail: 0x005850f0
-void CShipViewControl::LoadEquipment(EquipDescList const* list)
+void CShipViewControl::LoadEquipment(const EquipDescList* list)
 {
     if (m_Visuals != nullptr)
     {
@@ -725,11 +725,11 @@ void CShipViewControl::LoadEquipment(EquipDescList const* list)
     m_Visuals->Populate(m_Instance);
 
     // Only items on a hardpoint of the ship are shown.
-    CHardpointSummary const* const summary = m_Visuals->GetSummary();
+    const CHardpointSummary* const summary = m_Visuals->GetSummary();
     std::list<EquipDesc>::iterator it = m_Equipment.begin();
     while (it != m_Equipment.end())
     {
-        EquipDesc const& desc = *it;
+        const EquipDesc& desc = *it;
         if (desc.IsInternal() || summary->FindName(desc.Hardpoint.Value) == -1)
         {
             it = m_Equipment.Erase(it);
@@ -742,7 +742,7 @@ void CShipViewControl::LoadEquipment(EquipDescList const* list)
     for (CClientMeshHolder* const holder : m_MountHolders)
         DeleteMountHolder(holder);
     m_MountHolders.clear();
-    int const count = m_Visuals->GetCount();
+    const int count = m_Visuals->GetCount();
     if (m_MountHolders.capacity() < (size_t)(count < 0 ? 0 : count))
         m_MountHolders.reserve((size_t)(count < 0 ? 0 : count));
     for (int remaining = count; remaining > 0; --remaining)
@@ -773,10 +773,10 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
     float radius = 0.0f;
     Vector centre;
     DALib::g_Engine->GetInstanceExtent(handle, INSTANCE_EXTENT_SUBTREE, &radius, &centre);
-    Vector const world = TransformPoint(*DALib::g_Engine->GetInstanceTransform(handle), centre);
+    const Vector world = TransformPoint(*DALib::g_Engine->GetInstanceTransform(handle), centre);
     Vector local = InverseTransformPoint(xform, world);
 
-    Vector const extent = {radius, radius, radius};
+    const Vector extent = {radius, radius, radius};
     HUDInstanceBounds bounds;
     bounds.Min = local - extent;
     local = InverseTransformPoint(xform, world);
@@ -815,19 +815,19 @@ void CShipViewControl::PlaceCamera()
         m_FramedReach = std::max<float>(
             m_FramingRadius / tanf(m_FovY * DEGREES_TO_RADIANS_FLOAT), MIN_FRAMED_REACH);
 
-    Transform const& instance = *DALib::g_Engine->GetInstanceTransform(m_Instance);
-    Vector const focus = TransformPoint(instance, m_Center);
+    const Transform& instance = *DALib::g_Engine->GetInstanceTransform(m_Instance);
+    const Vector focus = TransformPoint(instance, m_Center);
 
     // Turned by -90 degrees about x.
     Transform eye = instance;
     for (int row = 0; row < 3; ++row)
     {
-        float const y = eye.rotation.e[row][1];
+        const float y = eye.rotation.e[row][1];
         eye.rotation.e[row][1] = -eye.rotation.e[row][2];
         eye.rotation.e[row][2] = y;
     }
 
-    Vector const back = {eye.rotation.e[0][2], eye.rotation.e[1][2], eye.rotation.e[2][2]};
+    const Vector back = {eye.rotation.e[0][2], eye.rotation.e[1][2], eye.rotation.e[2][2]};
     eye.translation = focus + back * m_FramedReach;
     m_Camera.MarkViewDirty();
     m_Camera.WorldXform.rotation = eye.rotation;
@@ -840,7 +840,7 @@ bool CShipViewControl::MouseWheelEvent(int value)
         return CWinControl::MouseWheelEvent(value);
 
     // One step per event, whatever its value.
-    bool const nearer = (value > 0) != s_PreviewZoomInverse;
+    const bool nearer = (value > 0) != s_PreviewZoomInverse;
     float distance = m_FramedReach + m_ZoomOffset +
                      (nearer ? -s_PreviewZoomSpeed : s_PreviewZoomSpeed);
     if (distance > s_PreviewZoomMaxDistance)
@@ -849,9 +849,9 @@ bool CShipViewControl::MouseWheelEvent(int value)
         distance = s_PreviewZoomMinDistance;
 
     // Along the view axis, which points from the ship to the camera.
-    float const move = distance - m_FramedReach - m_ZoomOffset;
+    const float move = distance - m_FramedReach - m_ZoomOffset;
     m_ZoomOffset = distance - m_FramedReach;
-    Matrix const& rotation = m_Camera.WorldXform.rotation;
+    const Matrix& rotation = m_Camera.WorldXform.rotation;
     m_Camera.MarkViewDirty();
     m_Camera.WorldXform.translation.x += rotation.e[0][2] * move;
     m_Camera.WorldXform.translation.y += rotation.e[1][2] * move;
@@ -860,7 +860,7 @@ bool CShipViewControl::MouseWheelEvent(int value)
 }
 
 // Retail: 0x00585890
-bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool fixedDistance,
+bool CShipViewControl::LoadMesh(const char* path, const char* materialPath, bool fixedDistance,
                                bool dpConnect)
 {
     if (path == nullptr || path[0] == '\0')
@@ -878,7 +878,7 @@ bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool
     DALib::g_Engine->GetInstanceExtent(m_Instance, INSTANCE_EXTENT_SUBTREE, &radius, &extentCentre);
     Transform framed = *DALib::g_Engine->GetInstanceTransform(m_Instance);
     Vector delta = extentCentre - framed.translation;
-    Vector const local = InverseRotateVector(framed.rotation, delta);
+    const Vector local = InverseRotateVector(framed.rotation, delta);
     Transform placed;
     MatrixSetIdentity(placed.rotation);
     placed.translation = local;
@@ -888,15 +888,15 @@ bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool
 }
 
 // Retail: 0x00585a90
-bool CShipViewControl::LoadShip(IDString const* newShipID, bool fixedDistance, bool dpConnect)
+bool CShipViewControl::LoadShip(const IDString* newShipID, bool fixedDistance, bool dpConnect)
 {
     LoadEquipment(nullptr);
     m_ShipID.ID = newShipID->ID;
-    Archetype::CShipArchetype const* const ship = Archetype::GetShip(m_ShipID.ID);
+    const Archetype::CShipArchetype* const ship = Archetype::GetShip(m_ShipID.ID);
 
     // Keeps the material libraries loaded until the mesh has them.
     Archetype::CliMaterialEntry* entries[4];
-    int const entryCount = Archetype::ResolveMaterialEntryList(
+    const int entryCount = Archetype::ResolveMaterialEntryList(
         Archetype::CliObjMaterialPaths(ship->Companion), entries, _countof(entries));
     LoadMesh(ship->DAArchetype.Value, 0, fixedDistance, dpConnect);
     for (int index = 0; index < entryCount; ++index)
@@ -912,18 +912,18 @@ void CShipViewControl::SelectInstance(long newSelection, bool /*flag*/)
 }
 
 // Retail: 0x00585cd0
-void CShipViewControl::SelectHPClass(int /*hpClass*/, Archetype::CEquipmentArchetype const* /*weapon*/,
-                                    Archetype::CEquipmentArchetype const* /*shield*/, bool /*flag*/)
+void CShipViewControl::SelectHPClass(int /*hpClass*/, const Archetype::CEquipmentArchetype* /*weapon*/,
+                                    const Archetype::CEquipmentArchetype* /*shield*/, bool /*flag*/)
 {
     m_SelInstance = -1;
 }
 
 // The lookup logs an error for an unknown item.
 // Retail: 0x00585d20
-void CShipViewControl::SelectEquipDesc(EquipDesc const* desc, bool /*flag*/)
+void CShipViewControl::SelectEquipDesc(const EquipDesc* desc, bool /*flag*/)
 {
-    Archetype::CEquipmentArchetype const* weapon = nullptr;
-    Archetype::CEquipmentArchetype const* shield = nullptr;
+    const Archetype::CEquipmentArchetype* weapon = nullptr;
+    const Archetype::CEquipmentArchetype* shield = nullptr;
     ShipViewEquipmentHPClass(desc->ArchID, &weapon, &shield);
     m_SelInstance = -1;
 }
@@ -934,11 +934,11 @@ void CShipViewControl::SelectGood(unsigned goodID, bool /*flag*/)
 {
     if (goodID != 0)
     {
-        CGoodInfo const* const good = GoodList::FindByID(goodID);
+        const CGoodInfo* const good = GoodList::FindByID(goodID);
         if (good != nullptr)
         {
-            Archetype::CEquipmentArchetype const* weapon = nullptr;
-            Archetype::CEquipmentArchetype const* shield = nullptr;
+            const Archetype::CEquipmentArchetype* weapon = nullptr;
+            const Archetype::CEquipmentArchetype* shield = nullptr;
             ShipViewEquipmentHPClass(good->ArchID, &weapon, &shield);
         }
     }
@@ -946,7 +946,7 @@ void CShipViewControl::SelectGood(unsigned goodID, bool /*flag*/)
 }
 
 // Retail: 0x00585e20
-char const* CShipViewControl::GetHardpointOfInstance(long itemInstance) const
+const char* CShipViewControl::GetHardpointOfInstance(long itemInstance) const
 {
     if (itemInstance == -1 || m_Visuals == nullptr)
         return nullptr;
@@ -959,11 +959,11 @@ char const* CShipViewControl::GetHardpointOfInstance(long itemInstance) const
 }
 
 // Retail: 0x00585e80
-long CShipViewControl::GetInstanceOnHardpoint(char const* name) const
+long CShipViewControl::GetInstanceOnHardpoint(const char* name) const
 {
     if (m_Visuals == nullptr)
         return -1;
-    CHardpointSummary const* const summary = m_Visuals->GetSummary();
+    const CHardpointSummary* const summary = m_Visuals->GetSummary();
     if (summary == nullptr)
         return -1;
     for (int index = 0; index < summary->GetCount(); ++index)
@@ -975,7 +975,7 @@ long CShipViewControl::GetInstanceOnHardpoint(char const* name) const
 }
 
 // Retail: 0x00585ef0
-char const* CShipViewControl::FindHardpointForEquipDesc(EquipDesc const* desc,
+const char* CShipViewControl::FindHardpointForEquipDesc(const EquipDesc* desc,
                                                        bool firstMatch) const
 {
     if (desc == nullptr)
@@ -985,51 +985,51 @@ char const* CShipViewControl::FindHardpointForEquipDesc(EquipDesc const* desc,
 
 // Among several free hardpoints for a weapon, takes the one that the hardpoint list shows first.
 // Retail: 0x00585f20
-char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMatch) const
+const char* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMatch) const
 {
     if (m_Visuals == nullptr || goodID == 0)
         return nullptr;
 
-    Archetype::CEquipmentArchetype const* weapon = nullptr;
-    Archetype::CEquipmentArchetype const* shield = nullptr;
-    CGoodInfo const* const good = GoodList::FindByID(goodID);
-    int const hpClass =
+    const Archetype::CEquipmentArchetype* weapon = nullptr;
+    const Archetype::CEquipmentArchetype* shield = nullptr;
+    const CGoodInfo* const good = GoodList::FindByID(goodID);
+    const int hpClass =
         (good != nullptr) ? ShipViewEquipmentHPClass(good->ArchID, &weapon, &shield) : 0;
 
-    Archetype::CShipArchetype const* const ship = Archetype::GetShipByName(m_ShipID);
-    CHardpointSummary const* const summary = m_Visuals->GetSummary();
-    std::vector<char const*> names; // free hardpoints for a weapon
+    const Archetype::CShipArchetype* const ship = Archetype::GetShipByName(m_ShipID);
+    const CHardpointSummary* const summary = m_Visuals->GetSummary();
+    std::vector<const char*> names; // free hardpoints for a weapon
 
-    int const entryCount = (int)ship->LegalHps.size();
+    const int entryCount = (int)ship->LegalHps.size();
     for (int entryIndex = 0; entryIndex < entryCount; ++entryIndex)
     {
-        Archetype::LegalHPTypes const& entry = ship->LegalHps[entryIndex];
-        int const type = (int)entry.Type;
+        const Archetype::LegalHPTypes& entry = ship->LegalHps[entryIndex];
+        const int type = (int)entry.Type;
 
         // A weapon can fit on other hp types than its own.
-        bool const weaponMatch =
+        const bool weaponMatch =
             hpClass == HP_TYPE_GUN && weapon != nullptr &&
-            TakesHPType(static_cast<Archetype::CGunArchetype const*>(weapon), type);
+            TakesHPType(static_cast<const Archetype::CGunArchetype*>(weapon), type);
 
         // The same for a shield generator.
-        bool const shieldMatch =
+        const bool shieldMatch =
             shield != nullptr &&
             (hpClass == HP_TYPE_SHIELD_GENERATOR || hpClass == HP_TYPE_FIGHTER_SHIELD_GENERATOR ||
              hpClass == HP_TYPE_ELITE_SHIELD_GENERATOR || hpClass == HP_TYPE_FREIGHTER_SHIELD_GENERATOR) &&
-            TakesHPType(static_cast<Archetype::CShieldGeneratorArchetype const*>(shield), type);
+            TakesHPType(static_cast<const Archetype::CShieldGeneratorArchetype*>(shield), type);
 
         if (type != hpClass && !weaponMatch && !shieldMatch)
             continue;
 
-        int const hardpointCount = (int)entry.Hardpoints.size();
+        const int hardpointCount = (int)entry.Hardpoints.size();
         for (int hardpointIndex = 0; hardpointIndex < hardpointCount; ++hardpointIndex)
         {
-            char const* const legalName = entry.Hardpoints[hardpointIndex].Value;
+            const char* const legalName = entry.Hardpoints[hardpointIndex].Value;
             if (summary == nullptr)
                 continue;
             for (int summaryIndex = 0; summaryIndex < summary->GetCount(); ++summaryIndex)
             {
-                char const* const hpName = summary->GetName(summaryIndex);
+                const char* const hpName = summary->GetName(summaryIndex);
                 if (hpName == nullptr || _stricmp(hpName, legalName) != 0)
                     continue;
                 if (firstMatch)
@@ -1053,12 +1053,12 @@ char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMa
     return FindFirstListed(names);
 }
 
-char const* CShipViewControl::FindFirstListed(std::vector<char const*> const& names) const
+const char* CShipViewControl::FindFirstListed(const std::vector<const char*>& names) const
 {
     int best = 0;
     int bestRank = NO_LIST_RANK;
-    int const nameCount = (int)names.size();
-    int const listCount = (int)m_HPList.size();
+    const int nameCount = (int)names.size();
+    const int listCount = (int)m_HPList.size();
     for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
     {
         for (int listIndex = 0; listIndex < listCount; ++listIndex)
@@ -1079,14 +1079,14 @@ char const* CShipViewControl::FindFirstListed(std::vector<char const*> const& na
 
 // A negative coordinate clears the rectangle.
 // Retail: 0x00586310
-void CShipViewControl::ComputeScreenRect(Vector const* position, bool setCamera)
+void CShipViewControl::ComputeScreenRect(const Vector* position, bool setCamera)
 {
-    float const baseX = m_AttachPos.x + m_ViewOffset.x;
-    float const baseY = m_AttachPos.y + m_ViewOffset.y;
-    float const baseZ = m_AttachPos.z + m_ViewOffset.z;
-    float const pointX = baseX + position->x;
-    float const pointY = baseY + position->y;
-    float const pointZ = baseZ + position->z;
+    const float baseX = m_AttachPos.x + m_ViewOffset.x;
+    const float baseY = m_AttachPos.y + m_ViewOffset.y;
+    const float baseZ = m_AttachPos.z + m_ViewOffset.z;
+    const float pointX = baseX + position->x;
+    const float pointY = baseY + position->y;
+    const float pointZ = baseZ + position->z;
     ICamera* const winCamera = AsCamera(Win3DGetCamera());
 
     float x = 0.0f;
@@ -1125,7 +1125,7 @@ void CShipViewControl::ComputeScreenRect(Vector const* position, bool setCamera)
 // Retail: 0x00586510
 bool CShipViewControl::HasHPType(int hpType) const
 {
-    for (int const type : m_HPTypes)
+    for (const int type : m_HPTypes)
     {
         if (type == hpType)
             return true;
@@ -1134,17 +1134,17 @@ bool CShipViewControl::HasHPType(int hpType) const
 }
 
 // Retail: 0x00586560
-void CShipViewControl::CollectHPTypes(char const* hpName)
+void CShipViewControl::CollectHPTypes(const char* hpName)
 {
     m_HPTypes.clear();
     if (hpName == nullptr || m_ShipID.IsEmpty())
         return;
-    Archetype::CShipArchetype const* const ship = Archetype::GetShipByName(m_ShipID);
-    int const entryCount = (int)ship->LegalHps.size();
+    const Archetype::CShipArchetype* const ship = Archetype::GetShipByName(m_ShipID);
+    const int entryCount = (int)ship->LegalHps.size();
     for (int entryIndex = 0; entryIndex < entryCount; ++entryIndex)
     {
-        Archetype::LegalHPTypes const& entry = ship->LegalHps[entryIndex];
-        int const hardpointCount = (int)entry.Hardpoints.size();
+        const Archetype::LegalHPTypes& entry = ship->LegalHps[entryIndex];
+        const int hardpointCount = (int)entry.Hardpoints.size();
         for (int hardpointIndex = 0; hardpointIndex < hardpointCount; ++hardpointIndex)
         {
             if (_stricmp(hpName, entry.Hardpoints[hardpointIndex].Value) == 0)
@@ -1156,7 +1156,7 @@ void CShipViewControl::CollectHPTypes(char const* hpName)
 // Retail: 0x00586800
 bool CShipViewControl::HasHPTypeGroup(ShipViewHPGroup group) const
 {
-    for (int const type : m_HPTypes)
+    for (const int type : m_HPTypes)
     {
         if (HPTypeGroup(type) == group)
             return true;
@@ -1165,26 +1165,26 @@ bool CShipViewControl::HasHPTypeGroup(ShipViewHPGroup group) const
 }
 
 // Retail: 0x005868c0
-void CShipViewControl::SetViewSize(float const* newViewSize)
+void CShipViewControl::SetViewSize(const float* newViewSize)
 {
     m_ViewSize = {newViewSize[0], newViewSize[1], newViewSize[2]};
 }
 
 // Retail: 0x005868e0
-void CShipViewControl::SetRotSpeed(Vector const* newRotSpeed)
+void CShipViewControl::SetRotSpeed(const Vector* newRotSpeed)
 {
     m_RotSpeed = *newRotSpeed;
 }
 
 // Retail: 0x00586900
-void CShipViewControl::SetObjectYpr(Vector const* newYpr)
+void CShipViewControl::SetObjectYpr(const Vector* newYpr)
 {
     m_ObjectYpr = *newYpr;
     BuildYprOrientation(&m_ObjectOrientation, &m_ObjectYpr);
 }
 
 // Retail: 0x00586a10
-void CShipViewControl::SetAttachPosition(Vector const* newPosition)
+void CShipViewControl::SetAttachPosition(const Vector* newPosition)
 {
     m_AttachPos = *newPosition;
 }
@@ -1196,8 +1196,8 @@ int CShipViewControl::FindCaptionRow() const
     int bestType = 0;
     for (int row = 0; row < HP_CAPTION_COUNT; ++row)
     {
-        int const rowType = SHIP_VIEW_HP_TYPE_CAPTIONS[row].HPType;
-        for (int const type : m_HPTypes)
+        const int rowType = SHIP_VIEW_HP_TYPE_CAPTIONS[row].HPType;
+        for (const int type : m_HPTypes)
         {
             if (rowType == type && rowType > bestType)
             {
@@ -1217,21 +1217,21 @@ void CShipViewControl::BuildHardpointList()
     if (m_Visuals == nullptr)
         return;
 
-    CHardpointSummary const* const summary = m_Visuals->GetSummary();
+    const CHardpointSummary* const summary = m_Visuals->GetSummary();
     if (summary == nullptr)
         return;
 
     for (int index = 0; index < summary->GetCount(); ++index)
     {
         summary->GetInfo(index);
-        char const* const name = summary->GetName(index);
+        const char* const name = summary->GetName(index);
         CollectHPTypes(name);
         if (m_HPTypes.empty())
             continue;
-        int const bestRow = FindCaptionRow();
+        const int bestRow = FindCaptionRow();
         if (bestRow < 0)
             continue;
-        int const bestType = SHIP_VIEW_HP_TYPE_CAPTIONS[bestRow].HPType;
+        const int bestType = SHIP_VIEW_HP_TYPE_CAPTIONS[bestRow].HPType;
         ShipViewHPEntry entry;
         entry.IDs = SHIP_VIEW_HP_TYPE_CAPTIONS[bestRow].IDs;
         entry.Name = name;
@@ -1250,7 +1250,7 @@ int CShipViewControl::GetHardpointListCount() const
 }
 
 // Retail: 0x00587070
-ShipViewHPEntry const* CShipViewControl::GetHardpointListEntry(int index) const
+const ShipViewHPEntry* CShipViewControl::GetHardpointListEntry(int index) const
 {
     if (index < 0 || (size_t)index >= m_HPList.size())
         return nullptr;
@@ -1258,12 +1258,12 @@ ShipViewHPEntry const* CShipViewControl::GetHardpointListEntry(int index) const
 }
 
 // Retail: 0x005a1020
-CShipViewControl* CWinControl::CreateShipViewControl(char const* name, Vector const* rotSpeed,
-                                                   Vector const* newOffset, Vector const* ypr,
-                                                   Vector const* newViewSize, char const* hardpoint,
+CShipViewControl* CWinControl::CreateShipViewControl(const char* name, const Vector* rotSpeed,
+                                                   const Vector* newOffset, const Vector* ypr,
+                                                   const Vector* newViewSize, const char* hardpoint,
                                                    bool showRect, bool showWire,
-                                                   ColorRGBA8 const& rectColor,
-                                                   ColorRGBA8 const& wireColor)
+                                                   const ColorRGBA8& rectColor,
+                                                   const ColorRGBA8& wireColor)
 {
     CWin3D* const created = WinFactoryCreate(name, "ShipViewControl", this, nullptr);
     if (created != nullptr)

@@ -36,15 +36,15 @@ enum WinControlProperty
     WIN_PROP_HIDE = 1,            // value == 1 hides, others show
     WIN_PROP_DISABLE = 2,         // value != 0 disables
     WIN_PROP_TOOL_TIP = 3,         // value = string id
-    WIN_PROP_OFFSET = 6,          // value = Vector const*; does not move the children
-    WIN_PROP_ORIENTATION = 8,     // value = Matrix const* for the mesh
+    WIN_PROP_OFFSET = 6,          // value = const Vector*; does not move the children
+    WIN_PROP_ORIENTATION = 8,     // value = const Matrix* for the mesh
     WIN_PROP_GET_INSTANCE = 10,    // returns the engine instance of the mesh
 };
 
 // Property ids of CNNTextControl and CNNEditControl.
 enum WinTextProperty
 {
-    TEXT_PROP_SET_TEXT = 0x1d,      // value = wchar_t const*
+    TEXT_PROP_SET_TEXT = 0x1d,      // value = const wchar_t*
     TEXT_PROP_SET_IDS = 0x1e,       // value = string id
     TEXT_PROP_GET_TEXT = 0x1f,      // returns the text
     TEXT_PROP_GET_LENGTH = 0x20,    // returns the number of characters
@@ -128,7 +128,7 @@ enum WinSharedProperty
     // WinRenderFlagsArg. CNNStaticControl uses all flags, CCargoBarControl only
     // RENDER_ARG_NO_WIRE_RENDER, which hides its border.
     WIN_PROP_RENDER_FLAGS = 0x19,
-    // value = ColorRGBA8 const*; extra == 1 uses it in place of the normal colour.
+    // value = const ColorRGBA8*; extra == 1 uses it in place of the normal colour.
     WIN_PROP_COLOUR = 0x33,
     // value != 0 draws a disabled control too.
     WIN_PROP_DRAW_INACTIVE = 0x34,
@@ -246,17 +246,17 @@ public:
 
     // CWin3D
     CWinControl* AsWinControl() override;
-    bool HitTest(Vector const* ray) override;
-    void SetPosition(Vector const* newPosition) override;
-    void SetOrientation(Matrix const* newOrientation) override;
+    bool HitTest(const Vector* ray) override;
+    void SetPosition(const Vector* newPosition) override;
+    void SetOrientation(const Matrix* newOrientation) override;
     void Destroy() override;
     void Draw() override;
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
 
     // Reads [BaseFrame] of the file, then creates a child for each further section, with the class
     // of its class_name.
-    virtual void LoadINI(char const* path);
+    virtual void LoadINI(const char* path);
     // Only CNavBar writes something.
     virtual void SaveINI(FILE* file);
     virtual void SetOffset(float x, float y, float z);
@@ -264,10 +264,10 @@ public:
     virtual void ReleaseMouse();
     virtual void ShowToolTip();
     virtual void RefreshAttachment();
-    virtual bool GetHardpointTransform(char const* name, Transform* outXform);
-    virtual CWinControl* FindChild(char const* name);
+    virtual bool GetHardpointTransform(const char* name, Transform* outXform);
+    virtual CWinControl* FindChild(const char* name);
     // materialPath can be null.
-    virtual void SetMesh(char const* path, char const* materialPath);
+    virtual void SetMesh(const char* path, const char* materialPath);
     // Called at the end of every Draw.
     virtual void PostDraw();
     virtual void GetAttachOrientation(Matrix* outOrientation);
@@ -289,7 +289,7 @@ public:
     void Disable() { SetEnabled(false); }
     void SetToolTipIDs(int ids) { SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0); }
     // Does not move the children, unlike SetOffset.
-    void SetOwnOffset(Vector const& offset)
+    void SetOwnOffset(const Vector& offset)
     {
         SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
     }
@@ -297,7 +297,7 @@ public:
     // Buttons, wire boxes and texts. The colour is used while on is set.
     void SetLit(bool lit) { SetProperty(WIN_PROP_LIT, lit, 0); }
     void SetBlink(bool blink) { SetProperty(WIN_PROP_BLINK, blink, 0); }
-    void SetColourOverride(ColorRGBA8 const& colour, bool on)
+    void SetColourOverride(const ColorRGBA8& colour, bool on)
     {
         SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), on);
     }
@@ -320,7 +320,7 @@ public:
     }
 
     // Texts and edit controls.
-    void SetText(wchar_t const* text)
+    void SetText(const wchar_t* text)
     {
         SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
     }
@@ -350,7 +350,7 @@ public:
                         ((flags & STATIC_FLAG_NO_COLORING) != 0 ? RENDER_ARG_NO_COLORING : 0));
     }
     // Static controls.
-    void SetMeshColours(ColorRGBA8 const& mesh, ColorRGBA8 const& wire)
+    void SetMeshColours(const ColorRGBA8& mesh, const ColorRGBA8& wire)
     {
         SetProperty(STATIC_PROP_COLOURS, reinterpret_cast<uintptr_t>(&mesh),
                     reinterpret_cast<uintptr_t>(&wire));
@@ -363,13 +363,13 @@ public:
     {
         SetProperty(BAR_PROP_FILL, (uintptr_t)capacity, (uintptr_t)used);
     }
-    void SetBarColour(ColorRGBA8 const& colour) { SetProperty(BAR_PROP_COLOUR, PackRGBA(colour), 0); }
+    void SetBarColour(const ColorRGBA8& colour) { SetProperty(BAR_PROP_COLOUR, PackRGBA(colour), 0); }
 
     // Moves the control and its children.
-    void PlaceAtOffset(Vector const& offset);
+    void PlaceAtOffset(const Vector& offset);
 
-    virtual void AddAttachOffset(Vector const* delta);
-    virtual bool NameEquals(char const* otherName);
+    virtual void AddAttachOffset(const Vector* delta);
+    virtual bool NameEquals(const char* otherName);
 
     // Draws the mesh in the colour of the HUD, when the option DRAW_STATIC_CONTROLS is on.
     void DrawStaticMesh();
@@ -380,100 +380,100 @@ public:
     // Functions that create a child of a class and set it up. They return null when the class
     // factory fails.
     CNNButtonControl* CreateButtonControl(
-        ButtonControlFlags flags, char const* name, char const* meshPath, char const* mesh2,
-        char const* soundName, char const* keyCommandName, Vector const* position,
-        char const* hardpoint, Vector const* halfExtents, int toolTipIDs, int toolTip2IDs,
+        ButtonControlFlags flags, const char* name, const char* meshPath, const char* mesh2,
+        const char* soundName, const char* keyCommandName, const Vector* position,
+        const char* hardpoint, const Vector* halfExtents, int toolTipIDs, int toolTip2IDs,
         int commandID);
     CWireButtonControl* CreateWireButtonControl(
-        WireControlFlags flags, char const* name, char const* soundName, Vector const* position,
-        Vector const* halfExtents, int toolTipIDs, int commandID, int edgeMask);
+        WireControlFlags flags, const char* name, const char* soundName, const Vector* position,
+        const Vector* halfExtents, int toolTipIDs, int commandID, int edgeMask);
     CWireStaticControl* CreateWireStaticControl(
-        WireControlFlags flags, char const* name, Vector const* position, Vector const* halfExtents,
+        WireControlFlags flags, const char* name, const Vector* position, const Vector* halfExtents,
         int toolTipIDs, int edgeMask);
-    CUIScroll* CreateUIScroll(char const* name, Vector const* position, float width, float height,
+    CUIScroll* CreateUIScroll(const char* name, const Vector* position, float width, float height,
                              int minimum, int maximum, int page, bool horizontal);
-    CUIScroll* CreateUICycle(char const* name, Vector const* position, float width, float height,
+    CUIScroll* CreateUICycle(const char* name, const Vector* position, float width, float height,
                             int minimum, int maximum, int page, bool horizontal);
-    CRichTextWin* CreateRichTextWin(char const* name, float width, float height,
-                                   Vector const* attachOffset, bool autoScrollbar);
-    CRichTextEditWin* CreateUITextEdit(char const* name, Vector const* attachOffset, float width,
+    CRichTextWin* CreateRichTextWin(const char* name, float width, float height,
+                                   const Vector* attachOffset, bool autoScrollbar);
+    CRichTextEditWin* CreateUITextEdit(const char* name, const Vector* attachOffset, float width,
                                       float height, wchar_t* caption);
     CRichTextWireButtonControl* CreateRichTextWireButtonControl(
-        WireControlFlags flags, char const* name, char const* soundName, Vector const* position,
-        Vector const* halfExtents, int toolTipIDs, unsigned captionIDs, int commandID, int edgeMask);
+        WireControlFlags flags, const char* name, const char* soundName, const Vector* position,
+        const Vector* halfExtents, int toolTipIDs, unsigned captionIDs, int commandID, int edgeMask);
     // forceRadius 0 keeps the size of the mesh. rotationSpeed is in radians per second.
     CNNStaticControl* CreateStaticControl(
-        StaticControlFlags flags, char const* name, char const* meshPath, Vector const* position,
-        char const* hardpoint, Vector const* halfExtents, Vector const* startYpr,
+        StaticControlFlags flags, const char* name, const char* meshPath, const Vector* position,
+        const char* hardpoint, const Vector* halfExtents, const Vector* startYpr,
         int forceRadius = 0, int rotationSpeed = 0);
     // With topLeftAnchor, position is the upper left corner of the text, otherwise its middle.
-    CNNTextControl* CreateTextControl(char const* name, char const* styleName, Vector const* position,
-                                     char const* hardpoint, float width, float height,
+    CNNTextControl* CreateTextControl(const char* name, const char* styleName, const Vector* position,
+                                     const char* hardpoint, float width, float height,
                                      unsigned ids, int justification,
                                      int textToolTipIDs, bool topLeftAnchor);
-    CCargoBarControl* CreateCargoBarControl(char const* name, char const* meshPath,
-                                           Vector const* newOffset, char const* hardpoint,
-                                           Vector const* newHalfExtents, bool horizontal,
-                                           int toolTip2IDs, ColorRGBA8 const& color,
-                                           ColorRGBA8 const& highlightColor);
-    CShipViewControl* CreateShipViewControl(char const* name, Vector const* rotSpeed,
-                                           Vector const* newOffset, Vector const* ypr,
-                                           Vector const* newViewSize, char const* hardpoint,
+    CCargoBarControl* CreateCargoBarControl(const char* name, const char* meshPath,
+                                           const Vector* newOffset, const char* hardpoint,
+                                           const Vector* newHalfExtents, bool horizontal,
+                                           int toolTip2IDs, const ColorRGBA8& color,
+                                           const ColorRGBA8& highlightColor);
+    CShipViewControl* CreateShipViewControl(const char* name, const Vector* rotSpeed,
+                                           const Vector* newOffset, const Vector* ypr,
+                                           const Vector* newViewSize, const char* hardpoint,
                                            bool showRect, bool showWire,
-                                           ColorRGBA8 const& rectColor,
-                                           ColorRGBA8 const& wireColor);
+                                           const ColorRGBA8& rectColor,
+                                           const ColorRGBA8& wireColor);
     // position is the middle of the text.
-    CNNEditControl* CreateEditControl(char const* name, char const* styleName, Vector const* position,
-                                     char const* hardpoint, float width, float height,
+    CNNEditControl* CreateEditControl(const char* name, const char* styleName, const Vector* position,
+                                     const char* hardpoint, float width, float height,
                                      unsigned ids, int justification,
                                      int textToolTipIDs);
     // altMeshPath is the mesh of the second state.
     CNNToggleButtonControl* CreateToggleButtonControl(
-        ButtonControlFlags flags, char const* name, char const* meshPath, char const* altMeshPath,
-        char const* soundName, char const* keyCommandName, Vector const* position,
-        char const* hardpoint, Vector const* halfExtents, int toolTipIDs, int toolTip2IDs);
+        ButtonControlFlags flags, const char* name, const char* meshPath, const char* altMeshPath,
+        const char* soundName, const char* keyCommandName, const Vector* position,
+        const char* hardpoint, const Vector* halfExtents, int toolTipIDs, int toolTip2IDs);
     CScrollControl* CreateScrollControl(
-        char const* name, char const* backMesh, Vector const* backOffset, char const* backHP,
-        Vector const* backMouse, bool backNoMeshRender, char const* nextMesh,
-        Vector const* nextOffset, char const* nextHP, Vector const* nextMouse,
-        bool nextNoMeshRender, char const* prevMesh, Vector const* prevOffset,
-        char const* prevHP, Vector const* prevMouse, bool prevNoMeshRender,
-        char const* thumbMesh, Vector const* thumbOffset0, Vector const* thumbOffset1,
-        char const* thumbHP0, char const* thumbHP1, Vector const* thumbMouse,
+        const char* name, const char* backMesh, const Vector* backOffset, const char* backHP,
+        const Vector* backMouse, bool backNoMeshRender, const char* nextMesh,
+        const Vector* nextOffset, const char* nextHP, const Vector* nextMouse,
+        bool nextNoMeshRender, const char* prevMesh, const Vector* prevOffset,
+        const char* prevHP, const Vector* prevMouse, bool prevNoMeshRender,
+        const char* thumbMesh, const Vector* thumbOffset0, const Vector* thumbOffset1,
+        const char* thumbHP0, const char* thumbHP1, const Vector* thumbMouse,
         bool thumbNoMeshRender, int minRange, int maxRange, int pageSize,
         bool sliderBehavior, bool noZEnableArg);
 
     // The position plus Offset: there the control is drawn and hit.
     Vector OffsetPosition() const { return Placement.translation + Offset; }
-    CClientMeshHolder const& GetMeshHolder() const { return m_MeshHolder; }
+    const CClientMeshHolder& GetMeshHolder() const { return m_MeshHolder; }
     CClientMeshHolder& GetMeshHolder() { return m_MeshHolder; }
     void RestoreHomeOffset() { Offset = m_HomeOffset; }
     void HalfExtentsFromMesh() { WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder); }
-    Vector const& GetHitOffset() const { return m_HitOffset; }
+    const Vector& GetHitOffset() const { return m_HitOffset; }
     int GetToolTipIDs() const { return m_ToolTipIDs; }
     // Does not load the mesh.
-    void SetMeshPath(char const* path) { strcpy(m_MeshPath, path); }
-    char const* GetMeshPath() const { return m_MeshPath; }
+    void SetMeshPath(const char* path) { strcpy(m_MeshPath, path); }
+    const char* GetMeshPath() const { return m_MeshPath; }
     bool IsCaptured() const { return m_Captured; }
-    Vector const& GetHomeOffset() const { return m_HomeOffset; }
-    void SetHomeOffset(Vector const& value) { m_HomeOffset = value; }
+    const Vector& GetHomeOffset() const { return m_HomeOffset; }
+    void SetHomeOffset(const Vector& value) { m_HomeOffset = value; }
     int GetUserData() const { return m_UserData; }
     void SetUserData(int value) { m_UserData = value; }
     void* GetOwnerData() const { return m_OwnerData; }
     void SetOwnerData(void* value) { m_OwnerData = value; }
     // Also valid when the control is not attached.
-    Vector const& GetStoredAttachPosition() const { return m_AttachXform.translation; }
+    const Vector& GetStoredAttachPosition() const { return m_AttachXform.translation; }
 
 protected:
     // className is UIScroll or UICycle.
-    CUIScroll* CreateScrollOfClass(char const* className, char const* name, Vector const* position,
+    CUIScroll* CreateScrollOfClass(const char* className, const char* name, const Vector* position,
                                   float width, float height, int minimum, int maximum, int page,
                                   bool horizontal);
     // Calls OnControlNotify of the parent. Returns 0 without a parent.
     intptr_t TellParent(WinControlNotify event, uintptr_t value = 0);
     // Takes m_AttachXform from the hardpoint of the parent's mesh, or the identity without a parent
     // control. Returns whether the mesh has the hardpoint.
-    bool AttachToHardpoint(char const* name);
+    bool AttachToHardpoint(const char* name);
     // Whether a control other than the parent holds the mouse.
     bool IsMouseHeldElsewhere() const;
 
@@ -500,7 +500,7 @@ protected:
     bool m_Attached;
 
 private:
-    CWinControl(CWinControl const&) = delete;
-    CWinControl& operator=(CWinControl const&) = delete;
+    CWinControl(const CWinControl&) = delete;
+    CWinControl& operator=(const CWinControl&) = delete;
 };
 

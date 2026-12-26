@@ -71,7 +71,7 @@ void CDosFileSystem::AdoptDirectoryRoot(const char* path)
 }
 
 // Opens a file or folder by path, or takes over the parent's file handle in Extra.
-Genresult CDosFileSystem::CreateOnSingleton(FileSystemDesc const* fsDesc, void** created)
+Genresult CDosFileSystem::CreateOnSingleton(const FileSystemDesc* fsDesc, void** created)
 {
     CDosFileSystem* child = new (std::nothrow) CDosFileSystem();
     *created = (child != nullptr) ? static_cast<IFileSystem*>(child) : nullptr;

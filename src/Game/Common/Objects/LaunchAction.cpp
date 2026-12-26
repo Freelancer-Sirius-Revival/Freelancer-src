@@ -40,8 +40,8 @@ using namespace CmnCequip;
 
 namespace LaunchActionVars
 {
-    COMMON_API float const LAUNCH_COAST_TIME = 0.5f;
-    COMMON_API float const LAUNCH_DECEL_TIME = 2.5f;
+    COMMON_API const float LAUNCH_COAST_TIME = 0.5f;
+    COMMON_API const float LAUNCH_DECEL_TIME = 2.5f;
 }
 
 namespace
@@ -52,7 +52,7 @@ namespace
     // At most 22.5 degrees to each side.
     double RandomLaunchAngle()
     {
-        float const fraction = (float)rand() / (RAND_MAX + 1.0f);
+        const float fraction = (float)rand() / (RAND_MAX + 1.0f);
         return (double)fraction * (PI_FLOAT / 4.0f) - PI_FLOAT / 8.0f;
     }
 
@@ -88,7 +88,7 @@ namespace
 
 // A docking ring always launches from its second port.
 // Retail: 0x062afda0
-CLaunchAction::CLaunchAction(IObjRW const* ship, CEqObj const* baseObj, int dockPortIndex)
+CLaunchAction::CLaunchAction(const IObjRW* ship, const CEqObj* baseObj, int dockPortIndex)
     : m_BaseObjID(baseObj->GetID())
     , m_DockPortIndex(dockPortIndex)
     , m_LaunchElapsed(0.0f)
@@ -151,7 +151,7 @@ void CLaunchAction::OnDirectiveComplete(int completedBehavior, int directiveResu
 
 // A physics controller moves the ship out of a ring, a launch directive out of a bay.
 // Retail: 0x062aff80
-void CLaunchAction::Start(CEqObj const& baseObj)
+void CLaunchAction::Start(const CEqObj& baseObj)
 {
     IObjRW* ship = WatchedObject(m_ShipWatcher);
 
@@ -218,7 +218,7 @@ void CLaunchAction::Start(CEqObj const& baseObj)
 
     PhySys::CController::Register(this, shipObject);
 
-    Archetype::CEqObjArchetype const* arch = static_cast<Archetype::CEqObjArchetype*>(baseObj.GetArchetype());
+    const Archetype::CEqObjArchetype* arch = static_cast<Archetype::CEqObjArchetype*>(baseObj.GetArchetype());
     m_NoDockingCamera = !arch->DockingCamera;
 }
 
@@ -250,7 +250,7 @@ bool CLaunchAction::Update(float /*dt*/)
 
             CObject* launchingShip = const_cast<CObject*>(ship->Cobject());
 
-            float const scale = -LAUNCH_SPEED;
+            const float scale = -LAUNCH_SPEED;
             Vector delta{ launchingShip->GetOrientation().e[0][2] * scale,
                           launchingShip->GetOrientation().e[1][2] * scale,
                           launchingShip->GetOrientation().e[2][2] * scale };
@@ -321,13 +321,13 @@ bool CLaunchAction::Update(float /*dt*/)
 void CLaunchAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
     (void)coreList;
-    float const dt = eventSim->delta_time;
+    const float dt = eventSim->delta_time;
     if (m_BaseType == OBJ_DOCKING_RING)
     {
         m_LaunchElapsed += dt;
     }
 
-    IObjRW const* watched = WatchedObject(m_ShipWatcher);
+    const IObjRW* watched = WatchedObject(m_ShipWatcher);
     if (watched == nullptr)
     {
         return;
@@ -343,12 +343,12 @@ void CLaunchAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     }
 
     double distanceBehind;
-    float const decel = LaunchActionVars::LAUNCH_DECEL_TIME;
-    float const coast = LaunchActionVars::LAUNCH_COAST_TIME;
+    const float decel = LaunchActionVars::LAUNCH_DECEL_TIME;
+    const float coast = LaunchActionVars::LAUNCH_COAST_TIME;
     if (m_LaunchElapsed < decel)
     {
-        double const remaining = (double)decel - m_LaunchElapsed;
-        double const frac = remaining / decel;
+        const double remaining = (double)decel - m_LaunchElapsed;
+        const double frac = remaining / decel;
         distanceBehind = ((double)RING_EXIT_DISTANCE * frac * frac + (double)LAUNCH_SPEED * remaining) +
             m_CoastDistance;
     }
@@ -358,8 +358,8 @@ void CLaunchAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     }
 
     // The position of the ship depends on this rounding.
-    float const stepY = (float)(distanceBehind * m_LaunchBackAxis.y);
-    float const stepZ = (float)(distanceBehind * m_LaunchBackAxis.z);
+    const float stepY = (float)(distanceBehind * m_LaunchBackAxis.y);
+    const float stepZ = (float)(distanceBehind * m_LaunchBackAxis.z);
     Vector interpPos;
     interpPos.x = (float)(distanceBehind * m_LaunchBackAxis.x + m_ExitPos.x);
     interpPos.y = stepY + m_ExitPos.y;
@@ -370,7 +370,7 @@ void CLaunchAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
 
 // A multiplayer client needs the first position before the controller runs: 240 m behind the launch
 // point, or without a docking camera at the exit, 150 m ahead of it.
-Vector LaunchPathStart(CEqObj const& launchObj, Vector const& shipPos, Matrix const& shipOrient)
+Vector LaunchPathStart(const CEqObj& launchObj, const Vector& shipPos, const Matrix& shipOrient)
 {
     if ((launchObj.GetType() & OBJ_DOCKING_RING) == 0)
         return shipPos;
@@ -386,7 +386,7 @@ Vector LaunchPathStart(CEqObj const& launchObj, Vector const& shipPos, Matrix co
             shipPos.z + shipOrient.e[2][2] * distanceBehind};
 }
 
-CJumpInAction::CJumpInAction(IObjRW const* jumpObj, Vector const& pos, Matrix const& orient, float duration)
+CJumpInAction::CJumpInAction(const IObjRW* jumpObj, const Vector& pos, const Matrix& orient, float duration)
     : m_JumpElapsed(0.0f)
     , m_JumpDuration(duration)
     , m_JumpApproachDistance(duration * s_ArrivalGlidePerSecond)
@@ -396,7 +396,7 @@ CJumpInAction::CJumpInAction(IObjRW const* jumpObj, Vector const& pos, Matrix co
 {
     m_ShipWatcher.Set(jumpObj);
 
-    IObjRW const* const watched = WatchedObject(m_ShipWatcher);
+    const IObjRW* const watched = WatchedObject(m_ShipWatcher);
     CObject* target = const_cast<CObject*>(watched->Cobject());
 
     CShip* targetShip = ObjectCast<CShip>(target, CObject::CLASS_SHIP);
@@ -410,7 +410,7 @@ CJumpInAction::CJumpInAction(IObjRW const* jumpObj, Vector const& pos, Matrix co
 // Retail: 0x062b2f30
 CJumpInAction::~CJumpInAction()
 {
-    IObjRW const* const watched = WatchedObject(m_ShipWatcher);
+    const IObjRW* const watched = WatchedObject(m_ShipWatcher);
     if (watched != nullptr)
     {
         CObject* target = const_cast<CObject*>(watched->Cobject());
@@ -450,22 +450,22 @@ void CJumpInAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     CObject* target = const_cast<CObject*>(watched->Cobject());
     CShip* targetShip = ObjectCast<CShip>(target, CObject::CLASS_SHIP);
 
-    double const elapsed = (double)m_JumpElapsed + eventSim->delta_time;
+    const double elapsed = (double)m_JumpElapsed + eventSim->delta_time;
     m_JumpElapsed = (float)elapsed;
 
     if (elapsed < m_JumpDuration)
     {
-        double const timeLeft = ((double)m_JumpDuration - elapsed) / m_JumpDuration;
+        const double timeLeft = ((double)m_JumpDuration - elapsed) / m_JumpDuration;
         double distanceFraction = timeLeft * timeLeft;
         if (distanceFraction > 1.0)
             distanceFraction = 1.0;
         else if (distanceFraction < 0.0)
             distanceFraction = 0.0;
-        double const distanceBehind = distanceFraction * m_JumpApproachDistance;
+        const double distanceBehind = distanceFraction * m_JumpApproachDistance;
 
         // The position of the ship depends on this rounding.
-        float const offsetX = (float)(m_JumpOrient.e[0][2] * distanceBehind);
-        float const offsetZ = (float)(m_JumpOrient.e[2][2] * distanceBehind);
+        const float offsetX = (float)(m_JumpOrient.e[0][2] * distanceBehind);
+        const float offsetZ = (float)(m_JumpOrient.e[2][2] * distanceBehind);
         Vector interpPos;
         interpPos.x = offsetX + m_JumpPos.x;
         interpPos.y = (float)(m_JumpOrient.e[1][2] * distanceBehind + m_JumpPos.y);
@@ -478,12 +478,12 @@ void CJumpInAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     targetShip->BeamObject(m_JumpPos, m_JumpOrient, false);
     targetShip->SetThrottle(0.0f);
 
-    IObjDB const* objDB = targetShip->GetObjectDatabase();
+    const IObjDB* objDB = targetShip->GetObjectDatabase();
     if (objDB == nullptr)
         return;
-    Universe::ISystem const* system = objDB->GetZoneDB();
+    const Universe::ISystem* system = objDB->GetZoneDB();
     if (system == nullptr)
         return;
-    unsigned const systemID = system->GetID();
+    const unsigned systemID = system->GetID();
     ObjAffectOf(watched)->JumpInComplete(systemID);
 }

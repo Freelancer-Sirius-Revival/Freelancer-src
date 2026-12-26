@@ -22,7 +22,7 @@ namespace PluginHost
     };
 
     // A plugin that fails is logged and left out.
-    COMMON_API void Attach(DecompHost host, HostTables const& tables);
+    COMMON_API void Attach(DecompHost host, const HostTables& tables);
 
     // In reverse order.
     COMMON_API void Detach(DecompHost host);

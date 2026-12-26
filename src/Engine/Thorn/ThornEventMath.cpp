@@ -278,7 +278,7 @@ Matrix ApplyAxisRotation(const Quaternion& baseQuat4, int axisID, float deltaDeg
     const unsigned int kind = (unsigned int)axisID;
     Matrix rot = ThornMath::AxisRotation(kind, deltaDeg);
 
-    Matrix const base9 = QuaternionToMatrix(baseQuat4);
+    const Matrix base9 = QuaternionToMatrix(baseQuat4);
     if (kind <= THORN_AXIS_Z)
         return MultiplyMatrices(rot, base9);
     return MultiplyMatrices(base9, rot);

@@ -28,7 +28,7 @@ struct ServerFilterRowDesc
 struct ServerFilterDialogRow
 {
     // Creates the controls of the row.
-    void Build(CWinControl* dialog, ServerFilterRowDesc const& desc);
+    void Build(CWinControl* dialog, const ServerFilterRowDesc& desc);
 
     CWinControl* Check = nullptr;
     CRichTextWin* Label = nullptr;
@@ -54,8 +54,8 @@ public:
 
     // data is the CServerFilter to edit.
     bool Create(CWin3D* newParent, void* data) override;
-    bool MouseEvent(Win3DMouseEvent const* event) override;
-    bool KeyEvent(unsigned key, unsigned char const* modifiers) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
+    bool KeyEvent(unsigned key, const unsigned char* modifiers) override;
     bool ProcessMessage(unsigned msg, unsigned control, unsigned extra) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
@@ -73,8 +73,8 @@ private:
     // Deletes the dialog.
     void Close();
 
-    CServerFilterDialog(CServerFilterDialog const&) = delete;
-    CServerFilterDialog& operator=(CServerFilterDialog const&) = delete;
+    CServerFilterDialog(const CServerFilterDialog&) = delete;
+    CServerFilterDialog& operator=(const CServerFilterDialog&) = delete;
 };
 
 // Shows the dialog and runs the game until it closes. Returns false when Windows ends the program

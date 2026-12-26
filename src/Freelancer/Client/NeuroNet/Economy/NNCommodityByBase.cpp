@@ -55,19 +55,19 @@ namespace
 
 namespace
 {
-    char const COMMODITY_BY_BASE_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
-    char const COMMODITY_BY_BASE_CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
+    const char COMMODITY_BY_BASE_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
+    const char COMMODITY_BY_BASE_CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
 
     // The columns: a title and 13 lines of text each.
-    float const CBB_PRICE_X = -0.39f;
-    float const CBB_BUY_SELL_X = -0.272f;
-    float const CBB_BASE_X = -0.099f;
-    float const CBB_SYSTEM_X = 0.176f;
-    float const CBB_TITLE_Y = 0.19f;
-    float const CBB_PRICE_WIDTH = 0.1f; // the buy / sell column too
-    float const CBB_BASE_WIDTH = 0.26f;
-    float const CBB_SYSTEM_WIDTH = 0.2f;
-    float const CBB_TEXT_HEIGHT = 0.03f;
+    const float CBB_PRICE_X = -0.39f;
+    const float CBB_BUY_SELL_X = -0.272f;
+    const float CBB_BASE_X = -0.099f;
+    const float CBB_SYSTEM_X = 0.176f;
+    const float CBB_TITLE_Y = 0.19f;
+    const float CBB_PRICE_WIDTH = 0.1f; // the buy / sell column too
+    const float CBB_BASE_WIDTH = 0.26f;
+    const float CBB_SYSTEM_WIDTH = 0.2f;
+    const float CBB_TEXT_HEIGHT = 0.03f;
 
     // [Market] base_price_list.
     bool s_BasePriceList = true;
@@ -133,29 +133,29 @@ namespace
     }
 
     // Bases that sell come first.
-    bool IsListedByBuySell(CommodityByBaseRow const& a, CommodityByBaseRow const& b)
+    bool IsListedByBuySell(const CommodityByBaseRow& a, const CommodityByBaseRow& b)
     {
         if (a.BaseSells != b.BaseSells)
             return a.BaseSells;
         return a.Price > b.Price;
     }
 
-    bool IsListedByBase(CommodityByBaseRow const& a, CommodityByBaseRow const& b)
+    bool IsListedByBase(const CommodityByBaseRow& a, const CommodityByBaseRow& b)
     {
         return _wcsicmp(a.BaseName.c_str(), b.BaseName.c_str()) < 0;
     }
 
     // The highest price comes first.
-    bool IsListedByPrice(CommodityByBaseRow const& a, CommodityByBaseRow const& b)
+    bool IsListedByPrice(const CommodityByBaseRow& a, const CommodityByBaseRow& b)
     {
         if (a.Price != b.Price)
             return a.Price > b.Price;
         return IsListedByBase(a, b);
     }
 
-    bool IsListedBySystem(CommodityByBaseRow const& a, CommodityByBaseRow const& b)
+    bool IsListedBySystem(const CommodityByBaseRow& a, const CommodityByBaseRow& b)
     {
-        int const order = _wcsicmp(a.SystemName.c_str(), b.SystemName.c_str());
+        const int order = _wcsicmp(a.SystemName.c_str(), b.SystemName.c_str());
         if (order != 0)
             return order < 0;
         return IsListedByPrice(a, b);
@@ -182,11 +182,11 @@ void BuildCommodityByBaseRows(unsigned archID)
     if (!s_BasePriceList)
         return;
 
-    for (Universe::IBase const* base = Universe::GetFirstBase(); base != nullptr;
+    for (const Universe::IBase* base = Universe::GetFirstBase(); base != nullptr;
          base = Universe::GetNextBase())
     {
-        unsigned const spaceObjectID = base->SpaceObjectID;
-        Universe::ISystem const* system = Universe::GetSystem(base->SystemID);
+        const unsigned spaceObjectID = base->SpaceObjectID;
+        const Universe::ISystem* system = Universe::GetSystem(base->SystemID);
         if (system == nullptr || spaceObjectID == 0)
             continue;
 
@@ -198,13 +198,13 @@ void BuildCommodityByBaseRows(unsigned archID)
         if ((visitFlags & VISIT_COMMODITIES) == 0)
             continue;
 
-        BaseData const* data = BaseDataListGet()->GetBaseData(base->NicknameID);
+        const BaseData* data = BaseDataListGet()->GetBaseData(base->NicknameID);
         if (data == nullptr)
             continue;
-        std::map<unsigned, MarketGoodInfo> const* market = &data->Market;
+        const std::map<unsigned, MarketGoodInfo>* market = &data->Market;
 
         // A base without an entry buys the good at its normal price but does not sell it.
-        unsigned const goodID = Arch2Good(archID);
+        const unsigned goodID = Arch2Good(archID);
         int price = 0;
         bool baseSells = true;
         std::map<unsigned, MarketGoodInfo>::const_iterator entry = market->find(goodID);
@@ -216,7 +216,7 @@ void BuildCommodityByBaseRows(unsigned archID)
         }
         else
         {
-            CGoodInfo const* good = GoodList::FindByArchetype(archID);
+            const CGoodInfo* good = GoodList::FindByArchetype(archID);
             if (good != nullptr)
             {
                 price = (int)good->Price;
@@ -241,7 +241,7 @@ void BuildCommodityByBaseRows(unsigned archID)
 // Retail: 0x00470040
 void SortCommodityByBaseRows(CommodityByBaseColumn column)
 {
-    bool (*isListedBefore)(CommodityByBaseRow const&, CommodityByBaseRow const&) = nullptr;
+    bool (*isListedBefore)(const CommodityByBaseRow&, const CommodityByBaseRow&) = nullptr;
     switch (column)
     {
     case COMMODITY_COLUMN_PRICE: isListedBefore = IsListedByPrice; break;
@@ -259,10 +259,10 @@ void AppendCommodityTradeReport(RenderDisplayList* card, unsigned archID)
     BuildCommodityByBaseRows(archID);
     SortCommodityByBaseRows(COMMODITY_COLUMN_PRICE);
 
-    int const count = (int)g_CommodityByBaseRows.size();
+    const int count = (int)g_CommodityByBaseRows.size();
     for (int index = 0; index < count; ++index)
     {
-        CommodityByBaseRow const& row = g_CommodityByBaseRows[index];
+        const CommodityByBaseRow& row = g_CommodityByBaseRows[index];
 
         wcscpy(g_NNTextScratchB, L"\n");
         FormatGroupedNumber(g_NNTextScratchA, row.Price, -1);
@@ -315,7 +315,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
     SetMesh(COMMODITY_BY_BASE_MESH, 0);
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
-    Vector const titlePosition = {-0.417f, 0.258f, 0.0f};
+    const Vector titlePosition = {-0.417f, 0.258f, 0.0f};
     CWinControl* const title = CreateTextControl(
         "CommodityByBaseTitle", "PageHeader", &titlePosition, nullptr, 0.837f, 0.06f, NO_TEXT,
         FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -323,7 +323,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
     GetIDsStringWWithRawFallback(IDS_TRADE_ROUTE_INFORMATION, g_NNTextScratchB, g_NNTextScratchCapacity);
     if (m_ArchID != 0)
     {
-        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(m_ArchID);
+        const Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(m_ArchID);
         if (equip != nullptr)
         {
             wcscat(g_NNTextScratchB, L" - ");
@@ -337,8 +337,8 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
     title->SetText(g_NNTextScratchB);
 
     {
-        Vector const position = {0.401f, 0.237f, 0.0f};
-        Vector const extents = {0.018f, 0.018f, 0.0f};
+        const Vector position = {0.401f, 0.237f, 0.0f};
+        const Vector extents = {0.018f, 0.018f, 0.0f};
         m_CloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, "CommodityByBaseCloseButton",
                                             COMMODITY_BY_BASE_CLOSE_MESH, nullptr, "ui_select_item",
                                             nullptr, &position, nullptr, &extents, IDS_TIP_CLOSE,
@@ -346,21 +346,21 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
     }
 
     {
-        Vector const position = {CBB_PRICE_X, CBB_TITLE_Y, 0.0f};
+        const Vector position = {CBB_PRICE_X, CBB_TITLE_Y, 0.0f};
         m_PriceTitle = CreateTextControl("CommodityByBasePriceTitle", "SubHeader", &position,
                                          nullptr, CBB_PRICE_WIDTH, CBB_TEXT_HEIGHT, IDS_PRICES,
                                          FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         m_PriceTitle->SetClickable(true);
     }
     {
-        Vector const position = {CBB_BASE_X, CBB_TITLE_Y, 0.0f};
+        const Vector position = {CBB_BASE_X, CBB_TITLE_Y, 0.0f};
         m_BaseTitle = CreateTextControl("CommodityByBaseBaseTitle", "SubHeader", &position, nullptr,
                                         CBB_BASE_WIDTH, CBB_TEXT_HEIGHT, IDS_BASE_NAMES,
                                         FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         m_BaseTitle->SetClickable(true);
     }
     {
-        Vector const position = {CBB_SYSTEM_X, CBB_TITLE_Y, 0.0f};
+        const Vector position = {CBB_SYSTEM_X, CBB_TITLE_Y, 0.0f};
         m_SystemTitle = CreateTextControl("CommodityByBaseSystemTitle", "SubHeader", &position,
                                           nullptr, CBB_SYSTEM_WIDTH, CBB_TEXT_HEIGHT,
                                           IDS_SYSTEM_NAMES, FONT_ALIGN_START, NO_TOOL_TIP,
@@ -368,7 +368,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
         m_SystemTitle->SetClickable(true);
     }
     {
-        Vector const position = {CBB_BUY_SELL_X, CBB_TITLE_Y, 0.0f};
+        const Vector position = {CBB_BUY_SELL_X, CBB_TITLE_Y, 0.0f};
         m_BuySellTitle = CreateTextControl("CommodityByBaseBuySellTitle", "SubHeader", &position,
                                            nullptr, CBB_PRICE_WIDTH, CBB_TEXT_HEIGHT,
                                            IDS_BASE_SELLS, FONT_ALIGN_START, NO_TOOL_TIP,
@@ -376,37 +376,37 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
         m_BuySellTitle->SetClickable(true);
     }
 
-    float const lineTop = 0.153f;
-    float const lineStep = 0.03f;
+    const float lineTop = 0.153f;
+    const float lineStep = 0.03f;
     for (int line = 0; line < VISIBLE_ROWS; ++line)
     {
-        float const y = lineTop - (float)line * lineStep;
+        const float y = lineTop - (float)line * lineStep;
         char name[0xf0];
         CommodityByBaseRowControls& controls = m_Rows[line];
 
         sprintf(name, "CommodityByBasePrice%d", line);
-        Vector const pricePosition = {CBB_PRICE_X, y, 0.0f};
+        const Vector pricePosition = {CBB_PRICE_X, y, 0.0f};
         controls.Price = CreateTextControl(
             name, "ItemName", &pricePosition, nullptr, CBB_PRICE_WIDTH, CBB_TEXT_HEIGHT, NO_TEXT,
             FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         controls.Price->SetClickable(true);
 
         sprintf(name, "CommodityByBuySellPrice%d", line);
-        Vector const buySellPosition = {CBB_BUY_SELL_X, y, 0.0f};
+        const Vector buySellPosition = {CBB_BUY_SELL_X, y, 0.0f};
         controls.BuySell = CreateTextControl(
             name, "ItemName", &buySellPosition, nullptr, CBB_PRICE_WIDTH, CBB_TEXT_HEIGHT, NO_TEXT,
             FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         controls.BuySell->SetClickable(true);
 
         sprintf(name, "CommodityByBaseBase%d", line);
-        Vector const basePosition = {CBB_BASE_X, y, 0.0f};
+        const Vector basePosition = {CBB_BASE_X, y, 0.0f};
         controls.Base = CreateTextControl(name, "ItemName", &basePosition, nullptr, CBB_BASE_WIDTH,
                                           CBB_TEXT_HEIGHT, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                           TEXT_ANCHOR_TOP_LEFT);
         controls.Base->SetClickable(true);
 
         sprintf(name, "CommodityByBaseSystem%d", line);
-        Vector const systemPosition = {CBB_SYSTEM_X, y, 0.0f};
+        const Vector systemPosition = {CBB_SYSTEM_X, y, 0.0f};
         controls.System = CreateTextControl(
             name, "ItemName", &systemPosition, nullptr, CBB_SYSTEM_WIDTH, CBB_TEXT_HEIGHT, NO_TEXT,
             FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -414,7 +414,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
     }
 
     {
-        Vector const position = {0.391f, 0.232f,
+        const Vector position = {0.391f, 0.232f,
                                  -1.288f};
         m_Scroll = CreateUIScroll("CommodityByBaseScroll", &position, 0.019f, 0.406f, 0, 5, 3,
                                   WIN_VERTICAL);
@@ -438,7 +438,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
 // Retail: 0x0046fa80
 void CNNCommodityByBase::RefreshRows()
 {
-    int const count = (int)g_CommodityByBaseRows.size();
+    const int count = (int)g_CommodityByBaseRows.size();
 
     int row = m_FirstRow;
     for (int line = 0; line < VISIBLE_ROWS; ++line, ++row)
@@ -458,12 +458,12 @@ void CNNCommodityByBase::RefreshRows()
         controls.System->ShowAndActivate();
         controls.BuySell->ShowAndActivate();
 
-        CommodityByBaseRow const& data = g_CommodityByBaseRows[row];
+        const CommodityByBaseRow& data = g_CommodityByBaseRows[row];
 
         FormatGroupedNumber(g_NNTextScratchB, data.Price, -1);
         controls.Price->SetText(g_NNTextScratchB);
 
-        unsigned const sellsIDs = data.BaseSells ? IDS_TABLE_YES : IDS_TABLE_NO;
+        const unsigned sellsIDs = data.BaseSells ? IDS_TABLE_YES : IDS_TABLE_NO;
         controls.BuySell->SetTextIDs(sellsIDs);
 
         controls.Base->SetText(data.BaseName.c_str());
@@ -471,7 +471,7 @@ void CNNCommodityByBase::RefreshRows()
         controls.System->SetText(data.SystemName.c_str());
     }
 
-    int const extra = count - VISIBLE_ROWS;
+    const int extra = count - VISIBLE_ROWS;
     if (extra <= 0)
     {
         m_Scroll->Disable();
@@ -499,7 +499,7 @@ intptr_t CNNCommodityByBase::OnControlNotify(WinControlNotify event, CWinControl
     return 0;
 }
 
-void CNNCommodityByBase::OnClick(CWinControl const* sender)
+void CNNCommodityByBase::OnClick(const CWinControl* sender)
 {
     if (sender == m_CloseButton)
     {
@@ -508,7 +508,7 @@ void CNNCommodityByBase::OnClick(CWinControl const* sender)
         return;
     }
 
-    CommodityByBaseColumn const column = FindColumn(sender);
+    const CommodityByBaseColumn column = FindColumn(sender);
     if (column != COMMODITY_COLUMN_NONE)
     {
         SortByColumn(column);
@@ -517,7 +517,7 @@ void CNNCommodityByBase::OnClick(CWinControl const* sender)
 
     for (int line = 0; line < VISIBLE_ROWS; ++line)
     {
-        CommodityByBaseRowControls const& controls = m_Rows[line];
+        const CommodityByBaseRowControls& controls = m_Rows[line];
         if (sender == controls.Base || sender == controls.Price || sender == controls.System ||
             sender == controls.BuySell)
         {
@@ -527,7 +527,7 @@ void CNNCommodityByBase::OnClick(CWinControl const* sender)
     }
 }
 
-CommodityByBaseColumn CNNCommodityByBase::FindColumn(CWinControl const* title) const
+CommodityByBaseColumn CNNCommodityByBase::FindColumn(const CWinControl* title) const
 {
     if (title == m_PriceTitle)
         return COMMODITY_COLUMN_PRICE;
@@ -553,7 +553,7 @@ void CNNCommodityByBase::SortByColumn(CommodityByBaseColumn column)
 void CNNCommodityByBase::ShowBaseOnMap(int line)
 {
     // Close deletes this window, so the id is read first.
-    unsigned const id = g_CommodityByBaseRows[m_FirstRow + line].SpaceObjectID;
+    const unsigned id = g_CommodityByBaseRows[m_FirstRow + line].SpaceObjectID;
     Close();
     NavMapRequestFocus(id, false);
 }
@@ -595,7 +595,7 @@ void CNNCommodityByBase::Update()
 
     for (int line = 0; line < VISIBLE_ROWS; ++line)
     {
-        CommodityByBaseRowControls const& controls = m_Rows[line];
+        const CommodityByBaseRowControls& controls = m_Rows[line];
         if (controls.Base == nullptr || !controls.Base->HasFlag(WIN3D_VISIBLE))
             continue;
         ColorRGBA8 color = g_NNPaletteCyan;

@@ -92,8 +92,8 @@ struct JumpGateEffect
     explicit JumpGateEffect(CClientSolarGameobj* solar);
     ~JumpGateEffect();
 
-    JumpGateEffect(JumpGateEffect const&) = delete;
-    JumpGateEffect& operator=(JumpGateEffect const&) = delete;
+    JumpGateEffect(const JumpGateEffect&) = delete;
+    JumpGateEffect& operator=(const JumpGateEffect&) = delete;
 
     // Starts the rings whose time has come.
     void Update(float dt);
@@ -114,11 +114,11 @@ struct JumpShipEffect
     // A jump without a gate.
     explicit JumpShipEffect(CClientShipGameobj* ship);
     // A jump through a gate or jump hole.
-    JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj const* gateSolar);
+    JumpShipEffect(CClientShipGameobj* ship, const CClientSolarGameobj* gateSolar);
     ~JumpShipEffect();
 
-    JumpShipEffect(JumpShipEffect const&) = delete;
-    JumpShipEffect& operator=(JumpShipEffect const&) = delete;
+    JumpShipEffect(const JumpShipEffect&) = delete;
+    JumpShipEffect& operator=(const JumpShipEffect&) = delete;
 
     // How far the camera shakes in the state of the jump that the ship is in.
     float ShakeAmplitude() const;
@@ -145,8 +145,8 @@ struct JumpShipEffect
     float JumpInTime;
     float KillTimeBeforeDone;
     IDString TunnelEffect;            // jump_tunnel_effect
-    unsigned char const* Ambient;      // jump_ambient; null without a gate
-    unsigned char const* Color;        // jump_background_color; null without a gate
+    const unsigned char* Ambient;      // jump_ambient; null without a gate
+    const unsigned char* Color;        // jump_background_color; null without a gate
     CGateTunnel* Tunnel;               // null for other ships than the player's
     OwnedEffectCompanion JumpOutFX;
     OwnedEffectCompanion TunnelFX;

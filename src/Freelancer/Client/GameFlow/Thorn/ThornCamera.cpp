@@ -104,7 +104,7 @@ void GFCameraPool::Free(int slot)
     if (best == NO_SLOT)
         return;
 
-    GFCameraSlot const& next = Slots[best];
+    const GFCameraSlot& next = Slots[best];
     RoomCameraSetPosition(next.Camera, &next.Pos);
     RoomCameraSetOrientation(next.Camera, &next.Orient);
     RoomCameraSetHalfFovX(next.Camera, next.HalfFovXDeg);
@@ -114,7 +114,7 @@ void GFCameraPool::Free(int slot)
 
 namespace
 {
-    char const* const INVALID_CAMERA_REFERENCE =
+    const char* const INVALID_CAMERA_REFERENCE =
         "%s(%d) : *** ERROR: Using invalid camera reference %s\n";
 
     // A camera without a slot reads zeros.
@@ -127,43 +127,43 @@ namespace
     }
 
     // local3 is relative to the script frame.
-    void StorePoolPosition(Csys const& frame, int slot, Vector const* local3)
+    void StorePoolPosition(const Csys& frame, int slot, const Vector* local3)
     {
         if (slot < 0)
             return;
-        Vector const world = frame.TransFromFrame(*local3);
+        const Vector world = frame.TransFromFrame(*local3);
         GFCameraSlot& target = PoolSlotAt(slot);
         target.Pos = world;
         if (slot == g_GFCameraPool.ActiveIndex)
             RoomCameraSetPosition(target.Camera, &target.Pos);
     }
 
-    void StorePoolOrientation(Csys const& frame, int slot, Matrix const* local)
+    void StorePoolOrientation(const Csys& frame, int slot, const Matrix* local)
     {
         if (slot < 0)
             return;
-        Matrix const world = frame.TransFromFrame(*local);
+        const Matrix world = frame.TransFromFrame(*local);
         GFCameraSlot& target = PoolSlotAt(slot);
         target.Orient = world;
         if (slot == g_GFCameraPool.ActiveIndex)
             RoomCameraSetOrientation(target.Camera, &target.Orient);
     }
 
-    void LoadPoolPosition(Csys const& frame, int slot, Vector* out3)
+    void LoadPoolPosition(const Csys& frame, int slot, Vector* out3)
     {
-        GFCameraSlot const& source = PoolSlotAt(slot);
-        Vector const local = frame.TransToFrame(source.Pos);
+        const GFCameraSlot& source = PoolSlotAt(slot);
+        const Vector local = frame.TransToFrame(source.Pos);
         *out3 = local;
     }
 
-    void LoadPoolOrientation(Csys const& frame, int slot, Matrix* out)
+    void LoadPoolOrientation(const Csys& frame, int slot, Matrix* out)
     {
-        GFCameraSlot const& source = PoolSlotAt(slot);
-        Matrix const local = frame.TransToFrame(source.Orient);
+        const GFCameraSlot& source = PoolSlotAt(slot);
+        const Matrix local = frame.TransToFrame(source.Orient);
         *out = local;
     }
 
-    Genresult ReportInvalidReference(char const* name, int line)
+    Genresult ReportInvalidReference(const char* name, int line)
     {
         g_Fdump(FDUMP_ERROR, INVALID_CAMERA_REFERENCE, __FILE__, line, name);
         return THORN_REFERENCE_MISSING;
@@ -171,8 +171,8 @@ namespace
 } // namespace
 
 // Retail: 0x004507a0
-CThornCamera::CThornCamera(Csys const& scriptFrame, GFScript* owner,
-                           ThornEntitySnap const* desc)
+CThornCamera::CThornCamera(const Csys& scriptFrame, GFScript* owner,
+                           const ThornEntitySnap* desc)
     : CThornComponent(scriptFrame, owner, desc),
       m_PoolSlot(GFCameraPool::NO_SLOT)
 {
@@ -309,8 +309,8 @@ InstanceIndex CThornCamera::GetEngineInstance() const
 // Each function logs an error when the target is missing.
 
 // Retail: 0x00450c60
-CThornCameraReference::CThornCameraReference(Csys const& scriptFrame, GFScript* owner,
-                                             ThornEntitySnap const* desc)
+CThornCameraReference::CThornCameraReference(const Csys& scriptFrame, GFScript* owner,
+                                             const ThornEntitySnap* desc)
     : CThornReference(scriptFrame, owner, desc)
 {
 }

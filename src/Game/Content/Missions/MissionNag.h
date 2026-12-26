@@ -19,11 +19,11 @@ public:
     CMissionNag();
     virtual ~CMissionNag();
 
-    virtual bool HandleMessage(pub::Controller::Message messageID, void const* messageParms) = 0;
-    virtual void Say(char const* name);
+    virtual bool HandleMessage(pub::Controller::Message messageID, const void* messageParms) = 0;
+    virtual void Say(const char* name);
 
     // SpeakerCostume points into npc, which must live as long as the nag.
-    void FillSpeaker(CMissionScript const* mission, MsnNpc const* npc);
+    void FillSpeaker(const CMissionScript* mission, const MsnNpc* npc);
 
 
     unsigned int SpeakerID;           // 0 for none
@@ -32,7 +32,7 @@ public:
 
     unsigned int SystemID;
 
-    Costume const* SpeakerCostume;    // null without an [NPC] record
+    const Costume* SpeakerCostume;    // null without an [NPC] record
     unsigned int VoiceID;             // 0 for none
     unsigned int LineID;              // of the last line sent
     unsigned int SpeakerNameID;       // IDS_BLANK for none
@@ -46,7 +46,7 @@ class CMissionNagGreet : public CMissionNag
 {
 public:
     CMissionNagGreet();
-    bool HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
+    bool HandleMessage(pub::Controller::Message messageID, const void* messageParms) override;
 };
 
 // Distance nag: messages HEARTBEAT, COMM_COMPLETE, TIMER_EXPIRED, TRADELANE_ENTER,
@@ -55,8 +55,8 @@ class CMissionNagDist : public CMissionNag
 {
 public:
     CMissionNagDist();
-    bool HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
-    void Say(char const* name) override;
+    bool HandleMessage(pub::Controller::Message messageID, const void* messageParms) override;
+    void Say(const char* name) override;
     // Counts one nag; the last one fails the mission.
     virtual bool CountDown();
 
@@ -66,19 +66,19 @@ public:
 private:
     void StartTimer();
     // Follows the target and starts the timer when the player is farther away than Distance.
-    void OnHeartbeat(CContentPlayerState const* player);
+    void OnHeartbeat(const CContentPlayerState* player);
     // The result of CountDown when the line of this nag has ended.
-    bool OnCommComplete(pub::Controller::CommCompleteMessage const& done);
-    void OnTimerExpired(pub::Controller::TimerExpired const& timer, CSystemInfo* system,
-                        CContentPlayerState const* player);
+    bool OnCommComplete(const pub::Controller::CommCompleteMessage& done);
+    void OnTimerExpired(const pub::Controller::TimerExpired& timer, CSystemInfo* system,
+                        const CContentPlayerState* player);
     // The line depends on the kind of the target. A ship that is in combat or out of combat
     // against NagInCombat and NagOutOfCombat gets no line, and the timer stops.
     void SayTargetLine(CSystemInfo* system);
-    void OnDockComplete(pub::Controller::DockCompleteMessage const& docked,
+    void OnDockComplete(const pub::Controller::DockCompleteMessage& docked,
                         unsigned int playerShipID);
-    void OnTradelaneEnter(pub::Controller::TradelaneMessage const& lane,
+    void OnTradelaneEnter(const pub::Controller::TradelaneMessage& lane,
                           unsigned int playerShipID);
-    void OnDockEvent(pub::Controller::DockEventMessage const& dock, unsigned int playerShipID);
+    void OnDockEvent(const pub::Controller::DockEventMessage& dock, unsigned int playerShipID);
 
 public:
     CMissionScript* Mission;

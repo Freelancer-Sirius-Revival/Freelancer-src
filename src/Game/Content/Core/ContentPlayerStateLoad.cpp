@@ -67,12 +67,12 @@ namespace
     constexpr int NO_NEXT_RANK_MONEY_NEEDED = 0x7fffffff;
 
     // At least 1.
-    int GetMoneyNeeded(PlayerToughPt const& point, unsigned int worth)
+    int GetMoneyNeeded(const PlayerToughPt& point, unsigned int worth)
     {
-        float const threshold = (float)(unsigned int)point.Experience;
+        const float threshold = (float)(unsigned int)point.Experience;
         if (threshold == 0.0f)
             return NO_NEXT_RANK_MONEY_NEEDED;
-        double const needed = (double)threshold - (double)worth;
+        const double needed = (double)threshold - (double)worth;
         return needed < 1.0 ? 1 : (int)needed;
     }
 } // namespace
@@ -187,9 +187,9 @@ void CContentPlayerState::RecalculateRank()
         (int)((double)cash + (double)assetValue));
 
     typedef std::vector<PlayerToughPt>::const_iterator PointIterator;
-    PointIterator const begin = s_PlayerToughnessScale.begin();
-    PointIterator const end = s_PlayerToughnessScale.end();
-    PointIterator next = std::find_if(begin, end, [worth](PlayerToughPt const& point)
+    const PointIterator begin = s_PlayerToughnessScale.begin();
+    const PointIterator end = s_PlayerToughnessScale.end();
+    PointIterator next = std::find_if(begin, end, [worth](const PlayerToughPt& point)
                                       { return (unsigned int)point.Experience > worth; });
     unsigned int tableRank = 0;
     if (next != begin)
@@ -207,13 +207,13 @@ void CContentPlayerState::RecalculateRank()
 
     int playerRank = 0;
     pub::Player::GetRank(m_PlayerID, playerRank);
-    unsigned int const currentRank = (unsigned int)playerRank;
+    const unsigned int currentRank = (unsigned int)playerRank;
     if (tableRank < currentRank)
     {
-        next = std::find_if(begin, end, [currentRank](PlayerToughPt const& point)
+        next = std::find_if(begin, end, [currentRank](const PlayerToughPt& point)
                             { return (unsigned int)point.Toughness == currentRank + 1; });
     }
-    int const moneyNeeded = next != end ? GetMoneyNeeded(*next, worth) : NO_NEXT_RANK_MONEY_NEEDED;
+    const int moneyNeeded = next != end ? GetMoneyNeeded(*next, worth) : NO_NEXT_RANK_MONEY_NEEDED;
 
     pub::Player::SetMoneyNeededToNextRank(m_PlayerID, moneyNeeded);
     if (tableRank > currentRank)
@@ -280,7 +280,7 @@ void CContentPlayerState::RestartRandomMission(INIReader* reader)
     CRandomMissionData* mission = nullptr;
     if (loader->Load(reader, &mission, m_PlayerID))
     {
-        unsigned int const controllerID = pub::Controller::Create(
+        const unsigned int controllerID = pub::Controller::Create(
             "content.dll", missionType, mission, pub::Controller::ABOVE_NORMAL);
         JoinMission(controllerID, m_PlayerID, false, 0);
     }

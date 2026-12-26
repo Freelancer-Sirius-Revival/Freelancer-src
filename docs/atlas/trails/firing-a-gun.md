@@ -45,7 +45,7 @@ to: return FIRE_OK;
 On `FIRE_OK` the wrapper plays the muzzle effect and draws the power. When the munition requires ammunition, it also removes one round per projectile from the inventory of the player's own ship. [[CCliGunFX::TryFire]] then launches the client's own projectiles for an unguided munition.
 
 :::excerpt CCliLauncherFX::TryFire
-from: FireResult const result = launch->Fire
+from: const FireResult result = launch->Fire
 to: return true;
 :::
 
@@ -106,6 +106,6 @@ to: target->ApplyDamageList\(damage\);
 [[CSrvEqObj::MunitionHit]] routes the munition's hull damage by the sub-object that was hit to the root, a group of the ship's parts or a piece of equipment, and its energy damage to power, except that a hit on a shield goes whole to [[CSrvEqObj::MunitionHitShield]]. [[CSrvEqObj::ApplyDamageList]] applies the entries, notifies the clients and destroys an object whose hit points are gone.
 
 :::excerpt CSrvEqObj::MunitionHit
-from: Archetype::CMunitionArchetype const\* const munition = hit.Munition;
+from: const Archetype::CMunitionArchetype\* const munition = hit.Munition;
 to: DamagePower\(munition->EnergyDamage, damage\);
 :::

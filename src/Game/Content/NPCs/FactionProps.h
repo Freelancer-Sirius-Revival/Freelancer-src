@@ -105,7 +105,7 @@ struct FactionNameList
     FactionNameList();
 
     // Without a second value the range has one name.
-    void AddRange(INIReader const* reader);
+    void AddRange(const INIReader* reader);
 
     // index must be below Count.
     int GetName(unsigned int index) const;
@@ -174,12 +174,12 @@ struct FactionNames
     void ReleaseFirstPendingLargeShipName();
     void ReleaseFirstPendingFormationDesig();
 
-    FactionNameList const& GetMaleFirstNames() const { return m_MaleFirstNames; }
+    const FactionNameList& GetMaleFirstNames() const { return m_MaleFirstNames; }
     void SetNameID(int index, unsigned int value) { m_NameIDs[index] = value; }
 
 private:
     // Draws from all names, used or not. key is the name of the list in [FactionProps].
-    int DrawName(FactionNameList& names, char const* key);
+    int DrawName(FactionNameList& names, const char* key);
 
     unsigned int m_Group;                            // affiliation
     FactionNameList m_FemaleFirstNames;
@@ -232,7 +232,7 @@ extern FactionNamesMap g_FactionNames;
 extern FactionEmpathyMap g_FactionEmpathy;
 extern std::vector<unsigned int> g_FactionGroups;
 
-void __cdecl LoadFactionEmpathy(char const* relativePath);
+void __cdecl LoadFactionEmpathy(const char* relativePath);
 
 void __cdecl UnloadFactionProps();
 
@@ -243,7 +243,7 @@ CFactionProps* __cdecl GetFactionProps(unsigned int group);
 FactionNames* __cdecl GetFactionNames(unsigned int group);
 
 // Releases the name for which the timer was set.
-void __cdecl HandleFactionNameTimer(pub::Controller::TimerExpired const* timer);
+void __cdecl HandleFactionNameTimer(const pub::Controller::TimerExpired* timer);
 
 std::vector<unsigned int>* __cdecl GetFactionGroups();
 

@@ -48,10 +48,10 @@ struct ShipViewHPEntry
 // The hp type of an equipment, HP_TYPE_GUN for guns, turrets and torpedoes. 0 for an unknown one, 1
 // without a hp type. Also returns the archetype in outWeapon or outShield for a weapon or a shield
 // generator, null otherwise.
-int ShipViewEquipmentHPClass(unsigned archID, Archetype::CEquipmentArchetype const** outWeapon,
-                             Archetype::CEquipmentArchetype const** outShield);
-int ShipViewEquipDescHPClass(EquipDesc const* desc, Archetype::CEquipmentArchetype const** outWeapon,
-                             Archetype::CEquipmentArchetype const** outShield);
+int ShipViewEquipmentHPClass(unsigned archID, const Archetype::CEquipmentArchetype** outWeapon,
+                             const Archetype::CEquipmentArchetype** outShield);
+int ShipViewEquipDescHPClass(const EquipDesc* desc, const Archetype::CEquipmentArchetype** outWeapon,
+                             const Archetype::CEquipmentArchetype** outShield);
 // Class number shown for a hp type, 0..9.
 int ShipViewHPTypeClass(int hpType);
 // Number of hp types with a text, and the type at an index, 0 outside the range.
@@ -64,13 +64,13 @@ public:
     CShipViewControl();
     ~CShipViewControl() override;
 
-    void Init(Vector const* newRotSpeed, Vector const* newOffset, Vector const* newYpr,
-              Vector const* newViewSize, char const* hardpoint, bool showRect, bool showWire,
-              ColorRGBA8 const& rectColor, ColorRGBA8 const& wireColor);
+    void Init(const Vector* newRotSpeed, const Vector* newOffset, const Vector* newYpr,
+              const Vector* newViewSize, const char* hardpoint, bool showRect, bool showWire,
+              const ColorRGBA8& rectColor, const ColorRGBA8& wireColor);
 
-    bool HitTest(Vector const* ray) override;
-    void SetPosition(Vector const* newPosition) override;
-    bool IsPositionInViewport(Vector const* position) override;
+    bool HitTest(const Vector* ray) override;
+    void SetPosition(const Vector* newPosition) override;
+    bool IsPositionInViewport(const Vector* position) override;
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
@@ -81,9 +81,9 @@ public:
     void Reset();
     // Turns the ship with the mouse. Call it with start = true when the drag begins.
     void DragRotate(bool start);
-    void SetDragYpr(Vector const* ypr);
+    void SetDragYpr(const Vector* ypr);
     // Shows the equipment on the ship. Null removes it but keeps m_Equipment and the markers.
-    void LoadEquipment(EquipDescList const* list);
+    void LoadEquipment(const EquipDescList* list);
     // Shows an engine instance and places the camera for its size. -1 releases the mesh.
     // fixedDistance uses [ShipPreview] camera_distance.
     void SetInstance(long newInstance, bool fixedDistance);
@@ -91,40 +91,40 @@ public:
     void PlaceCamera();
     // Loads a mesh and shows it. materialPath can be null. An empty path only asks whether
     // something is shown.
-    bool LoadMesh(char const* path, char const* materialPath, bool fixedDistance,
+    bool LoadMesh(const char* path, const char* materialPath, bool fixedDistance,
                   bool dpConnect);
     // dpConnect: shows the damage of the player's ship.
-    bool LoadShip(IDString const* shipID, bool fixedDistance, bool dpConnect);
+    bool LoadShip(const IDString* shipID, bool fixedDistance, bool dpConnect);
     // -1 changes nothing.
     void SelectInstance(long newSelection, bool flag);
     // These three only clear the selected instance.
-    void SelectHPClass(int hpClass, Archetype::CEquipmentArchetype const* weapon,
-                       Archetype::CEquipmentArchetype const* shield, bool flag);
-    void SelectEquipDesc(EquipDesc const* desc, bool flag);
+    void SelectHPClass(int hpClass, const Archetype::CEquipmentArchetype* weapon,
+                       const Archetype::CEquipmentArchetype* shield, bool flag);
+    void SelectEquipDesc(const EquipDesc* desc, bool flag);
     void SelectGood(unsigned goodID, bool flag);
     // Null when not found.
-    char const* GetHardpointOfInstance(long itemInstance) const;
+    const char* GetHardpointOfInstance(long itemInstance) const;
     // -1 when not found or empty.
-    long GetInstanceOnHardpoint(char const* name) const;
-    char const* FindHardpointForEquipDesc(EquipDesc const* desc, bool firstMatch) const;
+    long GetInstanceOnHardpoint(const char* name) const;
+    const char* FindHardpointForEquipDesc(const EquipDesc* desc, bool firstMatch) const;
     // A hardpoint that can take the item, null for none. firstMatch also accepts an occupied one.
-    char const* FindHardpointForGood(unsigned goodID, bool firstMatch) const;
+    const char* FindHardpointForGood(unsigned goodID, bool firstMatch) const;
     // Calculates m_ScreenRect; setCamera also sets the viewport of the camera.
-    void ComputeScreenRect(Vector const* position, bool setCamera);
+    void ComputeScreenRect(const Vector* position, bool setCamera);
     // Of the hp types from the last CollectHPTypes.
     bool HasHPType(int hpType) const;
     // Finds the hp types that the ship allows on the hardpoint.
-    void CollectHPTypes(char const* hpName);
+    void CollectHPTypes(const char* hpName);
     bool HasHPTypeGroup(ShipViewHPGroup group) const;
-    void SetViewSize(float const* newViewSize);
-    void SetRotSpeed(Vector const* newRotSpeed);
-    void SetObjectYpr(Vector const* newYpr);
-    void SetAttachPosition(Vector const* newPosition);
+    void SetViewSize(const float* newViewSize);
+    void SetRotSpeed(const Vector* newRotSpeed);
+    void SetObjectYpr(const Vector* newYpr);
+    void SetAttachPosition(const Vector* newPosition);
     // Lists the hardpoints of the ship with their hp types.
     void BuildHardpointList();
     int GetHardpointListCount() const;
     // Null outside the range.
-    ShipViewHPEntry const* GetHardpointListEntry(int index) const;
+    const ShipViewHPEntry* GetHardpointListEntry(int index) const;
 
     long GetInstance() const { return m_Instance; }
     long GetSelInstance() const { return m_SelInstance; }
@@ -167,10 +167,10 @@ private:
     // its translation is overwritten.
     void CentreOnLongestAxis(Transform& turned);
     // The first name of names when the list has none of them.
-    char const* FindFirstListed(std::vector<char const*> const& names) const;
+    const char* FindFirstListed(const std::vector<const char*>& names) const;
     // Row of the text for m_HPTypes, -1 for none.
     int FindCaptionRow() const;
 
-    CShipViewControl(CShipViewControl const&) = delete;
-    CShipViewControl& operator=(CShipViewControl const&) = delete;
+    CShipViewControl(const CShipViewControl&) = delete;
+    CShipViewControl& operator=(const CShipViewControl&) = delete;
 };

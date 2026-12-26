@@ -41,11 +41,11 @@ namespace
     public:
         // parms is a CStoryOnLoadCreateParms; only CStory::OnLoad creates this mission.
         // Retail: 0x06ea1220
-        CGenericMission(unsigned int controllerID, CStoryMissionCreateParms const* parms)
+        CGenericMission(unsigned int controllerID, const CStoryMissionCreateParms* parms)
             : CMissionScript(controllerID, parms)
         {
-            CStoryOnLoadCreateParms const* const loadParms =
-                static_cast<CStoryOnLoadCreateParms const*>(static_cast<void const*>(parms));
+            const CStoryOnLoadCreateParms* const loadParms =
+                static_cast<const CStoryOnLoadCreateParms*>(static_cast<const void*>(parms));
             LoadMissionINI(loadParms->GenericMissionPath);
         }
     };
@@ -54,8 +54,8 @@ namespace
     class CMission01a : public CMissionScript
     {
     public:
-        CMission01a(unsigned int controllerID, CStoryMissionCreateParms const* parms);
-        void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms) override;
+        CMission01a(unsigned int controllerID, const CStoryMissionCreateParms* parms);
+        void HandleMissionMessage(pub::Controller::Message messageID, const void* messageParms) override;
 
     private:
         // Set when the player first enters Li01_01_Base. The save has a [Mission01aSave] block
@@ -64,7 +64,7 @@ namespace
     };
 
     // Retail: 0x06ea1880
-    CMission01a::CMission01a(unsigned int controllerID, CStoryMissionCreateParms const* parms)
+    CMission01a::CMission01a(unsigned int controllerID, const CStoryMissionCreateParms* parms)
         : CMissionScript(controllerID, parms)
         , m_BaseEnterHandled(false)
     {
@@ -80,14 +80,14 @@ namespace
     // The first entry to Li01_01_Base applies the pending state.
     // Retail: 0x06ea1b60
     void CMission01a::HandleMissionMessage(pub::Controller::Message messageID,
-                                           void const* messageParms)
+                                           const void* messageParms)
     {
         using pub::Controller::Message;
         if (messageID == Message::BASE_ENTER)
         {
             CMissionScript::HandleMissionMessage(Message::BASE_ENTER, messageParms);
-            pub::Controller::BaseMessage const* baseEnter =
-                static_cast<pub::Controller::BaseMessage const*>(messageParms);
+            const pub::Controller::BaseMessage* baseEnter =
+                static_cast<const pub::Controller::BaseMessage*>(messageParms);
             if (baseEnter->PlayerID != PlayerState->GetPlayerID())
                 return;
             if (baseEnter->BaseID != s_Li0101BaseID)
@@ -100,8 +100,8 @@ namespace
         }
         if (messageID == Message::PLAYER_SAVE)
         {
-            pub::Controller::PlayerSaveMessage const* save =
-                static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms);
+            const pub::Controller::PlayerSaveMessage* save =
+                static_cast<const pub::Controller::PlayerSaveMessage*>(messageParms);
             if (save->PlayerID != PlayerState->GetPlayerID())
                 return;
             if (!pub::SinglePlayer())
@@ -115,8 +115,8 @@ namespace
         }
         if (messageID == Message::PLAYER_LOAD)
         {
-            pub::Controller::PlayerLoadMessage const* load =
-                static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
+            const pub::Controller::PlayerLoadMessage* load =
+                static_cast<const pub::Controller::PlayerLoadMessage*>(messageParms);
             if (load->PlayerID != PlayerState->GetPlayerID())
                 return;
             CMissionScript::HandleMissionMessage(Message::PLAYER_LOAD, messageParms);
@@ -149,8 +149,8 @@ namespace
     class CMission01b : public CMissionScript
     {
     public:
-        CMission01b(unsigned int controllerID, CStoryMissionCreateParms const* parms);
-        void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms) override;
+        CMission01b(unsigned int controllerID, const CStoryMissionCreateParms* parms);
+        void HandleMissionMessage(pub::Controller::Message messageID, const void* messageParms) override;
 
     private:
         void LoadSuccessState(INIReader* reader);
@@ -160,7 +160,7 @@ namespace
     };
 
     // Retail: 0x06ea1f50
-    CMission01b::CMission01b(unsigned int controllerID, CStoryMissionCreateParms const* parms)
+    CMission01b::CMission01b(unsigned int controllerID, const CStoryMissionCreateParms* parms)
         : CMissionScript(controllerID, parms)
         , m_BaseEnterHandled(false)
     {
@@ -174,14 +174,14 @@ namespace
     // Join on the player's first base entry. Loading a save bypasses that entry and its RTC.
     // Retail: 0x06ea21c0
     void CMission01b::HandleMissionMessage(pub::Controller::Message messageID,
-                                           void const* messageParms)
+                                           const void* messageParms)
     {
         using pub::Controller::Message;
         if (messageID == Message::BASE_ENTER)
         {
             CMissionScript::HandleMissionMessage(Message::BASE_ENTER, messageParms);
-            pub::Controller::BaseMessage const* baseEnter =
-                static_cast<pub::Controller::BaseMessage const*>(messageParms);
+            const pub::Controller::BaseMessage* baseEnter =
+                static_cast<const pub::Controller::BaseMessage*>(messageParms);
             if (PlayerState->GetPlayerID() != baseEnter->PlayerID)
                 return;
             if (m_BaseEnterHandled)
@@ -203,8 +203,8 @@ namespace
         }
         if (messageID == Message::PLAYER_SAVE)
         {
-            pub::Controller::PlayerSaveMessage const* save =
-                static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms);
+            const pub::Controller::PlayerSaveMessage* save =
+                static_cast<const pub::Controller::PlayerSaveMessage*>(messageParms);
             if (save->PlayerID != PlayerState->GetPlayerID())
                 return;
             if (!pub::SinglePlayer())
@@ -216,8 +216,8 @@ namespace
         }
         if (messageID == Message::PLAYER_LOAD)
         {
-            pub::Controller::PlayerLoadMessage const* load =
-                static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
+            const pub::Controller::PlayerLoadMessage* load =
+                static_cast<const pub::Controller::PlayerLoadMessage*>(messageParms);
             if (load->PlayerID != PlayerState->GetPlayerID())
                 return;
             CMissionScript::HandleMissionMessage(Message::PLAYER_LOAD, messageParms);
@@ -263,11 +263,11 @@ namespace
     {
         StoryChapter JoinedChapter;
         unsigned int JoinSaveStringID;
-        char const* INIPath;
+        const char* INIPath;
     };
 
     // Mission_02 .. Mission_12 in this order.
-    StoryChapterRow const STORY_CHAPTER_ROWS[11] = {
+    const StoryChapterRow STORY_CHAPTER_ROWS[11] = {
         {STORY_CHAPTER_MISSION02_ACCEPTED, 0x7dc8, "Missions\\M02\\m02.ini"},
         {STORY_CHAPTER_MISSION03_ACCEPTED, 0x7e2c, "Missions\\M03\\m03.ini"},
         {STORY_CHAPTER_MISSION04_ACCEPTED, 0x7e90, "Missions\\M04\\m04.ini"},
@@ -284,8 +284,8 @@ namespace
     class CChapterMission : public CMissionScript
     {
     public:
-        CChapterMission(unsigned int id, CStoryMissionCreateParms const* parms,
-                        StoryChapterRow const& row)
+        CChapterMission(unsigned int id, const CStoryMissionCreateParms* parms,
+                        const StoryChapterRow& row)
             : CMissionScript(id, parms)
         {
             SetChapter(row.JoinedChapter, row.JoinSaveStringID);
@@ -298,7 +298,7 @@ namespace
     {
     public:
         // Retail: 0x06ea58e0
-        CMission13(unsigned int id, CStoryMissionCreateParms const* parms)
+        CMission13(unsigned int id, const CStoryMissionCreateParms* parms)
             : CMissionScript(id, parms)
         {
             SetChapter(STORY_CHAPTER_MISSION13_ACCEPTED, 0x8214);
@@ -308,7 +308,7 @@ namespace
         // Retail: 0x06ea5b50
         void OnMissionSucceed() override
         {
-            unsigned int const targetPlayerID = PlayerID;
+            const unsigned int targetPlayerID = PlayerID;
             CMissionScript::OnMissionSucceed();
             FmtStr missionMsg;
             missionMsg.BeginMadLib(0x5faa);
@@ -318,90 +318,90 @@ namespace
     };
 
     template <class MissionType>
-    IDLL* NewMission(unsigned int controllerID, void const* parms)
+    IDLL* NewMission(unsigned int controllerID, const void* parms)
     {
         return new (std::nothrow)
-            MissionType(controllerID, static_cast<CStoryMissionCreateParms const*>(parms));
+            MissionType(controllerID, static_cast<const CStoryMissionCreateParms*>(parms));
     }
 
-    IDLL* NewChapterMission(unsigned int controllerID, void const* parms, StoryChapterRow const& row)
+    IDLL* NewChapterMission(unsigned int controllerID, const void* parms, const StoryChapterRow& row)
     {
         return new (std::nothrow) CChapterMission(
-            controllerID, static_cast<CStoryMissionCreateParms const*>(parms), row);
+            controllerID, static_cast<const CStoryMissionCreateParms*>(parms), row);
     }
 } // namespace
 
-IDLL* CreateGenericMission(char const*, unsigned int controllerID, void const* parms)
+IDLL* CreateGenericMission(const char*, unsigned int controllerID, const void* parms)
 {
     return NewMission<CGenericMission>(controllerID, parms);
 }
 
-IDLL* CreateMission01a(char const*, unsigned int controllerID, void const* parms)
+IDLL* CreateMission01a(const char*, unsigned int controllerID, const void* parms)
 {
     return NewMission<CMission01a>(controllerID, parms);
 }
 
-IDLL* CreateMission01b(char const*, unsigned int controllerID, void const* parms)
+IDLL* CreateMission01b(const char*, unsigned int controllerID, const void* parms)
 {
     return NewMission<CMission01b>(controllerID, parms);
 }
 
-IDLL* CreateMission02(char const*, unsigned int controllerID, void const* parms)
+IDLL* CreateMission02(const char*, unsigned int controllerID, const void* parms)
 {
     return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[0]);
 }
 
-IDLL* CreateMission03(char const*, unsigned int controllerID, void const* parms)
+IDLL* CreateMission03(const char*, unsigned int controllerID, const void* parms)
 {
     return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[1]);
 }
 
-IDLL* CreateMission04(char const*, unsigned int controllerID, void const* parms)
+IDLL* CreateMission04(const char*, unsigned int controllerID, const void* parms)
 {
     return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[2]);
 }
 
-IDLL* CreateMission05(char const*, unsigned int controllerID, void const* parms)
+IDLL* CreateMission05(const char*, unsigned int controllerID, const void* parms)
 {
     return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[3]);
 }
 
-IDLL* CreateMission06(char const*, unsigned int controllerID, void const* parms)
+IDLL* CreateMission06(const char*, unsigned int controllerID, const void* parms)
 {
     return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[4]);
 }
 
-IDLL* CreateMission07(char const*, unsigned int controllerID, void const* parms)
+IDLL* CreateMission07(const char*, unsigned int controllerID, const void* parms)
 {
     return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[5]);
 }
 
-IDLL* CreateMission08(char const*, unsigned int controllerID, void const* parms)
+IDLL* CreateMission08(const char*, unsigned int controllerID, const void* parms)
 {
     return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[6]);
 }
 
-IDLL* CreateMission09(char const*, unsigned int controllerID, void const* parms)
+IDLL* CreateMission09(const char*, unsigned int controllerID, const void* parms)
 {
     return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[7]);
 }
 
-IDLL* CreateMission10(char const*, unsigned int controllerID, void const* parms)
+IDLL* CreateMission10(const char*, unsigned int controllerID, const void* parms)
 {
     return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[8]);
 }
 
-IDLL* CreateMission11(char const*, unsigned int controllerID, void const* parms)
+IDLL* CreateMission11(const char*, unsigned int controllerID, const void* parms)
 {
     return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[9]);
 }
 
-IDLL* CreateMission12(char const*, unsigned int controllerID, void const* parms)
+IDLL* CreateMission12(const char*, unsigned int controllerID, const void* parms)
 {
     return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[10]);
 }
 
-IDLL* CreateMission13(char const*, unsigned int controllerID, void const* parms)
+IDLL* CreateMission13(const char*, unsigned int controllerID, const void* parms)
 {
     return NewMission<CMission13>(controllerID, parms);
 }

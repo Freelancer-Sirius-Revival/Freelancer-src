@@ -26,10 +26,10 @@ CWinfactory<CNNOfferDialog> g_NNOfferDialogFactory("NN_OfferDialog");
 
 namespace
 {
-    char const OFFER_DIALOG_BACKGROUND_MESH[] =
+    const char OFFER_DIALOG_BACKGROUND_MESH[] =
         "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
-    char const OFFER_DIALOG_CLOSE_MESH[] = "Interface\\TextOffer\\x.3db";
-    char const OFFER_DIALOG_SELECT_SOUND[] = "ui_select_item";
+    const char OFFER_DIALOG_CLOSE_MESH[] = "Interface\\TextOffer\\x.3db";
+    const char OFFER_DIALOG_SELECT_SOUND[] = "ui_select_item";
 } // namespace
 
 CNNOfferDialog::CNNOfferDialog()
@@ -59,60 +59,60 @@ CNNOfferDialog::~CNNOfferDialog()
 // Retail: 0x004a61b0
 bool CNNOfferDialog::Create(CWin3D*, void* data)
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
 
     CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
                         "OfferDialogBackground", OFFER_DIALOG_BACKGROUND_MESH, &zero, nullptr,
                         &zero, &zero);
 
-    Vector const titlePosition = {-0.418f, 0.253f, 0.0f};
+    const Vector titlePosition = {-0.418f, 0.253f, 0.0f};
     m_Title = CreateTextControl("OfferDialogTitle", "PageHeader", &titlePosition, nullptr, 0.839f,
                                 0.06f, IDS_NEURAL_NET_PROPERTIES, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                 TEXT_ANCHOR_TOP_LEFT);
 
-    Vector const textOffset = {-0.4f, 0.181f, 0.0f};
+    const Vector textOffset = {-0.4f, 0.181f, 0.0f};
     m_OfferText = CreateRichTextWin("OfferDialogOfferText", 0.785f, 0.34f, &textOffset,
                                     RICH_TEXT_AUTO_SCROLLBAR);
 
-    Vector const buttonExtents = {0.09f, 0.026f, 0.0f};
-    Vector const acceptPosition = {-0.142f, -0.21f, 0.0f};
+    const Vector buttonExtents = {0.09f, 0.026f, 0.0f};
+    const Vector acceptPosition = {-0.142f, -0.21f, 0.0f};
     m_AcceptButton = CreateWireButtonControl(
         WIRE_FLAGS_NONE, "OfferDialogAcceptButton", OFFER_DIALOG_SELECT_SOUND, &acceptPosition,
         &buttonExtents, IDS_TIP_OFFER_ACCEPT, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
-    Vector const cornerClosePosition = {0.397f, 0.231f, 0.0f};
-    Vector const closeExtents = {0.018f, 0.018f, 0.0f};
+    const Vector cornerClosePosition = {0.397f, 0.231f, 0.0f};
+    const Vector closeExtents = {0.018f, 0.018f, 0.0f};
     m_CornerCloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, "OfferDialogCloseButton",
                                         OFFER_DIALOG_CLOSE_MESH, nullptr, OFFER_DIALOG_SELECT_SOUND,
                                         nullptr, &cornerClosePosition, nullptr, &closeExtents,
                                         IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
 
-    Vector const declinePosition = {0.13f, -0.21f, 0.0f};
+    const Vector declinePosition = {0.13f, -0.21f, 0.0f};
     m_DeclineButton = CreateWireButtonControl(
         WIRE_FLAGS_NONE, "OfferDialogDeclineButton", OFFER_DIALOG_SELECT_SOUND, &declinePosition,
         &buttonExtents, IDS_TIP_OFFER_DECLINE, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
-    Vector const acceptTextPosition = {-0.23f, -0.188f, 0.0f};
+    const Vector acceptTextPosition = {-0.23f, -0.188f, 0.0f};
     m_AcceptText = CreateTextControl("OfferDialogAcceptText", "ButtonText", &acceptTextPosition,
                                      nullptr, 0.172f, 0.06f, IDS_ACCEPT, FONT_ALIGN_CENTER,
                                      NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
-    Vector const declineTextPosition = {0.041f, -0.188f, 0.0f};
+    const Vector declineTextPosition = {0.041f, -0.188f, 0.0f};
     m_DeclineText = CreateTextControl("OfferDialogDeclineText", "ButtonText", &declineTextPosition,
                                       nullptr, 0.177f, 0.06f, IDS_DECLINE, FONT_ALIGN_CENTER,
                                       NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
-    Vector const closePosition = {0.0f, -0.21f, 0.0f};
+    const Vector closePosition = {0.0f, -0.21f, 0.0f};
     m_CloseButton = CreateWireButtonControl(
         WIRE_FLAGS_NONE, "OfferDialogClose2Button", OFFER_DIALOG_SELECT_SOUND, &closePosition,
         &buttonExtents, IDS_TIP_CLOSE_THE_WINDOW, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
-    Vector const closeTextPosition = {-0.09f, -0.19f, 0.0f};
+    const Vector closeTextPosition = {-0.09f, -0.19f, 0.0f};
     m_CloseText = CreateTextControl("OfferDialogCloseText", "ButtonText", &closeTextPosition,
                                     nullptr, 0.179f, 0.06f, IDS_CLOSE, FONT_ALIGN_CENTER,
                                     NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
-    Vector const windowPosition = {0.0f, 0.0f, -1.288f};
+    const Vector windowPosition = {0.0f, 0.0f, -1.288f};
     SetPosition(&windowPosition);
 
     RegisterEvent(USER_CANCEL);
@@ -147,7 +147,7 @@ bool CNNOfferDialog::OnEvent(unsigned msgID)
 }
 
 // Retail: 0x004a6630
-void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool singleButton,
+void CNNOfferDialog::Open(OfferDialogType type, const FmtStr* text, bool singleButton,
                          NNOfferDialogCallback callback, void* context)
 {
     // The places in a bribe stay unknown until the player pays.
@@ -159,7 +159,7 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool singleB
     text->Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     SetPaneText(m_OfferText, g_NNTextScratchB);
 
-    unsigned const titleIDs[5] = {
+    const unsigned titleIDs[5] = {
         IDS_OFFER_TITLE_MISSION, IDS_OFFER_TITLE_BRIBE, IDS_OFFER_TITLE_RUMOR, IDS_OFFER_TITLE_INFO,
         IDS_OFFER_TITLE_INFO};
     m_Title->SetTextIDs(titleIDs[type]);
@@ -192,14 +192,14 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool singleB
     m_CornerCloseButton->HideAndDeactivate();
     m_SingleButton = true;
 
-    Vector const acceptOld = m_AcceptButton->Offset;
-    Vector const acceptNew = {0.0f, -0.21f, 0.0f};
+    const Vector acceptOld = m_AcceptButton->Offset;
+    const Vector acceptNew = {0.0f, -0.21f, 0.0f};
     m_AcceptButton->SetOwnOffset(acceptNew);
-    float const deltaZ = acceptNew.z - acceptOld.z;
-    float const deltaY = acceptNew.y - acceptOld.y;
-    float const deltaX = acceptNew.x - acceptOld.x;
+    const float deltaZ = acceptNew.z - acceptOld.z;
+    const float deltaY = acceptNew.y - acceptOld.y;
+    const float deltaX = acceptNew.x - acceptOld.x;
 
-    Vector const textOld = m_AcceptText->Offset;
-    Vector const textNew = {deltaX + textOld.x, textOld.y + deltaY, textOld.z + deltaZ};
+    const Vector textOld = m_AcceptText->Offset;
+    const Vector textNew = {deltaX + textOld.x, textOld.y + deltaY, textOld.z + deltaZ};
     m_AcceptText->SetOwnOffset(textNew);
 }

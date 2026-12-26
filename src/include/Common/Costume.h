@@ -59,13 +59,13 @@ struct COMMON_API Bodypart  // retail: bodypart
     ~Bodypart() = default;
 
     // retail: init
-    void Init(char const* nickname, char const* mesh, int sex,
+    void Init(const char* nickname, const char* mesh, int sex,
               std::list<std::string>* petalAnimations, DetailSwitchTable* switchTable);
 
     unsigned long GetNameCRC() const;             // retail: get_name_crc
     // retail: get_name
-    char const* GetName() const;
-    char const* GetMesh() const;                   // retail: get_mesh
+    const char* GetName() const;
+    const char* GetMesh() const;                   // retail: get_mesh
     int GetGender() const;                         // retail: get_gender
     DetailSwitchTable* GetSwitchTable() const;    // retail: get_switch_table
     std::list<std::string>* GetPetalAnims() const; // retail: get_petal_anims
@@ -87,18 +87,18 @@ struct COMMON_API Accessory  // retail: accessory
     ~Accessory() = default;
 
     // retail: init
-    void Init(char const* nickname, char const* mesh, char const* accessoryHardpoint,
-              char const* characterHardpoint, std::list<std::string> const& materials);
+    void Init(const char* nickname, const char* mesh, const char* accessoryHardpoint,
+              const char* characterHardpoint, const std::list<std::string>& materials);
 
     unsigned long GetNameCRC() const;             // retail: get_name_crc
     // retail: get_name
-    char const* GetName() const;
-    char const* GetMesh() const;                   // retail: get_mesh
+    const char* GetName() const;
+    const char* GetMesh() const;                   // retail: get_mesh
     // retail: get_accessory_hardpoint
-    char const* GetAccessoryHardpoint() const;
+    const char* GetAccessoryHardpoint() const;
     // retail: get_character_hardpoint
-    char const* GetCharacterHardpoint() const;
-    std::list<std::string> const& GetMaterials() const; // retail: get_materials
+    const char* GetCharacterHardpoint() const;
+    const std::list<std::string>& GetMaterials() const; // retail: get_materials
 
     unsigned long ID;
     std::string Mesh;
@@ -127,15 +127,15 @@ enum CostumePartSlot : int
     COSTUME_PART_COUNT,
 };
 
-unsigned int const COSTUME_ACCESSORY_CAPACITY = 8;
+const unsigned int COSTUME_ACCESSORY_CAPACITY = 8;
 
 // A [Costume] of costumes.ini. CostumeDescriptions owns the parts and accessories.
 struct CostumeEntry  // retail: costume
 {
     unsigned ID;
     int Gender;                         // the first part sex other than GENDER_NONE
-    Bodypart const* Parts[BODYPART_TYPE_COUNT];
-    Accessory const* Accessories[COSTUME_ACCESSORY_CAPACITY];
+    const Bodypart* Parts[BODYPART_TYPE_COUNT];
+    const Accessory* Accessories[COSTUME_ACCESSORY_CAPACITY];
     unsigned AccessoryCount;
 };
 
@@ -154,7 +154,7 @@ struct Costume
         ++AccessoryCount;
     }
 
-    bool operator==(Costume const& other) const
+    bool operator==(const Costume& other) const
     {
         if (PartIDs[COSTUME_HEAD] != other.PartIDs[COSTUME_HEAD] ||
             PartIDs[COSTUME_BODY] != other.PartIDs[COSTUME_BODY] ||
@@ -164,7 +164,7 @@ struct Costume
         if (AccessoryCount != other.AccessoryCount)
             return false;
         // The count can come from a packet.
-        int const count = (int)AccessoryCount;
+        const int count = (int)AccessoryCount;
         for (int index = 0; index < count && index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
         {
             if (AccessoryIDs[index] != other.AccessoryIDs[index])
@@ -175,7 +175,7 @@ struct Costume
 
     // Copies only the used accessory ids. The count can come from a packet, so it is limited to the
     // slots.
-    void CopyFrom(Costume const* from)
+    void CopyFrom(const Costume* from)
     {
         PartIDs[COSTUME_HEAD] = from->PartIDs[COSTUME_HEAD];
         PartIDs[COSTUME_BODY] = from->PartIDs[COSTUME_BODY];
@@ -200,26 +200,26 @@ public:
     CostumeDescriptions();
     ~CostumeDescriptions();
 
-    void LoadBodyparts(char const* path);  // retail: load_bodyparts
+    void LoadBodyparts(const char* path);  // retail: load_bodyparts
     // Call it after LoadBodyparts.
-    void LoadCostumes(char const* path);  // retail: load_costumes
+    void LoadCostumes(const char* path);  // retail: load_costumes
 
     // retail: find_bodypart
-    Bodypart const* FindBodypart(int typeID, unsigned long nicknameID) const;
-    Bodypart const* FindBodypart(int typeID, char const* name) const;  // retail: find_bodypart
-    Accessory const* FindAccessory(unsigned long nicknameID) const;  // retail: find_accessory
-    Accessory const* FindAccessory(char const* name) const;  // retail: find_accessory
-    CostumeEntry const* FindCostume(unsigned long nicknameID) const;  // retail: find_costume
-    CostumeEntry const* FindCostume(char const* name) const;  // retail: find_costume
-    unsigned long FindCostumeID(char const* name) const;  // retail: find_costume_id
-    unsigned long FindAccessoryID(char const* name) const;  // retail: find_accessory_id
-    unsigned long FindPartID(int typeID, char const* name) const;  // retail: find_part_id
-    char const* GetPartName(int typeID, unsigned long nicknameID) const;  // retail: get_part_name
-    char const* GetPartMesh(int typeID, unsigned long nicknameID) const;  // retail: get_part_mesh
+    const Bodypart* FindBodypart(int typeID, unsigned long nicknameID) const;
+    const Bodypart* FindBodypart(int typeID, const char* name) const;  // retail: find_bodypart
+    const Accessory* FindAccessory(unsigned long nicknameID) const;  // retail: find_accessory
+    const Accessory* FindAccessory(const char* name) const;  // retail: find_accessory
+    const CostumeEntry* FindCostume(unsigned long nicknameID) const;  // retail: find_costume
+    const CostumeEntry* FindCostume(const char* name) const;  // retail: find_costume
+    unsigned long FindCostumeID(const char* name) const;  // retail: find_costume_id
+    unsigned long FindAccessoryID(const char* name) const;  // retail: find_accessory_id
+    unsigned long FindPartID(int typeID, const char* name) const;  // retail: find_part_id
+    const char* GetPartName(int typeID, unsigned long nicknameID) const;  // retail: get_part_name
+    const char* GetPartMesh(int typeID, unsigned long nicknameID) const;  // retail: get_part_mesh
 
-    void GetCostume(char const* name, Costume& out) const;  // retail: get_costume
+    void GetCostume(const char* name, Costume& out) const;  // retail: get_costume
     void GetCostume(int nicknameID, Costume& out) const;  // retail: get_costume
-    int GetCostumeGender(Costume const& cost) const;  // retail: get_costume_gender
+    int GetCostumeGender(const Costume& cost) const;  // retail: get_costume_gender
     int GetCostumeGender(unsigned long nicknameID) const;  // retail: get_costume_gender
 
 private:
@@ -245,13 +245,13 @@ private:
     std::map<unsigned, CostumeEntry> m_Costumes;
 };
 
-COMMON_API void __cdecl LoadBodypartDescriptions(char const* path);
+COMMON_API void __cdecl LoadBodypartDescriptions(const char* path);
 // retail: Costume_is_equal
-COMMON_API bool __cdecl CostumeIsEqual(Costume const& a, Costume const& b);
+COMMON_API bool __cdecl CostumeIsEqual(const Costume& a, const Costume& b);
 
-COMMON_API void __cdecl LoadCostumeDescriptions(char const* path);
+COMMON_API void __cdecl LoadCostumeDescriptions(const char* path);
 COMMON_API void __cdecl FreeCostumeDescriptions();
-COMMON_API CostumeDescriptions const* __cdecl GetCostumeDescriptions();
+COMMON_API const CostumeDescriptions* __cdecl GetCostumeDescriptions();
 
 // Sets an unset *gender to adjustment. False if the two are different genders.
 COMMON_API bool __cdecl CostumeGenderAdjust(int* gender, int adjustment);

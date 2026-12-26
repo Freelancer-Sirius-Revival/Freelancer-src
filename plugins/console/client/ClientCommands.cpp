@@ -18,27 +18,27 @@ namespace ConsoleClient
     // Helpers local to this file.
     namespace
     {
-        void CommandPing(wchar_t const* /*args*/)
+        void CommandPing(const wchar_t* /*args*/)
         {
             Print(COLOUR_TEXT, L"Pong!");
         }
 
-        void CommandCoin(wchar_t const* /*args*/)
+        void CommandCoin(const wchar_t* /*args*/)
         {
             Print(COLOUR_TEXT, (rand() & 1) != 0 ? L"Flipped heads." : L"Flipped tails.");
         }
 
-        void CommandDice(wchar_t const* /*args*/)
+        void CommandDice(const wchar_t* /*args*/)
         {
             Printf(COLOUR_TEXT, L"Rolled %d.", rand() % 6 + 1);
         }
 
-        void CommandPrint(wchar_t const* args)
+        void CommandPrint(const wchar_t* args)
         {
             PrintStyled(STYLE_CHAT_UNIVERSE, args);
         }
 
-        void CommandTime(wchar_t const* /*args*/)
+        void CommandTime(const wchar_t* /*args*/)
         {
             SYSTEMTIME now;
             GetLocalTime(&now);
@@ -47,7 +47,7 @@ namespace ConsoleClient
                    (unsigned int)now.wMonth, (unsigned int)now.wDay);
         }
 
-        void CommandAbout(wchar_t const* /*args*/)
+        void CommandAbout(const wchar_t* /*args*/)
         {
             Print(COLOUR_INFO, L"Single player console, after the console of Freelancer: HD Edition.");
             Print(COLOUR_TEXT, L"Type help for the commands.");
@@ -55,12 +55,12 @@ namespace ConsoleClient
 
         // The names of the commands of a group (all groups for null), as lines of the chat
         // window's width.
-        void PrintNames(wchar_t const* group)
+        void PrintNames(const wchar_t* group)
         {
             wchar_t line[0x100] = L"";
             for (unsigned int index = 0; index < Console::COMMAND_COUNT; ++index)
             {
-                Console::CommandInfo const& command = Console::COMMANDS[index];
+                const Console::CommandInfo& command = Console::COMMANDS[index];
                 if (group != nullptr && wcscmp(command.Group, group) != 0)
                     continue;
                 wchar_t name[48];
@@ -81,12 +81,12 @@ namespace ConsoleClient
                 Print(COLOUR_TEXT, line);
         }
 
-        void CommandCommands(wchar_t const* /*args*/)
+        void CommandCommands(const wchar_t* /*args*/)
         {
             PrintNames(nullptr);
         }
 
-        void CommandHelp(wchar_t const* args)
+        void CommandHelp(const wchar_t* args)
         {
             if (*args == L'\0')
             {
@@ -98,7 +98,7 @@ namespace ConsoleClient
                 }
                 return;
             }
-            size_t const length = wcslen(args);
+            const size_t length = wcslen(args);
             for (unsigned int group = 0; group < Console::GROUP_COUNT; ++group)
             {
                 if (_wcsnicmp(Console::GROUPS[group], args, length) != 0)
@@ -110,7 +110,7 @@ namespace ConsoleClient
                 }
                 return;
             }
-            int const index = Console::FindCommand(args, length);
+            const int index = Console::FindCommand(args, length);
             if (index < 0)
             {
                 Printf(COLOUR_ERROR, L"No help topic or command: %s", args);
@@ -124,28 +124,28 @@ namespace ConsoleClient
         // ---- Values and settings ----
 
         // args as 8-bit text (the names and numbers the commands take are ASCII).
-        void Narrow(wchar_t const* text, char* out, size_t capacity)
+        void Narrow(const wchar_t* text, char* out, size_t capacity)
         {
             if (WideCharToMultiByte(CP_UTF8, 0, text, -1, out, (int)capacity, nullptr, nullptr) == 0)
                 out[0] = '\0';
             out[capacity - 1] = '\0';
         }
 
-        double ReadNumberValue(char const* name)
+        double ReadNumberValue(const char* name)
         {
             char text[64] = "";
             Client().GetValue(name, text, sizeof(text));
             return atof(text);
         }
 
-        bool ReadSwitchValue(char const* name)
+        bool ReadSwitchValue(const char* name)
         {
             char text[16] = "";
             Client().GetValue(name, text, sizeof(text));
             return strcmp(text, "true") == 0;
         }
 
-        void WriteNumberValue(char const* name, double value)
+        void WriteNumberValue(const char* name, double value)
         {
             char text[64];
             sprintf_s(text, sizeof(text), "%.7g", value);
@@ -153,21 +153,21 @@ namespace ConsoleClient
         }
 
         // Switches a value; returns its new state.
-        bool ToggleValue(char const* name)
+        bool ToggleValue(const char* name)
         {
-            bool const on = !ReadSwitchValue(name);
+            const bool on = !ReadSwitchValue(name);
             Client().SetValue(name, on ? "true" : "false");
             return on;
         }
 
-        double ReadNumberSetting(char const* section, char const* key)
+        double ReadNumberSetting(const char* section, const char* key)
         {
             char text[64] = "";
             Host().GetSetting(section, key, text, sizeof(text));
             return atof(text);
         }
 
-        bool WriteNumberSetting(char const* section, char const* key, double value)
+        bool WriteNumberSetting(const char* section, const char* key, double value)
         {
             char text[64];
             sprintf_s(text, sizeof(text), "%.7g", value);
@@ -175,7 +175,7 @@ namespace ConsoleClient
         }
 
         // A number argument; prints the error and returns false for anything else.
-        bool TakeNumber(wchar_t const* args, double& value)
+        bool TakeNumber(const wchar_t* args, double& value)
         {
             if (Console::ParseNumber(args, value))
                 return true;
@@ -183,7 +183,7 @@ namespace ConsoleClient
             return false;
         }
 
-        void CommandCruiseSpeed(wchar_t const* args)
+        void CommandCruiseSpeed(const wchar_t* args)
         {
             double speed = 0.0;
             if (*args != L'\0')
@@ -198,7 +198,7 @@ namespace ConsoleClient
             Printf(COLOUR_TEXT, L"Cruise speed: %g", ReadNumberValue("cruise_speed"));
         }
 
-        void CommandCruiseAccel(wchar_t const* args)
+        void CommandCruiseAccel(const wchar_t* args)
         {
             double seconds = 0.0;
             if (*args != L'\0')
@@ -210,19 +210,19 @@ namespace ConsoleClient
             Printf(COLOUR_TEXT, L"Cruise acceleration time: %g s", ReadNumberValue("cruise_accel_time"));
         }
 
-        void CommandGhost(wchar_t const* /*args*/)
+        void CommandGhost(const wchar_t* /*args*/)
         {
             Print(COLOUR_TEXT, ToggleValue("collisions_off") ? L"Collisions off." : L"Collisions on.");
         }
 
-        void CommandGodmode(wchar_t const* /*args*/)
+        void CommandGodmode(const wchar_t* /*args*/)
         {
             Print(COLOUR_TEXT, ToggleValue("no_damage")
                                    ? L"God mode on; takes effect on the next load."
                                    : L"God mode off; takes effect on the next load.");
         }
 
-        void CommandShow(wchar_t const* args)
+        void CommandShow(const wchar_t* args)
         {
             if (*args == L'\0')
             {
@@ -230,7 +230,7 @@ namespace ConsoleClient
                                                             : L"Only visited objects are shown.");
                 return;
             }
-            size_t const length = wcslen(args);
+            const size_t length = wcslen(args);
             if (_wcsnicmp(args, L"houses", length) == 0)
             {
                 Print(COLOUR_TEXT, ToggleValue("house_labels") ? L"House labels shown."
@@ -247,7 +247,7 @@ namespace ConsoleClient
             Printf(COLOUR_ERROR, L"show takes houses or paths, not %s", args);
         }
 
-        void CommandZoom(wchar_t const* args)
+        void CommandZoom(const wchar_t* args)
         {
             double seconds = 0.0;
             if (*args != L'\0')
@@ -265,7 +265,7 @@ namespace ConsoleClient
         // The fade of contact brackets before the first ntb.
         double s_LoadedBracketFade = -1.0;
 
-        void CommandBrackets(wchar_t const* args)
+        void CommandBrackets(const wchar_t* args)
         {
             if (s_LoadedBracketFade < 0.0)
                 s_LoadedBracketFade = ReadNumberSetting("ContactMarkers", "alpha_loss_per_metre");
@@ -295,7 +295,7 @@ namespace ConsoleClient
             }
             char markers[16] = "";
             Host().GetSetting("ContactMarkers", "draw_markers", markers, sizeof(markers));
-            wchar_t const* state = L"on";
+            const wchar_t* state = L"on";
             if (strcmp(markers, "true") != 0)
                 state = L"off";
             else if (ReadNumberSetting("ContactMarkers", "alpha_loss_per_metre") >= 1.0)
@@ -307,9 +307,9 @@ namespace ConsoleClient
 
         // The save file a slot or text names: one character qsave<C>.fl, longer text the hex
         // id of the text, nothing qsave.fl.
-        void SaveFileName(wchar_t const* args, char* file, size_t capacity)
+        void SaveFileName(const wchar_t* args, char* file, size_t capacity)
         {
-            size_t const length = wcslen(args);
+            const size_t length = wcslen(args);
             if (length == 0)
             {
                 strcpy_s(file, capacity, "qsave.fl");
@@ -320,7 +320,7 @@ namespace ConsoleClient
                 if (slot == L':')
                     slot = L'?';
                 char narrow[8];
-                wchar_t const text[2] = {slot, L'\0'};
+                const wchar_t text[2] = {slot, L'\0'};
                 Narrow(text, narrow, sizeof(narrow));
                 sprintf_s(file, capacity, "qsave%s.fl", narrow);
             }
@@ -332,7 +332,7 @@ namespace ConsoleClient
             }
         }
 
-        void CommandLoad(wchar_t const* args)
+        void CommandLoad(const wchar_t* args)
         {
             char file[64];
             SaveFileName(args, file, sizeof(file));
@@ -340,23 +340,23 @@ namespace ConsoleClient
                 Print(COLOUR_ERROR, L"Game not found.");
         }
 
-        void CommandAutoload(wchar_t const* /*args*/)
+        void CommandAutoload(const wchar_t* /*args*/)
         {
             if (Client().LoadGame(nullptr) == 0)
                 Print(COLOUR_ERROR, L"Autosave not found.");
         }
 
-        void CommandLaunch(wchar_t const* /*args*/)
+        void CommandLaunch(const wchar_t* /*args*/)
         {
             if (Client().Launch() == 0)
                 Print(COLOUR_ERROR, L"Cannot launch now.");
         }
 
-        void CommandPlay(wchar_t const* args)
+        void CommandPlay(const wchar_t* args)
         {
-            wchar_t const* word = nullptr;
+            const wchar_t* word = nullptr;
             size_t length = 0;
-            wchar_t const* rest = nullptr;
+            const wchar_t* rest = nullptr;
             if (!Console::SplitCommand(args, word, length, rest))
             {
                 Print(COLOUR_ERROR, L"play sound [voice]");
@@ -380,7 +380,7 @@ namespace ConsoleClient
 
         // ---- Ship ----
 
-        void CommandAnimation(wchar_t const* args)
+        void CommandAnimation(const wchar_t* args)
         {
             DecompAnimationDirection direction = DECOMP_ANIMATION_TOGGLE;
             if (*args == L'>')
@@ -395,7 +395,7 @@ namespace ConsoleClient
             }
             if (*args == L'\0')
             {
-                int const result = Client().ShipAnimation(nullptr, direction);
+                const int result = Client().ShipAnimation(nullptr, direction);
                 if (result == 0)
                     Print(COLOUR_ERROR, L"No ship in space.");
                 else
@@ -408,7 +408,7 @@ namespace ConsoleClient
                 strcpy_s(script, sizeof(script), "Sc_extend wing");
             else
                 Narrow(args, script, sizeof(script));
-            int const result = Client().ShipAnimation(script, direction);
+            const int result = Client().ShipAnimation(script, direction);
             if (result == 0)
             {
                 Print(COLOUR_ERROR, L"Animation not found.");
@@ -420,11 +420,11 @@ namespace ConsoleClient
 
         struct Handler
         {
-            wchar_t const* Name;
+            const wchar_t* Name;
             CommandFn Run;
         };
 
-        Handler const HANDLERS[] = {
+        const Handler HANDLERS[] = {
             {L"about", CommandAbout},
             {L"anim", CommandAnimation},
             {L"autoload", CommandAutoload},
@@ -448,9 +448,9 @@ namespace ConsoleClient
         };
     } // namespace
 
-    CommandFn FindHandler(wchar_t const* name)
+    CommandFn FindHandler(const wchar_t* name)
     {
-        for (Handler const& handler : HANDLERS)
+        for (const Handler& handler : HANDLERS)
         {
             if (wcscmp(handler.Name, name) == 0)
                 return handler.Run;

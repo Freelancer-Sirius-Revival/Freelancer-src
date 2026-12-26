@@ -27,7 +27,7 @@ DACOM_SECTION_RE = re.compile(r'(?:->|\.)\s*(?:OpenSection|CreateSection)\s*\(\s
 DACOM_KEY_RE = re.compile(r'(?:->|\.)\s*(?:GetString|ReadKeyValue)\s*\([^,]+,\s*"([^"]+)"')
 
 TABLE_HEADER_RE = re.compile(r'(?:->|\.)\s*(?:IsHeader|FindHeader)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\[')
-# for (Row const& row : TABLE) or for (auto const& [key, ...] : TABLE), with IsHeader(row.Field) or IsValue(row.Field) in the body
+# for (const Row& row : TABLE) or for (const auto& [key, ...] : TABLE), with IsHeader(row.Field) or IsValue(row.Field) in the body
 TABLE_LOOP_RE = re.compile(
     r'\bfor\s*\([^;:()]*?(?:&|\s)\s*(?:\[\s*(?P<bound>[A-Za-z_]\w*)[^\]]*\]|(?P<row>[A-Za-z_]\w*))\s*:\s*(?P<table>[A-Za-z_]\w*)\s*\)'
 )

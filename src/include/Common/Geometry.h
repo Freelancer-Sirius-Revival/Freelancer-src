@@ -40,12 +40,12 @@ struct ZoneFrame
     float dim[3];
 
     // Only for a box. dst is the nearest point of the box. Returns whether src is outside.
-    bool ClampPointToBoxSurface(Vector const* src, Vector* dst) const;
+    bool ClampPointToBoxSurface(const Vector* src, Vector* dst) const;
     // Only for a box. The squared distance to the surface, negative inside.
-    double BoxSignedDistanceSq(Vector const& point) const;
+    double BoxSignedDistanceSq(const Vector& point) const;
 };
 
-COMMON_API bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const* zone);
+COMMON_API bool __cdecl FrustumCull(const Geometry::Frustum& frustum, const Universe::IZone* zone);
 
 // A sphere that only touches the zone is outside.
-COMMON_API bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* zone);
+COMMON_API bool __cdecl SphereCull(const Geometry::Sphere& sphere, const Universe::IZone* zone);

@@ -28,7 +28,7 @@ public:
     int EvaluateBreakAwayClearance();
 
     // object can be null. Clears AlongWatchedHeading.
-    void SetWatchObject(IObjRW const* object);
+    void SetWatchObject(const IObjRW* object);
 
     // The afterburner of a player stays as it is.
     void Commit() override;
@@ -44,12 +44,12 @@ public:
 
     void ClearWatcher() { m_Picker.Watcher.Set(nullptr); }
     void SetPickerWeights(float left, float right, float up, float down) { m_Picker.SetWeights(left, right, up, down); }
-    void SetPickerWatchObject(IObjRW const* object) { m_Picker.SetWatchObject(object); }
+    void SetPickerWatchObject(const IObjRW* object) { m_Picker.SetWatchObject(object); }
 
 private:
     void DrawBreakFrame();
     int UpdateReverseBreak(float deltaTime);
-    int UpdateSidewaysBreak(IBehaviorManager const* manager, float deltaTime);
+    int UpdateSidewaysBreak(const IBehaviorManager* manager, float deltaTime);
     int UpdateOutrunBreak(float deltaTime);
 
     enum ReverseStatus

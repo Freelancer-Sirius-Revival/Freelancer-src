@@ -41,13 +41,13 @@ public:
     int OnEvaluateReadiness(float elapsedTime) override;
 
     // directiveOp is a CDirectiveLaunchOp. False if the base or ship does not exist.
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override;
 
     int OnUpdate() override;
 
 private:
     unsigned FetchSystemID() const;
-    static IObjRW* FindLaunchObject(SystemManager const* sysMgr, pub::AI::CDirectiveLaunchOp const* op);
+    static IObjRW* FindLaunchObject(const SystemManager* sysMgr, const pub::AI::CDirectiveLaunchOp* op);
 
     bool IsSelfPlayer() const;
 

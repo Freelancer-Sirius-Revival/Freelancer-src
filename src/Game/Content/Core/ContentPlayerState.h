@@ -118,7 +118,7 @@ class CContentPlayerShip : public CContentShipBase
 {
 public:
     // Starts the "PLAYER" state graph for the ship.
-    explicit CContentPlayerShip(ContentPlayerShipParams const* params);
+    explicit CContentPlayerShip(const ContentPlayerShipParams* params);
     ~CContentPlayerShip() override;
 
     // The player leaves the system through targetID.
@@ -133,7 +133,7 @@ public:
 
 private:
     // The attitude of the object towards this ship is -0.6 or less.
-    bool IsHostileToShip(CContentSpaceObj const& object) const;
+    bool IsHostileToShip(const CContentSpaceObj& object) const;
 
     unsigned int m_TargetID = 0;
     // Game time when the last hostile contact was lost, -1.0 while there are contacts.
@@ -194,9 +194,9 @@ public:
     unsigned int Release() override;
 
     // can_dock. The targets in exceptions have the opposite right.
-    void SetDockAccess(bool allowed, std::vector<unsigned int> const* exceptions);
+    void SetDockAccess(bool allowed, const std::vector<unsigned int>* exceptions);
     // can_tl. The stretches in exceptions have the opposite right.
-    void SetTradelaneAccess(bool allowed, std::vector<TlrException> const* exceptions);
+    void SetTradelaneAccess(bool allowed, const std::vector<TlrException>* exceptions);
     // Also refuses a route that starts at an exception but does not end inside it.
     TradelaneRouteResult CheckTradelaneRoute(unsigned int ringA, unsigned int ringB);
     bool CanDockAt(unsigned int dockTargetID) const;
@@ -278,7 +278,7 @@ public:
     // base vnpcOwner becomes VNPC_MISSION_ACTIVE; vnpcOwner 0 means that no bar character gave
     // the mission.
     void JoinMissionAsGroup(unsigned int controllerID, unsigned int vnpcOwner,
-                            IDString const* vnpc, bool notify, unsigned int notifyArg);
+                            const IDString* vnpc, bool notify, unsigned int notifyArg);
     // *outValue stays as it is without a record.
     bool FindVnpcMissionState(unsigned int baseID, unsigned int npcID,
                               VnpcMissionState* outValue) const;

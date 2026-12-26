@@ -13,7 +13,7 @@
 
 namespace
 {
-    char const* const EFFECT_LOD_INI_NAMES[EFFECT_LOD_TYPE_COUNT] = {
+    const char* const EFFECT_LOD_INI_NAMES[EFFECT_LOD_TYPE_COUNT] = {
         "none",
         "lod_type_trail",
         "lod_type_weapon",
@@ -24,7 +24,7 @@ namespace
     };
 
     // lod_type of [EffectType].
-    char const* const EFFECT_LOD_TYPE_NAMES[EFFECT_LOD_TYPE_COUNT] = {
+    const char* const EFFECT_LOD_TYPE_NAMES[EFFECT_LOD_TYPE_COUNT] = {
         "EFT_LOD_NONE",
         "EFT_LOD_TRAIL",
         "EFT_LOD_WEAPON",
@@ -115,7 +115,7 @@ EffectLODSizes g_EffectLODTable[EFFECT_LOD_TABLE_ROWS] = {
 };
 
 // Retail: 0x004fd500
-int EffectTypeIndexFromName(char const* nickname)
+int EffectTypeIndexFromName(const char* nickname)
 {
     int index = 0;
     for (; index < EFFECT_TYPE_COUNT; ++index)
@@ -135,8 +135,8 @@ EffectTypeInfo* EffectTypeInfoByIndex(int index)
 // Retail: 0x004fd570
 bool EffectTypeWithinPerf(int index)
 {
-    float const perf = GetPerfGenericEffectPerf();
-    float const priority = g_EffectTypeTable[index].Priority;
+    const float perf = GetPerfGenericEffectPerf();
+    const float priority = g_EffectTypeTable[index].Priority;
     return perf < priority || perf == priority;
 }
 
@@ -151,7 +151,7 @@ bool LoadEffectTypeSection(INIReader* reader)
     {
         if (reader->IsValue("nickname"))
         {
-            char const* nick = reader->GetValueString();
+            const char* nick = reader->GetValueString();
             int index = EffectTypeIndexFromName(nick);
             if (index >= EFFECT_TYPE_COUNT)
             {
@@ -193,12 +193,12 @@ bool LoadEffectTypeSection(INIReader* reader)
             }
             else if (reader->IsValue("visibility"))
             {
-                char const* value = reader->GetValueString();
+                const char* value = reader->GetValueString();
                 current->VisibilityOffscreen = _stricmp(value, "EXIST_OFFSCREEN") == 0;
             }
             else if (reader->IsValue("update"))
             {
-                char const* value = reader->GetValueString();
+                const char* value = reader->GetValueString();
                 current->UpdateOffscreen = _stricmp(value, "UPDATE_OFFSCREEN") == 0;
             }
             else if (reader->IsValue("run_time"))
@@ -235,7 +235,7 @@ bool LoadEffectLODSection(INIReader* reader)
     if (!haveValue || !reader->IsValue("type"))
         return false;
 
-    char const* typeName = reader->GetValueString();
+    const char* typeName = reader->GetValueString();
     unsigned lod = EFT_LOD_TRAIL;
     for (; lod < (unsigned)EFFECT_LOD_TYPE_COUNT; ++lod)
     {
@@ -268,7 +268,7 @@ bool LoadEffectLODSection(INIReader* reader)
 
 // An effect can be drawn with a blend of 0.
 // Retail: 0x0042da00
-bool EffectLODSizes::RowBlend(ICamera const* cam, float distance, float radius, float* outBlend) const
+bool EffectLODSizes::RowBlend(const ICamera* cam, float distance, float radius, float* outBlend) const
 {
     if (distance < LOD_MIN_DISTANCE)
     {
@@ -276,7 +276,7 @@ bool EffectLODSizes::RowBlend(ICamera const* cam, float distance, float radius, 
         return true;
     }
 
-    float const screenSize =
+    const float screenSize =
         radius / distance * cam->GetZNear() * (float)cam->GetXScaleOverNear();
 
     // Too small to be drawn.
@@ -292,9 +292,9 @@ bool EffectLODSizes::RowBlend(ICamera const* cam, float distance, float radius, 
 }
 
 // Retail: 0x0042dcd0
-bool EffectTypeLODBlend(int typeIndex, ICamera const* cam, float distance, float* outBlend)
+bool EffectTypeLODBlend(int typeIndex, const ICamera* cam, float distance, float* outBlend)
 {
-    EffectTypeInfo const* const info = EffectTypeInfoByIndex(typeIndex);
+    const EffectTypeInfo* const info = EffectTypeInfoByIndex(typeIndex);
     if (info->LODType > EFT_LOD_NONE && info->LODType < EFFECT_LOD_TYPE_COUNT)
         return g_EffectLODTable[info->LODType].RowBlend(cam, distance, info->Radius,
                                                         outBlend);

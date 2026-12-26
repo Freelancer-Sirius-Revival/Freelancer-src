@@ -37,7 +37,7 @@ CLoot::~CLoot()
 
 // InitPhysics needs the owner and the contents.
 // Retail: 0x062ac460
-void CLoot::Init(CreateParms const& parms)
+void CLoot::Init(const CreateParms& parms)
 {
     m_OwnerID = parms.OwnerID;
     if (m_OwnerID != 0)
@@ -53,7 +53,7 @@ void CLoot::Init(CreateParms const& parms)
 
 // First in the collision group of the owner, so that the two do not hit each other.
 // Retail: 0x062ac4c0
-void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
+void CLoot::InitPhysics(const Vector& velocity, const Vector& angularVelocity)
 {
     PhySys::CreateParms phy;
     phy.Mass = GetArchetype()->Mass;
@@ -63,8 +63,8 @@ void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 
     if (BodyPtr == nullptr)
     {
-        char const* const contentsName = m_ContentsArch->Nickname.GetLogString();
-        char const* const containerName = ContainerArch()->Nickname.GetLogString();
+        const char* const contentsName = m_ContentsArch->Nickname.GetLogString();
+        const char* const containerName = ContainerArch()->Nickname.GetLogString();
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: CLoot::init_physics() failed for %s (containing %s). Verify 'DA_archeytpe' data! NOT ignorable.",
               __FILE__, __LINE__, containerName, contentsName);

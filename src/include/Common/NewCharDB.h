@@ -61,23 +61,23 @@ namespace NewChar
     class IDatabase
     {
     public:
-        virtual NewCharFaction const* FindFaction(unsigned nicknameID) const = 0;
-        virtual NewCharPackage const* FindPackage(unsigned nicknameID) const = 0;
-        virtual NewCharPilot const* FindPilot(unsigned nicknameID) const = 0;
-        virtual NewCharExtra const* FindExtra(unsigned id) const = 0;
-        virtual bool ForEachFaction(bool(__cdecl* callback)(unsigned, NewCharFaction const*, void*),
+        virtual const NewCharFaction* FindFaction(unsigned nicknameID) const = 0;
+        virtual const NewCharPackage* FindPackage(unsigned nicknameID) const = 0;
+        virtual const NewCharPilot* FindPilot(unsigned nicknameID) const = 0;
+        virtual const NewCharExtra* FindExtra(unsigned id) const = 0;
+        virtual bool ForEachFaction(bool(__cdecl* callback)(unsigned, const NewCharFaction*, void*),
                                     void* context) const = 0;
         virtual void Shutdown() = 0;
         // The inserts return false for an id that exists already. The first record stays.
-        virtual bool InsertFaction(NewCharFaction const& faction) = 0;
-        virtual bool InsertPackage(NewCharPackage const& package) = 0;
-        virtual bool InsertPilot(NewCharPilot const& pilot) = 0;
-        virtual bool InsertExtra(NewCharExtra const& extra) = 0;
+        virtual bool InsertFaction(const NewCharFaction& faction) = 0;
+        virtual bool InsertPackage(const NewCharPackage& package) = 0;
+        virtual bool InsertPilot(const NewCharPilot& pilot) = 0;
+        virtual bool InsertExtra(const NewCharExtra& extra) = 0;
         virtual bool RemoveFaction(unsigned nicknameID) = 0;
         virtual bool RemovePackage(unsigned nicknameID) = 0;
         virtual bool RemovePilot(unsigned nicknameID) = 0;
         virtual bool RemoveExtra(unsigned id) = 0;
-        virtual bool Load(char const* path) = 0;
+        virtual bool Load(const char* path) = 0;
     };
 
     // Not exported. The other modules use g_TheDB.
@@ -87,30 +87,30 @@ namespace NewChar
         CDatabase();
         ~CDatabase();
 
-        CDatabase(CDatabase const&) = delete;
-        CDatabase& operator=(CDatabase const&) = delete;
+        CDatabase(const CDatabase&) = delete;
+        CDatabase& operator=(const CDatabase&) = delete;
 
-        bool Load(char const* path) override;
+        bool Load(const char* path) override;
         void Shutdown() override;
 
-        NewCharFaction const* FindFaction(unsigned nicknameID) const override;
-        NewCharPackage const* FindPackage(unsigned nicknameID) const override;
-        NewCharPilot const* FindPilot(unsigned nicknameID) const override;
+        const NewCharFaction* FindFaction(unsigned nicknameID) const override;
+        const NewCharPackage* FindPackage(unsigned nicknameID) const override;
+        const NewCharPilot* FindPilot(unsigned nicknameID) const override;
 
         // In the order of the ids, until callback returns false. The result is then false.
-        bool ForEachFaction(bool(__cdecl* callback)(unsigned, NewCharFaction const*, void*), void* context) const override;
+        bool ForEachFaction(bool(__cdecl* callback)(unsigned, const NewCharFaction*, void*), void* context) const override;
 
         bool RemoveFaction(unsigned nicknameID) override;
         bool RemovePackage(unsigned nicknameID) override;
         bool RemovePilot(unsigned nicknameID) override;
 
-        bool InsertExtra(NewCharExtra const& extra) override;
+        bool InsertExtra(const NewCharExtra& extra) override;
         bool RemoveExtra(unsigned id) override;
-        NewCharExtra const* FindExtra(unsigned id) const override;
+        const NewCharExtra* FindExtra(unsigned id) const override;
 
-        bool InsertFaction(NewCharFaction const& faction) override;
-        bool InsertPackage(NewCharPackage const& package) override;
-        bool InsertPilot(NewCharPilot const& pilot) override;
+        bool InsertFaction(const NewCharFaction& faction) override;
+        bool InsertPackage(const NewCharPackage& package) override;
+        bool InsertPilot(const NewCharPilot& pilot) override;
 
     private:
         std::map<unsigned, NewCharPilot> m_Pilots;

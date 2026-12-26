@@ -27,7 +27,7 @@ public:
     void Commit() override;
 
     // object can be null.
-    void SetWatchObject(IObjRW const* object);
+    void SetWatchObject(const IObjRW* object);
 
     void SetMode(DodgeMissileMode value) { m_Mode = value; }
 

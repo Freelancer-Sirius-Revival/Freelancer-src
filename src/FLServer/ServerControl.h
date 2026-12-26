@@ -73,7 +73,7 @@ public:
     bool GetAllowPvp() const;
     void SetAutoAcceptConfig(bool value);
 
-    StartupInfo const& GetStartupInfo() const { return StartupParams; }
+    const StartupInfo& GetStartupInfo() const { return StartupParams; }
 
     char INIFileName[MAX_PATH];           // "freelancer.ini"
     // "FLServerBWLog-%u.txt", from the command line.

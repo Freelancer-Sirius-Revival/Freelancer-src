@@ -96,7 +96,7 @@ CliDynamicAsteroid::~CliDynamicAsteroid()
 
 void CliDynamicAsteroid::AllocateSlots()
 {
-    int const slotCount = (int)(
+    const int slotCount = (int)(
         (double)m_CountINI * m_DetailScale + 0.5f);
     m_Slots.assign((size_t)(slotCount > 0 ? slotCount : 0), nullptr);
 }
@@ -118,7 +118,7 @@ void CliDynamicAsteroid::LoadMesh()
 
     IMeshRead* mesh = nullptr;
     IRenderableMesh* rMesh = nullptr;
-    int const engineIndex = (int)m_Arch->EngineIndex;
+    const int engineIndex = (int)m_Arch->EngineIndex;
     if (DALib::g_Engine->QueryEngineComponent(engineIndex, IID_IMeshRead,
                                             reinterpret_cast<void**>(&mesh)) < 0)
         return;
@@ -127,7 +127,7 @@ void CliDynamicAsteroid::LoadMesh()
     if (DALib::g_Engine->QueryEngineComponent(engineIndex, IID_IRenderableMesh,
                                             reinterpret_cast<void**>(&rMesh)) >= 0)
     {
-        Matrix const identity(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+        const Matrix identity(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
         m_Mesh.Append(rMesh, identity, {0.0f, 0.0f, 0.0f});
         rMesh->Release();
     }
@@ -141,7 +141,7 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
     {
         if (reader.IsValue("asteroid"))
         {
-            char const* const name = reader.GetValueString(0);
+            const char* const name = reader.GetValueString(0);
             IDString id;
             id.ID = CreateID(name);
             m_Arch = Archetype::GetDynamicAsteroid(Archetype::GetDynamicAsteroidID(id));
@@ -164,7 +164,7 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
         }
         else if (reader.IsValue("placement_radius"))
         {
-            float const radius = reader.GetValueFloat(0);
+            const float radius = reader.GetValueFloat(0);
             m_PlacementRadius = radius;
             m_PlacementRadiusInner = (float)(radius * PLACEMENT_INNER_FACTOR);
         }
@@ -211,11 +211,11 @@ CCliDynamicAsteroidGameobj* CliDynamicAsteroid::Spawn()
     return go;
 }
 
-void CliDynamicAsteroid::UpdateSpawnAllowed(Vector const& centre,
+void CliDynamicAsteroid::UpdateSpawnAllowed(const Vector& centre,
                                             Exclusion::CAsteroidExclusionZoneMgr* exclusionMgr)
 {
     // No new rocks while the player's ship is in a trade lane or the centre is outside the zone.
-    CClientGameobj const* const playerGo =
+    const CClientGameobj* const playerGo =
         static_cast<CClientGameobj*>(GetPlayerObjRW());
     CObject* const playerObj = (playerGo != nullptr) ? playerGo->GetObject() : nullptr;
     if (playerObj != nullptr &&
@@ -243,7 +243,7 @@ void CliDynamicAsteroid::UpdateSpawnAllowed(Vector const& centre,
 void CliDynamicAsteroid::StartEffect(CCliDynamicAsteroidGameobj* go)
 {
     // The effect of the last explosion can still run.
-    Archetype::CDynamicAsteroidArchetype const* const arch = this->m_Arch;
+    const Archetype::CDynamicAsteroidArchetype* const arch = this->m_Arch;
     if (go->m_Companion.IsAlive())
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
@@ -256,14 +256,14 @@ void CliDynamicAsteroid::StartEffect(CCliDynamicAsteroidGameobj* go)
     {
         Transform frame;
         TransformSetIdentity(frame);
-        int const engineIndex = (int)go->GetIndex();
-        IDString const* const effectID = Archetype::CliDynamicAsteroidParticleEffect(cliComp);
+        const int engineIndex = (int)go->GetIndex();
+        const IDString* const effectID = Archetype::CliDynamicAsteroidParticleEffect(cliComp);
         CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(effectID, go, engineIndex, &frame, &go->m_Companion);
     }
 }
 
 // At a random point of the sphere around the centre. An empty slot gets a new rock.
-void CliDynamicAsteroid::PlaceInSlot(int index, Vector const& centre)
+void CliDynamicAsteroid::PlaceInSlot(int index, const Vector& centre)
 {
     if (m_Slots[index] == nullptr)
         m_Slots[index] = Spawn();
@@ -278,9 +278,9 @@ void CliDynamicAsteroid::PlaceInSlot(int index, Vector const& centre)
               "dynamic asteroid should be flagged as !valid_pos");
     }
 
-    float const placeRadius = m_PlacementRadius;
-    Vector const unit = RandomOnUnitSphere();
-    Vector const place = unit * placeRadius + centre;
+    const float placeRadius = m_PlacementRadius;
+    const Vector unit = RandomOnUnitSphere();
+    const Vector place = unit * placeRadius + centre;
 
     CCliDynamicAsteroidGameobj* const go = m_Slots[index];
     go->RemoveEffect(&go->m_Companion);
@@ -317,17 +317,17 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float,
     if (m_Slots.empty())
         AllocateSlots();
 
-    ICamera const* const camera = AsCamera(cam);
-    Vector const forward = -GetMatrixColumn(*camera->GetOrientation(), 2);
-    Vector const centre = forward * m_PlacementRadiusInner + *camera->GetPosition();
+    const ICamera* const camera = AsCamera(cam);
+    const Vector forward = -GetMatrixColumn(*camera->GetOrientation(), 2);
+    const Vector centre = forward * m_PlacementRadiusInner + *camera->GetPosition();
 
     UpdateSpawnAllowed(centre, exclusionMgr);
 
-    float const radius = m_PlacementRadius;
-    double const radiusSq = (double)radius * radius;
-    double const farSq = FAR_FACTOR * radiusSq;
-    double const fadeSq = radiusSq * FADE_FACTOR;
-    double const bandStart = farSq - fadeSq;
+    const float radius = m_PlacementRadius;
+    const double radiusSq = (double)radius * radius;
+    const double farSq = FAR_FACTOR * radiusSq;
+    const double fadeSq = radiusSq * FADE_FACTOR;
+    const double bandStart = farSq - fadeSq;
     m_AnyVisible = false;
 
     for (int index = 0; index < (int)m_Slots.size(); ++index)
@@ -337,8 +337,8 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float,
         bool fade = false;
         if (go != nullptr && go->m_Placed)
         {
-            Vector const& pos = go->GetPosition();
-            Vector const offset = pos - centre;
+            const Vector& pos = go->GetPosition();
+            const Vector offset = pos - centre;
             distSq = (offset.z * offset.z + offset.y * offset.y) + offset.x * offset.x;
             if (distSq <= farSq)
                 fade = true;
@@ -443,7 +443,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
 }
 
 // From the colours of the field.
-void CliDynamicAsteroid::ApplyParentTints(CliAsteroid const* parent)
+void CliDynamicAsteroid::ApplyParentTints(const CliAsteroid* parent)
 {
     m_TintedDiffuse = CapAtOne(m_ColorShift * parent->GetDiffuseColor());
     m_TintedAmbient = CapAtOne(m_ColorShift * parent->GetAmbientColor());

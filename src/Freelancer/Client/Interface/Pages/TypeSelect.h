@@ -20,10 +20,10 @@ public:
     CTextMsgButton();
     ~CTextMsgButton() override;
 
-    void MouseEnter(Vector const* ray) override;
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    void MouseEnter(const Vector* ray) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
 
-    void Init(CWin3D* parent, wchar_t const* caption, float boxWidth, float boxHeight,
+    void Init(CWin3D* parent, const wchar_t* caption, float boxWidth, float boxHeight,
               int command);
 
 private:

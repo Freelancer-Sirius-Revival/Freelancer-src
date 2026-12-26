@@ -21,7 +21,7 @@ std::vector<VoiceLine> g_VoiceLines;
 // Helpers local to this file.
 namespace
 {
-    bool VoiceLineLess(VoiceLine const& left, VoiceLine const& right)
+    bool VoiceLineLess(const VoiceLine& left, const VoiceLine& right)
     {
         if (left.VoiceID < right.VoiceID)
             return true;
@@ -145,7 +145,7 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
             else if (reader->IsValue("gender"))
             {
                 // "male" is compared case-insensitively, "female" case-sensitively.
-                char const* value = reader->GetValueString();
+                const char* value = reader->GetValueString();
                 if (_stricmp(value, "male") == 0)
                     record->Flags |= VOICE_GENDER_MALE;
                 else if (strcmp(value, "female") == 0)
@@ -156,7 +156,7 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
                 // Case-sensitive.
                 for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
                 {
-                    char const* role = reader->GetValueString(index);
+                    const char* role = reader->GetValueString(index);
                     if (strcmp(role, "combat_lev_1") == 0)
                         record->Flags |= VOICE_ROLE_COMBAT_LEV_1;
                     else if (strcmp(role, "combat_lev_2") == 0)

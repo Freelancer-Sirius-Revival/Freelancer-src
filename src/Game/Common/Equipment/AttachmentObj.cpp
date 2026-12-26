@@ -112,18 +112,18 @@ namespace
     // Connects two hardpoints and returns the joint, or null if one does not exist. Two revolute
     // hardpoints get a revolute joint.
     // Retail: 0x062940c0
-    EngineJointBlock* ConnectAttachedHardpoints(long parentInst, char const* parentHP, long childInst,
-                                                 char const* childHP)
+    EngineJointBlock* ConnectAttachedHardpoints(long parentInst, const char* parentHP, long childInst,
+                                                 const char* childHP)
     {
         EngineJointBlock* result = nullptr;
-        ArchetypeIndex const parentHandle = DALib::g_Engine->GetInstanceArchetype(parentInst);
+        const ArchetypeIndex parentHandle = DALib::g_Engine->GetInstanceArchetype(parentInst);
         if (parentHandle == INVALID_ARCHETYPE_INDEX)
         {
             DALib::g_Engine->ReleaseHandle(parentHandle);
             return nullptr;
         }
 
-        NameKey const parentKey = MakeNameKey(parentHP);
+        const NameKey parentKey = MakeNameKey(parentHP);
         HardpointInfo parentData;
         if (!DALib::g_Hardpoint->GetHardpoint(parentHandle, &parentKey, &parentData))
         {
@@ -131,10 +131,10 @@ namespace
             return nullptr;
         }
 
-        ArchetypeIndex const childHandle = DALib::g_Engine->GetInstanceArchetype(childInst);
+        const ArchetypeIndex childHandle = DALib::g_Engine->GetInstanceArchetype(childInst);
         if (childHandle != INVALID_ARCHETYPE_INDEX)
         {
-            NameKey const childKey = MakeNameKey(childHP);
+            const NameKey childKey = MakeNameKey(childHP);
             HardpointInfo childData;
             if (DALib::g_Hardpoint->GetHardpoint(childHandle, &childKey, &childData))
             {
@@ -144,8 +144,8 @@ namespace
                 }
                 else
                 {
-                    NameKey const childConnectKey = MakeNameKey(childHP);
-                    NameKey const parentConnectKey = MakeNameKey(parentHP);
+                    const NameKey childConnectKey = MakeNameKey(childHP);
+                    const NameKey parentConnectKey = MakeNameKey(parentHP);
                     DALib::g_Hardpoint->ConnectHardpoints(parentInst, &parentConnectKey,
                                                         childInst, &childConnectKey);
                 }
@@ -215,15 +215,15 @@ void CNonPhysAttachment::EnableCollisions(bool enable)
 }
 
 // Retail: 0x062938c0
-bool CNonPhysAttachment::Connect(CAttachedEquip const* equip)
+bool CNonPhysAttachment::Connect(const CAttachedEquip* equip)
 {
-    Archetype::CAttachedEquipmentArchetype const* arch = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip->GetArch());
+    const Archetype::CAttachedEquipmentArchetype* arch = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip->GetArch());
     m_EngineInstanceID = arch->CreateInstance(nullptr);
     DALib::g_Engine->UpdateInstance(m_EngineInstanceID, 0, 0.0f);
     if (m_EngineInstanceID == INVALID_INSTANCE_INDEX)
         return false;
 
-    char const* childHP = arch->HPChild.Value;
+    const char* childHP = arch->HPChild.Value;
     if (ConnectAttachedHardpoints(equip->GetParentConnector(false),
                                   equip->GetParentHPName().Value,
                                   m_EngineInstanceID, childHP) == nullptr)
@@ -256,7 +256,7 @@ bool CNonPhysAttachment::Connect(CAttachedEquip const* equip)
 
 // Debris gets a body of its own with the velocity of the owner.
 // Retail: 0x06293a60
-CObject* CNonPhysAttachment::Disconnect(CAttachedEquip const* equip, bool makeDebris)
+CObject* CNonPhysAttachment::Disconnect(const CAttachedEquip* equip, bool makeDebris)
 {
     CObject* debris = nullptr;
     if (makeDebris)
@@ -306,7 +306,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip const* equip, bool makeDe
         }
         else
         {
-            Archetype::CEquipmentArchetype const* arch = equip->GetArch();
+            const Archetype::CEquipmentArchetype* arch = equip->GetArch();
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: CAttachedEquip: Failed to create physics for [%s]: %s (Ignorable)",
                   __FILE__, __LINE__, arch->Nickname.GetLogString(), arch->DAArchetype.Value);
@@ -363,7 +363,7 @@ void CPhysAttachment::EnableCollisions(bool enable)
 }
 
 // Retail: 0x06293d90
-bool CPhysAttachment::Connect(CAttachedEquip const* equip)
+bool CPhysAttachment::Connect(const CAttachedEquip* equip)
 {
     CEqObj* parentObj = equip->GetOwner();
     Archetype::CAttachedEquipmentArchetype* arch = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip->GetArch());
@@ -373,10 +373,10 @@ bool CPhysAttachment::Connect(CAttachedEquip const* equip)
     arch->CreateInstance(m_EquipObject);
     DALib::g_Engine->UpdateInstance(m_EquipObject->GetIndex(), 0, 0.0f);
 
-    char const* childHP = arch->HPChild.Value;
-    long const inst = m_EquipObject->GetIndex();
-    char const* parentHP = equip->GetParentHPName().Value;
-    long const parentInst = equip->GetParentConnector(false);
+    const char* childHP = arch->HPChild.Value;
+    const long inst = m_EquipObject->GetIndex();
+    const char* parentHP = equip->GetParentHPName().Value;
+    const long parentInst = equip->GetParentConnector(false);
     if (ConnectAttachedHardpoints(parentInst, parentHP, inst, childHP) == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: CAttachedEquip: Failed to connect %s on %s to %s (Ignorable)",
@@ -411,12 +411,12 @@ bool CPhysAttachment::Connect(CAttachedEquip const* equip)
 
 // Debris has a reference of its own.
 // Retail: 0x06293fd0
-CObject* CPhysAttachment::Disconnect(CAttachedEquip const* equip, bool makeDebris)
+CObject* CPhysAttachment::Disconnect(const CAttachedEquip* equip, bool makeDebris)
 {
     CObject* debris = nullptr;
     if (makeDebris)
     {
-        Archetype::CEquipmentArchetype const* arch = equip->GetArch();
+        const Archetype::CEquipmentArchetype* arch = equip->GetArch();
         PhySys::DetachParms parms;
         parms.Mass = arch->Mass;
         if (arch->RotationInertiaSet)

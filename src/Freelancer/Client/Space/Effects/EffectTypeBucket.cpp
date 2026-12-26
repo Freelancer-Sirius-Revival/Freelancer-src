@@ -37,7 +37,7 @@ void CEffectBase::LinkToTypeList()
     if ((EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
         return;
 
-    unsigned const typeID = EffectTypeID;
+    const unsigned typeID = EffectTypeID;
 
     EffectTypeLink* const node = &TypeLink;
     TypeLink.Owner = this;
@@ -79,7 +79,7 @@ void CEffectBase::UnlinkFromTypeListAndRelease()
     node->Next = nullptr;
     --bucket->Count;
 
-    int const remaining = (int)RefCount - 1;
+    const int remaining = (int)RefCount - 1;
     RefCount = (unsigned)remaining;
     if (remaining <= 0)
         delete this;
@@ -91,7 +91,7 @@ void EffectTypeListKillAll()
     // Kill can link and unlink effects, so the first one is read again every time.
     for (int index = 0; index < EFFECT_TYPE_COUNT; ++index)
     {
-        EffectTypeBucket const* const bucket = &g_EffectTypeBuckets[index];
+        const EffectTypeBucket* const bucket = &g_EffectTypeBuckets[index];
         while (bucket->Head != nullptr)
         {
             CEffectBase* const effect = bucket->Head->Owner;

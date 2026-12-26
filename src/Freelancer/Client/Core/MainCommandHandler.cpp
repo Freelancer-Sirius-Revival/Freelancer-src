@@ -107,14 +107,14 @@ namespace
     void BuildPlaceSuffix(char* suffix, size_t size)
     {
         suffix[0] = '\0';
-        Archetype::CShipArchetype const* const ship =
+        const Archetype::CShipArchetype* const ship =
             Archetype::GetShip(GetPlayerShipArchetypeID());
         if (ship != nullptr)
             AppendPlaceName(suffix, size, ship->IDsName);
-        Universe::IBase const* const base = Universe::GetBase(GetPlayerBaseID());
+        const Universe::IBase* const base = Universe::GetBase(GetPlayerBaseID());
         if (base != nullptr)
             AppendPlaceName(suffix, size, base->GetStridName());
-        Universe::ISystem const* const system = Universe::GetSystem(GetPlayerStarSystemID());
+        const Universe::ISystem* const system = Universe::GetSystem(GetPlayerStarSystemID());
         if (system != nullptr)
             AppendPlaceName(suffix, size, system->GetStridName());
     }
@@ -132,7 +132,7 @@ namespace
     // Retail: 0x005b23c0
     CMainCommandHandler::CMainCommandHandler()
     {
-        static unsigned const IDS[] = {USER_EXIT_GAME, USER_PAUSE, USER_RESET, USER_FULLSCREEN,
+        static const unsigned IDS[] = {USER_EXIT_GAME, USER_PAUSE, USER_RESET, USER_FULLSCREEN,
                                          USER_SCREEN_SHOT};
         for (unsigned index = 0; index < _countof(IDS); ++index)
             RegisterEvent(IDS[index]);
@@ -196,8 +196,8 @@ int TakeClientScreenShot()
     if (s_ScreenShotNameWithPlace)
     {
         BuildPlaceSuffix(placeSuffix, sizeof(placeSuffix));
-        size_t const dirLength = strlen(shotDir);
-        size_t const room = dirLength + SCREEN_SHOT_NAME_RESERVE < MAX_PATH
+        const size_t dirLength = strlen(shotDir);
+        const size_t room = dirLength + SCREEN_SHOT_NAME_RESERVE < MAX_PATH
                                 ? MAX_PATH - SCREEN_SHOT_NAME_RESERVE - dirLength
                                 : 0;
         if (strlen(placeSuffix) > room)
@@ -217,7 +217,7 @@ int TakeClientScreenShot()
     IRenderPipeline* pipe = DALib::g_Pipeline;
     if (pipe->QueryInterface(IID_IRPTexture, reinterpret_cast<void**>(&texture)) == GR_OK)
         texture->PrintScreen(nullptr, fullPath);
-    int const counter = s_ScreenShotCounter;
+    const int counter = s_ScreenShotCounter;
     if (texture != nullptr)
         texture->Release();
     return counter;

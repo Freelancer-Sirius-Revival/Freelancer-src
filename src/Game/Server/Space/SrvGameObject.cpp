@@ -76,7 +76,7 @@ bool CSrvGameObject::IsDestroyed() const
 // parms is the physics state from LeaveSystem, or null. In multiplayer the client of a player
 // controls his objects.
 // Retail: 0x06cee6e0
-void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms)
+void CSrvGameObject::EnterSystem(CStarSystem* sys, const PhySys::CreateParms* parms)
 {
     m_OwnerSystem = sys;
 
@@ -85,11 +85,11 @@ void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* pa
 
     if (!SinglePlayer() && Csimple()->GetOwnerPlayer() != 0)
     {
-        Quaternion const orientation = MatrixToQuaternion(m_Object->GetOrientation());
+        const Quaternion orientation = MatrixToQuaternion(m_Object->GetOrientation());
 
         CSimple* const simple = Csimple();
-        Vector const angularVelocity = m_Object->GetAngularVelocity();
-        Vector const velocity = m_Object->GetVelocity();
+        const Vector angularVelocity = m_Object->GetAngularVelocity();
+        const Vector velocity = m_Object->GetVelocity();
         PhySys::RCBegin(simple, m_Object->GetPosition(), velocity, orientation, angularVelocity);
     }
 
@@ -125,7 +125,7 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
         PhySys::GetDamping(raw, outParms->LinearDamping,
                            outParms->AngularDamping);
         // Copied without a limit: the name is an object id in radix 24 and fits.
-        char const* src = PhySys::GetCollisionGroup(raw);
+        const char* src = PhySys::GetCollisionGroup(raw);
         char* dst = outParms->Name;
         char ch;
         do
@@ -161,25 +161,25 @@ bool CSrvGameObject::Update(float dt)
 
 // Damages the other object, unless it belongs to a player: his client reports that.
 // Retail: 0x06cee9f0
-void CSrvGameObject::OnCollision(CollisionEvent const& hit)
+void CSrvGameObject::OnCollision(const CollisionEvent& hit)
 {
     if (hit.Other->GetID() == 0)
         return;
     if (hit.Other->Csimple()->GetOwnerPlayer() != 0)
         return;
 
-    Vector const otherVelocity = hit.Other->GetVelocity();
-    Vector const ownVelocity = GetVelocity();
-    float const rx = ownVelocity.x - otherVelocity.x;
-    float const ry = ownVelocity.y - otherVelocity.y;
-    float const rz = ownVelocity.z - otherVelocity.z;
+    const Vector otherVelocity = hit.Other->GetVelocity();
+    const Vector ownVelocity = GetVelocity();
+    const float rx = ownVelocity.x - otherVelocity.x;
+    const float ry = ownVelocity.y - otherVelocity.y;
+    const float rz = ownVelocity.z - otherVelocity.z;
 
-    float const ownMass = GetMass();
-    float const otherMass = hit.Other->GetMass();
-    float const speed = (float)sqrt(((double)rx * rx
+    const float ownMass = GetMass();
+    const float otherMass = hit.Other->GetMass();
+    const float speed = (float)sqrt(((double)rx * rx
                                                  + (double)rz * rz)
                                                 + (double)ry * ry);
-    float const amount = Collision::CalcCollisionDamage(speed, otherMass, ownMass);
+    const float amount = Collision::CalcCollisionDamage(speed, otherMass, ownMass);
 
     CollisionDamageInfo record;
     record.SourceID = GetID();
@@ -191,24 +191,24 @@ void CSrvGameObject::OnCollision(CollisionEvent const& hit)
 }
 
 // Retail: 0x06ceeb00
-void CSrvGameObject::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
+void CSrvGameObject::DamageSubObj(const SubObjDamage& hit, DamageList& damage)
 {
     if (hit.SubObjID == SUBOBJ_ID_ROOT || hit.SubObjID == SUBOBJ_ID_NONE)
         DamageHull(hit.Damage, damage);
 }
 
 // Retail: 0x06ceeb40
-void CSrvGameObject::MunitionHit(MunitionImpact const& hit, DamageList& damage)
+void CSrvGameObject::MunitionHit(const MunitionImpact& hit, DamageList& damage)
 {
     if (hit.SubObjID == SUBOBJ_ID_ROOT || hit.SubObjID == SUBOBJ_ID_NONE)
         DamageHull(hit.Munition->HullDamage, damage);
 }
 
-int GetExplosionBandAt(ExplosionDamageEvent const& blast, double distance)
+int GetExplosionBandAt(const ExplosionDamageEvent& blast, double distance)
 {
-    float const outer = blast.ExplosionArch->Radius * blast.ExplosionArch->Radius;
-    float const middle = outer * EXPLOSION_MIDDLE_RADIUS_SQUARED_SCALE;
-    float const inner = outer * EXPLOSION_INNER_RADIUS_SQUARED_SCALE;
+    const float outer = blast.ExplosionArch->Radius * blast.ExplosionArch->Radius;
+    const float middle = outer * EXPLOSION_MIDDLE_RADIUS_SQUARED_SCALE;
+    const float inner = outer * EXPLOSION_INNER_RADIUS_SQUARED_SCALE;
 
     if (distance <= 0.0)
         distance = 0.0;
@@ -221,7 +221,7 @@ int GetExplosionBandAt(ExplosionDamageEvent const& blast, double distance)
     return 0;
 }
 
-void SendBehaviorEvent(CObject* object, BehaviorManagerEvent::Type type, void const* data)
+void SendBehaviorEvent(CObject* object, BehaviorManagerEvent::Type type, const void* data)
 {
     if (object == nullptr || !IsObjectClass(object, CObject::CLASS_EQ_OBJ))
         return;
@@ -234,16 +234,16 @@ void SendBehaviorEvent(CObject* object, BehaviorManagerEvent::Type type, void co
     behavior->OnEvent(&event);
 }
 
-int GetExplosionBand(ExplosionDamageEvent const& blast, Vector const& center, float radius)
+int GetExplosionBand(const ExplosionDamageEvent& blast, const Vector& center, float radius)
 {
-    double const dx = (double)blast.Position.x - center.x;
-    double const dy = (double)blast.Position.y - center.y;
-    double const dz = (double)blast.Position.z - center.z;
+    const double dx = (double)blast.Position.x - center.x;
+    const double dy = (double)blast.Position.y - center.y;
+    const double dz = (double)blast.Position.z - center.z;
     return GetExplosionBandAt(blast, ((dz * dz + dx * dx) + dy * dy) - (double)radius * radius);
 }
 
-void CSrvGameObject::SetOffExplosion(Archetype::Explosion const* explosion, DamageCause cause,
-                                     unsigned int inflictorID, char const* skipCollisionGroup)
+void CSrvGameObject::SetOffExplosion(const Archetype::Explosion* explosion, DamageCause cause,
+                                     unsigned int inflictorID, const char* skipCollisionGroup)
 {
     constexpr double THRESHOLD = 0.0001;
     if (explosion == nullptr || explosion->Radius <= THRESHOLD)
@@ -263,25 +263,25 @@ void CSrvGameObject::SetOffExplosion(Archetype::Explosion const* explosion, Dama
 }
 
 void CSrvGameObject::SetOffArchExplosion(DamageCause cause, unsigned int inflictorID,
-                                         char const* skipCollisionGroup)
+                                         const char* skipCollisionGroup)
 {
-    IDString const& explosionID = m_Object->GetArchetype()->ExplosionArch;
+    const IDString& explosionID = m_Object->GetArchetype()->ExplosionArch;
     if (!explosionID.IsEmpty())
         SetOffExplosion(Archetype::GetExplosion(explosionID), cause, inflictorID, skipCollisionGroup);
 }
 
 // Full damage within a third of the radius, 2/3 within two thirds, 1/3 up to the radius.
 // Retail: 0x06ceeb80
-void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
+void CSrvGameObject::ExplosionHit(const ExplosionDamageEvent& blast, DamageList& damage)
 {
     Vector center;
-    float const objRadius = m_Object->GetPhysicalRadiusR(center);
-    int const band = GetExplosionBand(blast, center, objRadius);
+    const float objRadius = m_Object->GetPhysicalRadiusR(center);
+    const int band = GetExplosionBand(blast, center, objRadius);
     if (band == 0)
         return;
 
-    float const resistance = m_Object->GetArchetype()->ExplosionResistance;
-    float const amount = (float)(
+    const float resistance = m_Object->GetArchetype()->ExplosionResistance;
+    const float amount = (float)(
         (((double)band * EXPLOSION_DAMAGE_PER_BAND) * blast.ExplosionArch->HullDamage) * resistance);
     DamageHull(amount, damage);
 }
@@ -301,7 +301,7 @@ bool CSrvGameObject::DamageHull(float amount, DamageList& damage)
     float newHitPts = current;
     if (amount > 0.0f)
     {
-        float const left = current - amount;
+        const float left = current - amount;
         newHitPts = (left > 0.0f) ? left : 0.0f;
     }
     else if (amount < 0.0f)
@@ -313,9 +313,9 @@ bool CSrvGameObject::DamageHull(float amount, DamageList& damage)
     // A protected object keeps at least (1 - GetMaxHPLoss()) of the hull.
     if (IsDamageBlocked(damage))
     {
-        float const maxHitPts = Csimple()->GetMaxHitPts();
-        float const floor = 1.0f - GetMaxHPLoss();
-        double const invMax = 1.0 / (double)maxHitPts;
+        const float maxHitPts = Csimple()->GetMaxHitPts();
+        const float floor = 1.0f - GetMaxHPLoss();
+        const double invMax = 1.0 / (double)maxHitPts;
         if (current * invMax < floor)
             newHitPts = current;
         else if (newHitPts * invMax < floor)
@@ -362,7 +362,7 @@ float CSrvGameObject::GetMaxHPLoss() const
 // Retail: 0x06ceee20
 void CSrvGameObject::GetDamageList(DamageList& out, float statusCeiling) const
 {
-    CSimple const* const simple = Csimple();
+    const CSimple* const simple = Csimple();
     if (simple == nullptr)
         return;
     // Also true for NaN, from an archetype with 0 hit points.
@@ -390,7 +390,7 @@ void CSrvGameObject::ApplyDamageList(DamageList& damage)
 
     if (damage.Count != 0)
     {
-        for (DamageEntry const& entry : damage.Entries)
+        for (const DamageEntry& entry : damage.Entries)
         {
             if (entry.SubObjID == SUBOBJ_ID_ROOT)
                 ApplyRootDamage(entry);
@@ -405,7 +405,7 @@ void CSrvGameObject::ApplyDamageList(DamageList& damage)
 }
 
 // Retail: 0x06ceef70
-void CSrvGameObject::ApplyRootDamage(DamageEntry const& entry)
+void CSrvGameObject::ApplyRootDamage(const DamageEntry& entry)
 {
     Csimple()->SetHitPts(entry.HitPts);
 }
@@ -444,7 +444,7 @@ void CSrvGameObject::SetInDamageCallback(bool in)
 
 // Causes from DAMAGE_CAUSE_WORLD_END up are never blocked.
 // Retail: 0x06cef0b0
-bool CSrvGameObject::IsDamageBlocked(DamageList const& damage) const
+bool CSrvGameObject::IsDamageBlocked(const DamageList& damage) const
 {
     if ((int)damage.Cause >= DAMAGE_CAUSE_WORLD_END)
         return false;
@@ -456,7 +456,7 @@ bool CSrvGameObject::IsDamageBlocked(DamageList const& damage) const
 // Replaces the command of the same type. One command is enough for protection; the smallest
 // MaxHPLoss counts.
 // Retail: 0x06cef0f0
-void CSrvGameObject::SetInvincible(Invincibility const& cmd)
+void CSrvGameObject::SetInvincible(const Invincibility& cmd)
 {
     m_Invincible = cmd.Protect;
     m_InvincibleToPlayers = cmd.FromPlayers;
@@ -475,8 +475,8 @@ void CSrvGameObject::SetInvincible(Invincibility const& cmd)
             m_Invincible = known.Protect;
         if (!m_InvincibleToPlayers)
             m_InvincibleToPlayers = known.FromPlayers;
-        float const current = m_MaxHPLoss;
-        float const node = known.MaxHPLoss;
+        const float current = m_MaxHPLoss;
+        const float node = known.MaxHPLoss;
         m_MaxHPLoss = (node > current) ? current : node;
     }
 
@@ -514,28 +514,28 @@ void CSrvGameObject::SetRelativeHealth(float relative)
 }
 
 // Retail: 0x06cef340
-FormationRtype CSrvGameObject::SetFormationLeader(IObjRW const*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CSrvGameObject::SetFormationLeader(const IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-FormationRtype CSrvGameObject::SetFormationOffset(Vector const&) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CSrvGameObject::SetFormationOffset(const Vector&) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
 FormationRtype CSrvGameObject::AddFormationFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-FormationRtype CSrvGameObject::RemoveFormationFollower(IObjRW const*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CSrvGameObject::RemoveFormationFollower(const IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
 FormationRtype CSrvGameObject::SetFollowLeader(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-FormationRtype CSrvGameObject::SetFollowOffset(Vector const&) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CSrvGameObject::SetFollowOffset(const Vector&) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
 FormationRtype CSrvGameObject::AddFollowFollower(IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06cef340
-FormationRtype CSrvGameObject::RemoveFollowFollower(IObjRW const*) { return FORMATION_RTYPE_REFUSED; }
+FormationRtype CSrvGameObject::RemoveFollowFollower(const IObjRW*) { return FORMATION_RTYPE_REFUSED; }
 
 // Retail: 0x06d567c0
 int CSrvGameObject::GetFormationFollowerCount() const { return 0; }
@@ -547,7 +547,7 @@ int CSrvGameObject::ToggleThrusters(bool, int) { return OBJ_RESULT_NOT_SUPPORTED
 int CSrvGameObject::PlayShipVoice(int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef360
-int CSrvGameObject::RequestEvent(RequestEventType, unsigned const*, unsigned const*, bool, CRequestCB*)
+int CSrvGameObject::RequestEvent(RequestEventType, const unsigned*, const unsigned*, bool, CRequestCB*)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
@@ -556,13 +556,13 @@ int CSrvGameObject::RequestEvent(RequestEventType, unsigned const*, unsigned con
 int CSrvGameObject::JettisonCargo(unsigned short, int, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef370
-int CSrvGameObject::TractorAll(unsigned short const*, std::vector<IObjRW*> const&, int)
+int CSrvGameObject::TractorAll(const unsigned short*, const std::vector<IObjRW*>&, int)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 
 // Retail: 0x06cef370
-int CSrvGameObject::TractorSingle(unsigned short const*, IObjRW const*, int)
+int CSrvGameObject::TractorSingle(const unsigned short*, const IObjRW*, int)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
@@ -571,7 +571,7 @@ int CSrvGameObject::TractorSingle(unsigned short const*, IObjRW const*, int)
 int CSrvGameObject::SetTarget(IObjRW*, unsigned short, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef370
-int CSrvGameObject::ToggleItem(unsigned short const*, bool, int)
+int CSrvGameObject::ToggleItem(const unsigned short*, bool, int)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
@@ -583,22 +583,22 @@ int CSrvGameObject::ToggleCruise(bool, bool, int) { return OBJ_RESULT_NOT_SUPPOR
 int CSrvGameObject::UseItem(unsigned short, unsigned, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef370
-int CSrvGameObject::RequestCancel(RequestEventType, unsigned const*, int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CSrvGameObject::RequestCancel(RequestEventType, const unsigned*, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef380
-int CSrvGameObject::FireWeapons(unsigned short const*, unsigned, Vector const*, int)
+int CSrvGameObject::FireWeapons(const unsigned short*, unsigned, const Vector*, int)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 
 // Retail: 0x06cef380
-int CSrvGameObject::SetGunTarget(unsigned short const*, IObjRW*, unsigned short, int)
+int CSrvGameObject::SetGunTarget(const unsigned short*, IObjRW*, unsigned short, int)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 
 // Retail: 0x06cef380
-int CSrvGameObject::GoTradelane(IObjInspect const*, IObjInspect const*, bool, float)
+int CSrvGameObject::GoTradelane(const IObjInspect*, const IObjInspect*, bool, float)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
@@ -620,7 +620,7 @@ bool CSrvGameObject::CreateOfClass(CObject::Class objectClass, Archetype::CRootA
     return m_Object != nullptr;
 }
 
-bool CSrvGameObject::FindOfClass(CObject::Class objectClass, unsigned int const& id)
+bool CSrvGameObject::FindOfClass(CObject::Class objectClass, const unsigned int& id)
 {
     m_Object = CObject::Find(id, objectClass);
     return m_Object != nullptr;
@@ -631,10 +631,10 @@ bool CSrvGameObject::FindOfClass(CObject::Class objectClass, unsigned int const&
 int CSrvGameObject::SetThrottle(float) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef3a0
-int CSrvGameObject::SetAxisThrottle(Vector const&) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CSrvGameObject::SetAxisThrottle(const Vector&) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef3a0
-int CSrvGameObject::SetNudgeVec(Vector const&) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CSrvGameObject::SetNudgeVec(const Vector&) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef3a0
 int CSrvGameObject::SetStrafeDir(StrafeDir) { return OBJ_RESULT_NOT_SUPPORTED; }

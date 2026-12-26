@@ -46,9 +46,9 @@ enum SetpointPosture : int
 struct COMMON_API SetpointProperties
 {
     // Sets NameBuffer, in upper case. It does not set Segment.
-    void SetSegment(char const* segment);  // retail: set_segment
-    void ExtractFromName(char const* name);  // retail: extract_from_name
-    char const* CombineToName() const;  // retail: combine_to_name
+    void SetSegment(const char* segment);  // retail: set_segment
+    void ExtractFromName(const char* name);  // retail: extract_from_name
+    const char* CombineToName() const;  // retail: combine_to_name
 
     bool Valid = false;                     // the name follows the convention
     unsigned char ZoneScript = 0;           // 1 for "zs" (zone or solar), 0 for "zg" (zone group)
@@ -80,7 +80,7 @@ struct COMMON_API SetpointInfo
 // The place of a character in a room.
 struct COMMON_API CharPlaceInfo
 {
-    bool IsNamed(char const* name) const;  // retail: is_named
+    bool IsNamed(const char* name) const;  // retail: is_named
 
     std::string Name;
     // From the setpoint with the same name. Only StartScript comes from the [CharacterPlacement]
@@ -198,23 +198,23 @@ public:
 
     // Finds the frames of the hardpoints and setpoints and fills m_FinalFrames from them.
     // retail: fixup
-    void Fixup(CHardpointSummary const* hpSum, RoomData const* room);
+    void Fixup(const CHardpointSummary* hpSum, const RoomData* room);
 
 private:
-    void AddLightCsys(Csys const& lightFrame);  // retail: add_light_csys
+    void AddLightCsys(const Csys& lightFrame);  // retail: add_light_csys
 
 public:
     // acceptNumLights: "numlights" is a key of [FlashlightLine] only.
     void ReadFlashLightKeys(INIReader& reader, bool acceptNumLights);
 
-    Vector const* GetColor() const { return &m_Color; }
+    const Vector* GetColor() const { return &m_Color; }
     float GetScale() const { return m_Scale; }
     float GetGap() const { return m_Gap; }
     float GetBlink() const { return m_Blink; }
     float GetEndPause() const { return m_EndPause; }
     void SetMode(long value) { m_Mode = value; }
     long GetCursor() const { return m_Cursor; }
-    Csys const* GetFinalFrames() const { return m_FinalFrames; }
+    const Csys* GetFinalFrames() const { return m_FinalFrames; }
 
 private:
     // The keys color (or icolor, 0 to 255), scale, gap, blink and endpause.
@@ -255,38 +255,38 @@ class COMMON_API RoomData
 public:
     RoomData();
     ~RoomData();
-    RoomData(RoomData const&) = delete;
-    RoomData& operator=(RoomData const&) = delete;
+    RoomData(const RoomData&) = delete;
+    RoomData& operator=(const RoomData&) = delete;
 
     // Reads the file once. A failed read is not repeated.
     void Load();  // retail: load
     // newRoomID is the id of "%X_%s" with the base id and the nickname.
     // retail: init
-    void Init(unsigned newBaseID, unsigned newRoomID, char const* newNickname, char const* newFile);
+    void Init(unsigned newBaseID, unsigned newRoomID, const char* newNickname, const char* newFile);
     void Fixup(long instance);  // retail: fixup
     void Unfixup();  // retail: unfixup
 
     // The last record with the name wins. The generic functions compare only the part between the
     // first and the last "/".
     // retail: find_camera
-    RoomCameraInfo const* FindCamera(char const* name, char const* scriptName) const;
+    const RoomCameraInfo* FindCamera(const char* name, const char* scriptName) const;
     // retail: find_camera_generic
-    RoomCameraInfo const* FindCameraGeneric(char const* pattern, char const* scriptName) const;
+    const RoomCameraInfo* FindCameraGeneric(const char* pattern, const char* scriptName) const;
     // retail: find_setpoint
-    SetpointInfo const* FindSetpoint(char const* name, char const* scriptName) const;
+    const SetpointInfo* FindSetpoint(const char* name, const char* scriptName) const;
     // retail: find_setpoint_generic
-    SetpointInfo const* FindSetpointGeneric(char const* pattern, char const* scriptName) const;
+    const SetpointInfo* FindSetpointGeneric(const char* pattern, const char* scriptName) const;
 
     // Reads the file again and calls callback for each [CharacterPlacement] block.
     // retail: enumerate_CharacterPlacement_ini
     void EnumerateCharacterPlacementINI(void(__cdecl* callback)(int, INIReader*, void*),
                                           void* context) const;
 
-    RoomCameraInfo const* GetCameraInfo() const;  // retail: get_camera_info
+    const RoomCameraInfo* GetCameraInfo() const;  // retail: get_camera_info
 
 private:
-    void ReadFromINI(char const* relPath);  // retail: read_from_ini
-    void ReadSetScript(char const* relPath);  // retail: read_set_script
+    void ReadFromINI(const char* relPath);  // retail: read_from_ini
+    void ReadSetScript(const char* relPath);  // retail: read_set_script
     void ReadAmbientScript(INIReader* reader);  // retail: read_ambient_script
     void ReadRoomInfoBlock(INIReader* reader);  // retail: read_RoomInfo_block
     void ReadCameraBlock(INIReader* reader);  // retail: read_Camera_block
@@ -300,30 +300,30 @@ private:
     void ReadFlashLightLineBlock(INIReader* reader);  // retail: read_FlashLightLine_block
 
     // retail: add_set_script_light
-    void AddSetScriptLight(Csys const& frame, ThornLightProperties const* props, unsigned char type);
+    void AddSetScriptLight(const Csys& frame, const ThornLightProperties* props, unsigned char type);
     // retail: add_set_script_Prop
-    void AddSetScriptProp(char const* templateObject, char const* name, PetalCategory category,
-                             Csys const& frame, bool litAmbient, bool litDynamic, bool fog,
+    void AddSetScriptProp(const char* templateObject, const char* name, PetalCategory category,
+                             const Csys& frame, bool litAmbient, bool litDynamic, bool fog,
                              bool roomMain, unsigned char lightGroup, signed char layer,
-                             unsigned long renderType, char const* loadout,
+                             unsigned long renderType, const char* loadout,
                              unsigned long priorityID, bool runningLights);
     // retail: add_set_script_Camera
-    void AddSetScriptCamera(Csys const& frame, char const* name, ThornCameraProperties const* props);
+    void AddSetScriptCamera(const Csys& frame, const char* name, const ThornCameraProperties* props);
     // retail: add_set_script_Setpoint
-    void AddSetScriptSetpoint(Csys const& frame, char const* name);
+    void AddSetScriptSetpoint(const Csys& frame, const char* name);
 
     void SetupCamera();  // retail: setup_Camera
     void UnsetupCamera();  // retail: unsetup_Camera
 
-    CharPlaceInfo* FindCharacterPlacement(char const* name);  // retail: find_CharacterPlacement
+    CharPlaceInfo* FindCharacterPlacement(const char* name);  // retail: find_CharacterPlacement
     // retail: apply_setpoint
-    SetpointInfo const* ApplySetpoint(char const* name, std::string* outName, Csys* outFrame,
-                                       char const* scriptName);
+    const SetpointInfo* ApplySetpoint(const char* name, std::string* outName, Csys* outFrame,
+                                       const char* scriptName);
     // retail: make_setpoint_name_generic
-    static void __cdecl MakeSetpointNameGeneric(char const* name, char* outGeneric);
+    static void __cdecl MakeSetpointNameGeneric(const char* name, char* outGeneric);
 
     // retail: fixup_FlashLight_list
-    void FixupFlashLightList(CHardpointSummary const* hpSum);
+    void FixupFlashLightList(const CHardpointSummary* hpSum);
     void UnfixupFlashLightList();  // retail: unfixup_FlashLight_list
 
 public:

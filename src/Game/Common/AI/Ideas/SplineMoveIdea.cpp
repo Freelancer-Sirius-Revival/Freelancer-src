@@ -82,7 +82,7 @@ void CSplineMoveIdea::Commit()
     m_Move.Commit();
     m_Face.Commit();
 
-    Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
+    const Vector zeroVector{ 0.0f, 0.0f, 0.0f };
     m_SysMgr->Thrust.SetNudgeDirection(zeroVector);
 
     m_PersistedT = 0.0f;
@@ -144,13 +144,13 @@ int CSplineMoveIdea::Update(float deltaTime)
 
     AITarget* const self = &m_SysMgr->SelfTarget;
 
-    Vector const shipPos = self->Position();
+    const Vector shipPos = self->Position();
 
-    float const shipT = m_Spline->GetTFromPoint(shipPos, m_PersistedT, m_StepNumerator / m_SplineLength);
+    const float shipT = m_Spline->GetTFromPoint(shipPos, m_PersistedT, m_StepNumerator / m_SplineLength);
     m_PersistedT = shipT;
 
-    Vector const velocity = m_Object->GetVelocity();
-    double const speed = std::sqrt(((double)velocity.y * velocity.y + (double)velocity.z * velocity.z) +
+    const Vector velocity = m_Object->GetVelocity();
+    const double speed = std::sqrt(((double)velocity.y * velocity.y + (double)velocity.z * velocity.z) +
                                    (double)velocity.x * velocity.x);
     Vector travelDir;
     if (speed >= STOPPED_SPEED)
@@ -159,30 +159,30 @@ int CSplineMoveIdea::Update(float deltaTime)
     }
     else
     {
-        Vector const column2 = MatrixColumn2(self->Iface->GetTransform().rotation);
+        const Vector column2 = MatrixColumn2(self->Iface->GetTransform().rotation);
         travelDir = -column2;
     }
 
     // The rounding of the offset before the sum reaches the physics.
-    Vector const coastOffset{ travelDir.x * m_CoastDistance, travelDir.y * m_CoastDistance,
+    const Vector coastOffset{ travelDir.x * m_CoastDistance, travelDir.y * m_CoastDistance,
                               travelDir.z * m_CoastDistance };
-    Vector const lookaheadPoint{ shipPos.x + coastOffset.x, shipPos.y + coastOffset.y,
+    const Vector lookaheadPoint{ shipPos.x + coastOffset.x, shipPos.y + coastOffset.y,
                                  shipPos.z + coastOffset.z };
-    float const lookaheadT = m_Spline->GetTFromPoint(lookaheadPoint, shipT,
+    const float lookaheadT = m_Spline->GetTFromPoint(lookaheadPoint, shipT,
                                                      m_StepNumerator / m_SplineLength);
 
-    bool const wide = m_WideMode;
+    const bool wide = m_WideMode;
     double throttle = 1.0f;
 
-    float const lookaheadRadiusBonus = wide ? WIDE_LOOKAHEAD_MARGIN : LOOKAHEAD_MARGIN;
-    float const farT = (float)(((double)self->Radius() + lookaheadRadiusBonus) /
+    const float lookaheadRadiusBonus = wide ? WIDE_LOOKAHEAD_MARGIN : LOOKAHEAD_MARGIN;
+    const float farT = (float)(((double)self->Radius() + lookaheadRadiusBonus) /
                                m_SplineLength + lookaheadT);
-    Vector const farPoint = m_Spline->CalculateSplineVector(farT);
+    const Vector farPoint = m_Spline->CalculateSplineVector(farT);
 
     if (!wide)
     {
-        Vector const delta = Sub(farPoint, lookaheadPoint);
-        double const deltaLen = std::sqrt(((double)delta.y * delta.y + (double)delta.z * delta.z) +
+        const Vector delta = Sub(farPoint, lookaheadPoint);
+        const double deltaLen = std::sqrt(((double)delta.y * delta.y + (double)delta.z * delta.z) +
                                           (double)delta.x * delta.x);
         double coastScale = 1.0f;
         if (deltaLen >= MIN_LOOKAHEAD_DELTA)
@@ -190,12 +190,12 @@ int CSplineMoveIdea::Update(float deltaTime)
             // Slower before a curve.
             Vector normDelta;
             VecNormalize3(&delta, &normDelta);
-            double const dot = ClampedDot3(normDelta, travelDir);
+            const double dot = ClampedDot3(normDelta, travelDir);
             coastScale = (dot < MIN_COAST_SCALE) ? (double)MIN_COAST_SCALE : dot;
         }
 
-        IObjInspect const* const inspect = m_Object;
-        float const coastSpeed = Behavior_GetInitialSpeedToCoastDistance(
+        const IObjInspect* const inspect = m_Object;
+        const float coastSpeed = Behavior_GetInitialSpeedToCoastDistance(
             inspect, (float)(coastScale * m_CoastDistance));
         throttle = Behavior_GetProjectedThrottle(inspect, coastSpeed, THRUST_EQUIP_ENGINE);
     }
@@ -217,12 +217,12 @@ int CSplineMoveIdea::Update(float deltaTime)
     m_BehaviorMgr->GetPathfind()->SetNudgeObstacleTypeMask(
         OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_MISSION_SATELLITE | OBJ_SATELLITE | OBJ_LOOT | OBJ_ASTEROID);
 
-    int const moveResult = m_Move.Update(deltaTime);
+    const int moveResult = m_Move.Update(deltaTime);
 
     // After the end the ship points from P2 to P3.
     if ((double)lookaheadT >= 1.0)
     {
-        Vector const chord{ m_Spline->P3.x - m_Spline->P2.x, m_Spline->P3.y - m_Spline->P2.y, m_Spline->P3.z - m_Spline->P2.z };
+        const Vector chord{ m_Spline->P3.x - m_Spline->P2.x, m_Spline->P3.y - m_Spline->P2.y, m_Spline->P3.z - m_Spline->P2.z };
         m_Face.SetDirection(chord);
     }
     else
@@ -235,13 +235,13 @@ int CSplineMoveIdea::Update(float deltaTime)
         return IDEA_RESULT_RUNNING;
 
     // A point just before P2. The rounding of x and y before the sum reaches the physics.
-    Vector const chord{ m_Spline->P3.x - m_Spline->P2.x, m_Spline->P3.y - m_Spline->P2.y, m_Spline->P3.z - m_Spline->P2.z };
+    const Vector chord{ m_Spline->P3.x - m_Spline->P2.x, m_Spline->P3.y - m_Spline->P2.y, m_Spline->P3.z - m_Spline->P2.z };
     Vector chordDir;
     VecNormalize3(&chord, &chordDir);
-    double const extrapolateFactor = -(double)m_ExtrapolateBase - END_PROBE_MARGIN;
-    float const scaledX = (float)(chordDir.x * extrapolateFactor);
-    float const scaledY = (float)(chordDir.y * extrapolateFactor);
-    Vector const probePos{
+    const double extrapolateFactor = -(double)m_ExtrapolateBase - END_PROBE_MARGIN;
+    const float scaledX = (float)(chordDir.x * extrapolateFactor);
+    const float scaledY = (float)(chordDir.y * extrapolateFactor);
+    const Vector probePos{
         scaledX + m_Spline->P2.x,
         scaledY + m_Spline->P2.y,
         (float)(extrapolateFactor * chordDir.z + m_Spline->P2.z)

@@ -8,4 +8,4 @@ struct IFileSystem;
 
 // "font" of [TrueType] sets a standard font; each [Style] is registered under the CRC-16 of its
 // "name".
-void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys);
+void LoadRichFontsFromINI(const char* relPath, IFileSystem* filesys);

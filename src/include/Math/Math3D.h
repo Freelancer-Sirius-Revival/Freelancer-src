@@ -30,7 +30,7 @@ public:
     float y;
     float z;
 
-    Vector& operator-=(Vector const& v)
+    Vector& operator-=(const Vector& v)
     {
         x -= v.x;
         y -= v.y;
@@ -38,7 +38,7 @@ public:
         return *this;
     }
 
-    Vector& operator+=(Vector const& v)
+    Vector& operator+=(const Vector& v)
     {
         x = v.x + x;
         y = v.y + y;
@@ -57,7 +57,7 @@ public:
     // Multiplies with the reciprocal, which is not rounded to float.
     Vector& operator/=(float s)
     {
-        double const inv = 1.0 / (double)s;
+        const double inv = 1.0 / (double)s;
         x = (float)(x * inv);
         y = (float)(y * inv);
         z = (float)(z * inv);
@@ -77,40 +77,40 @@ public:
 // Every result is rounded to float. For unrounded results use Math/VectorX87.h or write the terms
 // out: a packet, a file, a conversion to integer or the physics can depend on it.
 
-inline Vector operator+(Vector const& a, Vector const& b)
+inline Vector operator+(const Vector& a, const Vector& b)
 {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-inline Vector operator-(Vector const& a, Vector const& b)
+inline Vector operator-(const Vector& a, const Vector& b)
 {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-inline Vector operator*(Vector const& v, float s)
+inline Vector operator*(const Vector& v, float s)
 {
     return {v.x * s, v.y * s, v.z * s};
 }
 
-inline float Dot(Vector const& a, Vector const& b)
+inline float Dot(const Vector& a, const Vector& b)
 {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-inline Vector Cross(Vector const& a, Vector const& b)
+inline Vector Cross(const Vector& a, const Vector& b)
 {
     return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
 }
 
-inline float Length(Vector const& v)
+inline float Length(const Vector& v)
 {
     return std::sqrt(Dot(v, v));
 }
 
 // A zero vector, and one with a NaN, gives the zero vector.
-inline Vector Normalize(Vector const& v)
+inline Vector Normalize(const Vector& v)
 {
-    float const length = Length(v);
+    const float length = Length(v);
     return length > 0.0f ? v * (1.0f / length) : Vector{0.0f, 0.0f, 0.0f};
 }
 
@@ -155,8 +155,8 @@ inline void MatrixSetIdentity(Matrix& out)
 // The rotation by an angle in radians about the x, y or z axis.
 inline Matrix RotationX(float angle)
 {
-    float const c = std::cos(angle);
-    float const s = std::sin(angle);
+    const float c = std::cos(angle);
+    const float s = std::sin(angle);
     return Matrix(1.0f, 0.0f, 0.0f,
                   0.0f, c, -s,
                   0.0f, s, c);
@@ -164,8 +164,8 @@ inline Matrix RotationX(float angle)
 
 inline Matrix RotationY(float angle)
 {
-    float const c = std::cos(angle);
-    float const s = std::sin(angle);
+    const float c = std::cos(angle);
+    const float s = std::sin(angle);
     return Matrix(c, 0.0f, s,
                   0.0f, 1.0f, 0.0f,
                   -s, 0.0f, c);
@@ -173,14 +173,14 @@ inline Matrix RotationY(float angle)
 
 inline Matrix RotationZ(float angle)
 {
-    float const c = std::cos(angle);
-    float const s = std::sin(angle);
+    const float c = std::cos(angle);
+    const float s = std::sin(angle);
     return Matrix(c, -s, 0.0f,
                   s, c, 0.0f,
                   0.0f, 0.0f, 1.0f);
 }
 
-inline Matrix Transpose(Matrix const& m)
+inline Matrix Transpose(const Matrix& m)
 {
     return Matrix(m.e[0][0], m.e[1][0], m.e[2][0],
                   m.e[0][1], m.e[1][1], m.e[2][1],
@@ -188,12 +188,12 @@ inline Matrix Transpose(Matrix const& m)
 }
 
 // Column 0, 1 or 2: the x, y or z axis of the rotated frame.
-inline Vector GetMatrixColumn(Matrix const& m, int column)
+inline Vector GetMatrixColumn(const Matrix& m, int column)
 {
     return {m.e[0][column], m.e[1][column], m.e[2][column]};
 }
 
-inline void SetMatrixColumn(Matrix& m, int column, Vector const& v)
+inline void SetMatrixColumn(Matrix& m, int column, const Vector& v)
 {
     m.e[0][column] = v.x;
     m.e[1][column] = v.y;

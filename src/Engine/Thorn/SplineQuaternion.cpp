@@ -87,8 +87,8 @@ namespace
     void QuatSquad(Quaternion& dst, const Quaternion& q1, const Quaternion& a, const Quaternion& b,
                    const Quaternion& q2, const float* t)
     {
-        Quaternion const slerpAb = BlendQuaternions(a, b, *t);
-        Quaternion const slerpQ = BlendQuaternions(q1, q2, *t);
+        const Quaternion slerpAb = BlendQuaternions(a, b, *t);
+        const Quaternion slerpQ = BlendQuaternions(q1, q2, *t);
         const float blend = SquadBlend(t);
         dst = BlendQuaternions(slerpQ, slerpAb, blend);
     }

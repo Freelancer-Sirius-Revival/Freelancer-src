@@ -109,7 +109,7 @@ bool CPlayerGroup::AddMember(unsigned int playerID)
         }
     }
 
-    unsigned int const joinerMission = joiner.GroupMissionID;
+    const unsigned int joinerMission = joiner.GroupMissionID;
     if (joinerMission == 0 || groupMission != 0)
     {
         joiner.SetGroupMission(groupMission, groupSetBy);
@@ -117,7 +117,7 @@ bool CPlayerGroup::AddMember(unsigned int playerID)
     }
     else
     {
-        unsigned int const joinerSetBy = joiner.GroupMissionSetBy;
+        const unsigned int joinerSetBy = joiner.GroupMissionSetBy;
         for (it = m_Members.begin(); it != m_Members.end(); ++it)
         {
             PlayerData& member = g_Players[*it];
@@ -133,15 +133,15 @@ bool CPlayerGroup::AddMember(unsigned int playerID)
     Server_ControllerDispatch(0, pub::Controller::Message::GROUP_MEMBER_JOINED, &joinEvent);
 
     // The ship carries the id of its group.
-    CSrvGameObject const* const shipObj = Server_LookupGameObject(joiner.ShipObjectID);
+    const CSrvGameObject* const shipObj = Server_LookupGameObject(joiner.ShipObjectID);
     if (shipObj == nullptr)
         return true;
-    CObject const* const cobj = shipObj->Cobject();
+    const CObject* const cobj = shipObj->Cobject();
     if (cobj == nullptr)
         return true;
     if (!IsObjectClass(cobj, CObject::CLASS_SHIP))
         return true;
-    const_cast<CShip*>(static_cast<CShip const*>(cobj))->GroupID = m_GroupID;
+    const_cast<CShip*>(static_cast<const CShip*>(cobj))->GroupID = m_GroupID;
     SysDB::SysMapType::iterator system = SysDB::g_SysMap.find(joiner.SystemID);
     if (system != SysDB::g_SysMap.end())
         system->second.SendGroupChange(joiner.ShipObjectID);
@@ -192,15 +192,15 @@ bool CPlayerGroup::DelMember(unsigned int playerID)
     g_Players.SendGroupID(playerID, 0);
     leaver.Group = nullptr;
 
-    CSrvGameObject const* const shipObj = Server_LookupGameObject(leaver.ShipObjectID);
+    const CSrvGameObject* const shipObj = Server_LookupGameObject(leaver.ShipObjectID);
     if (shipObj == nullptr)
         return true;
-    CObject const* const cobj = shipObj->Cobject();
+    const CObject* const cobj = shipObj->Cobject();
     if (cobj == nullptr)
         return true;
     if (!IsObjectClass(cobj, CObject::CLASS_SHIP))
         return true;
-    const_cast<CShip*>(static_cast<CShip const*>(cobj))->GroupID = 0;
+    const_cast<CShip*>(static_cast<const CShip*>(cobj))->GroupID = 0;
     SysDB::SysMapType::iterator system = SysDB::g_SysMap.find(leaver.SystemID);
     if (system != SysDB::g_SysMap.end())
         system->second.SendGroupChange(leaver.ShipObjectID);
@@ -316,7 +316,7 @@ void CPlayerGroup::DeliverChat(unsigned long msgType, const void* msgData)
 }
 
 // Retail: 0x06d5bfd0
-void CPlayerGroup::SetMissionObjectives(MissionObjectives const& objs)
+void CPlayerGroup::SetMissionObjectives(const MissionObjectives& objs)
 {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)
@@ -326,7 +326,7 @@ void CPlayerGroup::SetMissionObjectives(MissionObjectives const& objs)
 }
 
 // Retail: 0x06d5c050
-void CPlayerGroup::SetMissionMessage(SetMissionMessageInfo const& msg)
+void CPlayerGroup::SetMissionMessage(const SetMissionMessageInfo& msg)
 {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)

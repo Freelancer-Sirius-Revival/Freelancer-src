@@ -21,8 +21,8 @@ struct GFScriptEntry
 {
     GFScriptEntry();
     ~GFScriptEntry();
-    GFScriptEntry(GFScriptEntry const&) = delete;
-    GFScriptEntry& operator=(GFScriptEntry const&) = delete;
+    GFScriptEntry(const GFScriptEntry&) = delete;
+    GFScriptEntry& operator=(const GFScriptEntry&) = delete;
 
     // Creates the script object. A second call loads the file again.
     GFScript* Create(CRoomRuntime* room, GFScriptSequence* seq);
@@ -36,17 +36,17 @@ struct GFScriptEntry
 
 struct GFScriptSequence
 {
-    GFScriptSequence(CRoomRuntime* room, GFScriptSettings const& settings);
+    GFScriptSequence(CRoomRuntime* room, const GFScriptSettings& settings);
     // Stops the sequence and deletes its props and characters.
     ~GFScriptSequence();
 
-    void SetName(char const* name);
+    void SetName(const char* name);
     // Loads the script from file when scriptEngine is null. Takes the ownership of scriptEngine.
-    void AddScript(char const* file, ScriptEntryKind kind, Csys const* frame, IScriptEngine* scriptEngine);
+    void AddScript(const char* file, ScriptEntryKind kind, const Csys* frame, IScriptEngine* scriptEngine);
     // What a SCRIPT_ENTRY_OFFER or SCRIPT_ENTRY_INFO entry shows, and the offer that the player
     // answers.
     void SetDialog(CharacterDialogType offerType, int offerID, pub::Controller::MissionOfferKind offerKind,
-                   FmtStr const& dialogName, FmtStr const& dialogDescription);
+                   const FmtStr& dialogName, const FmtStr& dialogDescription);
     void Play();
     void StartEntry(int index);
     // Saves the camera of the room, loads the animations and fades out the background sounds.
@@ -59,14 +59,14 @@ struct GFScriptSequence
     static void __cdecl OnOfferAnswer(void* context, OfferAnswer answer);
     static void __cdecl OnInfoDialogClosed(void* context, OfferAnswer answer);
     // The sequence deletes the prop. A null propName is "".
-    void AddProp(CObjectProp* prop, char const* propName);
+    void AddProp(CObjectProp* prop, const char* propName);
     void ClearProps();
     // Finds the prop by its engine instance.
     void SetPropDetached(InstanceIndex instance, bool detached);
     // The sequence deletes the character. A null charName is "".
-    void AddCharacter(CCharacterObject* character, char const* charName);
+    void AddCharacter(CCharacterObject* character, const char* charName);
     // Ignores case. Null when there is none.
-    CCharacterObject* FindCharacter(char const* charName) const;
+    CCharacterObject* FindCharacter(const char* charName) const;
     // Returns true when the sequence has ended.
     bool Update(int ms);
     void RestartCurrent();
@@ -84,7 +84,7 @@ struct GFScriptSequence
     };
 
     // A null objName is "".
-    void AddMirror(CCharacterObject* object, char const* objName) { m_Mirror.Add(object, objName); }
+    void AddMirror(CCharacterObject* object, const char* objName) { m_Mirror.Add(object, objName); }
 
 private:
     friend class CGFScriptManager;
@@ -131,8 +131,8 @@ private:
     std::list<Prop> m_Props;
 
 private:
-    GFScriptSequence(GFScriptSequence const&) = delete;
-    GFScriptSequence& operator=(GFScriptSequence const&) = delete;
+    GFScriptSequence(const GFScriptSequence&) = delete;
+    GFScriptSequence& operator=(const GFScriptSequence&) = delete;
 };
 
 // All sequences. The event USER_CANCEL skips them.
@@ -143,13 +143,13 @@ public:
     // Deletes the sequences.
     ~CGFScriptManager();
 
-    GFScriptSequence* CreateSequence(CRoomRuntime* room, GFScriptSettings const& settings);
+    GFScriptSequence* CreateSequence(CRoomRuntime* room, const GFScriptSettings& settings);
     // Advances the sequences, deletes those that have ended and applies the audio fade.
     void Update(int ms);
-    void DrawEffects(CRoomRuntime const* room, ICamera* camera);
+    void DrawEffects(const CRoomRuntime* room, ICamera* camera);
     // Looks in the current scripts of the findable sequences. Ignores references. Null when there
     // is none.
-    CThornComponent* FindCreatedEntity(ThornEntityType type, char const* entityName);
+    CThornComponent* FindCreatedEntity(ThornEntityType type, const char* entityName);
     // USER_CANCEL skips the sequences with black bars and shortens or closes the arrival text.
     // Returns true when there is such a sequence.
     bool OnEvent(unsigned msgID) override;

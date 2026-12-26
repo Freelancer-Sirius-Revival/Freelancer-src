@@ -31,7 +31,7 @@ namespace
 {
     CPageAccountSelect s_PageAccountSelect;
 
-    wchar_t const ACCOUNT_ID_CHARS[] = L"0123456789-ABCDEF";
+    const wchar_t ACCOUNT_ID_CHARS[] = L"0123456789-ABCDEF";
 
     constexpr int ACCOUNT_KEY_LENGTH = 40;
 
@@ -93,15 +93,15 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_AccountID->SetFixedStyle(true);
     m_AccountID->SetIMEEnabled(false);
     {
-        CStyleNode const style(TEXT_STYLE_BODY);
+        const CStyleNode style(TEXT_STYLE_BODY);
         m_AccountID->GetFixedStyle().Append(style);
     }
     {
-        CJustifyNode const justify(TEXT_JUSTIFY_CENTER);
+        const CJustifyNode justify(TEXT_JUSTIFY_CENTER);
         m_AccountID->GetPrefix().Append(justify);
     }
     {
-        CTextNode const space(L" ", -1);
+        const CTextNode space(L" ", -1);
         m_AccountID->GetPrefix().Append(space);
     }
     m_AccountID->SetMaxLength(ACCOUNT_KEY_LENGTH);
@@ -120,7 +120,7 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     char textKey[ACCOUNT_KEY_LENGTH + 1];
     if (CPlayerAccount::GenerateTextKey(textKey))
     {
-        size_t const count = strlen(textKey) + 1;
+        const size_t count = strlen(textKey) + 1;
         std::vector<wchar_t> wide(count);
         mbstowcs(wide.data(), textKey, count);
         m_AccountID->SetText(wide.data(), nullptr);
@@ -226,7 +226,7 @@ bool CPageAccountSelect::SubmitTypedKey()
     m_AccountID->GetText(typed, ACCOUNT_KEY_LENGTH + 1);
     for (wchar_t* ch = typed; *ch != 0; ++ch)
         *ch = (wchar_t)towlower(*ch);
-    size_t const count = wcslen(typed) + 1;
+    const size_t count = wcslen(typed) + 1;
     std::vector<char> narrow(count);
     wcstombs(narrow.data(), typed, count);
     if (!CPlayerAccount::SetTextKey(narrow.data()))
@@ -264,7 +264,7 @@ void CPageAccountSelect::PlaceControls(double slideT)
 {
     m_Back->SetOwnOffset({(float)slideT, 0.0f, 0.0f});
     m_SelectServer->SetOwnOffset({(float)(-slideT), 0.0f, 0.0f});
-    Vector const boxPosition = {m_BoxHome.x, (float)slideT + m_BoxHome.y, m_BoxHome.z};
+    const Vector boxPosition = {m_BoxHome.x, (float)slideT + m_BoxHome.y, m_BoxHome.z};
     m_AccountBox->SetPosition(&boxPosition);
 }
 

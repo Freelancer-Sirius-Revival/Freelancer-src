@@ -28,12 +28,12 @@ namespace
     // Retail: 0x062ce320
     void RotateBasisRowsXZ(Matrix& basis, double angle)
     {
-        double const cos = X87Cos(angle);
-        double const sin = X87Sin(angle);
+        const double cos = X87Cos(angle);
+        const double sin = X87Sin(angle);
         for (int row = 0; row < 3; ++row)
         {
-            double const x = basis.e[row][0];
-            double const z = basis.e[row][2];
+            const double x = basis.e[row][0];
+            const double z = basis.e[row][2];
             basis.e[row][0] = (float)(x * cos - sin * z);
             basis.e[row][2] = (float)(cos * z + x * sin);
         }
@@ -165,18 +165,18 @@ void CLaunchBehavior::OnDisengage()
 int CLaunchBehavior::OnEvaluateReadiness(float elapsedTime)
 {
     (void)elapsedTime;
-    int const lastResult = GetStatus();
+    const int lastResult = GetStatus();
     if (lastResult == BEHAVIOR_UPDATE_FINISHED || lastResult == BEHAVIOR_UPDATE_ABORTED)
         return BEHAVIOR_READINESS_NOT_READY;
     return m_DirectiveAccepted ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_NOT_READY;
 }
 
 // Retail: 0x062cdf30
-bool CLaunchBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
+bool CLaunchBehavior::OnApplyDirective(const pub::AI::CBaseOp* directiveOp)
 {
-    pub::AI::CDirectiveLaunchOp const* const op = static_cast<pub::AI::CDirectiveLaunchOp const*>(directiveOp);
-    IObjRW const* const found = FindLaunchObject(m_SysMgr, op);
-    CWatchable const* const foundWatchable = found;
+    const pub::AI::CDirectiveLaunchOp* const op = static_cast<const pub::AI::CDirectiveLaunchOp*>(directiveOp);
+    const IObjRW* const found = FindLaunchObject(m_SysMgr, op);
+    const CWatchable* const foundWatchable = found;
 
     if (foundWatchable != m_TargetWatcher.Target())
         m_TargetWatcher.Set(foundWatchable);
@@ -276,18 +276,18 @@ int CLaunchBehavior::OnUpdate()
         m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
         int tickResult = m_Move.Update(m_DeltaTime);
 
-        Vector const wayOut = m_OuterPoint.translation - m_MiddlePoint.translation;
+        const Vector wayOut = m_OuterPoint.translation - m_MiddlePoint.translation;
 
         SystemManager* const sys = m_SysMgr;
 
         // The ship has passed the point.
-        Vector const& ownPos = sys->SelfTarget.Position();
-        double const delta2X = (double)ownPos.x - m_OuterPoint.translation.x;
-        double const delta2Y = (double)ownPos.y - m_OuterPoint.translation.y;
-        double const delta2Z = (double)ownPos.z - m_OuterPoint.translation.z;
+        const Vector& ownPos = sys->SelfTarget.Position();
+        const double delta2X = (double)ownPos.x - m_OuterPoint.translation.x;
+        const double delta2Y = (double)ownPos.y - m_OuterPoint.translation.y;
+        const double delta2Z = (double)ownPos.z - m_OuterPoint.translation.z;
         if (tickResult != IDEA_RESULT_DONE)
         {
-            double const dot = (wayOut.z * delta2Z + wayOut.y * delta2Y) + wayOut.x * delta2X;
+            const double dot = (wayOut.z * delta2Z + wayOut.y * delta2Y) + wayOut.x * delta2X;
             if (dot <= 0.0)
                 return BEHAVIOR_UPDATE_BUSY;
         }
@@ -328,25 +328,25 @@ int CLaunchBehavior::OnUpdate()
 
 unsigned CLaunchBehavior::FetchSystemID() const
 {
-    Universe::ISystem const* const system = m_ObjectDB->GetZoneDB();
+    const Universe::ISystem* const system = m_ObjectDB->GetZoneDB();
     return system->GetID();
 }
 
-IObjRW* CLaunchBehavior::FindLaunchObject(SystemManager const* sysMgr, pub::AI::CDirectiveLaunchOp const* op)
+IObjRW* CLaunchBehavior::FindLaunchObject(const SystemManager* sysMgr, const pub::AI::CDirectiveLaunchOp* op)
 {
     return sysMgr->TargetList.FindVerifiedObject(op->LaunchObjectID);
 }
 
 bool CLaunchBehavior::IsSelfPlayer() const
 {
-    SystemManager const* const sys = m_SysMgr;
+    const SystemManager* const sys = m_SysMgr;
     return sys->SelfTarget.Iface->IsPlayer();
 }
 
 // A ship without the hardpoint hpmount launches with its centre.
 void CLaunchBehavior::ComputeLaunchApproachTransform()
 {
-    IObjRW const* const launchTarget = WatchedObject(m_TargetWatcher);
+    const IObjRW* const launchTarget = WatchedObject(m_TargetWatcher);
 
     launchTarget->GetDockHardpoints(m_DockPortIndex, nullptr, &m_DockPoint, &m_MiddlePoint,
                                     &m_OuterPoint, nullptr);
@@ -360,7 +360,7 @@ void CLaunchBehavior::ComputeLaunchApproachTransform()
 
     m_LaunchOffset = hardpointPos - sys->SelfTarget.Position();
 
-    Transform const& ownerXform = sys->SelfTarget.Iface->GetTransform();
+    const Transform& ownerXform = sys->SelfTarget.Iface->GetTransform();
 
     m_LaunchOffset = InverseRotateVector(ownerXform.rotation, m_LaunchOffset);
 
@@ -371,10 +371,10 @@ void CLaunchBehavior::ComputeLaunchApproachTransform()
 // Retail: 0x062cdfa0
 bool CLaunchBehavior::StartLaunchSequence()
 {
-    CWatchable const* const watched = m_TargetWatcher.Target();
+    const CWatchable* const watched = m_TargetWatcher.Target();
     if (watched == nullptr)
         return false;
-    IObjRW const* const launchTarget = ObjRwFromWatchable(watched);
+    const IObjRW* const launchTarget = ObjRwFromWatchable(watched);
 
     TerminalType type;
     launchTarget->GetDockHardpoints(m_DockPortIndex, &type, &m_DockPoint, &m_MiddlePoint,
@@ -388,20 +388,20 @@ bool CLaunchBehavior::StartLaunchSequence()
     Vector dir2;
     VecNormalize3(&scratch, &dir2);
 
-    float const dot1 = ClampedDot3(dir1, dir2);
+    const float dot1 = ClampedDot3(dir1, dir2);
 
-    Vector const middleZ = MatrixColumn2(m_MiddlePoint.rotation);
-    float const dot2 = ClampedDot3(middleZ, dir1);
+    const Vector middleZ = MatrixColumn2(m_MiddlePoint.rotation);
+    const float dot2 = ClampedDot3(middleZ, dir1);
 
     scratch = MatrixColumn2(m_DockPoint.rotation) + middleZ + MatrixColumn2(m_OuterPoint.rotation);
     Vector dir3;
     VecNormalize3(&scratch, &dir3);
 
-    double const dot3 = ClampedDot3(dir1, dir3);
+    const double dot3 = ClampedDot3(dir1, dir3);
 
-    double const straightDot1 = 0.999;
-    double const straightDot2 = 0.99;
-    double const straightDot3 = 0.9999;
+    const double straightDot1 = 0.999;
+    const double straightDot2 = 0.99;
+    const double straightDot3 = 0.9999;
     if (dot1 > straightDot1 && dot2 > straightDot2 && dot3 > straightDot3)
         m_StraightLaunch = true;
     else

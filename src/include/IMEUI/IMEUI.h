@@ -132,7 +132,7 @@ public:
     HFONT GetHFont() const;
     const LOGFONTA* GetFont() const;
     bool IsIMEOn() const;  // retail: IsImeOn
-    void SetFont(LOGFONTA const* logFont);
+    void SetFont(const LOGFONTA* logFont);
 
 protected:
     // retail: ImeShowToolbar
@@ -218,7 +218,7 @@ public:
 
     virtual void DrawRect(int x1, int y1, int x2, int y2, DWORD color) = 0;
     // Reads x, y and Color of layout. A count above 1 draws underlines.
-    virtual void DrawTextW(const wchar_t* text, unsigned color, IMEToolbarVertex const* layout, unsigned count) = 0;
+    virtual void DrawTextW(const wchar_t* text, unsigned color, const IMEToolbarVertex* layout, unsigned count) = 0;
 
     virtual void OnSize(HWND wnd, UINT uMsg, LPARAM lParam);
     virtual void OnSetFocus();

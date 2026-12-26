@@ -16,7 +16,7 @@ struct IFileSystem;
 // The values for CFontImp::Init.
 struct FontDesc
 {
-    char const* Face;  // Windows font name
+    const char* Face;  // Windows font name
     float FixedHeight; // "fixed_height", a fraction of the screen height
     bool Bold;
     bool Italic;
@@ -28,27 +28,27 @@ class CFontImp : public IFont
 public:
     CFontImp();
     // Copy only before Init: a copy shares the GDI handles, and both destructors delete them.
-    CFontImp(CFontImp const& other) = default;
-    CFontImp& operator=(CFontImp const& other) = delete;
+    CFontImp(const CFontImp& other) = default;
+    CFontImp& operator=(const CFontImp& other) = delete;
     // Not virtual. Do not delete a font through IFont.
     ~CFontImp();
 
     // Sets the nickname. Without an id, the nickname becomes the id too.
-    void SetName(char const* nickname);
+    void SetName(const char* nickname);
     // Create the font. Always true.
-    bool Init(FontDesc const& desc);
+    bool Init(const FontDesc& desc);
 
-    char const* GetID() override;
-    char const* GetName() const override;
+    const char* GetID() override;
+    const char* GetName() const override;
     float GetFixedHeight() const override;
     HFONT__* GetHFont() override;
-    LOGFONTA const* GetLogFont() override;
+    const LOGFONTA* GetLogFont() override;
     float GetGlyphAdvance(wchar_t ch) override;
     int GetLineHeight() override;
     int GetInitLineHeight() const override;
-    void MeasureString(int* outWH, wchar_t const* text, int len) override;
-    int ProbeString(int maxWidth, wchar_t const* text, int len) override;
-    int GetCharWidths(wchar_t const* text, int len, int* outWidths) override;
+    void MeasureString(int* outWH, const wchar_t* text, int len) override;
+    int ProbeString(int maxWidth, const wchar_t* text, int len) override;
+    int GetCharWidths(const wchar_t* text, int len, int* outWidths) override;
 
 private:
     // Create the font with this height in pixels. False when Windows cannot create it.
@@ -81,10 +81,10 @@ private:
 };
 
 // Read the [TrueType] sections of the file; returns the number of fonts created.
-int LoadFonts(char const* path, IFileSystem* filesys);
+int LoadFonts(const char* path, IFileSystem* filesys);
 
 // Null when there is no font with this nickname. Upper and lower case are the same.
-IFont* FindMenuFontImp(char const* nickname);
+IFont* FindMenuFontImp(const char* nickname);
 
 // Release all fonts and the textures of text.
 void FontShutdown();

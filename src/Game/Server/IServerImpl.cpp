@@ -235,10 +235,10 @@ void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID)
     bool isSP = SinglePlayer();
     if (!isSP)
     {
-        PlayerSlot const* player = PlayerDB_GetPlayer(sessionID);
+        const PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
         if (player && player->ClientID != 0) return;
     }
-    LoginStatus const result = g_Players.Login(info, sessionID);
+    const LoginStatus result = g_Players.Login(info, sessionID);
     if (result == LOGIN_ACCEPTED) AntiCheat::ResetSession(sessionID);
     if (result == LOGIN_ACCEPTED) Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGIN, &sessionID);
     g_ClientInterface->SendServerLoginResponse(sessionID, result);
@@ -283,7 +283,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     info.VibeHandle = slot.RepVibe;
     std::vector< ::Reputation::Relation> relations(VIBE_RELATION_CAPACITY);
     info.Relations = relations.data();
-    wchar_t const* vibeName = nullptr;
+    const wchar_t* vibeName = nullptr;
     ::Reputation::Vibe::Get(info.VibeHandle, info.Affiliation, info.Rank,
                             info.RelationCount, info.Relations, info.NameA,
                             info.NameB, vibeName);
@@ -371,10 +371,10 @@ namespace
 
     // A damaged packet can contain infinity or NaN. The request is then ignored.
     template <typename List>
-    bool HasFiniteHealth(List const& items)
+    bool HasFiniteHealth(const List& items)
     {
         return std::all_of(items.begin(), items.end(),
-                           [](auto const& item) { return std::isfinite(item.Health); });
+                           [](const auto& item) { return std::isfinite(item.Health); });
     }
 } // namespace
 
@@ -423,7 +423,7 @@ void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int cou
     if (!CanChangeShip(sessionID) || !std::isfinite(health)) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
-    unsigned short const equipID = g_Players[sessionID].AddEquipment(archID, hp, count, health, mounted,
+    const unsigned short equipID = g_Players[sessionID].AddEquipment(archID, hp, count, health, mounted,
                                                                      /*mission*/false, /*notify*/true);
     AntiCheat::OnAddItem(archID, equipID != 0 ? count : 0, sessionID);
 }
@@ -477,14 +477,14 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID)
     slot.SendLongEquipmentList();
     if (IsSetID(slot.EnteredBaseID)) return;
 
-    unsigned int const exitedBase = slot.ExitedBaseID;
-    Universe::IBase const* base = Universe::GetBase(baseID);
+    const unsigned int exitedBase = slot.ExitedBaseID;
+    const Universe::IBase* base = Universe::GetBase(baseID);
     if (base == nullptr) return;
 
     if (exitedBase != 0 && baseID != 0 && exitedBase != baseID)
     {
-        unsigned int const oldSystem = slot.SystemID;
-        unsigned int const newSystem = base->SystemID;
+        const unsigned int oldSystem = slot.SystemID;
+        const unsigned int newSystem = base->SystemID;
         pub::Controller::SystemExitMessage leaveEvent = { oldSystem, newSystem, sessionID };
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &leaveEvent);
         slot.SystemID = newSystem;
@@ -582,7 +582,7 @@ void IServerImpl::LocationExit(unsigned int locationID, unsigned int sessionID)
 void IServerImpl::BaseInfoRequest(unsigned int baseID, unsigned int sessionID, bool full)
 {
     if (!g_Players.IsValid(sessionID)) return;
-    PlayerSlot const* player = &g_Players[sessionID];
+    const PlayerSlot* player = &g_Players[sessionID];
     // Only for the base where the player is.
     if (full && baseID != player->CurrentBase) return;
 
@@ -592,7 +592,7 @@ void IServerImpl::BaseInfoRequest(unsigned int baseID, unsigned int sessionID, b
 void IServerImpl::LocationInfoRequest(unsigned int locationID, unsigned int sessionID, bool full)
 {
     if (!g_Players.IsValid(sessionID)) return;
-    PlayerSlot const* player = &g_Players[sessionID];
+    const PlayerSlot* player = &g_Players[sessionID];
     // Only for the room where the player is.
     if (full && locationID != player->CurrentLocation) return;
 
@@ -602,7 +602,7 @@ void IServerImpl::LocationInfoRequest(unsigned int locationID, unsigned int sess
 // Retail: 0x06d45710
 void IServerImpl::GFObjSelect(unsigned int objectID, unsigned int sessionID)
 {
-    unsigned int const currentBase = g_Players[sessionID].CurrentBase;
+    const unsigned int currentBase = g_Players[sessionID].CurrentBase;
     if (!IsSetID(currentBase)) return;
     if (Universe::GetBase(currentBase) == nullptr) return;
     pub::Controller::BarCharacterSelectMessage selectEvent = { objectID, sessionID };
@@ -781,7 +781,7 @@ bool g_AllowPvp = true;
 
 // The text must be shorter than 256 characters; this is not tested.
 // Retail: 0x06d5f040
-void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...)
+void Server_FormatTString256(FixedString<256>* out, const char* fmt, ...)
 {
     char local[sizeof(out->Data)];
     va_list args;

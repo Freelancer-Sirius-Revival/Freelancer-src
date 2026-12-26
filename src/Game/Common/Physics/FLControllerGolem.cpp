@@ -43,7 +43,7 @@ FLControllerGolemParms::FLControllerGolemParms()
 class CFLControllerGolem : public IVP_Controller_Golem  // retail: FLControllerGolem
 {
 public:
-    CFLControllerGolem(IVP_Real_Object* body, FLControllerGolemParms const& parms)
+    CFLControllerGolem(IVP_Real_Object* body, const FLControllerGolemParms& parms)
         : IVP_Controller_Golem(body, parms)
     {
     }
@@ -51,12 +51,12 @@ public:
     virtual ~CFLControllerGolem() {}
 
     // Called when the error is too large for the forces.
-    virtual int beam_to_target(IVP_Event_Sim const* eventSim, BeamReason reason) override;
+    virtual int beam_to_target(const IVP_Event_Sim* eventSim, BeamReason reason) override;
 };
 
 // Retail: 0x06343050
 IVP_Controller_Golem::IVP_Controller_Golem(IVP_Real_Object* body,
-                                           FLControllerGolemParms const& parms)
+                                           const FLControllerGolemParms& parms)
     : IVP_Controller_Motion(body, parms)
 {
     InvRotDeltaTime = 1.0f;
@@ -114,9 +114,9 @@ void IVP_Controller_Golem::reset_time(IVP_Time delta)
 
 // Also wakes the core.
 // Retail: 0x06343580
-void IVP_Controller_Golem::set_target_position(Vector const& targetPosition,
-                                               Vector const& targetSpeed,
-                                               IVP_Time const& time)
+void IVP_Controller_Golem::set_target_position(const Vector& targetPosition,
+                                               const Vector& targetSpeed,
+                                               const IVP_Time& time)
 {
     TargetPositionTime[0] = time.time_base;
     TargetPositionTime[1] = time.time_offset;
@@ -128,9 +128,9 @@ void IVP_Controller_Golem::set_target_position(Vector const& targetPosition,
 }
 
 // Retail: 0x06343670
-void IVP_Controller_Golem::set_target_quaternion(IVP_U_Quat const* targetQuat,
-                                                 IVP_Time const& time,
-                                                 IVP_U_Quat const* targetRotQuatOrNull,
+void IVP_Controller_Golem::set_target_quaternion(const IVP_U_Quat* targetQuat,
+                                                 const IVP_Time& time,
+                                                 const IVP_U_Quat* targetRotQuatOrNull,
                                                  float deltaTime)
 {
     TargetQuat.x = targetQuat->x;
@@ -172,7 +172,7 @@ double IVP_Controller_Golem::update_position_error(IVP_U_Point& delta)
         delta.subtract(&delta, &shiftWorld);
     }
 
-    double const errorSq =
+    const double errorSq =
         ((double)(delta.k[1]) * delta.k[1] + (double)(delta.k[2]) * delta.k[2])
         + (double)(delta.k[0]) * delta.k[0];
     return errorSq;
@@ -191,12 +191,12 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
 {
     (void)affectedCores;
 
-    float const dt = eventSim->delta_time;
-    float const iDt = eventSim->i_delta_time;
-    IVP_Time const& now = eventSim->environment->current_time;
+    const float dt = eventSim->delta_time;
+    const float iDt = eventSim->i_delta_time;
+    const IVP_Time& now = eventSim->environment->current_time;
 
     // The target at this moment.
-    double const posElapsed = (((double)now.time_base - TargetPositionTime[0])
+    const double posElapsed = (((double)now.time_base - TargetPositionTime[0])
                                + now.time_offset) - TargetPositionTime[1];
 
     CurrentTargetPosition.k[2] = (float)(posElapsed * TargetSpeed.k[2] + TargetPosition.k[2]);
@@ -209,14 +209,14 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
     }
     else
     {
-        double const quatElapsed = (((double)now.time_base - TargetQuatTime[0])
+        const double quatElapsed = (((double)now.time_base - TargetQuatTime[0])
                                     + now.time_offset) - TargetQuatTime[1];
         CurrentTargetQuat.set_interpolate_quat(&TargetQuat, &TargetRotQuat,
                                                (float)(quatElapsed * InvRotDeltaTime));
     }
 
     IVP_U_Point delta;
-    double const deltaQuadLength = update_position_error(delta);
+    const double deltaQuadLength = update_position_error(delta);
     if (deltaQuadLength > (double)MaxDeltaPosition * MaxDeltaPosition)
     {
         beam_to_target(eventSim, BEAM_POSITION_ERROR);
@@ -228,22 +228,22 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
     delta.k[2] *= ForceFactor;
 
     // The difference of the speeds.
-    float const dampDt = DampFactor * dt;
+    const float dampDt = DampFactor * dt;
     delta.k[0] = (float)((double)dampDt * TargetSpeed.k[0] + delta.k[0]);
     delta.k[1] = (float)((double)dampDt * TargetSpeed.k[1] + delta.k[1]);
     delta.k[2] = (float)((double)dampDt * TargetSpeed.k[2] + delta.k[2]);
 
-    float const negDampDt = -(DampFactor * dt);
+    const float negDampDt = -(DampFactor * dt);
     delta.k[0] = (float)((double)negDampDt * Core->Speed.x + delta.k[0]);
     delta.k[1] = (float)((double)negDampDt * Core->Speed.y + delta.k[1]);
     delta.k[2] = (float)((double)negDampDt * Core->Speed.z + delta.k[2]);
 
     // The limit is a force, delta the step that this force causes.
     {
-        double const iDtSquared = (double)iDt * iDt;
+        const double iDtSquared = (double)iDt * iDt;
         for (int axis = 2; axis >= 0; --axis)
         {
-            double const axisForce = fabs((double)Core->Mass * delta.k[axis] * iDtSquared);
+            const double axisForce = fabs((double)Core->Mass * delta.k[axis] * iDtSquared);
             if (axisForce < MaxTranslationForce.k[axis])
                 continue;
 
@@ -270,7 +270,7 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
     IVP_U_Point rotError;
     IVP_DoubleAsinVector(&relativeQuatXYZ, &rotError);
 
-    double const rotQuadLength =
+    const double rotQuadLength =
         ((double)(rotError.k[2]) * rotError.k[2] + (double)(rotError.k[1]) * rotError.k[1])
         + (double)(rotError.k[0]) * rotError.k[0];
 
@@ -282,7 +282,7 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
     }
 
     // q and -q are the same rotation. The sign of the dot product shows which one this is.
-    double const quatDot =
+    const double quatDot =
         (((double)Core->QWorldFCoreNext.w * CurrentTargetQuat.w
           + (double)Core->QWorldFCoreNext.z * CurrentTargetQuat.z)
          + (double)Core->QWorldFCoreNext.y * CurrentTargetQuat.y)
@@ -297,7 +297,7 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
     rotError.k[1] = (float)(rotError.k[1] * rotScale);
 
     // DampFactor again: a golem does not use AngularDampFactor.
-    double const negDamp = -(double)DampFactor;
+    const double negDamp = -(double)DampFactor;
     float rotDelta[3];
     rotDelta[0] = (float)(negDamp * Core->RotSpeed.x + rotError.k[0]);
     rotDelta[1] = (float)(negDamp * Core->RotSpeed.y + rotError.k[1]);
@@ -305,13 +305,13 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
 
     // The limit is a torque, so the inertia of each axis counts.
     {
-        float const rotInertiaAxis[3] = {Core->RotInertia.x, Core->RotInertia.y,
+        const float rotInertiaAxis[3] = {Core->RotInertia.x, Core->RotInertia.y,
                                          Core->RotInertia.z};
-        float const invRotInertiaAxis[3] = {Core->InvRotInertia.x, Core->InvRotInertia.y,
+        const float invRotInertiaAxis[3] = {Core->InvRotInertia.x, Core->InvRotInertia.y,
                                             Core->InvRotInertia.z};
         for (int axis = 2; axis >= 0; --axis)
         {
-            double const axisTorque = (double)iDt * rotInertiaAxis[axis] * rotDelta[axis];
+            const double axisTorque = (double)iDt * rotInertiaAxis[axis] * rotDelta[axis];
             if (fabs(axisTorque) < MaxTorque.k[axis])
                 continue;
 
@@ -329,7 +329,7 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
 
 // The body jumps to the target.
 // Retail: 0x06343130
-void IVP_Controller_Golem::beam_to_current_target(IVP_Event_Sim const* eventSim)
+void IVP_Controller_Golem::beam_to_current_target(const IVP_Event_Sim* eventSim)
 {
     (void)eventSim;
 
@@ -337,7 +337,7 @@ void IVP_Controller_Golem::beam_to_current_target(IVP_Event_Sim const* eventSim)
 }
 
 // Retail: 0x06288950
-int CFLControllerGolem::beam_to_target(IVP_Event_Sim const* eventSim, BeamReason reason)
+int CFLControllerGolem::beam_to_target(const IVP_Event_Sim* eventSim, BeamReason reason)
 {
     (void)reason;
 
@@ -351,13 +351,13 @@ int CFLControllerGolem::beam_to_target(IVP_Event_Sim const* eventSim, BeamReason
 //
 // Retail: 0x06343cc0
 bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, IVP_Real_Object* object,
-                                         IVP_U_Quat const* worldQuat, Vector const& worldPosition)
+                                         const IVP_U_Quat* worldQuat, const Vector& worldPosition)
 {
 
     IVP_U_Matrix localBase;
     if (referenceBodyOrNull != nullptr)
     {
-        IVP_NarrowPhaseCacheSlot const* const slot = referenceBodyOrNull->get_cache_object_no_lock();
+        const IVP_NarrowPhaseCacheSlot* const slot = referenceBodyOrNull->get_cache_object_no_lock();
         localBase = slot->WorldTransform;
     }
     else
@@ -373,15 +373,15 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     localBase.mmult4(&worldFromObject, &combined);
 
     // The pose of the core at this moment.
-    IVP_Core const* const core = object->core;
-    IVP_Environment const* const env = object->environment;
+    const IVP_Core* const core = object->core;
+    const IVP_Environment* const env = object->environment;
 
-    float const alpha = (float)(
+    const float alpha = (float)(
         (((double)env->current_time.time_base - core->TimeOfLastPsi.time_base)
          + env->current_time.time_offset - core->TimeOfLastPsi.time_offset)
         * core->IDeltaTime);
 
-    float const dTime = (float)(
+    const float dTime = (float)(
         ((double)env->current_time.time_base - core->TimeOfLastPsi.time_base)
         + env->current_time.time_offset - core->TimeOfLastPsi.time_offset);
 
@@ -399,7 +399,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     object->ApplyLocalCsys(&objectFromCore);
 
     IVP_Hull_Manager& hull = object->hull_manager;
-    float const newOuter = (float)((double)hull.OuterValueAtNextPsi + HULL_MARGIN_STEP);
+    const float newOuter = (float)((double)hull.OuterValueAtNextPsi + HULL_MARGIN_STEP);
     hull.OuterGradient = 0.0f;
     hull.OuterValueAtNextPsi = newOuter;
     hull.InnerGradient = 0.0f;
@@ -419,10 +419,10 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
         // An empty pool has no listener to call.
         if (hull.Pool.PoolLiveIndex == 0xffff)
             break;
-        IVP_Hull_Manager::Entry const& e = hull.Pool.PoolEntries[hull.Pool.PoolLiveIndex];
+        const IVP_Hull_Manager::Entry& e = hull.Pool.PoolEntries[hull.Pool.PoolLiveIndex];
         static_cast<IVP_Listener_Hull*>(e.Payload)->hull_limit_exceeded_event(&hull, excess);
 
-        int const guardBeforeDecrement = guard;
+        const int guardBeforeDecrement = guard;
         guard -= 1;
         if (guardBeforeDecrement < 0)
             break;
@@ -442,7 +442,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
 
 // A golem gets its controller, a merged part joins the core of its root.
 // Retail: 0x06288e60
-void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& parms)
+void __cdecl PhySys::AttachGolemController(CObject* object, const CreateParms& parms)
 {
     if (parms.Type == PhySys::ANIM_TECHNIQUE_GOLEM)
     {
@@ -466,14 +466,14 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
         if (golem == nullptr)
             return;
 
-        IVP_Time const now = PhySys::GetCurrentTime(parms.SystemID);
+        const IVP_Time now = PhySys::GetCurrentTime(parms.SystemID);
 
-        Quaternion const mathQuat = MatrixToQuaternion(object->GetOrientation());
+        const Quaternion mathQuat = MatrixToQuaternion(object->GetOrientation());
 
         // Quaternion starts with w, IVP_U_Quat ends with it.
-        IVP_U_Quat const ivpQuat = {mathQuat.x, mathQuat.y, mathQuat.z, mathQuat.w};
+        const IVP_U_Quat ivpQuat = {mathQuat.x, mathQuat.y, mathQuat.z, mathQuat.w};
 
-        Vector const zeroSpeed = {0.0f, 0.0f, 0.0f};
+        const Vector zeroSpeed = {0.0f, 0.0f, 0.0f};
 
         golem->set_target_position(object->GetPosition(), zeroSpeed, now);
         golem->set_target_quaternion(&ivpQuat, now, nullptr, 0.0f);
@@ -485,6 +485,6 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
 
     object->PhysicsControlMode = PhySys::ANIM_TECHNIQUE_MERGED;
 
-    CObject const* const root = GetRoot(object);
+    const CObject* const root = GetRoot(object);
     IVP_Merge_Object_Into_Core(root->BodyPtr, object->BodyPtr, MERGE_MEASURE_DISTANCE);
 }

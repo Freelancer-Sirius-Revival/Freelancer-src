@@ -24,8 +24,8 @@ class CStrafeBehavior : public CBehavior  // retail: StrafeBehavior
 public:
     CStrafeBehavior();
 
-    CStrafeBehavior(CStrafeBehavior const&) = delete;
-    CStrafeBehavior& operator=(CStrafeBehavior const&) = delete;
+    CStrafeBehavior(const CStrafeBehavior&) = delete;
+    CStrafeBehavior& operator=(const CStrafeBehavior&) = delete;
 
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
 
@@ -39,12 +39,12 @@ public:
     int OnUpdate() override;
 
     // False if the target does not exist.
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override;
 
 private:
     // Choose the next point to fly to.
-    void StartRunAway(IObjInspect const* target);
-    void StartAttack(IObjInspect const* target);
+    void StartRunAway(const IObjInspect* target);
+    void StartAttack(const IObjInspect* target);
 
     // In metres. At this distance the ship flies away.
     float m_TriggerRange;

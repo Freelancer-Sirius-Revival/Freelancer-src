@@ -26,11 +26,11 @@ PlayerWaypointRecord* GetPlayerWaypoint(int index);
 void ResetPlayerWaypoints();
 void RemovePlayerWaypoint(int index);
 int GetPlayerWaypointMaxID();
-bool AddPlayerWaypoint(Vector const& pos, unsigned systemID, unsigned objectID);
+bool AddPlayerWaypoint(const Vector& pos, unsigned systemID, unsigned objectID);
 // The object id for the last waypoint of a best path.
 unsigned GetPlayerWaypointTailTag();
 // Asks the server for the best path. tag is the id of the object at the destination, 0 for none.
-void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, unsigned toSystemID);
+void RequestPlayerBestPath(const Vector& from, const Vector& to, unsigned tag, unsigned toSystemID);
 
 // The answer of the group to a mission offer in multiplayer. answered is not 0 once the server
 // has sent it, acceptorID is the connection id of the player who answered. The sequence shows the

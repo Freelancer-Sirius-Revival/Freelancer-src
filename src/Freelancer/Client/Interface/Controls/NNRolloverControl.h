@@ -19,7 +19,7 @@ public:
     CNNRolloverControl();
     ~CNNRolloverControl() override;
 
-    bool HitTest(Vector const* ray) override;
+    bool HitTest(const Vector* ray) override;
     bool Create(CWin3D* newParent, void* data) override;
     void Draw() override;
     // WIN_MSG_HIDE hides the rollover.
@@ -34,13 +34,13 @@ public:
     void TickRollover(double deltaSeconds);
 
     // The control under the mouse; shows its description when the mouse has rested long enough.
-    void FeedHover(ToolTipHoverInfo const* info);
+    void FeedHover(const ToolTipHoverInfo* info);
 
     // Shows a description for holdSeconds at the usual place.
-    void ShowHover(ToolTipHoverInfo const* info, float holdSeconds);
+    void ShowHover(const ToolTipHoverInfo* info, float holdSeconds);
 
     // The same at anchorX.
-    void ShowHoverAt(ToolTipHoverInfo const* info, float holdSeconds, float anchorX);
+    void ShowHoverAt(const ToolTipHoverInfo* info, float holdSeconds, float anchorX);
 
     void HideRollover();
 
@@ -63,7 +63,7 @@ private:
 class CRolloverFactory : public CWinFactory
 {
 public:
-    explicit CRolloverFactory(char const* name)
+    explicit CRolloverFactory(const char* name)
         : CWinFactory(name)
     {
     }
@@ -73,10 +73,10 @@ public:
 
 // These functions do nothing before the rollover exists.
 void NNRolloverTickGlobal(double deltaSeconds);
-void NNRolloverFeedHoverGlobal(ToolTipHoverInfo const* info);
-void NNRolloverShowHoverGlobal(ToolTipHoverInfo const* info, float holdSeconds);
+void NNRolloverFeedHoverGlobal(const ToolTipHoverInfo* info);
+void NNRolloverShowHoverGlobal(const ToolTipHoverInfo* info, float holdSeconds);
 void NNRolloverShowIDsGlobal(int ids, float holdSeconds);
-void NNRolloverShowHoverAtGlobal(ToolTipHoverInfo const* info, float holdSeconds,
+void NNRolloverShowHoverAtGlobal(const ToolTipHoverInfo* info, float holdSeconds,
                                  float anchorX);
 void NNRolloverShowIDsAtGlobal(int ids, float holdSeconds, float anchorX);
 void NNRolloverHideGlobal();

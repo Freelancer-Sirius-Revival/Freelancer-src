@@ -50,7 +50,7 @@ public:
 
     struct FontDesc
     {
-        char const* Name;
+        const char* Name;
         unsigned long Size;     // at a screen height of 768
         unsigned char Bold;
         unsigned char Italic;
@@ -135,7 +135,7 @@ COMMON_API bool __cdecl InitializeRichText(int screenHeight);
 COMMON_API void __cdecl ReinitializeRichTextFonts();
 
 // styleIndex is 0 to 31 and is not checked. The name is copied.
-COMMON_API void __cdecl SetStandardFont(int styleIndex, CTextRenderContext::FontDesc const& desc);
+COMMON_API void __cdecl SetStandardFont(int styleIndex, const CTextRenderContext::FontDesc& desc);
 
 COMMON_API void __cdecl ShutdownRichText();
 
@@ -156,7 +156,7 @@ public:
         ~WinFont();
 
         // Fills LogFont with the unscaled size.
-        void BuildRichTextLogFont(CTextRenderContext::FontDesc const& desc);
+        void BuildRichTextLogFont(const CTextRenderContext::FontDesc& desc);
 
         LOGFONTA LogFont;
         int UnscaledSize;

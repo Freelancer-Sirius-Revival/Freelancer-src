@@ -63,7 +63,7 @@ bool CCommReferrable::ReadCommINIData(INIReader& reader)
 }
 
 // Retail: 0x0632e7a0
-FixedString<64> const& CCommReferrable::GetMsgIDPrefix() const
+const FixedString<64>& CCommReferrable::GetMsgIDPrefix() const
 {
     return m_MsgIDPrefix;
 }
@@ -80,7 +80,7 @@ BaseWatcher::BaseWatcher()
 {
 }
 
-BaseWatcher::BaseWatcher(BaseWatcher const& other)
+BaseWatcher::BaseWatcher(const BaseWatcher& other)
     : m_Watched(nullptr)
     , m_Next(nullptr)
 {
@@ -88,13 +88,13 @@ BaseWatcher::BaseWatcher(BaseWatcher const& other)
 }
 
 // Retail: 0x062c2920
-BaseWatcher::BaseWatcher(IObjRW const* target)
+BaseWatcher::BaseWatcher(const IObjRW* target)
     : m_Watched(nullptr)
     , m_Next(nullptr)
 {
     if (target != nullptr)
     {
-        CWatchable const* watchedObj = target;
+        const CWatchable* watchedObj = target;
         SetPointer(watchedObj);
     }
 }
@@ -104,7 +104,7 @@ BaseWatcher::BaseWatcher(CWatchable* const* src)
     : m_Watched(nullptr)
     , m_Next(nullptr)
 {
-    CWatchable const* target = *src;
+    const CWatchable* target = *src;
     if (IsLiveWatchable(target))
         SetPointer(target);
 }
@@ -116,21 +116,21 @@ BaseWatcher::~BaseWatcher()
 }
 
 // Retail: 0x06280ee0
-BaseWatcher& BaseWatcher::operator=(BaseWatcher const& other)
+BaseWatcher& BaseWatcher::operator=(const BaseWatcher& other)
 {
     Set(other.m_Watched);
     return *this;
 }
 
 // Retail: 0x06280b40
-void BaseWatcher::Set(CWatchable const* target)
+void BaseWatcher::Set(const CWatchable* target)
 {
     if (target != m_Watched)
         SetPointer(target);
 }
 
 // Retail: 0x06341610
-void BaseWatcher::SetPointer(CWatchable const* target)
+void BaseWatcher::SetPointer(const CWatchable* target)
 {
     if (m_Watched != nullptr)
     {
@@ -152,7 +152,7 @@ void BaseWatcher::SetPointer(CWatchable const* target)
 // Retail: 0x062c2ab0
 unsigned int BaseWatcher::GetWatchedID() const
 {
-    IObjRW const* const owner = ObjRwFromWatchable(m_Watched);
+    const IObjRW* const owner = ObjRwFromWatchable(m_Watched);
     if (owner == nullptr)
         return 0;
     return owner->GetID();

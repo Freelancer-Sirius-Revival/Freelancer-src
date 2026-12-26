@@ -31,12 +31,12 @@ namespace
 
     // Calls the exported function of an engine DLL. Does nothing when the DLL is not loaded.
     template <typename SetterType, typename... Args>
-    void CallSetter(char const* module, char const* name, Args... args)
+    void CallSetter(const char* module, const char* name, Args... args)
     {
-        HMODULE const handle = GetModuleHandleA(module);
+        const HMODULE handle = GetModuleHandleA(module);
         if (handle == nullptr)
             return;
-        SetterType const setter = reinterpret_cast<SetterType>(GetProcAddress(handle, name));
+        const SetterType setter = reinterpret_cast<SetterType>(GetProcAddress(handle, name));
         if (setter != nullptr)
             setter(args...);
     }
@@ -169,8 +169,8 @@ namespace
 // times does not add up.
 void UpdateAudioFocus(bool active)
 {
-    float const volume = InactiveVolume();
-    long const offset = active || volume <= 0.0f || volume >= 1.0f
+    const float volume = InactiveVolume();
+    const long offset = active || volume <= 0.0f || volume >= 1.0f
                             ? 0 : (long)std::round(2000.0 * std::log10(volume));
     CallSetter<decltype(&SoundManagerSetFocusOffset)>(
         "SoundManager.dll", "SoundManagerSetFocusOffset", offset);

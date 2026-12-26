@@ -30,7 +30,7 @@
 
 namespace
 {
-    float const ZERO = 0.0f;
+    const float ZERO = 0.0f;
 
     // [Exterior] num_segments and transition_dist.
     constexpr int DEFAULT_RING_SEGMENTS = 32;
@@ -52,23 +52,23 @@ namespace
     float s_PlanetRingDetail = 1.0f;
 
     // Pairs of a state and a value up to a state of 0.
-    unsigned long const RS_PANEL_BOTH[] = {D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE,
+    const unsigned long RS_PANEL_BOTH[] = {D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE,
                                           D3DRS_ALPHABLENDENABLE, TRUE,
                                           D3DRS_SRCBLEND, D3DBLEND_SRCALPHA,
                                           D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-    unsigned long const TSS_STAGE0[] = {D3DTSS_COLOROP, D3DTOP_MODULATE,
+    const unsigned long TSS_STAGE0[] = {D3DTSS_COLOROP, D3DTOP_MODULATE,
                                         D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                         D3DTSS_COLORARG2, D3DTA_DIFFUSE,
                                         D3DTSS_ALPHAOP, D3DTOP_MODULATE,
                                         D3DTSS_ALPHAARG1, D3DTA_TEXTURE,
                                         D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0};
-    unsigned long const TSS_STAGE1[] = {D3DTSS_COLOROP, D3DTOP_MODULATE2X,
+    const unsigned long TSS_STAGE1[] = {D3DTSS_COLOROP, D3DTOP_MODULATE2X,
                                         D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                         D3DTSS_COLORARG2, D3DTA_CURRENT,
                                         D3DTSS_ALPHAOP, D3DTOP_MODULATE,
                                         D3DTSS_ALPHAARG1, D3DTA_TEXTURE,
                                         D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-    unsigned long const TSS_STAGE2[] = {D3DTSS_COLOROP, D3DTOP_DISABLE,
+    const unsigned long TSS_STAGE2[] = {D3DTSS_COLOROP, D3DTOP_DISABLE,
                                         D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                         D3DTSS_COLORARG2, D3DTA_CURRENT,
                                         D3DTSS_ALPHAOP, D3DTOP_DISABLE,
@@ -127,9 +127,9 @@ namespace
     // table: pairs of a state and a value up to a state of 0.
     // Retail: 0x0050bb20
     void PipelineApplyTssPairTable(IRenderPipeline* pipe, unsigned long stage,
-                                   unsigned long const* table)
+                                   const unsigned long* table)
     {
-        unsigned long const* cursor = table;
+        const unsigned long* cursor = table;
         unsigned long state = cursor[0];
         while (state != 0)
         {
@@ -173,7 +173,7 @@ bool CPlanetRing::SetupPipeline()
 
 namespace
 {
-    void CameraReadPos(ICamera const* camera, Vector* out3)
+    void CameraReadPos(const ICamera* camera, Vector* out3)
     {
         const Vector* const pos = camera->GetPosition();
         *out3 = *pos;
@@ -225,7 +225,7 @@ CPlanetRing* PlanetRingCreate()
     return ring;
 }
 
-void PlanetRingsUpdateAll(ICamera const* camera, float dt)
+void PlanetRingsUpdateAll(const ICamera* camera, float dt)
 {
     for (CPlanetRing* const ring : s_PlanetRings)
         ring->Update(camera, dt);
@@ -241,14 +241,14 @@ void PlanetRingsApplyDetailAll(float detail)
 }
 
 // Retail: 0x00509f30
-void PlanetRingsDrawClouds(CSpaceCamera const* camera)
+void PlanetRingsDrawClouds(const CSpaceCamera* camera)
 {
     for (CPlanetRing* const ring : s_PlanetRings)
         ring->DrawClouds(camera);
 }
 
 // Retail: 0x00509f20
-std::list<CPlanetRing*> const& PlanetRingList()
+const std::list<CPlanetRing*>& PlanetRingList()
 {
     return s_PlanetRings;
 }
@@ -261,7 +261,7 @@ void PlanetRingsDestroyAll()
     s_PlanetRings.clear();
 }
 
-Universe::IZone const* CPlanetRing::GetZone() const
+const Universe::IZone* CPlanetRing::GetZone() const
 {
     return m_Zone;
 }
@@ -278,13 +278,13 @@ int CPlanetRing::GetPieceCount() const
 
 namespace
 {
-    char const PIECE_OUT_OF_RANGE[] = "piece num specified in plantary ring is out of range";
-    char const SHAPE_NOT_FOUND_FOR_RINGS[] =
+    const char PIECE_OUT_OF_RANGE[] = "piece num specified in plantary ring is out of range";
+    const char SHAPE_NOT_FOUND_FOR_RINGS[] =
         "%s(%d) : *** ERROR: shape \"%s\" not found for planet rings";
 } // namespace
 
 // In the world.
-Vector const* CPlanetRing::GetPieceCenter(int index) const
+const Vector* CPlanetRing::GetPieceCenter(int index) const
 {
     // A negative index is not tested.
     if (index < (int)m_Pieces.size())
@@ -306,7 +306,7 @@ float CPlanetRing::GetPieceRadius(int index) const
 // Retail: 0x0050bf40
 double CPlanetRing::GetZonePos(float* out3)
 {
-    Vector const& pos = m_Zone->GetPos();
+    const Vector& pos = m_Zone->GetPos();
     out3[0] = pos.x;
     out3[1] = pos.y;
     out3[2] = pos.z;
@@ -323,28 +323,28 @@ void CPlanetRing::ApplyDetail(float detail)
 
 // 1 inside the ring; above, below and beside it falls to 0 over transition_dist.
 // Retail: 0x0050bd70
-double CPlanetRing::GetImmersion(Vector const& point) const
+double CPlanetRing::GetImmersion(const Vector& point) const
 {
-    Vector const size = m_Zone->GetSize();
-    float const outerRadius = size.x;
-    float const innerRadius = size.y;
-    float const halfHeight = size.z;
-    Vector const local = InverseTransformPoint(m_Zone->GetTransform(), point);
+    const Vector size = m_Zone->GetSize();
+    const float outerRadius = size.x;
+    const float innerRadius = size.y;
+    const float halfHeight = size.z;
+    const Vector local = InverseTransformPoint(m_Zone->GetTransform(), point);
 
     // The height.
-    float const heightFade =
+    const float heightFade =
         std::min<float>(1.0f, 1.0f - (fabsf(local.y) - halfHeight) / m_TransitionDist);
     if (heightFade <= 0.0f)
         return 0.0;
 
     // The inner and the outer edge, with squared distances.
-    float const softOuterRadius = outerRadius + m_TransitionDist;
-    float const softInnerRadius = innerRadius - m_TransitionDist;
-    float const outerSq = outerRadius * outerRadius;
-    float const innerSq = innerRadius * innerRadius;
-    float const softOuterSq = softOuterRadius * softOuterRadius;
-    float const softInnerSq = softInnerRadius * softInnerRadius;
-    float const distSq = local.x * local.x + local.z * local.z;
+    const float softOuterRadius = outerRadius + m_TransitionDist;
+    const float softInnerRadius = innerRadius - m_TransitionDist;
+    const float outerSq = outerRadius * outerRadius;
+    const float innerSq = innerRadius * innerRadius;
+    const float softOuterSq = softOuterRadius * softOuterRadius;
+    const float softInnerSq = softInnerRadius * softInnerRadius;
+    const float distSq = local.x * local.x + local.z * local.z;
     if (distSq > softOuterSq)
         return 0.0;
     if (distSq > outerSq)
@@ -358,7 +358,7 @@ double CPlanetRing::GetImmersion(Vector const& point) const
 
 // The immersion of the camera decides how visible the clouds are.
 // Retail: 0x0050b210
-void CPlanetRing::Update(ICamera const* camera, float dt)
+void CPlanetRing::Update(const ICamera* camera, float dt)
 {
     // Its zone is missing (see Load).
     if (m_Zone == nullptr)
@@ -384,9 +384,9 @@ void CPlanetRing::DrawPiece(ICamera* camera, int pieceIndex)
     if (pieceIndex >= (int)m_Pieces.size())
         return;
 
-    SavedRenderState const cullMode(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
-    SavedRenderState const depthWrite(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
-    SavedRenderState const depthFunc(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+    const SavedRenderState cullMode(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
+    const SavedRenderState depthWrite(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
+    const SavedRenderState depthFunc(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
 
     // The draws that follow expect wrapping.
     Win3DClampTextureCoordinates(nullptr);
@@ -400,9 +400,9 @@ void CPlanetRing::DrawPiece(ICamera* camera, int pieceIndex)
     if (!SetupPipeline())
         return;
 
-    PlanetRingPiece const* const piece = &m_Pieces[pieceIndex];
-    int const first = piece->FirstSegment;
-    int const last = piece->LastSegment;
+    const PlanetRingPiece* const piece = &m_Pieces[pieceIndex];
+    const int first = piece->FirstSegment;
+    const int last = piece->LastSegment;
 
     s_PanelBatcher.Vertices.clear();
     s_PanelBatcher.ColorR = (unsigned char)(int)(m_Color.r * BYTE_SCALE);
@@ -414,27 +414,27 @@ void CPlanetRing::DrawPiece(ICamera* camera, int pieceIndex)
     int twice = first * 2;
     for (int i = first; i <= last; ++i)
     {
-        int const meshCount = (int)m_MeshVertices.size();
+        const int meshCount = (int)m_MeshVertices.size();
         int indexA = twice;
         if (indexA >= meshCount)
             indexA -= meshCount;
         int indexB = twice + 1;
         if (indexB >= meshCount)
             indexB -= meshCount;
-        Vector const* const a = &m_MeshVertices[indexA];
-        Vector const* const b = &m_MeshVertices[indexB];
-        float const ax = a->x;
-        float const ay = a->y;
-        float const az = a->z;
-        float const bx = b->x;
-        float const by = b->y;
-        float const bz = b->z;
+        const Vector* const a = &m_MeshVertices[indexA];
+        const Vector* const b = &m_MeshVertices[indexB];
+        const float ax = a->x;
+        const float ay = a->y;
+        const float az = a->z;
+        const float bx = b->x;
+        const float by = b->y;
+        const float bz = b->z;
 
         // Along the ring the textures alternate between their two edges.
-        TexShape const* const shape = this->m_Shape;
-        float const u = ((i & 1) != 0) ? shape->u1 : shape->u0;
-        int const detailUInt = ((i & 1) != 0) ? m_DetailTileV : 0;
-        float const detailU = (float)detailUInt;
+        const TexShape* const shape = this->m_Shape;
+        const float u = ((i & 1) != 0) ? shape->u1 : shape->u0;
+        const int detailUInt = ((i & 1) != 0) ? m_DetailTileV : 0;
+        const float detailU = (float)detailUInt;
 
         s_PanelBatcher.StageV = shape->v0;
         s_PanelBatcher.StageU = u;
@@ -468,7 +468,7 @@ void CPlanetRing::DrawPiece(ICamera* camera, int pieceIndex)
 
 // Seen from inside the ring.
 // Retail: 0x0050bc90
-void CPlanetRing::DrawClouds(CSpaceCamera const* camera)
+void CPlanetRing::DrawClouds(const CSpaceCamera* camera)
 {
     if (!m_Loaded)
         return;
@@ -520,11 +520,11 @@ void CPlanetRing::ParseExteriorSection(INIReader& reader)
 // In the world.
 void CPlanetRing::BuildMesh(float outerRadius, float innerRadius)
 {
-    Transform const& zoneXf = m_Zone->GetTransform();
+    const Transform& zoneXf = m_Zone->GetTransform();
     for (int segment = 0; segment < m_NumSegments; ++segment)
     {
-        float const angle = TWO_PI_FLOAT * (float)segment / (float)m_NumSegments;
-        Vector const direction = {sinf(angle), 0.0f, cosf(angle)};
+        const float angle = TWO_PI_FLOAT * (float)segment / (float)m_NumSegments;
+        const Vector direction = {sinf(angle), 0.0f, cosf(angle)};
         m_MeshVertices[segment * 2] = TransformPoint(zoneXf, direction * outerRadius);
         m_MeshVertices[segment * 2 + 1] = TransformPoint(zoneXf, direction * innerRadius);
     }
@@ -534,9 +534,9 @@ void CPlanetRing::BuildPieces()
 {
     // The end of a piece is summed in double, so that the last piece ends exactly at the last
     // segment.
-    float const span = (float)m_NumSegments / (float)m_Pieces.size();
-    Vector const* const mesh = m_MeshVertices.data();
-    int const meshCount = (int)m_MeshVertices.size();
+    const float span = (float)m_NumSegments / (float)m_Pieces.size();
+    const Vector* const mesh = m_MeshVertices.data();
+    const int meshCount = (int)m_MeshVertices.size();
     double end = 0.0;
     int prevLast = 0;
     // A piece without a segment takes the box of the piece before.
@@ -549,14 +549,14 @@ void CPlanetRing::BuildPieces()
         piece.LastSegment = (int)(end + PIECE_END_BIAS);
         prevLast = piece.LastSegment;
 
-        int const firstVertex = piece.FirstSegment * 2;
-        int const lastVertex = piece.LastSegment * 2 + 1;
+        const int firstVertex = piece.FirstSegment * 2;
+        const int lastVertex = piece.LastSegment * 2 + 1;
         for (int vertex = firstVertex; vertex <= lastVertex; ++vertex)
         {
             int meshIndex = vertex;
             if (vertex >= meshCount)
                 meshIndex = vertex - meshCount;
-            Vector const& position = mesh[meshIndex];
+            const Vector& position = mesh[meshIndex];
             if (vertex == firstVertex)
             {
                 lowest = position;
@@ -603,8 +603,8 @@ void CPlanetRing::DropUnsupportedShapes()
 
 // nickname: the zone of the ring.
 // Retail: 0x0050a240
-void CPlanetRing::Load(char const* iniPath,
-                                       char const* nickname)
+void CPlanetRing::Load(const char* iniPath,
+                                       const char* nickname)
 {
     if (m_Loaded)
         Clear();
@@ -634,7 +634,7 @@ void CPlanetRing::Load(char const* iniPath,
                     if (reader.IsValue("file"))
                     {
                         // The file name is relative to DATA.
-                        char const* full = GetFullFilename(reader.GetValueString());
+                        const char* full = GetFullFilename(reader.GetValueString());
                         m_Shapes.Load(full, nullptr);
                     }
                 }
@@ -664,8 +664,8 @@ void CPlanetRing::Load(char const* iniPath,
         return;
     }
 
-    float const outerRadius = m_Zone->GetSize().x;
-    float const innerRadius = m_Zone->GetSize().y;
+    const float outerRadius = m_Zone->GetSize().x;
+    const float innerRadius = m_Zone->GetSize().y;
 
     // Without segments nothing is drawn.
     if (m_NumSegments > 0)
@@ -677,7 +677,7 @@ void CPlanetRing::Load(char const* iniPath,
     }
 
     // The option for texture detail is low.
-    PerfOption const* const highDetail = FindPerfOptionByIDs(IDS_TEXTURE_DETAIL);
+    const PerfOption* const highDetail = FindPerfOptionByIDs(IDS_TEXTURE_DETAIL);
     if (highDetail != nullptr && highDetail->Applied < MIN_DETAIL_TEXTURE_OPTION)
         m_DetailShape = nullptr;
 

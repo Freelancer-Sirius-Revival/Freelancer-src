@@ -26,9 +26,9 @@ public:
     virtual ~CChatAccountDlg();
 
     // Null when the account has no open window.
-    static CChatAccountDlg* FindByName(CaseInsensitiveWString const& name);
+    static CChatAccountDlg* FindByName(const CaseInsensitiveWString& name);
 
-    void AssignAccountName(CaseInsensitiveWString const& name) { m_AccountName.assign(name, 0, CaseInsensitiveWString::npos); }
+    void AssignAccountName(const CaseInsensitiveWString& name) { m_AccountName.assign(name, 0, CaseInsensitiveWString::npos); }
 
 private:
     CaseInsensitiveWString m_AccountName;

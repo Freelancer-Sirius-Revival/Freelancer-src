@@ -16,7 +16,7 @@
 // Variables local to this file.
 namespace
 {
-    int const MAX_COUNTERMEASURE_HITS = 30;
+    const int MAX_COUNTERMEASURE_HITS = 30;
     CObject* s_CounterMeasureHits[MAX_COUNTERMEASURE_HITS];
 } // namespace
 
@@ -47,7 +47,7 @@ bool CSrvCounterMeasure::Create(Archetype::CRootArchetype* arch)
 
 // Countermeasures cannot be found by id.
 // Retail: 0x06d02cb0
-bool CSrvCounterMeasure::Find(unsigned int const& id)
+bool CSrvCounterMeasure::Find(const unsigned int& id)
 {
     (void)id;
     return false;
@@ -72,9 +72,9 @@ bool CSrvCounterMeasure::Update(float dt)
 // Retail: 0x06ce6300
 void CSrvCounterMeasure::DivertMissiles()
 {
-    Archetype::CCounterMeasureArchetype const* const arch =
-        static_cast<Archetype::CCounterMeasureArchetype const*>(m_Object->GetArchetype());
-    int const count = PhySys::FindSphereCollisions(GetOwnerSystem()->GetSystemInfo()->NicknameID,
+    const Archetype::CCounterMeasureArchetype* const arch =
+        static_cast<const Archetype::CCounterMeasureArchetype*>(m_Object->GetArchetype());
+    const int count = PhySys::FindSphereCollisions(GetOwnerSystem()->GetSystemInfo()->NicknameID,
                                                    GetPosition(), arch->Range,
                                                    s_CounterMeasureHits, MAX_COUNTERMEASURE_HITS);
 
@@ -84,7 +84,7 @@ void CSrvCounterMeasure::DivertMissiles()
         if (hit == nullptr || !IsObjectClass(hit, CObject::CLASS_GUIDED))
             continue;
 
-        CCounterMeasure const* const cm = Ccountermeasure();
+        const CCounterMeasure* const cm = Ccountermeasure();
         if (static_cast<CProjectile*>(hit)->GetOwner() == cm->GetOwner())
             continue;
 
@@ -93,10 +93,10 @@ void CSrvCounterMeasure::DivertMissiles()
             continue;
 
         // 0 to 99
-        int const roll = (std::rand() * 100) / (RAND_MAX + 1);
+        const int roll = (std::rand() * 100) / (RAND_MAX + 1);
 
-        Archetype::CCounterMeasureArchetype const* const rollArch =
-            static_cast<Archetype::CCounterMeasureArchetype const*>(m_Object->GetArchetype());
+        const Archetype::CCounterMeasureArchetype* const rollArch =
+            static_cast<const Archetype::CCounterMeasureArchetype*>(m_Object->GetArchetype());
         if (roll > rollArch->DiversionPctg)
             continue;
 
@@ -117,14 +117,14 @@ bool CSrvCounterMeasure::Destroy(DestroyType kind, unsigned int objID)
 
 // Any hit destroys it.
 // Retail: 0x06cf4230
-void CSrvCounterMeasure::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
+void CSrvCounterMeasure::DamageSubObj(const SubObjDamage& hit, DamageList& damage)
 {
     (void)hit;
     damage.Destroyed = true;
 }
 
 // Retail: 0x06cf4230
-void CSrvCounterMeasure::MunitionHit(MunitionImpact const& hit, DamageList& damage)
+void CSrvCounterMeasure::MunitionHit(const MunitionImpact& hit, DamageList& damage)
 {
     (void)hit;
     damage.Destroyed = true;

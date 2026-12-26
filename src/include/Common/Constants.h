@@ -11,7 +11,7 @@
 
 class INIReader;
 
-COMMON_API bool __cdecl ReadConstants(char const* relPath);
+COMMON_API bool __cdecl ReadConstants(const char* relPath);
 
 COMMON_API extern float g_CollisionDamageFactor;  // retail: COLLISION_DAMAGE_FACTOR
 COMMON_API extern float g_LootOwnerSafeTime;  // retail: LOOT_OWNER_SAFE_TIME

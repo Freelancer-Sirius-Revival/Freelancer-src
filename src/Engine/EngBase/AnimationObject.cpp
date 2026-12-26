@@ -48,7 +48,7 @@ void* DACOM_API CAnimationObject::CreateEmptyScript()
 // Helpers local to this file.
 namespace
 {
-    bool IsValidAnimScript(CAnimScript const* script)
+    bool IsValidAnimScript(const CAnimScript* script)
     {
         return script != INVALID_ANIM_SCRIPT && script != nullptr;
     }
@@ -100,7 +100,7 @@ unsigned long DACOM_API CAnimationObject::RemoveScriptNames(void* scriptHandle, 
 
 unsigned long DACOM_API CAnimationObject::GetScriptNameCount(void* scriptHandle, unsigned long* out)
 {
-    CAnimScript const* script = static_cast<CAnimScript*>(scriptHandle);
+    const CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
 
     if (!IsValidAnimScript(script))
         return ANIM_FAILED;
@@ -123,7 +123,7 @@ float DACOM_API CAnimationObject::GetNamedDuration(void* scriptHandle, const cha
     CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
     if (!IsValidAnimScript(script))
         return NO_ANIMATION_TIME;
-    AnimNameEntry const* entry = FindAnimName(script, DACOM_CRC::GetCRC32(name));
+    const AnimNameEntry* entry = FindAnimName(script, DACOM_CRC::GetCRC32(name));
     if (entry == nullptr)
         return NO_ANIMATION_TIME;
     // An animation without a channel has the duration -1.
@@ -376,7 +376,7 @@ bool DACOM_API CAnimationObject::GetNamedRootHeight(void* scriptHandle, const ch
     CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
     if (!IsValidAnimScript(script))
         return false;
-    AnimNameEntry const* entry = FindAnimName(script, DACOM_CRC::GetCRC32(name));
+    const AnimNameEntry* entry = FindAnimName(script, DACOM_CRC::GetCRC32(name));
     if (entry == nullptr)
         return false;
     if (!entry->RootHeightValid)
@@ -385,7 +385,7 @@ bool DACOM_API CAnimationObject::GetNamedRootHeight(void* scriptHandle, const ch
     return true;
 }
 
-bool DACOM_API CAnimationObject::HasObject(unsigned long playbackID, void const* object)
+bool DACOM_API CAnimationObject::HasObject(unsigned long playbackID, const void* object)
 {
     AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
@@ -420,7 +420,7 @@ unsigned long DACOM_API CAnimation2Facet::AddOverlayPos(unsigned long playbackID
 // The duration of the longest channel, bound or not. Without a playback 0, without a channel -1.
 float DACOM_API CAnimationObject::GetScriptDuration(unsigned long playbackID)
 {
-    AnimPlayback const* playback = FindPlayback(playbackID);
+    const AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
         return 0.0f;
     float duration = NO_ANIMATION_TIME;
@@ -433,7 +433,7 @@ float DACOM_API CAnimationObject::GetScriptDuration(unsigned long playbackID)
 bool DACOM_API CAnimationObject::GetFirstInstanceField(unsigned long playbackID,
                                                        unsigned long* out)
 {
-    AnimPlayback const* playback = FindPlayback(playbackID);
+    const AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
         return false;
     AnimNameMap& names = playback->Script->Names;
@@ -452,7 +452,7 @@ bool DACOM_API CAnimationObject::GetFirstInstanceField(unsigned long playbackID,
 
 bool DACOM_API CAnimationObject::GetPlaybackRootHeight(unsigned long playbackID, float* out)
 {
-    AnimPlayback const* playback = FindPlayback(playbackID);
+    const AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
         return false;
     if (playback->Name == nullptr)
@@ -466,7 +466,7 @@ bool DACOM_API CAnimationObject::GetPlaybackRootHeight(unsigned long playbackID,
 // Decomp-only.
 InstanceIndex DACOM_API CAnimationObject::GetPlaybackRoot(unsigned long playbackID)
 {
-    AnimPlayback const* const playback = FindPlayback(playbackID);
+    const AnimPlayback* const playback = FindPlayback(playbackID);
     return playback != nullptr ? ToIndex(playback->Root) : INVALID_INSTANCE_INDEX;
 }
 
@@ -599,7 +599,7 @@ bool DACOM_API CAnimationChannelFacet::StopGraph(unsigned long key)
 float DACOM_API CAnimationChannelFacet::GetTime(unsigned long key)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    CTypedChannel const* typed = animation->FindTypedChannel(key);
+    const CTypedChannel* typed = animation->FindTypedChannel(key);
     if (typed == nullptr)
         return NO_ANIMATION_TIME;
     return typed->Time;
@@ -631,7 +631,7 @@ Genresult DACOM_API CAnimationChannelFacet::SetUser(unsigned long key, float sca
 float DACOM_API CAnimationChannelFacet::GetUser(unsigned long key)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    CTypedChannel const* typed = animation->FindTypedChannel(key);
+    const CTypedChannel* typed = animation->FindTypedChannel(key);
     if (typed == nullptr)
         return 0.0f;
     return typed->Scale;
@@ -713,7 +713,7 @@ Genresult DACOM_API CAnimationChannelFacet::AddOverlayPos(unsigned long key, con
 Genresult DACOM_API CAnimationChannelFacet::GetMapped(unsigned long key, bool* out)
 {
     CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    CTypedChannel const* typed = animation->FindTypedChannel(key);
+    const CTypedChannel* typed = animation->FindTypedChannel(key);
     if (typed == nullptr)
         return GR_INVALID_PARMS;
     *out = typed->Rate >= 0.0f;
@@ -758,7 +758,7 @@ unsigned long DACOM_API CAnimationObject::EnumFsScripts(AnimNameProc callback, I
 // Returns 0 when the script has the name and -1 otherwise.
 unsigned long DACOM_API CAnimationObject::HasScriptName(void* scriptHandle, const char* name)
 {
-    CAnimScript const* script = static_cast<CAnimScript*>(scriptHandle);
+    const CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
     if (!IsValidAnimScript(script) || name == nullptr)
         return ANIM_FAILED;
 
@@ -786,7 +786,7 @@ Genresult DACOM_API CAnimationObject::Initialize()
 unsigned long DACOM_API CAnimationObject::EnumObjects(AnimObjectProc callback, unsigned long playbackID,
                                                        void* context)
 {
-    AnimPlayback const* playback = FindPlayback(playbackID);
+    const AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
         return ANIM_FAILED;
     AnimObjectProc enumObject = callback;

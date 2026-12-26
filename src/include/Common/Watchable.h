@@ -36,13 +36,13 @@ struct COMMON_API CCommReferrable  // retail: CommReferrable
 
     virtual bool HasVoiceInfo() const;
 
-    virtual FixedString<64> const& GetMsgIDPrefix() const;  // retail: GetMsgIdPrefix
+    virtual const FixedString<64>& GetMsgIDPrefix() const;  // retail: GetMsgIdPrefix
 
     // False for any other key.
     virtual bool ReadCommINIData(INIReader& reader);  // retail: read_comm_ini_data
 
-    FixedString<64> const& GetStoredMsgIDPrefix() const { return m_MsgIDPrefix; }
-    void SetMsgIDPrefix(char const* prefix) { m_MsgIDPrefix = prefix; }
+    const FixedString<64>& GetStoredMsgIDPrefix() const { return m_MsgIDPrefix; }
+    void SetMsgIDPrefix(const char* prefix) { m_MsgIDPrefix = prefix; }
 
 private:
     FixedString<64> m_MsgIDPrefix;
@@ -54,24 +54,24 @@ struct IObjRW;
 struct BaseWatcher
 {
     COMMON_API BaseWatcher();
-    COMMON_API BaseWatcher(BaseWatcher const& other);
-    explicit BaseWatcher(IObjRW const* target);
+    COMMON_API BaseWatcher(const BaseWatcher& other);
+    explicit BaseWatcher(const IObjRW* target);
     explicit BaseWatcher(CWatchable* const* src);
     COMMON_API ~BaseWatcher();
-    COMMON_API BaseWatcher& operator=(BaseWatcher const& other);
+    COMMON_API BaseWatcher& operator=(const BaseWatcher& other);
 
-    COMMON_API void Set(CWatchable const* target);  // retail: set
-    CWatchable const* Target() const { return m_Watched; }
+    COMMON_API void Set(const CWatchable* target);  // retail: set
+    const CWatchable* Target() const { return m_Watched; }
     // 0 without an object.
     unsigned int GetWatchedID() const;
 
 protected:
-    COMMON_API void SetPointer(CWatchable const* target);  // retail: set_pointer
+    COMMON_API void SetPointer(const CWatchable* target);  // retail: set_pointer
 
 private:
     friend struct CWatchable;
 
-    CWatchable const* m_Watched;
+    const CWatchable* m_Watched;
     BaseWatcher* m_Next;
 };
 
@@ -91,7 +91,7 @@ struct Watcher : public BaseWatcher
             SetPointer(WatchableOf(object));
     }
 
-    Watcher& operator=(Watcher const&) = delete;
+    Watcher& operator=(const Watcher&) = delete;
 
     T* Get() const
     {
@@ -103,9 +103,9 @@ struct Watcher : public BaseWatcher
         Set(WatchableOf(object));
     }
 
-    static CWatchable const* WatchableOf(T* object)
+    static const CWatchable* WatchableOf(T* object)
     {
-        return static_cast<CWatchable const*>(object);
+        return static_cast<const CWatchable*>(object);
     }
 };
 

@@ -50,28 +50,28 @@
 
 namespace
 {
-    float const NAV_MAP_TOOL_SPACING = 0.038f;
+    const float NAV_MAP_TOOL_SPACING = 0.038f;
     // The corner of the zone filters, just above the map.
-    float const NAV_MAP_TOOLS_LEGEND_U = 0.81f;
-    float const NAV_MAP_TOOLS_LEGEND_V = -0.0133f;
+    const float NAV_MAP_TOOLS_LEGEND_U = 0.81f;
+    const float NAV_MAP_TOOLS_LEGEND_V = -0.0133f;
     // The smallest marker (Size * m_SystemScale) that can be selected.
-    float const NAV_MAP_SELECT_MIN_SIZE = 700.0f;
+    const float NAV_MAP_SELECT_MIN_SIZE = 700.0f;
 
-    Vector MapToWorld(Vector const& point, float scale)
+    Vector MapToWorld(const Vector& point, float scale)
     {
-        double const inverse = 1.0 / scale;
+        const double inverse = 1.0 / scale;
         return {(float)(point.x * inverse), (float)(point.y * inverse),
                 (float)(point.z * inverse)};
     }
 
     bool IsRouteEnd(int number)
     {
-        int const count = GetPlayerWaypointCount();
+        const int count = GetPlayerWaypointCount();
         int maxID = -1;
         int minID = INT_MAX;
         for (int index = 0; index < count; ++index)
         {
-            int const id = GetPlayerWaypoint(index)->AutoID;
+            const int id = GetPlayerWaypoint(index)->AutoID;
             if (id > maxID)
                 maxID = id;
             if (id < minID)
@@ -87,7 +87,7 @@ namespace
 
     // The server of the decomp runs the command for an admin. Another server sends the line back to
     // the player as chat. %.9g keeps every bit of a float.
-    void SendTeleportCommand(Vector const& pos)
+    void SendTeleportCommand(const Vector& pos)
     {
         IChatServer* const chatServer = g_ChatServer;
         if (chatServer == nullptr)
@@ -135,7 +135,7 @@ void CNNNavMap::RefreshTeleportButton()
     m_TeleportText->SetVisible(show);
 }
 
-void CNNNavMap::TeleportPlayerTo(Vector const& pos)
+void CNNNavMap::TeleportPlayerTo(const Vector& pos)
 {
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
@@ -145,22 +145,22 @@ void CNNNavMap::TeleportPlayerTo(Vector const& pos)
         SendTeleportCommand(pos);
         return;
     }
-    CBase const* const base = static_cast<IObjInspectImpl*>(player);
+    const CBase* const base = static_cast<IObjInspectImpl*>(player);
     CObject* const object = ObjectCast<CObject>(base->Cobject(), CObject::CLASS_OBJECT);
     object->BeamObject(pos, player->GetOrientation(), false);
 }
 
 bool CNNNavMap::ShowZoneInfoCard()
 {
-    Vector const pos = MapToWorld(m_ClickMapPos, m_SystemScale);
-    Universe::IZone const* const zone =
+    const Vector pos = MapToWorld(m_ClickMapPos, m_SystemScale);
+    const Universe::IZone* const zone =
         NavMapZoneAt(m_CurrentSystem, &pos, false, true, m_DebugShowAll);
     if (zone == nullptr)
         return false;
     unsigned char visit = GetPlayerVisitFlags(zone->GetID());
     visit = (unsigned char)(visit | zone->GetVisit());
-    int const idsInfo = zone->GetIDsInfo();
-    int const idsName = zone->GetName();
+    const int idsInfo = zone->GetIDsInfo();
+    const int idsName = zone->GetName();
     ShowInfoCard(idsName, idsInfo, visit, 0);
     return true;
 }
@@ -169,8 +169,8 @@ bool CNNNavMap::ShowZoneInfoCard()
 void CNNNavMap::ShowItemInfoCard(NavMapItem* item)
 {
     RefreshItemVisit(item);
-    int const idsName = item->StridName;
-    int const idsInfo = item->IDsInfo;
+    const int idsName = item->StridName;
+    const int idsInfo = item->IDsInfo;
     unsigned char visit = GetPlayerVisitFlags(item->ID);
     visit = (unsigned char)(visit | item->Visit);
     ShowInfoCard(idsName, idsInfo, visit, ObjectBaseID(item->ID));
@@ -178,7 +178,7 @@ void CNNNavMap::ShowItemInfoCard(NavMapItem* item)
 
 void CNNNavMap::RefreshWaypointButtons()
 {
-    bool const canClear = GetPlayerWaypointCount() != 0 && !m_BestPathObjectives;
+    const bool canClear = GetPlayerWaypointCount() != 0 && !m_BestPathObjectives;
     m_ClearAllWaypointsButton->SetVisible(canClear);
     m_ClearAllWaypointsText->SetVisible(canClear);
     RefreshObjectives();
@@ -188,7 +188,7 @@ void CNNNavMap::RefreshWaypointButtons()
 // A click on empty space, a waypoint or the player keeps its own position.
 unsigned CNNNavMap::SnapToWaypointTarget()
 {
-    NavMapItem const* const item = ItemAt(&m_ClickMapPos, false);
+    const NavMapItem* const item = ItemAt(&m_ClickMapPos, false);
     if (item == nullptr || item->Kind == NAV_MAP_ITEM_WAYPOINT || item->Kind == NAV_MAP_ITEM_BEST_PATH ||
         item->Kind == NAV_MAP_ITEM_PLAYER)
         return 0;
@@ -203,7 +203,7 @@ void CNNNavMap::AddClickedWaypoint()
         return;
 
     SnapToWaypointTarget();
-    Vector const pos = MapToWorld(m_ClickMapPos, m_SystemScale);
+    const Vector pos = MapToWorld(m_ClickMapPos, m_SystemScale);
     AddPlayerWaypoint(pos, m_CurrentSystem->GetID(), 0);
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_WAYPOINT);
     HideObjectTools();
@@ -217,17 +217,17 @@ void CNNNavMap::AddClickedWaypoint()
 
 void CNNNavMap::RequestClickedPath()
 {
-    unsigned const targetID = SnapToWaypointTarget();
+    const unsigned targetID = SnapToWaypointTarget();
 
-    Universe::ISystem const* const playerSystem =
+    const Universe::ISystem* const playerSystem =
         Universe::GetSystem(GetPlayerStarSystemID());
-    float const playerScale = playerSystem != nullptr ? playerSystem->GetNavMapScale() : 1.0f;
+    const float playerScale = playerSystem != nullptr ? playerSystem->GetNavMapScale() : 1.0f;
     Vector playerPos;
     float playerHeading = 0.0f;
     PlayerMapPosition(&playerPos, &playerHeading, playerScale);
 
-    Vector const to = MapToWorld(m_ClickMapPos, m_SystemScale);
-    Vector const from = MapToWorld(playerPos, playerScale);
+    const Vector to = MapToWorld(m_ClickMapPos, m_SystemScale);
+    const Vector from = MapToWorld(playerPos, playerScale);
     RequestPlayerBestPath(from, to, targetID, m_CurrentSystem->GetID());
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_WAYPOINT);
     HideObjectTools();
@@ -236,10 +236,10 @@ void CNNNavMap::RequestClickedPath()
 
 void CNNNavMap::ClearClickedWaypoint()
 {
-    NavMapItem const* const item = ItemAt(&m_ClickMapPos, false);
+    const NavMapItem* const item = ItemAt(&m_ClickMapPos, false);
     if (item != nullptr && item->Kind == NAV_MAP_ITEM_WAYPOINT)
     {
-        int const count = GetPlayerWaypointCount();
+        const int count = GetPlayerWaypointCount();
         for (int index = 0; index < count; ++index)
         {
             if (m_WaypointItems[index] != item)
@@ -257,9 +257,9 @@ void CNNNavMap::ClearClickedWaypoint()
     RefreshWaypointButtons();
 }
 
-NavMapItem* CNNNavMap::FindWaypointObject(NavMapItem const* marker) const
+NavMapItem* CNNNavMap::FindWaypointObject(const NavMapItem* marker) const
 {
-    PlayerWaypointRecord const* const record = GetPlayerWaypoint(marker->Ordinal - 1);
+    const PlayerWaypointRecord* const record = GetPlayerWaypoint(marker->Ordinal - 1);
     if (record == nullptr || record->ObjectID == 0)
         return nullptr;
     for (NavMapItem* item : m_Items)
@@ -280,7 +280,7 @@ NavMapItem* CNNNavMap::ClickedSystemItem()
 
 bool CNNNavMap::SelectClickedObject()
 {
-    NavMapItem const* const item = ClickedSystemItem();
+    const NavMapItem* const item = ClickedSystemItem();
     if (item == nullptr)
         return false;
     if (item->Kind == NAV_MAP_ITEM_WAYPOINT)
@@ -301,7 +301,7 @@ bool CNNNavMap::SelectClickedObject()
 
 bool CNNNavMap::OpenLinkedSystem()
 {
-    NavMapItem const* const item = ClickedSystemItem();
+    const NavMapItem* const item = ClickedSystemItem();
     if (item == nullptr)
         return false;
     if (item->Kind == NAV_MAP_ITEM_SOLAR && item->System != nullptr)
@@ -311,7 +311,7 @@ bool CNNNavMap::OpenLinkedSystem()
     }
     if (item->Kind == NAV_MAP_ITEM_WAYPOINT)
     {
-        NavMapItem const* const target = FindWaypointObject(item);
+        const NavMapItem* const target = FindWaypointObject(item);
         if (target == nullptr)
             return false;
         // A click on a waypoint at a visible object is used up even when the object leads to no
@@ -324,7 +324,7 @@ bool CNNNavMap::OpenLinkedSystem()
     // A best-path marker stands for the object under it.
     if (item->Kind != NAV_MAP_ITEM_BEST_PATH)
         return false;
-    NavMapItem const* const under = ItemAt(&m_ClickMapPos, true);
+    const NavMapItem* const under = ItemAt(&m_ClickMapPos, true);
     if (under == nullptr || under->Kind != NAV_MAP_ITEM_SOLAR || under->System == nullptr)
         return false;
     m_PendingSystem = under->System;
@@ -336,7 +336,7 @@ void CNNNavMap::ZoomAtSelection()
     HideObjectTools();
     if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
     {
-        NavMapItem const* const item = ItemAt(&m_ClickMapPos, false);
+        const NavMapItem* const item = ItemAt(&m_ClickMapPos, false);
         if (item == nullptr || !IsSystemMarker(item->Kind))
             return;
         m_CurrentSystem = item->System;
@@ -368,7 +368,7 @@ void CNNNavMap::ZoomAtSelection()
 
 void CNNNavMap::OpenBaseListRow(int row)
 {
-    NavMapBaseEntry const* const entry = m_BaseEntries.data() + (m_BaseListFirstRow + row);
+    const NavMapBaseEntry* const entry = m_BaseEntries.data() + (m_BaseListFirstRow + row);
     SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
     m_CurrentSystem = Universe::GetSystem(entry->SystemID);
     RefreshSystemName();
@@ -378,8 +378,8 @@ void CNNNavMap::OpenBaseListRow(int row)
     EnterSystemView();
 
     // EnterSystemView has set the scale and the extents.
-    double const x = (double)entry->Pos.x * m_SystemScale;
-    float const z = entry->Pos.z * m_SystemScale;
+    const double x = (double)entry->Pos.x * m_SystemScale;
+    const float z = entry->Pos.z * m_SystemScale;
     m_ClickU = (float)((x + m_MapExtentX) / (2.0f * m_MapExtentX));
     m_ClickV = (z + m_MapExtentZ) / (2.0f * m_MapExtentZ);
     ZoomToClick();
@@ -392,7 +392,7 @@ void CNNNavMap::RefreshZoneFilters()
     m_FriendlyFilter->SetLit(g_NavMapChoices.ZoneFilter == NAV_MAP_ZONE_FILTER_FRIENDLY);
 }
 
-bool CNNNavMap::HandleFilterClick(CWinControl const* source)
+bool CNNNavMap::HandleFilterClick(const CWinControl* source)
 {
     if (source == m_BaseListFilter)
     {
@@ -459,7 +459,7 @@ intptr_t CNNNavMap::OnControlNotify(WinControlNotify event, CWinControl* sender,
     }
 }
 
-void CNNNavMap::SetObjectiveHovered(CWinControl const* source, bool hovered)
+void CNNNavMap::SetObjectiveHovered(const CWinControl* source, bool hovered)
 {
     for (int row = 0; row < OBJECTIVE_ROWS; ++row)
     {
@@ -473,7 +473,7 @@ void CNNNavMap::SetObjectiveHovered(CWinControl const* source, bool hovered)
     }
 }
 
-intptr_t CNNNavMap::HandleClick(CWinControl const* source)
+intptr_t CNNNavMap::HandleClick(const CWinControl* source)
 {
     // The frame.
     if (source == m_UniverseButton)
@@ -619,13 +619,13 @@ void CNNNavMap::OpenObjectiveSystem(int waypoint)
 
 bool CNNNavMap::ContainsCursor(int mouseX, int mouseY) const
 {
-    double const dx = (double)mouseX - m_ScreenRectMin.x;
-    float const dy = (float)((double)mouseY - m_ScreenRectMin.y);
+    const double dx = (double)mouseX - m_ScreenRectMin.x;
+    const float dy = (float)((double)mouseY - m_ScreenRectMin.y);
     return dx >= 0.0 && dy >= 0.0f && dx < m_ScreenRectSize.x && dy < m_ScreenRectSize.y;
 }
 
 // Retail: 0x00497d30
-bool CNNNavMap::MouseEvent(Win3DMouseEvent const* event)
+bool CNNNavMap::MouseEvent(const Win3DMouseEvent* event)
 {
     if (event->Button != WIN3D_MOUSE_LEFT && event->Button != WIN3D_MOUSE_RIGHT)
         return false;
@@ -695,17 +695,17 @@ bool CNNNavMap::CursorMapFraction(float* outU, float* outV)
     int mouseX = 0;
     int mouseY = 0;
     GetClientSoftwareCursor(&mouseX, &mouseY, nullptr);
-    float const screenX = (float)mouseX;
-    float const screenY = (float)mouseY;
+    const float screenX = (float)mouseX;
+    const float screenY = (float)mouseY;
     if (!ContainsCursor(mouseX, mouseY))
         return false;
 
     // From the ray to the map plane, then to fractions with V downwards.
     Vector ray;
     AsCamera(&m_Camera)->Unproject(&ray, screenX, screenY);
-    double const k = NAV_MAP_PLANE_DEPTH / ray.z;
-    double const rayX = ray.x * k;
-    float const rayY = (float)(ray.y * k);
+    const double k = NAV_MAP_PLANE_DEPTH / ray.z;
+    const double rayX = ray.x * k;
+    const float rayY = (float)(ray.y * k);
     *outU = (float)(rayX / (m_MapSize.x * 0.5));
     *outV = -(rayY / (m_MapSize.y * 0.5f));
     *outU = *outU * 0.5f + 0.5f;
@@ -713,18 +713,18 @@ bool CNNNavMap::CursorMapFraction(float* outU, float* outV)
     return true;
 }
 
-void CNNNavMap::PlaceObjectTools(Vector const& rayPos)
+void CNNNavMap::PlaceObjectTools(const Vector& rayPos)
 {
-    Vector const left = rayPos - Vector{NAV_MAP_TOOL_SPACING, 0.0f, 0.0f};
+    const Vector left = rayPos - Vector{NAV_MAP_TOOL_SPACING, 0.0f, 0.0f};
     m_InZoomButton->SetOwnOffset(left);
     m_OutZoomButton->SetOwnOffset(left);
     m_JumpGateButton->SetOwnOffset(left);
-    Vector const right = rayPos + Vector{NAV_MAP_TOOL_SPACING, 0.0f, 0.0f};
+    const Vector right = rayPos + Vector{NAV_MAP_TOOL_SPACING, 0.0f, 0.0f};
     m_SetWaypointButton->SetOwnOffset(right);
     m_SelectObjectButton->SetOwnOffset(right);
-    Vector const above = rayPos + Vector{0.0f, NAV_MAP_TOOL_SPACING, 0.0f};
+    const Vector above = rayPos + Vector{0.0f, NAV_MAP_TOOL_SPACING, 0.0f};
     m_InfoButton->SetOwnOffset(above);
-    Vector const below = rayPos - Vector{0.0f, NAV_MAP_TOOL_SPACING, 0.0f};
+    const Vector below = rayPos - Vector{0.0f, NAV_MAP_TOOL_SPACING, 0.0f};
     m_ClearWaypointButton->SetOwnOffset(below);
     m_BestPathButton->SetOwnOffset(below);
 }
@@ -757,21 +757,21 @@ void CNNNavMap::ShowObjectTools()
     bool jump = false;
     bool waypointEnd = false;
     bool waypointMarker = false;
-    NavMapItem const* const item = ItemAt(&mapPos, false);
+    const NavMapItem* const item = ItemAt(&mapPos, false);
     if (item != nullptr)
     {
         if (item->Kind == NAV_MAP_ITEM_WAYPOINT)
         {
             waypointMarker = true;
             waypointEnd = IsRouteEnd(item->Variant);
-            NavMapItem const* const target = FindWaypointObject(item);
+            const NavMapItem* const target = FindWaypointObject(item);
             if (target != nullptr && target->System != nullptr)
                 jump = true;
         }
         else if (item->Kind == NAV_MAP_ITEM_BEST_PATH)
         {
             // A star has more to offer than the best-path marker over it.
-            NavMapItem const* const under = ItemAt(&mapPos, true);
+            const NavMapItem* const under = ItemAt(&mapPos, true);
             if (under != nullptr && m_ViewMode != NAV_MAP_VIEW_UNIVERSE && under->System != nullptr)
             {
                 info = true;
@@ -787,7 +787,7 @@ void CNNNavMap::ShowObjectTools()
 
         if (item->Kind == NAV_MAP_ITEM_WAYPOINT || item->Kind == NAV_MAP_ITEM_BEST_PATH)
         {
-            NavMapItem const* const under = ItemAt(&mapPos, true);
+            const NavMapItem* const under = ItemAt(&mapPos, true);
             if (under != nullptr && under->Kind == NAV_MAP_ITEM_SOLAR)
                 info = true;
         }
@@ -799,7 +799,7 @@ void CNNNavMap::ShowObjectTools()
     bool zoneHit = false;
     if (!info)
     {
-        Vector const scaled = MapToWorld(mapPos, m_SystemScale);
+        const Vector scaled = MapToWorld(mapPos, m_SystemScale);
         if (NavMapZoneAt(m_CurrentSystem, &scaled, false, true, m_DebugShowAll) != nullptr)
         {
             info = true;
@@ -819,7 +819,7 @@ void CNNNavMap::ShowObjectTools()
     CWinControl* const zoomButton = m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED ? m_OutZoomButton : m_InZoomButton;
     zoomButton->SetVisible(!jump);
 
-    bool const waypointsFull = GetPlayerWaypointMaxID() >= WAYPOINT_SLOTS;
+    const bool waypointsFull = GetPlayerWaypointMaxID() >= WAYPOINT_SLOTS;
 
     // Only objects in the player's own system can be selected in space, small ones only in the
     // zoomed view. The ends of the route can be cleared, and the first waypoint selected.
@@ -858,7 +858,7 @@ void CNNNavMap::ShowObjectTools()
         info = false;
     }
 
-    bool const bestPath = !waypointsFull && !waypointEnd && m_ViewMode != NAV_MAP_VIEW_UNIVERSE &&
+    const bool bestPath = !waypointsFull && !waypointEnd && m_ViewMode != NAV_MAP_VIEW_UNIVERSE &&
                           !waypointMarker && !bestPathLocked;
     m_SetWaypointButton->SetVisible(bestPath && !info);
     m_BestPathButton->SetVisible(bestPath);
@@ -871,7 +871,7 @@ void CNNNavMap::ShowObjectTools()
 unsigned CNNNavMap::ObjectBaseID(unsigned objectID)
 {
     Universe::SystemObject object;
-    unsigned const count = (unsigned)m_CurrentSystem->GetObjectCount();
+    const unsigned count = (unsigned)m_CurrentSystem->GetObjectCount();
     for (unsigned index = 0; index < count; ++index)
     {
         if (m_CurrentSystem->GetSystemObject(index, &object) && CreateID(object.Nickname.Data) == objectID)
@@ -904,18 +904,18 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
     if (idsInfo != 0)
     {
         LoadIDsIntoRdl((unsigned)idsInfo, card);
-        InfocardMapEntry const* entry = nullptr;
+        const InfocardMapEntry* entry = nullptr;
         if (InfocardMapFind((unsigned)idsInfo, &entry))
         {
             if (baseID != 0)
             {
-                bool const showCommodities = g_InfoCardBaseCommodities &&
+                const bool showCommodities = g_InfoCardBaseCommodities &&
                                              (visit & VISIT_COMMODITIES) != 0 &&
                                              entry->ShowCommodities;
-                bool const showEquipment = g_InfoCardBaseEquipment &&
+                const bool showEquipment = g_InfoCardBaseEquipment &&
                                            (visit & VISIT_EQUIPMENT) != 0 &&
                                            entry->ShowEquipment;
-                bool const showShips = g_InfoCardBaseShips &&
+                const bool showShips = g_InfoCardBaseShips &&
                                        (visit & VISIT_SHIPS) != 0 &&
                                        entry->ShowShips;
                 NNHelpAppendBaseGoods(&card, baseID, showCommodities, showEquipment, showShips);
@@ -1007,7 +1007,7 @@ void CNNNavMap::BuildBaseList()
     m_BaseListBuilt = true;
     m_BaseEntries.clear();
 
-    for (Universe::ISystem const* system = Universe::GetFirstSystem(); system != nullptr;
+    for (const Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
          system = Universe::GetNextSystem())
     {
         unsigned char systemVisit = GetPlayerVisitFlags(system->GetID());
@@ -1017,10 +1017,10 @@ void CNNNavMap::BuildBaseList()
 
         GetIDsStringWWithRawFallback((unsigned)system->GetStridName(), g_NNTextScratchB,
                                      g_NNTextScratchCapacity);
-        std::wstring const systemName = g_NNTextScratchB;
+        const std::wstring systemName = g_NNTextScratchB;
 
         Universe::SystemObject object;
-        unsigned const count = (unsigned)system->GetObjectCount();
+        const unsigned count = (unsigned)system->GetObjectCount();
         for (unsigned index = 0; index < count; ++index)
         {
             if (!system->GetSystemObject(index, &object) || object.BaseID == 0)
@@ -1050,11 +1050,11 @@ void CNNNavMap::SortBaseList(bool byBase)
 {
     m_BaseListByBase = byBase;
     std::stable_sort(m_BaseEntries.begin(), m_BaseEntries.end(),
-                     [byBase](NavMapBaseEntry const& a, NavMapBaseEntry const& b)
+                     [byBase](const NavMapBaseEntry& a, const NavMapBaseEntry& b)
                      {
                          if (!byBase)
                          {
-                             int const order = _wcsicmp(a.SystemName.c_str(), b.SystemName.c_str());
+                             const int order = _wcsicmp(a.SystemName.c_str(), b.SystemName.c_str());
                              if (order != 0)
                                  return order < 0;
                          }
@@ -1065,10 +1065,10 @@ void CNNNavMap::SortBaseList(bool byBase)
 // Retail: 0x004a2930
 void CNNNavMap::RefreshBaseList()
 {
-    int const count = (int)m_BaseEntries.size();
+    const int count = (int)m_BaseEntries.size();
     for (int row = 0; row < BASE_LIST_ROWS; ++row)
     {
-        int const index = m_BaseListFirstRow + row;
+        const int index = m_BaseListFirstRow + row;
         CWinControl* const baseText = m_BaseTexts[row];
         CWinControl* const systemText = m_BaseSystemTexts[row];
         if (index >= count)
@@ -1079,14 +1079,14 @@ void CNNNavMap::RefreshBaseList()
         }
         baseText->ShowAndActivate();
         systemText->ShowAndActivate();
-        NavMapBaseEntry const* const entry = m_BaseEntries.data() + index;
+        const NavMapBaseEntry* const entry = m_BaseEntries.data() + index;
         baseText->SetText(entry->BaseName.c_str());
         systemText->SetText(entry->SystemName.c_str());
     }
 
     // The scroll range is two larger than the number of hidden rows.
     CWinControl* const scroll = m_BaseListScroll;
-    int const extra = count - BASE_LIST_ROWS;
+    const int extra = count - BASE_LIST_ROWS;
     if (extra <= 0)
     {
         scroll->Disable();

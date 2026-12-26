@@ -13,7 +13,7 @@
 
 // Only a player's ship can be refused for its route.
 // Retail: 0x06f6fcb0
-void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* request)
+void HandleTradelaneRequest(const pub::Controller::TradelaneRequestMessage* request)
 {
     unsigned int ringType = 0;
     pub::SpaceObj::GetType(request->RingID, ringType);
@@ -46,7 +46,7 @@ void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* requ
 }
 
 // Retail: 0x06f6fc90
-void HandleTradelaneRelease(pub::Controller::ShipRequestMessage const* release)
+void HandleTradelaneRelease(const pub::Controller::ShipRequestMessage* release)
 {
     pub::SpaceObj::Activate(release->TargetID, false, (int)release->ShipID);
 }

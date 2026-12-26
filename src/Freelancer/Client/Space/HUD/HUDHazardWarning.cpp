@@ -35,8 +35,8 @@ namespace
 {
     // Constants local to this file.
     // Seconds between two tests, and the radius around the ship in meters.
-    float const HAZARD_SAMPLE_SECONDS = 2.0f;
-    float const HAZARD_SAMPLE_RADIUS = 25.0f;
+    const float HAZARD_SAMPLE_SECONDS = 2.0f;
+    const float HAZARD_SAMPLE_RADIUS = 25.0f;
 
     bool s_JumpHoleVoice = true;
 
@@ -50,21 +50,21 @@ namespace
     DecompExtended::Registration s_HazardWarningKeysRegistration(HAZARD_WARNING_KEYS);
 
     // Freelancer 1.1 asks for "anomaly_detected", which the voice files do not have.
-    unsigned const VOICE_ANOMALY_DETECTED = CreateID("nnv_anomaly_detected");
+    const unsigned VOICE_ANOMALY_DETECTED = CreateID("nnv_anomaly_detected");
 
-    unsigned const VOICE_DANGER = CreateID("danger");
+    const unsigned VOICE_DANGER = CreateID("danger");
 
-    unsigned const VOICE_RADIATION_DAMAGE = CreateID("radiation_damage_detected");
+    const unsigned VOICE_RADIATION_DAMAGE = CreateID("radiation_damage_detected");
 
-    unsigned const VOICE_MINES_DETECTED = CreateID("mines_detected");
+    const unsigned VOICE_MINES_DETECTED = CreateID("mines_detected");
 
-    unsigned const VOICE_VOLATILE_GASES = CreateID("volatile_gases_detected");
+    const unsigned VOICE_VOLATILE_GASES = CreateID("volatile_gases_detected");
 
-    unsigned const VOICE_WARNING = CreateID("warning");
+    const unsigned VOICE_WARNING = CreateID("warning");
 
-    unsigned const VOICE_SENSOR_EFFICIENCY = CreateID("sensor_efficiency_reduced");
+    const unsigned VOICE_SENSOR_EFFICIENCY = CreateID("sensor_efficiency_reduced");
 
-    unsigned const VOICE_INCREASED_DRAG = CreateID("increased_drag_detected");
+    const unsigned VOICE_INCREASED_DRAG = CreateID("increased_drag_detected");
 
     HUDHazardWarning s_HUDHazardWarning = {0, HAZARD_SAMPLE_SECONDS};
 
@@ -79,7 +79,7 @@ void HUDHazardWarning::Update(float deltaSeconds)
     bool reset = player == nullptr || player->IsDead();
     if (!reset)
     {
-        CSimple const* const simple = ObjectCast<CSimple>(player->GetObject(), CObject::CLASS_SIMPLE);
+        const CSimple* const simple = ObjectCast<CSimple>(player->GetObject(), CObject::CLASS_SIMPLE);
         reset = simple == nullptr || simple->GetRelativeHealth() == 0.0f;
     }
     if (reset)
@@ -90,27 +90,27 @@ void HUDHazardWarning::Update(float deltaSeconds)
         return;
     }
 
-    Vector const& shipPos = player->GetPosition();
+    const Vector& shipPos = player->GetPosition();
 
-    CShip const* const ship = HUDShipOfObjRw(player);
+    const CShip* const ship = HUDShipOfObjRw(player);
     if (ship == nullptr)
         return;
 
     if (ship->IsUsingTradelane())
         return;
 
-    double const elapsed = (double)deltaSeconds + Timer;
+    const double elapsed = (double)deltaSeconds + Timer;
     Timer = (float)elapsed;
     if (elapsed < HAZARD_SAMPLE_SECONDS)
         return;
 
     // All zones that this sphere touches.
-    Universe::ISystem const* const zones =
-        static_cast<Universe::ISystem const*>(GetClientObjDB()->GetZoneDB());
+    const Universe::ISystem* const zones =
+        static_cast<const Universe::ISystem*>(GetClientObjDB()->GetZoneDB());
     Geometry::Sphere query;
     query.center = shipPos;
     query.radius = HAZARD_SAMPLE_RADIUS;
-    unsigned const newFlags = zones->GetSphereProperties(&query);
+    const unsigned newFlags = zones->GetSphereProperties(&query);
 
     if (newFlags != ZoneFlags)
         AnnounceZoneHazards(ship, newFlags);
@@ -125,10 +125,10 @@ void AnnounceJumpHoleDiscovery()
 }
 
 // Announces one new danger only. Radiation counts only outside of an atmosphere.
-void HUDHazardWarning::AnnounceZoneHazards(CShip const* ship, unsigned newFlags)
+void HUDHazardWarning::AnnounceZoneHazards(const CShip* ship, unsigned newFlags)
 {
-    bool const outsideAtmosphere = ship->GetAtmosphereSolar() == nullptr;
-    unsigned const radiation = newFlags & Universe::ZONE_PROP_DAMAGE;
+    const bool outsideAtmosphere = ship->GetAtmosphereSolar() == nullptr;
+    const unsigned radiation = newFlags & Universe::ZONE_PROP_DAMAGE;
     if (radiation != 0)
     {
         if (outsideAtmosphere)

@@ -40,13 +40,13 @@ struct CGameCamera : CSpaceCamera
 {
     ~CGameCamera() = default;
     void GetVelocity(Vector* out3) override;
-    bool SetProperty(char const* key, char const* value) override;
+    bool SetProperty(const char* key, const char* value) override;
     virtual void ScaleEnvironmentEffects();
-    virtual char const* GetName() const;
-    virtual void Attach(IObjRW const* object);
-    virtual void ApplyViewport(int const* viewRect4);
+    virtual const char* GetName() const;
+    virtual void Attach(const IObjRW* object);
+    virtual void ApplyViewport(const int* viewRect4);
     virtual bool IsFinished() const;
-    virtual bool Activate(int const* viewRect4);
+    virtual bool Activate(const int* viewRect4);
     virtual void Deactivate();
     virtual void Update(float deltaSeconds);
     virtual bool FilterCommand(SpaceCommand* command);
@@ -101,11 +101,11 @@ private:
 struct CHUDCamera : CGameCamera, CEventHandler
 {
     ~CHUDCamera() = default;
-    char const* GetName() const override;
-    void Attach(IObjRW const* object) override;
-    void ApplyViewport(int const* viewRect4) override;
+    const char* GetName() const override;
+    void Attach(const IObjRW* object) override;
+    void ApplyViewport(const int* viewRect4) override;
     bool IsFinished() const override;
-    bool Activate(int const* viewRect4) override;
+    bool Activate(const int* viewRect4) override;
     void Deactivate() override;
     void Update(float deltaSeconds) override;
     // Offers the command to the HUD elements unless a NeuroNet window is open.
@@ -150,7 +150,7 @@ Matrix RandomShakeRotation(float amplitude);
 
 // Keeps the forward column of m and builds the other two around up. When forward is nearly parallel
 // to up, the right column of m stays. out must not be m.
-void CameraOrientFromForwardAndUp(Matrix* out, Matrix const* m, const Vector* up);
+void CameraOrientFromForwardAndUp(Matrix* out, const Matrix* m, const Vector* up);
 
 // Null when the object is gone.
 IObjRW* GameCameraGetTarget(const CGameCamera* cam);

@@ -10,7 +10,7 @@ struct IBigImage2;
 struct IImage
 {
     virtual ~IImage();
-    virtual bool Load(char const* path) = 0;
+    virtual bool Load(const char* path) = 0;
     virtual void Draw() = 0;
 };
 
@@ -20,21 +20,21 @@ struct CUIImage : public IImage  // retail: Image
     ~CUIImage() override;
 
     // Files with another extension than "bmp" are read as TGA.
-    bool Load(char const* path) override;
+    bool Load(const char* path) override;
     // As high as the screen, in 4:3.
     void Draw() override;
 
     void Release();
     // Relative to the data path and TGAPath of the intro settings.
-    bool LoadBmp(char const* path);
+    bool LoadBmp(const char* path);
     // Relative to TGAPath. Only images with 32 bits per pixel.
-    bool LoadTGA(char const* path);
+    bool LoadTGA(const char* path);
 
 private:
     IBigImage2* m_BigImage;
 
-    CUIImage(CUIImage const&) = delete;
-    CUIImage& operator=(CUIImage const&) = delete;
+    CUIImage(const CUIImage&) = delete;
+    CUIImage& operator=(const CUIImage&) = delete;
 };
 
 // Null when there is no memory.

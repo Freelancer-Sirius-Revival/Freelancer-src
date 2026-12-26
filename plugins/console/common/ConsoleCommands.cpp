@@ -10,7 +10,7 @@
 
 namespace Console
 {
-    CommandInfo const COMMANDS[] = {
+    const CommandInfo COMMANDS[] = {
         // Game
         {L"autosave", L"as", SIDE_SERVER, L"game", L"autosave - write the autosave"},
         {L"autoload", L"al", SIDE_CLIENT, L"game", L"autoload - load the autosave"},
@@ -86,11 +86,11 @@ namespace Console
         {L"time", nullptr, SIDE_CLIENT, L"misc", L"time - show the local time and date"},
     };
 
-    unsigned int const COMMAND_COUNT = (unsigned int)(sizeof(COMMANDS) / sizeof(COMMANDS[0]));
+    const unsigned int COMMAND_COUNT = (unsigned int)(sizeof(COMMANDS) / sizeof(COMMANDS[0]));
 
-    wchar_t const* const GROUPS[] = {L"game", L"base", L"move", L"ship",
+    const wchar_t* const GROUPS[] = {L"game", L"base", L"move", L"ship",
                                      L"hud",  L"player", L"misc"};
-    unsigned int const GROUP_COUNT = (unsigned int)(sizeof(GROUPS) / sizeof(GROUPS[0]));
+    const unsigned int GROUP_COUNT = (unsigned int)(sizeof(GROUPS) / sizeof(GROUPS[0]));
 
     // Helpers local to this file.
     namespace
@@ -100,18 +100,18 @@ namespace Console
             return character == L' ' || character == L'\t';
         }
 
-        bool Equals(wchar_t const* name, wchar_t const* word, size_t length)
+        bool Equals(const wchar_t* name, const wchar_t* word, size_t length)
         {
             return name != nullptr && wcslen(name) == length && _wcsnicmp(name, word, length) == 0;
         }
 
-        bool StartsWith(wchar_t const* name, wchar_t const* word, size_t length)
+        bool StartsWith(const wchar_t* name, const wchar_t* word, size_t length)
         {
             return name != nullptr && wcslen(name) >= length && _wcsnicmp(name, word, length) == 0;
         }
     } // namespace
 
-    int FindCommand(wchar_t const* word, size_t length)
+    int FindCommand(const wchar_t* word, size_t length)
     {
         if (length == 0)
             return COMMAND_UNKNOWN;
@@ -138,8 +138,8 @@ namespace Console
         return found;
     }
 
-    bool SplitCommand(wchar_t const* line, wchar_t const*& word, size_t& length,
-                      wchar_t const*& args)
+    bool SplitCommand(const wchar_t* line, const wchar_t*& word, size_t& length,
+                      const wchar_t*& args)
     {
         while (IsBlank(*line))
             ++line;
@@ -153,7 +153,7 @@ namespace Console
         return length != 0;
     }
 
-    bool ParseNumber(wchar_t const* text, double& out)
+    bool ParseNumber(const wchar_t* text, double& out)
     {
         while (IsBlank(*text))
             ++text;
@@ -207,12 +207,12 @@ namespace Console
         return index;
     }
 
-    void AppendXmlEscaped(wchar_t* out, size_t capacity, wchar_t const* text)
+    void AppendXmlEscaped(wchar_t* out, size_t capacity, const wchar_t* text)
     {
         size_t length = wcslen(out);
         for (; *text != L'\0'; ++text)
         {
-            wchar_t const* replacement = nullptr;
+            const wchar_t* replacement = nullptr;
             switch (*text)
             {
             case L'&':
@@ -230,7 +230,7 @@ namespace Console
             default:
                 break;
             }
-            size_t const needed = replacement != nullptr ? wcslen(replacement) : 1;
+            const size_t needed = replacement != nullptr ? wcslen(replacement) : 1;
             if (length + needed + 1 > capacity)
                 break;
             if (replacement != nullptr)

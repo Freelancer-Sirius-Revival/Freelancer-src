@@ -22,7 +22,7 @@ namespace
 } // namespace
 
 // Retail: 0x06eb8a40
-Genresult DACOM_API CEcEtMaterial::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CEcEtMaterial::Bind(const MaterialSubmitContext* context)
 {
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);

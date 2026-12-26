@@ -80,19 +80,19 @@ namespace
     // Null while the window is closed.
     CNNStoryStar* s_StoryStarWindow = nullptr;
 
-    char const STORY_STAR_FRAME_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
-    char const STORY_STAR_CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
-    char const STORY_STAR_ICON_MESH[] = "interface\\NeuroNet\\icons\\NN_storystar.3db";
-    char const SELECT_SOUND[] = "ui_select_item";
-    char const BUTTON_TEXT_STYLE[] = "ButtonText";
+    const char STORY_STAR_FRAME_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
+    const char STORY_STAR_CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
+    const char STORY_STAR_ICON_MESH[] = "interface\\NeuroNet\\icons\\NN_storystar.3db";
+    const char SELECT_SOUND[] = "ui_select_item";
+    const char BUTTON_TEXT_STYLE[] = "ButtonText";
 
     // Kept for a repeat, but not shown (StoryStarPushPending).
-    unsigned const IDS_DEFERRED_OBJECTIVE = IDS_AWAITING_MISSION_OBJECTIVE;
-    unsigned const IDS_RANK_UP = IDS_ADVANCED_TO_LEVEL;
+    const unsigned IDS_DEFERRED_OBJECTIVE = IDS_AWAITING_MISSION_OBJECTIVE;
+    const unsigned IDS_RANK_UP = IDS_ADVANCED_TO_LEVEL;
     // Not kept for a repeat.
-    unsigned const IDS_NO_LAST_OBJECTIVE = IDS_GAME_SAVED;
+    const unsigned IDS_NO_LAST_OBJECTIVE = IDS_GAME_SAVED;
     // Highlighted in the log and without a prefix.
-    unsigned const IDS_LOG_HEADING = IDS_YOU_ARE_DEAD;
+    const unsigned IDS_LOG_HEADING = IDS_YOU_ARE_DEAD;
 
     // The first character of a log line; other entries are objectives.
     constexpr wchar_t LOG_LINE_MARKER = L'*';
@@ -127,9 +127,9 @@ namespace
     }
 
     // The local server keeps the log for the saved game.
-    void StoryStarSendMissionLog(int type, FmtStr const* text)
+    void StoryStarSendMissionLog(int type, const FmtStr* text)
     {
-        int const size = PackMissionLogData(type, text,
+        const int size = PackMissionLogData(type, text,
                                             reinterpret_cast<unsigned char*>(g_NNTextScratchB),
                                             g_NNTextScratchCapacity * (int)sizeof(wchar_t));
         g_Server->SetMissionLog(GetPlayerConnectionID(),
@@ -179,7 +179,7 @@ void StoryStarReset()
 
 namespace
 {
-    void RecordMissionResult(FmtStr const* text, int type)
+    void RecordMissionResult(const FmtStr* text, int type)
     {
         FmtStr heading;
         switch (type)
@@ -242,7 +242,7 @@ namespace
 } // namespace
 
 // Retail: 0x004b9c60
-void StoryStarOnMissionMessage(FmtStr const* text, int type)
+void StoryStarOnMissionMessage(const FmtStr* text, int type)
 {
     if (type == MISSION_MSG_PRUNE_HISTORY)
     {
@@ -276,7 +276,7 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
 }
 
 // Retail: 0x004b9f90
-void StoryStarPushPending(FmtStr const* text)
+void StoryStarPushPending(const FmtStr* text)
 {
     if (text->GetMadLibID() == IDS_DEFERRED_OBJECTIVE)
     {
@@ -289,13 +289,13 @@ void StoryStarPushPending(FmtStr const* text)
     if (IsLetterboxVisible())
         ClearPendingObjectives();
 
-    FmtStr const* previous = nullptr;
+    const FmtStr* previous = nullptr;
     if (s_StoryStar.Pending.size() != 0)
         previous = &s_StoryStar.Pending.back();
 
     s_StoryStar.Pending.push_back(*text);
     KnowledgeMapRevealFmtStr(text);
-    FmtStr const* const added = &s_StoryStar.Pending.back();
+    const FmtStr* const added = &s_StoryStar.Pending.back();
     StoryStarResolveIDs(added);
 
     // The same text twice in a row is shown once.
@@ -329,7 +329,7 @@ void StoryStarPruneHistory()
         std::list<FmtStr>::reverse_iterator back = s_StoryStar.History.rbegin();
         for (; back != s_StoryStar.History.rend(); ++back)
         {
-            FmtStr const* const entry = &*back;
+            const FmtStr* const entry = &*back;
             FormatFmtStrMadLib(entry, g_NNTextScratchB, g_NNTextScratchCapacity, true);
             StoryStarSendMissionLog(1, entry);
         }
@@ -347,7 +347,7 @@ void StoryStarPruneHistory()
 }
 
 // Retail: 0x004ba2a0
-void StoryStarAddHistory(FmtStr const* text)
+void StoryStarAddHistory(const FmtStr* text)
 {
     if (text == nullptr)
         return;
@@ -356,10 +356,10 @@ void StoryStarAddHistory(FmtStr const* text)
     if (s_StoryStar.History.size() != 0 && s_StoryStar.History.front().GetMadLibID() == IDS_DEFERRED_OBJECTIVE)
         s_StoryStar.History.erase(s_StoryStar.History.begin());
 
-    FmtStr const* newest = nullptr;
+    const FmtStr* newest = nullptr;
     if (s_StoryStar.History.size() != 0)
     {
-        for (FmtStr const& entry : s_StoryStar.History)
+        for (const FmtStr& entry : s_StoryStar.History)
         {
             FormatFmtStrMadLib(&entry, g_NNTextScratchA, g_NNTextScratchCapacity, true);
             if (g_NNTextScratchA[0] != LOG_LINE_MARKER)
@@ -371,7 +371,7 @@ void StoryStarAddHistory(FmtStr const* text)
     }
 
     s_StoryStar.History.push_front(*text);
-    FmtStr const* const added = &s_StoryStar.History.front();
+    const FmtStr* const added = &s_StoryStar.History.front();
     StoryStarResolveIDs(added);
 
     if (newest != nullptr)
@@ -406,16 +406,16 @@ void StoryStarLoadHistory(unsigned char* data, int size)
         return;
 
     int remaining = size - (int)sizeof(MissionLogDataHeader);
-    int count = reinterpret_cast<MissionLogDataHeader const*>(data)->Count;
+    int count = reinterpret_cast<const MissionLogDataHeader*>(data)->Count;
     unsigned char* cursor = data + sizeof(MissionLogDataHeader);
     if (count <= 0)
         return;
 
-    unsigned char const* walk = cursor;
+    const unsigned char* walk = cursor;
     unsigned int left = (unsigned int)remaining;
     for (int entry = 0; entry < count; ++entry)
     {
-        unsigned int const used = FmtStrFlatSize(walk, left);
+        const unsigned int used = FmtStrFlatSize(walk, left);
         if (used == 0)
             return;
         walk += used;
@@ -432,11 +432,11 @@ void StoryStarLoadHistory(unsigned char* data, int size)
 }
 
 // Retail: 0x004ba5a0
-void StoryStarResolveIDs(FmtStr const* text)
+void StoryStarResolveIDs(const FmtStr* text)
 {
     for (FmtStr::Val* node = text->GetHead(); node != nullptr; node = node->Next)
     {
-        unsigned const id = node->Value;
+        const unsigned id = node->Value;
         switch (node->TypeTag)
         {
         case FmtStr::TAG_FMT_STR:
@@ -444,26 +444,26 @@ void StoryStarResolveIDs(FmtStr const* text)
             break;
         case FmtStr::TAG_SYSTEM:
         {
-            Universe::ISystem const* const system = Universe::GetSystem(id);
+            const Universe::ISystem* const system = Universe::GetSystem(id);
             node->Value = system == nullptr ? 0 : (unsigned)system->GetStridName();
             break;
         }
         case FmtStr::TAG_BASE:
         {
-            Universe::IBase const* const base = Universe::GetBase(id);
+            const Universe::IBase* const base = Universe::GetBase(id);
             node->Value = base == nullptr ? 0 : (unsigned)base->StridName;
             break;
         }
         case FmtStr::TAG_GOOD:
         {
-            CGoodInfo const* const good = GoodList::FindByID(id);
+            const CGoodInfo* const good = GoodList::FindByID(id);
             node->Value = good == nullptr ? 0 : (unsigned)good->IDsName;
             break;
         }
         case FmtStr::TAG_NAV_MARKER:
             if (node->Marker != nullptr)
             {
-                unsigned const markerTextID = node->Marker->TextIDs;
+                const unsigned markerTextID = node->Marker->TextIDs;
                 operator delete(node->Marker);
                 node->Value = markerTextID;
                 node->TypeTag = TAG_RESOLVED_NAV_MARKER;
@@ -471,23 +471,23 @@ void StoryStarResolveIDs(FmtStr const* text)
             break;
         case FmtStr::TAG_REP_INSTANCE:
         {
-            int const groupID = (int)id;
+            const int groupID = (int)id;
             FmtStr name1;
             FmtStr name2;
-            wchar_t const* displayName;
-            VibeResult const found = Reputation::Vibe::GetName(groupID, name1, name2, displayName);
+            const wchar_t* displayName;
+            const VibeResult found = Reputation::Vibe::GetName(groupID, name1, name2, displayName);
             node->Value = found != VIBE_RESULT_OK ? name1.GetMadLibID() : 0;
             break;
         }
         case FmtStr::TAG_REP_GROUP:
         {
-            unsigned const name = Reputation::GetName(id);
+            const unsigned name = Reputation::GetName(id);
             node->Value = name == 0xffffffff ? 0 : name;
             break;
         }
         case FmtStr::TAG_ZONE_ID:
         {
-            Universe::IZone const* const zone = Universe::GetZone(id);
+            const Universe::IZone* const zone = Universe::GetZone(id);
             if (zone != nullptr)
                 node->Value = (unsigned)zone->GetName();
             break;
@@ -581,7 +581,7 @@ CMissionObjectiveWindow::~CMissionObjectiveWindow()
 // Retail: 0x004bb270
 bool CMissionObjectiveWindow::Create(CWin3D* newParent, void* data)
 {
-    Vector const position = {-0.516f, 0.256f, 0.0f};
+    const Vector position = {-0.516f, 0.256f, 0.0f};
     m_Text = CreateTextControl("MissionObjectiveText", "MissionObjective", &position, nullptr,
                                1.023f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                TEXT_ANCHOR_TOP_LEFT);
@@ -649,7 +649,7 @@ void CMissionObjectiveWindow::Update()
     }
 
     ColorRGBA8 colour = g_NNPaletteCyan;
-    unsigned char const baseAlpha = colour.a;
+    const unsigned char baseAlpha = colour.a;
     unsigned char newAlpha;
     if (m_FadingIn)
     {
@@ -694,7 +694,7 @@ void CMissionObjectiveWindow::ShowFrontObjective()
     if (s_StoryStar.Pending.size() == 0)
         return;
 
-    FmtStr const* const front = &s_StoryStar.Pending.front();
+    const FmtStr* const front = &s_StoryStar.Pending.front();
     if (front->GetMadLibID() != IDS_NO_LAST_OBJECTIVE)
     {
         s_StoryStar.LastObjective = *front;
@@ -703,11 +703,11 @@ void CMissionObjectiveWindow::ShowFrontObjective()
 
     FormatFmtStrMadLib(front, g_NNTextScratchA, g_NNTextScratchCapacity, false);
     CharUpperW(g_NNTextScratchA);
-    int const length = (int)wcslen(g_NNTextScratchA);
+    const int length = (int)wcslen(g_NNTextScratchA);
     wchar_t* out = g_NNTextScratchB;
     for (int index = 0; index < length; ++index)
     {
-        wchar_t const ch = g_NNTextScratchA[index];
+        const wchar_t ch = g_NNTextScratchA[index];
         if (ch != L'\n')
         {
             *out = ch;
@@ -766,8 +766,8 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
 
     if (!g_NNMainButton->GetForceMissionLog())
     {
-        Vector const closePosition = {0.405f, 0.239f, 0.0f};
-        Vector const closeExtents = {0.018f, 0.018f, 0.0f};
+        const Vector closePosition = {0.405f, 0.239f, 0.0f};
+        const Vector closeExtents = {0.018f, 0.018f, 0.0f};
         m_CloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, "StoryStarCloseButton",
                                             STORY_STAR_CLOSE_MESH, nullptr, SELECT_SOUND, nullptr,
                                             &closePosition, nullptr, &closeExtents, IDS_TIP_CLOSE,
@@ -780,8 +780,8 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
         m_PausedGame = true;
     }
 
-    bool const singlePlayer = SinglePlayer();
-    Vector const titlePosition = {-0.42f, 0.251f, 0.0f};
+    const bool singlePlayer = SinglePlayer();
+    const Vector titlePosition = {-0.42f, 0.251f, 0.0f};
     CreateTextControl("StoryStarTitle", "PageHeader", &titlePosition, nullptr, 0.851f, 0.03f,
                       singlePlayer ? IDS_NEURAL_NET_LOG_TRENT : IDS_NEURAL_NET_LOG,
                       FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -789,7 +789,7 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
     float historyHeight = 0.368f;
     if (g_NNMainButton->GetForceMissionLog() && !SinglePlayer())
         historyHeight = 0.309f;
-    Vector const historyOffset = {-0.39f, 0.2f, 0.0f};
+    const Vector historyOffset = {-0.39f, 0.2f, 0.0f};
     m_HistoryText = CreateRichTextWin("StoryStarHistoryText", 0.77f, historyHeight, &historyOffset,
                                       RICH_TEXT_AUTO_SCROLLBAR);
     m_MissionScrollY = 0;
@@ -799,68 +799,68 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
     if (g_NNMainButton->GetForceMissionLog())
     {
         g_NNKeepPanelOpen = true;
-        Vector const extents = {0.133f, 0.026f, 0.0f};
+        const Vector extents = {0.133f, 0.026f, 0.0f};
         if (SinglePlayer())
         {
-            Vector const autosavePosition = {-0.278f, -0.21f, 0.0f};
+            const Vector autosavePosition = {-0.278f, -0.21f, 0.0f};
             m_LoadAutosaveButton = CreateWireButtonControl(
                 WIRE_FLAGS_NONE, "LoadAutosaveButton", SELECT_SOUND, &autosavePosition, &extents,
                 IDS_TIP_LOAD_THE_AUTOSAVE_GAME, NO_COMMAND, WIRE_EDGE_DEFAULT);
-            Vector const savegamePosition = {0.274f, -0.21f, 0.0f};
+            const Vector savegamePosition = {0.274f, -0.21f, 0.0f};
             m_LoadSavegameButton = CreateWireButtonControl(
                 WIRE_FLAGS_NONE, "LoadSavegameButton", SELECT_SOUND, &savegamePosition, &extents,
                 IDS_TIP_LOAD_PREVIOUSLY_SAVED_GAME, NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
-        Vector const mainMenuPosition = {-0.001f, -0.21f, 0.0f};
+        const Vector mainMenuPosition = {-0.001f, -0.21f, 0.0f};
         m_MainMenuButton = CreateWireButtonControl(
             WIRE_FLAGS_NONE, "MainMenuButton", SELECT_SOUND, &mainMenuPosition, &extents,
             IDS_TIP_GO_MAIN_MENU, NO_COMMAND, WIRE_EDGE_DEFAULT);
         if (!SinglePlayer())
         {
-            Vector const respawnPosition = {-0.278f, -0.148f, 0.0f};
+            const Vector respawnPosition = {-0.278f, -0.148f, 0.0f};
             m_RespawnButton = CreateWireButtonControl(
                 WIRE_FLAGS_NONE, "RespawnButtonButton", SELECT_SOUND, &respawnPosition, &extents,
                 IDS_TIP_RESPAWN_AT_PREVIOUS_BASE, NO_COMMAND, WIRE_EDGE_DEFAULT);
-            Vector const newPlayerPosition = {-0.001f, -0.148f, 0.0f};
+            const Vector newPlayerPosition = {-0.001f, -0.148f, 0.0f};
             m_NewPlayerButton = CreateWireButtonControl(
                 WIRE_FLAGS_NONE, "NewPlayerButtonButton", SELECT_SOUND, &newPlayerPosition,
                 &extents, IDS_TIP_SELECT_A_NEW_PLAYER, NO_COMMAND, WIRE_EDGE_DEFAULT);
-            Vector const newServerPosition = {0.274f, -0.148f, 0.0f};
+            const Vector newServerPosition = {0.274f, -0.148f, 0.0f};
             m_NewServerButton = CreateWireButtonControl(
                 WIRE_FLAGS_NONE, "NewServerButtonButton", SELECT_SOUND, &newServerPosition,
                 &extents, IDS_TIP_SELECT_A_NEW_SERVER, NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
 
-        float const textWidth = 0.262f;
-        float const textHeight = 0.03f;
+        const float textWidth = 0.262f;
+        const float textHeight = 0.03f;
         if (SinglePlayer())
         {
-            Vector const autosaveTextPosition = {-0.409f, -0.19f, 0.0f};
+            const Vector autosaveTextPosition = {-0.409f, -0.19f, 0.0f};
             CreateTextControl(
                 "LoadAutosaveText", BUTTON_TEXT_STYLE, &autosaveTextPosition, nullptr, textWidth,
                 textHeight, IDS_LOAD_AUTOSAVE, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                 TEXT_ANCHOR_TOP_LEFT);
-            Vector const savegameTextPosition = {0.143f, -0.19f, 0.0f};
+            const Vector savegameTextPosition = {0.143f, -0.19f, 0.0f};
             CreateTextControl(
                 "LoadSavegameText", BUTTON_TEXT_STYLE, &savegameTextPosition, nullptr, textWidth,
                 textHeight, IDS_STORY_STAR_LOAD_GAME, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                 TEXT_ANCHOR_TOP_LEFT);
         }
-        Vector const mainMenuTextPosition = {-0.13f, -0.19f, 0.0f};
+        const Vector mainMenuTextPosition = {-0.13f, -0.19f, 0.0f};
         CreateTextControl("MainMenuText", BUTTON_TEXT_STYLE, &mainMenuTextPosition, nullptr,
                           textWidth, textHeight, IDS_MAIN_MENU, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                           TEXT_ANCHOR_TOP_LEFT);
         if (!SinglePlayer())
         {
-            Vector const respawnTextPosition = {-0.409f, -0.128f, 0.0f};
+            const Vector respawnTextPosition = {-0.409f, -0.128f, 0.0f};
             CreateTextControl("RespawnTextText", BUTTON_TEXT_STYLE, &respawnTextPosition, nullptr,
                               textWidth, textHeight, IDS_RESPAWN, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                               TEXT_ANCHOR_TOP_LEFT);
-            Vector const newPlayerTextPosition = {-0.13f, -0.128f, 0.0f};
+            const Vector newPlayerTextPosition = {-0.13f, -0.128f, 0.0f};
             CreateTextControl(
                 "NewPlayerTextText", BUTTON_TEXT_STYLE, &newPlayerTextPosition, nullptr, textWidth,
                 textHeight, IDS_NEW_PLAYER, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-            Vector const newServerTextPosition = {0.143f, -0.128f, 0.0f};
+            const Vector newServerTextPosition = {0.143f, -0.128f, 0.0f};
             CreateTextControl(
                 "NewServerTextText", BUTTON_TEXT_STYLE, &newServerTextPosition, nullptr, textWidth,
                 textHeight, IDS_NEW_SERVER, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -868,20 +868,20 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
     }
     else if (SinglePlayer())
     {
-        Vector const extents = {0.133f, 0.026f, 0.0f};
-        Vector const missionPosition = {-0.203f, -0.21f, 0.0f};
+        const Vector extents = {0.133f, 0.026f, 0.0f};
+        const Vector missionPosition = {-0.203f, -0.21f, 0.0f};
         m_MissionButton = CreateWireButtonControl(
             WIRE_FLAGS_NONE, "MissionButton", SELECT_SOUND, &missionPosition, &extents,
             IDS_TIP_VIEW_MISSION_INFORMATION, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        Vector const missionTextPosition = {-0.334f, -0.188f, 0.0f};
+        const Vector missionTextPosition = {-0.334f, -0.188f, 0.0f};
         m_MissionText = CreateTextControl("MissionText", BUTTON_TEXT_STYLE, &missionTextPosition,
                                           nullptr, 0.266f, 0.03f, IDS_STORY_STAR_MISSION,
                                           FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        Vector const logPosition = {0.201f, -0.21f, 0.0f};
+        const Vector logPosition = {0.201f, -0.21f, 0.0f};
         m_LogButton = CreateWireButtonControl(WIRE_FLAGS_NONE, "LogButton", SELECT_SOUND,
                                               &logPosition, &extents, IDS_TIP_VIEW_PERSONAL_LOG,
                                               NO_COMMAND, WIRE_EDGE_DEFAULT);
-        Vector const logTextPosition = {0.068f, -0.188f, 0.0f};
+        const Vector logTextPosition = {0.068f, -0.188f, 0.0f};
         m_LogText = CreateTextControl("LogText", BUTTON_TEXT_STYLE, &logTextPosition, nullptr,
                                       0.268f, 0.03f, IDS_LOG, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                       TEXT_ANCHOR_TOP_LEFT);
@@ -1015,18 +1015,18 @@ intptr_t CNNStoryStar::OnControlNotify(WinControlNotify event, CWinControl* send
 namespace
 {
     // Whether an objective is a waypoint of the current mission.
-    bool MatchesCurrentWaypoint(FmtStr const* entry)
+    bool MatchesCurrentWaypoint(const FmtStr* entry)
     {
-        int const waypointCount = BestPathGetWaypointCount();
+        const int waypointCount = BestPathGetWaypointCount();
         for (int index = 0; index < waypointCount; ++index)
         {
-            BestPathWaypoint const* const waypoint = BestPathGetWaypoint(index);
+            const BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
             if (waypoint == nullptr)
                 continue;
             // Each text gets one half of the buffer.
             FmtStr marker(waypoint->Marker);
             StoryStarResolveIDs(&marker);
-            int const half = g_NNTextScratchCapacity / 2;
+            const int half = g_NNTextScratchCapacity / 2;
             FormatFmtStrMadLib(&marker, g_NNTextScratchA, half, false);
             wchar_t* const second = g_NNTextScratchA + half;
             FormatFmtStrMadLib(entry, second, half, false);
@@ -1054,17 +1054,17 @@ void CNNStoryStar::RebuildHistoryText()
     {
         bool anyShown = false;
         bool currentFound = false;
-        for (FmtStr const& entry : s_StoryStar.History)
+        for (const FmtStr& entry : s_StoryStar.History)
         {
             FormatFmtStrMadLib(&entry, g_NNTextScratchB, g_NNTextScratchCapacity, true);
-            wchar_t const* text = g_NNTextScratchB;
+            const wchar_t* text = g_NNTextScratchB;
 
             if (m_MissionMode)
             {
                 // The newest objective that is a waypoint of the mission is highlighted.
                 if (g_NNTextScratchB[0] == LOG_LINE_MARKER)
                     continue;
-                bool const match = !currentFound && MatchesCurrentWaypoint(&entry);
+                const bool match = !currentFound && MatchesCurrentWaypoint(&entry);
                 if (match)
                 {
                     currentFound = true;
@@ -1140,7 +1140,7 @@ void CNNStoryStar::LoadAutosave()
             ++count;
         for (int index = 0; index < count; ++index)
         {
-            CharacterSet::CharacterInfo const* const info = g_LoginMgr.CharacterAt(index);
+            const CharacterSet::CharacterInfo* const info = g_LoginMgr.CharacterAt(index);
             if (info->IsAutoSave)
             {
                 charID = info->ID;
@@ -1195,13 +1195,13 @@ CMissionLogMoveToNNWindow::~CMissionLogMoveToNNWindow()
 // Retail: 0x004bcd30
 bool CMissionLogMoveToNNWindow::Create(CWin3D* newParent, void* data)
 {
-    Vector const start = {0.0f, ICON_CENTRE_Y, ICON_DEPTH};
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector start = {0.0f, ICON_CENTRE_Y, ICON_DEPTH};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
     m_Icon = CreateButtonControl(BUTTON_FLAGS_NONE, "DummyMissionLog", STORY_STAR_ICON_MESH,
                                  nullptr, nullptr, nullptr, &start, nullptr, &zero, NO_TOOL_TIP,
                                  NO_TOOL_TIP, NO_COMMAND);
 
-    Vector const end = {ICON_BUTTON_X, ICON_BUTTON_Y, ICON_DEPTH};
+    const Vector end = {ICON_BUTTON_X, ICON_BUTTON_Y, ICON_DEPTH};
     CButtonMover::Start(ICON_TO_BUTTON_SECONDS);
     AddButton(m_Icon, &start, &end);
 
@@ -1228,13 +1228,13 @@ CMissionLogMoveFromNNWindow::CMissionLogMoveFromNNWindow()
 // Retail: 0x004bceb0
 bool CMissionLogMoveFromNNWindow::Create(CWin3D* newParent, void* data)
 {
-    Vector const start = {ICON_BUTTON_X, ICON_BUTTON_Y, ICON_DEPTH};
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector start = {ICON_BUTTON_X, ICON_BUTTON_Y, ICON_DEPTH};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
     m_Icon = CreateButtonControl(BUTTON_FLAGS_NONE, "DummyMissionLog", STORY_STAR_ICON_MESH,
                                  nullptr, nullptr, nullptr, &start, nullptr, &zero, NO_TOOL_TIP,
                                  NO_TOOL_TIP, NO_COMMAND);
 
-    Vector const end = {0.0f, ICON_CENTRE_Y, ICON_DEPTH};
+    const Vector end = {0.0f, ICON_CENTRE_Y, ICON_DEPTH};
     CButtonMover::Start(ICON_FROM_BUTTON_SECONDS);
     AddButton(m_Icon, &start, &end);
 

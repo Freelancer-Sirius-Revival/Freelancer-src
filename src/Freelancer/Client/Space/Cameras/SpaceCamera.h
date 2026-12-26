@@ -24,12 +24,12 @@ enum ViewRectEdge
 // A camera with a perspective view.
 struct CSpaceCamera : ICamera
 {
-    Genresult DACOM_API QueryInterface(char const* iid, void** out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
     const Vector* DACOM_API GetPosition() const override;
     const Matrix* DACOM_API GetOrientation() const override;
-    int const* DACOM_API GetViewport() const override;
+    const int* DACOM_API GetViewport() const override;
     float DACOM_API GetHalfFovXDeg() const override;
     float DACOM_API GetFovYDeg() const override;
     float DACOM_API GetZNear() const override;
@@ -43,16 +43,16 @@ struct CSpaceCamera : ICamera
     const Transform* DACOM_API GetViewTransform() override;
     bool DACOM_API ProjectVec(Vector* out3, const Vector* worldPoint) override;
     void GetVelocity(Vector* out3) override;
-    bool SetProperty(char const* key, char const* value) override;
+    bool SetProperty(const char* key, const char* value) override;
 
     // Places the camera. The next use computes ViewXform again.
-    void SetView(Matrix const& rotation, Vector const& position)
+    void SetView(const Matrix& rotation, const Vector& position)
     {
         WorldXform.rotation = rotation;
         WorldXform.translation = position;
         ViewDirty = true;
     }
-    void SetView(Transform const& view) { SetView(view.rotation, view.translation); }
+    void SetView(const Transform& view) { SetView(view.rotation, view.translation); }
     void MarkViewDirty() { ViewDirty = true; }
     // Shifts the view sideways in proportion to the depth: x' = x - shear * z.
     void ShearView(float shear);
@@ -184,5 +184,5 @@ void NotifyCinematicView(bool active);
 extern const float SPACE_CAMERA_CUT_COSINE;
 
 // True for a cut: the view turned too far or there was no camera before.
-bool SpaceCameraIsHardCut(Matrix const& oldOrientation, Matrix const& newOrientation,
+bool SpaceCameraIsHardCut(const Matrix& oldOrientation, const Matrix& newOrientation,
                           bool hadNoPreviousCamera);

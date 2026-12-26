@@ -164,7 +164,7 @@ ButtonMontageTile* FindButtonMontageTile(std::string name)
     if (!g_ButtonMontageLoaded)
         LoadButtonMontage();
 
-    int const count = (int)g_ButtonMontageTiles.size();
+    const int count = (int)g_ButtonMontageTiles.size();
     for (int index = 0; index < count; ++index)
     {
         if (_stricmp(g_ButtonMontageTiles[index].Name.c_str(), name.c_str()) == 0)
@@ -181,8 +181,8 @@ void ClearButtonMontage()
 }
 
 // Retail: 0x00559900
-bool NNMontageDrawTileAt(ButtonMontageTile const* tile, Vector const* position,
-                         ColorRGBA8 const& colour, float size, MontageMirror mode, float angle)
+bool NNMontageDrawTileAt(const ButtonMontageTile* tile, const Vector* position,
+                         const ColorRGBA8& colour, float size, MontageMirror mode, float angle)
 {
     if (tile == nullptr)
         return false;
@@ -192,10 +192,10 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, Vector const* position,
     TextureFrame frame;
     DALib::g_TextureLib->GetTextureFrame(tile->Shape->Texture, 0, &frame);
 
-    float const lowU = tile->u + s_IconTextureInset;
-    float const lowV = tile->v + s_IconTextureInset;
-    float const highU = tile->u + tile->Step - s_IconTextureInset;
-    float const highV = tile->v + tile->Step - s_IconTextureInset;
+    const float lowU = tile->u + s_IconTextureInset;
+    const float lowV = tile->v + s_IconTextureInset;
+    const float highU = tile->u + tile->Step - s_IconTextureInset;
+    const float highV = tile->v + tile->Step - s_IconTextureInset;
     switch (mode)
     {
     case MONTAGE_MIRROR_NONE:
@@ -228,7 +228,7 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, Vector const* position,
 
     ScreenQuadSetMaterialKey(g_ButtonsMaterialKey);
     ScreenQuadBeginBatchFrame(&frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true);
-    unsigned long const argb = ((unsigned long)colour.a << 24) |
+    const unsigned long argb = ((unsigned long)colour.a << 24) |
                                ((unsigned long)colour.r << 16) |
                                ((unsigned long)colour.g << 8) |
                                (unsigned long)colour.b;

@@ -8,8 +8,8 @@
 #include <cstring>
 
 // Retail: 0x00453690
-CThornMarker::CThornMarker(Csys const& scriptFrame, GFScript* owner,
-                           ThornEntitySnap const* desc)
+CThornMarker::CThornMarker(const Csys& scriptFrame, GFScript* owner,
+                           const ThornEntitySnap* desc)
     : CThornComponent(scriptFrame, owner, desc)
 {
     m_World.Pos = {0.0f, 0.0f, 0.0f};
@@ -27,9 +27,9 @@ Genresult DACOM_API CThornMarker::SetTransform(const Transform* transform12)
 // Retail: 0x004538b0
 Genresult DACOM_API CThornMarker::GetTransform(Transform* outTransform12)
 {
-    Vector const localPos = GetFrame().TransToFrame(m_World.Pos);
+    const Vector localPos = GetFrame().TransToFrame(m_World.Pos);
     outTransform12->translation = localPos;
-    Matrix const localOrient = GetFrame().TransToFrame(m_World.Orient);
+    const Matrix localOrient = GetFrame().TransToFrame(m_World.Orient);
     outTransform12->rotation = localOrient;
     return GR_OK;
 }
@@ -51,7 +51,7 @@ Genresult DACOM_API CThornMarker::SetOrientation(const Matrix* orient9)
 // Retail: 0x00453830
 Genresult DACOM_API CThornMarker::GetPosition(Vector* outPosition)
 {
-    Vector const local = GetFrame().TransToFrame(m_World.Pos);
+    const Vector local = GetFrame().TransToFrame(m_World.Pos);
     *outPosition = local;
     return GR_OK;
 }
@@ -59,7 +59,7 @@ Genresult DACOM_API CThornMarker::GetPosition(Vector* outPosition)
 // Retail: 0x00453870
 Genresult DACOM_API CThornMarker::GetOrientation(Matrix* outOrient9)
 {
-    Matrix const local = GetFrame().TransToFrame(m_World.Orient);
+    const Matrix local = GetFrame().TransToFrame(m_World.Orient);
     *outOrient9 = local;
     return GR_OK;
 }
@@ -71,8 +71,8 @@ InstanceIndex CThornMarker::GetEngineInstance() const
 }
 
 // Retail: 0x00453910
-CThornMarkerReference::CThornMarkerReference(Csys const& scriptFrame, GFScript* owner,
-                                             ThornEntitySnap const* desc)
+CThornMarkerReference::CThornMarkerReference(const Csys& scriptFrame, GFScript* owner,
+                                             const ThornEntitySnap* desc)
     : CThornReference(scriptFrame, owner, desc)
 {
 }

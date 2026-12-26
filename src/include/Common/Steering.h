@@ -20,15 +20,15 @@ public:
     bool Activate(bool on);
     bool IsActive() const;
     double GetAxisSteeringTorque(unsigned axis, float factor) const;
-    Vector const& GetAxisThrottle() const;
-    void SetAxisThrottle(Vector const& throttle);
+    const Vector& GetAxisThrottle() const;
+    void SetAxisThrottle(const Vector& throttle);
     void SetOwner(CShip* ship);
 
 protected:
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
-    static float const AXIS_CHANGE_THRESHOLD;
+    static const float AXIS_CHANGE_THRESHOLD;
 
 private:
     CShip* m_OwnerShip;
@@ -49,14 +49,14 @@ public:
     bool IsActive() const;
     Vector GetNudgeVec() const;
     // Limits the vector to a length of 1.
-    void SetNudgeVec(Vector const& vec);
+    void SetNudgeVec(const Vector& vec);
     void SetOwner(CShip* ship);
 
 protected:
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
-    static float const NUDGE_CHANGE_THRESHOLD;
+    static const float NUDGE_CHANGE_THRESHOLD;
 
 private:
     CShip* m_OwnerShip;

@@ -55,9 +55,9 @@ namespace
 
     int ToggleBay(CShip* ship, DecompAnimationDirection direction)
     {
-        BayState const state = ship->GetBayState();
-        bool const open = state == BAY_OPEN || state == BAY_OPENING;
-        bool const opening = PlaysForward(direction, open);
+        const BayState state = ship->GetBayState();
+        const bool open = state == BAY_OPEN || state == BAY_OPENING;
+        const bool opening = PlaysForward(direction, open);
         if (opening == open)
             return opening ? SHIP_ANIMATION_FORWARD : SHIP_ANIMATION_BACKWARD;
         if (!opening)
@@ -116,7 +116,7 @@ void ClientShipAnimationsRelease()
     ReleasePlaybacks();
 }
 
-int ClientShipAnimation(char const* script, DecompAnimationDirection direction)
+int ClientShipAnimation(const char* script, DecompAnimationDirection direction)
 {
     CShip* const ship = GetPlayerShipObject();
     if (ship == nullptr)
@@ -132,15 +132,15 @@ int ClientShipAnimation(char const* script, DecompAnimationDirection direction)
     std::map<std::string, ScriptPlayback>::iterator it = s_Playbacks.find(script);
     if (it == s_Playbacks.end())
     {
-        unsigned long const id = DALib::g_Anim->PlayScript(AsOpaqueDword(ship->GetArchetype()->GetScriptIndex()),
+        const unsigned long id = DALib::g_Anim->PlayScript(AsOpaqueDword(ship->GetArchetype()->GetScriptIndex()),
                                                          ship->GetIndex(), script, nullptr, nullptr);
         if (id == PLAYBACK_FAILED)
             return SHIP_ANIMATION_NOT_PLAYED;
-        ScriptPlayback const playback = {id, false, false, 0.0f};
+        const ScriptPlayback playback = {id, false, false, 0.0f};
         it = s_Playbacks.insert(std::make_pair(std::string(script), playback)).first;
     }
     ScriptPlayback& playback = it->second;
-    bool const forward = PlaysForward(direction, playback.Forward);
+    const bool forward = PlaysForward(direction, playback.Forward);
     playback.Forward = forward;
     DALib::g_Anim->EvalPlayback(playback.ID, forward ? 0 : PLAY_FLAG_REVERSE, CHANNEL_TIME_RESUME, 1.0f,
                                 0.0f, 1.0f, 1.0f, nullptr);

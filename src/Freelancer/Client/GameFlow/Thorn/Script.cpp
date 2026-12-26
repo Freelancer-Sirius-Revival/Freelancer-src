@@ -120,14 +120,14 @@ bool GFScript::CollectSoundEvent(int eventID, GFScriptSoundEvent* out)
 {
     if (m_Engine == nullptr)
         return false;
-    ThornEventDesc const* const event = m_Engine->GetEventByID(eventID);
+    const ThornEventDesc* const event = m_Engine->GetEventByID(eventID);
     if (event->Type != THORN_TYPE_START_SOUND)
         return false;
     out->StartMs = event->StartMs;
     out->EndMs = event->StartMs + event->DurationMs;
     out->Loop = (event->Flags & THORN_FLAG_SOUND_LOOP) != 0;
-    int const entityIndex = event->PrimaryIndex;
-    ThornEntitySnap const* const snap = m_Engine->GetEntityDesc(entityIndex);
+    const int entityIndex = event->PrimaryIndex;
+    const ThornEntitySnap* const snap = m_Engine->GetEntityDesc(entityIndex);
     if (snap->Type != THORN_ENTITY_SOUND)
         return false;
     if ((snap->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0)
@@ -149,10 +149,10 @@ void GFScript::CollectSoundEvents()
 {
     if (m_Engine == nullptr)
         return;
-    int const count = (int)m_Engine->GetEventCount();
+    const int count = (int)m_Engine->GetEventCount();
     for (int index = 0; index < count; ++index)
     {
-        ThornEventDesc const* const event = m_Engine->GetEventByIndex(index);
+        const ThornEventDesc* const event = m_Engine->GetEventByIndex(index);
         GFScriptSoundEvent local;
         memset(&local, 0, sizeof(local));
         if (!CollectSoundEvent(event->UniqueID, &local))
@@ -195,14 +195,14 @@ void GFScript::StartScriptSounds()
 int GFScript::GetSoundTailMs() const
 {
     int tail = 0;
-    int const clock = m_Engine->GetClockMs();
-    for (GFScriptSoundEvent const& event : m_SoundEvents)
+    const int clock = m_Engine->GetClockMs();
+    for (const GFScriptSoundEvent& event : m_SoundEvents)
     {
         if (event.Sound == nullptr)
             continue;
         if (!event.Sound->IsHoldingScript())
             continue;
-        int const remaining = event.EndMs - clock;
+        const int remaining = event.EndMs - clock;
         if (remaining > tail)
             tail = remaining;
     }
@@ -236,7 +236,7 @@ void GFScript::StopScriptSounds()
 }
 
 // Retail: 0x0044f5c0
-void GFScript::RemoveSoundEvent(ISoundSource const* handle)
+void GFScript::RemoveSoundEvent(const ISoundSource* handle)
 {
     if (handle == nullptr)
         return;
@@ -283,8 +283,8 @@ ISoundSource* GFScript::PlayStreamedSoundEvent(int eventID, int offset)
 }
 
 // Retail: 0x0044f720
-void GFScript::Start(IScriptEngine* engine, char const* scriptFile, char const* name,
-                     GFScriptSettings const& settings)
+void GFScript::Start(IScriptEngine* engine, const char* scriptFile, const char* name,
+                     const GFScriptSettings& settings)
 {
     m_Engine = engine;
     m_Settings = settings;
@@ -317,15 +317,15 @@ bool GFScript::Update(int ms)
         if (!m_SkipToEnd)
         {
             m_Engine->TickPlayback(GetSoundTailMs() + ms);
-            int const clock = m_Engine->GetClockMs();
+            const int clock = m_Engine->GetClockMs();
             if (!m_Settings.Loop && (unsigned)clock >= (unsigned)m_Duration)
                 m_Finished = true;
             if (m_Settings.Fade && !m_FadeStarted)
             {
-                unsigned const remainingMs =
+                const unsigned remainingMs =
                     (unsigned)m_Duration - (unsigned)clock;
-                double const secondsExact = remainingMs * 0.001;
-                float const seconds = (float)secondsExact;
+                const double secondsExact = remainingMs * 0.001;
+                const float seconds = (float)secondsExact;
                 if (secondsExact <= GetFadeDuration())
                 {
                     if (seconds > 0.0f)
@@ -396,7 +396,7 @@ void GFScript::SkipToEnd()
 // Retail: 0x0044f9e0
 void GFScript::Advance(float scale)
 {
-    unsigned const remainingMs =
+    const unsigned remainingMs =
         (unsigned)m_Duration - (unsigned)m_Engine->GetClockMs();
     if (remainingMs == 0)
         return;
@@ -427,11 +427,11 @@ void GFScriptCharacterAnimations(IScriptEngine* script, bool acquire)
 {
     if (script == nullptr)
         return;
-    int const count = (int)script->GetEventCount();
+    const int count = (int)script->GetEventCount();
     for (int index = 0; index < count; ++index)
     {
-        ThornMotionEventDesc const* const desc =
-            static_cast<ThornMotionEventDesc const*>(script->GetEventByIndex(index));
+        const ThornMotionEventDesc* const desc =
+            static_cast<const ThornMotionEventDesc*>(script->GetEventByIndex(index));
         if (desc->Type != THORN_TYPE_START_MOTION)
             continue;
         if (acquire)
@@ -451,10 +451,10 @@ void GFScriptFindBackgroundAudio(IScriptEngine* script, bool* outAmbient,
         *outMusic = false;
     if (script == nullptr)
         return;
-    int const count = (int)script->GetEntityCount();
+    const int count = (int)script->GetEntityCount();
     for (int index = 0; index < count; ++index)
     {
-        ThornEntitySnap const* const entity = script->GetEntityDesc(index);
+        const ThornEntitySnap* const entity = script->GetEntityDesc(index);
         if (entity->Type != THORN_ENTITY_SOUND)
             continue;
         bool* out = nullptr;
@@ -481,7 +481,7 @@ GFMirrorDatabase::~GFMirrorDatabase()
 }
 
 // Retail: 0x00453a40
-void GFMirrorDatabase::Add(CCharacterObject* object, char const* objName)
+void GFMirrorDatabase::Add(CCharacterObject* object, const char* objName)
 {
     Entry entry;
     entry.Object = object;
@@ -498,9 +498,9 @@ CCharacterObject* GFMirrorDatabase::First() const
 }
 
 // Retail: 0x00453b60
-CCharacterObject* GFMirrorDatabase::Find(char const* objName) const
+CCharacterObject* GFMirrorDatabase::Find(const char* objName) const
 {
-    for (Entry const& entry : Entries)
+    for (const Entry& entry : Entries)
     {
         if (_stricmp(entry.Name.c_str(), objName) == 0)
             return entry.Object;
@@ -518,13 +518,13 @@ namespace
     // Whether ReadFile finds path outside the data folder. ReadFile uses a path with a leading
     // separator or a drive letter as it is, drops one leading ".\", and lets every leading ".."
     // remove a folder of the root; Windows resolves the other "." and ".." when it opens the file.
-    bool ScriptPathLeavesDataFolder(char const* path)
+    bool ScriptPathLeavesDataFolder(const char* path)
     {
         // A root, a drive, a UNC path or an NTFS stream.
         if (IsScriptPathSeparator(path[0]) || strchr(path, ':') != nullptr)
             return true;
 
-        char const* rest = path;
+        const char* rest = path;
         if (rest[0] == '.' && IsScriptPathSeparator(rest[1]))
             rest += 2;
         if (rest[0] == '.' && rest[1] == '.')
@@ -532,18 +532,18 @@ namespace
 
         // A ".." that climbs above the data folder.
         int depth = 0;
-        char const* component = path;
+        const char* component = path;
         for (;;)
         {
             // In a double-byte code page a trail byte can be 0x5c and is then no separator.
-            char const* end = component;
+            const char* end = component;
             while (*end != '\0' && !IsScriptPathSeparator(*end))
             {
                 if (IsDBCSLeadByte((BYTE)(*end)) && end[1] != '\0')
                     ++end;
                 ++end;
             }
-            size_t const length = (size_t)(end - component);
+            const size_t length = (size_t)(end - component);
             if (length == 2 && component[0] == '.' && component[1] == '.')
             {
                 --depth;
@@ -561,7 +561,7 @@ namespace
     }
 } // namespace
 
-IScriptEngine* GFLoadScriptEngine(char const* path)
+IScriptEngine* GFLoadScriptEngine(const char* path)
 {
     if (path != nullptr && path[0] != '\0')
     {

@@ -22,12 +22,12 @@
 namespace
 {
     // Added to the depth of the page.
-    float const MASTER_WIN_DEPTH_BIAS = -1e-08f;
+    const float MASTER_WIN_DEPTH_BIAS = -1e-08f;
 } // namespace
 
 bool g_UIPageLayoutFrames = false;
 
-void UIPageDrawLayoutFrame(Transform const* model, float x0, float y0, float x1, float y1)
+void UIPageDrawLayoutFrame(const Transform* model, float x0, float y0, float x1, float y1)
 {
     Win3DBindModelview(AsCamera(Win3DGetCamera()), model);
     Win3DDisable(WIN3D_TEXTURE2D);
@@ -43,21 +43,21 @@ void UIPageDrawLayoutFrame(Transform const* model, float x0, float y0, float x1,
     Win3DEnd();
 }
 
-void UIWidgetProjectExtent(Matrix const* mat, float z, float width, float height,
+void UIWidgetProjectExtent(const Matrix* mat, float z, float width, float height,
                            float* outWidth, float* outHeight)
 {
-    Matrix const& m = *mat;
+    const Matrix& m = *mat;
 
     Vector source;
 
     source = {width, 0.0f, z};
-    Vector const widthPoint = RotateVector(m, source);
+    const Vector widthPoint = RotateVector(m, source);
     source = {0.0f, 0.0f, z};
     Vector origin = RotateVector(m, source);
     *outWidth = fabsf(widthPoint.x - origin.x);
 
     source = {0.0f, height, z};
-    Vector const heightPoint = RotateVector(m, source);
+    const Vector heightPoint = RotateVector(m, source);
     source = {0.0f, 0.0f, z};
     origin = RotateVector(m, source);
     *outHeight = fabsf(heightPoint.y - origin.y);
@@ -86,7 +86,7 @@ namespace UIPage
     }
 
     // Retail: 0x00591900
-    char const* CPage::GetWidgetName(unsigned index) const
+    const char* CPage::GetWidgetName(unsigned index) const
     {
         if (index >= m_Widgets.size())
             return nullptr;
@@ -102,7 +102,7 @@ namespace UIPage
     }
 
     // Retail: 0x005919f0
-    CWin3D* CPage::FindWidget(char const* name)
+    CWin3D* CPage::FindWidget(const char* name)
     {
         std::map<std::string, CWin3D*>::iterator it = m_Widgets.find(std::string(name));
         if (it == m_Widgets.end())
@@ -113,7 +113,7 @@ namespace UIPage
     // Nested widgets are children of widget, but their positions are relative to the page.
     // Retail: 0x005916b0
     bool CPage::Instantiate(UIWidgetEntry** entries, CWin3D* parent,
-                           Transform const* mat)
+                           const Transform* mat)
     {
         bool result = true;
         if (entries == nullptr || *entries == nullptr)
@@ -121,7 +121,7 @@ namespace UIPage
 
         for (UIWidgetEntry** cursor = entries; *cursor != nullptr; ++cursor)
         {
-            UIWidgetEntry const* entry = *cursor;
+            const UIWidgetEntry* entry = *cursor;
 
             CWin3D* widget =
                 WinFactoryCreate(entry->InstanceName, entry->TypeName, parent, entry->Payload);
@@ -145,7 +145,7 @@ namespace UIPage
     }
 
     // Retail: 0x00594590
-    std::unique_ptr<CPage> CreatePage(UIPageData const* data, Transform const* mat, CWin3D* parent)
+    std::unique_ptr<CPage> CreatePage(const UIPageData* data, const Transform* mat, CWin3D* parent)
     {
         std::unique_ptr<CPage> newPage = std::make_unique<CPage>();
         if (!newPage->Instantiate(data->Entries, parent, mat))
@@ -189,7 +189,7 @@ namespace UIPage
                           (float)(int)g_RenderSurfaceWidth,
                           (float)(int)g_RenderSurfaceHeight);
 
-        float const height = topLeft.y - bottomRight.y;
+        const float height = topLeft.y - bottomRight.y;
 
         Transform frame;
         frame.rotation.e[0][0] = height;
@@ -228,7 +228,7 @@ namespace UIPage
     }
 
     // Retail: 0x00591c70
-    char const* CMasterWin::GetWidgetName(unsigned index) const
+    const char* CMasterWin::GetWidgetName(unsigned index) const
     {
         if (m_PageObject == nullptr)
             return nullptr;
@@ -244,7 +244,7 @@ namespace UIPage
     }
 
     // Retail: 0x00591cb0
-    CWin3D* CMasterWin::FindWidget(char const* name)
+    CWin3D* CMasterWin::FindWidget(const char* name)
     {
         if (m_PageObject == nullptr)
             return nullptr;

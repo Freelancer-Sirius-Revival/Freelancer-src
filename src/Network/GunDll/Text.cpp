@@ -98,7 +98,7 @@ HRESULT GunWideToUTF8(const wchar_t* text, char* buffer, int size, int* length)
     const int written = WideCharToMultiByte(CP_UTF8, 0, text, -1, buffer, size, nullptr, nullptr);
     if (written == 0)
     {
-        DWORD const error = GetLastError();
+        const DWORD error = GetLastError();
         if (error == ERROR_INSUFFICIENT_BUFFER)
             return GUN_E_BUFFERTOOSMALL;
         if (error == 0)

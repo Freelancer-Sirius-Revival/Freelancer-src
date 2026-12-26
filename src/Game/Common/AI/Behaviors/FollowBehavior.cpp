@@ -68,7 +68,7 @@ void CFollowBehavior::OnDisengage()
 int CFollowBehavior::OnEvaluateReadiness(float elapsedTime)
 {
     (void)elapsedTime;
-    IObjRW const* const lead = WatchedObject(m_LeadWatcher);
+    const IObjRW* const lead = WatchedObject(m_LeadWatcher);
     if (!m_DirectiveAccepted || lead == nullptr)
     {
         return BEHAVIOR_READINESS_NOT_READY;
@@ -96,13 +96,13 @@ EvaluateResult CFollowBehavior::Evaluate(unsigned int context)
 }
 
 // Retail: 0x062cd3d0
-bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
+bool CFollowBehavior::OnApplyDirective(const pub::AI::CBaseOp* directiveOp)
 {
     if (directiveOp != nullptr)
     {
-        pub::AI::CDirectiveFollowOp const* const op = static_cast<pub::AI::CDirectiveFollowOp const*>(directiveOp);
+        const pub::AI::CDirectiveFollowOp* const op = static_cast<const pub::AI::CDirectiveFollowOp*>(directiveOp);
 
-        IObjRW const* const candidate = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
+        const IObjRW* const candidate = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
         m_LeadWatcher.Set(candidate);
 
         if (WatchedObject(m_LeadWatcher) != nullptr)
@@ -139,7 +139,7 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 // Reports when the leader comes into range or leaves it.
 void CFollowBehavior::UpdateInterceptEngageState()
 {
-    bool const inRange = IsWithinInterceptRangeOfIface(
+    const bool inRange = IsWithinInterceptRangeOfIface(
         &m_SysMgr->SelfTarget, WatchedObject(m_LeadWatcher),
         m_FollowRangeBias + m_FollowDistance);
 
@@ -148,10 +148,10 @@ void CFollowBehavior::UpdateInterceptEngageState()
         if (m_LeaderInRange)
             return;
         m_LeaderInRange = true;
-        IObjRW const* const leader = WatchedObject(m_LeadWatcher);
-        unsigned const ownID = m_SysMgr->SelfTarget.Iface->GetID();
-        float const range = m_FollowRangeBias + m_FollowDistance;
-        unsigned const leaderID = leader->GetID();
+        const IObjRW* const leader = WatchedObject(m_LeadWatcher);
+        const unsigned ownID = m_SysMgr->SelfTarget.Iface->GetID();
+        const float range = m_FollowRangeBias + m_FollowDistance;
+        const unsigned leaderID = leader->GetID();
         (void)m_BehaviorMgr->NotifyFollowEvent(ownID, leaderID,
                                                 pub::AI::CContentCallback::FOLLOW_ENTER_RANGE, range);
         return;
@@ -160,9 +160,9 @@ void CFollowBehavior::UpdateInterceptEngageState()
     if (!m_LeaderInRange)
         return;
     m_LeaderInRange = false;
-    IObjRW const* const leader = WatchedObject(m_LeadWatcher);
-    unsigned const ownID = m_SysMgr->SelfTarget.Iface->GetID();
-    unsigned const leaderID = leader->GetID();
+    const IObjRW* const leader = WatchedObject(m_LeadWatcher);
+    const unsigned ownID = m_SysMgr->SelfTarget.Iface->GetID();
+    const unsigned leaderID = leader->GetID();
     (void)m_BehaviorMgr->NotifyFollowEvent(ownID, leaderID,
                                             pub::AI::CContentCallback::FOLLOW_LEAVE_RANGE,
                                             m_FollowDistance);
@@ -175,7 +175,7 @@ void CFollowBehavior::UpdateFollowerSteering()
         return;
 
     Matrix leaderBasis = Behavior_GetTransform(WatchedObject(m_LeadWatcher))->rotation;
-    float const followDistance = m_FollowDistance;
+    const float followDistance = m_FollowDistance;
 
     Vector leaderPos;
     GetIfacePositionOrZero(&leaderPos, WatchedObject(m_LeadWatcher));
@@ -184,14 +184,14 @@ void CFollowBehavior::UpdateFollowerSteering()
     TransformSetIdentity(followTransform);
 
     // A very small offset also counts, its square in double does not become 0.
-    double const offX = m_FollowOffset.x;
-    double const offY = m_FollowOffset.y;
-    double const offZ = m_FollowOffset.z;
-    bool const hasOffset = offX * offX > 0.0 || offY * offY > 0.0 || offZ * offZ > 0.0;
+    const double offX = m_FollowOffset.x;
+    const double offY = m_FollowOffset.y;
+    const double offZ = m_FollowOffset.z;
+    const bool hasOffset = offX * offX > 0.0 || offY * offY > 0.0 || offZ * offZ > 0.0;
 
     Vector targetPoint;
 
-    bool const generated =
+    const bool generated =
         !hasOffset &&
         WatchedObject(m_LeadWatcher)->GenerateFollowOffset(m_OwnerContext, followTransform);
 
@@ -202,7 +202,7 @@ void CFollowBehavior::UpdateFollowerSteering()
     }
     else
     {
-        Vector const rotated = RotateVector(leaderBasis, m_FollowOffset);
+        const Vector rotated = RotateVector(leaderBasis, m_FollowOffset);
         targetPoint = rotated + leaderPos;
     }
 
@@ -219,7 +219,7 @@ void CFollowBehavior::UpdateFollowerSteering()
     {
         m_MatchThrottle.SetWatchAndPosition(WatchedObject(m_LeadWatcher), targetPoint);
 
-        double const clearance = GetInterceptClearanceOfIface(
+        const double clearance = GetInterceptClearanceOfIface(
             &m_SysMgr->SelfTarget, WatchedObject(m_LeadWatcher));
         if (clearance >= (double)m_OffsetDistance + OFFSET_FACE_MARGIN)
         {
@@ -227,7 +227,7 @@ void CFollowBehavior::UpdateFollowerSteering()
         }
         else
         {
-            double const leaderSpeed = GetIfaceSpeed(WatchedObject(m_LeadWatcher));
+            const double leaderSpeed = GetIfaceSpeed(WatchedObject(m_LeadWatcher));
             float weight = (float)leaderSpeed;
             if (leaderSpeed < LEADER_STOPPED_SPEED)
             {
@@ -238,29 +238,29 @@ void CFollowBehavior::UpdateFollowerSteering()
                 m_MatchThrottle.SetKeepThrottleOnCommit(m_KeepThrottleOnCommit);
             }
 
-            Vector const forward{ leaderBasis.e[0][2], leaderBasis.e[1][2], leaderBasis.e[2][2] };
+            const Vector forward{ leaderBasis.e[0][2], leaderBasis.e[1][2], leaderBasis.e[2][2] };
 
-            Vector const& ownPos = m_SysMgr->SelfTarget.Position();
-            Vector const delta{ ownPos.x - targetPoint.x,
+            const Vector& ownPos = m_SysMgr->SelfTarget.Position();
+            const Vector delta{ ownPos.x - targetPoint.x,
                                 ownPos.y - targetPoint.y,
                                 ownPos.z - targetPoint.z };
             Vector projected;
-            Vector const* const projectedOut = VecCosineProject3(&projected, &delta, &forward);
+            const Vector* const projectedOut = VecCosineProject3(&projected, &delta, &forward);
 
-            double const PX = projectedOut->x;
-            double const PY = projectedOut->y;
-            double const PZ = projectedOut->z;
+            const double PX = projectedOut->x;
+            const double PY = projectedOut->y;
+            const double PZ = projectedOut->z;
             float projectedDistance = (float)std::sqrt((PX * PX + PY * PY) + PZ * PZ);
             if (projectedDistance < 0.0f)
                 projectedDistance = 0.0f;
 
             // The rounding of x and y before the sum reaches the physics.
-            double const lookAhead =
+            const double lookAhead =
                 ((double)weight * m_LeadClearanceScale + m_SysMgr->SelfTarget.Radius()) + projectedDistance;
-            float const productX = (float)(-(double)forward.x * lookAhead);
-            float const productY = (float)(-(double)forward.y * lookAhead);
-            double const productZ = -(double)forward.z * lookAhead;
-            Vector const aim{ productX + targetPoint.x,
+            const float productX = (float)(-(double)forward.x * lookAhead);
+            const float productY = (float)(-(double)forward.y * lookAhead);
+            const double productZ = -(double)forward.z * lookAhead;
+            const Vector aim{ productX + targetPoint.x,
                               productY + targetPoint.y,
                               (float)(productZ + targetPoint.z) };
             m_Face.SetPosition(aim);
@@ -279,7 +279,7 @@ void CFollowBehavior::UpdateFollowerSteering()
 Vector CFollowBehavior::GetRotatedOffset() const
 {
 
-    Transform const* const leaderXform = Behavior_GetTransform(WatchedObject(m_LeadWatcher));
+    const Transform* const leaderXform = Behavior_GetTransform(WatchedObject(m_LeadWatcher));
 
     return RotateVector(leaderXform->rotation, m_FollowOffset);
 }

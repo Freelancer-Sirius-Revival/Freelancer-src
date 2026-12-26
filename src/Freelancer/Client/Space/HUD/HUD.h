@@ -35,7 +35,7 @@ public:
     CHUDItem();
     virtual ~CHUDItem();
 
-    virtual void SetViewport(int const* viewRect4);
+    virtual void SetViewport(const int* viewRect4);
     virtual bool Init();
     virtual void Shutdown();
     virtual void SetTarget(IObjRW* target);
@@ -56,8 +56,8 @@ public:
     CHUDItem* Next;             // next element in the list
 
 private:
-    CHUDItem(CHUDItem const&) = delete;
-    CHUDItem& operator=(CHUDItem const&) = delete;
+    CHUDItem(const CHUDItem&) = delete;
+    CHUDItem& operator=(const CHUDItem&) = delete;
 };
 
 // Makes the element of one section of hud.ini. The constructor puts the factory into the list,
@@ -66,13 +66,13 @@ private:
 class CHUDItemFactory
 {
 public:
-    explicit CHUDItemFactory(char const* sectionName);
+    explicit CHUDItemFactory(const char* sectionName);
     ~CHUDItemFactory();
 
     virtual CHUDItem* Create(INIReader& reader);
 
     CHUDItemFactory* GetNext() const { return m_Next; }
-    FixedString<32> const& GetSectionName() const { return m_SectionName; }
+    const FixedString<32>& GetSectionName() const { return m_SectionName; }
 
 private:
     void AddToFactoryList();
@@ -82,8 +82,8 @@ private:
     FixedString<32> m_SectionName;
 
 private:
-    CHUDItemFactory(CHUDItemFactory const&) = delete;
-    CHUDItemFactory& operator=(CHUDItemFactory const&) = delete;
+    CHUDItemFactory(const CHUDItemFactory&) = delete;
+    CHUDItemFactory& operator=(const CHUDItemFactory&) = delete;
 };
 
 // Returns the CHUDItem of the new T. That is not the address of T when CHUDItem is not its first
@@ -92,7 +92,7 @@ template <class T>
 class CHudfactory : public CHUDItemFactory
 {
 public:
-    explicit CHudfactory(char const* sectionName) : CHUDItemFactory(sectionName) {}
+    explicit CHudfactory(const char* sectionName) : CHUDItemFactory(sectionName) {}
 
     CHUDItem* Create(INIReader& reader) override
     {
@@ -117,7 +117,7 @@ private:
 class CHUD_SteerFactory : public CHUDItemFactory
 {
 public:
-    explicit CHUD_SteerFactory(char const* sectionName) : CHUDItemFactory(sectionName) {}
+    explicit CHUD_SteerFactory(const char* sectionName) : CHUDItemFactory(sectionName) {}
     CHUDItem* Create(INIReader& reader) override;
 };
 
@@ -125,7 +125,7 @@ void HUDElementFactoryListInit();
 
 void HUDElementListInit();
 void HUDElementListSetTarget(IObjRW* target);
-void HUDElementListSetViewport(int const* viewRect4);
+void HUDElementListSetViewport(const int* viewRect4);
 // Draws the elements in the order of hud.ini.
 void HUDElementListRender(CSpaceCamera* camera, float deltaSeconds);
 // True when an element has used up the command.
@@ -135,7 +135,7 @@ bool HUDElementListHandleCommand(SpaceCommand* command);
 void HUDElementListShutdown();
 
 // The path of hud.ini, at most 259 characters.
-void SetHUDINIPath(char const* path);
+void SetHUDINIPath(const char* path);
 
 // Reads hud.ini: [HUD] with shapes, static_txm and static_blend, and one element for each other
 // section.
@@ -157,7 +157,7 @@ enum HUDStaticBlend : int
 TextureRef* GetHUDStaticTexture();
 HUDStaticBlend GetHUDStaticBlend();
 
-void HUDVec3ScaleByInverse(Vector* out, Vector const* in, float length);
+void HUDVec3ScaleByInverse(Vector* out, const Vector* in, float length);
 
 // Rotation about Y in a row-major matrix, radians.
 void HUDMatrixRotationY(Matrix* m, float angle);
