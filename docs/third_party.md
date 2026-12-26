@@ -110,7 +110,7 @@ unknown. The files are compiled in `src/Game/Common/Common.vcxproj`.
 
 Known changes: unused fields are initialised, invalid memory accesses are checked, a friction record is
 freed once, and the last bits of trigonometric results can [differ](deviations.md). The bug CO-041 is
-[kept](retail_bugs_kept.md).
+[fixed](retail_bugs_fixed.md#co-041).
 
 **Licence:** none. The folder has no licence file and the files have no third-party copyright notice.
 

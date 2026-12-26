@@ -186,7 +186,6 @@ class CTumbleAction : public CServerFuseAction  // retail: TumbleAction
 {
 public:
     CTumbleAction();
-    CTumbleAction(CTumbleAction const& other);
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;

@@ -198,6 +198,7 @@ public:
 
     // Null for none.
     IObjRW* CurrentTarget() const;
+    bool IsTargetLootOrAsteroid() const;
 
     // Takes random values within the variance.
     void RandomizeSlotTiming(GunGroupSlot* slot);

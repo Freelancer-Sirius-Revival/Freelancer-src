@@ -167,7 +167,7 @@ The `FIGHTER` and `TRANSPORT` tables have the weight 0.05 for `Loot` in the rows
 - The words of `loot_preference` in the `[JobBlock]` of the pilot name the kind of its contents: `LT_COMMODITIES`, `LT_POTIONS` (repair kits and shield batteries), `LT_EQUIPMENT`, `LT_ALL` or `LT_NONE`.
 - For a commodity, the `scan_for_cargo` lines of the ship's faction in `faction_prop.ini` name it. A faction without such lines accepts every commodity.
 
-The search ends at the first crate that fails a condition, so the ship can miss a wanted crate behind it in the list. `[Fixes] npc_loot_scan_skips_unwanted` (default `false`) skips such crates ([CO-001](../retail_bugs_fixed.md#co-001)).
+The search skips crates that fail a condition and crates of which not a single unit fits into the hold. In the original it ended at the first crate that failed a condition, and it could choose a crate that did not fit ([CO-001](../retail_bugs_fixed.md#co-001), [CO-102](../retail_bugs_fixed.md#co-102)). `[Fixes] npc_loot_scan_skips_unwanted = false` and `npc_loot_scan_skips_oversized = false` restore this.
 
 The capture shows a stock `li_n_li_elite_d1-3`. Its pilot `pilot_military_med` wants commodities, and the Liberty Navy scans for `commodity_alien_artifacts` and `commodity_cardamine`. The ship has a `GotoVec` order with `SetPriority = NORMAL`. A ship from the `[MsnShip]` of a mission script takes no loot until the action `Act_PilotParams = <ship>, normal_flee` gives it the job values of its pilot.
 

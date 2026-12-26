@@ -110,6 +110,7 @@ The infocard of an engine in a mod that sells engines, with `extra_equipment_sta
 | Distances at which particles and beams disappear | As in the game data. | 15 times as far. `[Effects] distance_scale = 1` |
 | Distances at which characters in bases and cutscenes change to simpler models | As in the game data. | 15 times as far. `[Graphics] character_detail_scale = 1` |
 | Debris near an exploding large ship or station | Stays in place, because the blasts of the game data do nothing ([CB-272](retail_bugs_fixed.md#cb-272)). | Is pushed away, with a tenth of the force in the game data. `[Effects] fuse_impulse_scale = 0` |
+| Debris of an exploding ship or station | Plain pieces that disappear when the player looks away. | The debris of the game data: most pieces trail fire, and they explode at the end ([CO-075](retail_bugs_fixed.md#co-075)). No key. |
 
 A small solar is drawn within the smaller of draw range and search range. The search range does not apply to ships, projectiles, loot and debris.
 
@@ -153,6 +154,9 @@ In multiplayer, only the values in the `decomp_extended.ini` of the server count
 | Explosion damage to the hull | Falls off with distance in three steps. | Full damage to every object that the blast reaches. `[Damage] explosion_hull_falloff = true` |
 | Ammunition of launchers with several barrels | One round per shot. | One round per projectile ([GA-132](retail_bugs_fixed.md#ga-132)). `[Fixes] ammo_per_barrel = false` |
 | Loot that NPCs collect | None in the stock game. | The loot that the game data names ([GA-245](retail_bugs_fixed.md#ga-245)): patrols, scouts, traders and scavengers take all loot, attackers nanobots and shield batteries, freighters commodities, escorts and transports none. A faction with a list of goods takes only these commodities, for example police and navy Cardamine and Alien Artifacts. Ships of story missions take no loot, and no NPC takes the loot that belongs to a mission. `[Fixes] npc_loot_preference = false` |
+| Crates that a collecting NPC passes over | Every crate behind the first one that it does not want. It can also wait beside a crate that does not fit into its hold. | Only those that it does not want or that do not fit ([CO-001](retail_bugs_fixed.md#co-001), [CO-102](retail_bugs_fixed.md#co-102)). `[Fixes] npc_loot_scan_skips_unwanted = false`, `npc_loot_scan_skips_oversized = false` |
+| Escorts in story mission 2 | Do not fight when they are more than 400 m from the player. | Fight up to 50 km from the player, the distance in the mission file ([CO-100](retail_bugs_fixed.md#co-100)). No key. |
+| Weapons of a wingman whose leader has selected a crate or an asteroid | Guns, missiles, torpedoes and mines. | Guns only ([XS-011](retail_bugs_fixed.md#xs-011)). No key. |
 | Distance at which a multiplayer client sees NPC ships, solars and loot | 2,500 m. | 6,500 m. `[Visibility] npc_view_distance = 2500` |
 | Distance to a player within which NPC ships do not expire, in multiplayer | 2,500 m. | 6,500 m. `[NpcLife] persist_distance_mp = 2500` |
 | Call sign that NPCs give the player | Faction of the player, formation Alpha and a number from the player's ID. | Freelancer Alpha 1-1. `[Comm] player_faction =` (empty), `player_number = -1` |
@@ -238,21 +242,19 @@ The original is silent while another window has focus. The decomp is too by defa
 
 ## Optional fixes
 
-These keys in `[Fixes]` correct bugs whose correction changes gameplay or artwork. `ammo_per_barrel`, as in HD Edition, and `npc_loot_preference` are on by default. The others are off. `npc_loot_scan_skips_unwanted`, `npc_loot_scan_skips_oversized`, `npc_attack_candidate_check`, `damage_reactions_without_scanner` and `turret_aim_wraparound` have not been tested in a running game.
+These keys in `[Fixes]` correct bugs whose correction changes gameplay or artwork. `npc_attack_candidate_check`, `damage_reactions_without_scanner` and `turret_aim_wraparound` have not been tested in a running game. The number links to the entry in the list of [fixed bugs](retail_bugs_fixed.md).
 
-| Key | Original | With the fix |
-|---|---|---|
-| `nebula_shell_untinted` | The boundary around a clear area of a nebula is invisible if the area has no tint. | The boundary is drawn without a tint. In the stock game this changes the clear areas of five nebulae in Ku02 and Ku04: inside them, whitish wisps cover the view. |
-| `nebula_cloud_dest_blend` | Nebula clouds whose texture has no alpha channel are blended in a way that depends on what was drawn before. | They are always blended the same way. The stock clouds have an alpha channel, so only mods change. |
-| `npc_loot_preference` | NPCs collect no loot in the stock game, because `loot_preference` counts only in upper case. | NPCs collect the loot that their pilot and their faction name. |
-| `npc_loot_scan_skips_unwanted` | An NPC that collects loot stops at the first crate that it does not want or cannot take. | It checks the other crates in range too, so the player loses more loot to NPCs. |
-| `npc_loot_scan_skips_oversized` | An NPC that collects loot can choose a crate that does not fit into its hold, and stays beside it. | It skips crates of which not a single unit fits. |
-| `follow_engage_range` | Value 5 of a mission's `Follow` directive has no effect. A ship more than 400 m from its leader does not fight or evade. | The value replaces the 400 m. In mission 2 the escorts fight up to 50 km away from the player. |
-| `damage_reactions_without_scanner` | An NPC ship without a scanner reacts to any damage and does not stop. | It reacts to damage by the percentages of its pilot. All stock NPC ships have a scanner, so only mods change. |
-| `npc_attack_candidate_check` | In multiplayer, when NPCs pass over a player who already has enough attackers, the next player is not checked for the same limit. | The next player is checked too, so the attacks are spread more evenly. |
-| `turret_aim_wraparound` | A turret that turns without a limit counts as aimed at a target behind it while it is still turning. | It counts as aimed only when it points at the target. NPC turrets fire less at a player who passes behind them. |
-| `ammo_per_barrel` | A launcher with several barrels uses one round per shot. | It uses one round per projectile. |
-| `debris_type_weights` | Most pieces of an exploding ship or station are plain debris, because weights below 1 in `debris_type` count as 0. | The pieces use the listed debris: they trail smoke, stay longer and explode. |
+| Key | Bug | Default | Original | With the fix |
+|---|---|---|---|---|
+| `nebula_shell_untinted` | [CB-177](retail_bugs_fixed.md#cb-177) | off | The boundary around a clear area of a nebula is invisible if the area has no tint. | The boundary is drawn without a tint. In the stock game this changes the clear areas of five nebulae in Ku02 and Ku04: inside them, whitish wisps cover the view. |
+| `nebula_cloud_dest_blend` | [CB-206](retail_bugs_fixed.md#cb-206) | off | Nebula clouds whose texture has no alpha channel are blended in a way that depends on what was drawn before. | They are always blended the same way. The stock clouds have an alpha channel, so only mods change. |
+| `npc_loot_preference` | [GA-245](retail_bugs_fixed.md#ga-245) | on | NPCs collect no loot in the stock game, because `loot_preference` counts only in upper case. | NPCs collect the loot that their pilot and their faction name. |
+| `npc_loot_scan_skips_unwanted` | [CO-001](retail_bugs_fixed.md#co-001) | on | An NPC that collects loot stops at the first crate that it does not want or cannot take. | It checks the other crates in range too, so the player loses more loot to NPCs. |
+| `npc_loot_scan_skips_oversized` | [CO-102](retail_bugs_fixed.md#co-102) | on | An NPC that collects loot can choose a crate that does not fit into its hold, and stays beside it. | It skips crates of which not a single unit fits. |
+| `damage_reactions_without_scanner` | [CO-101](retail_bugs_fixed.md#co-101) | off | An NPC ship without a scanner reacts to any damage and does not stop. | It reacts to damage by the percentages of its pilot. All stock NPC ships have a scanner, so only mods change. |
+| `npc_attack_candidate_check` | [CO-011](retail_bugs_fixed.md#co-011) | off | In multiplayer, when NPCs pass over a player who already has enough attackers, the next player is not checked for the same limit. | The next player is checked too, so the attacks are spread more evenly. |
+| `turret_aim_wraparound` | [CO-015](retail_bugs_fixed.md#co-015) | off | A turret that turns without a limit counts as aimed at a target behind it while it is still turning. | It counts as aimed only when it points at the target. NPC turrets fire less at a player who passes behind them. |
+| `ammo_per_barrel` | [GA-132](retail_bugs_fixed.md#ga-132) | on | A launcher with several barrels uses one round per shot. | It uses one round per projectile, as in HD Edition. |
 
 ## Windows compatibility
 

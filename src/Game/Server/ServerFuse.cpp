@@ -664,19 +664,6 @@ CTumbleAction::CTumbleAction()
     m_TurnThrottleHigh = {1.0f, 1.0f, 1.0f};
 }
 
-// The turn throttles are not copied, so every fuse in use has the values of the constructor and
-// turn_throttle has no effect.
-CTumbleAction::CTumbleAction(CTumbleAction const& other)
-    : CServerFuseAction(other)
-    , m_AngDragScale(other.m_AngDragScale)
-    , m_TurnThrottleLow{0.0f, 0.0f, 0.0f}
-    , m_TurnThrottleHigh{1.0f, 1.0f, 1.0f}
-    , m_ThrottleLow(other.m_ThrottleLow)
-    , m_ThrottleHigh(other.m_ThrottleHigh)
-    , m_EngineKill(other.m_EngineKill)
-{
-}
-
 // Retail: 0x06cfd010
 CFuseAction* CTumbleAction::Clone() const
 {

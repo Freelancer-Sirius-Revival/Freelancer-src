@@ -26,23 +26,6 @@ namespace
 
     const float G_Half = 0.5f;
 
-    // 1 when the sphere (P, RadiusP) touches the sphere (Q, RadiusQ);
-    // unordered returns 0.
-    // Retail: 0x06350630
-    int32_t IVP_SphereTouchesSphere(const IVP_U_Point* P, float RadiusP, const IVP_U_Point* Q, float RadiusQ)
-    {
-        const double Dx = (double)(P->k[0]) - Q->k[0];
-        const double Dy = (double)(P->k[1]) - Q->k[1];
-        const double Dz = (double)(P->k[2]) - Q->k[2];
-        const double R = (double)(RadiusP) + RadiusQ;
-        const double DistSq = (Dz * Dz + Dy * Dy) + Dx * Dx;
-        if (R * R >= DistSq)
-        {
-            return 1;
-        }
-        return 0;
-    }
-
     // Walks a compact ledge tree from Node and sets G_bLedgeTreeSphereHit
     // when the sphere (P, Radius) reaches a terminal node, or any node once Depth reaches
     // MaxDepth. The right son is followed in the loop, the left son by recursion; a miss (or
@@ -103,11 +86,10 @@ void IVP_Sphere_Object_Query::collect_objects(const FIVP_Sphere_Query_Record* Re
 }
 
 // Leaves when the cell (node_cell_bounds) misses the query box on any axis (or unordered). For
-// every element whose core's bounding sphere touches the query sphere, the query centre goes
-// into the object's cache-slot space and: a polygon walks its ledge tree to MaxLedgeTreeDepth;
-// a ball tests IVP_SphereTouchesSphere with Local (SLOT space) against core->MWorldFCore.vv
-// (WORLD space) -- mixed spaces, as in the original; other types add nothing. Then every child
-// recurses. No pointer is null-tested.
+// every element whose core's bounding sphere touches the query sphere: a ball is added, because
+// it fills its bounding sphere; a polygon walks its ledge tree to MaxLedgeTreeDepth with the query
+// centre in the object's cache-slot space; other types add nothing. Then every child recurses. No
+// pointer is null-tested.
 // Retail: 0x063507e0
 void IVP_Sphere_Object_Query::collect_objects_in_node(IVP_OV_Node* Node, const IVP_U_Point* HalfSize,
                                                        const IVP_U_Point* QueryCenter)
@@ -153,15 +135,17 @@ void IVP_Sphere_Object_Query::collect_objects_in_node(IVP_OV_Node* Node, const I
             continue;
         }
 
-        IVP_NarrowPhaseCacheSlot* const Slot = Object->ResolveNarrowPhaseCacheSlot();
-
-        IVP_U_Point Local;
-        Slot->transform_world_to_slot_space(&Center, &Local);
-
-        G_bLedgeTreeSphereHit = 0;
-        const int32_t Type = Object->object_type;
-        if (Type == IVP_POLYGON)
+        if (Object->object_type == IVP_BALL)
         {
+            Found.Add(Object);
+        }
+        else if (Object->object_type == IVP_POLYGON)
+        {
+            IVP_NarrowPhaseCacheSlot* const Slot = Object->ResolveNarrowPhaseCacheSlot();
+            IVP_U_Point Local;
+            Slot->transform_world_to_slot_space(&Center, &Local);
+
+            G_bLedgeTreeSphereHit = 0;
             const IVP_SurfaceManager_Polygon* const SurfaceManager =
                 static_cast<const IVP_SurfaceManager_Polygon*>(Object->surface_manager);
             IVP_LedgeTreeSphereWalk(SurfaceManager->compact_surface->get_compact_ledge_tree_root(),
@@ -170,18 +154,8 @@ void IVP_Sphere_Object_Query::collect_objects_in_node(IVP_OV_Node* Node, const I
             {
                 Found.Add(Object);
             }
+            Object->ReleaseNarrowPhaseCacheSlot(Slot);
         }
-        else if (Type == IVP_BALL)
-        {
-            // Local is in slot space, the core centre in world space; the
-            // original compares the two as they are.
-            if (IVP_SphereTouchesSphere(&Local, Radius, &Core->MWorldFCore.vv, Core->UpperLimitRadius) != 0)
-            {
-                Found.Add(Object);
-            }
-        }
-
-        Object->ReleaseNarrowPhaseCacheSlot(Slot);
     }
 
     for (int32_t i = 0; i < static_cast<int32_t>(Node->Children.n_elems); ++i)

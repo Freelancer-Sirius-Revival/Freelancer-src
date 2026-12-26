@@ -328,7 +328,7 @@ The server lights the named fuse. The client loads it together with this one and
 | | `damage_type` | `absolute` or other | other | See the note below. Case-sensitive. |
 | | `hitpoints` | int | 0 | Damage. |
 | `[tumble]` | `ang_drag_scale` | float | 1.0 | Factor on the angular drag. |
-| | `turn_throttle_x`, `_y`, `_z` | float, float | 0, 1 | No effect: a lit fuse is a copy of the loaded one and the copy does not take these values, so the turn input on each axis is random between 0 and 1. |
+| | `turn_throttle_x`, `_y`, `_z` | float, float | 0, 1 | Range from which the turn input on the axis is drawn. In the original it is always 0 to 1 ([GA-225](../retail_bugs_fixed.md#ga-225)). |
 | | `throttle` | float, float | 0, 0 | Range from which the throttle is drawn. |
 | | `engine_kill` | bool | false | Switches the engine off. |
 | `[make_invincible]` | `turn_on` | bool | true | Switches invincibility on or off. |

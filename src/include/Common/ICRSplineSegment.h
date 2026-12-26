@@ -28,7 +28,7 @@ struct COMMON_API ICRSplineSegment
     // Starts at P0 and not at P1, unlike GetSplineLength.
     void CalculateArclength();  // retail: calculate_arclength
 
-    // From P1 to P2.
+    // The length of the curve from P1 to P2.
     float GetSplineLength();  // retail: get_spline_length
 
     // Goes from startT in steps of stepT as long as the distance to point does not grow. Does not

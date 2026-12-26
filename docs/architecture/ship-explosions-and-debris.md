@@ -1,6 +1,6 @@
 ---
 title: Ship and solar destruction, explosions and debris
-summary: How the server decides that a ship, a collision group or a solar is destroyed, which fuses run before the end, what the explosion archetype does on server and client, which debris pieces it creates and how long they last, what loot drops, and the optional fix for the weights of the debris (CO-075).
+summary: How the server decides that a ship, a collision group or a solar is destroyed, which fuses run before the end, what the explosion archetype does on server and client, which debris pieces it creates and how long they last, what loot drops, and how the debris differs from the original (CB-272, CO-075).
 cover: media/ship-explosions-and-debris/cover.svg
 schematic: media/ship-explosions-and-debris/schematic.svg
 tags: [Ships, Effects, Modding]
@@ -40,7 +40,7 @@ This guide documents what happens when a ship, a collision group or a solar is d
 | Client explosion | [[CClientEquippedObj::Explode]], [[CAction_Explode]] | `[Explosion]` of `FX/explosions.ini` | [Client explosion](#/guide/ship-explosions-and-debris?section=client-explosion-in-caction-explode) |
 | Debris | [[CClientDebrisGameobj]], [[PickExplosionDebrisArch]] | `[Debris]` of `FX/explosions.ini` | [Debris pieces](#/guide/ship-explosions-and-debris?section=debris-pieces-and-their-lifetime) |
 
-One bug of the original in this code has an optional fix: `[Explosion] debris_type` weights are read as integers, so 45 of the 47 stock explosions with `debris_type` entries give their pieces the default debris record. `[Fixes] debris_type_weights` of [decomp_extended.ini](../ini/decomp_extended.md#fixes), off by default, reads them as written ([CO-075](#/guide/ship-explosions-and-debris?section=co-075-debris-type-weights-read-as-integers)).
+Two bugs of the original in this code are fixed. The `[impulse]` blasts of the fuses pushed no debris away ([CB-272](#/guide/ship-explosions-and-debris?section=cb-272-blasts-that-push-debris)). The weights of `debris_type` were read as integers, so 45 of the 47 stock explosions with `debris_type` entries gave their pieces the default debris record ([CO-075](#/guide/ship-explosions-and-debris?section=co-075-debris-type-weights-read-as-integers)).
 
 The `[Damage]` keys `explosion_hull_falloff` and `energy_damage_drains_power` of [decomp_extended.ini](../ini/decomp_extended.md#damage) change the blast damage. `explosion_hull_falloff` is off by default, which differs from the original ([deviations](../deviations.md#defaults-that-differ-from-the-original)).
 
@@ -191,6 +191,36 @@ Each side runs only its own actions and skips the other sections.
 | `[start_explosion]` | - | Starts an `[Explosion]` with `process = none` at a hardpoint ([[CStartExplosionAction::Trigger]]) |
 
 The clients see the results of server actions through `DAMAGEOBJECT` and `DESTROYOBJECT`.
+
+### CB-272: blasts that push debris
+
+An `[impulse]` action is a blast at a hardpoint that pushes the debris around it away. The stock game has them in the fuses of the Liberty cruiser, dreadnought and battleship, of the Osiris, of the dome of Freeport 7 and of a burning transport in mission 2. One of the four of the dreadnought:
+
+```ini
+[impulse]
+at_t = 0.050000
+hardpoint = HpFX02
+pos_offset = 0, 0, 0
+radius = 45
+force = 200000
+damage = 0
+```
+
+**Original behaviour.** A lit fuse is a copy of the loaded one. The copy of an `[impulse]` action did not take over the values of the file, so its radius and force were 0 and it pushed nothing. The hull plates that `[destroy_group]` separates stayed beside the hull.
+
+**In the decomp.** [[CClientImpulseAction::CopyArchProperties]] copies the values. [[CClientImpulseAction::PushNearbyDebris]] pushes each debris piece within `radius`. The push falls from full force at the hardpoint to 0 at the radius:
+
+:::excerpt CClientImpulseAction::PushAway
+caption: Direction and strength of the push for one debris piece
+:::
+
+The full force of the files throws light parts out of view at once. `[Effects] fuse_impulse_scale` of [decomp_extended.ini](../ini/decomp_extended.md#effects) therefore reduces it to a tenth by default. 1 is the full force, 0 turns the blasts off as in the original.
+
+:::media media/ship-explosions-and-debris/fuse_blast_plates.webp
+caption: Hull plates of an exploding Liberty dreadnought at half speed, in the original (left) and in the decomp (right).
+alt: A Liberty dreadnought breaking apart above a planet, as a loop. On the left no hull plate leaves the hull, on the right plates fly off below, above and to the left.
+symbols: [CClientImpulseAction::PushNearbyDebris]
+:::
 
 ## Explosion damage on the server
 
@@ -353,42 +383,34 @@ effect = explosion_li_elite, 0.000000
 | Effect at 0 s | `[Effect] explosion_li_elite`: particles `gf_explosion_li_ship02`, sound `med_explosion1`, light `elite_flash_to_red`. |
 | Mounted equipment | Each gun, the thruster and the other external items fly off with their own `debris_type`. |
 | Shatter after 0–0.15 s | Up to 20 model parts, the wings and spoiler included, fly off with `debris_impulse = 10000`. |
-| Debris records of the parts | The default record ([CO-075](#/guide/ship-explosions-and-debris?section=co-075-debris-type-weights-read-as-integers)): no trail, no explosion, removed after leaving the view. |
+| Debris records of the parts | One of the three listed records at random, each with the same weight. All three explode at the end. `debris_small_ship` (0.1 to 5 s) and `debris_small_ship_long` (4 to 7 s) trail fire, `debris_small_ship_short` (0.1 to 0.5 s) does not. |
 | Innards | None: no `innards_debris_num`. |
 
 :::media media/ship-explosions-and-debris/elite_explosion.mp4
-caption: A Liberty Navy Defender explodes 57 m from a fixed camera, with stock data. The model parts fly off without trails. 3 s after the explosion the camera turns away for 1 s. When it turns back, no piece is left.
-alt: A Defender beside a station breaks apart in a white and orange fireball, pieces fly outwards, the view turns away and back to empty space.
+caption: A Liberty Navy Defender explodes 57 m from a fixed camera, with stock data. Some of the model parts trail fire, and each explodes at the end of its lifetime. 3 s after the explosion the camera turns away for 1 s.
+alt: A Defender beside a station breaks apart in a white and orange fireball, pieces fly outwards with trails of fire and explode, the view turns away and back.
 symbols: [CAction_Explode::Shatter, CClientDebrisGameobj::Update]
 recipe: tools/harnesses/fl_probe/scenarios/scene_explosion_elite.ini
 :::
 
 ## CO-075: debris_type weights read as integers
 
-**Original behaviour.** [[Archetype::Explosion::Read]] reads the second value of `debris_type` with an integer reader, so a weight below 1 becomes 0. The decomp does the same while `[Fixes] debris_type_weights` is off, which is the default.
+**Original behaviour.** The original reads the second value of `debris_type` as an integer, so a weight below 1 becomes 0. 45 of the 47 explosions in stock `explosions.ini` with `debris_type` entries use weights such as `0.33`, among them every fighter, freighter, elite, pod and station explosion. Their pieces got the default record: no trail, no explosion at the end, and they disappeared as soon as the player looked away.
 
-:::excerpt Archetype::Explosion::Read
-from: if \(reader.IsValue\("debris_type"\)\)
-to: DebrisTypes.push_back\(debris\);
-caption: The weight is read as an integer, or as written with the fix.
-:::
-
-[[PickExplosionDebrisArch]] draws a number in [0, 1) and takes the first entry at which the running sum of weights exceeds it. With all weights 0 no entry qualifies and it returns the default record.
+**In the decomp.** [[Archetype::Explosion::Read]] reads the weight as written. [[PickExplosionDebrisArch]] draws a number in [0, 1) for each piece and takes the first entry at which the running sum of the weights exceeds it. If the sum of the weights is below 1, the rest of the draws gives the default record.
 
 :::excerpt PickExplosionDebrisArch
 caption: The draw over the debris_type weights
 :::
 
-**Effect.** 45 of the 47 explosions in stock `explosions.ini` with `debris_type` entries use fractional weights such as `0.33`, among them every fighter, freighter, elite, pod and station explosion. Their shatter pieces and innards debris get the default record instead of a listed one: no trail, no explosion at the end, and not the listed lifetime and drag. Only `explosion_small_debris` and `explosion_small_ship_breakoff` use weight 1. The `debris_type` keys of `[CollisionGroup]` and of equipment name one record without a weight and are not affected.
-
-**With the fix.** Each piece gets one of the listed records, by chance and by weight. The fix is off by default because it changes the debris of nearly every stock ship and station explosion ([CO-075](../retail_bugs_fixed.md#co-075)). Without it the draw takes the first entry with a weight of 1 or more, so a mod can give an explosion one debris record but not a mix. Because a second `[explosion]` section with the same nickname adds its keys to the first record, a second `explosion_li_elite` section with `debris_type = debris_small_ship_long, 1` gives every piece of that explosion `debris_small_ship_long`.
-
 :::media media/ship-explosions-and-debris/co075_pair.png
-caption: The same Defender explosion without (left) and with (right) [Fixes] debris_type_weights. Top, 0.5 s after the explosion: on the right some pieces trail fire. Bottom, 5 s after it, after the camera turned away for 1 s and back: the pieces on the left are gone, one is still there on the right.
-alt: Two rows of two views of the same explosion. Top right, fire trails behind fragments. Bottom left no fragment, bottom right a wing fragment beside the station.
+caption: The same explosion of a Defender in the original (left) and in the decomp (right). Two of the pieces on the right trail fire.
+alt: Two views of the same explosion. On the right, trails of fire behind two fragments at the left edge of the fireball.
 symbols: [Archetype::Explosion::Read, PickExplosionDebrisArch]
 recipe: tools/harnesses/fl_probe/scenarios/scene_explosion_elite.ini
 :::
+
+The `debris_type` keys of `[CollisionGroup]` and of equipment name one record without a weight.
 
 ## Changing an explosion
 
@@ -397,7 +419,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_explosion_elite.ini
 | Another explosion for one ship or solar | `SHIPS/shiparch.ini`, `SOLAR/solararch.ini` | `explosion_arch` |
 | Other particles, sound or light | `FX/effects_explosion.ini` | `[Effect]` named by `[Explosion] effect`: `vis_effect`, `snd_effect`, `lgt_effect` |
 | More or fewer pieces, stronger throw | `FX/explosions.ini` | `[Explosion] num_child_pieces`, `debris_impulse`, `process = shatter` |
-| Piece lifetime, trail, end explosion | `FX/explosions.ini` | `[Debris] lifetime`, `trail`, `death_method`, `explosion`, with integer weights in `[Explosion] debris_type` |
+| Piece lifetime, trail, end explosion | `FX/explosions.ini` | `[Debris] lifetime`, `trail`, `death_method`, `explosion`, with weights that add up to 1 in `[Explosion] debris_type` |
 | Damage to nearby objects | `FX/explosions.ini` | `[Explosion] radius`, `hull_damage`, `energy_damage`, `impulse` |
 | Effects before the end, separation of parts | `FX/fuse*.ini`, `SHIPS/shiparch.ini` | a death fuse with `[start_effect]`, `[destroy_group]` and `[destroy_root]`, lit by `fuse = <name>, 0, 1` |
 | Wing break-off | `SHIPS/shiparch.ini` | `[CollisionGroup] debris_type`, `separation_explosion`, `parent_impulse`, `child_impulse` |

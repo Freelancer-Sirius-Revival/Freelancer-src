@@ -1,0 +1,5 @@
+5 20 li_gun01_mark01 -32900 150 -26420
+5 20 commodity_gold -32900 150 -26400
+5 20 li_gun01_mark01 -32900 150 -26380
+28 25 fl_probe_big_crate -32900 150 -26420
+28 25 commodity_diamonds -32900 150 -26380

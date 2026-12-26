@@ -79,6 +79,12 @@ IObjRW* SystemManagerGunGroupManager::CurrentTarget() const
     return WatchedObject(m_TargetWatcher);
 }
 
+// Decomp-only.
+bool SystemManagerGunGroupManager::IsTargetLootOrAsteroid() const
+{
+    return (GetObjectTypeOrZero(CurrentTarget()) & (OBJ_LOOT | OBJ_ASTEROID)) != 0;
+}
+
 // Each turret has its own target. After damage the pauses of a burst do not count.
 // Retail: 0x062ea050
 bool SystemManagerGunGroupManager::FireAutoTurrets()
@@ -373,7 +379,7 @@ void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjR
 }
 
 // All guns aim at the same point of the target, which stays the same for
-// gun_target_point_switch_time seconds.
+// gun_target_point_switch_time seconds. They fire at loot and asteroids without spread and pauses.
 // Retail: 0x062eac70
 void SystemManagerGunGroupManager::FireGuns()
 {
@@ -389,6 +395,8 @@ void SystemManagerGunGroupManager::FireGuns()
 
     int count = 0;
     bool const forceAll = sys->DamageReactions.IsActive(DAMAGE_FIRE_GUNS);
+    bool const lootOrAsteroid = IsTargetLootOrAsteroid();
+    float const spreadAngle = lootOrAsteroid ? 0.0f : m_GunFireAccuracyConeAngle;
 
     IObjRW const* const target = CurrentTarget();
     Transform targetXform = target->GetTransform();
@@ -396,7 +404,7 @@ void SystemManagerGunGroupManager::FireGuns()
     if (m_AimRefreshTimer <= 0.0f)
     {
         Vector leadPos;
-        ComputeLeadFirePosition(&leadPos, target, 0, m_GunFireAccuracyConeAngle, SUBOBJ_ID_NONE);
+        ComputeLeadFirePosition(&leadPos, target, 0, spreadAngle, SUBOBJ_ID_NONE);
         m_AimOffset = InverseTransformPoint(targetXform, leadPos);
         m_AimRefreshTimer = sys->PersonalityData.GunParams.GunTargetPointSwitchTime;
     }
@@ -407,7 +415,7 @@ void SystemManagerGunGroupManager::FireGuns()
         GunGroupSlot const& slot = m_Guns[index];
 
         bool const ready = (slot.Phase >= 0.0f || !s_GunBurstPauses) && slot.FireTick != 0;
-        if (!ready && !forceAll)
+        if (!ready && !lootOrAsteroid && !forceAll)
             continue;
 
         if (slot.MunitionKind != GunGroupSlot::KIND_PLAIN || slot.AutoTurret != 0)
@@ -453,6 +461,7 @@ void SystemManagerGunGroupManager::FireGuns()
     m_Owner->OwnerObject()->FireWeapons(fireIDs, (unsigned)count, &firePos, NO_SOURCE_CLIENT);
 }
 
+// Not at loot and asteroids.
 // Retail: 0x062eb070
 void SystemManagerGunGroupManager::FireMissiles()
 {
@@ -460,6 +469,8 @@ void SystemManagerGunGroupManager::FireMissiles()
         return;
     SystemManager* const sys = m_Owner;
     if (!IsWatcherLive(sys->Watcher))
+        return;
+    if (IsTargetLootOrAsteroid())
         return;
 
     unsigned const weaponFlags = (unsigned)sys->Targeting.GetAttackWeaponFlags();
@@ -538,6 +549,7 @@ void SystemManagerGunGroupManager::FireMissiles()
 }
 
 // After damage the ship drops mines even without an enemy behind it, but only if it is fast enough.
+// It drops none while its target is loot or an asteroid.
 // Retail: 0x062eb390
 void SystemManagerGunGroupManager::DropMines()
 {
@@ -545,6 +557,8 @@ void SystemManagerGunGroupManager::DropMines()
         return;
     SystemManager* const sys = m_Owner;
     if (!IsWatcherLive(sys->Watcher))
+        return;
+    if (IsTargetLootOrAsteroid())
         return;
 
     bool const aggressive = sys->DamageReactions.IsActive(DAMAGE_DROP_MINES);

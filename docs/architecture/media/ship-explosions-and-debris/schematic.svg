@@ -62,5 +62,5 @@
   </g>
   <!-- Footer telemetry bar -->
   <line x1="34" y1="306" x2="606" y2="306" stroke="#1a2d47" stroke-width="1"/>
-  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">explosion_li_elite: lifetime 0–0.15 s · shatter · 20 pieces · debris_impulse 10000 · CO-075</text>
+  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">explosion_li_elite: lifetime 0–0.15 s · shatter · 20 pieces · debris_impulse 10000</text>
 </svg>

@@ -90,19 +90,19 @@ namespace
     }
 
     // [Fixes] npc_loot_scan_skips_unwanted.
-    bool s_FixNpcLootScanSkipsUnwanted = false;
+    bool s_FixNpcLootScanSkipsUnwanted = true;
     // [Fixes] npc_loot_scan_skips_oversized.
-    bool s_FixNpcLootScanSkipsOversized = false;
+    bool s_FixNpcLootScanSkipsOversized = true;
 
     const DecompExtended::Key LOOT_KEYS[] = {
         DecompExtended::Bool("Fixes", "npc_loot_scan_skips_unwanted",
-                             &s_FixNpcLootScanSkipsUnwanted, false, DecompExtended::SIDE_SERVER,
+                             &s_FixNpcLootScanSkipsUnwanted, true, DecompExtended::SIDE_SERVER,
                              "An NPC looking for loot skips crates it does not want or cannot "
                              "take, so it collects all wanted crates in range and the player "
                              "loses more loot. Off, as in the original, it stops at the first "
                              "such crate."),
         DecompExtended::Bool("Fixes", "npc_loot_scan_skips_oversized",
-                             &s_FixNpcLootScanSkipsOversized, false, DecompExtended::SIDE_SERVER,
+                             &s_FixNpcLootScanSkipsOversized, true, DecompExtended::SIDE_SERVER,
                              "An NPC looking for loot skips crates of which not a single unit "
                              "fits into its free hold. Off, as in the original, it can choose "
                              "such a crate, cannot pull it in and stays beside it."),
@@ -293,7 +293,6 @@ bool CLootBehavior::AcquireLootTarget()
         if (s_FixNpcLootScanSkipsOversized && !FitsIntoHold(loot, sys))
             continue;
 
-        // Freelancer 1.1 ends the search at the first loot that the pilot does not want.
         if (!IsWantedLoot(candidate, loot, job))
         {
             if (!skipUnwanted)

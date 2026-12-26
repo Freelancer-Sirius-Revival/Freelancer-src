@@ -39,6 +39,8 @@ namespace
     // A slower ship has the time TRADE_LANE_IDLE_ETA.
     constexpr float TRADE_LANE_MIN_ETA_SPEED = 1.0f;
     constexpr float TRADE_LANE_NO_APPROACH_DIST = 1.0e7f;
+    // Per second.
+    constexpr float TRADE_LANE_GLOW_RATE = 2.0f;
     // A ring without ships is kept until its glow is below this.
     constexpr float TRADE_LANE_GLOW_ALIVE = 0.001f;
 
@@ -119,7 +121,7 @@ namespace
     }
 } // namespace
 
-// A rate of 0 or less stops the glow from changing. FindOrCreate passes 0 (CB-205).
+// A rate of 0 or less stops the glow from changing.
 // Retail: 0x004fcbf0
 void TradeLaneRingRuntime::SetGlowRange(float rate, float a, float b)
 {
@@ -673,7 +675,7 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj const* r
     TradeLaneRingMakeTranslationXform(&unused, &hpWorld);
 
     ring->GlowScale = 0.0f;
-    ring->SetGlowRange(0.0f, companion->ActivationEnd, companion->ActivationStart);
+    ring->SetGlowRange(TRADE_LANE_GLOW_RATE, companion->ActivationEnd, companion->ActivationStart);
 
     s_LiveRings.push_front(ring);
     return ring;

@@ -84,8 +84,6 @@ void ICRSplineSegment::CalculateArclength()
     }
 }
 
-// Not the real length: the integer division gives 0 for all parts but the last, so this is the
-// distance from P1 to P2.
 // Retail: 0x06332d30
 float ICRSplineSegment::GetSplineLength()
 {
@@ -93,7 +91,7 @@ float ICRSplineSegment::GetSplineLength()
     float total = 0.0f;
     for (unsigned i = 1; i <= SampleCount; ++i)
     {
-        Vector const v = CalculateSplineVector((float)(i / SampleCount));
+        Vector const v = CalculateSplineVector((float)i / SampleCount);
         double const dx = (double)v.x - prevX;
         double const dy = (double)v.y - prevY;
         double const dz = (double)v.z - prevZ;

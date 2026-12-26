@@ -238,8 +238,8 @@ MinSpecLOD = 1
 | `secs_before_enter` | float | 1.0 | The ring plays the enter effect on a ship when the ship's time to the ring, distance divided by speed, falls below this many seconds. For the player's ship this applies only once it rides the lane ([TradeLaneRingRuntime.cpp](../../src/Freelancer/Client/Space/Effects/TradeLaneRingRuntime.cpp)). |
 | `secs_before_exit` | float | 1.0 | The last ring of the lane plays the exit effects on a riding ship when its time to the ring falls below this many seconds. |
 | `secs_before_splash` | float | 1.0 | A ring that has a next ring plays the splash effect on a riding ship when its time to the ring falls below this many seconds. |
-| `activation_start` | float | 600 | Outer ship distance of the ring glow, sorted with `activation_end`. No effect: `TradeLaneRingRuntime::FindOrCreate` passes fade rate 0 to `SetGlowRange`, so `UpdateGlow` never moves the glow from 0. The original does the same. |
-| `activation_end` | float | 300 | Inner ship distance of the ring glow. No effect, see `activation_start`. |
+| `activation_start` | float | 600 | Distance in metres between ship and ring at which the glow of the ring begins. The effect `tl_ring_active` gets the glow as its outer time, from 0 to 1. The stock effect does not use it. No effect in the original ([CB-205](../retail_bugs_fixed.md#cb-205)). |
+| `activation_end` | float | 300 | Distance at which the glow is full. The larger of the two values is always the outer one. |
 | `spin_max` | float | 50 | Spin speed of the ring joints in degrees per second, the start value and the upper limit ([CliTradeLaneEquipFX.cpp](../../src/Freelancer/Client/Space/Effects/CliTradeLaneEquipFX.cpp)). |
 | `spin_accel` | float | 25 | Change of the ring spin speed in degrees per second squared. `CCliTradeLaneEquipFX::Update` lowers the speed towards 0 while the lane is disrupted and raises it back to `spin_max` otherwise. |
 
