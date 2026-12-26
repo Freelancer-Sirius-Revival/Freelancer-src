@@ -1661,7 +1661,7 @@ int CNNDealer::GetMaxBuyCount(TradeGoodID goodID, BuyLimitReason* outReason)
     {
         if (*outReason != BUY_REASON_NONE)
             return count;
-        int room = g_GameConsts.MaxPlayerAmmo;
+        int room = Archetype::GetAmmoLimit(archID);
         const EquipDesc* const carried = Inventory->GetShip().Loadout.FindMatchingCargo(archID, 0, 1.0f);
         if (carried != nullptr)
             room -= carried->Count;

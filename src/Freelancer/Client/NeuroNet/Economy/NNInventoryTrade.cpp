@@ -288,7 +288,7 @@ namespace
                 take = ammoCount;
         }
 
-        int room = g_GameConsts.MaxPlayerAmmo;
+        int room = Archetype::GetAmmoLimit(good.FreeAmmoArchID);
         const EquipDesc* const carried = loadout.FindMatchingCargo(good.FreeAmmoArchID, 0, 1.0f);
         if (carried != nullptr)
             room -= carried->Count;
@@ -450,7 +450,7 @@ int CNNInventory::GetMarketPackagePrice(TradeGoodID goodID)
             count = fit;
     }
 
-    int room = g_GameConsts.MaxPlayerAmmo;
+    int room = Archetype::GetAmmoLimit(good->FreeAmmoArchID);
     const EquipDesc* const carried =
         owner->m_Ship.Loadout.FindMatchingCargo(good->FreeAmmoArchID, 0, 1.0f);
     if (carried != nullptr)

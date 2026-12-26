@@ -7,6 +7,7 @@
 #include "Common/Explosion.h"
 #include "ArchetypeInternal.h"
 
+#include "Common/Constants.h"
 #include "Common/Object.h"
 #include "Common/Fuse.h"
 #include "Common/INIReader.h"
@@ -746,6 +747,27 @@ namespace Archetype
     CEquipmentArchetype* __cdecl GetEquipmentByName(const IDString& name)
     {
         return g_EquipmentDB.Get(name);
+    }
+
+    int __cdecl GetAmmoLimit(GameArchetypeID nicknameID)
+    {
+        // Find, because Get logs an ID that is no equipment.
+        const CEquipmentArchetype* const equip = g_EquipmentDB.Find(nicknameID);
+        if (equip == nullptr)
+            return g_GameConsts.MaxPlayerAmmo;
+
+        switch (equip->GetClassType())
+        {
+        case A_CLASS_MUNITION:
+        case A_CLASS_MINE:
+        case A_CLASS_COUNTER_MEASURE:
+        {
+            const int limit = static_cast<const CProjectileArchetype*>(equip)->AmmoLimit;
+            return limit != AMMO_LIMIT_DEFAULT ? limit : g_GameConsts.MaxPlayerAmmo;
+        }
+        default:
+            return g_GameConsts.MaxPlayerAmmo;
+        }
     }
 
     CRootArchetype* __cdecl GetSimple(GameArchetypeID nicknameID)

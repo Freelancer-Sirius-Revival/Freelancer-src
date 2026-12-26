@@ -428,10 +428,10 @@ int CShip::GetAmmoCapacityRemaining(const Archetype::CEquipmentArchetype* arch) 
 // Retail: 0x062b3220
 int CShip::GetAmmoCapacityRemaining(GameArchetypeID equipArchID) const
 {
-    const int limit = g_GameConsts.MaxPlayerAmmo;
     if (equipArchID == NO_ARCHETYPE_ID)
         return -1;
 
+    const int limit = Archetype::GetAmmoLimit(equipArchID);
     EquipTraverser walk(EQUIP_TYPE_CARGO);
     while (const CEquip* equip = GetEquipManager().Traverse(walk))
     {

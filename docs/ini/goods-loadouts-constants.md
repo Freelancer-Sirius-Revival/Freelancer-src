@@ -42,7 +42,7 @@ Source: [Constants.cpp](../../src/Game/Common/Core/Constants.cpp).
 | `PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE` | float | 1.0 | Resistance of mounted equipment of players: damage is divided by this value. `2.0`: half the damage. |
 | `SND_CARGO_JETTISONED` | id | `cargo_jettison` | Sound of jettisoned cargo when it leaves a ship. Empty: no sound. |
 | `FIRE_FAILED_SOUND` | id | `fire_dry` | Sound when the player fires but the weapon does not, because of cruise, a trade lane or an active cloak. It plays at most once per `FIRE_FAILED_DELAY` seconds. |
-| `MAX_PLAYER_AMMO` | int | 50 | Largest number of units that a ship carries of one kind of ammunition, mine or countermeasure. It also limits purchases and free ammunition at the dealer. |
+| `MAX_PLAYER_AMMO` | int | 50 | Largest number of units that a ship carries of one kind of ammunition, mine or countermeasure, unless that projectile has its own [`ammo_limit`](archetypes-weapons.md#projectile-keys-munition-mine-countermeasure). It also limits purchases and free ammunition at the dealer. |
 
 ### `[EngineEquipConsts]`
 
@@ -179,7 +179,7 @@ If `nickname` already exists in the global list, the loader skips the section an
 | `attachment_archetype` | cstr | empty | Model of the item on a ship in a base room or in ship view. Empty: item is not visible there. |
 | `addon` | `[0]` equipment nickname, `[1]` hardpoint or `internal`, `[2]` int count, optional `[3]` slot | none | Extra item that comes with a bought ship: `addon = equipment, hardpoint, count, list`. Repeatable. `internal` as hardpoint puts it into the cargo hold. A count of 0 or less, or no count, means 1. Optional last value `mid` or `high` selects the mid or high list, anything else the default list. A line with unknown equipment is left out and an error is logged. |
 | `combinable` | bool | false | `true`: several units form one cargo stack. |
-| `free_ammo` | `[0]` munition nickname (id), `[1]` int | 0, 0 | Ammunition that the dealer adds to a purchase of this item. Player pays its market price. Value 0: ammunition. Value 1: largest number of units. Stock of the market, free hold space and `MAX_PLAYER_AMMO` can reduce the number. |
+| `free_ammo` | `[0]` munition nickname (id), `[1]` int | 0, 0 | Ammunition that the dealer adds to a purchase of this item. Player pays its market price. Value 0: ammunition. Value 1: largest number of units. Stock of the market, free hold space and the `ammo_limit` of the ammunition or `MAX_PLAYER_AMMO` can reduce the number. |
 | `msg_id_prefix` | str | empty | Voice line with the name of the commodity. It plays when an NPC names cargo that it carries or demands. |
 
 If a good's `nickname` differs from its `equipment` (both non-zero) the warning "Good (%s) nickname different from equipment" is logged.

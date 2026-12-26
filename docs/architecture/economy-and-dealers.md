@@ -173,7 +173,7 @@ Level and reputation do not hide an offer. The equipment dealer and the ship dea
 | Hold | (`hold_size` - used volume) / `volume` | Goods with a volume. Not an item that is mounted on a free hardpoint |
 | One at a time | 1 | Weapons, equipment and internal equipment |
 | Ship limits | `nanobot_limit`, `shield_battery_limit` less the units on board | Nanobots and shield batteries |
-| Ammunition | `MAX_PLAYER_AMMO` (50) less the units on board | Ammunition, mines and countermeasures |
+| Ammunition | `ammo_limit` of the projectile, else `MAX_PLAYER_AMMO` (50), less the units on board | Ammunition, mines and countermeasures |
 
 - The used volume is the sum of count × `volume` of all items that are not on an external hardpoint. A mounted gun with `volume = 50` uses no hold space. The same gun in the hold uses 50 units.
 - All 40 stock commodities with a good have `volume = 1`.
@@ -181,7 +181,7 @@ Level and reputation do not hide an offer. The equipment dealer and the ship dea
 
 ### Equipment with free ammunition
 
-A good with `free_ammo = <munition>, <count>` is sold together with ammunition, and the price of the row contains the ammunition. The ammunition is not free: [[CNNInventory::GetMarketPackagePrice]] adds count × market price of the ammunition. The count is lower when the base has no stock of the ammunition, when the hold is full or when the player reaches `MAX_PLAYER_AMMO`.
+A good with `free_ammo = <munition>, <count>` is sold together with ammunition, and the price of the row contains the ammunition. The ammunition is not free: [[CNNInventory::GetMarketPackagePrice]] adds count × market price of the ammunition. The count is lower when the base has no stock of the ammunition, when the hold is full or when the player reaches the limit of the ammunition (`ammo_limit`, else `MAX_PLAYER_AMMO`).
 
 The Javelin launcher `missile01_mark01` costs 500 credits and has `free_ammo = missile01_mark01_ammo, 10`. A missile costs 25 credits, so the row shows 500 + 10 × 25 = 750 credits.
 
