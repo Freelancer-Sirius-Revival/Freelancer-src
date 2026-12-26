@@ -1410,6 +1410,7 @@ uintptr_t ResolvePdbGlobalAddress(HMODULE mod, const std::string& name);
 using FnCreateIdProbe = unsigned int(__cdecl*)(const char* name);
 void InstallProjectileCount();
 void LogProjectileSummary();
+void LogWatchSummaries();
 void NoteSolarPacket(const unsigned char* bytes, unsigned long size);
 void SolarSpawnTick();
 

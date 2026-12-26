@@ -1489,6 +1489,7 @@ void RequestCleanQuit(const char* reason) {
     LogInputIsolationSummary();
     LogFrameRate();
     LogProjectileSummary();
+    LogWatchSummaries();
     g_QuitFrame = g_TotalFrames;
     InterlockedExchange64(&g_QuitRequestedMs, static_cast<LONGLONG>(GetTickCount64()));
     EnsureWatchdogStarted();

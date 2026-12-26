@@ -249,9 +249,147 @@ struct WatchState {
     float hull = 0.0f;
     float shield = 0.0f;
     float pos[3] = {};
+    // watch_summary: the values at the first read, the extremes and the first changes.
+    bool shieldUp = false;
+    float trackedShield = 0.0f;
+    float maximum = 0.0f;
+    float parts = -1.0f;
+    float hullFirst = 0.0f;
+    float hullLow = 0.0f;
+    float hullHigh = 0.0f;
+    float hullStep = 0.0f;
+    int hullChanges = 0;
+    int hullChangesShielded = 0;
+    float shieldFirst = 0.0f;
+    float shieldLow = 0.0f;
+    float shieldStep = 0.0f;
+    int shieldDrops = 0;
+    float partsFirst = -1.0f;
+    float partsLow = -1.0f;
+    float partsHigh = -1.0f;
+    float partsMax = -1.0f;
 };
 
 std::vector<WatchState> g_WatchStates;
+
+// The hit points of a ship's collision groups and attached equipment without the shield:
+// CEqObj::GetTotalHitPts less CSimple::GetHitPts (Common.dll exports). Single player holds the
+// server's and the client's ship under one id; the first of the list is read.
+struct ShipPartsAccess {
+    using FnObjectHitPts = float(__fastcall*)(const void* self, void* edx);
+    bool resolved = false;
+    void*(__cdecl* findFirst)(int objectClass) = nullptr;
+    void*(__cdecl* findNext)() = nullptr;
+    FnObjectHitPts total = nullptr;
+    FnObjectHitPts totalMax = nullptr;
+    FnObjectHitPts hull = nullptr;
+};
+ShipPartsAccess g_ShipParts;
+
+bool ReadShipPartsGuarded(const unsigned int id, const float hullMax, float& parts, float& partsMax) {
+    const ShipPartsAccess& a = g_ShipParts;
+    __try {
+        for (void* object = a.findFirst(0x503); object != nullptr; object = a.findNext()) {
+            if (*reinterpret_cast<const unsigned int*>(static_cast<const uint8_t*>(object) + 0xb0) != id) {
+                continue;
+            }
+            parts = a.total(object, nullptr) - a.hull(object, nullptr);
+            partsMax = a.totalMax(object, nullptr) - hullMax;
+            return true;
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    }
+    return false;
+}
+
+bool ReadShipParts(const unsigned int id, const float hullMax, float& parts, float& partsMax) {
+    ShipPartsAccess& a = g_ShipParts;
+    if (!a.resolved) {
+        const HMODULE common = GetModuleHandleA("common.dll");
+        if (common == nullptr) {
+            return false;
+        }
+        a.resolved = true;
+        a.findFirst = reinterpret_cast<void*(__cdecl*)(int)>(
+            GetProcAddress(common, "?FindFirst@CObject@@SAPAU1@W4Class@1@@Z"));
+        a.findNext = reinterpret_cast<void*(__cdecl*)()>(GetProcAddress(common, "?FindNext@CObject@@SAPAU1@XZ"));
+        a.total = reinterpret_cast<ShipPartsAccess::FnObjectHitPts>(
+            GetProcAddress(common, "?GetTotalHitPts@CEqObj@@UBEMXZ"));
+        a.totalMax = reinterpret_cast<ShipPartsAccess::FnObjectHitPts>(
+            GetProcAddress(common, "?GetTotalMaxHitPts@CEqObj@@UBEMXZ"));
+        a.hull = reinterpret_cast<ShipPartsAccess::FnObjectHitPts>(
+            GetProcAddress(common, "?GetHitPts@CSimple@@QBEMXZ"));
+    }
+    if (a.findFirst == nullptr || a.findNext == nullptr || a.total == nullptr || a.totalMax == nullptr ||
+        a.hull == nullptr) {
+        return false;
+    }
+    return ReadShipPartsGuarded(id, hullMax, parts, partsMax);
+}
+
+// Follows one read of a watched object for watch_summary and counts watch.<label>.hull and
+// watch.<label>.shield_drop, which wait_event can wait for.
+void TrackWatchedDamage(const std::string& label, WatchState& state, const float hull, const float maximum,
+                        const float shield, const bool shieldUp, const float parts, const float partsMax) {
+    if (!state.logged) {
+        state.hullFirst = state.hullLow = state.hullHigh = hull;
+        state.shieldFirst = state.shieldLow = shield;
+        state.partsFirst = state.partsLow = state.partsHigh = parts;
+    } else {
+        // Differences of 0.01 and less are rounding.
+        if (std::fabs(hull - state.hull) > 0.01f) {
+            if (state.hullChanges++ == 0) {
+                state.hullStep = hull - state.hull;
+            }
+            if (state.shieldUp && shieldUp) {
+                ++state.hullChangesShielded;
+            }
+            CountGameEvent("watch." + label + ".hull");
+        }
+        if (shield < state.trackedShield - 0.01f) {
+            if (state.shieldDrops++ == 0) {
+                state.shieldStep = shield - state.trackedShield;
+            }
+            CountGameEvent("watch." + label + ".shield_drop");
+        }
+        state.hullLow = (std::min)(state.hullLow, hull);
+        state.hullHigh = (std::max)(state.hullHigh, hull);
+        state.shieldLow = (std::min)(state.shieldLow, shield);
+        state.partsLow = (std::min)(state.partsLow, parts);
+        state.partsHigh = (std::max)(state.partsHigh, parts);
+    }
+    state.trackedShield = shield;
+    state.shieldUp = shieldUp;
+    state.maximum = maximum;
+    state.parts = parts;
+    state.partsMax = partsMax;
+}
+
+}  // namespace
+
+// watch_summary (kind <label>) at the quit, one line for each watched object that was found.
+void LogWatchSummaries() {
+    for (size_t i = 0; i < g_WatchStates.size() && i < g_Config.watchObjects.size(); ++i) {
+        const WatchState& s = g_WatchStates[i];
+        if (!s.logged) {
+            continue;
+        }
+        char msg[640];
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"watch_summary\",\"kind\":\"%s\",\"gone\":%s,\"hull_first\":%.2f,\"hull_last\":%.2f,"
+                      "\"hull_low\":%.2f,\"hull_high\":%.2f,\"hull_max\":%.2f,\"hull_step\":%.2f,\"hull_changes\":%d,"
+                      "\"hull_changes_shielded\":%d,\"shield_first\":%.2f,\"shield_last\":%.2f,\"shield_low\":%.2f,"
+                      "\"shield_step\":%.2f,\"shield_drops\":%d,\"parts_first\":%.2f,\"parts_last\":%.2f,"
+                      "\"parts_low\":%.2f,\"parts_high\":%.2f,\"parts_max\":%.2f",
+                      JsonEscape(g_Config.watchObjects[i].label).c_str(), s.gone ? "true" : "false", s.hullFirst,
+                      s.hull, s.hullLow, s.hullHigh, s.maximum, s.hullStep, s.hullChanges, s.hullChangesShielded,
+                      s.shieldFirst, s.trackedShield, s.shieldLow, s.shieldStep, s.shieldDrops, s.partsFirst, s.parts,
+                      s.partsLow, s.partsHigh, s.partsMax);
+        WriteLogLine(msg);
+    }
+}
+
+namespace {
 
 void WatchObjectsTick() {
     if (g_Config.watchObjects.empty() || !ResolveTraceExports()) {
@@ -293,6 +431,10 @@ void WatchObjectsTick() {
             }
             continue;
         }
+        float parts = -1.0f;
+        float partsMax = -1.0f;
+        ReadShipParts(id, maximum, parts, partsMax);
+        TrackWatchedDamage(spec.label, state, hull, maximum, shield, shieldUp, parts, partsMax);
         const double dx = pos[0] - state.pos[0];
         const double dy = pos[1] - state.pos[1];
         const double dz = pos[2] - state.pos[2];
@@ -301,12 +443,17 @@ void WatchObjectsTick() {
         if (!changed) {
             continue;
         }
-        state = {true, false, id, hull, shield, {pos[0], pos[1], pos[2]}};
+        state.logged = true;
+        state.gone = false;
+        state.id = id;
+        state.hull = hull;
+        state.shield = shield;
+        std::memcpy(state.pos, pos, sizeof(state.pos));
         char msg[360];
         std::snprintf(msg, sizeof(msg),
                       "\"event\":\"watch\",\"kind\":\"%s\",\"id\":%u,\"hull\":%.2f,\"max\":%.2f,\"shield\":%.2f,"
-                      "\"pos\":[%.1f,%.1f,%.1f],\"frame\":%d",
-                      JsonEscape(spec.label).c_str(), id, hull, maximum, shield, pos[0], pos[1], pos[2], g_TotalFrames);
+                      "\"parts\":%.2f,\"pos\":[%.1f,%.1f,%.1f],\"frame\":%d",
+                      JsonEscape(spec.label).c_str(), id, hull, maximum, shield, parts, pos[0], pos[1], pos[2], g_TotalFrames);
         WriteGameEvent(msg);
         CountGameEvent("watch." + spec.label);
     }
