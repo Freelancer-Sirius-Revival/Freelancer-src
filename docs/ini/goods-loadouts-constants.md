@@ -42,7 +42,7 @@ Source: [Constants.cpp](../../src/Game/Common/Core/Constants.cpp).
 | `PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE` | float | 1.0 | Divisor of the damage the server applies to mounted equipment of player-owned objects. |
 | `SND_CARGO_JETTISONED` | id | `cargo_jettison` | Sound the client plays at the ship's bay hardpoint when jettisoned cargo appears. Empty plays none (`CClientShipGameobj::PlayCargoJettisonSound`). |
 | `FIRE_FAILED_SOUND` | id | `fire_dry` | Sound the client plays when the player's launcher does not fire because of cruise, a trade lane or an active cloak, at most once per `FIRE_FAILED_DELAY`. |
-| `MAX_PLAYER_AMMO` | int | 50 | Most units of one munition, mine or countermeasure a ship carries: `CShip::GetAmmoCapacityRemaining` returns this value less the carried count, and the dealer limits purchases and free ammunition to it. |
+| `MAX_PLAYER_AMMO` | int | 50 | Most units of one munition, mine or countermeasure a ship carries, unless the projectile has its own [`ammo_limit`](archetypes-weapons.md#projectile-keys-munition-mine-countermeasure): `CShip::GetAmmoCapacityRemaining` returns the limit less the carried count, and the dealer limits purchases and free ammunition to it. |
 
 ### `[EngineEquipConsts]`
 
@@ -179,7 +179,7 @@ If `nickname` already exists in the global list, the loader skips the section an
 | `attachment_archetype` | cstr | empty | Model the client shows mounted on a ship in a base room or ship view (`EquipVisualSet`). Empty shows nothing. |
 | `addon` | `[0]` equipment nickname, `[1]` hardpoint or `internal`, `[2]` int count, optional `[3]` slot | none | An extra item that is added to a bought ship. Repeated keys append. An `[0]` that names no equipment logs an error and the line is left out. `[1]` `internal` (case-insensitive) mounts in the cargo bay, any other text is a hardpoint name. `[2]` of 0 or less (or missing) becomes 1. `[3]`: `mid` or `high` (case-insensitive) selects the mid/high add-on list. Any other value or none selects the default list. |
 | `combinable` | bool | false | Several units may be merged into one cargo stack. |
-| `free_ammo` | `[0]` munition nickname (id), `[1]` int | 0, 0 | Ammunition sold together with the item: the dealer adds up to `[1]` units of munition `[0]` to the purchase and charges their market price, limited by the market's stock, free hold space and `MAX_PLAYER_AMMO` (`CNNInventory`). |
+| `free_ammo` | `[0]` munition nickname (id), `[1]` int | 0, 0 | Ammunition sold together with the item: the dealer adds up to `[1]` units of munition `[0]` to the purchase and charges their market price, limited by the market's stock, free hold space and the ammunition's `ammo_limit` or `MAX_PLAYER_AMMO` (`CNNInventory`). |
 | `msg_id_prefix` | str | empty | Name of the commodity's voice line, played when an NPC states the cargo it carries or wants. The key is tried for every key the section does not handle itself. Read by `CCommReferrable::ReadCommINIData` ([Watchable.cpp](../../src/Game/Common/Core/Watchable.cpp)). |
 
 If a good's `nickname` differs from its `equipment` (both non-zero) the warning "Good (%s) nickname different from equipment" is logged.

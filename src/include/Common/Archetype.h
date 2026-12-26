@@ -576,6 +576,9 @@ namespace Archetype
     COMMON_API CSolarArchetype* __cdecl GetSolarByName(const IDString& name);
     COMMON_API CEquipmentArchetype* __cdecl GetEquipment(unsigned nicknameID);
     COMMON_API CEquipmentArchetype* __cdecl GetEquipmentByName(const IDString& name);
+    // Most units of this munition, mine or countermeasure a ship carries: its ammo_limit, else
+    // g_MaxPlayerAmmo, also for an unknown ID. Not in the original.
+    COMMON_API int __cdecl GetAmmoLimit(unsigned nicknameID);
     COMMON_API CRootArchetype* __cdecl GetSimple(unsigned nicknameID);
     COMMON_API CRootArchetype* __cdecl GetSimpleByName(const IDString& name);
     COMMON_API CAsteroidArchetype* __cdecl GetAsteroid(unsigned nicknameID);

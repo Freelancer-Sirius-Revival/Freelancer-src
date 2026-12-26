@@ -30,7 +30,7 @@ enum BuyLimitReason
     BUY_REASON_NO_FREE_HARDPOINT = 8,
     BUY_REASON_NANOBOT_LIMIT = 9,
     BUY_REASON_SHIELD_BATTERY_LIMIT = 10,
-    BUY_REASON_AMMO_LIMIT = 11          // the player has MAX_PLAYER_AMMO already
+    BUY_REASON_AMMO_LIMIT = 11          // the player has Archetype::GetAmmoLimit already
 };
 
 // [Dealer] rank_requirement and rank_requirement_in_multiplayer: the dealers refuse goods and ships

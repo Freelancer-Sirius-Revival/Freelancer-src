@@ -56,6 +56,7 @@ Launcher keys plus:
 | `owner_safe_time` | float | -1.0 | Seconds after launch during which a guided munition or mine does not detonate on its owner. When the time ends, mines and countermeasures leave the owner's collision group. A negative value (the default) keeps the protection for the projectile's whole life, 0 gives none (`CProjectile::IsOwnerSafe`). |
 | `requires_ammo` | bool | false (`Mine` and `CounterMeasure`: true) | When true, the launcher fires only while the ship carries this projectile as cargo, at least one unit per barrel, and each shot removes one unit per barrel (`CELauncher::AmmoNeedsMet`, `DrawAmmoFromCargo`). |
 | `force_gun_ori` | bool | false | When true, the launcher fires straight along its barrel (`FireForward`) instead of at the aim point, on server and client. |
+| `ammo_limit` | int | `MAX_PLAYER_AMMO` | Not in the original. Most units of this projectile a ship carries. Without the line, or with -1, `[Constants] MAX_PLAYER_AMMO` applies. The `*` and `/` forms of adoxa's AmmoLimit plugin are not supported and read as 0. `inherit` copies the value. See [ammo limits](../deviations.md#weapons-equipment-and-objects). |
 | `loot_appearance` | equipment nickname | none (the projectile itself) | Equipment whose model is shown as loot (resolved at read time). |
 
 ## `[Munition]`

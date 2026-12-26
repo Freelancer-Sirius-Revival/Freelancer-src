@@ -375,6 +375,9 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
     };
 
+    // AmmoLimit of a projectile without ammo_limit: MAX_PLAYER_AMMO applies.
+    const int AMMO_LIMIT_DEFAULT = -1;
+
     // The base of munitions, mines and counter-measures.
     struct COMMON_API CProjectileArchetype : public CEquipmentArchetype  // retail: Projectile
     {
@@ -389,6 +392,7 @@ namespace Archetype
         float OwnerSafeTime;
         bool RequiresAmmo;
         bool ForceGunOri;
+        int AmmoLimit;                    // not in the original; GetAmmoLimit resolves the default
         CEquipmentArchetype* LootAppearance;
     };
 

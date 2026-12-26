@@ -338,6 +338,7 @@ namespace Archetype
         , OwnerSafeTime(-1.0f)
         , RequiresAmmo(false)
         , ForceGunOri(false)
+        , AmmoLimit(AMMO_LIMIT_DEFAULT)
         , LootAppearance(nullptr)
     {
     }
@@ -371,6 +372,12 @@ namespace Archetype
             return true;
         }
 
+        if (reader.IsValue("ammo_limit"))
+        {
+            AmmoLimit = reader.GetValueInt(0);
+            return true;
+        }
+
         return ReadLootAppearance(reader, LootAppearance);
     }
 
@@ -383,6 +390,7 @@ namespace Archetype
         OwnerSafeTime = donor->OwnerSafeTime;
         RequiresAmmo = donor->RequiresAmmo;
         ForceGunOri = donor->ForceGunOri;
+        AmmoLimit = donor->AmmoLimit;
     }
 
     AClassType CProjectileArchetype::GetClassType() const
