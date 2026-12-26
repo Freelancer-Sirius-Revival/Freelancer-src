@@ -1,4 +1,5 @@
 import { marked } from 'marked';
+import './bug-notes';
 import type { AtlasRef, AtlasSymbolIcons, AtlasTreeNode, SearchItem } from './types';
 import { fileHref, symbolHref } from './router';
 import { kindIcon } from './icons';

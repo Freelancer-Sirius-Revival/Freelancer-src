@@ -245,6 +245,32 @@ caption: Target update
         self.assertIn("src/Game/Common/Objects/Ship.cpp", guide["linkedFiles"])
         self.assertIn(excerpts[0]["file"], guide["linkedFiles"])
 
+    def test_bug_note_names_a_listed_bug(self):
+        guide_p = self.root / "docs/architecture/test-bug.md"
+        guide_p.parent.mkdir(parents=True, exist_ok=True)
+        (self.root / "docs/retail_bugs_fixed.md").write_text(
+            '| <span id="ga-001">GA-001</span> | a | b | c |\n| <span id="ga-002">GA-002</span> | a | b | c |\n',
+            encoding="utf-8",
+        )
+        front = "---\ntitle: T\nsummary: S\ntags: [Ships]\naudience:\n  - contributors\nsymbols:\n  - CShip\n---\n\n"
+        label = "> **Original bug, fixed in the decomp:** "
+        link = "[{}](../retail_bugs_fixed.md#{})".format
+        cases = {
+            label + link("GA-001", "ga-001"): 0,
+            label.replace("bug,", "bugs,") + link("GA-001", "ga-001") + ", " + link("GA-002", "ga-002"): 0,
+            label + link("GA-001", "ga-001") + ", " + link("GA-002", "ga-002"): 1,
+            label + "[GA-001](#/doc/docs/retail_bugs_fixed.md?section=ga-001)": 0,
+            label + link("GA-001", "ga-002"): 1,
+            label + link("GA-003", "ga-003"): 1,
+            label.replace("bug,", "bugs,") + "[crash offsets](../crash_offsets.md)": 0,
+            "> **Original bug** GA-001": 1,
+        }
+        for head, count in cases.items():
+            with self.subTest(head=head):
+                guide_p.write_text(f"{front}{head}\n>\n> The [[CShip]] stops.\n", encoding="utf-8")
+                _, errors = parse_and_validate_guide(self.root, guide_p, self.resolver)
+                self.assertEqual(len(errors), count, [str(e) for e in errors])
+
     def test_guide_tags_must_be_a_nonempty_list_of_distinct_topics(self):
         path = self.root / "docs/architecture/tags.md"
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -861,6 +861,59 @@ details > summary {
   stroke: var(--amber);
 }
 
+/* ---------- Bugs of the original game (lib/bug-notes.ts) ---------- */
+
+.bug-note {
+  margin: 1.1rem 0;
+  padding: 0.7rem 1rem 0.8rem;
+  border: 1px solid var(--warn-border);
+  border-left-width: 4px;
+  background: var(--warn-bg);
+}
+
+.bug-note-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: var(--fs-sm);
+}
+
+.bug-note-head > .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--amber-text);
+}
+
+aside.bug-note .bug-note-head strong {
+  color: var(--amber-text);
+}
+
+aside.bug-note .bug-note-head p {
+  margin: 0;
+}
+
+.bug-note > :last-child,
+aside.bug-note > p:last-child {
+  margin-bottom: 0;
+}
+
+.bug-link {
+  white-space: nowrap;
+}
+
+.bug-link .icon {
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.2em;
+  --icon-stroke: 1.2px;
+}
+
+/* The box has the icon already, and the reference pages list bugs without it. */
+.bug-note-head .bug-link .icon,
+.reference .bug-link .icon {
+  display: none;
+}
+
 /* ---------- Graphs ---------- */
 
 /* A graph or diagram while it is panned with the middle mouse button (lib/graph-pan.ts). */

@@ -1,4 +1,5 @@
 import { marked, type Token, type Tokens } from 'marked';
+import './bug-notes';
 import { DOCS_INDEX, docHref, fileHref, guideHref } from './router';
 import type { GuideDetail } from './types';
 

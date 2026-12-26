@@ -140,14 +140,31 @@ stage: s03
 - Validation requires `kind` to be `"fl-frame-capture"` and `schemaVersion` to be `1`. The counts in `capture.drawCount` and `capture.stageCount` must match `draws` and `stages`. Paths for `capture.final`, non-null `capture.assemblyVideo`, each `stage.image` and every `draw.thumb` and `draw.mask` must point to existing files inside the bundle. All paths in `frame.json` must be relative and omit host drive letters.
 - The generator resolves stack frame `function` names and stage `dominantCallers` against the symbol index. It can fall back to `file` and `line`. It copies assets to `guides/`, adds `symbolId` links to the output copy of `frame.json` and links each symbol back to the guide. Source files stay unchanged.
 
+### Bugs of the original game
+
+Describe a bug of the original game that the decomp fixes in a quote that starts with a fixed label and the IDs of its rows in [the list of fixed bugs](../retail_bugs_fixed.md):
+
+```markdown
+> **Original bug, fixed in the decomp:** [CO-041](../retail_bugs_fixed.md#co-041)
+>
+> An explosion that reaches a planet or sun does not hit it, except near the centre of the system.
+```
+
+- The Explorer shows the quote as a box with a bug icon, and every link whose text is a bug ID with a small icon. The validator checks the label, the IDs and the links.
+- The quote describes the original behaviour in the present tense. Add a sentence with "In the decomp" only when the fixed behaviour is not obvious or a setting restores the original.
+- Several bugs of one passage share a quote with the label "Original bugs, fixed in the decomp:". Give each one a list item that starts with its ID.
+- Mention a bug where it helps the reader to understand the subject of the section. A guide does not have to name every bug of its code.
+- For crashes that have no ID, link to the [crash offsets](../crash_offsets.md) in the label: `[crash offsets](../crash_offsets.md)`.
+- In a trail of `docs/atlas`, link to `#/doc/docs/retail_bugs_fixed.md?section=co-041`.
+
 ## Article template
 
 A guide states at the start what it documents and why. It gives the rule or mechanism first, then the stock data, then an example or capture as evidence.
 
-- Start with a `## Scope` section: what the guide documents and which code and data it covers. The `audience` of the front matter says who it is for. Name the bug IDs and the decomp differences there.
+- Start with a `## Scope` section: what the guide documents and which code and data it covers. The `audience` of the front matter says who it is for. Name the bugs with a section of their own and the decomp differences there.
 - Do not open with a scene or a test result. Do not hold back the cause for a later sentence ("that explains why ...") or the subject for the last section.
 - Use headings that state the content of the section, such as **GA-054: population exclusion spheres have no system ID** or **Listing conditions in NNItemFilterMode**. Use level-two and level-three headings for sections that belong in the Explorer outline. The outline follows the active heading and stays available above the article on narrow screens.
-- A bug section has this order: original behaviour, effect, fix, test capture.
+- A bug section has this order: original behaviour and effect in the [quote for bugs](#bugs-of-the-original-game), fix, test capture.
 - A guide documents what exists. Proposals for features that are not built do not belong in a guide.
 - Do not append a topic that is unrelated to the guide's subject as a last section.
 - Identify the participating modules and processes.

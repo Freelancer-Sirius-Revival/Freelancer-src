@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import SCHEMA_VERSION
+from .bug_notes import bug_note_error
 from .media_size import media_size
 
 IGNORED_DOCS = {"readme.md", "topics.md"}
@@ -1143,6 +1144,9 @@ def parse_and_validate_guide(
                     if frame_bundles is not None and bundle_entry is not None:
                         frame_bundles[frame_rel] = bundle_entry
             continue
+
+        if note_error := bug_note_error(repo_root, raw):
+            errors.append(ValidationError(guide_rel, line_no, "bug note", note_error))
 
         # Validate & resolve inline [[...]] references inside prose lines
         def repl_inline(m: re.Match) -> str:

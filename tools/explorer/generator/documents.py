@@ -50,6 +50,7 @@ def search_sections(markdown: str) -> list[tuple[str, str]]:
             heading = re.sub(r"\s+#+$", "", title[1])
             lines = []
             continue
+        line = re.sub(r"^ {0,3}> ?", "", line)
         if not line or re.fullmatch(r"[ |:\-]+", line):
             continue
         line = re.sub(r"!?\[([^\]]+)\]\([^)]*\)", r"\1", line)

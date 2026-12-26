@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import SCHEMA_VERSION
+from .bug_notes import bug_note_error
 from .guides import (
     DIRECTIVE_CLOSE_RE,
     EXCERPT_OPEN_RE,
@@ -136,6 +137,9 @@ def _split_sections(body_lines: list[str], body_start: int) -> tuple[list[tuple[
 
 
 def _prose(ctx: AtlasContext, rel: str, lines: list[tuple[int, str]], linked: set[str]) -> str:
+    for ln, raw in lines:
+        if note_error := bug_note_error(ctx.repo_root, raw):
+            ctx.error(rel, ln, "bug note", note_error)
     out = [_link_inline(ctx, rel, ln, raw, linked) for ln, raw in lines]
     return "\n".join(out).strip("\n")
 
