@@ -20,6 +20,7 @@
 #include "Common/EShield.h"
 #include "Common/Solar.h"
 #include "Common/DecompExtended.h"
+#include <cmath>
 #include <list>
 #include <vector>
 
@@ -315,11 +316,12 @@ void CSrvEqObj::MunitionHit(const MunitionImpact& hit, DamageList& damage)
     DamagePower(munition->EnergyDamage, damage);
 }
 
+// The shield takes damage from a munition that repairs the hull, too.
 // Retail: 0x06ce94b0
 void CSrvEqObj::MunitionHitShield(const CEShield* shield, const Archetype::CMunitionArchetype* munition,
                                   DamageList& out)
 {
-    const float total = (float)((double)munition->HullDamage * g_ShieldEquipConsts.HullDamageFactor
+    const float total = (float)(std::fabs((double)munition->HullDamage) * g_ShieldEquipConsts.HullDamageFactor
                                 + munition->EnergyDamage);
     DamageShield(shield, (float)(shield->GetWeaponModifier(munition->WeaponType) * total), out);
 }
@@ -464,7 +466,7 @@ bool CSrvEqObj::ExplosionHitShield(const ExplosionDamageEvent& blast, DamageList
             continue;
 
         const float amount = (float)(
-            ((double)blast.ExplosionArch->HullDamage * g_ShieldEquipConsts.HullDamageFactor +
+            (std::fabs((double)blast.ExplosionArch->HullDamage) * g_ShieldEquipConsts.HullDamageFactor +
              blast.ExplosionArch->EnergyDamage) *
             ((double)band * EXPLOSION_DAMAGE_PER_BAND));
         DamageShield(static_cast<CEShield*>(equip),
@@ -628,7 +630,7 @@ bool CSrvEqObj::DamageHull(float amount, DamageList& damage)
 // The present ship of a player takes his difficulty scale. Armour divides by its HitPtsScale.
 bool CSrvEqObj::DamageHullScaled(float amount, bool armorReduces, DamageList& damage)
 {
-    if (amount > 0.0f)
+    if (amount != 0.0f)
     {
         const PlayerData* const player = PlayerOfShip();
         if (player != nullptr)
@@ -652,7 +654,8 @@ double CSrvEqObj::ScaleByDifficulty(float damage) const
     return player != nullptr ? (double)player->DifficultyScale * damage : damage;
 }
 
-// true when the equipment is destroyed.
+// true when the equipment is destroyed. In the original, negative damage destroys it; here it
+// repairs.
 // Retail: 0x06cea4a0
 bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
 {
@@ -664,24 +667,20 @@ bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
     const float current = GetPendingHitPoints(out, equip->GetID(), equip->GetHitPoints());
     float newHitPts = current;
 
+    // Equipment of a player divides by PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE; on his present ship the
+    // difficulty counts, too.
+    double applied = damage;
+    if (CAttachedEquip::Cast(equip) != nullptr && OwnerPlayer() != NO_CLIENT_ID)
+    {
+        if (damage > 0.0f && s_PlayerEquipmentFixedDamage > 0.0f)
+            damage = s_PlayerEquipmentFixedDamage;
+        applied = ScaleByDifficulty(damage / g_GameConsts.PlayerAttachedEquipHitPtsScale);
+    }
+
     if (damage > 0.0f)
-    {
-        // Equipment of a player divides by PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE; on his present
-        // ship the difficulty counts, too.
-        double applied = damage;
-        if (CAttachedEquip::Cast(equip) != nullptr && OwnerPlayer() != NO_CLIENT_ID)
-        {
-            if (s_PlayerEquipmentFixedDamage > 0.0f)
-                damage = s_PlayerEquipmentFixedDamage;
-            applied = ScaleByDifficulty(damage / g_GameConsts.PlayerAttachedEquipHitPtsScale);
-        }
         newHitPts = SubtractDamage(current, applied);
-    }
     else if (damage < 0.0f)
-    {
-        // negative damage destroys it
-        newHitPts = 0.0f;
-    }
+        newHitPts = RepairedHitPts(current, applied, equip->GetMaxHitPoints());
 
     // A protected object keeps at least (1 - GetMaxHPLoss()) of the hit points.
     if (IsDamageBlocked(out))
@@ -701,6 +700,12 @@ bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
 
     if (newHitPts == current)
         return false;
+
+    if (damage < 0.0f)
+    {
+        out.AddRepairEntry(equip->GetID(), newHitPts);
+        return false;
+    }
 
     if (newHitPts > 0.0f)
     {
@@ -804,7 +809,8 @@ void CSrvEqObj::DestroyGroup(const ArchGroup* group, DamageEntry::SubObjFate fat
 }
 
 // true when the group or the hull is destroyed. A group with IsRootHealthProxy passes the
-// unscaled damage on to the hull.
+// unscaled damage on to the hull. In the original, negative damage empties the group; here it
+// repairs.
 // Retail: 0x06ceaa80
 bool CSrvEqObj::DamageGroup(const ArchGroup* group, float damage, DamageList& out)
 {
@@ -819,25 +825,20 @@ bool CSrvEqObj::DamageGroup(const ArchGroup* group, float damage, DamageList& ou
     const float current = GetPendingHitPoints(out, groupID, group->GetHitPoints());
     float newHitPts = current;
 
-    if (damage > 0.0f)
-    {
-        double scaled = damage;
-        CEquip* const armor = Ceqobj()->GetEquipManager().FindFirst(EQUIP_TYPE_ARMOR);
-        if (armor != nullptr)
-            scaled = (double)damage / static_cast<CEArmor*>(armor)->ArmorArch()->HitPtsScale;
+    double scaled = damage;
+    CEquip* const armor = Ceqobj()->GetEquipManager().FindFirst(EQUIP_TYPE_ARMOR);
+    if (armor != nullptr)
+        scaled = (double)damage / static_cast<CEArmor*>(armor)->ArmorArch()->HitPtsScale;
 
-        // Like DamageEquip, but with PLAYER_COLLISION_GROUP_HIT_PTS_SCALE.
-        double applied = scaled;
-        if (OwnerPlayer() != NO_CLIENT_ID)
-        {
-            applied = ScaleByDifficulty((float)(scaled / g_GameConsts.PlayerCollisionGroupHitPtsScale));
-        }
+    // Like DamageEquip, but with PLAYER_COLLISION_GROUP_HIT_PTS_SCALE.
+    double applied = scaled;
+    if (OwnerPlayer() != NO_CLIENT_ID)
+        applied = ScaleByDifficulty((float)(scaled / g_GameConsts.PlayerCollisionGroupHitPtsScale));
+
+    if (damage > 0.0f)
         newHitPts = SubtractDamage(current, applied);
-    }
     else if (damage < 0.0f)
-    {
-        newHitPts = 0.0f;
-    }
+        newHitPts = RepairedHitPts(current, applied, (float)group->GetMaxHitPoints());
 
     if (IsDamageBlocked(out))
     {
@@ -858,7 +859,11 @@ bool CSrvEqObj::DamageGroup(const ArchGroup* group, float damage, DamageList& ou
     }
 
     bool destroyed = false;
-    if (newHitPts != current)
+    if (newHitPts != current && damage < 0.0f)
+    {
+        out.AddRepairEntry(groupID, newHitPts);
+    }
+    else if (newHitPts != current)
     {
         // A burning death fuse protects the group from causes below DAMAGE_CAUSE_WORLD_END.
         const bool fuseHolds = IsDeathFuseBurning() && (int)out.Cause < DAMAGE_CAUSE_WORLD_END;

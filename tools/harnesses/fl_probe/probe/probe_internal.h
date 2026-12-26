@@ -1437,6 +1437,7 @@ long PdbPointeeMemberOffset(HANDLE symHandle, DWORD64 modBase, ULONG pointerType
 using FnCreateIdProbe = unsigned int(__cdecl*)(const char* name);
 void InstallProjectileCount();
 void LogProjectileSummary();
+void LogWatchSummaries();
 void NoteSolarPacket(const unsigned char* bytes, unsigned long size);
 void SolarSpawnTick();
 

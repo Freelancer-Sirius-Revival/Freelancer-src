@@ -64,7 +64,7 @@ These [floating-point settings](../../src/Game/Common/Core/Constants.cpp) set cr
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `HULL_DAMAGE_FACTOR` | float | 1.0 | Factor for hull damage of a weapon that hits a shield. Shield loses `hull_damage` × this value + `energy_damage`. |
+| `HULL_DAMAGE_FACTOR` | float | 1.0 | Factor for hull damage of a weapon that hits a shield. Shield loses `hull_damage` (without its sign) × this value + `energy_damage`. |
 
 ### `[ThrusterEquipConsts]`
 

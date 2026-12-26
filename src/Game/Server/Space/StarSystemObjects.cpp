@@ -643,7 +643,8 @@ void CStarSystem::Explode(const ExplosionDamageEvent& blast)
 
     const Archetype::Explosion* const explosion = blast.ExplosionArch;
 
-    if (explosion->HullDamage > 0.0f || explosion->EnergyDamage > 0.0f)
+    // Negative hull damage repairs.
+    if (explosion->HullDamage != 0.0f || explosion->EnergyDamage > 0.0f)
     {
         std::vector<WorldObjectID> damaged;
 

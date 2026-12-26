@@ -17,6 +17,7 @@
 #include "Decomp/DecompStrings.h"
 #include "Resources/StringIDs.h"
 
+#include <cmath>
 #include <string>
 #include <wchar.h>
 
@@ -137,9 +138,10 @@ namespace
         outEnergy = explosion->EnergyDamage;
     }
 
+    // Shields take damage from negative hull damage too, which repairs the hull.
     float EnergyFromHullAndEnergy(float hull, float energy)
     {
-        return hull * g_ShieldEquipConsts.HullDamageFactor + energy;
+        return std::fabs(hull) * g_ShieldEquipConsts.HullDamageFactor + energy;
     }
 
     void BuildShieldGenerator(StatWriter& writer, const Archetype::CShieldGeneratorArchetype* gen)

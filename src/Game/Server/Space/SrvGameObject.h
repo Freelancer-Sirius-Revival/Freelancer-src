@@ -161,8 +161,11 @@ public:
     // 0 destroys the object. Inside a damage callback the change waits for its end.
     void SetRelativeHealth(float relative);
 
-    // true when the hull is destroyed.
+    // true when the hull is destroyed. A negative amount repairs.
     virtual bool DamageHull(float amount, DamageList& damage);
+
+    // The hit points after a negative damage: raised by its size up to maximum, never lowered.
+    static float RepairedHitPts(float current, double damage, float maximum);
 
     void ApplyRootDamage(const DamageEntry& entry);
 
@@ -336,11 +339,11 @@ public:
     void ExplosionHitPower(const ExplosionDamageEvent& blast, DamageList& out);
     void MunitionHitShield(const CEShield* shield, const Archetype::CMunitionArchetype* munition,
                              DamageList& out);
-    // true when the equipment is destroyed. Not for shields.
+    // true when the equipment is destroyed. Negative damage repairs. Not for shields.
     bool DamageEquip(CEquip* equip, float damage, DamageList& out);
     // true when the shield goes offline or comes back. Negative damage empties it.
     bool DamageShield(const CEShield* shield, float damage, DamageList& out);
-    // true when the group or the hull is destroyed.
+    // true when the group or the hull is destroyed. Negative damage repairs.
     bool DamageGroup(const ArchGroup* group, float damage, DamageList& out);
     // true when no power is left.
     bool DamagePower(float damage, DamageList& out);
