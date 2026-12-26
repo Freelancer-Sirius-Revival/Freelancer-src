@@ -1397,56 +1397,130 @@ void SolarSpawnTick() {
     }
 }
 
+namespace {
+
+// When an entry of destroy_solar or light_fuse is due: <seconds> after the server's first tick
+// (start), after the first player was first in a base (base) or in space in that system (space).
+struct SolarEventState {
+    ULONGLONG sinceMs = 0;
+    bool done = false;
+};
+
+unsigned int CreateIdOf(const std::string& name) {
+    const auto createId = reinterpret_cast<FnCreateIdProbe>(
+        GetProcAddress(GetModuleHandleA("common.dll"), "?CreateID@@YAIPBD@Z"));
+    return createId != nullptr ? createId(name.c_str()) : 0;
+}
+
+int LoadServerSystem(unsigned int systemId) {
+    const auto loadSystem = reinterpret_cast<int(__cdecl*)(const unsigned int&)>(
+        GetProcAddress(GetModuleHandleA("server.dll"), "?LoadSystem@System@pub@@YAHABI@Z"));
+    return loadSystem != nullptr ? loadSystem(systemId) : -1;
+}
+
+// True once per entry, when it is due.
+bool SolarEventDue(const ProbeConfig::DestroySolar& spec, SolarEventState& state) {
+    if (state.done) {
+        return false;
+    }
+    const ULONGLONG nowMs = GetTickCount64();
+    if (state.sinceMs == 0) {
+        const unsigned int playerId = GamePlayerId();
+        unsigned int value = 0;
+        unsigned int playerSystem = 0;
+        bool reached = spec.when == "start";
+        if (spec.when == "base") {
+            reached = g_TraceFns.getBase(playerId, value) == 0 && value != 0;
+        } else if (spec.when == "space") {
+            reached = g_TraceFns.getShip(playerId, value) == 0 && value != 0 &&
+                      g_TraceFns.getSystem(playerId, playerSystem) == 0 && playerSystem == CreateIdOf(spec.system);
+        }
+        if (!reached) {
+            return false;
+        }
+        state.sinceMs = nowMs;
+    }
+    if (static_cast<double>(nowMs - state.sinceMs) < spec.seconds * 1000.0) {
+        return false;
+    }
+    state.done = true;
+    return true;
+}
+
+// The id of the group; 0 when the solar has none of that number or it is gone already, -1 without
+// an export or the object.
+int DestroySolarGroup(unsigned int solarId, int number) {
+    constexpr unsigned int CLASS_SOLAR = 0x303;  // CObject::CLASS_SOLAR
+    constexpr int FATE_SEPARATED = 2;             // DamageEntry::SubObjFate::SEPARATED
+    const HMODULE common = GetModuleHandleA("common.dll");
+    const auto find = reinterpret_cast<void*(__cdecl*)(const unsigned int&, unsigned int)>(
+        GetProcAddress(common, "?Find@CObject@@SAPAU1@ABIW4Class@1@@Z"));
+    const auto release = reinterpret_cast<unsigned int(__fastcall*)(void*, void*)>(
+        GetProcAddress(common, "?Release@CObject@@QAEIXZ"));
+    const auto getGroups = reinterpret_cast<const void*(__fastcall*)(const void*, void*)>(
+        GetProcAddress(common, "?GetArchGroups@CEqObj@@QBEABVArchGroupManager@@XZ"));
+    const auto isOnMap = reinterpret_cast<bool(__fastcall*)(const void*, void*, unsigned short, bool)>(
+        GetProcAddress(common, "?IsOnMap@ArchGroupManager@@QBE_NG_N@Z"));
+    const auto listCtor = reinterpret_cast<void(__fastcall*)(void*, void*)>(
+        GetProcAddress(common, "??0DamageList@@QAE@XZ"));
+    const auto listDtor = reinterpret_cast<void(__fastcall*)(void*, void*)>(
+        GetProcAddress(common, "??1DamageList@@QAE@XZ"));
+    const auto addEntry = reinterpret_cast<void(__fastcall*)(void*, void*, unsigned short, float, int)>(
+        GetProcAddress(common, "?AddDamageEntry@DamageList@@QAEXGMW4SubObjFate@DamageEntry@@@Z"));
+    const auto setHitPts = reinterpret_cast<bool(__fastcall*)(void*, void*, unsigned short, float)>(
+        GetProcAddress(common, "?SetSubObjHitPts@CEqObj@@UAE_NGM@Z"));
+    const auto destroySubObjs = reinterpret_cast<void(__fastcall*)(void*, void*, const void*, bool)>(
+        GetProcAddress(common, "?DestroySubObjs@CEqObj@@UAEXABUDamageList@@_N@Z"));
+    if (find == nullptr || release == nullptr || getGroups == nullptr || isOnMap == nullptr || listCtor == nullptr ||
+        listDtor == nullptr || addEntry == nullptr || setHitPts == nullptr || destroySubObjs == nullptr) {
+        return -1;
+    }
+    void* const object = find(solarId, CLASS_SOLAR);
+    if (object == nullptr) {
+        return -1;
+    }
+    const void* const groups = getGroups(object, nullptr);
+    int groupId = 0;
+    for (int id = 1, seen = 0; id <= 0xFFFF; ++id) {
+        if (isOnMap(groups, nullptr, static_cast<unsigned short>(id), false) && ++seen == number) {
+            groupId = id;
+            break;
+        }
+    }
+    if (groupId != 0 && isOnMap(groups, nullptr, static_cast<unsigned short>(groupId), true)) {
+        groupId = 0;
+    }
+    if (groupId != 0) {
+        alignas(8) unsigned char list[128] = {};  // DamageList, larger than the struct
+        listCtor(list, nullptr);
+        addEntry(list, nullptr, static_cast<unsigned short>(groupId), 0.0f, FATE_SEPARATED);
+        setHitPts(object, nullptr, static_cast<unsigned short>(groupId), 0.0f);
+        destroySubObjs(object, nullptr, list, false);
+        listDtor(list, nullptr);
+    }
+    release(object, nullptr);  // Find adds a reference
+    return groupId;
+}
+
+}  // namespace
+
 // destroy_solar = <system>, <solar>, <when>, <seconds>: pub::System::LoadSystem, then
-// pub::SpaceObj::Destroy with DESTROY_FUSE, once per entry, <seconds> after the server's first
-// tick (start), after the first player was first in a base (base) or in space in that system
-// (space). Logged as `destroy_solar` (kind <solar>).
+// pub::SpaceObj::Destroy with DESTROY_FUSE, once per entry. Logged as `destroy_solar` (kind
+// <solar>).
 void DestroySolarsTick() {
     if (g_Config.destroySolars.empty() || !ResolveTraceExports()) {
         return;
     }
-    struct State {
-        ULONGLONG sinceMs = 0;
-        bool done = false;
-    };
-    static std::vector<State> s_States(g_Config.destroySolars.size());
-    const HMODULE server = GetModuleHandleA("server.dll");
-    const auto createId = reinterpret_cast<FnCreateIdProbe>(
-        GetProcAddress(GetModuleHandleA("common.dll"), "?CreateID@@YAIPBD@Z"));
-    const auto loadSystem = reinterpret_cast<int(__cdecl*)(const unsigned int&)>(
-        GetProcAddress(server, "?LoadSystem@System@pub@@YAHABI@Z"));
+    static std::vector<SolarEventState> s_States(g_Config.destroySolars.size());
     const auto destroyObject = reinterpret_cast<FnDestroyObject>(
-        GetProcAddress(server, "?Destroy@SpaceObj@pub@@YAHIW4DestroyType@@@Z"));
-    const ULONGLONG nowMs = GetTickCount64();
+        GetProcAddress(GetModuleHandleA("server.dll"), "?Destroy@SpaceObj@pub@@YAHIW4DestroyType@@@Z"));
     for (size_t i = 0; i < s_States.size(); ++i) {
         const ProbeConfig::DestroySolar& spec = g_Config.destroySolars[i];
-        State& state = s_States[i];
-        if (state.done) {
+        if (!SolarEventDue(spec, s_States[i])) {
             continue;
         }
-        const unsigned int systemId = createId != nullptr ? createId(spec.system.c_str()) : 0;
-        if (state.sinceMs == 0) {
-            const unsigned int playerId = GamePlayerId();
-            unsigned int value = 0;
-            unsigned int playerSystem = 0;
-            bool reached = spec.when == "start";
-            if (spec.when == "base") {
-                reached = g_TraceFns.getBase(playerId, value) == 0 && value != 0;
-            } else if (spec.when == "space") {
-                reached = g_TraceFns.getShip(playerId, value) == 0 && value != 0 &&
-                          g_TraceFns.getSystem(playerId, playerSystem) == 0 && playerSystem == systemId;
-            }
-            if (!reached) {
-                continue;
-            }
-            state.sinceMs = nowMs;
-        }
-        if (static_cast<double>(nowMs - state.sinceMs) < spec.seconds * 1000.0) {
-            continue;
-        }
-        state.done = true;
-        const unsigned int solarId = createId != nullptr ? createId(spec.solar.c_str()) : 0;
-        const int loaded = loadSystem != nullptr ? loadSystem(systemId) : -1;
+        const unsigned int solarId = CreateIdOf(spec.solar);
+        const int loaded = LoadServerSystem(CreateIdOf(spec.system));
         const int destroyed = destroyObject != nullptr ? destroyObject(solarId, 1) : -1;  // DESTROY_FUSE
         const bool ok = loaded == 0 && destroyed == 0;
         WriteGameEvent("\"event\":\"destroy_solar\",\"kind\":\"" + JsonEscape(spec.solar) + "\",\"ok\":" +
@@ -1456,6 +1530,73 @@ void DestroySolarsTick() {
         if (ok) {
             CountGameEvent("destroy_solar");
         }
+    }
+}
+
+// destroy_group = <system>, <solar>, <number>, <when>, <seconds>: pub::System::LoadSystem, then the
+// server's object loses its <number>th collision group (from 1, in the order of the ids), with the
+// calls of CSrvEqObj::ApplyDamageList for a separated group: SetSubObjHitPts and DestroySubObjs.
+// Without the message to the players in the system, so for a time when nobody is there. A fuse
+// would not do: the server updates a solar only near a player. Logged as `destroy_group` (kind
+// <solar>).
+void DestroyGroupsTick() {
+    if (g_Config.destroyGroups.empty() || !ResolveTraceExports()) {
+        return;
+    }
+    static std::vector<SolarEventState> s_States(g_Config.destroyGroups.size());
+    for (size_t i = 0; i < s_States.size(); ++i) {
+        const ProbeConfig::DestroyGroup& spec = g_Config.destroyGroups[i];
+        if (!SolarEventDue(spec.at, s_States[i])) {
+            continue;
+        }
+        const unsigned int solarId = CreateIdOf(spec.at.solar);
+        const int loaded = LoadServerSystem(CreateIdOf(spec.at.system));
+        const int groupId = DestroySolarGroup(solarId, spec.number);
+        const bool ok = loaded == 0 && groupId > 0;
+        WriteGameEvent("\"event\":\"destroy_group\",\"kind\":\"" + JsonEscape(spec.at.solar) + "\",\"ok\":" +
+                       (ok ? "true" : "false") + ",\"id\":" + std::to_string(solarId) + ",\"load\":" +
+                       std::to_string(loaded) + ",\"group\":" + std::to_string(groupId) + ",\"frame\":" +
+                       std::to_string(g_TotalFrames));
+        if (ok) {
+            CountGameEvent("destroy_group");
+        }
+    }
+}
+
+// dynamic_solar = <system>, <nickname>, <archetype>, <hit points>, <x>, <y>, <z>:
+// pub::System::LoadSystem, pub::Reputation::Alloc and pub::SpaceObj::CreateSolar at the server's
+// first tick. Logged as `dynamic_solar` (kind <nickname>).
+void DynamicSolarsTick() {
+    static bool s_Done = false;
+    if (s_Done || g_Config.dynamicSolars.empty() || !ResolveTraceExports()) {
+        return;
+    }
+    s_Done = true;
+    const HMODULE server = GetModuleHandleA("server.dll");
+    const auto repAlloc = reinterpret_cast<FnRepAlloc>(GetProcAddress(server, "?Alloc@Reputation@pub@@YAHAAHABUFmtStr@@1@Z"));
+    const auto createSolar = reinterpret_cast<FnCreateSolar>(
+        GetProcAddress(server, "?CreateSolar@SpaceObj@pub@@YAHAAIABUSolarInfo@12@@Z"));
+    for (const ProbeConfig::DynamicSolar& spec : g_Config.dynamicSolars) {
+        const unsigned int systemId = CreateIdOf(spec.system);
+        const int loaded = LoadServerSystem(systemId);
+        unsigned char emptyName[24] = {};  // FmtStr, see SpawnTestSolar
+        int rep = 0;
+        const int allocResult = repAlloc != nullptr ? repAlloc(rep, emptyName, emptyName) : -1;
+        MtSolarInfo info = {};
+        info.solarArchId = CreateIdOf(spec.archetype);
+        info.systemId = systemId;
+        std::memcpy(info.position, spec.pos, sizeof(info.position));
+        info.orientation[0] = info.orientation[4] = info.orientation[8] = 1.0f;
+        info.vibeGroupId = rep;
+        info.hitPts = spec.hitPts;
+        strncpy_s(info.nickname, spec.nickname.c_str(), _TRUNCATE);
+        unsigned int objectId = 0;
+        const int created = createSolar != nullptr ? createSolar(objectId, &info) : -1;
+        const bool ok = loaded == 0 && allocResult == 0 && created == 0;
+        WriteGameEvent("\"event\":\"dynamic_solar\",\"kind\":\"" + JsonEscape(spec.nickname) + "\",\"ok\":" +
+                       (ok ? "true" : "false") + ",\"id\":" + std::to_string(objectId) + ",\"load\":" +
+                       std::to_string(loaded) + ",\"create\":" + std::to_string(created) + ",\"frame\":" +
+                       std::to_string(g_TotalFrames));
     }
 }
 

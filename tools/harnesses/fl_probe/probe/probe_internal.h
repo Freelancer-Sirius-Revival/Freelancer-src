@@ -682,6 +682,23 @@ struct ProbeConfig {
         double seconds = 0.0;
     };
     std::vector<DestroySolar> destroySolars;
+    // destroy_group = <system>, <solar>, <number>, <start | base | space>, <seconds> (repeatable;
+    // server role, needs trace): the solar loses a collision group (DestroyGroupsTick).
+    struct DestroyGroup {
+        DestroySolar at;
+        int number = 0;
+    };
+    std::vector<DestroyGroup> destroyGroups;
+    // dynamic_solar = <system>, <nickname>, <archetype>, <hit points>, <x>, <y>, <z> (repeatable;
+    // server role, needs trace): the server creates the solar at its start (DynamicSolarsTick).
+    struct DynamicSolar {
+        std::string system;
+        std::string nickname;
+        std::string archetype;
+        int hitPts = 0;
+        float pos[3] = {};
+    };
+    std::vector<DynamicSolar> dynamicSolars;
     // group_feeling = <label>, <group> or player, <group> (repeatable; needs trace): the feeling of the first
     // reputation group towards the second, logged when the player first enters a base or space, or the
     // player's reputation with the group, logged at every change.
@@ -1441,6 +1458,8 @@ void LogWatchSummaries();
 void NoteSolarPacket(const unsigned char* bytes, unsigned long size);
 void SolarSpawnTick();
 void DestroySolarsTick();
+void DestroyGroupsTick();
+void DynamicSolarsTick();
 
 // multiplayer.cpp
 

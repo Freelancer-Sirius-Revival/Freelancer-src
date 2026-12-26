@@ -1339,8 +1339,40 @@ void RunNavZonesStep(const ProbeStep& step) {
                  std::to_string(other));
 }
 
-// client_solar, solar = <nickname>: whether this process has the solar's object (`object`), and its
-// marker on the open nav map (`map`: shown, hidden or none, none also without a map).
+// The collision groups of the solar in this process: all in its list, and those not destroyed;
+// -1 without the object.
+void ReadSolarGroups(unsigned int id, int& total, int& living) {
+    constexpr unsigned int CLASS_SOLAR = 0x303;  // CObject::CLASS_SOLAR
+    total = -1;
+    living = -1;
+    const HMODULE common = GetModuleHandleA("common.dll");
+    const auto find = reinterpret_cast<void*(__cdecl*)(const unsigned int&, unsigned int)>(
+        GetProcAddress(common, "?Find@CObject@@SAPAU1@ABIW4Class@1@@Z"));
+    const auto release = reinterpret_cast<unsigned int(__fastcall*)(void*, void*)>(
+        GetProcAddress(common, "?Release@CObject@@QAEIXZ"));
+    const auto groups = reinterpret_cast<const void*(__fastcall*)(const void*, void*)>(
+        GetProcAddress(common, "?GetArchGroups@CEqObj@@QBEABVArchGroupManager@@XZ"));
+    const auto size = reinterpret_cast<int(__fastcall*)(const void*, void*)>(
+        GetProcAddress(common, "?Size@ArchGroupManager@@QBEHXZ"));
+    const auto numLiving = reinterpret_cast<int(__fastcall*)(const void*, void*)>(
+        GetProcAddress(common, "?NumLiving@ArchGroupManager@@QBEHXZ"));
+    if (find == nullptr || release == nullptr || groups == nullptr || size == nullptr ||
+        numLiving == nullptr) {
+        return;
+    }
+    void* const object = find(id, CLASS_SOLAR);
+    if (object == nullptr) {
+        return;
+    }
+    const void* const manager = groups(object, nullptr);
+    total = size(manager, nullptr);
+    living = numLiving(manager, nullptr);
+    release(object, nullptr);  // Find adds a reference
+}
+
+// client_solar, solar = <nickname>: whether this process has the solar's object (`object`), its
+// collision groups (`groups`, `groups_living`), and its marker on the open nav map (`map`: shown,
+// hidden or none, none also without a map).
 void RunClientSolarStep(const ProbeStep& step) {
     ResolveWin3DAccess();
     const std::string solar = StepValue(step, "solar");
@@ -1348,6 +1380,9 @@ void RunClientSolarStep(const ProbeStep& step) {
         GetProcAddress(GetModuleHandleA("common.dll"), "?CreateID@@YAIPBD@Z"));
     const unsigned int id = createId != nullptr ? createId(solar.c_str()) : 0;
     const bool object = FindClientObject(id) != nullptr;
+    int groups = -1;
+    int groupsLiving = -1;
+    ReadSolarGroups(id, groups, groupsLiving);
     std::string map = "none";
     std::vector<RegistryControl> controls;
     const bool known = g_Win3D.navItemsOffset >= 0 && g_Win3D.navItemIdOffset >= 0 && g_Win3D.navItemShownOffset >= 0;
@@ -1369,7 +1404,8 @@ void RunClientSolarStep(const ProbeStep& step) {
     }
     WriteLogLine("\"event\":\"client_solar\",\"step\":" + std::to_string(step.order) + ",\"ok\":" +
                  (known && id != 0 ? "true" : "false") + ",\"solar\":\"" + JsonEscape(solar) + "\",\"object\":" +
-                 (object ? "true" : "false") + ",\"map\":\"" + map + "\"");
+                 (object ? "true" : "false") + ",\"groups\":" + std::to_string(groups) + ",\"groups_living\":" +
+                 std::to_string(groupsLiving) + ",\"map\":\"" + map + "\"");
 }
 
 // Every frame on the game thread: the camera hook, the light count line.

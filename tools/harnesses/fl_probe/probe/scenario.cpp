@@ -385,6 +385,30 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
             spec.when = ToLower(when);
             cfg.destroySolars.push_back(spec);
         }
+    } else if (key == "destroy_group") {
+        char system[64] = {};
+        char solar[64] = {};
+        char when[16] = {};
+        ProbeConfig::DestroyGroup spec;
+        if (std::sscanf(val.c_str(), " %63[^, ] , %63[^, ] , %d , %15[^, ] , %lf", system, solar, &spec.number, when,
+                        &spec.at.seconds) >= 4) {
+            spec.at.system = system;
+            spec.at.solar = solar;
+            spec.at.when = ToLower(when);
+            cfg.destroyGroups.push_back(spec);
+        }
+    } else if (key == "dynamic_solar") {
+        char system[64] = {};
+        char nickname[64] = {};
+        char archetype[64] = {};
+        ProbeConfig::DynamicSolar spec;
+        if (std::sscanf(val.c_str(), " %63[^, ] , %63[^, ] , %63[^, ] , %d , %f , %f , %f", system, nickname, archetype,
+                        &spec.hitPts, &spec.pos[0], &spec.pos[1], &spec.pos[2]) == 7) {
+            spec.system = system;
+            spec.nickname = nickname;
+            spec.archetype = archetype;
+            cfg.dynamicSolars.push_back(spec);
+        }
     } else if (key == "read_value") {
         std::vector<std::string> parts;
         size_t start = 0;
