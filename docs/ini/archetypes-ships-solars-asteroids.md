@@ -32,7 +32,7 @@ Example (synthetic):
 [Ship]
 nickname = demo_fighter
 ids_name = 1100
-ship_class = 0
+ship_class_ids = 923
 mass = 40
 hold_size = 50
 steering_torque = 7000, 7000, 8000
@@ -65,7 +65,7 @@ Ships accept `Root` and `EqObj` keys plus the ship settings below.
 | `strafe_force` | float | 0.0 | Strafe force. |
 | `strafe_power_usage` | float | 0.0 | Thruster energy per second that strafing uses. The ship stops strafing when its thruster energy is too low. |
 | `ids_info1`, `ids_info2`, `ids_info3` | int | 0 | Extra infocard string ids. |
-| `ship_class` | int | 0 | Ship class number; not validated. |
+| `ship_class_ids` | int | 0 | String id of the class name that the ship dealer shows. 0 shows none. Not in the original, which reads `ship_class` instead, a number from 0 to 3 for four fixed names (string ids 923 to 926). `ship_class` is no longer read. |
 | `nanobot_limit` | int | -1 | Maximum number of nanobots; -1 = not set. |
 | `shield_battery_limit` | int | -1 | Maximum number of shield batteries; -1 = not set. |
 | `max_bank_angle` | float, degrees | 0.0 | Values above 180 are clamped to 180, then converted to radians. Negative values are not clamped. |
@@ -77,7 +77,7 @@ Ships accept `Root` and `EqObj` keys plus the ship settings below.
 [`inherit = <ship nickname>`](../../src/Game/Common/Archetypes/ArchetypeLoader.cpp) requires a ship that has already loaded. A missing parent logs `ArchDB::Get(...) failed` and `'inherit' failed. couldn't find %s`. Put overrides **after** `inherit` so the parent values do not overwrite them.
 
 * The ship keeps its own nickname and copies the parent's `Root` fields, docking spheres and collision groups.
-* It also copies `msg_id_prefix`, `bay_door_anim`, `HP_bay_surface`, `HP_bay_external`, `HP_tractor_source`, `ids_info1..3`, `ship_class`, `num_exhaust_nozzles`, `hold_size`, `linear_drag`, `angular_drag`, `steering_torque`, `nudge_force`, `strafe_force`, `strafe_power_usage`, `max_bank_angle`, the `hp_type` list, `nanobot_limit`, `shield_battery_limit`.
+* It also copies `msg_id_prefix`, `bay_door_anim`, `HP_bay_surface`, `HP_bay_external`, `HP_tractor_source`, `ids_info1..3`, `ship_class_ids`, `num_exhaust_nozzles`, `hold_size`, `linear_drag`, `angular_drag`, `steering_torque`, `nudge_force`, `strafe_force`, `strafe_power_usage`, `max_bank_angle`, the `hp_type` list, `nanobot_limit`, `shield_battery_limit`.
 * `inherit` does not copy `fuse`, `shield_link`, `nomad` or `docking_camera`.
 
 ## `[Solar]`

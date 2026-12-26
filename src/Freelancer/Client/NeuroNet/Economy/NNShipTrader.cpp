@@ -46,8 +46,6 @@ CWinfactory<CNNShipTrader> g_NNShipTraderFactory("NN_ShipTrader");
 
 namespace
 {
-    // A ship_class outside of 0 to 3 is shown as class 0.
-    constexpr int SHIP_CLASS_COUNT = 4;
     constexpr unsigned UNMARKED_DRAW_LAYER = 0;
     constexpr unsigned HOVERED_ROW_DRAW_LAYER = 1;
     constexpr unsigned SELECTED_ROW_DRAW_LAYER = 2;
@@ -58,10 +56,6 @@ namespace
     const char SHIP_TRADER_MESH[] = "Interface\\NeuroNet\\Inventory\\INV_biginforcard.cmp";
     const char SHIP_TRADER_CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\X.3db";
     const char WELCOME_LINE_MESH[] = "Interface\\NeuroNet\\Inventory\\partitionline.3db";
-
-    // By ship_class.
-    int s_ShipTraderClassIDs[SHIP_CLASS_COUNT] = {
-        IDS_LIGHT_FIGHTER, IDS_HEAVY_FIGHTER, IDS_FREIGHTER, IDS_VERY_HEAVY_FIGHTER};
 
     // [ShipDealer] preview_spin_yaw, preview_spin_pitch and preview_spin_roll, in degrees per
     // second.
@@ -151,8 +145,7 @@ namespace
         offer.Package = package;
         offer.NameIDs = ship->IDsName;
         offer.Price = PackagePrice(market, *hull, *package);
-        if (ship->ShipClass >= 0 && ship->ShipClass < SHIP_CLASS_COUNT)
-            offer.ShipClass = ship->ShipClass;
+        offer.ClassIDs = ship->shipClassIDS;
 
         const GoodInfoList* const goods = GoodListGet();
         const CGoodInfo* const shipGood = goods != nullptr ? goods->FindByShipArch(hull->ShipArchID) : nullptr;
@@ -224,8 +217,7 @@ void CNNShipTrader::CreateShipRow(int index, const ShipOffer& offer)
         const Vector position = {0.97f, classY, 0.0f};
         row.Class = CreateTextControl(
             name, "ItemName", &position, nullptr, 0.15f, 0.03f,
-            (unsigned)s_ShipTraderClassIDs[offer.ShipClass], FONT_ALIGN_START, NO_TOOL_TIP,
-            TEXT_ANCHOR_TOP_LEFT);
+            (unsigned)offer.ClassIDs, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
 
     {
@@ -296,14 +288,12 @@ void CNNShipTrader::CreateCurrentShipControls()
                           TEXT_ANCHOR_TOP_LEFT);
     }
 
-    m_CurrentShipClass = ship->ShipClass;
-    if (m_CurrentShipClass < 0 || m_CurrentShipClass >= SHIP_CLASS_COUNT)
-        m_CurrentShipClass = 0;
+    m_CurrentClassIDs = ship->shipClassIDS;
     {
         const Vector position = {0.135f, -0.198f, 0.0f};
         CreateTextControl("ShipTraderCurrentShipClass", "ItemName", &position, nullptr, 0.146f,
-                          0.03f, (unsigned)s_ShipTraderClassIDs[m_CurrentShipClass],
-                          FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+                          0.03f, (unsigned)m_CurrentClassIDs, FONT_ALIGN_START, NO_TOOL_TIP,
+                          TEXT_ANCHOR_TOP_LEFT);
     }
 
     const int shipValue = NNShipResaleValue(playerShipArchID, true);
@@ -527,7 +517,7 @@ void CNNShipTrader::ShowOffer(ShipRow& row, const ShipOffer& offer)
 {
     row.Icon->SetMesh(offer.MeshPath, nullptr);
     row.Name->SetTextIDs(offer.NameIDs);
-    row.Class->SetTextIDs(s_ShipTraderClassIDs[offer.ShipClass]);
+    row.Class->SetTextIDs(offer.ClassIDs);
     wchar_t priceText[0x100];
     FormatGroupedNumber(priceText, offer.Price, -1);
     row.Price->SetText(priceText);
@@ -800,7 +790,7 @@ void CNNShipTrader::SelectRow(int row)
             addons.Assign(package->AddonLow.begin(), package->AddonLow.end());
             m_ShipView->LoadEquipment(&addons);
             m_ViewName->SetTextIDs(ship->IDsName);
-            m_ViewClass->SetTextIDs(s_ShipTraderClassIDs[m_Offers[row].ShipClass]);
+            m_ViewClass->SetTextIDs(m_Offers[row].ClassIDs);
             factsIDs = ship->IDsInfo1;
             statsIDs = ship->IDsInfo2;
             valuesIDs = ship->IDsInfo3;
@@ -812,7 +802,7 @@ void CNNShipTrader::SelectRow(int row)
         m_ShipView->LoadShip(&ship->Nickname, true, false);
         m_ShipView->LoadEquipment(&GetPlayerEquipDescList());
         m_ViewName->SetTextIDs(ship->IDsName);
-        m_ViewClass->SetTextIDs(s_ShipTraderClassIDs[m_CurrentShipClass]);
+        m_ViewClass->SetTextIDs(m_CurrentClassIDs);
         factsIDs = ship->IDsInfo1;
         statsIDs = ship->IDsInfo2;
         valuesIDs = ship->IDsInfo3;

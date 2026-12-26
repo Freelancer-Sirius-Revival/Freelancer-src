@@ -32,7 +32,7 @@ struct ShipOffer
     const CGoodInfo* Package;   // null when the ship is unknown
     int Price;                  // with the addons
     int NameIDs;
-    int ShipClass;
+    int ClassIDs;               // of the class name, 0 for none
     const char* MeshPath;       // "" without an icon
     int RequiredLevel;
     ShipOfferStatus Status;
@@ -97,7 +97,7 @@ private:
     ListRow m_CurrentShipRow;           // without controls when the player has no ship
     CWinControl* m_CurrentShipMesh;
     bool m_DragStart;
-    int m_CurrentShipClass;
+    int m_CurrentClassIDs;              // of the class name of the player's ship
     int m_RankLevel;                    // at the latest RefreshRows
     unsigned m_ReputationRevision;      // at the latest RefreshRows
 

@@ -113,7 +113,7 @@ namespace Archetype
         int IDsInfo1;
         int IDsInfo2;
         int IDsInfo3;
-        int ShipClass;
+        int shipClassIDS;  // ship_class_ids, the string id of the class name, 0 for none
         int NumExhaustNozzles;
         float HoldSize;
         float LinearDrag;

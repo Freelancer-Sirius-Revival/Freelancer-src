@@ -620,7 +620,7 @@ namespace Archetype
         , IDsInfo1(0)
         , IDsInfo2(0)
         , IDsInfo3(0)
-        , ShipClass(0)
+        , shipClassIDS(0)
         , NumExhaustNozzles(MAX_EXHAUST_NOZZLES)
         , HoldSize(0.0f)
         , LinearDrag(100.0f)
@@ -749,9 +749,9 @@ namespace Archetype
             return true;
         }
 
-        if (reader.IsValue("ship_class"))
+        if (reader.IsValue("ship_class_ids"))
         {
-            ShipClass = reader.GetValueInt(0);
+            shipClassIDS = reader.GetValueInt(0);
             return true;
         }
 
