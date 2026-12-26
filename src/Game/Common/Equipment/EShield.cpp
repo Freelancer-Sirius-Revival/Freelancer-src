@@ -256,6 +256,11 @@ bool CEShield::Activate(bool on)
 // Retail: 0x0629c020
 bool CEShield::Update(float dt, unsigned flags)
 {
+    // The hull of the owner fell to 0 while the shield was online. Without this, the collision
+    // hull of the shield would still take hits.
+    if (m_Online && !IsActive())
+        ActivateInternal(false);
+
     if (!IsFunctioning() && IsActive() && CanActivate())
     {
         Notify(INotify::SHIELD_CAN_REACTIVATE, nullptr);
