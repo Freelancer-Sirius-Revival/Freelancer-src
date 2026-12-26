@@ -1334,7 +1334,9 @@ void ServerSideTick() {
         SolarSpawnTick();
         if (g_ProbeRole == "server") {
             KeepFdumpHooked();
+            DynamicSolarsTick();
             DestroySolarsTick();
+            DestroyGroupsTick();
         }
         WatchObjectsTick();
     }
