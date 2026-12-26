@@ -133,8 +133,8 @@ After a refusal the server sends the client its current balance, equipment and s
 player keeps the credits and the old ship. Equipment that comes with a ship package and the ammunition sold with
 a launcher need no reputation of their own. The server does not check the required rank.
 
-`buy_reputation` alone does not prove cheating. The client asks for the reputation when a dealer
-opens, so it can have changed since then. The original client's ship dealer does not know the player's reputation in
+`buy_reputation` alone does not prove cheating. The client's copy of the reputation can be up to
+ten seconds old. The original client's ship dealer does not know the player's reputation in
 multiplayer and can offer ships that this server refuses.
 
 ## Original cheat detector

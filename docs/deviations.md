@@ -364,6 +364,7 @@ Some details differ from the plugin. The plugin launches a moored ship from the 
 
 ### Interface
 
+- **Reputation in multiplayer.** The nav map and all dealers use the reputations that the server sends ([CB-279](retail_bugs_fixed.md#cb-279)). The original equipment dealer sells without the right check until the answer arrives. Now ships, equipment and commodities are greyed out and cannot be bought until the first answer after entering the base. The client asks when the player enters a base or opens a dealer or the nav map, every second until the first answer, and then every ten seconds while a dealer or a view of the nav map with coloured zones is open. The server also checks the reputation itself ([Required reputation](security.md#required-reputation)).
 - **Ship and equipment stats.** At the ship dealer, the original shows no scroll bar for the stats, so long stats are cut off. In the info card of a selected ship or item, the stats and their values each have a scroll bar, and the one of the stats covers the values. Now one scroll bar beside the values scrolls both columns, as adoxa's Scroller plugin does. The mouse wheel works over either column.
 
 ### Weapons, equipment and objects

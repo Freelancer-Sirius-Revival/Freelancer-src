@@ -557,6 +557,7 @@ bool CNNNavMap::BuildZoneShading()
     const int missionZoneCount = (int)m_MissionZoneIDs.size();
     const std::list<Universe::SystemZone>* const zones = m_CurrentSystem->GetZones();
 
+    RefreshPlayerReputations();
     if (IsZoneShadingCurrent())
         return false;
 

@@ -2,6 +2,7 @@
 
 #include "PlayerReputation.h"
 
+#include "FrameTimer.h"
 #include "Player.h"
 #include "Network/LoginMgr.h"
 #include "Space/PlayerSpawn.h"
@@ -13,14 +14,21 @@
 
 namespace
 {
-    std::map<unsigned, float> s_Feelings;       // by faction, empty in single player
-    unsigned s_Revision = 0;
+    // Milliseconds between two requests of RefreshPlayerReputations, with and without a table.
+    constexpr unsigned long REFRESH_INTERVAL_MS = 10000;
+    constexpr unsigned long RETRY_INTERVAL_MS = 1000;
 
-    void SetFeelings(const std::map<unsigned, float>& feelings)
+    std::map<unsigned, float> s_Feelings;       // by faction, empty in single player
+    bool s_FeelingsKnown = false;               // false in single player
+    unsigned s_Revision = 0;
+    unsigned long s_LastRequestMs = 0;
+
+    void SetFeelings(const std::map<unsigned, float>& feelings, bool known)
     {
-        if (feelings == s_Feelings)
+        if (known == s_FeelingsKnown && feelings == s_Feelings)
             return;
         s_Feelings = feelings;
+        s_FeelingsKnown = known;
         ++s_Revision;
     }
 } // namespace
@@ -29,8 +37,16 @@ void RequestPlayerReputations()
 {
     if (SinglePlayer())
         return;
+    s_LastRequestMs = GetClientFrameTimestampMs();
     unsigned char data[4] = {0, 0, 0, 0};
     g_Server->RequestPlayerStats(GetPlayerConnectionID(), data, (int)sizeof(data));
+}
+
+void RefreshPlayerReputations()
+{
+    const unsigned long interval = s_FeelingsKnown ? REFRESH_INTERVAL_MS : RETRY_INTERVAL_MS;
+    if (GetClientFrameTimestampMs() - s_LastRequestMs >= interval)
+        RequestPlayerReputations();
 }
 
 void StorePlayerReputations(const Reputation::Relation* table, int count)
@@ -40,12 +56,12 @@ void StorePlayerReputations(const Reputation::Relation* table, int count)
     std::map<unsigned, float> feelings;
     for (int entry = 0; entry < count; ++entry)
         feelings[table[entry].GroupID] = table[entry].Feeling;
-    SetFeelings(feelings);
+    SetFeelings(feelings, true);
 }
 
 void ForgetPlayerReputations()
 {
-    SetFeelings({});
+    SetFeelings({}, false);
 }
 
 bool GetPlayerGroupFeeling(unsigned groupID, float* outFeeling)
@@ -58,6 +74,11 @@ bool GetPlayerGroupFeeling(unsigned groupID, float* outFeeling)
     }
     return Reputation::Vibe::GetGroupFeelingsTowards(GetPlayerRepVibe(), groupID, *outFeeling) ==
            VIBE_RESULT_OK;
+}
+
+bool ArePlayerReputationsKnown()
+{
+    return SinglePlayer() || s_FeelingsKnown;
 }
 
 unsigned GetPlayerReputationRevision()

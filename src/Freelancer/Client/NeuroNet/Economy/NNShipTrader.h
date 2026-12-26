@@ -22,7 +22,8 @@ enum ShipOfferStatus
 {
     SHIP_OFFER_BUYABLE = 0,
     SHIP_OFFER_RANK_TOO_LOW = 1,
-    SHIP_OFFER_REPUTATION_TOO_LOW = 2
+    SHIP_OFFER_REPUTATION_TOO_LOW = 2,
+    SHIP_OFFER_REPUTATION_PENDING = 3   // the server has not sent the reputations yet
 };
 
 struct ShipOffer

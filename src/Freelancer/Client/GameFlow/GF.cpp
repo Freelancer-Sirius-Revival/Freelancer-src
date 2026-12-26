@@ -8,6 +8,7 @@
 #include "CharacterInfoDB.h"
 #include "NeuroNet/Chat/ChatInit.h"
 #include "Core/Player.h"
+#include "Core/PlayerReputation.h"
 #include "Common/CliArch.h"
 #include "Core/FrameTick.h"
 #include "Core/RenderMgr.h"
@@ -433,6 +434,9 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
     SetPlayerBaseID(baseID);
     SetPlayerLocationID(locationID);
     SetGameflowLocationBase(baseID);
+    // Kills during the flight may have changed them. The dealers wait for the server's answer.
+    ForgetPlayerReputations();
+    RequestPlayerReputations();
     LoadFlashlightTextures();
     PreloadClientSoundArchesByCategory(SOUND_PERSIST_GAMEFLOW);
     RefreshLoadingProgress();

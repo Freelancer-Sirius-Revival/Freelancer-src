@@ -498,15 +498,17 @@ void CNNShipTrader::RefreshRows()
 
         if (DealerRankRequirementApplies() && level >= 0 && level < 999 && level < minLevel)
             offer.Status = SHIP_OFFER_RANK_TOO_LOW;
+        else if (!ArePlayerReputationsKnown())
+            offer.Status = SHIP_OFFER_REPUTATION_PENDING;
         else if (minRep > baseFeeling)
             offer.Status = SHIP_OFFER_REPUTATION_TOO_LOW;
     }
 
     const int selectedIndex = m_Selected >= 0 ? m_Offers[m_Selected].MarketIndex : NO_ROW;
 
-    // Ships that the player can buy come first.
-    std::stable_sort(m_Offers.begin(), m_Offers.end(),
-                     [](const ShipOffer& a, const ShipOffer& b) { return a.Status < b.Status; });
+    // Ships that the player can buy come first, otherwise the order of the market list is kept.
+    std::sort(m_Offers.begin(), m_Offers.end(), [](const ShipOffer& a, const ShipOffer& b)
+              { return a.Status != b.Status ? a.Status < b.Status : a.MarketIndex < b.MarketIndex; });
 
     for (int row = 0; row < (int)m_Offers.size(); ++row)
         ShowOffer(m_Rows[row], m_Offers[row]);
@@ -545,6 +547,7 @@ void CNNShipTrader::ShowOffer(ShipRow& row, const ShipOffer& offer)
 void CNNShipTrader::Update()
 {
     CWin3D::Update();
+    RefreshPlayerReputations();
     if (GetPlayerRankLevel() != m_RankLevel || GetPlayerReputationRevision() != m_ReputationRevision)
         RefreshRows();
 }
@@ -719,6 +722,13 @@ void CNNShipTrader::UpdateBuyControls()
         swprintf(g_NNTextScratchB, NN_TEXT_SCRATCH_CAPACITY, g_NNTextScratchA, offer.RequiredLevel);
         m_ErrorHelp->SetText(g_NNTextScratchB);
         m_ErrorHelp->Show();
+        m_BuyButton->Hide();
+        m_BuyText->Hide();
+    }
+    else if (offer.Status == SHIP_OFFER_REPUTATION_PENDING)
+    {
+        // No message, the answer comes in a moment.
+        m_ErrorHelp->Hide();
         m_BuyButton->Hide();
         m_BuyText->Hide();
     }
