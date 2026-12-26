@@ -12,6 +12,8 @@
 #include "ivp_utility/ivp_core_trap.h"
 #include "ivp_utility/ivp_malloc.h"
 
+#include <algorithm>
+
 using namespace CmnPhySys;
 
 namespace
@@ -578,9 +580,10 @@ namespace
 } // namespace
 
 // The point of an object in a spherical phantom that is nearest to its centre. typeMask and
-// excludedID are for the root of the object.
+// excludedIDs are for the root of the object.
 // Retail: 0x0628c080
-bool __cdecl PhySys::GetClosestPhantomIntruderPos(const CPhantom* phantom, unsigned typeMask, WorldObjectID excludedID,
+bool __cdecl PhySys::GetClosestPhantomIntruderPos(const CPhantom* phantom, unsigned typeMask,
+                                                    const std::vector<WorldObjectID>& excludedIDs,
                                                     CSimple*& outObject, Vector& outPos)
 {
     // Without a result outObject and outPos stay as they are.
@@ -622,7 +625,7 @@ bool __cdecl PhySys::GetClosestPhantomIntruderPos(const CPhantom* phantom, unsig
         CSimple* const simple = static_cast<CSimple*>(root);
         if ((simple->GetType() & typeMask) == 0)
             continue;
-        if (simple->GetID() == excludedID)
+        if (std::find(excludedIDs.begin(), excludedIDs.end(), simple->GetID()) != excludedIDs.end())
             continue;
 
         Vector closest;

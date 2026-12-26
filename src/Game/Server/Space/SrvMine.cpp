@@ -5,6 +5,8 @@
 #include "SrvGameObject.h"
 #include "Common/Hierarchy.h"
 #include "Server/StarSystem.h"
+#include "Server/PlayerDB.h"
+#include "Server/Pub.h"
 #include "Common/CmnMisc.h"
 #include "Common/FLIDMaker.h"
 #include "DALib/DALib.h"
@@ -15,6 +17,7 @@
 #include "Common/Projectile.h"
 
 #include <cmath>
+#include <vector>
 
 namespace
 {
@@ -23,6 +26,28 @@ namespace
     // Ships and solars, but no moons, planets, suns or waypoints
     const unsigned int MINE_INTRUDER_TYPES =
         OBJ_SHIP_MASK | (OBJ_SOLAR_NO_WAYPOINT_MASK & ~(OBJ_MOON | OBJ_PLANET | OBJ_SUN));
+
+    // Adds the ships of the owner's group. An owner that is no player's current ship, such as
+    // an NPC or a ship whose player has docked or died, has no group.
+    void AppendGroupShips(WorldObjectID ownerShipID, std::vector<WorldObjectID>& shipIDs)
+    {
+        for (const PlayerData& player : g_Players.ActivePlayers())
+        {
+            if (player.ShipObjectID != ownerShipID)
+                continue;
+            if (player.Group == nullptr)
+                return;
+
+            std::vector<GameClientID> members;
+            player.Group->StoreMemberList(members);
+            for (const GameClientID memberID : members)
+            {
+                if (g_Players.IsValid(memberID) && g_Players[memberID].ShipObjectID != NO_OBJECT_ID)
+                    shipIDs.push_back(g_Players[memberID].ShipObjectID);
+            }
+            return;
+        }
+    }
 } // namespace
 
 // Retail: 0x06cf3330
@@ -123,10 +148,11 @@ bool CSrvMine::Update(float dt)
 
         if (m_IntruderCount != 0)
         {
-            // the owner is safe for a time
-            WorldObjectID exempt = NO_OBJECT_ID;
-            if (cm->IsOwnerSafe())
-                exempt = cm->GetOwner();
+            // The owner and the ships of the group are safe for a time.
+            const WorldObjectID safeOwnerID = cm->IsOwnerSafe() ? cm->GetOwner() : NO_OBJECT_ID;
+            std::vector<WorldObjectID> exempt(1, safeOwnerID);
+            if (safeOwnerID != NO_OBJECT_ID)
+                AppendGroupShips(safeOwnerID, exempt);
 
             CSimple* closest = nullptr;
             PhySys::GetClosestPhantomIntruderPos(m_Phantom, MINE_INTRUDER_TYPES, exempt, closest,

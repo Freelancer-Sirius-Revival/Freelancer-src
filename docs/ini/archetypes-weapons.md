@@ -53,7 +53,7 @@ Launcher keys plus:
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `lifetime` | float | 0.0 | Seconds until the projectile disappears. |
-| `owner_safe_time` | float | -1.0 | Seconds after launch in which a guided munition or mine does not detonate on its owner. Afterwards mines and countermeasures can also collide with the owner. `0`: no protection. Negative value: protection never ends. |
+| `owner_safe_time` | float | -1.0 | Seconds after launch in which a guided munition or mine does not detonate on its owner. Mines [spare the ships of the owner's player group](../deviations.md#weapons-equipment-and-objects) as well. Afterwards mines and countermeasures can also collide with the owner. `0`: no protection. Negative value: protection never ends. |
 | `requires_ammo` | bool | false (`Mine` and `CounterMeasure`: true) | `true`: each shot uses one unit of this projectile per barrel from the ship's cargo. Without enough units the launcher does not fire. `false`: no ammunition needed. |
 | `force_gun_ori` | bool | false | `true`: launcher fires straight along its barrel. `false`: it fires at the aim point. |
 | `ammo_limit` | int | `MAX_PLAYER_AMMO` | Not in the original. Largest number of units of this projectile that a ship carries. Without the line, or with -1, `[Constants] MAX_PLAYER_AMMO` applies. The `*` and `/` forms of adoxa's AmmoLimit plugin are not supported and read as 0. `inherit` copies the value. See [ammo limits](../deviations.md#weapons-equipment-and-objects). |

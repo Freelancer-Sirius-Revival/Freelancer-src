@@ -14,6 +14,7 @@
 
 #include <cstddef>
 #include <cstdlib>
+#include <vector>
 
 struct CObject;
 struct CSimple;
@@ -296,7 +297,8 @@ namespace PhySys
     COMMON_API int __cdecl DetachPhantom(CPhantom* phantom);
     COMMON_API bool __cdecl GetCollisionStatePhantom(const CPhantom* phantom);
     COMMON_API void __cdecl SetCollisionStatePhantom(CPhantom* phantom, bool enable);
-    COMMON_API bool __cdecl GetClosestPhantomIntruderPos(const CPhantom* phantom, unsigned typeMask, WorldObjectID excludedID,
+    COMMON_API bool __cdecl GetClosestPhantomIntruderPos(const CPhantom* phantom, unsigned typeMask,
+                                               const std::vector<WorldObjectID>& excludedIDs,
                                                CSimple*& outObject, Vector& outPos);
 
     COMMON_API int __cdecl FindRayCollisions(StarSystemID systemID, const Vector& from, const Vector& to,
