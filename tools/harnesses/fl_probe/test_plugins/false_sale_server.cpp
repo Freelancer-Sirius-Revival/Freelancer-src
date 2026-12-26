@@ -17,14 +17,14 @@ namespace
         if (!s_Done)
         {
             s_Done = true;
-            DecompServerCallArgs const* const call = static_cast<DecompServerCallArgs*>(args);
-            ++const_cast<GFGoodSellInfo*>(static_cast<GFGoodSellInfo const*>(call->Info))->Count;
+            const DecompServerCallArgs* const call = static_cast<DecompServerCallArgs*>(args);
+            ++const_cast<GFGoodSellInfo*>(static_cast<const GFGoodSellInfo*>(call->Info))->Count;
         }
         return DECOMP_CONTINUE;
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(DecompPluginHost const* host)
+int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 {
     if (host->Host != DECOMP_HOST_DEDICATED_SERVER)
         return 0;

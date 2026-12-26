@@ -28,7 +28,7 @@ CWinObject::~CWinObject()
 }
 
 // Retail: 0x004c91a0
-void CWinObject::SetPosition(Vector const* newPosition)
+void CWinObject::SetPosition(const Vector* newPosition)
 {
     // The mesh is updated in the next Update.
     Placement.translation = *newPosition;
@@ -64,8 +64,8 @@ void CWinObject::Update()
 }
 
 // Retail: 0x0059f1c0
-bool CWinObject::LoadMeshAndCreate(CWin3D* parent, char const* meshPath,
-                                  char const* materialPath)
+bool CWinObject::LoadMeshAndCreate(CWin3D* parent, const char* meshPath,
+                                  const char* materialPath)
 {
     if (!m_MeshHolder.LoadFromPath(meshPath, materialPath, false))
         return false;

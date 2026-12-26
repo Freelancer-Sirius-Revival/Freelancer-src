@@ -67,7 +67,7 @@ static IBehaviorManager* FindBehavior(WorldObjectID flid)
 
 static SystemManager* FindSystemManager(WorldObjectID flid)
 {
-    IBehaviorManager const* const behavior = FindBehavior(flid);
+    const IBehaviorManager* const behavior = FindBehavior(flid);
     return behavior != nullptr ? behavior->GetSys() : nullptr;
 }
 
@@ -83,7 +83,7 @@ SERVER_API OpRtype __cdecl SubmitState(WorldObjectID flid, CBaseOp* op)
 
     if (op->OperationType == OP_TYPE_SET_PERSONALITY_PARAMS)
     {
-        CSetPersonalityParams const* params = static_cast<CSetPersonalityParams*>(op);
+        const CSetPersonalityParams* params = static_cast<CSetPersonalityParams*>(op);
         behavior->SetStateGraph(params->StateGraphID, false);
         // KEEP_CALLBACK leaves the callback as it is.
         if (params->DirectiveCallbackObject != reinterpret_cast<CDirectiveCallback*>(KEEP_CALLBACK))
@@ -103,7 +103,7 @@ SERVER_API OpRtype __cdecl SubmitState(WorldObjectID flid, CBaseOp* op)
 
     if (op->OperationType == OP_TYPE_SET_ZONE_BEHAVIOR_PARAMS)
     {
-        CSetZoneBehaviorParams const* params = static_cast<CSetZoneBehaviorParams*>(op);
+        const CSetZoneBehaviorParams* params = static_cast<CSetZoneBehaviorParams*>(op);
         PathfindManager* pathfind = behavior->GetPathfind();
 
         PathfindManager::UserZone zone;
@@ -127,9 +127,9 @@ SERVER_API OpRtype __cdecl SubmitState(WorldObjectID flid, CBaseOp* op)
         else if (params->Mode == CSetZoneBehaviorParams::ZONE_BOX)
         {
             zone.Mode = CSetZoneBehaviorParams::ZONE_BOX;
-            float const centerX = (params->BoxMax.x + params->BoxMin.x) * 0.5f;
-            float const centerY = (params->BoxMax.y + params->BoxMin.y) * 0.5f;
-            float const centerZ = (params->BoxMax.z + params->BoxMin.z) * 0.5f;
+            const float centerX = (params->BoxMax.x + params->BoxMin.x) * 0.5f;
+            const float centerY = (params->BoxMax.y + params->BoxMin.y) * 0.5f;
+            const float centerZ = (params->BoxMax.z + params->BoxMin.z) * 0.5f;
             zone.Box.xform.translation = {centerX, centerY, centerZ};
             zone.Box.dim[0] = std::fabs(params->BoxMin.x - centerX);
             zone.Box.dim[1] = std::fabs(params->BoxMin.y - centerY);
@@ -148,7 +148,7 @@ SERVER_API OpRtype __cdecl SubmitState(WorldObjectID flid, CBaseOp* op)
 
     if (op->OperationType != OP_TYPE_SET_FLAG_PARAMS)
         return OP_R_TYPE_BAD_ID;
-    CSetFlagParams const* params = static_cast<CSetFlagParams*>(op);
+    const CSetFlagParams* params = static_cast<CSetFlagParams*>(op);
     if (params->FlagID == SET_FLAG_OBSTACLE_AVOIDANCE)
     {
         behavior->GetPathfind()->SetObstacleAvoidanceEnabled(params->Enabled != 0);
@@ -197,13 +197,13 @@ static bool FillClientDirective(CBaseOp* op, PayloadServerSetDirective& info)
     }
     else if (op->OperationType == OP_TYPE_DIRECTIVE_DELAY_OP)
     {
-        CDirectiveDelayOp const* delay = static_cast<CDirectiveDelayOp*>(op);
+        const CDirectiveDelayOp* delay = static_cast<CDirectiveDelayOp*>(op);
         info.DelaySeconds = delay->DelaySeconds;
         info.DirectiveKind = DIRECTIVE_KIND_DELAY;
     }
     else if (op->OperationType == OP_TYPE_DIRECTIVE_DOCK_OP)
     {
-        CDirectiveDockOp const* dock = static_cast<CDirectiveDockOp*>(op);
+        const CDirectiveDockOp* dock = static_cast<CDirectiveDockOp*>(op);
         info.DockObjectID = dock->DockObjectID;
         info.DockSecondaryObjectID = dock->NextRingID;
         info.DockApproachCleared = dock->DockPortSet;
@@ -260,8 +260,8 @@ static OpRtype GiveDirectiveToAI(IBehaviorManager* behavior, CBaseOp* op)
     if (op->OperationType == OP_TYPE_DIRECTIVE_WAIT_FOR_PLAYER_MANEUVER_OP)
     {
         // BehaviorName selects the maneuver.
-        CDirectiveWaitForPlayerManeuverOp const* wait = static_cast<CDirectiveWaitForPlayerManeuverOp*>(op);
-        int const behaviorID = BehaviorTypes::GetBehaviorID(wait->BehaviorName);
+        const CDirectiveWaitForPlayerManeuverOp* wait = static_cast<CDirectiveWaitForPlayerManeuverOp*>(op);
+        const int behaviorID = BehaviorTypes::GetBehaviorID(wait->BehaviorName);
         if (behaviorID == BEHAVIOR_NONE) return OP_R_TYPE_INVALID;
         behavior->SetCurrentDirective(
             MakeDirectiveInfo(DIRECTIVE_INFO_MANEUVER, op->Priority, (unsigned int)behaviorID), op);
@@ -276,11 +276,11 @@ static OpRtype GiveDirectiveToAI(IBehaviorManager* behavior, CBaseOp* op)
     }
 
     // Only a cancel replaces a current directive.
-    DirectiveInfoKind const currentKind = behavior->GetCurrentDirective()->Kind;
+    const DirectiveInfoKind currentKind = behavior->GetCurrentDirective()->Kind;
     if (currentKind != DIRECTIVE_INFO_CANCEL) return OP_R_TYPE_DIRECTIVE_BUSY;
 
     OpRtype result = OP_R_TYPE_INVALID;
-    for (SubmitDirectiveBehavior const& entry : SUBMIT_DIRECTIVE_BEHAVIORS)
+    for (const SubmitDirectiveBehavior& entry : SUBMIT_DIRECTIVE_BEHAVIORS)
     {
         if (op->OperationType != entry.Operation) continue;
         if (behavior->SetCurrentDirective(
@@ -302,10 +302,10 @@ SERVER_API OpRtype __cdecl SubmitDirective(WorldObjectID flid, CBaseOp* op)
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
     if (obj == nullptr) return OP_R_TYPE_INVALID;
 
-    CObject const* inspected = obj->Cobject();
+    const CObject* inspected = obj->Cobject();
     if (inspected == nullptr) return OP_R_TYPE_INVALID;
     if (!IsObjectClass(inspected, CObject::CLASS_SIMPLE)) return OP_R_TYPE_INVALID;
-    if (static_cast<CSimple const*>(inspected)->GetObjectDatabase() == nullptr) return OP_R_TYPE_INVALID;
+    if (static_cast<const CSimple*>(inspected)->GetObjectDatabase() == nullptr) return OP_R_TYPE_INVALID;
 
     GameClientID ownerPlayer = obj->OwnerPlayer();
 
@@ -335,7 +335,7 @@ SERVER_API OpRtype __cdecl SetDirectivePriority(WorldObjectID flid, DirectivePri
 // Retail: 0x06d5dbb0
 SERVER_API int __cdecl GetBehaviorID(WorldObjectID flid)
 {
-    IBehaviorManager const* const behavior = FindBehavior(flid);
+    const IBehaviorManager* const behavior = FindBehavior(flid);
     if (behavior == nullptr) return BEHAVIOR_NONE;
     return behavior->GetCurrentBehaviorIndex();
 }
@@ -343,9 +343,9 @@ SERVER_API int __cdecl GetBehaviorID(WorldObjectID flid)
 // Retail: 0x06d5dbe0
 SERVER_API int __cdecl GetStateGraphID(WorldObjectID flid)
 {
-    IBehaviorManager const* const behavior = FindBehavior(flid);
+    const IBehaviorManager* const behavior = FindBehavior(flid);
     if (behavior == nullptr) return NO_STATE_GRAPH_ID;
-    IStateGraph const* graph = behavior->GetStateGraph();
+    const IStateGraph* graph = behavior->GetStateGraph();
     if (graph == nullptr) return NO_STATE_GRAPH_ID;
     return graph->ID;
 }
@@ -394,13 +394,13 @@ SERVER_API ScanResponse __cdecl GetScanResponse(WorldObjectID scannerFlid, World
 {
     CSrvGameObject* obj = Server_LookupLiveObject(targetFlid);
     if (obj == nullptr) return SCAN_RESP_NONE;
-    GameClientID const ownerPlayer = obj->OwnerPlayer();
+    const GameClientID ownerPlayer = obj->OwnerPlayer();
     if (g_Players.IsValidShipOwner(ownerPlayer, targetFlid))
     {
         g_ClientInterface->SendServerScanNotify(ownerPlayer, scannerFlid, goodID);
         return SCAN_RESP_NEUTRAL;
     }
-    IBehaviorManager const* behavior = GetBehaviorManager(obj);
+    const IBehaviorManager* behavior = GetBehaviorManager(obj);
     if (behavior == nullptr) return SCAN_RESP_NONE;
     return behavior->GetScanResponse();
 }
@@ -432,14 +432,14 @@ SERVER_API bool __cdecl SetPlayerEnemyClamp(WorldObjectID shipID, int minRep, in
 }
 
 // Only for the ship of a player.
-static void FormationSendIDsToOwner(IObjRW const* obj, std::vector<WorldObjectID> const& ids)
+static void FormationSendIDsToOwner(const IObjRW* obj, const std::vector<WorldObjectID>& ids)
 {
-    CObject const* const cobj = obj->Cobject();
+    const CObject* const cobj = obj->Cobject();
     if (cobj == nullptr)
         return;
     if (!IsObjectClass(cobj, CObject::CLASS_SHIP))
         return;
-    CShip const* const shipCobj = static_cast<CShip const*>(cobj);
+    const CShip* const shipCobj = static_cast<const CShip*>(cobj);
     if (!shipCobj->IsPlayer())
         return;
     g_ClientInterface->SendServerMiscObjUpdateFormation(shipCobj->GetOwnerPlayer(), ids);
@@ -448,10 +448,10 @@ static void FormationSendIDsToOwner(IObjRW const* obj, std::vector<WorldObjectID
 constexpr int FORMATION_FOLLOWER_CAPACITY = 16;
 
 // Sends the members to every player of the formation, without the ship leavingID (0: none).
-static void SendFormationMembers(IObjRW const* leader, WorldObjectID leavingID)
+static void SendFormationMembers(const IObjRW* leader, WorldObjectID leavingID)
 {
     IObjRW* followers[FORMATION_FOLLOWER_CAPACITY];
-    int const count = (std::min)(leader->GetFormationFollowerCount(), FORMATION_FOLLOWER_CAPACITY);
+    const int count = (std::min)(leader->GetFormationFollowerCount(), FORMATION_FOLLOWER_CAPACITY);
     leader->GetFormationFollowers(followers, FORMATION_FOLLOWER_CAPACITY);
 
     // The list of an old leader without followers is empty.
@@ -460,7 +460,7 @@ static void SendFormationMembers(IObjRW const* leader, WorldObjectID leavingID)
         ids.push_back(leader->GetID());
     for (int i = 0; i < count; ++i)
     {
-        WorldObjectID const id = followers[i]->GetID();
+        const WorldObjectID id = followers[i]->GetID();
         if (id != leavingID)
             ids.push_back(id);
     }
@@ -481,7 +481,7 @@ SERVER_API FormationRtype __cdecl UpdateFormationState(WorldObjectID shipFlid, W
     IObjRW* oldLeader = nullptr;
     ship->GetFormationLeader(oldLeader);
     IObjRW* const newLeader = Server_LookupLiveObject(leaderFlid);
-    bool const multiplayer = !SinglePlayer();
+    const bool multiplayer = !SinglePlayer();
     if (multiplayer && newLeader == oldLeader)
         return FORMATION_RTYPE_OK;
 

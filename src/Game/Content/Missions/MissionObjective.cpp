@@ -57,20 +57,20 @@ CMissionObjective::~CMissionObjective()
 }
 
 // Retail: 0x06f1a980
-bool CMissionObjective::IsSame(CMissionObjective const* other) const
+bool CMissionObjective::IsSame(const CMissionObjective* other) const
 {
-    MissionObjectiveType const otherType = other->GetType();
+    const MissionObjectiveType otherType = other->GetType();
     if (GetType() != otherType)
         return false;
     return Objective.Description == other->Objective.Description;
 }
 
 // Retail: 0x06f1d430
-bool __cdecl IsNumberText(char const* text)
+bool __cdecl IsNumberText(const char* text)
 {
     if (text == nullptr)
         return false;
-    char const lead = text[0];
+    const char lead = text[0];
     if (lead == '\0')
         return false;
     if (lead >= '0' && lead <= '9')
@@ -97,7 +97,7 @@ namespace
             pub::GetSystemID(systemID, text.Data);
     }
 
-    void SavePosition(FILE* file, Vector const& in, char const* format)
+    void SavePosition(FILE* file, const Vector& in, const char* format)
     {
         fprintf(file, format, (double)in.x, (double)in.y, (double)in.z);
     }
@@ -488,7 +488,7 @@ void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, Mission
 }
 
 // Retail: 0x06f1a8e0
-void __cdecl SaveNNObjectives(FILE* file, MissionObjectiveList const* list)
+void __cdecl SaveNNObjectives(FILE* file, const MissionObjectiveList* list)
 {
     for (CMissionObjective* objective : list->GetObjectives())
     {
@@ -508,7 +508,7 @@ MissionObjectiveList::MissionObjectiveList()
 {
 }
 
-MissionObjectiveList::MissionObjectiveList(MissionObjectiveList const& other)
+MissionObjectiveList::MissionObjectiveList(const MissionObjectiveList& other)
 {
     *this = other;
 }
@@ -532,7 +532,7 @@ void MissionObjectiveList::Clear()
 }
 
 // Retail: 0x06f1caa0
-MissionObjectiveList& MissionObjectiveList::operator=(MissionObjectiveList const& other)
+MissionObjectiveList& MissionObjectiveList::operator=(const MissionObjectiveList& other)
 {
     Clear();
     for (CMissionObjective* objective : other.m_Objectives)
@@ -555,7 +555,7 @@ void MissionObjectiveList::EraseRange(std::list<CMissionObjective*>::iterator fi
 // Each copy keeps the player state of its source.
 // Retail: 0x06f1cbc0
 void MissionObjectiveList::InsertClones(std::list<CMissionObjective*>::iterator where,
-                                         MissionObjectiveList const* source,
+                                         const MissionObjectiveList* source,
                                          CMissionObject* mission)
 {
     for (CMissionObjective* objective : source->m_Objectives)

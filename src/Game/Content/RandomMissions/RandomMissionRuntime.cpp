@@ -16,27 +16,27 @@
 
 #include <string.h>
 
-unsigned int const RM_MSG_START_MACHINE = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_MACHINE_STARTED = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_MACHINE_SUCCEEDED = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_MACHINE_FAILED = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_REFRESH_OBJECTIVES = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_SHIP_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_GROUP_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_GROUP_TARGETS_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_SOLAR_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_CRITICAL_LOOT_SPAWNED = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_LOOT_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_LOOT_PICKED_UP = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_CRITICAL_LOOT_GONE = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_LOOT_HOLDER_DOCKED = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_LOOT_DROPPED = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_LOOT_LOST = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_COUNTDOWN_TICK = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_SPAWN_GROUP = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_CONVERSATION = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_PLAYER_LEFT = CStateMachineMessage::GenerateUniqueMessageType();
-unsigned int const RM_MSG_DROP_LOOT = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_START_MACHINE = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_MACHINE_STARTED = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_MACHINE_SUCCEEDED = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_MACHINE_FAILED = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_REFRESH_OBJECTIVES = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_SHIP_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_GROUP_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_GROUP_TARGETS_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_SOLAR_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_CRITICAL_LOOT_SPAWNED = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_LOOT_DESTROYED = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_LOOT_PICKED_UP = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_CRITICAL_LOOT_GONE = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_LOOT_HOLDER_DOCKED = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_LOOT_DROPPED = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_LOOT_LOST = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_COUNTDOWN_TICK = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_SPAWN_GROUP = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_CONVERSATION = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_PLAYER_LEFT = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int RM_MSG_DROP_LOOT = CStateMachineMessage::GenerateUniqueMessageType();
 
 // Retail: 0x06f86d90
 CRmMachineFailedMessage::CRmMachineFailedMessage(RmFailReason reason)
@@ -64,7 +64,7 @@ CStateMachineMessage* CRmPlayerLeftMessage::Clone() const
     return new CRmPlayerLeftMessage(*this);
 }
 
-RmNamedValue const RM_TEXT_PARAM_NAMES[RM_TEXT_PARAM_NAME_COUNT] = {
+const RmNamedValue RM_TEXT_PARAM_NAMES[RM_TEXT_PARAM_NAME_COUNT] = {
     {"FSTRING_PARAM_NONE", RM_TEXT_PARAM_NONE},
     {"OFFER_GROUP", RM_TEXT_PARAM_OFFER_GROUP},
     {"HOSTILE_GROUP", RM_TEXT_PARAM_HOSTILE_GROUP},
@@ -82,7 +82,7 @@ RmNamedValue const RM_TEXT_PARAM_NAMES[RM_TEXT_PARAM_NAME_COUNT] = {
     {"TARGET_SYSTEM", RM_TEXT_PARAM_TARGET_SYSTEM},
 };
 
-RmNamedValue const RM_COMM_TRIGGER_NAMES[RM_COMM_TRIGGER_NAME_COUNT] = {
+const RmNamedValue RM_COMM_TRIGGER_NAMES[RM_COMM_TRIGGER_NAME_COUNT] = {
     {"NONE", RM_COMM_NONE},
     {"IN_SPACE_IN_SYSTEM", RM_COMM_IN_SPACE_IN_SYSTEM},
     {"IN_SPACE_NOT_IN_SYSTEM", RM_COMM_IN_SPACE_NOT_IN_SYSTEM},
@@ -102,7 +102,7 @@ RmNamedValue const RM_COMM_TRIGGER_NAMES[RM_COMM_TRIGGER_NAME_COUNT] = {
     {"FIRST_DEFENSIVE_SHIP_SPAWN", RM_COMM_FIRST_DEFENSIVE_SHIP_SPAWN},
 };
 
-RmNamedValue const RM_COMM_TARGET_NAMES[RM_COMM_TARGET_NAME_COUNT] = {
+const RmNamedValue RM_COMM_TARGET_NAMES[RM_COMM_TARGET_NAME_COUNT] = {
     {"NONE", RM_TARGET_NONE},
     {"BASE", RM_TARGET_BASE},
     {"BIG_SOLAR", RM_TARGET_BIG_SOLAR},
@@ -186,7 +186,7 @@ bool CRmOffer::GetTextParam(RmTextParam param, FmtStr* out)
     {
     case RM_TEXT_PARAM_OFFER_GROUP:
     {
-        ReputationGroupID const group = OfferGroup;
+        const ReputationGroupID group = OfferGroup;
         out->AppendRepGroup(group);
         return true;
     }
@@ -247,9 +247,9 @@ CGcsCloneableLine* CRmLine::Clone()
 }
 
 // Retail: 0x06f84a20
-CRmConversationBase::CRmConversationBase(CRmConversationBase const& other)
+CRmConversationBase::CRmConversationBase(const CRmConversationBase& other)
 {
-    for (std::unique_ptr<CGcsLine> const& line : other.m_Lines)
+    for (const std::unique_ptr<CGcsLine>& line : other.m_Lines)
         AppendLine(static_cast<CGcsCloneableLine*>(line.get())->Clone());
 }
 
@@ -258,7 +258,7 @@ bool CRmConversation::IsValid() const
 {
     if (!m_Ready)
         return false;
-    for (std::unique_ptr<CGcsLine> const& line : m_Lines)
+    for (const std::unique_ptr<CGcsLine>& line : m_Lines)
     {
         if (!line->CanPlay())
             return false;
@@ -385,14 +385,14 @@ void CRmVignetteOffer::ReleaseTargetName()
 
     bool found = false;
     bool keep = false;
-    std::vector<RmShipGroup> const* const groupLists[2] = {&TargetShips.Groups, &Ships.Groups};
+    const std::vector<RmShipGroup>* const groupLists[2] = {&TargetShips.Groups, &Ships.Groups};
     for (int listIndex = 0; listIndex < 2 && !found; ++listIndex)
     {
-        std::vector<RmShipGroup> const* const groups = groupLists[listIndex];
+        const std::vector<RmShipGroup>* const groups = groupLists[listIndex];
         for (std::vector<RmShipGroup>::const_iterator group = groups->begin();
              group != groups->end() && !found; ++group)
         {
-            for (CRmShipSpawn const& ship : group->Ships)
+            for (const CRmShipSpawn& ship : group->Ships)
             {
                 if (ship.TargetName != nullptr)
                 {
@@ -420,15 +420,15 @@ void CRmVignetteOffer::ReleaseTargetName()
 }
 
 // Retail: 0x06f89650
-void CRmVignetteOffer::CountCriticalLoot(std::vector<RmShipGroup> const& groups,
-                                         RmCriticalLoot const** outLoot,
+void CRmVignetteOffer::CountCriticalLoot(const std::vector<RmShipGroup>& groups,
+                                         const RmCriticalLoot** outLoot,
                                          int* outCount) const
 {
-    for (RmShipGroup const& group : groups)
+    for (const RmShipGroup& group : groups)
     {
-        for (CRmShipSpawn const& ship : group.Ships)
+        for (const CRmShipSpawn& ship : group.Ships)
         {
-            for (RmLootSpawn const& loot : ship.Loot)
+            for (const RmLootSpawn& loot : ship.Loot)
             {
                 if (loot.Kind != RM_LOOT_CRITICAL)
                     continue;
@@ -441,11 +441,11 @@ void CRmVignetteOffer::CountCriticalLoot(std::vector<RmShipGroup> const& groups,
     }
 }
 
-void CRmVignetteOffer::CountSolarCriticalLoot(RmCriticalLoot const** outLoot, int* outCount) const
+void CRmVignetteOffer::CountSolarCriticalLoot(const RmCriticalLoot** outLoot, int* outCount) const
 {
-    for (RmSolarSpawn const& solar : Solars.Solars)
+    for (const RmSolarSpawn& solar : Solars.Solars)
     {
-        for (RmLootSpawn const& loot : solar.Loot)
+        for (const RmLootSpawn& loot : solar.Loot)
         {
             if (loot.Kind != RM_LOOT_CRITICAL)
                 continue;
@@ -459,7 +459,7 @@ void CRmVignetteOffer::CountSolarCriticalLoot(RmCriticalLoot const** outLoot, in
 
 bool CRmVignetteOffer::AppendBigSolar(FmtStr* out) const
 {
-    for (RmSolarSpawn const& solar : Solars.Solars)
+    for (const RmSolarSpawn& solar : Solars.Solars)
     {
         if (solar.SolarType != RM_SOLAR_BIG)
             continue;
@@ -472,13 +472,13 @@ bool CRmVignetteOffer::AppendBigSolar(FmtStr* out) const
 // The installation after the one of a solar is the name of several such solars.
 bool CRmVignetteOffer::AppendOtherSolar(FmtStr* out) const
 {
-    RmKillableSolar const* arch = nullptr;
-    for (RmSolarSpawn const& solar : Solars.Solars)
+    const RmKillableSolar* arch = nullptr;
+    for (const RmSolarSpawn& solar : Solars.Solars)
     {
         if (solar.SolarType != RM_SOLAR_DEFENSIVE && solar.SolarType != RM_SOLAR_KILLABLE_NEUTRAL)
             continue;
 
-        bool const isSecond = arch != nullptr;
+        const bool isSecond = arch != nullptr;
         arch = solar.Arch;
         if (isSecond)
         {
@@ -494,7 +494,7 @@ bool CRmVignetteOffer::AppendOtherSolar(FmtStr* out) const
 
 bool CRmVignetteOffer::AppendCriticalLoot(FmtStr* out) const
 {
-    RmCriticalLoot const* loot = nullptr;
+    const RmCriticalLoot* loot = nullptr;
     int count = 0;
     CountCriticalLoot(TargetShips.Groups, &loot, &count);
     if (count <= 1)

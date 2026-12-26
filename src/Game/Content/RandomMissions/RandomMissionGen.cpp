@@ -45,10 +45,10 @@
 
 // Without a named zone the number of the nav map cell.
 // Retail: 0x06f98010
-unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const& position)
+unsigned int __cdecl GetRmZoneAtPosition(const CSystemInfo* system, const Vector& position)
 {
-    Vector const where = position;
-    unsigned int const MAX_ZONES = 20;
+    const Vector where = position;
+    const unsigned int MAX_ZONES = 20;
     constexpr float ZONE_REACH = 1.0f;
     // Half the width of the nav map at scale 1. It has 8 by 8 cells.
     constexpr float NAV_MAP_HALF_WIDTH = 133333.0f;
@@ -65,14 +65,14 @@ unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const
         unsigned int nameID = 0;
         if (pub::Zone::GetName(zones[index], nameID) == 0 && nameID != 0)
         {
-            float const radius = pub::Zone::GetRadius(zones[index]);
+            const float radius = pub::Zone::GetRadius(zones[index]);
             named.push_back(std::pair<SpaceZoneID, float>(zones[index], radius));
         }
     }
 
     SpaceZoneID bestZone = NO_ZONE_ID;
     float bestRadius = -1.0f;
-    for (auto const& [zoneID, radius] : named)
+    for (const auto& [zoneID, radius] : named)
     {
         if (radius < bestRadius || bestRadius == -1.0f)
         {
@@ -85,12 +85,12 @@ unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const
 
     float scale = 0.0f;
     pub::GetNavMapScale(system->GetSystemID(), scale);
-    float const size = NAV_MAP_HALF_WIDTH / scale;
-    float const cell = size * 0.25f;
-    int const column = (int)(
+    const float size = NAV_MAP_HALF_WIDTH / scale;
+    const float cell = size * 0.25f;
+    const int column = (int)(
         std::floor(((double)where.x + (double)size) /
                    (double)cell));
-    int const row = (int)(
+    const int row = (int)(
         std::floor(((double)where.z + (double)size) /
                    (double)cell));
     return (unsigned int)(row + column * NAV_MAP_GRID_CELLS + 1);
@@ -278,7 +278,7 @@ void CRandomMissionGenerator::Link()
     if (m_Linked)
         return;
 
-    for (auto const& [nodeID, parent] : m_Nodes)
+    for (const auto& [nodeID, parent] : m_Nodes)
     {
         for (unsigned int index = 0; index < parent.Children.size(); ++index)
         {
@@ -297,13 +297,13 @@ void CRandomMissionGenerator::Link()
     m_RootNodeID = m_Nodes.begin()->first;
     for (;;)
     {
-        CRmVignetteNode const& node = m_Nodes.find(m_RootNodeID)->second;
+        const CRmVignetteNode& node = m_Nodes.find(m_RootNodeID)->second;
         if (node.Parents.empty())
             break;
         m_RootNodeID = node.Parents[0];
     }
 
-    for (auto const& [nodeID, node] : m_Nodes)
+    for (const auto& [nodeID, node] : m_Nodes)
     {
         if (node.Implemented)
             continue;
@@ -318,7 +318,7 @@ void CRandomMissionGenerator::Link()
         }
     }
 
-    for (auto const& [nodeID, node] : m_Nodes)
+    for (const auto& [nodeID, node] : m_Nodes)
     {
         if (node.Implemented && node.Children.empty())
             m_LeafNodeIDs.push_back(node.NodeID);
@@ -329,7 +329,7 @@ void CRandomMissionGenerator::Link()
 }
 
 // Also disables nodes that another, implemented parent shares.
-void CRandomMissionGenerator::DisableChildren(std::vector<unsigned int> const& childIDs)
+void CRandomMissionGenerator::DisableChildren(const std::vector<unsigned int>& childIDs)
 {
     for (unsigned int index = 0; index < childIDs.size(); ++index)
     {
@@ -370,7 +370,7 @@ void CRandomMissionGenerator::PropagateDifficultyWindows(unsigned int nodeID)
                 window.Add(&child.Params.Difficulty);
             }
         }
-        for (CRmDifficultyWindow const& window : shifted.Windows)
+        for (const CRmDifficultyWindow& window : shifted.Windows)
         {
             child.Windows.AddUnique(&window);
         }
@@ -384,7 +384,7 @@ namespace
     CRandomMissionGenerator s_RandomMissionGenerator;
 } // namespace
 
-bool BuildRmOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer, CRmTreePath* outPath)
+bool BuildRmOffer(const RmOfferQuery* query, RefHandle<CRmOffer>* outOffer, CRmTreePath* outPath)
 {
     return s_RandomMissionGenerator.BuildOffer(query, outOffer, outPath);
 }
@@ -428,7 +428,7 @@ void CRmTreePath::Load(INIReader* reader)
     if (!reader->IsValue("tree_path"))
         return;
     Bits.clear();
-    for (char const* bit = TextOrEmpty(reader->GetValueString(0)); *bit != '\0'; ++bit)
+    for (const char* bit = TextOrEmpty(reader->GetValueString(0)); *bit != '\0'; ++bit)
         Bits.push_back(*bit == 'T');
 }
 
@@ -443,22 +443,22 @@ namespace
 
 // The weighted pick counts each leaf once, however many paths lead to it.
 // Retail: 0x06f9cb00
-unsigned int CRandomMissionGenerator::PickOfferNode(RmOfferQuery const* query)
+unsigned int CRandomMissionGenerator::PickOfferNode(const RmOfferQuery* query)
 {
     WeightedVector<unsigned int> candidates;
-    ReputationGroupID const offerGroup = query->OfferGroup;
+    const ReputationGroupID offerGroup = query->OfferGroup;
     for (unsigned int leafID : m_LeafNodeIDs)
     {
-        CRmVignetteNode const& node = m_Nodes.find(leafID)->second;
-        std::vector<ReputationGroupID> const& offerGroups = node.Params.OfferGroups;
+        const CRmVignetteNode& node = m_Nodes.find(leafID)->second;
+        const std::vector<ReputationGroupID>& offerGroups = node.Params.OfferGroups;
         if (std::find(offerGroups.begin(), offerGroups.end(), offerGroup) == offerGroups.end())
             continue;
-        std::vector<ReputationGroupID> const& hostileGroups = node.Params.HostileGroups;
+        const std::vector<ReputationGroupID>& hostileGroups = node.Params.HostileGroups;
         if (std::find(hostileGroups.begin(), hostileGroups.end(), query->EnemyGroup) ==
             hostileGroups.end())
             continue;
-        float const difficulty = query->Difficulty;
-        for (CRmDifficultyWindow const& window : node.Windows.Windows)
+        const float difficulty = query->Difficulty;
+        for (const CRmDifficultyWindow& window : node.Windows.Windows)
         {
             if (!window.IsInRange(difficulty))
                 continue;
@@ -471,7 +471,7 @@ unsigned int CRandomMissionGenerator::PickOfferNode(RmOfferQuery const* query)
     if (candidates.Items.empty())
         return NO_NODE_ID;
 
-    std::pair<unsigned int, float> const* picked = candidates.Pick();
+    const std::pair<unsigned int, float>* picked = candidates.Pick();
     if (picked != candidates.Items.data() + candidates.Items.size())
         return picked->first;
     return NO_NODE_ID;
@@ -486,7 +486,7 @@ void CRandomMissionGenerator::CollectTreePaths(std::vector<CRmTreePath>* outPath
 {
     static std::list<bool> choices;
 
-    CRmVignetteNode const& node = m_Nodes.find(nodeID)->second;
+    const CRmVignetteNode& node = m_Nodes.find(nodeID)->second;
     if (node.Parents.empty())
     {
         outPaths->push_back(CRmTreePath());
@@ -498,8 +498,8 @@ void CRandomMissionGenerator::CollectTreePaths(std::vector<CRmTreePath>* outPath
 
     for (unsigned int parentID : node.Parents)
     {
-        CRmVignetteNode const& parent = m_Nodes.find(parentID)->second;
-        bool const bit = parent.Children.front() == nodeID;
+        const CRmVignetteNode& parent = m_Nodes.find(parentID)->second;
+        const bool bit = parent.Children.front() == nodeID;
 
         std::list<CRmDifficultyWindow>::const_iterator parentWindow =
             parent.Windows.Windows.begin();
@@ -508,27 +508,27 @@ void CRandomMissionGenerator::CollectTreePaths(std::vector<CRmTreePath>* outPath
         if (parentWindow == parent.Windows.Windows.end())
             continue;
 
-        std::vector<ReputationGroupID> const& offerGroups = parent.Params.OfferGroups;
+        const std::vector<ReputationGroupID>& offerGroups = parent.Params.OfferGroups;
         if (!offerGroups.empty() &&
             std::find(offerGroups.begin(), offerGroups.end(),
                       offerGroup) == offerGroups.end())
             continue;
 
         choices.insert(choices.begin(), bit);
-        CRmDifficultyWindow const shifted(window.GetMin() - parent.Params.Difficulty.GetMax(),
+        const CRmDifficultyWindow shifted(window.GetMin() - parent.Params.Difficulty.GetMax(),
                                           window.GetMax() - parent.Params.Difficulty.GetMin());
         CollectTreePaths(outPaths, parent.NodeID, shifted, offerGroup);
         choices.erase(choices.begin());
     }
 }
 
-std::vector<CRmVignetteNode const*> CRandomMissionGenerator::NodesOnPath(CRmTreePath const& path) const
+std::vector<const CRmVignetteNode*> CRandomMissionGenerator::NodesOnPath(const CRmTreePath& path) const
 {
-    std::vector<CRmVignetteNode const*> nodes;
+    std::vector<const CRmVignetteNode*> nodes;
     nodes.push_back(&m_Nodes.find(m_RootNodeID)->second);
     for (bool bit : path.Bits)
     {
-        std::vector<unsigned int> const& children = nodes.back()->Children;
+        const std::vector<unsigned int>& children = nodes.back()->Children;
         nodes.push_back(&m_Nodes.find(bit ? children[0] : children[1])->second);
     }
     return nodes;
@@ -547,19 +547,19 @@ CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* pat
         weighted.push_back(entry);
         float& weight = weighted.back().Weight;
 
-        std::vector<CRmVignetteNode const*> const nodes = NodesOnPath(path);
+        const std::vector<const CRmVignetteNode*> nodes = NodesOnPath(path);
         for (size_t index = 0; index + 1 < nodes.size(); ++index)
         {
-            CRmVignetteNode const& node = *nodes[index];
-            bool const uniform = (node.FirstChildChance == UNIFORM_CHILD_CHANCE);
-            double const chance =
+            const CRmVignetteNode& node = *nodes[index];
+            const bool uniform = (node.FirstChildChance == UNIFORM_CHILD_CHANCE);
+            const double chance =
                 uniform ? 1.0 / (double)node.Children.size()
                          : (double)node.FirstChildChance;
             weight = (float)((path.Bits[index] ? chance : 1.0 - chance) * weight);
         }
     }
 
-    std::vector<RmWeightedPath>::iterator const picked = PickByWeight(weighted, &RmWeightedPath::Weight);
+    const std::vector<RmWeightedPath>::iterator picked = PickByWeight(weighted, &RmWeightedPath::Weight);
     return picked != weighted.end() ? picked->Path : nullptr;
 }
 
@@ -588,15 +588,15 @@ namespace
     // The difficulty number that the player sees.
     float RemapRmOfferDifficulty(float difficulty)
     {
-        double const logThreshold = 0.900376;
-        double const logScale = 6.3693;
-        double const logOffset = 13.668;
-        double const cubeScale = 15.193;
-        double const squareScale = 28.236;
-        double const linearScale = 28.682;
-        double const cubicOffset = 1.0113;
+        const double logThreshold = 0.900376;
+        const double logScale = 6.3693;
+        const double logOffset = 13.668;
+        const double cubeScale = 15.193;
+        const double squareScale = 28.236;
+        const double linearScale = 28.682;
+        const double cubicOffset = 1.0113;
 
-        double const d = (double)difficulty;
+        const double d = (double)difficulty;
         double mapped = 0.0;
         if (d >= logThreshold)
             mapped = std::log(d) * logScale + logOffset;
@@ -604,7 +604,7 @@ namespace
             mapped = d * linearScale + (d * d * d * cubeScale - d * d * squareScale) - cubicOffset;
         if (mapped < 0.0)
             mapped = 0.0;
-        int const rounded = (int)std::floor(mapped + 0.5);
+        const int rounded = (int)std::floor(mapped + 0.5);
         float rank = (float)rounded;
         if (1.0f > rank)
             rank = 1.0f;
@@ -615,7 +615,7 @@ namespace
 // Releases the old offer first, so *outOffer is null when nothing fits. Picks a leaf, then a
 // path that leads to it.
 // Retail: 0x06f9f6d0
-bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer,
+bool CRandomMissionGenerator::BuildOffer(const RmOfferQuery* query, RefHandle<CRmOffer>* outOffer,
                                          CRmTreePath* outPath)
 {
     outOffer->Reset();
@@ -641,7 +641,7 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CR
         return false;
     // The offer texts and the costume need the [FactionProps] of both factions. A saved mission
     // can name factions that a mod has removed.
-    ReputationGroupID const offerGroup = query->OfferGroup;
+    const ReputationGroupID offerGroup = query->OfferGroup;
     if (GetFactionProps(offerGroup) == nullptr || GetFactionProps(query->EnemyGroup) == nullptr)
         return false;
     if (query->Reward <= 0)
@@ -659,9 +659,9 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CR
     if (query->ObjectiveZone == NO_ZONE_ID)
         return false;
     {
-        double const x = query->ObjectivePos.x;
-        double const y = query->ObjectivePos.y;
-        double const z = query->ObjectivePos.z;
+        const double x = query->ObjectivePos.x;
+        const double y = query->ObjectivePos.y;
+        const double z = query->ObjectivePos.z;
         if (x * x + y * y + z * z == 0.0)
             return false;
     }
@@ -670,7 +670,7 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CR
     if (query->DestSys == NO_SYSTEM_ID)
         return false;
 
-    unsigned int const offerNodeID = PickOfferNode(query);
+    const unsigned int offerNodeID = PickOfferNode(query);
     if (offerNodeID == NO_NODE_ID)
         return false;
     if (!ChooseTreePath(outPath, offerNodeID, query->Difficulty, query->OfferGroup))
@@ -680,19 +680,19 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CR
 
 // The offer is created only when the walk reaches the end of the path.
 // Retail: 0x06f9e9b0
-bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
-                                                 RmOfferQuery const* query,
+bool CRandomMissionGenerator::BuildOfferFromPath(const CRmTreePath* path,
+                                                 const RmOfferQuery* query,
                                                  RefHandle<CRmOffer>* outOffer)
 {
     std::unique_ptr<CRmPathFilter> filter = std::make_unique<CRmPathFilter>();
     CSystemInfo* system = FindSystemInfo(query->DestSys);
-    VignetteZoneType const zoneType = system->FindZone(query->ObjectiveZone)->VignetteType;
+    const VignetteZoneType zoneType = system->FindZone(query->ObjectiveZone)->VignetteType;
 
-    std::vector<CRmVignetteNode const*> const nodes = NodesOnPath(*path);
+    const std::vector<const CRmVignetteNode*> nodes = NodesOnPath(*path);
     // The zone type of the last node is not tested.
     for (size_t index = 0; index + 1 < nodes.size(); ++index)
     {
-        CRmVignetteNode const* const node = nodes[index];
+        const CRmVignetteNode* const node = nodes[index];
         if ((node->Params.AllowableZoneTypes & zoneType) == 0)
             return false;
         if (filter->ApplyNode(node, path->Bits[index]) && filter->HasMissionType())
@@ -727,27 +727,27 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
 // For each objective the text of the last node counts. A "replace" offer text drops the texts
 // before it.
 // Retail: 0x06f9e1f0
-void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
-                                              CRmTreePath const* path, CRmPathFilter* filter,
+void CRandomMissionGenerator::BuildOfferTexts(const RmOfferQuery* query,
+                                              const CRmTreePath* path, CRmPathFilter* filter,
                                               CRmOffer* source, RefHandle<CRmOffer>* outOffer)
 {
     CRmOffer* const offer = *outOffer;
     FmtStr* const text = &offer->Text;
-    bool const offerGroupSingular = GetFactionProps(query->OfferGroup)->SingularNickname;
-    bool const hostileGroupSingular = GetFactionProps(query->EnemyGroup)->SingularNickname;
+    const bool offerGroupSingular = GetFactionProps(query->OfferGroup)->SingularNickname;
+    const bool hostileGroupSingular = GetFactionProps(query->EnemyGroup)->SingularNickname;
 
     CRmObjectiveText objectives;
     text->BeginMadLib(0x50001);
 
-    for (CRmVignetteNode const* node : NodesOnPath(*path))
+    for (const CRmVignetteNode* node : NodesOnPath(*path))
     {
-        for (auto const& [key, nodeText] : node->Params.ObjectiveText.Texts)
+        for (const auto& [key, nodeText] : node->Params.ObjectiveText.Texts)
             objectives.Texts[key] = nodeText;
 
-        std::vector<CRmOfferText> const& offerTexts = node->Params.OfferTexts;
+        const std::vector<CRmOfferText>& offerTexts = node->Params.OfferTexts;
         if (!offerTexts.empty())
         {
-            CRmOfferText const& chosen = offerTexts[PickIndex((int)offerTexts.size())];
+            const CRmOfferText& chosen = offerTexts[PickIndex((int)offerTexts.size())];
             if (!chosen.IsAppend())
             {
                 text->Reset();
@@ -768,8 +768,8 @@ void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
 // The guide objectives get a nav marker, the others mark their targets. The first objective
 // with a key counts.
 // Retail: 0x06f9dee0
-void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer,
-                                              CRmObjectiveText const* texts,
+void CRandomMissionGenerator::BuildObjectives(const RmOfferQuery* query, RefHandle<CRmOffer>* outOffer,
+                                              const CRmObjectiveText* texts,
                                               CRmPathFilter* /*Filter*/)
 {
     RefHandle<CRmOffer> holder(*outOffer);
@@ -779,7 +779,7 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, RefHand
     CRmObjectiveMap* const targetMap = &offer->TargetShips.Objectives;
     CRmObjectiveMap* const shipMap = &offer->Ships.Objectives;
 
-    for (auto const& [textKey, text] : texts->Texts)
+    for (const auto& [textKey, text] : texts->Texts)
     {
         int key = textKey;
         std::unique_ptr<CRmObjective> objective;
@@ -849,21 +849,21 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, RefHand
 }
 
 // Retail: 0x06f9e770
-void CRandomMissionGenerator::BuildCommSequences(CRmTreePath const* path, RefHandle<CRmOffer> offer)
+void CRandomMissionGenerator::BuildCommSequences(const CRmTreePath* path, RefHandle<CRmOffer> offer)
 {
     CRmVignetteOffer* const vignette = static_cast<CRmVignetteOffer*>(offer.Get());
-    for (CRmVignetteNode const* node : NodesOnPath(*path))
+    for (const CRmVignetteNode* node : NodesOnPath(*path))
     {
-        std::vector<RmCommSequence> const& sequences = node->Params.CommSequences;
-        for (RmCommSequence const& sequence : sequences)
+        const std::vector<RmCommSequence>& sequences = node->Params.CommSequences;
+        for (const RmCommSequence& sequence : sequences)
         {
             CRmConversation& conversation = vignette->General.Conversations.emplace_back();
             conversation.SetTrigger(sequence.Trigger);
-            double const delay =
+            const double delay =
                 ((double)sequence.MaxDelay - (double)sequence.MinDelay) * RandomUnit() +
                 (double)sequence.MinDelay;
             conversation.SetDelay((float)delay);
-            for (RmCommLine const& commLine : sequence.Lines)
+            for (const RmCommLine& commLine : sequence.Lines)
             {
                 CRmLine* const line = new CRmLine();
                 line->TargetKind = sequence.Target;

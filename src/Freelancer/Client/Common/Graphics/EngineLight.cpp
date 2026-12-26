@@ -94,14 +94,14 @@ namespace
     const float COLOUR_BYTE_TO_UNIT_FLOAT = 1.0f / 255.0f;
 } // namespace
 
-void CEngineLight::SoftCameraRewriteLight(ICamera* camera, Vector const* dirWorld)
+void CEngineLight::SoftCameraRewriteLight(ICamera* camera, const Vector* dirWorld)
 {
     // The pipeline's Z axis has the opposite sign.
     if (m_Type != LIGHT_DIRECTIONAL)
     {
-        Transform const* const view =
+        const Transform* const view =
             camera->GetViewTransform();
-        Vector const camSpace = TransformPoint(*view, m_Position);
+        const Vector camSpace = TransformPoint(*view, m_Position);
         m_D3d.Position.x = camSpace.x;
         m_D3d.Position.y = camSpace.y;
         m_D3d.Position.z = -camSpace.z;
@@ -109,17 +109,17 @@ void CEngineLight::SoftCameraRewriteLight(ICamera* camera, Vector const* dirWorl
 
     if (m_Type != LIGHT_POINT)
     {
-        Transform const* const view =
+        const Transform* const view =
             camera->GetViewTransform();
-        Vector const camDir = RotateVector(view->rotation, *dirWorld);
+        const Vector camDir = RotateVector(view->rotation, *dirWorld);
         StoreD3dDirection(camDir);
     }
 
-    DALib::g_Pipeline->SetLight(&m_D3d, reinterpret_cast<D3DLIGHT8 const*>(&m_D3d));
+    DALib::g_Pipeline->SetLight(&m_D3d, reinterpret_cast<const D3DLIGHT8*>(&m_D3d));
 }
 
 // The pipeline's Z axis has the opposite sign.
-void CEngineLight::StoreD3dDirection(Vector const& direction)
+void CEngineLight::StoreD3dDirection(const Vector& direction)
 {
     m_D3d.Direction.x = direction.x;
     m_D3d.Direction.y = direction.y;
@@ -127,7 +127,7 @@ void CEngineLight::StoreD3dDirection(Vector const& direction)
 }
 
 // The light shines along its negative Z axis.
-void CEngineLight::StoreOrientationZ(Vector const& direction)
+void CEngineLight::StoreOrientationZ(const Vector& direction)
 {
     m_Orient.e[0][2] = -direction.x;
     m_Orient.e[1][2] = -direction.y;
@@ -184,7 +184,7 @@ CEngineLight::CEngineLight(int lightType)
 
 // The position and the direction stay. A light that is registered keeps its type.
 // Retail: 0x00411120
-void CEngineLight::SetLight(D3DLight8 const* source)
+void CEngineLight::SetLight(const D3DLight8* source)
 {
     m_Flags |= LIGHT_FLAG_HAS_D3D;
     if ((m_Flags & LIGHT_FLAG_REGISTERED) == 0)
@@ -238,7 +238,7 @@ void CEngineLight::SetLight(D3DLight8 const* source)
 }
 
 // Retail: 0x00410ef0
-void CEngineLight::SetPosition(Vector const* pos3)
+void CEngineLight::SetPosition(const Vector* pos3)
 {
     m_Position = *pos3;
 
@@ -254,7 +254,7 @@ void CEngineLight::SetPosition(Vector const* pos3)
 }
 
 // Retail: 0x00410f60
-void CEngineLight::SetOrientation(Matrix const* orient)
+void CEngineLight::SetOrientation(const Matrix* orient)
 {
     m_Orient = *orient;
 
@@ -281,8 +281,8 @@ bool CEngineLight::Enable()
     return true;
 }
 
-CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
-                                Vector const* direction)
+CEngineLight* EngineLightCreate(const Csys* frame12, const D3DLight8* source,
+                                const Vector* direction)
 {
     CEngineLight* const light = new CEngineLight(LIGHT_NONE);
 
@@ -305,12 +305,12 @@ CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
     return light;
 }
 
-D3DLight8 const* ThornLightPropsD3d(ThornLightProps const* props)
+const D3DLight8* ThornLightPropsD3d(const ThornLightProps* props)
 {
     return &props->D3d;
 }
 
-Vector const* ThornLightPropsTarget(ThornLightProps const* props)
+const Vector* ThornLightPropsTarget(const ThornLightProps* props)
 {
     return &props->Direction;
 }
@@ -340,7 +340,7 @@ void CEngineLight::PushUpdate()
 }
 
 // Retail: 0x00410fe0
-void CEngineLight::SetTransform(Matrix const* orient, Vector const* pos3)
+void CEngineLight::SetTransform(const Matrix* orient, const Vector* pos3)
 {
     SetPosition(pos3);
     SetOrientation(orient);
@@ -373,7 +373,7 @@ void CEngineLight::SetRadius(float radius)
 }
 
 // Retail: 0x00411470
-void CEngineLight::SetDirection(Vector const* dir3)
+void CEngineLight::SetDirection(const Vector* dir3)
 {
     if (m_Type != LIGHT_POINT)
         StoreD3dDirection(*dir3);
@@ -383,7 +383,7 @@ void CEngineLight::SetDirection(Vector const* dir3)
 }
 
 // Retail: 0x004114f0
-void CEngineLight::SetColorBytes(unsigned char const rgb[3])
+void CEngineLight::SetColorBytes(const unsigned char rgb[3])
 {
     m_D3d.Diffuse[3] = 1.f;
     m_Color.r = (float)rgb[0] * COLOUR_BYTE_TO_UNIT_FLOAT;
@@ -407,7 +407,7 @@ namespace
 {
     // LIGHT_NONE with an error for an unknown name.
     // Retail: 0x00411cd0
-    EngineLightType ParseLightType(char const* text)
+    EngineLightType ParseLightType(const char* text)
     {
         if (_stricmp(text, "AMBIENT") == 0)
             return LIGHT_AMBIENT;
@@ -435,7 +435,7 @@ namespace
 } // namespace
 
 // Without the graph curve is null, and a message box shows its name.
-bool CEngineLight::ReplaceCurve(CGraph const*& curve, char const* graphName)
+bool CEngineLight::ReplaceCurve(const CGraph*& curve, const char* graphName)
 {
     curve = GraphLibraryFind(graphName);
     if (curve == nullptr)
@@ -448,7 +448,7 @@ bool CEngineLight::ReplaceCurve(CGraph const*& curve, char const* graphName)
 }
 
 // Retail: 0x00411d90
-void CEngineLight::SetAttenCurve(char const* graphName)
+void CEngineLight::SetAttenCurve(const char* graphName)
 {
     if (m_Type == LIGHT_AMBIENT)
     {
@@ -464,7 +464,7 @@ void CEngineLight::SetAttenCurve(char const* graphName)
 }
 
 // Retail: 0x00411e90
-void CEngineLight::SetColorCurve(char const* graphName, float period)
+void CEngineLight::SetColorCurve(const char* graphName, float period)
 {
     if (ReplaceCurve(m_ColorCurve, graphName))
         m_ColorCurvePeriod = period;
@@ -472,7 +472,7 @@ void CEngineLight::SetColorCurve(char const* graphName, float period)
 
 // A key is handled even when its graph is missing.
 // Retail: 0x00411690
-bool CEngineLight::ReadValue(char const* name, char const* value)
+bool CEngineLight::ReadValue(const char* name, const char* value)
 {
     if (_stricmp(name, "pos") == 0)
     {
@@ -507,8 +507,8 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
 
     if (_stricmp(name, "attenuation") == 0)
     {
-        float const atten2 = (float)ValueNum(value, 2);
-        float const atten1 = (float)ValueNum(value, 1);
+        const float atten2 = (float)ValueNum(value, 2);
+        const float atten1 = (float)ValueNum(value, 1);
         m_D3d.Attenuation[0] = (float)ValueNum(value, 0);
         m_D3d.Attenuation[1] = atten1;
         m_D3d.Attenuation[2] = atten2;
@@ -543,7 +543,7 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
     if (_stricmp(name, "atten_curve") == 0)
     {
         // "atten_curve = graph[, type]"
-        char const* const typeName = StringIndex(value, 1);
+        const char* const typeName = StringIndex(value, 1);
         if (typeName != nullptr && typeName[0] != '\0')
             SetType(ParseLightType(typeName), false);
         SetAttenCurve(StringIndex(value, 0));
@@ -553,13 +553,13 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
     if (_stricmp(name, "color_curve") != 0)
         return false;
 
-    float const period = (float)ValueNum(value, 1);
+    const float period = (float)ValueNum(value, 1);
     SetColorCurve(StringIndex(value, 0), period);
     return true;
 }
 
 // Retail: 0x00410a40
-bool CEngineLight::AffectsPoint(float const* point3, float extraRadius) const
+bool CEngineLight::AffectsPoint(const float* point3, float extraRadius) const
 {
     if ((m_Flags & LIGHT_FLAG_ENABLED) == 0)
         return false;
@@ -567,9 +567,9 @@ bool CEngineLight::AffectsPoint(float const* point3, float extraRadius) const
     if (m_Type == LIGHT_DIRECTIONAL && (m_Flags & LIGHT_FLAG_HAS_CURVE) == 0)
         return true;
 
-    Vector const toPoint = {point3[0] - m_Position.x, point3[1] - m_Position.y,
+    const Vector toPoint = {point3[0] - m_Position.x, point3[1] - m_Position.y,
                             point3[2] - m_Position.z};
-    float const reach = m_D3d.Range + extraRadius;
+    const float reach = m_D3d.Range + extraRadius;
     return Dot(toPoint, toPoint) < reach * reach;
 }
 
@@ -584,9 +584,9 @@ bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
     bool modified = false;
     if (m_ColorCurve != nullptr)
     {
-        GraphRange const period = {GRAPH_RANGE_WRAP, 0.0f, m_ColorCurvePeriod};
-        float const now = (float)GetClientElapsedTime();
-        unsigned const packed = m_ColorCurve->EvaluateColor(now, &period);
+        const GraphRange period = {GRAPH_RANGE_WRAP, 0.0f, m_ColorCurvePeriod};
+        const float now = (float)GetClientElapsedTime();
+        const unsigned packed = m_ColorCurve->EvaluateColor(now, &period);
         outColor3[0] *= ((packed >> 0x10) & 0xff) * COLOUR_BYTE_TO_UNIT_FLOAT;
         outColor3[1] *= ((packed >> 8) & 0xff) * COLOUR_BYTE_TO_UNIT_FLOAT;
         outColor3[2] *= (packed & 0xff) * COLOUR_BYTE_TO_UNIT_FLOAT;
@@ -596,8 +596,8 @@ bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
     if (m_ZoneCurve == nullptr)
         return modified;
 
-    GraphRange const reach = {GRAPH_RANGE_CLAMP, 0.0f, m_D3d.Range};
-    float const scale = (float)m_ZoneCurve->Evaluate(dist, &reach);
+    const GraphRange reach = {GRAPH_RANGE_CLAMP, 0.0f, m_D3d.Range};
+    const float scale = (float)m_ZoneCurve->Evaluate(dist, &reach);
     outColor3[0] *= scale;
     outColor3[1] *= scale;
     outColor3[2] *= scale;
@@ -609,21 +609,21 @@ float CEngineLight::AmbientCurveFactor(float dist) const
     if (m_AmbientCurve == nullptr)
         return 1.0f;
 
-    GraphRange const reach = {GRAPH_RANGE_CLAMP, 0.0f, m_D3d.Range};
+    const GraphRange reach = {GRAPH_RANGE_CLAMP, 0.0f, m_D3d.Range};
     return (float)m_AmbientCurve->Evaluate(dist, &reach);
 }
 
 // Retail: 0x00411370
-Vector* CEngineLight::ComputeDirection(Vector* outDir3, float const* point, float* outDist)
+Vector* CEngineLight::ComputeDirection(Vector* outDir3, const float* point, float* outDist)
 {
-    int const type = m_Type;
-    bool const towardPoint =
+    const int type = m_Type;
+    const bool towardPoint =
         (type == LIGHT_POINT) ||
         (((m_Flags & LIGHT_FLAG_HAS_CURVE) != 0) && (type == LIGHT_DIRECTIONAL || type == LIGHT_SPOT));
 
     if (point != nullptr && (towardPoint || outDist != nullptr))
     {
-        Vector const toPoint = {point[0] - m_Position.x, point[1] - m_Position.y,
+        const Vector toPoint = {point[0] - m_Position.x, point[1] - m_Position.y,
                                 point[2] - m_Position.z};
         if (outDist != nullptr)
             *outDist = Length(toPoint);
@@ -641,7 +641,7 @@ Vector* CEngineLight::ComputeDirection(Vector* outDir3, float const* point, floa
 }
 
 // Retail: 0x00410960
-bool CEngineLight::Sample(float const* point, float* outDir3, float* outAmbient3,
+bool CEngineLight::Sample(const float* point, float* outDir3, float* outAmbient3,
                           float* outColor3)
 {
     if ((m_Flags & LIGHT_FLAG_ENABLED) == 0)
@@ -649,7 +649,7 @@ bool CEngineLight::Sample(float const* point, float* outDir3, float* outAmbient3
 
     Vector dir;
     float dist;
-    Vector const* const result = ComputeDirection(&dir, point, &dist);
+    const Vector* const result = ComputeDirection(&dir, point, &dist);
     outDir3[0] = result->x;
     outDir3[1] = result->y;
     outDir3[2] = result->z;
@@ -659,7 +659,7 @@ bool CEngineLight::Sample(float const* point, float* outDir3, float* outAmbient3
     if (m_Type != LIGHT_AMBIENT)
         return true;
 
-    float const scale = AmbientCurveFactor(dist);
+    const float scale = AmbientCurveFactor(dist);
     outAmbient3[0] += outColor3[0] * scale;
     outAmbient3[1] += outColor3[1] * scale;
     outAmbient3[2] += outColor3[2] * scale;
@@ -673,7 +673,7 @@ void EngineLightGetAmbientRGBBytes(unsigned char* outRGB)
         return;
     int packed;
     DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &packed);
-    unsigned const bits = (unsigned)packed;
+    const unsigned bits = (unsigned)packed;
     outRGB[0] = (unsigned char)(bits >> 0x10);
     outRGB[1] = (unsigned char)(bits >> 8);
     outRGB[2] = (unsigned char)bits;
@@ -694,7 +694,7 @@ void CEngineLight::LinkIntoRegisteredList()
 }
 
 // Retail: 0x004104e0
-bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* outAmbient)
+bool CEngineLight::ApplyNearby(ICamera* camera, const float* pos3, ColorRGB* outAmbient)
 {
     bool lit = false;
     Vector dir = {};
@@ -719,7 +719,7 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* out
             }
 
             float color[3];
-            bool const colorMod = GetEffectiveColor(dist, color);
+            const bool colorMod = GetEffectiveColor(dist, color);
             if (colorMod)
             {
                 m_D3d.Diffuse[0] = color[0];
@@ -731,7 +731,7 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* out
 
             if (m_Type == LIGHT_AMBIENT)
             {
-                float const scale = AmbientCurveFactor(dist);
+                const float scale = AmbientCurveFactor(dist);
                 outAmbient->r += color[0] * scale;
                 outAmbient->g += color[1] * scale;
                 outAmbient->b += color[2] * scale;
@@ -744,7 +744,7 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* out
             SoftCameraRewriteLight(camera, &dir);
     }
 
-    bool const wasLinked = (m_Flags & LIGHT_FLAG_LINKED) != 0;
+    const bool wasLinked = (m_Flags & LIGHT_FLAG_LINKED) != 0;
     if (wasLinked == lit)
         return lit;
 
@@ -816,7 +816,7 @@ namespace
 
 // Retail: 0x004102c0
 void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* camera,
-                          float const* pos3)
+                          const float* pos3)
 {
     if (GetGameOption(GAME_OPT_LIGHTING) == 0)
     {
@@ -837,17 +837,17 @@ void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* 
     for (unsigned index = 0; index < count; ++index)
         lights[index]->ApplyNearby(camera, pos3, &ambient);
 
-    int const r = ClampColorByte((int)(ambient.r * s_AmbientByteScale));
-    int const g = ClampColorByte((int)(ambient.g * s_AmbientByteScale));
-    int const b = ClampColorByte((int)(ambient.b * s_AmbientByteScale));
-    unsigned const out = OPAQUE_ALPHA | ((unsigned)r << 16) | ((unsigned)g << 8) | (unsigned)b;
+    const int r = ClampColorByte((int)(ambient.r * s_AmbientByteScale));
+    const int g = ClampColorByte((int)(ambient.g * s_AmbientByteScale));
+    const int b = ClampColorByte((int)(ambient.b * s_AmbientByteScale));
+    const unsigned out = OPAQUE_ALPHA | ((unsigned)r << 16) | ((unsigned)g << 8) | (unsigned)b;
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, (int)out);
 }
 
 // Retail: 0x00410240
-void EngineLightSetAmbientRGBBytes(unsigned char const rgb[3])
+void EngineLightSetAmbientRGBBytes(const unsigned char rgb[3])
 {
-    unsigned const packed = OPAQUE_ALPHA | (TintChannel(rgb[0], s_AmbientTint[0]) << 16) |
+    const unsigned packed = OPAQUE_ALPHA | (TintChannel(rgb[0], s_AmbientTint[0]) << 16) |
                             (TintChannel(rgb[1], s_AmbientTint[1]) << 8) |
                             TintChannel(rgb[2], s_AmbientTint[2]);
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, (int)packed);

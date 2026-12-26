@@ -5,7 +5,7 @@
 #include "Common/EngineEquip.h"
 #include "Common/Ship.h"
 
-CEPower::CEPower(CEqObj* ownerObj, unsigned short equipID, Archetype::CPowerArchetype const* archObj,
+CEPower::CEPower(CEqObj* ownerObj, unsigned short equipID, const Archetype::CPowerArchetype* archObj,
                  bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_POWER, ownerObj, equipID, archObj, missionFlag)
 {
@@ -24,15 +24,15 @@ bool CEPower::Update(float dt, unsigned flags)
     // Client and server must get the same power: the sum is rounded to float once.
     if (IsFunctioning())
     {
-        float const chargeRate = PowerArch()->ChargeRate;
-        double const newPower = (double)chargeRate * dt + m_Owner->GetPower();
+        const float chargeRate = PowerArch()->ChargeRate;
+        const double newPower = (double)chargeRate * dt + m_Owner->GetPower();
         m_Owner->SetPower((newPower < m_Owner->GetMaxPower()) ? (float)newPower : m_Owner->GetMaxPower());
 
         if (IsObjectClass(m_Owner, CObject::CLASS_SHIP))
         {
-            float const thrustChargeRate = PowerArch()->ThrustChargeRate;
+            const float thrustChargeRate = PowerArch()->ThrustChargeRate;
             CShip* ship = static_cast<CShip*>(m_Owner);
-            double const newThrust = (double)thrustChargeRate * dt + ship->GetThrustPower();
+            const double newThrust = (double)thrustChargeRate * dt + ship->GetThrustPower();
             ship->SetThrustPower((newThrust < ship->GetMaxThrustPower()) ? (float)newThrust : ship->GetMaxThrustPower());
         }
     }
@@ -72,7 +72,7 @@ float CEPower::GetThrustChargeRate() const
 }
 
 // Retail: 0x0629fb90
-Archetype::CPowerArchetype const* CEPower::PowerArch() const
+const Archetype::CPowerArchetype* CEPower::PowerArch() const
 {
-    return static_cast<Archetype::CPowerArchetype const*>(m_Arch);
+    return static_cast<const Archetype::CPowerArchetype*>(m_Arch);
 }

@@ -95,7 +95,7 @@ struct CRemoteServerImpl final : IServerImpl
 
 private:
     // portText starts with the number of the port.
-    void AddConnectAttempt(std::string const& host, const char* portText, const wchar_t* password);
+    void AddConnectAttempt(const std::string& host, const char* portText, const wchar_t* password);
 
     CRemoteServerConnection* m_Connection = nullptr;
     // Null before Startup.
@@ -108,7 +108,7 @@ CRemoteServerImpl g_Server;
 class CRemoteServerConnection final : public CDPClient
 {
 public:
-    void OnReceive(unsigned char const* data, unsigned long size) override;
+    void OnReceive(const unsigned char* data, unsigned long size) override;
     void OnConnect(long result) override;
     void OnDisconnect() override;
 };
@@ -233,7 +233,7 @@ void CRemoteServerImpl::DecodeReceivedPackets(const unsigned char* data, unsigne
 }
 
 // Retail: 0x06bd98a0
-void CRemoteServerConnection::OnReceive(unsigned char const* data, unsigned long size)
+void CRemoteServerConnection::OnReceive(const unsigned char* data, unsigned long size)
 {
     if (data != nullptr)
     {
@@ -274,12 +274,12 @@ void CRemoteServerImpl::Connect(const char* serverName, const wchar_t* password)
     const size_t URL_PREFIX_LENGTH = 7;
     GUID applicationGUID = {0xa690f026, 0x26f0, 0x4e57, {0xac, 0xa0, 0xec, 0xf8, 0x68, 0xe4, 0x8d, 0x21}};
     m_Connection->SetGUID(applicationGUID);
-    std::string const name = serverName;
-    size_t const separator = name.rfind(':');
+    const std::string name = serverName;
+    const size_t separator = name.rfind(':');
     // A name without ':' or without the prefix starts no attempt.
     if (separator != std::string::npos && separator >= URL_PREFIX_LENGTH)
     {
-        std::string const host = name.substr(URL_PREFIX_LENGTH, separator - URL_PREFIX_LENGTH);
+        const std::string host = name.substr(URL_PREFIX_LENGTH, separator - URL_PREFIX_LENGTH);
         std::string ports = name.substr(separator + 1);
         for (size_t comma = ports.rfind(','); comma != std::string::npos; comma = ports.rfind(','))
         {
@@ -291,9 +291,9 @@ void CRemoteServerImpl::Connect(const char* serverName, const wchar_t* password)
     m_Connection->ProcessConnectAttempt();
 }
 
-void CRemoteServerImpl::AddConnectAttempt(std::string const& host, const char* portText, const wchar_t* password)
+void CRemoteServerImpl::AddConnectAttempt(const std::string& host, const char* portText, const wchar_t* password)
 {
-    int const port = (unsigned short)MsvcrtAtoi(portText);
+    const int port = (unsigned short)MsvcrtAtoi(portText);
     wchar_t address[1024];
     FormatToBuffer(address, L"x-directplay:/hostname=%S;port=%d", host.c_str(), port);
     m_Connection->AddConnectAttempt(address, password);

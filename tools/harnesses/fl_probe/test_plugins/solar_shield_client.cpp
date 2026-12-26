@@ -10,7 +10,7 @@ DECOMP_PLUGIN_DECLARE("fl_probe_solar_shield", "");
 
 namespace
 {
-    DecompPluginHost const* s_Host = nullptr;
+    const DecompPluginHost* s_Host = nullptr;
 
     int __cdecl OnFrame(void* context, void* args)
     {
@@ -19,7 +19,7 @@ namespace
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(DecompPluginHost const* host)
+int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 {
     if (host->Host != DECOMP_HOST_GAME)
         return 0;

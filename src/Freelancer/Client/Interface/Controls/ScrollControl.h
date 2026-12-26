@@ -30,8 +30,8 @@ struct ScrollControlPart
 // the part as it is.
 struct ScrollControlPartDesc
 {
-    char const* Mesh = nullptr;
-    char const* Hardpoint = nullptr;
+    const char* Mesh = nullptr;
+    const char* Hardpoint = nullptr;
     Vector MouseSize = {0.0f, 0.0f, 0.0f};
     bool NoMeshRender = false;
     Vector Offset = {0.0f, 0.0f, 0.0f};
@@ -44,10 +44,10 @@ struct ScrollControlDesc
     // Without a mesh this button is not set up at all.
     ScrollControlPartDesc Prev;
 
-    char const* ThumbMesh = nullptr;
+    const char* ThumbMesh = nullptr;
     // Place of the thumb at MinRange and at MaxRange.
-    char const* ThumbHardpoint0 = nullptr;
-    char const* ThumbHardpoint1 = nullptr;
+    const char* ThumbHardpoint0 = nullptr;
+    const char* ThumbHardpoint1 = nullptr;
     Vector ThumbMouseSize = {0.0f, 0.0f, 0.0f};
     bool ThumbNoMeshRender = false;
     Vector ThumbOffset0 = {0.0f, 0.0f, 0.0f};
@@ -62,26 +62,26 @@ struct ScrollControlDesc
 class CScrollControl : public CWinControl  // retail: ScrollControl
 {
 public:
-    static constexpr char const* FACTORY_NAME = "ScrollControl";
+    static constexpr const char* FACTORY_NAME = "ScrollControl";
 
     CScrollControl();
     ~CScrollControl() override;
 
-    void Init(ScrollControlDesc const& desc);
+    void Init(const ScrollControlDesc& desc);
 
-    bool HitTest(Vector const* ray) override;
-    void SetPosition(Vector const* newPosition) override;
-    void SetOrientation(Matrix const* newOrientation) override;
+    bool HitTest(const Vector* ray) override;
+    void SetPosition(const Vector* newPosition) override;
+    void SetOrientation(const Matrix* newOrientation) override;
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    void MouseOver(Vector const* ray) override;
-    void MouseEnter(Vector const* ray) override;
-    void MouseLeave(Vector const* ray) override;
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    void MouseOver(const Vector* ray) override;
+    void MouseEnter(const Vector* ray) override;
+    void MouseLeave(const Vector* ray) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
     void RefreshAttachment() override;
     intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
-    void AddAttachOffset(Vector const* delta) override;
+    void AddAttachOffset(const Vector* delta) override;
 
     // Moves the thumb to the current value. With an empty range or a value outside it the thumb
     // becomes invalid, and the bar is not drawn and takes no input.
@@ -111,11 +111,11 @@ public:
     bool ScrollByWheel(int lines);
 
 private:
-    void LoadPart(ScrollControlPart& part, ScrollControlPartDesc const& desc);
+    void LoadPart(ScrollControlPart& part, const ScrollControlPartDesc& desc);
     // Reads the current key when its name is that of the part, for example back_mesh for "back".
-    bool ReadPartKey(INIReader* reader, char const* partName, ScrollControlPart& part);
+    bool ReadPartKey(INIReader* reader, const char* partName, ScrollControlPart& part);
     // The identity when there is no parent or no such hardpoint.
-    void FindHardpoint(char const* name, Transform& hardpoint);
+    void FindHardpoint(const char* name, Transform& hardpoint);
 
     // One button step.
     void StepTowardMax();
@@ -162,6 +162,6 @@ private:
     bool m_PrevHover;
     bool m_PageTowardMin = false;
 
-    CScrollControl(CScrollControl const&) = delete;
-    CScrollControl& operator=(CScrollControl const&) = delete;
+    CScrollControl(const CScrollControl&) = delete;
+    CScrollControl& operator=(const CScrollControl&) = delete;
 };

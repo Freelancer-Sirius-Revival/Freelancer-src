@@ -48,7 +48,7 @@ namespace
 } // namespace
 
 // Retail: 0x00427a70
-void LoadClientSoundCfgINI(char const* fullPath)
+void LoadClientSoundCfgINI(const char* fullPath)
 {
     INIReader reader;
     if (!reader.Open(fullPath, false) || !reader.ReadHeader())
@@ -120,8 +120,8 @@ int GetClientAudioMode()
 // Retail: 0x00428be0
 void GetClientDuckingConfig(float* outDownBy, float* outDownTime, float* outMusicFadeTime)
 {
-    float const downBy = s_AudioMode == CLIENT_AUDIO_MODE_RTC ? s_DuckingRTCDownBy : s_DuckingSpaceDownBy;
-    float const downTime = s_AudioMode == CLIENT_AUDIO_MODE_RTC ? s_DuckingRTCDownTime : s_DuckingSpaceDownTime;
+    const float downBy = s_AudioMode == CLIENT_AUDIO_MODE_RTC ? s_DuckingRTCDownBy : s_DuckingSpaceDownBy;
+    const float downTime = s_AudioMode == CLIENT_AUDIO_MODE_RTC ? s_DuckingRTCDownTime : s_DuckingSpaceDownTime;
     if (outDownBy != nullptr)
         *outDownBy = downBy;
     if (outDownTime != nullptr)
@@ -226,8 +226,8 @@ bool TickClientAudioFade(float deltaSeconds)
         }
     }
 
-    bool const changed = s_AudioFade.Current != s_AudioFade.Last;
-    bool const wasDirty = s_AudioFade.Dirty;
+    const bool changed = s_AudioFade.Current != s_AudioFade.Last;
+    const bool wasDirty = s_AudioFade.Dirty;
     s_AudioFade.Last = s_AudioFade.Current;
     s_AudioFade.Dirty = false;
     return changed || wasDirty;

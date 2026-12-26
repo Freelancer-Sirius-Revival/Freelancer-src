@@ -40,43 +40,43 @@ public:
     void Notify(Event code, void* param) override;
 
     void Create(Archetype::CRootArchetype* arch) override;
-    bool Find(WorldObjectID const& id) override;
+    bool Find(const WorldObjectID& id) override;
     void PostCreateInit() override;
     void Update(float dt) override;
     void UpdateDrawLighting(CSpaceCamera* camera) override;
-    LodResult SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform, void* extra) override;
-    void ApplyDamageList(DamageList const& damage) override;
-    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
-                               CClientGameobj const* other, unsigned short otherSubObjID) override;
-    void OnMunitionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
-                       CClientGameobj const* munition) override;
-    void Explode(Vector const* pos) override;
+    LodResult SubmitDraw(CSpaceCamera* camera, LodResult cached, const Transform* xform, void* extra) override;
+    void ApplyDamageList(const DamageList& damage) override;
+    void OnSurfaceCollisionHit(const ClientCollisionRecord* contact, unsigned short subObjID,
+                               const CClientGameobj* other, unsigned short otherSubObjID) override;
+    void OnMunitionHit(const ClientCollisionRecord* contact, unsigned short subObjID,
+                       const CClientGameobj* munition) override;
+    void Explode(const Vector* pos) override;
     void UpdateNebula(float dt) override;
     // When the ship starts to die, a wingman or a player who follows it gets EVENT_OBJECT_DYING,
     // and it is no longer the player's target.
-    bool LightFuse(WorldObjectID sourceID, IDString const* fuseID, unsigned short subObjID, float atT,
+    bool LightFuse(WorldObjectID sourceID, const IDString* fuseID, unsigned short subObjID, float atT,
                  float lifetime) override;
     // Handles the equipment commands, USER_SET_TARGET and USER_FIRE_FORWARD.
-    bool HandleEquipMsg(SpaceCommand const* command) override;
+    bool HandleEquipMsg(const SpaceCommand* command) override;
     // At most once per m_FireFailedCooldown.
     virtual void PlayFireFailedSound();
 
     int SetThrottle(float throttle) override;
-    int SetAxisThrottle(Vector const& axisThrottle) override;
-    int SetNudgeVec(Vector const& nudgeVec) override;
+    int SetAxisThrottle(const Vector& axisThrottle) override;
+    int SetNudgeVec(const Vector& nudgeVec) override;
     int SetStrafeDir(StrafeDir dir) override;
-    FormationRtype SetFormationLeader(IObjRW const* leader) override;
-    FormationRtype SetFormationOffset(Vector const& offset) override;
+    FormationRtype SetFormationLeader(const IObjRW* leader) override;
+    FormationRtype SetFormationOffset(const Vector& offset) override;
     FormationRtype AddFormationFollower(IObjRW* follower) override;
-    FormationRtype RemoveFormationFollower(IObjRW const* follower) override;
+    FormationRtype RemoveFormationFollower(const IObjRW* follower) override;
     int JettisonCargo(unsigned short equipID, int count, GameClientID sourceClient) override;
     int SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient) override;
     int ToggleCruise(bool engage, bool instant, GameClientID sourceClient) override;
     int ToggleThrusters(bool activate, GameClientID sourceClient) override;
-    int RequestEvent(RequestEventType requestType, WorldObjectID const* targetID, WorldObjectID const* secondID,
+    int RequestEvent(RequestEventType requestType, const WorldObjectID* targetID, const WorldObjectID* secondID,
                 bool noTimeout, CRequestCB* callback) override;
-    int RequestCancel(RequestEventType requestType, WorldObjectID const* targetID, int unusedValue) override;
-    int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
+    int RequestCancel(RequestEventType requestType, const WorldObjectID* targetID, int unusedValue) override;
+    int GoTradelane(const IObjInspect* entranceRing, const IObjInspect* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;
     int PlayShipVoice(ShipVoiceNotice notice) override;
@@ -86,12 +86,12 @@ public:
     // The server let the ship leave a dock. Only for the player's ship. For a while it does not
     // collide, and the docking camera looks from the hardpoint HPLaunchCam or HPDockCam of the
     // dock.
-    void LaunchFromDock(CClientGameobj const* dockGo, int launchIndex);
+    void LaunchFromDock(const CClientGameobj* dockGo, int launchIndex);
 
     // The server let the ship land. With a dock the ship flies in, and the docking camera follows
     // the player's ship. Without one the player's ship asks for the base at once, and any other
     // ship is removed.
-    void RequestLand(CClientGameobj const* dockGo, UniverseBaseID const* baseID);
+    void RequestLand(const CClientGameobj* dockGo, const UniverseBaseID* baseID);
 
     // Starts the work of the new state and the clock of the jump effect again. JUMP_STATE_NONE
     // ends the jump.
@@ -99,13 +99,13 @@ public:
     // gate is the jump gate or jump hole.
     void BeginJumpOut(CClientGameobj* gate);
     // The player's ship is placed there at the end of the tunnel. Another ship appears at once.
-    void BeginJumpIn(Vector const* pos, Matrix const* orient);
+    void BeginJumpIn(const Vector* pos, const Matrix* orient);
     // The system behind gate becomes the pending system.
-    void RequestSystemSwitch(CClientGameobj const* gate);
-    void AirlockIn(Vector const& pos, Matrix const& orient);
+    void RequestSystemSwitch(const CClientGameobj* gate);
+    void AirlockIn(const Vector& pos, const Matrix& orient);
     // Puts the pilot into the cockpit: HpConnect of pilotMesh on the hardpoint HpPilot of the
     // ship. Without the hardpoint there is no pilot.
-    void AttachPilotMesh(IDString const* pilotMesh);
+    void AttachPilotMesh(const IDString* pilotMesh);
     // The nearest enemy on the scanner that is a ship or a marked object. A marked one comes
     // first. Null without a scanner. The connection id is not used.
     IObjRW* PickNextTarget(GameClientID connectionID);
@@ -113,7 +113,7 @@ public:
     void SetTargetWithGuns(IObjRW* target, unsigned short subTarget);
     // False without a tractor. Only loot can be a target; without a target the tractor is
     // switched off.
-    bool RequestTractor(IObjRW const* target);
+    bool RequestTractor(const IObjRW* target);
     // Fires all weapons straight ahead, as far as the lead point of the target.
     void FireForward();
     // The answer to a request of this ship. The callback stays while its OnResult returns true.
@@ -140,7 +140,7 @@ private:
     void ApplyCollisionOption(CShip* ship);
     void UpdateBayClose(float dt);
     void UpdateJump(float dt);
-    void UpdateAtmosphereBurn(CShip const* ship);
+    void UpdateAtmosphereBurn(const CShip* ship);
 
     // Seconds until the bay doors close m_BayCloseCount times, once for each jettison.
     float m_BayCloseTimer;

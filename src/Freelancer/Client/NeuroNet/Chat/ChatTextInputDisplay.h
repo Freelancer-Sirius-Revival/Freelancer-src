@@ -20,7 +20,7 @@ struct ChatBackground
     // Loads the texture at the first call.
     void Load();
     // width and height are fractions of the screen. False without a texture.
-    bool Draw(Transform const* placement, float width, float height);
+    bool Draw(const Transform* placement, float width, float height);
 
     bool Loaded = false;
     bool LoadFailed = false;        // it is not tried again
@@ -30,8 +30,8 @@ struct ChatBackground
     float TileHeight = 0.0533f;
 
 private:
-    ChatBackground(ChatBackground const&) = delete;
-    ChatBackground& operator=(ChatBackground const&) = delete;
+    ChatBackground(const ChatBackground&) = delete;
+    ChatBackground& operator=(const ChatBackground&) = delete;
 };
 
 // How a chat channel looks in the input line and in the list of channels.
@@ -42,12 +42,12 @@ struct ChatChannelLook
     unsigned short ListStyle;
     ColorRGBA8 FrameColor;
     unsigned NameIDs;               // 0 for a player
-    wchar_t const* DebugName;       // when the string is missing
+    const wchar_t* DebugName;       // when the string is missing
     unsigned ToolTipIDs;            // 0 without a tool tip
 };
 
 // The look of a player for an id that is no channel.
-ChatChannelLook const& FindChatChannelLook(unsigned channel);
+const ChatChannelLook& FindChatChannelLook(unsigned channel);
 
 class CChatTextInputDisplay : public CRichTextEditWin  // retail: ChatTextInputDisplay
 {
@@ -58,14 +58,14 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    bool OnKeyDown(HUDCmdRecord const* record) override;
+    bool OnKeyDown(const HUDCmdRecord* record) override;
     // While the line is active, USER_PAUSE closes it first.
     void OnActivated() override;
     void OnDeactivating() override;
     bool OnEvent(unsigned msgID) override;
 
     // Changes the prefix, the text style and the colour of the frame. ChatState::InputTarget stays.
-    void SetTarget(ChatID const& id);
+    void SetTarget(const ChatID& id);
     void NextTarget();
     void PrevTarget();
 
@@ -87,6 +87,6 @@ private:
     ChatID m_Target = ChatID(0);
 
 private:
-    CChatTextInputDisplay(CChatTextInputDisplay const&) = delete;
-    CChatTextInputDisplay& operator=(CChatTextInputDisplay const&) = delete;
+    CChatTextInputDisplay(const CChatTextInputDisplay&) = delete;
+    CChatTextInputDisplay& operator=(const CChatTextInputDisplay&) = delete;
 };

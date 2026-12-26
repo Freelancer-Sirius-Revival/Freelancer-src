@@ -74,25 +74,25 @@ namespace
     float s_NNTradeCaretTimer = 0.0f;
     bool s_NNTradeCaretShown = true;
 
-    char const BACKGROUND_MESH[] = "interface\\multiplayer\\trade\\TRADE_background.cmp";
-    char const TITLE_BOX_MESH[] = "Interface\\multiplayer\\trade\\TRADE_tradetitlebox.3db";
-    char const TITLE_ARROW_MESH[] = "Interface\\multiplayer\\trade\\TRADE_transactiondirection.3db";
-    char const CARGO_FULL_MESH[] = "Interface\\multiplayer\\trade\\TRADE_cargofull.3db";
-    char const CARGO_EMPTY_MESH[] = "Interface\\multiplayer\\trade\\TRADE_cargoempty.3db";
-    char const QUANTITY_BOX_MESH[] = "Interface\\multiplayer\\trade\\TRADE_quantitybox.3db";
-    char const EXECUTE_MESH[] = "interface\\multiplayer\\trade\\TRADE_executetransaction.3db";
-    char const CLOSE_MESH[] = "interface\\multiplayer\\trade\\TRADE_closeinterfacex.3db";
-    char const QUANTITY_BAR_MESH[] = "interface\\multiplayer\\trade\\TRADE_quantityscrollbar.3db";
-    char const RIGHT_ARROW_MESH[] = "interface\\multiplayer\\trade\\TRADE_rightarrow.3db";
-    char const LEFT_ARROW_MESH[] = "interface\\multiplayer\\trade\\TRADE_leftarrow.3db";
-    char const QUANTITY_HANDLE_MESH[] = "interface\\multiplayer\\trade\\TRADE_quantityscrollhandle.3db";
-    char const ACCEPT_TRADE_MESH[] = "interface\\multiplayer\\trade\\TRADE_accepttradebox.3db";
-    char const INFO_FRAME_MESH[] = "Interface\\multiplayer\\trade\\TRADE_infoframe.3db";
+    const char BACKGROUND_MESH[] = "interface\\multiplayer\\trade\\TRADE_background.cmp";
+    const char TITLE_BOX_MESH[] = "Interface\\multiplayer\\trade\\TRADE_tradetitlebox.3db";
+    const char TITLE_ARROW_MESH[] = "Interface\\multiplayer\\trade\\TRADE_transactiondirection.3db";
+    const char CARGO_FULL_MESH[] = "Interface\\multiplayer\\trade\\TRADE_cargofull.3db";
+    const char CARGO_EMPTY_MESH[] = "Interface\\multiplayer\\trade\\TRADE_cargoempty.3db";
+    const char QUANTITY_BOX_MESH[] = "Interface\\multiplayer\\trade\\TRADE_quantitybox.3db";
+    const char EXECUTE_MESH[] = "interface\\multiplayer\\trade\\TRADE_executetransaction.3db";
+    const char CLOSE_MESH[] = "interface\\multiplayer\\trade\\TRADE_closeinterfacex.3db";
+    const char QUANTITY_BAR_MESH[] = "interface\\multiplayer\\trade\\TRADE_quantityscrollbar.3db";
+    const char RIGHT_ARROW_MESH[] = "interface\\multiplayer\\trade\\TRADE_rightarrow.3db";
+    const char LEFT_ARROW_MESH[] = "interface\\multiplayer\\trade\\TRADE_leftarrow.3db";
+    const char QUANTITY_HANDLE_MESH[] = "interface\\multiplayer\\trade\\TRADE_quantityscrollhandle.3db";
+    const char ACCEPT_TRADE_MESH[] = "interface\\multiplayer\\trade\\TRADE_accepttradebox.3db";
+    const char INFO_FRAME_MESH[] = "Interface\\multiplayer\\trade\\TRADE_infoframe.3db";
 
-    wchar_t const TARGET_NAME_PLACEHOLDER[] = L"Target Name";
+    const wchar_t TARGET_NAME_PLACEHOLDER[] = L"Target Name";
 
     // Stands for an unlimited number of nanobots or shield batteries.
-    int const UNLIMITED_CONSUMABLES = 50000000;
+    const int UNLIMITED_CONSUMABLES = 50000000;
 
     void SetCargoBarColours(CNNStaticControl* bar)
     {
@@ -102,10 +102,10 @@ namespace
 
     // The controls get a unique name and hang on a hardpoint of the mesh of the window.
 
-    CNNStaticControl* CreateMeshAt(CNNTrade* window, char const* name, char const* mesh,
-                                   char const* hardpoint)
+    CNNStaticControl* CreateMeshAt(CNNTrade* window, const char* name, const char* mesh,
+                                   const char* hardpoint)
     {
-        Vector const zero = {0.0f, 0.0f, 0.0f};
+        const Vector zero = {0.0f, 0.0f, 0.0f};
         return window->CreateStaticControl(
             STATIC_FLAG_NO_Z_ENABLE | STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_WIRE_RENDER |
                 STATIC_FLAG_NO_CLEAR_RENDER,
@@ -113,32 +113,32 @@ namespace
     }
 
     // Draws only the outline of the mesh.
-    CNNStaticControl* CreateFrameAt(CNNTrade* window, char const* name, char const* mesh,
-                                    char const* hardpoint)
+    CNNStaticControl* CreateFrameAt(CNNTrade* window, const char* name, const char* mesh,
+                                    const char* hardpoint)
     {
-        Vector const zero = {0.0f, 0.0f, 0.0f};
+        const Vector zero = {0.0f, 0.0f, 0.0f};
         return window->CreateStaticControl(
             STATIC_FLAG_NO_Z_ENABLE | STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_MESH_RENDER |
                 STATIC_FLAG_NO_CLEAR_RENDER,
             UniqueTradeControlName(name).c_str(), mesh, &zero, hardpoint, &zero, &zero);
     }
 
-    CNNTextControl* CreateTextAt(CNNTrade* window, char const* name, char const* style,
-                                 char const* hardpoint, float width, float height, unsigned ids,
+    CNNTextControl* CreateTextAt(CNNTrade* window, const char* name, const char* style,
+                                 const char* hardpoint, float width, float height, unsigned ids,
                                  float offsetY = 0.0f)
     {
-        Vector const offset = {0.0f, offsetY, 0.0f};
+        const Vector offset = {0.0f, offsetY, 0.0f};
         return window->CreateTextControl(UniqueTradeControlName(name).c_str(), style, &offset,
                                          hardpoint, width, height, ids, FONT_ALIGN_CENTER,
                                          NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
     // The button is as big as its mesh.
-    CNNButtonControl* CreateButtonAt(CNNTrade* window, char const* name, char const* mesh,
-                                     char const* hardpoint,
+    CNNButtonControl* CreateButtonAt(CNNTrade* window, const char* name, const char* mesh,
+                                     const char* hardpoint,
                                      ButtonControlFlags flags = BUTTON_FLAG_NO_Z_ENABLE)
     {
-        Vector const zero = {0.0f, 0.0f, 0.0f};
+        const Vector zero = {0.0f, 0.0f, 0.0f};
         CNNButtonControl* const button = window->CreateButtonControl(
             flags, UniqueTradeControlName(name).c_str(), mesh, mesh, nullptr, nullptr, &zero,
             hardpoint, &zero, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
@@ -147,8 +147,8 @@ namespace
     }
 
     // Returns the full bar, which Draw shows and darkens. The empty bar lies over it.
-    CNNStaticControl* CreateCargoBar(CNNTrade* window, char const* barName, char const* barHardpoint,
-                                     char const* textName, char const* textHardpoint)
+    CNNStaticControl* CreateCargoBar(CNNTrade* window, const char* barName, const char* barHardpoint,
+                                     const char* textName, const char* textHardpoint)
     {
         CNNStaticControl* const full = CreateMeshAt(window, barName, CARGO_FULL_MESH, barHardpoint);
         full->HalfExtentsFromMesh();
@@ -170,11 +170,11 @@ namespace
             s_NNTradeCaretTimer = 0.0f;
         }
 
-        wchar_t const* const current = text->GetFontString()->GetText();
-        int const last = (int)wcslen(current) - 1;
+        const wchar_t* const current = text->GetFontString()->GetText();
+        const int last = (int)wcslen(current) - 1;
         if (last < 0)
             return;
-        bool const hasCaret = current[last] == L'|';
+        const bool hasCaret = current[last] == L'|';
         if (hasCaret == s_NNTradeCaretShown)
             return;
 
@@ -187,7 +187,7 @@ namespace
     }
 
     // Darkens the bar right of x, which is in the frame of the bar.
-    void DrawCargoFill(CWinControl const* bar, float x)
+    void DrawCargoFill(const CWinControl* bar, float x)
     {
         IRenderPipeline* const pipe = DALib::g_Pipeline;
         pipe->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
@@ -201,8 +201,8 @@ namespace
         Win3DSetBlendFunc(WIN3D_BLEND_ONE, 4);
         Win3DColor4Ub(0, 0, 0, 0x0a);
         Win3DBegin(WIN3D_QUADS);
-        float const halfX = bar->HalfExtents.x;
-        float const halfY = bar->HalfExtents.y;
+        const float halfX = bar->HalfExtents.x;
+        const float halfY = bar->HalfExtents.y;
         Win3DVertex3f(halfX, halfY, 0.0f);
         Win3DVertex3f(halfX, -halfY, 0.0f);
         Win3DVertex3f(x, -halfY, 0.0f);
@@ -217,15 +217,15 @@ namespace
     void DrawCargoBar(CNNStaticControl* bar, double used, double holdSize)
     {
         // Without a hold any cargo fills the bar.
-        double const ratio = used > EMPTY_HOLD_VOLUME ? std::min<double>(used / holdSize, 1.0) : 0.0;
+        const double ratio = used > EMPTY_HOLD_VOLUME ? std::min<double>(used / holdSize, 1.0) : 0.0;
         bar->SetUseColours(true);
         DrawCargoFill(bar, bar->HalfExtents.x * (2.0f * (float)ratio - 1.0f));
     }
 
     void ShowAccepted(CNNTextControl* text, bool accepted)
     {
-        ColorRGBA8 const green = {0, 0xff, 0, 0xc0};
-        ColorRGBA8 const red = {0xff, 0, 0, 0xc0};
+        const ColorRGBA8 green = {0, 0xff, 0, 0xc0};
+        const ColorRGBA8 red = {0xff, 0, 0, 0xc0};
         text->SetTextIDs(accepted ? IDS_TRADE_ACCEPTED : IDS_TRADE_NOT_ACCEPTED);
         text->SetTextColour(accepted ? green : red);
     }
@@ -240,31 +240,31 @@ namespace
 // The names, hardpoints and places of the parts of an item card.
 struct TradeCardLayout
 {
-    char const* FrameName;
-    char const* FrameHP;
+    const char* FrameName;
+    const char* FrameHP;
     Vector FrameAt;
-    char const* CloseName;
-    char const* CloseHP;
+    const char* CloseName;
+    const char* CloseHP;
     Vector CloseAt;
-    char const* ModelName;
-    char const* ModelHP;
+    const char* ModelName;
+    const char* ModelHP;
     Vector ModelAt;
-    char const* TitleName;
-    char const* TitleHP;
+    const char* TitleName;
+    const char* TitleHP;
     Vector TitleAt;
-    char const* InfoName;
+    const char* InfoName;
     Vector InfoAt;          // from the frame
 };
 
 namespace
 {
-    TradeCardLayout const PLAYER_CARD = {
+    const TradeCardLayout PLAYER_CARD = {
         "PICFrame", "hp_player_infocard_center",   {0.002f, -0.007f, 0.0f},
         "PICClose", "hp_player_infocard_close",    {0.0f, 0.0f, 0.0f},
         "PICModel", "hp_player_infocard_model",    {0.0f, 0.0f, 0.0f},
         "PICTitle", "hp_player_infocard_itemname", {0.095f, 0.0125f, 0.0f},
         "PICInfo",                                 {-0.124f, 0.0325f, 0.0f}};
-    TradeCardLayout const TARGET_CARD = {
+    const TradeCardLayout TARGET_CARD = {
         "TICFrame", "hp_target_infocard_center",   {0.01f, -0.007f, 0.0f},
         "TICClose", "hp_target_infocard_close",    {0.01f, 0.0f, 0.0f},
         "TICModel", "hp_target_infocard_model",    {0.01f, 0.0f, 0.0f},
@@ -297,13 +297,13 @@ bool CNNTrade::OnEvent(unsigned)
 
 // Adds the offset of the window. A missing hardpoint gives the identity.
 // Retail: 0x004bfe00
-bool CNNTrade::GetHardpointTransform(char const* name, Transform* outXform)
+bool CNNTrade::GetHardpointTransform(const char* name, Transform* outXform)
 {
     if (m_MeshHolder.HasInstance())
     {
         const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.EngineInstance);
         DALib::g_Engine->ReleaseHandle(archetype);
-        NameKey const key = MakeNameKey(name);
+        const NameKey key = MakeNameKey(name);
         HardpointInfo hardpoint;
         if (DALib::g_Hardpoint->GetHardpoint(archetype, &key, &hardpoint))
         {
@@ -369,7 +369,7 @@ void CNNTrade::ReadPlayerShip()
     CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
     if (ship != nullptr)
     {
-        Archetype::CShipArchetype const* const shipArch = ship->Shiparch();
+        const Archetype::CShipArchetype* const shipArch = ship->Shiparch();
         m_PlayerNanobotLimit = shipArch->NanobotLimit;
         m_PlayerBatteryLimit = shipArch->ShieldBatteryLimit;
         if (m_PlayerBatteryLimit == Archetype::CARGO_LIMIT_UNLIMITED)
@@ -499,17 +499,17 @@ void CNNTrade::Draw()
 
 // The quantity changes when a key is released.
 // Retail: 0x004c2c70
-bool CNNTrade::KeyEvent(unsigned key, unsigned char const* modifiers)
+bool CNNTrade::KeyEvent(unsigned key, const unsigned char* modifiers)
 {
     bool handled = false;
     if (m_Mode != TRADE_PANEL_QUANTITY)
         return false;
-    unsigned char const mods = *modifiers;
-    unsigned char const released = (unsigned char)(mods & WIN3D_KEY_RELEASED);
+    const unsigned char mods = *modifiers;
+    const unsigned char released = (unsigned char)(mods & WIN3D_KEY_RELEASED);
     if (released == 0 && (mods & WIN3D_KEY_PRESSED) == 0)
         return false;
 
-    int const code = (int)key;
+    const int code = (int)key;
     if (code == VK_BACK)
     {
         if (released != 0)
@@ -524,7 +524,7 @@ bool CNNTrade::KeyEvent(unsigned key, unsigned char const* modifiers)
         {
             if (!m_QuantityTyped)
                 m_Quantity = 0;
-            long long const typed = (long long)m_Quantity * 10 + (code - '0');
+            const long long typed = (long long)m_Quantity * 10 + (code - '0');
             if (typed >= m_QuantityBar->MinRange && typed <= m_QuantityBar->MaxRange)
                 m_Quantity = (int)typed;
         }
@@ -559,9 +559,9 @@ void CNNTrade::SetQuantity(int newQuantity)
 }
 
 // The card is hidden.
-void CNNTrade::CreateItemCard(TradeItemCard& card, TradeCardLayout const& layout)
+void CNNTrade::CreateItemCard(TradeItemCard& card, const TradeCardLayout& layout)
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
 
     card.Frame = CreateStaticControl(
         STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
@@ -576,9 +576,9 @@ void CNNTrade::CreateItemCard(TradeItemCard& card, TradeCardLayout const& layout
     card.Close->HalfExtentsFromMesh();
     card.Close->Hide();
 
-    Vector const modelViewSize = {0.13f, -0.047f, 0.0f};
-    Vector const modelYpr = {0.0f, 270.0f, 0.0f};
-    Vector const modelRotSpeed = {0.0f, 0.0f, 30.0f};
+    const Vector modelViewSize = {0.13f, -0.047f, 0.0f};
+    const Vector modelYpr = {0.0f, 270.0f, 0.0f};
+    const Vector modelRotSpeed = {0.0f, 0.0f, 30.0f};
     card.Model = CreateShipViewControl(UniqueTradeControlName(layout.ModelName).c_str(),
                                        &modelRotSpeed, &layout.ModelAt, &modelYpr, &modelViewSize,
                                        layout.ModelHP);
@@ -599,7 +599,7 @@ void CNNTrade::CreateItemCard(TradeItemCard& card, TradeCardLayout const& layout
 
 void CNNTrade::HideOfferList()
 {
-    for (std::unique_ptr<CTradeEquipListLine> const& line : m_CenterList->Lines)
+    for (const std::unique_ptr<CTradeEquipListLine>& line : m_CenterList->Lines)
         line->Hide();
     m_CenterList->ScrollBar->Hide();
     m_AcceptTradeFrame->Hide();
@@ -622,8 +622,8 @@ int CNNTrade::FindQuantityLimit()
 {
     EquipDesc unit = *m_SelectedItem;
     unit.SetCount(1);
-    bool const fromPlayer = m_SelectedLine->Owner == m_PlayerList.get();
-    double const unitVolume = unit.GetCargoSpaceOccupied();
+    const bool fromPlayer = m_SelectedLine->Owner == m_PlayerList.get();
+    const double unitVolume = unit.GetCargoSpaceOccupied();
     double free;
     if (m_TargetHoldSize != 0.0)
         free = m_TargetHoldSize - m_TargetCargoUsed;
@@ -652,7 +652,7 @@ int CNNTrade::FindQuantityLimit()
             int held = 0;
             if (fromPlayer)
             {
-                EquipDesc const* const offered = m_CenterList->Items.FindMatchingCargo(unit.ArchID, 1, 1.0f);
+                const EquipDesc* const offered = m_CenterList->Items.FindMatchingCargo(unit.ArchID, 1, 1.0f);
                 if (offered != nullptr)
                     held = offered->Count;
             }
@@ -711,7 +711,7 @@ void CNNTrade::SetMode(NNTradePanel newMode)
         m_TitleArrow->Show();
         m_TitleText->Show();
         HideQuantityPanel();
-        for (std::unique_ptr<CTradeEquipListLine> const& line : m_CenterList->Lines)
+        for (const std::unique_ptr<CTradeEquipListLine>& line : m_CenterList->Lines)
             line->Show();
         m_CenterList->ScrollBar->Show();
         m_CenterList->Refresh();
@@ -741,9 +741,9 @@ void CNNTrade::SetMode(NNTradePanel newMode)
 
 void CNNTrade::ApplyQuantityLimit()
 {
-    int const most = FindQuantityLimit();
+    const int most = FindQuantityLimit();
 
-    bool const fromPlayer = m_SelectedLine->Owner == m_PlayerList.get();
+    const bool fromPlayer = m_SelectedLine->Owner == m_PlayerList.get();
     m_QuantityBar->MinRange = 0;
     m_QuantityBar->MaxRange = (m_SelectedItem->Count < most) ? m_SelectedItem->Count : most;
     if (fromPlayer && m_SelectedItem->Count == 1)
@@ -751,7 +751,7 @@ void CNNTrade::ApplyQuantityLimit()
 
     m_QuantityBar->SetScrollValue(most);
     SetQuantity(most);
-    unsigned const title = fromPlayer ? IDS_ADD_TO_OFFER : IDS_ADJUST_OFFER;
+    const unsigned title = fromPlayer ? IDS_ADD_TO_OFFER : IDS_ADJUST_OFFER;
     m_QuantityTitle->SetTextIDs(title);
 
     if (most >= 1)
@@ -771,23 +771,23 @@ void CNNTrade::RecheckQuantity()
 
 void CNNTrade::UpdateCargoUsed()
 {
-    CShip const* const ship = HUDShipOfObjRw(FindTradeObject(m_TargetObjectID));
+    const CShip* const ship = HUDShipOfObjRw(FindTradeObject(m_TargetObjectID));
     if (ship != nullptr)
     {
-        double const targetOffer = m_TargetList->CargoVolume;
-        double const playerOffer = m_CenterList->CargoVolume;
+        const double targetOffer = m_TargetList->CargoVolume;
+        const double playerOffer = m_CenterList->CargoVolume;
         m_TargetCargoUsed = (m_TargetHoldSize - ship->GetCargoHoldRemaining()) - targetOffer +
                           playerOffer;
     }
 
-    double const playerOffer = m_CenterList->CargoVolume;
-    double const targetOffer = m_TargetList->CargoVolume;
+    const double playerOffer = m_CenterList->CargoVolume;
+    const double targetOffer = m_TargetList->CargoVolume;
     m_PlayerCargoUsed = GetPlayerEquipDescList().GetCargoSpaceOccupied() - playerOffer +
                       targetOffer;
 }
 
 // Retail: 0x004c2220
-void CNNTrade::AddTargetItem(EquipDesc const* item)
+void CNNTrade::AddTargetItem(const EquipDesc* item)
 {
     // An item that the client does not know cannot be shown. The trade is cancelled, so that the
     // player does not accept it unseen.
@@ -808,19 +808,19 @@ void CNNTrade::AddTargetItem(EquipDesc const* item)
 }
 
 // Retail: 0x004c2380
-void CNNTrade::RemoveTargetItem(EquipDesc const* item)
+void CNNTrade::RemoveTargetItem(const EquipDesc* item)
 {
     if (m_TargetList != nullptr)
     {
-        EquipDesc const* const before = m_TargetList->Items.FindEquipmentItem(item->ID);
-        EquipDesc const* const after = m_TargetList->RemoveItem(item->ID, item->Count);
-        EquipDesc const* const kept = (after != nullptr) ? before : nullptr;
+        const EquipDesc* const before = m_TargetList->Items.FindEquipmentItem(item->ID);
+        const EquipDesc* const after = m_TargetList->RemoveItem(item->ID, item->Count);
+        const EquipDesc* const kept = (after != nullptr) ? before : nullptr;
 
         UpdateCargoUsed();
 
         // The entry of the info card has changed or is gone, so the card closes. An erased entry
         // must not be written.
-        EquipDesc const* const selected = m_TargetList->SelectedItem;
+        const EquipDesc* const selected = m_TargetList->SelectedItem;
         if (kept == selected || before == selected)
         {
             ShowInfoCard(m_TargetList.get(), false);
@@ -850,7 +850,7 @@ void CNNTrade::SetTarget(WorldObjectID objectID)
     m_TargetShip = ship;
     if (ship == nullptr)
         return;
-    Archetype::CShipArchetype const* const shipArch = ship->Shiparch();
+    const Archetype::CShipArchetype* const shipArch = ship->Shiparch();
     m_TargetHoldSize = shipArch->HoldSize;
     m_TargetCargoUsed = m_TargetHoldSize - ship->GetCargoHoldRemaining();
     m_TargetName->SetText(ship->GetPilotName());
@@ -897,7 +897,7 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, bool show)
     list->SelectMode = show;
     list->Refresh();
 
-    TradeItemCard const& card = list == m_PlayerList.get() ? m_PlayerCard : m_TargetCard;
+    const TradeItemCard& card = list == m_PlayerList.get() ? m_PlayerCard : m_TargetCard;
     card.Frame->SetVisible(show);
     card.Close->SetVisible(show);
     card.Model->SetVisible(show);
@@ -928,15 +928,15 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, bool show)
 EquipDesc* CNNTrade::MoveCredits()
 {
     EquipDesc* const item = m_SelectedItem;
-    GameClientID const session = GetPlayerConnectionID();
-    int const value = m_QuantityBar->GetValue();
+    const GameClientID session = GetPlayerConnectionID();
+    const int value = m_QuantityBar->GetValue();
 
     if (m_SelectedLine->Owner == m_CenterList.get())
     {
         if (value >= item->Count)
             return item;
-        int const back = item->Count - value;
-        int const left = m_CenterList->SetMoney(m_CenterList->CreditsTemplate.Count - back);
+        const int back = item->Count - value;
+        const int left = m_CenterList->SetMoney(m_CenterList->CreditsTemplate.Count - back);
         m_PlayerList->SetMoney(m_PlayerList->CreditsTemplate.Count + back);
         g_Server->SetTradeMoney(session, (unsigned long)m_CenterList->CreditsTemplate.Count);
         return left == 0 ? nullptr : item;
@@ -946,7 +946,7 @@ EquipDesc* CNNTrade::MoveCredits()
         return item;
     g_Server->SetTradeMoney(session, (unsigned long)(m_CenterList->CreditsTemplate.Count + value));
     m_CenterList->SetMoney(m_CenterList->CreditsTemplate.Count + value);
-    int const left = m_PlayerList->SetMoney(m_PlayerList->CreditsTemplate.Count - value);
+    const int left = m_PlayerList->SetMoney(m_PlayerList->CreditsTemplate.Count - value);
     return left == 0 ? nullptr : item;
 }
 
@@ -955,13 +955,13 @@ EquipDesc* CNNTrade::MoveCredits()
 EquipDesc* CNNTrade::TakeBackItem()
 {
     EquipDesc* const item = m_SelectedItem;
-    GameClientID const session = GetPlayerConnectionID();
-    int const value = m_QuantityBar->GetValue();
+    const GameClientID session = GetPlayerConnectionID();
+    const int value = m_QuantityBar->GetValue();
     if (value >= item->Count)
         return item;
 
     EquipDesc moved = *item;
-    int const back = moved.Count - value;
+    const int back = moved.Count - value;
     if (moved.ArchID == SHIELD_BATTERY_ARCH_ID)
         m_BatteriesOffered = value;
     else if (moved.ArchID == NANOBOT_ARCH_ID)
@@ -980,8 +980,8 @@ EquipDesc* CNNTrade::TakeBackItem()
 EquipDesc* CNNTrade::OfferItem()
 {
     EquipDesc* const item = m_SelectedItem;
-    GameClientID const session = GetPlayerConnectionID();
-    int const value = m_QuantityBar->GetValue();
+    const GameClientID session = GetPlayerConnectionID();
+    const int value = m_QuantityBar->GetValue();
     if (value == 0)
         return item;
 
@@ -1011,7 +1011,7 @@ void CNNTrade::AcceptQuantity()
     CloseQuantityPanel(unmark);
 }
 
-void CNNTrade::ClickRow(CTradeEquipListLine* line, CWinControl const* control)
+void CNNTrade::ClickRow(CTradeEquipListLine* line, const CWinControl* control)
 {
     CTradeEquipList* const list = line->Owner;
     if (control != line->InfoCard)
@@ -1102,7 +1102,7 @@ void CNNTrade::HighlightRowOf(CWinControl* sender, bool highlighted)
     CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(sender->GetOwnerData());
     if (line == nullptr || sender == line->InfoCard)
         return;
-    bool const pressed = static_cast<CNNButtonControl*>(sender)->Pressed;
+    const bool pressed = static_cast<CNNButtonControl*>(sender)->Pressed;
     line->IconFrame->Pressed = pressed;
     line->InfoFrame->Pressed = pressed;
     line->IconFrame->Hovered = highlighted;
@@ -1110,7 +1110,7 @@ void CNNTrade::HighlightRowOf(CWinControl* sender, bool highlighted)
     line->UpdateDrawLayer();
 }
 
-void CNNTrade::OnScroll(CWinControl const* sender, int value)
+void CNNTrade::OnScroll(const CWinControl* sender, int value)
 {
     if (sender == m_QuantityBar)
     {
@@ -1127,7 +1127,7 @@ void CNNTrade::OnScroll(CWinControl const* sender, int value)
     }
 }
 
-void CNNTrade::OnClick(CWinControl const* sender)
+void CNNTrade::OnClick(const CWinControl* sender)
 {
     if (sender == m_TradeClose)
     {

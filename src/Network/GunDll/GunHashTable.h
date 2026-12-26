@@ -91,9 +91,9 @@ bool GunHashTable<ValueType, KeyType>::Walk(Visit& visit, Node* Node::*step)
 {
     bool complete = true;
     ++m_IterationDepth;
-    for (Node const& head : m_Buckets)
+    for (const Node& head : m_Buckets)
     {
-        for (Node const* node = head.*step; node != &head && complete; node = node->*step)
+        for (const Node* node = head.*step; node != &head && complete; node = node->*step)
         {
             if (!node->Removed)
                 complete = visit(node->Value);
@@ -106,8 +106,8 @@ bool GunHashTable<ValueType, KeyType>::Walk(Visit& visit, Node* Node::*step)
 template <class ValueType, class KeyType>
 ValueType* GunHashTable<ValueType, KeyType>::Find(KeyType key) const
 {
-    Node const* const head = Bucket(key);
-    for (Node const* node = head->Next; node != head; node = node->Next)
+    const Node* const head = Bucket(key);
+    for (const Node* node = head->Next; node != head; node = node->Next)
     {
         if (!node->Removed && m_Compare(node->Value, key))
             return node->Value;
@@ -118,7 +118,7 @@ ValueType* GunHashTable<ValueType, KeyType>::Find(KeyType key) const
 template <class ValueType, class KeyType>
 ValueType* GunHashTable<ValueType, KeyType>::Remove(KeyType key)
 {
-    Node const* const head = Bucket(key);
+    const Node* const head = Bucket(key);
     Node* node = head->Next;
     while (node != head)
     {
@@ -142,7 +142,7 @@ ValueType* GunHashTable<ValueType, KeyType>::Remove(KeyType key)
 template <class ValueType, class KeyType>
 void GunHashTable<ValueType, KeyType>::RemoveAll()
 {
-    for (Node const& head : m_Buckets)
+    for (const Node& head : m_Buckets)
     {
         for (Node* node = head.Next; node != &head;)
         {

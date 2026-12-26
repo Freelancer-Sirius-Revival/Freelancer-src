@@ -39,12 +39,12 @@ using pub::Controller::Message;
 using pub::Controller::ReadMessage;
 
 // This file's message type. Nothing reads it; creating it only advances the generator.
-unsigned int const DESTROY_MISSION_MESSAGE_TYPE = CStateMachineMessage::GenerateUniqueMessageType();
+const unsigned int DESTROY_MISSION_MESSAGE_TYPE = CStateMachineMessage::GenerateUniqueMessageType();
 
 namespace
 {
     // Passed to CRandomMissionObject::OnStateEvent for the messages of every state.
-    int const DM_ANY_STATE = -1;
+    const int DM_ANY_STATE = -1;
 
     // Null for an unknown id.
     CRmRuntimeMachine* DmLookupMachine(unsigned int id)
@@ -70,7 +70,7 @@ CDestroyMission::CDestroyMission(ContentControllerID controllerID, CRandomMissio
 {
     m_DestSystem = FindSystemInfo(m_Data->DestSys);
     MissionType = m_Data->Offers.front()->Type;
-    CSMEventData const enter(SMET_ENTER);
+    const CSMEventData enter(SMET_ENTER);
     CStateMachineGroup::Process(&enter);
 }
 
@@ -135,7 +135,7 @@ void CDestroyMission::FailMission(RmFailReason reason)
     text.BeginMadLib(GetReasonIDs(reason));
     if (!m_PlayerStates.empty())
     {
-        GameClientID const target = m_PlayerStates[0]->GetPlayerID();
+        const GameClientID target = m_PlayerStates[0]->GetPlayerID();
         pub::Player::DisplayMissionMessage(target, text, MISSION_MSG_RANDOM_FAILURE, true);
     }
     CRandomMissionObject::FailMission(reason);
@@ -158,7 +158,7 @@ bool CDestroyMission::IsWon() const
 {
     if (m_RunningMachines.empty() || !m_StartingMachines.empty() || !m_PendingMachines.empty())
         return false;
-    CRmRuntimeMachine const* const machine = DmLookupMachine(m_RunningMachines[0]);
+    const CRmRuntimeMachine* const machine = DmLookupMachine(m_RunningMachines[0]);
     return machine != nullptr && machine->IsWon();
 }
 
@@ -189,12 +189,12 @@ unsigned int CDestroyMission::GetReasonIDs(RmFailReason reason) const
 // Retail: 0x06ef0100
 void CDestroyMission::CreateRuntimeMachines()
 {
-    for (RefHandle<CRmOffer> const& offer : m_Data->Offers)
+    for (const RefHandle<CRmOffer>& offer : m_Data->Offers)
     {
         offer->Mission = this;
         // Every offer has a machine type for which CreateRmRuntimeMachine builds a machine.
         CRmRuntimeMachine* const machine = CreateRmRuntimeMachine(offer);
-        unsigned int const id = static_cast<CMessageHandler*>(machine)->GetID();
+        const unsigned int id = static_cast<CMessageHandler*>(machine)->GetID();
         AddStateMachine(machine);
         AppendUnique(&m_PendingMachines, id);
     }
@@ -203,7 +203,7 @@ void CDestroyMission::CreateRuntimeMachines()
 // Shows the title, creates the machines and runs them one after the other. The mission fails
 // with the first machine that fails and succeeds after the last one.
 // Retail: 0x06eef740
-bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
+bool CDestroyMission::OnStateEvent(const CSMEventData* event, const int& state)
 {
     if (state < 0)
         return HandleAnyState(event);
@@ -236,19 +236,19 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
     }
 }
 
-bool CDestroyMission::HandleAnyState(CSMEventData const* event)
+bool CDestroyMission::HandleAnyState(const CSMEventData* event)
 {
     if (event->GetEventType() == SMET_CONTROLLER)
     {
-        HandleControllerEvent(static_cast<CSMControllerEvent const*>(event));
+        HandleControllerEvent(static_cast<const CSMControllerEvent*>(event));
         return true;
     }
-    CStateMachineMessage const* started = RmMessageOf(this, event, RM_MSG_MACHINE_STARTED);
+    const CStateMachineMessage* started = RmMessageOf(this, event, RM_MSG_MACHINE_STARTED);
     if (started != nullptr)
     {
         if (m_RunningMachines.empty())
             SetState(DM_STATE_RUNNING);
-        unsigned int const sender = started->Sender;
+        const unsigned int sender = started->Sender;
         DmEraseFirst(&m_StartingMachines, sender);
         AppendUnique(&m_RunningMachines, sender);
         return true;
@@ -263,7 +263,7 @@ bool CDestroyMission::HandleAnyState(CSMEventData const* event)
 
 // The base class gets every message, except OBJECT_DESTROYED while a machine runs and
 // ABORT_MISSION when the mission is won.
-void CDestroyMission::HandleControllerEvent(CSMControllerEvent const* controller)
+void CDestroyMission::HandleControllerEvent(const CSMControllerEvent* controller)
 {
     switch ((Message)controller->MessageID)
     {
@@ -294,11 +294,11 @@ void CDestroyMission::HandleControllerEvent(CSMControllerEvent const* controller
     CRandomMissionObject::OnStateEvent(controller, DM_ANY_STATE);
 }
 
-void CDestroyMission::OnPlayerSave(pub::Controller::PlayerSaveMessage const& save)
+void CDestroyMission::OnPlayerSave(const pub::Controller::PlayerSaveMessage& save)
 {
     if (!pub::SinglePlayer() || save.PlayerID != PlayerState->GetPlayerID())
         return;
-    CRmRuntimeMachine const* const first =
+    const CRmRuntimeMachine* const first =
         m_RunningMachines.empty() ? nullptr : DmLookupMachine(m_RunningMachines[0]);
     if (first != nullptr && !first->CanSave())
         return;
@@ -307,7 +307,7 @@ void CDestroyMission::OnPlayerSave(pub::Controller::PlayerSaveMessage const& sav
     m_Data->Save(save.File);
 }
 
-bool CDestroyMission::HandleBrief(CSMEventData const* event)
+bool CDestroyMission::HandleBrief(const CSMEventData* event)
 {
     // How long the title shows before the machines are created.
     constexpr float BRIEF_SECONDS = 1.1f;
@@ -332,18 +332,18 @@ bool CDestroyMission::HandleBrief(CSMEventData const* event)
     return false;
 }
 
-bool CDestroyMission::HandleRunning(CSMEventData const* event)
+bool CDestroyMission::HandleRunning(const CSMEventData* event)
 {
-    CStateMachineMessage const* failed = RmMessageOf(this, event, RM_MSG_MACHINE_FAILED);
+    const CStateMachineMessage* failed = RmMessageOf(this, event, RM_MSG_MACHINE_FAILED);
     if (failed != nullptr)
     {
         DmEraseFirst(&m_RunningMachines, failed->Sender);
         RemoveStateMachine(failed->Sender);
-        m_FailReason = static_cast<CRmMachineFailedMessage const*>(failed)->Reason;
+        m_FailReason = static_cast<const CRmMachineFailedMessage*>(failed)->Reason;
         SetState(DM_STATE_FAILED);
         return true;
     }
-    CStateMachineMessage const* succeeded = RmMessageOf(this, event, RM_MSG_MACHINE_SUCCEEDED);
+    const CStateMachineMessage* succeeded = RmMessageOf(this, event, RM_MSG_MACHINE_SUCCEEDED);
     if (succeeded == nullptr)
         return false;
     DmEraseFirst(&m_RunningMachines, succeeded->Sender);
@@ -361,16 +361,16 @@ void CDestroyMission::StartNextMachine()
 {
     // Seconds.
     constexpr float MACHINE_START_DELAY = 0.01f;
-    unsigned int const id = m_PendingMachines[0];
+    const unsigned int id = m_PendingMachines[0];
     AppendUnique(&m_StartingMachines, id);
     DmEraseFirst(&m_PendingMachines, id);
     CStateMachineMessage start(RM_MSG_START_MACHINE);
     SendDelayedMessage(&start, MACHINE_START_DELAY, id);
 }
 
-IDLL* CreateDestroyMission(char const* /*Name*/, ContentControllerID controllerID, void const* parms)
+IDLL* CreateDestroyMission(const char* /*Name*/, ContentControllerID controllerID, const void* parms)
 {
     pub::Controller::CCreateParms* base =
-        const_cast<pub::Controller::CCreateParms*>(static_cast<pub::Controller::CCreateParms const*>(parms));
+        const_cast<pub::Controller::CCreateParms*>(static_cast<const pub::Controller::CCreateParms*>(parms));
     return new (std::nothrow) CDestroyMission(controllerID, static_cast<CRandomMissionData*>(base));
 }

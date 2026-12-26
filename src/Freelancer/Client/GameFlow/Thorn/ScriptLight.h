@@ -43,8 +43,8 @@ struct GFLightWrapper
 };
 
 // direction is relative to frame.
-GFLightWrapper* GFLightWrapperCreate(Csys const* frame, D3DLight8 const* source,
-                                      Vector const* direction, unsigned char group);
+GFLightWrapper* GFLightWrapperCreate(const Csys* frame, const D3DLight8* source,
+                                      const Vector* direction, unsigned char group);
 
 // Sets *field to null, which can be null already.
 void GFLightWrapperDestroy(GFLightWrapper** field);
@@ -56,7 +56,7 @@ void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex 
 
 struct CThornLight : CThornComponent
 {
-    CThornLight(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
+    CThornLight(const Csys& scriptFrame, GFScript* owner, const ThornEntitySnap* desc);
 
     Genresult DACOM_API SetTransform(const Transform* transform) override;
     Genresult DACOM_API GetTransform(Transform* outTransform) override;
@@ -67,8 +67,8 @@ struct CThornLight : CThornComponent
     Genresult DACOM_API GetOrientation(Matrix* outOrient) override;
 
     Genresult DACOM_API SetOn(int on) override;
-    Genresult DACOM_API SetLight(D3DLight8 const* d3dLight) override;
-    Genresult DACOM_API SetDirection(Vector const* dir) override;
+    Genresult DACOM_API SetLight(const D3DLight8* d3dLight) override;
+    Genresult DACOM_API SetDirection(const Vector* dir) override;
     Genresult DACOM_API GetOn(int* outOn) override;
     Genresult DACOM_API GetLight(D3DLight8* outD3dLight) override;
     Genresult DACOM_API GetDirection(Vector* outDir) override;
@@ -88,12 +88,12 @@ private:
 
 struct CThornLightReference : CThornReference
 {
-    CThornLightReference(Csys const& scriptFrame, GFScript* owner,
-                         ThornEntitySnap const* desc);
+    CThornLightReference(const Csys& scriptFrame, GFScript* owner,
+                         const ThornEntitySnap* desc);
 
     Genresult DACOM_API SetOn(int on) override;
-    Genresult DACOM_API SetLight(D3DLight8 const* d3dLight) override;
-    Genresult DACOM_API SetDirection(Vector const* dir) override;
+    Genresult DACOM_API SetLight(const D3DLight8* d3dLight) override;
+    Genresult DACOM_API SetDirection(const Vector* dir) override;
     Genresult DACOM_API GetOn(int* outOn) override;
     Genresult DACOM_API GetLight(D3DLight8* outD3dLight) override;
     Genresult DACOM_API GetDirection(Vector* outDir) override;

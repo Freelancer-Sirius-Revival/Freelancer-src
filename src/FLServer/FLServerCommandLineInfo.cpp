@@ -36,7 +36,7 @@ void CFLServerCommandLineInfo::AddError(UINT formatID, ArgType formatValue)
 // At the level of an error, so that also an operator who has lowered the level sees them.
 void CFLServerCommandLineInfo::LogErrors() const
 {
-    for (CString const& message : m_Errors)
+    for (const CString& message : m_Errors)
     {
         ServerLogf(ErrorCode{ FDUMP_ERROR }, "%s", (LPCTSTR)message);
     }

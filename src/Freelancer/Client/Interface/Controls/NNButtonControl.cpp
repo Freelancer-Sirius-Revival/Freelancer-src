@@ -63,20 +63,20 @@ namespace
 
     DecompExtended::Registration s_ButtonKeysRegistration(BUTTON_KEYS);
 
-    float const BUTTON_BLINK_SECONDS = 1.0f;
+    const float BUTTON_BLINK_SECONDS = 1.0f;
     // Below or above these angles, in degrees, a mesh that turns back stops at 0.
-    float const SPIN_REST_LOW_DEGREES = 1.0f;
-    double const SPIN_REST_HIGH_DEGREES = 359.0;
+    const float SPIN_REST_LOW_DEGREES = 1.0f;
+    const double SPIN_REST_HIGH_DEGREES = 359.0;
     // Size of an icon without a tile.
-    float const DEFAULT_ICON_SIZE = 0.022f;
-    float const SQRT2 = 1.4142135f;
+    const float DEFAULT_ICON_SIZE = 0.022f;
+    const float SQRT2 = 1.4142135f;
 
     // Draws the icon, or the mesh when there is no icon.
     // Retail: 0x00559aa0
-    void ButtonDrawBody(CNNButtonControl* button, ColorRGBA8 const& colour)
+    void ButtonDrawBody(CNNButtonControl* button, const ColorRGBA8& colour)
     {
         float size = DEFAULT_ICON_SIZE;
-        ButtonMontageTile const* const tile = button->MontageTile;
+        const ButtonMontageTile* const tile = button->MontageTile;
         if (tile != nullptr)
         {
             size = tile->Scale;
@@ -89,7 +89,7 @@ namespace
         }
         size = size * SQRT2;
 
-        Vector const where = button->MeshPosition();
+        const Vector where = button->MeshPosition();
         if (NNMontageDrawTileAt(tile, &where, colour, size, MONTAGE_MIRROR_NONE, 0.0f))
             return;
         if (!button->GetMeshHolder().HasInstance())
@@ -100,7 +100,7 @@ namespace
 } // namespace
 
 // Retail: 0x0055a490
-void ButtonKeyCommandLookup(char const* keyName, int* outCommandID, int* outToolTipIDs)
+void ButtonKeyCommandLookup(const char* keyName, int* outCommandID, int* outToolTipIDs)
 {
     *outCommandID = 0;
     *outToolTipIDs = 0;
@@ -175,18 +175,18 @@ CNNButtonControl::~CNNButtonControl()
 }
 
 // Retail: 0x0055b4a0
-void CNNButtonControl::SetPosition(Vector const* newPosition)
+void CNNButtonControl::SetPosition(const Vector* newPosition)
 {
     m_Attached = true;
 
     Vector attach;
     GetAttachPosition(&attach);
-    Vector const placed = *newPosition + attach;
+    const Vector placed = *newPosition + attach;
     CWinControl::SetPosition(&placed);
 }
 
 // Retail: 0x0055b5c0
-void CNNButtonControl::SetOrientation(Matrix const* newOrientation)
+void CNNButtonControl::SetOrientation(const Matrix* newOrientation)
 {
     // Does not turn the children, unlike CWinControl.
     m_Attached = true;
@@ -219,7 +219,7 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
             }
             if (ini->IsValue("button_sound"))
             {
-                char const* const value = ini->GetValueString();
+                const char* const value = ini->GetValueString();
                 if (value[0] == '\0')
                     continue;
                 m_SoundName.assign(value);
@@ -228,7 +228,7 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
             }
             if (ini->IsValue("event"))
             {
-                char const* const value = ini->GetValueString();
+                const char* const value = ini->GetValueString();
                 if (value != nullptr && value[0] == '\0')
                     continue;
                 ButtonKeyCommandLookup(value, &m_CommandID, &m_ToolTipIDs);
@@ -339,7 +339,7 @@ void CNNButtonControl::Draw()
 {
     // Decomp-only: some owners draw their children without the loop of Win3D, so the shift is set
     // here.
-    WidescreenHUDShiftScope const widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
+    const WidescreenHUDShiftScope widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
     m_GlowARGB = 0;
     if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
         return;
@@ -424,24 +424,24 @@ void CNNButtonControl::Draw()
 // Turns while the mouse is over the button, then back to 0 the short way at twice the speed.
 void CNNButtonControl::UpdateSpin()
 {
-    double const frame = GetClientFrameTimeCapped();
+    const double frame = GetClientFrameTimeCapped();
     if (m_SpinSpeed > 0.0f)
     {
-        double const step = frame * m_SpinSpeed;
+        const double step = frame * m_SpinSpeed;
         if (Hovered)
         {
             m_SpinAngle = (float)(step + m_SpinAngle);
         }
         else if (m_SpinAngle > 180.0f)
         {
-            double const angle = step + step + m_SpinAngle;
+            const double angle = step + step + m_SpinAngle;
             m_SpinAngle = (float)angle;
             if (angle > SPIN_REST_HIGH_DEGREES)
                 m_SpinAngle = 0.0f;
         }
         else
         {
-            double const angle = m_SpinAngle - (step + step);
+            const double angle = m_SpinAngle - (step + step);
             m_SpinAngle = (float)angle;
             if (angle < SPIN_REST_LOW_DEGREES)
                 m_SpinAngle = 0.0f;
@@ -459,7 +459,7 @@ void CNNButtonControl::UpdateSpin()
 }
 
 // Retail: 0x0055b8a0
-void CNNButtonControl::MouseEnter(Vector const* /*ray*/)
+void CNNButtonControl::MouseEnter(const Vector* /*ray*/)
 {
     if (m_Parent != nullptr)
     {
@@ -472,7 +472,7 @@ void CNNButtonControl::MouseEnter(Vector const* /*ray*/)
 }
 
 // Retail: 0x0055b900
-void CNNButtonControl::MouseLeave(Vector const* /*ray*/)
+void CNNButtonControl::MouseLeave(const Vector* /*ray*/)
 {
     if (m_ToolTipIDs != 0)
         NNToolTipHideGlobal();
@@ -482,7 +482,7 @@ void CNNButtonControl::MouseLeave(Vector const* /*ray*/)
 
 // Activates on the release over the button. A double click only tells the parent.
 // Retail: 0x0055b950
-bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
+bool CNNButtonControl::MouseEvent(const Win3DMouseEvent* event)
 {
     if (!Clickable)
         return false;
@@ -565,7 +565,7 @@ intptr_t CNNButtonControl::SetProperty(int msg, uintptr_t value, uintptr_t extra
         m_NoMeshRender = value != 0;
         return 0;
     case WIN_PROP_COLOUR:
-        m_Colour = *reinterpret_cast<ColorRGBA8 const*>(value);
+        m_Colour = *reinterpret_cast<const ColorRGBA8*>(value);
         m_UseColour = extra == 1;
         return 0;
     case WIN_PROP_DRAW_INACTIVE:
@@ -598,10 +598,10 @@ void CNNButtonControl::Activate()
 
 // The command and tool tip ids replace those found by keyCommandName.
 // Retail: 0x0055ac30
-void CNNButtonControl::Init(ButtonControlFlags flags, char const* newMeshPath,
-                           char const* newMesh2, char const* newSoundName,
-                           char const* keyCommandName, Vector const* newOffset,
-                           char const* hardpoint, Vector const* newHalfExtents,
+void CNNButtonControl::Init(ButtonControlFlags flags, const char* newMeshPath,
+                           const char* newMesh2, const char* newSoundName,
+                           const char* keyCommandName, const Vector* newOffset,
+                           const char* hardpoint, const Vector* newHalfExtents,
                            int newToolTipIDs, int newToolTip2IDs, int newCommandID)
 {
     if (newMeshPath != nullptr)
@@ -647,9 +647,9 @@ void CNNButtonControl::Init(ButtonControlFlags flags, char const* newMeshPath,
 namespace
 {
     // The second glow is turned by half a turn about y.
-    double const TOGGLE_GLOW_ANGLE = PI_FLOAT;
+    const double TOGGLE_GLOW_ANGLE = PI_FLOAT;
 
-    void FeedToggleToolTip(CNNToggleButtonControl const* control, int ids)
+    void FeedToggleToolTip(const CNNToggleButtonControl* control, int ids)
     {
         ToolTipHoverInfo info;
         info.IDs = ids;
@@ -682,7 +682,7 @@ void CNNToggleButtonControl::PlaceToggleMesh()
 // Retail: 0x0055bfd0
 bool CNNToggleButtonControl::Create(CWin3D* newParent, void* data)
 {
-    bool const result = CNNButtonControl::Create(newParent, data);
+    const bool result = CNNButtonControl::Create(newParent, data);
 
     // The second mesh takes its colour from the first.
     if (m_Mesh2.c_str()[0] != '\0')
@@ -703,10 +703,10 @@ bool CNNToggleButtonControl::Create(CWin3D* newParent, void* data)
 
 // Without a command: the parent gets the click.
 // Retail: 0x0055c1c0
-void CNNToggleButtonControl::Init(ButtonControlFlags flags, char const* newMeshPath,
-                                 char const* newMesh2, char const* newSoundName,
-                                 char const* keyCommandName, Vector const* newOffset,
-                                 char const* hardpoint, Vector const* newHalfExtents,
+void CNNToggleButtonControl::Init(ButtonControlFlags flags, const char* newMeshPath,
+                                 const char* newMesh2, const char* newSoundName,
+                                 const char* keyCommandName, const Vector* newOffset,
+                                 const char* hardpoint, const Vector* newHalfExtents,
                                  int newToolTipIDs, int newToolTip2IDs)
 {
     CNNButtonControl::Init(flags, newMeshPath, newMesh2, newSoundName, keyCommandName, newOffset,
@@ -727,7 +727,7 @@ void CNNToggleButtonControl::Init(ButtonControlFlags flags, char const* newMeshP
 }
 
 // Retail: 0x0055c510
-void CNNToggleButtonControl::SetPosition(Vector const* newPosition)
+void CNNToggleButtonControl::SetPosition(const Vector* newPosition)
 {
     CNNButtonControl::SetPosition(newPosition);
     if (m_MeshHolder.HasInstance())
@@ -735,7 +735,7 @@ void CNNToggleButtonControl::SetPosition(Vector const* newPosition)
 }
 
 // Retail: 0x0055c5a0
-void CNNToggleButtonControl::SetOrientation(Matrix const* newOrientation)
+void CNNToggleButtonControl::SetOrientation(const Matrix* newOrientation)
 {
     m_Attached = true;
     Matrix attach;
@@ -832,8 +832,8 @@ void CNNToggleButtonControl::Draw()
     if (m_GlowARGB != 0 && instance != INVALID_INSTANCE_INDEX)
     {
         Matrix saved = *DALib::g_Engine->GetInstanceOrientation(instance);
-        float const c = (float)cos(TOGGLE_GLOW_ANGLE);
-        float const s = (float)sin(TOGGLE_GLOW_ANGLE);
+        const float c = (float)cos(TOGGLE_GLOW_ANGLE);
+        const float s = (float)sin(TOGGLE_GLOW_ANGLE);
         Matrix turned;
         turned.e[0][0] = c;
         turned.e[0][1] = 0.0f;
@@ -846,7 +846,7 @@ void CNNToggleButtonControl::Draw()
         turned.e[2][2] = c;
         DALib::g_Engine->SetInstanceOrientation(instance, &turned);
         DALib::g_Engine->UpdateInstance(instance, 0, 0.0f);
-        ColorRGBA8 const glow = {(unsigned char)(m_GlowARGB >> 16), (unsigned char)(m_GlowARGB >> 8),
+        const ColorRGBA8 glow = {(unsigned char)(m_GlowARGB >> 16), (unsigned char)(m_GlowARGB >> 8),
                                  (unsigned char)m_GlowARGB, (unsigned char)(m_GlowARGB >> 24)};
         SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), instance, true, glow, true, 1.0f,
                                                0);
@@ -856,7 +856,7 @@ void CNNToggleButtonControl::Draw()
 }
 
 // Retail: 0x0055cd20
-bool CNNToggleButtonControl::MouseEvent(Win3DMouseEvent const* event)
+bool CNNToggleButtonControl::MouseEvent(const Win3DMouseEvent* event)
 {
     if (m_SecondState)
     {
@@ -879,7 +879,7 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t value, uintptr_t
     {
     case WIN_PROP_OFFSET:
     {
-        Offset = *reinterpret_cast<Vector const*>(value);
+        Offset = *reinterpret_cast<const Vector*>(value);
         if (m_MeshHolder.HasInstance())
             m_ToggleMesh.PlaceAt(OffsetPosition());
         return CNNButtonControl::SetProperty(msg, value, extra);
@@ -893,12 +893,12 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t value, uintptr_t
     case BUTTON_TOGGLE_PROP_SOUNDS:
         if (value != 0)
         {
-            m_SoundState0.assign(reinterpret_cast<char const*>(value));
+            m_SoundState0.assign(reinterpret_cast<const char*>(value));
             m_UISoundSlotState0 = FindUISoundSlot(m_SoundState0.c_str());
         }
         if (extra != 0)
         {
-            m_SoundState1.assign(reinterpret_cast<char const*>(extra));
+            m_SoundState1.assign(reinterpret_cast<const char*>(extra));
             m_UISoundSlotState1 = FindUISoundSlot(m_SoundState1.c_str());
         }
         return 0;

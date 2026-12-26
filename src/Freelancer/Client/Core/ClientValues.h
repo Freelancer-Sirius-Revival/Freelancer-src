@@ -7,10 +7,10 @@
 
 // Writes the value as text, cut at capacity. Returns the length of the whole text, or -1 for an
 // unknown name.
-int ClientValueGet(char const* name, char* buffer, unsigned int capacity);
+int ClientValueGet(const char* name, char* buffer, unsigned int capacity);
 
 // Takes a number, or for a switch 1/0, true/false or on/off. False for an unknown name or a wrong
 // text.
-bool ClientValueSet(char const* name, char const* text);
+bool ClientValueSet(const char* name, const char* text);
 
-bool ClientValueExists(char const* name);
+bool ClientValueExists(const char* name);

@@ -36,7 +36,7 @@ struct PropData
 class CObjectProp : public CRoomObject
 {
 public:
-    CObjectProp(CRoomRuntime* owner, PropData const& data);
+    CObjectProp(CRoomRuntime* owner, const PropData& data);
     ~CObjectProp() override;
 
     void Update(double deltaSeconds) override;
@@ -45,7 +45,7 @@ public:
     void DrawTranslucent(ICamera* camera) override;
 
     unsigned long GetMainScript() const { return m_Scripts.Script; }
-    char const* GetName() const { return m_Name.c_str(); }
+    const char* GetName() const { return m_Name.c_str(); }
     void SetDetached(bool value) { m_Detached = value; }
 
 private:
@@ -61,11 +61,11 @@ private:
     std::list<InstanceIndex> m_Attached;             // equipment of the loadout
     FlashLightSet m_Flashlights;
 
-    void Load(PropData const& data);
-    void LoadPetal(PetalInterfaceDatabase::PetalRecord const* record, char const* templateObject);
+    void Load(const PropData& data);
+    void LoadPetal(const PetalInterfaceDatabase::PetalRecord* record, const char* templateObject);
     // The id of a nickname. A name that starts with $ stands for a ship or terrain that the
     // universe entry of the current base chooses.
-    GameArchetypeID ResolveTemplate(char const* templateObject);
-    void LoadLoadout(char const* loadoutName);
-    void AttachEquipment(EquipDesc const* item, CHardpointSummary const* summary);
+    GameArchetypeID ResolveTemplate(const char* templateObject);
+    void LoadLoadout(const char* loadoutName);
+    void AttachEquipment(const EquipDesc* item, const CHardpointSummary* summary);
 };

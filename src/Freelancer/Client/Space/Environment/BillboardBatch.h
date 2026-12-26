@@ -15,7 +15,7 @@ public:
     bool Begin(int vertexCount);
     bool IsOpen() const { return m_Next != nullptr; }
     // At most as many as Begin has made room for.
-    void Add(Vector const& position, unsigned color, float u, float v);
+    void Add(const Vector& position, unsigned color, float u, float v);
     // The vertices written since Begin.
     void Draw();
 

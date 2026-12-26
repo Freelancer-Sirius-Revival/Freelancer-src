@@ -32,17 +32,17 @@ namespace
     // The shapes of SCROLL_SHAPE_FILE.
     ShapeDB s_ScrollShapeDB;
     bool s_ScrollShapesLoaded = false;
-    TexShape const* s_ScrollArrowShape = nullptr;
-    TexShape const* s_ScrollTopBottomShape = nullptr;
-    TexShape const* s_ScrollMidShape = nullptr;
+    const TexShape* s_ScrollArrowShape = nullptr;
+    const TexShape* s_ScrollTopBottomShape = nullptr;
+    const TexShape* s_ScrollMidShape = nullptr;
 
-    char const SCROLL_SHAPE_FILE[] = "Interface\\UI\\UITextures.ini";
+    const char SCROLL_SHAPE_FILE[] = "Interface\\UI\\UITextures.ini";
 
     // Null when there is none. No scroll bar can be drawn then.
     // Retail: 0x00595730
-    TexShape const* ScrollShapeFind(char const* name)
+    const TexShape* ScrollShapeFind(const char* name)
     {
-        TexShape const* const shape = s_ScrollShapeDB.Find(name);
+        const TexShape* const shape = s_ScrollShapeDB.Find(name);
         if (shape == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -62,7 +62,7 @@ namespace
             *outThumb = track;
             return;
         }
-        float const range = rangeMax - rangeMin;
+        const float range = rangeMax - rangeMin;
         double pos = (value - rangeMin) * track / range;
         float thumb = track * page / range;
         if (thumb < MIN_THUMB_LENGTH)
@@ -76,14 +76,14 @@ namespace
     }
 
     // Length of the piece at each end of the thumb.
-    float const SCROLL_THUMB_CAP = 0.002f;
+    const float SCROLL_THUMB_CAP = 0.002f;
     // Seconds before a held arrow repeats.
-    float const SCROLL_REPEAT_DELAY = 0.3f;
+    const float SCROLL_REPEAT_DELAY = 0.3f;
     // Seconds between two steps of a held arrow.
-    float const SCROLL_REPEAT_INTERVAL = 1.0f / 60.0f;
-    float const CYCLE_REPEAT_INTERVAL = 0.1f;
+    const float SCROLL_REPEAT_INTERVAL = 1.0f / 60.0f;
+    const float CYCLE_REPEAT_INTERVAL = 0.1f;
     // In step mode a click on the track moves by this part of the range.
-    float const SCROLL_TRACK_STEP_FRACTION = 0.1f;
+    const float SCROLL_TRACK_STEP_FRACTION = 0.1f;
 
     struct QuadCorner
     {
@@ -93,8 +93,8 @@ namespace
         float V;
     };
 
-    void DrawTexturedQuad(TexShape const* shape, QuadCorner const& a, QuadCorner const& b,
-                          QuadCorner const& c, QuadCorner const& d)
+    void DrawTexturedQuad(const TexShape* shape, const QuadCorner& a, const QuadCorner& b,
+                          const QuadCorner& c, const QuadCorner& d)
     {
         Win3DBindTexture(shape->GetGPUHandle(0));
         Win3DBegin(WIN3D_QUADS);
@@ -120,10 +120,10 @@ namespace
     }
 
     // The middle and the two ends.
-    void DrawThumbHorizontal(ScrollHitRect const& thumb)
+    void DrawThumbHorizontal(const ScrollHitRect& thumb)
     {
-        float const lead = thumb.x0 + SCROLL_THUMB_CAP;
-        float const tail = thumb.x1 - SCROLL_THUMB_CAP;
+        const float lead = thumb.x0 + SCROLL_THUMB_CAP;
+        const float tail = thumb.x1 - SCROLL_THUMB_CAP;
 
         DrawTexturedQuad(s_ScrollMidShape, {lead, thumb.y0, 1.0f, 0.0f},
                          {tail, thumb.y0, 1.0f, 1.0f}, {tail, thumb.y1, 0.0f, 1.0f},
@@ -136,10 +136,10 @@ namespace
                          {tail, thumb.y1, 0.0f, 0.0f});
     }
 
-    void DrawThumbVertical(ScrollHitRect const& thumb)
+    void DrawThumbVertical(const ScrollHitRect& thumb)
     {
-        float const lead = thumb.y0 - SCROLL_THUMB_CAP;
-        float const tail = thumb.y1 + SCROLL_THUMB_CAP;
+        const float lead = thumb.y0 - SCROLL_THUMB_CAP;
+        const float tail = thumb.y1 + SCROLL_THUMB_CAP;
 
         DrawTexturedQuad(s_ScrollMidShape, {thumb.x0, lead, 0.0f, 0.0f},
                          {thumb.x1, lead, 1.0f, 0.0f}, {thumb.x1, tail, 1.0f, 1.0f},
@@ -152,7 +152,7 @@ namespace
                          {thumb.x0, tail, 0.0f, 0.0f});
     }
 
-    bool ScrollRectContains(ScrollHitRect const& rect, float x, float y)
+    bool ScrollRectContains(const ScrollHitRect& rect, float x, float y)
     {
         return x >= rect.x0 && x <= rect.x1 && y <= rect.y0 && y >= rect.y1;
     }
@@ -224,9 +224,9 @@ CUIScroll::~CUIScroll()
 }
 
 // Retail: 0x00595f90
-void CUIScroll::SetPosition(Vector const* newPosition)
+void CUIScroll::SetPosition(const Vector* newPosition)
 {
-    Vector const local = Offset + m_ScrollOffset + *newPosition;
+    const Vector local = Offset + m_ScrollOffset + *newPosition;
     CWinControl::SetPosition(&local);
 
     InvertAffineTransform(Placement, m_InverseLayout);
@@ -235,10 +235,10 @@ void CUIScroll::SetPosition(Vector const* newPosition)
 // Retail: 0x00595e90
 bool CUIScroll::Create(CWin3D* newParent, void* payload)
 {
-    bool const result = CWin3D::Create(newParent, nullptr);
+    const bool result = CWin3D::Create(newParent, nullptr);
     if (payload != nullptr)
     {
-        UIPayloadScrollCycle const* desc = static_cast<UIPayloadScrollCycle const*>(payload);
+        const UIPayloadScrollCycle* desc = static_cast<const UIPayloadScrollCycle*>(payload);
         m_Width = desc->Right;
         m_Height = desc->Bottom;
         m_RangeMin = desc->RangeMin;
@@ -258,16 +258,16 @@ bool CUIScroll::Create(CWin3D* newParent, void* payload)
 void CUIScroll::Relayout()
 {
     // In step mode the last value is m_RangeMax - 1.
-    bool const step = m_StepMode;
+    const bool step = m_StepMode;
     if (m_Horizontal)
     {
-        float const lead = m_Height + m_ArrowSize;
-        float const tail = m_Width - m_Height - m_ArrowSize;
+        const float lead = m_Height + m_ArrowSize;
+        const float tail = m_Width - m_Height - m_ArrowSize;
         if (step)
             m_RangeMax -= 1.0f;
         // The thumb is as long as two arrows.
-        float const arrows = m_Height * (step ? 4.0f : 2.0f);
-        float const track = m_Width - arrows - m_ArrowSize * 2.0f;
+        const float arrows = m_Height * (step ? 4.0f : 2.0f);
+        const float track = m_Width - arrows - m_ArrowSize * 2.0f;
         double pos = 0.0;
         float thumb = 0.0f;
         ScrollThumbSpan(track, m_RangeMin, m_RangeMax, m_Value, m_Page, step, &pos, &thumb);
@@ -307,12 +307,12 @@ void CUIScroll::Relayout()
     }
     else
     {
-        float const lead = m_Width + m_ArrowSize;
-        float const tail = m_Height - m_Width - m_ArrowSize;
+        const float lead = m_Width + m_ArrowSize;
+        const float tail = m_Height - m_Width - m_ArrowSize;
         if (step)
             m_RangeMax -= 1.0f;
-        float const arrows = m_Width * (step ? 4.0f : 2.0f);
-        float const track = m_Height - arrows - m_ArrowSize * 2.0f;
+        const float arrows = m_Width * (step ? 4.0f : 2.0f);
+        const float track = m_Height - arrows - m_ArrowSize * 2.0f;
         double pos = 0.0;
         float thumb = 0.0f;
         ScrollThumbSpan(track, m_RangeMin, m_RangeMax, m_Value, m_Page, step, &pos, &thumb);
@@ -361,7 +361,7 @@ void CUIScroll::ClampValues()
 {
     if (m_RangeMin > m_RangeMax)
         m_RangeMin = m_RangeMax;
-    float const span = m_RangeMax - m_RangeMin;
+    const float span = m_RangeMax - m_RangeMin;
     if (span < m_Page)
         m_Page = m_StepMode ? 1.0f : span;
     m_Page = std::max<float>(m_Page, 0.0f);
@@ -398,8 +398,8 @@ void CUIScroll::ScrollByWheel(int lines)
 {
     if (!m_Active)
         return;
-    float const step = (m_Step > 0.0f) ? m_Step : 1.0f;
-    float const before = m_Value;
+    const float step = (m_Step > 0.0f) ? m_Step : 1.0f;
+    const float before = m_Value;
     m_Value += lines * step;
     ClampValues();
     if (m_Value == before)
@@ -439,17 +439,17 @@ void CUIScroll::SetSize(float width, float height)
 }
 
 // Retail: 0x005972d0
-void CUIScroll::SetScrollOffset(Vector const* offset)
+void CUIScroll::SetScrollOffset(const Vector* offset)
 {
-    Vector const moved = Placement.translation - m_ScrollOffset + *offset;
+    const Vector moved = Placement.translation - m_ScrollOffset + *offset;
     m_ScrollOffset = *offset;
     CWinControl::SetPosition(&moved);
 }
 
-Vector CUIScroll::RayToLocal(Vector const* ray) const
+Vector CUIScroll::RayToLocal(const Vector* ray) const
 {
-    double const scale = (double)Placement.translation.z / ray->z;
-    Vector const scaled = {(float)(ray->x * scale), (float)(ray->y * scale),
+    const double scale = (double)Placement.translation.z / ray->z;
+    const Vector scaled = {(float)(ray->x * scale), (float)(ray->y * scale),
                            (float)(ray->z * scale)};
     return TransformPoint(m_InverseLayout, scaled);
 }
@@ -463,9 +463,9 @@ void CUIScroll::NotifyParent()
 }
 
 // Retail: 0x005971e0
-bool CUIScroll::HitTest(Vector const* ray)
+bool CUIScroll::HitTest(const Vector* ray)
 {
-    Vector const local = RayToLocal(ray);
+    const Vector local = RayToLocal(ray);
     if (!ScrollInsideBox(local.x, local.y, m_Width, m_Height))
         return false;
     TellParent(WIN_NOTIFY_HOVER);
@@ -478,7 +478,7 @@ void CUIScroll::Update()
     CWin3D::Update();
     Vector ray;
     Win3DGetMouseRay(&ray);
-    Vector const local = RayToLocal(&ray);
+    const Vector local = RayToLocal(&ray);
     for (ScrollHitRect* const rect : m_HitRects)
     {
         rect->Hot = ScrollRectContains(*rect, local.x, local.y);
@@ -500,7 +500,7 @@ void CUIScroll::BeginDraw()
 }
 
 // Retail: 0x00596140
-void CUIScroll::DrawArrowVertical(ScrollHitRect const* rect, bool up)
+void CUIScroll::DrawArrowVertical(const ScrollHitRect* rect, bool up)
 {
     Win3DBindTexture(s_ScrollArrowShape->GetGPUHandle(0));
     if (rect->Hot)
@@ -514,7 +514,7 @@ void CUIScroll::DrawArrowVertical(ScrollHitRect const* rect, bool up)
         Win3DColor4Ubv(m_Color);
     }
     Win3DBegin(WIN3D_TRIANGLES);
-    float const midX = (rect->x1 + rect->x0) * 0.5f;
+    const float midX = (rect->x1 + rect->x0) * 0.5f;
     if (up)
     {
         Win3DTexCoord2f(1.0f, 1.0f);
@@ -538,7 +538,7 @@ void CUIScroll::DrawArrowVertical(ScrollHitRect const* rect, bool up)
 }
 
 // Retail: 0x005962c0
-void CUIScroll::DrawArrowHorizontal(ScrollHitRect const* rect, bool left)
+void CUIScroll::DrawArrowHorizontal(const ScrollHitRect* rect, bool left)
 {
     Win3DBindTexture(s_ScrollArrowShape->GetGPUHandle(0));
     if (rect->Hot)
@@ -552,7 +552,7 @@ void CUIScroll::DrawArrowHorizontal(ScrollHitRect const* rect, bool left)
         Win3DColor4Ubv(m_Color);
     }
     Win3DBegin(WIN3D_TRIANGLES);
-    float const midY = (rect->y0 + rect->y1) * 0.5f;
+    const float midY = (rect->y0 + rect->y1) * 0.5f;
     if (left)
     {
         Win3DTexCoord2f(1.0f, 1.0f);
@@ -638,21 +638,21 @@ void CUIScroll::RepeatHeldArrow()
     if (steps == 0)
         return;
 
-    float const change = steps * m_Step;
+    const float change = steps * m_Step;
     SetValue(m_DragPart == SCROLL_PART_UP ? m_Value - change : m_Value + change);
     NotifyParent();
 }
 
 // Retail: 0x00596b90
-void CUIScroll::MouseOver(Vector const* ray)
+void CUIScroll::MouseOver(const Vector* ray)
 {
     if (!m_Dragging || !m_Active)
         return;
-    Vector const local = RayToLocal(ray);
-    float const mouse = m_Horizontal ? local.x : local.y;
-    float const start = m_Horizontal ? m_TrackBefore.x0 : m_TrackBefore.y0;
-    float const end = m_Horizontal ? m_TrackAfter.x1 : m_TrackAfter.y1;
-    double const along = m_StepMode ? mouse : (double)mouse + m_DragOffset;
+    const Vector local = RayToLocal(ray);
+    const float mouse = m_Horizontal ? local.x : local.y;
+    const float start = m_Horizontal ? m_TrackBefore.x0 : m_TrackBefore.y0;
+    const float end = m_Horizontal ? m_TrackAfter.x1 : m_TrackAfter.y1;
+    const double along = m_StepMode ? mouse : (double)mouse + m_DragOffset;
     double newValue = ((double)m_RangeMax - m_RangeMin) * (start - along) / (start - end) + m_RangeMin;
     if (m_StepMode)
         newValue = (int)newValue;
@@ -663,12 +663,12 @@ void CUIScroll::MouseOver(Vector const* ray)
 }
 
 // Retail: 0x00596d20
-void CUIScroll::MouseLeave(Vector const*)
+void CUIScroll::MouseLeave(const Vector*)
 {
     m_DragPart = SCROLL_PART_NONE;
 }
 
-void CUIScroll::PressArrowOrTrack(Vector const& local)
+void CUIScroll::PressArrowOrTrack(const Vector& local)
 {
     float newValue = 0.0f;
     if (ScrollRectContains(m_TopArrow, local.x, local.y))
@@ -721,7 +721,7 @@ void CUIScroll::PressArrowOrTrack(Vector const& local)
 }
 
 // Retail: 0x00596d30
-bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
+bool CUIScroll::MouseEvent(const Win3DMouseEvent* event)
 {
     if (!m_Active)
         return false;
@@ -731,10 +731,10 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
     bool handled = false;
     Vector ray;
     Win3DGetMouseRay(&ray);
-    Vector const local = RayToLocal(&ray);
+    const Vector local = RayToLocal(&ray);
     m_DragPart = SCROLL_PART_NONE;
-    Win3DMouseAction const kind = event->Action;
-    bool const press = kind == WIN3D_MOUSE_PRESS || kind == WIN3D_MOUSE_DOUBLE_CLICK;
+    const Win3DMouseAction kind = event->Action;
+    const bool press = kind == WIN3D_MOUSE_PRESS || kind == WIN3D_MOUSE_DOUBLE_CLICK;
     if (!press)
         TellParent(WIN_NOTIFY_RELEASE);
 
@@ -776,14 +776,14 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t value, uintptr_t extra)
     {
     case WIN_PROP_OFFSET:
     {
-        SetScrollOffset(reinterpret_cast<Vector const*>(value));
+        SetScrollOffset(reinterpret_cast<const Vector*>(value));
         InvertAffineTransform(Placement, m_InverseLayout);
         return 1;
     }
     case SCROLL_PROP_SET_RANGE:
     {
         // The integer maximum is included. A range that fits into the page hides the bar.
-        int const minimum = (int)value;
+        const int minimum = (int)value;
         int maximum = (int)extra;
         m_Page = m_DefaultPage;
         if (maximum - minimum < m_Page)
@@ -858,7 +858,7 @@ void CUICycle::Draw()
 }
 
 // Retail: 0x00597760
-bool CUICycle::MouseEvent(Win3DMouseEvent const* event)
+bool CUICycle::MouseEvent(const Win3DMouseEvent* event)
 {
     if (!m_Active)
         return false;
@@ -866,7 +866,7 @@ bool CUICycle::MouseEvent(Win3DMouseEvent const* event)
         return false;
     Vector ray;
     Win3DGetMouseRay(&ray);
-    Vector const local = RayToLocal(&ray);
+    const Vector local = RayToLocal(&ray);
     m_DragPart = SCROLL_PART_NONE;
     if (!ScrollInsideBox(local.x, local.y, m_Width, m_Height))
         return CWinControl::MouseEvent(event);

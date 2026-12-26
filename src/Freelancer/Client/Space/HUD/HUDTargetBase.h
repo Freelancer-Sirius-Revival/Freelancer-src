@@ -44,14 +44,14 @@ struct HUDInstanceBounds
     Vector Min;
 
     // The box is in the space of xform.
-    HUDInstanceBounds(InstanceIndex instance, Transform const* xform, bool includeShieldParts);
+    HUDInstanceBounds(InstanceIndex instance, const Transform* xform, bool includeShieldParts);
 
     HUDInstanceBounds() = default;
 
     Vector* GetCenter(Vector* out) const;
 
     // Without includeShieldParts a shield is left out with its children.
-    void ExpandChildren(InstanceIndex instance, Transform const* xform, bool includeShieldParts);
+    void ExpandChildren(InstanceIndex instance, const Transform* xform, bool includeShieldParts);
 
     // outCenter is in world space.
     float GetPartSphere(InstanceIndex instance, Vector* outCenter) const;
@@ -68,7 +68,7 @@ struct HUDSpherePick
     float BestKey = 0.0f;       // -cosine of the best hit
 
     // Starts a new search.
-    void Setup(Vector const* from, Vector const* to);
+    void Setup(const Vector* from, const Vector* to);
 
     // Tests instance and all of its children. slack is the allowed distance between the ray and
     // the sphere of a part in meters. True for a better hit than before.
@@ -78,9 +78,9 @@ struct HUDSpherePick
 // center is in the space of xform. outRay gets the point of the ray that is closest to the
 // sphere, outSurface the point of the sphere that is closest to the ray. Both are equal when the
 // ray hits. Returns the cosine of the angle to the centre.
-float HUDRaySphereClosest(Vector const* origin, Vector const* dir, Vector const* center,
+float HUDRaySphereClosest(const Vector* origin, const Vector* dir, const Vector* center,
                           float radius, Vector* outRay, Vector* outSurface,
-                          Transform const* xform);
+                          const Transform* xform);
 
 // The mouse belongs to a screen, is hidden, or the player is on the way into or out of space.
 bool HUDIsMousePickBlocked();
@@ -114,57 +114,57 @@ ColorRGBA8 HUDDamageColor(float damage);
 
 // Left and top from a, right and bottom from b, in pixels. A point that cannot be projected gives
 // 0. Returns outRect4.
-int* HUDProjectScreenRect(int* outRect4, Vector const* a, Vector const* b);
+int* HUDProjectScreenRect(int* outRect4, const Vector* a, const Vector* b);
 
 // Null for null.
 CObject* CObjectOfObjRW(IObjRW* objRW);
-CObject const* CObjectOfObjRW(IObjRW const* objRW);
+const CObject* CObjectOfObjRW(const IObjRW* objRW);
 
 // Null for null and for an object that is no ship.
 CShip* HUDShipOfObjRw(IObjRW* objRw);
-CShip const* HUDShipOfObjRw(IObjRW const* objRw);
+const CShip* HUDShipOfObjRw(const IObjRW* objRw);
 
 // White, purple for a player who asks for a trade, pink for a member of the player's group, red
 // for a hostile and green for a friendly object.
-ColorRGBA8 HUDReputationColor(IObjRW const* player, IObjRW const* other);
+ColorRGBA8 HUDReputationColor(const IObjRW* player, const IObjRW* other);
 
 HUDReputationBandValue HUDReputationBand(float attitude);
 
 // Also false for a solar that a mission has marked.
-bool HUDIsUnvisitedSolar(CSimple const* object);
+bool HUDIsUnvisitedSolar(const CSimple* object);
 
 // As HUDIsUnvisitedSolar, but a waypoint always has a name.
-bool HUDIsUnknownTarget(CSimple const* object);
+bool HUDIsUnknownTarget(const CSimple* object);
 
 // A waypoint of a mission has a name of its own. Any other object keeps name.
-unsigned HUDWaypointNameIDs(CObject const* object, unsigned name);
+unsigned HUDWaypointNameIDs(const CObject* object, unsigned name);
 
 // The visit flags. 1 for an object that is not a solar.
-unsigned char HUDObjectVisitFlags(CObject const* object);
+unsigned char HUDObjectVisitFlags(const CObject* object);
 
 // The name of the type for an object that is not known yet.
-unsigned HUDObjectTypeIDs(CSimple const* object);
+unsigned HUDObjectTypeIDs(const CSimple* object);
 
 // 0 without a name.
-unsigned GetObjectIDsName(CObject const* object);
+unsigned GetObjectIDsName(const CObject* object);
 
 // "Faction - " for the start of a name. Empty without a faction, or when its name is blank.
-std::wstring HUDFactionPrefix(CEqObj const* object);
+std::wstring HUDFactionPrefix(const CEqObj* object);
 
 // At most 23 characters. Empty when object is not a ship with a pilot.
-std::wstring GetShipPilotName(CObject const* object);
+std::wstring GetShipPilotName(const CObject* object);
 
 // The whole name of the pilot.
-std::wstring GetShipPilotNameWhole(CObject const* object);
+std::wstring GetShipPilotNameWhole(const CObject* object);
 
 // The sector of pos on the nav map of system, for example "D-5". system can be null.
-std::wstring NavMapSectorName(Universe::ISystem const* system, Vector const& pos);
+std::wstring NavMapSectorName(const Universe::ISystem* system, const Vector& pos);
 
 unsigned HUDObjectKindIDs(unsigned typeBits);
 
 // "A->B" with the ends of the trade lane, in the direction in which the player looks at the ring.
 // False when a ring of the lane is not in space.
-bool HUDTradelaneCaption(std::wstring& outCaption, CSimple const* object);
+bool HUDTradelaneCaption(std::wstring& outCaption, const CSimple* object);
 
 enum HUDCaptionMode : int
 {
@@ -175,7 +175,7 @@ enum HUDCaptionMode : int
 
 // The caption for the target panel, the contact list and the labels in space. False when the object
 // has no such line. factionShortName puts the faction before the name of a pilot.
-bool HUDBuildObjectCaption(CSimple const* object, std::wstring& outCaption, HUDCaptionMode mode,
+bool HUDBuildObjectCaption(const CSimple* object, std::wstring& outCaption, HUDCaptionMode mode,
                            bool factionShortName);
 
 class CHUDTargetBase : public CHUDItem, public CWinControl, public CButtonMover, public CEventHandler
@@ -186,7 +186,7 @@ public:
     CHUDTargetBase();
     ~CHUDTargetBase() override;
 
-    virtual void SetViewObject(IObjRW const* target);
+    virtual void SetViewObject(const IObjRW* target);
     // Called for a click on m_ToggleButton.
     virtual void ToggleExpanded();
     // true hides the controls of the open panel, false shows them.
@@ -195,7 +195,7 @@ public:
     virtual void UpdateLabels();
     virtual void OnViewObjectChanged();
 
-    bool HitTest(Vector const* ray) override;
+    bool HitTest(const Vector* ray) override;
     void Update() override;
     void Draw() override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
@@ -256,6 +256,6 @@ protected:
 private:
     void SetViewportToHitBox(float screenShift);
 
-    CHUDTargetBase(CHUDTargetBase const&) = delete;
-    CHUDTargetBase& operator=(CHUDTargetBase const&) = delete;
+    CHUDTargetBase(const CHUDTargetBase&) = delete;
+    CHUDTargetBase& operator=(const CHUDTargetBase&) = delete;
 };

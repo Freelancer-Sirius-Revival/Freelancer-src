@@ -8,7 +8,7 @@
 #include "EngBase/EngBase.h"
 
 // Retail: 0x0629f180
-CELightEquip::CELightEquip(CEqObj* ownerObj, unsigned short equipID, Archetype::CLightArchetype const* archObj,
+CELightEquip::CELightEquip(CEqObj* ownerObj, unsigned short equipID, const Archetype::CLightArchetype* archObj,
                            bool missionFlag)
     : CExternalEquip(EQUIP_TYPE_LIGHT, ownerObj, equipID, archObj, missionFlag)
 {
@@ -24,7 +24,7 @@ CELightEquip::~CELightEquip()
 }
 
 CEAttachedFX::CEAttachedFX(CEqObj* ownerObj, unsigned short equipID,
-                           Archetype::CAttachedFXEquipArchetype const* archObj,
+                           const Archetype::CAttachedFXEquipArchetype* archObj,
                            bool missionFlag)
     : CExternalEquip(EQUIP_TYPE_ATTACHED_FX, ownerObj, equipID, archObj, missionFlag)
 {
@@ -39,13 +39,13 @@ CEAttachedFX::~CEAttachedFX()
 
 // Retail: 0x0629fcc0
 CEInternalFX::CEInternalFX(CEqObj* ownerObj, unsigned short equipID,
-                           Archetype::CInternalFXEquipArchetype const* archObj,
+                           const Archetype::CInternalFXEquipArchetype* archObj,
                            bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_INTERNAL_FX, ownerObj, equipID, archObj, missionFlag)
 {
     // The use_animation key names the animation.
-    Archetype::CInternalFXEquipArchetype const* const fxArch = archObj;
-    char const* const animName = fxArch->UseAnimation.Value;
+    const Archetype::CInternalFXEquipArchetype* const fxArch = archObj;
+    const char* const animName = fxArch->UseAnimation.Value;
     if (animName[0] == '\0')
         return;
 
@@ -67,19 +67,19 @@ void CEInternalFX::Destroy()
     CEquip::Destroy();
 }
 
-Archetype::CLightArchetype const* CELightEquip::LightArch() const
+const Archetype::CLightArchetype* CELightEquip::LightArch() const
 {
-    return static_cast<Archetype::CLightArchetype const*>(m_Arch);
+    return static_cast<const Archetype::CLightArchetype*>(m_Arch);
 }
 
-Archetype::CAttachedFXEquipArchetype const* CEAttachedFX::FXArch() const
+const Archetype::CAttachedFXEquipArchetype* CEAttachedFX::FXArch() const
 {
-    return static_cast<Archetype::CAttachedFXEquipArchetype const*>(m_Arch);
+    return static_cast<const Archetype::CAttachedFXEquipArchetype*>(m_Arch);
 }
 
-Archetype::CInternalFXEquipArchetype const* CEInternalFX::InternalFXArch() const
+const Archetype::CInternalFXEquipArchetype* CEInternalFX::InternalFXArch() const
 {
-    return static_cast<Archetype::CInternalFXEquipArchetype const*>(m_Arch);
+    return static_cast<const Archetype::CInternalFXEquipArchetype*>(m_Arch);
 }
 
 void CELightEquip::NotifyArchGroupDestroyed(unsigned short subObjID)

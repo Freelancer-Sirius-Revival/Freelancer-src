@@ -40,10 +40,10 @@ struct BaseNpcBribe
     bool Parse(INIReader* reader);
     // The bribe raises the player's reputation with Group to [Bar] bribe_target_reputation of
     // decomp_extended.ini. It is offered only below that value.
-    bool IsOffered(CContentReputation const* player) const;
+    bool IsOffered(const CContentReputation* player) const;
     // What the reputation with Group lacks to that value. For an unknown group the reputation
     // is 0.
-    float GetMissingReputation(CContentReputation const* player) const;
+    float GetMissingReputation(const CContentReputation* player) const;
 };
 
 constexpr unsigned int BASE_NPC_REP_LEVEL_COUNT = 4;
@@ -60,9 +60,9 @@ struct BaseNpcKnow
     unsigned int RepLevel;
 
     // False for an unknown level.
-    bool Parse(INIReader const* reader);
+    bool Parse(const INIReader* reader);
     // The feeling is high enough and the player has not heard InfoIDs yet.
-    bool IsOffered(CContentPlayerState const* player, float feeling) const;
+    bool IsOffered(const CContentPlayerState* player, float feeling) const;
 };
 
 // "rumor" or "rumor_type2 = from stage, to stage, level, ids..." of a [GF_NPC].
@@ -79,7 +79,7 @@ struct BaseNpcRumor
     bool Parse(INIReader* reader);
     // The chance of the rumor against others; 0 when the player's story stage or feeling does
     // not fit or the player has heard it. A rumor bound to a part of the story weighs most.
-    int GetWeight(CContentPlayerState const* player, float feeling) const;
+    int GetWeight(const CContentPlayerState* player, float feeling) const;
 };
 
 // "misn = type, min, max" of a [GF_NPC].
@@ -102,7 +102,7 @@ struct BaseNpc
 
     // Picks what the character offers the player. out->Kind is BAR_OFFER_NONE when there is
     // nothing.
-    void ChooseOffer(BarOffer* out, CContentPlayerState const* player) const;
+    void ChooseOffer(BarOffer* out, const CContentPlayerState* player) const;
 };
 
 // Reads the rest of the [GF_NPC] section. False when the nickname or a needed value of the
@@ -183,16 +183,16 @@ struct CContentBase : public CCommReferrable
     // Null when no player has used the room yet.
     BaseRoomState* FindRoomState(BaseRoomID roomID);
 
-    BarCharacterList::iterator AddBarCharacter(BarCharacterDesc const* desc);
+    BarCharacterList::iterator AddBarCharacter(const BarCharacterDesc* desc);
     // Drops one use. An unused character is destroyed unless keepRoles has its role.
     void RemoveBarCharacter(BarCharacterList::iterator character,
-                            std::vector<RTCScriptRole> const* keepRoles);
+                            const std::vector<RTCScriptRole>* keepRoles);
     // Puts the characters of the script into its room and starts it. A role already played in
     // the room for this player is reused. Returns the scene id.
-    int CreateBarScene(CharacterEncounter const* script, GameClientID playerID,
+    int CreateBarScene(const CharacterEncounter* script, GameClientID playerID,
                        ContentControllerID controllerID);
     // Does nothing for an unknown scene.
-    void RemoveBarScene(int sceneID, std::vector<RTCScriptRole> const* keepRoles);
+    void RemoveBarScene(int sceneID, const std::vector<RTCScriptRole>* keepRoles);
     bool FindBarCharacter(BarCharacterList::iterator* outCharacter,
                           BaseRoomState** outRoomState, unsigned int characterID);
     CSystemInfo* GetSystemInfo() const;

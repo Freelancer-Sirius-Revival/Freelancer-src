@@ -86,7 +86,7 @@ bool GunGroupManager::FireAutoTurrets()
 {
     if (!m_Enabled)
         return false;
-    SystemManager const* const sys = m_Owner;
+    const SystemManager* const sys = m_Owner;
     if (sys->Targeting.GetAttackState() != TargetManager::ATTACK_STATE_ENGAGED)
         return false;
 
@@ -95,7 +95,7 @@ bool GunGroupManager::FireAutoTurrets()
     if (sys->SelfTarget.Iface->IsPlayer())
         spreadAngle = 0.0f;
 
-    bool const forceAll = sys->DamageReactions.IsActive(DAMAGE_FIRE_GUNS);
+    const bool forceAll = sys->DamageReactions.IsActive(DAMAGE_FIRE_GUNS);
     for (unsigned index = 0; index < (unsigned)m_GunCount; ++index)
     {
         GunGroupSlot& slot = m_Guns[index];
@@ -107,14 +107,14 @@ bool GunGroupManager::FireAutoTurrets()
             continue;
 
         EquipmentVal val{};
-        int const status = m_Owner->OwnerObject()->GetEquipmentVal(val, slot.HardpointID, EQUIP_VAL_TARGET_ID, 0.0f);
+        const int status = m_Owner->OwnerObject()->GetEquipmentVal(val, slot.HardpointID, EQUIP_VAL_TARGET_ID, 0.0f);
         if (status != 0)
             continue;
         WorldObjectID targetID = (WorldObjectID)val.IntValue;
         if (!IsSetID(targetID))
             continue;
 
-        IObjRW const* const target = sys->ObjectDB->FindByID(&targetID);
+        const IObjRW* const target = sys->ObjectDB->FindByID(&targetID);
         if (target == nullptr)
             continue;
 
@@ -139,7 +139,7 @@ bool GunGroupManager::FireAutoTurrets()
 }
 
 // Retail: 0x062ea770
-bool GunGroupManager::CanFireLauncherAtTarget(unsigned short hardpointID, IObjRW const* target,
+bool GunGroupManager::CanFireLauncherAtTarget(unsigned short hardpointID, const IObjRW* target,
                                               float rangeThreshold)
 {
     if (target == nullptr || !IsWatcherLive(m_Owner->Watcher))
@@ -156,50 +156,50 @@ bool GunGroupManager::CanFireLauncherAtTarget(unsigned short hardpointID, IObjRW
     Vector targetPos;
     GetIfacePositionOrZero(&targetPos, target);
 
-    CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Owner->OwnerObject()->Cobject(), CObject::CLASS_EQ_OBJ);
+    const CEqObj* const eqObj = ObjectCast<CEqObj>(m_Owner->OwnerObject()->Cobject(), CObject::CLASS_EQ_OBJ);
     if (eqObj == nullptr)
         return false;
-    CELauncher const* const launcher = CELauncher::Cast(eqObj->GetEquipManager().FindByID(hardpointID));
+    const CELauncher* const launcher = CELauncher::Cast(eqObj->GetEquipManager().FindByID(hardpointID));
     if (launcher == nullptr)
         return false;
 
-    Vector const barrelPos = launcher->GetBarrelPosWS(0);
-    double const dist = FastDistance(targetPos, barrelPos);
+    const Vector barrelPos = launcher->GetBarrelPosWS(0);
+    const double dist = FastDistance(targetPos, barrelPos);
     return dist < (double)rangeThreshold && !IsLineOfFireBlocked(target, hardpointID);
 }
 
 // Whether a ship or a solar is in the line of fire, nearer than the target.
-bool GunGroupManager::IsObjectBeforeTarget(CELauncher const* launcher, IObjRW const* target) const
+bool GunGroupManager::IsObjectBeforeTarget(const CELauncher* launcher, const IObjRW* target) const
 {
-    CObject const* const targetObj = ObjectCast<CObject>(target->Cobject(), CObject::CLASS_OBJECT);
-    Vector const barrelPos = launcher->GetBarrelPosWS(0);
-    Vector const barrelDir = launcher->GetBarrelDirWS(0);
+    const CObject* const targetObj = ObjectCast<CObject>(target->Cobject(), CObject::CLASS_OBJECT);
+    const Vector barrelPos = launcher->GetBarrelPosWS(0);
+    const Vector barrelDir = launcher->GetBarrelDirWS(0);
 
-    Universe::ISystem const* const system = m_Owner->ObjectDB->GetZoneDB();
-    StarSystemID const systemID = system->GetID();
-    Vector const targetPos = target->GetPosition();
+    const Universe::ISystem* const system = m_Owner->ObjectDB->GetZoneDB();
+    const StarSystemID systemID = system->GetID();
+    const Vector targetPos = target->GetPosition();
 
     Vector rayEnd;
     rayEnd.x = (float)((double)barrelDir.x * LINE_OF_FIRE_RAY_END + barrelPos.x);
     rayEnd.y = (float)((double)barrelPos.y + (double)barrelDir.y * LINE_OF_FIRE_RAY_END);
-    float const farDz = (float)((double)barrelDir.z * LINE_OF_FIRE_RAY_END);
+    const float farDz = (float)((double)barrelDir.z * LINE_OF_FIRE_RAY_END);
     rayEnd.z = (float)((double)barrelPos.z + farDz);
     Vector rayStart;
     rayStart.x = (float)((double)barrelDir.x * LINE_OF_FIRE_RAY_START + barrelPos.x);
     rayStart.y = (float)((double)barrelDir.y * LINE_OF_FIRE_RAY_START + barrelPos.y);
-    float const nearDz = (float)((double)barrelDir.z * LINE_OF_FIRE_RAY_START);
+    const float nearDz = (float)((double)barrelDir.z * LINE_OF_FIRE_RAY_START);
     rayStart.z = (float)((double)nearDz + barrelPos.z);
 
-    int const MAX_RAY_HITS = 8;
+    const int MAX_RAY_HITS = 8;
     PhySys::RayHit hits[MAX_RAY_HITS];
-    int const hitCount = PhySys::FindRayCollisions(systemID, rayStart, rayEnd, hits, MAX_RAY_HITS);
+    const int hitCount = PhySys::FindRayCollisions(systemID, rayStart, rayEnd, hits, MAX_RAY_HITS);
     for (int i = 0; i < hitCount; ++i)
     {
         // Only ships and solars block, and not the target itself.
-        CObject const* const hitObj = hits[i].Object;
+        const CObject* const hitObj = hits[i].Object;
         if (hitObj == nullptr)
             continue;
-        unsigned const hitClass = (unsigned)hitObj->ObjectClass;
+        const unsigned hitClass = (unsigned)hitObj->ObjectClass;
         if ((hitClass & CObject::CLASS_EQ_OBJ) != CObject::CLASS_EQ_OBJ)
             continue;
         if (hitClass != CObject::CLASS_SOLAR && hitClass != CObject::CLASS_SHIP)
@@ -208,14 +208,14 @@ bool GunGroupManager::IsObjectBeforeTarget(CELauncher const* launcher, IObjRW co
             continue;
 
         // The first hit decides: it blocks if it is nearer than the target.
-        double const hx = (double)hits[i].Point.x - barrelPos.x;
-        double const hy = (double)hits[i].Point.y - barrelPos.y;
-        double const hz = (double)hits[i].Point.z - barrelPos.z;
-        double const tx = (double)targetPos.x - barrelPos.x;
-        double const ty = (double)targetPos.y - barrelPos.y;
-        float const tz = (float)((double)targetPos.z - barrelPos.z);
-        double const hitSq = (hz * hz + hy * hy) + hx * hx;
-        double const targetSq = ((double)tz * tz + ty * ty) + tx * tx;
+        const double hx = (double)hits[i].Point.x - barrelPos.x;
+        const double hy = (double)hits[i].Point.y - barrelPos.y;
+        const double hz = (double)hits[i].Point.z - barrelPos.z;
+        const double tx = (double)targetPos.x - barrelPos.x;
+        const double ty = (double)targetPos.y - barrelPos.y;
+        const float tz = (float)((double)targetPos.z - barrelPos.z);
+        const double hitSq = (hz * hz + hy * hy) + hx * hx;
+        const double targetSq = ((double)tz * tz + ty * ty) + tx * tx;
         return targetSq > hitSq;
     }
 
@@ -224,9 +224,9 @@ bool GunGroupManager::IsObjectBeforeTarget(CELauncher const* launcher, IObjRW co
 
 // A new pair of target and gun counts as clear until the next query.
 // Retail: 0x062ea450
-bool GunGroupManager::IsLineOfFireBlocked(IObjRW const* target, unsigned short hardpointID)
+bool GunGroupManager::IsLineOfFireBlocked(const IObjRW* target, unsigned short hardpointID)
 {
-    WorldObjectID const targetID = target->GetID();
+    const WorldObjectID targetID = target->GetID();
 
     LauncherFireCacheSlot* const slots = m_LineOfFireCache;
     int freeIndex = NO_CACHE_SLOT;
@@ -268,10 +268,10 @@ bool GunGroupManager::IsLineOfFireBlocked(IObjRW const* target, unsigned short h
     slot.Blocked = false;
     slot.Age = 0.0f;
 
-    CEqObj const* const own = ObjectCast<CEqObj>(m_Owner->OwnerObject()->Cobject(), CObject::CLASS_EQ_OBJ);
+    const CEqObj* const own = ObjectCast<CEqObj>(m_Owner->OwnerObject()->Cobject(), CObject::CLASS_EQ_OBJ);
     if (own == nullptr)
         return false;
-    CELauncher const* const launcher = CELauncher::Cast(own->GetEquipManager().FindByID(hardpointID));
+    const CELauncher* const launcher = CELauncher::Cast(own->GetEquipManager().FindByID(hardpointID));
     if (launcher == nullptr || launcher->IsDestroyed() || launcher->IsDisabled())
         return false;
 
@@ -281,7 +281,7 @@ bool GunGroupManager::IsLineOfFireBlocked(IObjRW const* target, unsigned short h
 
 // Adds a random error to the aim point, except for a slow player.
 // Retail: 0x062ea960
-void GunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjRW const* target,
+void GunGroupManager::ComputeLeadFirePosition(Vector* outPos, const IObjRW* target,
                                               bool useDirectAim, float spreadAngle,
                                               unsigned short subtargetID)
 {
@@ -299,26 +299,26 @@ void GunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjRW const* targ
         else
         {
             // Without a solution the gun aims at the target itself.
-            CObject const* const obj = m_Owner->OwnerObject()->Cobject();
+            const CObject* const obj = m_Owner->OwnerObject()->Cobject();
             bool got = false;
             if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SHIP))
-                got = static_cast<CShip const*>(obj)->GetTgtLeadFirePos(leadPos);
+                got = static_cast<const CShip*>(obj)->GetTgtLeadFirePos(leadPos);
             if (!got)
                 leadPos = target->GetPosition();
         }
     }
 
-    Vector const& ownPos = sys->SelfTarget.Position();
-    Vector const dirVec = leadPos - ownPos;
+    const Vector& ownPos = sys->SelfTarget.Position();
+    const Vector dirVec = leadPos - ownPos;
 
-    float const randFrac = (float)RandomUnit();
+    const float randFrac = (float)RandomUnit();
 
     // Players and NPCs have different keys for the exponent.
     float exponent;
     if (target->IsPlayer())
     {
-        Vector const velocity = target->GetVelocity();
-        double const speedSq = LengthSquaredX87(velocity);
+        const Vector velocity = target->GetVelocity();
+        const double speedSq = LengthSquaredX87(velocity);
         if (speedSq < SLOW_PLAYER_TARGET_SPEED_SQUARED)
         {
             *outPos = leadPos;
@@ -331,10 +331,10 @@ void GunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjRW const* targ
         exponent = sys->PersonalityData.GunParams.GunFireAccuracyPowerNpc;
     }
 
-    float const spread = (float)(std::pow((double)randFrac, (double)exponent) * (double)spreadAngle);
+    const float spread = (float)(std::pow((double)randFrac, (double)exponent) * (double)spreadAngle);
 
     // Always drawn, so that the sequence of random numbers stays the same.
-    Vector const randVec = RandomVector(1.0f);
+    const Vector randVec = RandomVector(1.0f);
 
     // Also true for NaN, from a negative accuracy power and a cone angle of 0.
     if (!(spread > MIN_AIM_SPREAD_ANGLE))
@@ -351,11 +351,11 @@ void GunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjRW const* targ
     Vector normal;
     VecNormalize3(&cross, &normal);
 
-    double const dirLength = std::sqrt(LengthSquaredZyx(dirVec));
-    double const dist = dirLength * X87Tan((double)spread);
+    const double dirLength = std::sqrt(LengthSquaredZyx(dirVec));
+    const double dist = dirLength * X87Tan((double)spread);
 
-    float const offsetY = (float)((double)normal.y * dist);
-    float const offsetZ = (float)((double)normal.z * dist);
+    const float offsetY = (float)((double)normal.y * dist);
+    const float offsetZ = (float)((double)normal.z * dist);
     outPos->x = (float)((double)normal.x * dist + (double)leadPos.x);
     outPos->y = (float)((double)offsetY + (double)leadPos.y);
     outPos->z = (float)((double)offsetZ + (double)leadPos.z);
@@ -366,7 +366,7 @@ void GunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjRW const* targ
 // Retail: 0x062eac70
 void GunGroupManager::FireGuns()
 {
-    SystemManager const* const sys = m_Owner;
+    const SystemManager* const sys = m_Owner;
 
     if ((sys->Targeting.GetAttackWeaponFlags() & JobStruct::ATTACK_WEAPON_GUNS) == 0)
         return;
@@ -377,11 +377,11 @@ void GunGroupManager::FireGuns()
         return;
 
     int count = 0;
-    bool const forceAll = sys->DamageReactions.IsActive(DAMAGE_FIRE_GUNS);
-    bool const lootOrAsteroid = IsTargetLootOrAsteroid();
-    float const spreadAngle = lootOrAsteroid ? 0.0f : m_GunFireAccuracyConeAngle;
+    const bool forceAll = sys->DamageReactions.IsActive(DAMAGE_FIRE_GUNS);
+    const bool lootOrAsteroid = IsTargetLootOrAsteroid();
+    const float spreadAngle = lootOrAsteroid ? 0.0f : m_GunFireAccuracyConeAngle;
 
-    IObjRW const* const target = CurrentTarget();
+    const IObjRW* const target = CurrentTarget();
     Transform targetXform = target->GetTransform();
 
     if (m_AimRefreshTimer <= 0.0f)
@@ -395,9 +395,9 @@ void GunGroupManager::FireGuns()
     unsigned short fireIDs[GUN_GROUP_CAPACITY];
     for (unsigned index = 0; index < (unsigned)m_GunCount; ++index)
     {
-        GunGroupSlot const& slot = m_Guns[index];
+        const GunGroupSlot& slot = m_Guns[index];
 
-        bool const ready = (slot.Phase >= 0.0f || !s_GunBurstPauses) && slot.FireTick;
+        const bool ready = (slot.Phase >= 0.0f || !s_GunBurstPauses) && slot.FireTick;
         if (!ready && !lootOrAsteroid && !forceAll)
             continue;
 
@@ -428,18 +428,18 @@ void GunGroupManager::FireGuns()
     targetXform = CurrentTarget()->GetTransform();
 
     // Without a solution the guns aim at the target itself.
-    IObjRW const* const positionSource = CurrentTarget();
+    const IObjRW* const positionSource = CurrentTarget();
     Vector targetPos;
-    CObject const* const obj = m_Owner->OwnerObject()->Cobject();
+    const CObject* const obj = m_Owner->OwnerObject()->Cobject();
     bool got = false;
     if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SHIP))
-        got = static_cast<CShip const*>(obj)->GetTgtLeadFirePos(targetPos);
+        got = static_cast<const CShip*>(obj)->GetTgtLeadFirePos(targetPos);
     if (!got)
         targetPos = positionSource->GetPosition();
 
     targetXform.translation = targetPos;
 
-    Vector const firePos = TransformPoint(targetXform, m_AimOffset);
+    const Vector firePos = TransformPoint(targetXform, m_AimOffset);
 
     m_Owner->OwnerObject()->FireWeapons(fireIDs, (unsigned)count, &firePos, NO_SOURCE_CLIENT);
 }
@@ -456,8 +456,8 @@ void GunGroupManager::FireMissiles()
     if (IsTargetLootOrAsteroid())
         return;
 
-    unsigned const weaponFlags = (unsigned)sys->Targeting.GetAttackWeaponFlags();
-    bool const forceFire =
+    const unsigned weaponFlags = (unsigned)sys->Targeting.GetAttackWeaponFlags();
+    const bool forceFire =
         sys->DamageReactions.IsActive(DAMAGE_FIRE_MISSILES);
 
     for (unsigned index = 0; index < (unsigned)m_GunCount; ++index)
@@ -469,7 +469,7 @@ void GunGroupManager::FireMissiles()
         if (!slot.FireTick)
             continue;
 
-        GunGroupSlot::Kind const kind = slot.MunitionKind;
+        const GunGroupSlot::Kind kind = slot.MunitionKind;
         bool wide = false;
         if (kind == GunGroupSlot::KIND_SEEKER)
         {
@@ -497,9 +497,9 @@ void GunGroupManager::FireMissiles()
             if (m_CruiseHeldTime <= sys->PersonalityData.MissileParams.AntiCruiseMissilePreFireDelay)
                 continue;
 
-            Vector const& targetPos = CurrentTarget()->GetPosition();
-            Vector const& ownPos = sys->SelfTarget.Position();
-            double const dist = FastDistance(targetPos, ownPos);
+            const Vector& targetPos = CurrentTarget()->GetPosition();
+            const Vector& ownPos = sys->SelfTarget.Position();
+            const double dist = FastDistance(targetPos, ownPos);
 
             if (dist <= sys->PersonalityData.MissileParams.AntiCruiseMissileMinDistance)
                 continue;
@@ -517,7 +517,7 @@ void GunGroupManager::FireMissiles()
         m_Owner->OwnerObject()->SetGunTarget(&slot.HardpointID, CurrentTarget(), SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
 
         bool pointing = false;
-        float const angle = wide ? m_WideConeAngle : m_MissileLaunchConeAngle;
+        const float angle = wide ? m_WideConeAngle : m_MissileLaunchConeAngle;
         m_Owner->OwnerObject()->IsPointingAt(pointing, slot.HardpointID, angle);
         if (!pointing && !forceFire)
             continue;
@@ -541,9 +541,9 @@ void GunGroupManager::DropMines()
     if (IsTargetLootOrAsteroid())
         return;
 
-    bool const aggressive = sys->DamageReactions.IsActive(DAMAGE_DROP_MINES);
-    Vector const velocity = sys->SelfTarget.Iface->GetVelocity();
-    double const speed = std::sqrt(LengthSquaredZyx(velocity));
+    const bool aggressive = sys->DamageReactions.IsActive(DAMAGE_DROP_MINES);
+    const Vector velocity = sys->SelfTarget.Iface->GetVelocity();
+    const double speed = std::sqrt(LengthSquaredZyx(velocity));
     if (speed <= MINE_DROP_MIN_SPEED)
         return;
 
@@ -595,7 +595,7 @@ bool GunGroupManager::ComputeGunRangeStats(float* outAverage, float* outMax)
 
     for (int index = 0; index < m_GunCount; ++index)
     {
-        GunGroupSlot const& slot = m_Guns[index];
+        const GunGroupSlot& slot = m_Guns[index];
         if (slot.MunitionKind == GunGroupSlot::KIND_PLAIN &&
             m_Owner->OwnerObject()->GetEquipmentVal(value, slot.HardpointID, EQUIP_VAL_RANGE, 0.0f) == 0)
         {
@@ -622,10 +622,10 @@ bool GunGroupManager::RefreshFromPersonality()
     if (sys == nullptr)
         return false;
 
-    pub::AI::Personality const& personality = sys->TakeEffectivePersonality();
-    pub::AI::Personality::GunUseStruct const& gun = personality.GunParams;
-    pub::AI::Personality::MineUseStruct const& mine = personality.MineParams;
-    pub::AI::Personality::MissileUseStruct const& missile = personality.MissileParams;
+    const pub::AI::Personality& personality = sys->TakeEffectivePersonality();
+    const pub::AI::Personality::GunUseStruct& gun = personality.GunParams;
+    const pub::AI::Personality::MineUseStruct& mine = personality.MineParams;
+    const pub::AI::Personality::MissileUseStruct& missile = personality.MissileParams;
 
     m_GunFireIntervalTime = gun.GunFireIntervalTime;
     m_GunFireIntervalVariance = gun.GunFireIntervalVariancePercent;
@@ -639,10 +639,10 @@ bool GunGroupManager::RefreshFromPersonality()
     m_GunFireAccuracyConeAngle = gun.GunFireAccuracyConeAngle;
 
     // A random value within the variance, times gun_range_threshold.
-    float const spreadRange = gun.GunRangeThresholdVariancePercent;
-    float const negRange = -spreadRange;
-    double const frac = RandomUnit();
-    float const spreadValue =
+    const float spreadRange = gun.GunRangeThresholdVariancePercent;
+    const float negRange = -spreadRange;
+    const double frac = RandomUnit();
+    const float spreadValue =
         (float)((((double)spreadRange - (double)negRange) * frac + (double)negRange + 1.0) * (double)gun.GunRangeThreshold);
 
     float statAvg = 0.0f, statMax = 0.0f;
@@ -651,7 +651,7 @@ bool GunGroupManager::RefreshFromPersonality()
 
     m_MissileLaunchRange = missile.MissileLaunchRange;
 
-    int const fireStyle = gun.GunFireStyle;
+    const int fireStyle = gun.GunFireStyle;
     if (fireStyle == pub::AI::Personality::GunUseStruct::FIRE_STYLE_MULTIPLE)
         m_FireAllGuns = true;
     else if (fireStyle == pub::AI::Personality::GunUseStruct::FIRE_STYLE_SINGLE)
@@ -674,10 +674,10 @@ bool GunGroupManager::HasReadyWeaponSlot() const
 {
     for (int index = 0; index < m_GunCount; ++index)
     {
-        unsigned short const& slotID = m_Guns[index].HardpointID;
+        const unsigned short& slotID = m_Guns[index].HardpointID;
 
         EquipmentVal val{};
-        int const callResult = m_Owner->OwnerObject()->GetEquipmentVal(val, slotID, EQUIP_VAL_MUNITION_KIND, 0.0f);
+        const int callResult = m_Owner->OwnerObject()->GetEquipmentVal(val, slotID, EQUIP_VAL_MUNITION_KIND, 0.0f);
 
         if (callResult == 0 && val.IntValue >= MUNITION_KIND_PLAIN && val.IntValue <= MUNITION_KIND_TORPEDO)
         {
@@ -715,10 +715,10 @@ void CmDropperWatcher::SetActive(bool newState)
 
     EquipStatus status{};
 
-    unsigned short const* id = IDs;
+    const unsigned short* id = IDs;
     for (int index = 0; index < Count; ++index, ++id)
     {
-        IObjRW const* const obj = Owner->OwnerObject();
+        const IObjRW* const obj = Owner->OwnerObject();
         if (obj->GetEquipmentStatus(status, *id) != 0)
             continue;
 
@@ -750,9 +750,9 @@ bool CmDropperWatcher::Bind(SystemManager* newOwner)
     Count = 0;
 
     // More than eight droppers are ignored.
-    int const MAX_IDS = (int)std::size(IDs);
-    IObjRW const* const obj = Owner->OwnerObject();
-    int const result = obj->FindEquipment(IDs, (unsigned)MAX_IDS, EQUIP_TYPE_CM_DROPPER);
+    const int MAX_IDS = (int)std::size(IDs);
+    const IObjRW* const obj = Owner->OwnerObject();
+    const int result = obj->FindEquipment(IDs, (unsigned)MAX_IDS, EQUIP_TYPE_CM_DROPPER);
 
     if (result == 0)
     {
@@ -771,10 +771,10 @@ void CmDropperWatcher::Update(float dt)
     if (Owner->SelfTarget.Iface->IsPlayer())
         return;
 
-    SystemManager const* const sys = Owner;
-    pub::AI::Personality::CountermeasureUseStruct const& cmParams = sys->PersonalityData.CMParams;
+    const SystemManager* const sys = Owner;
+    const pub::AI::Personality::CountermeasureUseStruct& cmParams = sys->PersonalityData.CMParams;
 
-    double const sum = (double)dt + (double)Timer;
+    const double sum = (double)dt + (double)Timer;
     Timer = (float)sum;
     if (sum >= (double)cmParams.CountermeasureUnactiveTime)
         Timer = 0.0f;
@@ -788,7 +788,7 @@ void CmDropperWatcher::Update(float dt)
     if (Timer >= cmParams.CountermeasureUnactiveTime)
         return;
 
-    IObjRW const* const obj = sys->OwnerObject();
+    const IObjRW* const obj = sys->OwnerObject();
     if (!obj->IsPlayer())
         SetActive(false);
 }

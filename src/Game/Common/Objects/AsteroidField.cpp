@@ -72,7 +72,7 @@ namespace
 {
     // False, with an error in the log, when no exclusion line came before the key or its zone does
     // not exist.
-    bool HasExclusionZone(INIReader const& reader, Exclusion::AsteroidExclusionZone const* zone)
+    bool HasExclusionZone(const INIReader& reader, const Exclusion::AsteroidExclusionZone* zone)
     {
         if (zone != nullptr)
             return true;
@@ -108,10 +108,10 @@ namespace
 
         // From -1 to 1, in halves of the cube. The third value is rounded after its clamp; client
         // and server need the same positions.
-        float const extentX = std::clamp((float)reader.GetValueFloat(1), -1.0f, 1.0f);
-        float const extentY = std::clamp((float)reader.GetValueFloat(2), -1.0f, 1.0f);
-        float const extentZ = (float)std::clamp(reader.GetValueFloat(3), -1.0, 1.0);
-        double const halfCube = (double)archCubeSize * 0.5;
+        const float extentX = std::clamp((float)reader.GetValueFloat(1), -1.0f, 1.0f);
+        const float extentY = std::clamp((float)reader.GetValueFloat(2), -1.0f, 1.0f);
+        const float extentZ = (float)std::clamp(reader.GetValueFloat(3), -1.0, 1.0);
+        const double halfCube = (double)archCubeSize * 0.5;
         entry.Extent.x = (float)(halfCube * extentX);
         entry.Extent.y = (float)(halfCube * extentY);
         entry.Extent.z = (float)(halfCube * extentZ);
@@ -135,7 +135,7 @@ namespace
 
         if (!reader.IsValueEmpty(7))
         {
-            char const* flag = reader.GetValueString(7);
+            const char* flag = reader.GetValueString(7);
             if (std::strcmp(flag, "mine") == 0)
                 entry.Mine = true;
             else if (std::strcmp(flag, "instant_kill") == 0)
@@ -166,7 +166,7 @@ namespace
         }
     }
 
-    void LoadExclusionZonesSection(INIReader& reader, Universe::IZone const* fieldZone,
+    void LoadExclusionZonesSection(INIReader& reader, const Universe::IZone* fieldZone,
                                    Exclusion::CAsteroidExclusionZoneMgr*& exclusionMgr)
     {
         if (exclusionMgr == nullptr)
@@ -178,8 +178,8 @@ namespace
         {
             if (reader.IsValue("exclusion"))
             {
-                char const* name = reader.GetValueString(0);
-                Universe::IZone const* found = Universe::GetZone(name);
+                const char* name = reader.GetValueString(0);
+                const Universe::IZone* found = Universe::GetZone(name);
                 if (found == nullptr)
                 {
                     g_Fdump(FDUMP_ERROR,
@@ -202,7 +202,7 @@ namespace
             {
                 if (!HasExclusionZone(reader, zone))
                     continue;
-                int const count = (int)reader.GetValueFloat(0);
+                const int count = (int)reader.GetValueFloat(0);
                 if (count > 0)
                     zone->BillboardCount = (float)count;
             }
@@ -211,7 +211,7 @@ namespace
                 // Only for spheres and ellipsoids.
                 if (HasExclusionZone(reader, zone) && (int)reader.GetValueFloat(0) > 0)
                 {
-                    unsigned const shape = zone->ZonePtr->GetShape();
+                    const unsigned shape = zone->ZonePtr->GetShape();
                     if (shape == Universe::ZONE_SHAPE_SPHERE || shape == Universe::ZONE_SHAPE_ELLIPSOID)
                         zone->ExcludeDynamicAsteroids = 1;
                 }
@@ -220,7 +220,7 @@ namespace
             {
                 if (!HasExclusionZone(reader, zone))
                     continue;
-                double const freq = reader.GetValueFloat(0);
+                const double freq = reader.GetValueFloat(0);
                 if (freq >= 0.0)
                     zone->EmptyCubeFrequency = (float)freq;
             }
@@ -252,8 +252,8 @@ namespace
             }
             else if (reader.IsValue("dynamic_loot_count"))
             {
-                int const minimum = std::max<int>((int)reader.GetValueFloat(0), 1);
-                int const maximum = std::max<int>((int)reader.GetValueFloat(1), 1);
+                const int minimum = std::max<int>((int)reader.GetValueFloat(0), 1);
+                const int maximum = std::max<int>((int)reader.GetValueFloat(1), 1);
                 entry->DynamicLootCountMin = std::min<int>(minimum, maximum);
                 entry->DynamicLootCountMax = maximum;
             }
@@ -340,24 +340,24 @@ namespace
     // coordinate unrounded.
     inline int TruncWithEpsilon(double v)
     {
-        double const nudged = (v > 0.0) ? v + (double)0.1f : v - (double)0.1f;
+        const double nudged = (v > 0.0) ? v + (double)0.1f : v - (double)0.1f;
         return (int)(long long)nudged;
     }
 } // namespace
 
 // The id of the cube around pos.
 // Retail: 0x062a3270
-unsigned long AsteroidField::CreateCubeID(Vector const& pos)
+unsigned long AsteroidField::CreateCubeID(const Vector& pos)
 {
     return ComputeCubeID(ClosestCubePos(pos));
 }
 
 // Retail: 0x062a5ee0
-Vector AsteroidField::ClosestCubePos(Vector const& pos)
+Vector AsteroidField::ClosestCubePos(const Vector& pos)
 {
     // The nudge of 0.1 is for positions exactly on a boundary. It does not round to the nearest
     // cube.
-    int const halfSize = (int)(long long)(((double)m_CubeSize + 1.0) * 0.5);
+    const int halfSize = (int)(long long)(((double)m_CubeSize + 1.0) * 0.5);
 
     Vector snapped;
     snapped.x = (float)ClosestCubeCoord(TruncWithEpsilon(pos.x), m_CubeSize, halfSize);
@@ -381,7 +381,7 @@ void AsteroidField::Update(float dt)
 }
 
 // Retail: 0x062a53a0
-float AsteroidField::GetImmersion(Vector const& pos) const
+float AsteroidField::GetImmersion(const Vector& pos) const
 {
     if (m_Zone == nullptr)
         return 1.0f;
@@ -390,31 +390,31 @@ float AsteroidField::GetImmersion(Vector const& pos) const
 
 // First with the sphere around the zone, then with its radius in the direction of pos.
 // Retail: 0x062a53c0
-bool AsteroidField::NearField(Vector const& pos)
+bool AsteroidField::NearField(const Vector& pos)
 {
     if (m_Zone == nullptr)
         return true;
 
-    float const margin =
+    const float margin =
         (float)((double)(m_CubeSize + m_FillDist) * (double)s_NearFieldMarginScale);
 
-    Vector const& center = m_Zone->GetPos();
+    const Vector& center = m_Zone->GetPos();
     Vector delta = pos - center;
 
     // Client and server must create the same cubes, so this rounding stays.
-    double const reach = (double)m_Zone->GetRadius() + (double)margin;
-    double const distSqWide = (double)delta.x * delta.x + (double)delta.z * delta.z +
+    const double reach = (double)m_Zone->GetRadius() + (double)margin;
+    const double distSqWide = (double)delta.x * delta.x + (double)delta.z * delta.z +
                               (double)delta.y * delta.y;
-    float const distSq = (float)distSqWide;
+    const float distSq = (float)distSqWide;
     if (distSqWide > reach * reach)
         return false;
 
-    double const distWide = std::sqrt((double)distSq);
-    float const dist = (float)distWide;
+    const double distWide = std::sqrt((double)distSq);
+    const float dist = (float)distWide;
     double excess;
     if (distWide > (double)MIN_DIRECTION_LENGTH)
     {
-        double const invDist = 1.0 / (double)dist;
+        const double invDist = 1.0 / (double)dist;
         Vector dir;
         dir.x = (float)(delta.x * invDist);
         dir.y = (float)(delta.y * invDist);
@@ -431,7 +431,7 @@ bool AsteroidField::NearField(Vector const& pos)
 
 // 1 at the surface of the zone, more inside, 0 at dist metres outside.
 // Retail: 0x062a54e0
-float AsteroidField::NearFieldFraction(Vector const& pos, float dist)
+float AsteroidField::NearFieldFraction(const Vector& pos, float dist)
 {
     if (m_Zone == nullptr)
         return 1.0f;
@@ -439,24 +439,24 @@ float AsteroidField::NearFieldFraction(Vector const& pos, float dist)
     if (dist <= 0.0f)
         dist = (float)((double)(m_FillDist + m_CubeSize) * (double)NEAR_FIELD_DEFAULT_DISTANCE_SCALE);
 
-    Vector const& center = m_Zone->GetPos();
+    const Vector& center = m_Zone->GetPos();
     Vector delta = pos - center;
 
-    double const reach = (double)m_Zone->GetRadius() + (double)dist;
-    double const distSqWide = (double)delta.x * delta.x + (double)delta.z * delta.z +
+    const double reach = (double)m_Zone->GetRadius() + (double)dist;
+    const double distSqWide = (double)delta.x * delta.x + (double)delta.z * delta.z +
                               (double)delta.y * delta.y;
-    float const distSq = (float)distSqWide;
+    const float distSq = (float)distSqWide;
     if (distSqWide > reach * reach)
         return 0.0f;
 
-    double const lenWide = std::sqrt((double)distSq);
-    float const len = (float)lenWide;
-    double const invLen = 1.0 / lenWide;
+    const double lenWide = std::sqrt((double)distSq);
+    const float len = (float)lenWide;
+    const double invLen = 1.0 / lenWide;
     Vector dir;
     dir.x = (float)(delta.x * invLen);
     dir.y = (float)(delta.y * invLen);
     dir.z = (float)(delta.z * invLen);
-    double const excess = (double)len - (double)m_Zone->GetRadiusAlong(dir);
+    const double excess = (double)len - (double)m_Zone->GetRadiusAlong(dir);
 
     // Also true for NaN, from a position at the centre of the zone.
     if (!(excess <= (double)dist))
@@ -485,11 +485,11 @@ void AsteroidField::FlushChanges()
 
 // The list stays as it is until FlushChanges.
 // Retail: 0x062a5300
-std::vector<AsteroidMarker> const& AsteroidField::GetChanges()
+const std::vector<AsteroidMarker>& AsteroidField::GetChanges()
 {
     if (m_Changes.empty())
     {
-        for (auto const& [cubeID, cube] : m_Cubes)
+        for (const auto& [cubeID, cube] : m_Cubes)
             cube.AppendChanges(m_Changes);
     }
     return m_Changes;
@@ -506,7 +506,7 @@ AsteroidCube* AsteroidField::FindCube(unsigned long cubeIDValue)
 
 // Keeps or creates the cube at candidate if it is near enough.
 // Retail: 0x062a5ab0
-void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& candidate, float distSqThreshold)
+void AsteroidField::PopulateAsteroidsInternal(const Vector& pos, const Vector& candidate, float distSqThreshold)
 {
     // The empty_cube_frequency of an exclusion zone replaces the one of the field.
     float freqOverride = m_EmptyFreq;
@@ -519,7 +519,7 @@ void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& c
             freqOverride = zoneEmptyFrequency;
     }
 
-    unsigned long const cubeIDValue = ComputeCubeID(candidate);
+    const unsigned long cubeIDValue = ComputeCubeID(candidate);
     if (cubeIDValue == NO_CUBE_ID)
         return;
     if (!notExcluded)
@@ -563,19 +563,19 @@ void AsteroidField::PopulateAsteroidsInternal(Vector const& pos, Vector const& c
 
 // The eight cubes around pos and one more ahead.
 // Retail: 0x062a5710
-void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
+void AsteroidField::PopulateAsteroids(const Vector& pos, const Vector& dir)
 {
     // dir is where the observer looks. A field whose zone does not exist has no cubes.
     if (m_Zone == nullptr)
         return;
 
-    Vector const grid = ClosestCubePos(pos);
-    double const scaledSize = (double)m_CubeSize * GRID_CUBE_REACH;
-    float const distSqThresholdGrid = (float)(scaledSize * scaledSize);
+    const Vector grid = ClosestCubePos(pos);
+    const double scaledSize = (double)m_CubeSize * GRID_CUBE_REACH;
+    const float distSqThresholdGrid = (float)(scaledSize * scaledSize);
 
-    int const offsetX = (pos.x > grid.x) ? m_CubeSize : -m_CubeSize;
-    int const offsetY = (pos.y > grid.y) ? m_CubeSize : -m_CubeSize;
-    int const offsetZ = (pos.z > grid.z) ? m_CubeSize : -m_CubeSize;
+    const int offsetX = (pos.x > grid.x) ? m_CubeSize : -m_CubeSize;
+    const int offsetY = (pos.y > grid.y) ? m_CubeSize : -m_CubeSize;
+    const int offsetZ = (pos.z > grid.z) ? m_CubeSize : -m_CubeSize;
 
     for (int cz = 0; cz < 2; ++cz)
     {
@@ -593,18 +593,18 @@ void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
     }
 
     // The rounding differs per axis; client and server must create the same cube.
-    double const c = (double)m_CubeSize;
-    float const aheadX = (float)(c * dir.x * AHEAD_CUBE_DISTANCE + pos.x);
-    float const scaledY = (float)(c * dir.y);
-    double const aheadYWide = (double)scaledY * AHEAD_CUBE_DISTANCE + pos.y;
-    float const scaledZ = (float)(c * dir.z);
-    float const scaledZ125 = (float)((double)scaledZ * AHEAD_CUBE_DISTANCE);
-    float const aheadZ = (float)((double)scaledZ125 + pos.z);
+    const double c = (double)m_CubeSize;
+    const float aheadX = (float)(c * dir.x * AHEAD_CUBE_DISTANCE + pos.x);
+    const float scaledY = (float)(c * dir.y);
+    const double aheadYWide = (double)scaledY * AHEAD_CUBE_DISTANCE + pos.y;
+    const float scaledZ = (float)(c * dir.z);
+    const float scaledZ125 = (float)((double)scaledZ * AHEAD_CUBE_DISTANCE);
+    const float aheadZ = (float)((double)scaledZ125 + pos.z);
 
-    int const snapX = TruncWithEpsilon(aheadX);
-    int const snapY = TruncWithEpsilon(aheadYWide);
-    int const snapZ = TruncWithEpsilon(aheadZ);
-    int const halfSize = (int)(long long)((c + 1.0) * 0.5);
+    const int snapX = TruncWithEpsilon(aheadX);
+    const int snapY = TruncWithEpsilon(aheadYWide);
+    const int snapZ = TruncWithEpsilon(aheadZ);
+    const int halfSize = (int)(long long)((c + 1.0) * 0.5);
     Vector candidate;
     candidate.x = (float)ClosestCubeCoord(snapX, m_CubeSize, halfSize);
     candidate.y = (float)ClosestCubeCoord(snapY, m_CubeSize, halfSize);
@@ -639,9 +639,9 @@ Exclusion::CAsteroidExclusionZoneMgr* AsteroidField::GetExclusionMgr() const
 
 // The first loot zone around pos, else the zone of the field.
 // Retail: 0x062a5e80
-Universe::IZone const* AsteroidField::GetLootableZone(Vector const& pos) const
+const Universe::IZone* AsteroidField::GetLootableZone(const Vector& pos) const
 {
-    for (Universe::IZone const* zone : m_LootZones)
+    for (const Universe::IZone* zone : m_LootZones)
     {
         if (zone->GetImmersion(pos) != 0.0f)
             return zone;
@@ -672,7 +672,7 @@ void AsteroidField::SetEmptyFreq(float freq)
 }
 
 // Retail: 0x0633bae0
-void AsteroidField::SetZone(Universe::IZone const* zone)
+void AsteroidField::SetZone(const Universe::IZone* zone)
 {
     m_Zone = const_cast<Universe::IZone*>(zone);
 }

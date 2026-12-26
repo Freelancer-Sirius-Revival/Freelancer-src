@@ -11,8 +11,8 @@ struct ToolTipHoverInfo
 {
     ToolTipHoverInfo() = default;
     ~ToolTipHoverInfo();
-    ToolTipHoverInfo(ToolTipHoverInfo const&) = delete;
-    ToolTipHoverInfo& operator=(ToolTipHoverInfo const&) = delete;
+    ToolTipHoverInfo(const ToolTipHoverInfo&) = delete;
+    ToolTipHoverInfo& operator=(const ToolTipHoverInfo&) = delete;
 
     int IDs = 0;                 // identifies the control; often the string id
     int IDsAlt = 0;              // string id of the text when Caption is empty
@@ -26,11 +26,11 @@ struct ToolTipHoverInfo
     // Leaves WorldPos, HalfExtents and Text.
     void Reset();
 
-    void SetCaption(wchar_t const* text);
+    void SetCaption(const wchar_t* text);
 
     // The tool tip appears below a control of this size at this place.
-    void PlaceAt(Vector const& position, Vector const& halfExtents);
+    void PlaceAt(const Vector& position, const Vector& halfExtents);
 };
 
 // Shows the tool tip in this frame. Does nothing before the tool tip exists.
-void NNToolTipFeedHover(ToolTipHoverInfo const* info);
+void NNToolTipFeedHover(const ToolTipHoverInfo* info);

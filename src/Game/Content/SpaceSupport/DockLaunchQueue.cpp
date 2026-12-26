@@ -29,9 +29,9 @@ namespace
     // The ships that wait to launch, by dock target.
     std::map<WorldObjectID, std::list<ContentNpcShipParams>> s_DockLaunchQueues;
 
-    unsigned int const LAUNCH_TERMINALS = OBJ_DOCKING_RING | OBJ_TRADELANE_RING | OBJ_STATION |
+    const unsigned int LAUNCH_TERMINALS = OBJ_DOCKING_RING | OBJ_TRADELANE_RING | OBJ_STATION |
                                           OBJ_CAPITAL | OBJ_MINING;
-    float const JUMP_IN_DELAY = 2.0f;
+    const float JUMP_IN_DELAY = 2.0f;
 
     bool IsMooringTerminal(unsigned int type)
     {
@@ -39,20 +39,20 @@ namespace
     }
 
     // For a ship that does not exist yet.
-    WorldObjectID const LAUNCH_NO_SHIP_ID = NO_OBJECT_ID;
+    const WorldObjectID LAUNCH_NO_SHIP_ID = NO_OBJECT_ID;
 
     // From a docking ring the ship starts 10 to 20 km above the hardpoint. At a terminal its
     // HpMount is put on the hardpoint; unless it is moored, it faces outward.
     // Retail: 0x06f603d0
     void PlaceLaunchedShip(ContentNpcShipParams* params, unsigned int targetType,
-                           unsigned int terminalType, Vector const& hardpointPosition,
-                           Matrix const& hardpointOrientation)
+                           unsigned int terminalType, const Vector& hardpointPosition,
+                           const Matrix& hardpointOrientation)
     {
         if ((targetType & OBJ_DOCKING_RING) != 0)
         {
             constexpr double RING_LAUNCH_HEIGHT_MIN = 10000.0;
             constexpr double RING_LAUNCH_HEIGHT_RANGE = 10000.0;
-            float const height =
+            const float height =
                 (float)(RING_LAUNCH_HEIGHT_MIN + RandomUnit() * RING_LAUNCH_HEIGHT_RANGE);
             params->Position = hardpointPosition;
             params->Position.y += height;
@@ -74,7 +74,7 @@ namespace
             quat.x = scale * axis.x;
             quat.y = scale * axis.y;
             quat.z = scale * axis.z;
-            Matrix const rotation = QuaternionToMatrix(quat);
+            const Matrix rotation = QuaternionToMatrix(quat);
             Matrix current = params->Orientation;
             params->Orientation = MultiplyMatrices(rotation, current);
         }
@@ -85,7 +85,7 @@ namespace
         pub::FindHardpoint("HpMount", params->ShipArchID, mountPosition, mountOrientation);
 
         Matrix current = params->Orientation;
-        Vector const rotated = RotateVector(current, mountPosition);
+        const Vector rotated = RotateVector(current, mountPosition);
         Vector mountPoint = rotated + hardpointPosition;
 
         Vector offset = hardpointPosition - mountPoint;
@@ -95,8 +95,8 @@ namespace
                           params->Orientation.e[1][1], params->Orientation.e[2][1],
                           params->Orientation.e[0][2], params->Orientation.e[1][2],
                           params->Orientation.e[2][2]);
-        Vector const local = RotateVector(transposed, offset);
-        Vector const back = RotateVector(current, local);
+        const Vector local = RotateVector(transposed, offset);
+        const Vector back = RotateVector(current, local);
         params->Position = back + hardpointPosition;
     }
 
@@ -106,12 +106,12 @@ namespace
     {
         if (params->FormationSlot != 0 && params->FormationID != NO_FORMATION_ID)
             return;
-        RefHandle<CObjListDelay> const delay = MakeRef<CObjListDelay>();
+        const RefHandle<CObjListDelay> delay = MakeRef<CObjListDelay>();
         delay->SetDelay(JUMP_IN_DELAY);
         params->Directives.emplace_front(delay);
     }
 
-    CContentNpcShip* CreateLaunchedShip(ContentNpcShipParams const* params)
+    CContentNpcShip* CreateLaunchedShip(const ContentNpcShipParams* params)
     {
         CContentNpcShip* ship = new CContentNpcShip(params);
         params->System->AddSpaceObj(ship);
@@ -120,7 +120,7 @@ namespace
     }
 
     // The ship keeps the terminal until it has left it. *info gets the terminal.
-    void StartLaunch(CContentNpcShip const* ship, CSystemInfo* system, WorldObjectID dockTargetID,
+    void StartLaunch(const CContentNpcShip* ship, CSystemInfo* system, WorldObjectID dockTargetID,
                      unsigned int targetType, int dockIndex, pub::SpaceObj::TerminalInfo* info)
     {
         WorldObjectID shipID = ship->SpaceObjID;
@@ -159,8 +159,8 @@ namespace
     {
         if ((targetType & OBJ_DOCKING_RING) != 0)
             terminal->DockIndex = RING_LAUNCH_TERMINAL;
-        int const shipRep = params->ReputationHandle->GetReputation();
-        DockHostResponse const response =
+        const int shipRep = params->ReputationHandle->GetReputation();
+        const DockHostResponse response =
             CheckDockPermission(params->ClassIDs, shipRep, LAUNCH_NO_SHIP_ID, nullptr,
                                 dockTargetID, &terminal->DockIndex);
         switch (response)
@@ -182,13 +182,13 @@ namespace
             break;
         }
 
-        TerminalType const type = terminal->Info.Type;
+        const TerminalType type = terminal->Info.Type;
         PlaceLaunchedShip(params, targetType, type, terminal->HardpointPosition,
                           terminal->HardpointOrientation);
-        bool const padOrMooring = type == TERM_PAD || IsMooringTerminal(type);
+        const bool padOrMooring = type == TERM_PAD || IsMooringTerminal(type);
         if (params->Longevity != NO_LONGEVITY || !padOrMooring)
         {
-            RefHandle<CObjListLaunch> const launch = MakeRef<CObjListLaunch>();
+            const RefHandle<CObjListLaunch> launch = MakeRef<CObjListLaunch>();
             launch->SetLaunch(dockTargetID, terminal->DockIndex, type);
             params->Directives.emplace_front(launch);
         }
@@ -198,7 +198,7 @@ namespace
 
 bool HasQueuedLaunch(WorldObjectID dockTarget)
 {
-    std::map<WorldObjectID, std::list<ContentNpcShipParams>>::const_iterator const queue =
+    const std::map<WorldObjectID, std::list<ContentNpcShipParams>>::const_iterator queue =
         s_DockLaunchQueues.find(dockTarget);
     return queue != s_DockLaunchQueues.end() && !queue->second.empty();
 }
@@ -216,7 +216,7 @@ void DropAllQueuedLaunches()
 // Launches from every queue, so *outShip can come from another dock target. True when ships
 // still wait at dockTarget.
 // Retail: 0x06f60340
-bool __cdecl QueueDockLaunch(ContentNpcShipParams const* params, WorldObjectID dockTarget,
+bool __cdecl QueueDockLaunch(const ContentNpcShipParams* params, WorldObjectID dockTarget,
                              CContentNpcShip** outShip)
 {
     s_DockLaunchQueues[dockTarget].push_back(*params);
@@ -239,7 +239,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
         s_DockLaunchQueues.begin();
     while (queueIt != s_DockLaunchQueues.end())
     {
-        WorldObjectID const dockTargetID = queueIt->first;
+        const WorldObjectID dockTargetID = queueIt->first;
         std::list<ContentNpcShipParams>& queue = queueIt->second;
 
         std::list<ContentNpcShipParams>::iterator it = queue.begin();
@@ -255,7 +255,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
             terminal.DockIndex = params.DockIndex;
 
             LaunchDecision decision = LAUNCH_NOW;
-            bool const jumpArrival = (targetType & OBJ_JUMP_MASK) != 0;
+            const bool jumpArrival = (targetType & OBJ_JUMP_MASK) != 0;
             if (jumpArrival)
                 DelayJumpIn(&params);
             else if ((targetType & LAUNCH_TERMINALS) != 0)

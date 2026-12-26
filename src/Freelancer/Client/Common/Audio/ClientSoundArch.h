@@ -17,9 +17,9 @@ struct ISoundSource;
 
 // Read every [Sound] of the file; returns the number of new archetypes. With force, an archetype
 // that exists already is loaded again even if its file name is the same.
-int LoadClientSoundArchINI(char const* fullPath, bool force);
+int LoadClientSoundArchINI(const char* fullPath, bool force);
 // Null with a warning for an empty or unknown id.
-Archetype::ISound* LookupClientSoundArch(struct IDString const* id);
+Archetype::ISound* LookupClientSoundArch(const struct IDString* id);
 // Take a use of every archetype of the category that has no wav yet. mask is SOUND_PERSIST_SPACE or
 // SOUND_PERSIST_GAMEFLOW.
 void PreloadClientSoundArchesByCategory(unsigned mask);
@@ -39,8 +39,8 @@ bool AcquireClientSoundArch(Archetype::ISound* arch);
 unsigned char ReleaseClientSoundArch(Archetype::ISound* arch);
 
 // The same by id. Returns false for an empty or unknown id.
-bool PreloadClientSoundArch(struct IDString const* id);
-void UnloadClientSoundArch(struct IDString const* id);
+bool PreloadClientSoundArch(const struct IDString* id);
+void UnloadClientSoundArch(const struct IDString* id);
 
 // A positioned source. The caller owns one reference.
 ISoundSource* CreateClientSoundSource3D();
@@ -89,27 +89,27 @@ inline unsigned MakeSoundKeyFlags(unsigned streamer, unsigned spatial, unsigned 
 // Without a key the sound plays from the start, without a position. A handle in *outHandle carries
 // a reference for the caller. altStart only opens the stream of a streamed sound
 // (RestartClientStreamedSound starts it).
-bool PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey,
+bool PlayClientSoundArch(Archetype::ISound* arch, const SoundPlayKey* playKey,
                          ISoundSource** outHandle, bool altStart);
 // Start arch on a source whose stream is open, at offset in milliseconds. False when it has no
 // stream.
 bool RestartClientStreamedSound(ISoundSource* handle, Archetype::ISound* arch, int offset);
 // False when a source already plays arch.
-bool PlayClientSoundArchIfIdle(Archetype::ISound* arch, SoundPlayKey const* playKey,
+bool PlayClientSoundArchIfIdle(Archetype::ISound* arch, const SoundPlayKey* playKey,
                                ISoundSource** outHandle);
 // Set a source that plays arch back to its start, or start a new one.
-void PlayOrRewindClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey, ISoundSource** outHandle);
+void PlayOrRewindClientSoundArch(Archetype::ISound* arch, const SoundPlayKey* playKey, ISoundSource** outHandle);
 // Stop every source that plays arch.
-void StopClientSoundArch(Archetype::ISound const* arch);
+void StopClientSoundArch(const Archetype::ISound* arch);
 // Stop the background music and ambience and every source that does not play keepArch, and end the
 // ducking.
-void StopAllClientSoundsExceptArch(Archetype::ISound const* keepArch);
+void StopAllClientSoundsExceptArch(const Archetype::ISound* keepArch);
 // The same for all sources, with a warning when a source is still alive. Also shrinks the memory
 // pools.
 void StopAllClientSounds();
 void PauseAllClientSounds();
 void ResumePausedClientSounds();
-int CountClientSoundArchSources(Archetype::ISound const* arch);
+int CountClientSoundArchSources(const Archetype::ISound* arch);
 
 // The background source with a reference for the caller; false when there is none.
 bool BindClientBackgroundMusic(ISoundSource** outSource);
@@ -128,7 +128,7 @@ void FadeClientBackgroundAmbient(float targetDB, float rate);
 
 // Update the fades and the listener, and give the loudest sources to ISoundManager. Without a
 // camera the listener stays where it is.
-void TickClientSoundMixer(ICamera const* camera, float deltaSeconds);
+void TickClientSoundMixer(const ICamera* camera, float deltaSeconds);
 
 // The camera whose velocity is the listener's velocity.
 ICamera* GetClientSoundListenerObject();
@@ -167,5 +167,5 @@ unsigned GetClientSoundArchID(Archetype::ISound* arch);
 
 // Create the wav of arch from the file GetFileName names. parentFs is the .utf of a voice profile
 // that contains it, or null for the DATA folder. Returns NO_SM_ARCH_ID when it fails.
-int CreateSoundArchWav(Archetype::ISound const* arch, IFileSystem* parentFs);
+int CreateSoundArchWav(const Archetype::ISound* arch, IFileSystem* parentFs);
 void DestroyClientSoundWav(int smArchID);

@@ -42,7 +42,7 @@ void BindDetailTexture(IRenderPipeline* pipeline, const TexBlock& block,
 }
 
 void BindMaterialAndContext(IRenderPipeline* pipeline, const D3DMATERIAL8* material,
-                            MaterialSubmitContext const* context)
+                            const MaterialSubmitContext* context)
 {
     pipeline->SetMaterial(material);
     if (context != nullptr)
@@ -77,7 +77,7 @@ bool TexBlock::Resolve(ITextureLibrary2* library)
     bool found = true;
     if (Name != nullptr)
     {
-        NameKey const query = MakeNameKey(Name);
+        const NameKey query = MakeNameKey(Name);
         void* record;
         found = library->FindTextureByCRC(&query, &record) >= 0;
         if (found)
@@ -203,7 +203,7 @@ void CMaterial::ApplyOcFlag()
     m_AlphaTest = false;
     if (m_AlphaBlend)
         return;
-    RpTextureHandle const* const handle = m_TexBlocks[0].Frame.Handle;
+    const RpTextureHandle* const handle = m_TexBlocks[0].Frame.Handle;
     if (handle == nullptr)
         return;
     int formatIndex = 0;
@@ -218,7 +218,7 @@ void CMaterial::ApplyOcFlag()
 }
 
 // Retail: 0x06eb3aa0
-Genresult DACOM_API CMaterial::ApplyVerify(void const* /*context*/, float /*extra*/)
+Genresult DACOM_API CMaterial::ApplyVerify(const void* /*context*/, float /*extra*/)
 {
     Setup();
     Bind(nullptr);
@@ -257,13 +257,13 @@ Genresult DACOM_API CMaterial::ResolveTextures(float /*delta*/)
 }
 
 // Retail: 0x06ec9560
-Genresult DACOM_API CMaterial::Bind(MaterialSubmitContext const* /*context*/)
+Genresult DACOM_API CMaterial::Bind(const MaterialSubmitContext* /*context*/)
 {
     return GR_OK;
 }
 
 // Retail: 0x06eb1a10
-Genresult DACOM_API CMaterial::Teardown(MaterialSubmitContext const* context)
+Genresult DACOM_API CMaterial::Teardown(const MaterialSubmitContext* context)
 {
     if (context != nullptr)
     {
@@ -275,7 +275,7 @@ Genresult DACOM_API CMaterial::Teardown(MaterialSubmitContext const* context)
 }
 
 // Retail: 0x06eb59a0
-Genresult CMaterial::SubmitIndexedListing(MaterialSubmitContext const* context,
+Genresult CMaterial::SubmitIndexedListing(const MaterialSubmitContext* context,
                                          unsigned long primType, unsigned long start,
                                          unsigned long count, unsigned long ibStart,
                                          unsigned long indexSpan)
@@ -289,7 +289,7 @@ Genresult CMaterial::SubmitIndexedListing(MaterialSubmitContext const* context,
 }
 
 // Retail: 0x06eb59f0
-Genresult CMaterial::SubmitCopiedVertices(MaterialSubmitContext const* context,
+Genresult CMaterial::SubmitCopiedVertices(const MaterialSubmitContext* context,
                                          unsigned long primType, unsigned long start,
                                          unsigned long count, unsigned long ibStart,
                                          unsigned long indexSpan)
@@ -312,11 +312,11 @@ Genresult CMaterial::SubmitCopiedVertices(MaterialSubmitContext const* context,
 }
 
 // Uses the vertex buffer of the context when there is one and copies the vertices otherwise.
-Genresult CMaterial::SubmitKernel(MaterialSubmitContext const* context, unsigned long primType, unsigned long start,
+Genresult CMaterial::SubmitKernel(const MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                   unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                   unsigned long flags)
 {
-    MaterialSubmitContext const* submitContext = context;
+    const MaterialSubmitContext* submitContext = context;
     Genresult result = GR_GENERIC;
     if ((flags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
     {
@@ -342,7 +342,7 @@ Genresult DACOM_API CMaterial::Submit(MaterialSubmitContext* context, unsigned l
 namespace
 {
     void NegateTwoPassNormals(const RpVertexSrcDesc* source, unsigned long start,
-                              unsigned long count, void const* vertices, unsigned long destStride,
+                              unsigned long count, const void* vertices, unsigned long destStride,
                               unsigned long destPosSize)
     {
         uintptr_t destination = (uintptr_t)vertices + destPosSize;
@@ -376,7 +376,7 @@ namespace
     }
 } // namespace
 
-Genresult CMaterial::SubmitBackFacePass(Genresult firstPass, MaterialSubmitContext const* submitContext,
+Genresult CMaterial::SubmitBackFacePass(Genresult firstPass, const MaterialSubmitContext* submitContext,
                                        unsigned long primType, unsigned long start, unsigned long count,
                                        unsigned long ibStart, unsigned long indexSpan)
 {
@@ -480,7 +480,7 @@ namespace
                 value->AssignComponent(*component);
             break;
         default:
-            if (unsigned long const* integer = target.Integer())
+            if (const unsigned long* integer = target.Integer())
                 value->Integer = *integer;
             break;
         }

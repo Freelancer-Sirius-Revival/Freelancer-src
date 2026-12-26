@@ -53,11 +53,11 @@ namespace
     CFLServerApp s_TheApp;
 
     // Guards m_GunWrapper and the gun thread's work.
-    HANDLE const s_AppMutex = CreateMutexA(nullptr, FALSE, nullptr);
+    const HANDLE s_AppMutex = CreateMutexA(nullptr, FALSE, nullptr);
     // Nothing reads the handle; the named mutex only has to exist while the process runs.
-    HANDLE const s_CoopMutex = CreateMutexA(nullptr, FALSE, "FreelancerCoopMutex");
+    const HANDLE s_CoopMutex = CreateMutexA(nullptr, FALSE, "FreelancerCoopMutex");
     // Held by the server thread around IServerImpl::Update.
-    HANDLE const s_ServerMutex = CreateMutexA(nullptr, FALSE, nullptr);
+    const HANDLE s_ServerMutex = CreateMutexA(nullptr, FALSE, nullptr);
 
     HANDLE s_ServerThread = nullptr;
     DWORD s_ServerThreadID = 0;
@@ -77,7 +77,7 @@ namespace
     // The same, shown at every log level.
     void AlwaysLogResourceString(ServerControl& control, UINT stringID)
     {
-        ServerLogLevel const savedLevel = control.LogLevel;
+        const ServerLogLevel savedLevel = control.LogLevel;
         control.SetLogLevel(LOG_LEVEL_TRACE1);
         LogResourceString(stringID);
         control.SetLogLevel(savedLevel);
@@ -358,19 +358,19 @@ namespace
     // Retail: 0x0040cb40
     DWORD WINAPI ServerThreadProc(LPVOID)
     {
-        HRESULT const result = CoInitialize(nullptr);
+        const HRESULT result = CoInitialize(nullptr);
         CFLServerDoc* const document = InitializeServerThread();
         long long lastTicks = Timing::ReadTicks();
         srand(timeGetTime());
         while (s_ServerRunning)
         {
-            long long const ticks = Timing::ReadTicks();
-            double const elapsed = Timing::Seconds(ticks - lastTicks);
+            const long long ticks = Timing::ReadTicks();
+            const double elapsed = Timing::Seconds(ticks - lastTicks);
             if ((double)SERVER_FRAME_PERIOD > elapsed)
                 SleepEx((DWORD)(long)(((double)SERVER_FRAME_PERIOD - elapsed) * 1000.0), FALSE);
 
             // The displayed load includes the wait for the permission to run, but not the sleep.
-            DWORD const frameStart = timeGetTime();
+            const DWORD frameStart = timeGetTime();
             WaitForServerRunPermission();
             lastTicks = ticks;
             Timing::Read();
@@ -383,7 +383,7 @@ namespace
 
             Timing::Read();
             GiveClientRunPermission();
-            DWORD const frameEnd = timeGetTime();
+            const DWORD frameEnd = timeGetTime();
             // Decomp-only.
             ServerPluginsSetFrameTime(frameEnd - frameStart);
             if (document == nullptr)
@@ -436,7 +436,7 @@ namespace
 
     // Major and minor version in the upper bytes, the build in the lower 16 bits. A file without a
     // version counts as 1.0, build 11.
-    unsigned int GetProgramVersion(char const* modulePath)
+    unsigned int GetProgramVersion(const char* modulePath)
     {
         unsigned int major;
         unsigned int minor;
@@ -828,7 +828,7 @@ void CFLServerApp::UpdateListServer()
     m_GunWrapper->Update();
     m_GunWrapper->DispatchQueue();
 
-    IGunConnection::ConnectStatus const status = m_GunWrapper->GetStatus();
+    const IGunConnection::ConnectStatus status = m_GunWrapper->GetStatus();
     if (status != m_LastGunStatus)
     {
         m_LastGunStatus = status;
@@ -883,7 +883,7 @@ bool CFLServerApp::UpdateGunReport()
         std::vector<unsigned long> ports;
         GetRemoteClientPort(ports);
         CStringW options;
-        for (unsigned long const port : ports)
+        for (const unsigned long port : ports)
         {
             if (!options.IsEmpty())
             {
@@ -915,7 +915,7 @@ LPCTSTR CFLServerApp::GetServerTitle() const
 // Retail: 0x0040d420
 CView* CFLServerApp::SwitchView()
 {
-    CFrameWnd const* frame = static_cast<CFrameWnd*>(m_pMainWnd);
+    const CFrameWnd* frame = static_cast<CFrameWnd*>(m_pMainWnd);
     CView* oldView = frame->GetActiveView();
     CView* newView = m_MainView;
     if (oldView == m_MainView)

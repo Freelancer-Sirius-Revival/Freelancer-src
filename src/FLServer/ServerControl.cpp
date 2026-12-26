@@ -39,7 +39,7 @@ ServerControl::ServerControl()
 }
 
 // Retail: 0x004018b0
-void ServerControl::SetAppGUID(GUID const& guid)
+void ServerControl::SetAppGUID(const GUID& guid)
 {
     AppGUID = guid;
 }

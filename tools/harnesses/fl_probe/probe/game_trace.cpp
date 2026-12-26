@@ -747,9 +747,9 @@ long PdbBaseClassOffset(HANDLE symHandle, DWORD64 modBase, ULONG typeIndex, cons
 // the sum of the DirectInput mouse deltas times the mouse speed, so the virtual DirectInput
 // mouse cannot place it at an absolute point. The probe writes the two globals instead; their
 // addresses come from the staged freelancer.pdb.
-float const* g_GameMouseSpeed = nullptr;
-double const* g_GameMouseAxisScale = nullptr;
-unsigned const* g_GameSurfaceWidth = nullptr;
+const float* g_GameMouseSpeed = nullptr;
+const double* g_GameMouseAxisScale = nullptr;
+const unsigned* g_GameSurfaceWidth = nullptr;
 int* g_GameCursorX = nullptr;
 int* g_GameCursorY = nullptr;
 

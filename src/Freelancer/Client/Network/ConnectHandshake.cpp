@@ -42,7 +42,7 @@ namespace
 {
     // Wait on behind the NN_NetworkOperation dialog, which the player can dismiss. The timeout
     // counts from startTime.
-    ServerWaitResult WaitWithNetworkDialog(bool const* response, float startTime)
+    ServerWaitResult WaitWithNetworkDialog(const bool* response, float startTime)
     {
         ServerWaitResult result = SERVER_WAIT_ANSWERED;
         NNNetworkOperationOpen(IDS_MP_PLEASE_WAIT);
@@ -67,7 +67,7 @@ namespace
             }
             g_Server->Update();
             // Goes on when both are equal.
-            double const elapsed = Timing::Read() - startTime;
+            const double elapsed = Timing::Read() - startTime;
             if (LIMIT_SECONDS < elapsed)
             {
                 result = SERVER_WAIT_FAILED;
@@ -91,11 +91,11 @@ namespace
 
 // After the first multiplayer wait, the player can cancel. Both waits use the same start time.
 // Retail: 0x005a89b0
-ServerWaitResult WaitForServerResponse(bool const* response)
+ServerWaitResult WaitForServerResponse(const bool* response)
 {
     ServerWaitResult result = SERVER_WAIT_ANSWERED;
     s_ConnectResult = 0;
-    float const startTime = (float)Timing::Read();
+    const float startTime = (float)Timing::Read();
 
     if (!SinglePlayer())
     {
@@ -106,8 +106,8 @@ ServerWaitResult WaitForServerResponse(bool const* response)
     while (!*response && !g_ServerDisconnected && s_ConnectResult == 0 && g_Server != nullptr)
     {
         g_Server->Update();
-        double const elapsed = Timing::Read() - startTime;
-        float const timeout = SinglePlayer() ? LIMIT_SECONDS : DIALOG_SECONDS;
+        const double elapsed = Timing::Read() - startTime;
+        const float timeout = SinglePlayer() ? LIMIT_SECONDS : DIALOG_SECONDS;
         if (timeout < elapsed)
         {
             break;

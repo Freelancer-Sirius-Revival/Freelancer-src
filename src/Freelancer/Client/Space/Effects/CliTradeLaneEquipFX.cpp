@@ -16,14 +16,14 @@
 
 namespace
 {
-    float const TRADE_LANE_FULL_TURN = 360.0f;
+    const float TRADE_LANE_FULL_TURN = 360.0f;
 } // namespace
 
 // Retail: 0x00516cd0
 void CTradeLaneRingChannel::Tick(float /*Dt*/)
 {
-    float const radians = Owner->GetSpinAngle() * DEGREES_TO_RADIANS_FLOAT;
-    int const id = GetID();
+    const float radians = Owner->GetSpinAngle() * DEGREES_TO_RADIANS_FLOAT;
+    const int id = GetID();
     DALib::g_Engine->SetJointParams(id, 0,
                                   &radians);
 }
@@ -59,7 +59,7 @@ void CCliTradeLaneEquipFX::FindTlrHardpoints()
 {
     if (m_Equip == nullptr || DALib::g_Engine == nullptr)
         return;
-    CEqObj const* owner = m_Equip->GetOwner();
+    const CEqObj* owner = m_Equip->GetOwner();
     if (owner == nullptr)
         return;
     InstanceIndex root = owner->GetIndex();
@@ -68,11 +68,11 @@ void CCliTradeLaneEquipFX::FindTlrHardpoints()
     while (child != 0 && child != INVALID_INSTANCE_INDEX)
     {
         NameKey nameOut = {};
-        NameKey const* name = DALib::g_Engine->GetInstanceName(&nameOut, child);
-        char const* text = "";
+        const NameKey* name = DALib::g_Engine->GetInstanceName(&nameOut, child);
+        const char* text = "";
         if (name != nullptr && name->Name != nullptr)
             text = name->Name;
-        int const childID = (int)child;
+        const int childID = (int)child;
         if (std::strcmp(text, "TLR_Right") == 0)
         {
             m_TlrRight.ChildIndex = childID;
@@ -99,10 +99,10 @@ void CCliTradeLaneEquipFX::AttachLaneEffects()
     AttachAtHardpoint(m_LaneArch->RingShield, "HpShield01", m_RingShield);
 }
 
-void CCliTradeLaneEquipFX::AttachAtHardpoint(IDString const& effectID, char const* hardpoint,
+void CCliTradeLaneEquipFX::AttachAtHardpoint(const IDString& effectID, const char* hardpoint,
                                              EffectCompanion& outEffect)
 {
-    long const root = m_Host->GetIndex();
+    const long root = m_Host->GetIndex();
     long hpHandle = 0;
     HardpointInfo hpInfo;
     if (!FindHardpointPS(root, hardpoint, hpHandle, hpInfo))
@@ -144,7 +144,7 @@ bool CCliTradeLaneEquipFX::Update(float dt)
     if (GetGameOption(GAME_OPT_TRADE_LANES) == 0)
         return true;
 
-    float const step = m_LaneArch->SpinAccel * dt;
+    const float step = m_LaneArch->SpinAccel * dt;
     if (m_DisruptionCount == 0)
         m_SpinSpeed = std::min<float>(m_SpinSpeed + step, m_LaneArch->SpinMax);
     else

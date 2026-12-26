@@ -163,7 +163,7 @@ int DACOM_API CFileSystemBase::CloseFile(unsigned long handle)
         m_MapTokens.erase(token);
         return 1;
     }
-    DosOpenFile const* open = FindOpenFile(handle);
+    const DosOpenFile* open = FindOpenFile(handle);
     if (open == nullptr)
     {
         m_LastError = ERROR_INVALID_HANDLE;
@@ -400,7 +400,7 @@ int DACOM_API CFileSystemBase::GetPathAttributes(const char* relPath)
 }
 
 // A null descriptor returns the handle of the own file.
-int DACOM_API CFileSystemBase::OpenByDesc(FileSystemDesc const* desc)
+int DACOM_API CFileSystemBase::OpenByDesc(const FileSystemDesc* desc)
 {
     if (desc == nullptr)
         return (int)((unsigned long)m_FileHandle);
@@ -435,7 +435,7 @@ int DACOM_API CFileSystemBase::GetFilePosition(unsigned long handle, unsigned lo
 {
     if (highOut != nullptr)
         *highOut = 0;
-    DosOpenFile const* open = FindOpenFile(handle);
+    const DosOpenFile* open = FindOpenFile(handle);
     if (open == nullptr || open->View == nullptr)
     {
         m_LastError = UNSPECIFIED_FILE_ERROR;
@@ -583,7 +583,7 @@ void CFileSystemBase::CloseAllOpenFiles()
 {
     m_MapTokens.clear();
 
-    for (std::pair<const unsigned long, DosOpenFile*> const& entry : m_OpenFiles)
+    for (const std::pair<const unsigned long, DosOpenFile*>& entry : m_OpenFiles)
         ReleaseOpenFile(entry.second);
     m_OpenFiles.clear();
 }

@@ -33,6 +33,6 @@ struct OwnedEffectCompanion : EffectCompanion
 {
     OwnedEffectCompanion() = default;
     ~OwnedEffectCompanion() { Clear(); }
-    OwnedEffectCompanion(OwnedEffectCompanion const&) = delete;
-    OwnedEffectCompanion& operator=(OwnedEffectCompanion const&) = delete;
+    OwnedEffectCompanion(const OwnedEffectCompanion&) = delete;
+    OwnedEffectCompanion& operator=(const OwnedEffectCompanion&) = delete;
 };

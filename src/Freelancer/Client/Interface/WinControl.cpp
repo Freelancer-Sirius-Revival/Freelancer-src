@@ -79,7 +79,7 @@ CWinControl* CWinControl::AsWinControl()
 }
 
 // Retail: 0x005a0340
-bool CWinControl::HitTest(Vector const* ray)
+bool CWinControl::HitTest(const Vector* ray)
 {
     Transform xform;
     MatrixSetIdentity(xform.rotation);
@@ -95,7 +95,7 @@ bool CWinControl::HitTest(Vector const* ray)
     if (m_IdentityHitOrientation)
         MatrixSetIdentity(xform.rotation);
 
-    bool const hit = Win3DRayHitsAABBHalfExtents(&HalfExtents, &xform, ray);
+    const bool hit = Win3DRayHitsAABBHalfExtents(&HalfExtents, &xform, ray);
     if (!hit)
         return hit;
 
@@ -116,7 +116,7 @@ Vector CWinControl::MeshPosition() const
 
 // The children get the position without the offset.
 // Retail: 0x005a0880
-void CWinControl::SetPosition(Vector const* newPosition)
+void CWinControl::SetPosition(const Vector* newPosition)
 {
     Placement.translation = *newPosition;
     m_MeshHolder.PlaceAt(OffsetPosition());
@@ -126,7 +126,7 @@ void CWinControl::SetPosition(Vector const* newPosition)
 }
 
 // Retail: 0x005a0950
-void CWinControl::SetOrientation(Matrix const* newOrientation)
+void CWinControl::SetOrientation(const Matrix* newOrientation)
 {
     Placement.rotation = *newOrientation;
     m_MeshHolder.TurnTo(*newOrientation);
@@ -155,7 +155,7 @@ void CWinControl::Draw()
 {
     // Decomp-only: some owners draw their children without the loop of Win3D, so the shift is set
     // here.
-    WidescreenHUDShiftScope const widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
+    const WidescreenHUDShiftScope widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
     DrawStaticMesh();
     DrawChildren();
     PostDraw();
@@ -191,7 +191,7 @@ void CWinControl::SetHiddenWithChildren(bool hide)
 }
 
 // Retail: 0x005a0650
-bool CWinControl::MouseEvent(Win3DMouseEvent const* event)
+bool CWinControl::MouseEvent(const Win3DMouseEvent* event)
 {
     if (m_Captured && event->Button == WIN3D_MOUSE_LEFT)
         return true;
@@ -218,7 +218,7 @@ bool CWinControl::ProcessMessage(unsigned msg, unsigned /*value*/, unsigned /*ex
 }
 
 // Retail: 0x0059fd10
-void CWinControl::LoadINI(char const* path)
+void CWinControl::LoadINI(const char* path)
 {
     INIReader ini;
     if (!ini.Open(path, false) || !ini.FindHeader("BaseFrame") || !ini.IsHeader("BaseFrame"))
@@ -353,7 +353,7 @@ void CWinControl::RefreshAttachment()
     }
 }
 
-bool CWinControl::AttachToHardpoint(char const* name)
+bool CWinControl::AttachToHardpoint(const char* name)
 {
     TransformSetIdentity(m_AttachXform);
     CWinControl* const parentControl = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;
@@ -364,13 +364,13 @@ bool CWinControl::AttachToHardpoint(char const* name)
 
 // On failure outXform is the offset of the control without a rotation.
 // Retail: 0x005a0a70
-bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
+bool CWinControl::GetHardpointTransform(const char* name, Transform* outXform)
 {
     if (m_MeshHolder.HasInstance())
     {
         const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.EngineInstance);
         DALib::g_Engine->ReleaseHandle(archetype);
-        NameKey const key = MakeNameKey(name);
+        const NameKey key = MakeNameKey(name);
         HardpointInfo hardpoint;
         if (DALib::g_Hardpoint->GetHardpoint(archetype, &key, &hardpoint))
         {
@@ -385,7 +385,7 @@ bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
 }
 
 // Retail: 0x005a0bc0
-CWinControl* CWinControl::FindChild(char const* childName)
+CWinControl* CWinControl::FindChild(const char* childName)
 {
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
@@ -398,7 +398,7 @@ CWinControl* CWinControl::FindChild(char const* childName)
 // Does nothing when the control already shows path, also for another materialPath. An empty path, or
 // one that is too long, removes the mesh.
 // Retail: 0x0059fbd0
-void CWinControl::SetMesh(char const* path, char const* materialPath)
+void CWinControl::SetMesh(const char* path, const char* materialPath)
 {
     if (m_MeshHolder.EngineInstance != INVALID_INSTANCE_INDEX && _stricmp(m_MeshPath, path) == 0)
         return;
@@ -467,13 +467,13 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t value, uintptr_t /*extra*/)
         m_ToolTipIDs = (int)value;
         return 1;
     case WIN_PROP_OFFSET:
-        Offset = *reinterpret_cast<Vector const*>(value);
+        Offset = *reinterpret_cast<const Vector*>(value);
         m_MeshHolder.PlaceAt(OffsetPosition());
         return 0;
     case WIN_PROP_ORIENTATION:
     {
         Transform xform;
-        xform.rotation = *reinterpret_cast<Matrix const*>(value);
+        xform.rotation = *reinterpret_cast<const Matrix*>(value);
         xform.translation = OffsetPosition();
         m_MeshHolder.PlaceAt(xform);
         return 1;
@@ -507,18 +507,18 @@ bool CWinControl::IsMouseHeldElsewhere() const
 {
     if (m_Parent == nullptr || !Win3DAnyCaptured())
         return false;
-    CWinControl const* const parentControl = m_Parent->AsWinControl();
+    const CWinControl* const parentControl = m_Parent->AsWinControl();
     return parentControl != nullptr && !parentControl->IsCaptured();
 }
 
-void CWinControl::PlaceAtOffset(Vector const& offset)
+void CWinControl::PlaceAtOffset(const Vector& offset)
 {
     SetOffset(offset.x, offset.y, offset.z);
     SetPosition(&Placement.translation);
 }
 
 // Retail: 0x005a1380
-void CWinControl::AddAttachOffset(Vector const* delta)
+void CWinControl::AddAttachOffset(const Vector* delta)
 {
     m_AttachXform.translation.x = m_AttachXform.translation.x + delta->x;
     m_AttachXform.translation.y = delta->y + m_AttachXform.translation.y;
@@ -526,7 +526,7 @@ void CWinControl::AddAttachOffset(Vector const* delta)
 }
 
 // Retail: 0x00585090
-bool CWinControl::NameEquals(char const* otherName)
+bool CWinControl::NameEquals(const char* otherName)
 {
     return strcmp(GetName(), otherName) == 0;
 }

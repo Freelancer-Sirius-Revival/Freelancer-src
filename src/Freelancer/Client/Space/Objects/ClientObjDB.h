@@ -23,7 +23,7 @@ IObjDB* GetClientObjDB();
 
 // A solar with a radius above [ContactList] large_solar_radius that is no trade lane ring. It is
 // updated at any distance, and the contact list always shows it.
-bool ClientObjDB_CountsAsLargeSolar(IObjRW const* solar);
+bool ClientObjDB_CountsAsLargeSolar(const IObjRW* solar);
 
 // Adds go to the list of its kind. With remotePhysics the client sends the position of the ship
 // to the server.
@@ -38,19 +38,19 @@ void ClientObjDB_UpdateAll(float dt);
 // Deletes the objects that are dead.
 void ClientObjDB_Reap();
 
-CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj);
+CClientGameobj* ClientObjDB_FindByCObject(const CObject* obj);
 
 void ClientObjDB_FreeSpatial();
 // Called when the client leaves a system. Deletes all objects that are not in keep (null keeps
 // none).
-void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep);
+void ClientObjDB_ClearExcept(const std::list<CClientGameobj*>* keep);
 // Fills the partition after the load of a system.
 void ClientObjDB_RebuildSpatial();
 
 // The first object of the kind. GetListNext gives the others.
 CClientGameobj* ClientObjDB_GetKindHead(ClientGameobjKind kind);
-std::vector<CClientGameobj*> const& ClientObjDB_LargeSolars();
-bool ClientObjDB_IsLargeSolar(CClientGameobj const* go);
+const std::vector<CClientGameobj*>& ClientObjDB_LargeSolars();
+bool ClientObjDB_IsLargeSolar(const CClientGameobj* go);
 void ClientObjDB_MoveBeams(float dt);
 // Both objects of a collision hear of it.
 void ClientObjDB_ProcessCollisions();

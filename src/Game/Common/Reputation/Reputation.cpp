@@ -54,7 +54,7 @@ namespace
             return;
 
         char name[0x80];
-        char const* cursor = s_StoryFactionNames;
+        const char* cursor = s_StoryFactionNames;
         while ((cursor = DecompExtended::NextListItem(cursor, name, sizeof(name))) != nullptr)
         {
             ReputationGroupID id = (ReputationGroupID)MakeID(name);
@@ -65,7 +65,7 @@ namespace
 
 namespace CmnReputation
 {
-    Group const* FindGroupConst(ReputationGroupID groupID)
+    const Group* FindGroupConst(ReputationGroupID groupID)
     {
         std::map<ReputationGroupID, Group>::const_iterator it = s_Groups.find(groupID);
         if (it == s_Groups.end())
@@ -84,7 +84,7 @@ namespace
             dest.Data[index] = '\0';
     }
 
-    void CopyGroupNickname(FixedString<16>& dest, char const* src)
+    void CopyGroupNickname(FixedString<16>& dest, const char* src)
     {
         ClearGroupNickname(dest);
         if (src == nullptr)
@@ -115,7 +115,7 @@ namespace
         CopyGroupNickname(otherName, reader.GetValueString(1));
         ReputationGroupID otherID = (ReputationGroupID)MakeID(otherName.Data);
         float feeling = reader.GetValueFloat(0);
-        group.Feelings.insert(std::pair<ReputationGroupID const, float>(otherID, feeling));
+        group.Feelings.insert(std::pair<const ReputationGroupID, float>(otherID, feeling));
     }
 
     // The keys must be in the order nickname, ids_name, ids_info, ids_short_name. Without ids_info
@@ -157,7 +157,7 @@ namespace
 } // namespace
 
 // Retail: 0x0631e9a0
-bool __cdecl Reputation::Startup(char const* path)
+bool __cdecl Reputation::Startup(const char* path)
 {
     INIReader reader;
     if (!reader.Open(path, false))
@@ -181,16 +181,16 @@ void __cdecl Reputation::Shutdown()
 // Retail: 0x0631eef0
 void __cdecl Reputation::Save(ISave* writer)
 {
-    for (auto const& [id, group] : s_Groups)
+    for (const auto& [id, group] : s_Groups)
     {
         writer->WriteSection("Group");
         writer->WriteString("nickname", group.Nickname.Data);
 
-        for (auto const& [otherID, feeling] : group.Feelings)
+        for (const auto& [otherID, feeling] : group.Feelings)
         {
             // A relation with a faction that does not exist any more is written with an empty name.
-            Group const* other = FindGroupConst(otherID);
-            char const* otherNick = (other != nullptr) ? other->Nickname.Data : "";
+            const Group* other = FindGroupConst(otherID);
+            const char* otherNick = (other != nullptr) ? other->Nickname.Data : "";
             char buffer[260];
             _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "%g, %s",
                         (double)feeling, otherNick);
@@ -233,7 +233,7 @@ void __cdecl Reputation::LoadFeelings(INIReader& reader)
         if (repCount != 0)
             continue;
 
-        char const* groupNick = (group != nullptr) ? group->Nickname.Data : name.Data;
+        const char* groupNick = (group != nullptr) ? group->Nickname.Data : name.Data;
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: FACTION: save game has corrupted reputation data for group "
               "%s, please re-create the savegame",
@@ -249,7 +249,7 @@ void __cdecl Reputation::FreeFeelings()
 }
 
 // Retail: 0x0631f3f0
-ReputationGroupID __cdecl Reputation::GetID(FixedString<16> const& name)
+ReputationGroupID __cdecl Reputation::GetID(const FixedString<16>& name)
 {
     if (name.Length == 0)
         return NO_AFFILIATION;
@@ -262,7 +262,7 @@ ReputationGroupID __cdecl Reputation::GetID(FixedString<16> const& name)
 // Retail: 0x0631f460
 int __cdecl Reputation::GetNickname(FixedString<16>& out, ReputationGroupID groupID)
 {
-    Group const* group = FindGroupConst(groupID);
+    const Group* group = FindGroupConst(groupID);
     if (group == nullptr)
         return -1;
     out = group->Nickname.Data;
@@ -271,7 +271,7 @@ int __cdecl Reputation::GetNickname(FixedString<16>& out, ReputationGroupID grou
 
 unsigned __cdecl Reputation::GetName(ReputationGroupID groupID)
 {
-    Group const* group = FindGroupConst(groupID);
+    const Group* group = FindGroupConst(groupID);
     if (group == nullptr)
         return 0;
     return (unsigned)group->IDsName;
@@ -280,7 +280,7 @@ unsigned __cdecl Reputation::GetName(ReputationGroupID groupID)
 // Retail: 0x0631f550
 unsigned __cdecl Reputation::GetShortName(ReputationGroupID groupID)
 {
-    Group const* group = FindGroupConst(groupID);
+    const Group* group = FindGroupConst(groupID);
     if (group == nullptr)
         return 0;
     return (unsigned)group->IDsShortName;
@@ -289,7 +289,7 @@ unsigned __cdecl Reputation::GetShortName(ReputationGroupID groupID)
 // Retail: 0x0631f5a0
 unsigned __cdecl Reputation::GetInfoCard(ReputationGroupID groupID)
 {
-    Group const* group = FindGroupConst(groupID);
+    const Group* group = FindGroupConst(groupID);
     if (group == nullptr)
         return 0;
     return (unsigned)group->IDsInfo;
@@ -305,7 +305,7 @@ unsigned __cdecl Reputation::GroupCount()
 // Retail: 0x0631f600
 void __cdecl Reputation::Enumerate(CRepGroupCB* callback)
 {
-    for (auto const& [id, group] : s_Groups)
+    for (const auto& [id, group] : s_Groups)
     {
         if (callback->Execute(&id) == 0)
             return;
@@ -322,11 +322,11 @@ int __cdecl Reputation::GetFeelingsTowards(ReputationGroupID fromID, ReputationG
         return 0;
     }
 
-    Group const* from = FindGroupConst(fromID);
+    const Group* from = FindGroupConst(fromID);
     if (from == nullptr)
         return -1;
 
-    Group const* to = FindGroupConst(toID);
+    const Group* to = FindGroupConst(toID);
     if (to == nullptr)
         return -2;
 
@@ -355,7 +355,7 @@ int __cdecl Reputation::AffectRelation(ReputationGroupID fromID, ReputationGroup
     if (it != from->Feelings.end())
     {
         // The sum is rounded to float after the limits. The save game stores the result.
-        double const sum = (double)delta + (double)it->second;
+        const double sum = (double)delta + (double)it->second;
         it->second = (float)std::clamp(sum, (double)MIN_FEELING, (double)MAX_FEELING);
         return 0;
     }
@@ -363,7 +363,7 @@ int __cdecl Reputation::AffectRelation(ReputationGroupID fromID, ReputationGroup
     if (FindGroupConst(toID) == nullptr)
         return -2;
 
-    from->Feelings.insert(std::pair<ReputationGroupID const, float>(toID, std::clamp(delta, MIN_FEELING, MAX_FEELING)));
+    from->Feelings.insert(std::pair<const ReputationGroupID, float>(toID, std::clamp(delta, MIN_FEELING, MAX_FEELING)));
     return 0;
 }
 
@@ -375,9 +375,9 @@ bool __cdecl Reputation::IsStoryFaction(ReputationGroupID groupID)
 }
 
 // Retail: 0x0631f260
-void __cdecl Reputation::Set(FixedString<16> const& name, Relation const* const rels, unsigned count)
+void __cdecl Reputation::Set(const FixedString<16>& name, const Relation* const rels, unsigned count)
 {
-    ReputationGroupID const id = (ReputationGroupID)MakeID(name.Data);
+    const ReputationGroupID id = (ReputationGroupID)MakeID(name.Data);
     std::map<ReputationGroupID, Group>::iterator it = s_Groups.find(id);
     if (it != s_Groups.end())
     {
@@ -388,11 +388,11 @@ void __cdecl Reputation::Set(FixedString<16> const& name, Relation const* const 
         // The new faction has no nickname.
         Group record = Group();
         record.Nickname.Clear();
-        it = s_Groups.insert(std::pair<ReputationGroupID const, Group>(id, record)).first;
+        it = s_Groups.insert(std::pair<const ReputationGroupID, Group>(id, record)).first;
     }
 
     // The first value of a faction in rels wins.
     std::map<ReputationGroupID, float>& feelings = it->second.Feelings;
     for (unsigned index = 0; index < count; ++index)
-        feelings.insert(std::pair<ReputationGroupID const, float>(rels[index].GroupID, rels[index].Feeling));
+        feelings.insert(std::pair<const ReputationGroupID, float>(rels[index].GroupID, rels[index].Feeling));
 }

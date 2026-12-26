@@ -19,15 +19,15 @@
 
 namespace WreckPartsWatch
 {
-    char const* const PLANET = "Li01_01";
+    const char* const PLANET = "Li01_01";
 
     constexpr int COUNT_NOT_LOADED = -1;
     constexpr int COUNT_GONE = -2;
 
     struct Wreck
     {
-        char const* Nickname;
-        char const* Label;
+        const char* Nickname;
+        const char* Label;
         int LivingCount;
     };
 
@@ -36,7 +36,7 @@ namespace WreckPartsWatch
     inline Wreck s_DestroyedWreck = {"Li01_suprise_li_elite_badlands_02", "destroyed wreck", COUNT_NOT_LOADED};
 
     // null while the system is not loaded.
-    inline CObject* FindSolar(char const* nickname)
+    inline CObject* FindSolar(const char* nickname)
     {
         CObject* const object = CObject::Find((WorldObjectID)CreateID(nickname), CObject::CLASS_SOLAR);
         if (object != nullptr)
@@ -45,14 +45,14 @@ namespace WreckPartsWatch
     }
 
     // Logs each change. Returns the number of parts or one of the COUNT_ values.
-    inline int Update(DecompPluginHost const* host, Wreck* wreck)
+    inline int Update(const DecompPluginHost* host, Wreck* wreck)
     {
         int livingCount = COUNT_NOT_LOADED;
         char text[0x40] = "";
-        CObject const* const object = FindSolar(wreck->Nickname);
+        const CObject* const object = FindSolar(wreck->Nickname);
         if (object != nullptr)
         {
-            ArchGroupManager const& groups = static_cast<CEqObj const*>(object)->GetArchGroups();
+            const ArchGroupManager& groups = static_cast<const CEqObj*>(object)->GetArchGroups();
             livingCount = groups.NumLiving();
             sprintf_s(text, "%s: %d of %d parts", wreck->Label, livingCount, groups.Size());
         }

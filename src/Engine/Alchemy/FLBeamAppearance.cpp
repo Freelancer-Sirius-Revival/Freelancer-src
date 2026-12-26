@@ -163,7 +163,7 @@ namespace AlchemyImpl
         }
 
         const Transform cameraXform = g_DrawState.Camera->GetTransform();
-        Transform const basis = MultiplyTransforms(cameraXform, m_NodeWorldXform);
+        const Transform basis = MultiplyTransforms(cameraXform, m_NodeWorldXform);
         BeamRingState state;
         state.Axes = basis.rotation;
 

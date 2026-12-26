@@ -176,7 +176,7 @@ namespace pub
 {
 struct CCargoEnumerator // retail: CargoEnumerator
 {
-    virtual void NotifyCargo(TradeGoodID const& goodID, int count, unsigned short id) = 0;
+    virtual void NotifyCargo(const TradeGoodID& goodID, int count, unsigned short id) = 0;
 };
 } // namespace pub
 
@@ -195,52 +195,52 @@ struct CEnumerator // retail: Enumerator
 
 SERVER_API int __cdecl EnumerateGroups(CEnumerator& groupEnumerator);
 
-SERVER_API int __cdecl SetRank(int const& vibeHandle, float rank);
+SERVER_API int __cdecl SetRank(const int& vibeHandle, float rank);
 
-SERVER_API int __cdecl Alloc(int& vibeHandle, FmtStr const& name, FmtStr const& nickname);
+SERVER_API int __cdecl Alloc(int& vibeHandle, const FmtStr& name, const FmtStr& nickname);
 
-SERVER_API int __cdecl GetName(int const& vibeHandle, FmtStr& outName, FmtStr& outNickname);
+SERVER_API int __cdecl GetName(const int& vibeHandle, FmtStr& outName, FmtStr& outNickname);
 
-SERVER_API int __cdecl GetAffiliation(int const& vibeHandle, ReputationGroupID& outAffiliation);
+SERVER_API int __cdecl GetAffiliation(const int& vibeHandle, ReputationGroupID& outAffiliation);
 
-SERVER_API int __cdecl SetAffiliation(int const& vibeHandle, ReputationGroupID const& affiliation);
+SERVER_API int __cdecl SetAffiliation(const int& vibeHandle, const ReputationGroupID& affiliation);
 
-SERVER_API int __cdecl SetAttitude(int const& vibeA, int const& vibeB, float attitude);
+SERVER_API int __cdecl SetAttitude(const int& vibeA, const int& vibeB, float attitude);
 
-SERVER_API int __cdecl GetReputationGroup(ReputationGroupID& outID, char const* name);
+SERVER_API int __cdecl GetReputationGroup(ReputationGroupID& outID, const char* name);
 
-SERVER_API int __cdecl GetGroupName(ReputationGroupID const& groupID, unsigned int& outNameID);
+SERVER_API int __cdecl GetGroupName(const ReputationGroupID& groupID, unsigned int& outNameID);
 
-SERVER_API int __cdecl GetShortGroupName(ReputationGroupID const& groupID, unsigned int& outNameID);
+SERVER_API int __cdecl GetShortGroupName(const ReputationGroupID& groupID, unsigned int& outNameID);
 
-SERVER_API int __cdecl GetReputation(int& outRep, char const* name);
+SERVER_API int __cdecl GetReputation(int& outRep, const char* name);
 
 // Sets what the group thinks of the vibe.
-SERVER_API int __cdecl SetReputation(int const& vibeHandle, ReputationGroupID const& groupID,
+SERVER_API int __cdecl SetReputation(const int& vibeHandle, const ReputationGroupID& groupID,
                                      float value);
 
-SERVER_API int __cdecl GetRank(int const& vibeHandle, float& outRank);
+SERVER_API int __cdecl GetRank(const int& vibeHandle, float& outRank);
 
-SERVER_API int __cdecl GetGroupFeelingsTowards(int const& vibeHandle, ReputationGroupID const& groupID,
+SERVER_API int __cdecl GetGroupFeelingsTowards(const int& vibeHandle, const ReputationGroupID& groupID,
                                                float& outFeeling);
 
 // What the group thinks of the vibe.
-SERVER_API int __cdecl GetReputation(int const& vibeHandle, ReputationGroupID const& groupID,
+SERVER_API int __cdecl GetReputation(const int& vibeHandle, const ReputationGroupID& groupID,
                                      float& outValue);
 
-SERVER_API int __cdecl Free(int const& vibeHandle);
+SERVER_API int __cdecl Free(const int& vibeHandle);
 
 // What group A thinks of group B. PUB_RESULT_INVALID_ARGUMENT leaves outValue unchanged.
-SERVER_API int __cdecl GetReputation(ReputationGroupID const& groupA, ReputationGroupID const& groupB,
+SERVER_API int __cdecl GetReputation(const ReputationGroupID& groupA, const ReputationGroupID& groupB,
                                      float& outValue);
 
-SERVER_API int __cdecl GetAttitude(int const& vibeA, int const& vibeB, float& outAttitude);
+SERVER_API int __cdecl GetAttitude(const int& vibeA, const int& vibeB, float& outAttitude);
 } // namespace Reputation
 
 namespace GF
 {
 // The id of the room name on the base.
-SERVER_API BaseRoomID __cdecl FindLocation(UniverseBaseID baseID, char const* name);
+SERVER_API BaseRoomID __cdecl FindLocation(UniverseBaseID baseID, const char* name);
 
 SERVER_API BaseRoomID __cdecl GetSpaceflightLocation();
 
@@ -251,26 +251,26 @@ SERVER_API UniverseBaseID __cdecl FindBase(const char* name);
 SERVER_API int __cdecl GetBasePosition(const StarSystemID& systemID, const UniverseBaseID& baseID,
                                        Vector& outPos);
 
-SERVER_API int __cdecl GetCharacterPlacementByName(BaseRoomID locationID, char const* name,
+SERVER_API int __cdecl GetCharacterPlacementByName(BaseRoomID locationID, const char* name,
                                                    int& outIndex);
 
-SERVER_API int __cdecl GetBodyPart(char const* name, BodypartType typeID);
-SERVER_API int __cdecl GetAccessory(char const* name);
+SERVER_API int __cdecl GetBodyPart(const char* name, BodypartType typeID);
+SERVER_API int __cdecl GetAccessory(const char* name);
 
 SERVER_API void __cdecl GetCostumeByID(int id, Costume& outCostume);
 
 SERVER_API void __cdecl AmbientScriptDestroy(unsigned long* handle);
 
-SERVER_API unsigned long __cdecl AmbientScriptCreate(AmbientScriptDescription const& description);
+SERVER_API unsigned long __cdecl AmbientScriptCreate(const AmbientScriptDescription& description);
 
-SERVER_API int __cdecl GetCostumeSkeletonGender(Costume const& desc, CostumeGender& outGender);
-SERVER_API unsigned int __cdecl CharacterCreate(CharacterDescription const& description);
+SERVER_API int __cdecl GetCostumeSkeletonGender(const Costume& desc, CostumeGender& outGender);
+SERVER_API unsigned int __cdecl CharacterCreate(const CharacterDescription& description);
 SERVER_API void __cdecl CharacterDestroy(unsigned int* handle);
 SERVER_API void __cdecl CharacterSetBehavior(unsigned int characterID, unsigned long behaviorHandle);
-SERVER_API unsigned long __cdecl CharacterBehaviorCreate(CharacterBehaviorDescription const& description);
+SERVER_API unsigned long __cdecl CharacterBehaviorCreate(const CharacterBehaviorDescription& description);
 SERVER_API void __cdecl CharacterBehaviorDestroy(unsigned long* handle);
 SERVER_API int __cdecl GetNumCharacterPlacements(BaseRoomID locationID);
-SERVER_API char const* __cdecl GetCharacterPlacementName(BaseRoomID locationID, int index);
+SERVER_API const char* __cdecl GetCharacterPlacementName(BaseRoomID locationID, int index);
 SERVER_API int __cdecl GetCharacterPlacementPosture(BaseRoomID locationID, int index,
                                                     SetpointPosture& outPosture);
 // SETPOINT_CHAR_NPC for an unknown room.
@@ -287,17 +287,17 @@ SERVER_API unsigned int __cdecl GetCharacterOnPlacement(BaseRoomID locationID, G
 // false for a placement without a name.
 SERVER_API bool __cdecl GetCharacterPlacementProperties(BaseRoomID locationID, int index,
                                                         SetpointProperties* outProps);
-SERVER_API const char* __cdecl FormCharacterPlacementName(SetpointProperties const* props);
-SERVER_API unsigned long __cdecl NewsBroadcastCreate(NewsBroadcastDescription const& description);
+SERVER_API const char* __cdecl FormCharacterPlacementName(const SetpointProperties* props);
+SERVER_API unsigned long __cdecl NewsBroadcastCreate(const NewsBroadcastDescription& description);
 SERVER_API void __cdecl NewsBroadcastDestroy(unsigned long* handle);
-SERVER_API unsigned long __cdecl MissionVendorOfferCreate(MissionVendorOfferDescription const& description);
+SERVER_API unsigned long __cdecl MissionVendorOfferCreate(const MissionVendorOfferDescription& description);
 SERVER_API void __cdecl MissionVendorOfferDestroy(unsigned long* handle);
 // The offers that the session can see; 0 counts all.
 SERVER_API int __cdecl GetMissionVendorOfferCount(UniverseBaseID baseID, GameClientID sessionFilter);
 // Tells the client why its mission vendor is empty.
 SERVER_API int __cdecl ReportWhyMissionVendorEmpty(GameClientID clientID, MVEmptyReason reason);
 SERVER_API void __cdecl MissionVendorAcceptance(unsigned long handle, bool accepted,
-                                                FmtStr const& reason, GameClientID playerID);
+                                                const FmtStr& reason, GameClientID playerID);
 // 1.0 on a multiplayer server.
 SERVER_API float __cdecl GetRTCPerformanceSlider();
 } // namespace GF
@@ -318,7 +318,7 @@ namespace System
 // The connections of a system. Each array holds one field.
 struct ConnectionEnumerator
 {
-    static unsigned int const CAPACITY = 10;
+    static const unsigned int CAPACITY = 10;
     StarSystemID GotoSystemID[CAPACITY];
     IDString Object[CAPACITY];
     WorldObjectID ObjectID[CAPACITY];
@@ -349,20 +349,20 @@ struct SysObj
 // false ends the enumeration.
 struct CSysObjEnumerator // retail: SysObjEnumerator
 {
-    virtual bool OnObject(SysObj const* object) = 0;
+    virtual bool OnObject(const SysObj* object) = 0;
 };
 
 // reader stands at the start of the [Zone] section.
 struct CZoneEnumerator // retail: ZoneEnumerator
 {
-    virtual void OnZone(SpaceZoneID const* zoneID, INIReader* reader) = 0;
+    virtual void OnZone(const SpaceZoneID* zoneID, INIReader* reader) = 0;
 };
 
 SERVER_API int __cdecl EnumerateObjects(const StarSystemID& systemID, CSysObjEnumerator& enumerator);
 
-SERVER_API int __cdecl EnumerateZones(StarSystemID const& systemID, CZoneEnumerator& enumerator);
+SERVER_API int __cdecl EnumerateZones(const StarSystemID& systemID, CZoneEnumerator& enumerator);
 
-SERVER_API int __cdecl GetNestedProperties(StarSystemID const& systemID, Vector const& position,
+SERVER_API int __cdecl GetNestedProperties(const StarSystemID& systemID, const Vector& position,
                                            unsigned long& outProps);
 
 SERVER_API int __cdecl GetName(StarSystemID systemID, unsigned int& outNameID);
@@ -400,7 +400,7 @@ SERVER_API int __cdecl GetProperties(SpaceZoneID zoneID, unsigned long& outProps
 SERVER_API StarSystemID __cdecl GetSystem(SpaceZoneID zoneID);
 // The factions of the zone. null for an unknown zone.
 SERVER_API int __cdecl GetPopulation(SpaceZoneID zoneID,
-                                     WeightedVector<ReputationGroupID> const*& outPopulation);
+                                     const WeightedVector<ReputationGroupID>*& outPopulation);
 // Below 1.0 inside the zone; 1.0 for an unknown zone.
 SERVER_API float __cdecl ClassifyPoint(SpaceZoneID zoneID, const Vector& point);
 SERVER_API int __cdecl GetName(SpaceZoneID zoneID, unsigned int& outNameID);
@@ -459,7 +459,7 @@ namespace SrvAsteroid
 
         friend void LoadSystem(StarSystemID systemID, const char* path);
         friend void UnloadSystem(StarSystemID systemID);
-        friend void UpdateSystem(IObjDB const* db);
+        friend void UpdateSystem(const IObjDB* db);
         friend void MapSystem(StarSystemID systemID);
     };
 
@@ -471,7 +471,7 @@ namespace SrvAsteroid
     // Releases a reference; the last one removes the system.
     void UnloadSystem(StarSystemID systemID);
 
-    void UpdateSystem(IObjDB const* db);
+    void UpdateSystem(const IObjDB* db);
 
     // Single player: uses the fields that the client has loaded.
     void MapSystem(StarSystemID systemID);
@@ -517,8 +517,8 @@ public:
     void SendGroup(BaseGroupMessage::Type msgType, unsigned int param);
     void SendChat(int style, const wchar_t* msg, ...);
     void DeliverChat(unsigned long size, const void* data);
-    void SetMissionObjectives(MissionObjectives const& objs);
-    void SetMissionMessage(SetMissionMessageInfo const& msg);
+    void SetMissionObjectives(const MissionObjectives& objs);
+    void SetMissionMessage(const SetMissionMessageInfo& msg);
     // Adds the ids to outMembers.
     void StoreMemberList(std::vector<GameClientID>& outMembers);
     // Each member gets the full amount.
@@ -589,7 +589,7 @@ SERVER_API int __cdecl GetType(const GameArchetypeID& shipArchID, unsigned int& 
 SERVER_API int __cdecl GetShipArchSTRID(const GameArchetypeID& shipArchID, unsigned int& outStrid);
 SERVER_API int __cdecl GetFullHealth(const GameArchetypeID& shipArchID, unsigned int& outHealth);
 SERVER_API int __cdecl GetSolarType(const GameArchetypeID& solarArchID, unsigned int& outType);
-SERVER_API int __cdecl GetMaxHitPoints(GameArchetypeID const& solarArchID, int& outHP);
+SERVER_API int __cdecl GetMaxHitPoints(const GameArchetypeID& solarArchID, int& outHP);
 SERVER_API unsigned short __cdecl MakeID(const char* nickname);  // retail: MakeId
 SERVER_API void __cdecl DebugPrint(const char* msg, PubDebugLevel level);
 SERVER_API int __cdecl GetNavMapScale(StarSystemID systemID, float& outScale);
@@ -726,16 +726,16 @@ namespace Player
     // Stores both ids and tells the client. notify sends MissionSaveA first.
     SERVER_API int __cdecl SetMsnID(GameClientID playerID, ContentControllerID missionID,
                                    GameClientID subID, bool notify, unsigned int notifyArg);
-    SERVER_API int __cdecl DisplayMissionMessage(GameClientID const& playerID, FmtStr const& text,
+    SERVER_API int __cdecl DisplayMissionMessage(const GameClientID& playerID, const FmtStr& text,
                                                 MissionMessageType msgType, bool broadcast);
-    SERVER_API int __cdecl PopUpDialog(GameClientID playerID, FmtStr const& title,
-                                      FmtStr const& text, unsigned int buttons);
+    SERVER_API int __cdecl PopUpDialog(GameClientID playerID, const FmtStr& title,
+                                      const FmtStr& text, unsigned int buttons);
     SERVER_API int __cdecl LoadHint(GameClientID playerID, CBaseHint* hint);
     SERVER_API int __cdecl MarkObj(GameClientID playerID, WorldObjectID objectID, MarkObjMode markType);
     SERVER_API int __cdecl SetMoneyNeededToNextRank(GameClientID playerID, int money);
     SERVER_API int __cdecl GetMoneyNeededToNextRank(const GameClientID& playerID, int& outMoney);
-    SERVER_API int __cdecl ReturnPlayerStats(GameClientID playerID, unsigned char const* data, int dataLen);
-    SERVER_API int __cdecl ReturnBestPath(GameClientID playerID, unsigned char const* data, int dataLen);
+    SERVER_API int __cdecl ReturnPlayerStats(GameClientID playerID, const unsigned char* data, int dataLen);
+    SERVER_API int __cdecl ReturnBestPath(GameClientID playerID, const unsigned char* data, int dataLen);
     // Replaces the list. A player without a group is the only member.
     SERVER_API int __cdecl GetGroupMembers(GameClientID playerID, std::vector<GameClientID>& outMembers);
     // 1 without a group.
@@ -786,7 +786,7 @@ namespace SpaceObj
 
     SERVER_API int __cdecl GetRep(WorldObjectID objID, int& outRep);
 
-    SERVER_API int __cdecl GetRelativeHealth(WorldObjectID const& objID, float& outRatio);
+    SERVER_API int __cdecl GetRelativeHealth(const WorldObjectID& objID, float& outRatio);
 
     SERVER_API int __cdecl SetRelativeHealth(const WorldObjectID& objID, float ratio);
 
@@ -815,7 +815,7 @@ namespace SpaceObj
 
     SERVER_API int __cdecl GetSystem(WorldObjectID objID, StarSystemID& outSystemID);
 
-    SERVER_API int __cdecl GetRadius(WorldObjectID const& objID, float& outRadius,
+    SERVER_API int __cdecl GetRadius(const WorldObjectID& objID, float& outRadius,
                                      Vector& outCenter);
 
     // The range of the atmosphere around the object.
@@ -825,11 +825,11 @@ namespace SpaceObj
     // Of a ship or solar.
     SERVER_API int __cdecl GetSolarArchetypeID(WorldObjectID objID, GameArchetypeID& outArchID);
 
-    SERVER_API int __cdecl GetTarget(WorldObjectID const& objID, WorldObjectID& outTargetID);
+    SERVER_API int __cdecl GetTarget(const WorldObjectID& objID, WorldObjectID& outTargetID);
 
     SERVER_API int __cdecl GetSolarRep(WorldObjectID solarID, int& outRep);
 
-    SERVER_API int __cdecl GetSolarParent(WorldObjectID const& objID, WorldObjectID& outParentID);
+    SERVER_API int __cdecl GetSolarParent(const WorldObjectID& objID, WorldObjectID& outParentID);
 
     SERVER_API int __cdecl GetTradelaneNextAndPrev(const WorldObjectID& objIDRef,
                                                    WorldObjectID& outNext, WorldObjectID& outPrev);
@@ -837,13 +837,13 @@ namespace SpaceObj
     SERVER_API int __cdecl GetMotion(WorldObjectID objID, Vector& outLinear, Vector& outAngular);
 
     // goodID is a good, not an object.
-    SERVER_API int __cdecl GetArchetypeID(TradeGoodID const& goodID, GameArchetypeID& outArchID);
+    SERVER_API int __cdecl GetArchetypeID(const TradeGoodID& goodID, GameArchetypeID& outArchID);
 
-    SERVER_API int __cdecl GetCargoSpaceOccupied(WorldObjectID const& objID, unsigned int& outOccupied);
+    SERVER_API int __cdecl GetCargoSpaceOccupied(const WorldObjectID& objID, unsigned int& outOccupied);
 
     SERVER_API int __cdecl SendComm(WorldObjectID senderID, WorldObjectID targetID,
                                      VoiceProfileID voiceID, const Costume* commCostume,
-                                     unsigned int captionIDs, VoiceLineID const* textIDs,
+                                     unsigned int captionIDs, const VoiceLineID* textIDs,
                                      int textCount, unsigned int permutationIDs, float duration,
                                      bool interrupt);
 
@@ -852,7 +852,7 @@ namespace SpaceObj
     // 0 when the object exists and is not destroyed.
     SERVER_API int __cdecl ExistsAndAlive(WorldObjectID objID);
 
-    SERVER_API int __cdecl GetVoiceID(WorldObjectID const& objID, VoiceProfileID& outVoiceID);
+    SERVER_API int __cdecl GetVoiceID(const WorldObjectID& objID, VoiceProfileID& outVoiceID);
 
     SERVER_API int __cdecl DockRequest(const WorldObjectID& objID, const WorldObjectID& targetID);
 
@@ -890,7 +890,7 @@ namespace SpaceObj
 } // namespace SpaceObj
 
 // -3 when the archetype has no such hardpoint, PUB_RESULT_NOT_FOUND without the archetype.
-SERVER_API int __cdecl FindHardpoint(char const* name, GameArchetypeID shipArchID, Vector& outPos,
+SERVER_API int __cdecl FindHardpoint(const char* name, GameArchetypeID shipArchID, Vector& outPos,
                                      Matrix& outRot);
 } // namespace pub
 
@@ -898,8 +898,8 @@ SERVER_API int __cdecl FindHardpoint(char const* name, GameArchetypeID shipArchI
 #define OWNERLIST_CARGODESC_EXPORTS                                                               \
     template SHARED_INLINE_API COwnerList<pub::SpaceObj::CargoDesc>::COwnerList();                  \
     template SHARED_INLINE_API COwnerList<pub::SpaceObj::CargoDesc>::COwnerList(                    \
-        COwnerList<pub::SpaceObj::CargoDesc> const&);                                              \
+        const COwnerList<pub::SpaceObj::CargoDesc>&);                                              \
     template SHARED_INLINE_API COwnerList<pub::SpaceObj::CargoDesc>::~COwnerList();                 \
     template SHARED_INLINE_API COwnerList<pub::SpaceObj::CargoDesc>&                               \
-        COwnerList<pub::SpaceObj::CargoDesc>::operator=(COwnerList<pub::SpaceObj::CargoDesc> const&); \
+        COwnerList<pub::SpaceObj::CargoDesc>::operator=(const COwnerList<pub::SpaceObj::CargoDesc>&); \
     template SHARED_INLINE_API void COwnerList<pub::SpaceObj::CargoDesc>::Free();

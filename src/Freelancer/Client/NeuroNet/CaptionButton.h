@@ -7,8 +7,8 @@
 
 struct CaptionButtonLook
 {
-    char const* Name;
-    char const* CaptionName;
+    const char* Name;
+    const char* CaptionName;
     Vector Position;            // the middle of the button
     float HalfWidth;
     Vector CaptionPosition;     // the upper left corner of the caption
@@ -23,4 +23,4 @@ struct CaptionButton
     CWinControl* Caption;
 };
 
-CaptionButton CreateCaptionButton(CWinControl* parent, CaptionButtonLook const& look);
+CaptionButton CreateCaptionButton(CWinControl* parent, const CaptionButtonLook& look);

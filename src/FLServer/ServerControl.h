@@ -48,7 +48,7 @@ class ServerControl
 public:
     ServerControl();
 
-    void SetAppGUID(GUID const& guid);
+    void SetAppGUID(const GUID& guid);
     void SetINIPath(const char* path);
     bool SetClientModulePath(const char* modulePath);
     bool SetMaxPlayers(unsigned int maxPlayers);
@@ -74,7 +74,7 @@ public:
     bool GetAllowPvp() const;
     void SetAutoAcceptConfig(bool value);
 
-    StartupInfo const& GetStartupInfo() const { return StartupParams; }
+    const StartupInfo& GetStartupInfo() const { return StartupParams; }
 
     // "FLServerBWLog-%u.txt", from the command line. Empty without a log.
     std::string BandwidthLogPath;

@@ -82,7 +82,7 @@ void Server_CleanupPhysics()
 // Retail: 0x06d00010
 void PlayerDB_LeaveSystem(PlayerData& slot, GameClientID sessionID)
 {
-    StarSystemID const systemID = slot.SystemID;
+    const StarSystemID systemID = slot.SystemID;
     if (!IsSetID(systemID))
     {
         return;
@@ -128,9 +128,9 @@ void ShipQueueDockExited(CSrvShip* exitedShip)
 
 // Removes all entries of the ship.
 // Retail: 0x06d00180
-void ShipForgetDockExited(CSrvShip const* exitedShip)
+void ShipForgetDockExited(const CSrvShip* exitedShip)
 {
-    s_DockExitedShips.remove_if([exitedShip](CSrvShip const* ship) { return ship == exitedShip; });
+    s_DockExitedShips.remove_if([exitedShip](const CSrvShip* ship) { return ship == exitedShip; });
 }
 
 // Sends the events of the phantoms and the undocked ships after all systems were updated.
@@ -144,7 +144,7 @@ void Server_UpdateSpace(float dt)
     // A receiver can delete the ship, which takes it off the list.
     while (!s_DockExitedShips.empty())
     {
-        CSrvShip const* const exited = s_DockExitedShips.front();
+        const CSrvShip* const exited = s_DockExitedShips.front();
         s_DockExitedShips.pop_front();
         pub::Controller::ShipLeftSystemMessage event;
         event.SystemID = exited->GetOwnerSystem()->GetSystemInfo()->NicknameID;
@@ -166,22 +166,22 @@ CStarSystem* SysDB_LookupSystem(StarSystemID systemID)
 
 namespace
 {
-    std::list<InTransitObject>::iterator FindInTransit(CSrvGameObject const* obj)
+    std::list<InTransitObject>::iterator FindInTransit(const CSrvGameObject* obj)
     {
         return std::find_if(s_InTransitObjects.begin(), s_InTransitObjects.end(),
-                            [obj](InTransitObject const& transit) { return transit.Obj == obj; });
+                            [obj](const InTransitObject& transit) { return transit.Obj == obj; });
     }
 
     // The object of the last search, null when it no longer exists.
     CSrvGameObject* GetCachedObject()
     {
-        CWatchable const* const watched = s_LookupCacheObject.Target();
+        const CWatchable* const watched = s_LookupCacheObject.Target();
         if (watched == nullptr)
             return nullptr;
         return static_cast<CSrvGameObject*>(static_cast<IObjRW*>(const_cast<CWatchable*>(watched)));
     }
 
-    void ForgetCachedObject(CSrvGameObject const* obj)
+    void ForgetCachedObject(const CSrvGameObject* obj)
     {
         if (GetCachedObject() == obj)
             s_LookupCacheObject.Set(nullptr);
@@ -190,9 +190,9 @@ namespace
 
 // Ends the transit. false when the object is not in transit.
 // Retail: 0x06d00380
-bool Server_TakeInTransit(CSrvGameObject const* obj, PhySys::CreateParms& outParms)
+bool Server_TakeInTransit(const CSrvGameObject* obj, PhySys::CreateParms& outParms)
 {
-    std::list<InTransitObject>::iterator const it = FindInTransit(obj);
+    const std::list<InTransitObject>::iterator it = FindInTransit(obj);
     if (it == s_InTransitObjects.end())
         return false;
 
@@ -208,7 +208,7 @@ bool Server_TakeInTransit(CSrvGameObject const* obj, PhySys::CreateParms& outPar
 // Retail: 0x06d00410
 bool Server_DestroyInTransit(CSrvGameObject* obj)
 {
-    std::list<InTransitObject>::iterator const it = FindInTransit(obj);
+    const std::list<InTransitObject>::iterator it = FindInTransit(obj);
     if (it == s_InTransitObjects.end())
         return false;
 
@@ -226,7 +226,7 @@ bool Server_DestroyInTransit(CSrvGameObject* obj)
 }
 
 // Retail: 0x06d00560
-void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms)
+void Server_PushInTransit(CSrvGameObject* obj, const PhySys::CreateParms& parms)
 {
     InTransitObject entry;
     entry.Parms = parms;
@@ -238,7 +238,7 @@ void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms)
 // Retail: 0x06d005d0
 void Server_LookupCacheForget(WorldObjectID objID)
 {
-    CSrvGameObject const* const cached = GetCachedObject();
+    const CSrvGameObject* const cached = GetCachedObject();
     if (cached == nullptr || cached->Csimple()->GetID() != objID)
         return;
     s_LookupCacheObject.Set(nullptr);
@@ -249,7 +249,7 @@ namespace
 {
     CSrvGameObject* FindInTransitObject(WorldObjectID id)
     {
-        for (InTransitObject const& transit : s_InTransitObjects)
+        for (const InTransitObject& transit : s_InTransitObjects)
         {
             if (transit.Obj->GetID() == id)
                 return transit.Obj;
@@ -258,7 +258,7 @@ namespace
     }
 
     // Every system but the one of the last search. outSys is null when none has the object.
-    CSrvGameObject* FindObjectInOtherSystems(WorldObjectID const& id, CStarSystem*& outSys)
+    CSrvGameObject* FindObjectInOtherSystems(const WorldObjectID& id, CStarSystem*& outSys)
     {
         for (auto& [systemID, system] : SysDB::g_SysMap)
         {
@@ -279,7 +279,7 @@ namespace
 // Also finds destroyed objects that still exist, and objects between two systems; for those
 // outSys is null.
 // Retail: 0x06d006c0
-bool Server_FindObject(WorldObjectID const& id, CSrvGameObject*& outObj, CStarSystem*& outSys)
+bool Server_FindObject(const WorldObjectID& id, CSrvGameObject*& outObj, CStarSystem*& outSys)
 {
     outObj = nullptr;
     outSys = s_LookupCacheSystem;
@@ -303,7 +303,7 @@ bool Server_FindObject(WorldObjectID const& id, CSrvGameObject*& outObj, CStarSy
     if (outObj == nullptr)
         return false;
 
-    s_LookupCacheObject.Set(static_cast<CWatchable const*>(outObj));
+    s_LookupCacheObject.Set(static_cast<const CWatchable*>(outObj));
     s_LookupCacheSystem = outSys;
     return true;
 }
@@ -341,17 +341,17 @@ CSrvGameObject* Server_LookupLiveObject(WorldObjectID flid)
 namespace
 {
     // The point is 2.2 radii from the object, toward the origin of the system, and faces the origin.
-    LaunchPoint LaunchBesideObject(CSimple const& object)
+    LaunchPoint LaunchBesideObject(const CSimple& object)
     {
-        Vector const& objectPos = object.GetPosition();
+        const Vector& objectPos = object.GetPosition();
 
         Vector dir = -objectPos;
-        double const len = std::sqrt((double)dir.x * dir.x +
+        const double len = std::sqrt((double)dir.x * dir.x +
                                      (double)dir.y * dir.y +
                                      (double)dir.z * dir.z);
         if (len > 0.0)
         {
-            double const inv = 1.0 / len;
+            const double inv = 1.0 / len;
             dir.x = (float)(dir.x * inv);
             dir.y = (float)(dir.y * inv);
             dir.z = (float)(dir.z * inv);
@@ -363,7 +363,7 @@ namespace
         }
 
         Vector center;
-        float const radius = object.GetPhysicalRadiusR(center);
+        const float radius = object.GetPhysicalRadiusR(center);
 
         Vector scaled;
         scaled.x = (float)((double)radius * dir.x);
@@ -389,9 +389,9 @@ namespace
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: No docking rings for base %X",
               __FILE__, __LINE__, (unsigned int)baseID);
 
-        CSrvGameObject const* const base = system->FindBaseSolar(baseID);
-        CObject const* const baseObject = (base != nullptr) ? base->GetCObject() : nullptr;
-        CSimple const* const baseSimple = ObjectCast<CSimple>(baseObject, CObject::CLASS_SIMPLE);
+        const CSrvGameObject* const base = system->FindBaseSolar(baseID);
+        const CObject* const baseObject = (base != nullptr) ? base->GetCObject() : nullptr;
+        const CSimple* const baseSimple = ObjectCast<CSimple>(baseObject, CObject::CLASS_SIMPLE);
         if (baseSimple != nullptr)
             return LaunchBesideObject(*baseSimple);
 
@@ -399,7 +399,7 @@ namespace
               "%s(%d) : *** ERROR: Base %s has no object in its system to launch from; "
               "the ship launches at the system's origin\n",
               __FILE__, __LINE__, FormatLogID((unsigned int)baseID, true));
-        Matrix const identity(1.0f, 0.0f, 0.0f,
+        const Matrix identity(1.0f, 0.0f, 0.0f,
                               0.0f, 1.0f, 0.0f,
                               0.0f, 0.0f, 1.0f);
         LaunchPoint point;
@@ -407,7 +407,7 @@ namespace
         return point;
     }
 
-    LaunchPoint LaunchFromPort(CEqObj const& object, int port)
+    LaunchPoint LaunchFromPort(const CEqObj& object, int port)
     {
         LaunchPoint point;
         point.ObjectID = object.GetID();
@@ -421,30 +421,30 @@ namespace
     // From a docking ring or a free terminal of the base.
     LaunchPoint LaunchFromBase(GameClientID playerID)
     {
-        PlayerData const& player = g_Players[playerID];
+        const PlayerData& player = g_Players[playerID];
         CStarSystem* const system = SysDB_LookupSystem(player.SystemID);
         std::list<CSrvGameObject*> docks;
         system->CollectDockableSolars(docks, player.ExitedBaseID);
         if (docks.empty())
             return LaunchWithoutDock(system, player.ExitedBaseID);
 
-        CSrvGameObject const* const dock = docks.front();
+        const CSrvGameObject* const dock = docks.front();
         int port = Archetype::DOCKING_RING_LAUNCH_PORT;
         if ((dock->GetTypeBits() & OBJ_DOCKING_RING) == 0)
         {
-            int const freeTerminal = Server_RequestFreeTerminal(dock->GetID(), playerID);
+            const int freeTerminal = Server_RequestFreeTerminal(dock->GetID(), playerID);
             port = (freeTerminal == pub::AI::NO_DOCK_PORT) ? FIRST_LAUNCH_PORT : freeTerminal;
         }
-        return LaunchFromPort(*static_cast<CEqObj const*>(dock->GetCObject()), port);
+        return LaunchFromPort(*static_cast<const CEqObj*>(dock->GetCObject()), port);
     }
 
     // The solar that `starting_ring` names, or null.
-    CSolar const* FindStartingRing(PlayerData const& player)
+    const CSolar* FindStartingRing(const PlayerData& player)
     {
         CStarSystem* const system = SysDB_LookupSystem(player.SystemID);
-        WorldObjectID const ringID = (WorldObjectID)player.StartingRing.ID;
-        CSrvGameObject const* const found = system->FindSolar(ringID);
-        CObject const* const object = (found != nullptr) ? found->GetCObject() : nullptr;
+        const WorldObjectID ringID = (WorldObjectID)player.StartingRing.ID;
+        const CSrvGameObject* const found = system->FindSolar(ringID);
+        const CObject* const object = (found != nullptr) ? found->GetCObject() : nullptr;
         return ObjectCast<CSolar>(object, CObject::CLASS_SOLAR);
     }
 } // namespace
@@ -460,17 +460,17 @@ LaunchPoint Server_GetLaunchPosition(GameClientID playerID)
 
     if (IsSetID(player.ExitedBaseID))
     {
-        LaunchPoint const point = LaunchFromBase(playerID);
+        const LaunchPoint point = LaunchFromBase(playerID);
         player.ExitedBaseID = NO_BASE_ID;
         return point;
     }
 
     if (!player.StartingRing.IsEmpty())
     {
-        CSolar const* const ring = FindStartingRing(player);
+        const CSolar* const ring = FindStartingRing(player);
         if (ring != nullptr)
         {
-            bool const isDockingRing = (ring->GetType() & OBJ_DOCKING_RING) != 0;
+            const bool isDockingRing = (ring->GetType() & OBJ_DOCKING_RING) != 0;
             return LaunchFromPort(*ring, isDockingRing ? Archetype::DOCKING_RING_LAUNCH_PORT : FIRST_LAUNCH_PORT);
         }
         g_Fdump(FDUMP_ERROR,

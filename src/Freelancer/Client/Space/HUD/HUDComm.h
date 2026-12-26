@@ -52,7 +52,7 @@ struct CommMessage
     CommResult Result;        // sent to the server with a message that is dropped
 };
 
-unsigned const COMM_INBOX_CAPACITY = 16;
+const unsigned COMM_INBOX_CAPACITY = 16;
 
 struct CommInbox
 {
@@ -70,8 +70,8 @@ struct CommInbox
 // A message of the server. Dropped without a comm window. playerID and receiverIsOwnShip are not
 // used.
 void ClientSendComm(GameClientID playerID, WorldObjectID sender, WorldObjectID receiver,
-                    VoiceProfileID voiceID, Costume const& senderCostume, unsigned captionIDs,
-                    VoiceLineID const* textIDs, int textCount, unsigned permutationIDs, float linger,
+                    VoiceProfileID voiceID, const Costume& senderCostume, unsigned captionIDs,
+                    const VoiceLineID* textIDs, int textCount, unsigned permutationIDs, float linger,
                     bool receiverIsOwnShip);
 
 struct CommDuck
@@ -105,7 +105,7 @@ public:
 
     // Starts a message. duck lowers the other sounds, positionalArg pans by the place of the
     // speaker. The out values are 0 when no line can be played.
-    void Play(CommMessage const* msg, bool staticSound, bool duck, bool positionalArg,
+    void Play(const CommMessage* msg, bool staticSound, bool duck, bool positionalArg,
               WorldObjectID* outSender, WorldObjectID* outReceiver, VoiceLineID* outLastMsgID);
     // Always true. A line that does not start is replaced by a wait.
     void PlayLine(CommLine* line);
@@ -113,7 +113,7 @@ public:
     // spaceflight_dialogue_pan_factor and spaceflight_dialogue_pan_range of SoundCFG.ini.
     static float Pan(float x, float y, float z);
 
-    BaseWatcher const& GetSpeaker() const { return m_Speaker; }
+    const BaseWatcher& GetSpeaker() const { return m_Speaker; }
     BaseWatcher& GetSpeaker() { return m_Speaker; }
     bool IsSpeakerWatched() const { return m_WatchSpeaker; }
     float GetAttenuation() const { return m_Attenuation; }
@@ -141,8 +141,8 @@ protected:
     size_t m_Cursor;
 
 private:
-    CommVoice(CommVoice const&) = delete;
-    CommVoice& operator=(CommVoice const&) = delete;
+    CommVoice(const CommVoice&) = delete;
+    CommVoice& operator=(const CommVoice&) = delete;
 };
 
 enum CommWindowState
@@ -180,8 +180,8 @@ public:
     Transform CornerXform[4];
 
 private:
-    CommWindow(CommWindow const&) = delete;
-    CommWindow& operator=(CommWindow const&) = delete;
+    CommWindow(const CommWindow&) = delete;
+    CommWindow& operator=(const CommWindow&) = delete;
 };
 
 class CommChannel : public CommVoice
@@ -192,7 +192,7 @@ public:
 
     // Ends the message and removes the caption. The window stays as it is.
     void Reset();
-    void PlayNoPortrait(CommMessage const* msg, bool positionalArg);
+    void PlayNoPortrait(const CommMessage* msg, bool positionalArg);
     // Opens the window with the head of the speaker, or only the caption when the performance
     // option for heads is off.
     void Appearance(CObject* speakerObject, Costume speakerCostume, unsigned nameIDs,
@@ -207,12 +207,12 @@ public:
     void DrawFrame();
     void DrawPortrait(CGameCamera* cam, CEngineLight* light, RpTextureHandle* backdropTexture);
 
-    CommWindow const& GetWindow() const { return m_Window; }
+    const CommWindow& GetWindow() const { return m_Window; }
 
 private:
     friend class CHUD_Receiver;
 
-    void CreatePortrait(Costume const& costume, CVoiceProfile* profile);
+    void CreatePortrait(const Costume& costume, CVoiceProfile* profile);
     bool BuildCaption(std::wstring& caption);
 
     CommWindow m_Window;
@@ -230,8 +230,8 @@ private:
     WorldObjectID m_CompleteReceiver;
     VoiceLineID m_CompleteMsgID;
 
-    CommChannel(CommChannel const&) = delete;
-    CommChannel& operator=(CommChannel const&) = delete;
+    CommChannel(const CommChannel&) = delete;
+    CommChannel& operator=(const CommChannel&) = delete;
 };
 
 struct CommSlot
@@ -245,7 +245,7 @@ struct CommSlot
 };
 
 // The noise of [HUD] static_txm over rect, in pixels.
-void CommDrawStatic(int const* rect);
+void CommDrawStatic(const int* rect);
 
 class CHUD_Receiver : public CWin3D, public CHUDItem
 {
@@ -259,24 +259,24 @@ public:
 
     // The channel of the player gets the message when the player's ship sends or receives it. A
     // full queue drops it with a warning.
-    void Queue(CommMessage const& msg);
+    void Queue(const CommMessage& msg);
     void Dispatch(CommSlot* slot, CommMessage* msg);
     void UpdateSlot(CommSlot* slot, float dt);
     // -100 when the voice has none of the lines.
-    static int MaxVoicePriority(CommMessage const* msg);
+    static int MaxVoicePriority(const CommMessage* msg);
     // Tells the server that a message was not played. Only in single player, or with
     // report_complete_in_multiplayer.
-    static void CommCancelled(CommMessage const* msg);
+    static void CommCancelled(const CommMessage* msg);
 
-    CommChannel const& GetPlayerChannel() const { return m_PlayerChannel; }
+    const CommChannel& GetPlayerChannel() const { return m_PlayerChannel; }
     CommChannel& GetPlayerChannel() { return m_PlayerChannel; }
-    CommChannel const& GetOtherChannel() const { return m_OtherChannel; }
+    const CommChannel& GetOtherChannel() const { return m_OtherChannel; }
     CommChannel& GetOtherChannel() { return m_OtherChannel; }
 
 private:
     // False when the sender is not in space or too far away. Sets the attenuation of the message.
     bool IsAudible(CommMessage* msg) const;
-    static bool SetDistanceAttenuation(CommMessage* msg, CObject const* sender, IObjRW const* listener);
+    static bool SetDistanceAttenuation(CommMessage* msg, const CObject* sender, const IObjRW* listener);
 
     CommChannel m_PlayerChannel;
     CommChannel m_OtherChannel;
@@ -291,8 +291,8 @@ private:
     CWin3D* m_LowEndCommButton;
 
 private:
-    CHUD_Receiver(CHUD_Receiver const&) = delete;
-    CHUD_Receiver& operator=(CHUD_Receiver const&) = delete;
+    CHUD_Receiver(const CHUD_Receiver&) = delete;
+    CHUD_Receiver& operator=(const CHUD_Receiver&) = delete;
 };
 
 void SetHUDCommInstance(CHUD_Receiver* instance);
@@ -302,6 +302,6 @@ bool HUDCommIsWatchedObjectID(WorldObjectID objectID);
 // False under the letterbox.
 bool HUDCommIsWindowOpen();
 // Builds the head before the first message needs it.
-void HUDCommPreloadCostume(Costume const* speakerCostume);
+void HUDCommPreloadCostume(const Costume* speakerCostume);
 
 bool IsNNNavMapOpen();

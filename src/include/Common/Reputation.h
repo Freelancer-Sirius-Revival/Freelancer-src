@@ -55,17 +55,17 @@ namespace Reputation
 
     struct CRepGroupCB  // retail: RepGroupCB
     {
-        virtual char Execute(ReputationGroupID const* groupID) = 0;
+        virtual char Execute(const ReputationGroupID* groupID) = 0;
     };
 
-    COMMON_API bool __cdecl Startup(char const* path);
+    COMMON_API bool __cdecl Startup(const char* path);
     COMMON_API void __cdecl Shutdown();
     COMMON_API void __cdecl Save(ISave* writer);
     // Adds the saved relations to the registered factions. A relation that already exists stays.
     COMMON_API void __cdecl LoadFeelings(INIReader& reader);
     COMMON_API void __cdecl FreeFeelings();
 
-    COMMON_API ReputationGroupID __cdecl GetID(FixedString<16> const& name);  // retail: get_id
+    COMMON_API ReputationGroupID __cdecl GetID(const FixedString<16>& name);  // retail: get_id
     // retail: get_nickname
     COMMON_API int __cdecl GetNickname(FixedString<16>& out, ReputationGroupID groupID);
     COMMON_API unsigned __cdecl GetName(ReputationGroupID groupID);  // retail: get_name
@@ -83,7 +83,7 @@ namespace Reputation
     COMMON_API bool __cdecl IsStoryFaction(ReputationGroupID groupID);
     // Replaces the relations of the faction.
     // retail: set
-    COMMON_API void __cdecl Set(FixedString<16> const& name, Relation const* const rels, unsigned count);
+    COMMON_API void __cdecl Set(const FixedString<16>& name, const Relation* const rels, unsigned count);
 
     // The previous affiliation by client id, for the changes in multiplayer that nobody has handled
     // yet. Null if there are none. The caller empties the map.
@@ -110,7 +110,7 @@ namespace Reputation
             GameClientID ClientID;               // 0 if no player owns the object
             // The record of Affiliation. While it is null, the attitude starts from 0 even with an
             // affiliation.
-            CmnReputation::Group const* AffiliationGroup;
+            const CmnReputation::Group* AffiliationGroup;
             // Name is the caption of the object. PilotName is empty for a solar.
             FmtStr Name;
             FmtStr PilotName;
@@ -122,11 +122,11 @@ namespace Reputation
             std::vector<Relation> GroupFeelings;
 
             VibeValue();
-            VibeValue(VibeValue const& other);
-            VibeValue& operator=(VibeValue const& other) = delete; // use CopyFieldsFrom
+            VibeValue(const VibeValue& other);
+            VibeValue& operator=(const VibeValue& other) = delete; // use CopyFieldsFrom
 
             // The deltas of other are added to those of this record.
-            void CopyFieldsFrom(VibeValue const& other);
+            void CopyFieldsFrom(const VibeValue& other);
 
             // Chooses the affiliation of a player from the feelings.
             void UpdatePlayerAffiliation();
@@ -164,9 +164,9 @@ namespace Reputation
         COMMON_API VibeResult __cdecl GetRank(int vibeID, unsigned& out);
         COMMON_API VibeResult __cdecl SetRank(int vibeID, unsigned rank);
         // displayNameOut points into the vibe.
-        COMMON_API VibeResult __cdecl GetName(int vibeID, FmtStr& nameOut, FmtStr& pilotNameOut, wchar_t const*& displayNameOut);
+        COMMON_API VibeResult __cdecl GetName(int vibeID, FmtStr& nameOut, FmtStr& pilotNameOut, const wchar_t*& displayNameOut);
         // displayName is cut to 23 characters. Null clears it.
-        COMMON_API VibeResult __cdecl SetName(int vibeID, FmtStr const& name, FmtStr const& pilotName, wchar_t const* displayName);
+        COMMON_API VibeResult __cdecl SetName(int vibeID, const FmtStr& name, const FmtStr& pilotName, const wchar_t* displayName);
         // How the faction factionID feels about the vibe, -1 to 1.
         COMMON_API VibeResult __cdecl GetGroupFeelingsTowards(int vibeID, ReputationGroupID factionID, float& out);
         // Stores the difference from the feeling towards the vibe's faction; for a player the whole
@@ -176,11 +176,11 @@ namespace Reputation
 
         // relations needs room for 255 entries. After 255 the count starts again at 0.
         // displayNameOut points into the vibe.
-        COMMON_API VibeResult __cdecl Get(int vibeID, ReputationGroupID& affiliationOut, unsigned& rankOut, unsigned char& countOut, Relation* const relations, FmtStr& nameOut, FmtStr& pilotNameOut, wchar_t const*& displayNameOut);
+        COMMON_API VibeResult __cdecl Get(int vibeID, ReputationGroupID& affiliationOut, unsigned& rankOut, unsigned char& countOut, Relation* const relations, FmtStr& nameOut, FmtStr& pilotNameOut, const wchar_t*& displayNameOut);
         // Replaces these fields of an existing vibe. Relations with unknown factions are left out.
         // displayName must not be null. A player's affiliation is then chosen again from the
         // feelings.
-        COMMON_API VibeResult __cdecl Set(int vibeID, ReputationGroupID affiliation, unsigned rank, unsigned char count, Relation const* const relations, FmtStr const& name, FmtStr const& pilotName, wchar_t const* displayName);
+        COMMON_API VibeResult __cdecl Set(int vibeID, ReputationGroupID affiliation, unsigned rank, unsigned char count, const Relation* const relations, const FmtStr& name, const FmtStr& pilotName, const wchar_t* displayName);
 
         // An attitude is between -1 and 1 in steps of 0.01. outReverseAttitude stays as it is after
         // a failure.

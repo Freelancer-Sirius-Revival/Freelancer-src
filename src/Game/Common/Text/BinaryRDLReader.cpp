@@ -216,18 +216,18 @@ bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, uns
 {
     unsigned int written = 0;
 
-    for (std::unique_ptr<CRDLNode> const& node : rdl.GetNodes())
+    for (const std::unique_ptr<CRDLNode>& node : rdl.GetNodes())
     {
         char* rec = dest + written;
         RdlRecordHeader* const header = reinterpret_cast<RdlRecordHeader*>(rec);
 
-        auto const* const asTra = dynamic_cast<CTRANode const*>(node.get());
-        auto const* const asPos = dynamic_cast<CPositionNode const*>(node.get());
-        auto const* const asText = dynamic_cast<CTextNode const*>(node.get());
-        auto const* const asRef = dynamic_cast<CRDLRefNode const*>(node.get());
-        auto const* const asPara = dynamic_cast<CParagraphNode const*>(node.get());
-        auto const* const asStyle = dynamic_cast<CStyleNode const*>(node.get());
-        auto const* const asTextPtr = dynamic_cast<CTextPtrNode const*>(node.get());
+        const auto* const asTra = dynamic_cast<const CTRANode*>(node.get());
+        const auto* const asPos = dynamic_cast<const CPositionNode*>(node.get());
+        const auto* const asText = dynamic_cast<const CTextNode*>(node.get());
+        const auto* const asRef = dynamic_cast<const CRDLRefNode*>(node.get());
+        const auto* const asPara = dynamic_cast<const CParagraphNode*>(node.get());
+        const auto* const asStyle = dynamic_cast<const CStyleNode*>(node.get());
+        const auto* const asTextPtr = dynamic_cast<const CTextPtrNode*>(node.get());
 
         if (asTra != nullptr)
         {

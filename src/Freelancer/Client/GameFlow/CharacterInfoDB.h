@@ -18,7 +18,7 @@ struct CharacterScript
 {
     std::string Name;         // a directory under Animation\Script
     int RefCount = 0;         // users; the script is loaded while there are any
-    std::string const* File = nullptr;  // the file of the script, an element of m_ScriptFiles
+    const std::string* File = nullptr;  // the file of the script, an element of m_ScriptFiles
 };
 
 class CharacterInfoDB
@@ -32,14 +32,14 @@ public:
     void* AcquireScript(unsigned id);
     // Removes a user; the last one unloads the script.
     void ReleaseScript(unsigned id);
-    void* AcquireScriptByName(char const* name);
-    void ReleaseScriptByName(char const* name);
+    void* AcquireScriptByName(const char* name);
+    void ReleaseScriptByName(const char* name);
     // An id that is already known keeps its first file.
-    void AddScript(char const* name, std::string const* file);
+    void AddScript(const char* name, const std::string* file);
     // Lists the scripts of every `anim =` file without loading them.
-    void Load(CostumeDescriptions const* descs);
+    void Load(const CostumeDescriptions* descs);
     // Adds a user at the next FlushQueuedScripts.
-    void QueueScript(char const* name);
+    void QueueScript(const char* name);
     // Loads the queued scripts file by file, at most 256 in one call of the animation library.
     void FlushQueuedScripts();
 
@@ -52,7 +52,7 @@ private:
     // Releases everything.
     void Clear();
     // Adds count scripts of a file to m_AnimScript. Logs a warning when the file cannot be opened.
-    void AddScripts(char const* path, char const** names, int count);
+    void AddScripts(const char* path, const char** names, int count);
 
     std::list<std::string> m_ScriptFiles;           // each file once
     std::map<unsigned, CharacterScript> m_Scripts; // by id
@@ -60,8 +60,8 @@ private:
     void* m_AnimScript;                             // -1 = none
 
 private:
-    CharacterInfoDB(CharacterInfoDB const&) = delete;
-    CharacterInfoDB& operator=(CharacterInfoDB const&) = delete;
+    CharacterInfoDB(const CharacterInfoDB&) = delete;
+    CharacterInfoDB& operator=(const CharacterInfoDB&) = delete;
 };
 
 CharacterInfoDB* GetCharacterInfoDB();

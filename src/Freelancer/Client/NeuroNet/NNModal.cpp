@@ -45,7 +45,7 @@ CNNMainButton* g_NNMainButton = nullptr;
 
 namespace
 {
-    VoiceLineID const NN_VOICE_CLICK_ON_CHARACTERS_ID =
+    const VoiceLineID NN_VOICE_CLICK_ON_CHARACTERS_ID =
         (VoiceLineID)CreateID("click_on_characters_and_buttons");
 
     constexpr float UNCLAIMED_MOUSE_HINT_SECONDS = 8.0f;
@@ -66,7 +66,7 @@ void NNCloseOpenPanels()
 }
 
 // Retail: 0x0045a780
-void NNMainButtonSetPanelOrigin(int panelID, Vector const* origin)
+void NNMainButtonSetPanelOrigin(int panelID, const Vector* origin)
 {
     if (g_NNMainButton == nullptr)
         return;
@@ -145,8 +145,8 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg)
     record.Reset();
     record.IDs = IDS_HINT_CLICK_CHARACTER_OR_ROOM;
     record.IDsAlt = IDS_HINT_CLICK_CHARACTER_OR_ROOM;
-    CRoomRuntime const* const runtime = GetClientCurrentLocationRuntime();
-    BaseData const* const base = GetClientCurrentLocationBaseData();
+    const CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
+    const BaseData* const base = GetClientCurrentLocationBaseData();
     if (runtime != nullptr && base != nullptr &&
         runtime->GetRoomID() == MakeLocationID(base->GetBaseID(), "Cityscape"))
     {
@@ -162,7 +162,7 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg)
 bool NNModalPauseGame()
 {
     SetClientServerTickPause(true);
-    bool const previous = GetClientMouseCursorDrawFlag();
+    const bool previous = GetClientMouseCursorDrawFlag();
     SetClientMouseCursorDrawFlag(true);
     return previous;
 }

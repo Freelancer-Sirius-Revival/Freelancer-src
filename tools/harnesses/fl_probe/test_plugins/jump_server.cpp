@@ -22,11 +22,11 @@ DECOMP_PLUGIN_DECLARE("fl_probe_jump", "");
 
 namespace
 {
-    char const* const OTHER_SYSTEM = "Li02";
+    const char* const OTHER_SYSTEM = "Li02";
     // Above the plane of the system, far from every solar.
-    Vector const OTHER_POSITION = {0.0f, 40000.0f, 0.0f};
+    const Vector OTHER_POSITION = {0.0f, 40000.0f, 0.0f};
 
-    DecompPluginHost const* s_Host = nullptr;
+    const DecompPluginHost* s_Host = nullptr;
 
     constexpr unsigned long long STAY_MS = 2000;
 
@@ -37,12 +37,12 @@ namespace
     Vector s_HomePosition = {};
     Matrix s_HomeOrientation;
 
-    void Move(unsigned int systemID, Vector const& position)
+    void Move(unsigned int systemID, const Vector& position)
     {
-        float const place[3] = {position.x, position.y, position.z};
+        const float place[3] = {position.x, position.y, position.z};
         float orientation[9];
         memcpy(orientation, &s_HomeOrientation, sizeof(orientation));
-        bool const moved = s_Host->Server->MovePlayer(s_AwayPlayer, systemID, place, orientation) != 0;
+        const bool moved = s_Host->Server->MovePlayer(s_AwayPlayer, systemID, place, orientation) != 0;
         char text[0x80];
         sprintf_s(text, "player %u to system 0x%x: %s", s_AwayPlayer, systemID, moved ? "sent" : "refused");
         s_Host->Log(s_Host->Plugin, DECOMP_LOG_NOTICE, text);
@@ -50,7 +50,7 @@ namespace
 
     int __cdecl OnSubmitChat(void* context, void* args)
     {
-        DecompServerSubmitChatArgs const* const chat = static_cast<DecompServerSubmitChatArgs*>(args);
+        const DecompServerSubmitChatArgs* const chat = static_cast<DecompServerSubmitChatArgs*>(args);
         if (chat->Text == nullptr || wcscmp(chat->Text, L"fl_probe jump") != 0)
             return DECOMP_CONTINUE;
 
@@ -87,7 +87,7 @@ namespace
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(DecompPluginHost const* host)
+int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 {
     if (host->Host != DECOMP_HOST_DEDICATED_SERVER || host->Server == nullptr)
         return 0;

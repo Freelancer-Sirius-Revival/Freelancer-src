@@ -31,13 +31,13 @@ namespace Archetype
     {
         // Both records have the class T.
         template <typename T>
-        void InheritAs(CEquipmentArchetype& record, CEquipmentArchetype const& donor)
+        void InheritAs(CEquipmentArchetype& record, const CEquipmentArchetype& donor)
         {
-            InheritFrom(static_cast<T&>(record), static_cast<T const&>(donor));
+            InheritFrom(static_cast<T&>(record), static_cast<const T&>(donor));
         }
 
         // The "inherit" key. A donor of another class is ignored.
-        void InheritEquipment(CEquipmentArchetype& record, CEquipmentArchetype const& donor)
+        void InheritEquipment(CEquipmentArchetype& record, const CEquipmentArchetype& donor)
         {
             if (record.GetClassType() != donor.GetClassType())
                 return;
@@ -149,7 +149,7 @@ namespace Archetype
         if (reader.IsValue("inherit"))
         {
             GameArchetypeID nicknameID = (GameArchetypeID)CreateID(reader.GetValueString());
-            CEquipmentArchetype const* donor = g_EquipmentDB.Get(nicknameID);
+            const CEquipmentArchetype* donor = g_EquipmentDB.Get(nicknameID);
             if (donor != nullptr)
             {
                 InheritEquipment(*this, *donor);
@@ -170,7 +170,7 @@ namespace Archetype
         if (reader.IsValue("units_per_container"))
         {
             // The server divides a stack into containers of this size.
-            int const units = reader.GetValueInt(0);
+            const int units = reader.GetValueInt(0);
             if (units < 1)
             {
                 g_Fdump(FDUMP_ERROR,
@@ -206,10 +206,10 @@ namespace Archetype
     }
 
     // TractoredExplosion stays.
-    void CEquipmentArchetype::Redefine(CRootArchetype const& other)
+    void CEquipmentArchetype::Redefine(const CRootArchetype& other)
     {
         CRootArchetype::Redefine(other);
-        CEquipmentArchetype const* donor = static_cast<CEquipmentArchetype const*>(&other);
+        const CEquipmentArchetype* donor = static_cast<const CEquipmentArchetype*>(&other);
         UseCount = donor->UseCount;
         UnitsPerContainer = donor->UnitsPerContainer;
         Volume = donor->Volume;
@@ -342,10 +342,10 @@ namespace Archetype
     }
 
     // Toughness stays.
-    void CAttachedEquipmentArchetype::Redefine(CRootArchetype const& other)
+    void CAttachedEquipmentArchetype::Redefine(const CRootArchetype& other)
     {
         CEquipmentArchetype::Redefine(other);
-        CAttachedEquipmentArchetype const* donor = static_cast<CAttachedEquipmentArchetype const*>(&other);
+        const CAttachedEquipmentArchetype* donor = static_cast<const CAttachedEquipmentArchetype*>(&other);
         SeparationExplosion.ID = donor->SeparationExplosion.ID;
         DebrisType.ID = donor->DebrisType.ID;
         ChildImpulse = donor->ChildImpulse;
@@ -404,10 +404,10 @@ namespace Archetype
         return false;
     }
 
-    void CPowerArchetype::Redefine(CRootArchetype const& other)
+    void CPowerArchetype::Redefine(const CRootArchetype& other)
     {
         CEquipmentArchetype::Redefine(other);
-        CPowerArchetype const* donor = static_cast<CPowerArchetype const*>(&other);
+        const CPowerArchetype* donor = static_cast<const CPowerArchetype*>(&other);
         Capacity = donor->Capacity;
         ChargeRate = donor->ChargeRate;
         ThrustCapacity = donor->ThrustCapacity;
@@ -489,10 +489,10 @@ namespace Archetype
 
     // Indestructible stays.
     // Retail: 0x062f51c0
-    void CEngineArchetype::Redefine(CRootArchetype const& other)
+    void CEngineArchetype::Redefine(const CRootArchetype& other)
     {
         CEquipmentArchetype::Redefine(other);
-        CEngineArchetype const* donor = static_cast<CEngineArchetype const*>(&other);
+        const CEngineArchetype* donor = static_cast<const CEngineArchetype*>(&other);
         PowerDrawFactor = donor->PowerDrawFactor;
         CruisePowerUsage = donor->CruisePowerUsage;
         CruiseChargeTime = donor->CruiseChargeTime;
@@ -532,10 +532,10 @@ namespace Archetype
     }
 
     // Retail: 0x062f46f0
-    void CArmorArchetype::Redefine(CRootArchetype const& other)
+    void CArmorArchetype::Redefine(const CRootArchetype& other)
     {
         CEquipmentArchetype::Redefine(other);
-        CArmorArchetype const* donor = static_cast<CArmorArchetype const*>(&other);
+        const CArmorArchetype* donor = static_cast<const CArmorArchetype*>(&other);
         HitPtsScale = donor->HitPtsScale;
     }
 
@@ -644,10 +644,10 @@ namespace Archetype
 
     // HPType and MaxCapacity stay.
     // Retail: 0x062f5d50
-    void CShieldGeneratorArchetype::Redefine(CRootArchetype const& other)
+    void CShieldGeneratorArchetype::Redefine(const CRootArchetype& other)
     {
         CAttachedEquipmentArchetype::Redefine(other);
-        CShieldGeneratorArchetype const* donor = static_cast<CShieldGeneratorArchetype const*>(&other);
+        const CShieldGeneratorArchetype* donor = static_cast<const CShieldGeneratorArchetype*>(&other);
         ShieldType.ID = donor->ShieldType.ID;
         RegenerationRate = donor->RegenerationRate;
         ConstantPowerDraw = donor->ConstantPowerDraw;
@@ -708,10 +708,10 @@ namespace Archetype
     }
 
     // Retail: 0x062f5fb0
-    void CThrusterArchetype::Redefine(CRootArchetype const& other)
+    void CThrusterArchetype::Redefine(const CRootArchetype& other)
     {
         CAttachedEquipmentArchetype::Redefine(other);
-        CThrusterArchetype const* donor = static_cast<CThrusterArchetype const*>(&other);
+        const CThrusterArchetype* donor = static_cast<const CThrusterArchetype*>(&other);
         PowerUsage = donor->PowerUsage;
         MaxThrust = donor->MaxThrust;
     }
@@ -751,10 +751,10 @@ namespace Archetype
     }
 
     // Retail: 0x062f49e0
-    void CScannerArchetype::Redefine(CRootArchetype const& other)
+    void CScannerArchetype::Redefine(const CRootArchetype& other)
     {
         CEquipmentArchetype::Redefine(other);
-        CScannerArchetype const* donor = static_cast<CScannerArchetype const*>(&other);
+        const CScannerArchetype* donor = static_cast<const CScannerArchetype*>(&other);
         PowerThreshold = donor->PowerThreshold;
         RadarRange = donor->RadarRange;
         CargoScanRange = donor->CargoScanRange;
@@ -830,10 +830,10 @@ namespace Archetype
     }
 
     // Retail: 0x062f4be0
-    void CTractorArchetype::Redefine(CRootArchetype const& other)
+    void CTractorArchetype::Redefine(const CRootArchetype& other)
     {
         CEquipmentArchetype::Redefine(other);
-        CTractorArchetype const* donor = static_cast<CTractorArchetype const*>(&other);
+        const CTractorArchetype* donor = static_cast<const CTractorArchetype*>(&other);
         MaxLength = donor->MaxLength;
         ReachSpeed = donor->ReachSpeed;
     }
@@ -900,10 +900,10 @@ namespace Archetype
     }
 
     // Retail: 0x062f5000
-    void CInternalFXEquipArchetype::Redefine(CRootArchetype const& other)
+    void CInternalFXEquipArchetype::Redefine(const CRootArchetype& other)
     {
         CEquipmentArchetype::Redefine(other);
-        CInternalFXEquipArchetype const* donor = static_cast<CInternalFXEquipArchetype const*>(&other);
+        const CInternalFXEquipArchetype* donor = static_cast<const CInternalFXEquipArchetype*>(&other);
         UseAnimation.Value = donor->UseAnimation.Value;
     }
 
@@ -932,10 +932,10 @@ namespace Archetype
     }
 
     // Retail: 0x062f46f0
-    void CRepairDroidArchetype::Redefine(CRootArchetype const& other)
+    void CRepairDroidArchetype::Redefine(const CRootArchetype& other)
     {
         CEquipmentArchetype::Redefine(other);
-        CRepairDroidArchetype const* donor = static_cast<CRepairDroidArchetype const*>(&other);
+        const CRepairDroidArchetype* donor = static_cast<const CRepairDroidArchetype*>(&other);
         RepairRate = donor->RepairRate;
     }
 
@@ -998,10 +998,10 @@ namespace Archetype
 
     // The other cloak values stay.
     // Retail: 0x062f57a0
-    void CCloakingDeviceArchetype::Redefine(CRootArchetype const& other)
+    void CCloakingDeviceArchetype::Redefine(const CRootArchetype& other)
     {
         CAttachedEquipmentArchetype::Redefine(other);
-        CCloakingDeviceArchetype const* donor = static_cast<CCloakingDeviceArchetype const*>(&other);
+        const CCloakingDeviceArchetype* donor = static_cast<const CCloakingDeviceArchetype*>(&other);
         PowerUsage = donor->PowerUsage;
     }
 
@@ -1050,10 +1050,10 @@ namespace Archetype
     }
 
     // Retail: 0x062f46f0
-    void CCommodityArchetype::Redefine(CRootArchetype const& other)
+    void CCommodityArchetype::Redefine(const CRootArchetype& other)
     {
         CEquipmentArchetype::Redefine(other);
-        CCommodityArchetype const* donor = static_cast<CCommodityArchetype const*>(&other);
+        const CCommodityArchetype* donor = static_cast<const CCommodityArchetype*>(&other);
         DecayPerSecond = donor->DecayPerSecond;
     }
 
@@ -1150,7 +1150,7 @@ namespace Archetype
     HPAttachmentType CShieldGeneratorArchetype::GetHPTypeByIndex(int index) const
     {
         // For a generator without hp_shield_type.
-        static HPAttachmentType const DEFAULT_SHIELD_HP_TYPES[DEFAULT_SHIELD_HP_COUNT] = {
+        static const HPAttachmentType DEFAULT_SHIELD_HP_TYPES[DEFAULT_SHIELD_HP_COUNT] = {
             HP_TYPE_SHIELD_GENERATOR,          HP_TYPE_FIGHTER_SHIELD_GENERATOR,
             HP_TYPE_ELITE_SHIELD_GENERATOR,     HP_TYPE_FREIGHTER_SHIELD_GENERATOR,
             HP_TYPE_FIGHTER_SHIELD_SPECIAL1,    HP_TYPE_FIGHTER_SHIELD_SPECIAL2,

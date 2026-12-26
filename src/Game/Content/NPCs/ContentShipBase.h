@@ -16,7 +16,7 @@
 struct Formation;
 
 // No place in a formation.
-unsigned int const NO_FORMATION_SLOT = 0xffffffff;
+const unsigned int NO_FORMATION_SLOT = 0xffffffff;
 
 struct ContentShipParams : public ContentSpaceObjParams
 {
@@ -31,15 +31,15 @@ struct ContentShipParams : public ContentSpaceObjParams
     GameArchetypeID ShipArchID = NO_ARCHETYPE_ID;
 
     ContentShipParams() = default;
-    ContentShipParams(ContentShipParams const& other) = default;
-    ContentShipParams& operator=(ContentShipParams const&) = delete;
+    ContentShipParams(const ContentShipParams& other) = default;
+    ContentShipParams& operator=(const ContentShipParams&) = delete;
     ~ContentShipParams() = default;
 };
 
 class CContentShipBase : public CContentSpaceObj, public pub::AI::CDirectiveCallback
 {
 public:
-    explicit CContentShipBase(ContentShipParams const* params);
+    explicit CContentShipBase(const ContentShipParams* params);
     ~CContentShipBase() override;
 
     // True only for a CContentNpcShip.
@@ -68,12 +68,12 @@ public:
     void GetTradeLaneRings(WorldObjectID* entryRing, WorldObjectID* endRing) const;
     void CancelDirectives();
     void AddDirective(CObjListDirective* directive);
-    void SetDirectives(MissionDirectiveList const* newList, int priority);
+    void SetDirectives(const MissionDirectiveList* newList, int priority);
     void AdvanceDirective();
     void RestartDirectives();
     // The two ships share the directives. A first Dock directive gets the docking target of this
     // ship.
-    void FollowDirectivesOf(CContentShipBase const* leader);
+    void FollowDirectivesOf(const CContentShipBase* leader);
     bool HasNoDirectives() const;
     bool SubmitDirective(pub::AI::CBaseOp* op);
     int GetPriority() const;
@@ -82,14 +82,14 @@ public:
     bool IsScanTarget() const { return m_ScanTarget; }
     void MarkScanTarget() { m_ScanTarget = true; }
     void ClearScanTarget() { m_ScanTarget = false; }
-    std::vector<unsigned int> const& GetClassIDs() const { return m_ClassIDs; }
+    const std::vector<unsigned int>& GetClassIDs() const { return m_ClassIDs; }
     GameArchetypeID GetShipArchID() const { return m_ShipArchID; }
     unsigned int GetFormationSlot() const { return m_FormationSlot; }
     Formation* GetFormation() const { return m_Formation; }
     ShipFormationID GetFormationID() const { return m_FormationID; }
     // In a formation, and not its leader.
     bool IsFormationWingman() const { return m_FormationSlot != 0 && m_FormationID != NO_FORMATION_ID; }
-    MissionDirectiveList const& GetDirectives() const { return m_Directives; }
+    const MissionDirectiveList& GetDirectives() const { return m_Directives; }
     ContentControllerID GetControllerID() const { return m_ControllerID; }
 
 protected:

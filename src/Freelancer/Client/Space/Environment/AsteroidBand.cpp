@@ -59,14 +59,14 @@ namespace
 AsteroidBand::AsteroidBand() = default;
 
 // Retail: 0x0054d970
-void AsteroidBand::ApplyTints(ColorRGB const* diffuse, ColorRGB const* ambient)
+void AsteroidBand::ApplyTints(const ColorRGB* diffuse, const ColorRGB* ambient)
 {
     m_TintedDiffuse = CapAtOne(m_ColorShift * *diffuse);
     m_TintedAmbient = CapAtOne(m_ColorShift * *ambient);
 }
 
 // Retail: 0x0054dab0
-void AsteroidBand::SetAmbientIncrease(ColorRGB const& increase)
+void AsteroidBand::SetAmbientIncrease(const ColorRGB& increase)
 {
     m_AmbientIncrease = increase;
 }
@@ -87,7 +87,7 @@ void AsteroidBand::ParseINI(INIReader& reader, ShapeDB* shapes)
     {
         if (reader.IsValue("shape"))
         {
-            char const* name = reader.GetValueString();
+            const char* name = reader.GetValueString();
             m_Shape = shapes->Find(name);
         }
         else if (reader.IsValue("texture_aspect"))
@@ -146,7 +146,7 @@ float* AsteroidBand::GetPiecePos(int pieceIndex, float* outXYZ)
     int rel = pieceIndex - FirstPiece;
     if (rel < 0)
         rel = 0;
-    Vector const* const center = &m_Pieces[rel].Center;
+    const Vector* const center = &m_Pieces[rel].Center;
     outXYZ[0] = center->x;
     outXYZ[1] = center->y;
     outXYZ[2] = center->z;
@@ -182,9 +182,9 @@ void AsteroidBand::BakeLighting()
     if (m_Zone == nullptr)
         return;
 
-    Vector const zonePos = m_Zone->GetPos();
+    const Vector zonePos = m_Zone->GetPos();
     CEngineLight* lightSlots[NEARBY_LIGHT_SLOTS];
-    int const lightCount =
+    const int lightCount =
         CollectNearbyLights(lightSlots, NEARBY_LIGHT_SLOTS, &zonePos.x, NEARBY_LIGHT_RADIUS, false);
     if (lightCount == 0)
         return;
@@ -192,7 +192,7 @@ void AsteroidBand::BakeLighting()
     // The ambient light of the system is in bytes.
     unsigned char ambientBytes[3];
     StarSysGetAmbientColor(ambientBytes);
-    ColorRGB const systemAmbient = {(float)ambientBytes[0], (float)ambientBytes[1],
+    const ColorRGB systemAmbient = {(float)ambientBytes[0], (float)ambientBytes[1],
                                     (float)ambientBytes[2]};
     ColorRGB ambient = (systemAmbient * BAND_INV255 + m_AmbientIncrease) * m_TintedAmbient;
 
@@ -219,7 +219,7 @@ void AsteroidBand::BakeLighting()
         ColorRGB back = ambient;
         for (int l = 0; l < dirCount; ++l)
         {
-            float const dot = Dot(lightDirs[l], particle.Normal);
+            const float dot = Dot(lightDirs[l], particle.Normal);
             back += lightColors[l] * BandLightWeight(dot);
             front += lightColors[l] * BandLightWeight(-dot);
         }
@@ -231,10 +231,10 @@ void AsteroidBand::BakeLighting()
 
 // The fade depends on the distance and on the angle. Facing selects the side for DrawPiece.
 // Retail: 0x0054c420
-void AsteroidBandParticle::UpdateFade(Vector const* camPos, float innerSq, float nearSq, float farSq, float outerSq)
+void AsteroidBandParticle::UpdateFade(const Vector* camPos, float innerSq, float nearSq, float farSq, float outerSq)
 {
-    Vector const toCamera = *camPos - Pos;
-    float const distSq = Dot(toCamera, toCamera);
+    const Vector toCamera = *camPos - Pos;
+    const float distSq = Dot(toCamera, toCamera);
 
     bool inside = false;
     if (distSq > nearSq)
@@ -259,9 +259,9 @@ void AsteroidBandParticle::UpdateFade(Vector const* camPos, float innerSq, float
     if (Fade <= 0.0f && !inside)
         return;
 
-    float const dot = Dot(Normalize(toCamera), Normal);
+    const float dot = Dot(Normalize(toCamera), Normal);
     Facing = dot > 0.0f;
-    float const absDot = fabsf(dot);
+    const float absDot = fabsf(dot);
     if (absDot < BAND_EDGE_ON_CUTOFF)
         Fade = 0.0f;
     else if (absDot < BAND_EDGE_ON_FADE_END)
@@ -270,7 +270,7 @@ void AsteroidBandParticle::UpdateFade(Vector const* camPos, float innerSq, float
 
 // The lighting is baked on the second call, when the lights of the system exist.
 // Retail: 0x0054d410
-void AsteroidBand::Update(Vector const* camPos)
+void AsteroidBand::Update(const Vector* camPos)
 {
     if (!m_Lit)
     {
@@ -282,14 +282,14 @@ void AsteroidBand::Update(Vector const* camPos)
     if (m_MaxAlpha < BAND_MIN_UPDATE_ALPHA)
         return;
 
-    float const inner = m_Fade[0] * m_Height;
-    float const nearFade = m_Fade[1] * m_Height;
-    float const farFade = m_Fade[2] * m_Height;
-    float const outer = m_Fade[3] * m_Height;
-    float const innerSq = inner * inner;
-    float const nearSq = nearFade * nearFade;
-    float const farSq = farFade * farFade;
-    float const outerSq = outer * outer;
+    const float inner = m_Fade[0] * m_Height;
+    const float nearFade = m_Fade[1] * m_Height;
+    const float farFade = m_Fade[2] * m_Height;
+    const float outer = m_Fade[3] * m_Height;
+    const float innerSq = inner * inner;
+    const float nearSq = nearFade * nearFade;
+    const float farSq = farFade * farFade;
+    const float outerSq = outer * outer;
     for (AsteroidBandParticle& particle : m_Particles)
         particle.UpdateFade(camPos, innerSq, nearSq, farSq, outerSq);
 }
@@ -298,9 +298,9 @@ namespace
 {
     // The colour of the side that faces the camera. outAlpha is 0 when the band does not draw that
     // side.
-    ColorRGB const& DrawnSide(AsteroidBandParticle const& particle, AsteroidBandCull cullMode, float& outAlpha)
+    const ColorRGB& DrawnSide(const AsteroidBandParticle& particle, AsteroidBandCull cullMode, float& outAlpha)
     {
-        AsteroidBandCull const hiddenBy =
+        const AsteroidBandCull hiddenBy =
             particle.Facing ? ASTEROID_BAND_CULL_FRONT : ASTEROID_BAND_CULL_BACK;
         outAlpha = (cullMode == hiddenBy) ? 0.0f : particle.Fade;
         return particle.Facing ? particle.ColorFront : particle.ColorBack;
@@ -323,23 +323,23 @@ void AsteroidBand::DrawPiece(int pieceIndex)
     if (m_Shape != nullptr)
         Win3DBindTexture(m_Shape->GetGPUHandle(0));
 
-    int const first = m_Pieces[rel].FirstParticle;
-    int const end = m_Pieces[rel].EndParticle;
-    int const count = (int)m_Particles.size();
+    const int first = m_Pieces[rel].FirstParticle;
+    const int end = m_Pieces[rel].EndParticle;
+    const int count = (int)m_Particles.size();
     // The texture repeats after m_VertIncrease particles.
-    float const uStep = 1.0f / (float)m_VertIncrease;
+    const float uStep = 1.0f / (float)m_VertIncrease;
     int uIndex = 0;
 
     Win3DBegin(WIN3D_TRIANGLES);
-    for (bool const front : {false, true})
+    for (const bool front : {false, true})
     {
         if (m_CullMode == (front ? ASTEROID_BAND_CULL_FRONT : ASTEROID_BAND_CULL_BACK))
             continue;
         for (int index = first; index < end; ++index)
         {
             // A quad reaches from a particle to the next one.
-            AsteroidBandParticle const& from = m_Particles[index];
-            AsteroidBandParticle const& to = m_Particles[index + 1 < count ? index + 1 : index + 1 - count];
+            const AsteroidBandParticle& from = m_Particles[index];
+            const AsteroidBandParticle& to = m_Particles[index + 1 < count ? index + 1 : index + 1 - count];
             if (uIndex >= m_VertIncrease)
                 uIndex -= m_VertIncrease;
             // Where the ring turns away from the camera, the quad belongs to the back.
@@ -352,20 +352,20 @@ void AsteroidBand::DrawPiece(int pieceIndex)
 }
 
 // u0 and u1: the place of the two particles in the texture.
-void AsteroidBand::DrawQuad(AsteroidBandParticle const& from, AsteroidBandParticle const& to, float u0,
+void AsteroidBand::DrawQuad(const AsteroidBandParticle& from, const AsteroidBandParticle& to, float u0,
                             float u1) const
 {
     float alphaFrom = 0.0f;
     float alphaTo = 0.0f;
-    ColorRGB const& colorFrom = DrawnSide(from, m_CullMode, alphaFrom);
-    ColorRGB const& colorTo = DrawnSide(to, m_CullMode, alphaTo);
+    const ColorRGB& colorFrom = DrawnSide(from, m_CullMode, alphaFrom);
+    const ColorRGB& colorTo = DrawnSide(to, m_CullMode, alphaTo);
     if (alphaFrom < BAND_MIN_DRAW_ALPHA && alphaTo < BAND_MIN_DRAW_ALPHA)
         return;
     alphaFrom = std::min<float>(alphaFrom, m_MaxAlpha);
     alphaTo = std::min<float>(alphaTo, m_MaxAlpha);
 
     // Both edges have the height of the first particle.
-    float const halfHeight = from.HalfHeight;
+    const float halfHeight = from.HalfHeight;
 
     Win3DColor4f(colorFrom.r, colorFrom.g, colorFrom.b, alphaFrom);
     Win3DTexCoord2f(u0, 1.0f);
@@ -389,8 +389,8 @@ void AsteroidBand::DrawQuad(AsteroidBandParticle const& from, AsteroidBandPartic
 // Across the band, from the two neighbours.
 void AsteroidBand::ComputeNormals()
 {
-    Vector const up = {0.0f, 1.0f, 0.0f};
-    int const count = (int)m_Particles.size();
+    const Vector up = {0.0f, 1.0f, 0.0f};
+    const int count = (int)m_Particles.size();
     for (int i = 1; i <= count; ++i)
     {
         int prev = i - 2;
@@ -401,8 +401,8 @@ void AsteroidBand::ComputeNormals()
             next -= count;
 
         AsteroidBandParticle& cur = m_Particles[i - 1];
-        Vector const toNext = m_Particles[next].Pos - cur.Pos;
-        Vector const fromPrev = cur.Pos - m_Particles[prev].Pos;
+        const Vector toNext = m_Particles[next].Pos - cur.Pos;
+        const Vector fromPrev = cur.Pos - m_Particles[prev].Pos;
         cur.Normal = Normalize(Normalize(Cross(up, toNext)) + Normalize(Cross(up, fromPrev)));
     }
 }
@@ -411,14 +411,14 @@ void AsteroidBand::ComputeNormals()
 void AsteroidBand::BuildPieces()
 {
     // A piece has at least two particles.
-    int const count = (int)m_Particles.size();
+    const int count = (int)m_Particles.size();
     if (m_RenderParts > count / 2)
         m_RenderParts = count / 2;
 
     m_Pieces.assign((size_t)m_RenderParts, AsteroidBandPiece());
 
     // The rounding is spread over all pieces.
-    float const step = (float)count / (float)m_RenderParts;
+    const float step = (float)count / (float)m_RenderParts;
     double acc = 0.0;
     int start = 0;
     for (AsteroidBandPiece& piece : m_Pieces)
@@ -433,7 +433,7 @@ void AsteroidBand::BuildPieces()
     {
         int first = piece.FirstParticle;
         int end = piece.EndParticle;
-        int const diff = end - first;
+        const int diff = end - first;
         int mid = first + diff / 2;
         if (mid >= count)
             mid -= count;
@@ -478,14 +478,14 @@ void AsteroidBand::BuildRing()
         return;
     }
 
-    Universe::IZone const* const zone = this->m_Zone;
+    const Universe::IZone* const zone = this->m_Zone;
     Vector size = zone->GetSize();
     if (size.z < FLAT_ZONE_DEPTH)
         size.z = size.x;
 
-    double const countD =
+    const double countD =
         ((double)size.x + size.z) * PI_FLOAT / ((double)m_TextureAspect * m_Height) + 0.5f;
-    int const pointCount = (int)countD * m_VertIncrease;
+    const int pointCount = (int)countD * m_VertIncrease;
     // Broken values give such a count; the band has no ring.
     if (pointCount <= 0 || pointCount > MAX_BAND_PARTICLES)
     {
@@ -494,10 +494,10 @@ void AsteroidBand::BuildRing()
     }
     m_Particles.resize((size_t)pointCount);
 
-    Matrix const& orient = zone->GetOrientation();
-    Vector const zonePos = zone->GetPos();
+    const Matrix& orient = zone->GetOrientation();
+    const Vector zonePos = zone->GetPos();
 
-    float const offset = this->m_Offset;
+    const float offset = this->m_Offset;
     float radiusX = 0.0f;
     float radiusZ = 0.0f;
     if (m_OffsetPercent)
@@ -514,8 +514,8 @@ void AsteroidBand::BuildRing()
     for (int i = 0; i < pointCount; ++i)
     {
         AsteroidBandParticle& part = m_Particles[i];
-        float const angle = TWO_PI_FLOAT * (float)i / (float)pointCount;
-        Vector const local = {cosf(angle) * radiusX, 0.0f, sinf(angle) * radiusZ};
+        const float angle = TWO_PI_FLOAT * (float)i / (float)pointCount;
+        const Vector local = {cosf(angle) * radiusX, 0.0f, sinf(angle) * radiusZ};
         part.Pos = RotateVector(orient, local) + zonePos;
         part.HalfHeight = m_Height * 0.5f;
     }

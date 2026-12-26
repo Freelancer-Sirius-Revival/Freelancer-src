@@ -26,7 +26,7 @@ namespace
 } // namespace
 
 CAttachedEquip::CAttachedEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
-                               Archetype::CEquipmentArchetype const* archObj, bool missionFlag)
+                               const Archetype::CEquipmentArchetype* archObj, bool missionFlag)
     : CExternalEquip(typeBits, ownerObj, equipID, archObj, missionFlag)
 {
     m_Debris = nullptr;
@@ -96,15 +96,15 @@ bool CAttachedEquip::IsConnected() const
 // The equipment is part of the owner's body if the owner's part lists the hardpoint. Otherwise it
 // gets its own body.
 // Retail: 0x062932a0
-bool CAttachedEquip::Connect(char const* hpName)
+bool CAttachedEquip::Connect(const char* hpName)
 {
     if (!CExternalEquip::Connect(hpName))
         return false;
 
-    unsigned long const hpCRC = DACOM_CRC::GetCRC32(hpName);
-    CObject const* const parent = static_cast<CObject*>(
+    const unsigned long hpCRC = DACOM_CRC::GetCRC32(hpName);
+    const CObject* const parent = static_cast<CObject*>(
         DALib::g_Engine->GetInstanceUserData(GetConnectionIndex()));
-    PhyArch::Part const* const part = parent->PhyPart;
+    const PhyArch::Part* const part = parent->PhyPart;
     if (part != nullptr &&
         std::find(part->HardpointIDs.begin(), part->HardpointIDs.end(), hpCRC) !=
             part->HardpointIDs.end())
@@ -129,7 +129,7 @@ void CAttachedEquip::Disconnect()
             Vector childPush;
             Vector point;
             ComputeExplosiveImpulses(GetRootIndex(), parentPush, childPush, point);
-            Archetype::CAttachedEquipmentArchetype const* attachedArch = AttachedEquipArch();
+            const Archetype::CAttachedEquipmentArchetype* attachedArch = AttachedEquipArch();
             parentPush *= attachedArch->ParentImpulse;
             childPush *= attachedArch->ChildImpulse;
             m_Debris = m_Attachment->Disconnect(this, true);
@@ -171,7 +171,7 @@ bool CAttachedEquip::GetVelocity(Vector& out) const
     out = {0.0f, 0.0f, 0.0f};
     if (!IsConnected())
         return false;
-    CObject const* owner = m_Attachment->GetPhysicsOwner();
+    const CObject* owner = m_Attachment->GetPhysicsOwner();
     if (owner == nullptr)
         return false;
     out = owner->GetVelocity();
@@ -199,7 +199,7 @@ bool CAttachedEquip::GetCenterOfMass(Vector& out) const
         ComputeBoundingSphere(m_BoundRadius, m_BoundCenter);
     }
     long root = m_Attachment->GetRootIndex();
-    Transform const* xform = DALib::g_Engine->GetInstanceTransform(root);
+    const Transform* xform = DALib::g_Engine->GetInstanceTransform(root);
     world = TransformPoint(*xform, m_BoundCenter);
     out = world;
     return true;
@@ -250,13 +250,13 @@ CAttachedEquip* __cdecl CAttachedEquip::Cast(CEquip* equip)
     return EquipCast<CAttachedEquip>(equip, ATTACHED_EQUIP_MASK);
 }
 
-CAttachedEquip const* __cdecl CAttachedEquip::Cast(CEquip const* equip)
+const CAttachedEquip* __cdecl CAttachedEquip::Cast(const CEquip* equip)
 {
     return EquipCast<CAttachedEquip>(equip, ATTACHED_EQUIP_MASK);
 }
 
 // Retail: 0x0629fb90
-Archetype::CAttachedEquipmentArchetype const* CAttachedEquip::AttachedEquipArch() const
+const Archetype::CAttachedEquipmentArchetype* CAttachedEquip::AttachedEquipArch() const
 {
-    return static_cast<Archetype::CAttachedEquipmentArchetype const*>(m_Arch);
+    return static_cast<const Archetype::CAttachedEquipmentArchetype*>(m_Arch);
 }

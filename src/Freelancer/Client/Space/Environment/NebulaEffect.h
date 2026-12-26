@@ -66,8 +66,8 @@ struct NebulaCloudPuff
     bool Hidden = false;
     float ViewDepth = 0.0f;   // the distance along the view at the last draw, for the sorting
 
-    void Fill(Vector const& sample, float scale, ColorRGB const& colorA,
-              ColorRGB const& colorB, NebulaShapes const& shapes);
+    void Fill(const Vector& sample, float scale, const ColorRGB& colorA,
+              const ColorRGB& colorB, const NebulaShapes& shapes);
 };
 
 // A [Clouds] section of a nebula or a planetary ring.
@@ -95,7 +95,7 @@ private:
                                                  // cloud sphere
     float m_NearFadeReach = 0.0f;
     float m_MaxDistance = 1500.0f;               // max_distance
-    Universe::IZoneImmersion const* m_Owner = nullptr; // the zone of the nebula or the planetary
+    const Universe::IZoneImmersion* m_Owner = nullptr; // the zone of the nebula or the planetary
                                                        // ring
     float m_LightningIntensity = 1.0f;           // lightning_intensity
     float m_Fade = 0.0f;                         // 0 to 1
@@ -114,7 +114,7 @@ private:
 public:
     float GetPuffRadius() const { return m_PuffRadius; }
     float GetMaxDistance() const { return m_MaxDistance; }
-    void SetOwner(Universe::IZoneImmersion const* owner) { m_Owner = owner; }
+    void SetOwner(const Universe::IZoneImmersion* owner) { m_Owner = owner; }
     void SetFullVisibility(float fullVisibility) { m_FullVisibility = fullVisibility; }
     void SetBudgetVisibility(float budgetVisibility) { m_BudgetVisibility = budgetVisibility; }
     void SetAcceptVisibility(float acceptVisibility) { m_AcceptVisibility = acceptVisibility; }
@@ -129,11 +129,11 @@ public:
     void RegenExcluded(Exclusion::CNebulaExclusionZoneMgr* exclusionMgr);
 
     // visibility: 0 to 1, how far the camera is inside. exclusionMgr may be null.
-    void Update(ICamera const* camera, float dt, float visibility,
+    void Update(const ICamera* camera, float dt, float visibility,
                 Exclusion::CNebulaExclusionZoneMgr* exclusionMgr);
 
     // exclusionMgr can be null.
-    void DrawClouds(CSpaceCamera const* camera, Exclusion::CNebulaExclusionZoneMgr* exclusionMgr);
+    void DrawClouds(const CSpaceCamera* camera, Exclusion::CNebulaExclusionZoneMgr* exclusionMgr);
 
 private:
     void ComputeNearFadeReach();
@@ -142,9 +142,9 @@ private:
     bool RespawnPuff(NebulaCloudPuff* puff, float visibility,
                      Exclusion::CNebulaExclusionZoneMgr* exclusionMgr);
     void UpdatePuffLightning(NebulaCloudPuff* puff, float dt);
-    float PuffAlpha(Vector const& centre) const;
+    float PuffAlpha(const Vector& centre) const;
     // The colour of the vertices of a puff.
-    unsigned PuffDiffuse(NebulaCloudPuff const& puff, float alpha, bool hasAlpha) const;
+    unsigned PuffDiffuse(const NebulaCloudPuff& puff, float alpha, bool hasAlpha) const;
     // New puffs, once the section is read.
     void RebuildBits();
 };
@@ -167,7 +167,7 @@ struct NebulaLightningSegment
 {
     Vector a;
     Vector b;
-    float const* UVs;   // indices 2 to 5 are used
+    const float* UVs;   // indices 2 to 5 are used
 };
 
 // [Lightning]
@@ -179,7 +179,7 @@ struct NebulaLightning
     float Gap = 0.0f;
     float Size = 0.0f;
     float Duration = 0.0f;
-    TextureRef const* Texture = nullptr;  // never set
+    const TextureRef* Texture = nullptr;  // never set
     NebulaLightningSegment Segments[LIGHTNING_SEGMENT_COUNT] = {};
     int SegmentAge[LIGHTNING_SEGMENT_COUNT] = {}; // a segment is drawn up to
                                                   // LIGHTNING_SEGMENT_MAX_AGE
@@ -197,35 +197,35 @@ struct CNebulaEffect
 {
     CNebulaEffect() = default;
     ~CNebulaEffect();
-    CNebulaEffect(CNebulaEffect const&) = delete;
-    CNebulaEffect& operator=(CNebulaEffect const&) = delete;
+    CNebulaEffect(const CNebulaEffect&) = delete;
+    CNebulaEffect& operator=(const CNebulaEffect&) = delete;
 
-    void Load(char const* filePath, char const* zoneName);
+    void Load(const char* filePath, const char* zoneName);
     void Shutdown();
-    void Update(CSpaceCamera const* camera, float dt);
+    void Update(const CSpaceCamera* camera, float dt);
     void DrawFogOverlay(CSpaceCamera* camera);
     void DrawFogShell(CSpaceCamera* camera);
     void DrawExteriorBitsPass(CSpaceCamera* camera);
     void DrawExclusionShell(CSpaceCamera* camera);
-    void DrawCloudsPanels(CSpaceCamera const* camera);
+    void DrawCloudsPanels(const CSpaceCamera* camera);
     // 0 outside, rising to 1 at the fog distance inside the surface of the zone.
-    float GetInsideFactor(Vector const& pos) const;
+    float GetInsideFactor(const Vector& pos) const;
     // The inside factor of the camera at the last Update.
     float GetInsideFade() const;
     float GetSunBurnthroughIntensity() const;
     float GetSunBurnthroughScaler() const;
-    ColorRGB const& GetFogColor() const;
+    const ColorRGB& GetFogColor() const;
     // The fog colour with the flashes of the background lightning, whose time goes on with each call.
     ColorRGB UpdateFogColor();
     // In metres.
     float GetFogStart() const;
     float GetFogEnd() const;
     // The distance at which an object at pos is hidden by the fog.
-    float GetFogEndAt(Vector const& pos) const;
+    float GetFogEndAt(const Vector& pos) const;
     // Nothing farther away is visible.
     float GetFogDrawDistance() const;
     // Null when the file has no ambient colour.
-    unsigned char const* GetAmbientBytes() const;
+    const unsigned char* GetAmbientBytes() const;
     Universe::IZone* GetZone() const;
     // Also builds the pictures around the zone again.
     void Detail(float detailLevel);
@@ -293,27 +293,27 @@ public:
     void Rebuild();
 
     // Turns the pictures toward the camera.
-    void OrientExteriorBits(Vector const& camPos);
+    void OrientExteriorBits(const Vector& camPos);
 
     // Two crossing fog sheets with fill_shape.
-    void DrawFillSheets(Vector const& camPos);
+    void DrawFillSheets(const Vector& camPos);
 
     // The pictures around the zone.
     void DrawExteriorBits(CSpaceCamera* camera);
 
 private:
     // The dynamic lightning.
-    void UpdateDynamicLightning(Vector const* camPos3);
+    void UpdateDynamicLightning(const Vector* camPos3);
     // On the surface of the zone, in the direction of point, a little inside.
-    void PlaceBit(NebulaExteriorBit* bit, Vector const& point) const;
+    void PlaceBit(NebulaExteriorBit* bit, const Vector& point) const;
     void RandomizeBit(NebulaExteriorBit* bit, float scale) const;
     // The farthest first.
-    void SortExteriorBits(Vector const& camPos, Vector const& zonePos);
+    void SortExteriorBits(const Vector& camPos, const Vector& zonePos);
 
     // The steps of Update.
     void UpdateCloudsReach();
-    float UpdateInsideFade(Vector const& camPos);
-    void UpdateActiveExclusionZone(Vector const& camPos);
+    float UpdateInsideFade(const Vector& camPos);
+    void UpdateActiveExclusionZone(const Vector& camPos);
 
     // The sections of the file.
     void ParseExteriorSection(INIReader& reader);
@@ -333,4 +333,4 @@ void NebulaDestroy(CNebulaEffect* nebula);
 void NebulaApplyGlobalDetail(float detail);
 
 // rgb3: 0 to 1. fogStart and fogEnd in metres.
-void FogApplyColorAndRange(float const* rgb3, float fogStart, float fogEnd);
+void FogApplyColorAndRange(const float* rgb3, float fogStart, float fogEnd);

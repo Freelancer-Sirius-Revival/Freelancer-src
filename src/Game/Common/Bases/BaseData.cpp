@@ -90,7 +90,7 @@ BaseRoomID BaseData::GetStartLocation() const
 }
 
 // Retail: 0x06261dc0
-std::map<TradeGoodID, MarketGoodInfo> const* BaseData::GetMarket() const
+const std::map<TradeGoodID, MarketGoodInfo>* BaseData::GetMarket() const
 {
     return &Market;
 }
@@ -102,7 +102,7 @@ std::list<RoomData*>* BaseData::GetRoomDataList()
 }
 
 // Retail: 0x06261dd0
-std::list<RoomData*> const* BaseData::GetConstRoomDataList() const
+const std::list<RoomData*>* BaseData::GetConstRoomDataList() const
 {
     return &Rooms;
 }
@@ -119,7 +119,7 @@ void BaseData::SetMarketGood(TradeGoodID goodID, int minInventory, int maxInvent
         return;
     }
 
-    CGoodInfo const* const good = GoodList::FindByID(goodID);
+    const CGoodInfo* const good = GoodList::FindByID(goodID);
     if (good == nullptr)
     {
         g_Fdump(FDUMP_ERROR,
@@ -201,7 +201,7 @@ void BaseData::ReadRoomBlock(INIReader* reader)
 }
 
 // Retail: 0x06265100
-void BaseData::ReadFromINI(char const* relPath, UniverseBaseID newBaseID)
+void BaseData::ReadFromINI(const char* relPath, UniverseBaseID newBaseID)
 {
     BaseID = newBaseID;
 
@@ -267,7 +267,7 @@ std::list<BaseData*>* BaseDataList::GetBaseDataList()
 }
 
 // Retail: 0x06261260
-std::list<BaseData*> const* BaseDataList::GetConstBaseDataList() const
+const std::list<BaseData*>* BaseDataList::GetConstBaseDataList() const
 {
     return &m_Bases;
 }
@@ -293,13 +293,13 @@ RoomData* BaseDataList::GetUnloadedRoomData(BaseRoomID roomID) const
 // Retail: 0x06265780
 void BaseDataList::Load()
 {
-    Universe::IBase const* base = Universe::GetFirstBase();
+    const Universe::IBase* base = Universe::GetFirstBase();
     while (base != nullptr)
     {
         BaseData* data = new BaseData();
         m_Bases.push_back(data);
 
-        char const* file = base->GetFile();
+        const char* file = base->GetFile();
         if (file != nullptr && file[0] != '\0')
         {
             data->ReadFromINI(file, base->GetID());
@@ -315,10 +315,10 @@ void BaseDataList::Load()
 
     for (BaseData* data : m_Bases)
     {
-        m_ByID.insert(std::pair<UniverseBaseID const, BaseData*>(data->BaseID, data));
+        m_ByID.insert(std::pair<const UniverseBaseID, BaseData*>(data->BaseID, data));
         for (RoomData* room : data->Rooms)
         {
-            m_RoomByID.insert(std::pair<BaseRoomID const, RoomData*>(room->RoomID, room));
+            m_RoomByID.insert(std::pair<const BaseRoomID, RoomData*>(room->RoomID, room));
         }
     }
 }
@@ -327,9 +327,9 @@ namespace
 {
     // Logs what makes a line useless or its good invisible: an unknown good, a hull, and equipment
     // without a name.
-    void CheckMarketGood(INIReader& reader, BaseData const& base, CGoodInfo const* good)
+    void CheckMarketGood(INIReader& reader, const BaseData& base, const CGoodInfo* good)
     {
-        char const* const baseName = FormatLogID((unsigned int)base.GetBaseID(), true);
+        const char* const baseName = FormatLogID((unsigned int)base.GetBaseID(), true);
         if (good == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -348,7 +348,7 @@ namespace
         }
 
         // The dealers look at the name of the equipment, not of the good.
-        Archetype::CEquipmentArchetype const* const equip =
+        const Archetype::CEquipmentArchetype* const equip =
             good->Category == GOOD_CATEGORY_SHIP ? nullptr : Archetype::g_EquipmentDB.Find(good->ArchID);
         static std::set<TradeGoodID> s_ReportedNameless;
         if (equip != nullptr && equip->IDsName == 0 && s_ReportedNameless.insert(good->ID).second)
@@ -367,7 +367,7 @@ namespace
     void ReadMarketGoodLine(INIReader& reader, BaseData* base)
     {
         TradeGoodID goodID = NO_GOOD_ID;
-        CGoodInfo const* info = GoodList::FindByNickname(reader.GetValueString(0));
+        const CGoodInfo* info = GoodList::FindByNickname(reader.GetValueString(0));
         // Without a single good, LoadMarketData has logged the reason.
         if (base != nullptr && !GoodListGet()->GetList()->empty())
             CheckMarketGood(reader, *base, info);
@@ -404,7 +404,7 @@ namespace
 } // namespace
 
 // Retail: 0x06265900
-void BaseDataList::LoadMarketData(char const* relPath)
+void BaseDataList::LoadMarketData(const char* relPath)
 {
     char fullPath[PATH_CHARS];
     GetFileSysPath(fullPath, relPath, DALib::g_DataFileSystem);
@@ -436,7 +436,7 @@ void BaseDataList::LoadMarketData(char const* relPath)
         {
             if (reader.IsValue("base"))
             {
-                char const* nickname = reader.GetValueString();
+                const char* nickname = reader.GetValueString();
                 UniverseBaseID baseID = Universe::GetBaseID(nickname);
                 if (baseID == NO_BASE_ID)
                 {
@@ -467,7 +467,7 @@ void __cdecl BaseDataListLoad()
 }
 
 // Retail: 0x06266270
-void __cdecl BaseDataListLoadMarketData(char const* relPath)
+void __cdecl BaseDataListLoadMarketData(const char* relPath)
 {
     s_BaseDataList->LoadMarketData(relPath);
 }

@@ -13,13 +13,13 @@
 #include "SoundManager/SoundManager.h"
 
 // Retail: 0x004fd480
-GameobjEffectList::Entry::Entry(EffectCompanion const& source)
+GameobjEffectList::Entry::Entry(const EffectCompanion& source)
 {
     Companion.Init(source.Effect, source.Sound, source.Light);
 }
 
 // Retail: 0x004fcea0
-void GameobjEffectList::Insert(EffectCompanion const& companion)
+void GameobjEffectList::Insert(const EffectCompanion& companion)
 {
     m_Entries.emplace_back(companion);
 }
@@ -155,7 +155,7 @@ void EffectCompanion::Stop()
         Effect->Kill();
     if (Sound != nullptr)
     {
-        Transform const identity = IdentityTransform();
+        const Transform identity = IdentityTransform();
         Sound->SetPose(INVALID_INSTANCE_INDEX, &identity);
         Sound->Stop();
     }

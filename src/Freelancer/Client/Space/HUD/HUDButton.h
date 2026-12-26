@@ -15,18 +15,18 @@ struct CWinButton : public CWinObject
     CWinButton();
 
     // The mouse is over the screen rectangle of the mesh. The ray is not used.
-    bool HitTest(Vector const* ray) override;
+    bool HitTest(const Vector* ray) override;
     // Sets the position of the rest pose.
-    void SetPosition(Vector const* newPosition) override;
+    void SetPosition(const Vector* newPosition) override;
     // Sets the orientation of the rest pose.
-    void SetOrientation(Matrix const* newOrientation) override;
+    void SetOrientation(const Matrix* newOrientation) override;
     void Update() override;
     void Draw() override;
-    void MouseOver(Vector const* ray) override;
-    void MouseLeave(Vector const* ray) override;
+    void MouseOver(const Vector* ray) override;
+    void MouseLeave(const Vector* ray) override;
 
     // Moves the button without a change of the rest pose.
-    void SetTransform(Transform const& newTransform);
+    void SetTransform(const Transform& newTransform);
 
 protected:
     Transform m_RestPose;
@@ -38,7 +38,7 @@ private:
 
 // Left, top, right and bottom in pixels. False without a mesh or when it lies outside of the
 // camera.
-bool WinButtonProjectedRect(CClientMeshHolder const* holder, float* outRect4);
+bool WinButtonProjectedRect(const CClientMeshHolder* holder, float* outRect4);
 
 struct CHUD_Button : public CWinButton, public CHUDItem
 {
@@ -47,7 +47,7 @@ struct CHUD_Button : public CWinButton, public CHUDItem
 
     void Update() override;
     void Draw() override;
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
 
 private:
     FixedString<32> m_Action;          // action: radio, status, zoom, navmap or toggle_manuevers
@@ -57,6 +57,6 @@ private:
 class CHUD_ButtonFactory : public CHUDItemFactory
 {
 public:
-    explicit CHUD_ButtonFactory(char const* sectionName) : CHUDItemFactory(sectionName) {}
+    explicit CHUD_ButtonFactory(const char* sectionName) : CHUDItemFactory(sectionName) {}
     CHUDItem* Create(INIReader& reader) override;
 };

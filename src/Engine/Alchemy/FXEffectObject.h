@@ -37,7 +37,7 @@ namespace AlchemyImpl
         Genresult DACOM_API Update(float dt) override;
         Genresult DACOM_API Draw(ICamera* camera) override;
         // *out is null and the result GR_GENERIC when no node has the ID.
-        Genresult DACOM_API FindNodeByID(void const* idRaw, void** out) override;
+        Genresult DACOM_API FindNodeByID(const void* idRaw, void** out) override;
         Genresult DACOM_API IsFinished(unsigned long nodeClasses) override;
         // Calls callback(NodeIDPair*, context) for every node until it returns something else than
         // 0.
@@ -89,13 +89,13 @@ namespace AlchemyImpl
 
         Genresult InstantiateNodesFromArchetype(IFxEffectArchetype* initialArchetype,
                                                const FXEffectCreateDesc* desc);
-        void BindTransformNode(IFxEffectArchetype const* initialArchetype, unsigned long overrideID);
+        void BindTransformNode(const IFxEffectArchetype* initialArchetype, unsigned long overrideID);
         void SetGroupDurations();
         IGenericFx* FindNodeByID(unsigned long id) const;
 
         // Attaches the root nodes to the parent in desc and every other node to its parent node.
         // archetype gives the name for the log.
-        void AttachAlchemyTree(const FXEffectCreateDesc* desc, IFxEffectArchetype const* archetype);
+        void AttachAlchemyTree(const FXEffectCreateDesc* desc, const IFxEffectArchetype* archetype);
 
         // Associates emitters with appearances and appearances with fields, by the pairs of the
         // archetype.

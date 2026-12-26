@@ -8,15 +8,15 @@
 #include <vector>
 
 template <typename ValueType>
-bool Contains(std::vector<ValueType> const& values,
-              typename std::vector<ValueType>::value_type const& value)
+bool Contains(const std::vector<ValueType>& values,
+              const typename std::vector<ValueType>::value_type& value)
 {
     return std::find(values.begin(), values.end(), value) != values.end();
 }
 
 template <typename ValueType>
 void AppendUnique(std::vector<ValueType>* values,
-                  typename std::vector<ValueType>::value_type const& value)
+                  const typename std::vector<ValueType>::value_type& value)
 {
     if (!Contains(*values, value))
         values->push_back(value);
@@ -25,9 +25,9 @@ void AppendUnique(std::vector<ValueType>* values,
 // Removes the first entry with this value. False when there is none.
 template <typename ValueType>
 bool RemoveFirst(std::vector<ValueType>* values,
-                 typename std::vector<ValueType>::value_type const& value)
+                 const typename std::vector<ValueType>::value_type& value)
 {
-    typename std::vector<ValueType>::iterator const it =
+    const typename std::vector<ValueType>::iterator it =
         std::find(values->begin(), values->end(), value);
     if (it == values->end())
         return false;
@@ -37,8 +37,8 @@ bool RemoveFirst(std::vector<ValueType>* values,
 
 // The ids that are in both lists, each once, in the order of first.
 template <typename IDType>
-std::vector<IDType> IntersectIDs(std::vector<IDType> const& first,
-                                 std::vector<IDType> const& second)
+std::vector<IDType> IntersectIDs(const std::vector<IDType>& first,
+                                 const std::vector<IDType>& second)
 {
     std::vector<IDType> result;
     for (IDType id : first)

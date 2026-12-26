@@ -63,7 +63,7 @@ namespace
     // Empty paragraphs before the credits, which so start below the window.
     constexpr int CREDITS_LEAD_IN_PARAGRAPHS = 20;
 
-    char const PERF_OPTIONS_FILE[] = "PerfOptions.ini";
+    const char PERF_OPTIONS_FILE[] = "PerfOptions.ini";
 
     // [Credits] text_ids: the texts of the credits page.
     constexpr unsigned int MAX_CREDITS_TEXTS = 64;
@@ -116,9 +116,9 @@ void CNNPreferences::SlidePageColumn()
 {
     for (int index = 0; index < PREF_PAGE_BUTTON_COUNT; ++index)
     {
-        int const step = PREF_PAGE_BUTTON_COUNT - index;
-        float const x = (float)std::min<double>(step * SLIDE_BUTTON_STAGGER + m_Anim, 0.0);
-        PrefPage const page = PAGE_COLUMN[index];
+        const int step = PREF_PAGE_BUTTON_COUNT - index;
+        const float x = (float)std::min<double>(step * SLIDE_BUTTON_STAGGER + m_Anim, 0.0);
+        const PrefPage page = PAGE_COLUMN[index];
         SetPosition3(m_PageButtons[page], x, 0.0f, 0.0f);
         SetPosition3(m_PageTexts[page], x, 0.0f, 0.0f);
     }
@@ -160,7 +160,7 @@ void CNNPreferences::SlideClosed(double dt)
         return;
     }
 
-    for (PrefPage const page : PAGE_COLUMN)
+    for (const PrefPage page : PAGE_COLUMN)
     {
         m_PageButtons[page]->HideAndDeactivate();
         m_PageTexts[page]->HideAndDeactivate();
@@ -180,9 +180,9 @@ void CNNPreferences::TurnPage(double dt)
         m_FlipHalf = !m_FlipHalf;
         m_Flipping = false;
     }
-    double const angle = m_FlipHalf ? m_FlipAngle + 180.0 : m_FlipAngle;
-    Vector const angles = {(float)angle, 0.0f, 0.0f};
-    Matrix const rotation = RotateMatrix(angles);
+    const double angle = m_FlipHalf ? m_FlipAngle + 180.0 : m_FlipAngle;
+    const Vector angles = {(float)angle, 0.0f, 0.0f};
+    const Matrix rotation = RotateMatrix(angles);
     DALib::g_Engine->SetInstanceOrientation(m_BigBox->GetMeshHolder().EngineInstance, &rotation);
     DALib::g_Engine->UpdateInstance(m_BigBox->GetMeshHolder().EngineInstance, 0, 0.0f);
 }
@@ -233,7 +233,7 @@ void CNNPreferences::SetRowsHidden(bool hide)
 {
     if (m_CurPage == PREF_PAGE_KEY_MAP)
     {
-        int const commandCount = (int)CurrentKeyGroup().size();
+        const int commandCount = (int)CurrentKeyGroup().size();
         for (int index = 0; index < PREF_KEY_ROWS; ++index)
         {
             KeyRowControls& controls = m_KeyRows[index];
@@ -342,13 +342,13 @@ void CNNPreferences::FinishPageConfirmation()
         GotoRequestedPage();
 }
 
-void CNNPreferences::ShowControlTip(CWin3D const* source)
+void CNNPreferences::ShowControlTip(const CWin3D* source)
 {
     if (m_CurPage == PREF_PAGE_KEY_MAP)
     {
         for (int index = 0; index < PREF_KEY_ROWS; ++index)
         {
-            KeyRowControls const& controls = m_KeyRows[index];
+            const KeyRowControls& controls = m_KeyRows[index];
             if (source == controls.Key || source == controls.AltKey)
                 NNRolloverShowIDsAtGlobal(IDS_KEYMAP_HELP, 0.0f, 0.2f);
             else if (source == controls.Command)
@@ -367,7 +367,7 @@ void CNNPreferences::ShowControlTip(CWin3D const* source)
     {
         for (int index = 0; index < PREF_OPTION_ROWS; ++index)
         {
-            OptionRowControls const& controls = m_OptionRows[index];
+            const OptionRowControls& controls = m_OptionRows[index];
             if (source == controls.Caption || source == controls.Toggle ||
                 source == controls.ToggleText || source == controls.Slider ||
                 source == controls.Value || source == controls.Button ||
@@ -379,13 +379,13 @@ void CNNPreferences::ShowControlTip(CWin3D const* source)
     }
 }
 
-void CNNPreferences::HandlePageConfirmation(CWin3D const* source)
+void CNNPreferences::HandlePageConfirmation(const CWin3D* source)
 {
     if (source == m_OverwriteButton)
     {
         if (m_CurPage == PREF_PAGE_KEY_MAP)
         {
-            char const* const userPath = EnsureUserKeyMapPath();
+            const char* const userPath = EnsureUserKeyMapPath();
             GetKeyMapINIRelPath();
             SaveUserKeyMapINI(userPath);
         }
@@ -447,7 +447,7 @@ intptr_t CNNPreferences::OnControlNotify(WinControlNotify event, CWinControl* se
     return 0;
 }
 
-void CNNPreferences::OnClick(CWin3D const* source)
+void CNNPreferences::OnClick(const CWin3D* source)
 {
     // An open question gets the click alone.
     if (m_ConfirmMode)
@@ -640,8 +640,8 @@ void CNNPreferences::CancelChanges()
 {
     if (m_CurPage == PREF_PAGE_KEY_MAP)
     {
-        char const* const userPath = EnsureUserKeyMapPath();
-        char const* const defaultPath = GetKeyMapINIRelPath();
+        const char* const userPath = EnsureUserKeyMapPath();
+        const char* const defaultPath = GetKeyMapINIRelPath();
         if (!LoadUserKeyMapINI(userPath))
             LoadUserKeyMapINI(defaultPath);
         LoadKeyList(KEY_LIST_PATH);
@@ -669,7 +669,7 @@ namespace
         record.Reset();
         record.IDs = infoIDs;
         record.IDsAlt = infoIDs;
-        ModeOptionTexts const* const texts = FindModeOptionTexts(infoIDs);
+        const ModeOptionTexts* const texts = FindModeOptionTexts(infoIDs);
         if (texts != nullptr)
             record.SetCaption(DecompStrings::Get(texts->Tip));
         NNRolloverShowHoverAtGlobal(&record, 0.0f, 0.2f);
@@ -681,16 +681,16 @@ void CNNPreferences::ShowRowTip(int row)
 {
     if (m_CurPage == PREF_PAGE_KEY_MAP)
     {
-        int const first = (int)m_KeyScroll->GetValue();
-        int const infoIDs = CurrentKeyGroup()[first + row].InfoIDs;
+        const int first = (int)m_KeyScroll->GetValue();
+        const int infoIDs = CurrentKeyGroup()[first + row].InfoIDs;
         if (infoIDs > 0)
             ShowRowTipRecord(infoIDs);
         return;
     }
-    std::vector<PrefOption> const* const options = CurrentOptions();
+    const std::vector<PrefOption>* const options = CurrentOptions();
     if (options == nullptr)
         return;
-    PrefOption const& entry = (*options)[row];
+    const PrefOption& entry = (*options)[row];
     if (entry.InfoIDs <= 0 || m_KeyCapture || m_VideoConfirm)
         return;
     ShowRowTipRecord(entry.InfoIDs);
@@ -711,13 +711,13 @@ void CNNPreferences::CreatePageColumn()
     struct PageButton
     {
         PrefPage Page;
-        char const* Button;
-        char const* Caption;
+        const char* Button;
+        const char* Caption;
         unsigned IDs;
         float Offset;
     };
-    unsigned const closeIDs = m_InGame ? IDS_RETURN_TO_GAME : IDS_OPTIONS_MAIN_MENU;
-    PageButton const pages[] = {
+    const unsigned closeIDs = m_InGame ? IDS_RETURN_TO_GAME : IDS_OPTIONS_MAIN_MENU;
+    const PageButton pages[] = {
         {PREF_PAGE_INTERFACE, "interfaceButton", "InterfaceText", IDS_GENERAL, 0.0f},
         {PREF_PAGE_KEY_MAP, "keymapButton", "keymapText", IDS_CONTROLS, step},
         {PREF_PAGE_VIDEO, "VideoButton", "VideoText", IDS_PERFORMANCE, step * 2.0f},
@@ -727,26 +727,26 @@ void CNNPreferences::CreatePageColumn()
     };
 
     // The captions lie above the buttons in the control list, so all buttons are created first.
-    char const BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
-    Vector const buttonExtents = {0.13f, 0.026f, 0.0f};
-    Vector const keymapExtents = {0.13f, 0.025f, 0.0f};
-    for (PageButton const& entry : pages)
+    const char BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
+    const Vector buttonExtents = {0.13f, 0.026f, 0.0f};
+    const Vector keymapExtents = {0.13f, 0.025f, 0.0f};
+    for (const PageButton& entry : pages)
     {
         if (entry.Page == PREF_PAGE_CREDITS && m_InGame)
             continue;
-        Vector const position = {columnX, columnY - entry.Offset, 0.0f};
-        Vector const* const extents = entry.Page == PREF_PAGE_KEY_MAP ? &keymapExtents : &buttonExtents;
+        const Vector position = {columnX, columnY - entry.Offset, 0.0f};
+        const Vector* const extents = entry.Page == PREF_PAGE_KEY_MAP ? &keymapExtents : &buttonExtents;
         m_PageButtons[entry.Page] = CreateButtonControl(
             BUTTON_FLAGS_NONE, entry.Button, BUTTON_MESH, nullptr, "ui_select_item", nullptr,
             &position, nullptr, extents, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
     }
 
-    float const textBase = columnY + 0.015f;
-    for (PageButton const& entry : pages)
+    const float textBase = columnY + 0.015f;
+    for (const PageButton& entry : pages)
     {
         if (entry.Page == PREF_PAGE_CREDITS && m_InGame)
             continue;
-        Vector const position = {columnX - 0.13f, textBase - entry.Offset, 0.0f};
+        const Vector position = {columnX - 0.13f, textBase - entry.Offset, 0.0f};
         m_PageTexts[entry.Page] = CreateTextControl(
             entry.Caption, "ButtonText", &position, nullptr, 0.258f, 0.03f, entry.IDs,
             FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -757,17 +757,17 @@ void CNNPreferences::CreatePageColumn()
 
 void CNNPreferences::CreateConfirmationDialog()
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
     {
-        Vector const framePosition = {0.0f, 0.0f, -1.0f};
+        const Vector framePosition = {0.0f, 0.0f, -1.0f};
         m_SetKeyFrame = CreateStaticControl(
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
             "SetKeyFrame", "Interface\\NeuroNet\\Options\\alt-f4window.cmp", &framePosition,
             nullptr, &zero, &zero);
     }
     {
-        float const dialogWidth = 0.27f;
-        float const dialogHeight = 0.03f;
+        const float dialogWidth = 0.27f;
+        const float dialogHeight = 0.03f;
         Vector position = {-0.011f, 0.08f, 0.0f};
         m_DialogText[0] = CreateTextControl(
             "SetKeyFrameText1", "ConfirmText", &position, nullptr, dialogWidth, dialogHeight,
@@ -783,9 +783,9 @@ void CNNPreferences::CreateConfirmationDialog()
     }
 
     {
-        Vector const dialogExtents = {0.1f, 0.021f, 0.0f};
-        Vector const leftPosition = {-0.112f, -0.07f, 0.0f};
-        Vector const rightPosition = {0.112f, -0.07f, 0.0f};
+        const Vector dialogExtents = {0.1f, 0.021f, 0.0f};
+        const Vector leftPosition = {-0.112f, -0.07f, 0.0f};
+        const Vector rightPosition = {0.112f, -0.07f, 0.0f};
         m_OverwriteButton = CreateWireButtonControl(WIRE_FLAGS_NONE, "SetKeyOverwriteBtn",
                                                     "ui_select_item", &leftPosition, &dialogExtents,
                                                     NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
@@ -806,15 +806,15 @@ void CNNPreferences::CreateConfirmationDialog()
 
 void CNNPreferences::CreateFrame()
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
     if (m_InGame)
     {
-        Vector const planePosition = {0.0f, 0.0f, -1.0f};
+        const Vector planePosition = {0.0f, 0.0f, -1.0f};
         CreateStaticControl(
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
             "Options_BlackPlane", "Interface\\NeuroNet\\MISC_bigblackplane.3db", &planePosition,
             nullptr, &zero, &zero);
-        Vector const boxPosition = {0.0f, -0.075f, -1.0f};
+        const Vector boxPosition = {0.0f, -0.075f, -1.0f};
         CreateStaticControl(
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
             "OptionsBox", "Interface\\NeuroNet\\Inventory\\FRONT_options_box2.cmp", &boxPosition,
@@ -822,7 +822,7 @@ void CNNPreferences::CreateFrame()
     }
     else
     {
-        Vector const boxPosition = {0.15f, -0.051f, -1.0f};
+        const Vector boxPosition = {0.15f, -0.051f, -1.0f};
         m_BigBox = CreateStaticControl(
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
             "big box", "Interface\\NeuroNet\\Inventory\\FRONT_shortoptions_box2.cmp", &boxPosition,
@@ -835,8 +835,8 @@ void CNNPreferences::CreateTitle()
     Vector titlePosition = {-0.09f, 0.0f, 0.0f};
     if (m_InGame)
     {
-        Vector const closePosition = {0.43f, 0.231f, 0.0f};
-        Vector const closeExtents = {0.02f, 0.02f, 0.0f};
+        const Vector closePosition = {0.43f, 0.231f, 0.0f};
+        const Vector closeExtents = {0.02f, 0.02f, 0.0f};
         m_CloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, "PreferencesCloseButton",
                                             "Interface\\NeuroNet\\Inventory\\X.3db", nullptr,
                                             "ui_select_item", nullptr, &closePosition, nullptr,
@@ -857,7 +857,7 @@ void CNNPreferences::CreateTitle()
 void CNNPreferences::CreateCreditsText()
 {
     RenderDisplayList credits;
-    Vector const creditsOffset = {-0.113f, 0.208f, -1.0f};
+    const Vector creditsOffset = {-0.113f, 0.208f, -1.0f};
     m_CreditsText = CreateRichTextWin("CreditsMessageText", 0.5f, 0.44f, &creditsOffset,
                                       RICH_TEXT_NO_AUTO_SCROLLBAR);
     m_CreditsText->ClearContent();
@@ -913,7 +913,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     DrawLayer = NN_LAYER_PANEL;
     DrawSubLayer = 6;
     m_Creating = false;
-    bool const ok = CWin3D::Create(newParent, data);
+    const bool ok = CWin3D::Create(newParent, data);
     if (!ok)
         m_Closed = true;
     return ok;

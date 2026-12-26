@@ -228,7 +228,7 @@ void MarshalBuffer::PutString(const char* str)
         return;
     }
 
-    unsigned int const len = (unsigned int)strlen(str);
+    const unsigned int len = (unsigned int)strlen(str);
     WriteDword(len);
     PutVoid(str, (int)len);
 }
@@ -238,7 +238,7 @@ void MarshalBuffer::PutString(const char* str)
 // Retail: 0x06312b70
 char* MarshalBuffer::GetString()
 {
-    unsigned int const len = ReadDword(NULL_STRING_LENGTH);
+    const unsigned int len = ReadDword(NULL_STRING_LENGTH);
 
     if (len == NULL_STRING_LENGTH || len >= MARSHAL_DEFAULT_BUFFER_SIZE || (int)len > m_Remaining)
         return nullptr;
@@ -253,9 +253,9 @@ char* MarshalBuffer::GetString()
 // Retail: 0x06312bf0
 void MarshalBuffer::GetStringToBuffer(char* buf, int maxLen)
 {
-    unsigned int const cap = (unsigned int)(maxLen - 1);
+    const unsigned int cap = (unsigned int)(maxLen - 1);
 
-    unsigned int const len = ReadDword(NULL_STRING_LENGTH);
+    const unsigned int len = ReadDword(NULL_STRING_LENGTH);
 
     if (len == NULL_STRING_LENGTH || len >= MARSHAL_DEFAULT_BUFFER_SIZE || (int)len > m_Remaining)
     {
@@ -287,7 +287,7 @@ void MarshalBuffer::PutWstring(const wchar_t* str)
         return;
     }
 
-    unsigned int const charLen = (unsigned int)wcslen(str);
+    const unsigned int charLen = (unsigned int)wcslen(str);
     WriteDword(charLen);
     PutVoid(str, (int)(charLen * sizeof(wchar_t)));
 }
@@ -295,11 +295,11 @@ void MarshalBuffer::PutWstring(const wchar_t* str)
 // Retail: 0x06312a40
 wchar_t* MarshalBuffer::GetWstring()
 {
-    unsigned int const charLen = ReadDword(NULL_STRING_LENGTH);
+    const unsigned int charLen = ReadDword(NULL_STRING_LENGTH);
 
     if (charLen == NULL_STRING_LENGTH || charLen >= MARSHAL_DEFAULT_BUFFER_SIZE)
         return nullptr;
-    int const byteLen = (int)(charLen * sizeof(wchar_t));
+    const int byteLen = (int)(charLen * sizeof(wchar_t));
     if (byteLen > m_Remaining)
         return nullptr;
 
@@ -337,7 +337,7 @@ unsigned int MarshalBuffer::GetFLID()
 void MarshalBuffer::PutFmtStr(const FmtStr& fmt)
 {
     unsigned int totalSize = sizeof(FmtStrFlat);
-    for (FmtStr::Val const* node = fmt.GetHead(); node != nullptr; node = node->Next)
+    for (const FmtStr::Val* node = fmt.GetHead(); node != nullptr; node = node->Next)
         totalSize += node->GetFlattenedSize();
 
     std::vector<unsigned char> flat(totalSize);
@@ -351,7 +351,7 @@ FmtStr MarshalBuffer::GetFmtStr()
     FmtStr result;
     if (m_Remaining <= 0 || FmtStrFlatSize(m_Cursor, (unsigned int)m_Remaining) == 0)
         return result;
-    int const consumed = result.Unflatten(m_Cursor, 0);
+    const int consumed = result.Unflatten(m_Cursor, 0);
     m_Remaining -= consumed;
     m_Cursor += consumed;
     return result;
@@ -363,7 +363,7 @@ FmtStr MarshalBuffer::GetFmtStr()
 void MarshalBuffer::PutEquipDescList(const EquipDescList& list)
 {
     PutInt((int)list.Count());
-    for (EquipDesc const& item : list)
+    for (const EquipDesc& item : list)
     {
         PutU32((unsigned int)item.ArchID);
         PutString(item.Hardpoint.Value);
@@ -477,7 +477,7 @@ int MarshalBuffer::GetNumWritten() const
 }
 
 // Retail: 0x06261d90
-unsigned char const* MarshalBuffer::GetBuffer() const
+const unsigned char* MarshalBuffer::GetBuffer() const
 {
     return m_BufferBase;
 }

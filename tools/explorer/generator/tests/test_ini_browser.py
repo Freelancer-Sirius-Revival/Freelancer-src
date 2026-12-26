@@ -68,7 +68,7 @@ SOURCE = """void Ship::Read(INIReader& reader)
 {
     // "color" is not read here
     if (reader.IsValue("mass")) {}
-    static Name const NAMES[] = {{"drag", 1}, {"power", 2}};
+    static const Name NAMES[] = {{"drag", 1}, {"power", 2}};
     sprintf(name, "screen_%d", index);
     writer->WriteString("hit_pts", 1);
 }

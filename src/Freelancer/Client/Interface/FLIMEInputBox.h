@@ -28,6 +28,6 @@ private:
     CFontStringChild* m_TextString;
     CFontStringChild* m_CompositionString; // the text in composition, for its width
 
-    CFLIMEInputBox(CFLIMEInputBox const&) = delete;
-    CFLIMEInputBox& operator=(CFLIMEInputBox const&) = delete;
+    CFLIMEInputBox(const CFLIMEInputBox&) = delete;
+    CFLIMEInputBox& operator=(const CFLIMEInputBox&) = delete;
 };

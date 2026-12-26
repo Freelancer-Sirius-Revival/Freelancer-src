@@ -64,7 +64,7 @@ public:
     float GetTriggerTime() const;
 
 protected:
-    virtual void CopyArchProperties(CFuseAction const& other);
+    virtual void CopyArchProperties(const CFuseAction& other);
     bool ReadFuseActionValue(INIReader& reader);
 
     float m_AtT;
@@ -83,14 +83,14 @@ constexpr float FUSE_KEEP_LIFETIME = -1.0f;
 class COMMON_API CFuse  // retail: Fuse
 {
 public:
-    CFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = FUSE_NO_LIFETIME);
+    CFuse(const IDString& nickname = IDString{CreateID("")}, float lifetime = FUSE_NO_LIFETIME);
     // The copy gets its own actions and no burns.
-    CFuse(CFuse const& other);
+    CFuse(const CFuse& other);
     virtual ~CFuse();
 
     virtual void FreeActions();
 
-    CFuse& operator=(CFuse const&) = delete;
+    CFuse& operator=(const CFuse&) = delete;
 
     void Load() const;
     void UnLoad() const;
@@ -113,7 +113,7 @@ public:
     bool IsDeathFuse() const { return m_DeathFuse; }
     float Lifetime() const { return m_LifetimeSec; }
     int ActionCount() const { return (int)m_Actions.size(); }
-    IDString const& Name() const { return m_Nickname; }
+    const IDString& Name() const { return m_Nickname; }
 
 protected:
     bool ReadFuseValues(INIReader& reader);
@@ -130,7 +130,7 @@ protected:
 class COMMON_API FuseDB
 {
 public:
-    static void __cdecl AddFuseINIFile(char const* path);
+    static void __cdecl AddFuseINIFile(const char* path);
     static void __cdecl Shutdown();
 
 protected:

@@ -13,7 +13,7 @@ namespace
 {
     CWinfactory<CNNNetworkOperation> s_NNNetworkOperationFactory("NN_NetworkOperation");
 
-    char const EXIT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
+    const char EXIT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
 } // namespace
 
 // Retail: 0x004721a0
@@ -50,7 +50,7 @@ bool CNNNetworkOperation::Create(CWin3D* newParent, void* data)
 }
 
 // Retail: 0x00472450
-bool CNNNetworkOperation::KeyEvent(unsigned key, unsigned char const* modifiers)
+bool CNNNetworkOperation::KeyEvent(unsigned key, const unsigned char* modifiers)
 {
     // Escape closes the notice when the key is released.
     if ((*modifiers & WIN3D_KEY_PRESSED) != 0)

@@ -18,7 +18,7 @@
 
 namespace
 {
-    float const GRAPH_CLAMP_MARGIN = 0.001f;
+    const float GRAPH_CLAMP_MARGIN = 0.001f;
 
     // Per curve.
     const size_t GRAPH_MAX_POINTS = 0x400;
@@ -26,7 +26,7 @@ namespace
     std::list<CGraph> s_GraphLibrary;
 
     // The keys before and after x; the same key twice outside the keys.
-    void FindBracketingKeys(std::vector<GraphPoint> const& keys, double x, size_t& outLow, size_t& outHigh)
+    void FindBracketingKeys(const std::vector<GraphPoint>& keys, double x, size_t& outLow, size_t& outHigh)
     {
         size_t low = 0;
         size_t high = keys.size() - 1;
@@ -42,7 +42,7 @@ namespace
         {
             while (high - low > 1)
             {
-                size_t const middle = (low + high) / 2;
+                const size_t middle = (low + high) / 2;
                 if (x >= keys[middle].x)
                     low = middle;
                 else
@@ -54,7 +54,7 @@ namespace
     }
 
     // False for an unknown name.
-    bool ParseGraphElemType(char const* name, GraphElemType& outType)
+    bool ParseGraphElemType(const char* name, GraphElemType& outType)
     {
         if (_stricmp(name, "FLOAT") == 0)
             outType = GRAPH_ELEM_FLOAT;
@@ -94,9 +94,9 @@ namespace
         return points;
     }
 
-    CGraph const* FindGraph(char const* name)
+    const CGraph* FindGraph(const char* name)
     {
-        for (CGraph const& graph : s_GraphLibrary)
+        for (const CGraph& graph : s_GraphLibrary)
         {
             if (_stricmp(graph.GetName(), name) == 0)
                 return &graph;
@@ -111,8 +111,8 @@ double GraphRange::Wrap(float t) const
     if (Clamp != GRAPH_RANGE_WRAP)
         return std::min<float>(std::max<float>(t, Min), Max - GRAPH_CLAMP_MARGIN);
 
-    float const span = Max - Min;
-    float const frac = (t - Min) / span;
+    const float span = Max - Min;
+    const float frac = (t - Min) / span;
     return (frac - std::floor(frac)) * span;
 }
 
@@ -122,7 +122,7 @@ double GraphRange::Normalize(float t) const
     return (t - Min) / (Max - Min);
 }
 
-CGraph::CGraph(char const* name, std::vector<GraphPoint> keys)
+CGraph::CGraph(const char* name, std::vector<GraphPoint> keys)
     : m_Name(name), m_Keys(std::move(keys)), m_Range{GRAPH_RANGE_WRAP, 0.0f, 0.0f}
 {
     if (m_Keys.empty())
@@ -130,19 +130,19 @@ CGraph::CGraph(char const* name, std::vector<GraphPoint> keys)
 
     m_Range.Min = m_Keys[0].x;
     m_Range.Max = m_Keys[0].x;
-    for (GraphPoint const& key : m_Keys)
+    for (const GraphPoint& key : m_Keys)
     {
         m_Range.Min = std::min<float>(m_Range.Min, key.x);
         m_Range.Max = std::max<float>(m_Range.Max, key.x);
     }
 }
 
-CGraph::Span CGraph::Locate(float t, GraphRange const* range) const
+CGraph::Span CGraph::Locate(float t, const GraphRange* range) const
 {
     double x;
     if (range != nullptr)
     {
-        float const wrapped = (float)range->Wrap(t);
+        const float wrapped = (float)range->Wrap(t);
         x = range->Normalize(wrapped) * (m_Range.Max - m_Range.Min) + m_Range.Min;
     }
     else
@@ -154,50 +154,50 @@ CGraph::Span CGraph::Locate(float t, GraphRange const* range) const
     size_t high;
     FindBracketingKeys(m_Keys, x, low, high);
 
-    float const width = m_Keys[high].x - m_Keys[low].x;
-    double const lowWeight = width > 0.0f ? (m_Keys[high].x - x) / width : 1.0;
+    const float width = m_Keys[high].x - m_Keys[low].x;
+    const double lowWeight = width > 0.0f ? (m_Keys[high].x - x) / width : 1.0;
     return {m_Keys[low], m_Keys[high], lowWeight};
 }
 
 // Retail: 0x004192f0
-double CGraph::Evaluate(float t, GraphRange const* range) const
+double CGraph::Evaluate(float t, const GraphRange* range) const
 {
     if (m_Keys.empty())
         return 0.0;
 
-    Span const span = Locate(t, range);
+    const Span span = Locate(t, range);
     return (1.0 - span.LowWeight) * span.High.Value + span.LowWeight * span.Low.Value;
 }
 
 // Retail: 0x00419500
-unsigned CGraph::EvaluateColor(float t, GraphRange const* range) const
+unsigned CGraph::EvaluateColor(float t, const GraphRange* range) const
 {
     if (m_Keys.empty())
         return 0;
 
-    Span const span = Locate(t, range);
+    const Span span = Locate(t, range);
     unsigned packed = 0;
     for (int shift = 0; shift < 32; shift += 8)
     {
-        unsigned const low = (span.Low.Bits >> shift) & 0xff;
-        unsigned const high = (span.High.Bits >> shift) & 0xff;
-        int const channel = (int)(high * (1.0 - span.LowWeight) + low * span.LowWeight);
+        const unsigned low = (span.Low.Bits >> shift) & 0xff;
+        const unsigned high = (span.High.Bits >> shift) & 0xff;
+        const int channel = (int)(high * (1.0 - span.LowWeight) + low * span.LowWeight);
         packed |= ((unsigned)channel & 0xff) << shift;
     }
     return packed;
 }
 
 // Retail: 0x00419760
-CGraph const* GraphLibraryFind(char const* name)
+const CGraph* GraphLibraryFind(const char* name)
 {
-    CGraph const* const graph = FindGraph(name);
+    const CGraph* const graph = FindGraph(name);
     if (graph == nullptr)
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: GraphLib - failed to find '%s'\n", __FILE__, __LINE__, name);
     return graph;
 }
 
 // Retail: 0x004197e0
-int GraphLibraryLoad(char const* path)
+int GraphLibraryLoad(const char* path)
 {
     int created = 0;
     INIReader reader;
@@ -218,7 +218,7 @@ int GraphLibraryLoad(char const* path)
         {
             if (reader.IsValue("nickname"))
             {
-                char const* const value = reader.GetValueString();
+                const char* const value = reader.GetValueString();
                 name = value != nullptr ? value : "";
                 continue;
             }

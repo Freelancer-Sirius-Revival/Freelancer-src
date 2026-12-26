@@ -62,7 +62,7 @@ namespace
 
 void __cdecl ReadCubeSize(INIReader& reader, int& outCubeSize)
 {
-    int const cubeSize = (int)(long long)reader.GetValueFloat(0);
+    const int cubeSize = (int)(long long)reader.GetValueFloat(0);
     if (cubeSize < 1)
     {
         g_Fdump(FDUMP_ERROR,
@@ -88,7 +88,7 @@ namespace
     // ids depend on it.
     inline int NudgeTruncate(float v)
     {
-        double const nudged = (v > 0.0f) ? (double)v + (double)0.1f : (double)v - (double)0.1f;
+        const double nudged = (v > 0.0f) ? (double)v + (double)0.1f : (double)v - (double)0.1f;
         return (int)(long long)nudged;
     }
 
@@ -110,7 +110,7 @@ namespace
 } // namespace
 
 // Retail: 0x062a6010
-unsigned long __cdecl ComputeCubeID(Vector const& pos)
+unsigned long __cdecl ComputeCubeID(const Vector& pos)
 {
     long x = NudgeTruncate(pos.x);
     long y = NudgeTruncate(pos.y);
@@ -155,7 +155,7 @@ void TurnAboutAxes(Matrix& orient, double angleX, double angleY, double angleZ)
 }
 
 // Retail: 0x062a4010
-bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* outOrient, AxisRotations const& rot,
+bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* outOrient, const AxisRotations& rot,
                                     float freq)
 {
     MatrixSetIdentity(*outOrient);
@@ -167,7 +167,7 @@ bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* outOrient, AxisR
 
     if (freq >= 0.0f)
     {
-        double const prob = (double)NextLcgRaw(randState) * LCG_OUTPUT_SCALE;
+        const double prob = (double)NextLcgRaw(randState) * LCG_OUTPUT_SCALE;
         if (prob < freq)
             return false;
     }
@@ -175,7 +175,7 @@ bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* outOrient, AxisR
     int axisIndices[3];
     for (int axis = 0; axis < 3; ++axis)
     {
-        int const idx = (int)((double)NextLcgRaw(randState) * CUBE_TURN_SCALE);
+        const int idx = (int)((double)NextLcgRaw(randState) * CUBE_TURN_SCALE);
         axisIndices[axis] = std::clamp(idx, 0, CUBE_TURN_CHOICES - 1);
     }
 
@@ -250,9 +250,9 @@ void AsteroidCube::SetState(CubeState stateValue)
 
 // The id of an asteroid comes from its offset in the turned cube.
 // Retail: 0x062a6260
-void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
-                          AsteroidCubeArch const* cubeArch,
-                          AxisRotations const& rot, float freq)
+void AsteroidCube::Init(const Vector& posIn, unsigned long cubeIDValue,
+                          const AsteroidCubeArch* cubeArch,
+                          const AxisRotations& rot, float freq)
 {
     CubeID = cubeIDValue;
     Pos = posIn;
@@ -263,13 +263,13 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
 
     FLIDMaker* maker = FLIDMaker::GetInstance();
 
-    std::list<AsteroidCubeArchEntry> const& archList = cubeArch->ArchList;
-    for (AsteroidCubeArchEntry const& entry : archList)
+    const std::list<AsteroidCubeArchEntry>& archList = cubeArch->ArchList;
+    for (const AsteroidCubeArchEntry& entry : archList)
     {
         CAsteroid::CreateParms parms;
         parms.CubeID = CubeID;
 
-        Vector const localOffset = RotateVector(Orient, entry.Extent);
+        const Vector localOffset = RotateVector(Orient, entry.Extent);
 
         unsigned long asteroidLocalID = 0;
         if (!ComputeAsteroidID(localOffset, asteroidLocalID))
@@ -309,7 +309,7 @@ void AsteroidCube::AppendChanges(std::vector<AsteroidMarker>& changes) const
 
     for (CObject* asteroid : Asteroids)
     {
-        CAsteroid const* const rock = static_cast<CAsteroid*>(asteroid);
+        const CAsteroid* const rock = static_cast<CAsteroid*>(asteroid);
         AsteroidMarker marker;
         marker.CubeID = CubeID;
         marker.AsteroidID = rock->GetAsteroidID();
@@ -323,11 +323,11 @@ void AsteroidCube::AppendChanges(std::vector<AsteroidMarker>& changes) const
 
 // Leaves outID as it is if the offset is too large.
 // Retail: 0x062a66c0
-bool AsteroidCube::ComputeAsteroidID(Vector const& posIn, unsigned long& outID)
+bool AsteroidCube::ComputeAsteroidID(const Vector& posIn, unsigned long& outID)
 {
-    int const roundedX = NudgeTruncate(posIn.x);
-    int const roundedY = NudgeTruncate(posIn.y);
-    int const roundedZ = NudgeTruncate(posIn.z);
+    const int roundedX = NudgeTruncate(posIn.x);
+    const int roundedY = NudgeTruncate(posIn.y);
+    const int roundedZ = NudgeTruncate(posIn.z);
 
     unsigned idX = (unsigned)std::abs(roundedX) >> ASTEROID_ID_CELL_SHIFT;
     unsigned idY = (unsigned)std::abs(roundedY) >> ASTEROID_ID_CELL_SHIFT;
@@ -385,7 +385,7 @@ void AsteroidSystem::Update(IObjDB* objDB, float dt)
 
         for (;;)
         {
-            IObjRW const* candidate = objDB->GetNext(&cursor);
+            const IObjRW* candidate = objDB->GetNext(&cursor);
             if (candidate == nullptr)
                 break;
 
@@ -396,7 +396,7 @@ void AsteroidSystem::Update(IObjDB* objDB, float dt)
 
             Vector pos = candidate->GetPosition();
             // A ship looks along -z.
-            Matrix const& rotation = candidate->GetTransform().rotation;
+            const Matrix& rotation = candidate->GetTransform().rotation;
             Vector dir;
             dir.x = -rotation.e[0][2];
             dir.y = -rotation.e[1][2];
@@ -486,8 +486,8 @@ AsteroidSystemRefResult __cdecl Unload(StarSystemID systemID)
 // Retail: 0x062a3ef0
 void __cdecl Update(IObjDB* objDB, float dt)
 {
-    Universe::ISystem const* const system = objDB->GetZoneDB();
-    StarSystemID const currentSystemID = system->GetID();
+    const Universe::ISystem* const system = objDB->GetZoneDB();
+    const StarSystemID currentSystemID = system->GetID();
     std::map<StarSystemID, AsteroidSystem>::iterator it = s_AsteroidSystems.find(currentSystemID);
     if (it != s_AsteroidSystems.end())
         it->second.Update(objDB, dt);

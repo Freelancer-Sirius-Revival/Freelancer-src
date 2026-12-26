@@ -32,9 +32,9 @@ void CModalDialog::ResumeAndDelete()
     CWin3D::DeleteTree(this);
 }
 
-void CModalDialog::CreateFrame(char const* name, char const* mesh, Vector const& position)
+void CModalDialog::CreateFrame(const char* name, const char* mesh, const Vector& position)
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
     CreateStaticControl(
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER, name,
         mesh, &position, nullptr, &zero, &zero);

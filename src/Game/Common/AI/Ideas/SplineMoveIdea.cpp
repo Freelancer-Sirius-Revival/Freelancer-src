@@ -78,7 +78,7 @@ void CSplineMoveIdea::Commit()
     m_Move.Commit();
     m_Face.Commit();
 
-    Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
+    const Vector zeroVector{ 0.0f, 0.0f, 0.0f };
     m_SysMgr->Thrust.SetNudgeDirection(zeroVector);
 
     m_ShipT = 0.0f;
@@ -140,13 +140,13 @@ IdeaResult CSplineMoveIdea::Update(float deltaTime)
 
     AITarget* const self = &m_SysMgr->SelfTarget;
 
-    Vector const shipPos = self->Position();
+    const Vector shipPos = self->Position();
 
-    float const shipT = m_Spline->GetTFromPoint(shipPos, m_ShipT, m_SearchStep / m_SplineLength);
+    const float shipT = m_Spline->GetTFromPoint(shipPos, m_ShipT, m_SearchStep / m_SplineLength);
     m_ShipT = shipT;
 
-    Vector const velocity = m_Object->GetVelocity();
-    double const speed = std::sqrt(((double)velocity.y * velocity.y + (double)velocity.z * velocity.z) +
+    const Vector velocity = m_Object->GetVelocity();
+    const double speed = std::sqrt(((double)velocity.y * velocity.y + (double)velocity.z * velocity.z) +
                                    (double)velocity.x * velocity.x);
     Vector travelDir;
     if (speed >= STOPPED_SPEED)
@@ -159,22 +159,22 @@ IdeaResult CSplineMoveIdea::Update(float deltaTime)
     }
 
     // The rounding of the offset before the sum reaches the physics.
-    Vector const coastOffset = travelDir * m_CoastDistance;
-    Vector const lookaheadPoint = shipPos + coastOffset;
-    float const lookaheadT = m_Spline->GetTFromPoint(lookaheadPoint, shipT,
+    const Vector coastOffset = travelDir * m_CoastDistance;
+    const Vector lookaheadPoint = shipPos + coastOffset;
+    const float lookaheadT = m_Spline->GetTFromPoint(lookaheadPoint, shipT,
                                                      m_SearchStep / m_SplineLength);
 
     double throttle = 1.0f;
 
-    float const lookaheadMargin = m_Cruise ? CRUISE_LOOKAHEAD_MARGIN : LOOKAHEAD_MARGIN;
-    float const farT = (float)(((double)self->Radius() + lookaheadMargin) /
+    const float lookaheadMargin = m_Cruise ? CRUISE_LOOKAHEAD_MARGIN : LOOKAHEAD_MARGIN;
+    const float farT = (float)(((double)self->Radius() + lookaheadMargin) /
                                m_SplineLength + lookaheadT);
-    Vector const farPoint = m_Spline->CalculateSplineVector(farT);
+    const Vector farPoint = m_Spline->CalculateSplineVector(farT);
 
     if (!m_Cruise)
     {
-        Vector const delta = farPoint - lookaheadPoint;
-        double const deltaLen = std::sqrt(((double)delta.y * delta.y + (double)delta.z * delta.z) +
+        const Vector delta = farPoint - lookaheadPoint;
+        const double deltaLen = std::sqrt(((double)delta.y * delta.y + (double)delta.z * delta.z) +
                                           (double)delta.x * delta.x);
         double coastScale = 1.0f;
         if (deltaLen >= MIN_LOOKAHEAD_DELTA)
@@ -182,12 +182,12 @@ IdeaResult CSplineMoveIdea::Update(float deltaTime)
             // Slower before a curve.
             Vector normDelta;
             VecNormalize3(&delta, &normDelta);
-            double const dot = ClampedDot3(normDelta, travelDir);
+            const double dot = ClampedDot3(normDelta, travelDir);
             coastScale = (dot < MIN_COAST_SCALE) ? (double)MIN_COAST_SCALE : dot;
         }
 
-        IObjInspect const* const inspect = m_Object;
-        float const coastSpeed = Behavior_GetInitialSpeedToCoastDistance(
+        const IObjInspect* const inspect = m_Object;
+        const float coastSpeed = Behavior_GetInitialSpeedToCoastDistance(
             inspect, (float)(coastScale * m_CoastDistance));
         throttle = Behavior_GetProjectedThrottle(inspect, coastSpeed, THRUST_EQUIP_ENGINE);
     }
@@ -209,12 +209,12 @@ IdeaResult CSplineMoveIdea::Update(float deltaTime)
     m_BehaviorMgr->GetPathfind()->SetNudgeObstacleTypeMask(
         OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_MISSION_SATELLITE | OBJ_SATELLITE | OBJ_LOOT | OBJ_ASTEROID);
 
-    IdeaResult const moveResult = m_Move.Update(deltaTime);
+    const IdeaResult moveResult = m_Move.Update(deltaTime);
 
     // After the end the ship points from P2 to P3.
     if ((double)lookaheadT >= 1.0)
     {
-        Vector const chord = m_Spline->P3 - m_Spline->P2;
+        const Vector chord = m_Spline->P3 - m_Spline->P2;
         m_Face.SetDirection(chord);
     }
     else
@@ -227,13 +227,13 @@ IdeaResult CSplineMoveIdea::Update(float deltaTime)
         return IDEA_RESULT_RUNNING;
 
     // A point just before P2. The rounding of x and y before the sum reaches the physics.
-    Vector const chord = m_Spline->P3 - m_Spline->P2;
+    const Vector chord = m_Spline->P3 - m_Spline->P2;
     Vector chordDir;
     VecNormalize3(&chord, &chordDir);
-    double const extrapolateFactor = -(double)m_ArrivalRange - END_PROBE_MARGIN;
-    float const scaledX = (float)(chordDir.x * extrapolateFactor);
-    float const scaledY = (float)(chordDir.y * extrapolateFactor);
-    Vector const probePos{
+    const double extrapolateFactor = -(double)m_ArrivalRange - END_PROBE_MARGIN;
+    const float scaledX = (float)(chordDir.x * extrapolateFactor);
+    const float scaledY = (float)(chordDir.y * extrapolateFactor);
+    const Vector probePos{
         scaledX + m_Spline->P2.x,
         scaledY + m_Spline->P2.y,
         (float)(extrapolateFactor * chordDir.z + m_Spline->P2.z)

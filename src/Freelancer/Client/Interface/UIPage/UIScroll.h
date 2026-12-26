@@ -28,15 +28,15 @@ struct ScrollHitRect
 class CUIScroll : public CWinControl
 {
 public:
-    static constexpr char const* FACTORY_NAME = "UIScroll";
+    static constexpr const char* FACTORY_NAME = "UIScroll";
 
     CUIScroll();
     ~CUIScroll() override;
 
     // Also sends WIN_NOTIFY_HOVER to the parent.
-    bool HitTest(Vector const* ray) override;
+    bool HitTest(const Vector* ray) override;
     // Adds Offset and m_ScrollOffset.
-    void SetPosition(Vector const* newPosition) override;
+    void SetPosition(const Vector* newPosition) override;
 
     // payload is a UIPayloadScrollCycle*.
     bool Create(CWin3D* newParent, void* payload) override;
@@ -44,9 +44,9 @@ public:
     void Update() override;
     void Draw() override;
     // Moves the thumb while it is dragged.
-    void MouseOver(Vector const* ray) override;
-    void MouseLeave(Vector const* ray) override;
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    void MouseOver(const Vector* ray) override;
+    void MouseLeave(const Vector* ray) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
     // WIN_PROP_OFFSET, SCROLL_PROP_SET_RANGE, SCROLL_PROP_SET_VALUE and SCROLL_PROP_GET_VALUE.
     intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
@@ -64,10 +64,10 @@ public:
     // Negative lines scroll toward the minimum. The parent is informed as by a click on an arrow.
     void ScrollByWheel(int lines);
     // How far the left edge is to the right of the point under the ray.
-    float GetOffsetFrom(Vector const* ray) const { return -RayToLocal(ray).x; }
+    float GetOffsetFrom(const Vector* ray) const { return -RayToLocal(ray).x; }
     void SetSize(float width, float height);
     // Does not update m_InverseLayout.
-    void SetScrollOffset(Vector const* offset);
+    void SetScrollOffset(const Vector* offset);
 
     void SetStepMode(bool stepMode) { m_StepMode = stepMode; }
     // Has no effect on the thumb before the next Relayout.
@@ -89,15 +89,15 @@ protected:
         SCROLL_PART_DOWN = 1     // or right
     };
 
-    void DrawArrowVertical(ScrollHitRect const* rect, bool up);
-    void DrawArrowHorizontal(ScrollHitRect const* rect, bool left);
+    void DrawArrowVertical(const ScrollHitRect* rect, bool up);
+    void DrawArrowHorizontal(const ScrollHitRect* rect, bool left);
     void BeginDraw();
     // Steps at a fixed rate, whatever the frame rate is, once m_RepeatTimer has run out.
     void RepeatHeldArrow();
-    void PressArrowOrTrack(Vector const& local);
+    void PressArrowOrTrack(const Vector& local);
     void NotifyParent();
     // The point of the control's plane under the ray, in the control's coordinates.
-    Vector RayToLocal(Vector const* ray) const;
+    Vector RayToLocal(const Vector* ray) const;
 
     bool m_Active;                     // takes input
     bool m_Greyed;                     // drawn in grey, but it still takes input
@@ -132,10 +132,10 @@ protected:
 class CUICycle : public CUIScroll
 {
 public:
-    static constexpr char const* FACTORY_NAME = "UICycle";
+    static constexpr const char* FACTORY_NAME = "UICycle";
 
     void Draw() override;
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
 };
 
 // Unloads the textures of the scroll bars.

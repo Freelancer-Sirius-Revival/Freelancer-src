@@ -52,7 +52,7 @@ void SystemManager::ClearFormationLeaderWatcherIfTarget(WorldObjectID targetID)
     for (int index = 0; index < 2; ++index)
     {
         BaseWatcher* const w = watchers[index];
-        IObjRW const* const watched = WatchedObject(*w);
+        const IObjRW* const watched = WatchedObject(*w);
         if (watched == nullptr)
             continue;
         if (watched->GetID() != targetID)
@@ -82,23 +82,23 @@ void SystemManager::NotifyPersonalityChanged()
 
     (void)Repair.RefreshFromPersonality();
 
-    SystemManager const* const stateOwner = FormationLeaders.GetOwner();
+    const SystemManager* const stateOwner = FormationLeaders.GetOwner();
     if (stateOwner != nullptr)
         FormationLeaders.SetForceAttackFormation(stateOwner->PersonalityData.JobParams.ForceAttackFormation != 0);
 }
 
-pub::AI::Personality const& SystemManager::TakeEffectivePersonality()
+const pub::AI::Personality& SystemManager::TakeEffectivePersonality()
 {
     if (SelfTarget.Iface->IsPlayer() || PersonalityData.FormationParams.LeaderMakesMeTougher == 0)
         return PersonalityData;
 
-    IObjRW const* const leader = FormationLeaders.GetFormationLeader();
+    const IObjRW* const leader = FormationLeaders.GetFormationLeader();
     if (leader == nullptr)
         return PersonalityData;
     CEqObj* const leaderObj = ObjectCast<CEqObj>(const_cast<CObject*>(leader->Cobject()), CObject::CLASS_EQ_OBJ);
     if (leaderObj == nullptr)
         return PersonalityData;
-    IBehaviorManager const* const leaderManager = leaderObj->GetBehaviorInterface();
+    const IBehaviorManager* const leaderManager = leaderObj->GetBehaviorInterface();
     if (leaderManager == nullptr)
         return PersonalityData;
 
@@ -117,15 +117,15 @@ void GunGroupManager::Init(SystemManager* owner)
 }
 
 // Retail: 0x062e6490
-bool SystemManager::Init(IObjRW const* object, IBehaviorManager* manager)
+bool SystemManager::Init(const IObjRW* object, IBehaviorManager* manager)
 {
-    Watcher.Set(object != nullptr ? static_cast<CWatchable const*>(object) : nullptr);
+    Watcher.Set(object != nullptr ? static_cast<const CWatchable*>(object) : nullptr);
 
     Owner = manager;
 
     DamageReactions.SetOwner(this);
     (void)TargetList.Init(this);
-    IObjRW const* const own = OwnerObject();
+    const IObjRW* const own = OwnerObject();
     if (own != nullptr)
     {
         DamageReactions.ReadMaxHealth();
@@ -156,7 +156,7 @@ void SystemManager::Update(float dt)
     // The values of the last update are no longer valid.
     if (IsWatcherLive(Watcher))
     {
-        IObjRW const* const own = OwnerObject();
+        const IObjRW* const own = OwnerObject();
         SelfTarget.Init(own, own);
     }
 

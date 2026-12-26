@@ -21,17 +21,17 @@
 
 namespace
 {
-    VoiceLineID const SHIP_VOICE_TRADE_LANE_DISRUPTED_ID =
+    const VoiceLineID SHIP_VOICE_TRADE_LANE_DISRUPTED_ID =
         (VoiceLineID)CreateNicknameID("nnvoice_trade_lane_disrupted");
-    VoiceLineID const SHIP_VOICE_DOCK_GRANTED_ID = (VoiceLineID)CreateNicknameID("dock_granted");
-    VoiceLineID const SHIP_VOICE_DOCK_DENIED_HOSTILE_ID =
+    const VoiceLineID SHIP_VOICE_DOCK_GRANTED_ID = (VoiceLineID)CreateNicknameID("dock_granted");
+    const VoiceLineID SHIP_VOICE_DOCK_DENIED_HOSTILE_ID =
         (VoiceLineID)CreateNicknameID("dock_denied_hostile");
-    VoiceLineID const SHIP_VOICE_DOCK_DENIED_LOCKED_ID =
+    const VoiceLineID SHIP_VOICE_DOCK_DENIED_LOCKED_ID =
         (VoiceLineID)CreateNicknameID("dock_denied_locked");
-    VoiceLineID const SHIP_VOICE_CANNOT_DOCK_ID = (VoiceLineID)CreateNicknameID("cannot_dock");
-    VoiceLineID const SHIP_VOICE_WAITING_TO_DOCK_ID = (VoiceLineID)CreateNicknameID("waiting_to_dock");
-    VoiceLineID const SHIP_VOICE_DOCK_TOO_FAR_ID = (VoiceLineID)CreateNicknameID("nnv_dock_too_far");
-    VoiceLineID const SHIP_VOICE_FORMATION_LOST_ID = (VoiceLineID)CreateNicknameID("nnv_formation_lost");
+    const VoiceLineID SHIP_VOICE_CANNOT_DOCK_ID = (VoiceLineID)CreateNicknameID("cannot_dock");
+    const VoiceLineID SHIP_VOICE_WAITING_TO_DOCK_ID = (VoiceLineID)CreateNicknameID("waiting_to_dock");
+    const VoiceLineID SHIP_VOICE_DOCK_TOO_FAR_ID = (VoiceLineID)CreateNicknameID("nnv_dock_too_far");
+    const VoiceLineID SHIP_VOICE_FORMATION_LOST_ID = (VoiceLineID)CreateNicknameID("nnv_formation_lost");
 } // namespace
 
 // Retail: 0x00546640
@@ -42,14 +42,14 @@ int CClientShipGameobj::SetThrottle(float throttle)
 }
 
 // Retail: 0x00546680
-int CClientShipGameobj::SetAxisThrottle(Vector const& axisThrottle)
+int CClientShipGameobj::SetAxisThrottle(const Vector& axisThrottle)
 {
     ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->SetAxisThrottle(axisThrottle);
     return 0;
 }
 
 // Retail: 0x005466c0
-int CClientShipGameobj::SetNudgeVec(Vector const& nudgeVec)
+int CClientShipGameobj::SetNudgeVec(const Vector& nudgeVec)
 {
     ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->SetNudgeVec(nudgeVec);
     return 0;
@@ -62,7 +62,7 @@ int CClientShipGameobj::SetStrafeDir(StrafeDir dir)
     if (ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->GetStrafeDir() == dir)
         return 0;
 
-    CEquip const* const engine =
+    const CEquip* const engine =
         ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
     if (engine != nullptr && !engine->IsActive())
     {
@@ -76,7 +76,7 @@ int CClientShipGameobj::SetStrafeDir(StrafeDir dir)
 }
 
 // Retail: 0x00547140
-FormationRtype CClientShipGameobj::SetFormationLeader(IObjRW const* leader)
+FormationRtype CClientShipGameobj::SetFormationLeader(const IObjRW* leader)
 {
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
     ship->SetFormationLeader(leader);
@@ -84,7 +84,7 @@ FormationRtype CClientShipGameobj::SetFormationLeader(IObjRW const* leader)
 }
 
 // Retail: 0x005470f0
-FormationRtype CClientShipGameobj::SetFormationOffset(Vector const& offset)
+FormationRtype CClientShipGameobj::SetFormationOffset(const Vector& offset)
 {
     ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->FormationOffset = offset;
     return FORMATION_RTYPE_OK;
@@ -97,7 +97,7 @@ FormationRtype CClientShipGameobj::AddFormationFollower(IObjRW* follower)
 }
 
 // Retail: 0x005471c0
-FormationRtype CClientShipGameobj::RemoveFormationFollower(IObjRW const* follower)
+FormationRtype CClientShipGameobj::RemoveFormationFollower(const IObjRW* follower)
 {
     return ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->RemoveFormationFollower(follower);
 }
@@ -124,7 +124,7 @@ int CClientShipGameobj::JettisonCargo(unsigned short equipID, int count, GameCli
     if (cargo == nullptr)
         return 0;
     cargo->RemoveFromStack((unsigned)count);
-    float const bayTime = (float)ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->OpenBay();
+    const float bayTime = (float)ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->OpenBay();
     ++m_BayCloseCount;
     m_BayCloseTimer = (float)(
         ((double)bayTime + CShip::JETTISON_CLEARANCE_TIME) + m_BayCloseTimer);
@@ -135,7 +135,7 @@ int CClientShipGameobj::JettisonCargo(unsigned short equipID, int count, GameCli
 // Retail: 0x005468e0
 int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient)
 {
-    bool const local = IsLocalRequest(sourceClient);
+    const bool local = IsLocalRequest(sourceClient);
 
     CEqObj* eqObj = GetEqObject();
     CShip* const ship = ObjectCast<CShip>(eqObj, CObject::CLASS_SHIP);
@@ -145,7 +145,7 @@ int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, Game
     {
         if (target != nullptr)
             HUDPostCommand(USER_TARGET_CHANGED, false);
-        IObjRW const* current = ship->GetTarget();
+        const IObjRW* current = ship->GetTarget();
         if (current != target)
             effectiveSub = SUBOBJ_ID_NONE;
     }
@@ -170,7 +170,7 @@ int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, Game
 // Retail: 0x00546a10
 int CClientShipGameobj::ToggleCruise(bool engage, bool instant, GameClientID sourceClient)
 {
-    bool const local = IsLocalRequest(sourceClient);
+    const bool local = IsLocalRequest(sourceClient);
     bool changed = false;
     if (SinglePlayer() && !local)
         return OBJ_RESULT_REFUSED;
@@ -205,7 +205,7 @@ int CClientShipGameobj::ToggleCruise(bool engage, bool instant, GameClientID sou
 // Retail: 0x00546b50
 int CClientShipGameobj::ToggleThrusters(bool activate, GameClientID sourceClient)
 {
-    bool const local = IsLocalRequest(sourceClient);
+    const bool local = IsLocalRequest(sourceClient);
     bool changed = false;
     if (SinglePlayer() && !local)
         return OBJ_RESULT_REFUSED;
@@ -214,8 +214,8 @@ int CClientShipGameobj::ToggleThrusters(bool activate, GameClientID sourceClient
         ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
     if (engine == nullptr)
         return OBJ_RESULT_REFUSED;
-    bool const cruise = static_cast<CEEngine*>(engine)->IsCruiseEngaged();
-    bool const engineActive = engine->IsActive();
+    const bool cruise = static_cast<CEEngine*>(engine)->IsCruiseEngaged();
+    const bool engineActive = engine->IsActive();
     if (local)
     {
         if (activate && cruise)
@@ -252,24 +252,24 @@ int CClientShipGameobj::ToggleThrusters(bool activate, GameClientID sourceClient
 
 // The callback must exist until the answer. A new request replaces it.
 // Retail: 0x00546df0
-int CClientShipGameobj::RequestEvent(RequestEventType requestType, WorldObjectID const* targetID,
-                                WorldObjectID const* secondID, bool noTimeout, CRequestCB* callback)
+int CClientShipGameobj::RequestEvent(RequestEventType requestType, const WorldObjectID* targetID,
+                                const WorldObjectID* secondID, bool noTimeout, CRequestCB* callback)
 {
     m_PendingRequestCB = callback;
-    WorldObjectID const second = *secondID;
-    WorldObjectID const target = *targetID;
-    WorldObjectID const selfID = GetID();
+    const WorldObjectID second = *secondID;
+    const WorldObjectID target = *targetID;
+    const WorldObjectID selfID = GetID();
     GetLocalServerInterface()->RequestEvent(requestType, selfID, target, second,
                                 noTimeout, GetPlayerConnectionID());
     return 0;
 }
 
 // Retail: 0x00546e40
-int CClientShipGameobj::RequestCancel(RequestEventType requestType, WorldObjectID const* targetID, int unusedValue)
+int CClientShipGameobj::RequestCancel(RequestEventType requestType, const WorldObjectID* targetID, int unusedValue)
 {
     m_PendingRequestCB = nullptr;
-    WorldObjectID const target = *targetID;
-    WorldObjectID const selfID = GetID();
+    const WorldObjectID target = *targetID;
+    const WorldObjectID selfID = GetID();
     GetLocalServerInterface()->RequestCancel(requestType, selfID, target, (unsigned long)unusedValue,
                                  GetPlayerConnectionID());
     return 0;
@@ -277,13 +277,13 @@ int CClientShipGameobj::RequestCancel(RequestEventType requestType, WorldObjectI
 
 // The ship moves at once; the server hears of it afterwards.
 // Retail: 0x00546e90
-int CClientShipGameobj::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
+int CClientShipGameobj::GoTradelane(const IObjInspect* entranceRing, const IObjInspect* secondRing,
                                      bool midLane, float spawnOffset)
 {
     if (secondRing == nullptr)
         return -4;
 
-    IObjRW const* const self = static_cast<IObjRW*>(this);
+    const IObjRW* const self = static_cast<IObjRW*>(this);
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
     if (ship->GoTradelane(entranceRing, secondRing, self, midLane, spawnOffset) != 0)
         return OBJ_RESULT_REFUSED;
@@ -295,8 +295,8 @@ int CClientShipGameobj::GoTradelane(IObjInspect const* entranceRing, IObjInspect
     info.MidLane = midLane;
     GetLocalServerInterface()->GoTradelane(GetPlayerConnectionID(), info);
 
-    CClientGameobj const* const entranceGo = ClientObjDB_FindObject(entranceRing->GetID(), ClientGameobjKind::SOLAR);
-    CClientGameobj const* const secondGo = ClientObjDB_FindObject(secondRing->GetID(), ClientGameobjKind::SOLAR);
+    const CClientGameobj* const entranceGo = ClientObjDB_FindObject(entranceRing->GetID(), ClientGameobjKind::SOLAR);
+    const CClientGameobj* const secondGo = ClientObjDB_FindObject(secondRing->GetID(), ClientGameobjKind::SOLAR);
     TradeLaneStartCommand(entranceGo, secondGo, this, false);
     return 0;
 }
@@ -321,9 +321,9 @@ int CClientShipGameobj::StopTradelane()
     event.Data = &block;
     behavior->OnEvent(&event);
 
-    WorldObjectID const exitID = ship->GetTradelaneExitRing();
-    WorldObjectID const entranceID = ship->GetTradelaneEntranceRing();
-    WorldObjectID const selfID = GetID();
+    const WorldObjectID exitID = ship->GetTradelaneExitRing();
+    const WorldObjectID entranceID = ship->GetTradelaneEntranceRing();
+    const WorldObjectID selfID = GetID();
     GetLocalServerInterface()->StopTradelane(GetPlayerConnectionID(), selfID, entranceID, exitID);
 
     TradeLaneShipStop(this);
@@ -425,7 +425,7 @@ void CClientShipGameobj::RequestReturned(RequestEventType requestType, int respo
 // Retail: 0x005471f0
 int CClientShipGameobj::LaunchComplete(WorldObjectID baseObjID)
 {
-    WorldObjectID const selfID = GetID();
+    const WorldObjectID selfID = GetID();
     GetLocalServerInterface()->LaunchComplete(baseObjID, selfID);
     return 0;
 }
@@ -433,7 +433,7 @@ int CClientShipGameobj::LaunchComplete(WorldObjectID baseObjID)
 // Retail: 0x00547220
 int CClientShipGameobj::JumpInComplete(StarSystemID systemID)
 {
-    WorldObjectID const selfID = GetID();
+    const WorldObjectID selfID = GetID();
     GetLocalServerInterface()->JumpInComplete(systemID, selfID);
     return 0;
 }

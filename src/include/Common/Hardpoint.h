@@ -14,14 +14,14 @@
 
 // outHandle receives the part that has the hardpoint.
 
-COMMON_API bool __cdecl FindHardpoint(long handle, char const* name, long& outHandle);
+COMMON_API bool __cdecl FindHardpoint(long handle, const char* name, long& outHandle);
 // In the space of the part that has the hardpoint.
 // retail: FindHardpoint_OS
-COMMON_API bool __cdecl FindHardpointOS(long handle, char const* name, long& outHandle,
+COMMON_API bool __cdecl FindHardpointOS(long handle, const char* name, long& outHandle,
                                          HardpointInfo& outInfo);
 // In the space of handle.
 // retail: FindHardpoint_PS
-COMMON_API bool __cdecl FindHardpointPS(long handle, char const* name, long& outHandle,
+COMMON_API bool __cdecl FindHardpointPS(long handle, const char* name, long& outHandle,
                                          HardpointInfo& outInfo);
 // From the space of handle to world space.
 COMMON_API void __cdecl HardpointToWorld(long handle, HardpointInfo& info);
@@ -41,13 +41,13 @@ public:
     void ExpireInstance();  // retail: expire_instance
 
     int GetCount() const;  // retail: get_count
-    char const* GetName(int index) const;  // retail: get_name
-    HardpointInfo const& GetInfo(int index) const;  // retail: get_info
+    const char* GetName(int index) const;  // retail: get_name
+    const HardpointInfo& GetInfo(int index) const;  // retail: get_info
     long GetInstance(int index) const;  // retail: get_instance
     // Without case. Of several hardpoints with one name the last counts.
-    int FindName(char const* name) const;  // retail: find_name
-    long FindNameInstance(char const* name) const;  // retail: find_name_instance
-    HardpointInfo const* GetInfoByName(char const* name) const;  // retail: get_info_by_name
+    int FindName(const char* name) const;  // retail: find_name
+    long FindNameInstance(const char* name) const;  // retail: find_name_instance
+    const HardpointInfo* GetInfoByName(const char* name) const;  // retail: get_info_by_name
 
 private:
     struct Entry
@@ -61,7 +61,7 @@ private:
     // retail: fill_hardpoints_callback
     static void __cdecl FillHardpointsCallback(long instance, void* context);
     // retail: hardpoint_callback2
-    static void __cdecl FillHardpointNameCallback(char const* name, void* context);
+    static void __cdecl FillHardpointNameCallback(const char* name, void* context);
 
     std::vector<Entry> m_Entries;
 };

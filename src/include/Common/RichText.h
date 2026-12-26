@@ -54,10 +54,10 @@ struct COMMON_API Rect
 };
 
 // Equal fields, or both rectangles empty (a side of 0).
-COMMON_API bool operator==(Rect const& a, Rect const& b);
+COMMON_API bool operator==(const Rect& a, const Rect& b);
 
 // Not the opposite of ==: here a rectangle is empty unless both sides are positive.
-COMMON_API bool operator!=(Rect const& a, Rect const& b);
+COMMON_API bool operator!=(const Rect& a, const Rect& b);
 
 // A rectangle by its edges.
 struct ViewRect
@@ -68,12 +68,12 @@ struct ViewRect
     int Bottom;     // inclusive
 };
 
-COMMON_API ViewRect __cdecl RectToViewRect(Rect const& in);  // retail: Rect_to_ViewRect
-COMMON_API Rect __cdecl ViewRectToRect(ViewRect const& in);  // retail: ViewRect_to_Rect
-COMMON_API tagRECT __cdecl RectToRECT(Rect const& in);  // retail: Rect_to_RECT
-COMMON_API Rect __cdecl RECTToRect(tagRECT const& in);  // retail: RECT_to_Rect
-COMMON_API Rect __cdecl RectIntersect(Rect const& a, Rect const& b);  // retail: rect_intersect
-COMMON_API Rect __cdecl RectUnion(Rect const& a, Rect const& b);  // retail: rect_union
+COMMON_API ViewRect __cdecl RectToViewRect(const Rect& in);  // retail: Rect_to_ViewRect
+COMMON_API Rect __cdecl ViewRectToRect(const ViewRect& in);  // retail: ViewRect_to_Rect
+COMMON_API tagRECT __cdecl RectToRECT(const Rect& in);  // retail: Rect_to_RECT
+COMMON_API Rect __cdecl RECTToRect(const tagRECT& in);  // retail: RECT_to_Rect
+COMMON_API Rect __cdecl RectIntersect(const Rect& a, const Rect& b);  // retail: rect_intersect
+COMMON_API Rect __cdecl RectUnion(const Rect& a, const Rect& b);  // retail: rect_union
 
 // The mission log data of a packet or a save: this header, then Count packed FmtStrs.
 struct MissionLogDataHeader
@@ -88,16 +88,16 @@ constexpr int MISSION_LOG_DATA_EMPTY = 0;
 constexpr int MISSION_LOG_DATA_ONE_FMTSTR = 1;
 
 struct FmtStr;
-COMMON_API void __cdecl AppendMissionLogData(FmtStr const* fmt, unsigned char*& buffer, int& offset, int maxSize);
+COMMON_API void __cdecl AppendMissionLogData(const FmtStr* fmt, unsigned char*& buffer, int& offset, int maxSize);
 COMMON_API void __cdecl ExtractMissionLogData(FmtStr* fmt, unsigned char*& buffer, int& remaining);
-COMMON_API int __cdecl PackMissionLogData(int type, FmtStr const* fmt, unsigned char* buffer, int maxSize);
+COMMON_API int __cdecl PackMissionLogData(int type, const FmtStr* fmt, unsigned char* buffer, int maxSize);
 
 class CTextRenderContext;
 class RenderDisplayList;
 // Lays out rdl in lines of at most maxWidth and writes clones of the nodes with their positions to
 // outRdl. singleLine cuts the text after one line and marks the cut with a dot. True when text was
 // split, moved to the next line or left out.
-COMMON_API bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rdl, int maxWidth, RenderDisplayList& outRdl, int originH, int originV, bool singleLine, int* outHeight, bool wordWrap);
+COMMON_API bool __cdecl LayoutRichText(CTextRenderContext& ctx, const RenderDisplayList& rdl, int maxWidth, RenderDisplayList& outRdl, int originH, int originV, bool singleLine, int* outHeight, bool wordWrap);
 // Compares the text and skips all other nodes. The result is below 0, 0 or above 0 as for strcmp.
 // retail: lex_compare
-COMMON_API int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, bool caseSensitive);
+COMMON_API int __cdecl LexCompare(const RenderDisplayList& a, const RenderDisplayList& b, bool caseSensitive);

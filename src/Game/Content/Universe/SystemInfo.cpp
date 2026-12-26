@@ -62,7 +62,7 @@ namespace
     // Reads degrees.
     void ReadObjectRotation(INIReader* reader, Matrix* outRotation)
     {
-        Vector const degrees = reader->GetVector();
+        const Vector degrees = reader->GetVector();
         float angleX = (float)((double)degrees.x * DEGREES_TO_RADIANS_FLOAT);
         float angleY = (float)((double)degrees.y * DEGREES_TO_RADIANS_FLOAT);
         float angleZ = (float)((double)degrees.z * DEGREES_TO_RADIANS_FLOAT);
@@ -94,7 +94,7 @@ namespace
     // A copy, because the next read reuses the buffer of the reader.
     std::string ReadText(INIReader* reader)
     {
-        char const* const text = reader->GetValueString();
+        const char* const text = reader->GetValueString();
         return text != nullptr ? text : "";
     }
 } // namespace
@@ -104,10 +104,10 @@ void CSystemInfo::LoadEncounterParameters(INIReader* reader)
 {
     // nickname, then filename.
     reader->ReadValue();
-    unsigned int const encounterID = CreateNicknameID(reader->GetValueString());
-    std::string const nickname = ReadText(reader);
+    const unsigned int encounterID = CreateNicknameID(reader->GetValueString());
+    const std::string nickname = ReadText(reader);
     reader->ReadValue();
-    std::string const fileName = ReadText(reader);
+    const std::string fileName = ReadText(reader);
 
     INIReader encounterReader;
     if (!OpenContentDataINI(fileName.c_str(), &encounterReader))
@@ -194,7 +194,7 @@ void CSystemInfo::LoadLaneRingOrJump(INIReader* reader,
         ring.PrevRing = prevRing;
         ring.NextRing = nextRing;
         ring.Reputation = reputation;
-        rings->insert(std::pair<WorldObjectID const, TradeLaneRingInfo>(objectID, ring));
+        rings->insert(std::pair<const WorldObjectID, TradeLaneRingInfo>(objectID, ring));
     }
 
     if (jumpGate || jumpHole)
@@ -382,14 +382,14 @@ void CSystemInfo::OnPlayerChanged()
 // Retail: 0x06f72a80
 void CSystemInfo::DestroyObjectsIfUnoccupied()
 {
-    for (CContentPlayerState const* player : m_Players)
+    for (const CContentPlayerState* player : m_Players)
     {
         if (player->GetShipObject() != nullptr)
             return;
     }
 
     // A copy, because the list changes.
-    std::list<CContentNpcShip*> const spaceObjsCopy(m_SpaceObjs);
+    const std::list<CContentNpcShip*> spaceObjsCopy(m_SpaceObjs);
     for (CContentNpcShip* ship : spaceObjsCopy)
         ship->DestroySpaceObj();
     DestroyMissionObjects();
@@ -432,7 +432,7 @@ std::vector<WorldObjectID>* CSystemInfo::GetMissionObjects()
 void CSystemInfo::DestroyMissionObjects()
 {
     // A copy, because the list changes.
-    std::vector<WorldObjectID> const missionObjectsCopy(m_MissionObjects);
+    const std::vector<WorldObjectID> missionObjectsCopy(m_MissionObjects);
     for (WorldObjectID objectID : missionObjectsCopy)
     {
         pub::SpaceObj::Destroy(objectID, DESTROY_VANISH);
@@ -464,7 +464,7 @@ void CSystemInfo::RemoveSpaceObj(WorldObjectID spaceObjID, bool deleteFlag)
 // Retail: 0x06f73930
 CContentShipBase* CSystemInfo::FindShip(WorldObjectID spaceObjID)
 {
-    for (CContentPlayerState const* player : m_Players)
+    for (const CContentPlayerState* player : m_Players)
     {
         CContentPlayerShip* ship = player->GetShipObject();
         if (ship != nullptr && ship->SpaceObjID == spaceObjID)
@@ -505,7 +505,7 @@ CContentNpcShip* CSystemInfo::FindSpaceObj(WorldObjectID spaceObjID)
 }
 
 // Retail: 0x06f739c0
-CContentNpcShip* CSystemInfo::FindSpaceObjByNickname(char const* nickname)
+CContentNpcShip* CSystemInfo::FindSpaceObjByNickname(const char* nickname)
 {
     for (CContentNpcShip* ship : m_SpaceObjs)
     {
@@ -522,7 +522,7 @@ void CSystemInfo::SendPendingComms(VoiceLineID key, bool skip)
         ship->SendPendingComm(key, skip);
     for (CSolarNpc& npc : m_SolarNpcs)
         npc.SendPendingComm(key, skip);
-    for (CContentPlayerState const* player : m_Players)
+    for (const CContentPlayerState* player : m_Players)
     {
         CContentPlayerShip* ship = player->GetShipObject();
         if (ship != nullptr)
@@ -547,7 +547,7 @@ void CSystemInfo::ReportSkippedComms()
 {
     std::vector<pub::Controller::CommCompleteMessage> ended;
     ended.swap(m_SkippedComms);
-    for (pub::Controller::CommCompleteMessage const& done : ended)
+    for (const pub::Controller::CommCompleteMessage& done : ended)
     {
         SendPendingComms(done.LastTextID, true);
         SendToAll<Message::COMM_COMPLETE>(done);
@@ -556,28 +556,28 @@ void CSystemInfo::ReportSkippedComms()
 
 namespace
 {
-    double DistanceSquaredBetween(Vector const& point, Vector const& position)
+    double DistanceSquaredBetween(const Vector& point, const Vector& position)
     {
-        double const deltaX = (double)point.x - position.x;
-        double const deltaY = (double)point.y - position.y;
-        double const deltaZ = (double)point.z - position.z;
+        const double deltaX = (double)point.x - position.x;
+        const double deltaY = (double)point.y - position.y;
+        const double deltaZ = (double)point.z - position.z;
         return deltaZ * deltaZ + deltaX * deltaX + deltaY * deltaY;
     }
 } // namespace
 
 // Retail: 0x06f72dd0
-bool CSystemInfo::IsPlayerShipNear(Vector const& point, float radius, float* outDistanceSq)
+bool CSystemInfo::IsPlayerShipNear(const Vector& point, float radius, float* outDistanceSq)
 {
-    float const radiusSq = (float)((double)radius * radius);
+    const float radiusSq = (float)((double)radius * radius);
     *outDistanceSq = -1.0f;
-    for (CContentPlayerState const* player : m_Players)
+    for (const CContentPlayerState* player : m_Players)
     {
-        CContentPlayerShip const* ship = player->GetShipObject();
+        const CContentPlayerShip* ship = player->GetShipObject();
         if (ship == nullptr)
             continue;
         Vector position;
         ship->GetPosition(&position);
-        double const distanceSq = DistanceSquaredBetween(point, position);
+        const double distanceSq = DistanceSquaredBetween(point, position);
         if (distanceSq <= radiusSq)
         {
             *outDistanceSq = -1.0f;
@@ -590,14 +590,14 @@ bool CSystemInfo::IsPlayerShipNear(Vector const& point, float radius, float* out
 }
 
 // Retail: 0x06f72ea0
-void CSystemInfo::FindPlayersNear(Vector const& point, float radius,
+void CSystemInfo::FindPlayersNear(const Vector& point, float radius,
                                   std::vector<CContentPlayerState*>* out)
 {
     out->clear();
-    float const radiusSq = (float)((double)radius * radius);
+    const float radiusSq = (float)((double)radius * radius);
     for (CContentPlayerState* player : m_Players)
     {
-        CContentPlayerShip const* ship = player->GetShipObject();
+        const CContentPlayerShip* ship = player->GetShipObject();
         if (ship == nullptr)
             continue;
         Vector position;
@@ -608,11 +608,11 @@ void CSystemInfo::FindPlayersNear(Vector const& point, float radius,
 }
 
 // Retail: 0x06f730c0
-bool CSystemInfo::IsSeenByPlayerShip(Vector const& point, float maxDistance, float coneAngle) const
+bool CSystemInfo::IsSeenByPlayerShip(const Vector& point, float maxDistance, float coneAngle) const
 {
-    for (CContentPlayerState const* player : m_Players)
+    for (const CContentPlayerState* player : m_Players)
     {
-        CContentPlayerShip const* ship = player->GetShipObject();
+        const CContentPlayerShip* ship = player->GetShipObject();
         if (ship == nullptr)
             continue;
         SpaceObjPlacement placement;
@@ -625,12 +625,12 @@ bool CSystemInfo::IsSeenByPlayerShip(Vector const& point, float maxDistance, flo
 
 // Only the last ring of the player's trip counts.
 // Retail: 0x06f73130
-bool CSystemInfo::IsNearPlayerTradeLaneEndRing(Vector const& point, float radius) const
+bool CSystemInfo::IsNearPlayerTradeLaneEndRing(const Vector& point, float radius) const
 {
-    float const radiusSq = (float)((double)radius * radius);
-    for (CContentPlayerState const* player : m_Players)
+    const float radiusSq = (float)((double)radius * radius);
+    for (const CContentPlayerState* player : m_Players)
     {
-        CContentPlayerShip const* ship = player->GetShipObject();
+        const CContentPlayerShip* ship = player->GetShipObject();
         if (ship == nullptr || !ship->IsInTradeLane())
             continue;
         WorldObjectID entryRing;
@@ -646,12 +646,12 @@ bool CSystemInfo::IsNearPlayerTradeLaneEndRing(Vector const& point, float radius
 }
 
 // Retail: 0x06f73210
-bool CSystemInfo::IsNearPlayerTradeLaneSegment(Vector const& point, float radius) const
+bool CSystemInfo::IsNearPlayerTradeLaneSegment(const Vector& point, float radius) const
 {
-    float const radiusSq = (float)((double)radius * radius);
-    for (CContentPlayerState const* player : m_Players)
+    const float radiusSq = (float)((double)radius * radius);
+    for (const CContentPlayerState* player : m_Players)
     {
-        CContentPlayerShip const* ship = player->GetShipObject();
+        const CContentPlayerShip* ship = player->GetShipObject();
         if (ship == nullptr || !ship->IsInTradeLane())
             continue;
         WorldObjectID entryRing;
@@ -671,7 +671,7 @@ bool CSystemInfo::IsNearPlayerTradeLaneSegment(Vector const& point, float radius
 
 // At a dock the ship waits in the launch queue.
 // Retail: 0x06f732e0
-int CSystemInfo::CreateNpcShip(ContentNpcShipParams const* params, WorldObjectID dockTarget,
+int CSystemInfo::CreateNpcShip(const ContentNpcShipParams* params, WorldObjectID dockTarget,
                                CContentNpcShip** outShip)
 {
     ContentNpcShipParams copy(*params);
@@ -692,13 +692,13 @@ int CSystemInfo::CreateNpcShip(ContentNpcShipParams const* params, WorldObjectID
 }
 
 // Retail: 0x06f73810
-int CSystemInfo::CreateNpcShips(std::list<ContentNpcShipParams> const& paramsList,
+int CSystemInfo::CreateNpcShips(const std::list<ContentNpcShipParams>& paramsList,
                                 WorldObjectID dockTarget, std::list<CContentNpcShip*>* outShips)
 {
     CContentNpcShip* ship = nullptr;
-    for (ContentNpcShipParams const& params : paramsList)
+    for (const ContentNpcShipParams& params : paramsList)
     {
-        int const result = CreateNpcShip(&params, dockTarget, &ship);
+        const int result = CreateNpcShip(&params, dockTarget, &ship);
         // Only SpacePop gives up after a failed ship.
         if (result != 0 && params.ControllerID == g_SpacePopControllerID)
             return result;
@@ -712,14 +712,14 @@ int CSystemInfo::CreateNpcShips(std::list<ContentNpcShipParams> const& paramsLis
 void CSystemInfo::AddJumpingInSpaceObj(CContentNpcShip* ship, WorldObjectID gateID)
 {
     AddSpaceObj(ship);
-    WorldObjectID const shipID = ship->SpaceObjID;
+    const WorldObjectID shipID = ship->SpaceObjID;
     pub::SpaceObj::JumpIn(shipID, gateID);
 }
 
 // Retail: 0x06f73bb0
 void CSystemInfo::SetNpcShipsCommEnabled(bool enabled)
 {
-    bool const value = !enabled;
+    const bool value = !enabled;
     for (CContentNpcShip* ship : m_SpaceObjs)
         ship->SetCommMuted(value);
 }
@@ -769,13 +769,13 @@ namespace
 // Seconds of lifetime used per second; negative to give the ship its whole lifetime back. In
 // single player a distant ship also stays while the player can see it.
 // Retail: 0x06f73bf0
-double CSystemInfo::GetNpcShipLifeRate(CContentNpcShip const* ship)
+double CSystemInfo::GetNpcShipLifeRate(const CContentNpcShip* ship)
 {
     if (ship->IsInTradeLane())
         return NPC_REFILL_LIFETIME;
 
-    bool const singlePlayer = pub::SinglePlayer();
-    float const persistDistance = singlePlayer ? s_NpcPersistDistanceSp : s_NpcPersistDistanceMp;
+    const bool singlePlayer = pub::SinglePlayer();
+    const float persistDistance = singlePlayer ? s_NpcPersistDistanceSp : s_NpcPersistDistanceMp;
     Vector position;
     ship->GetPosition(&position);
     float distanceSq;
@@ -784,13 +784,13 @@ double CSystemInfo::GetNpcShipLifeRate(CContentNpcShip const* ship)
 
     if (singlePlayer)
     {
-        float const coneAngle = 70.0f;
-        float const maxDistance = 4000.0f;
+        const float coneAngle = 70.0f;
+        const float maxDistance = 4000.0f;
         if (IsSeenByPlayerShip(position, maxDistance, coneAngle))
             return NPC_REFILL_LIFETIME;
     }
 
-    float const laneEndRadius = singlePlayer ? s_NpcLaneEndPersistDistanceSp : s_NpcLaneEndPersistDistanceMp;
+    const float laneEndRadius = singlePlayer ? s_NpcLaneEndPersistDistanceSp : s_NpcLaneEndPersistDistanceMp;
     if (IsNearPlayerTradeLaneEndRing(position, laneEndRadius))
         return NPC_REFILL_LIFETIME;
 
@@ -802,7 +802,7 @@ double CSystemInfo::GetNpcShipLifeRate(CContentNpcShip const* ship)
         return NPC_MAX_DECAY_RATE;
 
     // One second more for each 100 m.
-    double const rate =
+    const double rate =
         (std::sqrt((double)distanceSq) - persistDistance) * NPC_DECAY_RATE_PER_METRE + 1.0;
     return rate > NPC_MAX_DECAY_RATE ? NPC_MAX_DECAY_RATE : rate;
 }
@@ -815,7 +815,7 @@ void CSystemInfo::DestroyFlaggedObjectsAwayFromPlayers()
         return;
 
     std::vector<WorldObjectID> awayIDs;
-    float const radius = 10000.0f;
+    const float radius = 10000.0f;
     for (WorldObjectID objectID : m_DeferredDestroyObjects)
     {
         Vector position;
@@ -842,15 +842,15 @@ namespace
             ship->LifeTime = ship->Longevity;
     }
 
-    bool IsTargetedByPlayerShip(std::vector<CContentPlayerState*> const& players,
+    bool IsTargetedByPlayerShip(const std::vector<CContentPlayerState*>& players,
                                 WorldObjectID shipID)
     {
-        for (CContentPlayerState const* player : players)
+        for (const CContentPlayerState* player : players)
         {
-            CContentPlayerShip const* playerShip = player->GetShipObject();
+            const CContentPlayerShip* playerShip = player->GetShipObject();
             if (playerShip == nullptr)
                 continue;
-            WorldObjectID const playerShipID = playerShip->SpaceObjID;
+            const WorldObjectID playerShipID = playerShip->SpaceObjID;
             WorldObjectID targetID = NO_OBJECT_ID;
             pub::SpaceObj::GetTarget(playerShipID, targetID);
             if (targetID == shipID)
@@ -861,10 +861,10 @@ namespace
 
     // A player in the formation keeps it, and in single player also a player who has a ship of
     // the formation as his target.
-    bool IsFormationKept(std::vector<CContentPlayerState*> const& players,
-                         std::vector<CContentShipBase*> const& members)
+    bool IsFormationKept(const std::vector<CContentPlayerState*>& players,
+                         const std::vector<CContentShipBase*>& members)
     {
-        for (CContentShipBase const* member : members)
+        for (const CContentShipBase* member : members)
         {
             if (FindContentPlayerStateByShip(member->SpaceObjID) != nullptr)
                 return true;
@@ -894,7 +894,7 @@ void CSystemInfo::UpdateNpcShipLives(float deltaTime)
         if (ship->Longevity == NO_LONGEVITY)
             continue;
 
-        double const elapsedLife = GetNpcShipLifeRate(ship) * deltaTime;
+        const double elapsedLife = GetNpcShipLifeRate(ship) * deltaTime;
         if (elapsedLife < 0.0)
         {
             RefillNpcLife(ship);
@@ -936,9 +936,9 @@ SystemZone* CSystemInfo::FindZone(SpaceZoneID zoneID)
 }
 
 // Retail: 0x06f72d10
-SystemZone* CSystemInfo::FindSmallestZoneAt(Vector const& position)
+SystemZone* CSystemInfo::FindSmallestZoneAt(const Vector& position)
 {
-    unsigned int const ZONE_LIMIT = 8;
+    const unsigned int ZONE_LIMIT = 8;
     SpaceZoneID zoneIDs[ZONE_LIMIT];
     unsigned int count;
     SystemZone* best = nullptr;
@@ -962,7 +962,7 @@ SystemZone* CSystemInfo::FindSmallestZoneAt(Vector const& position)
 // Retail: 0x06f78ef0
 bool CSystemInfo::GetEncounterParameters(unsigned int id, EncounterParameters* out)
 {
-    std::map<unsigned int, EncounterParameters>::const_iterator const entry =
+    const std::map<unsigned int, EncounterParameters>::const_iterator entry =
         m_EncounterParameters.find(id);
     if (entry == m_EncounterParameters.end())
         return false;
@@ -972,7 +972,7 @@ bool CSystemInfo::GetEncounterParameters(unsigned int id, EncounterParameters* o
 
 namespace
 {
-    bool PathLabelLess(ZonePathLabel const& a, ZonePathLabel const& b)
+    bool PathLabelLess(const ZonePathLabel& a, const ZonePathLabel& b)
     {
         return a.Label.ID < b.Label.ID;
     }
@@ -990,7 +990,7 @@ int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
     while (!labels->empty())
     {
         ZonePathLabel* const begin = labels->data();
-        ZonePathLabel const* const end = begin + labels->size();
+        const ZonePathLabel* const end = begin + labels->size();
         ZonePathLabel* first = begin;
         ZonePathLabel* last = begin;
         while (last != end && last->Label.ID == first->Label.ID)
@@ -1014,7 +1014,7 @@ int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
 
 void CSystemInfo::RegisterPathObjects()
 {
-    unsigned int const OBJECT_LIMIT = 32;
+    const unsigned int OBJECT_LIMIT = 32;
     WorldObjectID objectIDs[OBJECT_LIMIT];
     Vector origin = {0.0f, 0.0f, 0.0f};
     unsigned int objectCount;
@@ -1022,14 +1022,14 @@ void CSystemInfo::RegisterPathObjects()
                              OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_STATION | OBJ_AIRLOCK_GATE |
                              OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING, objectCount);
 
-    float const radius = GetPatrolPathObjectDistance();
+    const float radius = GetPatrolPathObjectDistance();
 
     for (unsigned int objectIndex = 0; objectIndex < objectCount; ++objectIndex)
     {
         Vector position;
         Matrix orientation;
         pub::SpaceObj::GetLocation(objectIDs[objectIndex], position, orientation);
-        unsigned int const ZONE_LIMIT = 75;
+        const unsigned int ZONE_LIMIT = 75;
         SpaceZoneID zoneIDs[ZONE_LIMIT];
         unsigned int zoneCount;
         pub::System::InZones(m_SystemID, position, radius, zoneIDs, ZONE_LIMIT, zoneCount);
@@ -1037,7 +1037,7 @@ void CSystemInfo::RegisterPathObjects()
         std::vector<PatrolPath*> nearPaths;
         for (unsigned int zoneIndex = 0; zoneIndex < zoneCount; ++zoneIndex)
         {
-            SystemZone const* zone = FindZone(zoneIDs[zoneIndex]);
+            const SystemZone* zone = FindZone(zoneIDs[zoneIndex]);
             if (zone != nullptr && zone->Path != nullptr)
                 AppendUnique(&nearPaths, zone->GetPath());
         }
@@ -1048,24 +1048,24 @@ void CSystemInfo::RegisterPathObjects()
 }
 
 // Retail: 0x06f611a0
-double __cdecl DistanceSquaredToSegment(Vector const& point, Vector const& start,
-                                        Vector const& end, Vector* outClosest)
+double __cdecl DistanceSquaredToSegment(const Vector& point, const Vector& start,
+                                        const Vector& end, Vector* outClosest)
 {
-    float const toPointX = point.x - start.x;
-    float const toPointY = point.y - start.y;
-    float const toPointZ = point.z - start.z;
-    float const alongX = end.x - start.x;
-    float const alongY = end.y - start.y;
-    float const alongZ = end.z - start.z;
+    const float toPointX = point.x - start.x;
+    const float toPointY = point.y - start.y;
+    const float toPointZ = point.z - start.z;
+    const float alongX = end.x - start.x;
+    const float alongY = end.y - start.y;
+    const float alongZ = end.z - start.z;
 
-    double const dot = (double)alongZ * toPointZ
+    const double dot = (double)alongZ * toPointZ
                      + (double)alongY * toPointY
                      + (double)alongX * toPointX;
-    double const lengthSquared = (double)alongZ * alongZ
+    const double lengthSquared = (double)alongZ * alongZ
                                + (double)alongY * alongY
                                + (double)alongX * alongX;
-    double const fraction = dot / lengthSquared;
-    float const storedFraction = (float)fraction;
+    const double fraction = dot / lengthSquared;
+    const float storedFraction = (float)fraction;
 
     bool interpolated = false;
     if (fraction > 1.0)
@@ -1078,7 +1078,7 @@ double __cdecl DistanceSquaredToSegment(Vector const& point, Vector const& start
     }
     else
     {
-        float const scaledZ = (float)((double)alongZ * storedFraction);
+        const float scaledZ = (float)((double)alongZ * storedFraction);
         outClosest->x = (float)((double)alongX * storedFraction + start.x);
         outClosest->y = (float)((double)alongY * storedFraction + start.y);
         outClosest->z = scaledZ + start.z;
@@ -1087,16 +1087,16 @@ double __cdecl DistanceSquaredToSegment(Vector const& point, Vector const& start
 
     if (!interpolated)
     {
-        float const offsetX = point.x - outClosest->x;
-        float const offsetY = point.y - outClosest->y;
-        float const offsetZ = point.z - outClosest->z;
+        const float offsetX = point.x - outClosest->x;
+        const float offsetY = point.y - outClosest->y;
+        const float offsetZ = point.z - outClosest->z;
         return (double)offsetZ * offsetZ + (double)offsetY * offsetY
              + (double)offsetX * offsetX;
     }
 
-    double const offsetX = (double)point.x - outClosest->x;
-    double const offsetY = (double)point.y - outClosest->y;
-    double const offsetZ = (double)point.z - outClosest->z;
+    const double offsetX = (double)point.x - outClosest->x;
+    const double offsetY = (double)point.y - outClosest->y;
+    const double offsetZ = (double)point.z - outClosest->z;
     return offsetZ * offsetZ + offsetY * offsetY + offsetX * offsetX;
 }
 
@@ -1104,44 +1104,44 @@ namespace
 {
     float ReciprocalSqrtGuess(float value)
     {
-        int const guessBits = 0x5f3759df - (BitCast<int>(value) >> 1);
+        const int guessBits = 0x5f3759df - (BitCast<int>(value) >> 1);
         return BitCast<float>(guessBits);
     }
 } // namespace
 
 // Retail: 0x06f672d0
-bool __cdecl IsPointInViewCone(Vector const& point, SpaceObjPlacement const* viewer,
+bool __cdecl IsPointInViewCone(const Vector& point, const SpaceObjPlacement* viewer,
                                float maxDistance, float coneAngle)
 {
-    double const deltaX = (double)point.x - viewer->Position.x;
-    float const deltaY = (float)((double)point.y - viewer->Position.y);
-    double const deltaZWide = (double)point.z - viewer->Position.z;
-    float const deltaZ = (float)deltaZWide;
-    double const lengthSq = deltaZWide * deltaZ + (double)deltaY * deltaY
+    const double deltaX = (double)point.x - viewer->Position.x;
+    const float deltaY = (float)((double)point.y - viewer->Position.y);
+    const double deltaZWide = (double)point.z - viewer->Position.z;
+    const float deltaZ = (float)deltaZWide;
+    const double lengthSq = deltaZWide * deltaZ + (double)deltaY * deltaY
                           + deltaX * deltaX;
-    float const storedLengthSq = (float)lengthSq;
+    const float storedLengthSq = (float)lengthSq;
 
     if (FastLength(lengthSq) > maxDistance)
         return false;
 
     // The view direction is the negative z axis.
-    double const forwardX = -viewer->Orientation.e[0][2];
-    double const forwardY = -viewer->Orientation.e[1][2];
-    double const forwardZ = -viewer->Orientation.e[2][2];
-    double const forwardSq = forwardZ * forwardZ + forwardY * forwardY + forwardX * forwardX;
-    float const forwardGuess = ReciprocalSqrtGuess((float)forwardSq);
-    double const lengthSqRounded = storedLengthSq;
-    float const lengthGuess2 = ReciprocalSqrtGuess(storedLengthSq);
+    const double forwardX = -viewer->Orientation.e[0][2];
+    const double forwardY = -viewer->Orientation.e[1][2];
+    const double forwardZ = -viewer->Orientation.e[2][2];
+    const double forwardSq = forwardZ * forwardZ + forwardY * forwardY + forwardX * forwardX;
+    const float forwardGuess = ReciprocalSqrtGuess((float)forwardSq);
+    const double lengthSqRounded = storedLengthSq;
+    const float lengthGuess2 = ReciprocalSqrtGuess(storedLengthSq);
 
-    double const dot = forwardZ * deltaZ + forwardY * deltaY + forwardX * deltaX;
-    double const forwardStep = 1.5 - (double)forwardGuess * forwardGuess * forwardSq * 0.5;
-    double const lengthStep = 1.5 - (double)lengthGuess2 * lengthGuess2
+    const double dot = forwardZ * deltaZ + forwardY * deltaY + forwardX * deltaX;
+    const double forwardStep = 1.5 - (double)forwardGuess * forwardGuess * forwardSq * 0.5;
+    const double lengthStep = 1.5 - (double)lengthGuess2 * lengthGuess2
                                     * lengthSqRounded * 0.5;
-    double const norms = forwardStep * lengthStep * lengthGuess2 * lengthSqRounded
+    const double norms = forwardStep * lengthStep * lengthGuess2 * lengthSqRounded
                        * forwardGuess * forwardSq;
-    double const cosToPoint = dot / norms;
+    const double cosToPoint = dot / norms;
 
-    double const cosHalfAngle = std::cos((double)coneAngle * 0.5
+    const double cosHalfAngle = std::cos((double)coneAngle * 0.5
                                          * (double)DEGREES_TO_RADIANS_FLOAT);
     return cosHalfAngle <= cosToPoint;
 }
@@ -1149,7 +1149,7 @@ bool __cdecl IsPointInViewCone(Vector const& point, SpaceObjPlacement const* vie
 // Retail: 0x06f72930
 int CSystemInfo::SendComm(WorldObjectID senderID, WorldObjectID targetID, VoiceLineID textID,
                           VoiceProfileID voiceID, unsigned int captionIDs,
-                          Costume const* commCostume, float duration)
+                          const Costume* commCostume, float duration)
 {
     return SendSpaceComm(senderID, targetID, &textID, 1, voiceID, captionIDs,
                          commCostume, 0, duration, true);
@@ -1157,8 +1157,8 @@ int CSystemInfo::SendComm(WorldObjectID senderID, WorldObjectID targetID, VoiceL
 
 // Retail: 0x06f60dd0
 int __cdecl SendSpaceComm(WorldObjectID senderID, WorldObjectID targetID,
-                          VoiceLineID const* textIDs, int textCount, VoiceProfileID voiceID,
-                          unsigned int captionIDs, Costume const* commCostume, unsigned int permutationIDs,
+                          const VoiceLineID* textIDs, int textCount, VoiceProfileID voiceID,
+                          unsigned int captionIDs, const Costume* commCostume, unsigned int permutationIDs,
                           float duration, bool interrupt)
 {
     return pub::SpaceObj::SendComm(senderID, targetID, voiceID, commCostume, captionIDs,
@@ -1207,14 +1207,14 @@ void __cdecl LoadDynSysInfo()
 }
 
 // Retail: 0x06f73ac0
-WorldObjectID CSystemInfo::FindObjectIDByName(FixedString<0x30> const& name, ContentControllerID controllerID) const
+WorldObjectID CSystemInfo::FindObjectIDByName(const FixedString<0x30>& name, ContentControllerID controllerID) const
 {
     if (name.Length == 0)
         return NO_OBJECT_ID;
 
     if (strcmp(name.Data, "Player") == 0)
     {
-        CContentPlayerState const* state = FindContentPlayerStateByLiveMission(controllerID);
+        const CContentPlayerState* state = FindContentPlayerStateByLiveMission(controllerID);
         if (state == nullptr)
         {
             if (!pub::SinglePlayer())
@@ -1223,13 +1223,13 @@ WorldObjectID CSystemInfo::FindObjectIDByName(FixedString<0x30> const& name, Con
             if (state == nullptr)
                 return NO_OBJECT_ID;
         }
-        CContentPlayerShip const* ship = state->GetShipObject();
+        const CContentPlayerShip* ship = state->GetShipObject();
         if (ship == nullptr)
             return NO_OBJECT_ID;
         return ship->SpaceObjID;
     }
 
-    for (CContentNpcShip const* ship : m_SpaceObjs)
+    for (const CContentNpcShip* ship : m_SpaceObjs)
     {
         if (name == ship->Nickname.Data)
             return ship->SpaceObjID;
@@ -1252,7 +1252,7 @@ namespace
 
     // Whether ships of these classes and of this faction can dock at the object. The faction must
     // be at home at a base; gates and holes are open to all.
-    bool IsDockTargetFor(std::vector<unsigned int> const& classIDs, ReputationGroupID group,
+    bool IsDockTargetFor(const std::vector<unsigned int>& classIDs, ReputationGroupID group,
                          WorldObjectID objectID)
     {
         return !IsContentNpcGateLocked(objectID) &&
@@ -1262,18 +1262,18 @@ namespace
 } // namespace
 
 // Retail: 0x06f72380
-int CSystemInfo::CollectDockTargets(std::vector<unsigned int> const& classIDs,
+int CSystemInfo::CollectDockTargets(const std::vector<unsigned int>& classIDs,
                                     ReputationGroupID group, WorldObjectID excludeID,
-                                    Vector const& position, float range,
+                                    const Vector& position, float range,
                                     unsigned int typeMask, std::vector<WorldObjectID>* out)
 {
-    unsigned int const OBJECT_LIMIT = 32;
+    const unsigned int OBJECT_LIMIT = 32;
     WorldObjectID ids[OBJECT_LIMIT];
     unsigned int count;
     pub::System::ScanObjects(m_SystemID, ids, OBJECT_LIMIT, position, range, typeMask, count);
     for (unsigned int index = 0; index < count; ++index)
     {
-        WorldObjectID const id = ids[index];
+        const WorldObjectID id = ids[index];
         if (id != excludeID && IsDockTargetFor(classIDs, group, id))
             out->push_back(id);
     }
@@ -1281,9 +1281,9 @@ int CSystemInfo::CollectDockTargets(std::vector<unsigned int> const& classIDs,
 }
 
 // Retail: 0x06f724f0
-WorldObjectID CSystemInfo::PickDockTarget(std::vector<unsigned int> const& classIDs,
+WorldObjectID CSystemInfo::PickDockTarget(const std::vector<unsigned int>& classIDs,
                                           ReputationGroupID group,
-                                          WorldObjectID excludeID, Vector const& position,
+                                          WorldObjectID excludeID, const Vector& position,
                                           float range, unsigned int typeMask)
 {
     std::vector<WorldObjectID> targets;
@@ -1294,7 +1294,7 @@ WorldObjectID CSystemInfo::PickDockTarget(std::vector<unsigned int> const& class
 }
 
 // Retail: 0x06f725c0
-WorldObjectID CSystemInfo::PickPathDockTarget(std::vector<unsigned int> const& classIDs,
+WorldObjectID CSystemInfo::PickPathDockTarget(const std::vector<unsigned int>& classIDs,
                                               ReputationGroupID group,
                                               WorldObjectID excludeID, PatrolPath* path,
                                               int first, int last, float minDistanceSq,
@@ -1304,9 +1304,9 @@ WorldObjectID CSystemInfo::PickPathDockTarget(std::vector<unsigned int> const& c
     path->FindObjectsInRange(&objects, first, last, typeMask);
     std::vector<WorldObjectID> candidates;
     candidates.reserve(objects.size());
-    for (PatrolPathObject const& object : objects)
+    for (const PatrolPathObject& object : objects)
     {
-        WorldObjectID const id = object.ObjectID;
+        const WorldObjectID id = object.ObjectID;
         if (id == excludeID)
             continue;
         double distanceSq = 0.0;
@@ -1317,7 +1317,7 @@ WorldObjectID CSystemInfo::PickPathDockTarget(std::vector<unsigned int> const& c
             Matrix orientation;
             pub::SpaceObj::GetLocation(excludeID, excludePosition, orientation);
             pub::SpaceObj::GetLocation(id, objectPosition, orientation);
-            Vector const delta = objectPosition - excludePosition;
+            const Vector delta = objectPosition - excludePosition;
             distanceSq = ((double)delta.z * delta.z +
                           (double)delta.y * delta.y) +
                          (double)delta.x * delta.x;

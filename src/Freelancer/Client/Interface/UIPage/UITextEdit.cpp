@@ -19,13 +19,13 @@ CUITextEdit::~CUITextEdit()
 // Retail: 0x0059a410
 bool CUITextEdit::Create(CWin3D* newParent, void* data)
 {
-    bool const result = CRichTextWin::Create(newParent, nullptr);
+    const bool result = CRichTextWin::Create(newParent, nullptr);
     ClearText();
     SetText(L"TextEdit", nullptr);
 
     if (data != nullptr)
     {
-        UIPayloadText const* const payload = static_cast<UIPayloadText const*>(data);
+        const UIPayloadText* const payload = static_cast<const UIPayloadText*>(data);
         m_NormWidth = payload->Right;
         m_NormHeight = payload->Bottom;
         ClearText();

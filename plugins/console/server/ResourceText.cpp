@@ -28,7 +28,7 @@ namespace
 
     std::vector<ResourceModule> s_Modules;
 
-    void AddModule(char const* name)
+    void AddModule(const char* name)
     {
         ResourceModule entry = {GetModuleHandleA(name), false};
         if (entry.Module == nullptr)
@@ -45,7 +45,7 @@ namespace
     std::string GameINIPath()
     {
         char path[MAX_PATH];
-        DWORD const length = GetModuleFileNameA(nullptr, path, MAX_PATH);
+        const DWORD length = GetModuleFileNameA(nullptr, path, MAX_PATH);
         if (length == 0 || length >= MAX_PATH)
             return std::string();
         char* const lastSlash = strrchr(path, '\\');
@@ -62,7 +62,7 @@ namespace ConsoleServer
     {
         FreeResourceText();
         AddModule("resources.dll");
-        std::string const iniPath = GameINIPath();
+        const std::string iniPath = GameINIPath();
         INIReader reader;
         if (iniPath.empty() || !reader.Open(iniPath.c_str(), false))
             return;
@@ -81,7 +81,7 @@ namespace ConsoleServer
 
     void FreeResourceText()
     {
-        for (ResourceModule const& entry : s_Modules)
+        for (const ResourceModule& entry : s_Modules)
         {
             if (entry.Owned)
                 FreeLibrary(entry.Module);
@@ -92,7 +92,7 @@ namespace ConsoleServer
     bool GetResourceText(unsigned int ids, wchar_t* buffer, size_t capacity)
     {
         buffer[0] = L'\0';
-        unsigned int const index = ids >> 16;
+        const unsigned int index = ids >> 16;
         if (ids == 0 || index >= s_Modules.size() || s_Modules[index].Module == nullptr)
             return false;
         return LoadStringW(s_Modules[index].Module, ids & 0xffff, buffer, (int)capacity) > 0;

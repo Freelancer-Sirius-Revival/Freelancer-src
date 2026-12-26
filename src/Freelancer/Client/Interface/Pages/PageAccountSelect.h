@@ -41,7 +41,7 @@ public:
     bool OnEvent(unsigned msgID) override;
 
 
-    UIPageDesc const& GetDesc() const { return m_Desc; }
+    const UIPageDesc& GetDesc() const { return m_Desc; }
     UIPageDesc& GetDesc() { return m_Desc; }
 
 private:
@@ -70,8 +70,8 @@ private:
     // true.
     bool SubmitTypedKey();
 
-    CPageAccountSelect(CPageAccountSelect const&) = delete;
-    CPageAccountSelect& operator=(CPageAccountSelect const&) = delete;
+    CPageAccountSelect(const CPageAccountSelect&) = delete;
+    CPageAccountSelect& operator=(const CPageAccountSelect&) = delete;
 };
 
 CPageAccountSelect& GetPageAccountSelect();

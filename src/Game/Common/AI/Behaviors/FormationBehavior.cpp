@@ -99,7 +99,7 @@ void CFormationBehavior::OnDisengage()
     if (!m_SysMgr->SelfTarget.Iface->IsPlayer())
         return;
     (void)m_SysMgr->FormationLeaders.RequestRelease();
-    WorldObjectID const id = m_OwnerContext->GetID();
+    const WorldObjectID id = m_OwnerContext->GetID();
     (void)ObjAffectOf(m_OwnerContext)->RequestCancel(REQUEST_EVENT_FORMATION, &id, -1);
 }
 
@@ -108,14 +108,14 @@ void CFormationBehavior::OnDisengage()
 BehaviorReadiness CFormationBehavior::OnEvaluateReadiness()
 {
     BehaviorReadiness result = m_LeaderLeftSystem ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY;
-    FormationLeaderState const* const rec = &m_SysMgr->FormationLeaders;
+    const FormationLeaderState* const rec = &m_SysMgr->FormationLeaders;
     if (rec->GetFollowLeader() != nullptr)
     {
         m_LeadWatcher.Set(nullptr);
     }
     else
     {
-        IObjRW const* const formationLeader = rec->GetFormationLeader();
+        const IObjRW* const formationLeader = rec->GetFormationLeader();
         m_LeadWatcher.Set(formationLeader);
     }
     if (WatchedObject(m_LeadWatcher) != nullptr)
@@ -127,12 +127,12 @@ BehaviorReadiness CFormationBehavior::OnEvaluateReadiness()
 // Retail: 0x062cc0d0
 EvaluateResult CFormationBehavior::Evaluate()
 {
-    IObjInspect const* const owner = m_OwnerContext;
+    const IObjInspect* const owner = m_OwnerContext;
     IObjRW* target = nullptr;
     (void)owner->GetTarget(target);
 
-    CShip const* const ownShip = ObjectCast<CShip>(owner->Cobject(), CObject::CLASS_SHIP);
-    PlayerGroupID const ownGroup = (ownShip != nullptr) ? ownShip->GroupID : NO_PLAYER_GROUP_ID;
+    const CShip* const ownShip = ObjectCast<CShip>(owner->Cobject(), CObject::CLASS_SHIP);
+    const PlayerGroupID ownGroup = (ownShip != nullptr) ? ownShip->GroupID : NO_PLAYER_GROUP_ID;
 
     if (target == nullptr)
         return EVAL_UNAVAILABLE;
@@ -144,7 +144,7 @@ EvaluateResult CFormationBehavior::Evaluate()
     if (!MayLead(owner, target))
         return EVAL_UNAVAILABLE;
 
-    CShip const* const targetShip = ObjectCast<CShip>(target->Cobject(), CObject::CLASS_SHIP);
+    const CShip* const targetShip = ObjectCast<CShip>(target->Cobject(), CObject::CLASS_SHIP);
     if (ownShip != nullptr && targetShip != nullptr && targetShip->IsPlayer())
     {
         if (ownGroup == NO_PLAYER_GROUP_ID)
@@ -154,8 +154,8 @@ EvaluateResult CFormationBehavior::Evaluate()
     }
 
     SystemManager* const sys = m_SysMgr;
-    Vector const& targetPos = target->GetPosition();
-    Vector const& ownPos = sys->SelfTarget.Position();
+    const Vector& targetPos = target->GetPosition();
+    const Vector& ownPos = sys->SelfTarget.Position();
     if (DistanceSquaredXzy(targetPos, ownPos) > s_FormationJoinRangeSq)
         return EVAL_UNAVAILABLE;
 
@@ -170,7 +170,7 @@ EvaluateResult CFormationBehavior::Evaluate()
 }
 
 // Retail: 0x062cd630
-bool CFormationBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
+bool CFormationBehavior::OnApplyDirective(const pub::AI::CBaseOp* directiveOp)
 {
     (void)directiveOp;
     m_DirectiveAccepted = true;
@@ -178,9 +178,9 @@ bool CFormationBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 }
 
 // Retail: 0x062cc990
-void CFormationBehavior::SetDirection(Vector const& dir)
+void CFormationBehavior::SetDirection(const Vector& dir)
 {
-    double const lenSq = LengthSquaredX87(dir);
+    const double lenSq = LengthSquaredX87(dir);
     if (lenSq <= 0.0)
     {
         m_DirectionSet = false;
@@ -196,15 +196,15 @@ void CFormationBehavior::SetDirection(Vector const& dir)
 void CFormationBehavior::UpdateFollowerSteering()
 {
     {
-        IObjRW const* const directed = m_SysMgr->FormationLeaders.GetFormationLeader();
+        const IObjRW* const directed = m_SysMgr->FormationLeaders.GetFormationLeader();
         m_LeadWatcher.Set(directed);
     }
 
-    IObjRW const* const leader = WatchedObject(m_LeadWatcher);
+    const IObjRW* const leader = WatchedObject(m_LeadWatcher);
     if (leader == nullptr)
         return;
 
-    Matrix const leaderBasis = Behavior_GetTransform(leader)->rotation;
+    const Matrix leaderBasis = Behavior_GetTransform(leader)->rotation;
 
     Vector leaderPos;
     GetIfacePositionOrZero(&leaderPos, leader);
@@ -217,41 +217,41 @@ void CFormationBehavior::UpdateFollowerSteering()
     // The place of the leader in the formation is not always its origin.
     Vector leaderOffsetWorld{ 0.0f, 0.0f, 0.0f };
     leaderOffsetWorld = RotateVector(leaderBasis, leaderFormationOffset);
-    Vector const anchor = leaderPos - leaderOffsetWorld;
+    const Vector anchor = leaderPos - leaderOffsetWorld;
 
     Vector ownOffsetWorld{ 0.0f, 0.0f, 0.0f };
     ownOffsetWorld = RotateVector(leaderBasis, m_FollowOffset);
-    Vector const slotPoint = ownOffsetWorld + anchor;
+    const Vector slotPoint = ownOffsetWorld + anchor;
 
-    Vector const leaderForward = ForwardDirectionOrZero(leader);
+    const Vector leaderForward = ForwardDirectionOrZero(leader);
 
     bool cruise = false;
     bool tradeLane = false;
     (void)m_OwnerContext->IsCruiseActive(cruise, tradeLane);
-    float const standoff = (cruise && !tradeLane) ? m_CruiseStandoffDistance
+    const float standoff = (cruise && !tradeLane) ? m_CruiseStandoffDistance
                                                     : m_StandoffDistance;
 
     // Only when both ships point in about the same direction.
     double clearance = 0.0f;
     {
-        Vector const ownForward =
+        const Vector ownForward =
             ForwardDirection(m_SysMgr->SelfTarget.Iface->GetTransform().rotation);
-        double const facing = DotZyx(ownForward, leaderForward);
+        const double facing = DotZyx(ownForward, leaderForward);
         if (facing > 0.0)
         {
-            double const reach = (double)m_SysMgr->SelfTarget.Radius() + standoff;
+            const double reach = (double)m_SysMgr->SelfTarget.Radius() + standoff;
             if (reach >= 0.0)
                 clearance = reach;
         }
     }
 
     // Forward is negative z.
-    Vector const adjustedOffset{ m_FollowOffset.x,
+    const Vector adjustedOffset{ m_FollowOffset.x,
                                  m_FollowOffset.y,
                                  (float)((double)m_FollowOffset.z - clearance) };
     Vector adjustedWorld{ 0.0f, 0.0f, 0.0f };
     adjustedWorld = RotateVector(leaderBasis, adjustedOffset);
-    Vector const targetPoint = adjustedWorld + anchor;
+    const Vector targetPoint = adjustedWorld + anchor;
     m_Face.SetPosition(targetPoint);
 
     if (m_SysMgr->DamageReactions.IsActive(DAMAGE_ROLL))
@@ -275,9 +275,9 @@ Vector CFormationBehavior::GetRotatedOffset() const
     Vector formationOffsetLocal{ 0.0f, 0.0f, 0.0f };
     (void)m_OwnerContext->GetFormationOffset(formationOffsetLocal);
 
-    IObjRW const* const leader = WatchedObject(m_LeadWatcher);
+    const IObjRW* const leader = WatchedObject(m_LeadWatcher);
 
-    Matrix const leaderBasis = Behavior_GetTransform(leader)->rotation;
+    const Matrix leaderBasis = Behavior_GetTransform(leader)->rotation;
 
     return RotateVector(leaderBasis, formationOffsetLocal);
 }

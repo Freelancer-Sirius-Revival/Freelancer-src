@@ -27,7 +27,7 @@ namespace
 
 // Until the end of the landing the ship has no collisions and no other control.
 // Retail: 0x00542b70
-CAction_Land::CAction_Land(CClientShipGameobj* shipGameobj, CEqObj const* dock)
+CAction_Land::CAction_Land(CClientShipGameobj* shipGameobj, const CEqObj* dock)
     : m_Gameobj(shipGameobj)
 {
     if (m_Gameobj == nullptr)
@@ -53,7 +53,7 @@ CAction_Land::CAction_Land(CClientShipGameobj* shipGameobj, CEqObj const* dock)
     m_Orient.e[1][2] = -m_Orient.e[1][2];
     m_Orient.e[2][2] = -m_Orient.e[2][2];
 
-    Vector const velocity = m_Gameobj->GetVelocity();
+    const Vector velocity = m_Gameobj->GetVelocity();
     m_Speed = std::sqrt(velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z);
 
     m_NoDockingCamera = !dock->Eqobjarch()->DockingCamera;
@@ -67,7 +67,7 @@ CAction_Land::~CAction_Land()
 }
 
 // Retail: 0x00542d10
-char const* CAction_Land::GetID() const
+const char* CAction_Land::GetID() const
 {
     return "Land";
 }
@@ -111,12 +111,12 @@ void CAction_Land::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vecto
     if (runSpeed > LAND_MAX_SPEED)
         runSpeed = LAND_MAX_SPEED;
 
-    float const dt = eventSim->delta_time;
-    float const stepX = (-m_Orient.e[0][2] * runSpeed) * dt;
-    float const stepY = (-m_Orient.e[1][2] * runSpeed) * dt;
-    float const stepZ = (runSpeed * -m_Orient.e[2][2]) * dt;
+    const float dt = eventSim->delta_time;
+    const float stepX = (-m_Orient.e[0][2] * runSpeed) * dt;
+    const float stepY = (-m_Orient.e[1][2] * runSpeed) * dt;
+    const float stepZ = (runSpeed * -m_Orient.e[2][2]) * dt;
 
-    Vector const& position = m_Gameobj->GetPosition();
+    const Vector& position = m_Gameobj->GetPosition();
     Vector newPosition;
     newPosition.z = stepZ + position.z;
     newPosition.y = stepY + position.y;
@@ -145,10 +145,10 @@ CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* ship, float duration, unsig
     // is.
     Transform startXform;
     Transform endXform;
-    Transform const& shipXform = m_Ship->GetTransform();
+    const Transform& shipXform = m_Ship->GetTransform();
     startXform = shipXform;
     endXform = shipXform;
-    JumpShipEffect const* const effect = m_Ship->GetJumpEffect();
+    const JumpShipEffect* const effect = m_Ship->GetJumpEffect();
     if (effect != nullptr)
         endXform = effect->GateHardpointFrame;
 
@@ -167,7 +167,7 @@ CAction_JumpOut::~CAction_JumpOut()
 }
 
 // Retail: 0x00543100
-char const* CAction_JumpOut::GetID() const
+const char* CAction_JumpOut::GetID() const
 {
     return "JumpOut";
 }
@@ -186,7 +186,7 @@ bool CAction_JumpOut::Update(float)
 void CAction_JumpOut::do_simulation_controller(IVP_Event_Sim* eventSim,
                                               IVP_U_Vector<IVP_Core>*)
 {
-    double const clock = (double)eventSim->delta_time + m_Elapsed;
+    const double clock = (double)eventSim->delta_time + m_Elapsed;
     m_Elapsed = (float)clock;
     if (clock > m_Duration)
     {
@@ -195,7 +195,7 @@ void CAction_JumpOut::do_simulation_controller(IVP_Event_Sim* eventSim,
     }
 
     // Starts slowly.
-    double const fraction = clock / m_Duration;
+    const double fraction = clock / m_Duration;
     float eased = (float)(fraction * fraction);
     if (eased > JUMP_OUT_MAX_FRACTION)
         eased = JUMP_OUT_MAX_FRACTION;
@@ -221,6 +221,6 @@ void CAction_JumpOut::do_simulation_controller(IVP_Event_Sim* eventSim,
     CObject* const object = m_Ship->GetObject();
     if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP))
         return;
-    Matrix const orientation = QuaternionToMatrix(rotation);
+    const Matrix orientation = QuaternionToMatrix(rotation);
     object->BeamObject(position, orientation, false);
 }

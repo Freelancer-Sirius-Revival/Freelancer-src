@@ -14,7 +14,7 @@ class CRoomCamera;
 
 struct CThornCamera : CThornComponent
 {
-    CThornCamera(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
+    CThornCamera(const Csys& scriptFrame, GFScript* owner, const ThornEntitySnap* desc);
 
     // Takes a slot of the pool. originalPicture: see CRoomCamera::SetOriginalPicture.
     void Register(CRoomCamera* camera, int priority, bool canBeActive,
@@ -40,8 +40,8 @@ struct CThornCamera : CThornComponent
 
 private:
     // Relative to the script frame. The slot has the pose in world space.
-    void StorePosition(Vector const& position);
-    void StoreOrientation(Matrix const& orientation);
+    void StorePosition(const Vector& position);
+    void StoreOrientation(const Matrix& orientation);
     Vector LoadPosition() const;
     Matrix LoadOrientation() const;
 
@@ -51,8 +51,8 @@ private:
 struct CThornCameraReference : CThornReference
 {
     // The caller sets the target.
-    CThornCameraReference(Csys const& scriptFrame, GFScript* owner,
-                          ThornEntitySnap const* desc);
+    CThornCameraReference(const Csys& scriptFrame, GFScript* owner,
+                          const ThornEntitySnap* desc);
 
     Genresult DACOM_API SetTransform(const Transform* transform) override;
     Genresult DACOM_API GetTransform(Transform* outTransform) override;

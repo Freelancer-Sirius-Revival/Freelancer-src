@@ -61,7 +61,7 @@ void CShip::SetTarget(IObjRW* newTarget)
     if (m_Target.Get() == newTarget)
         return;
 
-    IObjRW const* const oldTarget = m_Target.Get();
+    const IObjRW* const oldTarget = m_Target.Get();
     if (oldTarget != nullptr)
     {
         CObject* const oldObj = const_cast<CObject*>(oldTarget->Cobject());
@@ -81,18 +81,18 @@ void CShip::SetTarget(IObjRW* newTarget)
 
 // The attitude of the other object counts.
 // Retail: 0x062b1b70
-bool CShip::IsEnemy(IObjInspect const* otherInspect) const
+bool CShip::IsEnemy(const IObjInspect* otherInspect) const
 {
-    CObject const* const delegate = otherInspect->Cobject();
+    const CObject* const delegate = otherInspect->Cobject();
     if (delegate == nullptr)
         return false;
     if (!IsObjectClass(delegate, CObject::CLASS_EQ_OBJ))
         return false;
 
-    int const thisVibeID = GetVibe();
-    int const otherVibeID = static_cast<CEqObj const*>(delegate)->GetVibe();
+    const int thisVibeID = GetVibe();
+    const int otherVibeID = static_cast<const CEqObj*>(delegate)->GetVibe();
     float attitude;
-    VibeResult const result = Reputation::Vibe::AttitudeTowards(otherVibeID, thisVibeID, attitude);
+    const VibeResult result = Reputation::Vibe::AttitudeTowards(otherVibeID, thisVibeID, attitude);
     if (result != VIBE_RESULT_OK)
         return false;
 
@@ -104,7 +104,7 @@ bool CShip::IsEnemy(IObjInspect const* otherInspect) const
 int CShip::GetTargetedEnemyCount() const
 {
     int count = 0;
-    for (SimpleWatcher const& watcher : m_Targeters)
+    for (const SimpleWatcher& watcher : m_Targeters)
     {
         if (watcher.Get() != nullptr)
             ++count;
@@ -116,7 +116,7 @@ int CShip::GetTargetedEnemyCount() const
 // Retail: 0x062b1190
 void CShip::VerifyTarget()
 {
-    IObjRW const* const targetObj = m_Target.Get();
+    const IObjRW* const targetObj = m_Target.Get();
     if (targetObj == nullptr)
     {
         m_SubTargetIndex = SUBOBJ_ID_NONE;
@@ -126,9 +126,9 @@ void CShip::VerifyTarget()
         return;
 
     long subInst = INVALID_INSTANCE_INDEX;
-    CObject const* const obj = targetObj->Cobject();
+    const CObject* const obj = targetObj->Cobject();
     if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
-        subInst = static_cast<CEqObj const*>(obj)->SubObjIDToInst(m_SubTargetIndex);
+        subInst = static_cast<const CEqObj*>(obj)->SubObjIDToInst(m_SubTargetIndex);
 
     if (!IsDescendant(targetObj->GetIndex(), subInst))
         m_SubTargetIndex = SUBOBJ_ID_NONE;
@@ -136,18 +136,18 @@ void CShip::VerifyTarget()
 
 // Without a solution the position of the target. True if the point is in range.
 // Retail: 0x062b1290
-bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) const
+bool CShip::GetTgtLeadFirePos(const IObjInspect* targetInspect, Vector& outPos) const
 {
     if (targetInspect == nullptr)
         return false;
 
     bool lead = false;
-    ShipGunStats const& stats = GetGunStats();
+    const ShipGunStats& stats = GetGunStats();
     float rangeSq = 0.0f;
 
     if (stats.ActiveGunCount > 0)
     {
-        Vector const targetVelocity = targetInspect->GetVelocity();
+        const Vector targetVelocity = targetInspect->GetVelocity();
         Vector targetPos;
         if (targetInspect->GetSubObjCenterOfMass(m_SubTargetIndex, targetPos) != 0)
             targetPos = targetInspect->GetCenterOfMass();
@@ -156,7 +156,7 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
         relPos.x = (float)((double)targetPos.x - m_Transform.translation.x);
         relPos.y = (float)((double)targetPos.y - m_Transform.translation.y);
         relPos.z = (float)((double)targetPos.z - m_Transform.translation.z);
-        Vector const shipVelocity = GetVelocity();
+        const Vector shipVelocity = GetVelocity();
         Vector relVel;
         relVel.x = (float)((double)targetVelocity.x - shipVelocity.x);
         relVel.y = (float)((double)targetVelocity.y - shipVelocity.y);
@@ -165,7 +165,7 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
 
         if (CEGun::ComputeTimeToTgt(relPos, relVel, stats.AvgMuzzleVelocity, time))
         {
-            float const leadZ = (float)((double)relVel.z * time);
+            const float leadZ = (float)((double)relVel.z * time);
             outPos.x = (float)((double)relVel.x * time + targetPos.x);
             outPos.y = (float)((double)relVel.y * time + targetPos.y);
             outPos.z = (float)((double)leadZ + targetPos.z);
@@ -182,10 +182,10 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
     if (!lead)
         outPos = targetInspect->GetPosition();
 
-    double const dx = (double)outPos.x - m_Transform.translation.x;
-    double const dy = (double)outPos.y - m_Transform.translation.y;
-    double const dz = (double)outPos.z - m_Transform.translation.z;
-    double const distSq = dz * dz + dy * dy + dx * dx;
+    const double dx = (double)outPos.x - m_Transform.translation.x;
+    const double dy = (double)outPos.y - m_Transform.translation.y;
+    const double dz = (double)outPos.z - m_Transform.translation.z;
+    const double distSq = dz * dz + dy * dy + dx * dx;
     return distSq < rangeSq;
 }
 
@@ -195,7 +195,7 @@ void CShip::NotifySetTarget(CShip* targeter, bool isTarget)
 {
     if ((targeter->m_TypeBits & (OBJ_FIGHTER | OBJ_FREIGHTER)) == 0)
         return;
-    WorldObjectID const targeterID = targeter->GetID();
+    const WorldObjectID targeterID = targeter->GetID();
 
     if (isTarget)
     {
@@ -207,14 +207,14 @@ void CShip::NotifySetTarget(CShip* targeter, bool isTarget)
                 return;
             }
         }
-        SimpleWatcher const temp(targeter);
+        const SimpleWatcher temp(targeter);
         m_Targeters.push_back(temp);
         return;
     }
 
     for (SimpleWatcher& watcher : m_Targeters)
     {
-        CSimple const* const existing = watcher.Get();
+        const CSimple* const existing = watcher.Get();
         if (existing != nullptr && existing->GetID() == targeterID)
             watcher.Set(nullptr);
     }
@@ -229,14 +229,14 @@ void CShip::SetSubTarget(unsigned short subTargetID)
 namespace
 {
     // Rounded, so that the targeted enemy is not farther away than itself.
-    float Distance(Vector const& to, Vector const& from)
+    float Distance(const Vector& to, const Vector& from)
     {
-        Vector const delta = to - from;
+        const Vector delta = to - from;
         return (float)sqrt((double)delta.y * delta.y + (double)delta.z * delta.z + (double)delta.x * delta.x);
     }
 } // namespace
 
-IObjRW* CShip::HostileScanCandidate(BaseWatcher const& entry)
+IObjRW* CShip::HostileScanCandidate(const BaseWatcher& entry)
 {
     IObjRW* const candidate = WatchedObject(entry);
     if (candidate == nullptr || !IsEnemy(candidate) || candidate->IsDying())
@@ -246,7 +246,7 @@ IObjRW* CShip::HostileScanCandidate(BaseWatcher const& entry)
 
 float CShip::DistanceToTargetedEnemy(float noEnemy) const
 {
-    IObjRW const* const target = m_Target.Get();
+    const IObjRW* const target = m_Target.Get();
     if (target == nullptr || !IsEnemy(target))
         return noEnemy;
     return Distance(target->GetPosition(), m_Transform.translation);
@@ -254,7 +254,7 @@ float CShip::DistanceToTargetedEnemy(float noEnemy) const
 
 IObjRW* CShip::FindNearestEnemyBeyond(float distance)
 {
-    CEScanner const* const scanner = CEScanner::Cast(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
+    const CEScanner* const scanner = CEScanner::Cast(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner == nullptr)
         return nullptr;
 
@@ -265,7 +265,7 @@ IObjRW* CShip::FindNearestEnemyBeyond(float distance)
         IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[index]);
         if (candidate == nullptr)
             continue;
-        float const candidateDistance = Distance(candidate->GetPosition(), m_Transform.translation);
+        const float candidateDistance = Distance(candidate->GetPosition(), m_Transform.translation);
         if (candidateDistance > distance && candidateDistance < nearest)
         {
             nearest = candidateDistance;
@@ -277,7 +277,7 @@ IObjRW* CShip::FindNearestEnemyBeyond(float distance)
 
 IObjRW* CShip::FindFarthestEnemyWithin(float distance)
 {
-    CEScanner const* const scanner = CEScanner::Cast(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
+    const CEScanner* const scanner = CEScanner::Cast(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner == nullptr)
         return nullptr;
 
@@ -288,7 +288,7 @@ IObjRW* CShip::FindFarthestEnemyWithin(float distance)
         IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[index]);
         if (candidate == nullptr)
             continue;
-        float const candidateDistance = Distance(candidate->GetPosition(), m_Transform.translation);
+        const float candidateDistance = Distance(candidate->GetPosition(), m_Transform.translation);
         if (candidateDistance < distance && candidateDistance > farthest)
         {
             farthest = candidateDistance;
@@ -317,10 +317,10 @@ IObjRW* CShip::PreviousEnemy()
 // Retail: 0x062b1a40
 IObjRW* CShip::NextTarget(bool reverse)
 {
-    CEScanner const* const scanner = CEScanner::Cast(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
+    const CEScanner* const scanner = CEScanner::Cast(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner == nullptr)
         return nullptr;
-    int const count = scanner->Scans.GetCount();
+    const int count = scanner->Scans.GetCount();
     if (count < 1)
         return nullptr;
 
@@ -337,7 +337,7 @@ IObjRW* CShip::NextTarget(bool reverse)
         }
     }
 
-    int const step = reverse ? -1 : 1;
+    const int step = reverse ? -1 : 1;
     int index = current;
     for (int steps = 0; steps < count; ++steps)
     {
@@ -349,12 +349,12 @@ IObjRW* CShip::NextTarget(bool reverse)
         if (index == current)
             continue;
 
-        IObjRW const* const candidate = WatchedObject(scanner->Scans.GetEntries()[index]);
+        const IObjRW* const candidate = WatchedObject(scanner->Scans.GetEntries()[index]);
         if (candidate == nullptr)
             continue;
         // A dynamic asteroid or an equipment object has no type.
-        CObject const* const obj = candidate->Cobject();
-        CSimple const* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SIMPLE);
+        const CObject* const obj = candidate->Cobject();
+        const CSimple* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SIMPLE);
         if (simple == nullptr)
             continue;
         if (simple->GetType() == 0 || simple->GetType() == OBJ_ASTEROID)
@@ -367,11 +367,11 @@ IObjRW* CShip::NextTarget(bool reverse)
 // Retail: 0x062b2310
 long CShip::GetRenderableSubtarget() const
 {
-    IObjRW const* const targetObj = m_Target.Get();
+    const IObjRW* const targetObj = m_Target.Get();
     if (targetObj == nullptr || m_SubTargetIndex == SUBOBJ_ID_NONE)
         return INVALID_INSTANCE_INDEX;
-    CObject const* const obj = targetObj->Cobject();
+    const CObject* const obj = targetObj->Cobject();
     if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
         return INVALID_INSTANCE_INDEX;
-    return static_cast<CEqObj const*>(obj)->SubObjIDToInst(m_SubTargetIndex);
+    return static_cast<const CEqObj*>(obj)->SubObjIDToInst(m_SubTargetIndex);
 }

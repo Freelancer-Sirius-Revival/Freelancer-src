@@ -331,7 +331,7 @@ Genresult DACOM_API CEyeMaterialImpl::SaveProperties(IFileSystem* fileSystem)
 }
 
 // Retail: 0x065fe960
-Genresult DACOM_API CEyeMaterialImpl::ApplyVerify(void const* /*Context*/, float /*Extra*/)
+Genresult DACOM_API CEyeMaterialImpl::ApplyVerify(const void* /*Context*/, float /*Extra*/)
 {
     Setup();
     Bind(nullptr);
@@ -367,7 +367,7 @@ namespace
 } // namespace
 
 // Retail: 0x06600af0
-Genresult DACOM_API CEyeMaterialImpl::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CEyeMaterialImpl::Bind(const MaterialSubmitContext* context)
 {
     m_Pipeline->SetMaterial(&m_Material);
     if (ContextHasDiffuseStream(context))
@@ -376,7 +376,7 @@ Genresult DACOM_API CEyeMaterialImpl::Bind(MaterialSubmitContext const* context)
 }
 
 // Retail: 0x06600b40
-Genresult DACOM_API CEyeMaterialImpl::Teardown(MaterialSubmitContext const* context)
+Genresult DACOM_API CEyeMaterialImpl::Teardown(const MaterialSubmitContext* context)
 {
     if (ContextHasDiffuseStream(context))
         m_Pipeline->SetRenderState(D3DRS_COLORVERTEX, FALSE);
@@ -390,7 +390,7 @@ Genresult DACOM_API CEyeMaterialImpl::Submit(MaterialSubmitContext* context, uns
                                           unsigned long ibStart, unsigned long indexSpan,
                                           unsigned long flags)
 {
-    MaterialSubmitContext const* const ctx = context;
+    const MaterialSubmitContext* const ctx = context;
     Genresult result;
     if ((flags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
     {
@@ -618,7 +618,7 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
         row->SingleFrame = true;
         if (row->Name != nullptr)
         {
-            NameKey const query = MakeNameKey(row->Name);
+            const NameKey query = MakeNameKey(row->Name);
             void* texture;
             if (library->FindTextureByCRC(&query, &texture) < 0)
             {
@@ -819,7 +819,7 @@ IDAComponent* CEyeMaterial::FindInterface(const char* iid)
 
 // Moves the texture with the direction in which the eye bone looks.
 // Retail: 0x065fff20
-Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CEyeMaterial::Bind(const MaterialSubmitContext* context)
 {
     m_Pipeline->SetMaterial(&m_Material);
     if (ContextHasDiffuseStream(context))
@@ -869,7 +869,7 @@ Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext const* context)
 }
 
 // Retail: 0x06600270
-Genresult DACOM_API CEyeMaterial::Teardown(MaterialSubmitContext const* context)
+Genresult DACOM_API CEyeMaterial::Teardown(const MaterialSubmitContext* context)
 {
     if (context == nullptr)
         return GR_OK;

@@ -26,7 +26,7 @@ namespace
     // Retail: 0x0057d980
     HMODULE TakeIDsModule(unsigned int* ids)
     {
-        unsigned int const index = *ids >> IDS_MODULE_SHIFT;
+        const unsigned int index = *ids >> IDS_MODULE_SHIFT;
         if (index >= s_IDsModules.size())
             return nullptr;
         *ids &= IDS_STRING_MASK;
@@ -34,21 +34,21 @@ namespace
     }
 
     // String n is entry (n & STRING_TABLE_ENTRY_MASK) of block (n >> STRING_TABLE_BLOCK_SHIFT) + 1.
-    unsigned int const STRING_TABLE_BLOCK_SHIFT = 4;
-    unsigned int const STRING_TABLE_ENTRY_MASK = 0xf;
+    const unsigned int STRING_TABLE_BLOCK_SHIFT = 4;
+    const unsigned int STRING_TABLE_ENTRY_MASK = 0xf;
 
     // Can stand at the start of an HTML resource.
-    wchar_t const UTF16_BOM = 0xfeff;
+    const wchar_t UTF16_BOM = 0xfeff;
 
     // Null when the resource is missing.
-    void const* LockIDsResource(HMODULE module, char const* type, unsigned int id,
+    const void* LockIDsResource(HMODULE module, const char* type, unsigned int id,
                                 unsigned int* outBytes)
     {
-        HRSRC const info = FindResourceExA(module, type, MAKEINTRESOURCEA(id),
+        const HRSRC info = FindResourceExA(module, type, MAKEINTRESOURCEA(id),
                                            MAKELANGID(LANG_NEUTRAL, SUBLANG_NEUTRAL));
         if (info == nullptr)
             return nullptr;
-        HGLOBAL const data = LoadResource(module, info);
+        const HGLOBAL data = LoadResource(module, info);
         if (data == nullptr)
             return nullptr;
         *outBytes = SizeofResource(module, info);
@@ -58,7 +58,7 @@ namespace
     // destChars is at least 1. Returns the number of characters without the terminator.
     unsigned int CopyIDsText(std::wstring_view text, wchar_t* dest, int destChars)
     {
-        size_t const count = text.copy(dest, (size_t)(destChars - 1));
+        const size_t count = text.copy(dest, (size_t)(destChars - 1));
         dest[count] = L'\0';
         return (unsigned int)count;
     }
@@ -67,7 +67,7 @@ namespace
 // Retail: 0x0057d800
 unsigned int RegisterIDsResourceModule(HMODULE module)
 {
-    unsigned int const base = (unsigned int)s_IDsModules.size() << IDS_MODULE_SHIFT;
+    const unsigned int base = (unsigned int)s_IDsModules.size() << IDS_MODULE_SHIFT;
     s_IDsModules.push_back(module);
     return base;
 }
@@ -80,7 +80,7 @@ HMODULE GetIDsResourceModule(unsigned int ids)
 std::wstring_view FindIDsTableText(HMODULE module, unsigned int id)
 {
     unsigned int bytes = 0;
-    unsigned short const* cursor = static_cast<unsigned short const*>(
+    const unsigned short* cursor = static_cast<const unsigned short*>(
         LockIDsResource(module, RT_STRING, (id >> STRING_TABLE_BLOCK_SHIFT) + 1, &bytes));
     if (cursor == nullptr)
         return {};
@@ -88,15 +88,15 @@ std::wstring_view FindIDsTableText(HMODULE module, unsigned int id)
     // Each entry is its length and then its text.
     for (unsigned int skip = id & STRING_TABLE_ENTRY_MASK; skip != 0; --skip)
         cursor += cursor[0] + 1;
-    return {reinterpret_cast<wchar_t const*>(cursor + 1), cursor[0]};
+    return {reinterpret_cast<const wchar_t*>(cursor + 1), cursor[0]};
 }
 
 // Retail: 0x0057d9c0
 std::wstring_view FindIDsHtmlText(HMODULE module, unsigned int id)
 {
     unsigned int bytes = 0;
-    wchar_t const* const data =
-        static_cast<wchar_t const*>(LockIDsResource(module, RT_HTML, id, &bytes));
+    const wchar_t* const data =
+        static_cast<const wchar_t*>(LockIDsResource(module, RT_HTML, id, &bytes));
     if (data == nullptr)
         return {};
 
@@ -110,11 +110,11 @@ std::wstring_view FindIDsHtmlText(HMODULE module, unsigned int id)
 unsigned int GetIDsStringW(unsigned int ids, wchar_t* dest, int destChars)
 {
     // A null module means the exe itself.
-    HMODULE const module = TakeIDsModule(&ids);
+    const HMODULE module = TakeIDsModule(&ids);
     if (dest != nullptr && destChars < 1)
         return 0;
 
-    std::wstring_view const text = FindIDsTableText(module, ids & IDS_STRING_MASK);
+    const std::wstring_view text = FindIDsTableText(module, ids & IDS_STRING_MASK);
     if (dest == nullptr)
         return (unsigned int)text.length();
     return CopyIDsText(text, dest, destChars);
@@ -123,14 +123,14 @@ unsigned int GetIDsStringW(unsigned int ids, wchar_t* dest, int destChars)
 // Retail: 0x004347e0
 unsigned int GetIDsStringWWithRawFallback(unsigned int ids, wchar_t* dest, int destChars)
 {
-    unsigned int const copied = GetIDsStringW(ids, dest, destChars);
+    const unsigned int copied = GetIDsStringW(ids, dest, destChars);
     if (copied != 0)
         return copied;
 
     if (destChars < 1)
         return 0;
 
-    HMODULE const module = TakeIDsModule(&ids);
+    const HMODULE module = TakeIDsModule(&ids);
     return CopyIDsText(FindIDsHtmlText(module, ids & IDS_STRING_MASK), dest, destChars);
 }
 

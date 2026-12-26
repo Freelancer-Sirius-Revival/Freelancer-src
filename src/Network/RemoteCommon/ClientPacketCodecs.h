@@ -304,7 +304,7 @@ public:
         unsigned int* outLength) override
     {
         unsigned int archID = (unsigned int)ArchID;
-        unsigned int const result = DecodeFields(archID, buffer, size, outLength);
+        const unsigned int result = DecodeFields(archID, buffer, size, outLength);
         ArchID = (GameArchetypeID)archID;
         return result;
     }

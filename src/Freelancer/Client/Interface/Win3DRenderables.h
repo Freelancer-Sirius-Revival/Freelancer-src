@@ -18,10 +18,10 @@ void Win3DImmedBatchFlushAll();
 
 // Adds a line from a to b in color that fades to edgeColor at the distance width on both sides.
 // Draws both lists first when this one is full.
-void Win3DImmedDrawWireLine(Vector const* a, Vector const* b, unsigned long color,
+void Win3DImmedDrawWireLine(const Vector* a, const Vector* b, unsigned long color,
                             unsigned long edgeColor, float width);
 // The same for the HUD.
-void Win3DImmedDrawLine(Vector const* a, Vector const* b, unsigned long color,
+void Win3DImmedDrawLine(const Vector* a, const Vector* b, unsigned long color,
                         unsigned long edgeColor, float width);
 
 // Draws the collected texts.

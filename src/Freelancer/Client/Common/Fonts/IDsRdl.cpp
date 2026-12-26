@@ -121,7 +121,7 @@ void AppendTextAsRdl(const wchar_t* text, unsigned int count, RenderDisplayList&
 // Retail: 0x0057da40
 bool LoadIDsIntoRdl(unsigned int ids, RenderDisplayList& rdl)
 {
-    HMODULE const module = GetIDsResourceModule(ids);
+    const HMODULE module = GetIDsResourceModule(ids);
     if (module == nullptr)
         return false;
 
@@ -176,7 +176,7 @@ void LoadStyledIDs(RenderDisplayList& rdl, unsigned short style, unsigned ids)
 {
     rdl.Clear();
     {
-        CStyleNode const node(style);
+        const CStyleNode node(style);
         rdl.Append(node);
     }
     if (LoadIDsIntoRdl(ids, rdl))
@@ -188,7 +188,7 @@ TextRenderAttributes PackTextAttributes(unsigned char bold, unsigned char italic
                                         unsigned char underline, unsigned char fontIndex,
                                         unsigned long rgb)
 {
-    unsigned char const flags = (unsigned char)(
+    const unsigned char flags = (unsigned char)(
         (bold & 1u) | ((italic & 1u) << 1) | ((underline & 1u) << 2) |
         ((fontIndex << TEXT_ATTR_FONT_SHIFT) & TEXT_ATTR_FONT_MASK));
     TextRenderAttributes attrs;

@@ -32,4 +32,4 @@ struct InfocardMap
 void InfocardMapCreate();
 void InfocardMapDestroy();
 // Null without an entry. The entry stays valid until InfocardMapDestroy.
-InfocardMapEntry const* InfocardMapFind(unsigned key);
+const InfocardMapEntry* InfocardMapFind(unsigned key);

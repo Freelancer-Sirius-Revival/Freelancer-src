@@ -12,5 +12,5 @@ namespace CmnPhySys
     // One metre long, wide and high, with the centre of its bounding box at 0 and its tip at z = -0.5.
     IVP_Compact_Surface* CreatePyramidSurface();
     // halfExtents is half the size of the box. All sides must be greater than 0.
-    IVP_Compact_Surface* CreateBoxSurface(Vector const& halfExtents);
+    IVP_Compact_Surface* CreateBoxSurface(const Vector& halfExtents);
 }

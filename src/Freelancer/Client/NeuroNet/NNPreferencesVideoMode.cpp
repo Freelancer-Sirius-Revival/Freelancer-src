@@ -49,7 +49,7 @@ namespace
     // A new video mode is reverted after this time without an answer.
     constexpr double VIDEO_CONFIRM_SECONDS = 10.0;
 
-    bool IsSameModeOptions(DisplayModeOptions const& a, DisplayModeOptions const& b)
+    bool IsSameModeOptions(const DisplayModeOptions& a, const DisplayModeOptions& b)
     {
         return a.Windowed == b.Windowed && a.Borderless == b.Borderless;
     }
@@ -87,7 +87,7 @@ void CNNPreferences::CountDownVideoConfirmation(double dt)
     m_DialogText[2]->SetText(seconds);
 }
 
-void CNNPreferences::HandleVideoConfirmation(CWin3D const* source)
+void CNNPreferences::HandleVideoConfirmation(const CWin3D* source)
 {
     if (source == m_OverwriteButton)
         KeepVideoMode();
@@ -165,13 +165,13 @@ void CNNPreferences::SelectDefaultResolution()
     }
     for (int index = 0; index < (int)m_AvailableModes.size() && position == NOT_IN_LIST; ++index)
     {
-        PrefVideoMode const& mode = m_AvailableModes[index];
+        const PrefVideoMode& mode = m_AvailableModes[index];
         if (mode.Width == FALLBACK_MODE_WIDTH && mode.Height == FALLBACK_MODE_HEIGHT)
             position = index;
     }
     if (position == NOT_IN_LIST)
         position = 0;
-    int const row = ResolutionRow();
+    const int row = ResolutionRow();
     if (row >= 0)
     {
         m_VideoModeCycle->SetScrollRange(0, (int)m_AvailableModes.size() - 1);
@@ -197,7 +197,7 @@ bool CNNPreferences::FindVideoMode(RenderMode* out, int width, int height, int b
             continue;
         if (height != 0 && height != mode.Height)
             continue;
-        int const modeBpp = (int)PixelFormatGetDesc(mode.Format)->Bpp;
+        const int modeBpp = (int)PixelFormatGetDesc(mode.Format)->Bpp;
         if (bpp > 0 ? bpp != modeBpp : out->ColorBpp != modeBpp)
             continue;
         // Both callers pass a size from the list of BuildWidescreenModeTable, so the shape is not
@@ -213,7 +213,7 @@ void CNNPreferences::SelectVideoMode(int value, int row)
 {
     if (value < 0 || value >= (int)m_AvailableModes.size())
         return;
-    PrefVideoMode const found = m_AvailableModes[value];
+    const PrefVideoMode found = m_AvailableModes[value];
     m_SelectedMode.Width = found.Width;
     m_SelectedMode.Height = found.Height;
     wchar_t text[0x40];
@@ -238,9 +238,9 @@ bool CNNPreferences::TryApplyVideoMode(PrefVideoMode wanted)
     mode.Width = 0;
     mode.Height = 0;
     mode.ColorBpp = wanted.Bpp;
-    bool const listed =
+    const bool listed =
         std::any_of(m_AvailableModes.begin(), m_AvailableModes.end(),
-                    [&wanted](PrefVideoMode const& entry) { return IsSameMode(entry, wanted); });
+                    [&wanted](const PrefVideoMode& entry) { return IsSameMode(entry, wanted); });
     if (listed)
     {
         FindVideoMode(&mode, wanted.Width, wanted.Height, OUT_MODE_BPP);
@@ -286,13 +286,13 @@ void CNNPreferences::BuildModeList()
     // The control keeps the order of the table, not that of the driver.
     PrefVideoMode table[PREF_VIDEO_MODE_COUNT];
     BuildWidescreenModeTable(table);
-    std::vector<PrefVideoMode> const deviceModes = ReadDeviceModes();
+    const std::vector<PrefVideoMode> deviceModes = ReadDeviceModes();
     m_AvailableModes.clear();
-    for (PrefVideoMode const& entry : table)
+    for (const PrefVideoMode& entry : table)
     {
-        bool const available =
+        const bool available =
             std::any_of(deviceModes.begin(), deviceModes.end(),
-                        [&entry](PrefVideoMode const& mode) { return IsSameMode(mode, entry); });
+                        [&entry](const PrefVideoMode& mode) { return IsSameMode(mode, entry); });
         if (available && (m_BigVram || entry.Bpp == 16))
             m_AvailableModes.push_back(entry);
     }
@@ -311,7 +311,7 @@ void CNNPreferences::FollowDisplayChange()
     // During a page change ShowOptionPage does this.
     if (m_CurPage != PREF_PAGE_INTERFACE || m_Flipping)
         return;
-    for (int const id :
+    for (const int id :
          {(int)IDS_RESOLUTION, (int)IDS_APPLY_RESOLUTION_CHANGE, OPTION_WINDOWED, OPTION_BORDERLESS})
         RefreshRows(id);
     UpdateDirty(NO_CHANGED_OPTION, NO_CHANGED_VALUE);
@@ -333,9 +333,9 @@ void CNNPreferences::RevertVideoMode(int row)
 
 void CNNPreferences::MoveVideoModeCycleToRow(int index)
 {
-    float const y = (float)-index * OPTION_ROW_PITCH;
+    const float y = (float)-index * OPTION_ROW_PITCH;
     SetPosition3(m_VideoModeCycle, 0.0f, y, 0.0f);
-    float const y2 = y + y;
+    const float y2 = y + y;
     SetPosition3(m_VideoTextFrame, 0.0f, y2, 0.0f);
     SetPosition3(m_VideoCycleFrame, 0.0f, y2, 0.0f);
     SetPosition3(m_VideoModeText, 0.0f, y, 0.0f);
@@ -375,18 +375,18 @@ void CNNPreferences::ShowApplyResolutionButton(OptionRowControls& controls)
 
 void CNNPreferences::CreateResolutionControl()
 {
-    Vector const cyclePosition = {0.415f, 0.219f, -1.0f};
+    const Vector cyclePosition = {0.415f, 0.219f, -1.0f};
     m_VideoModeCycle = CreateUICycle("video_mode_cycle", &cyclePosition, 0.012f, 0.025f, 0, 0,
                                      0, WIN_VERTICAL);
-    Vector const boxPosition = {0.604f, 0.412f, -1.0f};
-    Vector const boxExtents = {0.22f, 0.025f, 0.0f};
+    const Vector boxPosition = {0.604f, 0.412f, -1.0f};
+    const Vector boxExtents = {0.22f, 0.025f, 0.0f};
     m_VideoTextFrame = CreateWireStaticControl(WIRE_FLAGS_NONE, "video_mode_box", &boxPosition,
                                          &boxExtents, NO_TOOL_TIP, WIRE_EDGE_ALL);
-    Vector const box2Position = {0.842f, 0.412f, -1.0f};
-    Vector const box2Extents = {0.013f, 0.025f, 0.0f};
+    const Vector box2Position = {0.842f, 0.412f, -1.0f};
+    const Vector box2Extents = {0.013f, 0.025f, 0.0f};
     m_VideoCycleFrame = CreateWireStaticControl(WIRE_FLAGS_NONE, "video_mode_box2", &box2Position,
                                           &box2Extents, NO_TOOL_TIP, WIRE_EDGE_ALL);
-    Vector const textPosition = {0.301f, 0.202f, 0.0f};
+    const Vector textPosition = {0.301f, 0.202f, 0.0f};
     m_VideoModeText = CreateTextControl("video_mode_text", "ItemName", &textPosition, nullptr,
                                         0.219f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                         TEXT_ANCHOR_CENTER);

@@ -97,7 +97,7 @@ void CPosQuatTypedChannel::BindHeader(const ChannelPlayHeader* header)
     }
     else
     {
-        Matrix const quatMatrix = QuaternionToMatrix(sample.Quat);
+        const Matrix quatMatrix = QuaternionToMatrix(sample.Quat);
         const Matrix* orient = g_AnimEngine->GetInstanceOrientation(instance);
         m_Orientation = MultiplyMatrices(*orient, Transpose(quatMatrix));
         xformed = RotateVector(m_Orientation, pos);
@@ -120,7 +120,7 @@ bool CTypedChannel::BindMap(const ChannelBinding* binding, long mixerKey)
     const unsigned long bytes = ChannelFrameBytes(flags);
     if (BindOut.Kind == BIND_KIND_JOINT && g_AnimEngine != nullptr)
     {
-        EngineJointBlock const* relative = g_AnimEngine->GetInstanceRelative(BindOut.Instance);
+        const EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative(BindOut.Instance);
         unsigned long count = 0;
         if (relative != nullptr)
             count = JointStateOf(relative->Type).Count;
@@ -138,7 +138,7 @@ bool CScalarTypedChannel::BindMap(const ChannelBinding* binding, long mixerKey)
     const bool bound = CTypedChannel::BindMap(binding, mixerKey);
     if (bound)
     {
-        EngineJointBlock const* relative = g_AnimEngine->GetInstanceRelative(binding->Instance);
+        const EngineJointBlock* relative = g_AnimEngine->GetInstanceRelative(binding->Instance);
         if (relative != nullptr)
             m_JointType = relative->Type;
     }
@@ -203,7 +203,7 @@ void CQuatTypedChannel::InterpolatePose(float* out, const float* left, const flo
 {
     Quaternion rightCopy = {right[0], right[1], right[2], right[3]};
     Quaternion leftCopy = {left[0], left[1], left[2], left[3]};
-    Quaternion const result = BlendQuaternions(leftCopy, rightCopy, (float)alpha);
+    const Quaternion result = BlendQuaternions(leftCopy, rightCopy, (float)alpha);
     out[0] = result.w;
     out[1] = result.x;
     out[2] = result.y;
@@ -461,7 +461,7 @@ void CTypedChannel::WrapLoop(float dt, float duration, float frac, unsigned long
             (const float*)frameData,
             (double)dt);
         // Only position and orientation channels can be bound to an object.
-        CPosQuatTypedChannel const* pose = static_cast<CPosQuatTypedChannel*>(this);
+        const CPosQuatTypedChannel* pose = static_cast<CPosQuatTypedChannel*>(this);
         frame.translation = pose->GetAppliedPos();
         rebuilt = QuaternionToMatrix(pose->GetAppliedQuat());
         frame.rotation = rebuilt;
@@ -612,7 +612,7 @@ void CPosQuatTypedChannel::SetPosition(const Vector* target)
     const float p1Scaled = p1 * Scale;
     const double p2Scaled = p2 * (double)Scale;
     Vector pos = {p0Scaled * TranslationScale, p1Scaled * TranslationScale, (float)(p2Scaled * (double)TranslationScale)};
-    Vector const xformed = RotateVector(m_Orientation, pos);
+    const Vector xformed = RotateVector(m_Orientation, pos);
     m_Delta = *target - xformed;
     m_AppliedPos = *target;
 }
@@ -667,9 +667,9 @@ void CPosQuatTypedChannel::Apply(const float* left, const float* right, double a
         pos.x = (float)((double)sample.Pos.x * factor);
         pos.y = (float)((double)sample.Pos.y * factor);
         pos.z = (float)((double)sample.Pos.z * factor);
-        Vector const xformed = RotateVector(m_Orientation, pos);
+        const Vector xformed = RotateVector(m_Orientation, pos);
         m_AppliedPos = xformed + m_Delta;
-        Quaternion const matrixQuat = MatrixToQuaternion(m_Orientation);
+        const Quaternion matrixQuat = MatrixToQuaternion(m_Orientation);
         m_AppliedQuat = MultiplyQuaternions(matrixQuat, sample.Quat);
         return;
     }
@@ -772,7 +772,7 @@ void CPosQuatTypedChannel::GetSampledPosition(Vector* outPos, Vector* outSampled
     float pose[MIX_KIND_POS_QUAT];
     Interpolate(pose, (const float*)keyA, (const float*)keyB, (double)alpha);
     *outSampledPos = {pose[0], pose[1], pose[2]};
-    Vector const xformed = RotateVector(m_Orientation, *outSampledPos);
+    const Vector xformed = RotateVector(m_Orientation, *outSampledPos);
     *outPos = xformed + m_Delta;
 }
 
@@ -877,8 +877,8 @@ void CPosQuatTypedChannel::SetOrientation(const Matrix* orient)
     const Vector& pos = sample.Pos;
     const InstanceIndex instance = BindOut.Instance;
     const Matrix* instanceOrient = g_AnimEngine->GetInstanceOrientation(instance);
-    Matrix const r1 = MultiplyMatrices(*orient, Transpose(*instanceOrient));
-    Matrix const r2 = MultiplyMatrices(r1, m_Orientation);
+    const Matrix r1 = MultiplyMatrices(*orient, Transpose(*instanceOrient));
+    const Matrix r2 = MultiplyMatrices(r1, m_Orientation);
     Vector xformed = RotateVector(m_Orientation, pos);
     Vector world = xformed + m_Delta;
     xformed = RotateVector(r2, pos);
@@ -886,8 +886,8 @@ void CPosQuatTypedChannel::SetOrientation(const Matrix* orient)
     m_Orientation = r2;
     xformed = RotateVector(m_Orientation, pos);
     m_AppliedPos = xformed + m_Delta;
-    Matrix const quatMatrix = QuaternionToMatrix(sample.Quat);
-    Matrix const r3 = MultiplyMatrices(r2, quatMatrix);
+    const Matrix quatMatrix = QuaternionToMatrix(sample.Quat);
+    const Matrix r3 = MultiplyMatrices(r2, quatMatrix);
     m_AppliedQuat = MatrixToQuaternion(r3);
 }
 

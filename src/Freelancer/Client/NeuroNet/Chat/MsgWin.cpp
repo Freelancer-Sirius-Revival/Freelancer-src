@@ -70,13 +70,13 @@ void ChatPlaceMsgWinForTrade(bool tradeLayout)
     s_ChatMsgWin->SetAtScreenEdge(!tradeLayout);
     if (!tradeLayout)
     {
-        Vector const position = {MSG_WIN_DEFAULT_X, MSG_WIN_DEFAULT_Y, -1.0f};
+        const Vector position = {MSG_WIN_DEFAULT_X, MSG_WIN_DEFAULT_Y, -1.0f};
         s_ChatMsgWin->SetPosition(&position);
         s_ChatMsgWin->SetNormSize(MSG_WIN_DEFAULT_WIDTH, MSG_WIN_HEIGHT);
     }
     else
     {
-        Vector const position = {-0.275f, 0.045f, -1.0f};
+        const Vector position = {-0.275f, 0.045f, -1.0f};
         s_ChatMsgWin->SetPosition(&position);
         s_ChatMsgWin->SetNormSize(0.56f, MSG_WIN_HEIGHT);
     }
@@ -108,7 +108,7 @@ CMsgWin::~CMsgWin()
 {
 }
 
-bool CMsgWin::HitTest(Vector const* /*Ray*/)
+bool CMsgWin::HitTest(const Vector* /*Ray*/)
 {
     // The mouse goes through the window to space.
     return false;
@@ -126,9 +126,9 @@ void CMsgWin::Update()
             if (connection != GetPlayerConnectionID())
                 continue;
             // The map has the old affiliation.
-            ReputationGroupID const lost = affiliation;
+            const ReputationGroupID lost = affiliation;
             ReputationGroupID current = NO_AFFILIATION;
-            int const playerVibe = GetPlayerRepVibe();
+            const int playerVibe = GetPlayerRepVibe();
             Reputation::Vibe::GetAffiliation(playerVibe, current, false);
             if (lost != NO_AFFILIATION)
             {
@@ -145,8 +145,8 @@ void CMsgWin::Update()
         if (g_Chat != nullptr)
         {
             ChatMessageStore& store = g_Chat->Messages;
-            int const ticks = (int)clock();
-            int const nowMs = (ticks / 1000) * 1000;
+            const int ticks = (int)clock();
+            const int nowMs = (ticks / 1000) * 1000;
             if ((unsigned)(nowMs - store.LastClockMs) > (unsigned)store.MaxAgeMs)
                 store.RebuildRecent();
         }
@@ -184,7 +184,7 @@ void ChatCreateMsgWin()
     s_ChatMsgWin = static_cast<CMsgWin*>(WinFactoryCreate("MsgWin", "MsgWin", nullptr, nullptr));
     if (s_ChatMsgWin != nullptr)
     {
-        Vector const position = {MSG_WIN_DEFAULT_X, MSG_WIN_DEFAULT_Y, -1.0f};
+        const Vector position = {MSG_WIN_DEFAULT_X, MSG_WIN_DEFAULT_Y, -1.0f};
         s_ChatMsgWin->SetPosition(&position);
         s_ChatMsgWin->SetNormSize(MSG_WIN_DEFAULT_WIDTH, MSG_WIN_HEIGHT);
     }

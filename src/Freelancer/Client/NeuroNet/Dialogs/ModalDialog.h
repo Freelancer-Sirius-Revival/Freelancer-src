@@ -23,7 +23,7 @@ protected:
     void ResumeGame();
 
     // A mesh without a function: the frame of the dialog or a plane behind it.
-    void CreateFrame(char const* name, char const* mesh, Vector const& position);
+    void CreateFrame(const char* name, const char* mesh, const Vector& position);
 
     bool m_CursorDrawFlag = false;  // the cursor flag before the dialog opened
 };
@@ -35,14 +35,14 @@ public:
     CClientTimingPause();
     ~CClientTimingPause();
 
-    CClientTimingPause(CClientTimingPause const&) = delete;
-    CClientTimingPause& operator=(CClientTimingPause const&) = delete;
+    CClientTimingPause(const CClientTimingPause&) = delete;
+    CClientTimingPause& operator=(const CClientTimingPause&) = delete;
 };
 
 // Creates a dialog in the middle of the screen and gives it the mouse. Null when one of this class
 // is open already. The control gets the name of its class.
 template <class Dialog>
-Dialog* OpenDialog(char const* className, CWin3D* parent, void* data)
+Dialog* OpenDialog(const char* className, CWin3D* parent, void* data)
 {
     if (Win3DFindByClassName(className) != nullptr)
         return nullptr;

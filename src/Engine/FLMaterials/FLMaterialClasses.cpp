@@ -18,7 +18,7 @@ namespace
 {
     bool IsGlassMaterial(IMaterial* material)
     {
-        static unsigned long const s_GlassCRC = DACOM_CRC::GetCRC32(NAME_GLASS_MATERIAL);
+        static const unsigned long s_GlassCRC = DACOM_CRC::GetCRC32(NAME_GLASS_MATERIAL);
         return DACOM_CRC::GetCRC32(material->ClassName()) == s_GlassCRC;
     }
 
@@ -121,7 +121,7 @@ namespace
     // The camera's forward direction in model space.
     void NomadInverseLight(const Transform* world, const Transform* view, Vector* outLight)
     {
-        Transform const combined = MultiplyTransforms(*view, *world);
+        const Transform combined = MultiplyTransforms(*view, *world);
         const Vector minusZ = {0.0f, 0.0f, -1.0f};
         *outLight = InverseRotateVector(combined.rotation, minusZ);
     }
@@ -140,7 +140,7 @@ namespace
     // Writes one vertex. The coordinates of the last texture set are made here: u from the angle to
     // the camera, v from the phase of the animation.
     void NomadWriteVert(NomadCursor& positionOut, NomadCursor& colorOut,
-                        NomadCursor const* textureOut, unsigned long index,
+                        const NomadCursor* textureOut, unsigned long index,
                         const unsigned long& stage, unsigned long color, float phase,
                         const float* position, const float* normal, const Vector* light,
                         const unsigned char* uvBase, const unsigned long* uvIndex, unsigned long uvStride, bool indexed)
@@ -167,7 +167,7 @@ namespace
         const long generatedStage = (long)stage;
         if (generatedStage > 0)
         {
-            NomadCursor const& generated = textureOut[generatedStage - 1];
+            const NomadCursor& generated = textureOut[generatedStage - 1];
             float* uv = (float*)(generated.Pointer + index * generated.Stride);
             uv[0] = (float)lit;
             uv[1] = phase;
@@ -178,7 +178,7 @@ namespace
 
     // Indexed meshes have separate position, normal and UV indices.
     void NomadCopyMesh(const RpVertexSrcDesc* mesh, unsigned long start, unsigned long count,
-                       NomadCursor& positionOut, NomadCursor& colorOut, NomadCursor const* textureOut,
+                       NomadCursor& positionOut, NomadCursor& colorOut, const NomadCursor* textureOut,
                        const unsigned long& stage, unsigned long color, float phase, const Vector* light)
     {
         if ((mesh->Flags & RP_VERTEX_SRC_INDEXED) != 0)
@@ -225,7 +225,7 @@ namespace
         return FlmLookupInstanceValue((int)instance, out);
     }
 
-    float RootInstanceOpacity(MaterialSubmitContext const* context)
+    float RootInstanceOpacity(const MaterialSubmitContext* context)
     {
         void* value = nullptr;
         if (context == nullptr || !LookupRootInstanceValue(context->Inst, &value))
@@ -234,7 +234,7 @@ namespace
     }
 
     // The caller keeps batched until it has read back the material state.
-    void BindReplacedMaterial(MaterialSubmitContext const* context, ComPtr<IBatchedMaterial>& batched)
+    void BindReplacedMaterial(const MaterialSubmitContext* context, ComPtr<IBatchedMaterial>& batched)
     {
         if (context->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, (void**)batched.GetAddressOf()) >= 0)
             batched->Bind(context);
@@ -415,7 +415,7 @@ unsigned long __thiscall CGenericPropertyMaterial::GetParameterTable(const Shadi
 CBackdropMaterial::CBackdropMaterial() : m_Backdrop(false) {}
 
 // Retail: 0x066f2e30
-Genresult DACOM_API CBackdropMaterial::Teardown(MaterialSubmitContext const* context)
+Genresult DACOM_API CBackdropMaterial::Teardown(const MaterialSubmitContext* context)
 {
     return TeardownReplacedMaterial(context);
 }
@@ -449,7 +449,7 @@ Genresult __thiscall CBackdropMaterial::InitializeFromDescriptor(void* desc)
 }
 
 // Retail: 0x066f2da0
-Genresult DACOM_API CBackdropMaterial::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CBackdropMaterial::Bind(const MaterialSubmitContext* context)
 {
     if (context == nullptr || context->ReplacedMaterial == nullptr)
         return GR_GENERIC;
@@ -459,13 +459,13 @@ Genresult DACOM_API CBackdropMaterial::Bind(MaterialSubmitContext const* context
 }
 
 // Retail: 0x066f4000
-Genresult DACOM_API CCloakMaterial::ApplyVerify(void const* /*Context*/, float /*Extra*/)
+Genresult DACOM_API CCloakMaterial::ApplyVerify(const void* /*Context*/, float /*Extra*/)
 {
     return GR_OK;
 }
 
 // Retail: 0x066f42e0
-Genresult DACOM_API CCloakMaterial::Teardown(MaterialSubmitContext const* context)
+Genresult DACOM_API CCloakMaterial::Teardown(const MaterialSubmitContext* context)
 {
     if (context != nullptr && context->ReplacedMaterial != nullptr)
         TeardownReplacedMaterial(context);
@@ -502,7 +502,7 @@ unsigned long __thiscall CCloakMaterial::GetParameterTable(const ShadingProperty
 }
 
 // Retail: 0x066f4010
-Genresult DACOM_API CCloakMaterial::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CCloakMaterial::Bind(const MaterialSubmitContext* context)
 {
     float opacity = RootInstanceOpacity(context);
     if (context != nullptr && context->ReplacedMaterial != nullptr)
@@ -538,13 +538,13 @@ CColorizeMaterial::CColorizeMaterial() : m_ColorizeAmbientAlpha(0.0f), m_Coloriz
 }
 
 // Retail: 0x066f4000
-Genresult DACOM_API CColorizeMaterial::ApplyVerify(void const* /*Context*/, float /*Extra*/)
+Genresult DACOM_API CColorizeMaterial::ApplyVerify(const void* /*Context*/, float /*Extra*/)
 {
     return GR_OK;
 }
 
 // Retail: 0x066f5010
-Genresult DACOM_API CColorizeMaterial::Teardown(MaterialSubmitContext const* context)
+Genresult DACOM_API CColorizeMaterial::Teardown(const MaterialSubmitContext* context)
 {
     if (context != nullptr && context->ReplacedMaterial != nullptr)
         TeardownReplacedMaterial(context);
@@ -617,7 +617,7 @@ MaterialParamTarget __thiscall CColorizeMaterial::GetParameterAddress(unsigned l
 
 // The alpha of the ambient colour is the base opacity.
 // Retail: 0x066f4d20
-Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CColorizeMaterial::Bind(const MaterialSubmitContext* context)
 {
     float opacity = m_ColorizeAmbientAlpha;
     if ((m_ColorizeOptionsFlags & COLORIZE_OPTION_OWN_TEXTURE) != 0)
@@ -669,7 +669,7 @@ CEngineGlowMaterial::CEngineGlowMaterial()
 
 // The glow is drawn in a fixed emissive colour.
 // Retail: 0x066f5700
-Genresult DACOM_API CEngineGlowMaterial::ApplyVerify(void const* /*Context*/, float /*Extra*/)
+Genresult DACOM_API CEngineGlowMaterial::ApplyVerify(const void* /*Context*/, float /*Extra*/)
 {
     m_Material = {};
     m_Material.Diffuse.a = 1.0f;
@@ -692,7 +692,7 @@ Genresult DACOM_API CEngineGlowMaterial::GetRenderFlags(unsigned long* out)
 const char* __thiscall CEngineGlowMaterial::ClassName() { return NAME_ENGINE_GLOW_MATERIAL; }
 
 // Retail: 0x066f5760
-Genresult DACOM_API CEngineGlowMaterial::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CEngineGlowMaterial::Bind(const MaterialSubmitContext* context)
 {
     m_Pipeline->SetMaterial(&m_Material);
     if (ContextWantsColorVertex(context))
@@ -732,7 +732,7 @@ void CEnvMapMaterial::ResolveEnvMapTexture(const char* name)
         return;
     }
 
-    unsigned long const nameCRC = DACOM_CRC::GetCRC32(name);
+    const unsigned long nameCRC = DACOM_CRC::GetCRC32(name);
     if (nameCRC != m_EnvMapTexNameCRC)
     {
         ReleaseEnvMapTexture();
@@ -772,7 +772,7 @@ void CEnvMapMaterial::AddReflectionStage()
 }
 
 // Retail: 0x066f6240
-Genresult DACOM_API CEnvMapMaterial::Teardown(MaterialSubmitContext const* context)
+Genresult DACOM_API CEnvMapMaterial::Teardown(const MaterialSubmitContext* context)
 {
     if (m_EnvMapTextureRecord != nullptr)
     {
@@ -822,7 +822,7 @@ const char* __thiscall CEnvMapMaterial::ClassName() { return NAME_ENV_MAP_MATERI
 // Glass draws the reflection in a second pass in Submit; other materials use the first free
 // texture stage here.
 // Retail: 0x066f5af0
-Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CEnvMapMaterial::Bind(const MaterialSubmitContext* context)
 {
     m_EnvMapGlass = false;
     const char* name = nullptr;
@@ -896,7 +896,7 @@ Genresult DACOM_API CExclusionZoneMaterial::GetRenderFlags(unsigned long* out)
 const char* __thiscall CExclusionZoneMaterial::ClassName() { return NAME_EXCLUSION_ZONE_MATERIAL; }
 
 // Retail: 0x066f6a60
-Genresult DACOM_API CExclusionZoneMaterial::Bind(MaterialSubmitContext const* /*Context*/)
+Genresult DACOM_API CExclusionZoneMaterial::Bind(const MaterialSubmitContext* /*Context*/)
 {
     BindDiffuseTexture(TSS_TEXTURE_TIMES_DIFFUSE);
     PipelineApplyRsTable(m_Pipeline, RS_LIT_BLEND);
@@ -923,7 +923,7 @@ const char* __thiscall CGlassMaterial::ClassName() { return NAME_GLASS_MATERIAL;
 
 // Glass is at least as opaque as GLASS_RAISE_THRESHOLD.
 // Retail: 0x066f7500
-Genresult DACOM_API CGlassMaterial::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CGlassMaterial::Bind(const MaterialSubmitContext* context)
 {
     if (GetDiffuseAlpha() < GLASS_RAISE_THRESHOLD)
     {
@@ -949,7 +949,7 @@ const char* __thiscall CHUDIconMaterial::ClassName() { return NAME_HUD_ICON_MATE
 
 // The instance's user data gives the ambient colour and the diffuse alpha.
 // Retail: 0x066f8030
-Genresult DACOM_API CHUDIconMaterial::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CHUDIconMaterial::Bind(const MaterialSubmitContext* context)
 {
     BindDiffuseTexture(TSS_TEXTURE_TIMES_DIFFUSE);
     if (context != nullptr && g_FlmEngineOuter != nullptr)
@@ -980,7 +980,7 @@ CNomadMaterial::CNomadMaterial()
 
 // Falls back to one texture when the device cannot bind two.
 // Retail: 0x066f8bf0
-Genresult DACOM_API CNomadMaterial::ApplyVerify(void const* /*Context*/, float /*Extra*/)
+Genresult DACOM_API CNomadMaterial::ApplyVerify(const void* /*Context*/, float /*Extra*/)
 {
     Setup();
     m_SecondTexture = true;
@@ -1010,7 +1010,7 @@ Genresult DACOM_API CNomadMaterial::ResolveTextures(float delta)
 }
 
 // Retail: 0x066f8bd0
-Genresult DACOM_API CNomadMaterial::Teardown(MaterialSubmitContext const* /*Context*/)
+Genresult DACOM_API CNomadMaterial::Teardown(const MaterialSubmitContext* /*Context*/)
 {
     PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, FALSE);
     return GR_OK;
@@ -1112,7 +1112,7 @@ MaterialParamTarget __thiscall CNomadMaterial::GetParameterAddress(unsigned long
 }
 
 // Retail: 0x066f8940
-Genresult DACOM_API CNomadMaterial::Bind(MaterialSubmitContext const* /*Context*/)
+Genresult DACOM_API CNomadMaterial::Bind(const MaterialSubmitContext* /*Context*/)
 {
     m_StageCounter = 0;
     PipelineApplyRsTable(m_Pipeline, RS_UNLIT_BLEND);
@@ -1140,7 +1140,7 @@ Genresult DACOM_API CNomadMaterial::Bind(MaterialSubmitContext const* /*Context*
 
 // Creates the animation with the material's name, if there is one.
 // Retail: 0x066f9c00
-Genresult DACOM_API CPlanetWaterMaterial::ApplyVerify(void const* /*Context*/, float /*Extra*/)
+Genresult DACOM_API CPlanetWaterMaterial::ApplyVerify(const void* /*Context*/, float /*Extra*/)
 {
     ComPtr<IMatAnimLibrary> animLib;
     if (m_Pipeline->QueryInterface(IID_IMatAnimLibrary, (void**)animLib.GetAddressOf()) >= 0)
@@ -1156,7 +1156,7 @@ Genresult DACOM_API CPlanetWaterMaterial::ApplyVerify(void const* /*Context*/, f
 }
 
 // Retail: 0x066f9e50
-Genresult DACOM_API CPlanetWaterMaterial::Teardown(MaterialSubmitContext const* context)
+Genresult DACOM_API CPlanetWaterMaterial::Teardown(const MaterialSubmitContext* context)
 {
     if (m_MatAnim != nullptr)
         PipelineSetTextureStageState(m_Pipeline, 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
@@ -1176,7 +1176,7 @@ Genresult DACOM_API CPlanetWaterMaterial::Submit(MaterialSubmitContext* context,
 const char* __thiscall CPlanetWaterMaterial::ClassName() { return NAME_PLANET_WATER_MATERIAL; }
 
 // Retail: 0x066f9cd0
-Genresult DACOM_API CPlanetWaterMaterial::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CPlanetWaterMaterial::Bind(const MaterialSubmitContext* context)
 {
     m_Pipeline->SetMaterial(&m_Material);
     if (ContextWantsColorVertex(context))
@@ -1210,7 +1210,7 @@ CShadowMaterial::~CShadowMaterial() noexcept(false)
 }
 
 // Retail: 0x066fa530
-Genresult DACOM_API CShadowMaterial::Teardown(MaterialSubmitContext const* context)
+Genresult DACOM_API CShadowMaterial::Teardown(const MaterialSubmitContext* context)
 {
     if (context == nullptr || context->ReplacedMaterial == nullptr)
         return GR_GENERIC;
@@ -1252,7 +1252,7 @@ const char* __thiscall CShadowMaterial::ClassName() { return NAME_SHADOW_MATERIA
 
 // A failed lookup of the shadow texture is not repeated.
 // Retail: 0x066fa3f0
-Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CShadowMaterial::Bind(const MaterialSubmitContext* context)
 {
     if (!m_ShadowTextureInitialized)
     {
@@ -1283,7 +1283,7 @@ Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext const* context)
 }
 
 // Retail: 0x066fadb0
-Genresult DACOM_API CVisibleCounterMaterial::Teardown(MaterialSubmitContext const* /*Context*/)
+Genresult DACOM_API CVisibleCounterMaterial::Teardown(const MaterialSubmitContext* /*Context*/)
 {
     return GR_OK;
 }
@@ -1309,7 +1309,7 @@ Genresult DACOM_API CVisibleCounterMaterial::GetRenderFlags(unsigned long* out)
 const char* __thiscall CVisibleCounterMaterial::ClassName() { return NAME_VISIBLE_COUNTER_MATERIAL; }
 
 // Retail: 0x066fadb0
-Genresult DACOM_API CVisibleCounterMaterial::Bind(MaterialSubmitContext const* /*Context*/)
+Genresult DACOM_API CVisibleCounterMaterial::Bind(const MaterialSubmitContext* /*Context*/)
 {
     return GR_OK;
 }
@@ -1399,7 +1399,7 @@ Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index,
 }
 
 // Retail: 0x066fb490
-Genresult DACOM_API CWireMaterial::Bind(MaterialSubmitContext const* /*Context*/)
+Genresult DACOM_API CWireMaterial::Bind(const MaterialSubmitContext* /*Context*/)
 {
     m_Pipeline->SetMaterial(&m_Material);
     if ((double)m_WireColor.a < WIRE_BLEND_THRESHOLD)
@@ -1452,14 +1452,14 @@ Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float delta)
     }
     else if (m_MatAnim == nullptr)
     {
-        NameKey const key = MakeNameKey(m_InstanceName);
+        const NameKey key = MakeNameKey(m_InstanceName);
         animLib->CreateAnimationInstance(-1, &key, m_MatAnim.GetAddressOf());
     }
     return GR_OK;
 }
 
 // Retail: 0x06700200
-Genresult DACOM_API CHUDAnimMaterial::Teardown(MaterialSubmitContext const* context)
+Genresult DACOM_API CHUDAnimMaterial::Teardown(const MaterialSubmitContext* context)
 {
     if (!m_HUDAnimEnabled)
         return GR_OK;
@@ -1492,7 +1492,7 @@ Genresult DACOM_API CHUDAnimMaterial::GetRenderFlags(unsigned long* out)
 const char* __thiscall CHUDAnimMaterial::ClassName() { return NAME_HUD_ANIM_MATERIAL; }
 
 // Retail: 0x06700070
-Genresult DACOM_API CHUDAnimMaterial::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CHUDAnimMaterial::Bind(const MaterialSubmitContext* context)
 {
     if (!m_HUDAnimEnabled)
         return GR_OK;

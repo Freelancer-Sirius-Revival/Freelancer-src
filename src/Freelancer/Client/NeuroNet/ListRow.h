@@ -11,7 +11,7 @@ struct ListRow
     CWinControl* IconFrame = nullptr;
     CWinControl* Box = nullptr;
 
-    bool HasFrame(CWinControl const* control) const { return control == IconFrame || control == Box; }
+    bool HasFrame(const CWinControl* control) const { return control == IconFrame || control == Box; }
 
     void SetLit(bool lit)
     {
@@ -20,7 +20,7 @@ struct ListRow
     }
 
     // The frame under the mouse highlights itself.
-    void HighlightOther(CWinControl const* underMouse, bool on)
+    void HighlightOther(const CWinControl* underMouse, bool on)
     {
         CWinControl* const other = underMouse == IconFrame ? Box : IconFrame;
         other->SetHighlighted(on);

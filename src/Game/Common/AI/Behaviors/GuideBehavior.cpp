@@ -107,7 +107,7 @@ BehaviorReadiness CGuideBehavior::OnEvaluateReadiness()
 {
     if (m_DirectiveAccepted)
     {
-        IObjRW const* const lead = WatchedObject(m_EscortWatcher);
+        const IObjRW* const lead = WatchedObject(m_EscortWatcher);
         if (lead != nullptr)
         {
             if (IsWithinInterceptRangeOfIface(&m_SysMgr->SelfTarget, lead, m_GuideRange))
@@ -121,15 +121,15 @@ BehaviorReadiness CGuideBehavior::OnEvaluateReadiness()
 
 // The other ship is the tether object of the goto.
 // Retail: 0x062cfc70
-bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
+bool CGuideBehavior::OnApplyDirective(const pub::AI::CBaseOp* directiveOp)
 {
-    pub::AI::CDirectiveGuideOp const* const op = static_cast<pub::AI::CDirectiveGuideOp const*>(directiveOp);
+    const pub::AI::CDirectiveGuideOp* const op = static_cast<const pub::AI::CDirectiveGuideOp*>(directiveOp);
     m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_GOTO];
     m_FollowDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_FOLLOW];
     m_GotoOp = op->GotoParams;
     m_FollowOp = op->FollowParams;
     bool result = true;
-    IObjRW const* const gotoTarget = m_SysMgr->TargetList.FindVerifiedObject(m_GotoOp.TargetID);
+    const IObjRW* const gotoTarget = m_SysMgr->TargetList.FindVerifiedObject(m_GotoOp.TargetID);
     m_DestinationWatcher.Set(gotoTarget);
     m_SampleInterval = op->SampleInterval;
     m_CourseAngleThreshold = op->CourseAngleThreshold;
@@ -137,13 +137,13 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_ProgressLowThreshold = op->ProgressLowThreshold;
     if (op->GotoParams.TetherObjectID != NO_OBJECT_ID)
     {
-        IObjRW const* const escort = m_SysMgr->TargetList.FindVerifiedObject(op->GotoParams.TetherObjectID);
+        const IObjRW* const escort = m_SysMgr->TargetList.FindVerifiedObject(op->GotoParams.TetherObjectID);
         m_EscortWatcher.Set(escort);
         if (WatchedObject(m_EscortWatcher) != nullptr)
         {
             m_EscortMaxClearance = op->GotoParams.TetherNearRange;
-            pub::AI::CDirectiveFollowOp const& follow = op->FollowParams;
-            double const len = std::sqrt(((double)follow.FollowOffsetX * follow.FollowOffsetX
+            const pub::AI::CDirectiveFollowOp& follow = op->FollowParams;
+            const double len = std::sqrt(((double)follow.FollowOffsetX * follow.FollowOffsetX
                                           + (double)follow.FollowOffsetY * follow.FollowOffsetY)
                                          + (double)follow.FollowOffsetZ * follow.FollowOffsetZ);
             if (len > 0.0)
@@ -169,7 +169,7 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 // Retail: 0x062cf300
 void CGuideBehavior::OnObjectLeftSystem(WorldObjectID leftID)
 {
-    IObjRW const* const lead = WatchedObject(m_EscortWatcher);
+    const IObjRW* const lead = WatchedObject(m_EscortWatcher);
     if (lead == nullptr)
         return;
     if (lead->GetID() == leftID)
@@ -177,25 +177,25 @@ void CGuideBehavior::OnObjectLeftSystem(WorldObjectID leftID)
 }
 
 // Retail: 0x062cf2f0
-IObjRW const* CGuideBehavior::GetTarget() const
+const IObjRW* CGuideBehavior::GetTarget() const
 {
     return WatchedObject(m_EscortWatcher);
 }
 
-void CGuideBehavior::FireGuideEvent(IObjRW const* watched, AITarget const* self,
+void CGuideBehavior::FireGuideEvent(const IObjRW* watched, const AITarget* self,
                                     pub::AI::CContentCallback::LeadProgressType progress, float clearance)
 {
-    WorldObjectID const selfID = self->Iface->GetID();
-    WorldObjectID const watchedID = watched->GetID();
+    const WorldObjectID selfID = self->Iface->GetID();
+    const WorldObjectID watchedID = watched->GetID();
     m_BehaviorMgr->NotifyGuideEvent(selfID, watchedID, progress, clearance, m_GuideDestination);
 }
 
 bool CGuideBehavior::RefreshGuideDestination()
 {
-    int const gotoMode = m_GotoOp.GotoKind;
+    const int gotoMode = m_GotoOp.GotoKind;
     if (gotoMode == GOTO_KIND_OBJECT)
     {
-        IObjRW const* const destinationObject = WatchedObject(m_DestinationWatcher);
+        const IObjRW* const destinationObject = WatchedObject(m_DestinationWatcher);
         if (destinationObject == nullptr)
         {
             m_DirectiveAccepted = false;
@@ -213,7 +213,7 @@ bool CGuideBehavior::RefreshGuideDestination()
     return true;
 }
 
-bool CGuideBehavior::SampleEscortProgress(IObjRW const* escort, Vector const& escortPos, float dist)
+bool CGuideBehavior::SampleEscortProgress(const IObjRW* escort, const Vector& escortPos, float dist)
 {
     if (m_SampleElapsed <= m_SampleInterval)
     {
@@ -226,7 +226,7 @@ bool CGuideBehavior::SampleEscortProgress(IObjRW const* escort, Vector const& es
 
     Vector delta = m_GuideDestination - escortPos;
 
-    Vector const escortForward = ForwardDirection(escort->GetTransform().rotation);
+    const Vector escortForward = ForwardDirection(escort->GetTransform().rotation);
 
     Vector normDelta;
     VecNormalize3(&delta, &normDelta);
@@ -236,7 +236,7 @@ bool CGuideBehavior::SampleEscortProgress(IObjRW const* escort, Vector const& es
     return true;
 }
 
-void CGuideBehavior::EvaluateFollowEvents(IObjRW const* escort, AITarget const* self, float clearance,
+void CGuideBehavior::EvaluateFollowEvents(const IObjRW* escort, const AITarget* self, float clearance,
                                           bool escortIsAhead)
 {
     if (m_ProgressDelta < m_ProgressLowThreshold)
@@ -266,7 +266,7 @@ void CGuideBehavior::EvaluateFollowEvents(IObjRW const* escort, AITarget const* 
     }
 }
 
-void CGuideBehavior::EvaluateGotoEvents(IObjRW const* escort, AITarget const* self, float clearance, bool escortIsAhead, bool leaderIsSelf)
+void CGuideBehavior::EvaluateGotoEvents(const IObjRW* escort, const AITarget* self, float clearance, bool escortIsAhead, bool leaderIsSelf)
 {
     if (leaderIsSelf)
     {
@@ -280,8 +280,8 @@ void CGuideBehavior::EvaluateGotoEvents(IObjRW const* escort, AITarget const* se
         return;
     }
 
-    bool const madeProgress = (m_ProgressDelta > m_ProgressHighThreshold);
-    bool const withinEscortRange = (clearance < m_EscortMaxClearance);
+    const bool madeProgress = (m_ProgressDelta > m_ProgressHighThreshold);
+    const bool withinEscortRange = (clearance < m_EscortMaxClearance);
 
     if (madeProgress)
     {
@@ -308,7 +308,7 @@ void CGuideBehavior::EvaluateGotoEvents(IObjRW const* escort, AITarget const* se
 // Retail: 0x062cf5f0
 BehaviorUpdateResult CGuideBehavior::OnUpdate()
 {
-    IObjRW const* const escort = WatchedObject(m_EscortWatcher);
+    const IObjRW* const escort = WatchedObject(m_EscortWatcher);
     if (escort == nullptr)
     {
         m_DirectiveAccepted = false;
@@ -326,11 +326,11 @@ BehaviorUpdateResult CGuideBehavior::OnUpdate()
 
     Vector escortPos;
     GetIfacePositionOrZero(&escortPos, escort);
-    float const clearance = (float)GetInterceptClearanceOfIface(self, escort);
-    float const radialClearance = (float)GetSignedRadialClearanceToPoint(self, m_GuideDestination);
-    float const dist = (float)Distance3(&escortPos, &m_GuideDestination);
+    const float clearance = (float)GetInterceptClearanceOfIface(self, escort);
+    const float radialClearance = (float)GetSignedRadialClearanceToPoint(self, m_GuideDestination);
+    const float dist = (float)Distance3(&escortPos, &m_GuideDestination);
 
-    bool const escortIsAhead = (dist < radialClearance);
+    const bool escortIsAhead = (dist < radialClearance);
     bool leaderIsSelf = false;
 
     // A ship in the formation of the guide needs no guide.
@@ -340,7 +340,7 @@ BehaviorUpdateResult CGuideBehavior::OnUpdate()
         escort->GetFormationLeader(leader);
         if (leader != nullptr)
         {
-            WorldObjectID const selfID = self->Iface->GetID();
+            const WorldObjectID selfID = self->Iface->GetID();
             if (leader->GetID() == selfID)
             {
                 m_EscortFollowing = false;
@@ -352,7 +352,7 @@ BehaviorUpdateResult CGuideBehavior::OnUpdate()
     if (m_SysMgr->FormationLeaders.IsIDAmongOwnerFormationFollowers(escort->GetID()))
         m_EscortFollowing = false;
 
-    bool const sampled = SampleEscortProgress(escort, escortPos, dist);
+    const bool sampled = SampleEscortProgress(escort, escortPos, dist);
     bool skipRadialTermination = false;
 
     if (m_EscortFollowing)

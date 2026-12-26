@@ -99,7 +99,7 @@ namespace AlchemyImpl
 
         // Adds dt to the age and spawns the particles that are due.
         Genresult UpdateEmitter(float dt);
-        long AddKeyedBursts(CFXEmitterPropertySet const* set, long emitCount) const;
+        long AddKeyedBursts(const CFXEmitterPropertySet* set, long emitCount) const;
 
         // Spawns one particle of the shape. ageOffset is its age at the end of the frame, posOffset
         // is where the emitter was at that time, both in the space of the emitter, as is

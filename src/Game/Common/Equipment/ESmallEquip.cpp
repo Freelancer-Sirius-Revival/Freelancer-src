@@ -4,7 +4,7 @@
 
 #include "Common/UtilityEquip.h"
 
-CEArmor::CEArmor(CEqObj* ownerObj, unsigned short equipID, Archetype::CArmorArchetype const* archObj,
+CEArmor::CEArmor(CEqObj* ownerObj, unsigned short equipID, const Archetype::CArmorArchetype* archObj,
                  bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_ARMOR, ownerObj, equipID, archObj, missionFlag)
 {
@@ -17,12 +17,12 @@ CEArmor::~CEArmor()
     CEquip::Destroy();
 }
 
-Archetype::CArmorArchetype const* CEArmor::ArmorArch() const
+const Archetype::CArmorArchetype* CEArmor::ArmorArch() const
 {
-    return static_cast<Archetype::CArmorArchetype const*>(m_Arch);
+    return static_cast<const Archetype::CArmorArchetype*>(m_Arch);
 }
 
-CECargoPod::CECargoPod(CEqObj* ownerObj, unsigned short equipID, Archetype::CCargoPodArchetype const* archObj,
+CECargoPod::CECargoPod(CEqObj* ownerObj, unsigned short equipID, const Archetype::CCargoPodArchetype* archObj,
                        bool missionFlag)
     : CAttachedEquip(EQUIP_TYPE_CARGO_POD, ownerObj, equipID, archObj, missionFlag)
 {
@@ -63,7 +63,7 @@ bool CECargoPod::IsLootable() const
 
 // Retail: 0x0629fbc0
 CERepairDroid::CERepairDroid(CEqObj* ownerObj, unsigned short equipID,
-                             Archetype::CRepairDroidArchetype const* archObj, bool missionFlag)
+                             const Archetype::CRepairDroidArchetype* archObj, bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_REPAIR_DROID, ownerObj, equipID, archObj, missionFlag)
 {
     m_HitPts = 0.0f;
@@ -91,7 +91,7 @@ void CERepairDroid::SetHitPoints(float hit)
 }
 
 CETradeLaneEquip::CETradeLaneEquip(CEqObj* ownerObj, unsigned short equipID,
-                                   Archetype::CTradeLaneEquipArchetype const* archObj, bool missionFlag)
+                                   const Archetype::CTradeLaneEquipArchetype* archObj, bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_TRADE_LANE, ownerObj, equipID, archObj, missionFlag)
 {
 }
@@ -102,17 +102,17 @@ CETradeLaneEquip::~CETradeLaneEquip()
     CEquip::Destroy();
 }
 
-Archetype::CTradeLaneEquipArchetype const* CETradeLaneEquip::TradeLaneArch() const
+const Archetype::CTradeLaneEquipArchetype* CETradeLaneEquip::TradeLaneArch() const
 {
-    return static_cast<Archetype::CTradeLaneEquipArchetype const*>(m_Arch);
+    return static_cast<const Archetype::CTradeLaneEquipArchetype*>(m_Arch);
 }
 
-Archetype::CRepairDroidArchetype const* CERepairDroid::RepairDroidArch() const
+const Archetype::CRepairDroidArchetype* CERepairDroid::RepairDroidArch() const
 {
-    return static_cast<Archetype::CRepairDroidArchetype const*>(m_Arch);
+    return static_cast<const Archetype::CRepairDroidArchetype*>(m_Arch);
 }
 
-CECargo const* CECargoPod::GetContents() const
+const CECargo* CECargoPod::GetContents() const
 {
     return m_Cargo;
 }

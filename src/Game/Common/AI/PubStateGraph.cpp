@@ -22,9 +22,9 @@ namespace
     std::vector<IStateGraph> s_StateGraphs;
 
     // NO_STATE_GRAPH_ID for none.
-    int FindStateGraph(char const* name, pub::StateGraph::Type graphType)
+    int FindStateGraph(const char* name, pub::StateGraph::Type graphType)
     {
-        for (IStateGraph const& graph : s_StateGraphs)
+        for (const IStateGraph& graph : s_StateGraphs)
         {
             if (CallDacomStricmp(graph.Name, name) == 0 && graph.Type == graphType)
                 return graph.ID;
@@ -42,7 +42,7 @@ void __cdecl pub::StateGraph::Free()
 // The file has one row and one column for each behavior, in the order of their numbers. The number of
 // graphs at its start can be too large.
 // Retail: 0x062df5d0
-void __cdecl pub::StateGraph::LoadFromFile(char const* path)
+void __cdecl pub::StateGraph::LoadFromFile(const char* path)
 {
     FILE* file = fopen(path, "r");
     if (file == nullptr)
@@ -98,7 +98,7 @@ void __cdecl pub::StateGraph::RefreshStateGraph()
 }
 
 // Retail: 0x062df450
-int __cdecl pub::StateGraph::GetStateGraph(char const* name, Type graphType)
+int __cdecl pub::StateGraph::GetStateGraph(const char* name, Type graphType)
 {
     return FindStateGraph(name, graphType);
 }
@@ -113,7 +113,7 @@ int __cdecl pub::StateGraph::GetStateGraph(int graphID, Type graphType)
 }
 
 // Retail: 0x062df540
-IStateGraph const* __cdecl pub::StateGraph::GetStateGraphInternal(int graphID)
+const IStateGraph* __cdecl pub::StateGraph::GetStateGraphInternal(int graphID)
 {
     if (graphID < 0 || graphID >= (int)s_StateGraphs.size())
         return nullptr;

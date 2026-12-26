@@ -124,14 +124,14 @@ void CBuzzBehavior::OnEngage()
     m_PassByElapsed = 0.0f;
     m_HeadAwayElapsed = 0.0f;
 
-    pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
-    pub::AI::Personality::BuzzPassByUseStruct const& pass = m_SysMgr->PersonalityData.BuzzPassParams;
+    const pub::AI::Personality::BuzzHeadTowardUseStruct& head = m_SysMgr->PersonalityData.BuzzHeadParams;
+    const pub::AI::Personality::BuzzPassByUseStruct& pass = m_SysMgr->PersonalityData.BuzzPassParams;
 
     {
-        float const sum = (float)((double)head.BuzzHeadTowardStyleWeightSlide +
+        const float sum = (float)((double)head.BuzzHeadTowardStyleWeightSlide +
                                   head.BuzzHeadTowardStyleWeightWaggle +
                                   head.BuzzHeadTowardStyleWeightStraightTo);
-        double const pick = RandomUnit() * sum;
+        const double pick = RandomUnit() * sum;
         if (pick < head.BuzzHeadTowardStyleWeightSlide)
             m_HeadTowardStyle = BUZZ_HEAD_SLIDE;
         else if (pick < (double)head.BuzzHeadTowardStyleWeightWaggle + head.BuzzHeadTowardStyleWeightSlide)
@@ -141,10 +141,10 @@ void CBuzzBehavior::OnEngage()
     }
 
     {
-        float const sum = (float)((double)pass.BuzzPassByStyleWeightStraightBy +
+        const float sum = (float)((double)pass.BuzzPassByStyleWeightStraightBy +
                                   pass.BuzzPassByStyleWeightEngineKill +
                                   pass.BuzzPassByStyleWeightBreakAway);
-        double const pick = RandomUnit() * sum;
+        const double pick = RandomUnit() * sum;
         if (pick < pass.BuzzPassByStyleWeightStraightBy)
             m_PassByStyle = BUZZ_PASS_STRAIGHT_BY;
         else if (pick < (double)pass.BuzzPassByStyleWeightEngineKill + pass.BuzzPassByStyleWeightStraightBy)
@@ -156,7 +156,7 @@ void CBuzzBehavior::OnEngage()
     // Within the variance.
     m_MinDistanceToHeadToward = head.BuzzMinDistanceToHeadToward;
     {
-        double const randValue = RandomUnit();
+        const double randValue = RandomUnit();
         m_MinDistanceToHeadToward = (float)(((randValue + randValue - 1.0) * head.BuzzMinDistanceToHeadTowardVariancePercent + 1.0) *
                            m_MinDistanceToHeadToward);
     }
@@ -209,7 +209,7 @@ BehaviorReadiness CBuzzBehavior::OnEvaluateReadiness()
     {
         if (!m_SysMgr->FormationLeaders.MustHoldFormation())
         {
-            IObjRW const* const target = m_SysMgr->Targeting.GetTarget();
+            const IObjRW* const target = m_SysMgr->Targeting.GetTarget();
             if (target != nullptr && (GetObjectTypeOrZero(target) & s_BuzzTargetTypes) != 0)
                 mode = BEHAVIOR_READINESS_WEIGHTED;
         }
@@ -223,7 +223,7 @@ void CBuzzBehavior::AcquireLockEffects()
 {
     SystemManager* const sys = m_SysMgr;
 
-    IObjRW const* const target = sys->Targeting.GetTarget();
+    const IObjRW* const target = sys->Targeting.GetTarget();
 
     m_Face.PublishTargetID(target->GetID());
     m_Face.SetTurnThrottle(m_HeadTowardTurnThrottle);
@@ -271,7 +271,7 @@ void CBuzzBehavior::UpdateFaceIdea()
 {
     if (m_SysMgr->DamageReactions.IsActive(DAMAGE_ROLL))
     {
-        Vector const roll{ 0.0f, 0.0f, 1.0f };
+        const Vector roll{ 0.0f, 0.0f, 1.0f };
         m_Face.AddTurnInput(roll);
     }
 
@@ -282,7 +282,7 @@ void CBuzzBehavior::UpdateFaceIdea()
 // Retail: 0x062c62a0
 BehaviorUpdateResult CBuzzBehavior::OnUpdate()
 {
-    IObjRW const* const handle = m_SysMgr->Targeting.GetTarget();
+    const IObjRW* const handle = m_SysMgr->Targeting.GetTarget();
 
     AITarget target;
     target.Init(m_OwnerContext, handle);
@@ -306,9 +306,9 @@ BehaviorUpdateResult CBuzzBehavior::OnUpdate()
 }
 
 // Flies in the direction of the target, with the afterburner once the ship is aligned.
-BehaviorUpdateResult CBuzzBehavior::FlyFastPath(AITarget const& target)
+BehaviorUpdateResult CBuzzBehavior::FlyFastPath(const AITarget& target)
 {
-    Matrix const& basis = target.Iface->GetTransform().rotation;
+    const Matrix& basis = target.Iface->GetTransform().rotation;
     m_Face.SetBasis(basis);
 
     // In radians.
@@ -333,7 +333,7 @@ BehaviorUpdateResult CBuzzBehavior::FlyFastPath(AITarget const& target)
     m_Move.SetThrottle(1.0f);
     m_Move.Update(m_DeltaTime);
 
-    double const elapsed = (double)m_FastPathElapsed + (double)m_DeltaTime;
+    const double elapsed = (double)m_FastPathElapsed + (double)m_DeltaTime;
     m_FastPathElapsed = (float)elapsed;
     if (elapsed > FAST_PATH_MAX_DURATION)
         return BEHAVIOR_UPDATE_BUSY;
@@ -343,7 +343,7 @@ BehaviorUpdateResult CBuzzBehavior::FlyFastPath(AITarget const& target)
 }
 
 // A stage that ends lets the next one run in the same update.
-BehaviorUpdateResult CBuzzBehavior::FlyStages(AITarget* self, AITarget& target, IObjRW const* handle)
+BehaviorUpdateResult CBuzzBehavior::FlyStages(AITarget* self, AITarget& target, const IObjRW* handle)
 {
     BehaviorUpdateResult result = BEHAVIOR_UPDATE_RUNNING;
     if (m_BuzzState == BUZZ_STATE_HEAD_AWAY)
@@ -367,7 +367,7 @@ BehaviorUpdateResult CBuzzBehavior::HeadAway(AITarget* self, AITarget& target)
 
     RunHeadAwayStyle(self, target);
 
-    double const elapsed = (double)m_DeltaTime + (double)m_HeadAwayElapsed;
+    const double elapsed = (double)m_DeltaTime + (double)m_HeadAwayElapsed;
     m_HeadAwayElapsed = (float)elapsed;
     if (elapsed >= (double)m_MaxTimeToHeadAway)
         return BEHAVIOR_UPDATE_FINISHED;
@@ -376,7 +376,7 @@ BehaviorUpdateResult CBuzzBehavior::HeadAway(AITarget* self, AITarget& target)
 
 void CBuzzBehavior::RunHeadAwayStyle(AITarget* self, AITarget& target)
 {
-    pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
+    const pub::AI::Personality::BuzzHeadTowardUseStruct& head = m_SysMgr->PersonalityData.BuzzHeadParams;
     switch (m_HeadTowardStyle)
     {
     case BUZZ_HEAD_STRAIGHT_TO:
@@ -412,9 +412,9 @@ void CBuzzBehavior::TurnAwayFromTarget(AITarget* self, AITarget& target)
     m_Move.SetThrottle(1.0f);
     MoveAlongHeading();
 
-    Vector const& ownPos = self->Position();
-    Vector const& targetPos = target.Position();
-    Vector const away = ownPos - targetPos;
+    const Vector& ownPos = self->Position();
+    const Vector& targetPos = target.Position();
+    const Vector away = ownPos - targetPos;
     m_Face.SetDirection(away);
 
     m_Face.SetTurnThrottle(1.0f);
@@ -428,7 +428,7 @@ void CBuzzBehavior::StartHeadToward()
     m_Move.Commit();
     m_BuzzState = BUZZ_STATE_HEAD_TOWARD;
 
-    pub::AI::Personality::FormationUseStruct const& formation = m_SysMgr->PersonalityData.FormationParams;
+    const pub::AI::Personality::FormationUseStruct& formation = m_SysMgr->PersonalityData.FormationParams;
     m_SysMgr->FormationLeaders.NotifyLeader(formation.BreakApartFormationOnBuzzHeadToward != 0,
                                             formation.BreakFormationOnBuzzHeadTowardTime,
                                             formation.RegroupFormationOnBuzzHeadToward != 0);
@@ -465,7 +465,7 @@ void CBuzzBehavior::StartPassBy()
     }
     m_BuzzState = BUZZ_STATE_PASS_BY;
 
-    pub::AI::Personality const& pers = m_SysMgr->PersonalityData;
+    const pub::AI::Personality& pers = m_SysMgr->PersonalityData;
     m_SysMgr->FormationLeaders.NotifyLeader(pers.FormationParams.BreakApartFormationOnBuzzPassBy != 0,
                                             pers.FormationParams.BreakFormationOnBuzzPassByTime,
                                             pers.FormationParams.RegroupFormationOnBuzzPassBy != 0);
@@ -479,7 +479,7 @@ void CBuzzBehavior::StartPassBy()
 // target first.
 void CBuzzBehavior::RunHeadTowardStyle(AITarget* self, AITarget& target)
 {
-    pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
+    const pub::AI::Personality::BuzzHeadTowardUseStruct& head = m_SysMgr->PersonalityData.BuzzHeadParams;
     switch (m_HeadTowardStyle)
     {
     case BUZZ_HEAD_STRAIGHT_TO:
@@ -529,7 +529,7 @@ bool CBuzzBehavior::IsTargetWithinAngle(AITarget* self, AITarget& target, float 
 
 void CBuzzBehavior::WaggleTowardTarget(AITarget* self, AITarget& target)
 {
-    pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
+    const pub::AI::Personality::BuzzHeadTowardUseStruct& head = m_SysMgr->PersonalityData.BuzzHeadParams;
     ConfigureDodge(DODGE_STYLE_WAGGLE, head.BuzzDodgeIntervalTime, head.BuzzDodgeIntervalTimeVariancePercent);
 
     Vector guide = target.Position() - self->Position();
@@ -545,15 +545,15 @@ void CBuzzBehavior::AcquireLockAtFullThrottle()
     m_HeadTowardTurnThrottle = 1.0f;
     AcquireLockEffects();
 
-    pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
+    const pub::AI::Personality::BuzzHeadTowardUseStruct& head = m_SysMgr->PersonalityData.BuzzHeadParams;
     m_HeadTowardEngineThrottle = head.BuzzHeadTowardEngineThrottle;
     m_HeadTowardTurnThrottle = head.BuzzHeadTowardTurnThrottle;
 }
 
 // After m_PassByTime the maneuver starts again.
-BehaviorUpdateResult CBuzzBehavior::PassBy(AITarget const& target, IObjRW const* handle)
+BehaviorUpdateResult CBuzzBehavior::PassBy(const AITarget& target, const IObjRW* handle)
 {
-    double const elapsed = (double)m_PassByElapsed + (double)m_DeltaTime;
+    const double elapsed = (double)m_PassByElapsed + (double)m_DeltaTime;
     m_PassByElapsed = (float)elapsed;
     if (elapsed < (double)m_PassByTime)
     {
@@ -567,14 +567,14 @@ BehaviorUpdateResult CBuzzBehavior::PassBy(AITarget const& target, IObjRW const*
     return BEHAVIOR_UPDATE_FINISHED;
 }
 
-void CBuzzBehavior::RunPassByStyle(AITarget const& target, IObjRW const* handle)
+void CBuzzBehavior::RunPassByStyle(const AITarget& target, const IObjRW* handle)
 {
     switch (m_PassByStyle)
     {
     case BUZZ_PASS_BREAK_AWAY:
         m_BreakAway.SetTurnThrottle(m_SysMgr->PersonalityData.BuzzPassParams.BuzzBreakTurnThrottle);
         m_BreakAway.SetBreakStyle(BREAK_STYLE_SIDEWAYS);
-        m_BreakAway.SetWatchObject(static_cast<IObjRW const*>(target.Iface));
+        m_BreakAway.SetWatchObject(static_cast<const IObjRW*>(target.Iface));
         m_BreakAway.Update(m_DeltaTime);
         break;
     case BUZZ_PASS_STRAIGHT_BY:

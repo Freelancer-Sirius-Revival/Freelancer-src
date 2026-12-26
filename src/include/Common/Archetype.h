@@ -28,10 +28,10 @@ struct COMMON_API CollisionGroupDesc
     float Health;                 // 0 to 1
 
     // Compared by ID only.
-    bool operator<(CollisionGroupDesc const& other) const { return ID < other.ID; }
-    bool operator>(CollisionGroupDesc const& other) const { return other.ID < ID; }
-    bool operator==(CollisionGroupDesc const& other) const { return ID == other.ID; }
-    bool operator!=(CollisionGroupDesc const& other) const { return ID != other.ID; }
+    bool operator<(const CollisionGroupDesc& other) const { return ID < other.ID; }
+    bool operator>(const CollisionGroupDesc& other) const { return other.ID < ID; }
+    bool operator==(const CollisionGroupDesc& other) const { return ID == other.ID; }
+    bool operator!=(const CollisionGroupDesc& other) const { return ID != other.ID; }
 };
 
 // The ids of the equipment, shields and collision groups of an object.
@@ -88,7 +88,7 @@ class INIReader;
 // A string that the StringCache owns. Clear() sets the shared empty string.
 struct CacheString
 {
-    char const* Value;
+    const char* Value;
 
     COMMON_API void Clear();  // retail: clear
 };
@@ -284,15 +284,15 @@ namespace Archetype
         explicit CRootArchetype(ICliObj* companion = nullptr);
         virtual ~CRootArchetype();
 
-        CRootArchetype(CRootArchetype const& other);
+        CRootArchetype(const CRootArchetype& other);
 
         // For the "inherit" key.
-        CRootArchetype const& operator=(CRootArchetype const& other);
+        const CRootArchetype& operator=(const CRootArchetype& other);
 
         // Reads one key of the section. False for an unknown key.
         virtual bool Read(INIReader& reader);  // retail: read
 
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
 
         // Loads the mesh and, unless it is a .sph file, its .sur file. LoadCount counts every call,
         // also a failed one.
@@ -307,7 +307,7 @@ namespace Archetype
         void AddRef();
         int Release();
         int GetRef() const;
-        PhyArch::Part const* GetPhyPart(unsigned partID) const;  // retail: get_phy_part
+        const PhyArch::Part* GetPhyPart(unsigned partID) const;  // retail: get_phy_part
         // engineInstance is the EngineObject of the instance; without one the instance stands
         // alone. Returns -1 if the mesh is not loaded.
         long CreateInstance(IEngineInstance* engineInstance) const;  // retail: create_instance
@@ -362,10 +362,10 @@ namespace Archetype
         IDString Arch;
 
         // Compared by Arch only.
-        bool operator<(DamageObjInfo const& other) const;
-        bool operator==(DamageObjInfo const& other) const;
-        bool operator!=(DamageObjInfo const& other) const;
-        bool operator>(DamageObjInfo const& other) const;
+        bool operator<(const DamageObjInfo& other) const;
+        bool operator==(const DamageObjInfo& other) const;
+        bool operator!=(const DamageObjInfo& other) const;
+        bool operator>(const DamageObjInfo& other) const;
     };
 
     // One "fuse" line.
@@ -451,10 +451,10 @@ namespace Archetype
     COMMON_API unsigned short __cdecl LargeIDToSmallID(GameArchetypeID largeID);
     COMMON_API GameArchetypeID __cdecl SmallIDToLargeID(unsigned short smallID);
 
-    void ArchDBDumpNoNickname(char const* kindName);
+    void ArchDBDumpNoNickname(const char* kindName);
     // Once for each id.
     void ArchDBDumpMiss(GameArchetypeID nicknameID);
-    void ArchDBDumpMiss(IDString const& name);
+    void ArchDBDumpMiss(const IDString& name);
     void RegisterLargeID(GameArchetypeID largeID);
 
     // Logs each explosion_arch and separation_explosion that names no [Explosion]. For the time
@@ -472,20 +472,20 @@ namespace Archetype
         {
         }
 
-        ArchDB(ArchDB const&) = delete;
-        ArchDB& operator=(ArchDB const&) = delete;
+        ArchDB(const ArchDB&) = delete;
+        ArchDB& operator=(const ArchDB&) = delete;
 
         // False for a nickname id of 0, which is logged, and for a nickname that exists already.
         // The caller then keeps the record.
-        bool Insert(T* record, IDString const& nickname, char const* kindName)
+        bool Insert(T* record, const IDString& nickname, const char* kindName)
         {
-            GameArchetypeID const nicknameID = (GameArchetypeID)nickname.ID;
+            const GameArchetypeID nicknameID = (GameArchetypeID)nickname.ID;
             if (nicknameID == NO_ARCHETYPE_ID)
             {
                 ArchDBDumpNoNickname(kindName);
                 return false;
             }
-            if (!m_Records.insert(std::pair<GameArchetypeID const, T*>(nicknameID, record)).second)
+            if (!m_Records.insert(std::pair<const GameArchetypeID, T*>(nicknameID, record)).second)
                 return false;
             if (m_IndexIDs)
                 RegisterLargeID(nicknameID);
@@ -500,7 +500,7 @@ namespace Archetype
                 return nullptr;
             return found->second;
         }
-        T* Find(char const* nickname) const { return Find((GameArchetypeID)CreateID(nickname)); }
+        T* Find(const char* nickname) const { return Find((GameArchetypeID)CreateID(nickname)); }
 
         // A miss is logged.
         T* Get(GameArchetypeID nicknameID) const
@@ -510,7 +510,7 @@ namespace Archetype
                 ArchDBDumpMiss(nicknameID);
             return record;
         }
-        T* Get(IDString const& name) const
+        T* Get(const IDString& name) const
         {
             T* record = Find((GameArchetypeID)name.ID);
             if (record == nullptr)
@@ -529,7 +529,7 @@ namespace Archetype
             if (index >= Size())
                 return NO_ARCHETYPE_ID;
             unsigned count = 0;
-            for (auto const& [id, record] : m_Records)
+            for (const auto& [id, record] : m_Records)
             {
                 if (count == index)
                     return id;
@@ -543,14 +543,14 @@ namespace Archetype
         {
             if (fn == nullptr)
                 return;
-            for (auto const& [id, record] : m_Records)
+            for (const auto& [id, record] : m_Records)
                 fn(record);
         }
 
         // In the order of the ids, until Enumerate returns false.
         void Enumerate(CArchEnumerator* enumerator) const
         {
-            for (auto const& [id, record] : m_Records)
+            for (const auto& [id, record] : m_Records)
             {
                 if (!enumerator->Enumerate(record))
                     return;
@@ -574,19 +574,19 @@ namespace Archetype
 
     // A miss is logged, except by GetExplosion.
     COMMON_API CShipArchetype* __cdecl GetShip(GameArchetypeID nicknameID);
-    COMMON_API CShipArchetype* __cdecl GetShipByName(IDString const& name);
+    COMMON_API CShipArchetype* __cdecl GetShipByName(const IDString& name);
     COMMON_API CSolarArchetype* __cdecl GetSolar(GameArchetypeID nicknameID);
-    COMMON_API CSolarArchetype* __cdecl GetSolarByName(IDString const& name);
+    COMMON_API CSolarArchetype* __cdecl GetSolarByName(const IDString& name);
     COMMON_API CEquipmentArchetype* __cdecl GetEquipment(GameArchetypeID nicknameID);
-    COMMON_API CEquipmentArchetype* __cdecl GetEquipmentByName(IDString const& name);
+    COMMON_API CEquipmentArchetype* __cdecl GetEquipmentByName(const IDString& name);
     COMMON_API CRootArchetype* __cdecl GetSimple(GameArchetypeID nicknameID);
-    COMMON_API CRootArchetype* __cdecl GetSimpleByName(IDString const& name);
+    COMMON_API CRootArchetype* __cdecl GetSimpleByName(const IDString& name);
     COMMON_API CAsteroidArchetype* __cdecl GetAsteroid(GameArchetypeID nicknameID);
-    COMMON_API CAsteroidArchetype* __cdecl GetAsteroidByName(IDString const& name);
+    COMMON_API CAsteroidArchetype* __cdecl GetAsteroidByName(const IDString& name);
     COMMON_API CDynamicAsteroidArchetype* __cdecl GetDynamicAsteroid(GameArchetypeID nicknameID);
-    COMMON_API CDynamicAsteroidArchetype* __cdecl GetDynamicAsteroidByName(IDString const& name);
-    COMMON_API MotorData const* __cdecl GetMotor(GameArchetypeID nicknameID);
-    COMMON_API Explosion* __cdecl GetExplosion(IDString const& name);
+    COMMON_API CDynamicAsteroidArchetype* __cdecl GetDynamicAsteroidByName(const IDString& name);
+    COMMON_API const MotorData* __cdecl GetMotor(GameArchetypeID nicknameID);
+    COMMON_API Explosion* __cdecl GetExplosion(const IDString& name);
 
     COMMON_API void __cdecl EnumShips(CArchEnumerator* enumerator);
     COMMON_API void __cdecl EnumSolars(CArchEnumerator* enumerator);
@@ -601,7 +601,7 @@ namespace Archetype
 
     // An error line with the section of an archetype whose DA_archetype cannot be loaded, once for
     // each archetype. An archetype without DA_archetype is no error.
-    COMMON_API void __cdecl ReportMissingModel(CRootArchetype const& arch);
+    COMMON_API void __cdecl ReportMissingModel(const CRootArchetype& arch);
 
     // The hit points of a ship, a solar or equipment, without the fraction. 1 for any other id.
     COMMON_API int __cdecl GetArchMaxHitPts(GameArchetypeID largeID);
@@ -609,18 +609,18 @@ namespace Archetype
     // Loads the mesh, or takes the one that is already loaded from this path. The .sur file is not
     // read.
     // retail: Load
-    COMMON_API bool __cdecl LoadMesh(char const* path, long* engineIndex, int* animIndex);
+    COMMON_API bool __cdecl LoadMesh(const char* path, long* engineIndex, int* animIndex);
     // Always returns true. The indices show whether something is missing.
     // retail: Load
     COMMON_API bool __cdecl LoadMesh(IFileSystem* filesys, long* engineIndex, int* animIndex);
 
     // These return the number of new archetypes. With reload a section with a known nickname
     // changes the existing archetype.
-    COMMON_API int __cdecl LoadEquipment(char const* path, bool reload, ICliObjFactory* factory);
-    COMMON_API int __cdecl LoadSolar(char const* path, bool reload, ICliObjFactory* factory);
-    COMMON_API int __cdecl LoadShips(char const* path, bool reload, ICliObjFactory* factory);
-    COMMON_API int __cdecl LoadAsteroids(char const* path, ICliObjFactory* factory);
-    COMMON_API int __cdecl LoadSimples(char const* path, bool reload, ICliObjFactory* factory);
+    COMMON_API int __cdecl LoadEquipment(const char* path, bool reload, ICliObjFactory* factory);
+    COMMON_API int __cdecl LoadSolar(const char* path, bool reload, ICliObjFactory* factory);
+    COMMON_API int __cdecl LoadShips(const char* path, bool reload, ICliObjFactory* factory);
+    COMMON_API int __cdecl LoadAsteroids(const char* path, ICliObjFactory* factory);
+    COMMON_API int __cdecl LoadSimples(const char* path, bool reload, ICliObjFactory* factory);
     // Reads one [Explosion].
     COMMON_API bool __cdecl LoadExplosion(INIReader& reader, bool reload);
     COMMON_API void __cdecl Free();
@@ -628,7 +628,7 @@ namespace Archetype
 }
 
 // The bit of an ObjectType name, for example "FIGHTER". 0 for an unknown name.
-COMMON_API unsigned __cdecl DecodeType(char const* name);
+COMMON_API unsigned __cdecl DecodeType(const char* name);
 
 // The kinds of objects.
 enum ObjectType : unsigned int
@@ -678,10 +678,10 @@ struct IEngine;
 namespace Archetype
 {
     // All return name.ID.
-    COMMON_API GameArchetypeID __cdecl GetAsteroidID(IDString const& name);
-    COMMON_API GameArchetypeID __cdecl GetDynamicAsteroidID(IDString const& name);
-    COMMON_API GameArchetypeID __cdecl GetEquipmentID(IDString const& name);
-    COMMON_API GameArchetypeID __cdecl GetShipID(IDString const& name);
-    COMMON_API GameArchetypeID __cdecl GetSimpleID(IDString const& name);
-    COMMON_API GameArchetypeID __cdecl GetSolarID(IDString const& name);
+    COMMON_API GameArchetypeID __cdecl GetAsteroidID(const IDString& name);
+    COMMON_API GameArchetypeID __cdecl GetDynamicAsteroidID(const IDString& name);
+    COMMON_API GameArchetypeID __cdecl GetEquipmentID(const IDString& name);
+    COMMON_API GameArchetypeID __cdecl GetShipID(const IDString& name);
+    COMMON_API GameArchetypeID __cdecl GetSimpleID(const IDString& name);
+    COMMON_API GameArchetypeID __cdecl GetSolarID(const IDString& name);
 }

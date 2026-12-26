@@ -20,7 +20,7 @@ PhySys::CPhyCollisionStateManager::CPhyCollisionStateManager(CObject* object)
     , m_IntruderCount(0)
     , m_CollisionType(0)
 {
-    Archetype::CRootArchetype const* const arch = object->GetArchetype();
+    const Archetype::CRootArchetype* const arch = object->GetArchetype();
     if (arch != nullptr)
         m_CollisionType = (unsigned char)arch->PhantomPhysics;
 }
@@ -28,7 +28,7 @@ PhySys::CPhyCollisionStateManager::CPhyCollisionStateManager(CObject* object)
 // Retail: 0x062814f0
 PhySys::CPhyCollisionStateManager::~CPhyCollisionStateManager()
 {
-    IVP_Real_Object const* const body = m_OwnerObject->BodyPtr;
+    const IVP_Real_Object* const body = m_OwnerObject->BodyPtr;
     if (body == nullptr)
         return;
     IVP_Controller_Phantom* const phantom = body->controller_phantom;
@@ -46,7 +46,7 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable)
     if (body == nullptr)
         return;
 
-    bool const wasEnabled =
+    const bool wasEnabled =
         (body->flags & IVP_Real_Object::COLLISION_DETECTION_MASK) ==
         IVP_Real_Object::COLLISION_DETECTION_TRUE;
 
@@ -68,7 +68,7 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable)
         IVP_Template_Phantom phantomTemplate;
         phantomTemplate.client_data = (void*)RESOLVE_COMPOUND_MINDISTS;
         m_OwnerObject->BodyPtr->convert_to_phantom(&phantomTemplate);
-        IVP_Real_Object const* const converted = m_OwnerObject->BodyPtr;
+        const IVP_Real_Object* const converted = m_OwnerObject->BodyPtr;
         converted->controller_phantom->add_listener_phantom(this);
     }
 
@@ -92,7 +92,7 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable)
 // Retail: 0x06281630
 bool PhySys::CPhyCollisionStateManager::GetDesiredCollisionState() const
 {
-    IVP_Real_Object const* const body = m_OwnerObject->BodyPtr;
+    const IVP_Real_Object* const body = m_OwnerObject->BodyPtr;
     if (body == nullptr)
         return false;
     return (body->flags & IVP_Real_Object::COLLISION_DETECTION_MASK) ==
@@ -102,7 +102,7 @@ bool PhySys::CPhyCollisionStateManager::GetDesiredCollisionState() const
 // Retail: 0x06281650
 bool PhySys::CPhyCollisionStateManager::GetActualCollisionState() const
 {
-    IVP_Real_Object const* const body = m_OwnerObject->BodyPtr;
+    const IVP_Real_Object* const body = m_OwnerObject->BodyPtr;
     if (body == nullptr)
         return false;
     if ((body->flags & IVP_Real_Object::COLLISION_DETECTION_MASK) !=
@@ -136,20 +136,20 @@ namespace
         mindistBase->get_objects(outPair);
     }
 
-    IVP_Real_Object* PhySys_SelectOther(IVP_Real_Object* const pair[2], CObject const* owner)
+    IVP_Real_Object* PhySys_SelectOther(IVP_Real_Object* const pair[2], const CObject* owner)
     {
         return (owner == pair[0]->client_data) ? pair[1] : pair[0];
     }
 
     // Only bodies of objects count. A static phantom does not count static bodies.
-    bool PhySys_CountsAsIntruder(CObject const* owner, IVP_Real_Object const* other)
+    bool PhySys_CountsAsIntruder(const CObject* owner, const IVP_Real_Object* other)
     {
         if (other->client_data == nullptr)
             return false;
-        IVP_Real_Object const* const ownerBody = owner->BodyPtr;
+        const IVP_Real_Object* const ownerBody = owner->BodyPtr;
         if ((uint8_t)ownerBody->flags != IVP_MT_STATIC_PHANTOM)
             return true;
-        int8_t const otherState = (int8_t)other->flags;
+        const int8_t otherState = (int8_t)other->flags;
         return otherState != IVP_MT_STATIC && otherState != IVP_MT_STATIC_PHANTOM;
     }
 } // namespace
@@ -159,7 +159,7 @@ void PhySys::CPhyCollisionStateManager::mindist_entered_volume(IVP_Controller_Ph
 {
     IVP_Real_Object* pair[2];
     PhySys_GetMindistObjects(mindistBase, pair);
-    IVP_Real_Object const* const other = PhySys_SelectOther(pair, m_OwnerObject);
+    const IVP_Real_Object* const other = PhySys_SelectOther(pair, m_OwnerObject);
     if (PhySys_CountsAsIntruder(m_OwnerObject, other))
         ++m_IntruderCount;
 }
@@ -169,7 +169,7 @@ void PhySys::CPhyCollisionStateManager::mindist_left_volume(IVP_Controller_Phant
 {
     IVP_Real_Object* pair[2];
     PhySys_GetMindistObjects(mindistBase, pair);
-    IVP_Real_Object const* const other = PhySys_SelectOther(pair, m_OwnerObject);
+    const IVP_Real_Object* const other = PhySys_SelectOther(pair, m_OwnerObject);
     if (!PhySys_CountsAsIntruder(m_OwnerObject, other))
         return;
     --m_IntruderCount;
@@ -205,10 +205,10 @@ CObject* PhySys::CPhyCollisionStateManager::MindistToCobject(IVP_Mindist_Base* m
 // Retail: 0x062817c0
 int PhySys::CPhyCollisionStateManager::GetIntrudingCobjs(bool root, CheapSet<CObject*, std::less<CObject*>>& out)
 {
-    IVP_Real_Object const* const body = m_OwnerObject->BodyPtr;
+    const IVP_Real_Object* const body = m_OwnerObject->BodyPtr;
     if (body != nullptr)
     {
-        IVP_Controller_Phantom const* const phantom = body->controller_phantom;
+        const IVP_Controller_Phantom* const phantom = body->controller_phantom;
         if (phantom != nullptr)
         {
             for (int slot = 0; slot < phantom->mindist_set.SizeMm + 1; ++slot)

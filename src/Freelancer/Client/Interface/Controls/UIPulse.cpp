@@ -8,16 +8,16 @@
 ColorRGBA8 g_HUDChromeColorRGBA = {0x87, 0xC3, 0xE0, 0xC0};
 
 ColorRGBA8 g_NNPaletteCyan = {0x87, 0xC3, 0xE0, 0xFF};
-ColorRGBA8 const NN_PALETTE_GREEN = {0x3B, 0xBF, 0x1D, 0xFF};
-ColorRGBA8 const NN_PALETTE_RED = {0xBF, 0x1D, 0x1D, 0xFF};
+const ColorRGBA8 NN_PALETTE_GREEN = {0x3B, 0xBF, 0x1D, 0xFF};
+const ColorRGBA8 NN_PALETTE_RED = {0xBF, 0x1D, 0x1D, 0xFF};
 ColorRGBA8 g_NNPaletteAmber = {0xF5, 0xEA, 0x52, 0xFF};
-ColorRGBA8 const NN_PALETTE_PURPLE = {0x88, 0x00, 0xC2, 0xFF};
-ColorRGBA8 const NN_PALETTE_BLUE = {0x48, 0x48, 0xE0, 0xFF};
+const ColorRGBA8 NN_PALETTE_PURPLE = {0x88, 0x00, 0xC2, 0xFF};
+const ColorRGBA8 NN_PALETTE_BLUE = {0x48, 0x48, 0xE0, 0xFF};
 ColorRGBA8 g_NNPaletteGrey = {0x80, 0x80, 0x80, 0xFF};
-ColorRGBA8 const NN_PALETTE_PALE_GREEN = {0xA8, 0xFB, 0xC5, 0xFF};
-ColorRGBA8 const NN_PALETTE_PINK = {0xFF, 0x7E, 0xFD, 0xFF};
-ColorRGBA8 const NN_PALETTE_WHITE = {0xFF, 0xFF, 0xFF, 0xFF};
-ColorRGBA8 const NN_PALETTE_VIOLET = {0xCE, 0x5A, 0xFF, 0xFF};
+const ColorRGBA8 NN_PALETTE_PALE_GREEN = {0xA8, 0xFB, 0xC5, 0xFF};
+const ColorRGBA8 NN_PALETTE_PINK = {0xFF, 0x7E, 0xFD, 0xFF};
+const ColorRGBA8 NN_PALETTE_WHITE = {0xFF, 0xFF, 0xFF, 0xFF};
+const ColorRGBA8 NN_PALETTE_VIOLET = {0xCE, 0x5A, 0xFF, 0xFF};
 
 namespace
 {
@@ -48,12 +48,12 @@ namespace
 
     DecompExtended::Registration s_PaletteKeysRegistration(PALETTE_KEYS);
 
-    float const PULSE_PERIOD_SECONDS = 0.3f;
+    const float PULSE_PERIOD_SECONDS = 0.3f;
 
     // Each completed period reverses the direction.
     float s_PulsePhase = 0.0f;
     bool s_PulseDir = false;
-    ColorRGBA8 const PULSE_MID = {0xB9, 0xB9, 0xB9, 0xFF};
+    const ColorRGBA8 PULSE_MID = {0xB9, 0xB9, 0xB9, 0xFF};
 
     unsigned char BlendByte(unsigned char from, unsigned char to, float t)
     {
@@ -69,9 +69,9 @@ namespace
     // From base over mid to amber, or back when the direction is reversed.
     ColorRGBA8 PulseColor(ColorRGBA8 base, ColorRGBA8 mid)
     {
-        float const norm = s_PulsePhase / PULSE_PERIOD_SECONDS;
-        ColorRGBA8 const start = s_PulseDir ? g_NNPaletteAmber : base;
-        ColorRGBA8 const end = s_PulseDir ? base : g_NNPaletteAmber;
+        const float norm = s_PulsePhase / PULSE_PERIOD_SECONDS;
+        const ColorRGBA8 start = s_PulseDir ? g_NNPaletteAmber : base;
+        const ColorRGBA8 end = s_PulseDir ? base : g_NNPaletteAmber;
         if (norm < 0.5f)
             return BlendColor(mid, start, norm + norm);
         return BlendColor(end, mid, (norm - 0.5f) + (norm - 0.5f));
@@ -128,11 +128,11 @@ void NNUIPulseBlend(ColorRGBA8* outColour)
 // Retail: 0x00561f20
 void NNUIPulseBlendFrom(ColorRGBA8* outColour, ColorRGBA8 baseColour)
 {
-    int const midSum = MidpointByte(baseColour.r, g_NNPaletteAmber.r) +
+    const int midSum = MidpointByte(baseColour.r, g_NNPaletteAmber.r) +
                        MidpointByte(baseColour.g, g_NNPaletteAmber.g) +
                        MidpointByte(baseColour.b, g_NNPaletteAmber.b);
-    unsigned char const grey = (unsigned char)(midSum / 3);
-    ColorRGBA8 const dim = {grey, grey, grey, 0xFF};
+    const unsigned char grey = (unsigned char)(midSum / 3);
+    const ColorRGBA8 dim = {grey, grey, grey, 0xFF};
     *outColour = PulseColor(baseColour, dim);
 }
 

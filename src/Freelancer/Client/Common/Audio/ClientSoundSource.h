@@ -29,9 +29,9 @@ std::list<CSoundSource*>& PlayingSoundSources();
 void CheckAllSoundSourcesFreed();
 
 // The volume change of the options, the ducking and the audio mode in dB.
-float SourceCategoryDB(CSoundSource const* source);
+float SourceCategoryDB(const CSoundSource* source);
 
-inline bool IsStreamHandle(void const* handle)
+inline bool IsStreamHandle(const void* handle)
 {
     return handle != nullptr && handle != reinterpret_cast<void*>(STREAM_HANDLE_NOT_FOUND);
 }
@@ -83,7 +83,7 @@ struct CSoundSource : ISoundSource
     void __thiscall SetPan(float newPan) override;
     void __thiscall SetLooping(bool looping) override { Looping = looping; }
     // Only a source with a position uses these.
-    unsigned long __thiscall SetPosition(void const* /*position*/) override { return 0; }
+    unsigned long __thiscall SetPosition(const void* /*position*/) override { return 0; }
     void __thiscall SetVelocity(const Vector* /*Velocity*/) override {}
     void __thiscall SetPose(int /*AttachHandle*/, const Transform* /*Transform*/) override {}
     void __thiscall SetPitch(float newPitch) override;
@@ -198,7 +198,7 @@ struct CSpatialSource : CSoundSource
     Genresult DACOM_API GetConeOutsideVolume(float* out) override;
     Genresult DACOM_API GetVelocity(Vector* out) override;
     // In world space, also when attached.
-    unsigned long __thiscall SetPosition(void const* position) override;
+    unsigned long __thiscall SetPosition(const void* position) override;
     void __thiscall SetVelocity(const Vector* velocity) override;
     void __thiscall SetPose(int attachHandle, const Transform* pose) override;
     // Retail: 0x00428810
@@ -232,7 +232,7 @@ private:
     int m_Source3DID;    // the attached engine instance or INVALID_INSTANCE_INDEX
 };
 
-bool IsBackgroundMusicSource(CStreamedSource const* source);
+bool IsBackgroundMusicSource(const CStreamedSource* source);
 
 // Stop every source for which test is true. Stop removes the source from the list.
 template <typename Test>

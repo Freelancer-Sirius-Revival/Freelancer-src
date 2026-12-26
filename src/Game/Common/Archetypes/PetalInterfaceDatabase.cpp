@@ -24,7 +24,7 @@ namespace
     PetalInterfaceDatabase s_PetalDB;
 
     // The keys of an [ObjectTable].
-    PetalCategory ObjectTableCategory(char const* valueName)
+    PetalCategory ObjectTableCategory(const char* valueName)
     {
         if (CallDacomStricmp(valueName, "room") == 0)
             return PETAL_CATEGORY_ROOM;
@@ -55,7 +55,7 @@ void PetalInterfaceDatabase::Destroy()
 }
 
 // Retail: 0x0631c750
-PetalCategory __cdecl PetalInterfaceDatabase::GetCategory(char const* name)
+PetalCategory __cdecl PetalInterfaceDatabase::GetCategory(const char* name)
 {
     if (name == nullptr || name[0] == '\0')
         return PETAL_CATEGORY_NONE;
@@ -81,7 +81,7 @@ PetalCategory __cdecl PetalInterfaceDatabase::GetCategory(char const* name)
 
 // category must not be PETAL_CATEGORY_NONE.
 // Retail: 0x0631cb40
-PetalInterfaceDatabase::PetalRecord const* PetalInterfaceDatabase::FindRecord(
+const PetalInterfaceDatabase::PetalRecord* PetalInterfaceDatabase::FindRecord(
     PetalCategory category, unsigned long nicknameID) const
 {
     std::map<unsigned, PetalRecord>::const_iterator it =
@@ -93,7 +93,7 @@ PetalInterfaceDatabase::PetalRecord const* PetalInterfaceDatabase::FindRecord(
 
 // A line without a nickname or a mesh is logged and added. The first record with a nickname stays.
 // Retail: 0x0631c210
-void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
+void PetalInterfaceDatabase::LoadFromINI(const char* relPath)
 {
     char fullPath[PETAL_PATH_CHARS];
     GetFileSysPath(fullPath, relPath, DALib::g_DataFileSystem);
@@ -112,7 +112,7 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
             continue;
         while (reader.ReadValue())
         {
-            PetalCategory const category = ObjectTableCategory(reader.GetNamePtr());
+            const PetalCategory category = ObjectTableCategory(reader.GetNamePtr());
             if (category == PETAL_CATEGORY_NONE)
                 continue;
             reader.AcceptName();
@@ -137,7 +137,7 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
     reader.Close();
 }
 
-void __cdecl PetalDBLoad(char const* relPath)
+void __cdecl PetalDBLoad(const char* relPath)
 {
     s_PetalDB.LoadFromINI(relPath);
 }
@@ -147,7 +147,7 @@ void __cdecl PetalDBDestroy()
     s_PetalDB.Destroy();
 }
 
-PetalInterfaceDatabase const* __cdecl PetalDBGet()
+const PetalInterfaceDatabase* __cdecl PetalDBGet()
 {
     return &s_PetalDB;
 }

@@ -67,32 +67,32 @@ public:
     BehaviorReadiness OnEvaluateReadiness() override;
     EvaluateResult Evaluate() override;
     // Takes a CDirectiveGotoOp.
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override;
     // False if there is no directive.
     bool CopyGotoOp(pub::AI::CDirectiveGotoOp* out) const;
     bool AllowUserSteering() override { return true; }
-    void SetDirection(Vector const& dir) override;
+    void SetDirection(const Vector& dir) override;
     void SetThrottle(float throttle) override;
     void SetCruise(bool on) override;
     void BrakeReverse(bool on) override;
     void OnObjectLeftSystem(WorldObjectID leftID) override;
-    IObjRW const* GetTarget() const override;
+    const IObjRW* GetTarget() const override;
 
 private:
     // The parts of OnUpdate.
-    float ChooseThrottle(AITarget const* self) const;
+    float ChooseThrottle(const AITarget* self) const;
     BehaviorUpdateResult EndGoto(BehaviorUpdateResult result);
     bool SteerTowardPoint(AITarget* self, float clearance);
-    BehaviorUpdateResult EndWithLostDestination(AITarget const* self);
+    BehaviorUpdateResult EndWithLostDestination(const AITarget* self);
     bool IsDestinationMoving() const;
-    bool SteerTowardObject(AITarget const* self, float clearance);
+    bool SteerTowardObject(const AITarget* self, float clearance);
     BehaviorUpdateResult FlySpline(float throttle);
-    BehaviorUpdateResult FlyWithIdeas(AITarget const* self, float throttle, float clearance);
-    bool ChooseCruise(AITarget const* self, float clearance);
+    BehaviorUpdateResult FlyWithIdeas(const AITarget* self, float throttle, float clearance);
+    bool ChooseCruise(const AITarget* self, float clearance);
     void ApplyFormationEnvelope(float& throttle, bool& cruise);
     bool IsTetherCruising() const;
     void SwitchCruiseMode(bool cruise);
     float CapThrottleForTether(float throttle, bool tetherCruise);
-    IdeaResult RunMoveIdea(AITarget const* self, float throttle);
+    IdeaResult RunMoveIdea(const AITarget* self, float throttle);
     bool WaitsForTether() const;
 };

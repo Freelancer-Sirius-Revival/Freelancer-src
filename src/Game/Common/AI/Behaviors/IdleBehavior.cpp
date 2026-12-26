@@ -9,7 +9,7 @@
 // Retail: 0x062cd590
 bool CIdleBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    bool const ok = BindContext(owner, manager, sys);
+    const bool ok = BindContext(owner, manager, sys);
     if (ok)
         m_Idle.SetContext(m_OwnerContext, m_SysMgr, manager);
     return ok;

@@ -56,8 +56,8 @@ public:
     BehaviorUpdateResult OnUpdate() override;
 
 private:
-    BehaviorUpdateResult FlyFastPath(AITarget const& target);
-    BehaviorUpdateResult FlyStages(AITarget* self, AITarget& target, IObjRW const* handle);
+    BehaviorUpdateResult FlyFastPath(const AITarget& target);
+    BehaviorUpdateResult FlyStages(AITarget* self, AITarget& target, const IObjRW* handle);
     BehaviorUpdateResult HeadAway(AITarget* self, AITarget& target);
     void RunHeadAwayStyle(AITarget* self, AITarget& target);
     void TurnAwayFromTarget(AITarget* self, AITarget& target);
@@ -68,8 +68,8 @@ private:
     bool IsTargetWithinAngle(AITarget* self, AITarget& target, float maxAngle);
     void WaggleTowardTarget(AITarget* self, AITarget& target);
     void AcquireLockAtFullThrottle();
-    BehaviorUpdateResult PassBy(AITarget const& target, IObjRW const* handle);
-    void RunPassByStyle(AITarget const& target, IObjRW const* handle);
+    BehaviorUpdateResult PassBy(const AITarget& target, const IObjRW* handle);
+    void RunPassByStyle(const AITarget& target, const IObjRW* handle);
     void MoveAlongHeading();
     void UpdateFaceIdea();
 

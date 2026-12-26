@@ -60,7 +60,7 @@ FeelingMask __cdecl GetVibeFeelingMask(ReputationGroupID group, int vibeHandle)
 }
 
 // Retail: 0x06f35190
-void __cdecl GetHostileFactionShares(WeightedVector<ReputationGroupID> const* factions,
+void __cdecl GetHostileFactionShares(const WeightedVector<ReputationGroupID>* factions,
                                      ReputationGroupID group, float* outHostileFrom,
                                      float* outHostileTo)
 {
@@ -73,7 +73,7 @@ void __cdecl GetHostileFactionShares(WeightedVector<ReputationGroupID> const* fa
     float hostileFrom = 0.0f;
     float hostileTo = 0.0f;
     float total = 0.0f;
-    for (auto const& [factionID, weight] : factions->Items)
+    for (const auto& [factionID, weight] : factions->Items)
     {
         float feeling = 0.0f;
         pub::Reputation::GetReputation(group, factionID, feeling);
@@ -85,7 +85,7 @@ void __cdecl GetHostileFactionShares(WeightedVector<ReputationGroupID> const* fa
             hostileTo = hostileTo + weight;
         total = total + weight;
     }
-    double const scale = 1.0 / (double)total;
+    const double scale = 1.0 / (double)total;
     *outHostileFrom = (float)((double)hostileFrom * scale);
     *outHostileTo = (float)(scale * (double)hostileTo);
 }

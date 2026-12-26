@@ -90,7 +90,7 @@ namespace
     // Retail: 0x06307ff0
     double TestClockSpeed()
     {
-        int const SAMPLE_COUNT = 6;
+        const int SAMPLE_COUNT = 6;
         for (int round = 0; round < CLOCK_TEST_ROUNDS; ++round)
         {
             double samples[SAMPLE_COUNT];
@@ -205,7 +205,7 @@ namespace Timing
     {
         if (s_MachineSpeedMhz < 0)
         {
-            int const tenthsMhz = (int)(long long)(TestClockSpeed() / 1000000.0 * 10.0);
+            const int tenthsMhz = (int)(long long)(TestClockSpeed() / 1000000.0 * 10.0);
             s_MachineSpeedMhz = (int)(long long)((double)tenthsMhz * 0.1);
         }
         return s_MachineSpeedMhz;

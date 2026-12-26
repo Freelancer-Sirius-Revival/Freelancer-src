@@ -25,7 +25,7 @@ struct UIPayloadTextMsgButton
     int Command;             // value of WIN_MSG_COMMAND
     int CaptionID;           // string id of the text, 0 = CaptionUTF16
     // Path of the mesh, "<default>", or null for none ("<none>").
-    char const* StyleName;
+    const char* StyleName;
 };
 
 // For CUIListBox, CUIWinDeform, CUIRichTextWin and CUIShipViewControl.
@@ -82,8 +82,8 @@ struct UIWidgetEntry
         Payload;
 
 private:
-    UIWidgetEntry(UIWidgetEntry const&) = delete;
-    UIWidgetEntry& operator=(UIWidgetEntry const&) = delete;
+    UIWidgetEntry(const UIWidgetEntry&) = delete;
+    UIWidgetEntry& operator=(const UIWidgetEntry&) = delete;
 };
 
 struct UIPageData
@@ -100,13 +100,13 @@ public:
 
     // False when the file cannot be opened or a line is wrong; a wrong line is logged. The page is
     // empty in both cases.
-    bool LoadFromFile(char const* fullPath);
+    bool LoadFromFile(const char* fullPath);
 
     UIPageData* GetPageData() { return &m_Data; }
 
 private:
     UIPageData m_Data;
 
-    UIPageDesc(UIPageDesc const&) = delete;
-    UIPageDesc& operator=(UIPageDesc const&) = delete;
+    UIPageDesc(const UIPageDesc&) = delete;
+    UIPageDesc& operator=(const UIPageDesc&) = delete;
 };

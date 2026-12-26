@@ -85,7 +85,7 @@ bool DealerClassStaysOnOldShip(int classType);
 void SetReputationTooLowText(CWinControl* text, float feelingRequired);
 
 // The greeting of the base for the visitor of a dealer, in capitals. Empty without a base.
-std::wstring DealerWelcomeTitle(wchar_t const* dealerName);
+std::wstring DealerWelcomeTitle(const wchar_t* dealerName);
 
 void EnableMultiLineText(CWinControl* textControl);
 
@@ -121,10 +121,10 @@ public:
     bool CanBuyGood(TradeGoodID goodID) const;
 
     // What the player can buy comes first. Also updates CanBuy of the entries.
-    void SortMarketGoodsByName(std::list<ClientMarketGood const*>* goods);
+    void SortMarketGoodsByName(std::list<const ClientMarketGood*>* goods);
 
     // By CanBuy, class, special equipment and price. Also updates CanBuy of the entries.
-    void SortEquipmentMarketGoods(std::list<ClientMarketGood const*>* goods);
+    void SortEquipmentMarketGoods(std::list<const ClientMarketGood*>* goods);
 
     // outReason is BUY_REASON_NONE unless nothing can be bought.
     int GetMaxBuyCount(TradeGoodID goodID, BuyLimitReason* outReason);
@@ -192,7 +192,7 @@ private:
     int m_MarketRefreshDepth = 0;
 
     void CreateItemRow(int row, float priceX);
-    void ShowWelcomeText(wchar_t const* title);
+    void ShowWelcomeText(const wchar_t* title);
     // The parts of CreateControls.
     void CreateInfoCards();
     void CreateWelcomeControls();
@@ -200,30 +200,30 @@ private:
     void CreateTransferPanel(float priceColumn);
     void CreateQuantityControls();
     void CreateShipDealerControls();
-    int CapToConsumableLimit(int maxCount, GameArchetypeID archID, Archetype::CShipArchetype const& ship,
+    int CapToConsumableLimit(int maxCount, GameArchetypeID archID, const Archetype::CShipArchetype& ship,
                              BuyLimitReason* outReason);
     int CapToPartnerShip(int maxCount, BuyLimitReason* outReason);
     void ShowBuyRefusal(BuyLimitReason reason, float rankRequired, float feelingRequired);
     int ShipPriceWithEquipment() const;
     void UpdateShipDealerPrice();
     // The goods that the base sells, in the order of the list.
-    std::list<ClientMarketGood const*> SortedMarketGoods();
+    std::list<const ClientMarketGood*> SortedMarketGoods();
     void ShowQuantityText();
     void ShowSelectionControls(bool ownSelection, bool partnerSelection, bool anySelection);
     BuyLimitReason FindMarketRefusal(TradeGoodID goodID, int maxCount, float* outRankRequired,
                                      float* outFeelingRequired);
     int UpdateBuyPanel();
     void UpdateSellPanel();
-    void DropOnShipView(char const* name);
+    void DropOnShipView(const char* name);
     void TakePartnerSelection();
     void TradeSelection();
     // text is null when the field is empty. A number outside of the limits is corrected in the
     // field.
-    void ReadQuantity(wchar_t const* text);
-    void OnClick(CWinControl const* sender);
+    void ReadQuantity(const wchar_t* text);
+    void OnClick(const CWinControl* sender);
     NNItemFilter MarketGoodFilter(GameArchetypeID archID) const;
     void RefreshPartnerMountHardpoint();
 
-    CNNDealer(CNNDealer const&) = delete;
-    CNNDealer& operator=(CNNDealer const&) = delete;
+    CNNDealer(const CNNDealer&) = delete;
+    CNNDealer& operator=(const CNNDealer&) = delete;
 };

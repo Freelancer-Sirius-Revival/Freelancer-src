@@ -28,7 +28,7 @@ public:
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     // An unknown object shows only its type.
-    void ShowObjectInfo(IObjRW const* object);
+    void ShowObjectInfo(const IObjRW* object);
 
 private:
     CWinControl* m_CloseButton = nullptr;
@@ -36,8 +36,8 @@ private:
     CWinControl* m_Title = nullptr;
 
 private:
-    CNNHelp(CNNHelp const&) = delete;
-    CNNHelp& operator=(CNNHelp const&) = delete;
+    CNNHelp(const CNNHelp&) = delete;
+    CNNHelp& operator=(const CNNHelp&) = delete;
 };
 
 // Appends the lists whose flag is set, except those that [InfoCard] base_commodities, base_equipment
@@ -48,4 +48,4 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, UniverseBaseID baseID, bool 
                            bool equipment, bool ships);
 
 // By the name of the equipment. A good without equipment has an empty name.
-void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods);
+void NNHelpSortGoodsByName(std::list<const ClientMarketGood*>* goods);

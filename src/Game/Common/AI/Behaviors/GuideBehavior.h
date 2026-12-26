@@ -23,7 +23,7 @@ public:
     BehaviorReadiness OnEvaluateReadiness() override;
 
     // Takes a CDirectiveGuideOp.
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override;
 
     // The guide flies ahead to the destination with the Goto behavior, or follows the other ship
     // with the Follow behavior. Every m_SampleInterval seconds it tests whether the other ship has
@@ -33,16 +33,16 @@ public:
 
     void OnObjectLeftSystem(WorldObjectID leftID) override;
 
-    IObjRW const* GetTarget() const override;
+    const IObjRW* GetTarget() const override;
 
 private:
-    void FireGuideEvent(IObjRW const* watched, AITarget const* self,
+    void FireGuideEvent(const IObjRW* watched, const AITarget* self,
                         pub::AI::CContentCallback::LeadProgressType progress, float clearance);
     // False if the destination is gone. Then the directive has ended.
     bool RefreshGuideDestination();
-    bool SampleEscortProgress(IObjRW const* escort, Vector const& escortPos, float dist);
-    void EvaluateFollowEvents(IObjRW const* escort, AITarget const* self, float clearance, bool escortIsAhead);
-    void EvaluateGotoEvents(IObjRW const* escort, AITarget const* self, float clearance, bool escortIsAhead,
+    bool SampleEscortProgress(const IObjRW* escort, const Vector& escortPos, float dist);
+    void EvaluateFollowEvents(const IObjRW* escort, const AITarget* self, float clearance, bool escortIsAhead);
+    void EvaluateGotoEvents(const IObjRW* escort, const AITarget* self, float clearance, bool escortIsAhead,
                             bool leaderIsSelf);
 
     BaseWatcher m_EscortWatcher;       // the ship to guide

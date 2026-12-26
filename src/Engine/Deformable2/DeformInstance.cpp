@@ -53,7 +53,7 @@ namespace
     };
 
     // Retail: 0x065f3540
-    void __cdecl HardpointConnectCallback(InstanceIndex boneInst, char const* name, void* context)
+    void __cdecl HardpointConnectCallback(InstanceIndex boneInst, const char* name, void* context)
     {
         HardpointConnectContext* ctx = static_cast<HardpointConnectContext*>(context);
         HardpointInstancePair unset;
@@ -68,8 +68,8 @@ namespace
             return;
         }
         pair->Second = boneInst;
-        NameKey const keyA = MakeNameKey(name);
-        NameKey const keyB = MakeNameKey(name);
+        const NameKey keyA = MakeNameKey(name);
+        const NameKey keyB = MakeNameKey(name);
         if (ctx->Hardpoint->ConnectHardpoints(pair->First, &keyA, pair->Second, &keyB) == 0)
             return;
 
@@ -110,7 +110,7 @@ CDeformInstance::CDeformInstance()
 // Connects the parts at hardpoints with the same name and destroys the bones that are not
 // connected.
 // Retail: 0x065f36c0
-bool CDeformInstance::ConnectParts(DeformPartTable const* parts, void* forwardSink, void* sinkContext)
+bool CDeformInstance::ConnectParts(const DeformPartTable* parts, void* forwardSink, void* sinkContext)
 {
     m_ForwardSink = static_cast<IChannelSink*>(forwardSink);
     m_DefaultSinkContext = sinkContext;
@@ -357,7 +357,7 @@ void CDeformInstance::DestroyUnattachedBones()
 {
     for (int partIndex = 0; partIndex < m_PartCount; ++partIndex)
     {
-        FLODHolder const* lod = m_Parts[partIndex].LOD;
+        const FLODHolder* lod = m_Parts[partIndex].LOD;
         for (int bone = 1; bone < lod->GetBindCursor(); ++bone)
         {
             CBoneRuntime* slot = &lod->GetBoneSlots()[bone];
@@ -578,7 +578,7 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, float
         std::memcpy(&a, keyA, sizeof(a));
         std::memcpy(&b, keyB, sizeof(b));
         archetype->Release();
-        Quaternion const quat = BlendQuaternions(a, b, alpha);
+        const Quaternion quat = BlendQuaternions(a, b, alpha);
         chainQuats.push_back(quat);
         cursor = parent;
     }
@@ -605,7 +605,7 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, float
     if (chainCount > 0)
         tail += a.Pos;
 
-    Quaternion const rootQuat = BlendQuaternions(a.Quat, b.Quat, rootAlpha);
+    const Quaternion rootQuat = BlendQuaternions(a.Quat, b.Quat, rootAlpha);
     rootArchetype->Release();
 
     Matrix rotation = QuaternionToMatrix(rootQuat);
@@ -680,8 +680,8 @@ const IkListNode* CDeformInstance::FindAnimationOfChannel(unsigned long channelK
 
 // The keys get the name of the animation instead of the channel; 0 when it is not known.
 // Retail: 0x065f5210
-void DACOM_API CDeformInstance::OnKeys(unsigned long channelKey, void const* context,
-                                       ChannelKeyBatch const* batch)
+void DACOM_API CDeformInstance::OnKeys(unsigned long channelKey, const void* context,
+                                       const ChannelKeyBatch* batch)
 {
     if (m_ForwardSink == nullptr)
         return;
@@ -691,7 +691,7 @@ void DACOM_API CDeformInstance::OnKeys(unsigned long channelKey, void const* con
 }
 
 // Retail: 0x065f5290
-void DACOM_API CDeformInstance::OnOpaqueNotification(void const* argumentA, void const* argumentB)
+void DACOM_API CDeformInstance::OnOpaqueNotification(const void* argumentA, const void* argumentB)
 {
     if (m_ForwardSink == nullptr)
         return;
@@ -700,7 +700,7 @@ void DACOM_API CDeformInstance::OnOpaqueNotification(void const* argumentA, void
 
 // The next round starts at the right height and only turned about Y.
 // Retail: 0x065f52b0
-void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xform, void const* context)
+void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xform, const void* context)
 {
     const IkListNode* const node = FindAnimationOfChannel(channelKey);
     if (node == nullptr)
@@ -808,9 +808,9 @@ namespace
     };
 
     // Retail: 0x065f59b0
-    void __cdecl HardpointWalkCallback(char const* name, void* context)
+    void __cdecl HardpointWalkCallback(const char* name, void* context)
     {
-        HardpointWalkCtx const* ctx = static_cast<HardpointWalkCtx*>(context);
+        const HardpointWalkCtx* ctx = static_cast<HardpointWalkCtx*>(context);
         ctx->UserFn(ctx->BoneInst, name, ctx->UserData);
     }
 } // namespace
@@ -830,7 +830,7 @@ bool CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* userData)
 
     for (int partIndex = 0; partIndex < m_PartCount; ++partIndex)
     {
-        FLODHolder const* lod = m_Parts[partIndex].LOD;
+        const FLODHolder* lod = m_Parts[partIndex].LOD;
         for (int bone = 0; bone < lod->GetBindCursor(); ++bone)
         {
             HardpointWalkCtx ctx;
@@ -970,12 +970,12 @@ bool CDeformInstance::GetMeshStats(unsigned int* out) const
     out[MESH_STAT_EYE_UV_TRANSFORMS] = 0;
     for (int index = 0; index < m_PartCount; ++index)
     {
-        DeformPart const* part = &m_Parts[index];
+        const DeformPart* part = &m_Parts[index];
         const unsigned int lod = (unsigned int)part->LODIndex;
         if (lod < out[MESH_STAT_LOWEST_LOD])
             out[MESH_STAT_LOWEST_LOD] = lod;
         out[MESH_STAT_BOUND_BONES] += (unsigned int)part->LOD->GetBindCursor();
-        CDeformMesh const* mesh = part->Current;
+        const CDeformMesh* mesh = part->Current;
         if (mesh != nullptr)
         {
             out[MESH_STAT_VERTEX_CAPACITY] += (unsigned int)(mesh->GetVertexCapacity());

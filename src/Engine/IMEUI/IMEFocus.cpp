@@ -84,7 +84,7 @@ namespace
             unsigned digit = 0;
             while (*text != 0)
             {
-                wchar_t const character = *text++;
+                const wchar_t character = *text++;
                 if (character >= L'0' && character <= L'9')
                     digit = character - L'0';
                 else if (character >= L'A' && character <= L'F')
@@ -142,7 +142,7 @@ namespace
     void HideLanguageBar()
     {
         ITfLangBarMgr* manager = nullptr;
-        HRESULT const result = CoCreateInstance(CLSID_TF_LangBarMgr, nullptr, CLSCTX_INPROC_SERVER,
+        const HRESULT result = CoCreateInstance(CLSID_TF_LangBarMgr, nullptr, CLSCTX_INPROC_SERVER,
             __uuidof(ITfLangBarMgr), reinterpret_cast<void**>(&manager));
         if (FAILED(result) || manager == nullptr)
             return;
@@ -159,7 +159,7 @@ namespace
     void RestoreLanguageBar()
     {
         ITfLangBarMgr* manager = nullptr;
-        HRESULT const result = CoCreateInstance(CLSID_TF_LangBarMgr, nullptr, CLSCTX_INPROC_SERVER,
+        const HRESULT result = CoCreateInstance(CLSID_TF_LangBarMgr, nullptr, CLSCTX_INPROC_SERVER,
             __uuidof(ITfLangBarMgr), reinterpret_cast<void**>(&manager));
         if (SUCCEEDED(result) && manager != nullptr)
         {

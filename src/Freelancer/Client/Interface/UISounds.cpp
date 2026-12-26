@@ -128,7 +128,7 @@ void PlayOrRewindUISoundSlot(unsigned int slot)
     PlayOrRewindClientSoundArch(LoadUISound(slot), nullptr, nullptr);
 }
 
-void PlayButtonClickSound(int slot, std::string const& soundName)
+void PlayButtonClickSound(int slot, const std::string& soundName)
 {
     if (slot != -1)
     {

@@ -19,10 +19,10 @@ ContentSpaceObjParams::ContentSpaceObjParams()
 
 ContentSpaceObjParams::~ContentSpaceObjParams() = default;
 
-ContentSpaceObjParams::ContentSpaceObjParams(ContentSpaceObjParams const& other) = default;
+ContentSpaceObjParams::ContentSpaceObjParams(const ContentSpaceObjParams& other) = default;
 
 // Retail: 0x06f5be70
-void SpaceObjPlacement::SetAt(Vector const& atPosition)
+void SpaceObjPlacement::SetAt(const Vector& atPosition)
 {
     for (int row = 0; row < 3; ++row)
     {
@@ -33,7 +33,7 @@ void SpaceObjPlacement::SetAt(Vector const& atPosition)
 }
 
 // Retail: 0x06f5c6d0
-Vector SpaceObjPlacement::TransformPoint(Vector const& point) const
+Vector SpaceObjPlacement::TransformPoint(const Vector& point) const
 {
     Transform placement;
     placement.rotation = Orientation;
@@ -42,7 +42,7 @@ Vector SpaceObjPlacement::TransformPoint(Vector const& point) const
 }
 
 // Retail: 0x06eb7190
-CContentSpaceObj::CContentSpaceObj(ContentSpaceObjParams const* params)
+CContentSpaceObj::CContentSpaceObj(const ContentSpaceObjParams* params)
     : SpaceObjID(NO_OBJECT_ID)
     , ReputationHandle(params->ReputationHandle)
     , Base(params->Base)
@@ -54,16 +54,16 @@ CContentSpaceObj::CContentSpaceObj(ContentSpaceObjParams const* params)
 // Retail: 0x06eb7230
 CContentSpaceObj::~CContentSpaceObj() = default;
 
-void CContentSpaceObj::SetPendingComms(std::vector<SpaceObjPendingComm> const& comms)
+void CContentSpaceObj::SetPendingComms(const std::vector<SpaceObjPendingComm>& comms)
 {
     SkippedComms.insert(SkippedComms.end(), PendingComms.begin(), PendingComms.end());
     PendingComms = comms;
 
     // The first line of a dialog has no key and has been sent.
-    auto const isDone = [&comms](SpaceObjPendingComm const& skipped)
+    const auto isDone = [&comms](const SpaceObjPendingComm& skipped)
     {
         return !IsSetID(skipped.Key) ||
-            std::any_of(comms.begin(), comms.end(), [&skipped](SpaceObjPendingComm const& comm)
+            std::any_of(comms.begin(), comms.end(), [&skipped](const SpaceObjPendingComm& comm)
                         { return comm.TextID == skipped.TextID; });
     };
     SkippedComms.erase(std::remove_if(SkippedComms.begin(), SkippedComms.end(), isDone),
@@ -73,9 +73,9 @@ void CContentSpaceObj::SetPendingComms(std::vector<SpaceObjPendingComm> const& c
 // Retail: 0x06eb6e00
 void CContentSpaceObj::SendPendingComm(VoiceLineID key, bool skip)
 {
-    auto const waitsForKey = [key](SpaceObjPendingComm const& comm) { return comm.Key == key; };
+    const auto waitsForKey = [key](const SpaceObjPendingComm& comm) { return comm.Key == key; };
 
-    std::vector<SpaceObjPendingComm>::iterator const pending =
+    const std::vector<SpaceObjPendingComm>::iterator pending =
         std::find_if(PendingComms.begin(), PendingComms.end(), waitsForKey);
     if (pending != PendingComms.end())
     {
@@ -86,7 +86,7 @@ void CContentSpaceObj::SendPendingComm(VoiceLineID key, bool skip)
         PendingComms.erase(pending);
     }
 
-    std::vector<SpaceObjPendingComm>::iterator const skipped =
+    const std::vector<SpaceObjPendingComm>::iterator skipped =
         std::find_if(SkippedComms.begin(), SkippedComms.end(), waitsForKey);
     if (skipped != SkippedComms.end())
     {

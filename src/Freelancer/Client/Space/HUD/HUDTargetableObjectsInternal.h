@@ -48,14 +48,14 @@ constexpr float LAG_CHECK_SECONDS = 1.0f;
 
 // The station that object is a part of. Null when it is no part and when the station is not in
 // space.
-CClientGameobj* ParentSolarObject(CObject const* object);
+CClientGameobj* ParentSolarObject(const CObject* object);
 
 // Only such ships are marked.
-bool IsShipWithAffiliation(IObjRW const* object);
+bool IsShipWithAffiliation(const IObjRW* object);
 
 // Amber for an object that speaks in the comm window, violet for a waypoint, otherwise as
 // HUDTargetMarkerColor.
-ColorRGBA8 ContactMarkerColor(IObjRW const* object, bool waypoint);
+ColorRGBA8 ContactMarkerColor(const IObjRW* object, bool waypoint);
 
 // What the bars of the target show. The fractions are 0 to 1.
 struct HUDTargetBars
@@ -66,7 +66,7 @@ struct HUDTargetBars
     float Shield = 0.0f;
 };
 
-HUDTargetBars GetTargetBars(CObject const* object);
+HUDTargetBars GetTargetBars(const CObject* object);
 
 // The plane of the mesh that the bars belong to.
 enum class BarPlane
@@ -76,22 +76,22 @@ enum class BarPlane
 };
 
 // Background, filled part and frame of the bars. place is in front of the camera.
-void DrawTargetBars(HUDTargetBars const& bars, HUDMeshRect const& healthRect, HUDMeshRect const& shieldRect,
-                    Transform const& place, BarPlane plane);
+void DrawTargetBars(const HUDTargetBars& bars, const HUDMeshRect& healthRect, const HUDMeshRect& shieldRect,
+                    const Transform& place, BarPlane plane);
 
 // An arrow at the border of the screen on its dark background. Draws nothing when one of the tiles
 // is missing.
-void DrawEdgeArrowTiles(ButtonMontageTile const* background, ButtonMontageTile const* arrow,
-                        Vector const& pos, ColorRGBA8 const& color, float size, float angle);
+void DrawEdgeArrowTiles(const ButtonMontageTile* background, const ButtonMontageTile* arrow,
+                        const Vector& pos, const ColorRGBA8& color, float size, float angle);
 
 // radius is half the size of the bracket in pixels.
-bool CursorInBracket(Vector const& screen, float radius, int cursorX, int cursorY);
+bool CursorInBracket(const Vector& screen, float radius, int cursorX, int cursorY);
 
 // The point at the border of the view in the direction of local, which is in the space of the
 // camera. The fractions move it inwards.
-Vector EdgeArrowPoint(Vector const& local, float sideFraction, float topFraction);
+Vector EdgeArrowPoint(const Vector& local, float sideFraction, float topFraction);
 
 // scale is in units at EDGE_ARROW_DEPTH.
-bool IsCursorOverEdgeArrow(Vector const& arrowPos, float scale);
+bool IsCursorOverEdgeArrow(const Vector& arrowPos, float scale);
 
 void QueueHazardVoiceLine(VoiceLineID lineID);

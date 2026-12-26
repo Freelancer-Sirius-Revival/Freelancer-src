@@ -18,10 +18,10 @@ struct CEqObj;
 struct CAction_Land : public IAction, public PhySys::CController
 {
 public:
-    CAction_Land(CClientShipGameobj* shipGameobj, CEqObj const* dock);
+    CAction_Land(CClientShipGameobj* shipGameobj, const CEqObj* dock);
     ~CAction_Land() override;
 
-    char const* GetID() const override;
+    const char* GetID() const override;
     // Always returns true, so the action stays in the list.
     bool Update(float dt) override;
 
@@ -47,7 +47,7 @@ public:
     CAction_JumpOut(CClientShipGameobj* ship, float duration, unsigned gateType);
     ~CAction_JumpOut() override;
 
-    char const* GetID() const override;
+    const char* GetID() const override;
     bool Update(float dt) override;
 
 protected:

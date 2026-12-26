@@ -91,7 +91,7 @@ SERVER_API int __cdecl CfgInterfaceNotification(GameClientID playerID, unsigned 
 // Retail: 0x06d54a80
 SERVER_API int __cdecl GetSystem(const GameClientID& playerID, StarSystemID& outSystemID)
 {
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outSystemID = player->SystemID;
     return 0;
@@ -101,7 +101,7 @@ SERVER_API int __cdecl GetSystem(const GameClientID& playerID, StarSystemID& out
 // Retail: 0x06d54ad0
 SERVER_API int __cdecl GetShip(const GameClientID& playerID, WorldObjectID& outShipObjID)
 {
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outShipObjID = player->ShipObjectID;
     return 0;
@@ -111,7 +111,7 @@ SERVER_API int __cdecl GetShip(const GameClientID& playerID, WorldObjectID& outS
 // Retail: 0x06d54b20
 SERVER_API int __cdecl GetShipID(const GameClientID& playerID, GameArchetypeID& outShipArch)
 {
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outShipArch = player->GetShipArchetype();
     return 0;
@@ -122,7 +122,7 @@ SERVER_API int __cdecl GetShipID(const GameClientID& playerID, GameArchetypeID& 
 SERVER_API int __cdecl GetRep(const GameClientID& playerID, int& outRep)
 {
     outRep = NO_VIBE_ID;
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outRep = player->RepVibe;
     return 0;
@@ -131,7 +131,7 @@ SERVER_API int __cdecl GetRep(const GameClientID& playerID, int& outRep)
 // Retail: 0x06d54bd0
 SERVER_API int __cdecl GetBase(const GameClientID& playerID, UniverseBaseID& outBaseID)
 {
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outBaseID = player->CurrentBase;
     return 0;
@@ -140,7 +140,7 @@ SERVER_API int __cdecl GetBase(const GameClientID& playerID, UniverseBaseID& out
 // Retail: 0x06d54c20
 SERVER_API int __cdecl GetLocation(const GameClientID& playerID, BaseRoomID& outLocationID)
 {
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outLocationID = player->CurrentLocation;
     return 0;
@@ -159,7 +159,7 @@ SERVER_API int __cdecl GetCharacter(const GameClientID& playerID, unsigned int& 
 SERVER_API int __cdecl GetRelativeHealth(const GameClientID& playerID, float& outHealth)
 {
     outHealth = HEALTH_UNAVAILABLE;
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outHealth = player->GetRelativeHealth();
     return 0;
@@ -169,14 +169,14 @@ SERVER_API int __cdecl GetRelativeHealth(const GameClientID& playerID, float& ou
 // Retail: 0x06d54d20
 SERVER_API int __cdecl EnumerateCargo(const GameClientID& playerID, CCargoEnumerator& enumerator)
 {
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
 
-    for (EquipDesc const& item : player->GetEquipment())
+    for (const EquipDesc& item : player->GetEquipment())
     {
         if (item.Equipped)
             continue;
-        TradeGoodID const goodID = Arch2Good(item.ArchID);
+        const TradeGoodID goodID = Arch2Good(item.ArchID);
         enumerator.NotifyCargo(goodID, item.Count, item.ID);
     }
     return 0;
@@ -185,7 +185,7 @@ SERVER_API int __cdecl EnumerateCargo(const GameClientID& playerID, CCargoEnumer
 // Retail: 0x06d54db0
 SERVER_API int __cdecl GetRemainingHoldSize(const GameClientID& playerID, float& outRemaining)
 {
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
 
     unsigned int holdSize = 0;
@@ -198,7 +198,7 @@ namespace
 {
     // The ship of a player in space and its system. false for a ship in a jump, which is in no system;
     // functionName is for the line in the log.
-    bool FindCargoShip(GameClientID playerID, char const* functionName, CSrvGameObject*& outShip,
+    bool FindCargoShip(GameClientID playerID, const char* functionName, CSrvGameObject*& outShip,
                        CStarSystem*& outSystem)
     {
         if (!Server_FindObject(g_Players[playerID].ShipObjectID, outShip, outSystem))
@@ -235,7 +235,7 @@ SERVER_API int __cdecl AddCargo(const GameClientID& playerID, const TradeGoodID&
         return 0;
     }
 
-    GameArchetypeID const archID = Good2Arch(goodID);
+    const GameArchetypeID archID = Good2Arch(goodID);
     player->AddEquipment(archID, EquipDesc::CARGO_BAY_HP_NAME,
                      (int)quantity, health, /*equipped*/false,
                      missionFlag, /*notify*/true);
@@ -274,7 +274,7 @@ SERVER_API int __cdecl SetShipAndLoadout(const GameClientID& playerID, GameArche
     player->SetShipArch(shipArchID);
 
     EquipDescList fresh;
-    for (EquipDesc const& item : loadout)
+    for (const EquipDesc& item : loadout)
     {
         EquipDesc copy(item);
         copy.SetID(SUBOBJ_ID_NONE);
@@ -288,7 +288,7 @@ SERVER_API int __cdecl SetShipAndLoadout(const GameClientID& playerID, GameArche
 SERVER_API int __cdecl GetRank(const GameClientID& playerID, int& outRank)
 {
     outRank = 0;
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outRank = (int)player->GetRankLevel();
     return 0;
@@ -297,7 +297,7 @@ SERVER_API int __cdecl GetRank(const GameClientID& playerID, int& outRank)
 // Retail: 0x06d55280
 SERVER_API int __cdecl GetMoneyNeededToNextRank(const GameClientID& playerID, int& outMoney)
 {
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outMoney = player->MoneyNeededToNextRank;
     return 0;
@@ -309,13 +309,13 @@ SERVER_API int __cdecl GetMoneyNeededToNextRank(const GameClientID& playerID, in
 SERVER_API int __cdecl GetAssetValue(const GameClientID& playerID, float& outValue)
 {
     outValue = 0.0f;
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
 
-    GameArchetypeID const shipArch = player->GetShipArchetype();
+    const GameArchetypeID shipArch = player->GetShipArchetype();
     if (!IsSetID(shipArch)) return PUB_RESULT_NOT_FOUND;
 
-    GoodInfoList const* goodList = GoodListGet();
+    const GoodInfoList* goodList = GoodListGet();
     if (!goodList) return PUB_RESULT_NOT_FOUND;
 
     const CGoodInfo* shipGood = goodList->FindByShipArch(shipArch);
@@ -323,7 +323,7 @@ SERVER_API int __cdecl GetAssetValue(const GameClientID& playerID, float& outVal
 
     outValue = Resale::g_ShipFraction * shipGood->Price;
 
-    for (EquipDesc const& item : player->GetEquipment())
+    for (const EquipDesc& item : player->GetEquipment())
     {
         if (!IsSetID(item.ArchID)) continue;
         const CGoodInfo* itemGood = GoodList::FindByArchetype(item.ArchID);
@@ -335,7 +335,7 @@ SERVER_API int __cdecl GetAssetValue(const GameClientID& playerID, float& outVal
         }
         else
         {
-            int const unit = (int)(item.Health * itemGood->Price);
+            const int unit = (int)(item.Health * itemGood->Price);
             outValue += (float)(unit * item.Count) * Resale::g_UsedEquipmentFraction;
         }
     }
@@ -358,7 +358,7 @@ SERVER_API int __cdecl AdjustCash(const GameClientID& playerID, int amount)
 SERVER_API int __cdecl InspectCash(const GameClientID& playerID, int& outCash)
 {
     outCash = 0;
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     outCash = player->GetCash();
     return 0;
@@ -386,7 +386,7 @@ SERVER_API int __cdecl SetInitialOrnt(const GameClientID& playerID, const Matrix
 // Retail: 0x06d555c0
 SERVER_API int __cdecl GetNumKills(const GameClientID& playerID, int& outKills)
 {
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) { outKills = STAT_UNAVAILABLE; return PUB_RESULT_NOT_FOUND; }
     outKills = player->NumKills;
     return 0;
@@ -406,7 +406,7 @@ SERVER_API int __cdecl SetNumKills(const GameClientID& playerID, int kills)
 // Retail: 0x06d55690
 SERVER_API int __cdecl GetNumMissionSuccesses(const GameClientID& playerID, int& outCount)
 {
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) { outCount = STAT_UNAVAILABLE; return PUB_RESULT_NOT_FOUND; }
     outCount = player->NumMissionSuccesses;
     return 0;
@@ -426,7 +426,7 @@ SERVER_API int __cdecl SetNumMissionSuccesses(const GameClientID& playerID, int 
 // Retail: 0x06d55760
 SERVER_API int __cdecl GetNumMissionFailures(const GameClientID& playerID, int& outCount)
 {
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) { outCount = STAT_UNAVAILABLE; return PUB_RESULT_NOT_FOUND; }
     outCount = player->NumMissionFailures;
     return 0;
@@ -486,7 +486,7 @@ SERVER_API int __cdecl PopUpDialog(GameClientID playerID, const FmtStr& title, c
 
 // playerID is not tested.
 // Retail: 0x06d55e20
-SERVER_API int __cdecl ReturnBestPath(GameClientID playerID, unsigned char const* data, int dataLen)
+SERVER_API int __cdecl ReturnBestPath(GameClientID playerID, const unsigned char* data, int dataLen)
 {
     g_ClientInterface->SendCommonRequestBestPath(playerID, data, (unsigned int)dataLen);
     return 0;
@@ -494,7 +494,7 @@ SERVER_API int __cdecl ReturnBestPath(GameClientID playerID, unsigned char const
 
 // playerID is not tested.
 // Retail: 0x06d55e40
-SERVER_API int __cdecl ReturnPlayerStats(GameClientID playerID, unsigned char const* data, int dataLen)
+SERVER_API int __cdecl ReturnPlayerStats(GameClientID playerID, const unsigned char* data, int dataLen)
 {
     g_ClientInterface->SendCommonRequestPlayerStats(playerID, data, (unsigned int)dataLen);
     return 0;
@@ -538,8 +538,8 @@ SERVER_API int __cdecl LoadHint(GameClientID playerID, CBaseHint* hint)
 // Retail: 0x06d55fa0
 SERVER_API int __cdecl GetGroupSize(GameClientID playerID, unsigned int& outSize)
 {
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
-    CPlayerGroup const* group = player ? player->Group : nullptr;
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
+    const CPlayerGroup* group = player ? player->Group : nullptr;
     if (group)
     {
         outSize = group->GetMemberCount();
@@ -573,8 +573,8 @@ SERVER_API int __cdecl GetName(GameClientID playerID, std::wstring& outName)
 SERVER_API int __cdecl IsGroupMember(GameClientID playerID, GameClientID otherID, bool& outResult)
 {
     if (playerID == otherID) { outResult = true; return 0; }
-    PlayerSlot const* firstPlayer = PlayerDB_GetPlayer(playerID);
-    CPlayerGroup const* group = firstPlayer ? firstPlayer->Group : nullptr;
+    const PlayerSlot* firstPlayer = PlayerDB_GetPlayer(playerID);
+    const CPlayerGroup* group = firstPlayer ? firstPlayer->Group : nullptr;
     outResult = group ? group->IsMember(otherID) : false;
     return 0;
 }
@@ -583,7 +583,7 @@ SERVER_API int __cdecl IsGroupMember(GameClientID playerID, GameClientID otherID
 // Retail: 0x06d561c0
 SERVER_API int __cdecl RemoveFromGroup(GameClientID playerID)
 {
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     CPlayerGroup* group = player ? player->Group : nullptr;
     if (!group) return -3;
     group->RemoveMember(playerID);
@@ -676,7 +676,7 @@ SERVER_API int __cdecl SetTrent(GameClientID playerID)
 {
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
-    CostumeDescriptions const* costumes = GetCostumeDescriptions();
+    const CostumeDescriptions* costumes = GetCostumeDescriptions();
     if (costumes != nullptr)
     {
         costumes->GetCostume((int)TRENT_COSTUME_ID, player->BaseCostume);
@@ -709,7 +709,7 @@ SERVER_API int __cdecl ForceLand(GameClientID playerID, UniverseBaseID baseID)
 SERVER_API int __cdecl GetGroupMembers(GameClientID playerID, std::vector<GameClientID>& outMembers)
 {
     outMembers.clear();
-    PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
     if (player->Group)
     {
@@ -739,7 +739,7 @@ SERVER_API int __cdecl SetMissionObjectives(const GameClientID& playerID,
     payload.MissionType = type;
     payload.Description = desc;
 
-    std::unique_ptr<ServerMissionObjectiveEntry[]> const entries(
+    const std::unique_ptr<ServerMissionObjectiveEntry[]> entries(
         count == 0 ? nullptr : new ServerMissionObjectiveEntry[count]);
     for (unsigned int index = 0; index < count; ++index)
     {

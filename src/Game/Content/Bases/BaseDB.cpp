@@ -29,8 +29,8 @@ namespace
     std::map<UniverseBaseID, CContentBase> s_ContentBases;
 
     // Logs a value of the current line that names nothing. problem goes on after "which".
-    void ReportWrongName(INIReader* reader, char const* section, char const* what, unsigned int index,
-                         char const* problem)
+    void ReportWrongName(INIReader* reader, const char* section, const char* what, unsigned int index,
+                         const char* problem)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: [%s] names %s %s, which %s\n", __FILE__,
                 __LINE__, GetINIPlace(*reader).c_str(), section, what,
@@ -184,7 +184,7 @@ void CContentBase::FindBaseSection(INIReader* reader) const
     if (!OpenContentDataINI("missions\\mBases.ini", reader))
         return;
 
-    std::string const nickname = GetNickname();
+    const std::string nickname = GetNickname();
     while (reader->ReadHeader())
     {
         if (!reader->IsHeader("MBase"))
@@ -217,7 +217,7 @@ void CContentBase::LoadRoom(INIReader* reader)
         }
         else if (reader->IsValue("fixture"))
         {
-            RefHandle<CBaseFixture> const fixture = MakeRef<CBaseFixture>();
+            const RefHandle<CBaseFixture> fixture = MakeRef<CBaseFixture>();
             unsigned int npcID = CreateID(reader->GetValueString(0));
             std::map<unsigned int, BaseNpc>::iterator npcIt = Npcs.find(npcID);
             if (npcIt != Npcs.end())
@@ -314,7 +314,7 @@ void CContentBase::Load(INIReader* reader)
                         __FILE__, __LINE__, GetNickname().c_str(), nickname.ID);
                 continue;
             }
-            Npcs.insert(std::pair<unsigned int const, BaseNpc>(nickname.ID, npc));
+            Npcs.insert(std::pair<const unsigned int, BaseNpc>(nickname.ID, npc));
         }
         else if (current->IsHeader("mRoom"))
         {
@@ -376,7 +376,7 @@ void __cdecl BuildContentBases()
     while (pub::NextBaseID(baseID))
     {
         CContentBase base(baseID);
-        s_ContentBases.insert(std::pair<UniverseBaseID const, CContentBase>(baseID, base));
+        s_ContentBases.insert(std::pair<const UniverseBaseID, CContentBase>(baseID, base));
     }
 
     INIReader reader;
@@ -469,7 +469,7 @@ namespace
         WorldObjectID* OutNickname = nullptr;
 
         // Retail: 0x06eac560
-        bool OnObject(pub::System::SysObj const* object) override
+        bool OnObject(const pub::System::SysObj* object) override
         {
             if (object->DockWith != BaseID)
                 return true;
@@ -491,7 +491,7 @@ WorldObjectID CContentBase::FindDockObject(Vector* outPosition) const
 
     // A base outside every system has no dock object.
     StarSystemID systemID;
-    CSystemInfo const* system = nullptr;
+    const CSystemInfo* system = nullptr;
     if (pub::GetSystem(systemID, BaseID) == 0)
         system = FindSystemInfo(systemID);
     if (system == nullptr)
@@ -503,7 +503,7 @@ WorldObjectID CContentBase::FindDockObject(Vector* outPosition) const
 // Retail: 0x06eac2c0
 int CContentBase::GetRoomDensity(BaseRoomID roomID) const
 {
-    for (BaseRoom const& room : Rooms)
+    for (const BaseRoom& room : Rooms)
     {
         if (room.RoomID == roomID)
             return room.CharacterDensity;
@@ -527,7 +527,7 @@ void CContentBase::GetCommoditiesForSale(std::vector<BaseCommodity>* out) const
         out->reserve((size_t)count);
     for (int index = 0; index < count; ++index)
     {
-        BaseCommodity const entry = {goods[index], 1};
+        const BaseCommodity entry = {goods[index], 1};
         out->push_back(entry);
     }
 }
@@ -550,7 +550,7 @@ void CContentBase::GetCommoditiesInDemand(std::vector<BaseCommodity>* out) const
     {
         int minInventory = 0;
         pub::Market::GetMinInventory(BaseID, goods[index], minInventory);
-        BaseCommodity const entry = {goods[index], (unsigned int)minInventory};
+        const BaseCommodity entry = {goods[index], (unsigned int)minInventory};
         out->push_back(entry);
     }
 }
@@ -559,7 +559,7 @@ namespace
 {
     // True when the placement is reserved, or when the player already sees a character in the
     // role. The character then gets one more use and keeps its offer.
-    bool FillsFixture(BaseRoomState& state, CBaseFixture const& fixture, GameClientID playerID)
+    bool FillsFixture(BaseRoomState& state, const CBaseFixture& fixture, GameClientID playerID)
     {
         if (state.HasLock(playerID, fixture.Placement))
             return true;
@@ -575,15 +575,15 @@ namespace
 // Retail: 0x06eaa3e0
 void CContentBase::OnPlayerEnter(GameClientID playerID)
 {
-    for (BaseRoom const& room : Rooms)
+    for (const BaseRoom& room : Rooms)
     {
-        for (RefHandle<CBaseFixture> const& fixture : room.Fixtures)
+        for (const RefHandle<CBaseFixture>& fixture : room.Fixtures)
         {
             BaseRoomState* state = FindRoomState(room.RoomID);
             if (state != nullptr && FillsFixture(*state, *fixture, playerID))
                 continue;
 
-            BaseNpc const* npc = fixture->Npc;
+            const BaseNpc* npc = fixture->Npc;
             BarCharacterDesc desc(npc->Desc, playerID, room.RoomID, fixture->Placement);
             desc.Role = fixture->Role.Data;
             desc.Fidget = fixture->Fidget.Data;

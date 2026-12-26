@@ -460,19 +460,19 @@ struct IDirectPlay8Address : public IUnknown
 
 struct IDirectPlay8Client : public IUnknown
 {
-    virtual HRESULT STDMETHODCALLTYPE Initialize(PVOID const pvUserContext, const PFNDPNMESSAGEHANDLER pfn,
+    virtual HRESULT STDMETHODCALLTYPE Initialize(const PVOID pvUserContext, const PFNDPNMESSAGEHANDLER pfn,
                                                  const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE EnumServiceProviders(const GUID* const pguidServiceProvider,
                                                            const GUID* const pguidApplication,
                                                            DPN_SERVICE_PROVIDER_INFO* const pSPInfoBuffer,
-                                                           PDWORD const pcbEnumData, PDWORD const pcReturned,
+                                                           const PDWORD pcbEnumData, const PDWORD pcReturned,
                                                            const DWORD dwFlags) = 0;
-    virtual HRESULT STDMETHODCALLTYPE EnumHosts(PDPN_APPLICATION_DESC const pApplicationDesc,
+    virtual HRESULT STDMETHODCALLTYPE EnumHosts(const PDPN_APPLICATION_DESC pApplicationDesc,
                                                 IDirectPlay8Address* const pAddrHost,
                                                 IDirectPlay8Address* const pDeviceInfo,
-                                                PVOID const pUserEnumData, const DWORD dwUserEnumDataSize,
+                                                const PVOID pUserEnumData, const DWORD dwUserEnumDataSize,
                                                 const DWORD dwEnumCount, const DWORD dwRetryInterval,
-                                                const DWORD dwTimeOut, PVOID const pvUserContext,
+                                                const DWORD dwTimeOut, const PVOID pvUserContext,
                                                 DPNHANDLE* const pAsyncHandle, const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE CancelAsyncOperation(const DPNHANDLE hAsyncHandle,
                                                            const DWORD dwFlags) = 0;
@@ -495,7 +495,7 @@ struct IDirectPlay8Client : public IUnknown
                                                          DWORD* const pcbDataSize,
                                                          const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE SetClientInfo(const DPN_PLAYER_INFO* const pdpnPlayerInfo,
-                                                    PVOID const pvAsyncContext,
+                                                    const PVOID pvAsyncContext,
                                                     DPNHANDLE* const phAsyncHandle,
                                                     const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetServerInfo(DPN_PLAYER_INFO* const pdpnPlayerInfo,
@@ -521,12 +521,12 @@ struct IDirectPlay8Client : public IUnknown
 
 struct IDirectPlay8Server : public IUnknown
 {
-    virtual HRESULT STDMETHODCALLTYPE Initialize(PVOID const pvUserContext, const PFNDPNMESSAGEHANDLER pfn,
+    virtual HRESULT STDMETHODCALLTYPE Initialize(const PVOID pvUserContext, const PFNDPNMESSAGEHANDLER pfn,
                                                  const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE EnumServiceProviders(const GUID* const pguidServiceProvider,
                                                            const GUID* const pguidApplication,
                                                            DPN_SERVICE_PROVIDER_INFO* const pSPInfoBuffer,
-                                                           PDWORD const pcbEnumData, PDWORD const pcReturned,
+                                                           const PDWORD pcbEnumData, const PDWORD pcReturned,
                                                            const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE CancelAsyncOperation(const DPNHANDLE hAsyncHandle,
                                                            const DWORD dwFlags) = 0;
@@ -536,7 +536,7 @@ struct IDirectPlay8Server : public IUnknown
                                                          DWORD* const pcbDataSize,
                                                          const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE SetServerInfo(const DPN_PLAYER_INFO* const pdpnPlayerInfo,
-                                                    PVOID const pvAsyncContext,
+                                                    const PVOID pvAsyncContext,
                                                     DPNHANDLE* const phAsyncHandle,
                                                     const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetClientInfo(const DPNID dpnid,
@@ -563,18 +563,18 @@ struct IDirectPlay8Server : public IUnknown
     virtual HRESULT STDMETHODCALLTYPE CreateGroup(const DPN_GROUP_INFO* const pdpnGroupInfo,
                                                   void* const pvGroupContext, void* const pvAsyncContext,
                                                   DPNHANDLE* const phAsyncHandle, const DWORD dwFlags) = 0;
-    virtual HRESULT STDMETHODCALLTYPE DestroyGroup(const DPNID idGroup, PVOID const pvAsyncContext,
+    virtual HRESULT STDMETHODCALLTYPE DestroyGroup(const DPNID idGroup, const PVOID pvAsyncContext,
                                                    DPNHANDLE* const phAsyncHandle, const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE AddPlayerToGroup(const DPNID idGroup, const DPNID idClient,
-                                                       PVOID const pvAsyncContext,
+                                                       const PVOID pvAsyncContext,
                                                        DPNHANDLE* const phAsyncHandle,
                                                        const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE RemovePlayerFromGroup(const DPNID idGroup, const DPNID idClient,
-                                                            PVOID const pvAsyncContext,
+                                                            const PVOID pvAsyncContext,
                                                             DPNHANDLE* const phAsyncHandle,
                                                             const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE SetGroupInfo(const DPNID dpnid, DPN_GROUP_INFO* const pdpnGroupInfo,
-                                                   PVOID const pvAsyncContext,
+                                                   const PVOID pvAsyncContext,
                                                    DPNHANDLE* const phAsyncHandle, const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetGroupInfo(const DPNID dpnid, DPN_GROUP_INFO* const pdpnGroupInfo,
                                                    DWORD* const pdwSize, const DWORD dwFlags) = 0;

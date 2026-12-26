@@ -168,7 +168,7 @@ namespace
     {
     public:
         ~CRemoteClientProxy() override;
-        void OnReceive(unsigned char const* data, unsigned long size) override;
+        void OnReceive(const unsigned char* data, unsigned long size) override;
         void OnConnect(long result) override;
         void OnDisconnect() override;
 
@@ -189,7 +189,7 @@ namespace
         // Counts a received message. False when the client has sent too many.
         bool CountMessage();
         // Disconnects the client because of what it has sent and writes the reason to the log.
-        void RefuseMessage(std::string const& reason);
+        void RefuseMessage(const std::string& reason);
 
         GameClientID m_ClientID = NO_CLIENT_ID;
         // Server.dll has accepted the login.
@@ -205,7 +205,7 @@ namespace
     };
 
     // Only printable ASCII, so that a name cannot forge a line of the log.
-    std::string ToLogText(wchar_t const* text)
+    std::string ToLogText(const wchar_t* text)
     {
         std::string out;
         for (; *text != L'\0'; ++text)
@@ -223,7 +223,7 @@ namespace
 
     bool TakeRefusalLine()
     {
-        unsigned long const now = GetTickCount();
+        const unsigned long now = GetTickCount();
         if (now - s_RefusalSecondStart >= 1000)
         {
             s_RefusalSecondStart = now;
@@ -282,19 +282,19 @@ namespace
 
 double CClientImpl::GetLinkSaturation(GameClientID clientID) const
 {
-    CDPClientProxy const* proxy = FindProxy(clientID);
+    const CDPClientProxy* proxy = FindProxy(clientID);
     return proxy != nullptr ? proxy->GetLinkSaturation() : 0.0;
 }
 
 unsigned int CClientImpl::GetSendQBytes(GameClientID clientID) const
 {
-    CDPClientProxy const* proxy = FindProxy(clientID);
+    const CDPClientProxy* proxy = FindProxy(clientID);
     return proxy != nullptr ? proxy->GetSendQBytes() : 0;
 }
 
 unsigned int CClientImpl::GetSendQSize(GameClientID clientID) const
 {
-    CDPClientProxy const* proxy = FindProxy(clientID);
+    const CDPClientProxy* proxy = FindProxy(clientID);
     return proxy != nullptr ? proxy->GetSendQSize() : 0;
 }
 
@@ -352,7 +352,7 @@ bool CClientImpl::DelayLogout(GameClientID clientID)
 {
     if (clientID == NO_CLIENT_ID || (unsigned int)clientID > MAX_REMOTE_CLIENTS)
         return false;
-    unsigned int const delay = ServerPluginsLogoutDelay(clientID);
+    const unsigned int delay = ServerPluginsLogoutDelay(clientID);
     if (delay == 0)
         return false;
     m_DelayedLogouts[(unsigned int)clientID - 1] = {true, GetTickCount(), delay};
@@ -361,10 +361,10 @@ bool CClientImpl::DelayLogout(GameClientID clientID)
 
 void CClientImpl::FinishDelayedLogouts()
 {
-    unsigned long const now = GetTickCount();
+    const unsigned long now = GetTickCount();
     for (unsigned int index = 0; index < MAX_REMOTE_CLIENTS; ++index)
     {
-        DelayedLogout const& logout = m_DelayedLogouts[index];
+        const DelayedLogout& logout = m_DelayedLogouts[index];
         if (logout.Waiting && now - logout.Start >= logout.Delay)
             DisconnectClient((GameClientID)(index + 1));
     }
@@ -569,7 +569,7 @@ CRemoteClientProxy::~CRemoteClientProxy()
     s_ServerLog(ErrorCode{FDUMP_TRACE1}, "Client %u has left; it sent at most %u messages in %d seconds",
                 (unsigned int)m_ClientID, m_HighestCount, COUNT_SECONDS);
     // Another proxy can have the slot.
-    unsigned int const index = (unsigned int)m_ClientID - 1;
+    const unsigned int index = (unsigned int)m_ClientID - 1;
     if (m_ClientID != NO_CLIENT_ID && index < MAX_REMOTE_CLIENTS && g_Client.GetClientProxy(index) == this)
         g_Client.SetClientProxy(index, nullptr);
 }
@@ -614,7 +614,7 @@ void CRemoteClientProxy::OnConnect(long result)
 
 bool CRemoteClientProxy::CountMessage()
 {
-    unsigned long const now = GetTickCount();
+    const unsigned long now = GetTickCount();
     if (now - m_CountStart >= COUNT_SECONDS * 1000)
     {
         m_CountStart = now;
@@ -627,11 +627,11 @@ bool CRemoteClientProxy::CountMessage()
            m_MessageCount <= (unsigned int)s_MaxMessagesPerSecond * COUNT_SECONDS;
 }
 
-void CRemoteClientProxy::RefuseMessage(std::string const& reason)
+void CRemoteClientProxy::RefuseMessage(const std::string& reason)
 {
     if (TakeRefusalLine())
     {
-        wchar_t const* const character = g_Players.GetActiveCharacterName(m_ClientID);
+        const wchar_t* const character = g_Players.GetActiveCharacterName(m_ClientID);
         std::string line = "Client " + std::to_string((unsigned int)m_ClientID) + " (" +
                            (character != nullptr ? ToLogText(character) : "no character") + ", " +
                            GetLogAddress() + ") is disconnected: " + reason;
@@ -644,7 +644,7 @@ void CRemoteClientProxy::RefuseMessage(std::string const& reason)
 }
 
 // Retail: 0x06b392a0
-void CRemoteClientProxy::OnReceive(unsigned char const* data, unsigned long size)
+void CRemoteClientProxy::OnReceive(const unsigned char* data, unsigned long size)
 {
     int remaining = (int)size;
     if (data == nullptr || remaining <= 0)
@@ -661,8 +661,8 @@ void CRemoteClientProxy::OnReceive(unsigned char const* data, unsigned long size
         return;
     }
 
-    StringCacheSourceScope const stringSource(m_ClientID);
-    unsigned char const* cursor = data;
+    const StringCacheSourceScope stringSource(m_ClientID);
+    const unsigned char* cursor = data;
     do
     {
         // One byte is left: disconnect the client.
@@ -679,7 +679,7 @@ void CRemoteClientProxy::OnReceive(unsigned char const* data, unsigned long size
         remaining -= (int)sizeof(header);
 
         CPacketFactory* const factory = g_Client.GetPacketFactory();
-        char const* const typeName = factory != nullptr ? factory->GetTypeName(channel, opcode) : nullptr;
+        const char* const typeName = factory != nullptr ? factory->GetTypeName(channel, opcode) : nullptr;
         if (typeName == nullptr)
         {
             RefuseMessage("unknown packet type, channel " + std::to_string(channel) + ", number " +
@@ -703,7 +703,7 @@ void CRemoteClientProxy::OnReceive(unsigned char const* data, unsigned long size
         CDAPacket* packet = nullptr;
         unsigned int decodedSize = 0;
         factory->Allocate(channel, opcode, &packet);
-        unsigned int const error = packet->Decode(cursor, remaining, &decodedSize);
+        const unsigned int error = packet->Decode(cursor, remaining, &decodedSize);
         if (error != 0)
         {
             packet->Release();

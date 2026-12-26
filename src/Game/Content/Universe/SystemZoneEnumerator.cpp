@@ -20,9 +20,9 @@ namespace
 {
 
     // Ignores case.
-    bool ContainsNoCase(char const* text, char const* word)
+    bool ContainsNoCase(const char* text, const char* word)
     {
-        size_t const length = strlen(word);
+        const size_t length = strlen(word);
         for (; *text != '\0'; ++text)
         {
             if (_strnicmp(text, word, length) == 0)
@@ -33,7 +33,7 @@ namespace
 
     // A zone that is cut out of an asteroid field or a nebula, found by its property flags or
     // by "exclusion" in its nickname.
-    bool IsExclusionZone(SpaceZoneID zoneID, char const* nickname)
+    bool IsExclusionZone(SpaceZoneID zoneID, const char* nickname)
     {
         unsigned long properties = 0;
         pub::Zone::GetProperties(zoneID, properties);
@@ -54,7 +54,7 @@ void SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)
 {
     Vector size;
     pub::Zone::GetSize(ZoneID, size);
-    Vector const position = pub::Zone::GetPos(ZoneID);
+    const Vector position = pub::Zone::GetPos(ZoneID);
     Matrix orientation;
     pub::Zone::GetOrientation(ZoneID, orientation);
 
@@ -89,9 +89,9 @@ PatrolPath* SystemZone::GetPath() const
 }
 
 // Retail: 0x06fa7fb0
-WeightedVector<ReputationGroupID> const* SystemZone::GetPopulationFactions() const
+const WeightedVector<ReputationGroupID>* SystemZone::GetPopulationFactions() const
 {
-    WeightedVector<ReputationGroupID> const* factions;
+    const WeightedVector<ReputationGroupID>* factions;
     pub::Zone::GetPopulation(ZoneID, factions);
     return factions;
 }
@@ -105,7 +105,7 @@ float SystemZone::GetTradelaneAttack() const
 }
 
 // Retail: 0x06fa77c0
-void CSystemZoneEnumerator::OnZone(SpaceZoneID const* zoneID, INIReader* reader)
+void CSystemZoneEnumerator::OnZone(const SpaceZoneID* zoneID, INIReader* reader)
 {
     SystemZone zone;
     zone.ZoneID = *zoneID;
@@ -121,7 +121,7 @@ void CSystemZoneEnumerator::OnZone(SpaceZoneID const* zoneID, INIReader* reader)
     }
 }
 
-void SystemZone::SetNickname(char const* nickname)
+void SystemZone::SetNickname(const char* nickname)
 {
     Nickname.ID = CreateID(nickname);
     if (strstr(nickname, "Tradelane") != nullptr)
@@ -172,7 +172,7 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
             unsigned int index = 0;
             while (!reader->IsValueEmpty(index))
             {
-                char const* usage = reader->GetValueString(index);
+                const char* usage = reader->GetValueString(index);
                 if (_stricmp(usage, "trade") == 0)
                     pathLabel->Usage |= PATH_USAGE_TRADE;
                 else if (_stricmp(usage, "patrol") == 0)

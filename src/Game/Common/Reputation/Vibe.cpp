@@ -43,7 +43,7 @@ namespace
     // it.
     std::map<GameClientID, ReputationGroupID> s_ChangedAffiliationClientMap;
 
-    float const AFFILIATION_KEEP_FEELING = 0.65f;
+    const float AFFILIATION_KEEP_FEELING = 0.65f;
     float s_AffiliationJoinFeeling = 0.9f;
 
     const DecompExtended::Key AFFILIATION_KEYS[] = {
@@ -61,7 +61,7 @@ namespace
 
     Reputation::Vibe::VibeValue* FindIn(VibeMap& vibes, int vibeID)
     {
-        VibeMap::iterator const it = vibes.find(vibeID);
+        const VibeMap::iterator it = vibes.find(vibeID);
         return it != vibes.end() ? &it->second : nullptr;
     }
 
@@ -76,7 +76,7 @@ namespace
     void PurgeVibeDeltas(VibeMap& vibes, int vibeID)
     {
         for (auto& [otherID, value] : vibes)
-            value.Deltas.remove_if([vibeID](Reputation::Vibe::AttitudeDelta const& delta) { return delta.VibeID == vibeID; });
+            value.Deltas.remove_if([vibeID](const Reputation::Vibe::AttitudeDelta& delta) { return delta.VibeID == vibeID; });
     }
 } // namespace
 
@@ -91,7 +91,7 @@ void Reputation::Vibe::VibeValue::UpdatePlayerAffiliation()
 
     float bestFeeling = s_AffiliationJoinFeeling;
     ReputationGroupID newAffiliation = NO_AFFILIATION;
-    for (Reputation::Relation const& relation : GroupFeelings)
+    for (const Reputation::Relation& relation : GroupFeelings)
     {
         if (relation.GroupID == Affiliation && relation.Feeling > AFFILIATION_KEEP_FEELING)
             return;
@@ -105,7 +105,7 @@ void Reputation::Vibe::VibeValue::UpdatePlayerAffiliation()
         bestFeeling = relation.Feeling;
     }
 
-    ReputationGroupID const oldAffiliation = Affiliation;
+    const ReputationGroupID oldAffiliation = Affiliation;
     if (newAffiliation == oldAffiliation)
         return;
     Affiliation = newAffiliation;
@@ -139,13 +139,13 @@ Reputation::Vibe::VibeValue::VibeValue()
 }
 
 // Retail: 0x0631fad0
-void Reputation::Vibe::VibeValue::CopyFieldsFrom(VibeValue const& other)
+void Reputation::Vibe::VibeValue::CopyFieldsFrom(const VibeValue& other)
 {
     Affiliation = other.Affiliation;
     AffiliationGroup = other.AffiliationGroup;
     ClientID = other.ClientID;
 
-    for (AttitudeDelta const& delta : other.Deltas)
+    for (const AttitudeDelta& delta : other.Deltas)
         Deltas.push_front(delta);
 
     Rank = other.Rank;
@@ -159,7 +159,7 @@ void Reputation::Vibe::VibeValue::CopyFieldsFrom(VibeValue const& other)
     DisplayName[DISPLAY_NAME_MAX_LENGTH] = L'\0';
 }
 
-Reputation::Vibe::VibeValue::VibeValue(VibeValue const& other)
+Reputation::Vibe::VibeValue::VibeValue(const VibeValue& other)
     : Affiliation(NO_AFFILIATION)
     , AttitudeTowardsPlayer(other.AttitudeTowardsPlayer)
     , ClientID(NO_CLIENT_ID)
@@ -235,7 +235,7 @@ VibeResult __cdecl Reputation::Vibe::Free(int vibeID)
 // Retail: 0x06320590
 void __cdecl Reputation::Vibe::FreeDynamic()
 {
-    for (auto const& [vibeID, vibe] : s_DynamicVibes)
+    for (const auto& [vibeID, vibe] : s_DynamicVibes)
         PurgeVibeDeltas(s_StaticVibes, vibeID);
     s_DynamicVibes.clear();
 }
@@ -244,7 +244,7 @@ void __cdecl Reputation::Vibe::FreeDynamic()
 VibeResult __cdecl Reputation::Vibe::GetAffiliation(int vibeID, ReputationGroupID& out, bool excludeIfPlayerOwned)
 {
     out = NO_AFFILIATION;
-    VibeValue const* v = FindVibe(vibeID);
+    const VibeValue* v = FindVibe(vibeID);
     if (v == nullptr)
         return VIBE_RESULT_NOT_FOUND;
     if (excludeIfPlayerOwned && v->ClientID != NO_CLIENT_ID)
@@ -260,10 +260,10 @@ VibeResult __cdecl Reputation::Vibe::SetAffiliation(int vibeID, ReputationGroupI
     VibeValue* v = FindVibe(vibeID);
     if (v == nullptr)
         return VIBE_RESULT_NOT_FOUND;
-    Group const* group = FindGroupConst(affiliation);
+    const Group* group = FindGroupConst(affiliation);
     if (group == nullptr)
         return VIBE_RESULT_TARGET_NOT_FOUND;
-    ReputationGroupID const oldAffiliation = v->Affiliation;
+    const ReputationGroupID oldAffiliation = v->Affiliation;
     if (oldAffiliation == affiliation)
         return VIBE_RESULT_OK;
     v->Affiliation = affiliation;
@@ -280,7 +280,7 @@ VibeResult __cdecl Reputation::Vibe::SetAffiliation(int vibeID, ReputationGroupI
 // Retail: 0x06320f10
 GameClientID __cdecl Reputation::Vibe::GetClientID(int vibeID)
 {
-    VibeValue const* v = FindIn(s_DynamicVibes, vibeID);
+    const VibeValue* v = FindIn(s_DynamicVibes, vibeID);
     if (v == nullptr)
         return NO_CLIENT_ID;
     return v->ClientID;
@@ -300,7 +300,7 @@ VibeResult __cdecl Reputation::Vibe::SetClientID(int vibeID, GameClientID client
 VibeResult __cdecl Reputation::Vibe::GetInfocard(int vibeID, unsigned& out)
 {
     out = 0;
-    VibeValue const* v = FindVibe(vibeID);
+    const VibeValue* v = FindVibe(vibeID);
     if (v == nullptr)
         return VIBE_RESULT_NOT_FOUND;
     out = v->Infocard;
@@ -321,7 +321,7 @@ VibeResult __cdecl Reputation::Vibe::SetInfocard(int vibeID, unsigned infocard)
 VibeResult __cdecl Reputation::Vibe::GetRank(int vibeID, unsigned& out)
 {
     out = 0;
-    VibeValue const* v = FindVibe(vibeID);
+    const VibeValue* v = FindVibe(vibeID);
     if (v == nullptr)
         return VIBE_RESULT_NOT_FOUND;
     out = v->Rank;
@@ -340,7 +340,7 @@ VibeResult __cdecl Reputation::Vibe::SetRank(int vibeID, unsigned rank)
 
 // Retail: 0x06321160
 VibeResult __cdecl Reputation::Vibe::GetName(int vibeID, FmtStr& nameOut, FmtStr& pilotNameOut,
-                                             wchar_t const*& displayNameOut)
+                                             const wchar_t*& displayNameOut)
 {
     VibeValue* v = FindVibe(vibeID);
     if (v == nullptr)
@@ -352,8 +352,8 @@ VibeResult __cdecl Reputation::Vibe::GetName(int vibeID, FmtStr& nameOut, FmtStr
 }
 
 // Retail: 0x063211f0
-VibeResult __cdecl Reputation::Vibe::SetName(int vibeID, FmtStr const& name,
-                                             FmtStr const& pilotName, wchar_t const* displayName)
+VibeResult __cdecl Reputation::Vibe::SetName(int vibeID, const FmtStr& name,
+                                             const FmtStr& pilotName, const wchar_t* displayName)
 {
     VibeValue* v = FindVibe(vibeID);
     if (v == nullptr)
@@ -377,7 +377,7 @@ VibeResult __cdecl Reputation::Vibe::GetGroupFeelingsTowards(int vibeID, Reputat
 {
     // The feelings of a player do not start from those of the faction.
     out = 0.0f;
-    VibeValue const* v = FindVibe(vibeID);
+    const VibeValue* v = FindVibe(vibeID);
     if (v == nullptr)
         return VIBE_RESULT_NOT_FOUND;
 
@@ -403,12 +403,12 @@ VibeResult __cdecl Reputation::Vibe::SetGroupFeelingsTowards(int vibeID, Reputat
     if (Reputation::GetFeelingsTowards(factionID, v->Affiliation, base) == 0)
     {
         result = VIBE_RESULT_OK;
-        float const delta = feeling - (v->ClientID != NO_CLIENT_ID ? 0.0f : base);
+        const float delta = feeling - (v->ClientID != NO_CLIENT_ID ? 0.0f : base);
         if (FindGroupConst(factionID) != nullptr)
         {
-            float const clamped = std::clamp(delta, MIN_FEELING, MAX_FEELING);
-            auto const entry = std::find_if(v->GroupFeelings.begin(), v->GroupFeelings.end(),
-                                            [factionID](Relation const& known) { return known.GroupID == factionID; });
+            const float clamped = std::clamp(delta, MIN_FEELING, MAX_FEELING);
+            const auto entry = std::find_if(v->GroupFeelings.begin(), v->GroupFeelings.end(),
+                                            [factionID](const Relation& known) { return known.GroupID == factionID; });
             if (entry != v->GroupFeelings.end())
                 entry->Feeling = clamped;
             else
@@ -442,7 +442,7 @@ VibeResult __cdecl Reputation::Vibe::SetAttitudeTowardsPlayer(int vibeID, float 
 VibeResult __cdecl Reputation::Vibe::Get(int vibeID, ReputationGroupID& affiliationOut, unsigned& rankOut,
                                          unsigned char& countOut, Relation* const relations,
                                          FmtStr& nameOut, FmtStr& pilotNameOut,
-                                         wchar_t const*& displayNameOut)
+                                         const wchar_t*& displayNameOut)
 {
     VibeValue* v = FindVibe(vibeID);
     if (v == nullptr)
@@ -453,7 +453,7 @@ VibeResult __cdecl Reputation::Vibe::Get(int vibeID, ReputationGroupID& affiliat
 
     // It starts again at 0 after 255.
     countOut = 0;
-    for (Reputation::Relation const& relation : v->GroupFeelings)
+    for (const Reputation::Relation& relation : v->GroupFeelings)
     {
         relations[countOut].GroupID = relation.GroupID;
         relations[countOut].Feeling = relation.Feeling;
@@ -468,9 +468,9 @@ VibeResult __cdecl Reputation::Vibe::Get(int vibeID, ReputationGroupID& affiliat
 
 // Retail: 0x06320cb0
 VibeResult __cdecl Reputation::Vibe::Set(int vibeID, ReputationGroupID affiliation, unsigned rank,
-                                         unsigned char count, Relation const* const relations,
-                                         FmtStr const& name, FmtStr const& pilotName,
-                                         wchar_t const* displayName)
+                                         unsigned char count, const Relation* const relations,
+                                         const FmtStr& name, const FmtStr& pilotName,
+                                         const wchar_t* displayName)
 {
     if (vibeID == NO_VIBE_ID)
         return VIBE_RESULT_INVALID_ID;
@@ -510,13 +510,13 @@ namespace
     // is the relation of the two factions (0 if to is a player) plus what to has for the faction of
     // from, plus the delta towards the vibe toVibeID.
     // Retail: 0x0631ff70
-    double BlendAttitude(Reputation::Vibe::VibeValue const& from, Reputation::Vibe::VibeValue const& to, int toVibeID)
+    double BlendAttitude(const Reputation::Vibe::VibeValue& from, const Reputation::Vibe::VibeValue& to, int toVibeID)
     {
         if (!SinglePlayer() && !IsMPServer())
             return from.AttitudeTowardsPlayer;
 
         float base = 0.0f;
-        Group const* fromGroup = from.AffiliationGroup;
+        const Group* fromGroup = from.AffiliationGroup;
         if (fromGroup != nullptr && to.Affiliation != NO_AFFILIATION)
         {
             if (from.Affiliation == to.Affiliation)
@@ -535,7 +535,7 @@ namespace
 
         double sum = (double)base + to.FindGroupFeelingOverride(from.Affiliation);
 
-        for (Reputation::Vibe::AttitudeDelta const& delta : from.Deltas)
+        for (const Reputation::Vibe::AttitudeDelta& delta : from.Deltas)
         {
             if (delta.VibeID == toVibeID)
             {
@@ -550,11 +550,11 @@ namespace
     // Limits value to -1..1 and rounds it to two decimal places. value is not rounded to float before.
     float QuantizeAttitude(double value)
     {
-        double const step = 1.0 / 0.01;
-        double const halfStep = 0.5 / step;
-        double const epsilon = 1.0e-8;
+        const double step = 1.0 / 0.01;
+        const double halfStep = 0.5 / step;
+        const double epsilon = 1.0e-8;
 
-        double const v = std::clamp(value, (double)MIN_FEELING, (double)MAX_FEELING);
+        const double v = std::clamp(value, (double)MIN_FEELING, (double)MAX_FEELING);
         if (v < -epsilon)
             return (float)((double)(long)((v - halfStep) * step) / step - epsilon);
         if (v > epsilon)
@@ -569,7 +569,7 @@ float Reputation::Vibe::VibeValue::FindGroupFeelingOverride(ReputationGroupID so
     if (sourceAffiliation == NO_AFFILIATION)
         return 0.0f;
 
-    for (Reputation::Relation const& relation : GroupFeelings)
+    for (const Reputation::Relation& relation : GroupFeelings)
     {
         if (relation.GroupID == sourceAffiliation)
             return relation.Feeling;
@@ -585,10 +585,10 @@ namespace
                                    float* outReverseAttitude)
     {
         outAttitude = 0.0f;
-        Reputation::Vibe::VibeValue const* from = FindVibe(fromVibeID);
+        const Reputation::Vibe::VibeValue* from = FindVibe(fromVibeID);
         if (from == nullptr)
             return VIBE_RESULT_NOT_FOUND;
-        Reputation::Vibe::VibeValue const* to = FindVibe(toVibeID);
+        const Reputation::Vibe::VibeValue* to = FindVibe(toVibeID);
         if (to == nullptr)
             return VIBE_RESULT_TARGET_NOT_FOUND;
 
@@ -621,13 +621,13 @@ VibeResult __cdecl Reputation::Vibe::AdjustAttitude(int fromVibeID, int toVibeID
     VibeValue* from = FindVibe(fromVibeID);
     if (from == nullptr)
         return VIBE_RESULT_NOT_FOUND;
-    VibeValue const* to = FindVibe(toVibeID);
+    const VibeValue* to = FindVibe(toVibeID);
     if (to == nullptr)
         return VIBE_RESULT_TARGET_NOT_FOUND;
 
     std::forward_list<AttitudeDelta>::iterator entry =
         std::find_if(from->Deltas.begin(), from->Deltas.end(),
-                     [toVibeID](AttitudeDelta const& known) { return known.VibeID == toVibeID; });
+                     [toVibeID](const AttitudeDelta& known) { return known.VibeID == toVibeID; });
     if (entry == from->Deltas.end())
     {
         from->Deltas.push_front(AttitudeDelta{ toVibeID, 0.0f });
@@ -643,7 +643,7 @@ VibeResult __cdecl Reputation::Vibe::AdjustAttitude(int fromVibeID, int toVibeID
     if (to->ClientID != NO_CLIENT_ID)
         base = 0.0f;
 
-    double const current = std::clamp((double)to->FindGroupFeelingOverride(from->Affiliation) + base,
+    const double current = std::clamp((double)to->FindGroupFeelingOverride(from->Affiliation) + base,
                                       (double)MIN_FEELING, (double)MAX_FEELING);
     entry->Delta = (float)((double)attitude - current);
     return VIBE_RESULT_OK;

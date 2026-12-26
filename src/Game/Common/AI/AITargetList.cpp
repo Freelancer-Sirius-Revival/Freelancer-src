@@ -21,7 +21,7 @@
 #include <cmath>
 
 // Retail: 0x062d09b0
-void AITarget::Init(IObjInspect const* newAttitudeRef, IObjInspect const* newIface)
+void AITarget::Init(const IObjInspect* newAttitudeRef, const IObjInspect* newIface)
 {
     AttitudeRefIface = const_cast<IObjInspect*>(newAttitudeRef);
     Iface = const_cast<IObjInspect*>(newIface);
@@ -39,7 +39,7 @@ void AITarget::ReadPosition()
     Iface->GetPhysicalRadius(m_Radius, m_Position);
 }
 
-Vector const& AITarget::Position()
+const Vector& AITarget::Position()
 {
     ReadPosition();
     return m_Position;
@@ -67,15 +67,15 @@ void AITarget::GetCachedAttitudes(float* outAttitude, float* outReverseAttitude)
 {
     if (!AttitudeValid)
     {
-        IObjInspect const* const refIface = AttitudeRefIface;
-        IObjInspect const* const otherIface = Iface;
+        const IObjInspect* const refIface = AttitudeRefIface;
+        const IObjInspect* const otherIface = Iface;
 
         CachedAttitude = 0.0f;
         CachedReverseAttitude = 0.0f;
 
         if (refIface != nullptr && otherIface != nullptr)
         {
-            int const result = refIface->GetAttitudeTowardsSymmetrical(
+            const int result = refIface->GetAttitudeTowardsSymmetrical(
                 CachedAttitude, otherIface, CachedReverseAttitude);
             if (result != 0)
             {
@@ -94,7 +94,7 @@ void AITarget::GetCachedAttitudes(float* outAttitude, float* outReverseAttitude)
 // Retail: 0x062e6070
 float GetAITargetEffectiveRadius(AITarget* target)
 {
-    float const radius = target->Radius();
+    const float radius = target->Radius();
 
     float atmosphereRange = 0.0f;
     target->Iface->GetAtmosphereRange(atmosphereRange);
@@ -104,11 +104,11 @@ float GetAITargetEffectiveRadius(AITarget* target)
 
 namespace
 {
-    float const HOSTILE_ATTITUDE_LOOSE = -0.2f;
-    unsigned const SCAN_TYPE_MASK = OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK;
-    unsigned const SHIP_TYPE_MASK = OBJ_SHIP_MASK;
+    const float HOSTILE_ATTITUDE_LOOSE = -0.2f;
+    const unsigned SCAN_TYPE_MASK = OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK;
+    const unsigned SHIP_TYPE_MASK = OBJ_SHIP_MASK;
     // In metres. An object further away is not found.
-    float const MAX_CONSIDERED_DISTANCE = 100000.0f;
+    const float MAX_CONSIDERED_DISTANCE = 100000.0f;
 
     // No missile is coming.
     constexpr float NO_MISSILE_IMPACT_TIME = FLT_MAX;
@@ -135,7 +135,7 @@ namespace
     constexpr double MINE_TARGET_MIN_SPEED_SQUARED = 100.0;
     constexpr float MINE_TARGET_PARALLEL_COSINE = 0.95f;
 
-    IObjInspect* RecoverObjInspect(CWatchable const* watched)
+    IObjInspect* RecoverObjInspect(const CWatchable* watched)
     {
         return ObjRwFromWatchable(watched);
     }
@@ -146,7 +146,7 @@ namespace
     }
 
     // The enlarged box of the ship. It stays zero without extents, and is used all the same.
-    void GetInflatedOwnerBox(IObjRW const* owner, float (&outBox)[AABB_MAX_Z + 1])
+    void GetInflatedOwnerBox(const IObjRW* owner, float (&outBox)[AABB_MAX_Z + 1])
     {
         for (float& side : outBox)
             side = 0.0f;
@@ -164,20 +164,20 @@ namespace
 
     // Whether the boxes meet when each is lengthened by the way of its object. false for a
     // candidate without extents.
-    bool BoxesWouldCollide(Transform const& ownerXform, float const (&ownerBox)[AABB_MAX_Z + 1],
-                           float ownerTravel, AITarget const& candidate, float candidateTravel)
+    bool BoxesWouldCollide(const Transform& ownerXform, const float (&ownerBox)[AABB_MAX_Z + 1],
+                           float ownerTravel, const AITarget& candidate, float candidateTravel)
     {
         Vector candidateMin{ 0.0f, 0.0f, 0.0f };
         Vector candidateMax{ 0.0f, 0.0f, 0.0f };
         if (candidate.Iface->GetArchetypeExtents(candidateMin, candidateMax) != 0)
             return false;
 
-        float const longOwnerBox[AABB_MAX_Z + 1] = {
+        const float longOwnerBox[AABB_MAX_Z + 1] = {
             ownerBox[AABB_MIN_X], ownerBox[AABB_MAX_X],
             ownerBox[AABB_MIN_Y], ownerBox[AABB_MAX_Y],
             ownerBox[AABB_MIN_Z] - ownerTravel, ownerBox[AABB_MAX_Z]
         };
-        float const longCandidateBox[AABB_MAX_Z + 1] = {
+        const float longCandidateBox[AABB_MAX_Z + 1] = {
             candidateMin.x, candidateMax.x,
             candidateMin.y, candidateMax.y,
             candidateMin.z - candidateTravel, candidateMax.z
@@ -188,16 +188,16 @@ namespace
 
     // Whether the spheres meet while the ship flies to ownerEnd and the candidate flies
     // candidateTravel metres forward.
-    bool SpheresWouldCollide(Vector const& ownerPos, Vector const& ownerEnd, float ownerRadius,
+    bool SpheresWouldCollide(const Vector& ownerPos, const Vector& ownerEnd, float ownerRadius,
                              AITarget& candidate, float candidateTravel)
     {
-        Vector const candidatePos = candidate.Position();
-        float const candidateRadius =
+        const Vector candidatePos = candidate.Position();
+        const float candidateRadius =
             GetAITargetEffectiveRadius(&candidate) * AI_OBSTACLE_RADIUS_SCALE;
 
-        Transform const& candidateXform = candidate.Iface->GetTransform();
-        Vector const candidateForward = ForwardDirection(candidateXform.rotation);
-        Vector const candidateEnd = candidatePos + candidateForward * candidateTravel;
+        const Transform& candidateXform = candidate.Iface->GetTransform();
+        const Vector candidateForward = ForwardDirection(candidateXform.rotation);
+        const Vector candidateEnd = candidatePos + candidateForward * candidateTravel;
 
         float impactTime = 0.0f;
         return SweptSphereCollisionTime(ownerRadius, ownerPos, ownerEnd,
@@ -208,7 +208,7 @@ namespace
     // The way of the ship in the next seconds.
     struct OwnerCourse
     {
-        Transform const& Placement;
+        const Transform& Placement;
         Vector Heading;
         float Speed;
         float Radius;
@@ -218,7 +218,7 @@ namespace
     };
 
     // Whether the ship and the candidate would hit each other if both keep their courses.
-    bool IsOnCollisionCourse(OwnerCourse const& course, AITarget& candidate)
+    bool IsOnCollisionCourse(const OwnerCourse& course, AITarget& candidate)
     {
         float effectiveTime = course.LookAheadTime;
         bool useBoxTest = (candidate.GetFlags() & OBJ_ASTEROID) != 0;
@@ -233,9 +233,9 @@ namespace
             effectiveTime = FORMATION_MATE_LOOK_AHEAD_TIME;
         }
 
-        Vector const candidateVelocity = candidate.Iface->GetVelocity();
-        float const ownerTravel = effectiveTime * course.Speed;
-        float const candidateTravel =
+        const Vector candidateVelocity = candidate.Iface->GetVelocity();
+        const float ownerTravel = effectiveTime * course.Speed;
+        const float candidateTravel =
             (float)(LengthX87(candidateVelocity) * effectiveTime);
 
         if (useBoxTest)
@@ -244,8 +244,8 @@ namespace
                                      candidate, candidateTravel);
         }
 
-        Vector const& ownerPos = course.Placement.translation;
-        Vector const ownerEnd{
+        const Vector& ownerPos = course.Placement.translation;
+        const Vector ownerEnd{
             (float)((double)course.Heading.x * ownerTravel + ownerPos.x),
             (float)((double)course.Heading.y * ownerTravel + ownerPos.y),
             (float)((double)course.Heading.z * ownerTravel + ownerPos.z) };
@@ -290,12 +290,12 @@ std::vector<AITarget>& AITargetList::Build()
         return m_Targets;
     }
 
-    SystemManager const* const sys = m_Owner;
+    const SystemManager* const sys = m_Owner;
     m_Built = true;
 
-    ScanList const* list = nullptr;
+    const ScanList* list = nullptr;
 
-    IObjInspect const* const ownerObj = RecoverObjInspect(sys->Watcher.Target());
+    const IObjInspect* const ownerObj = RecoverObjInspect(sys->Watcher.Target());
     if (ownerObj == nullptr)
     {
         return m_Targets;
@@ -310,7 +310,7 @@ std::vector<AITarget>& AITargetList::Build()
         return m_Targets;
     }
 
-    IObjInspect const* const ownerObjAgain = RecoverObjInspect(sys->Watcher.Target());
+    const IObjInspect* const ownerObjAgain = RecoverObjInspect(sys->Watcher.Target());
     if (ownerObjAgain->GetScanlist(list, SCAN_TYPE_MASK, m_KeepCache) != 0)
     {
         return m_Targets;
@@ -344,12 +344,12 @@ std::vector<AITarget>& AITargetList::Build()
 }
 
 // Retail: 0x062e74e0
-bool AITargetList::GetOwnScanList(ScanList const*& outList, unsigned filterMask) const
+bool AITargetList::GetOwnScanList(const ScanList*& outList, unsigned filterMask) const
 {
-    CWatchable const* const listHandle = m_Owner->Watcher.Target();
+    const CWatchable* const listHandle = m_Owner->Watcher.Target();
     if (listHandle == nullptr)
         return false;
-    IObjRW const* const providerBase = ObjRwFromWatchable(listHandle);
+    const IObjRW* const providerBase = ObjRwFromWatchable(listHandle);
     if (providerBase == nullptr)
         return false;
 
@@ -359,9 +359,9 @@ bool AITargetList::GetOwnScanList(ScanList const*& outList, unsigned filterMask)
     if ((scratch.Flags & EQUIP_STATUS_FLAG_DESTROYED) != 0)
         return false;
 
-    IObjRW const* const providerBase2 = m_Owner->OwnerObject();
+    const IObjRW* const providerBase2 = m_Owner->OwnerObject();
 
-    int const result = providerBase2->GetScanlist(outList, filterMask, m_KeepCache);
+    const int result = providerBase2->GetScanlist(outList, filterMask, m_KeepCache);
     return result == 0;
 }
 
@@ -383,7 +383,7 @@ IObjRW* AITargetList::FindVerifiedObject(WorldObjectID id) const
 }
 
 // Retail: 0x062e7400
-IObjRW* AITargetList::FindObjectDockingAtBase(IObjInspect const* baseIface) const
+IObjRW* AITargetList::FindObjectDockingAtBase(const IObjInspect* baseIface) const
 {
     if (baseIface == nullptr)
         return nullptr;
@@ -440,8 +440,8 @@ float AITargetList::GetClosestTrailingShipDistance()
         }
 
         // Only ships that target this one.
-        WorldObjectID const ownerID = ownerElem->Iface->GetID();
-        WorldObjectID const candidateTargetID = candidateTarget->GetID();
+        const WorldObjectID ownerID = ownerElem->Iface->GetID();
+        const WorldObjectID candidateTargetID = candidateTarget->GetID();
         if (candidateTargetID != ownerID)
         {
             continue;
@@ -461,9 +461,9 @@ float AITargetList::GetClosestTrailingShipDistance()
             continue;
         }
 
-        Vector const& targetPos = target.Position();
-        Vector const& ownPos = ownerElem->Position();
-        double const distance = FastDistance(targetPos, ownPos);
+        const Vector& targetPos = target.Position();
+        const Vector& ownPos = ownerElem->Position();
+        const double distance = FastDistance(targetPos, ownPos);
 
         if (distance < best)
         {
@@ -481,7 +481,7 @@ IObjInspect* AITargetList::FindClosestHostileTarget(float maxClearance)
     IObjInspect* bestIface = nullptr;
     float bestDistance = MAX_CONSIDERED_DISTANCE;
 
-    IObjInspect const* const ownerObj = RecoverObjInspect(m_Owner->Watcher.Target());
+    const IObjInspect* const ownerObj = RecoverObjInspect(m_Owner->Watcher.Target());
     Vector ownerPosition;
     GetIfacePositionOrZero(&ownerPosition, ownerObj);
 
@@ -511,7 +511,7 @@ IObjInspect* AITargetList::FindClosestHostileTarget(float maxClearance)
             }
         }
 
-        double const distance = Distance3(&ownerPosition, &target.Position());
+        const double distance = Distance3(&ownerPosition, &target.Position());
         if (distance < bestDistance)
         {
             bestDistance = (float)distance;
@@ -529,43 +529,43 @@ IObjInspect* AITargetList::FindClosestObstacleToAvoid(WorldObjectID excludeID, u
     SystemManager* const sys = m_Owner;
     AITarget* const ownerElem = &sys->SelfTarget;
 
-    Vector const ownerVelocity = ownerElem->Iface->GetVelocity();
-    double const speedExact = LengthX87(ownerVelocity);
-    float const speed = (float)speedExact;
+    const Vector ownerVelocity = ownerElem->Iface->GetVelocity();
+    const double speedExact = LengthX87(ownerVelocity);
+    const float speed = (float)speedExact;
     if (speedExact < MIN_AVOID_SPEED)
         return nullptr;
 
-    Transform const& ownerXform = ownerElem->Iface->GetTransform();
-    float const ownerRadiusScaled = ownerElem->Radius() * AI_OBSTACLE_RADIUS_SCALE;
+    const Transform& ownerXform = ownerElem->Iface->GetTransform();
+    const float ownerRadiusScaled = ownerElem->Radius() * AI_OBSTACLE_RADIUS_SCALE;
 
-    Vector const heading = ForwardDirectionOrZero(sys->OwnerObject());
+    const Vector heading = ForwardDirectionOrZero(sys->OwnerObject());
 
-    double const readiness =
+    const double readiness =
         (double)(Behavior_GetSpeed(sys->OwnerObject(), 1.0f,
                                    THRUST_EQUIP_TRADELANE)) * TRADELANE_READINESS_SCALE;
     if (readiness <= MIN_TRADELANE_READINESS)
         return nullptr;
 
     // In seconds. reach is the distance that the ship flies in this time.
-    double const lookAheadTimeExact =
+    const double lookAheadTimeExact =
         (double)(Behavior_GetAccelerationDistance(sys->OwnerObject(), 0.0f,
                                                               THRUST_EQUIP_TRADELANE)) / speed
         + LOOK_AHEAD_EXTRA_TIME;
-    float const lookAheadTime = (float)lookAheadTimeExact;
-    double const reach = lookAheadTimeExact * speed;
-    float const reachSq = (float)(reach * reach);
+    const float lookAheadTime = (float)lookAheadTimeExact;
+    const double reach = lookAheadTimeExact * speed;
+    const float reachSq = (float)(reach * reach);
 
     OwnerCourse course{ ownerXform, heading, speed, ownerRadiusScaled, {}, lookAheadTime, nullptr };
     GetInflatedOwnerBox(sys->OwnerObject(), course.Box);
     sys->OwnerObject()->GetFormationLeader(course.FormationLeader);
 
-    IObjRW const* const scanner = sys->OwnerObject();
+    const IObjRW* const scanner = sys->OwnerObject();
     if (scanner == nullptr)
         return nullptr;
 
     EquipStatus status = {};
 
-    ScanList const* list = nullptr;
+    const ScanList* list = nullptr;
     scanner->GetEquipmentStatus(status, m_ScannerEquipID);
     if ((status.Flags & EQUIP_STATUS_FLAG_DESTROYED) == 0)
     {
@@ -581,7 +581,7 @@ IObjInspect* AITargetList::FindClosestObstacleToAvoid(WorldObjectID excludeID, u
 
     for (unsigned index = 0; index < (unsigned)list->GetCount(); ++index)
     {
-        IObjRW const* const candidateObj =
+        const IObjRW* const candidateObj =
             WatchedObject(list->GetEntries()[index]);
         if (candidateObj == nullptr)
             continue;
@@ -592,15 +592,15 @@ IObjInspect* AITargetList::FindClosestObstacleToAvoid(WorldObjectID excludeID, u
             continue;
 
         // Behind the ship.
-        Vector const toCandidate = candidate.Position() - ownerXform.translation;
-        double const aheadDot =
+        const Vector toCandidate = candidate.Position() - ownerXform.translation;
+        const double aheadDot =
             ((double)heading.x * toCandidate.x + (double)heading.z * toCandidate.z) +
             (double)heading.y * toCandidate.y;
         if (aheadDot < 0.0)
             continue;
 
         // Too far away.
-        double const toCandidateLenSq =
+        const double toCandidateLenSq =
             ((double)toCandidate.x * toCandidate.x + (double)toCandidate.z * toCandidate.z) +
             (double)toCandidate.y * toCandidate.y;
         if (toCandidateLenSq > reachSq)
@@ -621,7 +621,7 @@ IObjInspect* AITargetList::FindClosestObstacleToAvoid(WorldObjectID excludeID, u
         if (!IsOnCollisionCourse(course, candidate))
             continue;
 
-        double const distance = FastDistance(candidate.Position(), ownerXform.translation);
+        const double distance = FastDistance(candidate.Position(), ownerXform.translation);
         if (distance < bestDistance)
         {
             bestDistance = (float)distance;
@@ -647,23 +647,23 @@ bool AITargetList::HasHostileInMineCone(float maxAngle, float maxRange)
         // From the other ship to this one.
         Vector d = own->Position() - target.Position();
 
-        Vector const ownForward = ForwardDirection(own->Iface->GetTransform().rotation);
-        double const dot = DotZyx(ownForward, d);
-        float const dotF = (float)dot;
+        const Vector ownForward = ForwardDirection(own->Iface->GetTransform().rotation);
+        const double dot = DotZyx(ownForward, d);
+        const float dotF = (float)dot;
         if (dot <= 0.0)
             continue;
 
-        double const distSq = LengthSquaredZyx(d);
+        const double distSq = LengthSquaredZyx(d);
         if (distSq >= (double)maxRange * maxRange)
             continue;
 
-        Vector const velocity = target.Iface->GetVelocity();
-        double const speedSq = LengthSquaredZyx(velocity);
+        const Vector velocity = target.Iface->GetVelocity();
+        const double speedSq = LengthSquaredZyx(velocity);
         if (speedSq <= MINE_TARGET_MIN_SPEED_SQUARED)
             continue;
 
-        Vector const targetForward = ForwardDirection(target.Iface->GetTransform().rotation);
-        double const heading = DotZyx(ownForward, targetForward);
+        const Vector targetForward = ForwardDirection(target.Iface->GetTransform().rotation);
+        const double heading = DotZyx(ownForward, targetForward);
         if (heading <= (double)MINE_TARGET_PARALLEL_COSINE)
             continue;
 
@@ -673,8 +673,8 @@ bool AITargetList::HasHostileInMineCone(float maxAngle, float maxRange)
         if (attitude > HOSTILE_ATTITUDE)
             continue;
 
-        double const ratio = (double)dotF / std::sqrt(distSq);
-        float const cosine = (1.0 < ratio) ? 1.0f : (float)ratio;
+        const double ratio = (double)dotF / std::sqrt(distSq);
+        const float cosine = (1.0 < ratio) ? 1.0f : (float)ratio;
         if (X87Acos((double)cosine) <= (double)maxAngle)
             return true;
     }
@@ -682,9 +682,9 @@ bool AITargetList::HasHostileInMineCone(float maxAngle, float maxRange)
 }
 
 // Retail: 0x062e8720
-void AITargetList::OnMissileLaunched(BehaviorMissileLaunchedEvent const& launch)
+void AITargetList::OnMissileLaunched(const BehaviorMissileLaunchedEvent& launch)
 {
-    IObjRW const* const candidate = m_ObjectDB->FindByID(&launch.MissileID);
+    const IObjRW* const candidate = m_ObjectDB->FindByID(&launch.MissileID);
 
     BaseWatcher& missile = m_LaunchedMissiles.emplace_back();
     if (candidate != nullptr)
@@ -698,32 +698,32 @@ void AITargetList::UpdateIncomingMissile()
 {
     m_IncomingMissileWatcher.Set(nullptr);
 
-    m_LaunchedMissiles.remove_if([](BaseWatcher const& missile) { return !IsLiveWatchable(missile.Target()); });
+    m_LaunchedMissiles.remove_if([](const BaseWatcher& missile) { return !IsLiveWatchable(missile.Target()); });
 
     bool found = false;
     float bestDistance = FLT_MAX;
     Vector bestCandidateVelocity = { 0.0f, 0.0f, 0.0f };
 
-    for (BaseWatcher const& missile : m_LaunchedMissiles)
+    for (const BaseWatcher& missile : m_LaunchedMissiles)
     {
-        CWatchable const* const watched = missile.Target();
-        IObjRW const* const candidate =
+        const CWatchable* const watched = missile.Target();
+        const IObjRW* const candidate =
             ObjRwFromWatchable(watched);
 
         SystemManager* const owner = m_Owner;
 
-        Vector const& candidatePos = candidate->GetPosition();
-        Vector const& ownPos = owner->SelfTarget.Position();
-        Vector const delta = ownPos - candidatePos;
+        const Vector& candidatePos = candidate->GetPosition();
+        const Vector& ownPos = owner->SelfTarget.Position();
+        const Vector delta = ownPos - candidatePos;
 
-        Vector const candidateVelocity = candidate->GetVelocity();
-        double const along = DotZyx(delta, candidateVelocity);
+        const Vector candidateVelocity = candidate->GetVelocity();
+        const double along = DotZyx(delta, candidateVelocity);
 
         if (along > 0.0)
         {
-            double const distance = std::sqrt(LengthSquaredZyx(delta));
+            const double distance = std::sqrt(LengthSquaredZyx(delta));
 
-            float const maxRange = owner->PersonalityData.MissileReaction.EvadeMissileDistance;
+            const float maxRange = owner->PersonalityData.MissileReaction.EvadeMissileDistance;
 
             if (distance < maxRange && distance < bestDistance)
             {
@@ -741,22 +741,22 @@ void AITargetList::UpdateIncomingMissile()
         return;
     }
 
-    Vector const ownerVelocity = m_Owner->SelfTarget.Iface->GetVelocity();
+    const Vector ownerVelocity = m_Owner->SelfTarget.Iface->GetVelocity();
 
     Vector ownerDirection;
     Vector candidateDirection;
     (void)VecNormalize3(&ownerVelocity, &ownerDirection);
     (void)VecNormalize3(&bestCandidateVelocity, &candidateDirection);
-    float const dot = ClampedDot3(ownerDirection, candidateDirection);
+    const float dot = ClampedDot3(ownerDirection, candidateDirection);
 
-    double const candidateSpeed = std::sqrt(
+    const double candidateSpeed = std::sqrt(
         ((double)bestCandidateVelocity.y * bestCandidateVelocity.y +
          (double)bestCandidateVelocity.z * bestCandidateVelocity.z) +
         (double)bestCandidateVelocity.x * bestCandidateVelocity.x);
-    double const ownerSpeed = std::sqrt(LengthSquaredZyx(ownerVelocity));
+    const double ownerSpeed = std::sqrt(LengthSquaredZyx(ownerVelocity));
 
-    double const closingRate = candidateSpeed - ownerSpeed * dot;
-    double const estimate = bestDistance / closingRate;
+    const double closingRate = candidateSpeed - ownerSpeed * dot;
+    const double estimate = bestDistance / closingRate;
 
     if (estimate < m_MinMissileImpactTime && estimate > 0.0)
         m_MinMissileImpactTime = (float)estimate;
@@ -770,11 +770,11 @@ IObjRW* AITargetList::GetIncomingMissile() const
 // Retail: 0x062e8870
 bool AITargetList::HasMissileReactionTarget() const
 {
-    float const best = m_MinMissileImpactTime;
+    const float best = m_MinMissileImpactTime;
     if (best <= 0.0f)
         return false;
 
-    pub::AI::Personality::MissileReactionStruct const& reaction = m_Owner->PersonalityData.MissileReaction;
+    const pub::AI::Personality::MissileReactionStruct& reaction = m_Owner->PersonalityData.MissileReaction;
     return best <= reaction.EvadeBreakMissileReactionTime || best <= reaction.EvadeSlideMissileReactionTime ||
            best <= reaction.EvadeAfterburnMissileReactionTime;
 }
@@ -782,7 +782,7 @@ bool AITargetList::HasMissileReactionTarget() const
 // Retail: 0x062e8910
 bool AITargetList::IsMissileWithinEvadeBreakTime() const
 {
-    float const best = m_MinMissileImpactTime;
+    const float best = m_MinMissileImpactTime;
     if (best <= 0.0f)
         return false;
     return best <= m_Owner->PersonalityData.MissileReaction.EvadeBreakMissileReactionTime;
@@ -791,7 +791,7 @@ bool AITargetList::IsMissileWithinEvadeBreakTime() const
 // Retail: 0x062e8940
 bool AITargetList::IsMissileWithinEvadeSlideTime() const
 {
-    float const best = m_MinMissileImpactTime;
+    const float best = m_MinMissileImpactTime;
     if (best <= 0.0f)
         return false;
     return best <= m_Owner->PersonalityData.MissileReaction.EvadeSlideMissileReactionTime;
@@ -800,7 +800,7 @@ bool AITargetList::IsMissileWithinEvadeSlideTime() const
 // Retail: 0x062e8970
 bool AITargetList::IsMissileWithinEvadeAfterburnTime() const
 {
-    float const best = m_MinMissileImpactTime;
+    const float best = m_MinMissileImpactTime;
     if (best <= 0.0f)
         return false;
     return best <= m_Owner->PersonalityData.MissileReaction.EvadeAfterburnMissileReactionTime;

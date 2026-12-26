@@ -16,23 +16,23 @@
 class CNNStaticControl : public CWinControl
 {
 public:
-    static constexpr char const* FACTORY_NAME = "StaticControl";
+    static constexpr const char* FACTORY_NAME = "StaticControl";
 
     CNNStaticControl();
     ~CNNStaticControl() override;
 
-    void SetPosition(Vector const* newPosition) override;
-    void SetOrientation(Matrix const* newOrientation) override;
+    void SetPosition(const Vector* newPosition) override;
+    void SetOrientation(const Matrix* newOrientation) override;
     // data is the INIReader at the section of the control, or null.
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
     void ShowToolTip() override;
     intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
-    void Init(StaticControlFlags flags, char const* newMeshPath, Vector const* newOffset,
-              char const* hardpoint, Vector const* newHalfExtents, Vector const* newStartYpr,
+    void Init(StaticControlFlags flags, const char* newMeshPath, const Vector* newOffset,
+              const char* hardpoint, const Vector* newHalfExtents, const Vector* newStartYpr,
               int newForceRadius, int newRotationSpeed);
 
     void SetUseColours(bool value) { m_UseColours = value; }
@@ -70,9 +70,9 @@ private:
     void UpdateRotation();
     // The pixel rectangle (left, top, right, bottom) of the box HalfExtents around centre. False
     // when a corner is outside the screen.
-    bool ProjectWindowRect(Vector const& centre, int (&outRect)[4]) const;
-    void DrawMesh(CSpaceCamera* viewCamera, ColorRGBA8 const& colour, float scale);
+    bool ProjectWindowRect(const Vector& centre, int (&outRect)[4]) const;
+    void DrawMesh(CSpaceCamera* viewCamera, const ColorRGBA8& colour, float scale);
 
-    CNNStaticControl(CNNStaticControl const&) = delete;
-    CNNStaticControl& operator=(CNNStaticControl const&) = delete;
+    CNNStaticControl(const CNNStaticControl&) = delete;
+    CNNStaticControl& operator=(const CNNStaticControl&) = delete;
 };

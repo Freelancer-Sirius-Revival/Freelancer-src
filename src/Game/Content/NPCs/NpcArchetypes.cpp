@@ -92,7 +92,7 @@ void __cdecl LoadNpcShipArchs(INIReader* reader, NpcShipArchMap* map)
             }
             else if (reader->IsValue("level"))
             {
-                char const* text = reader->GetValueString(0);
+                const char* text = reader->GetValueString(0);
                 while ((*text < '0' || *text > '9') && *text != '\0')
                     ++text;
                 arch.Level = MsvcrtAtoi(text);
@@ -150,9 +150,9 @@ void ClearSpecificNpcs()
     s_SpecificNpcs.clear();
 }
 
-NpcCharacterDesc const* FindSpecificNpc(char const* nickname)
+const NpcCharacterDesc* FindSpecificNpc(const char* nickname)
 {
-    std::map<unsigned int, NpcCharacterDesc>::const_iterator const found =
+    const std::map<unsigned int, NpcCharacterDesc>::const_iterator found =
         s_SpecificNpcs.find(CreateID(nickname));
     return found != s_SpecificNpcs.end() ? &found->second : nullptr;
 }

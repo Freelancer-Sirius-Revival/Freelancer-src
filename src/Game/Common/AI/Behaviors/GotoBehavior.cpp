@@ -86,7 +86,7 @@ CGotoBehavior::~CGotoBehavior()
 // Retail: 0x062fd890
 bool CGotoBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    bool const bound = BindContext(owner, manager, sys);
+    const bool bound = BindContext(owner, manager, sys);
     if (!bound)
         return bound;
 
@@ -100,7 +100,7 @@ bool CGotoBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 void CGotoBehavior::OnEngage()
 {
     CBehavior::OnEngage();
-    int const cruiseResult = m_OwnerContext->IsCruiseActive(m_Cruising);
+    const int cruiseResult = m_OwnerContext->IsCruiseActive(m_Cruising);
     m_Move.SetMode((m_Cruising && cruiseResult == 0) ? MOVE_MODE_CRUISE : MOVE_MODE_ENGINE);
     m_CruiseRangePending = true;
     m_WaitForFace = true;
@@ -109,7 +109,7 @@ void CGotoBehavior::OnEngage()
     m_SteerAxisSet = false;
     m_BrakeReverse = false;
     SetAvoidanceAllowed(true);
-    SystemManager const* const sys = m_SysMgr;
+    const SystemManager* const sys = m_SysMgr;
     if (sys->SelfTarget.Iface->IsPlayer())
         SetCruise(true);
 }
@@ -118,7 +118,7 @@ void CGotoBehavior::OnEngage()
 void CGotoBehavior::OnDisengage()
 {
     m_Face.Commit();
-    SystemManager const* const sys = m_SysMgr;
+    const SystemManager* const sys = m_SysMgr;
     if (sys->SelfTarget.Iface->IsPlayer() && m_GotoKind == GOTO_KIND_OBJECT)
         m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
     m_Move.Commit();
@@ -139,7 +139,7 @@ BehaviorReadiness CGotoBehavior::OnEvaluateReadiness()
 // Retail: 0x062fda60
 EvaluateResult CGotoBehavior::Evaluate()
 {
-    IObjInspect const* const owner = m_OwnerContext;
+    const IObjInspect* const owner = m_OwnerContext;
     IObjRW* target = nullptr;
     owner->GetTarget(target);
     if (target == nullptr)
@@ -154,18 +154,18 @@ EvaluateResult CGotoBehavior::Evaluate()
         return EVAL_UNAVAILABLE;
 
     unsigned int type = 0;
-    int const typeResult = target->GetType(type);
+    const int typeResult = target->GetType(type);
     if (typeResult == 0 && (type & OBJ_SHIP_MASK) != 0)
     {
-        int const behaviorID = target->GetBehaviorID();
+        const int behaviorID = target->GetBehaviorID();
         if (behaviorID == BEHAVIOR_GUIDE || behaviorID == BEHAVIOR_FOLLOW || behaviorID == BEHAVIOR_LAUNCH)
             return EVAL_UNAVAILABLE;
     }
     if ((type & OBJ_LOOT) != 0)
         return EVAL_AVAILABLE;
 
-    Vector const velocity = target->GetVelocity();
-    double const speedSq = LengthSquaredX87(velocity);
+    const Vector velocity = target->GetVelocity();
+    const double speedSq = LengthSquaredX87(velocity);
     return (speedSq > MOVING_DESTINATION_SPEED * MOVING_DESTINATION_SPEED) ? EVAL_UNAVAILABLE
                                                                             : EVAL_AVAILABLE;
 }
@@ -173,16 +173,16 @@ EvaluateResult CGotoBehavior::Evaluate()
 // Retail: 0x062c6d30
 void CGotoBehavior::OnObjectLeftSystem(WorldObjectID leftID)
 {
-    IObjRW const* const dest = WatchedObject(m_DestinationWatcher);
+    const IObjRW* const dest = WatchedObject(m_DestinationWatcher);
     if (dest != nullptr && dest->GetID() == leftID)
         m_DestinationWatcher.Set(nullptr);
-    IObjRW const* const prox = WatchedObject(m_ProxWatcher.TargetWatcher);
+    const IObjRW* const prox = WatchedObject(m_ProxWatcher.TargetWatcher);
     if (prox != nullptr && prox->GetID() == leftID)
         m_ProxWatcher.TargetWatcher.Set(nullptr);
 }
 
 // Retail: 0x062c6db0
-IObjRW const* CGotoBehavior::GetTarget() const
+const IObjRW* CGotoBehavior::GetTarget() const
 {
     return WatchedObject(m_DestinationWatcher);
 }
@@ -200,7 +200,7 @@ BehaviorUpdateResult CGotoBehavior::OnUpdate()
 
     m_ActiveTargetPos = self->Position();
 
-    float const throttle = ChooseThrottle(self);
+    const float throttle = ChooseThrottle(self);
     float clearance = 0.0f;
 
     if (m_GotoKind == GOTO_KIND_POINT)
@@ -243,7 +243,7 @@ BehaviorUpdateResult CGotoBehavior::OnUpdate()
     return EndGoto(result);
 }
 
-float CGotoBehavior::ChooseThrottle(AITarget const* self) const
+float CGotoBehavior::ChooseThrottle(const AITarget* self) const
 {
     float throttle = m_MaxThrottle;
     if (self->Iface->IsPlayer())
@@ -280,18 +280,18 @@ bool CGotoBehavior::SteerTowardPoint(AITarget* self, float clearance)
         return false;
     }
 
-    Vector const dir = ForwardDirection(self->Iface->GetTransform().rotation);
+    const Vector dir = ForwardDirection(self->Iface->GetTransform().rotation);
 
     // The rounding of x and y before the sum reaches the physics.
-    float const scaledX = dir.x * GOTO_LOOK_AHEAD_DISTANCE;
-    float const scaledY = dir.y * GOTO_LOOK_AHEAD_DISTANCE;
-    Vector const& ownPos = self->Position();
-    Vector const ahead{
+    const float scaledX = dir.x * GOTO_LOOK_AHEAD_DISTANCE;
+    const float scaledY = dir.y * GOTO_LOOK_AHEAD_DISTANCE;
+    const Vector& ownPos = self->Position();
+    const Vector ahead{
         scaledX + ownPos.x,
         scaledY + ownPos.y,
         (float)((double)dir.z * GOTO_LOOK_AHEAD_DISTANCE + ownPos.z) };
 
-    Vector const& steer = m_SteerAxis;
+    const Vector& steer = m_SteerAxis;
     if (LengthSquaredX87(steer) > 0.0)
         m_Face.SetAxis(steer);
     else
@@ -305,7 +305,7 @@ bool CGotoBehavior::SteerTowardPoint(AITarget* self, float clearance)
 }
 
 // Reports the end twice, and the first time leaves m_Cruising as it is.
-BehaviorUpdateResult CGotoBehavior::EndWithLostDestination(AITarget const* self)
+BehaviorUpdateResult CGotoBehavior::EndWithLostDestination(const AITarget* self)
 {
     m_DisengageRequested = true;
     OnDisengage();
@@ -320,12 +320,12 @@ BehaviorUpdateResult CGotoBehavior::EndWithLostDestination(AITarget const* self)
 
 bool CGotoBehavior::IsDestinationMoving() const
 {
-    Vector const velocity = WatchedObject(m_DestinationWatcher)->GetVelocity();
+    const Vector velocity = WatchedObject(m_DestinationWatcher)->GetVelocity();
     return LengthSquaredX87(velocity) > MOVING_DESTINATION_SPEED * MOVING_DESTINATION_SPEED;
 }
 
 // True when the ship has arrived. While the player steers, the ship flies straight ahead.
-bool CGotoBehavior::SteerTowardObject(AITarget const* self, float clearance)
+bool CGotoBehavior::SteerTowardObject(const AITarget* self, float clearance)
 {
     if (!m_SteerAxisSet)
     {
@@ -334,7 +334,7 @@ bool CGotoBehavior::SteerTowardObject(AITarget const* self, float clearance)
         return false;
     }
 
-    Vector const dir = ForwardDirection(self->Iface->GetTransform().rotation);
+    const Vector dir = ForwardDirection(self->Iface->GetTransform().rotation);
     m_Face.SetAxis(m_SteerAxis);
     m_Move.SetDirection(dir);
     return clearance < m_ArrivalRange;
@@ -347,14 +347,14 @@ BehaviorUpdateResult CGotoBehavior::FlySpline(float throttle)
 
     if (WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr)
     {
-        float const speedCap = (float)(
+        const float speedCap = (float)(
             m_ProxWatcher.ComputeSpeedCap(m_OwnerContext, m_SysMgr, THRUST_EQUIP_ENGINE, m_MaxThrottle));
-        IObjInspect const* const owner = m_OwnerContext;
+        const IObjInspect* const owner = m_OwnerContext;
         if (owner->GetSpeed(throttle, THRUST_EQUIP_ENGINE) > speedCap)
             m_SplineMove.SetMaxSpeed(speedCap);
     }
 
-    IdeaResult const splineResult = m_SplineMove.Update(m_DeltaTime);
+    const IdeaResult splineResult = m_SplineMove.Update(m_DeltaTime);
     if (splineResult == IDEA_RESULT_RUNNING)
         return BEHAVIOR_UPDATE_RUNNING;
     if (splineResult != IDEA_RESULT_DONE)
@@ -364,7 +364,7 @@ BehaviorUpdateResult CGotoBehavior::FlySpline(float throttle)
     return BEHAVIOR_UPDATE_FINISHED;
 }
 
-BehaviorUpdateResult CGotoBehavior::FlyWithIdeas(AITarget const* self, float throttle, float clearance)
+BehaviorUpdateResult CGotoBehavior::FlyWithIdeas(const AITarget* self, float throttle, float clearance)
 {
     m_Move.SetStopStyle(m_FlyThrough ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
 
@@ -373,7 +373,7 @@ BehaviorUpdateResult CGotoBehavior::FlyWithIdeas(AITarget const* self, float thr
 
     // The cruise engine stays off while the tether object flies without it, unless it is a follower
     // of this ship.
-    bool const tetherCruise = IsTetherCruising();
+    const bool tetherCruise = IsTetherCruising();
     if (!m_GotoCruise && WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr && !tetherCruise)
     {
         if (!m_SysMgr->FormationLeaders.IsIDAmongOwnerFormationFollowers(m_ProxWatcher.TargetWatcher.GetWatchedID()))
@@ -383,15 +383,15 @@ BehaviorUpdateResult CGotoBehavior::FlyWithIdeas(AITarget const* self, float thr
     SwitchCruiseMode(cruise);
     throttle = CapThrottleForTether(throttle, tetherCruise);
 
-    IdeaResult const faceResult = m_Face.Update(m_DeltaTime);
-    IdeaResult const moveResult = RunMoveIdea(self, throttle);
+    const IdeaResult faceResult = m_Face.Update(m_DeltaTime);
+    const IdeaResult moveResult = RunMoveIdea(self, throttle);
     if (moveResult == IDEA_RESULT_RUNNING)
         return BEHAVIOR_UPDATE_RUNNING;
     if (moveResult != IDEA_RESULT_DONE)
         return BEHAVIOR_UPDATE_ABORTED;
 
-    bool const faceDone = !m_WaitForFace || faceResult == IDEA_RESULT_DONE;
-    IObjInspect const* const owner = m_OwnerContext;
+    const bool faceDone = !m_WaitForFace || faceResult == IDEA_RESULT_DONE;
+    const IObjInspect* const owner = m_OwnerContext;
     if (owner->IsPlayer() && !cruise && !faceDone)
         return BEHAVIOR_UPDATE_RUNNING;
     if (WaitsForTether())
@@ -400,7 +400,7 @@ BehaviorUpdateResult CGotoBehavior::FlyWithIdeas(AITarget const* self, float thr
 }
 
 // The distance is tested once per goto.
-bool CGotoBehavior::ChooseCruise(AITarget const* self, float clearance)
+bool CGotoBehavior::ChooseCruise(const AITarget* self, float clearance)
 {
     if (m_CruiseRangePending)
     {
@@ -480,16 +480,16 @@ float CGotoBehavior::CapThrottleForTether(float throttle, bool tetherCruise)
     if (WatchedObject(m_ProxWatcher.TargetWatcher) == nullptr)
         return throttle;
 
-    float const speedCap = (float)m_ProxWatcher.ComputeSpeedCap(m_OwnerContext, m_SysMgr, m_Cruising ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE, m_MaxThrottle);
-    ThrustEquipType const queryType =
+    const float speedCap = (float)m_ProxWatcher.ComputeSpeedCap(m_OwnerContext, m_SysMgr, m_Cruising ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE, m_MaxThrottle);
+    const ThrustEquipType queryType =
         (m_Cruising && tetherCruise) ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE;
-    IObjInspect const* const owner = m_OwnerContext;
+    const IObjInspect* const owner = m_OwnerContext;
     if (owner->GetSpeed(throttle, queryType) > speedCap)
         return Behavior_GetProjectedThrottle(m_OwnerContext, speedCap, queryType);
     return throttle;
 }
 
-IdeaResult CGotoBehavior::RunMoveIdea(AITarget const* self, float throttle)
+IdeaResult CGotoBehavior::RunMoveIdea(const AITarget* self, float throttle)
 {
     if (self->Iface->IsPlayer())
     {
@@ -515,10 +515,10 @@ bool CGotoBehavior::WaitsForTether() const
 }
 
 // Retail: 0x062fe670
-bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
+bool CGotoBehavior::OnApplyDirective(const pub::AI::CBaseOp* directiveOp)
 {
     m_DisengageRequested = false;
-    pub::AI::CDirectiveGotoOp const& op = *static_cast<pub::AI::CDirectiveGotoOp const*>(directiveOp);
+    const pub::AI::CDirectiveGotoOp& op = *static_cast<const pub::AI::CDirectiveGotoOp*>(directiveOp);
     m_GotoOp = op;
     m_GotoKind = (GotoKind)op.GotoKind;
 
@@ -526,10 +526,10 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
     case GOTO_KIND_OBJECT:
     {
-        IObjRW const* const dest = m_SysMgr->TargetList.FindVerifiedObject(m_GotoOp.TargetID);
+        const IObjRW* const dest = m_SysMgr->TargetList.FindVerifiedObject(m_GotoOp.TargetID);
         m_DestinationWatcher.Set(dest);
         m_Move.SetArrivalRange(m_ArrivalRange);
-        IObjRW const* const watched = WatchedObject(m_DestinationWatcher);
+        const IObjRW* const watched = WatchedObject(m_DestinationWatcher);
         m_Move.SetWatchObject(watched);
         m_Face.SetWatchObject(watched);
         break;
@@ -567,7 +567,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_GotoCruise = op.GotoCruise;
     m_GotoNoCruise = op.GotoNoCruise;
 
-    IObjRW const* proxTarget = nullptr;
+    const IObjRW* proxTarget = nullptr;
     float proxNear = 0.0f;
     float proxFar = 0.0f;
     float proxRatio = 0.0f;
@@ -595,7 +595,7 @@ bool CGotoBehavior::CopyGotoOp(pub::AI::CDirectiveGotoOp* out) const
 
 // A zero direction ends the steering on the way to an object, but not to a point.
 // Retail: 0x062fe970
-void CGotoBehavior::SetDirection(Vector const& dir)
+void CGotoBehavior::SetDirection(const Vector& dir)
 {
     bool proceed = false;
     if (m_GotoKind == GOTO_KIND_POINT)
@@ -604,7 +604,7 @@ void CGotoBehavior::SetDirection(Vector const& dir)
     }
     else if (m_GotoKind == GOTO_KIND_OBJECT)
     {
-        double const lengthSq = LengthSquaredX87(dir);
+        const double lengthSq = LengthSquaredX87(dir);
         proceed = lengthSq > 0.0;
     }
     if (!proceed)

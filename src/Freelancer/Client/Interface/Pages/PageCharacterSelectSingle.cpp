@@ -45,7 +45,7 @@ namespace
 
     constexpr int VISIBLE_SAVE_ROWS = 20;
 
-    wchar_t const DASH_TEXT[] = L"-";
+    const wchar_t DASH_TEXT[] = L"-";
 
     // m_SlideT goes from SLIDE_IN_START past 0 while the page moves in, stays at SLIDE_SETTLED, and
     // goes from 0 to SLIDE_OUT_HIDDEN while it moves out.
@@ -63,18 +63,18 @@ namespace
     // The big box moves further than the buttons and from the other side.
     constexpr double BIG_BOX_SLIDE_FACTOR = -1.5;
 
-    char const FRONT_BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
-    char const SHORT_OPTIONS_BOX[] = "Interface\\NeuroNet\\Inventory\\FRONT_shortoptions_box.cmp";
-    char const INFO_WINDOW_MESH[] = "Interface\\LoadSave\\FRONT_infowindow.cmp";
+    const char FRONT_BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
+    const char SHORT_OPTIONS_BOX[] = "Interface\\NeuroNet\\Inventory\\FRONT_shortoptions_box.cmp";
+    const char INFO_WINDOW_MESH[] = "Interface\\LoadSave\\FRONT_infowindow.cmp";
 
     struct SingleSelectStatic
     {
-        char const* Nickname;
-        char const* Mesh;
+        const char* Nickname;
+        const char* Mesh;
         Vector Offset;
     };
 
-    SingleSelectStatic const SINGLE_SELECT_STATICS[CPageCharacterSelectSingle::STATIC_COUNT] = {
+    const SingleSelectStatic SINGLE_SELECT_STATICS[CPageCharacterSelectSingle::STATIC_COUNT] = {
         {"bImg", FRONT_BUTTON_MESH, {-0.348f, 0.195f, -1.0f}},
         {"bImg", FRONT_BUTTON_MESH, {-0.349f, 0.1105f, -1.0f}},
         {"bImg", FRONT_BUTTON_MESH, {-0.349f, 0.03f, -1.0f}},
@@ -82,7 +82,7 @@ namespace
         {"smallBox", INFO_WINDOW_MESH, {-0.35f, -0.197f, -1.0f}},
     };
     // The data of a list item is its CharacterInfo*.
-    int InfoToItemData(CharacterSet::CharacterInfo const* info)
+    int InfoToItemData(const CharacterSet::CharacterInfo* info)
     {
         return (int)reinterpret_cast<intptr_t>(info);
     }
@@ -105,8 +105,8 @@ namespace
             if (Text != nullptr)
                 free(Text);
         }
-        ScopedWideText(ScopedWideText const&) = delete;
-        ScopedWideText& operator=(ScopedWideText const&) = delete;
+        ScopedWideText(const ScopedWideText&) = delete;
+        ScopedWideText& operator=(const ScopedWideText&) = delete;
     };
 
     void PlaceButtonImages(CWin3D* const* images, double slideT)
@@ -114,8 +114,8 @@ namespace
         int row = CPageCharacterSelectSingle::BUTTON_IMAGE_COUNT - 1;
         for (int index = 0; index < CPageCharacterSelectSingle::BUTTON_IMAGE_COUNT; ++index, --row)
         {
-            float const x = std::min<float>((float)(row * BUTTON_IMAGE_STAGGER + slideT), 0.0f);
-            Vector const position = {x, 0.0f, 0.0f};
+            const float x = std::min<float>((float)(row * BUTTON_IMAGE_STAGGER + slideT), 0.0f);
+            const Vector position = {x, 0.0f, 0.0f};
             images[index]->SetPosition(&position);
         }
     }
@@ -209,10 +209,10 @@ CWin3D*& CPageCharacterSelectSingle::StaticSlot(int index)
 // Call it before the page is created. The page owns the images.
 void CPageCharacterSelectSingle::BuildStatics()
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
     for (int index = 0; index < STATIC_COUNT; ++index)
     {
-        SingleSelectStatic const& slot = SINGLE_SELECT_STATICS[index];
+        const SingleSelectStatic& slot = SINGLE_SELECT_STATICS[index];
         CNNStaticControl* const picture = WinCreate<CNNStaticControl>(slot.Nickname, this);
         StaticSlot(index) = picture;
         if (picture == nullptr)
@@ -310,7 +310,7 @@ void CPageCharacterSelectSingle::UpdateScrollVisibility()
 }
 
 // Retail: 0x0056bd40
-void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* info)
+void CPageCharacterSelectSingle::ShowDetails(const CharacterSet::CharacterInfo* info)
 {
     if (info == nullptr)
     {
@@ -351,7 +351,7 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
     m_CharacterShip->ClearContent();
     if (info->ShipArchetype != NO_ARCHETYPE_ID)
     {
-        Archetype::CShipArchetype const* const ship = Archetype::GetShip(info->ShipArchetype);
+        const Archetype::CShipArchetype* const ship = Archetype::GetShip(info->ShipArchetype);
         if (ship != nullptr)
         {
             wchar_t shipName[0x80];
@@ -365,13 +365,13 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
         }
     }
 
-    Universe::ISystem const* const system = Universe::GetSystem(info->SystemID);
+    const Universe::ISystem* const system = Universe::GetSystem(info->SystemID);
     m_CharacterLocation->ClearContent();
     if (system != nullptr)
     {
         ScopedWideText systemName;
         wchar_t buffer[0x1000];
-        unsigned const length = GetIDsStringWWithRawFallback(
+        const unsigned length = GetIDsStringWWithRawFallback(
             (unsigned)system->GetStridName(), buffer, _countof(buffer));
         if (length == 0)
             systemName.Assign(L"IDS?", 0xffffffff);
@@ -473,7 +473,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned value, un
             SetControlsActive(false);
             if (m_CharSelDesc->SelectedIndex == -1)
                 return true;
-            CharacterSet::CharacterInfo const* const selected =
+            const CharacterSet::CharacterInfo* const selected =
                 ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->SelectedIndex));
             NNConfirmOpenFormatted(this, NNLoadSaveEntryText(selected).c_str(), nullptr);
             return true;
@@ -492,7 +492,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned value, un
     if (msg == WIN_MSG_PRESS)
     {
         // extra is the row. A click on one list selects the row in both.
-        int const row = (int)extra;
+        const int row = (int)extra;
         if (row >= -1 && row < m_CharSelDesc->ItemCount)
             m_CharSelDesc->SelectedIndex = row;
         if (row >= -1 && row < m_CharSelTime->ItemCount)
@@ -539,15 +539,15 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned value, un
 void CPageCharacterSelectSingle::DeleteSelectedCharacter()
 {
     // DestroyCharacter frees the characters that the items point to.
-    CharacterSet::CharacterInfo const* const victim =
+    const CharacterSet::CharacterInfo* const victim =
         ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->SelectedIndex));
-    CharacterID const victimID = victim->ID;
+    const CharacterID victimID = victim->ID;
     m_Entries.clear();
     m_CharSelDesc->ItemCount = 0;
     m_CharSelTime->ItemCount = 0;
     m_CharScroll->SetRange(0.0f, 0.0f);
 
-    ServerWaitResult const destroyed = g_LoginMgr.DestroyCharacter(victimID);
+    const ServerWaitResult destroyed = g_LoginMgr.DestroyCharacter(victimID);
     if (destroyed == SERVER_WAIT_ANSWERED)
     {
         if (m_CharSelDesc->ItemCount > -1)
@@ -567,7 +567,7 @@ void CPageCharacterSelectSingle::DeleteSelectedCharacter()
         CNNError::RunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
         m_SlideT = SLIDE_IN_START;
         g_LoginMgr.ReloadFactions();
-        ServerWaitResult const relisted = g_LoginMgr.RequestCharacterInfo();
+        const ServerWaitResult relisted = g_LoginMgr.RequestCharacterInfo();
         if (relisted == SERVER_WAIT_ANSWERED)
         {
             RefillLists();
@@ -590,7 +590,7 @@ void CPageCharacterSelectSingle::RefillLists()
     m_CharScroll->ShowAndActivate();
 
     int added = 0;
-    unsigned const count = g_LoginMgr.Characters.Count();
+    const unsigned count = g_LoginMgr.Characters.Count();
     m_Entries.clear();
     if (m_Entries.capacity() < count)
         m_Entries.reserve(count);
@@ -603,11 +603,11 @@ void CPageCharacterSelectSingle::RefillLists()
         CharSelectSingleEntry entry;
         entry.Info = info;
         entry.Name = NNLoadSaveEntryText(info);
-        _FILETIME const stamp = {info->TimestampLow, info->TimestampHigh};
-        wchar_t const* const timeText = FiletimeToWstring(stamp);
+        const _FILETIME stamp = {info->TimestampLow, info->TimestampHigh};
+        const wchar_t* const timeText = FiletimeToWstring(stamp);
         entry.Time.assign(timeText, wcslen(timeText));
         m_Entries.push_back(entry);
-        CharSelectSingleEntry const& last = m_Entries.back();
+        const CharSelectSingleEntry& last = m_Entries.back();
         m_CharSelDesc->AddItem(last.Name.c_str(), InfoToItemData(last.Info));
         m_CharSelTime->AddItem(last.Time.c_str(), InfoToItemData(last.Info));
         ++added;
@@ -639,7 +639,7 @@ void CPageCharacterSelectSingle::Update()
     if (hover >= -1 && hover < m_CharSelTime->ItemCount)
         m_CharSelTime->HighlightIndex = hover;
 
-    bool const belowOne = m_SlideT < SLIDE_IN_END;
+    const bool belowOne = m_SlideT < SLIDE_IN_END;
     if (!m_Leaving && belowOne)
     {
         double dt = GetClientFrameTimeCapped();
@@ -651,7 +651,7 @@ void CPageCharacterSelectSingle::Update()
 
         if (m_SlideT > 0.0)
         {
-            Vector const home = {0.0f, 0.0f, 0.0f};
+            const Vector home = {0.0f, 0.0f, 0.0f};
             m_BigBox->SetPosition(&home);
             m_SmallBox->SetPosition(&home);
             SetMoving(false);
@@ -696,7 +696,7 @@ void CPageCharacterSelectSingle::Update()
         return;
     CLoadingScreen::SetClear(true);
     LoadingScreenStart();
-    CharacterSet::CharacterInfo const* const chosen =
+    const CharacterSet::CharacterInfo* const chosen =
         ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->SelectedIndex));
     if (chosen == nullptr)
         return;
@@ -707,9 +707,9 @@ void CPageCharacterSelectSingle::Update()
 
 void CPageCharacterSelectSingle::PlaceBoxes()
 {
-    Vector const bigPosition = {(float)(m_SlideT * BIG_BOX_SLIDE_FACTOR), 0.0f, 0.0f};
+    const Vector bigPosition = {(float)(m_SlideT * BIG_BOX_SLIDE_FACTOR), 0.0f, 0.0f};
     m_BigBox->SetPosition(&bigPosition);
-    Vector const smallPosition = {0.0f, (float)m_SlideT, 0.0f};
+    const Vector smallPosition = {0.0f, (float)m_SlideT, 0.0f};
     m_SmallBox->SetPosition(&smallPosition);
 }
 

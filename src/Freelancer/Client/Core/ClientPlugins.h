@@ -23,7 +23,7 @@ void ClientPluginsFrame(float deltaSeconds);
 
 // ShipAnimation of the plugin interface; a null script stands for the bay. The update ends the runs
 // that are over and frees the playbacks of a ship that is gone.
-int ClientShipAnimation(char const* script, DecompAnimationDirection direction);
+int ClientShipAnimation(const char* script, DecompAnimationDirection direction);
 void ClientShipAnimationsUpdate(float deltaSeconds);
 void ClientShipAnimationsRelease();
 

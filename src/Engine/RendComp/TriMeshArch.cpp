@@ -255,7 +255,7 @@ int DACOM_API CTriMeshArch::CRenderableFacet::CopyIndices(unsigned short** dest,
 {
     if (m_Owner->m_Groups.empty())
         return -1;
-    TriMeshGroup const* first = m_Owner->m_Groups.front().get();
+    const TriMeshGroup* first = m_Owner->m_Groups.front().get();
     if ((unsigned long)count != first->IndexCount)
         return -1;
     std::memcpy(*dest, first->Indices.get(), (unsigned long)count * sizeof(unsigned short));
@@ -362,7 +362,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupMaterial(IMaterial** out)
 {
     if (CursorAtEnd())
         return -1;
-    TriMeshGroup const* group = m_Groups[m_Cursor].get();
+    const TriMeshGroup* group = m_Groups[m_Cursor].get();
     if (group->MaterialCRC == 0)
     {
         *out = nullptr;
@@ -595,7 +595,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupIndices(MeshChannel channel, MeshIndexVi
 {
     if (CursorAtEnd())
         return -1;
-    TriMeshGroup const* group = m_Groups[m_Cursor].get();
+    const TriMeshGroup* group = m_Groups[m_Cursor].get();
     const unsigned long bits = (unsigned long)channel;
     if (bits == MESH_CHANNEL_EDGE_INDICES)
     {
@@ -621,7 +621,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupIndices(MeshChannel channel, const unsig
     const unsigned long bits = (unsigned long)channel;
     if ((m_LockedMask & bits) == 0)
         return -1;
-    TriMeshGroup const* group = m_Groups[m_Cursor].get();
+    const TriMeshGroup* group = m_Groups[m_Cursor].get();
     if ((unsigned long)count != group->IndexCount)
         return -1;
     if (bits == MESH_CHANNEL_EDGE_INDICES || bits == MESH_CHANNEL_EDGE_ANGLES)
@@ -638,7 +638,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupIndexCount(MeshIndexSelector selector, u
 {
     if (CursorAtEnd())
         return -1;
-    TriMeshGroup const* group = m_Groups[m_Cursor].get();
+    const TriMeshGroup* group = m_Groups[m_Cursor].get();
     if (selector == MESH_INDICES_FACE)
     {
         *out = group->IndexCount;
@@ -969,7 +969,7 @@ int CTriMeshArch::LockChannel(unsigned long channel)
 int CTriMeshArch::UnlockChannel(unsigned long channel)
 {
     TriMeshGroup* group = m_Groups[m_Cursor].get();
-    RpVertexStream const* stream = group->ChannelStream(channel);
+    const RpVertexStream* stream = group->ChannelStream(channel);
     if (stream == nullptr)
         return -1;
     std::unique_ptr<unsigned short[]>& slot = m_Locked[TriMeshLockedSlot(channel)];
@@ -988,7 +988,7 @@ int CTriMeshArch::UnlockChannel(unsigned long channel)
 // Retail: 0x06c261b0
 int CTriMeshArch::LockEdgeAngles()
 {
-    TriMeshGroup const* group = m_Groups[m_Cursor].get();
+    const TriMeshGroup* group = m_Groups[m_Cursor].get();
     if (group->EdgeAngles == nullptr)
         return -1;
     const int count = (int)(group->EdgeCount >> 1);

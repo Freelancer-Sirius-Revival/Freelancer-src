@@ -18,7 +18,7 @@ struct RoomWideView
 };
 
 // Null for a view that needs no change. setScript is the path of the set script.
-RoomWideView const* FindRoomWideView(std::string const& setScript, std::string const& camera);
+const RoomWideView* FindRoomWideView(const std::string& setScript, const std::string& camera);
 
 // The largest scale for the view on a surface whose own scale is surfaceScale.
 double LimitRoomWideScale(double surfaceScale, float widestScale);

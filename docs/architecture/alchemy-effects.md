@@ -71,7 +71,7 @@ flowchart TD
 When the effect starts, [[CParticleEffect::CreateAlchemyNodes]] passes `effect_crc` to the effect library, which finds the effect by this hash.
 
 :::excerpt CParticleEffect::CreateAlchemyNodes
-from: unsigned long const key
+from: const unsigned long key
 to: &m_FXEffect\);
 caption: CreateAlchemyNodes looks up the effect by the 32-bit CRC of its name.
 :::

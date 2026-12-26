@@ -162,7 +162,7 @@ void CFLListBox::DrawItem(LPDRAWITEMSTRUCT drawInfo)
 
     CString hexText;
     GetText(drawInfo->itemID, hexText);
-    std::wstring const text = TextFromHex(hexText);
+    const std::wstring text = TextFromHex(hexText);
 
     const DWORD_PTR data = drawInfo->itemData;
     const bool bold = IsItemBold(data);

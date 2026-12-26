@@ -34,8 +34,8 @@ namespace
     // Time between two steps of a held button or back plate.
     constexpr double SCROLL_REPEAT_SECONDS = 0.3;
 
-    void LoadPartMesh(CScrollControl* control, CClientMeshHolder* holder, char const* path,
-                      Transform const* xform)
+    void LoadPartMesh(CScrollControl* control, CClientMeshHolder* holder, const char* path,
+                      const Transform* xform)
     {
         holder->ReleaseWithAnim();
         if (path[0] != '\0')
@@ -44,7 +44,7 @@ namespace
         control->RefreshAttachment();
     }
 
-    void AskHardpoint(CWin3D* parent, char const* name, Transform* xform)
+    void AskHardpoint(CWin3D* parent, const char* name, Transform* xform)
     {
         CWinControl* const owner = parent->AsWinControl();
         if (owner == nullptr)
@@ -57,14 +57,14 @@ namespace
         return reader->GetValueFloat(0) != 0.0f;
     }
 
-    void PlaceAtHardpoint(Transform& xform, Transform const& hardpoint, Vector const& offset)
+    void PlaceAtHardpoint(Transform& xform, const Transform& hardpoint, const Vector& offset)
     {
         xform = hardpoint;
         xform.translation += offset;
     }
 
     // The pixel of a transform's position, with z = 0. False when it is behind the camera.
-    bool ProjectPosition(Transform const& xform, Vector* pixel)
+    bool ProjectPosition(const Transform& xform, Vector* pixel)
     {
         float depth = 0.0f;
         if (!AsCamera(Win3DGetCamera())->Project(&pixel->x, &pixel->y, &depth, &xform.translation))
@@ -75,26 +75,26 @@ namespace
 
     // How far along the line between two positions a pixel lies: 0 at from, 1 at to, below 0 or
     // above 1 beyond them. False when a position is behind the camera or both have one pixel.
-    bool ShareOfTrack(Transform const& from, Transform const& to, Vector const& pixel, float* share)
+    bool ShareOfTrack(const Transform& from, const Transform& to, const Vector& pixel, float* share)
     {
         Vector start;
         Vector end;
         if (!ProjectPosition(from, &start) || !ProjectPosition(to, &end))
             return false;
-        Vector const track = end - start;
-        float const lengthSquared = Dot(track, track);
+        const Vector track = end - start;
+        const float lengthSquared = Dot(track, track);
         if (lengthSquared == 0.0f)
             return false;
         *share = Dot(pixel - start, track) / lengthSquared;
         return true;
     }
 
-    bool RayHits(Vector const& halfExtents, Transform const& xform, Vector const* ray)
+    bool RayHits(const Vector& halfExtents, const Transform& xform, const Vector* ray)
     {
         return Win3DRayHitsAABBHalfExtents(&halfExtents, &xform, ray);
     }
 
-    void DrawPartMesh(CClientMeshHolder* holder, ColorRGBA8 const& colour)
+    void DrawPartMesh(CClientMeshHolder* holder, const ColorRGBA8& colour)
     {
         holder->SetColor(colour);
         holder->SubmitWin3DEngineInstance(Win3DGetCamera(), false, 1.0f, 0);
@@ -171,15 +171,15 @@ CScrollControl::~CScrollControl()
 // Retail: 0x00580290
 void CScrollControl::UpdateThumb()
 {
-    int const minimum = MinRange;
-    int const maximum = MaxRange;
+    const int minimum = MinRange;
+    const int maximum = MaxRange;
     if (minimum >= maximum || minimum > m_Value || maximum < m_Value)
     {
         m_ThumbValid = false;
         return;
     }
 
-    float const t = (m_Value - minimum) / (float)(maximum - minimum);
+    const float t = (m_Value - minimum) / (float)(maximum - minimum);
     m_ThumbValid = true;
     m_ThumbXform = m_ThumbStart;
     m_ThumbXform.translation += (m_ThumbEnd.translation - m_ThumbStart.translation) * t;
@@ -192,8 +192,8 @@ void CScrollControl::UpdateLayout()
 {
     if (m_Parent != nullptr && m_Parent->AsWinControl() != nullptr)
     {
-        Vector const position = {CWin3D::Placement.translation.x, CWin3D::Placement.translation.y, CWin3D::Placement.translation.z};
-        Vector const controlOffset = {Offset.x, Offset.y, Offset.z};
+        const Vector position = {CWin3D::Placement.translation.x, CWin3D::Placement.translation.y, CWin3D::Placement.translation.z};
+        const Vector controlOffset = {Offset.x, Offset.y, Offset.z};
 
         PlaceAtHardpoint(m_Back.Xform, m_Back.HP, m_Back.Offset + position + controlOffset);
         PlaceAtHardpoint(m_Next.Xform, m_Next.HP, m_Next.Offset + position + controlOffset);
@@ -213,8 +213,8 @@ void CScrollControl::UpdateLayout()
 // Retail: 0x00580750
 void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
 {
-    Vector const mouse = {(float)screenX, (float)screenY, 0.0f};
-    bool const nearMax = abs(MaxRange - m_Value) < abs(MinRange - m_Value);
+    const Vector mouse = {(float)screenX, (float)screenY, 0.0f};
+    const bool nearMax = abs(MaxRange - m_Value) < abs(MinRange - m_Value);
     float share = 0.0f;
     if (!ShareOfTrack(nearMax ? m_ThumbStart : m_ThumbEnd, m_ThumbXform, mouse, &share))
         m_PageTowardMin = true;
@@ -225,7 +225,7 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
 // Retail: 0x00580d00
 void CScrollControl::PageStep()
 {
-    Vector const mouse = {(float)CursorPixelX(), (float)CursorPixelY(), 0.0f};
+    const Vector mouse = {(float)CursorPixelX(), (float)CursorPixelY(), 0.0f};
     float share = 0.0f;
     if (!ShareOfTrack(m_PageTowardMin ? m_ThumbStart : m_ThumbEnd, m_ThumbXform, mouse, &share) ||
         share >= 1.0f)
@@ -243,7 +243,7 @@ void CScrollControl::PageStep()
 // Retail: 0x005811b0
 void CScrollControl::DragThumb(unsigned screenX, unsigned screenY)
 {
-    Vector const mouse = {(float)screenX, (float)screenY, 0.0f};
+    const Vector mouse = {(float)screenX, (float)screenY, 0.0f};
     float share = 0.0f;
     if (!ShareOfTrack(m_ThumbStart, m_ThumbEnd, mouse, &share))
         return;
@@ -386,16 +386,16 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
     return true;
 }
 
-void CScrollControl::FindHardpoint(char const* name, Transform& hardpoint)
+void CScrollControl::FindHardpoint(const char* name, Transform& hardpoint)
 {
     TransformSetIdentity(hardpoint);
     if (m_Parent != nullptr)
         AskHardpoint(m_Parent, name, &hardpoint);
 }
 
-bool CScrollControl::ReadPartKey(INIReader* reader, char const* partName, ScrollControlPart& part)
+bool CScrollControl::ReadPartKey(INIReader* reader, const char* partName, ScrollControlPart& part)
 {
-    auto const isKey = [reader, partName](char const* key)
+    const auto isKey = [reader, partName](const char* key)
     {
         return reader->IsValue((std::string(partName) + key).c_str());
     };
@@ -428,7 +428,7 @@ bool CScrollControl::ReadPartKey(INIReader* reader, char const* partName, Scroll
     return true;
 }
 
-void CScrollControl::LoadPart(ScrollControlPart& part, ScrollControlPartDesc const& desc)
+void CScrollControl::LoadPart(ScrollControlPart& part, const ScrollControlPartDesc& desc)
 {
     if (desc.Mesh != nullptr)
         LoadPartMesh(this, &part.Holder, desc.Mesh, &part.Xform);
@@ -441,7 +441,7 @@ void CScrollControl::LoadPart(ScrollControlPart& part, ScrollControlPartDesc con
 }
 
 // Retail: 0x00582120
-void CScrollControl::Init(ScrollControlDesc const& desc)
+void CScrollControl::Init(const ScrollControlDesc& desc)
 {
     LoadPart(m_Back, desc.Back);
     LoadPart(m_Next, desc.Next);
@@ -467,7 +467,7 @@ void CScrollControl::Init(ScrollControlDesc const& desc)
 }
 
 // Retail: 0x00583130
-bool CScrollControl::HitTest(Vector const* ray)
+bool CScrollControl::HitTest(const Vector* ray)
 {
     if (RayHits(m_Back.MouseSize, m_Back.Xform, ray))
         return true;
@@ -481,14 +481,14 @@ bool CScrollControl::HitTest(Vector const* ray)
 }
 
 // Retail: 0x00582aa0
-void CScrollControl::SetPosition(Vector const* newPosition)
+void CScrollControl::SetPosition(const Vector* newPosition)
 {
     CWinControl::SetPosition(newPosition);
     UpdateLayout();
 }
 
 // Retail: 0x00582ac0
-void CScrollControl::SetOrientation(Matrix const* newOrientation)
+void CScrollControl::SetOrientation(const Matrix* newOrientation)
 {
     // Does not turn the children, unlike CWinControl.
     Placement.rotation = *newOrientation;
@@ -538,8 +538,8 @@ void CScrollControl::Draw()
     if (!m_ThumbValid)
         return;
 
-    ColorRGBA8 const idle = g_NNPaletteCyan;
-    ColorRGBA8 const hot = {0xf5, 0xea, 0x52, 0xff};
+    const ColorRGBA8 idle = g_NNPaletteCyan;
+    const ColorRGBA8 hot = {0xf5, 0xea, 0x52, 0xff};
     CSpaceCamera* const camera = Win3DGetCamera();
 
     if (m_Back.Holder.HasInstance())
@@ -553,7 +553,7 @@ void CScrollControl::Draw()
 
     if (m_Next.Holder.HasInstance())
     {
-        ColorRGBA8 const& color = (m_Held == HELD_NEXT || m_NextHover) ? hot : idle;
+        const ColorRGBA8& color = (m_Held == HELD_NEXT || m_NextHover) ? hot : idle;
         if (!m_Next.NoMeshRender)
             DrawPartMesh(&m_Next.Holder, color);
         Win3DDisable(WIN3D_DEPTH_TEST);
@@ -561,7 +561,7 @@ void CScrollControl::Draw()
 
     if (m_Prev.Holder.HasInstance())
     {
-        ColorRGBA8 const& color = (m_Held == HELD_PREV || m_PrevHover) ? hot : idle;
+        const ColorRGBA8& color = (m_Held == HELD_PREV || m_PrevHover) ? hot : idle;
         if (!m_Prev.NoMeshRender)
             DrawPartMesh(&m_Prev.Holder, color);
         Win3DDisable(WIN3D_DEPTH_TEST);
@@ -571,20 +571,20 @@ void CScrollControl::Draw()
         return;
     if (!m_ThumbNoMeshRender)
         DrawPartMesh(&m_ThumbHolder, idle);
-    ColorRGBA8 const& tint = (m_Held == HELD_THUMB || m_ThumbHover) ? hot : idle;
+    const ColorRGBA8& tint = (m_Held == HELD_THUMB || m_ThumbHover) ? hot : idle;
     SubmitWin3DTintedEngineInstanceWrapped(camera, m_ThumbHolder.EngineInstance, true, tint, true,
                                            1.0f, 0);
     Win3DDisable(WIN3D_DEPTH_TEST);
 }
 
 // Retail: 0x00583120
-void CScrollControl::MouseOver(Vector const* ray)
+void CScrollControl::MouseOver(const Vector* ray)
 {
     MouseEnter(ray);
 }
 
 // Retail: 0x005830a0
-void CScrollControl::MouseEnter(Vector const* ray)
+void CScrollControl::MouseEnter(const Vector* ray)
 {
     // The thumb lies over the buttons.
     m_NextHover = RayHits(m_Next.MouseSize, m_Next.Xform, ray);
@@ -601,13 +601,13 @@ void CScrollControl::MouseEnter(Vector const* ray)
 }
 
 // Retail: 0x00583120
-void CScrollControl::MouseLeave(Vector const* ray)
+void CScrollControl::MouseLeave(const Vector* ray)
 {
     MouseEnter(ray);
 }
 
 // Retail: 0x00582c50
-bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
+bool CScrollControl::MouseEvent(const Win3DMouseEvent* event)
 {
     if (!m_ThumbValid)
         return false;
@@ -685,14 +685,14 @@ intptr_t CScrollControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
     {
     case WIN_PROP_OFFSET:
     {
-        Offset = *reinterpret_cast<Vector const*>(value);
+        Offset = *reinterpret_cast<const Vector*>(value);
         UpdateLayout();
         return 0;
     }
     case SCROLL_PROP_SET_RANGE:
     {
-        int const first = (int)value;
-        int const second = (int)extra;
+        const int first = (int)value;
+        const int second = (int)extra;
         MinRange = first;
         MaxRange = second;
         if (first > second)
@@ -737,7 +737,7 @@ intptr_t CScrollControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 }
 
 // Retail: 0x00583390
-void CScrollControl::AddAttachOffset(Vector const* delta)
+void CScrollControl::AddAttachOffset(const Vector* delta)
 {
     // Takes effect with the next UpdateLayout.
     m_Back.HP.translation += *delta;
@@ -748,7 +748,7 @@ void CScrollControl::AddAttachOffset(Vector const* delta)
 }
 
 // Retail: 0x005a0ef0
-CScrollControl* CWinControl::CreateScrollControl(char const* name, ScrollControlDesc const& desc)
+CScrollControl* CWinControl::CreateScrollControl(const char* name, const ScrollControlDesc& desc)
 {
     CScrollControl* const bar = WinCreate<CScrollControl>(name, this);
     if (bar != nullptr)

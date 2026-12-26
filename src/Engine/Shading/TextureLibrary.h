@@ -84,7 +84,7 @@ public:
     Genresult DACOM_API SetFrameRect(void* record, int index, float u0, float v0, float u1,
                                      float v1) override;
     Genresult DACOM_API GetTextureFrame(void* tex, int frame, TextureFrame* out) override;
-    Genresult DACOM_API GetTexturePixelFormat(void const* record, int* outFormat) override;
+    Genresult DACOM_API GetTexturePixelFormat(const void* record, int* outFormat) override;
     Genresult DACOM_API SetFrameRate(void* record, float value) override;
     Genresult DACOM_API GetFrameRate(void* record, float* out) override;
     Genresult DACOM_API GetFrameCount(void* record, int* out) override;
@@ -104,7 +104,7 @@ public:
     Genresult DACOM_API GetGroupSize(int id, int* out) override;
     Genresult DACOM_API GetGroupTexture(int id, int index, void** outRecord) override;
     Genresult DACOM_API AddToGroup(int groupID, void* record) override;
-    Genresult DACOM_API RemoveFromGroup(int groupID, void const* record) override;
+    Genresult DACOM_API RemoveFromGroup(int groupID, const void* record) override;
     Genresult DACOM_API PickGPUFormat(const unsigned long* src, unsigned long* outID) override;
     Genresult DACOM_API CreateGroup(int* outID) override;
     Genresult DACOM_API AddRefTextureRecord(void* record) override;

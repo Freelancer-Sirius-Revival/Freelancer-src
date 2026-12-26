@@ -39,7 +39,7 @@ namespace
     struct CClientSoundArch : Archetype::ISound
     {
         int GetSmArchID() override;
-        char const* GetFileName() const override;
+        const char* GetFileName() const override;
         SoundSourceType GetSourceType() const override;
         bool Acquire() override;
         int Release() override;
@@ -57,18 +57,18 @@ namespace
         unsigned GetID() override { return m_NicknameID; }
 
         void ResolveLOD(int lod);
-        void Redefine(CClientSoundArch const& src, bool force);
+        void Redefine(const CClientSoundArch& src, bool force);
         bool ParseValue(INIReader& reader);
         // Limit the values that were read, with a warning for a wrong one.
         void CheckValues();
-        static void Register(CClientSoundArch const& arch, bool force);
+        static void Register(const CClientSoundArch& arch, bool force);
 
         void ResetRange()
         {
             m_RangeMax = SOUND_NO_RANGE;
             m_RangeMin = SOUND_NO_RANGE;
         }
-        void SetNickname(char const* nick) { m_NicknameID = CreateNicknameID(nick); }
+        void SetNickname(const char* nick) { m_NicknameID = CreateNicknameID(nick); }
         // category holds SOUND_PERSIST_ bits.
         bool IsPersistent(unsigned category) const { return (m_Persist & category) != 0; }
 
@@ -76,7 +76,7 @@ namespace
         // The archetype for this level of detail; null for silence.
         CClientSoundArch* FindLODTarget(int lod);
         // False when value is unknown.
-        bool ParseType(char const* value);
+        bool ParseType(const char* value);
 
         // The comments give the INI keys.
         unsigned m_NicknameID = 0;               // "nickname"
@@ -104,7 +104,7 @@ namespace
     // The sound_level_of_detail option; 0 uses every archetype itself.
     int s_SoundLOD = 0;
     // `lod1` or `lod2` with this name means silence.
-    unsigned const SOUND_NONE_ID = CreateID("NONE");
+    const unsigned SOUND_NONE_ID = CreateID("NONE");
 
     // Retail: 0x0042bee0
     int CClientSoundArch::GetSmArchID()
@@ -118,7 +118,7 @@ namespace
 
     // Null without a file.
     // Retail: 0x0042adc0
-    char const* CClientSoundArch::GetFileName() const
+    const char* CClientSoundArch::GetFileName() const
     {
         return m_File.empty() ? nullptr : m_File.c_str();
     }
@@ -230,7 +230,7 @@ namespace
             return;
 
         // Move the uses from the old link to the new one.
-        int const uses = GetUseCount();
+        const int uses = GetUseCount();
         for (int index = 0; index < uses; ++index)
         {
             Release();
@@ -249,7 +249,7 @@ namespace
     }
 
     // parentFs null means the DATA folder. Null when the file cannot be opened.
-    Microsoft::WRL::ComPtr<IDAComponent> OpenWavFileSystem(char const* relPath, IFileSystem* parentFs)
+    Microsoft::WRL::ComPtr<IDAComponent> OpenWavFileSystem(const char* relPath, IFileSystem* parentFs)
     {
         FileSystemDesc desc;
         desc.Init(relPath, "FileSystem");
@@ -304,16 +304,16 @@ namespace
     // With the same file and without force, the loaded wav stays. Otherwise the uses are released
     // and taken again, which loads the new wav.
     // Retail: 0x0042bc70
-    void CClientSoundArch::Redefine(CClientSoundArch const& src, bool force)
+    void CClientSoundArch::Redefine(const CClientSoundArch& src, bool force)
     {
         if (!force && m_File == src.m_File)
         {
-            int const keepSmArchID = m_SmArchID;
+            const int keepSmArchID = m_SmArchID;
             *this = src;
             m_SmArchID = keepSmArchID;
             return;
         }
-        int const uses = GetUseCount();
+        const int uses = GetUseCount();
         for (int index = 0; index < uses; ++index)
             Release();
         *this = src;
@@ -324,9 +324,9 @@ namespace
     // Add arch to the registry, or redefine the archetype of the same nickname. The second of two
     // nicknames with the same id is refused.
     // Retail: 0x0042aef0
-    void CClientSoundArch::Register(CClientSoundArch const& arch, bool force)
+    void CClientSoundArch::Register(const CClientSoundArch& arch, bool force)
     {
-        std::map<unsigned, CClientSoundArch>::iterator const found = s_SoundArchs.find(arch.m_NicknameID);
+        const std::map<unsigned, CClientSoundArch>::iterator found = s_SoundArchs.find(arch.m_NicknameID);
         if (found == s_SoundArchs.end())
         {
             s_SoundArchs.insert({arch.m_NicknameID, arch});
@@ -348,21 +348,21 @@ namespace
         existing.Redefine(arch, force);
     }
 
-    bool CClientSoundArch::ParseType(char const* value)
+    bool CClientSoundArch::ParseType(const char* value)
     {
         struct TypeName
         {
-            char const* Name;
+            const char* Name;
             SoundSourceType Type;
         };
-        static TypeName const TYPES[] = {
+        static const TypeName TYPES[] = {
             {"normal", SOUND_SOURCE_SFX},
             {"interface", SOUND_SOURCE_INTERFACE},
             {"voice", SOUND_SOURCE_VOICE},
             {"music", SOUND_SOURCE_MUSIC},
             {"ambience", SOUND_SOURCE_AMBIENT},
         };
-        for (TypeName const& type : TYPES)
+        for (const TypeName& type : TYPES)
         {
             if (_stricmp(value, type.Name) == 0)
             {
@@ -398,7 +398,7 @@ namespace
         }
         if (reader.IsValue("persistent"))
         {
-            char const* value = reader.GetValueString();
+            const char* value = reader.GetValueString();
             if (_stricmp("space", value) == 0)
                 m_Persist = SOUND_PERSIST_SPACE;
             else if (_stricmp("gameflow", value) == 0)
@@ -410,7 +410,7 @@ namespace
         }
         if (reader.IsValue("type"))
         {
-            char const* value = reader.GetValueString();
+            const char* value = reader.GetValueString();
             if (!ParseType(value))
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown 'type' value %s.\n",
@@ -456,7 +456,7 @@ namespace
 
     void CClientSoundArch::CheckValues()
     {
-        int const clamped = std::clamp((int)m_Attenuation, (int)SILENCE_DB, 0);
+        const int clamped = std::clamp((int)m_Attenuation, (int)SILENCE_DB, 0);
         if (clamped != m_Attenuation)
         {
             g_Fdump(FDUMP_WARNING,
@@ -481,9 +481,9 @@ namespace
 } // namespace
 
 // Retail: 0x0042b030
-int LoadClientSoundArchINI(char const* fullPath, bool force)
+int LoadClientSoundArchINI(const char* fullPath, bool force)
 {
-    size_t const oldCount = s_SoundArchs.size();
+    const size_t oldCount = s_SoundArchs.size();
 
     INIReader reader;
     if (reader.Open(fullPath, false))
@@ -500,7 +500,7 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
             {
                 if (reader.IsValue("nickname"))
                 {
-                    char const* const nick = reader.GetValueString();
+                    const char* const nick = reader.GetValueString();
                     scratch.SetNickname(nick);
                 }
                 else
@@ -527,11 +527,11 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
 }
 
 // Retail: 0x0042ae40
-Archetype::ISound* LookupClientSoundArch(IDString const* id)
+Archetype::ISound* LookupClientSoundArch(const IDString* id)
 {
     if (!id->IsEmpty())
     {
-        std::map<unsigned, CClientSoundArch>::iterator const found = s_SoundArchs.find(id->ID);
+        const std::map<unsigned, CClientSoundArch>::iterator found = s_SoundArchs.find(id->ID);
         if (found != s_SoundArchs.end())
             return &found->second;
     }
@@ -588,7 +588,7 @@ unsigned char ReleaseClientSoundArch(Archetype::ISound* arch)
 }
 
 // Retail: 0x00427a10
-bool PreloadClientSoundArch(IDString const* id)
+bool PreloadClientSoundArch(const IDString* id)
 {
     if (id->IsEmpty())
         return false;
@@ -599,7 +599,7 @@ bool PreloadClientSoundArch(IDString const* id)
 }
 
 // Retail: 0x00427a40
-void UnloadClientSoundArch(IDString const* id)
+void UnloadClientSoundArch(const IDString* id)
 {
     if (id->IsEmpty())
         return;
@@ -610,16 +610,16 @@ void UnloadClientSoundArch(IDString const* id)
 }
 
 // Retail: 0x0042b5e0
-int CreateSoundArchWav(Archetype::ISound const* arch, IFileSystem* parentFs)
+int CreateSoundArchWav(const Archetype::ISound* arch, IFileSystem* parentFs)
 {
     if (DALib::g_Sound == nullptr || DALib::g_DataFileSystem == nullptr)
         return NO_SM_ARCH_ID;
 
-    char const* const relPath = arch->GetFileName();
+    const char* const relPath = arch->GetFileName();
 
     // The wav is opened as a file system of its own, which can lie inside the .utf of a voice
     // profile.
-    Microsoft::WRL::ComPtr<IDAComponent> const wav = OpenWavFileSystem(relPath, parentFs);
+    const Microsoft::WRL::ComPtr<IDAComponent> wav = OpenWavFileSystem(relPath, parentFs);
     int smID = NO_SM_ARCH_ID;
     if (wav == nullptr)
     {
@@ -630,13 +630,13 @@ int CreateSoundArchWav(Archetype::ISound const* arch, IFileSystem* parentFs)
     else
     {
         // The option USE_3D_SOUNDS.
-        bool const no3DSounds = GetPerfOptionSlot(PERF_SLOT_USE3D_SOUNDS) < 1.f;
-        bool const is2d = arch->Is2d();
+        const bool no3DSounds = GetPerfOptionSlot(PERF_SLOT_USE3D_SOUNDS) < 1.f;
+        const bool is2d = arch->Is2d();
         unsigned flags = (is2d || no3DSounds) ? (SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE | SOUND_ARCH_PAN)
                                               : (SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE | SOUND_ARCH3D);
-        bool const pitchBendOn = GetGameOption(GAME_OPT_AUDIO_GROUP) != 0 &&
+        const bool pitchBendOn = GetGameOption(GAME_OPT_AUDIO_GROUP) != 0 &&
                                   GetGameOption(GAME_OPT_PITCH_BEND_SOUNDS) != 0;
-        bool const bendable = arch->IsPitchBendable();
+        const bool bendable = arch->IsPitchBendable();
         if (bendable && pitchBendOn)
             flags |= SOUND_ARCH_FREQUENCY;
         smID = DALib::g_Sound->CreateArchetypeFromWav(wav.Get(), flags);

@@ -57,7 +57,7 @@ struct KeyCmd
     std::vector<KeyBinding> Bindings;
 
     // Whether the event is one that the command accepts for this key.
-    bool BindingMatchesState(KeyBinding const* binding, HUDCmdRecord const* record) const;
+    bool BindingMatchesState(const KeyBinding* binding, const HUDCmdRecord* record) const;
 };
 
 // A [KeyMap] section: a group of commands.
@@ -69,21 +69,21 @@ struct KeyMapGroup
 
 // Loads the commands and groups of a file in addition to those present. Returns true when it has a
 // [KeyMap] section.
-bool LoadKeyMapINI(char const* relPath, bool fatal);
+bool LoadKeyMapINI(const char* relPath, bool fatal);
 
 // Replaces the keys of all commands with those of the player's file. Returns true when it has a
 // [KeyCmd] section.
-bool LoadUserKeyMapINI(char const* fullPath);
+bool LoadUserKeyMapINI(const char* fullPath);
 
-bool SaveUserKeyMapINI(char const* fullPath);
+bool SaveUserKeyMapINI(const char* fullPath);
 
-char const* GetKeyMapINIRelPath();
+const char* GetKeyMapINIRelPath();
 
 // Empty when the path is too long.
-char const* EnsureUserKeyMapPath();
+const char* EnsureUserKeyMapPath();
 
 // Null for an unknown nickname.
-KeyCmd* FindKeyCmdByNickname(char const* nickname);
+KeyCmd* FindKeyCmdByNickname(const char* nickname);
 
 // Changes, adds or removes a key of a command. The key to change is oldVirtualKey with
 // oldModifiers; newVirtualKey 0 removes it. Returns true for a change or removal, false when the
@@ -92,19 +92,19 @@ bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newMod
                          int oldVirtualKey, unsigned oldModifiers);
 
 // Null when there is none.
-KeyMapGroup* FindKeyMapGroup(char const* groupNickname);
+KeyMapGroup* FindKeyMapGroup(const char* groupNickname);
 
 // Activates a group. The first call loads the key maps.
-bool RegisterAcceleratorGroup(char const* groupNickname);
+bool RegisterAcceleratorGroup(const char* groupNickname);
 
-void UnregisterAcceleratorGroup(char const* groupNickname);
+void UnregisterAcceleratorGroup(const char* groupNickname);
 
 // Sends a keyboard message of Windows to the handlers as USER_KEY or USER_CHAR, then the commands
 // of its key in the active groups. Returns true when it was consumed.
 bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam);
 
 // The same for a mouse button or the wheel.
-bool KeyMapRouteMouseEvent(HUDCmdRecord const* event);
+bool KeyMapRouteMouseEvent(const HUDCmdRecord* event);
 
 // A command and one of its keys.
 struct KeyBindingLookup
@@ -129,4 +129,4 @@ bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out);
 bool KeyMapIsCommandHeld(unsigned nicknameID);
 
 // The text of a key for the player, with its modifiers.
-void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, unsigned destChars);
+void KeyMapFormatBindingName(const KeyBindingLookup* binding, wchar_t* dest, unsigned destChars);

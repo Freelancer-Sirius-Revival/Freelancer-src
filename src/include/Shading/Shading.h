@@ -124,7 +124,7 @@ struct ShadingPropertyValue
         case MATERIAL_PARAM_WRAP_MODE:
         case MATERIAL_PARAM_ADDRESS_MODE:
         case MATERIAL_PARAM_UNKNOWN_10:
-            if (unsigned long const* integer = target.Integer())
+            if (const unsigned long* integer = target.Integer())
                 Integer = *integer;
             break;
         case MATERIAL_PARAM_STRING:
@@ -261,7 +261,7 @@ struct ITextureLibrary2 : IDAComponent
     // On an error *out is the empty frame {nullptr, 0, 0, 1, 1}.
     virtual Genresult DACOM_API GetTextureFrame(void* tex, int frame, TextureFrame* out) = 0;
     // For an animated texture, the format of its first image.
-    virtual Genresult DACOM_API GetTexturePixelFormat(void const* record, int* outFormat) = 0;
+    virtual Genresult DACOM_API GetTexturePixelFormat(const void* record, int* outFormat) = 0;
     // In frames per second.
     virtual Genresult DACOM_API SetFrameRate(void* record, float value) = 0;
     virtual Genresult DACOM_API GetFrameRate(void* record, float* out) = 0;
@@ -287,7 +287,7 @@ struct ITextureLibrary2 : IDAComponent
     virtual Genresult DACOM_API GetGroupSize(int id, int* out) = 0;
     virtual Genresult DACOM_API GetGroupTexture(int id, int index, void** outRecord) = 0;
     virtual Genresult DACOM_API AddToGroup(int groupID, void* record) = 0;
-    virtual Genresult DACOM_API RemoveFromGroup(int groupID, void const* record) = 0;
+    virtual Genresult DACOM_API RemoveFromGroup(int groupID, const void* record) = 0;
     virtual Genresult DACOM_API PickGPUFormat(const unsigned long* src, unsigned long* outID) = 0;
     virtual Genresult DACOM_API CreateGroup(int* outID) = 0;
     virtual Genresult DACOM_API AddRefTextureRecord(void* record) = 0;
@@ -385,7 +385,7 @@ struct IMaterialLibrary : IDAComponent
     // group.
     virtual Genresult DACOM_API DeleteGroup(int groupID) = 0;
     // The group 0 means all materials.
-    virtual Genresult DACOM_API ApplyVerifyGroup(int groupID, void const* context, float extra) = 0;
+    virtual Genresult DACOM_API ApplyVerifyGroup(int groupID, const void* context, float extra) = 0;
     // The group 0 means all materials.
     virtual Genresult DACOM_API ResolveTexturesGroup(int groupID, float delta) = 0;
     virtual Genresult DACOM_API SetGroupName(int groupID, const char* name) = 0;
@@ -458,7 +458,7 @@ struct IMaterialBatcher2 : IDAComponent
     // The bin for the next Submit.
     virtual Genresult DACOM_API SelectBin(unsigned long index) = 0;
     // value is a BatchSortOrder.
-    virtual Genresult DACOM_API SetBinSortKind(unsigned long index, void const* value) = 0;
+    virtual Genresult DACOM_API SetBinSortKind(unsigned long index, const void* value) = 0;
     // The bins are drawn in the order of their keys. With a negative key each Submit draws at once.
     virtual Genresult DACOM_API SetBinOrder(unsigned long index, long key) = 0;
     virtual Genresult DACOM_API FlushBin(unsigned long index, bool clear) = 0;

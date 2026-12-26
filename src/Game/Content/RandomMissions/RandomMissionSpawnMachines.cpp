@@ -169,18 +169,18 @@ CRmSolarMachine::CRmSolarMachine(unsigned int ownerID)
 }
 
 // Retail: 0x06f86a00
-bool CRmSolarMachine::OnStateEvent(CSMEventData const* event, int const& state)
+bool CRmSolarMachine::OnStateEvent(const CSMEventData* event, const int& state)
 {
     if (state != 0)
         return false;
-    ObjectDestroyedMessage const* const destroyedObject = RmRecordOf<Message::OBJECT_DESTROYED>(event);
+    const ObjectDestroyedMessage* const destroyedObject = RmRecordOf<Message::OBJECT_DESTROYED>(event);
     if (destroyedObject == nullptr)
         return false;
     CRmSpawnRecord* record = Records.FindByID(destroyedObject->ObjID);
     if (record == nullptr)
         return true;
 
-    WorldObjectID const objectID = record->ObjectID;
+    const WorldObjectID objectID = record->ObjectID;
     record->State = RM_RECORD_DESTROYED;
     CRmSolarMessage message(RM_MSG_SOLAR_DESTROYED, objectID);
     SendImmediateMessage(&message, GetOwnerID());
@@ -212,30 +212,30 @@ CRmShipMachine::CRmShipMachine(unsigned int ownerID)
 
 // Reports a group when all its ships are destroyed, and also when its last living target is.
 // Retail: 0x06f87e90
-bool CRmShipMachine::OnStateEvent(CSMEventData const* event, int const& state)
+bool CRmShipMachine::OnStateEvent(const CSMEventData* event, const int& state)
 {
     if (state != 0)
         return false;
-    ObjectDestroyedMessage const* const destroyedObject = RmRecordOf<Message::OBJECT_DESTROYED>(event);
+    const ObjectDestroyedMessage* const destroyedObject = RmRecordOf<Message::OBJECT_DESTROYED>(event);
     if (destroyedObject == nullptr)
         return false;
     CRmShipRecord* record = static_cast<CRmShipRecord*>(Records.FindByID(destroyedObject->ObjID));
     if (record == nullptr)
         return true;
 
-    unsigned int const group = record->Group;
-    WorldObjectID const objectID = record->ObjectID;
+    const unsigned int group = record->Group;
+    const WorldObjectID objectID = record->ObjectID;
     record->State = RM_RECORD_DESTROYED;
     CRmShipMessage destroyed(RM_MSG_SHIP_DESTROYED, group, objectID);
     SendImmediateMessage(&destroyed, GetOwnerID());
 
     CRmRecordList members = QueryGroup(record->Group);
-    bool const flagged = (record->Flags & RM_RECORD_FLAG_TARGET) != 0;
+    const bool flagged = (record->Flags & RM_RECORD_FLAG_TARGET) != 0;
     bool noFlaggedAlive = true;
     unsigned int deadCount = 0;
-    for (CRmSpawnRecord const* member : members.Records)
+    for (const CRmSpawnRecord* member : members.Records)
     {
-        RmRecordState const memberState = member->State;
+        const RmRecordState memberState = member->State;
         if (memberState == RM_RECORD_DESTROYED)
             ++deadCount;
         if (memberState == RM_RECORD_ALIVE && (member->Flags & RM_RECORD_FLAG_TARGET) != 0)
@@ -297,21 +297,21 @@ CRmLootMachine::CRmLootMachine(unsigned int ownerID)
 
 // Follows a loot object while it is destroyed, picked up, docked with or dropped.
 // Retail: 0x06f86fb0
-bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
+bool CRmLootMachine::OnStateEvent(const CSMEventData* event, const int& state)
 {
     if (state != 0)
         return false;
 
-    CStateMachineMessage const* dropMessage = RmMessageOf(this, event, RM_MSG_DROP_LOOT);
+    const CStateMachineMessage* dropMessage = RmMessageOf(this, event, RM_MSG_DROP_LOOT);
     if (dropMessage != nullptr)
     {
-        DropLoot(*static_cast<CRmLootMessage const*>(dropMessage));
+        DropLoot(*static_cast<const CRmLootMessage*>(dropMessage));
         return true;
     }
 
     if (event->GetEventType() != SMET_CONTROLLER)
         return false;
-    CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
+    const CSMControllerEvent* controller = static_cast<const CSMControllerEvent*>(event);
     switch ((Message)controller->MessageID)
     {
     case Message::OBJECT_DESTROYED:
@@ -331,9 +331,9 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
     }
 }
 
-void CRmLootMachine::DropLoot(CRmLootMessage const& drop)
+void CRmLootMachine::DropLoot(const CRmLootMessage& drop)
 {
-    CContentPlayerState const* player = FindContentPlayerStateByShip(drop.ShipID);
+    const CContentPlayerState* player = FindContentPlayerStateByShip(drop.ShipID);
     CRmLootRecord* record = static_cast<CRmLootRecord*>(Records.FindByID(drop.ObjectID));
     pub::Player::RemoveCargo(record->HolderID, record->CargoSlot, 1);
 
@@ -345,7 +345,7 @@ void CRmLootMachine::DropLoot(CRmLootMessage const& drop)
 
     info.SystemID = player->GetSystemRecord()->GetSystemID();
     pub::SpaceObj::GetArchetypeID(record->GoodID, info.EquipArchID);
-    WorldObjectID const playerShip = player->GetShipID();
+    const WorldObjectID playerShip = player->GetShipID();
     info.OwnerObjID = playerShip;
     Vector linear;
     Vector angular;
@@ -367,7 +367,7 @@ void CRmLootMachine::DropLoot(CRmLootMessage const& drop)
     info.Mission = true;
     pub::SpaceObj::CreateLoot(record->ObjectID, info);
 
-    WorldObjectID const lootID = record->ObjectID;
+    const WorldObjectID lootID = record->ObjectID;
     record->State = RM_RECORD_ALIVE;
     record->Units = (int)info.Units;
     record->HolderID = NO_CLIENT_ID;
@@ -376,12 +376,12 @@ void CRmLootMachine::DropLoot(CRmLootMessage const& drop)
     SendImmediateMessage(&reply, GetOwnerID());
 }
 
-void CRmLootMachine::OnObjectDestroyed(ObjectDestroyedMessage const& destroyed)
+void CRmLootMachine::OnObjectDestroyed(const ObjectDestroyedMessage& destroyed)
 {
     CRmLootRecord* record = static_cast<CRmLootRecord*>(Records.FindByID(destroyed.ObjID));
     if (record == nullptr)
         return;
-    DestroyType const cause = destroyed.Kind;
+    const DestroyType cause = destroyed.Kind;
     if (cause == DESTROY_FUSE || cause == DESTROY_VANISH)
         record->State = RM_RECORD_DESTROYED;
     else
@@ -399,7 +399,7 @@ void CRmLootMachine::OnObjectDestroyed(ObjectDestroyedMessage const& destroyed)
     ReportCriticalLootGone(record, destroyed.KillerID);
 }
 
-void CRmLootMachine::OnLootAcquired(LootAcquiredMessage const& acquired)
+void CRmLootMachine::OnLootAcquired(const LootAcquiredMessage& acquired)
 {
     CRmLootRecord* record = static_cast<CRmLootRecord*>(Records.FindByID(acquired.LootID));
     if (record == nullptr)
@@ -416,7 +416,7 @@ void CRmLootMachine::OnLootAcquired(LootAcquiredMessage const& acquired)
     ReportCriticalLootGone(record, acquired.ShipID);
 }
 
-void CRmLootMachine::ReportCriticalLootGone(CRmLootRecord const* record, WorldObjectID shipID)
+void CRmLootMachine::ReportCriticalLootGone(const CRmLootRecord* record, WorldObjectID shipID)
 {
     if (record->Kind != RM_LOOT_CRITICAL)
         return;
@@ -427,14 +427,14 @@ void CRmLootMachine::ReportCriticalLootGone(CRmLootRecord const* record, WorldOb
 }
 
 // Reports the critical loot that the docking player holds.
-void CRmLootMachine::OnDockEvent(pub::Controller::DockEventMessage const& dock)
+void CRmLootMachine::OnDockEvent(const pub::Controller::DockEventMessage& dock)
 {
-    CContentPlayerState const* player = FindContentPlayerStateByShip(dock.ShipID);
+    const CContentPlayerState* player = FindContentPlayerStateByShip(dock.ShipID);
     if (player == nullptr)
         return;
     CRmRecordList held = Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, NO_OBJECT_ID, RM_RECORD_TRACTORED,
                                player->GetPlayerID());
-    for (CRmSpawnRecord const* heldLoot : held.Records)
+    for (const CRmSpawnRecord* heldLoot : held.Records)
     {
         CRmLootPlayerMessage message(RM_MSG_LOOT_HOLDER_DOCKED, heldLoot->ObjectID, dock.ShipID,
                                      dock.BaseID);
@@ -448,7 +448,7 @@ void CRmLootMachine::OnSystemUnloaded(StarSystemID systemID)
     CRmRecordList alive = Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, NO_OBJECT_ID, RM_RECORD_ALIVE, NO_CLIENT_ID);
     if (alive.Records.empty())
         return;
-    CRmSpawnRecord const* const first = alive.Records.front();
+    const CRmSpawnRecord* const first = alive.Records.front();
     StarSystemID lootSystemID = NO_SYSTEM_ID;
     pub::SpaceObj::GetSystem(first->ObjectID, lootSystemID);
     if (systemID == lootSystemID)

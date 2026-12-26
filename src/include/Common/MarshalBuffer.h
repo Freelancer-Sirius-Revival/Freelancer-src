@@ -26,8 +26,8 @@ public:
     MPCritSec();
     ~MPCritSec();
 
-    MPCritSec(MPCritSec const&) = delete;
-    MPCritSec& operator=(MPCritSec const&) = delete;
+    MPCritSec(const MPCritSec&) = delete;
+    MPCritSec& operator=(const MPCritSec&) = delete;
 
     void Lock();  // retail: lock
     void Unlock();  // retail: unlock
@@ -114,7 +114,7 @@ public:
     bool IsEmpty() const;  // retail: is_empty
     int  GetNumWritten() const;  // retail: get_num_written
     // retail: get_buffer
-    unsigned char const* GetBuffer() const;
+    const unsigned char* GetBuffer() const;
     // retail: get_buffer_size
     int  GetBufferSize() const;
 

@@ -35,14 +35,14 @@ namespace
 {
 
 // Above this width, shadows are 2 pixels away from the text.
-int const REFERENCE_SURFACE_WIDTH = 800;
+const int REFERENCE_SURFACE_WIDTH = 800;
 
 // Direct3D 9: the centres of texels and pixels must lie on each other.
-float const HALF_PIXEL_OFFSET = 0.5f;
+const float HALF_PIXEL_OFFSET = 0.5f;
 
-float const MIN_VIEW_DEPTH = 0.001f;
+const float MIN_VIEW_DEPTH = 0.001f;
 
-int const NUMBER_TEXT_CAPACITY = 0x20;
+const int NUMBER_TEXT_CAPACITY = 0x20;
 
 unsigned NumberPackColor(unsigned char alpha, unsigned source);
 
@@ -70,7 +70,7 @@ bool ClipQuadToScreenHeight(ScreenQuadRecord& quad)
 }
 
 // The used part of a page of a text whose upper left corner is at x, y. ColorBits is 0.
-ScreenQuadRecord PageQuad(FontAtlasPage const& page, float x, float y)
+ScreenQuadRecord PageQuad(const FontAtlasPage& page, float x, float y)
 {
     ScreenQuadRecord quad = {};
     quad.x0 = page.SrcX + x - HALF_PIXEL_OFFSET;
@@ -93,13 +93,13 @@ struct WrapChunk
 };
 
 // A piece that does not fit ends before the character that is too wide.
-WrapChunk MeasureWrapChunk(IFont* font, wchar_t const* text, float widthLeft)
+WrapChunk MeasureWrapChunk(IFont* font, const wchar_t* text, float widthLeft)
 {
     WrapChunk chunk = {0, 0.0f, WRAP_BREAK_NONE};
     while (chunk.Break == WRAP_BREAK_NONE)
     {
-        wchar_t const ch = text[chunk.Length];
-        float const adv = font->GetGlyphAdvance(ch);
+        const wchar_t ch = text[chunk.Length];
+        const float adv = font->GetGlyphAdvance(ch);
         if (ch == L'\0')
         {
             chunk.Break = WRAP_BREAK_END;
@@ -126,11 +126,11 @@ WrapChunk MeasureWrapChunk(IFont* font, wchar_t const* text, float widthLeft)
 
 // Break the text into lines at spaces and line breaks. Lines after maxLines are left out.
 // Retail: 0x00418180
-std::vector<std::wstring> FontStringWordWrap(IFont* font, std::wstring const& text, float maxWidth,
+std::vector<std::wstring> FontStringWordWrap(IFont* font, const std::wstring& text, float maxWidth,
                                              unsigned maxLines)
 {
     std::vector<std::wstring> lines;
-    wchar_t const* cursor = text.c_str();
+    const wchar_t* cursor = text.c_str();
     int remain = (int)text.length();
     while (remain > 0 && lines.size() < maxLines)
     {
@@ -150,7 +150,7 @@ std::vector<std::wstring> FontStringWordWrap(IFont* font, std::wstring const& te
             {
                 for (int index = 0; index < chunk.Length; ++index)
                 {
-                    wchar_t const ch = cursor[index];
+                    const wchar_t ch = cursor[index];
                     if (ch != L'\r' && ch != L'\n')
                         line.push_back(ch);
                 }
@@ -240,7 +240,7 @@ int CFontStringChild::AddRef()
 // Retail: 0x00414870
 int CFontStringChild::Release()
 {
-    int const next = --m_RefCount;
+    const int next = --m_RefCount;
     if (next < 1)
     {
         delete this;
@@ -268,15 +268,15 @@ IFont* CFontStringChild::GetFont() const
 }
 
 // Retail: 0x004313f0
-wchar_t const* CFontStringChild::GetText() const
+const wchar_t* CFontStringChild::GetText() const
 {
     return m_Text.c_str();
 }
 
 // Retail: 0x00414920
-void CFontStringChild::SetText(wchar_t const* text)
+void CFontStringChild::SetText(const wchar_t* text)
 {
-    wchar_t const* const newText = TextOrEmpty(text);
+    const wchar_t* const newText = TextOrEmpty(text);
     if (m_Text == newText)
     {
         return;
@@ -311,7 +311,7 @@ int* CFontStringChild::GetSize(int* outWH)
 }
 
 // Retail: 0x00414830
-void CFontStringChild::SetColor(unsigned const* argb)
+void CFontStringChild::SetColor(const unsigned* argb)
 {
     m_Color = *argb;
     SetShadow(true);
@@ -325,9 +325,9 @@ void CFontStringChild::SetShadow(bool value)
 
 // A left trim moves the text to the left inside its box.
 // Retail: 0x00412e50
-void CFontStringChild::Paint(void const* origin, float trimLeft, float trimRight)
+void CFontStringChild::Paint(const void* origin, float trimLeft, float trimRight)
 {
-    FontStringDrawOrigin const* const org = static_cast<FontStringDrawOrigin const*>(origin);
+    const FontStringDrawOrigin* const org = static_cast<const FontStringDrawOrigin*>(origin);
 
     if (GetGameOption(GAME_OPT_TEXT) == 0)
         return;
@@ -335,19 +335,19 @@ void CFontStringChild::Paint(void const* origin, float trimLeft, float trimRight
         return;
 
     // The distance of the shadow.
-    float const scale = (int)g_RenderSurfaceWidth > REFERENCE_SURFACE_WIDTH ? 2.0f : 1.0f;
+    const float scale = (int)g_RenderSurfaceWidth > REFERENCE_SURFACE_WIDTH ? 2.0f : 1.0f;
     float originX = std::floor(org->x);
-    float const originY = std::floor(org->y);
+    const float originY = std::floor(org->y);
     int size[2];
     GetSize(size);
 
     int clipLeft = 0;
     int clipRight = (int)g_RenderSurfaceWidth - 1;
-    int const trimLeftInt = (int)std::floor(trimLeft);
-    int const trimRightInt = (int)std::floor(trimRight);
+    const int trimLeftInt = (int)std::floor(trimLeft);
+    const int trimRightInt = (int)std::floor(trimRight);
     if (trimRightInt > 0 || trimLeftInt > 0)
     {
-        float const shifted = originX - trimLeftInt;
+        const float shifted = originX - trimLeftInt;
         clipRight = (int)(shifted + size[0] - trimRightInt);
         if (clipRight < 0)
             clipRight = 0;
@@ -363,17 +363,17 @@ void CFontStringChild::Paint(void const* origin, float trimLeft, float trimRight
     }
 
     ScreenQuadSetMaterialKey(FontAtlasMaterialKey());
-    FontAtlasPage const* row = EnsurePages(true);
+    const FontAtlasPage* row = EnsurePages(true);
     if (row == nullptr)
         return;
 
-    float const clipLeftF = (float)clipLeft;
-    float const clipRightF = (float)clipRight;
+    const float clipLeftF = (float)clipLeft;
+    const float clipRightF = (float)clipRight;
     for (; row != nullptr; row = row->NextY)
     {
-        for (FontAtlasPage const* col = row; col != nullptr; col = col->NextX)
+        for (const FontAtlasPage* col = row; col != nullptr; col = col->NextX)
         {
-            TextureFrame const frame = {col->Texture, 0.0f, 0.0f, 0.0f, 0.0f};
+            const TextureFrame frame = {col->Texture, 0.0f, 0.0f, 0.0f, 0.0f};
             ScreenQuadBeginBatchFrame(&frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, false);
 
             ScreenQuadRecord text = PageQuad(*col, originX, originY);
@@ -384,8 +384,8 @@ void CFontStringChild::Paint(void const* origin, float trimLeft, float trimRight
             if (!ClipQuadToScreenHeight(text))
                 return;
 
-            unsigned const tint = FontAtlasDrawColor();
-            unsigned char const alpha = (unsigned char)(tint >> 24);
+            const unsigned tint = FontAtlasDrawColor();
+            const unsigned char alpha = (unsigned char)(tint >> 24);
             // The shadow, as transparent as the text.
             if (m_Shadow && ClipTextX(shadow, clipLeftF, clipRightF) &&
                 ClipQuadToScreenHeight(shadow))
@@ -420,15 +420,15 @@ void FontString::SetFont(IFont* font)
     if (FontIface == font)
         return;
     FontIface = font;
-    for (FontStringChildSlot const& child : m_Children)
+    for (const FontStringChildSlot& child : m_Children)
         child->BindFont(FontIface);
     m_LayoutGen = 0;
 }
 
 // Retail: 0x00415860
-void FontString::SetText(wchar_t const* text)
+void FontString::SetText(const wchar_t* text)
 {
-    wchar_t const* const newText = TextOrEmpty(text);
+    const wchar_t* const newText = TextOrEmpty(text);
     if (m_Text == newText)
     {
         return;
@@ -447,13 +447,13 @@ void FontString::SetText(wchar_t const* text)
 // Retail: 0x004145d0
 void FontString::SetScale(float worldSize, float viewDepth)
 {
-    CSpaceCamera const* const cam = Win3DGetCamera();
+    const CSpaceCamera* const cam = Win3DGetCamera();
     float depth = std::fabs(viewDepth);
     if (depth < MIN_VIEW_DEPTH)
     {
         depth = 1.0f;
     }
-    int const key = (int)std::floor(
+    const int key = (int)std::floor(
         (cam->XScale / cam->ZNear) * (cam->ZNear / depth) * worldSize + 0.5);
     if (key != m_WrapWidth)
     {
@@ -488,7 +488,7 @@ CFontStringElement* FontString::EnsureChild(unsigned index, FontChildKind kind)
 // Returns the number of lines.
 size_t FontString::CreateWrappedChildren()
 {
-    float const wrapWidth = (float)(unsigned)m_WrapWidth;
+    const float wrapWidth = (float)(unsigned)m_WrapWidth;
     std::vector<std::wstring> lines =
         FontStringWordWrap(FontIface, m_Text, wrapWidth, (unsigned)m_MaxLines);
     for (unsigned index = 0; index < lines.size(); ++index)
@@ -506,7 +506,7 @@ void FontString::MeasureChildren()
 {
     m_ExtentW = 0;
     m_ExtentH = 0;
-    for (FontStringChildSlot const& child : m_Children)
+    for (const FontStringChildSlot& child : m_Children)
     {
         int size[2] = {0, 0};
         child->GetSize(size);
@@ -608,10 +608,10 @@ void FontStringDrawOrigin::DrawChildren(FontString* self, float trimLeft, float 
     {
         return;
     }
-    float const savedX = x;
-    float const savedY = y;
+    const float savedX = x;
+    const float savedY = y;
 
-    int const wrapWidth = (int)Scale;
+    const int wrapWidth = (int)Scale;
     if (wrapWidth != self->m_WrapWidth)
     {
         self->m_WrapWidth = wrapWidth;
@@ -627,7 +627,7 @@ void FontStringDrawOrigin::DrawChildren(FontString* self, float trimLeft, float 
         CFontStringElement* const child = self->m_Children[i].GetChild();
         int size[2] = {0, 0};
         child->GetSize(size);
-        unsigned const lineOffset = (unsigned)size[1] * i;
+        const unsigned lineOffset = (unsigned)size[1] * i;
         x = savedX;
         y = lineOffset + savedY;
         DrawChildAligned(child, trimLeft, trimRight);
@@ -635,7 +635,7 @@ void FontStringDrawOrigin::DrawChildren(FontString* self, float trimLeft, float 
 }
 
 // Retail: 0x004159a0
-void FontString::SetNumberText(char const* format)
+void FontString::SetNumberText(const char* format)
 {
     if (!m_Text.empty())
     {
@@ -649,8 +649,8 @@ void FontString::SetNumberText(char const* format)
 namespace
 {
 
-wchar_t const NUMBER_GLYPH_TEXT[NUMBER_GLYPH_COUNT] = L"-.0123456789MK%/";
-char const NUMBER_GLYPH_CHARS[NUMBER_GLYPH_COUNT] = "-.0123456789MK%/";
+const wchar_t NUMBER_GLYPH_TEXT[NUMBER_GLYPH_COUNT] = L"-.0123456789MK%/";
+const char NUMBER_GLYPH_CHARS[NUMBER_GLYPH_COUNT] = "-.0123456789MK%/";
 
 // Unknown characters show as '-', the terminator as the last glyph.
 unsigned char s_NumberGlyphMap[0x100];
@@ -689,18 +689,18 @@ void NumberFaceCreateGlyph(NumberFace* face)
     }
 }
 
-void NumberFaceBuildTable(NumberFace* face, FontAtlasPage const* page)
+void NumberFaceBuildTable(NumberFace* face, const FontAtlasPage* page)
 {
     face->FontKey->GetCharWidths(NUMBER_GLYPH_TEXT, NUMBER_GLYPH_COUNT, face->Advance);
 
-    float const vRatio = (float)page->UsedH / page->PageH;
+    const float vRatio = (float)page->UsedH / page->PageH;
     float previous = 0.0f;
     float sum = 0.0f;
     for (unsigned index = 0; index < NUMBER_GLYPH_COUNT; ++index)
     {
         sum += face->Advance[index];
         face->UV[index].v0 = 0.0f;
-        float const u1 = sum / page->PageW;
+        const float u1 = sum / page->PageW;
         face->UV[index].u0 = previous;
         face->UV[index].u1 = u1;
         face->UV[index].v1 = vRatio;
@@ -727,7 +727,7 @@ void NumberFace::Rebuild()
         return;
     }
     LayoutGen = g_FontLayoutGeneration;
-    FontAtlasPage const* const page = currentGlyph->EnsurePages(false);
+    const FontAtlasPage* const page = currentGlyph->EnsurePages(false);
     if (page == nullptr)
     {
         return;
@@ -741,16 +741,16 @@ namespace
 // Exchanges red and blue: source is 0xAABBGGRR, the result a D3DCOLOR.
 unsigned NumberPackColor(unsigned char alpha, unsigned source)
 {
-    unsigned const b0 = source & 0xff;
-    unsigned const b1 = (source >> 8) & 0xff;
-    unsigned const b2 = (source >> 16) & 0xff;
+    const unsigned b0 = source & 0xff;
+    const unsigned b1 = (source >> 8) & 0xff;
+    const unsigned b2 = (source >> 16) & 0xff;
     return ((unsigned)alpha << 24) | (b0 << 16) | (b1 << 8) | b2;
 }
 
 } // namespace
 
 // Retail: 0x00413df0
-void HUDWideText::Assign(wchar_t const* source, unsigned len)
+void HUDWideText::Assign(const wchar_t* source, unsigned len)
 {
     if (source == nullptr)
     {
@@ -798,7 +798,7 @@ int CNumberStringChild::AddRef()
 // Retail: 0x00414f80
 int CNumberStringChild::Release()
 {
-    int const remaining = --m_RefCount;
+    const int remaining = --m_RefCount;
     if (remaining < 1)
     {
         delete this;
@@ -829,13 +829,13 @@ IFont* CNumberStringChild::GetFont() const
 }
 
 // Retail: 0x00415080
-wchar_t const* CNumberStringChild::GetText() const
+const wchar_t* CNumberStringChild::GetText() const
 {
     return L"";
 }
 
 // Retail: 0x0053e4a0
-void CNumberStringChild::SetText(wchar_t const*)
+void CNumberStringChild::SetText(const wchar_t*)
 {
 }
 
@@ -871,7 +871,7 @@ int* CNumberStringChild::GetSize(int* outWH)
             int glyphSize[2] = {0, 0};
             glyph->GetSize(glyphSize);
             m_Height = glyphSize[1];
-            for (unsigned char const index : m_Glyphs)
+            for (const unsigned char index : m_Glyphs)
             {
                 m_FaceCache->Rebuild();
                 m_Width += m_FaceCache->Advance[index];
@@ -884,7 +884,7 @@ int* CNumberStringChild::GetSize(int* outWH)
 }
 
 // Retail: 0x004154c0
-void CNumberStringChild::SetColor(unsigned const* argb)
+void CNumberStringChild::SetColor(const unsigned* argb)
 {
     m_Color = *argb;
     SetShadow(true);
@@ -911,7 +911,7 @@ void CNumberStringChild::FormatInt(int value, char suffix)
 }
 
 // Retail: 0x00414db0
-void CNumberStringChild::Printf(char const* format, ...)
+void CNumberStringChild::Printf(const char* format, ...)
 {
     // The extra byte keeps a text that is cut terminated.
     char buffer[NUMBER_TEXT_CAPACITY + 1];
@@ -932,7 +932,7 @@ void CNumberStringChild::Printf(char const* format, ...)
     }
 
     m_Glyphs.clear();
-    for (char const* it = buffer; *it != '\0'; ++it)
+    for (const char* it = buffer; *it != '\0'; ++it)
     {
         m_Glyphs.push_back(s_NumberGlyphMap[(unsigned char)(*it)]);
     }
@@ -942,7 +942,7 @@ void CNumberStringChild::Printf(char const* format, ...)
 
 // Only whole glyphs are drawn.
 // Retail: 0x004137a0
-void CNumberStringChild::Paint(void const* origin, float, float)
+void CNumberStringChild::Paint(const void* origin, float, float)
 {
     if (m_Glyphs.empty())
     {
@@ -954,7 +954,7 @@ void CNumberStringChild::Paint(void const* origin, float, float)
         return;
     }
     NumberFace* const face = m_FaceCache;
-    FontAtlasPage const* const page = glyph->EnsurePages(false);
+    const FontAtlasPage* const page = glyph->EnsurePages(false);
     if (page == nullptr)
     {
         return;
@@ -962,11 +962,11 @@ void CNumberStringChild::Paint(void const* origin, float, float)
 
     ScreenQuadSetMaterialKey(FontAtlasMaterialKey());
     // The distance of the shadow.
-    float const scale = (int)g_RenderSurfaceWidth > REFERENCE_SURFACE_WIDTH ? 2.0f : 1.0f;
-    FontStringDrawOrigin const* const org = static_cast<FontStringDrawOrigin const*>(origin);
-    float const x0 = std::floor(org->x) - HALF_PIXEL_OFFSET;
-    float const y0 = std::floor(org->y) - HALF_PIXEL_OFFSET;
-    TextureFrame const frame = {page->Texture, 0.0f, 0.0f, 0.0f, 0.0f};
+    const float scale = (int)g_RenderSurfaceWidth > REFERENCE_SURFACE_WIDTH ? 2.0f : 1.0f;
+    const FontStringDrawOrigin* const org = static_cast<const FontStringDrawOrigin*>(origin);
+    const float x0 = std::floor(org->x) - HALF_PIXEL_OFFSET;
+    const float y0 = std::floor(org->y) - HALF_PIXEL_OFFSET;
+    const TextureFrame frame = {page->Texture, 0.0f, 0.0f, 0.0f, 0.0f};
     ScreenQuadBeginBatchFrame(&frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true);
     if (face->LayoutGen != g_FontLayoutGeneration)
     {
@@ -975,8 +975,8 @@ void CNumberStringChild::Paint(void const* origin, float, float)
     int size[2] = {0, 0};
     GetSize(size);
 
-    float const x1 = x0 + size[0] + scale;
-    float const y1 = y0 + size[1] + scale;
+    const float x1 = x0 + size[0] + scale;
+    const float y1 = y0 + size[1] + scale;
     // The whole text. Its texture coordinates in x are not used.
     ScreenQuadRecord bounds = {};
     bounds.x0 = x0;
@@ -988,16 +988,16 @@ void CNumberStringChild::Paint(void const* origin, float, float)
     bounds.v0 = face->UV[0].v0;
     bounds.u1 = 1.0f;
     bounds.v1 = face->UV[0].v1;
-    float const screenRight = (float)((int)g_RenderSurfaceWidth - 1);
+    const float screenRight = (float)((int)g_RenderSurfaceWidth - 1);
     if (!ClipQuadToScreenHeight(bounds) || !ClipTextX(bounds, 0.0f, screenRight))
         return;
 
     float penX = x0;
-    for (unsigned char const index : m_Glyphs)
+    for (const unsigned char index : m_Glyphs)
     {
         if (face->LayoutGen != g_FontLayoutGeneration)
             face->Rebuild();
-        float const glyphX0 = penX;
+        const float glyphX0 = penX;
         penX += (float)face->Advance[index];
         if (glyphX0 < bounds.x0)
             continue;
@@ -1010,8 +1010,8 @@ void CNumberStringChild::Paint(void const* origin, float, float)
         digit.y1 = bounds.y1 - scale;
         digit.u0 = face->UV[index].u0;
         digit.u1 = face->UV[index].u1;
-        unsigned const tint = FontAtlasDrawColor();
-        unsigned char const alpha = (unsigned char)(tint >> 24);
+        const unsigned tint = FontAtlasDrawColor();
+        const unsigned char alpha = (unsigned char)(tint >> 24);
 
         // The shadow, as transparent as the number.
         if (m_Shadow)
@@ -1068,7 +1068,7 @@ void NumberFaceRelease(NumberFace* face)
     // face must not be null.
     std::map<unsigned, NumberFace*>::iterator found =
         s_NumberFaceMap.find((unsigned)reinterpret_cast<uintptr_t>(face->FontKey));
-    int const remaining = --face->RefCount;
+    const int remaining = --face->RefCount;
     if (remaining <= 0)
     {
         if (face->Glyph != nullptr)

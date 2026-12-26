@@ -77,7 +77,7 @@ struct NavMapItem
     // Variant of a best-path marker that is not drawn.
     static constexpr int UNLISTED_STOP = -1;
     int Ordinal = 0;                            // the slot + 1, then the auto id of the waypoint
-    Universe::ISystem const* System = nullptr;  // a star, or the target of a jump gate
+    const Universe::ISystem* System = nullptr;  // a star, or the target of a jump gate
     float PulseRate = 0.0f;                     // pulses per second
     float PulsePhase = 0.0f;                    // 0..1
     unsigned ID = 0;
@@ -88,8 +88,8 @@ struct NavMapItem
     bool LabelCrowded = false;                  // another label did not fit beside this one
 
 private:
-    NavMapItem(NavMapItem const&) = delete;
-    NavMapItem& operator=(NavMapItem const&) = delete;
+    NavMapItem(const NavMapItem&) = delete;
+    NavMapItem& operator=(const NavMapItem&) = delete;
 };
 
 // A part of a trade lane from one ring to the next, scaled by m_SystemScale.
@@ -134,7 +134,7 @@ struct NavMapBuiltView
     float Zoom = -1.0f;        // -1 before the first build
     StarSystemID SystemID = NO_SYSTEM_ID;
 
-    bool operator==(NavMapBuiltView const& other) const
+    bool operator==(const NavMapBuiltView& other) const
     {
         return Pan.x == other.Pan.x && Pan.y == other.Pan.y && Pan.z == other.Pan.z &&
                Zoom == other.Zoom && SystemID == other.SystemID;
@@ -212,8 +212,8 @@ public:
     CNNNavMap();
     ~CNNNavMap() override;
 
-    bool HitTest(Vector const* ray) override;
-    void SetPosition(Vector const* newPosition) override;
+    bool HitTest(const Vector* ray) override;
+    void SetPosition(const Vector* newPosition) override;
     bool Create(CWin3D* newParent, void* data) override;
     // WIN_MSG_SHOW opens the map; WIN_MSG_HIDE closes and deletes it.
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
@@ -223,7 +223,7 @@ public:
 
     // Starts a drag in the zoomed view, opens the info card on a double click and the object tools
     // on a release, or teleports.
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
     // The base of the object of the current system with this id, 0 for none.
     UniverseBaseID ObjectBaseID(WorldObjectID objectID);
@@ -245,8 +245,8 @@ public:
         bool WaypointEnd = false;    // the first or the last waypoint of the route
         bool WaypointMarker = false;
     };
-    ObjectTools FindObjectTools(NavMapItem const* item, Vector const& mapPos);
-    bool CanSelectObject(NavMapItem const* item, ObjectTools const& tools) const;
+    ObjectTools FindObjectTools(const NavMapItem* item, const Vector& mapPos);
+    bool CanSelectObject(const NavMapItem* item, const ObjectTools& tools) const;
     void ShowObjectTools();
     // Collects the visited bases of the visited systems, once.
     void BuildBaseList();
@@ -259,7 +259,7 @@ public:
     void RefreshTeleportButton();
     // Single player moves the ship at once. In multiplayer the server is asked with the chat
     // command "/teleport <x> <y> <z>".
-    void TeleportPlayerTo(Vector const& pos);
+    void TeleportPlayerTo(const Vector& pos);
 
     // Loads the meshes and textures of the map, once.
     void LoadMapResources();
@@ -268,7 +268,7 @@ public:
     void BuildUniverseItems();
     // Null when the mesh file does not exist.
     NavMapItem* AddItem(NavMapItemKind kind, int type, float x, float y, float z, float size,
-                         char const* meshName, int stridName, int idsInfo, float heading,
+                         const char* meshName, int stridName, int idsInfo, float heading,
                          unsigned id, unsigned char visit);
     // A marker of a waypoint or of a stop of the best path. Null when the mesh file does not exist.
     NavMapItem* AddRouteMarker(NavMapItemKind kind);
@@ -276,7 +276,7 @@ public:
     // Adds the link unless the pair is linked already, in either direction.
     void AddJumpLink(NavMapItem* from, NavMapItem* to);
     // The system of a waypoint of the best path, null for none.
-    Universe::ISystem const* BestPathWaypointSystem(int index);
+    const Universe::ISystem* BestPathWaypointSystem(int index);
     void RefreshMissionInfo();
     void HideObjectTools();
     void RefreshObjectives();
@@ -296,7 +296,7 @@ public:
     void AnimateItems();
     // The position of the object that docks with the base, of a solar created by a mission, or
     // zero. The last result for an object of the system is cached.
-    Vector CachedBasePosition(UniverseBaseID baseID, Universe::ISystem const* system);
+    Vector CachedBasePosition(UniverseBaseID baseID, const Universe::ISystem* system);
     // The objects, trade lanes and zones of the system. Without a visited object or zone there are
     // no trade lanes.
     void BuildSystemItems();
@@ -321,13 +321,13 @@ public:
     void PlaceItems();
     // The first shown item under mapPos, null for none. skipWaypoints leaves out waypoint and
     // best-path markers.
-    NavMapItem* ItemAt(Vector const* mapPos, bool skipWaypoints);
+    NavMapItem* ItemAt(const Vector* mapPos, bool skipWaypoints);
     // In map units; false when the cursor is outside of the map.
     bool MapPointUnderCursor(Vector* outMapPos);
     // The cursor on the near plane of the camera; false outside of the map.
     bool CursorRayPoint(Vector* outPoint);
     // The reputation id of the group member whose marker is under mapPos, -1 for none.
-    int GroupMemberAt(Vector const* mapPos);
+    int GroupMemberAt(const Vector* mapPos);
     void SetMapMeshTransform(NavMapView view, float alpha);
     void PlaceGridLabels();
     void ZoomToClick();
@@ -350,9 +350,9 @@ public:
     // Creates the label, or changes its text when LabelCrowded has changed.
     void EnsureItemLabel(IFont* font, NavMapItem* item);
     // When the label does not fit, the labels it overlaps are marked as crowded.
-    void DrawItemLabel(IFont const* font, NavMapItem* item);
-    void ZoomedLabelPosition(NavMapItem const& item, double widthExt, float* outX, float* outY) const;
-    void FlatLabelPosition(NavMapItem const& item, double widthExt, float* outX, float* outY) const;
+    void DrawItemLabel(const IFont* font, NavMapItem* item);
+    void ZoomedLabelPosition(const NavMapItem& item, double widthExt, float* outX, float* outY) const;
+    void FlatLabelPosition(const NavMapItem& item, double widthExt, float* outX, float* outY) const;
     void MarkCrowdedLabels(float x, float y, float width, float height);
     // Looks for a free place within 14 pixels in eight directions and records it in m_LabelRects.
     bool PlaceLabel(float* x, float* y, float w, float h, NavMapItem* item);
@@ -389,7 +389,7 @@ public:
         TERRAIN_SHAPES = 9
     };
 
-    Matrix const& GetMapRotation() const { return m_MapRotation; }
+    const Matrix& GetMapRotation() const { return m_MapRotation; }
 
 private:
     CClientMeshHolder m_ZoomedMapMesh;      // background of the system view and the info card
@@ -427,7 +427,7 @@ private:
     bool m_Dragging = false;                // the cursor has moved more than 4 pixels since then
     int m_DragMouseX = 0;                   // where the cursor was when the drag last moved the map
     int m_DragMouseY = 0;
-    Universe::ISystem const* m_CurrentSystem = nullptr;
+    const Universe::ISystem* m_CurrentSystem = nullptr;
     float m_ShipMarkerSize = 5000.0f;       // also the pick radius of a group member
     float m_WaypointMarkerSize = 4500.0f;   // the markers use twice this
     CWinControl* m_UniverseButton = nullptr;
@@ -453,7 +453,7 @@ private:
     // The labels placed in this frame.
     std::vector<NavMapLabelRect> m_LabelRects;
     // The system to which Update switches, null for none.
-    Universe::ISystem const* m_PendingSystem = nullptr;
+    const Universe::ISystem* m_PendingSystem = nullptr;
     bool m_SystemViewPending = false;       // the system view is built after the first Draw
     bool m_ZoomOnRequestedPos = false;      // NavMapRequestFocus has found a position
     Vector m_RequestedPos = {0.0f, 0.0f, 0.0f}; // not scaled
@@ -516,7 +516,7 @@ private:
     std::vector<SpaceZoneID> m_MissionZoneIDs;
     TexShape* m_TerrainShapes[TERRAIN_SHAPES] = {};
     // The zones of the current system that the map shows.
-    std::vector<Universe::IZone const*> m_MapZones;
+    std::vector<const Universe::IZone*> m_MapZones;
     // The last result of ResolveBestPathWaypoint and the hash of its waypoint.
     unsigned m_CachedWaypointHash = 0;
     Vector m_CachedWaypointPos = {0.0f, 0.0f, 0.0f};
@@ -666,9 +666,9 @@ private:
     // While blinking, the player marker and the object of targetID are left out.
     void DrawMapItems(WorldObjectID targetID);
     // The system view leaves out small items, the zoomed view those far from its centre.
-    bool IsItemOutOfView(NavMapItem const* item) const;
+    bool IsItemOutOfView(const NavMapItem* item) const;
     void DrawRouteMarker(NavMapItem* item);
-    void DrawDigit(int digit, Vector const& position);
+    void DrawDigit(int digit, const Vector& position);
     // The background of the info card, the legend and the base list.
     void DrawFlatMap();
     void DrawLegend();
@@ -677,9 +677,9 @@ private:
     // Selects the vertex buffer. When the vertices were rebuilt, or the buffer was lost, it is
     // created again from desc. False on failure.
     bool UploadVertices(MapBuffer buffer, bool rebuilt, unsigned fvf, int count,
-                        RpVertexSrcDesc const* desc, unsigned* outOffset);
+                        const RpVertexSrcDesc* desc, unsigned* outOffset);
     // Copies the indices to the scratch buffer and selects it. False on failure.
-    bool SelectIndices(std::vector<unsigned short> const& indices, unsigned vertexOffset,
+    bool SelectIndices(const std::vector<unsigned short>& indices, unsigned vertexOffset,
                        unsigned* outIndexOffset);
 
     // False when the view, system or filter differs, or when the number of matching zones has
@@ -691,7 +691,7 @@ private:
     void AppendShadeTriangles(int pointCount, unsigned shape);
 
     // Where a point in map units is drawn at the current pan and zoom.
-    Vector FramePoint(Vector const& mapPoint) const;
+    Vector FramePoint(const Vector& mapPoint) const;
     // Markers shrink with the zoom from a zoom of 2 on. zooming blends between the sizes at the two
     // ends of the zoom.
     float MarkerSize(float size, bool zooming) const;
@@ -702,27 +702,27 @@ private:
     void AddClickedWaypoint();
     void RequestClickedPath();
     void ClearClickedWaypoint();
-    NavMapItem* FindWaypointObject(NavMapItem const* marker) const;
+    NavMapItem* FindWaypointObject(const NavMapItem* marker) const;
     NavMapItem* ClickedSystemItem();
     bool SelectClickedObject();
     bool OpenLinkedSystem();
     void ZoomAtSelection();
     void OpenBaseListRow(int row);
     void RefreshZoneFilters();
-    void SetObjectiveHovered(CWinControl const* source, bool hovered);
-    intptr_t HandleClick(CWinControl const* source);
-    bool HandleFilterClick(CWinControl const* source);
+    void SetObjectiveHovered(const CWinControl* source, bool hovered);
+    intptr_t HandleClick(const CWinControl* source);
+    bool HandleFilterClick(const CWinControl* source);
     void OpenObjectiveSystem(int waypoint);
     bool ContainsCursor(int mouseX, int mouseY) const;
     void RefreshSystemName();
     void BeginViewFade(NavMapView view);
 
     // Whether the player is in the system or the best path leads through it.
-    bool IsSystemOnBestPath(Universe::ISystem const* system);
+    bool IsSystemOnBestPath(const Universe::ISystem* system);
     // The first row goes back to 0 when it is past the end.
     void UpdateObjectiveScroll(int count);
     void HideObjectiveRows(int firstRow);
-    void PlaceObjectTools(Vector const& rayPos);
+    void PlaceObjectTools(const Vector& rayPos);
 
     void RefreshWaypointButtons();
     // Reads the visit flags of the item again.
@@ -732,8 +732,8 @@ private:
     bool ShowZoneInfoCard();
     void TintTexts(unsigned char alpha, bool on);
 
-    CNNNavMap(CNNNavMap const&) = delete;
-    CNNNavMap& operator=(CNNNavMap const&) = delete;
+    CNNNavMap(const CNNNavMap&) = delete;
+    CNNNavMap& operator=(const CNNNavMap&) = delete;
 };
 
 // What other code reports to the open map. The map clears a field when it has reacted, and a new map
@@ -764,7 +764,7 @@ Vector NavMapBasePosition(UniverseBaseID baseID, StarSystemID systemID);
 
 // The smallest zone around pos in the XZ plane, null for none. named and info ask for a zone with a
 // name or an info card. Without showAll only visited zones count.
-Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector const* pos,
+const Universe::IZone* NavMapZoneAt(const Universe::ISystem* system, const Vector* pos,
                                     bool named, bool info, bool showAll);
 
 // Opens the map when NavMapRequestFocus has set a system.
@@ -774,7 +774,7 @@ void NavMapPostPendingOpen();
 // NavMapGroupMember. A docked member gets the position of its base. A member within 128 of the
 // origin on all axes is left out. No more records are read than size holds; Freelancer 1.1 stores
 // the first record for every member.
-void NavMapSetGroupPositions(void const* data, unsigned int size);
+void NavMapSetGroupPositions(const void* data, unsigned int size);
 
 // Lets the map open on a zone (zone true), a system or an object of a system.
 void NavMapRequestFocus(unsigned id, bool zone);

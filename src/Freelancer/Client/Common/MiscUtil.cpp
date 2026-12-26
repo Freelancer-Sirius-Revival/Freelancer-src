@@ -32,7 +32,7 @@
 
 namespace
 {
-    char const* const FAILED_TO_LOAD_IDS = "%s(%d) : *** WARNING: Failed to load ids: %u";
+    const char* const FAILED_TO_LOAD_IDS = "%s(%d) : *** WARNING: Failed to load ids: %u";
 
     // The string ids of the placeholders. Some names exist in several variants (the suffix
     // `v<digit>`), STRIDE ids apart.
@@ -83,9 +83,9 @@ namespace
     DecompExtended::Registration s_SectorKeysRegistration(SECTOR_KEYS);
 
     // A variant below 0 stands for the plain name.
-    void AppendZoneName(wchar_t** cursor, wchar_t const* end, unsigned zoneID, int variant)
+    void AppendZoneName(wchar_t** cursor, const wchar_t* end, unsigned zoneID, int variant)
     {
-        Universe::IZone const* zone = Universe::GetZone((SpaceZoneID)zoneID);
+        const Universe::IZone* zone = Universe::GetZone((SpaceZoneID)zoneID);
         if (zone != nullptr)
         {
             if (variant < 0)
@@ -93,7 +93,7 @@ namespace
                 MiscUtilAppendIDs(cursor, end, (unsigned)zone->GetName());
                 return;
             }
-            unsigned const offset = (unsigned)zone->GetName() - ZONE_NAME_IDS_FIRST;
+            const unsigned offset = (unsigned)zone->GetName() - ZONE_NAME_IDS_FIRST;
             if (offset >= ZONE_NAME_COUNT)
                 return;
             MiscUtilAppendIDs(cursor, end,
@@ -104,19 +104,19 @@ namespace
 
         if (zoneID > GRID_CELL_MAX)
             return;
-        unsigned const sectorIDs =
+        const unsigned sectorIDs =
             variant < 0 ? IDS_SECTOR_PREFIX
                         : (unsigned)(variant * ZONE_VARIANT_STRIDE) + ZONE_VARIANT_IDS_SECTOR;
         MiscUtilAppendIDs(cursor, end, sectorIDs);
         MiscUtilAppendIDs(cursor, end, IDS_BLANK);
-        for (unsigned const ids : GetSectorNameIDs(zoneID))
+        for (const unsigned ids : GetSectorNameIDs(zoneID))
             MiscUtilAppendIDs(cursor, end, ids);
     }
 
-    void AppendFactionName(wchar_t** cursor, wchar_t const* end, ReputationGroupID faction,
+    void AppendFactionName(wchar_t** cursor, const wchar_t* end, ReputationGroupID faction,
                            int variant)
     {
-        unsigned const name = Reputation::GetName(faction);
+        const unsigned name = Reputation::GetName(faction);
         if (name == 0xffffffff)
             return;
         if (variant < 0)
@@ -124,7 +124,7 @@ namespace
             MiscUtilAppendIDs(cursor, end, name);
             return;
         }
-        unsigned const offset = name - FACTION_NAME_IDS_FIRST;
+        const unsigned offset = name - FACTION_NAME_IDS_FIRST;
         if (offset >= FACTION_NAME_COUNT)
             return;
         MiscUtilAppendIDs(cursor, end,
@@ -133,11 +133,11 @@ namespace
     }
 
     // A number that does not fit is left out.
-    void AppendGroupedNumber(wchar_t** cursor, wchar_t const* end, int value)
+    void AppendGroupedNumber(wchar_t** cursor, const wchar_t* end, int value)
     {
         wchar_t number[GROUPED_NUMBER_SIZE];
         FormatGroupedNumber(number, value, 0x1f);
-        size_t const length = wcslen(number);
+        const size_t length = wcslen(number);
         if (*cursor + length >= end)
             return;
         CopyToBuffer(*cursor, (size_t)(end - *cursor), number);
@@ -145,7 +145,7 @@ namespace
     }
 
     // Writes nothing for an unknown code and for an object that does not exist.
-    void AppendPlaceholder(wchar_t** cursor, wchar_t* end, wchar_t code, FmtStr::Val const& val,
+    void AppendPlaceholder(wchar_t** cursor, wchar_t* end, wchar_t code, const FmtStr::Val& val,
                            int variant)
     {
         switch (code)
@@ -161,7 +161,7 @@ namespace
 
         case L'S':
         {
-            Universe::ISystem const* const system = Universe::GetSystem((StarSystemID)val.Value);
+            const Universe::ISystem* const system = Universe::GetSystem((StarSystemID)val.Value);
             if (system != nullptr)
                 MiscUtilAppendIDs(cursor, end, (unsigned)system->GetStridName());
             break;
@@ -169,7 +169,7 @@ namespace
 
         case L'B':
         {
-            Universe::IBase const* const base = Universe::GetBase((UniverseBaseID)val.Value);
+            const Universe::IBase* const base = Universe::GetBase((UniverseBaseID)val.Value);
             if (base != nullptr)
                 MiscUtilAppendIDs(cursor, end, (unsigned)base->StridName);
             break;
@@ -185,7 +185,7 @@ namespace
 
         case L'G':
         {
-            CGoodInfo const* const good = GoodList::FindByID((TradeGoodID)val.Value);
+            const CGoodInfo* const good = GoodList::FindByID((TradeGoodID)val.Value);
             if (good != nullptr)
                 MiscUtilAppendIDs(cursor, end, (unsigned)good->IDsName);
             break;
@@ -210,8 +210,8 @@ namespace
         {
             if (val.Value >= TYPE_NAME_COUNT)
                 break;
-            unsigned const page = variant > 0 ? (unsigned)variant : 0;
-            unsigned const base = code == L'I' ? INSTALLATION_NAME_IDS_FIRST : LOOT_NAME_IDS_FIRST;
+            const unsigned page = variant > 0 ? (unsigned)variant : 0;
+            const unsigned base = code == L'I' ? INSTALLATION_NAME_IDS_FIRST : LOOT_NAME_IDS_FIRST;
             MiscUtilAppendIDs(cursor, end, page * TYPE_NAME_COUNT + val.Value + base);
             break;
         }
@@ -221,7 +221,7 @@ namespace
         }
     }
 
-    unsigned char ReadPlaceholderIndex(wchar_t const*& source)
+    unsigned char ReadPlaceholderIndex(const wchar_t*& source)
     {
         wchar_t digits[64];
         unsigned digitCount = 0;
@@ -240,11 +240,11 @@ namespace
     }
 
     // -1 without a variant.
-    int ReadPlaceholderVariant(wchar_t const*& source)
+    int ReadPlaceholderVariant(const wchar_t*& source)
     {
         if (*source != L'v')
             return -1;
-        signed char const variantChar = (signed char)source[1];
+        const signed char variantChar = (signed char)source[1];
         if (variantChar < '0' || variantChar > '9')
             return -1;
         source += 2;
@@ -254,8 +254,8 @@ namespace
 
 std::array<unsigned, 2> GetSectorNameIDs(unsigned sector)
 {
-    unsigned const digitIDs = (sector & GRID_CELL_AXIS_MASK) + IDS_ZERO;
-    unsigned const letterIDs =
+    const unsigned digitIDs = (sector & GRID_CELL_AXIS_MASK) + IDS_ZERO;
+    const unsigned letterIDs =
         ((sector >> GRID_CELL_AXIS_BITS) & GRID_CELL_AXIS_MASK) + IDS_SECTOR_COLUMN_A;
     if (s_SectorLetterFirst)
         return {letterIDs, digitIDs};
@@ -263,9 +263,9 @@ std::array<unsigned, 2> GetSectorNameIDs(unsigned sector)
 }
 
 // Retail: 0x0041c940
-FmtStr::Val const* FmtStr::FindVal(unsigned char index, unsigned short code) const
+const FmtStr::Val* FmtStr::FindVal(unsigned char index, unsigned short code) const
 {
-    for (FmtStr::Val const* node = m_Head; node != nullptr; node = node->Next)
+    for (const FmtStr::Val* node = m_Head; node != nullptr; node = node->Next)
     {
         if (node->TypeTag == code && node->Flags == index)
             return node;
@@ -274,7 +274,7 @@ FmtStr::Val const* FmtStr::FindVal(unsigned char index, unsigned short code) con
 }
 
 // Retail: 0x0041c7e0
-int MiscUtilLoadTextureLibrary(char const* file)
+int MiscUtilLoadTextureLibrary(const char* file)
 {
     // For a file that cannot be loaded, group stays -1.
     IFileSystem* fileSystem = nullptr;
@@ -292,7 +292,7 @@ void MiscUtilReleaseTextureLibrary(int group)
 }
 
 // Retail: 0x0041c850
-int MiscUtilLoadMaterialLibrary(char const* file)
+int MiscUtilLoadMaterialLibrary(const char* file)
 {
     IFileSystem* fileSystem = nullptr;
     unsigned long group = MATERIAL_GROUP_NONE;
@@ -305,9 +305,9 @@ int MiscUtilLoadMaterialLibrary(char const* file)
 }
 
 // Retail: 0x0041d5b0
-void MiscUtilAppendIDs(wchar_t** cursor, wchar_t const* end, unsigned ids)
+void MiscUtilAppendIDs(wchar_t** cursor, const wchar_t* end, unsigned ids)
 {
-    int const copied = (int)(
+    const int copied = (int)(
         GetIDsStringWWithRawFallback(ids, *cursor, (int)(end - *cursor)));
     if (copied == 0)
         g_Fdump(FDUMP_WARNING, FAILED_TO_LOAD_IDS, __FILE__, __LINE__, ids);
@@ -343,7 +343,7 @@ void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
     {
         if (value >= divisor || started)
         {
-            int const group = value / divisor;
+            const int group = value / divisor;
             wchar_t text[64];
             swprintf(text, _countof(text), started ? L"%03d" : L"%d", group);
             AppendToBuffer(out, GROUPED_NUMBER_SIZE, text);
@@ -363,7 +363,7 @@ std::wstring GroupedNumberText(int value, int prefixIDs)
     return text;
 }
 
-std::wstring FormatText(wchar_t const* format, ...)
+std::wstring FormatText(const wchar_t* format, ...)
 {
     wchar_t text[0x1000];
     va_list args;
@@ -383,7 +383,7 @@ void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end)
     FmtStr name;
     FmtStr pilotName;
     wchar_t rebuilt[0x18];
-    wchar_t const* displayName = nullptr;
+    const wchar_t* displayName = nullptr;
 
     Reputation::Vibe::GetName(repID, name, pilotName, displayName);
     if (displayName == nullptr || displayName[0] == L'\0')
@@ -393,8 +393,8 @@ void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end)
         displayName = rebuilt;
     }
 
-    size_t const length = wcslen(displayName);
-    size_t const room = (size_t)(end - *cursor);
+    const size_t length = wcslen(displayName);
+    const size_t room = (size_t)(end - *cursor);
     CopyToBuffer(*cursor, room, displayName);
     *cursor = length < room ? *cursor + length : end;
 }
@@ -415,7 +415,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
     GetIDsStringWWithRawFallback(m_MadLibID, templateText, (int)_countof(templateText));
 
     wchar_t* cursor = dest;
-    wchar_t const* source = templateText;
+    const wchar_t* source = templateText;
     for (;;)
     {
         if (cursor >= end)
@@ -426,7 +426,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             break;
         }
 
-        wchar_t const code = *source;
+        const wchar_t code = *source;
         if (code == L'\0')
             break;
         ++source;
@@ -449,10 +449,10 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 
         // "%<code><index>[v<digit>]"
         percent = false;
-        unsigned char const index = ReadPlaceholderIndex(source);
-        int const variant = ReadPlaceholderVariant(source);
+        const unsigned char index = ReadPlaceholderIndex(source);
+        const int variant = ReadPlaceholderVariant(source);
 
-        FmtStr::Val const* const val = FindVal(index, code);
+        const FmtStr::Val* const val = FindVal(index, code);
         if (val == nullptr)
             continue;
 
@@ -465,7 +465,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
     return (int)(cursor - dest);
 }
 
-std::wstring FmtStrText(FmtStr const& fmt)
+std::wstring FmtStrText(const FmtStr& fmt)
 {
     wchar_t text[0x1000];
     fmt.Sprintf(text, (int)_countof(text));
@@ -473,8 +473,8 @@ std::wstring FmtStrText(FmtStr const& fmt)
 }
 
 // Retail: 0x0041c540
-InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* scripts,
-                                         std::vector<Archetype::CliMaterialPathPair> const* materialPaths,
+InstanceIndex MiscUtilLoadEngineInstance(const char* file, AnimScriptSet* scripts,
+                                         const std::vector<Archetype::CliMaterialPathPair>* materialPaths,
                                          std::vector<Archetype::CliMaterialEntry*>* entries,
                                          long* outHandle)
 {
@@ -513,7 +513,7 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* script
     Archetype::CliMaterialEntry* fileEntry =
         Archetype::ResolveMaterialEntryFromFs(filesys, file, true, DEFAULT_TEXTURE_SIZE_LIMIT);
     Archetype::CliMaterialEntry* extraEntries[5];
-    int const extraCount = Archetype::ResolveMaterialEntryList(
+    const int extraCount = Archetype::ResolveMaterialEntryList(
         materialPaths, extraEntries, (int)_countof(extraEntries));
 
     long handle = 0;
@@ -549,11 +549,11 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* script
     return instance;
 }
 
-InstanceIndex MiscUtilLoadArchetypeInstance(Archetype::CRootArchetype const& arch, AnimScriptSet* scripts,
+InstanceIndex MiscUtilLoadArchetypeInstance(const Archetype::CRootArchetype& arch, AnimScriptSet* scripts,
                                             std::vector<Archetype::CliMaterialEntry*>* entries,
                                             long* outHandle)
 {
-    InstanceIndex const instance = MiscUtilLoadEngineInstance(
+    const InstanceIndex instance = MiscUtilLoadEngineInstance(
         arch.DAArchetype.Value, scripts, Archetype::CliObjMaterialPaths(arch.Companion), entries,
         outHandle);
     if (instance == INVALID_INSTANCE_INDEX)
@@ -562,9 +562,9 @@ InstanceIndex MiscUtilLoadArchetypeInstance(Archetype::CRootArchetype const& arc
 }
 
 // Retail: 0x0041c8d0
-bool MiscUtilSphereInView(ICamera* camera, Vector const* center, float radius)
+bool MiscUtilSphereInView(ICamera* camera, const Vector* center, float radius)
 {
-    Transform const* const view = camera->GetViewTransform();
+    const Transform* const view = camera->GetViewTransform();
     Vector local = TransformPoint(*view, *center);
     return camera->ClassifySphere(&local, radius) >= SPHERE_STRADDLING;
 }

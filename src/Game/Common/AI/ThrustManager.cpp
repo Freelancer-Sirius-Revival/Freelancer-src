@@ -62,7 +62,7 @@ void ThrustManager::Init(SystemManager* owner)
     AutoLevel = true;
     AutoAvoidance = true;
 
-    IObjRW const* const target =
+    const IObjRW* const target =
         owner->OwnerObject();
     if (target != nullptr && target->IsPlayer())
     {
@@ -112,7 +112,7 @@ bool ThrustManager::CheckSteeringGate()
 
     if (Owner->SelfTarget.Iface->IsPlayer())
     {
-        int const behaviorIndex = Owner->Owner->GetCurrentBehaviorIndex();
+        const int behaviorIndex = Owner->Owner->GetCurrentBehaviorIndex();
         if (behaviorIndex == BEHAVIOR_FORMATION || behaviorIndex == BEHAVIOR_DOCK)
             return true;
     }
@@ -126,7 +126,7 @@ void ThrustManager::SetEngineActive(bool active)
     if (Owner->OwnerObject() == nullptr)
         return;
 
-    bool const player = Owner->SelfTarget.Iface->IsPlayer();
+    const bool player = Owner->SelfTarget.Iface->IsPlayer();
     if (!player && EngineActive == active)
         return;
 
@@ -137,7 +137,7 @@ void ThrustManager::SetEngineActive(bool active)
     {
         EquipStatus status{};
         Owner->OwnerObject()->GetEquipmentStatus(status, id);
-        unsigned char const statusByte = status.Flags;
+        const unsigned char statusByte = status.Flags;
 
         if ((statusByte & EQUIP_STATUS_FLAG_DESTROYED) == 0 &&
             ((statusByte & EQUIP_STATUS_FLAG_ACTIVE) != 0) != active)
@@ -150,7 +150,7 @@ void ThrustManager::SetEngineActive(bool active)
 }
 
 // Retail: 0x062e8c20
-void ThrustManager::SetAxisThrottle(Vector const& wanted)
+void ThrustManager::SetAxisThrottle(const Vector& wanted)
 {
     if (Owner->OwnerObject() == nullptr)
         return;
@@ -158,9 +158,9 @@ void ThrustManager::SetAxisThrottle(Vector const& wanted)
     if (Owner->OwnerObject()->GetAxisThrottle(AxisThrottle) != 0)
         return;
 
-    double const deltaX = (double)wanted.x - AxisThrottle.x;
-    double const deltaY = (double)wanted.y - AxisThrottle.y;
-    double const deltaZ = (double)wanted.z - AxisThrottle.z;
+    const double deltaX = (double)wanted.x - AxisThrottle.x;
+    const double deltaY = (double)wanted.y - AxisThrottle.y;
+    const double deltaZ = (double)wanted.z - AxisThrottle.z;
     if (deltaX * deltaX <= THRUST_CHANGE_EPSILON && deltaY * deltaY <= THRUST_CHANGE_EPSILON &&
         deltaZ * deltaZ <= THRUST_CHANGE_EPSILON)
         return;
@@ -222,7 +222,7 @@ bool ThrustManager::SetThrottle(float throttle, ThrottleMode mode)
         bool tradeLane = false;
         (void)Owner->OwnerObject()->IsCruiseActive(cruise, tradeLane);
 
-        bool const deferCommitToTail = (cruise && !tradeLane);
+        const bool deferCommitToTail = (cruise && !tradeLane);
         if (!deferCommitToTail)
             ObjAffectOf(Owner->OwnerObject())->SetThrottle(clamped);
 
@@ -269,7 +269,7 @@ bool ThrustManager::SetThrottle(float throttle, ThrottleMode mode)
 
 // A longer worldDir is cut to length 1.
 // Retail: 0x062e8ce0
-void ThrustManager::SetNudgeDirection(Vector const& worldDir)
+void ThrustManager::SetNudgeDirection(const Vector& worldDir)
 {
     SetEngineActive(true);
 
@@ -280,16 +280,16 @@ void ThrustManager::SetNudgeDirection(Vector const& worldDir)
         local = *VecNormalize3(&local, &normalized);
     }
 
-    Transform const* const frame = Behavior_GetTransform(Owner->OwnerObject());
-    Vector const nudge = InverseRotateVector(frame->rotation, local);
+    const Transform* const frame = Behavior_GetTransform(Owner->OwnerObject());
+    const Vector nudge = InverseRotateVector(frame->rotation, local);
 
     Vector current;
     if (Owner->OwnerObject()->GetNudgeVec(current) != 0)
         return;
 
-    double const deltaX = (double)nudge.x - current.x;
-    double const deltaY = (double)nudge.y - current.y;
-    double const deltaZ = (double)nudge.z - current.z;
+    const double deltaX = (double)nudge.x - current.x;
+    const double deltaY = (double)nudge.y - current.y;
+    const double deltaZ = (double)nudge.z - current.z;
     if (deltaX * deltaX > THRUST_CHANGE_EPSILON || deltaY * deltaY > THRUST_CHANGE_EPSILON ||
         deltaZ * deltaZ > THRUST_CHANGE_EPSILON)
     {
@@ -299,7 +299,7 @@ void ThrustManager::SetNudgeDirection(Vector const& worldDir)
 
 // Blend a stronger request with the current nudge only when their directions nearly agree.
 // Retail: 0x062e8e60
-void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
+void ThrustManager::BlendNudgeDirection(const Vector& worldDir, float deltaTime)
 {
     Vector working = worldDir;
 
@@ -308,7 +308,7 @@ void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
 
     Vector nudgeWorld;
     {
-        Matrix const& orientation = Owner->SelfTarget.Iface->GetTransform().rotation;
+        const Matrix& orientation = Owner->SelfTarget.Iface->GetTransform().rotation;
         nudgeWorld = RotateVector(orientation, nudgeLocal);
     }
 
@@ -321,20 +321,20 @@ void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
             nudgeWorld = Vector{ 0.0f, 0.0f, 0.0f };
     }
 
-    double const lenWorking = std::sqrt(((double)working.y * working.y +
+    const double lenWorking = std::sqrt(((double)working.y * working.y +
                                          (double)working.x * working.x) +
                                         (double)working.z * working.z);
-    double const lenNudge = std::sqrt(((double)nudgeWorld.y * nudgeWorld.y +
+    const double lenNudge = std::sqrt(((double)nudgeWorld.y * nudgeWorld.y +
                                        (double)nudgeWorld.z * nudgeWorld.z) +
                                       (double)nudgeWorld.x * nudgeWorld.x);
     if (lenWorking > lenNudge)
     {
-        double const k = NUDGE_BLEND_SCALE;
-        float const xScaled = (float)((k * working.x) * deltaTime);
-        float const xTerm = (float)(xScaled * lenWorking);
-        float const yTerm = (float)(((k * working.y) * deltaTime) * lenWorking);
-        float const zScaled = (float)(k * working.z);
-        double const zTerm = ((double)zScaled * deltaTime) * lenWorking;
+        const double k = NUDGE_BLEND_SCALE;
+        const float xScaled = (float)((k * working.x) * deltaTime);
+        const float xTerm = (float)(xScaled * lenWorking);
+        const float yTerm = (float)(((k * working.y) * deltaTime) * lenWorking);
+        const float zScaled = (float)(k * working.z);
+        const double zTerm = ((double)zScaled * deltaTime) * lenWorking;
         working.x = (float)((double)xTerm + nudgeWorld.x);
         working.y = (float)((double)nudgeWorld.y + yTerm);
         working.z = (float)((double)nudgeWorld.z + zTerm);

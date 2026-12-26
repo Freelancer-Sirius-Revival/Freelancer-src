@@ -35,7 +35,7 @@ bool CUIStaticText::Create(CWin3D* newParent, void* payload)
     if (payload == nullptr)
         return true;
 
-    UIPayloadText const* textPayload = static_cast<UIPayloadText const*>(payload);
+    const UIPayloadText* textPayload = static_cast<const UIPayloadText*>(payload);
     m_LocalWidth = textPayload->Right;
     m_Width = textPayload->Right;
     m_LocalHeight = textPayload->Bottom;
@@ -46,7 +46,7 @@ bool CUIStaticText::Create(CWin3D* newParent, void* payload)
 }
 
 // Retail: 0x00599b70
-void CUIStaticText::SetTransform(Transform const* newXform)
+void CUIStaticText::SetTransform(const Transform* newXform)
 {
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);

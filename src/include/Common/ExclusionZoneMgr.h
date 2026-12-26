@@ -28,7 +28,7 @@ enum ExcludeObjectType
 // An exclusion zone of an asteroid field.
 struct COMMON_API AsteroidExclusionZone
 {
-    Universe::IZone const* ZonePtr;
+    const Universe::IZone* ZonePtr;
     // The squared distance from the observer to the surface, 0 inside. Set by UpdateDist.
     float         SurfaceDistSq;
     unsigned char ExcludeBillboards;
@@ -41,14 +41,14 @@ struct COMMON_API AsteroidExclusionZone
     AsteroidExclusionZone();
     ~AsteroidExclusionZone();
     void UpdateDist(const Vector& pos);  // retail: update_dist
-    bool SetZone(Universe::IZone const* zone, Universe::IZone const* parent);  // retail: set_zone
-    Universe::IZone const* GetZone() const;  // retail: get_zone
+    bool SetZone(const Universe::IZone* zone, const Universe::IZone* parent);  // retail: set_zone
+    const Universe::IZone* GetZone() const;  // retail: get_zone
 };
 
 // An exclusion zone of a nebula.
 struct COMMON_API NebulaExclusionZone
 {
-    Universe::IZone const* ZonePtr;
+    const Universe::IZone* ZonePtr;
     // The squared distance from the observer to the surface, 0 inside. Set by UpdateDist.
     float         SurfaceDistSq;
     float         FogFar;             // fog_far; -1: not set
@@ -57,8 +57,8 @@ struct COMMON_API NebulaExclusionZone
     NebulaExclusionZone();
     ~NebulaExclusionZone();
     void UpdateDist(const Vector& pos);  // retail: update_dist
-    bool SetZone(Universe::IZone const* zone, Universe::IZone const* parent);  // retail: set_zone
-    Universe::IZone const* GetZone() const;  // retail: get_zone
+    bool SetZone(const Universe::IZone* zone, const Universe::IZone* parent);  // retail: set_zone
+    const Universe::IZone* GetZone() const;  // retail: get_zone
     float GetFogFar() const;  // retail: get_fog_far
     void SetFogFar(float farValue);  // retail: set_fog_far
 
@@ -69,9 +69,9 @@ struct COMMON_API NebulaExclusionZone
 class CExclusionZoneMgr  // retail: ExclusionZoneMgr
 {
 public:
-    virtual void push_back(Universe::IZone const* zone, Universe::IZone const* parent) = 0;
+    virtual void push_back(const Universe::IZone* zone, const Universe::IZone* parent) = 0;
     virtual bool IsExcluded(const Vector& pos, ExcludeObjectType type, float* outValue) = 0;
-    virtual void Sort(Vector const* observer) = 0;
+    virtual void Sort(const Vector* observer) = 0;
 
 protected:
     ~CExclusionZoneMgr() = default;
@@ -85,12 +85,12 @@ class COMMON_API CAsteroidExclusionZoneMgr : public CExclusionZoneMgr
 {
 public:
     ~CAsteroidExclusionZoneMgr();
-    void push_back(Universe::IZone const* zone, Universe::IZone const* parent) override;
+    void push_back(const Universe::IZone* zone, const Universe::IZone* parent) override;
     // retail: is_excluded
     bool IsExcluded(const Vector& pos, ExcludeObjectType type, float* outValue) override;
     // Updates the distances to observer and puts the nearest zone first. The tests with a distance
     // limit need this order.
-    void Sort(Vector const* observer) override;  // retail: sort
+    void Sort(const Vector* observer) override;  // retail: sort
 
     CAsteroidExclusionZoneMgr();
     CAsteroidExclusionZoneMgr(const CAsteroidExclusionZoneMgr&) = delete;
@@ -125,11 +125,11 @@ class COMMON_API CNebulaExclusionZoneMgr : public CExclusionZoneMgr
 {
 public:
     ~CNebulaExclusionZoneMgr();
-    void push_back(Universe::IZone const* zone, Universe::IZone const* parent) override;
+    void push_back(const Universe::IZone* zone, const Universe::IZone* parent) override;
     // retail: is_excluded
     bool IsExcluded(const Vector& pos, ExcludeObjectType type, float* outValue) override;
     // Updates the distances to observer and puts the nearest zone first.
-    void Sort(Vector const* observer) override;  // retail: sort
+    void Sort(const Vector* observer) override;  // retail: sort
 
     CNebulaExclusionZoneMgr();
     CNebulaExclusionZoneMgr(const CNebulaExclusionZoneMgr&) = delete;

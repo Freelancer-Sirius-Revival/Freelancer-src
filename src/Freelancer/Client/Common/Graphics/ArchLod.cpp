@@ -21,7 +21,7 @@ namespace Archetype
     {
         struct ArchLODContext
         {
-            LODRangeList const* List;
+            const LODRangeList* List;
             float MaxDistance;    // the result
             int SolarOrShip;
             int MinSpecCap;       // the number of levels that are not used
@@ -49,16 +49,16 @@ namespace Archetype
 
         DecompExtended::Registration s_ArchLODKeysRegistration(ARCH_LOD_KEYS);
 
-        static float const ARCH_LOD_FAR_CUTOFF = 15000.0f;
-        static float const ARCH_LOD_RANGE_SCALE = 0.700208f;
+        static const float ARCH_LOD_FAR_CUTOFF = 15000.0f;
+        static const float ARCH_LOD_RANGE_SCALE = 0.700208f;
 
         // Models with fewer ranges use all levels.
         const unsigned MIN_RANGES_FOR_MIN_SPEC_LOD = 3;
 
         // Null when no set is for this part.
-        LODRangeSet const* FindRangeSet(LODRangeList const& list, unsigned long partCRC)
+        const LODRangeSet* FindRangeSet(const LODRangeList& list, unsigned long partCRC)
         {
-            for (LODRangeSet const& set : list)
+            for (const LODRangeSet& set : list)
             {
                 if (set.ObjCRC == 0 || set.ObjCRC == partCRC)
                     return &set;
@@ -67,7 +67,7 @@ namespace Archetype
         }
 
         // Turn off the first levels, but not more than there are ranges. Returns how many.
-        int DisableTopLevels(ArchetypeIndex meshHandle, float const* ranges, int cap)
+        int DisableTopLevels(ArchetypeIndex meshHandle, const float* ranges, int cap)
         {
             for (int index = 0; index < cap; ++index)
             {
@@ -107,11 +107,11 @@ namespace Archetype
                         __FILE__, __LINE__, lodCount, MAX_LOD_RANGES, partName);
             }
 
-            unsigned long const partCRC = DACOM_CRC::GetCRC32(partName);
-            LODRangeSet const* const match = FindRangeSet(*ctx->List, partCRC);
+            const unsigned long partCRC = DACOM_CRC::GetCRC32(partName);
+            const LODRangeSet* const match = FindRangeSet(*ctx->List, partCRC);
             if (match == nullptr)
                 return 1;
-            float const* const raw = match->Ranges;
+            const float* const raw = match->Ranges;
 
             float priorScaled = raw[0] * ctx->DistanceScale * ARCH_LOD_RANGE_SCALE;
             int cap = ctx->MinSpecCap;
@@ -119,11 +119,11 @@ namespace Archetype
                 cap = lodCount;
 
             // A mod's model can have more than MAX_LOD_RANGES levels.
-            int const farSlot = lodCount < MAX_LOD_RANGES ? lodCount : MAX_LOD_RANGES;
-            bool const farClamp = raw[farSlot] < ARCH_LOD_FAR_CUTOFF &&
+            const int farSlot = lodCount < MAX_LOD_RANGES ? lodCount : MAX_LOD_RANGES;
+            const bool farClamp = raw[farSlot] < ARCH_LOD_FAR_CUTOFF &&
                                   raw[farSlot] * s_ArchLODScale > ARCH_LOD_FAR_CUTOFF;
 
-            int const applied = DisableTopLevels(meshHandle, raw, cap);
+            const int applied = DisableTopLevels(meshHandle, raw, cap);
 
             if (applied >= lodCount)
                 return 1;
@@ -140,7 +140,7 @@ namespace Archetype
                     return 1;
                 if (farClamp && range * ctx->DistanceScale > ARCH_LOD_FAR_CUTOFF)
                     range = index + ARCH_LOD_FAR_CUTOFF;
-                float const currentScaled = range * ARCH_LOD_RANGE_SCALE;
+                const float currentScaled = range * ARCH_LOD_RANGE_SCALE;
                 if (range > ctx->MaxDistance)
                     ctx->MaxDistance = range;
                 DALib::g_Renderer->SetArchetypeLODRange(meshHandle, index, priorScaled, currentScaled);
@@ -224,7 +224,7 @@ namespace Archetype
     }
 
     // Retail: 0x004021b0
-    float ComputeLODPick(long engineIndex, LODRangeList& list, float const* blendSource,
+    float ComputeLODPick(long engineIndex, LODRangeList& list, const float* blendSource,
                          bool solarOrShip)
     {
         if (blendSource != nullptr && blendSource != list.front().Ranges)

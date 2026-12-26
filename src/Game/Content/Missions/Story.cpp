@@ -27,16 +27,16 @@ namespace
         StoryChapter Completed;      // the mission that has succeeded
         StoryChapter FreeTime;       // the stage after it
         StoryChapter NextMission;
-        char const* NextController;
+        const char* NextController;
         bool WaitsForWorth;          // false starts the next mission at once
     };
 
     // The mission of a save without a mission controller.
-    constexpr char const* NO_MISSION_NAME = "No_Mission";
+    constexpr const char* NO_MISSION_NAME = "No_Mission";
 
     // Mission 01A leads to 01B without a stage between them, and nothing follows mission 13:
     // CStory::OnMissionEvent.
-    CampaignStep const CAMPAIGN[] = {
+    const CampaignStep CAMPAIGN[] = {
         {STORY_CHAPTER_MISSION01B_ACCEPTED, STORY_CHAPTER_FREETIME_01_02, STORY_CHAPTER_MISSION02,
          "Mission_02", true},
         {STORY_CHAPTER_MISSION02_ACCEPTED, STORY_CHAPTER_FREETIME_02_03, STORY_CHAPTER_MISSION03,
@@ -64,9 +64,9 @@ namespace
     };
 
     // Null for a stage outside the campaign.
-    CampaignStep const* FindCampaignStep(StoryChapter CampaignStep::*stage, int chapter)
+    const CampaignStep* FindCampaignStep(StoryChapter CampaignStep::*stage, int chapter)
     {
-        for (CampaignStep const& step : CAMPAIGN)
+        for (const CampaignStep& step : CAMPAIGN)
         {
             if (step.*stage == chapter)
                 return &step;
@@ -77,7 +77,7 @@ namespace
     // next_mission_worth has one entry per mission. Saves use the intervening
     // story stage as MissionNum. The last entry marks the end of the campaign.
     constexpr int STORY_WORTH_CHAPTER_COUNT = 13;
-    StoryChapter const STORY_WORTH_CHAPTERS[STORY_WORTH_CHAPTER_COUNT] = {
+    const StoryChapter STORY_WORTH_CHAPTERS[STORY_WORTH_CHAPTER_COUNT] = {
         STORY_CHAPTER_FREETIME_01_02, STORY_CHAPTER_FREETIME_02_03, STORY_CHAPTER_FREETIME_03_04,
         STORY_CHAPTER_FREETIME_04_05, STORY_CHAPTER_FREETIME_05_06, STORY_CHAPTER_FREETIME_06_07,
         STORY_CHAPTER_FREETIME_07_08, STORY_CHAPTER_FREETIME_08_09, STORY_CHAPTER_FREETIME_09_10,
@@ -135,10 +135,10 @@ namespace
     class CStory : public IDLL, public IStoryMissionEvents
     {
     public:
-        CStory(ContentControllerID controllerID, pub::Controller::CStoryCreateParms const* parms);
+        CStory(ContentControllerID controllerID, const pub::Controller::CStoryCreateParms* parms);
         ~CStory() override;
 
-        void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
+        void HandleMessage(pub::Controller::Message messageID, const void* messageParms) override;
         void OnMissionEvent(StoryMissionEventKind eventKind, StoryChapter chapter,
                             ContentControllerID controllerToDestroy) override;
 
@@ -149,7 +149,7 @@ namespace
         void OnLoad(INIReader* reader);
         void LoadMission(INIReader* reader);
         void LoadMissionNumber(INIReader* reader);
-        void StartMission(StoryChapter chapter, char const* newMissionName);
+        void StartMission(StoryChapter chapter, const char* newMissionName);
         void FinishMission(ContentControllerID controllerToDestroy, StoryChapter nextChapter);
         void SetMissionChapter(StoryChapter chapter);
         double GetPlayerWorth() const;
@@ -166,7 +166,7 @@ namespace
     };
 
     // Retail: 0x06ea5e10
-    CStory::CStory(ContentControllerID controllerID, pub::Controller::CStoryCreateParms const* parms)
+    CStory::CStory(ContentControllerID controllerID, const pub::Controller::CStoryCreateParms* parms)
         : m_ControllerID(controllerID)
     {
         for (int index = 0; index < STORY_WORTH_CHAPTER_COUNT; ++index)
@@ -200,7 +200,7 @@ namespace
     // Starts the next mission when the player has nothing to earn first.
     bool CStory::TrySkipFreeTime()
     {
-        CampaignStep const* const step = FindCampaignStep(&CampaignStep::FreeTime, m_Chapter);
+        const CampaignStep* const step = FindCampaignStep(&CampaignStep::FreeTime, m_Chapter);
         if (step == nullptr || !step->WaitsForWorth)
             return false;
         if (s_WorthGainByChapter[m_Chapter] != 0.0f)
@@ -228,7 +228,7 @@ namespace
             return;
 
         // The HUD truncates the full sum. Saves store the target rounded to float.
-        double const target = GetPlayerWorth() + s_WorthGainByChapter[chapter];
+        const double target = GetPlayerWorth() + s_WorthGainByChapter[chapter];
         m_RequiredWorth = (float)target;
         pub::Player::SetMoneyNeededToNextRank(m_PlayerID, (int)target);
     }
@@ -245,7 +245,7 @@ namespace
     }
 
     // Retail: 0x06ea6ba0
-    void CStory::StartMission(StoryChapter chapter, char const* newMissionName)
+    void CStory::StartMission(StoryChapter chapter, const char* newMissionName)
     {
         CopyToBuffer(m_MissionName, newMissionName);
         m_RequiredWorth = NO_WORTH_TARGET;
@@ -287,7 +287,7 @@ namespace
     // Retail: 0x06ea5f90
     void CStory::AdvanceMission()
     {
-        CContentPlayerState const* playerState = FindContentPlayerState(m_PlayerID);
+        const CContentPlayerState* playerState = FindContentPlayerState(m_PlayerID);
         if (playerState == nullptr)
             return;
 
@@ -297,7 +297,7 @@ namespace
         if (IsSetID(playerState->GetLiveMission()))
             return;
 
-        CampaignStep const* const step = FindCampaignStep(&CampaignStep::FreeTime, m_Chapter);
+        const CampaignStep* const step = FindCampaignStep(&CampaignStep::FreeTime, m_Chapter);
         if (step != nullptr)
             StartMission(step->NextMission, step->NextController);
     }
@@ -332,7 +332,7 @@ namespace
             return;
         }
 
-        CampaignStep const* const step = FindCampaignStep(&CampaignStep::Completed, chapter);
+        const CampaignStep* const step = FindCampaignStep(&CampaignStep::Completed, chapter);
         if (step == nullptr)
             return;
         FinishMission(controllerToDestroy, step->FreeTime);
@@ -438,7 +438,7 @@ namespace
     }
 
     // Retail: 0x06ea6120
-    void CStory::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
+    void CStory::HandleMessage(pub::Controller::Message messageID, const void* messageParms)
     {
         switch (messageID)
         {
@@ -449,14 +449,14 @@ namespace
             break;
         case Message::PLAYER_SAVE:
         {
-            pub::Controller::PlayerSaveMessage const& save = ReadMessage<Message::PLAYER_SAVE>(messageParms);
+            const pub::Controller::PlayerSaveMessage& save = ReadMessage<Message::PLAYER_SAVE>(messageParms);
             if (save.PlayerID == m_PlayerID)
                 OnSave(save.File);
             break;
         }
         case Message::PLAYER_LOAD:
         {
-            pub::Controller::PlayerLoadMessage const& load = ReadMessage<Message::PLAYER_LOAD>(messageParms);
+            const pub::Controller::PlayerLoadMessage& load = ReadMessage<Message::PLAYER_LOAD>(messageParms);
             if (load.PlayerID == m_PlayerID)
                 OnLoad(load.Reader);
             break;
@@ -474,7 +474,7 @@ namespace
             break;
         case Message::PLAYER_MISSION_CHANGED:
         {
-            pub::Controller::PlayerMissionChangedMessage const& changed =
+            const pub::Controller::PlayerMissionChangedMessage& changed =
                 ReadMessage<Message::PLAYER_MISSION_CHANGED>(messageParms);
             if (m_RequiredWorth != NO_WORTH_TARGET && m_Chapter != STORY_CHAPTER_COMPLETE &&
                 changed.PlayerID == m_PlayerID && !IsSetID(changed.MissionControllerID))
@@ -487,8 +487,8 @@ namespace
     }
 } // namespace
 
-IDLL* CreateStory(char const* /*Name*/, ContentControllerID controllerID, void const* parms)
+IDLL* CreateStory(const char* /*Name*/, ContentControllerID controllerID, const void* parms)
 {
     return new (std::nothrow) CStory(
-        controllerID, static_cast<pub::Controller::CStoryCreateParms const*>(parms));
+        controllerID, static_cast<const pub::Controller::CStoryCreateParms*>(parms));
 }

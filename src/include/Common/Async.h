@@ -17,8 +17,8 @@ namespace Async
     {
     public:
         CAction(bool deleteWhenDone = false);
-        CAction(CAction const&) = delete;
-        CAction& operator=(CAction const&) = delete;
+        CAction(const CAction&) = delete;
+        CAction& operator=(const CAction&) = delete;
 
         virtual void Run() = 0;
         virtual ~CAction();

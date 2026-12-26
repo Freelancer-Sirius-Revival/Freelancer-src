@@ -222,7 +222,7 @@ void CClientImpl::SendCommonPlayerTradeStopTradeRequest(GameClientID clientID, W
 void CClientImpl::DumpPacketStats(const char* name)
 {
     // Null when it could not be allocated.
-    CPacketFactory const* const factory = RPCGetRemotePacketFactory();
+    const CPacketFactory* const factory = RPCGetRemotePacketFactory();
     if (factory == nullptr)
         return;
     factory->DumpStats(name);

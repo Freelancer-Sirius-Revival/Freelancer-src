@@ -411,7 +411,7 @@ void CStateMachineGroup::RemoveStateMachine(const CStateMachineMessageHandler* h
 // Retail: 0x06333800
 void CStateMachineGroup::RemoveStateMachine(unsigned int id)
 {
-    CMessageHandler const* const registered = m_Router->LookupHandlerByID(id);
+    const CMessageHandler* const registered = m_Router->LookupHandlerByID(id);
     RemoveStateMachine(static_cast<const CStateMachineMessageHandler*>(registered));
 }
 

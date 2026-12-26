@@ -10,8 +10,8 @@ struct SwappedMaterial
     SwappedMaterial() = default;
     ~SwappedMaterial() { Release(); }
 
-    SwappedMaterial(SwappedMaterial const&) = delete;
-    SwappedMaterial& operator=(SwappedMaterial const&) = delete;
+    SwappedMaterial(const SwappedMaterial&) = delete;
+    SwappedMaterial& operator=(const SwappedMaterial&) = delete;
 
     // Clears the fields without releasing anything.
     void Reset();
@@ -21,17 +21,17 @@ struct SwappedMaterial
 
     // Selects the first material of group 0 whose name starts with newMaterialName. False when
     // there is none.
-    bool Init(char const* newMaterialName);
+    bool Init(const char* newMaterialName);
 
     // Shows textureName from utfFile. An earlier swap is undone first.
-    void Swap(char const* textureName, char const* utfFile);
+    void Swap(const char* textureName, const char* utfFile);
 
     // Stores the texture name of the material. False only when no material matches; a material
     // without a texture name is an error in the log.
     bool CaptureOriginal();
 
     // Logs an error when the material or its texture name is missing.
-    void SetDtName(char const* textureName);
+    void SetDtName(const char* textureName);
 
     char* MaterialName = nullptr;
     char* OriginalTexture = nullptr;     // name of the original texture

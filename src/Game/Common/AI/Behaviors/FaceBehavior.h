@@ -38,11 +38,11 @@ public:
     BehaviorUpdateResult OnUpdate() override;
 
     // Takes a CDirectiveFaceOp. False if the target is gone.
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override;
 
     // Steers around the axes of the ship instead of facing the target. The values are divided by
     // the turn sensitivity and limited to -1 to 1.
-    void SetDirection(Vector const& offset) override;
+    void SetDirection(const Vector& offset) override;
 
     // Any throttle ends the maneuver.
     void SetThrottle(float throttle) override;
@@ -51,7 +51,7 @@ public:
 
     void OnObjectLeftSystem(WorldObjectID leftID) override;
 
-    IObjRW const* GetTarget() const override;
+    const IObjRW* GetTarget() const override;
 
     IObjRW* GetWatchedTarget() const;
 

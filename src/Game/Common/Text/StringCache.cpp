@@ -29,13 +29,13 @@ namespace
     // Compares without case.
     struct StringCacheLess
     {
-        bool operator()(char const* left, char const* right) const
+        bool operator()(const char* left, const char* right) const
         {
             return CallDacomStricmp(left, right) < 0;
         }
     };
 
-    typedef std::map<char const*, char*, StringCacheLess> StringCacheIndex;
+    typedef std::map<const char*, char*, StringCacheLess> StringCacheIndex;
     StringCacheIndex* s_StringCacheIndex = nullptr;
 
     // Retail: 0x06333bb0
@@ -100,7 +100,7 @@ namespace
         unsigned int top[TOP_CLIENT_COUNT] = {0, 0, 0};
         for (unsigned int source = 1; source < STRING_CACHE_SOURCE_COUNT; ++source)
         {
-            StringCacheTally const& tally = s_StringCacheTally[source];
+            const StringCacheTally& tally = s_StringCacheTally[source];
             clientStrings += tally.Strings;
             clientBytes += tally.Bytes;
             if (tally.Strings == 0)
@@ -111,7 +111,7 @@ namespace
                 if (top[rank] != 0 && s_StringCacheTally[candidate].Bytes <= s_StringCacheTally[top[rank]].Bytes)
                     continue;
 
-                unsigned int const displaced = top[rank];
+                const unsigned int displaced = top[rank];
                 top[rank] = candidate;
                 candidate = displaced;
                 if (candidate == 0)
@@ -140,7 +140,7 @@ namespace
 
 void __cdecl StringCacheSetSource(GameClientID clientID)
 {
-    unsigned int const source = (unsigned int)clientID;
+    const unsigned int source = (unsigned int)clientID;
     s_StringCacheSource = source < STRING_CACHE_SOURCE_COUNT ? source : 0;
 }
 
@@ -150,14 +150,14 @@ GameClientID __cdecl StringCacheGetSource()
 }
 
 // Retail: 0x06333ca0
-char* __cdecl StringAlloc(char const* text, bool temporary)
+char* __cdecl StringAlloc(const char* text, bool temporary)
 {
     if (text == nullptr || *text == '\0')
         return s_StringCachePool;
 
     if (temporary)
     {
-        unsigned int const length = (unsigned int)strlen(text);
+        const unsigned int length = (unsigned int)strlen(text);
         if (length + 1 > s_StringCacheTop - s_StringCacheBottom)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: StringCache overflow! (%d KB)", __FILE__, __LINE__,
@@ -173,11 +173,11 @@ char* __cdecl StringAlloc(char const* text, bool temporary)
     }
 
     EnsureStringCacheIndex();
-    StringCacheIndex::iterator const found = s_StringCacheIndex->find(text);
+    const StringCacheIndex::iterator found = s_StringCacheIndex->find(text);
     if (found != s_StringCacheIndex->end() && found->second != nullptr)
         return found->second;
 
-    unsigned int const length = (unsigned int)strlen(text);
+    const unsigned int length = (unsigned int)strlen(text);
     if (length + 1 > s_StringCacheTop - s_StringCacheBottom)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: StringCache overflow! (%d KB)", __FILE__, __LINE__,
@@ -188,7 +188,7 @@ char* __cdecl StringAlloc(char const* text, bool temporary)
 
     char* const copy = s_StringCachePool + s_StringCacheBottom;
     memcpy(copy, text, length + 1);
-    std::pair<StringCacheIndex::iterator, bool> const inserted =
+    const std::pair<StringCacheIndex::iterator, bool> inserted =
         s_StringCacheIndex->insert(StringCacheIndex::value_type(copy, nullptr));
     inserted.first->second = copy;
     s_StringCacheBottom = s_StringCacheBottom + length + 1;

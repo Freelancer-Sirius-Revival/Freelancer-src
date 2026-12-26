@@ -20,7 +20,7 @@ class CSrvEqObj;
 class CServerFuse : public CFuse  // retail: ServerFuse
 {
 public:
-    CServerFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = FUSE_NO_LIFETIME);
+    CServerFuse(const IDString& nickname = IDString{CreateID("")}, float lifetime = FUSE_NO_LIFETIME);
     ~CServerFuse() override;
 
     // Stops at the header of the next [fuse].
@@ -41,7 +41,7 @@ class CServerFuseAction : public CFuseAction  // retail: ServerFuseAction
 public:
     CServerFuseAction();
     // A copy has the trigger times but neither the owner nor the triggered state.
-    CServerFuseAction(CServerFuseAction const& other);
+    CServerFuseAction(const CServerFuseAction& other);
     ~CServerFuseAction() override;
 
     CSrvEqObj* GetOwner() const { return m_Owner; }
@@ -242,7 +242,7 @@ public:
     static void LoadAll();
 
 private:
-    static void LoadFile(char const* path);
+    static void LoadFile(const char* path);
 
     static std::map<unsigned, CServerFuse*> s_Fuses;
 };

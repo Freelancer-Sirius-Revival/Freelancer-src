@@ -23,18 +23,18 @@ namespace
 {
 
 // The group or hardpoint name for a random choice.
-constexpr char const* RANDOM_NAME = "random";
+constexpr const char* RANDOM_NAME = "random";
 
 // sourceID causes the damage; if it is a ship of a player in the same system, that player gets
 // the credit.
-void InitFuseDamageList(DamageList& damage, CSrvEqObj const* owner, WorldObjectID sourceID)
+void InitFuseDamageList(DamageList& damage, const CSrvEqObj* owner, WorldObjectID sourceID)
 {
     GameClientID inflictorOwner = NO_CLIENT_ID;
     damage.Cause = DamageCause::FUSE;
     damage.InflictorID = sourceID;
     if (owner != nullptr && owner->GetOwnerSystem() != nullptr)
     {
-        CSrvGameObject const* source = owner->GetOwnerSystem()->FindObject(sourceID, OBJ_SHIP_MASK);
+        const CSrvGameObject* source = owner->GetOwnerSystem()->FindObject(sourceID, OBJ_SHIP_MASK);
         if (source != nullptr)
             inflictorOwner = source->OwnerPlayer();
     }
@@ -43,7 +43,7 @@ void InitFuseDamageList(DamageList& damage, CSrvEqObj const* owner, WorldObjectI
 
 float RandomBetween(float low, float high)
 {
-    double const scaled = (double)rand() * RAND_SCALE_DOUBLE;
+    const double scaled = (double)rand() * RAND_SCALE_DOUBLE;
     return (float)(scaled * ((double)high - (double)low) +
                               (double)low);
 }
@@ -85,7 +85,7 @@ std::unique_ptr<CServerFuseAction> CreateFuseAction(INIReader& reader)
 }
 } // namespace
 
-CServerFuse::CServerFuse(IDString const& nickname, float lifetime)
+CServerFuse::CServerFuse(const IDString& nickname, float lifetime)
     : CFuse(nickname, lifetime)
     , m_HasDestroyRoot(false)
 {
@@ -118,7 +118,7 @@ bool CServerFuse::Read(INIReader& reader)
         {
             if (action->ShouldRandomize())
                 m_NeedsRandomize = true;
-            float const triggerTime = action->GetTriggerTime();
+            const float triggerTime = action->GetTriggerTime();
             m_Actions.insert(std::multimap<float, CFuseAction*>::value_type(triggerTime, action.release()));
         }
     } while (reader.ReadHeader());
@@ -128,7 +128,7 @@ bool CServerFuse::Read(INIReader& reader)
 // Retail: 0x06cfd1e0
 void CServerFuse::SetOwner(CSrvEqObj* newOwner)
 {
-    for (auto const& [time, action] : m_Actions)
+    for (const auto& [time, action] : m_Actions)
         static_cast<CServerFuseAction*>(action)->SetOwner(newOwner);
 }
 
@@ -137,7 +137,7 @@ CServerFuseAction::CServerFuseAction()
 {
 }
 
-CServerFuseAction::CServerFuseAction(CServerFuseAction const& other)
+CServerFuseAction::CServerFuseAction(const CServerFuseAction& other)
     : m_Owner(nullptr)
 {
     CFuseAction::CopyArchProperties(other);
@@ -305,18 +305,18 @@ bool CDestroyGroupAction::Read(INIReader& reader)
 
 void CDestroyGroupAction::PickLivingGroup()
 {
-    ArchGroupManager const& groups = GetOwner()->Ceqobj()->GetArchGroups();
-    int const living = groups.NumLiving();
+    const ArchGroupManager& groups = GetOwner()->Ceqobj()->GetArchGroups();
+    const int living = groups.NumLiving();
     if (living <= 0)
     {
         m_GroupName.Clear();
         return;
     }
 
-    int const target = (rand() * living) / (RAND_MAX + 1);
+    const int target = (rand() * living) / (RAND_MAX + 1);
     int index = 0;
     ArchGrpTraverser walk;
-    while (ArchGroup const* group = groups.Traverse(walk))
+    while (const ArchGroup* group = groups.Traverse(walk))
     {
         if (!group->IsDead())
         {
@@ -442,13 +442,13 @@ bool CDestroyHardpointAttachmentAction::Read(INIReader& reader)
 
 void CDestroyHardpointAttachmentAction::PickIntactItem()
 {
-    std::vector<CExternalEquip const*> intact;
+    std::vector<const CExternalEquip*> intact;
     EquipTraverser walk(EQUIP_MASK_ATTACHED);
-    while (CEquip const* const equip = GetOwner()->Ceqobj()->GetEquipManager().Traverse(walk))
+    while (const CEquip* const equip = GetOwner()->Ceqobj()->GetEquipManager().Traverse(walk))
     {
         // These are all external equipment.
         if (!equip->IsDestroyed())
-            intact.push_back(static_cast<CExternalEquip const*>(equip));
+            intact.push_back(static_cast<const CExternalEquip*>(equip));
     }
 
     if (intact.empty())
@@ -580,7 +580,7 @@ void CImpulseAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
-        WorldObjectID const ownerID = GetOwner()->GetID();
+        const WorldObjectID ownerID = GetOwner()->GetID();
         CSrvGameObject* found = nullptr;
         CStarSystem* system = nullptr;
         if (Server_FindObject(ownerID, found, system) && system != nullptr)
@@ -591,7 +591,7 @@ void CImpulseAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
             {
                 HardpointToWorld(GetOwner()->GetIndex(), hpInfo);
 
-                Vector const offset = InverseRotateVector(hpInfo.Orient, m_PosOffset);
+                const Vector offset = InverseRotateVector(hpInfo.Orient, m_PosOffset);
 
                 Vector blastPos;
                 blastPos.x = (float)((double)offset.x + hpInfo.Position.x);
@@ -678,12 +678,12 @@ void CTumbleAction::TumbleShip()
     if (GetOwner()->OwnerPlayer() != NO_CLIENT_ID)
         return;
 
-    CObject const* object = GetOwner()->Cobj();
+    const CObject* object = GetOwner()->Cobj();
     if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP))
         return;
 
     // ships with an AI
-    CEqObj const* equippedObject = GetOwner()->Ceqobj();
+    const CEqObj* equippedObject = GetOwner()->Ceqobj();
     if (equippedObject->GetBehaviorInterface() != nullptr)
         return;
 
@@ -696,17 +696,17 @@ void CTumbleAction::TumbleShip()
     axis.z = RandomBetween(m_TurnThrottleLow.z, m_TurnThrottleHigh.z);
 
     // in world space
-    Transform const& ownerXform = GetOwner()->GetTransform();
-    Vector const rotated = RotateVector(ownerXform.rotation, axis);
+    const Transform& ownerXform = GetOwner()->GetTransform();
+    const Vector rotated = RotateVector(ownerXform.rotation, axis);
 
     static_cast<IObjAffect*>(GetOwner())->SetAxisThrottle(rotated);
 
-    float const throttle = RandomBetween(m_ThrottleLow, m_ThrottleHigh);
+    const float throttle = RandomBetween(m_ThrottleLow, m_ThrottleHigh);
     static_cast<IObjAffect*>(GetOwner())->SetThrottle(throttle);
 
     if (m_EngineKill)
     {
-        CEquip const* const engine = equippedObject->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
+        const CEquip* const engine = equippedObject->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
         if (engine == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -718,7 +718,7 @@ void CTumbleAction::TumbleShip()
         }
         else
         {
-            unsigned short const engineID = engine->GetID();
+            const unsigned short engineID = engine->GetID();
             static_cast<IObjAffect*>(GetOwner())->ToggleItem(&engineID, false, NO_CLIENT_ID);
         }
     }
@@ -818,7 +818,7 @@ std::map<unsigned, CServerFuse*>& ServerFuseDB::Get()
 // Retail: 0x06cfd3a0
 void ServerFuseDB::Clear()
 {
-    for (auto const& [fuseID, fuse] : s_Fuses)
+    for (const auto& [fuseID, fuse] : s_Fuses)
     {
         delete fuse;
     }
@@ -827,10 +827,10 @@ void ServerFuseDB::Clear()
 
 namespace
 {
-    void CheckFuseNames(Archetype::CEqObjArchetype const& arch, char const* sectionName,
-                        std::vector<Archetype::GroupFuse> const& names)
+    void CheckFuseNames(const Archetype::CEqObjArchetype& arch, const char* sectionName,
+                        const std::vector<Archetype::GroupFuse>& names)
     {
-        for (Archetype::GroupFuse const& name : names)
+        for (const Archetype::GroupFuse& name : names)
         {
             if (ServerFuseDB::Get().count(name.Fuse.ID) != 0)
                 continue;
@@ -846,11 +846,11 @@ namespace
     {
         bool Enumerate(Archetype::CRootArchetype* record) override
         {
-            Archetype::CEqObjArchetype const& arch = *static_cast<Archetype::CEqObjArchetype const*>(record);
-            char const* const sectionName =
+            const Archetype::CEqObjArchetype& arch = *static_cast<const Archetype::CEqObjArchetype*>(record);
+            const char* const sectionName =
                 arch.GetClassType() == Archetype::A_CLASS_SHIP ? "Ship" : "Solar";
             CheckFuseNames(arch, sectionName, arch.Fuses);
-            Archetype::CollisionGroup const* group = nullptr;
+            const Archetype::CollisionGroup* group = nullptr;
             while (arch.TraverseGroups(group))
                 CheckFuseNames(arch, sectionName, group->Fuses);
             return true;
@@ -861,7 +861,7 @@ namespace
 // Retail: 0x06cfd4b0
 void ServerFuseDB::LoadAll()
 {
-    for (FixedString<260> const& iniFile : s_FuseINIFiles)
+    for (const FixedString<260>& iniFile : s_FuseINIFiles)
         LoadFile(iniFile.Data);
 
     // The archetypes stay the same when the server starts again.
@@ -876,7 +876,7 @@ void ServerFuseDB::LoadAll()
 
 // The first fuse of a nickname is used.
 // Retail: 0x06cfd4e0
-void ServerFuseDB::LoadFile(char const* path)
+void ServerFuseDB::LoadFile(const char* path)
 {
     INIReader reader;
     if (!reader.Open(path, false))

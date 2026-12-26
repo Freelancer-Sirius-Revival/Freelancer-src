@@ -26,7 +26,7 @@ namespace
 {
     struct Call
     {
-        char const* Name;
+        const char* Name;
         unsigned int HookID; // 0: FireWeapon, which has no hook
     };
 
@@ -49,14 +49,14 @@ namespace
     }
 
     // IServer::FireWeapon(playerID, info).
-    void __fastcall IgnoreFireWeapon(void* server, void* unusedEdx, unsigned int playerID, void const* info)
+    void __fastcall IgnoreFireWeapon(void* server, void* unusedEdx, unsigned int playerID, const void* info)
     {
     }
 
     bool IgnoreFire()
     {
-        HMODULE const module = GetModuleHandleA("server.dll");
-        GetServerInterfaceFn const getServer =
+        const HMODULE module = GetModuleHandleA("server.dll");
+        const GetServerInterfaceFn getServer =
             module != nullptr
                 ? reinterpret_cast<GetServerInterfaceFn>(GetProcAddress(module, "GetServerInterface"))
                 : nullptr;
@@ -72,15 +72,15 @@ namespace
     }
 
     // The call that the name of this DLL selects, or null.
-    Call const* SelectedCall()
+    const Call* SelectedCall()
     {
         HMODULE self = nullptr;
         char path[MAX_PATH] = {};
         GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
                                GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                           reinterpret_cast<char const*>(&SelectedCall), &self);
+                           reinterpret_cast<const char*>(&SelectedCall), &self);
         GetModuleFileNameA(self, path, MAX_PATH);
-        for (Call const& call : CALLS)
+        for (const Call& call : CALLS)
         {
             char name[0x80];
             sprintf_s(name, "fl_probe_refuse_%s_server.dll", call.Name);
@@ -91,9 +91,9 @@ namespace
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(DecompPluginHost const* host)
+int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 {
-    Call const* const call = SelectedCall();
+    const Call* const call = SelectedCall();
     if (host->Host != DECOMP_HOST_DEDICATED_SERVER || call == nullptr)
         return 0;
     if (call->HookID != 0)

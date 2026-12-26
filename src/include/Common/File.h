@@ -12,12 +12,12 @@ public:
     File();
     ~File();
 
-    File(File const&) = delete;
-    File& operator=(File const&) = delete;
+    File(const File&) = delete;
+    File& operator=(const File&) = delete;
 
     // A path of 128 or more characters is cut. A file that is already open is not closed. False
     // when the file could not be opened.
-    bool Open(char const* path);  // retail: open
+    bool Open(const char* path);  // retail: open
     void Close();                                         // retail: close
     // retail: read
     int Read(void* buffer, int bytes);                    // does not move m_Offset
@@ -32,10 +32,10 @@ public:
     int GetLength() const;                                     // retail: get_length
     void GetInfo();                                      // retail: get_info
     // retail: set_name
-    void SetName(char const* newName);
+    void SetName(const char* newName);
     int SetOffset(int newOffset);                        // retail: set_offset
     // retail: get_name
-    char const* GetName() const;
+    const char* GetName() const;
 
     FILE* GetHandle() const { return m_Handle; }
     void SetHandle(FILE* value) { m_Handle = value; }

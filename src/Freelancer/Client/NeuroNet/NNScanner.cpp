@@ -52,7 +52,7 @@ CNNScanner::~CNNScanner()
 // Retail: 0x004b6d40
 bool CNNScanner::Create(CWin3D* newParent, void* data)
 {
-    bool const ok = CNNInventory::Create(newParent, data);
+    const bool ok = CNNInventory::Create(newParent, data);
     if (ok)
     {
         BindControls();
@@ -101,14 +101,14 @@ void CNNScanner::Update()
     }
 
     int rowCount = 0;
-    EquipDesc const* selected = nullptr;
-    for (EquipDesc const& desc : m_ScannedCargo)
+    const EquipDesc* selected = nullptr;
+    for (const EquipDesc& desc : m_ScannedCargo)
     {
         ItemRow row;
         row.ArchID = desc.ArchID;
         row.Filter = GetItemFilterMode(&desc);
         row.Count = desc.Count;
-        bool const isSelected = FillItemRow(&rowCount, row);
+        const bool isSelected = FillItemRow(&rowCount, row);
         if (selected == nullptr && isSelected)
             selected = &desc;
     }
@@ -128,7 +128,7 @@ void CNNScanner::Update()
         Update();
     }
 
-    for (ItemRowControls const& controls : m_Rows)
+    for (const ItemRowControls& controls : m_Rows)
         controls.Health->HideAndDeactivate();
 
     if (m_SelectedIndex == NO_ROW)
@@ -158,7 +158,7 @@ intptr_t CNNScanner::OnControlNotify(WinControlNotify event, CWinControl* sender
     return CNNInventory::OnControlNotify(event, sender, value);
 }
 
-void CNNScanner::SetCargo(EquipDescList const& cargo, GameArchetypeID shipArchID)
+void CNNScanner::SetCargo(const EquipDescList& cargo, GameArchetypeID shipArchID)
 {
     m_Ship.ShipArchID = shipArchID;
     m_ScannedCargo = cargo;
@@ -185,7 +185,7 @@ bool CNNScanner::OnEvent(unsigned msgID)
 
 // An open panel would refuse the scanner, so it is closed first.
 // Retail: 0x004b6b60
-void OpenNNScanner(EquipDescList const* cargo, GameArchetypeID shipArchID)
+void OpenNNScanner(const EquipDescList* cargo, GameArchetypeID shipArchID)
 {
     NNMainButtonClosePanel();
 
@@ -197,7 +197,7 @@ void OpenNNScanner(EquipDescList const* cargo, GameArchetypeID shipArchID)
         return;
     CNNScanner* const window = static_cast<CNNScanner*>(created);
 
-    Vector const position = {0.0f, 0.076f, -1.288f};
+    const Vector position = {0.0f, 0.076f, -1.288f};
     window->SetPosition(&position);
 
     window->SetCargo(*cargo, shipArchID);

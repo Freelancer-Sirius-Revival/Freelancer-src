@@ -50,48 +50,48 @@
 namespace
 {
     // Meters.
-    float const DEFAULT_TRAIL_DISTANCE = 100.0f;
-    float const TRAIL_DISTANCE_STEP = 20.0f;
-    float const MIN_TRAIL_DISTANCE = 20.0f;
-    float const MAX_TRAIL_DISTANCE = 2000.0f;
+    const float DEFAULT_TRAIL_DISTANCE = 100.0f;
+    const float TRAIL_DISTANCE_STEP = 20.0f;
+    const float MIN_TRAIL_DISTANCE = 20.0f;
+    const float MAX_TRAIL_DISTANCE = 2000.0f;
     // Per notch of the mouse wheel.
-    float const THROTTLE_WHEEL_STEP = 0.2f;
+    const float THROTTLE_WHEEL_STEP = 0.2f;
     // Goto stops this many radii of the target before it.
-    float const SMALL_SHIP_ARRIVAL_RADII = 5.0f;
-    float const MEDIUM_SHIP_ARRIVAL_RADII = 2.0f;
-    float const PLANET_ARRIVAL_RADII = 0.5f;
+    const float SMALL_SHIP_ARRIVAL_RADII = 5.0f;
+    const float MEDIUM_SHIP_ARRIVAL_RADII = 2.0f;
+    const float PLANET_ARRIVAL_RADII = 0.5f;
     // Meters. The last two are for a goto without a target.
-    float const MIN_TARGET_ARRIVAL_RANGE = 100.0f;
-    float const WAYPOINT_ARRIVAL_RANGE = 100.0f;
-    float const TRADE_LANE_ARRIVAL_RANGE = 750.0f;
-    float const POINT_ARRIVAL_RANGE = 500.0f;
-    float const GOTO_POINT_DISTANCE = 100000.0f;
+    const float MIN_TARGET_ARRIVAL_RANGE = 100.0f;
+    const float WAYPOINT_ARRIVAL_RANGE = 100.0f;
+    const float TRADE_LANE_ARRIVAL_RANGE = 750.0f;
+    const float POINT_ARRIVAL_RANGE = 500.0f;
+    const float GOTO_POINT_DISTANCE = 100000.0f;
     // Meters, for a turn without a target.
-    float const FACE_POINT_DISTANCE = 10000.0f;
-    int const MAX_FRAME_BUTTON_COUNT = 9;
-    float const MANEUVER_BUTTON_SPACING = 0.04f;
+    const float FACE_POINT_DISTANCE = 10000.0f;
+    const int MAX_FRAME_BUTTON_COUNT = 9;
+    const float MANEUVER_BUTTON_SPACING = 0.04f;
 
     CHUD_Maneuvers* s_HUDManeuvers = nullptr;
 
-    VoiceLineID const MANEUVER_VOICE_CANCELLED = (VoiceLineID)CreateID("cancelled");
-    VoiceLineID const MANEUVER_VOICE_TRADE_LANE_DISRUPTED =
+    const VoiceLineID MANEUVER_VOICE_CANCELLED = (VoiceLineID)CreateID("cancelled");
+    const VoiceLineID MANEUVER_VOICE_TRADE_LANE_DISRUPTED =
         (VoiceLineID)CreateID("nnvoice_trade_lane_disrupted");
 
-    HUDNamedValue const MANEUVER_COMMANDS[] = {
+    const HUDNamedValue MANEUVER_COMMANDS[] = {
         {"Dock", USER_MANEUVER_DOCK},
         {"Goto", USER_MANEUVER_GOTO},
         {"Formation", USER_MANEUVER_FORMATION},
         {"FreeFlight", USER_MANEUVER_FREE_FLIGHT},
     };
 
-    float const BUTTON_HOME_OFFSETS[MANEUVER_BUTTON_COUNT][3] = {
+    const float BUTTON_HOME_OFFSETS[MANEUVER_BUTTON_COUNT][3] = {
         {0.0f, 0.231f, 0.3f},
         {-0.12f, 0.231f, 0.015f},
         {-0.07f, 0.231f, 0.015f},
         {-0.03f, 0.231f, 0.015f},
     };
 
-    char const* const FRAME_MESHES[MAX_FRAME_BUTTON_COUNT + 1] = {
+    const char* const FRAME_MESHES[MAX_FRAME_BUTTON_COUNT + 1] = {
         nullptr,
         "Interface\\HUD\\HUD_maneuverbox2.cmp",
         "Interface\\HUD\\HUD_maneuverbox3.cmp",
@@ -104,7 +104,7 @@ namespace
         "Interface\\HUD\\HUD_maneuverbox9.cmp",
     };
 
-    WorldObjectID const FORMATION_REQUEST_SECOND_ID = NO_OBJECT_ID;
+    const WorldObjectID FORMATION_REQUEST_SECOND_ID = NO_OBJECT_ID;
 
     void QueueManeuverVoice(VoiceLineID lineID)
     {
@@ -120,12 +120,12 @@ namespace
         return info;
     }
 
-    void PointAlongShipZ(CShip const* ship, float scale, Vector* out)
+    void PointAlongShipZ(const CShip* ship, float scale, Vector* out)
     {
-        float const cx = ship->GetOrientation().e[0][2];
-        float const cy = ship->GetOrientation().e[1][2];
-        float const cz = ship->GetOrientation().e[2][2];
-        float const scaledX = cx * scale;
+        const float cx = ship->GetOrientation().e[0][2];
+        const float cy = ship->GetOrientation().e[1][2];
+        const float cz = ship->GetOrientation().e[2][2];
+        const float scaledX = cx * scale;
         out->x = scaledX + ship->GetPosition().x;
         out->y = (float)((double)cy * scale + ship->GetPosition().y);
         out->z = (float)((double)cz * scale + ship->GetPosition().z);
@@ -176,7 +176,7 @@ namespace
         {
             if (keyDown)
                 return (StrafeDir)(msgID - USER_MANEUVER_SLIDE_EVADE);
-            unsigned const otherKey = (msgID == firstKey) ? secondKey : firstKey;
+            const unsigned otherKey = (msgID == firstKey) ? secondKey : firstKey;
             if (KeyMapIsCommandHeld(otherKey))
                 return (StrafeDir)(otherKey - USER_MANEUVER_SLIDE_EVADE);
             return STRAFE_NONE;
@@ -190,9 +190,9 @@ namespace
 
     StrafeDir HeldDiagonalStrafe(unsigned msgID, bool keyDown)
     {
-        StrafeDir const side = HeldStrafeOnAxis(msgID, keyDown, USER_MANEUVER_SLIDE_EVADE_LEFT,
+        const StrafeDir side = HeldStrafeOnAxis(msgID, keyDown, USER_MANEUVER_SLIDE_EVADE_LEFT,
                                                 USER_MANEUVER_SLIDE_EVADE_RIGHT);
-        StrafeDir const up = HeldStrafeOnAxis(msgID, keyDown, USER_MANEUVER_SLIDE_EVADE_UP,
+        const StrafeDir up = HeldStrafeOnAxis(msgID, keyDown, USER_MANEUVER_SLIDE_EVADE_UP,
                                               USER_MANEUVER_SLIDE_EVADE_DOWN);
         if (side == STRAFE_NONE)
             return up;
@@ -217,7 +217,7 @@ namespace
     }
 
     // Meters.
-    float TargetArrivalRange(IObjRW const* target)
+    float TargetArrivalRange(const IObjRW* target)
     {
         float radius = 0.0f;
         Vector center;
@@ -242,7 +242,7 @@ namespace
     }
 
     // Turns to the target, or keeps the present direction.
-    pub::AI::CDirectiveFaceOp FaceDirective(CShip const* ship, IObjRW const* target)
+    pub::AI::CDirectiveFaceOp FaceDirective(const CShip* ship, const IObjRW* target)
     {
         pub::AI::CDirectiveFaceOp op;
         op.KillEngine = 1;
@@ -259,7 +259,7 @@ namespace
     }
 
     // Flies to the target, or straight on.
-    pub::AI::CDirectiveGotoOp GotoDirective(CShip const* ship, IObjRW const* target)
+    pub::AI::CDirectiveGotoOp GotoDirective(const CShip* ship, const IObjRW* target)
     {
         pub::AI::CDirectiveGotoOp op;
         op.FlyThrough = 0;
@@ -280,7 +280,7 @@ namespace
 // Looks through count entries, upper and lower case are equal. outValue keeps its value when
 // nothing is found.
 // Retail: 0x004d9ca0
-bool HUDNamedValue::Lookup(char const* key, int* outValue, unsigned count) const
+bool HUDNamedValue::Lookup(const char* key, int* outValue, unsigned count) const
 {
     for (unsigned i = 0; i < count; ++i)
     {
@@ -312,7 +312,7 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
         if (m_Maneuvers.size() >= MANEUVER_BUTTON_COUNT)
             continue;
 
-        HUDManeuver const local = {};
+        const HUDManeuver local = {};
         m_Maneuvers.push_back(local);
         HUDManeuver& maneuver = m_Maneuvers.back();
 
@@ -323,7 +323,7 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
         maneuver.Mesh = reader.GetValueString(3);
 
         int command = 0;
-        bool const found = MANEUVER_COMMANDS->Lookup(
+        const bool found = MANEUVER_COMMANDS->Lookup(
             maneuver.Name.Data, &command, sizeof(MANEUVER_COMMANDS) / sizeof(MANEUVER_COMMANDS[0]));
         maneuver.CommandID = found ? command : 0;
 
@@ -367,23 +367,23 @@ CHUD_Maneuvers::~CHUD_Maneuvers()
 // Retail: 0x004d7b50
 bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
 
-    Vector const framePos = {0.0f, 0.176f, -0.5f};
+    const Vector framePos = {0.0f, 0.176f, -0.5f};
     m_Frame = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
                                   "ManeuverFrame", "Interface\\HUD\\HUD_maneuverbox9.cmp",
                                   &framePos, nullptr, &zero, &zero);
     m_FrameButtonCount = MAX_FRAME_BUTTON_COUNT;
     WinControlHalfExtentsFromMesh(&m_FrameHalfExtents, &m_Frame->GetMeshHolder());
 
-    Vector const buttonHalf = {0.014f, 0.014f, 0.0f};
+    const Vector buttonHalf = {0.014f, 0.014f, 0.0f};
     for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
     {
         char buttonName[0x64];
         FormatToBuffer(buttonName, "ManeuverButton%d", i);
-        Vector const pos = {BUTTON_HOME_OFFSETS[i][0], BUTTON_HOME_OFFSETS[i][1],
+        const Vector pos = {BUTTON_HOME_OFFSETS[i][0], BUTTON_HOME_OFFSETS[i][1],
                             BUTTON_HOME_OFFSETS[i][2]};
-        HUDManeuver const& maneuver = m_Maneuvers.data()[i];
+        const HUDManeuver& maneuver = m_Maneuvers.data()[i];
         CWinControl* const button = CreateButtonControl(
             BUTTON_FLAG_ACTION, buttonName, maneuver.Mesh.Data, nullptr, "ui_select_item", nullptr,
             &pos, nullptr, &buttonHalf, maneuver.ToolTipIDs, NO_TOOL_TIP, maneuver.CommandID);
@@ -392,21 +392,21 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
         button->Hide();
     }
 
-    Vector const tabPos = {0.0f, 0.292f, -1.0f};
+    const Vector tabPos = {0.0f, 0.292f, -1.0f};
     m_Tab = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
                                 "ManeuverTab", "Interface\\Baseside\\CITY_maneuvertab1.cmp",
                                 &tabPos, nullptr, &zero, &zero);
     m_Tab->Hide();
     WinControlHalfExtentsFromMesh(&m_TabHalfExtents, &m_Tab->GetMeshHolder());
 
-    Vector const cruisePos = {0.0f, 0.297f, 0.0f};
+    const Vector cruisePos = {0.0f, 0.297f, 0.0f};
     m_CruiseButton = CreateButtonControl(BUTTON_FLAG_ACTION, "ManeuverCruiseButton",
                                          "interface\\HUD\\hud_mnvrwarp.3db", nullptr,
                                          "ui_select_item", nullptr, &cruisePos, nullptr,
                                          &buttonHalf, IDS_TIP_CRUISE, NO_TOOL_TIP, USER_CRUISE);
     m_CruiseButton->Hide();
 
-    unsigned const commands[] = {
+    const unsigned commands[] = {
         USER_MANEUVER_TRAIL, USER_MANEUVER_EVADE, USER_MANEUVER_DOCK, USER_MANEUVER_GOTO,
         USER_MANEUVER_FACE, USER_MANEUVER_ENGINEKILL, USER_MANEUVER_BRAKE_REVERSE,
         USER_MANEUVER_DRASTIC_EVADE, USER_MANEUVER_FORMATION, USER_MANEUVER_STRAFE,
@@ -445,13 +445,13 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         return true;
     }
 
-    CShip const* const ship = PlayerShip(GetPlayerObjRW());
+    const CShip* const ship = PlayerShip(GetPlayerObjRW());
     if (ship == nullptr)
         return false;
-    IBehaviorManager const* const behavior = ship->GetBehaviorInterface();
+    const IBehaviorManager* const behavior = ship->GetBehaviorInterface();
     if (behavior == nullptr)
         return false;
-    int const current = behavior->GetCurrentBehaviorIndex();
+    const int current = behavior->GetCurrentBehaviorIndex();
 
     switch (msgID)
     {
@@ -523,7 +523,7 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         // Decomp-only: over a list with a scroll bar the wheel scrolls.
         if (MouseIsArrowCursor() && Win3DWheelUnderMouse())
             return true;
-        int const wheel = GetClientMouseWheel();
+        const int wheel = GetClientMouseWheel();
         if (wheel < 0)
         {
             SetPlayerThrottle(std::max<float>(GetLastPlayerThrottle() - THROTTLE_WHEEL_STEP, 0.0f));
@@ -571,11 +571,11 @@ bool CHUD_Maneuvers::CancelManeuver()
         HUDPostCommand(USER_AUTO_TURRET, false);
         return true;
     }
-    CShip const* const ship = PlayerShip(GetPlayerObjRW());
+    const CShip* const ship = PlayerShip(GetPlayerObjRW());
     if (ship == nullptr || ship->IsLaunching())
         return true;
     bool cancelled = false;
-    int const now = ship->GetBehaviorInterface()->GetCurrentBehaviorIndex();
+    const int now = ship->GetBehaviorInterface()->GetCurrentBehaviorIndex();
     if (now != BEHAVIOR_NONE && now != BEHAVIOR_FREE_FLIGHT)
     {
         if (!RequestManeuver(BEHAVIOR_FREE_FLIGHT, false))
@@ -636,7 +636,7 @@ void CHUD_Maneuvers::Update()
 {
     if (m_ThrottleRate != 0.0f)
     {
-        float const throttle =
+        const float throttle =
             (float)(GetClientFrameTimeCapped() * m_ThrottleRate + GetLastPlayerThrottle());
         SetPlayerThrottle(std::clamp(throttle, 0.0f, 1.0f));
     }
@@ -679,7 +679,7 @@ void CHUD_Maneuvers::Draw()
 }
 
 // Retail: 0x004d9820
-bool CHUD_Maneuvers::HitTest(Vector const* ray)
+bool CHUD_Maneuvers::HitTest(const Vector* ray)
 {
     if (CWinControl::HitTest(ray))
         return true;
@@ -694,7 +694,7 @@ intptr_t CHUD_Maneuvers::OnControlNotify(WinControlNotify event, CWinControl* se
 {
     if (event != WIN_NOTIFY_CLICK)
         return 0;
-    IObjRW const* const player = GetPlayerObjRW();
+    const IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return 0;
 
@@ -713,28 +713,28 @@ intptr_t CHUD_Maneuvers::OnControlNotify(WinControlNotify event, CWinControl* se
 // a click gives the warning.
 bool CHUD_Maneuvers::IsManeuverAvailable(int behaviorID, IBehaviorManager* behavior)
 {
-    bool const active = behavior->GetCurrentBehaviorIndex() == behaviorID;
+    const bool active = behavior->GetCurrentBehaviorIndex() == behaviorID;
     if (behaviorID == BEHAVIOR_NONE || behaviorID == BEHAVIOR_DRASTIC_EVADE)
         return active;
     // Also for the active maneuver: BEHAVIOR_FACE takes over the target of the player here.
-    bool const possible = behavior->ExternalPlayerEvaluate(behaviorID) != EVAL_UNAVAILABLE;
+    const bool possible = behavior->ExternalPlayerEvaluate(behaviorID) != EVAL_UNAVAILABLE;
     return active || possible || (behaviorID == BEHAVIOR_DOCK && IsTargetTradeLaneDisrupted());
 }
 
 // The gray mesh is for the active maneuver, the one under the mouse and those not available.
-void CHUD_Maneuvers::ShowManeuverButton(CWinControl* button, HUDManeuver const* maneuver,
+void CHUD_Maneuvers::ShowManeuverButton(CWinControl* button, const HUDManeuver* maneuver,
                                         IBehaviorManager* behavior)
 {
-    bool const available = IsManeuverAvailable(maneuver->BehaviorID, behavior);
+    const bool available = IsManeuverAvailable(maneuver->BehaviorID, behavior);
     bool gray = !available;
     button->Show();
     button->SetColourOverride(g_NNPaletteGrey, !available);
     if (available)
     {
-        bool const active = maneuver->BehaviorID == behavior->GetCurrentBehaviorIndex();
+        const bool active = maneuver->BehaviorID == behavior->GetCurrentBehaviorIndex();
         button->SetLit(active);
         Vector ray;
-        bool const highlighted =
+        const bool highlighted =
             active || (!HUDIsMousePickBlocked() && button->HitTest(Win3DGetMouseRay(&ray)));
         gray = highlighted && maneuver->GrayMesh.Length != 0;
     }
@@ -747,7 +747,7 @@ void CHUD_Maneuvers::ShowManeuverButton(CWinControl* button, HUDManeuver const* 
 // Retail: 0x004d88f0
 void CHUD_Maneuvers::UpdateButtons()
 {
-    CShip const* const ship = PlayerShip(GetPlayerObjRW());
+    const CShip* const ship = PlayerShip(GetPlayerObjRW());
     if (ship == nullptr)
         return;
     IBehaviorManager* const behavior = ship->GetBehaviorInterface();
@@ -778,7 +778,7 @@ void CHUD_Maneuvers::UpdateTabAndCruise(int behaviorID)
     m_Tab->Show();
 
     // The tab sits at the button of the maneuver.
-    CWinControl const* anchor = m_Buttons[0];
+    const CWinControl* anchor = m_Buttons[0];
     if (behaviorID == BEHAVIOR_GOTO)
         anchor = m_Buttons[1];
     else if (behaviorID == BEHAVIOR_DOCK)
@@ -805,20 +805,20 @@ void CHUD_Maneuvers::UpdateTabAndCruise(int behaviorID)
 // Retail: 0x004d8e20
 bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
 {
-    CShip const* const ship = PlayerShip(GetPlayerObjRW());
+    const CShip* const ship = PlayerShip(GetPlayerObjRW());
     if (ship == nullptr)
         return false;
     IBehaviorManager* const behavior = ship->GetBehaviorInterface();
 
-    bool const formationRequest = behaviorID == BEHAVIOR_FORMATION && !formationAccepted;
+    const bool formationRequest = behaviorID == BEHAVIOR_FORMATION && !formationAccepted;
     if (formationRequest && m_FormationState != FORMATION_STATE_REQUESTED)
     {
         RequestFormation(ship, behavior);
         return true;
     }
-    bool const result = !formationRequest && StartDirective(behaviorID, ship, behavior);
+    const bool result = !formationRequest && StartDirective(behaviorID, ship, behavior);
 
-    IObjRW const* const target = ship->GetTarget();
+    const IObjRW* const target = ship->GetTarget();
     if (target == nullptr)
         return result;
 
@@ -831,18 +831,18 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
 }
 
 // False when the ship cannot do it, or when the maneuver needs a target and there is none.
-bool CHUD_Maneuvers::StartDirective(int behaviorID, CShip const* ship, IBehaviorManager* behavior) const
+bool CHUD_Maneuvers::StartDirective(int behaviorID, const CShip* ship, IBehaviorManager* behavior) const
 {
-    IDirectiveInfo const info = MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, behaviorID);
-    IObjRW const* const target = ship->GetTarget();
+    const IDirectiveInfo info = MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, behaviorID);
+    const IObjRW* const target = ship->GetTarget();
 
     switch (behaviorID)
     {
     case BEHAVIOR_NONE:
     case BEHAVIOR_FREE_FLIGHT:
     {
-        IDirectiveInfo const freeFlight = MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, BEHAVIOR_FREE_FLIGHT);
-        bool const result = behavior->SetCurrentDirective(freeFlight, nullptr);
+        const IDirectiveInfo freeFlight = MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, BEHAVIOR_FREE_FLIGHT);
+        const bool result = behavior->SetCurrentDirective(freeFlight, nullptr);
         ResetPlayerBehaviorDirection();
         return result;
     }
@@ -875,7 +875,7 @@ bool CHUD_Maneuvers::StartDirective(int behaviorID, CShip const* ship, IBehavior
     case BEHAVIOR_GOTO:
     {
         pub::AI::CDirectiveGotoOp op = GotoDirective(ship, target);
-        bool const result = behavior->SetCurrentDirective(info, &op);
+        const bool result = behavior->SetCurrentDirective(info, &op);
         if (target == nullptr)
             ResetPlayerBehaviorDirection();
         return result;
@@ -908,23 +908,23 @@ bool CHUD_Maneuvers::StartDirective(int behaviorID, CShip const* ship, IBehavior
 
 // Asks the formation leader of the target, or the target itself. Nothing happens without a
 // target.
-void CHUD_Maneuvers::RequestFormation(CShip const* ship, IBehaviorManager* behavior)
+void CHUD_Maneuvers::RequestFormation(const CShip* ship, IBehaviorManager* behavior)
 {
-    IObjRW const* const target = ship->GetTarget();
-    m_FormationTarget.Set(target != nullptr ? static_cast<CWatchable const*>(target) : nullptr);
+    const IObjRW* const target = ship->GetTarget();
+    m_FormationTarget.Set(target != nullptr ? static_cast<const CWatchable*>(target) : nullptr);
     if (m_FormationTarget.Target() == nullptr || WatchedObject(m_FormationTarget) == nullptr)
         return;
     IObjRW* leader = nullptr;
     WatchedObject(m_FormationTarget)->GetFormationLeader(leader);
     if (leader != nullptr)
-        m_FormationTarget.Set(static_cast<CWatchable const*>(leader));
+        m_FormationTarget.Set(static_cast<const CWatchable*>(leader));
     m_FormationState = FORMATION_STATE_REQUESTED;
     if (behavior->GetCurrentBehaviorIndex() == BEHAVIOR_DOCK)
     {
-        IDirectiveInfo const undock = MakeDirectiveInfo(DIRECTIVE_INFO_CANCEL, BEHAVIOR_FORMATION);
+        const IDirectiveInfo undock = MakeDirectiveInfo(DIRECTIVE_INFO_CANCEL, BEHAVIOR_FORMATION);
         behavior->SetCurrentDirective(undock, nullptr);
     }
-    WorldObjectID const targetID = WatchedObject(m_FormationTarget)->GetID();
+    const WorldObjectID targetID = WatchedObject(m_FormationTarget)->GetID();
     IObjRW* const self = WatchedObject(CHUDItem::m_Target);
     static_cast<IObjAffect*>(self)->RequestEvent(REQUEST_EVENT_FORMATION, &targetID, &FORMATION_REQUEST_SECOND_ID, false,
                                             static_cast<IObjAffect::CRequestCB*>(this));
@@ -932,9 +932,9 @@ void CHUD_Maneuvers::RequestFormation(CShip const* ship, IBehaviorManager* behav
 
 // From a button or a key. The voice is silent when the maneuver is active already.
 // Retail: 0x004d9470
-void CHUD_Maneuvers::ActivateManeuver(HUDManeuver const* maneuver)
+void CHUD_Maneuvers::ActivateManeuver(const HUDManeuver* maneuver)
 {
-    CShip const* const ship = PlayerShip(GetPlayerObjRW());
+    const CShip* const ship = PlayerShip(GetPlayerObjRW());
     if (ship == nullptr)
         return;
     if (HUDIsMousePickBlocked())
@@ -948,8 +948,8 @@ void CHUD_Maneuvers::ActivateManeuver(HUDManeuver const* maneuver)
     }
 
     IBehaviorManager* const behavior = ship->GetBehaviorInterface();
-    int const current = behavior->GetCurrentBehaviorIndex();
-    int const id = maneuver->BehaviorID;
+    const int current = behavior->GetCurrentBehaviorIndex();
+    const int id = maneuver->BehaviorID;
     if (current == id)
     {
         // Again with the present target.
@@ -1000,10 +1000,10 @@ bool CHUD_Maneuvers::IsTargetTradeLaneDisrupted()
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return false;
-    CShip const* const ship = PlayerShip(player);
+    const CShip* const ship = PlayerShip(player);
     if (ship == nullptr)
         return false;
-    IObjRW const* const target = ship->GetTarget();
+    const IObjRW* const target = ship->GetTarget();
     if (target == nullptr)
         return false;
     unsigned type = 0;
@@ -1011,12 +1011,12 @@ bool CHUD_Maneuvers::IsTargetTradeLaneDisrupted()
         return false;
     if ((type & OBJ_TRADELANE_RING) == 0)
         return false;
-    CObject const* const object = target->Cobject();
+    const CObject* const object = target->Cobject();
     if (object == nullptr || !IsObjectClass(object, CObject::CLASS_EQ_OBJ))
         return false;
     float maxShield = 0.0f;
     float curShield = 0.0f;
-    HUDSampleShieldHitPoints(const_cast<CEqObj*>(static_cast<CEqObj const*>(object)), &maxShield,
+    HUDSampleShieldHitPoints(const_cast<CEqObj*>(static_cast<const CEqObj*>(object)), &maxShield,
                              &curShield, nullptr);
     return curShield <= 0.0f;
 }

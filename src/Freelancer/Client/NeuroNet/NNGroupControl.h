@@ -67,9 +67,9 @@ public:
     // Shows the oldest request.
     void RefreshRequestDisplay();
     void AddTradeRequest(WorldObjectID shipID);
-    void HandleInviteMessage(void const* buffer, unsigned sizeBytes);
+    void HandleInviteMessage(const void* buffer, unsigned sizeBytes);
 
-    std::set<GameClientID> const& GetGroupMembers() const { return m_GroupMembers; }
+    const std::set<GameClientID>& GetGroupMembers() const { return m_GroupMembers; }
     void ClearMembersAndRequests();
     // Does nothing without a request of the ship.
     void RemoveTradeRequest(WorldObjectID shipID);
@@ -103,8 +103,8 @@ private:
     // Shows the next request. After the last one the window closes.
     void RemoveShownRequest();
 
-    CNNGroupControl(CNNGroupControl const&) = delete;
-    CNNGroupControl& operator=(CNNGroupControl const&) = delete;
+    CNNGroupControl(const CNNGroupControl&) = delete;
+    CNNGroupControl& operator=(const CNNGroupControl&) = delete;
 };
 
 // Sends a BaseGroupMessage opcode about player to the server. Does nothing without a chat server.

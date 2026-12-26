@@ -51,11 +51,11 @@ bool CBaseIdea::SteerOutOfZone()
     if (!m_BehaviorMgr->GetPathfind()->GetUserZoneApproachDirection(&wayOut))
         return false;
 
-    Matrix const& shipRotation = m_SysMgr->SelfTarget.Iface->GetTransform().rotation;
+    const Matrix& shipRotation = m_SysMgr->SelfTarget.Iface->GetTransform().rotation;
     Matrix frame;
     BuildOrientationBasis(frame, shipRotation, wayOut, nullptr);
 
-    float const SPREAD_ANGLE = PI_FLOAT / 16.0f;
+    const float SPREAD_ANGLE = PI_FLOAT / 16.0f;
     Matrix spread;
     BuildRandomSpreadFrame(spread, frame, SPREAD_ANGLE, 0.0f);
 
@@ -65,7 +65,7 @@ bool CBaseIdea::SteerOutOfZone()
     Vector command{ 0.0f, 0.0f, 0.0f };
     if (turnAngle > SPREAD_ANGLE)
     {
-        Vector const up = m_BehaviorMgr->GetShipUpDirection();
+        const Vector up = m_BehaviorMgr->GetShipUpDirection();
         ComputeBankedSteeringFrame(&m_SysMgr->SelfTarget, up, spread, turn, BANK_VECTOR_WORLD);
         command = turn;
     }
@@ -116,7 +116,7 @@ IdeaResult CIdleIdea::Update(float /*deltaTime*/)
     ThrustManager* const thrust = &m_SysMgr->Thrust;
     thrust->SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
     thrust->SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
     thrust->SetAxisThrottle(zero);
     thrust->SetNudgeDirection(zero);
     thrust->SetStrafeDir(STRAFE_NONE);
@@ -136,7 +136,7 @@ DirectionPicker::DirectionPicker()
 }
 
 // Retail: 0x062d88e0
-void DirectionPicker::SetWatchObject(IObjRW const* object)
+void DirectionPicker::SetWatchObject(const IObjRW* object)
 {
     Watcher.Set(object);
     AlongWatchedHeading = true;
@@ -155,12 +155,12 @@ void DirectionPicker::SetWeights(float left, float right, float up, float down)
 // Retail: 0x062d76d0
 DodgeDirection DirectionPicker::Pick()
 {
-    float const left = (LastDirection == DODGE_DIR_LEFT) ? 0.0f : WeightLeft;
-    float const right = (LastDirection == DODGE_DIR_RIGHT) ? 0.0f : WeightRight;
-    float const up = (LastDirection == DODGE_DIR_UP) ? 0.0f : WeightUp;
-    float const down = (LastDirection == DODGE_DIR_DOWN) ? 0.0f : WeightDown;
+    const float left = (LastDirection == DODGE_DIR_LEFT) ? 0.0f : WeightLeft;
+    const float right = (LastDirection == DODGE_DIR_RIGHT) ? 0.0f : WeightRight;
+    const float up = (LastDirection == DODGE_DIR_UP) ? 0.0f : WeightUp;
+    const float down = (LastDirection == DODGE_DIR_DOWN) ? 0.0f : WeightDown;
 
-    double const draw = RandomUnit() * ((((double)down + up) + right) + left);
+    const double draw = RandomUnit() * ((((double)down + up) + right) + left);
 
     if (draw < left)
         LastDirection = DODGE_DIR_LEFT;

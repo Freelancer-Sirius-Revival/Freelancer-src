@@ -264,7 +264,7 @@ struct AnimPlayback
     // True when none of the sampled channels belongs to a mixer.
     bool IsFinished(IChannel* filter);
 
-    bool HasChannel(void const* object);
+    bool HasChannel(const void* object);
 
     bool GetSampledPosition(Vector* outPos, Vector* outSampledPos);
 
@@ -334,7 +334,7 @@ public:
     unsigned long DACOM_API SetPlaybackPosition(unsigned long playbackID, const Vector* pos) override;
     unsigned long DACOM_API SetPlaybackOrientation(unsigned long playbackID, const Matrix* orientation) override;
     unsigned long DACOM_API AddPlaybackPosition(unsigned long playbackID, const Vector* delta) override;
-    bool DACOM_API HasObject(unsigned long playbackID, void const* object) override;
+    bool DACOM_API HasObject(unsigned long playbackID, const void* object) override;
     bool DACOM_API GetSampledPosition(unsigned long playbackID, Vector* outPos,
                                       Vector* outSampledPos) override;
     const char* DACOM_API GetPlaybackName(unsigned long playbackID) override;

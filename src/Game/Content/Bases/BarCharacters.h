@@ -58,10 +58,10 @@ struct BarMissionOfferData
 class CBarMissionOffer : public CContentRefObject
 {
 public:
-    explicit CBarMissionOffer(BarMissionOfferData const* data);
+    explicit CBarMissionOffer(const BarMissionOfferData* data);
     ~CBarMissionOffer() override;
 
-    BarMissionOfferData const& GetData() const { return m_Data; }
+    const BarMissionOfferData& GetData() const { return m_Data; }
 
 private:
     BarMissionOfferData m_Data;
@@ -80,12 +80,12 @@ struct BarOffer
 {
     BarOfferKind Kind = BAR_OFFER_NONE;
     RefHandle<CContentRefObject> Object;        // a bribe or a mission
-    BaseNpcRumor const* Rumor = nullptr;
-    BaseNpcKnow const* Know = nullptr;
+    const BaseNpcRumor* Rumor = nullptr;
+    const BaseNpcKnow* Know = nullptr;
 
     // The player accepts the offer of character. False when the player has too little cash; a
     // mission is started unless the group already has one.
-    bool Accept(CContentPlayerState* state, BarCharacter const* character);
+    bool Accept(CContentPlayerState* state, const BarCharacter* character);
 };
 
 // The values a bar character is created with.
@@ -93,7 +93,7 @@ struct BarCharacterDesc
 {
     BarCharacterDesc();
     // The name, faction, looks and voice of npc. Role, Fidget and Nickname stay empty.
-    BarCharacterDesc(NpcCharacterDesc const& npc, GameClientID playerID, BaseRoomID roomID,
+    BarCharacterDesc(const NpcCharacterDesc& npc, GameClientID playerID, BaseRoomID roomID,
                      int placement);
 
     GameClientID PlayerID = NO_CLIENT_ID;   // the only player who sees the character
@@ -111,10 +111,10 @@ struct BarCharacterDesc
 struct BarCharacter
 {
     BarCharacter();
-    BarCharacter(BarCharacter const& other) = default;
-    BarCharacter& operator=(BarCharacter const& other) = delete;
+    BarCharacter(const BarCharacter& other) = default;
+    BarCharacter& operator=(const BarCharacter& other) = delete;
 
-    void Create(BarCharacterDesc const* desc);
+    void Create(const BarCharacterDesc* desc);
     void SetBehavior(unsigned long newBehavior);
     void CountTalk() { ++TalkCount; }
     bool IsSeenBy(GameClientID playerID) const { return PlayerID == NO_CLIENT_ID || PlayerID == playerID; }
@@ -157,7 +157,7 @@ struct BaseRoomState
     bool HasCharacter(GameClientID playerID, int placement) const;
     void AddLock(GameClientID playerID, int placement);
     // The character of playerID with this role (case-insensitive).
-    bool FindCharacter(FixedString<32> const& role, GameClientID playerID,
+    bool FindCharacter(const FixedString<32>& role, GameClientID playerID,
                        BarCharacterList::iterator* outCharacter);
     int CountCharacters(GameClientID playerID) const;
 };
@@ -167,7 +167,7 @@ struct RTCScriptRole
 {
     FixedString<32> Role{};             // empty: never reuses a character
     // From missions\specific_npc.ini; null for an unknown name.
-    NpcCharacterDesc const* Character = nullptr;
+    const NpcCharacterDesc* Character = nullptr;
     int Spot = -1;                  // placement, -1 when not given
     std::string Fidget;
 };
@@ -184,5 +184,5 @@ struct BarScene
 
     // Gives the characters and the placements back. The first character keeps its behavior when
     // keepRoles has its role.
-    void Release(std::vector<RTCScriptRole> const* keepRoles);
+    void Release(const std::vector<RTCScriptRole>* keepRoles);
 };

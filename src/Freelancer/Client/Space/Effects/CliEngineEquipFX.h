@@ -60,7 +60,7 @@ private:
     EffectArch* m_CruiseDisruptEffect;         // holds a reference
 
     // Only ships have an engine.
-    CShip const* HostShip() const;
+    const CShip* HostShip() const;
     // Adds the average position of the nozzles in the frame of the host to outPos, which must
     // be 0. Returns how many nozzles still exist.
     int AvgNozzleLocalPos(Vector* outPos);

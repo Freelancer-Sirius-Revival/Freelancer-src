@@ -40,14 +40,14 @@ namespace
 {
     CHUD_Waypoint* s_HUDWaypoint = nullptr;
 
-    VoiceLineID const VOICE_OBJECTIVE_REACHED = (VoiceLineID)CreateID("objective_reached");
+    const VoiceLineID VOICE_OBJECTIVE_REACHED = (VoiceLineID)CreateID("objective_reached");
 
-    float const SCALE_ZERO_DISTANCE = 15.0f;
-    float const SCALE_FULL_DISTANCE = 100.0f;
-    float const SCALE_PER_METER = 0.01f;
-    float const BEST_PATH_MATCH_SQ = 4.0f * 4.0f;
-    float const SPIN_DEG_PER_SECOND = 250.0f;
-    double const SAME_SPOT_AXIS = 2.0;
+    const float SCALE_ZERO_DISTANCE = 15.0f;
+    const float SCALE_FULL_DISTANCE = 100.0f;
+    const float SCALE_PER_METER = 0.01f;
+    const float BEST_PATH_MATCH_SQ = 4.0f * 4.0f;
+    const float SPIN_DEG_PER_SECOND = 250.0f;
+    const double SAME_SPOT_AXIS = 2.0;
 
     float s_ReachedDistance = 150.0f;
     float s_InactiveReachedDistance = 300.0f;
@@ -88,7 +88,7 @@ namespace
         watcher.Set(nullptr);
     }
 
-    double Distance(Vector const& a, Vector const& b)
+    double Distance(const Vector& a, const Vector& b)
     {
         return LengthX87(a - b);
     }
@@ -96,7 +96,7 @@ namespace
     // The place in the list of the player's waypoint with this AutoID, -1 when it is not there.
     int FindPlayerWaypoint(int autoID)
     {
-        int const count = GetPlayerWaypointCount();
+        const int count = GetPlayerWaypointCount();
         for (int i = 0; i < count; ++i)
         {
             if (GetPlayerWaypoint(i)->AutoID == autoID)
@@ -114,12 +114,12 @@ namespace
 
     // Removes the first waypoint of the player within s_InactiveReachedDistance, with all before
     // it. Only in this system.
-    void RemoveReachedPlayerWaypoints(IObjRW const* player)
+    void RemoveReachedPlayerWaypoints(const IObjRW* player)
     {
-        int const count = GetPlayerWaypointCount();
+        const int count = GetPlayerWaypointCount();
         for (int i = 0; i < count; ++i)
         {
-            PlayerWaypointRecord const* const record = GetPlayerWaypoint(i);
+            const PlayerWaypointRecord* const record = GetPlayerWaypoint(i);
             if (record == nullptr)
                 continue;
             if (record->SystemID != GetPlayerStarSystemID())
@@ -202,7 +202,7 @@ void CHUD_Waypoint::UpdateInactive()
 // Retail: 0x004f3de0
 void CHUD_Waypoint::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
 {
-    IObjRW const* const player = GetPlayerObjRW();
+    const IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return;
     m_Scale = 1.0f;
@@ -221,7 +221,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
 
 // False when the waypoint is no longer in its list. The first point of the route then takes the
 // place of one of the route.
-bool CHUD_Waypoint::UpdateActiveWaypoint(IObjRW const* player)
+bool CHUD_Waypoint::UpdateActiveWaypoint(const IObjRW* player)
 {
     IObjRW* target = nullptr;
     player->GetTarget(target);
@@ -240,7 +240,7 @@ bool CHUD_Waypoint::UpdateActiveWaypoint(IObjRW const* player)
     }
 
     // The mark is smaller nearby and invisible within 15 m.
-    double const dist = Distance(player->GetPosition(), target->GetPosition());
+    const double dist = Distance(player->GetPosition(), target->GetPosition());
     if (dist < SCALE_ZERO_DISTANCE)
     {
         m_Scale = 0.0f;
@@ -260,11 +260,11 @@ bool CHUD_Waypoint::IsWaypointListed() const
     if (m_User)
         return FindPlayerWaypoint(m_ID) >= 0;
 
-    int const count = BestPathGetWaypointCount();
-    Vector const waypointPos = WatchedObject(m_Waypoint)->GetPosition();
+    const int count = BestPathGetWaypointCount();
+    const Vector waypointPos = WatchedObject(m_Waypoint)->GetPosition();
     for (int i = 0; i < count; ++i)
     {
-        BestPathWaypoint const* const record = BestPathGetWaypoint(i);
+        const BestPathWaypoint* const record = BestPathGetWaypoint(i);
         Vector recordPos;
         StarSystemID recordSystem = NO_SYSTEM_ID;
         if (!record->ResolvePosition(&recordPos, &recordSystem))
@@ -289,7 +289,7 @@ void CHUD_Waypoint::OnWaypointReached()
     // m_Index is old when the player has removed another waypoint on the nav map.
     RemovePlayerWaypointsUpTo(FindPlayerWaypoint(m_ID));
     ReleaseWaypointObject(m_Waypoint);
-    PlayerWaypointRecord const* const next = GetPlayerWaypoint(0);
+    const PlayerWaypointRecord* const next = GetPlayerWaypoint(0);
     if (next != nullptr && next->SystemID == GetPlayerStarSystemID())
         SetWaypoint(&next->Pos, true, 0, next->AutoID);
 }
@@ -314,16 +314,16 @@ void CHUD_Waypoint::SpinWaypoint(float deltaSeconds)
 // Makes the object, or only targets it again when it is there already. Within 100 m the voice
 // does not report the arrival.
 // Retail: 0x004f42e0
-void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, int newID)
+void CHUD_Waypoint::SetWaypoint(const Vector* pos, bool newUser, int newIndex, int newID)
 {
-    IObjRW const* const current = WatchedObject(m_Waypoint);
+    const IObjRW* const current = WatchedObject(m_Waypoint);
     if (current != nullptr && newUser == m_User && newIndex == m_Index &&
         newID == m_ID)
     {
-        Vector const waypointPos = current->GetPosition();
-        double const dx = (double)waypointPos.x - pos->x;
-        float const dy = waypointPos.y - pos->y;
-        float const dz = waypointPos.z - pos->z;
+        const Vector waypointPos = current->GetPosition();
+        const double dx = (double)waypointPos.x - pos->x;
+        const float dy = waypointPos.y - pos->y;
+        const float dz = waypointPos.z - pos->z;
         if (fabs(dx) < SAME_SPOT_AXIS && fabs(dy) < SAME_SPOT_AXIS && fabs(dz) < SAME_SPOT_AXIS)
         {
             m_Active = true;
@@ -359,11 +359,11 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     FormatToBuffer(nickname, "waypoint_target%d", m_SpawnCounter);
     ++m_SpawnCounter;
     parms.ObjDB = GetClientObjDB();
-    WorldObjectID const newObjectID = (WorldObjectID)CreateID(nickname);
+    const WorldObjectID newObjectID = (WorldObjectID)CreateID(nickname);
     parms.NicknameSrc.ID = (unsigned)newObjectID;
     parms.ID = newObjectID;
     parms.VibeID = (unsigned)newObjectID;
-    int const vibeID = (int)parms.VibeID;
+    const int vibeID = (int)parms.VibeID;
     Reputation::Vibe::Alloc(vibeID);
     Reputation::Vibe::SetAffiliation(vibeID, NO_AFFILIATION, false);
 
@@ -389,15 +389,15 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
 
     SpaceSendSetTarget(solar->GetID(), SUBOBJ_ID_NONE);
 
-    m_Waypoint.Set(static_cast<CWatchable const*>(static_cast<IObjRW*>(solar)));
+    m_Waypoint.Set(static_cast<const CWatchable*>(static_cast<IObjRW*>(solar)));
     m_Active = true;
     m_Reached = false;
 
     // So close that the voice need not report the arrival.
-    IObjRW const* const player = GetPlayerObjRW();
+    const IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr)
     {
-        Vector const& waypointPos = WatchedObject(m_Waypoint)->GetPosition();
+        const Vector& waypointPos = WatchedObject(m_Waypoint)->GetPosition();
         if (Distance(player->GetPosition(), waypointPos) <= SCALE_FULL_DISTANCE)
             m_Reached = true;
     }
@@ -415,14 +415,14 @@ bool CHUD_Waypoint::GetWaypointEntry(bool* outUser, int* outIndex)
 
 // Within 2 m on each axis.
 // Retail: 0x004f4b90
-bool CHUD_Waypoint::IsWaypointAt(Vector const* pos) const
+bool CHUD_Waypoint::IsWaypointAt(const Vector* pos) const
 {
     if (WatchedObject(m_Waypoint) == nullptr || !m_Active)
         return false;
-    Vector const waypointPos = WatchedObject(m_Waypoint)->GetPosition();
-    double const dx = (double)waypointPos.x - pos->x;
-    float const dy = waypointPos.y - pos->y;
-    float const dz = waypointPos.z - pos->z;
+    const Vector waypointPos = WatchedObject(m_Waypoint)->GetPosition();
+    const double dx = (double)waypointPos.x - pos->x;
+    const float dy = waypointPos.y - pos->y;
+    const float dz = waypointPos.z - pos->z;
     return fabs(dx) < SAME_SPOT_AXIS && fabs(dy) < SAME_SPOT_AXIS && fabs(dz) < SAME_SPOT_AXIS;
 }
 
@@ -481,9 +481,9 @@ void CHUD_Waypoint::SelectBestPath(int pointIndex)
 {
     if (pointIndex >= BestPathGetWaypointCount())
         return;
-    BestPathWaypoint const* const record = BestPathGetWaypoint(pointIndex);
+    const BestPathWaypoint* const record = BestPathGetWaypoint(pointIndex);
 
-    IObjRW const* const obj = record->ResolveObject();
+    const IObjRW* const obj = record->ResolveObject();
     if (obj != nullptr)
     {
         SpaceSendSetTarget(obj->GetID(), SUBOBJ_ID_NONE);
@@ -502,7 +502,7 @@ void CHUD_Waypoint::SelectPlayerWaypoint(int index)
 {
     if (index >= GetPlayerWaypointCount())
         return;
-    PlayerWaypointRecord const* const record = GetPlayerWaypoint(index);
+    const PlayerWaypointRecord* const record = GetPlayerWaypoint(index);
 
     if (record->ObjectID != NO_OBJECT_ID)
     {

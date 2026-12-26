@@ -12,8 +12,8 @@ struct UnreadName;
 bool UnknownNameWarningsEnabled();
 
 // True for a name in the table and for a name without a letter or digit. key is null for a section.
-bool IsExpectedUnreadName(UnreadName const* names, unsigned int count, char const* section,
-                          char const* key);
+bool IsExpectedUnreadName(const UnreadName* names, unsigned int count, const char* section,
+                          const char* key);
 
 // False when the function got the same text before. Some files are read several times.
-bool IsFirstUnknownName(std::string const& place);
+bool IsFirstUnknownName(const std::string& place);

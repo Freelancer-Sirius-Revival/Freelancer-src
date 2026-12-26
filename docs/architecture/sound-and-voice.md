@@ -239,7 +239,7 @@ The server reads durations only from three files with fixed names: `voices_space
 [[PickVoiceLine]] picks one variant of a line. With `permutation_count = gcs_combat_scream, 8`, the result is one of `gcs_combat_scream_01-` to `gcs_combat_scream_08-`. Low numbers are more likely than high ones. The character at the end belongs to the name: `-` marks a line with falling voice for the end of a sentence, `+` one that continues.
 
 :::excerpt PickVoiceLine
-from: int const count = voice->GetPermutationCount
+from: const int count = voice->GetPermutationCount
 to: \(int\)pick, suffix\);
 caption: The number of the variant comes from a cosine of a random angle, which favours low numbers.
 :::

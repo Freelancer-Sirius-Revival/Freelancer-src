@@ -27,7 +27,7 @@ IEnvironment* EnterClientState(ClientState stateID, IEnvironment* previousState 
 // Queues LOAD_GAME for the character. It is entered instead of the state that Update returns. Does
 // nothing for an empty charID.
 struct CharacterID;
-void QueueLoadGameCharacter(CharacterID const* charID, bool skipAutosave);
+void QueueLoadGameCharacter(const CharacterID* charID, bool skipAutosave);
 // The queued state, which is cleared, or else stateID.
 ClientState ConsumePendingClientState(ClientState stateID);
 

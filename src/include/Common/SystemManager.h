@@ -67,7 +67,7 @@ struct ThrustManager
     void SetEngineActive(bool active);
 
     // Sends only a changed value.
-    void SetAxisThrottle(Vector const& wanted);
+    void SetAxisThrottle(const Vector& wanted);
 
     // Switches the engine on, too.
     void SetStrafeDir(StrafeDir dir);
@@ -80,14 +80,14 @@ struct ThrustManager
     bool SetThrottle(float throttle, ThrottleMode mode);
 
     // Switches the engine on, too. A longer vector becomes a unit vector.
-    void SetNudgeDirection(Vector const& worldDir);
+    void SetNudgeDirection(const Vector& worldDir);
 
     // Goes over to worldDir over time. deltaTime is in seconds.
-    void BlendNudgeDirection(Vector const& worldDir, float deltaTime);
+    void BlendNudgeDirection(const Vector& worldDir, float deltaTime);
 };
 
-int const GUN_GROUP_CAPACITY = 64;
-int const LINE_OF_FIRE_CACHE_CAPACITY = 16;
+const int GUN_GROUP_CAPACITY = 64;
+const int LINE_OF_FIRE_CACHE_CAPACITY = 16;
 
 struct GunGroupSlot
 {
@@ -202,7 +202,7 @@ public:
     void RandomizeSlotTiming(GunGroupSlot* slot);
 
     // Up to maxCount or the first SUBOBJ_ID_NONE. Returns the number.
-    int PopulateSlots(unsigned short const* sourceIDs, int maxCount, GunGroupSlot* slots, bool mineDroppers);
+    int PopulateSlots(const unsigned short* sourceIDs, int maxCount, GunGroupSlot* slots, bool mineDroppers);
 
     // False without a ship.
     bool ResolveHardpoints();
@@ -223,13 +223,13 @@ public:
     bool FireAutoTurrets();
 
     // The answer can be up to a second old.
-    bool IsLineOfFireBlocked(IObjRW const* target, unsigned short hardpointID);
+    bool IsLineOfFireBlocked(const IObjRW* target, unsigned short hardpointID);
 
     // The launcher has power and is ready, and the target is in range and not covered.
-    bool CanFireLauncherAtTarget(unsigned short hardpointID, IObjRW const* target, float rangeThreshold);
+    bool CanFireLauncherAtTarget(unsigned short hardpointID, const IObjRW* target, float rangeThreshold);
 
     // In world space, with a random error of up to spreadAngle radians.
-    void ComputeLeadFirePosition(Vector* outPos, IObjRW const* target, bool useDirectAim,
+    void ComputeLeadFirePosition(Vector* outPos, const IObjRW* target, bool useDirectAim,
                                  float spreadAngle, unsigned short subtargetID);
 
     void FireGuns();
@@ -253,7 +253,7 @@ public:
 
 private:
     IObjInspect* FindAutoTurretTarget(unsigned short hardpointID, float rangeSq, bool& outAnyHostile);
-    bool IsObjectBeforeTarget(CELauncher const* launcher, IObjRW const* target) const;
+    bool IsObjectBeforeTarget(const CELauncher* launcher, const IObjRW* target) const;
 };
 
 #include "RepairManager.h"
@@ -277,7 +277,7 @@ struct FollowerDirectiveOrder
     float SpawnOffset = 0.0f;
 };
 
-int const AI_FORMATION_FOLLOWER_CAPACITY = 32;
+const int AI_FORMATION_FOLLOWER_CAPACITY = 32;
 
 // What a ship knows about its formation leader.
 struct FormationLeaderState
@@ -307,8 +307,8 @@ public:
     // dt is in seconds.
     void Update(float dt);
 
-    void SetFormationLeader(IObjRW const* target);
-    void SetFollowLeader(IObjRW const* target);
+    void SetFormationLeader(const IObjRW* target);
+    void SetFollowLeader(const IObjRW* target);
     void SyncFormationLeader();
 
     // The follow leader, or else the formation leader. Null for none.
@@ -324,8 +324,8 @@ public:
     // False for none; out then stays as it is.
     bool TryGetLeaderDockTargetID(WorldObjectID* out) const;
 
-    void SetDirectiveOrder(FollowerDirectiveOrder const& order);
-    FollowerDirectiveOrder const& GetDirectiveOrder() const;
+    void SetDirectiveOrder(const FollowerDirectiveOrder& order);
+    const FollowerDirectiveOrder& GetDirectiveOrder() const;
 
     // 0 for none.
     void SetLeaderExitGateID(WorldObjectID value);
@@ -358,9 +358,9 @@ public:
 
     SystemManager* GetOwner() const { return m_Owner; }
     void SetOwner(SystemManager* value) { m_Owner = value; }
-    BaseWatcher const& GetFormationLeaderWatcher() const { return m_FormationLeaderWatcher; }
+    const BaseWatcher& GetFormationLeaderWatcher() const { return m_FormationLeaderWatcher; }
     BaseWatcher& GetFormationLeaderWatcher() { return m_FormationLeaderWatcher; }
-    BaseWatcher const& GetFollowLeaderWatcher() const { return m_FollowLeaderWatcher; }
+    const BaseWatcher& GetFollowLeaderWatcher() const { return m_FollowLeaderWatcher; }
     BaseWatcher& GetFollowLeaderWatcher() { return m_FollowLeaderWatcher; }
     bool LeaderHasForcedOrder() const { return m_LeaderHasForcedOrder; }
     bool IsLeaderSuppressed() const { return m_LeaderSuppressed; }
@@ -370,7 +370,7 @@ private:
     float GetWaitingLeaderTurnRate(float minFollowerAngularSpeed, float minAlignCos) const;
     void ForgetLeaderOrders();
     // Drops the orders of the old leader, unless the watched one stays.
-    void ForgetOldLeader(BaseWatcher const& leaderWatcher, IObjRW const* newLeader);
+    void ForgetOldLeader(const BaseWatcher& leaderWatcher, const IObjRW* newLeader);
 };
 
 class SystemManager
@@ -414,10 +414,10 @@ public:
 
     // The own personality, or the one of the leader if LeaderMakesMeTougher is set. Sets
     // LeaderParamsBorrowed for the leader's.
-    pub::AI::Personality const& TakeEffectivePersonality();
+    const pub::AI::Personality& TakeEffectivePersonality();
 
     // Always true, also without a ship. Thrust, guns, formation and repair then have no owner.
-    bool Init(IObjRW const* object, IBehaviorManager* manager);
+    bool Init(const IObjRW* object, IBehaviorManager* manager);
 
     void Update(float dt);
 };

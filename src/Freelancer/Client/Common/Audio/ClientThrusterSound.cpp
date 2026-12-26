@@ -40,7 +40,7 @@ namespace
         // Retail: 0x0052f460
         Genresult DACOM_API GetConeOrientation(Vector* out) override
         {
-            Transform const& xform = m_Ship->GetTransform();
+            const Transform& xform = m_Ship->GetTransform();
             out->x = xform.rotation.e[0][2];
             out->y = xform.rotation.e[1][2];
             out->z = xform.rotation.e[2][2];
@@ -90,7 +90,7 @@ namespace
         Archetype::ISound* m_ExteriorArch;
     };
 
-    Archetype::ISound* ThrusterLookupArch(IDString const& name)
+    Archetype::ISound* ThrusterLookupArch(const IDString& name)
     {
         return LookupClientSoundArch(&name);
     }
@@ -126,10 +126,10 @@ ISoundSource* CThrusterSoundSource::Create(CClientEquippedObj* ship)
         self->m_ExteriorArch->Acquire();
 
     // An object that is not a CSimple counts as this client's.
-    CObject const* const obj = ship->GetObject();
-    GameClientID const owner =
+    const CObject* const obj = ship->GetObject();
+    const GameClientID owner =
         (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
-            ? static_cast<CSimple const*>(obj)->GetOwnerPlayer()
+            ? static_cast<const CSimple*>(obj)->GetOwnerPlayer()
             : GetPlayerConnectionID();
     if (owner == GetPlayerConnectionID())
     {
@@ -157,14 +157,14 @@ void CThrusterSoundSource::Tick()
     Vector positionSum = {0.0f, 0.0f, 0.0f};
     float sumThrust = 0.0f;
     int count = 0;
-    for (CClientEquip const* const wrapper : m_Ship->EquipFX)
+    for (const CClientEquip* const wrapper : m_Ship->EquipFX)
     {
         CEquip* const equip = wrapper->GetEquip();
         if (equip->GetType() != EQUIP_TYPE_THRUSTER)
             continue;
         if (!equip->IsFunctioning())
             continue;
-        CEThruster const* const thruster = static_cast<CEThruster*>(equip);
+        const CEThruster* const thruster = static_cast<CEThruster*>(equip);
         if (!thruster->CouldThrust())
             continue;
         Vector where;
@@ -186,7 +186,7 @@ void CThrusterSoundSource::Tick()
         Start(CurrentArch(), 0);
 
     // The volume rises with the thrust between MIN_VOLUME_FORCE and MAX_VOLUME_FORCE.
-    float const rampLength = g_ThrusterEquipConsts.MaxVolumeForce - g_ThrusterEquipConsts.MinVolumeForce;
+    const float rampLength = g_ThrusterEquipConsts.MaxVolumeForce - g_ThrusterEquipConsts.MinVolumeForce;
     float level;
     if (sumThrust < g_ThrusterEquipConsts.MinVolumeForce)
         level = 0.0f;

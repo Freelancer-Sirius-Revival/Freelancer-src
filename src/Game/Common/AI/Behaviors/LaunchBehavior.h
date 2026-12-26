@@ -41,7 +41,7 @@ public:
     BehaviorReadiness OnEvaluateReadiness() override;
 
     // directiveOp is a CDirectiveLaunchOp. False if the base or ship does not exist.
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override;
 
     BehaviorUpdateResult OnUpdate() override;
 
@@ -50,7 +50,7 @@ private:
     BehaviorUpdateResult UpdateFlyOut();
 
     StarSystemID FetchSystemID() const;
-    static IObjRW* FindLaunchObject(SystemManager const* sysMgr, pub::AI::CDirectiveLaunchOp const* op);
+    static IObjRW* FindLaunchObject(const SystemManager* sysMgr, const pub::AI::CDirectiveLaunchOp* op);
 
     bool IsSelfPlayer() const;
 

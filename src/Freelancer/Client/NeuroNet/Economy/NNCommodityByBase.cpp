@@ -53,8 +53,8 @@ namespace
 
 namespace
 {
-    char const COMMODITY_BY_BASE_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
-    char const COMMODITY_BY_BASE_CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
+    const char COMMODITY_BY_BASE_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
+    const char COMMODITY_BY_BASE_CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
 
     // The columns: a title and 13 lines of text each.
     constexpr float TITLE_Y = 0.19f;
@@ -63,15 +63,15 @@ namespace
 
     struct ColumnLook
     {
-        char const* TitleName;
-        char const* CellName;   // with the number of the line
+        const char* TitleName;
+        const char* CellName;   // with the number of the line
         float X;
         float Width;
         unsigned TitleIDs;
     };
 
     // Indexed by CommodityByBaseColumn.
-    ColumnLook const COLUMNS[COMMODITY_COLUMNS] = {
+    const ColumnLook COLUMNS[COMMODITY_COLUMNS] = {
         {},
         {"CommodityByBasePriceTitle", "CommodityByBasePrice%d", -0.39f, 0.1f, IDS_PRICES},
         {"CommodityByBaseBaseTitle", "CommodityByBaseBase%d", -0.099f, 0.26f, IDS_BASE_NAMES},
@@ -143,29 +143,29 @@ namespace
     }
 
     // Bases that sell come first.
-    bool IsListedByBuySell(CommodityByBaseRow const& a, CommodityByBaseRow const& b)
+    bool IsListedByBuySell(const CommodityByBaseRow& a, const CommodityByBaseRow& b)
     {
         if (a.BaseSells != b.BaseSells)
             return a.BaseSells;
         return a.Price > b.Price;
     }
 
-    bool IsListedByBase(CommodityByBaseRow const& a, CommodityByBaseRow const& b)
+    bool IsListedByBase(const CommodityByBaseRow& a, const CommodityByBaseRow& b)
     {
         return _wcsicmp(a.BaseName.c_str(), b.BaseName.c_str()) < 0;
     }
 
     // The highest price comes first.
-    bool IsListedByPrice(CommodityByBaseRow const& a, CommodityByBaseRow const& b)
+    bool IsListedByPrice(const CommodityByBaseRow& a, const CommodityByBaseRow& b)
     {
         if (a.Price != b.Price)
             return a.Price > b.Price;
         return IsListedByBase(a, b);
     }
 
-    bool IsListedBySystem(CommodityByBaseRow const& a, CommodityByBaseRow const& b)
+    bool IsListedBySystem(const CommodityByBaseRow& a, const CommodityByBaseRow& b)
     {
-        int const order = _wcsicmp(a.SystemName.c_str(), b.SystemName.c_str());
+        const int order = _wcsicmp(a.SystemName.c_str(), b.SystemName.c_str());
         if (order != 0)
             return order < 0;
         return IsListedByPrice(a, b);
@@ -192,11 +192,11 @@ std::vector<CommodityByBaseRow> BuildCommodityByBaseRows(GameArchetypeID archID)
     if (!s_BasePriceList)
         return rows;
 
-    for (Universe::IBase const* base = Universe::GetFirstBase(); base != nullptr;
+    for (const Universe::IBase* base = Universe::GetFirstBase(); base != nullptr;
          base = Universe::GetNextBase())
     {
-        WorldObjectID const spaceObjectID = base->SpaceObjectID;
-        Universe::ISystem const* system = Universe::GetSystem(base->SystemID);
+        const WorldObjectID spaceObjectID = base->SpaceObjectID;
+        const Universe::ISystem* system = Universe::GetSystem(base->SystemID);
         if (system == nullptr || spaceObjectID == NO_OBJECT_ID)
             continue;
 
@@ -208,13 +208,13 @@ std::vector<CommodityByBaseRow> BuildCommodityByBaseRows(GameArchetypeID archID)
         if ((visitFlags & VISIT_COMMODITIES) == 0)
             continue;
 
-        BaseData const* data = BaseDataListGet()->GetBaseData(base->NicknameID);
+        const BaseData* data = BaseDataListGet()->GetBaseData(base->NicknameID);
         if (data == nullptr)
             continue;
-        std::map<TradeGoodID, MarketGoodInfo> const* market = &data->Market;
+        const std::map<TradeGoodID, MarketGoodInfo>* market = &data->Market;
 
         // A base without an entry buys the good at its normal price but does not sell it.
-        TradeGoodID const goodID = Arch2Good(archID);
+        const TradeGoodID goodID = Arch2Good(archID);
         int price = 0;
         bool baseSells = true;
         std::map<TradeGoodID, MarketGoodInfo>::const_iterator entry = market->find(goodID);
@@ -226,7 +226,7 @@ std::vector<CommodityByBaseRow> BuildCommodityByBaseRows(GameArchetypeID archID)
         }
         else
         {
-            CGoodInfo const* good = GoodList::FindByArchetype(archID);
+            const CGoodInfo* good = GoodList::FindByArchetype(archID);
             if (good != nullptr)
             {
                 price = (int)good->Price;
@@ -248,7 +248,7 @@ std::vector<CommodityByBaseRow> BuildCommodityByBaseRows(GameArchetypeID archID)
 // Retail: 0x00470040
 void SortCommodityByBaseRows(std::vector<CommodityByBaseRow>& rows, CommodityByBaseColumn column)
 {
-    bool (*isListedBefore)(CommodityByBaseRow const&, CommodityByBaseRow const&) = nullptr;
+    bool (*isListedBefore)(const CommodityByBaseRow&, const CommodityByBaseRow&) = nullptr;
     switch (column)
     {
     case COMMODITY_COLUMN_PRICE: isListedBefore = IsListedByPrice; break;
@@ -266,10 +266,10 @@ void AppendCommodityTradeReport(RenderDisplayList* card, GameArchetypeID archID)
     std::vector<CommodityByBaseRow> rows = BuildCommodityByBaseRows(archID);
     SortCommodityByBaseRows(rows, COMMODITY_COLUMN_PRICE);
 
-    int const count = (int)rows.size();
+    const int count = (int)rows.size();
     for (int index = 0; index < count; ++index)
     {
-        CommodityByBaseRow const& row = rows[index];
+        const CommodityByBaseRow& row = rows[index];
 
         std::wstring line =
             L"\n" + GroupedNumberText(row.Price, -1) + L" " + row.BaseName + L", " + row.SystemName;
@@ -291,10 +291,10 @@ CNNCommodityByBase::~CNNCommodityByBase()
 {
 }
 
-CWinControl* CNNCommodityByBase::CreateColumnText(CommodityByBaseColumn column, char const* name,
-                                                  float y, char const* style, unsigned ids)
+CWinControl* CNNCommodityByBase::CreateColumnText(CommodityByBaseColumn column, const char* name,
+                                                  float y, const char* style, unsigned ids)
 {
-    Vector const position = {COLUMNS[column].X, y, 0.0f};
+    const Vector position = {COLUMNS[column].X, y, 0.0f};
     CWinControl* const text = CreateTextControl(
         name, style, &position, nullptr, COLUMNS[column].Width, LINE_HEIGHT, ids, FONT_ALIGN_START,
         NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -317,7 +317,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
     SetMesh(COMMODITY_BY_BASE_MESH, 0);
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
-    Vector const titlePosition = {-0.417f, 0.258f, 0.0f};
+    const Vector titlePosition = {-0.417f, 0.258f, 0.0f};
     CWinControl* const title = CreateTextControl(
         "CommodityByBaseTitle", "PageHeader", &titlePosition, nullptr, 0.837f, 0.06f, NO_TEXT,
         FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -325,7 +325,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
     std::wstring titleText = GetIDsText(IDS_TRADE_ROUTE_INFORMATION);
     if (m_ArchID != NO_ARCHETYPE_ID)
     {
-        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(m_ArchID);
+        const Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(m_ArchID);
         if (equip != nullptr)
             titleText += L" - " + GetIDsText((unsigned)equip->IDsName);
     }
@@ -334,8 +334,8 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
     title->SetText(titleText.c_str());
 
     {
-        Vector const position = {0.401f, 0.237f, 0.0f};
-        Vector const extents = {0.018f, 0.018f, 0.0f};
+        const Vector position = {0.401f, 0.237f, 0.0f};
+        const Vector extents = {0.018f, 0.018f, 0.0f};
         m_CloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, "CommodityByBaseCloseButton",
                                             COMMODITY_BY_BASE_CLOSE_MESH, nullptr, "ui_select_item",
                                             nullptr, &position, nullptr, &extents, IDS_TIP_CLOSE,
@@ -344,7 +344,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
 
     for (int index = COMMODITY_COLUMN_PRICE; index < COMMODITY_COLUMNS; ++index)
     {
-        CommodityByBaseColumn const column = (CommodityByBaseColumn)index;
+        const CommodityByBaseColumn column = (CommodityByBaseColumn)index;
         m_Titles[column] = CreateColumnText(column, COLUMNS[column].TitleName, TITLE_Y, "SubHeader",
                                             COLUMNS[column].TitleIDs);
         for (int line = 0; line < VISIBLE_ROWS; ++line)
@@ -357,7 +357,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
     }
 
     {
-        Vector const position = {0.391f, 0.232f, -1.288f};
+        const Vector position = {0.391f, 0.232f, -1.288f};
         m_Scroll = CreateUIScroll("CommodityByBaseScroll", &position, 0.019f, 0.406f, 0, 5, 3,
                                   WIN_VERTICAL);
     }
@@ -380,7 +380,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
 // Retail: 0x0046fa80
 void CNNCommodityByBase::RefreshRows()
 {
-    int const count = (int)m_Bases.size();
+    const int count = (int)m_Bases.size();
 
     int row = m_FirstRow;
     for (int line = 0; line < VISIBLE_ROWS; ++line, ++row)
@@ -396,14 +396,14 @@ void CNNCommodityByBase::RefreshRows()
         if (row >= count)
             continue;
 
-        CommodityByBaseRow const& data = m_Bases[row];
+        const CommodityByBaseRow& data = m_Bases[row];
         cells[COMMODITY_COLUMN_PRICE]->SetText(GroupedNumberText(data.Price, -1).c_str());
         cells[COMMODITY_COLUMN_BUY_SELL]->SetTextIDs(data.BaseSells ? IDS_TABLE_YES : IDS_TABLE_NO);
         cells[COMMODITY_COLUMN_BASE]->SetText(data.BaseName.c_str());
         cells[COMMODITY_COLUMN_SYSTEM]->SetText(data.SystemName.c_str());
     }
 
-    int const extra = count - VISIBLE_ROWS;
+    const int extra = count - VISIBLE_ROWS;
     if (extra <= 0)
     {
         m_Scroll->Disable();
@@ -431,7 +431,7 @@ intptr_t CNNCommodityByBase::OnControlNotify(WinControlNotify event, CWinControl
     return 0;
 }
 
-void CNNCommodityByBase::OnClick(CWinControl const* sender)
+void CNNCommodityByBase::OnClick(const CWinControl* sender)
 {
     if (sender == m_CloseButton)
     {
@@ -440,7 +440,7 @@ void CNNCommodityByBase::OnClick(CWinControl const* sender)
         return;
     }
 
-    CommodityByBaseColumn const column = FindColumn(sender);
+    const CommodityByBaseColumn column = FindColumn(sender);
     if (column != COMMODITY_COLUMN_NONE)
     {
         SortByColumn(column);
@@ -458,7 +458,7 @@ void CNNCommodityByBase::OnClick(CWinControl const* sender)
     }
 }
 
-CommodityByBaseColumn CNNCommodityByBase::FindColumn(CWinControl const* title) const
+CommodityByBaseColumn CNNCommodityByBase::FindColumn(const CWinControl* title) const
 {
     for (int column = COMMODITY_COLUMN_PRICE; column < COMMODITY_COLUMNS; ++column)
     {
@@ -481,7 +481,7 @@ void CNNCommodityByBase::SortByColumn(CommodityByBaseColumn column)
 void CNNCommodityByBase::ShowBaseOnMap(int line)
 {
     // Close deletes this window, so the id is read first.
-    WorldObjectID const id = m_Bases[m_FirstRow + line].SpaceObjectID;
+    const WorldObjectID id = m_Bases[m_FirstRow + line].SpaceObjectID;
     Close();
     NavMapRequestFocus((unsigned)id, false);
 }

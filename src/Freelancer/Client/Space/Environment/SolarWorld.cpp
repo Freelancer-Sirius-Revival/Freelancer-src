@@ -80,21 +80,21 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
 void SolarSpheresApplyDetail(float detail)
 {
     // In double, because the results are truncated.
-    double const t = std::clamp(detail * 2.0 - 1.0, 0.0, 1.0);
+    const double t = std::clamp(detail * 2.0 - 1.0, 0.0, 1.0);
 
-    int const tessellation = (int)(SPHERE_TESSELLATION_SPAN * t + SPHERE_TESSELLATION_MIN);
-    int const level = (int)(SPHERE_LOD_SCALE_BASE - (t + t));
+    const int tessellation = (int)(SPHERE_TESSELLATION_SPAN * t + SPHERE_TESSELLATION_MIN);
+    const int level = (int)(SPHERE_LOD_SCALE_BASE - (t + t));
 
-    for (CClientGameobj const* go = ClientObjDB_GetKindHead(ClientGameobjKind::SOLAR); go != nullptr;
+    for (const CClientGameobj* go = ClientObjDB_GetKindHead(ClientGameobjKind::SOLAR); go != nullptr;
          go = go->GetListNext())
     {
-        CObject const* const obj = go->GetObject();
-        CSolar const* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
+        const CObject* const obj = go->GetObject();
+        const CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
         if (((unsigned char)solar->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) == 0)
             continue;
 
         ISphereMesh* sphere = nullptr;
-        Genresult const result = DALib::g_Engine->QueryInstance(
+        const Genresult result = DALib::g_Engine->QueryInstance(
             obj->GetIndex(),
             IID_ISphereMesh, reinterpret_cast<void**>(&sphere));
         if (result < 0)

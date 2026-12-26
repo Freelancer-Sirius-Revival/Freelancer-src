@@ -28,7 +28,7 @@ public:
     // Takes the players of the new player's group.
     void SetPlayer(GameClientID playerID) override;
     // Passes the message to the state machines.
-    void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms) override;
+    void HandleMissionMessage(pub::Controller::Message messageID, const void* messageParms) override;
     void OnMissionSucceed() override;
 
     virtual std::vector<CContentPlayerState*>* GetPlayerStates();
@@ -62,7 +62,7 @@ public:
 
 protected:
     // Handles the controller messages.
-    bool OnStateEvent(CSMEventData const* event, int const& state) override;
+    bool OnStateEvent(const CSMEventData* event, const int& state) override;
 
     void UpdatePlayerSystemFlags(GameClientID playerID, StarSystemID systemID);
     // After a load.
@@ -73,7 +73,7 @@ protected:
     // Whether the player's reputation with the group was changed before.
     bool HasReputationEntry(GameClientID playerID, ReputationGroupID group);
     // Adds a life for each new name, up to 8.
-    void AddPlayerName(std::wstring const& name);
+    void AddPlayerName(const std::wstring& name);
 
     // Player name and faction of the changes made so far.
     std::multimap<std::wstring, ReputationGroupID> m_ReputationChanges;
@@ -121,16 +121,16 @@ public:
     virtual unsigned int GetReasonIDs(RmFailReason reason) const;
 
 protected:
-    bool OnStateEvent(CSMEventData const* event, int const& state) override;
+    bool OnStateEvent(const CSMEventData* event, const int& state) override;
 
-    bool HandleAnyState(CSMEventData const* event);
-    void HandleControllerEvent(CSMControllerEvent const* controller);
+    bool HandleAnyState(const CSMEventData* event);
+    void HandleControllerEvent(const CSMControllerEvent* controller);
     // Writes [RandomMission], unless the running machine cannot be saved.
-    void OnPlayerSave(pub::Controller::PlayerSaveMessage const& save);
+    void OnPlayerSave(const pub::Controller::PlayerSaveMessage& save);
     // Shows the title for a moment.
-    bool HandleBrief(CSMEventData const* event);
+    bool HandleBrief(const CSMEventData* event);
     // Waits for the machines to succeed or to fail.
-    bool HandleRunning(CSMEventData const* event);
+    bool HandleRunning(const CSMEventData* event);
 
     // One machine per offer.
     void CreateRuntimeMachines();

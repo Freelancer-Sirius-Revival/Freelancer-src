@@ -17,11 +17,11 @@ inline void Vec3Assign(Vector* dst, float x, float y, float z)
 }
 
 // a x b. out can be a or b.
-inline Vector* VecCross3(Vector* out, Vector const* a, Vector const* b)
+inline Vector* VecCross3(Vector* out, const Vector* a, const Vector* b)
 {
-    double const x = (double)a->y * b->z - (double)a->z * b->y;
-    double const y = (double)a->z * b->x - (double)a->x * b->z;
-    double const z = (double)a->x * b->y - (double)a->y * b->x;
+    const double x = (double)a->y * b->z - (double)a->z * b->y;
+    const double y = (double)a->z * b->x - (double)a->x * b->z;
+    const double z = (double)a->x * b->y - (double)a->y * b->x;
     out->x = (float)x;
     out->y = (float)y;
     out->z = (float)z;
@@ -29,15 +29,15 @@ inline Vector* VecCross3(Vector* out, Vector const* a, Vector const* b)
 }
 
 // A vector of 0.01 or shorter gives zero.
-inline Vector* VecNormalize3(Vector const* src, Vector* out)
+inline Vector* VecNormalize3(const Vector* src, Vector* out)
 {
     float x = src->x;
     float y = src->y;
     float z = src->z;
-    double const len = std::sqrt(((double)z * z + (double)y * y) + (double)x * x);
+    const double len = std::sqrt(((double)z * z + (double)y * y) + (double)x * x);
     if (len > VECTOR_NORMALIZE_MIN_LENGTH)
     {
-        double const inv = 1.0 / len;
+        const double inv = 1.0 / len;
         x = (float)(x * inv);
         y = (float)(y * inv);
         z = (float)(z * inv);
@@ -54,11 +54,11 @@ inline Vector* VecNormalize3(Vector const* src, Vector* out)
     return out;
 }
 
-inline double Distance3(Vector const* a, Vector const* b)
+inline double Distance3(const Vector* a, const Vector* b)
 {
-    double const DX = (double)a->x - b->x;
-    double const DY = (double)a->y - b->y;
-    double const DZ = (double)a->z - b->z;
+    const double DX = (double)a->x - b->x;
+    const double DY = (double)a->y - b->y;
+    const double DZ = (double)a->z - b->z;
     return std::sqrt((DX * DX + DZ * DZ) + DY * DY);
 }
 
@@ -73,21 +73,21 @@ struct OrientedBox
 };
 
 // The length of a, times the cosine of the angle between a and b, in the direction of b.
-inline Vector* VecCosineProject3(Vector* out, Vector const* a, Vector const* b)
+inline Vector* VecCosineProject3(Vector* out, const Vector* a, const Vector* b)
 {
     Vector normA;
     VecNormalize3(a, &normA);
 
-    float const bx = b->x;
-    float const by = b->y;
-    float const bz = b->z;
-    double const lenB = std::sqrt(((double)by * by + (double)bz * bz) + (double)bx * bx);
+    const float bx = b->x;
+    const float by = b->y;
+    const float bz = b->z;
+    const double lenB = std::sqrt(((double)by * by + (double)bz * bz) + (double)bx * bx);
     double dirBx = 0.0;
     double dirBy = 0.0;
     float dirBz = 0.0f;
     if (lenB > VECTOR_NORMALIZE_MIN_LENGTH)
     {
-        float const invB = (float)(1.0 / lenB);
+        const float invB = (float)(1.0 / lenB);
         dirBx = (double)invB * bx;
         dirBy = (double)by * invB;
         dirBz = (float)((double)bz * invB);
@@ -99,9 +99,9 @@ inline Vector* VecCosineProject3(Vector* out, Vector const* a, Vector const* b)
     else if (dot < -1.0)
         dot = -1.0;
 
-    float const magA =
+    const float magA =
         (float)std::sqrt(((double)a->x * a->x + (double)a->y * a->y) + (double)a->z * a->z);
-    float const scale = (float)((double)magA * dot);
+    const float scale = (float)((double)magA * dot);
     out->x = (float)(dirBx * scale);
     out->y = (float)(dirBy * scale);
     out->z = (float)((double)dirBz * scale);
@@ -109,18 +109,18 @@ inline Vector* VecCosineProject3(Vector* out, Vector const* a, Vector const* b)
 }
 
 // The angle in radians between the z axis of basis and the direction from b to a.
-inline double AngleToBasisZColumn3(Matrix const* basis, Vector const* a, Vector const* b)
+inline double AngleToBasisZColumn3(const Matrix* basis, const Vector* a, const Vector* b)
 {
-    float const dx = a->x - b->x;
-    float const dy = a->y - b->y;
-    float const dz = a->z - b->z;
-    double const len = std::sqrt(((double)dz * dz + (double)dx * dx) + (double)dy * dy);
+    const float dx = a->x - b->x;
+    const float dy = a->y - b->y;
+    const float dz = a->z - b->z;
+    const double len = std::sqrt(((double)dz * dz + (double)dx * dx) + (double)dy * dy);
     double nx = 0.0;
     double ny = 0.0;
     double nz = 0.0;
     if (len > (double)VECTOR_NORMALIZE_MIN_LENGTH)
     {
-        float const inv = (float)(1.0 / len);
+        const float inv = (float)(1.0 / len);
         nx = (double)inv * dx;
         ny = (double)dy * inv;
         nz = (double)dz * inv;

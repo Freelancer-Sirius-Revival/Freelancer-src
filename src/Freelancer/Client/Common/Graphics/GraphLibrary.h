@@ -9,8 +9,8 @@
 
 // The range of a parameter. A caller passes one to Evaluate to map its own range onto the X range
 // of the curve.
-static unsigned char const GRAPH_RANGE_WRAP = 0;
-static unsigned char const GRAPH_RANGE_CLAMP = 1;
+static const unsigned char GRAPH_RANGE_WRAP = 0;
+static const unsigned char GRAPH_RANGE_CLAMP = 1;
 
 struct GraphRange
 {
@@ -48,24 +48,24 @@ class CGraph
 {
 public:
     // Takes the keys in the order of x.
-    CGraph(char const* name, std::vector<GraphPoint> keys);
+    CGraph(const char* name, std::vector<GraphPoint> keys);
 
-    char const* GetName() const { return m_Name.c_str(); }
+    const char* GetName() const { return m_Name.c_str(); }
 
     // Without a range, t is an X value of the curve. A curve without keys gives 0.
-    double Evaluate(float t, GraphRange const* range) const;
-    unsigned EvaluateColor(float t, GraphRange const* range) const;
+    double Evaluate(float t, const GraphRange* range) const;
+    unsigned EvaluateColor(float t, const GraphRange* range) const;
 
 private:
     // The keys around a position; the same key twice outside the keys.
     struct Span
     {
-        GraphPoint const& Low;
-        GraphPoint const& High;
+        const GraphPoint& Low;
+        const GraphPoint& High;
         double LowWeight; // the share of Low, 0..1
     };
 
-    Span Locate(float t, GraphRange const* range) const;
+    Span Locate(float t, const GraphRange* range) const;
 
     std::string m_Name;
     std::vector<GraphPoint> m_Keys;
@@ -74,9 +74,9 @@ private:
 
 // The library keeps the curve until GraphLibraryShutdown. Null with a warning for an unknown name.
 // Upper and lower case are the same.
-CGraph const* GraphLibraryFind(char const* name);
+const CGraph* GraphLibraryFind(const char* name);
 
 // Returns the number of new curves.
-int GraphLibraryLoad(char const* path);
+int GraphLibraryLoad(const char* path);
 
 void GraphLibraryShutdown();

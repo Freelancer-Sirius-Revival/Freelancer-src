@@ -22,6 +22,6 @@ FeelingMask __cdecl GetVibeFeelingMask(ReputationGroupID group, int vibeHandle);
 
 // Shares of the total weight. *outHostileFrom belongs to the factions that group is hostile to,
 // *outHostileTo to those that are hostile to group. Both are 0 for an empty list.
-void __cdecl GetHostileFactionShares(WeightedVector<ReputationGroupID> const* factions,
+void __cdecl GetHostileFactionShares(const WeightedVector<ReputationGroupID>* factions,
                                      ReputationGroupID group, float* outHostileFrom,
                                      float* outHostileTo);

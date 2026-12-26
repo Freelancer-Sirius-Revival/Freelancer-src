@@ -25,8 +25,8 @@ struct CClientEquip : INotify
     // EQUIP_DESTROYING clears m_Equip.
     void Notify(Event code, void* param) override;
 
-    CClientEquip(CClientEquip const&) = delete;
-    CClientEquip& operator=(CClientEquip const&) = delete;
+    CClientEquip(const CClientEquip&) = delete;
+    CClientEquip& operator=(const CClientEquip&) = delete;
 
 protected:
     CEquip* m_Equip;
@@ -36,9 +36,9 @@ protected:
     // The client part of the archetype. ClientArchetype: the class that belongs to the class of the
     // equipment. Every equipment archetype has one. Not after EQUIP_DESTROYING.
     template <class ClientArchetype>
-    ClientArchetype const* ClientArch() const
+    const ClientArchetype* ClientArch() const
     {
-        return static_cast<ClientArchetype const*>(m_Equip->EquipArch()->Companion);
+        return static_cast<const ClientArchetype*>(m_Equip->EquipArch()->Companion);
     }
 
     // The host is the player's ship while it is alive.

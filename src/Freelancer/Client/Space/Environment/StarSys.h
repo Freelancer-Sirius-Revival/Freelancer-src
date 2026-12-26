@@ -69,7 +69,7 @@ void StarSphereDraw(CSpaceCamera* camera);
 // 0 to 1.
 void StarSphereApplyDetail(float value);
 
-Universe::ISystem const* StarSysGetSystem();
+const Universe::ISystem* StarSysGetSystem();
 
 // 0 without a system.
 StarSystemID StarSysGetActiveSystemID();
@@ -78,13 +78,13 @@ std::list<CNebulaEffect*>& StarSysNebulaList();
 
 // The nebula at pos, or null. outFactor: 0 to 1, how deep pos is inside; may be null. hint is
 // tested first.
-CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEffect* hint);
+CNebulaEffect* StarSysFindNebula(const Vector* pos, float* outFactor, CNebulaEffect* hint);
 
 // The fog colour of the nebula when pos is fully inside one, otherwise space_color.
-void StarSysGetFogColor(Vector const* pos, unsigned char* outRGB);
+void StarSysGetFogColor(const Vector* pos, unsigned char* outRGB);
 
 // [System] space_color
-unsigned char const* StarSysSpaceColor();
+const unsigned char* StarSysSpaceColor();
 
 // [Ambient] color plus the option for ambient light.
 void StarSysGetAmbientColor(unsigned char* outRGB);
@@ -105,7 +105,7 @@ void StarSysSetMusicOverride(unsigned spaceMusic, unsigned dangerMusic, unsigned
 void StarSysClearMusicOverride();
 
 // Starts the battle music when the player and a hostile object hit each other.
-void StarSysNoteDamage(IObjRW const* victim, DamageList const* damage);
+void StarSysNoteDamage(const IObjRW* victim, const DamageList* damage);
 // Starts the battle music when the player selects a hostile target.
 void StarSysNoteTargetChange(WorldObjectID shipID);
 
@@ -126,6 +126,6 @@ enum AttitudeClass : int
 // The attitude of viewer toward target, so pass (player, other) for the attitude of another ship
 // toward the player. Neutral for a missing object or a failed query.
 struct IObjInspect;
-AttitudeClass GetAttitudeClass(IObjInspect const* target, IObjInspect const* viewer);
+AttitudeClass GetAttitudeClass(const IObjInspect* target, const IObjInspect* viewer);
 // Members of the player's group count as neutral when their reputation is hostile.
-bool IsPlayerGroupMember(IObjInspect const* playerShip, IObjInspect const* other);
+bool IsPlayerGroupMember(const IObjInspect* playerShip, const IObjInspect* other);

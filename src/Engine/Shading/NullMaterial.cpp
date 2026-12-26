@@ -5,13 +5,13 @@
 #include "Material.h"
 
 // Retail: 0x06ebcf70
-Genresult DACOM_API CNullMaterial::ApplyVerify(void const* /*context*/, float /*extra*/)
+Genresult DACOM_API CNullMaterial::ApplyVerify(const void* /*context*/, float /*extra*/)
 {
     return GR_OK;
 }
 
 // Retail: 0x06ec9560
-Genresult DACOM_API CNullMaterial::Teardown(MaterialSubmitContext const* /*context*/)
+Genresult DACOM_API CNullMaterial::Teardown(const MaterialSubmitContext* /*context*/)
 {
     return GR_OK;
 }

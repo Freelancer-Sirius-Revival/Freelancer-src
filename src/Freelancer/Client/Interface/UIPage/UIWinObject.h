@@ -14,8 +14,8 @@ public:
     CUIWinObject();
     ~CUIWinObject() override;
 
-    void SetPosition(Vector const* newPosition) override;
-    void SetTransform(Transform const* newXform) override;
+    void SetPosition(const Vector* newPosition) override;
+    void SetTransform(const Transform* newXform) override;
     // payload is a UIPayloadWinObject*. False when it is null or the mesh cannot be loaded.
     bool Create(CWin3D* newParent, void* payload) override;
     void Draw() override;

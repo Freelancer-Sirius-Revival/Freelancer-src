@@ -33,16 +33,16 @@ namespace
 
 namespace
 {
-    float const NAV_MAP_SUN_ALPHA = 0.99f;
+    const float NAV_MAP_SUN_ALPHA = 0.99f;
     // The scale of the digits on the waypoint markers.
-    float const NAV_MAP_WAYPOINT_SCALE = 0.6f;
+    const float NAV_MAP_WAYPOINT_SCALE = 0.6f;
 } // namespace
 
 bool CNNNavMap::HasSystemMap() const
 {
     if (m_CurrentSystem == nullptr)
         return false;
-    for (StarSystemID const skipped : m_SkipSystemIDs)
+    for (const StarSystemID skipped : m_SkipSystemIDs)
     {
         if (skipped == m_CurrentSystem->GetID())
             return false;
@@ -72,7 +72,7 @@ void CNNNavMap::BuildSystemItems()
     {
         if (!m_CurrentSystem->GetSystemObject(index, &object))
             continue;
-        Archetype::CSolarArchetype const* const arch = Archetype::GetSolar(object.ArchetypeID);
+        const Archetype::CSolarArchetype* const arch = Archetype::GetSolar(object.ArchetypeID);
         if (arch == nullptr)
             continue;
 
@@ -100,8 +100,8 @@ void CNNNavMap::BuildSystemItems()
             (object.Pos.x != 0.0f || object.Pos.z != 0.0f))
             heading = atan2f(object.Pos.z, -object.Pos.x) * NAV_MAP_RAD_TO_DEG;
 
-        unsigned const id = CreateID(object.Nickname.Data);
-        Vector const pos = object.Pos * m_SystemScale;
+        const unsigned id = CreateID(object.Nickname.Data);
+        const Vector pos = object.Pos * m_SystemScale;
         NavMapItem* const item = AddItem(
             NAV_MAP_ITEM_SOLAR, (int)type, pos.x, pos.y, pos.z, arch->SolarRadius,
             Archetype::CliSolarShapeName(companion), object.IDsName, object.IDsInfo, heading, id,
@@ -151,7 +151,7 @@ void CNNNavMap::AddPlayerMarker()
 // Retail: 0x004981f0
 void CNNNavMap::BuildLaneSegments()
 {
-    int const count = (int)m_LaneRings.size();
+    const int count = (int)m_LaneRings.size();
     for (int chain = 0; chain < count; ++chain)
     {
         NavMapRing& first = m_LaneRings[chain];
@@ -207,11 +207,11 @@ void CNNNavMap::BuildMapZones()
     for (int pass = 0; pass < PASSES; ++pass)
     {
         passStart[pass] = (int)m_MapZones.size();
-        std::list<Universe::SystemZone> const* const zones = m_CurrentSystem->GetZones();
-        for (Universe::SystemZone const& systemZone : *zones)
+        const std::list<Universe::SystemZone>* const zones = m_CurrentSystem->GetZones();
+        for (const Universe::SystemZone& systemZone : *zones)
         {
-            Universe::IZone const* const zone = systemZone.Zone;
-            unsigned long const props = zone->GetProperties();
+            const Universe::IZone* const zone = systemZone.Zone;
+            const unsigned long props = zone->GetProperties();
             bool add = false;
             if (pass == PASS_NEBULAE)
                 add = (props & Universe::ZONE_PROP_NEBULA) != 0 && (props & Universe::ZONE_PROP_EXCLUSION_ZONE) == 0;
@@ -228,7 +228,7 @@ void CNNNavMap::BuildMapZones()
     // Object zones are sorted by their type.
     std::stable_sort(m_MapZones.begin() + passStart[PASS_OBJECT_ZONES],
                      m_MapZones.begin() + passStart[PASS_EXCLUSIONS],
-                     [](Universe::IZone const* a, Universe::IZone const* b)
+                     [](const Universe::IZone* a, const Universe::IZone* b)
                      {
                          return (a->GetProperties() & Universe::ZONE_PROP_OBJECT_ZONE) <
                                 (b->GetProperties() & Universe::ZONE_PROP_OBJECT_ZONE);
@@ -240,20 +240,20 @@ bool CNNNavMap::HasVisitedContent() const
 {
     Universe::SystemObject object;
 
-    unsigned const count = (unsigned)m_CurrentSystem->GetObjectCount();
+    const unsigned count = (unsigned)m_CurrentSystem->GetObjectCount();
     for (unsigned index = 0; index < count; ++index)
     {
         if (!m_CurrentSystem->GetSystemObject(index, &object))
             continue;
-        Archetype::CSolarArchetype const* const arch = Archetype::GetSolar(object.ArchetypeID);
+        const Archetype::CSolarArchetype* const arch = Archetype::GetSolar(object.ArchetypeID);
         if (arch != nullptr && (arch->ObjectType & (OBJ_SUN | OBJ_TRADELANE_RING)) != 0)
             continue;
-        unsigned const id = CreateID(object.Nickname.Data);
+        const unsigned id = CreateID(object.Nickname.Data);
         if ((NavMapKnownVisit(id, object.Visit) & VISIT_SHOWN) != 0)
             return true;
     }
 
-    for (Universe::IZone const* const zone : m_MapZones)
+    for (const Universe::IZone* const zone : m_MapZones)
     {
         if ((NavMapKnownVisit((unsigned)zone->GetID(), zone->GetVisit()) & VISIT_SHOWN) != 0)
             return true;

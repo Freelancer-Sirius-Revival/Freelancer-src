@@ -29,7 +29,7 @@ namespace
 
     // The designation and number of the request, or free ones when it has none. They count as
     // used.
-    void AppendFormationDesig(FactionNames* names, NpcNameRequest const& request, FmtStr* out)
+    void AppendFormationDesig(FactionNames* names, const NpcNameRequest& request, FmtStr* out)
     {
         int desig = request.Desig;
         int desigNumber = request.DesigNumber;
@@ -51,7 +51,7 @@ namespace
         out->AppendString((unsigned int)last);
     }
 
-    int NameValue(FmtStr::Val const* node)
+    int NameValue(const FmtStr::Val* node)
     {
         return (int)node->Value;
     }
@@ -60,7 +60,7 @@ namespace
 // The ids that BuildNpcName has reserved. An escort has only a last name, 1 stands for the first
 // one.
 // Retail: 0x06f322a0
-bool __cdecl ReadPilotNameIDs(FmtStr const* second, int* outFirst, int* outLast)
+bool __cdecl ReadPilotNameIDs(const FmtStr* second, int* outFirst, int* outLast)
 {
     *outLast = 1;
     *outFirst = 1;
@@ -70,14 +70,14 @@ bool __cdecl ReadPilotNameIDs(FmtStr const* second, int* outFirst, int* outLast)
     case NPC_NAME_LEADER:
     case NPC_NAME_RANKED_PILOT:
     {
-        FmtStr::Val const* node = second->GetHead()->Next;
+        const FmtStr::Val* node = second->GetHead()->Next;
         *outFirst = NameValue(node);
         *outLast = NameValue(node->Next);
         return true;
     }
     case NPC_NAME_PILOT:
     {
-        FmtStr::Val const* node = second->GetHead();
+        const FmtStr::Val* node = second->GetHead();
         *outFirst = NameValue(node);
         *outLast = NameValue(node->Next);
         return true;
@@ -92,7 +92,7 @@ bool __cdecl ReadPilotNameIDs(FmtStr const* second, int* outFirst, int* outLast)
 
 // The name of a large ship.
 // Retail: 0x06f32320
-bool __cdecl ReadLargeShipNameID(FmtStr const* second, int* out)
+bool __cdecl ReadLargeShipNameID(const FmtStr* second, int* out)
 {
     *out = 1;
     if (second->GetMadLibID() != NPC_NAME_LONE_LARGE_SHIP && second->GetMadLibID() != NPC_NAME_LARGE_SHIP)
@@ -103,7 +103,7 @@ bool __cdecl ReadLargeShipNameID(FmtStr const* second, int* out)
 
 // The formation designation. A named leader has no name word before it.
 // Retail: 0x06f32350
-bool __cdecl ReadFormationDesig(FmtStr const* first, int* out)
+bool __cdecl ReadFormationDesig(const FmtStr* first, int* out)
 {
     *out = 1;
     switch (first->GetMadLibID())
@@ -125,7 +125,7 @@ bool __cdecl ReadFormationDesig(FmtStr const* first, int* out)
 
 // The number after the formation designation.
 // Retail: 0x06f323c0
-bool __cdecl ReadFormationNumber(FmtStr const* first, int* out)
+bool __cdecl ReadFormationNumber(const FmtStr* first, int* out)
 {
     *out = -1;
     switch (first->GetMadLibID())
@@ -164,7 +164,7 @@ NpcNameRequest::NpcNameRequest(int nameIndex, int formationSize, int escortNumbe
 {
 }
 
-CNpcNameReputation::CNpcNameReputation(NpcNameParams const* params)
+CNpcNameReputation::CNpcNameReputation(const NpcNameParams* params)
 {
     pub::Reputation::Alloc(m_Reputation, params->First, params->Second);
     pub::Reputation::SetAffiliation(m_Reputation, params->Affiliation);
@@ -236,7 +236,7 @@ bool __cdecl PickNpcNameGender(ReputationGroupID affiliation, NpcNameParams* par
 
 // Reserves the names it uses. The first string names the formation, the second the pilot or ship.
 // Retail: 0x06f319d0
-void __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* request,
+void __cdecl BuildNpcName(ReputationGroupID affiliation, const NpcNameRequest* request,
                           NpcNameParams* out, bool namedLeader)
 {
     out->Affiliation = affiliation;
@@ -249,7 +249,7 @@ void __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* r
         unsigned int fighterNamedTypes = OBJ_FIGHTER | OBJ_FREIGHTER;
         if (!s_FreightersNamedLikeFighters && names->HasLargeShipNames())
             fighterNamedTypes = OBJ_FIGHTER;
-        bool const fighterNamed = (shipType & fighterNamedTypes) != 0;
+        const bool fighterNamed = (shipType & fighterNamedTypes) != 0;
 
         unsigned int firstID;
         if (request->FormationSize == 1)
@@ -319,13 +319,13 @@ void __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* r
 }
 
 // Retail: 0x06f31910
-void __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentReputation** out)
+void __cdecl CreateNpcNameReputation(const NpcNameParams* params, CContentReputation** out)
 {
     *out = new CNpcNameReputation(params);
 }
 
 // Retail: 0x06f31d40
-void __cdecl CreateMsnNpcReputation(MsnNpc const* npc, CContentReputation** out)
+void __cdecl CreateMsnNpcReputation(const MsnNpc* npc, CContentReputation** out)
 {
     NpcNameParams name;
     name.Second.BeginMadLib((unsigned int)npc->IndividualName);

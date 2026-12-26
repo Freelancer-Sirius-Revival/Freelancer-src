@@ -26,8 +26,8 @@ public:
     // White, texture coordinates 0.
     EffectVertexBatch();
     ~EffectVertexBatch();
-    EffectVertexBatch(EffectVertexBatch const&) = delete;
-    EffectVertexBatch& operator=(EffectVertexBatch const&) = delete;
+    EffectVertexBatch(const EffectVertexBatch&) = delete;
+    EffectVertexBatch& operator=(const EffectVertexBatch&) = delete;
 
     void SetType(unsigned type) { m_Type = type; }
     void SetCloseLoop(bool closeLoop) { m_CloseLoop = closeLoop; }
@@ -44,7 +44,7 @@ public:
     void DrawPrimitive();
 
     // Draws the triangles in the view of cam. Their light is added to the picture.
-    void Flush(ICamera* cam, TexShape const& shape) const;
+    void Flush(ICamera* cam, const TexShape& shape) const;
 
     // Also leaves the strip and the closed mode.
     void Reset();

@@ -22,7 +22,7 @@ struct CParticleEffect : CEffectBase
 {
     // 0: Start takes the effect type of the archetype.
     explicit CParticleEffect(unsigned typeID);
-    bool Start(EffectArch const* effectArch) override;
+    bool Start(const EffectArch* effectArch) override;
     void Kill() override;
     float GetWorldPos(Vector* out) override;
     void SetIntensity(float intensity) override;
@@ -42,7 +42,7 @@ private:
     IDAComponent* m_FXNode = nullptr;
 
     // A step of UpdateVisibility.
-    bool HiddenWithWatchedObject(ICamera const* camera) const;
+    bool HiddenWithWatchedObject(const ICamera* camera) const;
 
 protected:
     float m_Radius = 0.0f;       // metres
@@ -101,7 +101,7 @@ struct CSpaceCamera;
 struct CCameraParticles : CEffectBase
 {
     CCameraParticles();
-    bool Start(EffectArch const* arch) override;
+    bool Start(const EffectArch* arch) override;
     float GetWorldPos(Vector* out) override;
     bool IsAlive() const override { return true; }
     bool UpdateVisibility(float dt, CSpaceCamera* cam) override { return true; }
@@ -126,19 +126,19 @@ struct CCliEffectFactory
 
     // Starts effect, sound and light at a part of listOwner, which keeps them in its effect list.
     // listOwner can be null. companionOut can be null.
-    bool CreateEffect(EffectArch const* effectArch, CClientGameobj* listOwner, int engineIndex,
-                      Transform const& localXform, EffectCompanion* companionOut) const;
+    bool CreateEffect(const EffectArch* effectArch, CClientGameobj* listOwner, int engineIndex,
+                      const Transform& localXform, EffectCompanion* companionOut) const;
     // The same by nickname. False for an empty id.
-    bool CreateEffectFromID(IDString const& id, CClientGameobj* listOwner, int engineIndex,
-                            Transform const& xform, EffectCompanion* companionOut) const;
+    bool CreateEffectFromID(const IDString& id, CClientGameobj* listOwner, int engineIndex,
+                            const Transform& xform, EffectCompanion* companionOut) const;
 
     // Starts effect, sound and light at a place in the world, moving with velocity. False for an
     // empty id. companionOut can be null.
-    bool CreateWorldEffectFromID(IDString const& id, Transform const& xform,
-                                 Vector const& velocity, EffectCompanion* companionOut) const;
+    bool CreateWorldEffectFromID(const IDString& id, const Transform& xform,
+                                 const Vector& velocity, EffectCompanion* companionOut) const;
 
 private:
-    void CreateParts(EffectArch const* effectArch, CEffectBase*& outParticle,
+    void CreateParts(const EffectArch* effectArch, CEffectBase*& outParticle,
                      ISoundSource*& outSound, CGameLight*& outLight) const;
 };
 
@@ -166,7 +166,7 @@ struct CTunnelCliEffectFactory : CCliEffectFactory
     ISoundSource* CreateSound() const override;
 };
 
-extern CStandardCliEffectFactory const CLI_EFFECT_FACTORY_STANDARD;
-extern CJumpCliEffectFactory const CLI_EFFECT_FACTORY_JUMP;
-extern CCameraCliEffectFactory const CLI_EFFECT_FACTORY_CAMERA_PARTICLES;
-extern CTunnelCliEffectFactory const CLI_EFFECT_FACTORY_TUNNEL;
+extern const CStandardCliEffectFactory CLI_EFFECT_FACTORY_STANDARD;
+extern const CJumpCliEffectFactory CLI_EFFECT_FACTORY_JUMP;
+extern const CCameraCliEffectFactory CLI_EFFECT_FACTORY_CAMERA_PARTICLES;
+extern const CTunnelCliEffectFactory CLI_EFFECT_FACTORY_TUNNEL;

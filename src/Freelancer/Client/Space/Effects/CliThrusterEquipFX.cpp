@@ -13,22 +13,22 @@
 
 namespace
 {
-    VoiceLineID const THRUSTER_DESTROYED_ID = (VoiceLineID)CreateID("thruster_destroyed");
+    const VoiceLineID THRUSTER_DESTROYED_ID = (VoiceLineID)CreateID("thruster_destroyed");
 } // namespace
 
 // Retail: 0x0052ec40
 CCliThrusterEquipFX::CCliThrusterEquipFX(CEquip* equip, CClientGameobj* host)
     : CClientEquip(equip, host)
 {
-    Archetype::CCliEQThrusterArchetype const* const comp =
+    const Archetype::CCliEQThrusterArchetype* const comp =
         ClientArch<Archetype::CCliEQThrusterArchetype>();
-    char const* const hpName = comp->GetHPParticles().Value;
+    const char* const hpName = comp->GetHPParticles().Value;
     if (hpName[0] == '\0')
         return;
-    IDString const& particles = comp->GetParticles();
+    const IDString& particles = comp->GetParticles();
     if (particles.IsEmpty())
         return;
-    long const root = static_cast<CAttachedEquip*>(equip)->GetRootIndex();
+    const long root = static_cast<CAttachedEquip*>(equip)->GetRootIndex();
     long hpHandle;
     HardpointInfo hpInfo;
     if (!FindHardpointPS(root, hpName, hpHandle, hpInfo))

@@ -40,7 +40,7 @@ inline unsigned long SubmitFlagsOfDraw(unsigned long drawFlags)
     return submitFlags;
 }
 
-inline bool QueryGeometryCanWrite(int queryMode, unsigned long flags, void const* out)
+inline bool QueryGeometryCanWrite(int queryMode, unsigned long flags, const void* out)
 {
     if (queryMode != GEOMETRY_QUERY_TRIANGLES && queryMode != GEOMETRY_QUERY_TRIANGLES_ALT &&
         queryMode != GEOMETRY_QUERY_VERTICES)

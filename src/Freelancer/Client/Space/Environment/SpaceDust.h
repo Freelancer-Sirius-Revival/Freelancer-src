@@ -11,9 +11,9 @@
 struct ICamera;
 
 // The first SpaceDustUpdate creates the effect.
-void SpaceDustSetSystemDust(CacheString const* dust);
+void SpaceDustSetSystemDust(const CacheString* dust);
 
 // When the system is left.
 void SpaceDustShutdown();
 
-void SpaceDustUpdate(Universe::ISystem const* system, ICamera const* camera);
+void SpaceDustUpdate(const Universe::ISystem* system, const ICamera* camera);

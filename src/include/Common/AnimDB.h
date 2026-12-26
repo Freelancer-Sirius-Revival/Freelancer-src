@@ -22,7 +22,7 @@ struct CVChannel  // retail: VChannel
 COMMON_API void __cdecl Add(int playbackID);
 COMMON_API void __cdecl Add(CVChannel* chan);
 COMMON_API void __cdecl Rem(int playbackID);
-COMMON_API void __cdecl Rem(CVChannel const* chan);
+COMMON_API void __cdecl Rem(const CVChannel* chan);
 COMMON_API unsigned int __cdecl Count();
 COMMON_API void __cdecl Update(float dt);
 

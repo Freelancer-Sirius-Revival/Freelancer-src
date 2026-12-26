@@ -15,24 +15,24 @@ struct CCharacterObject;
 
 struct CThornDeformable : CThornComponent
 {
-    CThornDeformable(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
+    CThornDeformable(const Csys& scriptFrame, GFScript* owner, const ThornEntitySnap* desc);
 
-    Genresult DACOM_API StartMotion(ThornMotionEventDesc const* desc) override;
-    Genresult DACOM_API StopMotion(ThornMotionEventDesc const* desc) override;
+    Genresult DACOM_API StartMotion(const ThornMotionEventDesc* desc) override;
+    Genresult DACOM_API StopMotion(const ThornMotionEventDesc* desc) override;
     Genresult DACOM_API SetFloorHeight(float height) override;
     Genresult DACOM_API AdvanceTime(int deltaMs) override;
-    Genresult DACOM_API ConnectHardpoints(ThornConnectEventDesc const* desc) override;
-    Genresult DACOM_API DisconnectHardpoints(ThornConnectEventDesc const* desc) override;
-    Genresult DACOM_API GetHardpointXform(int targetType, char const* name,
+    Genresult DACOM_API ConnectHardpoints(const ThornConnectEventDesc* desc) override;
+    Genresult DACOM_API DisconnectHardpoints(const ThornConnectEventDesc* desc) override;
+    Genresult DACOM_API GetHardpointXform(int targetType, const char* name,
                                           Transform* outXform) override;
     Genresult DACOM_API GetFloorHeight(float* outHeight) override;
     Genresult DACOM_API SetTransform(const Transform* transform) override;
     Genresult DACOM_API GetTransform(Transform* outTransform) override;
 
-    Genresult DACOM_API StartIk(ThornStartIkDesc const* desc, Vector const* position,
-                                Matrix const* orientation) override;
-    Genresult DACOM_API StopIk(ThornStartIkDesc const* desc) override;
-    Genresult DACOM_API UpdateIk(ThornStartIkDesc const* desc, Vector* position,
+    Genresult DACOM_API StartIk(const ThornStartIkDesc* desc, const Vector* position,
+                                const Matrix* orientation) override;
+    Genresult DACOM_API StopIk(const ThornStartIkDesc* desc) override;
+    Genresult DACOM_API UpdateIk(const ThornStartIkDesc* desc, Vector* position,
                                  Matrix* orientation) override;
 
     Genresult DACOM_API SetPosition(const Vector* position) override;
@@ -41,7 +41,7 @@ struct CThornDeformable : CThornComponent
     Genresult DACOM_API GetOrientation(Matrix* outOrient) override;
 
     void Stop() override;
-    bool FindActor(char const* actorName, VoiceProfileID* outVoiceID,
+    bool FindActor(const char* actorName, VoiceProfileID* outVoiceID,
                    CCharacterObject** outActor) const override;
     InstanceIndex GetEngineInstance() const override;
     void SetScene(CThornScene* scene) override;
@@ -67,7 +67,7 @@ struct CThornDeformable : CThornComponent
         AimSlot();
 
         void* Handle;          // of IDeformable::StartAim
-        void const* Key;        // ThornStartIkDesc::Key
+        const void* Key;        // ThornStartIkDesc::Key
         Csys Target;            // in world space; the engine keeps pointers to it
         bool Active;
         bool Started;          // StartAim succeeded
@@ -78,7 +78,7 @@ struct CThornDeformable : CThornComponent
 
     void SetCharacter(CCharacterObject* value) { m_Character = value; }
     // Copies name.
-    void SetActorName(char const* name) { m_ActorName = TextOrEmpty(name); }
+    void SetActorName(const char* name) { m_ActorName = TextOrEmpty(name); }
 
 private:
     // Null when all slots are in use.
@@ -86,7 +86,7 @@ private:
     AimSlot* FindFreeAim();
     // Null when the event has no slot.
     MotionSlot* FindMotion(int eventID);
-    AimSlot* FindAim(void const* key);
+    AimSlot* FindAim(const void* key);
     // Ends the motion and empties its slot.
     void ReleaseMotion(MotionSlot& motion);
 

@@ -13,13 +13,13 @@
 namespace
 {
     // The list of the innermost CServerPluginsDestroyCause.
-    DamageList const* s_DestroyCause = nullptr;
+    const DamageList* s_DestroyCause = nullptr;
 } // namespace
 
-bool ServerPluginsAddDamageEntry(CSrvGameObject const& object, DamageList& damage, unsigned short subObjID,
+bool ServerPluginsAddDamageEntry(const CSrvGameObject& object, DamageList& damage, unsigned short subObjID,
                                  float previousHitPts, float& hitPts)
 {
-    bool const hasHooks = object.Ceqobj() != nullptr;
+    const bool hasHooks = object.Ceqobj() != nullptr;
     DecompServerDamageArgs args = {sizeof(args)};
     if (hasHooks)
     {
@@ -39,7 +39,7 @@ bool ServerPluginsAddDamageEntry(CSrvGameObject const& object, DamageList& damag
     return true;
 }
 
-bool ServerPluginsExplosionHit(CSrvEqObj const& object, DamageList& damage)
+bool ServerPluginsExplosionHit(const CSrvEqObj& object, DamageList& damage)
 {
     DecompServerDamageArgs args = {sizeof(args)};
     args.ObjectID = (unsigned int)object.GetID();
@@ -48,7 +48,7 @@ bool ServerPluginsExplosionHit(CSrvEqObj const& object, DamageList& damage)
     return ServerPluginsRunHooks(DECOMP_SERVER_EXPLOSION_HIT, DECOMP_HOOK_BEFORE, &args);
 }
 
-CServerPluginsDestroyCause::CServerPluginsDestroyCause(DamageList const& damage)
+CServerPluginsDestroyCause::CServerPluginsDestroyCause(const DamageList& damage)
     : m_Outer(s_DestroyCause)
 {
     s_DestroyCause = &damage;
@@ -59,10 +59,10 @@ CServerPluginsDestroyCause::~CServerPluginsDestroyCause()
     s_DestroyCause = m_Outer;
 }
 
-bool ServerPluginsShipDestroyed(CSrvEqObj const& object, DestroyType kind, WorldObjectID killerID)
+bool ServerPluginsShipDestroyed(const CSrvEqObj& object, DestroyType kind, WorldObjectID killerID)
 {
     // Other objects that this destruction damages have their own cause.
-    DamageList const* const cause = s_DestroyCause;
+    const DamageList* const cause = s_DestroyCause;
     s_DestroyCause = nullptr;
     if (!IsObjectClass(object.GetCObject(), CObject::CLASS_SHIP))
         return false;

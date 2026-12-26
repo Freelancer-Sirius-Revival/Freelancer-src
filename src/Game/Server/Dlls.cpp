@@ -129,7 +129,7 @@ namespace
     std::list<LoadedController>::iterator FindPriorityPosition(pub::Controller::Priority priority)
     {
         return std::find_if(s_ActiveControllers.begin(), s_ActiveControllers.end(),
-            [priority](LoadedController const& controller) { return controller.Priority >= priority; });
+            [priority](const LoadedController& controller) { return controller.Priority >= priority; });
     }
 
     // Must run only after the last nested heartbeat or broadcast.
@@ -164,7 +164,7 @@ namespace
 
     void DestroyPendingControllers()
     {
-        for (std::list<LoadedController>::iterator const& controller : s_DestroyPending)
+        for (const std::list<LoadedController>::iterator& controller : s_DestroyPending)
         {
             DestroyControllerInstance(controller->ModuleHandle, controller->InterfacePtr);
             FreeLibrary(controller->ModuleHandle);
@@ -181,9 +181,9 @@ namespace
             return;
 
         // The sum must not be rounded for the test.
-        double const elapsed = (double)dt + (double)controller.HeartbeatAccum;
+        const double elapsed = (double)dt + (double)controller.HeartbeatAccum;
         controller.HeartbeatAccum = (float)elapsed;
-        double const period = (double)controller.HeartbeatPeriod;
+        const double period = (double)controller.HeartbeatPeriod;
         if (elapsed < period)
             return;
 
@@ -220,9 +220,9 @@ typedef decltype(&CreateInstance) ControllerCreateInstanceFn;
 // missing or that does not export CreateInstance.
 // Retail: 0x06d43ce0
 ContentControllerID Server_ControllerCreate(const char* dllPath, const char* instanceName,
-                                            void const* parms, pub::Controller::Priority priority)
+                                            const void* parms, pub::Controller::Priority priority)
 {
-    ContentControllerID const controllerID =
+    const ContentControllerID controllerID =
         (ContentControllerID)FLIDMaker::GetInstance()->AllocateObjectID();
     if (controllerID == NO_CONTROLLER_ID) return NO_CONTROLLER_ID;
 
@@ -248,7 +248,7 @@ ContentControllerID Server_ControllerCreate(const char* dllPath, const char* ins
 
     const bool deferred = (s_ReentrancyGuard != 0);
     std::list<LoadedController>& controllers = deferred ? s_DeferredControllers : s_ActiveControllers;
-    std::list<LoadedController>::iterator const controller = controllers.insert(
+    const std::list<LoadedController>::iterator controller = controllers.insert(
         deferred ? controllers.end() : FindPriorityPosition(priority),
         { nullptr, mod, pub::Controller::HEARTBEAT_OFF, 0.0f, controllerID, priority });
 
@@ -265,21 +265,21 @@ ContentControllerID Server_ControllerCreate(const char* dllPath, const char* ins
 namespace
 {
     // unknownValue for an unknown name.
-    pub::Controller::Priority FindControllerPriority(char const* name, pub::Controller::Priority unknownValue)
+    pub::Controller::Priority FindControllerPriority(const char* name, pub::Controller::Priority unknownValue)
     {
         struct PriorityName
         {
-            char const* Name;
+            const char* Name;
             pub::Controller::Priority Value;
         };
-        static PriorityName const PRIORITY_NAMES[] = {
+        static const PriorityName PRIORITY_NAMES[] = {
             { "HIGHEST", pub::Controller::HIGHEST },
             { "ABOVE_NORMAL", pub::Controller::ABOVE_NORMAL },
             { "NORMAL", pub::Controller::NORMAL },
             { "BELOW_NORMAL", pub::Controller::BELOW_NORMAL },
             { "LOWEST", pub::Controller::LOWEST },
         };
-        for (PriorityName const& row : PRIORITY_NAMES)
+        for (const PriorityName& row : PRIORITY_NAMES)
         {
             if (_stricmp(row.Name, name) == 0)
                 return row.Value;
@@ -298,8 +298,8 @@ namespace
             }
             else if (reader.IsValue("DLL"))
             {
-                std::string const dllName = TextOrEmpty(reader.GetValueString(0));
-                std::string const interfaceName = TextOrEmpty(reader.GetValueString(1));
+                const std::string dllName = TextOrEmpty(reader.GetValueString(0));
+                const std::string interfaceName = TextOrEmpty(reader.GetValueString(1));
                 priority = FindControllerPriority(TextOrEmpty(reader.GetValueString(2)), priority);
                 Server_ControllerCreate(dllName.c_str(), interfaceName.c_str(), nullptr, priority);
             }
@@ -316,7 +316,7 @@ void Server_LoadInitialDlls(const char* iniPath)
     if (!reader.Open(iniPath, false) || !reader.ReadHeader())
         return;
 
-    char const* const section = SinglePlayer() ? "Initial SP DLLs" : "Initial MP DLLs";
+    const char* const section = SinglePlayer() ? "Initial SP DLLs" : "Initial MP DLLs";
     pub::Controller::Priority priority = pub::Controller::HIGHEST;
     do
     {
@@ -335,14 +335,14 @@ int Server_ControllerDispatch(ContentControllerID controllerID, Message msgID, c
     if (!IsSetID(controllerID))
     {
         s_ReentrancyGuard++;
-        for (LoadedController const& controller : s_ActiveControllers)
+        for (const LoadedController& controller : s_ActiveControllers)
             controller.InterfacePtr->HandleMessage(msgID, msgData);
         s_ReentrancyGuard--;
         if (s_ReentrancyGuard == 0)
             DrainDeferredControllers();
         return 0;
     }
-    LoadedController const* controller = FindController(controllerID);
+    const LoadedController* controller = FindController(controllerID);
     if (controller == nullptr) return PUB_RESULT_NOT_FOUND;
     controller->InterfacePtr->HandleMessage(msgID, msgData);
     return 0;
@@ -353,7 +353,7 @@ int Server_ControllerDispatch(ContentControllerID controllerID, Message msgID, c
 // Retail: 0x06d43f70
 void Server_ControllerDestroy(ContentControllerID controllerID)
 {
-    for (std::list<LoadedController>::iterator const& controller : s_DestroyPending)
+    for (const std::list<LoadedController>::iterator& controller : s_DestroyPending)
     {
         if (controller->ID == controllerID) return;
     }
@@ -373,7 +373,7 @@ void Server_ControllerDestroy(ContentControllerID controllerID)
 // Retail: 0x06d43c00
 void Server_ControllerCleanup()
 {
-    s_ActiveControllers.sort([](LoadedController const& a, LoadedController const& b) { return a.ID < b.ID; });
+    s_ActiveControllers.sort([](const LoadedController& a, const LoadedController& b) { return a.ID < b.ID; });
     for (std::list<LoadedController>::reverse_iterator controller = s_ActiveControllers.rbegin();
          controller != s_ActiveControllers.rend(); ++controller)
     {

@@ -25,7 +25,7 @@ namespace
     }
 
     // The search whose match is opened. Only the longer descriptor has one.
-    unsigned long FindHandleOf(FileSystemDesc const* desc)
+    unsigned long FindHandleOf(const FileSystemDesc* desc)
     {
         return desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : NO_FILE_HANDLE;
     }
@@ -82,7 +82,7 @@ Genresult DACOM_API CUTFFileSystem::CreateInstance(ComponentDesc* desc, void** i
         return GR_GENERIC;
     if (desc->Size != offsetof(FileSystemDesc, MemBuffer) && desc->Size != offsetof(FileSystemDesc, FindHandle))
         return GR_INTERFACE_UNSUPPORTED;
-    FileSystemDesc const* fsDesc = static_cast<FileSystemDesc*>(desc);
+    const FileSystemDesc* fsDesc = static_cast<FileSystemDesc*>(desc);
     if (std::strcmp(fsDesc->InterfaceName, "FileSystem") != 0)
         return GR_INTERFACE_UNSUPPORTED;
     if (fsDesc->Implementation != nullptr && std::strcmp(fsDesc->Implementation, "UTF") != 0)
@@ -156,7 +156,7 @@ void CUTFFileSystem::SetOwnPath(const char* path, UTFHandle* handle)
 }
 
 // Takes the data from the parent's memory buffer, or maps the file.
-Genresult CUTFFileSystem::OpenArchiveFromDesc(FileSystemDesc const* desc, const char* openPath,
+Genresult CUTFFileSystem::OpenArchiveFromDesc(const FileSystemDesc* desc, const char* openPath,
                                      IDataBuffer* dataBuffer, void** created)
 {
     Genresult result = GR_OK;
@@ -204,7 +204,7 @@ Genresult CUTFFileSystem::OpenArchiveFromDesc(FileSystemDesc const* desc, const 
 }
 
 // Takes over the file and the view in map.
-Genresult CUTFFileSystem::OpenArchive(FileSystemDesc const* desc, UTFArchiveMap* map, void** out)
+Genresult CUTFFileSystem::OpenArchive(const FileSystemDesc* desc, UTFArchiveMap* map, void** out)
 {
     UTFHeader header;
     unsigned long got = 0;
@@ -257,7 +257,7 @@ Genresult CUTFFileSystem::OpenArchive(FileSystemDesc const* desc, UTFArchiveMap*
 }
 
 // The clone uses the walker of the archive and holds references to it and to its parent.
-Genresult CUTFFileSystem::CloneAtNode(FileSystemDesc const* desc, void** created)
+Genresult CUTFFileSystem::CloneAtNode(const FileSystemDesc* desc, void** created)
 {
     UTFWalker* activeW = ActiveWalker();
     if (activeW == nullptr)
@@ -310,7 +310,7 @@ int DACOM_API CUTFFileSystem::ResolvePath(char* dest, const char* src, unsigned 
 // The old node stays current when the new one does not open.
 int DACOM_API CUTFFileSystem::OpenNode(const char* name)
 {
-    UTFHandle const* root = RootHandle();
+    const UTFHandle* root = RootHandle();
     UTFWalker* activeW = ActiveWalker();
     if (root == nullptr || !root->IsDirectory() || activeW == nullptr)
     {
@@ -355,7 +355,7 @@ UTFHandle* CUTFFileSystem::ResolveHandle(unsigned long handle) const
 
 unsigned long DACOM_API CUTFFileSystem::GetSize(unsigned long handle, unsigned long* /*HighOut*/)
 {
-    UTFHandle const* utfHandle = ResolveHandle(handle);
+    const UTFHandle* utfHandle = ResolveHandle(handle);
     if (utfHandle == nullptr)
     {
         m_LastError = ERROR_ACCESS_DENIED;
@@ -389,13 +389,13 @@ int DACOM_API CUTFFileSystem::SeekFile(unsigned long handle, unsigned long offLo
 int DACOM_API CUTFFileSystem::GetFileTimes(unsigned long handle, FILETIME* creationOut, FILETIME* accessOut,
                      FILETIME* writeOut)
 {
-    UTFWalker const* activeW = ActiveWalker();
+    const UTFWalker* activeW = ActiveWalker();
     if (activeW == nullptr)
     {
         m_LastError = ERROR_INVALID_HANDLE;
         return 0;
     }
-    UTFHandle const* utfHandle = ResolveHandle(handle);
+    const UTFHandle* utfHandle = ResolveHandle(handle);
     if (utfHandle == nullptr)
     {
         m_LastError = ERROR_INVALID_HANDLE;
@@ -407,7 +407,7 @@ int DACOM_API CUTFFileSystem::GetFileTimes(unsigned long handle, FILETIME* creat
 
 int DACOM_API CUTFFileSystem::GetPathAttributes(const char* path)
 {
-    UTFWalker const* activeW = ActiveWalker();
+    const UTFWalker* activeW = ActiveWalker();
     if (activeW == nullptr)
     {
         m_LastError = ERROR_ACCESS_DENIED;
@@ -492,7 +492,7 @@ int DACOM_API CUTFFileSystem::Read(unsigned long handle, void* buffer, unsigned 
         m_LastError = ERROR_INVALID_HANDLE;
         return 0;
     }
-    CUTFFileSystem const* archive = m_ArchiveOwner;
+    const CUTFFileSystem* archive = m_ArchiveOwner;
     if (archive == nullptr)
         archive = this;
     if ((archive->GetFileHandle() == INVALID_HANDLE_VALUE && archive->GetMappedView() == nullptr) ||
@@ -565,13 +565,13 @@ void* DACOM_API CUTFFileSystem::MapFileView(unsigned long token, unsigned long a
         m_LastError = ERROR_INVALID_HANDLE;
         return nullptr;
     }
-    UTFWalker const* activeW = ActiveWalker();
+    const UTFWalker* activeW = ActiveWalker();
     if (activeW == nullptr)
     {
         m_LastError = ERROR_ACCESS_DENIED;
         return nullptr;
     }
-    UTFHandle const* utfHandle = *found;
+    const UTFHandle* utfHandle = *found;
     if (utfHandle == nullptr)
     {
         m_LastError = ERROR_INVALID_HANDLE;
@@ -608,7 +608,7 @@ int DACOM_API CUTFFileSystem::UnmapFileView(const void*)
 }
 
 // Relative to the node that OpenNode opened, if there is one.
-int DACOM_API CUTFFileSystem::OpenByDesc(FileSystemDesc const* desc)
+int DACOM_API CUTFFileSystem::OpenByDesc(const FileSystemDesc* desc)
 {
     UTFWalker* activeW = ActiveWalker();
     if (activeW == nullptr)
@@ -616,7 +616,7 @@ int DACOM_API CUTFFileSystem::OpenByDesc(FileSystemDesc const* desc)
         m_LastError = ERROR_FILE_NOT_FOUND;
         return -1;
     }
-    UTFHandle const* opened = nullptr;
+    const UTFHandle* opened = nullptr;
     if (m_OpenNodeHandle != nullptr)
         opened = activeW->Open(desc->Path, m_OpenNodeHandle, FindHandleOf(desc));
     else

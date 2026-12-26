@@ -22,10 +22,10 @@
 
 namespace
 {
-int const ATLAS_SIDE = 256;
+const int ATLAS_SIDE = 256;
 
 // The alpha bit of a 16-bit pixel.
-unsigned const PIXEL_1555_ALPHA = 0x8000u;
+const unsigned PIXEL_1555_ALPHA = 0x8000u;
 
 // The bitmap header and the pixels.
 struct FontAtlasScratch
@@ -86,14 +86,14 @@ FontAtlasPage* CreateAtlasPage(unsigned needW, unsigned needH)
     unsigned long format = 0;
     PixelFormatFind(&format, 0x10, 5, 5, 5, 1);
 
-    unsigned const texW = RoundUpPow2(needW);
+    const unsigned texW = RoundUpPow2(needW);
     page->PageW = texW;
-    unsigned const texH = RoundUpPow2(needH);
+    const unsigned texH = RoundUpPow2(needH);
     page->PageH = texH;
     page->Texture = nullptr;
 
     unsigned format32 = (unsigned)format;
-    Genresult const gr = DALib::g_Pipeline->CreateTexture(
+    const Genresult gr = DALib::g_Pipeline->CreateTexture(
         (int)texW, (int)texH, &format32, 1, 0, &page->Texture);
     if (gr != GR_OK)
     {
@@ -124,8 +124,8 @@ struct AtlasFontSelection
         SelectObject(Dc, Previous);
     }
 
-    AtlasFontSelection(AtlasFontSelection const&) = delete;
-    AtlasFontSelection& operator=(AtlasFontSelection const&) = delete;
+    AtlasFontSelection(const AtlasFontSelection&) = delete;
+    AtlasFontSelection& operator=(const AtlasFontSelection&) = delete;
 };
 
 // Pages for a string of this size. Null when it is empty or a texture cannot be created.
@@ -141,7 +141,7 @@ FontAtlasPage* CreateAtlasGrid(unsigned width, unsigned height)
         {
             tileH = s_AtlasMaxH;
         }
-        int const srcY = (int)height - leftH;
+        const int srcY = (int)height - leftH;
         FontAtlasPage* previous = nullptr;
         for (int leftW = (int)width; leftW > 0;
              leftW -= (int)s_AtlasMaxW)
@@ -180,13 +180,13 @@ FontAtlasPage* CreateAtlasGrid(unsigned width, unsigned height)
 }
 
 // Copy the shared bitmap into the page's texture, as much as the page uses.
-bool UploadAtlasPage(FontAtlasPage const* page)
+bool UploadAtlasPage(const FontAtlasPage* page)
 {
     SelectObject(s_AtlasDc, s_AtlasPrevObj);
     GetDIBits(s_AtlasDc, s_AtlasBitmap, 0, s_AtlasMaxH, s_AtlasScratch->Bits, s_AtlasScratch->Info(),
               DIB_RGB_COLORS);
     SelectObject(s_AtlasDc, s_AtlasBitmap);
-    unsigned short const* source = s_AtlasScratch->Bits;
+    const unsigned short* source = s_AtlasScratch->Bits;
 
     RpLockedSurface lockOut;
     lockOut.Format = PixelFormatFromD3D(D3DFMT_UNKNOWN);
@@ -200,14 +200,14 @@ bool UploadAtlasPage(FontAtlasPage const* page)
     }
 
     // Every pixel that is not black is opaque.
-    unsigned long const pitch = (unsigned long)lockOut.Pitch;
+    const unsigned long pitch = (unsigned long)lockOut.Pitch;
     unsigned char* destRow = static_cast<unsigned char*>(lockOut.Bits);
     for (unsigned rowsLeft = page->UsedH; rowsLeft != 0; --rowsLeft)
     {
         unsigned short* const dest = reinterpret_cast<unsigned short*>(destRow);
         for (unsigned col = 0; col < page->UsedW; ++col)
         {
-            unsigned short const pixel = source[col];
+            const unsigned short pixel = source[col];
             dest[col] = (unsigned short)(
                 ((pixel != 0) ? PIXEL_1555_ALPHA : 0u) | pixel);
         }
@@ -340,8 +340,8 @@ bool CFontStringChild::Rasterize(bool skipSizeCheck)
 
     int size[2];
     GetSize(size);
-    int const rawW = size[0];
-    int const rawH = size[1];
+    const int rawW = size[0];
+    const int rawH = size[1];
     unsigned checkW = (unsigned)rawW;
     unsigned checkH = (unsigned)rawH;
 
@@ -363,8 +363,8 @@ bool CFontStringChild::Rasterize(bool skipSizeCheck)
 
     bool ok = true;
     FontAtlasPage* row = m_GlyphHead;
-    HFONT const font = m_Font->GetHFont();
-    AtlasFontSelection const selection(s_AtlasDc, font);
+    const HFONT font = m_Font->GetHFont();
+    const AtlasFontSelection selection(s_AtlasDc, font);
 
     for (int leftH = rawH; leftH > 0; leftH -= (int)s_AtlasMaxH)
     {
@@ -381,8 +381,8 @@ bool CFontStringChild::Rasterize(bool skipSizeCheck)
             {
                 tileW = (unsigned)leftW;
             }
-            int const srcX = page->SrcX;
-            int const srcY = page->SrcY;
+            const int srcX = page->SrcX;
+            const int srcY = page->SrcY;
             page->UsedW = tileW;
             page->UsedH = tileH;
             RECT clip;

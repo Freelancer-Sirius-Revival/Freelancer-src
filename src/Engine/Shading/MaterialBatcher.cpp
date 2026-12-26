@@ -497,10 +497,10 @@ void CMaterialBatcher::ProcessQueuedBin(BatchBin* bin)
 
     IBatchedMaterial* active = nullptr;
     MaterialSubmitContext* previousContext = nullptr;
-    void const* activeRecordTag = nullptr;
+    const void* activeRecordTag = nullptr;
     for (unsigned long index = 0; index < bin->RecordCount; ++index)
     {
-        BatchDispatch const& item = dispatch[index];
+        const BatchDispatch& item = dispatch[index];
         BatchRecord& record = *item.Record;
         if (sortTriangles)
             SortRecordTriangles(record, bin);
@@ -570,7 +570,7 @@ Genresult DACOM_API CMaterialBatcher::SelectBin(unsigned long index)
 }
 
 // Retail: 0x06ec9160
-Genresult DACOM_API CMaterialBatcher::SetBinSortKind(unsigned long index, void const* value)
+Genresult DACOM_API CMaterialBatcher::SetBinSortKind(unsigned long index, const void* value)
 {
     if (index >= BATCH_BIN_COUNT)
         return GR_GENERIC;
@@ -674,7 +674,7 @@ Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmit
     record.Context.ReplacedMaterial = context->ReplacedMaterial;
     const Transform* world = context->World;
     const Transform* view = context->View;
-    Transform const combined = MultiplyTransforms(*view, *world);
+    const Transform combined = MultiplyTransforms(*view, *world);
     const unsigned long queuedFlags = record.Flags;
     record.Combined = combined;
     record.World = *context->World;

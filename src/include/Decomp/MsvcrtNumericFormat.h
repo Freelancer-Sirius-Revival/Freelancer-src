@@ -11,7 +11,7 @@
 #include <locale.h>
 
 // Exponents have three digits. A full buffer has no terminator.
-static int MsvcrtLegacyVsnprintf(char* buffer, size_t count, char const* format, va_list args)
+static int MsvcrtLegacyVsnprintf(char* buffer, size_t count, const char* format, va_list args)
 {
     return __stdio_common_vsprintf(
         _CRT_INTERNAL_PRINTF_LEGACY_VSPRINTF_NULL_TERMINATION |
@@ -20,7 +20,7 @@ static int MsvcrtLegacyVsnprintf(char* buffer, size_t count, char const* format,
         buffer, count, format, NULL, args);
 }
 
-static int MsvcrtLegacySnprintf(char* buffer, size_t count, char const* format, ...)
+static int MsvcrtLegacySnprintf(char* buffer, size_t count, const char* format, ...)
 {
     int result;
     va_list args;
@@ -117,9 +117,9 @@ static void MsvcrtFormatLuaNumber(char* buffer, double value)
 
 /* CNumberStringChild passes a widened float and a single %.Nf with a suffix.
  * VC6's fixed output pads zeros after its 17 significant decimal digits. */
-static int MsvcrtNumericVsnprintf(char* buffer, size_t count, char const* format, va_list args)
+static int MsvcrtNumericVsnprintf(char* buffer, size_t count, const char* format, va_list args)
 {
-    char const* cursor = format;
+    const char* cursor = format;
     int precision = 0;
     if (cursor[0] == '%' && cursor[1] == '.' && cursor[2] >= '0' && cursor[2] <= '9')
     {
@@ -132,7 +132,7 @@ static int MsvcrtNumericVsnprintf(char* buffer, size_t count, char const* format
             double value = va_arg(args, double);
             char digits[32], output[512];
             char* out = output;
-            char const* suffix = strcmp(cursor + 1, "%") == 0 ? "" :
+            const char* suffix = strcmp(cursor + 1, "%") == 0 ? "" :
                 (strcmp(cursor + 1, "%%") == 0 ? "%" : cursor + 1);
             int point, sign, index, keep, length;
             if (MsvcrtIsSpecial(value))

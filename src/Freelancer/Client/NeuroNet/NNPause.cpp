@@ -35,8 +35,8 @@ namespace
 {
     CWinfactory<CNNPause> s_NNPauseFactory("NN_Pause");
 
-    char const PAUSE_BLACK_PLANE_MESH[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
-    char const PAUSE_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\escapewindow2.cmp";
+    const char PAUSE_BLACK_PLANE_MESH[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
+    const char PAUSE_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\escapewindow2.cmp";
 
     // [Interface] pause_menu_in_space_multiplayer.
     bool s_PauseMenuInSpaceMultiplayer = true;
@@ -108,7 +108,7 @@ namespace
             return {PAUSE_ACTION_RESUME, PAUSE_ACTION_SELECT_CHARACTER, PAUSE_ACTION_LEAVE_SERVER,
                     PAUSE_ACTION_OPTIONS, PAUSE_ACTION_MAIN_MENU};
         }
-        bool const docked = GetClientLocationCurrentBase() != NO_BASE_ID;
+        const bool docked = GetClientLocationCurrentBase() != NO_BASE_ID;
         if (docked && g_GFScriptManager.CanSkipAll())
         {
             return {PAUSE_ACTION_RESUME, PAUSE_ACTION_SAVE, PAUSE_ACTION_LOAD, PAUSE_ACTION_OPTIONS,
@@ -129,13 +129,13 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     CreateFrame("Pause_BlackPlane", PAUSE_BLACK_PLANE_MESH, {0.0f, 0.0f, -1.0f});
     CreateFrame("PauseFrame", PAUSE_FRAME_MESH, {0.0f, 0.009f, -1.0f});
 
-    Vector const titlePosition = {0.0f, 0.22f, -1.0f};
+    const Vector titlePosition = {0.0f, 0.22f, -1.0f};
     CreateTextControl("PauseTitle", "PageHeader", &titlePosition, nullptr, 0.35f, 0.03f,
                       SinglePlayer() ? IDS_GAME_PAUSED : IDS_GAME_MENU, FONT_ALIGN_CENTER,
                       NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
-    std::vector<PauseAction> const actions = ChooseButtonActions();
-    int const count = (int)actions.size();
+    const std::vector<PauseAction> actions = ChooseButtonActions();
+    const int count = (int)actions.size();
 
     float rowOrigin = 0.149f;
     float rowStep = 0.0825f;
@@ -147,14 +147,14 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
 
     for (int index = 0; index < count; ++index)
     {
-        float const rowY = rowOrigin - (float)index * rowStep;
+        const float rowY = rowOrigin - (float)index * rowStep;
         PauseButton button;
         button.Action = actions[index];
         char name[0x100];
 
         FormatToBuffer(name, "PauseButtonBox%d", index);
-        Vector const boxPosition = {0.0f, rowY, -1.0f};
-        Vector const boxExtents = {0.175f, 0.028f, 0.0f};
+        const Vector boxPosition = {0.0f, rowY, -1.0f};
+        const Vector boxExtents = {0.175f, 0.028f, 0.0f};
         button.Box = CreateWireButtonControl(WIRE_FLAGS_NONE, name, nullptr, &boxPosition,
                                              &boxExtents, NO_TOOL_TIP, NO_COMMAND,
                                              WIRE_EDGE_DEFAULT);
@@ -163,8 +163,8 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
             button.Box->FlushLines = true;
 
         FormatToBuffer(name, "PauseButtonText%d", index);
-        float const textY = rowY + 0.005f;
-        Vector const textPosition = {0.0f, textY, -1.0f};
+        const float textY = rowY + 0.005f;
+        const Vector textPosition = {0.0f, textY, -1.0f};
         button.Text = CreateTextControl(name, "ButtonText", &textPosition, nullptr, 0.27f, 0.03f,
                                         NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                         TEXT_ANCHOR_CENTER);
@@ -220,7 +220,7 @@ intptr_t CNNPause::OnControlNotify(WinControlNotify event, CWinControl* sender,
 {
     if (event != WIN_NOTIFY_CLICK)
         return 0;
-    for (PauseButton const& button : m_Buttons)
+    for (const PauseButton& button : m_Buttons)
     {
         // The action can delete this window.
         if (sender == button.Box)

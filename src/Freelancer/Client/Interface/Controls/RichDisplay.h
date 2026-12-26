@@ -48,8 +48,8 @@ public:
     CBaseRichTextWin();
     ~CBaseRichTextWin() override;
 
-    bool HitTest(Vector const* ray) override;
-    void SetPosition(Vector const* newPosition) override;
+    bool HitTest(const Vector* ray) override;
+    void SetPosition(const Vector* newPosition) override;
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void UpdateInactive() override;
@@ -67,7 +67,7 @@ public:
     void SetToolTipText(int ids) { GetToolTipHoverInfo()->IDsAlt = ids; }
 
     void SetDrawFrame(bool draw);
-    void SetFrameColor(ColorRGBA8 const& colour);
+    void SetFrameColor(const ColorRGBA8& colour);
     void SetNeverHit(bool never);
     void SetToolTipEnabled(bool enabled);
     void SetScrollOrigin(int scrollX, int scrollY);
@@ -84,7 +84,7 @@ public:
     CUIScroll* CreateScrollBarV();
     void ShowScrollBarV(bool show);
     float GetScrollBarGap() const;
-    void SetAttachOffset(Vector const* newOffset);
+    void SetAttachOffset(const Vector* newOffset);
     void SetNormSize(float width, float height);
     // Calculates the pixel rectangle of the window and creates the bitmap and the image when their
     // size changes.
@@ -136,14 +136,14 @@ private:
     void DrawFrameLines();
     void RebuildSurface(int width, int height);
 
-    CBaseRichTextWin(CBaseRichTextWin const&) = delete;
-    CBaseRichTextWin& operator=(CBaseRichTextWin const&) = delete;
+    CBaseRichTextWin(const CBaseRichTextWin&) = delete;
+    CBaseRichTextWin& operator=(const CBaseRichTextWin&) = delete;
 };
 
 class CRichTextWin : public CBaseRichTextWin  // retail: RichTextWin
 {
 public:
-    static constexpr char const* FACTORY_NAME = "RichTextWin";
+    static constexpr const char* FACTORY_NAME = "RichTextWin";
 
     CRichTextWin();
     ~CRichTextWin() override;
@@ -152,17 +152,17 @@ public:
     void Update() override;
     bool Relayout() override;
     // Create with a size and a text.
-    virtual void CreateWithText(CWin3D* newParent, wchar_t const* text, float width,
+    virtual void CreateWithText(CWin3D* newParent, const wchar_t* text, float width,
                                 float height);
 
     void ClearContent();
-    void AppendContent(RenderDisplayList const& source);
+    void AppendContent(const RenderDisplayList& source);
     // Appends a copy of the node.
-    void AppendNode(CRDLNode const& node);
+    void AppendNode(const CRDLNode& node);
     // The style is the id of a text style and applies to the text that follows.
     void AppendStyle(unsigned short style);
     void AppendJustify(TextJustify justify);
-    void AppendImage(CTextRenderContext::CTextImage const* image);
+    void AppendImage(const CTextRenderContext::CTextImage* image);
     void AppendParagraph();
     // list must live as long as the content.
     void AppendReference(RenderDisplayList& list);
@@ -176,6 +176,6 @@ private:
     bool m_WordWrap;
 
 private:
-    CRichTextWin(CRichTextWin const&) = delete;
-    CRichTextWin& operator=(CRichTextWin const&) = delete;
+    CRichTextWin(const CRichTextWin&) = delete;
+    CRichTextWin& operator=(const CRichTextWin&) = delete;
 };

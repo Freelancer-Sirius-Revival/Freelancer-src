@@ -51,7 +51,7 @@ namespace
     constexpr float RAND_SCALE2 = 6.103515625e-05f;
 } // namespace
 
-CCliDynamicAsteroidGameobj::CCliDynamicAsteroidGameobj(CliDynamicAsteroid const& owner)
+CCliDynamicAsteroidGameobj::CCliDynamicAsteroidGameobj(const CliDynamicAsteroid& owner)
     : CClientGameobj(ClientGameobjKind::DYNAMIC_ASTEROID)
     , m_Owner(owner)
 {
@@ -72,14 +72,14 @@ void CCliDynamicAsteroidGameobj::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x0053f330
-bool CCliDynamicAsteroidGameobj::Find(WorldObjectID const&)
+bool CCliDynamicAsteroidGameobj::Find(const WorldObjectID&)
 {
     return false;
 }
 
 // Only a shot of the player can release loot.
 // Retail: 0x00525480
-void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contact,
+void CCliDynamicAsteroidGameobj::OnCollision(const ClientCollisionRecord* contact,
                                              unsigned short, CClientGameobj* other,
                                              unsigned short otherSubObjID)
 {
@@ -87,40 +87,40 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
 
     if (!m_Active)
         return;
-    CObject const* const otherObj = other->GetObject();
+    const CObject* const otherObj = other->GetObject();
     if (otherObj == nullptr || !IsObjectClass(otherObj, CObject::CLASS_PROJECTILE))
         return;
 
     Explode(&contact->Point);
 
-    if (static_cast<CProjectile const*>(otherObj)->GetOwner() != GetPlayerCharacterID())
+    if (static_cast<const CProjectile*>(otherObj)->GetOwner() != GetPlayerCharacterID())
         return;
 
     // The zone at the camera, not at the rock.
-    Universe::IZone const* const zone = m_Owner.GetCmnField()->GetLootableZone(m_Owner.GetCameraPos());
+    const Universe::IZone* const zone = m_Owner.GetCmnField()->GetLootableZone(m_Owner.GetCameraPos());
     if (zone == nullptr)
         return;
-    CmnAsteroid::LootableZoneEntry const* const loot =
-        static_cast<CmnAsteroid::LootableZoneEntry const*>(zone->GetLootableInfo());
+    const CmnAsteroid::LootableZoneEntry* const loot =
+        static_cast<const CmnAsteroid::LootableZoneEntry*>(zone->GetLootableInfo());
     if (loot == nullptr)
         return;
 
     // 1 of dynamic_loot_difficulty hits.
-    double const roll = (double)rand() * RAND_SCALE;
-    double const chance = 1.0 / loot->DynamicLootDifficulty;
+    const double roll = (double)rand() * RAND_SCALE;
+    const double chance = 1.0 / loot->DynamicLootDifficulty;
     if (chance <= roll)
         return;
 
-    float const minimum = (float)loot->DynamicLootCountMin;
+    const float minimum = (float)loot->DynamicLootCountMin;
     // At a lower detail fewer rocks give more loot each.
-    float const invDetail = 1.0f / m_Owner.GetDetailScale();
-    float const range = (float)loot->DynamicLootCountMax - minimum;
-    double const scaled =
+    const float invDetail = 1.0f / m_Owner.GetDetailScale();
+    const float range = (float)loot->DynamicLootCountMax - minimum;
+    const double scaled =
         (double)rand() * invDetail * range * RAND_SCALE + minimum + 0.5f;
-    unsigned const quantity = (unsigned)(int)scaled;
+    const unsigned quantity = (unsigned)(int)scaled;
 
-    Vector const& pos = GetPosition();
-    StarSystemID const systemID = StarSysGetActiveSystemID();
+    const Vector& pos = GetPosition();
+    const StarSystemID systemID = StarSysGetActiveSystemID();
     // The connection has ended.
     IServer* const server = GetLocalServerInterface();
     if (server == nullptr)
@@ -131,14 +131,14 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
 
 // Also without an explosion archetype.
 // Retail: 0x005255e0
-void CCliDynamicAsteroidGameobj::Explode(Vector const* pos)
+void CCliDynamicAsteroidGameobj::Explode(const Vector* pos)
 {
     m_Active = false;
     if (m_Object != nullptr)
         PhySys::SetCollisionState(m_Object, false);
     m_EffectList.Remove(&m_Companion);
-    Vector const* const where = (pos != nullptr) ? pos : &GetPosition();
-    Vector const copy = *where;
+    const Vector* const where = (pos != nullptr) ? pos : &GetPosition();
+    const Vector copy = *where;
 
     if (m_ExplosionArch == nullptr)
         return;
@@ -153,15 +153,15 @@ void CCliDynamicAsteroidGameobj::Explode(Vector const* pos)
 
 // At pos, with a random movement and spin.
 // Retail: 0x00525200
-void CCliDynamicAsteroidGameobj::Place(Vector const& pos, float maxVelocity,
+void CCliDynamicAsteroidGameobj::Place(const Vector& pos, float maxVelocity,
                                        float maxAngularVelocity)
 {
-    Matrix const identity(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+    const Matrix identity(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     PhySys::BeamR(m_Object, pos, identity, true);
 
-    float const x = (float)rand() * RAND_SCALE2 - 1.0f;
-    float const y = (float)rand() * RAND_SCALE2 - 1.0f;
-    float const z = (float)rand() * RAND_SCALE2 - 1.0f;
+    const float x = (float)rand() * RAND_SCALE2 - 1.0f;
+    const float y = (float)rand() * RAND_SCALE2 - 1.0f;
+    const float z = (float)rand() * RAND_SCALE2 - 1.0f;
     // The square with the sign kept makes slow movements more frequent.
     float signedX = x * x;
     if (x <= 0.0f)
@@ -173,16 +173,16 @@ void CCliDynamicAsteroidGameobj::Place(Vector const& pos, float maxVelocity,
     if (z <= 0.0f)
         signedZ = -signedZ;
 
-    Vector const target = Vector{signedX, signedY, signedZ} * maxVelocity;
+    const Vector target = Vector{signedX, signedY, signedZ} * maxVelocity;
     PhySys::AddToVelocity(m_Object, target - PhySys::GetVelocity(m_Object));
 
-    Vector const angCurrent = PhySys::GetAngularVelocityOS(m_Object);
-    float const r1 = (float)rand() * RAND_SCALE;
-    float const r2Scaled = (float)rand() * RAND_SCALE * maxAngularVelocity;
-    float const angX = (r2Scaled + r2Scaled) - maxAngularVelocity;
-    float const r1Scaled = r1 * maxAngularVelocity;
-    float const angY = (r1Scaled + r1Scaled) - maxAngularVelocity;
-    float const angZ =
+    const Vector angCurrent = PhySys::GetAngularVelocityOS(m_Object);
+    const float r1 = (float)rand() * RAND_SCALE;
+    const float r2Scaled = (float)rand() * RAND_SCALE * maxAngularVelocity;
+    const float angX = (r2Scaled + r2Scaled) - maxAngularVelocity;
+    const float r1Scaled = r1 * maxAngularVelocity;
+    const float angY = (r1Scaled + r1Scaled) - maxAngularVelocity;
+    const float angZ =
         (float)rand() * maxAngularVelocity * RAND_SCALE2 - maxAngularVelocity;
     PhySys::AddToAngularVelocityOS(m_Object, Vector{angX, angY, angZ} - angCurrent);
 }

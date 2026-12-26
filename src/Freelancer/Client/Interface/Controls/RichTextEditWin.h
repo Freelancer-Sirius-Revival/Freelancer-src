@@ -32,7 +32,7 @@ struct RichEditCell
 class CRichTextEditWin : public CRichTextWin, public CEventHandler  // retail: RichTextEditWin
 {
 public:
-    static constexpr char const* FACTORY_NAME = "RichTextEditWin";
+    static constexpr const char* FACTORY_NAME = "RichTextEditWin";
 
     CRichTextEditWin();
     ~CRichTextEditWin() override;
@@ -40,10 +40,10 @@ public:
     void Update() override;
     void Draw() override;
     // The parent gets the event when there is one.
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
     virtual void CreateSized(CWin3D* newParent, float width, float height);
-    virtual bool OnKeyDown(HUDCmdRecord const* record);
-    virtual bool OnChar(HUDCmdRecord const* record);
+    virtual bool OnKeyDown(const HUDCmdRecord* record);
+    virtual bool OnChar(const HUDCmdRecord* record);
     // For derived classes.
     virtual void OnActivated();
     virtual void OnDeactivating();
@@ -61,7 +61,7 @@ public:
     void SetEditable(bool newEditable);
     void ClearText();
     // attr null = the current attributes.
-    void SetText(wchar_t const* text, TextRenderAttributes const* attr);
+    void SetText(const wchar_t* text, const TextRenderAttributes* attr);
     // Copies at most maxChars - 1 characters and a terminator. Returns the number written with the
     // terminator. With maxChars <= 0 writes nothing and returns the length of the text.
     int GetText(wchar_t* buffer, int maxChars);
@@ -70,16 +70,16 @@ public:
     void Deactivate(bool hide);
     void SetCaseMode(RichTextCase mode);
     void SetFilterIsAllowList(bool allowList);
-    void AddFilterChars(wchar_t const* chars, int count);
+    void AddFilterChars(const wchar_t* chars, int count);
     void SetReplacementChar(wchar_t ch);
     void RebuildDisplay();
     // Limits the position to the text and takes the attributes of the character before it.
     void SetCaret(int position);
 
-    RenderDisplayList const& GetPrefix() const { return m_Prefix; }
+    const RenderDisplayList& GetPrefix() const { return m_Prefix; }
     RenderDisplayList& GetPrefix() { return m_Prefix; }
-    RenderDisplayList const& GetTextDisplay() const { return m_TextDisplay; }
-    RenderDisplayList const& GetFixedStyle() const { return m_FixedStyle; }
+    const RenderDisplayList& GetTextDisplay() const { return m_TextDisplay; }
+    const RenderDisplayList& GetFixedStyle() const { return m_FixedStyle; }
     RenderDisplayList& GetFixedStyle() { return m_FixedStyle; }
 
 protected:
@@ -129,11 +129,11 @@ private:
     // Expects the orthographic projection.
     void DrawCaret();
     // Whether Ctrl is held and the player can change these attributes (TEXT_ATTR_...).
-    bool AllowsFormatKey(HUDCmdRecord const* record, unsigned attributes) const;
+    bool AllowsFormatKey(const HUDCmdRecord* record, unsigned attributes) const;
     // Both return false when the key is not allowed.
-    bool ToggleAttribute(HUDCmdRecord const* record, unsigned attribute);
-    bool StepFontStyle(HUDCmdRecord const* record, int step);
+    bool ToggleAttribute(const HUDCmdRecord* record, unsigned attribute);
+    bool StepFontStyle(const HUDCmdRecord* record, int step);
 
-    CRichTextEditWin(CRichTextEditWin const&) = delete;
-    CRichTextEditWin& operator=(CRichTextEditWin const&) = delete;
+    CRichTextEditWin(const CRichTextEditWin&) = delete;
+    CRichTextEditWin& operator=(const CRichTextEditWin&) = delete;
 };

@@ -61,7 +61,7 @@ bool CVmeshWrapper::GetBoundSphere(float* outRadius, Vector* outCenter)
 // Retail: 0x065fdd10
 bool CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
 {
-    FLODHolder const* const holder = part->LOD;
+    const FLODHolder* const holder = part->LOD;
     const Transform* const view = camera->GetViewTransform();
     int viewSpaceLights = 1;
     g_Services.Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewSpaceLights);
@@ -72,7 +72,7 @@ bool CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
         int worldIndex = 1;
         do
         {
-            CBoneRuntime const* const bone = &holder->GetBoneSlots()[worldIndex - 1];
+            const CBoneRuntime* const bone = &holder->GetBoneSlots()[worldIndex - 1];
             if (viewSpaceLights != 0)
             {
                 Transform copy = MultiplyTransforms(*view, bone->WorldMatrix);

@@ -8,4 +8,4 @@
 
 // Adds the missing actions and triggers to the script iniPath of the mission. A script that has not
 // all of the expected lines, for example that of a mod, stays as it is.
-void CorrectMissionTriggers(char const* iniPath, CMissionScript* mission, TriggerMap* triggers);
+void CorrectMissionTriggers(const char* iniPath, CMissionScript* mission, TriggerMap* triggers);

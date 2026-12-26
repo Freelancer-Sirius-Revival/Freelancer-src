@@ -19,9 +19,9 @@
 
 namespace
 {
-    VoiceLineID const REPAIR_DROID_ACTIVATED_ID = (VoiceLineID)CreateID("repair_droid_activated");
-    VoiceLineID const REPAIR_DROID_DEACTIVATED_ID = (VoiceLineID)CreateID("repair_droid_deactivated");
-    VoiceLineID const REPAIR_DROID_EXHAUSTED_ID = (VoiceLineID)CreateID("repair_droid_exhausted");
+    const VoiceLineID REPAIR_DROID_ACTIVATED_ID = (VoiceLineID)CreateID("repair_droid_activated");
+    const VoiceLineID REPAIR_DROID_DEACTIVATED_ID = (VoiceLineID)CreateID("repair_droid_deactivated");
+    const VoiceLineID REPAIR_DROID_EXHAUSTED_ID = (VoiceLineID)CreateID("repair_droid_exhausted");
 } // namespace
 
 // Retail: 0x00531a30
@@ -31,7 +31,7 @@ CClientEquip::CClientEquip(CEquip* equip, CClientGameobj* host)
     , m_SeparationExplosion(nullptr)
 {
     equip->ConnectClientEquip(this);
-    CAttachedEquip const* const attached = CAttachedEquip::Cast(equip);
+    const CAttachedEquip* const attached = CAttachedEquip::Cast(equip);
     if (attached == nullptr ||
         attached->AttachedEquipArch()->SeparationExplosion.IsEmpty())
         return;
@@ -78,7 +78,7 @@ bool CClientEquip::HostIsLivePlayer(CObject::Class objectClass) const
 {
     if (!HostIsPlayer())
         return false;
-    CSimple const* const simple = ObjectCast<CSimple>(m_Host->GetObject(), objectClass);
+    const CSimple* const simple = ObjectCast<CSimple>(m_Host->GetObject(), objectClass);
     return simple->GetHitPts() > 0.0f;
 }
 
@@ -91,7 +91,7 @@ CCliCloakEquipFX::CCliCloakEquipFX(CEquip* equip, CClientGameobj* host)
 // Retail: 0x00531f30
 CCliCloakEquipFX::~CCliCloakEquipFX()
 {
-    long const index = m_Host->GetIndex();
+    const long index = m_Host->GetIndex();
     RemoveAppearanceInstanceValue((int)index);
 }
 
@@ -103,7 +103,7 @@ void CCliCloakEquipFX::Notify(Event code, void* /*param*/)
     if (code == EQUIP_ACTIVATING)
     {
         // cloakout_fx
-        long const root = static_cast<CAttachedEquip*>(device)->GetRootIndex();
+        const long root = static_cast<CAttachedEquip*>(device)->GetRootIndex();
         IDString fxID;
         fxID.ID = static_cast<CECloakingDevice*>(device)->CloakArch()->CloakOutFX;
         CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(fxID, m_Host, (int)root, IdentityTransform(), nullptr);
@@ -113,7 +113,7 @@ void CCliCloakEquipFX::Notify(Event code, void* /*param*/)
     {
         // cloakin_fx
         RemoveAppearanceInstanceValue((int)m_Host->GetIndex());
-        Vector const velocity = m_Host->GetVelocity();
+        const Vector velocity = m_Host->GetVelocity();
         IDString fxID;
         fxID.ID = static_cast<CECloakingDevice*>(device)->CloakArch()->CloakInFX;
         CLI_EFFECT_FACTORY_STANDARD.CreateWorldEffectFromID(fxID, m_Host->GetTransform(), velocity,
@@ -139,7 +139,7 @@ void CCliRepairDroidEquipFX::Notify(Event code, void* /*param*/)
     if (code == EQUIP_ACTIVATING)
     {
         m_Companion.StopAndClear();
-        Archetype::CCliRepairDroidArchetype const* const comp =
+        const Archetype::CCliRepairDroidArchetype* const comp =
             ClientArch<Archetype::CCliRepairDroidArchetype>();
         CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(comp->GetActiveEffect(), m_Host,
                                                        (int)m_Host->GetIndex(), IdentityTransform(),
@@ -172,17 +172,17 @@ void CCliRepairDroidEquipFX::Notify(Event code, void* /*param*/)
 CCliAttachedFXEquipFX::CCliAttachedFXEquipFX(CEquip* equip, CClientGameobj* host)
     : CClientEquip(equip, host)
 {
-    Archetype::CCliEQAttachedFXArchetype const* const comp =
+    const Archetype::CCliEQAttachedFXArchetype* const comp =
         ClientArch<Archetype::CCliEQAttachedFXArchetype>();
     if (comp->GetParticles().IsEmpty())
         return;
 
     // No effect when the object does not have the hardpoint.
-    CExternalEquip const* const external = static_cast<CExternalEquip const*>(m_Equip);
+    const CExternalEquip* const external = static_cast<const CExternalEquip*>(m_Equip);
     HardpointInfo hardpoint;
     if (!external->GetHardPointInfo(hardpoint))
         return;
-    long const part = external->GetParentConnector(false);
+    const long part = external->GetParentConnector(false);
     CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(comp->GetParticles(), m_Host, (int)part,
                                                    hardpoint.GetTransform(), &m_Companion);
 }
@@ -208,7 +208,7 @@ bool CCliAttachedFXEquipFX::Update(float /*Dt*/)
     if (!m_Equip->IsDestroyed() && m_Companion.Effect != nullptr &&
         ClientArch<Archetype::CCliEQAttachedFXArchetype>()->IsThrottleUsed())
     {
-        CShip const* const ship = ObjectCast<CShip>(m_Host->GetObject(), CObject::CLASS_SHIP);
+        const CShip* const ship = ObjectCast<CShip>(m_Host->GetObject(), CObject::CLASS_SHIP);
         if (ship != nullptr)
             m_Companion.Effect->SetIntensity(ship->GetThrottle());
     }
@@ -220,7 +220,7 @@ CCliInternalFXEquipFX::CCliInternalFXEquipFX(CEquip* equip, CClientGameobj* host
     : CClientEquip(equip, host)
     , m_Voice(nullptr)
 {
-    IDString const* const soundID =
+    const IDString* const soundID =
         &ClientArch<Archetype::CCliInternalFXArchetype>()->GetUseSound();
     if (soundID->IsEmpty())
         return;
@@ -231,7 +231,7 @@ CCliInternalFXEquipFX::CCliInternalFXEquipFX(CEquip* equip, CClientGameobj* host
     ISoundSource* const voice = CreateClientSoundSource3D();
     m_Voice = voice;
     voice->SetLooping(true);
-    Transform const identityXform = IdentityTransform();
+    const Transform identityXform = IdentityTransform();
     voice->SetPose((int)host->GetIndex(),
                    &identityXform);
     voice->Start(soundArch, 0);
@@ -270,7 +270,7 @@ bool RemoveAppearanceInstanceValue(int key)
             ifl->Release();
         return false;
     }
-    bool const ok = ifl->RemoveInstanceValue(key) >= 0;
+    const bool ok = ifl->RemoveInstanceValue(key) >= 0;
     if (ifl != nullptr)
         ifl->Release();
     return ok;

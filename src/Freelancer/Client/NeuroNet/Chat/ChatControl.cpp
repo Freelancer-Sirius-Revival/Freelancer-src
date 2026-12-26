@@ -68,10 +68,10 @@ namespace
 
     DecompExtended::Registration s_ChatPanelKeysRegistration(CHAT_PANEL_KEYS);
 
-    unsigned const CHAT_HEADER_IDS[CChatControl::PRIVATE_COLUMNS] = {
+    const unsigned CHAT_HEADER_IDS[CChatControl::PRIVATE_COLUMNS] = {
         IDS_COLUMN_PLAYER, IDS_COLUMN_GROUP, IDS_COLUMN_RANK, IDS_COLUMN_SYSTEM};
-    float const CHAT_PRIVATE_COLUMN_EDGES[CChatControl::PRIVATE_COLUMNS] = {0.0f, 0.086143f, 0.163329f, 0.234f};
-    wchar_t const CHAT_GAP[] = L"  ";
+    const float CHAT_PRIVATE_COLUMN_EDGES[CChatControl::PRIVATE_COLUMNS] = {0.0f, 0.086143f, 0.163329f, 0.234f};
+    const wchar_t CHAT_GAP[] = L"  ";
 
     // For names without player data. Nothing writes to it.
     ChatPlayerInfo* ChatZeroPlayerInfo()
@@ -87,7 +87,7 @@ namespace
     }
 
     // Retail: 0x004666d0, 0x004666f0, 0x00466710, 0x00466730
-    bool IsListedBefore(ChatControlEntry const& a, ChatControlEntry const& b, unsigned column)
+    bool IsListedBefore(const ChatControlEntry& a, const ChatControlEntry& b, unsigned column)
     {
         switch (column)
         {
@@ -129,7 +129,7 @@ namespace
     }
 
     // debugText replaces the string when it cannot be loaded.
-    void LoadPaneTitle(RenderDisplayList& title, unsigned ids, wchar_t const* debugText)
+    void LoadPaneTitle(RenderDisplayList& title, unsigned ids, const wchar_t* debugText)
     {
         title.Append(CStyleNode(TEXT_STYLE_CHAT_PANE_TITLE));
         LoadIDsTextIntoRdl(ids, title, debugText);
@@ -141,7 +141,7 @@ namespace
         text.Append(gap);
     }
 
-    void AppendImage(RenderDisplayList& text, CTextRenderContext::CTextImage const* textImage)
+    void AppendImage(RenderDisplayList& text, const CTextRenderContext::CTextImage* textImage)
     {
         CImageNode image(textImage);
         text.Append(image);
@@ -178,10 +178,10 @@ CChatControl::~CChatControl()
 }
 
 // The title is above the pane, whose upper left corner is (x, paneY).
-CRichTextWin* CChatControl::CreatePaneTitle(char const* name, float x, float paneY,
+CRichTextWin* CChatControl::CreatePaneTitle(const char* name, float x, float paneY,
                                             RenderDisplayList& text)
 {
-    Vector const attachOffset = {x, CHAT_TITLE_HEIGHT + paneY, 0.0f};
+    const Vector attachOffset = {x, CHAT_TITLE_HEIGHT + paneY, 0.0f};
     CRichTextWin* const title = CreateRichTextWin(name, 0.35f, CHAT_TITLE_HEIGHT, &attachOffset,
                                                   RICH_TEXT_NO_AUTO_SCROLLBAR);
     CRDLRefNode ref(text);
@@ -195,7 +195,7 @@ void CChatControl::CreateHistoryDisplay()
     if (m_HistoryDisplay == nullptr)
         return;
 
-    Vector const attachOffset = {-0.05f, s_ChatHistoryY, 0.0f};
+    const Vector attachOffset = {-0.05f, s_ChatHistoryY, 0.0f};
     m_HistoryDisplay->SetAttachOffset(&attachOffset);
     m_HistoryDisplay->SetNormSize(CHAT_HISTORY_WIDTH, 0.335f);
     m_HistoryDisplay->SetAutoScrollbar(true);
@@ -220,7 +220,7 @@ void CChatControl::CreateBroadcastList()
     if (m_BroadcastList == nullptr)
         return;
 
-    Vector const attachOffset = {CHAT_BROADCAST_X, CHAT_BROADCAST_Y, 0.0f};
+    const Vector attachOffset = {CHAT_BROADCAST_X, CHAT_BROADCAST_Y, 0.0f};
     m_BroadcastList->SetAttachOffset(&attachOffset);
     m_BroadcastList->SetFrameColor(g_HUDChromeColorRGBA);
     m_BroadcastList->SetResizable(false, false);
@@ -246,7 +246,7 @@ void CChatControl::CreatePrivateList()
     if (m_PrivateList == nullptr)
         return;
 
-    Vector const attachOffset = {CHAT_PRIVATE_X, CHAT_PRIVATE_Y, 0.0f};
+    const Vector attachOffset = {CHAT_PRIVATE_X, CHAT_PRIVATE_Y, 0.0f};
     m_PrivateList->SetAttachOffset(&attachOffset);
     m_PrivateList->SetFrameColor(g_HUDChromeColorRGBA);
     m_PrivateList->SetResizable(false, false);
@@ -300,8 +300,8 @@ bool CChatControl::Create(CWin3D* newParent, void*)
     CreateHistoryDisplay();
 
     {
-        Vector const position = {0.44f, 0.23f, 0.0f};
-        Vector const half = {0.02f, 0.02f, 0.0f};
+        const Vector position = {0.44f, 0.23f, 0.0f};
+        const Vector half = {0.02f, 0.02f, 0.0f};
         m_BtnCCClose = CreateButtonControl(BUTTON_FLAGS_NONE, "BtnCCClose",
                                            "Interface\\NeuroNet\\Inventory\\X.3db", nullptr,
                                            "ui_select_item", nullptr, &position, nullptr, &half,
@@ -353,7 +353,7 @@ void CChatControl::RefreshCounts()
     unsigned channels = 0;
     if (m_Table != nullptr)
     {
-        for (auto const& [key, name] : m_Table->Names)
+        for (const auto& [key, name] : m_Table->Names)
         {
             if (key == CHAT_ID_NONE.ID)
                 continue;
@@ -368,8 +368,8 @@ void CChatControl::RefreshCounts()
 }
 
 // A disabled channel is grey and cannot be selected.
-void CChatControl::RenderBroadcastRow(unsigned row, ChatControlEntry const& entry,
-                                      ChatID const& current)
+void CChatControl::RenderBroadcastRow(unsigned row, const ChatControlEntry& entry,
+                                      const ChatID& current)
 {
     UIFastTableCell* cell = nullptr;
     if (!m_BroadcastList->GetCell(row, 0, &cell))
@@ -421,11 +421,11 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
     if (m_Table == nullptr)
         return;
 
-    ChatID const current = g_Chat->InputTarget;
+    const ChatID current = g_Chat->InputTarget;
 
     std::vector<ChatControlEntry> entries(m_Table->Names.size());
     int count = 0;
-    for (auto const& [key, name] : m_Table->Names)
+    for (const auto& [key, name] : m_Table->Names)
     {
         if (!ChatIsChannel(key) || key == CHAT_ID_NONE.ID)
             continue;
@@ -454,7 +454,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
 }
 
 void CChatControl::AppendPrivateDetail(RenderDisplayList& text, unsigned column,
-                                       ChatPlayerInfo const& info)
+                                       const ChatPlayerInfo& info)
 {
     if (column == PRIVATE_COLUMN_SYSTEM)
         text.Append(CRDLRefNode(*ChatGetSystemName(info.SystemID)));
@@ -468,9 +468,9 @@ void CChatControl::AppendPrivateDetail(RenderDisplayList& text, unsigned column,
 
 // One group of two rows, so that a click on either selects the player.
 // Retail: 0x00465ab0
-void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry, bool enabled)
+void CChatControl::RenderPrivateRow(unsigned row, const ChatControlEntry* entry, bool enabled)
 {
-    ChatID const current = g_Chat->InputTarget;
+    const ChatID current = g_Chat->InputTarget;
     UIFastTableCell* cell = nullptr;
 
     if (m_PrivateList->GetCell(row, 0, &cell))
@@ -501,12 +501,12 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
             m_PrivateList->SelectRow(row);
     }
 
-    unsigned const detail = row + 1;
+    const unsigned detail = row + 1;
     UIFastTableRow* const detailRow = m_PrivateList->GetRow(detail);
     if (detailRow == nullptr)
         return;
 
-    unsigned short const detailStyle =
+    const unsigned short detailStyle =
         (unsigned short)(entry->Key == current.ID ? TEXT_STYLE_ROW_DETAIL_SELECTED
                                                              : TEXT_STYLE_ROW_DETAIL);
     for (unsigned column = PRIVATE_COLUMN_GROUP; column < PRIVATE_COLUMNS; ++column)
@@ -536,7 +536,7 @@ void CChatControl::RenderPrivateHeader()
         if (!m_PrivateList->GetCell(0, column, &cell))
             continue;
         RenderDisplayList& text = cell->Source;
-        bool const sorted = column == m_SortColumn;
+        const bool sorted = column == m_SortColumn;
         StartCellText(text, TEXT_JUSTIFY_CENTER,
                       sorted ? TEXT_STYLE_CHAT_HEADER_SORTED : TEXT_STYLE_CHAT_HEADER);
         {
@@ -559,11 +559,11 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     if (m_Table == nullptr)
         return;
 
-    unsigned const ownKey = ChatIDForPlayer(GetPlayerConnectionID()).ID;
+    const unsigned ownKey = ChatIDForPlayer(GetPlayerConnectionID()).ID;
     std::vector<ChatControlEntry> entries;
     std::vector<ChatControlEntry> groupEntries;
     std::vector<ChatControlEntry> otherEntries;
-    for (auto const& [key, name] : m_Table->Names)
+    for (const auto& [key, name] : m_Table->Names)
     {
         if (ChatIsChannel(key) || key == CHAT_ID_NONE.ID)
             continue;
@@ -580,7 +580,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
             otherEntries.push_back(entry);
     }
 
-    auto const isBefore = [this](ChatControlEntry const& a, ChatControlEntry const& b)
+    const auto isBefore = [this](const ChatControlEntry& a, const ChatControlEntry& b)
     {
         return m_SortAscending[m_SortColumn] ? IsListedBefore(a, b, m_SortColumn)
                                              : IsListedBefore(b, a, m_SortColumn);
@@ -589,7 +589,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     std::stable_sort(otherEntries.begin(), otherEntries.end(), isBefore);
     entries.insert(entries.end(), groupEntries.begin(), groupEntries.end());
     entries.insert(entries.end(), otherEntries.begin(), otherEntries.end());
-    int const total = (int)entries.size();
+    const int total = (int)entries.size();
 
     RenderPrivateHeader();
     m_PrivateList->ClearSelection();
@@ -600,7 +600,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
     {
         if (m_PrivateList->GetRowEdges().empty() || row >= m_PrivateList->GetRowEdges().size())
             break;
-        ChatControlEntry const* const entry = &entries[index];
+        const ChatControlEntry* const entry = &entries[index];
         RenderPrivateRow(row, entry, entry->Key != ownKey);
         ++index;
         row += PRIVATE_ROWS_PER_PLAYER;
@@ -657,7 +657,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
     }
 
     CUIScrollTable* const list = reinterpret_cast<CUIScrollTable*>((uintptr_t)value);
-    bool const ownList = list == m_BroadcastList || list == m_PrivateList;
+    const bool ownList = list == m_BroadcastList || list == m_PrivateList;
 
     if (msg == WIN_MSG_SELECTION_CHANGED && ownList)
     {
@@ -681,7 +681,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
         // The header sorts by its column; a second click reverses the order.
         if (list != m_PrivateList)
             return true;
-        unsigned const column = extra & PRESS_COLUMN_MASK;
+        const unsigned column = extra & PRESS_COLUMN_MASK;
         if ((extra & PRESS_ROW_MASK) != 0 || column >= PRIVATE_COLUMNS)
             return true;
         if (column == m_SortColumn)

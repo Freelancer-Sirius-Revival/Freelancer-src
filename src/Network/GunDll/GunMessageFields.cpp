@@ -29,7 +29,7 @@ namespace
     {
         GunXMLAppendOpen(out, GUN_ATTR_ITEM);
         GunXMLAppendAttr(out, GUN_ATTR_ITEM_ID, (int)item->ID);
-        item->ForEachOldestFirst([&out](GunAttribute const* property)
+        item->ForEachOldestFirst([&out](const GunAttribute* property)
         {
             GunXMLAppendAttr(out, property->Name, property->Value);
             return true;
@@ -330,7 +330,7 @@ void __stdcall GunWriteRowList(std::wstring& out, const char* childName, GunRow*
 // Retail: 0x1002b470
 void __stdcall GunWriteNumList(std::wstring& out, const char* childName, const std::vector<int>& numbers)
 {
-    for (int const number : numbers)
+    for (const int number : numbers)
     {
         GunXMLAppendOpen(out, childName);
         GunXMLAppendAttr(out, GUN_ATTR_NUM, number);
@@ -348,7 +348,7 @@ HRESULT __stdcall GunReadNumList(const CXMLDocument* document, const XMLNode* pa
     {
         read.reserve(children);
     }
-    catch (std::bad_alloc const&)
+    catch (const std::bad_alloc&)
     {
         return E_OUTOFMEMORY;
     }

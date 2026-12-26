@@ -63,10 +63,10 @@ struct COMMON_API DamageEntry
 
     DamageEntry();
 
-    bool operator==(DamageEntry const& other) const;
-    bool operator!=(DamageEntry const& other) const;
-    bool operator<(DamageEntry const& other) const;
-    bool operator>(DamageEntry const& other) const;
+    bool operator==(const DamageEntry& other) const;
+    bool operator!=(const DamageEntry& other) const;
+    bool operator<(const DamageEntry& other) const;
+    bool operator>(const DamageEntry& other) const;
 
     unsigned short SubObjID;
     float HitPts;              // -1 by default
@@ -99,7 +99,7 @@ struct COMMON_API DamageList
     void SetDestroyed(bool destroyed);  // retail: set_destroyed
     bool IsInflictorAPlayer() const;  // retail: is_inflictor_a_player
 
-    static char const* DmgCauseToString(DamageCause cause);
+    static const char* DmgCauseToString(DamageCause cause);
 
     std::list<DamageEntry> Entries;
     int Count;

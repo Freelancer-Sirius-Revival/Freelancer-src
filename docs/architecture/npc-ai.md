@@ -104,8 +104,8 @@ caption: Zero-weight columns are skipped; every other column is polled for readi
 :::
 
 :::excerpt IBehaviorManager::DrawWeightedBehavior
-from: float const pick
-to: int const chosen = m_BehaviorScores\[picked\]\.BehaviorIndex;
+from: const float pick
+to: const int chosen = m_BehaviorScores\[picked\]\.BehaviorIndex;
 caption: Without a score of 1.0, a prefix-sum weighted draw picks the next behaviour.
 :::
 

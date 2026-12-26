@@ -24,7 +24,7 @@ namespace
     bool        s_LetterboxAnimating = false;
     // Shared by the space and the room camera, so a change between the two also counts as a new
     // camera.
-    void const* s_LetterboxLastCamera = nullptr;
+    const void* s_LetterboxLastCamera = nullptr;
 
     float s_CinemaAspect = 1.85f;
     bool s_OriginalPicture = true;
@@ -81,7 +81,7 @@ namespace
 
     // True when cam needs a new viewport: while the bars move and after a change of the camera.
     // Without a camera only the amount advances.
-    bool StepLetterbox(void const* cam, float deltaSeconds)
+    bool StepLetterbox(const void* cam, float deltaSeconds)
     {
         const bool stepped = StepLetterboxAmount(deltaSeconds);
         if (cam == nullptr)
@@ -94,8 +94,8 @@ namespace
     // The width in which a camera with OriginalPicture shows the horizontal angle of a 4:3 surface.
     double GetOriginalPictureWidth()
     {
-        double const width = g_RenderSurfaceWidth;
-        double const height = g_RenderSurfaceHeight;
+        const double width = g_RenderSurfaceWidth;
+        const double height = g_RenderSurfaceHeight;
         return std::min<double>(width, height * std::max<double>(s_CinemaAspect, 4.0 / 3.0));
     }
 
@@ -104,7 +104,7 @@ namespace
     {
         if (!originalPicture || !s_OriginalPicture)
             return 0;
-        double const bars = (g_RenderSurfaceWidth - GetOriginalPictureWidth()) * 0.5;
+        const double bars = (g_RenderSurfaceWidth - GetOriginalPictureWidth()) * 0.5;
         return (int)(bars * s_LetterboxAmount + 0.5);
     }
 
@@ -185,7 +185,7 @@ double CameraHorPlusScale(int viewportWidth, bool originalPicture)
 {
     if (!originalPicture || !s_OriginalPicture)
         return WidescreenHorPlusScale(viewportWidth);
-    bool const spansSurface = viewportWidth == (int)g_RenderSurfaceWidth;
+    const bool spansSurface = viewportWidth == (int)g_RenderSurfaceWidth;
     if (!spansSurface && viewportWidth != GetLetterboxBounds(originalPicture).RectWidth)
         return 1.0;
     // The bars cover a part of the picture and do not change its size.

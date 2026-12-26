@@ -42,30 +42,30 @@ struct ISpatialPartition
     virtual ~ISpatialPartition() {}
     virtual void Clear() = 0;
     virtual void Remove(void* object) = 0;
-    virtual void Add(SpatialEntry const* entry) = 0;
-    virtual void AddArray(SpatialEntry const* entries, unsigned count) = 0;
+    virtual void Add(const SpatialEntry* entry) = 0;
+    virtual void AddArray(const SpatialEntry* entries, unsigned count) = 0;
     // A BSP uses the sphere around the frustum. Linear always gives 0.
-    virtual int QueryFrustum(Geometry::Frustum const* frustum, SpatialQueryResult* result) = 0;
-    virtual int QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResult* result) = 0;
+    virtual int QueryFrustum(const Geometry::Frustum* frustum, SpatialQueryResult* result) = 0;
+    virtual int QuerySphere(const Geometry::Sphere* sphere, SpatialQueryResult* result) = 0;
     // A BSP can also find entries behind the end of the ray. Linear always gives 0.
-    virtual int QueryRay(SpatialRay const* ray, SpatialQueryResult* result) = 0;
+    virtual int QueryRay(const SpatialRay* ray, SpatialQueryResult* result) = 0;
 };
 
-inline void SpatialAddObject(ISpatialPartition* spatial, SpatialEntry const* entry)
+inline void SpatialAddObject(ISpatialPartition* spatial, const SpatialEntry* entry)
 {
     spatial->Add(entry);
 }
 
-inline int SpatialFill(ISpatialPartition* spatial, Geometry::Sphere const* query, SpatialQueryResult* result)
+inline int SpatialFill(ISpatialPartition* spatial, const Geometry::Sphere* query, SpatialQueryResult* result)
 {
     return spatial->QuerySphere(query, result);
 }
 
-inline int SpatialFillFrustum(ISpatialPartition* spatial, Geometry::Frustum const* query,
+inline int SpatialFillFrustum(ISpatialPartition* spatial, const Geometry::Frustum* query,
                               SpatialQueryResult* result)
 {
     return spatial->QueryFrustum(query, result);
 }
 
 COMMON_API void __cdecl FreeSpatial(ISpatialPartition* spatial);
-COMMON_API ISpatialPartition* __cdecl NewSpatial(char const* type);
+COMMON_API ISpatialPartition* __cdecl NewSpatial(const char* type);

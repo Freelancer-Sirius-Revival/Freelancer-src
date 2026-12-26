@@ -35,7 +35,7 @@ ArchetypeHandle::ArchetypeHandle(const NameKey* source)
 unsigned long ArchetypeHandle::AddRef(CEngineObject* engine)
 {
     RefCount += 1;
-    for (ArchetypeChild const& child : Children)
+    for (const ArchetypeChild& child : Children)
         engine->AddRefHandle(ToIndex(child.Handle));
     return RefCount;
 }
@@ -44,7 +44,7 @@ unsigned long ArchetypeHandle::AddRef(CEngineObject* engine)
 unsigned long ArchetypeHandle::Release(CEngineObject* engine)
 {
     RefCount -= 1;
-    for (ArchetypeChild const& child : Children)
+    for (const ArchetypeChild& child : Children)
         engine->ReleaseHandle(ToIndex(child.Handle));
     return RefCount;
 }
@@ -61,7 +61,7 @@ ArchetypeChild* ArchetypeHandle::FindChildByCRC(unsigned long childCRC)
 }
 
 // Retail: 0x0661f8b0
-ArchetypeHandle* CEngineObject::LookupArchetype(NameKey const* name)
+ArchetypeHandle* CEngineObject::LookupArchetype(const NameKey* name)
 {
     if (name->CRC == 0)
         return INVALID_ARCHETYPE;
@@ -79,7 +79,7 @@ namespace
 
 // A zero CRC requests a generated name whose CRC is still available.
 // Retail: 0x066200c0
-ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(NameKey const* name)
+ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(const NameKey* name)
 {
     NameKey local;
     char anonymous[0x100];
@@ -430,7 +430,7 @@ Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem
     return GR_OK;
 }
 
-void CEngineObject::FanoutCreateArchetype(ArchetypeHandle const* handle, IFileSystem* fileSystem)
+void CEngineObject::FanoutCreateArchetype(const ArchetypeHandle* handle, IFileSystem* fileSystem)
 {
     ForEachEngineComponent([&](IEngineComponent* component)
     { component->CreateArchetype(ToIndex(handle), fileSystem); });
@@ -439,7 +439,7 @@ void CEngineObject::FanoutCreateArchetype(ArchetypeHandle const* handle, IFileSy
 // A known CRC gives the existing archetype. A new name is loaded as a compound file first, then by
 // the components.
 // Retail: 0x06621150
-ArchetypeIndex DACOM_API CEngineObject::CreateArchetypeHandle(NameKey const* name, IFileSystem* fileSystem)
+ArchetypeIndex DACOM_API CEngineObject::CreateArchetypeHandle(const NameKey* name, IFileSystem* fileSystem)
 {
     FileSystemDesc desc;
     desc.Init(NAME_CMPND, NAME_FILE_SYSTEM);
@@ -447,7 +447,7 @@ ArchetypeIndex DACOM_API CEngineObject::CreateArchetypeHandle(NameKey const* nam
     if (name->CRC == 0)
         return INVALID_ARCHETYPE_INDEX;
 
-    ArchetypeHandle const* existing = LookupArchetype(name);
+    const ArchetypeHandle* existing = LookupArchetype(name);
     if (existing != INVALID_ARCHETYPE)
     {
         AddRefHandle(ToIndex(existing));
@@ -466,7 +466,7 @@ ArchetypeIndex DACOM_API CEngineObject::CreateArchetypeHandle(NameKey const* nam
     return ToIndex(handle);
 }
 
-void CEngineObject::FanoutDuplicateArchetype(ArchetypeHandle const* newHandle, ArchetypeHandle const* oldHandle)
+void CEngineObject::FanoutDuplicateArchetype(const ArchetypeHandle* newHandle, const ArchetypeHandle* oldHandle)
 {
     ForEachEngineComponent([&](IEngineComponent* component)
     { component->DuplicateArchetype(ToIndex(newHandle), ToIndex(oldHandle)); });
@@ -475,11 +475,11 @@ void CEngineObject::FanoutDuplicateArchetype(ArchetypeHandle const* newHandle, A
 // Only an archetype without children can be duplicated, and the new name must be unused.
 // Retail: 0x066212c0
 ArchetypeIndex DACOM_API CEngineObject::DuplicateArchetype(ArchetypeIndex archetypeIndex,
-                                                           NameKey const* name)
+                                                           const NameKey* name)
 {
     if (archetypeIndex == INVALID_ARCHETYPE_INDEX)
         return INVALID_ARCHETYPE_INDEX;
-    ArchetypeHandle const* archIn = ArchetypeFromIndex(archetypeIndex);
+    const ArchetypeHandle* archIn = ArchetypeFromIndex(archetypeIndex);
     if (archIn != nullptr && archIn->Children.size() != 0)
     {
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
@@ -493,7 +493,7 @@ ArchetypeIndex DACOM_API CEngineObject::DuplicateArchetype(ArchetypeIndex archet
         return INVALID_ARCHETYPE_INDEX;
     }
 
-    ArchetypeHandle const* newHandle = ArchetypeFromIndex(CreateCompoundArchetype(name));
+    const ArchetypeHandle* newHandle = ArchetypeFromIndex(CreateCompoundArchetype(name));
     FanoutDuplicateArchetype(newHandle, archIn);
     return ToIndex(newHandle);
 }
@@ -535,9 +535,9 @@ unsigned long DACOM_API CEngineObject::ReleaseHandle(ArchetypeIndex archetypeInd
 
 // Returns the archetype with a new reference.
 // Retail: 0x06621530
-ArchetypeIndex DACOM_API CEngineObject::FindArchetype(NameKey const* name)
+ArchetypeIndex DACOM_API CEngineObject::FindArchetype(const NameKey* name)
 {
-    ArchetypeHandle const* handle = LookupArchetype(name);
+    const ArchetypeHandle* handle = LookupArchetype(name);
     if (handle != INVALID_ARCHETYPE)
         AddRefHandle(ToIndex(handle));
     return ToIndex(handle);
@@ -546,7 +546,7 @@ ArchetypeIndex DACOM_API CEngineObject::FindArchetype(NameKey const* name)
 // Retail: 0x06621850
 NameKey* DACOM_API CEngineObject::GetArchetypeName(NameKey* out, ArchetypeIndex archetypeIndex)
 {
-    ArchetypeHandle const* handle = ArchetypeFromIndex(archetypeIndex);
+    const ArchetypeHandle* handle = ArchetypeFromIndex(archetypeIndex);
     if (handle == nullptr)
     {
         out->Name = nullptr;
@@ -564,8 +564,8 @@ Genresult DACOM_API CEngineObject::EnumerateArchetypeConstraints(
 {
     if (archetypeIndex == INVALID_ARCHETYPE_INDEX)
         return GR_GENERIC;
-    ArchetypeHandle const* handle = ArchetypeFromIndex(archetypeIndex);
-    for (ConstraintRecord const& constraint : handle->Constraints)
+    const ArchetypeHandle* handle = ArchetypeFromIndex(archetypeIndex);
+    for (const ConstraintRecord& constraint : handle->Constraints)
     {
         if (!callback(ToIndex(constraint.ParentPart->Handle),
                       ToIndex(constraint.ChildPart->Handle), &constraint.Joint, context))
@@ -581,8 +581,8 @@ Genresult DACOM_API CEngineObject::EnumerateArchetypeChildren(
 {
     if (archetypeIndex == INVALID_ARCHETYPE_INDEX)
         return GR_GENERIC;
-    ArchetypeHandle const* handle = ArchetypeFromIndex(archetypeIndex);
-    for (ArchetypeChild const& child : handle->Children)
+    const ArchetypeHandle* handle = ArchetypeFromIndex(archetypeIndex);
+    for (const ArchetypeChild& child : handle->Children)
     {
         if ((unsigned char)callback(archetypeIndex, ToIndex(child.Handle), 0, context) == 0)
             break;
@@ -593,7 +593,7 @@ Genresult DACOM_API CEngineObject::EnumerateArchetypeChildren(
 // Retail: 0x06622400
 bool DACOM_API CEngineObject::IsCompoundArchetype(ArchetypeIndex archetypeIndex) const
 {
-    ArchetypeHandle const* handle = ArchetypeFromIndex(archetypeIndex);
+    const ArchetypeHandle* handle = ArchetypeFromIndex(archetypeIndex);
     return handle != nullptr && !handle->Children.empty();
 }
 
@@ -602,10 +602,10 @@ bool DACOM_API CEngineObject::IsCompoundArchetype(ArchetypeIndex archetypeIndex)
 const char* DACOM_API CEngineObject::FindArchetypeChild(ArchetypeIndex archetypeIndex,
                                                         ArchetypeIndex childArchetypeIndex) const
 {
-    ArchetypeHandle const* handle = ArchetypeFromIndex(archetypeIndex);
+    const ArchetypeHandle* handle = ArchetypeFromIndex(archetypeIndex);
     if (handle == nullptr)
         return nullptr;
-    for (ArchetypeChild const& child : handle->Children)
+    for (const ArchetypeChild& child : handle->Children)
     {
         if (ToIndex(child.Handle) == childArchetypeIndex)
             return child.Name;

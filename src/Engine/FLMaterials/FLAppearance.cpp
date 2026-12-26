@@ -119,7 +119,7 @@ namespace
         }
 
         // Retail: 0x066fdcc0
-        int const* DACOM_API GetViewport() const override { return m_Inner->GetViewport(); }
+        const int* DACOM_API GetViewport() const override { return m_Inner->GetViewport(); }
 
         // Retail: 0x066fdcd0
         float DACOM_API GetHalfFovXDeg() const override { return m_Inner->GetHalfFovXDeg(); }
@@ -232,7 +232,7 @@ namespace
 
         void GetVelocity(Vector* out) override { m_Inner->GetVelocity(out); }
 
-        bool SetProperty(char const* key, char const* value) override
+        bool SetProperty(const char* key, const char* value) override
         {
             return m_Inner->SetProperty(key, value);
         }
@@ -268,7 +268,7 @@ namespace
         // Retail: 0x066fe4b0
         void BuildInverseTransform(Transform* outTransform)
         {
-            Vector const dest = InverseRotateVector(m_CameraTransform.rotation,
+            const Vector dest = InverseRotateVector(m_CameraTransform.rotation,
                                                     m_CameraTransform.translation);
             Transform transposed;
             transposed.rotation = Transpose(m_CameraTransform.rotation);
@@ -321,7 +321,7 @@ namespace
             return;
         }
 
-        NameKey const crcStruct = MakeNameKey(name);
+        const NameKey crcStruct = MakeNameKey(name);
         library->RemoveMaterial(0, &crcStruct);
     }
 
@@ -366,14 +366,14 @@ namespace
         Genresult DACOM_API GetOverrideMaterial(unsigned long index, void** out) const override;
         Genresult DACOM_API DrawBackdrop(ICamera* camera, InstanceIndex extra) override;
         Genresult DACOM_API DrawStarsphere(ICamera* camera, InstanceIndex extra) override;
-        Genresult DACOM_API DrawFadingShadows(ICamera* camera, ShadowInstance const* instances,
+        Genresult DACOM_API DrawFadingShadows(ICamera* camera, const ShadowInstance* instances,
                                               int instanceCount) override;
-        Genresult DACOM_API DrawFixedShadows(ICamera* camera, ShadowInstance const* instances,
+        Genresult DACOM_API DrawFixedShadows(ICamera* camera, const ShadowInstance* instances,
                                              int instanceCount) override;
         Genresult DACOM_API CountVisibleGeometry(ICamera* camera, InstanceIndex instance,
                                                  VisibleGeometryCounts* outCounts) override;
 
-        Genresult DrawShadows(const ShadowStyle& style, ICamera* camera, ShadowInstance const* instances,
+        Genresult DrawShadows(const ShadowStyle& style, ICamera* camera, const ShadowInstance* instances,
                               int instanceCount);
 
     private:
@@ -550,7 +550,7 @@ namespace
         return GR_GENERIC;
     }
 
-    void CallSetPerspective(IRenderPipeline* pipeline, CCameraBlob const* camera)
+    void CallSetPerspective(IRenderPipeline* pipeline, const CCameraBlob* camera)
     {
         const float farPlane = camera->GetZFar();
         const float nearPlane = camera->GetZNear();
@@ -789,7 +789,7 @@ namespace
     // Shadow quads use depth bias with depth writes disabled. A device without bias support fails
     // this pass even for an empty instance list.
     Genresult CFLAppearance::DrawShadows(const ShadowStyle& style, ICamera* camera,
-                                         ShadowInstance const* instances, int instanceCount)
+                                         const ShadowInstance* instances, int instanceCount)
     {
         unsigned long ability = 0;
         PipelineQueryDeviceAbility(m_Pipeline, Render::DEVICE_ABILITY_DEPTH_BIAS, &ability);
@@ -895,14 +895,14 @@ namespace
     }
 
     // An error of the drawing is not reported.
-    Genresult DACOM_API CFLAppearance::DrawFadingShadows(ICamera* camera, ShadowInstance const* instances,
+    Genresult DACOM_API CFLAppearance::DrawFadingShadows(ICamera* camera, const ShadowInstance* instances,
                                                          int instanceCount)
     {
         DrawShadows(FADING_SHADOW, camera, instances, instanceCount);
         return GR_OK;
     }
 
-    Genresult DACOM_API CFLAppearance::DrawFixedShadows(ICamera* camera, ShadowInstance const* instances,
+    Genresult DACOM_API CFLAppearance::DrawFixedShadows(ICamera* camera, const ShadowInstance* instances,
                                                         int instanceCount)
     {
         DrawShadows(FIXED_SHADOW, camera, instances, instanceCount);

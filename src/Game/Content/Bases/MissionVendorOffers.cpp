@@ -31,12 +31,12 @@ namespace
 } // namespace
 
 // Retail: 0x06f041c0
-bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayerState const* player,
+bool __cdecl CreateBarMissionOffer(const BaseNpcMission* mission, const CContentPlayerState* player,
                                    UniverseBaseID baseID, ReputationGroupID group,
                                    BarMissionOfferData* out)
 {
     out->Type = mission->Type.Data;
-    bool const loaderCreated = CreateRandomMissionLoader(mission->Type.Data, out->Loader.GetAddress());
+    const bool loaderCreated = CreateRandomMissionLoader(mission->Type.Data, out->Loader.GetAddress());
 
     RmMissionRequest request;
     request.PlayerID = player->GetPlayerID();
@@ -68,14 +68,14 @@ namespace
 
     // The factions with a mission_type that are not hostile to the player.
     // Retail: 0x06f042d0
-    void __cdecl CollectVendorFactions(CContentBase const* base, CContentPlayerState const* state,
+    void __cdecl CollectVendorFactions(const CContentBase* base, const CContentPlayerState* state,
                                        WeightedVector<ReputationGroupID>* factions)
     {
         std::vector<VendorFaction>& items = factions->Items;
 
         items.reserve(base->Factions.size());
 
-        for (BaseFaction const& faction : base->Factions)
+        for (const BaseFaction& faction : base->Factions)
         {
             if (!faction.MissionTypes.empty())
                 items.push_back(VendorFaction(faction.Group, faction.Weight));
@@ -84,7 +84,7 @@ namespace
         std::vector<VendorFaction>::iterator faction = items.begin();
         while (faction != items.end())
         {
-            FeelingMask const mask = GetVibeFeelingMask(faction->first, state->GetReputation());
+            const FeelingMask mask = GetVibeFeelingMask(faction->first, state->GetReputation());
             if (mask == FEELING_FRIENDLY || mask == FEELING_NEUTRAL)
                 ++faction;
             else
@@ -93,15 +93,15 @@ namespace
     }
 
     // Draws a faction and one of its mission types. False when all weights are 0.
-    bool DrawVendorMissionType(CContentBase* base, std::vector<VendorFaction> const& factions,
+    bool DrawVendorMissionType(CContentBase* base, const std::vector<VendorFaction>& factions,
                                ReputationGroupID* outGroup, BaseMissionType* outType)
     {
-        std::vector<VendorFaction>::const_iterator const faction =
+        const std::vector<VendorFaction>::const_iterator faction =
             PickByWeight(factions, &VendorFaction::second);
         if (faction == factions.end())
             return false;
-        std::vector<BaseMissionType> const& types = base->FindFaction(faction->first)->MissionTypes;
-        std::vector<BaseMissionType>::const_iterator const type =
+        const std::vector<BaseMissionType>& types = base->FindFaction(faction->first)->MissionTypes;
+        const std::vector<BaseMissionType>::const_iterator type =
             PickByWeight(types, &BaseMissionType::Weight);
         if (type == types.end())
             return false;
@@ -111,8 +111,8 @@ namespace
     }
 
     // False when no mission is created; a failure can then change *reason.
-    bool CreateVendorMission(CContentPlayerState const* state, CContentBase const& base,
-                             ReputationGroupID group, BaseMissionType const& type,
+    bool CreateVendorMission(const CContentPlayerState* state, const CContentBase& base,
+                             ReputationGroupID group, const BaseMissionType& type,
                              BarMissionOfferData* offer, MVEmptyReason* reason)
     {
         offer->Type = type.Type.Data;
@@ -131,7 +131,7 @@ namespace
         }
         else
         {
-            RmCreateResult const code = offer->Loader->CreateMission(&request, &offer->Mission);
+            const RmCreateResult code = offer->Loader->CreateMission(&request, &offer->Mission);
             if (code == RM_CREATE_OK)
                 return true;
             *reason = code == RM_CREATE_NO_OBJECTIVE ? MV_EMPTY_REASON_TOO_MANY_PLAYERS
@@ -145,8 +145,8 @@ namespace
     // MV_EMPTY_REASON_NONE when nothing was tried.
     // Retail: 0x06f04450
     MVEmptyReason __cdecl GenerateVendorMissions(std::vector<BarMissionOfferData>* out,
-                                       CContentPlayerState const* state, CContentBase* base,
-                                       WeightedVector<ReputationGroupID> const* factionList,
+                                       const CContentPlayerState* state, CContentBase* base,
+                                       const WeightedVector<ReputationGroupID>* factionList,
                                        int count)
     {
         MVEmptyReason reason = MV_EMPTY_REASON_NONE;
@@ -154,7 +154,7 @@ namespace
             return reason;
 
         // The last attempt is included.
-        unsigned int const lastAttempt =
+        const unsigned int lastAttempt =
             (std::max)((unsigned int)(count * ATTEMPTS_PER_VENDOR_OFFER), MIN_LAST_VENDOR_ATTEMPT);
 
         RegisterRmDestSystem(state->GetSystemRecord()->GetSystemID());
@@ -204,12 +204,12 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
     }
 
     std::vector<BarMissionOfferData> offers;
-    int const count = RandomBetween(base->VendorOffersMin, base->VendorOffersMax);
-    MVEmptyReason const reason = GenerateVendorMissions(&offers, state, base, &factions, count);
+    const int count = RandomBetween(base->VendorOffersMin, base->VendorOffersMax);
+    const MVEmptyReason reason = GenerateVendorMissions(&offers, state, base, &factions, count);
 
     pub::GF::ReportWhyMissionVendorEmpty(state->GetPlayerID(), reason);
 
-    for (BarMissionOfferData const& offer : offers)
+    for (const BarMissionOfferData& offer : offers)
     {
         MissionVendorOfferDescription desc;
         desc.Init();

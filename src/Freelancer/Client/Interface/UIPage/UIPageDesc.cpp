@@ -13,10 +13,10 @@
 namespace
 {
     // CUITextMsgButton replaces it with the path of the standard mesh.
-    char const DEFAULT_STYLE[] = "<default>";
+    const char DEFAULT_STYLE[] = "<default>";
 
     // Only for ASCII: a byte from 0x80 on gives a wrong character.
-    std::wstring Widen(char const* text)
+    std::wstring Widen(const char* text)
     {
         std::wstring wide;
         for (; *text != '\0'; ++text)
@@ -27,22 +27,22 @@ namespace
     // The functions below fill Left, Top, Payload and the texts of entry. False for a wrong number
     // of fields. LoadFromFile has already read the first two, the type and the name.
 
-    bool ParseBoundsLine(char const* line, UIWidgetEntry& entry)
+    bool ParseBoundsLine(const char* line, UIWidgetEntry& entry)
     {
         UIPayloadBounds payload = {};
-        int const count = sscanf(line, "%*s %*s %f %f %f %f", &entry.Left, &entry.Top,
+        const int count = sscanf(line, "%*s %*s %f %f %f %f", &entry.Left, &entry.Top,
                                  &payload.Right, &payload.Bottom);
         entry.Payload = payload;
         return count == 4;
     }
 
     // Also false for a table without columns.
-    bool ParseTableLine(char const* line, UIWidgetEntry& entry)
+    bool ParseTableLine(const char* line, UIWidgetEntry& entry)
     {
         UIPayloadTable payload = {};
         float rows = 0.0f;
         float columns = 0.0f;
-        int const count = sscanf(line, "%*s %*s %f %f %f %f %f %f", &entry.Left,
+        const int count = sscanf(line, "%*s %*s %f %f %f %f %f %f", &entry.Left,
                                  &entry.Top, &payload.Right, &payload.Bottom, &rows, &columns);
         payload.RowCount = (int)rows;
         payload.ColumnCount = (int)columns;
@@ -51,11 +51,11 @@ namespace
     }
 
     // The last field, horizontal, can be missing.
-    bool ParseScrollCycleLine(char const* line, UIWidgetEntry& entry)
+    bool ParseScrollCycleLine(const char* line, UIWidgetEntry& entry)
     {
         UIPayloadScrollCycle payload = {};
         int horizontal = 0;
-        int const count =
+        const int count =
             sscanf(line, "%*s %*s %f %f %f %f %f %f %f %f %d", &entry.Left, &entry.Top,
                    &payload.Right, &payload.Bottom, &payload.RangeMin, &payload.RangeMax,
                    &payload.Page, &payload.Step, &horizontal);
@@ -65,11 +65,11 @@ namespace
     }
 
     // The text can be missing.
-    bool ParseTextLine(char const* line, UIWidgetEntry& entry)
+    bool ParseTextLine(const char* line, UIWidgetEntry& entry)
     {
         UIPayloadText payload = {};
         char caption[0x100] = "";
-        int const count = sscanf(line, "%*s %*s %f %f %f %f \"%[^\"]", &entry.Left,
+        const int count = sscanf(line, "%*s %*s %f %f %f %f \"%[^\"]", &entry.Left,
                                  &entry.Top, &payload.Right, &payload.Bottom, caption);
         entry.Caption = Widen(caption);
         payload.CaptionUTF16 = entry.Caption.data();
@@ -78,12 +78,12 @@ namespace
     }
 
     // The fields after the text can be missing. command keeps its value then.
-    bool ParseTextMsgButtonLine(char const* line, UIWidgetEntry& entry, float& command)
+    bool ParseTextMsgButtonLine(const char* line, UIWidgetEntry& entry, float& command)
     {
         UIPayloadTextMsgButton payload = {};
         char caption[0x100] = "";
         char style[0x100] = "";
-        int const count =
+        const int count =
             sscanf(line, "%*s %*s %f %f %f %f \"%[^\"]\" %f \"%[^\"]\" %d", &entry.Left,
                    &entry.Top, &payload.Right, &payload.Bottom, caption, &command, style,
                    &payload.CaptionID);
@@ -96,11 +96,11 @@ namespace
         return count >= 5 && count <= 8;
     }
 
-    bool ParseWinObjectLine(char const* line, UIWidgetEntry& entry)
+    bool ParseWinObjectLine(const char* line, UIWidgetEntry& entry)
     {
         UIPayloadWinObject payload = {};
         char meshPath[0x100] = "";
-        int const count = sscanf(line, "%*s %*s %f %f %f %f %f %s", &entry.Left,
+        const int count = sscanf(line, "%*s %*s %f %f %f %f %f %s", &entry.Left,
                                  &entry.Top, &payload.Right, &payload.Bottom, &payload.Depth,
                                  meshPath);
         entry.MeshPath = meshPath;
@@ -110,9 +110,9 @@ namespace
     }
 
     // Also false for an unknown type.
-    bool ParseLine(char const* line, UIWidgetEntry& entry, float& command)
+    bool ParseLine(const char* line, UIWidgetEntry& entry, float& command)
     {
-        std::string const& type = entry.TypeName;
+        const std::string& type = entry.TypeName;
         if (type == "UIStaticText" || type == "UITextEdit")
             return ParseTextLine(line, entry);
         if (type == "UITextMsgButton")
@@ -131,7 +131,7 @@ namespace
 } // namespace
 
 // Retail: 0x00592230
-bool UIPageDesc::LoadFromFile(char const* fullPath)
+bool UIPageDesc::LoadFromFile(const char* fullPath)
 {
     m_Data.Entries.clear();
     m_Data.File = fullPath;
@@ -141,7 +141,7 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
         return false;
 
     // The numbers in the file have a decimal point.
-    std::string const savedLocale(setlocale(LC_NUMERIC, nullptr));
+    const std::string savedLocale(setlocale(LC_NUMERIC, nullptr));
     setlocale(LC_NUMERIC, "C");
 
     bool ok = true;

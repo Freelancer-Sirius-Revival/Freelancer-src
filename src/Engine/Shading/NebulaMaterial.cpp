@@ -16,7 +16,7 @@ const ShadingPropertyRecord TEXTURE_PARAMETERS[TEXTURE_PARAMETER_COUNT] = {
 };
 
 // Retail: 0x06ebc600
-Genresult DACOM_API CNebulaMaterial::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CNebulaMaterial::Bind(const MaterialSubmitContext* context)
 {
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);

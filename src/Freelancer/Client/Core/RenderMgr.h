@@ -12,7 +12,7 @@ struct DisplaySettings;
 struct RenderMode;
 struct PipelineDisplayMode;
 
-HWND CreateGameWindow(const char* className, DisplaySettings const* display, const char* title);
+HWND CreateGameWindow(const char* className, const DisplaySettings* display, const char* title);
 void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned height);
 
 extern unsigned g_RenderSurfaceWidth;   // the size that the interface is laid out for
@@ -58,11 +58,11 @@ DisplayModeOptions RenderMgrGetModeOptions();
 // Those of [Display] mode.
 DisplayModeOptions RenderMgrGetDefaultModeOptions();
 // Changes the display mode at once. False when the old one had to stay.
-bool RenderMgrSetModeOptions(DisplayModeOptions const& options);
+bool RenderMgrSetModeOptions(const DisplayModeOptions& options);
 // PerfOptions.ini keeps the choice of the player. Until there is one, RenderMgrGetModeChoice
 // returns false and the game starts with [Display] mode.
 bool RenderMgrGetModeChoice(DisplayModeOptions* options);
-void RenderMgrSetModeChoice(DisplayModeOptions const& options);
+void RenderMgrSetModeChoice(const DisplayModeOptions& options);
 // Alt+Enter: turns the option Windowed on or off.
 bool ToggleRenderFullscreen();
 // Tries up to three modes. Without a size in mode, they depend on the adapter.

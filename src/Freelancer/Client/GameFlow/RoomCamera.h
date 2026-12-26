@@ -25,16 +25,16 @@ class CRoomCamera : public ICamera
 {
 public:
     // Identity orientation at the origin.
-    explicit CRoomCamera(ViewRect const& viewport);
+    explicit CRoomCamera(const ViewRect& viewport);
     virtual ~CRoomCamera();
 
-    Genresult DACOM_API QueryInterface(char const* iid, void** out) override;
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
     const Vector* DACOM_API GetPosition() const override;
     const Matrix* DACOM_API GetOrientation() const override;
-    int const* DACOM_API GetViewport() const override;
+    const int* DACOM_API GetViewport() const override;
     float DACOM_API GetHalfFovXDeg() const override;
     float DACOM_API GetFovYDeg() const override; // half of the vertical angle
     float DACOM_API GetZNear() const override;
@@ -52,26 +52,26 @@ public:
 
     bool DACOM_API ProjectVec(Vector* out, const Vector* world) override;
     void GetVelocity(Vector* out) override;
-    bool SetProperty(char const* key, char const* value) override;
+    bool SetProperty(const char* key, const char* value) override;
 
-    void SetPosition(Vector const& position);
-    void SetOrientation(Matrix const& orientation);
-    void SetTransform(Transform const& transform);
+    void SetPosition(const Vector& position);
+    void SetOrientation(const Matrix& orientation);
+    void SetTransform(const Transform& transform);
     void SetHalfFovX(float halfFovXDeg);
     void SetZNear(float zNear);
     void SetZFar(float zFar);
     // For cutscenes: on a wide surface only the part of the scene that 4:3 shows (Letterbox.h).
     void SetOriginalPicture(bool originalPicture);
     RoomCameraView GetView() const;
-    void SetView(RoomCameraView const& view);
+    void SetView(const RoomCameraView& view);
 
     // Keeps the horizontal angle.
-    void SetViewport(Rect const& bounds);
+    void SetViewport(const Rect& bounds);
 
     int GetViewportEdge(int index) const { return m_Viewport[index]; }
 
-    static CRoomCamera* Create(Vector const& position, Matrix const& orientation,
-                               Rect const& viewport, float halfFovXDeg, float zNear,
+    static CRoomCamera* Create(const Vector& position, const Matrix& orientation,
+                               const Rect& viewport, float halfFovXDeg, float zNear,
                                float zFar);
     // A camera for the whole surface. The owner deletes it, whatever the reference count is.
     static CRoomCamera* CreateForSurface();
@@ -81,7 +81,7 @@ public:
     static void UpdateLetterbox(CRoomCamera* cam, float deltaSeconds);
 
 private:
-    void SetViewportEdges(ViewRect const& viewport);
+    void SetViewportEdges(const ViewRect& viewport);
     // aspect is width / height.
     void SetProjection(float halfFovXDeg, float aspect);
     // From m_TanHalfFovX.

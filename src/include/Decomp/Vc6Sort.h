@@ -7,7 +7,7 @@
 namespace Vc6Sort
 {
     template <class T, class PredType>
-    T Median(T const& a, T const& b, T const& c, PredType less)
+    T Median(const T& a, const T& b, const T& c, PredType less)
     {
         if (less(a, b))
             return less(b, c) ? b : (less(a, c) ? c : a);
@@ -15,7 +15,7 @@ namespace Vc6Sort
     }
 
     template <class T, class PredType>
-    T* UnguardedPartition(T* first, T* last, T const& pivot, PredType less)
+    T* UnguardedPartition(T* first, T* last, const T& pivot, PredType less)
     {
         for (;; ++first)
         {
@@ -27,7 +27,7 @@ namespace Vc6Sort
             } while (less(pivot, *last));
             if (last <= first)
                 return first;
-            T const swap = *first;
+            const T swap = *first;
             *first = *last;
             *last = swap;
         }
@@ -55,7 +55,7 @@ namespace Vc6Sort
             return;
         for (T* current = first + 1; current != last; ++current)
         {
-            T const value = *current;
+            const T value = *current;
             if (less(value, *first))
             {
                 for (T* move = current; move != first; --move)

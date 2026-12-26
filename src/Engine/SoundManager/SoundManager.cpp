@@ -100,7 +100,7 @@ namespace
 
     long BufferVolume(long foreground)
     {
-        long const adjusted = foreground + s_FocusOffset;
+        const long adjusted = foreground + s_FocusOffset;
         return adjusted < DSBVOLUME_MIN ? DSBVOLUME_MIN : adjusted;
     }
 
@@ -112,7 +112,7 @@ namespace
     std::vector<HANDLE> s_RetiredEvents;
     SoundInstanceList s_Instances;
     // Wakes the notify thread after a change of the list. Auto-reset.
-    HANDLE const s_MixerEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+    const HANDLE s_MixerEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
     HANDLE s_NotifyThread = nullptr;
     // The number of the current notify thread. A thread with another number ends.
     std::atomic<unsigned long> s_NotifyGeneration = 0;
@@ -246,7 +246,7 @@ namespace
         memcpy(out->Data4, data4, sizeof(data4));
     }
 
-    void NoticeArch(int line, const char* fmt, ISoundSource const* playKey)
+    void NoticeArch(int line, const char* fmt, const ISoundSource* playKey)
     {
         if (s_DisplayExtraDebug == 0)
             return;
@@ -760,7 +760,7 @@ CSoundManager::~CSoundManager()
     ShutdownDevice();
 }
 
-Genresult DACOM_API CSoundManager::SetPcmFormat(SoundFormat const& format)
+Genresult DACOM_API CSoundManager::SetPcmFormat(const SoundFormat& format)
 {
     m_SampleRate = format.SamplesPerSec;
     m_Channels = format.Channels;
@@ -828,7 +828,7 @@ unsigned long DACOM_API CSoundManager::GetSpeakerConfig() const
 }
 
 // Retail: 0x06ee2890
-Genresult DACOM_API CSoundManager::EaxGetInstance(void const* id, GUID const* set, unsigned long prop, void* buf,
+Genresult DACOM_API CSoundManager::EaxGetInstance(const void* id, const GUID* set, unsigned long prop, void* buf,
                                                  unsigned long cb, unsigned long* pcb)
 {
     Genresult result = GR_GENERIC;
@@ -851,7 +851,7 @@ Genresult DACOM_API CSoundManager::EaxGetInstance(void const* id, GUID const* se
 }
 
 // Retail: 0x06ee2a40
-Genresult DACOM_API CSoundManager::EaxSetInstance(void const* id, GUID const* set, unsigned long prop, void* data,
+Genresult DACOM_API CSoundManager::EaxSetInstance(const void* id, const GUID* set, unsigned long prop, void* data,
                                                  unsigned long cb)
 {
     // As EaxGetInstance.
@@ -955,7 +955,7 @@ SoundInstanceList::iterator CSoundManager::FindInstanceByKey(const void* playKey
                         [playKey](const SoundInstance& instance) { return instance.PlayKey == playKey; });
 }
 
-bool CSoundManager::IsAttached(ISoundSource const* playKey) const
+bool CSoundManager::IsAttached(const ISoundSource* playKey) const
 {
     return std::find(m_AttachedSources.begin(), m_AttachedSources.end(), playKey) != m_AttachedSources.end();
 }
@@ -1034,7 +1034,7 @@ namespace
     }
 
     // Sets the buffer's frequency from the archetype's sample rate and the source's pitch.
-    void ApplyPitch(SoundInstance* instance, CSoundArchetype const* archetype)
+    void ApplyPitch(SoundInstance* instance, const CSoundArchetype* archetype)
     {
         const int rate = (int)archetype->GetSamplesPerSec();
         float pitch;
@@ -1410,9 +1410,9 @@ int CSoundManager::CreateArchetype(Fill fill)
 }
 
 // Retail: 0x06ee2be0
-int DACOM_API CSoundManager::CreateArchetypePcm(SoundFormat const& format, unsigned long byteCount,
+int DACOM_API CSoundManager::CreateArchetypePcm(const SoundFormat& format, unsigned long byteCount,
                                                 unsigned long loopStart, unsigned long loopEnd,
-                                                void const* samples, unsigned long archFlags)
+                                                const void* samples, unsigned long archFlags)
 {
     return CreateArchetype([&](CSoundArchetype* archetype)
     {
@@ -1421,7 +1421,7 @@ int DACOM_API CSoundManager::CreateArchetypePcm(SoundFormat const& format, unsig
 }
 
 // Retail: 0x06ee2dc0
-int DACOM_API CSoundManager::CreateArchetypeFromSource(void const* source, unsigned long archFlags)
+int DACOM_API CSoundManager::CreateArchetypeFromSource(const void* source, unsigned long archFlags)
 {
     const SoundPcmSource* desc = static_cast<const SoundPcmSource*>(source);
     return CreateArchetypePcm(desc->Format, desc->ByteCount, desc->LoopStart, desc->LoopEnd, desc->Samples,
@@ -1995,7 +1995,7 @@ bool CSoundManager::StopDetachedInstances()
 }
 
 // Stops the instance of a source that does not play in this tick. True when there was one.
-bool CSoundManager::StopSkippedSource(ISoundSource const* playKey, bool channelLimitReached)
+bool CSoundManager::StopSkippedSource(const ISoundSource* playKey, bool channelLimitReached)
 {
     bool stopped = false;
     const SoundInstanceList::iterator existing = FindInstanceByKey(playKey);
@@ -2191,7 +2191,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
     return GR_OK;
 }
 
-Genresult DACOM_API CSoundManager::StopInstanceBuffer(ISoundSource const* playKey)
+Genresult DACOM_API CSoundManager::StopInstanceBuffer(const ISoundSource* playKey)
 {
     const SoundInstanceList::iterator found = FindInstanceByKey(playKey);
     if (found == s_Instances.end() || found->Buffer == nullptr)
@@ -2201,7 +2201,7 @@ Genresult DACOM_API CSoundManager::StopInstanceBuffer(ISoundSource const* playKe
 }
 
 // Retail: 0x06ee6f70
-Genresult DACOM_API CSoundManager::PlayInstanceBuffer(ISoundSource const* playKey)
+Genresult DACOM_API CSoundManager::PlayInstanceBuffer(const ISoundSource* playKey)
 {
     const SoundInstanceList::iterator found = FindInstanceByKey(playKey);
     if (found == s_Instances.end() || found->Buffer == nullptr)

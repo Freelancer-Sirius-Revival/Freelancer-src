@@ -329,7 +329,7 @@ bool IMEUI_IgnoreHotKey(const MSG* message)
         return false;
 
     struct HotKey { bool Control; bool Shift; UINT Key; };
-    int const HOT_KEY_COUNT = 20;
+    const int HOT_KEY_COUNT = 20;
     static const HotKey hotKeys[HOT_KEY_COUNT] = {
         {false,false,VK_APPS}, {true,false,'8'}, {true,false,'Y'},
         {true,false,VK_DELETE}, {true,false,VK_F7}, {true,false,VK_F9},
@@ -473,8 +473,8 @@ void IMEUI_UpdateCandidateList(HWND window)
     g_CandidatePageSize = MAX_CANDLIST;
     if (list->dwPageSize > 0 && list->dwPageSize < MAX_CANDLIST)
         g_CandidatePageSize = (int)list->dwPageSize;
-    DWORD const start = (list->dwSelection / g_CandidatePageSize) * g_CandidatePageSize;
-    WORD const language = LOWORD(g_Language);
+    const DWORD start = (list->dwSelection / g_CandidatePageSize) * g_CandidatePageSize;
+    const WORD language = LOWORD(g_Language);
     if (PRIMARYLANGID(language) == LANG_KOREAN || language == LANG_ID_CHINESE_TRADITIONAL ||
         language == LANG_ID_CHINESE_SIMPLIFIED)
         g_CandidateSelection = NO_CANDIDATE_SELECTED;
@@ -586,7 +586,7 @@ namespace
             s_RenderedComposition[renderedLength + 1] = 0;
             int lineX = g_Position.x;
             int lineY = g_Position.y;
-            wchar_t const* line = s_RenderedComposition;
+            const wchar_t* line = s_RenderedComposition;
             while (*line && line - s_RenderedComposition < MAX_COMPSTRING_SIZE)
             {
                 s_CompositionFont->SetPosition(lineX, lineY);
@@ -992,7 +992,7 @@ void IMEUI_OnActivate(bool active)
 {
     static bool s_WasActive = false;
     static DWORD s_FloatingFlags = 0;
-    bool const alreadyActive = s_WasActive && active;
+    const bool alreadyActive = s_WasActive && active;
     s_WasActive = active;
     if (alreadyActive) return;
     HWND imeWindow = ImmGetDefaultIMEWnd(g_Window);

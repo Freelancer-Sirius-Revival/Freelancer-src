@@ -54,7 +54,7 @@ namespace
 
 namespace
 {
-    int const MAX_SPIRAL_HITS = 8;
+    const int MAX_SPIRAL_HITS = 8;
 
     bool s_FirstTickRandomsDrawn = false;
 } // namespace
@@ -90,8 +90,8 @@ void ObstacleAvoidance::AttachOwner(IBehaviorManager* newOwner)
 
     NoseDistance = -minimum.z;
 
-    float const spanX = std::fabs(maximum.x - minimum.x);
-    float const spanY = std::fabs(maximum.y - minimum.y);
+    const float spanX = std::fabs(maximum.x - minimum.x);
+    const float spanY = std::fabs(maximum.y - minimum.y);
     Breadth = (spanX > spanY) ? spanX : spanY;
 }
 
@@ -116,7 +116,7 @@ float ObstacleAvoidance::GetContactTimeScale() const
     {
         return CONTACT_SCALE_NEAR;
     }
-    double const excess = ((double)ContactTimeEstimate - CONTACT_TIME_NEAR) *
+    const double excess = ((double)ContactTimeEstimate - CONTACT_TIME_NEAR) *
                           (1.0 / (CONTACT_TIME_FAR - CONTACT_TIME_NEAR));
     return (float)(std::pow(excess, 2.0) * (CONTACT_SCALE_FAR - CONTACT_SCALE_NEAR) +
                    CONTACT_SCALE_NEAR);
@@ -179,15 +179,15 @@ namespace
     }
 
     // Turns forward by twice halfAngle.
-    Vector TurnAboutAxis(Vector const& axis, double halfAngle, Vector const& forward)
+    Vector TurnAboutAxis(const Vector& axis, double halfAngle, const Vector& forward)
     {
         Quaternion turn;
         turn.w = X87CosF(halfAngle);
-        float const axisScale = (float)(X87Sin(halfAngle) / std::sqrt(LengthSquaredZyx(axis)));
+        const float axisScale = (float)(X87Sin(halfAngle) / std::sqrt(LengthSquaredZyx(axis)));
         turn.x = axis.x * axisScale;
         turn.y = axis.y * axisScale;
         turn.z = axis.z * axisScale;
-        Matrix const turnMatrix = QuaternionToMatrix(turn);
+        const Matrix turnMatrix = QuaternionToMatrix(turn);
         return RotateVector(turnMatrix, forward);
     }
 } // namespace
@@ -200,7 +200,7 @@ void ObstacleAvoidance::AgeTimers(float dt)
         if (entry.Timer <= 0.0f)
             continue;
 
-        double const left = (double)entry.Timer - dt;
+        const double left = (double)entry.Timer - dt;
         entry.Timer = (float)left;
         if (left < 0.0)
         {
@@ -213,31 +213,31 @@ void ObstacleAvoidance::AgeTimers(float dt)
 
 // The ray moves around the forward direction in a cone. At the distance LookAhead its radius is
 // Breadth.
-int ObstacleAvoidance::CastSpiralProbe(ProbeFrame const& frame, float spiralAngle,
+int ObstacleAvoidance::CastSpiralProbe(const ProbeFrame& frame, float spiralAngle,
                                        PhySys::RayHit* hits) const
 {
-    double const spiralRadius = SPIRAL_PROBE_LENGTH / (double)frame.LookAhead * Breadth;
-    Vector const probeLocal{ (float)(X87Cos((double)spiralAngle) * spiralRadius),
+    const double spiralRadius = SPIRAL_PROBE_LENGTH / (double)frame.LookAhead * Breadth;
+    const Vector probeLocal{ (float)(X87Cos((double)spiralAngle) * spiralRadius),
                              (float)(X87Sin((double)spiralAngle) * spiralRadius),
                              -SPIRAL_PROBE_LENGTH };
 
-    Vector const probeOffset = RotateVector(frame.Rotation, probeLocal);
-    Vector const probeEnd = frame.Nose + probeOffset;
+    const Vector probeOffset = RotateVector(frame.Rotation, probeLocal);
+    const Vector probeEnd = frame.Nose + probeOffset;
 
     return PhySys::FindRayCollisions(PhysSystemID, frame.Nose, probeEnd, hits, MAX_SPIRAL_HITS);
 }
 
 // Ignores objects of the same type as the ship.
 ObstacleAvoidance::ProbeResult ObstacleAvoidance::ScanProbeHits(
-    ProbeFrame const& frame, PhySys::RayHit const* hits, int hitCount, unsigned ownType,
-    Vector const& target, bool haveTarget)
+    const ProbeFrame& frame, const PhySys::RayHit* hits, int hitCount, unsigned ownType,
+    const Vector& target, bool haveTarget)
 {
     bool blocked = false;
     ContactFound = false;
     for (int hitIndex = 0; hitIndex < hitCount; ++hitIndex)
     {
-        PhySys::RayHit const& hit = hits[hitIndex];
-        CObject const* const hitObject = hit.Object;
+        const PhySys::RayHit& hit = hits[hitIndex];
+        const CObject* const hitObject = hit.Object;
         if (hitObject == nullptr)
         {
             continue;
@@ -246,21 +246,21 @@ ObstacleAvoidance::ProbeResult ObstacleAvoidance::ScanProbeHits(
         {
             continue;
         }
-        CSimple const* const hitSimple = static_cast<CSimple const*>(hitObject);
-        unsigned const hitType = hitSimple->GetType();
+        const CSimple* const hitSimple = static_cast<const CSimple*>(hitObject);
+        const unsigned hitType = hitSimple->GetType();
         if ((hitType & (OBJ_SATELLITE | OBJ_JUMP_GATE | OBJ_STATION | OBJ_NON_TARGETABLE | OBJ_MISSION_SATELLITE | OBJ_CAPITAL)) == 0 || hitType == ownType)
         {
             continue;
         }
 
-        Vector const& nose = frame.Nose;
-        Vector const toHit = hit.Point - nose;
-        float const hitDistance = (float)FastLength(LengthSquaredZyx(toHit));
+        const Vector& nose = frame.Nose;
+        const Vector toHit = hit.Point - nose;
+        const float hitDistance = (float)FastLength(LengthSquaredZyx(toHit));
 
         if (haveTarget)
         {
-            Vector const toTarget = target - nose;
-            double const targetDistance = FastLength(LengthSquaredZyx(toTarget));
+            const Vector toTarget = target - nose;
+            const double targetDistance = FastLength(LengthSquaredZyx(toTarget));
             if (targetDistance < hitDistance)
                 return PROBE_TARGET_FIRST;
         }
@@ -301,20 +301,20 @@ ObstacleAvoidance::Slot* ObstacleAvoidance::ChooseSlot()
 }
 
 // Casts random rays into a cone ahead of the ship. Each hit goes into a slot.
-void ObstacleAvoidance::CastConeRays(ProbeFrame const& frame)
+void ObstacleAvoidance::CastConeRays(const ProbeFrame& frame)
 {
-    Vector const& nose = frame.Nose;
-    float const coneRadius = (float)(frame.LookAhead * 0.5);
-    float const coneDepth = -frame.LookAhead;
+    const Vector& nose = frame.Nose;
+    const float coneRadius = (float)(frame.LookAhead * 0.5);
+    const float coneDepth = -frame.LookAhead;
     for (int attempt = CONE_RAY_COUNT; attempt != 0; --attempt)
     {
-        float const radius = (float)(RandomUnit() * coneRadius);
-        double const angle = RandomUnit() * TWO_PI_FLOAT;
-        Vector const coneLocal{ (float)(X87Cos(angle) * radius),
+        const float radius = (float)(RandomUnit() * coneRadius);
+        const double angle = RandomUnit() * TWO_PI_FLOAT;
+        const Vector coneLocal{ (float)(X87Cos(angle) * radius),
                                 (float)(X87Sin(angle) * radius), coneDepth };
 
-        Vector const coneOffset = RotateVector(frame.Rotation, coneLocal);
-        Vector const coneEnd = coneOffset + nose;
+        const Vector coneOffset = RotateVector(frame.Rotation, coneLocal);
+        const Vector coneEnd = coneOffset + nose;
 
         PhySys::RayHit coneHit[1];
         if (PhySys::FindRayCollisions(PhysSystemID, nose, coneEnd, coneHit, 1) <= 0)
@@ -333,13 +333,13 @@ void ObstacleAvoidance::CastConeRays(ProbeFrame const& frame)
 }
 
 // Turns away from the obstacle, and estimates the time until the contact.
-void ObstacleAvoidance::SteerAlongEscape(ProbeFrame const& frame, Vector const& escape,
+void ObstacleAvoidance::SteerAlongEscape(const ProbeFrame& frame, const Vector& escape,
                                          float speed)
 {
-    Vector const& nose = frame.Nose;
-    Vector const& forward = frame.Forward;
+    const Vector& nose = frame.Nose;
+    const Vector& forward = frame.Forward;
 
-    Vector const toContact = ContactPoint - nose;
+    const Vector toContact = ContactPoint - nose;
     if (speed > MIN_AVOID_SPEED)
     {
         ContactTimeEstimate = (float)(FastLength(LengthSquaredZyx(toContact)) / speed);
@@ -349,8 +349,8 @@ void ObstacleAvoidance::SteerAlongEscape(ProbeFrame const& frame, Vector const& 
         ContactTimeEstimate = 0.0f;
     }
 
-    double const escapeDotExt = DotZyx(forward, escape);
-    float const escapeDot = (float)escapeDotExt;
+    const double escapeDotExt = DotZyx(forward, escape);
+    const float escapeDot = (float)escapeDotExt;
     Vector heading;
     if (std::fabs(escapeDotExt) <= ESCAPE_PARALLEL_COSINE)
     {
@@ -362,7 +362,7 @@ void ObstacleAvoidance::SteerAlongEscape(ProbeFrame const& frame, Vector const& 
         {
             turnAngle = 0.0f;
         }
-        double const halfAngle = turnAngle * 0.5f;
+        const double halfAngle = turnAngle * 0.5f;
         heading = TurnAboutAxis(axis, halfAngle, forward);
     }
     else
@@ -371,9 +371,9 @@ void ObstacleAvoidance::SteerAlongEscape(ProbeFrame const& frame, Vector const& 
     }
 
     AvoidDirection = heading;
-    float const reachX = (float)((double)heading.x * frame.LookAhead * ESCAPE_AVOID_POINT_LOOK_AHEADS);
-    double const reachY = (double)heading.y * frame.LookAhead * ESCAPE_AVOID_POINT_LOOK_AHEADS;
-    float const reachZScaled = (float)((double)heading.z * frame.LookAhead);
+    const float reachX = (float)((double)heading.x * frame.LookAhead * ESCAPE_AVOID_POINT_LOOK_AHEADS);
+    const double reachY = (double)heading.y * frame.LookAhead * ESCAPE_AVOID_POINT_LOOK_AHEADS;
+    const float reachZScaled = (float)((double)heading.z * frame.LookAhead);
     AvoidPoint = Vector{ reachX + nose.x,
                          (float)(reachY + nose.y),
                          (float)((double)reachZScaled * ESCAPE_AVOID_POINT_LOOK_AHEADS + nose.z) };
@@ -383,7 +383,7 @@ void ObstacleAvoidance::SteerAlongEscape(ProbeFrame const& frame, Vector const& 
 // Retail: 0x062de490
 void ObstacleAvoidance::Update(float dt)
 {
-    IObjRW const* const ship = Owner->OwnerObject();
+    const IObjRW* const ship = Owner->OwnerObject();
 
     AgeTimers(dt);
 
@@ -393,29 +393,29 @@ void ObstacleAvoidance::Update(float dt)
         return;
     }
 
-    Vector const velocity = ship->GetVelocity();
-    double const speedExt = FastLength(LengthSquaredX87(velocity));
-    float const speed = (float)speedExt;
+    const Vector velocity = ship->GetVelocity();
+    const double speedExt = FastLength(LengthSquaredX87(velocity));
+    const float speed = (float)speedExt;
     if (speedExt < MIN_AVOID_SPEED)
     {
         ResetContact();
         return;
     }
 
-    float const spiralAngle = (float)(
+    const float spiralAngle = (float)(
         std::fmod((double)SPIRAL_ANGULAR_SPEED * ElapsedTime, (double)TWO_PI_FLOAT));
 
-    Transform const& shipXform = ship->GetTransform();
+    const Transform& shipXform = ship->GetTransform();
 
     ProbeFrame frame;
     frame.Forward = ForwardDirection(shipXform.rotation);
 
-    Vector const noseOffset = frame.Forward * NoseDistance;
+    const Vector noseOffset = frame.Forward * NoseDistance;
     frame.Nose = shipXform.translation + noseOffset;
 
     frame.Rotation = shipXform.rotation;
 
-    double const lookAheadExt = LOOK_AHEAD_NOSE_DISTANCES * (double)NoseDistance;
+    const double lookAheadExt = LOOK_AHEAD_NOSE_DISTANCES * (double)NoseDistance;
     frame.LookAhead = (float)lookAheadExt;
     if (lookAheadExt == 0.0)
     {
@@ -429,17 +429,17 @@ void ObstacleAvoidance::Update(float dt)
     }
 
     PhySys::RayHit hits[MAX_SPIRAL_HITS];
-    int const hitCount = CastSpiralProbe(frame, spiralAngle, hits);
+    const int hitCount = CastSpiralProbe(frame, spiralAngle, hits);
 
     unsigned ownType = 0;
     ship->GetType(ownType);
 
     DrawFirstTickRandoms();
 
-    Vector const target = Owner->GetPathfind()->CachedTargetPosition;
-    bool const haveTarget = LengthSquaredZyx(target) > MIN_TARGET_LENGTH_SQUARED;
+    const Vector target = Owner->GetPathfind()->CachedTargetPosition;
+    const bool haveTarget = LengthSquaredZyx(target) > MIN_TARGET_LENGTH_SQUARED;
 
-    ProbeResult const probe = ScanProbeHits(frame, hits, hitCount, ownType, target, haveTarget);
+    const ProbeResult probe = ScanProbeHits(frame, hits, hitCount, ownType, target, haveTarget);
     if (probe == PROBE_TARGET_FIRST)
     {
         ResetContact();
@@ -467,13 +467,13 @@ void ObstacleAvoidance::Update(float dt)
 // The average over the slots. The direction away from a hit counts twice as much as the normal of
 // its surface.
 // Retail: 0x062de2a0
-bool ObstacleAvoidance::AverageEscapeDirection(Transform const& ship, Vector& outDirection) const
+bool ObstacleAvoidance::AverageEscapeDirection(const Transform& ship, Vector& outDirection) const
 {
     Vector sum{ 0.0f, 0.0f, 0.0f };
     int count = 0;
     for (int index = 0; index < SLOT_COUNT; ++index)
     {
-        Slot const& entry = Slots[index];
+        const Slot& entry = Slots[index];
 
         if (entry.Timer <= 0.0f)
         {
@@ -484,7 +484,7 @@ bool ObstacleAvoidance::AverageEscapeDirection(Transform const& ship, Vector& ou
 
         NormalizeZyx(away);
 
-        Vector const term{ (away.x + away.x) + entry.Direction.x, (away.y + away.y) + entry.Direction.y,
+        const Vector term{ (away.x + away.x) + entry.Direction.x, (away.y + away.y) + entry.Direction.y,
                            (away.z + away.z) + entry.Direction.z };
         ++count;
         sum += term;
@@ -495,7 +495,7 @@ bool ObstacleAvoidance::AverageEscapeDirection(Transform const& ship, Vector& ou
         return false;
     }
 
-    double const invCount = 1.0f / (double)count;
+    const double invCount = 1.0f / (double)count;
     outDirection.x = (float)(sum.x * invCount);
     outDirection.y = (float)(sum.y * invCount);
     outDirection.z = (float)(sum.z * invCount);

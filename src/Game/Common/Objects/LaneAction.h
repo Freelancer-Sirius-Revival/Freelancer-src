@@ -17,11 +17,11 @@ struct LaneRingTransform
 class CLaneAction : public PhySys::CController, public IAction  // retail: LaneAction
 {
 public:
-    CLaneAction(IObjInspect const* entranceRing, IObjInspect const* secondRing, IObjRW const* traveller,
+    CLaneAction(const IObjInspect* entranceRing, const IObjInspect* secondRing, const IObjRW* traveller,
                 bool midLane);
     virtual ~CLaneAction();
 
-    virtual char const* GetID() const override { return "LaneAction"; }
+    virtual const char* GetID() const override { return "LaneAction"; }
 
     virtual bool Update(float dt) override;
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
@@ -38,14 +38,14 @@ public:
 private:
     IObjRW* TradelaneObj() const;
     void InitializeApproach(bool midLane);
-    void BuildRingTransform(IObjInspect const* ring, LaneRingTransform& outXform);
-    void SetLegEnd(IObjInspect const* ring);
-    void ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransform const& b,
+    void BuildRingTransform(const IObjInspect* ring, LaneRingTransform& outXform);
+    void SetLegEnd(const IObjInspect* ring);
+    void ProjectOntoSegment(const LaneRingTransform& a, const LaneRingTransform& b,
                             float* outProgress, Transform* outResult);
     bool StepLeaving(float dt);
     void AdvanceRingLeg(float& progress);
     void ApplyFollowerLateralOffset(IObjRW*& outFormationLeader);
-    bool ShouldExitAfterLeader(Transform const& snapshot, IObjRW const* formationLeader) const;
+    bool ShouldExitAfterLeader(const Transform& snapshot, const IObjRW* formationLeader) const;
     void ApplyEntryAlignmentBlend();
 
     BaseWatcher m_TradelaneObjWatcher;

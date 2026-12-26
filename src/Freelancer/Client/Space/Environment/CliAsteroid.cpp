@@ -81,7 +81,7 @@ namespace
 
     bool AreBandsOn()
     {
-        int const option = GetGameOption(GAME_OPT_ASTEROID_EXT);
+        const int option = GetGameOption(GAME_OPT_ASTEROID_EXT);
         return option > ASTEROID_EXT_OFF && option < ASTEROID_EXT_COUNT;
     }
 
@@ -126,7 +126,7 @@ float CliAsteroid::FillDistance() const
 // The near field ends where the billboards begin, and the exclusion zones reach a little farther.
 void CliAsteroid::ApplyFillDistance()
 {
-    float const fillDist = FillDistance();
+    const float fillDist = FillDistance();
     if (m_HasBillboards)
         m_Billboard.SetFadePlanes(fillDist, fillDist + m_CubeSize * CUBE_MARGIN_FACTOR);
     if (m_ExclusionMgr != nullptr)
@@ -138,7 +138,7 @@ void CliAsteroid::ApplyFillDistance()
 void CliAsteroid::ApplyDetail(float detail)
 {
     // Asteroids with a collision surface exist within this distance.
-    double const oneMinusDetail = 1.0 - detail;
+    const double oneMinusDetail = 1.0 - detail;
     m_FillDetailScale = (float)(
         (oneMinusDetail * FILL_SCALE_AT_ZERO_DETAIL + detail) * s_AsteroidDistanceScale);
     if (!m_Loaded || m_CmnField == nullptr)
@@ -150,7 +150,7 @@ void CliAsteroid::ApplyDetail(float detail)
         m_Billboard.SetQuality(detail);
 
     // The dynamic asteroids are created again in the new number.
-    for (std::unique_ptr<CliDynamicAsteroid> const& manager : m_DynamicAsteroids)
+    for (const std::unique_ptr<CliDynamicAsteroid>& manager : m_DynamicAsteroids)
     {
         manager->ReleaseSlots();
         manager->ResizeSlots(DynamicAsteroidScale(detail));
@@ -259,7 +259,7 @@ void CliAsteroid::ParseFieldSection(INIReader& reader, int& lod)
 void CliAsteroid::TintBand(AsteroidBand& band)
 {
     band.ApplyTints(&m_DiffuseColor, &m_AmbientColor);
-    ColorRGB const increase = {(float)m_AmbientIncrease[0], (float)m_AmbientIncrease[1],
+    const ColorRGB increase = {(float)m_AmbientIncrease[0], (float)m_AmbientIncrease[1],
                                (float)m_AmbientIncrease[2]};
     band.SetAmbientIncrease(increase * (1.0f / 255.0f));
 }
@@ -268,7 +268,7 @@ namespace
 {
     // Reads the section to its end. The last "zone" of an existing zone counts; null without one.
     // owner: for the message.
-    Universe::IZone* ReadZoneKey(INIReader& reader, char const* owner)
+    Universe::IZone* ReadZoneKey(INIReader& reader, const char* owner)
     {
         Universe::IZone* zone = nullptr;
         while (reader.ReadValue())
@@ -276,8 +276,8 @@ namespace
             reader.AcceptName();
             if (!reader.IsValue("zone"))
                 continue;
-            char const* const nickname = reader.GetValueString();
-            Universe::IZone const* const found = Universe::GetZone(nickname);
+            const char* const nickname = reader.GetValueString();
+            const Universe::IZone* const found = Universe::GetZone(nickname);
             if (found == nullptr)
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s linked to missing Zone (%s)",
                         __FILE__, __LINE__, owner, nickname);
@@ -330,7 +330,7 @@ void CliAsteroid::LoadDynamicAsteroidsSection(INIReader& reader)
 
 // The common field reads the same file again, before the meshes are built.
 // Retail: 0x00520850
-void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
+void CliAsteroid::LoadFieldINI(const char* fieldINIRel)
 {
     INIReader reader;
 
@@ -375,8 +375,8 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
                 {
                     if (!reader.IsValue("file"))
                         continue;
-                    char const* rel = reader.GetValueString();
-                    char const* full = GetFullFilename(rel);
+                    const char* rel = reader.GetValueString();
+                    const char* full = GetFullFilename(rel);
                     m_Shapes.Load(full, nullptr);
                 }
             }
@@ -443,7 +443,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
         TintBand(band);
         band.BuildRing();
         band.FirstPiece = pieceCursor;
-        int const pieceCount = band.GetRenderParts();
+        const int pieceCount = band.GetRenderParts();
         pieceCursor += pieceCount;
         m_ExclusionPieceCount += (unsigned)pieceCount;
     }
@@ -462,7 +462,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
 
 // False without the zone; the field is then destroyed. A field without its file stays.
 // Retail: 0x0051ff50
-bool CliAsteroidCreateAndLoad(char const* fieldINIRel, char const* zoneNickname)
+bool CliAsteroidCreateAndLoad(const char* fieldINIRel, const char* zoneNickname)
 {
     CliAsteroid* const obj = new CliAsteroid;
     Registry().push_back(obj);
@@ -481,7 +481,7 @@ bool CliAsteroidCreateAndLoad(char const* fieldINIRel, char const* zoneNickname)
     }
 
     // Other shapes are loaded all the same.
-    unsigned const shape = zone->GetShape();
+    const unsigned shape = zone->GetShape();
     if (shape != Universe::ZONE_SHAPE_SPHERE && shape != Universe::ZONE_SHAPE_ELLIPSOID)
     {
         g_Fdump(FDUMP_WARNING,
@@ -577,7 +577,7 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
     {
         CliAsteroidCubeMap& cubes = m_Cubes;
 
-        for (CmnAsteroid::AsteroidMarker const& event : m_CmnField->GetChanges())
+        for (const CmnAsteroid::AsteroidMarker& event : m_CmnField->GetChanges())
             cubes[event.CubeID].ApplyEvent(&event);
 
         CliAsteroidCubeMap::iterator cubeIt = cubes.begin();
@@ -589,7 +589,7 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
                 ++cubeIt;
         }
 
-        for (std::unique_ptr<CliDynamicAsteroid> const& manager : m_DynamicAsteroids)
+        for (const std::unique_ptr<CliDynamicAsteroid>& manager : m_DynamicAsteroids)
             manager->Update(cam, dt, m_ExclusionMgr);
     }
 
@@ -604,7 +604,7 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
     // All exclusion bands fade together.
     if (m_ExclusionBands.empty())
         return;
-    float const fraction = m_CmnField->NearFieldFraction(camPos, EXCLUSION_BAND_FADE_DIST);
+    const float fraction = m_CmnField->NearFieldFraction(camPos, EXCLUSION_BAND_FADE_DIST);
     for (AsteroidBand& band : m_ExclusionBands)
     {
         band.SetMaxAlpha(fraction);
@@ -644,7 +644,7 @@ float* CliAsteroid::GetPiecePos(int pieceIndex, float* outXYZ)
 // Retail: 0x005247f0
 float CliAsteroid::GetPieceRadius(int pieceIndex)
 {
-    AsteroidBand const* const band = FindBand(pieceIndex);
+    const AsteroidBand* const band = FindBand(pieceIndex);
     if (band != nullptr)
         return band->GetPieceRadius(pieceIndex);
 
@@ -654,7 +654,7 @@ float CliAsteroid::GetPieceRadius(int pieceIndex)
     return 1.0f;
 }
 
-std::list<CliAsteroid*> const& GetAsteroidFields()
+const std::list<CliAsteroid*>& GetAsteroidFields()
 {
     return Registry();
 }
@@ -669,7 +669,7 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
         return;
 
     ICamera* const camera = AsCamera(cam);
-    float const savedFar = camera->GetZFar();
+    const float savedFar = camera->GetZFar();
     cam->ZFar = g_DistantFarPlane;
 
     Win3DDisable(WIN3D_LIGHTING_CAP);
@@ -703,7 +703,7 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
 // Retail: 0x00522700
 void CliAsteroid::LightAround(CSpaceCamera* cam, float distance)
 {
-    ICamera const* const camera = AsCamera(cam);
+    const ICamera* const camera = AsCamera(cam);
 
     // A field with contains_fog_zone takes the fog of the nebula the camera is in.
     float fogFactor = 1.0f;
@@ -721,7 +721,7 @@ void CliAsteroid::LightAround(CSpaceCamera* cam, float distance)
         }
     }
 
-    Vector const point =
+    const Vector point =
         *camera->GetPosition() + GetMatrixColumn(*camera->GetOrientation(), 2) * distance;
     StarSysApplyObjectLighting(&point, LIGHT_AROUND_RADIUS, cam, m_FogNebula, fogFactor, true);
 
@@ -734,19 +734,19 @@ void CliAsteroid::LightAround(CSpaceCamera* cam, float distance)
 }
 
 // lod: the key LOD of [Field]. fieldINIRel is only for messages.
-void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
+void CliAsteroid::MergeCubeMesh(int lod, const char* fieldINIRel)
 {
     m_Mesh.Clear();
 
     if (m_CmnField != nullptr)
     {
-        for (CmnAsteroid::AsteroidCubeArchEntry const& entry : m_CmnField->ArchList)
+        for (const CmnAsteroid::AsteroidCubeArchEntry& entry : m_CmnField->ArchList)
         {
-            Archetype::CAsteroidArchetype const* const arch = entry.Arch;
+            const Archetype::CAsteroidArchetype* const arch = entry.Arch;
             IMeshRead* mesh = nullptr;
             IRenderableMesh* rMesh = nullptr;
 
-            int const engineIndex = (int)arch->EngineIndex;
+            const int engineIndex = (int)arch->EngineIndex;
             if (DALib::g_Engine->QueryEngineComponent(engineIndex, IID_IMeshRead,
                                                     reinterpret_cast<void**>(&mesh)) < 0)
             {
@@ -824,7 +824,7 @@ namespace
     struct CubeBounds
     {
         // Around the cube at pos.
-        explicit CubeBounds(Vector const& pos)
+        explicit CubeBounds(const Vector& pos)
             : MinX(AsteroidCubeCoord(pos.x))
             , MaxX(MinX)
             , MinY(AsteroidCubeCoord(pos.y))
@@ -835,7 +835,7 @@ namespace
         }
 
         // To the cube at pos.
-        void Extend(Vector const& pos)
+        void Extend(const Vector& pos)
         {
             ExtendAxis(AsteroidCubeCoord(pos.x), MinX, MaxX);
             ExtendAxis(AsteroidCubeCoord(pos.y), MinY, MaxY);
@@ -860,15 +860,15 @@ namespace
     // The directions of the camera and the side planes of its view.
     struct CubeView
     {
-        explicit CubeView(ICamera const* camera)
+        explicit CubeView(const ICamera* camera)
         {
-            float const fovY = camera->GetFovYDeg() * DEGREES_TO_RADIANS_FLOAT;
+            const float fovY = camera->GetFovYDeg() * DEGREES_TO_RADIANS_FLOAT;
             // The view is wider on a wide screen than GetHalfFovXDeg.
             TanY = tanf(fovY);
             TanX = TanY * camera->GetAspect();
-            float const halfFovX = atanf(TanX);
+            const float halfFovX = atanf(TanX);
 
-            Matrix const& orientation = *camera->GetOrientation();
+            const Matrix& orientation = *camera->GetOrientation();
             Right = GetMatrixColumn(orientation, 0);
             Up = GetMatrixColumn(orientation, 1);
             Forward = -GetMatrixColumn(orientation, 2);
@@ -880,13 +880,13 @@ namespace
         }
 
         // delta: from the tip of the view. depth: its distance along the view.
-        bool IsOutsideToTheSide(Vector const& delta, float depth) const
+        bool IsOutsideToTheSide(const Vector& delta, float depth) const
         {
-            float const sideX = Dot(delta, Right);
+            const float sideX = Dot(delta, Right);
             if (fabsf(sideX) > TanX * depth &&
                 Dot(sideX > 0.0f ? RightNormal : LeftNormal, delta) < 0.0f)
                 return true;
-            float const sideY = Dot(delta, Up);
+            const float sideY = Dot(delta, Up);
             return fabsf(sideY) > TanY * depth &&
                    Dot(sideY > 0.0f ? TopNormal : BottomNormal, delta) < 0.0f;
         }
@@ -921,7 +921,7 @@ bool CliAsteroid::UploadMesh(VertexMemoryLock& outLock)
 }
 
 // Also gives the share of empty cubes at this place.
-bool CliAsteroid::IsCubeExcluded(Vector const& cubePos, float& outEmptyFreq) const
+bool CliAsteroid::IsCubeExcluded(const Vector& cubePos, float& outEmptyFreq) const
 {
     outEmptyFreq = m_EmptyCubeFreq;
     if (m_ExclusionMgr == nullptr)
@@ -935,14 +935,14 @@ bool CliAsteroid::IsCubeExcluded(Vector const& cubePos, float& outEmptyFreq) con
 }
 
 // False for a cube without asteroids: outside the zone, excluded, or one of the empty ones.
-bool CliAsteroid::FindCube(Vector const& cubePos, Matrix& outOrient) const
+bool CliAsteroid::FindCube(const Vector& cubePos, Matrix& outOrient) const
 {
     if (Zone->GetImmersion(cubePos) <= MIN_CUBE_IMMERSION)
         return false;
     float emptyFreq = 0.0f;
     if (IsCubeExcluded(cubePos, emptyFreq))
         return false;
-    unsigned long const cubeID = CmnAsteroid::ComputeCubeID(cubePos);
+    const unsigned long cubeID = CmnAsteroid::ComputeCubeID(cubePos);
     return cubeID != CmnAsteroid::NO_CUBE_ID &&
            CmnAsteroid::ComputeCubeOrientation(cubeID, &outOrient, m_CmnField->GetRotations(),
                                                emptyFreq);
@@ -972,7 +972,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     {
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
         CEngineLight::ClearRegisteredList();
-        unsigned char const white[3] = {0xff, 0xff, 0xff};
+        const unsigned char white[3] = {0xff, 0xff, 0xff};
         EngineLightSetAmbientRGBBytes(white);
     }
 
@@ -988,41 +988,41 @@ void CliAsteroid::DrawCubes(CSpaceCamera* cam)
     ICamera* const camera = AsCamera(cam);
     CmnAsteroid::AsteroidField* const cmn = m_CmnField;
 
-    Transform const viewXform = *camera->GetViewTransform();
-    Vector const camPos = *camera->GetPosition();
-    CubeView const view(camera);
+    const Transform viewXform = *camera->GetViewTransform();
+    const Vector camPos = *camera->GetPosition();
+    const CubeView view(camera);
 
-    float const fill = FillDistance();
-    float const margin = m_CubeSize * CUBE_MARGIN_FACTOR;
-    Vector const nearPt = camPos - view.Forward * margin;
+    const float fill = FillDistance();
+    const float margin = m_CubeSize * CUBE_MARGIN_FACTOR;
+    const Vector nearPt = camPos - view.Forward * margin;
 
     // From the camera and the corners of the view at the fill distance.
     CubeBounds bounds(cmn->ClosestCubePos(camPos - view.Forward * (float)m_CubeSize));
-    Vector const ahead = view.Forward * fill;
-    Vector const toRight = view.Right * (view.TanX * fill);
-    Vector const toTop = view.Up * (view.TanY * fill);
-    Vector const corners[4] = {ahead + toRight + toTop, ahead + toRight - toTop,
+    const Vector ahead = view.Forward * fill;
+    const Vector toRight = view.Right * (view.TanX * fill);
+    const Vector toTop = view.Up * (view.TanY * fill);
+    const Vector corners[4] = {ahead + toRight + toTop, ahead + toRight - toTop,
                                ahead - toRight - toTop, ahead - toRight + toTop};
-    for (Vector const& corner : corners)
+    for (const Vector& corner : corners)
         bounds.Extend(cmn->ClosestCubePos(camPos + corner));
 
-    bool const fading = m_MaxAlpha < 1.0f;
+    const bool fading = m_MaxAlpha < 1.0f;
     bool blendState = fading;
     D3DMATERIAL8 material = AsteroidMaterial(m_DiffuseColor, m_AmbientColor,
                                              GetGameOption(GAME_OPT_LIGHTING) != 0 && !fading);
 
-    float const halfCube = m_CubeSize * 0.5f;
-    float const reach = fill + margin;
-    float const fadeStart = reach - halfCube;
+    const float halfCube = m_CubeSize * 0.5f;
+    const float reach = fill + margin;
+    const float fadeStart = reach - halfCube;
 
-    unsigned long const playerCubeID =
+    const unsigned long playerCubeID =
         CmnAsteroid::ComputeCubeID(cmn->ClosestCubePos(camPos));
     bool playerCubeSeen = false;
 
     // One upload for all cubes.
     bool uploaded = false;
     VertexMemoryLock lock = {};
-    auto const drawCubeAt = [&](Vector const& cubePos, Matrix const& orient, float alpha)
+    const auto drawCubeAt = [&](const Vector& cubePos, const Matrix& orient, float alpha)
     {
         if (!uploaded && !UploadMesh(lock))
             return false;
@@ -1043,9 +1043,9 @@ void CliAsteroid::DrawCubes(CSpaceCamera* cam)
         {
             for (int z = bounds.MinZ; z <= bounds.MaxZ; z += m_CubeSize)
             {
-                Vector const cubePos = cmn->ClosestCubePos({(float)x, (float)y, (float)z});
-                Vector const delta = cubePos - nearPt;
-                float const depth = fabsf(Dot(view.Forward, delta));
+                const Vector cubePos = cmn->ClosestCubePos({(float)x, (float)y, (float)z});
+                const Vector delta = cubePos - nearPt;
+                const float depth = fabsf(Dot(view.Forward, delta));
                 if (depth > reach || view.IsOutsideToTheSide(delta, depth))
                     continue;
 
@@ -1072,7 +1072,7 @@ void CliAsteroid::DrawCubes(CSpaceCamera* cam)
     // The cube around the camera does not fade.
     if (playerCubeSeen || playerCubeID == CmnAsteroid::NO_CUBE_ID)
         return;
-    Vector const playerPos = cmn->ClosestCubePos(camPos);
+    const Vector playerPos = cmn->ClosestCubePos(camPos);
     Matrix orient;
     if (FindCube(playerPos, orient))
         drawCubeAt(playerPos, orient, m_MaxAlpha);
@@ -1109,7 +1109,7 @@ void CliAsteroid::Tick(CSpaceCamera* cam)
             ambientDone = false;
     }
 
-    for (std::unique_ptr<CliDynamicAsteroid> const& manager : m_DynamicAsteroids)
+    for (const std::unique_ptr<CliDynamicAsteroid>& manager : m_DynamicAsteroids)
         manager->Draw(cam, &ambientDone, this);
 }
 

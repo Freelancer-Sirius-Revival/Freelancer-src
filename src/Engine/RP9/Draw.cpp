@@ -27,7 +27,7 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
     if ((cache.Dirty & STREAM_DIRTY_INDICES) != 0)
     {
         cache.Dirty &= ~STREAM_DIRTY_INDICES;
-        Rp9IB const* ib = cache.IndexBuffer;
+        const Rp9IB* ib = cache.IndexBuffer;
         IDirect3DIndexBuffer9* ibGPU = nullptr;
         if (ib != nullptr)
             ibGPU = ib->GPU;
@@ -44,7 +44,7 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
     if (!streamDone && (cache.Dirty & STREAM_DIRTY_VERTEX_SOURCE) != 0)
     {
         cache.Dirty &= ~STREAM_DIRTY_VERTEX_SOURCE;
-        Rp9VB const* vb = cache.VertexBuffer;
+        const Rp9VB* vb = cache.VertexBuffer;
         IDirect3DVertexBuffer9* vbGPU = nullptr;
         unsigned long shader = 0;
         if (vb == nullptr)

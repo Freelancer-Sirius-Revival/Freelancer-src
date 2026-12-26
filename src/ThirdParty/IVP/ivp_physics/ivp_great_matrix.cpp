@@ -20,7 +20,7 @@ namespace
     }
 
     // (Ptr - AlignDown16(Ptr)) / 4: floats between the aligned block start and Ptr.
-    int FloatsAboveBlock(float const* Ptr)
+    int FloatsAboveBlock(const float* Ptr)
     {
         return static_cast<int>(reinterpret_cast<uintptr_t>(Ptr) & 0xF) >> 2;
     }
@@ -29,7 +29,7 @@ namespace
     // AddMultipleLine, SubtractRowLU, SubtractRowLZero and SubtractRowL:
     // nothing for Count <= 0, else (Count + 3) / 4 blocks. Product and sum
     // stay on the x87 stack; each element is rounded to float on store.
-    void AddScaledBlocks(float* Dst, float const* Src, int Count, float Factor)
+    void AddScaledBlocks(float* Dst, const float* Src, int Count, float Factor)
     {
         if (Count <= 0)
             return;
@@ -111,7 +111,7 @@ IVP_Great_Matrix_Many_Zero::IVP_Great_Matrix_Many_Zero()
 int IVP_Great_Matrix_Many_Zero::TestResultRow(int Row) const
 {
     double Sum = 0.0;
-    float const* RowPtr = MatrixValues + AlignedRowLen * Row;
+    const float* RowPtr = MatrixValues + AlignedRowLen * Row;
     for (int I = 0; I < Columns; ++I)
         Sum = (double)(ResultVector[I]) * (double)(RowPtr[I]) + Sum;
 
@@ -204,7 +204,7 @@ int IVP_Great_Matrix_Many_Zero::SolveLowerNullMatrix()
     for (int Row = Columns - 1; Row >= 0; --Row)
     {
         double Sum = DesiredVector[Row];
-        float const* RowPtr = MatrixValues + AlignedRowLen * Row;
+        const float* RowPtr = MatrixValues + AlignedRowLen * Row;
         for (int K = Columns - 1; K > Row; --K)
             Sum = Sum - (double)(DesiredVector[K]) * (double)(RowPtr[K]);
 
@@ -230,7 +230,7 @@ int IVP_Great_Matrix_Many_Zero::SolveLowerNullMatrix()
 // Extracts the active rows and columns. Sorted indices make the last index enough
 // to recognize a contiguous prefix.
 // Retail: 0x06366420
-void IVP_Great_Matrix_Many_Zero::FillFromBiggerMatrix(IVP_Great_Matrix_Many_Zero const* Big, int const* Indices, int Count)
+void IVP_Great_Matrix_Many_Zero::FillFromBiggerMatrix(const IVP_Great_Matrix_Many_Zero* Big, const int* Indices, int Count)
 {
     if (Count == 0)
         return;
@@ -239,7 +239,7 @@ void IVP_Great_Matrix_Many_Zero::FillFromBiggerMatrix(IVP_Great_Matrix_Many_Zero
         // Identity prefix: whole aligned rows are copied in blocks of four.
         for (int I = 0; I < Count; ++I)
         {
-            float const* Src = Big->MatrixValues + Indices[I] * Big->AlignedRowLen;
+            const float* Src = Big->MatrixValues + Indices[I] * Big->AlignedRowLen;
             float* Dst = MatrixValues + AlignedRowLen * I;
             if (AlignedRowLen - 1 >= 0)
             {
@@ -260,7 +260,7 @@ void IVP_Great_Matrix_Many_Zero::FillFromBiggerMatrix(IVP_Great_Matrix_Many_Zero
     for (int I = 0; I < Count; ++I)
     {
         float* Dst = MatrixValues + AlignedRowLen * I;
-        float const* Src = Big->MatrixValues + Indices[I] * Big->AlignedRowLen;
+        const float* Src = Big->MatrixValues + Indices[I] * Big->AlignedRowLen;
         for (int J = 0; J < Count; ++J)
             Dst[J] = Src[Indices[J]];
         DesiredVector[I] = Big->DesiredVector[Indices[I]];
@@ -273,7 +273,7 @@ void IVP_Great_Matrix_Many_Zero::MultAlignedMatrix()
     for (int Row = 0; Row < Columns; ++Row)
     {
         double Sum = 0.0;
-        float const* RowPtr = MatrixValues + Row * AlignedRowLen;
+        const float* RowPtr = MatrixValues + Row * AlignedRowLen;
         for (int K = 0; K < Columns; ++K)
             Sum = (double)(DesiredVector[K]) * (double)(RowPtr[K]) + Sum;
         ResultVector[Row] = (float)(Sum);
@@ -504,7 +504,7 @@ void IVP_Incr_L_U_Matrix::MultVecWithL()
     for (int Row = NSub - 1; Row >= 0; --Row)
     {
         double Sum = 0.0;
-        float const* LRow = LMatrix + Row * AlignedRowLen;
+        const float* LRow = LMatrix + Row * AlignedRowLen;
         for (int K = NSub - 1; K >= 0; --K)
             Sum = (double)(LRow[K]) * (double)(MultVec[K]) + Sum;
         TempVec[Row] = (float)(Sum);
@@ -518,7 +518,7 @@ void IVP_Incr_L_U_Matrix::SolveUpperTriangle()
     for (int Row = NSub - 1; Row >= 0; --Row)
     {
         double Sum = 0.0;
-        float const* URow = UMatrix + AlignedRowLen * Row;
+        const float* URow = UMatrix + AlignedRowLen * Row;
         for (int K = NSub - 1; K > Row; --K)
             Sum = (double)(TempVec[K]) * (double)(URow[K]) + Sum;
         float Value = (float)((double)(TempVec[Row]) - Sum); // rounded once, stored twice
@@ -556,7 +556,7 @@ void IVP_Linear_Constraint_Solver::UpdateDeltaAccelOfInactives()
     for (int I = RActives; I < NVariables; ++I)
     {
         int Var = ActivesInactivesIgnored[I];
-        float const* Row = FullAMatrix.MatrixValues + AlignedSize * Var;
+        const float* Row = FullAMatrix.MatrixValues + AlignedSize * Var;
         double Sum = 0.0;
         for (int K = 0; K < RActives; ++K)
         {
@@ -573,7 +573,7 @@ void IVP_Linear_Constraint_Solver::ComputeResidual()
     for (int I = 0; I < NVariables; ++I)
     {
         double Sum = 0.0;
-        float const* Row = FullA + AlignedSize * I;
+        const float* Row = FullA + AlignedSize * I;
         for (int K = NVariables - 1; K >= 0; --K)
             Sum = (double)(Row[K]) * (double)(FullX[K]) + Sum;
         Residual[I] = (float)(Sum - (double)(FullB[I]));
@@ -1060,7 +1060,7 @@ int IVP_Linear_Constraint_Solver::SetupLUFromActives()
     {
         int Var = ActivesInactivesIgnored[I];
         LuMatrix.InputVec[I] = FullB[Var];
-        float const* Row = FullA + AlignedSize * Var;
+        const float* Row = FullA + AlignedSize * Var;
         float* URow = LuMatrix.UMatrix + I * LuMatrix.AlignedRowLen;
         for (int J = 0; J < RActives; ++J)
             URow[J] = Row[ActivesInactivesIgnored[J]];

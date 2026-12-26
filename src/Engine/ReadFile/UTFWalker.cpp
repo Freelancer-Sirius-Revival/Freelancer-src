@@ -204,7 +204,7 @@ bool UTFWalker::IsValidHandle(unsigned long value) const
 {
     if (value == NO_FILE_HANDLE)
         return false;
-    for (UTFHandle const& handle : m_Handles)
+    for (const UTFHandle& handle : m_Handles)
     {
         if ((unsigned long)&handle == value)
             return true;

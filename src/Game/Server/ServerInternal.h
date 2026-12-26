@@ -52,16 +52,16 @@ constexpr int ACCESS_READ_WRITE = 6;
 constexpr int INVALID_FIND_HANDLE = -1;
 // For names in the log: control characters and line separators become '?', also those that appear
 // when the character is narrowed to char. null gives an empty text.
-std::wstring Server_LogName(wchar_t const* name);
+std::wstring Server_LogName(const wchar_t* name);
 
 // SrvMisc.cpp
 namespace pub
 {
 namespace SpaceObj
 {
-void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
+void SpaceObj_BuildTransportLoadout(const Archetype::CShipArchetype* arch,
                                     SubObjectID::EquipIDMaker* idMaker,
-                                    COwnerList<CargoDesc> const* cargo,
+                                    const COwnerList<CargoDesc>* cargo,
                                     EquipDescVector* out);
 } // namespace SpaceObj
 } // namespace pub
@@ -76,7 +76,7 @@ void Server_LandPlayer(UniverseBaseID baseID, GameClientID sessionID);
 extern "C" int __cdecl Server_ControllerSetHeartbeat(ContentControllerID controllerID, float interval);
 extern "C" bool __cdecl Server_ControllerExists(const ContentControllerID& controllerID);
 ContentControllerID Server_ControllerCreate(const char* dllPath, const char* instanceName,
-                                            void const* parms, pub::Controller::Priority priority);
+                                            const void* parms, pub::Controller::Priority priority);
 // The controller is destroyed in the next tick.
 void Server_ControllerDestroy(ContentControllerID controllerID);
 
@@ -125,5 +125,5 @@ bool Server_CanLaunch(WorldObjectID shipID, GameClientID sessionID);
 // orientation keeps the present one. A move to another system is complete when the client reports
 // the switch. false when the player has no ship in space, and for another system also when it
 // does not exist, the ship is leaving through a dock or gate, or another move waits.
-bool Server_MovePlayerShip(GameClientID playerID, Vector const& position, Matrix const* orientation,
+bool Server_MovePlayerShip(GameClientID playerID, const Vector& position, const Matrix* orientation,
                            StarSystemID systemID = NO_SYSTEM_ID);

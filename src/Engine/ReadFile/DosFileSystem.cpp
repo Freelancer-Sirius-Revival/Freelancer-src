@@ -70,7 +70,7 @@ void CDosFileSystem::AdoptDirectoryRoot(const char* path)
 
 // Opens a file or folder by path. A request with a parent is for a file that the UTF factory has
 // refused because it is no archive.
-Genresult CDosFileSystem::CreateOnSingleton(FileSystemDesc const* fsDesc, void** created)
+Genresult CDosFileSystem::CreateOnSingleton(const FileSystemDesc* fsDesc, void** created)
 {
     if (fsDesc->Parent != nullptr)
         return GR_OPEN_FAILED;
@@ -94,7 +94,7 @@ Genresult CDosFileSystem::CreateOnSingleton(FileSystemDesc const* fsDesc, void**
 }
 
 // path is the full path of the file in fsDesc.
-Genresult CDosFileSystem::OpenFileInstance(const char* path, FileSystemDesc const* fsDesc, void** created)
+Genresult CDosFileSystem::OpenFileInstance(const char* path, const FileSystemDesc* fsDesc, void** created)
 {
     CDosFileSystem* const child = new CDosFileSystem();
     if (!child->OpenWin32File(path, fsDesc))

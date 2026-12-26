@@ -31,11 +31,11 @@ namespace
     std::map<unsigned int, RmKillableSolar> s_RmKillableSolars;
     std::vector<RmCriticalLoot> s_RmCriticalLoot;
 
-    ReputationGroupID const RM_BONUS_LOOT_ALL_FACTIONS = NO_AFFILIATION;
+    const ReputationGroupID RM_BONUS_LOOT_ALL_FACTIONS = NO_AFFILIATION;
 
     struct RmBonusLootCandidate
     {
-        RmBonusLootEntry const* Record;
+        const RmBonusLootEntry* Record;
         float Weight;
     };
 
@@ -45,8 +45,8 @@ namespace
     {
         if (it == s_RmBonusLoot.end())
             return;
-        std::vector<RmBonusLootEntry> const& records = it->second;
-        for (RmBonusLootEntry const& record : records)
+        const std::vector<RmBonusLootEntry>& records = it->second;
+        for (const RmBonusLootEntry& record : records)
         {
             if (!((record.DifficultyMin < difficulty || record.DifficultyMin == difficulty) &&
                 (difficulty < record.DifficultyMax || difficulty == record.DifficultyMax)))
@@ -148,7 +148,7 @@ void __cdecl LoadRmLootInfo(INIReader* reader)
 
 // The entries for "all" and those of the faction are drawn from together.
 // Retail: 0x06f564d0
-RmBonusLootEntry const* __cdecl PickRmBonusLoot(ReputationGroupID faction, float difficulty)
+const RmBonusLootEntry* __cdecl PickRmBonusLoot(ReputationGroupID faction, float difficulty)
 {
     std::vector<RmBonusLootCandidate> candidates;
 
@@ -160,7 +160,7 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(ReputationGroupID faction, float
     CollectBonusLootCandidates(factionIt, difficulty, &candidates);
 
     // None when all the weights are 0.
-    std::vector<RmBonusLootCandidate>::iterator const picked =
+    const std::vector<RmBonusLootCandidate>::iterator picked =
         PickByWeight(candidates, &RmBonusLootCandidate::Weight);
     return picked != candidates.end() ? picked->Record : nullptr;
 }
@@ -225,7 +225,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
                 entry.ZoneTypeMask = 0;
                 for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
                 {
-                    char const* value = reader->GetValueString(index);
+                    const char* value = reader->GetValueString(index);
                     if (_stricmp(value, "rock") == 0)
                         entry.ZoneTypeMask |= Universe::ZONE_PROP_ROCK;
                     else if (_stricmp(value, "debris") == 0)
@@ -240,7 +240,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             }
             else if (reader->IsValue("pilot_choices"))
             {
-                int const choices = reader->GetValueInt(0);
+                const int choices = reader->GetValueInt(0);
                 entry.PilotChoices = std::clamp(choices, 1, RM_SOLAR_PILOT_COUNT);
                 if (entry.PilotChoices != choices)
                 {

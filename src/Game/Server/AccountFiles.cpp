@@ -21,7 +21,7 @@ namespace
 
 // The result is a static buffer.
 // Retail: 0x06d460f0
-char const* Server_GetAccountsRoot()
+const char* Server_GetAccountsRoot()
 {
     char userDataPath[MAX_PATH];
     GetUserDataPath(userDataPath);
@@ -66,8 +66,8 @@ namespace
     {
         if (s_AccountCRCTableReady)
             return;
-        unsigned int const topBit = 1u << (ACCOUNT_CRC_WIDTH - 1);
-        unsigned int const mask = ((topBit - 1) * 2u + 1u) | 1u;
+        const unsigned int topBit = 1u << (ACCOUNT_CRC_WIDTH - 1);
+        const unsigned int mask = ((topBit - 1) * 2u + 1u) | 1u;
         for (unsigned int index = 0; index < UCHAR_MAX + 1; ++index)
         {
             unsigned int work = AccountCRCReflect(index, CHAR_BIT) & UCHAR_MAX;
@@ -89,7 +89,7 @@ namespace
 
 } // namespace
 
-unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCount)
+unsigned int Server_AccountCRC(const unsigned char* bytes, unsigned int byteCount)
 {
     AccountCRCBuildTable();
 
@@ -98,8 +98,8 @@ unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCoun
         crc = s_AccountCRCTable[(crc & UCHAR_MAX) ^ bytes[i]] ^ (crc >> CHAR_BIT);
 
     // Swaps the bytes.
-    unsigned int const topBit = 1u << (ACCOUNT_CRC_WIDTH - 1);
-    unsigned int const mask = ((topBit - 1) * 2u + 1u) | 1u;
+    const unsigned int topBit = 1u << (ACCOUNT_CRC_WIDTH - 1);
+    const unsigned int mask = ((topBit - 1) * 2u + 1u) | 1u;
     unsigned int remain = crc & mask;
     unsigned int folded = 0;
     for (unsigned int shift = CHAR_BIT; shift <= ACCOUNT_CRC_REGISTER_WIDTH; shift += CHAR_BIT)
@@ -111,17 +111,17 @@ unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCoun
 }
 
 // Retail: 0x06d46370
-std::string Server_HashedName(wchar_t const* name)
+std::string Server_HashedName(const wchar_t* name)
 {
-    unsigned int const length = (unsigned int)wcslen(name);
+    const unsigned int length = (unsigned int)wcslen(name);
 
     std::wstring lowered;
     lowered.reserve(length);
     for (unsigned int i = 0; i < length; ++i)
         lowered.push_back((wchar_t)towlower(name[i]));
 
-    unsigned int const folded = Server_AccountCRC(
-        reinterpret_cast<unsigned char const*>(lowered.c_str()), length * sizeof(wchar_t));
+    const unsigned int folded = Server_AccountCRC(
+        reinterpret_cast<const unsigned char*>(lowered.c_str()), length * sizeof(wchar_t));
 
     char hashed[0x20];
     FormatToBuffer(hashed, "%02x-%08x", length, folded);
@@ -129,7 +129,7 @@ std::string Server_HashedName(wchar_t const* name)
 }
 
 // Retail: 0x06d464f0
-void Server_BuildAccountDir(char* out, wchar_t const* accountName)
+void Server_BuildAccountDir(char* out, const wchar_t* accountName)
 {
     char folderName[MAX_PATH] = "";
     if (IsMPServer())
@@ -139,7 +139,7 @@ void Server_BuildAccountDir(char* out, wchar_t const* accountName)
     _makepath(out, nullptr, Server_GetAccountsRoot(), folderName, nullptr);
 }
 
-std::string Server_CharacterFileName(wchar_t const* characterName)
+std::string Server_CharacterFileName(const wchar_t* characterName)
 {
     return Server_HashedName(characterName) + ".fl";
 }
@@ -158,7 +158,7 @@ unsigned short Server_AccountNameFileXorKey()
         (unsigned int)(wcslen(ACCOUNT_NAME_FILE_KEY_SOURCE) * sizeof(wchar_t)));
 }
 
-bool Server_ReadAccountNameFile(char const* accountDir, std::wstring& outName)
+bool Server_ReadAccountNameFile(const char* accountDir, std::wstring& outName)
 {
     char path[MAX_PATH];
     _makepath(path, nullptr, accountDir, "name", nullptr);
@@ -166,11 +166,11 @@ bool Server_ReadAccountNameFile(char const* accountDir, std::wstring& outName)
     if (file == nullptr)
         return false;
     wchar_t text[ACCOUNT_NAME_FILE_CHARS];
-    size_t const count = fread(text, sizeof(text[0]), ACCOUNT_NAME_FILE_CHARS, file);
+    const size_t count = fread(text, sizeof(text[0]), ACCOUNT_NAME_FILE_CHARS, file);
     fclose(file);
 
     outName.assign(text, count);
-    unsigned short const xorKey = Server_AccountNameFileXorKey();
+    const unsigned short xorKey = Server_AccountNameFileXorKey();
     for (wchar_t& character : outName)
         character ^= xorKey;
     return true;

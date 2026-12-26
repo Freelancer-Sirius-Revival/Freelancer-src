@@ -72,7 +72,7 @@ namespace
     DecompExtended::Registration s_OffScreenKeysRegistration(OFFSCREEN_KEYS);
 } // namespace
 
-bool IsCursorOverEdgeArrow(Vector const& arrowPos, float scale)
+bool IsCursorOverEdgeArrow(const Vector& arrowPos, float scale)
 {
     float screenX = 0.0f;
     float screenY = 0.0f;
@@ -85,20 +85,20 @@ bool IsCursorOverEdgeArrow(Vector const& arrowPos, float scale)
     int cursorY = 0;
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
-    double const deltaX = screenX - (float)cursorX;
-    double const deltaY = (double)screenY - cursorY;
-    double const cursorDistance = std::sqrt(deltaY * deltaY + deltaX * deltaX);
-    double const pickRadius =
+    const double deltaX = screenX - (float)cursorX;
+    const double deltaY = (double)screenY - cursorY;
+    const double cursorDistance = std::sqrt(deltaY * deltaY + deltaX * deltaX);
+    const double pickRadius =
         (double)HUD_PLANE_DEPTH / EDGE_ARROW_DEPTH * scale / ui->ZNear * ui->ZNear * ui->XScale;
     return pickRadius >= cursorDistance;
 }
 
 // Through the side when the direction is flatter than the view, otherwise through the top or
 // bottom.
-Vector EdgeArrowPoint(Vector const& local, float sideFraction, float topFraction)
+Vector EdgeArrowPoint(const Vector& local, float sideFraction, float topFraction)
 {
-    CSpaceCamera const* const ui = Win3DGetCamera();
-    double const slope = (double)local.y / local.x;
+    const CSpaceCamera* const ui = Win3DGetCamera();
+    const double slope = (double)local.y / local.x;
     Vector arrowPos;
     arrowPos.z = EDGE_ARROW_DEPTH;
     if (std::fabs(local.y) * (double)ui->Aspect < std::fabs(local.x))
@@ -127,13 +127,13 @@ Vector EdgeArrowPoint(Vector const& local, float sideFraction, float topFraction
 namespace
 {
     // The arrow of the target does not fade.
-    unsigned char EdgeArrowAlpha(HUDContactRecord const* record, bool isTarget)
+    unsigned char EdgeArrowAlpha(const HUDContactRecord* record, bool isTarget)
     {
         float fade = 1.0f;
         if (!isTarget)
         {
-            bool const loot = (record->TypeFlags & OBJ_LOOT) != 0;
-            float const start = loot ? LOOT_ARROW_FADE_START : s_OffScreenFadeStart;
+            const bool loot = (record->TypeFlags & OBJ_LOOT) != 0;
+            const float start = loot ? LOOT_ARROW_FADE_START : s_OffScreenFadeStart;
             if (record->Distance > start)
                 fade = std::max<float>(1.0f - (record->Distance - start) * ARROW_FADE_PER_METRE, 0.0f);
         }
@@ -142,7 +142,7 @@ namespace
 
     // Only hostile objects, players and mission objects have an arrow. Planets, docks and the two
     // waypoints never have one.
-    bool HasEdgeArrow(IObjRW const* object, HUDContactRecord const* record)
+    bool HasEdgeArrow(const IObjRW* object, const HUDContactRecord* record)
     {
         if ((record->TypeFlags & (OBJ_PLANET | OBJ_DOCKING_RING | OBJ_JUMP_GATE)) != 0)
             return false;
@@ -157,19 +157,19 @@ namespace
     }
 } // namespace
 
-void DrawEdgeArrowTiles(ButtonMontageTile const* background, ButtonMontageTile const* arrow,
-                        Vector const& pos, ColorRGBA8 const& color, float size, float angle)
+void DrawEdgeArrowTiles(const ButtonMontageTile* background, const ButtonMontageTile* arrow,
+                        const Vector& pos, const ColorRGBA8& color, float size, float angle)
 {
     if (background == nullptr || arrow == nullptr)
         return;
-    ColorRGBA8 const backgroundColor = {0x0c, 0x3e, 0x7a, color.a};
+    const ColorRGBA8 backgroundColor = {0x0c, 0x3e, 0x7a, color.a};
     NNMontageDrawTileAt(background, &pos, backgroundColor, size, MONTAGE_MIRROR_NONE, angle);
     NNMontageDrawTileAt(arrow, &pos, color, size, MONTAGE_MIRROR_NONE, angle);
 }
 
 // Draws the arrow, and stores the object when the mouse is over it.
 // Retail: 0x004f0900
-void CHUDTargetableObjects::DrawOffScreenContact(IObjRW const* object, HUDContactRecord const* record,
+void CHUDTargetableObjects::DrawOffScreenContact(const IObjRW* object, const HUDContactRecord* record,
                                                 bool isTarget)
 {
     if ((record->TypeFlags & OBJ_SHIP_MASK) != 0 && !IsShipWithAffiliation(object))
@@ -179,7 +179,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW const* object, HUDContac
     else if (!HasEdgeArrow(object, record))
         return;
 
-    bool const waypoint = (record->TypeFlags & OBJ_WAYPOINT) != 0 ||
+    const bool waypoint = (record->TypeFlags & OBJ_WAYPOINT) != 0 ||
         (isTarget && HUDIsWaypointObjectID(object->GetID()));
     ColorRGBA8 color = ContactMarkerColor(object, waypoint);
     color.a = EdgeArrowAlpha(record, isTarget);
@@ -188,20 +188,20 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW const* object, HUDContac
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
     CEngineLight::ClearRegisteredList();
 
-    Vector const local = InverseTransformPoint(GetClientSoundListenerObject()->GetTransform(),
+    const Vector local = InverseTransformPoint(GetClientSoundListenerObject()->GetTransform(),
                                                object->GetCenterOfMass());
     Transform arrowXform;
     arrowXform.rotation = MultiplyMatrices(LookMatrix(Vector{local.x, local.y, 0.0f}),
                                            RotateMatrix(Vector{0.0f, 0.0f, 180.0f}));
     arrowXform.translation = EdgeArrowPoint(local, SIDE_EDGE_FRACTION, TOP_EDGE_FRACTION);
-    Vector const& arrowPos = arrowXform.translation;
+    const Vector& arrowPos = arrowXform.translation;
 
     // Waypoints do not turn. The target at a waypoint has no other arrow.
     if (waypoint)
         DrawOffScreenWaypoint(record, arrowPos, color, isTarget ? TARGET_ARROW_TILE_SIZE : CONTACT_ARROW_TILE_SIZE);
-    float const roll =
+    const float roll =
         waypoint ? 0.0f : HUDVectorAngle(arrowXform.rotation.e[0][2], arrowXform.rotation.e[1][2]);
-    float const angle = roll + PI_FLOAT - ARROW_TILE_ANGLE_OFFSET;
+    const float angle = roll + PI_FLOAT - ARROW_TILE_ANGLE_OFFSET;
     if (isTarget)
     {
         if (!waypoint)
@@ -218,10 +218,10 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW const* object, HUDContac
 }
 
 // Loot and players have arrows of their own. The hat marks a mission object.
-void CHUDTargetableObjects::DrawContactArrow(HUDContactRecord const* record, Vector const& arrowPos,
-                                             ColorRGBA8 const& color, float angle)
+void CHUDTargetableObjects::DrawContactArrow(const HUDContactRecord* record, const Vector& arrowPos,
+                                             const ColorRGBA8& color, float angle)
 {
-    bool const waypoint = (record->TypeFlags & OBJ_WAYPOINT) != 0;
+    const bool waypoint = (record->TypeFlags & OBJ_WAYPOINT) != 0;
     if ((record->TypeFlags & OBJ_LOOT) != 0)
         DrawEdgeArrowTiles(m_LootArrowBackground, m_LootArrowTile, arrowPos, color, CONTACT_ARROW_TILE_SIZE, angle);
     else if (!waypoint && !record->PlayerShip)
@@ -234,8 +234,8 @@ void CHUDTargetableObjects::DrawContactArrow(HUDContactRecord const* record, Vec
 }
 
 // With the mouse over the arrow a click selects the waypoint.
-void CHUDTargetableObjects::DrawOffScreenWaypoint(HUDContactRecord const* record, Vector const& arrowPos,
-                                                  ColorRGBA8 const& color, float size)
+void CHUDTargetableObjects::DrawOffScreenWaypoint(const HUDContactRecord* record, const Vector& arrowPos,
+                                                  const ColorRGBA8& color, float size)
 {
     if (m_WaypointArrow == nullptr || m_WaypointArrowBackground == nullptr)
         return;
@@ -249,21 +249,21 @@ void CHUDTargetableObjects::DrawOffScreenWaypoint(HUDContactRecord const* record
 }
 
 // The hat marks a mission object or the waypoint of the route.
-void CHUDTargetableObjects::DrawOffScreenTarget(IObjRW const* object, HUDContactRecord const* record,
-                                                Transform const& arrowXform, ColorRGBA8 const& color,
+void CHUDTargetableObjects::DrawOffScreenTarget(const IObjRW* object, const HUDContactRecord* record,
+                                                const Transform& arrowXform, const ColorRGBA8& color,
                                                 float angle)
 {
     if (m_CurrentTargetArrow != nullptr && m_CurrentTargetArrowOutline != nullptr &&
         m_PlayerArrow != nullptr && m_CurrentTargetArrowHat != nullptr)
     {
-        Vector const& arrowPos = arrowXform.translation;
+        const Vector& arrowPos = arrowXform.translation;
         if (record->WatchListed || record->OnBestPath)
         {
             NNMontageDrawTileAt(m_CurrentTargetArrowHat, &arrowPos, color, TARGET_ARROW_TILE_SIZE,
                                 MONTAGE_MIRROR_NONE, angle);
         }
-        ButtonMontageTile const* const filled = record->PlayerShip ? m_PlayerArrow : m_CurrentTargetArrow;
-        ButtonMontageTile const* const outline =
+        const ButtonMontageTile* const filled = record->PlayerShip ? m_PlayerArrow : m_CurrentTargetArrow;
+        const ButtonMontageTile* const outline =
             record->PlayerShip ? m_PlayerArrow : m_CurrentTargetArrowOutline;
         DrawEdgeArrowTiles(filled, outline, arrowPos, color, TARGET_ARROW_TILE_SIZE, angle);
     }

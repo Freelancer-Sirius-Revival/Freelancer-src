@@ -12,7 +12,7 @@
 #include <string>
 
 // Retail: 0x0627b250
-void SetpointProperties::SetName(char const* name)
+void SetpointProperties::SetName(const char* name)
 {
     size_t length = strlen(name);
     if (length >= sizeof(NameBuffer))
@@ -34,18 +34,18 @@ namespace
 } // namespace
 
 // Retail: 0x0627b2b0
-void SetpointProperties::ExtractFromName(char const* fullName)
+void SetpointProperties::ExtractFromName(const char* fullName)
 {
     std::string work = fullName;
     for (char& character : work)
         character = (char)tolower((unsigned char)character);
 
-    char const* prefixToken = strtok(work.data(), "/");
-    char const* charTypeToken = strtok(nullptr, "/");
-    char const* segmentToken = strtok(nullptr, "/");
-    char const* zoneToken = strtok(nullptr, "/");
-    char const* nameToken = strtok(nullptr, "/");
-    char const* postureToken = strtok(nullptr, "/");
+    const char* prefixToken = strtok(work.data(), "/");
+    const char* charTypeToken = strtok(nullptr, "/");
+    const char* segmentToken = strtok(nullptr, "/");
+    const char* zoneToken = strtok(nullptr, "/");
+    const char* nameToken = strtok(nullptr, "/");
+    const char* postureToken = strtok(nullptr, "/");
 
     // An empty name has no prefix.
     if (prefixToken == nullptr || (strcmp(prefixToken, "zs") != 0 && strcmp(prefixToken, "zg") != 0))
@@ -110,7 +110,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
 
 // The result is valid until the next call.
 // Retail: 0x0627b660
-char const* SetpointProperties::CombineToName() const
+const char* SetpointProperties::CombineToName() const
 {
     if (!Valid)
         return nullptr;
@@ -147,7 +147,7 @@ char const* SetpointProperties::CombineToName() const
 }
 
 // Retail: 0x06273960
-bool CharPlaceInfo::IsNamed(char const* testName) const
+bool CharPlaceInfo::IsNamed(const char* testName) const
 {
     return !Name.empty() && CallDacomStricmp(Name.c_str(), testName) == 0;
 }

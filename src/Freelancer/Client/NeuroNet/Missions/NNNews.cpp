@@ -44,10 +44,10 @@ namespace
 {
     CWinfactory<CNNNews> s_NNNewsFactory("NN_News");
 
-    char const NO_STRING_FOR_GOOD[] = "%s(%d) : *** WARNING: Failed to find string resource %d for good %s\n";
-    char const VIDEO_TEXTURE_LIBRARY[] = "Interface\\NeuroNet\\NewsVendor\\NewsVendor.txm";
+    const char NO_STRING_FOR_GOOD[] = "%s(%d) : *** WARNING: Failed to find string resource %d for good %s\n";
+    const char VIDEO_TEXTURE_LIBRARY[] = "Interface\\NeuroNet\\NewsVendor\\NewsVendor.txm";
 
-    char const NEWS_TICKER_STYLE[] = "NewsTicker";
+    const char NEWS_TICKER_STYLE[] = "NewsTicker";
 
     // See LoadNews.
     constexpr int SORT_PASS_COUNT = 4;
@@ -72,9 +72,9 @@ CNNNews::~CNNNews()
         StopClientSoundArch(LookupClientSoundArch(&m_OpenSound));
 }
 
-CBarBoard::RowIcon CNNNews::GetNewsIcon(NewsBroadcastProperties const& item)
+CBarBoard::RowIcon CNNNews::GetNewsIcon(const NewsBroadcastProperties& item)
 {
-    static RowIcon const icons[] = {
+    static const RowIcon icons[] = {
         {HEADLINE_ICON_MESH, IDS_TIP_HEADLINE_NEWS},
         {"Interface\\NeuroNet\\NewsVendor\\NEWS_missioncriticalnews.3db",
          IDS_TIP_MISSION_CRITICAL_NEWS},
@@ -94,7 +94,7 @@ void CNNNews::RevealSelected()
     // The server can remove the news of the base after the news button was shown.
     if (m_Selected < 0 || m_Selected >= (int)m_News.size())
         return;
-    NewsBroadcastProperties const& item = m_News[m_Selected];
+    const NewsBroadcastProperties& item = m_News[m_Selected];
     KnowledgeMapRevealFmtStr(&item.Headline);
     KnowledgeMapRevealFmtStr(&item.Text);
 }
@@ -127,7 +127,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     CreateFrames("NewsHeadlinesFrame", "NewsStoryFrame");
     CreateVideoScreen("NewsVideoFrame", "NewsVideoScreen", 0.24f);
     {
-        Vector const position = m_BasePosition + Vector{-0.003f, 0.471f, 0.0f};
+        const Vector position = m_BasePosition + Vector{-0.003f, 0.471f, 0.0f};
         CreateTextControl("NewsTitle", "PageHeader", &position, nullptr, 1.22f, 0.03f, IDS_NEWS,
                           FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
@@ -139,14 +139,14 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     CreateList("NewsHeadlineScroll");
 
     {
-        Vector const position = m_BasePosition + Vector{0.105f, -0.342f, 0.0f};
+        const Vector position = m_BasePosition + Vector{0.105f, -0.342f, 0.0f};
         m_Ticker = CreateTextControl("NewsTicker", NEWS_TICKER_STYLE, &position, nullptr, 1.35f,
                                      0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                      TEXT_ANCHOR_CENTER);
     }
     CreateStory("NewsStoryIcon", "NewsStoryText");
     {
-        Vector const position = m_BasePosition + Vector{0.02f, -0.006f, 0.0f};
+        const Vector position = m_BasePosition + Vector{0.02f, -0.006f, 0.0f};
         m_StoryHeadline = CreateTextControl("NewsStoryHeadline", "Normal", &position, nullptr, 1.18f,
                                             0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                             TEXT_ANCHOR_CENTER);
@@ -177,7 +177,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
 // Retail: 0x004a4fd0
 void CNNNews::LoadNews()
 {
-    MirrorPropertyBucket<NewsBroadcastProperties> const* const bucket =
+    const MirrorPropertyBucket<NewsBroadcastProperties>* const bucket =
         GetClientLocationBaseNews(GetClientLocationCurrentBase());
     int count = 0;
     MetaNode<NewsBroadcastProperties>* node = nullptr;
@@ -196,7 +196,7 @@ void CNNNews::LoadNews()
             bucket->List.Traverse(node, true);
             if (taken[index])
                 continue;
-            NewsBroadcastProperties const& item = *node->Data;
+            const NewsBroadcastProperties& item = *node->Data;
             bool take = false;
             switch (pass)
             {
@@ -222,7 +222,7 @@ void CNNNews::RefreshRows()
 {
     for (int row = 0; row < ROWS; ++row)
     {
-        int const index = m_ScrollOffset + row;
+        const int index = m_ScrollOffset + row;
         if (index < (int)m_News.size())
         {
             ShowHeadline(m_Rows[row], m_News[index]);
@@ -235,11 +235,11 @@ void CNNNews::RefreshRows()
     }
 }
 
-void CNNNews::ShowHeadline(NewsRow& row, NewsBroadcastProperties const& item)
+void CNNNews::ShowHeadline(NewsRow& row, const NewsBroadcastProperties& item)
 {
     EnableRow({row.Icon, row.IconFrame, row.Box, row.Headline}, true);
 
-    RowIcon const icon = GetNewsIcon(item);
+    const RowIcon icon = GetNewsIcon(item);
     row.Icon->SetMesh(icon.Mesh, nullptr);
     row.IconFrame->SetToolTipIDs(icon.ToolTipIDs);
 
@@ -268,7 +268,7 @@ void CNNNews::ShowSelected()
         return;
 
     wchar_t buffer[0x1000];
-    NewsBroadcastProperties const& item = m_News[m_Selected];
+    const NewsBroadcastProperties& item = m_News[m_Selected];
     item.Headline.Sprintf(buffer, (int)_countof(buffer));
     m_StoryHeadline->SetText(buffer);
 
@@ -280,16 +280,16 @@ void CNNNews::ShowSelected()
 }
 
 // An entry that does not fit is left out.
-void CNNNews::AddTickerEntry(std::wstring const& entry)
+void CNNNews::AddTickerEntry(const std::wstring& entry)
 {
-    std::wstring const text = entry + L" --- ";
+    const std::wstring text = entry + L" --- ";
     if (m_TickerText.length() + text.length() < TICKER_MAX_CHARS)
         m_TickerText += text;
 }
 
 void CNNNews::AddTickerPrice(TradeGoodID goodID, int price)
 {
-    CGoodInfo const* const good = GoodList::FindByID(goodID);
+    const CGoodInfo* const good = GoodList::FindByID(goodID);
     if (price <= 0 || good->IDsName == 0)
         return;
 
@@ -309,14 +309,14 @@ void CNNNews::AddTickerPrice(TradeGoodID goodID, int price)
 // Retail: 0x004a5890
 void CNNNews::BuildTicker()
 {
-    ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
-    std::list<ClientMarketGood const*> goods;
+    const ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
+    std::list<const ClientMarketGood*> goods;
     ClientMarketCollectCategory(market, &goods, GOOD_CATEGORY_COMMODITY);
 
     m_TickerText.clear();
     do
     {
-        for (NewsBroadcastProperties const& item : m_News)
+        for (const NewsBroadcastProperties& item : m_News)
         {
             if (!item.Breaking)
                 continue;
@@ -325,16 +325,16 @@ void CNNNews::BuildTicker()
             AddTickerEntry(headline);
         }
 
-        for (ClientMarketGood const* const good : goods)
+        for (const ClientMarketGood* const good : goods)
         {
-            TransactionType const type = good->Info.Type;
+            const TransactionType type = good->Info.Type;
             if (type == TRANSACTION_SALE_ONLY || type == TRANSACTION_BUY_AND_SELL)
                 AddTickerPrice(good->Info.GoodID, (int)floor(ClientMarketGetPrice(market, good->Info.GoodID)));
         }
     } while (!m_TickerText.empty() && m_TickerText.length() < TICKER_MIN_CHARS);
 
     m_TickerWidths.assign(m_TickerText.length(), 0);
-    int const width =
+    const int width =
         FindMenuFontImp(NEWS_TICKER_STYLE)
             ->GetCharWidths(m_TickerText.c_str(), (int)m_TickerText.length(), m_TickerWidths.data());
     // Update would not find the character at the left edge.
@@ -358,12 +358,12 @@ void CNNNews::TickerShow(int start, float offset)
 
     double x = -offset;
     // Not in Freelancer 1.1: the ticker keeps its width on a wide screen.
-    double const limit = WidescreenEquivalentSurfaceWidth() * TICKER_WIDTH_FRACTION;
+    const double limit = WidescreenEquivalentSurfaceWidth() * TICKER_WIDTH_FRACTION;
 
     int count = 0;
     do
     {
-        int const index = (count + start) % (int)m_TickerText.length();
+        const int index = (count + start) % (int)m_TickerText.length();
         if (count >= TICKER_VIEW_CHARS)
             break;
         if (x >= limit)
@@ -374,7 +374,7 @@ void CNNNews::TickerShow(int start, float offset)
     } while (count < (int)m_TickerText.length());
 
     m_TickerView[count] = L'\0';
-    float const overhang = (float)(x - limit);
+    const float overhang = (float)(x - limit);
     m_Ticker->SetText(m_TickerView);
     m_Ticker->SetTrim(offset, overhang);
 }
@@ -407,7 +407,7 @@ void CNNNews::Update()
         }
 
         // The text moves by whole pixels.
-        float const offset = (float)floor(m_TickerScroll + 0.5);
+        const float offset = (float)floor(m_TickerScroll + 0.5);
         TickerShow(m_TickerIndex, offset);
     }
     CWin3D::Update();

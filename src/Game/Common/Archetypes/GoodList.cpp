@@ -36,9 +36,9 @@ namespace
     constexpr float HIGH_PRICE_FACTOR = 1.05f;
 
     // An addon that is no equipment is left out.
-    void ReadAddonLine(INIReader* reader, CGoodInfo* info, char const* goodNickname)
+    void ReadAddonLine(INIReader* reader, CGoodInfo* info, const char* goodNickname)
     {
-        GameArchetypeID const addonArch = (GameArchetypeID)CreateID(reader->GetValueString(0));
+        const GameArchetypeID addonArch = (GameArchetypeID)CreateID(reader->GetValueString(0));
         if (Archetype::g_EquipmentDB.Find(addonArch) == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -54,7 +54,7 @@ namespace
         if (count <= 0)
             count = 1;
 
-        char const* const slot = reader->IsValueEmpty(3) ? "" : reader->GetValueString(3);
+        const char* const slot = reader->IsValueEmpty(3) ? "" : reader->GetValueString(3);
         std::vector<EquipDesc>* target = &info->AddonLow;
         if (CallDacomStricmp(slot, "mid") == 0)
             target = &info->AddonMid;
@@ -113,7 +113,7 @@ CGoodDescList::CGoodDescList()
 }
 
 // Retail: 0x0630e350
-CGoodDescList::CGoodDescList(CGoodDescList const& other)
+CGoodDescList::CGoodDescList(const CGoodDescList& other)
     : COwnerList<GoodDesc>()
 {
     m_UseHeap = other.m_UseHeap;
@@ -121,7 +121,7 @@ CGoodDescList::CGoodDescList(CGoodDescList const& other)
 }
 
 // Retail: 0x0630e450
-CGoodDescList const& CGoodDescList::operator=(CGoodDescList const& other)
+const CGoodDescList& CGoodDescList::operator=(const CGoodDescList& other)
 {
     MetaNode<GoodDesc>* node = nullptr;
     while (other.Traverse(node, true))
@@ -176,7 +176,7 @@ COMMON_API int __cdecl RemoveGoodItem(TradeGoodID goodID, int count, CGoodDescLi
 }
 
 // Retail: 0x0630a990
-COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList const* list, TradeGoodID goodID,
+COMMON_API GoodDesc* __cdecl FindGoodItem(const CGoodDescList* list, TradeGoodID goodID,
                                             MetaNode<GoodDesc>** outNode)
 {
     MetaNode<GoodDesc>* found = nullptr;
@@ -272,7 +272,7 @@ void GoodInfoList::Destroy()
 }
 
 // Retail: 0x062711d0
-CGoodInfo const* GoodInfoList::FindByID(TradeGoodID id) const
+const CGoodInfo* GoodInfoList::FindByID(TradeGoodID id) const
 {
     std::map<TradeGoodID, CGoodInfo*>::const_iterator found = m_ByID.find(id);
     if (found == m_ByID.end())
@@ -281,13 +281,13 @@ CGoodInfo const* GoodInfoList::FindByID(TradeGoodID id) const
 }
 
 // Retail: 0x06271290
-CGoodInfo const* GoodInfoList::FindByName(char const* name) const
+const CGoodInfo* GoodInfoList::FindByName(const char* name) const
 {
     return FindByID((TradeGoodID)CreateID(name));
 }
 
 // Retail: 0x06271230
-CGoodInfo const* GoodInfoList::FindByArchetype(GameArchetypeID archID) const
+const CGoodInfo* GoodInfoList::FindByArchetype(GameArchetypeID archID) const
 {
     std::map<GameArchetypeID, CGoodInfo*>::const_iterator found = m_ByArch.find(archID);
     if (found == m_ByArch.end())
@@ -296,10 +296,10 @@ CGoodInfo const* GoodInfoList::FindByArchetype(GameArchetypeID archID) const
 }
 
 // Retail: 0x06271300
-CGoodInfo const* GoodInfoList::FindByShipArch(GameArchetypeID archID) const
+const CGoodInfo* GoodInfoList::FindByShipArch(GameArchetypeID archID) const
 {
     // The first good in the order of the files.
-    for (CGoodInfo const* good : m_Goods)
+    for (const CGoodInfo* good : m_Goods)
     {
         if (good->ShipArchID == archID)
             return good;
@@ -308,7 +308,7 @@ CGoodInfo const* GoodInfoList::FindByShipArch(GameArchetypeID archID) const
 }
 
 // Retail: 0x06261260
-std::list<CGoodInfo*> const* GoodInfoList::GetList() const
+const std::list<CGoodInfo*>* GoodInfoList::GetList() const
 {
     return &m_Goods;
 }
@@ -318,7 +318,7 @@ namespace
     // Sets Price, and the four buy and sell prices that are still 0.
     void SetPrice(CGoodInfo& info, int price)
     {
-        double const exact = price;
+        const double exact = price;
         info.Price = (float)exact;
         if (info.GoodBuyPrice == 0.0f)
             info.GoodBuyPrice = (float)(LOW_PRICE_FACTOR * exact);
@@ -331,8 +331,8 @@ namespace
     }
 
     // Connects a good with its equipment. false and an error line without one.
-    bool SetEquipment(INIReader const& reader, CGoodInfo& info, GameArchetypeID equipmentArch,
-                      char const* nickname, char const* equipmentName)
+    bool SetEquipment(const INIReader& reader, CGoodInfo& info, GameArchetypeID equipmentArch,
+                      const char* nickname, const char* equipmentName)
     {
         info.ArchID = equipmentArch;
         Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(equipmentArch);
@@ -361,7 +361,7 @@ namespace
 // Retail: 0x06270620
 bool GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
 {
-    static Archetype::NamedValue const CATEGORIES[] = {
+    static const Archetype::NamedValue CATEGORIES[] = {
         {"Commodity", GOOD_CATEGORY_COMMODITY},
         {"Equipment", GOOD_CATEGORY_EQUIPMENT},
         {"ShipHull", GOOD_CATEGORY_SHIP_HULL},
@@ -376,8 +376,8 @@ bool GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
     {
         if (reader->IsValue("nickname"))
         {
-            char const* const name = reader->GetValueString();
-            TradeGoodID const nicknameID = (TradeGoodID)CreateNicknameID(name);
+            const char* const name = reader->GetValueString();
+            const TradeGoodID nicknameID = (TradeGoodID)CreateNicknameID(name);
             std::map<TradeGoodID, CGoodInfo*>::const_iterator found = m_ByID.find(nicknameID);
             if (found != m_ByID.end() && found->second != nullptr)
                 return false;
@@ -386,7 +386,7 @@ bool GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         }
         else if (reader->IsValue("equipment"))
         {
-            char const* const name = reader->GetValueString();
+            const char* const name = reader->GetValueString();
             equipmentArch = (GameArchetypeID)CreateID(name);
             CopyToBuffer(equipmentName, name);
         }
@@ -406,7 +406,7 @@ bool GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         else if (reader->IsValue("category"))
         {
             // An unknown category leaves the value as it is.
-            Archetype::NamedValue const* const category =
+            const Archetype::NamedValue* const category =
                 Archetype::FindNamedValue(CATEGORIES, reader->GetValueString());
             if (category != nullptr)
             {
@@ -470,7 +470,7 @@ bool GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         else if (reader->IsValue("hull"))
         {
             // The hull must be an earlier good.
-            TradeGoodID const hullID = (TradeGoodID)CreateID(reader->GetValueString());
+            const TradeGoodID hullID = (TradeGoodID)CreateID(reader->GetValueString());
             std::map<TradeGoodID, CGoodInfo*>::const_iterator found = m_ByID.find(hullID);
             if (found == m_ByID.end())
             {
@@ -516,7 +516,7 @@ bool GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
 
 // FindByArchetype gives the last good with an archetype.
 // Retail: 0x06270e50
-void GoodInfoList::Load(char const* relPath)
+void GoodInfoList::Load(const char* relPath)
 {
     char fullPath[PATH_CHARS];
     GetFileSysPath(fullPath, relPath, DALib::g_DataFileSystem);
@@ -558,7 +558,7 @@ void GoodInfoList::Load(char const* relPath)
     reader.Close();
 }
 
-void __cdecl GoodListLoad(char const* relPath)
+void __cdecl GoodListLoad(const char* relPath)
 {
     s_GoodInfoList.Load(relPath);
 }
@@ -574,26 +574,26 @@ GoodInfoList* __cdecl GoodListGet()
 }
 
 // Retail: 0x06271490
-CGoodInfo const* __cdecl GoodList::FindByID(TradeGoodID id)
+const CGoodInfo* __cdecl GoodList::FindByID(TradeGoodID id)
 {
     return s_GoodInfoList.FindByID(id);
 }
 
 // Retail: 0x062714f0
-CGoodInfo const* __cdecl GoodList::FindByNickname(char const* name)
+const CGoodInfo* __cdecl GoodList::FindByNickname(const char* name)
 {
     return s_GoodInfoList.FindByName(name);
 }
 
 // Retail: 0x06271550
-CGoodInfo const* __cdecl GoodList::FindByArchetype(GameArchetypeID archID)
+const CGoodInfo* __cdecl GoodList::FindByArchetype(GameArchetypeID archID)
 {
     return s_GoodInfoList.FindByArchetype(archID);
 }
 
 GameArchetypeID __cdecl Good2Arch(TradeGoodID goodID)
 {
-    CGoodInfo const* info = s_GoodInfoList.FindByID(goodID);
+    const CGoodInfo* info = s_GoodInfoList.FindByID(goodID);
     if (info == nullptr)
         return NO_ARCHETYPE_ID;
     return info->ArchID;
@@ -601,7 +601,7 @@ GameArchetypeID __cdecl Good2Arch(TradeGoodID goodID)
 
 TradeGoodID __cdecl Arch2Good(GameArchetypeID archID)
 {
-    CGoodInfo const* info = s_GoodInfoList.FindByArchetype(archID);
+    const CGoodInfo* info = s_GoodInfoList.FindByArchetype(archID);
     if (info == nullptr)
         return NO_GOOD_ID;
     return info->ID;
@@ -609,7 +609,7 @@ TradeGoodID __cdecl Arch2Good(GameArchetypeID archID)
 
 bool __cdecl ArchIsCombinable(GameArchetypeID archID)
 {
-    CGoodInfo const* info = s_GoodInfoList.FindByArchetype(archID);
+    const CGoodInfo* info = s_GoodInfoList.FindByArchetype(archID);
     if (info == nullptr)
         return false;
     return info->Combinable;

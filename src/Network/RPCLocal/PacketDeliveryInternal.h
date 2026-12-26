@@ -25,7 +25,7 @@ void DispatchServerToClient(const CDAPacket* packet, IClient* client, IChatClien
 void DispatchCommonToServer(const CDAPacket* packet, IServer* server, GameClientID sessionID);
 
 // Hands a packet of channel 1 or 3 to the server (PayloadChannel3.cpp). The caller releases the packet.
-void RPCDispatchToServer(CDAPacket const* packet, GameClientID sessionID);
+void RPCDispatchToServer(const CDAPacket* packet, GameClientID sessionID);
 
 // The packets that carry the argument of their method itself.
 template<typename PacketType, auto Method>

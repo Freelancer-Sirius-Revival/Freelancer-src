@@ -25,7 +25,7 @@
 #include <set>
 #include <utility>
 
-size_t FindRingIndex(std::vector<TradeLaneRing> const& rings, WorldObjectID ringID)
+size_t FindRingIndex(const std::vector<TradeLaneRing>& rings, WorldObjectID ringID)
 {
     size_t index = 0;
     while (index < rings.size() && rings[index].ObjectID != ringID)
@@ -35,7 +35,7 @@ size_t FindRingIndex(std::vector<TradeLaneRing> const& rings, WorldObjectID ring
 
 namespace
 {
-    TradeLaneRing MakeTradeLaneRing(TradeLaneRingInfo const& info)
+    TradeLaneRing MakeTradeLaneRing(const TradeLaneRingInfo& info)
     {
         TradeLaneRing ring;
         ring.ObjectID = info.ObjectID;
@@ -46,11 +46,11 @@ namespace
     }
 
     // A radius of -1 stands for every lane.
-    bool IsLaneNear(TradeLane const& lane, Vector const& position, float radius)
+    bool IsLaneNear(const TradeLane& lane, const Vector& position, float radius)
     {
         if (radius == -1.0f)
             return true;
-        float const radiusSquared = radius * radius;
+        const float radiusSquared = radius * radius;
         Vector closest;
         return DistanceSquaredToSegment(position, lane.StartPosition, lane.EndPosition, &closest) <
                (double)radiusSquared;
@@ -105,7 +105,7 @@ namespace
     }
 
     // True when the walk along next_ring or prev_ring comes back to a ring of the lane.
-    bool ClosesLane(std::vector<TradeLaneRing> const& chain, WorldObjectID ringID)
+    bool ClosesLane(const std::vector<TradeLaneRing>& chain, WorldObjectID ringID)
     {
         if (FindRingIndex(chain, ringID) == chain.size())
             return false;
@@ -131,7 +131,7 @@ namespace
         {
             chain.push_back(MakeLiveRing(next));
             std::replace(scannedRings->begin(), scannedRings->end(), next, NO_OBJECT_ID);
-            WorldObjectID const current = next;
+            const WorldObjectID current = next;
             pub::SpaceObj::GetTradelaneNextAndPrev(current, next, prev);
         }
 
@@ -140,7 +140,7 @@ namespace
         {
             chain.insert(chain.begin(), MakeLiveRing(prev));
             std::replace(scannedRings->begin(), scannedRings->end(), prev, NO_OBJECT_ID);
-            WorldObjectID const current = prev;
+            const WorldObjectID current = prev;
             pub::SpaceObj::GetTradelaneNextAndPrev(current, next, prev);
         }
         return chain;
@@ -154,7 +154,7 @@ int CSystemInfo::RebuildTradeLanes()
     m_TradeLanes.clear();
     m_TradeLaneByRing.clear();
 
-    unsigned int const RING_LIMIT = 1024;
+    const unsigned int RING_LIMIT = 1024;
     std::vector<WorldObjectID> rings(RING_LIMIT);
     unsigned int ringCount = 0;
     Vector origin = {0.0f, 0.0f, 0.0f};
@@ -179,7 +179,7 @@ int CSystemInfo::RebuildTradeLanes()
         ReputationGroupID affiliation = NO_AFFILIATION;
         for (size_t ringIndex = 0; ringIndex < lane.Rings.size(); ++ringIndex)
         {
-            TradeLaneRing const& ring = lane.Rings[ringIndex];
+            const TradeLaneRing& ring = lane.Rings[ringIndex];
             m_TradeLaneByRing[ring.ObjectID] = &lane;
             int rep = -1;
             pub::SpaceObj::GetSolarRep(ring.ObjectID, rep);
@@ -190,7 +190,7 @@ int CSystemInfo::RebuildTradeLanes()
             CollectRingCandidates(ring.Position, affiliation, &found);
             if (found.Candidates.empty())
                 continue;
-            for (auto const& [zone, weight] : found.Candidates)
+            for (const auto& [zone, weight] : found.Candidates)
                 found.MaxWeight = (std::max)(found.MaxWeight, weight);
             lane.MaxWeight = (std::max)(lane.MaxWeight, found.MaxWeight);
             lane.RingCandidates.push_back(found);
@@ -200,7 +200,7 @@ int CSystemInfo::RebuildTradeLanes()
 }
 
 // Retail: 0x06f778e0
-void CSystemInfo::CollectRingCandidates(Vector const& position, ReputationGroupID affiliation,
+void CSystemInfo::CollectRingCandidates(const Vector& position, ReputationGroupID affiliation,
                                         TradeLaneRingCandidates* out)
 {
     std::vector<SystemZone*> atShip;
@@ -211,7 +211,7 @@ void CSystemInfo::CollectRingCandidates(Vector const& position, ReputationGroupI
     bool blocked;
     CollectSpacePopZones(this, &placement, &atShip, &nearObject, &ahead, &blocked);
 
-    for (std::vector<SystemZone*> const* zones : {&atShip, &nearObject})
+    for (const std::vector<SystemZone*>* zones : {&atShip, &nearObject})
     {
         for (SystemZone* zone : *zones)
         {
@@ -224,7 +224,7 @@ void CSystemInfo::CollectRingCandidates(Vector const& position, ReputationGroupI
             // Also true for NaN, from factions whose weights add up to 0.
             if (!(hostileTo > 0.0f))
                 continue;
-            float const weight = zone->GetTradelaneAttack();
+            const float weight = zone->GetTradelaneAttack();
             if (weight > 0.0f)
                 out->Candidates.push_back(std::pair<SystemZone*, float>(zone, weight));
         }
@@ -235,11 +235,11 @@ namespace
 {
     typedef std::pair<ReputationGroupID, float> WeightedFaction;
 
-    std::vector<WeightedFaction> CollectHostileFactions(WeightedVector<ReputationGroupID> const& factions,
+    std::vector<WeightedFaction> CollectHostileFactions(const WeightedVector<ReputationGroupID>& factions,
                                                         ReputationGroupID affiliation)
     {
         std::vector<WeightedFaction> hostile;
-        for (WeightedFaction const& faction : factions.Items)
+        for (const WeightedFaction& faction : factions.Items)
         {
             if ((GetFactionFeelingMask(faction.first, affiliation) & FEELING_HOSTILE) != 0)
                 hostile.push_back(faction);
@@ -248,9 +248,9 @@ namespace
     }
 
     // A destroyed ring has a relative health of 0.
-    bool HasDestroyedRing(TradeLane const& lane)
+    bool HasDestroyedRing(const TradeLane& lane)
     {
-        for (TradeLaneRing const& ring : lane.Rings)
+        for (const TradeLaneRing& ring : lane.Rings)
         {
             float health = 1.0f;
             pub::SpaceObj::GetRelativeHealth(ring.ObjectID, health);
@@ -261,16 +261,16 @@ namespace
     }
 
     // Draws a ring beyond the next one that has no player near it. False when there is none.
-    bool PickAttackedRing(CSystemInfo* system, TradeLane const& lane, int direction, int entryIndex,
+    bool PickAttackedRing(CSystemInfo* system, const TradeLane& lane, int direction, int entryIndex,
                           TradeLaneRingCandidates* out)
     {
         constexpr float PLAYER_FREE_RADIUS = 5000.0f;
         std::vector<TradeLaneRingCandidates> candidates = lane.RingCandidates;
         while (!candidates.empty())
         {
-            std::vector<TradeLaneRingCandidates>::iterator const pick =
+            const std::vector<TradeLaneRingCandidates>::iterator pick =
                 PickByWeight(candidates, &TradeLaneRingCandidates::MaxWeight);
-            bool const isAhead = direction == TRADE_LANE_FORWARD
+            const bool isAhead = direction == TRADE_LANE_FORWARD
                                      ? pick->RingIndex > entryIndex + 1
                                      : pick->RingIndex < entryIndex - 1;
             float distanceSq = 0.0f;
@@ -287,10 +287,10 @@ namespace
 
     // Draws an encounter of the zone with a faction that is hostile to affiliation. Null when the
     // zone has dropped all of them.
-    EncounterParameters const* PickAttackEncounter(SystemZone const& zone, ReputationGroupID affiliation)
+    const EncounterParameters* PickAttackEncounter(const SystemZone& zone, ReputationGroupID affiliation)
     {
-        std::vector<EncounterParameters const*> encounters;
-        for (ZoneEncounter const& encounter : zone.Population.Encounters)
+        std::vector<const EncounterParameters*> encounters;
+        for (const ZoneEncounter& encounter : zone.Population.Encounters)
         {
             if (!CollectHostileFactions(encounter.Factions, affiliation).empty())
                 encounters.push_back(&encounter);
@@ -301,7 +301,7 @@ namespace
     }
 
     // formation_by_class takes the formation of the faction that the encounter picked last.
-    RandEncFormation MakeAttackFormation(EncounterFormation const& formation)
+    RandEncFormation MakeAttackFormation(const EncounterFormation& formation)
     {
         RandEncFormation entry;
         if (!formation.FormationByClass.IsEmpty())
@@ -312,7 +312,7 @@ namespace
         entry.FormationArch = FindFormation(entry.Nickname.ID);
         entry.MinCount = 0;
         entry.MaxCount = 0;
-        for (EncounterShip const& line : formation.Ships)
+        for (const EncounterShip& line : formation.Ships)
         {
             entry.MinCount += line.MinCount;
             entry.MaxCount += line.MaxCount;
@@ -329,7 +329,7 @@ namespace
 
     // Once for each encounter.
     void ReportLaneAttackEncounter(int line, unsigned int encounterID, WorldObjectID ringID,
-                                   char const* problem)
+                                   const char* problem)
     {
         if (!s_ReportedLaneAttackEncounters.insert(encounterID).second)
             return;
@@ -355,7 +355,7 @@ namespace
 
 // The time until the next attack also runs when the attack does not take place.
 // Retail: 0x06f782e0
-void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip const* playerShip, int direction,
+void CSystemInfo::SpawnTradeLaneAttack(const CContentPlayerShip* playerShip, int direction,
                                        int entryIndex, TradeLane* lane)
 {
     WorldObjectID shipID = playerShip->SpaceObjID;
@@ -380,21 +380,21 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip const* playerShip, int
         PickByWeight(attacked.Candidates, &std::pair<SystemZone*, float>::second)->first;
 
     // The owner of the ring.
-    WorldObjectID const ringID = lane->Rings[attacked.RingIndex].ObjectID;
+    const WorldObjectID ringID = lane->Rings[attacked.RingIndex].ObjectID;
     int rep = -1;
     ReputationGroupID affiliation = NO_AFFILIATION;
     pub::SpaceObj::GetSolarRep(ringID, rep);
     pub::Reputation::GetAffiliation(rep, affiliation);
 
-    EncounterParameters const* encounter = PickAttackEncounter(*zone, affiliation);
+    const EncounterParameters* encounter = PickAttackEncounter(*zone, affiliation);
     if (encounter == nullptr || encounter->GetFormations().empty())
         return;
-    unsigned int const encounterID = encounter->GetNicknameID();
-    EncounterFormation const& formation = encounter->GetFormations().front();
+    const unsigned int encounterID = encounter->GetNicknameID();
+    const EncounterFormation& formation = encounter->GetFormations().front();
 
-    std::vector<WeightedFaction> const hostileFactions =
+    const std::vector<WeightedFaction> hostileFactions =
         CollectHostileFactions(formation.Factions, affiliation);
-    std::vector<WeightedFaction>::const_iterator const attacker =
+    const std::vector<WeightedFaction>::const_iterator attacker =
         PickByWeight(hostileFactions, &WeightedFaction::second);
     if (attacker == hostileFactions.end())
     {
@@ -451,7 +451,7 @@ void CSystemInfo::RemoveTradeLaneShip(WorldObjectID shipID, WorldObjectID ringID
     TradeLane* lane = m_TradeLanes.data();
     if (ringID != NO_OBJECT_ID)
     {
-        std::map<WorldObjectID, TradeLane*>::iterator const found = m_TradeLaneByRing.find(ringID);
+        const std::map<WorldObjectID, TradeLane*>::iterator found = m_TradeLaneByRing.find(ringID);
         if (found == m_TradeLaneByRing.end())
             return;
         lane = found->second;
@@ -496,7 +496,7 @@ std::vector<TradeLane>* CSystemInfo::GetTradeLanes()
 }
 
 // Retail: 0x06f767d0
-void CSystemInfo::FindTradeLanesNear(Vector const& position, float radius,
+void CSystemInfo::FindTradeLanesNear(const Vector& position, float radius,
                                      std::vector<TradeLane*>* out)
 {
     out->clear();
@@ -509,11 +509,11 @@ void CSystemInfo::FindTradeLanesNear(Vector const& position, float radius,
 }
 
 // Retail: 0x06f76970
-void CSystemInfo::FindTradeLaneRingListsNear(Vector const& position, float radius,
+void CSystemInfo::FindTradeLaneRingListsNear(const Vector& position, float radius,
                                              std::vector<std::vector<TradeLaneRing>>* out)
 {
     out->clear();
-    for (TradeLane const& lane : m_TradeLanes)
+    for (const TradeLane& lane : m_TradeLanes)
     {
         if (IsLaneNear(lane, position, radius))
             out->push_back(lane.Rings);
@@ -537,7 +537,7 @@ int CSystemInfo::BuildTradeLanes(std::map<WorldObjectID, TradeLaneRingInfo>* rin
         if (!IsSetID(it->second.NextRing))
             lane.EndPosition = it->second.Position;
 
-        WorldObjectID const firstID = it->second.ObjectID;
+        const WorldObjectID firstID = it->second.ObjectID;
         WorldObjectID prevKey = it->second.PrevRing;
         WorldObjectID nextKey = it->second.NextRing;
         rings->erase(it);
@@ -547,7 +547,7 @@ int CSystemInfo::BuildTradeLanes(std::map<WorldObjectID, TradeLaneRingInfo>* rin
         it = rings->find(prevKey);
         while (it != rings->end())
         {
-            size_t const next = FindRingIndex(lane.Rings, lastID);
+            const size_t next = FindRingIndex(lane.Rings, lastID);
             lane.Rings.insert(lane.Rings.begin() + next, MakeTradeLaneRing(it->second));
             if (!IsSetID(it->second.PrevRing))
                 lane.StartPosition = it->second.Position;
@@ -562,7 +562,7 @@ int CSystemInfo::BuildTradeLanes(std::map<WorldObjectID, TradeLaneRingInfo>* rin
         it = rings->find(nextKey);
         while (it != rings->end())
         {
-            size_t const previous = FindRingIndex(lane.Rings, lastID);
+            const size_t previous = FindRingIndex(lane.Rings, lastID);
             lane.Rings.insert(lane.Rings.begin() + previous + 1, MakeTradeLaneRing(it->second));
             if (!IsSetID(it->second.NextRing))
                 lane.EndPosition = it->second.Position;
@@ -584,17 +584,17 @@ int CSystemInfo::GetTradeLaneRingOrder(WorldObjectID firstRing, WorldObjectID se
     if (firstRing == NO_OBJECT_ID || secondRing == NO_OBJECT_ID)
         return 0;
     // firstRing must be known.
-    std::vector<TradeLaneRing> const& rings = m_TradeLaneByRing.find(firstRing)->second->Rings;
+    const std::vector<TradeLaneRing>& rings = m_TradeLaneByRing.find(firstRing)->second->Rings;
     return FindRingIndex(rings, secondRing) == FindRingIndex(rings, firstRing) + 1 ? 1 : -1;
 }
 
 // The ring must be known.
 // Retail: 0x06f77e70
 bool CSystemInfo::GetLaneShipDistance(int direction, WorldObjectID ringID,
-                                      Vector const& position, float* outDistance)
+                                      const Vector& position, float* outDistance)
 {
-    TradeLane const* lane = m_TradeLaneByRing.find(ringID)->second;
-    std::vector<WorldObjectID> const& ships =
+    const TradeLane* lane = m_TradeLaneByRing.find(ringID)->second;
+    const std::vector<WorldObjectID>& ships =
         direction == TRADE_LANE_FORWARD ? lane->ForwardShips : lane->BackwardShips;
     if (ships.empty())
         return false;
@@ -606,10 +606,10 @@ bool CSystemInfo::GetLaneShipDistance(int direction, WorldObjectID ringID,
         Vector shipPosition;
         Matrix orientation;
         pub::SpaceObj::GetLocation(shipID, shipPosition, orientation);
-        float const dx = position.x - shipPosition.x;
-        float const dy = position.y - shipPosition.y;
-        float const dz = position.z - shipPosition.z;
-        double const distanceSq = ((double)dz * dz + (double)dy * dy) +
+        const float dx = position.x - shipPosition.x;
+        const float dy = position.y - shipPosition.y;
+        const float dz = position.z - shipPosition.z;
+        const double distanceSq = ((double)dz * dz + (double)dy * dy) +
                                   (double)dx * dx;
         if (nearestSq == -1.0f || distanceSq < (double)nearestSq)
         {
@@ -618,24 +618,24 @@ bool CSystemInfo::GetLaneShipDistance(int direction, WorldObjectID ringID,
         }
     }
 
-    float const distance = (float)std::sqrt((double)nearestSq);
+    const float distance = (float)std::sqrt((double)nearestSq);
     *outDistance = distance;
-    float const ax = position.x - nearestPosition.x;
-    float const ay = position.y - nearestPosition.y;
-    float const az = position.z - nearestPosition.z;
+    const float ax = position.x - nearestPosition.x;
+    const float ay = position.y - nearestPosition.y;
+    const float az = position.z - nearestPosition.z;
     // The z axis of the lane.
-    double const zx = lane->Placement.rotation.e[0][2];
-    double const zy = lane->Placement.rotation.e[1][2];
-    double const zz = lane->Placement.rotation.e[2][2];
+    const double zx = lane->Placement.rotation.e[0][2];
+    const double zy = lane->Placement.rotation.e[1][2];
+    const double zz = lane->Placement.rotation.e[2][2];
     if (direction == TRADE_LANE_FORWARD)
     {
-        double const dot = (az * zz + ay * zy) + ax * zx;
+        const double dot = (az * zz + ay * zy) + ax * zx;
         if (dot < 0.0)
             *outDistance = -distance;
     }
     else
     {
-        double const dot = (az * zz + zy * ay) + zx * ax;
+        const double dot = (az * zz + zy * ay) + zx * ax;
         if (dot > 0.0)
             *outDistance = -distance;
     }
@@ -646,8 +646,8 @@ bool CSystemInfo::GetLaneShipDistance(int direction, WorldObjectID ringID,
 double CSystemInfo::GetTimeSinceLaneLeave(int direction, WorldObjectID ringID) const
 {
     // The ring must be known.
-    TradeLane const* lane = m_TradeLaneByRing.find(ringID)->second;
-    float const leaveTime =
+    const TradeLane* lane = m_TradeLaneByRing.find(ringID)->second;
+    const float leaveTime =
         direction == TRADE_LANE_FORWARD ? lane->LastForwardLeaveTime
                                          : lane->LastBackwardLeaveTime;
     if (leaveTime == -1.0f)

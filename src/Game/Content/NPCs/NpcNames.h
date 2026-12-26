@@ -41,7 +41,7 @@ struct NpcNameParams
 class CNpcNameReputation : public CContentReputation
 {
 public:
-    explicit CNpcNameReputation(NpcNameParams const* params);
+    explicit CNpcNameReputation(const NpcNameParams* params);
     // Releases the names after 30 seconds.
     ~CNpcNameReputation() override;
 
@@ -54,10 +54,10 @@ public:
 
 // These read the ids from the two parts of a name that BuildNpcName has built. When the name has
 // no such id they return false and set the output to 1, the number to -1.
-bool __cdecl ReadPilotNameIDs(FmtStr const* second, int* outFirst, int* outLast);
-bool __cdecl ReadLargeShipNameID(FmtStr const* second, int* out);
-bool __cdecl ReadFormationDesig(FmtStr const* first, int* out);
-bool __cdecl ReadFormationNumber(FmtStr const* first, int* out);
+bool __cdecl ReadPilotNameIDs(const FmtStr* second, int* outFirst, int* outLast);
+bool __cdecl ReadLargeShipNameID(const FmtStr* second, int* out);
+bool __cdecl ReadFormationDesig(const FmtStr* first, int* out);
+bool __cdecl ReadFormationNumber(const FmtStr* first, int* out);
 
 // Draws 1 to 5 and returns false.
 bool __cdecl RollNpcNameValue(int* out);
@@ -66,10 +66,10 @@ bool __cdecl RollNpcNameValue(int* out);
 bool __cdecl PickNpcNameGender(ReputationGroupID affiliation, NpcNameParams* params);
 
 // The faction must have [FactionProps].
-void __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* request,
+void __cdecl BuildNpcName(ReputationGroupID affiliation, const NpcNameRequest* request,
                           NpcNameParams* out, bool namedLeader);
 
-void __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentReputation** out);
+void __cdecl CreateNpcNameReputation(const NpcNameParams* params, CContentReputation** out);
 
 // The name is the individual_name of the NPC.
-void __cdecl CreateMsnNpcReputation(MsnNpc const* npc, CContentReputation** out);
+void __cdecl CreateMsnNpcReputation(const MsnNpc* npc, CContentReputation** out);

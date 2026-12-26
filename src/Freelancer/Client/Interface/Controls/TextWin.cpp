@@ -36,12 +36,12 @@ CTextWin::~CTextWin()
 }
 
 // Retail: 0x004b51d0
-bool CTextWin::HitTest(Vector const* ray)
+bool CTextWin::HitTest(const Vector* ray)
 {
-    double const t = (double)Placement.translation.z / ray->z;
-    float const pointY = (float)(t * ray->y);
-    double const deltaX = t * ray->x - Placement.translation.x;
-    double const deltaY = (double)Placement.translation.y - pointY;
+    const double t = (double)Placement.translation.z / ray->z;
+    const float pointY = (float)(t * ray->y);
+    const double deltaX = t * ray->x - Placement.translation.x;
+    const double deltaY = (double)Placement.translation.y - pointY;
     return deltaX >= 0.0 && deltaX <= m_Width && deltaY >= 0.0 && deltaY <= m_Height;
 }
 
@@ -73,7 +73,7 @@ void CTextWin::Draw()
     if (!HasFlag(WIN3D_VISIBLE))
         return;
 
-    bool const hover = Win3DGetHover() == this;
+    const bool hover = Win3DGetHover() == this;
     ColorRGBA8 pulsed = {0, 0, 0, 0};
     NNUIPulseBlendFrom(&pulsed, m_ColorPulse);
     ColorRGBA8 color = m_ColorInactive;
@@ -101,12 +101,12 @@ void CTextWin::Draw()
 void CTextWin::DrawTextBackground(float screenX, float screenY) const
 {
     // 3 x 2 pixels larger than the text.
-    float const padW = m_Width + 3.0f;
-    float const padH = m_Height + 2.0f;
-    float const x0 = floorf(screenX);
-    float const y0 = floorf(screenY);
-    float const x1 = x0 + padW;
-    float const y1 = y0 + padH;
+    const float padW = m_Width + 3.0f;
+    const float padH = m_Height + 2.0f;
+    const float x0 = floorf(screenX);
+    const float y0 = floorf(screenY);
+    const float x1 = x0 + padW;
+    const float y1 = y0 + padH;
 
     Win3DPushProjection();
     Win3DSetOrtho2D();
@@ -132,7 +132,7 @@ void CTextWin::DrawTextBackground(float screenX, float screenY) const
 }
 
 // Retail: 0x005a1cb0
-void CTextWin::SetText(wchar_t const* newText)
+void CTextWin::SetText(const wchar_t* newText)
 {
     m_Text.SetText(newText);
 }
@@ -150,7 +150,7 @@ void CTextWin::InitTextDefaults()
 }
 
 // Retail: 0x005a1cc0
-void CTextWin::SetFont(char const* fontName, float scale)
+void CTextWin::SetFont(const char* fontName, float scale)
 {
     m_Text.SetFont(FindMenuFontImp(fontName));
     m_TextScale = scale;
@@ -160,18 +160,18 @@ void CTextWin::SetFont(char const* fontName, float scale)
 void TextWinProjectExtent(float width, float height, float z, float* outWidth,
                           float* outHeight)
 {
-    CSpaceCamera const* const cam = Win3DGetCamera();
+    const CSpaceCamera* const cam = Win3DGetCamera();
     double depth = fabs(z);
     if (depth < MIN_PROJECTION_DEPTH)
         depth = 1.0;
-    double const nearOverDepth = cam->ZNear / depth;
-    double const invNear = 1.0 / cam->ZNear;
+    const double nearOverDepth = cam->ZNear / depth;
+    const double invNear = 1.0 / cam->ZNear;
     *outWidth = (float)(cam->XScale * invNear * nearOverDepth * width);
     *outHeight = (float)-(cam->YScale * invNear * nearOverDepth * height);
 }
 
 // Retail: 0x00417730
-void TextWinProjectPoint(Vector const* world, float* outX, float* outY)
+void TextWinProjectPoint(const Vector* world, float* outX, float* outY)
 {
     float x = 0.0f;
     float y = 0.0f;

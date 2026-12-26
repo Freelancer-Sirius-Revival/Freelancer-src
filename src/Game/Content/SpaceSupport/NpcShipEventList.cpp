@@ -41,7 +41,7 @@ namespace
 namespace
 {
     std::list<NpcShipEvent>::iterator FindShipEvent(std::list<NpcShipEvent>& events,
-                                                     CContentShipBase const* ship)
+                                                     const CContentShipBase* ship)
     {
         std::list<NpcShipEvent>::iterator it = events.begin();
         while (it != events.end() && it->Ship->SpaceObjID != ship->SpaceObjID)
@@ -60,12 +60,12 @@ namespace
 // Only the first matching record gets the message. A COMM_COMPLETE of the conversation manager
 // always has the result SUCCESS.
 // Retail: 0x06f683e0
-void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const* parms)
+void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, const void* parms)
 {
     if (msgID == Message::COMM_COMPLETE)
     {
-        pub::Controller::CommCompleteMessage const& done = ReadMessage<Message::COMM_COMPLETE>(parms);
-        for (NpcShipEvent const& event : m_Events)
+        const pub::Controller::CommCompleteMessage& done = ReadMessage<Message::COMM_COMPLETE>(parms);
+        for (const NpcShipEvent& event : m_Events)
         {
             if (event.Ship->SpaceObjID == done.SpeakerID && event.CommLineID == done.LastTextID &&
                 done.Result == CommResult::SUCCESS)
@@ -78,7 +78,7 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
     }
     if (msgID == Message::OBJECT_DESTROYED)
     {
-        ObjectDestroyedMessage const& destroyed = ReadMessage<Message::OBJECT_DESTROYED>(parms);
+        const ObjectDestroyedMessage& destroyed = ReadMessage<Message::OBJECT_DESTROYED>(parms);
         for (std::list<NpcShipEvent>::iterator it = m_Events.begin(); it != m_Events.end(); ++it)
         {
             if (it->Ship->SpaceObjID == destroyed.ObjID)
@@ -92,7 +92,7 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
     if (msgID != Message::TIMER_EXPIRED)
         return;
 
-    pub::Controller::TimerExpired const& timer = ReadMessage<Message::TIMER_EXPIRED>(parms);
+    const pub::Controller::TimerExpired& timer = ReadMessage<Message::TIMER_EXPIRED>(parms);
     for (NpcShipEvent& event : m_Events)
     {
         if (event.TimerID != timer.TimerID)
@@ -150,20 +150,20 @@ void NpcShipEventList::SetCommLine(CContentNpcShip* ship, VoiceLineID commLineID
 
 // The timer still runs, but its message has no effect.
 // Retail: 0x06f68600
-void NpcShipEventList::ClearTimer(CContentNpcShip const* ship)
+void NpcShipEventList::ClearTimer(const CContentNpcShip* ship)
 {
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
     if (found != m_Events.end())
         found->TimerID = 0;
 }
 
-void NpcShipEventList::RemoveShip(CContentNpcShip const* ship)
+void NpcShipEventList::RemoveShip(const CContentNpcShip* ship)
 {
-    m_Events.remove_if([ship](NpcShipEvent const& event) { return event.Ship == ship; });
+    m_Events.remove_if([ship](const NpcShipEvent& event) { return event.Ship == ship; });
 }
 
 // A timer that lets the ship talk again keeps running.
-void NpcShipEventList::EndRepeat(CContentShipBase const* ship)
+void NpcShipEventList::EndRepeat(const CContentShipBase* ship)
 {
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
     if (found != m_Events.end() && found->Kind != NPC_SHIP_EVENT_UNMUTE_COMM)
@@ -186,7 +186,7 @@ void NpcShipEventList::StartTimer(CContentNpcShip* ship, float delay)
 // Retail: 0x06f68710
 void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, WorldObjectID objectID,
                                       pub::AI::CContentCallback::LeadProgressType progress,
-                                      float value, Vector const& position)
+                                      float value, const Vector& position)
 {
     NpcShipEvent& event = FindOrAddEvent(ship);
     event.Kind = NPC_SHIP_EVENT_LEAD;
@@ -201,7 +201,7 @@ void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, WorldObjectID objec
 // Retail: 0x06f68840
 void NpcShipEventList::QueueTetherEvent(CContentNpcShip* ship, WorldObjectID objectID,
                                         pub::AI::CContentCallback::TetherStatusType status,
-                                        Vector const& position)
+                                        const Vector& position)
 {
     NpcShipEvent& event = FindOrAddEvent(ship);
     event.Kind = NPC_SHIP_EVENT_TETHER;

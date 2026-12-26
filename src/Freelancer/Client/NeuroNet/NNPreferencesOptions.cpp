@@ -98,7 +98,7 @@ namespace
         UISoundSlot Slot;
     };
 
-    PreviewSound const PREVIEW_SOUNDS[] = {
+    const PreviewSound PREVIEW_SOUNDS[] = {
         {IDS_DIALOGUE_VOLUME, UI_SOUND_VOICE_TEST},
         {IDS_SOUND_EFFECTS_VOLUME, UI_SOUND_EFFECTS_TEST},
         {IDS_MUSIC_VOLUME, UI_SOUND_MUSIC_TEST},
@@ -107,9 +107,9 @@ namespace
     };
 
     // Null for an option without a sound.
-    PreviewSound const* FindPreviewSound(int id)
+    const PreviewSound* FindPreviewSound(int id)
     {
-        for (PreviewSound const& sound : PREVIEW_SOUNDS)
+        for (const PreviewSound& sound : PREVIEW_SOUNDS)
         {
             if (sound.ID == id)
                 return &sound;
@@ -119,7 +119,7 @@ namespace
 
     void PlayPreviewSound(int id)
     {
-        PreviewSound const* const sound = FindPreviewSound(id);
+        const PreviewSound* const sound = FindPreviewSound(id);
         if (sound == nullptr)
             return;
         // The preview plays only while no background music plays.
@@ -139,7 +139,7 @@ namespace
 
 void StopPreviewSounds()
 {
-    for (PreviewSound const& sound : PREVIEW_SOUNDS)
+    for (const PreviewSound& sound : PREVIEW_SOUNDS)
         StopUISoundSlot(sound.Slot);
 }
 
@@ -167,16 +167,16 @@ namespace
         return !DeviceSupportsOption(id);
     }
 
-    ModeOptionTexts const MODE_OPTION_TEXTS[] = {
+    const ModeOptionTexts MODE_OPTION_TEXTS[] = {
         {OPTION_WINDOWED, DecompStrings::WINDOWED, DecompStrings::WINDOWED_TIP},
         {OPTION_BORDERLESS, DecompStrings::BORDERLESS, DecompStrings::BORDERLESS_TIP},
     };
 } // namespace
 
 // Null for an option of the game.
-ModeOptionTexts const* FindModeOptionTexts(int id)
+const ModeOptionTexts* FindModeOptionTexts(int id)
 {
-    for (ModeOptionTexts const& texts : MODE_OPTION_TEXTS)
+    for (const ModeOptionTexts& texts : MODE_OPTION_TEXTS)
     {
         if (texts.ID == id)
             return &texts;
@@ -193,13 +193,13 @@ namespace
 
     bool GetModeOption(int id)
     {
-        DisplayModeOptions const options = RenderMgrGetModeOptions();
+        const DisplayModeOptions options = RenderMgrGetModeOptions();
         return id == OPTION_WINDOWED ? options.Windowed : options.Borderless;
     }
 
     std::wstring OptionCaption(int id)
     {
-        ModeOptionTexts const* const texts = FindModeOptionTexts(id);
+        const ModeOptionTexts* const texts = FindModeOptionTexts(id);
         return texts != nullptr ? DecompStrings::Get(texts->Caption) : GetIDsText((unsigned)id);
     }
 } // namespace
@@ -232,7 +232,7 @@ void OptionRowControls::ShowToggle(bool on)
 // The buttons of a greyed line do not react to the mouse.
 void OptionRowControls::SetGreyed(bool greyed)
 {
-    ColorRGBA8 const colour = greyed ? g_NNPaletteGrey : g_NNPaletteCyan;
+    const ColorRGBA8 colour = greyed ? g_NNPaletteGrey : g_NNPaletteCyan;
     for (CNNTextControl* const text :
          {Caption, ToggleText, SliderTextLeft, SliderTextRight, Value, ButtonText})
         text->SetTextColour(colour);
@@ -244,7 +244,7 @@ void OptionRowControls::SetGreyed(bool greyed)
     Slider->SetActiveField(!greyed);
 }
 
-std::vector<PrefOption> const* CNNPreferences::CurrentOptions() const
+const std::vector<PrefOption>* CNNPreferences::CurrentOptions() const
 {
     switch (m_CurPage)
     {
@@ -255,12 +255,12 @@ std::vector<PrefOption> const* CNNPreferences::CurrentOptions() const
     }
 }
 
-void CNNPreferences::HandleSliderChange(CWin3D const* source, int value)
+void CNNPreferences::HandleSliderChange(const CWin3D* source, int value)
 {
     if (m_CurPage == PREF_PAGE_KEY_MAP && source == m_KeyScroll)
         FillKeyRows(value);
 
-    std::vector<PrefOption> const* const options = CurrentOptions();
+    const std::vector<PrefOption>* const options = CurrentOptions();
     if (options == nullptr)
         return;
     for (int index = 0; index < PREF_OPTION_ROWS; ++index)
@@ -272,7 +272,7 @@ void CNNPreferences::HandleSliderChange(CWin3D const* source, int value)
         SetSliderOption(IDS_RESOLUTION, value, ResolutionRow());
 }
 
-void CNNPreferences::HandleOptionClick(CWin3D const* source, std::vector<PrefOption> const& options)
+void CNNPreferences::HandleOptionClick(const CWin3D* source, const std::vector<PrefOption>& options)
 {
     if (source == m_CancelButton)
     {
@@ -282,7 +282,7 @@ void CNNPreferences::HandleOptionClick(CWin3D const* source, std::vector<PrefOpt
     else if (source == m_DefaultsButton)
     {
         ApplyDefaults(options, true);
-        PerfOption const* const graphics = FindPerfOption("default_graphics");
+        const PerfOption* const graphics = FindPerfOption("default_graphics");
         SetSliderOption(IDS_DETAIL, (int)(graphics->Applied * PERCENT_PER_UNIT), NO_ROW);
         if (m_CurPage == PREF_PAGE_INTERFACE)
             SelectDefaultResolution();
@@ -296,7 +296,7 @@ void CNNPreferences::HandleOptionClick(CWin3D const* source, std::vector<PrefOpt
         {
             if (source == m_OptionRows[index].Toggle)
             {
-                bool const on = m_OptionRows[index].Toggle->IsInSecondState();
+                const bool on = m_OptionRows[index].Toggle->IsInSecondState();
                 SetToggleOption(options[index].ID, on, index);
             }
             else if (m_CurPage == PREF_PAGE_INTERFACE && source == m_OptionRows[index].Button)
@@ -307,13 +307,13 @@ void CNNPreferences::HandleOptionClick(CWin3D const* source, std::vector<PrefOpt
     }
 }
 
-void CNNPreferences::StopTestSound(CWin3D const* slider)
+void CNNPreferences::StopTestSound(const CWin3D* slider)
 {
     for (int index = 0; index < PREF_OPTION_ROWS; ++index)
     {
         if (slider != m_OptionRows[index].Slider)
             continue;
-        PreviewSound const* const sound = FindPreviewSound(m_AudioOptions[index].ID);
+        const PreviewSound* const sound = FindPreviewSound(m_AudioOptions[index].ID);
         if (sound != nullptr)
             StopUISoundSlot(sound->Slot);
     }
@@ -362,9 +362,9 @@ void CNNPreferences::LeaveOptionPage(PrefPage page)
 // With seed, default * 0.01 becomes the value of the option. This is a percentage only for sliders;
 // ApplyPercent sets the other options again before their value is used.
 // Retail: 0x004afd80
-void PrefOption::ParseLine(INIReader const& reader, bool seed)
+void PrefOption::ParseLine(const INIReader& reader, bool seed)
 {
-    unsigned const count = reader.GetNumParameters();
+    const unsigned count = reader.GetNumParameters();
     ID = reader.GetValueInt(0);
     if (count > 1)
     {
@@ -419,18 +419,18 @@ namespace
     void AddModeOptions(std::vector<PrefOption>& options)
     {
         std::vector<PrefOption> rows = options;
-        std::vector<PrefOption>::iterator const resolution =
+        const std::vector<PrefOption>::iterator resolution =
             std::find_if(rows.begin(), rows.end(),
-                         [](PrefOption const& row) { return row.ID == IDS_RESOLUTION; });
+                         [](const PrefOption& row) { return row.ID == IDS_RESOLUTION; });
         if (resolution == rows.end())
             return;
-        DisplayModeOptions const defaults = RenderMgrGetDefaultModeOptions();
+        const DisplayModeOptions defaults = RenderMgrGetDefaultModeOptions();
         rows.insert(resolution + 1, {ModeOption(OPTION_WINDOWED, defaults.Windowed),
                                      ModeOption(OPTION_BORDERLESS, defaults.Borderless)});
         if (rows.size() > (size_t)PREF_OPTION_ROWS)
         {
             rows.erase(std::remove_if(rows.begin(), rows.end(),
-                                      [](PrefOption const& row)
+                                      [](const PrefOption& row)
                                       { return row.ID == PrefOption::UNSET; }),
                        rows.end());
         }
@@ -440,7 +440,7 @@ namespace
 } // namespace
 
 // Retail: 0x004afe30
-bool CNNPreferences::LoadOptList(char const* path)
+bool CNNPreferences::LoadOptList(const char* path)
 {
     INIReader reader;
     if (!reader.Open(path, false))
@@ -487,23 +487,23 @@ void CNNPreferences::TakeSnapshot()
     // button. Also stops the preview sounds.
     if (m_SeedMode)
         return;
-    std::vector<PrefOption> const* const options = CurrentOptions();
+    const std::vector<PrefOption>* const options = CurrentOptions();
     for (int index = 0; options != nullptr && index < PREF_OPTION_ROWS; ++index)
     {
-        PrefOption const& row = (*options)[index];
+        const PrefOption& row = (*options)[index];
         if (row.Header)
         {
             m_Snapshot[index] = SNAPSHOT_HEADER_ROW;
         }
         else if (row.Slider)
         {
-            CUIScroll const* const scroll =
+            const CUIScroll* const scroll =
                 row.ID == IDS_RESOLUTION ? m_VideoModeCycle : m_OptionRows[index].Slider;
             m_Snapshot[index] = (float)(int)scroll->GetValue();
         }
         else
         {
-            bool const on = m_OptionRows[index].Toggle->IsInSecondState();
+            const bool on = m_OptionRows[index].Toggle->IsInSecondState();
             m_Snapshot[index] = (float)on;
         }
     }
@@ -523,13 +523,13 @@ namespace
             option->Apply(option->Value);
     }
 
-    char const OPT_LIST_PATH[] = "../Data/interface/optlist.ini";
+    const char OPT_LIST_PATH[] = "../Data/interface/optlist.ini";
 } // namespace
 
 // skipHeaders is set by the Defaults button.
-void CNNPreferences::ApplyDefaults(std::vector<PrefOption> const& options, bool skipHeaders)
+void CNNPreferences::ApplyDefaults(const std::vector<PrefOption>& options, bool skipHeaders)
 {
-    for (PrefOption const& entry : options)
+    for (const PrefOption& entry : options)
     {
         if ((skipHeaders && entry.Header) || entry.DefaultValue == PrefOption::UNSET)
             continue;
@@ -558,10 +558,10 @@ void CNNPreferences::ApplyPercent(int percent)
 // Retail: 0x004a9380
 bool CNNPreferences::SeedGraphicsDefaults()
 {
-    std::unique_ptr<CNNPreferences> const dialog = std::make_unique<CNNPreferences>();
+    const std::unique_ptr<CNNPreferences> dialog = std::make_unique<CNNPreferences>();
     dialog->m_SeedMode = true;
     dialog->LoadOptList(OPT_LIST_PATH);
-    float const score = ProbeMachineGraphicsLevel();
+    const float score = ProbeMachineGraphicsLevel();
 
     if (score < 0.0f)
         return false;
@@ -582,7 +582,7 @@ bool CNNPreferences::SeedGraphicsDefaults()
 
 void CNNPreferences::ApplyDetailPreset(int value)
 {
-    for (PrefOption const& entry : m_VideoOptions)
+    for (const PrefOption& entry : m_VideoOptions)
     {
         if (entry.Minimum == PrefOption::UNSET || entry.ID == IDS_DETAIL)
             continue;
@@ -600,7 +600,7 @@ void CNNPreferences::ApplyDetailPreset(int value)
         }
         else
         {
-            double const scale = (double)SLIDER_PERCENT_MAX / (entry.Maximum - entry.Minimum);
+            const double scale = (double)SLIDER_PERCENT_MAX / (entry.Maximum - entry.Minimum);
             SetSliderOption(entry.ID, (int)(scale * (value - entry.Minimum)), NO_ROW);
         }
     }
@@ -628,7 +628,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
     PerfOption* const option = FindPerfOptionByIDs(id);
     if (option != nullptr && id != IDS_DIFFICULTY)
     {
-        float const scaled = (float)(value * UNIT_PER_PERCENT);
+        const float scaled = (float)(value * UNIT_PER_PERCENT);
         SetPerfOptionValue(option, scaled);
         // These options have no slider of their own and follow another one.
         if (id == IDS_SOUND_EFFECTS_VOLUME)
@@ -672,11 +672,11 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
     case IDS_DIFFICULTY:
     {
         // The server is told about a changed difficulty.
-        float const scale = (float)(value * DIFFICULTY_SCALE_PER_LEVEL);
+        const float scale = (float)(value * DIFFICULTY_SCALE_PER_LEVEL);
         if (GetPerfOptionSlot(PERF_SLOT_DIFFICULTY_SCALE) != scale)
         {
             SetPerfOptionValue(option, scale);
-            GameClientID const connection = GetPlayerConnectionID();
+            const GameClientID connection = GetPlayerConnectionID();
             if (g_Server != nullptr && connection != NO_CLIENT_ID)
                 g_Server->ReqDifficultyScale(scale, connection);
         }
@@ -702,7 +702,7 @@ void CNNPreferences::SetToggleOption(int id, int value, int row)
     if (!DeviceSupportsOption(id))
         return;
 
-    bool const on = value > TOGGLE_ON_THRESHOLD;
+    const bool on = value > TOGGLE_ON_THRESHOLD;
     PerfOption* const option = FindPerfOptionByIDs(id);
     if (option != nullptr)
     {
@@ -742,10 +742,10 @@ void CNNPreferences::UpdateDirty(int id, float value)
     if (m_SeedMode)
         return;
     bool found = !IsSameMode(m_CurrentMode, m_SelectedMode);
-    std::vector<PrefOption> const* const options = CurrentOptions();
+    const std::vector<PrefOption>* const options = CurrentOptions();
     for (int index = 0; options != nullptr && index < PREF_OPTION_ROWS && !found; ++index)
     {
-        PrefOption const& row = (*options)[index];
+        const PrefOption& row = (*options)[index];
         if (row.Header)
             continue;
         if (row.Slider)
@@ -766,7 +766,7 @@ void CNNPreferences::UpdateDirty(int id, float value)
                 found = true;
             continue;
         }
-        bool const on = m_OptionRows[index].Toggle->IsInSecondState();
+        const bool on = m_OptionRows[index].Toggle->IsInSecondState();
         if ((float)on != m_Snapshot[index])
             found = true;
     }
@@ -792,10 +792,10 @@ void CNNPreferences::Revert(bool apply)
     // With apply, the controls follow.
     if (m_SeedMode)
         return;
-    std::vector<PrefOption> const* const options = CurrentOptions();
+    const std::vector<PrefOption>* const options = CurrentOptions();
     for (int index = 0; options != nullptr && index < PREF_OPTION_ROWS; ++index)
     {
-        PrefOption const& row = (*options)[index];
+        const PrefOption& row = (*options)[index];
         if (row.Header)
             continue;
         if (row.Slider)
@@ -807,7 +807,7 @@ void CNNPreferences::Revert(bool apply)
             }
             if ((float)(int)m_OptionRows[index].Slider->GetValue() == m_Snapshot[index])
                 continue;
-            int const restored = (int)m_Snapshot[index];
+            const int restored = (int)m_Snapshot[index];
             if (apply)
                 m_OptionRows[index].Slider->SetScrollValue(restored);
             SetSliderOption(row.ID, restored, apply ? index : NO_ROW);
@@ -816,19 +816,19 @@ void CNNPreferences::Revert(bool apply)
         if (!m_OptionRows[index].ToggleText->HasFlag(WIN3D_VISIBLE))
             continue;
         // The snapshot holds the state of the button, which is the opposite of the option.
-        bool const on = m_Snapshot[index] >= TOGGLE_ON_THRESHOLD;
-        int const state = on ? 0 : 1;
+        const bool on = m_Snapshot[index] >= TOGGLE_ON_THRESHOLD;
+        const int state = on ? 0 : 1;
         m_OptionRows[index].Toggle->SetSecondState(!state);
         SetToggleOption(row.ID, state, apply ? index : NO_ROW);
     }
     StopPreviewSounds();
 }
 
-void CNNPreferences::ShowDifficultyRow(OptionRowControls& controls, PerfOption const* option)
+void CNNPreferences::ShowDifficultyRow(OptionRowControls& controls, const PerfOption* option)
 {
-    float const applied = option->Applied;
+    const float applied = option->Applied;
     controls.Slider->SetScrollRange(0, MAX_DIFFICULTY_LEVEL);
-    int const level = (int)(applied / DIFFICULTY_SCALE_PER_LEVEL);
+    const int level = (int)(applied / DIFFICULTY_SCALE_PER_LEVEL);
     controls.Slider->SetScrollValue(level);
     controls.Slider->ShowAndActivate();
     controls.Value->SetText(DifficultyText(level).c_str());
@@ -838,7 +838,7 @@ void CNNPreferences::ShowDifficultyRow(OptionRowControls& controls, PerfOption c
 void CNNPreferences::ShowSoundElementsRow(OptionRowControls& controls)
 {
     controls.Slider->SetScrollRange(s_SoundElementsMin, s_SoundElementsMax);
-    float const count = (float)GetMaxSubmittedSounds();
+    const float count = (float)GetMaxSubmittedSounds();
     controls.Slider->SetScrollValue((int)count);
     controls.Slider->ShowAndActivate();
     wchar_t countText[0x40];
@@ -854,7 +854,7 @@ void CNNPreferences::ShowDetailPresetRow(OptionRowControls& controls)
     SetPosition3(controls.Slider, -0.11f, 0.0f, 0.0f);
     if (!m_ApplyingPreset)
     {
-        PerfOption const* const general = FindPerfOption("general_graphics");
+        const PerfOption* const general = FindPerfOption("general_graphics");
         controls.Slider->SetScrollValue((int)(general->Applied * PERCENT_PER_UNIT));
     }
     controls.Slider->ShowAndActivate();
@@ -862,10 +862,10 @@ void CNNPreferences::ShowDetailPresetRow(OptionRowControls& controls)
     controls.Caption->SetFontByName("PageHeader");
 }
 
-void CNNPreferences::RefreshRow(int index, PrefOption const& row)
+void CNNPreferences::RefreshRow(int index, const PrefOption& row)
 {
     OptionRowControls& controls = m_OptionRows[index];
-    int const rowID = row.ID;
+    const int rowID = row.ID;
     if (row.Header)
     {
         controls.Caption->HideAndDeactivate();
@@ -885,7 +885,7 @@ void CNNPreferences::RefreshRow(int index, PrefOption const& row)
         return;
     }
 
-    PerfOption const* const option = FindPerfOptionByIDs(rowID);
+    const PerfOption* const option = FindPerfOptionByIDs(rowID);
     if (option != nullptr)
     {
         if (row.Slider)
@@ -947,14 +947,14 @@ void CNNPreferences::RefreshRows(int id)
         controls.Caption->SetWidth(0.215f);
     }
 
-    std::vector<PrefOption> const* const options = CurrentOptions();
+    const std::vector<PrefOption>* const options = CurrentOptions();
     for (int index = 0; index < PREF_OPTION_ROWS; ++index)
     {
         OptionRowControls& controls = m_OptionRows[index];
         if (!m_SeedMode)
             controls.Toggle->Clickable = true;
-        PrefOption const row = options != nullptr ? (*options)[index] : PrefOption();
-        int const rowID = row.ID;
+        const PrefOption row = options != nullptr ? (*options)[index] : PrefOption();
+        const int rowID = row.ID;
         if (id != REFRESH_ALL_ROWS && id != rowID)
             continue;
 
@@ -975,23 +975,23 @@ void CNNPreferences::CreateOptionRows()
     if (!m_InGame)
         rowY = 0.205f;
     LoadOptList(OPT_LIST_PATH);
-    float const scrollRowY = rowY + 0.007f;
+    const float scrollRowY = rowY + 0.007f;
 
     char name[0x100];
     for (int index = 0; index < PREF_OPTION_ROWS; ++index)
     {
         OptionRowControls& controls = m_OptionRows[index];
-        float const offset = (float)index * OPTION_ROW_PITCH;
-        float const rowTextY = rowY - offset;
+        const float offset = (float)index * OPTION_ROW_PITCH;
+        const float rowTextY = rowY - offset;
 
         FormatToBuffer(name, "opt_titleText %d", index);
-        Vector const titleRow = {-0.03f, rowTextY, 0.0f};
+        const Vector titleRow = {-0.03f, rowTextY, 0.0f};
         controls.Title = CreateTextControl(name, "PageHeader", &titleRow, nullptr, 0.215f,
                                            0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                            TEXT_ANCHOR_CENTER);
 
         FormatToBuffer(name, "opt_text %d", index);
-        Vector const textRow = {0.0f, rowTextY, 0.0f};
+        const Vector textRow = {0.0f, rowTextY, 0.0f};
         controls.Caption = CreateTextControl(name, "SubHeader", &textRow, nullptr, 0.215f, 0.03f,
                                              NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                              TEXT_ANCHOR_CENTER);
@@ -999,8 +999,8 @@ void CNNPreferences::CreateOptionRows()
         controls.Caption->SetHoverPulse(false);
 
         FormatToBuffer(name, "opt_toggle %d", index);
-        Vector const togglePosition = {0.415f, rowTextY, 0.0f};
-        Vector const toggleExtents = {0.015f, 0.015f, 0.0f};
+        const Vector togglePosition = {0.415f, rowTextY, 0.0f};
+        const Vector toggleExtents = {0.015f, 0.015f, 0.0f};
         controls.Toggle = CreateToggleButtonControl(
             BUTTON_FLAGS_NONE, name, "Interface\\NeuroNet\\Inventory\\check.3db",
             "Interface\\NeuroNet\\Inventory\\repairblackbox.3db", "ui_shipview_select", nullptr,
@@ -1009,14 +1009,14 @@ void CNNPreferences::CreateOptionRows()
         controls.Toggle->SetColour(g_NNPaletteGrey);
 
         FormatToBuffer(name, "opt_toggleText %d", index);
-        float const toggleTextY = rowTextY - 0.003f;
-        Vector const toggleTextRow = {0.28f, toggleTextY, 0.0f};
+        const float toggleTextY = rowTextY - 0.003f;
+        const Vector toggleTextRow = {0.28f, toggleTextY, 0.0f};
         controls.ToggleText = CreateTextControl(name, "SubHeader", &toggleTextRow, nullptr,
                                                 0.22f, 0.03f, NO_TEXT, FONT_ALIGN_END,
                                                 NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
         FormatToBuffer(name, "opt_scroll %d", index);
-        Vector const scrollPosition = {
+        const Vector scrollPosition = {
             0.19f,
             scrollRowY - offset,
             -1.0f};
@@ -1027,27 +1027,27 @@ void CNNPreferences::CreateOptionRows()
         controls.Slider->SetPageField(1.0f);
 
         FormatToBuffer(name, "opt_smallText %d", index);
-        Vector const smallRow = {0.133f, rowTextY, 0.0f};
+        const Vector smallRow = {0.133f, rowTextY, 0.0f};
         controls.Value = CreateTextControl(name, "HudSmall", &smallRow, nullptr, 0.11f, 0.02f,
                                            NO_TEXT, FONT_ALIGN_END, NO_TOOL_TIP,
                                            TEXT_ANCHOR_CENTER);
 
         FormatToBuffer(name, "opt_scrollTextLeft %d", index);
-        float const scrollTextY = rowTextY + 0.017f;
-        Vector const leftRow = {0.26f, scrollTextY, 0.0f};
+        const float scrollTextY = rowTextY + 0.017f;
+        const Vector leftRow = {0.26f, scrollTextY, 0.0f};
         controls.SliderTextLeft = CreateTextControl(name, "ToolTip", &leftRow, nullptr, 0.11f,
                                                     0.02f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                                     TEXT_ANCHOR_CENTER);
 
         FormatToBuffer(name, "opt_scrollTextRight %d", index);
-        Vector const rightRow = {0.359f, scrollTextY, 0.0f};
+        const Vector rightRow = {0.359f, scrollTextY, 0.0f};
         controls.SliderTextRight = CreateTextControl(name, "ToolTip", &rightRow, nullptr, 0.11f,
                                                      0.02f, NO_TEXT, FONT_ALIGN_END, NO_TOOL_TIP,
                                                      TEXT_ANCHOR_CENTER);
 
         FormatToBuffer(name, "opt_smallBtn %d", index);
-        Vector const smallButtonRow = {0.32f, rowTextY, 0.0f};
-        Vector const smallButtonExtents = {0.09f, 0.011f, 0.0f};
+        const Vector smallButtonRow = {0.32f, rowTextY, 0.0f};
+        const Vector smallButtonExtents = {0.09f, 0.011f, 0.0f};
         controls.Button = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
                                                   &smallButtonRow, &smallButtonExtents,
                                                   NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
@@ -1055,37 +1055,37 @@ void CNNPreferences::CreateOptionRows()
         controls.Button->FlushLines = true;
 
         FormatToBuffer(name, "opt_smallBtnText %d", index);
-        Vector const smallButtonTextRow = {0.32f, toggleTextY, 0.0f};
+        const Vector smallButtonTextRow = {0.32f, toggleTextY, 0.0f};
         controls.ButtonText = CreateTextControl(name, "ItemName", &smallButtonTextRow, nullptr,
                                                 0.18f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER,
                                                 NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
-    Vector const barPosition = {0.31f, 0.31f, -1.0f};
-    Vector const barExtents = {0.53f, 0.0295f, 0.0f};
+    const Vector barPosition = {0.31f, 0.31f, -1.0f};
+    const Vector barExtents = {0.53f, 0.0295f, 0.0f};
     m_StaticBar = CreateWireStaticControl(WIRE_FLAGS_NONE, "opt_static_bar", &barPosition,
                                           &barExtents, NO_TOOL_TIP, WIRE_EDGE_TOP);
 }
 
 void CNNPreferences::CreateOptionButtons()
 {
-    Vector const wireExtents = {0.07f, 0.015f, 0.0f};
-    Vector const cancelPosition = {0.301f, -0.295f, 0.0f};
+    const Vector wireExtents = {0.07f, 0.015f, 0.0f};
+    const Vector cancelPosition = {0.301f, -0.295f, 0.0f};
     m_CancelButton = CreateWireButtonControl(WIRE_FLAGS_NONE, "opt_cancel_btn",
                                              "ui_select_item", &cancelPosition, &wireExtents,
                                              NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
-    Vector const defaultsPosition = {-0.015f, -0.295f, 0.0f};
+    const Vector defaultsPosition = {-0.015f, -0.295f, 0.0f};
     m_DefaultsButton = CreateWireButtonControl(
         WIRE_FLAGS_NONE, "opt_set_defaults_btn", "ui_select_item", &defaultsPosition,
         &wireExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
     m_CancelButton->SetColour(g_NNPaletteGrey);
     m_DefaultsButton->SetColour(g_NNPaletteGrey);
 
-    Vector const cancelTextPosition = {0.301f, -0.297f, 0.0f};
+    const Vector cancelTextPosition = {0.301f, -0.297f, 0.0f};
     m_CancelText = CreateTextControl("opt_cancel_txt", "ItemName", &cancelTextPosition, nullptr,
                                      0.27f, 0.03f, IDS_DIALOG_CANCEL, FONT_ALIGN_CENTER,
                                      NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    Vector const defaultsTextPosition = {-0.015f, -0.297f, 0.0f};
+    const Vector defaultsTextPosition = {-0.015f, -0.297f, 0.0f};
     m_DefaultsText = CreateTextControl(
         "opt_set_defaults_txt", "ItemName", &defaultsTextPosition, nullptr, 0.27f, 0.03f,
         IDS_DEFAULT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);

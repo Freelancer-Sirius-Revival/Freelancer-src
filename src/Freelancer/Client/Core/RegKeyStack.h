@@ -16,12 +16,12 @@ struct RegKeyStack
     void CloseAll();
     void PopClose();
     // Opens subKey below the top key. Null when that fails or the stack is full.
-    HKEY Open(char const* subKey, REGSAM access);
+    HKEY Open(const char* subKey, REGSAM access);
     // Like Open, but creates a missing key.
-    HKEY Create(char const* subKey, REGSAM access);
+    HKEY Create(const char* subKey, REGSAM access);
     // Null when the stack is empty.
     HKEY Top() const;
-    LONG SetString(char const* name, char const* value);
+    LONG SetString(const char* name, const char* value);
 
 private:
     int m_Depth;

@@ -94,9 +94,9 @@ namespace
             return std::string();
 
         std::string part = " - ";
-        for (char const* source = narrow; *source != '\0'; ++source)
+        for (const char* source = narrow; *source != '\0'; ++source)
         {
-            bool const allowed = strchr("\\/:*?\"<>|", *source) == nullptr &&
+            const bool allowed = strchr("\\/:*?\"<>|", *source) == nullptr &&
                                  (unsigned char)*source >= FIRST_PRINTABLE_CHARACTER;
             if (allowed)
                 part += *source;
@@ -108,14 +108,14 @@ namespace
     std::string BuildPlaceSuffix()
     {
         std::string suffix;
-        Archetype::CShipArchetype const* const ship =
+        const Archetype::CShipArchetype* const ship =
             Archetype::GetShip(GetPlayerShipArchetypeID());
         if (ship != nullptr)
             suffix += PlaceNamePart(ship->IDsName);
-        Universe::IBase const* const base = Universe::GetBase(GetPlayerBaseID());
+        const Universe::IBase* const base = Universe::GetBase(GetPlayerBaseID());
         if (base != nullptr)
             suffix += PlaceNamePart(base->GetStridName());
-        Universe::ISystem const* const system = Universe::GetSystem(GetPlayerStarSystemID());
+        const Universe::ISystem* const system = Universe::GetSystem(GetPlayerStarSystemID());
         if (system != nullptr)
             suffix += PlaceNamePart(system->GetStridName());
         return suffix;
@@ -134,7 +134,7 @@ namespace
     // Retail: 0x005b23c0
     CMainCommandHandler::CMainCommandHandler()
     {
-        static unsigned const IDS[] = {USER_EXIT_GAME, USER_PAUSE, USER_RESET, USER_FULLSCREEN,
+        static const unsigned IDS[] = {USER_EXIT_GAME, USER_PAUSE, USER_RESET, USER_FULLSCREEN,
                                          USER_SCREEN_SHOT};
         for (unsigned index = 0; index < _countof(IDS); ++index)
             RegisterEvent(IDS[index]);
@@ -196,8 +196,8 @@ int TakeClientScreenShot()
     std::string placeSuffix;
     if (s_ScreenShotNameWithPlace)
     {
-        size_t const dirLength = strlen(shotDir);
-        size_t const room = dirLength + SCREEN_SHOT_NAME_RESERVE < MAX_PATH
+        const size_t dirLength = strlen(shotDir);
+        const size_t room = dirLength + SCREEN_SHOT_NAME_RESERVE < MAX_PATH
                                 ? MAX_PATH - SCREEN_SHOT_NAME_RESERVE - dirLength
                                 : 0;
         placeSuffix = BuildPlaceSuffix().substr(0, std::min<size_t>(room, PLACE_SUFFIX_LENGTH_MAX));
@@ -216,7 +216,7 @@ int TakeClientScreenShot()
     IRenderPipeline* pipe = DALib::g_Pipeline;
     if (pipe->QueryInterface(IID_IRPTexture, reinterpret_cast<void**>(&texture)) == GR_OK)
         texture->PrintScreen(nullptr, fullPath);
-    int const counter = s_ScreenShotCounter;
+    const int counter = s_ScreenShotCounter;
     if (texture != nullptr)
         texture->Release();
     return counter;

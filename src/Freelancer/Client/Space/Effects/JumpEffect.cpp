@@ -52,7 +52,7 @@ namespace
 namespace
 {
     // Null for an unknown effect.
-    JumpEffectDesc* FindJumpEffectDesc(CClientSolarGameobj const& solar)
+    JumpEffectDesc* FindJumpEffectDesc(const CClientSolarGameobj& solar)
     {
         // jump_effect_default for a solar without an effect of its own.
         IDString wanted = solar.JumpEffectID;
@@ -76,8 +76,8 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* solar)
 {
     // A ring whose hardpoint is missing is at the last hardpoint that was found: that of an earlier
     // ring or jumpOutHP, else at the origin.
-    Archetype::CSolarArchetype const* const arch =
-        static_cast<Archetype::CSolarArchetype const*>(Solar->GetObject()->GetArchetype());
+    const Archetype::CSolarArchetype* const arch =
+        static_cast<const Archetype::CSolarArchetype*>(Solar->GetObject()->GetArchetype());
     HardpointInfo info = {};
     long hpHandle = 0;
     FindHardpointPS(Solar->GetIndex(), arch->JumpOutHP.Value, hpHandle, info);
@@ -118,7 +118,7 @@ void JumpGateEffect::Update(float dt)
         ringFX.Created = true;
 
         // At the hardpoint of the ring.
-        IDString const& effect = Desc->Rings[ring].Effect;
+        const IDString& effect = Desc->Rings[ring].Effect;
         if (CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(effect, Solar, (int)Solar->GetIndex(),
                                                            TranslationTransform(ringFX.Position),
                                                            &ringFX.FX))
@@ -180,7 +180,7 @@ namespace
     // Calls readValue(index) for every ring whose value is not empty. Returns the number of the last
     // one, or count when all are empty.
     template <class ReadValue>
-    int ReadRingValues(INIReader& reader, int count, ReadValue const& readValue)
+    int ReadRingValues(INIReader& reader, int count, const ReadValue& readValue)
     {
         for (int index = 0; index < JUMP_GATE_RING_COUNT; ++index)
         {
@@ -347,13 +347,13 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship)
 
 // The times come from the gate. Only the player's ship flies through the tunnel.
 // Retail: 0x00503440
-JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj const* gateSolar)
+JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship, const CClientSolarGameobj* gateSolar)
     : JumpShipEffect(ship)
 {
     // An unknown gate effect ends the jump without a delay.
     JumpInTime = 0.0f;
 
-    JumpEffectDesc const* const gateDesc = FindJumpEffectDesc(*gateSolar);
+    const JumpEffectDesc* const gateDesc = FindJumpEffectDesc(*gateSolar);
     if (gateDesc != nullptr)
     {
         // A jump hole has no jump-out time.
@@ -370,9 +370,9 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj con
     }
 
     // The hardpoint jumpOutHP of the gate.
-    CSolar const* const solarObj = static_cast<CSolar const*>(gateSolar->Cobject());
-    long const instance = solarObj->GetIndex();
-    Archetype::CSolarArchetype const* const arch = static_cast<Archetype::CSolarArchetype const*>(solarObj->GetArchetype());
+    const CSolar* const solarObj = static_cast<const CSolar*>(gateSolar->Cobject());
+    const long instance = solarObj->GetIndex();
+    const Archetype::CSolarArchetype* const arch = static_cast<const Archetype::CSolarArchetype*>(solarObj->GetArchetype());
     HardpointInfo info;
     long hpHandle = 0;
     if (FindHardpointPS(instance, arch->JumpOutHP.Value, hpHandle, info))
@@ -444,8 +444,8 @@ float JumpShipEffect::ShakeAmplitude() const
 // The effect moves with the ship from now on.
 void JumpShipEffect::AttachToShip(EffectCompanion& fx) const
 {
-    int const index = (int)Ship->GetIndex();
-    Transform const local = IdentityTransform();
+    const int index = (int)Ship->GetIndex();
+    const Transform local = IdentityTransform();
     if (fx.Effect != nullptr)
         fx.Effect->Attach(Ship, index, &local);
     if (fx.Sound != nullptr)
@@ -454,7 +454,7 @@ void JumpShipEffect::AttachToShip(EffectCompanion& fx) const
         fx.Light->AttachLocalXform(index, &local);
 }
 
-bool JumpShipEffect::StartAtShip(IDString const& effectID, EffectCompanion& outFX) const
+bool JumpShipEffect::StartAtShip(const IDString& effectID, EffectCompanion& outFX) const
 {
     if (!CLI_EFFECT_FACTORY_JUMP.CreateWorldEffectFromID(effectID, TranslationTransform(Ship->GetPosition()),
                                                          {0.0f, 0.0f, 0.0f}, &outFX))
@@ -491,7 +491,7 @@ void JumpShipEffect::EnterTunnel()
 
     AttachToShip(TunnelFX);
 
-    IDString const& jumpOutEffect = Desc->IDs[JUMP_EFFECT_OUT];
+    const IDString& jumpOutEffect = Desc->IDs[JUMP_EFFECT_OUT];
     if (!StartAtShip(jumpOutEffect, JumpOutFX))
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: jump out effect (%s) did not create.",
@@ -505,7 +505,7 @@ void JumpShipEffect::StartJumpIn()
     if (Tunnel != nullptr)
         Tunnel->SetState(GATE_TUNNEL_STATE_JUMP_IN);
 
-    IDString const& jumpInEffect = Desc->IDs[JUMP_EFFECT_IN];
+    const IDString& jumpInEffect = Desc->IDs[JUMP_EFFECT_IN];
     if (!StartAtShip(jumpInEffect, JumpInFX))
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: jump in effect (%s) did not create.",
@@ -521,8 +521,8 @@ void JumpShipEffect::FinishJump()
     if (Tunnel != nullptr)
         Tunnel->SetState(GATE_TUNNEL_STATE_IDLE);
 
-    bool const player = static_cast<IObjRW*>(Ship) == GetPlayerObjRW();
-    IDString const& doneEffect = player ? Desc->IDs[JUMP_EFFECT_DONE_PLAYER]
+    const bool player = static_cast<IObjRW*>(Ship) == GetPlayerObjRW();
+    const IDString& doneEffect = player ? Desc->IDs[JUMP_EFFECT_DONE_PLAYER]
                                         : Desc->IDs[JUMP_EFFECT_DONE_NONPLAYER];
 
     if (doneEffect.IsEmpty())
@@ -540,7 +540,7 @@ void JumpShipEffect::FinishJump()
 void JumpShipEffect::Update(float dt)
 {
     // The owner advances Clock.
-    JumpState const state = Ship->GetJumpState();
+    const JumpState state = Ship->GetJumpState();
     if ((state == JUMP_STATE_JUMP_OUT_TUNNEL || state == JUMP_STATE_JUMP_IN_TUNNEL) && Tunnel != nullptr)
         Tunnel->Update(dt);
 

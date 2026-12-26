@@ -160,7 +160,7 @@ void CNNInventory::ShowTextInfoCard(unsigned ids)
     SetPaneContent(m_InfoCardInfo, text);
 }
 
-void CNNInventory::ShowShipPanes(Archetype::CShipArchetype const& shipArch)
+void CNNInventory::ShowShipPanes(const Archetype::CShipArchetype& shipArch)
 {
     RenderDisplayList facts;
     AppendBodyIDs(facts, (unsigned)shipArch.IDsInfo1);
@@ -176,7 +176,7 @@ void CNNInventory::ShowShipPanes(Archetype::CShipArchetype const& shipArch)
     SetPaneContent(m_InfoCardValues, values);
 }
 
-void CNNInventory::ShowEquipmentPanes(GameArchetypeID archID, RenderDisplayList const& info)
+void CNNInventory::ShowEquipmentPanes(GameArchetypeID archID, const RenderDisplayList& info)
 {
     ShowInfoCardPanes();
     SetPaneContent(m_InfoCardFacts, info);
@@ -226,7 +226,7 @@ void CNNInventory::ShowInfoCard(GameArchetypeID archID, unsigned ids)
 
     if (m_ShowShipInfoCard)
     {
-        Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(archID);
+        const Archetype::CShipArchetype* const shipArch = Archetype::GetShip(archID);
         if (shipArch != nullptr)
         {
             idsFirst = shipArch->IDsInfo1;
@@ -242,14 +242,14 @@ void CNNInventory::ShowInfoCard(GameArchetypeID archID, unsigned ids)
     }
     else
     {
-        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
-        CGoodInfo const* const good = GoodList::FindByArchetype(archID);
+        const Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
+        const CGoodInfo* const good = GoodList::FindByArchetype(archID);
         if (good != nullptr)
         {
             // HP_TYPE_COMMODITY stands for an item without a hardpoint. Both out-values are
             // ignored.
-            Archetype::CEquipmentArchetype const* outWeapon = nullptr;
-            Archetype::CEquipmentArchetype const* outShield = nullptr;
+            const Archetype::CEquipmentArchetype* outWeapon = nullptr;
+            const Archetype::CEquipmentArchetype* outShield = nullptr;
             tradeText = ShipViewEquipmentHPClass(archID, &outWeapon, &outShield) == HP_TYPE_COMMODITY;
             idsName = good->IDsName;
             idsFirst = good->IDsInfo;
@@ -273,7 +273,7 @@ void CNNInventory::ShowInfoCard(GameArchetypeID archID, unsigned ids)
 
     if (!m_ShowShipInfoCard && m_InfoCardFacts != nullptr)
     {
-        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
+        const Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
         if (equip != nullptr && HasStatTable(equip->GetClassType()))
         {
             ShowEquipmentPanes(archID, card);

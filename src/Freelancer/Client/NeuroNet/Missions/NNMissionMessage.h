@@ -56,15 +56,15 @@ private:
     void CreateScanNoticeButtons();
     void ShowScannerName();
 
-    CNNMissionMessage(CNNMissionMessage const&) = delete;
-    CNNMissionMessage& operator=(CNNMissionMessage const&) = delete;
+    CNNMissionMessage(const CNNMissionMessage&) = delete;
+    CNNMissionMessage& operator=(const CNNMissionMessage&) = delete;
 };
 
 // goodID is the good that the scanner demands. Replaces an open message.
 void NNMissionMessageShowScanNotice(WorldObjectID scannerID, TradeGoodID goodID);
 
 // buttons: POP_UP_BUTTON_* bits. Replaces an open message and closes the open panel.
-void NNMissionMessagePopUp(FmtStr const* title, FmtStr const* text, unsigned buttons);
+void NNMissionMessagePopUp(const FmtStr* title, const FmtStr* text, unsigned buttons);
 
 // Closes the open message and clears g_NNScreenUp.
 void NNMissionMessageDestroy();

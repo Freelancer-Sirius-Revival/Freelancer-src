@@ -34,21 +34,21 @@ namespace
 
 namespace
 {
-    wchar_t const* const COUNT_FORMAT = L"%d";
+    const wchar_t* const COUNT_FORMAT = L"%d";
 
-    char const* const CREDITS_ICON_MESH = "equipment\\models\\commodities\\nn_icons\\COMMOD_credits.3db";
-    char const* const ITEM_VIEW_MESH = "interface\\multiplayer\\trade\\TRADE_item_view.3db";
-    char const* const ITEM_INFO_MESH = "interface\\multiplayer\\trade\\TRADE_plyr_item_info.3db";
-    char const* const QUESTION_MESH = "interface\\multiplayer\\trade\\TRADE_question.3db";
-    char const* const DOWN_ARROW_MESH = "interface\\multiplayer\\trade\\TRADE_down_arrow.3db";
-    char const* const UP_ARROW_MESH = "interface\\multiplayer\\trade\\TRADE_up_arrow.3db";
-    char const* const SCROLL_HANDLE_MESH = "interface\\multiplayer\\trade\\TRADE_scrollhandle.3db";
-    char const* const INVENTORY_SCROLL_BAR_MESH =
+    const char* const CREDITS_ICON_MESH = "equipment\\models\\commodities\\nn_icons\\COMMOD_credits.3db";
+    const char* const ITEM_VIEW_MESH = "interface\\multiplayer\\trade\\TRADE_item_view.3db";
+    const char* const ITEM_INFO_MESH = "interface\\multiplayer\\trade\\TRADE_plyr_item_info.3db";
+    const char* const QUESTION_MESH = "interface\\multiplayer\\trade\\TRADE_question.3db";
+    const char* const DOWN_ARROW_MESH = "interface\\multiplayer\\trade\\TRADE_down_arrow.3db";
+    const char* const UP_ARROW_MESH = "interface\\multiplayer\\trade\\TRADE_up_arrow.3db";
+    const char* const SCROLL_HANDLE_MESH = "interface\\multiplayer\\trade\\TRADE_scrollhandle.3db";
+    const char* const INVENTORY_SCROLL_BAR_MESH =
         "interface\\multiplayer\\trade\\TRADE_inventoryscrollbar.3db";
-    char const* const TRANSFER_SCROLL_BAR_MESH =
+    const char* const TRANSFER_SCROLL_BAR_MESH =
         "interface\\multiplayer\\trade\\TRADE_transscrollbar.3db";
 
-    int PointerField(void const* pointer)
+    int PointerField(const void* pointer)
     {
         return (int)reinterpret_cast<intptr_t>(pointer);
     }
@@ -70,7 +70,7 @@ namespace
     }
 } // namespace
 
-std::string UniqueTradeControlName(char const* base)
+std::string UniqueTradeControlName(const char* base)
 {
     static int nextNumber = 0;
     char number[16];
@@ -81,16 +81,16 @@ std::string UniqueTradeControlName(char const* base)
 
 // Without a good and an archetype the ids stay unchanged.
 // Retail: 0x004be6c0
-void GetTradeItemVisuals(EquipDesc const* item, CacheString* outMesh, CacheString* outMaterial,
+void GetTradeItemVisuals(const EquipDesc* item, CacheString* outMesh, CacheString* outMaterial,
                          int* outIDsName, int* outIDsInfo, bool shopArchetype)
 {
-    CGoodInfo const* const good = GoodList::FindByArchetype(item->ArchID);
+    const CGoodInfo* const good = GoodList::FindByArchetype(item->ArchID);
     outMesh->Clear();
     outMaterial->Clear();
 
     if (good == nullptr)
     {
-        Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(item->ArchID);
+        const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->ArchID);
         if (arch == nullptr)
             return;
         outMesh->Value = arch->DAArchetype.Value;
@@ -98,7 +98,7 @@ void GetTradeItemVisuals(EquipDesc const* item, CacheString* outMesh, CacheStrin
         Archetype::ICliObj* const companion = arch->Companion;
         if (companion != nullptr)
         {
-            std::vector<Archetype::CliMaterialPathPair> const* const paths =
+            const std::vector<Archetype::CliMaterialPathPair>* const paths =
                 Archetype::CliObjMaterialPaths(companion);
             if (!paths->empty())
                 outMaterial->Value = paths->front().Path;
@@ -116,7 +116,7 @@ void GetTradeItemVisuals(EquipDesc const* item, CacheString* outMesh, CacheStrin
     {
         outMesh->Value = good->ShopArchetype.Value;
         outMaterial->Clear();
-        Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(item->ArchID);
+        const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->ArchID);
         if (good->MaterialLibrary.Value != nullptr)
         {
             outMaterial->Value = good->MaterialLibrary.Value;
@@ -126,7 +126,7 @@ void GetTradeItemVisuals(EquipDesc const* item, CacheString* outMesh, CacheStrin
             Archetype::ICliObj* const companion = arch->Companion;
             if (companion != nullptr)
             {
-                std::vector<Archetype::CliMaterialPathPair> const* const paths =
+                const std::vector<Archetype::CliMaterialPathPair>* const paths =
                     Archetype::CliObjMaterialPaths(companion);
                 if (!paths->empty())
                     outMaterial->Value = paths->front().Path;
@@ -149,7 +149,7 @@ CTradeEquipListLine::~CTradeEquipListLine()
 }
 
 // Retail: 0x004be7e0
-void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
+void CTradeEquipListLine::Init(CWinControl* parent, const Vector* position)
 {
     Vector base;
     base.x = position->x + 0.029f;
@@ -326,7 +326,7 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
     ItemCount->SetText(countText);
 
     Item = newItem;
-    bool const selected = HasTradeMark(newItem);
+    const bool selected = HasTradeMark(newItem);
     IconFrame->Selected = selected;
     InfoFrame->Selected = selected;
     UpdateDrawLayer();
@@ -334,10 +334,10 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
 }
 
 // Retail: 0x004bf120
-CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
-                                 char const* scrollBackHP, char const* scrollUpHP,
-                                 char const* scrollDownHP, char const* thumbTopHP,
-                                 char const* thumbBottomHP, int newVisibleRows,
+CTradeEquipList::CTradeEquipList(CWinControl* newParent, const char* rowsHP,
+                                 const char* scrollBackHP, const char* scrollUpHP,
+                                 const char* scrollDownHP, const char* thumbTopHP,
+                                 const char* thumbBottomHP, int newVisibleRows,
                                  bool newInfoCard, bool newHighlight)
     : Parent(newParent)
     , VisibleRows(newVisibleRows)
@@ -362,7 +362,7 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
         rowAt.y -= rowHeight;
     }
 
-    char const* const backMesh = (VisibleRows == TRANSFER_LIST_ROWS) ? TRANSFER_SCROLL_BAR_MESH : INVENTORY_SCROLL_BAR_MESH;
+    const char* const backMesh = (VisibleRows == TRANSFER_LIST_ROWS) ? TRANSFER_SCROLL_BAR_MESH : INVENTORY_SCROLL_BAR_MESH;
     ScrollControlDesc desc;
     desc.Back = {backMesh, scrollBackHP, {0.01f, 0.14f, 0.0f}, true};
     desc.Next = {DOWN_ARROW_MESH, scrollDownHP, {0.012f, 0.009f, 0.0f}};
@@ -392,7 +392,7 @@ int CTradeEquipList::SetMoney(int count)
         if (count == 0)
         {
             // The id is read before its entry is erased.
-            unsigned short const creditsID = credits->ID;
+            const unsigned short creditsID = credits->ID;
             std::list<EquipDesc>::iterator it = Items.begin();
             while (it != Items.end())
             {
@@ -429,7 +429,7 @@ void CTradeEquipList::UpdateScrollRange()
     ScrollBar->SetScrollRange(0, range);
 }
 
-void CTradeEquipList::AddItem(EquipDesc const& item)
+void CTradeEquipList::AddItem(const EquipDesc& item)
 {
     EquipDesc copy(item);
     SetTradeMark(&copy, false);
@@ -451,7 +451,7 @@ EquipDesc* CTradeEquipList::RemoveItem(unsigned short id, int count)
 // Retail: 0x004bf720
 void CTradeEquipList::Rebuild()
 {
-    EquipDescList const& playerList = GetPlayerEquipDescList();
+    const EquipDescList& playerList = GetPlayerEquipDescList();
     Items.Clear();
 
     if (GetPlayerCredits() != 0)
@@ -461,7 +461,7 @@ void CTradeEquipList::Rebuild()
     }
 
     // Only cargo that is not mounted and not part of a mission.
-    for (EquipDesc const& desc : playerList)
+    for (const EquipDesc& desc : playerList)
     {
         if (desc.Equipped || desc.Mission)
             continue;
@@ -475,7 +475,7 @@ void CTradeEquipList::Rebuild()
 // Retail: 0x004bf850
 void CTradeEquipList::Refresh()
 {
-    size_t const size = Items.Count();
+    const size_t size = Items.Count();
 
     std::list<EquipDesc>::iterator node =
         ListNodeAt(Items, CircularListPosition(size, TopIndex));

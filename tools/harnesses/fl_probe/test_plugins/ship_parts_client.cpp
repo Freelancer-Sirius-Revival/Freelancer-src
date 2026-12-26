@@ -17,36 +17,36 @@ namespace
     struct TimedFuse
     {
         float Time; // seconds after the start of the session
-        char const* Name;
+        const char* Name;
     };
 
-    TimedFuse const FUSES[] = {{10.0f, "fl_probe_hit_wing"},
+    const TimedFuse FUSES[] = {{10.0f, "fl_probe_hit_wing"},
                                {15.0f, "fl_probe_hit_wing"},
                                {20.0f, "fl_probe_hit_wing"},
                                {30.0f, "fl_probe_lose_wing"}};
 
-    typedef int(__cdecl* GetPlayerShipFn)(unsigned int const& playerID, unsigned int& outShipID);
-    typedef int(__cdecl* LightFuseFn)(unsigned int const& objID, char const* fuseName, float delay);
+    typedef int(__cdecl* GetPlayerShipFn)(const unsigned int& playerID, unsigned int& outShipID);
+    typedef int(__cdecl* LightFuseFn)(const unsigned int& objID, const char* fuseName, float delay);
 
     // The only player of a single player session
-    unsigned int const PLAYER_ID = 1;
+    const unsigned int PLAYER_ID = 1;
 
-    DecompPluginHost const* s_Host = nullptr;
+    const DecompPluginHost* s_Host = nullptr;
     float s_SessionTime = 0.0f;
     bool s_InSession = false;
     int s_LitCount = 0;
 
     template <class Function>
-    Function ServerExport(char const* name)
+    Function ServerExport(const char* name)
     {
         return reinterpret_cast<Function>(FindExport(GetModuleHandleA("Server.dll"), name));
     }
 
-    void LightFuse(char const* fuseName)
+    void LightFuse(const char* fuseName)
     {
         unsigned int shipID = 0;
-        int const shipResult = ServerExport<GetPlayerShipFn>("?GetShip@Player@pub@@YAHABIAAI@Z")(PLAYER_ID, shipID);
-        int const fuseResult = ServerExport<LightFuseFn>("?LightFuse@SpaceObj@pub@@YAHABIPBDM@Z")(shipID, fuseName, 0.0f);
+        const int shipResult = ServerExport<GetPlayerShipFn>("?GetShip@Player@pub@@YAHABIAAI@Z")(PLAYER_ID, shipID);
+        const int fuseResult = ServerExport<LightFuseFn>("?LightFuse@SpaceObj@pub@@YAHABIPBDM@Z")(shipID, fuseName, 0.0f);
         char text[0x80];
         sprintf_s(text, "%s: %s", fuseName, shipResult == 0 && fuseResult == 0 ? "lit" : "failed");
         s_Host->Log(s_Host->Plugin, DECOMP_LOG_NOTICE, text);
@@ -62,7 +62,7 @@ namespace
     {
         if (!s_InSession)
             return DECOMP_CONTINUE;
-        s_SessionTime += static_cast<DecompFrameArgs const*>(args)->DeltaSeconds;
+        s_SessionTime += static_cast<const DecompFrameArgs*>(args)->DeltaSeconds;
         if (s_LitCount < (int)_countof(FUSES) && s_SessionTime >= FUSES[s_LitCount].Time)
         {
             LightFuse(FUSES[s_LitCount].Name);
@@ -72,7 +72,7 @@ namespace
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(DecompPluginHost const* host)
+int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 {
     if (host->Host != DECOMP_HOST_GAME)
         return 0;

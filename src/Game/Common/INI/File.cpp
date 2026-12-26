@@ -28,7 +28,7 @@ File::~File()
 }
 
 // Retail: 0x0630cdc0
-bool File::Open(char const* path)
+bool File::Open(const char* path)
 {
     if (path != nullptr && path[0] != '\0')
     {
@@ -83,7 +83,7 @@ int File::ReadLine(char* line, int maxLen)
     if (m_Handle == nullptr || line == nullptr || maxLen <= 0)
         return 0;
 
-    int const limit = maxLen - 1;
+    const int limit = maxLen - 1;
     int last = 0;
     if (limit > 0)
     {
@@ -163,7 +163,7 @@ void File::GetInfo()
 }
 
 // Retail: 0x06262d90
-void File::SetName(char const* newName)
+void File::SetName(const char* newName)
 {
     size_t index = 0;
     for (; index < sizeof(m_Name) - 1 && newName[index] != '\0'; ++index)
@@ -181,7 +181,7 @@ int File::SetOffset(int newOffset)
 }
 
 // Retail: 0x06261260
-char const* File::GetName() const
+const char* File::GetName() const
 {
     return m_Name;
 }

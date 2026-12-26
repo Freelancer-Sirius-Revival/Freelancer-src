@@ -45,17 +45,17 @@ namespace
     // In milliseconds, cut to whole seconds.
     int GroupNowMsRounded()
     {
-        int const ticks = (int)clock();
+        const int ticks = (int)clock();
         return (ticks / CLOCKS_PER_SEC) * CLOCKS_PER_SEC;
     }
 
-    void GroupNotice(int line, char const* message)
+    void GroupNotice(int line, const char* message)
     {
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, line, message);
     }
 
     void LoadGroupText(RenderDisplayList& text, unsigned short style, unsigned ids,
-                       wchar_t const* debugText)
+                       const wchar_t* debugText)
     {
         if (style != 0)
             text.Append(CStyleNode(style));
@@ -69,7 +69,7 @@ namespace
     }
 
     void AppendPrefixAndName(ChatMessageEntry* entry, RenderDisplayList& prefix,
-                             RenderDisplayList const* name)
+                             const RenderDisplayList* name)
     {
         CRDLRefNode ref(prefix);
         entry->Body.Append(ref);
@@ -92,7 +92,7 @@ namespace
     // Discards the entry when the player has no name.
     void PostNameNotice(ChatMessageEntry* entry, RenderDisplayList& prefix, GameClientID payload)
     {
-        RenderDisplayList const* const name = FindChatNameForWord(payload);
+        const RenderDisplayList* const name = FindChatNameForWord(payload);
         if (name == nullptr)
         {
             DiscardEntry(entry);
@@ -113,16 +113,16 @@ namespace
         CObject* const obj = static_cast<CClientGameobj*>(playerRw)->GetObject();
         if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SHIP))
             return;
-        IBehaviorManager const* const behavior = static_cast<CEqObj*>(obj)->GetBehaviorInterface();
+        const IBehaviorManager* const behavior = static_cast<CEqObj*>(obj)->GetBehaviorInterface();
         if (behavior != nullptr && behavior->GetCurrentBehaviorIndex() == BEHAVIOR_FORMATION)
             hud->RequestManeuver(BEHAVIOR_FREE_FLIGHT, false);
     }
 
-    CRichTextWireButtonControl* CreateTextButton(CNNGroupControl* window, char const* name,
-                                                 Vector const& position, int toolTipIDs,
+    CRichTextWireButtonControl* CreateTextButton(CNNGroupControl* window, const char* name,
+                                                 const Vector& position, int toolTipIDs,
                                                  RenderDisplayList& caption)
     {
-        Vector const half = {0.089f, 0.021f, 0.0f};
+        const Vector half = {0.089f, 0.021f, 0.0f};
         CRichTextWireButtonControl* const button = window->CreateRichTextWireButtonControl(
             WIRE_FLAGS_NONE, name, "ui_select_item", &position, &half, toolTipIDs, NO_TEXT,
             NO_COMMAND, WIRE_EDGE_DEFAULT);
@@ -231,7 +231,7 @@ bool CNNGroupControl::Create(CWin3D* newParent, void*)
         WinFactoryCreate("RequestDisplay", "RichTextWin", this, nullptr));
     if (m_RequestDisplay != nullptr)
     {
-        Vector const attachOffset = {-0.23f, 0.2f, 0.0f};
+        const Vector attachOffset = {-0.23f, 0.2f, 0.0f};
         m_RequestDisplay->SetAttachOffset(&attachOffset);
         m_RequestDisplay->SetNormSize(0.46f, 0.15f);
         m_RequestDisplay->SetAutoScrollbar(true);
@@ -249,15 +249,15 @@ bool CNNGroupControl::Create(CWin3D* newParent, void*)
                                   IDS_TIP_LEAVE_YOUR_CURRENT_GROUP,
                                   m_Texts[NN_GROUP_TEXT_LEAVE_GROUP]);
     {
-        Vector const position = {0.23f, 0.23f, 0.0f};
-        Vector const half = {0.02f, 0.02f, 0.0f};
+        const Vector position = {0.23f, 0.23f, 0.0f};
+        const Vector half = {0.02f, 0.02f, 0.0f};
         m_BtnClose = CreateButtonControl(BUTTON_FLAGS_NONE, "BtnClose",
                                          "Interface\\NeuroNet\\Inventory\\X.3db", nullptr,
                                          "ui_select_item", nullptr, &position, nullptr, &half,
                                          IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
     }
     {
-        Vector const attachOffset = {-0.23f, 0.035f + 0.2f, 0.0f};
+        const Vector attachOffset = {-0.23f, 0.035f + 0.2f, 0.0f};
         m_AttentionTitle = CreateRichTextWin("AttentionTitle", 0.46f, 0.035f, &attachOffset,
                                              RICH_TEXT_NO_AUTO_SCROLLBAR);
         CStyleNode bodyStyle(TEXT_STYLE_BODY);
@@ -308,7 +308,7 @@ void CNNGroupControl::UpdateInactive()
     if (m_ChannelTable != nullptr && !HasFlag(WIN3D_VISIBLE))
     {
         bool changed = false;
-        int const nowMs = GroupNowMsRounded();
+        const int nowMs = GroupNowMsRounded();
         std::list<NNGroupRequest>::iterator it = m_Requests.begin();
         while (it != m_Requests.end())
         {
@@ -365,7 +365,7 @@ void CNNGroupControl::AcceptShownRequest()
     }
     else
     {
-        CClientGameobj const* const self = ClientObjDB_FindObject(GetPlayerCharacterID(), ClientGameobjKind::SHIP);
+        const CClientGameobj* const self = ClientObjDB_FindObject(GetPlayerCharacterID(), ClientGameobjKind::SHIP);
         CClientGameobj* const trader = ClientObjDB_FindObject(m_ShownShipID, ClientGameobjKind::SHIP);
         if (self != nullptr && trader != nullptr)
         {
@@ -407,8 +407,8 @@ void CNNGroupControl::RefreshRequestDisplay()
         m_ShownShipID = m_Requests.front().ShipID;
     }
 
-    bool const hasRequest = m_ShownFrom.ID != CHAT_ID_NONE.ID;
-    bool const isTrade = m_ShownShipID != NO_OBJECT_ID;
+    const bool hasRequest = m_ShownFrom.ID != CHAT_ID_NONE.ID;
+    const bool isTrade = m_ShownShipID != NO_OBJECT_ID;
     m_BtnAccept->AssignFlag(WIN3D_ACTIVE, hasRequest);
     m_BtnDecline->AssignFlag(WIN3D_ACTIVE, hasRequest);
     m_BtnLeave->AssignFlag(WIN3D_ACTIVE, !m_GroupMembers.empty());
@@ -427,7 +427,7 @@ void CNNGroupControl::RefreshRequestDisplay()
         CParagraphNode para;
         m_RequestDisplay->AppendNode(para);
         AppendStyledLine(m_RequestDisplay, TEXT_STYLE_PLAYER_NAME);
-        RenderDisplayList const* const name =
+        const RenderDisplayList* const name =
             m_ChannelTable != nullptr ? m_ChannelTable->FindName(m_ShownFrom) : nullptr;
         if (name != nullptr)
             m_RequestDisplay->AppendContent(*name);
@@ -451,14 +451,14 @@ void CNNGroupControl::RefreshRequestDisplay()
 // Retail: 0x004632f0
 void CNNGroupControl::AddTradeRequest(WorldObjectID shipID)
 {
-    for (NNGroupRequest const& request : m_Requests)
+    for (const NNGroupRequest& request : m_Requests)
     {
         if (request.ShipID != NO_OBJECT_ID && request.ShipID == shipID)
             return;
     }
 
     // Without the ship there is no sender, so the request could not be answered.
-    CClientGameobj const* const ship = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
+    const CClientGameobj* const ship = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
     if (ship == nullptr)
         return;
 
@@ -477,7 +477,7 @@ void CNNGroupControl::AddTradeRequest(WorldObjectID shipID)
     RefreshRequestDisplay();
 
     ChatMessageEntry* const entry = ChatAcquireEntry();
-    RenderDisplayList const* const name = g_Chat->Channels.FindName(request.From);
+    const RenderDisplayList* const name = g_Chat->Channels.FindName(request.From);
     if (name == nullptr)
     {
         DiscardEntry(entry);
@@ -510,8 +510,8 @@ void CNNGroupControl::ClearMembersAndRequests()
 // Commits the entry or discards it. A second invitation of the same player changes nothing.
 void CNNGroupControl::ReceiveInvitation(ChatMessageEntry* entry, GameClientID playerID)
 {
-    ChatID const from = ChatIDForPlayer(playerID);
-    for (NNGroupRequest const& request : m_Requests)
+    const ChatID from = ChatIDForPlayer(playerID);
+    for (const NNGroupRequest& request : m_Requests)
     {
         if (request.From.ID == from.ID && request.ShipID == NO_OBJECT_ID)
         {
@@ -526,7 +526,7 @@ void CNNGroupControl::ReceiveInvitation(ChatMessageEntry* entry, GameClientID pl
     m_Requests.push_back(request);
     RefreshRequestDisplay();
 
-    RenderDisplayList const* const name = FindChatNameForWord(playerID);
+    const RenderDisplayList* const name = FindChatNameForWord(playerID);
     if (name == nullptr)
     {
         DiscardEntry(entry);
@@ -539,8 +539,8 @@ void CNNGroupControl::ReceiveInvitation(ChatMessageEntry* entry, GameClientID pl
 
 void CNNGroupControl::RemoveAllInvitations()
 {
-    size_t const before = m_Requests.size();
-    m_Requests.remove_if([](NNGroupRequest const& request)
+    const size_t before = m_Requests.size();
+    m_Requests.remove_if([](const NNGroupRequest& request)
                          { return request.ShipID == NO_OBJECT_ID && request.From.ID != CHAT_ID_NONE.ID; });
     if (m_Requests.size() != before)
         RefreshRequestDisplay();
@@ -563,7 +563,7 @@ void CNNGroupControl::RemoveInvitation(ChatID from)
 
 // Joining a group removes all invitations, a new member only the invitation of that player.
 // Retail: 0x00463630
-void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes)
+void CNNGroupControl::HandleInviteMessage(const void* buffer, unsigned sizeBytes)
 {
     if (sizeBytes != sizeof(NNGroupWireMessage))
     {
@@ -572,9 +572,9 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
     }
 
     ChatMessageEntry* const entry = ChatAcquireEntry();
-    NNGroupWireMessage const* const message = static_cast<NNGroupWireMessage const*>(buffer);
-    GameClientID const payload = (GameClientID)message->Payload;
-    ChatID const key = ChatIDForPlayer(payload);
+    const NNGroupWireMessage* const message = static_cast<const NNGroupWireMessage*>(buffer);
+    const GameClientID payload = (GameClientID)message->Payload;
+    const ChatID key = ChatIDForPlayer(payload);
 
     // Every case commits the entry or discards it.
     switch (message->Opcode)

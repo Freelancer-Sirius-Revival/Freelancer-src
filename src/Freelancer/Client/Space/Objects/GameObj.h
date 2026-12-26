@@ -98,11 +98,11 @@ class GameobjEffectList
 public:
     GameobjEffectList() = default;
     ~GameobjEffectList();
-    GameobjEffectList(GameobjEffectList const&) = delete;
-    GameobjEffectList& operator=(GameobjEffectList const&) = delete;
+    GameobjEffectList(const GameobjEffectList&) = delete;
+    GameobjEffectList& operator=(const GameobjEffectList&) = delete;
 
     // Copies companion and takes references.
-    void Insert(EffectCompanion const& companion);
+    void Insert(const EffectCompanion& companion);
     // Stops the effect and clears companion. False when it is not in the list. The empty entry
     // stays until the next Sweep.
     bool Remove(EffectCompanion* companion);
@@ -119,7 +119,7 @@ private:
     {
         OwnedEffectCompanion Companion;
 
-        explicit Entry(EffectCompanion const& source);
+        explicit Entry(const EffectCompanion& source);
     };
 
     std::list<Entry> m_Entries;
@@ -148,7 +148,7 @@ public:
     explicit CClientGameobj(ClientGameobjKind kind);
     ~CClientGameobj() override;
 
-    WorldObjectID const GetID() const override;
+    const WorldObjectID GetID() const override;
 
     virtual bool IsExploding() const;
     // A dead object is removed and deleted by ClientObjDB_Reap.
@@ -157,7 +157,7 @@ public:
     virtual void MarkForRemoval(bool value);
     virtual void Create(Archetype::CRootArchetype* arch);
     // Attaches to an object that exists. False when there is none.
-    virtual bool Find(WorldObjectID const& id) = 0;
+    virtual bool Find(const WorldObjectID& id) = 0;
     virtual void PostCreateInit();
     virtual void Update(float dt);
     virtual float GetPhysicalRadiusAndCenter(Vector& center);
@@ -169,30 +169,30 @@ public:
     // Picks the LOD, updates light and effects, and draws the object. With xform the object is
     // drawn at that place. extra is the material of the appearance, null for the normal one.
     // Returns the picked LOD when the object is not drawn, else the sphere class of the renderer.
-    virtual LodResult SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform, void* extra);
+    virtual LodResult SubmitDraw(CSpaceCamera* camera, LodResult cached, const Transform* xform, void* extra);
     virtual CNebulaEffect* GetNebula(float* outFogFactor);
     // The next update looks the nebula up again.
     virtual void ResetNebula();
     // subObjID is the part of this object, otherSubObjID the part of other.
-    virtual void OnCollision(ClientCollisionRecord const* contact, unsigned short subObjID,
+    virtual void OnCollision(const ClientCollisionRecord* contact, unsigned short subObjID,
                              CClientGameobj* other, unsigned short otherSubObjID);
-    virtual void ApplyDamageList(DamageList const& damage);
+    virtual void ApplyDamageList(const DamageList& damage);
     // DESTROY_VANISH removes the object, DESTROY_FUSE lets it explode.
     virtual void Destroy(DestroyType destroyType);
     // Plays the effect and the sound of a collision.
-    virtual void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
-                                       CClientGameobj const* other, unsigned short otherSubObjID);
+    virtual void OnSurfaceCollisionHit(const ClientCollisionRecord* contact, unsigned short subObjID,
+                                       const CClientGameobj* other, unsigned short otherSubObjID);
     // Plays the effects of a shot that hits this object.
-    virtual void OnMunitionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
-                               CClientGameobj const* munition);
+    virtual void OnMunitionHit(const ClientCollisionRecord* contact, unsigned short subObjID,
+                               const CClientGameobj* munition);
     virtual void SetSubTarget(unsigned short subObj, WorldObjectID targetID, unsigned short targetSubObj);
     // In multiplayer only the client that owns other reports the collision.
-    virtual void ReportCollisionToServer(ClientCollisionRecord const* contact, unsigned short subObjID,
-                                         CClientGameobj const* other, unsigned short otherSubObjID);
+    virtual void ReportCollisionToServer(const ClientCollisionRecord* contact, unsigned short subObjID,
+                                         const CClientGameobj* other, unsigned short otherSubObjID);
     // Null for the position of the object. Without an explosion the object is removed at once.
-    virtual void Explode(Vector const* pos);
+    virtual void Explode(const Vector* pos);
     // pos is in world space. One source and sound share a voice.
-    virtual void PlayHitSound(WorldObjectID sourceID, Archetype::ISound* soundArch, Vector const* pos);
+    virtual void PlayHitSound(WorldObjectID sourceID, Archetype::ISound* soundArch, const Vector* pos);
     virtual void UpdateNebula(float dt);
 
     // The attitude to the player. It is refreshed only every few calls.
@@ -207,13 +207,13 @@ public:
 
     // pos and normal are in world space. Nothing for the player's ship when the option
     // GAME_OPT_SURFACE_HIT_EFFECTS is off.
-    void SpawnSurfaceHitEffect(WorldObjectID sourceID, EffectArch const* effectArch, Vector const* pos,
-                               Vector const* normal);
+    void SpawnSurfaceHitEffect(WorldObjectID sourceID, const EffectArch* effectArch, const Vector* pos,
+                               const Vector* normal);
     // The effect flies off as if reflected at normal. Nothing for the player's ship when the
     // option GAME_OPT_SPLASH_HIT_EFFECTS is off, or when the effect type is above the performance
     // option.
-    void SpawnSplashHitEffect(EffectArch* effectArch, Vector const* pos, Vector const* normal,
-                              Vector const* velocity, EffectCompanion* companionOut);
+    void SpawnSplashHitEffect(EffectArch* effectArch, const Vector* pos, const Vector* normal,
+                              const Vector* velocity, EffectCompanion* companionOut);
 
     CObject* GetObject() const { return m_Object; }
     CEqObj* GetEqObject() const;
@@ -228,7 +228,7 @@ public:
     bool GetWatchListed() const { return m_WatchListed; }
     void AddAction(IAction* action) { m_Actions.Add(action); }
     // RemoveEffect leaves an empty entry until the next sweep.
-    void InsertEffect(EffectCompanion const* companion) { m_EffectList.Insert(*companion); }
+    void InsertEffect(const EffectCompanion* companion) { m_EffectList.Insert(*companion); }
     bool RemoveEffect(EffectCompanion* companion) { return m_EffectList.Remove(companion); }
     void SweepEffects() { m_EffectList.Sweep(); }
 
@@ -240,38 +240,38 @@ public:
     // Whether the player of this client flies this ship.
     bool IsPlayerShip() const;
     // Tells the server the target of this object, or of its gun subObjID.
-    void SendTargetToServer(unsigned short subObjID, IObjRW const* target, unsigned short targetSubObjID) const;
+    void SendTargetToServer(unsigned short subObjID, const IObjRW* target, unsigned short targetSubObjID) const;
 
     int SetThrottle(float throttle) override;
-    int SetAxisThrottle(Vector const& axisThrottle) override;
-    int SetNudgeVec(Vector const& nudgeVec) override;
+    int SetAxisThrottle(const Vector& axisThrottle) override;
+    int SetNudgeVec(const Vector& nudgeVec) override;
     int SetStrafeDir(StrafeDir dir) override;
-    FormationRtype SetFormationLeader(IObjRW const* leader) override;
-    FormationRtype SetFormationOffset(Vector const& offset) override;
+    FormationRtype SetFormationLeader(const IObjRW* leader) override;
+    FormationRtype SetFormationOffset(const Vector& offset) override;
     FormationRtype AddFormationFollower(IObjRW* follower) override;
-    FormationRtype RemoveFormationFollower(IObjRW const* follower) override;
+    FormationRtype RemoveFormationFollower(const IObjRW* follower) override;
     int GetFormationFollowerCount() const override;
     FormationRtype SetFollowLeader(IObjRW* leader) override;
-    FormationRtype SetFollowOffset(Vector const& offset) override;
+    FormationRtype SetFollowOffset(const Vector& offset) override;
     FormationRtype AddFollowFollower(IObjRW* follower) override;
-    FormationRtype RemoveFollowFollower(IObjRW const* follower) override;
-    int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
+    FormationRtype RemoveFollowFollower(const IObjRW* follower) override;
+    int FireWeapons(const unsigned short* equipIDs, unsigned count, const Vector* targetPos,
                 GameClientID sourceClient) override;
     int JettisonCargo(unsigned short equipID, int count, GameClientID sourceClient) override;
-    int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
+    int TractorAll(const unsigned short* equipID, const std::vector<IObjRW*>& targets,
                 GameClientID sourceClient) override;
-    int TractorSingle(unsigned short const* equipID, IObjRW const* target, GameClientID sourceClient) override;
-    int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
+    int TractorSingle(const unsigned short* equipID, const IObjRW* target, GameClientID sourceClient) override;
+    int SetGunTarget(const unsigned short* equipID, IObjRW* target, unsigned short subTarget,
                 GameClientID sourceClient) override;
     int SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient) override;
-    int ToggleItem(unsigned short const* equipID, bool activate, GameClientID sourceClient) override;
+    int ToggleItem(const unsigned short* equipID, bool activate, GameClientID sourceClient) override;
     int ToggleCruise(bool engage, bool instant, GameClientID sourceClient) override;
     int ToggleThrusters(bool activate, GameClientID sourceClient) override;
     int UseItem(unsigned short equipID, unsigned count, GameClientID sourceClient) override;
-    int RequestEvent(RequestEventType requestType, WorldObjectID const* targetID, WorldObjectID const* secondID,
+    int RequestEvent(RequestEventType requestType, const WorldObjectID* targetID, const WorldObjectID* secondID,
                 bool noTimeout, CRequestCB* callback) override;
-    int RequestCancel(RequestEventType requestType, WorldObjectID const* targetID, int unusedValue) override;
-    int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
+    int RequestCancel(RequestEventType requestType, const WorldObjectID* targetID, int unusedValue) override;
+    int GoTradelane(const IObjInspect* entranceRing, const IObjInspect* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;
     int PlayShipVoice(ShipVoiceNotice notice) override;
@@ -301,10 +301,10 @@ protected:
 
 public:
     // Makes the object and its engine instance. The caller opens the object.
-    void CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype const* arch);
+    void CreateOfClass(CObject::Class objectClass, const Archetype::CRootArchetype* arch);
 };
 
-inline CObject* GetEffectObject(CClientGameobj const* gameobj)
+inline CObject* GetEffectObject(const CClientGameobj* gameobj)
 {
     return gameobj != nullptr ? ObjectCast<CObject>(gameobj->GetObject(), CObject::CLASS_OBJECT) : nullptr;
 }
@@ -317,7 +317,7 @@ public:
 
     void Create(Archetype::CRootArchetype* arch) override = 0;
     // Only in multiplayer. Only the hit points of the object itself.
-    void ApplyDamageList(DamageList const& damage) override;
+    void ApplyDamageList(const DamageList& damage) override;
     void Destroy(DestroyType destroyType) override;
 
     virtual unsigned GetTypeBits() const;
@@ -331,11 +331,11 @@ void CloseRearAndTurretViews();
 
 // Holds the effects and loads the debris of an explosion. Each call needs an
 // ExplosionArchRelease.
-void ExplosionArchAddRef(Archetype::Explosion const* expl);
-void ExplosionArchRelease(Archetype::Explosion const* expl);
+void ExplosionArchAddRef(const Archetype::Explosion* expl);
+void ExplosionArchRelease(const Archetype::Explosion* expl);
 
 // Game objects that the HUD can show as contacts. A second add of the same object does nothing.
-void GameobjWatchListAdd(IObjRW const* obj);
+void GameobjWatchListAdd(const IObjRW* obj);
 // With null the first entry goes whose object no longer exists.
-void GameobjWatchListRemove(IObjRW const* obj);
-std::list<BaseWatcher> const& GameobjWatchList();
+void GameobjWatchListRemove(const IObjRW* obj);
+const std::list<BaseWatcher>& GameobjWatchList();

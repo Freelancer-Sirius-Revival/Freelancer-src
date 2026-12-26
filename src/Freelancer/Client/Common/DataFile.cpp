@@ -7,7 +7,7 @@
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 
-Microsoft::WRL::ComPtr<IFileSystem> OpenDataFile(char const* path, char const* implementation)
+Microsoft::WRL::ComPtr<IFileSystem> OpenDataFile(const char* path, const char* implementation)
 {
     FileSystemDesc desc;
     desc.Init(path, "FileSystem");

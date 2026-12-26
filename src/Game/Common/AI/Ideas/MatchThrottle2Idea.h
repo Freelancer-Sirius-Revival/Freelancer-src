@@ -25,10 +25,10 @@ public:
     void Commit() override;
 
     // Flies to point, at the speed of object. object must not be null.
-    void SetWatchAndPosition(IObjRW const* object, Vector const& point);
+    void SetWatchAndPosition(const IObjRW* object, const Vector& point);
 
     // Keeps distance metres away from object. object must not be null.
-    void SetWatchAndDistance(IObjRW const* object, float distance);
+    void SetWatchAndDistance(const IObjRW* object, float distance);
 
     void SetMatchCruise(bool value) { m_MatchCruise = value; }
     void SetKeepThrottleOnCommit(bool value) { m_KeepThrottleOnCommit = value; }
@@ -43,8 +43,8 @@ public:
 private:
     void UpdateThrottleBias(float closing, float ownSpeed, float watchedSpeed, bool watchedCruise);
     void ApplyThrottle(float throttle, ThrottleMode mode, float distance);
-    Vector ComputeAimVector(IObjRW const* watched, float distance);
-    void UpdateNudgeMatch(IObjRW const* watched);
+    Vector ComputeAimVector(const IObjRW* watched, float distance);
+    void UpdateNudgeMatch(const IObjRW* watched);
 
     BaseWatcher m_Watcher;          // the ship to follow
     Vector m_Position;

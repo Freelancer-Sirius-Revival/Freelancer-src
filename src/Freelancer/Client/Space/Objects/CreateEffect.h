@@ -12,4 +12,4 @@ class Transform;
 // Starts arch at pose on the part engineIndex, only with the game option EFFECTS. The effect
 // stays in the effect list of go.
 void CreateEffectOnGameobj(CClientGameobj* go, EffectArch* arch, long engineIndex,
-                           Transform const* pose);
+                           const Transform* pose);

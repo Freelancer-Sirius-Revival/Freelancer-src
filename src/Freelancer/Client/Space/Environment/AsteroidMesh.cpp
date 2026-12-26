@@ -22,9 +22,9 @@ namespace
     constexpr size_t MAX_MESH_VERTICES = 0xffff;
 
     // A stream of the descriptor.
-    void SetVertexStream(RpVertexStream& stream, void const* first, unsigned byteSize, unsigned count)
+    void SetVertexStream(RpVertexStream& stream, const void* first, unsigned byteSize, unsigned count)
     {
-        stream.Base = static_cast<unsigned char const*>(first);
+        stream.Base = static_cast<const unsigned char*>(first);
         stream.ByteSize = byteSize;
         stream.Stride = sizeof(AsteroidMeshVertex);
         stream.IndexArray = nullptr;
@@ -32,9 +32,9 @@ namespace
     }
 
     // Retail: 0x0051feb0
-    void FillVertexSource(RpVertexSrcDesc* desc, AsteroidMeshVertex const* vertices, unsigned short vertCount)
+    void FillVertexSource(RpVertexSrcDesc* desc, const AsteroidMeshVertex* vertices, unsigned short vertCount)
     {
-        unsigned int const count = (unsigned int)vertCount;
+        const unsigned int count = (unsigned int)vertCount;
         desc->Flags = RP_VERTEX_SRC_INTERLEAVED;
         SetVertexStream(desc->Position, &vertices->Position, sizeof(vertices->Position), count);
         SetVertexStream(desc->Normal, &vertices->Normal, sizeof(vertices->Normal), count);
@@ -71,9 +71,9 @@ void AsteroidMesh::TakeMaterial(IMeshRead* mesh)
     mesh->CloseFaceGroup();
 }
 
-void AsteroidMesh::Append(IRenderableMesh* mesh, Matrix const& orient, Vector const& offset)
+void AsteroidMesh::Append(IRenderableMesh* mesh, const Matrix& orient, const Vector& offset)
 {
-    size_t const firstVertex = m_Vertices.size();
+    const size_t firstVertex = m_Vertices.size();
     int vertCount = 0;
     mesh->GetVertexCount(&vertCount);
     m_Vertices.resize(firstVertex + (unsigned)vertCount);
@@ -88,7 +88,7 @@ void AsteroidMesh::Append(IRenderableMesh* mesh, Matrix const& orient, Vector co
                 __FILE__, __LINE__, (unsigned)MAX_MESH_VERTICES);
     }
 
-    size_t const firstIndex = m_Indices.size();
+    const size_t firstIndex = m_Indices.size();
     int indexCount = 0;
     mesh->GetIndexCount(&indexCount);
     m_Indices.resize(firstIndex + (unsigned)indexCount);
@@ -122,7 +122,7 @@ bool AsteroidMesh::Upload(VertexMemoryLock& outLock) const
     return true;
 }
 
-void AsteroidMesh::Draw(VertexMemoryLock const& lock, D3DMATERIAL8 const& material, bool& blending) const
+void AsteroidMesh::Draw(const VertexMemoryLock& lock, const D3DMATERIAL8& material, bool& blending) const
 {
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     if (material.Diffuse.a >= 1.0f)
@@ -150,14 +150,14 @@ void SetAsteroidBlend(bool blending)
     pipe->SetRenderState(D3DRS_ALPHAREF, blending ? ASTEROID_ALPHA_REF_BLEND : ASTEROID_ALPHA_REF_OPAQUE);
 }
 
-void SetAsteroidTransform(Transform const& world, Transform const& view)
+void SetAsteroidTransform(const Transform& world, const Transform& view)
 {
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     int viewSpaceLights = 1;
     pipe->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewSpaceLights);
     if (viewSpaceLights != 0)
     {
-        Transform const modelview = MultiplyTransforms(view, world);
+        const Transform modelview = MultiplyTransforms(view, world);
         pipe->SetModelview(&modelview);
     }
     else
@@ -167,13 +167,13 @@ void SetAsteroidTransform(Transform const& world, Transform const& view)
     }
 }
 
-D3DMATERIAL8 AsteroidMaterial(ColorRGB const& diffuse, ColorRGB const& ambient, bool lit)
+D3DMATERIAL8 AsteroidMaterial(const ColorRGB& diffuse, const ColorRGB& ambient, bool lit)
 {
     D3DMATERIAL8 material = {};
     material.Diffuse.r = diffuse.r;
     material.Diffuse.g = diffuse.g;
     material.Diffuse.b = diffuse.b;
-    ColorRGB const& shown = lit ? ambient : diffuse;
+    const ColorRGB& shown = lit ? ambient : diffuse;
     material.Ambient.r = shown.r;
     material.Ambient.g = shown.g;
     material.Ambient.b = shown.b;

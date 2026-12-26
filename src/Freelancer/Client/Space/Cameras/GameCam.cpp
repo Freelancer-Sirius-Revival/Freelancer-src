@@ -249,7 +249,7 @@ IObjRW* GameCameraGetTarget(const CGameCamera* cam)
 
 CEqObj* GameCameraShipOf(IObjRW* object)
 {
-    CBase const* const base = static_cast<IObjInspectImpl*>(object);
+    const CBase* const base = static_cast<IObjInspectImpl*>(object);
     return base != nullptr ? ObjectCast<CEqObj>(base->Cobject(), CObject::CLASS_SHIP) : nullptr;
 }
 
@@ -259,7 +259,7 @@ CEqObj* GameCameraWatchedShip(const CGameCamera* cam)
 }
 
 // Retail: 0x0051b450
-bool CGameCamera::Activate(int const* viewRect4)
+bool CGameCamera::Activate(const int* viewRect4)
 {
     CSpaceCamera::SetViewport(viewRect4);
 
@@ -270,7 +270,7 @@ bool CGameCamera::Activate(int const* viewRect4)
 }
 
 // Retail: 0x0051b490
-void CGameCamera::ApplyViewport(int const* viewRect4)
+void CGameCamera::ApplyViewport(const int* viewRect4)
 {
     // The viewport no longer has the bars, so the letterbox must set them again.
     CSpaceCamera::SetViewport(viewRect4);
@@ -278,7 +278,7 @@ void CGameCamera::ApplyViewport(int const* viewRect4)
 }
 
 // Retail: 0x0051cbb0
-void CHUDCamera::Attach(IObjRW const* object)
+void CHUDCamera::Attach(const IObjRW* object)
 {
     m_Watched.Set(object);
 
@@ -291,7 +291,7 @@ void CHUDCamera::Attach(IObjRW const* object)
 }
 
 // Retail: 0x0051cb90
-void CHUDCamera::ApplyViewport(int const* viewRect4)
+void CHUDCamera::ApplyViewport(const int* viewRect4)
 {
     CGameCamera::ApplyViewport(viewRect4);
     HUDElementListSetViewport(viewRect4);
@@ -299,7 +299,7 @@ void CHUDCamera::ApplyViewport(int const* viewRect4)
 
 // Register cockpit input before the base activation forwards the viewport to the HUD.
 // Retail: 0x0051cad0
-bool CHUDCamera::Activate(int const* viewRect4)
+bool CHUDCamera::Activate(const int* viewRect4)
 {
     SetCockpitResourceStringLoading(true);
     RegisterAcceleratorGroup("IDR_COCKPIT");
@@ -440,7 +440,7 @@ namespace
     DecompExtended::Registration s_ZoneNameKeysRegistration(ZONE_NAME_KEYS);
 
     // Shows a caption; format has one %s for the name of the zone.
-    void ShowZoneCaption(DecompStrings::Text const& format, int nameIDs)
+    void ShowZoneCaption(const DecompStrings::Text& format, int nameIDs)
     {
         wchar_t name[0x80];
         GetIDsStringWWithRawFallback((unsigned)nameIDs, name, _countof(name));
@@ -454,10 +454,10 @@ namespace
 
     // Shows a caption for each named zone the player has entered or left since the last check. The
     // first check in a system shows nothing.
-    void AnnounceNamedZoneChanges(Vector const& playerPos)
+    void AnnounceNamedZoneChanges(const Vector& playerPos)
     {
-        StarSystemID const systemID = GetPlayerStarSystemID();
-        Universe::ISystem const* const system = Universe::GetSystem(systemID);
+        const StarSystemID systemID = GetPlayerStarSystemID();
+        const Universe::ISystem* const system = Universe::GetSystem(systemID);
         if (system == nullptr || system->GetZoneTree() == nullptr)
             return;
 
@@ -470,26 +470,26 @@ namespace
         {
             for (unsigned index = 0; index < result.Count; ++index)
             {
-                Universe::IZone const* const zone =
-                    static_cast<Universe::IZone const*>(result.Items[index]);
+                const Universe::IZone* const zone =
+                    static_cast<const Universe::IZone*>(result.Items[index]);
                 if (zone->GetName() != 0 && zone->InZone(playerPos, 0.0f))
                     inside.insert(zone->GetID());
             }
         }
 
-        bool const announce = (systemID == s_NamedZonesSystem);
+        const bool announce = (systemID == s_NamedZonesSystem);
         s_NamedZonesSystem = systemID;
         if (announce)
         {
-            for (SpaceZoneID const zoneID : s_NamedZonesInside)
+            for (const SpaceZoneID zoneID : s_NamedZonesInside)
             {
-                Universe::IZone const* const zone = Universe::GetZone(zoneID);
+                const Universe::IZone* const zone = Universe::GetZone(zoneID);
                 if (inside.count(zoneID) == 0 && zone != nullptr)
                     ShowZoneCaption(DecompStrings::ZONE_LEAVING, zone->GetName());
             }
-            for (SpaceZoneID const zoneID : inside)
+            for (const SpaceZoneID zoneID : inside)
             {
-                Universe::IZone const* const zone = Universe::GetZone(zoneID);
+                const Universe::IZone* const zone = Universe::GetZone(zoneID);
                 if (s_NamedZonesInside.count(zoneID) == 0 && zone != nullptr)
                     ShowZoneCaption(DecompStrings::ZONE_ENTERING, zone->GetName());
             }
@@ -497,7 +497,7 @@ namespace
         s_NamedZonesInside.swap(inside);
     }
 
-    void DiscoverNearbySolars(Vector const& playerPos)
+    void DiscoverNearbySolars(const Vector& playerPos)
     {
         ISpatialPartition* const bucket =
             GetClientObjDB()->GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
@@ -510,17 +510,17 @@ namespace
 
         for (unsigned index = 0; index < result.Count; ++index)
         {
-            CClientGameobj const* const entry = static_cast<CClientGameobj*>(result.Items[index]);
-            CObject const* const obj = entry->Cobject();
-            CSolar const* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
+            const CClientGameobj* const entry = static_cast<CClientGameobj*>(result.Items[index]);
+            const CObject* const obj = entry->Cobject();
+            const CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
             const unsigned char visit = solar->GetVisitValue();
 
             if ((visit & (VISIT_SHOWN | VISIT_UNKNOWABLE)) != 0)
                 continue;
 
             // The range starts at the surface of the solar.
-            Vector const offset = solar->GetPosition() - playerPos;
-            double const sumSq = (double)offset.y * offset.y + (double)offset.z * offset.z +
+            const Vector offset = solar->GetPosition() - playerPos;
+            const double sumSq = (double)offset.y * offset.y + (double)offset.z * offset.z +
                                  (double)offset.x * offset.x;
             const float radius = solar->GetRadius();
             const double gap = sqrt(sumSq) - radius;
@@ -533,7 +533,7 @@ namespace
 
             if (gap < range)
             {
-                bool const isNew = (GetPlayerVisitFlags((unsigned)solar->GetID()) & VISIT_SHOWN) == 0;
+                const bool isNew = (GetPlayerVisitFlags((unsigned)solar->GetID()) & VISIT_SHOWN) == 0;
                 SetPlayerVisitFlags((unsigned)solar->GetID(), (unsigned char)(visit | VISIT_SHOWN), true);
                 if (isNew && solar->GetType() == OBJ_JUMP_HOLE)
                     AnnounceJumpHoleDiscovery();
@@ -541,9 +541,9 @@ namespace
         }
     }
 
-    void DiscoverNearbyZones(Vector const& playerPos)
+    void DiscoverNearbyZones(const Vector& playerPos)
     {
-        Universe::ISystem const* const system =
+        const Universe::ISystem* const system =
             Universe::GetSystem(GetPlayerStarSystemID());
         ISpatialPartition* const zones = system->GetZoneTree();
         if (zones == nullptr)
@@ -558,19 +558,19 @@ namespace
 
         for (unsigned index = 0; index < result.Count; ++index)
         {
-            Universe::IZone const* const zone =
-                static_cast<Universe::IZone const*>(result.Items[index]);
+            const Universe::IZone* const zone =
+                static_cast<const Universe::IZone*>(result.Items[index]);
             const unsigned char visit = zone->GetVisit();
             if ((visit & (VISIT_SHOWN | VISIT_UNKNOWABLE)) != 0)
                 continue;
             if (!zone->InZone(playerPos, ZONE_QUERY_RADIUS))
                 continue;
-            unsigned char const flags = visit | VISIT_ZONE | VISIT_SHOWN | VISIT_ZONE_INFO;
+            const unsigned char flags = visit | VISIT_ZONE | VISIT_SHOWN | VISIT_ZONE_INFO;
             SetPlayerVisitFlags((unsigned)zone->GetID(), flags, true);
         }
     }
 
-    void DiscoverNearbyFactions(IObjRW* player, Vector const& playerPos)
+    void DiscoverNearbyFactions(IObjRW* player, const Vector& playerPos)
     {
         CEqObj* const playerShip = GameCameraShipOf(player);
         float radarRange = g_DefaultRadarRange;
@@ -586,7 +586,7 @@ namespace
             if (static_cast<void*>(go) == static_cast<void*>(player))
                 continue;
 
-            CEqObj const* const ship = GameCameraShipOf(go);
+            const CEqObj* const ship = GameCameraShipOf(go);
             if (ship->GetCloakPercentage() >= 1.0f)
                 continue;
 
@@ -639,7 +639,7 @@ namespace
 
     // A cutscene that takes the controls of the ship hides the cursor and shows the bars, unless
     // the local server is paused.
-    void UpdateCinematicView(CEqObj const* ship)
+    void UpdateCinematicView(const CEqObj* ship)
     {
         if (ship->IsControlExcluded(CONTROL_EXCLUSION_CINEMATIC))
         {
@@ -658,7 +658,7 @@ namespace
         }
     }
 
-    void AimGuns(CEqObj* ship, Vector const& aim)
+    void AimGuns(CEqObj* ship, const Vector& aim)
     {
         EquipTraverser walk(EQUIP_TYPE_GUN);
         while (CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk)))
@@ -670,7 +670,7 @@ namespace
     // One frame of a held fire key. The first frame after the key went down fires without a list of
     // hardpoints; the others name every active gun without a guided munition, and the launchers
     // with s_HeldFireLaunchesMissiles.
-    void FireHeldWeapons(CEqObj const* ship, CClientEquippedObj* firing, Vector const& aim)
+    void FireHeldWeapons(const CEqObj* ship, CClientEquippedObj* firing, const Vector& aim)
     {
         if (s_HUDFireChanged)
         {
@@ -691,7 +691,7 @@ namespace
         std::unique_ptr<unsigned short[]> hardpointIDs(new unsigned short[gunCount]);
         unsigned count = 0;
         EquipTraverser walk(EQUIP_TYPE_GUN);
-        while (CEGun const* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk)))
+        while (const CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk)))
         {
             if ((s_HeldFireLaunchesMissiles || gun->MunitionArch()->Seeker == 0) &&
                 gun->IsActive())
@@ -708,7 +708,7 @@ namespace
     // With a target, the steering gets weaker the closer the nose of object points at it
     // (SHIFT_STEER_GAIN). The order of the sums decides the last bit of the steering, which moves
     // the ship.
-    void ScaleSteerTowardsTarget(IObjRW const* object, Vector& steer)
+    void ScaleSteerTowardsTarget(const IObjRW* object, Vector& steer)
     {
         IObjRW* target = nullptr;
         object->GetTarget(target);
@@ -728,7 +728,7 @@ namespace
         dir.y = (float)(dy * invLen);
         dir.z = dzF * invLen;
 
-        Vector const nose = -GetMatrixColumn(object->GetTransform().rotation, 2);
+        const Vector nose = -GetMatrixColumn(object->GetTransform().rotation, 2);
         const double dot = (double)nose.z * dir.z +
                            (double)nose.y * dir.y +
                            (double)nose.x * dir.x;
@@ -746,7 +746,7 @@ namespace
     // Sums the held steering keys, scales them by the ramp, or by the angle to the target with
     // Shift held, and sends the result when it has changed. object is the ship, null when
     // it is gone.
-    void UpdateKeySteering(IObjRW const* object, float deltaSeconds)
+    void UpdateKeySteering(const IObjRW* object, float deltaSeconds)
     {
         static Vector s_PreviousSteer = {0.0f, 0.0f, 0.0f};
         static Vector s_LastSentSteer = {0.0f, 0.0f, 0.0f};
@@ -758,7 +758,7 @@ namespace
 
         // Each part is -1, 0 or 1. A change of the keys restarts the ramp, and without a key
         // there is none.
-        Vector const change = steer - s_PreviousSteer;
+        const Vector change = steer - s_PreviousSteer;
         s_PreviousSteer = steer;
         if (Dot(change, change) > 0.0f)
             s_HUDSteerRamp = 0.0f;
@@ -808,7 +808,7 @@ void CHUDCamera::Update(float deltaSeconds)
             s_HUDFireHeld = false;
     }
 
-    Vector const aim = HUDGetAimPoint();
+    const Vector aim = HUDGetAimPoint();
 
     if (ship != nullptr)
         AimGuns(ship, aim);
@@ -874,12 +874,12 @@ void CHUDCamera::UpdateShake()
 
 Matrix RandomShakeRotation(float amplitude)
 {
-    auto const randomAngle = [amplitude]()
+    const auto randomAngle = [amplitude]()
     {
         return ((float)rand() * RAND_UNIT * 2.0f - 1.0f) * amplitude;
     };
-    Matrix const turnY = RotationY(randomAngle());
-    Matrix const turnZ = RotationZ(randomAngle());
+    const Matrix turnY = RotationY(randomAngle());
+    const Matrix turnZ = RotationZ(randomAngle());
     return MultiplyMatrices(turnZ, turnY);
 }
 
@@ -896,7 +896,7 @@ void CHUDCamera::ApplyShake(Matrix* orientation)
 // nearly parallel. The order of the calculations decides the last bit of the orientation, which
 // steers the ship.
 // Retail: 0x00516fe0
-void CameraOrientFromForwardAndUp(Matrix* out, Matrix const* m, const Vector* up)
+void CameraOrientFromForwardAndUp(Matrix* out, const Matrix* m, const Vector* up)
 {
     const double forwardX = m->e[0][2];
     const double forwardY = m->e[1][2];
@@ -945,7 +945,7 @@ void CameraOrientFromForwardAndUp(Matrix* out, Matrix const* m, const Vector* up
 
 // A new "fovx" or "fovy" also becomes the angle the camera returns to.
 // Retail: 0x0051b3f0
-bool CGameCamera::SetProperty(char const* key, char const* value)
+bool CGameCamera::SetProperty(const char* key, const char* value)
 {
     if (!CSpaceCamera::SetProperty(key, value))
         return false;
@@ -958,14 +958,14 @@ bool CGameCamera::SetProperty(char const* key, char const* value)
     return true;
 }
 
-char const* CGameCamera::GetName() const
+const char* CGameCamera::GetName() const
 {
     return GameCameraGetName();
 }
 
 // Null detaches the camera.
 // Retail: 0x0051b3c0
-void CGameCamera::Attach(IObjRW const* object)
+void CGameCamera::Attach(const IObjRW* object)
 {
     m_Watched.Set(object);
 }
@@ -1003,7 +1003,7 @@ ClientAudioMode CGameCamera::GetSoundMode() const
     return CLIENT_AUDIO_MODE_SPACE;
 }
 
-char const* CHUDCamera::GetName() const
+const char* CHUDCamera::GetName() const
 {
     return HUDCameraGetName();
 }

@@ -97,7 +97,7 @@ namespace Gun2
     struct IGUNQueueRead
     {
         // A negative result counts as a failed item: DispatchQueue then returns S_FALSE.
-        virtual long __stdcall Read(GUNQueueMessage const* message) = 0;
+        virtual long __stdcall Read(const GUNQueueMessage* message) = 0;
     };
 }
 
@@ -117,7 +117,7 @@ struct IGunConnection : public IUnknown
     // appGUID is the DirectPlay application, gameVersion the "GameV" text a host reports,
     // locale its "Locale" number, keyName the text sent encrypted in ConInfo.
     // GUN_E_ALREADYINITIALIZED on a second call.
-    virtual long __stdcall Initialize(GUID const* appGUID, const wchar_t* gameVersion, unsigned long locale,
+    virtual long __stdcall Initialize(const GUID* appGUID, const wchar_t* gameVersion, unsigned long locale,
                                       const wchar_t* keyName) = 0;
     // GUN_E_NOTINITIALIZED before Initialize; E_PENDING when the DirectPlay connect started
     // (STATUS_CONNECTING).

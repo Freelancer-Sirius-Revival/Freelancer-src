@@ -70,7 +70,7 @@ unsigned long DACOM_API CSoundSource::AddRef()
 unsigned long DACOM_API CSoundSource::Release()
 {
     --m_RefCount;
-    int const remaining = m_RefCount;
+    const int remaining = m_RefCount;
     if (remaining == 0)
         delete this;
     return (unsigned long)remaining;
@@ -118,7 +118,7 @@ Genresult DACOM_API CSoundSource::GetAttenuation(float* out)
         return GR_NO_VALUE;
     }
 
-    float const total = m_Arch->GetAttenuation() + m_AttenuationDB + SourceCategoryDB(this);
+    const float total = m_Arch->GetAttenuation() + m_AttenuationDB + SourceCategoryDB(this);
     *out = std::clamp(total, SILENCE_DB, 0.0f);
     return GR_OK;
 }
@@ -196,9 +196,9 @@ Genresult DACOM_API CSpatialSource::GetPosition(Vector* out)
 }
 
 // Retail: 0x00429ca0
-unsigned long __thiscall CSpatialSource::SetPosition(void const* position)
+unsigned long __thiscall CSpatialSource::SetPosition(const void* position)
 {
-    Vector const* const worldPos = static_cast<Vector const*>(position);
+    const Vector* const worldPos = static_cast<const Vector*>(position);
     if (m_Source3DID != INVALID_INSTANCE_INDEX)
         m_Position = InverseTransformPoint(*DALib::g_Engine->GetInstanceTransform(m_Source3DID), *worldPos);
     else
@@ -219,7 +219,7 @@ Genresult DACOM_API CSoundSource::GetMaxDistance(float* out)
 {
     if (m_Arch == nullptr)
         return GR_NO_VALUE;
-    float const scale = GetPerfOptionSlot(PERF_SLOT_SOUND_MAX_DIST_SCALE);
+    const float scale = GetPerfOptionSlot(PERF_SLOT_SOUND_MAX_DIST_SCALE);
     *out = m_Arch->GetRangeMax() * scale;
     return GR_OK;
 }
@@ -327,7 +327,7 @@ void __thiscall CSoundSource::SetStartOffset(int offset)
 {
     if (m_TickLatched)
     {
-        unsigned const now = DALib::g_Sound->GetTickCountSlot();
+        const unsigned now = DALib::g_Sound->GetTickCountSlot();
         m_StartTick = (int)(now - (unsigned)offset);
     }
     else
@@ -349,7 +349,7 @@ void __thiscall CSoundSource::Resume()
         return;
     if (m_TickLatched)
     {
-        unsigned const now = DALib::g_Sound->GetTickCountSlot();
+        const unsigned now = DALib::g_Sound->GetTickCountSlot();
         m_StartTick = (int)((unsigned)m_StartTick +
             now - (unsigned)m_PauseTick);
     }
@@ -363,7 +363,7 @@ unsigned long __thiscall CSoundSource::GetDurationMs()
 {
     if (m_Arch == nullptr)
         return 0;
-    int const archID = m_Arch->GetSmArchID();
+    const int archID = m_Arch->GetSmArchID();
     if (archID == NO_SM_ARCH_ID)
         return 0;
 
@@ -394,9 +394,9 @@ bool __thiscall CSoundSource::IsFinished()
     if (m_Arch->GetSmArchID() == NO_SM_ARCH_ID)
         return true;
 
-    unsigned const now = DALib::g_Sound->GetTickCountSlot();
-    unsigned const duration = GetDurationMs();
-    unsigned const end = (unsigned)m_StartTick + duration;
+    const unsigned now = DALib::g_Sound->GetTickCountSlot();
+    const unsigned duration = GetDurationMs();
+    const unsigned end = (unsigned)m_StartTick + duration;
     return end < now;
 }
 
@@ -408,7 +408,7 @@ unsigned long DACOM_API CSoundSource::MarkStarted()
         return 0;
     if (UsesSoundManager && !m_TickLatched)
     {
-        unsigned const now = DALib::g_Sound->GetTickCountSlot();
+        const unsigned now = DALib::g_Sound->GetTickCountSlot();
         m_StartTick = (int)(now - (unsigned)m_StartTick);
         m_TickLatched = true;
     }
@@ -422,7 +422,7 @@ void __thiscall CSoundSource::ComputeMixerScore(const Vector* listener)
 {
     if (m_Arch != nullptr)
     {
-        float const totalDB = m_Arch->GetAttenuation() + m_AttenuationDB + SourceCategoryDB(this);
+        const float totalDB = m_Arch->GetAttenuation() + m_AttenuationDB + SourceCategoryDB(this);
         if (totalDB <= SILENCE_DB)
         {
             m_MixerScale = MIXER_NO_SCORE;
@@ -438,8 +438,8 @@ void __thiscall CSoundSource::ComputeMixerScore(const Vector* listener)
 
     Vector pos;
     GetPosition(&pos);
-    Vector const offset = *listener - pos;
-    float const distSq = Dot(offset, offset);
+    const Vector offset = *listener - pos;
+    const float distSq = Dot(offset, offset);
 
     float maxRange;
     if (GetMaxDistance(&maxRange) == GR_OK && maxRange * maxRange < distSq)
@@ -451,8 +451,8 @@ void __thiscall CSoundSource::ComputeMixerScore(const Vector* listener)
     float minRange;
     if (GetMinDistance(&minRange) != GR_OK)
         minRange = 1.f;
-    float const guess = BitCast<float>(FAST_INV_SQRT_SEED - (BitCast<int>(distSq) >> 1));
-    float const inverseDistance = (1.5f - guess * guess * distSq * 0.5f) * guess;
+    const float guess = BitCast<float>(FAST_INV_SQRT_SEED - (BitCast<int>(distSq) >> 1));
+    const float inverseDistance = (1.5f - guess * guess * distSq * 0.5f) * guess;
     m_MixerScale = 10.0f * log10f(minRange * inverseDistance);
 }
 
@@ -464,8 +464,8 @@ void CStreamedSource::ApplyVolume()
         return;
     if (GetArch() == nullptr)
         return;
-    float const totalDB = GetArch()->GetAttenuation() + m_AttenuationDB + SourceCategoryDB(this);
-    float const hundredths = totalDB * 100.0f;
+    const float totalDB = GetArch()->GetAttenuation() + m_AttenuationDB + SourceCategoryDB(this);
+    const float hundredths = totalDB * 100.0f;
     long volume = hundredths > 0.f ? 0 : (long)hundredths;
     if (hundredths < STREAM_VOLUME_FLOOR)
         volume = STREAM_VOLUME_SILENT;
@@ -635,11 +635,11 @@ bool __thiscall CStreamedSource::Start(void* archArg, int extra)
 // Retail: 0x0042a210
 bool __thiscall CStreamedSource::AltStart(void* archArg)
 {
-    Archetype::ISound const* const soundArch = static_cast<Archetype::ISound*>(archArg);
+    const Archetype::ISound* const soundArch = static_cast<Archetype::ISound*>(archArg);
     if (DALib::g_Streamer == nullptr)
         return true;
-    unsigned long const mode = IsLooping() ? STREAM_CREATE_LOOP : 0u;
-    char const* const name = soundArch->GetFileName();
+    const unsigned long mode = IsLooping() ? STREAM_CREATE_LOOP : 0u;
+    const char* const name = soundArch->GetFileName();
     m_StreamHandle = DALib::g_Streamer->CreateStream(name, DALib::g_DataFileSystem, mode);
     if (!IsStreamHandle(m_StreamHandle))
     {
@@ -704,7 +704,7 @@ bool __thiscall CStreamedSource::IsFinished()
         return true;
     if (IsFadedOut())
         return true;
-    unsigned long const status = DALib::g_Streamer->QueryStatus(m_StreamHandle);
+    const unsigned long status = DALib::g_Streamer->QueryStatus(m_StreamHandle);
     if (status == STREAM_STATUS_FINISHED || status == STREAM_STATUS_INVALID)
         return true;
     return CSoundSource::IsFinished();
@@ -805,13 +805,13 @@ Archetype::ISound* GetClientEquipSoundEmitterArch(ISoundSource* emitter)
 
 // A streamed sound has no position.
 // Retail: 0x00428680
-bool PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey,
+bool PlayClientSoundArch(Archetype::ISound* arch, const SoundPlayKey* playKey,
                          ISoundSource** outHandle, bool altStart)
 {
     if (arch == nullptr)
         return false;
 
-    unsigned const flags = playKey != nullptr ? playKey->Flags : 0;
+    const unsigned flags = playKey != nullptr ? playKey->Flags : 0;
     CSoundSource* source = nullptr;
     if (arch->IsStreamer() || (flags & SOUND_KEY_STREAMER) != 0)
         source = new CStreamedSource();
@@ -830,8 +830,8 @@ bool PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey,
     }
     source->StorePitch(arch->GetRandomPitch());
 
-    int const offset = playKey != nullptr ? (int)playKey->Offset : 0;
-    bool const ok = altStart ? source->AltStart(arch) : source->Start(arch, offset);
+    const int offset = playKey != nullptr ? (int)playKey->Offset : 0;
+    const bool ok = altStart ? source->AltStart(arch) : source->Start(arch, offset);
 
     // The list of playing sources holds its own reference.
     if (ok && outHandle != nullptr)
@@ -849,7 +849,7 @@ bool RestartClientStreamedSound(ISoundSource* handle, Archetype::ISound* arch, i
 }
 
 // Retail: 0x004285f0
-bool PlayClientSoundArchIfIdle(Archetype::ISound* arch, SoundPlayKey const* playKey,
+bool PlayClientSoundArchIfIdle(Archetype::ISound* arch, const SoundPlayKey* playKey,
                                ISoundSource** outHandle)
 {
     if (CountClientSoundArchSources(arch) != 0)
@@ -858,7 +858,7 @@ bool PlayClientSoundArchIfIdle(Archetype::ISound* arch, SoundPlayKey const* play
 }
 
 // Retail: 0x00428640
-void PlayOrRewindClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey, ISoundSource** outHandle)
+void PlayOrRewindClientSoundArch(Archetype::ISound* arch, const SoundPlayKey* playKey, ISoundSource** outHandle)
 {
     for (CSoundSource* const source : s_PlayingSources)
     {
@@ -872,16 +872,16 @@ void PlayOrRewindClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* pl
 }
 
 // Retail: 0x004285c0
-void StopClientSoundArch(Archetype::ISound const* arch)
+void StopClientSoundArch(const Archetype::ISound* arch)
 {
-    StopSourcesIf([arch](CSoundSource const* source) { return source->GetArch() == arch; });
+    StopSourcesIf([arch](const CSoundSource* source) { return source->GetArch() == arch; });
 }
 
 // Retail: 0x00428000
-int CountClientSoundArchSources(Archetype::ISound const* arch)
+int CountClientSoundArchSources(const Archetype::ISound* arch)
 {
     int count = 0;
-    for (CSoundSource const* const source : s_PlayingSources)
+    for (const CSoundSource* const source : s_PlayingSources)
     {
         if (source->GetArch() == arch)
             ++count;

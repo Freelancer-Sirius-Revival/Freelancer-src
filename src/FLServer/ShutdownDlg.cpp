@@ -54,7 +54,7 @@ void CShutdownDlg::OnTimer(UINT_PTR idEvent)
         return;
     }
 
-    bool const done = m_WaitThread == WAIT_STARTUP_THREAD ? g_App->PollStartupThread()
+    const bool done = m_WaitThread == WAIT_STARTUP_THREAD ? g_App->PollStartupThread()
                                                           : g_App->PollShutdownThread();
     if (done)
     {

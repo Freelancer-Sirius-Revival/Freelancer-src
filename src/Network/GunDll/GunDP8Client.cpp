@@ -190,7 +190,7 @@ void CGunDP8Client::HandleConnectComplete(const void* body)
     const unsigned char* data = static_cast<const unsigned char*>(complete->pvApplicationReplyData);
     unsigned long size = complete->dwApplicationReplyDataSize;
     GunStripTransportRecords(&data, &size, this, complete->dwSize);
-    std::unique_ptr<CGunRecordReader> const reader = CreateReader(data, size, complete->dwSize);
+    const std::unique_ptr<CGunRecordReader> reader = CreateReader(data, size, complete->dwSize);
     m_Callbacks->OnConnectComplete(outcome, reader.get());
 }
 
@@ -219,7 +219,7 @@ void CGunDP8Client::HandleTerminateSession(const void* body)
         reason = GUN_TERMINATE_HOST;
     else
         reason = terminate->hResultCode != DPNERR_USERCANCEL ? GUN_TERMINATE_OTHER : GUN_TERMINATE_CANCELLED;
-    std::unique_ptr<CGunRecordReader> const reader =
+    const std::unique_ptr<CGunRecordReader> reader =
         CreateReader(terminate->pvTerminateData, terminate->dwTerminateDataSize, timeGetTime());
     m_Callbacks->OnTerminateSession(reason, reader.get());
 }
@@ -234,7 +234,7 @@ void CGunDP8Client::HandleTerminateSession(const void* body)
 // its buffer.
 // A body with exactly GUN_QUEUE_FLAG_KEEP_BODY is freed at the end.
 // Retail: 0x1002fc00
-HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage const* item)
+HRESULT __stdcall CGunDP8Client::HandleEvent(const Gun2::GUNQueueMessage* item)
 {
     HRESULT result = S_OK;
     if (item->Kind == GUN_TRANSPORT_RECEIVE)
@@ -373,7 +373,7 @@ namespace
     }
 
     // The host is a name of at most 63 characters or an IPv4 address. A longer name fails.
-    HRESULT SetHost(IDirectPlay8Address* address, GunConnectRequest const& request)
+    HRESULT SetHost(IDirectPlay8Address* address, const GunConnectRequest& request)
     {
         wchar_t hostText[HOST_NAME_CHARS];
         if (request.Host == nullptr)
@@ -411,7 +411,7 @@ namespace
 } // namespace
 
 // DirectPlay is initialised a second time here; the result does not matter.
-HRESULT CGunDP8Client::StartConnect(GunConnectRequest const& request, IDirectPlay8Address* hostAddress,
+HRESULT CGunDP8Client::StartConnect(const GunConnectRequest& request, IDirectPlay8Address* hostAddress,
                                     IDirectPlay8Address* deviceAddress)
 {
     DPN_APPLICATION_DESC desc;
@@ -433,7 +433,7 @@ HRESULT CGunDP8Client::StartConnect(GunConnectRequest const& request, IDirectPla
 // Without a free local port DirectPlay chooses one.
 // A failure closes the transport, which posts a TERMINATE_SESSION.
 // Retail: 0x10030610
-HRESULT CGunDP8Client::DoConnect(GunConnectRequest const* request)
+HRESULT CGunDP8Client::DoConnect(const GunConnectRequest* request)
 {
     IDirectPlay8Address* deviceAddress = nullptr;
     IDirectPlay8Address* hostAddress = nullptr;
@@ -476,7 +476,7 @@ void CGunDP8Client::OnClockRecord(const GunClockRecord* record, unsigned long ti
 {
     const unsigned char* const data =
         reinterpret_cast<const unsigned char*>(record) + sizeof(GunClockRecord) + record->Offset;
-    std::unique_ptr<CGunRecordReader> const reader = CreateReader(data, record->Length, time);
+    const std::unique_ptr<CGunRecordReader> reader = CreateReader(data, record->Length, time);
     m_Callbacks->OnClockRecord(record, reader.get());
 }
 

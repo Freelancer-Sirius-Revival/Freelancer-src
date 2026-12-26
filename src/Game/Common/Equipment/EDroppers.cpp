@@ -28,7 +28,7 @@ namespace
 } // namespace
 
 CEMineDropper::CEMineDropper(CEqObj* ownerObj, unsigned short equipID,
-                             Archetype::CMineDropperArchetype const* archObj, bool missionFlag)
+                             const Archetype::CMineDropperArchetype* archObj, bool missionFlag)
     : CELauncher(EQUIP_TYPE_MINE_DROPPER, ownerObj, equipID, archObj, missionFlag)
 {
 }
@@ -38,13 +38,13 @@ CEMineDropper::~CEMineDropper()
 }
 
 // Retail: 0x0629a270
-FireResult CEMineDropper::CanFire(Vector const& target) const
+FireResult CEMineDropper::CanFire(const Vector& target) const
 {
     FireResult result = CELauncher::CanFire(target);
     if (result == FIRE_OK && !s_MinesDropInCruise && m_Owner != nullptr &&
         IsObjectClass(m_Owner, CObject::CLASS_SHIP))
     {
-        CShip const* ship = static_cast<CShip*>(m_Owner);
+        const CShip* ship = static_cast<CShip*>(m_Owner);
         if (ship->IsCruiseActive())
             return FIRE_CRUISE;
     }
@@ -52,7 +52,7 @@ FireResult CEMineDropper::CanFire(Vector const& target) const
 }
 
 CECounterMeasureDropper::CECounterMeasureDropper(CEqObj* ownerObj, unsigned short equipID,
-                                                 Archetype::CCounterMeasureDropperArchetype const* archObj,
+                                                 const Archetype::CCounterMeasureDropperArchetype* archObj,
                                                  bool missionFlag)
     : CELauncher(EQUIP_TYPE_CM_DROPPER, ownerObj, equipID, archObj, missionFlag)
 {
@@ -67,19 +67,19 @@ CECounterMeasureDropper::~CECounterMeasureDropper()
 // Retail: 0x0629a320
 bool CECounterMeasureDropper::Update(float dt, unsigned flags)
 {
-    bool const watching =
+    const bool watching =
         s_CountermeasureWatchWhenInactive ? !IsDisabled() && !IsDestroyed() : IsFunctioning();
     if (watching && (flags & CObject::NO_COUNTERMEASURE_AI) == 0)
     {
-        Archetype::CCounterMeasureDropperArchetype const* cmArch = CounterMeasureDropperArch();
+        const Archetype::CCounterMeasureDropperArchetype* cmArch = CounterMeasureDropperArch();
         if (cmArch->AIRangeSq > 0.0f)
         {
-            CEScanner const* scanner = CEScanner::Cast(m_Owner->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
+            const CEScanner* scanner = CEScanner::Cast(m_Owner->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
             // A ship without a scanner sees no missiles.
-            int const scanCount = scanner != nullptr ? scanner->Scans.GetCount() : 0;
+            const int scanCount = scanner != nullptr ? scanner->Scans.GetCount() : 0;
             for (int index = 0; index < scanCount; ++index)
             {
-                IObjRW const* tracked = WatchedObject(scanner->Scans.GetEntries()[index]);
+                const IObjRW* tracked = WatchedObject(scanner->Scans.GetEntries()[index]);
                 if (tracked == nullptr)
                     continue;
 
@@ -97,11 +97,11 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
 
                 Vector dropperPos;
                 GetCenterOfMass(dropperPos);
-                Vector const& trackedPos = tracked->GetPosition();
+                const Vector& trackedPos = tracked->GetPosition();
 
-                double const dx = (double)trackedPos.x - dropperPos.x;
-                double const dy = (double)trackedPos.y - dropperPos.y;
-                double const dz = (double)trackedPos.z - dropperPos.z;
+                const double dx = (double)trackedPos.x - dropperPos.x;
+                const double dy = (double)trackedPos.y - dropperPos.y;
+                const double dz = (double)trackedPos.z - dropperPos.z;
                 if (dz * dz + dy * dy + dx * dx < cmArch->AIRangeSq)
                 {
                     Notify(INotify::INCOMING_MISSILE_DETECTED, nullptr);
@@ -115,25 +115,25 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
 }
 
 // Retail: 0x0629fb90
-Archetype::CMineDropperArchetype const* CEMineDropper::MineDropperArch() const
+const Archetype::CMineDropperArchetype* CEMineDropper::MineDropperArch() const
 {
-    return static_cast<Archetype::CMineDropperArchetype const*>(m_Arch);
+    return static_cast<const Archetype::CMineDropperArchetype*>(m_Arch);
 }
 
 // Retail: 0x062969c0
-Archetype::CMineArchetype const* CEMineDropper::MineArch() const
+const Archetype::CMineArchetype* CEMineDropper::MineArch() const
 {
-    return static_cast<Archetype::CMineArchetype const*>(GetProjectile());
+    return static_cast<const Archetype::CMineArchetype*>(GetProjectile());
 }
 
 // Retail: 0x0629fb90
-Archetype::CCounterMeasureDropperArchetype const* CECounterMeasureDropper::CounterMeasureDropperArch() const
+const Archetype::CCounterMeasureDropperArchetype* CECounterMeasureDropper::CounterMeasureDropperArch() const
 {
-    return static_cast<Archetype::CCounterMeasureDropperArchetype const*>(m_Arch);
+    return static_cast<const Archetype::CCounterMeasureDropperArchetype*>(m_Arch);
 }
 
 // Retail: 0x062969c0
-Archetype::CCounterMeasureArchetype const* CECounterMeasureDropper::CounterMeasureArch() const
+const Archetype::CCounterMeasureArchetype* CECounterMeasureDropper::CounterMeasureArch() const
 {
-    return static_cast<Archetype::CCounterMeasureArchetype const*>(GetProjectile());
+    return static_cast<const Archetype::CCounterMeasureArchetype*>(GetProjectile());
 }

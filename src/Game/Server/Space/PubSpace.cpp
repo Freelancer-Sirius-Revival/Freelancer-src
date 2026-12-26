@@ -45,7 +45,7 @@ namespace GlobalReputation = ::Reputation;
 
 namespace
 {
-    unsigned int const MAX_SCAN_OBJECTS = 1024;
+    const unsigned int MAX_SCAN_OBJECTS = 1024;
     constexpr float UNLIMITED_SCAN_RADIUS = -1.0f;
     constexpr int POSITION_ATTEMPTS_PER_RADIUS = 10;
     constexpr float MIN_SEARCH_RADIUS = 1.0f;
@@ -67,7 +67,7 @@ namespace
 
     // ShipInfo and SolarInfo have the same fields. Too many accessories are cut.
     template <typename T>
-    void CopyCostume(Costume& out, T const& info)
+    void CopyCostume(Costume& out, const T& info)
     {
         out.PartIDs[COSTUME_HEAD] = info.CostumeHead;
         out.PartIDs[COSTUME_BODY] = info.CostumeBody;
@@ -115,7 +115,7 @@ SERVER_API int __cdecl Create(WorldObjectID& outID, const SpaceObj::ShipInfo& in
     request.LoadoutID = info.LoadoutID;
     request.HitPts = info.HitPts;
     request.MarkPlayerID = info.MarkPlayerID;
-    Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(info.ShipArchID);
+    const Archetype::CShipArchetype* const shipArch = Archetype::GetShip(info.ShipArchID);
     if (shipArch == nullptr)
     {
         g_Fdump(FDUMP_ERROR,
@@ -128,7 +128,7 @@ SERVER_API int __cdecl Create(WorldObjectID& outID, const SpaceObj::ShipInfo& in
     SubObjectID::EquipIDMaker equipIDs;
     if (info.LoadoutID != 0)
     {
-        Loadout::Map const* const loadoutMap = Loadout::Get(info.LoadoutID);
+        const Loadout::Map* const loadoutMap = Loadout::Get(info.LoadoutID);
         if (loadoutMap == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -154,7 +154,7 @@ SERVER_API int __cdecl Create(WorldObjectID& outID, const SpaceObj::ShipInfo& in
     {
         request.ObjID = idMaker->AllocateObjectID();
         system->CreateShip(request);
-        WorldObjectID const id = request.ObjID;
+        const WorldObjectID id = request.ObjID;
         if (IsSetID(id))
         {
             outID = id;
@@ -180,7 +180,7 @@ SERVER_API int __cdecl CreateSolar(WorldObjectID& outID, const SpaceObj::SolarIn
     }
     else
     {
-        WorldObjectID const id = (WorldObjectID)CreateID(solarInfo.Nickname);
+        const WorldObjectID id = (WorldObjectID)CreateID(solarInfo.Nickname);
         outID = id;
         request.NicknameSrc.ID = (unsigned int)id;
         request.ObjID = id;
@@ -193,7 +193,7 @@ SERVER_API int __cdecl CreateSolar(WorldObjectID& outID, const SpaceObj::SolarIn
         request.Position = solarInfo.Position;
         request.Orientation = MatrixToQuaternion(solarInfo.Orientation);
         request.LoadoutID = solarInfo.LoadoutID;
-        Archetype::CSolarArchetype const* const solarArch = Archetype::GetSolar(solarInfo.SolarArchID);
+        const Archetype::CSolarArchetype* const solarArch = Archetype::GetSolar(solarInfo.SolarArchID);
         if (solarArch == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -207,7 +207,7 @@ SERVER_API int __cdecl CreateSolar(WorldObjectID& outID, const SpaceObj::SolarIn
         request.VisitValue = solarInfo.VisitValue;
         request.Dynamic = true;
         request.Destructible = true;
-        ::CSrvSolar const* const created = system->CreateSolar(request);
+        const ::CSrvSolar* const created = system->CreateSolar(request);
         result = (created != nullptr) ? 0 : -1;
     }
     return result;
@@ -231,7 +231,7 @@ SERVER_API int __cdecl CreateLoot(WorldObjectID& outID, const SpaceObj::LootInfo
 
     LootRecord record;
 
-    WorldObjectID const lootID = FLIDMaker::GetInstance()->AllocateObjectID();
+    const WorldObjectID lootID = FLIDMaker::GetInstance()->AllocateObjectID();
     outID = lootID;
     record.ID = lootID;
 
@@ -239,7 +239,7 @@ SERVER_API int __cdecl CreateLoot(WorldObjectID& outID, const SpaceObj::LootInfo
     record.ContentsHitPts = contents->HitPts;
     record.Count = (int)lootInfo.Units;
 
-    Archetype::CEquipmentArchetype const* const appearance = contents->GetLootAppearance();
+    const Archetype::CEquipmentArchetype* const appearance = contents->GetLootAppearance();
     record.Arch = appearance;
     record.HitPts = (float)((double)appearance->HitPts *
                                        (double)lootInfo.HitPtsScale);
@@ -328,7 +328,7 @@ SERVER_API int __cdecl SetInvincible2(WorldObjectID objID, bool invincible, bool
 SERVER_API int __cdecl ExistsAndAlive(WorldObjectID objID)
 {
     if (!IsSetID(objID)) return PUB_RESULT_NOT_FOUND;
-    CSrvGameObject const* obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return PUB_RESULT_NOT_FOUND;
     return 0;
 }
@@ -393,9 +393,9 @@ SERVER_API int __cdecl GetMotion(WorldObjectID objID, Vector& outLinear, Vector&
 SERVER_API int __cdecl GetRep(WorldObjectID objID, int& outRep)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* const obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
-    CEqObj const* const ceq = obj->Ceqobj();
+    const CEqObj* const ceq = obj->Ceqobj();
     if (ceq == nullptr)
         return -1;
     outRep = (int)ceq->GetVibe();
@@ -421,9 +421,9 @@ SERVER_API int __cdecl GetSolarArchetypeID(WorldObjectID objID, GameArchetypeID&
 {
     outArchID = NO_ARCHETYPE_ID;
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* const obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
-    CEqObj const* const ceq = obj->Ceqobj();
+    const CEqObj* const ceq = obj->Ceqobj();
     if (ceq == nullptr)
         return -1;
     outArchID = ceq->GetArchetype()->GetID();
@@ -435,7 +435,7 @@ SERVER_API int __cdecl GetSolarArchetypeID(WorldObjectID objID, GameArchetypeID&
 SERVER_API int __cdecl GetSolarArchetypeNickname(char* outName, int maxLen, GameArchetypeID archID)
 {
     if (!outName || maxLen <= 0) return PUB_RESULT_INVALID_ARGUMENT;
-    Archetype::CSolarArchetype const* solar = Archetype::GetSolar(archID);
+    const Archetype::CSolarArchetype* solar = Archetype::GetSolar(archID);
     if (!solar) return PUB_RESULT_NOT_FOUND;
     const char* nick = solar->Nickname.GetString();
     if (!nick) return PUB_RESULT_NOT_FOUND;
@@ -450,14 +450,14 @@ SERVER_API int __cdecl GetSolarParent(const WorldObjectID& objID, WorldObjectID&
 {
     outParentID = NO_OBJECT_ID;
     if (objID == NO_OBJECT_ID) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* const obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
-    CSolar const* const cs = ObjectCast<CSolar>(obj->Cobject(), CObject::CLASS_SOLAR);
+    const CSolar* const cs = ObjectCast<CSolar>(obj->Cobject(), CObject::CLASS_SOLAR);
     if (cs == nullptr)
         return -1;
-    IDString const& parent = cs->GetParentNickname();
+    const IDString& parent = cs->GetParentNickname();
     if (parent.IsEmpty()) return -3;
-    CSrvGameObject const* const parentObj = Server_LookupLiveObject((WorldObjectID)parent.ID);
+    const CSrvGameObject* const parentObj = Server_LookupLiveObject((WorldObjectID)parent.ID);
     if (parentObj == nullptr) return -3;
     outParentID = parentObj->GetID();
     return 0;
@@ -469,9 +469,9 @@ SERVER_API int __cdecl GetType(WorldObjectID objID, unsigned int& outType)
 {
     outType = 0;
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return PUB_RESULT_NOT_FOUND;
-    CSimple const* cs = obj->Csimple();
+    const CSimple* cs = obj->Csimple();
     if (cs == nullptr) return 0;
     outType = cs->GetType();
     return 0;
@@ -497,7 +497,7 @@ SERVER_API int __cdecl GetHardpoint(const WorldObjectID& objID, const char* hard
                                      Vector* outPosition, Matrix* outOrientation)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return PUB_RESULT_NOT_FOUND;
     bool ok = HardpointPosition(obj->GetIndex(), hardpointName, outPosition, outOrientation);
     return ok ? 0 : -3;
@@ -509,7 +509,7 @@ SERVER_API int __cdecl GetRadius(const WorldObjectID& objID, float& outRadius, V
     outRadius = 0.0f;
     outCenter = {0.0f, 0.0f, 0.0f};
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return PUB_RESULT_NOT_FOUND;
     obj->GetPhysicalRadius(outRadius, outCenter);
     return 0;
@@ -533,7 +533,7 @@ SERVER_API int __cdecl GetBurnRadius(const WorldObjectID& objID, float& outRadiu
 SERVER_API int __cdecl GetMass(const WorldObjectID& objID, float& outMass)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return PUB_RESULT_NOT_FOUND;
     outMass = obj->GetMass();
     return 0;
@@ -544,7 +544,7 @@ SERVER_API int __cdecl GetMass(const WorldObjectID& objID, float& outMass)
 SERVER_API int __cdecl GetCenterOfMass(const WorldObjectID& objID, Vector& outCenter)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return PUB_RESULT_NOT_FOUND;
     // Null when the object is no CSimple.
     CObject* cobj = obj->Cobj();
@@ -558,7 +558,7 @@ SERVER_API int __cdecl GetCenterOfMass(const WorldObjectID& objID, Vector& outCe
 SERVER_API int __cdecl AddImpulse(const WorldObjectID& objID, const Vector& impulse, const Vector& point)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return PUB_RESULT_NOT_FOUND;
     CObject* cobj = obj->Cobj();
     if (cobj == nullptr) return 0;
@@ -575,12 +575,12 @@ SERVER_API int __cdecl GetTarget(const WorldObjectID& objID, WorldObjectID& outT
 {
     outTargetID = NO_OBJECT_ID;
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* const obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
-    CShip const* const cs = ObjectCast<CShip>(obj->GetCObject(), CObject::CLASS_SHIP);
+    const CShip* const cs = ObjectCast<CShip>(obj->GetCObject(), CObject::CLASS_SHIP);
     if (cs == nullptr)
         return -1;
-    IObjRW const* const target = cs->GetTarget();
+    const IObjRW* const target = cs->GetTarget();
     if (target != nullptr)
         outTargetID = target->GetID();
     return 0;
@@ -595,9 +595,9 @@ SERVER_API int __cdecl GetVoiceID(const WorldObjectID& objID, VoiceProfileID& ou
     CStarSystem* system = nullptr;
     if (!Server_FindObject(objID, found, system))
         return PUB_RESULT_NOT_FOUND;
-    CSrvGameObject const* const obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return -3;
-    CEqObj const* const ceq = obj->Ceqobj();
+    const CEqObj* const ceq = obj->Ceqobj();
     if (ceq == nullptr)
         return PUB_RESULT_INVALID_ARGUMENT;
     outVoiceID = ceq->VoiceID;
@@ -609,7 +609,7 @@ SERVER_API int __cdecl GetVoiceID(const WorldObjectID& objID, VoiceProfileID& ou
 // Retail: 0x06cf9230
 SERVER_API int __cdecl SendComm(WorldObjectID senderID, WorldObjectID targetID,
                                  VoiceProfileID voiceID, const Costume* commCostume,
-                                 unsigned int captionIDs, VoiceLineID const* textIDs,
+                                 unsigned int captionIDs, const VoiceLineID* textIDs,
                                  int textCount, unsigned int permutationIDs,
                                  float duration, bool interrupt)
 {
@@ -636,10 +636,10 @@ SERVER_API int __cdecl SendComm(WorldObjectID senderID, WorldObjectID targetID,
     unsigned int captionIDsCopy = captionIDs;
     if (IsSetID(senderID))
     {
-        CBase const* const senderBase = Server_LookupLiveObject(senderID);
+        const CBase* const senderBase = Server_LookupLiveObject(senderID);
         if (senderBase != nullptr)
         {
-            CEqObj const* const eq = ObjectCast<CEqObj>(senderBase->Cobject(), CObject::CLASS_EQ_OBJ);
+            const CEqObj* const eq = ObjectCast<CEqObj>(senderBase->Cobject(), CObject::CLASS_EQ_OBJ);
             if (eq != nullptr)
             {
                 if (voice == NO_VOICE_ID)
@@ -664,7 +664,7 @@ SERVER_API int __cdecl JettisonEquipment(const WorldObjectID& objID,
 {
     CSrvGameObject* obj = Server_LookupGameObject(objID);
     if (!obj) return PUB_RESULT_NOT_FOUND;
-    int const result = obj->JettisonCargo(equipID, quantity, NO_CLIENT_ID);
+    const int result = obj->JettisonCargo(equipID, quantity, NO_CLIENT_ID);
     return (result != OBJ_RESULT_NOT_FOUND) ? 0 : -3;
 }
 
@@ -696,12 +696,12 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const WorldObjectID& objIDRe
     }
     case EQINFO_TYPE_CLOAK:
     {
-        CEqObj const* const ceq = obj->Ceqobj();
+        const CEqObj* const ceq = obj->Ceqobj();
         if (ceq == nullptr)
             return EQUIPMENT_RTYPE_INVALID;
-        CEquip const* const cloak = ceq->GetEquipManager().FindFirst(EQUIP_TYPE_CLOAK);
+        const CEquip* const cloak = ceq->GetEquipManager().FindFirst(EQUIP_TYPE_CLOAK);
         if (cloak == nullptr) return EQUIPMENT_RTYPE_NOT_FOUND;
-        unsigned short const subObjID = cloak->GetID();
+        const unsigned short subObjID = cloak->GetID();
         obj->ToggleItem(&subObjID, eqInfo->On, NO_CLIENT_ID);
         return EQUIPMENT_RTYPE_OK;
     }
@@ -715,7 +715,7 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const WorldObjectID& objIDRe
         {
             if (static_cast<CELightEquip*>(light)->LightArch()->DockingLight)
             {
-                unsigned short const subObjID = light->GetID();
+                const unsigned short subObjID = light->GetID();
                 obj->ToggleItem(&subObjID, eqInfo->On, NO_CLIENT_ID);
             }
         }
@@ -730,7 +730,7 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const WorldObjectID& objIDRe
 SERVER_API int __cdecl EnumerateCargo(const WorldObjectID& objID, CCargoEnumerator& enumerator)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* const obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
     CEqObj* const ceq = obj->Ceqobj();
     if (ceq == nullptr)
@@ -740,7 +740,7 @@ SERVER_API int __cdecl EnumerateCargo(const WorldObjectID& objID, CCargoEnumerat
     EquipTraverser walk(EQUIP_TYPE_CARGO);
     while (CEquip* item = ceq->GetEquipManager().Traverse(walk))
     {
-        TradeGoodID const goodID = Arch2Good(item->EquipArch()->GetID());
+        const TradeGoodID goodID = Arch2Good(item->EquipArch()->GetID());
         if (goodID != NO_GOOD_ID)
         {
             enumerator.NotifyCargo(goodID, static_cast<CECargo*>(item)->GetCount(), item->GetID());
@@ -755,12 +755,12 @@ SERVER_API int __cdecl GetCargoSpaceOccupied(const WorldObjectID& objID, unsigne
 {
     outOccupied = 0;
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* const obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
-    CObject const* const raw = obj->Cobj();
-    CShip const* const shipObj = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
-    Archetype::CShipArchetype const* const arch = static_cast<Archetype::CShipArchetype const*>(shipObj->GetArchetype());
-    double const remaining = shipObj->GetCargoHoldRemaining();
+    const CObject* const raw = obj->Cobj();
+    const CShip* const shipObj = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
+    const Archetype::CShipArchetype* const arch = static_cast<const Archetype::CShipArchetype*>(shipObj->GetArchetype());
+    const double remaining = shipObj->GetCargoHoldRemaining();
     outOccupied = (unsigned int)(long long)(arch->HoldSize - remaining);
     return 0;
 }
@@ -770,13 +770,13 @@ SERVER_API int __cdecl GetCargoSpaceOccupied(const WorldObjectID& objID, unsigne
 SERVER_API int __cdecl GetScannerRange(WorldObjectID objID, int& outRadarRange, int& outCargoScanRange)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* const obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
-    CShip const* const cs = ObjectCast<CShip>(obj->GetCObject(), CObject::CLASS_SHIP);
+    const CShip* const cs = ObjectCast<CShip>(obj->GetCObject(), CObject::CLASS_SHIP);
     if (cs == nullptr)
         return -1;
-    CEScanner const* const scanner =
-        static_cast<CEScanner const*>(cs->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
+    const CEScanner* const scanner =
+        static_cast<const CEScanner*>(cs->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner == nullptr) return PUB_RESULT_NOT_FOUND;
     if (scanner->IsDestroyed()) return -3;
     outRadarRange = (int)(long)scanner->GetRadarRange();
@@ -789,15 +789,15 @@ SERVER_API int __cdecl GetScannerRange(WorldObjectID objID, int& outRadarRange, 
 SERVER_API int __cdecl GetAtmosphereRange(const WorldObjectID& objID, float& outRange)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* const obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
-    CSolar const* const cs = ObjectCast<CSolar>(obj->GetCObject(), CObject::CLASS_SOLAR);
+    const CSolar* const cs = ObjectCast<CSolar>(obj->GetCObject(), CObject::CLASS_SOLAR);
     if (cs == nullptr)
     {
         outRange = 0.0f;
         return 0;
     }
-    float const atmo = cs->GetAtmosphereRange();
+    const float atmo = cs->GetAtmosphereRange();
     outRange = atmo > 0.0f ? atmo - cs->GetRadius() : atmo;
     return 0;
 }
@@ -808,9 +808,9 @@ SERVER_API int __cdecl GetDockingTarget(const WorldObjectID& objID, UniverseBase
 {
     outTarget = NO_BASE_ID;
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* const obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
-    CEqObj const* const ceq = obj->Ceqobj();
+    const CEqObj* const ceq = obj->Ceqobj();
     if (ceq == nullptr)
         return 0;
     UniverseBaseID secondary = ceq->GetDockTarget();
@@ -830,13 +830,13 @@ SERVER_API int __cdecl GetDockingTarget(const WorldObjectID& objID, UniverseBase
 SERVER_API int __cdecl GetTerminalInfo(const WorldObjectID& objIDRef, int index, TerminalInfo& outInfo)
 {
     if (!IsSetID(objIDRef)) return PUB_RESULT_NOT_FOUND;
-    CSrvGameObject const* const obj = Server_LookupLiveObject(objIDRef);
+    const CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
-    CEqObj const* const ceq = obj->Ceqobj();
+    const CEqObj* const ceq = obj->Ceqobj();
     if (ceq == nullptr) return PUB_RESULT_NOT_FOUND;
-    Archetype::CEqObjArchetype const* const arch = ceq->Eqobjarch();
+    const Archetype::CEqObjArchetype* const arch = ceq->Eqobjarch();
     if ((unsigned int)index >= arch->DockingSpheres.size()) return -3;
-    Archetype::CEqObjArchetype::DockingSphere const& sphere = arch->DockingSpheres[index];
+    const Archetype::CEqObjArchetype::DockingSphere& sphere = arch->DockingSpheres[index];
     SafeStrcpy(outInfo.Name, (int)sizeof(outInfo.Name), sphere.HardpointName.c_str());
     outInfo.Type = (TerminalType)sphere.Type;
     return 0;
@@ -847,9 +847,9 @@ SERVER_API int __cdecl GetTerminalInfo(const WorldObjectID& objIDRef, int index,
 SERVER_API int __cdecl GetGoodID(const WorldObjectID& objIDRef, TradeGoodID& outGoodID)
 {
     if (!IsSetID(objIDRef)) return PUB_RESULT_NOT_FOUND;
-    CSrvGameObject const* const obj = Server_LookupLiveObject(objIDRef);
+    const CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
-    CLoot const* const cl = ObjectCast<CLoot>(obj->GetCObject(), CObject::CLASS_LOOT);
+    const CLoot* const cl = ObjectCast<CLoot>(obj->GetCObject(), CObject::CLASS_LOOT);
     if (cl == nullptr)
         return -1;
     outGoodID = Arch2Good(cl->ContentsArch()->GetID());
@@ -869,9 +869,9 @@ SERVER_API int __cdecl GetArchetypeID(const TradeGoodID& goodID, GameArchetypeID
 SERVER_API int __cdecl GetJumpTarget(const WorldObjectID& objID, StarSystemID& outSystemID, WorldObjectID& outGateID)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* const obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
-    CSolar const* const cs = ObjectCast<CSolar>(obj->GetCObject(), CObject::CLASS_SOLAR);
+    const CSolar* const cs = ObjectCast<CSolar>(obj->GetCObject(), CObject::CLASS_SOLAR);
     if (cs == nullptr)
         return -1;
     unsigned int typeBits = cs->GetType();
@@ -918,10 +918,10 @@ namespace
 {
     // The ids of the objects within radius of pos. When there are none, those of all planets,
     // because the atmosphere of a planet can reach further than the planet.
-    unsigned int ScanForEmptyPos(CStarSystem* system, Vector const& pos, float radius,
+    unsigned int ScanForEmptyPos(CStarSystem* system, const Vector& pos, float radius,
                                  WorldObjectID (&outIDs)[MAX_SCAN_OBJECTS])
     {
-        unsigned int const count = system->ScanObjects(outIDs, MAX_SCAN_OBJECTS, &pos, radius, ALL_OBJECT_TYPES);
+        const unsigned int count = system->ScanObjects(outIDs, MAX_SCAN_OBJECTS, &pos, radius, ALL_OBJECT_TYPES);
         if (count != 0)
             return count;
         return system->ScanObjects(outIDs, MAX_SCAN_OBJECTS, &pos, UNLIMITED_SCAN_RADIUS, OBJ_PLANET);
@@ -935,7 +935,7 @@ namespace
         CSrvGameObject* const obj = IsSetID(objID) ? Server_LookupLiveObject(objID) : nullptr;
         if (obj == nullptr)
             return;
-        CSimple const* const simple = ObjectCast<CSimple>(obj->GetCObject(), CObject::CLASS_SIMPLE);
+        const CSimple* const simple = ObjectCast<CSimple>(obj->GetCObject(), CObject::CLASS_SIMPLE);
         if (simple != nullptr && (simple->GetType() & OBJ_PLANET) != 0)
         {
             outCenter = obj->GetPosition();
@@ -947,17 +947,17 @@ namespace
         }
     }
 
-    bool HasClearance(Vector const& pos, float clearance, WorldObjectID const* objIDs, unsigned int count)
+    bool HasClearance(const Vector& pos, float clearance, const WorldObjectID* objIDs, unsigned int count)
     {
         for (unsigned int index = 0; index < count; ++index)
         {
             Vector center;
             float radius;
             GetOccupiedSphere(objIDs[index], center, radius);
-            double const dx = (double)pos.x - center.x;
-            double const dy = (double)pos.y - center.y;
-            double const dz = (double)pos.z - center.z;
-            double const dist = std::sqrt((dz * dz + dy * dy) + dx * dx);
+            const double dx = (double)pos.x - center.x;
+            const double dy = (double)pos.y - center.y;
+            const double dz = (double)pos.z - center.z;
+            const double dist = std::sqrt((dz * dz + dy * dy) + dx * dx);
             if ((dist - (double)radius) - (double)clearance <= 0.0)
                 return false;
         }
@@ -977,10 +977,10 @@ namespace
             return offset;
         }
 
-        double const twoPi = TWO_PI_FLOAT;
-        double const angle = (double)rand() * RAND_SCALE_DOUBLE * twoPi;
-        float const c = (float)(std::cos(angle) * (double)radius);
-        float const s = (float)(std::sin(angle) * (double)radius);
+        const double twoPi = TWO_PI_FLOAT;
+        const double angle = (double)rand() * RAND_SCALE_DOUBLE * twoPi;
+        const float c = (float)(std::cos(angle) * (double)radius);
+        const float s = (float)(std::sin(angle) * (double)radius);
         if (selection == POS_SEL_XY_PLANE)
             return {c, s, 0.0f};
         if (selection == POS_SEL_YZ_PLANE)
@@ -1041,7 +1041,7 @@ SERVER_API int __cdecl IsPosEmpty(const StarSystemID& systemIDRef, const Vector&
         outEmpty = false;
         return 0;
     }
-    unsigned int const planetCount =
+    const unsigned int planetCount =
         system->ScanObjects(ids, MAX_SCAN_OBJECTS, &pos, UNLIMITED_SCAN_RADIUS, OBJ_PLANET);
     outEmpty = HasClearance(pos, 0.0f, ids, planetCount);
     return 0;
@@ -1134,7 +1134,7 @@ SERVER_API int __cdecl Launch(const WorldObjectID& launchObjID, const WorldObjec
     if (!Server_FindLiveObject(dockObjID, dockObj, dockSystem))
         return -3;
 
-    ::CSrvEqObj const* const dockEq = dynamic_cast< ::CSrvEqObj*>(dockObj);
+    const ::CSrvEqObj* const dockEq = dynamic_cast< ::CSrvEqObj*>(dockObj);
     ::CSrvShip* const shipRw = dynamic_cast< ::CSrvShip*>(launchObj);
 
     if (dockSystem != launchSystem)
@@ -1142,7 +1142,7 @@ SERVER_API int __cdecl Launch(const WorldObjectID& launchObjID, const WorldObjec
         PhySys::CreateParms parms;
         launchSystem->RemoveShip(shipRw, &parms);
         Vector pos = {0.0f, 0.0f, 0.0f};
-        Matrix const orient(1.0f, 0.0f, 0.0f,
+        const Matrix orient(1.0f, 0.0f, 0.0f,
                             0.0f, 1.0f, 0.0f,
                             0.0f, 0.0f, 1.0f);
         dockSystem->AddShip(shipRw, &parms, pos, orient);
@@ -1157,7 +1157,7 @@ SERVER_API int __cdecl DockRequest(const WorldObjectID& objID, const WorldObject
 {
     CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return 0;
-    WorldObjectID const noSecondID = NO_OBJECT_ID;
+    const WorldObjectID noSecondID = NO_OBJECT_ID;
     return obj->RequestEvent(REQUEST_EVENT_DOCK, &targetID, &noSecondID, true, nullptr);
 }
 
@@ -1167,7 +1167,7 @@ SERVER_API int __cdecl DockRequest(const WorldObjectID& objID, const WorldObject
 SERVER_API int __cdecl Dock(const WorldObjectID& shipID, const WorldObjectID& targetID,
                              int dockPort, DockHostResponse response)
 {
-    CServerPluginsDock const pluginHooks(shipID, targetID, dockPort, (int)response);
+    const CServerPluginsDock pluginHooks(shipID, targetID, dockPort, (int)response);
 
     if (!IsSetID(shipID)) return PUB_RESULT_INVALID_ARGUMENT;
     int result = PUB_RESULT_NOT_FOUND;
@@ -1188,7 +1188,7 @@ SERVER_API int __cdecl Dock(const WorldObjectID& shipID, const WorldObjectID& ta
 
         if (response == DOCK_HOST_RESPONSE_BUSY) return result;
 
-        CShip const* const cship = ObjectCast<CShip>(obj->GetCObject(), CObject::CLASS_SHIP);
+        const CShip* const cship = ObjectCast<CShip>(obj->GetCObject(), CObject::CLASS_SHIP);
         if (cship != nullptr)
         {
             for (std::vector<ObjRWWatcher>::const_iterator entry = cship->GetFollowFollowerSlots().begin();
@@ -1198,7 +1198,7 @@ SERVER_API int __cdecl Dock(const WorldObjectID& shipID, const WorldObjectID& ta
                 if (follower == nullptr) continue;
                 IBehaviorManager* const manager = GetBehaviorManager(follower);
                 if (manager == nullptr) continue;
-                CSrvGameObject const* const target = Server_LookupLiveObject(targetID);
+                const CSrvGameObject* const target = Server_LookupLiveObject(targetID);
                 if (target == nullptr) continue;
 
                 BehaviorDockRequestEvent block;
@@ -1257,20 +1257,20 @@ SERVER_API int __cdecl InstantDock(const WorldObjectID& shipID, const WorldObjec
     CSrvGameObject* host = nullptr;
     CStarSystem* owner = nullptr;
     Server_FindLiveObject(targetID, host, owner);
-    ::CSrvEqObj const* const hostEq = dynamic_cast< ::CSrvEqObj*>(host);
+    const ::CSrvEqObj* const hostEq = dynamic_cast< ::CSrvEqObj*>(host);
     if (hostEq == nullptr) return INSTANT_DOCK_RESULT;
     if (owner == nullptr) return INSTANT_DOCK_RESULT;
 
-    unsigned int const flags = hostEq->GetTypeBits();
+    const unsigned int flags = hostEq->GetTypeBits();
     if (flags == (flags & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)))
     {
         owner->CompleteDock(shipRw, hostEq);
         return INSTANT_DOCK_RESULT;
     }
 
-    CEqObj const* const hostCeq = hostEq->Ceqobj();
-    Archetype::CEqObjArchetype const* const arch =
-        static_cast<Archetype::CEqObjArchetype const*>(hostCeq->GetArchetype());
+    const CEqObj* const hostCeq = hostEq->Ceqobj();
+    const Archetype::CEqObjArchetype* const arch =
+        static_cast<const Archetype::CEqObjArchetype*>(hostCeq->GetArchetype());
     if (dockPort < 0 || (unsigned int)dockPort >= (unsigned int)arch->DockingSpheres.size())
     {
         g_Fdump(FDUMP_ERROR,
@@ -1280,8 +1280,8 @@ SERVER_API int __cdecl InstantDock(const WorldObjectID& shipID, const WorldObjec
               (unsigned int)arch->DockingSpheres.size());
         return INSTANT_DOCK_RESULT;
     }
-    unsigned int const kind = arch->DockingSpheres[dockPort].Type;
-    bool const land = !(kind == TERM_MOOR_SMALL || kind == TERM_MOOR_MEDIUM || kind == TERM_MOOR_LARGE);
+    const unsigned int kind = arch->DockingSpheres[dockPort].Type;
+    const bool land = !(kind == TERM_MOOR_SMALL || kind == TERM_MOOR_MEDIUM || kind == TERM_MOOR_LARGE);
     owner->QueueDock(shipRw, hostEq, hostCeq->GetDockTarget(), land);
     return INSTANT_DOCK_RESULT;
 }
@@ -1314,7 +1314,7 @@ SERVER_API int __cdecl GetRelativeHealth(const WorldObjectID& objID, float& outR
 {
     outRatio = 0.0f;
     if (objID == NO_OBJECT_ID) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return PUB_RESULT_NOT_FOUND;
     obj->GetStatus(outRatio);
     return 0;
@@ -1339,7 +1339,7 @@ SERVER_API int __cdecl GetHealth(const WorldObjectID& objID, float& outCurrent, 
 {
     outCurrent = 0.0f; outMax = 0.0f;
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return PUB_RESULT_NOT_FOUND;
     obj->GetStatus(outCurrent, outMax);
     return 0;
@@ -1350,7 +1350,7 @@ SERVER_API int __cdecl GetShieldHealth(const WorldObjectID& objID, float& outCur
                                         float& outMax, bool& outActive)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* obj = Server_LookupLiveObject(objID);
+    const CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return PUB_RESULT_NOT_FOUND;
     obj->GetShieldStatus(outCurrent, outMax, outActive);
     return 0;
@@ -1362,9 +1362,9 @@ SERVER_API int __cdecl GetTradelaneNextAndPrev(const WorldObjectID& objIDRef,
                                                 WorldObjectID& outNext, WorldObjectID& outPrev)
 {
     if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* const obj = Server_LookupLiveObject(objIDRef);
+    const CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
-    CSolar const* const cs = ObjectCast<CSolar>(obj->GetCObject(), CObject::CLASS_SOLAR);
+    const CSolar* const cs = ObjectCast<CSolar>(obj->GetCObject(), CObject::CLASS_SOLAR);
     if (cs == nullptr)
         return -1;
     outNext = cs->GetNextTradeRing();
@@ -1381,7 +1381,7 @@ SERVER_API int __cdecl LightFuse(const WorldObjectID& objID, const char* fuseNam
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
     IDString fuseID;
     fuseID.ID = CreateID(fuseName);
-    bool const lit = static_cast< ::CSrvEqObj*>(obj)->LightFuse(NO_OBJECT_ID, fuseID, SUBOBJ_ID_NONE,
+    const bool lit = static_cast< ::CSrvEqObj*>(obj)->LightFuse(NO_OBJECT_ID, fuseID, SUBOBJ_ID_NONE,
                                                               delay, FUSE_KEEP_LIFETIME);
     return lit ? 0 : PUB_RESULT_INVALID_ARGUMENT;
 }

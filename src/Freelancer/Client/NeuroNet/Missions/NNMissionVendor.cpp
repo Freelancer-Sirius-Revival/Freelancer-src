@@ -34,11 +34,11 @@ namespace
     // Why the board is empty. Kept while the board is closed.
     MVEmptyReason s_NoMissionsReason = MV_EMPTY_REASON_NONE;
 
-    char const VIDEO_TEXTURE_LIBRARY[] = "Interface\\NeuroNet\\MissionVendor\\MissionVendor.txm";
+    const char VIDEO_TEXTURE_LIBRARY[] = "Interface\\NeuroNet\\MissionVendor\\MissionVendor.txm";
 
     constexpr int TEXT_BUFFER_CHARS = 0x400;
 
-    void FormatReward(MissionVendorProperties const& offer, wchar_t* buffer)
+    void FormatReward(const MissionVendorProperties& offer, wchar_t* buffer)
     {
         FmtStr reward;
         if (offer.Reward != 0)
@@ -53,7 +53,7 @@ namespace
         reward.Sprintf(buffer, TEXT_BUFFER_CHARS);
     }
 
-    int CountOffers(MirrorPropertyBucket<MissionVendorProperties> const* bucket)
+    int CountOffers(const MirrorPropertyBucket<MissionVendorProperties>* bucket)
     {
         int count = 0;
         MetaNode<MissionVendorProperties>* node = nullptr;
@@ -91,10 +91,10 @@ CNNMissionVendor::~CNNMissionVendor()
     m_StatusText.Destroy();
 }
 
-CBarBoard::RowIcon CNNMissionVendor::GetOfferIcon(MissionVendorProperties const& offer)
+CBarBoard::RowIcon CNNMissionVendor::GetOfferIcon(const MissionVendorProperties& offer)
 {
     // Indexed by MissionVendorProperties::MissionClass.
-    static RowIcon const icons[] = {
+    static const RowIcon icons[] = {
         {HEADLINE_ICON_MESH, 0},
         {"Interface\\NeuroNet\\MissionVendor\\MV_missiondestroy.3db", IDS_MISSION_TYPE_KILL_SHIPS},
         {"Interface\\NeuroNet\\MissionVendor\\MV_missiondestroyinstall.3db",
@@ -113,7 +113,7 @@ CBarBoard::RowIcon CNNMissionVendor::GetOfferIcon(MissionVendorProperties const&
 
 void CNNMissionVendor::RevealSelected()
 {
-    MissionVendorProperties const& offer = m_Offers[m_Selected];
+    const MissionVendorProperties& offer = m_Offers[m_Selected];
     KnowledgeMapRevealFmtStr(&offer.Title);
     KnowledgeMapRevealFmtStr(&offer.Description);
     KnowledgeMapRevealFmtStr(&offer.Briefing);
@@ -122,14 +122,14 @@ void CNNMissionVendor::RevealSelected()
 void CNNMissionVendor::CreateAcceptButton()
 {
     {
-        Vector const position = m_BasePosition + Vector{0.237f, 0.105f, 0.0f};
+        const Vector position = m_BasePosition + Vector{0.237f, 0.105f, 0.0f};
         CreateTextControl("MissionVendorAcceptText", "ButtonText", &position, nullptr, 0.277f,
                           0.03f, IDS_ACCEPT_JOB, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                           TEXT_ANCHOR_TOP_LEFT);
     }
     {
-        Vector const position = m_BasePosition + Vector{0.37f, 0.078f, 0.0f};
-        Vector const half = {0.133f, 0.026f, 0.0f};
+        const Vector position = m_BasePosition + Vector{0.37f, 0.078f, 0.0f};
+        const Vector half = {0.133f, 0.026f, 0.0f};
         m_AcceptButton = CreateWireButtonControl(WIRE_FLAGS_NONE, "MissionVendorAcceptButton",
                                                  "ui_execute_transaction", &position, &half,
                                                  IDS_TIP_ACCEPT_JOB, NO_COMMAND, WIRE_EDGE_DEFAULT);
@@ -139,7 +139,7 @@ void CNNMissionVendor::CreateAcceptButton()
 void CNNMissionVendor::CreateRow(int row)
 {
     MissionVendorRow& controls = m_Rows[row];
-    Vector const rowPos = GetRowPosition(row);
+    const Vector rowPos = GetRowPosition(row);
 
     char name[NAME_CHARS];
     FormatToBuffer(name, "MissionVendorSummaryIcon%d", row);
@@ -152,21 +152,21 @@ void CNNMissionVendor::CreateRow(int row)
 
     FormatToBuffer(name, "MissionVendorSummaryDest%d", row);
     {
-        Vector const position = rowPos + Vector{0.195f, 0.017f, 0.0f};
+        const Vector position = rowPos + Vector{0.195f, 0.017f, 0.0f};
         controls.Title = CreateTextControl(name, "NewsMission", &position, nullptr, 0.49f,
                                            0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                            TEXT_ANCHOR_CENTER);
     }
     FormatToBuffer(name, "MissionVendorSummaryTitle%d", row);
     {
-        Vector const position = rowPos + Vector{0.195f, -0.009f, 0.0f};
+        const Vector position = rowPos + Vector{0.195f, -0.009f, 0.0f};
         controls.Description = CreateTextControl(name, "NewsMission", &position, nullptr, 0.49f,
                                                  0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                                  TEXT_ANCHOR_CENTER);
     }
     FormatToBuffer(name, "MissionVendorSummaryReward%d", row);
     {
-        Vector const position = rowPos + Vector{0.293f, 0.004f, 0.0f};
+        const Vector position = rowPos + Vector{0.293f, 0.004f, 0.0f};
         controls.Reward = CreateTextControl(name, "NewsMission", &position, nullptr,
                                             0.27f, 0.03f, NO_TEXT, FONT_ALIGN_END,
                                             NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
@@ -177,25 +177,25 @@ void CNNMissionVendor::CreateOfferDetails()
 {
     CreateList("MissionVendorSummaryScroll");
     {
-        Vector const position = m_BasePosition + Vector{-0.493f, 0.0085f, 0.0f};
+        const Vector position = m_BasePosition + Vector{-0.493f, 0.0085f, 0.0f};
         m_MissionReject = CreateTextControl("MissionVendorMissionReject", "Normal", &position,
                                             nullptr, 0.7f, 0.03f, IDS_MISSION_REJECTED,
                                             FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     {
-        Vector const position = m_BasePosition + Vector{-0.494f, 0.022f, 0.0f};
+        const Vector position = m_BasePosition + Vector{-0.494f, 0.022f, 0.0f};
         m_MissionDest = CreateTextControl("MissionVendorMissionDest", "NewsMission", &position,
                                           nullptr, 0.7f, 0.03f, NO_TEXT, FONT_ALIGN_START,
                                           NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     {
-        Vector const position = m_BasePosition + Vector{-0.494f, -0.006f, 0.0f};
+        const Vector position = m_BasePosition + Vector{-0.494f, -0.006f, 0.0f};
         m_MissionTitle = CreateTextControl("MissionVendorMissionTitle", "NewsMission", &position,
                                            nullptr, 0.7f, 0.03f, NO_TEXT, FONT_ALIGN_START,
                                            NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
     {
-        Vector const position = m_BasePosition + Vector{0.348f, 0.009f, 0.0f};
+        const Vector position = m_BasePosition + Vector{0.348f, 0.009f, 0.0f};
         m_MissionReward = CreateTextControl("MissionVendorMissionReward", "NewsMission", &position,
                                             nullptr, 0.2f, 0.03f, NO_TEXT, FONT_ALIGN_END,
                                             NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -210,18 +210,18 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     CreateCloseButton("MissionVendorCloseButton", {0.584f, 0.455f, 0.0f}, {0.025f, 0.025f, 0.0f},
                       IDS_TIP_CLOSE_JOB_BOARD);
     {
-        Vector const position = m_BasePosition + Vector{-0.6f, 0.486f, 0.0f};
+        const Vector position = m_BasePosition + Vector{-0.6f, 0.486f, 0.0f};
         CreateTextControl("MissionVendorTitle", "PageHeader", &position, nullptr, 1.2f, 0.03f,
                           IDS_JOB_BOARD, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
 
-    MirrorPropertyBucket<MissionVendorProperties> const* const bucket =
+    const MirrorPropertyBucket<MissionVendorProperties>* const bucket =
         GetClientLocationBaseMissionOffers(GetClientLocationCurrentBase());
     if (CountOffers(bucket) == 0)
     {
         m_NoMissions = true;
-        unsigned const ids = NoMissionsIDs();
-        Vector const position = {-0.54f, -0.01f, m_BasePosition.z};
+        const unsigned ids = NoMissionsIDs();
+        const Vector position = {-0.54f, -0.01f, m_BasePosition.z};
         CreateTextControl("MissionVendorNoMissions", "SubHeader", &position, nullptr, 1.055f, 0.03f,
                           ids, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         PushCancelHandler(0);
@@ -250,7 +250,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
 // Retail: 0x0048c770
 void CNNMissionVendor::LoadOffers()
 {
-    MirrorPropertyBucket<MissionVendorProperties> const* const bucket =
+    const MirrorPropertyBucket<MissionVendorProperties>* const bucket =
         GetClientLocationBaseMissionOffers(GetClientLocationCurrentBase());
     m_Offers.clear();
     MetaNode<MissionVendorProperties>* node = nullptr;
@@ -267,7 +267,7 @@ void CNNMissionVendor::RefreshRows()
 {
     for (int row = 0; row < ROWS; ++row)
     {
-        int const index = m_ScrollOffset + row;
+        const int index = m_ScrollOffset + row;
         if (index < (int)m_Offers.size())
         {
             ShowOffer(m_Rows[row], m_Offers[index]);
@@ -280,11 +280,11 @@ void CNNMissionVendor::RefreshRows()
     }
 }
 
-void CNNMissionVendor::ShowOffer(MissionVendorRow& row, MissionVendorProperties const& offer)
+void CNNMissionVendor::ShowOffer(MissionVendorRow& row, const MissionVendorProperties& offer)
 {
     EnableRow({row.Icon, row.IconFrame, row.Box, row.Title, row.Description, row.Reward}, true);
 
-    RowIcon const icon = GetOfferIcon(offer);
+    const RowIcon icon = GetOfferIcon(offer);
     row.Icon->SetMesh(icon.Mesh, nullptr);
     row.IconFrame->SetToolTipIDs(icon.ToolTipIDs);
     row.Box->SetToolTipIDs(icon.ToolTipIDs);
@@ -322,7 +322,7 @@ void CNNMissionVendor::ShowSelected()
         return;
     }
 
-    MissionVendorProperties const& offer = m_Offers[m_Selected];
+    const MissionVendorProperties& offer = m_Offers[m_Selected];
     offer.Title.Sprintf(buffer, TEXT_BUFFER_CHARS);
     m_MissionDest->SetText(buffer);
     offer.Description.Sprintf(buffer, TEXT_BUFFER_CHARS);
@@ -356,14 +356,14 @@ void CNNMissionVendor::Update()
         CloseWindow();
 }
 
-void CNNMissionVendor::OnClick(CWinControl const* sender)
+void CNNMissionVendor::OnClick(const CWinControl* sender)
 {
     if (sender == m_AcceptButton)
     {
         // The board stays open until the server has answered.
         if (m_Selected < 0)
             return;
-        MissionVendorProperties const& offer = m_Offers[m_Selected];
+        const MissionVendorProperties& offer = m_Offers[m_Selected];
         g_Server->MissionResponse(offer.OfferID, (pub::Controller::MissionOfferKind)offer.OfferKind,
                                   true, GetPlayerConnectionID());
         return;
@@ -379,7 +379,7 @@ void CNNMissionVendor::OnNoMissions(MVEmptyReason reason)
 
 // The board closes in the next Update, not from inside of the message handler.
 // Retail: 0x0048d4a0
-void CNNMissionVendor::OnAcceptResult(MissionVendorAcceptanceInfo const& result)
+void CNNMissionVendor::OnAcceptResult(const MissionVendorAcceptanceInfo& result)
 {
     CNNMissionVendor* const window =
         static_cast<CNNMissionVendor*>(Win3DFindByClassName("NN_MissionVendor"));

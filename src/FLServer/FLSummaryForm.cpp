@@ -152,7 +152,7 @@ void CFLSummaryForm::Refresh()
         return;
     }
 
-    std::wstring const& name = g_App->GetServerControl().ServerName;
+    const std::wstring& name = g_App->GetServerControl().ServerName;
     if (m_ShownServerName != name)
     {
         m_ShownServerName = name;

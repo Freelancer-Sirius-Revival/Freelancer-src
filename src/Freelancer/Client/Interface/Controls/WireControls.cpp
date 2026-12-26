@@ -37,7 +37,7 @@ namespace
     CWinfactory<CRichTextWireButtonControl> s_RichTextWireButtonControlFactory(
         CRichTextWireButtonControl::FACTORY_NAME);
 
-    float const WIRE_BLINK_SECONDS = 1.0f;
+    const float WIRE_BLINK_SECONDS = 1.0f;
 
     float s_WireLineWidth = 0.003f;
 
@@ -51,23 +51,23 @@ namespace
     DecompExtended::Registration s_WireKeysRegistration(WIRE_KEYS);
 
     // The corners are relative to centre.
-    void AddWireEdge(Vector const& centre, Vector const& fromCorner, Vector const& toCorner,
-                     ColorRGBA8 const& colour)
+    void AddWireEdge(const Vector& centre, const Vector& fromCorner, const Vector& toCorner,
+                     const ColorRGBA8& colour)
     {
-        Vector const to = {centre.x + toCorner.x, centre.y + toCorner.y, centre.z + toCorner.z};
-        Vector const from = {centre.x + fromCorner.x, centre.y + fromCorner.y,
+        const Vector to = {centre.x + toCorner.x, centre.y + toCorner.y, centre.z + toCorner.z};
+        const Vector from = {centre.x + fromCorner.x, centre.y + fromCorner.y,
                              centre.z + fromCorner.z};
-        unsigned long const argb = ((unsigned long)colour.a << 24) |
+        const unsigned long argb = ((unsigned long)colour.a << 24) |
                                    ((unsigned long)colour.r << 16) |
                                    ((unsigned long)colour.g << 8) |
                                    (unsigned long)colour.b;
-        unsigned long const rgb = ((unsigned long)colour.r << 16) |
+        const unsigned long rgb = ((unsigned long)colour.r << 16) |
                                   ((unsigned long)colour.g << 8) |
                                   (unsigned long)colour.b;
         Win3DImmedDrawWireLine(&from, &to, argb, rgb, s_WireLineWidth);
     }
 
-    void FeedWireToolTip(CWireStaticControl const* self, int commandID)
+    void FeedWireToolTip(const CWireStaticControl* self, int commandID)
     {
         ToolTipHoverInfo info;
         info.IDs = self->GetToolTipIDs();
@@ -78,7 +78,7 @@ namespace
     }
 } // namespace
 
-void CWireStaticControl::StoreSoundName(char const* newSoundName)
+void CWireStaticControl::StoreSoundName(const char* newSoundName)
 {
     if (newSoundName == nullptr || newSoundName[0] == '\0')
         return;
@@ -114,32 +114,32 @@ CWireStaticControl::~CWireStaticControl()
 }
 
 // Retail: 0x0053f330
-bool CWireStaticControl::HitTest(Vector const* ray)
+bool CWireStaticControl::HitTest(const Vector* ray)
 {
     return CWin3D::HitTest(ray);
 }
 
 // Retail: 0x005a3950
-void CWireStaticControl::SetPosition(Vector const* newPosition)
+void CWireStaticControl::SetPosition(const Vector* newPosition)
 {
     m_Attached = true;
 
     Vector attach;
     GetAttachPosition(&attach);
-    Vector const placed = *newPosition + attach;
+    const Vector placed = *newPosition + attach;
     CWinControl::SetPosition(&placed);
 
     m_WireCenter = OffsetPosition();
 }
 
 // Retail: 0x005a3a30
-void CWireStaticControl::SetOrientation(Matrix const* newOrientation)
+void CWireStaticControl::SetOrientation(const Matrix* newOrientation)
 {
     // Does not turn the children, unlike CWinControl.
     m_Attached = true;
     Matrix attach;
     GetAttachOrientation(&attach);
-    Matrix const result = MultiplyMatrices(*newOrientation, attach);
+    const Matrix result = MultiplyMatrices(*newOrientation, attach);
     Placement.rotation = result;
     m_WireOrientation = result;
 }
@@ -213,7 +213,7 @@ void CWireStaticControl::Draw()
     if (m_UseColour)
         colour = m_Colour;
 
-    Vector const centre = OffsetPosition();
+    const Vector centre = OffsetPosition();
     m_WireCenter = centre;
     Vector cornerA = {-HalfExtents.x, -HalfExtents.y, -HalfExtents.z};
     Vector cornerB = {-cornerA.x, cornerA.y, cornerA.z};
@@ -259,7 +259,7 @@ intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t value, uintptr_t ext
         m_Highlighted = value != 0;
         return 0;
     case WIN_PROP_COLOUR:
-        m_Colour = *reinterpret_cast<ColorRGBA8 const*>(value);
+        m_Colour = *reinterpret_cast<const ColorRGBA8*>(value);
         m_UseColour = extra == 1;
         return 0;
     case WIN_PROP_DRAW_INACTIVE:
@@ -274,8 +274,8 @@ intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t value, uintptr_t ext
 }
 
 // Retail: 0x005a3360
-void CWireStaticControl::Init(WireControlFlags flags, Vector const* newOffset,
-                             Vector const* newHalfExtents, int newToolTipIDs,
+void CWireStaticControl::Init(WireControlFlags flags, const Vector* newOffset,
+                             const Vector* newHalfExtents, int newToolTipIDs,
                              unsigned newEdgeMask)
 {
     m_EdgeMask = (newEdgeMask != 0) ? newEdgeMask : WIRE_EDGE_ALL;
@@ -302,7 +302,7 @@ CWireButtonControl::~CWireButtonControl()
 }
 
 // Retail: 0x005a42c0
-bool CWireButtonControl::HitTest(Vector const* ray)
+bool CWireButtonControl::HitTest(const Vector* ray)
 {
     return CWinControl::HitTest(ray);
 }
@@ -340,7 +340,7 @@ void CWireButtonControl::Update()
 }
 
 // Retail: 0x005a42d0
-void CWireButtonControl::MouseEnter(Vector const* /*ray*/)
+void CWireButtonControl::MouseEnter(const Vector* /*ray*/)
 {
     if (m_Parent != nullptr)
     {
@@ -353,7 +353,7 @@ void CWireButtonControl::MouseEnter(Vector const* /*ray*/)
 }
 
 // Retail: 0x005a4330
-void CWireButtonControl::MouseLeave(Vector const* /*ray*/)
+void CWireButtonControl::MouseLeave(const Vector* /*ray*/)
 {
     if (m_ToolTipIDs != 0)
         NNToolTipHideGlobal();
@@ -363,7 +363,7 @@ void CWireButtonControl::MouseLeave(Vector const* /*ray*/)
 
 // Activates on the release over the button.
 // Retail: 0x005a4380
-bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
+bool CWireButtonControl::MouseEvent(const Win3DMouseEvent* event)
 {
     if (!Clickable)
         return false;
@@ -447,8 +447,8 @@ void CWireButtonControl::Activate()
 }
 
 // Retail: 0x005a3ee0
-void CWireButtonControl::Init(WireControlFlags flags, char const* newSoundName,
-                             Vector const* newOffset, Vector const* newHalfExtents,
+void CWireButtonControl::Init(WireControlFlags flags, const char* newSoundName,
+                             const Vector* newOffset, const Vector* newHalfExtents,
                              int newToolTipIDs, int newCommandID, unsigned newEdgeMask)
 {
     CWireStaticControl::Init(flags, newOffset, newHalfExtents, newToolTipIDs, newEdgeMask);
@@ -468,8 +468,8 @@ CRichTextWireButtonControl::~CRichTextWireButtonControl()
 
 // The text is a child window that takes no mouse input.
 // Retail: 0x005a4810
-void CRichTextWireButtonControl::Init(WireControlFlags flags, char const* newSoundName,
-                                     Vector const* newOffset, Vector const* newHalfExtents,
+void CRichTextWireButtonControl::Init(WireControlFlags flags, const char* newSoundName,
+                                     const Vector* newOffset, const Vector* newHalfExtents,
                                      int newToolTipIDs, unsigned captionIDs, int newCommandID,
                                      unsigned newEdgeMask)
 {
@@ -513,7 +513,7 @@ void CWireStaticControl::JoinColumn(CWinControl* const* controls, int count)
     for (int index = 0; index < count; ++index)
     {
         CWireStaticControl* const cur = static_cast<CWireStaticControl*>(controls[index]);
-        CWireStaticControl const* const next = (index + 1 != count)
+        const CWireStaticControl* const next = (index + 1 != count)
                                             ? static_cast<CWireStaticControl*>(controls[index + 1])
                                             : nullptr;
 

@@ -61,7 +61,7 @@ namespace
     }
 
     // True the first time for a name in a zone: a zone is read each time that its system is loaded.
-    bool IsFirstReport(SpaceZoneID zoneID, char const* name)
+    bool IsFirstReport(SpaceZoneID zoneID, const char* name)
     {
         static std::set<std::pair<SpaceZoneID, std::string>> s_ReportedNames;
         return s_ReportedNames.insert(std::make_pair(zoneID, std::string(name))).second;
@@ -70,14 +70,14 @@ namespace
 
 // Takes the faction lines that follow an encounter line, too.
 // Retail: 0x06ef9000
-bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZone const* zone)
+bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, const SystemZone* zone)
 {
     System = system;
     if (reader->IsValue("encounter"))
     {
-        unsigned int const encounterID = CreateID(reader->GetValueString(0));
-        int const level = (int)reader->GetValueFloat(1);
-        float const chance = reader->GetValueFloat(2);
+        const unsigned int encounterID = CreateID(reader->GetValueString(0));
+        const int level = (int)reader->GetValueFloat(1);
+        const float chance = reader->GetValueFloat(2);
 
         // Without an [EncounterParameters] section the encounter is left out.
         EncounterParameters parameters;
@@ -131,7 +131,7 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZo
                             __FILE__, __LINE__, GetINIPlace(*reader).c_str(),
                             FormatLogID((unsigned int)zone->ZoneID, true), reader->GetValueString(0));
                 }
-                float const weight = reader->GetValueFloat(1);
+                const float weight = reader->GetValueFloat(1);
                 factions.Items.push_back(std::pair<ReputationGroupID, float>(faction, weight));
             }
             parameters.Factions = factions;
@@ -219,7 +219,7 @@ namespace
     typedef std::vector<std::pair<unsigned int, float>> EncounterPool;
 
     // The index and the chance of each encounter.
-    void BuildEncounterPool(ZonePopulation const* population, EncounterPool* pool)
+    void BuildEncounterPool(const ZonePopulation* population, EncounterPool* pool)
     {
         pool->reserve(population->Encounters.size());
         for (std::vector<ZoneEncounter>::size_type index = 0; index < population->Encounters.size(); ++index)
@@ -230,7 +230,7 @@ namespace
 } // namespace
 
 // An encounter that fails to refresh is removed.
-int ZonePopulation::RefreshAndSpawnStarred(SpawnRequest const* request, float time)
+int ZonePopulation::RefreshAndSpawnStarred(const SpawnRequest* request, float time)
 {
     int created = 0;
     std::vector<ZoneEncounter>::iterator it = Encounters.begin();
@@ -238,7 +238,7 @@ int ZonePopulation::RefreshAndSpawnStarred(SpawnRequest const* request, float ti
     {
         if (it->Refresh(time))
         {
-            bool const starred = true;
+            const bool starred = true;
             created += it->Spawn(request, starred, DensityRestrictions);
             ++it;
             continue;
@@ -250,10 +250,10 @@ int ZonePopulation::RefreshAndSpawnStarred(SpawnRequest const* request, float ti
 
 // Formations with a star spawn without a draw. Then encounters are drawn until one creates ships.
 // Retail: 0x06ef95d0
-int ZonePopulation::Populate(SpawnRequest const* request, float time,
+int ZonePopulation::Populate(const SpawnRequest* request, float time,
                              float densityScale, unsigned int maxDensity)
 {
-    int const starredCount = RefreshAndSpawnStarred(request, time);
+    const int starredCount = RefreshAndSpawnStarred(request, time);
     if (!s_RandomEncounters)
         return starredCount;
 
@@ -265,10 +265,10 @@ int ZonePopulation::Populate(SpawnRequest const* request, float time,
     BuildEncounterPool(this, &pool);
     for (;;)
     {
-        EncounterPool::iterator const picked = PickByWeight(pool, &EncounterPool::value_type::second);
+        const EncounterPool::iterator picked = PickByWeight(pool, &EncounterPool::value_type::second);
         if (picked == pool.end() || drawnCount != 0)
             break;
-        bool const starred = false;
+        const bool starred = false;
         drawnCount = Encounters[picked->first].Spawn(request, starred, DensityRestrictions);
         pool.erase(picked);
     }
@@ -277,21 +277,21 @@ int ZonePopulation::Populate(SpawnRequest const* request, float time,
 
 // The chance grows with the number of missing ships and falls with repop_time.
 // Retail: 0x06ef9940
-bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
+bool ZonePopulation::RollSpawnChance(const SpaceObjPlacement* placement,
                                       float densityScale, unsigned int maxDensity)
 {
     unsigned int limit = maxDensity;
     if (limit == ZONE_OWN_DENSITY)
         limit = (unsigned int)Density;
-    float const* radius = pub::SinglePlayer() ? &g_EncounterDensityRadiusSP : &g_EncounterDensityRadiusMP;
-    int const ships = CountNpcShipsNear(System, placement, *radius, ENCOUNTER_RESTRICTION_CONE,
+    const float* radius = pub::SinglePlayer() ? &g_EncounterDensityRadiusSP : &g_EncounterDensityRadiusMP;
+    const int ships = CountNpcShipsNear(System, placement, *radius, ENCOUNTER_RESTRICTION_CONE,
                                         nullptr);
     if ((unsigned int)ships >= limit)
         return false;
 
-    double const third = (double)(1.0f / 3.0f);
-    double const numerator = ((double)limit * (double)densityScale - (double)ships) * third;
-    double const denominator = (double)RepopTime / (double)densityScale * third;
+    const double third = (double)(1.0f / 3.0f);
+    const double numerator = ((double)limit * (double)densityScale - (double)ships) * third;
+    const double denominator = (double)RepopTime / (double)densityScale * third;
     float chance = (float)(numerator / denominator);
     if (chance > 0.0f)
     {
@@ -307,9 +307,9 @@ bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
 
 // The last formation can exceed maxCount.
 // Retail: 0x06ef9a60
-int ZonePopulation::PopulateUpTo(SpawnRequest const* request, float time, unsigned int maxCount)
+int ZonePopulation::PopulateUpTo(const SpawnRequest* request, float time, unsigned int maxCount)
 {
-    int const starredCount = RefreshAndSpawnStarred(request, time);
+    const int starredCount = RefreshAndSpawnStarred(request, time);
     if (!s_RandomEncounters)
         return starredCount;
 
@@ -318,15 +318,15 @@ int ZonePopulation::PopulateUpTo(SpawnRequest const* request, float time, unsign
     BuildEncounterPool(this, &pool);
     for (;;)
     {
-        EncounterPool::iterator const picked = PickByWeight(pool, &EncounterPool::value_type::second);
+        const EncounterPool::iterator picked = PickByWeight(pool, &EncounterPool::value_type::second);
         if (picked == pool.end())
             break;
         if ((unsigned int)(drawnCount + starredCount) >= maxCount)
             break;
         ZoneEncounter& encounter = Encounters[picked->first];
         encounter.Refresh(time);
-        bool const starred = false;
-        int const created = encounter.Spawn(request, starred, DensityRestrictions);
+        const bool starred = false;
+        const int created = encounter.Spawn(request, starred, DensityRestrictions);
         if (created != 0)
         {
             // An encounter that created ships can be drawn again.

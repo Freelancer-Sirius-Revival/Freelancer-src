@@ -53,7 +53,7 @@
 namespace
 {
     // Compares the bits.
-    bool SamePose(Vector const& a, Vector const& b, Matrix const& first, Matrix const& second)
+    bool SamePose(const Vector& a, const Vector& b, const Matrix& first, const Matrix& second)
     {
         if (BitCast<unsigned>(a.x) != BitCast<unsigned>(b.x) ||
             BitCast<unsigned>(a.y) != BitCast<unsigned>(b.y) ||
@@ -132,7 +132,7 @@ namespace
     }
 
     // Retail: 0x00437020
-    MetaNode<ScriptBehavior>* FindBehaviorNode(MirrorPropertyBucket<ScriptBehavior> const* bucket,
+    MetaNode<ScriptBehavior>* FindBehaviorNode(const MirrorPropertyBucket<ScriptBehavior>* bucket,
                                                 unsigned key)
     {
         MetaNode<ScriptBehavior>* cursor = nullptr;
@@ -144,12 +144,12 @@ namespace
         return nullptr;
     }
 
-    bool HasMesh(Bodypart const* part)
+    bool HasMesh(const Bodypart* part)
     {
         return part != nullptr && !part->Mesh.empty();
     }
 
-    CharacterRole RoleFromPlacementName(char const* name)
+    CharacterRole RoleFromPlacementName(const char* name)
     {
         SetpointProperties setpoint;
         setpoint.ExtractFromName(name);
@@ -168,7 +168,7 @@ namespace
 } // namespace
 
 // Retail: 0x00443b60
-void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
+void CharacterLODSet::BuildDeformable(const Bodypart* const* bodyParts)
 {
     unsigned long partFlags = 0;
     unsigned long childLODLimit = CHILD_PART_SKINNED_LODS;
@@ -195,7 +195,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     int count = 0;
     for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
     {
-        Bodypart const* const part = bodyParts[index];
+        const Bodypart* const part = bodyParts[index];
         if (!HasMesh(part))
             continue;
         paths[count] = GetFullFilename(part->Mesh.c_str());
@@ -221,7 +221,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     Archetype::CliMaterialEntry* materials[BODYPART_TYPE_COUNT];
     for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
     {
-        Bodypart const* const part = bodyParts[index];
+        const Bodypart* const part = bodyParts[index];
         if (!HasMesh(part))
             continue;
         materials[index] = Archetype::ResolveMaterialEntry(part->Mesh.c_str(), true,
@@ -229,12 +229,12 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     }
     RefreshLoadingProgress();
 
-    Genresult const result = DALib::g_Deform->Create(&Instance, &table, nullptr, nullptr, nullptr);
+    const Genresult result = DALib::g_Deform->Create(&Instance, &table, nullptr, nullptr, nullptr);
     RefreshLoadingProgress();
 
     for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
     {
-        Bodypart const* const part = bodyParts[index];
+        const Bodypart* const part = bodyParts[index];
         if (!HasMesh(part))
             continue;
         Archetype::ReleaseMaterialEntrySlot(&materials[index]);
@@ -252,24 +252,24 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
 
 // entries has only the parts with a mesh. The last LOD of each part stays up to the largest
 // distance of its table.
-void CharacterLODSet::ReadLODs(Bodypart const* const* bodyParts, DeformPartDesc const* entries)
+void CharacterLODSet::ReadLODs(const Bodypart* const* bodyParts, const DeformPartDesc* entries)
 {
     int entryIndex = 0;
     for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
     {
-        Bodypart const* const part = bodyParts[index];
+        const Bodypart* const part = bodyParts[index];
         if (!HasMesh(part))
         {
             Counts[index] = 0;
             Tables[index] = nullptr;
             continue;
         }
-        int const lodCount = entries[entryIndex].LODCount;
+        const int lodCount = entries[entryIndex].LODCount;
         Counts[index] = lodCount;
         for (int lod = 0; lod < lodCount; ++lod)
         {
             DetailSwitchTable* const detailSwitchTable = part->SwitchTable;
-            float const percent = entries[entryIndex].LODs[lod].Fraction * 100.0f;
+            const float percent = entries[entryIndex].LODs[lod].Fraction * 100.0f;
             SwitchDistances[index][lod] = (float)detailSwitchTable->GetSwitchDistance(percent);
             Tables[index] = detailSwitchTable;
         }
@@ -306,7 +306,7 @@ CCharacterHotspot::~CCharacterHotspot()
 }
 
 // Retail: 0x00555f60
-void CCharacterHotspot::UpdateScreenRect(ICamera const* camera)
+void CCharacterHotspot::UpdateScreenRect(const ICamera* camera)
 {
     const Vector* const where = DALib::g_Engine->GetInstancePosition(m_Character->GetEngineInstance());
     Vector center = *where;
@@ -325,10 +325,10 @@ void CCharacterHotspot::UpdateScreenRect(ICamera const* camera)
         return;
     }
 
-    int const left = (int)floor(screenX - radius * HOTSPOT_HALF_WIDTH_SHARE + 0.5);
-    int const top = (int)floor(screenY - radius + 0.5);
-    int const width = (int)floor(radius * HOTSPOT_WIDTH_SHARE + 0.5);
-    int const height = (int)floor(radius + radius + 0.5);
+    const int left = (int)floor(screenX - radius * HOTSPOT_HALF_WIDTH_SHARE + 0.5);
+    const int top = (int)floor(screenY - radius + 0.5);
+    const int width = (int)floor(radius * HOTSPOT_WIDTH_SHARE + 0.5);
+    const int height = (int)floor(radius + radius + 0.5);
     ScreenRect.Left = left;
     ScreenRect.Top = top;
     ScreenRect.RectWidth = width;
@@ -336,7 +336,7 @@ void CCharacterHotspot::UpdateScreenRect(ICamera const* camera)
 }
 
 // Retail: 0x00443ed0
-CCharacterObject::CCharacterObject(CRoomRuntime* owner, CharacterDesc const& desc)
+CCharacterObject::CCharacterObject(CRoomRuntime* owner, const CharacterDesc& desc)
     : CRoomObject(owner)
 {
     m_LOD.Instance = nullptr;
@@ -385,10 +385,10 @@ CCharacterObject::~CCharacterObject()
         DALib::g_Deform->Destroy(m_LOD.Instance);
 }
 
-void CCharacterObject::LoadAccessory(int index, Accessory const& accessory)
+void CCharacterObject::LoadAccessory(int index, const Accessory& accessory)
 {
     std::vector<Archetype::CliMaterialPathPair> paths;
-    for (std::string const& material : accessory.Materials)
+    for (const std::string& material : accessory.Materials)
         paths.push_back({StringAlloc(material.c_str(), true), DEFAULT_TEXTURE_SIZE_LIMIT});
 
     const InstanceIndex instance = MiscUtilLoadEngineInstance(
@@ -400,17 +400,17 @@ void CCharacterObject::LoadAccessory(int index, Accessory const& accessory)
 }
 
 // Without the hardpoints on both sides the accessory stays unconnected.
-void CCharacterObject::ConnectAccessory(int index, Accessory const& accessory)
+void CCharacterObject::ConnectAccessory(int index, const Accessory& accessory)
 {
-    char const* const characterHP = accessory.CharacterHardpoint.c_str();
-    char const* const accessoryHP = accessory.AccessoryHardpoint.c_str();
-    int const characterIndex = m_Hardpoints.FindName(characterHP);
-    int const accessoryIndex = m_AccessoryHardpoints[index].FindName(accessoryHP);
+    const char* const characterHP = accessory.CharacterHardpoint.c_str();
+    const char* const accessoryHP = accessory.AccessoryHardpoint.c_str();
+    const int characterIndex = m_Hardpoints.FindName(characterHP);
+    const int accessoryIndex = m_AccessoryHardpoints[index].FindName(accessoryHP);
     if (characterIndex == NO_HARDPOINT || accessoryIndex == NO_HARDPOINT)
         return;
 
-    NameKey const accessoryKey = MakeNameKey(accessoryHP);
-    NameKey const characterKey = MakeNameKey(characterHP);
+    const NameKey accessoryKey = MakeNameKey(accessoryHP);
+    const NameKey characterKey = MakeNameKey(characterHP);
     const InstanceIndex accessoryPart = m_AccessoryHardpoints[index].GetInstance(accessoryIndex);
     const InstanceIndex characterPart =
         m_Hardpoints.GetInstance(characterIndex);
@@ -419,7 +419,7 @@ void CCharacterObject::ConnectAccessory(int index, Accessory const& accessory)
 }
 
 // Retail: 0x00444290
-void CCharacterObject::Load(CharacterDesc const& desc)
+void CCharacterObject::Load(const CharacterDesc& desc)
 {
     RefreshLoadingProgress();
     m_Props = desc.Props;
@@ -432,8 +432,8 @@ void CCharacterObject::Load(CharacterDesc const& desc)
         m_Role = RoleFromPlacementName(m_Placement->Name.c_str());
 
     // The order of the parts in a costume differs from that of BodypartType.
-    CostumeDescriptions const* const descs = GetCostumeDescriptions();
-    Bodypart const* bodyParts[BODYPART_TYPE_COUNT];
+    const CostumeDescriptions* const descs = GetCostumeDescriptions();
+    const Bodypart* bodyParts[BODYPART_TYPE_COUNT];
     bodyParts[BODYPART_HEAD] =
         descs->FindBodypart(BODYPART_HEAD, m_Props.Cost.PartIDs[COSTUME_HEAD]);
     bodyParts[BODYPART_BODY] =
@@ -442,7 +442,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
         descs->FindBodypart(BODYPART_LEFT_HAND, m_Props.Cost.PartIDs[COSTUME_LEFT_HAND]);
     bodyParts[BODYPART_RIGHT_HAND] =
         descs->FindBodypart(BODYPART_RIGHT_HAND, m_Props.Cost.PartIDs[COSTUME_RIGHT_HAND]);
-    Accessory const* accessories[MAX_ACCESSORIES];
+    const Accessory* accessories[MAX_ACCESSORIES];
     int index = 0;
     for (index = 0; index < (int)m_Props.Cost.AccessoryCount; ++index)
         accessories[index] = descs->FindAccessory(m_Props.Cost.AccessoryIDs[index]);
@@ -482,7 +482,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
 
     for (index = 0; index < (int)m_Props.Cost.AccessoryCount; ++index)
     {
-        Accessory const* const found = accessories[index];
+        const Accessory* const found = accessories[index];
         if (found != nullptr && !found->Mesh.empty())
             LoadAccessory(index, *found);
     }
@@ -508,7 +508,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     // The idle script starts at a random time, so that characters do not move in step.
     if (m_OwnScript != nullptr)
         m_OwnScript->AdvanceCurrent(1.0f);
-    float const random = (float)rand() * RAND_SCALE;
+    const float random = (float)rand() * RAND_SCALE;
     if (m_OwnScript != nullptr && random > 0.0f)
         m_OwnScript->AdvanceCurrent(random);
 
@@ -560,7 +560,7 @@ void CCharacterObject::Update(double deltaSeconds)
 
     if (m_ActiveMotions != 0 || m_ActiveAims != 0 || m_PoseDirty)
     {
-        float const time = (float)deltaSeconds;
+        const float time = (float)deltaSeconds;
         DALib::g_Anim->MixerWalk((unsigned long)(
                                    (uintptr_t)GetEngineInstance()),
                                time);
@@ -585,12 +585,12 @@ void CCharacterObject::Update(double deltaSeconds)
     info.IDs = (int)reinterpret_cast<intptr_t>(this);
 
     // Direction from the camera to that corner.
-    CSpaceCamera const* const cam = Win3DGetCamera();
+    const CSpaceCamera* const cam = Win3DGetCamera();
     Vector local;
     cam->ScreenToNearPlane(local, (float)m_Hotspot->ScreenRect.Left,
                            (float)(m_Hotspot->ScreenRect.Top - TOOLTIP_RAISE_PIXELS));
     Matrix camOrientation = cam->WorldXform.rotation;
-    Vector const world = RotateVector(camOrientation, local);
+    const Vector world = RotateVector(camOrientation, local);
 
     info.PlaceAt(Normalize(world), {0.0f, 0.0f, 0.0f});
     NNToolTipFeedHover(&info);
@@ -601,7 +601,7 @@ void CCharacterObject::Update(double deltaSeconds)
 // the other parts disappear.
 int CCharacterObject::PickLod(int part, float distance) const
 {
-    int const count = m_LOD.Counts[part];
+    const int count = m_LOD.Counts[part];
     int index = 0;
     while (index < count && m_LOD.SwitchDistances[part][index] < distance)
         ++index;
@@ -616,31 +616,31 @@ int CCharacterObject::PickLod(int part, float distance) const
 }
 
 // Retail: 0x00444f90
-void CCharacterObject::PickLods(ICamera const* camera)
+void CCharacterObject::PickLods(const ICamera* camera)
 {
     float distance = 1.0f;
     const InstanceIndex instance = GetEngineInstance();
     if (instance != INVALID_INSTANCE_INDEX)
     {
-        Vector const where = *DALib::g_Engine->GetInstancePosition(instance);
+        const Vector where = *DALib::g_Engine->GetInstancePosition(instance);
         distance = Length(where - *camera->GetPosition());
     }
-    float const halfFov = camera->GetHalfFovXDeg();
+    const float halfFov = camera->GetHalfFovXDeg();
     // Decomp-only: GetHalfFovXDeg is the angle of a 4:3 surface, so its width is used here too. A
     // wide screen shows the same LODs as a 4:3 screen of the same height.
-    float const surfaceWidth = (float)WidescreenEquivalentSurfaceWidth();
+    const float surfaceWidth = (float)WidescreenEquivalentSurfaceWidth();
 
     int written = 0;
     for (int part = 0; part < BODYPART_TYPE_COUNT; ++part)
     {
-        int const count = m_LOD.Counts[part];
+        const int count = m_LOD.Counts[part];
         if (count <= 0)
             continue;
         // A larger character_detail_scale moves every switch further away.
-        float const adjusted =
+        const float adjusted =
             m_LOD.Tables[part]->AdjustDistance(distance, halfFov, surfaceWidth) /
             s_CharacterDetailScale;
-        int const pick = PickLod(part, adjusted);
+        const int pick = PickLod(part, adjusted);
         m_LODIDs[written] = pick;
         ++written;
     }
@@ -673,10 +673,10 @@ void CCharacterObject::DrawOpaque(ICamera* camera)
         return;
 
     PickLods(camera);
-    float const frameTime = (float)GetClientFrameTimeCapped();
+    const float frameTime = (float)GetClientFrameTimeCapped();
     DALib::g_Deform->SetLOD(m_LOD.Instance, frameTime, m_LODIDs);
 
-    float const height = GetFloorHeight();
+    const float height = GetFloorHeight();
     Owner->DrawShadow((unsigned long)instance, height, true);
     Owner->LightObject(this);
     int drawnLOD = 0;
@@ -698,13 +698,13 @@ void CCharacterObject::RestartOwnScript()
         return;
     }
     // A script that could not be created is not tried again.
-    char const* const idleScript = m_Props.Script;
+    const char* const idleScript = m_Props.Script;
     if (idleScript != nullptr && _stricmp(idleScript, m_OwnScriptName.c_str()) == 0)
         return;
     StartOwnScript(idleScript, false);
 }
 
-void CCharacterObject::StartOwnScript(char const* scriptName, bool spatial)
+void CCharacterObject::StartOwnScript(const char* scriptName, bool spatial)
 {
     m_OwnScriptName = scriptName != nullptr ? scriptName : "";
     m_OwnScript = CreateOwnScript(scriptName, spatial);
@@ -725,7 +725,7 @@ void CCharacterObject::DestroyOwnScript()
 }
 
 // Retail: 0x00445340
-GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, bool spatial)
+GFScriptSequence* CCharacterObject::CreateOwnScript(const char* scriptName, bool spatial)
 {
     if (scriptName == nullptr || scriptName[0] == '\0')
         return nullptr;
@@ -735,16 +735,16 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, bool
     // Decomp-only: a script that cannot be loaded is skipped; the original crashes.
     if (engine == nullptr)
         return nullptr;
-    Csys const scriptFrame = ThornScriptGetCsys(engine, nullptr);
+    const Csys scriptFrame = ThornScriptGetCsys(engine, nullptr);
     Csys frame;
     frame.Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(frame.Orient);
 
     // Moves the script so that its own origin is at the placement.
-    char const* placementName = nullptr;
+    const char* placementName = nullptr;
     if (m_Placement != nullptr)
     {
-        Csys const placementFrame = m_Placement->Frame;
+        const Csys placementFrame = m_Placement->Frame;
         placementName = m_Placement->Name.c_str();
         frame = placementFrame * scriptFrame.GetInverse();
     }
@@ -767,7 +767,7 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, bool
 }
 
 // Retail: 0x00445580
-void CCharacterObject::SetOwnScript(char const* scriptName, bool spatial)
+void CCharacterObject::SetOwnScript(const char* scriptName, bool spatial)
 {
     if (scriptName != nullptr && _stricmp(scriptName, m_OwnScriptName.c_str()) == 0)
         return;
@@ -787,12 +787,12 @@ void CCharacterObject::UpdateHotspotEnabled()
 }
 
 // Retail: 0x00445a90
-void CCharacterObject::OnHotspotEnter(unsigned long /*cookie*/, int const* /*point*/)
+void CCharacterObject::OnHotspotEnter(unsigned long /*cookie*/, const int* /*point*/)
 {
     if (Win3DAnyCaptured())
         return;
     m_Hovered = true;
-    char const* cursor = "talk_blowoff";
+    const char* cursor = "talk_blowoff";
     if (m_Role == CHARACTER_ROLE_TRADER)
         cursor = "talk_commodity_dealer";
     else if (m_Role == CHARACTER_ROLE_SHIP_DEALER)
@@ -801,22 +801,22 @@ void CCharacterObject::OnHotspotEnter(unsigned long /*cookie*/, int const* /*poi
         cursor = "talk_equip_dealer";
 
     // The behaviour chooses the cursor; an unknown kind keeps that of the role.
-    unsigned const behaviorID = m_Props.BehaviorID;
+    const unsigned behaviorID = m_Props.BehaviorID;
     if (behaviorID != NO_BASE_DB_HANDLE)
     {
-        MetaNode<ScriptBehavior> const* const node =
+        const MetaNode<ScriptBehavior>* const node =
             FindBehaviorNode(GetClientLocationRoomScriptBehaviors(Owner->GetRoomID()),
                              behaviorID);
         if (node != nullptr && node->Data != nullptr)
         {
-            ScriptBehavior const* const behavior = node->Data;
+            const ScriptBehavior* const behavior = node->Data;
             if (behavior->GenericScript == 0)
             {
                 cursor = "talk_story";
             }
             else
             {
-                CharacterDialogType const kind = (CharacterDialogType)behavior->DialogType;
+                const CharacterDialogType kind = (CharacterDialogType)behavior->DialogType;
                 if (kind == DIALOG_BLOWOFF)
                     cursor = "talk_blowoff";
                 else if (kind == DIALOG_BRIBE)
@@ -836,7 +836,7 @@ void CCharacterObject::OnHotspotEnter(unsigned long /*cookie*/, int const* /*poi
 }
 
 // Retail: 0x00445be0
-void CCharacterObject::OnHotspotLeave(unsigned long /*cookie*/, int const* /*point*/)
+void CCharacterObject::OnHotspotLeave(unsigned long /*cookie*/, const int* /*point*/)
 {
     if (Win3DAnyCaptured())
         return;
@@ -846,7 +846,7 @@ void CCharacterObject::OnHotspotLeave(unsigned long /*cookie*/, int const* /*poi
 }
 
 // Retail: 0x00445c10
-void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
+void CCharacterObject::OnHotspotClick(unsigned long cookie, const int* point)
 {
     if (Win3DAnyCaptured())
         return;
@@ -897,14 +897,14 @@ void CCharacterObject::ResetScriptState(bool release)
 }
 
 // Retail: 0x00445620
-long CCharacterObject::FindPart(char const* partName)
+long CCharacterObject::FindPart(const char* partName)
 {
     // A full cache replaces its first entry.
     int unused = -1;
     int index = 0;
     for (; index < PART_CACHE_ENTRIES; ++index)
     {
-        PartCacheEntry const& entry = m_Parts[index];
+        const PartCacheEntry& entry = m_Parts[index];
         if (entry.Used && _stricmp(entry.Name.c_str(), partName) == 0 && entry.Part != -1)
             return entry.Part;
         if (unused < 0 && !entry.Used)
@@ -913,7 +913,7 @@ long CCharacterObject::FindPart(char const* partName)
     if (unused < 0)
         unused = 0;
 
-    long const part = CompoundInstanceFindFirstName(
+    const long part = CompoundInstanceFindFirstName(
         GetEngineInstance(), partName);
     if (part != -1)
     {
@@ -940,30 +940,30 @@ void CCharacterObject::RemoveMotionHandle(int handle)
 }
 
 // Retail: 0x00445700
-void CCharacterObject::AddAimHandle(void const* handle)
+void CCharacterObject::AddAimHandle(const void* handle)
 {
     if (reinterpret_cast<intptr_t>(handle) != -1)
         ++m_ActiveAims;
 }
 
 // Retail: 0x00445710
-void CCharacterObject::RemoveAimHandle(void const* handle)
+void CCharacterObject::RemoveAimHandle(const void* handle)
 {
     if (reinterpret_cast<intptr_t>(handle) != -1)
         --m_ActiveAims;
 }
 
-void CCharacterObject::ReplaceProps(CharacterProperties const& props)
+void CCharacterObject::ReplaceProps(const CharacterProperties& props)
 {
     m_Props.Destroy();
     m_Props = props;
 }
 
 // Retail: 0x00445720
-std::string CCharacterObject::ResolveBgcsContextToken(char const* templateName) const
+std::string CCharacterObject::ResolveBgcsContextToken(const char* templateName) const
 {
     std::string message;
-    int const gender = GetCostumeDescriptions()->GetCostumeGender(m_Props.Cost);
+    const int gender = GetCostumeDescriptions()->GetCostumeGender(m_Props.Cost);
     if (gender == GENDER_MALE)
         message = "gcs_ml_";
     else if (gender == GENDER_FEMALE)
@@ -977,7 +977,7 @@ std::string CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
     if (_stricmp(templateName, "$BGCS_Base_Name") == 0)
     {
         std::string baseName = Universe::GetBase(Owner->GetBaseID())->Nickname.Value;
-        size_t const suffixLength = strlen("_base");
+        const size_t suffixLength = strlen("_base");
         if (baseName.size() >= suffixLength &&
             _stricmp(baseName.c_str() + baseName.size() - suffixLength, "_base") == 0)
         {
@@ -988,8 +988,8 @@ std::string CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
 
     if (_stricmp(templateName, "$BGCS_Base_Run_By") == 0)
     {
-        Universe::IBase const* const base = Universe::GetBase(Owner->GetBaseID());
-        char const* const runBy = base->GetBgcsBaseRunBy();
+        const Universe::IBase* const base = Universe::GetBase(Owner->GetBaseID());
+        const char* const runBy = base->GetBgcsBaseRunBy();
         if (runBy[0] == '\0')
         {
             g_Fdump(FDUMP_ERROR,
@@ -1037,9 +1037,9 @@ void ReleaseSharedCharacterLOD()
 }
 
 // Retail: 0x00435b80
-CCharacterObject* CreateCharacterObject(CharacterProperties const& props, CharPlaceInfo* placement,
+CCharacterObject* CreateCharacterObject(const CharacterProperties& props, CharPlaceInfo* placement,
                                         int placementIndex, CRoomRuntime* owner,
-                                        bool scriptSpatial, Csys const& frame)
+                                        bool scriptSpatial, const Csys& frame)
 {
     CharacterDesc desc;
     desc.Props = props;
@@ -1061,16 +1061,16 @@ CCharacterObject* CreateCharacterObject(CharacterProperties const& props, CharPl
 
 // Retail: 0x00435dd0
 void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* room,
-                                  CharPlaceInfo const* placement, unsigned behaviorKey,
+                                  const CharPlaceInfo* placement, unsigned behaviorKey,
                                   GFScriptSettings::StopCallback callback, void* context)
 {
-    BaseRoomID const roomID = (room != nullptr) ? room->GetRoomID() : NO_ROOM_ID;
-    char const* const placementName = (placement != nullptr) ? placement->Name.c_str() : nullptr;
-    MetaNode<ScriptBehavior> const* const node =
+    const BaseRoomID roomID = (room != nullptr) ? room->GetRoomID() : NO_ROOM_ID;
+    const char* const placementName = (placement != nullptr) ? placement->Name.c_str() : nullptr;
+    const MetaNode<ScriptBehavior>* const node =
         FindBehaviorNode(GetClientLocationRoomScriptBehaviors(roomID), behaviorKey);
     if (node == nullptr)
         return;
-    ScriptBehavior const* const behavior = node->Data;
+    const ScriptBehavior* const behavior = node->Data;
     if (behavior == nullptr)
         return;
 
@@ -1084,7 +1084,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     settings.DuckMusic = true;
     settings.Skippable = behavior->GenericScript != 0;
     // The script of a dealer leads to another screen.
-    CharacterRole const role = character->GetRole();
+    const CharacterRole role = character->GetRole();
     settings.Transition = role == CHARACTER_ROLE_TRADER || role == CHARACTER_ROLE_SHIP_DEALER ||
                           role == CHARACTER_ROLE_EQUIPMENT_DEALER;
     settings.Location = behavior->RelocateLocationID;
@@ -1101,7 +1101,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     int index = 0;
     for (index = 0; index < behavior->ScriptCount; ++index)
     {
-        char const* const file = behavior->ScriptFiles[index];
+        const char* const file = behavior->ScriptFiles[index];
         if (file == nullptr || file[0] == '\0')
             continue;
         sequence->AddScript(file, (ScriptEntryKind)behavior->ScriptKinds[index], &frame, nullptr);
@@ -1119,7 +1119,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     {
         for (index = 0; index < behavior->IDArrayCount; ++index)
         {
-            char const* const name = behavior->StringArray[index];
+            const char* const name = behavior->StringArray[index];
             CCharacterObject* const listed =
                 room->FindCharacterByKey(behavior->IDArray[index]);
             sequence->AddMirror(listed, name);
@@ -1132,13 +1132,13 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
 }
 
 // Retail: 0x00435cf0
-void PlacePlayerAtSetpoint(char const* setpointName)
+void PlacePlayerAtSetpoint(const char* setpointName)
 {
     CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
-    RoomData const* const room = LookupClientLocationRoom(GetClientLocationCurrentRoom());
+    const RoomData* const room = LookupClientLocationRoom(GetClientLocationCurrentRoom());
 
-    SetpointInfo const* found = nullptr;
-    for (SetpointInfo const* const setpoint : room->Setpoints)
+    const SetpointInfo* found = nullptr;
+    for (const SetpointInfo* const setpoint : room->Setpoints)
     {
         if (_stricmp(setpoint->Name.c_str(), setpointName) == 0)
         {

@@ -80,13 +80,13 @@ bool CSrvShip::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x06d010a0
-bool CSrvShip::Find(WorldObjectID const& id)
+bool CSrvShip::Find(const WorldObjectID& id)
 {
     return FindOfClass(CObject::CLASS_SHIP, id);
 }
 
 // Retail: 0x06d010e0
-void CSrvShip::SetEquipState(EquipState const& state)
+void CSrvShip::SetEquipState(const EquipState& state)
 {
     CSrvEqObj::CheckFuses();
     m_EquipIDs = state.EquipIDs;
@@ -132,15 +132,15 @@ void CSrvShip::TickReportTimeout(float dt)
 void CSrvShip::TickZoneDamage(float dt)
 {
     CObject* const raw = m_Object;
-    CSimple const* const simple = static_cast<CSimple*>(raw);
+    const CSimple* const simple = static_cast<CSimple*>(raw);
 
     if (IsInvincible())
         return;
 
-    Universe::IZone const* const zone = simple->GetCurrentZone();
+    const Universe::IZone* const zone = simple->GetCurrentZone();
     if (zone != nullptr)
     {
-        float const rate = zone->GetDamage();
+        const float rate = zone->GetDamage();
         if (rate > 0.0f)
         {
             m_AccumulatedDamage = rate * simple->GetZoneImmersion() * dt + m_AccumulatedDamage;
@@ -154,7 +154,7 @@ void CSrvShip::TickZoneDamage(float dt)
     if (m_AccumulatedDamageTime <= ZONE_DAMAGE_DELAY_SECONDS)
         return;
 
-    float const ratio = m_AccumulatedDamage / static_cast<CEqObj*>(raw)->GetTotalMaxHitPts();
+    const float ratio = m_AccumulatedDamage / static_cast<CEqObj*>(raw)->GetTotalMaxHitPts();
     if (ratio <= ZONE_DAMAGE_MIN_RATIO)
         return;
 
@@ -190,8 +190,8 @@ void CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
     if (!damage.Destroyed)
     {
         ArchGrpTraverser walk;
-        ArchGroupManager const& groups = Ceqobj()->GetArchGroups();
-        while (ArchGroup const* group = groups.Traverse(walk))
+        const ArchGroupManager& groups = Ceqobj()->GetArchGroups();
+        while (const ArchGroup* group = groups.Traverse(walk))
             DamageGroup(group, (float)(group->GetMaxHitPoints() * ratio), damage);
     }
 }
@@ -206,7 +206,7 @@ bool CSrvShip::Update(float dt)
     if (DockedObjID == NO_OBJECT_ID)
     {
         CObject* const raw = m_Object;
-        CSimple const* simple = ObjectCast<CSimple>(raw, CObject::CLASS_SIMPLE);
+        const CSimple* simple = ObjectCast<CSimple>(raw, CObject::CLASS_SIMPLE);
 
         if (simple->GetOwnerPlayer() == NO_CLIENT_ID)
         {
@@ -279,7 +279,7 @@ void CSrvShip::TickJettison(float dt)
     if (static_cast<CShip*>(m_Object)->GetBayState() != BAY_OPEN)
         return;
 
-    EquipDesc const& desc = m_Jettison.Front();
+    const EquipDesc& desc = m_Jettison.Front();
 
     LootRecord record;
     record.ID = FLIDMaker::GetInstance()->AllocateObjectID();
@@ -287,7 +287,7 @@ void CSrvShip::TickJettison(float dt)
     Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(desc.ArchID);
     record.ContentsArch = contents;
     record.ContentsHitPts = desc.Health * contents->HitPts;
-    Archetype::CEquipmentArchetype const* const lootArch = contents->GetLootAppearance();
+    const Archetype::CEquipmentArchetype* const lootArch = contents->GetLootAppearance();
     record.Arch = lootArch;
     if (lootArch->Nickname.ID == contents->Nickname.ID)
         record.HitPts = record.ContentsHitPts;
@@ -311,8 +311,8 @@ void CSrvShip::TickJettison(float dt)
 // Retail: 0x06d01860
 void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* outVel)
 {
-    Archetype::CShipArchetype const* const arch =
-        static_cast<Archetype::CShipArchetype const*>(m_Object->GetArchetype());
+    const Archetype::CShipArchetype* const arch =
+        static_cast<const Archetype::CShipArchetype*>(m_Object->GetArchetype());
 
     long surface = 0;
     long external = 0;
@@ -335,16 +335,16 @@ void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* 
     *outVel = dir;
 
     // 0.75 to 1.25
-    double const speed =
+    const double speed =
         ((double)((float)rand() * RAND_SCALE_FLOAT) * LOOT_JITTER_RANGE + LOOT_JITTER_MIN) *
         (double)g_GameConsts.JettisonedCargoVelocity;
-    double const length = sqrt(
+    const double length = sqrt(
         ((double)outVel->x * outVel->x + (double)outVel->y * outVel->y) +
         (double)outVel->z * outVel->z);
-    float const scale = (float)(speed / length);
+    const float scale = (float)(speed / length);
     *outVel *= scale;
 
-    Vector const velocity = GetVelocity();
+    const Vector velocity = GetVelocity();
     *outVel += velocity;
 }
 
@@ -363,7 +363,7 @@ unsigned short CSrvShip::AllocateEquipID()
 }
 
 // Retail: 0x06d01a60
-void CSrvShip::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms)
+void CSrvShip::EnterSystem(CStarSystem* sys, const PhySys::CreateParms* parms)
 {
     CSrvGameObject::EnterSystem(sys, parms);
     DockedObjID = NO_OBJECT_ID;
@@ -380,32 +380,32 @@ void CSrvShip::ApplyDamageList(DamageList& damage)
 
 // The AI followers hear that the death fuse of their leader burns.
 // Retail: 0x06d01a90
-bool CSrvShip::LightFuse(WorldObjectID sourceID, IDString const& fuseID,
+bool CSrvShip::LightFuse(WorldObjectID sourceID, const IDString& fuseID,
                       unsigned short subObjID, float atT, float lifetime)
 {
-    bool const lit = CSrvEqObj::LightFuse(sourceID, fuseID, subObjID, atT, lifetime);
+    const bool lit = CSrvEqObj::LightFuse(sourceID, fuseID, subObjID, atT, lifetime);
     if (!lit)
         return lit;
     if (fuseID.ID != DEATH_COMM_FUSE.ID)
         return lit;
 
-    CShip const* const raw = static_cast<CShip*>(m_Object);
+    const CShip* const raw = static_cast<CShip*>(m_Object);
 
-    auto notifyFollower = [this](ObjRWWatcher const& entry)
+    auto notifyFollower = [this](const ObjRWWatcher& entry)
     {
-        IObjRW const* const follower = entry.Get();
+        const IObjRW* const follower = entry.Get();
         if (follower == nullptr)
             return;
         if (follower->IsPlayer())
             return;
-        WorldObjectID const leaderID = GetID();
+        const WorldObjectID leaderID = GetID();
         SendBehaviorEvent(const_cast<CObject*>(follower->Cobject()), BehaviorManagerEvent::EVENT_OBJECT_DYING,
                           &leaderID);
     };
 
-    for (ObjRWWatcher const& entry : raw->GetFormationFollowerSlots())
+    for (const ObjRWWatcher& entry : raw->GetFormationFollowerSlots())
         notifyFollower(entry);
-    for (ObjRWWatcher const& entry : raw->GetFollowFollowerSlots())
+    for (const ObjRWWatcher& entry : raw->GetFollowFollowerSlots())
         notifyFollower(entry);
     return lit;
 }
@@ -415,7 +415,7 @@ bool CSrvShip::LightFuse(WorldObjectID sourceID, IDString const& fuseID,
 void CSrvShip::CollectDroppableEquip(std::vector<EquipDesc>& out)
 {
     CSrvEqObj::CollectDroppableEquip(out);
-    for (EquipDesc const& item : m_Jettison)
+    for (const EquipDesc& item : m_Jettison)
         out.push_back(item);
 }
 
@@ -434,7 +434,7 @@ void CSrvShip::RequestReturned(RequestEventType requestType, int response, int e
         return;
     }
     GameClientID ownerPlayer = OwnerPlayer();
-    WorldObjectID const id = GetID();
+    const WorldObjectID id = GetID();
     g_ClientInterface->SendServerRequestReturned(ownerPlayer, id, requestType, response, extra);
     m_RequestOpen = requestType == REQUEST_EVENT_DOCK && response == DOCK_HOST_RESPONSE_BUSY;
 }
@@ -447,14 +447,14 @@ int CSrvShip::SetThrottle(float throttle)
 }
 
 // Retail: 0x06d01f50
-int CSrvShip::SetAxisThrottle(Vector const& axisThrottle)
+int CSrvShip::SetAxisThrottle(const Vector& axisThrottle)
 {
     static_cast<CShip*>(m_Object)->SetAxisThrottle(axisThrottle);
     return 0;
 }
 
 // Retail: 0x06d01f70
-int CSrvShip::SetNudgeVec(Vector const& nudgeVec)
+int CSrvShip::SetNudgeVec(const Vector& nudgeVec)
 {
     static_cast<CShip*>(m_Object)->SetNudgeVec(nudgeVec);
     return 0;
@@ -464,14 +464,14 @@ int CSrvShip::SetNudgeVec(Vector const& nudgeVec)
 // Retail: 0x06d01f90
 int CSrvShip::SetStrafeDir(StrafeDir dir)
 {
-    CShip const* const raw = static_cast<CShip*>(m_Object);
+    const CShip* const raw = static_cast<CShip*>(m_Object);
     if (raw->GetStrafeDir() == dir)
         return 0;
-    CEquip const* const engine = raw->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
+    const CEquip* const engine = raw->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
     // Freelancer 1.1 crashes without an engine.
     if (engine != nullptr && !engine->IsActive())
     {
-        unsigned short const engineID = engine->GetID();
+        const unsigned short engineID = engine->GetID();
         ToggleItem(&engineID, true, NO_CLIENT_ID);
     }
     static_cast<CShip*>(m_Object)->SetStrafeDir(dir);
@@ -563,7 +563,7 @@ int CSrvShip::SetTarget(IObjRW* target, unsigned short subTarget, GameClientID s
 {
     if (!CanAct())
         return OBJ_RESULT_REFUSED;
-    GameClientID const client = GetRequestingClient(sourceClient);
+    const GameClientID client = GetRequestingClient(sourceClient);
     if (!HasClientApplied(client))
     {
         bool changed = false;
@@ -588,7 +588,7 @@ int CSrvShip::ToggleCruise(bool engage, bool instant, GameClientID sourceClient)
 {
     if (!CanAct())
         return OBJ_RESULT_REFUSED;
-    GameClientID const client = GetRequestingClient(sourceClient);
+    const GameClientID client = GetRequestingClient(sourceClient);
     if (!HasClientApplied(client))
     {
         bool changed = false;
@@ -618,7 +618,7 @@ int CSrvShip::ToggleThrusters(bool activate, GameClientID sourceClient)
 {
     if (!CanAct())
         return OBJ_RESULT_REFUSED;
-    GameClientID const client = GetRequestingClient(sourceClient);
+    const GameClientID client = GetRequestingClient(sourceClient);
     if (!HasClientApplied(client))
     {
         bool changed = false;
@@ -627,15 +627,15 @@ int CSrvShip::ToggleThrusters(bool activate, GameClientID sourceClient)
         // Freelancer 1.1 crashes without an engine.
         if (engine == nullptr)
             return OBJ_RESULT_REFUSED;
-        bool const cruiseActive = static_cast<CEEngine*>(engine)->IsCruiseEngaged();
-        bool const engineActive = engine->IsActive();
+        const bool cruiseActive = static_cast<CEEngine*>(engine)->IsCruiseEngaged();
+        const bool engineActive = engine->IsActive();
         if (client == NO_CLIENT_ID && activate)
         {
             if (cruiseActive)
                 return OBJ_RESULT_REFUSED;
             if (!engineActive)
             {
-                unsigned short const engineID = engine->GetID();
+                const unsigned short engineID = engine->GetID();
                 ToggleItem(&engineID, true, NO_CLIENT_ID);
             }
         }
@@ -663,10 +663,10 @@ namespace
     bool LeadsNowhere(CStarSystem* system, WorldObjectID targetID)
     {
         constexpr unsigned int GATE_TYPES = OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE;
-        CSrvGameObject const* const gate = system->FindObject(targetID, GATE_TYPES);
+        const CSrvGameObject* const gate = system->FindObject(targetID, GATE_TYPES);
         if (gate == nullptr || (gate->GetTypeBits() & GATE_TYPES) == 0)
             return false;
-        CSolar const* const solar = ObjectCast<CSolar>(gate->Cobj(), CObject::CLASS_SOLAR);
+        const CSolar* const solar = ObjectCast<CSolar>(gate->Cobj(), CObject::CLASS_SOLAR);
         return solar != nullptr && SysDB_LookupSystem(solar->GetDestSystem()) == nullptr;
     }
 } // namespace
@@ -674,7 +674,7 @@ namespace
 // Ignored while another request is open. callback is kept until the request ends. A gate to a system
 // that does not exist refuses a player, whose ship would never leave the tunnel.
 // Retail: 0x06d02670
-int CSrvShip::RequestEvent(RequestEventType requestType, WorldObjectID const* targetID, WorldObjectID const* secondID,
+int CSrvShip::RequestEvent(RequestEventType requestType, const WorldObjectID* targetID, const WorldObjectID* secondID,
                   bool noTimeout, CRequestCB* callback)
 {
     if (m_RequestOpen)
@@ -723,7 +723,7 @@ int CSrvShip::RequestEvent(RequestEventType requestType, WorldObjectID const* ta
 
 // Also ends the protection of the jump.
 // Retail: 0x06d027a0
-int CSrvShip::RequestCancel(RequestEventType requestType, WorldObjectID const* targetID, int /*unusedValue*/)
+int CSrvShip::RequestCancel(RequestEventType requestType, const WorldObjectID* targetID, int /*unusedValue*/)
 {
     m_PendingRequest = nullptr;
     m_RequestOpen = false;
@@ -757,14 +757,14 @@ int CSrvShip::RequestCancel(RequestEventType requestType, WorldObjectID const* t
 }
 
 // Retail: 0x06d028c0
-int CSrvShip::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
+int CSrvShip::GoTradelane(const IObjInspect* entranceRing, const IObjInspect* secondRing,
                        bool midLane, float spawnOffset)
 {
     if (static_cast<CShip*>(m_Object)->GoTradelane(entranceRing, secondRing, this, midLane, spawnOffset) != 0)
         return OBJ_RESULT_REFUSED;
-    WorldObjectID const secondRingID = (secondRing != nullptr) ? secondRing->GetID() : NO_OBJECT_ID;
-    WorldObjectID const entranceID = entranceRing->GetID();
-    WorldObjectID const shipID = GetID();
+    const WorldObjectID secondRingID = (secondRing != nullptr) ? secondRing->GetID() : NO_OBJECT_ID;
+    const WorldObjectID entranceID = entranceRing->GetID();
+    const WorldObjectID shipID = GetID();
     GetOwnerSystem()->NotifyGoTradelane(shipID, entranceID, secondRingID, midLane, spawnOffset);
     return 0;
 }
@@ -774,43 +774,43 @@ int CSrvShip::StopTradelane()
 {
     CShip* const raw = static_cast<CShip*>(m_Object);
     raw->StopTradelane();
-    WorldObjectID const exitID = raw->GetTradelaneExitRing();
-    WorldObjectID const entranceID = static_cast<CShip*>(m_Object)->GetTradelaneEntranceRing();
-    WorldObjectID const shipID = GetID();
+    const WorldObjectID exitID = raw->GetTradelaneExitRing();
+    const WorldObjectID entranceID = static_cast<CShip*>(m_Object)->GetTradelaneEntranceRing();
+    const WorldObjectID shipID = GetID();
     GetOwnerSystem()->NotifyStopTradelane(shipID, entranceID, exitID);
     return 0;
 }
 
 // The client of a player is told.
 // Retail: 0x06d02940
-FormationRtype CSrvShip::SetFormationOffset(Vector const& offset)
+FormationRtype CSrvShip::SetFormationOffset(const Vector& offset)
 {
     static_cast<CShip*>(m_Object)->FormationOffset = offset;
-    GameClientID const owner = OwnerPlayer();
+    const GameClientID owner = OwnerPlayer();
     if (owner == NO_CLIENT_ID)
         return FORMATION_RTYPE_OK;
 
     IObjRW* leader = nullptr;
     GetFormationLeader(leader);
-    WorldObjectID const leaderID = (leader != nullptr) ? leader->GetID() : NO_OBJECT_ID;
+    const WorldObjectID leaderID = (leader != nullptr) ? leader->GetID() : NO_OBJECT_ID;
     g_ClientInterface->SendServerFormationUpdate(owner, leaderID, offset);
     return FORMATION_RTYPE_OK;
 }
 
 // The client of a player is told.
 // Retail: 0x06d029c0
-FormationRtype CSrvShip::SetFormationLeader(IObjRW const* leader)
+FormationRtype CSrvShip::SetFormationLeader(const IObjRW* leader)
 {
     CShip* const raw = static_cast<CShip*>(m_Object);
     raw->SetFormationLeader(leader);
 
-    GameClientID const owner = OwnerPlayer();
+    const GameClientID owner = OwnerPlayer();
     if (owner == NO_CLIENT_ID)
         return FORMATION_RTYPE_OK;
 
     Vector offset;
     GetFormationOffset(offset);
-    WorldObjectID const leaderID = (leader != nullptr) ? leader->GetID() : NO_OBJECT_ID;
+    const WorldObjectID leaderID = (leader != nullptr) ? leader->GetID() : NO_OBJECT_ID;
     g_ClientInterface->SendServerFormationUpdate(owner, leaderID, offset);
     return FORMATION_RTYPE_OK;
 }
@@ -822,14 +822,14 @@ FormationRtype CSrvShip::AddFormationFollower(IObjRW* follower)
 }
 
 // Retail: 0x06d02a80
-FormationRtype CSrvShip::SetFollowOffset(Vector const& offset)
+FormationRtype CSrvShip::SetFollowOffset(const Vector& offset)
 {
     static_cast<CShip*>(m_Object)->SetFollowOffset(offset);
     return FORMATION_RTYPE_OK;
 }
 
 // Retail: 0x06d02a60
-FormationRtype CSrvShip::RemoveFormationFollower(IObjRW const* follower)
+FormationRtype CSrvShip::RemoveFormationFollower(const IObjRW* follower)
 {
     return static_cast<CShip*>(m_Object)->RemoveFormationFollower(follower);
 }
@@ -847,7 +847,7 @@ FormationRtype CSrvShip::AddFollowFollower(IObjRW* follower)
 }
 
 // Retail: 0x06d02ad0
-FormationRtype CSrvShip::RemoveFollowFollower(IObjRW const* follower)
+FormationRtype CSrvShip::RemoveFollowFollower(const IObjRW* follower)
 {
     return static_cast<CShip*>(m_Object)->RemoveFollowFollower(follower);
 }
@@ -860,7 +860,7 @@ FormationRtype CSrvShip::SetFollowLeader(IObjRW* leader)
 }
 
 // Retail: 0x06d02ae0
-int CSrvShip::GetData(void const*& outData) const
+int CSrvShip::GetData(const void*& outData) const
 {
     outData = m_EquipStateData;
     return 0;

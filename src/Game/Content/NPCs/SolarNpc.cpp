@@ -24,11 +24,11 @@ using pub::Controller::SendToAll;
 namespace
 {
     // Once for each object and value: the objects are read each time that their system is loaded.
-    void ReportUnknownObjectName(INIReader* reader, CSolarNpcDesc const& desc, char const* key)
+    void ReportUnknownObjectName(INIReader* reader, const CSolarNpcDesc& desc, const char* key)
     {
         static std::set<std::pair<std::string, std::string>> s_Reported;
-        std::string const object = desc.Nickname.Data;
-        std::string const value = reader->GetValueString();
+        const std::string object = desc.Nickname.Data;
+        const std::string value = reader->GetValueString();
         if (!s_Reported.insert(std::make_pair(object, value)).second)
             return;
         g_Fdump(FDUMP_ERROR,
@@ -83,7 +83,7 @@ bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
     return false;
 }
 
-CSolarNpcReputation::CSolarNpcReputation(char const* nickname, ReputationGroupID const& group)
+CSolarNpcReputation::CSolarNpcReputation(const char* nickname, const ReputationGroupID& group)
 {
     pub::Reputation::GetReputation(m_Reputation, nickname);
     pub::Reputation::SetAffiliation(m_Reputation, group);
@@ -91,7 +91,7 @@ CSolarNpcReputation::CSolarNpcReputation(char const* nickname, ReputationGroupID
 
 // The solar creates its own reputation. Without a reputation group it has none.
 // Retail: 0x06ed5720
-CSolarNpc::CSolarNpc(CSolarNpcDesc const* desc)
+CSolarNpc::CSolarNpc(const CSolarNpcDesc* desc)
     : CContentSpaceObj(desc)
     , m_StateGraph(desc->StateGraph)
     , m_HasPersonality(desc->PilotKnown)

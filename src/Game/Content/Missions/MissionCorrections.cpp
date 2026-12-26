@@ -18,13 +18,13 @@ namespace
     // One action that a trigger gets behind its own actions.
     struct TriggerCorrection
     {
-        char const* INIPath;       // as in StoryMissions.cpp
-        char const* Trigger;
-        char const* ExpectedLine;  // the correction needs this line in the trigger
-        char const* AddedLine;
+        const char* INIPath;       // as in StoryMissions.cpp
+        const char* Trigger;
+        const char* ExpectedLine;  // the correction needs this line in the trigger
+        const char* AddedLine;
     };
 
-    TriggerCorrection const TRIGGER_CORRECTIONS[] = {
+    const TriggerCorrection TRIGGER_CORRECTIONS[] = {
         // CB-295: when the pirates die early, Juni's line 0740 sends the convoy on before her line
         // 0710 stops it. Then the order to stop is not given any more.
         {"Missions\\M03\\m03.ini", "commcomplete_DX_M03_0740_JUNI",
@@ -93,12 +93,12 @@ namespace
     // A trigger that the script does not have. A correction above activates it.
     struct AddedTrigger
     {
-        char const* INIPath;
-        char const* Nickname;
-        char const* Lines;
+        const char* INIPath;
+        const char* Nickname;
+        const char* Lines;
     };
 
-    AddedTrigger const ADDED_TRIGGERS[] = {
+    const AddedTrigger ADDED_TRIGGERS[] = {
         // CB-303: like kill_timers at the third jump hole.
         {"Missions\\M10\\m10.ini", "near_bw05_hole",
          "Cnd_DistVec = inside, Player, 7962, 0, 2831, 100\n"
@@ -107,7 +107,7 @@ namespace
          "Act_DeactTrig = fail_23957"},
     };
 
-    bool HasExpectedLine(TriggerCorrection const& correction)
+    bool HasExpectedLine(const TriggerCorrection& correction)
     {
         INIReader reader;
         if (!OpenContentDataINI(correction.INIPath, &reader))
@@ -128,9 +128,9 @@ namespace
         return false;
     }
 
-    void AddLines(Trigger* trigger, char const* lines)
+    void AddLines(Trigger* trigger, const char* lines)
     {
-        std::string const section = std::string("[Trigger]\n") + lines;
+        const std::string section = std::string("[Trigger]\n") + lines;
         INIReader reader;
         reader.OpenMemory(section.c_str(), (unsigned int)section.size());
         reader.ReadHeader();
@@ -139,10 +139,10 @@ namespace
     }
 } // namespace
 
-void CorrectMissionTriggers(char const* iniPath, CMissionScript* mission, TriggerMap* triggers)
+void CorrectMissionTriggers(const char* iniPath, CMissionScript* mission, TriggerMap* triggers)
 {
-    std::vector<TriggerCorrection const*> corrections;
-    for (TriggerCorrection const& correction : TRIGGER_CORRECTIONS)
+    std::vector<const TriggerCorrection*> corrections;
+    for (const TriggerCorrection& correction : TRIGGER_CORRECTIONS)
     {
         if (_stricmp(correction.INIPath, iniPath) != 0)
             continue;
@@ -150,11 +150,11 @@ void CorrectMissionTriggers(char const* iniPath, CMissionScript* mission, Trigge
             return;
         corrections.push_back(&correction);
     }
-    for (TriggerCorrection const* const correction : corrections)
+    for (const TriggerCorrection* const correction : corrections)
         AddLines(&triggers->at(CreateID(correction->Trigger)), correction->AddedLine);
-    for (AddedTrigger const& added : ADDED_TRIGGERS)
+    for (const AddedTrigger& added : ADDED_TRIGGERS)
     {
-        unsigned int const triggerID = CreateID(added.Nickname);
+        const unsigned int triggerID = CreateID(added.Nickname);
         if (_stricmp(added.INIPath, iniPath) != 0 || triggers->count(triggerID) != 0)
             continue;
         Trigger& trigger = (*triggers)[triggerID];

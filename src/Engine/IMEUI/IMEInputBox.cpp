@@ -77,7 +77,7 @@ void IMEInputBox::UpdateAppearance()
 {
     if (HasFocus())
     {
-        IMEFocus const* focus = IMEFocus::GetSingleton();
+        const IMEFocus* focus = IMEFocus::GetSingleton();
         if (focus) IMEUI_SetAppearance(focus->GetDefaultAppearance());
         IMEUI_SetFontAppearance(m_Font, 0, GetRect());
     }
@@ -98,7 +98,7 @@ bool IMEInputBox::IsIMEOn() const
     return HasFocus() && IMEUI_GetState() == IME_STATE_ON;
 }
 
-void IMEInputBox::SetFont(LOGFONTA const* font)
+void IMEInputBox::SetFont(const LOGFONTA* font)
 {
     if (m_Font) m_Font->SetLogFont(font);
     UpdateAppearance();

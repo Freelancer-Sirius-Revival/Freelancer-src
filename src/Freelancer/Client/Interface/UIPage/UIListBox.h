@@ -12,7 +12,7 @@ public:
     CUIListBox();
     ~CUIListBox() override;
 
-    void SetTransform(Transform const* newXform) override;
+    void SetTransform(const Transform* newXform) override;
     bool Create(CWin3D* newParent, void* payload) override;
     void Draw() override;
 
@@ -21,6 +21,6 @@ private:
     float m_LocalHeight;
 
 private:
-    CUIListBox(CUIListBox const&) = delete;
-    CUIListBox& operator=(CUIListBox const&) = delete;
+    CUIListBox(const CUIListBox&) = delete;
+    CUIListBox& operator=(const CUIListBox&) = delete;
 };

@@ -66,7 +66,7 @@ void CAccountsDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 }
 
 // Retail: 0x00412d20
-void CAccountsDlg::UpdateAccountStyle(CAccount const* account)
+void CAccountsDlg::UpdateAccountStyle(const CAccount* account)
 {
     bool bold;
     if (!account->NotBanned)
@@ -99,7 +99,7 @@ void CAccountsDlg::RefreshAccountList()
     std::map<CaseInsensitiveWString, CAccount*>::const_iterator it = g_Players.GetAccountNameMap().begin();
     while (it != g_Players.GetAccountNameMap().end())
     {
-        CAccount const* account = it->second;
+        const CAccount* account = it->second;
         m_AccountList.AddItem(account->Name.c_str(), (DWORD_PTR)account);
         DWORD_PTR row = 1;
         std::list<CaseInsensitiveWString>::const_iterator character = account->Characters.begin();
@@ -196,7 +196,7 @@ void CAccountsDlg::OnDeleteCharacter()
     characterName.assign(name, wcslen(name));
 
     LockServer();
-    CAccount const* account = g_Players.FindAccountFromCharacterName(characterName);
+    const CAccount* account = g_Players.FindAccountFromCharacterName(characterName);
     // null when the player has deleted the character after the list was filled
     if (account != nullptr)
     {
@@ -226,7 +226,7 @@ void CAccountsDlg::OnDeleteAccount()
         return;
     }
     LockServer();
-    CAccount const* account = reinterpret_cast<CAccount*>(m_AccountList.GetItemData(selection));
+    const CAccount* account = reinterpret_cast<CAccount*>(m_AccountList.GetItemData(selection));
     g_Players.DeleteAccount(account->Name);
     UnlockServer();
     RefreshAccountList();

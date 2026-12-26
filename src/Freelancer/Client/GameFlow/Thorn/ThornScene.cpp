@@ -67,7 +67,7 @@ void GFFogReset()
 
 void GFFogSetOn(bool on)
 {
-    bool const slider = RtcSlider::IsEnabled("fog");
+    const bool slider = RtcSlider::IsEnabled("fog");
     s_GFFog.On = on && slider;
 }
 
@@ -88,11 +88,11 @@ bool GFFogIsActive()
     return wFogAbility != 0;
 }
 
-void GFFogSetColor(int const* rgb)
+void GFFogSetColor(const int* rgb)
 {
-    unsigned const r = (unsigned)rgb[0] & 0xff;
-    unsigned const g = (unsigned)rgb[1] & 0xff;
-    unsigned const b = (unsigned)rgb[2] & 0xff;
+    const unsigned r = (unsigned)rgb[0] & 0xff;
+    const unsigned g = (unsigned)rgb[1] & 0xff;
+    const unsigned b = (unsigned)rgb[2] & 0xff;
     s_GFFog.Color = (((r << 8) | g) << 8) | b;
 }
 
@@ -105,9 +105,9 @@ void GFFogGetColor(int* rgb)
 
 void GFFogSetRangeValue(const float* start, const float* end, const float* density)
 {
-    float const newStart = *start;
-    float const newEnd = *end;
-    float const newDensity = *density;
+    const float newStart = *start;
+    const float newEnd = *end;
+    const float newDensity = *density;
     s_GFFog.Start = newStart;
     s_GFFog.End = newEnd;
     s_GFFog.Density = newDensity;
@@ -163,7 +163,7 @@ void GFFogApply()
 }
 
 // Retail: 0x00454390
-CThornScene::CThornScene(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc)
+CThornScene::CThornScene(const Csys& scriptFrame, GFScript* owner, const ThornEntitySnap* desc)
     : CThornComponent(scriptFrame, owner, desc)
 {
     for (int index = 0; index < 3; ++index)
@@ -186,7 +186,7 @@ Genresult DACOM_API CThornScene::GetOn(bool* outOn)
 }
 
 // Retail: 0x00454500
-Genresult DACOM_API CThornScene::SetColor(int const* rgb)
+Genresult DACOM_API CThornScene::SetColor(const int* rgb)
 {
     GFFogSetColor(rgb);
     return GR_OK;
@@ -233,7 +233,7 @@ Genresult DACOM_API CThornScene::GetTableMode(bool* outTable, unsigned int* outM
 }
 
 // Retail: 0x00454640
-Genresult DACOM_API CThornScene::SetPacked(ThornFog8 const* packed)
+Genresult DACOM_API CThornScene::SetPacked(const ThornFog8* packed)
 {
     IFogControl* const fog = static_cast<IFogControl*>(this);
     fog->SetOn(packed->On);
@@ -280,7 +280,7 @@ InstanceIndex CThornScene::GetEngineInstance() const
 }
 
 // Retail: 0x00453ec0
-Genresult DACOM_API CThornScene::SetAmbient(int const* rgb)
+Genresult DACOM_API CThornScene::SetAmbient(const int* rgb)
 {
     std::copy_n(rgb, 3, m_Ambient);
     return GR_OK;

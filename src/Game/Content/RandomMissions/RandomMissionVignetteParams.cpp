@@ -61,7 +61,7 @@ bool CRmDifficultyWindow::IsInRange(float difficulty) const
 }
 
 // Retail: 0x06f98cc0
-bool CRmDifficultyWindow::Overlaps(CRmDifficultyWindow const* other) const
+bool CRmDifficultyWindow::Overlaps(const CRmDifficultyWindow* other) const
 {
     if (IsInRange(other->m_Min))
         return true;
@@ -87,12 +87,12 @@ void CRmDifficultyWindow::Set(float minValue, float maxValue)
 }
 
 // Retail: 0x06f98dc0
-bool CRmDifficultyWindow::Equals(CRmDifficultyWindow const* other) const
+bool CRmDifficultyWindow::Equals(const CRmDifficultyWindow* other) const
 {
     return other->m_Min == m_Min && other->m_Max == m_Max;
 }
 
-void CRmDifficultyWindow::Add(CRmDifficultyWindow const* other)
+void CRmDifficultyWindow::Add(const CRmDifficultyWindow* other)
 {
     m_Min = other->m_Min + m_Min;
     m_Max = other->m_Max + m_Max;
@@ -103,9 +103,9 @@ CRmDifficultyWindowList::~CRmDifficultyWindowList()
 {
 }
 
-void CRmDifficultyWindowList::AddUnique(CRmDifficultyWindow const* window)
+void CRmDifficultyWindowList::AddUnique(const CRmDifficultyWindow* window)
 {
-    for (CRmDifficultyWindow const& known : Windows)
+    for (const CRmDifficultyWindow& known : Windows)
     {
         if (window->GetMin() == known.GetMin() && window->GetMax() == known.GetMax())
             return;
@@ -113,7 +113,7 @@ void CRmDifficultyWindowList::AddUnique(CRmDifficultyWindow const* window)
     Windows.push_back(*window);
 }
 
-void CRmDifficultyWindowList::PushBack(CRmDifficultyWindow const* window)
+void CRmDifficultyWindowList::PushBack(const CRmDifficultyWindow* window)
 {
     Windows.push_back(*window);
 }
@@ -134,7 +134,7 @@ CRmOfferText::CRmOfferText()
 // Retail: 0x06f99010
 void CRmOfferText::Parse(INIReader* reader)
 {
-    char const* mode = reader->GetValueString(0);
+    const char* mode = reader->GetValueString(0);
     if (_stricmp(mode, "append") == 0)
         m_Append = true;
     else if (_stricmp(mode, "replace") == 0)
@@ -152,7 +152,7 @@ void CRmOfferText::Parse(INIReader* reader)
             entry = &m_Entries.back();
         }
 
-        char const* token = reader->GetValueString(index);
+        const char* token = reader->GetValueString(index);
         if (MsvcrtAtoi(token) != 0)
         {
             entry->StrID = reader->GetValueInt(index);
@@ -190,9 +190,9 @@ bool CRmOfferText::IsEmpty() const
 void CRmOfferText::Build(bool offerGroupSingular, bool hostileGroupSingular, FmtStr* out,
                          IRmTextParamSource* source) const
 {
-    for (RmOfferTextEntry const& entry : m_Entries)
+    for (const RmOfferTextEntry& entry : m_Entries)
     {
-        bool const hasOfferGroup = Contains(entry.Params, RM_TEXT_PARAM_OFFER_GROUP);
+        const bool hasOfferGroup = Contains(entry.Params, RM_TEXT_PARAM_OFFER_GROUP);
         bool build = false;
         if (entry.Form == RM_OFFER_TEXT_SINGULAR)
         {
@@ -225,7 +225,7 @@ void CRmOfferText::Build(bool offerGroupSingular, bool hostileGroupSingular, Fmt
 
 namespace
 {
-    RmNamedValue const OBJECTIVE_NAMES[] = {
+    const RmNamedValue OBJECTIVE_NAMES[] = {
         {"guide_to_main_battle", RM_OBJ_GUIDE_TO_MAIN_BATTLE},
         {"guide_to_pre_battle", RM_OBJ_GUIDE_TO_PRE_BATTLE},
         {"guide_to_main_from_pre", RM_OBJ_GUIDE_TO_MAIN_FROM_PRE},

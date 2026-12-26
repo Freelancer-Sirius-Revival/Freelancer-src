@@ -49,7 +49,7 @@ struct MirrorPropertyBucket
     }
 
     // Replaces the element with the same key. The copy goes to the end of the list.
-    void Upsert(T const& value)
+    void Upsert(const T& value)
     {
         MetaNode<T>* found = Find(value.GetKey());
         if (found != nullptr)

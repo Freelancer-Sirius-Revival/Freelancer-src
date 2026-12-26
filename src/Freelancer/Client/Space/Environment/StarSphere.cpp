@@ -123,7 +123,7 @@ namespace
     PhySys::RayHit s_SunRayHits[SUN_RAY_MAX_HITS];
 
     // True when a nebula lies between the two points.
-    bool StarSysNebulaSegmentHits(Vector const* from3, Vector const* to3)
+    bool StarSysNebulaSegmentHits(const Vector* from3, const Vector* to3)
     {
         Vector start{};
         start = *from3;
@@ -133,9 +133,9 @@ namespace
 
         if (!s_SunHiddenByNebula)
             return false;
-        for (CNebulaEffect const* const nebula : StarSysNebulaList())
+        for (const CNebulaEffect* const nebula : StarSysNebulaList())
         {
-            Universe::IZone const* const zone = nebula->GetZone();
+            const Universe::IZone* const zone = nebula->GetZone();
             if (zone->Intersect(start, end, hit))
                 return true;
         }
@@ -144,7 +144,7 @@ namespace
 
     // Moves to the first section with this header and nickname. The next ReadValue gives the line
     // after the nickname.
-    bool FindStarSection(INIReader& reader, char const* header, char const* nickname)
+    bool FindStarSection(INIReader& reader, const char* header, const char* nickname)
     {
         while (reader.ReadHeader())
         {
@@ -158,7 +158,7 @@ namespace
                     reader.AcceptName();
                     continue;
                 }
-                char const* nick = reader.GetValueString();
+                const char* nick = reader.GetValueString();
                 if (nick != nullptr && _stricmp(nick, nickname) == 0)
                     return true;
                 break;
@@ -169,8 +169,8 @@ namespace
 
     // readKey gets every line after the nickname.
     template <typename ReadKeyType>
-    StarSectionLoadResult LoadStarSection(char const* iniPath, char const* header,
-                                          char const* nickname, ReadKeyType readKey)
+    StarSectionLoadResult LoadStarSection(const char* iniPath, const char* header,
+                                          const char* nickname, ReadKeyType readKey)
     {
         if (iniPath == nullptr || nickname == nullptr)
             return STAR_SECTION_NOT_LOADED;
@@ -180,7 +180,7 @@ namespace
             return STAR_SECTION_NOT_LOADED;
         reader.WarnUnknownNames(KEYS_ONLY);
 
-        bool const found = FindStarSection(reader, header, nickname);
+        const bool found = FindStarSection(reader, header, nickname);
         if (found)
         {
             while (reader.ReadValue())
@@ -193,7 +193,7 @@ namespace
     // The intensity is divided by it, so it is never 0.
     float ReadFade(INIReader& reader)
     {
-        float const fade = reader.GetValueFloat(0);
+        const float fade = reader.GetValueFloat(0);
         return fade == 0.0f ? TINY_FADE : fade;
     }
 
@@ -201,7 +201,7 @@ namespace
     template <size_t SIZE>
     void ReadShapeName(INIReader& reader, char (&outName)[SIZE])
     {
-        char const* const name = reader.GetValueString();
+        const char* const name = reader.GetValueString();
         if (name == nullptr)
             outName[0] = '\0';
         else
@@ -239,7 +239,7 @@ namespace
     }
 
     // Whether the texture of the shape has an alpha channel. False without a shape.
-    bool ProbeShapeAlpha(TexShape const* shape)
+    bool ProbeShapeAlpha(const TexShape* shape)
     {
         bool hasAlpha = false;
         int format = PixelFormatFromD3D(D3DFMT_UNKNOWN);
@@ -260,7 +260,7 @@ namespace
     // The shapes of solar\StarArch.ini.
     ShapeDB s_StarSphereShapeDB;
 
-    TexShape const* ResolveNamedShape(char const* name, TexShape const** cacheSlot,
+    const TexShape* ResolveNamedShape(const char* name, const TexShape** cacheSlot,
                                        bool* alphaFlagSlot)
     {
         // Looks the shape up on the first call; an unknown name gives a warning and null. The slots
@@ -270,7 +270,7 @@ namespace
         // A section that was not found has no shape name.
         if (name[0] == '\0')
             return nullptr;
-        TexShape const* const shape = s_StarSphereShapeDB.Find(name);
+        const TexShape* const shape = s_StarSphereShapeDB.Find(name);
         *cacheSlot = shape;
         if (alphaFlagSlot != nullptr)
             *alphaFlagSlot = ProbeShapeAlpha(shape);
@@ -320,17 +320,17 @@ void SunEffectBody::FadeSlotsToZero(float stepUp, float stepDown)
 // Retail: 0x0050f2a0
 float SunEffectBody::ComputeCoronaFactor() const
 {
-    int const lod = m_LOD;
-    float const center = m_Centre.Alpha;
+    const int lod = m_LOD;
+    const float center = m_Centre.Alpha;
     if (lod == 0)
         return center;
     float sum = 0.0f;
-    for (SunCoronaSlot const& slot : m_Rim)
+    for (const SunCoronaSlot& slot : m_Rim)
         sum += slot.Alpha;
     if (lod < CORONA_INTERIOR_LOD)
         return center * CORONA_CENTRE_WEIGHT +
                sum * (1.0f / CORONA_SAMPLES_PER_RING) * CORONA_RIM_WEIGHT;
-    for (SunCoronaSlot const& slot : m_Interior)
+    for (const SunCoronaSlot& slot : m_Interior)
         sum += slot.Alpha;
     return center * CORONA_CENTRE_WEIGHT_INTERIOR +
            sum * (1.0f / (2 * CORONA_SAMPLES_PER_RING)) * CORONA_RINGS_WEIGHT_INTERIOR;
@@ -341,7 +341,7 @@ float SunEffectBody::ComputeCoronaFactor() const
 float CStarSphere::ZoneOcclusionFactor(void* cam)
 {
     // A ship in a trade lane does not see the sun.
-    IObjRW const* const playerRw = GetPlayerObjRW();
+    const IObjRW* const playerRw = GetPlayerObjRW();
     if (s_SunHiddenInTradeLane && playerRw != nullptr)
     {
         bool usingTradelane = false;
@@ -350,10 +350,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             return 1.0f;
     }
 
-    Vector const* const camPosPtr = static_cast<ICamera*>(cam)->GetPosition();
+    const Vector* const camPosPtr = static_cast<ICamera*>(cam)->GetPosition();
     Vector camPos = {camPosPtr->x, camPosPtr->y, camPosPtr->z};
 
-    Vector const& sunPosRef = m_Owner->GetPosition();
+    const Vector& sunPosRef = m_Owner->GetPosition();
     Vector sunPos = {sunPosRef.x, sunPosRef.y, sunPosRef.z};
 
     if (StarSysNebulaSegmentHits(&camPos, &sunPos))
@@ -362,7 +362,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     // [Sun] hidden_by_asteroid_field
     if (!s_SunHiddenByAsteroidField)
         return 0.0f;
-    for (CliAsteroid const* const field : GetAsteroidFields())
+    for (const CliAsteroid* const field : GetAsteroidFields())
     {
         Vector hit{};
         if (field->Zone->Intersect(camPos, sunPos, hit))
@@ -383,58 +383,58 @@ namespace
 
     // Only an object that is large enough on the screen counts.
     // Retail: 0x0050c750
-    bool SunRayIsOccluded(CStarSphere const* sphere, Vector const* from, Vector const* to,
+    bool SunRayIsOccluded(const CStarSphere* sphere, const Vector* from, const Vector* to,
                           ICamera* cam)
     {
         // The sun does not hide itself.
-        CObject const* excludeOwn = nullptr;
+        const CObject* excludeOwn = nullptr;
         {
-            CObject const* const own = SunRayOwnerObject(sphere->GetOwner());
+            const CObject* const own = SunRayOwnerObject(sphere->GetOwner());
             if (own != nullptr && IsObjectClass(own, CObject::CLASS_SOLAR))
                 excludeOwn = own;
         }
 
         // The own cockpit does not hide it.
-        CObject const* excludePlayer = nullptr;
+        const CObject* excludePlayer = nullptr;
         if (IsFirstPersonCameraCurrent())
         {
-            CObject const* const player = SunRayOwnerObject(GetPlayerObjRW());
+            const CObject* const player = SunRayOwnerObject(GetPlayerObjRW());
             if (player != nullptr && IsObjectClass(player, CObject::CLASS_OBJECT))
                 excludePlayer = player;
         }
 
-        int const count =
+        const int count =
             PhySys::FindRayCollisions(StarSysGetActiveSystemID(), *from, *to, s_SunRayHits,
                                       SUN_RAY_MAX_HITS);
 
-        float const threshold = sphere->GetPixelScale() * SUN_OCCLUDER_SIZE_SHARE;
+        const float threshold = sphere->GetPixelScale() * SUN_OCCLUDER_SIZE_SHARE;
 
         for (int index = 0; index < count; ++index)
         {
-            PhySys::RayHit const& hit = s_SunRayHits[index];
-            CObject const* const obj = hit.Object;
+            const PhySys::RayHit& hit = s_SunRayHits[index];
+            const CObject* const obj = hit.Object;
 
             // Shields are transparent.
-            unsigned const partID = hit.PartID;
+            const unsigned partID = hit.PartID;
             if (obj->IsShieldPart(partID))
                 continue;
 
             if (obj == excludeOwn || obj == excludePlayer)
                 continue;
 
-            float const radius = obj->GetRadius();
+            const float radius = obj->GetRadius();
             ICamera* const camera = cam;
-            Transform const* const view = camera->GetViewTransform();
-            Vector const viewPos = TransformPoint(*view, obj->GetPosition());
+            const Transform* const view = camera->GetViewTransform();
+            const Vector viewPos = TransformPoint(*view, obj->GetPosition());
 
             float z = viewPos.z;
             if (z > SUN_OCCLUDER_MAX_VIEW_Z)
                 z = SUN_OCCLUDER_MAX_VIEW_Z;
 
             // The size on the screen in pixels.
-            float const xScaleOverNear = (float)camera->GetXScaleOverNear();
-            float const zNear = camera->GetZNear();
-            float const size = zNear * xScaleOverNear * (-1.0f / z) * radius;
+            const float xScaleOverNear = (float)camera->GetXScaleOverNear();
+            const float zNear = camera->GetZNear();
+            const float size = zNear * xScaleOverNear * (-1.0f / z) * radius;
             if (size > threshold)
                 return true;
         }
@@ -449,12 +449,12 @@ namespace
     }
 
     // dist: the distance to the sun.
-    bool SunSampleRayBlocked(CStarSphere const* sphere, ICamera* camera, Vector const& camPos,
+    bool SunSampleRayBlocked(const CStarSphere* sphere, ICamera* camera, const Vector& camPos,
                              float dist, float sx, float sy)
     {
         Vector dir;
         camera->Unproject(&dir, sx, sy);
-        Vector const to = camPos + Normalize(dir) * dist;
+        const Vector to = camPos + Normalize(dir) * dist;
         return SunRayIsOccluded(sphere, &camPos, &to, camera);
     }
 
@@ -472,7 +472,7 @@ namespace
         {
             for (int i = 0; i < CORONA_SAMPLES_PER_RING; i += stride)
             {
-                int const neighbour = (i + stride) % CORONA_SAMPLES_PER_RING;
+                const int neighbour = (i + stride) % CORONA_SAMPLES_PER_RING;
                 ring[i + stride / 2].Alpha = CoronaBlendPair(ring[i].Alpha, ring[neighbour].Alpha);
             }
         }
@@ -514,31 +514,31 @@ void SunEffectBody::FillSkippedSamples(int rimStride, int interiorStride)
 
 // One ray for every sample that the level of detail uses.
 // Retail: 0x0050da20
-void SunEffectBody::UpdateOcclusion(ICamera* cam, CStarSphere const* sphere, float dt)
+void SunEffectBody::UpdateOcclusion(ICamera* cam, const CStarSphere* sphere, float dt)
 {
-    float const stepUp = dt / m_GlowFadeIn;
-    float const stepDown = dt / m_GlowFadeOut;
+    const float stepUp = dt / m_GlowFadeIn;
+    const float stepDown = dt / m_GlowFadeOut;
 
-    int const* const vp = cam->GetViewport();
-    int const width = vp[2] - vp[0] + 1;
-    int const height = vp[3] - vp[1] + 1;
-    float const screenX = sphere->GetScreenX();
-    float const screenY = sphere->GetScreenY();
-    float const pixelScale = sphere->GetPixelScale();
+    const int* const vp = cam->GetViewport();
+    const int width = vp[2] - vp[0] + 1;
+    const int height = vp[3] - vp[1] + 1;
+    const float screenX = sphere->GetScreenX();
+    const float screenY = sphere->GetScreenY();
+    const float pixelScale = sphere->GetPixelScale();
 
     ChooseLOD(pixelScale);
 
-    float const margin =
+    const float margin =
         std::max<float>(pixelScale * m_RadiusScale, CORONA_MIN_SCREEN_MARGIN);
-    Vector const& camPos = *cam->GetPosition();
-    float const dist = Length(sphere->GetOwner()->GetPosition() - camPos);
+    const Vector& camPos = *cam->GetPosition();
+    const float dist = Length(sphere->GetOwner()->GetPosition() - camPos);
 
     // radius: pixels for one unit of the offset.
-    auto const sampleSlot = [&](SunCoronaSlot& slot, float radius, float visibleAlpha)
+    const auto sampleSlot = [&](SunCoronaSlot& slot, float radius, float visibleAlpha)
     {
-        float const sx = slot.x * radius + screenX;
-        float const sy = slot.y * radius + screenY;
-        bool const hidden = !SunSampleOnScreen(sx, sy, margin, width, height) ||
+        const float sx = slot.x * radius + screenX;
+        const float sy = slot.y * radius + screenY;
+        const bool hidden = !SunSampleOnScreen(sx, sy, margin, width, height) ||
                             SunSampleRayBlocked(sphere, cam, camPos, dist, sx, sy);
         slot.ApproachAlpha(hidden ? 1.0f : 0.0f, stepUp, stepDown, visibleAlpha);
     };
@@ -549,7 +549,7 @@ void SunEffectBody::UpdateOcclusion(ICamera* cam, CStarSphere const* sphere, flo
     GetCoronaStrides(m_LOD, rimStride, interiorStride);
 
     // A hidden sample nearer to the centre halves the visibility of its outer neighbour.
-    float const centreFactor = (m_Centre.Alpha + 1.0f) * 0.5f;
+    const float centreFactor = (m_Centre.Alpha + 1.0f) * 0.5f;
     if (m_LOD >= CORONA_INTERIOR_LOD)
     {
         for (int i = 0; i < CORONA_SAMPLES_PER_RING; i += interiorStride)
@@ -559,7 +559,7 @@ void SunEffectBody::UpdateOcclusion(ICamera* cam, CStarSphere const* sphere, flo
     {
         for (int i = 0; i < CORONA_SAMPLES_PER_RING; i += rimStride)
         {
-            float const factor = m_LOD >= CORONA_INTERIOR_LOD
+            const float factor = m_LOD >= CORONA_INTERIOR_LOD
                                      ? (m_Interior[i].Alpha + 1.0f) * 0.5f
                                      : centreFactor;
             sampleSlot(m_Rim[i], pixelScale, factor);
@@ -589,7 +589,7 @@ namespace
 } // namespace
 
 // Retail: 0x0050f230
-void SunCoronaSlot::EmitVertex(float sx, float sy, float scale, ColorRGB const* rgb,
+void SunCoronaSlot::EmitVertex(float sx, float sy, float scale, const ColorRGB* rgb,
                                float intensityMul) const
 {
     Win3DColor4f(rgb->r, rgb->g, rgb->b, 0.5f * Alpha * intensityMul);
@@ -599,32 +599,32 @@ void SunCoronaSlot::EmitVertex(float sx, float sy, float scale, ColorRGB const* 
 
 // A fan up to level 2, above it two rings.
 // Retail: 0x0050e6f0
-void SunEffectBody::DrawCorona(CStarSphere const* sphere, float intensityMul)
+void SunEffectBody::DrawCorona(const CStarSphere* sphere, float intensityMul)
 {
-    TexShape const** shapeSlot = &m_Shape;
+    const TexShape** shapeSlot = &m_Shape;
     bool* alphaFlag = &m_ShapeAlpha;
-    char const* shapeName = m_ShapeName;
-    TexShape const* shape = ResolveNamedShape(shapeName, shapeSlot, alphaFlag);
+    const char* shapeName = m_ShapeName;
+    const TexShape* shape = ResolveNamedShape(shapeName, shapeSlot, alphaFlag);
     if (shape == nullptr)
         return;
 
-    int const blendSrc = *alphaFlag ? WIN3D_BLEND_SRC_ALPHA : WIN3D_BLEND_ONE;
+    const int blendSrc = *alphaFlag ? WIN3D_BLEND_SRC_ALPHA : WIN3D_BLEND_ONE;
     Win3DSetBlendFunc(blendSrc, WIN3D_BLEND_ONE);
 
-    float const scale = m_RadiusScale * sphere->GetPixelScale();
-    float const cx = sphere->GetScreenX();
-    float const cy = sphere->GetScreenY();
-    int const lod = m_LOD;
-    ColorRGB const* const centerRGB = &m_InnerColor;
-    ColorRGB const* const midRGB = &m_InteriorColor;
-    ColorRGB const* const outerRGB = &m_OuterColor;
+    const float scale = m_RadiusScale * sphere->GetPixelScale();
+    const float cx = sphere->GetScreenX();
+    const float cy = sphere->GetScreenY();
+    const int lod = m_LOD;
+    const ColorRGB* const centerRGB = &m_InnerColor;
+    const ColorRGB* const midRGB = &m_InteriorColor;
+    const ColorRGB* const outerRGB = &m_OuterColor;
 
     if (lod < CORONA_INTERIOR_LOD)
     {
         Win3DBindTexture(shape->GetGPUHandle(0));
         Win3DBegin(WIN3D_TRIANGLE_FAN);
         m_Centre.EmitVertex(cx, cy, scale, centerRGB, intensityMul);
-        for (SunCoronaSlot const& slot : m_Rim)
+        for (const SunCoronaSlot& slot : m_Rim)
             slot.EmitVertex(cx, cy, scale, outerRGB, intensityMul);
         m_Rim[0].EmitVertex(cx, cy, scale, outerRGB, intensityMul);
         Win3DEnd();
@@ -637,11 +637,11 @@ void SunEffectBody::DrawCorona(CStarSphere const* sphere, float intensityMul)
         Win3DBegin(WIN3D_TRIANGLES);
         for (int index = 0; index < CORONA_SAMPLES_PER_RING; ++index)
         {
-            int const next = (index + 1) % CORONA_SAMPLES_PER_RING;
-            SunCoronaSlot const& interior = m_Interior[index];
-            SunCoronaSlot const& nextInterior = m_Interior[next];
-            SunCoronaSlot const& rim = m_Rim[index];
-            SunCoronaSlot const& nextRim = m_Rim[next];
+            const int next = (index + 1) % CORONA_SAMPLES_PER_RING;
+            const SunCoronaSlot& interior = m_Interior[index];
+            const SunCoronaSlot& nextInterior = m_Interior[next];
+            const SunCoronaSlot& rim = m_Rim[index];
+            const SunCoronaSlot& nextRim = m_Rim[next];
             bool& edgeFlag = m_EdgeFlags[index];
 
             // The diagonal follows the border between visible and hidden samples, so the border
@@ -691,7 +691,7 @@ void SunEffectBody::DrawCorona(CStarSphere const* sphere, float intensityMul)
         Win3DBindTexture((*shapeSlot)->GetGPUHandle(0));
         Win3DBegin(WIN3D_TRIANGLE_FAN);
         m_Centre.EmitVertex(cx, cy, scale, centerRGB, intensityMul);
-        for (SunCoronaSlot const& slot : m_Interior)
+        for (const SunCoronaSlot& slot : m_Interior)
             slot.EmitVertex(cx, cy, scale, midRGB, intensityMul);
         m_Interior[0].EmitVertex(cx, cy, scale, midRGB, intensityMul);
         Win3DEnd();
@@ -700,30 +700,30 @@ void SunEffectBody::DrawCorona(CStarSphere const* sphere, float intensityMul)
 
 // Pictures on the line from the sun through the centre of the screen.
 // Retail: 0x0050f850
-void StarLensFlare::Draw(ICamera const* cam, CStarSphere const* sphere, float intensityMul)
+void StarLensFlare::Draw(const ICamera* cam, const CStarSphere* sphere, float intensityMul)
 {
     ResolveNamedShape(m_ShapeName, &m_Shape, nullptr);
 
-    int const* const rect = cam->GetViewport();
-    float const sunX = sphere->GetScreenX();
-    float const sunY = sphere->GetScreenY();
+    const int* const rect = cam->GetViewport();
+    const float sunX = sphere->GetScreenX();
+    const float sunY = sphere->GetScreenY();
 
-    Vector const toCentre = {(float)(rect[0] + rect[2]) * 0.5f - sunX,
+    const Vector toCentre = {(float)(rect[0] + rect[2]) * 0.5f - sunX,
                              (float)(rect[1] + rect[3]) * 0.5f - sunY,
                              0.0f};
 
     // A sun near the centre of the screen has no flare.
-    float const fadeRadius = (float)(rect[2] - rect[0]) * FLARE_FADE_RADIUS_SHARE;
-    float const fadeRadiusSq = fadeRadius * fadeRadius;
-    float const distSq = Dot(toCentre, toCentre);
-    float const fade = distSq < fadeRadiusSq ? distSq / fadeRadiusSq : s_FlareAlpha;
+    const float fadeRadius = (float)(rect[2] - rect[0]) * FLARE_FADE_RADIUS_SHARE;
+    const float fadeRadiusSq = fadeRadius * fadeRadius;
+    const float distSq = Dot(toCentre, toCentre);
+    const float fade = distSq < fadeRadiusSq ? distSq / fadeRadiusSq : s_FlareAlpha;
 
     // A sun that is half hidden still has most of its flare.
-    float const hidden = 1.0f - sphere->GetIntensity();
-    float const brightness = 1.0f - hidden * hidden;
-    float const scale =
+    const float hidden = 1.0f - sphere->GetIntensity();
+    const float brightness = 1.0f - hidden * hidden;
+    const float scale =
         std::min<float>(std::max<float>(sphere->GetPixelScale(), m_MinRadius), m_MaxRadius);
-    float const halfBase = scale * brightness * intensityMul;
+    const float halfBase = scale * brightness * intensityMul;
 
     if (m_Shape == nullptr)
         return;
@@ -731,12 +731,12 @@ void StarLensFlare::Draw(ICamera const* cam, CStarSphere const* sphere, float in
     Win3DBindTexture(m_Shape->GetGPUHandle(0));
     Win3DBegin(WIN3D_QUADS);
 
-    for (LensFlareBead const& bead : m_Beads)
+    for (const LensFlareBead& bead : m_Beads)
     {
         Win3DColor4f(bead.Color.r, bead.Color.g, bead.Color.b, fade * bead.Alpha);
-        float const cx = sunX + toCentre.x * FLARE_AXIS_SCALE * bead.Along;
-        float const cy = sunY + toCentre.y * FLARE_AXIS_SCALE * bead.Along;
-        float const half = halfBase * bead.Size;
+        const float cx = sunX + toCentre.x * FLARE_AXIS_SCALE * bead.Along;
+        const float cy = sunY + toCentre.y * FLARE_AXIS_SCALE * bead.Along;
+        const float half = halfBase * bead.Size;
         Win3DTexCoord2f(0.0f, 0.0f);
         Win3DVertex3f(cx - half, cy - half, 0.0f);
         Win3DTexCoord2f(1.0f, 0.0f);
@@ -759,40 +759,40 @@ namespace
     {
         // The rim samples are numbered from 1. Number 0, which the first of 2, 4 or 6 spines also
         // reads, is the centre.
-        SunEffectBody const* const body = sphere->GetSunBody();
-        auto const rim = [body](int number)
+        const SunEffectBody* const body = sphere->GetSunBody();
+        const auto rim = [body](int number)
         {
             return number == 0 ? body->GetCentre().Alpha
                                : body->GetRimSlot((number - 1) % CORONA_SAMPLES_PER_RING).Alpha;
         };
-        auto const interior = [body](int slot)
+        const auto interior = [body](int slot)
         {
             return body->GetInteriorSlot((slot + CORONA_SAMPLES_PER_RING) %
                                          CORONA_SAMPLES_PER_RING).Alpha;
         };
-        bool const hasInterior = body->GetLOD() >= CORONA_INTERIOR_LOD;
+        const bool hasInterior = body->GetLOD() >= CORONA_INTERIOR_LOD;
 
         switch (spineCount)
         {
         case CORONA_SAMPLES_PER_RING:
         {
-            float const sum = rim(spineIndex + 1);
+            const float sum = rim(spineIndex + 1);
             return hasInterior ? (sum + interior(spineIndex)) / 2.0f : sum;
         }
         case 4:
         case 6:
         {
-            int const base = spineIndex * (CORONA_SAMPLES_PER_RING / spineCount);
-            float const sum = rim(base) + 2.0f * rim(base + 1) + rim(base + 2);
+            const int base = spineIndex * (CORONA_SAMPLES_PER_RING / spineCount);
+            const float sum = rim(base) + 2.0f * rim(base + 1) + rim(base + 2);
             if (!hasInterior)
                 return sum / 4.0f;
             return (sum + interior(base - 1) + 3.0f * interior(base) + interior(base + 1)) / 9.0f;
         }
         case 2:
         {
-            int const base = spineIndex * (CORONA_SAMPLES_PER_RING / spineCount);
-            int const previous = base > 0 ? base - 1 : CORONA_SAMPLES_PER_RING - 1;
-            float const sum = rim(previous) + 2.0f * rim(base) + 4.0f * rim(base + 1) +
+            const int base = spineIndex * (CORONA_SAMPLES_PER_RING / spineCount);
+            const int previous = base > 0 ? base - 1 : CORONA_SAMPLES_PER_RING - 1;
+            const float sum = rim(previous) + 2.0f * rim(base) + 4.0f * rim(base + 1) +
                               3.0f * rim(base + 2);
             if (!hasInterior)
                 return sum / 10.0f;
@@ -812,18 +812,18 @@ void StarSpines::Draw(CStarSphere* sphere, float intensityMul)
     // Set before the shape is looked up, because the draws that follow use it too.
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_ONE);
 
-    TexShape const* const shape = ResolveNamedShape(m_ShapeName, &m_Shape, nullptr);
+    const TexShape* const shape = ResolveNamedShape(m_ShapeName, &m_Shape, nullptr);
     if (shape == nullptr)
         return;
 
-    float const scale =
+    const float scale =
         std::min<float>(std::max<float>(sphere->GetPixelScale(), m_MinRadius), m_MaxRadius);
 
     // In pixels.
-    SunEffectBody const* const body = sphere->GetSunBody();
-    float const tween = body->GetInteriorTween();
-    float const innerRadius = tween * body->GetRadiusScale() * scale;
-    float const outerRadius = (tween + 1.0f) * 0.5f * body->GetRadiusScale() * scale;
+    const SunEffectBody* const body = sphere->GetSunBody();
+    const float tween = body->GetInteriorTween();
+    const float innerRadius = tween * body->GetRadiusScale() * scale;
+    const float outerRadius = (tween + 1.0f) * 0.5f * body->GetRadiusScale() * scale;
 
     Win3DBindTexture(shape->GetGPUHandle(0));
     Win3DBegin(WIN3D_QUADS);
@@ -837,31 +837,31 @@ void StarSpines::Draw(CStarSphere* sphere, float intensityMul)
         float Alpha;
     };
 
-    int const count = (int)m_Spines.size();
+    const int count = (int)m_Spines.size();
     for (int index = 0; index < count; ++index)
     {
-        StarSpine const& spine = m_Spines[index];
-        float const length = scale * spine.Length;
-        float const halfWidth = scale * spine.Width * 0.5f;
-        float const intensity =
+        const StarSpine& spine = m_Spines[index];
+        const float length = scale * spine.Length;
+        const float halfWidth = scale * spine.Width * 0.5f;
+        const float intensity =
             (1.0f - SPINE_BLEND) * sphere->GetIntensity() +
             SPINE_BLEND * SpineIntensityFromCorona(index, count, sphere);
-        float const alpha = intensity * spine.Alpha * intensityMul;
+        const float alpha = intensity * spine.Alpha * intensityMul;
 
-        auto const sectionAt = [&](float distance, float sectionAlpha)
+        const auto sectionAt = [&](float distance, float sectionAlpha)
         {
-            float const t = distance / length;
+            const float t = distance / length;
             return Section{distance, shape->u0 * (1.0f - t) + shape->u1 * t,
                            spine.InnerColor * (1.0f - t) + spine.OuterColor * t, sectionAlpha};
         };
-        Section const sections[] = {
+        const Section sections[] = {
             {0.0f, shape->u0, spine.InnerColor, 0.0f},
             sectionAt(innerRadius, alpha * body->GetCentre().Alpha),
             sectionAt(outerRadius, alpha),
             {length, shape->u1, spine.OuterColor, alpha},
         };
 
-        auto const emitVertex = [&](Section const& section, float side, float v)
+        const auto emitVertex = [&](const Section& section, float side, float v)
         {
             Win3DTexCoord2f(section.U, v);
             Win3DColor4f(section.Color.r, section.Color.g, section.Color.b, section.Alpha);
@@ -883,10 +883,10 @@ void StarSpines::Draw(CStarSphere* sphere, float intensityMul)
 
 // Turned toward the camera.
 // Retail: 0x0050cd50
-void StarGlowDesc::DrawBillboard(Vector const& pos, float drawScale, Vector const& right,
-                                 Vector const& up, float drawAlpha)
+void StarGlowDesc::DrawBillboard(const Vector& pos, float drawScale, const Vector& right,
+                                 const Vector& up, float drawAlpha)
 {
-    TexShape const* glowShape = Shape;
+    const TexShape* glowShape = Shape;
     if (glowShape == nullptr)
         return;
 
@@ -898,17 +898,17 @@ void StarGlowDesc::DrawBillboard(Vector const& pos, float drawScale, Vector cons
     RpTextureHandle* const tex = glowShape->GetGPUHandle(0);
     Win3DBindTexture(tex);
 
-    Vector const rightHalf = right * (drawScale * Scale);
-    Vector const upHalf = up * (drawScale * Scale);
+    const Vector rightHalf = right * (drawScale * Scale);
+    const Vector upHalf = up * (drawScale * Scale);
 
-    float const u0 = glowShape->u0;
-    float const v0 = glowShape->v0;
-    float const u1 = glowShape->u1;
-    float const v1 = glowShape->v1;
-    float const um = (u0 + u1) * 0.5f;
-    float const vm = (v0 + v1) * 0.5f;
+    const float u0 = glowShape->u0;
+    const float v0 = glowShape->v0;
+    const float u1 = glowShape->u1;
+    const float v1 = glowShape->v1;
+    const float um = (u0 + u1) * 0.5f;
+    const float vm = (v0 + v1) * 0.5f;
 
-    auto const emitVertex = [](float u, float v, Vector const& point)
+    const auto emitVertex = [](float u, float v, const Vector& point)
     {
         Win3DTexCoord2f(u, v);
         Win3DVertex3f(point.x, point.y, point.z);
@@ -932,14 +932,14 @@ void StarGlowDesc::DrawBillboard(Vector const& pos, float drawScale, Vector cons
 
 // The corona is prepared also when the star is not found.
 // Retail: 0x00511020
-StarLoadResult CStarSphere::Load(char const* iniPath, char const* nickname)
+StarLoadResult CStarSphere::Load(const char* iniPath, const char* nickname)
 {
     StarLoadResult result = STAR_INI_NOT_OPENED;
     INIReader reader;
     if (reader.Open(iniPath, false))
     {
         reader.WarnUnknownNames(KEYS_ONLY);
-        bool const found = FindStarSection(reader, "star", nickname);
+        const bool found = FindStarSection(reader, "star", nickname);
         if (found)
             ReadStarSection(reader, iniPath);
         result = found ? STAR_LOADED : STAR_NOT_FOUND;
@@ -949,7 +949,7 @@ StarLoadResult CStarSphere::Load(char const* iniPath, char const* nickname)
     return result;
 }
 
-void CStarSphere::ReadStarSection(INIReader& reader, char const* iniPath)
+void CStarSphere::ReadStarSection(INIReader& reader, const char* iniPath)
 {
     // The first line whose section exists counts.
     bool lensFlare = false;
@@ -1011,7 +1011,7 @@ void CStarSphere::ReadStarSection(INIReader& reader, char const* iniPath)
 void CStarSphere::UpdateIntensity(float dt)
 {
     this->m_Dt = dt;
-    float const target = 1.0f - m_CoronaOcclusion;
+    const float target = 1.0f - m_CoronaOcclusion;
     m_Intensity = ApproachFloat(m_Intensity, target, dt / m_IntensityFadeIn,
                                     dt / m_IntensityFadeOut);
     ResolveGlowDescShape(&m_StarGlow);
@@ -1029,8 +1029,8 @@ void CStarSphere::DrawBillboard(CSpaceCamera* cam, float alpha, float radiusScal
 
     CSpaceCamera* const spaceCam = cam;
     ICamera* const camera = AsCamera(spaceCam);
-    float const savedNear = camera->GetZNear();
-    float const savedFar = camera->GetZFar();
+    const float savedNear = camera->GetZNear();
+    const float savedFar = camera->GetZFar();
     spaceCam->ZNear = savedNear;
     spaceCam->ZFar = g_DistantFarPlane;
     Win3DApplyCamera(camera);
@@ -1038,12 +1038,12 @@ void CStarSphere::DrawBillboard(CSpaceCamera* cam, float alpha, float radiusScal
     Vector pos = m_Owner->GetPosition();
 
     // Upright on the screen.
-    Vector const direction = Normalize(pos - *camera->GetPosition());
-    Vector const right =
+    const Vector direction = Normalize(pos - *camera->GetPosition());
+    const Vector right =
         Normalize(Cross(direction, GetMatrixColumn(*camera->GetOrientation(), 1)));
-    Vector const up = Cross(right, direction);
+    const Vector up = Cross(right, direction);
 
-    float const scale = m_Radius * radiusScale;
+    const float scale = m_Radius * radiusScale;
     m_StarGlow.DrawBillboard(pos, scale, right, up, alpha);
     // The centre fades faster than the glow.
     if (m_StarCenter != nullptr)
@@ -1074,7 +1074,7 @@ void CStarSphere::UpdateZoneOcclusion(CSpaceCamera* cam)
 float StarSpines::GetMaxLength() const
 {
     float maxLength = 0.0f;
-    for (StarSpine const& spine : m_Spines)
+    for (const StarSpine& spine : m_Spines)
         maxLength = std::max<float>(maxLength, spine.Length);
     return maxLength;
 }
@@ -1104,10 +1104,10 @@ void CStarSphere::Draw(CSpaceCamera* cam, bool insideNebula)
     if (m_ZoneOcclusion >= 1.0f)
         return;
 
-    Vector const localPos = m_Owner->GetPosition();
-    float const radius = this->m_Radius;
+    const Vector localPos = m_Owner->GetPosition();
+    const float radius = this->m_Radius;
 
-    Transform const* const view =
+    const Transform* const view =
         camera->GetViewTransform();
     m_ViewPos = TransformPoint(*view, localPos);
 
@@ -1128,9 +1128,9 @@ void CStarSphere::Draw(CSpaceCamera* cam, bool insideNebula)
     m_PixelScale = camera->GetZNear() * (float)camera->GetXScaleOverNear() * radius /
                    m_ScreenDepth;
 
-    int const* const vp = camera->GetViewport();
-    int const width = vp[2] - vp[0] + 1;
-    int const height = vp[3] - vp[1] + 1;
+    const int* const vp = camera->GetViewport();
+    const int width = vp[2] - vp[0] + 1;
+    const int height = vp[3] - vp[1] + 1;
     Win3DSetProjection((float)vp[0], (float)vp[2],
                        (float)vp[3], (float)vp[1], -1.0f, 0.0f);
 
@@ -1138,12 +1138,12 @@ void CStarSphere::Draw(CSpaceCamera* cam, bool insideNebula)
     if (m_ViewPos.z >= 0.0f)
         return;
 
-    float const bodyExtent = std::max<float>(2.0f * body->GetRadiusScale() * m_PixelScale,
+    const float bodyExtent = std::max<float>(2.0f * body->GetRadiusScale() * m_PixelScale,
                                              CORONA_MIN_SCREEN_MARGIN);
-    bool const bodyOnScreen =
+    const bool bodyOnScreen =
         SunSampleOnScreen(m_ScreenX, m_ScreenY, bodyExtent, width, height);
-    float const spinesExtent = m_Spines.GetMaxLength() * m_PixelScale;
-    bool const spinesOnScreen =
+    const float spinesExtent = m_Spines.GetMaxLength() * m_PixelScale;
+    const bool spinesOnScreen =
         SunSampleOnScreen(m_ScreenX, m_ScreenY, spinesExtent, width, height);
 
     if (bodyOnScreen)
@@ -1155,7 +1155,7 @@ void CStarSphere::Draw(CSpaceCamera* cam, bool insideNebula)
         // Off the screen, faster when the spines are not visible either.
         if (m_CoronaOcclusion < 1.0f)
         {
-            float const seconds = spinesOnScreen ? m_Dt : OFFSCREEN_CORONA_FADE_SECONDS;
+            const float seconds = spinesOnScreen ? m_Dt : OFFSCREEN_CORONA_FADE_SECONDS;
             body->FadeSlotsToZero(seconds / body->GetGlowFadeIn(),
                                   seconds / body->GetGlowFadeOut());
         }
@@ -1184,7 +1184,7 @@ void CStarSphere::DrawFlare(CSpaceCamera* cam)
 {
     if (s_SunEffectQuality <= 0.0f)
         return;
-    float const faded = (float)(s_FlareScale - m_ZoneOcclusion);
+    const float faded = (float)(s_FlareScale - m_ZoneOcclusion);
     if (faded * m_Intensity <= 0.0f)
         return;
     // Behind the camera.
@@ -1197,7 +1197,7 @@ void CStarSphere::DrawFlare(CSpaceCamera* cam)
     Win3DDisable(WIN3D_DEPTH_TEST);
 
     ICamera* const camera = cam;
-    int const* const vp = camera->GetViewport();
+    const int* const vp = camera->GetViewport();
     Win3DSetProjection((float)vp[0], (float)vp[2],
                        (float)vp[3], (float)vp[1], -1.0f, 0.0f);
 
@@ -1218,7 +1218,7 @@ SunEffectBody::SunEffectBody()
 
 // For star_glow and star_center.
 // Retail: 0x0050c950
-StarSectionLoadResult StarGlowDesc::LoadFromINI(char const* iniPath, char const* nickname)
+StarSectionLoadResult StarGlowDesc::LoadFromINI(const char* iniPath, const char* nickname)
 {
     return LoadStarSection(iniPath, "star_glow", nickname, [this](INIReader& reader)
     {
@@ -1246,9 +1246,9 @@ StarSectionLoadResult StarGlowDesc::LoadFromINI(char const* iniPath, char const*
 }
 
 // Retail: 0x0050d420
-StarSectionLoadResult SunEffectBody::LensGlowLoadFromINI(char const* iniPath, char const* nickname)
+StarSectionLoadResult SunEffectBody::LensGlowLoadFromINI(const char* iniPath, const char* nickname)
 {
-    StarSectionLoadResult const result = LoadStarSection(iniPath, "lens_glow", nickname, [this](INIReader& reader)
+    const StarSectionLoadResult result = LoadStarSection(iniPath, "lens_glow", nickname, [this](INIReader& reader)
     {
         if (reader.IsValue("shape"))
         {
@@ -1297,7 +1297,7 @@ StarSectionLoadResult SunEffectBody::LensGlowLoadFromINI(char const* iniPath, ch
 }
 
 // Retail: 0x0050f3a0
-StarSectionLoadResult StarLensFlare::LoadFromINI(char const* iniPath, char const* nickname)
+StarSectionLoadResult StarLensFlare::LoadFromINI(const char* iniPath, const char* nickname)
 {
     m_Beads.clear();
     m_Shape = nullptr;
@@ -1330,14 +1330,14 @@ StarSectionLoadResult StarLensFlare::LoadFromINI(char const* iniPath, char const
 
 // Equal angles between the spines.
 // Retail: 0x0050fba0
-StarSectionLoadResult StarSpines::LoadFromINI(char const* iniPath, char const* nickname)
+StarSectionLoadResult StarSpines::LoadFromINI(const char* iniPath, const char* nickname)
 {
     m_Spines.clear();
     m_Shape = nullptr;
     m_ShapeName[0] = '\0';
     float radiusScale = 1.0f;
 
-    StarSectionLoadResult const result = LoadStarSection(iniPath, "spines", nickname, [&](INIReader& reader)
+    const StarSectionLoadResult result = LoadStarSection(iniPath, "spines", nickname, [&](INIReader& reader)
     {
         if (reader.IsValue("radius_scale"))
         {
@@ -1369,7 +1369,7 @@ StarSectionLoadResult StarSpines::LoadFromINI(char const* iniPath, char const* n
 
     if (!m_Spines.empty())
     {
-        float const step = (PI_FLOAT * 2.0f) / (float)(int)m_Spines.size();
+        const float step = (PI_FLOAT * 2.0f) / (float)(int)m_Spines.size();
         float angle = 0.0f;
         for (StarSpine& spine : m_Spines)
         {
@@ -1391,13 +1391,13 @@ void SunEffectBody::BakeCorona()
     m_Centre.v = 0.5f;
     m_Centre.x = 0.0f;
     m_Centre.y = 0.0f;
-    float const tween = m_InteriorTween;
-    float const oneMinus = 1.0f - tween;
+    const float tween = m_InteriorTween;
+    const float oneMinus = 1.0f - tween;
     for (int i = 0; i < CORONA_SAMPLES_PER_RING; ++i)
     {
-        float const angle = (float)i * (TWO_PI_FLOAT / CORONA_SAMPLES_PER_RING);
-        float const c = cosf(angle);
-        float const s = sinf(angle);
+        const float angle = (float)i * (TWO_PI_FLOAT / CORONA_SAMPLES_PER_RING);
+        const float c = cosf(angle);
+        const float s = sinf(angle);
         SunCoronaSlot& rim = m_Rim[i];
         rim.x = c;
         rim.y = -s;
@@ -1451,7 +1451,7 @@ namespace
 } // namespace
 
 // Retail: 0x0050c620
-std::list<CStarSphere*> const& GetStarSphereList()
+const std::list<CStarSphere*>& GetStarSphereList()
 {
     return s_StarSpheres;
 }
@@ -1462,7 +1462,7 @@ void ApplySunEffectOption(float value)
     s_SunEffectQuality = std::min<float>(value * 1.33333f, 1.0f);
 
     // Every star loses the share of its detail levels that the quality leaves out.
-    float const dropped = 1.0f - s_SunEffectQuality;
+    const float dropped = 1.0f - s_SunEffectQuality;
     for (CStarSphere* const star : s_StarSpheres)
     {
         SunEffectBody* const body = star->GetSunBody();
@@ -1473,7 +1473,7 @@ void ApplySunEffectOption(float value)
 // Retail: 0x005125f0
 Vector* CStarSphere::GetOwnerPosition(Vector* out) const
 {
-    Vector const& pos = static_cast<IObjInspect const*>(m_Owner)->GetPosition();
+    const Vector& pos = static_cast<const IObjInspect*>(m_Owner)->GetPosition();
     *out = pos;
     return out;
 }
@@ -1481,11 +1481,11 @@ Vector* CStarSphere::GetOwnerPosition(Vector* out) const
 // Retail: 0x00512620
 float CStarSphere::MaxGlowScale() const
 {
-    float const glow = m_StarGlow.Scale;
+    const float glow = m_StarGlow.Scale;
     float center = 0.0f;
     if (m_StarCenter != nullptr)
         center = m_StarCenter->Scale;
-    float const scale = (center > glow) ? center : glow;
+    const float scale = (center > glow) ? center : glow;
     return scale * m_Radius;
 }
 

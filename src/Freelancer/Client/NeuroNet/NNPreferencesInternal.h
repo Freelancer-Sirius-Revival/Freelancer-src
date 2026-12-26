@@ -32,7 +32,7 @@ struct ModeOptionTexts
 };
 
 // Null for an option of the game.
-ModeOptionTexts const* FindModeOptionTexts(int id);
+const ModeOptionTexts* FindModeOptionTexts(int id);
 
 void StopPreviewSounds();
 
@@ -43,13 +43,13 @@ void SetButtonEnabled(CWireButtonControl* button, CNNTextControl* text, bool ena
 PrefVideoMode DisplayedMode();
 
 // The list can hold two heights of one width, for example 1280x720 and 1280x960.
-inline bool IsSameMode(PrefVideoMode const& a, PrefVideoMode const& b)
+inline bool IsSameMode(const PrefVideoMode& a, const PrefVideoMode& b)
 {
     return a.Width == b.Width && a.Height == b.Height && a.Bpp == b.Bpp;
 }
 
 inline void SetPosition3(CWin3D* control, float x, float y, float z)
 {
-    Vector const position = {x, y, z};
+    const Vector position = {x, y, z};
     control->SetPosition(&position);
 }

@@ -23,32 +23,32 @@ public:
         bool Mine = false;
         bool InstantKill = false;
         StarSystemID SystemID = NO_SYSTEM_ID;
-        CmnAsteroid::AsteroidField const* OwnerField = nullptr;
+        const CmnAsteroid::AsteroidField* OwnerField = nullptr;
     };
 
     CAsteroid();
     virtual ~CAsteroid();
 
-    CAsteroid& operator=(CAsteroid const&) = delete;
+    CAsteroid& operator=(const CAsteroid&) = delete;
 
     // Hides CSimple::Init.
-    void Init(CreateParms const& parms);  // retail: init
+    void Init(const CreateParms& parms);  // retail: init
 
 protected:
     // The velocities are ignored: asteroids do not move.
     // retail: init_physics
-    virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
+    virtual void InitPhysics(const Vector& velocity, const Vector& angularVelocity);
 
 public:
     virtual int Update(float dt, unsigned flags);  // retail: update
     // Always 0.
     virtual Vector GetVelocity() const;  // retail: get_velocity
 
-    Archetype::CAsteroidArchetype const* Asteroidarch() const;  // retail: asteroidarch
+    const Archetype::CAsteroidArchetype* Asteroidarch() const;  // retail: asteroidarch
     unsigned long GetAsteroidID() const;  // retail: get_asteroid_id
     bool IsMine() const;  // retail: is_mine
     bool IsInstantKill() const;  // retail: is_instant_kill
-    CmnAsteroid::AsteroidField const* GetOwnerField() const;  // retail: get_owner_field
+    const CmnAsteroid::AsteroidField* GetOwnerField() const;  // retail: get_owner_field
 
 private:
     unsigned long m_AsteroidID;
@@ -56,7 +56,7 @@ private:
     bool m_Mine;
     bool m_InstantKill;
     StarSystemID m_SystemID;
-    CmnAsteroid::AsteroidField const* m_OwnerField;
+    const CmnAsteroid::AsteroidField* m_OwnerField;
 };
 
 // An asteroid that the client moves.
@@ -74,17 +74,17 @@ public:
     CDynamicAsteroid();
     virtual ~CDynamicAsteroid();
 
-    CDynamicAsteroid& operator=(CDynamicAsteroid const&) = delete;
+    CDynamicAsteroid& operator=(const CDynamicAsteroid&) = delete;
 
     // retail: dynamicAsteroidArch
-    Archetype::CDynamicAsteroidArchetype const* DynamicAsteroidArch() const;
+    const Archetype::CDynamicAsteroidArchetype* DynamicAsteroidArch() const;
 
-    void Init(CreateParms const& parms);  // retail: init
+    void Init(const CreateParms& parms);  // retail: init
 
 protected:
     // The velocities are ignored.
     // retail: init_physics
-    virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity, StarSystemID systemID);
+    virtual void InitPhysics(const Vector& velocity, const Vector& angularVelocity, StarSystemID systemID);
 
 public:
     virtual int Update(float dt, unsigned flags);  // retail: update

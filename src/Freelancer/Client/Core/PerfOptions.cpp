@@ -151,7 +151,7 @@ namespace
     // Retail: 0x004c70b0
     void ApplyTurnSensitivity(float value)
     {
-        CShip const* const ship = HUDShipOfObjRw(GetPlayerObjRW());
+        const CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
         if (ship == nullptr)
             return;
         IBehaviorManager* const behavior = ship->GetBehaviorInterface();
@@ -196,8 +196,8 @@ namespace
         if (pipe->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &vidMem) >= 0)
             lowVidMem = ((vidMem & WHOLE_MEGABYTES_MASK) < LOW_VIDEO_MEMORY_BYTES) ? 1 : 0;
 
-        int const highDetail = (value > FULL_SIZE_TEXTURES_ON && lowVidMem == 0) ? 1 : 0;
-        int const allow32BitTextures = (value > TEXTURES_32_BIT_ON) ? 1 : 0;
+        const int highDetail = (value > FULL_SIZE_TEXTURES_ON && lowVidMem == 0) ? 1 : 0;
+        const int allow32BitTextures = (value > TEXTURES_32_BIT_ON) ? 1 : 0;
         unsigned long detailTextures = (value > DETAIL_TEXTURES_ON) ? 1 : 0;
         unsigned long emissiveTextures = (value > EMISSIVE_TEXTURES_ON) ? 1 : 0;
 
@@ -239,7 +239,7 @@ namespace
     // Retail: 0x005b4560
     void ApplyLevelOfDetail(float value)
     {
-        bool const low = value < LOW_LEVEL_OF_DETAIL;
+        const bool low = value < LOW_LEVEL_OF_DETAIL;
         s_LevelOfDetailLow = low;
         s_LevelOfDetailScale = (float)(low ? value * (4.0 / 3.0) * 0.5 + 0.5
                                            : (value - LOW_LEVEL_OF_DETAIL) * 4.0 + 1.0);
@@ -317,7 +317,7 @@ float ProbeMachineGraphicsLevel()
 }
 
 // Retail: 0x005b36b0
-PerfOption* FindPerfOption(char const* name)
+PerfOption* FindPerfOption(const char* name)
 {
     for (PerfOption& option : s_Options)
     {
@@ -400,7 +400,7 @@ namespace
             PerfOption* const option = FindPerfOption(ini.GetNamePtr());
             if (option == nullptr)
                 continue;
-            float const value = ini.GetValueFloat(0);
+            const float value = ini.GetValueFloat(0);
             ++*count;
             // Also rejects NaN.
             if (!(value >= 0.f))
@@ -448,7 +448,7 @@ namespace
 // Rejects a file of an older version, with a negative value or with another number of known options
 // than its count says. The options read until then keep their new values, but none is applied.
 // Retail: 0x005b38d0
-bool LoadPerfOptions(char const* fileName, RenderMode* display)
+bool LoadPerfOptions(const char* fileName, RenderMode* display)
 {
     char userPath[MAX_PATH];
     GetUserDataPath(userPath);
@@ -509,7 +509,7 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
 }
 
 // Retail: 0x005b3ec0
-void SavePerfOptions(char const* fileName)
+void SavePerfOptions(const char* fileName)
 {
     char userPath[MAX_PATH];
     GetUserDataPath(userPath);
@@ -525,7 +525,7 @@ void SavePerfOptions(char const* fileName)
     fprintf(file, "SkipMachineWarnings=%s\n\n", s_SkipMachineWarnings ? "TRUE" : "FALSE");
     fprintf(file, "[PerfCount]\ncount=%g\n\n", (double)std::size(s_Options));
     fprintf(file, "[PerfOptions]\n");
-    for (PerfOption const& option : s_Options)
+    for (const PerfOption& option : s_Options)
     {
         // The others were never applied.
         if (option.Applied >= 0.f)

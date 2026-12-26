@@ -49,9 +49,9 @@ namespace
     CObjectShip* s_GFObjectShip = nullptr;
 
     // The inverse of the frame with rotation r and position p.
-    void ShipInverseFrame(Transform& out, Matrix const& r, Vector const& p)
+    void ShipInverseFrame(Transform& out, const Matrix& r, const Vector& p)
     {
-        Vector const rotated = InverseRotateVector(r, p);
+        const Vector rotated = InverseRotateVector(r, p);
         Vector negated = -rotated;
         for (int row = 0; row < 3; ++row)
         {
@@ -86,15 +86,15 @@ ObjectShipEngineFX::~ObjectShipEngineFX()
 namespace
 {
     // Null for an engine without a flame effect and for other equipment.
-    EffectArch const* EngineFlameEffect(GameArchetypeID archID)
+    const EffectArch* EngineFlameEffect(GameArchetypeID archID)
     {
-        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
+        const Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
         if (equip == nullptr || equip->GetClassType() != Archetype::A_CLASS_ENGINE)
             return nullptr;
-        IDString const* const flame = Archetype::CliEngineFlameEffect(equip->Companion);
+        const IDString* const flame = Archetype::CliEngineFlameEffect(equip->Companion);
         if (flame->IsEmpty())
             return nullptr;
-        EffectArch const* const arch = FindEffectArch(&flame->ID);
+        const EffectArch* const arch = FindEffectArch(&flame->ID);
         if (arch == nullptr)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot load engine flame effect ID=%u, name=%s\n",
@@ -106,7 +106,7 @@ namespace
 
 // Retail: 0x00446ca0
 void ObjectShipEngineFX::Start(GameArchetypeID archID, float lifetime, InstanceIndex instance,
-                                Vector const& pos, Matrix const& orient)
+                                const Vector& pos, const Matrix& orient)
 {
     Particles.Destroy();
     Orient = orient;
@@ -115,7 +115,7 @@ void ObjectShipEngineFX::Start(GameArchetypeID archID, float lifetime, InstanceI
     Stopping = false;
     Lifetime = 0.0f;
 
-    EffectArch const* const arch = EngineFlameEffect(archID);
+    const EffectArch* const arch = EngineFlameEffect(archID);
     if (arch != nullptr && Particles.Create(arch->VisEffect))
         Lifetime = lifetime;
     Update(0.0f);
@@ -130,7 +130,7 @@ void ObjectShipEngineFX::Update(float delta)
     Transform local;
     local.rotation = Orient;
     local.translation = Pos;
-    Transform const* const instanceXform =
+    const Transform* const instanceXform =
         DALib::g_Engine->GetInstanceTransform(Instance);
     Transform xform = MultiplyTransforms(*instanceXform, local);
 
@@ -172,7 +172,7 @@ ObjectShipEngineSound::~ObjectShipEngineSound()
         Source->Release();
 }
 
-void ObjectShipEngineSound::Start(IDString const* soundName)
+void ObjectShipEngineSound::Start(const IDString* soundName)
 {
     SoundPlayKey key;
     key.Offset = 0;
@@ -214,7 +214,7 @@ CObjectShip* GFObjectShip()
 }
 
 // Retail: 0x00446ef0
-CObjectShip::CObjectShip(CRoomRuntime* owner, ObjectShipDesc const& desc)
+CObjectShip::CObjectShip(CRoomRuntime* owner, const ObjectShipDesc& desc)
     : CRoomObject(owner),
       m_Ship(nullptr),
       m_Shadow(false),
@@ -253,7 +253,7 @@ bool CObjectShip::UsesRoomAmbient() const
 }
 
 // Retail: 0x00447120
-void CObjectShip::Load(ObjectShipDesc const& desc)
+void CObjectShip::Load(const ObjectShipDesc& desc)
 {
     m_Ship = desc.Ship;
     m_Pos = desc.Pos;
@@ -305,10 +305,10 @@ void CObjectShip::RebuildModel()
 // Retail: 0x00447690
 void CObjectShip::BuildHardpointArrays()
 {
-    int const hpCount = m_Visuals.GetCount();
+    const int hpCount = m_Visuals.GetCount();
     for (int index = 0; index < hpCount; ++index)
     {
-        InstanceIndex const instance = m_Visuals.GetSummary()->GetInstance(index);
+        const InstanceIndex instance = m_Visuals.GetSummary()->GetInstance(index);
         m_EngineFX.emplace_back();
         m_LoopSounds.emplace_back().Instance = instance;
         m_RumbleSounds.emplace_back().Instance = instance;
@@ -323,7 +323,7 @@ void CObjectShip::Update(double deltaSeconds)
     if (GetGameOption(GAME_OPT_SHIPS) == 0)
         return;
 
-    float const delta = (float)deltaSeconds;
+    const float delta = (float)deltaSeconds;
     for (int index = 0; index < m_Visuals.GetCount(); ++index)
     {
         m_LoopSounds[index].FollowInstance();
@@ -358,7 +358,7 @@ void CObjectShip::DrawOpaque(ICamera* camera)
         return;
     if (m_Shadow)
     {
-        float const height = GetFloorHeight();
+        const float height = GetFloorHeight();
         Owner->DrawShadow((unsigned long)m_Instance, height, false);
     }
     Owner->DrawObject(this);
@@ -399,23 +399,23 @@ void CObjectShip::StartEngineEffects()
     std::list<EquipDesc>::iterator it = list.begin();
     for (; it != list.end(); ++it)
     {
-        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(it->GetArchID());
+        const Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(it->GetArchID());
         if (equip != nullptr && equip->GetClassType() == Archetype::A_CLASS_ENGINE)
             break;
     }
     if (it == list.end())
         return;
 
-    GameArchetypeID const archID = it->GetArchID();
-    int const nozzles = m_Ship->NumExhaustNozzles;
+    const GameArchetypeID archID = it->GetArchID();
+    const int nozzles = m_Ship->NumExhaustNozzles;
     for (int number = 1; number <= nozzles; ++number)
     {
         char hardpoint[0x20];
         FormatToBuffer(hardpoint, "HpEngine0%d", number);
-        int const index = m_Visuals.GetSummary()->FindName(hardpoint);
+        const int index = m_Visuals.GetSummary()->FindName(hardpoint);
         if (index == NO_HARDPOINT)
             continue;
-        HardpointInfo const& info = m_Visuals.GetSummary()->GetInfo(index);
+        const HardpointInfo& info = m_Visuals.GetSummary()->GetInfo(index);
         const InstanceIndex hpInstance =
             m_Visuals.GetSummary()->GetInstance(index);
         m_EngineFX[index].Start(archID, ENGINE_FX_ENDLESS, hpInstance, info.Position, info.Orient);
@@ -450,22 +450,22 @@ void CObjectShip::SetEngineSparam(float sparam)
 void CObjectShip::StartEngineSound()
 {
     // All engines are used; a later one replaces the source of an earlier one.
-    EquipDescList const& list = GetPlayerEquipDescList();
-    for (EquipDesc const& item : list)
+    const EquipDescList& list = GetPlayerEquipDescList();
+    for (const EquipDesc& item : list)
     {
-        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(item.GetArchID());
+        const Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(item.GetArchID());
         if (equip == nullptr)
             continue;
         if (equip->GetClassType() != Archetype::A_CLASS_ENGINE)
             continue;
 
         Archetype::ICliObj* const companion = equip->Companion;
-        int const nozzles = m_Ship->NumExhaustNozzles;
+        const int nozzles = m_Ship->NumExhaustNozzles;
         for (int number = 1; number <= nozzles; ++number)
         {
             char hardpoint[0x20];
             FormatToBuffer(hardpoint, "HpEngine0%d", number);
-            int const index = m_Visuals.GetSummary()->FindName(hardpoint);
+            const int index = m_Visuals.GetSummary()->FindName(hardpoint);
             if (index == NO_HARDPOINT)
                 continue;
 
@@ -496,7 +496,7 @@ void CObjectShip::SetEngineSoundAttenuation(float attenuation)
 }
 
 // Retail: 0x00448540
-void CObjectShip::SetEquipment(EquipDescList const* list)
+void CObjectShip::SetEquipment(const EquipDescList* list)
 {
     m_Equipment = *list;
 }
@@ -509,12 +509,12 @@ void CObjectShip::SetShipArchetype(GameArchetypeID archID)
 
 // Retail: 0x004477d0
 void CObjectShip::MountEquipment(int combined, GameArchetypeID archID, unsigned short /*Id*/,
-                                 CacheString const* hardpoint, int /*Count*/, float /*Health*/)
+                                 const CacheString* hardpoint, int /*Count*/, float /*Health*/)
 {
     // Compares the pointer: names of hardpoints are shared strings.
     if (hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
         return;
-    int const index = m_Visuals.GetSummary()->FindName(hardpoint->Value);
+    const int index = m_Visuals.GetSummary()->FindName(hardpoint->Value);
     if (index == NO_HARDPOINT)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing hardpoint (%s)", __FILE__, __LINE__,
@@ -527,11 +527,11 @@ void CObjectShip::MountEquipment(int combined, GameArchetypeID archID, unsigned 
 
 // Retail: 0x00447850
 void CObjectShip::UnmountEquipment(int removeResult, GameArchetypeID /*ArchId*/, unsigned /*Id*/,
-                                   CacheString const* hardpoint, unsigned /*Count*/)
+                                   const CacheString* hardpoint, unsigned /*Count*/)
 {
     if (hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
         return;
-    int const index = m_Visuals.GetSummary()->FindName(hardpoint->Value);
+    const int index = m_Visuals.GetSummary()->FindName(hardpoint->Value);
     if (index == NO_HARDPOINT)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: missing hardpoint (%s)", __FILE__, __LINE__,
@@ -567,7 +567,7 @@ void CObjectShip::PlayLaunchScript()
 }
 
 // Retail: 0x00447c30
-void CObjectShip::PlayLandingScript(char const* script)
+void CObjectShip::PlayLandingScript(const char* script)
 {
     SetFadeImmediate(FADE_LEVEL_COVERED);
     SetFadeTarget(FADE_LEVEL_CLEAR, 1.0f / GetFadeDuration());
@@ -608,7 +608,7 @@ DealerShipDesc::DealerShipDesc()
 }
 
 // Retail: 0x004437d0
-CDealerShipObject::CDealerShipObject(CRoomRuntime* owner, DealerShipDesc const& desc)
+CDealerShipObject::CDealerShipObject(CRoomRuntime* owner, const DealerShipDesc& desc)
     : CRoomObject(owner), m_Instance(ROOM_OBJECT_NO_INSTANCE), m_Shadow(false)
 {
     Load(desc);
@@ -629,7 +629,7 @@ bool CDealerShipObject::UsesRoomAmbient() const
 }
 
 // Retail: 0x00443920
-void CDealerShipObject::Load(DealerShipDesc const& desc)
+void CDealerShipObject::Load(const DealerShipDesc& desc)
 {
     m_Shadow = desc.Shadow;
     SetFloorHeight(desc.Height - DEALER_SHIP_FLOOR_DROP);
@@ -673,7 +673,7 @@ void CDealerShipObject::DrawOpaque(ICamera* /*Camera*/)
         return;
     if (m_Shadow)
     {
-        float const height = GetFloorHeight();
+        const float height = GetFloorHeight();
         Owner->DrawShadow((unsigned long)m_Instance, height, false);
     }
     Owner->DrawObject(this);
@@ -682,23 +682,23 @@ void CDealerShipObject::DrawOpaque(ICamera* /*Camera*/)
 // Retail: 0x004482b0
 void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
 {
-    long const instance = instancePtr;
-    Archetype::CShipArchetype const* const ship = Archetype::GetShip(GetPlayerShipArchetypeID());
-    std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
+    const long instance = instancePtr;
+    const Archetype::CShipArchetype* const ship = Archetype::GetShip(GetPlayerShipArchetypeID());
+    const std::list<CollisionGroupDesc>& groups = GetPlayerCollisionGroupList();
     std::vector<long> parts = CompoundInstanceList(instance);
 
     // Removes each part whose name is the obj value of a destroyed group.
-    for (CollisionGroupDesc const& groupState : groups)
+    for (const CollisionGroupDesc& groupState : groups)
     {
         if (groupState.Health != 0.0f)
             continue;
         for (long& part : parts)
         {
             NameKey nameOut;
-            char const* name = DALib::g_Engine->GetInstanceName(&nameOut, part)->Name;
+            const char* name = DALib::g_Engine->GetInstanceName(&nameOut, part)->Name;
             if (name == nullptr)
                 name = "";
-            Archetype::CollisionGroup const* const group = ship->GetGroupByID(groupState.ID);
+            const Archetype::CollisionGroup* const group = ship->GetGroupByID(groupState.ID);
             if (group == nullptr)
                 continue;
             if (_stricmp(name, group->ObjName.Value) != 0)
@@ -710,18 +710,18 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
 
     CHardpointSummary summary;
     summary.AnalyzeInstance(instance);
-    for (CollisionGroupDesc const& groupState : groups)
+    for (const CollisionGroupDesc& groupState : groups)
     {
         if (groupState.Health != 0.0f)
             continue;
         // A saved game can name a group that the ship does not have.
-        Archetype::CollisionGroup const* const group = ship->GetGroupByID(groupState.ID);
+        const Archetype::CollisionGroup* const group = ship->GetGroupByID(groupState.ID);
         if (group == nullptr)
             continue;
-        for (Archetype::DamageObjInfo const& damageObj : group->DmgObjs.Items)
+        for (const Archetype::DamageObjInfo& damageObj : group->DmgObjs.Items)
         {
-            char const* const hpName = damageObj.Hardpoint.Value;
-            Archetype::CRootArchetype const* const arch = Archetype::GetSimple((GameArchetypeID)damageObj.Arch.ID);
+            const char* const hpName = damageObj.Hardpoint.Value;
+            const Archetype::CRootArchetype* const arch = Archetype::GetSimple((GameArchetypeID)damageObj.Arch.ID);
             if (arch == nullptr)
             {
                 g_Fdump(FDUMP_ERROR,
@@ -733,9 +733,9 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
             const InstanceIndex child = MiscUtilLoadArchetypeInstance(*arch, nullptr, nullptr, nullptr);
             if (child == INVALID_INSTANCE_INDEX)
                 continue;
-            NameKey const childKey = MakeNameKey("DpConnect");
-            NameKey const parentKey = MakeNameKey(hpName);
-            long const parent = summary.FindNameInstance(hpName);
+            const NameKey childKey = MakeNameKey("DpConnect");
+            const NameKey parentKey = MakeNameKey(hpName);
+            const long parent = summary.FindNameInstance(hpName);
             DALib::g_Hardpoint->ConnectHardpoints((intptr_t)parent,
                                                 &parentKey, child, &childKey);
         }
@@ -743,10 +743,10 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
 }
 
 // Retail: 0x00448c40
-void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame)
+void GFShipPlaceOnMount(InstanceIndex instance, const Csys* frame)
 {
     const ArchetypeIndex archHandle = DALib::g_Engine->GetInstanceArchetype(instance);
-    NameKey const key = MakeNameKey("HpMount");
+    const NameKey key = MakeNameKey("HpMount");
     HardpointInfo mount;
     if (!DALib::g_Hardpoint->GetHardpoint(archHandle, &key, &mount))
     {
@@ -755,15 +755,15 @@ void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame)
     }
     DALib::g_Engine->ReleaseHandle(archHandle);
 
-    Matrix const mountRotation = mount.Orient;
-    Vector const mountPos = mount.Position;
+    const Matrix mountRotation = mount.Orient;
+    const Vector mountPos = mount.Position;
     Transform inverse;
     ShipInverseFrame(inverse, mountRotation, mountPos);
 
     Transform frameXform;
     frameXform.rotation = frame->Orient;
     frameXform.translation = frame->Pos;
-    Transform const placed = MultiplyTransforms(frameXform, inverse);
+    const Transform placed = MultiplyTransforms(frameXform, inverse);
 
     Transform copy = placed;
     DALib::g_Engine->SetInstanceMatrix(instance, &copy);
@@ -771,10 +771,10 @@ void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame)
 }
 
 // Retail: 0x004478c0
-Csys GFShipMountOffset(CHardpointSummary const* summary, char const* hpName, InstanceIndex rootInstance)
+Csys GFShipMountOffset(const CHardpointSummary* summary, const char* hpName, InstanceIndex rootInstance)
 {
     Csys out;
-    int const index = summary->FindName(hpName);
+    const int index = summary->FindName(hpName);
     if (index == NO_HARDPOINT)
     {
         out.Pos = {0.0f, 0.0f, 0.0f};
@@ -784,13 +784,13 @@ Csys GFShipMountOffset(CHardpointSummary const* summary, char const* hpName, Ins
 
     const InstanceIndex hpInstance =
         summary->GetInstance(index);
-    HardpointInfo const info = summary->GetInfo(index);
-    Matrix const localRotation = info.Orient;
-    Vector const localPos = info.Position;
+    const HardpointInfo info = summary->GetInfo(index);
+    const Matrix localRotation = info.Orient;
+    const Vector localPos = info.Position;
 
-    Transform const* const hpXform =
+    const Transform* const hpXform =
         DALib::g_Engine->GetInstanceTransform(hpInstance);
-    Transform const* const rootXform =
+    const Transform* const rootXform =
         DALib::g_Engine->GetInstanceTransform(rootInstance);
 
     Transform hpInverse;
@@ -799,7 +799,7 @@ Csys GFShipMountOffset(CHardpointSummary const* summary, char const* hpName, Ins
 
     Transform localInverse;
     ShipInverseFrame(localInverse, localRotation, localPos);
-    Transform const result = MultiplyTransforms(localInverse, relativeCopy);
+    const Transform result = MultiplyTransforms(localInverse, relativeCopy);
 
     out.Pos = result.translation;
     out.Orient = result.rotation;

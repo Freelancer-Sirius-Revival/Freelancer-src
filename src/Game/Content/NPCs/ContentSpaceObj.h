@@ -27,8 +27,8 @@ struct ContentSpaceObjParams
 
     ContentSpaceObjParams();
     ~ContentSpaceObjParams();
-    ContentSpaceObjParams(ContentSpaceObjParams const& other);
-    ContentSpaceObjParams& operator=(ContentSpaceObjParams const&) = delete;
+    ContentSpaceObjParams(const ContentSpaceObjParams& other);
+    ContentSpaceObjParams& operator=(const ContentSpaceObjParams&) = delete;
 };
 
 // How much a player has provoked an object. The slots belong to the ship of the player.
@@ -56,19 +56,19 @@ struct SpaceObjPlacement
     Matrix Orientation;
     Vector Position;
 
-    void SetAt(Vector const& atPosition);
-    Vector TransformPoint(Vector const& point) const;
+    void SetAt(const Vector& atPosition);
+    Vector TransformPoint(const Vector& point) const;
 };
 
 class CContentSpaceObj
 {
 public:
-    explicit CContentSpaceObj(ContentSpaceObjParams const* params);
+    explicit CContentSpaceObj(const ContentSpaceObjParams* params);
     virtual ~CContentSpaceObj();
 
     // Replaces the waiting lines by those of a new dialog. A replaced line that comms does not have
     // is skipped when its turn comes: nobody speaks it, and its end is reported as cancelled.
-    void SetPendingComms(std::vector<SpaceObjPendingComm> const& comms);
+    void SetPendingComms(const std::vector<SpaceObjPendingComm>& comms);
     // Sends the first line that waits for key, or skips it, and skips the first replaced one.
     void SendPendingComm(VoiceLineID key, bool skip);
     // -1 without a reputation.

@@ -76,7 +76,7 @@ namespace
 
     UniverseBaseID s_GameflowLocationBase = NO_BASE_ID;
 
-    void MoveHotspotHover(int const* point)
+    void MoveHotspotHover(const int* point)
     {
         CHotspot* hit = nullptr;
         FindHotspotAt(point, &hit);
@@ -106,7 +106,7 @@ namespace
         // Retail: 0x00559050
         CGameflowHotspotHandler()
         {
-            static unsigned const IDS[2] = {USER_MOVE, USER_BUTTON0};
+            static const unsigned IDS[2] = {USER_MOVE, USER_BUTTON0};
             for (unsigned index = 0; index < sizeof(IDS) / sizeof(IDS[0]); ++index)
                 RegisterEvent(IDS[index]);
         }
@@ -126,7 +126,7 @@ namespace
         }
 
     private:
-        bool OnMove(int const* point)
+        bool OnMove(const int* point)
         {
             if (!s_HotspotInputLock)
             {
@@ -141,7 +141,7 @@ namespace
             return false;
         }
 
-        bool OnButton(int const* point)
+        bool OnButton(const int* point)
         {
             if (!HUDCommandRecord()->KeyDown)
                 return false;
@@ -163,12 +163,12 @@ namespace
     // Retail: 0x00558ac0
     void TickGameflow(double deltaSeconds)
     {
-        double const sum = s_GameflowTimeRemainder + deltaSeconds;
-        double const milliseconds = floor(sum * 1000.0);
+        const double sum = s_GameflowTimeRemainder + deltaSeconds;
+        const double milliseconds = floor(sum * 1000.0);
         s_GameflowTimeRemainder = (float)((float)sum - milliseconds * 0.001);
         g_GFScriptManager.Update((int)milliseconds);
 
-        float const dt = (float)deltaSeconds;
+        const float dt = (float)deltaSeconds;
         TickClientLocationController(dt);
 
         std::list<CRoomObject*>& objects = GetRoomObjectList();
@@ -193,7 +193,7 @@ namespace
             return;
         if (GetFadeLevel() != 0.0f)
             return;
-        CRoomRuntime const* const runtime = GetClientCurrentLocationRuntime();
+        const CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
         if (runtime == nullptr)
             return;
         if (runtime->IsCameraMoving())
@@ -322,7 +322,7 @@ namespace
             NNSystemInit(true);
             RefreshLoadingProgress();
 
-            UniverseBaseID const base = GetPlayerBaseID();
+            const UniverseBaseID base = GetPlayerBaseID();
             BaseRoomID location = GetPlayerLocationID();
             if (!SinglePlayer() && location != NO_ROOM_ID)
             {
@@ -354,7 +354,7 @@ namespace
             return UpdateGameflowBaseFrame();
 
         // A black frame, with the windows of the 3D interface.
-        unsigned char const black[4] = {0, 0, 0, 0xff};
+        const unsigned char black[4] = {0, 0, 0, 0xff};
         ClearWin3DBuffersToColor(black);
         if (BeginClientRenderFrame())
         {
@@ -437,8 +437,8 @@ void EnterGameflowBase(UniverseBaseID baseID, BaseRoomID locationID, bool fromIn
 
     // No text on arrival when the start script of the room has run. Without a landing script the
     // text appears at once.
-    CRoomRuntime const* const runtime = GetClientCurrentLocationRuntime();
-    bool const showCaption = !fromIntro;
+    const CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
+    const bool showCaption = !fromIntro;
     if ((runtime == nullptr || !runtime->HasStartScriptRan()) && showCaption)
     {
         if (runtime != nullptr && !runtime->HasLandingScript())
@@ -525,7 +525,7 @@ void ClearHoveredHotspot()
 }
 
 // Retail: 0x00558de0
-void ClearHoveredHotspotIf(CHotspot const* hotspot)
+void ClearHoveredHotspotIf(const CHotspot* hotspot)
 {
     if (hotspot == s_HoveredHotspot)
         s_HoveredHotspot = nullptr;
@@ -537,7 +537,7 @@ void ReleaseHoveredHotspot()
     s_HotspotTracking = false;
     if (s_HoveredHotspot != nullptr)
     {
-        int const zero[2] = {0, 0};
+        const int zero[2] = {0, 0};
         s_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, zero);
     }
     s_HoveredHotspot = nullptr;

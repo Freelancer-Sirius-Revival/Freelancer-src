@@ -193,7 +193,7 @@ docs](#fixes), the comment gives the ID or heading of the entry.
 - Use the containers of the standard library, no hand-written containers or copy functions. Use a
   range-based `for` where the index is not needed.
 - A pointer or reference that a function or local variable only reads through points to `const`
-  (`IObjRW const* const target`), and a getter that changes nothing is a `const` method. `const`
+  (`const IObjRW* const target`), and a getter that changes nothing is a `const` method. `const`
   stays away where the object is changed or deleted, also through a pointer inside it:
   `PhySys::SetMass(CObject* object, float mass)`.
 - A text of unknown length is a `std::string` or `std::wstring`. A fixed array stays in packet and file records, for calls to

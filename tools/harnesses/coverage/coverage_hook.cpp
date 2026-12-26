@@ -10,10 +10,10 @@ extern "C" IMAGE_DOS_HEADER __ImageBase;
 
 static unsigned char* s_Hits = nullptr;
 
-static char const* FileNameOf(char const* const path)
+static const char* FileNameOf(const char* const path)
 {
-    char const* name = path;
-    for (char const* c = path; *c != '\0'; ++c)
+    const char* name = path;
+    for (const char* c = path; *c != '\0'; ++c)
     {
         if (*c == '\\' || *c == '/')
         {
@@ -23,7 +23,7 @@ static char const* FileNameOf(char const* const path)
     return name;
 }
 
-static void AppendNumber(char* const text, DWORD const number)
+static void AppendNumber(char* const text, const DWORD number)
 {
     char digits[11];
     int at = sizeof(digits) - 1;
@@ -37,10 +37,10 @@ static void AppendNumber(char* const text, DWORD const number)
     lstrcatA(text, digits + at);
 }
 
-static unsigned char* MapHitFile(DWORD const size)
+static unsigned char* MapHitFile(const DWORD size)
 {
     static char path[4 * MAX_PATH];
-    DWORD const length = GetEnvironmentVariableA("FL_COVERAGE_DIR", path, MAX_PATH);
+    const DWORD length = GetEnvironmentVariableA("FL_COVERAGE_DIR", path, MAX_PATH);
     if (length == 0 || length >= MAX_PATH)
     {
         return nullptr;
@@ -57,13 +57,13 @@ static unsigned char* MapHitFile(DWORD const size)
     lstrcatA(path, ".hits");
 
     // OPEN_ALWAYS: a DLL that is loaded a second time adds to its marks.
-    HANDLE const file = CreateFileA(path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_ALWAYS,
+    const HANDLE file = CreateFileA(path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_ALWAYS,
                                     FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE)
     {
         return nullptr;
     }
-    HANDLE const mapping = CreateFileMappingA(file, nullptr, PAGE_READWRITE, 0, size, nullptr);
+    const HANDLE mapping = CreateFileMappingA(file, nullptr, PAGE_READWRITE, 0, size, nullptr);
     CloseHandle(file);
     if (mapping == nullptr)
     {
@@ -76,9 +76,9 @@ static unsigned char* MapHitFile(DWORD const size)
 
 static void __cdecl OpenHits()
 {
-    DWORD const error = GetLastError();
-    IMAGE_NT_HEADERS const* const headers = (IMAGE_NT_HEADERS const*)((char const*)&__ImageBase + __ImageBase.e_lfanew);
-    DWORD const size = headers->OptionalHeader.SizeOfImage / 16 + 1;
+    const DWORD error = GetLastError();
+    const IMAGE_NT_HEADERS* const headers = (const IMAGE_NT_HEADERS*)((const char*)&__ImageBase + __ImageBase.e_lfanew);
+    const DWORD size = headers->OptionalHeader.SizeOfImage / 16 + 1;
     unsigned char* hits = MapHitFile(size);
     if (hits == nullptr)
     {

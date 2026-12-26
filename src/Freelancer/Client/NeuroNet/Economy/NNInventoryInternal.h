@@ -10,10 +10,10 @@
 
 constexpr int NO_EMPTY_SLOT_CLASS = -1;
 
-extern VoiceLineID const NN_VOICE_MOUNTED_ID;
+extern const VoiceLineID NN_VOICE_MOUNTED_ID;
 
 // The filter of the player's own inventory when it opens again.
 extern NNItemFilter g_NNInventoryLastMode;
 
 // Only guns that need no ammo, unless ammo_guns_join_on_mount is set.
-void JoinFirstWeaponGroup(GameArchetypeID archID, char const* hardpoint);
+void JoinFirstWeaponGroup(GameArchetypeID archID, const char* hardpoint);

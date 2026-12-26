@@ -146,7 +146,7 @@ public:
                               unsigned int target, unsigned int sender,
                               int scope) = 0;
     virtual unsigned int RegisterHandler(CMessageHandler* handler) = 0;
-    virtual void UnregisterHandler(CMessageHandler const* handler) = 0;
+    virtual void UnregisterHandler(const CMessageHandler* handler) = 0;
     virtual CMessageHandler* LookupHandlerByID(unsigned int id) = 0;
 };
 
@@ -181,7 +181,7 @@ public:
 
     // True when the event was handled. state is the current state, or STATE_MACHINE_ANY_STATE when
     // the current state did not handle the event.
-    virtual bool OnStateEvent(const CSMEventData* event, int const& state) = 0;
+    virtual bool OnStateEvent(const CSMEventData* event, const int& state) = 0;
 
     COMMON_API CStateMachine();
 

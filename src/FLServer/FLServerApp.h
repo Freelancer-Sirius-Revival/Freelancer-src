@@ -48,7 +48,7 @@ public:
     // The title made by ServerControl::SetTitle.
     LPCTSTR GetServerTitle() const;
 
-    ServerControl const& GetServerControl() const { return m_ServerControl; }
+    const ServerControl& GetServerControl() const { return m_ServerControl; }
     ServerControl& GetServerControl() { return m_ServerControl; }
     CDocument* GetMainDocument() const { return m_MainDocument; }
 

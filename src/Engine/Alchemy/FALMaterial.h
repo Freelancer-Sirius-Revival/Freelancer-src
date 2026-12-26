@@ -22,11 +22,11 @@ namespace AlchemyImpl
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
 
-        Genresult DACOM_API CreateInnerMaterial(char const* name) override;
+        Genresult DACOM_API CreateInnerMaterial(const char* name) override;
         Genresult DACOM_API SetBatchBin(unsigned long bin) override;
         Genresult DACOM_API GetBatchBin(unsigned long* out) override;
-        Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
-        Genresult DACOM_API Teardown(MaterialSubmitContext const* context) override;
+        Genresult DACOM_API Bind(const MaterialSubmitContext* context) override;
+        Genresult DACOM_API Teardown(const MaterialSubmitContext* context) override;
         Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType,
                                    unsigned long start, unsigned long count, unsigned long ibStart,
                                    unsigned long indexSpan, unsigned long flags) override;

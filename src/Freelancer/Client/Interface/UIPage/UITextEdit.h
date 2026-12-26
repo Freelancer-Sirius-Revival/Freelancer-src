@@ -9,7 +9,7 @@
 class CUITextEdit : public CRichTextEditWin
 {
 public:
-    static constexpr char const* FACTORY_NAME = "UITextEdit";
+    static constexpr const char* FACTORY_NAME = "UITextEdit";
 
     CUITextEdit();
     ~CUITextEdit() override;

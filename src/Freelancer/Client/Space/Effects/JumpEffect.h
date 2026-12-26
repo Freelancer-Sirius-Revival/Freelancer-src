@@ -90,8 +90,8 @@ struct JumpGateEffect
     explicit JumpGateEffect(CClientSolarGameobj* solar);
     ~JumpGateEffect();
 
-    JumpGateEffect(JumpGateEffect const&) = delete;
-    JumpGateEffect& operator=(JumpGateEffect const&) = delete;
+    JumpGateEffect(const JumpGateEffect&) = delete;
+    JumpGateEffect& operator=(const JumpGateEffect&) = delete;
 
     // Starts the rings whose time has come.
     void Update(float dt);
@@ -112,11 +112,11 @@ struct JumpShipEffect
     // A jump without a gate.
     explicit JumpShipEffect(CClientShipGameobj* ship);
     // A jump through a gate or jump hole. Neither can be null.
-    JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj const* gateSolar);
+    JumpShipEffect(CClientShipGameobj* ship, const CClientSolarGameobj* gateSolar);
     ~JumpShipEffect();
 
-    JumpShipEffect(JumpShipEffect const&) = delete;
-    JumpShipEffect& operator=(JumpShipEffect const&) = delete;
+    JumpShipEffect(const JumpShipEffect&) = delete;
+    JumpShipEffect& operator=(const JumpShipEffect&) = delete;
 
     // How far the camera shakes in the state of the jump that the ship is in.
     float ShakeAmplitude() const;
@@ -143,8 +143,8 @@ struct JumpShipEffect
     float JumpInTime = 0.5f;
     float KillTimeBeforeDone = 0.5f;
     IDString TunnelEffect;            // jump_tunnel_effect
-    unsigned char const* Ambient = nullptr; // jump_ambient; null without a gate
-    unsigned char const* Color = nullptr;   // jump_background_color; null without a gate
+    const unsigned char* Ambient = nullptr; // jump_ambient; null without a gate
+    const unsigned char* Color = nullptr;   // jump_background_color; null without a gate
     CGateTunnel* Tunnel = nullptr;     // null for other ships than the player's
     OwnedEffectCompanion JumpOutFX;
     OwnedEffectCompanion TunnelFX;
@@ -163,7 +163,7 @@ struct JumpShipEffect
 private:
     void AttachToShip(EffectCompanion& fx) const;
     // Starts at the place of the ship and moves with it. False when the effect does not start.
-    bool StartAtShip(IDString const& effectID, EffectCompanion& outFX) const;
+    bool StartAtShip(const IDString& effectID, EffectCompanion& outFX) const;
 };
 
 // The section [JumpShipEffect]. Without one: a default without effects, with a warning.

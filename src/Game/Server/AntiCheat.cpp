@@ -255,24 +255,24 @@ namespace
     }
 
     // Only printable ASCII, so that a name cannot forge a line of the log.
-    std::string Narrow(wchar_t const* text)
+    std::string Narrow(const wchar_t* text)
     {
         std::string out;
         while (text != nullptr && *text != L'\0')
         {
-            wchar_t const ch = *text;
+            const wchar_t ch = *text;
             out.append(1, (ch >= L' ' && ch <= L'~') ? (char)ch : '?');
             ++text;
         }
         return out;
     }
 
-    void PlayerNames(PlayerData const& player, std::string& character, std::string& account)
+    void PlayerNames(const PlayerData& player, std::string& character, std::string& account)
     {
         FmtStr nameA;
         FmtStr nameB;
-        wchar_t const* resolved = nullptr;
-        int const vibe = player.RepVibe;
+        const wchar_t* resolved = nullptr;
+        const int vibe = player.RepVibe;
         if (::Reputation::Vibe::GetName(vibe, nameA, nameB, resolved) != VIBE_RESULT_NOT_FOUND && resolved != nullptr)
             character = Narrow(resolved);
         else
@@ -280,7 +280,7 @@ namespace
         account = Narrow(player.AccountName);
     }
 
-    void PrintLine(GameClientID sessionID, char const* check, char const* text)
+    void PrintLine(GameClientID sessionID, const char* check, const char* text)
     {
         std::string character = "?";
         std::string account = "?";
@@ -293,7 +293,7 @@ namespace
     // Starts a new second and writes how many lines the last one has left out.
     void StartLineSecond(SessionState& state, GameClientID sessionID)
     {
-        long long const second = (long long)std::floor(Now());
+        const long long second = (long long)std::floor(Now());
         if (second == state.LineSecond)
             return;
         state.LineSecond = second;
@@ -308,7 +308,7 @@ namespace
     }
 
     // Writes the line unless LINES_PER_SECOND is reached.
-    void WriteLine(GameClientID sessionID, char const* check, char const* text)
+    void WriteLine(GameClientID sessionID, const char* check, const char* text)
     {
         SessionState& state = s_Sessions[sessionID];
         StartLineSecond(state, sessionID);
@@ -322,12 +322,12 @@ namespace
     }
 
     // Writes the first hit of a test and then every 100th.
-    void Report(char const* kind, GameClientID sessionID, char const* check, char const* format,
+    void Report(const char* kind, GameClientID sessionID, const char* check, const char* format,
                 va_list args)
     {
         SessionState& state = s_Sessions[sessionID];
         StartLineSecond(state, sessionID);
-        unsigned int const hit = ++state.Hits[check];
+        const unsigned int hit = ++state.Hits[check];
         if (hit % REPORT_HIT_INTERVAL != 1)
             return;
         char detail[256];
@@ -338,7 +338,7 @@ namespace
     }
 
     // For reports that a client without changes cannot send.
-    void ReportImpossible(GameClientID sessionID, char const* check, char const* format, ...)
+    void ReportImpossible(GameClientID sessionID, const char* check, const char* format, ...)
     {
         va_list args;
         va_start(args, format);
@@ -347,7 +347,7 @@ namespace
     }
 
     // For values above those of the server. The report is accepted.
-    void ReportMeasured(GameClientID sessionID, char const* check, char const* format, ...)
+    void ReportMeasured(GameClientID sessionID, const char* check, const char* format, ...)
     {
         if (!s_LogMeasured)
             return;
@@ -358,7 +358,7 @@ namespace
     }
 
     // For reports that are accepted and only logged.
-    void ReportObserved(GameClientID sessionID, char const* check, char const* format, ...)
+    void ReportObserved(GameClientID sessionID, const char* check, const char* format, ...)
     {
         va_list args;
         va_start(args, format);
@@ -367,9 +367,9 @@ namespace
     }
 
     // Whether the player has been in the same place for LOCATION_GRACE seconds.
-    bool LocationSettled(SessionState& state, PlayerData const& player)
+    bool LocationSettled(SessionState& state, const PlayerData& player)
     {
-        double const now = Now();
+        const double now = Now();
         if (state.KnownSystemID != player.SystemID || state.KnownBaseID != player.CurrentBase)
         {
             state.PreviousSystemID = state.KnownSystemID;
@@ -381,7 +381,7 @@ namespace
     }
 
     // Whether shipID is the player's ship or was it until a few seconds ago.
-    bool IsRecentShip(SessionState& state, PlayerData const& player, WorldObjectID shipID)
+    bool IsRecentShip(SessionState& state, const PlayerData& player, WorldObjectID shipID)
     {
         if (state.KnownShipID != player.ShipObjectID)
         {
@@ -395,60 +395,60 @@ namespace
     }
 
     // An object that is no CSimple belongs to the sender, as in the client.
-    GameClientID OwnerOf(CSrvGameObject const* obj, GameClientID sessionID)
+    GameClientID OwnerOf(const CSrvGameObject* obj, GameClientID sessionID)
     {
-        CSimple const* const simple = obj->Csimple();
+        const CSimple* const simple = obj->Csimple();
         return simple != nullptr ? simple->GetOwnerPlayer() : sessionID;
     }
 
-    double Distance(Vector const& a, Vector const& b)
+    double Distance(const Vector& a, const Vector& b)
     {
-        double const dx = (double)a.x - (double)b.x;
-        double const dy = (double)a.y - (double)b.y;
-        double const dz = (double)a.z - (double)b.z;
+        const double dx = (double)a.x - (double)b.x;
+        const double dy = (double)a.y - (double)b.y;
+        const double dz = (double)a.z - (double)b.z;
         return std::sqrt(dx * dx + dy * dy + dz * dz);
     }
 
-    bool IsFinite(Vector const& v)
+    bool IsFinite(const Vector& v)
     {
         return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
     }
 
     // A station can have no radius for display on the server. The physical bounds include
     // attached parts, and their centre can differ from the position.
-    double HitObjectRadius(CObject const& object, Vector& center)
+    double HitObjectRadius(const CObject& object, Vector& center)
     {
         if (object.BodyPtr != nullptr)
         {
-            float const radius = object.GetPhysicalRadiusR(center);
+            const float radius = object.GetPhysicalRadiusR(center);
             if (radius > 0.0f && std::isfinite(radius) && IsFinite(center))
                 return radius;
         }
 
         center = object.GetPosition();
-        float const radius = object.GetRadius();
+        const float radius = object.GetRadius();
         return radius > 0.0f && std::isfinite(radius) ? radius : 0.0;
     }
 
     // Adds the munitions of all launchers, also destroyed ones, and returns their shots per
     // second.
-    double ScanLaunchers(CSrvGameObject const* obj, std::set<GameArchetypeID>& munitions)
+    double ScanLaunchers(const CSrvGameObject* obj, std::set<GameArchetypeID>& munitions)
     {
-        CEqObj const* const eqobj = obj->Ceqobj();
+        const CEqObj* const eqobj = obj->Ceqobj();
         if (eqobj == nullptr)
             return 0.0;
         double rate = 0.0;
-        EquipManager const& equipment = eqobj->GetEquipManager();
+        const EquipManager& equipment = eqobj->GetEquipManager();
         EquipTraverser walk((int)ALL_EQUIP_TYPES, true);
-        while (CEquip const* equip = equipment.Traverse(walk))
+        while (const CEquip* equip = equipment.Traverse(walk))
         {
-            CELauncher const* const launcher = CELauncher::Cast(equip);
+            const CELauncher* const launcher = CELauncher::Cast(equip);
             if (launcher == nullptr)
                 continue;
-            Archetype::CProjectileArchetype const* const projectile = launcher->ProjectileArch();
+            const Archetype::CProjectileArchetype* const projectile = launcher->ProjectileArch();
             if (projectile != nullptr)
                 munitions.insert(projectile->GetID());
-            Archetype::CLauncherArchetype const* const arch = launcher->LauncherArch();
+            const Archetype::CLauncherArchetype* const arch = launcher->LauncherArch();
             if (arch != nullptr && arch->RefireDelay > 0.0f)
                 rate += (double)launcher->GetProjectilesPerFire() / (double)arch->RefireDelay;
         }
@@ -456,23 +456,23 @@ namespace
     }
 
     // The longest range of the guns that fire the munition, 0 for none.
-    double GunRange(CSrvGameObject const* obj, GameArchetypeID munitionID)
+    double GunRange(const CSrvGameObject* obj, GameArchetypeID munitionID)
     {
-        CEqObj const* const eqobj = obj->Ceqobj();
+        const CEqObj* const eqobj = obj->Ceqobj();
         if (eqobj == nullptr)
             return 0.0;
         double range = 0.0;
-        EquipManager const& equipment = eqobj->GetEquipManager();
+        const EquipManager& equipment = eqobj->GetEquipManager();
         EquipTraverser walk((int)ALL_EQUIP_TYPES, true);
-        while (CEquip const* equip = equipment.Traverse(walk))
+        while (const CEquip* equip = equipment.Traverse(walk))
         {
-            CEGun const* const gun = CEGun::Cast(equip);
+            const CEGun* const gun = CEGun::Cast(equip);
             if (gun == nullptr)
                 continue;
-            Archetype::CProjectileArchetype const* const projectile = gun->ProjectileArch();
+            const Archetype::CProjectileArchetype* const projectile = gun->ProjectileArch();
             if (projectile == nullptr || projectile->GetID() != munitionID)
                 continue;
-            double const gunRange = (double)gun->GetMunitionRange();
+            const double gunRange = (double)gun->GetMunitionRange();
             if (gunRange > range)
                 range = gunRange;
         }
@@ -481,16 +481,16 @@ namespace
 
     // Logs more reports within RATE_WINDOW than perSecond allows.
     void MeasureRate(std::deque<double>& times, double perSecond, double margin, GameClientID sessionID,
-                     char const* check)
+                     const char* check)
     {
-        double const now = Now();
+        const double now = Now();
         times.push_back(now);
         while (now - times.front() > RATE_WINDOW)
             times.pop_front();
         if (perSecond <= 0.0)
             return;
         // One second more, for reports that arrive together.
-        double const allowed = (RATE_WINDOW + RATE_GRACE_SECONDS) * perSecond * (1.0 + margin / 100.0);
+        const double allowed = (RATE_WINDOW + RATE_GRACE_SECONDS) * perSecond * (1.0 + margin / 100.0);
         if ((double)times.size() > allowed)
             ReportMeasured(sessionID, check, "%u reports in %.0f s, %.1f allowed", (unsigned int)times.size(),
                            RATE_WINDOW, allowed);
@@ -498,13 +498,13 @@ namespace
 
     // The price that the client charges, if the server can compute it: the base must not have a
     // price variance.
-    bool ContainedUnitPrice(PlayerData const& player, UniverseBaseID baseID, TradeGoodID goodID, int& price)
+    bool ContainedUnitPrice(const PlayerData& player, UniverseBaseID baseID, TradeGoodID goodID, int& price)
     {
         if (baseID == NO_BASE_ID || baseID != player.CurrentBase)
             return false;
         if (GoodList::FindByID(goodID) == nullptr)
             return false;
-        BaseEntry const* const entry = GetBaseDB()->FindBase(baseID);
+        const BaseEntry* const entry = GetBaseDB()->FindBase(baseID);
         if (entry == nullptr || entry->Data == nullptr)
             return false;
         if (entry->Data->GetPriceVariance() != 0.0f)
@@ -521,7 +521,7 @@ namespace
     // 0 without a price.
     double ArchPrice(UniverseBaseID baseID, GameArchetypeID archID)
     {
-        CGoodInfo const* const good = GoodList::FindByArchetype(archID);
+        const CGoodInfo* const good = GoodList::FindByArchetype(archID);
         if (good == nullptr)
             return 0.0;
         float value = 0.0f;
@@ -533,26 +533,26 @@ namespace
     // The most that the purchase of a ship can add to the cash: the full value of the old ship,
     // its equipment and the equipment of the new one, which the dealer can keep. A variance of
     // the prices at the base is added.
-    double ShipTradeBound(PlayerData const& player, CGoodInfo const& package)
+    double ShipTradeBound(const PlayerData& player, const CGoodInfo& package)
     {
-        UniverseBaseID const baseID = player.CurrentBase;
-        double const shipFraction = Resale::g_ShipFraction > 1.0f ? (double)Resale::g_ShipFraction : 1.0;
-        double const usedFraction =
+        const UniverseBaseID baseID = player.CurrentBase;
+        const double shipFraction = Resale::g_ShipFraction > 1.0f ? (double)Resale::g_ShipFraction : 1.0;
+        const double usedFraction =
             Resale::g_UsedEquipmentFraction > 1.0f ? (double)Resale::g_UsedEquipmentFraction : 1.0;
         double priceScale = 1.0;
-        BaseEntry const* const entry = GetBaseDB()->FindBase(baseID);
+        const BaseEntry* const entry = GetBaseDB()->FindBase(baseID);
         if (entry != nullptr && entry->Data != nullptr)
             priceScale += std::fabs((double)entry->Data->GetPriceVariance());
         double bound = 0.0;
 
-        CGoodInfo const* const hull = GoodListGet()->FindByShipArch(player.GetShipArchetype());
+        const CGoodInfo* const hull = GoodListGet()->FindByShipArch(player.GetShipArchetype());
         float hullPrice = 0.0f;
         if (hull != nullptr && pub::Market::GetPrice(baseID, hull->ID, hullPrice) == 0 && hullPrice > 0.0f)
             bound += (double)hullPrice * priceScale * shipFraction + 1.0;
 
-        for (EquipDesc const& item : player.Equipment)
+        for (const EquipDesc& item : player.Equipment)
             bound += (ArchPrice(baseID, item.ArchID) * priceScale * usedFraction + 1.0) * (double)item.Count;
-        for (EquipDesc const& item : package.AddonLow)
+        for (const EquipDesc& item : package.AddonLow)
             bound += (ArchPrice(baseID, item.ArchID) * priceScale + 1.0) * (double)item.Count;
         return bound;
     }
@@ -561,7 +561,7 @@ namespace
     // not know whether the client counts it as used, so it pays the claim, up to the higher of
     // the two prices. It pays only for units that the player has. When the price is unknown, it pays
     // the claim.
-    int SaleAmount(PlayerData const& player, PendingSale const& sale, EquipDesc const& item, int count,
+    int SaleAmount(const PlayerData& player, const PendingSale& sale, const EquipDesc& item, int count,
                    GameClientID sessionID)
     {
         int price = 0;
@@ -569,15 +569,15 @@ namespace
             return sale.Claim;
 
         count = std::min<int>(count, item.Count);
-        double const full = (double)(float)price * (double)count;
-        double const usedUnit = (double)(float)price * (double)Resale::g_UsedEquipmentFraction + USED_PRICE_ROUNDING;
-        double const used = (double)count * usedUnit;
+        const double full = (double)(float)price * (double)count;
+        const double usedUnit = (double)(float)price * (double)Resale::g_UsedEquipmentFraction + USED_PRICE_ROUNDING;
+        const double used = (double)count * usedUnit;
         if (full > (double)INT_MAX || used > (double)INT_MAX)
             return sale.Claim;
         int amount = (int)full;
         if (!ArchIsCombinable(item.ArchID))
         {
-            int const most = (int)full > (int)used ? (int)full : (int)used;
+            const int most = (int)full > (int)used ? (int)full : (int)used;
             amount = sale.Claim < most ? sale.Claim : most;
         }
         if (amount != sale.Claim)
@@ -587,9 +587,9 @@ namespace
     }
 
     // A sale whose item was not removed is not paid.
-    void DropSale(SessionState& state, GameClientID sessionID, char const* cause)
+    void DropSale(SessionState& state, GameClientID sessionID, const char* cause)
     {
-        PendingSale const sale = state.Sale;
+        const PendingSale sale = state.Sale;
         state.Sale = PendingSale();
         if (!sale.Active)
             return;
@@ -611,18 +611,18 @@ namespace
     {
         if (SinglePlayer())
             return NO_CLIENT_ID;
-        GameClientID const sender = StringCacheGetSource();
+        const GameClientID sender = StringCacheGetSource();
         if (sender == NO_CLIENT_ID || !g_Players.IsValid(sender))
             return NO_CLIENT_ID;
         return sender;
     }
 
     // Whether a script behavior can take the player to a room of the base.
-    bool HasSentRoomOf(SessionState const& state, UniverseBaseID baseID)
+    bool HasSentRoomOf(const SessionState& state, UniverseBaseID baseID)
     {
-        for (BaseRoomID const roomID : state.SentRooms)
+        for (const BaseRoomID roomID : state.SentRooms)
         {
-            RoomEntry const* const room = GetBaseDB()->FindLocation(roomID);
+            const RoomEntry* const room = GetBaseDB()->FindLocation(roomID);
             if (room != nullptr && room->BaseID == baseID)
                 return true;
         }
@@ -632,16 +632,16 @@ namespace
     // The ship of the sender when objectID is that ship, otherwise null. The client also reports
     // the launches and jumps of the other ships in its system. For the ships of NPCs the server
     // runs them itself, and another player reports his own.
-    CSrvShip const* FindReportedShip(char const* check, GameClientID sender, WorldObjectID objectID)
+    const CSrvShip* FindReportedShip(const char* check, GameClientID sender, WorldObjectID objectID)
     {
         CSrvGameObject* obj = nullptr;
         CStarSystem* system = nullptr;
         if (!Server_FindObject(objectID, obj, system) || system == nullptr)
             return nullptr;
-        PlayerData const& player = g_Players[sender];
+        const PlayerData& player = g_Players[sender];
         if (objectID == player.ShipObjectID)
-            return static_cast<CSrvShip const*>(obj);
-        StarSystemID const systemID = system->GetSystemInfo()->NicknameID;
+            return static_cast<const CSrvShip*>(obj);
+        const StarSystemID systemID = system->GetSystemInfo()->NicknameID;
         if (LocationSettled(s_Sessions[sender], player) && systemID != player.SystemID)
         {
             ReportImpossible(sender, check, "object %s in system %s, the sender is in system %s",
@@ -661,7 +661,7 @@ void ResetSession(GameClientID sessionID)
     s_Sessions[sessionID] = SessionState();
 }
 
-void OnLaunch(GameClientID sessionID, CSrvGameObject const* ship)
+void OnLaunch(GameClientID sessionID, const CSrvGameObject* ship)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
@@ -699,10 +699,10 @@ void OnRoomSent(GameClientID sessionID, BaseRoomID roomID)
 
 UniverseBaseID BaseToEnter(UniverseBaseID baseID, GameClientID sessionID)
 {
-    SessionState const* const state = MultiplayerState(sessionID);
+    const SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
         return baseID;
-    PlayerData const& player = g_Players[sessionID];
+    const PlayerData& player = g_Players[sessionID];
     if (!player.HasSelectedCharacter() || IsSetID(player.EnteredBaseID))
         return baseID;
 
@@ -717,7 +717,7 @@ UniverseBaseID BaseToEnter(UniverseBaseID baseID, GameClientID sessionID)
     }
 
     // Between the base exit and the launch.
-    bool const leftBase = IsSetID(player.ExitedBaseID) && !IsSetID(player.ShipObjectID);
+    const bool leftBase = IsSetID(player.ExitedBaseID) && !IsSetID(player.ShipObjectID);
     if (leftBase && (baseID == player.ExitedBaseID || HasSentRoomOf(*state, baseID)))
         return baseID;
 
@@ -729,11 +729,11 @@ UniverseBaseID BaseToEnter(UniverseBaseID baseID, GameClientID sessionID)
 
 UniverseBaseID BaseToLeave(GameClientID sessionID)
 {
-    SessionState const* const state = MultiplayerState(sessionID);
+    const SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
         return NO_BASE_ID;
-    UniverseBaseID const enteredBaseID = g_Players[sessionID].EnteredBaseID;
-    UniverseBaseID const baseID = IsSetID(enteredBaseID) ? enteredBaseID : state->ExpectedBaseID;
+    const UniverseBaseID enteredBaseID = g_Players[sessionID].EnteredBaseID;
+    const UniverseBaseID baseID = IsSetID(enteredBaseID) ? enteredBaseID : state->ExpectedBaseID;
     if (Universe::GetBase(baseID) == nullptr)
         return NO_BASE_ID;
     ReportImpossible(sessionID, "launch", "launch without leaving base %s", FormatLogID((unsigned int)baseID));
@@ -769,7 +769,7 @@ void OnTradeLane(GameClientID sessionID, bool isInLane)
     state->MotionQuietUntil = Now() + MOTION_QUIET;
 }
 
-void OnServerMove(GameClientID sessionID, Vector const& target)
+void OnServerMove(GameClientID sessionID, const Vector& target)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
@@ -779,14 +779,14 @@ void OnServerMove(GameClientID sessionID, Vector const& target)
     state->MovedAt = Now();
 }
 
-bool AcceptObjCollision(SPObjCollisionInfo const& info, CSrvGameObject const* target, GameClientID sessionID)
+bool AcceptObjCollision(const SPObjCollisionInfo& info, const CSrvGameObject* target, GameClientID sessionID)
 {
     if (SinglePlayer())
         return true;
     // A client without changes sends this only for its own objects and with a damage that is
     // finite and not negative.
-    GameClientID const owner = OwnerOf(target, sessionID);
-    float const damage = info.Damage;
+    const GameClientID owner = OwnerOf(target, sessionID);
+    const float damage = info.Damage;
     if (owner != sessionID)
     {
         ReportImpossible(sessionID, "obj_collision", "object %s of player %u, source %s",
@@ -802,12 +802,12 @@ bool AcceptObjCollision(SPObjCollisionInfo const& info, CSrvGameObject const* ta
     return true;
 }
 
-bool AcceptBadLandsCollision(SPBadLandsObjCollisionInfo const& info, CSrvGameObject const* target,
+bool AcceptBadLandsCollision(const SPBadLandsObjCollisionInfo& info, const CSrvGameObject* target,
                              GameClientID sessionID)
 {
     if (SinglePlayer())
         return true;
-    GameClientID const owner = OwnerOf(target, sessionID);
+    const GameClientID owner = OwnerOf(target, sessionID);
     if (owner == sessionID)
         return true;
     ReportImpossible(sessionID, "badlands_collision", "object %s of player %u",
@@ -815,18 +815,18 @@ bool AcceptBadLandsCollision(SPBadLandsObjCollisionInfo const& info, CSrvGameObj
     return false;
 }
 
-bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject const* victim,
+bool AcceptMunitionCollision(const SPMunitionCollisionInfo& info, const CSrvGameObject* victim,
                              GameClientID sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
         return true;
-    PlayerData const& player = g_Players[sessionID];
+    const PlayerData& player = g_Players[sessionID];
 
     // A client without changes reports hits of its own ship, and missiles that hit its own
     // objects.
-    bool const ownShipAttacks = info.AttackerID == player.ShipObjectID;
-    GameClientID const victimOwner = OwnerOf(victim, sessionID);
+    const bool ownShipAttacks = info.AttackerID == player.ShipObjectID;
+    const GameClientID victimOwner = OwnerOf(victim, sessionID);
     if (!ownShipAttacks && victimOwner != sessionID)
     {
         ReportImpossible(sessionID, "munition_hit", "attacker %s, object %s of player %u, munition %s",
@@ -838,7 +838,7 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
     if (!ownShipAttacks)
     {
         // The launcher of the missile can have been destroyed meanwhile, so this is only logged.
-        CSrvGameObject const* const attacker = Server_LookupGameObject(info.AttackerID);
+        const CSrvGameObject* const attacker = Server_LookupGameObject(info.AttackerID);
         if (attacker == nullptr || attacker->Ceqobj() == nullptr)
             return true;
         std::set<GameArchetypeID> munitions;
@@ -849,7 +849,7 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
         return true;
     }
 
-    CSrvGameObject const* const ship = Server_LookupGameObject(player.ShipObjectID);
+    const CSrvGameObject* const ship = Server_LookupGameObject(player.ShipObjectID);
     double rate = 0.0;
     if (ship != nullptr)
         rate = ScanLaunchers(ship, state->Munitions);
@@ -866,21 +866,21 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
 
     // Compares the distance to the hit object with the range of the gun, and the point of the hit
     // with the object.
-    double const range = GunRange(ship, info.ProjectileArchID);
-    CObject const* const shipObj = ship->Cobj();
-    CObject const* const victimObj = victim->Cobj();
+    const double range = GunRange(ship, info.ProjectileArchID);
+    const CObject* const shipObj = ship->Cobj();
+    const CObject* const victimObj = victim->Cobj();
     if (range > 0.0 && shipObj != nullptr && victimObj != nullptr)
     {
         Vector victimPos;
-        double const radius = HitObjectRadius(*victimObj, victimPos);
-        double const distance = Distance(victimPos, shipObj->GetPosition()) - radius;
-        double const allowed = range * (1.0 + s_HitRangeMargin / 100.0) + RANGE_SLACK;
+        const double radius = HitObjectRadius(*victimObj, victimPos);
+        const double distance = Distance(victimPos, shipObj->GetPosition()) - radius;
+        const double allowed = range * (1.0 + s_HitRangeMargin / 100.0) + RANGE_SLACK;
         if (distance > allowed)
             ReportMeasured(sessionID, "hit_range", "object %s %.0f m from the ship, munition %s, %.0f m allowed",
                            FormatLogID((unsigned int)info.ObjectID), distance, FormatLogID((unsigned int)info.ProjectileArchID), allowed);
 
-        double const offset = Distance(info.HitPos, victimPos);
-        double const allowedOffset = radius * (1.0 + s_HitRangeMargin / 100.0) + RANGE_SLACK;
+        const double offset = Distance(info.HitPos, victimPos);
+        const double allowedOffset = radius * (1.0 + s_HitRangeMargin / 100.0) + RANGE_SLACK;
         // Also true for a NaN position.
         if (!(offset <= allowedOffset))
             ReportMeasured(sessionID, "hit_position", "impact %.0f m from object %s, %.0f m allowed", offset,
@@ -889,7 +889,7 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
     return true;
 }
 
-bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, GameArchetypeID lootID,
+bool AcceptMineAsteroid(StarSystemID systemID, const Vector& position, GameArchetypeID lootID,
                         GameArchetypeID secondaryLoot, unsigned int quantity, GameClientID sessionID)
 {
     if (SinglePlayer())
@@ -897,13 +897,13 @@ bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, GameArche
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
         return false;
-    PlayerData const& player = g_Players[sessionID];
+    const PlayerData& player = g_Players[sessionID];
 
     // The player must be in space in this system. After the server has moved the player, reports
     // about the old system are accepted for a few seconds.
-    bool const settled = LocationSettled(*state, player);
-    bool const inSpaceHere = !IsSetID(player.CurrentBase) && systemID == player.SystemID;
-    bool const lateReport = !settled && systemID == state->PreviousSystemID && systemID != NO_SYSTEM_ID;
+    const bool settled = LocationSettled(*state, player);
+    const bool inSpaceHere = !IsSetID(player.CurrentBase) && systemID == player.SystemID;
+    const bool lateReport = !settled && systemID == state->PreviousSystemID && systemID != NO_SYSTEM_ID;
     if (!inSpaceHere && !lateReport)
     {
         if (settled)
@@ -919,13 +919,13 @@ bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, GameArche
     }
 
     // The client creates asteroids only near the ship.
-    CSrvGameObject const* const ship = IsSetID(player.ShipObjectID)
+    const CSrvGameObject* const ship = IsSetID(player.ShipObjectID)
                                            ? Server_LookupGameObject(player.ShipObjectID)
                                            : nullptr;
-    CObject const* const shipObj = ship != nullptr ? ship->Cobj() : nullptr;
+    const CObject* const shipObj = ship != nullptr ? ship->Cobj() : nullptr;
     if (inSpaceHere && shipObj != nullptr)
     {
-        double const distance = Distance(position, shipObj->GetPosition());
+        const double distance = Distance(position, shipObj->GetPosition());
         if (distance > (double)s_MiningReportDistance)
         {
             ReportImpossible(sessionID, "mining", "asteroid %.0f m from the ship", distance);
@@ -935,17 +935,17 @@ bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, GameArche
 
     // A zone near the position must drop this loot. The client computes min + roll * (max - min)
     // / detail with a detail of at least 0.5, so the count is between min and 2 * max - min.
-    for (Universe::IZone const* zone = Universe::FirstZone(systemID); zone != nullptr;
+    for (const Universe::IZone* zone = Universe::FirstZone(systemID); zone != nullptr;
          zone = Universe::NextZone(zone))
     {
-        CmnAsteroid::LootableZoneEntry const* const loot = zone->GetLootableInfo();
+        const CmnAsteroid::LootableZoneEntry* const loot = zone->GetLootableInfo();
         if (loot == nullptr)
             continue;
         if ((GameArchetypeID)loot->DynamicLootContainerID.ID != lootID ||
             (GameArchetypeID)loot->DynamicLootCommodityID.ID != secondaryLoot)
             continue;
-        long long const minimum = loot->DynamicLootCountMin;
-        long long const maximum = 2LL * loot->DynamicLootCountMax - loot->DynamicLootCountMin;
+        const long long minimum = loot->DynamicLootCountMin;
+        const long long maximum = 2LL * loot->DynamicLootCountMax - loot->DynamicLootCountMin;
         if ((long long)quantity < minimum || (long long)quantity > maximum)
             continue;
         if (!zone->InZone(position, s_MiningReportDistance))
@@ -954,7 +954,7 @@ bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, GameArche
         if (inSpaceHere)
         {
             std::set<GameArchetypeID> munitions;
-            double const rate = ship != nullptr ? ScanLaunchers(ship, munitions) : 0.0;
+            const double rate = ship != nullptr ? ScanLaunchers(ship, munitions) : 0.0;
             MeasureRate(state->MiningTimes, rate, s_MiningRateMargin, sessionID, "mining_rate");
         }
         return true;
@@ -964,25 +964,25 @@ bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, GameArche
     return false;
 }
 
-bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, GameClientID sessionID)
+bool AcceptObjUpdate(const SPObjUpdateInfo& info, const CSrvGameObject* obj, GameClientID sessionID)
 {
     if (SinglePlayer())
         return true;
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
         return false;
-    PlayerData const& player = g_Players[sessionID];
+    const PlayerData& player = g_Players[sessionID];
 
     // A client without changes sends only its own ship.
-    CObject const* const cobj = obj->Cobj();
-    GameClientID const owner = OwnerOf(obj, NO_CLIENT_ID);
+    const CObject* const cobj = obj->Cobj();
+    const GameClientID owner = OwnerOf(obj, NO_CLIENT_ID);
     if (cobj == nullptr || !IsObjectClass(cobj, CObject::CLASS_SHIP) || owner != sessionID)
     {
         ReportImpossible(sessionID, "obj_update", "object %s of player %u", FormatLogID((unsigned int)info.ObjectID), (unsigned int)owner);
         return false;
     }
-    Quaternion const& q = info.Orientation;
-    double const lengthSq = (double)q.w * q.w + (double)q.x * q.x + (double)q.y * q.y + (double)q.z * q.z;
+    const Quaternion& q = info.Orientation;
+    const double lengthSq = (double)q.w * q.w + (double)q.x * q.x + (double)q.y * q.y + (double)q.z * q.z;
     if (!IsFinite(info.Position) || !std::isfinite(info.Timestamp) || !std::isfinite(lengthSq) ||
         lengthSq < MIN_QUATERNION_LENGTH_SQ || lengthSq > MAX_QUATERNION_LENGTH_SQ)
     {
@@ -992,9 +992,9 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, Gam
     }
 
     // Not in a trade lane and not shortly after a launch, a jump or a landing.
-    bool const settled = LocationSettled(*state, player);
-    double const now = Now();
-    double const bound = (double)g_EngineEquipConsts.CruisingSpeed;
+    const bool settled = LocationSettled(*state, player);
+    const double now = Now();
+    const double bound = (double)g_EngineEquipConsts.CruisingSpeed;
 
     // After a move by the server the client still sends the old position for a while: in the tunnel
     // of a jump up to jump_in_tunnel_time. In the new system that would be a wrong place. The
@@ -1002,9 +1002,9 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, Gam
     // LOCATION_GRACE seconds, but not while the ship is in the tunnel.
     if (state->MovePending)
     {
-        double const elapsed = now - state->MovedAt;
-        double const reach = bound * elapsed * (1.0 + s_TeleportMargin / 100.0) + TELEPORT_SLACK;
-        if (elapsed > LOCATION_GRACE && !static_cast<CSrvShip const*>(obj)->IsJumpingIn())
+        const double elapsed = now - state->MovedAt;
+        const double reach = bound * elapsed * (1.0 + s_TeleportMargin / 100.0) + TELEPORT_SLACK;
+        if (elapsed > LOCATION_GRACE && !static_cast<const CSrvShip*>(obj)->IsJumpingIn())
         {
             state->MovePending = false;
         }
@@ -1020,27 +1020,27 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, Gam
     }
 
     // The client moves the ship through the tunnel of a jump gate or hole at more than 1,400 m/s.
-    bool const leaving = static_cast<CSrvShip const*>(obj)->DockedObjID != NO_OBJECT_ID;
+    const bool leaving = static_cast<const CSrvShip*>(obj)->DockedObjID != NO_OBJECT_ID;
 
     if (state->InLane || leaving || now < state->MotionQuietUntil || !settled)
     {
         state->Motion.clear();
         return true;
     }
-    double const time = info.Timestamp;
+    const double time = info.Timestamp;
     if (!state->Motion.empty())
     {
-        double const dt = time - state->Motion.back().Time;
+        const double dt = time - state->Motion.back().Time;
         // The clock of the client starts again with every ship.
         if (dt <= 0.0 || dt > RATE_WINDOW)
             state->Motion.clear();
     }
     if (!state->Motion.empty())
     {
-        MotionSample const& last = state->Motion.back();
-        double const dt = time - last.Time;
-        double const step = Distance(info.Position, last.Position);
-        double const allowed = bound * dt * (1.0 + s_TeleportMargin / 100.0) + TELEPORT_SLACK;
+        const MotionSample& last = state->Motion.back();
+        const double dt = time - last.Time;
+        const double step = Distance(info.Position, last.Position);
+        const double allowed = bound * dt * (1.0 + s_TeleportMargin / 100.0) + TELEPORT_SLACK;
         if (step > allowed)
             ReportMeasured(sessionID, "teleport", "%.0f m in %.2f s, %.0f m allowed", step, dt, allowed);
         // Too soon after the last one: measured, but not kept.
@@ -1056,12 +1056,12 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, Gam
     // Keeps the newest sample that is at least SPEED_WINDOW old as the first one.
     while (state->Motion.size() > 2 && time - state->Motion[1].Time >= SPEED_WINDOW)
         state->Motion.pop_front();
-    MotionSample const& first = state->Motion.front();
-    double const span = time - first.Time;
+    const MotionSample& first = state->Motion.front();
+    const double span = time - first.Time;
     if (span >= SPEED_WINDOW)
     {
-        double const speed = Distance(info.Position, first.Position) / span;
-        double const allowed = bound * (1.0 + s_SpeedMargin / 100.0);
+        const double speed = Distance(info.Position, first.Position) / span;
+        const double allowed = bound * (1.0 + s_SpeedMargin / 100.0);
         if (speed > allowed)
             ReportMeasured(sessionID, "speed", "%.0f m/s over %.1f s, %.0f m/s allowed", speed, span, allowed);
     }
@@ -1072,8 +1072,8 @@ UniverseBaseID QueuedDockBase(UniverseBaseID baseID, GameClientID sessionID)
 {
     if (!g_Players.IsValid(sessionID))
         return NO_BASE_ID;
-    PlayerData const& player = g_Players[sessionID];
-    WorldObjectID const shipID = player.ShipObjectID;
+    const PlayerData& player = g_Players[sessionID];
+    const WorldObjectID shipID = player.ShipObjectID;
     CStarSystem* const system =
         IsSetID(shipID) ? SysDB_LookupSystem(player.SystemID) : nullptr;
     if (system != nullptr)
@@ -1081,15 +1081,15 @@ UniverseBaseID QueuedDockBase(UniverseBaseID baseID, GameClientID sessionID)
         // A solar has the ship in its dock queue from the request until the landing.
         std::list<CSrvGameObject*> solars;
         system->CollectDockableSolars(solars, NO_BASE_ID);
-        for (CSrvGameObject const* object : solars)
+        for (const CSrvGameObject* object : solars)
         {
-            CSrvEqObj const* const solar = static_cast<CSrvEqObj const*>(object);
+            const CSrvEqObj* const solar = static_cast<const CSrvEqObj*>(object);
             if (!solar->IsShipReadyToLand(shipID))
                 continue;
-            CEqObj const* const eqobj = solar->Ceqobj();
+            const CEqObj* const eqobj = solar->Ceqobj();
             if (eqobj == nullptr)
                 continue;
-            UniverseBaseID const target = eqobj->GetDockTarget();
+            const UniverseBaseID target = eqobj->GetDockTarget();
             if (Universe::GetBase(target) == nullptr)
                 continue;
             return target;
@@ -1102,13 +1102,13 @@ UniverseBaseID QueuedDockBase(UniverseBaseID baseID, GameClientID sessionID)
 
 bool AcceptStopTradeRequest(GameClientID sessionID)
 {
-    GameClientID const sender = Sender();
+    const GameClientID sender = Sender();
     if (sender == NO_CLIENT_ID || sessionID == sender)
         return true;
     return g_Players.IsValid(sessionID) && g_Players[sessionID].TradeRequestPartner == sender;
 }
 
-bool AcceptTradeItem(EquipDesc const& item, GameClientID sessionID)
+bool AcceptTradeItem(const EquipDesc& item, GameClientID sessionID)
 {
     if (item.Count > 0)
         return true;
@@ -1116,7 +1116,7 @@ bool AcceptTradeItem(EquipDesc const& item, GameClientID sessionID)
     return false;
 }
 
-void ObserveTradeHealth(GameClientID sessionID, EquipDesc const& item, float knownHealth)
+void ObserveTradeHealth(GameClientID sessionID, const EquipDesc& item, float knownHealth)
 {
     if (item.Health <= knownHealth + REPORTED_HEALTH_TOLERANCE)
         return;
@@ -1126,10 +1126,10 @@ void ObserveTradeHealth(GameClientID sessionID, EquipDesc const& item, float kno
 
 bool AcceptHail(WorldObjectID shipID)
 {
-    GameClientID const sender = Sender();
+    const GameClientID sender = Sender();
     if (sender == NO_CLIENT_ID)
         return true;
-    PlayerData const& player = g_Players[sender];
+    const PlayerData& player = g_Players[sender];
     if (IsRecentShip(s_Sessions[sender], player, shipID))
         return true;
     ReportImpossible(sender, "hail", "ship %u, the sender's ship is %u", (unsigned int)shipID, (unsigned int)player.ShipObjectID);
@@ -1138,10 +1138,10 @@ bool AcceptHail(WorldObjectID shipID)
 
 bool AcceptLaunchComplete(WorldObjectID& baseObjID, WorldObjectID objectID)
 {
-    GameClientID const sender = Sender();
+    const GameClientID sender = Sender();
     if (sender == NO_CLIENT_ID)
         return true;
-    CSrvShip const* const ship = FindReportedShip("launch_complete", sender, objectID);
+    const CSrvShip* const ship = FindReportedShip("launch_complete", sender, objectID);
     if (ship == nullptr || !ship->IsLaunching())
         return false;
     baseObjID = ship->GetLaunchObjectID();
@@ -1150,10 +1150,10 @@ bool AcceptLaunchComplete(WorldObjectID& baseObjID, WorldObjectID objectID)
 
 bool AcceptJumpInComplete(StarSystemID& systemID, WorldObjectID objectID)
 {
-    GameClientID const sender = Sender();
+    const GameClientID sender = Sender();
     if (sender == NO_CLIENT_ID)
         return true;
-    CSrvShip const* const ship = FindReportedShip("jump_in_complete", sender, objectID);
+    const CSrvShip* const ship = FindReportedShip("jump_in_complete", sender, objectID);
     if (ship == nullptr || !ship->IsJumpingIn())
         return false;
     systemID = g_Players[sender].SystemID;
@@ -1170,7 +1170,7 @@ void OnCameraScene(GameClientID sessionID)
 
 bool AcceptCameraScene(GameClientID sessionID)
 {
-    SessionState const* const state = MultiplayerState(sessionID);
+    const SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr || state->CameraSceneSent)
         return true;
     ReportImpossible(sessionID, "invincibility", "camera scene that the server has not started");
@@ -1179,10 +1179,10 @@ bool AcceptCameraScene(GameClientID sessionID)
 
 void ObserveCommComplete(WorldObjectID speakerID, WorldObjectID listenerID)
 {
-    GameClientID const sender = Sender();
+    const GameClientID sender = Sender();
     if (sender == NO_CLIENT_ID)
         return;
-    PlayerData const& player = g_Players[sender];
+    const PlayerData& player = g_Players[sender];
     SessionState& state = s_Sessions[sender];
     if (IsRecentShip(state, player, speakerID) || IsRecentShip(state, player, listenerID))
         return;
@@ -1192,7 +1192,7 @@ void ObserveCommComplete(WorldObjectID speakerID, WorldObjectID listenerID)
 
 void ObserveHullStatus(GameClientID sessionID, float oldHealth, float newHealth)
 {
-    SessionState const* const state = MultiplayerState(sessionID);
+    const SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
         return;
     if (newHealth <= oldHealth + REPAIR_HEALTH_TOLERANCE)
@@ -1203,30 +1203,30 @@ void ObserveHullStatus(GameClientID sessionID, float oldHealth, float newHealth)
                    (double)newHealth);
 }
 
-void MeasureTradeDistance(GameClientID sessionID, CSrvGameObject const* ownShip, CSrvGameObject const* partnerShip)
+void MeasureTradeDistance(GameClientID sessionID, const CSrvGameObject* ownShip, const CSrvGameObject* partnerShip)
 {
     if (SinglePlayer() || ownShip == nullptr || partnerShip == nullptr)
         return;
-    CObject const* const own = ownShip->Cobj();
-    CObject const* const partner = partnerShip->Cobj();
+    const CObject* const own = ownShip->Cobj();
+    const CObject* const partner = partnerShip->Cobj();
     if (own == nullptr || partner == nullptr)
         return;
-    double const distance = Distance(own->GetPosition(), partner->GetPosition());
-    double const allowed = TRADE_DISTANCE * (1.0 + s_TradeDistanceMargin / 100.0);
+    const double distance = Distance(own->GetPosition(), partner->GetPosition());
+    const double allowed = TRADE_DISTANCE * (1.0 + s_TradeDistanceMargin / 100.0);
     if (distance > allowed)
         ReportMeasured(sessionID, "trade_distance", "ships %.0f m apart, %.0f m allowed", distance, allowed);
 }
 
-void ReportDetector(PlayerData const& player, char const* reason, long long surplus)
+void ReportDetector(const PlayerData& player, const char* reason, long long surplus)
 {
     // What the player has more of than at the landing.
     std::map<GameArchetypeID, long long> counts;
-    for (EquipDesc const& item : player.Equipment)
+    for (const EquipDesc& item : player.Equipment)
         counts[item.ArchID] += item.Count;
-    for (EquipDesc const& item : player.EquipSnapshot)
+    for (const EquipDesc& item : player.EquipSnapshot)
         counts[item.ArchID] -= item.Count;
     std::string items;
-    for (auto const& [archID, count] : counts)
+    for (const auto& [archID, count] : counts)
     {
         if (count <= 0)
             continue;
@@ -1244,16 +1244,16 @@ void ReportDetector(PlayerData const& player, char const* reason, long long surp
 
 int PackageCountThisVisit(GameClientID sessionID, GameArchetypeID archID)
 {
-    SessionState const* const state = MultiplayerState(sessionID);
+    const SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
         return 0;
     long long total = 0;
-    for (auto const& [packageID, packageCount] : state->VisitPackages)
+    for (const auto& [packageID, packageCount] : state->VisitPackages)
     {
-        CGoodInfo const* const package = GoodList::FindByID(packageID);
+        const CGoodInfo* const package = GoodList::FindByID(packageID);
         if (package == nullptr)
             continue;
-        for (EquipDesc const& addon : package->AddonLow)
+        for (const EquipDesc& addon : package->AddonLow)
         {
             if (addon.ArchID == archID && addon.Count > 0)
                 total += (long long)addon.Count * (long long)packageCount;
@@ -1262,12 +1262,12 @@ int PackageCountThisVisit(GameClientID sessionID, GameArchetypeID archID)
     return total > (long long)INT_MAX ? INT_MAX : (int)total;
 }
 
-void OnGoodBuy(GFGoodBuyInfo const& info, GameClientID sessionID)
+void OnGoodBuy(const GFGoodBuyInfo& info, GameClientID sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
         return;
-    PlayerData const& player = g_Players[sessionID];
+    const PlayerData& player = g_Players[sessionID];
     DropSale(*state, sessionID, "a purchase followed");
 
     // The ammo of a package that has just been paid: its count limits what is charged.
@@ -1282,7 +1282,7 @@ void OnGoodBuy(GFGoodBuyInfo const& info, GameClientID sessionID)
     }
     state->Ammo = PendingAmmo();
 
-    CGoodInfo const* const good = GoodList::FindByID(info.GoodID);
+    const CGoodInfo* const good = GoodList::FindByID(info.GoodID);
     PendingBuy buy;
     buy.Active = true;
     buy.BaseID = info.BaseID;
@@ -1296,7 +1296,7 @@ void OnGoodBuy(GFGoodBuyInfo const& info, GameClientID sessionID)
     state->Buy = buy;
 }
 
-void OnGoodSell(GFGoodSellInfo const& info, GameClientID sessionID)
+void OnGoodSell(const GFGoodSellInfo& info, GameClientID sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
@@ -1319,8 +1319,8 @@ bool CashChange(int& delta, GameClientID sessionID)
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
         return true;
-    PlayerData const& player = g_Players[sessionID];
-    PendingBuy const buy = state->Buy;
+    const PlayerData& player = g_Players[sessionID];
+    const PendingBuy buy = state->Buy;
     state->Buy = PendingBuy();
     state->Ammo = PendingAmmo();
     DropSale(*state, sessionID, "another cash request followed");
@@ -1333,14 +1333,14 @@ bool CashChange(int& delta, GameClientID sessionID)
         int price = 0;
         if (!ContainedUnitPrice(player, buy.BaseID, buy.GoodID, price))
             return true;
-        long long const cost = (long long)price * (long long)buy.Count;
+        const long long cost = (long long)price * (long long)buy.Count;
         if (cost > (long long)INT_MAX)
             return true;
-        int const amount = -(int)cost;
+        const int amount = -(int)cost;
         if (buy.Package)
         {
-            CGoodInfo const* const good = GoodList::FindByID(buy.GoodID);
-            TradeGoodID const ammoGood = Arch2Good(good->FreeAmmoArchID);
+            const CGoodInfo* const good = GoodList::FindByID(buy.GoodID);
+            const TradeGoodID ammoGood = Arch2Good(good->FreeAmmoArchID);
             int ammoPrice = 0;
             if (!ContainedUnitPrice(player, buy.BaseID, ammoGood, ammoPrice))
                 return true;
@@ -1373,15 +1373,15 @@ bool AcceptSetCash(int& cash, GameClientID sessionID)
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
         return true;
-    PlayerData const& player = g_Players[sessionID];
-    PendingBuy const buy = state->Buy;
+    const PlayerData& player = g_Players[sessionID];
+    const PendingBuy buy = state->Buy;
     state->Buy = PendingBuy();
     state->Ammo = PendingAmmo();
     DropSale(*state, sessionID, "a ship purchase followed");
     state->LastPaymentAt = Now();
 
     // A client without changes sets the cash only when it buys a ship.
-    CGoodInfo const* const package = buy.Active ? GoodList::FindByID(buy.GoodID) : nullptr;
+    const CGoodInfo* const package = buy.Active ? GoodList::FindByID(buy.GoodID) : nullptr;
     if (package == nullptr || package->Category != (unsigned)GOOD_CATEGORY_SHIP || buy.BaseID == NO_BASE_ID ||
         buy.BaseID != player.CurrentBase)
     {
@@ -1390,10 +1390,10 @@ bool AcceptSetCash(int& cash, GameClientID sessionID)
     }
     // The equipment of the package counts as bought here until the player leaves the base.
     ++state->VisitPackages[package->ID];
-    double const bound = (double)player.GetCash() + ShipTradeBound(player, *package);
+    const double bound = (double)player.GetCash() + ShipTradeBound(player, *package);
     if ((double)cash <= bound)
         return true;
-    int const capped = bound >= (double)INT_MAX ? INT_MAX : (int)bound;
+    const int capped = bound >= (double)INT_MAX ? INT_MAX : (int)bound;
     ReportObserved(sessionID, "set_cash", "claimed %d, capped at %d for ship package %s", cash, capped,
                    FormatLogID((unsigned int)buy.GoodID));
     cash = capped;
@@ -1408,7 +1408,7 @@ void OnAddItem(GameArchetypeID archID, int count, GameClientID sessionID)
     DropSale(*state, sessionID, "an item add followed");
     if (!state->Ammo.Active)
         return;
-    PendingAmmo const ammo = state->Ammo;
+    const PendingAmmo ammo = state->Ammo;
     // Ammo comes directly after its purchase, so any other item ends the package.
     state->Ammo = PendingAmmo();
     if (!ammo.Bought)
@@ -1420,8 +1420,8 @@ void OnAddItem(GameArchetypeID archID, int count, GameClientID sessionID)
     if (!ContainedUnitPrice(player, ammo.BaseID, ammo.GoodID, price))
         return;
     // Ammo beyond the purchase is not charged.
-    int const charged = count < ammo.MaxCount ? count : ammo.MaxCount;
-    long long const cost = (long long)price * (long long)charged;
+    const int charged = count < ammo.MaxCount ? count : ammo.MaxCount;
+    const long long cost = (long long)price * (long long)charged;
     if (cost <= 0 || cost > (long long)INT_MAX)
         return;
     player.AdjustCash(-(int)cost, false);
@@ -1438,10 +1438,10 @@ bool AcceptRemoveItem(unsigned short equipID, int count, GameClientID sessionID)
         DropSale(*state, sessionID, "a removal followed with no sale");
         return true;
     }
-    PendingSale const sale = state->Sale;
+    const PendingSale sale = state->Sale;
     state->Sale = PendingSale();
     PlayerData& player = g_Players[sessionID];
-    EquipDesc const* const item = player.Equipment.FindEquipmentItem(equipID);
+    const EquipDesc* const item = player.Equipment.FindEquipmentItem(equipID);
     if (item == nullptr)
     {
         // An older list from the server can bring a sold item back on the client for a moment.

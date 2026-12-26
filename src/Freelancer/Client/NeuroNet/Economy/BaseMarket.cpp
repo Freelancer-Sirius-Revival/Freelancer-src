@@ -54,22 +54,22 @@ namespace
 
 // A price scale is drawn for every good, also for goods that the base does not have.
 // Retail: 0x00437de0
-void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const* base)
+void ClientMarketFill(ClientMarket* market, float priceVariance, const BaseData* base)
 {
-    GoodInfoList const* const goods = GoodListGet();
-    std::list<CGoodInfo*> const* const list = goods->GetList();
+    const GoodInfoList* const goods = GoodListGet();
+    const std::list<CGoodInfo*>* const list = goods->GetList();
     if (list->empty())
         return;
 
-    float const low = (float)(1.0 - priceVariance);
-    float const range = (float)((priceVariance + 1.0) - low);
+    const float low = (float)(1.0 - priceVariance);
+    const float range = (float)((priceVariance + 1.0) - low);
 
-    for (CGoodInfo const* const good : *list)
+    for (const CGoodInfo* const good : *list)
     {
         ClientMarketGood entry;
-        TradeGoodID const key = good->ID;
+        const TradeGoodID key = good->ID;
 
-        std::map<TradeGoodID, MarketGoodInfo> const* const source =
+        const std::map<TradeGoodID, MarketGoodInfo>* const source =
             base != nullptr ? &base->Market : &GetClientCurrentLocationBaseData()->Market;
 
         std::map<TradeGoodID, MarketGoodInfo>::const_iterator found = source->find(key);
@@ -89,7 +89,7 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
         if (entry.Info.MinInventory != 0 && entry.Info.MaxInventory > 0)
             entry.Stock = s_StockFromMarketFile ? entry.Info.MaxInventory : s_DefaultStock;
 
-        int const roll = rand();
+        const int roll = rand();
         entry.PriceScale = (float)(roll * (1.0 / (RAND_MAX + 1.0)) * range + low);
 
         (*market)[key] = entry;
@@ -97,15 +97,15 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
 }
 
 // Retail: 0x00437f70
-int ClientMarketCollectCategory(ClientMarket const* market,
-                                std::list<ClientMarketGood const*>* out, unsigned category)
+int ClientMarketCollectCategory(const ClientMarket* market,
+                                std::list<const ClientMarketGood*>* out, unsigned category)
 {
     int count = 0;
-    for (auto const& [goodID, entry] : *market)
+    for (const auto& [goodID, entry] : *market)
     {
         if (entry.Stock <= 0)
             continue;
-        CGoodInfo const* const good = GoodList::FindByID(entry.Info.GoodID);
+        const CGoodInfo* const good = GoodList::FindByID(entry.Info.GoodID);
         if (good == nullptr)
             continue;
         if (good->Category != category)
@@ -117,15 +117,15 @@ int ClientMarketCollectCategory(ClientMarket const* market,
 }
 
 // Retail: 0x00438060
-float ClientMarketGetPrice(ClientMarket const* market, TradeGoodID goodID)
+float ClientMarketGetPrice(const ClientMarket* market, TradeGoodID goodID)
 {
     ClientMarket::const_iterator it = market->find(goodID);
     if (it == market->end())
         return 0.0f;
 
     // The price is cut to whole credits before the limits apply.
-    ClientMarketGood const& entry = it->second;
-    int const truncated = (int)((double)entry.Info.Price * entry.PriceScale);
+    const ClientMarketGood& entry = it->second;
+    const int truncated = (int)((double)entry.Info.Price * entry.PriceScale);
     float price = (float)truncated;
 
     if ((double)truncated > s_MaxGoodPrice)
@@ -136,7 +136,7 @@ float ClientMarketGetPrice(ClientMarket const* market, TradeGoodID goodID)
 }
 
 // Retail: 0x00438100
-int ClientMarketGetTransactionType(ClientMarket const* market, TradeGoodID goodID)
+int ClientMarketGetTransactionType(const ClientMarket* market, TradeGoodID goodID)
 {
     ClientMarket::const_iterator it = market->find(goodID);
     if (it == market->end())
@@ -145,7 +145,7 @@ int ClientMarketGetTransactionType(ClientMarket const* market, TradeGoodID goodI
 }
 
 // Retail: 0x00438160
-float ClientMarketGetMinLevel(ClientMarket const* market, TradeGoodID goodID)
+float ClientMarketGetMinLevel(const ClientMarket* market, TradeGoodID goodID)
 {
     ClientMarket::const_iterator it = market->find(goodID);
     if (it == market->end())
@@ -154,7 +154,7 @@ float ClientMarketGetMinLevel(ClientMarket const* market, TradeGoodID goodID)
 }
 
 // Retail: 0x004381c0
-float ClientMarketGetMinRep(ClientMarket const* market, TradeGoodID goodID)
+float ClientMarketGetMinRep(const ClientMarket* market, TradeGoodID goodID)
 {
     ClientMarket::const_iterator it = market->find(goodID);
     if (it == market->end())

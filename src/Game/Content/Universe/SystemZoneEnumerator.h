@@ -43,7 +43,7 @@ struct SystemZone
     void SetPath(PatrolPath* path);
     PatrolPath* GetPath() const;
     // The factions of the zone and their weights.
-    WeightedVector<ReputationGroupID> const* GetPopulationFactions() const;
+    const WeightedVector<ReputationGroupID>* GetPopulationFactions() const;
     // 0 for a zone without population.
     float GetTradelaneAttack() const;
 
@@ -52,7 +52,7 @@ struct SystemZone
 
 private:
     // The nickname also tells trade lane zones and mission zones.
-    void SetNickname(char const* nickname);
+    void SetNickname(const char* nickname);
 };
 
 // The path_label of a zone, for CSystemInfo::BuildPatrolPaths.
@@ -75,5 +75,5 @@ struct CSystemZoneEnumerator : public pub::System::CZoneEnumerator
     std::vector<SystemZone>* Zones = nullptr;
     std::vector<ZonePathLabel>* PathLabels = nullptr;
 
-    void OnZone(SpaceZoneID const* zoneID, INIReader* reader) override;
+    void OnZone(const SpaceZoneID* zoneID, INIReader* reader) override;
 };

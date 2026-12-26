@@ -67,7 +67,7 @@ std::map<GameClientID, CContentPlayerState*>* CRmRuntimeMachine::GetMissionPlaye
 // Each message owns a copy of the conversation.
 // Retail: 0x06f84f10
 void CRmOfferComponent::SendConversations(RmCommTrigger trigger, CRmRuntimeMachine* machine,
-                                          CContentPlayerState const* player)
+                                          const CContentPlayerState* player)
 {
     for (CRmConversation& conversation : Conversations)
     {
@@ -75,7 +75,7 @@ void CRmOfferComponent::SendConversations(RmCommTrigger trigger, CRmRuntimeMachi
             continue;
         PrepareConversation(&conversation, machine, player);
         CRmConversationMessage message(&conversation);
-        unsigned int const target = static_cast<CMessageHandler*>(machine)->GetID();
+        const unsigned int target = static_cast<CMessageHandler*>(machine)->GetID();
         SendDelayedMessage(&message, conversation.GetDelay(), target);
     }
 }
@@ -83,10 +83,10 @@ void CRmOfferComponent::SendConversations(RmCommTrigger trigger, CRmRuntimeMachi
 // Retail: 0x06f85020
 void CRmOfferComponent::PrepareConversation(CRmConversation* conversation,
                                             CRmRuntimeMachine* machine,
-                                            CContentPlayerState const* player)
+                                            const CContentPlayerState* player)
 {
     conversation->MarkReady();
-    for (std::unique_ptr<CGcsLine> const& spokenLine : conversation->GetLines())
+    for (const std::unique_ptr<CGcsLine>& spokenLine : conversation->GetLines())
     {
         CRmLine* line = static_cast<CRmLine*>(spokenLine.get());
         line->TextIDs.clear();
@@ -95,8 +95,8 @@ void CRmOfferComponent::PrepareConversation(CRmConversation* conversation,
         ResolveLine(false, line, machine, player);
         if (line->VoiceID == NO_VOICE_ID)
             line->FetchSpeakerVoiceID();
-        FixedString<0x40> const name = MakeVoiceLineName(line->Text.Data, "-", line->VoiceID);
-        VoiceLineID const textID = (VoiceLineID)pub::GetNicknameID(name.Data);
+        const FixedString<0x40> name = MakeVoiceLineName(line->Text.Data, "-", line->VoiceID);
+        const VoiceLineID textID = (VoiceLineID)pub::GetNicknameID(name.Data);
         line->TextIDs.push_back(textID);
         line->PermutationIDs = IDS_COMM_ORDER_1;
         line->Prepared = true;
@@ -105,7 +105,7 @@ void CRmOfferComponent::PrepareConversation(CRmConversation* conversation,
 
 // Retail: 0x06f852b0
 bool CRmOfferComponent::ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
-                                    CContentPlayerState const* player)
+                                    const CContentPlayerState* player)
 {
     return machine->ResolveLine(speaker, line, player);
 }
@@ -115,21 +115,21 @@ namespace
     // The solar component has PLAYERS_IN_RANGE including the limit, and without a player asks
     // the machine for the listeners.
     bool RmResolveRangeLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
-                            CContentPlayerState const* player, bool solar)
+                            const CContentPlayerState* player, bool solar)
     {
         if (speaker)
             return machine->ResolveLine(true, line, player);
-        RmCommTarget const kind = line->TargetKind;
+        const RmCommTarget kind = line->TargetKind;
         if (kind != RM_TARGET_PLAYERS_IN_RANGE && kind != RM_TARGET_PLAYERS_OUT_OF_RANGE)
             return machine->ResolveLine(false, line, player);
         if (player == nullptr)
             return machine->ResolveLine(!solar, line, nullptr);
 
-        std::vector<CContentPlayerState*> const* players = machine->GetMissionPlayers();
+        const std::vector<CContentPlayerState*>* players = machine->GetMissionPlayers();
         line->ReservePlayerIDs(players->size());
         Vector center;
         player->GetShipObject()->GetPosition(&center);
-        for (CContentPlayerState const* other : *players)
+        for (const CContentPlayerState* other : *players)
         {
             if (other->GetShipObject() == nullptr)
                 continue;
@@ -137,10 +137,10 @@ namespace
             other->GetShipObject()->GetPosition(&position);
             if (kind == RM_TARGET_PLAYERS_OUT_OF_RANGE)
             {
-                float const dx = position.x - center.x;
-                float const dy = position.y - center.y;
-                float const dz = position.z - center.z;
-                double const distanceSq = (double)dz * dz +
+                const float dx = position.x - center.x;
+                const float dy = position.y - center.y;
+                const float dz = position.z - center.z;
+                const double distanceSq = (double)dz * dz +
                                           (double)dy * dy +
                                           (double)dx * dx;
                 if (distanceSq > PLAYER_RANGE_SQ)
@@ -148,11 +148,11 @@ namespace
             }
             else
             {
-                Vector const delta = position - center;
-                double const distanceSq = (double)delta.z * delta.z +
+                const Vector delta = position - center;
+                const double distanceSq = (double)delta.z * delta.z +
                                           (double)delta.y * delta.y +
                                           (double)delta.x * delta.x;
-                bool const inRange = solar ? distanceSq <= PLAYER_RANGE_SQ
+                const bool inRange = solar ? distanceSq <= PLAYER_RANGE_SQ
                                              : distanceSq < PLAYER_RANGE_SQ;
                 if (inRange)
                     line->AddPlayerID(other->GetPlayerID());
@@ -164,14 +164,14 @@ namespace
 
 // Retail: 0x06f88df0
 bool CRmShipComponent::ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
-                                   CContentPlayerState const* player)
+                                   const CContentPlayerState* player)
 {
     return RmResolveRangeLine(speaker, line, machine, player, false);
 }
 
 // Retail: 0x06f88af0
 bool CRmSolarComponent::ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
-                                    CContentPlayerState const* player)
+                                    const CContentPlayerState* player)
 {
     return RmResolveRangeLine(speaker, line, machine, player, true);
 }
@@ -228,11 +228,11 @@ namespace
 
     DecompExtended::Registration s_RandomMissionKeysRegistration(RANDOM_MISSION_KEYS);
 
-    double RmDistanceSq(Vector const& a, Vector const& b)
+    double RmDistanceSq(const Vector& a, const Vector& b)
     {
-        double const dx = (double)a.x - (double)b.x;
-        double const dy = (double)a.y - (double)b.y;
-        double const dz = (double)a.z - (double)b.z;
+        const double dx = (double)a.x - (double)b.x;
+        const double dy = (double)a.y - (double)b.y;
+        const double dz = (double)a.z - (double)b.z;
         return (dx * dx + dz * dz) + dy * dy;
     }
 } // namespace
@@ -242,9 +242,9 @@ float GetRmReturnToBattleTime()
     return pub::SinglePlayer() ? s_RmReturnToBattleTimeSp : s_RmReturnToBattleTimeMp;
 }
 
-RefHandle<CObjListStayInRange> MakeRmStayInRange(Vector const& center)
+RefHandle<CObjListStayInRange> MakeRmStayInRange(const Vector& center)
 {
-    RefHandle<CObjListStayInRange> const stayInRange = MakeRef<CObjListStayInRange>();
+    const RefHandle<CObjListStayInRange> stayInRange = MakeRef<CObjListStayInRange>();
     stayInRange->SetSphere(center, s_RmNpcLeashRange);
     return stayInRange;
 }
@@ -270,7 +270,7 @@ CRmRuntimeMachine::~CRmRuntimeMachine()
 }
 
 // Retail: 0x06f8a5c0
-bool CRmRuntimeMachine::OnStateEvent(CSMEventData const* event, int const& state)
+bool CRmRuntimeMachine::OnStateEvent(const CSMEventData* event, const int& state)
 {
     if (state < 0)
         return false;
@@ -317,7 +317,7 @@ CRmSpawnRecord* CRmRuntimeMachine::FindShipByName(FixedString<0x30> name) const
 }
 
 // Retail: 0x06f89e90
-bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerState const* player)
+bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, const CContentPlayerState* player)
 {
     return speaker ? ResolveSpeaker(line) : ResolveListeners(line, player);
 }
@@ -334,16 +334,16 @@ bool CRmRuntimeMachine::ResolveSpeaker(CRmLine* line) const
         return true;
     case RM_TARGET_BIG_SOLAR:
     {
-        CRmRecordList const found = m_Solars->Query(RM_SOLAR_BIG, RM_RECORD_ALIVE, 0);
+        const CRmRecordList found = m_Solars->Query(RM_SOLAR_BIG, RM_RECORD_ALIVE, 0);
         if (found.Records.empty())
             return false;
         line->Speaker = found.Records.front()->ObjectID;
         return true;
     }
     case RM_TARGET_BIG_SHIP:
-        for (CRmSpawnRecord const* record : m_Ships->Records.Records)
+        for (const CRmSpawnRecord* record : m_Ships->Records.Records)
         {
-            if (static_cast<CRmShipRecord const*>(record)->Kind == RM_SHIP_KIND_BIG)
+            if (static_cast<const CRmShipRecord*>(record)->Kind == RM_SHIP_KIND_BIG)
             {
                 line->Speaker = record->ObjectID;
                 return true;
@@ -351,9 +351,9 @@ bool CRmRuntimeMachine::ResolveSpeaker(CRmLine* line) const
         }
         return false;
     case RM_TARGET_DEFENSIVE_SHIP:
-        for (CRmSpawnRecord const* record : m_Ships->Records.Records)
+        for (const CRmSpawnRecord* record : m_Ships->Records.Records)
         {
-            if (static_cast<CRmShipRecord const*>(record)->Kind == RM_SHIP_KIND_DEFENSIVE &&
+            if (static_cast<const CRmShipRecord*>(record)->Kind == RM_SHIP_KIND_DEFENSIVE &&
                 record->State == RM_RECORD_ALIVE)
             {
                 line->Speaker = record->ObjectID;
@@ -362,7 +362,7 @@ bool CRmRuntimeMachine::ResolveSpeaker(CRmLine* line) const
         }
         return false;
     case RM_TARGET_FRIENDLY_SHIP:
-        for (CRmSpawnRecord const* record : m_Ships->Records.Records)
+        for (const CRmSpawnRecord* record : m_Ships->Records.Records)
         {
             if (record->Attitude > 0.0f && record->State == RM_RECORD_ALIVE)
             {
@@ -376,7 +376,7 @@ bool CRmRuntimeMachine::ResolveSpeaker(CRmLine* line) const
     }
 }
 
-bool CRmRuntimeMachine::ResolveListeners(CRmLine* line, CContentPlayerState const* player)
+bool CRmRuntimeMachine::ResolveListeners(CRmLine* line, const CContentPlayerState* player)
 {
     switch (line->TargetKind)
     {
@@ -386,7 +386,7 @@ bool CRmRuntimeMachine::ResolveListeners(CRmLine* line, CContentPlayerState cons
     case RM_TARGET_ALL_PLAYERS:
     {
         std::vector<CContentPlayerState*>* players = GetMissionPlayers();
-        for (CContentPlayerState const* listener : *players)
+        for (const CContentPlayerState* listener : *players)
             line->AddPlayerID(listener->GetPlayerID());
         return true;
     }
@@ -399,14 +399,14 @@ bool CRmRuntimeMachine::ResolveListeners(CRmLine* line, CContentPlayerState cons
             player->GetShipObject()->GetPosition(&center);
         else
             center = m_Position;
-        for (CContentPlayerState const* listener : *players)
+        for (const CContentPlayerState* listener : *players)
         {
             if (listener->GetShipObject() == nullptr)
                 continue;
             Vector other;
             listener->GetShipObject()->GetPosition(&other);
-            double const distanceSq = RmDistanceSq(other, center);
-            bool const keep = line->TargetKind == RM_TARGET_PLAYERS_IN_RANGE
+            const double distanceSq = RmDistanceSq(other, center);
+            const bool keep = line->TargetKind == RM_TARGET_PLAYERS_IN_RANGE
                                   ? distanceSq <= PLAYER_RANGE_SQ
                                   : distanceSq > PLAYER_RANGE_SQ;
             if (keep)
@@ -427,8 +427,8 @@ bool CRmRuntimeMachine::ResolveListeners(CRmLine* line, CContentPlayerState cons
                 ++it;
                 continue;
             }
-            StarSystemID const playerSystem = (*it)->GetSystemRecord()->GetSystemID();
-            bool const same = playerSystem == GetSystemID();
+            const StarSystemID playerSystem = (*it)->GetSystemRecord()->GetSystemID();
+            const bool same = playerSystem == GetSystemID();
             if (same == (line->TargetKind == RM_TARGET_PLAYERS_IN_SYSTEM))
                 line->AddPlayerID((*it)->GetPlayerID());
             ++it;
@@ -450,7 +450,7 @@ bool CRmRuntimeMachine::CanSave() const
 }
 
 // Retail: 0x06f71100
-bool CRmRuntimeMachine::OnIdle(CSMEventData const* event, int const& state)
+bool CRmRuntimeMachine::OnIdle(const CSMEventData* event, const int& state)
 {
     if (state == RM_STATE_IDLE && RmIsEnterEvent(event))
     {
@@ -461,7 +461,7 @@ bool CRmRuntimeMachine::OnIdle(CSMEventData const* event, int const& state)
 }
 
 // Retail: 0x06f8a610
-bool CRmRuntimeMachine::OnWaitStart(CSMEventData const* event, int const& state)
+bool CRmRuntimeMachine::OnWaitStart(const CSMEventData* event, const int& state)
 {
     if (state != RM_STATE_WAIT_START || !IsRmMessage(this, event, RM_MSG_START_MACHINE))
         return false;
@@ -470,7 +470,7 @@ bool CRmRuntimeMachine::OnWaitStart(CSMEventData const* event, int const& state)
 }
 
 // Retail: 0x06f8a670
-bool CRmRuntimeMachine::OnStarted(CSMEventData const* event, int const& state)
+bool CRmRuntimeMachine::OnStarted(const CSMEventData* event, const int& state)
 {
     if (state == RM_STATE_STARTED && RmIsEnterEvent(event))
     {
@@ -484,9 +484,9 @@ bool CRmRuntimeMachine::OnStarted(CSMEventData const* event, int const& state)
 void CRmRuntimeMachine::RefreshObjectives()
 {
     std::vector<CContentPlayerState*> players = *GetMissionPlayers();
-    for (CContentPlayerState const* player : players)
+    for (const CContentPlayerState* player : players)
     {
-        StarSystemID const machineSystem = GetSystemID();
+        const StarSystemID machineSystem = GetSystemID();
         if (player->GetSystemID() == machineSystem)
             UpdatePlayerObjectives(player->GetPlayerID());
     }
@@ -496,7 +496,7 @@ void CRmRuntimeMachine::RefreshObjectives()
 void CRmRuntimeMachine::SendPlaceholderObjectives()
 {
     std::vector<CContentPlayerState*> players = *GetMissionPlayers();
-    for (CContentPlayerState const* player : players)
+    for (const CContentPlayerState* player : players)
     {
         CMissionPlayer* const record = m_Mission->GetOrCreatePlayer(player->GetPlayerID());
         if (record != nullptr)
@@ -508,7 +508,7 @@ namespace
 {
     bool HasSameObjectives(std::list<CMissionObjective*>::const_iterator first,
                            std::list<CMissionObjective*>::const_iterator last,
-                           std::list<CMissionObjective*> const& objectives)
+                           const std::list<CMissionObjective*>& objectives)
     {
         std::list<CMissionObjective*>::const_iterator other = objectives.begin();
         for (; first != last; ++first, ++other)
@@ -528,11 +528,11 @@ namespace
 
         Vector now;
         player->PlayerState->GetPosition(&now);
-        Vector const point =
-            static_cast<CNNObjectivePath const*>(objectives.GetFront())->GetMarker().Position;
+        const Vector point =
+            static_cast<const CNNObjectivePath*>(objectives.GetFront())->GetMarker().Position;
         Vector delta;
         Vec3Assign(&delta, now.x - point.x, now.y - point.y, now.z - point.z);
-        double const distanceSq = (double)delta.z * delta.z +
+        const double distanceSq = (double)delta.z * delta.z +
                                   (double)delta.y * delta.y +
                                   (double)delta.x * delta.x;
         constexpr double PATH_REACH_SQ = 1000000.0;
@@ -588,8 +588,8 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(GameClientID playerID)
     }
 
     // A player at the character selection is in no system.
-    CContentPlayerState const* state = player->PlayerState;
-    CSystemInfo const* const playerSystem = state->GetSystemRecord();
+    const CContentPlayerState* state = player->PlayerState;
+    const CSystemInfo* const playerSystem = state->GetSystemRecord();
     if (playerSystem == nullptr || playerSystem->GetSystemID() != GetSystemID())
         return;
 
@@ -611,7 +611,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(GameClientID playerID)
             RequestObjectiveAfterPath(list);
     }
 
-    bool const countChanged =
+    const bool countChanged =
         !pub::SinglePlayer() && m_Mission->UpdatePlayerCountObjective(player);
     if (replaced || pathChanged || countChanged)
         player->SendObjectives();
@@ -641,9 +641,9 @@ int CRmRuntimeMachine::DrawPathTextID() const
 namespace
 {
     // The first object that a player can dock with at the position, or NO_OBJECT_ID.
-    WorldObjectID FindDockTargetAt(StarSystemID systemID, Vector const& position)
+    WorldObjectID FindDockTargetAt(StarSystemID systemID, const Vector& position)
     {
-        unsigned int const RM_SCAN_CAPACITY = 32;
+        const unsigned int RM_SCAN_CAPACITY = 32;
         WorldObjectID buffer[RM_SCAN_CAPACITY] = {};
         unsigned int count = 0;
         pub::System::ScanObjects(systemID, buffer, RM_SCAN_CAPACITY, position, 0.0f,
@@ -672,30 +672,30 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player)
     }
 
     CSystemInfo* const system = FindSystemInfo(GetSystemID());
-    CContentPlayerState const* const state = player->PlayerState;
+    const CContentPlayerState* const state = player->PlayerState;
     Vector from;
     state->GetPosition(&from);
     // A player at the origin gets no path.
-    bool const placed = (double)from.x * from.x > 1.0 ||
+    const bool placed = (double)from.x * from.x > 1.0 ||
                         (double)from.y * from.y > 1.0 ||
                         (double)from.z * from.z > 1.0;
     if (!placed)
         return false;
 
     std::list<NNPathLeg> legs;
-    float const range = 0.1f;
+    const float range = 0.1f;
     BuildNNPath(system, from, target, &legs, range);
-    int const ids = DrawPathTextID();
+    const int ids = DrawPathTextID();
 
     // The return objective names the first object at the target, or none.
     WorldObjectID targetObjectID = NO_OBJECT_ID;
     if (m_ActiveObjectives[0]->Key == RM_OBJ_RETURN_LOOT)
         targetObjectID = FindDockTargetAt(system->GetSystemID(), target);
 
-    bool const hasShip = state->GetShipObject() != nullptr;
+    const bool hasShip = state->GetShipObject() != nullptr;
     std::list<CMissionObjective*>::iterator where = list->GetMutableObjectives().begin();
-    bool const useDockedInsertPoint = !hasShip && !list->IsEmpty();
-    int const firstType = hasShip ? OBJECTIVE_KEEP_PENDING | OBJECTIVE_REQUEST_PENDING |
+    const bool useDockedInsertPoint = !hasShip && !list->IsEmpty();
+    const int firstType = hasShip ? OBJECTIVE_KEEP_PENDING | OBJECTIVE_REQUEST_PENDING |
                                         OBJECTIVE_STATE_NUMBERED
                                   : OBJECTIVE_STATE_NUMBERED;
     return m_Mission->BuildPathObjectives(system, &legs, list, ids, IDS_BLANK, IDS_BLANK,
@@ -727,38 +727,38 @@ void CRmRuntimeMachine::OnPlayerJoined(GameClientID playerID)
 }
 
 // Retail: 0x06f8b930
-void CRmRuntimeMachine::SetPlayerAttitudes(CContentPlayerState const* player)
+void CRmRuntimeMachine::SetPlayerAttitudes(const CContentPlayerState* player)
 {
     CRmRecordList shipList = m_Ships->Query(RM_SHIP_KIND_NONE, RM_RECORD_ALIVE, 0);
-    for (CRmSpawnRecord const* record : shipList.Records)
+    for (const CRmSpawnRecord* record : shipList.Records)
     {
         if (record->Attitude == NO_ATTITUDE)
             continue;
-        int const playerRep = player->GetReputation();
-        int const shipRep = record->NpcShip->GetReputation();
+        const int playerRep = player->GetReputation();
+        const int shipRep = record->NpcShip->GetReputation();
         pub::Reputation::SetAttitude(shipRep, playerRep, record->Attitude);
     }
     CRmRecordList solarList = m_Solars->Query(RM_SOLAR_NONE, RM_RECORD_ALIVE, 0);
     for (CRmSpawnRecord* spawnRecord : solarList.Records)
     {
-        CRmSolarRecord const* const record = static_cast<CRmSolarRecord*>(spawnRecord);
+        const CRmSolarRecord* const record = static_cast<CRmSolarRecord*>(spawnRecord);
         if (record->Attitude == NO_ATTITUDE)
             continue;
-        int const playerRep = player->GetReputation();
+        const int playerRep = player->GetReputation();
         pub::Reputation::SetAttitude(record->Reputation, playerRep, record->Attitude);
     }
 }
 
 // Retail: 0x06f92680
-void CRmRuntimeMachine::SpawnSolars(std::list<RmSolarSpawn> const* solars)
+void CRmRuntimeMachine::SpawnSolars(const std::list<RmSolarSpawn>* solars)
 {
-    for (RmSolarSpawn const& solar : *solars)
+    for (const RmSolarSpawn& solar : *solars)
         SpawnSolar(&solar);
 }
 
 // Only a created solar gets a record.
 // Retail: 0x06f926b0
-bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn const* solar)
+bool CRmRuntimeMachine::SpawnSolar(const RmSolarSpawn* solar)
 {
     if (m_Offer->MissionSystem == nullptr)
         return false;
@@ -831,10 +831,10 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn const* solar)
         }
         if (record.Attitude != NO_ATTITUDE)
         {
-            std::vector<CContentPlayerState*> const* players = GetMissionPlayers();
-            for (CContentPlayerState const* player : *players)
+            const std::vector<CContentPlayerState*>* players = GetMissionPlayers();
+            for (const CContentPlayerState* player : *players)
             {
-                int const playerRep = player->GetReputation();
+                const int playerRep = player->GetReputation();
                 pub::Reputation::SetAttitude(info.VibeHandle, playerRep, record.Attitude);
             }
         }
@@ -857,7 +857,7 @@ namespace
     }
 
     // When no free position is found, a second search starts higher and with another clearance.
-    void RmFindSpawnPoint(RmShipGroup const* group, float startRadius, float clearance,
+    void RmFindSpawnPoint(const RmShipGroup* group, float startRadius, float clearance,
                           float secondClearance, float lift,
                           pub::SpaceObj::PosSelectionType selection, Vector* outPosition)
     {
@@ -885,11 +885,11 @@ namespace
     void RmTuneShipJob(pub::AI::Personality::JobStruct* job)
     {
         using JobStruct = pub::AI::Personality::JobStruct;
-        float const range = s_RmNpcLeashRange + s_RmNpcLeashRange;
-        int const kinds[4] = {JobStruct::ATTACK_CLASS_WEAPONS_PLATFORM,
+        const float range = s_RmNpcLeashRange + s_RmNpcLeashRange;
+        const int kinds[4] = {JobStruct::ATTACK_CLASS_WEAPONS_PLATFORM,
                               JobStruct::ATTACK_CLASS_SOLAR, JobStruct::ATTACK_CLASS_ANYTHING,
                               JobStruct::ATTACK_CLASS_END};
-        int const flags = JobStruct::ATTACK_WEAPON_GUNS | JobStruct::ATTACK_WEAPON_GUIDED |
+        const int flags = JobStruct::ATTACK_WEAPON_GUNS | JobStruct::ATTACK_WEAPON_GUIDED |
                           JobStruct::ATTACK_WEAPON_UNGUIDED | JobStruct::ATTACK_WEAPON_TORPEDO;
         JobStruct::AttackPreference* const prefs = job->AttackPreferences;
         job->FleeSceneThreatStyle = pub::AI::Personality::TOUGHNESS_HARDEST;
@@ -914,7 +914,7 @@ namespace
     }
 
     // The first group is placed near its position, every later wave farther away.
-    void RmFindGroupSpawnPoint(RmShipGroup const* group, bool notFirst, Vector* outPosition)
+    void RmFindGroupSpawnPoint(const RmShipGroup* group, bool notFirst, Vector* outPosition)
     {
         constexpr float FIRST_GROUP_SEARCH_RADIUS = 350.0f;
         constexpr float FIRST_GROUP_CLEARANCE = 50.0f;
@@ -933,7 +933,7 @@ namespace
 
     // Gives the ship its own name, a random name or the name of the [NPC]. Returns the gender of
     // the name, GENDER_NONE for the name of the [NPC].
-    CostumeGender RmCreateShipReputation(CRmShipSpawn const& ship, ContentNpcShipParams* params)
+    CostumeGender RmCreateShipReputation(const CRmShipSpawn& ship, ContentNpcShipParams* params)
     {
         NpcNameParams name;
         if (ship.TargetName != nullptr)
@@ -960,14 +960,14 @@ namespace
         return name.Gender;
     }
 
-    void RmAddStayInRange(RmShipGroup const& group, ContentNpcShipParams* params)
+    void RmAddStayInRange(const RmShipGroup& group, ContentNpcShipParams* params)
     {
         params->Directives.emplace_back(MakeRmStayInRange(group.Position));
     }
 
-    void RmAddGotoGroup(RmShipGroup const& group, ContentNpcShipParams* params)
+    void RmAddGotoGroup(const RmShipGroup& group, ContentNpcShipParams* params)
     {
-        RefHandle<CObjListGotoVec> const gotoGroup = MakeRef<CObjListGotoVec>();
+        const RefHandle<CObjListGotoVec> gotoGroup = MakeRef<CObjListGotoVec>();
         constexpr float GOTO_GROUP_RANGE = 500.0f;
         gotoGroup->SetDestination(group.Position, GOTO_GROUP_RANGE, -1.0f, NO_OBJECT_ID, false, false);
         gotoGroup->Op.Priority = pub::AI::DIR_PRI_LOW;
@@ -975,10 +975,10 @@ namespace
     }
 } // namespace
 
-void CRmRuntimeMachine::FillShipParams(RmShipGroup const& group, CRmShipSpawn const& ship,
+void CRmRuntimeMachine::FillShipParams(const RmShipGroup& group, const CRmShipSpawn& ship,
                                        ContentNpcShipParams* params)
 {
-    CostumeGender const nameGender = RmCreateShipReputation(ship, params);
+    const CostumeGender nameGender = RmCreateShipReputation(ship, params);
     params->Nickname = ship.Nickname.Data;
     ApplyNpcShipArchByID(params, ship.Npc.NpcShipArch.ID, nullptr, nullptr);
     ApplyNpcShipFaction(ship.Npc.Affiliation, nameGender, params);
@@ -988,7 +988,7 @@ void CRmRuntimeMachine::FillShipParams(RmShipGroup const& group, CRmShipSpawn co
     params->LabelIDs = ship.LabelIDs;
     params->DockIndex = group.ArrivalDockIndex;
     params->Cargo.clear();
-    for (MissionShipCargo const& cargo : ship.Cargo)
+    for (const MissionShipCargo& cargo : ship.Cargo)
     {
         pub::SpaceObj::CargoDesc desc;
         desc.GoodID = cargo.GoodID;
@@ -999,8 +999,8 @@ void CRmRuntimeMachine::FillShipParams(RmShipGroup const& group, CRmShipSpawn co
     params->HitPoints = ship.HitPoints;
 }
 
-CRmShipRecord CRmRuntimeMachine::MakeShipRecord(RmShipGroup const& group,
-                                                CRmShipSpawn const& ship)
+CRmShipRecord CRmRuntimeMachine::MakeShipRecord(const RmShipGroup& group,
+                                                const CRmShipSpawn& ship)
 {
     CRmShipRecord record;
     record.Name = ship.Nickname.Data;
@@ -1015,7 +1015,7 @@ CRmShipRecord CRmRuntimeMachine::MakeShipRecord(RmShipGroup const& group,
 }
 
 void CRmRuntimeMachine::AddSpawnedShips(std::vector<CRmShipRecord>* records,
-                                        std::list<CContentNpcShip*> const& created)
+                                        const std::list<CContentNpcShip*>& created)
 {
     std::list<CContentNpcShip*>::const_iterator spawned = created.begin();
     for (std::vector<CRmShipRecord>::iterator record = records->begin(); record != records->end();
@@ -1036,17 +1036,17 @@ void CRmRuntimeMachine::AddSpawnedShips(std::vector<CRmShipRecord>* records,
 }
 
 // The ships are hostile to every other living ship with another attitude, in both directions.
-void CRmRuntimeMachine::SetSpawnedAttitudes(std::vector<CRmShipRecord> const& records)
+void CRmRuntimeMachine::SetSpawnedAttitudes(const std::vector<CRmShipRecord>& records)
 {
-    std::vector<CContentPlayerState*> const* players = GetMissionPlayers();
-    for (CRmShipRecord const& record : records)
+    const std::vector<CContentPlayerState*>* players = GetMissionPlayers();
+    for (const CRmShipRecord& record : records)
     {
         if (record.Attitude == NO_ATTITUDE)
             continue;
-        int const shipRep = record.NpcShip->GetReputation();
-        for (CContentPlayerState const* player : *players)
+        const int shipRep = record.NpcShip->GetReputation();
+        for (const CContentPlayerState* player : *players)
             pub::Reputation::SetAttitude(shipRep, player->GetReputation(), record.Attitude);
-        for (CRmSpawnRecord const* other : m_Ships->Records.Records)
+        for (const CRmSpawnRecord* other : m_Ships->Records.Records)
         {
             if (other->State != RM_RECORD_ALIVE)
                 continue;
@@ -1054,7 +1054,7 @@ void CRmRuntimeMachine::SetSpawnedAttitudes(std::vector<CRmShipRecord> const& re
                 continue;
             if (other->Attitude == record.Attitude)
                 continue;
-            int const otherRep = other->NpcShip->GetReputation();
+            const int otherRep = other->NpcShip->GetReputation();
             pub::Reputation::SetAttitude(shipRep, otherRep, RM_ATTITUDE_HOSTILE);
             pub::Reputation::SetAttitude(otherRep, shipRep, RM_ATTITUDE_HOSTILE);
         }
@@ -1072,7 +1072,7 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
     std::list<ContentNpcShipParams> blocks;
     std::vector<CRmShipRecord> records;
     records.reserve(group->Ships.size());
-    for (CRmShipSpawn const& ship : group->Ships)
+    for (const CRmShipSpawn& ship : group->Ships)
     {
         blocks.push_back(ContentNpcShipParams());
         FillShipParams(*group, ship, &blocks.back());
@@ -1108,7 +1108,7 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
 // Retail: 0x06f90f60
 bool CRmRuntimeMachine::SpawnLoot(RmLootSpawn* loot)
 {
-    CSystemInfo const* system = m_Offer->MissionSystem;
+    const CSystemInfo* system = m_Offer->MissionSystem;
     if (system == nullptr)
         return false;
     pub::SpaceObj::LootInfo* info = &loot->Info;
@@ -1119,7 +1119,7 @@ bool CRmRuntimeMachine::SpawnLoot(RmLootSpawn* loot)
         info->NameID = (unsigned int)(loot->CriticalLoot->Name + IDS_LOOT_ESCAPE_POD);
     if (loot->RelPos)
     {
-        WorldObjectID const parent = info->OwnerObjID;
+        const WorldObjectID parent = info->OwnerObjID;
         if (IsSetID(parent))
         {
             Vector parentPosition;
@@ -1189,7 +1189,7 @@ std::list<CMissionObjective*>::iterator CRmRuntimeMachine::ObjectiveListPosition
     std::vector<CRmObjective*>::iterator where)
 {
     int offset = 0;
-    for (CMissionObjective const* objective : m_Objectives.GetObjectives())
+    for (const CMissionObjective* objective : m_Objectives.GetObjectives())
     {
         if (objective->GetType() == NNOBJ_PATH)
         {
@@ -1229,7 +1229,7 @@ bool CRmRuntimeMachine::RebuildObjective(int key)
         return false;
     std::list<CMissionObjective*>::iterator node = ObjectiveListPosition(it);
     CRmObjective* const objective = *it;
-    size_t const index = (size_t)(it - m_ActiveObjectives.begin());
+    const size_t index = (size_t)(it - m_ActiveObjectives.begin());
     m_ActiveObjectives.erase(it);
     std::list<CMissionObjective*>::iterator next = node;
     ++next;
@@ -1292,15 +1292,15 @@ bool CRmVignetteMachine::GetTextParam(RmTextParam param, FmtStr* out)
 // Retail: 0x06f8a820
 void CRmVignetteMachine::Shutdown()
 {
-    CSystemInfo const* const system = m_VignetteOffer->MissionSystem;
-    StarSystemID const systemID = system != nullptr ? system->GetSystemID() : NO_SYSTEM_ID;
+    const CSystemInfo* const system = m_VignetteOffer->MissionSystem;
+    const StarSystemID systemID = system != nullptr ? system->GetSystemID() : NO_SYSTEM_ID;
     if (m_VignetteOffer->TargetShips.Active)
     {
-        Vector const& center = m_VignetteOffer->TargetShips.Position;
+        const Vector& center = m_VignetteOffer->TargetShips.Position;
         SpacePopRemoveExclusionSphere(systemID, center.x, center.y, center.z, RM_AREA_RANGE);
     }
     {
-        Vector const& center = m_VignetteOffer->Solars.Active ? m_VignetteOffer->Solars.Position
+        const Vector& center = m_VignetteOffer->Solars.Active ? m_VignetteOffer->Solars.Position
                                                               : m_VignetteOffer->Ships.Position;
         SpacePopRemoveExclusionSphere(systemID, center.x, center.y, center.z, RM_AREA_RANGE);
     }
@@ -1311,7 +1311,7 @@ void CRmVignetteMachine::Shutdown()
     CRmRecordList shipList = m_Ships->Query(RM_SHIP_KIND_NONE, RM_RECORD_ALIVE, 0);
     pub::AI::CSetZoneBehaviorParams zoneParams;
     zoneParams.ZoneInvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_CLEAR_USER_ZONE;
-    for (CRmSpawnRecord const* record : shipList.Records)
+    for (const CRmSpawnRecord* record : shipList.Records)
     {
         CContentNpcShip* const ship = record->NpcShip;
         ship->Longevity = RELEASED_SHIP_LONGEVITY;
@@ -1324,14 +1324,14 @@ void CRmVignetteMachine::Shutdown()
     }
 
     CRmRecordList solarList = m_Solars->Query(RM_SOLAR_NONE, RM_RECORD_ALIVE, 0);
-    for (CRmSpawnRecord const* record : solarList.Records)
+    for (const CRmSpawnRecord* record : solarList.Records)
         m_VignetteOffer->MissionSystem->SetDestroyWhenAway(record->ObjectID, true);
 
     CRmRecordList lootList =
         m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, NO_OBJECT_ID, RM_RECORD_ALIVE, NO_CLIENT_ID);
     for (CRmSpawnRecord* spawnRecord : lootList.Records)
     {
-        CRmLootRecord const* const record = static_cast<CRmLootRecord*>(spawnRecord);
+        const CRmLootRecord* const record = static_cast<CRmLootRecord*>(spawnRecord);
         if (record->Kind == RM_LOOT_CRITICAL)
             pub::SpaceObj::Destroy(record->ObjectID, DESTROY_VANISH);
         else
@@ -1340,11 +1340,11 @@ void CRmVignetteMachine::Shutdown()
 
     UnmarkObjects(*GetMissionPlayers());
 
-    CRmOfferComponent const* const components[] = {&m_VignetteOffer->General, &m_VignetteOffer->TargetShips,
+    const CRmOfferComponent* const components[] = {&m_VignetteOffer->General, &m_VignetteOffer->TargetShips,
                                                    &m_VignetteOffer->Solars, &m_VignetteOffer->Ships};
-    for (CRmOfferComponent const* component : components)
+    for (const CRmOfferComponent* component : components)
     {
-        for (auto const& [key, objective] : component->Objectives.Objectives)
+        for (const auto& [key, objective] : component->Objectives.Objectives)
         {
             if (objective->GetType() == RM_OBJECTIVE_KIND_TARGETS)
                 static_cast<CRmObjectiveTargets*>(objective.get())->ClearTargets();
@@ -1358,8 +1358,8 @@ void CRmVignetteMachine::OnSucceeded()
 {
     // Seconds.
     constexpr float MISSION_AREA_SECONDS = 120.0f;
-    FmtStr const* text = m_VignetteOffer->RewardText.Build(this);
-    std::vector<CContentPlayerState*> const* players = GetMissionPlayers();
+    const FmtStr* text = m_VignetteOffer->RewardText.Build(this);
+    const std::vector<CContentPlayerState*>* players = GetMissionPlayers();
     for (CContentPlayerState* player : *players)
     {
         bool inMissionArea = false;
@@ -1367,7 +1367,7 @@ void CRmVignetteMachine::OnSucceeded()
         {
             Vector where;
             player->GetPosition(&where);
-            double const limit = (double)RM_AREA_RANGE * RM_AREA_RANGE;
+            const double limit = (double)RM_AREA_RANGE * RM_AREA_RANGE;
             inMissionArea = RmDistanceSq(where, m_Position) < limit;
         }
         if (inMissionArea)
@@ -1383,33 +1383,33 @@ void CRmVignetteMachine::OnSucceeded()
     // All players have left since the last goal.
     if (players->empty())
         return;
-    GameClientID const firstPlayer = (*players->begin())->GetPlayerID();
+    const GameClientID firstPlayer = (*players->begin())->GetPlayerID();
     pub::Player::DisplayMissionMessage(firstPlayer, *text, MISSION_MSG_RANDOM_SUCCESS,
                                        true);
 }
 
 // Also takes the mission cargo from all players.
 // Retail: 0x06f8ab10
-void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const& players)
+void CRmVignetteMachine::UnmarkObjects(const std::vector<CContentPlayerState*>& players)
 {
     CRmRecordList shipList = m_Ships->Query(RM_SHIP_KIND_NONE, RM_RECORD_ALIVE, 0);
-    for (CRmSpawnRecord const* record : shipList.Records)
+    for (const CRmSpawnRecord* record : shipList.Records)
     {
-        CContentNpcShip const* const ship = record->NpcShip;
-        for (CContentPlayerState const* player : players)
+        const CContentNpcShip* const ship = record->NpcShip;
+        for (const CContentPlayerState* player : players)
             pub::Player::MarkObj(player->GetPlayerID(), ship->SpaceObjID, MARK_OBJ_UNMARK);
     }
     CRmRecordList solarList = m_Solars->Query(RM_SOLAR_NONE, RM_RECORD_ALIVE, 0);
-    for (CRmSpawnRecord const* record : solarList.Records)
+    for (const CRmSpawnRecord* record : solarList.Records)
     {
-        for (CContentPlayerState const* player : players)
+        for (const CContentPlayerState* player : players)
             pub::Player::MarkObj(player->GetPlayerID(), record->ObjectID, MARK_OBJ_UNMARK);
     }
     CRmRecordList lootList =
         m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, NO_OBJECT_ID, RM_RECORD_ALIVE, NO_CLIENT_ID);
-    for (CRmSpawnRecord const* record : lootList.Records)
+    for (const CRmSpawnRecord* record : lootList.Records)
     {
-        for (CContentPlayerState const* player : players)
+        for (const CContentPlayerState* player : players)
             pub::Player::MarkObj(player->GetPlayerID(), record->ObjectID, MARK_OBJ_UNMARK);
     }
     // The critical loot is taken from its holder's cargo.
@@ -1417,7 +1417,7 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const& 
         m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, NO_OBJECT_ID, RM_RECORD_TRACTORED, NO_CLIENT_ID).Records;
     for (CRmSpawnRecord* spawnRecord : lootList.Records)
     {
-        CRmLootRecord const* const record = static_cast<CRmLootRecord*>(spawnRecord);
+        const CRmLootRecord* const record = static_cast<CRmLootRecord*>(spawnRecord);
         pub::Player::RemoveCargo(record->HolderID, record->CargoSlot, 1);
     }
 }

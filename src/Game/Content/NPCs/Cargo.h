@@ -19,7 +19,7 @@ struct CargoPick
     float Weight;           // its share of the hold
 
     CargoPick() = default;
-    CargoPick(BaseCommodity const* entry, float weight);
+    CargoPick(const BaseCommodity* entry, float weight);
     CargoPick(TradeGoodID goodID, unsigned int count, float weight)
         : GoodID(goodID)
         , Count(count)
@@ -33,12 +33,12 @@ struct CargoPick
 void __cdecl FitCargoToHold(GameArchetypeID shipArchID, std::vector<CargoPick>* cargo);
 
 // Appends the goods of the faction that the market has, with their counts as weights.
-void __cdecl FilterCargoPicks(std::vector<TradeGoodID> const& goods,
-                              std::vector<BaseCommodity> const& market,
+void __cdecl FilterCargoPicks(const std::vector<TradeGoodID>& goods,
+                              const std::vector<BaseCommodity>& market,
                               std::vector<CargoPick>* out);
 
 // Draws a good by its weight. picks must not be empty.
-CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const& picks);
+const CargoPick* __cdecl PickWeightedCargo(const std::vector<CargoPick>& picks);
 
 // For ships with a CGuideDesc: draws the good the ship trades between its two bases, writes it to
 // the guide and fills the hold of the ship with it.

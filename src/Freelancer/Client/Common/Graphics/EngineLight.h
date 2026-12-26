@@ -46,8 +46,8 @@ struct CEngineLight
     virtual bool Enable();
     virtual void Disable();
 
-    D3DLight8 const& GetD3d() const { return m_D3d; }
-    Vector const& GetPosition() const { return m_Position; }
+    const D3DLight8& GetD3d() const { return m_D3d; }
+    const Vector& GetPosition() const { return m_Position; }
     int GetType() const { return m_Type; }
     unsigned GetFlags() const { return m_Flags; }
 
@@ -65,22 +65,22 @@ private:
     int m_Type;             // EngineLightType
     unsigned m_Flags;       // EngineLightFlags
     // "ambient_curve": the brightness of an ambient light over the distance.
-    CGraph const* m_AmbientCurve;
-    CGraph const* m_ZoneCurve;    // "atten_curve": the brightness over the distance
-    CGraph const* m_ColorCurve;   // "color_curve": the colour over time
+    const CGraph* m_AmbientCurve;
+    const CGraph* m_ZoneCurve;    // "atten_curve": the brightness over the distance
+    const CGraph* m_ColorCurve;   // "color_curve": the colour over time
     // The length of m_ColorCurve in seconds.
     float m_ColorCurvePeriod;
 
 public:
     // Position and Direction are not copied.
-    void SetLight(D3DLight8 const* source);
+    void SetLight(const D3DLight8* source);
 
     // The D3DLIGHT8 gets the position with a negated Z.
-    void SetPosition(Vector const* pos3);
+    void SetPosition(const Vector* pos3);
 
-    void SetOrientation(Matrix const* orient);
+    void SetOrientation(const Matrix* orient);
 
-    void SetTransform(Matrix const* orient, Vector const* pos3);
+    void SetTransform(const Matrix* orient, const Vector* pos3);
 
     // Give a changed D3DLIGHT8 to the pipeline.
     void PushUpdate();
@@ -94,9 +94,9 @@ public:
     void SetRadius(float radius);
 
     // Changes only the third column of the orientation.
-    void SetDirection(Vector const* dir3);
+    void SetDirection(const Vector* dir3);
 
-    void SetColorBytes(unsigned char const rgb[3]);
+    void SetColorBytes(const unsigned char rgb[3]);
 
     // The full angle in degrees; the inner cone has half of it. The pipeline's light is not
     // updated.
@@ -104,42 +104,42 @@ public:
 
     // Read one key of [LightSource]: pos, range, color, type, attenuation, direction,
     // ambient_curve, atten_curve or color_curve. False for any other key.
-    bool ReadValue(char const* name, char const* value);
+    bool ReadValue(const char* name, const char* value);
 
     // Whether the light is on and reaches a sphere of extraRadius at the point. A directional light
     // without a curve reaches everything.
-    bool AffectsPoint(float const* point3, float extraRadius) const;
+    bool AffectsPoint(const float* point3, float extraRadius) const;
 
     // The colour at a distance and at the present time, 0..1. Returns whether a curve changed it.
     bool GetEffectiveColor(float dist, float* outColor3);
 
     // The direction toward point for a light with a position, otherwise the light's own direction
     // reversed. outDist gets the distance to point and can be null.
-    Vector* ComputeDirection(Vector* outDir3, float const* point, float* outDist);
+    Vector* ComputeDirection(Vector* outDir3, const float* point, float* outDist);
 
     // The light at a point: direction and colour. An ambient light is added to outAmbient3. False
     // without writing anything when the light is off.
-    bool Sample(float const* point, float* outDir3, float* outAmbient3, float* outColor3);
+    bool Sample(const float* point, float* outDir3, float* outAmbient3, float* outColor3);
 
     // Apply the light to an object at pos3; an ambient light is added to outAmbient. camera is
     // needed when the pipeline takes lights in view space. Returns whether the light has an effect.
-    bool ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* outAmbient);
+    bool ApplyNearby(ICamera* camera, const float* pos3, ColorRGB* outAmbient);
 
 private:
     // For an ambient light the same as "ambient_curve". A message box appears when the graph does
     // not exist.
-    void SetAttenCurve(char const* graphName);
+    void SetAttenCurve(const char* graphName);
 
     // period is in seconds.
-    void SetColorCurve(char const* graphName, float period);
+    void SetColorCurve(const char* graphName, float period);
 
-    bool ReplaceCurve(CGraph const*& curve, char const* graphName);
-    void StoreD3dDirection(Vector const& direction);
-    void StoreOrientationZ(Vector const& direction);
+    bool ReplaceCurve(const CGraph*& curve, const char* graphName);
+    void StoreD3dDirection(const Vector& direction);
+    void StoreOrientationZ(const Vector& direction);
     void PushLightUpdate();
     void StoreType(int lightType, bool alsoD3DType);
     // Set the D3DLIGHT8 in view space.
-    void SoftCameraRewriteLight(ICamera* camera, Vector const* dirWorld);
+    void SoftCameraRewriteLight(ICamera* camera, const Vector* dirWorld);
     void LinkIntoRegisteredList();
     void UnlinkFromList();
     void DestructLightBody();
@@ -149,11 +149,11 @@ private:
 
 // Create a light for a Thorn script, switched on. direction is relative to frame12. Release it with
 // EngineLightDestroy.
-CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
-                                Vector const* direction);
+CEngineLight* EngineLightCreate(const Csys* frame12, const D3DLight8* source,
+                                const Vector* direction);
 
-D3DLight8 const* ThornLightPropsD3d(ThornLightProps const* props);
-Vector const* ThornLightPropsTarget(ThornLightProps const* props);
+const D3DLight8* ThornLightPropsD3d(const ThornLightProps* props);
+const Vector* ThornLightPropsTarget(const ThornLightProps* props);
 void EngineLightDestroy(CEngineLight* light);
 
 // The present ambient colour as R, G, B; a null pointer is skipped.
@@ -162,7 +162,7 @@ void EngineLightGetAmbientRGBBytes(unsigned char* outRGB);
 // Replace the applied lights by these. Ambient lights are added to the present ambient colour. With
 // the lighting option off, all lights are off.
 void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* camera,
-                          float const* pos3);
+                          const float* pos3);
 
 // Set the ambient colour (R, G, B), scaled by [Lighting] ambient_tint.
-void EngineLightSetAmbientRGBBytes(unsigned char const rgb[3]);
+void EngineLightSetAmbientRGBBytes(const unsigned char rgb[3]);

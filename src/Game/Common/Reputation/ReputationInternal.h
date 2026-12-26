@@ -23,5 +23,5 @@ namespace CmnReputation
         std::map<ReputationGroupID, float> Feelings;
     };
 
-    Group const* FindGroupConst(ReputationGroupID groupID);
+    const Group* FindGroupConst(ReputationGroupID groupID);
 }

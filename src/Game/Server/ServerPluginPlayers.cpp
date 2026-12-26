@@ -26,7 +26,7 @@ namespace
 // The item goes into the snapshot of the landing with no id, so that only its count is taken as
 // owned and not the rest of a stack that it joins.
 unsigned int __cdecl ServerPluginAddEquipment(unsigned int clientID, unsigned int archID, int count,
-                                              float health, char const* hardpoint, int mission)
+                                              float health, const char* hardpoint, int mission)
 {
     PlayerData* const player = DockedPlayer((GameClientID)clientID);
     // The test of health also refuses NaN.
@@ -40,8 +40,8 @@ unsigned int __cdecl ServerPluginAddEquipment(unsigned int clientID, unsigned in
     if (hardpoint != nullptr)
         mountedAt.Value = StringAlloc(hardpoint, false);
 
-    long long const oldValue = player->TotalEquipmentValue();
-    unsigned short const equipID = player->AddEquipment((GameArchetypeID)archID, mountedAt, count, health,
+    const long long oldValue = player->TotalEquipmentValue();
+    const unsigned short equipID = player->AddEquipment((GameArchetypeID)archID, mountedAt, count, health,
                                                         hardpoint != nullptr, mission != 0,
                                                         /*notify*/true);
     if (equipID == SUBOBJ_ID_NONE)
@@ -61,13 +61,13 @@ unsigned int __cdecl ServerPluginAddEquipment(unsigned int clientID, unsigned in
 }
 
 // The ship of the snapshot stays, so that a ship changed during this visit is still tested.
-int __cdecl ServerPluginSetEquipment(unsigned int clientID, void const* equipment)
+int __cdecl ServerPluginSetEquipment(unsigned int clientID, const void* equipment)
 {
     PlayerData* const player = DockedPlayer((GameClientID)clientID);
     if (player == nullptr || equipment == nullptr)
         return 0;
-    long long const oldValue = player->TotalEquipmentValue();
-    player->LoadEquipment(*static_cast<EquipDescList const*>(equipment));
+    const long long oldValue = player->TotalEquipmentValue();
+    player->LoadEquipment(*static_cast<const EquipDescList*>(equipment));
     player->TotalEarned += player->TotalEquipmentValue() - oldValue;
     player->EquipSnapshot = player->Equipment;
     return 1;

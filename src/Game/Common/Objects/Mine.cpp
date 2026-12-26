@@ -33,7 +33,7 @@ namespace
 namespace
 {
     // The body starts in the collision group of the owner, so that the two do not hit each other.
-    void BuildBody(CProjectile* object, float mass, float linearDrag, Vector const& velocity)
+    void BuildBody(CProjectile* object, float mass, float linearDrag, const Vector& velocity)
     {
         PhySys::CreateParms phy;
         PhySys::SetCollisionGroupName(phy.Name, object->GetOwner());
@@ -55,9 +55,9 @@ CMine::~CMine()
 }
 
 // Retail: 0x062aca30
-void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
+void CMine::InitPhysics(const Vector& velocity, const Vector& angularVelocity)
 {
-    Archetype::CMineArchetype const* const arch = Minearch();
+    const Archetype::CMineArchetype* const arch = Minearch();
     BuildBody(this, arch->Mass, arch->LinearDrag, velocity);
     if (s_MineInheritsAngularVelocity)
         PhySys::AddToAngularVelocityOS(this, InverseRotateVector(m_Transform.rotation, angularVelocity));
@@ -71,9 +71,9 @@ void CMine::ExpireSafeTime()
 }
 
 // Retail: 0x06262d50
-Archetype::CMineArchetype const* CMine::Minearch()
+const Archetype::CMineArchetype* CMine::Minearch()
 {
-    return static_cast<Archetype::CMineArchetype const*>(GetArchetype());
+    return static_cast<const Archetype::CMineArchetype*>(GetArchetype());
 }
 
 CCounterMeasure::CCounterMeasure(Class objectClass)
@@ -87,9 +87,9 @@ CCounterMeasure::~CCounterMeasure()
 
 // Always takes over the spin of the ship, unlike a mine.
 // Retail: 0x062a85a0
-void CCounterMeasure::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
+void CCounterMeasure::InitPhysics(const Vector& velocity, const Vector& angularVelocity)
 {
-    Archetype::CCounterMeasureArchetype const* const arch = CountermeasureArch();
+    const Archetype::CCounterMeasureArchetype* const arch = CountermeasureArch();
     BuildBody(this, arch->Mass, arch->LinearDrag, velocity);
     PhySys::AddToAngularVelocityOS(this, InverseRotateVector(m_Transform.rotation, angularVelocity));
 }
@@ -102,7 +102,7 @@ void CCounterMeasure::ExpireSafeTime()
 }
 
 // Retail: 0x06262d50
-Archetype::CCounterMeasureArchetype const* CCounterMeasure::CountermeasureArch()
+const Archetype::CCounterMeasureArchetype* CCounterMeasure::CountermeasureArch()
 {
-    return static_cast<Archetype::CCounterMeasureArchetype const*>(GetArchetype());
+    return static_cast<const Archetype::CCounterMeasureArchetype*>(GetArchetype());
 }

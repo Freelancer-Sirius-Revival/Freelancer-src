@@ -8,7 +8,7 @@
 #include "Common/INIReader.h"
 
 // The infocard of an [Object] in a system file, instead of ids_info (CB-292).
-inline bool IsMisspeltInfocardKey(INIReader const& reader)
+inline bool IsMisspeltInfocardKey(const INIReader& reader)
 {
     return reader.IsValue("info_ids") ||
            reader.IsValue("info_card_ids") ||

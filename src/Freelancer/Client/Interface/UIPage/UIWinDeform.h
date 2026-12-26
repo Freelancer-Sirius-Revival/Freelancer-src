@@ -16,14 +16,14 @@ public:
     CUIWinDeform();
     ~CUIWinDeform() override;
 
-    void SetPosition(Vector const* newPosition) override;
-    void SetTransform(Transform const* newXform) override;
+    void SetPosition(const Vector* newPosition) override;
+    void SetTransform(const Transform* newXform) override;
     bool Create(CWin3D* newParent, void* payload) override;
     void Update() override;
     void Draw() override;
 
     // Without a costume of this name there is no character.
-    void SetCostume(char const* name);
+    void SetCostume(const char* name);
 
     EngineCharacterBody Body;
     CSpaceCamera Camera;
@@ -36,6 +36,6 @@ private:
     // Turned to the viewer, at the depth PoseZ and with the height PoseHeight.
     void PoseBody();
 
-    CUIWinDeform(CUIWinDeform const&) = delete;
-    CUIWinDeform& operator=(CUIWinDeform const&) = delete;
+    CUIWinDeform(const CUIWinDeform&) = delete;
+    CUIWinDeform& operator=(const CUIWinDeform&) = delete;
 };

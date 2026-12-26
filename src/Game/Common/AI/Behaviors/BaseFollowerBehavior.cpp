@@ -51,18 +51,18 @@ CBaseFollowerBehavior::CBaseFollowerBehavior()
 {
 }
 
-bool CBaseFollowerBehavior::MayLead(IObjInspect const* follower, IObjRW const* candidate)
+bool CBaseFollowerBehavior::MayLead(const IObjInspect* follower, const IObjRW* candidate)
 {
     // In multiplayer two players must be in the same group.
     if (!SinglePlayer())
     {
-        CShip const* const followerShip = ObjectCast<CShip>(follower->Cobject(), CObject::CLASS_SHIP);
-        CShip const* const leaderShip = ObjectCast<CShip>(candidate->Cobject(), CObject::CLASS_SHIP);
+        const CShip* const followerShip = ObjectCast<CShip>(follower->Cobject(), CObject::CLASS_SHIP);
+        const CShip* const leaderShip = ObjectCast<CShip>(candidate->Cobject(), CObject::CLASS_SHIP);
         if (followerShip != nullptr && leaderShip != nullptr &&
             followerShip->IsPlayer() && leaderShip->IsPlayer())
         {
-            PlayerGroupID const followerGroup = followerShip->GroupID;
-            PlayerGroupID const leaderGroup = leaderShip->GroupID;
+            const PlayerGroupID followerGroup = followerShip->GroupID;
+            const PlayerGroupID leaderGroup = leaderShip->GroupID;
             if (followerGroup == NO_PLAYER_GROUP_ID || leaderGroup == NO_PLAYER_GROUP_ID ||
                 followerGroup != leaderGroup)
                 return false;
@@ -75,13 +75,13 @@ bool CBaseFollowerBehavior::MayLead(IObjInspect const* follower, IObjRW const* c
     if ((typeBits & OBJ_SHIP_MASK) == 0 || (typeBits & OBJ_CAPITAL) != 0)
         return false;
 
-    int const behaviorID = candidate->GetBehaviorID();
+    const int behaviorID = candidate->GetBehaviorID();
     if (behaviorID == BEHAVIOR_FOLLOW || behaviorID == BEHAVIOR_LAUNCH)
         return false;
 
     // The follow leader comes before the formation leader. The chain must not lead back to the
     // follower.
-    IObjRW const* node = candidate;
+    const IObjRW* node = candidate;
     IObjRW* leader = nullptr;
     while (node != nullptr)
     {
@@ -98,14 +98,14 @@ bool CBaseFollowerBehavior::MayLead(IObjInspect const* follower, IObjRW const* c
     return true;
 }
 
-bool CBaseFollowerBehavior::UpdatePlayerCatchUp(IObjRW const* watched, BehaviorUpdateResult& outResult)
+bool CBaseFollowerBehavior::UpdatePlayerCatchUp(const IObjRW* watched, BehaviorUpdateResult& outResult)
 {
     SystemManager* const sys = m_SysMgr;
 
     if (!IsWithinInterceptRangeOfIface(&sys->SelfTarget, watched, PLAYER_CATCH_UP_MIN_DISTANCE))
     {
-        Vector const vel = watched->GetVelocity();
-        double const speedSq = LengthSquaredX87(vel);
+        const Vector vel = watched->GetVelocity();
+        const double speedSq = LengthSquaredX87(vel);
         if (speedSq < PLAYER_CATCH_UP_MAX_LEADER_SPEED * PLAYER_CATCH_UP_MAX_LEADER_SPEED)
         {
             if (!m_GotoDelegateActive)
@@ -119,7 +119,7 @@ bool CBaseFollowerBehavior::UpdatePlayerCatchUp(IObjRW const* watched, BehaviorU
                 m_GotoDelegateActive = true;
             }
             m_GotoDelegate->SetDeltaTime(m_DeltaTime);
-            BehaviorUpdateResult const childResult = m_GotoDelegate->Run();
+            const BehaviorUpdateResult childResult = m_GotoDelegate->Run();
             if (childResult == BEHAVIOR_UPDATE_RUNNING || childResult == BEHAVIOR_UPDATE_BUSY)
             {
                 outResult = childResult;
@@ -131,7 +131,7 @@ bool CBaseFollowerBehavior::UpdatePlayerCatchUp(IObjRW const* watched, BehaviorU
     return false;
 }
 
-bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiveOrder const& order, BehaviorUpdateResult& outResult)
+bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, const FollowerDirectiveOrder& order, BehaviorUpdateResult& outResult)
 {
     SystemManager* const sys = m_SysMgr;
 
@@ -152,8 +152,8 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
 
     // The ship enters the lane at once if it is inside the ring, or if the leader joins between two
     // rings.
-    IObjInspect const* const entranceRing = sys->TargetList.FindVerifiedObject(order.EntranceRingID);
-    IObjRW const* const nextRing = sys->TargetList.FindVerifiedObject(order.NextRingID);
+    const IObjInspect* const entranceRing = sys->TargetList.FindVerifiedObject(order.EntranceRingID);
+    const IObjRW* const nextRing = sys->TargetList.FindVerifiedObject(order.NextRingID);
     // The IDs can come from a packet. An order with an unknown ring has no effect.
     if (entranceRing == nullptr || nextRing == nullptr)
         return false;
@@ -171,7 +171,7 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
     if (joinNow)
     {
         IObjAffect* const affect = owner;
-        int const committed = affect->GoTradelane(entranceRing, nextRing, order.MidLane, order.SpawnOffset);
+        const int committed = affect->GoTradelane(entranceRing, nextRing, order.MidLane, order.SpawnOffset);
         if (committed != 0)
         {
             outResult = BEHAVIOR_UPDATE_RUNNING;
@@ -187,7 +187,7 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
         op.DockObjectID = order.EntranceRingID;
         op.NextRingID = order.NextRingID;
         m_DockDelegate->OnApplyDirective(&op);
-        Vector const offset = GetRotatedOffset();
+        const Vector offset = GetRotatedOffset();
         static_cast<CDockBehavior*>(m_DockDelegate)->SetMiddlePointOffset(offset);
         m_DockDelegate->OnEngage();
     }
@@ -214,7 +214,7 @@ BehaviorUpdateResult CBaseFollowerBehavior::OnUpdate()
 
     m_LeadWatcher.Set(rec->GetCurrentLeader());
 
-    IObjRW const* const lead = WatchedObject(m_LeadWatcher);
+    const IObjRW* const lead = WatchedObject(m_LeadWatcher);
     if (sys->SelfTarget.Iface->IsPlayer() && (lead == nullptr || !MayLead(owner, lead)))
         return BEHAVIOR_UPDATE_ABORTED;
 
@@ -228,7 +228,7 @@ BehaviorUpdateResult CBaseFollowerBehavior::OnUpdate()
         }
     }
 
-    IObjRW const* const watched = WatchedObject(m_LeadWatcher);
+    const IObjRW* const watched = WatchedObject(m_LeadWatcher);
     if (watched == nullptr)
         return BEHAVIOR_UPDATE_FINISHED;
 
@@ -247,7 +247,7 @@ BehaviorUpdateResult CBaseFollowerBehavior::OnUpdate()
     if (m_DockDelegateActive && m_DockDelegate != nullptr)
     {
         m_DockDelegate->SetDeltaTime(m_DeltaTime);
-        BehaviorUpdateResult const childResult = m_DockDelegate->Run();
+        const BehaviorUpdateResult childResult = m_DockDelegate->Run();
         if (childResult == BEHAVIOR_UPDATE_RUNNING || childResult == BEHAVIOR_UPDATE_BUSY)
             return childResult;
         m_DockDelegateActive = false;
@@ -255,7 +255,7 @@ BehaviorUpdateResult CBaseFollowerBehavior::OnUpdate()
     }
 
     // A copy, because entering the lane can change the order.
-    FollowerDirectiveOrder const order = rec->GetDirectiveOrder();
+    const FollowerDirectiveOrder order = rec->GetDirectiveOrder();
     if (UpdateTradeLaneOrder(owner, order, delegateResult))
         return delegateResult;
 
@@ -285,7 +285,7 @@ BehaviorUpdateResult CBaseFollowerBehavior::OnUpdate()
 void CBaseFollowerBehavior::UpdateFormationExit(float delta)
 {
     SystemManager* const sys = m_SysMgr;
-    pub::AI::Personality::FormationUseStruct const& params = sys->PersonalityData.FormationParams;
+    const pub::AI::Personality::FormationUseStruct& params = sys->PersonalityData.FormationParams;
     switch ((unsigned int)params.FormationExitMode)
     {
     case FORMATION_EXIT_BREAK_AWAY_FROM_CENTER_AFTERBURNER:
@@ -293,11 +293,11 @@ void CBaseFollowerBehavior::UpdateFormationExit(float delta)
         [[fallthrough]];
     case FORMATION_EXIT_BREAK_AWAY_FROM_CENTER:
     {
-        IObjRW const* const leader = WatchedObject(m_LeadWatcher);
+        const IObjRW* const leader = WatchedObject(m_LeadWatcher);
         Vector leaderPos{ 0.0f, 0.0f, 0.0f };
         GetIfacePositionOrZero(&leaderPos, leader);
-        Vector const& ownPos = sys->SelfTarget.Position();
-        Vector const away = ownPos - leaderPos;
+        const Vector& ownPos = sys->SelfTarget.Position();
+        const Vector away = ownPos - leaderPos;
         m_Face.SetDirection(away);
         m_Face.SetTurnThrottle(params.FormationExitTopTurnBreakAwayThrottle);
         (void)m_Face.Update(delta);
@@ -325,7 +325,7 @@ void CBaseFollowerBehavior::UpdateFormationExit(float delta)
 // Retail: 0x062cb470
 bool CBaseFollowerBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    bool const bound = BindContext(owner, manager, sys);
+    const bool bound = BindContext(owner, manager, sys);
     if (!bound)
         return bound;
 
@@ -401,7 +401,7 @@ void CBaseFollowerBehavior::SlideStrafeBurst(StrafeDir dir)
 // Retail: 0x062cf300
 void CBaseFollowerBehavior::OnObjectLeftSystem(WorldObjectID leftID)
 {
-    IObjRW const* const lead = WatchedObject(m_LeadWatcher);
+    const IObjRW* const lead = WatchedObject(m_LeadWatcher);
     if (lead == nullptr)
         return;
     if (lead->GetID() == leftID)
@@ -410,15 +410,15 @@ void CBaseFollowerBehavior::OnObjectLeftSystem(WorldObjectID leftID)
 
 // The ship leaves the lane together with its leader.
 // Retail: 0x062cbea0
-void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
+void CBaseFollowerBehavior::OnEvent(const BehaviorManagerEvent* event)
 {
     if (m_DockDelegateActive && m_DockDelegate != nullptr)
         m_DockDelegate->OnEvent(event);
     if (event->EventType != BehaviorManagerEvent::EVENT_TRADELANE)
         return;
-    BehaviorTradelaneEvent const* const lane =
-        static_cast<BehaviorTradelaneEvent const*>(event->Data);
-    IObjRW const* const watched = m_SysMgr->FormationLeaders.GetCurrentLeader();
+    const BehaviorTradelaneEvent* const lane =
+        static_cast<const BehaviorTradelaneEvent*>(event->Data);
+    const IObjRW* const watched = m_SysMgr->FormationLeaders.GetCurrentLeader();
     WorldObjectID watchedID = NO_OBJECT_ID;
     if (watched != nullptr)
         watchedID = watched->GetID();

@@ -229,11 +229,11 @@ namespace
     void LeaveRoomAndBase(GameClientID sessionID)
     {
         GetBaseDB()->RemoveSession(sessionID);
-        BaseRoomID const roomID = g_Players[sessionID].CurrentLocation;
+        const BaseRoomID roomID = g_Players[sessionID].CurrentLocation;
         if (IsSetID(roomID))
             g_Server.LocationExit(roomID, sessionID);
         // BaseExit disconnects a client that has not entered a base.
-        UniverseBaseID const baseID = g_Players[sessionID].EnteredBaseID;
+        const UniverseBaseID baseID = g_Players[sessionID].EnteredBaseID;
         if (IsSetID(baseID))
             g_Server.BaseExit(baseID, sessionID);
     }
@@ -264,10 +264,10 @@ void IServerImpl::Login(const LoginInfo& info, GameClientID sessionID)
     bool isSP = SinglePlayer();
     if (!isSP)
     {
-        PlayerSlot const* player = PlayerDB_GetPlayer(sessionID);
+        const PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
         if (player && player->ClientID != NO_CLIENT_ID) return;
     }
-    LoginStatus const result = g_Players.Login(info, sessionID);
+    const LoginStatus result = g_Players.Login(info, sessionID);
     if (result == LOGIN_ACCEPTED) AntiCheat::ResetSession(sessionID);
     if (result == LOGIN_ACCEPTED) SendToAll<Message::PLAYER_LOGIN>(sessionID);
     g_ClientInterface->SendServerLoginResponse(sessionID, result);
@@ -379,23 +379,23 @@ namespace
 
     // A damaged packet can contain infinity or NaN. The request is then ignored.
     template <typename List>
-    bool HasFiniteHealth(List const& items)
+    bool HasFiniteHealth(const List& items)
     {
         return std::all_of(items.begin(), items.end(),
-                           [](auto const& item) { return std::isfinite(item.Health); });
+                           [](const auto& item) { return std::isfinite(item.Health); });
     }
 
     // A negative count takes away hold space and worth, so it would hide other goods.
-    bool HasNegativeCount(EquipDescList const& items)
+    bool HasNegativeCount(const EquipDescList& items)
     {
-        return std::any_of(items.begin(), items.end(), [](EquipDesc const& item) { return item.Count < 0; });
+        return std::any_of(items.begin(), items.end(), [](const EquipDesc& item) { return item.Count < 0; });
     }
 
     // Whether the player would have more units of an item than an int can count.
-    bool ExceedsCountLimit(EquipDescList const& items, GameArchetypeID archID, int added)
+    bool ExceedsCountLimit(const EquipDescList& items, GameArchetypeID archID, int added)
     {
         long long total = added;
-        for (EquipDesc const& item : items)
+        for (const EquipDesc& item : items)
         {
             if (item.ArchID == archID)
                 total += item.Count;
@@ -452,7 +452,7 @@ void IServerImpl::ReqAddItem(GameArchetypeID archID, const char* hardpoint, int 
     if (ExceedsCountLimit(g_Players[sessionID].Equipment, archID, count)) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
-    unsigned short const equipID = g_Players[sessionID].AddEquipment(archID, hp, count, health, mounted,
+    const unsigned short equipID = g_Players[sessionID].AddEquipment(archID, hp, count, health, mounted,
                                                                      /*mission*/false, /*notify*/true);
     AntiCheat::OnAddItem(archID, equipID != 0 ? count : 0, sessionID);
 }
@@ -512,14 +512,14 @@ void IServerImpl::BaseEnter(UniverseBaseID baseID, GameClientID sessionID)
     slot.SendLongEquipmentList();
     if (IsSetID(slot.EnteredBaseID)) return;
 
-    UniverseBaseID const exitedBase = slot.ExitedBaseID;
-    Universe::IBase const* base = Universe::GetBase(baseID);
+    const UniverseBaseID exitedBase = slot.ExitedBaseID;
+    const Universe::IBase* base = Universe::GetBase(baseID);
     if (base == nullptr) return;
 
     if (exitedBase != NO_BASE_ID && baseID != NO_BASE_ID && exitedBase != baseID)
     {
-        StarSystemID const oldSystem = slot.SystemID;
-        StarSystemID const newSystem = base->SystemID;
+        const StarSystemID oldSystem = slot.SystemID;
+        const StarSystemID newSystem = base->SystemID;
         pub::Controller::SystemExitMessage leaveEvent = { oldSystem, newSystem, sessionID };
         SendToAll<Message::SYSTEM_EXIT>(leaveEvent);
         slot.SystemID = newSystem;
@@ -583,7 +583,7 @@ void IServerImpl::LocationEnter(BaseRoomID locationID, GameClientID sessionID)
     if (!g_Players.IsValid(sessionID)) return;
     if (IsSetID(g_Players[sessionID].CurrentLocation)) return;
     if (!IsSetID(g_Players[sessionID].CurrentBase)) return;
-    RoomEntry const* const room = GetBaseDB()->FindLocation(locationID);
+    const RoomEntry* const room = GetBaseDB()->FindLocation(locationID);
     if (room == nullptr) return;
     if (!SinglePlayer() && room->BaseID != g_Players[sessionID].CurrentBase) return;
     g_Players[sessionID].CurrentLocation = locationID;
@@ -615,7 +615,7 @@ void IServerImpl::LocationExit(BaseRoomID locationID, GameClientID sessionID)
 void IServerImpl::BaseInfoRequest(UniverseBaseID baseID, GameClientID sessionID, bool full)
 {
     if (!g_Players.IsValid(sessionID)) return;
-    PlayerSlot const* player = &g_Players[sessionID];
+    const PlayerSlot* player = &g_Players[sessionID];
     // Only for the base where the player is.
     if (full && baseID != player->CurrentBase) return;
 
@@ -625,7 +625,7 @@ void IServerImpl::BaseInfoRequest(UniverseBaseID baseID, GameClientID sessionID,
 void IServerImpl::LocationInfoRequest(BaseRoomID locationID, GameClientID sessionID, bool full)
 {
     if (!g_Players.IsValid(sessionID)) return;
-    PlayerSlot const* player = &g_Players[sessionID];
+    const PlayerSlot* player = &g_Players[sessionID];
     // Only for the room where the player is.
     if (full && locationID != player->CurrentLocation) return;
 
@@ -635,7 +635,7 @@ void IServerImpl::LocationInfoRequest(BaseRoomID locationID, GameClientID sessio
 // Retail: 0x06d45710
 void IServerImpl::GFObjSelect(unsigned int characterID, GameClientID sessionID)
 {
-    UniverseBaseID const currentBase = g_Players[sessionID].CurrentBase;
+    const UniverseBaseID currentBase = g_Players[sessionID].CurrentBase;
     if (!IsSetID(currentBase)) return;
     if (Universe::GetBase(currentBase) == nullptr) return;
     pub::Controller::BarCharacterSelectMessage selectEvent = { characterID, sessionID };
@@ -756,7 +756,7 @@ void IServerImpl::GetServerStats(ServerStats& outStats)
 {
     outStats = g_ServerStats;
     outStats.PlayerCount = 0;
-    for ([[maybe_unused]] PlayerData const& player : g_Players.ActivePlayers())
+    for ([[maybe_unused]] const PlayerData& player : g_Players.ActivePlayers())
         ++outStats.PlayerCount;
 }
 

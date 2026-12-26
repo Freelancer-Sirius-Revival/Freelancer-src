@@ -93,7 +93,7 @@ struct DirectionPicker
     DirectionPicker();
 
     // object can be null. Sets AlongWatchedHeading.
-    void SetWatchObject(IObjRW const* object);
+    void SetWatchObject(const IObjRW* object);
 
     void SetWeights(float left, float right, float up, float down);
 

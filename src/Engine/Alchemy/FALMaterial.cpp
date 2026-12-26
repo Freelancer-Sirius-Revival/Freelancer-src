@@ -34,7 +34,7 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x062032a0
-    Genresult DACOM_API CFALBatchedMaterialFacet::CreateInnerMaterial(char const*)
+    Genresult DACOM_API CFALBatchedMaterialFacet::CreateInnerMaterial(const char*)
     {
         return GR_GENERIC;
     }
@@ -53,13 +53,13 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06203300
-    Genresult DACOM_API CFALBatchedMaterialFacet::Bind(MaterialSubmitContext const*)
+    Genresult DACOM_API CFALBatchedMaterialFacet::Bind(const MaterialSubmitContext*)
     {
         return CFALMaterial::ApplyDefaultRenderPipelineState();
     }
 
     // Retail: 0x06203310
-    Genresult DACOM_API CFALBatchedMaterialFacet::Teardown(MaterialSubmitContext const*)
+    Genresult DACOM_API CFALBatchedMaterialFacet::Teardown(const MaterialSubmitContext*)
     {
         return GR_OK;
     }

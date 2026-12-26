@@ -259,7 +259,7 @@ Genresult ThornScene::GetEntityPos(int index, Vector* outVec3)
     if (!EntityExists(index))
         return GR_GENERIC;
     // The pose from the descriptor, in world space, not the current one.
-    CThornEntity const* entity = EntityAt(index);
+    const CThornEntity* entity = EntityAt(index);
     *outVec3 = entity->GetLoadPos();
     const ThornCsys* parent = entity->GetParentCsys();
     if (parent == nullptr)

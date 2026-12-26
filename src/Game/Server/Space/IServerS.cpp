@@ -63,13 +63,13 @@ static_assert(sizeof(GroupPositionEntry) == 0x18, "GroupPositionEntry is 0x18 by
 
 // The place where the client starts a ship that launches from launchObjID. Without a launch
 // object it is shipPos.
-Vector ClientLaunchStart(CStarSystem* sys, WorldObjectID launchObjID, Vector const& shipPos,
-                         Matrix const& shipOrient)
+Vector ClientLaunchStart(CStarSystem* sys, WorldObjectID launchObjID, const Vector& shipPos,
+                         const Matrix& shipOrient)
 {
     if (launchObjID == NO_OBJECT_ID)
         return shipPos;
-    CSrvGameObject const* const launchObj = sys->FindObject(launchObjID);
-    CEqObj const* const launchEq = (launchObj != nullptr) ? launchObj->Ceqobj() : nullptr;
+    const CSrvGameObject* const launchObj = sys->FindObject(launchObjID);
+    const CEqObj* const launchEq = (launchObj != nullptr) ? launchObj->Ceqobj() : nullptr;
     if (launchEq == nullptr)
         return shipPos;
     return LaunchPathStart(*launchEq, shipPos, shipOrient);
@@ -90,12 +90,12 @@ struct PendingSystemMove
 std::map<GameClientID, PendingSystemMove> s_PendingSystemMoves;
 
 // Decomp-only: an older move is dropped.
-unsigned long long const PENDING_SYSTEM_MOVE_TIMEOUT_MS = 60000;
+const unsigned long long PENDING_SYSTEM_MOVE_TIMEOUT_MS = 60000;
 
 // Decomp-only.
-PendingSystemMove const* FindPendingSystemMove(GameClientID sessionID)
+const PendingSystemMove* FindPendingSystemMove(GameClientID sessionID)
 {
-    std::map<GameClientID, PendingSystemMove>::const_iterator const entry =
+    const std::map<GameClientID, PendingSystemMove>::const_iterator entry =
         s_PendingSystemMoves.find(sessionID);
     if (entry == s_PendingSystemMoves.end())
         return nullptr;
@@ -108,7 +108,7 @@ PendingSystemMove const* FindPendingSystemMove(GameClientID sessionID)
 void SwitchShipOut(GameClientID sessionID, CSrvGameObject* ship, CStarSystem* sys,
                    WorldObjectID gateID, CStarSystem* destSys, PhySys::CreateParms& outParms)
 {
-    StarSystemID const destSystemID = destSys->GetSystemInfo()->NicknameID;
+    const StarSystemID destSystemID = destSys->GetSystemInfo()->NicknameID;
 
     pub::Controller::ShipLeftSystemMessage shipLeft;
     shipLeft.ShipID = ship->GetID();
@@ -125,8 +125,8 @@ void SwitchShipOut(GameClientID sessionID, CSrvGameObject* ship, CStarSystem* sy
 // ship left through, 0 without one. arrival can be null.
 void SwitchShipIn(PlayerSlot* player, GameClientID sessionID, CSrvGameObject* ship,
                   CStarSystem* sys, CStarSystem* destSys, PhySys::CreateParms& parms,
-                  unsigned int gateTypeBits, CSrvGameObject const* arrival, Vector const& pos,
-                  Matrix const& orient)
+                  unsigned int gateTypeBits, const CSrvGameObject* arrival, const Vector& pos,
+                  const Matrix& orient)
 {
     destSys->AddShip(ship, &parms, pos, orient);
     AntiCheat::OnServerMove(sessionID, pos);
@@ -147,10 +147,10 @@ void SwitchShipIn(PlayerSlot* player, GameClientID sessionID, CSrvGameObject* sh
 void CompletePendingSystemMove(PlayerSlot* player, GameClientID sessionID, CSrvGameObject* ship,
                                CStarSystem* sys)
 {
-    PendingSystemMove const* const pending = FindPendingSystemMove(sessionID);
+    const PendingSystemMove* const pending = FindPendingSystemMove(sessionID);
     if (pending == nullptr || pending->ShipID != ship->GetID())
         return;
-    PendingSystemMove const move = *pending;
+    const PendingSystemMove move = *pending;
     s_PendingSystemMoves.erase(sessionID);
 
     CStarSystem* const destSys = SysDB_LookupSystem(move.SystemID);
@@ -181,13 +181,13 @@ void IServerImpl::SystemSwitchOutComplete(WorldObjectID shipObjectID, GameClient
     if (!Server_FindObject(shipObjectID, obj, sys)) return;
     if (sys == nullptr) return;
 
-    CObject const* const shipRaw = obj->GetCObject();
-    CSimple const* const shipSimple = ObjectCast<CSimple>(shipRaw, CObject::CLASS_SIMPLE);
+    const CObject* const shipRaw = obj->GetCObject();
+    const CSimple* const shipSimple = ObjectCast<CSimple>(shipRaw, CObject::CLASS_SIMPLE);
     if (shipSimple->GetOwnerPlayer() != sessionID) return;
 
     // CompleteDock has stored the gate in DockedObjID.
     CSrvShip* const dockedShip = static_cast<CSrvShip*>(obj);
-    CSrvGameObject const* const gate = sys->FindObject(dockedShip->DockedObjID, OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE);
+    const CSrvGameObject* const gate = sys->FindObject(dockedShip->DockedObjID, OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE);
     if (gate == nullptr)
     {
         // Decomp-only.
@@ -199,12 +199,12 @@ void IServerImpl::SystemSwitchOutComplete(WorldObjectID shipObjectID, GameClient
     CObject* const gateRaw = gate->GetCObject();
     if (gateRaw == nullptr) return;
     if (!IsObjectClass(gateRaw, CObject::CLASS_SOLAR)) return;
-    CSolar const* const gateSolar = static_cast<CSolar*>(gateRaw);
+    const CSolar* const gateSolar = static_cast<CSolar*>(gateRaw);
 
-    StarSystemID const destSystemID = gateSolar->GetDestSystem();
-    IDString const destGate = gateSolar->GetDestGate();
-    IDString const gateName = gateSolar->GetNickname();
-    unsigned int const gateTypeBits = gate->GetTypeBits();
+    const StarSystemID destSystemID = gateSolar->GetDestSystem();
+    const IDString destGate = gateSolar->GetDestGate();
+    const IDString gateName = gateSolar->GetNickname();
+    const unsigned int gateTypeBits = gate->GetTypeBits();
 
     // The gate leads to a system that does not exist: the game cannot go on. In multiplayer only
     // this player is disconnected, and his last save stays.
@@ -305,7 +305,7 @@ void IServerImpl::JumpInComplete(StarSystemID systemID, WorldObjectID objectID)
 
 bool Server_CanLaunch(WorldObjectID shipID, GameClientID sessionID)
 {
-    PlayerSlot const* const player = PlayerDB_GetPlayer(sessionID);
+    const PlayerSlot* const player = PlayerDB_GetPlayer(sessionID);
     if (player == nullptr) return false;
     if (IsSetID(player->ShipObjectID)) return false; // is in a ship already
     if (!IsSetID(player->CreatedShipID)) return false; // has not called RequestCreateShip
@@ -338,11 +338,11 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     Vector hpPos = {0.0f, 0.0f, 0.0f};
     HardpointPositionLocal(shipArch->EngineIndex, "HpMount", &hpPos, nullptr);
 
-    LaunchPoint const launchPoint = Server_GetLaunchPosition(sessionID);
+    const LaunchPoint launchPoint = Server_GetLaunchPosition(sessionID);
     req.Orientation = launchPoint.Orientation;
 
-    Matrix const launchOrient = QuaternionToMatrix(req.Orientation);
-    Vector const hpOffset = RotateVector(launchOrient, hpPos);
+    const Matrix launchOrient = QuaternionToMatrix(req.Orientation);
+    const Vector hpOffset = RotateVector(launchOrient, hpPos);
 
     // The hardpoint HpMount is at the launch point.
     req.Position = launchPoint.Position - hpOffset;
@@ -431,10 +431,10 @@ void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, GameClientID sessionI
 // Retail: 0x06cf06c0
 void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, GameClientID sessionID)
 {
-    PlayerSlot const* player = PlayerDB_GetPlayer(sessionID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
     if (!IsSetID(player->ShipObjectID)) return;
-    double const health = (double)player->GetRelativeHealth();
+    const double health = (double)player->GetRelativeHealth();
     if (health <= MIN_MUNITION_HIT_HEALTH) return;
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
@@ -587,7 +587,7 @@ void IServerImpl::ActivateThrusters(GameClientID playerID, const ActivateThruste
 
 namespace
 {
-    bool IsTradeLaneRing(CStarSystem const* system, WorldObjectID objectID)
+    bool IsTradeLaneRing(const CStarSystem* system, WorldObjectID objectID)
     {
         CSrvGameObject* ring = nullptr;
         CStarSystem* ringSystem = nullptr;
@@ -640,7 +640,7 @@ void IServerImpl::TractorObjects(GameClientID playerID, const TractorObjectsInfo
     if (ship == nullptr)
         return;
     std::vector<IObjRW*> targets;
-    int const count = (int)info.TargetIDs.size();
+    const int count = (int)info.TargetIDs.size();
     for (int index = 0; index < count; ++index)
     {
         IObjRW* const target = Server_LookupGameObject(info.TargetIDs[index]);
@@ -773,7 +773,7 @@ void IServerImpl::SetVisitedState(GameClientID sessionID, unsigned char* data, i
 // Retail: 0x06cf0f00
 void IServerImpl::RequestBestPath(GameClientID sessionID, unsigned char* data, int size)
 {
-    PlayerSlot const* player = PlayerDB_GetPlayer(sessionID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
     // Freelancer 1.1 does not test the length.
     if (size < (int)sizeof(BestPathRequest)) return;
@@ -793,7 +793,7 @@ void IServerImpl::RequestBestPath(GameClientID sessionID, unsigned char* data, i
 void IServerImpl::RequestPlayerStats(GameClientID sessionID, unsigned char* data, int size)
 {
     (void)data; (void)size;
-    PlayerSlot const* player = PlayerDB_GetPlayer(sessionID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
     SendToAll<Message::REQUEST_PLAYER_STATS>(sessionID);
 }
@@ -811,13 +811,13 @@ void IServerImpl::PopUpDialog(GameClientID sessionID, PopUpButton button)
 void IServerImpl::RequestGroupPositions(GameClientID sessionID, unsigned char* data, int size)
 {
     (void)data; (void)size;
-    PlayerSlot const* player = PlayerDB_GetPlayer(sessionID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
 
-    CPlayerGroup const* const group = player->Group;
-    unsigned int const count = group != nullptr ? group->GetMemberCount() : 0;
-    unsigned int const others = count > 0 ? count - 1 : 0;
-    unsigned int const bufSize = others * sizeof(GroupPositionEntry) + sizeof(others);
+    const CPlayerGroup* const group = player->Group;
+    const unsigned int count = group != nullptr ? group->GetMemberCount() : 0;
+    const unsigned int others = count > 0 ? count - 1 : 0;
+    const unsigned int bufSize = others * sizeof(GroupPositionEntry) + sizeof(others);
     unsigned char* buf = static_cast<unsigned char*>(::operator new(bufSize));
     *reinterpret_cast<unsigned int*>(buf) = others;
 
@@ -826,7 +826,7 @@ void IServerImpl::RequestGroupPositions(GameClientID sessionID, unsigned char* d
     {
         GameClientID memberID = group->GetMember(i);
         if (memberID == sessionID) continue;
-        PlayerSlot const* member = &g_Players[memberID];
+        const PlayerSlot* member = &g_Players[memberID];
         entry->SystemID = member->SystemID;
         entry->RepVibe = (unsigned int)member->RepVibe;
         if (member->ShipObjectID != NO_OBJECT_ID)
@@ -870,14 +870,14 @@ unsigned int FlatLogEntrySize(const unsigned char* data, unsigned int size,
 {
     if (size < sizeof(FmtStrFlat))
         return 0;
-    unsigned short const nodeCount = reinterpret_cast<const FmtStrFlat*>(data)->NodeCount;
+    const unsigned short nodeCount = reinterpret_cast<const FmtStrFlat*>(data)->NodeCount;
     text += LOG_ENTRY_HEADER_TEXT;
     unsigned int used = sizeof(FmtStrFlat);
     for (unsigned int index = 0; index < nodeCount; ++index)
     {
         if (size - used < FMT_VAL_HEADER_BYTES)
             return 0;
-        unsigned short const tag = reinterpret_cast<const FmtValFlat*>(data + used)->TypeTag;
+        const unsigned short tag = reinterpret_cast<const FmtValFlat*>(data + used)->TypeTag;
         used += FMT_VAL_HEADER_BYTES;
         text += LOG_NODE_TEXT;
         if (text >= LOG_LINE_SIZE)
@@ -895,7 +895,7 @@ unsigned int FlatLogEntrySize(const unsigned char* data, unsigned int size,
             if (depth == 0)
                 return 0;
             text += 1;
-            unsigned int const nested =
+            const unsigned int nested =
                 FlatLogEntrySize(data + used, size - used, text, depth - 1);
             if (nested == 0)
                 return 0;
@@ -926,11 +926,11 @@ void IServerImpl::SetMissionLog(GameClientID sessionID, unsigned char* data, int
     if (header->Type == MISSION_LOG_DATA_ONE_FMTSTR)
     {
         unsigned int left = (unsigned int)size - sizeof(MissionLogDataHeader);
-        unsigned char const* walk = data + sizeof(MissionLogDataHeader);
+        const unsigned char* walk = data + sizeof(MissionLogDataHeader);
         for (int count = header->Count; count > 0; --count)
         {
             unsigned int text = 0;
-            unsigned int const used =
+            const unsigned int used =
                 FlatLogEntrySize(walk, left, text, FMT_STR_FLAT_MAX_DEPTH);
             if (used == 0) return;
             walk += used;
@@ -953,7 +953,7 @@ void IServerImpl::SetInterfaceState(GameClientID sessionID, unsigned char* data,
 // Retail: 0x06cf1260
 void IServerImpl::RequestRankLevel(GameClientID sessionID, unsigned char* data, int size)
 {
-    PlayerSlot const* player = PlayerDB_GetPlayer(sessionID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
     unsigned int* const rankBlock = static_cast<unsigned int*>(::operator new(sizeof(unsigned int)));
     if (SinglePlayer())
@@ -996,7 +996,7 @@ void IServerImpl::SPRequestUseItem(const SPUseItem& info, GameClientID sessionID
 void IServerImpl::SPRequestInvincibility(WorldObjectID shipID, bool invincible,
                                 InvincibilityReason reason, GameClientID sessionID)
 {
-    PlayerSlot const* player = PlayerDB_GetPlayer(sessionID);
+    const PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
     if (player->ShipObjectID != shipID) return;
 
@@ -1070,7 +1070,7 @@ void IServerImpl::Dock(const UniverseBaseID& baseID, const GameClientID& session
         Server_LandPlayer(baseID, sessionID);
         return;
     }
-    UniverseBaseID const queuedBaseID = AntiCheat::QueuedDockBase(baseID, sessionID);
+    const UniverseBaseID queuedBaseID = AntiCheat::QueuedDockBase(baseID, sessionID);
     if (queuedBaseID == NO_BASE_ID) return;
     Server_LandPlayer(queuedBaseID, sessionID);
 }
@@ -1079,7 +1079,7 @@ void IServerImpl::Dock(const UniverseBaseID& baseID, const GameClientID& session
 void Server_LandPlayer(UniverseBaseID baseID, GameClientID sessionID)
 {
     // A ship in a jump is in no system.
-    PlayerData const& slot = g_Players[sessionID];
+    const PlayerData& slot = g_Players[sessionID];
     CSrvGameObject* shipObj = nullptr;
     CStarSystem* system = nullptr;
     if (!Server_FindObject(slot.ShipObjectID, shipObj, system)) return;
@@ -1091,10 +1091,10 @@ void Server_LandPlayer(UniverseBaseID baseID, GameClientID sessionID)
         return;
     }
 
-    Universe::IBase const* const base = Universe::GetBase(baseID);
+    const Universe::IBase* const base = Universe::GetBase(baseID);
     if (base == nullptr) return;
 
-    bool const land = true;
+    const bool land = true;
     system->QueueDock(shipObj, nullptr, baseID, land);
 
     // the next update lands the ship
@@ -1125,14 +1125,14 @@ void Server_LandPlayer(UniverseBaseID baseID, GameClientID sessionID)
 // Retail: 0x06cf1780
 void IServerImpl::InitiateTrade(GameClientID sessionID, GameClientID targetSessionID)
 {
-    PlayerSlot const* const target = PlayerDB_GetPlayer(targetSessionID);
+    const PlayerSlot* const target = PlayerDB_GetPlayer(targetSessionID);
     if (!target || target->TradeRequestPartner != sessionID || sessionID == targetSessionID)
     {
         TerminateTrade(sessionID, TRADE_END_INVALID_REQUEST);
         return;
     }
 
-    PlayerSlot const* const player = &g_Players[sessionID];
+    const PlayerSlot* const player = &g_Players[sessionID];
     if (player->TradeOffer != nullptr)
         TerminateTrade(sessionID, TRADE_END_INTERRUPTED);
 
@@ -1168,12 +1168,12 @@ void IServerImpl::TerminateTrade(GameClientID sessionID, TradeEndReason reason)
     PlayerSlot* const player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
 
-    CPlayerTradeOffer const* const offer = player->TradeOffer;
+    const CPlayerTradeOffer* const offer = player->TradeOffer;
     if (offer != nullptr)
     {
-        GameClientID const partnerID = offer->GetTargetPlayerID();
+        const GameClientID partnerID = offer->GetTargetPlayerID();
         player->TradeOffer = nullptr;
-        CPlayerTradeOffer const* const partnerOffer = offer->GetTargetOffer();
+        const CPlayerTradeOffer* const partnerOffer = offer->GetTargetOffer();
         if (partnerID != NO_CLIENT_ID && partnerOffer != nullptr)
         {
             g_Players[partnerID].TradeOffer = nullptr;
@@ -1194,17 +1194,17 @@ namespace
         return obj != nullptr ? ObjectCast<CShip>(static_cast<CBase*>(obj)->Cobject(), CObject::CLASS_SHIP) : nullptr;
     }
 
-    bool CanPay(PlayerSlot const& player, CPlayerTradeOffer& offer)
+    bool CanPay(const PlayerSlot& player, CPlayerTradeOffer& offer)
     {
         return offer.GetMoneyOffered() <= (unsigned long)player.GetCash();
     }
 
     // The item of the list with the id and the archetype of wanted. Without one an item of the same
     // archetype. null when the count is too small, or for mission items and mounted equipment.
-    EquipDesc const* FindTradeItem(EquipDescList const& list, EquipDesc const& wanted)
+    const EquipDesc* FindTradeItem(const EquipDescList& list, const EquipDesc& wanted)
     {
-        EquipDesc const* found = list.FindEquipmentItem(wanted.ID);
-        bool const fits = found != nullptr && found->ArchID == wanted.ArchID && !found->Mission &&
+        const EquipDesc* found = list.FindEquipmentItem(wanted.ID);
+        const bool fits = found != nullptr && found->ArchID == wanted.ArchID && !found->Mission &&
                           (!found->Equipped || ArchIsCombinable(found->ArchID)) && found->Count >= wanted.Count;
         if (!fits)
             found = list.FindMatchingCargo(wanted.ArchID, wanted.Count, wanted.Health);
@@ -1214,16 +1214,16 @@ namespace
 
     // Finds the items of the offer among those of the player. false when one of them is gone.
     // outItems gets the ids and healths of the player's items and the counts of the offer.
-    bool FindOfferedItems(PlayerSlot const& player, std::list<EquipDesc> const& items,
+    bool FindOfferedItems(const PlayerSlot& player, const std::list<EquipDesc>& items,
                           std::vector<EquipDesc>& outItems)
     {
         EquipDescList cargo(player.GetEquipment());
-        for (EquipDesc const& item : items)
+        for (const EquipDesc& item : items)
         {
             // The sum of the offered counts can overflow.
             if (item.Count <= 0)
                 return false;
-            EquipDesc const* const found = FindTradeItem(cargo, item);
+            const EquipDesc* const found = FindTradeItem(cargo, item);
             if (found == nullptr)
                 return false;
             // Another gun of the same type can have another health than the partner has seen.
@@ -1237,22 +1237,22 @@ namespace
     }
 
     // The free space after the trade. false when the player has no ship.
-    bool GetFreeHoldAfterTrade(PlayerSlot const& player, int givenVolume, int receivedVolume, int& outFree)
+    bool GetFreeHoldAfterTrade(const PlayerSlot& player, int givenVolume, int receivedVolume, int& outFree)
     {
         // Freelancer 1.1 crashes when one side has no ship in space.
-        Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(player.GetShipArchetype());
+        const Archetype::CShipArchetype* const shipArch = Archetype::GetShip(player.GetShipArchetype());
         if (shipArch == nullptr)
             return false;
-        float const hold = (float)(int)shipArch->HoldSize;
+        const float hold = (float)(int)shipArch->HoldSize;
         outFree = (int)((double)hold - (double)player.GetEquipment().GetCargoSpaceOccupied())
                   - receivedVolume + givenVolume;
         return true;
     }
 
     // items is the result of FindOfferedItems for from.
-    void MoveOfferedItems(PlayerSlot& from, PlayerSlot& to, std::vector<EquipDesc> const& items)
+    void MoveOfferedItems(PlayerSlot& from, PlayerSlot& to, const std::vector<EquipDesc>& items)
     {
-        for (EquipDesc const& item : items)
+        for (const EquipDesc& item : items)
         {
             from.RemoveEquipment(item.ID, item.Count, true);
             to.AddEquipment(item.ArchID, EquipDesc::CARGO_BAY_HP_NAME, item.Count, item.Health,
@@ -1266,14 +1266,14 @@ namespace
 // Retail: 0x06cf1a40
 void IServerImpl::AcceptTrade(GameClientID sessionID, bool accepted)
 {
-    PlayerSlot const* const player = PlayerDB_GetPlayer(sessionID);
+    const PlayerSlot* const player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
     CPlayerTradeOffer* const offer = player->TradeOffer;
     if (offer == nullptr) return;
 
     offer->SetAccepted(accepted);
 
-    GameClientID const partnerID = offer->GetTargetPlayerID();
+    const GameClientID partnerID = offer->GetTargetPlayerID();
     PlayerSlot& own = g_Players[sessionID];
     PlayerSlot& partner = g_Players[partnerID];
     g_ClientInterface->SendCommonPlayerTradeAcceptTrade(partnerID, own.ShipObjectID, accepted);
@@ -1301,8 +1301,8 @@ void IServerImpl::AcceptTrade(GameClientID sessionID, bool accepted)
         return;
     }
 
-    int const ownVolume = (int)offer->GetList().GetCargoSpaceOccupied();
-    int const partnerVolume = (int)partnerOffer->GetList().GetCargoSpaceOccupied();
+    const int ownVolume = (int)offer->GetList().GetCargoSpaceOccupied();
+    const int partnerVolume = (int)partnerOffer->GetList().GetCargoSpaceOccupied();
     int ownFree;
     int partnerFree;
     if (!GetFreeHoldAfterTrade(own, ownVolume, partnerVolume, ownFree) ||
@@ -1354,7 +1354,7 @@ namespace
     // told that it has ended, and the result is null.
     CPlayerTradeOffer* OpenOfferForChange(GameClientID sessionID)
     {
-        PlayerSlot const* const player = PlayerDB_GetPlayer(sessionID);
+        const PlayerSlot* const player = PlayerDB_GetPlayer(sessionID);
         if (!player) return nullptr;
         CPlayerTradeOffer* const offer = player->TradeOffer;
         if (offer == nullptr)
@@ -1372,14 +1372,14 @@ namespace
     // The item with the id and the health of the player's own one. Items that are in the offer
     // already do not count. An item that the player does not have stays as it is, and the trade
     // fails at the end.
-    EquipDesc WithKnownHealth(EquipDesc const& item, CPlayerTradeOffer& offer, GameClientID sessionID)
+    EquipDesc WithKnownHealth(const EquipDesc& item, CPlayerTradeOffer& offer, GameClientID sessionID)
     {
         EquipDescList cargo(g_Players[sessionID].GetEquipment());
-        for (EquipDesc const& offered : offer.GetList().GetItems())
+        for (const EquipDesc& offered : offer.GetList().GetItems())
             cargo.RemoveEquipmentItem(offered.ID, offered.Count);
 
         EquipDesc result = item;
-        EquipDesc const* const known = FindTradeItem(cargo, item);
+        const EquipDesc* const known = FindTradeItem(cargo, item);
         if (known == nullptr)
             return result;
         result.ID = known->ID;
@@ -1409,7 +1409,7 @@ void IServerImpl::AddTradeEquip(GameClientID sessionID, const EquipDesc& equip)
     if (!AntiCheat::AcceptTradeItem(equip, sessionID)) return;
     CPlayerTradeOffer* const offer = OpenOfferForChange(sessionID);
     if (offer == nullptr) return;
-    EquipDesc const item = WithKnownHealth(equip, *offer, sessionID);
+    const EquipDesc item = WithKnownHealth(equip, *offer, sessionID);
     offer->GetList().AddEquipmentItem(item, ArchIsCombinable(item.ArchID));
     g_ClientInterface->SendCommonPlayerTradeAddTradeEquip(
         sessionID, g_Players[sessionID].ShipObjectID, item);
@@ -1425,7 +1425,7 @@ void IServerImpl::DelTradeEquip(GameClientID sessionID, const EquipDesc& equip)
     CPlayerTradeOffer* const offer = OpenOfferForChange(sessionID);
     if (offer == nullptr) return;
     EquipDescList& list = offer->GetList();
-    EquipDesc const* const hit = FindTradeItem(list, equip);
+    const EquipDesc* const hit = FindTradeItem(list, equip);
     if (hit != nullptr)
         list.RemoveEquipmentItem(hit->ID, equip.Count);
     g_ClientInterface->SendCommonPlayerTradeDelTradeEquip(
@@ -1438,9 +1438,9 @@ void IServerImpl::DelTradeEquip(GameClientID sessionID, const EquipDesc& equip)
 // Retail: 0x06cf22c0
 void IServerImpl::RequestTrade(GameClientID sessionID, GameClientID targetSessionID)
 {
-    PlayerSlot const* const player = PlayerDB_GetPlayer(sessionID);
+    const PlayerSlot* const player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
-    PlayerSlot const* const target = PlayerDB_GetPlayer(targetSessionID);
+    const PlayerSlot* const target = PlayerDB_GetPlayer(targetSessionID);
     if (!target) return;
     if (g_Players[sessionID].TradeOffer != nullptr) return;
     if (g_Players[targetSessionID].TradeRequestPartner == sessionID)
@@ -1454,7 +1454,7 @@ void IServerImpl::RequestTrade(GameClientID sessionID, GameClientID targetSessio
 // Retail: 0x06cf2350
 void IServerImpl::StopTradeRequest(GameClientID sessionID)
 {
-    PlayerSlot const* const player = PlayerDB_GetPlayer(sessionID);
+    const PlayerSlot* const player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
     g_ClientInterface->SendCommonPlayerTradeTerminateTrade(sessionID, TRADE_END_CANCELLED);
     g_Players[sessionID].CancelTradeRequest(true);
@@ -1471,23 +1471,23 @@ void IServerImpl::DumpPacketStats(const char* name)
 // such a move.
 //
 // Decomp-only.
-bool Server_MovePlayerShip(GameClientID playerID, Vector const& position, Matrix const* orientation,
+bool Server_MovePlayerShip(GameClientID playerID, const Vector& position, const Matrix* orientation,
                            StarSystemID systemID)
 {
     if (!g_Players.IsValid(playerID))
         return false;
-    PlayerData const& player = g_Players[playerID];
-    WorldObjectID const shipID = player.ShipObjectID;
+    const PlayerData& player = g_Players[playerID];
+    const WorldObjectID shipID = player.ShipObjectID;
     CSrvGameObject* ship = nullptr;
     CStarSystem* system = nullptr;
-    bool const inSpace = IsSetID(shipID) &&
+    const bool inSpace = IsSetID(shipID) &&
                          !IsSetID(player.CurrentBase) &&
                          Server_FindLiveObject(shipID, ship, system) && system != nullptr &&
                          system == SysDB_LookupSystem(player.SystemID) && ship->Cobj() != nullptr;
     if (!inSpace)
         return false;
 
-    Matrix const rotation = orientation != nullptr ? *orientation : ship->Cobj()->GetOrientation();
+    const Matrix rotation = orientation != nullptr ? *orientation : ship->Cobj()->GetOrientation();
     if (systemID != NO_SYSTEM_ID && systemID != player.SystemID)
     {
         // not while the ship uses a dock or gate or waits for another move

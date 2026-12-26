@@ -231,7 +231,7 @@ namespace
 
     bool CameraHasWatchedObject(CSpaceCamera* cam)
     {
-        CGameCamera const* gc = static_cast<CGameCamera*>(cam);
+        const CGameCamera* gc = static_cast<CGameCamera*>(cam);
         return IsWatcherLive(gc->GetWatched());
     }
 
@@ -252,11 +252,11 @@ namespace
     }
 
     // The square of the distance to the surface of the zone, at least minScore.
-    float ZoneSurfaceScore(Universe::IZone const* zone, Vector const& camPos, float minScore)
+    float ZoneSurfaceScore(const Universe::IZone* zone, const Vector& camPos, float minScore)
     {
-        Vector const toZone = zone->GetPos() - camPos;
-        float const surface = (float)zone->GetRadiusAlong(Normalize(toZone));
-        float const beyond = std::max<float>(0.0f, Length(toZone) - surface);
+        const Vector toZone = zone->GetPos() - camPos;
+        const float surface = (float)zone->GetRadiusAlong(Normalize(toZone));
+        const float beyond = std::max<float>(0.0f, Length(toZone) - surface);
         return std::max<float>(minScore, beyond * beyond);
     }
 } // namespace
@@ -276,11 +276,11 @@ void CGameCamera::SelectFieldControllers()
     if (GetGameOption(GAME_OPT_NEBULA) == 0)
         return;
 
-    ICamera const* const camera = AsCamera(this);
+    const ICamera* const camera = AsCamera(this);
 
     for (CNebulaEffect* const field : StarSysNebulaList())
     {
-        float const score = ZoneSurfaceScore(field->GetZone(), *camera->GetPosition(), 0.0f);
+        const float score = ZoneSurfaceScore(field->GetZone(), *camera->GetPosition(), 0.0f);
 
         if (s_FieldEnclosure != FIELD_ENCLOSURE_NONE)
         {
@@ -345,7 +345,7 @@ bool SetAppearanceInstanceValue(InstanceIndex instID, void* value)
     IFLAppearance* const appearance = QueryAppearance();
     if (appearance == nullptr)
         return false;
-    bool const ok = appearance->SetInstanceValue((int)instID, value) >= 0;
+    const bool ok = appearance->SetInstanceValue((int)instID, value) >= 0;
     appearance->Release();
     return ok;
 }
@@ -356,7 +356,7 @@ bool GetAppearanceOverrideMaterial(unsigned long index, void** out)
     IFLAppearance* const appearance = QueryAppearance();
     if (appearance == nullptr)
         return false;
-    bool const ok = appearance->GetOverrideMaterial(index, out) >= 0;
+    const bool ok = appearance->GetOverrideMaterial(index, out) >= 0;
     appearance->Release();
     return ok;
 }
@@ -378,7 +378,7 @@ namespace
 
         // The distant far plane counts for the LOD.
         SetFarPlane(cam, g_DistantFarPlane);
-        LodResult const lod = go->PickLOD(cam, {});
+        const LodResult lod = go->PickLOD(cam, {});
         SetFarPlane(cam, s_DrawCtxZFar);
 
         if (!lod.IsDrawn())
@@ -395,9 +395,9 @@ namespace
     // Retail: 0x0051f2c0
     void EnqueueObject(CClientGameobj* go, CSpaceCamera* cam)
     {
-        ICamera const* const camera = AsCamera(cam);
+        const ICamera* const camera = AsCamera(cam);
 
-        Vector const offset = go->GetPosition() - *camera->GetPosition();
+        const Vector offset = go->GetPosition() - *camera->GetPosition();
         float distSq = Dot(offset, offset);
         if (distSq >= s_SpaceDrawRange * s_SpaceDrawRange)
         {
@@ -408,8 +408,8 @@ namespace
         // Measured from the surface.
         if (go->GetManagerKind() == ClientGameobjKind::SOLAR)
         {
-            CObject const* const obj = go->GetObject();
-            CSolar const* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
+            const CObject* const obj = go->GetObject();
+            const CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
             if (((unsigned char)solar->GetType() & CELESTIAL_BODY_TYPES) != 0 &&
                 static_cast<CClientSolarGameobj*>(go)->StarSphere == 0)
             {
@@ -424,7 +424,7 @@ namespace
         if (s_FieldController != nullptr)
         {
             float enclose = 0.0f;
-            CNebulaEffect const* const nebula = go->GetNebula(&enclose);
+            const CNebulaEffect* const nebula = go->GetNebula(&enclose);
 
             float controllerFogFactor;
             if (nebula != s_FieldController)
@@ -457,18 +457,18 @@ namespace
             }
         }
 
-        LodResult const lod = go->PickLOD(cam, {});
+        const LodResult lod = go->PickLOD(cam, {});
         if (!lod.IsDrawn())
             return;
 
         if (distSq < NEAR_BUCKET_DIST_SQ)
             bucket = (s_FieldEnclosure != FIELD_ENCLOSURE_NONE) ? DRAW_BUCKET_IN_FIELD : DRAW_BUCKET_NEAR;
 
-        CObject const* const obj = go->GetObject();
+        const CObject* const obj = go->GetObject();
         if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
         {
-            Archetype::CEqObjArchetype const* const arch =
-                static_cast<Archetype::CEqObjArchetype const*>(obj->GetArchetype());
+            const Archetype::CEqObjArchetype* const arch =
+                static_cast<const Archetype::CEqObjArchetype*>(obj->GetArchetype());
             if (arch != nullptr && arch->Nomad)
                 bucket += DRAW_BUCKET_NOMAD_OFFSET;
         }
@@ -491,17 +491,17 @@ namespace
         for (std::vector<CFZItem*>& nodes : s_Buckets)
         {
             std::sort(nodes.begin(), nodes.end(),
-                      [](CFZItem const* a, CFZItem const* b) { return a->DistSq > b->DistSq; });
+                      [](const CFZItem* a, const CFZItem* b) { return a->DistSq > b->DistSq; });
         }
     }
 
     // Retail: 0x00422910
-    void CameraApplyPerspective(CSpaceCamera const* cam)
+    void CameraApplyPerspective(const CSpaceCamera* cam)
     {
-        float const zFar = cam->GetZFar();
-        float const zNear = cam->GetZNear();
-        float const aspect = cam->GetAspect();
-        float const fovY = cam->GetFovYDeg();
+        const float zFar = cam->GetZFar();
+        const float zNear = cam->GetZNear();
+        const float aspect = cam->GetAspect();
+        const float fovY = cam->GetFovYDeg();
         Win3DSetPerspective(fovY, aspect, zNear, zFar);
     }
 
@@ -509,10 +509,10 @@ namespace
     // Retail: 0x004f7810
     void EffectTypeBucketWalk(CSpaceCamera* cam, float dt, int typeIndex)
     {
-        EffectTypeLink const* node = g_EffectTypeBuckets[typeIndex].Head;
+        const EffectTypeLink* node = g_EffectTypeBuckets[typeIndex].Head;
         while (node != nullptr)
         {
-            EffectTypeLink const* const next = node->Next;
+            const EffectTypeLink* const next = node->Next;
             CEffectBase* const effect = node->Owner;
             node = next;
 
@@ -525,9 +525,9 @@ namespace
             if (effect->EngineIndex == -1)
                 effect->ApplyFrozenVelocity(dt);
 
-            bool const updateOk = effect->UpdateVisibility(dt, cam);
+            const bool updateOk = effect->UpdateVisibility(dt, cam);
 
-            EffectTypeInfo const* const info =
+            const EffectTypeInfo* const info =
                 EffectTypeInfoByIndex(effect->EffectTypeID);
             if (!info->VisibilityOffscreen && !updateOk)
             {
@@ -537,7 +537,7 @@ namespace
             }
             else
             {
-                bool const drawOk =
+                const bool drawOk =
                     effect->TickDraw(dt, cam);
                 if (drawOk && updateOk)
                 {
@@ -592,7 +592,7 @@ namespace
 
         if (typeIndex < EFT_CUSTOM_EFFECTS && GetGameOption(GAME_OPT_PARTICLES) != 0 && alchemy != nullptr)
         {
-            Genresult const beginHr = alchemy->BeginDraw();
+            const Genresult beginHr = alchemy->BeginDraw();
             if ((long)beginHr >= 0)
             {
                 if (typeIndex >= 0)
@@ -610,7 +610,7 @@ namespace
 
         if (typeIndex < 0)
         {
-            bool const drawBeams = BeamBatchBegin();
+            const bool drawBeams = BeamBatchBegin();
             for (int t = EFT_CODE_PROJ_EFFECT; t < EFFECT_TYPE_COUNT; ++t)
                 EffectTypeBucketWalk(cam, clampedDt, t);
             if (drawBeams)
@@ -645,7 +645,7 @@ namespace
     // Retail: 0x0051f780
     DrawCategory CFZItemGameObject::GetCategory() const
     {
-        ClientGameobjKind const managerKind =
+        const ClientGameobjKind managerKind =
             Gameobj->GetManagerKind();
         if (managerKind == ClientGameobjKind::SHIP)
             return DRAW_CATEGORY_SHIP;
@@ -752,9 +752,9 @@ namespace
         // The suns shine through the fog.
         for (CStarSphere* const star : GetStarSphereList())
         {
-            float const burnthroughScale = s_FieldController->GetSunBurnthroughScaler();
-            float const burnthroughIntensity = s_FieldController->GetSunBurnthroughIntensity();
-            float const insideFade = s_FieldController->GetInsideFade();
+            const float burnthroughScale = s_FieldController->GetSunBurnthroughScaler();
+            const float burnthroughIntensity = s_FieldController->GetSunBurnthroughIntensity();
+            const float insideFade = s_FieldController->GetInsideFade();
             star->DrawBillboard(cam, insideFade * burnthroughIntensity, burnthroughScale);
         }
 
@@ -775,9 +775,9 @@ namespace
 
 namespace
 {
-    bool IsSphereInView(CSpaceCamera& cam, Vector const& center, float radius)
+    bool IsSphereInView(CSpaceCamera& cam, const Vector& center, float radius)
     {
-        Vector const viewCenter = TransformPoint(*cam.GetViewTransform(), center);
+        const Vector viewCenter = TransformPoint(*cam.GetViewTransform(), center);
         return (unsigned short)cam.ClassifySphere(&viewCenter, radius) >= SPHERE_STRADDLING;
     }
 } // namespace
@@ -787,9 +787,9 @@ namespace
 // Retail: 0x0051ba20
 void CGameCamera::EnqueueAsteroidFarHelpers()
 {
-    float const rangeSq = s_SpaceDrawRange * s_SpaceDrawRange;
-    float const nearRange = s_SpaceDrawRange * ASTEROID_NEAR_RANGE_FRACTION;
-    float const nearThresh = nearRange * nearRange;
+    const float rangeSq = s_SpaceDrawRange * s_SpaceDrawRange;
+    const float nearRange = s_SpaceDrawRange * ASTEROID_NEAR_RANGE_FRACTION;
+    const float nearThresh = nearRange * nearRange;
 
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return;
@@ -798,12 +798,12 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
 
     for (CliAsteroid* const field : GetAsteroidFields())
     {
-        Universe::IZone const* const zone = field->Zone;
+        const Universe::IZone* const zone = field->Zone;
 
-        int const pieces = field->PieceCount();
+        const int pieces = field->PieceCount();
         if (pieces == 1)
         {
-            float const score = ZoneSurfaceScore(zone, *GetPosition(), nearThresh);
+            const float score = ZoneSurfaceScore(zone, *GetPosition(), nearThresh);
 
             if (score < rangeSq)
                 s_Buckets[DRAW_BUCKET_NEAR].push_back(new CFZItemAsteroidField(score, field, 0));
@@ -812,7 +812,7 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
             continue;
         }
 
-        Vector const* const camPos = GetPosition();
+        const Vector* const camPos = GetPosition();
         for (int piece = 0; piece < pieces; ++piece)
         {
             Vector piecePos = {};
@@ -821,7 +821,7 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
             if (!IsSphereInView(*this, piecePos, field->GetPieceRadius(piece)))
                 continue;
 
-            Vector const offset = piecePos - *camPos;
+            const Vector offset = piecePos - *camPos;
             float distSq = Dot(offset, offset);
 
             if (rangeSq < distSq)
@@ -844,20 +844,20 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
 // Retail: 0x0051be10
 void CGameCamera::EnqueuePlanetRingPieces()
 {
-    float const nearRange = s_SpaceDrawRange - PLANET_RING_NEAR_MARGIN;
-    float const thresh = nearRange * nearRange;
+    const float nearRange = s_SpaceDrawRange - PLANET_RING_NEAR_MARGIN;
+    const float thresh = nearRange * nearRange;
 
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return;
 
     for (CPlanetRing* const ring : PlanetRingList())
     {
-        Universe::IZone const* const zone = ring->GetZone();
-        int const pieces = ring->GetPieceCount();
+        const Universe::IZone* const zone = ring->GetZone();
+        const int pieces = ring->GetPieceCount();
 
         if (pieces == 1)
         {
-            float const score = ZoneSurfaceScore(zone, *GetPosition(), PLANET_RING_MIN_SCORE);
+            const float score = ZoneSurfaceScore(zone, *GetPosition(), PLANET_RING_MIN_SCORE);
 
             if (score < thresh)
                 s_Buckets[DRAW_BUCKET_NEAR].push_back(new CFZItemPlanetRing(score, ring, 0));
@@ -869,8 +869,8 @@ void CGameCamera::EnqueuePlanetRingPieces()
         const Vector* const camPos = GetPosition();
         for (int piece = 0; piece < pieces; ++piece)
         {
-            float const radius = ring->GetPieceRadius(piece);
-            Vector const* const center = ring->GetPieceCenter(piece);
+            const float radius = ring->GetPieceRadius(piece);
+            const Vector* const center = ring->GetPieceCenter(piece);
             if (center == nullptr)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
@@ -881,8 +881,8 @@ void CGameCamera::EnqueuePlanetRingPieces()
             if (!IsSphereInView(*this, *center, radius))
                 continue;
 
-            Vector const offset = *center - *camPos;
-            float const distSq = Dot(offset, offset);
+            const Vector offset = *center - *camPos;
+            const float distSq = Dot(offset, offset);
 
             if (distSq > thresh)
             {
@@ -892,7 +892,7 @@ void CGameCamera::EnqueuePlanetRingPieces()
             }
 
             // Measured from the surface of the piece, 0 inside it.
-            float const nearValue = std::max<float>(distSq - radius * radius, 0.0f);
+            const float nearValue = std::max<float>(distSq - radius * radius, 0.0f);
             s_Buckets[DRAW_BUCKET_NEAR].push_back(
                 new CFZItemPlanetRing(nearValue, ring, (unsigned)piece));
         }
@@ -902,7 +902,7 @@ void CGameCamera::EnqueuePlanetRingPieces()
 namespace
 {
     // Retail: 0x00504890
-    void JumpShipEffectDrawTunnel(JumpShipEffect const* jumpFX, CSpaceCamera* cam)
+    void JumpShipEffectDrawTunnel(const JumpShipEffect* jumpFX, CSpaceCamera* cam)
     {
         CGateTunnel* const tunnel = jumpFX->Tunnel;
         if (tunnel != nullptr)
@@ -910,7 +910,7 @@ namespace
     }
 
     // Retail: 0x00504880
-    unsigned char const* JumpShipEffectColor(JumpShipEffect const* jumpFX)
+    const unsigned char* JumpShipEffectColor(const JumpShipEffect* jumpFX)
     {
         return jumpFX->Color;
     }
@@ -923,7 +923,7 @@ namespace
         {
             Geometry::Sphere query;
             query.radius = s_ObjDBFillRange;
-            Vector const* const camPos = AsCamera(cam)->GetPosition();
+            const Vector* const camPos = AsCamera(cam)->GetPosition();
             query.center = {camPos->x, camPos->y, camPos->z};
             SpatialQueryResult result;
             if (SpatialFill(bucket, &query, &result) != 0 && result.Count != 0)
@@ -940,7 +940,7 @@ namespace
         }
 
         // The object of the waypoint can be outside of the query range.
-        int const waypointObjects = CHUD_Waypoint::GetObjectCount();
+        const int waypointObjects = CHUD_Waypoint::GetObjectCount();
         for (int index = 0; index < waypointObjects; ++index)
         {
             IObjRW* const waypointObj = CHUD_Waypoint::GetObjectAt(index);
@@ -956,8 +956,8 @@ namespace
         {
             if (GetGameOption(GAME_OPT_PLANETS) == 0)
             {
-                CObject const* const obj = go->GetObject();
-                CSolar const* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
+                const CObject* const obj = go->GetObject();
+                const CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
                 if (((unsigned char)solar->GetType() & CELESTIAL_BODY_TYPES) != 0)
                     continue;
             }
@@ -1008,7 +1008,7 @@ namespace
 
 void CGameCamera::DrawJumpTunnel(CClientShipGameobj* ship)
 {
-    ICamera const* const camera = AsCamera(this);
+    const ICamera* const camera = AsCamera(this);
     s_FieldController = nullptr;
     SetFarPlane(this, s_SpaceDrawFar);
 
@@ -1025,7 +1025,7 @@ void CGameCamera::DrawJumpTunnel(CClientShipGameobj* ship)
         SpaceEffectsDrawFrame(this, (float)GetClientFrameTimeCapped(), EFT_ENGINE_FIRE);
     }
 
-    unsigned char const* const rgb = JumpShipEffectColor(ship->GetJumpEffect());
+    const unsigned char* const rgb = JumpShipEffectColor(ship->GetJumpEffect());
     if (rgb != nullptr)
     {
         SetFlags(GAME_CAMERA_CLEAR_COLOUR);
@@ -1035,11 +1035,11 @@ void CGameCamera::DrawJumpTunnel(CClientShipGameobj* ship)
 
 void CGameCamera::UpdateClearColor()
 {
-    unsigned char const* const spaceColor = StarSysSpaceColor();
+    const unsigned char* const spaceColor = StarSysSpaceColor();
     unsigned char clearColor[3] = {spaceColor[0], spaceColor[1], spaceColor[2]};
     if (s_FieldController != nullptr && s_FieldController->GetInsideFade() >= 1.0f)
     {
-        ColorRGB const fog = s_FieldController->UpdateFogColor();
+        const ColorRGB fog = s_FieldController->UpdateFogColor();
         clearColor[0] = (unsigned char)(long)(fog.r * 255.0f);
         clearColor[1] = (unsigned char)(long)(fog.g * 255.0f);
         clearColor[2] = (unsigned char)(long)(fog.b * 255.0f);

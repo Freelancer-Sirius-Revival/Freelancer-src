@@ -55,7 +55,7 @@ using pub::Controller::SendToAll;
 namespace
 {
 
-unsigned int const MISSION_LOG_VALUE_FIELDS = 3;
+const unsigned int MISSION_LOG_VALUE_FIELDS = 3;
 
 constexpr float FULL_FEELING_REPLACEMENT = 0.95f;
 constexpr int DEFAULT_MONEY = 1968;
@@ -75,19 +75,19 @@ namespace
 struct CostumeTarget
 {
     Costume* Target;
-    CostumeDescriptions const* Descriptions;
+    const CostumeDescriptions* Descriptions;
 
-    unsigned int FindPartID(int typeID, char const* name, char const* file) const;
+    unsigned int FindPartID(int typeID, const char* name, const char* file) const;
 
-    unsigned int FindAccessoryID(char const* name, char const* file) const;
+    unsigned int FindAccessoryID(const char* name, const char* file) const;
 };
 
 // 0 and a warning for an unknown part.
 // Retail: 0x06d48c80
-unsigned int CostumeTarget::FindPartID(int typeID, char const* name, char const* file) const
+unsigned int CostumeTarget::FindPartID(int typeID, const char* name, const char* file) const
 {
     unsigned int id = 0;
-    Bodypart const* part = Descriptions->FindBodypart(typeID, name);
+    const Bodypart* part = Descriptions->FindBodypart(typeID, name);
     if (part != nullptr)
         id = part->ID;
     if (id == 0)
@@ -100,10 +100,10 @@ unsigned int CostumeTarget::FindPartID(int typeID, char const* name, char const*
 
 // 0 and a warning for an unknown accessory.
 // Retail: 0x06d48cd0
-unsigned int CostumeTarget::FindAccessoryID(char const* name, char const* file) const
+unsigned int CostumeTarget::FindAccessoryID(const char* name, const char* file) const
 {
     unsigned int id = 0;
-    Accessory const* accessory = Descriptions->FindAccessory(name);
+    const Accessory* accessory = Descriptions->FindAccessory(name);
     if (accessory != nullptr)
         id = accessory->ID;
     if (id == 0)
@@ -117,10 +117,10 @@ unsigned int CostumeTarget::FindAccessoryID(char const* name, char const* file) 
 // Reads what FormatMissionLogEntry has written. The entry ends when the line has no more
 // fields. A nav marker is written as a pointer, so it gets an empty NavMarker.
 // Retail: 0x06d4ca60
-FmtStr ReadMissionLogEntry(INIReader const& reader, unsigned int& index)
+FmtStr ReadMissionLogEntry(const INIReader& reader, unsigned int& index)
 {
-    unsigned int const madLibID = (unsigned int)reader.GetValueInt(index++);
-    int const count = reader.GetValueInt(index++);
+    const unsigned int madLibID = (unsigned int)reader.GetValueInt(index++);
+    const int count = reader.GetValueInt(index++);
 
     FmtStr local;
     local.BeginMadLib(madLibID);
@@ -135,10 +135,10 @@ FmtStr ReadMissionLogEntry(INIReader const& reader, unsigned int& index)
                   __FILE__, __LINE__, reader.GetFileName(), count, madLibID, i);
             break;
         }
-        int const data = reader.GetValueInt(index++);
-        int const tag = reader.GetValueInt(index++);
-        unsigned char const flags = (unsigned char)reader.GetValueInt(index++);
-        void const* dataPointer = reinterpret_cast<void*>((intptr_t)data);
+        const int data = reader.GetValueInt(index++);
+        const int tag = reader.GetValueInt(index++);
+        const unsigned char flags = (unsigned char)reader.GetValueInt(index++);
+        const void* dataPointer = reinterpret_cast<void*>((intptr_t)data);
         if ((short)tag == FmtStr::TAG_FMT_STR)
         {
             // The Val owns it.
@@ -175,7 +175,7 @@ public:
     }
 
     // Retail: 0x06d46f10
-    char Execute(ReputationGroupID const* otherGroupID) override
+    char Execute(const ReputationGroupID* otherGroupID) override
     {
         float feeling = 0.0f;
         ::Reputation::GetFeelingsTowards(*otherGroupID, m_GroupID, feeling);
@@ -189,7 +189,7 @@ public:
     }
 };
 
-FixedString<16> MakeGroupName(char const* text)
+FixedString<16> MakeGroupName(const char* text)
 {
     FixedString<16> name;
     name = text;
@@ -202,7 +202,7 @@ int LoadCountKey(INIReader& reader)
     return (int)(long long)reader.GetValueFloat(0);
 }
 
-void LoadTimestampKey(INIReader const& reader, PlayerData::SavedCharacter& record)
+void LoadTimestampKey(const INIReader& reader, PlayerData::SavedCharacter& record)
 {
     if (reader.IsValueEmpty(0) || reader.IsValueEmpty(1))
     {
@@ -216,7 +216,7 @@ void LoadTimestampKey(INIReader const& reader, PlayerData::SavedCharacter& recor
 
 // Sets the ship, by its ID or its nickname, and its undamaged collision groups. false for an
 // unknown ship: the character cannot be loaded.
-bool LoadShipKey(INIReader& reader, PlayerData::SavedCharacter& record, char const* path)
+bool LoadShipKey(INIReader& reader, PlayerData::SavedCharacter& record, const char* path)
 {
     // Ids are written as unsigned numbers, which the atoi of the UCRT would limit to 0x7fffffff.
     record.ShipArchetype = (GameArchetypeID)MsvcrtAtoi(reader.GetValueString());
@@ -226,7 +226,7 @@ bool LoadShipKey(INIReader& reader, PlayerData::SavedCharacter& record, char con
         nickname.ID = CreateID(reader.GetValueString());
         record.ShipArchetype = Archetype::GetShipID(nickname);
     }
-    Archetype::CShipArchetype const* ship = Archetype::GetShip(record.ShipArchetype);
+    const Archetype::CShipArchetype* ship = Archetype::GetShip(record.ShipArchetype);
     if (ship == nullptr)
     {
         g_Fdump(FDUMP_ERROR,
@@ -241,9 +241,9 @@ bool LoadShipKey(INIReader& reader, PlayerData::SavedCharacter& record, char con
 }
 
 // 0 and an error line for an unknown system.
-StarSystemID LoadSystemKey(INIReader& reader, char const* path)
+StarSystemID LoadSystemKey(INIReader& reader, const char* path)
 {
-    StarSystemID const systemID = Universe::GetSystemID(reader.GetValueString());
+    const StarSystemID systemID = Universe::GetSystemID(reader.GetValueString());
     if (systemID == NO_SYSTEM_ID)
     {
         g_Fdump(FDUMP_ERROR,
@@ -254,9 +254,9 @@ StarSystemID LoadSystemKey(INIReader& reader, char const* path)
 }
 
 // For `base` and `last_base`. 0 and an error line for an unknown base.
-UniverseBaseID LoadBaseKey(INIReader& reader, char const* key, char const* path)
+UniverseBaseID LoadBaseKey(INIReader& reader, const char* key, const char* path)
 {
-    UniverseBaseID const baseID = Universe::GetBaseID(reader.GetValueString());
+    const UniverseBaseID baseID = Universe::GetBaseID(reader.GetValueString());
     if (baseID == NO_BASE_ID)
     {
         g_Fdump(FDUMP_ERROR,
@@ -269,14 +269,14 @@ UniverseBaseID LoadBaseKey(INIReader& reader, char const* key, char const* path)
 // Whether a character can be on the base: the game has the base and its system.
 bool IsKnownBase(UniverseBaseID baseID)
 {
-    Universe::IBase const* const base = Universe::GetBase(baseID);
+    const Universe::IBase* const base = Universe::GetBase(baseID);
     return base != nullptr && Universe::GetSystem(base->SystemID) != nullptr;
 }
 
 // A callback of ForEachFaction. Ends the search at a home base that the game has.
-bool __cdecl FindKnownHomeBase(unsigned /*factionID*/, NewCharFaction const* faction, void* outBaseID)
+bool __cdecl FindKnownHomeBase(unsigned /*factionID*/, const NewCharFaction* faction, void* outBaseID)
 {
-    for (UniverseBaseID const baseID : faction->Bases)
+    for (const UniverseBaseID baseID : faction->Bases)
     {
         if (IsKnownBase(baseID))
         {
@@ -290,9 +290,9 @@ bool __cdecl FindKnownHomeBase(unsigned /*factionID*/, NewCharFaction const* fac
 // For a `base` that the game does not have, such as one of a removed mod. Docks the character at
 // last_base or, because the game writes the same name for both keys, at the home base of new
 // characters. Without either the character stays in space (GA-250).
-void ReplaceUnknownBase(PlayerData::SavedCharacter& record, char const* unknownBase, char const* path)
+void ReplaceUnknownBase(PlayerData::SavedCharacter& record, const char* unknownBase, const char* path)
 {
-    bool const useLastBase = IsKnownBase(record.LastBaseID);
+    const bool useLastBase = IsKnownBase(record.LastBaseID);
     UniverseBaseID baseID = record.LastBaseID;
     if (!useLastBase)
     {
@@ -301,7 +301,7 @@ void ReplaceUnknownBase(PlayerData::SavedCharacter& record, char const* unknownB
         if (baseID == NO_BASE_ID)
             return;
     }
-    Universe::IBase const* const base = Universe::GetBase(baseID);
+    const Universe::IBase* const base = Universe::GetBase(baseID);
     g_Fdump(FDUMP_WARNING,
           "%s(%d) : *** WARNING: %s: [Player] base = %s is no base of the game; the character is "
           "docked at %s, %s\n",
@@ -331,8 +331,8 @@ void LoadHouseKey(INIReader& reader, PlayerData::SavedCharacter& record)
 }
 
 // One key of a costume without its prefix. Case matters here. Other keys are ignored.
-void LoadCostumeKey(INIReader& reader, CostumeTarget const& holder, char const* suffix,
-                    char const* file)
+void LoadCostumeKey(INIReader& reader, const CostumeTarget& holder, const char* suffix,
+                    const char* file)
 {
     if (strcmp(suffix, "body") == 0)
     {
@@ -362,7 +362,7 @@ void LoadCostumeKey(INIReader& reader, CostumeTarget const& holder, char const* 
     }
     else if (strcmp(suffix, "accessory") == 0)
     {
-        unsigned int const id =
+        const unsigned int id =
             holder.FindAccessoryID(reader.GetValueString(), file);
         if (holder.Target->AccessoryCount >= COSTUME_ACCESSORY_CAPACITY)
         {
@@ -402,7 +402,7 @@ void LoadEquipKey(INIReader& reader, PlayerData::SavedCharacter& record,
 }
 
 // For `collision_group` and `base_collision_group`.
-void LoadCollisionGroupKey(INIReader& reader, PlayerData::SavedCharacter const& record,
+void LoadCollisionGroupKey(INIReader& reader, const PlayerData::SavedCharacter& record,
                            std::list<CollisionGroupDesc>& groups)
 {
     CacheString name;
@@ -414,8 +414,8 @@ void LoadCollisionGroupKey(INIReader& reader, PlayerData::SavedCharacter const& 
         return;
     }
     // Not null: a character with an unknown ship is refused before.
-    Archetype::CShipArchetype const* ship = Archetype::GetShip(record.ShipArchetype);
-    Archetype::CollisionGroup const* group = ship->GetGroupByName(name);
+    const Archetype::CShipArchetype* ship = Archetype::GetShip(record.ShipArchetype);
+    const Archetype::CollisionGroup* group = ship->GetGroupByName(name);
     if (group == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: collision_group(%s) not found on ship(%s). Skipping.",
@@ -451,13 +451,13 @@ void ResetForPlayerSection(PlayerData::SavedCharacter& record)
 }
 
 // Reads the keys of [Player]. false for a character that cannot be loaded.
-bool LoadPlayerSection(INIReader& reader, PlayerData::SavedCharacter& record, char const* path)
+bool LoadPlayerSection(INIReader& reader, PlayerData::SavedCharacter& record, const char* path)
 {
     ResetForPlayerSection(record);
 
-    CostumeDescriptions const* const descriptions = GetCostumeDescriptions();
-    CostumeTarget const comCostume = { &record.ComCostume, descriptions };
-    CostumeTarget const baseCostume = { &record.BaseCostume, descriptions };
+    const CostumeDescriptions* const descriptions = GetCostumeDescriptions();
+    const CostumeTarget comCostume = { &record.ComCostume, descriptions };
+    const CostumeTarget baseCostume = { &record.BaseCostume, descriptions };
 
     std::string unknownBase;
     int commentDepth = 0;
@@ -518,7 +518,7 @@ bool LoadPlayerSection(INIReader& reader, PlayerData::SavedCharacter& record, ch
         }
         else if (reader.IsValue("rep_group"))
         {
-            FixedString<16> const groupName =
+            const FixedString<16> groupName =
                 MakeGroupName(reader.IsValueEmpty(0) ? "" : reader.GetValueString(0));
             record.RepGroup = ::Reputation::GetID(groupName);
         }
@@ -598,7 +598,7 @@ bool LoadPlayerSection(INIReader& reader, PlayerData::SavedCharacter& record, ch
         }
         else if (reader.IsValue("visit"))
         {
-            unsigned int const id = (unsigned int)reader.GetValueInt(0);
+            const unsigned int id = (unsigned int)reader.GetValueInt(0);
             record.VisitMap[id] = (unsigned char)reader.GetValueInt(1);
         }
         else if (reader.IsValue("interface"))
@@ -613,9 +613,9 @@ bool LoadPlayerSection(INIReader& reader, PlayerData::SavedCharacter& record, ch
         else
         {
             // The costume keys. Those of ComCostume start with "com_".
-            char const* const key = reader.GetNamePtr();
-            char const* const file = reader.GetFileName();
-            size_t const prefixLength = strlen("com_");
+            const char* const key = reader.GetNamePtr();
+            const char* const file = reader.GetFileName();
+            const size_t prefixLength = strlen("com_");
             if (strncmp(key, "com_", prefixLength) == 0)
                 LoadCostumeKey(reader, comCostume, key + prefixLength, file);
             else
@@ -632,7 +632,7 @@ bool LoadPlayerSection(INIReader& reader, PlayerData::SavedCharacter& record, ch
 // Reads the [Player] sections into record; the keys of a later one win. false without a [Player]
 // section or for a character that cannot be loaded.
 // Retail: 0x06d47120
-bool PlayerData::ReadCharacterFile(char const* path, PlayerData::SavedCharacter& record)
+bool PlayerData::ReadCharacterFile(const char* path, PlayerData::SavedCharacter& record)
 {
     SaveFileBuffer buffer;
     if (!buffer.Load(path))
@@ -660,7 +660,7 @@ bool PlayerData::ReadCharacterFile(char const* path, PlayerData::SavedCharacter&
 }
 
 // Retail: 0x06d48d50
-bool PlayerData::ReadCharacterOfAccount(char const* dir, char const* fileName)
+bool PlayerData::ReadCharacterOfAccount(const char* dir, const char* fileName)
 {
     CharacterID key;
     SafeStrcpy(key.Buffer, sizeof(key.Buffer), fileName);
@@ -683,7 +683,7 @@ bool PlayerData::ReadCharacterOfAccount(char const* dir, char const* fileName)
 }
 
 // Retail: 0x06d4b5a0
-void PlayerData::RereadCharacter(char const* fileName)
+void PlayerData::RereadCharacter(const char* fileName)
 {
     // In multiplayer fileName has its extension.
     char keyName[MAX_PATH];
@@ -696,7 +696,7 @@ void PlayerData::RereadCharacter(char const* fileName)
 }
 
 // Retail: 0x06d4c800
-bool PlayerData::SaveGame(char const* name, wchar_t const* description, unsigned int descripStrID)
+bool PlayerData::SaveGame(const char* name, const wchar_t* description, unsigned int descripStrID)
 {
     std::string fileName;
     if (name[0] != '\0')
@@ -785,7 +785,7 @@ bool PlayerData::AutoSave()
     bool allowed = true;
     if (IsSetID(CurrentBase))
     {
-        Universe::IBase const* base = Universe::GetBase(CurrentBase);
+        const Universe::IBase* base = Universe::GetBase(CurrentBase);
         if (base->AutosaveForbidden)
             allowed = false;
     }
@@ -810,9 +810,9 @@ namespace
     // Writes the parts and accessories of a costume. Unknown ones and those with id 0 are left
     // out. prefix is "" or "com_".
     // Retail: 0x06d46930
-    void WriteCostume(ISave& save, char const* prefix, Costume const& cost)
+    void WriteCostume(ISave& save, const char* prefix, const Costume& cost)
     {
-        CostumeDescriptions const* descriptions = GetCostumeDescriptions();
+        const CostumeDescriptions* descriptions = GetCostumeDescriptions();
         if (descriptions == nullptr)
             return;
 
@@ -820,7 +820,7 @@ namespace
         {
             int TypeID;
             int PartSlot;
-            char const* Format;
+            const char* Format;
         };
         static const CostumePart parts[BODYPART_TYPE_COUNT] = {
             { BODYPART_BODY, COSTUME_BODY, "%sbody" },
@@ -831,10 +831,10 @@ namespace
 
         for (int i = 0; i < BODYPART_TYPE_COUNT; ++i)
         {
-            unsigned int const partID = cost.PartIDs[parts[i].PartSlot];
+            const unsigned int partID = cost.PartIDs[parts[i].PartSlot];
             if (partID == 0)
                 continue;
-            char const* partName = descriptions->GetPartName(parts[i].TypeID, partID);
+            const char* partName = descriptions->GetPartName(parts[i].TypeID, partID);
             if (partName == nullptr)
                 continue;
             char key[128];
@@ -845,7 +845,7 @@ namespace
         for (unsigned int index = 0;
              index < cost.AccessoryCount && index < COSTUME_ACCESSORY_CAPACITY; ++index)
         {
-            Accessory const* accessory = descriptions->FindAccessory(cost.AccessoryIDs[index]);
+            const Accessory* accessory = descriptions->FindAccessory(cost.AccessoryIDs[index]);
             if (accessory == nullptr)
                 continue;
             char key[128];
@@ -857,11 +857,11 @@ namespace
     // Writes "id, count" and ", value, tag, flags" for each value. A nested text (TAG_FMT_STR)
     // follows its value after a "," without a space, as in the files of Freelancer 1.1.
     // Retail: 0x06d4cc20
-    std::string FormatMissionLogEntry(FmtStr const& entry)
+    std::string FormatMissionLogEntry(const FmtStr& entry)
     {
         unsigned int count = 0;
         std::string values;
-        for (FmtStr::Val const* node = entry.GetHead(); node != nullptr; node = node->Next)
+        for (const FmtStr::Val* node = entry.GetHead(); node != nullptr; node = node->Next)
         {
             ++count;
             // The 32 bits of the value as they are, also for a pointer.
@@ -874,22 +874,22 @@ namespace
     }
 
     // lastBase uses the keys base_equip and base_cargo and leaves out mission items.
-    void WriteLoadout(FILE* out, EquipDescList const& items, bool lastBase)
+    void WriteLoadout(FILE* out, const EquipDescList& items, bool lastBase)
     {
-        for (EquipDesc const& item : items)
+        for (const EquipDesc& item : items)
         {
             if ((lastBase || !SinglePlayer()) && item.Mission)
                 continue;
 
-            Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(item.ArchID);
+            const Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(item.ArchID);
             if (equip == nullptr)
                 continue;
-            unsigned int const nicknameID = equip->Nickname.ID;
+            const unsigned int nicknameID = equip->Nickname.ID;
 
             if (!item.Equipped)
             {
-                char const* const key = lastBase ? "base_cargo" : "cargo";
-                int const mission = item.Mission ? 1 : 0;
+                const char* const key = lastBase ? "base_cargo" : "cargo";
+                const int mission = item.Mission ? 1 : 0;
                 // No health for undamaged cargo.
                 if (item.Health == 1.0f)
                     fprintf(out, "%s = %u, %d, , , %d\n", key, nicknameID, item.Count, mission);
@@ -898,7 +898,7 @@ namespace
             }
             else
             {
-                char const* const hardpoint = item.IsInternal() ? "" : item.Hardpoint.Value;
+                const char* const hardpoint = item.IsInternal() ? "" : item.Hardpoint.Value;
                 fprintf(out, "%s = %u, %s, %g\n", lastBase ? "base_equip" : "equip", nicknameID, hardpoint,
                         (double)item.Health);
             }
@@ -907,15 +907,15 @@ namespace
     }
 
     // The live ship has only its damaged groups.
-    void WriteCollisionGroups(FILE* out, Archetype::CShipArchetype const* ship,
-                              std::list<CollisionGroupDesc> const& groups, bool lastBase)
+    void WriteCollisionGroups(FILE* out, const Archetype::CShipArchetype* ship,
+                              const std::list<CollisionGroupDesc>& groups, bool lastBase)
     {
-        for (CollisionGroupDesc const& damage : groups)
+        for (const CollisionGroupDesc& damage : groups)
         {
             // Also leaves out NaN, which a client can send.
             if (!lastBase && !(damage.Health < 1.0f))
                 continue;
-            Archetype::CollisionGroup const* group = ship->GetGroupByID(damage.ID);
+            const Archetype::CollisionGroup* group = ship->GetGroupByID(damage.ID);
             if (group == nullptr)
                 continue;
             fprintf(out, "%s = %s, %g\n", lastBase ? "base_collision_group" : "collision_group",
@@ -925,13 +925,13 @@ namespace
 
     // Angles in degrees. The rounding differs between the axes, so that the text is the same as
     // in Freelancer 1.1.
-    void WriteShipRotation(FILE* out, Matrix const& m)
+    void WriteShipRotation(FILE* out, const Matrix& m)
     {
-        double const degPerRad = 57.2957763671875f;
-        double const singularityThreshold = 1.9073486328125e-06; // 2^-19
-        double const hypotExact = sqrt((double)m.e[0][0] * m.e[0][0] +
+        const double degPerRad = 57.2957763671875f;
+        const double singularityThreshold = 1.9073486328125e-06; // 2^-19
+        const double hypotExact = sqrt((double)m.e[0][0] * m.e[0][0] +
                                        (double)m.e[1][0] * m.e[1][0]);
-        float const hypot = (float)hypotExact;
+        const float hypot = (float)hypotExact;
         double angleX;
         double angleY;
         float angleZ;
@@ -948,9 +948,9 @@ namespace
             angleY = atan2(-(double)m.e[2][0], (double)hypot);
             angleZ = 0.0f;
         }
-        float const degreesX = (float)(angleX * degPerRad);
-        double const degreesY = angleY * degPerRad;
-        double const degreesZ = (double)angleZ * degPerRad;
+        const float degreesX = (float)(angleX * degPerRad);
+        const double degreesY = angleY * degPerRad;
+        const double degreesZ = (double)angleZ * degPerRad;
 
         fprintf(out, "rotate = %g,%g,%g\n", (double)degreesX, degreesY, degreesZ);
         fprintf(out, "\n");
@@ -975,7 +975,7 @@ void PlayerData::WriteSaveLocation(FILE* out, WrittenState& written)
     if (ShipObjectID == NO_OBJECT_ID && !IsSetID(CurrentBase))
         CurrentBase = LastBaseID;
 
-    Universe::IBase const* base = Universe::GetBase(CurrentBase);
+    const Universe::IBase* base = Universe::GetBase(CurrentBase);
     if (base != nullptr)
     {
         fprintf(out, "base = %s\n", base->Nickname.Value);
@@ -1003,7 +1003,7 @@ void PlayerData::WriteSaveLocation(FILE* out, WrittenState& written)
     {
         // The id can belong to another object by now. Without a remote controller the position
         // stays 0.
-        CObject const* const ship = ObjectCast<CObject>(liveObj->Cobject(), CObject::CLASS_SHIP);
+        const CObject* const ship = ObjectCast<CObject>(liveObj->Cobject(), CObject::CLASS_SHIP);
         IVP_Controller* const controller = ship != nullptr
             ? static_cast<IVP_Controller*>(ship->GolemController) : nullptr;
         CRemotePhysicsController* const remote = dynamic_cast<CRemotePhysicsController*>(controller);
@@ -1024,7 +1024,7 @@ void PlayerData::WriteSaveLocation(FILE* out, WrittenState& written)
 
 void PlayerData::WriteSaveShip(FILE* out) const
 {
-    Archetype::CShipArchetype const* const ship = ShipArchetype != NO_ARCHETYPE_ID ? Archetype::GetShip(ShipArchetype) : nullptr;
+    const Archetype::CShipArchetype* const ship = ShipArchetype != NO_ARCHETYPE_ID ? Archetype::GetShip(ShipArchetype) : nullptr;
     if (ship != nullptr)
     {
         fprintf(out, "ship_archetype = %u\n", (unsigned int)ship->GetID());
@@ -1038,15 +1038,15 @@ void PlayerData::WriteSaveShip(FILE* out) const
 
 void PlayerData::WriteRespawnShip(FILE* out)
 {
-    Universe::IBase const* const lastBase = Universe::GetBase(LastBaseID);
+    const Universe::IBase* const lastBase = Universe::GetBase(LastBaseID);
     if (lastBase == nullptr)
         return;
 
-    SavedCharacter const& baseRecord = SavedCharacters[SelectedCharacter];
+    const SavedCharacter& baseRecord = SavedCharacters[SelectedCharacter];
     fprintf(out, "last_base = %s\n", lastBase->Nickname.Value);
     fprintf(out, "\n");
     fprintf(out, "base_hull_status = %g\n", (double)baseRecord.BaseHullStatus);
-    Archetype::CShipArchetype const* const baseShip =
+    const Archetype::CShipArchetype* const baseShip =
         ShipArchetype != NO_ARCHETYPE_ID ? Archetype::GetShip(ShipArchetype) : nullptr;
     if (baseShip != nullptr)
         WriteCollisionGroups(out, baseShip, baseRecord.BaseCollisionGroups, true);
@@ -1055,7 +1055,7 @@ void PlayerData::WriteRespawnShip(FILE* out)
 }
 
 // Keeps SavedCharacters equal to the file.
-void PlayerData::UpdateSavedCharacter(WrittenState const& written)
+void PlayerData::UpdateSavedCharacter(const WrittenState& written)
 {
     SavedCharacter& record = SavedCharacters[SelectedCharacter];
     record.RelativeHealth = RelativeHealth;
@@ -1094,7 +1094,7 @@ void PlayerData::WriteSaveReputation(FILE* out, WrittenState& written) const
     unsigned char relationCount = 0;
     FmtStr unusedNameA;
     FmtStr unusedNameB;
-    wchar_t const* displayName = nullptr;
+    const wchar_t* displayName = nullptr;
     GlobalReputation::Vibe::Get(RepVibe, affiliation, written.Rank, relationCount,
                                 written.Relations.data(), unusedNameA, unusedNameB, displayName);
     written.Relations.resize(relationCount);
@@ -1106,7 +1106,7 @@ void PlayerData::WriteSaveReputation(FILE* out, WrittenState& written) const
 
     fprintf(out, "rank = %u\n", written.Rank);
 
-    for (GlobalReputation::Relation const& relation : written.Relations)
+    for (const GlobalReputation::Relation& relation : written.Relations)
     {
         FixedString<16> groupNick;
         groupNick.Clear();
@@ -1125,7 +1125,7 @@ void PlayerData::WriteSaveReputation(FILE* out, WrittenState& written) const
 
 // Writes [Player] in the order of the files of Freelancer 1.1.
 PlayerData::WrittenState PlayerData::WritePlayerSection(CSaveGameWriter& writer,
-                                                        wchar_t const* description,
+                                                        const wchar_t* description,
                                                         unsigned int descripStrID)
 {
     WrittenState written;
@@ -1159,7 +1159,7 @@ PlayerData::WrittenState PlayerData::WritePlayerSection(CSaveGameWriter& writer,
     fprintf(out, "\n");
 
     // A base of universe.ini can name a system that does not exist.
-    Universe::ISystem const* sys = Universe::GetSystem(SystemID);
+    const Universe::ISystem* sys = Universe::GetSystem(SystemID);
     if (sys != nullptr)
     {
         fprintf(out, "system = %s\n", sys->Nickname.Value);
@@ -1184,14 +1184,14 @@ PlayerData::WrittenState PlayerData::WritePlayerSection(CSaveGameWriter& writer,
 
     fprintf(out, "\n");
 
-    for (auto const& [solarID, visitFlags] : VisitMap)
+    for (const auto& [solarID, visitFlags] : VisitMap)
     {
         fprintf(out, "visit = %u, %u\n", solarID, (unsigned int)visitFlags);
     }
 
     fprintf(out, "\n");
 
-    for (FmtStr const& entry : MissionLog)
+    for (const FmtStr& entry : MissionLog)
         fprintf(out, "log = %s\n", FormatMissionLogEntry(entry).c_str());
 
     fprintf(out, "\n");
@@ -1204,7 +1204,7 @@ PlayerData::WrittenState PlayerData::WritePlayerSection(CSaveGameWriter& writer,
 
 // Multiplayer writes temp.fl first and then replaces the file.
 // Retail: 0x06d4ccd0
-bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* description,
+bool PlayerData::SerializeToFile(const char* fileName, const wchar_t* description,
                                    unsigned int descripStrID)
 {
     if (CheckForCheats())
@@ -1223,7 +1223,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     char tempPath[MAX_PATH];
     sprintf_s(tempPath, "%s\\temp.fl", Server_GetAccountsRoot());
 
-    char const* const writePath = SinglePlayer() ? savePath : tempPath;
+    const char* const writePath = SinglePlayer() ? savePath : tempPath;
 
     // Close reads the file again in text mode, so an encoded file has LF and a plain one CRLF.
     CSaveGameWriter writer;
@@ -1236,7 +1236,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
     SafeStrcpy(s_LastSavePath, MAX_PATH, writePath);
 
-    WrittenState const written = WritePlayerSection(writer, description, descripStrID);
+    const WrittenState written = WritePlayerSection(writer, description, descripStrID);
 
     // Before the state of single player, because this order is that of the file.
     pub::Controller::PlayerSaveMessage saveEvent;
@@ -1271,7 +1271,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 }
 
 // Copies the record into the slot and creates the reputation again. The base gives the system.
-void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
+void PlayerData::ApplySavedCharacter(const PlayerData::SavedCharacter& record,
                                        GameClientID sessionID)
 {
     CurrentBase = record.CurrentBase;
@@ -1292,7 +1292,7 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
     RepVibe = (int)Server_VibeID_Alloc();
     ::Reputation::Vibe::Alloc(RepVibe);
     ::Reputation::Vibe::SetClientID(RepVibe, sessionID);
-    FmtStr const emptyName;
+    const FmtStr emptyName;
     ::Reputation::Vibe::Set(RepVibe, record.RepGroup, record.RankLevel,
                             (unsigned char)record.Relations.size(),
                             record.Relations.empty() ? nullptr : &record.Relations[0],
@@ -1338,8 +1338,8 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
 // Retail: 0x06d4b520
 void PlayerData::SendVisitedState(GameClientID sessionID)
 {
-    unsigned int const count = (unsigned int)VisitMap.size();
-    unsigned int const size = count * sizeof(VisitedStateEntry) + sizeof(VisitedStateHeader);
+    const unsigned int count = (unsigned int)VisitMap.size();
+    const unsigned int size = count * sizeof(VisitedStateEntry) + sizeof(VisitedStateHeader);
     void* const block = ::operator new(size);
     VisitedStateHeader* const header = static_cast<VisitedStateHeader*>(block);
     header->Count = (int)count;
@@ -1358,9 +1358,9 @@ void PlayerData::SendVisitedState(GameClientID sessionID)
 int FmtStr::MissionLogEntrySize() const
 {
     int size = sizeof(FmtStrFlat);
-    for (FmtStr::Val const* node = m_Head; node != nullptr; node = node->Next)
+    for (const FmtStr::Val* node = m_Head; node != nullptr; node = node->Next)
     {
-        int const tag = node->TypeTag;
+        const int tag = node->TypeTag;
         if (tag == FmtStr::TAG_FMT_STR)
             size += node->Subtree->MissionLogEntrySize() + FMT_VAL_HEADER_BYTES;
         else
@@ -1374,7 +1374,7 @@ int FmtStr::MissionLogEntrySize() const
 // Retail: 0x06d505a0
 void PlayerData::ApplyMissionLogUpdate(unsigned char* data, int dataLen)
 {
-    MissionLogDataHeader const* const header = reinterpret_cast<MissionLogDataHeader const*>(data);
+    const MissionLogDataHeader* const header = reinterpret_cast<const MissionLogDataHeader*>(data);
     if (header->Type == MISSION_LOG_DATA_EMPTY)
     {
         MissionLog.clear();
@@ -1398,7 +1398,7 @@ void PlayerData::ApplyMissionLogUpdate(unsigned char* data, int dataLen)
 void PlayerData::SendMissionLog(GameClientID sessionID)
 {
     int size = (int)sizeof(MissionLogDataHeader);
-    for (FmtStr const& entry : MissionLog)
+    for (const FmtStr& entry : MissionLog)
         size += entry.MissionLogEntrySize();
 
     unsigned char* const block = static_cast<unsigned char*>(::operator new((size_t)size));
@@ -1407,12 +1407,12 @@ void PlayerData::SendMissionLog(GameClientID sessionID)
     header->Count = (int)MissionLog.size();
     unsigned char* cursor = block + sizeof(MissionLogDataHeader);
     int offset = (int)sizeof(MissionLogDataHeader);
-    for (FmtStr const& entry : MissionLog)
+    for (const FmtStr& entry : MissionLog)
         AppendMissionLogData(&entry, cursor, offset, size);
     g_ClientInterface->SendCommonSetMissionLog(sessionID, block, (unsigned int)offset);
 }
 
-void PlayerData::StartSelectedCharacter(PlayerData::SavedCharacter const& record,
+void PlayerData::StartSelectedCharacter(const PlayerData::SavedCharacter& record,
                                          GameClientID sessionID)
 {
     char accountDir[MAX_PATH];
@@ -1435,7 +1435,7 @@ void PlayerData::StartSelectedCharacter(PlayerData::SavedCharacter const& record
     SendVisitedState(sessionID);
 
     // The packet copies the text.
-    char const* const weaponGroups = WeaponGroupLines.c_str();
+    const char* const weaponGroups = WeaponGroupLines.c_str();
     g_ClientInterface->SendCommonSetWeaponGroup(sessionID,
                                                  reinterpret_cast<const unsigned char*>(weaponGroups),
                                                  (unsigned int)strlen(weaponGroups));
@@ -1459,18 +1459,18 @@ namespace
     // What the player has chosen for a new character.
     struct NewCharacterChoices
     {
-        CreateCharacterInfo const& Info;
-        NewCharFaction const* Faction;
-        NewCharPackage const* Package;
-        NewCharExtra const* HomeBase;
-        NewCharPilot const* Pilot;
+        const CreateCharacterInfo& Info;
+        const NewCharFaction* Faction;
+        const NewCharPackage* Package;
+        const NewCharExtra* HomeBase;
+        const NewCharPilot* Pilot;
     };
 
     // The ship, equipment and cargo of the package.
-    void WriteNewCharacterPackage(FILE* out, NewCharPackage const& package)
+    void WriteNewCharacterPackage(FILE* out, const NewCharPackage& package)
     {
         fprintf(out, "ship_archetype = %s\n", package.Ship.c_str());
-        Loadout::Map const* const loadout = Loadout::Get(Loadout::GetID(package.Loadout.c_str()));
+        const Loadout::Map* const loadout = Loadout::Get(Loadout::GetID(package.Loadout.c_str()));
         if (loadout == nullptr)
         {
             g_Fdump(FDUMP_WARNING,
@@ -1479,9 +1479,9 @@ namespace
                     __FILE__, __LINE__, package.Loadout.c_str());
             return;
         }
-        for (EquipDesc const& item : loadout->Items)
+        for (const EquipDesc& item : loadout->Items)
         {
-            Archetype::CEquipmentArchetype const* const equipment = Archetype::GetEquipment(item.ArchID);
+            const Archetype::CEquipmentArchetype* const equipment = Archetype::GetEquipment(item.ArchID);
             if (equipment == nullptr)
                 continue;
             if (item.Equipped)
@@ -1492,7 +1492,7 @@ namespace
     }
 
     // The text for a %%...%% value of the template. Other values stay as they are.
-    std::string ResolveNewCharacterValue(char const* value, NewCharacterChoices const& choices)
+    std::string ResolveNewCharacterValue(const char* value, const NewCharacterChoices& choices)
     {
         if (_stricmp(value, "%%Name%%") == 0)
             return HexFromText(choices.Info.Name);
@@ -1511,8 +1511,8 @@ namespace
         if (_stricmp(value, "%%Home_System%%") == 0)
         {
             // The text stays when the base or system is unknown.
-            Universe::IBase const* const base = Universe::GetBase(choices.Info.BaseID);
-            Universe::ISystem const* const system =
+            const Universe::IBase* const base = Universe::GetBase(choices.Info.BaseID);
+            const Universe::ISystem* const system =
                 base != nullptr ? Universe::GetSystem(base->SystemID) : nullptr;
             if (system != nullptr)
                 return system->Nickname.Value;
@@ -1521,7 +1521,7 @@ namespace
     }
 
     // Copies the sections of the template and fills in the choices.
-    void WriteNewCharacter(INIReader& reader, NewCharacterChoices const& choices, FILE* out)
+    void WriteNewCharacter(INIReader& reader, const NewCharacterChoices& choices, FILE* out)
     {
         // A key without values repeats the text of the key before it.
         std::string joined;
@@ -1530,14 +1530,14 @@ namespace
             fprintf(out, "\n[%s]\n", reader.GetHeaderPtr());
             while (reader.ReadValue())
             {
-                char const* const key = reader.GetNamePtr();
+                const char* const key = reader.GetNamePtr();
                 if (_stricmp(key, "%%Package%%") == 0)
                 {
                     WriteNewCharacterPackage(out, *choices.Package);
                     continue;
                 }
 
-                int const count = (int)reader.GetNumParameters();
+                const int count = (int)reader.GetNumParameters();
                 if (count > 0)
                     joined.clear();
                 for (int index = 0; index < count; ++index)
@@ -1556,18 +1556,18 @@ namespace
 // Writes the file of a new character: the template NewCharacter.fl or MPNewCharacter.fl next to
 // the exe with its %%...%% texts replaced by the choices of the player (NewChar::g_TheDB).
 // Retail: 0x06d4b790
-bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
+bool PlayerData::CreateNewCharacter(const CreateCharacterInfo& info)
 {
     // A hash of the character's name, also in single player.
-    std::string const fileName = Server_CharacterFileName(info.Name);
+    const std::string fileName = Server_CharacterFileName(info.Name);
 
     char accountDir[MAX_PATH];
     Server_BuildAccountDir(accountDir, AccountName);
     char path[MAX_PATH];
     _makepath(path, nullptr, accountDir, fileName.c_str(), nullptr);
 
-    NewChar::IDatabase const* const database = NewChar::g_TheDB;
-    NewCharacterChoices const choices = {
+    const NewChar::IDatabase* const database = NewChar::g_TheDB;
+    const NewCharacterChoices choices = {
         info,
         database->FindFaction(info.FactionID),
         database->FindPackage(info.PackageID),
@@ -1579,7 +1579,7 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
     if (choices.Faction == nullptr && choices.Package == nullptr && choices.HomeBase == nullptr &&
         choices.Pilot == nullptr)
         return false;
-    bool const complete = choices.Faction != nullptr && choices.Package != nullptr &&
+    const bool complete = choices.Faction != nullptr && choices.Package != nullptr &&
                           choices.HomeBase != nullptr && choices.Pilot != nullptr;
 
     CSaveGameWriter writer;
@@ -1595,7 +1595,7 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
     _makepath(templatePath, drive, dir, SinglePlayer() ? "NewCharacter.fl" : "MPNewCharacter.fl", nullptr);
 
     SaveFileBuffer templateFile;
-    bool const written = templateFile.Load(templatePath) && complete;
+    const bool written = templateFile.Load(templatePath) && complete;
     if (written)
     {
         INIReader reader;

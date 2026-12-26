@@ -23,12 +23,12 @@ void ToolTipHoverInfo::Reset()
     Live = false;
 }
 
-void ToolTipHoverInfo::SetCaption(wchar_t const* text)
+void ToolTipHoverInfo::SetCaption(const wchar_t* text)
 {
     Caption.Assign(text, (unsigned)wcslen(text));
 }
 
-void ToolTipHoverInfo::PlaceAt(Vector const& position, Vector const& halfExtents)
+void ToolTipHoverInfo::PlaceAt(const Vector& position, const Vector& halfExtents)
 {
     WorldPos = position;
     HalfExtents = halfExtents;

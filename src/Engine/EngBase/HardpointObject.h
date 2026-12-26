@@ -24,15 +24,15 @@ public:
 
     ~CHardpointObject();
 
-    bool DACOM_API GetHardpoint(ArchetypeIndex handle, NameKey const* key,
+    bool DACOM_API GetHardpoint(ArchetypeIndex handle, const NameKey* key,
                                 HardpointInfo* out) override;
-    bool DACOM_API AddHardpoint(ArchetypeIndex handle, NameKey const* key,
+    bool DACOM_API AddHardpoint(ArchetypeIndex handle, const NameKey* key,
                                 const HardpointInfo* data) override;
     Genresult DACOM_API EnumerateHardpoints(HardpointEnumProc callback, ArchetypeIndex handle,
                                           void* context) override;
-    unsigned long DACOM_API ConnectHardpoints(InstanceIndex instA, NameKey const* keyA, InstanceIndex instB,
-                                              NameKey const* keyB) override;
-    char const* DACOM_API FindHardpoint(ArchetypeIndex handle, unsigned long const* crc) override;
+    unsigned long DACOM_API ConnectHardpoints(InstanceIndex instA, const NameKey* keyA, InstanceIndex instB,
+                                              const NameKey* keyB) override;
+    const char* DACOM_API FindHardpoint(ArchetypeIndex handle, const unsigned long* crc) override;
     int DACOM_API Initialize() override;
     int DACOM_API CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem) override;
     int DACOM_API DuplicateArchetype(ArchetypeIndex newArchetype, ArchetypeIndex oldArchetype) override;

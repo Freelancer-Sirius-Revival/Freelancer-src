@@ -157,13 +157,13 @@ class COMMON_API CImageNode : public CRDLNode  // retail: ImageNode
 {
 public:
     CImageNode();
-    explicit CImageNode(CTextRenderContext::CTextImage const* img);
+    explicit CImageNode(const CTextRenderContext::CTextImage* img);
     virtual ~CImageNode();
 
     // retail: get_image
-    CTextRenderContext::CTextImage const* GetImage() const;
+    const CTextRenderContext::CTextImage* GetImage() const;
     // retail: set_image
-    void SetImage(CTextRenderContext::CTextImage const* img);
+    void SetImage(const CTextRenderContext::CTextImage* img);
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
@@ -171,7 +171,7 @@ public:
     virtual void GetElementSize(int& outSize) const override;
 
 private:
-    CTextRenderContext::CTextImage const* m_Img;
+    const CTextRenderContext::CTextImage* m_Img;
 };
 
 // Sets the pen position, or moves the pen when the position is relative.
@@ -231,9 +231,9 @@ class COMMON_API CClipNode : public CRDLNode  // retail: ClipNode
 {
 public:
     CClipNode();
-    explicit CClipNode(tagRECT const& rect);
+    explicit CClipNode(const tagRECT& rect);
 
-    void SetRect(tagRECT const& rect);  // retail: set_rect
+    void SetRect(const tagRECT& rect);  // retail: set_rect
     const tagRECT& GetRect() const;  // retail: get_rect
 
     virtual CRDLNode* Clone() const override;
@@ -290,13 +290,13 @@ public:
 
     RenderDisplayList& operator=(const RenderDisplayList& other);
 
-    void Append(CRDLNode const& node);  // stores a clone
-    void Append(RenderDisplayList const& source);  // stores clones of all nodes
+    void Append(const CRDLNode& node);  // stores a clone
+    void Append(const RenderDisplayList& source);  // stores clones of all nodes
     void Clear();
     // Removes the last paragraph break, also when text follows it. False when there is none.
     bool RemoveLastParagraph();
 
-    std::list<std::unique_ptr<CRDLNode>> const& GetNodes() const { return m_Nodes; }
+    const std::list<std::unique_ptr<CRDLNode>>& GetNodes() const { return m_Nodes; }
     int GetCount() const { return (int)m_Nodes.size(); }
 
     void Execute(CTextRenderContext& ctx, bool draw);  // retail: execute
@@ -319,7 +319,7 @@ public:
     {
     public:
         // Replaces the nodes by one CTRANode with attrs.
-        void ResetToAttributes(TextRenderAttributes const& attrs);
+        void ResetToAttributes(const TextRenderAttributes& attrs);
     };
 
     // retail: set_style

@@ -27,11 +27,11 @@ PlayerWaypointRecord* GetPlayerWaypoint(int index);
 void ResetPlayerWaypoints();
 void RemovePlayerWaypoint(int index);
 int GetPlayerWaypointMaxID();
-bool AddPlayerWaypoint(Vector const& pos, StarSystemID systemID, WorldObjectID objectID);
+bool AddPlayerWaypoint(const Vector& pos, StarSystemID systemID, WorldObjectID objectID);
 // The object id for the last waypoint of a best path.
 WorldObjectID GetPlayerWaypointTailTag();
 // Asks the server for the best path. tag is the id of the object at the destination, 0 for none.
-void RequestPlayerBestPath(Vector const& from, Vector const& to, WorldObjectID tag, StarSystemID toSystemID);
+void RequestPlayerBestPath(const Vector& from, const Vector& to, WorldObjectID tag, StarSystemID toSystemID);
 
 // The answer of the group to a mission offer in multiplayer: missionID is the mission that the
 // group has accepted, acceptorID the player who answered. The sequence shows the offer and closes

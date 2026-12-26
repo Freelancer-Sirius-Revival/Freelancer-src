@@ -6,9 +6,9 @@
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/WireControls.h"
 
-CaptionButton CreateCaptionButton(CWinControl* parent, CaptionButtonLook const& look)
+CaptionButton CreateCaptionButton(CWinControl* parent, const CaptionButtonLook& look)
 {
-    Vector const extents = {look.HalfWidth, 0.026f, 0.0f};
+    const Vector extents = {look.HalfWidth, 0.026f, 0.0f};
     CaptionButton result;
     result.Button = parent->CreateWireButtonControl(WIRE_FLAGS_NONE, look.Name, "ui_select_item",
                                                     &look.Position, &extents, look.ToolTipIDs,

@@ -37,7 +37,7 @@ namespace
     constexpr float KEY_ROW_PITCH = 0.059f;
 
     // Keys that cannot be bound.
-    int const FORBIDDEN_KEYS[] = {
+    const int FORBIDDEN_KEYS[] = {
         VK_SHIFT, VK_CONTROL, VK_MENU, VK_ESCAPE, VK_F1, WIN3D_MOUSE_LEFT, VK_LWIN, VK_RWIN
     };
 } // namespace
@@ -74,15 +74,15 @@ void CNNPreferences::EndKeyCapture()
     }
 }
 
-void CNNPreferences::HandleKeyConfirmation(CWin3D const* source)
+void CNNPreferences::HandleKeyConfirmation(const CWin3D* source)
 {
     if (source == m_OverwriteButton)
     {
-        KeyBindingLookup const& capKey = m_CaptureAlt ? m_CaptureRow.Alt : m_CaptureRow.Primary;
+        const KeyBindingLookup& capKey = m_CaptureAlt ? m_CaptureRow.Alt : m_CaptureRow.Primary;
         if (m_ConflictRow != NO_ROW)
         {
-            KeyRow const& row = m_KeyGroups[m_ConflictCategory][m_ConflictRow];
-            KeyBindingLookup const& rowKey = m_ConflictAlt ? row.Alt : row.Primary;
+            const KeyRow& row = m_KeyGroups[m_ConflictCategory][m_ConflictRow];
+            const KeyBindingLookup& rowKey = m_ConflictAlt ? row.Alt : row.Primary;
             UpdateKeyCmdBinding(m_CaptureRow.CommandID, rowKey.VirtualKey, rowKey.Modifiers,
                                 capKey.VirtualKey, capKey.Modifiers);
             UpdateKeyCmdBinding(m_ConflictCommand, 0, 0, rowKey.VirtualKey, rowKey.Modifiers);
@@ -100,15 +100,15 @@ void CNNPreferences::HandleKeyConfirmation(CWin3D const* source)
     }
 }
 
-void CNNPreferences::HandleKeyMapClick(CWin3D const* source)
+void CNNPreferences::HandleKeyMapClick(const CWin3D* source)
 {
     for (int index = 0; index < KEY_GROUP_COUNT; ++index)
     {
         if (source == m_GroupButtons[index])
             SelectGroup(index);
     }
-    char const* const userPath = EnsureUserKeyMapPath();
-    char const* const defaultPath = GetKeyMapINIRelPath();
+    const char* const userPath = EnsureUserKeyMapPath();
+    const char* const defaultPath = GetKeyMapINIRelPath();
     if (source == m_DefaultsButton)
     {
         LoadUserKeyMapINI(defaultPath);
@@ -141,12 +141,12 @@ void CNNPreferences::FindKeyConflict(int vk, unsigned mods)
     m_ConflictAlt = false;
     for (int category = 0; category < KEY_GROUP_COUNT; ++category)
     {
-        std::vector<KeyRow> const& rows = m_KeyGroups[category];
+        const std::vector<KeyRow>& rows = m_KeyGroups[category];
         for (int index = 0; index < (int)rows.size(); ++index)
         {
-            KeyRow const& row = rows[index];
-            bool const primary = vk == row.Primary.VirtualKey && row.Primary.Modifiers == mods;
-            bool const alt = vk == row.Alt.VirtualKey && row.Alt.Modifiers == mods;
+            const KeyRow& row = rows[index];
+            const bool primary = vk == row.Primary.VirtualKey && row.Primary.Modifiers == mods;
+            const bool alt = vk == row.Alt.VirtualKey && row.Alt.Modifiers == mods;
             if (!primary && !alt)
                 continue;
             m_ConflictRow = index;
@@ -162,13 +162,13 @@ void CNNPreferences::FindKeyConflict(int vk, unsigned mods)
 // Retail: 0x004ad600
 bool CNNPreferences::TryBindKey(int vk, unsigned mods)
 {
-    for (int const forbidden : FORBIDDEN_KEYS)
+    for (const int forbidden : FORBIDDEN_KEYS)
     {
         if (vk == forbidden)
             return false;
     }
 
-    KeyBindingLookup const& capKey = m_CaptureAlt ? m_CaptureRow.Alt : m_CaptureRow.Primary;
+    const KeyBindingLookup& capKey = m_CaptureAlt ? m_CaptureRow.Alt : m_CaptureRow.Primary;
     if (vk == capKey.VirtualKey && mods == capKey.Modifiers)
     {
         EndKeyCapture();
@@ -189,9 +189,9 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
         m_KeyRows[index].SetButtonsShown(false);
         m_StaticRows[index]->HideAndDeactivate();
     }
-    KeyRow const& row = m_KeyGroups[m_ConflictCategory][m_ConflictRow];
+    const KeyRow& row = m_KeyGroups[m_ConflictCategory][m_ConflictRow];
     wchar_t name[0x100];
-    KeyBindingLookup const& key = m_ConflictAlt ? row.Alt : row.Primary;
+    const KeyBindingLookup& key = m_ConflictAlt ? row.Alt : row.Primary;
     KeyMapFormatBindingName(&key, name, _countof(name));
     m_DialogText[0]->SetText(name);
     m_DialogText[1]->SetTextIDs(IDS_IS_ALREADY_MAPPED_TO);
@@ -203,7 +203,7 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
 
 // During the capture, the left button is ignored and the other mouse buttons are bound on press.
 // Retail: 0x004ada40
-bool CNNPreferences::MouseEvent(Win3DMouseEvent const* event)
+bool CNNPreferences::MouseEvent(const Win3DMouseEvent* event)
 {
     if (!m_KeyCapture)
         return false;
@@ -216,13 +216,13 @@ bool CNNPreferences::MouseEvent(Win3DMouseEvent const* event)
 
 // Only one modifier is used: Shift before Ctrl before Alt. Escape ends the capture.
 // Retail: 0x004adac0
-bool CNNPreferences::KeyEvent(unsigned key, unsigned char const* modifiers)
+bool CNNPreferences::KeyEvent(unsigned key, const unsigned char* modifiers)
 {
     if (m_KeyCapture)
     {
         if ((modifiers[0] & WIN3D_KEY_PRESSED) == 0)
             return false;
-        unsigned const state = KeyMapGetModifierState();
+        const unsigned state = KeyMapGetModifierState();
         if (key == VK_F4)
         {
             if (state == KEY_MOD_ALT)
@@ -267,7 +267,7 @@ bool CNNPreferences::KeyEvent(unsigned key, unsigned char const* modifiers)
 }
 
 // Retail: 0x004ae030
-std::vector<KeyRow> const& CNNPreferences::CurrentKeyGroup() const
+const std::vector<KeyRow>& CNNPreferences::CurrentKeyGroup() const
 {
     return m_KeyGroups[m_CurGroup];
 }
@@ -276,14 +276,14 @@ std::vector<KeyRow> const& CNNPreferences::CurrentKeyGroup() const
 void CNNPreferences::SelectGroup(int group)
 {
     m_CurGroup = group;
-    std::vector<KeyRow> const& rows = CurrentKeyGroup();
-    int const count = (int)rows.size();
+    const std::vector<KeyRow>& rows = CurrentKeyGroup();
+    const int count = (int)rows.size();
     m_KeyScroll->SetScrollValue(0);
     // The bar itself subtracts its page of PREF_KEY_ROWS.
     m_KeyScroll->SetScrollRange(0, count - 1);
     for (int index = 0; index < PREF_KEY_ROWS; ++index)
     {
-        bool const used = index < count;
+        const bool used = index < count;
         m_KeyRows[index].KeyButton->Clickable = used;
         m_KeyRows[index].AltKeyButton->Clickable = used;
         m_KeyRows[index].SetTextsShown(used);
@@ -353,7 +353,7 @@ void CNNPreferences::LeaveKeyMapPage()
 }
 
 // Retail: 0x004af230
-void CNNPreferences::LoadKeyList(char const* path)
+void CNNPreferences::LoadKeyList(const char* path)
 {
     for (std::vector<KeyRow>& group : m_KeyGroups)
         group.clear();
@@ -399,14 +399,14 @@ void CNNPreferences::LoadKeyList(char const* path)
         {
             if (reader.IsValue("id"))
             {
-                char const* const nickname = reader.GetValueString();
+                const char* const nickname = reader.GetValueString();
                 if (MsvcrtAtoi(nickname) == NO_KEY_COMMAND)
                 {
                     commandID = NO_KEY_COMMAND;
                 }
                 else
                 {
-                    KeyCmd const* const cmd = FindKeyCmdByNickname(nickname);
+                    const KeyCmd* const cmd = FindKeyCmdByNickname(nickname);
                     if (cmd != nullptr)
                         commandID = (int)cmd->NicknameID;
                 }
@@ -441,7 +441,7 @@ void CNNPreferences::AddKeyRow(int commandID, int category)
         else
             row.BindingKind = KEY_BINDING_PRIMARY_ONLY;
 
-        KeyCmd const* const command = FindKeyCmdByID(row.CommandID);
+        const KeyCmd* const command = FindKeyCmdByID(row.CommandID);
         if (command != nullptr && command->IDsName != 0)
         {
             row.NameIDs = (int)command->IDsName;
@@ -457,7 +457,7 @@ void CNNPreferences::AddKeyRow(int commandID, int category)
 // Retail: 0x004af900
 void CNNPreferences::FillKeyRows(int first)
 {
-    std::vector<KeyRow> const& rows = CurrentKeyGroup();
+    const std::vector<KeyRow>& rows = CurrentKeyGroup();
     if ((unsigned)first > (unsigned)((int)rows.size() - PREF_KEY_ROWS))
         return;
     wchar_t name[0x100];
@@ -465,11 +465,11 @@ void CNNPreferences::FillKeyRows(int first)
     {
         if ((unsigned)(first + index) >= (unsigned)rows.size())
             continue;
-        KeyRow const& row = rows[first + index];
+        const KeyRow& row = rows[first + index];
         KeyRowControls& controls = m_KeyRows[index];
         controls.Command->SetTextColour(g_NNPaletteCyan);
         controls.KeyButton->SetEdgeMask(WIRE_EDGE_RIGHT | WIRE_EDGE_LEFT);
-        ColorRGBA8 const keyColour = row.Editable ? g_NNPaletteCyan : g_NNPaletteGrey;
+        const ColorRGBA8 keyColour = row.Editable ? g_NNPaletteCyan : g_NNPaletteGrey;
         controls.Key->SetTextColour(keyColour);
         controls.AltKey->SetTextColour(keyColour);
         if (row.BindingKind == KEY_BINDING_PRIMARY_ONLY)
@@ -501,8 +501,8 @@ void CNNPreferences::FillKeyRows(int first)
 // Retail: 0x004afb80
 void CNNPreferences::BeginKeyCapture(int row, bool alt)
 {
-    std::vector<KeyRow> const& rows = CurrentKeyGroup();
-    KeyRow const& entry = rows[row];
+    const std::vector<KeyRow>& rows = CurrentKeyGroup();
+    const KeyRow& entry = rows[row];
     if (entry.BindingKind == KEY_BINDING_NONE || !entry.Editable)
         return;
     m_KeyCapture = true;
@@ -543,16 +543,16 @@ void CNNPreferences::CreateKeyGroupTabs()
     for (int group = 0; group < KEY_GROUP_COUNT; ++group)
     {
         FormatToBuffer(name, "IGroup_Btn_Row%d", group);
-        Vector const tabPosition = {(float)group * 0.175f - 0.03f, 0.19f, 0.0f};
-        Vector const tabExtents = {0.07f, 0.015f, 0.0f};
+        const Vector tabPosition = {(float)group * 0.175f - 0.03f, 0.19f, 0.0f};
+        const Vector tabExtents = {0.07f, 0.015f, 0.0f};
         m_GroupButtons[group] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
                                                         &tabPosition, &tabExtents, NO_TOOL_TIP,
                                                         NO_COMMAND, WIRE_EDGE_ALL);
         m_GroupButtons[group]->PulseWhileHovered = false;
     }
 
-    float const tabTextWidth = 0.125f;
-    float const tabTextHeight = 0.0295f;
+    const float tabTextWidth = 0.125f;
+    const float tabTextHeight = 0.0295f;
     Vector position = {-0.028f, 0.1875f, 0.0f};
     m_GroupTexts[0] = CreateTextControl(
         "IGroup_Txt_Row1", "ItemName", &position, nullptr, tabTextWidth, tabTextHeight,
@@ -573,27 +573,27 @@ void CNNPreferences::CreateKeyRow(int row)
 {
     char name[0x100];
     KeyRowControls& controls = m_KeyRows[row];
-    float const buttonY = KEY_ROW_TOP_Y - (float)(row - 1) * KEY_ROW_PITCH;
-    Vector const rowExtents = {0.15f, 0.0295f, 0.0f};
+    const float buttonY = KEY_ROW_TOP_Y - (float)(row - 1) * KEY_ROW_PITCH;
+    const Vector rowExtents = {0.15f, 0.0295f, 0.0f};
 
     FormatToBuffer(name, "IBtn_Row%d", row);
-    Vector const buttonPosition = {0.34f, buttonY, -1.0f};
+    const Vector buttonPosition = {0.34f, buttonY, -1.0f};
     controls.KeyButton = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
                                                  &buttonPosition, &rowExtents, NO_TOOL_TIP,
                                                  NO_COMMAND, WIRE_EDGE_RIGHT | WIRE_EDGE_LEFT);
     controls.KeyButton->PulseWhileHovered = false;
 
     FormatToBuffer(name, "IBtn_alt_Row%d", row);
-    Vector const altPosition = {0.64f, buttonY, -1.0f};
+    const Vector altPosition = {0.64f, buttonY, -1.0f};
     controls.AltKeyButton = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
                                                     &altPosition, &rowExtents, NO_TOOL_TIP,
                                                     NO_COMMAND, WIRE_EDGE_DEFAULT);
     controls.AltKeyButton->SetEdgeMask(0);
 
-    float const captionOffset = ((float)row + 0.5f) * 0.0295f;
+    const float captionOffset = ((float)row + 0.5f) * 0.0295f;
 
     FormatToBuffer(name, "ICommand_Row%d", row);
-    Vector const commandPosition = {
+    const Vector commandPosition = {
         -0.014f,
         0.128f - captionOffset,
         0.0f};
@@ -603,14 +603,14 @@ void CNNPreferences::CreateKeyRow(int row)
     controls.Command->SetClickable(true);
     controls.Command->SetHoverPulse(false);
 
-    float const keyY = 0.133f - captionOffset;
+    const float keyY = 0.133f - captionOffset;
     FormatToBuffer(name, "IKey_Row%d", row);
-    Vector const keyPosition = {0.17f, keyY, 0.0f};
+    const Vector keyPosition = {0.17f, keyY, 0.0f};
     controls.Key = CreateTextControl(name, "ItemName", &keyPosition, nullptr, 0.145f, 0.017f,
                                      NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                      TEXT_ANCHOR_CENTER);
     FormatToBuffer(name, "IKey_alt_Row%d", row);
-    Vector const keyAltPosition = {0.316f, keyY, 0.0f};
+    const Vector keyAltPosition = {0.316f, keyY, 0.0f};
     controls.AltKey = CreateTextControl(name, "ItemName", &keyAltPosition, nullptr, 0.145f,
                                         0.017f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                         TEXT_ANCHOR_CENTER);
@@ -633,7 +633,7 @@ void CNNPreferences::CreateKeyMapHeadings()
 void CNNPreferences::CreateKeyMapControls()
 {
     LoadKeyList(KEY_LIST_PATH);
-    Vector const scrollPosition = {0.415f, 0.135f, -1.0f};
+    const Vector scrollPosition = {0.415f, 0.135f, -1.0f};
     m_KeyScroll = CreateUIScroll("keymap_scroll", &scrollPosition, 0.015f, 0.39f, 0,
                                  (int)m_KeyGroups[0].size(), PREF_KEY_ROWS, WIN_VERTICAL);
 
@@ -646,10 +646,10 @@ void CNNPreferences::CreateKeyMapControls()
     for (int row = 0; row < PREF_KEY_SEPARATORS; ++row)
     {
         FormatToBuffer(name, "Istatics_Row%d", row);
-        Vector const staticPosition = {
+        const Vector staticPosition = {
             0.287f,
             KEY_ROW_TOP_Y - (float)(row - 1) * KEY_ROW_PITCH, -1.0f};
-        Vector const staticExtents = {0.53f, 0.0295f, 0.0f};
+        const Vector staticExtents = {0.53f, 0.0295f, 0.0f};
         m_StaticRows[row] = CreateWireStaticControl(WIRE_FLAGS_NONE, name, &staticPosition,
                                                     &staticExtents, NO_TOOL_TIP, WIRE_EDGE_TOP);
     }

@@ -27,9 +27,9 @@ MirrorPropertyBucket<MissionVendorProperties>* GetClientLocationBaseMissionOffer
 class NewsBroadcastProperties;
 MirrorPropertyBucket<NewsBroadcastProperties>* GetClientLocationBaseNews(UniverseBaseID baseID);
 void SetClientLocationBaseStartLocation(UniverseBaseID baseID, BaseRoomID locationID);
-void UpsertClientLocationBaseMissionOffer(MissionVendorProperties const& offer);
+void UpsertClientLocationBaseMissionOffer(const MissionVendorProperties& offer);
 void EraseClientLocationBaseMissionOffer(UniverseBaseID baseID, unsigned long key);
-void UpsertClientLocationBaseNews(NewsBroadcastProperties const& news);
+void UpsertClientLocationBaseNews(const NewsBroadcastProperties& news);
 void EraseClientLocationBaseNews(UniverseBaseID baseID, unsigned long key);
 void SetClientLocationBaseMissionListComplete(UniverseBaseID baseID);
 void SetClientLocationBaseNewsListComplete(UniverseBaseID baseID);
@@ -37,12 +37,12 @@ void SetClientLocationBaseNewsListComplete(UniverseBaseID baseID);
 class CharacterProperties;
 class ScriptBehavior;
 class AmbientScriptProperties;
-void UpsertClientLocationRoomCharacter(CharacterProperties const& character);
+void UpsertClientLocationRoomCharacter(const CharacterProperties& character);
 void SetClientLocationRoomCharactersComplete(BaseRoomID locationID);
-void UpsertClientLocationRoomScriptBehavior(ScriptBehavior const& behavior);
+void UpsertClientLocationRoomScriptBehavior(const ScriptBehavior& behavior);
 void EraseClientLocationRoomScriptBehavior(BaseRoomID locationID, unsigned long key);
 void SetClientLocationRoomScriptBehaviorsComplete(BaseRoomID locationID);
-void UpsertClientLocationRoomAmbientScript(AmbientScriptProperties const& script);
+void UpsertClientLocationRoomAmbientScript(const AmbientScriptProperties& script);
 void EraseClientLocationRoomAmbientScript(BaseRoomID locationID, unsigned long key);
 void SetClientLocationRoomAmbientScriptsComplete(BaseRoomID locationID);
 // Null state is not tested: the room must be loaded.

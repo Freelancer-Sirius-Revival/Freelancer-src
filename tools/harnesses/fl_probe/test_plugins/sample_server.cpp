@@ -15,11 +15,11 @@ DECOMP_PLUGIN_DECLARE("fl_probe_sample", "");
 
 namespace
 {
-    DecompPluginHost const* s_Host = nullptr;
+    const DecompPluginHost* s_Host = nullptr;
     // One flag per hook id and step: set once the hook has been logged.
     bool s_Logged[DECOMP_SERVER_HOOK_COUNT][2] = {};
 
-    void Log(char const* text)
+    void Log(const char* text)
     {
         s_Host->Log(s_Host->Plugin, DECOMP_LOG_NOTICE, text);
     }
@@ -32,14 +32,14 @@ namespace
         return true;
     }
 
-    char const* StepName(DecompHookStep step)
+    const char* StepName(DecompHookStep step)
     {
         return step == DECOMP_HOOK_BEFORE ? "before" : "after";
     }
 
     int __cdecl OnStartup(void* context, void* args)
     {
-        DecompServerStartupArgs const* const startup = static_cast<DecompServerStartupArgs*>(args);
+        const DecompServerStartupArgs* const startup = static_cast<DecompServerStartupArgs*>(args);
         if (FirstCall(DECOMP_SERVER_STARTUP_COMPLETE, DECOMP_HOOK_AFTER))
         {
             char text[0x80];
@@ -51,7 +51,7 @@ namespace
 
     int __cdecl OnUpdate(void* context, void* args)
     {
-        DecompHookStep const step = (DecompHookStep)(int)(intptr_t)context;
+        const DecompHookStep step = (DecompHookStep)(int)(intptr_t)context;
         if (FirstCall(DECOMP_SERVER_UPDATE, step))
         {
             char text[0x80];
@@ -63,8 +63,8 @@ namespace
 
     int __cdecl OnConnect(void* context, void* args)
     {
-        DecompHookStep const step = (DecompHookStep)(int)(intptr_t)context;
-        DecompServerConnectArgs const* const connect = static_cast<DecompServerConnectArgs*>(args);
+        const DecompHookStep step = (DecompHookStep)(int)(intptr_t)context;
+        const DecompServerConnectArgs* const connect = static_cast<DecompServerConnectArgs*>(args);
         if (FirstCall(DECOMP_SERVER_CONNECT, step))
         {
             char text[0x80];
@@ -77,9 +77,9 @@ namespace
     // Answers the line "sample" and drops it.
     int __cdecl OnSubmitChat(void* context, void* args)
     {
-        DecompHookStep const step = (DecompHookStep)(int)(intptr_t)context;
+        const DecompHookStep step = (DecompHookStep)(int)(intptr_t)context;
         DecompServerSubmitChatArgs* const chat = static_cast<DecompServerSubmitChatArgs*>(args);
-        bool const sample = chat->Text != nullptr && wcscmp(chat->Text, L"sample") == 0;
+        const bool sample = chat->Text != nullptr && wcscmp(chat->Text, L"sample") == 0;
         if (FirstCall(DECOMP_SERVER_SUBMIT_CHAT, step) || sample)
         {
             char text[0x100];
@@ -120,7 +120,7 @@ namespace
 
     int __cdecl OnChatDeliver(void* context, void* args)
     {
-        DecompServerChatDeliverArgs const* const deliver = static_cast<DecompServerChatDeliverArgs*>(args);
+        const DecompServerChatDeliverArgs* const deliver = static_cast<DecompServerChatDeliverArgs*>(args);
         if (FirstCall(DECOMP_SERVER_CHAT_DELIVER, DECOMP_HOOK_BEFORE))
         {
             char text[0x80];
@@ -134,10 +134,10 @@ namespace
     // A call of a client (LOGIN to TERMINATE_TRADE). context: the hook id * 2 + the step.
     int __cdecl OnClientCall(void* context, void* args)
     {
-        int const value = (int)(intptr_t)context;
-        DecompServerHook const hookID = (DecompServerHook)(value / 2);
-        DecompHookStep const step = (DecompHookStep)(value % 2);
-        DecompServerCallArgs const* const call = static_cast<DecompServerCallArgs*>(args);
+        const int value = (int)(intptr_t)context;
+        const DecompServerHook hookID = (DecompServerHook)(value / 2);
+        const DecompHookStep step = (DecompHookStep)(value % 2);
+        const DecompServerCallArgs* const call = static_cast<DecompServerCallArgs*>(args);
         if (FirstCall(hookID, step))
         {
             char text[0x80];
@@ -154,7 +154,7 @@ namespace
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(DecompPluginHost const* host)
+int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 {
     if (host->Host != DECOMP_HOST_DEDICATED_SERVER || host->Server == nullptr)
         return 0;
@@ -163,7 +163,7 @@ int __cdecl DecompPluginAttach(DecompPluginHost const* host)
                        StepContext(DECOMP_HOOK_AFTER));
     for (int step = DECOMP_HOOK_BEFORE; step <= DECOMP_HOOK_AFTER; ++step)
     {
-        DecompHookStep const hookStep = (DecompHookStep)step;
+        const DecompHookStep hookStep = (DecompHookStep)step;
         host->RegisterHook(host->Plugin, DECOMP_SERVER_UPDATE, hookStep, 0, OnUpdate, StepContext(hookStep));
         host->RegisterHook(host->Plugin, DECOMP_SERVER_CONNECT, hookStep, 0, OnConnect, StepContext(hookStep));
         host->RegisterHook(host->Plugin, DECOMP_SERVER_SUBMIT_CHAT, hookStep, 0, OnSubmitChat,

@@ -15,7 +15,7 @@ namespace Archetype
         explicit CEquipmentArchetype(ICliObj* companion = nullptr);
 
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
         // The equipment that shows this item as loot. By default it is the item itself.
@@ -46,7 +46,7 @@ namespace Archetype
     public:
         explicit CAttachedEquipmentArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual bool IsAttached() const;  // retail: is_attached
 
@@ -64,7 +64,7 @@ namespace Archetype
     public:
         explicit CLauncherArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
         float DamagePerFire;
@@ -81,7 +81,7 @@ namespace Archetype
     public:
         explicit CPowerArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
@@ -96,7 +96,7 @@ namespace Archetype
     public:
         explicit CEngineArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
@@ -114,7 +114,7 @@ namespace Archetype
     public:
         explicit CArmorArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
         // [Equipment] armor_is_attached of decomp_extended.ini.
@@ -137,7 +137,7 @@ namespace Archetype
     public:
         explicit CShieldGeneratorArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
@@ -161,7 +161,7 @@ namespace Archetype
         explicit CThrusterArchetype(ICliObj* companion = nullptr);
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float PowerUsage;
@@ -173,7 +173,7 @@ namespace Archetype
     public:
         explicit CGunArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
@@ -212,7 +212,7 @@ namespace Archetype
     public:
         explicit CCounterMeasureDropperArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
@@ -224,7 +224,7 @@ namespace Archetype
     public:
         explicit CScannerArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
@@ -251,7 +251,7 @@ namespace Archetype
     public:
         explicit CTractorArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
@@ -285,7 +285,7 @@ namespace Archetype
     public:
         explicit CInternalFXEquipArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
         CacheString UseAnimation;
@@ -296,7 +296,7 @@ namespace Archetype
     public:
         explicit CRepairDroidArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
@@ -310,7 +310,7 @@ namespace Archetype
     public:
         explicit CCloakingDeviceArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         // [Equipment] cloaking_device_hp_type of decomp_extended.ini.
         virtual HPAttachmentType GetHPType() const;
@@ -328,7 +328,7 @@ namespace Archetype
     public:
         explicit CCommodityArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
@@ -381,7 +381,7 @@ namespace Archetype
     public:
         explicit CProjectileArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
 
@@ -398,7 +398,7 @@ namespace Archetype
     public:
         explicit CMunitionArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual bool Load();  // retail: load
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
@@ -440,7 +440,7 @@ namespace Archetype
     public:
         explicit CMineArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
@@ -458,7 +458,7 @@ namespace Archetype
     public:
         explicit CCounterMeasureArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
-        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual void Redefine(const CRootArchetype& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 

@@ -51,21 +51,21 @@ using pub::Controller::ReadMessage;
 
 namespace
 {
-    float const RM_POSITION_AXIS_SQ = 1.0f;
+    const float RM_POSITION_AXIS_SQ = 1.0f;
     // Squared, 1000 units.
-    double const RM_PATH_REACH_SQ = 1000000.0;
-    float const RM_MUSIC_FADE = 0.25f;
-    float const RM_HEARTBEAT_SECONDS = 1.0f;
+    const double RM_PATH_REACH_SQ = 1000000.0;
+    const float RM_MUSIC_FADE = 0.25f;
+    const float RM_HEARTBEAT_SECONDS = 1.0f;
 
     // False at the origin, where a player without a position is.
-    bool RmHasPosition(Vector const& position)
+    bool RmHasPosition(const Vector& position)
     {
         return position.x * position.x > RM_POSITION_AXIS_SQ ||
                position.y * position.y > RM_POSITION_AXIS_SQ ||
                position.z * position.z > RM_POSITION_AXIS_SQ;
     }
 
-    pub::Audio::Tryptich RmMissionMusic(char const* nickname)
+    pub::Audio::Tryptich RmMissionMusic(const char* nickname)
     {
         pub::Audio::Tryptich music;
         music.SpaceMusic = 0;
@@ -149,7 +149,7 @@ void CRandomMissionObject::SetPlayer(GameClientID playerID)
     }
 }
 
-void CRandomMissionObject::AddPlayerName(std::wstring const& name)
+void CRandomMissionObject::AddPlayerName(const std::wstring& name)
 {
     // More players do not add lives.
     constexpr unsigned int MAX_COUNTED_NAMES = 8;
@@ -164,7 +164,7 @@ void CRandomMissionObject::AddPlayerName(std::wstring const& name)
 // OnStateEvent passes the message on to CMissionObject.
 // Retail: 0x06f4b680
 void CRandomMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
-                                                void const* messageParms)
+                                                const void* messageParms)
 {
     CSMControllerEvent event((int)messageID, messageParms);
     Process(&event);
@@ -174,7 +174,7 @@ void CRandomMissionObject::HandleMissionMessage(pub::Controller::Message message
 // Retail: 0x06f4c9c0
 void CRandomMissionObject::OnMissionSucceed()
 {
-    pub::Audio::Tryptich const music = RmMissionMusic("music_victory");
+    const pub::Audio::Tryptich music = RmMissionMusic("music_victory");
     for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
     {
         CContentPlayerState* state = m_PlayerStates[index];
@@ -182,8 +182,8 @@ void CRandomMissionObject::OnMissionSucceed()
         if (state->GetShipObject() != nullptr)
             pub::Audio::SetMusic(state->GetPlayerID(), music);
     }
-    ReputationGroupID const group = m_Data->OfferGroup;
-    float const rate = GetFactionEventRate(group, FACTION_EVENT_RANDOM_MISSION_SUCCESS);
+    const ReputationGroupID group = m_Data->OfferGroup;
+    const float rate = GetFactionEventRate(group, FACTION_EVENT_RANDOM_MISSION_SUCCESS);
     ChangeGroupReputationAlways(group, rate);
     CMissionObject::OnMissionSucceed();
 }
@@ -259,7 +259,7 @@ int CRandomMissionObject::GetPlayerCount() const
 // Retail: 0x06f4c6f0
 void CRandomMissionObject::FailMission(RmFailReason reason)
 {
-    pub::Audio::Tryptich const music = RmMissionMusic("music_failure");
+    const pub::Audio::Tryptich music = RmMissionMusic("music_failure");
     for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
     {
         CContentPlayerState* state = m_PlayerStates[index];
@@ -271,8 +271,8 @@ void CRandomMissionObject::FailMission(RmFailReason reason)
         if (state->GetShipObject() != nullptr)
             pub::Audio::SetMusic(state->GetPlayerID(), music);
     }
-    ReputationGroupID const group = m_Data->OfferGroup;
-    float const rate = GetFactionEventRate(group, reason == RM_FAIL_LEFT_GROUP
+    const ReputationGroupID group = m_Data->OfferGroup;
+    const float rate = GetFactionEventRate(group, reason == RM_FAIL_LEFT_GROUP
         ? FACTION_EVENT_RANDOM_MISSION_ABORTION : FACTION_EVENT_RANDOM_MISSION_FAILURE);
     ChangeGroupReputation(group, rate, reason != RM_FAIL_LEFT_GROUP);
     ClearObjectives();
@@ -285,18 +285,18 @@ void CRandomMissionObject::FailMission(RmFailReason reason)
 // Retail: 0x06f4c830
 void CRandomMissionObject::RemoveMissionPlayer(GameClientID playerID, RmFailReason reason)
 {
-    bool const won = IsWon();
+    const bool won = IsWon();
     if (!won)
     {
-        ReputationGroupID const group = m_Data->OfferGroup;
-        float const rate = GetFactionEventRate(group, reason == RM_FAIL_LEFT_GROUP
+        const ReputationGroupID group = m_Data->OfferGroup;
+        const float rate = GetFactionEventRate(group, reason == RM_FAIL_LEFT_GROUP
             ? FACTION_EVENT_RANDOM_MISSION_ABORTION : FACTION_EVENT_RANDOM_MISSION_FAILURE);
         ChangePlayerReputation(playerID, group, rate, false, true);
     }
     RemovePlayerByID(playerID);
     m_PlayerStateMap.erase(playerID);
     m_PlayerStates.clear();
-    for (auto const& [memberID, member] : m_PlayerStateMap)
+    for (const auto& [memberID, member] : m_PlayerStateMap)
         m_PlayerStates.push_back(member);
     if (!m_PlayerStateMap.empty())
         CMissionObject::SetPlayer(m_PlayerStateMap.begin()->first);
@@ -337,9 +337,9 @@ void CRandomMissionObject::RefreshObjectives(GameClientID playerID)
     CMissionPlayer* record = GetOrCreatePlayer(playerID);
     if (record == nullptr)
         return;
-    bool const pathChanged = UpdatePathObjectives(record);
-    bool const dockedChanged = UpdateDockedObjective(record);
-    bool const countChanged = !pub::SinglePlayer() && UpdatePlayerCountObjective(record);
+    const bool pathChanged = UpdatePathObjectives(record);
+    const bool dockedChanged = UpdateDockedObjective(record);
+    const bool countChanged = !pub::SinglePlayer() && UpdatePlayerCountObjective(record);
     if (dockedChanged || pathChanged || countChanged)
         record->SendObjectives();
 }
@@ -347,12 +347,12 @@ void CRandomMissionObject::RefreshObjectives(GameClientID playerID)
 // Retail: 0x06f4b870
 bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player)
 {
-    CMissionObjective const* front = player->GetObjectives().GetFront();
+    const CMissionObjective* front = player->GetObjectives().GetFront();
     if (player->PlayerState->GetShipObject() == nullptr)
     {
         if (front != nullptr && front->IDs == IDS_OBJECTIVE_LAUNCH_TO_SPACE)
             return false;
-        CContentPlayerState const* state = FindContentPlayerState(player->GetPlayerID());
+        const CContentPlayerState* state = FindContentPlayerState(player->GetPlayerID());
         if (state == nullptr)
             return false;
         Vector position;
@@ -382,10 +382,10 @@ bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player)
 // Retail: 0x06f4b9e0
 bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player)
 {
-    StarSystemID const targetSystem = GetTargetSystemID();
+    const StarSystemID targetSystem = GetTargetSystemID();
     if (targetSystem == NO_SYSTEM_ID)
         return false;
-    CContentPlayerState const* state = FindContentPlayerState(player->GetPlayerID());
+    const CContentPlayerState* state = FindContentPlayerState(player->GetPlayerID());
     if (state == nullptr)
         return false;
     Vector position;
@@ -396,7 +396,7 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player)
     CSystemInfo* system = state->GetSystemRecord();
     if (system == nullptr || system->GetSystemID() == targetSystem)
         return false;
-    CContentPlayerShip const* ship = state->GetShipObject();
+    const CContentPlayerShip* ship = state->GetShipObject();
     if (ship != nullptr && ship->IsInTradeLane())
     {
         if (player->IsTradelanePathChecked())
@@ -404,17 +404,17 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player)
         player->MarkTradelanePathChecked();
         if (list->IsEmpty())
             return false;
-        CMissionObjective const* front = list->GetFront();
+        const CMissionObjective* front = list->GetFront();
         if (front->GetType() != NNOBJ_PATH)
             return false;
         Vector now;
         state->GetPosition(&now);
-        CNNObjectivePath const* leg = static_cast<CNNObjectivePath const*>(front);
-        Vector const legPoint = leg->GetMarker().Position;
-        float const deltaX = now.x - legPoint.x;
-        float const deltaY = now.y - legPoint.y;
-        float const deltaZ = now.z - legPoint.z;
-        double const distanceSq = (double)deltaY * deltaY +
+        const CNNObjectivePath* leg = static_cast<const CNNObjectivePath*>(front);
+        const Vector legPoint = leg->GetMarker().Position;
+        const float deltaX = now.x - legPoint.x;
+        const float deltaY = now.y - legPoint.y;
+        const float deltaZ = now.z - legPoint.z;
+        const double distanceSq = (double)deltaY * deltaY +
                                   (double)deltaZ * deltaZ +
                                   (double)deltaX * deltaX;
         if (distanceSq > RM_PATH_REACH_SQ)
@@ -423,13 +423,13 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player)
         return true;
     }
     player->ClearTradelanePathChecked();
-    WorldObjectID const jumpObject =
+    const WorldObjectID jumpObject =
         GetNextHopConnectionObject(system->GetSystemID(), targetSystem, GetJumpPreference());
     // Stays 0 when there is no connection.
     Vector jumpPosition = {0.0f, 0.0f, 0.0f};
     GetConnectionPosition(system->GetSystemID(), jumpObject, &jumpPosition);
     std::list<NNPathLeg> legs;
-    float const noRange = 0.0f;
+    const float noRange = 0.0f;
     BuildNNPath(system, position, jumpPosition, &legs, noRange);
     constexpr int PATH_TEXT_VARIANTS = 5;
     return BuildPathObjectives(system, &legs, list,
@@ -449,7 +449,7 @@ void CRandomMissionObject::ChangePlayerReputation(GameClientID playerID, Reputat
         return;
     std::wstring name;
     pub::Player::GetName(playerID, name);
-    std::pair<std::wstring, ReputationGroupID> const entry(name, group);
+    const std::pair<std::wstring, ReputationGroupID> entry(name, group);
     m_ReputationChanges.insert(std::multimap<std::wstring, ReputationGroupID>::value_type(entry));
     int reputation = 0;
     pub::Player::GetRep(playerID, reputation);
@@ -468,14 +468,14 @@ void CRandomMissionObject::ChangePlayerReputationAlways(GameClientID playerID, R
 // Retail: 0x06f4cf80
 void CRandomMissionObject::ChangeGroupReputation(ReputationGroupID group, float delta, bool empathy)
 {
-    for (auto const& [playerID, player] : m_PlayerStateMap)
+    for (const auto& [playerID, player] : m_PlayerStateMap)
         ChangePlayerReputation(playerID, group, delta, false, empathy);
 }
 
 // Retail: 0x06f4d010
 void CRandomMissionObject::ChangeGroupReputationAlways(ReputationGroupID group, float delta)
 {
-    for (auto const& [playerID, player] : m_PlayerStateMap)
+    for (const auto& [playerID, player] : m_PlayerStateMap)
         ChangePlayerReputationAlways(playerID, group, delta);
 }
 
@@ -484,8 +484,8 @@ bool CRandomMissionObject::HasReputationEntry(GameClientID playerID, ReputationG
 {
     std::wstring name;
     pub::Player::GetName(playerID, name);
-    auto const [first, last] = m_ReputationChanges.equal_range(name);
-    return std::any_of(first, last, [group](auto const& change) { return change.second == group; });
+    const auto [first, last] = m_ReputationChanges.equal_range(name);
+    return std::any_of(first, last, [group](const auto& change) { return change.second == group; });
 }
 
 // An unknown base counts as a base in this system.
@@ -527,7 +527,7 @@ void CRandomMissionObject::RejoinPlayer(GameClientID playerID)
         std::map<GameClientID, CContentPlayerState*>::value_type(playerID, nullptr))
         .first->second = state;
     m_PlayerStates.clear();
-    for (auto const& [memberID, member] : m_PlayerStateMap)
+    for (const auto& [memberID, member] : m_PlayerStateMap)
         m_PlayerStates.push_back(FindContentPlayerState(memberID));
     CMissionPlayer* record = FindPlayer(playerID);
     if (record != nullptr)
@@ -576,7 +576,7 @@ void CRandomMissionObject::AddGroupMember(GameClientID playerID)
     CMissionPlayer* const record = GetOrCreatePlayer(state->GetPlayerID());
     if (record != nullptr)
         record->SendPlaceholderObjective();
-    GameClientID const target = state->GetPlayerID();
+    const GameClientID target = state->GetPlayerID();
     {
         FmtStr empty;
         pub::Player::DisplayMissionMessage(target, empty, MISSION_MSG_PRUNE_HISTORY,
@@ -587,7 +587,7 @@ void CRandomMissionObject::AddGroupMember(GameClientID playerID)
 
 // Takes only the controller messages, which are passed for every state (state < 0).
 // Retail: 0x06f4bf30
-bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& state)
+bool CRandomMissionObject::OnStateEvent(const CSMEventData* event, const int& state)
 {
     constexpr float FLAG_TIME_OVER = -1.0f;
 
@@ -597,12 +597,12 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
         return false;
     if (event->GetEventType() != SMET_CONTROLLER)
         return false;
-    CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
+    const CSMControllerEvent* controller = static_cast<const CSMControllerEvent*>(event);
     switch ((Message)controller->MessageID)
     {
     case Message::SYSTEM_ENTER:
     {
-        pub::Controller::SystemEnterMessage const& systemEnter =
+        const pub::Controller::SystemEnterMessage& systemEnter =
             ReadMessage<Message::SYSTEM_ENTER>(controller->DataPtr);
         if (m_ElapsedTime <= m_Data->FlagTime)
             UpdatePlayerSystemFlags(systemEnter.PlayerID, systemEnter.SystemID);
@@ -610,7 +610,7 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
     }
     case Message::SPACE_ENTER:
     {
-        pub::Controller::SpaceEnterMessage const& spaceEnter =
+        const pub::Controller::SpaceEnterMessage& spaceEnter =
             ReadMessage<Message::SPACE_ENTER>(controller->DataPtr);
         if (m_PlayerStateMap.find(spaceEnter.PlayerID) != m_PlayerStateMap.end())
         {
@@ -652,7 +652,7 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
         return true;
     case Message::OBJECT_DESTROYED:
     {
-        ObjectDestroyedMessage const& destroyed = ReadMessage<Message::OBJECT_DESTROYED>(controller->DataPtr);
+        const ObjectDestroyedMessage& destroyed = ReadMessage<Message::OBJECT_DESTROYED>(controller->DataPtr);
         if (m_PlayerStateMap.find(destroyed.OwnerPlayer) == m_PlayerStateMap.end())
             return true;
         if (DecrementPlayerCount() > 0)
@@ -667,7 +667,7 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
         return true;
     case Message::PLAYER_LOAD:
     {
-        pub::Controller::PlayerLoadMessage const& load = ReadMessage<Message::PLAYER_LOAD>(controller->DataPtr);
+        const pub::Controller::PlayerLoadMessage& load = ReadMessage<Message::PLAYER_LOAD>(controller->DataPtr);
         if (m_PlayerStateMap.find(load.PlayerID) == m_PlayerStateMap.end())
             return true;
         RejoinPlayer(load.PlayerID);
@@ -678,7 +678,7 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
         return true;
     case Message::PLAYER_LOGOUT:
     {
-        GameClientID const leaving = ReadMessage<Message::PLAYER_LOGOUT>(controller->DataPtr);
+        const GameClientID leaving = ReadMessage<Message::PLAYER_LOGOUT>(controller->DataPtr);
         if (m_PlayerStateMap.find(leaving) != m_PlayerStateMap.end())
             RemoveMissionPlayer(leaving, RM_FAIL_LOGGED_OUT);
         CMissionObject::HandleMissionMessage((Message)controller->MessageID, controller->DataPtr);
@@ -686,7 +686,7 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
     }
     case Message::GROUP_MEMBER_LEFT:
     {
-        GameClientID const leaving = ReadMessage<Message::GROUP_MEMBER_LEFT>(controller->DataPtr);
+        const GameClientID leaving = ReadMessage<Message::GROUP_MEMBER_LEFT>(controller->DataPtr);
         if (m_PlayerStateMap.find(leaving) != m_PlayerStateMap.end())
             RemoveMissionPlayer(leaving, RM_FAIL_LEFT_GROUP);
         CMissionObject::HandleMissionMessage((Message)controller->MessageID, controller->DataPtr);

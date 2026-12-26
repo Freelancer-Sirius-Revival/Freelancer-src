@@ -78,18 +78,18 @@ namespace
 namespace
 {
     // The square of the distance in metres to the surface of the box, negative inside.
-    double SignedDistanceSqToBox(ZoneFrame const& box, Vector const& point)
+    double SignedDistanceSqToBox(const ZoneFrame& box, const Vector& point)
     {
-        Vector const delta = point - box.xform.translation;
-        Vector const local = InverseRotateVector(box.xform.rotation, delta);
+        const Vector delta = point - box.xform.translation;
+        const Vector local = InverseRotateVector(box.xform.rotation, delta);
 
         Vector clamped;
-        bool const isOutside = box.ClampPointToBoxSurface(&local, &clamped);
+        const bool isOutside = box.ClampPointToBoxSurface(&local, &clamped);
 
-        float const dx = local.x - clamped.x;
-        float const dy = local.y - clamped.y;
-        float const dz = local.z - clamped.z;
-        double const distanceSq = ((double)dy * dy + (double)dz * dz) + (double)dx * dx;
+        const float dx = local.x - clamped.x;
+        const float dy = local.y - clamped.y;
+        const float dz = local.z - clamped.z;
+        const double distanceSq = ((double)dy * dy + (double)dz * dz) + (double)dx * dx;
         return isOutside ? distanceSq : -distanceSq;
     }
 } // namespace
@@ -136,7 +136,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_BlendTimer = 0.0f;
     m_BlendEnabled = false;
 
-    float const speed = m_Owner->OwnerObject()->GetSpeed(1.0f, IObject::THRUST_EQUIP_ENGINE);
+    const float speed = m_Owner->OwnerObject()->GetSpeed(1.0f, IObject::THRUST_EQUIP_ENGINE);
     if (speed == NOT_A_SHIP_SPEED)
     {
         m_CoastDistanceFrom300 = 0.0f;
@@ -151,7 +151,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
 }
 
 // Retail: 0x062db7c0
-void PathfindManager::SetObjectDB(IObjDB const* objectDB)
+void PathfindManager::SetObjectDB(const IObjDB* objectDB)
 {
     if (objectDB == nullptr)
     {
@@ -169,7 +169,7 @@ void PathfindManager::ClearUserZone()
 }
 
 // Retail: 0x062db800
-void PathfindManager::SubmitUserZone(UserZone const& newZone)
+void PathfindManager::SubmitUserZone(const UserZone& newZone)
 {
     m_UserZoneActive = true;
     m_Zone = newZone;
@@ -210,7 +210,7 @@ void PathfindManager::Update(float dt)
         return;
     }
 
-    int const behaviorIndex = m_Owner->GetCurrentBehaviorIndex();
+    const int behaviorIndex = m_Owner->GetCurrentBehaviorIndex();
 
     if (behaviorIndex == BEHAVIOR_IDLE || behaviorIndex == BEHAVIOR_LAUNCH || behaviorIndex == BEHAVIOR_FREE_FLIGHT || behaviorIndex == BEHAVIOR_NONE)
     {
@@ -219,7 +219,7 @@ void PathfindManager::Update(float dt)
         return;
     }
 
-    int const previousRecord = m_Avoid.Kind;
+    const int previousRecord = m_Avoid.Kind;
     if (AdvancePeriodicTimer(m_AvoidRecordTimer, dt, AVOID_RECORD_PERIOD))
         RefreshAvoidance();
 
@@ -283,7 +283,7 @@ void PathfindManager::RefreshAvoidance()
         return;
     }
 
-    m_Avoid.Obstacle.Set(obstacle != nullptr ? static_cast<CWatchable const*>(obstacle) : nullptr);
+    m_Avoid.Obstacle.Set(obstacle != nullptr ? static_cast<const CWatchable*>(obstacle) : nullptr);
     m_Avoid.Source = AVOID_SOURCE_NUDGE;
 
     bool cruise = false;
@@ -296,7 +296,7 @@ void PathfindManager::RefreshAvoidance()
     }
 
     SystemManager* const sys = m_Owner->GetSys();
-    bool const blend = (!cruise || (obstacleType & OBJ_SHIP_MASK) != 0);
+    const bool blend = (!cruise || (obstacleType & OBJ_SHIP_MASK) != 0);
     m_BlendAvoidNudge = blend;
     if (!blend)
     {
@@ -315,24 +315,24 @@ bool PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, Av
         return false;
     }
 
-    IObjRW const* const ship = m_Owner->OwnerObject();
+    const IObjRW* const ship = m_Owner->OwnerObject();
     Vector exitDirection;
     if (GetUserZoneApproachDirection(&exitDirection))
     {
         *outSource = AVOID_SOURCE_USER_ZONE;
-        Transform const& xform = ship->GetTransform();
-        Vector const reach = exitDirection * AVOID_POINT_REACH;
+        const Transform& xform = ship->GetTransform();
+        const Vector reach = exitDirection * AVOID_POINT_REACH;
         *outPoint = reach + xform.translation;
         return true;
     }
 
     if (m_Reaction.State != REACTION_IDLE)
     {
-        IObjRW const* const self = m_Owner->OwnerObject();
-        Transform const& xform = self->GetTransform();
-        double const reachX = (double)m_Reaction.Heading.x * AVOID_POINT_REACH;
-        double const reachY = (double)m_Reaction.Heading.y * AVOID_POINT_REACH;
-        float const reachZ = (float)((double)m_Reaction.Heading.z * AVOID_POINT_REACH);
+        const IObjRW* const self = m_Owner->OwnerObject();
+        const Transform& xform = self->GetTransform();
+        const double reachX = (double)m_Reaction.Heading.x * AVOID_POINT_REACH;
+        const double reachY = (double)m_Reaction.Heading.y * AVOID_POINT_REACH;
+        const float reachZ = (float)((double)m_Reaction.Heading.z * AVOID_POINT_REACH);
         outPoint->x = (float)(reachX + xform.translation.x);
         outPoint->y = (float)(reachY + xform.translation.y);
         outPoint->z = reachZ + xform.translation.z;
@@ -349,7 +349,7 @@ bool PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, Av
 
         // A point near the origin of the system counts as none, and so does one with a NaN.
         *outSource = AVOID_SOURCE_REACTION;
-        double const lengthSq = (double)outPoint->x * outPoint->x
+        const double lengthSq = (double)outPoint->x * outPoint->x
                                 + (double)outPoint->y * outPoint->y
                                 + (double)outPoint->z * outPoint->z;
         if (!(lengthSq > MIN_POINT_LENGTH_SQUARED))
@@ -404,9 +404,9 @@ bool PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** out
 // Whether src is outside of the box. dst is always on the surface, for a point inside on the
 // nearest side.
 // Retail: 0x062dba00
-bool ZoneFrame::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
+bool ZoneFrame::ClampPointToBoxSurface(const Vector* src, Vector* dst) const
 {
-    float const* const extent = dim;
+    const float* const extent = dim;
     constexpr float Vector::* COMPONENTS[] = {&Vector::x, &Vector::y, &Vector::z};
 
     float overshoot[3];
@@ -414,7 +414,7 @@ bool ZoneFrame::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
 
     for (int axis = 0; axis < 3; ++axis)
     {
-        float const value = src->*COMPONENTS[axis];
+        const float value = src->*COMPONENTS[axis];
         overshoot[axis] = std::fabs(value) - extent[axis];
         if (overshoot[axis] >= 0.0f)
         {
@@ -449,7 +449,7 @@ bool ZoneFrame::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
 // A box tests probePoint, a sphere the position of the ship. Without a zone every point is inside.
 // If the target object is missing, the result is false even with Invert.
 // Retail: 0x062db830
-bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
+bool PathfindManager::UserZoneContainsPoint(const Vector* probePoint)
 {
     if (!m_UserZoneActive)
         return true;
@@ -477,7 +477,7 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
         if (objectDB == nullptr)
             return false;
 
-        IObjRW const* const found = objectDB->FindByID(&m_Zone.TargetKey);
+        const IObjRW* const found = objectDB->FindByID(&m_Zone.TargetKey);
         if (found == nullptr)
             return false;
 
@@ -487,7 +487,7 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
 
     if (haveSphereTarget)
     {
-        double const radius = m_Zone.Radius;
+        const double radius = m_Zone.Radius;
         inside = radius * radius > DistanceSquaredZyx(ownerPos, sphereTarget);
     }
 
@@ -507,7 +507,7 @@ bool PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
     Vector ownerPos;
     GetIfacePositionOrZero(&ownerPos, m_Owner->OwnerObject());
 
-    int const mode = m_Zone.Mode;
+    const int mode = m_Zone.Mode;
 
     double boundaryDistance = 0.0f;
     Vector dir = {0.0f, 0.0f, 0.0f};
@@ -518,7 +518,7 @@ bool PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         if (objectDB == nullptr)
             return false;
 
-        IObjRW const* const found = objectDB->FindByID(&m_Zone.TargetKey);
+        const IObjRW* const found = objectDB->FindByID(&m_Zone.TargetKey);
         if (found == nullptr)
             return false;
 
@@ -527,12 +527,12 @@ bool PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
 
     if (mode == pub::AI::CSetZoneBehaviorParams::ZONE_SPHERE || mode == pub::AI::CSetZoneBehaviorParams::ZONE_OBJECT)
     {
-        Vector const* const target = &m_Zone.TargetPoint;
+        const Vector* const target = &m_Zone.TargetPoint;
 
-        float const bx = ownerPos.x - target->x;
-        float const by = ownerPos.y - target->y;
-        float const bz = ownerPos.z - target->z;
-        float const radius = m_Zone.Radius;
+        const float bx = ownerPos.x - target->x;
+        const float by = ownerPos.y - target->y;
+        const float bz = ownerPos.z - target->z;
+        const float radius = m_Zone.Radius;
         boundaryDistance = std::sqrt(((double)by * by + (double)bz * bz) + (double)bx * bx) - radius;
 
         // There is no direction at the exact centre.
@@ -543,7 +543,7 @@ bool PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
     }
     else if (mode == pub::AI::CSetZoneBehaviorParams::ZONE_BOX)
     {
-        double const signedSq = SignedDistanceSqToBox(m_Zone.Box, ownerPos);
+        const double signedSq = SignedDistanceSqToBox(m_Zone.Box, ownerPos);
         boundaryDistance = (signedSq > 0.0f) ? (float)std::sqrt(signedSq) : 0.0f;
 
         dir = m_Zone.Box.xform.translation - ownerPos;
@@ -566,7 +566,7 @@ bool PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
 
 namespace
 {
-    unsigned const CELESTIAL_BODY_MASK = OBJ_MOON | OBJ_PLANET | OBJ_SUN;
+    const unsigned CELESTIAL_BODY_MASK = OBJ_MOON | OBJ_PLANET | OBJ_SUN;
 
     // In metres, and as a part of the radius.
     float s_MaxCircumventRadius = DEFAULT_MAX_CIRCUMVENT_RADIUS;
@@ -592,31 +592,31 @@ namespace
     DecompExtended::Registration s_AvoidanceKeysRegistration(AVOIDANCE_KEYS);
 
     // The scanner finds these. Moons, planets and suns come from a query of their own.
-    unsigned const OBSTACLE_SOLAR_TYPE_MASK = OBJ_BLACKHOLE | OBJ_SATELLITE | OBJ_JUMP_GATE | OBJ_STATION |
+    const unsigned OBSTACLE_SOLAR_TYPE_MASK = OBJ_BLACKHOLE | OBJ_SATELLITE | OBJ_JUMP_GATE | OBJ_STATION |
                                             OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_WEAPONS_PLATFORM |
                                             OBJ_DESTROYABLE_DEPOT | OBJ_NON_TARGETABLE | OBJ_MISSION_SATELLITE;
 
-    Transform const* ResolveShipTransform(IBehaviorManager const* owner)
+    const Transform* ResolveShipTransform(const IBehaviorManager* owner)
     {
-        IObjRW const* const providerBase = owner->OwnerObject();
+        const IObjRW* const providerBase = owner->OwnerObject();
         return &providerBase->GetTransform();
     }
 
     // Turns from towards to by angle, in radians, even past to. Returns to if both are almost
     // parallel.
     // Retail: 0x062dc440
-    Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle)
+    Vector RotateTowardBySlerp(const Vector& from, const Vector& to, float angle)
     {
-        double const dot = ((double)from.x * to.x + (double)to.z * from.z) + (double)from.y * to.y;
+        const double dot = ((double)from.x * to.x + (double)to.z * from.z) + (double)from.y * to.y;
         if (dot > SLERP_PARALLEL_COSINE)
             return to;
 
-        double const axisX = (double)from.y * to.z - (double)to.y * from.z;
-        double const axisY = (double)to.x * from.z - (double)to.z * from.x;
-        float const axisZ = (float)((double)to.y * from.x - (double)from.y * to.x);
-        double const halfAngle = (double)angle * 0.5f;
-        double const axisLength = std::sqrt(((double)axisZ * axisZ + axisX * axisX) + axisY * axisY);
-        float const sinOverLength = (float)(X87Sin(halfAngle) / axisLength);
+        const double axisX = (double)from.y * to.z - (double)to.y * from.z;
+        const double axisY = (double)to.x * from.z - (double)to.z * from.x;
+        const float axisZ = (float)((double)to.y * from.x - (double)from.y * to.x);
+        const double halfAngle = (double)angle * 0.5f;
+        const double axisLength = std::sqrt(((double)axisZ * axisZ + axisX * axisX) + axisY * axisY);
+        const float sinOverLength = (float)(X87Sin(halfAngle) / axisLength);
 
         Quaternion quat;
         quat.w = X87CosF(halfAngle);
@@ -624,7 +624,7 @@ namespace
         quat.y = (float)(sinOverLength * axisY);
         quat.z = (float)((double)axisZ * sinOverLength);
 
-        Matrix const rotMatrix = QuaternionToMatrix(quat);
+        const Matrix rotMatrix = QuaternionToMatrix(quat);
         return RotateVector(rotMatrix, from);
     }
 
@@ -633,17 +633,17 @@ namespace
     {
         int bits = BitCast<int>(x);
         bits = FAST_INV_SQRT_SEED - (bits >> 1);
-        float const y = BitCast<float>(bits);
+        const float y = BitCast<float>(bits);
         return (1.5f - (((double)y * y) * x) * 0.5f) * y;
     }
 
     // Finds a point on the capsule around the obstacle, between the ship and point.
     // Retail: 0x062dbfb0
-    PathfindManager::ObstaclePhase NudgeObstaclePathPoint(Capsule const& obstacle, Vector const& point,
-                                                          Transform const& ship, Vector* outPoint, bool checkHeading)
+    PathfindManager::ObstaclePhase NudgeObstaclePathPoint(const Capsule& obstacle, const Vector& point,
+                                                          const Transform& ship, Vector* outPoint, bool checkHeading)
     {
-        Vector const midpoint = obstacle.Start + obstacle.Axis * 0.5f;
-        Vector const& shipPosition = ship.translation;
+        const Vector midpoint = obstacle.Start + obstacle.Axis * 0.5f;
+        const Vector& shipPosition = ship.translation;
 
         Vector toShip = shipPosition - midpoint;
         NormalizeX87(toShip);
@@ -653,57 +653,57 @@ namespace
             return PathfindManager::OBSTACLE_PHASE_PATH_CLEAR;
 
         Vector shipDirection = shipPosition - midpoint;
-        double const shipDistance = std::sqrt(LengthSquaredZyx(shipDirection));
+        const double shipDistance = std::sqrt(LengthSquaredZyx(shipDirection));
         if (shipDistance < MIN_NUDGE_DISTANCE)
             return PathfindManager::OBSTACLE_PHASE_TOO_CLOSE;
         shipDirection /= (float)shipDistance;
 
         Vector pointDir = point - midpoint;
-        double const distPointToMid = std::sqrt(LengthSquaredZyx(pointDir));
+        const double distPointToMid = std::sqrt(LengthSquaredZyx(pointDir));
         if (distPointToMid < MIN_NUDGE_DISTANCE)
             return PathfindManager::OBSTACLE_PHASE_TOO_CLOSE;
         pointDir /= (float)distPointToMid;
 
         Vector shipToPointDirection = point - shipPosition;
-        double const distanceToPoint = std::sqrt(LengthSquaredZyx(shipToPointDirection));
+        const double distanceToPoint = std::sqrt(LengthSquaredZyx(shipToPointDirection));
         if (distanceToPoint < MIN_NUDGE_DISTANCE)
             return PathfindManager::OBSTACLE_PHASE_TOO_CLOSE;
         {
-            double const inv = 1.0 / distanceToPoint;
+            const double inv = 1.0 / distanceToPoint;
             shipToPointDirection.x = (float)(shipToPointDirection.x * inv);
             shipToPointDirection.y = (float)(shipToPointDirection.y * inv);
             shipToPointDirection.z = (float)(shipToPointDirection.z * inv);
         }
 
-        double const alignDot = DotZyx(pointDir, shipDirection);
+        const double alignDot = DotZyx(pointDir, shipDirection);
         if (alignDot > NUDGE_ALIGNED_COSINE)
         {
             if (!checkHeading)
                 return PathfindManager::OBSTACLE_PHASE_TOO_CLOSE;
-            Vector const shipForward = ForwardDirection(ship.rotation);
-            double const facingDot = DotZyx(shipForward, shipToPointDirection);
+            const Vector shipForward = ForwardDirection(ship.rotation);
+            const double facingDot = DotZyx(shipForward, shipToPointDirection);
             if (facingDot >= NUDGE_FACING_COSINE)
                 return PathfindManager::OBSTACLE_PHASE_TOO_CLOSE;
         }
 
         // The ship is far enough away.
-        float const surfaceDistanceSq = (float)LengthSquaredZyx(hitPoint0 - midpoint);
-        double const shipDistanceSq = LengthSquaredZyx(shipPosition - midpoint);
-        double const clearanceDistance = FastLength((double)surfaceDistanceSq) * NUDGE_CLEARANCE_FACTOR;
-        double const approxShipDistance = FastLength(shipDistanceSq);
+        const float surfaceDistanceSq = (float)LengthSquaredZyx(hitPoint0 - midpoint);
+        const double shipDistanceSq = LengthSquaredZyx(shipPosition - midpoint);
+        const double clearanceDistance = FastLength((double)surfaceDistanceSq) * NUDGE_CLEARANCE_FACTOR;
+        const double approxShipDistance = FastLength(shipDistanceSq);
         if (clearanceDistance < approxShipDistance)
             return PathfindManager::OBSTACLE_PHASE_NO_REROUTE;
 
         // Near point the ship flies straight to it.
-        Vector const shipToPoint = point - shipPosition;
-        float const targetDistanceSq = (float)LengthSquaredZyx(shipToPoint);
+        const Vector shipToPoint = point - shipPosition;
+        const float targetDistanceSq = (float)LengthSquaredZyx(shipToPoint);
         if (FastInvSqrtNewton(targetDistanceSq) * targetDistanceSq <= NUDGE_KEEP_DESTINATION_RANGE)
         {
             *outPoint = point;
             return PathfindManager::OBSTACLE_PHASE_COMMITTED;
         }
 
-        Vector const rotatedDir = RotateTowardBySlerp(shipDirection, pointDir, NUDGE_SWING_ANGLE);
+        const Vector rotatedDir = RotateTowardBySlerp(shipDirection, pointDir, NUDGE_SWING_ANGLE);
         if (!RaySegmentCapsuleFirstHit(midpoint, rotatedDir, obstacle.Radius, obstacle.Start, obstacle.Axis, outPoint))
             return PathfindManager::OBSTACLE_PHASE_PATH_CLEAR;
         return PathfindManager::OBSTACLE_PHASE_COMMITTED;
@@ -711,10 +711,10 @@ namespace
 
     // A ball, or a capsule along the longest side of the box of the object.
     // Retail: 0x062dbbe0
-    Capsule CapsuleAround(IObjRW const* object)
+    Capsule CapsuleAround(const IObjRW* object)
     {
         Capsule capsule;
-        Transform const& objectXform = object->GetTransform();
+        const Transform& objectXform = object->GetTransform();
         Vector minimum;
         Vector maximum;
         if (object->GetArchetypeExtents(minimum, maximum) != 0)
@@ -736,9 +736,9 @@ namespace
         Vector sum = minimum + maximum;
         Vector localCentre = sum * 0.5f;
 
-        double const extentX = (double)maximum.x - minimum.x;
-        float const extentY = (float)((double)maximum.y - minimum.y);
-        float const extentZ = (float)((double)maximum.z - minimum.z);
+        const double extentX = (double)maximum.x - minimum.x;
+        const float extentY = (float)((double)maximum.y - minimum.y);
+        const float extentZ = (float)((double)maximum.z - minimum.z);
 
         // The capsule lies along the longest side.
         double across;
@@ -797,28 +797,28 @@ namespace
         }
     }
 
-    Vector CapsuleMidpoint(Capsule const& capsule)
+    Vector CapsuleMidpoint(const Capsule& capsule)
     {
         return capsule.Axis * 0.5f + capsule.Start;
     }
 
-    double DistanceToTarget(Vector const& position, Vector const& target)
+    double DistanceToTarget(const Vector& position, const Vector& target)
     {
         return FastLength(DistanceSquaredXzy(position, target));
     }
 
-    Vector ObstacleRayDirection(Vector const& from, Vector const& to)
+    Vector ObstacleRayDirection(const Vector& from, const Vector& to)
     {
-        double const dx = (double)to.x - from.x;
-        double const dy = (double)to.y - from.y;
-        double const dz = (double)to.z - from.z;
-        float const z = (float)dz;
-        float const inv = (float)(1.0 / std::sqrt((dz * z + dy * dy) + dx * dx));
+        const double dx = (double)to.x - from.x;
+        const double dy = (double)to.y - from.y;
+        const double dz = (double)to.z - from.z;
+        const float z = (float)dz;
+        const float inv = (float)(1.0 / std::sqrt((dz * z + dy * dy) + dx * dx));
         return Vector{ (float)(dx * inv), (float)(dy * inv), (float)((double)z * inv) };
     }
 
     // A planet also blocks the way through its atmosphere.
-    bool ObstaclePathBlocked(IObjRW const* obstacle, bool celestial, Vector const& ship, Vector const& target)
+    bool ObstaclePathBlocked(const IObjRW* obstacle, bool celestial, const Vector& ship, const Vector& target)
     {
         if (celestial)
         {
@@ -829,12 +829,12 @@ namespace
             obstacle->GetAtmosphereRange(range);
             if (range > radius)
                 radius = range;
-            float const sphereRadius = (float)((double)radius + ATMOSPHERE_CLEARANCE);
-            Vector const direction = ObstacleRayDirection(ship, target);
+            const float sphereRadius = (float)((double)radius + ATMOSPHERE_CLEARANCE);
+            const Vector direction = ObstacleRayDirection(ship, target);
             return RaySphereIntersect(ship, direction, center, sphereRadius, nullptr);
         }
 
-        CObject const* const exclude =
+        const CObject* const exclude =
             ObjectCast<CSimple>(const_cast<CObject*>(obstacle->Cobject()), CObject::CLASS_SIMPLE);
         PhySys::RayHit hit[1];
         return PhySys::FindRayIntersect(exclude, ship, target, hit, 1) != 0;
@@ -842,10 +842,10 @@ namespace
 } // namespace
 
 // Among the obstacles whose capsule contains the ship, the one nearest to the target.
-IObjRW* PathfindManager::FindDeflectionObstacle(Vector const& ship, Vector const& target, bool lookahead,
+IObjRW* PathfindManager::FindDeflectionObstacle(const Vector& ship, const Vector& target, bool lookahead,
                                                 Capsule& bestCapsule)
 {
-    ScanList const* solars = nullptr;
+    const ScanList* solars = nullptr;
     m_Owner->GetSys()->TargetList.GetOwnScanList(solars, OBSTACLE_SOLAR_TYPE_MASK);
     if (solars == nullptr)
         return nullptr;
@@ -864,9 +864,9 @@ IObjRW* PathfindManager::FindDeflectionObstacle(Vector const& ship, Vector const
     IObjRW* bestCandidate = nullptr;
     for (int pass = 0; pass < 2; ++pass)
     {
-        bool const scanSolars = pass == 0;
-        unsigned const typeMask = scanSolars ? OBSTACLE_SOLAR_TYPE_MASK : CELESTIAL_BODY_MASK;
-        unsigned const count = scanSolars ? (unsigned)solars->GetCount() : nearby.Count;
+        const bool scanSolars = pass == 0;
+        const unsigned typeMask = scanSolars ? OBSTACLE_SOLAR_TYPE_MASK : CELESTIAL_BODY_MASK;
+        const unsigned count = scanSolars ? (unsigned)solars->GetCount() : nearby.Count;
         for (unsigned index = 0; index < count; ++index)
         {
             IObjRW* const candidate = scanSolars ? WatchedObject(solars->GetEntries()[index])
@@ -884,14 +884,14 @@ IObjRW* PathfindManager::FindDeflectionObstacle(Vector const& ship, Vector const
             if (radius < MIN_CIRCUMVENT_RADIUS || radius > s_MaxCircumventRadius)
                 continue;
 
-            bool const celestial = (type & CELESTIAL_BODY_MASK) != 0;
-            double const scaled = (double)radius * s_CircumventMarginScale;
-            float const minimum = (celestial && lookahead) ? MIN_CELESTIAL_MARGIN : MIN_OBSTACLE_MARGIN;
-            float const margin = (double)minimum > scaled ? minimum : (float)scaled;
+            const bool celestial = (type & CELESTIAL_BODY_MASK) != 0;
+            const double scaled = (double)radius * s_CircumventMarginScale;
+            const float minimum = (celestial && lookahead) ? MIN_CELESTIAL_MARGIN : MIN_OBSTACLE_MARGIN;
+            const float margin = (double)minimum > scaled ? minimum : (float)scaled;
             radius = (float)(((double)margin + radius) + (double)m_CoastDistanceFrom300 * 0.5);
             if (PointInCapsule(ship, radius, capsule.Start, capsule.Axis))
             {
-                double const distance = DistanceToTarget(CapsuleMidpoint(capsule), target);
+                const double distance = DistanceToTarget(CapsuleMidpoint(capsule), target);
                 if (distance < (double)bestDistance)
                 {
                     bestDistance = (float)distance;
@@ -905,11 +905,11 @@ IObjRW* PathfindManager::FindDeflectionObstacle(Vector const& ship, Vector const
 }
 
 // The ship flies straight to a distant target. For a near one it first turns away from the body.
-bool PathfindManager::TryCelestialEscape(IObjRW const* obstacle, Capsule const& capsule,
-                                         Vector const& ship, bool lookahead, Vector& destination)
+bool PathfindManager::TryCelestialEscape(const IObjRW* obstacle, const Capsule& capsule,
+                                         const Vector& ship, bool lookahead, Vector& destination)
 {
-    Vector const& position = obstacle->GetPosition();
-    float const distanceSq = (float)DistanceSquaredZyx(position, ship);
+    const Vector& position = obstacle->GetPosition();
+    const float distanceSq = (float)DistanceSquaredZyx(position, ship);
     float range = 0.0f;
     obstacle->GetAtmosphereRange(range);
     if (FastLength(distanceSq) <= (double)range)
@@ -922,7 +922,7 @@ bool PathfindManager::TryCelestialEscape(IObjRW const* obstacle, Capsule const& 
     if (target == nullptr)
         return false;
 
-    Vector const& targetPos = target->GetPosition();
+    const Vector& targetPos = target->GetPosition();
     if (FastDistance(targetPos, ship) > CELESTIAL_PURSUE_DISTANCE)
     {
         destination = targetPos;
@@ -931,12 +931,12 @@ bool PathfindManager::TryCelestialEscape(IObjRW const* obstacle, Capsule const& 
 
     m_Reaction.State = REACTION_ESCAPE;
     m_Reaction.InReaction = true;
-    Vector const towardBody = ObstacleRayDirection(ship, CapsuleMidpoint(capsule));
+    const Vector towardBody = ObstacleRayDirection(ship, CapsuleMidpoint(capsule));
     m_Reaction.Heading = -towardBody;
     return true;
 }
 
-void PathfindManager::CommitDeflection(Transform const& ship, Vector const& point)
+void PathfindManager::CommitDeflection(const Transform& ship, const Vector& point)
 {
     m_Reaction.State = REACTION_DEFLECT;
     m_Reaction.InReaction = false;
@@ -954,19 +954,19 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
     m_CachedObstacleID = NO_OBJECT_ID;
     m_HasCachedObstacle = false;
 
-    IBehaviorManager const* const owner = m_Owner;
+    const IBehaviorManager* const owner = m_Owner;
     Vector workingTarget = owner->GetPathfind()->CachedTargetPosition;
     m_TargetPosition = workingTarget;
 
-    int const behaviorIndex = owner->GetCurrentBehaviorIndex();
+    const int behaviorIndex = owner->GetCurrentBehaviorIndex();
     if (behaviorIndex == BEHAVIOR_FORMATION)
         return OBSTACLE_PHASE_NO_OBSTACLE;
 
-    bool const useLookahead = UsesObstacleLookahead(behaviorIndex);
-    Transform const* const shipXform = ResolveShipTransform(owner);
+    const bool useLookahead = UsesObstacleLookahead(behaviorIndex);
+    const Transform* const shipXform = ResolveShipTransform(owner);
 
     // Some behaviors use a point ahead of the ship instead of a target.
-    double const targetLenSq = LengthSquaredX87(workingTarget);
+    const double targetLenSq = LengthSquaredX87(workingTarget);
     if (targetLenSq < MIN_TARGET_LENGTH_SQUARED)
     {
         if (!useLookahead)
@@ -975,7 +975,7 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
             return OBSTACLE_PHASE_NO_OBSTACLE;
         }
         m_BlendEnabled = true;
-        Vector const localAhead{ 0.0f, 0.0f, -LOOK_AHEAD_TARGET_DISTANCE };
+        const Vector localAhead{ 0.0f, 0.0f, -LOOK_AHEAD_TARGET_DISTANCE };
         workingTarget = TransformPoint(*shipXform, localAhead);
     }
     else
@@ -989,7 +989,7 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
         return OBSTACLE_PHASE_NO_OBSTACLE;
 
     Capsule capsule;
-    IObjRW const* const obstacle = FindDeflectionObstacle(shipXform->translation, workingTarget, useLookahead, capsule);
+    const IObjRW* const obstacle = FindDeflectionObstacle(shipXform->translation, workingTarget, useLookahead, capsule);
     if (obstacle == nullptr)
         return OBSTACLE_PHASE_NO_OBSTACLE;
 
@@ -1002,17 +1002,17 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
     m_HasCachedObstacle = true;
     unsigned type = 0;
     obstacle->GetType(type);
-    bool const celestial = (type & CELESTIAL_BODY_MASK) != 0;
+    const bool celestial = (type & CELESTIAL_BODY_MASK) != 0;
     if (celestial && TryCelestialEscape(obstacle, capsule, shipXform->translation, useLookahead, workingTarget))
         return OBSTACLE_PHASE_COMMITTED;
 
-    bool const inside = PointInCapsule(workingTarget, capsule.Radius, capsule.Start, capsule.Axis);
+    const bool inside = PointInCapsule(workingTarget, capsule.Radius, capsule.Start, capsule.Axis);
     if (!inside && !ObstaclePathBlocked(obstacle, celestial, shipXform->translation, workingTarget))
         return OBSTACLE_PHASE_NO_OBSTACLE;
 
     Vector point;
-    bool const checkHeading = inside && m_Reaction.CloseEncounter;
-    ObstaclePhase const nudge = NudgeObstaclePathPoint(capsule, workingTarget, *shipXform, &point, checkHeading);
+    const bool checkHeading = inside && m_Reaction.CloseEncounter;
+    const ObstaclePhase nudge = NudgeObstaclePathPoint(capsule, workingTarget, *shipXform, &point, checkHeading);
     if (nudge != OBSTACLE_PHASE_COMMITTED)
         return nudge;
 
@@ -1024,8 +1024,8 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
 // Retail: 0x062dc590
 void PathfindManager::UpdateHeadingBlend(float dt)
 {
-    ObstaclePhase const phase = ClassifyObstaclePhase();
-    Transform const* const shipXform = ResolveShipTransform(m_Owner);
+    const ObstaclePhase phase = ClassifyObstaclePhase();
+    const Transform* const shipXform = ResolveShipTransform(m_Owner);
 
     Vector& heading = m_Reaction.Heading;
     float& timer = m_BlendTimer;
@@ -1039,25 +1039,25 @@ void PathfindManager::UpdateHeadingBlend(float dt)
 
     if (phase != OBSTACLE_PHASE_TOO_CLOSE)
     {
-        double const newTimer = (double)timer - dt;
-        float const localTimer = (float)newTimer;
+        const double newTimer = (double)timer - dt;
+        const float localTimer = (float)newTimer;
         timer = localTimer;
         if (newTimer >= 0.0 && m_BlendEnabled)
         {
-            Vector const& targetPos = m_TargetPosition;
-            double const DX = (double)targetPos.x - shipXform->translation.x;
-            double const DY = (double)targetPos.y - shipXform->translation.y;
-            double const DZ = (double)targetPos.z - shipXform->translation.z;
-            float const dZf = (float)DZ;
-            float const inv = (float)(1.0 / std::sqrt((DZ * dZf + DX * DX) + DY * DY));
+            const Vector& targetPos = m_TargetPosition;
+            const double DX = (double)targetPos.x - shipXform->translation.x;
+            const double DY = (double)targetPos.y - shipXform->translation.y;
+            const double DZ = (double)targetPos.z - shipXform->translation.z;
+            const float dZf = (float)DZ;
+            const float inv = (float)(1.0 / std::sqrt((DZ * dZf + DX * DX) + DY * DY));
             Vector dir;
             dir.x = (float)(DX * inv);
             dir.y = (float)(DY * inv);
             dir.z = (float)((double)dZf * inv);
 
-            double const dot = ((double)dir.x * m_BlendStart.x + (double)dir.z * m_BlendStart.z) +
+            const double dot = ((double)dir.x * m_BlendStart.x + (double)dir.z * m_BlendStart.z) +
                                (double)dir.y * m_BlendStart.y;
-            float const dotF = (float)dot;
+            const float dotF = (float)dot;
             Vector newHeading;
             if (dot > BLEND_PARALLEL_COSINE)
             {
@@ -1070,21 +1070,21 @@ void PathfindManager::UpdateHeadingBlend(float dt)
                 axis.y = (float)((double)dir.x * m_BlendStart.z - (double)dir.z * m_BlendStart.x);
                 axis.z = (float)((double)dir.y * m_BlendStart.x - (double)dir.x * m_BlendStart.y);
 
-                double const halfAngle = X87Acos((double)dotF) *
+                const double halfAngle = X87Acos((double)dotF) *
                                          (((double)HEADING_BLEND_TIME - localTimer) *
                                           (1.0f / HEADING_BLEND_TIME)) * 0.5f;
                 Quaternion quat;
                 quat.w = X87CosF(halfAngle);
 
-                double const axisLength = std::sqrt(((double)axis.z * axis.z +
+                const double axisLength = std::sqrt(((double)axis.z * axis.z +
                                                      (double)axis.x * axis.x) +
                                                     (double)axis.y * axis.y);
-                float const k = (float)(X87Sin(halfAngle) / axisLength);
+                const float k = (float)(X87Sin(halfAngle) / axisLength);
                 quat.x = axis.x * k;
                 quat.y = axis.y * k;
                 quat.z = axis.z * k;
 
-                Matrix const rotMatrix = QuaternionToMatrix(quat);
+                const Matrix rotMatrix = QuaternionToMatrix(quat);
                 newHeading = RotateVector(rotMatrix, m_BlendStart);
             }
 

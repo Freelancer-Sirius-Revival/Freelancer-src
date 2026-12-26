@@ -19,10 +19,10 @@ CUIRichTextWin::~CUIRichTextWin()
 // Retail: 0x0059bfa0
 bool CUIRichTextWin::Create(CWin3D* newParent, void* data)
 {
-    bool const created = CRichTextWin::Create(newParent, nullptr);
+    const bool created = CRichTextWin::Create(newParent, nullptr);
     if (created && data != nullptr)
     {
-        UIPayloadBounds const* const bounds = static_cast<UIPayloadBounds const*>(data);
+        const UIPayloadBounds* const bounds = static_cast<const UIPayloadBounds*>(data);
         m_NormWidth = bounds->Right;
         m_NormHeight = bounds->Bottom;
     }

@@ -28,13 +28,13 @@
 
 namespace
 {
-    float const LEVEL_CAMERA_THRESHOLD = 0.707f;
-    float const STEERING_FRAME_MARGIN = 0.1f;
+    const float LEVEL_CAMERA_THRESHOLD = 0.707f;
+    const float STEERING_FRAME_MARGIN = 0.1f;
 
-    float const BEHAVIOR_REEVALUATION_PERIOD = 3.0f;
-    float const BEHAVIOR_TICK_PERIOD = 0.2f;
-    float const DIRECTIVE_WEIGHT = 0.001f;
-    float const MIN_BEHAVIOR_DRAW = 1.0e-5f;
+    const float BEHAVIOR_REEVALUATION_PERIOD = 3.0f;
+    const float BEHAVIOR_TICK_PERIOD = 0.2f;
+    const float DIRECTIVE_WEIGHT = 0.001f;
+    const float MIN_BEHAVIOR_DRAW = 1.0e-5f;
     // In seconds.
     constexpr float ATTACK_OVERRIDE_PERIOD = 1.0f;
     constexpr int PLAYER_STATE_GRAPH_ID = 0;
@@ -61,8 +61,8 @@ namespace
             TargetList.SetKeepCache(false);
         }
 
-        SharedTargetListScope(SharedTargetListScope const&) = delete;
-        SharedTargetListScope& operator=(SharedTargetListScope const&) = delete;
+        SharedTargetListScope(const SharedTargetListScope&) = delete;
+        SharedTargetListScope& operator=(const SharedTargetListScope&) = delete;
 
         AITargetList& TargetList;
     };
@@ -91,7 +91,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     m_TickSuppressed = false;
     m_StateGraph = nullptr;
 
-    m_OwnerWatcher.Set(owner != nullptr ? static_cast<CWatchable const*>(owner) : nullptr);
+    m_OwnerWatcher.Set(owner != nullptr ? static_cast<const CWatchable*>(owner) : nullptr);
 
     m_ObjectDB = nullptr;
     m_BehaviorDirty = false;
@@ -124,7 +124,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     m_AttackOverrideTimer = (float)(RandomUnit() * ATTACK_OVERRIDE_PERIOD);
 
     // [Player] level_camera is only for the player's ship.
-    bool const isPlayer = owner != nullptr && owner->IsPlayer();
+    const bool isPlayer = owner != nullptr && owner->IsPlayer();
     m_DefaultBehaviorIndex = isPlayer ? BEHAVIOR_FREE_FLIGHT : BEHAVIOR_IDLE;
 
     m_LevelCamera = !isPlayer || PlayerStart::g_LevelCamera;
@@ -209,7 +209,7 @@ bool IBehaviorManager::EnableManeuver(int maneuver, bool enable)
 {
     if (maneuver == BEHAVIOR_NONE)
         return false;
-    unsigned const bit = ManeuverBit(maneuver);
+    const unsigned bit = ManeuverBit(maneuver);
     if (enable)
     {
         m_ManeuverMask &= ~bit;
@@ -248,30 +248,30 @@ float IBehaviorManager::GetClosestTrailingShip() const
 }
 
 // Retail: 0x062d3e70
-IDirectiveInfo const* IBehaviorManager::GetCurrentDirective() const
+const IDirectiveInfo* IBehaviorManager::GetCurrentDirective() const
 {
     return &m_DirectiveStorage;
 }
 
 // Retail: 0x062d49d0
-IObjRW const* IBehaviorManager::GetDebuggerTarget() const
+const IObjRW* IBehaviorManager::GetDebuggerTarget() const
 {
-    CBehavior const* const current = CurrentBehavior();
+    const CBehavior* const current = CurrentBehavior();
     if (current == nullptr)
         return nullptr;
-    IObjRW const* const target = current->GetTarget();
+    const IObjRW* const target = current->GetTarget();
     if (target != nullptr)
         return target;
     return m_Sys->Targeting.GetTarget();
 }
 
 // Retail: 0x062d4b30
-bool IBehaviorManager::GetDockingPort(IObjRW const*& outPort, int& outIndex)
+bool IBehaviorManager::GetDockingPort(const IObjRW*& outPort, int& outIndex)
 {
     if (m_CurrentBehaviorIndex != BEHAVIOR_DOCK || !m_BehaviorBusy || m_DockingPortStatus != DOCKING_PORT_STATUS_DOCK)
         return false;
 
-    CDockBehavior const* const dock = static_cast<CDockBehavior const*>(m_BehaviorDispatchTable[BEHAVIOR_DOCK]);
+    const CDockBehavior* const dock = static_cast<const CDockBehavior*>(m_BehaviorDispatchTable[BEHAVIOR_DOCK]);
     if (dock == nullptr)
         return false;
 
@@ -304,7 +304,7 @@ const Vector IBehaviorManager::GetShipUpDirection() const
     return m_ShipUpDirection;
 }
 
-IStateGraph const* IBehaviorManager::GetStateGraph() const
+const IStateGraph* IBehaviorManager::GetStateGraph() const
 {
     return m_StateGraph;
 }
@@ -369,8 +369,8 @@ void IBehaviorManager::SetContentCallback(pub::AI::CContentCallback* callback)
 // A directive of low priority does not cancel the others. The result is then true, even if the
 // behavior refuses it.
 // Retail: 0x062d3d70
-bool IBehaviorManager::SetCurrentDirective(IDirectiveInfo const& dir,
-                                              pub::AI::CBaseOp const* op)
+bool IBehaviorManager::SetCurrentDirective(const IDirectiveInfo& dir,
+                                              const pub::AI::CBaseOp* op)
 {
     m_DirectiveStorage = dir;
 
@@ -415,7 +415,7 @@ void IBehaviorManager::SetDirectiveCallback(pub::AI::CDirectiveCallback* callbac
 }
 
 // Retail: 0x062d3f10
-void IBehaviorManager::ClearDirectiveCallback(pub::AI::CDirectiveCallback const* callback)
+void IBehaviorManager::ClearDirectiveCallback(const pub::AI::CDirectiveCallback* callback)
 {
     for (int i = 0; i < DIRECTIVE_CALLBACK_CAPACITY; ++i)
     {
@@ -439,14 +439,14 @@ pub::AI::OpRtype IBehaviorManager::SetDirectivePriority(
 }
 
 // Retail: 0x062d4400
-void IBehaviorManager::SetPersonality(pub::AI::Personality const& personality)
+void IBehaviorManager::SetPersonality(const pub::AI::Personality& personality)
 {
     m_Sys->PersonalityData = personality;
     m_Sys->NotifyPersonalityChanged();
 }
 
 // Retail: 0x062d4350
-void IBehaviorManager::SetShipUpDirection(Vector const& dir)
+void IBehaviorManager::SetShipUpDirection(const Vector& dir)
 {
     m_ShipUpDirection = dir;
 }
@@ -463,7 +463,7 @@ void IBehaviorManager::SetStateGraph(int graphID, bool force)
     }
 
     int effectiveGraphID = graphID;
-    IObjInspect const* const self = OwnerObject();
+    const IObjInspect* const self = OwnerObject();
     if (self->IsPlayer())
     {
         m_CombatAIFlags &= (unsigned char)~COMBAT_AI_FLAG_TARGETING;
@@ -476,7 +476,7 @@ void IBehaviorManager::SetStateGraph(int graphID, bool force)
     if ((type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
         m_CombatAIFlags &= (unsigned char)~COMBAT_AI_FLAG_TARGETING;
 
-    IStateGraph const* newGraph = pub::StateGraph::GetStateGraphInternal(effectiveGraphID);
+    const IStateGraph* newGraph = pub::StateGraph::GetStateGraphInternal(effectiveGraphID);
     if (newGraph == m_StateGraph)
         return;
     m_StateGraph = const_cast<IStateGraph*>(newGraph);
@@ -524,7 +524,7 @@ void IBehaviorManager::SetUserTurningInputState(bool state)
 }
 
 // Retail: 0x062d4330
-void IBehaviorManager::SubmitCameraUp(Vector const& up)
+void IBehaviorManager::SubmitCameraUp(const Vector& up)
 {
     m_CameraUp = up;
 }
@@ -584,7 +584,7 @@ void IBehaviorManager::UpdateCurrentBehaviorCruise(bool on)
 // In level camera mode the input is turned into ship space. m_LastCommandedDirection keeps the
 // input itself.
 // Retail: 0x062d3690
-void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
+void IBehaviorManager::UpdateCurrentBehaviorDirection(const Vector& dir)
 {
     // z has no limit.
     Vector clamped = dir;
@@ -593,7 +593,7 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
     if (clamped.y < -1.0) clamped.y = -1.0f;
     if (clamped.y > 1.0) clamped.y = 1.0f;
 
-    bool const isZero = LengthSquaredZyx(clamped) == 0.0;
+    const bool isZero = LengthSquaredZyx(clamped) == 0.0;
     m_UserIsTurning = !isZero;
 
     CBehavior* const behaviorObj = CurrentBehavior();
@@ -607,8 +607,8 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
         }
         else
         {
-            IObjInspect const* const ship = OwnerObject();
-            Matrix const shipRotation = ship->GetTransform().rotation;
+            const IObjInspect* const ship = OwnerObject();
+            const Matrix shipRotation = ship->GetTransform().rotation;
 
             // While the player steers, the up direction of the camera counts.
             if (isZero)
@@ -616,15 +616,15 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
             else
                 m_ShipUpDirection = m_CameraUp;
 
-            Vector const forward = ForwardDirection(shipRotation);
-            Vector const upHint = m_ShipUpDirection;
-            float const frameThreshold = (float)((double)STEERING_FRAME_MARGIN + LEVEL_CAMERA_THRESHOLD);
+            const Vector forward = ForwardDirection(shipRotation);
+            const Vector upHint = m_ShipUpDirection;
+            const float frameThreshold = (float)((double)STEERING_FRAME_MARGIN + LEVEL_CAMERA_THRESHOLD);
             Matrix frame;
             Vector steer;
             if (BuildPerpendicularFrame(forward, &frame, frameThreshold, &upHint))
             {
-                Vector const local0 = InverseRotateVector(shipRotation, MatrixColumn0(frame));
-                Vector const local1 = InverseRotateVector(shipRotation, MatrixColumn1(frame));
+                const Vector local0 = InverseRotateVector(shipRotation, MatrixColumn0(frame));
+                const Vector local1 = InverseRotateVector(shipRotation, MatrixColumn1(frame));
 
                 steer.x = (float)((double)local0.x * clamped.x -
                                              (double)local1.x * clamped.y);
@@ -700,7 +700,7 @@ void IBehaviorManager::UpdateNotificationQueue(float dt)
 }
 
 // Retail: 0x062d4520
-void IBehaviorManager::NotifyFollowers(IObjRW const* leader, FormationNotification notification, float delay)
+void IBehaviorManager::NotifyFollowers(const IObjRW* leader, FormationNotification notification, float delay)
 {
     if (delay > 0.0f)
     {
@@ -713,9 +713,9 @@ void IBehaviorManager::NotifyFollowers(IObjRW const* leader, FormationNotificati
 
     if (leader == nullptr)
         return;
-    int const NOTIFICATION_FOLLOWER_CAPACITY = 16;
+    const int NOTIFICATION_FOLLOWER_CAPACITY = 16;
     IObjRW* followerBuf[NOTIFICATION_FOLLOWER_CAPACITY];
-    int const count = leader->GetFormationFollowers(followerBuf, NOTIFICATION_FOLLOWER_CAPACITY);
+    const int count = leader->GetFormationFollowers(followerBuf, NOTIFICATION_FOLLOWER_CAPACITY);
     for (int i = 0; i < count; ++i)
     {
         if (followerBuf[i] != nullptr)
@@ -724,7 +724,7 @@ void IBehaviorManager::NotifyFollowers(IObjRW const* leader, FormationNotificati
 }
 
 // Retail: 0x062d4750
-void IBehaviorManager::NotifyShip(IObjRW const* ship, FormationNotification notification)
+void IBehaviorManager::NotifyShip(const IObjRW* ship, FormationNotification notification)
 {
     if (ship == nullptr)
         return;
@@ -765,7 +765,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     if (m_OwnerWatcher.Target() == nullptr)
         return;
 
-    SharedTargetListScope const sharedTargetList(m_Sys->TargetList);
+    const SharedTargetListScope sharedTargetList(m_Sys->TargetList);
 
     UpdateNotificationQueue(dt);
 
@@ -777,7 +777,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     m_Sys->Update(dt);
     m_Sys->FormationLeaders.SyncFormationLeader();
 
-    bool const isPlayer = m_Sys->SelfTarget.Iface->IsPlayer();
+    const bool isPlayer = m_Sys->SelfTarget.Iface->IsPlayer();
 
     if ((m_CombatAIFlags & COMBAT_AI_FLAG_TARGETING) != 0)
         UpdateTargeting(dt);
@@ -796,9 +796,9 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     if (m_ContentCbPtr != nullptr)
         ReportScanState();
 
-    bool const reevaluationDue = AdvanceBehaviorTimers(dt);
-    bool const forcedOrder = m_DirectiveStorage.IsAlwaysExecute();
-    bool const wasIdle = m_CurrentBehaviorIndex == BEHAVIOR_IDLE;
+    const bool reevaluationDue = AdvanceBehaviorTimers(dt);
+    const bool forcedOrder = m_DirectiveStorage.IsAlwaysExecute();
+    const bool wasIdle = m_CurrentBehaviorIndex == BEHAVIOR_IDLE;
     if (wasIdle)
         m_ReevaluateTimer = 0.0f;
 
@@ -811,11 +811,11 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     bool reevaluate = wasIdle || (reevaluationDue && !forcedOrder);
     if (wasIdle || reevaluationDue)
     {
-        BehaviorReadiness const polled = currentBehavior->OnEvaluateReadiness();
+        const BehaviorReadiness polled = currentBehavior->OnEvaluateReadiness();
         if (polled == BEHAVIOR_READINESS_DONE)
         {
             // OnEvaluateReadiness can change m_CurrentBehaviorIndex.
-            int const finishedIndex = m_CurrentBehaviorIndex;
+            const int finishedIndex = m_CurrentBehaviorIndex;
             m_PendingDirectiveResult = pub::AI::DIRECTIVE_RESULT_FAILED;
             m_PendingCompletedBehavior = finishedIndex;
             if (finishedIndex != BEHAVIOR_NONE)
@@ -825,7 +825,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
         }
     }
 
-    BehaviorUpdateResult const behaviorStatus = currentBehavior->GetStatus();
+    const BehaviorUpdateResult behaviorStatus = currentBehavior->GetStatus();
     if (behaviorStatus == BEHAVIOR_UPDATE_FINISHED || behaviorStatus == BEHAVIOR_UPDATE_ABORTED)
         reevaluate = true;
     if (behaviorStatus == BEHAVIOR_UPDATE_BUSY)
@@ -877,7 +877,7 @@ void IBehaviorManager::UpdateTargeting(float dt)
 }
 
 // Reports a target once when it comes into sight.
-void IBehaviorManager::ReportTargetInSights(IObjRW const* target)
+void IBehaviorManager::ReportTargetInSights(const IObjRW* target)
 {
     AITarget* const selfRecord = &m_Sys->SelfTarget;
     bool inSights = false;
@@ -893,7 +893,7 @@ void IBehaviorManager::ReportTargetInSights(IObjRW const* target)
     {
         if (m_InSightsTargetID != target->GetID())
         {
-            WorldObjectID const targetID = target->GetID();
+            const WorldObjectID targetID = target->GetID();
             m_InSightsTargetID = targetID;
             m_ContentCbPtr->ShipInSightsEvent(targetID);
         }
@@ -907,7 +907,7 @@ void IBehaviorManager::ReportTargetInSights(IObjRW const* target)
 // Repeats the last steering input of the player.
 void IBehaviorManager::ReapplyCommandedDirection()
 {
-    double const magSq = LengthSquaredX87(m_LastCommandedDirection);
+    const double magSq = LengthSquaredX87(m_LastCommandedDirection);
     if (magSq != 0.0)
         UpdateCurrentBehaviorDirection(m_LastCommandedDirection);
 }
@@ -926,7 +926,7 @@ void IBehaviorManager::ReportScanState()
 
 bool IBehaviorManager::AdvanceBehaviorTimers(float dt)
 {
-    double const elapsed = (double)dt + m_ReevaluateTimer;
+    const double elapsed = (double)dt + m_ReevaluateTimer;
     m_ReevaluateTimer = (float)elapsed;
     m_BehaviorDeltaTime = dt + m_BehaviorDeltaTime;
     m_ElapsedTime = dt + m_ElapsedTime;
@@ -962,7 +962,7 @@ void IBehaviorManager::UpdatePlayerControlState(int behaviorStatus)
     if (behaviorStatus == BEHAVIOR_UPDATE_BUSY || m_ManeuversLocked)
         m_BehaviorBusy = true;
 
-    IObjRW const* target = nullptr;
+    const IObjRW* target = nullptr;
     bool proximityGated = false;
     if (m_CurrentBehaviorIndex == BEHAVIOR_DOCK)
     {
@@ -992,7 +992,7 @@ void IBehaviorManager::UpdatePlayerControlState(int behaviorStatus)
 // Null if the leader does not dock.
 IObjRW* IBehaviorManager::FindLeaderDockTarget()
 {
-    IObjRW const* const partner = m_Sys->FormationLeaders.GetCurrentLeader();
+    const IObjRW* const partner = m_Sys->FormationLeaders.GetCurrentLeader();
     if (partner == nullptr)
         return nullptr;
 
@@ -1006,20 +1006,20 @@ IObjRW* IBehaviorManager::FindLeaderDockTarget()
     }
 
     // In single player its dock behavior knows it.
-    CObject const* const partnerObj = partner->Cobject();
+    const CObject* const partnerObj = partner->Cobject();
     if (partnerObj == nullptr || !IsObjectClass(partnerObj, CObject::CLASS_SHIP))
         return nullptr;
-    IBehaviorManager const* const partnerMgr =
+    const IBehaviorManager* const partnerMgr =
         static_cast<CEqObj*>(const_cast<CObject*>(partnerObj))->GetBehaviorInterface();
     if (partnerMgr == nullptr || partnerMgr->m_CurrentBehaviorIndex != BEHAVIOR_DOCK)
         return nullptr;
     return partnerMgr->m_BehaviorDispatchTable[BEHAVIOR_DOCK]->GetDockTarget();
 }
 
-bool IBehaviorManager::IsWithinDockProbeRange(IObjRW const* target) const
+bool IBehaviorManager::IsWithinDockProbeRange(const IObjRW* target) const
 {
-    Vector const& selfPos = OwnerObject()->GetPosition();
-    Vector const& tgtPos = target->GetPosition();
+    const Vector& selfPos = OwnerObject()->GetPosition();
+    const Vector& tgtPos = target->GetPosition();
     return DistanceSquaredZyx(tgtPos, selfPos) < DOCK_PROBE_RANGE_SQUARED;
 }
 
@@ -1027,7 +1027,7 @@ bool IBehaviorManager::IsWithinDockProbeRange(IObjRW const* target) const
 void IBehaviorManager::ReevaluateBehavior()
 {
     int preferredBehavior = BEHAVIOR_NONE;
-    int const scoreCount = ScoreCandidateBehaviors(preferredBehavior);
+    const int scoreCount = ScoreCandidateBehaviors(preferredBehavior);
     if (scoreCount == 0)
     {
         if (m_DirectiveStorage.Kind == DIRECTIVE_INFO_BEHAVIOR)
@@ -1064,7 +1064,7 @@ int IBehaviorManager::ScoreCandidateBehaviors(int& preferredBehavior)
         if (weight == 0.0f)
             continue;
 
-        BehaviorReadiness const verdict = candidate->OnEvaluateReadiness();
+        const BehaviorReadiness verdict = candidate->OnEvaluateReadiness();
         if (verdict == BEHAVIOR_READINESS_SELECT)
             weight = SELECTED_BEHAVIOR_WEIGHT;
         else if (verdict != BEHAVIOR_READINESS_WEIGHTED)
@@ -1091,14 +1091,14 @@ int IBehaviorManager::DrawWeightedBehavior(int scoreCount)
         total += m_BehaviorScores[index].Weight;
         m_BehaviorScores[index].Weight = (float)total;
     }
-    float const totalWeight = (float)total;
-    float const pick = (float)(((double)totalWeight - MIN_BEHAVIOR_DRAW) * RandomUnit() + MIN_BEHAVIOR_DRAW);
+    const float totalWeight = (float)total;
+    const float pick = (float)(((double)totalWeight - MIN_BEHAVIOR_DRAW) * RandomUnit() + MIN_BEHAVIOR_DRAW);
 
     // Rounding can put the number above the last sum.
     int picked = 0;
     while (picked < scoreCount - 1 && m_BehaviorScores[picked].Weight <= pick)
         ++picked;
-    int const chosen = m_BehaviorScores[picked].BehaviorIndex;
+    const int chosen = m_BehaviorScores[picked].BehaviorIndex;
 
     if (chosen == BEHAVIOR_NONE)
         __debugbreak();
@@ -1143,7 +1143,7 @@ void IBehaviorManager::RelevelShipUpDirection()
     if (!m_LevelCamera)
         return;
 
-    Matrix const& rotation = OwnerObject()->GetTransform().rotation;
+    const Matrix& rotation = OwnerObject()->GetTransform().rotation;
     if (std::fabs((double)rotation.e[1][2]) >= LEVEL_CAMERA_THRESHOLD)
         return;
 
@@ -1186,7 +1186,7 @@ bool IBehaviorManager::NotifyFollowEvent(WorldObjectID objectID1, WorldObjectID 
 // Retail: 0x062d2a10
 bool IBehaviorManager::NotifyTetherEvent(WorldObjectID objectID1, WorldObjectID objectID2,
                                          pub::AI::CContentCallback::TetherStatusType status,
-                                         Vector const& position)
+                                         const Vector& position)
 {
     if (m_Sys->Targeting.GetAttackState() == TargetManager::ATTACK_STATE_ENGAGED)
         return false;
@@ -1203,7 +1203,7 @@ bool IBehaviorManager::NotifyTetherEvent(WorldObjectID objectID1, WorldObjectID 
 // Retail: 0x062d2a70
 bool IBehaviorManager::NotifyGuideEvent(WorldObjectID selfID, WorldObjectID watchedID,
                                         pub::AI::CContentCallback::LeadProgressType progress,
-                                        float clearance, Vector const& point)
+                                        float clearance, const Vector& point)
 {
     if (m_Sys->Targeting.GetAttackState() == TargetManager::ATTACK_STATE_ENGAGED || m_CurrentBehaviorIndex != BEHAVIOR_GUIDE)
         return false;
@@ -1219,7 +1219,7 @@ bool IBehaviorManager::NotifyGuideEvent(WorldObjectID selfID, WorldObjectID watc
 
 // The new behavior also starts if it refuses the directive. The result is then false.
 // Retail: 0x062d3420
-bool IBehaviorManager::SetCurrentBehavior(int newIndex, bool force, pub::AI::CBaseOp const* directiveArg)
+bool IBehaviorManager::SetCurrentBehavior(int newIndex, bool force, const pub::AI::CBaseOp* directiveArg)
 {
     int effectiveIndex = newIndex;
 
@@ -1268,8 +1268,8 @@ bool IBehaviorManager::SetCurrentBehavior(int newIndex, bool force, pub::AI::CBa
 
     m_CurrentBehaviorIndex = effectiveIndex;
 
-    IObjRW const* const watchedObj = OwnerObject();
-    CObject const* const owned = watchedObj->Cobject();
+    const IObjRW* const watchedObj = OwnerObject();
+    const CObject* const owned = watchedObj->Cobject();
     if (owned != nullptr && IsObjectClass(owned, CObject::CLASS_EQ_OBJ))
     {
         static_cast<CEqObj*>(const_cast<CObject*>(owned))->BehaviorIndex = effectiveIndex;
@@ -1281,7 +1281,7 @@ bool IBehaviorManager::SetCurrentBehavior(int newIndex, bool force, pub::AI::CBa
 // The current behavior gets only the events of trade lanes and of objects that leave through a
 // gate.
 // Retail: 0x062d3f90
-void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
+void IBehaviorManager::OnEvent(const BehaviorManagerEvent* event)
 {
     if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
         return;
@@ -1294,7 +1294,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
     {
     case BehaviorManagerEvent::EVENT_DAMAGE_TAKEN:
         if (data != nullptr)
-            m_Sys->DamageReactions.OnDamageTaken(*static_cast<BehaviorDamageEvent const*>(data));
+            m_Sys->DamageReactions.OnDamageTaken(*static_cast<const BehaviorDamageEvent*>(data));
         return;
 
     case BehaviorManagerEvent::EVENT_MUNITION_HIT:
@@ -1303,10 +1303,10 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
     case BehaviorManagerEvent::EVENT_SET_MANEUVER:
     {
         // The maneuver that the directive asked for is done.
-        SetManeuverInfo const* const maneuver = static_cast<SetManeuverInfo const*>(data);
+        const SetManeuverInfo* const maneuver = static_cast<const SetManeuverInfo*>(data);
         if (m_DirectiveStorage.Kind != DIRECTIVE_INFO_MANEUVER)
             return;
-        int const oldTarget = (int)m_DirectiveStorage.BehaviorID;
+        const int oldTarget = (int)m_DirectiveStorage.BehaviorID;
         if ((int)maneuver->ManeuverID != oldTarget)
             return;
         m_DirectiveStorage.Kind = DIRECTIVE_INFO_CANCEL;
@@ -1323,8 +1323,8 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
     case BehaviorManagerEvent::EVENT_TRADELANE:
     {
         // The behavior needs the order of the leader when it handles the event.
-        BehaviorTradelaneEvent const* const lane = static_cast<BehaviorTradelaneEvent const*>(data);
-        IObjRW const* const watched = m_Sys->FormationLeaders.GetCurrentLeader();
+        const BehaviorTradelaneEvent* const lane = static_cast<const BehaviorTradelaneEvent*>(data);
+        const IObjRW* const watched = m_Sys->FormationLeaders.GetCurrentLeader();
         if (watched != nullptr && watched->GetID() == lane->ShipID)
         {
             FollowerDirectiveOrder order;
@@ -1341,8 +1341,8 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
 
     case BehaviorManagerEvent::EVENT_DOCK_REQUEST:
     {
-        BehaviorDockRequestEvent const* const request = static_cast<BehaviorDockRequestEvent const*>(data);
-        IObjRW const* const watched = m_Sys->FormationLeaders.GetCurrentLeader();
+        const BehaviorDockRequestEvent* const request = static_cast<const BehaviorDockRequestEvent*>(data);
+        const IObjRW* const watched = m_Sys->FormationLeaders.GetCurrentLeader();
         if (watched == nullptr)
             return;
         if (watched->GetID() !=
@@ -1356,12 +1356,12 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
 
     case BehaviorManagerEvent::EVENT_MISSILE_LAUNCHED:
         if (data != nullptr)
-            m_Sys->TargetList.OnMissileLaunched(*static_cast<BehaviorMissileLaunchedEvent const*>(data));
+            m_Sys->TargetList.OnMissileLaunched(*static_cast<const BehaviorMissileLaunchedEvent*>(data));
         return;
 
     case BehaviorManagerEvent::EVENT_OBJECT_DYING:
         // After the death of its ship the AI stops.
-        if (*static_cast<WorldObjectID const*>(data) ==
+        if (*static_cast<const WorldObjectID*>(data) ==
             m_Sys->SelfTarget.Iface->GetID())
         {
             SetCurrentBehavior((int)m_DefaultBehaviorIndex, false, nullptr);
@@ -1373,15 +1373,15 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
     }
 }
 
-void IBehaviorManager::OnObjectLeftSystem(BehaviorManagerEvent const* event)
+void IBehaviorManager::OnObjectLeftSystem(const BehaviorManagerEvent* event)
 {
-    BehaviorLeftSystemEvent const* const left = static_cast<BehaviorLeftSystemEvent const*>(event->Data);
-    WorldObjectID const& leftID = left->ShipID;
-    unsigned int const& leftFlags = left->GateType;
+    const BehaviorLeftSystemEvent* const left = static_cast<const BehaviorLeftSystemEvent*>(event->Data);
+    const WorldObjectID& leftID = left->ShipID;
+    const unsigned int& leftFlags = left->GateType;
 
     m_Sys->GunGroups.ClearGunTargets();
 
-    CObject const* const watchedCobj = OwnerObject()->Cobject();
+    const CObject* const watchedCobj = OwnerObject()->Cobject();
     if (watchedCobj != nullptr &&
         IsObjectClass(watchedCobj, CObject::CLASS_SHIP))
         static_cast<CShip*>(const_cast<CObject*>(watchedCobj))->LeavingSystemUpdate(leftID);

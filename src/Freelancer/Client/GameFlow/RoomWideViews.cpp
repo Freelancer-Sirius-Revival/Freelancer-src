@@ -14,12 +14,12 @@ namespace
 
     struct NamedRoomWideView
     {
-        char const* SetScript; // without the folder
-        char const* Camera;
+        const char* SetScript; // without the folder
+        const char* Camera;
         RoomWideView View;
     };
 
-    NamedRoomWideView const WIDE_VIEWS[] = {
+    const NamedRoomWideView WIDE_VIEWS[] = {
         // Beyond this scale the walls, the ground or the sky end inside the picture.
         {"br_01_cityscape_hardpoint_01.thn", "Camera_0", {1.30f, false}},
         {"br_02_cityscape_hardpoint_01.thn", "Camera_0", {1.16f, false}},
@@ -65,11 +65,11 @@ namespace
     };
 } // namespace
 
-RoomWideView const* FindRoomWideView(std::string const& setScript, std::string const& camera)
+const RoomWideView* FindRoomWideView(const std::string& setScript, const std::string& camera)
 {
     // Without a folder, npos + 1 is the start of the text.
-    char const* const fileName = setScript.c_str() + (setScript.find_last_of("\\/") + 1);
-    for (NamedRoomWideView const& entry : WIDE_VIEWS)
+    const char* const fileName = setScript.c_str() + (setScript.find_last_of("\\/") + 1);
+    for (const NamedRoomWideView& entry : WIDE_VIEWS)
     {
         if (_stricmp(entry.SetScript, fileName) == 0 && _stricmp(entry.Camera, camera.c_str()) == 0)
             return &entry.View;
@@ -81,16 +81,16 @@ double LimitRoomWideScale(double surfaceScale, float widestScale)
 {
     // Between 4:3 and 16:9 the picture is higher in relation to its width, so the corners reach the
     // end of the set earlier.
-    double const share = (std::min<double>(surfaceScale, SCALE_16_9) - 1.0) / (SCALE_16_9 - 1.0);
+    const double share = (std::min<double>(surfaceScale, SCALE_16_9) - 1.0) / (SCALE_16_9 - 1.0);
     return std::min<double>(surfaceScale, 1.0 + (widestScale - 1.0) * share);
 }
 
 float BlendWidestScale(float from, float to, float t)
 {
     // A larger limit has no effect, and the movement would jump at its end.
-    double const largest =
+    const double largest =
         std::max<double>(WidescreenHorPlusScale((long long)g_RenderSurfaceWidth), SCALE_16_9);
-    double const start = std::min<double>(from, largest);
-    double const end = std::min<double>(to, largest);
+    const double start = std::min<double>(from, largest);
+    const double end = std::min<double>(to, largest);
     return (float)(start + (end - start) * t);
 }

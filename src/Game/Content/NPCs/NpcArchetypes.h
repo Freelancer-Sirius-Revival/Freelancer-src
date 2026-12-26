@@ -69,7 +69,7 @@ struct NpcCharacterDesc
 void LoadSpecificNpcs();
 void ClearSpecificNpcs();
 // Null when no such character is loaded.
-NpcCharacterDesc const* FindSpecificNpc(char const* nickname);
+const NpcCharacterDesc* FindSpecificNpc(const char* nickname);
 
 bool __cdecl LoadNpcCharacterDesc(IDString* outNickname, NpcCharacterDesc* desc, INIReader* reader);
 

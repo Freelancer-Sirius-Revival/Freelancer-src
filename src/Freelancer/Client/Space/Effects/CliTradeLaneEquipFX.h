@@ -47,7 +47,7 @@ private:
     void AttachLaneEffects();
     void RemoveLaneEffects();
     // outEffect stays empty without the effect or the hardpoint.
-    void AttachAtHardpoint(IDString const& effectID, char const* hardpoint,
+    void AttachAtHardpoint(const IDString& effectID, const char* hardpoint,
                            EffectCompanion& outEffect);
 
     Archetype::CCliTradeLaneArchetype* const m_LaneArch;

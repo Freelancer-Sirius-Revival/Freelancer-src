@@ -122,7 +122,7 @@ bool FindMissionCreatedNonDockableSolar(unsigned nicknameID, int* outIDsInfo)
         }
     }
 
-    std::map<unsigned, int>::const_iterator const found = s_InfoByNickname.find(nicknameID);
+    const std::map<unsigned, int>::const_iterator found = s_InfoByNickname.find(nicknameID);
     if (found == s_InfoByNickname.end())
         return false;
     *outIDsInfo = found->second;
@@ -135,7 +135,7 @@ bool FindMissionCreatedSolar(UniverseBaseID baseID, Vector* outPos, int* outIDsI
 {
     LoadMissionCreatedSolars();
 
-    for (MissionCreatedSolar const& record : s_MissionCreatedSolars)
+    for (const MissionCreatedSolar& record : s_MissionCreatedSolars)
     {
         if (record.BaseID != baseID)
             continue;

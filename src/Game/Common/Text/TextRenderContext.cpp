@@ -351,7 +351,7 @@ void CDeviceTRC::WinFont::Release()
 }
 
 // Retail: 0x063277f0
-void CDeviceTRC::WinFont::BuildRichTextLogFont(CTextRenderContext::FontDesc const& desc)
+void CDeviceTRC::WinFont::BuildRichTextLogFont(const CTextRenderContext::FontDesc& desc)
 {
     UnscaledSize = (int)desc.Size;
     memset(&LogFont, 0, sizeof(LogFont));
@@ -375,7 +375,7 @@ namespace
     }
 
     void RebuildRichTextStyleFonts(CDeviceTRC::WinFont* styleFonts,
-                                   CTextRenderContext::FontDesc const& base, float scale)
+                                   const CTextRenderContext::FontDesc& base, float scale)
     {
         for (int sub = 0; sub < SUB_ENTRIES_PER_FONT; ++sub)
         {
@@ -412,7 +412,7 @@ namespace
 } // namespace
 
 // Retail: 0x06326570
-void __cdecl SetStandardFont(int styleIndex, CTextRenderContext::FontDesc const& desc)
+void __cdecl SetStandardFont(int styleIndex, const CTextRenderContext::FontDesc& desc)
 {
     StandardFontStyle& style = s_StandardFonts[styleIndex];
     SafeStrcpy(style.NameBuffer, sizeof(style.NameBuffer), desc.Name);
@@ -447,7 +447,7 @@ void __cdecl ReinitializeRichTextFonts()
     for (int styleIndex = 0; styleIndex < MAX_FONT_INDICES; ++styleIndex)
     {
         CDeviceTRC::WinFont* const styleFonts = &CDeviceTRC::s_Font[styleIndex * SUB_ENTRIES_PER_FONT];
-        StandardFontStyle const& style = s_StandardFonts[styleIndex];
+        const StandardFontStyle& style = s_StandardFonts[styleIndex];
         CTextRenderContext::FontDesc base = {};
         base.Name = style.Name;
         base.Size = style.Size;
@@ -504,7 +504,7 @@ void __cdecl CDeviceTRC::ReleaseFont(int index)
         s_Font[index * SUB_ENTRIES_PER_FONT + sub].Release();
 }
 
-CDeviceTRC::WinFont const& CDeviceTRC::CurrentFont() const
+const CDeviceTRC::WinFont& CDeviceTRC::CurrentFont() const
 {
     return s_Font[(unsigned char)(m_CurrentAttrs.Packed & TEXT_ATTR_FONT_BYTE)];
 }
@@ -537,9 +537,9 @@ void CDeviceTRC::GetTextVisualSize(const wchar_t* text, VisualSize& size, int le
         len = (int)wcslen(text);
     }
 
-    HDC const dc = m_MHdc;
+    const HDC dc = m_MHdc;
     const WinFont& entry = CurrentFont();
-    HGDIOBJ const oldFont = SelectObject(dc, entry.FontHandle);
+    const HGDIOBJ oldFont = SelectObject(dc, entry.FontHandle);
     SIZE textSize;
     if (GetTextExtentPoint32W(m_MHdc, text, len, &textSize))
     {
@@ -574,8 +574,8 @@ void CDeviceTRC::GetTextFit(const wchar_t* text, int maxWidth, int& fitCount,
         return;
     }
 
-    HDC const dc = m_MHdc;
-    HGDIOBJ const oldFont = SelectObject(dc, CurrentFont().FontHandle);
+    const HDC dc = m_MHdc;
+    const HGDIOBJ oldFont = SelectObject(dc, CurrentFont().FontHandle);
     if (len == TEXT_TO_TERMINATOR)
     {
         len = (int)wcslen(text);
@@ -597,8 +597,8 @@ void CDeviceTRC::ExecuteText(const wchar_t* text, bool draw, int len)
         return;
     }
 
-    HDC const dc = m_MHdc;
-    HGDIOBJ const oldFont = SelectObject(dc, CurrentFont().FontHandle);
+    const HDC dc = m_MHdc;
+    const HGDIOBJ oldFont = SelectObject(dc, CurrentFont().FontHandle);
     if (len == TEXT_TO_TERMINATOR)
     {
         len = (int)wcslen(text);
@@ -730,7 +730,7 @@ void CDeviceTRC::SetClipRect(const RECT& newClip)
         {
             RECT offsetRc = newClip;
             OffsetRect(&offsetRc, m_OriginH, m_OriginV);
-            HRGN const hrgn = CreateRectRgnIndirect(&offsetRc);
+            const HRGN hrgn = CreateRectRgnIndirect(&offsetRc);
             if (hrgn != nullptr)
             {
                 if (SelectClipRgn(m_MHdc, hrgn) == 0)
@@ -751,7 +751,7 @@ void CDeviceTRC::GetClipRect(RECT& outRect)
 {
     if (m_MHdc != nullptr)
     {
-        HRGN const hrgn = CreateRectRgn(0, 0, 10, 10);
+        const HRGN hrgn = CreateRectRgn(0, 0, 10, 10);
         const int result = GetClipRgn(m_MHdc, hrgn);
         if (result == CLIP_RGN_NONE)
         {

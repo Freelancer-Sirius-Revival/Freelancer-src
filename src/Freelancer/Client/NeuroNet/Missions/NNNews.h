@@ -62,14 +62,14 @@ private:
     // Joins the breaking headlines and the prices of the commodities, repeated until the text has
     // TICKER_MIN_CHARS characters.
     void BuildTicker();
-    void AddTickerEntry(std::wstring const& entry);
+    void AddTickerEntry(const std::wstring& entry);
     void AddTickerPrice(TradeGoodID goodID, int price);
     // start is a character, offset the pixels of it that are already out of view.
     void TickerShow(int start, float offset);
-    static RowIcon GetNewsIcon(NewsBroadcastProperties const& item);
-    static void ShowHeadline(NewsRow& row, NewsBroadcastProperties const& item);
+    static RowIcon GetNewsIcon(const NewsBroadcastProperties& item);
+    static void ShowHeadline(NewsRow& row, const NewsBroadcastProperties& item);
     static void ClearRow(NewsRow& row);
 
-    CNNNews(CNNNews const&) = delete;
-    CNNNews& operator=(CNNNews const&) = delete;
+    CNNNews(const CNNNews&) = delete;
+    CNNNews& operator=(const CNNNews&) = delete;
 };

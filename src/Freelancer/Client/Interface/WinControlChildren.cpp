@@ -18,9 +18,9 @@
 
 // Retail: 0x005a0c90
 CNNButtonControl* CWinControl::CreateButtonControl(
-    ButtonControlFlags flags, char const* name, char const* meshPath, char const* mesh2,
-    char const* soundName, char const* keyCommandName, Vector const* position,
-    char const* hardpoint, Vector const* halfExtents, int toolTipIDs, int toolTip2IDs,
+    ButtonControlFlags flags, const char* name, const char* meshPath, const char* mesh2,
+    const char* soundName, const char* keyCommandName, const Vector* position,
+    const char* hardpoint, const Vector* halfExtents, int toolTipIDs, int toolTip2IDs,
     int commandID)
 {
     CNNButtonControl* const button = WinCreate<CNNButtonControl>(name, this);
@@ -34,8 +34,8 @@ CNNButtonControl* CWinControl::CreateButtonControl(
 
 // Retail: 0x005a0d00
 CWireButtonControl* CWinControl::CreateWireButtonControl(
-    WireControlFlags flags, char const* name, char const* soundName, Vector const* position,
-    Vector const* halfExtents, int toolTipIDs, int commandID, int edgeMask)
+    WireControlFlags flags, const char* name, const char* soundName, const Vector* position,
+    const Vector* halfExtents, int toolTipIDs, int commandID, int edgeMask)
 {
     CWireButtonControl* const wire = WinCreate<CWireButtonControl>(name, this);
     if (wire != nullptr)
@@ -48,7 +48,7 @@ CWireButtonControl* CWinControl::CreateWireButtonControl(
 
 // Retail: 0x005a0d60
 CWireStaticControl* CWinControl::CreateWireStaticControl(
-    WireControlFlags flags, char const* name, Vector const* position, Vector const* halfExtents,
+    WireControlFlags flags, const char* name, const Vector* position, const Vector* halfExtents,
     int toolTipIDs, int edgeMask)
 {
     CWireStaticControl* const wire = WinCreate<CWireStaticControl>(name, this);
@@ -59,8 +59,8 @@ CWireStaticControl* CWinControl::CreateWireStaticControl(
 
 // Retail: 0x005a0db0
 CNNStaticControl* CWinControl::CreateStaticControl(
-    StaticControlFlags flags, char const* name, char const* meshPath, Vector const* position,
-    char const* hardpoint, Vector const* halfExtents, Vector const* startYpr, int forceRadius,
+    StaticControlFlags flags, const char* name, const char* meshPath, const Vector* position,
+    const char* hardpoint, const Vector* halfExtents, const Vector* startYpr, int forceRadius,
     int rotationSpeed)
 {
     CNNStaticControl* const nnStaticControl = WinCreate<CNNStaticControl>(name, this);
@@ -73,8 +73,8 @@ CNNStaticControl* CWinControl::CreateStaticControl(
 }
 
 // Retail: 0x005a0e30
-CNNTextControl* CWinControl::CreateTextControl(char const* name, char const* styleName,
-                                             Vector const* position, char const* hardpoint,
+CNNTextControl* CWinControl::CreateTextControl(const char* name, const char* styleName,
+                                             const Vector* position, const char* hardpoint,
                                              float width, float height, unsigned ids,
                                              int justification, int textToolTipIDs, bool topLeftAnchor)
 {
@@ -87,8 +87,8 @@ CNNTextControl* CWinControl::CreateTextControl(char const* name, char const* sty
     return text;
 }
 
-CUIScroll* CWinControl::CreateScrollOfClass(char const* className, char const* name,
-                                          Vector const* position, float width, float height,
+CUIScroll* CWinControl::CreateScrollOfClass(const char* className, const char* name,
+                                          const Vector* position, float width, float height,
                                           int minimum, int maximum, int page, bool horizontal)
 {
     UIPayloadScrollCycle payload;
@@ -110,7 +110,7 @@ CUIScroll* CWinControl::CreateScrollOfClass(char const* className, char const* n
 }
 
 // Retail: 0x005a17e0
-CUIScroll* CWinControl::CreateUIScroll(char const* name, Vector const* position, float width,
+CUIScroll* CWinControl::CreateUIScroll(const char* name, const Vector* position, float width,
                                      float height, int minimum, int maximum, int page,
                                      bool horizontal)
 {
@@ -119,7 +119,7 @@ CUIScroll* CWinControl::CreateUIScroll(char const* name, Vector const* position,
 }
 
 // Retail: 0x005a1870
-CUIScroll* CWinControl::CreateUICycle(char const* name, Vector const* position, float width,
+CUIScroll* CWinControl::CreateUICycle(const char* name, const Vector* position, float width,
                                     float height, int minimum, int maximum, int page,
                                     bool horizontal)
 {
@@ -128,8 +128,8 @@ CUIScroll* CWinControl::CreateUICycle(char const* name, Vector const* position, 
 }
 
 // Retail: 0x005a10e0
-CRichTextWin* CWinControl::CreateRichTextWin(char const* name, float width, float height,
-                                           Vector const* attachOffset, bool autoScrollbar)
+CRichTextWin* CWinControl::CreateRichTextWin(const char* name, float width, float height,
+                                           const Vector* attachOffset, bool autoScrollbar)
 {
     CRichTextWin* const text = WinCreate<CRichTextWin>(name, this);
     text->SetNormSize(width, height);
@@ -139,7 +139,7 @@ CRichTextWin* CWinControl::CreateRichTextWin(char const* name, float width, floa
 }
 
 // Retail: 0x005a1900
-CRichTextEditWin* CWinControl::CreateUITextEdit(char const* name, Vector const* attachOffset,
+CRichTextEditWin* CWinControl::CreateUITextEdit(const char* name, const Vector* attachOffset,
                                               float width, float height, wchar_t* caption)
 {
     UIPayloadText payload;
@@ -154,8 +154,8 @@ CRichTextEditWin* CWinControl::CreateUITextEdit(char const* name, Vector const* 
 
 // Retail: 0x005a1950
 CRichTextWireButtonControl* CWinControl::CreateRichTextWireButtonControl(
-    WireControlFlags flags, char const* name, char const* soundName, Vector const* position,
-    Vector const* halfExtents, int toolTipIDs, unsigned captionIDs, int commandID, int edgeMask)
+    WireControlFlags flags, const char* name, const char* soundName, const Vector* position,
+    const Vector* halfExtents, int toolTipIDs, unsigned captionIDs, int commandID, int edgeMask)
 {
     CRichTextWireButtonControl* const wire =
         WinCreate<CRichTextWireButtonControl>(name, this);
@@ -168,8 +168,8 @@ CRichTextWireButtonControl* CWinControl::CreateRichTextWireButtonControl(
 }
 
 // Retail: 0x005a0e90
-CNNEditControl* CWinControl::CreateEditControl(char const* name, char const* styleName,
-                                             Vector const* position, char const* hardpoint,
+CNNEditControl* CWinControl::CreateEditControl(const char* name, const char* styleName,
+                                             const Vector* position, const char* hardpoint,
                                              float width, float height, unsigned ids,
                                              int justification, int textToolTipIDs)
 {
@@ -184,9 +184,9 @@ CNNEditControl* CWinControl::CreateEditControl(char const* name, char const* sty
 
 // Retail: 0x005a0fb0
 CNNToggleButtonControl* CWinControl::CreateToggleButtonControl(
-    ButtonControlFlags flags, char const* name, char const* meshPath, char const* altMeshPath,
-    char const* soundName, char const* keyCommandName, Vector const* position,
-    char const* hardpoint, Vector const* halfExtents, int toolTipIDs, int toolTip2IDs)
+    ButtonControlFlags flags, const char* name, const char* meshPath, const char* altMeshPath,
+    const char* soundName, const char* keyCommandName, const Vector* position,
+    const char* hardpoint, const Vector* halfExtents, int toolTipIDs, int toolTip2IDs)
 {
     CNNToggleButtonControl* const toggle =
         WinCreate<CNNToggleButtonControl>(name, this);

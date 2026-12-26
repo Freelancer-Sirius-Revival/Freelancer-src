@@ -121,7 +121,7 @@ HRESULT GunAttributeTable::GetAttributePointer(const char* name, const wchar_t**
 {
     if (name == nullptr || value == nullptr)
         return E_POINTER;
-    GunAttribute const* const attribute = Find(name);
+    const GunAttribute* const attribute = Find(name);
     if (attribute == nullptr)
         return GUN_E_ATTRIBUTENOTFOUND;
     *value = attribute->Value;
@@ -143,7 +143,7 @@ HRESULT GunAttributeTable::RemoveAttribute(const char* name)
 {
     if (name == nullptr)
         return E_POINTER;
-    GunAttribute const* const attribute = Remove(name);
+    const GunAttribute* const attribute = Remove(name);
     if (attribute == nullptr)
         return GUN_E_ATTRIBUTENOTFOUND;
     delete attribute;

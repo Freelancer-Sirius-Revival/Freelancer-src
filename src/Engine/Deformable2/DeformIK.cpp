@@ -188,7 +188,7 @@ namespace
     }
 
     // The reflection that makes the elements of column i below the diagonal 0.
-    void HouseholderColumn(SvdState const& s, int i, float* g, double* scale)
+    void HouseholderColumn(const SvdState& s, int i, float* g, double* scale)
     {
         float* const a = s.A;
         const int l = i + 1;
@@ -270,7 +270,7 @@ namespace
             SvdCell(a, i, k) = (float)(*scale * (double)SvdCell(a, i, k));
     }
 
-    void AccumulateRight(SvdState const& s)
+    void AccumulateRight(const SvdState& s)
     {
         float* const a = s.A;
         float* const v = s.V;
@@ -305,7 +305,7 @@ namespace
         }
     }
 
-    void AccumulateLeft(SvdState const& s)
+    void AccumulateLeft(const SvdState& s)
     {
         float* const a = s.A;
         const int minDim = (s.RowCount < s.ColCount) ? s.RowCount : s.ColCount;

@@ -33,7 +33,7 @@ namespace
 } // namespace
 
 // Retail: 0x00456d80
-CThornSound::CThornSound(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc)
+CThornSound::CThornSound(const Csys& scriptFrame, GFScript* owner, const ThornEntitySnap* desc)
     : CThornComponent(scriptFrame, owner, desc),
       m_Voice(false),
       m_Spatial(false),
@@ -78,7 +78,7 @@ void CThornSound::StopOwnSound()
 }
 
 // Retail: 0x00456ff0
-void CThornSound::BindTemplate(char const* templateName, bool voice)
+void CThornSound::BindTemplate(const char* templateName, bool voice)
 {
     m_Template = TextOrEmpty(templateName);
     m_Voice = voice;
@@ -103,7 +103,7 @@ void CThornSound::BindTemplate(char const* templateName, bool voice)
 }
 
 // Retail: 0x004572b0
-void CThornSound::SetSpeaker(char const* speaker)
+void CThornSound::SetSpeaker(const char* speaker)
 {
     if (speaker != nullptr)
         m_Speaker = speaker;
@@ -127,12 +127,12 @@ bool CThornSound::IsHoldingScript() const
 // of bases and factions, and "$BGCS_Trent_<name>_<n>" picks a random line from 0 to n - 1. m_Arch
 // does not change when the line, the voice or the needed character is missing.
 // Retail: 0x004570a0
-void CThornSound::ResolveVoice(VoiceProfileID voiceID, CCharacterObject const* actor)
+void CThornSound::ResolveVoice(VoiceProfileID voiceID, const CCharacterObject* actor)
 {
     if (!m_Voice || m_Template.empty())
         return;
 
-    CCharacterObject const* const talker = actor;
+    const CCharacterObject* const talker = actor;
     std::string messageName = m_Template;
     if (_stricmp(m_Template.c_str(), "$BGCS_Base_Name") == 0 || _stricmp(m_Template.c_str(), "$BGCS_Base_Run_By") == 0 ||
         _stricmp(m_Template.c_str(), "$BGCS_My_Faction_ML") == 0 ||
@@ -154,17 +154,17 @@ void CThornSound::ResolveVoice(VoiceProfileID voiceID, CCharacterObject const* a
 
     if (_strnicmp(m_Template.c_str(), "$BGCS_Trent_", strlen("$BGCS_Trent_")) == 0)
     {
-        size_t const underscore = messageName.rfind('_');
-        int const count = MsvcrtAtoi(messageName.c_str() + underscore + 1);
-        int const product = rand() * count;
+        const size_t underscore = messageName.rfind('_');
+        const int count = MsvcrtAtoi(messageName.c_str() + underscore + 1);
+        const int product = rand() * count;
         // From 0 to count - 1.
-        int const pick = (product + ((product >> 31) & RAND_MAX)) >> RAND_VALUE_BITS;
-        size_t const prefixLength = strlen("$B");
+        const int pick = (product + ((product >> 31) & RAND_MAX)) >> RAND_VALUE_BITS;
+        const size_t prefixLength = strlen("$B");
         messageName = messageName.substr(prefixLength, underscore - prefixLength) + std::to_string(pick);
         m_HoldScript = false;
     }
 
-    VoiceLineID const messageID = (VoiceLineID)CreateID(messageName.c_str());
+    const VoiceLineID messageID = (VoiceLineID)CreateID(messageName.c_str());
     CVoiceProfile* const profile = LookupClientVoice(voiceID);
     if (profile == nullptr)
     {
@@ -201,18 +201,18 @@ Genresult DACOM_API CThornSound::GetTransform(Transform* outTransform)
 
 // While the script is skipped no sound starts.
 // Retail: 0x004574d0
-Genresult DACOM_API CThornSound::StartSound(ThornSoundEventDesc const* event, int timeMs)
+Genresult DACOM_API CThornSound::StartSound(const ThornSoundEventDesc* event, int timeMs)
 {
     static_cast<ISoundControl*>(this)->StopSound(event);
     if (GetOwner()->IsSkippingToEnd())
         return GR_OK;
 
-    int const offset = event->SoundStartTime - event->StartMs + timeMs;
-    bool const loop = (event->Flags & THORN_FLAG_SOUND_LOOP) != 0;
+    const int offset = event->SoundStartTime - event->StartMs + timeMs;
+    const bool loop = (event->Flags & THORN_FLAG_SOUND_LOOP) != 0;
 
     if (m_Arch != nullptr)
     {
-        Archetype::ISound const* const soundArch = m_Arch;
+        const Archetype::ISound* const soundArch = m_Arch;
         if (soundArch->IsStreamer())
         {
             m_Handle = GetOwner()->PlayStreamedSoundEvent(event->UniqueID, offset);
@@ -230,7 +230,7 @@ Genresult DACOM_API CThornSound::StartSound(ThornSoundEventDesc const* event, in
 }
 
 // Retail: 0x004575e0
-Genresult DACOM_API CThornSound::StopSound(ThornSoundEventDesc const*)
+Genresult DACOM_API CThornSound::StopSound(const ThornSoundEventDesc*)
 {
     if (m_Music || m_Ambient)
         return GR_OK;
@@ -272,7 +272,7 @@ Genresult DACOM_API CThornSound::GetPan(float* outPan)
 
 // mask has a THORN_AUDIO_BIT_* bit for each value of props to use.
 // Retail: 0x00457760
-Genresult DACOM_API CThornSound::SetAudioProps(ThornAudio8 const* props, int mask)
+Genresult DACOM_API CThornSound::SetAudioProps(const ThornAudio8* props, int mask)
 {
     if ((mask & THORN_AUDIO_BIT_ATTENUATION) != 0)
     {
@@ -359,7 +359,7 @@ void CThornSound::SetSpawnTable(CThornComponent** table, int count)
     bool found = false;
     for (int index = 0; index < count; ++index)
     {
-        CThornComponent const* const entity = table[index];
+        const CThornComponent* const entity = table[index];
         if (entity != nullptr && entity->FindActor(m_Speaker.c_str(), &voiceID, &actor))
         {
             found = true;
@@ -402,15 +402,15 @@ bool CThornSound::IsBackgroundSound() const
 }
 
 // Retail: 0x004578a0
-CThornPlayerEngineSound::CThornPlayerEngineSound(Csys const& scriptFrame, GFScript* owner,
-                                                 ThornEntitySnap const* desc)
+CThornPlayerEngineSound::CThornPlayerEngineSound(const Csys& scriptFrame, GFScript* owner,
+                                                 const ThornEntitySnap* desc)
     : CThornComponent(scriptFrame, owner, desc),
       m_Attenuation(0.0f)
 {
 }
 
 // Retail: 0x004579a0
-Genresult DACOM_API CThornPlayerEngineSound::StartSound(ThornSoundEventDesc const*, int)
+Genresult DACOM_API CThornPlayerEngineSound::StartSound(const ThornSoundEventDesc*, int)
 {
     CObjectShip* const ship = GFObjectShip();
     if (ship != nullptr)
@@ -419,7 +419,7 @@ Genresult DACOM_API CThornPlayerEngineSound::StartSound(ThornSoundEventDesc cons
 }
 
 // Retail: 0x004579c0
-Genresult DACOM_API CThornPlayerEngineSound::StopSound(ThornSoundEventDesc const*)
+Genresult DACOM_API CThornPlayerEngineSound::StopSound(const ThornSoundEventDesc*)
 {
     CObjectShip* const ship = GFObjectShip();
     if (ship != nullptr)
@@ -446,7 +446,7 @@ Genresult DACOM_API CThornPlayerEngineSound::GetAttenuation(float* outAttenuatio
 
 // Only the attenuation applies to the ship.
 // Retail: 0x00457a30
-Genresult DACOM_API CThornPlayerEngineSound::SetAudioProps(ThornAudio8 const* props, int mask)
+Genresult DACOM_API CThornPlayerEngineSound::SetAudioProps(const ThornAudio8* props, int mask)
 {
     if ((mask & THORN_AUDIO_BIT_ATTENUATION) == 0)
         return GR_OK;
@@ -480,8 +480,8 @@ InstanceIndex CThornPlayerEngineSound::GetEngineInstance() const
 }
 
 // Retail: 0x00457a80
-CThornSoundReference::CThornSoundReference(Csys const& scriptFrame, GFScript* owner,
-                                           ThornEntitySnap const* desc)
+CThornSoundReference::CThornSoundReference(const Csys& scriptFrame, GFScript* owner,
+                                           const ThornEntitySnap* desc)
     : CThornReference(scriptFrame, owner, desc)
 {
     SetTarget(g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_SOUND, desc->Name));
@@ -500,13 +500,13 @@ CThornSoundReference::~CThornSoundReference()
 
 // A reference does not start or stop the sound.
 // Retail: 0x00457c40
-Genresult DACOM_API CThornSoundReference::StartSound(ThornSoundEventDesc const*, int)
+Genresult DACOM_API CThornSoundReference::StartSound(const ThornSoundEventDesc*, int)
 {
     return GR_OK;
 }
 
 // Retail: 0x00451370
-Genresult DACOM_API CThornSoundReference::StopSound(ThornSoundEventDesc const*)
+Genresult DACOM_API CThornSoundReference::StopSound(const ThornSoundEventDesc*)
 {
     return GR_OK;
 }
@@ -544,7 +544,7 @@ Genresult DACOM_API CThornSoundReference::GetPan(float* outPan)
 }
 
 // Retail: 0x00457cf0
-Genresult DACOM_API CThornSoundReference::SetAudioProps(ThornAudio8 const* props, int mask)
+Genresult DACOM_API CThornSoundReference::SetAudioProps(const ThornAudio8* props, int mask)
 {
     if (GetTarget() == nullptr)
         return THORN_REFERENCE_MISSING;

@@ -17,22 +17,22 @@ DECOMP_PLUGIN_DECLARE("fl_probe_comm_system", "");
 
 namespace
 {
-    char const* const SYSTEMS[] = {"Li02", "Li01", "Li01"};
+    const char* const SYSTEMS[] = {"Li02", "Li01", "Li01"};
     // Seconds after the ship of the mission exists.
-    float const FIRST_MESSAGE_TIME = 2.0f;
-    float const MESSAGE_INTERVAL = 1.0f;
+    const float FIRST_MESSAGE_TIME = 2.0f;
+    const float MESSAGE_INTERVAL = 1.0f;
     // The only player of a single player session
-    unsigned int const PLAYER_ID = 1;
+    const unsigned int PLAYER_ID = 1;
     // The ship of the mission gets one of the next object ids.
-    unsigned int const SEARCHED_IDS = 32;
+    const unsigned int SEARCHED_IDS = 32;
 
-    typedef int(__cdecl* GetPlayerShipFn)(unsigned int const& playerID, unsigned int& outShipID);
+    typedef int(__cdecl* GetPlayerShipFn)(const unsigned int& playerID, unsigned int& outShipID);
     typedef int(__cdecl* GetTypeFn)(unsigned int objID, unsigned int& outType);
-    typedef int(__cdecl* SendMessageFn)(unsigned int const& controllerID, pub::Controller::Message message,
-                                        void const* data);
-    typedef unsigned int(__cdecl* CreateIDFn)(char const* nickname);
+    typedef int(__cdecl* SendMessageFn)(const unsigned int& controllerID, pub::Controller::Message message,
+                                        const void* data);
+    typedef unsigned int(__cdecl* CreateIDFn)(const char* nickname);
 
-    DecompPluginHost const* s_Host = nullptr;
+    const DecompPluginHost* s_Host = nullptr;
     float s_SessionTime = 0.0f;
     float s_ShipTime = 0.0f;
     unsigned int s_ShipID = 0;
@@ -40,7 +40,7 @@ namespace
     int s_SentCount = 0;
 
     template <class Function>
-    Function Export(char const* module, char const* name)
+    Function Export(const char* module, const char* name)
     {
         return reinterpret_cast<Function>(FindExport(GetModuleHandleA(module), name));
     }
@@ -51,7 +51,7 @@ namespace
         if (Export<GetPlayerShipFn>("Server.dll", "?GetShip@Player@pub@@YAHABIAAI@Z")(PLAYER_ID, playerShip) != 0 ||
             playerShip == 0)
             return;
-        GetTypeFn const getType = Export<GetTypeFn>("Server.dll", "?GetType@SpaceObj@pub@@YAHIAAI@Z");
+        const GetTypeFn getType = Export<GetTypeFn>("Server.dll", "?GetType@SpaceObj@pub@@YAHIAAI@Z");
         for (unsigned int id = playerShip + 1; id <= playerShip + SEARCHED_IDS; ++id)
         {
             unsigned int type = 0;
@@ -68,12 +68,12 @@ namespace
     template <pub::Controller::Message MESSAGE>
     void Broadcast(typename pub::Controller::MessageRecord<MESSAGE>::Type& record)
     {
-        unsigned int const allControllers = 0;
+        const unsigned int allControllers = 0;
         Export<SendMessageFn>("Server.dll", "?_SendMessage@Controller@pub@@YAHABIW4Message@12@PBX@Z")(
             allControllers, MESSAGE, &record);
     }
 
-    void SendDrift(char const* system)
+    void SendDrift(const char* system)
     {
         pub::Controller::NpcShipSystemMessage message = {};
         message.ShipID = (WorldObjectID)s_ShipID;
@@ -94,7 +94,7 @@ namespace
     {
         if (!s_InSession)
             return DECOMP_CONTINUE;
-        s_SessionTime += static_cast<DecompFrameArgs const*>(args)->DeltaSeconds;
+        s_SessionTime += static_cast<const DecompFrameArgs*>(args)->DeltaSeconds;
         if (s_ShipID == 0)
         {
             FindMissionShip();
@@ -110,7 +110,7 @@ namespace
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(DecompPluginHost const* host)
+int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 {
     if (host->Host != DECOMP_HOST_GAME)
         return 0;

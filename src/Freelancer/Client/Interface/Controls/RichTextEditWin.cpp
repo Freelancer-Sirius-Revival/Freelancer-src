@@ -20,16 +20,16 @@ namespace
     // Control, and the bit above it, which is never set.
     constexpr unsigned CONTROL_MODIFIER_MASK = 0xc;
     // The caret is shorter by this at the top and at the bottom.
-    float const CARET_INSET_PIXELS = 2.0f;
+    const float CARET_INSET_PIXELS = 2.0f;
     // How long the caret is shown, then hidden.
-    float const CARET_BLINK_SECONDS = 0.5f;
+    const float CARET_BLINK_SECONDS = 0.5f;
     // For a text without a maximum length.
-    int const IME_DEFAULT_INPUT_CHARS = 0x50;
+    const int IME_DEFAULT_INPUT_CHARS = 0x50;
     // One step of the font index in TEXT_ATTR_FONT_MASK.
-    unsigned const FONT_STYLE_STEP = 8;
-    unsigned int const TRA_MASK_ALL = 0xffffffff;
+    const unsigned FONT_STYLE_STEP = 8;
+    const unsigned int TRA_MASK_ALL = 0xffffffff;
 
-    TextRenderAttributes const RICH_EDIT_DEFAULT_ATTR = {0xffffff00};
+    const TextRenderAttributes RICH_EDIT_DEFAULT_ATTR = {0xffffff00};
 } // namespace
 
 // Retail: 0x0057b8d0
@@ -127,7 +127,7 @@ void CRichTextEditWin::DrawCaret()
     float posH = 0.0f;
     float posV = 0.0f;
     float caretHeight = 0.0f;
-    int const index = m_Prefix.GetElementCount() + m_Caret;
+    const int index = m_Prefix.GetElementCount() + m_Caret;
     if (!m_LayoutList.GetElementPos(m_Trc, index, posH, posV, caretHeight))
         return;
 
@@ -160,7 +160,7 @@ void CRichTextEditWin::DrawCaret()
 }
 
 // Retail: 0x0057d1d0
-bool CRichTextEditWin::MouseEvent(Win3DMouseEvent const* event)
+bool CRichTextEditWin::MouseEvent(const Win3DMouseEvent* event)
 {
     CWin3D* const up = m_Parent;
     if (up != nullptr)
@@ -176,13 +176,13 @@ void CRichTextEditWin::CreateSized(CWin3D* newParent, float width, float height)
     m_NormHeight = height;
 }
 
-bool CRichTextEditWin::AllowsFormatKey(HUDCmdRecord const* record, unsigned attributes) const
+bool CRichTextEditWin::AllowsFormatKey(const HUDCmdRecord* record, unsigned attributes) const
 {
     return !m_FixedStyleFlag && (m_FormatMask & attributes) != 0 &&
            (record->Modifiers & CONTROL_MODIFIER_MASK) != 0;
 }
 
-bool CRichTextEditWin::ToggleAttribute(HUDCmdRecord const* record, unsigned attribute)
+bool CRichTextEditWin::ToggleAttribute(const HUDCmdRecord* record, unsigned attribute)
 {
     if (!AllowsFormatKey(record, attribute))
         return false;
@@ -191,13 +191,13 @@ bool CRichTextEditWin::ToggleAttribute(HUDCmdRecord const* record, unsigned attr
 }
 
 // The first and the last font style stay.
-bool CRichTextEditWin::StepFontStyle(HUDCmdRecord const* record, int step)
+bool CRichTextEditWin::StepFontStyle(const HUDCmdRecord* record, int step)
 {
     if (!AllowsFormatKey(record, TEXT_ATTR_FONT_MASK))
         return false;
-    int const style = (int)((m_CurrentAttr.Packed & TEXT_ATTR_FONT_MASK) / FONT_STYLE_STEP);
-    int const styleMax = (int)(TEXT_ATTR_FONT_MASK / FONT_STYLE_STEP);
-    unsigned const newStyle = (unsigned)std::clamp(style + step, 0, styleMax);
+    const int style = (int)((m_CurrentAttr.Packed & TEXT_ATTR_FONT_MASK) / FONT_STYLE_STEP);
+    const int styleMax = (int)(TEXT_ATTR_FONT_MASK / FONT_STYLE_STEP);
+    const unsigned newStyle = (unsigned)std::clamp(style + step, 0, styleMax);
     m_CurrentAttr.Packed =
         (m_CurrentAttr.Packed & ~(unsigned)TEXT_ATTR_FONT_MASK) | newStyle * FONT_STYLE_STEP;
     return true;
@@ -205,7 +205,7 @@ bool CRichTextEditWin::StepFontStyle(HUDCmdRecord const* record, int step)
 
 // Enter and Escape reach the input method first, then the parent.
 // Retail: 0x0057c9b0
-bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
+bool CRichTextEditWin::OnKeyDown(const HUDCmdRecord* record)
 {
     if (!HasFlag(WIN3D_ACTIVE))
         return false;
@@ -213,7 +213,7 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
     if (!record->KeyDown)
         return false;
 
-    unsigned const key = record->Key;
+    const unsigned key = record->Key;
     if ((record->Modifiers & CONTROL_MODIFIER_MASK) != 0 && m_IMEBox == nullptr &&
         EditByWord(key))
         return true;
@@ -225,7 +225,7 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
         if (m_Caret > 0)
         {
             SetCaret(m_Caret - 1);
-            int const at = ClampedCellIndex(m_Caret);
+            const int at = ClampedCellIndex(m_Caret);
             m_Cells.erase(m_Cells.begin() + at);
             RebuildDisplay();
         }
@@ -272,7 +272,7 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
     case VK_DELETE:
         if (!m_Cells.empty())
         {
-            int const at = ClampedCellIndex(m_Caret);
+            const int at = ClampedCellIndex(m_Caret);
             if (at != (int)m_Cells.size())
             {
                 m_Cells.erase(m_Cells.begin() + at);
@@ -317,7 +317,7 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
 // Control characters are taken but not inserted. The input method also gets a character that did
 // not fit.
 // Retail: 0x0057ceb0
-bool CRichTextEditWin::OnChar(HUDCmdRecord const* record)
+bool CRichTextEditWin::OnChar(const HUDCmdRecord* record)
 {
     if (!HasFlag(WIN3D_ACTIVE))
         return false;
@@ -352,7 +352,7 @@ int CRichTextEditWin::PreviousWordStart(int position) const
 
 int CRichTextEditWin::NextWordStart(int position) const
 {
-    int const count = (int)m_Cells.size();
+    const int count = (int)m_Cells.size();
     while (position < count && IsWordChar(m_Cells[position].Ch))
         ++position;
     while (position < count && !IsWordChar(m_Cells[position].Ch))
@@ -370,7 +370,7 @@ void CRichTextEditWin::EraseCells(int first, int last)
 
 bool CRichTextEditWin::EditByWord(unsigned key)
 {
-    int const caret = ClampedCellIndex(m_Caret);
+    const int caret = ClampedCellIndex(m_Caret);
     switch (key)
     {
     case VK_LEFT:
@@ -398,8 +398,8 @@ void CRichTextEditWin::InsertTypedChar(unsigned ch)
         ch = towlower((wint_t)ch);
 
     // An allow list replaces the characters it does not hold, a deny list those it does.
-    wchar_t const lookup = (wchar_t)(ch & 0xffff);
-    bool const inSet = m_FilterChars.find(lookup) != m_FilterChars.end();
+    const wchar_t lookup = (wchar_t)(ch & 0xffff);
+    const bool inSet = m_FilterChars.find(lookup) != m_FilterChars.end();
     if (m_FilterIsAllowList ? !inSet : inSet)
         ch = (ch & 0xffff0000) | (unsigned short)m_ReplacementChar;
 
@@ -408,7 +408,7 @@ void CRichTextEditWin::InsertTypedChar(unsigned ch)
         RichEditCell cell;
         cell.Ch = (wchar_t)(ch & 0xffff);
         cell.Attr = m_CurrentAttr;
-        int const at = ClampedCellIndex(m_Caret);
+        const int at = ClampedCellIndex(m_Caret);
         m_Cells.insert(m_Cells.begin() + at, cell);
         SetCaret(m_Caret + 1);
         RebuildDisplay();
@@ -419,15 +419,15 @@ void CRichTextEditWin::PasteFromClipboard()
 {
     if (!IsClipboardFormatAvailable(CF_UNICODETEXT) || !OpenClipboard(nullptr))
         return;
-    HANDLE const data = GetClipboardData(CF_UNICODETEXT);
-    wchar_t const* const text = data != nullptr ? static_cast<wchar_t const*>(GlobalLock(data)) : nullptr;
+    const HANDLE data = GetClipboardData(CF_UNICODETEXT);
+    const wchar_t* const text = data != nullptr ? static_cast<const wchar_t*>(GlobalLock(data)) : nullptr;
     if (text != nullptr)
     {
         for (int index = 0; text[index] != L'\0'; ++index)
         {
             if (m_MaxLength != 0 && (unsigned)m_Cells.size() >= (unsigned)m_MaxLength)
                 break;
-            unsigned const ch = (unsigned short)text[index];
+            const unsigned ch = (unsigned short)text[index];
             if (!iswcntrl((wint_t)ch))
                 InsertTypedChar(ch);
         }
@@ -440,8 +440,8 @@ void CRichTextEditWin::CopyToClipboard() const
 {
     if (m_PasswordMode || m_Cells.empty() || !OpenClipboard(nullptr))
         return;
-    size_t const length = m_Cells.size();
-    HGLOBAL const data = EmptyClipboard() ? GlobalAlloc(GMEM_MOVEABLE, (length + 1) * sizeof(wchar_t)) : nullptr;
+    const size_t length = m_Cells.size();
+    const HGLOBAL data = EmptyClipboard() ? GlobalAlloc(GMEM_MOVEABLE, (length + 1) * sizeof(wchar_t)) : nullptr;
     wchar_t* const text = data != nullptr ? static_cast<wchar_t*>(GlobalLock(data)) : nullptr;
     if (text != nullptr)
     {
@@ -499,7 +499,7 @@ void CRichTextEditWin::SetMaxLength(int maxChars)
 // Retail: 0x0057bdd0
 void CRichTextEditWin::SetFixedStyle(bool fixed)
 {
-    bool const changed = fixed != m_FixedStyleFlag;
+    const bool changed = fixed != m_FixedStyleFlag;
     m_FixedStyleFlag = fixed;
     if (changed)
         RebuildDisplay();
@@ -508,7 +508,7 @@ void CRichTextEditWin::SetFixedStyle(bool fixed)
 // Retail: 0x0057be00
 void CRichTextEditWin::SetPasswordMode(bool password)
 {
-    bool const changed = password != m_PasswordMode;
+    const bool changed = password != m_PasswordMode;
     m_PasswordMode = password;
     if (changed)
         RebuildDisplay();
@@ -563,12 +563,12 @@ void CRichTextEditWin::ClearText()
 }
 
 // Retail: 0x0057c0e0
-void CRichTextEditWin::SetText(wchar_t const* text, TextRenderAttributes const* attr)
+void CRichTextEditWin::SetText(const wchar_t* text, const TextRenderAttributes* attr)
 {
     m_Cells.clear();
-    TextRenderAttributes const runAttr = (attr != nullptr) ? *attr : m_CurrentAttr;
+    const TextRenderAttributes runAttr = (attr != nullptr) ? *attr : m_CurrentAttr;
 
-    wchar_t const* p = text;
+    const wchar_t* p = text;
     while (*p != L'\0')
     {
         if (m_MaxLength != 0 && (unsigned)m_Cells.size() >= (unsigned)m_MaxLength)
@@ -580,7 +580,7 @@ void CRichTextEditWin::SetText(wchar_t const* text, TextRenderAttributes const* 
             ch = (wchar_t)towupper((wint_t)(*p));
         else
             ch = (wchar_t)towlower((wint_t)(*p));
-        bool const inSet = m_FilterChars.find(ch) != m_FilterChars.end();
+        const bool inSet = m_FilterChars.find(ch) != m_FilterChars.end();
         if (m_FilterIsAllowList ? !inSet : inSet)
             ch = m_ReplacementChar;
         RichEditCell cell;
@@ -597,7 +597,7 @@ void CRichTextEditWin::SetText(wchar_t const* text, TextRenderAttributes const* 
 // Retail: 0x0057c2c0
 int CRichTextEditWin::GetText(wchar_t* buffer, int maxChars)
 {
-    int const count = (int)m_Cells.size();
+    const int count = (int)m_Cells.size();
 
     if (maxChars <= 0)
         return count;
@@ -668,11 +668,11 @@ void CRichTextEditWin::SetFilterIsAllowList(bool allowList)
 }
 
 // Retail: 0x0057c860
-void CRichTextEditWin::AddFilterChars(wchar_t const* chars, int count)
+void CRichTextEditWin::AddFilterChars(const wchar_t* chars, int count)
 {
     if (chars == nullptr || count == 0)
         return;
-    wchar_t const* p = chars + count;
+    const wchar_t* p = chars + count;
     int remaining = count;
     do
     {
@@ -699,12 +699,12 @@ void CRichTextEditWin::RebuildDisplay()
     }
 
     {
-        CRDLRefNode const ref(m_Prefix);
+        const CRDLRefNode ref(m_Prefix);
         m_Content.Append(ref);
         MarkDirty(true, true);
     }
     {
-        CRDLRefNode const ref(m_TextDisplay);
+        const CRDLRefNode ref(m_TextDisplay);
         m_Content.Append(ref);
         MarkDirty(true, true);
     }
@@ -716,12 +716,12 @@ void CRichTextEditWin::RebuildDisplay()
     TextRenderAttributes runAttr = m_Cells[0].Attr;
     if (m_FixedStyleFlag)
     {
-        CRDLRefNode const ref(m_FixedStyle);
+        const CRDLRefNode ref(m_FixedStyle);
         m_TextDisplay.Append(ref);
     }
     else
     {
-        CTRANode const node(runAttr, TRA_MASK_ALL, 0);
+        const CTRANode node(runAttr, TRA_MASK_ALL, 0);
         m_TextDisplay.Append(node);
     }
 
@@ -735,7 +735,7 @@ void CRichTextEditWin::RebuildDisplay()
             {
                 AppendTextRun(start, index - start);
                 runAttr = m_Cells[index].Attr;
-                CTRANode const node(runAttr, TRA_MASK_ALL, 0);
+                const CTRANode node(runAttr, TRA_MASK_ALL, 0);
                 m_TextDisplay.Append(node);
                 start = index;
             }
@@ -762,7 +762,7 @@ void CRichTextEditWin::SetCaret(int position)
 
     if (m_Cells.empty())
         return;
-    int const count = (int)m_Cells.size();
+    const int count = (int)m_Cells.size();
     if (m_Caret == count)
         m_CurrentAttr = m_Cells[count - 1].Attr;
     else if (m_Caret > 0)
@@ -796,13 +796,13 @@ void CRichTextEditWin::AppendTextRun(int start, int count)
         }
     }
     buffer[count] = L'\0';
-    CTextNode const node(buffer.data(), -1);
+    const CTextNode node(buffer.data(), -1);
     m_TextDisplay.Append(node);
 }
 
 int CRichTextEditWin::ClampedCellIndex(int position) const
 {
-    int const count = (int)m_Cells.size();
+    const int count = (int)m_Cells.size();
     int index = 0;
     int remaining = position;
     while (index != count && remaining > 0)

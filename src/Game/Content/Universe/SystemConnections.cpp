@@ -62,7 +62,7 @@ void CollectOpenConnectionSystems(StarSystemID systemID, std::list<StarSystemID>
         return;
     for (int index = 0; index < (int)enumerator.Count; ++index)
     {
-        StarSystemID const gotoSystemID = enumerator.GotoSystemID[index];
+        const StarSystemID gotoSystemID = enumerator.GotoSystemID[index];
         if (!IsContentGateLocked(EVERY_PLAYER, enumerator.ObjectID[index]))
             out->push_back(gotoSystemID);
     }
@@ -85,11 +85,11 @@ void BuildSystemPathsFrom(StarSystemID sourceSystemID, ConnectionType type, Syst
     while (!queue.empty())
     {
         // Of paths with the same length the first one.
-        std::list<StarSystemID> const path = *std::min_element(
+        const std::list<StarSystemID> path = *std::min_element(
             queue.begin(), queue.end(),
-            [](std::list<StarSystemID> const& a, std::list<StarSystemID> const& b)
+            [](const std::list<StarSystemID>& a, const std::list<StarSystemID>& b)
             { return a.size() < b.size(); });
-        StarSystemID const lastSystemID = path.back();
+        const StarSystemID lastSystemID = path.back();
 
         queue.remove(path);
         if (type != CONN_TYPE_ALL && FindSystemInfo(lastSystemID) == nullptr)
@@ -100,7 +100,7 @@ void BuildSystemPathsFrom(StarSystemID sourceSystemID, ConnectionType type, Syst
         paths.insert(SystemPathsFrom::value_type(sourceSystemID,
                                                  std::list<StarSystemID>(1, sourceSystemID)));
 
-        int const knownLength = GetSystemPathLength(sourceSystemID, lastSystemID, type);
+        const int knownLength = GetSystemPathLength(sourceSystemID, lastSystemID, type);
         if (knownLength >= 0 && knownLength <= (int)path.size())
             continue;
         paths[lastSystemID] = path;
@@ -117,16 +117,16 @@ void BuildSystemPathsFrom(StarSystemID sourceSystemID, ConnectionType type, Syst
 }
 
 // Null when the table has no path between the systems.
-std::list<StarSystemID> const* FindSystemPath(StarSystemID fromSystemID, StarSystemID toSystemID,
+const std::list<StarSystemID>* FindSystemPath(StarSystemID fromSystemID, StarSystemID toSystemID,
                                               ConnectionType type)
 {
-    SystemPathTable const* table = GetSystemPathTable(type);
+    const SystemPathTable* table = GetSystemPathTable(type);
     if (table == nullptr)
         return nullptr;
-    SystemPathTable::const_iterator const from = table->find(fromSystemID);
+    const SystemPathTable::const_iterator from = table->find(fromSystemID);
     if (from == table->end())
         return nullptr;
-    SystemPathsFrom::const_iterator const to = from->second.find(toSystemID);
+    const SystemPathsFrom::const_iterator to = from->second.find(toSystemID);
     if (to == from->second.end())
         return nullptr;
     return &to->second;
@@ -177,7 +177,7 @@ void LoadSystemPathSection(INIReader* reader, SystemPathTable* table)
         table->insert(SystemPathTable::value_type(fromSystemID, paths));
 }
 
-void LoadSystemPathTable(char const* fileName, SystemPathTable* table)
+void LoadSystemPathTable(const char* fileName, SystemPathTable* table)
 {
     table->clear();
     INIReader reader;
@@ -199,8 +199,8 @@ void LoadSystemPathTables()
     LoadSystemPathTable("Universe\\shortest_illegal_path.ini", &s_SystemPathsHole);
 }
 
-bool HasSystemPathNames(std::list<StarSystemID> const& path,
-                        std::map<StarSystemID, FixedString<0x10>> const& names)
+bool HasSystemPathNames(const std::list<StarSystemID>& path,
+                        const std::map<StarSystemID, FixedString<0x10>>& names)
 {
     for (StarSystemID systemID : path)
     {
@@ -213,13 +213,13 @@ bool HasSystemPathNames(std::list<StarSystemID> const& path,
 // Leaves out a path with a system that names does not have: a jump object can name a system
 // that universe.ini does not define, and a nickname of more than 15 characters is cut. Without
 // writePathSystems the lines have only the first and the last system.
-void WriteSystemPathFile(FILE* file, bool writePathSystems, SystemPathTable const& table,
-                         std::map<StarSystemID, FixedString<0x10>> const& names)
+void WriteSystemPathFile(FILE* file, bool writePathSystems, const SystemPathTable& table,
+                         const std::map<StarSystemID, FixedString<0x10>>& names)
 {
-    for (auto const& [fromID, pathsFrom] : table)
+    for (const auto& [fromID, pathsFrom] : table)
     {
         fprintf(file, "[SystemConnections]\n\n");
-        for (auto const& [toID, path] : pathsFrom)
+        for (const auto& [toID, path] : pathsFrom)
         {
             if (!HasSystemPathNames(path, names))
                 continue;
@@ -261,7 +261,7 @@ void WriteSystemPathTables()
     reader.Close();
 
     FILE* allFile = fopen("..\\data\\Universe\\systems_shortest_path.ini", "wt");
-    bool const allFileOpened = allFile != nullptr;
+    const bool allFileOpened = allFile != nullptr;
     if (allFile != nullptr)
     {
         WriteSystemPathFile(allFile, true, s_SystemPathsAll, names);
@@ -296,13 +296,13 @@ void BuildSystemPathTables(bool write)
     s_SystemPathsAll.clear();
     s_SystemPathTablesBuilt = true;
 
-    std::map<StarSystemID, CSystemInfo> const& systems = *GetSystemInfos();
+    const std::map<StarSystemID, CSystemInfo>& systems = *GetSystemInfos();
 
-    for (auto const& [systemID, system] : systems)
+    for (const auto& [systemID, system] : systems)
         BuildSystemPathsFrom(systemID, CONN_TYPE_ALL, &s_SystemPathsAll);
-    for (auto const& [systemID, system] : systems)
+    for (const auto& [systemID, system] : systems)
         BuildSystemPathsFrom(systemID, CONN_TYPE_JUMP_GATE, &s_SystemPathsGate);
-    for (auto const& [systemID, system] : systems)
+    for (const auto& [systemID, system] : systems)
         BuildSystemPathsFrom(systemID, CONN_TYPE_JUMP_HOLE, &s_SystemPathsHole);
 
     if (write)
@@ -313,7 +313,7 @@ void BuildSystemPathTables(bool write)
 // Retail: 0x06f29b20
 int GetSystemPathLength(StarSystemID fromSystemID, StarSystemID toSystemID, ConnectionType type)
 {
-    std::list<StarSystemID> const* path = FindSystemPath(fromSystemID, toSystemID, type);
+    const std::list<StarSystemID>* path = FindSystemPath(fromSystemID, toSystemID, type);
     return path != nullptr ? (int)path->size() : -1;
 }
 
@@ -322,10 +322,10 @@ int GetSystemPathLength(StarSystemID fromSystemID, StarSystemID toSystemID, Conn
 WorldObjectID GetNextHopConnectionObject(StarSystemID fromSystemID, StarSystemID toSystemID,
                                          ConnectionType type)
 {
-    std::list<StarSystemID> const* path = FindSystemPath(fromSystemID, toSystemID, type);
+    const std::list<StarSystemID>* path = FindSystemPath(fromSystemID, toSystemID, type);
     if (path == nullptr || path->size() < 2)
         return NO_OBJECT_ID;
-    StarSystemID const nextSystemID = *std::next(path->begin());
+    const StarSystemID nextSystemID = *std::next(path->begin());
     if (!IsSetID(fromSystemID) || !IsSetID(nextSystemID))
         return NO_OBJECT_ID;
 
@@ -345,7 +345,7 @@ WorldObjectID GetNextHopConnectionObject(StarSystemID fromSystemID, StarSystemID
 std::list<StarSystemID> GetSystemPath(StarSystemID fromSystemID, StarSystemID toSystemID,
                                       ConnectionType type)
 {
-    std::list<StarSystemID> const* path = FindSystemPath(fromSystemID, toSystemID, type);
+    const std::list<StarSystemID>* path = FindSystemPath(fromSystemID, toSystemID, type);
     return path != nullptr ? *path : std::list<StarSystemID>();
 }
 
@@ -353,7 +353,7 @@ std::list<StarSystemID> GetSystemPath(StarSystemID fromSystemID, StarSystemID to
 int GetConnectionPosition(StarSystemID systemID, WorldObjectID objectID, Vector* outPosition)
 {
     pub::System::ConnectionEnumerator enumerator;
-    int const index = FindConnection(systemID, objectID, &enumerator);
+    const int index = FindConnection(systemID, objectID, &enumerator);
     if (index < 0)
         return PUB_RESULT_NOT_FOUND;
     *outPosition = enumerator.Pos[index];
@@ -364,7 +364,7 @@ int GetConnectionPosition(StarSystemID systemID, WorldObjectID objectID, Vector*
 int GetConnectionGotoSystem(StarSystemID systemID, WorldObjectID objectID, StarSystemID* outGotoSystemID)
 {
     pub::System::ConnectionEnumerator enumerator;
-    int const index = FindConnection(systemID, objectID, &enumerator);
+    const int index = FindConnection(systemID, objectID, &enumerator);
     if (index < 0)
         return PUB_RESULT_NOT_FOUND;
     *outGotoSystemID = enumerator.GotoSystemID[index];

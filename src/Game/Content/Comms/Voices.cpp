@@ -30,7 +30,7 @@ namespace
     std::vector<VoiceLine> s_VoiceLines;
     std::vector<VoiceProperties> s_VoiceProperties;
 
-    bool VoiceLineLess(VoiceLine const& left, VoiceLine const& right)
+    bool VoiceLineLess(const VoiceLine& left, const VoiceLine& right)
     {
         if (left.VoiceID < right.VoiceID)
             return true;
@@ -42,7 +42,7 @@ namespace
     // The words of supports_roles.
     struct VoiceRoleName
     {
-        char const* Name;
+        const char* Name;
         unsigned int Flags;
     };
 
@@ -64,9 +64,9 @@ namespace
     };
 
     // 0 for an unknown name. Case-sensitive.
-    unsigned int GetVoiceRoleFlags(char const* name)
+    unsigned int GetVoiceRoleFlags(const char* name)
     {
-        for (VoiceRoleName const& role : VOICE_ROLE_NAMES)
+        for (const VoiceRoleName& role : VOICE_ROLE_NAMES)
         {
             if (strcmp(role.Name, name) == 0)
                 return role.Flags;
@@ -178,7 +178,7 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
             else if (reader->IsValue("gender"))
             {
                 // "male" is compared case-insensitively, "female" case-sensitively.
-                char const* value = reader->GetValueString();
+                const char* value = reader->GetValueString();
                 if (_stricmp(value, "male") == 0)
                     record->Flags |= VOICE_GENDER_MALE;
                 else if (strcmp(value, "female") == 0)

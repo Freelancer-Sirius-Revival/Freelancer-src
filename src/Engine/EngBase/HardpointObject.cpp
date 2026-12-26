@@ -143,7 +143,7 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
 }
 
 // Retail: 0x06626310
-HardpointRecord::HardpointRecord(unsigned long crc, char const* name)
+HardpointRecord::HardpointRecord(unsigned long crc, const char* name)
     : CRC(crc)
     , Name(TextOrEmpty(name))
 {
@@ -167,7 +167,7 @@ HardpointRecord* CHardpointObject::FindRecord(ArchetypeIndex archetype, unsigned
 // Without the hardpoint the output is unchanged.
 // Retail: 0x06626350
 bool DACOM_API CHardpointObject::GetHardpoint(ArchetypeIndex archetype,
-                                              NameKey const* key,
+                                              const NameKey* key,
                                               HardpointInfo* out)
 {
     const HardpointRecord* const record = FindRecord(archetype, key->CRC);
@@ -180,7 +180,7 @@ bool DACOM_API CHardpointObject::GetHardpoint(ArchetypeIndex archetype,
 // Replaces the data of an existing hardpoint, which keeps its name and its place in the list.
 // Retail: 0x066263e0
 bool DACOM_API CHardpointObject::AddHardpoint(ArchetypeIndex archetype,
-                                              NameKey const* key,
+                                              const NameKey* key,
                                               const HardpointInfo* data)
 {
     HardpointRecord* record = FindRecord(archetype, key->CRC);
@@ -207,9 +207,9 @@ Genresult DACOM_API CHardpointObject::EnumerateHardpoints(HardpointEnumProc call
 // Attaches B to A with B's joint type and limits.
 // Retail: 0x06626690
 unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex instAIndex,
-                                                            NameKey const* nameA,
+                                                            const NameKey* nameA,
                                                             InstanceIndex instBIndex,
-                                                            NameKey const* nameB)
+                                                            const NameKey* nameB)
 {
     IEngine* engine = this->m_Engine;
     ArchetypeIndex handleB = INVALID_ARCHETYPE_INDEX;
@@ -236,8 +236,8 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex instAI
 
             if (typeB == JOINT_TYPE_FIX)
             {
-                Matrix const outMat = MultiplyMatrices(*orientA, Transpose(*orientB));
-                Vector const outVec = RotateVector(outMat, *posB);
+                const Matrix outMat = MultiplyMatrices(*orientA, Transpose(*orientB));
+                const Vector outVec = RotateVector(outMat, *posB);
                 block.ChildPos = *posA - outVec;
                 block.Orient = outMat;
             }
@@ -245,8 +245,8 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex instAI
             {
                 block.ParentPos = *posA;
                 block.ChildPos = *posB;
-                Matrix const outMat = MultiplyMatrices(*orientA, *orientB);
-                Vector const axisXformed = RotateVector(outMat, *axisB);
+                const Matrix outMat = MultiplyMatrices(*orientA, *orientB);
+                const Vector axisXformed = RotateVector(outMat, *axisB);
                 block.Orient = outMat;
                 block.Axis = axisXformed;
                 BitCopy(block.Minimum, hardpointB.Minimum);
@@ -265,8 +265,8 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex instAI
 
 // The name belongs to the archetype's hardpoint list.
 // Retail: 0x066269b0
-char const* DACOM_API CHardpointObject::FindHardpoint(ArchetypeIndex archetype,
-                                                      unsigned long const* crc)
+const char* DACOM_API CHardpointObject::FindHardpoint(ArchetypeIndex archetype,
+                                                      const unsigned long* crc)
 {
     const HardpointRecord* const record = FindRecord(archetype, *crc);
     return record != nullptr ? record->Name.c_str() : nullptr;

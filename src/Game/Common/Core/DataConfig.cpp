@@ -35,7 +35,7 @@ namespace
         return fullPath;
     }
 
-    void WarnWithoutRecords(int recordCount, char const* kind, INIReader& reader)
+    void WarnWithoutRecords(int recordCount, const char* kind, INIReader& reader)
     {
         if (recordCount == 0)
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s file '%s' contains no new definitions.\n",
@@ -152,7 +152,7 @@ namespace
 
 // Only the first call loads. A file that cannot be opened gives 0.
 // Retail: 0x06308e60
-int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* factory,
+int __cdecl DataConfig::Startup(const char* iniPath, Archetype::ICliObjFactory* factory,
                                 CProgressCB* progress)
 {
     if (s_DataConfigRefCount != 0)

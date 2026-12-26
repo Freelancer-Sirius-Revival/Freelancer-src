@@ -118,7 +118,7 @@ public:
     virtual unsigned long __stdcall GetLocalPlayerID() const = 0;
     virtual HRESULT __stdcall Close(unsigned long unused) = 0;
     virtual HRESULT __stdcall GetSendQueueInfo(DWORD* messages, DWORD* bytes, unsigned long priority) = 0;
-    virtual HRESULT __stdcall HandleEvent(Gun2::GUNQueueMessage const* item) = 0;
+    virtual HRESULT __stdcall HandleEvent(const Gun2::GUNQueueMessage* item) = 0;
     virtual HRESULT __stdcall CancelEnum(DWORD handle) = 0;
     virtual HRESULT __stdcall Connect(const char* host, GunHostPort hostPort, const GUID* application,
                                       const GUID* instance, DWORD* handleOut) = 0;
@@ -158,7 +158,7 @@ public:
     // Closes DirectPlay too.
     ~CGunDP8Client();
 
-    HRESULT DoConnect(GunConnectRequest const* request);
+    HRESULT DoConnect(const GunConnectRequest* request);
     // The transport records. time is the timeGetTime at which the record has arrived.
     void OnLatencyProbe(unsigned long value);
     void OnClockRecord(const GunClockRecord* record, unsigned long time);
@@ -177,7 +177,7 @@ public:
     unsigned long __stdcall GetLocalPlayerID() const override;
     HRESULT __stdcall Close(unsigned long unused) override;
     HRESULT __stdcall GetSendQueueInfo(DWORD* messages, DWORD* bytes, unsigned long priority) override;
-    HRESULT __stdcall HandleEvent(Gun2::GUNQueueMessage const* item) override;
+    HRESULT __stdcall HandleEvent(const Gun2::GUNQueueMessage* item) override;
     HRESULT __stdcall CancelEnum(DWORD handle) override;
     HRESULT __stdcall Connect(const char* host, GunHostPort hostPort, const GUID* application, const GUID* instance,
                               DWORD* handleOut) override;
@@ -196,7 +196,7 @@ private:
     void HandleTerminateSession(const void* body);
     // null for size 0. time is the timeGetTime at which the data has arrived.
     std::unique_ptr<CGunRecordReader> CreateReader(const void* data, unsigned long size, unsigned long time);
-    HRESULT StartConnect(GunConnectRequest const& request, IDirectPlay8Address* hostAddress,
+    HRESULT StartConnect(const GunConnectRequest& request, IDirectPlay8Address* hostAddress,
                          IDirectPlay8Address* deviceAddress);
 
     IDirectPlay8Client* m_DirectPlay;

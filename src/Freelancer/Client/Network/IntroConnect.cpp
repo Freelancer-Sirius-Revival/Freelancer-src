@@ -21,7 +21,7 @@ namespace
 {
     // The multiplayer session test: whether a server record has a valid address and session.
     // Retail: 0x005accb0
-    bool MenuMPSessionIsReady(ServerInfo const* server)
+    bool MenuMPSessionIsReady(const ServerInfo* server)
     {
         if (!server->AddressValid)
             return false;
@@ -37,7 +37,7 @@ ClientState ComputeInitialEnvironment()
     // The default result is the menu (CIntroFocus).
     ClientState result = CLIENT_STATE_MENU;
     // The [Login] auto-login: CLoginMgr::LoadConfig fills both names from [Login].
-    bool const autoLogin =
+    const bool autoLogin =
         !g_LoginMgr.GetLoginName().empty() && g_LoginMgr.GetSelectCharacterName()[0] != 0;
     if (!autoLogin)
         return result;

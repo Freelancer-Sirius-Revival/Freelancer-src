@@ -30,7 +30,7 @@ void CGcsConversation::Start()
 }
 
 // Retail: 0x06ee1f60
-bool CGcsConversation::OnMessage(pub::Controller::CommCompleteMessage const* done)
+bool CGcsConversation::OnMessage(const pub::Controller::CommCompleteMessage* done)
 {
     for (std::vector<std::unique_ptr<CGcsLine>>::iterator it = m_Lines.begin(); it != m_Lines.end(); ++it)
     {
@@ -86,7 +86,7 @@ bool CGcsEventConversation::AddOptionalLine(CGcsLine* line)
 
 // Only NPC ships acknowledge.
 // Retail: 0x06ee8880
-CGcsLaunchConversation::CGcsLaunchConversation(CGcsLaunchEvent const* event)
+CGcsLaunchConversation::CGcsLaunchConversation(const CGcsLaunchEvent* event)
     : CGcsEventConversation(event->System)
     , m_Speaker(event->Speaker)
     , m_Listener(event->Listener)
@@ -103,7 +103,7 @@ CGcsLaunchConversation::CGcsLaunchConversation(CGcsLaunchEvent const* event)
 // The formation leader answers for the group. A group whose leader has left the system through
 // a gate has none; then the hailed ship answers.
 // Retail: 0x06ee4cd0
-CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent const* event)
+CGcsPlayerHailConversation::CGcsPlayerHailConversation(const CGcsPlayerObjectEvent* event)
     : CGcsEventConversation(event->System)
     , m_Player(event->Player)
     , m_Object(event->Object)
@@ -140,8 +140,8 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
         bool blowOff = false;
         if (m_Player == ship->GetLastHailPlayer())
         {
-            double const now = GetContentGameTime();
-            double const lastHail = ship->GetLastHailTime();
+            const double now = GetContentGameTime();
+            const double lastHail = ship->GetLastHailTime();
             blowOff = GetContentTimeDistance(lastHail, now) < HAIL_REPEAT_SECONDS;
         }
         ship->SetLastHailPlayer(m_Player);
@@ -156,7 +156,7 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
                                                         m_Player->GetShipID())))
                 return;
 
-            WorldObjectID const playerShip = m_Player->GetShipObject()->SpaceObjID;
+            const WorldObjectID playerShip = m_Player->GetShipObject()->SpaceObjID;
             switch (ship->GetGuideType())
             {
             case GUIDE_TYPE_TRADE:
@@ -188,16 +188,16 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
 }
 
 // Retail: 0x06ee2c20
-CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
+CGcsCombatConversation::CGcsCombatConversation(const CGcsCombatEvent* event)
     : CGcsEventConversation(event->System)
 {
-    WorldObjectID const objectA = event->ObjectA;
-    WorldObjectID const objectB = event->ObjectB;
+    const WorldObjectID objectA = event->ObjectA;
+    const WorldObjectID objectB = event->ObjectB;
     switch (event->GetType())
     {
     case GCS_EVENT_DAMAGED:
         AddDamagedLines(objectA, objectB,
-                        static_cast<CGcsCombatDamageEvent const*>(event)->Health);
+                        static_cast<const CGcsCombatDamageEvent*>(event)->Health);
         return;
     case GCS_EVENT_KILLED:
         AddKilledLines(objectA, objectB);
@@ -209,10 +209,10 @@ CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
         AddEngageLines(objectA, objectB);
         return;
     case GCS_EVENT_COMBAT_OVER:
-        AddCombatOverLines(static_cast<CGcsCombatOverEvent const*>(event), objectA);
+        AddCombatOverLines(static_cast<const CGcsCombatOverEvent*>(event), objectA);
         return;
     case GCS_EVENT_NO_ENGAGE:
-        AddNoEngageLines(static_cast<CGcsCombatNoEngageEvent const*>(event), objectA);
+        AddNoEngageLines(static_cast<const CGcsCombatNoEngageEvent*>(event), objectA);
         return;
     case GCS_EVENT_HELP:
         AddHelpLines(objectA, objectB);
@@ -221,7 +221,7 @@ CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
         AddLine(new CGcsLineCombatDrift(m_System, objectA, NO_OBJECT_ID));
         return;
     case GCS_EVENT_FLEE:
-        AddFleeLines(static_cast<CGcsCombatFleeEvent const*>(event), objectA);
+        AddFleeLines(static_cast<const CGcsCombatFleeEvent*>(event), objectA);
         return;
     case GCS_EVENT_FRIENDLY_FIRE:
         if (m_System->FindSpaceObj(objectB) == nullptr)
@@ -272,7 +272,7 @@ void CGcsCombatConversation::AddDamagedLines(WorldObjectID objectA, WorldObjectI
 // killer.
 void CGcsCombatConversation::AddKilledLines(WorldObjectID objectA, WorldObjectID objectB)
 {
-    CContentShipBase const* const shipA = m_System->FindShip(objectA);
+    const CContentShipBase* const shipA = m_System->FindShip(objectA);
     CContentShipBase* const shipB = m_System->FindShip(objectB);
     bool brag = false;
     if (shipB == nullptr)
@@ -300,7 +300,7 @@ void CGcsCombatConversation::AddKilledLines(WorldObjectID objectA, WorldObjectID
     else
     {
         // The leader mourns its wingman; a leader that dies screams.
-        CContentShipBase const* const leader = shipB->GetFormationLeader();
+        const CContentShipBase* const leader = shipB->GetFormationLeader();
         if (leader->SpaceObjID == objectB)
             line = new CGcsLineCombatScream(m_System, objectB, NO_OBJECT_ID);
         else
@@ -311,8 +311,8 @@ void CGcsCombatConversation::AddKilledLines(WorldObjectID objectA, WorldObjectID
 
 void CGcsCombatConversation::AddInSightsLines(WorldObjectID objectA, WorldObjectID objectB)
 {
-    CContentNpcShip const* const objA = m_System->FindSpaceObj(objectA);
-    CContentNpcShip const* const objB = m_System->FindSpaceObj(objectB);
+    const CContentNpcShip* const objA = m_System->FindSpaceObj(objectA);
+    const CContentNpcShip* const objB = m_System->FindSpaceObj(objectB);
     CGcsLine* line = nullptr;
     if (objA == nullptr)
         line = new CGcsLineCombatInSights(m_System, objectB, NO_OBJECT_ID);
@@ -363,7 +363,7 @@ void CGcsCombatConversation::AddEngageLines(WorldObjectID objectA, WorldObjectID
     AddFormationAcks(ship);
 }
 
-void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event,
+void CGcsCombatConversation::AddCombatOverLines(const CGcsCombatOverEvent* event,
                                                 WorldObjectID objectA)
 {
     CContentNpcShip* const ship = m_System->FindSpaceObj(objectA);
@@ -397,7 +397,7 @@ void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event
     }
     if (!AddLine(new CGcsLineCombatOrderDisengage(m_System, ship->SpaceObjID, NO_OBJECT_ID)))
         return;
-    GuideType const guideType = ship->GetGuideType();
+    const GuideType guideType = ship->GetGuideType();
     if (guideType == GUIDE_TYPE_TRADE)
     {
         if (!AddLine(new CGcsLineCombatResumeTrade(m_System, ship->SpaceObjID, NO_OBJECT_ID)))
@@ -413,7 +413,7 @@ void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event
     AddFormationAcks(ship);
 }
 
-void CGcsCombatConversation::AddNoEngageLines(CGcsCombatNoEngageEvent const* event,
+void CGcsCombatConversation::AddNoEngageLines(const CGcsCombatNoEngageEvent* event,
                                               WorldObjectID objectA)
 {
     CContentNpcShip* const ship = m_System->FindSpaceObj(objectA);
@@ -421,7 +421,7 @@ void CGcsCombatConversation::AddNoEngageLines(CGcsCombatNoEngageEvent const* eve
         return;
     if (!HasFormationWingmen(ship))
         return;
-    pub::AI::CContentCallback::CSNType const reason = event->Reason;
+    const pub::AI::CContentCallback::CSNType reason = event->Reason;
     bool orders = false;
     if (ship->IsFormationWingman())
     {
@@ -451,12 +451,12 @@ void CGcsCombatConversation::AddNoEngageLines(CGcsCombatNoEngageEvent const* eve
 void CGcsCombatConversation::AddHelpLines(WorldObjectID objectA, WorldObjectID objectB)
 {
     // A is no wingman.
-    CContentNpcShip const* const objA = m_System->FindSpaceObj(objectA);
+    const CContentNpcShip* const objA = m_System->FindSpaceObj(objectA);
     if (objA == nullptr || !objA->IsNpcShip())
         return;
     if (objA->IsFormationWingman())
         return;
-    CContentNpcShip const* const objB = m_System->FindSpaceObj(objectB);
+    const CContentNpcShip* const objB = m_System->FindSpaceObj(objectB);
     if (objB == nullptr || !objB->IsNpcShip())
         return;
     if (RandomIndex(2) != 0)
@@ -469,11 +469,11 @@ void CGcsCombatConversation::AddHelpLines(WorldObjectID objectA, WorldObjectID o
     AddLine(new CGcsLineCombatComingIn(m_System, objectA, objectB));
 }
 
-void CGcsCombatConversation::AddFleeLines(CGcsCombatFleeEvent const* event,
+void CGcsCombatConversation::AddFleeLines(const CGcsCombatFleeEvent* event,
                                           WorldObjectID objectA)
 {
     CContentNpcShip* const ship = m_System->FindSpaceObj(objectA);
-    pub::AI::CContentCallback::FleeReason const reason = event->Reason;
+    const pub::AI::CContentCallback::FleeReason reason = event->Reason;
     if (!HasFormationWingmen(ship))
     {
         AddLine(new CGcsLineCombatAnnounceFlee(m_System, ship->SpaceObjID, NO_OBJECT_ID, reason));
@@ -498,7 +498,7 @@ void CGcsCombatConversation::AddFleeLines(CGcsCombatFleeEvent const* event,
     AddFormationAcks(ship);
 }
 
-void CGcsCombatConversation::AddFormationAcks(CContentShipBase const* ship)
+void CGcsCombatConversation::AddFormationAcks(const CContentShipBase* ship)
 {
     // The first member is the leader.
     std::vector<CContentShipBase*> members;
@@ -513,7 +513,7 @@ void CGcsCombatConversation::AddFormationAcks(CContentShipBase const* ship)
 }
 
 // Either the leader reports the enemy or its first NPC wingman asks to attack.
-bool CGcsCombatConversation::AddEnemySightedLine(CContentShipBase const* ship)
+bool CGcsCombatConversation::AddEnemySightedLine(const CContentShipBase* ship)
 {
     if (RandomIndex(2) == 0)
     {
@@ -521,7 +521,7 @@ bool CGcsCombatConversation::AddEnemySightedLine(CContentShipBase const* ship)
     }
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, ship->GetFormationID());
-    CContentShipBase const* asker = nullptr;
+    const CContentShipBase* asker = nullptr;
     for (std::size_t index = 1; index < members.size() && asker == nullptr; ++index)
     {
         if (FindContentPlayerStateByShip(members[index]->SpaceObjID) == nullptr)
@@ -536,7 +536,7 @@ bool CGcsCombatConversation::AddEnemySightedLine(CContentShipBase const* ship)
 }
 
 // Retail: 0x06ee55f0
-CGcsScanConversation::CGcsScanConversation(CGcsScanEvent const* event)
+CGcsScanConversation::CGcsScanConversation(const CGcsScanEvent* event)
     : CGcsEventConversation(event->System)
     , m_Speaker(event->Speaker)
     , m_Listener(event->Listener)
@@ -599,8 +599,8 @@ namespace
         if (formationID == NO_FORMATION_ID)
             return;
 
-        std::map<StarSystemID, CSystemInfo> const* systems = GetSystemInfos();
-        for (auto const& [systemID, system] : *systems)
+        const std::map<StarSystemID, CSystemInfo>* systems = GetSystemInfos();
+        for (const auto& [systemID, system] : *systems)
         {
             for (CContentNpcShip* member : system.GetSpaceObjs())
             {
@@ -619,7 +619,7 @@ namespace
 
 // Players take no part in the reports.
 // Retail: 0x06ee7b00
-CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
+CGcsFidgetConversation::CGcsFidgetConversation(const CGcsFidgetEvent* event)
     : CGcsEventConversation(event->System)
     , m_Ship(event->Ship)
     , m_Kind(event->Kind)
@@ -627,18 +627,18 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
     m_Lines.reserve(1);
 
     // A former wingman can have no guide; it then has nothing to talk about.
-    CContentGuide const* const guide = GetShipGuide(m_Ship);
+    const CContentGuide* const guide = GetShipGuide(m_Ship);
     if (guide == nullptr)
     {
         Cancel();
         return;
     }
-    GuideType const guideType = guide->GetType();
-    bool const trader = guideType == GUIDE_TYPE_TRADE;
+    const GuideType guideType = guide->GetType();
+    const bool trader = guideType == GUIDE_TYPE_TRADE;
     if (!trader && guideType != GUIDE_TYPE_PATROL_PATH && guideType != GUIDE_TYPE_WANDER)
         return;
 
-    WorldObjectID const shipID = m_Ship->SpaceObjID;
+    const WorldObjectID shipID = m_Ship->SpaceObjID;
     switch (m_Kind)
     {
     case GCS_FIDGET_SIMPLE:
@@ -660,13 +660,13 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
 
 void CGcsFidgetConversation::AddSmallTalk(bool trader)
 {
-    WorldObjectID const shipID = m_Ship->SpaceObjID;
+    const WorldObjectID shipID = m_Ship->SpaceObjID;
     if (!trader)
     {
         AddLine(new CGcsLineFidgetPatrolSimple(m_System, shipID, NO_OBJECT_ID));
         return;
     }
-    TradeGoodID const good = static_cast<CTradeGuide*>(GetShipGuide(m_Ship))->GetTradeGood();
+    const TradeGoodID good = static_cast<CTradeGuide*>(GetShipGuide(m_Ship))->GetTradeGood();
     if (good != NO_GOOD_ID && RandomIndex(2) == 0)
         AddLine(new CGcsLineFidgetTradeIHear(m_System, shipID, NO_OBJECT_ID, good));
     else
@@ -675,7 +675,7 @@ void CGcsFidgetConversation::AddSmallTalk(bool trader)
 
 void CGcsFidgetConversation::AddFormationStatus(GuideType guideType)
 {
-    WorldObjectID const shipID = m_Ship->SpaceObjID;
+    const WorldObjectID shipID = m_Ship->SpaceObjID;
     std::vector<CContentShipBase*> members;
     CollectSystemFormationMembers(&members,
                                   static_cast<CContentShipBase*>(m_Ship)->GetFormationID());
@@ -693,14 +693,14 @@ void CGcsFidgetConversation::AddFormationStatus(GuideType guideType)
         AddStatusQuery(members);
         return;
     }
-    WorldObjectID const wingmanID = members[1]->SpaceObjID;
+    const WorldObjectID wingmanID = members[1]->SpaceObjID;
     if (AddLine(new CGcsLineFidgetWaypointQuery(m_System, wingmanID, shipID)))
         AddLine(new CGcsLineFidgetPatrolStatus(m_System, shipID, wingmanID));
 }
 
-bool CGcsFidgetConversation::AddStatusQuery(std::vector<CContentShipBase*> const& members)
+bool CGcsFidgetConversation::AddStatusQuery(const std::vector<CContentShipBase*>& members)
 {
-    WorldObjectID const shipID = m_Ship->SpaceObjID;
+    const WorldObjectID shipID = m_Ship->SpaceObjID;
     if (!AddLine(new CGcsLineFidgetStatusQuery(m_System, shipID, NO_OBJECT_ID)))
         return false;
     for (std::vector<CContentShipBase*>::const_iterator it = members.begin() + 1;
@@ -714,7 +714,7 @@ bool CGcsFidgetConversation::AddStatusQuery(std::vector<CContentShipBase*> const
 
 // At gates and trade lanes the formation leader speaks to its wingmen instead of the dock.
 // Retail: 0x06ee6e60
-CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
+CGcsDockConversation::CGcsDockConversation(const CGcsDockGrantedEvent* event)
     : CGcsStationConversation(event->System, event->Speaker, event->Listener)
     , m_DockIndex(event->DockIndex)
     , m_DockType(event->DockType)
@@ -780,7 +780,7 @@ CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
     if (ship != nullptr && ship->IsSpacePopShip())
     {
         // SpacePop ships ask aloud; a leader first thanks its escort.
-        bool const wingmen = HasFormationWingmen(ship);
+        const bool wingmen = HasFormationWingmen(ship);
         if (wingmen && !ship->IsFormationWingman())
         {
             if (!AddLine(new CGcsLineThisOurStop(m_System, m_Listener, NO_OBJECT_ID)))
@@ -812,7 +812,7 @@ CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
 }
 
 // Retail: 0x06ee2000
-CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
+CGcsDockHailConversation::CGcsDockHailConversation(const CGcsObjectEvent* event)
     : CGcsStationConversation(event->System, event->Speaker, event->Listener)
 {
     m_Lines.reserve(4);
@@ -820,7 +820,7 @@ CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
     // A station without a reputation says nothing.
     int shipRep = 0;
     pub::SpaceObj::GetRep(m_Listener, shipRep);
-    CContentSpaceObj const* const station = m_System->FindShipOrSolar(m_Speaker);
+    const CContentSpaceObj* const station = m_System->FindShipOrSolar(m_Speaker);
     if (station->ReputationHandle == nullptr)
         return;
     int stationRep = station->ReputationHandle->GetReputation();
@@ -830,7 +830,7 @@ CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
     if (!AddLine(new CGcsLineDockHail(m_System, m_Speaker, m_Listener, attitude)))
         return;
 
-    CContentNpcShip const* const ship = m_System->FindSpaceObj(m_Listener);
+    const CContentNpcShip* const ship = m_System->FindSpaceObj(m_Listener);
     if (!ship->IsSpacePopShip())
         return;
 

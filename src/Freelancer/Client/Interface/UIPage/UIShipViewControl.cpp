@@ -24,13 +24,13 @@ CUIShipViewControl::~CUIShipViewControl()
 // Retail: 0x0059c010
 bool CUIShipViewControl::Create(CWin3D* newParent, void* payload)
 {
-    bool const created = CShipViewControl::Create(newParent, nullptr);
+    const bool created = CShipViewControl::Create(newParent, nullptr);
     if (!created)
         return created;
 
     if (payload != nullptr)
     {
-        UIPayloadBounds const* const bounds = static_cast<UIPayloadBounds const*>(payload);
+        const UIPayloadBounds* const bounds = static_cast<const UIPayloadBounds*>(payload);
         m_HalfExtent.z = 0.0f;
         m_HalfExtent.x = bounds->Right * 0.5f;
         m_HalfExtent.y = bounds->Bottom * -0.5f;
@@ -47,13 +47,13 @@ bool CUIShipViewControl::Create(CWin3D* newParent, void* payload)
 
 // The position is the centre of the ship, half the size away from the corner in the page file.
 // Retail: 0x0059c100
-void CUIShipViewControl::SetTransform(Transform const* newXform)
+void CUIShipViewControl::SetTransform(const Transform* newXform)
 {
     Vector source = m_HalfExtent;
-    Vector const turned = RotateVector(newXform->rotation, source);
+    const Vector turned = RotateVector(newXform->rotation, source);
 
     Vector corner = turned + newXform->translation;
-    float const viewExtent[3] = {turned.x, turned.y, turned.z};
+    const float viewExtent[3] = {turned.x, turned.y, turned.z};
 
     SetOrientation(&newXform->rotation);
     SetPosition(&corner);

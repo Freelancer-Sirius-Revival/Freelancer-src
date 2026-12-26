@@ -20,13 +20,13 @@ namespace
     // The type of Dest decides how the value is read. std::monostate: the key is known but not used.
     struct ConstantKey
     {
-        char const* Name;
+        const char* Name;
         std::variant<std::monostate, float*, double*, int*, IDString*, Vector*> Dest;
     };
 
     struct ConstantSection
     {
-        char const* Header;
+        const char* Header;
         std::vector<ConstantKey> Keys;
     };
 
@@ -38,12 +38,12 @@ namespace
     void SetConstant(INIReader& reader, IDString* dest) { dest->ID = CreateID(reader.GetValueString()); }
     void SetConstant(INIReader& reader, Vector* dest) { *dest = reader.GetVector(); }
 
-    void ReadSection(INIReader& reader, std::vector<ConstantKey> const& keys)
+    void ReadSection(INIReader& reader, const std::vector<ConstantKey>& keys)
     {
         while (reader.ReadValue())
         {
-            auto const key = std::find_if(keys.begin(), keys.end(),
-                [&reader](ConstantKey const& candidate) { return reader.IsValue(candidate.Name); });
+            const auto key = std::find_if(keys.begin(), keys.end(),
+                [&reader](const ConstantKey& candidate) { return reader.IsValue(candidate.Name); });
             if (key != keys.end())
                 std::visit([&reader](auto dest) { SetConstant(reader, dest); }, key->Dest);
         }
@@ -59,7 +59,7 @@ CommConsts g_CommConsts;
 
 // False when the file cannot be opened.
 // Retail: 0x06304990
-bool __cdecl ReadConstants(char const* relPath)
+bool __cdecl ReadConstants(const char* relPath)
 {
     char fullPath[PATH_CHARS];
     GetFileSysPath(fullPath, relPath, DALib::g_DataFileSystem);
@@ -69,7 +69,7 @@ bool __cdecl ReadConstants(char const* relPath)
         return false;
     reader.WarnUnknownNames(CONSTANTS_NAMES);
 
-    ConstantSection const sections[] = {
+    const ConstantSection sections[] = {
         {"Constants",
          {
              {"TestString", {}},
@@ -175,7 +175,7 @@ bool __cdecl ReadConstants(char const* relPath)
             Collision::Load(reader);
             continue;
         }
-        for (ConstantSection const& section : sections)
+        for (const ConstantSection& section : sections)
         {
             if (reader.IsHeader(section.Header))
             {

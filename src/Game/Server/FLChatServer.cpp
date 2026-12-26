@@ -90,7 +90,7 @@ void Server_SendGroupMessage(GameClientID recipient, BaseGroupMessage::Type msgT
 // Retail: 0x06d19110
 void Server_BroadcastGroupControl(BaseGroupMessage::Type msgType, unsigned int param)
 {
-    for (PlayerData const& player : g_Players.ActivePlayers())
+    for (const PlayerData& player : g_Players.ActivePlayers())
         Server_SendGroupMessage(player.ClientID, msgType, param & GROUP_PARAM_MASK);
 }
 
@@ -142,7 +142,7 @@ namespace
         if (!g_Players.IsValid(inviter) || !g_Players.IsValid(invitee))
             return;
         PlayerData& inviterSlot = g_Players[inviter];
-        PlayerData const& inviteeSlot = g_Players[invitee];
+        const PlayerData& inviteeSlot = g_Players[invitee];
         if (!inviteeSlot.HasSelectedCharacter())
             return;
         if (name != nullptr &&
@@ -189,8 +189,8 @@ namespace
         // The sender can be the console, which has no player.
         if (!g_Players.IsValid(joiner) || !g_Players.IsValid(inviter))
             return;
-        PlayerData const& joinerSlot = g_Players[joiner];
-        PlayerData const& inviterSlot = g_Players[inviter];
+        const PlayerData& joinerSlot = g_Players[joiner];
+        const PlayerData& inviterSlot = g_Players[inviter];
         if (!inviterSlot.HasSelectedCharacter())
             return;
         if (name != nullptr &&
@@ -238,7 +238,7 @@ namespace
         // The sender can be the console, which has no player.
         if (!g_Players.IsValid(player))
             return;
-        PlayerData const& slot = g_Players[player];
+        const PlayerData& slot = g_Players[player];
         CPlayerGroup* const group = slot.Group;
         if (group != nullptr)
         {
@@ -396,7 +396,7 @@ namespace
         if (args->size() < 3)
             return;
         CaseInsensitiveWString name((*args)[2].c_str());
-        CAccount const* const account = g_Players.FindAccountFromCharacterName(name);
+        const CAccount* const account = g_Players.FindAccountFromCharacterName(name);
         if (account != nullptr && account->ClientID != NO_CLIENT_ID)
             ChatGroup_Invite(ctx->Sender.GetPlayerID(), account->ClientID, (*args)[2].c_str());
     }
@@ -410,7 +410,7 @@ namespace
         if (args->size() < 3)
             return;
         CaseInsensitiveWString name((*args)[2].c_str());
-        CAccount const* const account = g_Players.FindAccountFromCharacterName(name);
+        const CAccount* const account = g_Players.FindAccountFromCharacterName(name);
         if (account != nullptr && account->ClientID != NO_CLIENT_ID)
             ChatGroup_Join(ctx->Sender.GetPlayerID(), account->ClientID, (*args)[2].c_str());
     }
@@ -483,7 +483,7 @@ namespace
         const GameClientID playerID = ctx->Sender.GetPlayerID();
         if (ctx->Sender.IsChannel() || !g_Players.IsValid(playerID))
             return;
-        PlayerData const& player = g_Players[playerID];
+        const PlayerData& player = g_Players[playerID];
         if (player.Account == nullptr || !player.Account->Admin)
         {
             ChatCommand_Reply(ctx, L"Teleport requires admin rights on this server.");
@@ -545,7 +545,7 @@ namespace
             else if (target.ID == ChatAddress::CONSOLE)
                 g_PrivateChatHook(message.Text, senderWord);
         }
-        bool const targetIsPlayer = g_Players.IsValid(target.GetPlayerID());
+        const bool targetIsPlayer = g_Players.IsValid(target.GetPlayerID());
         if (targetIsPlayer)
             g_ChatClientInterface->SendCommonChatMsg(target, sender, message.EncodedSize, message.Encoded);
         // The sender gets a copy.
@@ -554,7 +554,7 @@ namespace
     }
 
     // Only for admins and the console.
-    void SendUniverseChat(ChatID target, PlayerData const* senderSlot, GameClientID senderWord, ChatMessage& message)
+    void SendUniverseChat(ChatID target, const PlayerData* senderSlot, GameClientID senderWord, ChatMessage& message)
     {
         if (senderSlot != nullptr && (senderSlot->Account == nullptr || !senderSlot->Account->Admin))
         {
@@ -563,7 +563,7 @@ namespace
         }
         if (g_UniverseChatHook != nullptr)
             g_UniverseChatHook(message.Text, senderWord);
-        for (PlayerData const& player : g_Players.ActivePlayers())
+        for (const PlayerData& player : g_Players.ActivePlayers())
         {
             g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(player.ClientID), target,
                                                       message.EncodedSize, message.Encoded);
@@ -571,7 +571,7 @@ namespace
     }
 
     // To the system of the sender or to systemID.
-    void SendSystemChat(ChatID target, PlayerData const* senderSlot, StarSystemID systemID, ChatMessage& message)
+    void SendSystemChat(ChatID target, const PlayerData* senderSlot, StarSystemID systemID, ChatMessage& message)
     {
         if (senderSlot == nullptr && systemID == NO_CHAT_SYSTEM_ID)
         {
@@ -581,7 +581,7 @@ namespace
         if (g_SystemChatHook != nullptr)
             g_SystemChatHook(message.Text, senderSlot != nullptr
                                              ? senderSlot->SystemID : systemID);
-        for (PlayerData const& player : g_Players.ActivePlayers())
+        for (const PlayerData& player : g_Players.ActivePlayers())
         {
             if ((senderSlot != nullptr && player.SystemID == senderSlot->SystemID) ||
                 player.SystemID == systemID)
@@ -593,7 +593,7 @@ namespace
     }
 
     // To the players whose objects the sender sees, and to the sender.
-    void SendLocalChat(ChatID sender, ChatID target, PlayerData const* senderSlot, GameClientID senderWord,
+    void SendLocalChat(ChatID sender, ChatID target, const PlayerData* senderSlot, GameClientID senderWord,
                        ChatMessage& message)
     {
         if (senderSlot == nullptr)
@@ -618,7 +618,7 @@ namespace
         g_ChatClientInterface->SendCommonChatMsg(sender, target, message.EncodedSize, message.Encoded);
     }
 
-    void SendGroupChat(PlayerData const* senderSlot, ChatMessage const& message)
+    void SendGroupChat(const PlayerData* senderSlot, const ChatMessage& message)
     {
         if (senderSlot != nullptr && senderSlot->Group != nullptr)
         {
@@ -655,8 +655,8 @@ namespace
     {
         if (size != sizeof(GroupMsgPayload))
             return;
-        GroupMsgPayload const* const control = static_cast<GroupMsgPayload const*>(data);
-        GameClientID const otherID = (GameClientID)control->Param;
+        const GroupMsgPayload* const control = static_cast<const GroupMsgPayload*>(data);
+        const GameClientID otherID = (GameClientID)control->Param;
         switch (control->MsgType)
         {
         case BaseGroupMessage::INVITE:
@@ -687,7 +687,7 @@ namespace
 
     // Writes "<name>: " and data to message.Encoded. A text that does not fit becomes a red
     // "<message too big>". senderSlot is null for the console.
-    bool EncodeWithSenderName(PlayerData const* senderSlot, const void* data, unsigned long size,
+    bool EncodeWithSenderName(const PlayerData* senderSlot, const void* data, unsigned long size,
                               ChatMessage& message)
     {
         RenderDisplayList rdl;
@@ -780,7 +780,7 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     }
 
     const GameClientID senderWord = sender.GetPlayerID();
-    PlayerData const* const senderSlot = g_Players.IsValid(senderWord) ? &g_Players[senderWord] : nullptr;
+    const PlayerData* const senderSlot = g_Players.IsValid(senderWord) ? &g_Players[senderWord] : nullptr;
     if (!EncodeWithSenderName(senderSlot, data, size, message))
         return;
 

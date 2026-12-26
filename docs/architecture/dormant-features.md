@@ -198,7 +198,7 @@ Without a physics collision entry, the ship has no collisions and no local ray h
 > The mesh factory does not pass the mesh name to the format, so every load is `fx\misc\(null).3db` and fails. The tube is invisible even when a mod attaches the effect.
 
 :::excerpt src/Freelancer/Client/Common/Graphics/FLFXMesh.cpp
-from: char const\* name = static_cast<char const\*>\(meshName\);
+from: const char\* name = static_cast<const char\*>\(meshName\);
 to: FormatToBuffer\(path, FX_MESH_PATH_FORMAT, name\);
 caption: The effect mesh factory formats the path with the appearance's mesh name.
 :::

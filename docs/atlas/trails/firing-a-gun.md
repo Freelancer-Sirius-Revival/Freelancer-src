@@ -53,7 +53,7 @@ On `FIRE_OK` the wrapper plays the muzzle effect and draws the power. When the m
 > - **GA-132.** A shot of a launcher with several barrels uses only one round of ammunition. `[Fixes] ammo_per_barrel = false` restores this.
 
 :::excerpt CCliLauncherFX::TryFire
-from: FireResult const result = launch->Fire
+from: const FireResult result = launch->Fire
 to: return true;
 :::
 
@@ -114,6 +114,6 @@ to: target->ApplyDamageList\(damage\);
 [[CSrvEqObj::MunitionHit]] routes the munition's hull damage by the sub-object that was hit to the root, a group of the ship's parts or a piece of equipment, and its energy damage to power, except that a hit on a shield goes whole to [[CSrvEqObj::MunitionHitShield]]. [[CSrvEqObj::ApplyDamageList]] applies the entries, notifies the clients and destroys an object whose hit points are gone.
 
 :::excerpt CSrvEqObj::MunitionHit
-from: Archetype::CMunitionArchetype const\* const munition = hit.Munition;
+from: const Archetype::CMunitionArchetype\* const munition = hit.Munition;
 to: DamagePower\(munition->EnergyDamage, damage\);
 :::

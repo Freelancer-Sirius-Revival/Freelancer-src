@@ -59,7 +59,7 @@ inline FARPROC FindExport(HMODULE module, const char* name) {
     if (module == nullptr) {
         return nullptr;
     }
-    if (FARPROC const function = GetProcAddress(module, name)) {
+    if (const FARPROC function = GetProcAddress(module, name)) {
         return function;
     }
     const auto* base = reinterpret_cast<const unsigned char*>(module);

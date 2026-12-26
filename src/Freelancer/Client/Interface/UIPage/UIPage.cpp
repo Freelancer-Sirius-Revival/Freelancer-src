@@ -21,12 +21,12 @@
 namespace
 {
     // Added to the depth of the page.
-    float const MASTER_WIN_DEPTH_BIAS = -1e-08f;
+    const float MASTER_WIN_DEPTH_BIAS = -1e-08f;
 } // namespace
 
 bool g_UIPageLayoutFrames = false;
 
-void UIPageDrawLayoutFrame(Transform const* model, float x0, float y0, float x1, float y1)
+void UIPageDrawLayoutFrame(const Transform* model, float x0, float y0, float x1, float y1)
 {
     Win3DBindModelview(AsCamera(Win3DGetCamera()), model);
     Win3DDisable(WIN3D_TEXTURE2D);
@@ -42,21 +42,21 @@ void UIPageDrawLayoutFrame(Transform const* model, float x0, float y0, float x1,
     Win3DEnd();
 }
 
-void UIWidgetProjectExtent(Matrix const* mat, float z, float width, float height,
+void UIWidgetProjectExtent(const Matrix* mat, float z, float width, float height,
                            float* outWidth, float* outHeight)
 {
-    Matrix const& m = *mat;
+    const Matrix& m = *mat;
 
     Vector source;
 
     source = {width, 0.0f, z};
-    Vector const widthPoint = RotateVector(m, source);
+    const Vector widthPoint = RotateVector(m, source);
     source = {0.0f, 0.0f, z};
     Vector origin = RotateVector(m, source);
     *outWidth = fabsf(widthPoint.x - origin.x);
 
     source = {0.0f, height, z};
-    Vector const heightPoint = RotateVector(m, source);
+    const Vector heightPoint = RotateVector(m, source);
     source = {0.0f, 0.0f, z};
     origin = RotateVector(m, source);
     *outHeight = fabsf(heightPoint.y - origin.y);
@@ -75,14 +75,14 @@ namespace UIPage
     }
 
     // Retail: 0x005919f0
-    CWin3D* CPage::FindWidget(char const* name) const
+    CWin3D* CPage::FindWidget(const char* name) const
     {
-        auto const it = m_Widgets.find(name);
+        const auto it = m_Widgets.find(name);
         return it != m_Widgets.end() ? it->second : nullptr;
     }
 
     // Retail: 0x005916b0
-    bool CPage::Instantiate(UIPageData& data, CWin3D* parent, Transform const& mat)
+    bool CPage::Instantiate(UIPageData& data, CWin3D* parent, const Transform& mat)
     {
         for (UIWidgetEntry& entry : data.Entries)
         {
@@ -96,7 +96,7 @@ namespace UIPage
             Transform local;
             MatrixSetIdentity(local.rotation);
             local.translation = {entry.Left, entry.Top, 0.0f};
-            Transform const placed = MultiplyTransforms(mat, local);
+            const Transform placed = MultiplyTransforms(mat, local);
             widget->SetTransform(&placed);
 
             // The earlier widget of the same name is not deleted with the page.
@@ -106,7 +106,7 @@ namespace UIPage
     }
 
     // Retail: 0x00594590
-    std::unique_ptr<CPage> CreatePage(UIPageData& data, Transform const& mat, CWin3D* parent)
+    std::unique_ptr<CPage> CreatePage(UIPageData& data, const Transform& mat, CWin3D* parent)
     {
         std::unique_ptr<CPage> newPage = std::make_unique<CPage>();
         if (!newPage->Instantiate(data, parent, mat))
@@ -150,7 +150,7 @@ namespace UIPage
                           (float)(int)g_RenderSurfaceWidth,
                           (float)(int)g_RenderSurfaceHeight);
 
-        float const height = topLeft.y - bottomRight.y;
+        const float height = topLeft.y - bottomRight.y;
 
         Transform frame;
         MatrixSetIdentity(frame.rotation);
@@ -173,7 +173,7 @@ namespace UIPage
     }
 
     // Retail: 0x00591cb0
-    CWin3D* CMasterWin::FindWidget(char const* name) const
+    CWin3D* CMasterWin::FindWidget(const char* name) const
     {
         if (m_PageObject == nullptr)
             return nullptr;

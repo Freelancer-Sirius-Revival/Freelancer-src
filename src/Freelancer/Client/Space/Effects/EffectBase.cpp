@@ -91,7 +91,7 @@ void CEffectBase::AddRef()
 // Retail: 0x004f7a90
 int CEffectBase::Release()
 {
-    int const next = (int)RefCount - 1;
+    const int next = (int)RefCount - 1;
     RefCount = (unsigned)next;
     if (next < 1)
     {
@@ -102,7 +102,7 @@ int CEffectBase::Release()
 
 // A type that the effect has already stays.
 // Retail: 0x004f7ab0
-bool CEffectBase::Start(EffectArch const* arch)
+bool CEffectBase::Start(const EffectArch* arch)
 {
     if (arch == nullptr)
         return true;
@@ -125,7 +125,7 @@ void CEffectBase::SetIntensity(float /*Intensity*/)
 
 // The speed of an earlier attachment is removed.
 // Retail: 0x004f7d20
-void CEffectBase::Attach(IObjRW const* owner, int engineIndex, Transform const* localXform)
+void CEffectBase::Attach(const IObjRW* owner, int engineIndex, const Transform* localXform)
 {
     Watcher.Set(owner);
     this->EngineIndex = engineIndex;
@@ -144,10 +144,10 @@ void CEffectBase::BakeInstance()
     const InstanceIndex instance = EngineIndex;
 
     Vector* const velocity = &FrozenVelocity;
-    CObject const* const object = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(instance));
+    const CObject* const object = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(instance));
     if (object != nullptr)
     {
-        Vector const v = object->GetVelocity();
+        const Vector v = object->GetVelocity();
         *velocity = v;
     }
     else
@@ -158,7 +158,7 @@ void CEffectBase::BakeInstance()
     // GetVelocity can remove the object, so it is tested again.
     if (WatchedObject() != nullptr && EngineIndex != INVALID_INSTANCE_INDEX)
     {
-        Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
+        const Transform* const instanceXform = DALib::g_Engine->GetInstanceTransform(
                 EngineIndex);
         LocalXform = MultiplyTransforms(*instanceXform, LocalXform);
     }
@@ -214,20 +214,20 @@ void CEffectBase::Kill()
     Ended = true;
 }
 
-bool CEffectBase::IsBehindCamera(ICamera const* camera, Vector const& viewPos, float radius)
+bool CEffectBase::IsBehindCamera(const ICamera* camera, const Vector& viewPos, float radius)
 {
     return camera->GetZNear() >= -viewPos.z + radius;
 }
 
-bool CEffectBase::IsTooFar(Vector const& viewPos, float radius, float perf) const
+bool CEffectBase::IsTooFar(const Vector& viewPos, float radius, float perf) const
 {
     return -viewPos.z - radius >= EffectTypeDrawDistance((int)EffectTypeID, perf);
 }
 
-bool CEffectBase::IsBesideView(CSpaceCamera const* cam, Vector const& viewPos, float radius)
+bool CEffectBase::IsBesideView(const CSpaceCamera* cam, const Vector& viewPos, float radius)
 {
-    float const distX = fabsf(viewPos.x) * cam->PlaneX.x + viewPos.z * cam->PlaneX.z;
-    float const distY = fabsf(viewPos.y) * cam->PlaneY.y + viewPos.z * cam->PlaneY.z;
+    const float distX = fabsf(viewPos.x) * cam->PlaneX.x + viewPos.z * cam->PlaneX.z;
+    const float distY = fabsf(viewPos.y) * cam->PlaneY.y + viewPos.z * cam->PlaneY.z;
     return distX > radius || distY > radius;
 }
 
@@ -236,7 +236,7 @@ void CEffectBase::GetWorldTransform(Transform* out) const
 {
     if (WatchedObject() != nullptr && EngineIndex != INVALID_INSTANCE_INDEX)
     {
-        Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
+        const Transform* const instanceXform = DALib::g_Engine->GetInstanceTransform(
                 EngineIndex);
         *out = MultiplyTransforms(*instanceXform, LocalXform);
         return;
@@ -248,14 +248,14 @@ void CEffectBase::GetWorldTransform(Transform* out) const
 bool CEffectBase::InCameraView(CSpaceCamera* cam)
 {
     Vector worldPos;
-    float const radius = GetWorldPos(&worldPos);
+    const float radius = GetWorldPos(&worldPos);
 
     ICamera* const camIface = AsCamera(cam);
-    Transform const* const viewXform =
+    const Transform* const viewXform =
         camIface->GetViewTransform();
-    Vector const viewPos = TransformPoint(*viewXform, worldPos);
+    const Vector viewPos = TransformPoint(*viewXform, worldPos);
 
     Vector centre = viewPos;
-    int const classValue = camIface->ClassifySphere(&centre, radius);
+    const int classValue = camIface->ClassifySphere(&centre, radius);
     return classValue >= SPHERE_STRADDLING;
 }

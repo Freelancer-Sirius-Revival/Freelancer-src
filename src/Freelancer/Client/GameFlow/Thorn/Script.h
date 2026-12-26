@@ -120,7 +120,7 @@ struct GFScript
     void Teardown();
     // Creates one object per entity.
     void Spawn();
-    CThornComponent* SpawnEntity(int index, ThornEntitySnap const* snap, bool reference, bool hasPriority);
+    CThornComponent* SpawnEntity(int index, const ThornEntitySnap* snap, bool reference, bool hasPriority);
 
     // Fills out for a START_SOUND event of an entity that this script created. Returns false for
     // other events and for the engine sound of the player's ship.
@@ -134,13 +134,13 @@ struct GFScript
     // Reverses StartScriptSounds.
     void StopScriptSounds();
     // The caller keeps its handle.
-    void RemoveSoundEvent(ISoundSource const* handle);
+    void RemoveSoundEvent(const ISoundSource* handle);
     // Restarts the stream of the event at offset, or starts a new one that the caller owns.
     ISoundSource* PlayStreamedSoundEvent(int eventID, int offset);
 
     // Creates the objects and starts the script.
-    void Start(IScriptEngine* engine, char const* scriptFile, char const* name,
-               GFScriptSettings const& settings);
+    void Start(IScriptEngine* engine, const char* scriptFile, const char* name,
+               const GFScriptSettings& settings);
     void StartFadeAtEnd(unsigned remainingMs);
     // Returns true when the script has ended.
     bool Update(int ms);
@@ -155,38 +155,38 @@ struct GFScript
 
     // Used by Spawn (ScriptSpawn.cpp).
     void ApplySceneUserStrings(int index);
-    void ApplySnapshot(ThornEntitySnap const* snap, CThornComponent* object);
-    CThornScene* SpawnScene(ThornEntitySnap const* snap);
-    void ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* obj);
-    CThornComponent* SpawnMarker(ThornEntitySnap const* snap);
-    CThornComponent* SpawnMonitor(ThornEntitySnap const* snap);
-    void ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* obj);
-    CThornComponent* SpawnCamera(ThornEntitySnap const* snap);
-    CThornComponent* SpawnCameraReference(ThornEntitySnap const* snap);
-    CThornComponent* SpawnCompound(int index, ThornEntitySnap const* snap);
-    CThornComponent* SpawnDeformable(int index, ThornEntitySnap const* snap);
-    CThornComponent* SpawnSound(int index, ThornEntitySnap const* snap);
-    CThornComponent* SpawnPlayerEngineSound(ThornEntitySnap const* snap);
-    CThornComponent* SpawnSoundReference(ThornEntitySnap const* snap);
-    CThornComponent* SpawnLight(ThornEntitySnap const* snap);
-    CThornComponent* SpawnLightReference(ThornEntitySnap const* snap);
-    CThornComponent* SpawnPsys(ThornEntitySnap const* snap);
-    CThornComponent* SpawnPlayerEnginePsys(ThornEntitySnap const* snap);
+    void ApplySnapshot(const ThornEntitySnap* snap, CThornComponent* object);
+    CThornScene* SpawnScene(const ThornEntitySnap* snap);
+    void ApplySpecialMarker(const ThornEntitySnap* snap, CThornComponent* obj);
+    CThornComponent* SpawnMarker(const ThornEntitySnap* snap);
+    CThornComponent* SpawnMonitor(const ThornEntitySnap* snap);
+    void ApplySpecialCamera(const ThornEntitySnap* snap, CThornComponent* obj);
+    CThornComponent* SpawnCamera(const ThornEntitySnap* snap);
+    CThornComponent* SpawnCameraReference(const ThornEntitySnap* snap);
+    CThornComponent* SpawnCompound(int index, const ThornEntitySnap* snap);
+    CThornComponent* SpawnDeformable(int index, const ThornEntitySnap* snap);
+    CThornComponent* SpawnSound(int index, const ThornEntitySnap* snap);
+    CThornComponent* SpawnPlayerEngineSound(const ThornEntitySnap* snap);
+    CThornComponent* SpawnSoundReference(const ThornEntitySnap* snap);
+    CThornComponent* SpawnLight(const ThornEntitySnap* snap);
+    CThornComponent* SpawnLightReference(const ThornEntitySnap* snap);
+    CThornComponent* SpawnPsys(const ThornEntitySnap* snap);
+    CThornComponent* SpawnPlayerEnginePsys(const ThornEntitySnap* snap);
     // The object and engine instance that a COMPOUND entity moves.
     void ResolveCompoundTarget(int index, CRoomObject** outObject, long* outInstance,
                                void** outAnimScript, Csys* outOffset,
                                bool* outUseScene);
     // The character that a DEFORMABLE entity moves, or null.
-    CCharacterObject* ResolveCharacter(ThornEntitySnap const* snap, char const* actor);
+    CCharacterObject* ResolveCharacter(const ThornEntitySnap* snap, const char* actor);
 
-    void SetFrame(Csys const& frame) { m_Frame = frame; }
+    void SetFrame(const Csys& frame) { m_Frame = frame; }
     void SetMirror(GFMirrorDatabase* mirror) { m_Mirror = mirror; }
     bool IsSkippingToEnd() const { return m_SkipToEnd; }
-    std::vector<CThornComponent*> const& GetSpawned() const { return m_Spawned; }
+    const std::vector<CThornComponent*>& GetSpawned() const { return m_Spawned; }
     bool GetOwnScript() const { return m_Settings.OwnScript; }
     // Empty when the script does not move the player's character.
-    std::optional<PlayerPose> const& GetPlayerPose() const { return m_PlayerPose; }
-    char const* GetScriptFile() const { return m_ScriptFile.c_str(); }
+    const std::optional<PlayerPose>& GetPlayerPose() const { return m_PlayerPose; }
+    const char* GetScriptFile() const { return m_ScriptFile.c_str(); }
 
 private:
     Csys m_Frame;                       // identity unless SetFrame was called
@@ -215,11 +215,11 @@ public:
     ~GFMirrorDatabase();
 
     // A null objName is "".
-    void Add(CCharacterObject* object, char const* objName);
+    void Add(CCharacterObject* object, const char* objName);
     // The first object, or null.
     CCharacterObject* First() const;
     // Ignores case. Null when there is none.
-    CCharacterObject* Find(char const* objName) const;
+    CCharacterObject* Find(const char* objName) const;
 
     struct Entry
     {
@@ -246,6 +246,6 @@ void GFScriptFindBackgroundAudio(IScriptEngine* script, bool* outAmbient,
 
 // Loads the script at path, relative to the data folder. Returns null and logs an error for a path
 // that leaves the data folder; the original loads it.
-IScriptEngine* GFLoadScriptEngine(char const* path);
+IScriptEngine* GFLoadScriptEngine(const char* path);
 
 #include "ScriptSequence.h"

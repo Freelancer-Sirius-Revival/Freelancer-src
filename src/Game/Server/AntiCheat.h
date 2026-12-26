@@ -34,7 +34,7 @@ namespace AntiCheat
 {
 // For a login and the selection of a character.
 void ResetSession(GameClientID sessionID);
-void OnLaunch(GameClientID sessionID, CSrvGameObject const* ship);
+void OnLaunch(GameClientID sessionID, const CSrvGameObject* ship);
 // The player enters baseID next: his ship has landed there, or the character was saved there.
 void ExpectBase(GameClientID sessionID, UniverseBaseID baseID);
 // A script behavior sent to the client can take the player to this room.
@@ -52,23 +52,23 @@ void OnBaseExit(GameClientID sessionID);
 void OnTradeLane(GameClientID sessionID, bool isInLane);
 // The server has moved the ship, for example to another system. Positions far from target are ignored
 // until the client reports one near it; the jump is not logged.
-void OnServerMove(GameClientID sessionID, Vector const& target);
+void OnServerMove(GameClientID sessionID, const Vector& target);
 
 // Only for objects of the sender, with a damage that is finite and not negative.
-bool AcceptObjCollision(SPObjCollisionInfo const& info, CSrvGameObject const* target, GameClientID sessionID);
+bool AcceptObjCollision(const SPObjCollisionInfo& info, const CSrvGameObject* target, GameClientID sessionID);
 // Only for objects of the sender.
-bool AcceptBadLandsCollision(SPBadLandsObjCollisionInfo const& info, CSrvGameObject const* target,
+bool AcceptBadLandsCollision(const SPBadLandsObjCollisionInfo& info, const CSrvGameObject* target,
                              GameClientID sessionID);
 // Only for hits of the sender's ship with a munition that it can fire, or on objects of the
 // sender. Measures the rate and the range.
-bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject const* victim,
+bool AcceptMunitionCollision(const SPMunitionCollisionInfo& info, const CSrvGameObject* victim,
                              GameClientID sessionID);
 // Only for a player in space near the position, with loot and an amount that a zone there gives.
 // Measures the rate.
-bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, GameArchetypeID lootID,
+bool AcceptMineAsteroid(StarSystemID systemID, const Vector& position, GameArchetypeID lootID,
                         GameArchetypeID secondaryLoot, unsigned int quantity, GameClientID sessionID);
 // Only for the sender's ship and finite values. Measures the speed and jumps of the position.
-bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, GameClientID sessionID);
+bool AcceptObjUpdate(const SPObjUpdateInfo& info, const CSrvGameObject* obj, GameClientID sessionID);
 // The base where the ship may land: the ship must be in the dock queue and inside the docking
 // sphere. 0 otherwise, which is logged.
 UniverseBaseID QueuedDockBase(UniverseBaseID baseID, GameClientID sessionID);
@@ -77,9 +77,9 @@ UniverseBaseID QueuedDockBase(UniverseBaseID baseID, GameClientID sessionID);
 // the answer to a request can arrive after the request has ended.
 bool AcceptStopTradeRequest(GameClientID sessionID);
 // An item for the offer of the sender or back from it. Only for a count above 0.
-bool AcceptTradeItem(EquipDesc const& item, GameClientID sessionID);
+bool AcceptTradeItem(const EquipDesc& item, GameClientID sessionID);
 // Logged when an offered item is reported with more health than knownHealth, that of the server.
-void ObserveTradeHealth(GameClientID sessionID, EquipDesc const& item, float knownHealth);
+void ObserveTradeHealth(GameClientID sessionID, const EquipDesc& item, float knownHealth);
 
 // Only for the ship of the sender.
 bool AcceptHail(WorldObjectID shipID);
@@ -97,16 +97,16 @@ bool AcceptCameraScene(GameClientID sessionID);
 void ObserveCommComplete(WorldObjectID speakerID, WorldObjectID listenerID);
 // Logged when the hull is repaired without a cash request.
 void ObserveHullStatus(GameClientID sessionID, float oldHealth, float newHealth);
-void MeasureTradeDistance(GameClientID sessionID, CSrvGameObject const* ownShip, CSrvGameObject const* partnerShip);
+void MeasureTradeDistance(GameClientID sessionID, const CSrvGameObject* ownShip, const CSrvGameObject* partnerShip);
 // Adds a line to the report of PlayerData::CheckForCheats: the surplus and what the player has
 // more of than at the landing.
-void ReportDetector(PlayerData const& player, char const* reason, long long surplus);
+void ReportDetector(const PlayerData& player, const char* reason, long long surplus);
 // How many of archID the ship packages bought since the landing contain.
 int PackageCountThisVisit(GameClientID sessionID, GameArchetypeID archID);
 
 // The requests of a trade on a base, in the order in which they come.
-void OnGoodBuy(GFGoodBuyInfo const& info, GameClientID sessionID);
-void OnGoodSell(GFGoodSellInfo const& info, GameClientID sessionID);
+void OnGoodBuy(const GFGoodBuyInfo& info, GameClientID sessionID);
+void OnGoodSell(const GFGoodSellInfo& info, GameClientID sessionID);
 // false for the payment of a sale, which AcceptRemoveItem makes later; otherwise delta is the amount
 // to use.
 bool CashChange(int& delta, GameClientID sessionID);

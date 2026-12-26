@@ -34,7 +34,7 @@ public:
     void Draw() override;
 
     // An accepted offer closes the board; otherwise the selection is cleared and the reason shown.
-    static void OnAcceptResult(MissionVendorAcceptanceInfo const& result);
+    static void OnAcceptResult(const MissionVendorAcceptanceInfo& result);
     // The server says why the board is empty. The board need not be open.
     static void OnNoMissions(MVEmptyReason reason);
 
@@ -56,16 +56,16 @@ private:
     // Without a selection it shows m_StatusText.
     void ShowSelected() override;
     void RevealSelected() override;
-    void OnClick(CWinControl const* sender) override;
+    void OnClick(const CWinControl* sender) override;
 
     void CreateAcceptButton();
     void CreateRow(int row);
     void CreateOfferDetails();
     void LoadOffers();
-    static RowIcon GetOfferIcon(MissionVendorProperties const& offer);
-    static void ShowOffer(MissionVendorRow& row, MissionVendorProperties const& offer);
+    static RowIcon GetOfferIcon(const MissionVendorProperties& offer);
+    static void ShowOffer(MissionVendorRow& row, const MissionVendorProperties& offer);
     static void ClearRow(MissionVendorRow& row);
 
-    CNNMissionVendor(CNNMissionVendor const&) = delete;
-    CNNMissionVendor& operator=(CNNMissionVendor const&) = delete;
+    CNNMissionVendor(const CNNMissionVendor&) = delete;
+    CNNMissionVendor& operator=(const CNNMissionVendor&) = delete;
 };

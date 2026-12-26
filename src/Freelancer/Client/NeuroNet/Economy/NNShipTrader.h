@@ -27,11 +27,11 @@ enum ShipOfferStatus
 struct ShipOffer
 {
     TradeGoodID GoodID = NO_GOOD_ID;
-    CGoodInfo const* Package = nullptr; // null when the ship is unknown
+    const CGoodInfo* Package = nullptr; // null when the ship is unknown
     int Price = 0;                      // with the addons
     int NameIDs = 0;
     int ShipClass = 0;
-    char const* MeshPath = "";          // "" without an icon
+    const char* MeshPath = "";          // "" without an icon
     int RequiredLevel = 0;
     ShipOfferStatus Status = SHIP_OFFER_BUYABLE;
     int MarketIndex = 0;                // the position in the list of ships that the base sells
@@ -57,7 +57,7 @@ public:
     void Update() override;
     void Draw() override;
     // Returns false, also for Escape, which closes the window.
-    bool KeyEvent(unsigned key, unsigned char const* modifiers) override;
+    bool KeyEvent(unsigned key, const unsigned char* modifiers) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
     void CloseFromOutside() override;
 
@@ -69,9 +69,9 @@ public:
     void RefreshRows();
 
 private:
-    static int const MAX_SHIP_ROWS = 3;
-    static int const CURRENT_SHIP_ROW = -2;
-    static int const NO_ROW = -1;
+    static const int MAX_SHIP_ROWS = 3;
+    static const int CURRENT_SHIP_ROW = -2;
+    static const int NO_ROW = -1;
 
     CWinControl* m_CancelButton = nullptr;
     ShipRow m_Rows[MAX_SHIP_ROWS];      // one for each entry of m_Offers
@@ -100,24 +100,24 @@ private:
     unsigned m_ReputationRevision = 0;  // at the latest RefreshRows
 
 private:
-    void CreateShipRow(int index, ShipOffer const& offer);
+    void CreateShipRow(int index, const ShipOffer& offer);
     void CreateCurrentShipControls();
     void CreatePreviewControls();
     void CreateWelcomeControls();
     void CloseWindow();
-    static void ShowOffer(ShipRow& row, ShipOffer const& offer);
+    static void ShowOffer(ShipRow& row, const ShipOffer& offer);
     // The row of a frame, NO_ROW for another control and for a row whose ship is unknown.
-    int FindRow(CWinControl const* sender) const;
-    void OnClick(CWinControl const* sender);
+    int FindRow(const CWinControl* sender) const;
+    void OnClick(const CWinControl* sender);
     // Opens the dealer when the player can buy the ship of the row. Returns true then.
-    bool OnDoubleClick(CWinControl const* sender);
+    bool OnDoubleClick(const CWinControl* sender);
     // Both frames of a row are highlighted together.
-    void HighlightRowOf(CWinControl const* sender, bool highlighted);
+    void HighlightRowOf(const CWinControl* sender, bool highlighted);
     // Sets m_Selected and lights its frames.
     void MarkSelectedRow(int row);
     void ShowInfoPanes(int factsIDs, int statsIDs, int valuesIDs);
     void UpdateBuyControls();
 
-    CNNShipTrader(CNNShipTrader const&) = delete;
-    CNNShipTrader& operator=(CNNShipTrader const&) = delete;
+    CNNShipTrader(const CNNShipTrader&) = delete;
+    CNNShipTrader& operator=(const CNNShipTrader&) = delete;
 };

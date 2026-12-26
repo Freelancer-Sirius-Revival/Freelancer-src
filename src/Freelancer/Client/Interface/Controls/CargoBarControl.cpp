@@ -25,7 +25,7 @@ namespace
     CWinfactory<CCargoBarControl> s_CargoBarControlFactory(CCargoBarControl::FACTORY_NAME);
 
     // The part of value that holds RENDER_ARG_NO_WIRE_RENDER: no border.
-    uintptr_t const RENDER_FLAGS_HIGH_WORD = 0xffff0000;
+    const uintptr_t RENDER_FLAGS_HIGH_WORD = 0xffff0000;
 } // namespace
 
 namespace
@@ -34,8 +34,8 @@ namespace
     void DrawBarQuad(float x0, float y0, float width, float height)
     {
         Win3DBegin(WIN3D_QUADS);
-        float const x1 = x0 + width;
-        float const y1 = y0 + height;
+        const float x1 = x0 + width;
+        const float y1 = y0 + height;
         Win3DVertex3f(x0, y0, 0.0f);
         Win3DVertex3f(x1, y0, 0.0f);
         Win3DVertex3f(x1, y1, 0.0f);
@@ -78,7 +78,7 @@ void CCargoBarControl::GetAttachOrientation(Matrix* outOrientation)
 {
     Matrix identity;
     MatrixSetIdentity(identity);
-    Matrix const* source = &identity;
+    const Matrix* source = &identity;
     if (m_Parent != nullptr && m_Parent->AsWinControl() != nullptr)
         source = &m_AttachXform.rotation;
     *outOrientation = *source;
@@ -98,7 +98,7 @@ void CCargoBarControl::GetAttachPosition(Vector* outPosition)
 // Retail: 0x0055eb40
 bool CCargoBarControl::Create(CWin3D* newParent, void* data)
 {
-    bool const result = CWin3D::Create(newParent, nullptr);
+    const bool result = CWin3D::Create(newParent, nullptr);
     INIReader* const ini = static_cast<INIReader*>(data);
     if (ini == nullptr || !result)
         return result;
@@ -143,9 +143,9 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
         }
         if (ini->IsValue("color"))
         {
-            double const blue = ini->GetValueFloat(2);
-            double const green = ini->GetValueFloat(1);
-            double const red = ini->GetValueFloat(0);
+            const double blue = ini->GetValueFloat(2);
+            const double green = ini->GetValueFloat(1);
+            const double red = ini->GetValueFloat(0);
             m_Color.r = (unsigned char)(int)red;
             m_Color.g = (unsigned char)(int)green;
             m_Color.b = (unsigned char)(int)blue;
@@ -155,9 +155,9 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
         if (!ini->IsValue("color_highlight"))
             continue;
 
-        double const blue = ini->GetValueFloat(2);
-        double const green = ini->GetValueFloat(1);
-        double const red = ini->GetValueFloat(0);
+        const double blue = ini->GetValueFloat(2);
+        const double green = ini->GetValueFloat(1);
+        const double red = ini->GetValueFloat(0);
         m_HighlightColor.r = (unsigned char)(int)red;
         m_HighlightColor.g = (unsigned char)(int)green;
         m_HighlightColor.b = (unsigned char)(int)blue;
@@ -167,10 +167,10 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
 }
 
 // Retail: 0x0055ee80
-void CCargoBarControl::Init(char const* meshPath, Vector const* newOffset, char const* hardpoint,
-                           Vector const* newHalfExtents, bool newHorizontal,
-                           int newToolTip2IDs, ColorRGBA8 const& newColor,
-                           ColorRGBA8 const& newHighlightColor)
+void CCargoBarControl::Init(const char* meshPath, const Vector* newOffset, const char* hardpoint,
+                           const Vector* newHalfExtents, bool newHorizontal,
+                           int newToolTip2IDs, const ColorRGBA8& newColor,
+                           const ColorRGBA8& newHighlightColor)
 {
     SetMesh(meshPath, 0);
     Offset = *newOffset;
@@ -200,13 +200,13 @@ void CCargoBarControl::Draw()
     Win3DDisable(WIN3D_TEXTURE2D);
     Win3DDisable(WIN3D_DEPTH_TEST);
 
-    ColorRGBA8 const chrome = g_HUDChromeColorRGBA;
-    ColorRGBA8 const segment = m_HighlightColor;
+    const ColorRGBA8 chrome = g_HUDChromeColorRGBA;
+    const ColorRGBA8 segment = m_HighlightColor;
 
     if (m_Capacity != 0.0f)
     {
-        float const width = HalfExtents.x + HalfExtents.x;
-        float const height = HalfExtents.y + HalfExtents.y;
+        const float width = HalfExtents.x + HalfExtents.x;
+        const float height = HalfExtents.y + HalfExtents.y;
 
         if (m_Horizontal)
         {
@@ -222,18 +222,18 @@ void CCargoBarControl::Draw()
                 }
 
                 // The tail segment ends at m_Used.
-                double const inverse = 1.0 / m_Capacity;
-                float const usedLength = (float)(inverse * m_Used * width);
+                const double inverse = 1.0 / m_Capacity;
+                const float usedLength = (float)(inverse * m_Used * width);
                 float tailLength = 0.0f;
                 if (m_TailSegment != 0.0f)
                 {
                     tailLength = (float)(inverse * m_TailSegment * width);
                     Win3DColor4Ub(segment.r, segment.g, segment.b, 0xff);
-                    float const tailStart = usedLength - HalfExtents.x - tailLength;
+                    const float tailStart = usedLength - HalfExtents.x - tailLength;
                     DrawBarQuad(tailStart, -HalfExtents.y, tailLength, height);
                 }
 
-                float const fillLength = usedLength - headLength - tailLength;
+                const float fillLength = usedLength - headLength - tailLength;
                 Win3DColor4Ub(m_Color.r, m_Color.g, m_Color.b, m_Color.a);
                 DrawBarQuad(headLength - HalfExtents.x, -HalfExtents.y, fillLength, height);
             }
@@ -249,18 +249,18 @@ void CCargoBarControl::Draw()
                 DrawBarQuad(-HalfExtents.x, -HalfExtents.y, width, headLength);
             }
 
-            double const inverse = 1.0 / m_Capacity;
-            float const usedLength = (float)(inverse * m_Used * height);
+            const double inverse = 1.0 / m_Capacity;
+            const float usedLength = (float)(inverse * m_Used * height);
             float tailLength = 0.0f;
             if (m_TailSegment != 0.0f)
             {
                 tailLength = (float)(inverse * m_TailSegment * height);
                 Win3DColor4Ub(segment.r, segment.g, segment.b, 0xff);
-                float const tailStart = usedLength - HalfExtents.y - tailLength;
+                const float tailStart = usedLength - HalfExtents.y - tailLength;
                 DrawBarQuad(-HalfExtents.x, tailStart, width, tailLength);
             }
 
-            float const fillLength = usedLength - headLength - tailLength;
+            const float fillLength = usedLength - headLength - tailLength;
             Win3DColor4Ub(m_Color.r, m_Color.g, m_Color.b, m_Color.a);
             DrawBarQuad(-HalfExtents.x, headLength - HalfExtents.y, width, fillLength);
         }
@@ -281,7 +281,7 @@ void CCargoBarControl::Draw()
 }
 
 // Retail: 0x0055f5a0
-void CCargoBarControl::SetPosition(Vector const* newPosition)
+void CCargoBarControl::SetPosition(const Vector* newPosition)
 {
     Vector attach;
     GetAttachPosition(&attach);
@@ -290,7 +290,7 @@ void CCargoBarControl::SetPosition(Vector const* newPosition)
 }
 
 // Retail: 0x0055f5f0
-void CCargoBarControl::SetOrientation(Matrix const* newOrientation)
+void CCargoBarControl::SetOrientation(const Matrix* newOrientation)
 {
     Matrix attach;
     GetAttachOrientation(&attach);
@@ -307,8 +307,8 @@ void CCargoBarControl::Update()
         if (m_ToolTip2IDs != 0)
         {
             // The address of the control identifies the tool tip.
-            int const usedCount = (int)m_Used;
-            int const capacityCount = (int)m_Capacity;
+            const int usedCount = (int)m_Used;
+            const int capacityCount = (int)m_Capacity;
             wchar_t name[0x100];
             GetIDsStringWWithRawFallback((unsigned)m_ToolTip2IDs, name, _countof(name) - 1);
             wchar_t text[0x100];
@@ -327,8 +327,8 @@ void CCargoBarControl::Update()
         }
         else
         {
-            int const usedCount = (int)m_Used;
-            int const capacityCount = (int)m_Capacity;
+            const int usedCount = (int)m_Used;
+            const int capacityCount = (int)m_Capacity;
             wchar_t text[0x100];
             swprintf(text, _countof(text), L"%d/%d", usedCount, capacityCount);
             ToolTipHoverInfo info;
@@ -342,21 +342,21 @@ void CCargoBarControl::Update()
 }
 
 // Retail: 0x0055fa00
-void CCargoBarControl::MouseEnter(Vector const*)
+void CCargoBarControl::MouseEnter(const Vector*)
 {
     m_Hovered = true;
     TellParent(WIN_NOTIFY_HIGHLIGHT);
 }
 
 // Retail: 0x0055fa40
-void CCargoBarControl::MouseLeave(Vector const*)
+void CCargoBarControl::MouseLeave(const Vector*)
 {
     m_Hovered = false;
     TellParent(WIN_NOTIFY_UNHIGHLIGHT);
 }
 
 // Retail: 0x0055fa80
-bool CCargoBarControl::HitTest(Vector const* ray)
+bool CCargoBarControl::HitTest(const Vector* ray)
 {
     // Without the hit offset and the notification of CWinControl.
     Transform xform;
@@ -405,12 +405,12 @@ intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t value, uintptr_t extra
 }
 
 // Retail: 0x005a1080
-CCargoBarControl* CWinControl::CreateCargoBarControl(char const* name, char const* meshPath,
-                                                   Vector const* newOffset, char const* hardpoint,
-                                                   Vector const* newHalfExtents,
+CCargoBarControl* CWinControl::CreateCargoBarControl(const char* name, const char* meshPath,
+                                                   const Vector* newOffset, const char* hardpoint,
+                                                   const Vector* newHalfExtents,
                                                    bool horizontal, int toolTip2IDs,
-                                                   ColorRGBA8 const& color,
-                                                   ColorRGBA8 const& highlightColor)
+                                                   const ColorRGBA8& color,
+                                                   const ColorRGBA8& highlightColor)
 {
     CCargoBarControl* const bar = WinCreate<CCargoBarControl>(name, this);
     if (bar != nullptr)

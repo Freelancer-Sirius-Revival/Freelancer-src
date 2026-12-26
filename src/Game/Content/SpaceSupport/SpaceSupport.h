@@ -8,4 +8,4 @@ class CContentNpcShip;
 
 // The guide of a registered ship gets every SpaceSupport message.
 void __cdecl RegisterGuidedShip(CContentNpcShip* ship);
-void __cdecl UnregisterGuidedShip(CContentNpcShip const* ship);
+void __cdecl UnregisterGuidedShip(const CContentNpcShip* ship);

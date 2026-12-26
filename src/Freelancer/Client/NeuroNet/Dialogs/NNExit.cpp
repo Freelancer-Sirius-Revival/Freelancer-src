@@ -21,8 +21,8 @@ namespace
 {
     CWinfactory<CNNExit> s_NNExitFactory("NN_Exit");
 
-    char const EXIT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
-    char const EXIT_TEXT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4textplain.3db";
+    const char EXIT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
+    const char EXIT_TEXT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4textplain.3db";
 } // namespace
 
 // Retail: 0x00471790
@@ -35,14 +35,14 @@ CWinControl* CNNExit::CreateAnswerButton(int index, float x, unsigned captionIDs
 {
     char name[0x100];
     FormatToBuffer(name, "ExitButtonBox%d", index);
-    Vector const boxPosition = {x, -0.075f, -1.0f};
-    Vector const boxExtents = {0.089f, 0.021f, 0.0f};
+    const Vector boxPosition = {x, -0.075f, -1.0f};
+    const Vector boxExtents = {0.089f, 0.021f, 0.0f};
     CWinControl* const button =
         CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item", &boxPosition, &boxExtents,
                                 NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
     FormatToBuffer(name, "ExitButtonText%d", index);
-    Vector const captionPosition = {x, -0.071f, -1.0f};
+    const Vector captionPosition = {x, -0.071f, -1.0f};
     CreateTextControl(name, "ButtonText", &captionPosition, nullptr, 0.27f, 0.03f, captionIDs,
                       FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     return button;
@@ -61,7 +61,7 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
 
     MouseSetCursor("arrow", false);
 
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
 
     CreateFrame("ExitFrame", EXIT_FRAME_MESH, {0.0f, 0.0f, -1.0f});
 

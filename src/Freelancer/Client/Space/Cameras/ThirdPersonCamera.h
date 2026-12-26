@@ -15,9 +15,9 @@ class IBehaviorManager; // Common/IBehaviorManager.h
 
 struct CThirdPersonCamera : CHUDCamera
 {
-    char const* GetName() const override;
-    void Attach(IObjRW const* object) override;
-    bool Activate(int const* viewRect4) override;
+    const char* GetName() const override;
+    void Attach(const IObjRW* object) override;
+    bool Activate(const int* viewRect4) override;
     void Deactivate() override;
     void Update(float deltaSeconds) override;
     void DrawScene(unsigned layerFlags, unsigned unused) override;
@@ -72,11 +72,11 @@ private:
     // The steps of Solve.
     void ResetTracking(float speed, IBehaviorManager* manager);
     float TrackSpeed(float speed, float deltaSeconds);
-    void AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorManager* manager, float deltaSeconds);
+    void AutoLevel(Matrix& m, const Matrix* shipRot, IBehaviorManager* manager, float deltaSeconds);
     void LevelToResetUp(Matrix& m, IBehaviorManager* manager, float deltaSeconds);
-    Vector TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector const& cameraOffset,
+    Vector TurnAndPlace(Matrix& m, const Matrix* shipRot, const Vector& cameraOffset,
                         float deltaSeconds);
-    Matrix ThrottleTurn(Vector const& localThrottle) const;
+    Matrix ThrottleTurn(const Vector& localThrottle) const;
     float LimitTurn(float angle, float deltaSeconds);
 };
 

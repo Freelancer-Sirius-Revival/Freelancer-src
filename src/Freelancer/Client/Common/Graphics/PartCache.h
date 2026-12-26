@@ -39,9 +39,9 @@ private:
     bool m_Hidden;
     bool m_Active;
 
-    void BuildFromWire(IVMeshWire const* wire, Transform const* xform);
-    void BuildFromMesh(IMeshRead* mesh, Transform const* xform);
-    void AddVertex(Vector const& source, Transform const& xform);
+    void BuildFromWire(const IVMeshWire* wire, const Transform* xform);
+    void BuildFromMesh(IMeshRead* mesh, const Transform* xform);
+    void AddVertex(const Vector& source, const Transform& xform);
 
 public:
     PartCacheEntry();
@@ -73,7 +73,7 @@ public:
     bool ActivatePart(InstanceIndex instance, bool recurseChildren, unsigned tag);
 
     // Draws the active parts as unlit lines.
-    void Draw(ICamera* camera, Transform const* xform);
+    void Draw(ICamera* camera, const Transform* xform);
 
 private:
     PartCacheEntry* FindRecord(InstanceIndex instance);
@@ -87,4 +87,4 @@ typedef std::map<long, int> RendererLODMap;
 int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* saved);
 
 // The saved LODs are limited to the levels that each instance still has.
-void RestoreRendererLods(RendererLODMap const& saved);
+void RestoreRendererLods(const RendererLODMap& saved);

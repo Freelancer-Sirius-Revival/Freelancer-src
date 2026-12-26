@@ -9,15 +9,15 @@
 #include <cwchar>
 #include <string>
 
-inline std::string HexFromText(wchar_t const* text)
+inline std::string HexFromText(const wchar_t* text)
 {
-    std::size_t const HEX_DIGITS_PER_CHAR = 4;
+    const std::size_t HEX_DIGITS_PER_CHAR = 4;
     std::string hex(std::wcslen(text) * HEX_DIGITS_PER_CHAR, '\0');
     WideToHex(text, hex.data());
     return hex;
 }
 
-inline std::wstring TextFromHex(char const* hex)
+inline std::wstring TextFromHex(const char* hex)
 {
     // Text that is not hexadecimal gives at most one character per byte.
     std::wstring text(std::strlen(hex), L'\0');

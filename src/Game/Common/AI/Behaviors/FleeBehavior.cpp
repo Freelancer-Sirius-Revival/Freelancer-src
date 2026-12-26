@@ -16,7 +16,7 @@ using pub::AI::CContentCallback;
 namespace
 {
 // In metres.
-float const FLEE_DESTINATION_OFFSET_X = 10000.0f;
+const float FLEE_DESTINATION_OFFSET_X = 10000.0f;
 
 // In metres.
 constexpr float FLEE_ARRIVAL_RADIUS = 500.0f;
@@ -66,8 +66,8 @@ CBehavior* CFleeBehavior::ActiveDelegate() const
 // Retail: 0x062c70b0
 BehaviorReadiness CFleeBehavior::OnEvaluateReadiness()
 {
-    SystemManager const* const sys = m_SysMgr;
-    pub::AI::Personality::JobStruct const& job = sys->PersonalityData.JobParams;
+    const SystemManager* const sys = m_SysMgr;
+    const pub::AI::Personality::JobStruct& job = sys->PersonalityData.JobParams;
 
     m_FollowFleeingTarget = false;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
@@ -76,7 +76,7 @@ BehaviorReadiness CFleeBehavior::OnEvaluateReadiness()
         IObjRW* const watched = sys->FormationLeaders.GetCurrentLeader();
         if (watched != nullptr)
         {
-            IBehaviorManager const* const targetMgr = GetBehaviorManager(watched);
+            const IBehaviorManager* const targetMgr = GetBehaviorManager(watched);
             if (targetMgr->GetCurrentBehaviorIndex() == BEHAVIOR_FLEE)
             {
                 m_FollowFleeingTarget = true;
@@ -97,7 +97,7 @@ BehaviorReadiness CFleeBehavior::OnEvaluateReadiness()
     float shieldMax = 0.0f;
     bool shieldActive = false;
     {
-        IObjRW const* const object = sys->OwnerObject();
+        const IObjRW* const object = sys->OwnerObject();
         (void)object->GetShieldStatus(shieldCur, shieldMax, shieldActive);
     }
 
@@ -107,7 +107,7 @@ BehaviorReadiness CFleeBehavior::OnEvaluateReadiness()
 
     bool flee = false;
     {
-        double const ratio = ((double)hull + (double)shieldCur) /
+        const double ratio = ((double)hull + (double)shieldCur) /
                              ((double)maxHull + (double)shieldMax);
         if (ratio < (double)job.FleeWhenHullDamagedPercent)
         {
@@ -151,14 +151,14 @@ BehaviorUpdateResult CFleeBehavior::OnUpdate()
         Vector destination = { 0.0f, 0.0f, 0.0f };
         WorldObjectID destinationID = NO_OBJECT_ID;
         float radius = FLEE_ARRIVAL_RADIUS;
-        WorldObjectID const ownerID = sys->SelfTarget.Iface->GetID();
+        const WorldObjectID ownerID = sys->SelfTarget.Iface->GetID();
         if (!m_BehaviorMgr->RequestFleeDestination(
                 ownerID, m_FleeReason,
                 type, destination, destinationID, radius))
         {
             // Without an answer the ship flies along the x axis.
             type = CContentCallback::FLEE_DEST_POINT;
-            Vector const& ownPos = sys->SelfTarget.Position();
+            const Vector& ownPos = sys->SelfTarget.Position();
             destination.x = ownPos.x + FLEE_DESTINATION_OFFSET_X;
             destination.y = ownPos.y;
             destination.z = ownPos.z;
@@ -171,7 +171,7 @@ BehaviorUpdateResult CFleeBehavior::OnUpdate()
             pub::AI::CDirectiveDockOp op;
             op.DockObjectID = destinationID;
             m_HasSavedDirective = false;
-            IDirectiveInfo const* const current = m_BehaviorMgr->GetCurrentDirective();
+            const IDirectiveInfo* const current = m_BehaviorMgr->GetCurrentDirective();
             if (current != nullptr &&
                 current->GetBehaviorID() == BEHAVIOR_DOCK)
             {
@@ -196,7 +196,7 @@ BehaviorUpdateResult CFleeBehavior::OnUpdate()
             }
             op.ArrivalRange = radius;
             m_HasSavedDirective = false;
-            IDirectiveInfo const* const current = m_BehaviorMgr->GetCurrentDirective();
+            const IDirectiveInfo* const current = m_BehaviorMgr->GetCurrentDirective();
             if (current != nullptr &&
                 current->GetBehaviorID() == BEHAVIOR_GOTO)
             {
@@ -226,7 +226,7 @@ BehaviorUpdateResult CFleeBehavior::OnUpdate()
     if (delegate != nullptr)
     {
         delegate->SetDeltaTime(m_DeltaTime);
-        BehaviorUpdateResult const childResult = delegate->Run();
+        const BehaviorUpdateResult childResult = delegate->Run();
         if (childResult != BEHAVIOR_UPDATE_FINISHED && childResult != BEHAVIOR_UPDATE_ABORTED)
             return BEHAVIOR_UPDATE_RUNNING;
     }
@@ -261,7 +261,7 @@ void CFleeBehavior::OnDisengage()
         if (m_GotoDelegate == nullptr)
             return;
         m_GotoDelegate->OnDisengage();
-        IDirectiveInfo const* const current = m_BehaviorMgr->GetCurrentDirective();
+        const IDirectiveInfo* const current = m_BehaviorMgr->GetCurrentDirective();
         if (current != nullptr &&
             current->GetBehaviorID() == BEHAVIOR_GOTO &&
             m_HasSavedDirective)
@@ -276,7 +276,7 @@ void CFleeBehavior::OnDisengage()
             return;
         m_DockDelegate->OnDisengage();
         m_DockDelegate->ReleaseDirectiveTarget();
-        IDirectiveInfo const* const current = m_BehaviorMgr->GetCurrentDirective();
+        const IDirectiveInfo* const current = m_BehaviorMgr->GetCurrentDirective();
         if (current != nullptr &&
             current->GetBehaviorID() == BEHAVIOR_DOCK &&
             m_HasSavedDirective)
@@ -288,7 +288,7 @@ void CFleeBehavior::OnDisengage()
 }
 
 // Retail: 0x062c7710
-void CFleeBehavior::OnEvent(BehaviorManagerEvent const* event)
+void CFleeBehavior::OnEvent(const BehaviorManagerEvent* event)
 {
     RefreshDelegates();
     CBehavior* const delegate = ActiveDelegate();

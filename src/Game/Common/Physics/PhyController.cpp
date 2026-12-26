@@ -51,7 +51,7 @@ void __cdecl PhySys::CController::Register(CController* ctrl, CObject* object)
 {
     if (object->BodyPtr == nullptr)
     {
-        Archetype::CRootArchetype const* const arch = object->GetArchetype();
+        const Archetype::CRootArchetype* const arch = object->GetArchetype();
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: An object of archetype 0x%08x (%s) has no physics body; its "
               "controller is not attached\n",
@@ -82,18 +82,18 @@ void __cdecl PhySys::CController::UnRegister(CController* ctrl)
 
 // Only for the first core.
 // Retail: 0x06285d60
-void PhySys::CController::Push(Vector const& force, float dt)
+void PhySys::CController::Push(const Vector& force, float dt)
 {
     IVP_Core* const core = m_Cores.elems[0];
-    Vector const copy = force;
+    const Vector copy = force;
     core->push_core_linear(&copy, dt);
 }
 
 // Only for the first core.
 // Retail: 0x06285da0
-void PhySys::CController::Rotate(Vector const& torque, float dt)
+void PhySys::CController::Rotate(const Vector& torque, float dt)
 {
     IVP_Core* const core = m_Cores.elems[0];
-    Vector const copy = torque;
+    const Vector copy = torque;
     core->push_core_angular_ws(&copy, dt);
 }

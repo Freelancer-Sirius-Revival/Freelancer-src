@@ -40,7 +40,7 @@ namespace
         bool ParagraphEnd;
     };
 
-    void PushLayoutFrame(std::deque<LayoutFrame>& frames, RenderDisplayList const& list)
+    void PushLayoutFrame(std::deque<LayoutFrame>& frames, const RenderDisplayList& list)
     {
         LayoutFrame frame = { list.GetNodes().begin(), list.GetNodes().end() };
         frames.push_back(frame);
@@ -66,7 +66,7 @@ namespace
                 PushLayoutFrame(frames, ref->GetList());
                 continue;
             }
-            auto const* const style = dynamic_cast<CStyleNode const*>(node);
+            const auto* const style = dynamic_cast<const CStyleNode*>(node);
             if (style != nullptr)
             {
                 PushLayoutFrame(frames, StyleCollection::GetStyle(style->GetStyleID()));
@@ -77,7 +77,7 @@ namespace
         return nullptr;
     }
 
-    VisualSize MeasureTextNode(CTextRenderContext& ctx, CTRANode& attrNode, CTextNode const& textNode)
+    VisualSize MeasureTextNode(CTextRenderContext& ctx, CTRANode& attrNode, const CTextNode& textNode)
     {
         ctx.PushState();
         attrNode.Execute(ctx, false);
@@ -89,10 +89,10 @@ namespace
     }
 
     // The height is the greatest ascent plus the greatest descent of the entries.
-    VisualSize MeasureLine(std::list<LayoutLineEntry> const& line)
+    VisualSize MeasureLine(const std::list<LayoutLineEntry>& line)
     {
         VisualSize total = { 0, 0, 0, 0 };
-        for (LayoutLineEntry const& entry : line)
+        for (const LayoutLineEntry& entry : line)
         {
             const int descent = entry.Size.Height - entry.Size.Ascent;
             if (descent > total.Descent)
@@ -110,10 +110,10 @@ namespace
     }
 
     // Nodes with a width get a position in front. hCursor is the left edge of the line.
-    void CommitLine(RenderDisplayList& outRdl, std::list<LayoutLineEntry> const& line, int hCursor,
+    void CommitLine(RenderDisplayList& outRdl, const std::list<LayoutLineEntry>& line, int hCursor,
                     int baseline)
     {
-        for (LayoutLineEntry const& entry : line)
+        for (const LayoutLineEntry& entry : line)
         {
             if (!entry.ParagraphEnd)
             {
@@ -168,10 +168,10 @@ namespace
     }
 
     // An empty CTextNode leaves outText as it is.
-    void ReadTextRun(CRDLNode* node, wchar_t const*& outText, int& outLength)
+    void ReadTextRun(CRDLNode* node, const wchar_t*& outText, int& outLength)
     {
-        auto const* const asText = dynamic_cast<CTextNode const*>(node);
-        auto const* const asPtr = dynamic_cast<CTextPtrNode const*>(node);
+        const auto* const asText = dynamic_cast<const CTextNode*>(node);
+        const auto* const asPtr = dynamic_cast<const CTextPtrNode*>(node);
         if (asText != nullptr)
         {
             outLength = (int)asText->GetText().size();
@@ -202,7 +202,7 @@ namespace
 // node that does not fit is split between words, or moved to the next line, or split between
 // characters. When none of this works it stands out of the line, or is left out with singleLine.
 // Retail: 0x06326600
-bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rdl, int maxWidth, RenderDisplayList& outRdl, int originH, int originV, bool singleLine, int* outHeight, bool wordWrap)
+bool __cdecl LayoutRichText(CTextRenderContext& ctx, const RenderDisplayList& rdl, int maxWidth, RenderDisplayList& outRdl, int originH, int originV, bool singleLine, int* outHeight, bool wordWrap)
 {
     bool result = false;
     std::list<std::unique_ptr<CRDLNode>> fragments;   // the parts of split nodes
@@ -245,7 +245,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
         }
 
         bool broken = false;
-        if (dynamic_cast<CParagraphNode const*>(node) != nullptr)
+        if (dynamic_cast<const CParagraphNode*>(node) != nullptr)
         {
             node->Execute(ctx, false);
             LayoutLineEntry entry;
@@ -257,7 +257,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
         }
         else if (node != nullptr)
         {
-            auto const* const justify = dynamic_cast<CJustifyNode const*>(node);
+            const auto* const justify = dynamic_cast<const CJustifyNode*>(node);
             if (justify != nullptr)
             {
                 justifyMode = (int)justify->GetJustify();
@@ -329,7 +329,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
 
 // Compares characters by their code. A text that goes on after the end of the other is greater.
 // Retail: 0x0632a020
-int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, bool caseSensitive)
+int __cdecl LexCompare(const RenderDisplayList& a, const RenderDisplayList& b, bool caseSensitive)
 {
     auto aCur = a.GetNodes().begin();
     auto bCur = b.GetNodes().begin();
@@ -360,7 +360,7 @@ int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, b
                 break;
             }
             // A CTextPtrNode without a text ends b.
-            if (dynamic_cast<CTextPtrNode const*>(node) != nullptr)
+            if (dynamic_cast<const CTextPtrNode*>(node) != nullptr)
             {
                 return aText != nullptr ? 1 : 0;
             }
@@ -402,7 +402,7 @@ int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, b
 std::map<unsigned short, StyleCollection::Style> StyleCollection::s_Styles;
 
 // Retail: 0x0632a2f0
-void StyleCollection::Style::ResetToAttributes(TextRenderAttributes const& attrs)
+void StyleCollection::Style::ResetToAttributes(const TextRenderAttributes& attrs)
 {
     Clear();
     Append(CTRANode(attrs, TEXT_ATTR_STYLE_MASK | TEXT_ATTR_FONT_MASK | TEXT_ATTR_COLOR_MASK, 0));
@@ -458,14 +458,14 @@ RenderDisplayList& RenderDisplayList::operator=(const RenderDisplayList& other)
     return *this;
 }
 
-void RenderDisplayList::Append(CRDLNode const& node)
+void RenderDisplayList::Append(const CRDLNode& node)
 {
     m_Nodes.emplace_back(node.Clone());
 }
 
-void RenderDisplayList::Append(RenderDisplayList const& source)
+void RenderDisplayList::Append(const RenderDisplayList& source)
 {
-    for (std::unique_ptr<CRDLNode> const& node : source.m_Nodes)
+    for (const std::unique_ptr<CRDLNode>& node : source.m_Nodes)
         Append(*node);
 }
 
@@ -479,7 +479,7 @@ bool RenderDisplayList::RemoveLastParagraph()
     for (auto it = m_Nodes.end(); it != m_Nodes.begin();)
     {
         --it;
-        if (dynamic_cast<CParagraphNode const*>(it->get()) != nullptr)
+        if (dynamic_cast<const CParagraphNode*>(it->get()) != nullptr)
         {
             m_Nodes.erase(it);
             return true;
@@ -491,7 +491,7 @@ bool RenderDisplayList::RemoveLastParagraph()
 // Retail: 0x06329cd0
 void RenderDisplayList::Execute(CTextRenderContext& ctx, bool draw)
 {
-    for (std::unique_ptr<CRDLNode> const& node : m_Nodes)
+    for (const std::unique_ptr<CRDLNode>& node : m_Nodes)
     {
         node->Execute(ctx, draw);
     }
@@ -500,7 +500,7 @@ void RenderDisplayList::Execute(CTextRenderContext& ctx, bool draw)
 // Retail: 0x06329d00
 void RenderDisplayList::Update(float dt)
 {
-    for (std::unique_ptr<CRDLNode> const& node : m_Nodes)
+    for (const std::unique_ptr<CRDLNode>& node : m_Nodes)
     {
         node->Update(dt);
     }
@@ -524,7 +524,7 @@ void RenderDisplayList::GetDimensions(CTextRenderContext& ctx, float& outWidth,
     float maxH = 0.0f;
     float maxV = 0.0f;
 
-    for (std::unique_ptr<CRDLNode> const& node : m_Nodes)
+    for (const std::unique_ptr<CRDLNode>& node : m_Nodes)
     {
         // A CRDLRefNode does not set its size: the ascent of the node before it counts again.
         node->GetVisualSize(ctx, nodeSize);
@@ -568,7 +568,7 @@ void RenderDisplayList::GetDimensions(CTextRenderContext& ctx, float& outWidth,
 int RenderDisplayList::GetElementCount() const
 {
     int total = 0;
-    for (std::unique_ptr<CRDLNode> const& node : m_Nodes)
+    for (const std::unique_ptr<CRDLNode>& node : m_Nodes)
     {
         int nodeSize = 0;
         node->GetElementSize(nodeSize);
@@ -583,7 +583,7 @@ bool RenderDisplayList::GetElementPos(CTextRenderContext& ctx, int index,
                                          float& outH, float& outV, float& outDepth)
 {
     int localPos = 0;
-    for (std::unique_ptr<CRDLNode> const& node : m_Nodes)
+    for (const std::unique_ptr<CRDLNode>& node : m_Nodes)
     {
         int size = 0;
         node->GetElementSize(size);

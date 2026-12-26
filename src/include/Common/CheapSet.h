@@ -15,7 +15,7 @@ struct CheapSet
     typedef typename std::vector<T>::iterator Iterator;
     typedef typename std::vector<T>::const_iterator ConstIterator;
 
-    Iterator Find(T const& value)
+    Iterator Find(const T& value)
     {
         Iterator it = Items.begin();
         for (; it != Items.end(); ++it)
@@ -26,7 +26,7 @@ struct CheapSet
         return Items.end();
     }
 
-    ConstIterator Find(T const& value) const
+    ConstIterator Find(const T& value) const
     {
         ConstIterator it = Items.begin();
         for (; it != Items.end(); ++it)
@@ -38,7 +38,7 @@ struct CheapSet
     }
 
     // The bool is false when the value was there before.
-    std::pair<Iterator, bool> Insert(T const& value)
+    std::pair<Iterator, bool> Insert(const T& value)
     {
         Iterator it = Find(value);
         if (it != Items.end())

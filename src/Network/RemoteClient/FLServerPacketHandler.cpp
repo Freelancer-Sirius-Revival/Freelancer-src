@@ -221,7 +221,7 @@ namespace
 
     void HandleMineAsteroid(const CMineAsteroidPacket& packet, IServer* server, GameClientID clientID)
     {
-        Vector const position = packet.Position;
+        const Vector position = packet.Position;
         server->MineAsteroid(packet.SystemID, position, packet.LootID, packet.SecondaryLoot,
                              packet.Quantity, clientID);
     }
@@ -491,7 +491,7 @@ namespace
         { FLPACKET_CLIENT_RTCDONE, HandlePacketAs<ForwardClientAndValue<CRTCDonePacket, &IServer::RTCDone>> },
     };
 
-    void DispatchClientPacket(GameClientID clientID, CDAPacket const* packet)
+    void DispatchClientPacket(GameClientID clientID, const CDAPacket* packet)
     {
         IServer* server = RemoteClientGetServer();
         const unsigned int channel = packet->GetChannel();

@@ -30,7 +30,7 @@ namespace
 
     void SwapFontAtlasMaterialKey(unsigned* outPrev, unsigned newKey)
     {
-        unsigned const prev = FontAtlasMaterialKey();
+        const unsigned prev = FontAtlasMaterialKey();
         FontAtlasSetMaterialKey(newKey);
         *outPrev = prev;
     }
@@ -86,8 +86,8 @@ void IMEFocusDrawPass()
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
 
-    SavedRenderState const depthFunc(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
-    SavedRenderState const depthWrite(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
+    const SavedRenderState depthFunc(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
+    const SavedRenderState depthWrite(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
 
     Win3DDisable(WIN3D_CULL_FACE);
 
@@ -131,8 +131,8 @@ void CClientIMEFocus::DrawRect(int x1, int y1, int x2, int y2, DWORD color)
     CFontStringChild* sizeProbe = static_cast<CFLIMEInputBox*>(box)->GetCompositionString();
     int sizeWH[2];
     sizeProbe->GetSize(sizeWH);
-    int const left = x1 - sizeWH[0];
-    int const right = x2 - sizeWH[0];
+    const int left = x1 - sizeWH[0];
+    const int right = x2 - sizeWH[0];
 
     ScreenQuadSetMaterialKey(s_IMEBackgroundKey);
 
@@ -157,7 +157,7 @@ void CClientIMEFocus::DrawRect(int x1, int y1, int x2, int y2, DWORD color)
 }
 
 // Retail: 0x00563cf0
-void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarVertex const* layout,
+void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, const IMEToolbarVertex* layout,
                                unsigned count)
 {
     // The background as a triangle fan, then the text in its middle.
@@ -167,7 +167,7 @@ void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarV
     for (unsigned index = 1; index < count; ++index)
     {
         const IMEToolbarVertex* const entry = &layout[index];
-        ColorRGBA8 const tint = ToolbarColor(entry->Color);
+        const ColorRGBA8 tint = ToolbarColor(entry->Color);
         Win3DColor3Ub(tint.r, tint.g, tint.b);
 
         Win3DVertex3f(entry->x, entry->y, 0.0f);
@@ -190,9 +190,9 @@ void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarV
     int sizeWH[2];
     m_ConfirmText->GetSize(sizeWH);
 
-    unsigned const originXBits =
+    const unsigned originXBits =
         (unsigned)posX - ((unsigned)sizeWH[0] >> 1);
-    unsigned const originYBits =
+    const unsigned originYBits =
         (unsigned)posY - ((unsigned)sizeWH[1] >> 1);
     FontStringDrawOrigin origin;
     origin.x = (float)originXBits;

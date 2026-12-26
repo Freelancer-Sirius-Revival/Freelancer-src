@@ -19,7 +19,7 @@ struct EffectArch
     int EffectType;                      // index of EffectTypeIndexFromName
     unsigned NicknameID;
     VisEffectArch* VisEffect;
-    char const* VisEffectName;
+    const char* VisEffectName;
     VisEffectArch* VisGeneric;
     BeamEffectArch* VisBeam;
     Archetype::ISound* SndEffect;
@@ -39,8 +39,8 @@ struct EffectArch
     EffectArch();
     // Drops the references that are still held, with a warning.
     ~EffectArch();
-    EffectArch(EffectArch const&) = delete;
-    EffectArch& operator=(EffectArch const&) = delete;
+    EffectArch(const EffectArch&) = delete;
+    EffectArch& operator=(const EffectArch&) = delete;
 
     // Also adds a use to the visual effect and the sound.
     void AddRef();
@@ -51,10 +51,10 @@ struct EffectArch
     bool ParseValue(INIReader* reader);
 
     // Takes over changed values from a second definition, with a warning for each.
-    void Merge(EffectArch const* incoming);
+    void Merge(const EffectArch* incoming);
 
     // R, G, B, A.
-    unsigned char const* GetLgtColor() const { return &LgtColorR; }
+    const unsigned char* GetLgtColor() const { return &LgtColorR; }
 
 private:
     unsigned ColorDword() const;
@@ -63,9 +63,9 @@ private:
 // Reads an effects ini file: [Effect], [EffectLOD], [EffectType], [VisEffect], [BeamSpear] and
 // [BeamBolt]. With reload a second [Effect] of the same nickname changes the first one, otherwise
 // it is ignored with a warning. Returns the number of new effects.
-int EffectArchLoadINI(char const* path, bool reload);
+int EffectArchLoadINI(const char* path, bool reload);
 
 void EffectArchShutdown();
 
 // Null when there is no such effect.
-EffectArch* FindEffectArch(unsigned const* nicknameID);
+EffectArch* FindEffectArch(const unsigned* nicknameID);

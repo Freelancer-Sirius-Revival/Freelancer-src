@@ -113,7 +113,7 @@ struct PlayerData
     // Adds an item and returns its id. Without a selected character in multiplayer it returns
     // SUBOBJ_ID_NONE. Without mission, a good that can be stacked is added to an existing stack.
     // notify sends FLPACKET_SERVER_SETADDITEM.
-    unsigned short AddEquipment(GameArchetypeID archID, CacheString const& hardpoint, int count,
+    unsigned short AddEquipment(GameArchetypeID archID, const CacheString& hardpoint, int count,
                                  float health, bool equipped, bool mission,
                                  bool notify);
 
@@ -124,7 +124,7 @@ struct PlayerData
     void RemoveCargo(GameArchetypeID archID, int count, float health, bool notify);
 
     // Changes the item id.
-    void ModifyEquipment(unsigned short id, CacheString const& hardpoint, int count, float health,
+    void ModifyEquipment(unsigned short id, const CacheString& hardpoint, int count, float health,
                           bool equipped);
 
     // Remembers the ship and the equipment, also without a selected character.
@@ -140,7 +140,7 @@ struct PlayerData
     void AdjustCash(int amount, bool countEarned);
 
     // Multiplayer: a ship outside the limits is destroyed, and the result is false.
-    bool CheckPositionBound(Vector const* position);
+    bool CheckPositionBound(const Vector* position);
 
     // Gives the player the ship and equipment of the last base again. A save needs it when the
     // ship is destroyed in multiplayer.
@@ -163,13 +163,13 @@ struct PlayerData
     void SetTradeRequest(GameClientID targetID);
 
     // Replaces the groups and sends FLPACKET_SERVER_SETCOLLISIONGROUPS.
-    void SetCollisionGroups(std::list<CollisionGroupDesc> const& groups);
+    void SetCollisionGroups(const std::list<CollisionGroupDesc>& groups);
 
     // A new ship starts with undamaged collision groups. An unknown archetype is refused.
     void SetShipArch(GameArchetypeID shipArch);
 
     // Replaces the equipment. Items without an id get a new one.
-    void LoadEquipment(EquipDescList const& newList);
+    void LoadEquipment(const EquipDescList& newList);
 
     // Sends the whole equipment once after the selection of a character with more items than the
     // character info packet can hold. The client must have applied that packet already, which it
@@ -196,21 +196,21 @@ struct PlayerData
 
     // Writes the character file. fileName is a name without a path; single player adds ".fl".
     // false when the player has cheated or the file cannot be opened.
-    bool SerializeToFile(char const* fileName, wchar_t const* description,
+    bool SerializeToFile(const char* fileName, const wchar_t* description,
                            unsigned int descripStrID);
 
     // Reads a character file. true when it has a [Player] section.
-    bool ReadCharacterFile(char const* path, SavedCharacter& record);
+    bool ReadCharacterFile(const char* path, SavedCharacter& record);
 
     // Reads dir\fileName into SavedCharacters and replaces the entry of an earlier reading. An entry
     // that cannot be read is removed.
-    bool ReadCharacterOfAccount(char const* dir, char const* fileName);
+    bool ReadCharacterOfAccount(const char* dir, const char* fileName);
 
     // Reads a file again that has just been written.
-    void RereadCharacter(char const* fileName);
+    void RereadCharacter(const char* fileName);
 
     // An empty name takes a free "Save%04x".
-    bool SaveGame(char const* name, wchar_t const* description, unsigned int descripStrID);
+    bool SaveGame(const char* name, const wchar_t* description, unsigned int descripStrID);
 
     // Writes a numbered save and copies it to AutoSave.fl. true when both have worked.
     bool MissionSave(unsigned int descripStrID);
@@ -222,7 +222,7 @@ struct PlayerData
     void SkipNextAutosave();
 
     // Copies a saved character into this slot and creates its reputation again.
-    void ApplySavedCharacter(SavedCharacter const& record, GameClientID sessionID);
+    void ApplySavedCharacter(const SavedCharacter& record, GameClientID sessionID);
 
     // Sends the visit map (VisitedStateHeader).
     void SendVisitedState(GameClientID sessionID);
@@ -231,18 +231,18 @@ struct PlayerData
 
     // The second part of SelectCharacter: takes the values of record, sends the client what it needs
     // and lets the controllers read the other sections of the file.
-    void StartSelectedCharacter(SavedCharacter const& record, GameClientID sessionID);
+    void StartSelectedCharacter(const SavedCharacter& record, GameClientID sessionID);
 
     // Writes a new character file from NewCharacter.fl or MPNewCharacter.fl, encodes it and loads
     // it.
-    bool CreateNewCharacter(CreateCharacterInfo const& info);
+    bool CreateNewCharacter(const CreateCharacterInfo& info);
 
     // Multiplayer only: takes the player out of the world, the group and the player lists.
     void DeselectCharacter(GameClientID sessionID);
 
     // false for an unknown character. In multiplayer the current character leaves the world
     // first, and the player lists and reputations are exchanged with all players.
-    bool SelectCharacter(CharacterID const& id, GameClientID sessionID);
+    bool SelectCharacter(const CharacterID& id, GameClientID sessionID);
 
     // Makes the list of characters: Restart.fl, AutoSave.fl, then the newest first. In
     // multiplayer a selected character is saved and leaves the world. Moves SaveFailureCount into
@@ -251,7 +251,7 @@ struct PlayerData
 
     // Deletes the file and the entry of a character. A selected one is deselected first;
     // Restart.fl is refused.
-    bool DestroyCharacter(CharacterID const& charID, GameClientID sessionID);
+    bool DestroyCharacter(const CharacterID& charID, GameClientID sessionID);
 
     // Multiplayer: disconnects the client.
     void DisconnectForCheat();
@@ -277,19 +277,19 @@ struct PlayerData
     // Handles a mission log message of the client: 0 clears the log, 1 adds entries at its front.
     void ApplyMissionLogUpdate(unsigned char* data, int dataLen);
 
-    Vector const& GetInitialPos() const { return InitialPos; }
-    Matrix const& GetInitialOrnt() const { return InitialOrnt; }
+    const Vector& GetInitialPos() const { return InitialPos; }
+    const Matrix& GetInitialOrnt() const { return InitialOrnt; }
 
     GameArchetypeID GetShipArchetype() const { return ShipArchetype; }
     float GetRelativeHealth() const { return RelativeHealth; }
-    EquipDescList const& GetEquipment() const { return Equipment; }
-    std::list<CollisionGroupDesc> const& GetCollisionGroups() const { return CollisionGroups; }
+    const EquipDescList& GetEquipment() const { return Equipment; }
+    const std::list<CollisionGroupDesc>& GetCollisionGroups() const { return CollisionGroups; }
 
     unsigned int GetRankLevel() const { return RankLevel; }
 
     void SetGroupMission(ContentControllerID missionID, GameClientID setBy);
 
-    void SetWeaponGroupLines(char const* text) { WeaponGroupLines = text; }
+    void SetWeaponGroupLines(const char* text) { WeaponGroupLines = text; }
     void SetInterfaceState(unsigned int value) { InterfaceState = value; }
 
 private:
@@ -303,13 +303,13 @@ private:
         std::vector< ::Reputation::Relation> Relations;
     };
 
-    WrittenState WritePlayerSection(CSaveGameWriter& writer, wchar_t const* description,
+    WrittenState WritePlayerSection(CSaveGameWriter& writer, const wchar_t* description,
                                     unsigned int descripStrID);
     void WriteSaveReputation(FILE* out, WrittenState& written) const;
     void WriteSaveLocation(FILE* out, WrittenState& written);
     void WriteSaveShip(FILE* out) const;
     void WriteRespawnShip(FILE* out);
-    void UpdateSavedCharacter(WrittenState const& written);
+    void UpdateSavedCharacter(const WrittenState& written);
 
 public:
     // The slot is used while ClientID is not 0.

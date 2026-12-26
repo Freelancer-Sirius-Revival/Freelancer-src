@@ -17,7 +17,7 @@ bool BillboardBatch::Begin(int vertexCount)
 }
 
 // Retail: 0x0054fd30
-void BillboardBatch::Add(Vector const& position, unsigned color, float u, float v)
+void BillboardBatch::Add(const Vector& position, unsigned color, float u, float v)
 {
     *m_Next = {position, color, u, v};
     ++m_Next;
@@ -25,7 +25,7 @@ void BillboardBatch::Add(Vector const& position, unsigned color, float u, float 
 
 void BillboardBatch::Draw()
 {
-    unsigned int const count = (unsigned int)(m_Next - static_cast<EffectVertex*>(m_Lock.Vertices));
+    const unsigned int count = (unsigned int)(m_Next - static_cast<EffectVertex*>(m_Lock.Vertices));
     m_Next = nullptr;
     DALib::g_VertexBuffer->UnlockVertexMemory(&m_Lock);
     if (count == 0)

@@ -14,7 +14,7 @@ class COMMON_API CEShieldGenerator : public CAttachedEquip
 {
 public:
     CEShieldGenerator(CEqObj* ownerObj, unsigned short equipID,
-                      Archetype::CShieldGeneratorArchetype const* arch, bool missionFlag);
+                      const Archetype::CShieldGeneratorArchetype* arch, bool missionFlag);
     virtual ~CEShieldGenerator();
 
     virtual bool IsFunctioning() const override;
@@ -28,11 +28,11 @@ public:
     {
         return EquipCast<CEShieldGenerator>(equip, EQUIP_TYPE_SHIELD_GEN);
     }
-    static CEShieldGenerator const* Cast(CEquip const* equip)
+    static const CEShieldGenerator* Cast(const CEquip* equip)
     {
         return EquipCast<CEShieldGenerator>(equip, EQUIP_TYPE_SHIELD_GEN);
     }
-    Archetype::CShieldGeneratorArchetype const* ShieldGenArch() const;
+    const Archetype::CShieldGeneratorArchetype* ShieldGenArch() const;
     CEShield* GetLinkedShield() const { return m_LinkedShield; }
     void SetLinkedShield(CEShield* shield) { m_LinkedShield = shield; }
 
@@ -49,7 +49,7 @@ class CEShieldIntruderChecker : public PhySys::CObjectCB
 public:
     virtual void Added(CObject* obj) override;
     virtual void Deleted(CObject* obj) override;
-    void Attach(CEShield const* shield);
+    void Attach(const CEShield* shield);
 
     PhySys::CPhantom* GetPhantom() const { return m_Phantom; }
     void SetPhantom(PhySys::CPhantom* value) { m_Phantom = value; }
@@ -65,7 +65,7 @@ public:
 class COMMON_API CEShield : public CAttachedEquip
 {
 public:
-    CEShield(CEqObj* ownerObj, unsigned short equipID, Archetype::CShieldArchetype const* arch,
+    CEShield(CEqObj* ownerObj, unsigned short equipID, const Archetype::CShieldArchetype* arch,
              bool missionFlag);
     virtual ~CEShield();
 
@@ -80,19 +80,19 @@ public:
     // Limited to the maximum. The shield can go offline or come back.
     virtual void SetHitPoints(float hit) override;
     virtual float GetHitPoints() const override;
-    virtual bool Connect(char const* hpName) override;
+    virtual bool Connect(const char* hpName) override;
     virtual bool IsLootable() const override;
     // Has no effect: a shield always disappears.
     virtual void SetFate(DamageEntry::SubObjFate fateValue) override;
     static CEShield* Cast(CEquip* equip) { return EquipCast<CEShield>(equip, EQUIP_TYPE_SHIELD); }
-    static CEShield const* Cast(CEquip const* equip) { return EquipCast<CEShield>(equip, EQUIP_TYPE_SHIELD); }
+    static const CEShield* Cast(const CEquip* equip) { return EquipCast<CEShield>(equip, EQUIP_TYPE_SHIELD); }
     virtual float GetMaxHitPoints() const override;
     float GetOfflineThreshold() const;
     float GetOfflineRebuildTime() const;
-    Archetype::CShieldGeneratorArchetype const* ShieldGenArch() const;
-    Archetype::CShieldArchetype const* ShieldArch() const;
+    const Archetype::CShieldGeneratorArchetype* ShieldGenArch() const;
+    const Archetype::CShieldArchetype* ShieldArch() const;
     // The average of the generators' modifiers for a weapon type, 1 without generators.
-    double GetWeaponModifier(IDString const& weaponType) const;
+    double GetWeaponModifier(const IDString& weaponType) const;
 
 protected:
     // It calls AddGen and RemGen.
@@ -102,7 +102,7 @@ protected:
     void AddGen(CEShieldGenerator* gen);
     // Counts a generator in the dominant archetype, the rebuild time and the maximum hit points.
     void AddGenLimits(Archetype::CShieldGeneratorArchetype* genArch);
-    void RemGen(CEShieldGenerator const* gen);
+    void RemGen(const CEShieldGenerator* gen);
     // True while the hull is at 0: a static solar in multiplayer until its repair, a ship until its
     // fuse ends.
     bool IsOwnerDestroyed() const;

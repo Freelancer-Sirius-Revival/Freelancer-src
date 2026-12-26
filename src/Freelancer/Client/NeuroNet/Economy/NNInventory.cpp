@@ -73,20 +73,20 @@ namespace
 } // namespace
 
 // Only guns that need no ammo, unless ammo_guns_join_on_mount is set.
-void JoinFirstWeaponGroup(GameArchetypeID archID, char const* hardpoint)
+void JoinFirstWeaponGroup(GameArchetypeID archID, const char* hardpoint)
 {
-    Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
+    const Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
     if (equip == nullptr || equip->GetClassType() != Archetype::A_CLASS_GUN)
         return;
-    IDString const& projectileName =
-        static_cast<Archetype::CLauncherArchetype const*>(equip)->ProjectileArchetype;
+    const IDString& projectileName =
+        static_cast<const Archetype::CLauncherArchetype*>(equip)->ProjectileArchetype;
     if (projectileName.IsEmpty())
         return;
-    Archetype::CEquipmentArchetype const* const projectile =
+    const Archetype::CEquipmentArchetype* const projectile =
         Archetype::GetEquipmentByName(projectileName);
     if (projectile != nullptr &&
         (s_AmmoGunsJoinOnMount ||
-         !static_cast<Archetype::CProjectileArchetype const*>(projectile)->RequiresAmmo))
+         !static_cast<const Archetype::CProjectileArchetype*>(projectile)->RequiresAmmo))
         g_WeaponGroups.AddHardpoint(0, hardpoint);
 }
 
@@ -125,32 +125,32 @@ namespace
 // The filter of the player's own inventory when it opens again.
 NNItemFilter g_NNInventoryLastMode = NN_FILTER_WEAPONS;
 
-VoiceLineID const NN_VOICE_MOUNTED_ID = (VoiceLineID)CreateID("mounted");
+const VoiceLineID NN_VOICE_MOUNTED_ID = (VoiceLineID)CreateID("mounted");
 
 namespace
 {
-    VoiceLineID const NN_VOICE_NO_PLACE_TO_MOUNT_ID = (VoiceLineID)CreateID("no_place_to_mount");
-    VoiceLineID const NN_VOICE_CARGO_JETTISONED_ID = (VoiceLineID)CreateID("cargo_jettisoned");
+    const VoiceLineID NN_VOICE_NO_PLACE_TO_MOUNT_ID = (VoiceLineID)CreateID("no_place_to_mount");
+    const VoiceLineID NN_VOICE_CARGO_JETTISONED_ID = (VoiceLineID)CreateID("cargo_jettisoned");
 } // namespace
 
-GameArchetypeID const NANOBOT_ARCH_ID = (GameArchetypeID)CreateID("ge_s_repair_01");
+const GameArchetypeID NANOBOT_ARCH_ID = (GameArchetypeID)CreateID("ge_s_repair_01");
 
-GameArchetypeID const SHIELD_BATTERY_ARCH_ID = (GameArchetypeID)CreateID("ge_s_battery_01");
+const GameArchetypeID SHIELD_BATTERY_ARCH_ID = (GameArchetypeID)CreateID("ge_s_battery_01");
 
-VoiceLineID const NN_VOICE_INSUFFICIENT_CARGO_SPACE_ID = (VoiceLineID)CreateID("insufficient_cargo_space");
+const VoiceLineID NN_VOICE_INSUFFICIENT_CARGO_SPACE_ID = (VoiceLineID)CreateID("insufficient_cargo_space");
 
 // Items without a name or a good are not listed, nor at a base with a price of 0.
 // Retail: 0x0047e460
 NNItemFilter NNItemFilterMode(GameArchetypeID archID)
 {
-    Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(archID);
+    const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(archID);
     if (arch == nullptr || arch->IDsName == 0)
         return NN_FILTER_NONE;
 
-    UniverseBaseID const baseID = GetClientLocationCurrentBase();
+    const UniverseBaseID baseID = GetClientLocationCurrentBase();
     if (baseID != NO_BASE_ID)
     {
-        ClientMarket const* const market = GetClientLocationBaseMarket(baseID);
+        const ClientMarket* const market = GetClientLocationBaseMarket(baseID);
         if (market != nullptr &&
             ClientMarketGetPrice(market, Arch2Good(archID)) == 0.0f)
             return NN_FILTER_NONE;
@@ -159,7 +159,7 @@ NNItemFilter NNItemFilterMode(GameArchetypeID archID)
     if (GoodList::FindByID(Arch2Good(archID)) == nullptr)
         return NN_FILTER_NONE;
 
-    int const hpType = (int)arch->GetHPType();
+    const int hpType = (int)arch->GetHPType();
     if (hpType == HP_TYPE_INTERNAL)
         return NN_FILTER_CARGO_BAY;
     if (hpType == HP_TYPE_MUNITION)
@@ -177,7 +177,7 @@ NNItemFilter NNItemFilterMode(GameArchetypeID archID)
 }
 
 // Retail: 0x0047e440
-NNItemFilter CNNInventory::GetItemFilterMode(EquipDesc const* desc)
+NNItemFilter CNNInventory::GetItemFilterMode(const EquipDesc* desc)
 {
     if (desc == nullptr)
         return NN_FILTER_NONE;
@@ -186,21 +186,21 @@ NNItemFilter CNNInventory::GetItemFilterMode(EquipDesc const* desc)
 
 // A launcher in the hold also counts.
 // Retail: 0x00482d80
-bool NNListHasLauncherFor(EquipDescList const* list, GameArchetypeID ammoArchID)
+bool NNListHasLauncherFor(const EquipDescList* list, GameArchetypeID ammoArchID)
 {
-    for (EquipDesc const& item : *list)
+    for (const EquipDesc& item : *list)
     {
-        Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(item.ArchID);
+        const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item.ArchID);
         if (arch == nullptr)
             continue;
-        Archetype::AClassType const aClassType = arch->GetClassType();
+        const Archetype::AClassType aClassType = arch->GetClassType();
         if (aClassType != Archetype::A_CLASS_GUN && aClassType != Archetype::A_CLASS_MINE_DROPPER &&
             aClassType != Archetype::A_CLASS_COUNTER_MEASURE_DROPPER)
             continue;
-        Archetype::CLauncherArchetype const* const launcher = static_cast<Archetype::CLauncherArchetype const*>(arch);
+        const Archetype::CLauncherArchetype* const launcher = static_cast<const Archetype::CLauncherArchetype*>(arch);
         if (launcher->ProjectileArchetype.IsEmpty())
             continue;
-        Archetype::CEquipmentArchetype const* const ammo = Archetype::GetEquipmentByName(launcher->ProjectileArchetype);
+        const Archetype::CEquipmentArchetype* const ammo = Archetype::GetEquipmentByName(launcher->ProjectileArchetype);
         if (ammo != nullptr && ammo->GetID() == ammoArchID)
             return true;
     }
@@ -228,12 +228,12 @@ CNNInventory::~CNNInventory()
         CNavBar::ShowDealerTab();
     }
 
-    Vector const panelOrigin = {0.0f, 0.076f, -1.288f};
+    const Vector panelOrigin = {0.0f, 0.076f, -1.288f};
     NNMainButtonSetPanelOrigin(USER_INVENTORY, &panelOrigin);
 }
 
 // Retail: 0x0047fbb0
-void CNNInventory::SetPosition(Vector const* newPosition)
+void CNNInventory::SetPosition(const Vector* newPosition)
 {
     CWinControl::SetPosition(newPosition);
     if (Dealer != nullptr)
@@ -279,7 +279,7 @@ void CNNInventory::Update()
     if (m_JettisonCooldown <= 0.0f)
         return;
 
-    double const remaining = m_JettisonCooldown - GetClientFrameTimeCapped();
+    const double remaining = m_JettisonCooldown - GetClientFrameTimeCapped();
     m_JettisonCooldown = (float)remaining;
     if (remaining < 0.0)
         m_JettisonCooldown = 0.0f;
@@ -425,7 +425,7 @@ void CNNInventory::SetMode(NNItemFilter newMode, bool propagate)
 namespace
 {
     // Darkens the bar from x to its left end. The quad is drawn in the frame of the bar.
-    void NNInventoryDrawBarQuad(CWinControl const* bar, float x, float halfX, float halfY)
+    void NNInventoryDrawBarQuad(const CWinControl* bar, float x, float halfX, float halfY)
     {
         Transform frame;
         frame.rotation = bar->Placement.rotation;
@@ -449,13 +449,13 @@ int CNNInventory::VisibleRow(int listIndex) const
 {
     if (listIndex < 0)
         return NO_ROW;
-    int const row = listIndex - m_FirstRow;
+    const int row = listIndex - m_FirstRow;
     return row >= 0 && row < NN_INVENTORY_ROWS ? row : NO_ROW;
 }
 
-bool CNNInventory::IsRowControl(int row, CWinControl const* control) const
+bool CNNInventory::IsRowControl(int row, const CWinControl* control) const
 {
-    ItemRowControls const& controls = m_Rows[row];
+    const ItemRowControls& controls = m_Rows[row];
     return controls.HasFrame(control) || control == controls.Health ||
            control == controls.MountToggle || control == controls.Icon;
 }
@@ -467,19 +467,19 @@ int CNNInventory::UpdateCargoVolumeChange()
 {
     if (m_HoveredCargoVolume != 0 || Dealer == nullptr || Dealer->m_TransferItemArchID == NO_ARCHETYPE_ID)
         return 0;
-    Archetype::CEquipmentArchetype const* const offer = Archetype::GetEquipment(Dealer->m_TransferItemArchID);
+    const Archetype::CEquipmentArchetype* const offer = Archetype::GetEquipment(Dealer->m_TransferItemArchID);
     if (offer == nullptr)
         return 0;
 
-    int const volume = (int)((double)Dealer->Quantity * offer->Volume);
-    bool const hardpointFilter = m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT;
+    const int volume = (int)((double)Dealer->Quantity * offer->Volume);
+    const bool hardpointFilter = m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT;
     if (m_SelectedIndex == NO_ROW)
         return m_PendingMountHardpoint.Value[0] == '\0' && !hardpointFilter ? volume : 0;
 
     m_HoveredCargoVolume = volume;
     if (hardpointFilter)
     {
-        EquipDesc const* const item = GetSelectedItem();
+        const EquipDesc* const item = GetSelectedItem();
         if (m_DealerMode || (item != nullptr && item->Equipped))
             m_HoveredCargoVolume = 0;
     }
@@ -492,7 +492,7 @@ void CNNInventory::DrawCargoBar()
     if (m_EmptyCargoBar == nullptr || m_FullCargoBar == nullptr || m_SelectedCargoBar == nullptr)
         return;
 
-    int const offerVolume = UpdateCargoVolumeChange();
+    const int offerVolume = UpdateCargoVolumeChange();
 
     float capacity = 0.0f;
     float used = 0.0f;
@@ -507,10 +507,10 @@ void CNNInventory::DrawCargoBar()
         offered = (float)offerVolume / capacity;
     }
 
-    CWinControl const* bar = m_FullCargoBar;
-    float const halfX = bar->HalfExtents.x;
-    float const halfY = bar->HalfExtents.y;
-    float const width = halfX + halfX;
+    const CWinControl* bar = m_FullCargoBar;
+    const float halfX = bar->HalfExtents.x;
+    const float halfY = bar->HalfExtents.y;
+    const float width = halfX + halfX;
     float right = halfX - width * free;
     float split = 0.0f;
 
@@ -562,13 +562,13 @@ void CNNInventory::Draw()
     if (m_NeedBind)
         return;
 
-    int const hoverRow = VisibleRow(m_HoverIndex);
-    int const selectedRow = VisibleRow(m_SelectedIndex);
+    const int hoverRow = VisibleRow(m_HoverIndex);
+    const int selectedRow = VisibleRow(m_SelectedIndex);
 
     // Selected rows are drawn above hovered ones.
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
-        CWinControl const* const control = child->AsWinControl();
+        const CWinControl* const control = child->AsWinControl();
         child->DrawLayer = 0;
         if (hoverRow != NO_ROW && IsRowControl(hoverRow, control))
             child->DrawLayer = HOVERED_ROW_DRAW_LAYER;
@@ -586,17 +586,17 @@ void CNNInventory::Draw()
 namespace
 {
     // The flag for InventoryShipModel::ShowItem.
-    bool NNInventoryShowFlag(CNNDealer const* dealer)
+    bool NNInventoryShowFlag(const CNNDealer* dealer)
     {
         return dealer == nullptr || dealer->TradeMode == TRADE_MODE_SHIP || dealer->TradeMode == TRADE_MODE_EQUIPMENT;
     }
 } // namespace
 
 // Weapons go to weapon hardpoints and equipment to equipment hardpoints.
-bool CNNInventory::HardpointTakesItem(EquipDesc const& item, char const* hardpoint)
+bool CNNInventory::HardpointTakesItem(const EquipDesc& item, const char* hardpoint)
 {
     m_Ship.ShipView->CollectHPTypes(hardpoint);
-    NNItemFilter const filter = NNItemFilterMode(item.ArchID);
+    const NNItemFilter filter = NNItemFilterMode(item.ArchID);
     if (filter == NN_FILTER_WEAPONS)
         return m_Ship.ShipView->HasHPTypeGroup(SHIP_VIEW_HP_WEAPONS);
     if (filter == NN_FILTER_EQUIPMENT)
@@ -617,7 +617,7 @@ void CNNInventory::SendLoadout()
 
 // Mounts the selected item of the dealer, or moves the selected item of this window to the
 // hardpoint.
-void CNNInventory::DropOnHardpoint(char const* name)
+void CNNInventory::DropOnHardpoint(const char* name)
 {
     CacheString hardpoint;
     hardpoint.Value = StringAlloc(name, false);
@@ -646,7 +646,7 @@ void CNNInventory::DropOnHardpoint(char const* name)
 // from new.
 void CNNInventory::Open(void* resultArg, NNInventoryResultFn resultFn)
 {
-    NNTradeMode const tradeMode = (Dealer != nullptr) ? Dealer->TradeMode : TRADE_MODE_NONE;
+    const NNTradeMode tradeMode = (Dealer != nullptr) ? Dealer->TradeMode : TRADE_MODE_NONE;
     if (Dealer != nullptr)
     {
         Dealer->TradeMode = tradeMode;
@@ -661,7 +661,7 @@ void CNNInventory::Open(void* resultArg, NNInventoryResultFn resultFn)
         SetMode(NN_FILTER_WEAPONS, true);
 
     m_SavedLoadout.Clear();
-    EquipDescList const& playerList = GetPlayerEquipDescList();
+    const EquipDescList& playerList = GetPlayerEquipDescList();
     if (&m_SavedLoadout != &playerList)
         m_SavedLoadout = playerList;
 
@@ -690,7 +690,7 @@ void CNNInventory::JettisonChosenQuantity()
     if (m_SelectedIndex == NO_ROW)
         return;
 
-    EquipDesc const* const item = GetSelectedItem();
+    const EquipDesc* const item = GetSelectedItem();
     if (item == nullptr || item->Equipped)
         return;
 
@@ -718,8 +718,8 @@ void CNNInventory::ShowCargoBarToolTip()
     }
     else
     {
-        int const free = (int)((double)capacity - used);
-        int const total = (int)capacity;
+        const int free = (int)((double)capacity - used);
+        const int total = (int)capacity;
         swprintf(m_TextScratch, _countof(m_TextScratch), m_ToolTipFormat, free, total);
     }
 
@@ -733,7 +733,7 @@ void CNNInventory::ShowCargoBarToolTip()
 
 // The tool tip of a row that can be mounted says whether it is mounted. False when control has no
 // such tool tip.
-bool CNNInventory::ShowItemToolTip(CWinControl const* control)
+bool CNNInventory::ShowItemToolTip(const CWinControl* control)
 {
     int row = 0;
     for (; row < NN_INVENTORY_ROWS; ++row)
@@ -749,15 +749,15 @@ bool CNNInventory::ShowItemToolTip(CWinControl const* control)
     if (control->GetToolTipIDs() == 0)
         return false;
 
-    bool const mounted = toggle->IsInSecondState();
-    std::wstring const caption = GetIDsText((unsigned)control->GetToolTipIDs()) +
+    const bool mounted = toggle->IsInSecondState();
+    const std::wstring caption = GetIDsText((unsigned)control->GetToolTipIDs()) +
                                  GetIDsText(mounted ? IDS_MOUNTED : IDS_CARGO);
 
     ToolTipHoverInfo info;
     info.SetCaption(caption.c_str());
     info.IDsAlt = (int)reinterpret_cast<intptr_t>(control);
     info.IDs = 0;
-    CWireStaticControl const* const wire = static_cast<CWireStaticControl const*>(m_Rows[row].IconFrame);
+    const CWireStaticControl* const wire = static_cast<const CWireStaticControl*>(m_Rows[row].IconFrame);
     info.PlaceAt(wire->GetWireCenter(), wire->HalfExtents);
     NNToolTipFeedHover(&info);
     return true;
@@ -790,11 +790,11 @@ intptr_t CNNInventory::OnControlNotify(WinControlNotify event, CWinControl* send
 
     case WIN_NOTIFY_SHIP_VIEW_DROP:
         if (IsPlayerDocked())
-            DropOnHardpoint(reinterpret_cast<char const*>(value));
+            DropOnHardpoint(reinterpret_cast<const char*>(value));
         break;
 
     case WIN_NOTIFY_EDIT_CHANGED:
-        ReadJettisonQuantity(reinterpret_cast<wchar_t const*>(value));
+        ReadJettisonQuantity(reinterpret_cast<const wchar_t*>(value));
         break;
 
     case WIN_NOTIFY_SCROLL_VALUE:
@@ -819,12 +819,12 @@ intptr_t CNNInventory::OnControlNotify(WinControlNotify event, CWinControl* send
 }
 
 // The button and the view of a row are highlighted together.
-void CNNInventory::HighlightRowOf(CWinControl const* control, bool highlighted)
+void CNNInventory::HighlightRowOf(const CWinControl* control, bool highlighted)
 {
     int row = 0;
     for (; row < NN_INVENTORY_ROWS; ++row)
     {
-        ItemRowControls const& controls = m_Rows[row];
+        const ItemRowControls& controls = m_Rows[row];
         if (controls.HasFrame(control) || control == controls.DealIcon ||
             control == controls.Health || control == controls.MountToggle)
             break;
@@ -844,7 +844,7 @@ void CNNInventory::HighlightRowOf(CWinControl const* control, bool highlighted)
 }
 
 // text is null when the field is empty. A number outside of the limits is corrected in the field.
-void CNNInventory::ReadJettisonQuantity(wchar_t const* text)
+void CNNInventory::ReadJettisonQuantity(const wchar_t* text)
 {
     if (text == nullptr)
     {
@@ -875,7 +875,7 @@ void CNNInventory::SetJettisonQuantity(int quantity)
 
 // The buttons that close the window or answer the question about the quantity. False for another
 // control.
-bool CNNInventory::HandleWindowButton(CWinControl const* control)
+bool CNNInventory::HandleWindowButton(const CWinControl* control)
 {
     if (control == m_CloseButton)
         NNMainButtonClosePanel();
@@ -895,21 +895,21 @@ void CNNInventory::OpenTradeRoutes()
 {
     if (m_Mode != NN_FILTER_COMMODITY || m_SelectedIndex == NO_ROW)
         return;
-    EquipDesc const* const item = GetSelectedItem();
+    const EquipDesc* const item = GetSelectedItem();
     if (item == nullptr)
         return;
 
-    GameArchetypeID const archID = item->ArchID;
+    const GameArchetypeID archID = item->ArchID;
     NNMainButtonClosePanel();
     WinFactoryCreate("NN_CommodityByBase", "NN_CommodityByBase", nullptr,
                      reinterpret_cast<void*>((uintptr_t)archID));
 }
 
-void CNNInventory::HandleRowClick(CWinControl const* control)
+void CNNInventory::HandleRowClick(const CWinControl* control)
 {
     for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
     {
-        ItemRowControls const& controls = m_Rows[row];
+        const ItemRowControls& controls = m_Rows[row];
         if (controls.HasFrame(control) || control == controls.DealIcon)
         {
             SelectRow(row);
@@ -921,7 +921,7 @@ void CNNInventory::HandleRowClick(CWinControl const* control)
         if (control == controls.MountToggle)
         {
             SelectRow(row);
-            bool const mounted = controls.MountToggle->IsInSecondState();
+            const bool mounted = controls.MountToggle->IsInSecondState();
             EquipDesc* const item = GetSelectedItem();
             if (item != nullptr)
                 ToggleEquip(item, mounted);
@@ -931,7 +931,7 @@ void CNNInventory::HandleRowClick(CWinControl const* control)
 }
 
 // The filters, the jettison button and the button for the info card of the ship.
-void CNNInventory::HandleToolClick(CWinControl const* control)
+void CNNInventory::HandleToolClick(const CWinControl* control)
 {
     if (control == m_FilterCargoBay)
         SetMode(NN_FILTER_CARGO_BAY, true);
@@ -963,14 +963,14 @@ void CNNInventory::SelectRow(int row)
         if (m_InventoryScroll != nullptr)
             m_InventoryScroll->SetScrollValue(0);
     }
-    bool const flag = NNInventoryShowFlag(Dealer);
+    const bool flag = NNInventoryShowFlag(Dealer);
     m_SelectedItem = nullptr;
     m_SelectedIndex = m_FirstRow + row;
 
     if (Dealer != nullptr)
     {
         int count = 1;
-        EquipDesc const* const selected = GetSelectedItem();
+        const EquipDesc* const selected = GetSelectedItem();
         if (selected != nullptr)
             count = selected->Count;
         CNNDealer* const partner = Dealer;
@@ -979,7 +979,7 @@ void CNNInventory::SelectRow(int row)
         partner->SetQuantity(count);
     }
 
-    EquipDesc const* const item = GetSelectedItem();
+    const EquipDesc* const item = GetSelectedItem();
     m_Ship.ShowItem(item, flag, item != nullptr ? NNItemFilterMode(item->ArchID) : NN_FILTER_NONE);
 
     if (Dealer != nullptr)
@@ -993,7 +993,7 @@ void CNNInventory::SelectRow(int row)
 // Selects the item on the hardpoint of the ship view, with the filter that shows it. Without one
 // the old selection returns.
 // Retail: 0x0047e270
-void CNNInventory::SelectHardpoint(char const* name)
+void CNNInventory::SelectHardpoint(const char* name)
 {
     if (name == nullptr)
         return;
@@ -1010,10 +1010,10 @@ void CNNInventory::SelectHardpoint(char const* name)
         return;
     }
 
-    int const savedFirstRow = m_FirstRow;
-    int const savedIndex = m_SelectedIndex;
+    const int savedFirstRow = m_FirstRow;
+    const int savedIndex = m_SelectedIndex;
     EquipDesc* const savedItem = first;
-    NNItemFilter const savedMode = m_Mode;
+    const NNItemFilter savedMode = m_Mode;
     m_Ship.ShipView->CollectHPTypes(name);
     if (m_Ship.ShipView->HasHPTypeGroup(SHIP_VIEW_HP_WEAPONS))
         SetMode(NN_FILTER_WEAPONS, true);
@@ -1024,7 +1024,7 @@ void CNNInventory::SelectHardpoint(char const* name)
 
     SelectRow(NO_ROW);
     m_FirstRow = 0;
-    EquipDesc const* found = nullptr;
+    const EquipDesc* found = nullptr;
     do
     {
         for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
@@ -1053,7 +1053,7 @@ void CNNInventory::JettisonSelected()
     // An empty hardpoint is selected without an item.
     if (m_SelectedIndex == NO_ROW)
         return;
-    EquipDesc const* item = GetSelectedItem();
+    const EquipDesc* item = GetSelectedItem();
     if (item == nullptr || item->Equipped)
         return;
     m_JettisonQuantity = 1;
@@ -1089,15 +1089,15 @@ void CNNInventory::ToggleInternalItem(EquipDesc* item, bool state)
     }
 
     // Only one internal item of a class can be equipped.
-    Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(item->ArchID);
+    const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->ArchID);
     if (arch != nullptr)
     {
-        Archetype::AClassType const aClassType = arch->GetClassType();
+        const Archetype::AClassType aClassType = arch->GetClassType();
         for (EquipDesc& other : m_Ship.Loadout)
         {
             if (&other == item)
                 continue;
-            Archetype::CEquipmentArchetype const* const otherArch = Archetype::GetEquipment(other.ArchID);
+            const Archetype::CEquipmentArchetype* const otherArch = Archetype::GetEquipment(other.ArchID);
             if (otherArch == nullptr)
                 continue;
             if (otherArch->GetClassType() != aClassType)
@@ -1112,7 +1112,7 @@ void CNNInventory::ToggleInternalItem(EquipDesc* item, bool state)
 // Retail: 0x0047f720
 void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
 {
-    NNItemFilter const filter = GetItemFilterMode(item);
+    const NNItemFilter filter = GetItemFilterMode(item);
     if (filter != NN_FILTER_WEAPONS && filter != NN_FILTER_EQUIPMENT)
     {
         ToggleInternalItem(item, state);
@@ -1125,7 +1125,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
         float volume = 0.0f;
         if (item->ArchID != NO_ARCHETYPE_ID)
         {
-            Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(item->ArchID);
+            const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->ArchID);
             if (arch != nullptr)
                 volume = arch->Volume;
         }
@@ -1137,8 +1137,8 @@ void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
         m_Ship.GetCargoCapacityAndUsed(&capacity, &used);
         // An overfull hold gives a negative free space, which is very large as unsigned: the item
         // is then accepted.
-        unsigned const need = (unsigned)(long long)((double)count * volume);
-        unsigned const free = (unsigned)(long long)((double)capacity - used);
+        const unsigned need = (unsigned)(long long)((double)count * volume);
+        const unsigned free = (unsigned)(long long)((double)capacity - used);
         if (need > free)
         {
             NNVoiceEnqueue(NN_VOICE_INSUFFICIENT_CARGO_SPACE_ID, false);
@@ -1170,7 +1170,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
     }
     else
     {
-        char const* const hardpoint = m_Ship.ShipView->FindHardpointForEquipDesc(item, false);
+        const char* const hardpoint = m_Ship.ShipView->FindHardpointForEquipDesc(item, false);
         if (hardpoint == nullptr)
         {
             NNVoiceEnqueue(NN_VOICE_NO_PLACE_TO_MOUNT_ID, false);

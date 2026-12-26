@@ -74,7 +74,7 @@ CDodgeIdea::CDodgeIdea()
 }
 
 // Retail: 0x062d88c0
-void CDodgeIdea::SetPreferredForward(Vector const& value)
+void CDodgeIdea::SetPreferredForward(const Vector& value)
 {
     m_PreferredForward = value;
     m_HasPreferredForward = true;
@@ -85,7 +85,7 @@ void CDodgeIdea::Commit()
 {
     m_IntervalTimeLeft = 0.0f;
 
-    Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
+    const Vector zeroVector{ 0.0f, 0.0f, 0.0f };
     m_SysMgr->Thrust.SetNudgeDirection(zeroVector);
     m_SysMgr->Thrust.SetAxisThrottle(zeroVector);
 
@@ -101,7 +101,7 @@ namespace
     {
         for (int row = 0; row < 3; ++row)
         {
-            double const x = m.e[row][0];
+            const double x = m.e[row][0];
             m.e[row][0] = (float)(x * c - s * m.e[row][2]);
             m.e[row][2] = (float)(c * m.e[row][2] + x * s);
         }
@@ -111,28 +111,28 @@ namespace
     {
         for (int row = 0; row < 3; ++row)
         {
-            double const y = m.e[row][1];
+            const double y = m.e[row][1];
             m.e[row][1] = (float)(s * m.e[row][2] + y * c);
             m.e[row][2] = (float)(c * m.e[row][2] - y * s);
         }
     }
 } // namespace
 
-void CDodgeIdea::DrawWaggleFrame(SystemManager const* sys)
+void CDodgeIdea::DrawWaggleFrame(const SystemManager* sys)
 {
-    float const coneAngle = (float)(
+    const float coneAngle = (float)(
         (1.0 - RandomUnit() * m_ConeAngleVariancePercent) * m_ConeAngle);
-    double const axisSpread = RandomUnit() * m_WaggleAxisConeAngle;
-    float const axisAngle = (float)((axisSpread + axisSpread) - m_WaggleAxisConeAngle);
+    const double axisSpread = RandomUnit() * m_WaggleAxisConeAngle;
+    const float axisAngle = (float)((axisSpread + axisSpread) - m_WaggleAxisConeAngle);
 
-    Vector const upHint{ 0.0f, 1.0f, 0.0f };
+    const Vector upHint{ 0.0f, 1.0f, 0.0f };
     if (m_HasPreferredForward)
     {
         BuildOrientationBasis(m_WorkingFrame, *IfaceOrientation(sys), m_PreferredForward, &upHint);
     }
     else
     {
-        Vector const forward = ForwardDirection(*IfaceOrientation(sys));
+        const Vector forward = ForwardDirection(*IfaceOrientation(sys));
         BuildOrientationBasis(m_WorkingFrame, *IfaceOrientation(sys), forward, &upHint);
     }
 
@@ -146,8 +146,8 @@ void CDodgeIdea::DrawWaggleFrame(SystemManager const* sys)
         break;
     case DODGE_DIR_RIGHT:
     {
-        double const neg = -(double)coneAngle;
-        float const cosNeg = X87CosF(neg);
+        const double neg = -(double)coneAngle;
+        const float cosNeg = X87CosF(neg);
         RotateFrameXZ(m_WorkingFrame, cosNeg, X87Sin(neg));
         RotateFrameYZ(m_WorkingFrame, X87Cos((double)axisAngle),
                       X87Sin((double)axisAngle));
@@ -161,8 +161,8 @@ void CDodgeIdea::DrawWaggleFrame(SystemManager const* sys)
         break;
     case DODGE_DIR_DOWN:
     {
-        double const neg = -(double)coneAngle;
-        float const cosNeg = X87CosF(neg);
+        const double neg = -(double)coneAngle;
+        const float cosNeg = X87CosF(neg);
         RotateFrameYZ(m_WorkingFrame, cosNeg, X87Sin(neg));
         RotateFrameXZ(m_WorkingFrame, X87Cos((double)axisAngle),
                       X87Sin((double)axisAngle));
@@ -175,7 +175,7 @@ void CDodgeIdea::DrawWaggleFrame(SystemManager const* sys)
 
 void CDodgeIdea::DrawRandomWaggleFrame(SystemManager* sys)
 {
-    float const coneAngle = (float)(
+    const float coneAngle = (float)(
         (1.0 - RandomUnit() * m_ConeAngleVariancePercent) * m_ConeAngle);
 
     Matrix basis;
@@ -186,7 +186,7 @@ void CDodgeIdea::DrawRandomWaggleFrame(SystemManager* sys)
     else
     {
         Vector forward = ForwardDirection(*IfaceOrientation(sys));
-        IObjRW const* const watched = WatchedObject(m_Picker.Watcher);
+        const IObjRW* const watched = WatchedObject(m_Picker.Watcher);
         if (watched != nullptr)
         {
             forward = ForwardDirection(watched->GetTransform().rotation);
@@ -241,8 +241,8 @@ void CDodgeIdea::DrawNextManeuver(SystemManager* sys, PathfindManager* pathfind)
 
     case DODGE_STYLE_SLIDE:
     {
-        Vector const draw = RandomVector(1.0f);
-        double const dot = DotZyx(draw, m_SlideDirection);
+        const Vector draw = RandomVector(1.0f);
+        const double dot = DotZyx(draw, m_SlideDirection);
         if (dot > (double)SLIDE_REPEAT_COSINE)
             m_SlideDirection = -draw;
         else
@@ -263,16 +263,16 @@ void CDodgeIdea::DrawNextManeuver(SystemManager* sys, PathfindManager* pathfind)
 float CDodgeIdea::ComputeDodgeThrottle(SystemManager* sys)
 {
     float throttleCommand = m_Throttle;
-    IObjRW const* const target = WatchedObject(m_Picker.Watcher);
+    const IObjRW* const target = WatchedObject(m_Picker.Watcher);
     if (target != nullptr && !sys->SelfTarget.Iface->IsPlayer())
     {
-        float const clearance = (float)GetInterceptClearanceOfIface(&sys->SelfTarget, target);
+        const float clearance = (float)GetInterceptClearanceOfIface(&sys->SelfTarget, target);
         if (m_Picker.AlongWatchedHeading)
         {
-            IObjInspect const* const selfIface = ObjInspectOf(m_Object);
+            const IObjInspect* const selfIface = ObjInspectOf(m_Object);
             float targetSpeed = Behavior_GetSpeed(ObjInspectOf(target), 1.0f, THRUST_EQUIP_ENGINE);
 
-            double const desiredClearance = (double)m_DodgeDistanceScale * m_DodgeDistance;
+            const double desiredClearance = (double)m_DodgeDistanceScale * m_DodgeDistance;
             if (desiredClearance + DODGE_CLEARANCE_TOLERANCE < (double)clearance)
                 targetSpeed = (float)((double)targetSpeed * m_ChaseSpeedScale);
             else if (desiredClearance - DODGE_CLEARANCE_TOLERANCE > (double)clearance)
@@ -301,7 +301,7 @@ float CDodgeIdea::ComputeDodgeThrottle(SystemManager* sys)
     return throttleCommand;
 }
 
-void CDodgeIdea::ApplyBankedStyleSteering(SystemManager* sys, IBehaviorManager const* manager, Matrix& frame, bool scaleTurnThrottle)
+void CDodgeIdea::ApplyBankedStyleSteering(SystemManager* sys, const IBehaviorManager* manager, Matrix& frame, bool scaleTurnThrottle)
 {
     float turnAngle = 0.0f;
     Vector axisThrottle = TurnHelper::GetAngularThrottle(*IfaceOrientation(sys), frame, &turnAngle);
@@ -310,10 +310,10 @@ void CDodgeIdea::ApplyBankedStyleSteering(SystemManager* sys, IBehaviorManager c
         axisThrottle *= m_TurnThrottle;
     }
 
-    Vector const up = manager->GetShipUpDirection();
+    const Vector up = manager->GetShipUpDirection();
     ComputeBankedSteeringFrame(&sys->SelfTarget, up, frame, axisThrottle, BANK_VECTOR_WORLD);
 
-    IObjRW const* const turnObject = sys->OwnerObject();
+    const IObjRW* const turnObject = sys->OwnerObject();
     Vector limited;
     LimitAxisThrottleForTurn(limited, ObjInspectOf(turnObject), axisThrottle, &frame,
                              0.0f, DODGE_REFERENCE_ANGLE, true);
@@ -325,19 +325,19 @@ void CDodgeIdea::ApplyBankedStyleSteering(SystemManager* sys, IBehaviorManager c
     sys->Thrust.SetAxisThrottle(axisThrottle);
 }
 
-void CDodgeIdea::ApplySlideSteering(SystemManager* sys, IBehaviorManager const* manager, PathfindManager const* pathfind, float deltaTime)
+void CDodgeIdea::ApplySlideSteering(SystemManager* sys, const IBehaviorManager* manager, const PathfindManager* pathfind, float deltaTime)
 {
     if (pathfind->GetAvoid().Kind != AVOID_RECORD_NONE)
         return;
 
     if (std::fabs(DotZyx(MatrixColumn2(*IfaceOrientation(sys)), m_SlideDirection)) < (double)SLIDE_PARALLEL_COSINE)
     {
-        Vector const shipZ = MatrixColumn2(*IfaceOrientation(sys));
+        const Vector shipZ = MatrixColumn2(*IfaceOrientation(sys));
         Vector cross;
         VecCross3(&cross, &m_SlideDirection, &shipZ);
         Vector normalized;
         VecNormalize3(&cross, &normalized);
-        Vector const nudge = normalized * m_SlideThrottle;
+        const Vector nudge = normalized * m_SlideThrottle;
         sys->Thrust.BlendNudgeDirection(nudge, deltaTime);
     }
     else
@@ -345,8 +345,8 @@ void CDodgeIdea::ApplySlideSteering(SystemManager* sys, IBehaviorManager const* 
         sys->Thrust.SetNudgeDirection(MatrixColumn0(*IfaceOrientation(sys)));
     }
 
-    Vector const upHint{ 0.0f, 1.0f, 0.0f };
-    Vector const forward = ForwardDirection(*IfaceOrientation(sys));
+    const Vector upHint{ 0.0f, 1.0f, 0.0f };
+    const Vector forward = ForwardDirection(*IfaceOrientation(sys));
     Matrix frame;
     SteeringFrameFromRelativeDir(frame, *IfaceOrientation(sys), forward, upHint);
 
@@ -360,9 +360,9 @@ IdeaResult CDodgeIdea::Update(float deltaTime)
         return IDEA_RESULT_NO_TARGET;
 
     SystemManager* const sys = m_SysMgr;
-    IBehaviorManager const* const manager = m_BehaviorMgr;
+    const IBehaviorManager* const manager = m_BehaviorMgr;
 
-    double const timerLeft = (double)m_IntervalTimeLeft - (double)deltaTime;
+    const double timerLeft = (double)m_IntervalTimeLeft - (double)deltaTime;
     PathfindManager* const pathfind = manager->GetPathfind();
     m_IntervalTimeLeft = (float)timerLeft;
     if (timerLeft <= 0.0)
@@ -370,11 +370,11 @@ IdeaResult CDodgeIdea::Update(float deltaTime)
 
     if (pathfind->GetAvoid().Kind == AVOID_RECORD_POINT)
     {
-        Vector const recomputeDir = pathfind->GetAvoid().TargetPoint - CachedIfacePosition(sys);
+        const Vector recomputeDir = pathfind->GetAvoid().TargetPoint - CachedIfacePosition(sys);
         BuildOrientationBasis(m_WorkingFrame, *IfaceOrientation(sys), recomputeDir, nullptr);
     }
 
-    float const throttleCommand = ComputeDodgeThrottle(sys);
+    const float throttleCommand = ComputeDodgeThrottle(sys);
     sys->Thrust.SetThrottle(throttleCommand, THROTTLE_MODE_ENGINE);
 
     switch (m_DodgeStyle)

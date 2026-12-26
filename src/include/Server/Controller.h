@@ -246,7 +246,7 @@ void SendToAll(typename MessageRecord<MESSAGE>::Type& record)
 
 // The record of a message that HandleMessage has received.
 template <Message MESSAGE>
-typename MessageRecord<MESSAGE>::Type& ReadMessage(void const* messageParms)
+typename MessageRecord<MESSAGE>::Type& ReadMessage(const void* messageParms)
 {
     return *static_cast<typename MessageRecord<MESSAGE>::Type*>(const_cast<void*>(messageParms));
 }

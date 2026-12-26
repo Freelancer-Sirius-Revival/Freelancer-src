@@ -159,7 +159,7 @@ class IVP_Controller_Motion : public IVP_Controller_Independent
 {
 public:
     // The first argument is the CObject's physics body (an IVP_Real_Object), not the CObject.
-    IVP_Controller_Motion(IVP_Real_Object* InBody, IVP_Controller_Motion_Parms const& Parms);
+    IVP_Controller_Motion(IVP_Real_Object* InBody, const IVP_Controller_Motion_Parms& Parms);
 
     virtual ~IVP_Controller_Motion();
 
@@ -198,23 +198,23 @@ public:
 class IVP_Controller_Golem : public IVP_Controller_Motion
 {
 public:
-    IVP_Controller_Golem(IVP_Real_Object* InBody, FLControllerGolemParms const& Parms);
+    IVP_Controller_Golem(IVP_Real_Object* InBody, const FLControllerGolemParms& Parms);
 
     virtual ~IVP_Controller_Golem();
 
     // Store the position, velocity and their time stamp, then request a core wakeup.
-    void set_target_position(Vector const& InTargetPosition, Vector const& InTargetSpeed,
-                             IVP_Time const& Time);
+    void set_target_position(const Vector& InTargetPosition, const Vector& InTargetSpeed,
+                             const IVP_Time& Time);
 
     // A null rotation delta disables angular extrapolation. Both paths request a wakeup.
-    void set_target_quaternion(IVP_U_Quat const* InTargetQuat, IVP_Time const& Time,
-                               IVP_U_Quat const* InTargetRotQuatOrNull, float DeltaTime);
+    void set_target_quaternion(const IVP_U_Quat* InTargetQuat, const IVP_Time& Time,
+                               const IVP_U_Quat* InTargetRotQuatOrNull, float DeltaTime);
 
     // Measure the error at the object's origin, which can be offset from the physics core.
     double update_position_error(IVP_U_Point& delta);
 
     // Snap to the predicted pose in one simulation step.
-    void beam_to_current_target(IVP_Event_Sim const* EventSim);
+    void beam_to_current_target(const IVP_Event_Sim* EventSim);
 
     // ---- IVP_Controller ----
     virtual void reset_time(IVP_Time Delta) override;
@@ -226,7 +226,7 @@ public:
         BEAM_POSITION_ERROR = 0,
         BEAM_ORIENTATION_ERROR = 1
     };
-    virtual int beam_to_target(IVP_Event_Sim const* EventSim, BeamReason Reason) = 0;
+    virtual int beam_to_target(const IVP_Event_Sim* EventSim, BeamReason Reason) = 0;
 
     // The field notes are in FLControllerGolem.cpp.
 public:

@@ -29,20 +29,20 @@ struct EquipVisualSet
     // Reads the hardpoints of the ship. All are empty afterwards.
     void Populate(long rootInstance);
     // Null for an unknown archetype, logged once with the name of the hardpoint.
-    static Archetype::CEquipmentArchetype* FindEquipment(GameArchetypeID archID, char const* hardpoint);
+    static Archetype::CEquipmentArchetype* FindEquipment(GameArchetypeID archID, const char* hardpoint);
     // Puts the model of equip on a hardpoint. False when the hardpoint is taken or equip is null or
     // has no model.
-    bool Attach(int hpIndex, Archetype::CEquipmentArchetype const* equip);
+    bool Attach(int hpIndex, const Archetype::CEquipmentArchetype* equip);
     void Detach(int hpIndex);
     // Internal equipment and unknown hardpoints are left out.
-    void AttachAll(EquipDescList const* list);
+    void AttachAll(const EquipDescList* list);
     // A flash light for every light in list that is always on.
-    void AddFlashLights(EquipDescList const* list);
+    void AddFlashLights(const EquipDescList* list);
     void DrawFlashLights(ICamera* camera);
     void UpdateFlashLights(float delta);
 
     // The hardpoints of the ship. Empty before Populate and when the ship has no model.
-    CHardpointSummary const* GetSummary() const { return &m_Summary; }
+    const CHardpointSummary* GetSummary() const { return &m_Summary; }
     int GetCount() const { return (int)m_Instances.size(); }
 
 private:
@@ -55,6 +55,6 @@ private:
     FlashLightSet m_FlashLights;
 
 private:
-    EquipVisualSet(EquipVisualSet const&) = delete;
-    EquipVisualSet& operator=(EquipVisualSet const&) = delete;
+    EquipVisualSet(const EquipVisualSet&) = delete;
+    EquipVisualSet& operator=(const EquipVisualSet&) = delete;
 };

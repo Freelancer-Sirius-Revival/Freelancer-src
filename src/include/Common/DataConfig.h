@@ -19,11 +19,11 @@ namespace DataConfig
     // returns 1.
     struct CProgressCB  // retail: ProgressCB
     {
-        virtual int OnProgress(char const* valueString) = 0;
+        virtual int OnProgress(const char* valueString) = 0;
     };
 
     // retail: startup
-    COMMON_API int __cdecl Startup(char const* iniPath, Archetype::ICliObjFactory* factory,
+    COMMON_API int __cdecl Startup(const char* iniPath, Archetype::ICliObjFactory* factory,
                         CProgressCB* progress);
     COMMON_API void __cdecl Shutdown();  // retail: shutdown
 }

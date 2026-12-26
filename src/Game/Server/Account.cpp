@@ -89,12 +89,12 @@ void CAccount::ForceLogout()
 
 // Deletes the file of the character and removes its name.
 // Retail: 0x06d56bd0
-void CAccount::DeleteCharacterFromID(CaseInsensitiveString const& charID)
+void CAccount::DeleteCharacterFromID(const CaseInsensitiveString& charID)
 {
     std::list<CaseInsensitiveWString>::iterator it = Characters.begin();
     for (; it != Characters.end(); ++it)
     {
-        std::string const fileName = Server_CharacterFileName(it->c_str());
+        const std::string fileName = Server_CharacterFileName(it->c_str());
         if (charID.compare(0, charID.size(), fileName.c_str()) != 0)
             continue;
 

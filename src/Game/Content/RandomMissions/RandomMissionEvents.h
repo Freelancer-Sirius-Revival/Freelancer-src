@@ -9,18 +9,18 @@
 #include "Server/Controller.h"
 
 // True for a message to every state or to the current state.
-inline bool RmIsForCurrentState(CStateMachine const* machine, CStateMachineMessage const* message)
+inline bool RmIsForCurrentState(const CStateMachine* machine, const CStateMachineMessage* message)
 {
     return message->DeliveryState == -1 || machine->GetState() == message->DeliveryState;
 }
 
 // The message of this type for the current state, else null.
-inline CStateMachineMessage const* RmMessageOf(CStateMachine const* machine,
-                                               CSMEventData const* event, unsigned int type)
+inline const CStateMachineMessage* RmMessageOf(const CStateMachine* machine,
+                                               const CSMEventData* event, unsigned int type)
 {
     if (event->GetEventType() != SMET_MESSAGE)
         return nullptr;
-    CStateMachineMessage const* message = static_cast<CSMMessage const*>(event)->Message;
+    const CStateMachineMessage* message = static_cast<const CSMMessage*>(event)->Message;
     if (!RmIsForCurrentState(machine, message))
         return nullptr;
     if (message->MessageType != type)
@@ -28,48 +28,48 @@ inline CStateMachineMessage const* RmMessageOf(CStateMachine const* machine,
     return message;
 }
 
-inline bool IsRmMessage(CStateMachine const* machine, CSMEventData const* event,
+inline bool IsRmMessage(const CStateMachine* machine, const CSMEventData* event,
                         unsigned int type)
 {
     return RmMessageOf(machine, event, type) != nullptr;
 }
 
 // The fired message of the trigger with this cookie, else null.
-inline CRmTriggerFiredMessage const* RmFiredTriggerOf(CStateMachine const* machine,
-                                                      CSMEventData const* event,
+inline const CRmTriggerFiredMessage* RmFiredTriggerOf(const CStateMachine* machine,
+                                                      const CSMEventData* event,
                                                       unsigned int cookie)
 {
-    CStateMachineMessage const* message = RmMessageOf(machine, event, RM_MSG_TRIGGER_FIRED);
+    const CStateMachineMessage* message = RmMessageOf(machine, event, RM_MSG_TRIGGER_FIRED);
     if (message == nullptr)
         return nullptr;
-    CRmTriggerFiredMessage const* fired = static_cast<CRmTriggerFiredMessage const*>(message);
+    const CRmTriggerFiredMessage* fired = static_cast<const CRmTriggerFiredMessage*>(message);
     if (fired->Cookie != cookie)
         return nullptr;
     return fired;
 }
 
-inline bool IsRmControllerEvent(CSMEventData const* event, pub::Controller::Message messageID)
+inline bool IsRmControllerEvent(const CSMEventData* event, pub::Controller::Message messageID)
 {
     if (event->GetEventType() != SMET_CONTROLLER)
         return false;
-    return (pub::Controller::Message)static_cast<CSMControllerEvent const*>(event)->MessageID == messageID;
+    return (pub::Controller::Message)static_cast<const CSMControllerEvent*>(event)->MessageID == messageID;
 }
 
 // The record of the controller message MESSAGE; null for every other event.
 template <pub::Controller::Message MESSAGE>
-typename pub::Controller::MessageRecord<MESSAGE>::Type const* RmRecordOf(CSMEventData const* event)
+const typename pub::Controller::MessageRecord<MESSAGE>::Type* RmRecordOf(const CSMEventData* event)
 {
     if (!IsRmControllerEvent(event, MESSAGE))
         return nullptr;
-    return &pub::Controller::ReadMessage<MESSAGE>(static_cast<CSMControllerEvent const*>(event)->DataPtr);
+    return &pub::Controller::ReadMessage<MESSAGE>(static_cast<const CSMControllerEvent*>(event)->DataPtr);
 }
 
-inline bool RmIsEnterEvent(CSMEventData const* event)
+inline bool RmIsEnterEvent(const CSMEventData* event)
 {
     return event->GetEventType() < SMET_CONTROLLER && event->GetEventType() == SMET_ENTER;
 }
 
-inline bool RmIsExitEvent(CSMEventData const* event)
+inline bool RmIsExitEvent(const CSMEventData* event)
 {
     return event->GetEventType() < SMET_CONTROLLER && event->GetEventType() == SMET_EXIT;
 }

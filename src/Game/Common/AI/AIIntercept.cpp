@@ -31,14 +31,14 @@ namespace
     // The distance between the two spheres, at least 0.
     double ComputeCachedRadialClearance(AITarget* elem, AITarget* target)
     {
-        Vector const targetPos = target->Position();
-        float const targetRadius = target->Radius();
+        const Vector targetPos = target->Position();
+        const float targetRadius = target->Radius();
 
-        Vector const& elemPos = elem->Position();
+        const Vector& elemPos = elem->Position();
 
-        float const dist = (float)FastDistance(elemPos, targetPos);
+        const float dist = (float)FastDistance(elemPos, targetPos);
 
-        double const clearance = dist - ((double)elem->Radius() + targetRadius);
+        const double clearance = dist - ((double)elem->Radius() + targetRadius);
         if (clearance < 0.0)
             return 0.0;
         return clearance;
@@ -48,23 +48,23 @@ namespace
 // From the sphere of the ship to the box of the target, 0 inside of it. If the ray misses, the
 // distance to the centre of the target.
 // Retail: 0x062e4660
-double EstimateLeadInterceptDistance(AITarget* self, IObjInspect const* target)
+double EstimateLeadInterceptDistance(AITarget* self, const IObjInspect* target)
 {
-    Vector const& elemPos = self->Iface->GetTransform().translation;
-    Vector const& targetPos = target->GetPosition();
+    const Vector& elemPos = self->Iface->GetTransform().translation;
+    const Vector& targetPos = target->GetPosition();
 
     Vector dir = targetPos - elemPos;
 
     NormalizeZyx(dir);
 
-    float const radius = self->Radius();
-    Vector const offset = dir * radius;
-    Vector const rayOrigin = elemPos + offset;
+    const float radius = self->Radius();
+    const Vector offset = dir * radius;
+    const Vector rayOrigin = elemPos + offset;
 
     Vector boxMin;
     Vector boxMax;
     target->GetArchetypeExtents(boxMin, boxMax);
-    float const aabb[6] = { boxMin.x, boxMax.x, boxMin.y, boxMax.y, boxMin.z, boxMax.z };
+    const float aabb[6] = { boxMin.x, boxMax.x, boxMin.y, boxMax.y, boxMin.z, boxMax.z };
 
     bool startsInside = false;
     Vector hitPoint;
@@ -104,19 +104,19 @@ double GetInterceptClearance(AITarget* elem, AITarget* target)
 // Reads the target anew each time. For planets, suns and waypoints the distance of the spheres
 // counts, too.
 // Retail: 0x062e4500
-bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIface, float threshold)
+bool IsWithinInterceptRangeOfIface(AITarget* elem, const IObjInspect* targetIface, float threshold)
 {
     return GetInterceptClearanceOfIface(elem, targetIface) <= threshold;
 }
 
 // Retail: 0x062e4bb0
-double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIface)
+double GetInterceptClearanceOfIface(AITarget* elem, const IObjInspect* targetIface)
 {
     unsigned targetFlags = 0;
     targetIface->GetType(targetFlags);
 
-    bool const ownerIsFighterOrFreighter = (elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
-    bool const useRadii = (ownerIsFighterOrFreighter && (targetFlags & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0) ||
+    const bool ownerIsFighterOrFreighter = (elem->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0;
+    const bool useRadii = (ownerIsFighterOrFreighter && (targetFlags & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0) ||
                           (targetFlags & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_WAYPOINT)) != 0;
 
     if (!useRadii)
@@ -128,18 +128,18 @@ double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIfa
     Vector targetPos{};
     targetIface->GetPhysicalRadius(targetRadius, targetPos);
 
-    Vector const& elemPos = elem->Position();
+    const Vector& elemPos = elem->Position();
 
-    float const dist = (float)FastDistance(elemPos, targetPos);
+    const float dist = (float)FastDistance(elemPos, targetPos);
 
-    double const clearance = dist - ((double)elem->Radius() + targetRadius);
+    const double clearance = dist - ((double)elem->Radius() + targetRadius);
     if (clearance < 0.0)
         return 0.0;
     return clearance;
 }
 
 // Retail: 0x062e53e0
-bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
+bool IsPointOutsideHeadingCone(const Vector& point, const IObjInspect* iface,
                                           float cosThreshold)
 {
     Vector centre{ 0.0f, 0.0f, 0.0f };
@@ -160,20 +160,20 @@ bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
     if (iface != nullptr)
         heading = ForwardDirection(iface->GetTransform().rotation);
 
-    double const dot = ClampedDot3(dir, heading);
+    const double dot = ClampedDot3(dir, heading);
 
     return dot < cosThreshold;
 }
 
 // Whether both look in the same half of space and elem is outside the cone of the target.
 // Retail: 0x062e5190
-bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIface, float cosThreshold)
+bool IsAlignedAndOutsideHeadingCone(AITarget* elem, const IObjInspect* targetIface, float cosThreshold)
 {
-    IObjInspect const* const target = targetIface;
+    const IObjInspect* const target = targetIface;
 
-    Vector const targetHeading = ForwardDirectionOrZero(target);
-    Vector const ownerHeading = ForwardDirection(elem->Iface->GetTransform().rotation);
-    float const headingAlignment = (float)DotZyx(targetHeading, ownerHeading);
+    const Vector targetHeading = ForwardDirectionOrZero(target);
+    const Vector ownerHeading = ForwardDirection(elem->Iface->GetTransform().rotation);
+    const float headingAlignment = (float)DotZyx(targetHeading, ownerHeading);
 
     // An unknown radius gives the origin as the centre.
     Vector targetCentre{ 0.0f, 0.0f, 0.0f };
@@ -187,12 +187,12 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
         }
     }
 
-    Vector const& elemCentre = elem->Position();
+    const Vector& elemCentre = elem->Position();
 
     Vector dir = elemCentre - targetCentre;
     DivideByLengthOrZero(dir, std::sqrt(LengthSquaredZyx(dir)));
 
-    double const dot = ClampedDot3(dir, targetHeading);
+    const double dot = ClampedDot3(dir, targetHeading);
 
     if (headingAlignment <= 0.0f)
     {
@@ -203,10 +203,10 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
 
 // Negative inside the sphere.
 // Retail: 0x062e4ea0
-double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point)
+double GetSignedRadialClearanceToPoint(AITarget* elem, const Vector& point)
 {
-    Vector const& elemPos = elem->Position();
-    float const dist = (float)Distance3(&elemPos, &point);
+    const Vector& elemPos = elem->Position();
+    const float dist = (float)Distance3(&elemPos, &point);
 
     return (double)dist - elem->Radius();
 }
@@ -215,13 +215,13 @@ double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point)
 // Retail: 0x062e4f60
 bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cosThreshold)
 {
-    Vector const referenceHeading = ForwardDirection(reference->Iface->GetTransform().rotation);
-    Vector const targetHeading = ForwardDirection(target->Iface->GetTransform().rotation);
-    float const headingDot = (float)DotZyx(referenceHeading, targetHeading);
+    const Vector referenceHeading = ForwardDirection(reference->Iface->GetTransform().rotation);
+    const Vector targetHeading = ForwardDirection(target->Iface->GetTransform().rotation);
+    const float headingDot = (float)DotZyx(referenceHeading, targetHeading);
 
     Vector direction = target->Position() - reference->Position();
     VecNormalize3(&direction, &direction);
-    double const cosine = ClampedDot3(direction, referenceHeading);
+    const double cosine = ClampedDot3(direction, referenceHeading);
 
     if (headingDot <= 0.0f)
     {
@@ -231,7 +231,7 @@ bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cos
 }
 
 // Retail: 0x062e6150
-Vector ForwardDirectionOrZero(IObjInspect const* iface)
+Vector ForwardDirectionOrZero(const IObjInspect* iface)
 {
     if (iface == nullptr)
         return Vector{ 0.0f, 0.0f, 0.0f };
@@ -239,22 +239,22 @@ Vector ForwardDirectionOrZero(IObjInspect const* iface)
 }
 
 // Retail: 0x062e61a0
-double GetIfaceSpeed(IObjInspect const* iface)
+double GetIfaceSpeed(const IObjInspect* iface)
 {
     if (iface == nullptr)
         return 0.0f;
 
-    Vector const v = iface->GetVelocity();
-    double const x = v.x;
-    double const y = v.y;
-    double const z = v.z;
+    const Vector v = iface->GetVelocity();
+    const double x = v.x;
+    const double y = v.y;
+    const double z = v.z;
     return std::sqrt((x * x + y * y) + z * z);
 }
 
 // The direction away from target, across the way of the ship. For a flat or tall obstacle it leads
 // over the short side. In world space.
 // Retail: 0x062e55b0
-Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget const* elem, IObjInspect const* target)
+Vector* ComputeShapeBiasedAvoidDirection(Vector* out, const AITarget* elem, const IObjInspect* target)
 {
     Vector direction{ 0.0f, 0.0f, 0.0f };
 
@@ -268,12 +268,12 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget const* elem, IObj
     Vector targetCentre;
     target->GetPhysicalRadius(radius, targetCentre);
 
-    Vector const localPos = InverseTransformPoint(elem->Iface->GetTransform(), targetCentre);
+    const Vector localPos = InverseTransformPoint(elem->Iface->GetTransform(), targetCentre);
 
-    float const workX = localPos.x;
+    const float workX = localPos.x;
     float workY = localPos.y;
     float workZ = localPos.z;
-    double const localLenSq = LengthSquaredX87(localPos);
+    const double localLenSq = LengthSquaredX87(localPos);
     if (FastLength(localLenSq) < AVOID_MIN_LOCAL_DISTANCE)
     {
         out->x = 1.0f;
@@ -285,19 +285,19 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget const* elem, IObj
     Vector extentsMin;
     Vector extentsMax;
     target->GetArchetypeExtents(extentsMin, extentsMax);
-    double const horizontalHalf = (((double)extentsMax.z - extentsMin.z) +
+    const double horizontalHalf = (((double)extentsMax.z - extentsMin.z) +
                                    ((double)extentsMax.x - extentsMin.x)) * 0.5;
-    double const verticalExtent = (double)extentsMax.y - extentsMin.y;
-    bool const flatObstacle = (horizontalHalf / verticalExtent) > OBSTACLE_SHAPE_RATIO;
-    bool const tallObstacle = (verticalExtent / horizontalHalf) > OBSTACLE_SHAPE_RATIO;
+    const double verticalExtent = (double)extentsMax.y - extentsMin.y;
+    const bool flatObstacle = (horizontalHalf / verticalExtent) > OBSTACLE_SHAPE_RATIO;
+    const bool tallObstacle = (verticalExtent / horizontalHalf) > OBSTACLE_SHAPE_RATIO;
 
     double axial;
     if (flatObstacle)
     {
-        double const scaled = (double)localPos.x * OBSTACLE_AXIS_DAMPING;
-        double const inv = 1.0 / std::sqrt(((double)workZ * workZ + (double)workY * workY) +
+        const double scaled = (double)localPos.x * OBSTACLE_AXIS_DAMPING;
+        const double inv = 1.0 / std::sqrt(((double)workZ * workZ + (double)workY * workY) +
                                            scaled * scaled);
-        float const invF = (float)inv;
+        const float invF = (float)inv;
         axial = scaled * inv;
         workY = (float)((double)invF * workY);
         workZ = (float)((double)workZ * invF);
@@ -309,16 +309,16 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget const* elem, IObj
 
     if (tallObstacle)
     {
-        double const scaled = (double)workY * OBSTACLE_AXIS_DAMPING;
-        double const inv = 1.0 / std::sqrt(((double)workZ * workZ + scaled * scaled) + axial * axial);
+        const double scaled = (double)workY * OBSTACLE_AXIS_DAMPING;
+        const double inv = 1.0 / std::sqrt(((double)workZ * workZ + scaled * scaled) + axial * axial);
         axial = axial * inv;
         workY = (float)(inv * scaled);
     }
 
-    double const negAxial = -axial;
-    double const negY = -(double)workY;
-    double const inv2 = 1.0 / std::sqrt(negY * negY + negAxial * negAxial);
-    float const inv2F = (float)inv2;
+    const double negAxial = -axial;
+    const double negY = -(double)workY;
+    const double inv2 = 1.0 / std::sqrt(negY * negY + negAxial * negAxial);
+    const float inv2F = (float)inv2;
     direction.x = (float)(inv2 * negAxial);
     direction.y = (float)(negY * inv2F);
     direction.z = (float)((double)inv2F * 0.0f);
@@ -329,10 +329,10 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget const* elem, IObj
 
 // 0 to 1. Below 1 only for a near point inside a circle in which the ship turns.
 // Retail: 0x062e5c00
-double EstimateTurnCircleApproachCost(IObjInspect const* iface, Vector const& point,
+double EstimateTurnCircleApproachCost(const IObjInspect* iface, const Vector& point,
                                       float angularSpeed, float linearSpeed)
 {
-    float const defaultResult = 1.0f;
+    const float defaultResult = 1.0f;
 
     float radius = 0.0f;
     Vector center;
@@ -342,9 +342,9 @@ double EstimateTurnCircleApproachCost(IObjInspect const* iface, Vector const& po
     frame.translation = center;
     Vector toPoint = point - frame.translation;
 
-    double const lenSq = LengthSquaredZyx(toPoint);
-    float const lenSqF = (float)lenSq;
-    double const dist = FastLength(lenSq);
+    const double lenSq = LengthSquaredZyx(toPoint);
+    const float lenSqF = (float)lenSq;
+    const double dist = FastLength(lenSq);
 
     double maxRange = (double)radius * APPROACH_RANGE_RADII;
     if (maxRange <= APPROACH_MIN_RANGE)
@@ -355,7 +355,7 @@ double EstimateTurnCircleApproachCost(IObjInspect const* iface, Vector const& po
     if (dist >= maxRange)
         return defaultResult;
 
-    double const inv = 1.0 / std::sqrt((double)lenSqF);
+    const double inv = 1.0 / std::sqrt((double)lenSqF);
     toPoint.x = (float)(toPoint.x * inv);
     toPoint.y = (float)(toPoint.y * inv);
     toPoint.z = (float)(toPoint.z * inv);
@@ -366,33 +366,33 @@ double EstimateTurnCircleApproachCost(IObjInspect const* iface, Vector const& po
     if (linearSpeed == 0.0f)
         linearSpeed = iface->GetSpeed(1.0f, THRUST_EQUIP_ENGINE);
 
-    double const turnRadiusD = (double)linearSpeed / angularSpeed;
-    float const turnRadius = (float)turnRadiusD;
+    const double turnRadiusD = (double)linearSpeed / angularSpeed;
+    const float turnRadius = (float)turnRadiusD;
     // Also true for NaN, when both speeds are 0.
     if (!(turnRadiusD > (double)APPROACH_MIN_TURN_RADIUS))
         return defaultResult;
 
     // The centres of the turn circles to both sides.
-    Vector const offsetRight{ turnRadius, 0.0f, 0.0f };
-    Vector const rightCentre = TransformPoint(frame, offsetRight);
-    Vector const offsetLeft{ -turnRadius, 0.0f, 0.0f };
-    Vector const leftCentre = TransformPoint(frame, offsetLeft);
+    const Vector offsetRight{ turnRadius, 0.0f, 0.0f };
+    const Vector rightCentre = TransformPoint(frame, offsetRight);
+    const Vector offsetLeft{ -turnRadius, 0.0f, 0.0f };
+    const Vector leftCentre = TransformPoint(frame, offsetLeft);
 
     Vector toRight = point - rightCentre;
-    float const distRight = (float)FastLength(LengthSquaredZyx(toRight));
+    const float distRight = (float)FastLength(LengthSquaredZyx(toRight));
 
     Vector toLeft = point - leftCentre;
-    double const distLeft = FastLength(LengthSquaredZyx(toLeft));
+    const double distLeft = FastLength(LengthSquaredZyx(toLeft));
 
-    double const minCentreDist = ((double)distRight < distLeft) ? distRight : distLeft;
+    const double minCentreDist = ((double)distRight < distLeft) ? distRight : distLeft;
     // Also true for NaN, from the infinite radius of a ship that cannot turn.
     if (!(minCentreDist < (double)turnRadius))
         return defaultResult;
 
-    float const scaled = (float)(minCentreDist * angularSpeed);
+    const float scaled = (float)(minCentreDist * angularSpeed);
 
-    Vector const forward = ForwardDirection(frame.rotation);
-    double const facingD = DotZyx(toPoint, forward);
+    const Vector forward = ForwardDirection(frame.rotation);
+    const double facingD = DotZyx(toPoint, forward);
     float facing = (float)facingD;
     if (facingD < 0.0)
         facing = 0.0f;
@@ -401,7 +401,7 @@ double EstimateTurnCircleApproachCost(IObjInspect const* iface, Vector const& po
 }
 
 // Retail: 0x062e6200
-unsigned GetObjectTypeOrZero(IObjInspect const* iface)
+unsigned GetObjectTypeOrZero(const IObjInspect* iface)
 {
     if (iface == nullptr)
         return 0;
@@ -413,13 +413,13 @@ unsigned GetObjectTypeOrZero(IObjInspect const* iface)
 }
 
 // Retail: 0x062e60e0
-void GetIfacePositionOrZero(Vector* outPos, IObjInspect const* iface)
+void GetIfacePositionOrZero(Vector* outPos, const IObjInspect* iface)
 {
     if (iface != nullptr)
     {
         // The centre of the sphere, which can differ from the position.
         float unusedRadius = 0.0f;
-        int const status = iface->GetPhysicalRadius(unusedRadius, *outPos);
+        const int status = iface->GetPhysicalRadius(unusedRadius, *outPos);
         if (status == 0)
             return;
     }

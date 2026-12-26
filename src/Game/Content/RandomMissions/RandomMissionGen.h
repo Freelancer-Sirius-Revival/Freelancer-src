@@ -24,11 +24,11 @@ struct CSystemInfo;
 
 // A random formation whose mandatory slot types are all in spawnTypes and that has a slot for
 // each type of spawnTypes. Null for none.
-RmSolarFormation* __cdecl PickSolarFormation(std::vector<RmSolarType> const& spawnTypes);
+RmSolarFormation* __cdecl PickSolarFormation(const std::vector<RmSolarType>& spawnTypes);
 
 // The smallest named zone at the position. Without one the number of the nav map cell (row +
 // column * 8 + 1).
-unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const& position);
+unsigned int __cdecl GetRmZoneAtPosition(const CSystemInfo* system, const Vector& position);
 
 void __cdecl LoadNpcRankToDifficulty(INIReader* reader);
 
@@ -47,7 +47,7 @@ private:
 public:
     bool Execute(ReputationGroupID groupID) override;
 
-    std::vector<ReputationGroupID> const& GetGroups() const { return m_Groups; }
+    const std::vector<ReputationGroupID>& GetGroups() const { return m_Groups; }
 };
 
 struct CRmDifficultyWindow
@@ -61,15 +61,15 @@ public:
     CRmDifficultyWindow(float minValue, float maxValue);
     virtual ~CRmDifficultyWindow();
     virtual bool IsInRange(float difficulty) const;
-    virtual bool Overlaps(CRmDifficultyWindow const* other) const;
+    virtual bool Overlaps(const CRmDifficultyWindow* other) const;
     virtual void Parse(INIReader* reader);
     virtual void Set(float minValue, float maxValue);
 
     float GetMin() const { return m_Min; }
     float GetMax() const { return m_Max; }
 
-    bool Equals(CRmDifficultyWindow const* other) const;
-    void Add(CRmDifficultyWindow const* other);
+    bool Equals(const CRmDifficultyWindow* other) const;
+    void Add(const CRmDifficultyWindow* other);
 };
 
 struct CRmDifficultyWindowList
@@ -77,8 +77,8 @@ struct CRmDifficultyWindowList
     std::list<CRmDifficultyWindow> Windows;
 
     virtual ~CRmDifficultyWindowList();
-    void AddUnique(CRmDifficultyWindow const* window);
-    void PushBack(CRmDifficultyWindow const* window);
+    void AddUnique(const CRmDifficultyWindow* window);
+    void PushBack(const CRmDifficultyWindow* window);
 
 };
 
@@ -173,7 +173,7 @@ struct CRmVignetteParams
 // FirstChildChance of a node whose children are equally likely.
 constexpr float UNIFORM_CHILD_CHANCE = -1.0f;
 
-unsigned int const NO_NODE_ID = 0xffffffff;
+const unsigned int NO_NODE_ID = 0xffffffff;
 
 // One [DecisionNode], [DocumentationNode] or [DataNode].
 struct CRmVignetteNode
@@ -260,12 +260,12 @@ struct NpcNameParams;
 // the ships must not differ by more than one.
 bool __cdecl BuildRmShips(RmShipGroup* group, ReputationGroupID groupID, RmShipSize size,
                           int firstTargetFlags, int otherTargetFlags, RmShipKind firstShipKind,
-                          RmShipKind otherShipKind, RmLootSpawn const* loot, NpcNameParams* targetName,
+                          RmShipKind otherShipKind, const RmLootSpawn* loot, NpcNameParams* targetName,
                           bool matchLevel);
 
 // Adds a group of the offering faction when friendly is set, else of the hostile faction.
-bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* component,
-                              RmShipBlock const* block, Vector const& position,
+bool __cdecl BuildRmShipGroup(const RmOfferQuery* query, CRmShipComponent* component,
+                              const RmShipBlock* block, const Vector& position,
                               bool friendly, NpcNameParams* targetName);
 
 // A path filter collects what the nodes of a path ask for and creates the offer.
@@ -282,10 +282,10 @@ private:
 public:
     virtual ~CRmPathFilter() = default;
     virtual bool HasMissionType() const;
-    virtual bool ApplyNode(CRmVignetteNode const* node, bool bit);
+    virtual bool ApplyNode(const CRmVignetteNode* node, bool bit);
     // The filter for the mission type, null when there is none.
     virtual std::unique_ptr<CRmPathFilter> Specialize() const;
-    virtual bool CreateOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer);
+    virtual bool CreateOffer(const RmOfferQuery* query, RefHandle<CRmOffer>* outOffer);
     virtual bool SupportsTextParam(int param) const;
 };
 
@@ -310,19 +310,19 @@ private:
 
 public:
     CRmDestroySolarsFilter() = default;
-    explicit CRmDestroySolarsFilter(CRmPathFilter const& base);
+    explicit CRmDestroySolarsFilter(const CRmPathFilter& base);
     bool HasMissionType() const override;
-    bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
+    bool ApplyNode(const CRmVignetteNode* node, bool bit) override;
     std::unique_ptr<CRmPathFilter> Specialize() const override;
-    bool CreateOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer) override;
+    bool CreateOffer(const RmOfferQuery* query, RefHandle<CRmOffer>* outOffer) override;
     bool SupportsTextParam(int param) const override;
 
     // False without a fitting formation or solar.
-    bool FillSolarSpawns(RmOfferQuery const* query, CRmSolarComponent* solars) const;
+    bool FillSolarSpawns(const RmOfferQuery* query, CRmSolarComponent* solars) const;
     // Fills the formation's slots until the difficulty is used up.
-    void SpawnSolars(RmOfferQuery const* query, ReputationGroupID enemyGroup, float difficulty,
+    void SpawnSolars(const RmOfferQuery* query, ReputationGroupID enemyGroup, float difficulty,
                      RmSolarFormation* formation,
-                     std::vector<std::pair<RmKillableSolar*, float>> const& entries,
+                     const std::vector<std::pair<RmKillableSolar*, float>>& entries,
                      std::list<RmSolarSpawn>* outSolars) const;
 };
 
@@ -330,7 +330,7 @@ public:
 struct CRmCavalryFilter : CRmDestroySolarsFilter
 {
     bool HasMissionType() const override;
-    bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
+    bool ApplyNode(const CRmVignetteNode* node, bool bit) override;
 };
 
 // The index of a flag, named after the node that sets it.
@@ -372,43 +372,43 @@ private:
     bool m_Flags[RM_ASN_NODE_COUNT] = {};
 
 public:
-    explicit CRmAssassinateFilter(CRmPathFilter const& base);
+    explicit CRmAssassinateFilter(const CRmPathFilter& base);
     bool HasMissionType() const override;
-    bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
+    bool ApplyNode(const CRmVignetteNode* node, bool bit) override;
     std::unique_ptr<CRmPathFilter> Specialize() const override;
-    bool CreateOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer) override;
+    bool CreateOffer(const RmOfferQuery* query, RefHandle<CRmOffer>* outOffer) override;
     bool SupportsTextParam(int param) const override;
 
     // Places the target's ships in a ring around the objective.
-    bool FillTargetShips(RmOfferQuery const* query, CRmTargetShipComponent* targetShips,
+    bool FillTargetShips(const RmOfferQuery* query, CRmTargetShipComponent* targetShips,
                          float share, NpcNameParams* targetName) const;
     // The solars and ships of the main battle.
-    bool FillShipGroups(RmOfferQuery const* query, CRmShipComponent* ships, float share,
+    bool FillShipGroups(const RmOfferQuery* query, CRmShipComponent* ships, float share,
                         CRmSolarComponent* solars, NpcNameParams* targetName) const;
     // The waves of a main battle in which all hostile ships are targets.
-    bool FillKillAllShipGroups(RmOfferQuery const* query, CRmShipComponent* ships,
+    bool FillKillAllShipGroups(const RmOfferQuery* query, CRmShipComponent* ships,
                                float share) const;
     // False without a fitting formation or solar.
-    bool FillDefensiveSolars(RmOfferQuery const* query, CRmSolarComponent* solars) const;
-    void SpawnSolars(RmOfferQuery const* query, ReputationGroupID enemyGroup, float difficulty,
+    bool FillDefensiveSolars(const RmOfferQuery* query, CRmSolarComponent* solars) const;
+    void SpawnSolars(const RmOfferQuery* query, ReputationGroupID enemyGroup, float difficulty,
                      RmSolarFormation* formation,
-                     std::vector<std::pair<RmKillableSolar*, float>> const& entries,
+                     const std::vector<std::pair<RmKillableSolar*, float>>& entries,
                      std::list<RmSolarSpawn>* outSolars) const;
 };
 
-extern char const* const RM_ASSASSINATE_NODE_NAMES[RM_ASN_NODE_COUNT];
+extern const char* const RM_ASSASSINATE_NODE_NAMES[RM_ASN_NODE_COUNT];
 
 // These two mission types never get an offer.
 struct CRmDestroyShipsFilter : CRmPathFilter
 {
     bool HasMissionType() const override;
-    bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
+    bool ApplyNode(const CRmVignetteNode* node, bool bit) override;
 };
 
 struct CRmLootItemFilter : CRmPathFilter
 {
     bool HasMissionType() const override;
-    bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
+    bool ApplyNode(const CRmVignetteNode* node, bool bit) override;
 };
 
 struct CRandomMissionGenerator
@@ -425,34 +425,34 @@ public:
     virtual ~CRandomMissionGenerator();
     virtual void Load(INIReader* reader);
     virtual void Unload();
-    virtual bool BuildOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer,
+    virtual bool BuildOffer(const RmOfferQuery* query, RefHandle<CRmOffer>* outOffer,
                             CRmTreePath* outPath);
 
     void Link();
-    void DisableChildren(std::vector<unsigned int> const& childIDs);
+    void DisableChildren(const std::vector<unsigned int>& childIDs);
     void PropagateDifficultyWindows(unsigned int nodeID);
 
-    unsigned int PickOfferNode(RmOfferQuery const* query);
+    unsigned int PickOfferNode(const RmOfferQuery* query);
     bool ChooseTreePath(CRmTreePath* outPath, unsigned int offerNodeID, float difficulty,
                         ReputationGroupID offerGroup);
     void CollectTreePaths(std::vector<CRmTreePath>* outPaths, unsigned int nodeID,
                           CRmDifficultyWindow window, ReputationGroupID offerGroup);
     // From the root to the last node of the path.
-    std::vector<CRmVignetteNode const*> NodesOnPath(CRmTreePath const& path) const;
+    std::vector<const CRmVignetteNode*> NodesOnPath(const CRmTreePath& path) const;
     CRmTreePath* PickTreePath(std::vector<CRmTreePath>* paths);
-    bool BuildOfferFromPath(CRmTreePath const* path, RmOfferQuery const* query,
+    bool BuildOfferFromPath(const CRmTreePath* path, const RmOfferQuery* query,
                             RefHandle<CRmOffer>* outOffer);
     // Adds the comm sequences of the nodes on the path to the offer.
-    void BuildCommSequences(CRmTreePath const* path, RefHandle<CRmOffer> offer);
+    void BuildCommSequences(const CRmTreePath* path, RefHandle<CRmOffer> offer);
     // Adds the texts and objectives of the nodes on the path to the offer. source gives the
     // values of the text parameters.
-    void BuildOfferTexts(RmOfferQuery const* query, CRmTreePath const* path,
+    void BuildOfferTexts(const RmOfferQuery* query, const CRmTreePath* path,
                          CRmPathFilter* filter, CRmOffer* source, RefHandle<CRmOffer>* outOffer);
     // Adds one objective per text to the offer.
-    void BuildObjectives(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer,
-                         CRmObjectiveText const* texts, CRmPathFilter* filter);
+    void BuildObjectives(const RmOfferQuery* query, RefHandle<CRmOffer>* outOffer,
+                         const CRmObjectiveText* texts, CRmPathFilter* filter);
 };
 
 // Picks a path through the vignette tree and builds the offer from it. False when no offer fits
 // the query.
-bool BuildRmOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer, CRmTreePath* outPath);
+bool BuildRmOffer(const RmOfferQuery* query, RefHandle<CRmOffer>* outOffer, CRmTreePath* outPath);

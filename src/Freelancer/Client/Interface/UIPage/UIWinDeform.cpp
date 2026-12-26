@@ -36,7 +36,7 @@ CUIWinDeform::CUIWinDeform()
     , PoseHeight(-1.0f)
 {
 
-    CSpaceCamera const* const scene = Win3DGetCamera();
+    const CSpaceCamera* const scene = Win3DGetCamera();
     Camera.SetViewport(scene->Viewport);
     Camera.SetNearFar(scene->ZNear, scene->ZFar);
     Camera.SetHalfFovX(scene->HalfFovXDeg);
@@ -50,7 +50,7 @@ CUIWinDeform::~CUIWinDeform()
 }
 
 // Retail: 0x0059bb40
-void CUIWinDeform::SetPosition(Vector const* newPosition)
+void CUIWinDeform::SetPosition(const Vector* newPosition)
 {
     Placement.translation = *newPosition;
 
@@ -61,7 +61,7 @@ void CUIWinDeform::SetPosition(Vector const* newPosition)
 
 // The position becomes the centre of the widget. The camera draws into its area on the screen.
 // Retail: 0x0059b8f0
-void CUIWinDeform::SetTransform(Transform const* newXform)
+void CUIWinDeform::SetTransform(const Transform* newXform)
 {
     Transform local = *newXform;
 
@@ -70,14 +70,14 @@ void CUIWinDeform::SetTransform(Transform const* newXform)
     halfExtent.y = Height * -0.5f;
     halfExtent.z = 0.0f;
 
-    Vector const rotated = RotateVector(newXform->rotation, halfExtent);
+    const Vector rotated = RotateVector(newXform->rotation, halfExtent);
 
     local.translation = rotated + newXform->translation;
 
     SetOrientation(&local.rotation);
     SetPosition(&local.translation);
 
-    Transform const& xform = Placement;
+    const Transform& xform = Placement;
     Vector corner;
     corner.x = Width * -0.5f;
     corner.y = Height * 0.5f;
@@ -114,7 +114,7 @@ bool CUIWinDeform::Create(CWin3D* newParent, void* payload)
 
     if (payload != nullptr)
     {
-        UIPayloadBounds const* const bounds = static_cast<UIPayloadBounds const*>(payload);
+        const UIPayloadBounds* const bounds = static_cast<const UIPayloadBounds*>(payload);
         Width = bounds->Right;
         Height = bounds->Bottom;
     }
@@ -132,7 +132,7 @@ void CUIWinDeform::Update()
     float remaining = (float)GetClientFrameTimeCapped();
     while (remaining > 0.0f)
     {
-        float const step = std::min<float>(remaining, MAX_ANIMATION_STEP_SECONDS);
+        const float step = std::min<float>(remaining, MAX_ANIMATION_STEP_SECONDS);
         Body.Advance(step);
         remaining -= step;
     }
@@ -167,15 +167,15 @@ void CUIWinDeform::Draw()
 }
 
 // Retail: 0x0059b020
-void CUIWinDeform::SetCostume(char const* name)
+void CUIWinDeform::SetCostume(const char* name)
 {
     if (Body.GetDeformable() != nullptr)
         Body.Reset();
 
-    CostumeDescriptions const* const descs = GetCostumeDescriptions();
+    const CostumeDescriptions* const descs = GetCostumeDescriptions();
     if (descs == nullptr)
         return;
-    CostumeEntry const* const found = descs->FindCostume(name);
+    const CostumeEntry* const found = descs->FindCostume(name);
     if (found == nullptr || found->ID == 0)
         return;
 

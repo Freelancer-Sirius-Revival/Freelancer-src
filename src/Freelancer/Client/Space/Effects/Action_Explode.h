@@ -23,14 +23,14 @@ public:
     // Starts the explosion: pushes the objects around it, flashes the damage indicator and starts
     // the first effects.
     static CAction_Explode* Create(Archetype::Explosion* arch, CClientGameobj* gameobj,
-                                  Vector const* pos);
+                                  const Vector* pos);
 
     // False when the explosion is over.
     bool Update(float dt) override;
     ~CAction_Explode() override;
 
 private:
-    CAction_Explode(Archetype::Explosion* arch, CClientGameobj* gameobj, Vector const& pos);
+    CAction_Explode(Archetype::Explosion* arch, CClientGameobj* gameobj, const Vector& pos);
 
     // A negative delay means the end of the lifetime.
     bool LifetimeEndedThisTick() const;
@@ -59,4 +59,4 @@ private:
 };
 
 // By weight. An unknown name gives the default debris with a warning.
-DebrisArch* PickExplosionDebrisArch(std::vector<Archetype::ExplosionDebrisType> const* types);
+DebrisArch* PickExplosionDebrisArch(const std::vector<Archetype::ExplosionDebrisType>* types);

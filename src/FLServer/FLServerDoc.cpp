@@ -73,7 +73,7 @@ void CFLServerDoc::SetTitle(LPCTSTR title)
 // Retail: 0x0040dae0
 int CFLServerDoc::GetAverageLoad()
 {
-    std::lock_guard<std::mutex> const lock(m_Mutex);
+    const std::lock_guard<std::mutex> lock(m_Mutex);
     if (m_AverageDirty)
     {
         int sum = 0;
@@ -90,7 +90,7 @@ int CFLServerDoc::GetAverageLoad()
 // Retail: 0x0040db50
 bool CFLServerDoc::SetLoad(int newLoad)
 {
-    std::unique_lock<std::mutex> const lock(m_Mutex, std::try_to_lock);
+    const std::unique_lock<std::mutex> lock(m_Mutex, std::try_to_lock);
     if (!lock.owns_lock())
         return false;
     m_LoadHistory[m_LoadHistoryIndex] = newLoad;
@@ -102,7 +102,7 @@ bool CFLServerDoc::SetLoad(int newLoad)
 // Retail: 0x0040dbe0
 bool CFLServerDoc::SetStats(const ServerStats* newStats)
 {
-    std::unique_lock<std::mutex> const lock(m_Mutex, std::try_to_lock);
+    const std::unique_lock<std::mutex> lock(m_Mutex, std::try_to_lock);
     if (!lock.owns_lock())
         return false;
     m_Stats = *newStats;
@@ -112,7 +112,7 @@ bool CFLServerDoc::SetStats(const ServerStats* newStats)
 // Retail: 0x0040dc50
 void CFLServerDoc::GetStats(ServerStats* outStats)
 {
-    std::lock_guard<std::mutex> const lock(m_Mutex);
+    const std::lock_guard<std::mutex> lock(m_Mutex);
     *outStats = m_Stats;
 }
 

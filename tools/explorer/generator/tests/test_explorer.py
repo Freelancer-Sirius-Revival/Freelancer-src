@@ -1037,7 +1037,7 @@ void LoadEngine(INIReader& ini)
 
     def test_section_helpers_take_the_section_as_second_argument(self):
         src = """
-bool LoadStar(char const* iniPath, char const* nickname)
+bool LoadStar(const char* iniPath, const char* nickname)
 {
     if (FindStarSection(reader, "star", nickname))
     {
@@ -1067,7 +1067,7 @@ bool LoadStar(char const* iniPath, char const* nickname)
         src = """
 void LoadDlls(INIReader& reader)
 {
-    char const* const section = SinglePlayer() ? "Initial SP DLLs" : "Initial MP DLLs";
+    const char* const section = SinglePlayer() ? "Initial SP DLLs" : "Initial MP DLLs";
     while (reader.ReadHeader())
     {
         if (reader.IsHeader(section))
@@ -1088,7 +1088,7 @@ void LoadDlls(INIReader& reader)
         src = """
 void LoadConstants(INIReader& reader)
 {
-    Section const sections[] = {
+    const Section sections[] = {
         {"Engine",
          {
              {"TestValue", {}},
@@ -1098,7 +1098,7 @@ void LoadConstants(INIReader& reader)
     };
     while (reader.ReadHeader())
     {
-        for (Section const& section : sections)
+        for (const Section& section : sections)
         {
             if (reader.IsHeader(section.Header))
                 ReadSection(reader, section.Keys);
@@ -1107,10 +1107,10 @@ void LoadConstants(INIReader& reader)
 }
 void LoadNames(INIReader* reader)
 {
-    std::pair<char const*, NameList*> const lists[] = {
+    const std::pair<const char*, NameList*> lists[] = {
         {"lastname", &m_LastNames},
     };
-    for (auto const& [key, names] : lists)
+    for (const auto& [key, names] : lists)
     {
         if (reader->IsValue(key))
             names->Add(reader);
@@ -1335,7 +1335,7 @@ struct LayoutCheck
 struct CEEngine
 {
     static CEEngine* Cast(void* p);
-    static CEEngine const* Cast(void const* p);
+    static const CEEngine* Cast(const void* p);
 };
 """
             (root / hdr_rel).write_text(hdr_src, encoding="utf-8")

@@ -332,7 +332,7 @@ namespace
 
 // The caller releases the packet. A packet without a Deliver function is dropped.
 // Retail: 0x06d86a70
-void RPCDispatchToServer(CDAPacket const* packet, GameClientID sessionID)
+void RPCDispatchToServer(const CDAPacket* packet, GameClientID sessionID)
 {
     if (packet == nullptr)
     {

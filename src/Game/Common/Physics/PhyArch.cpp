@@ -30,9 +30,9 @@ namespace
     typedef std::map<unsigned, PhyArch::Part> PartMap;
 
     // The upper 24 bits are the size in bytes.
-    unsigned PhyArch_SurfaceByteSize(IVP_Compact_Surface const* surface)
+    unsigned PhyArch_SurfaceByteSize(const IVP_Compact_Surface* surface)
     {
-        int const sizeAndFlags = (int)surface->max_deviation_and_size;
+        const int sizeAndFlags = (int)surface->max_deviation_and_size;
         return (unsigned)(sizeAndFlags >> 8);
     }
 
@@ -57,7 +57,7 @@ PhyArch::Part::Part()
 
 // Copies the surface.
 // Retail: 0x0626c600
-PhyArch::Part::Part(Part const& other)
+PhyArch::Part::Part(const Part& other)
     : NotFixed(other.NotFixed)
     , Surface(nullptr)
     , ExtentsMin(other.ExtentsMin)
@@ -66,7 +66,7 @@ PhyArch::Part::Part(Part const& other)
 {
     if (other.Surface != nullptr)
     {
-        unsigned const size = PhyArch_SurfaceByteSize(other.Surface);
+        const unsigned size = PhyArch_SurfaceByteSize(other.Surface);
         Surface = static_cast<IVP_Compact_Surface*>(ivp_malloc_aligned(size, SURFACE_ALIGNMENT));
         memcpy(Surface, other.Surface, size);
     }
@@ -81,7 +81,7 @@ PhyArch::Part::~Part()
 
 // Copies the surface.
 // Retail: 0x0627fa90
-PhyArch::Part& PhyArch::Part::operator=(Part const& other)
+PhyArch::Part& PhyArch::Part::operator=(const Part& other)
 {
     if (this == &other)
         return *this;
@@ -100,7 +100,7 @@ PhyArch::Part& PhyArch::Part::operator=(Part const& other)
 
     if (other.Surface != nullptr)
     {
-        unsigned const size = PhyArch_SurfaceByteSize(other.Surface);
+        const unsigned size = PhyArch_SurfaceByteSize(other.Surface);
         IVP_Compact_Surface* const copy = static_cast<IVP_Compact_Surface*>(ivp_malloc_aligned(size, SURFACE_ALIGNMENT));
         memcpy(copy, other.Surface, size);
         Surface = copy;
@@ -143,7 +143,7 @@ namespace
         }
     }
 
-    bool ReadParts(IFileSystem* filesys, char const* surPath, PartMap& parts)
+    bool ReadParts(IFileSystem* filesys, const char* surPath, PartMap& parts)
     {
         unsigned long got = 0;
         char tag[SUR_TAG_LENGTH + 1];
@@ -180,7 +180,7 @@ namespace
             if (readResult == 0 || got != sizeof(partID))
                 return true;
 
-            std::pair<PartMap::iterator, bool> const inserted = parts.insert(PartMap::value_type(partID, PhyArch::Part()));
+            const std::pair<PartMap::iterator, bool> inserted = parts.insert(PartMap::value_type(partID, PhyArch::Part()));
             PhyArch::Part& current = inserted.first->second;
             if (!inserted.second)
             {
@@ -233,7 +233,7 @@ namespace
 
 // The second part with an id replaces the first. After an error the parts read before it stay.
 // Retail: 0x0627fc80
-bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, Part>& parts)
+bool __cdecl PhyArch::LoadSurfaces(const char* surPath, std::map<unsigned int, Part>& parts)
 {
     FileSystemDesc desc;
     desc.Init(surPath, "FileSystem");
@@ -245,7 +245,7 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
         return false;
     }
 
-    bool const complete = ReadParts(filesys, surPath, parts);
+    const bool complete = ReadParts(filesys, surPath, parts);
     PhyArch_Release(filesys);
     return complete;
 }

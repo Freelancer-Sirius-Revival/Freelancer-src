@@ -54,7 +54,7 @@ bool CRmObjective::GetSystemID(StarSystemID* /*Out*/)
 }
 
 // Retail: 0x06f855f0
-CRmObjectiveNavMarker::CRmObjectiveNavMarker(CRmParamText const* source)
+CRmObjectiveNavMarker::CRmObjectiveNavMarker(const CRmParamText* source)
 {
     StrID = source->StrID;
     if (&m_Params != &source->GetParams())
@@ -120,7 +120,7 @@ void CRmObjectiveNavMarker::SetMarker(StarSystemID systemID, int value, Vector p
 }
 
 // Retail: 0x06f858c0
-CRmObjectiveTargets::CRmObjectiveTargets(CRmParamText const* source)
+CRmObjectiveTargets::CRmObjectiveTargets(const CRmParamText* source)
 {
     StrID = source->StrID;
     if (&m_Params != &source->GetParams())
@@ -132,7 +132,7 @@ void CRmObjectiveTargets::ClearTargets()
 {
     for (WorldObjectID id : m_IDs)
     {
-        for (CContentPlayerState const* player : *m_Players)
+        for (const CContentPlayerState* player : *m_Players)
             pub::Player::MarkObj(player->GetPlayerID(), id, MARK_OBJ_UNMARK);
     }
     m_IDs.clear();
@@ -151,7 +151,7 @@ RmObjectiveKind CRmObjectiveTargets::GetType() const
 }
 
 // Retail: 0x06f85d90
-void CRmObjectiveTargets::SetTargets(std::vector<WorldObjectID> const& ids,
+void CRmObjectiveTargets::SetTargets(const std::vector<WorldObjectID>& ids,
                                    std::vector<CContentPlayerState*>* players,
                                    StarSystemID systemID, Vector position)
 {
@@ -163,28 +163,28 @@ void CRmObjectiveTargets::SetTargets(std::vector<WorldObjectID> const& ids,
     m_Text = FmtStr();
     for (WorldObjectID id : m_IDs)
     {
-        for (CContentPlayerState const* player : *players)
+        for (const CContentPlayerState* player : *players)
             pub::Player::MarkObj(player->GetPlayerID(), id, MARK_OBJ_UNMARK);
     }
     if (&m_IDs != &ids)
         m_IDs = ids;
     for (WorldObjectID id : ids)
     {
-        for (CContentPlayerState const* player : *players)
+        for (const CContentPlayerState* player : *players)
             pub::Player::MarkObj(player->GetPlayerID(), id, MARK_OBJ_MARK);
     }
 }
 
 // Only living objects with one of the flags are marked.
 // Retail: 0x06f85c40
-void CRmObjectiveTargets::SetTargetRecords(CRmRecordList const* records,
+void CRmObjectiveTargets::SetTargetRecords(const CRmRecordList* records,
                                          std::vector<CContentPlayerState*>* players,
                                          unsigned int mask, StarSystemID systemID,
                                          Vector position)
 {
     std::vector<WorldObjectID> found;
     found.reserve(records->Records.size());
-    for (CRmSpawnRecord const* record : records->Records)
+    for (const CRmSpawnRecord* record : records->Records)
     {
         if ((record->Flags & mask) != 0 && record->State == RM_RECORD_ALIVE)
             found.push_back(record->ObjectID);
@@ -195,11 +195,11 @@ void CRmObjectiveTargets::SetTargetRecords(CRmRecordList const* records,
 namespace
 {
     // True when a coordinate is farther than 1 from 0.
-    bool RmIsAwayFromOrigin(Vector const& at)
+    bool RmIsAwayFromOrigin(const Vector& at)
     {
-        double const x = at.x;
-        double const y = at.y;
-        double const z = at.z;
+        const double x = at.x;
+        const double y = at.y;
+        const double z = at.z;
         return x * x > 1.0 || y * y > 1.0 || z * z > 1.0;
     }
 } // namespace

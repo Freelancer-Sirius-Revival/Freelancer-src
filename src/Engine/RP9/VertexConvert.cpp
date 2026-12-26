@@ -33,8 +33,8 @@ namespace
     // At most the number of texture streams in RpVertexSrcDesc.
     unsigned int SourceTexSetCount(unsigned int srcFvf)
     {
-        unsigned int const streams = sizeof(RpVertexSrcDesc::Tex) / sizeof(RpVertexStream);
-        unsigned int const count = (srcFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
+        const unsigned int streams = sizeof(RpVertexSrcDesc::Tex) / sizeof(RpVertexStream);
+        const unsigned int count = (srcFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
         return count < streams ? count : streams;
     }
 
@@ -51,15 +51,15 @@ namespace
         const unsigned int commonParts = srcFvf & dstFvf;
         const unsigned int srcTexCount = SourceTexSetCount(srcFvf);
         const unsigned int dstStride = FvfStride(dstFvf);
-        unsigned int const wantedTexCount = (dstFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
-        unsigned int const dstTexCount = wantedTexCount < D3DDP_MAXTEXCOORD ? wantedTexCount : D3DDP_MAXTEXCOORD;
+        const unsigned int wantedTexCount = (dstFvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT;
+        const unsigned int dstTexCount = wantedTexCount < D3DDP_MAXTEXCOORD ? wantedTexCount : D3DDP_MAXTEXCOORD;
         unsigned int dstTexByteSize[D3DDP_MAXTEXCOORD] = {};
         for (unsigned int set = 0; set < dstTexCount; ++set)
             dstTexByteSize[set] = Rp9TexelByteSize(dstFvf >> (set * TEXCOORD_SIZE_BITS + TEXCOORD_SIZE_FIRST_BIT));
 
         for (unsigned int vertex = startVertex; vertex < startVertex + count; ++vertex)
         {
-            auto const element = [vertex](const RpVertexStream& stream)
+            const auto element = [vertex](const RpVertexStream& stream)
             { return stream.Base + (INDEXED ? stream.IndexArray[vertex] : vertex) * stream.Stride; };
 
             unsigned char* out = dst + vertex * dstStride;

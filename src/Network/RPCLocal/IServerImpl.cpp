@@ -661,7 +661,7 @@ void IServerImpl::HandlePacket(CDAPacket* packet)
 }
 
 // A packet without a Deliver function is dropped.
-void RPCHandleIncomingPacket(CDAPacket const* packet)
+void RPCHandleIncomingPacket(const CDAPacket* packet)
 {
     const LocalSession& session = RPCSession();
     const unsigned int channel = packet->GetChannel();

@@ -16,7 +16,7 @@
 #include <vector>
 
 // Retail: 0x06f36cf0
-CargoPick::CargoPick(BaseCommodity const* entry, float weight)
+CargoPick::CargoPick(const BaseCommodity* entry, float weight)
     : GoodID(entry->GoodID)
     , Count(entry->Count)
     , Weight(weight)
@@ -31,18 +31,18 @@ namespace
     // 0 counts as 1.
     float CargoWeightOf(unsigned int count)
     {
-        unsigned int const weight = count == 0 ? 1 : count;
+        const unsigned int weight = count == 0 ? 1 : count;
         return (float)(double)weight;
     }
 
     // The picks whose good is in market.
-    std::vector<CargoPick> KeepPicksInMarket(std::vector<CargoPick> const& picks,
-                                             std::vector<BaseCommodity> const& market)
+    std::vector<CargoPick> KeepPicksInMarket(const std::vector<CargoPick>& picks,
+                                             const std::vector<BaseCommodity>& market)
     {
         std::vector<CargoPick> kept;
-        for (BaseCommodity const& entry : market)
+        for (const BaseCommodity& entry : market)
         {
-            for (CargoPick const& pick : picks)
+            for (const CargoPick& pick : picks)
             {
                 if (entry.GoodID == pick.GoodID)
                     kept.push_back(pick);
@@ -60,7 +60,7 @@ void __cdecl FitCargoToHold(GameArchetypeID shipArchID, std::vector<CargoPick>* 
     unsigned int freeSpace = (unsigned int)(long long)((double)holdSize * CARGO_HOLD_FILL_FRACTION);
 
     unsigned int totalWeight = 0;
-    for (CargoPick const& pick : *cargo)
+    for (const CargoPick& pick : *cargo)
     {
         totalWeight = (unsigned int)(long long)((double)totalWeight + pick.Weight);
         if (pick.Count == 0)
@@ -68,7 +68,7 @@ void __cdecl FitCargoToHold(GameArchetypeID shipArchID, std::vector<CargoPick>* 
         float volume = 0.0f;
         float mass;
         pub::GetGoodProperties(pick.GoodID, volume, mass);
-        unsigned int const used = (unsigned int)(long long)((double)pick.Count * volume);
+        const unsigned int used = (unsigned int)(long long)((double)pick.Count * volume);
         if (used < freeSpace)
             freeSpace -= used;
         else
@@ -81,7 +81,7 @@ void __cdecl FitCargoToHold(GameArchetypeID shipArchID, std::vector<CargoPick>* 
     {
         if (it->Weight > 0.0f && totalWeight != 0)
         {
-            float const share = (float)((double)it->Weight
+            const float share = (float)((double)it->Weight
                                                    / (double)totalWeight
                                                    * (int)freeSpace);
             float volume = 0.0f;
@@ -100,17 +100,17 @@ void __cdecl FitCargoToHold(GameArchetypeID shipArchID, std::vector<CargoPick>* 
 }
 
 // Retail: 0x06f35db0
-void __cdecl FilterCargoPicks(std::vector<TradeGoodID> const& goods,
-                              std::vector<BaseCommodity> const& market,
+void __cdecl FilterCargoPicks(const std::vector<TradeGoodID>& goods,
+                              const std::vector<BaseCommodity>& market,
                               std::vector<CargoPick>* out)
 {
     for (TradeGoodID good : goods)
     {
-        for (BaseCommodity const& entry : market)
+        for (const BaseCommodity& entry : market)
         {
             if (entry.GoodID != good)
                 continue;
-            CargoPick const pick(&entry, CargoWeightOf(entry.Count));
+            const CargoPick pick(&entry, CargoWeightOf(entry.Count));
             out->insert(out->end(), 1, pick);
         }
     }
@@ -118,16 +118,16 @@ void __cdecl FilterCargoPicks(std::vector<TradeGoodID> const& goods,
 
 // The last pick when the weights add up to 0. picks must not be empty.
 // Retail: 0x06f36c60
-CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const& picks)
+const CargoPick* __cdecl PickWeightedCargo(const std::vector<CargoPick>& picks)
 {
-    std::vector<CargoPick>::const_iterator const picked = PickByWeight(picks, &CargoPick::Weight);
+    const std::vector<CargoPick>::const_iterator picked = PickByWeight(picks, &CargoPick::Weight);
     return picked != picks.end() ? &*picked : &picks.back();
 }
 
 namespace
 {
     // False, without a draw, when there are no picks.
-    bool DrawGood(std::vector<CargoPick> const& picks, TradeGoodID* outGood)
+    bool DrawGood(const std::vector<CargoPick>& picks, TradeGoodID* outGood)
     {
         if (picks.empty())
             return false;
@@ -136,7 +136,7 @@ namespace
     }
 
     // The goods of the faction that the base sells.
-    std::vector<CargoPick> PicksForSale(CContentBase* base, std::vector<TradeGoodID> const& goods)
+    std::vector<CargoPick> PicksForSale(CContentBase* base, const std::vector<TradeGoodID>& goods)
     {
         std::vector<BaseCommodity> sale;
         base->GetCommoditiesForSale(&sale);
@@ -146,7 +146,7 @@ namespace
     }
 
     // The goods of the faction that the base wants.
-    std::vector<CargoPick> PicksInDemand(CContentBase* base, std::vector<TradeGoodID> const& goods)
+    std::vector<CargoPick> PicksInDemand(CContentBase* base, const std::vector<TradeGoodID>& goods)
     {
         std::vector<BaseCommodity> demand;
         base->GetCommoditiesInDemand(&demand);
@@ -158,18 +158,18 @@ namespace
     // The first of these that has a good of the faction: what one base sells or wants and the
     // other wants, what the destination sells (for the way back), what the origin sells, what
     // the origin wants. toBase can be null. False when no good is found.
-    bool DrawGoodsFromOrigin(std::vector<TradeGoodID> const& marketGoods, CContentBase* fromBase,
+    bool DrawGoodsFromOrigin(const std::vector<TradeGoodID>& marketGoods, CContentBase* fromBase,
                              CContentBase* toBase, TradeGoodID* outGood,
                              TradeGoodID* outReturnGood)
     {
-        std::vector<CargoPick> const fromSale = PicksForSale(fromBase, marketGoods);
+        const std::vector<CargoPick> fromSale = PicksForSale(fromBase, marketGoods);
         std::vector<BaseCommodity> toDemand;
         if (toBase != nullptr)
             toBase->GetCommoditiesInDemand(&toDemand);
         if (DrawGood(KeepPicksInMarket(fromSale, toDemand), outGood))
             return true;
 
-        std::vector<CargoPick> const fromDemand = PicksInDemand(fromBase, marketGoods);
+        const std::vector<CargoPick> fromDemand = PicksInDemand(fromBase, marketGoods);
         if (DrawGood(KeepPicksInMarket(fromDemand, toDemand), outGood))
             return true;
 
@@ -179,7 +179,7 @@ namespace
     }
 
     // Without an origin: what the destination sells (for the way back), else what it wants.
-    bool DrawGoodsFromDestination(std::vector<TradeGoodID> const& marketGoods,
+    bool DrawGoodsFromDestination(const std::vector<TradeGoodID>& marketGoods,
                                   CContentBase* toBase, TradeGoodID* outGood,
                                   TradeGoodID* outReturnGood)
     {
@@ -201,13 +201,13 @@ void __cdecl GenerateCargo(ContentNpcShipParams* params, std::vector<CargoPick>*
     CContentBase* toBase = nullptr;
     desc->GetTargets(&fromTargetID, &toTargetID, &fromBase, &toBase);
 
-    ReputationGroupID const faction = params->ReputationHandle->GetAffiliation();
-    CFactionProps const* const props = GetFactionProps(faction);
+    const ReputationGroupID faction = params->ReputationHandle->GetAffiliation();
+    const CFactionProps* const props = GetFactionProps(faction);
     // A ship without a reputation belongs to no faction.
     if (props == nullptr)
         return;
 
-    std::vector<TradeGoodID> const& marketGoods = props->MarketGoods;
+    const std::vector<TradeGoodID>& marketGoods = props->MarketGoods;
     TradeGoodID good = NO_GOOD_ID;
     TradeGoodID returnGood = NO_GOOD_ID;
     bool found = false;
@@ -229,9 +229,9 @@ void __cdecl GenerateCargo(ContentNpcShipParams* params, std::vector<CargoPick>*
 
     out->push_back(CargoPick(good, 1, 1.0f));
     FitCargoToHold(params->ShipArchID, out);
-    for (CargoPick const& cargo : *out)
+    for (const CargoPick& cargo : *out)
     {
-        pub::SpaceObj::CargoDesc const entry = {cargo.GoodID, cargo.Count};
+        const pub::SpaceObj::CargoDesc entry = {cargo.GoodID, cargo.Count};
         params->Cargo.push_back(entry);
     }
 }

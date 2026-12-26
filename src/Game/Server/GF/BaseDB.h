@@ -35,7 +35,7 @@ public:
 
     virtual void SendUpdate(GameClientID sessionID) = 0;
     virtual void SendDestroy(GameClientID sessionID) = 0;
-    virtual bool Matches(unsigned int const& key) const = 0;
+    virtual bool Matches(const unsigned int& key) const = 0;
 
     // Whether the session may see the record. A session of 0 sees all records, and a filter of 0
     // lets all sessions pass.
@@ -62,7 +62,7 @@ class CCharacterRecord : public CBroadcastRecord  // retail: CharacterRecord
 public:
     void SendUpdate(GameClientID sessionID) override;
     void SendDestroy(GameClientID sessionID) override;
-    bool Matches(unsigned int const& key) const override { return Props.GetKey() == key; }
+    bool Matches(const unsigned int& key) const override { return Props.GetKey() == key; }
 
     CharacterProperties Props;
 };
@@ -73,7 +73,7 @@ class CBehaviorRecord : public CBroadcastRecord  // retail: BehaviorRecord
 public:
     void SendUpdate(GameClientID sessionID) override;
     void SendDestroy(GameClientID sessionID) override;
-    bool Matches(unsigned int const& key) const override { return (unsigned int)Props.BehaviorID == key; }
+    bool Matches(const unsigned int& key) const override { return (unsigned int)Props.BehaviorID == key; }
 
     ScriptBehavior Props;
 };
@@ -83,7 +83,7 @@ class CAmbientScriptRecord : public CBroadcastRecord  // retail: AmbientScriptRe
 public:
     void SendUpdate(GameClientID sessionID) override;
     void SendDestroy(GameClientID sessionID) override;
-    bool Matches(unsigned int const& key) const override { return (unsigned int)Props.GetKey() == key; }
+    bool Matches(const unsigned int& key) const override { return (unsigned int)Props.GetKey() == key; }
 
     AmbientScriptProperties Props;
 };
@@ -93,7 +93,7 @@ class CMissionComputerRecord : public CBroadcastRecord  // retail: MissionComput
 public:
     void SendUpdate(GameClientID sessionID) override;
     void SendDestroy(GameClientID sessionID) override;
-    bool Matches(unsigned int const& key) const override { return (unsigned int)Props.GetKey() == key; }
+    bool Matches(const unsigned int& key) const override { return (unsigned int)Props.GetKey() == key; }
 
     MissionVendorProperties Props;
 };
@@ -103,7 +103,7 @@ class CNewsBroadcastRecord : public CBroadcastRecord  // retail: NewsBroadcastRe
 public:
     void SendUpdate(GameClientID sessionID) override;
     void SendDestroy(GameClientID sessionID) override;
-    bool Matches(unsigned int const& key) const override { return (unsigned int)Props.GetKey() == key; }
+    bool Matches(const unsigned int& key) const override { return (unsigned int)Props.GetKey() == key; }
 
     NewsBroadcastProperties Props;
 };
@@ -113,7 +113,7 @@ template <typename T>
 class RecordList
 {
 public:
-    explicit RecordList(std::list<GameClientID> const& sessions)
+    explicit RecordList(const std::list<GameClientID>& sessions)
         : m_Sessions(sessions)
     {
     }
@@ -132,11 +132,11 @@ public:
     // Tells the sessions and deletes the record. Nothing happens for an unknown key.
     void Remove(unsigned int key)
     {
-        auto const it = std::find_if(m_Records.begin(), m_Records.end(),
-            [key](std::unique_ptr<T> const& record) { return record->Matches(key); });
+        const auto it = std::find_if(m_Records.begin(), m_Records.end(),
+            [key](const std::unique_ptr<T>& record) { return record->Matches(key); });
         if (it == m_Records.end())
             return;
-        for (GameClientID const sessionID : m_Sessions)
+        for (const GameClientID sessionID : m_Sessions)
         {
             if (CBroadcastRecord::SessionPasses(sessionID, (*it)->GetFilter()))
                 (*it)->SendDestroy(sessionID);
@@ -147,7 +147,7 @@ public:
     // null for an unknown key.
     T* Find(unsigned int key) const
     {
-        for (std::unique_ptr<T> const& record : m_Records)
+        for (const std::unique_ptr<T>& record : m_Records)
         {
             if (record->Matches(key))
                 return record.get();
@@ -158,7 +158,7 @@ public:
     // Sends one session the records that it may see.
     void SendAll(GameClientID sessionID) const
     {
-        for (std::unique_ptr<T> const& record : m_Records)
+        for (const std::unique_ptr<T>& record : m_Records)
         {
             if (CBroadcastRecord::SessionPasses(sessionID, record->GetFilter()))
                 record->SendUpdate(sessionID);
@@ -170,7 +170,7 @@ public:
     {
         if (m_Sessions.empty())
             return;
-        for (std::unique_ptr<T> const& record : m_Records)
+        for (const std::unique_ptr<T>& record : m_Records)
         {
             if (!record->Dirty)
                 continue;
@@ -179,12 +179,12 @@ public:
         }
     }
 
-    std::list<std::unique_ptr<T>> const& GetRecords() const { return m_Records; }
+    const std::list<std::unique_ptr<T>>& GetRecords() const { return m_Records; }
 
 private:
     void Broadcast(T& record) const
     {
-        for (GameClientID const sessionID : m_Sessions)
+        for (const GameClientID sessionID : m_Sessions)
         {
             if (CBroadcastRecord::SessionPasses(sessionID, record.GetFilter()))
                 record.SendUpdate(sessionID);
@@ -192,10 +192,10 @@ private:
     }
 
     std::list<std::unique_ptr<T>> m_Records;
-    std::list<GameClientID> const& m_Sessions;
+    const std::list<GameClientID>& m_Sessions;
 
-    RecordList(RecordList const&) = delete;
-    RecordList& operator=(RecordList const&) = delete;
+    RecordList(const RecordList&) = delete;
+    RecordList& operator=(const RecordList&) = delete;
 };
 
 constexpr int NO_CHARACTER_PLACEMENT = -1;
@@ -208,9 +208,9 @@ public:
     // Creates the character of the player.
     void Enter(GameClientID sessionID);
 
-    int CreateCharacter(CharacterProperties const& props, GameClientID recordFilter);
-    unsigned int CreateBehavior(ScriptBehavior const& props, GameClientID recordFilter);
-    unsigned int CreateAmbientScript(AmbientScriptProperties const& props, GameClientID recordFilter);
+    int CreateCharacter(const CharacterProperties& props, GameClientID recordFilter);
+    unsigned int CreateBehavior(const ScriptBehavior& props, GameClientID recordFilter);
+    unsigned int CreateAmbientScript(const AmbientScriptProperties& props, GameClientID recordFilter);
 
     unsigned int GetCharacterOnPlacement(GameClientID sessionFilter, int placementIndex) const;
 
@@ -231,8 +231,8 @@ public:
     RecordList<CAmbientScriptRecord> AmbientScripts{Sessions};
 
 private:
-    RoomEntry(RoomEntry const&) = delete;
-    RoomEntry& operator=(RoomEntry const&) = delete;
+    RoomEntry(const RoomEntry&) = delete;
+    RoomEntry& operator=(const RoomEntry&) = delete;
 };
 
 class BaseEntry
@@ -245,10 +245,10 @@ public:
     BaseRoomID FindBehaviorStartRoom() const;
     void SendStartRoom(GameClientID sessionID);
 
-    unsigned int CreateMissionVendor(MissionVendorProperties const& props, GameClientID recordFilter);
-    void MissionVendorAcceptance(unsigned long handle, bool accepted, FmtStr const& reason,
+    unsigned int CreateMissionVendor(const MissionVendorProperties& props, GameClientID recordFilter);
+    void MissionVendorAcceptance(unsigned long handle, bool accepted, const FmtStr& reason,
                                    GameClientID sessionID);
-    unsigned int CreateNewsBroadcast(NewsBroadcastProperties const& props, GameClientID recordFilter);
+    unsigned int CreateNewsBroadcast(const NewsBroadcastProperties& props, GameClientID recordFilter);
 
     UniverseBaseID BaseID = NO_BASE_ID;
     BaseData* Data = nullptr;
@@ -259,8 +259,8 @@ public:
     RecordList<CNewsBroadcastRecord> NewsBroadcasts{Sessions};
 
 private:
-    BaseEntry(BaseEntry const&) = delete;
-    BaseEntry& operator=(BaseEntry const&) = delete;
+    BaseEntry(const BaseEntry&) = delete;
+    BaseEntry& operator=(const BaseEntry&) = delete;
 };
 
 class BaseDB
@@ -288,19 +288,19 @@ public:
     // Decomp-only: the updates of all bases and rooms stop.
     void RemoveSession(GameClientID sessionID);
 
-    int CreateCharacter(CharacterProperties const& props, GameClientID recordFilter);
+    int CreateCharacter(const CharacterProperties& props, GameClientID recordFilter);
     void DestroyCharacter(unsigned int handle);
     void SetCharacterBehavior(unsigned int handle, unsigned long behavior);
-    unsigned int CreateBehavior(ScriptBehavior const& props, GameClientID recordFilter);
+    unsigned int CreateBehavior(const ScriptBehavior& props, GameClientID recordFilter);
     void DestroyBehavior(unsigned long handle);
-    unsigned int CreateMissionVendor(MissionVendorProperties const& props, GameClientID recordFilter);
+    unsigned int CreateMissionVendor(const MissionVendorProperties& props, GameClientID recordFilter);
     void DestroyMissionVendor(unsigned long handle);
     int CountMissionVendors(UniverseBaseID id, GameClientID sessionFilter);
-    void MissionVendorAcceptance(unsigned long handle, bool accepted, FmtStr const& reason,
+    void MissionVendorAcceptance(unsigned long handle, bool accepted, const FmtStr& reason,
                                    GameClientID sessionID);
-    unsigned int CreateNewsBroadcast(NewsBroadcastProperties const& props, GameClientID recordFilter);
+    unsigned int CreateNewsBroadcast(const NewsBroadcastProperties& props, GameClientID recordFilter);
     void DestroyNewsBroadcast(unsigned long handle);
-    unsigned int CreateAmbientScript(AmbientScriptProperties const& props, GameClientID recordFilter);
+    unsigned int CreateAmbientScript(const AmbientScriptProperties& props, GameClientID recordFilter);
     void DestroyAmbientScript(unsigned long handle);
 
 private:
@@ -313,8 +313,8 @@ private:
     std::map<unsigned int, BaseEntry*> m_NewsMap;          // by handle
     std::map<unsigned int, RoomEntry*> m_AmbientScriptMap; // by handle
 
-    BaseDB(BaseDB const&) = delete;
-    BaseDB& operator=(BaseDB const&) = delete;
+    BaseDB(const BaseDB&) = delete;
+    BaseDB& operator=(const BaseDB&) = delete;
 };
 
 BaseDB* GetBaseDB();

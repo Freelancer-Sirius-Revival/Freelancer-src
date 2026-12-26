@@ -50,7 +50,7 @@ enum NNPathState
 // it, and the mission's messages advance it.
 struct MissionNNPath
 {
-    NNPathState HandleMessage(pub::Controller::Message messageID, void const* messageParms);
+    NNPathState HandleMessage(pub::Controller::Message messageID, const void* messageParms);
     void Save(FILE* file);
     // Also starts the path.
     void Load(INIReader* reader, CMissionObject* mission);

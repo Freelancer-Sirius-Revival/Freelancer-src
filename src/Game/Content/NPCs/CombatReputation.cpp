@@ -31,9 +31,9 @@ using pub::Controller::SendToAll;
 
 namespace
 {
-    int const REPUTATION_SCAN_LIMIT = 32;
+    const int REPUTATION_SCAN_LIMIT = 32;
 
-    double const FACTION_ATTITUDE_TOLERANCE = 0.02;
+    const double FACTION_ATTITUDE_TOLERANCE = 0.02;
     // Each hit makes the victim more hostile by its damage times HOSTILITY_DAMAGE_FACTOR.
     constexpr double HOSTILITY_INTERVAL_SECONDS = 1.0;
     constexpr float HOSTILITY_STEP = 10.0f;
@@ -104,8 +104,8 @@ namespace
 
     DecompExtended::Registration s_CombatReputationKeysRegistration(COMBAT_REPUTATION_KEYS);
 
-    void SendDamageReputation(bool provoked, ObjectDamagedMessage const& event,
-                              CSystemInfo const* system)
+    void SendDamageReputation(bool provoked, const ObjectDamagedMessage& event,
+                              const CSystemInfo* system)
     {
         pub::Controller::DamageReputationMessage msg;
         msg.Provoked = provoked;
@@ -137,7 +137,7 @@ namespace
     {
         if (!pub::SinglePlayer())
             return false;
-        CContentPlayerState const* player = GetFirstContentPlayerState();
+        const CContentPlayerState* player = GetFirstContentPlayerState();
         return player != nullptr && player->GetLiveMission() != NO_CONTROLLER_ID &&
                player->GetShipObject() != nullptr && player->GetShipObject()->IsInCombat();
     }
@@ -167,10 +167,10 @@ namespace
     // The ships in the formation of the victim become hostile to attackerRep.
     void ProvokeFormation(CSystemInfo* system, WorldObjectID victimID, int attackerRep)
     {
-        CContentShipBase const* victim = system->FindSpaceObj(victimID);
+        const CContentShipBase* victim = system->FindSpaceObj(victimID);
         if (victim == nullptr || victim->GetFormationID() == NO_FORMATION_ID)
             return;
-        for (CContentShipBase const* ship : system->GetSpaceObjs())
+        for (const CContentShipBase* ship : system->GetSpaceObjs())
         {
             if (ship->GetFormationID() != victim->GetFormationID())
                 continue;
@@ -180,11 +180,11 @@ namespace
         }
     }
 
-    double ScanDistance(Vector const& from, Vector const& to)
+    double ScanDistance(const Vector& from, const Vector& to)
     {
-        double const dx = (double)from.x - to.x;
-        double const dy = (double)from.y - to.y;
-        double const dz = (double)from.z - to.z;
+        const double dx = (double)from.x - to.x;
+        const double dy = (double)from.y - to.y;
+        const double dz = (double)from.z - to.z;
         return FastLength((dz * dz + dy * dy) + dx * dx);
     }
 } // namespace
@@ -192,11 +192,11 @@ namespace
 // Track hostility per victim on the attacking player's ship. Missiles and cruise
 // disruptors bypass the buildup and provoke the victim immediately.
 // Retail: 0x06f6ff90
-void __cdecl HandleDamageReputation(ObjectDamagedMessage const& damageMessage)
+void __cdecl HandleDamageReputation(const ObjectDamagedMessage& damageMessage)
 {
     ObjectDamagedMessage event = damageMessage;
 
-    DamageCause const cause = event.Cause;
+    const DamageCause cause = event.Cause;
     if (!IsProvokingCause(cause))
         return;
     if (FindContentPlayerStateByShip(event.InflictorID) == nullptr)
@@ -286,18 +286,18 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const& damageMessage)
 }
 
 // Retail: 0x06f704a0
-void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, WorldObjectID killerID)
+void __cdecl ApplyKillReputation(const CContentSpaceObj* ship, WorldObjectID killerID)
 {
     if (SpacePopGetAttackClamp())
         return;
-    CContentPlayerState const* killer = FindContentPlayerStateByShip(killerID);
+    const CContentPlayerState* killer = FindContentPlayerStateByShip(killerID);
     if (killer == nullptr)
         return;
     int shipRep;
     pub::SpaceObj::GetRep(ship->SpaceObjID, shipRep);
     ReputationGroupID affiliation;
     pub::Reputation::GetAffiliation(shipRep, affiliation);
-    float const rate = GetFactionEventRate(affiliation, FACTION_EVENT_OBJECT_DESTRUCTION);
+    const float rate = GetFactionEventRate(affiliation, FACTION_EVENT_OBJECT_DESTRUCTION);
     if (rate == 0.0f)
         return;
     ApplyFactionReputationChange(killer->GetReputation(), rate, affiliation, true);
@@ -307,9 +307,9 @@ namespace
 {
     // In single player, missions control the attitude of their ships.
     bool ExcludedFromReputationScan(CSystemInfo& system, WorldObjectID id, bool multiplayer,
-                                    std::vector<WorldObjectID> const& missionObjects)
+                                    const std::vector<WorldObjectID>& missionObjects)
     {
-        CContentNpcShip const* npc = system.FindSpaceObj(id);
+        const CContentNpcShip* npc = system.FindSpaceObj(id);
         if (npc != nullptr && npc->IsInTradeLane())
             return true;
         if (multiplayer)
@@ -320,10 +320,10 @@ namespace
         return std::find(missionObjects.begin(), missionObjects.end(), id) != missionObjects.end();
     }
 
-    void CollectReputationEntries(CSystemInfo& system, std::vector<CContentPlayerState*> const& players,
-                                  WorldObjectID const* found, unsigned int count, bool multiplayer)
+    void CollectReputationEntries(CSystemInfo& system, const std::vector<CContentPlayerState*>& players,
+                                  const WorldObjectID* found, unsigned int count, bool multiplayer)
     {
-        std::vector<WorldObjectID> const& missionObjects = *system.GetMissionObjects();
+        const std::vector<WorldObjectID>& missionObjects = *system.GetMissionObjects();
         for (unsigned int index = 0; index < count; ++index)
         {
             NpcReputationScanEntry& entry = s_NpcReputationScan[index];
@@ -335,9 +335,9 @@ namespace
             for (float& attitude : entry.Attitudes)
                 attitude = 0.0f;
             entry.SpaceObjID = found[index];
-            for (CContentPlayerState const* player : players)
+            for (const CContentPlayerState* player : players)
             {
-                CContentPlayerShip const* ship = player->GetShipObject();
+                const CContentPlayerShip* ship = player->GetShipObject();
                 if (ship != nullptr && ship->SpaceObjID == entry.SpaceObjID)
                     entry.Player = true;
             }
@@ -350,7 +350,7 @@ namespace
             }
 
             Matrix orientation;
-            int const locationResult =
+            const int locationResult =
                 pub::SpaceObj::GetLocation(entry.SpaceObjID, entry.Position, orientation);
             entry.Type = 0;
             pub::SpaceObj::GetType(entry.SpaceObjID, entry.Type);
@@ -361,7 +361,7 @@ namespace
                 repResult = pub::SpaceObj::GetSolarRep(entry.SpaceObjID, entry.Reputation);
             if (repResult != 0)
                 repResult = pub::SpaceObj::GetRep(entry.SpaceObjID, entry.Reputation);
-            int const affiliationResult =
+            const int affiliationResult =
                 pub::Reputation::GetAffiliation(entry.Reputation, entry.Affiliation);
             if (locationResult != 0 || repResult != 0 || affiliationResult != 0)
             {
@@ -381,7 +381,7 @@ namespace
                 continue;
             for (unsigned int to = 0; to < count; ++to)
             {
-                NpcReputationScanEntry const& target = s_NpcReputationScan[to];
+                const NpcReputationScanEntry& target = s_NpcReputationScan[to];
                 if (!target.CanParticipate())
                     continue;
                 if (from == to)
@@ -393,8 +393,8 @@ namespace
     }
 
     // The other NPCs talk about contact, who needs help. This is not always the target.
-    void TurnHostile(CSystemInfo const& system, NpcReputationScanEntry const& observer,
-                     NpcReputationScanEntry const& target, NpcReputationScanEntry const& contact)
+    void TurnHostile(const CSystemInfo& system, const NpcReputationScanEntry& observer,
+                     const NpcReputationScanEntry& target, const NpcReputationScanEntry& contact)
     {
         pub::Reputation::SetAttitude(observer.Reputation, target.Reputation, REP_HOSTILE_THRESHOLD);
         pub::Controller::ObjectPairMessage msg;
@@ -404,11 +404,11 @@ namespace
         SendTo<Message::NPC_TURNED_HOSTILE>(g_SpaceSupportControllerID, msg);
     }
 
-    void CheckAllyConflict(CSystemInfo const& system, NpcReputationScanEntry const& observer,
+    void CheckAllyConflict(const CSystemInfo& system, const NpcReputationScanEntry& observer,
                            unsigned int allyIndex, unsigned int rivalIndex, float towardAlly)
     {
-        NpcReputationScanEntry const& ally = s_NpcReputationScan[allyIndex];
-        NpcReputationScanEntry const& rival = s_NpcReputationScan[rivalIndex];
+        const NpcReputationScanEntry& ally = s_NpcReputationScan[allyIndex];
+        const NpcReputationScanEntry& rival = s_NpcReputationScan[rivalIndex];
         if (!rival.CanParticipate())
             return;
         if (ally.Player && rival.Player)
@@ -420,12 +420,12 @@ namespace
         if (ScanDistance(ally.Position, rival.Position) > (double)s_AllyHostilityRange)
             return;
 
-        float const towardRival = observer.Attitudes[rivalIndex];
+        const float towardRival = observer.Attitudes[rivalIndex];
         if (towardRival < REP_HOSTILE_THRESHOLD)
             return;
 
-        float const allyToRival = ally.Attitudes[rivalIndex];
-        float const rivalToAlly = rival.Attitudes[allyIndex];
+        const float allyToRival = ally.Attitudes[rivalIndex];
+        const float rivalToAlly = rival.Attitudes[allyIndex];
         if (rival.Affiliation == NO_AFFILIATION)
         {
             if (allyToRival > REP_HOSTILE_THRESHOLD)
@@ -434,7 +434,7 @@ namespace
         else if (rivalToAlly > REP_HOSTILE_THRESHOLD)
             return;
 
-        bool const likesRival = towardRival >= s_AllyAttitude;
+        const bool likesRival = towardRival >= s_AllyAttitude;
         if (ally.Affiliation == NO_AFFILIATION)
         {
             // When both are friends, the faction standing of the ally decides whom to support.
@@ -442,7 +442,7 @@ namespace
                 return;
             float standing = 0.0f;
             pub::Reputation::GetReputation(ally.Reputation, rival.Affiliation, standing);
-            double const gap = std::fabs((double)standing - rivalToAlly);
+            const double gap = std::fabs((double)standing - rivalToAlly);
             if (gap < FACTION_ATTITUDE_TOLERANCE)
             {
                 if (towardRival >= s_AllyHostilityImmuneAttitude)
@@ -466,11 +466,11 @@ namespace
         TurnHostile(system, observer, rival, ally);
     }
 
-    void CheckNearbyAllies(CSystemInfo const& system, unsigned int count)
+    void CheckNearbyAllies(const CSystemInfo& system, unsigned int count)
     {
         for (unsigned int index = 0; index < count; ++index)
         {
-            NpcReputationScanEntry const& observer = s_NpcReputationScan[index];
+            const NpcReputationScanEntry& observer = s_NpcReputationScan[index];
             if (!observer.CanParticipate() || observer.Affiliation == NO_AFFILIATION)
                 continue;
 
@@ -478,12 +478,12 @@ namespace
             {
                 if (index == allyIndex)
                     continue;
-                NpcReputationScanEntry const& ally = s_NpcReputationScan[allyIndex];
+                const NpcReputationScanEntry& ally = s_NpcReputationScan[allyIndex];
                 if (!ally.CanParticipate())
                     continue;
                 if (ScanDistance(observer.Position, ally.Position) > (double)s_AllyHostilityRange)
                     continue;
-                float const towardAlly = observer.Attitudes[allyIndex];
+                const float towardAlly = observer.Attitudes[allyIndex];
                 if (towardAlly < s_AllyAttitude)
                     continue;
                 for (unsigned int rivalIndex = 0; rivalIndex < count; ++rivalIndex)
@@ -500,25 +500,25 @@ namespace
 // Retail: 0x06f70580
 void __cdecl UpdateNpcReputations()
 {
-    bool const multiplayer = !pub::SinglePlayer();
+    const bool multiplayer = !pub::SinglePlayer();
     WorldObjectID found[REPUTATION_SCAN_LIMIT];
     std::map<StarSystemID, CSystemInfo>* systems = GetSystemInfos();
     for (auto& [id, system] : *systems)
     {
-        std::vector<CContentPlayerState*> const& players = *system.GetPlayers();
+        const std::vector<CContentPlayerState*>& players = *system.GetPlayers();
         if (players.empty())
             continue;
 
         unsigned int count = 0;
-        for (CContentPlayerState const* player : players)
+        for (const CContentPlayerState* player : players)
         {
-            CContentPlayerShip const* playerShip = player->GetShipObject();
+            const CContentPlayerShip* playerShip = player->GetShipObject();
             if (playerShip == nullptr)
                 continue;
 
             Vector position;
             playerShip->GetPosition(&position);
-            StarSystemID const systemID = system.GetSystemID();
+            const StarSystemID systemID = system.GetSystemID();
             pub::System::ScanObjects(systemID, found, REPUTATION_SCAN_LIMIT, position,
                                      s_AllyHostilityRange,
                                      OBJ_SHIP_MASK | OBJ_DESTROYABLE_DEPOT | OBJ_WEAPONS_PLATFORM | OBJ_STATION |

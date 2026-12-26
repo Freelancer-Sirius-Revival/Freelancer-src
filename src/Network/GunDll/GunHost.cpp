@@ -49,14 +49,14 @@ namespace
         if (changes == nullptr)
             return false;
         // The properties that old does not have, then those that it has.
-        bool const added = current.ForEach([&](GunAttribute const* property)
+        const bool added = current.ForEach([&](const GunAttribute* property)
         {
             return old.Find(property->Name) != nullptr ||
                    changes->SetAttribute(property->Name, property->Value) >= 0;
         });
-        bool const changed = old.ForEach([&](GunAttribute const* property)
+        const bool changed = old.ForEach([&](const GunAttribute* property)
         {
-            GunAttribute const* const now = current.Find(property->Name);
+            const GunAttribute* const now = current.Find(property->Name);
             if (now == nullptr)
                 return changes->SetAttribute(property->Name, L"") >= 0;
             return GunWideICmp(property->Value, now->Value) == 0 ||
@@ -77,7 +77,7 @@ HRESULT GunHostData::Compute(GunItemList* old, GunItemList* current)
         return E_OUTOFMEMORY;
     if (current != nullptr)
     {
-        bool const complete = current->ForEach([&](GunAttributeTable* item)
+        const bool complete = current->ForEach([&](GunAttributeTable* item)
         {
             return (old != nullptr && old->Find(item->ID) != nullptr) || newItems->InsertCopy(*item);
         });
@@ -91,11 +91,11 @@ HRESULT GunHostData::Compute(GunItemList* old, GunItemList* current)
         {
             removed.reserve((size_t)old->GetCount());
         }
-        catch (std::bad_alloc const&)
+        catch (const std::bad_alloc&)
         {
             return E_OUTOFMEMORY;
         }
-        bool const complete = old->ForEach([&](GunAttributeTable* item)
+        const bool complete = old->ForEach([&](GunAttributeTable* item)
         {
             GunAttributeTable* const now = current != nullptr ? current->Find(item->ID) : nullptr;
             if (now != nullptr)

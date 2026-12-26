@@ -55,7 +55,7 @@ CHUD_CruiseProgress::~CHUD_CruiseProgress()
 // Retail: 0x004d5db0
 bool CHUD_CruiseProgress::Create(CWin3D* newParent, void* data)
 {
-    Vector const textPos = {-0.243f, -0.263f, 0.0f};
+    const Vector textPos = {-0.243f, -0.263f, 0.0f};
     m_CruiseProgressText = CreateTextControl("CruiseProgressText", "SubHeader", &textPos, nullptr,
                                              0.485f, 0.04f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                              TEXT_ANCHOR_TOP_LEFT);
@@ -116,10 +116,10 @@ void CHUD_CruiseProgress::Draw()
     {
         return;
     }
-    CShip const* const ship = HUDShipOfObjRw(GetPlayerObjRW());
+    const CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
     if (ship == nullptr)
         return;
-    CEEngine const* const engine = CEEngine::Cast(ship->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
+    const CEEngine* const engine = CEEngine::Cast(ship->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
     if (engine == nullptr)
     {
         return;
@@ -131,13 +131,13 @@ void CHUD_CruiseProgress::Draw()
         return;
     }
 
-    float const chargeTime = engine->EngineArch()->CruiseChargeTime;
+    const float chargeTime = engine->EngineArch()->CruiseChargeTime;
     if (chargeTime == 0.0f)
     {
         return;
     }
-    float const elapsed = engine->GetCruiseChargeTimeElapsed();
-    float const ratio = elapsed / chargeTime;
+    const float elapsed = engine->GetCruiseChargeTimeElapsed();
+    const float ratio = elapsed / chargeTime;
 
     CNNTextControl* const text = m_CruiseProgressText;
 
@@ -146,7 +146,7 @@ void CHUD_CruiseProgress::Draw()
         m_Charging = false;
         text->SetCachedDraw(false, false);
         text->SetColourOverride(NN_PALETTE_RED, true);
-        int const seconds = (int)ceilf(-elapsed);
+        const int seconds = (int)ceilf(-elapsed);
         text->SetText((m_CountdownCaption + L" - " + std::to_wstring(seconds)).c_str());
         text->Draw();
         return;
@@ -158,7 +158,7 @@ void CHUD_CruiseProgress::Draw()
     text->SetCachedDraw(true, !m_Charging);
     m_Charging = true;
     text->SetColourOverride(g_NNPaletteCyan, true);
-    int const percent = (int)(ratio * 100.0 + 0.5);
+    const int percent = (int)(ratio * 100.0 + 0.5);
     text->SetText((m_ChargingCaption + L" - " + std::to_wstring(percent) + L"%").c_str());
     text->Draw();
 }

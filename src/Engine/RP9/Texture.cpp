@@ -63,7 +63,7 @@ namespace
     }
 
     // For a cube texture too, level selects a mip level. An unknown kind leaves desc unchanged.
-    bool TextureGetDesc(RpTextureHandle const* handle, UINT level, D3DSURFACE_DESC* desc)
+    bool TextureGetDesc(const RpTextureHandle* handle, UINT level, D3DSURFACE_DESC* desc)
     {
         IDirect3DTexture9* texture = handle->Kind != RpTextureHandle::TEXTURE_KIND_2D ? nullptr : handle->Texture;
         if (texture != nullptr)
@@ -90,7 +90,7 @@ namespace
     }
 
     // For a cube texture, level selects the face.
-    HRESULT TextureGetSubSurface(RpTextureHandle const* handle, UINT level, IDirect3DSurface9** out)
+    HRESULT TextureGetSubSurface(const RpTextureHandle* handle, UINT level, IDirect3DSurface9** out)
     {
         HRESULT hr = E_FAIL;
         IDirect3DTexture9* texture = handle->Kind != RpTextureHandle::TEXTURE_KIND_2D ? nullptr : handle->Texture;
@@ -110,7 +110,7 @@ namespace
 
 // *format is not changed when another format is used.
 // Retail: 0x06d0d628
-Genresult DACOM_API CDirectX9::CreateTexture(int width, int height, unsigned int const* format,
+Genresult DACOM_API CDirectX9::CreateTexture(int width, int height, const unsigned int* format,
                                              unsigned int levels, unsigned int flags,
                                              RpTextureHandle** outHandle)
 {
@@ -188,7 +188,7 @@ Genresult DACOM_API CDirectX9::DestroyTexture(RpTextureHandle* handle)
     return GR_OK;
 }
 
-Genresult DACOM_API CDirectX9::IsTexture(RpTextureHandle const* handle)
+Genresult DACOM_API CDirectX9::IsTexture(const RpTextureHandle* handle)
 {
     const Genresult ready = NeedDeviceLifetime(
         "is_texture() called outside of device lifetime", __FILE__, __LINE__);
@@ -245,7 +245,7 @@ Genresult DACOM_API CDirectX9::UnlockTexture(RpTextureHandle* handle, int level)
 }
 
 // Retail: 0x06d0e3d9
-Genresult DACOM_API CDirectX9::GetTextureFormat(RpTextureHandle const* handle, int* outFormat)
+Genresult DACOM_API CDirectX9::GetTextureFormat(const RpTextureHandle* handle, int* outFormat)
 {
     const Genresult ready =
         NeedDeviceLifetime("get_texture_format() called outside of device lifetime", __FILE__, __LINE__);
@@ -267,7 +267,7 @@ Genresult DACOM_API CDirectX9::GetTextureFormat(RpTextureHandle const* handle, i
 }
 
 // For a cube texture *outLevels is the number of faces.
-Genresult DACOM_API CDirectX9::GetTextureDim(RpTextureHandle const* handle, unsigned int* outW, unsigned int* outH,
+Genresult DACOM_API CDirectX9::GetTextureDim(const RpTextureHandle* handle, unsigned int* outW, unsigned int* outH,
                                              int* outLevels)
 {
     const Genresult ready =
@@ -295,9 +295,9 @@ Genresult DACOM_API CDirectX9::GetTextureDim(RpTextureHandle const* handle, unsi
 // setting TEXTURE_LOD is off. pitch is in bytes.
 // Retail: 0x06d0ea78
 Genresult DACOM_API CDirectX9::SetTextureLevelData(RpTextureHandle* handle, int level, int srcW, int srcH,
-                                                   unsigned int pitch, unsigned int const* srcFormat,
+                                                   unsigned int pitch, const unsigned int* srcFormat,
                                                    const void* pixels, void* /*unused*/,
-                                                   void const* palette)
+                                                   const void* palette)
 {
     const Genresult ready =
         NeedDeviceLifetime("set_texture_level_data() called outside of device lifetime", __FILE__, __LINE__);
@@ -360,7 +360,7 @@ Genresult DACOM_API CDirectX9::SetTextureLevelData(RpTextureHandle* handle, int 
     return (Genresult)(hr);
 }
 
-Genresult DACOM_API CDirectX9::BlitTexture(RpTextureHandle* dstHandle, int dstLevel, RpTextureHandle const* srcHandle, int srcLevel)
+Genresult DACOM_API CDirectX9::BlitTexture(RpTextureHandle* dstHandle, int dstLevel, const RpTextureHandle* srcHandle, int srcLevel)
 {
     const Genresult ready = NeedDeviceLifetime("blit_texture() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
@@ -533,7 +533,7 @@ void CDirectX9::GetOutputClientRect(RECT* outRect)
 {
     // The rectangle is relative to the monitor of the adapter, because the copy of the front buffer
     // holds only this monitor.
-    HWND const window = m_WindowOverride != nullptr ? m_WindowOverride : m_Hwnd;
+    const HWND window = m_WindowOverride != nullptr ? m_WindowOverride : m_Hwnd;
     GetClientRect(window, outRect);
     MapWindowPoints(window, nullptr, reinterpret_cast<POINT*>(outRect), 2);
     MONITORINFO monitor;
@@ -544,7 +544,7 @@ void CDirectX9::GetOutputClientRect(RECT* outRect)
 
 // In a window only the client area is saved.
 // Retail: 0x06d13d70
-Genresult DACOM_API CDirectX9::PrintScreen(void const* parentFileSystem, const char* fileName)
+Genresult DACOM_API CDirectX9::PrintScreen(const void* parentFileSystem, const char* fileName)
 {
     const Genresult ready = NeedBuffers(
         "print_screen() called outside of create_buffers/destroy_buffers", __FILE__, __LINE__);

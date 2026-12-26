@@ -34,7 +34,7 @@ void GetSystemName(StarSystemID systemID, wchar_t* buf, int bufChars)
 void FillStarSystemList(unsigned int minPlayers, IFLListBox* list)
 {
     LockServer();
-    Universe::ISystem const* system = Universe::GetFirstSystem();
+    const Universe::ISystem* system = Universe::GetFirstSystem();
     while (system != nullptr)
     {
         const StarSystemID systemID = system->GetID();

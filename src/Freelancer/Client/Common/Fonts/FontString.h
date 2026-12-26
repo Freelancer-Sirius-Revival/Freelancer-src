@@ -39,7 +39,7 @@ struct HUDWideText
     void Free();
 
     // Copy len characters of source; a null source clears the text.
-    void Assign(wchar_t const* source, unsigned len);
+    void Assign(const wchar_t* source, unsigned len);
 };
 
 // A part of a FontString. The last Release deletes it. The destructor is not virtual, so do not
@@ -51,15 +51,15 @@ public:
     virtual int Release() = 0;
     virtual void BindFont(IFont* font) = 0;
     virtual IFont* GetFont() const = 0;
-    virtual wchar_t const* GetText() const = 0;
-    virtual void SetText(wchar_t const* text) = 0;
+    virtual const wchar_t* GetText() const = 0;
+    virtual void SetText(const wchar_t* text) = 0;
     // Writes width and height in pixels, and returns outWH.
     virtual int* GetSize(int* outWH) = 0;
     // The colour of the shadow; also turns the shadow on.
-    virtual void SetColor(unsigned const* argb) = 0;
+    virtual void SetColor(const unsigned* argb) = 0;
     virtual void SetShadow(bool value) = 0;
     // Cuts trimLeft and trimRight pixels from the sides. Numbers ignore the trims.
-    virtual void Paint(void const* origin, float trimLeft, float trimRight) = 0;
+    virtual void Paint(const void* origin, float trimLeft, float trimRight) = 0;
 
 protected:
     CFontStringElement() = default;
@@ -78,7 +78,7 @@ class FontStringChildSlot
 public:
     // Takes over the reference of a new child.
     FontStringChildSlot(CFontStringElement* child, FontChildKind kind) : m_Child(child), m_Kind(kind) {}
-    FontStringChildSlot(FontStringChildSlot const& other) : m_Child(other.m_Child), m_Kind(other.m_Kind)
+    FontStringChildSlot(const FontStringChildSlot& other) : m_Child(other.m_Child), m_Kind(other.m_Kind)
     {
         if (m_Child != nullptr)
             m_Child->AddRef();
@@ -119,12 +119,12 @@ public:
     int Release() override;
     void BindFont(IFont* font) override;
     IFont* GetFont() const override;
-    wchar_t const* GetText() const override;
-    void SetText(wchar_t const* text) override;
+    const wchar_t* GetText() const override;
+    void SetText(const wchar_t* text) override;
     int* GetSize(int* outWH) override;
-    void SetColor(unsigned const* argb) override;
+    void SetColor(const unsigned* argb) override;
     void SetShadow(bool value) override;
-    void Paint(void const* origin, float trimLeft, float trimRight) override;
+    void Paint(const void* origin, float trimLeft, float trimRight) override;
 
 private:
     void FreeGlyphList();
@@ -160,17 +160,17 @@ public:
     void BindFont(IFont* font) override;
     IFont* GetFont() const override;
     // Always "".
-    wchar_t const* GetText() const override;
+    const wchar_t* GetText() const override;
     // Does nothing.
-    void SetText(wchar_t const* text) override;
+    void SetText(const wchar_t* text) override;
     int* GetSize(int* outWH) override;
-    void SetColor(unsigned const* argb) override;
+    void SetColor(const unsigned* argb) override;
     void SetShadow(bool value) override;
-    void Paint(void const* origin, float trimLeft, float trimRight) override;
+    void Paint(const void* origin, float trimLeft, float trimRight) override;
     virtual void FormatFloat(float value, int decimals, char suffix);
     virtual void FormatInt(int value, char suffix);
     // Cut to 32 characters. Only "-.0123456789MK%/" can be shown.
-    virtual void Printf(char const* format, ...);
+    virtual void Printf(const char* format, ...);
 
 private:
     CFontStringChild* EnsureFaceGlyph();
@@ -196,7 +196,7 @@ struct NumberGlyphUV
 };
 
 // With one for the terminator.
-static unsigned const NUMBER_GLYPH_COUNT = 17;
+static const unsigned NUMBER_GLYPH_COUNT = 17;
 
 // The number glyphs of a font, shared by all numbers in that font.
 struct NumberFace
@@ -221,8 +221,8 @@ struct FontString
 {
     FontString();
     ~FontString();
-    FontString(FontString const&) = default;
-    FontString& operator=(FontString const&) = default;
+    FontString(const FontString&) = default;
+    FontString& operator=(const FontString&) = default;
 
 private:
     std::wstring m_Text;
@@ -244,7 +244,7 @@ private:
 
 public:
     // Never null.
-    wchar_t const* GetText() const { return m_Text.c_str(); }
+    const wchar_t* GetText() const { return m_Text.c_str(); }
     void SetMaxLines(int maxLines) { m_MaxLines = maxLines; }
     // Does not update the layout.
     bool HasChildSlots() const { return !m_Children.empty(); }
@@ -263,7 +263,7 @@ public:
     // The extents stay.
     void ClearContents();
 
-    void SetText(wchar_t const* text);
+    void SetText(const wchar_t* text);
     void SetScale(float worldSize, float viewDepth);
     void SetFont(IFont* font);
     int* GetExtent(int* outWH);
@@ -276,7 +276,7 @@ public:
     void Rebuild();
 
     // Replace the text by a number. format is a printf format without arguments.
-    void SetNumberText(char const* format);
+    void SetNumberText(const char* format);
 };
 
 // The box a FontString is drawn into.

@@ -91,14 +91,14 @@ enum GenericScriptSegmentType
 constexpr int GENERIC_SCRIPT_GENDER_COUNT = 2;
 constexpr int GENERIC_SCRIPT_POSTURE_COUNT = 2;
 
-void __cdecl LoadGenericScripts(char const* path);
+void __cdecl LoadGenericScripts(const char* path);
 void __cdecl UnloadGenericScripts();
-void __cdecl LoadGcsExclusions(char const* path);
+void __cdecl LoadGcsExclusions(const char* path);
 
 // A random script that voiceID may play, or null.
-char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeGender gender,
+const char* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeGender gender,
                                        SetpointPosture posture, VoiceProfileID voiceID);
-char const* __cdecl PickFidgetScript(CostumeGender gender, SetpointPosture posture);
+const char* __cdecl PickFidgetScript(CostumeGender gender, SetpointPosture posture);
 
 // Builds the behavior of a character from its role and offer and starts it.
 void __cdecl StartBarCharacterScript(BarCharacterList::iterator character);

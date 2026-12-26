@@ -72,16 +72,16 @@ CPlayerGroup* CPlayerGroup::FromGroupID(PlayerGroupID groupID)
 namespace
 {
     // The ship of the player carries the id of its group. Nothing happens for a player on a base.
-    void SetShipGroup(PlayerData const& player, PlayerGroupID groupID)
+    void SetShipGroup(const PlayerData& player, PlayerGroupID groupID)
     {
-        CSrvGameObject const* const shipObj = Server_LookupGameObject(player.ShipObjectID);
+        const CSrvGameObject* const shipObj = Server_LookupGameObject(player.ShipObjectID);
         if (shipObj == nullptr)
             return;
-        CObject const* const cobj = shipObj->Cobject();
+        const CObject* const cobj = shipObj->Cobject();
         if (cobj == nullptr || !IsObjectClass(cobj, CObject::CLASS_SHIP))
             return;
-        const_cast<CShip*>(static_cast<CShip const*>(cobj))->GroupID = groupID;
-        SysDB::SysMapType::iterator const system = SysDB::g_SysMap.find(player.SystemID);
+        const_cast<CShip*>(static_cast<const CShip*>(cobj))->GroupID = groupID;
+        const SysDB::SysMapType::iterator system = SysDB::g_SysMap.find(player.SystemID);
         if (system != SysDB::g_SysMap.end())
             system->second.SendGroupChange(player.ShipObjectID);
     }
@@ -103,9 +103,9 @@ bool CPlayerGroup::AddMember(GameClientID playerID)
         Server_SendGroupMessage(playerID, BaseGroupMessage::MEMBER_JOINED, ChatIDForPlayer(memberID).ID);
     }
 
-    ContentControllerID const groupMission = GetMissionID();
-    GameClientID const groupSetBy = GetMissionSetBy();
-    ContentControllerID const joinerMission = joiner.GroupMissionID;
+    const ContentControllerID groupMission = GetMissionID();
+    const GameClientID groupSetBy = GetMissionSetBy();
+    const ContentControllerID joinerMission = joiner.GroupMissionID;
     if (joinerMission == NO_CONTROLLER_ID || groupMission != NO_CONTROLLER_ID)
     {
         joiner.SetGroupMission(groupMission, groupSetBy);
@@ -113,7 +113,7 @@ bool CPlayerGroup::AddMember(GameClientID playerID)
     }
     else
     {
-        GameClientID const joinerSetBy = joiner.GroupMissionSetBy;
+        const GameClientID joinerSetBy = joiner.GroupMissionSetBy;
         for (GameClientID memberID : m_Members)
         {
             PlayerData& member = g_Players[memberID];
@@ -153,7 +153,7 @@ bool CPlayerGroup::DelMember(GameClientID playerID)
     leaver.SetGroupMission(NO_CONTROLLER_ID, NO_CLIENT_ID);
     g_ClientInterface->SendServerMiscObjUpdateMission(playerID, NO_CONTROLLER_ID, NO_CLIENT_ID);
 
-    ServerSetMissionObjectivesInfo const noObjectives;
+    const ServerSetMissionObjectivesInfo noObjectives;
     g_ClientInterface->SendServerSetMissionObjectives(playerID, noObjectives);
 
     g_Players.SendGroupID(playerID, NO_PLAYER_GROUP_ID);
@@ -223,7 +223,7 @@ void CPlayerGroup::HandleClientLogout(GameClientID playerID)
 
 void CPlayerGroup::DelAllInvites(GameClientID playerID)
 {
-    for (auto const& [groupID, group] : s_GroupIDToGroupPtrMap)
+    for (const auto& [groupID, group] : s_GroupIDToGroupPtrMap)
         group->DelInvite(playerID);
 }
 
@@ -265,7 +265,7 @@ void CPlayerGroup::DeliverChat(unsigned long size, const void* data)
 }
 
 // Retail: 0x06d5bfd0
-void CPlayerGroup::SetMissionObjectives(MissionObjectives const& objs)
+void CPlayerGroup::SetMissionObjectives(const MissionObjectives& objs)
 {
     for (GameClientID memberID : m_Members)
     {
@@ -274,7 +274,7 @@ void CPlayerGroup::SetMissionObjectives(MissionObjectives const& objs)
 }
 
 // Retail: 0x06d5c050
-void CPlayerGroup::SetMissionMessage(SetMissionMessageInfo const& msg)
+void CPlayerGroup::SetMissionMessage(const SetMissionMessageInfo& msg)
 {
     for (GameClientID memberID : m_Members)
     {

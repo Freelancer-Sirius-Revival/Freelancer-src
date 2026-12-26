@@ -26,9 +26,9 @@ namespace
     constexpr float ROW_HEIGHT = 0.0615f;
     constexpr float ROW_ICON_X = -0.125f;
 
-    char const NO_VIDEO_MATERIAL[] = "%s(%d) : *** ERROR: Cannot find material %s of the video screen\n";
-    char const VIDEO_MATERIAL_NAME[] = "MV_vidmaterial";
-    char const VIDEO_SCREEN_MESH[] = "Interface\\NeuroNet\\MissionVendor\\MV_videoscreen.3db";
+    const char NO_VIDEO_MATERIAL[] = "%s(%d) : *** ERROR: Cannot find material %s of the video screen\n";
+    const char VIDEO_MATERIAL_NAME[] = "MV_vidmaterial";
+    const char VIDEO_SCREEN_MESH[] = "Interface\\NeuroNet\\MissionVendor\\MV_videoscreen.3db";
 } // namespace
 
 CBarBoard::~CBarBoard()
@@ -37,44 +37,44 @@ CBarBoard::~CBarBoard()
     DALib::g_MaterialLib->DeleteGroup(m_MaterialGroup);
 }
 
-void CBarBoard::CreateBackground(char const* name)
+void CBarBoard::CreateBackground(const char* name)
 {
     HalfExtents = {0.43f, 0.3f, 0.0f};
     m_HitOffset = {0.0f, 0.033f, -1.0f};
     m_BasePosition = {0.0f, -0.1f, -1.498f};
-    Vector const zero = {0.0f, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
     m_Background = CreateStaticControl(FRAME_FLAGS, name,
                                        "Interface\\NeuroNet\\NewsVendor\\NEWS_background.cmp",
                                        &m_BasePosition, nullptr, &zero, &zero);
 }
 
-void CBarBoard::CreateCloseButton(char const* name, Vector const& offset, Vector const& half,
+void CBarBoard::CreateCloseButton(const char* name, const Vector& offset, const Vector& half,
                                   int toolTip)
 {
-    Vector const position = m_BasePosition + offset;
+    const Vector position = m_BasePosition + offset;
     m_CloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, name,
                                         "Interface\\NeuroNet\\Inventory\\x.3db", nullptr,
                                         "ui_select_item", nullptr, &position, nullptr, &half,
                                         toolTip, NO_TOOL_TIP, NO_COMMAND);
 }
 
-void CBarBoard::CreateFrames(char const* listName, char const* textName)
+void CBarBoard::CreateFrames(const char* listName, const char* textName)
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    Vector const listPosition = m_BasePosition + Vector{-0.215f, 0.217f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
+    const Vector listPosition = m_BasePosition + Vector{-0.215f, 0.217f, 0.0f};
     CreateStaticControl(FRAME_FLAGS, listName,
                         "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineframe.3db", &listPosition,
                         nullptr, &zero, &zero);
-    Vector const textPosition = m_BasePosition + Vector{-0.006f, -0.149f, 0.0f};
+    const Vector textPosition = m_BasePosition + Vector{-0.006f, -0.149f, 0.0f};
     CreateStaticControl(FRAME_FLAGS, textName,
                         "Interface\\NeuroNet\\NewsVendor\\NEWS_textframe.3db", &textPosition,
                         nullptr, &zero, &zero);
 }
 
-void CBarBoard::CreateVideoScreen(char const* frameName, char const* screenName, float y)
+void CBarBoard::CreateVideoScreen(const char* frameName, const char* screenName, float y)
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    Vector const position = m_BasePosition + Vector{0.364f, y, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
+    const Vector position = m_BasePosition + Vector{0.364f, y, 0.0f};
     CreateStaticControl(FRAME_FLAGS, frameName,
                         "Interface\\NeuroNet\\NewsVendor\\NEWS_videowindow.3db", &position, nullptr,
                         &zero, &zero);
@@ -83,47 +83,47 @@ void CBarBoard::CreateVideoScreen(char const* frameName, char const* screenName,
                         &zero);
 }
 
-void CBarBoard::CreateList(char const* scrollName)
+void CBarBoard::CreateList(const char* scrollName)
 {
-    Vector const position = m_BasePosition + Vector{0.09f, 0.397f, 0.0f};
+    const Vector position = m_BasePosition + Vector{0.09f, 0.397f, 0.0f};
     m_Scroll = CreateUIScroll(scrollName, &position, 0.019f, 0.317f, 0, 5, ROWS, WIN_VERTICAL);
 }
 
-void CBarBoard::CreateStory(char const* iconName, char const* textName)
+void CBarBoard::CreateStory(const char* iconName, const char* textName)
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    Vector const iconPosition = {-0.535f, -0.111f, m_BasePosition.z};
-    Vector const iconHalf = {0.03f, 0.03f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
+    const Vector iconPosition = {-0.535f, -0.111f, m_BasePosition.z};
+    const Vector iconHalf = {0.03f, 0.03f, 0.0f};
     m_StoryIcon = CreateStaticControl(ICON_FLAGS, iconName, HEADLINE_ICON_MESH, &iconPosition,
                                       nullptr, &iconHalf, &zero);
-    Vector const textPosition = m_BasePosition + Vector{-0.556f, -0.051f, 0.0f};
+    const Vector textPosition = m_BasePosition + Vector{-0.556f, -0.051f, 0.0f};
     m_StoryText = CreateRichTextWin(textName, 1.08f, 0.27f, &textPosition, RICH_TEXT_AUTO_SCROLLBAR);
 }
 
 Vector CBarBoard::GetRowPosition(int row) const
 {
-    Vector const top = m_BasePosition + Vector{-0.39f, 0.36f, 0.0f};
+    const Vector top = m_BasePosition + Vector{-0.39f, 0.36f, 0.0f};
     return {top.x, top.y - (float)row * ROW_HEIGHT, top.z};
 }
 
-CNNStaticControl* CBarBoard::CreateRowIcon(char const* name, int row)
+CNNStaticControl* CBarBoard::CreateRowIcon(const char* name, int row)
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    Vector const position = GetRowPosition(row) + Vector{ROW_ICON_X, 0.0f, 0.0f};
+    const Vector zero = {0.0f, 0.0f, 0.0f};
+    const Vector position = GetRowPosition(row) + Vector{ROW_ICON_X, 0.0f, 0.0f};
     return CreateStaticControl(ICON_FLAGS, name, HEADLINE_ICON_MESH, &position, nullptr, &zero,
                                &zero);
 }
 
-void CBarBoard::CreateRowFrames(ListRow& row, int index, char const* iconFrameName,
-                                char const* boxName, float boxX, int toolTip)
+void CBarBoard::CreateRowFrames(ListRow& row, int index, const char* iconFrameName,
+                                const char* boxName, float boxX, int toolTip)
 {
-    Vector const iconPosition = GetRowPosition(index) + Vector{ROW_ICON_X, 0.0f, 0.0f};
-    Vector const iconHalf = {0.03f, 0.03f, 0.0f};
+    const Vector iconPosition = GetRowPosition(index) + Vector{ROW_ICON_X, 0.0f, 0.0f};
+    const Vector iconHalf = {0.03f, 0.03f, 0.0f};
     row.IconFrame = CreateWireButtonControl(WIRE_FLAGS_NONE, iconFrameName, "ui_select_item",
                                             &iconPosition, &iconHalf, toolTip, NO_COMMAND,
                                             WIRE_EDGE_DEFAULT);
-    Vector const boxPosition = GetRowPosition(index) + Vector{boxX, 0.0f, 0.0f};
-    Vector const boxHalf = {0.245f, 0.031f, 0.0f};
+    const Vector boxPosition = GetRowPosition(index) + Vector{boxX, 0.0f, 0.0f};
+    const Vector boxHalf = {0.245f, 0.031f, 0.0f};
     row.Box = CreateWireButtonControl(WIRE_FLAGS_NONE, boxName, nullptr, &boxPosition, &boxHalf,
                                       toolTip, NO_COMMAND, WIRE_EDGE_DEFAULT);
 }
@@ -146,7 +146,7 @@ void CBarBoard::EnableRow(std::initializer_list<CWinControl*> controls, bool ena
 }
 
 // Retail: 0x0048d140
-void CBarBoard::ShowPicture(char const* texture, char const* library)
+void CBarBoard::ShowPicture(const char* texture, const char* library)
 {
     if (texture == nullptr)
     {
@@ -164,7 +164,7 @@ void CBarBoard::ShowPicture(char const* texture, char const* library)
     m_VideoMaterial.Swap(texture, library);
 }
 
-void CBarBoard::ShowStoryIcon(RowIcon const& icon)
+void CBarBoard::ShowStoryIcon(const RowIcon& icon)
 {
     m_StoryIcon->SetMesh(icon.Mesh, nullptr);
     m_StoryIcon->SetToolTipIDs(icon.ToolTipIDs);
@@ -177,14 +177,14 @@ void CBarBoard::SetDrawLayers()
     // The selected row is drawn over the one under the mouse.
     if (m_HoveredRow >= 0)
         GetRow(m_HoveredRow).SetDrawLayer(NN_LAYER_HOVERED_ROW);
-    int const selectedRow = m_Selected - m_ScrollOffset;
+    const int selectedRow = m_Selected - m_ScrollOffset;
     if (selectedRow >= 0 && selectedRow < ROWS)
         GetRow(selectedRow).SetDrawLayer(NN_LAYER_CLICKED_ROW);
     m_Background->DrawLayer = NN_LAYER_BACKGROUND;
     m_StoryText->DrawLayer = NN_LAYER_DETAIL_TEXT;
 }
 
-int CBarBoard::FindRow(CWinControl const* control)
+int CBarBoard::FindRow(const CWinControl* control)
 {
     for (int row = 0; row < ROWS; ++row)
     {
@@ -219,9 +219,9 @@ intptr_t CBarBoard::OnControlNotify(WinControlNotify event, CWinControl* sender,
     return 0;
 }
 
-void CBarBoard::HighlightRowOf(CWinControl const* sender, bool highlighted)
+void CBarBoard::HighlightRowOf(const CWinControl* sender, bool highlighted)
 {
-    int const row = FindRow(sender);
+    const int row = FindRow(sender);
     if (row < 0)
         return;
     if (highlighted)
@@ -231,7 +231,7 @@ void CBarBoard::HighlightRowOf(CWinControl const* sender, bool highlighted)
     GetRow(row).HighlightOther(sender, highlighted);
 }
 
-void CBarBoard::OnClick(CWinControl const* sender)
+void CBarBoard::OnClick(const CWinControl* sender)
 {
     if (sender == m_CloseButton)
     {
@@ -239,7 +239,7 @@ void CBarBoard::OnClick(CWinControl const* sender)
         return;
     }
 
-    int const row = FindRow(sender);
+    const int row = FindRow(sender);
     if (row < 0)
         return;
     m_Selected = m_ScrollOffset + row;

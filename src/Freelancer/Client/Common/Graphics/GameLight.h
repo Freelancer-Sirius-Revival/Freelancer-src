@@ -16,7 +16,7 @@
 struct CGameLight;
 
 // The lights that are on.
-std::list<CGameLight*> const& GetGameLights();
+const std::list<CGameLight*>& GetGameLights();
 
 // The animations of fx\lightanim.ini ([LightAnim]).
 namespace Light
@@ -38,7 +38,7 @@ namespace Light
 }
 
 // Adds the animations of the file.
-void LightAnimationLoad(char const* path);
+void LightAnimationLoad(const char* path);
 void LightAnimationFreeAll();
 
 struct CGameLight;
@@ -54,7 +54,7 @@ struct GameLightAnimSlot
 
     // Start an animation. The times and the intensities of the light's copy are scaled by the
     // factors. startTime is in seconds.
-    void BindAnimKeys(Light::CAnimationArch const& anim, float rangeScale, float intensityScale,
+    void BindAnimKeys(const Light::CAnimationArch& anim, float rangeScale, float intensityScale,
                       float timeScale, float startTime);
 
     // Can delete light.
@@ -73,7 +73,7 @@ struct CGameLight : CEngineLight
     static void* operator new(size_t size) noexcept;
     static void operator delete(void* memory);
 
-    static CGameLight* CreatePoint(Vector const* pos3, unsigned char const rgb[3], float range);
+    static CGameLight* CreatePoint(const Vector* pos3, const unsigned char rgb[3], float range);
 
     // End all animations. Lights that only their animation or the list kept are deleted; the others
     // stay on.
@@ -88,7 +88,7 @@ struct CGameLight : CEngineLight
 
     bool HasAnim() const { return !m_Anim.Keys.empty(); }
     InstanceIndex GetEngineIndex() const { return m_EngineIndex; }
-    void SetLocalXform(Transform const& value) { m_LocalXform = value; }
+    void SetLocalXform(const Transform& value) { m_LocalXform = value; }
 
 private:
     std::list<CGameLight*>::iterator m_ListPlace; // in the list of the lights that are on
@@ -101,7 +101,7 @@ private:
 
 public:
     // Start an animation, which holds a reference on the light.
-    bool AttachAnim(Light::CAnimationArch const* anim, float intensityScale, float timeScale,
+    bool AttachAnim(const Light::CAnimationArch* anim, float intensityScale, float timeScale,
                     float startTime);
 
     void AddRef();
@@ -116,14 +116,14 @@ public:
     void AnimDetach();
 
     // The velocity in units per second.
-    void SetVelocity(Vector const& velocity);
+    void SetVelocity(const Vector& velocity);
 
     // Let the light follow an instance, at this place relative to it.
-    void AttachLocalXform(InstanceIndex engineIndex, Transform const* localXform);
+    void AttachLocalXform(InstanceIndex engineIndex, const Transform* localXform);
 };
 
 // Null when there is no such animation.
-Light::CAnimationArch const* GameLightFindAnimByName(char const* name);
+const Light::CAnimationArch* GameLightFindAnimByName(const char* name);
 
 // Move and animate all lights that are on.
 void GameLightTickAll(float dt);

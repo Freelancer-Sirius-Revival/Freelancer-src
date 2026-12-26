@@ -9,12 +9,12 @@
 struct IObjDB;
 
 // Sets the object to null in the collisions of the last step.
-void PhySys_ForgetCollisions(CObject const* object);
+void PhySys_ForgetCollisions(const CObject* object);
 
 namespace CmnCobject
 {
     // The database must be connected to a system.
-    StarSystemID GetObjectDBSystemID(IObjDB const* db);
+    StarSystemID GetObjectDBSystemID(const IObjDB* db);
 
     // [Cargo] external_equipment_uses_hold of decomp_extended.ini: external equipment takes hold
     // space, too. Defined in Ship.cpp.

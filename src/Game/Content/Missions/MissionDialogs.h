@@ -35,7 +35,7 @@ struct MissionDialogLine
 // Sorts by the bytes of the name, unsigned.
 struct MissionDialogSpeakerLess
 {
-    bool operator()(FixedString<0x30> const& a, FixedString<0x30> const& b) const
+    bool operator()(const FixedString<0x30>& a, const FixedString<0x30>& b) const
     {
         return strcmp(a.Data, b.Data) < 0;
     }
@@ -56,5 +56,5 @@ struct MissionDialog
 private:
     // The ship or solar of a speaker or target, null when it is not there. "Player" is the player
     // whose ship has the name, else the player with the id.
-    CContentSpaceObj* FindParticipant(FixedString<0x30> const& name, GameClientID playerID) const;
+    CContentSpaceObj* FindParticipant(const FixedString<0x30>& name, GameClientID playerID) const;
 };

@@ -15,7 +15,7 @@
 #include <math.h>
 
 // Retail: 0x06295c40
-CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineArchetype const* archObj,
+CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, const Archetype::CEngineArchetype* archObj,
                    bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_ENGINE, ownerObj, equipID, archObj, missionFlag)
     , CPhysControllerEquip()
@@ -29,8 +29,8 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
     CacheString hpName;
     long hpHandle = INVALID_INSTANCE_INDEX;
     HardpointInfo info;
-    Archetype::CShipArchetype const* shipArch = static_cast<Archetype::CShipArchetype*>(ownerObj->GetArchetype());
-    int const numNozzles = shipArch->NumExhaustNozzles;
+    const Archetype::CShipArchetype* shipArch = static_cast<Archetype::CShipArchetype*>(ownerObj->GetArchetype());
+    const int numNozzles = shipArch->NumExhaustNozzles;
     for (int index = 1; index <= numNozzles; ++index)
     {
         BuildNozzleHPName(index, hpName);
@@ -77,7 +77,7 @@ bool CEEngine::IsFunctioning() const
     }
     else
     {
-        Archetype::CEngineArchetype const* engineArch = static_cast<Archetype::CEngineArchetype*>(m_Arch);
+        const Archetype::CEngineArchetype* engineArch = static_cast<Archetype::CEngineArchetype*>(m_Arch);
         hasNozzleOrIndestructible = engineArch->Indestructible;
     }
     return IsActive() && !IsDisabled() && !IsDestroyed() && IsControllerEnabled() &&
@@ -146,13 +146,13 @@ bool CEEngine::Update(float dt, unsigned flags)
     if (!IsFunctioning())
         return CEquip::Update(dt, flags);
 
-    Archetype::CEngineArchetype const* const engineArch = EngineArch();
+    const Archetype::CEngineArchetype* const engineArch = EngineArch();
     if (m_CruiseActive)
     {
         if (m_CruiseChargeTimeElapsed < engineArch->CruiseChargeTime)
         {
-            float const prev = m_CruiseChargeTimeElapsed;
-            double const next = (double)dt + prev;
+            const float prev = m_CruiseChargeTimeElapsed;
+            const double next = (double)dt + prev;
             m_CruiseChargeTimeElapsed = (float)next;
             if (prev < 0.0f)
             {
@@ -175,14 +175,14 @@ bool CEEngine::Update(float dt, unsigned flags)
     else if (m_CruiseChargeTimeElapsed < 0.0f)
     {
         // The disruption goes on while cruise is off.
-        double const next = (double)dt + m_CruiseChargeTimeElapsed;
+        const double next = (double)dt + m_CruiseChargeTimeElapsed;
         m_CruiseChargeTimeElapsed = (next < 0.0) ? (float)next : 0.0f;
     }
 
     // The controller sleeps until the throttle changes.
     if ((CObject::NO_DYNAMICS & flags) == 0)
     {
-        float const throttle = OwnerShipOrNull(m_Owner)->GetThrottle();
+        const float throttle = OwnerShipOrNull(m_Owner)->GetThrottle();
         if (throttle != m_LastWakeThrottle && throttle != 0.0f)
         {
             Wakeup();
@@ -199,7 +199,7 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
         return m_CruiseActive;
     m_CruiseActive = engage;
 
-    Archetype::CEngineArchetype const* const engineArch = EngineArch();
+    const Archetype::CEngineArchetype* const engineArch = EngineArch();
     if (engage)
     {
         OwnerShipOrNull(m_Owner)->SetThrottle(1.0f);
@@ -213,8 +213,8 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
         }
         // The ramp starts where the cruise thrust equals the engine's normal thrust. The quotient
         // is rounded to float once.
-        float const thrust = engineArch->ThrustMultiplier;
-        double const drag = (double)(OwnerShipOrNull(m_Owner)->GetLinearDrag()) *
+        const float thrust = engineArch->ThrustMultiplier;
+        const double drag = (double)(OwnerShipOrNull(m_Owner)->GetLinearDrag()) *
                             g_EngineEquipConsts.CruisingSpeed;
         m_CruiseRampElapsed = (float)((double)g_EngineEquipConsts.CruiseAccelTime * thrust / drag);
         // During a disruption cruise is on but does not charge yet, so there is no event.
@@ -273,7 +273,7 @@ float CEEngine::GetLinearDrag() const
 // Retail: 0x062963e0
 double CEEngine::GetCruiseDrag() const
 {
-    Archetype::CEngineArchetype const* const engineArch = EngineArch();
+    const Archetype::CEngineArchetype* const engineArch = EngineArch();
     return (double)engineArch->LinearDrag + g_EngineEquipConsts.CruiseDrag;
 }
 
@@ -281,7 +281,7 @@ double CEEngine::GetCruiseDrag() const
 // Retail: 0x062961f0
 float CEEngine::GetThrust(float throttle) const
 {
-    Archetype::CEngineArchetype const* const engineArch = EngineArch();
+    const Archetype::CEngineArchetype* const engineArch = EngineArch();
     double result = throttle;
     if (throttle < 0.0f)
         result = result * engineArch->ReverseFraction;
@@ -345,8 +345,8 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
 
     CShip* const ship = OwnerShipOrNull(m_Owner);
 
-    Archetype::CEngineArchetype const* engineArch = EngineArch();
-    float const dt = eventSim->delta_time;
+    const Archetype::CEngineArchetype* engineArch = EngineArch();
+    const float dt = eventSim->delta_time;
     float force;
     double powerRate;
     if (m_CruiseActive)
@@ -358,11 +358,11 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
         else
         {
             float ramp = 1.0f;
-            double const accel = (double)m_CruiseRampElapsed + dt;
+            const double accel = (double)m_CruiseRampElapsed + dt;
             m_CruiseRampElapsed = (float)accel;
             if (accel < g_EngineEquipConsts.CruiseAccelTime)
                 ramp = (float)(accel / g_EngineEquipConsts.CruiseAccelTime);
-            float const throttle = ship->GetThrottle();
+            const float throttle = ship->GetThrottle();
             force = (float)((double)(OwnerShipOrNull(m_Owner)->GetLinearDrag()) *
                                        g_EngineEquipConsts.CruisingSpeed * throttle * ramp);
         }
@@ -370,12 +370,12 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
     }
     else
     {
-        float const throttle = ship->GetThrottle();
+        const float throttle = ship->GetThrottle();
         powerRate = (double)(fabsf(throttle)) * engineArch->PowerDrawFactor;
         force = GetThrust(throttle);
     }
 
-    double const newPower = (double)ship->GetPower() - powerRate * dt;
+    const double newPower = (double)ship->GetPower() - powerRate * dt;
     // Also true for NaN.
     if (!(newPower >= 0.0))
     {
@@ -399,7 +399,7 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
 }
 
 // Retail: 0x0629fb90
-Archetype::CEngineArchetype const* CEEngine::EngineArch() const
+const Archetype::CEngineArchetype* CEEngine::EngineArch() const
 {
-    return static_cast<Archetype::CEngineArchetype const*>(m_Arch);
+    return static_cast<const Archetype::CEngineArchetype*>(m_Arch);
 }

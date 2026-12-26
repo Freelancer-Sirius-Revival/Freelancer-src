@@ -28,7 +28,7 @@
 
 namespace
 {
-    char const BRIEFING_WINDOW_MESH[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
+    const char BRIEFING_WINDOW_MESH[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
 
     // The nav map of the briefing is being created.
     bool s_NavMapUp = false;
@@ -58,7 +58,7 @@ namespace
         TickClientSoundMixer(nullptr, deltaSeconds);
         if (!BeginClientRenderFrame())
             return;
-        unsigned char const black[4] = {0, 0, 0, 0xff};
+        const unsigned char black[4] = {0, 0, 0, 0xff};
         ClearWin3DBuffersToColor(black);
         Win3DDrawAll();
         EndClientRenderScene();
@@ -94,12 +94,12 @@ namespace
         m_ParentWindow = window;
         if (m_ParentWindow == nullptr)
             return;
-        Vector const offset = {0.0f, 0.0f, 0.0f};
-        Vector const halfExtents = {0.0f, 0.0f, 0.0f};
-        Vector const startYpr = {0.0f, 0.0f, 0.0f};
+        const Vector offset = {0.0f, 0.0f, 0.0f};
+        const Vector halfExtents = {0.0f, 0.0f, 0.0f};
+        const Vector startYpr = {0.0f, 0.0f, 0.0f};
         window->Init(STATIC_FLAG_NO_WIRE_RENDER, BRIEFING_WINDOW_MESH, &offset, nullptr,
                      &halfExtents, &startYpr, 0, 0);
-        Vector const position = {-0.62f, 0.3f, -1.25f};
+        const Vector position = {-0.62f, 0.3f, -1.25f};
         m_ParentWindow->SetPosition(&position);
         m_ParentWindow->HideAndDeactivate();
     }
@@ -161,13 +161,13 @@ namespace
                 StoryStarReset();
                 return CLIENT_STATE_SPACE;
             }
-            BestPath const* const path = BestPathGetFirst();
+            const BestPath* const path = BestPathGetFirst();
             if (path == nullptr)
             {
                 StoryStarReset();
                 return CLIENT_STATE_SPACE;
             }
-            unsigned const madLibID = path->Text.GetMadLibID();
+            const unsigned madLibID = path->Text.GetMadLibID();
             if (madLibID == 2 || madLibID == IDS_BLANK)
             {
                 StoryStarReset();
@@ -187,7 +187,7 @@ namespace
             s_NavMapUp = false;
             MouseSetCursor("arrow", false);
             SetClientMouseCursorDrawFlag(true);
-            Universe::ISystem const* const system =
+            const Universe::ISystem* const system =
                 Universe::GetSystem(GetPlayerStarSystemID());
             if (system != nullptr)
                 SetClientBackgroundMusic(system->GetSpaceMusic(), 1, -1.0f);

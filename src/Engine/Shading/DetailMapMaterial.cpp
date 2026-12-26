@@ -36,13 +36,13 @@ CDetailMapMaterial::CDetailMapMaterial()
 }
 
 // Retail: 0x06eb80d0
-Genresult DACOM_API CDetailMapMaterial::ApplyVerify(void const* /*context*/, float /*extra*/)
+Genresult DACOM_API CDetailMapMaterial::ApplyVerify(const void* /*context*/, float /*extra*/)
 {
     return VerifyWithDetailTexture(m_DetailSecondStageVerified);
 }
 
 // Retail: 0x06eb81e0
-Genresult DACOM_API CDetailMapMaterial::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CDetailMapMaterial::Bind(const MaterialSubmitContext* context)
 {
     BindMaterialAndContext(m_Pipeline, &m_Material, context);
     BindBaseAndDetail(m_Pipeline, m_TexBlocks[0], m_DetailSecondStageVerified ? &m_TexBlocks[1] : nullptr,
@@ -51,7 +51,7 @@ Genresult DACOM_API CDetailMapMaterial::Bind(MaterialSubmitContext const* contex
 }
 
 // Retail: 0x06eb8170
-Genresult DACOM_API CDetailMapMaterial::Teardown(MaterialSubmitContext const* /*context*/)
+Genresult DACOM_API CDetailMapMaterial::Teardown(const MaterialSubmitContext* /*context*/)
 {
     ResetDetailStages(m_Pipeline);
     return GR_OK;

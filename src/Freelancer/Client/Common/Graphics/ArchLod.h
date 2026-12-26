@@ -11,13 +11,13 @@ class INIReader;
 
 namespace Archetype
 {
-    static int const MAX_LOD_RANGES = 8;
+    static const int MAX_LOD_RANGES = 8;
 
     // Marks the end of the ranges.
-    static float const LOD_RANGES_END = -1.0f;
+    static const float LOD_RANGES_END = -1.0f;
 
     // No range is known.
-    static float const NO_LOD_PICK = -1.0f;
+    static const float NO_LOD_PICK = -1.0f;
 
     // The ranges of one part of a model. ObjCRC is the CRC of the part's name, 0 for all parts.
     struct LODRangeSet
@@ -46,6 +46,6 @@ namespace Archetype
     // Give the ranges to the renderer. The list has at least one set. blendSource replaces the
     // ranges of every set when it is not null. Returns the farthest range, or NO_LOD_PICK without
     // a model.
-    float ComputeLODPick(long engineIndex, LODRangeList& list, float const* blendSource,
+    float ComputeLODPick(long engineIndex, LODRangeList& list, const float* blendSource,
                          bool solarOrShip);
 }

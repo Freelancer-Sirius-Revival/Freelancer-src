@@ -18,16 +18,16 @@ public:
     CCliMedAsteroidGameobj();
 
     // False when the asteroid does not exist.
-    bool Find(WorldObjectID const& id) override;
+    bool Find(const WorldObjectID& id) override;
     // An asteroid that explodes on contact does so when a ship touches it.
-    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
-                               CClientGameobj const* other, unsigned short otherSubObjID) override;
+    void OnSurfaceCollisionHit(const ClientCollisionRecord* contact, unsigned short subObjID,
+                               const CClientGameobj* other, unsigned short otherSubObjID) override;
     // An asteroid that explodes on contact is reported with SPBadLandsObjCollision, in multiplayer
     // only for objects of the local player.
-    void ReportCollisionToServer(ClientCollisionRecord const* contact, unsigned short subObjID,
-                                 CClientGameobj const* other, unsigned short otherSubObjID) override;
+    void ReportCollisionToServer(const ClientCollisionRecord* contact, unsigned short subObjID,
+                                 const CClientGameobj* other, unsigned short otherSubObjID) override;
     // Once. The process of the explosion archetype must be PROCESS_NONE.
-    void Explode(Vector const* pos) override;
+    void Explode(const Vector* pos) override;
 
     void SetExplodesOnContact(bool explodes) { m_ExplodesOnContact = explodes; }
 
@@ -39,14 +39,14 @@ private:
 struct CliAsteroidCube
 {
     CliAsteroidCube() = default;
-    CliAsteroidCube(CliAsteroidCube const& other) = default;
+    CliAsteroidCube(const CliAsteroidCube& other) = default;
     // The object database deletes the asteroids later.
     ~CliAsteroidCube();
 
-    CliAsteroidCube& operator=(CliAsteroidCube const&) = delete;
+    CliAsteroidCube& operator=(const CliAsteroidCube&) = delete;
 
     // An active cube creates the asteroid, an inactive one removes it.
-    void ApplyEvent(CmnAsteroid::AsteroidMarker const* event);
+    void ApplyEvent(const CmnAsteroid::AsteroidMarker* event);
 
     // By asteroid id.
     std::map<unsigned long, CCliMedAsteroidGameobj*> Asteroids;

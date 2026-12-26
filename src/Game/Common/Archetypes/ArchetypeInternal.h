@@ -23,15 +23,15 @@ namespace Archetype
         // A name in the INI files and what it stands for.
         struct NamedValue
         {
-            char const* Name;
+            const char* Name;
             unsigned Value;
         };
 
         // Null for an unknown name. Upper and lower case are the same.
         template <std::size_t COUNT>
-        NamedValue const* FindNamedValue(NamedValue const (&table)[COUNT], char const* name)
+        const NamedValue* FindNamedValue(const NamedValue (&table)[COUNT], const char* name)
         {
-            for (NamedValue const& entry : table)
+            for (const NamedValue& entry : table)
             {
                 if (CallDacomStricmp(name, entry.Name) == 0)
                     return &entry;
@@ -39,17 +39,17 @@ namespace Archetype
             return nullptr;
         }
 
-        CEquipmentArchetype* LookupLootAppearance(char const* name);
+        CEquipmentArchetype* LookupLootAppearance(const char* name);
 
         // The name of the INI section that defines archetypes of this class.
-        char const* SectionNameOf(AClassType classType);
+        const char* SectionNameOf(AClassType classType);
 
         // Reads a hardpoint type of the current line. An unknown name leaves outValue as it is and is
         // logged with its section and with effect, which says what happens instead.
-        bool ReadHPType(INIReader& reader, unsigned index, IDString const& nickname, char const* effect,
+        bool ReadHPType(INIReader& reader, unsigned index, const IDString& nickname, const char* effect,
                         unsigned* outValue);
         // Adds the hardpoint types of the line to out. Unknown names are left out and logged.
-        void ReadHPTypes(INIReader& reader, IDString const& nickname, std::vector<unsigned>& out);
+        void ReadHPTypes(INIReader& reader, const IDString& nickname, std::vector<unsigned>& out);
         // "fuse, start offset, hit point threshold"
         GroupFuse ReadGroupFuse(INIReader& reader);
 
@@ -58,7 +58,7 @@ namespace Archetype
 
         // Reads the "rotation_inertia" key. The physics divides by the three values: false, with an
         // error line, if one of them is not above 0. owner is the name in the error line.
-        bool ReadRotationInertia(INIReader& reader, char const* owner, float& outX, float& outY, float& outZ);
+        bool ReadRotationInertia(INIReader& reader, const char* owner, float& outX, float& outY, float& outZ);
 
         // A null companion is skipped.
         void CliObjAddRef(ICliObj* companion);
@@ -67,14 +67,14 @@ namespace Archetype
         // The "inherit" key: record takes the values of donor and keeps its own nickname and its
         // own companion, which inherits from the companion of donor.
         template <typename T>
-        void InheritFrom(T& record, T const& donor)
+        void InheritFrom(T& record, const T& donor)
         {
             ICliObj* const ownCompanion = record.Companion;
             // operator= releases the companion of record and refers to the one of donor.
             CliObjAddRef(ownCompanion);
             if (donor.Companion != nullptr)
                 CliObjInherit(ownCompanion, donor.Companion);
-            IDString const ownNickname = record.Nickname;
+            const IDString ownNickname = record.Nickname;
 
             record = donor;
 

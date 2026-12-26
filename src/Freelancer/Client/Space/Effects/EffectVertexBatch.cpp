@@ -45,9 +45,9 @@ int EffectVertexBatch::Append(float x, float y, float z)
     {
         if ((m_StripCounter & 3) == 3)
         {
-            size_t const count = m_Vertices.size();
-            EffectVertex const first = m_Vertices[count - 3];
-            EffectVertex const third = m_Vertices[count - 1];
+            const size_t count = m_Vertices.size();
+            const EffectVertex first = m_Vertices[count - 3];
+            const EffectVertex third = m_Vertices[count - 1];
             m_Vertices.push_back(first);
             m_Vertices.push_back(third);
         }
@@ -92,14 +92,14 @@ void EffectVertexBatch::DrawPrimitive()
 
     if (m_CloseLoop)
     {
-        EffectVertex const first = m_Vertices.front();
+        const EffectVertex first = m_Vertices.front();
         m_Vertices.push_back(first);
     }
     DALib::g_Pipeline->DrawPrimitive(m_Type, EFFECT_VERTEX_FVF, m_Vertices.data(), (unsigned)m_Vertices.size(), nullptr);
 }
 
 // Retail: 0x004f9de0
-void EffectVertexBatch::Flush(ICamera* cam, TexShape const& shape) const
+void EffectVertexBatch::Flush(ICamera* cam, const TexShape& shape) const
 {
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);

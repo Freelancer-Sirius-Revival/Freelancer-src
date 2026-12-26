@@ -46,13 +46,13 @@ constexpr int EXPLOSION_FULL_DAMAGE_BAND = 3;
 // The damage band for a target with this center and radius: 3 within a third of the explosion's
 // radius, 2 within two thirds, 1 within the radius, 0 outside. The squared radius of the target is
 // taken off the squared distance.
-int GetExplosionBand(ExplosionDamageEvent const& blast, Vector const& center, float radius);
+int GetExplosionBand(const ExplosionDamageEvent& blast, const Vector& center, float radius);
 // The same for a squared distance.
-int GetExplosionBandAt(ExplosionDamageEvent const& blast, double distance);
+int GetExplosionBandAt(const ExplosionDamageEvent& blast, double distance);
 
 // Tells the AI of the object. Nothing happens for null, for an object that can have no AI and for
 // one that has none yet.
-void SendBehaviorEvent(CObject* object, BehaviorManagerEvent::Type type, void const* data);
+void SendBehaviorEvent(CObject* object, BehaviorManagerEvent::Type type, const void* data);
 
 // The client that gets no notice of the change. A request by the AI counts as one by the server.
 inline GameClientID GetRequestingClient(GameClientID sourceClient)
@@ -75,12 +75,12 @@ constexpr double LOOT_JITTER_MIN = 0.75;
 constexpr double LOOT_JITTER_RANGE = 0.5;
 
 // The hit points of a part after the earlier entries of the list; present are those it has now.
-float GetPendingHitPoints(DamageList const& damage, unsigned short subObjID, float present);
+float GetPendingHitPoints(const DamageList& damage, unsigned short subObjID, float present);
 
 // A speed of up to 2 * scale m/s in a random direction.
 Vector RandomLootPush(float scale);
 // A spin of up to 0.4 rad/s around the X axis and around the Z axis of orientation.
-Vector RandomLootSpin(Matrix const& orientation);
+Vector RandomLootSpin(const Matrix& orientation);
 
 // Equipment types for EquipTraverser
 enum ServerEquipMask
@@ -113,13 +113,13 @@ public:
     virtual bool Create(Archetype::CRootArchetype* arch) = 0;
 
     // Takes an existing CObject with this id. Most classes only return false.
-    virtual bool Find(WorldObjectID const& id) = 0;
+    virtual bool Find(const WorldObjectID& id) = 0;
 
     // dt is in seconds. false when the object is destroyed.
     virtual bool Update(float dt);
 
     // parms is the physics state from LeaveSystem, or null.
-    virtual void EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms);
+    virtual void EnterSystem(CStarSystem* sys, const PhySys::CreateParms* parms);
 
     // outParms (can be null) receives the physics state for EnterSystem.
     void LeaveSystem(PhySys::CreateParms* outParms);
@@ -128,11 +128,11 @@ public:
     void OnObjectLeftSystem(WorldObjectID objID);
 
     // The three hit functions only add to the damage list; ApplyDamageList applies it.
-    virtual void DamageSubObj(SubObjDamage const& hit, DamageList& damage);
+    virtual void DamageSubObj(const SubObjDamage& hit, DamageList& damage);
 
-    virtual void MunitionHit(MunitionImpact const& hit, DamageList& damage);
+    virtual void MunitionHit(const MunitionImpact& hit, DamageList& damage);
 
-    virtual void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage);
+    virtual void ExplosionHit(const ExplosionDamageEvent& blast, DamageList& damage);
 
     // Applies the list, tells the clients, and destroys the object when the list says so.
     virtual void ApplyDamageList(DamageList& damage);
@@ -143,7 +143,7 @@ public:
     void SetInDamageCallback(bool in);
 
     // Replaces the command of the same type.
-    void SetInvincible(Invincibility const& cmd);
+    void SetInvincible(const Invincibility& cmd);
     // Until EndProtection with the same reason. Causes from DAMAGE_CAUSE_WORLD_END up still work.
     void ProtectFully(InvincibilityReason reason);
     void EndProtection(InvincibilityReason reason);
@@ -153,7 +153,7 @@ public:
     float GetMaxHPLoss() const;
 
     // Damages hit.Other, not this object.
-    virtual void OnCollision(CollisionEvent const& hit);
+    virtual void OnCollision(const CollisionEvent& hit);
 
     // Lists the parts whose relative health is below statusCeiling. 2.0 lists everything.
     virtual void GetDamageList(DamageList& out, float statusCeiling) const;
@@ -164,10 +164,10 @@ public:
     // true when the hull is destroyed.
     virtual bool DamageHull(float amount, DamageList& damage);
 
-    void ApplyRootDamage(DamageEntry const& entry);
+    void ApplyRootDamage(const DamageEntry& entry);
 
     // Causes from DAMAGE_CAUSE_WORLD_END up are never blocked.
-    bool IsDamageBlocked(DamageList const& damage) const;
+    bool IsDamageBlocked(const DamageList& damage) const;
 
     // null when the object is no CSimple.
     CObject* Cobj() const;
@@ -214,35 +214,35 @@ protected:
 public:
     // Refused here. CSrvEqObj and CSrvShip override most of these.
     int SetThrottle(float throttle) override;
-    int SetAxisThrottle(Vector const& axisThrottle) override;
-    int SetNudgeVec(Vector const& nudgeVec) override;
+    int SetAxisThrottle(const Vector& axisThrottle) override;
+    int SetNudgeVec(const Vector& nudgeVec) override;
     int SetStrafeDir(StrafeDir dir) override;
-    FormationRtype SetFormationLeader(IObjRW const* leader) override;
-    FormationRtype SetFormationOffset(Vector const& offset) override;
+    FormationRtype SetFormationLeader(const IObjRW* leader) override;
+    FormationRtype SetFormationOffset(const Vector& offset) override;
     FormationRtype AddFormationFollower(IObjRW* follower) override;
-    FormationRtype RemoveFormationFollower(IObjRW const* follower) override;
+    FormationRtype RemoveFormationFollower(const IObjRW* follower) override;
     int GetFormationFollowerCount() const override;
     FormationRtype SetFollowLeader(IObjRW* leader) override;
-    FormationRtype SetFollowOffset(Vector const& offset) override;
+    FormationRtype SetFollowOffset(const Vector& offset) override;
     FormationRtype AddFollowFollower(IObjRW* follower) override;
-    FormationRtype RemoveFollowFollower(IObjRW const* follower) override;
-    int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
+    FormationRtype RemoveFollowFollower(const IObjRW* follower) override;
+    int FireWeapons(const unsigned short* equipIDs, unsigned count, const Vector* targetPos,
                 GameClientID sourceClient) override;
     int JettisonCargo(unsigned short equipID, int count, GameClientID sourceClient) override;
-    int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
+    int TractorAll(const unsigned short* equipID, const std::vector<IObjRW*>& targets,
                 GameClientID sourceClient) override;
-    int TractorSingle(unsigned short const* equipID, IObjRW const* target, GameClientID sourceClient) override;
-    int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
+    int TractorSingle(const unsigned short* equipID, const IObjRW* target, GameClientID sourceClient) override;
+    int SetGunTarget(const unsigned short* equipID, IObjRW* target, unsigned short subTarget,
                 GameClientID sourceClient) override;
     int SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient) override;
-    int ToggleItem(unsigned short const* equipID, bool activate, GameClientID sourceClient) override;
+    int ToggleItem(const unsigned short* equipID, bool activate, GameClientID sourceClient) override;
     int ToggleCruise(bool engage, bool instant, GameClientID sourceClient) override;
     int ToggleThrusters(bool activate, GameClientID sourceClient) override;
     int UseItem(unsigned short equipID, unsigned count, GameClientID sourceClient) override;
-    int RequestEvent(RequestEventType requestType, WorldObjectID const* targetID, WorldObjectID const* secondID,
+    int RequestEvent(RequestEventType requestType, const WorldObjectID* targetID, const WorldObjectID* secondID,
                 bool noTimeout, CRequestCB* callback) override;
-    int RequestCancel(RequestEventType requestType, WorldObjectID const* targetID, int unusedValue) override;
-    int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
+    int RequestCancel(RequestEventType requestType, const WorldObjectID* targetID, int unusedValue) override;
+    int GoTradelane(const IObjInspect* entranceRing, const IObjInspect* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;
     int PlayShipVoice(ShipVoiceNotice notice) override;
@@ -251,14 +251,14 @@ public:
 
 protected:
     bool CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch);
-    bool FindOfClass(CObject::Class objectClass, WorldObjectID const& id);
+    bool FindOfClass(CObject::Class objectClass, const WorldObjectID& id);
 
     // Explodes at the place of the object. Nothing happens without an explosion (null), or when it
     // has no radius or no effect. skipCollisionGroup can be null.
-    void SetOffExplosion(Archetype::Explosion const* explosion, DamageCause cause, WorldObjectID inflictorID,
-                         char const* skipCollisionGroup = nullptr);
+    void SetOffExplosion(const Archetype::Explosion* explosion, DamageCause cause, WorldObjectID inflictorID,
+                         const char* skipCollisionGroup = nullptr);
     // The same with the explosion of the archetype.
-    void SetOffArchExplosion(DamageCause cause, WorldObjectID inflictorID, char const* skipCollisionGroup = nullptr);
+    void SetOffArchExplosion(DamageCause cause, WorldObjectID inflictorID, const char* skipCollisionGroup = nullptr);
 
     void FlushPendingDamage();
 };
@@ -277,25 +277,25 @@ public:
     bool IsDying() const override;
 
     // sourceClient is the client that asks, or NO_SOURCE_CLIENT.
-    int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
+    int FireWeapons(const unsigned short* equipIDs, unsigned count, const Vector* targetPos,
                 GameClientID sourceClient) override;
-    int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
+    int TractorAll(const unsigned short* equipID, const std::vector<IObjRW*>& targets,
                 GameClientID sourceClient) override;
-    int TractorSingle(unsigned short const* equipID, IObjRW const* target, GameClientID sourceClient) override;
-    int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
+    int TractorSingle(const unsigned short* equipID, const IObjRW* target, GameClientID sourceClient) override;
+    int SetGunTarget(const unsigned short* equipID, IObjRW* target, unsigned short subTarget,
                 GameClientID sourceClient) override;
-    int ToggleItem(unsigned short const* equipID, bool activate, GameClientID sourceClient) override;
+    int ToggleItem(const unsigned short* equipID, bool activate, GameClientID sourceClient) override;
     // equipID is a stack of repair kits or shield batteries.
     int UseItem(unsigned short equipID, unsigned count, GameClientID sourceClient) override;
     // Returns the number of kits used.
-    int UseRepairKits(Archetype::CRepairKitArchetype const* kit, int count);
+    int UseRepairKits(const Archetype::CRepairKitArchetype* kit, int count);
     // Charges the weakest shield. Returns the number of batteries used.
-    int UseShieldBatteries(Archetype::CShieldBatteryArchetype const* battery, int count);
+    int UseShieldBatteries(const Archetype::CShieldBatteryArchetype* battery, int count);
     bool Destroy(DestroyType kind, WorldObjectID objID) override;
     void DestroyNotify() override;
-    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
-    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
-    void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;
+    void DamageSubObj(const SubObjDamage& hit, DamageList& damage) override;
+    void MunitionHit(const MunitionImpact& hit, DamageList& damage) override;
+    void ExplosionHit(const ExplosionDamageEvent& blast, DamageList& damage) override;
     void ApplyDamageList(DamageList& damage) override;
     bool DamageHull(float amount, DamageList& damage) override;
 
@@ -304,62 +304,62 @@ public:
     // Without canKill, a hit that would destroy the hull does nothing.
     void InflictHullDamage(float damage, bool canKill, DamageList& out);
     // false when there is no such group.
-    bool InflictGroupDamage(char const* groupName, float damage, bool canKill,
+    bool InflictGroupDamage(const char* groupName, float damage, bool canKill,
                               DamageList& out);
-    bool DestroyGroupByName(char const* groupName, DamageEntry::SubObjFate fate,
+    bool DestroyGroupByName(const char* groupName, DamageEntry::SubObjFate fate,
                                DamageList& out);
     // false when nothing is mounted there.
-    bool InflictEquipDamage(char const* hardpoint, float damage, bool canKill,
+    bool InflictEquipDamage(const char* hardpoint, float damage, bool canKill,
                               DamageList& out);
-    bool DestroyEquipByHardpoint(char const* hardpoint, DamageEntry::SubObjFate fate,
+    bool DestroyEquipByHardpoint(const char* hardpoint, DamageEntry::SubObjFate fate,
                                     DamageList& out);
     // hardpoint (can be null) is the place where the loot appears.
-    bool DumpCargo(char const* hardpoint, DamageList& out);
+    bool DumpCargo(const char* hardpoint, DamageList& out);
     bool DrainShields(DamageList& out);
     // One CServerEquip for each item that needs one.
     void RebuildServerEquip();
     void ClearServerEquip();
     // false for an unknown fuse. lifetime can be FUSE_KEEP_LIFETIME.
-    virtual bool LightFuse(WorldObjectID sourceID, IDString const& fuseID,
+    virtual bool LightFuse(WorldObjectID sourceID, const IDString& fuseID,
                             unsigned short subObjID, float atT, float lifetime);
     // false when the fuse does not burn on this object.
-    bool UnlightFuse(IDString const& fuseID, unsigned short subObjID, float atT);
+    bool UnlightFuse(const IDString& fuseID, unsigned short subObjID, float atT);
     bool IsDeathFuseBurning() const;
     void Explode();
     virtual void CollectDroppableEquip(std::vector<EquipDesc>& out);
     // Stops after about LOOT_DROP_LIMIT objects.
-    void DropLoot(std::vector<EquipDesc> const& descs);
+    void DropLoot(const std::vector<EquipDesc>& descs);
     // The steps of ExplosionHit. When ExplosionHitShield returns true, the others are left out.
-    virtual void ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& out);
-    void ExplosionHitSubobjs(ExplosionDamageEvent const& blast, DamageList& out);
-    bool ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList& out);
-    void ExplosionHitPower(ExplosionDamageEvent const& blast, DamageList& out);
-    void MunitionHitShield(CEShield const* shield, Archetype::CMunitionArchetype const* munition,
+    virtual void ExplosionHitHull(const ExplosionDamageEvent& blast, DamageList& out);
+    void ExplosionHitSubobjs(const ExplosionDamageEvent& blast, DamageList& out);
+    bool ExplosionHitShield(const ExplosionDamageEvent& blast, DamageList& out);
+    void ExplosionHitPower(const ExplosionDamageEvent& blast, DamageList& out);
+    void MunitionHitShield(const CEShield* shield, const Archetype::CMunitionArchetype* munition,
                              DamageList& out);
     // true when the equipment is destroyed. Not for shields.
     bool DamageEquip(CEquip* equip, float damage, DamageList& out);
     // true when the shield goes offline or comes back. Negative damage empties it.
-    bool DamageShield(CEShield const* shield, float damage, DamageList& out);
+    bool DamageShield(const CEShield* shield, float damage, DamageList& out);
     // true when the group or the hull is destroyed.
-    bool DamageGroup(ArchGroup const* group, float damage, DamageList& out);
+    bool DamageGroup(const ArchGroup* group, float damage, DamageList& out);
     // true when no power is left.
     bool DamagePower(float damage, DamageList& out);
-    void DestroyGroup(ArchGroup const* group, DamageEntry::SubObjFate fate, DamageList& out,
+    void DestroyGroup(const ArchGroup* group, DamageEntry::SubObjFate fate, DamageList& out,
                        bool withChildren);
     // fate decides whether the equipment becomes loot.
     void DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out);
     void DestroyCargoPod(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out);
-    void DamageLinkedEquipment(ArchGroup const* group, DamageList& out);
+    void DamageLinkedEquipment(const ArchGroup* group, DamageList& out);
     // Destroys the equipment and the child groups on the group.
-    void DestroyGroupContents(ArchGroup const* group, DamageList& out);
-    void ApplyRootEntry(DamageList const& damage, DamageEntry const& entry);
-    void ApplyEquipEntry(DamageList const& damage, DamageEntry const& entry);
-    void ApplyPowerEntry(DamageList const& damage, DamageEntry const& entry);
+    void DestroyGroupContents(const ArchGroup* group, DamageList& out);
+    void ApplyRootEntry(const DamageList& damage, const DamageEntry& entry);
+    void ApplyEquipEntry(const DamageList& damage, const DamageEntry& entry);
+    void ApplyPowerEntry(const DamageList& damage, const DamageEntry& entry);
     // Clears the fate when a burning death fuse keeps the group attached.
-    void ApplyGroupEntry(DamageList const& damage, DamageEntry& entry);
+    void ApplyGroupEntry(const DamageList& damage, DamageEntry& entry);
     // Returns the number of records added.
-    int BuildLoot(EquipDesc const& desc, std::vector<LootRecord>& out);
-    void BuildEquipLoot(CAttachedEquip const* equip, LootRecord& out);
+    int BuildLoot(const EquipDesc& desc, std::vector<LootRecord>& out);
+    void BuildEquipLoot(const CAttachedEquip* equip, LootRecord& out);
     // elapsed is in seconds.
     void DecayCargo(float elapsed);
 
@@ -369,7 +369,7 @@ public:
     // Whether the ship has a landing port and has reached its docking sphere.
     bool IsShipReadyToLand(WorldObjectID shipID) const;
     // Whether the hardpoint HpMount of the ship is inside.
-    bool InDockingSphere(CSrvGameObject const* shipObj, int port) const;
+    bool InDockingSphere(const CSrvGameObject* shipObj, int port) const;
     ObjActivateResult Activate(bool on, unsigned int dockIndex);
     void QueueDockRequest(int port, WorldObjectID shipID);
     // A negative port means any port.
@@ -384,20 +384,20 @@ protected:
 private:
     void ClearDockQueue();
     // The fuse on this object, or null.
-    CServerFuse* FindFuse(IDString const& fuseID);
-    void SendFuse(WorldObjectID sourceID, IDString const& fuseID, unsigned short subObjID, float atT,
+    CServerFuse* FindFuse(const IDString& fuseID);
+    void SendFuse(WorldObjectID sourceID, const IDString& fuseID, unsigned short subObjID, float atT,
                   float lifetime, bool lit);
     float AskDeathFuseLifetime();
     double ScaleByDifficulty(float damage) const;
-    void ReportDamage(DamageList const& damage, DamageEntry const& entry, EquipType equipType,
+    void ReportDamage(const DamageList& damage, const DamageEntry& entry, EquipType equipType,
                       Archetype::CollisionGroup::GroupType groupType, float hitPts, double maxHitPts);
 
-    bool CanBeLooted(DamageList const& damage) const;
-    void QueueLootVisit(DamageList const& damage);
-    bool GetDroppedDesc(CEquip const* equip, DamageEntry::SubObjFate fate, DamageList const& damage,
+    bool CanBeLooted(const DamageList& damage) const;
+    void QueueLootVisit(const DamageList& damage);
+    bool GetDroppedDesc(const CEquip* equip, DamageEntry::SubObjFate fate, const DamageList& damage,
                         EquipDesc& outDesc);
-    bool DropCargoPod(CEquip const* pod, CECargo const* cargo, DamageEntry::SubObjFate fate, DamageList const& damage);
-    bool DropEquip(CEquip const* equip, DamageEntry::SubObjFate fate, DamageList const& damage);
+    bool DropCargoPod(const CEquip* pod, const CECargo* cargo, DamageEntry::SubObjFate fate, const DamageList& damage);
+    bool DropEquip(const CEquip* equip, DamageEntry::SubObjFate fate, const DamageList& damage);
 
     struct DockRequest
     {
@@ -421,7 +421,7 @@ public:
 
     // readHitPts returns the present hit points; after is the new value.
     template <typename FReadHitPtsType>
-    void SweepFuses(std::vector<Archetype::GroupFuse> const& list, FReadHitPtsType readHitPts,
+    void SweepFuses(const std::vector<Archetype::GroupFuse>& list, FReadHitPtsType readHitPts,
                      float after, unsigned short subObjID, WorldObjectID inflictorID);
 };
 
@@ -430,7 +430,7 @@ struct ServerLaunchRecord
 {
     WorldObjectID OwnerID;
     unsigned short EquipID;
-    Archetype::CEquipmentArchetype const* Arch;
+    const Archetype::CEquipmentArchetype* Arch;
     Vector Position;
     Matrix Orientation;
     Vector Velocity;
@@ -492,18 +492,18 @@ public:
     CSrvLauncher(CEquip* equip, CSrvEqObj* owner);
 
     // false when the launcher cannot fire.
-    bool Fire(Vector const& target);
+    bool Fire(const Vector& target);
     // Fires straight ahead.
     virtual bool FireForward(GameClientID sourceClient);
     // For a shot that a client has reported.
-    virtual bool FireUnchecked(Vector const& target);
+    virtual bool FireUnchecked(const Vector& target);
 
     // for the repair of offline weapons
     double LastDamageTime;
 
 protected:
     // Creates the projectiles. The ammunition is taken already.
-    virtual void Launch(Vector const& target) = 0;
+    virtual void Launch(const Vector& target) = 0;
 
     // Takes the ammunition, in multiplayer also the power. false when the shot is not possible.
     bool UseAmmo();
@@ -512,8 +512,8 @@ protected:
     Vector GetForwardAim() const;
 
     // One record for each barrel. The fields for the target are only set for a locked target.
-    std::vector<ServerLaunchRecord> MakeLaunchRecords(Archetype::CEquipmentArchetype const* projectile,
-                                                      Vector const& target) const;
+    std::vector<ServerLaunchRecord> MakeLaunchRecords(const Archetype::CEquipmentArchetype* projectile,
+                                                      const Vector& target) const;
 };
 
 class CSrvMineDropper : public CSrvLauncher  // retail: SrvMineDropper
@@ -522,7 +522,7 @@ public:
     CSrvMineDropper(CEquip* equip, CSrvEqObj* owner);
 
 protected:
-    void Launch(Vector const& target) override;
+    void Launch(const Vector& target) override;
 };
 
 class CSrvCounterMeasureDropper : public CSrvLauncher  // retail: SrvCounterMeasureDropper
@@ -532,7 +532,7 @@ public:
     void Notify(Event code, void* param) override;
 
 protected:
-    void Launch(Vector const& target) override;
+    void Launch(const Vector& target) override;
 };
 
 class CSrvGun : public CSrvLauncher  // retail: SrvGun
@@ -540,23 +540,23 @@ class CSrvGun : public CSrvLauncher  // retail: SrvGun
 public:
     CSrvGun(CEquip* equip, CSrvEqObj* owner);
     bool FireForward(GameClientID sourceClient) override;
-    bool FireUnchecked(Vector const& target) override;
+    bool FireUnchecked(const Vector& target) override;
 
 protected:
     // Bullets only in multiplayer.
-    void Launch(Vector const& target) override;
+    void Launch(const Vector& target) override;
 
 private:
     // The munition seeks a target.
     bool IsGuided() const;
-    void LaunchBullets(Vector const& target);
-    void LaunchGuided(Vector const& target);
+    void LaunchBullets(const Vector& target);
+    void LaunchGuided(const Vector& target);
 };
 
 struct ServerBulletRecord
 {
     WorldObjectID OwnerID;
-    Archetype::CMunitionArchetype const* Arch;
+    const Archetype::CMunitionArchetype* Arch;
     Vector Position;
     Matrix Orientation;
     Vector Velocity;
@@ -569,43 +569,43 @@ public:
     virtual ~CSrvShip();
 
     bool Create(Archetype::CRootArchetype* arch) override;
-    bool Find(WorldObjectID const& id) override;
+    bool Find(const WorldObjectID& id) override;
 
     bool Update(float dt) override;
 
     // The data pointer from SetEquipState.
-    int GetData(void const*& outData) const override;
+    int GetData(const void*& outData) const override;
 
-    void EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms) override;
+    void EnterSystem(CStarSystem* sys, const PhySys::CreateParms* parms) override;
     // A cruise disruptor takes an AI ship out of cruise.
     void ApplyDamageList(DamageList& damage) override;
     // The followers hear of the fuse DEATH_COMM_FUSE.
-    bool LightFuse(WorldObjectID sourceID, IDString const& fuseID,
+    bool LightFuse(WorldObjectID sourceID, const IDString& fuseID,
                     unsigned short subObjID, float atT, float lifetime) override;
     // Also the cargo that waits for the bay.
     void CollectDroppableEquip(std::vector<EquipDesc>& out) override;
 
     int SetThrottle(float throttle) override;
-    int SetAxisThrottle(Vector const& axisThrottle) override;
-    int SetNudgeVec(Vector const& nudgeVec) override;
+    int SetAxisThrottle(const Vector& axisThrottle) override;
+    int SetNudgeVec(const Vector& nudgeVec) override;
     int SetStrafeDir(StrafeDir dir) override;
-    FormationRtype SetFormationLeader(IObjRW const* leader) override;
-    FormationRtype SetFormationOffset(Vector const& offset) override;
+    FormationRtype SetFormationLeader(const IObjRW* leader) override;
+    FormationRtype SetFormationOffset(const Vector& offset) override;
     FormationRtype AddFormationFollower(IObjRW* follower) override;
-    FormationRtype RemoveFormationFollower(IObjRW const* follower) override;
+    FormationRtype RemoveFormationFollower(const IObjRW* follower) override;
     int GetFormationFollowerCount() const override;
     FormationRtype SetFollowLeader(IObjRW* leader) override;
-    FormationRtype SetFollowOffset(Vector const& offset) override;
+    FormationRtype SetFollowOffset(const Vector& offset) override;
     FormationRtype AddFollowFollower(IObjRW* follower) override;
-    FormationRtype RemoveFollowFollower(IObjRW const* follower) override;
+    FormationRtype RemoveFollowFollower(const IObjRW* follower) override;
     int JettisonCargo(unsigned short equipID, int count, GameClientID sourceClient) override;
     int SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient) override;
     int ToggleCruise(bool engage, bool instant, GameClientID sourceClient) override;
     int ToggleThrusters(bool activate, GameClientID sourceClient) override;
-    int RequestEvent(RequestEventType requestType, WorldObjectID const* targetID, WorldObjectID const* secondID,
+    int RequestEvent(RequestEventType requestType, const WorldObjectID* targetID, const WorldObjectID* secondID,
                 bool noTimeout, CRequestCB* callback) override;
-    int RequestCancel(RequestEventType requestType, WorldObjectID const* targetID, int unusedValue) override;
-    int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
+    int RequestCancel(RequestEventType requestType, const WorldObjectID* targetID, int unusedValue) override;
+    int GoTradelane(const IObjInspect* entranceRing, const IObjInspect* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;
     int LaunchComplete(WorldObjectID baseObjID) override;
@@ -619,10 +619,10 @@ public:
     struct EquipState
     {
         SubObjectID::EquipIDMaker EquipIDs;
-        void const* Data = nullptr;
+        const void* Data = nullptr;
     };
 
-    void SetEquipState(EquipState const& state);
+    void SetEquipState(const EquipState& state);
 
     // Protects the ship until LaunchComplete. launchObjID is the object it leaves.
     void ApplyLaunchInvincibility(WorldObjectID launchObjID);
@@ -662,7 +662,7 @@ private:
     float m_JettisonTimer;                  // seconds until the next item
     int m_PendingBayCloses;
     // for GetData, not owned
-    void const* m_EquipStateData;
+    const void* m_EquipStateData;
     // The protection of ApplyLaunchInvincibility is active.
     bool m_LaunchInvincible;
     WorldObjectID m_LaunchObjID;
@@ -683,16 +683,16 @@ public:
     virtual ~CSrvSolar();
 
     bool Create(Archetype::CRootArchetype* arch) override;
-    bool Find(WorldObjectID const& id) override;
+    bool Find(const WorldObjectID& id) override;
 
     // Adds a reference to obj.
     bool AttachExisting(CObject* obj);
 
     bool Update(float dt) override;
     bool Destroy(DestroyType kind, WorldObjectID objID) override;
-    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
-    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
-    void ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& out) override;
+    void DamageSubObj(const SubObjDamage& hit, DamageList& damage) override;
+    void MunitionHit(const MunitionImpact& hit, DamageList& damage) override;
+    void ExplosionHitHull(const ExplosionDamageEvent& blast, DamageList& out) override;
 
     // Where a ship appears that comes through this gate. arriving is not used.
     void ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& outPos, Matrix& outOrient);
@@ -700,7 +700,7 @@ public:
     CSolar* Csolar() const;
 
 private:
-    void ReportHitWithoutDamage(DamageList const& damage);
+    void ReportHitWithoutDamage(const DamageList& damage);
 };
 
 class CSrvLoot : public CSrvGameObject  // retail: Loot
@@ -710,7 +710,7 @@ public:
     virtual ~CSrvLoot();
 
     bool Create(Archetype::CRootArchetype* arch) override;
-    bool Find(WorldObjectID const& id) override;
+    bool Find(const WorldObjectID& id) override;
 
     unsigned int GetTypeBits() const override;
 
@@ -749,10 +749,10 @@ public:
     unsigned int GetTypeBits() const override;
     bool Destroy(DestroyType kind, WorldObjectID objID) override;
     bool Create(Archetype::CRootArchetype* arch) override;
-    bool Find(WorldObjectID const& id) override;
+    bool Find(const WorldObjectID& id) override;
     bool Update(float dt) override;
-    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
-    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
+    void DamageSubObj(const SubObjDamage& hit, DamageList& damage) override;
+    void MunitionHit(const MunitionImpact& hit, DamageList& damage) override;
 
     void Added(CObject* obj) override;
     void Deleted(CObject* obj) override;
@@ -792,11 +792,11 @@ public:
     unsigned int GetTypeBits() const override;
     bool Destroy(DestroyType kind, WorldObjectID objID) override;
     bool Create(Archetype::CRootArchetype* arch) override;
-    bool Find(WorldObjectID const& id) override;
+    bool Find(const WorldObjectID& id) override;
     bool Update(float dt) override;
-    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
-    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
-    void OnCollision(CollisionEvent const& hit) override;
+    void DamageSubObj(const SubObjDamage& hit, DamageList& damage) override;
+    void MunitionHit(const MunitionImpact& hit, DamageList& damage) override;
+    void OnCollision(const CollisionEvent& hit) override;
 
     // Creates the volume that notices objects.
     void Arm();
@@ -813,7 +813,7 @@ protected:
     void do_simulation_controller(IVP_Event_Sim* eventSim,
                                   IVP_U_Vector<IVP_Core>* coreList) override;
 
-    void Seek(Vector const& targetPos, Vector const& targetVel);
+    void Seek(const Vector& targetPos, const Vector& targetVel);
 
 private:
     PhySys::CPhantom* m_Phantom;
@@ -827,12 +827,12 @@ class CSrvBullet : public CSrvMunition  // retail: Bullet
 public:
     unsigned int GetTypeBits() const override;
     bool Create(Archetype::CRootArchetype* arch) override;
-    bool Find(WorldObjectID const& id) override;
+    bool Find(const WorldObjectID& id) override;
     bool Update(float dt) override;
-    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
-    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
-    void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;
-    void OnCollision(CollisionEvent const& hit) override;
+    void DamageSubObj(const SubObjDamage& hit, DamageList& damage) override;
+    void MunitionHit(const MunitionImpact& hit, DamageList& damage) override;
+    void ExplosionHit(const ExplosionDamageEvent& blast, DamageList& damage) override;
+    void OnCollision(const CollisionEvent& hit) override;
 
     // null when the object is no bullet.
     CBeam* Cbeam() const;
@@ -846,10 +846,10 @@ public:
     unsigned int GetTypeBits() const override;
     bool Destroy(DestroyType kind, WorldObjectID objID) override;
     bool Create(Archetype::CRootArchetype* arch) override;
-    bool Find(WorldObjectID const& id) override;
+    bool Find(const WorldObjectID& id) override;
     bool Update(float dt) override;
-    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
-    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
+    void DamageSubObj(const SubObjDamage& hit, DamageList& damage) override;
+    void MunitionHit(const MunitionImpact& hit, DamageList& damage) override;
 
     // Missiles of other owners in range can change their target to this object.
     void DivertMissiles();
@@ -870,10 +870,10 @@ public:
     virtual ~CSrvMedAsteroid();
 
     bool Create(Archetype::CRootArchetype* arch) override;
-    bool Find(WorldObjectID const& id) override;
-    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
-    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
-    void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;
+    bool Find(const WorldObjectID& id) override;
+    void DamageSubObj(const SubObjDamage& hit, DamageList& damage) override;
+    void MunitionHit(const MunitionImpact& hit, DamageList& damage) override;
+    void ExplosionHit(const ExplosionDamageEvent& blast, DamageList& damage) override;
     void ApplyDamageList(DamageList& damage) override;
 };
 
@@ -884,11 +884,11 @@ public:
     virtual ~CSrvMedMine();
 
     bool Create(Archetype::CRootArchetype* arch) override;
-    bool Find(WorldObjectID const& id) override;
+    bool Find(const WorldObjectID& id) override;
     bool Update(float dt) override;
-    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
-    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
-    void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;
+    void DamageSubObj(const SubObjDamage& hit, DamageList& damage) override;
+    void MunitionHit(const MunitionImpact& hit, DamageList& damage) override;
+    void ExplosionHit(const ExplosionDamageEvent& blast, DamageList& damage) override;
 
     void Added(CObject* obj) override;
     void Deleted(CObject* obj) override;
@@ -899,7 +899,7 @@ private:
     PhySys::CPhantom* m_Phantom;
     unsigned int m_IntruderCount;
     Vector m_Direction;                             // from the mine to the last ship that has entered
-    Archetype::Explosion const* m_Explosion;
+    const Archetype::Explosion* m_Explosion;
     float m_RechargeTimer;
     float m_RechargeTime;                           // seconds
     float m_ExplosionOffset;                        // distance of the explosion from the mine
@@ -909,23 +909,23 @@ private:
 
 // The ship has left through a dock object. Server_UpdateSpace reports it to the controllers.
 void ShipQueueDockExited(CSrvShip* exitedShip);
-void ShipForgetDockExited(CSrvShip const* exitedShip);
+void ShipForgetDockExited(const CSrvShip* exitedShip);
 
 // Objects between two systems: a system change without a target system puts them into a list.
 
 // false when obj is not in the list.
-bool Server_TakeInTransit(CSrvGameObject const* obj, PhySys::CreateParms& outParms);
+bool Server_TakeInTransit(const CSrvGameObject* obj, PhySys::CreateParms& outParms);
 
 // Also deletes the object and tells the controllers. false when obj is not in the list.
 bool Server_DestroyInTransit(CSrvGameObject* obj);
 
-void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms);
+void Server_PushInTransit(CSrvGameObject* obj, const PhySys::CreateParms& parms);
 
 // Tells the controllers which objects have entered or left a phantom.
 void Server_PumpPhantomEvents();
 
 // Also finds destroyed objects and objects between two systems (outSys is null then).
-bool Server_FindObject(WorldObjectID const& id, CSrvGameObject*& outObj, CStarSystem*& outSys);
+bool Server_FindObject(const WorldObjectID& id, CSrvGameObject*& outObj, CStarSystem*& outSys);
 
 // false for a destroyed object, too; outSys can be set then.
 bool Server_FindLiveObject(WorldObjectID id, CSrvGameObject*& outObj, CStarSystem*& outSys);

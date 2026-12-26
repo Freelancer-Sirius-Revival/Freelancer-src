@@ -76,7 +76,7 @@ namespace
 
     // The value of the first record with this name CRC, or null.
     // Retail: 0x06d01000
-    const char* MgsdbFindFlag(MgsdbDatabase const* db, unsigned long crc)
+    const char* MgsdbFindFlag(const MgsdbDatabase* db, unsigned long crc)
     {
         for (const MgsdbRecord& record : db->GetRecords().Records)
         {
@@ -86,7 +86,7 @@ namespace
         return nullptr;
     }
 
-    bool MgsdbHasFlag(MgsdbDatabase const* db, const char* name)
+    bool MgsdbHasFlag(const MgsdbDatabase* db, const char* name)
     {
         return MgsdbFindFlag(db, DACOM_CRC::GetCRC32(name)) != nullptr;
     }
@@ -223,7 +223,7 @@ void CDirectX9::ForcePipelineState(int id, unsigned long value)
     slot.FromProfile = 0;
 }
 
-void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase const* db)
+void CDirectX9::ApplyMgsdbFlags(const MgsdbDatabase* db)
 {
     const char* deviceName = db->GetDeviceName();
     const char* vendorName = db->GetVendorName();

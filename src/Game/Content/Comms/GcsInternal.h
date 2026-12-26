@@ -600,8 +600,8 @@ protected:
     {
     }
 
-    WorldObjectID const m_Speaker;        // the dock target
-    WorldObjectID const m_Listener;       // the ship
+    const WorldObjectID m_Speaker;        // the dock target
+    const WorldObjectID m_Listener;       // the ship
 };
 
 // A station hails a SpacePop ship. A ship it is not hostile to identifies itself and says what
@@ -609,7 +609,7 @@ protected:
 class CGcsDockHailConversation : public CGcsStationConversation
 {
 public:
-    explicit CGcsDockHailConversation(CGcsObjectEvent const* event);
+    explicit CGcsDockHailConversation(const CGcsObjectEvent* event);
 };
 
 // A ship asks a dock for a terminal and gets the answer. At a jump gate, jump hole or trade
@@ -618,7 +618,7 @@ public:
 class CGcsDockConversation : public CGcsStationConversation
 {
 public:
-    explicit CGcsDockConversation(CGcsDockGrantedEvent const* event);
+    explicit CGcsDockConversation(const CGcsDockGrantedEvent* event);
 
 private:
     int m_DockIndex;
@@ -633,7 +633,7 @@ private:
 class CGcsLaunchConversation : public CGcsEventConversation
 {
 public:
-    explicit CGcsLaunchConversation(CGcsLaunchEvent const* event);
+    explicit CGcsLaunchConversation(const CGcsLaunchEvent* event);
 
 private:
     WorldObjectID m_Speaker;              // the dock
@@ -647,7 +647,7 @@ private:
 class CGcsPlayerHailConversation : public CGcsEventConversation
 {
 public:
-    explicit CGcsPlayerHailConversation(CGcsPlayerObjectEvent const* event);
+    explicit CGcsPlayerHailConversation(const CGcsPlayerObjectEvent* event);
 
 private:
     CContentPlayerState* m_Player;
@@ -658,7 +658,7 @@ private:
 class CGcsScanConversation : public CGcsEventConversation
 {
 public:
-    explicit CGcsScanConversation(CGcsScanEvent const* event);
+    explicit CGcsScanConversation(const CGcsScanEvent* event);
 
 private:
     WorldObjectID m_Speaker;              // the patrol
@@ -669,7 +669,7 @@ private:
 class CGcsCombatConversation : public CGcsEventConversation
 {
 public:
-    explicit CGcsCombatConversation(CGcsCombatEvent const* event);
+    explicit CGcsCombatConversation(const CGcsCombatEvent* event);
 
 private:
     // One function per event type.
@@ -678,22 +678,22 @@ private:
     void AddKilledLines(WorldObjectID objectA, WorldObjectID objectB);
     void AddInSightsLines(WorldObjectID objectA, WorldObjectID objectB);
     void AddEngageLines(WorldObjectID objectA, WorldObjectID objectB);
-    void AddCombatOverLines(CGcsCombatOverEvent const* event, WorldObjectID objectA);
-    void AddNoEngageLines(CGcsCombatNoEngageEvent const* event, WorldObjectID objectA);
+    void AddCombatOverLines(const CGcsCombatOverEvent* event, WorldObjectID objectA);
+    void AddNoEngageLines(const CGcsCombatNoEngageEvent* event, WorldObjectID objectA);
     // A offers B its help, or B asks A for help and A comes.
     void AddHelpLines(WorldObjectID objectA, WorldObjectID objectB);
-    void AddFleeLines(CGcsCombatFleeEvent const* event, WorldObjectID objectA);
+    void AddFleeLines(const CGcsCombatFleeEvent* event, WorldObjectID objectA);
     // Every NPC wingman of the formation acknowledges.
-    void AddFormationAcks(CContentShipBase const* ship);
+    void AddFormationAcks(const CContentShipBase* ship);
     // The leader reports the enemy, or an NPC wingman asks to attack.
-    bool AddEnemySightedLine(CContentShipBase const* ship);
+    bool AddEnemySightedLine(const CContentShipBase* ship);
 };
 
 // An NPC ship near a player talks to its wingmen. The subject depends on the ship's guide.
 class CGcsFidgetConversation : public CGcsEventConversation
 {
 public:
-    explicit CGcsFidgetConversation(CGcsFidgetEvent const* event);
+    explicit CGcsFidgetConversation(const CGcsFidgetEvent* event);
 
 private:
     CContentSpaceObj* m_Ship;             // an NPC ship
@@ -705,5 +705,5 @@ private:
     // The members of the ship's formation, or small talk when it flies alone.
     void AddFormationStatus(GuideType guideType);
     // The leader asks and every wingman answers. False when a line cannot play.
-    bool AddStatusQuery(std::vector<CContentShipBase*> const& members);
+    bool AddStatusQuery(const std::vector<CContentShipBase*>& members);
 };

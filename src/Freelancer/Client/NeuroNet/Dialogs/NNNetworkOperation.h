@@ -15,7 +15,7 @@ public:
     ~CNNNetworkOperation() override;
 
     bool Create(CWin3D* newParent, void* data) override;
-    bool KeyEvent(unsigned key, unsigned char const* modifiers) override;
+    bool KeyEvent(unsigned key, const unsigned char* modifiers) override;
 
     bool OnEvent(unsigned msgID) override;
 

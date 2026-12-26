@@ -70,7 +70,7 @@ void CSoundManager::ApplyListener()
 }
 
 // Retail: 0x06ee23d0
-Genresult DACOM_API CSoundManager::SetOrientation(Vector const* front, Vector const* up)
+Genresult DACOM_API CSoundManager::SetOrientation(const Vector* front, const Vector* up)
 {
     // Front is stored negated; both Z components are scaled by m_CoordScale.
     const float scale = (float)m_CoordScale;
@@ -99,7 +99,7 @@ Genresult DACOM_API CSoundManager::SetOrientationFromMatrix(const Matrix* orient
 }
 
 // Retail: 0x06ee24a0
-Genresult DACOM_API CSoundManager::SetListenerPosition(Vector const* pos)
+Genresult DACOM_API CSoundManager::SetListenerPosition(const Vector* pos)
 {
     // The scaled Z is stored back.
     const float scale = (float)m_CoordScale;
@@ -112,7 +112,7 @@ Genresult DACOM_API CSoundManager::SetListenerPosition(Vector const* pos)
 }
 
 // Retail: 0x06ee2500
-Genresult DACOM_API CSoundManager::SetListenerVelocity(Vector const* vel)
+Genresult DACOM_API CSoundManager::SetListenerVelocity(const Vector* vel)
 {
     // The scaled Z is stored back.
     const float scale = (float)m_CoordScale;
@@ -170,7 +170,7 @@ Genresult DACOM_API CSoundManager::GetOrientationMatrix(Matrix* out9)
     Vector spaceFront;
     Vector spaceUp;
     GetOrientationSpace(&spaceFront, &spaceUp);
-    Vector const right = (m_Flags & SOUND_FLAG_RIGHT_HANDED) != 0 ? Cross(m_Front, m_Up)
+    const Vector right = (m_Flags & SOUND_FLAG_RIGHT_HANDED) != 0 ? Cross(m_Front, m_Up)
                                                                   : Cross(m_Up, m_Front);
     out9->e[0][0] = right.x;
     out9->e[0][1] = spaceUp.x;
@@ -341,7 +341,7 @@ Genresult DACOM_API CSoundManager::GetEaxPreview(unsigned int* env, float* vol, 
 // Calls access with the property set of the primary buffer when the sound card supports the property
 // in the given way. The property set exists only while there is a buffer with 3D control.
 template <class Access>
-Genresult CSoundManager::AccessPrimaryProperty(GUID const* set, unsigned long prop, unsigned long support,
+Genresult CSoundManager::AccessPrimaryProperty(const GUID* set, unsigned long prop, unsigned long support,
                                                Access access)
 {
     if (m_DirectSound == nullptr)
@@ -373,7 +373,7 @@ Genresult CSoundManager::AccessPrimaryProperty(GUID const* set, unsigned long pr
 
 // Also GR_OK when the card supports the property and does not answer.
 // Retail: 0x06ee2940
-Genresult DACOM_API CSoundManager::EaxGetPrimary(GUID const* set, unsigned long prop, void* buf,
+Genresult DACOM_API CSoundManager::EaxGetPrimary(const GUID* set, unsigned long prop, void* buf,
                                                 unsigned long cb, unsigned long* pcb)
 {
     return AccessPrimaryProperty(set, prop, KS_PROPERTY_SUPPORT_GET, [&](IKsPropertySet* propertySet)
@@ -383,7 +383,7 @@ Genresult DACOM_API CSoundManager::EaxGetPrimary(GUID const* set, unsigned long 
 }
 
 // Retail: 0x06ee2af0
-Genresult DACOM_API CSoundManager::EaxSetPrimary(GUID const* set, unsigned long prop, void* data,
+Genresult DACOM_API CSoundManager::EaxSetPrimary(const GUID* set, unsigned long prop, void* data,
                                                 unsigned long cb)
 {
     return AccessPrimaryProperty(set, prop, KS_PROPERTY_SUPPORT_SET, [&](IKsPropertySet* propertySet)

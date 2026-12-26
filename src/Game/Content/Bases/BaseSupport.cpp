@@ -39,10 +39,10 @@ namespace
 
     // An unknown name gives fallback; effect tells the log what then counts.
     StoryChapter ReadNewsStage(INIReader* reader, unsigned int index, StoryChapter fallback,
-                               char const* effect)
+                               const char* effect)
     {
         constexpr int UNKNOWN_STAGE = -1;
-        int const stage = FindContentStageValue(reader->GetValueString(index), UNKNOWN_STAGE);
+        const int stage = FindContentStageValue(reader->GetValueString(index), UNKNOWN_STAGE);
         if (stage != UNKNOWN_STAGE)
             return (StoryChapter)stage;
 
@@ -114,13 +114,13 @@ namespace
             }
             else if (reader->IsValue("logo"))
             {
-                char const* logo = StringAlloc(reader->GetValueString(), false);
+                const char* logo = StringAlloc(reader->GetValueString(), false);
                 item->Logo.Value = logo;
                 item->Desc.LogoTexture = logo;
             }
             else if (reader->IsValue("audio"))
             {
-                char const* audio = StringAlloc(reader->GetValueString(), false);
+                const char* audio = StringAlloc(reader->GetValueString(), false);
                 item->Audio.Value = audio;
                 item->Desc.AudioName = audio;
             }
@@ -181,12 +181,12 @@ namespace
     public:
         CBaseSupport();
         ~CBaseSupport() override;
-        void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
+        void HandleMessage(pub::Controller::Message messageID, const void* parms) override;
 
-        void OnBaseEnter(pub::Controller::BaseMessage const& msg);
-        void OnBaseExit(pub::Controller::BaseMessage const& msg);
-        void OnCharacterSelect(pub::Controller::BarCharacterSelectMessage const& msg);
-        void OnMissionResponse(pub::Controller::MissionResponseMessage const& msg);
+        void OnBaseEnter(const pub::Controller::BaseMessage& msg);
+        void OnBaseExit(const pub::Controller::BaseMessage& msg);
+        void OnCharacterSelect(const pub::Controller::BarCharacterSelectMessage& msg);
+        void OnMissionResponse(const pub::Controller::MissionResponseMessage& msg);
     };
 
     // Retail: 0x06eb4ad0
@@ -204,7 +204,7 @@ namespace
     }
 
     // Restarts the scripts of every character in the player's room.
-    void StartRoomCharacterScripts(CContentPlayerState const* state)
+    void StartRoomCharacterScripts(const CContentPlayerState* state)
     {
         CContentBase* base = state->GetBaseRecord();
         if (base == nullptr)
@@ -219,20 +219,20 @@ namespace
 
     void StartRoomCharacterScripts(GameClientID playerID)
     {
-        CContentPlayerState const* const state = FindContentPlayerState(playerID);
+        const CContentPlayerState* const state = FindContentPlayerState(playerID);
         if (state != nullptr)
             StartRoomCharacterScripts(state);
     }
 
     // The other characters of the room that offer the same rumor lose their offer.
     // Retail: 0x06eb4a00
-    void __cdecl OnRumorTold(CContentPlayerState const* state, BarCharacterList::iterator teller)
+    void __cdecl OnRumorTold(const CContentPlayerState* state, BarCharacterList::iterator teller)
     {
         CContentBase* base = state->GetBaseRecord();
         BaseRoomState* room = base->FindRoomState(state->GetLocationID());
         if (room == nullptr)
             return;
-        int const rumorID = teller->Offer.Rumor->IDs[0];
+        const int rumorID = teller->Offer.Rumor->IDs[0];
         for (BarCharacterList::iterator it = room->Characters.begin();
              it != room->Characters.end(); ++it)
         {
@@ -245,7 +245,7 @@ namespace
     }
 
     // A player without a ship gets no mission offers.
-    void CBaseSupport::OnBaseEnter(pub::Controller::BaseMessage const& msg)
+    void CBaseSupport::OnBaseEnter(const pub::Controller::BaseMessage& msg)
     {
         CContentPlayerState* state = FindContentPlayerState(msg.PlayerID);
         CContentBase* base = FindContentBaseInfo(msg.BaseID);
@@ -256,23 +256,23 @@ namespace
         BaseVisit visit;
         if (shipArchID != NO_ARCHETYPE_ID)
             BuildMissionVendorOffers(base, &visit, state);
-        UniverseBaseID const baseID = base->BaseID;
+        const UniverseBaseID baseID = base->BaseID;
         for (NewsItem& item : s_NewsItems)
         {
             if (std::find(item.Bases.begin(), item.Bases.end(), baseID) == item.Bases.end())
                 continue;
-            int const stage = (int)state->GetMissionNumber();
+            const int stage = (int)state->GetMissionNumber();
             if (stage < item.FromStage || stage > item.ToStage)
                 continue;
             item.Desc.BaseID = baseID;
-            unsigned long const handle = pub::GF::NewsBroadcastCreate(item.Desc);
+            const unsigned long handle = pub::GF::NewsBroadcastCreate(item.Desc);
             visit.NewsHandles.push_back(handle);
         }
         // The visit takes over the offers of the local copy.
-        s_BaseVisits.insert(std::pair<GameClientID const, BaseVisit>(msg.PlayerID, visit));
+        s_BaseVisits.insert(std::pair<const GameClientID, BaseVisit>(msg.PlayerID, visit));
     }
 
-    void CBaseSupport::OnBaseExit(pub::Controller::BaseMessage const& msg)
+    void CBaseSupport::OnBaseExit(const pub::Controller::BaseMessage& msg)
     {
         std::map<GameClientID, BaseVisit>::iterator visit = s_BaseVisits.find(msg.PlayerID);
         if (visit != s_BaseVisits.end())
@@ -289,7 +289,7 @@ namespace
     }
 
     // The player starts to talk to a character. A rumor counts as heard at once.
-    void CBaseSupport::OnCharacterSelect(pub::Controller::BarCharacterSelectMessage const& msg)
+    void CBaseSupport::OnCharacterSelect(const pub::Controller::BarCharacterSelectMessage& msg)
     {
         CContentPlayerState* state = FindContentPlayerState(msg.PlayerID);
         if (state == nullptr)
@@ -319,8 +319,8 @@ namespace
 
     // Starts the mission of a vendor offer for the player's group. False, with a reason for the
     // player, when the group cannot take it.
-    bool StartVendorMission(BaseVendorOffer const& offer, CContentPlayerState* state,
-                            pub::Controller::MissionResponseMessage const& response,
+    bool StartVendorMission(const BaseVendorOffer& offer, CContentPlayerState* state,
+                            const pub::Controller::MissionResponseMessage& response,
                             FmtStr* outReason)
     {
         if (state->GetGroupLiveMission() != NO_CONTROLLER_ID)
@@ -332,7 +332,7 @@ namespace
         if (!offer.Data.Loader->CanAccept(offer.Data.Mission, outReason, &code))
             return false;
 
-        ContentControllerID const controller = pub::Controller::Create(
+        const ContentControllerID controller = pub::Controller::Create(
             "content.dll", offer.Data.Type.Data, offer.Data.Mission,
             pub::Controller::ABOVE_NORMAL);
         IDString noVnpc;
@@ -343,21 +343,21 @@ namespace
     }
 
     // False when the player has left the base before the answer arrived.
-    bool AcceptVendorOffer(pub::Controller::MissionResponseMessage const& response,
+    bool AcceptVendorOffer(const pub::Controller::MissionResponseMessage& response,
                            CContentPlayerState* state)
     {
         std::map<GameClientID, BaseVisit>::iterator visit = s_BaseVisits.find(response.PlayerID);
         if (visit == s_BaseVisits.end())
             return false;
         std::list<BaseVendorOffer>& offers = visit->second.VendorOffers;
-        std::list<BaseVendorOffer>::iterator const offer = std::find_if(
-            offers.begin(), offers.end(), [&response](BaseVendorOffer const& candidate)
+        const std::list<BaseVendorOffer>::iterator offer = std::find_if(
+            offers.begin(), offers.end(), [&response](const BaseVendorOffer& candidate)
             { return candidate.OfferID == response.OfferID; });
         if (offer == offers.end())
             return true;
 
         FmtStr reason;
-        bool const accept = StartVendorMission(*offer, state, response, &reason);
+        const bool accept = StartVendorMission(*offer, state, response, &reason);
         pub::GF::MissionVendorAcceptance(offer->VendorHandle, accept, reason, response.PlayerID);
         if (accept)
         {
@@ -388,7 +388,7 @@ namespace
         return true;
     }
 
-    void CBaseSupport::OnMissionResponse(pub::Controller::MissionResponseMessage const& msg)
+    void CBaseSupport::OnMissionResponse(const pub::Controller::MissionResponseMessage& msg)
     {
         if (!msg.Accepted)
             return;
@@ -404,7 +404,7 @@ namespace
     }
 
     // Retail: 0x06eb4ba0
-    void CBaseSupport::HandleMessage(pub::Controller::Message messageID, void const* parms)
+    void CBaseSupport::HandleMessage(pub::Controller::Message messageID, const void* parms)
     {
         switch (messageID)
         {
@@ -448,7 +448,7 @@ void __cdecl RefreshMissionVendorOffers(CContentPlayerState* state)
     BuildMissionVendorOffers(state->GetBaseRecord(), &visit->second, state);
 }
 
-IDLL* CreateBaseSupport(char const* /*Name*/, ContentControllerID /*controllerID*/, void const* /*Parms*/)
+IDLL* CreateBaseSupport(const char* /*Name*/, ContentControllerID /*controllerID*/, const void* /*Parms*/)
 {
     return new (std::nothrow) CBaseSupport();
 }

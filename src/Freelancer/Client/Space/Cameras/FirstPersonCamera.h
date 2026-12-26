@@ -13,8 +13,8 @@
 struct CFirstPersonCamera : CHUDCamera
 {
     void ScaleEnvironmentEffects() override;
-    char const* GetName() const override;
-    void Attach(IObjRW const* object) override;
+    const char* GetName() const override;
+    void Attach(const IObjRW* object) override;
     void Deactivate() override;
     void Update(float deltaSeconds) override;
     void DrawScene(unsigned layerFlags, unsigned unused) override;

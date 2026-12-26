@@ -21,7 +21,7 @@ public:
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
     // shipArchID is the archetype of the scanned ship.
-    void SetCargo(EquipDescList const& cargo, GameArchetypeID shipArchID);
+    void SetCargo(const EquipDescList& cargo, GameArchetypeID shipArchID);
     bool IsScanner() const override;
 
     // USER_CANCEL closes the window.
@@ -31,9 +31,9 @@ private:
     EquipDescList m_ScannedCargo;
 
 private:
-    CNNScanner(CNNScanner const&) = delete;
-    CNNScanner& operator=(CNNScanner const&) = delete;
+    CNNScanner(const CNNScanner&) = delete;
+    CNNScanner& operator=(const CNNScanner&) = delete;
 };
 
 // shipArchID is the archetype of the scanned ship. Does nothing when the scanner cannot open now.
-void OpenNNScanner(EquipDescList const* cargo, GameArchetypeID shipArchID);
+void OpenNNScanner(const EquipDescList* cargo, GameArchetypeID shipArchID);

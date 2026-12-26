@@ -257,7 +257,7 @@ void CSoundStreamer::CloseDeviceCom()
 }
 
 // Retain the supplied device or open one, then wait for the worker to start or exit.
-int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc const* desc)
+int DACOM_API CSoundStreamer::InitializeDevice(const StreamerInitDesc* desc)
 {
     if (desc == nullptr || desc->Size != sizeof(StreamerInitDesc))
     {
@@ -552,7 +552,7 @@ Genresult DACOM_API CSoundStreamer::GetVolume(void* handle, long* out)
 
 unsigned long DACOM_API CSoundStreamer::QueryStatus(void* handle)
 {
-    StreamingSound const* stream = static_cast<StreamingSound*>(handle);
+    const StreamingSound* stream = static_cast<StreamingSound*>(handle);
     if (stream == nullptr || m_WorkerThread == nullptr)
         return STREAM_STATUS_INVALID;
     switch (stream->GetState())

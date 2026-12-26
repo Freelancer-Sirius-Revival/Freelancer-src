@@ -37,7 +37,7 @@ protected:
 
     struct RowIcon
     {
-        char const* Mesh;
+        const char* Mesh;
         int ToolTipIDs;     // 0 without a tool tip
     };
 
@@ -49,26 +49,26 @@ protected:
     virtual void ShowSelected() = 0;
     // A place named in the texts of the selected row becomes known.
     virtual void RevealSelected() = 0;
-    virtual void OnClick(CWinControl const* sender);
+    virtual void OnClick(const CWinControl* sender);
 
     // Extents and position of the window, and its background.
-    void CreateBackground(char const* name);
-    void CreateCloseButton(char const* name, Vector const& offset, Vector const& half, int toolTip);
+    void CreateBackground(const char* name);
+    void CreateCloseButton(const char* name, const Vector& offset, const Vector& half, int toolTip);
     // The frames of the list and of the text.
-    void CreateFrames(char const* listName, char const* textName);
-    void CreateVideoScreen(char const* frameName, char const* screenName, float y);
-    void CreateList(char const* scrollName);
-    void CreateStory(char const* iconName, char const* textName);
+    void CreateFrames(const char* listName, const char* textName);
+    void CreateVideoScreen(const char* frameName, const char* screenName, float y);
+    void CreateList(const char* scrollName);
+    void CreateStory(const char* iconName, const char* textName);
 
     Vector GetRowPosition(int row) const;
-    CNNStaticControl* CreateRowIcon(char const* name, int row);
-    void CreateRowFrames(ListRow& row, int index, char const* iconFrameName, char const* boxName,
+    CNNStaticControl* CreateRowIcon(const char* name, int row);
+    void CreateRowFrames(ListRow& row, int index, const char* iconFrameName, const char* boxName,
                          float boxX, int toolTip);
     static void EnableRow(std::initializer_list<CWinControl*> controls, bool enable);
 
     // Shows texture of library on the video screen, nullptr the original picture of the screen.
-    void ShowPicture(char const* texture, char const* library);
-    void ShowStoryIcon(RowIcon const& icon);
+    void ShowPicture(const char* texture, const char* library);
+    void ShowStoryIcon(const RowIcon& icon);
     // The draw layers of all controls, for Draw.
     void SetDrawLayers();
 
@@ -80,9 +80,9 @@ protected:
 
 private:
     // The row of a frame, -1 for another control.
-    int FindRow(CWinControl const* control);
+    int FindRow(const CWinControl* control);
     // Both frames of a row are highlighted together.
-    void HighlightRowOf(CWinControl const* sender, bool highlighted);
+    void HighlightRowOf(const CWinControl* sender, bool highlighted);
 
     // The materials of the screen that shows the picture.
     int m_MaterialGroup = -1;           // -1 without the video screen
@@ -93,6 +93,6 @@ private:
     CWinControl* m_CloseButton = nullptr;
     CNNStaticControl* m_StoryIcon = nullptr;
 
-    CBarBoard(CBarBoard const&) = delete;
-    CBarBoard& operator=(CBarBoard const&) = delete;
+    CBarBoard(const CBarBoard&) = delete;
+    CBarBoard& operator=(const CBarBoard&) = delete;
 };

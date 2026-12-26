@@ -15,11 +15,11 @@ namespace
 {
     constexpr ULONGLONG LOG_DELAY_MS = 3000;
 
-    DecompPluginHost const* s_Host = nullptr;
+    const DecompPluginHost* s_Host = nullptr;
     ULONGLONG s_FirstUpdate = 0;
     bool s_Logged = false;
 
-    void LogSetting(char const* section, char const* key)
+    void LogSetting(const char* section, const char* key)
     {
         char value[0x40] = "";
         s_Host->GetSetting(section, key, value, sizeof(value));
@@ -30,7 +30,7 @@ namespace
 
     int __cdecl OnUpdate(void* context, void* args)
     {
-        ULONGLONG const now = GetTickCount64();
+        const ULONGLONG now = GetTickCount64();
         if (s_FirstUpdate == 0)
             s_FirstUpdate = now;
         if (!s_Logged && now - s_FirstUpdate >= LOG_DELAY_MS)
@@ -43,7 +43,7 @@ namespace
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(DecompPluginHost const* host)
+int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 {
     if (host->Host != DECOMP_HOST_DEDICATED_SERVER)
         return 0;

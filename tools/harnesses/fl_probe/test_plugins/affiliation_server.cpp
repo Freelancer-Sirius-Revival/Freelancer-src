@@ -19,13 +19,13 @@ DECOMP_PLUGIN_DECLARE("fl_probe_affiliation", "");
 
 namespace
 {
-    char const* const LOST_FACTION = "li_n_grp";
+    const char* const LOST_FACTION = "li_n_grp";
 
-    DecompPluginHost const* s_Host = nullptr;
+    const DecompPluginHost* s_Host = nullptr;
 
     int __cdecl OnSubmitChat(void* context, void* args)
     {
-        DecompServerSubmitChatArgs const* const chat = static_cast<DecompServerSubmitChatArgs*>(args);
+        const DecompServerSubmitChatArgs* const chat = static_cast<DecompServerSubmitChatArgs*>(args);
         if (chat->Text == nullptr || wcscmp(chat->Text, L"fl_probe affiliation") != 0)
             return DECOMP_CONTINUE;
 
@@ -44,7 +44,7 @@ namespace
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(DecompPluginHost const* host)
+int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 {
     if (host->Host != DECOMP_HOST_DEDICATED_SERVER || host->Server == nullptr)
         return 0;

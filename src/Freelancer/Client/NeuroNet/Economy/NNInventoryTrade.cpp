@@ -58,7 +58,7 @@ namespace
 
     DecompExtended::Registration s_TradeKeysRegistration(TRADE_KEYS);
 
-    VoiceLineID const NN_VOICE_LOADED_INTO_CARGO_HOLD_ID = (VoiceLineID)CreateID("loaded_into_cargo_hold");
+    const VoiceLineID NN_VOICE_LOADED_INTO_CARGO_HOLD_ID = (VoiceLineID)CreateID("loaded_into_cargo_hold");
 
     struct TransferRecord
     {
@@ -69,7 +69,7 @@ namespace
 
 // Moves desc to the ship of this window: onto a free hardpoint, else into the hold. Of a stack that
 // does not fit, as much moves as the hold takes.
-void CNNInventory::MoveDealerItem(EquipDesc* desc, Archetype::CShipArchetype const& shipArch)
+void CNNInventory::MoveDealerItem(EquipDesc* desc, const Archetype::CShipArchetype& shipArch)
 {
     CacheString hardpoint;
     hardpoint.Value = StringAlloc(m_Ship.ShipView->FindHardpointForEquipDesc(desc, false), false);
@@ -104,10 +104,10 @@ void CNNInventory::MoveDealerItem(EquipDesc* desc, Archetype::CShipArchetype con
     float capacity = 0.0f;
     float used = 0.0f;
     m_Ship.GetCargoCapacityAndUsed(&capacity, &used);
-    float const free = capacity - used;
+    const float free = capacity - used;
     if (desc->ArchID == NO_ARCHETYPE_ID)
         return;
-    Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(desc->ArchID);
+    const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc->ArchID);
     if (arch == nullptr)
         return;
     if (arch->Volume <= 0.0f)
@@ -127,17 +127,17 @@ void CNNInventory::TransferEquipmentFromDealer()
 {
     if (Dealer == nullptr)
         return;
-    Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(m_Ship.ShipArchID);
+    const Archetype::CShipArchetype* const shipArch = Archetype::GetShip(m_Ship.ShipArchID);
     if (shipArch == nullptr)
         return;
 
     Dealer->m_Ship.LoadShip(&GetPlayerEquipDescList(), false);
 
     EquipDescList& source = Dealer->m_Ship.Loadout;
-    int const count = (int)source.Count();
+    const int count = (int)source.Count();
     std::vector<TransferRecord> records((size_t)(count < 0 ? 0 : count));
-    ClientMarket const* market = nullptr;
-    UniverseBaseID const baseID = GetClientLocationCurrentBase();
+    const ClientMarket* market = nullptr;
+    const UniverseBaseID baseID = GetClientLocationCurrentBase();
     if (baseID != NO_BASE_ID)
         market = GetClientLocationBaseMarket(baseID);
 
@@ -152,8 +152,8 @@ void CNNInventory::TransferEquipmentFromDealer()
             record.Price = UNPRICED_TRANSFER_PRICE;
             continue;
         }
-        TradeGoodID const goodID = Arch2Good(sourceIt->ArchID);
-        Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(sourceIt->ArchID);
+        const TradeGoodID goodID = Arch2Good(sourceIt->ArchID);
+        const Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(sourceIt->ArchID);
         if (goodID == NO_GOOD_ID || arch == nullptr
             || DealerClassStaysOnOldShip((int)arch->GetClassType()))
         {
@@ -161,16 +161,16 @@ void CNNInventory::TransferEquipmentFromDealer()
             record.Price = 0.0f;
             continue;
         }
-        float const price = ClientMarketGetPrice(market, goodID);
+        const float price = ClientMarketGetPrice(market, goodID);
         record.Price = price == 0.0f ? UNPRICED_TRANSFER_PRICE : price;
     }
 
     std::stable_sort(records.begin(), records.end(),
-                     [](TransferRecord const& a, TransferRecord const& b) { return a.Price > b.Price; });
+                     [](const TransferRecord& a, const TransferRecord& b) { return a.Price > b.Price; });
 
     for (int index = 0; index < count; ++index)
     {
-        unsigned short const id = records[(size_t)index].ID;
+        const unsigned short id = records[(size_t)index].ID;
         if (id == 0)
             continue;
         EquipDesc* const desc = source.FindEquipmentItem(id);
@@ -192,13 +192,13 @@ void CNNInventory::TakeDealerSelection()
     EquipDesc* const item = Dealer->GetSelectedItem();
     if (item == nullptr)
         return;
-    int const count = Dealer->Quantity;
+    const int count = Dealer->Quantity;
     if (count == 0)
         return;
 
     item->MakeInternal();
     item->SetEquipped(false);
-    char const* hardpoint = m_Ship.ShipView->FindHardpointForEquipDesc(item, false);
+    const char* hardpoint = m_Ship.ShipView->FindHardpointForEquipDesc(item, false);
     if (hardpoint == nullptr)
         hardpoint = EquipDesc::CARGO_BAY_HP_NAME.Value;
     CacheString hardpointName;
@@ -248,21 +248,21 @@ namespace
     // Buys the ammo that comes with a gun and adds what the hold and the ammo limit allow.
     // gunsInHold is the number of the guns just bought that went into the hold, loadout the ammo
     // that the player has already.
-    void BuyFreeAmmo(CGoodInfo const& good, ClientMarket* market, EquipDescList const& loadout,
+    void BuyFreeAmmo(const CGoodInfo& good, ClientMarket* market, const EquipDescList& loadout,
                      int gunsInHold)
     {
         float gunVolume = 0.0f;
-        Archetype::CEquipmentArchetype const* const gun = Archetype::GetEquipment(good.ArchID);
+        const Archetype::CEquipmentArchetype* const gun = Archetype::GetEquipment(good.ArchID);
         if (gun != nullptr)
             gunVolume = gun->Volume;
 
         float ammoVolume = 0.0f;
         int ammoCount = good.FreeAmmoCount;
-        Archetype::CEquipmentArchetype const* const ammo = Archetype::GetEquipment(good.FreeAmmoArchID);
+        const Archetype::CEquipmentArchetype* const ammo = Archetype::GetEquipment(good.FreeAmmoArchID);
         if (ammo != nullptr)
         {
             ammoVolume = ammo->Volume;
-            TradeGoodID const ammoGood = Arch2Good(good.FreeAmmoArchID);
+            const TradeGoodID ammoGood = Arch2Good(good.FreeAmmoArchID);
             ClientMarketGood* const ammoEntry = ClientMarketFindEntry(market, ammoGood);
             if (ammoEntry != nullptr && ammoEntry->Stock > 0)
             {
@@ -276,9 +276,9 @@ namespace
         }
 
         // free can be negative.
-        float const holdSize = GetPlayerShipHoldSize();
-        float const used = GetPlayerEquipDescList().GetCargoSpaceOccupied();
-        double const free =
+        const float holdSize = GetPlayerShipHoldSize();
+        const float used = GetPlayerEquipDescList().GetCargoSpaceOccupied();
+        const double free =
             (double)holdSize - used - (double)(unsigned)gunsInHold * gunVolume;
         int take = ammoCount;
         if (ammoVolume != 0.0f)
@@ -289,7 +289,7 @@ namespace
         }
 
         int room = g_GameConsts.MaxPlayerAmmo;
-        EquipDesc const* const carried = loadout.FindMatchingCargo(good.FreeAmmoArchID, 0, 1.0f);
+        const EquipDesc* const carried = loadout.FindMatchingCargo(good.FreeAmmoArchID, 0, 1.0f);
         if (carried != nullptr)
             room -= carried->Count;
         if (take > room)
@@ -306,8 +306,8 @@ void CNNInventory::BuyFromDealer(int count)
         return;
     if (Dealer == nullptr)
         return;
-    TradeGoodID const goodID = Dealer->GetSelectedMarketGood();
-    CGoodInfo const* const good = GoodList::FindByID(goodID);
+    const TradeGoodID goodID = Dealer->GetSelectedMarketGood();
+    const CGoodInfo* const good = GoodList::FindByID(goodID);
     if (good == nullptr)
         return;
 
@@ -324,7 +324,7 @@ void CNNInventory::BuyFromDealer(int count)
         if (entry->Stock == 0 && m_InfoCardFacts != nullptr)
             ClearInfoCard();
 
-        bool const inHold = AddPurchase(good->ArchID, count);
+        const bool inHold = AddPurchase(good->ArchID, count);
 
         ReqPlayerSpendCash(GetMarketPackagePrice(entry->Info.GoodID) * count);
         m_NoTransaction = false;
@@ -349,18 +349,18 @@ void CNNInventory::SellSelected(int count)
 {
     if (count == 0)
         return;
-    EquipDesc const* const item = GetSelectedItem();
+    const EquipDesc* const item = GetSelectedItem();
     if (item == nullptr)
         return;
     if (m_Mode == NN_FILTER_WEAPONS)
         g_WeaponGroups.RemoveHardpoint(item->Hardpoint.Value);
 
     ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
-    TradeGoodID const goodID = Arch2Good(item->ArchID);
+    const TradeGoodID goodID = Arch2Good(item->ArchID);
     ClientMarketGood* const entry = ClientMarketFindEntry(market, goodID);
     if (entry != nullptr)
     {
-        int const itemCount = item->Count;
+        const int itemCount = item->Count;
         if ((unsigned)itemCount < (unsigned)count)
             count = itemCount;
         entry->Stock += count;
@@ -369,7 +369,7 @@ void CNNInventory::SellSelected(int count)
         if (NNItemFilterMode(item->ArchID) != NN_FILTER_COMMODITY && !ArchIsCombinable(item->ArchID) &&
             m_SavedLoadout.FindEquipmentItem(item->ID) != nullptr)
         {
-            double const unit =
+            const double unit =
                 (double)ClientMarketGetPrice(market, entry->Info.GoodID) *
                     Resale::g_UsedEquipmentFraction +
                 USED_PRICE_ROUNDING;
@@ -381,7 +381,7 @@ void CNNInventory::SellSelected(int count)
         }
         ReqPlayerGainCash(cash);
 
-        unsigned short const itemID = item->ID;
+        const unsigned short itemID = item->ID;
         m_TradePending = true;
         ClientMarketRequestSell(GetClientLocationCurrentBase(), goodID, count);
         ReqRemovePlayerEquip(itemID, count);
@@ -405,38 +405,38 @@ int CNNInventory::GetMarketPackagePrice(TradeGoodID goodID)
         return 0;
 
     int price = (int)ClientMarketGetPrice(market, goodID);
-    CGoodInfo const* const good = GoodList::FindByID(goodID);
+    const CGoodInfo* const good = GoodList::FindByID(goodID);
     if (good == nullptr || good->FreeAmmoArchID == NO_ARCHETYPE_ID || good->FreeAmmoCount <= 0)
         return price;
 
-    TradeGoodID const ammoGood = Arch2Good(good->FreeAmmoArchID);
-    int const ammoPrice = (int)ClientMarketGetPrice(market, ammoGood);
+    const TradeGoodID ammoGood = Arch2Good(good->FreeAmmoArchID);
+    const int ammoPrice = (int)ClientMarketGetPrice(market, ammoGood);
     int count = good->FreeAmmoCount;
-    ClientMarketGood const* const entry = ClientMarketFindEntry(market, ammoGood);
+    const ClientMarketGood* const entry = ClientMarketFindEntry(market, ammoGood);
     if (entry == nullptr || entry->Stock <= 0)
         count = 0;
     else if (entry->Stock < count)
         count = entry->Stock;
 
     float gunVolume = 0.0f;
-    GameArchetypeID const gunArch = Good2Arch(goodID);
+    const GameArchetypeID gunArch = Good2Arch(goodID);
     if (gunArch != NO_ARCHETYPE_ID)
     {
-        Archetype::CEquipmentArchetype const* const gun = Archetype::GetEquipment(gunArch);
+        const Archetype::CEquipmentArchetype* const gun = Archetype::GetEquipment(gunArch);
         if (gun != nullptr)
             gunVolume = gun->Volume;
     }
     float ammoVolume = 0.0f;
-    GameArchetypeID const ammoArch = Good2Arch(ammoGood);
+    const GameArchetypeID ammoArch = Good2Arch(ammoGood);
     if (ammoArch != NO_ARCHETYPE_ID)
     {
-        Archetype::CEquipmentArchetype const* const ammo = Archetype::GetEquipment(ammoArch);
+        const Archetype::CEquipmentArchetype* const ammo = Archetype::GetEquipment(ammoArch);
         if (ammo != nullptr)
             ammoVolume = ammo->Volume;
     }
 
     // A dealer uses the hold and the loadout of the player's ship.
-    CNNInventory const* const owner = m_DealerMode ? static_cast<CNNDealer*>(this)->Inventory : this;
+    const CNNInventory* const owner = m_DealerMode ? static_cast<CNNDealer*>(this)->Inventory : this;
 
     if (gunVolume > 0.0f && ammoVolume > 0.0f)
     {
@@ -451,7 +451,7 @@ int CNNInventory::GetMarketPackagePrice(TradeGoodID goodID)
     }
 
     int room = g_GameConsts.MaxPlayerAmmo;
-    EquipDesc const* const carried =
+    const EquipDesc* const carried =
         owner->m_Ship.Loadout.FindMatchingCargo(good->FreeAmmoArchID, 0, 1.0f);
     if (carried != nullptr)
         room -= carried->Count;
@@ -481,7 +481,7 @@ void NNInventoryOpenDealer(NNTradeMode tradeMode, NNInventoryResultFn resultFn, 
         created = true;
     }
 
-    Vector const panelOrigin = {-0.64f, 0.33f,
+    const Vector panelOrigin = {-0.64f, 0.33f,
                                 -1.288f};
     NNMainButtonSetPanelOrigin(USER_INVENTORY, &panelOrigin);
     g_NNMainButton->SetInfoCardLayout();
@@ -511,15 +511,15 @@ void NNInventoryOpenDealer(NNTradeMode tradeMode, NNInventoryResultFn resultFn, 
 void NNInventoryOpenShipDealer(int index, NNInventoryResultFn resultFn, void* resultArg)
 {
     // index counts the ships that the base sells; an invalid one opens the first ship.
-    ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
-    std::list<ClientMarketGood const*> goods;
+    const ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
+    std::list<const ClientMarketGood*> goods;
     ClientMarketCollectCategory(market, &goods, GOOD_CATEGORY_SHIP);
 
     if (goods.empty())
         return;
-    ClientMarketGood const* good = goods.front();
+    const ClientMarketGood* good = goods.front();
     int position = 0;
-    for (ClientMarketGood const* const entry : goods)
+    for (const ClientMarketGood* const entry : goods)
     {
         if (position == index)
         {

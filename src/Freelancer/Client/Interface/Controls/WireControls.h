@@ -27,22 +27,22 @@ enum WireEdge
 class CWireStaticControl : public CWinControl  // retail: WireStaticControl
 {
 public:
-    static constexpr char const* FACTORY_NAME = "WireStaticControl";
+    static constexpr const char* FACTORY_NAME = "WireStaticControl";
 
     CWireStaticControl();
     ~CWireStaticControl() override;
 
     // Always false.
-    bool HitTest(Vector const* ray) override;
-    void SetPosition(Vector const* newPosition) override;
-    void SetOrientation(Matrix const* newOrientation) override;
+    bool HitTest(const Vector* ray) override;
+    void SetPosition(const Vector* newPosition) override;
+    void SetOrientation(const Matrix* newOrientation) override;
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
     void ShowToolTip() override;
     intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
-    void Init(WireControlFlags flags, Vector const* newOffset, Vector const* newHalfExtents,
+    void Init(WireControlFlags flags, const Vector* newOffset, const Vector* newHalfExtents,
               int newToolTipIDs, unsigned newEdgeMask);
 
     // Sets the edges of a column of boxes so that neighbours share an edge. All elements must be
@@ -52,7 +52,7 @@ public:
     // The same for a list with one record per row. box is the member of the record that holds the
     // box, for example &NewsRow::Box.
     template <typename RowType, typename BoxType>
-    static void JoinColumn(RowType const* rows, int count, BoxType box)
+    static void JoinColumn(const RowType* rows, int count, BoxType box)
     {
         std::vector<CWinControl*> controls;
         for (int row = 0; row < count; ++row)
@@ -60,8 +60,8 @@ public:
         JoinColumn(controls.data(), count);
     }
 
-    Vector const& GetWireCenter() const { return m_WireCenter; }
-    void SetColour(ColorRGBA8 const& colour) { m_Colour = colour; }
+    const Vector& GetWireCenter() const { return m_WireCenter; }
+    void SetColour(const ColorRGBA8& colour) { m_Colour = colour; }
     void SetUseColour(bool value) { m_UseColour = value; }
     void SetSoundSlot(int value) { m_SoundSlot = value; }
     void SetEdgeMask(unsigned value) { m_EdgeMask = value; }
@@ -71,7 +71,7 @@ public:
 
 protected:
     // Also finds the sound. Null or an empty name changes nothing.
-    void StoreSoundName(char const* newSoundName);
+    void StoreSoundName(const char* newSoundName);
 
     Matrix m_WireOrientation;
     Vector m_WireCenter;
@@ -94,31 +94,31 @@ protected:
     void UpdateBlink();
 
 private:
-    CWireStaticControl(CWireStaticControl const&) = delete;
-    CWireStaticControl& operator=(CWireStaticControl const&) = delete;
+    CWireStaticControl(const CWireStaticControl&) = delete;
+    CWireStaticControl& operator=(const CWireStaticControl&) = delete;
 };
 
 class CWireButtonControl : public CWireStaticControl  // retail: WireButtonControl
 {
 public:
-    static constexpr char const* FACTORY_NAME = "WireButtonControl";
+    static constexpr const char* FACTORY_NAME = "WireButtonControl";
 
     CWireButtonControl();
     ~CWireButtonControl() override;
 
-    bool HitTest(Vector const* ray) override;
+    bool HitTest(const Vector* ray) override;
     void Update() override;
-    void MouseEnter(Vector const* ray) override;
-    void MouseLeave(Vector const* ray) override;
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    void MouseEnter(const Vector* ray) override;
+    void MouseLeave(const Vector* ray) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
     void ShowToolTip() override;
     intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
     // Posts the command. Without one it sends WIN_NOTIFY_CLICK to the parent.
     virtual void Activate();
 
-    void Init(WireControlFlags flags, char const* newSoundName, Vector const* newOffset,
-              Vector const* newHalfExtents, int newToolTipIDs, int newCommandID,
+    void Init(WireControlFlags flags, const char* newSoundName, const Vector* newOffset,
+              const Vector* newHalfExtents, int newToolTipIDs, int newCommandID,
               unsigned newEdgeMask);
 
     bool Clickable;                  // otherwise it ignores the mouse buttons
@@ -131,20 +131,20 @@ protected:
     int m_CommandID;
 
 private:
-    CWireButtonControl(CWireButtonControl const&) = delete;
-    CWireButtonControl& operator=(CWireButtonControl const&) = delete;
+    CWireButtonControl(const CWireButtonControl&) = delete;
+    CWireButtonControl& operator=(const CWireButtonControl&) = delete;
 };
 
 class CRichTextWireButtonControl : public CWireButtonControl  // retail: RichTextWireButtonControl
 {
 public:
-    static constexpr char const* FACTORY_NAME = "RichTextWireButtonControl";
+    static constexpr const char* FACTORY_NAME = "RichTextWireButtonControl";
 
     CRichTextWireButtonControl();
     ~CRichTextWireButtonControl() override;
 
-    void Init(WireControlFlags flags, char const* newSoundName, Vector const* newOffset,
-              Vector const* newHalfExtents, int newToolTipIDs, unsigned captionIDs,
+    void Init(WireControlFlags flags, const char* newSoundName, const Vector* newOffset,
+              const Vector* newHalfExtents, int newToolTipIDs, unsigned captionIDs,
               int newCommandID, unsigned newEdgeMask);
 
     CRichTextWin** GetTextWinRef() const { return m_TextWinRef; }
@@ -154,6 +154,6 @@ private:
     CRichTextWin** m_TextWinRef;
 
 private:
-    CRichTextWireButtonControl(CRichTextWireButtonControl const&) = delete;
-    CRichTextWireButtonControl& operator=(CRichTextWireButtonControl const&) = delete;
+    CRichTextWireButtonControl(const CRichTextWireButtonControl&) = delete;
+    CRichTextWireButtonControl& operator=(const CRichTextWireButtonControl&) = delete;
 };

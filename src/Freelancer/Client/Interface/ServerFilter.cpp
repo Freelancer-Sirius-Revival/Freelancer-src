@@ -28,17 +28,17 @@ CServerFilter::CServerFilter()
 
 // An unknown ping is negative, so as an unsigned value it is above every limit.
 // Retail: 0x00562990
-bool CServerFilter::Match(ServerInfo const& server) const
+bool CServerFilter::Match(const ServerInfo& server) const
 {
     if (FilterPing)
     {
-        unsigned const ping = (unsigned)server.Ping;
+        const unsigned ping = (unsigned)server.Ping;
         if (ping > PingMax || ping < PingMin)
             return false;
     }
     if (FilterKnown)
     {
-        bool const known = g_LoginMgr.IsKnownLogin(server);
+        const bool known = g_LoginMgr.IsKnownLogin(server);
         if (known != KnownLogin)
             return false;
     }

@@ -11,7 +11,7 @@
 CWire2Material::CWire2Material() : m_WireColorRGB555(0) {}
 
 // Retail: 0x066fc0d0
-Genresult DACOM_API CWire2Material::ApplyVerify(void const* /*Context*/, float /*Extra*/)
+Genresult DACOM_API CWire2Material::ApplyVerify(const void* /*Context*/, float /*Extra*/)
 {
     ApplyInitialRenderStates(nullptr);
     const Genresult verify = PipelineVerifyState(m_Pipeline);
@@ -70,10 +70,10 @@ Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index,
 
     const float* components = value->Floats;
     // The reduced colour keeps the top 5 bits of each channel. The colour fields do not change.
-    unsigned long const red = FlmWireColorByte(components[0]);
-    unsigned long const green = FlmWireColorByte(components[1]);
-    unsigned long const blue = FlmWireColorByte(components[2]);
-    unsigned long const alpha = FlmWireColorByte(components[3]);
+    const unsigned long red = FlmWireColorByte(components[0]);
+    const unsigned long green = FlmWireColorByte(components[1]);
+    const unsigned long blue = FlmWireColorByte(components[2]);
+    const unsigned long alpha = FlmWireColorByte(components[3]);
     m_WireColorARGB = D3DCOLOR_ARGB(alpha, red, green, blue);
     m_WireColorRGB555 = ((red & 0xf8) << 13) | ((green & 0xf8) << 5) | (blue >> 3);
     m_WireGroupIndex = 0;
@@ -81,7 +81,7 @@ Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index,
 }
 
 // Retail: 0x066f32e0
-Genresult DACOM_API CWire2Material::Bind(MaterialSubmitContext const* context)
+Genresult DACOM_API CWire2Material::Bind(const MaterialSubmitContext* context)
 {
     m_Pipeline->SetMaterial(&m_Material);
     if (ContextWantsColorVertex(context))

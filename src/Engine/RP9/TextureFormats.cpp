@@ -144,7 +144,7 @@ void CDirectX9::ApplyFormatClassLine(char* line)
     char* cursor = line;
     while (*cursor != '\0' && (*cursor == ' ' || *cursor == '\t'))
         ++cursor;
-    char const* tokenStart = cursor;
+    const char* tokenStart = cursor;
     if (_strnicmp(cursor, "clear", 3) == 0)
     {
         m_FormatClasses.clear();
@@ -161,7 +161,7 @@ void CDirectX9::ApplyFormatClassLine(char* line)
     {
         while (*cursor != '\0' && (*cursor == ' ' || *cursor == '\t'))
             ++cursor;
-        char const* valueStart = cursor;
+        const char* valueStart = cursor;
         while (*cursor != '\0' && *cursor != ',')
             ++cursor;
         if (*cursor != '\0')

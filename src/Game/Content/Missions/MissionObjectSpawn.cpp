@@ -30,12 +30,12 @@
 namespace
 {
     // A random name uses the first gender the voice has; without one the faction chooses.
-    void SetMissionNpcName(CMissionShip const& ship, MsnNpc const& npc, NpcNameParams& name,
+    void SetMissionNpcName(const CMissionShip& ship, const MsnNpc& npc, NpcNameParams& name,
                            ContentNpcShipParams& params)
     {
         if (ship.RandomName)
         {
-            VoiceProperties const* const voice =
+            const VoiceProperties* const voice =
                 npc.Voice != NO_VOICE_ID ? FindVoiceProperties(npc.Voice) : nullptr;
             if (voice != nullptr && voice->SupportsRoles(VOICE_GENDER_MALE))
                 name.Gender = GENDER_MALE;
@@ -56,17 +56,17 @@ namespace
 
     // A costume without a head is replaced by one of the faction. The voice is replaced
     // separately.
-    void SetMissionNpcAppearance(MsnNpc const& npc, CostumeGender gender, ContentNpcShipParams& params)
+    void SetMissionNpcAppearance(const MsnNpc& npc, CostumeGender gender, ContentNpcShipParams& params)
     {
         params.Voice = npc.Voice;
         params.CommCostume.CopyFrom(&npc.Appearance);
 
-        bool const needsCostume = !IsSetID(npc.Appearance.PartIDs[COSTUME_HEAD]);
-        bool const needsVoice = !IsSetID(npc.Voice);
+        const bool needsCostume = !IsSetID(npc.Appearance.PartIDs[COSTUME_HEAD]);
+        const bool needsVoice = !IsSetID(npc.Voice);
         if (!needsCostume && !needsVoice)
             return;
 
-        CFactionProps const* faction = GetFactionProps(npc.Affiliation);
+        const CFactionProps* faction = GetFactionProps(npc.Affiliation);
         if (faction == nullptr)
             return;
         if (needsCostume)
@@ -78,7 +78,7 @@ namespace
 
 // rel_pos is relative to the player or a named NPC. Without that object the offset is in world
 // coordinates.
-void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float radius, Transform& placement)
+void CMissionObject::ResolveShipPlacement(const MissionShipGroup& group, float radius, Transform& placement)
 {
     TransformSetIdentity(placement);
     if (!group.RelPos)
@@ -90,7 +90,7 @@ void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float r
     {
         Transform anchor;
         TransformSetIdentity(anchor);
-        CContentSpaceObj const* anchorObject = nullptr;
+        const CContentSpaceObj* anchorObject = nullptr;
         if (_stricmp(group.RelPosObj.Data, "Player") == 0)
         {
             if (GetPlayerState() != nullptr)
@@ -118,11 +118,11 @@ void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float r
     // system.
     if (GetPlayerState() == nullptr)
         return;
-    CSystemInfo const* const playerSystem = PlayerState->GetSystemRecord();
+    const CSystemInfo* const playerSystem = PlayerState->GetSystemRecord();
     if (playerSystem == nullptr || radius <= 0.0f)
         return;
 
-    StarSystemID const systemID = playerSystem->GetSystemID();
+    const StarSystemID systemID = playerSystem->GetSystemID();
     Vector position = placement.translation;
     bool empty = true;
     pub::SpaceObj::IsPosEmpty(systemID, position, radius, empty);
@@ -134,7 +134,7 @@ void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float r
 }
 
 // init_metabehavior replaces init_objectives.
-void CMissionObject::SetInitialShipOrders(CMissionShip const& ship, ContentNpcShipParams& params)
+void CMissionObject::SetInitialShipOrders(const CMissionShip& ship, ContentNpcShipParams& params)
 {
     std::map<unsigned int, MissionDirectiveList>::iterator objectives = ObjLists.find(ship.InitObjectives.ID);
     if (objectives != ObjLists.end())
@@ -149,13 +149,13 @@ void CMissionObject::SetInitialShipOrders(CMissionShip const& ship, ContentNpcSh
 }
 
 // Retail: 0x06f15e20
-void CMissionObject::SpawnMissionShipGroup(MissionShipGroup const* group)
+void CMissionObject::SpawnMissionShipGroup(const MissionShipGroup* group)
 {
     Transform formationOrigin;
     formationOrigin.rotation = group->Orientation;
     formationOrigin.translation = group->Position;
     std::list<ContentNpcShipParams> blocks;
-    for (CMissionShip const& ship : group->Ships)
+    for (const CMissionShip& ship : group->Ships)
     {
         blocks.push_back(ContentNpcShipParams());
         ContentNpcShipParams& params = blocks.back();
@@ -167,7 +167,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup const* group)
             blocks.pop_back();
             continue;
         }
-        MsnNpc const& npc = npcIt->second;
+        const MsnNpc& npc = npcIt->second;
         // A ship reads the [FactionProps] of its faction when it is created.
         if (GetFactionProps(npc.Affiliation) == nullptr)
         {
@@ -182,7 +182,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup const* group)
         params.Nickname = ship.Nickname.Data;
 
         // A mission's npc_ship_file takes precedence over npcships.ini.
-        NpcShipArch const* const arch = FindNpcShipArch(npc.NpcShipArch.ID, &NpcShipArchs);
+        const NpcShipArch* const arch = FindNpcShipArch(npc.NpcShipArch.ID, &NpcShipArchs);
         if (arch != nullptr)
             ApplyNpcShipArch(&params, arch, nullptr, nullptr);
         else if (!ApplyNpcShipArchByID(&params, npc.NpcShipArch.ID, nullptr, nullptr))
@@ -206,7 +206,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup const* group)
         params.LabelIDs = ship.LabelIDs;
         params.DockIndex = group->ArrivalDockIndex;
         params.Cargo.clear();
-        for (MissionShipCargo const& cargo : ship.Cargo)
+        for (const MissionShipCargo& cargo : ship.Cargo)
         {
             pub::SpaceObj::CargoDesc desc;
             desc.GoodID = cargo.GoodID;
@@ -247,20 +247,20 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup const* group)
 namespace
 {
     // A costume and a voice of the faction for a solar that lacks one of them.
-    void PickSolarSpeaker(MissionSolar const* solar, pub::SpaceObj::SolarInfo* info)
+    void PickSolarSpeaker(const MissionSolar* solar, pub::SpaceObj::SolarInfo* info)
     {
-        bool const needsCostume = !IsSetID(solar->SpaceCostume.PartIDs[COSTUME_HEAD]);
-        bool const needsVoice = !IsSetID(solar->VoiceID);
+        const bool needsCostume = !IsSetID(solar->SpaceCostume.PartIDs[COSTUME_HEAD]);
+        const bool needsVoice = !IsSetID(solar->VoiceID);
         if (!needsCostume && !needsVoice)
             return;
-        CFactionProps const* const faction = GetFactionProps(solar->Faction);
+        const CFactionProps* const faction = GetFactionProps(solar->Faction);
         if (faction == nullptr)
             return;
 
         // Of a faction without a voice no costume fits.
         constexpr int NO_FITTING_GENDER = -1;
         CostumeGender picked;
-        int const gender = faction->PickGender(&picked) ? (int)picked : NO_FITTING_GENDER;
+        const int gender = faction->PickGender(&picked) ? (int)picked : NO_FITTING_GENDER;
         if (needsCostume)
         {
             Costume costume;
@@ -289,7 +289,7 @@ namespace
 // Retail: 0x06f169a0
 bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
 {
-    CContentPlayerState const* const player = GetPlayerState();
+    const CContentPlayerState* const player = GetPlayerState();
     if (player == nullptr)
         return false;
     CSystemInfo* system = player->GetSystemRecord();
@@ -311,7 +311,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     Vector position = solar->Position;
     if (solar->Radius > 0.0f)
     {
-        StarSystemID const systemID = system->GetSystemID();
+        const StarSystemID systemID = system->GetSystemID();
         bool empty = true;
         pub::SpaceObj::IsPosEmpty(systemID, solar->Position, solar->Radius, empty);
         if (!empty)
@@ -381,7 +381,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
 // Retail: 0x06f16fa0
 void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
 {
-    CContentPlayerState const* const player = GetPlayerState();
+    const CContentPlayerState* const player = GetPlayerState();
     if (player == nullptr)
         return;
     if (player->GetSystemRecord() == nullptr)
@@ -394,7 +394,7 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
     int result;
     if (loot->RelPos)
     {
-        WorldObjectID const anchor = GetLabelObjectID(loot->RelPosObj);
+        const WorldObjectID anchor = GetLabelObjectID(loot->RelPosObj);
         if (!IsSetID(anchor))
             return;
         Vector anchorPosition;
@@ -418,15 +418,15 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
 }
 
 // Retail: 0x06f171e0
-bool CMissionObject::SpawnMissionSolar(FixedString<0x30> const& name, Transform const* placement)
+bool CMissionObject::SpawnMissionSolar(const FixedString<0x30>& name, const Transform* placement)
 {
     bool result = false;
     for (MissionSolar& solar : MissionSolars)
     {
         if (_stricmp(solar.Nickname.Data, name.Data) != 0)
             continue;
-        Vector const savedPosition = solar.Position;
-        Matrix const savedOrientation = solar.Orientation;
+        const Vector savedPosition = solar.Position;
+        const Matrix savedOrientation = solar.Orientation;
         if (placement != nullptr)
         {
             solar.Position = placement->translation;
@@ -449,9 +449,9 @@ void CMissionObject::DestroyMissionObjects()
         system->DestroyMissionObjects();
 }
 
-void CMissionObject::ApplyInvulnerability(WorldObjectID objectID, FixedString<0x30> const& nickname)
+void CMissionObject::ApplyInvulnerability(WorldObjectID objectID, const FixedString<0x30>& nickname)
 {
-    for (MissionInvulnerable const& invulnerable : Invulnerables)
+    for (const MissionInvulnerable& invulnerable : Invulnerables)
     {
         if (std::strcmp(nickname.Data, invulnerable.Nickname.Data) != 0)
             continue;
@@ -460,9 +460,9 @@ void CMissionObject::ApplyInvulnerability(WorldObjectID objectID, FixedString<0x
     }
 }
 
-void CMissionObject::ApplyDecloak(WorldObjectID objectID, FixedString<0x30> const& nickname)
+void CMissionObject::ApplyDecloak(WorldObjectID objectID, const FixedString<0x30>& nickname)
 {
-    for (FixedString<0x30> const& decloakedName : DecloakedNames)
+    for (const FixedString<0x30>& decloakedName : DecloakedNames)
     {
         if (std::strcmp(nickname.Data, decloakedName.Data) != 0)
             continue;

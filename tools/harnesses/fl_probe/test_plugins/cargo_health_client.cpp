@@ -18,8 +18,8 @@ struct EquipDesc;
 namespace
 {
     // The place of the ship in bases/no_hit_points_save.fl.
-    Vector const SHIP_POSITION = {-33000.0f, 150.0f, -26800.0f};
-    float const SEARCH_RADIUS = 60.0f;
+    const Vector SHIP_POSITION = {-33000.0f, 150.0f, -26800.0f};
+    const float SEARCH_RADIUS = 60.0f;
 
     // Room for the object of Common/EquipDesc.h. It is made once and never freed.
     struct EquipDescVector
@@ -27,31 +27,31 @@ namespace
         void* Members[8];
     };
 
-    typedef unsigned int(__cdecl* CreateIDFn)(char const* nickname);
-    typedef int(__cdecl* FindSphereCollisionsFn)(unsigned int systemID, Vector const& center, float radius,
+    typedef unsigned int(__cdecl* CreateIDFn)(const char* nickname);
+    typedef int(__cdecl* FindSphereCollisionsFn)(unsigned int systemID, const Vector& center, float radius,
                                                  CObject** outObjects, int maxObjects);
     typedef void(__thiscall* ConstructFn)(EquipDescVector* list);
-    typedef void(__thiscall* GetEquipDescListFn)(CObject const* ship, EquipDescVector& outList);
+    typedef void(__thiscall* GetEquipDescListFn)(const CObject* ship, EquipDescVector& outList);
     typedef EquipDesc*(__thiscall* TraverseEquipmentTypeFn)(EquipDescVector* list, unsigned int archID,
-                                                             EquipDesc const* prev);
-    typedef float(__thiscall* GetStatusFn)(EquipDesc const* desc);
-    typedef int(__thiscall* GetCountFn)(EquipDesc const* desc);
+                                                             const EquipDesc* prev);
+    typedef float(__thiscall* GetStatusFn)(const EquipDesc* desc);
+    typedef int(__thiscall* GetCountFn)(const EquipDesc* desc);
 
-    DecompPluginHost const* s_Host = nullptr;
+    const DecompPluginHost* s_Host = nullptr;
     bool s_InSession = false;
     bool s_Logged = false;
 
     template <class Function>
-    Function Common(char const* name)
+    Function Common(const char* name)
     {
         return reinterpret_cast<Function>(FindExport(GetModuleHandleA("Common.dll"), name));
     }
 
     bool LogCargo()
     {
-        CreateIDFn const createID = Common<CreateIDFn>("?CreateID@@YAIPBD@Z");
+        const CreateIDFn createID = Common<CreateIDFn>("?CreateID@@YAIPBD@Z");
         CObject* objects[4] = {};
-        int const count = Common<FindSphereCollisionsFn>("?FindSphereCollisions@PhySys@@YAHIABVVector@@MPAPAUCObject@@H@Z")(
+        const int count = Common<FindSphereCollisionsFn>("?FindSphereCollisions@PhySys@@YAHIABVVector@@MPAPAUCObject@@H@Z")(
             createID("Li01"), SHIP_POSITION, SEARCH_RADIUS, objects, 4);
         if (count <= 0)
             return false;
@@ -59,7 +59,7 @@ namespace
         EquipDescVector cargo = {};
         Common<ConstructFn>("??0EquipDescVector@@QAE@XZ")(&cargo);
         Common<GetEquipDescListFn>("?GetEquipDescList@CEqObj@@UBEXAAUEquipDescVector@@@Z")(objects[0], cargo);
-        EquipDesc const* const desc = Common<TraverseEquipmentTypeFn>(
+        const EquipDesc* const desc = Common<TraverseEquipmentTypeFn>(
             "?TraverseEquipmentType@EquipDescVector@@QAEPAUEquipDesc@@W4GameArchetypeID@@PBU2@@Z")(
             &cargo, createID("fl_probe_no_hit_points"), nullptr);
         char text[0x80] = "no such cargo";
@@ -86,7 +86,7 @@ namespace
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(DecompPluginHost const* host)
+int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 {
     if (host->Host != DECOMP_HOST_GAME)
         return 0;

@@ -32,9 +32,9 @@ namespace
     std::set<std::string> s_LoggedNames;
 
     // A line of dashes between two parts of a file is no key.
-    bool HasLetterOrDigit(char const* name)
+    bool HasLetterOrDigit(const char* name)
     {
-        for (char const* cursor = name; *cursor != '\0'; cursor += 1)
+        for (const char* cursor = name; *cursor != '\0'; cursor += 1)
         {
             if (isalnum((unsigned char)*cursor))
                 return true;
@@ -43,7 +43,7 @@ namespace
     }
 
     // For the many names that a server skips: most rows differ in the first letter.
-    bool IsSameName(char const* left, char const* right)
+    bool IsSameName(const char* left, const char* right)
     {
         return tolower((unsigned char)left[0]) == tolower((unsigned char)right[0]) &&
                CallDacomStricmp(left, right) == 0;
@@ -55,16 +55,16 @@ bool UnknownNameWarningsEnabled()
     return s_WarnUnknownNames;
 }
 
-bool IsExpectedUnreadName(UnreadName const* names, unsigned int count, char const* section,
-                          char const* key)
+bool IsExpectedUnreadName(const UnreadName* names, unsigned int count, const char* section,
+                          const char* key)
 {
     if (!HasLetterOrDigit(key != nullptr ? key : section))
         return true;
 
     for (unsigned int index = 0; index < count; index += 1)
     {
-        UnreadName const& row = names[index];
-        bool const isKeyRow = row.Key != WHOLE_SECTION;
+        const UnreadName& row = names[index];
+        const bool isKeyRow = row.Key != WHOLE_SECTION;
         if (isKeyRow != (key != nullptr) || (isKeyRow && !IsSameName(row.Key, key)))
             continue;
         if (row.Section == EVERY_SECTION || IsSameName(row.Section, section))
@@ -73,7 +73,7 @@ bool IsExpectedUnreadName(UnreadName const* names, unsigned int count, char cons
     return false;
 }
 
-bool IsFirstUnknownName(std::string const& place)
+bool IsFirstUnknownName(const std::string& place)
 {
     return s_LoggedNames.insert(place).second;
 }

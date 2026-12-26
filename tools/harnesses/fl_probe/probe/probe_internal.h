@@ -1085,9 +1085,9 @@ struct Win3DAccess {
     long textPtrNodeLenOffset = -1;
 };
 extern Win3DAccess g_Win3D;
-extern float const* g_GameMouseSpeed;
-extern double const* g_GameMouseAxisScale;
-extern unsigned const* g_GameSurfaceWidth;
+extern const float* g_GameMouseSpeed;
+extern const double* g_GameMouseAxisScale;
+extern const unsigned* g_GameSurfaceWidth;
 void ResolveWin3DAccess();
 
 // client_state.cpp

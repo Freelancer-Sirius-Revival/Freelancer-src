@@ -45,17 +45,17 @@ namespace
 
     Watch s_Watch;
 
-    void TraceEvent(char const* const format, int const number)
+    void TraceEvent(const char* const format, const int number)
     {
         s_Watch.TraceLength += (size_t)sprintf_s(s_Watch.Trace + s_Watch.TraceLength,
                                                  sizeof(s_Watch.Trace) - s_Watch.TraceLength, format, number);
     }
 
-    void* WINAPI TestHeapAlloc(HANDLE const heap, DWORD const flags, SIZE_T const size)
+    void* WINAPI TestHeapAlloc(const HANDLE heap, const DWORD flags, const SIZE_T size)
     {
         if (!s_Watch.Active)
             return ::HeapAlloc(heap, flags, size);
-        int const number = s_Watch.BlockCalls++;
+        const int number = s_Watch.BlockCalls++;
         if (number == s_Watch.FailBlock || number >= MAX_BLOCKS)
         {
             TraceEvent(" !", 0);
@@ -67,7 +67,7 @@ namespace
         return block;
     }
 
-    BOOL WINAPI TestHeapFree(HANDLE const heap, DWORD const flags, void* const block)
+    BOOL WINAPI TestHeapFree(const HANDLE heap, const DWORD flags, void* const block)
     {
         for (int number = 0; number < s_Watch.BlockCalls && number < MAX_BLOCKS; ++number)
         {
@@ -89,7 +89,7 @@ namespace
         return true;
     }
 
-    BOOL AddKey(BOOL const made, HCRYPTKEY const* const key)
+    BOOL AddKey(const BOOL made, const HCRYPTKEY* const key)
     {
         if (made && s_Watch.Active && s_Watch.KeyCount < MAX_BLOCKS)
         {
@@ -100,43 +100,43 @@ namespace
     }
 
     // A provider without a container, so that the test leaves no key container behind.
-    BOOL WINAPI TestCryptAcquireContextA(HCRYPTPROV* const provider, char const*, char const* const name,
-                                         DWORD const type, DWORD)
+    BOOL WINAPI TestCryptAcquireContextA(HCRYPTPROV* const provider, const char*, const char* const name,
+                                         const DWORD type, DWORD)
     {
         return CryptoFails() ? FALSE : ::CryptAcquireContextA(provider, nullptr, name, type, CRYPT_VERIFYCONTEXT);
     }
 
-    BOOL WINAPI TestCryptImportKey(HCRYPTPROV const provider, BYTE const* const data, DWORD const length,
-                                   HCRYPTKEY const importKey, DWORD const flags, HCRYPTKEY* const key)
+    BOOL WINAPI TestCryptImportKey(const HCRYPTPROV provider, const BYTE* const data, const DWORD length,
+                                   const HCRYPTKEY importKey, const DWORD flags, HCRYPTKEY* const key)
     {
         return CryptoFails() ? FALSE
                              : AddKey(::CryptImportKey(provider, data, length, importKey, flags, key), key);
     }
 
-    BOOL WINAPI TestCryptGenRandom(HCRYPTPROV const provider, DWORD const length, BYTE* const data)
+    BOOL WINAPI TestCryptGenRandom(const HCRYPTPROV provider, const DWORD length, BYTE* const data)
     {
         return CryptoFails() ? FALSE : ::CryptGenRandom(provider, length, data);
     }
 
-    BOOL WINAPI TestCryptDeriveKey(HCRYPTPROV const provider, ALG_ID const algorithm, HCRYPTHASH const hash,
-                                   DWORD const flags, HCRYPTKEY* const key)
+    BOOL WINAPI TestCryptDeriveKey(const HCRYPTPROV provider, const ALG_ID algorithm, const HCRYPTHASH hash,
+                                   const DWORD flags, HCRYPTKEY* const key)
     {
         return CryptoFails() ? FALSE : AddKey(::CryptDeriveKey(provider, algorithm, hash, flags, key), key);
     }
 
-    BOOL WINAPI TestCryptExportKey(HCRYPTKEY const key, HCRYPTKEY const exportKey, DWORD const type,
-                                   DWORD const flags, BYTE* const data, DWORD* const length)
+    BOOL WINAPI TestCryptExportKey(const HCRYPTKEY key, const HCRYPTKEY exportKey, const DWORD type,
+                                   const DWORD flags, BYTE* const data, DWORD* const length)
     {
         return CryptoFails() ? FALSE : ::CryptExportKey(key, exportKey, type, flags, data, length);
     }
 
-    BOOL WINAPI TestCryptEncrypt(HCRYPTKEY const key, HCRYPTHASH const hash, BOOL const final, DWORD const flags,
-                                 BYTE* const data, DWORD* const length, DWORD const size)
+    BOOL WINAPI TestCryptEncrypt(const HCRYPTKEY key, const HCRYPTHASH hash, const BOOL final, const DWORD flags,
+                                 BYTE* const data, DWORD* const length, const DWORD size)
     {
         return CryptoFails() ? FALSE : ::CryptEncrypt(key, hash, final, flags, data, length, size);
     }
 
-    BOOL WINAPI TestCryptDestroyKey(HCRYPTKEY const key)
+    BOOL WINAPI TestCryptDestroyKey(const HCRYPTKEY key)
     {
         for (int number = 0; number < s_Watch.KeyCount; ++number)
         {
@@ -201,15 +201,15 @@ CNetSinkBase::~CNetSinkBase()
 }
 
 // Random values and encrypted texts differ in each run, so only the length of a Val is printed.
-HRESULT __stdcall CNetSinkBase::Send(char const* const bytes, unsigned long const length)
+HRESULT __stdcall CNetSinkBase::Send(const char* const bytes, const unsigned long length)
 {
-    bool const wasActive = s_Watch.Active;
+    const bool wasActive = s_Watch.Active;
     s_Watch.Active = false;
     std::string text(bytes, length == 0 ? 0 : length - 1);
     for (size_t start = text.find("Val=\""); start != std::string::npos; start = text.find("Val=\"", start))
     {
         start += 5;
-        size_t const end = text.find('"', start);
+        const size_t end = text.find('"', start);
         text.replace(start, end - start, std::to_string(end - start));
     }
     s_Sent += text;
@@ -242,7 +242,7 @@ HRESULT __stdcall CNetSink::OnConnectResult(HRESULT)
     return S_OK;
 }
 
-HRESULT __stdcall CNetSink::OnReceive(char const*, unsigned long)
+HRESULT __stdcall CNetSink::OnReceive(const char*, unsigned long)
 {
     return S_OK;
 }
@@ -252,16 +252,16 @@ HRESULT __stdcall CNetSink::OnDisconnected(HRESULT)
     return S_OK;
 }
 
-HRESULT __stdcall CNetClientGlue::Create(GunComInit const*, char const*, unsigned long, GUID, CNetSinkBase*)
+HRESULT __stdcall CNetClientGlue::Create(const GunComInit*, const char*, unsigned long, GUID, CNetSinkBase*)
 {
     return S_OK;
 }
 
-HRESULT GunPostTransportEvent(CGunEventQueue* const queue, unsigned long const kind, CNetSinkBase* const sink,
-                              HRESULT const result)
+HRESULT GunPostTransportEvent(CGunEventQueue* const queue, const unsigned long kind, CNetSinkBase* const sink,
+                              const HRESULT result)
 {
     GunTransportEvent event = {kind, sink, result};
-    Gun2::GUNQueueMessage const item =
+    const Gun2::GUNQueueMessage item =
         GunQueueItem(0, GUN_QUEUE_ITEM_TRANSPORT_EVENT, 0, sizeof(GunTransportEvent), &event);
     return queue->Post(&item);
 }
@@ -272,22 +272,22 @@ namespace
     // A case returns its result as text.
     typedef std::function<std::string()> TestCase;
 
-    std::string ResultText(HRESULT const result)
+    std::string ResultText(const HRESULT result)
     {
         char text[16];
         sprintf_s(text, "%08lx", (unsigned long)result);
         return text;
     }
 
-    std::string Narrow(std::wstring const& wide)
+    std::string Narrow(const std::wstring& wide)
     {
         std::string text;
-        for (wchar_t const character : wide)
+        for (const wchar_t character : wide)
             text += character < 0x80 ? (char)character : '?';
         return text;
     }
 
-    void StartWatch(int const failBlock, int const failCrypto)
+    void StartWatch(const int failBlock, const int failCrypto)
     {
         memset(&s_Watch, 0, sizeof(s_Watch));
         s_Watch.FailBlock = failBlock;
@@ -296,7 +296,7 @@ namespace
     }
 
     // Runs test once and gives its line. test ends the watch itself where it prints values.
-    std::string RunOnce(TestCase const& test, int const failBlock, int const failCrypto)
+    std::string RunOnce(const TestCase& test, const int failBlock, const int failCrypto)
     {
         StartWatch(failBlock, failCrypto);
         std::string line;
@@ -304,7 +304,7 @@ namespace
         {
             line = test();
         }
-        catch (std::bad_alloc const&)
+        catch (const std::bad_alloc&)
         {
             line = "bad_alloc";
         }
@@ -317,11 +317,11 @@ namespace
         return line + " left=" + std::to_string(left) + " :" + s_Watch.Trace;
     }
 
-    void Run(char const* const name, TestCase const& test)
+    void Run(const char* const name, const TestCase& test)
     {
         printf("%s\n    %s\n", name, RunOnce(test, NEVER, NEVER).c_str());
-        int const blocks = s_Watch.BlockCalls;
-        int const cryptoCalls = s_Watch.CryptoCalls;
+        const int blocks = s_Watch.BlockCalls;
+        const int cryptoCalls = s_Watch.CryptoCalls;
         for (int number = 0; number < blocks; ++number)
             printf("    block %d: %s\n", number + 1, RunOnce(test, number, NEVER).c_str());
         for (int number = 0; number < cryptoCalls; ++number)
@@ -330,17 +330,17 @@ namespace
 
     // XML
 
-    std::string ParseXML(std::wstring const& text, bool const takeText)
+    std::string ParseXML(const std::wstring& text, const bool takeText)
     {
         s_Watch.Active = false;
-        size_t const size = (text.size() + 1) * sizeof(wchar_t);
+        const size_t size = (text.size() + 1) * sizeof(wchar_t);
         wchar_t* const buffer = static_cast<wchar_t*>(GunAlloc(size));
         memcpy(buffer, text.c_str(), size);
         s_Watch.Active = true;
         std::unique_ptr<CXMLDocument> document;
         int line = 0;
         int column = 0;
-        HRESULT const result = GunXMLParse(buffer, (int)text.size() + 1, takeText, &document, &line, &column);
+        const HRESULT result = GunXMLParse(buffer, (int)text.size() + 1, takeText, &document, &line, &column);
         s_Watch.Active = false;
         std::string shown = ResultText(result) + " " + std::to_string(line) + "," + std::to_string(column);
         if (document != nullptr)
@@ -356,7 +356,7 @@ namespace
         return shown;
     }
 
-    void RunXML(char const* const name, std::wstring const& text)
+    void RunXML(const char* const name, const std::wstring& text)
     {
         Run((std::string("xml ") + name + ", copied").c_str(), [&] { return ParseXML(text, false); });
         Run((std::string("xml ") + name + ", taken").c_str(), [&] { return ParseXML(text, true); });
@@ -390,10 +390,10 @@ namespace
 
     // Messages
 
-    std::string ParseMessage(char const* const text, bool const serialize)
+    std::string ParseMessage(const char* const text, const bool serialize)
     {
         CGunMessage* message = nullptr;
-        HRESULT const result = GunParseMessage(text, (unsigned long)strlen(text) + 1, &message);
+        const HRESULT result = GunParseMessage(text, (unsigned long)strlen(text) + 1, &message);
         s_Watch.Active = false;
         std::string shown = ResultText(result);
         if (message != nullptr)
@@ -408,7 +408,7 @@ namespace
         return shown;
     }
 
-    void RunMessage(char const* const name, char const* const text, bool const serialize = true)
+    void RunMessage(const char* const name, const char* const text, const bool serialize = true)
     {
         Run((std::string("message ") + name).c_str(), [=] { return ParseMessage(text, serialize); });
     }
@@ -452,12 +452,12 @@ namespace
                                         "</HostData></HostData>");
     }
 
-    std::string InitConInfo(unsigned char* const key, wchar_t const* const guid, unsigned char* const random)
+    std::string InitConInfo(unsigned char* const key, const wchar_t* const guid, unsigned char* const random)
     {
-        GunBlob const keyBlob = {3, key};
-        GunBlob const randomBlob = {4, random};
+        const GunBlob keyBlob = {3, key};
+        const GunBlob randomBlob = {4, random};
         CGunConInfoMsg message;
-        HRESULT const result = message.Init(5, 7, key != nullptr ? &keyBlob : nullptr, guid,
+        const HRESULT result = message.Init(5, 7, key != nullptr ? &keyBlob : nullptr, guid,
                                             random != nullptr ? &randomBlob : nullptr);
         s_Watch.Active = false;
         std::wstring out;
@@ -480,17 +480,17 @@ namespace
     void RunHostSession()
     {
         CGunConnection* const connection = new CGunConnection;
-        GUID const application = {1, 2, 3, {4, 5, 6, 7, 8, 9, 10, 11}};
+        const GUID application = {1, 2, 3, {4, 5, 6, 7, 8, 9, 10, 11}};
         connection->Initialize(&application, L"11", 0, L"key name");
         connection->Connect("127.0.0.1", 1);
         s_SendResult = S_OK;
-        auto const connect = [connection]
+        const auto connect = [connection]
         {
             CGunConInfoResMsg message;
             message.Init(5, S_OK, 6);
             connection->OnConInfoRes(&message);
         };
-        auto const show = [connection](char const* const name)
+        const auto show = [connection](const char* const name)
         {
             connection->DispatchQueue(nullptr);
             printf("host session, %s\n    %s\n", name, s_Sent.c_str());
@@ -518,10 +518,10 @@ namespace
         connection->Release();
     }
 
-    std::unique_ptr<GunItemList> MakeItems(std::initializer_list<unsigned long> const ids, wchar_t const* const value)
+    std::unique_ptr<GunItemList> MakeItems(const std::initializer_list<unsigned long> ids, const wchar_t* const value)
     {
         std::unique_ptr<GunItemList> items(GunItemList::Create());
-        for (unsigned long const id : ids)
+        for (const unsigned long id : ids)
         {
             std::unique_ptr<GunAttributeTable> item(GunAttributeTable::Create(id));
             item->SetAttribute("GName", L"same");
@@ -537,12 +537,12 @@ namespace
     std::string CompareItems()
     {
         s_Watch.Active = false;
-        std::unique_ptr<GunItemList> const old = MakeItems({0, 1, 9, 2, 10}, L"old");
-        std::unique_ptr<GunItemList> const current = MakeItems({0, 1, 9, 3, 11}, L"new");
+        const std::unique_ptr<GunItemList> old = MakeItems({0, 1, 9, 2, 10}, L"old");
+        const std::unique_ptr<GunItemList> current = MakeItems({0, 1, 9, 3, 11}, L"new");
         current->Find(0)->RemoveAttribute("NumP");
         s_Watch.Active = true;
         GunHostData data;
-        HRESULT const result = data.Compute(old.get(), current.get());
+        const HRESULT result = data.Compute(old.get(), current.get());
         s_Watch.Active = false;
         std::wstring out;
         GunWriteHostData(out, "HostData", data);
@@ -585,24 +585,24 @@ namespace
         int Count;                // exchanges behind each other; the watch covers the last one
     };
 
-    std::string RunExchange(Exchange const& exchange)
+    std::string RunExchange(const Exchange& exchange)
     {
-        int const failBlock = s_Watch.FailBlock;
-        int const failCrypto = s_Watch.FailCrypto;
+        const int failBlock = s_Watch.FailBlock;
+        const int failCrypto = s_Watch.FailCrypto;
         s_Watch.Active = false;
         CGunConnection* const connection = new CGunConnection;
-        GUID const application = {1, 2, 3, {4, 5, 6, 7, 8, 9, 10, 11}};
+        const GUID application = {1, 2, 3, {4, 5, 6, 7, 8, 9, 10, 11}};
         connection->Initialize(&application, L"1", 9, L"key name");
         connection->Connect("127.0.0.1", 1);
         std::string keyBytes = exchange.Key;
-        GunBlob const key = {(unsigned long)keyBytes.size(), reinterpret_cast<unsigned char*>(&keyBytes[0])};
+        const GunBlob key = {(unsigned long)keyBytes.size(), reinterpret_cast<unsigned char*>(&keyBytes[0])};
         std::string shown;
         for (int number = 1; number <= exchange.Count; ++number)
         {
             CGunConnectResMsg message;
             if (exchange.Ready)
                 message.Init(5, exchange.Hr, 6, &key);
-            bool const last = number == exchange.Count;
+            const bool last = number == exchange.Count;
             s_Sent.clear();
             s_SendResult = last ? exchange.SendResult : S_OK;
             // The watch stays on for the end of the connection, which frees the last key.
@@ -612,7 +612,7 @@ namespace
             {
                 shown = ResultText(connection->OnConnectRes(&message));
             }
-            catch (std::bad_alloc const&)
+            catch (const std::bad_alloc&)
             {
                 shown = "bad_alloc";
             }
@@ -628,14 +628,14 @@ namespace
         return shown;
     }
 
-    void RunExchangeCase(char const* const name, Exchange const& exchange)
+    void RunExchangeCase(const char* const name, const Exchange& exchange)
     {
         Run(name, [&] { return RunExchange(exchange); });
     }
 
     void RunExchangeCases()
     {
-        std::string const key = MakePublicKey();
+        const std::string key = MakePublicKey();
         RunExchangeCase("exchange", {key, S_OK, true, S_OK, 1});
         RunExchangeCase("exchange, second time", {key, S_OK, true, S_OK, 2});
         RunExchangeCase("exchange, message not ready", {key, S_OK, false, S_OK, 1});
@@ -652,12 +652,12 @@ namespace
     {
         s_Watch.Active = false;
         CGunConnection* const connection = new CGunConnection;
-        GUID const application = {1, 2, 3, {4, 5, 6, 7, 8, 9, 10, 11}};
+        const GUID application = {1, 2, 3, {4, 5, 6, 7, 8, 9, 10, 11}};
         connection->Initialize(&application, L"1", 9, L"key name");
         CGunConInfoResMsg message;
         message.Init(5, S_OK, 6);
         s_Watch.Active = true;
-        std::string const shown = ResultText(connection->OnConInfoRes(&message));
+        const std::string shown = ResultText(connection->OnConInfoRes(&message));
         TraceEvent(" |", 0);
         connection->Release();
         s_Watch.Active = false;

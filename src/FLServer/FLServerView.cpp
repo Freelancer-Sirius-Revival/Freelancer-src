@@ -21,7 +21,7 @@
 namespace
 {
     // Guards the console view pointer, the change of FDUMP and the log buffer.
-    HANDLE const s_LogMutex = CreateMutexA(nullptr, FALSE, nullptr);
+    const HANDLE s_LogMutex = CreateMutexA(nullptr, FALSE, nullptr);
 } // namespace
 
 namespace
@@ -79,8 +79,8 @@ namespace
             }
         }
         ~LogLock() { ReleaseMutex(s_LogMutex); }
-        LogLock(LogLock const&) = delete;
-        LogLock& operator=(LogLock const&) = delete;
+        LogLock(const LogLock&) = delete;
+        LogLock& operator=(const LogLock&) = delete;
     };
 
     void SetViewTextColor(CRichEditView* view, COLORREF color)
@@ -108,7 +108,7 @@ END_MESSAGE_MAP()
 CFLServerView::CFLServerView()
 {
     m_LineCount = 0;
-    LogLock const lock;
+    const LogLock lock;
     s_LogView = this;
     s_PrevFdump = g_Fdump;
     g_Fdump = (void(__cdecl*)(int, const char*, ...))ServerLogf;
@@ -117,7 +117,7 @@ CFLServerView::CFLServerView()
 // Retail: 0x0040df40
 CFLServerView::~CFLServerView()
 {
-    LogLock const lock;
+    const LogLock lock;
     g_Fdump = s_PrevFdump;
     s_LogView = nullptr;
 }
@@ -194,7 +194,7 @@ bool CFLServerView::TrimLines()
 // Retail: 0x0040e330
 int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 {
-    LogLock const lock;
+    const LogLock lock;
 
     ServerControl& control = g_App->GetServerControl();
     const ServerLogLevel level =

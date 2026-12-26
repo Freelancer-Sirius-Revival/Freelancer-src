@@ -27,5 +27,5 @@ struct COMMON_API ICRSplineSegment
     // Goes from startT in steps of stepT as long as the distance to point does not grow and t
     // grows.
     // retail: get_t_from_point
-    float GetTFromPoint(Vector const& point, float startT, float stepT);
+    float GetTFromPoint(const Vector& point, float startT, float stepT);
 };

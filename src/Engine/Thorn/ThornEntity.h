@@ -152,7 +152,7 @@ public:
     // False when the link exists already.
     bool AddMonitorLink(CThornCameraEntity* other);
     // False when there is no such link.
-    bool RemoveMonitorLink(CThornCameraEntity const* other);
+    bool RemoveMonitorLink(const CThornCameraEntity* other);
     // Removes the links in both directions.
     void UnbindMonitorChildren();
 

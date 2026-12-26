@@ -13,7 +13,7 @@ DECOMP_PLUGIN_DECLARE("fl_probe_wreck_destroy", "");
 
 namespace
 {
-    DecompPluginHost const* s_Host = nullptr;
+    const DecompPluginHost* s_Host = nullptr;
 
     int __cdecl OnUpdate(void* context, void* args)
     {
@@ -24,7 +24,7 @@ namespace
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(DecompPluginHost const* host)
+int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 {
     if (host->Host != DECOMP_HOST_DEDICATED_SERVER)
         return 0;

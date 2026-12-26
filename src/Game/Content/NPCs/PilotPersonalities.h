@@ -18,7 +18,7 @@ void __cdecl LoadPilotPersonalities(INIReader* reader);
 void __cdecl ClearPilotPersonalities();
 
 // False for an empty or unknown job.
-bool __cdecl ApplyPilotJob(IDString const* jobID, pub::AI::Personality* outPersonality);
+bool __cdecl ApplyPilotJob(const IDString* jobID, pub::AI::Personality* outPersonality);
 
 bool IsPilotKnown(unsigned int pilotID);
 
@@ -26,5 +26,5 @@ bool IsPilotKnown(unsigned int pilotID);
 bool __cdecl GetPilotPersonality(unsigned int pilotID, pub::AI::Personality* outPersonality);
 
 // False when the pilot is unknown, or a job that is not empty.
-bool __cdecl GetPilotPersonalityWithJob(unsigned int pilotID, IDString const* jobID,
+bool __cdecl GetPilotPersonalityWithJob(unsigned int pilotID, const IDString* jobID,
                                         pub::AI::Personality* outPersonality);

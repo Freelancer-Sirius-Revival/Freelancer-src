@@ -49,10 +49,10 @@ void CRoomButton::Set(BaseRoomID location, int behavior)
 // Retail: 0x0044ced0
 void CRoomRuntime::BuildButtons()
 {
-    RoomData const* const room = this->m_Room;
-    for (RoomButtonInfo const* const info : room->Hotspots)
+    const RoomData* const room = this->m_Room;
+    for (const RoomButtonInfo* const info : room->Hotspots)
     {
-        int const behavior = info->Behavior;
+        const int behavior = info->Behavior;
 
         std::unique_ptr<CRoomButton> button;
         switch (behavior)
@@ -128,7 +128,7 @@ void CExitDoorButton::Update(float delta)
         return;
     if (m_State == EXIT_DOOR_STATE_FADING)
     {
-        double const sum = (double)delta + m_Elapsed;
+        const double sum = (double)delta + m_Elapsed;
         m_Elapsed = (float)sum;
         if (sum < GetFadeDuration())
             return;

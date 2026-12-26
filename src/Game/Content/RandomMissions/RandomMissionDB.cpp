@@ -79,7 +79,7 @@ bool IsAboveRmMaxDifficulty(float difficulty)
 
 float __cdecl ClampRmDifficulty(double value)
 {
-    double const low = (0.0 > value) ? 0.0 : value;
+    const double low = (0.0 > value) ? 0.0 : value;
     if (low >= (double)s_RmMaxDifficulty)
         return s_RmMaxDifficulty;
     if (0.0 > value)
@@ -135,7 +135,7 @@ void __cdecl LoadRankDifficulties(INIReader* reader)
     // The order of entries with the same stage decides which one GetRmStageDifficulty takes.
     RmRankDifficulty* const first = s_RankDifficulties.data();
     Vc6Sort::Sort(first, first + s_RankDifficulties.size(),
-                  [](RmRankDifficulty const& left, RmRankDifficulty const& right)
+                  [](const RmRankDifficulty& left, const RmRankDifficulty& right)
                   {
                       return left.Stage < right.Stage;
                   });
@@ -152,7 +152,7 @@ void __cdecl ClearRankDifficulties()
 float GetRmStageDifficulty(int stage)
 {
     float difficulty = s_RankDifficulties.front().Difficulty;
-    for (RmRankDifficulty const& entry : s_RankDifficulties)
+    for (const RmRankDifficulty& entry : s_RankDifficulties)
     {
         if (entry.Stage > stage)
             break;
@@ -168,16 +168,16 @@ namespace
     // The cosine makes easy missions more likely.
     float DrawRmDifficulty(float low, float high)
     {
-        double const spread = cos(RandomUnit() * HALF_PI_FLOAT);
+        const double spread = cos(RandomUnit() * HALF_PI_FLOAT);
         return (float)((double)high - spread * ((double)high - low));
     }
 } // namespace
 
 // Retail: 0x06f4ad60
-float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float minDifficulty,
+float __cdecl PickRmMissionDifficulty(const CContentPlayerState* player, float minDifficulty,
                                       float maxDifficulty)
 {
-    double const rankStep = RM_DIFFICULTY_STEP;
+    const double rankStep = RM_DIFFICULTY_STEP;
     // In single player the difficulty is at most this many steps above or below that of the
     // story stage.
     constexpr double STAGE_WINDOW_STEPS = 3.0;
@@ -185,22 +185,22 @@ float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float m
     {
         if (s_MpEvenDifficulty)
         {
-            double const fraction = RandomUnit();
+            const double fraction = RandomUnit();
             return (float)(((double)maxDifficulty - minDifficulty) * fraction + minDifficulty);
         }
 
         if (rand() % 3 != 0)
         {
-            int const steps = (rand() % 3) * 2 + 2;
+            const int steps = (rand() % 3) * 2 + 2;
             maxDifficulty = (float)(pow(rankStep, (double)steps) * maxDifficulty);
         }
         return DrawRmDifficulty(minDifficulty, ClampRmDifficulty(maxDifficulty));
     }
 
-    float const stageDifficulty = GetRmStageDifficulty((int)player->GetMissionNumber());
-    double const window = pow(rankStep, STAGE_WINDOW_STEPS);
-    float const windowLow = ClampRmDifficulty((double)stageDifficulty / window);
-    float const windowHigh = ClampRmDifficulty((double)stageDifficulty * window);
+    const float stageDifficulty = GetRmStageDifficulty((int)player->GetMissionNumber());
+    const double window = pow(rankStep, STAGE_WINDOW_STEPS);
+    const float windowLow = ClampRmDifficulty((double)stageDifficulty / window);
+    const float windowHigh = ClampRmDifficulty((double)stageDifficulty * window);
     if (windowHigh <= minDifficulty)
         return 0.0f;
 
@@ -213,7 +213,7 @@ float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float m
         return DrawRmDifficulty(low, maxDifficulty);
     }
 
-    float const low = windowLow < minDifficulty ? minDifficulty : windowLow;
+    const float low = windowLow < minDifficulty ? minDifficulty : windowLow;
     return DrawRmDifficulty(low, windowHigh);
 }
 
@@ -247,7 +247,7 @@ void __cdecl ReleaseRmDestSystems()
     }
 }
 
-RmNamedValue const RM_SOLAR_TYPES[4] = {
+const RmNamedValue RM_SOLAR_TYPES[4] = {
     { "big_solar", RM_SOLAR_BIG },
     { "defensive_solar", RM_SOLAR_DEFENSIVE },
     { "killable_neutral", RM_SOLAR_KILLABLE_NEUTRAL },
@@ -272,7 +272,7 @@ namespace
     // The name of an earlier class stands for the members of that class.
     void AddShipClassMember(unsigned int memberID, std::vector<unsigned int>* members)
     {
-        std::map<unsigned int, std::vector<unsigned int>>::const_iterator const found =
+        const std::map<unsigned int, std::vector<unsigned int>>::const_iterator found =
             s_RmShipClasses.find(memberID);
         if (found == s_RmShipClasses.end())
         {
@@ -333,9 +333,9 @@ std::vector<unsigned int>* __cdecl FindShipClass(unsigned int shipClassID)
 // The first class with exactly these members in this order.
 // Retail: 0x06f580d0
 bool __cdecl FindShipClassByMembers(unsigned int* outShipClassID,
-                                    std::vector<unsigned int> const& members)
+                                    const std::vector<unsigned int>& members)
 {
-    for (auto const& [shipClassID, classMembers] : s_RmShipClasses)
+    for (const auto& [shipClassID, classMembers] : s_RmShipClasses)
     {
         if (classMembers == members)
         {
@@ -388,7 +388,7 @@ void __cdecl LoadShipMissionProperties(INIReader* reader)
 
 bool ShipHasMissionProperty(GameArchetypeID shipArchID, unsigned int property)
 {
-    std::map<GameArchetypeID, std::vector<unsigned int>>::const_iterator const properties =
+    const std::map<GameArchetypeID, std::vector<unsigned int>>::const_iterator properties =
         s_RmShipMissionProperties.find(shipArchID);
     return properties != s_RmShipMissionProperties.end() && Contains(properties->second, property);
 }
@@ -403,7 +403,7 @@ bool __cdecl GetShipMissionProperties(GameArchetypeID shipArchID,
     if (found == s_RmShipMissionProperties.end())
         return false;
 
-    std::vector<unsigned int> const& properties = found->second;
+    const std::vector<unsigned int>& properties = found->second;
     for (unsigned int property : properties)
     {
         AppendUnique(outProperties, property);
@@ -463,11 +463,11 @@ void __cdecl LoadSolarFormations(INIReader* reader)
                 {
                     // Values 5 to 8 are a quaternion (w, x, y, z), which is normalized here.
                     Quaternion quat = ReadQuaternion(*reader, 5);
-                    double const sum = (double)quat.z * quat.z +
+                    const double sum = (double)quat.z * quat.z +
                                        (double)quat.y * quat.y +
                                        (double)quat.x * quat.x +
                                        (double)quat.w * quat.w;
-                    double const invLength = 1.0 / std::sqrt(sum);
+                    const double invLength = 1.0 / std::sqrt(sum);
                     quat.w = (float)(quat.w * invLength);
                     quat.x = (float)(quat.x * invLength);
                     quat.y = (float)(quat.y * invLength);

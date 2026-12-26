@@ -93,7 +93,7 @@ namespace
     class CActReport : public CAct
     {
     public:
-        CActReport(CMissionScript* mission, unsigned int controllerID, Trigger const& trigger)
+        CActReport(CMissionScript* mission, unsigned int controllerID, const Trigger& trigger)
             : CAct(mission)
             , m_ControllerID(controllerID)
             , m_Trigger(trigger)
@@ -108,7 +108,7 @@ namespace
 
     private:
         unsigned int m_ControllerID;
-        Trigger const& m_Trigger;
+        const Trigger& m_Trigger;
     };
 
     struct ShootOrder
@@ -124,16 +124,16 @@ namespace
         WorldObjectID Target = NO_OBJECT_ID;
     };
 
-    int const MAX_TARGETS = 256;
+    const int MAX_TARGETS = 256;
 
     // A repeatable trigger can fire in every other frame of a mission.
-    int const MAX_FIRED_REPORTS = 100;
+    const int MAX_FIRED_REPORTS = 100;
 
     // The frames in which the server was not paused.
     int s_Tick = 0;
 
-    DecompPluginHost const* s_Host = nullptr;
-    std::list<LoadedController> const* s_Controllers = nullptr;
+    const DecompPluginHost* s_Host = nullptr;
+    const std::list<LoadedController>* s_Controllers = nullptr;
     IObjDB* s_ClientObjects = nullptr;
     StoryEventFn s_Event = nullptr;
     std::vector<ScriptFile> s_ScriptFiles;
@@ -149,13 +149,13 @@ namespace
         return text;
     }
 
-    void Report(char const* kind, std::string const& counter, std::string const& fields)
+    void Report(const char* kind, const std::string& counter, const std::string& fields)
     {
         if (s_Event != nullptr)
             s_Event(kind, counter.c_str(), fields.c_str());
     }
 
-    void ReadScriptFile(std::string const& path, std::string const& fileName)
+    void ReadScriptFile(const std::string& path, const std::string& fileName)
     {
         INIReader reader;
         if (!reader.Open(path.c_str(), false))
@@ -170,7 +170,7 @@ namespace
             {
                 if (!reader.IsValue("nickname"))
                     continue;
-                std::string const nickname = LowerCase(reader.GetValueString(0));
+                const std::string nickname = LowerCase(reader.GetValueString(0));
                 file.Triggers[CreateID(nickname.c_str())] = nickname;
             }
         }
@@ -186,16 +186,16 @@ namespace
         root = root.substr(0, root.rfind('\\')) + "\\..\\DATA\\MISSIONS\\";
 
         WIN32_FIND_DATAA missionFolder;
-        HANDLE const folders = FindFirstFileA((root + "*").c_str(), &missionFolder);
+        const HANDLE folders = FindFirstFileA((root + "*").c_str(), &missionFolder);
         if (folders == INVALID_HANDLE_VALUE)
             return;
         do
         {
             if ((missionFolder.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 || missionFolder.cFileName[0] == '.')
                 continue;
-            std::string const path = root + missionFolder.cFileName + "\\";
+            const std::string path = root + missionFolder.cFileName + "\\";
             WIN32_FIND_DATAA script;
-            HANDLE const scripts = FindFirstFileA((path + "*.ini").c_str(), &script);
+            const HANDLE scripts = FindFirstFileA((path + "*.ini").c_str(), &script);
             if (scripts == INVALID_HANDLE_VALUE)
                 continue;
             do
@@ -209,15 +209,15 @@ namespace
 
     // The largest file whose triggers are all in the mission, or null. The mission can have more:
     // Content.dll adds triggers (MissionCorrections.cpp).
-    ScriptFile const* FindScriptFile(TriggerMap const& triggers)
+    const ScriptFile* FindScriptFile(const TriggerMap& triggers)
     {
-        ScriptFile const* largest = nullptr;
-        for (ScriptFile const& file : s_ScriptFiles)
+        const ScriptFile* largest = nullptr;
+        for (const ScriptFile& file : s_ScriptFiles)
         {
             if (largest != nullptr && file.Triggers.size() <= largest->Triggers.size())
                 continue;
-            bool const contained = std::all_of(file.Triggers.begin(), file.Triggers.end(),
-                                               [&triggers](NameMap::value_type const& entry)
+            const bool contained = std::all_of(file.Triggers.begin(), file.Triggers.end(),
+                                               [&triggers](const NameMap::value_type& entry)
                                                { return triggers.count(entry.first) != 0; });
             if (contained)
                 largest = &file;
@@ -227,9 +227,9 @@ namespace
 
     std::string TriggerName(unsigned int triggerID)
     {
-        for (ScriptFile const& file : s_ScriptFiles)
+        for (const ScriptFile& file : s_ScriptFiles)
         {
-            NameMap::const_iterator const found = file.Triggers.find(triggerID);
+            const NameMap::const_iterator found = file.Triggers.find(triggerID);
             if (found != file.Triggers.end())
                 return found->second;
         }
@@ -238,10 +238,10 @@ namespace
         return number;
     }
 
-    void ReportTrigger(TrackedMission const& mission, unsigned int triggerID, char const* change,
-                       char const* fields = "")
+    void ReportTrigger(const TrackedMission& mission, unsigned int triggerID, const char* change,
+                       const char* fields = "")
     {
-        std::string const name = TriggerName(triggerID);
+        const std::string name = TriggerName(triggerID);
         Report("trigger", std::string("trigger_") + change + "." + name,
                "\"mission\":\"" + mission.Name + "\",\"change\":\"" + change + "\",\"name\":\"" + name +
                    "\",\"tick\":" + std::to_string(s_Tick) + fields);
@@ -249,10 +249,10 @@ namespace
 
     // A trigger that is activated and fires in the same frame is reported as on first. The last
     // report of a trigger that fires too often has the field "last".
-    void ReportFired(TrackedMission& mission, Trigger const& trigger)
+    void ReportFired(TrackedMission& mission, const Trigger& trigger)
     {
         TriggerState& known = mission.States[trigger.ID];
-        int const count = ++mission.Fired[trigger.ID];
+        const int count = ++mission.Fired[trigger.ID];
         if (known != TRIGGER_STATE_ACTIVE)
             ReportTrigger(mission, trigger.ID, "on");
         known = trigger.Repeatable ? TRIGGER_STATE_ACTIVE : TRIGGER_STATE_COMPLETE;
@@ -262,15 +262,15 @@ namespace
 
     void CActReport::Execute()
     {
-        std::map<unsigned int, TrackedMission>::iterator const mission = s_Missions.find(m_ControllerID);
+        const std::map<unsigned int, TrackedMission>::iterator mission = s_Missions.find(m_ControllerID);
         if (mission != s_Missions.end())
             ReportFired(mission->second, m_Trigger);
     }
 
-    std::string ActiveTriggerList(TrackedMission const& mission)
+    std::string ActiveTriggerList(const TrackedMission& mission)
     {
         std::string text;
-        for (std::pair<unsigned int const, TriggerState> const& entry : mission.States)
+        for (const std::pair<const unsigned int, TriggerState>& entry : mission.States)
         {
             if (entry.second != TRIGGER_STATE_ACTIVE)
                 continue;
@@ -280,7 +280,7 @@ namespace
     }
 
     // The counts and the active triggers of the mission.
-    std::string MissionSummary(TrackedMission const& mission)
+    std::string MissionSummary(const TrackedMission& mission)
     {
         return "\"mission\":\"" + mission.Name + "\",\"triggers\":" + std::to_string(mission.States.size()) +
                ",\"fired\":" + std::to_string(mission.Fired.size()) + ",\"active\":" + ActiveTriggerList(mission);
@@ -291,12 +291,12 @@ namespace
         // The triggers are gone once the mission ends.
         if (script.m_TriggerMap.empty() && s_Missions.count(controllerID) == 0)
             return;
-        bool const isNew = s_Missions.count(controllerID) == 0;
+        const bool isNew = s_Missions.count(controllerID) == 0;
         TrackedMission& mission = s_Missions[controllerID];
         mission.Seen = true;
         if (isNew)
         {
-            ScriptFile const* const file = FindScriptFile(script.m_TriggerMap);
+            const ScriptFile* const file = FindScriptFile(script.m_TriggerMap);
             mission.Name = file != nullptr ? file->Name : "unknown";
             for (TriggerMap::value_type& entry : script.m_TriggerMap)
             {
@@ -308,10 +308,10 @@ namespace
                        ",\"triggers\":" + std::to_string(mission.States.size()));
         }
 
-        for (TriggerMap::value_type const& entry : script.m_TriggerMap)
+        for (const TriggerMap::value_type& entry : script.m_TriggerMap)
         {
             TriggerState& known = mission.States[entry.first];
-            TriggerState const now = entry.second.State;
+            const TriggerState now = entry.second.State;
             if (now == known)
                 continue;
             if (now == TRIGGER_STATE_COMPLETE)
@@ -326,9 +326,9 @@ namespace
 
     void ReadMissions()
     {
-        for (std::pair<unsigned int const, TrackedMission>& entry : s_Missions)
+        for (std::pair<const unsigned int, TrackedMission>& entry : s_Missions)
             entry.second.Seen = false;
-        for (LoadedController const& controller : *s_Controllers)
+        for (const LoadedController& controller : *s_Controllers)
         {
             CMissionScript* const script = dynamic_cast<CMissionScript*>(controller.Interface);
             if (script != nullptr)
@@ -350,42 +350,42 @@ namespace
     {
         info = {};
         info.Size = sizeof(info);
-        unsigned int const clientID = s_Host->Server->NextPlayer(0);
+        const unsigned int clientID = s_Host->Server->NextPlayer(0);
         if (clientID == 0 || s_Host->Server->GetPlayer(clientID, &info) == 0)
             return NO_CLIENT_ID;
         return (GameClientID)clientID;
     }
 
-    int __cdecl FindObjects(char const* label, unsigned int* objects, int capacity)
+    int __cdecl FindObjects(const char* label, unsigned int* objects, int capacity)
     {
         if (s_Controllers == nullptr)
             return 0;
-        unsigned int const labelID = CreateID(label);
+        const unsigned int labelID = CreateID(label);
         int count = 0;
-        auto const add = [&](WorldObjectID objectID)
+        const auto add = [&](WorldObjectID objectID)
         {
-            bool const known = std::find(objects, objects + count, (unsigned int)objectID) != objects + count;
+            const bool known = std::find(objects, objects + count, (unsigned int)objectID) != objects + count;
             if (objectID != NO_OBJECT_ID && !known && count < capacity && pub::SpaceObj::ExistsAndAlive(objectID) == 0)
                 objects[count++] = (unsigned int)objectID;
         };
-        for (LoadedController const& controller : *s_Controllers)
+        for (const LoadedController& controller : *s_Controllers)
         {
-            CMissionScript const* const script = dynamic_cast<CMissionScript const*>(controller.Interface);
+            const CMissionScript* const script = dynamic_cast<const CMissionScript*>(controller.Interface);
             if (script == nullptr)
                 continue;
             typedef std::multimap<unsigned int, WorldObjectID>::const_iterator LabelIterator;
-            std::pair<LabelIterator, LabelIterator> const range = script->LabelObjects.equal_range(labelID);
+            const std::pair<LabelIterator, LabelIterator> range = script->LabelObjects.equal_range(labelID);
             for (LabelIterator entry = range.first; entry != range.second; ++entry)
                 add(entry->second);
-            for (MissionSolar const& solar : script->MissionSolars)
+            for (const MissionSolar& solar : script->MissionSolars)
             {
-                bool const labelled = std::find(solar.LabelIDs.begin(), solar.LabelIDs.end(), labelID) != solar.LabelIDs.end();
+                const bool labelled = std::find(solar.LabelIDs.begin(), solar.LabelIDs.end(), labelID) != solar.LabelIDs.end();
                 if (labelled)
                     add(solar.SpaceObjID);
             }
-            for (MissionLoot const& loot : script->MissionLoots)
+            for (const MissionLoot& loot : script->MissionLoots)
             {
-                bool const labelled = std::find(loot.LabelIDs.begin(), loot.LabelIDs.end(), labelID) != loot.LabelIDs.end();
+                const bool labelled = std::find(loot.LabelIDs.begin(), loot.LabelIDs.end(), labelID) != loot.LabelIDs.end();
                 if (labelled)
                     add(loot.SpaceObjID);
             }
@@ -393,16 +393,16 @@ namespace
         return count;
     }
 
-    int __cdecl MovePlayer(float const position[3], float const orientation[9])
+    int __cdecl MovePlayer(const float position[3], const float orientation[9])
     {
         DecompPlayerInfo player;
-        GameClientID const clientID = FirstPlayer(player);
+        const GameClientID clientID = FirstPlayer(player);
         if (clientID == NO_CLIENT_ID || player.ShipID == 0)
             return 0;
         return s_Host->Server->MovePlayer((unsigned int)clientID, player.SystemID, position, orientation);
     }
 
-    int __cdecl FlyPlayer(float const position[3], unsigned int object, float range)
+    int __cdecl FlyPlayer(const float position[3], unsigned int object, float range)
     {
         DecompPlayerInfo player;
         if (FirstPlayer(player) == NO_CLIENT_ID || player.ShipID == 0)
@@ -430,11 +430,11 @@ namespace
     int __cdecl SetTarget(unsigned int object)
     {
         DecompPlayerInfo player;
-        GameClientID const clientID = FirstPlayer(player);
+        const GameClientID clientID = FirstPlayer(player);
         if (clientID == NO_CLIENT_ID || player.ShipID == 0 || s_ClientObjects == nullptr)
             return 0;
-        WorldObjectID const shipID = (WorldObjectID)player.ShipID;
-        WorldObjectID const targetID = (WorldObjectID)object;
+        const WorldObjectID shipID = (WorldObjectID)player.ShipID;
+        const WorldObjectID targetID = (WorldObjectID)object;
         IObjRW* const ship = s_ClientObjects->FindByID(&shipID);
         IObjRW* const target = s_ClientObjects->FindByID(&targetID);
         if (ship == nullptr || target == nullptr)
@@ -446,25 +446,25 @@ namespace
     // The munition of the first gun that the player's ship carries on a hardpoint, or 0.
     GameArchetypeID FirstGunMunition(GameClientID clientID)
     {
-        for (EquipDesc const& item : g_Players[clientID].GetEquipment())
+        for (const EquipDesc& item : g_Players[clientID].GetEquipment())
         {
             if (item.IsEquipped() == 0)
                 continue;
-            Archetype::CEquipmentArchetype const* const archetype = Archetype::GetEquipment(item.GetArchID());
+            const Archetype::CEquipmentArchetype* const archetype = Archetype::GetEquipment(item.GetArchID());
             if (archetype != nullptr && archetype->GetClassType() == Archetype::A_CLASS_GUN)
-                return (GameArchetypeID)static_cast<Archetype::CGunArchetype const*>(archetype)->ProjectileArchetype.ID;
+                return (GameArchetypeID)static_cast<const Archetype::CGunArchetype*>(archetype)->ProjectileArchetype.ID;
         }
         return NO_ARCHETYPE_ID;
     }
 
-    int __cdecl Shoot(char const* label, char const* munition, int ships, int hits, int hitsPerFrame,
+    int __cdecl Shoot(const char* label, const char* munition, int ships, int hits, int hitsPerFrame,
                       unsigned int attacker)
     {
         s_Shoot = ShootOrder();
         if (label[0] == '\0')
             return 1;
         DecompPlayerInfo player;
-        GameClientID const clientID = FirstPlayer(player);
+        const GameClientID clientID = FirstPlayer(player);
         GameArchetypeID munitionID = NO_ARCHETYPE_ID;
         if (munition[0] != '\0')
             munitionID = (GameArchetypeID)CreateID(munition);
@@ -495,7 +495,7 @@ namespace
         if (s_Shoot.Label.empty())
             return;
         DecompPlayerInfo player;
-        GameClientID const clientID = FirstPlayer(player);
+        const GameClientID clientID = FirstPlayer(player);
         if (clientID == NO_CLIENT_ID || player.ShipID == 0)
             return;
         for (int hit = 0; hit < s_Shoot.HitsPerFrame; ++hit)
@@ -534,7 +534,7 @@ namespace
         }
     }
 
-    void __cdecl Protect(char const* label)
+    void __cdecl Protect(const char* label)
     {
         if (label[0] == '\0')
             s_ProtectedLabels.clear();
@@ -542,10 +542,10 @@ namespace
             s_ProtectedLabels.push_back(label);
     }
 
-    int __cdecl DestroyObjects(char const* label)
+    int __cdecl DestroyObjects(const char* label)
     {
         unsigned int objects[MAX_TARGETS];
-        int const count = FindObjects(label, objects, MAX_TARGETS);
+        const int count = FindObjects(label, objects, MAX_TARGETS);
         for (int index = 0; index < count; ++index)
             pub::SpaceObj::Destroy((WorldObjectID)objects[index], DESTROY_FUSE);
         return count;
@@ -554,23 +554,23 @@ namespace
     void FindProtectedObjects()
     {
         s_ProtectedObjects.clear();
-        for (std::string const& label : s_ProtectedLabels)
+        for (const std::string& label : s_ProtectedLabels)
         {
             unsigned int objects[MAX_TARGETS];
-            int const count = FindObjects(label.c_str(), objects, MAX_TARGETS);
+            const int count = FindObjects(label.c_str(), objects, MAX_TARGETS);
             for (int index = 0; index < count; ++index)
                 s_ProtectedObjects.insert((WorldObjectID)objects[index]);
         }
     }
 
-    void __cdecl Connect(void const* activeControllers, void* clientObjects, StoryEventFn event)
+    void __cdecl Connect(const void* activeControllers, void* clientObjects, StoryEventFn event)
     {
         s_Event = event;
         s_ClientObjects = static_cast<IObjDB*>(clientObjects);
-        std::list<LoadedController> const* const controllers =
-            static_cast<std::list<LoadedController> const*>(activeControllers);
+        const std::list<LoadedController>* const controllers =
+            static_cast<const std::list<LoadedController>*>(activeControllers);
         // Another layout gives a wrong module here.
-        for (LoadedController const& controller : *controllers)
+        for (const LoadedController& controller : *controllers)
         {
             char path[MAX_PATH];
             if (controller.Interface == nullptr || GetModuleFileNameA(controller.Module, path, MAX_PATH) == 0)
@@ -602,26 +602,26 @@ namespace
 
     int __cdecl BeforeDamage(void*, void* args)
     {
-        DecompServerDamageArgs const* const damage = static_cast<DecompServerDamageArgs const*>(args);
+        const DecompServerDamageArgs* const damage = static_cast<const DecompServerDamageArgs*>(args);
         return s_ProtectedObjects.count((WorldObjectID)damage->ObjectID) != 0 ? DECOMP_SKIP : DECOMP_CONTINUE;
     }
 
-    StoryPluginApi const s_Api = {sizeof(StoryPluginApi), IsConnected, Connect, Tick, FindObjects, MovePlayer, FlyPlayer, SetTarget, Shoot, Protect, DestroyObjects};
+    const StoryPluginApi s_Api = {sizeof(StoryPluginApi), IsConnected, Connect, Tick, FindObjects, MovePlayer, FlyPlayer, SetTarget, Shoot, Protect, DestroyObjects};
 } // namespace
 
-extern "C" __declspec(dllexport) StoryPluginApi const* __cdecl StoryPluginGetApi()
+extern "C" __declspec(dllexport) const StoryPluginApi* __cdecl StoryPluginGetApi()
 {
     return &s_Api;
 }
 
-int __cdecl DecompPluginAttach(DecompPluginHost const* host)
+int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 {
     if (host->Host != DECOMP_HOST_LOCAL_SERVER)
         return 0;
     // The missions are deleted after the plugin is detached, and with them its actions.
     HMODULE module = nullptr;
     GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
-                       reinterpret_cast<char const*>(&s_Api), &module);
+                       reinterpret_cast<const char*>(&s_Api), &module);
     s_Host = host;
     host->RegisterHook(host->Plugin, DECOMP_SERVER_DAMAGE_ENTRY, DECOMP_HOOK_BEFORE, 0, BeforeDamage, nullptr);
     return 1;

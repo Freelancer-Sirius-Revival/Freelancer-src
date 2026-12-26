@@ -16,4 +16,4 @@ void NNVoiceTick();
 // the play key's flags.
 void NNVoiceEnqueue(VoiceLineID msgID, bool keyBit2);
 
-void NNVoiceEnqueueByName(char const* name);
+void NNVoiceEnqueueByName(const char* name);

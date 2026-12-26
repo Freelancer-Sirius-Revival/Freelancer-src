@@ -20,7 +20,7 @@ namespace
         explicit CStoryLauncher(ContentControllerID controllerID);
         ~CStoryLauncher() override;
 
-        void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
+        void HandleMessage(pub::Controller::Message messageID, const void* messageParms) override;
 
     private:
         ContentControllerID m_ControllerID;
@@ -41,7 +41,7 @@ namespace
     }
 
     // Retail: 0x06ea6f50
-    void CStoryLauncher::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
+    void CStoryLauncher::HandleMessage(pub::Controller::Message messageID, const void* messageParms)
     {
         if (messageID != Message::PLAYER_LOGIN)
             return;
@@ -54,7 +54,7 @@ namespace
     }
 } // namespace
 
-IDLL* CreateStoryLauncher(char const* /*Name*/, ContentControllerID controllerID, void const* /*Parms*/)
+IDLL* CreateStoryLauncher(const char* /*Name*/, ContentControllerID controllerID, const void* /*Parms*/)
 {
     return new (std::nothrow) CStoryLauncher(controllerID);
 }

@@ -23,7 +23,7 @@ struct ICamera : IDAComponent
     virtual const Vector* DACOM_API GetPosition() const = 0;
     virtual const Matrix* DACOM_API GetOrientation() const = 0;
     // Left, top, right and bottom, all inclusive.
-    virtual int const* DACOM_API GetViewport() const = 0;
+    virtual const int* DACOM_API GetViewport() const = 0;
     virtual float DACOM_API GetHalfFovXDeg() const = 0;
     virtual float DACOM_API GetFovYDeg() const = 0;
     virtual float DACOM_API GetZNear() const = 0;
@@ -43,7 +43,7 @@ struct ICamera : IDAComponent
     virtual bool DACOM_API ProjectVec(Vector* out3, const Vector* world) = 0;
     virtual void GetVelocity(Vector* out3) = 0;
     // Keys: fovx, fovy, znear, zfar. False for another key.
-    virtual bool SetProperty(char const* key, char const* value) = 0;
+    virtual bool SetProperty(const char* key, const char* value) = 0;
 
     Transform GetTransform() const
     {

@@ -27,13 +27,13 @@ public:
     void Commit() override;
 
     // object can be null.
-    void SetWatchObject(IObjRW const* object);
+    void SetWatchObject(const IObjRW* object);
 
     void SetMode(DodgeMissileMode value) { m_Mode = value; }
 
 private:
-    void SlideFromMissile(IObjRW const* missile);
-    Vector ComputeBreakThrottle(IObjRW const* missile);
+    void SlideFromMissile(const IObjRW* missile);
+    Vector ComputeBreakThrottle(const IObjRW* missile);
 
     BaseWatcher m_MissileWatcher;
 

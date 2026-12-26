@@ -709,7 +709,7 @@ void CDirectX9::ApplyPostDeviceHelpers()
 }
 
 // Needed before the texture is released or updated.
-void CDirectX9::UnbindTextureHandle(RpTextureHandle const* handle)
+void CDirectX9::UnbindTextureHandle(const RpTextureHandle* handle)
 {
     for (unsigned int stage = 0; stage < Rp9DeviceStateCaches::STAGE_COUNT; ++stage)
     {
@@ -1493,7 +1493,7 @@ Genresult DACOM_API CDirectX9::DestroyLight(void* handle)
 }
 
 // Retail: 0x06d0d044
-Genresult DACOM_API CDirectX9::GetLight(void const* handle, D3DLIGHT8* outLight)
+Genresult DACOM_API CDirectX9::GetLight(const void* handle, D3DLIGHT8* outLight)
 {
     const Genresult ready = NeedDeviceLifetime(
         "get_light() called outside of device lifetime", __FILE__, __LINE__);
@@ -1517,7 +1517,7 @@ Genresult DACOM_API CDirectX9::SetLightEnable(void* handle, int enable)
 }
 
 // Retail: 0x06d0d157
-Genresult DACOM_API CDirectX9::GetLightEnable(void const* handle, int* outEnable)
+Genresult DACOM_API CDirectX9::GetLightEnable(const void* handle, int* outEnable)
 {
     const Genresult ready = NeedDeviceLifetime(
         "get_light_enable() called outside of device lifetime", __FILE__, __LINE__);

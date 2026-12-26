@@ -31,7 +31,7 @@ namespace
 namespace
 {
     // An NPC always banks in a turn, a player only with a level camera.
-    bool BanksInTurns(SystemManager* sys, IBehaviorManager const* manager)
+    bool BanksInTurns(SystemManager* sys, const IBehaviorManager* manager)
     {
         return !sys->SelfTarget.Iface->IsPlayer() ||
                (manager->GetCameraLevelStatus() && sys->Thrust.CheckSteeringGate());
@@ -62,9 +62,9 @@ bool CFaceIdea::SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager*
     if (!CBaseIdea::SetContext(object, sys, manager))
         return false;
 
-    IObjInspect const* const obj = m_Object;
+    const IObjInspect* const obj = m_Object;
 
-    float const rate = Behavior_GetAngularSpeedXY(obj, 1.0f, 0.0f);
+    const float rate = Behavior_GetAngularSpeedXY(obj, 1.0f, 0.0f);
 
     m_AngularDistanceTravelled = Behavior_GetAngularDistanceTravelled(obj, 0.0f, 0.0f, rate, COAST_TIME);
 
@@ -80,7 +80,7 @@ void CFaceIdea::Commit()
 }
 
 // Retail: 0x062d7510
-void CFaceIdea::SetWatchObject(IObjRW const* object)
+void CFaceIdea::SetWatchObject(const IObjRW* object)
 {
     if (object == nullptr)
     {
@@ -94,28 +94,28 @@ void CFaceIdea::SetWatchObject(IObjRW const* object)
 }
 
 // Retail: 0x062d7560
-void CFaceIdea::SetPosition(Vector const& point)
+void CFaceIdea::SetPosition(const Vector& point)
 {
     m_TargetKind = FACE_TARGET_POINT;
     m_Position = point;
 }
 
 // Retail: 0x062d7590
-void CFaceIdea::SetDirection(Vector const& dir)
+void CFaceIdea::SetDirection(const Vector& dir)
 {
     m_TargetKind = FACE_TARGET_DIRECTION;
     m_Direction = dir;
 }
 
 // Retail: 0x062d75c0
-void CFaceIdea::SetBasis(Matrix const& basis)
+void CFaceIdea::SetBasis(const Matrix& basis)
 {
     m_TargetKind = FACE_TARGET_BASIS;
     m_Basis = basis;
 }
 
 // Retail: 0x062d75e0
-void CFaceIdea::SetAxis(Vector const& axis)
+void CFaceIdea::SetAxis(const Vector& axis)
 {
     m_TargetKind = FACE_TARGET_AXIS;
     m_Axis = axis;
@@ -128,7 +128,7 @@ void CFaceIdea::SetTurnThrottleForSpeed(float angularSpeed)
 }
 
 // Retail: 0x062d7640
-void CFaceIdea::AddTurnInput(Vector const& turn)
+void CFaceIdea::AddTurnInput(const Vector& turn)
 {
     if (turn.x == 0.0f && turn.y == 0.0f && turn.z == 0.0f)
     {
@@ -152,12 +152,12 @@ void CFaceIdea::SetTurnThrottle(float value)
     m_TurnThrottle = value;
 }
 
-void CFaceIdea::BuildAimFrame(Matrix& outFrame, Vector const& dir, bool gate)
+void CFaceIdea::BuildAimFrame(Matrix& outFrame, const Vector& dir, bool gate)
 {
-    Matrix const* const reference = IfaceOrientation(m_SysMgr);
+    const Matrix* const reference = IfaceOrientation(m_SysMgr);
     if (gate)
     {
-        Vector const up = m_BehaviorMgr->GetShipUpDirection();
+        const Vector up = m_BehaviorMgr->GetShipUpDirection();
         SteeringFrameFromRelativeDir(outFrame, *reference, dir, up);
     }
     else
@@ -166,12 +166,12 @@ void CFaceIdea::BuildAimFrame(Matrix& outFrame, Vector const& dir, bool gate)
     }
 }
 
-void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& throttleFrame)
+void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, const Matrix& throttleFrame)
 {
     SystemManager* const sys = m_SysMgr;
 
-    IObjInspect const* const boundObject = m_Object;
-    IObjRW const* const leadTarget = WatchedObject(m_Watcher);
+    const IObjInspect* const boundObject = m_Object;
+    const IObjRW* const leadTarget = WatchedObject(m_Watcher);
 
     Vector limitedSteer{ 0.0f, 0.0f, 0.0f };
     if (leadTarget != nullptr && GetIfaceSpeed(leadTarget) > LEAD_MIN_TARGET_SPEED)
@@ -179,15 +179,15 @@ void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& thrott
         // The angle between the target now and in one second.
         Vector targetPos{};
         GetIfacePositionOrZero(&targetPos, leadTarget);
-        Vector const directDelta = targetPos - CachedIfacePosition(sys);
+        const Vector directDelta = targetPos - CachedIfacePosition(sys);
 
         Vector updatedPos{};
         GetIfacePositionOrZero(&updatedPos, leadTarget);
-        Vector const targetVelocity = leadTarget->GetVelocity();
+        const Vector targetVelocity = leadTarget->GetVelocity();
         // The rounding of x and y before the subtraction reaches the physics.
-        Vector const center = CachedIfacePosition(sys);
-        float const leadX = updatedPos.x + targetVelocity.x;
-        float const leadY = updatedPos.y + targetVelocity.y;
+        const Vector center = CachedIfacePosition(sys);
+        const float leadX = updatedPos.x + targetVelocity.x;
+        const float leadY = updatedPos.y + targetVelocity.y;
         Vector leadDelta;
         leadDelta.x = leadX - center.x;
         leadDelta.y = leadY - center.y;
@@ -197,7 +197,7 @@ void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& thrott
         Vector leadDir{};
         VecNormalize3(&directDelta, &directDir);
         VecNormalize3(&leadDelta, &leadDir);
-        float const leadAngle = X87AcosF(ClampedDot3(directDir, leadDir));
+        const float leadAngle = X87AcosF(ClampedDot3(directDir, leadDir));
 
         LimitAxisThrottleForTurn(limitedSteer, boundObject, steerVector, &throttleFrame,
                                  leadAngle, LEAD_REFERENCE_ANGLE, true);
@@ -210,13 +210,13 @@ void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& thrott
     steerVector = limitedSteer;
 
     // The rounding of y and z before the last product reaches the physics.
-    double const steerSq = LengthSquaredZyx(steerVector);
-    double const magnitudeCap = m_TurnThrottle;
+    const double steerSq = LengthSquaredZyx(steerVector);
+    const double magnitudeCap = m_TurnThrottle;
     if (steerSq > magnitudeCap * magnitudeCap)
     {
-        double const inv = 1.0 / std::sqrt(steerSq);
-        float const unitY = (float)(steerVector.y * inv);
-        float const unitZ = (float)(steerVector.z * inv);
+        const double inv = 1.0 / std::sqrt(steerSq);
+        const float unitY = (float)(steerVector.y * inv);
+        const float unitZ = (float)(steerVector.z * inv);
         steerVector.x = (float)(magnitudeCap * (steerVector.x * inv));
         steerVector.y = (float)((double)unitY * magnitudeCap);
         steerVector.z = (float)((double)unitZ * magnitudeCap);
@@ -232,7 +232,7 @@ IdeaResult CFaceIdea::Update(float /*deltaTime*/)
 
     SystemManager* const sys = m_SysMgr;
     IBehaviorManager* const manager = m_BehaviorMgr;
-    PathfindManager const* const pathfind = manager->GetPathfind();
+    const PathfindManager* const pathfind = manager->GetPathfind();
 
     Matrix workingFrame;
     Vector steerVector{ 0.0f, 0.0f, 0.0f };
@@ -247,26 +247,26 @@ IdeaResult CFaceIdea::Update(float /*deltaTime*/)
         if (WatchedObject(m_Watcher) == nullptr)
             return IDEA_RESULT_FAILED;
 
-        bool const gate = sys->Thrust.CheckSteeringGate();
+        const bool gate = sys->Thrust.CheckSteeringGate();
 
         Vector targetPos{};
         GetIfacePositionOrZero(&targetPos, WatchedObject(m_Watcher));
-        Vector const relDir = targetPos - CachedIfacePosition(sys);
+        const Vector relDir = targetPos - CachedIfacePosition(sys);
         BuildAimFrame(workingFrame, relDir, gate);
         break;
     }
 
     case FACE_TARGET_POINT:
     {
-        bool const gate = sys->Thrust.CheckSteeringGate();
-        Vector const relDir = m_Position - CachedIfacePosition(sys);
+        const bool gate = sys->Thrust.CheckSteeringGate();
+        const Vector relDir = m_Position - CachedIfacePosition(sys);
         BuildAimFrame(workingFrame, relDir, gate);
         break;
     }
 
     case FACE_TARGET_DIRECTION:
     {
-        bool const gate = sys->Thrust.CheckSteeringGate();
+        const bool gate = sys->Thrust.CheckSteeringGate();
         BuildAimFrame(workingFrame, m_Direction, gate);
         break;
     }
@@ -286,7 +286,7 @@ IdeaResult CFaceIdea::Update(float /*deltaTime*/)
         if (BanksInTurns(sys, manager))
         {
             steerVector = m_Axis;
-            Vector const up = manager->GetShipUpDirection();
+            const Vector up = manager->GetShipUpDirection();
             ComputeBankedSteeringFrame(&sys->SelfTarget, up, workingFrame,
                                        steerVector, BANK_VECTOR_LOCAL);
         }
@@ -303,8 +303,8 @@ IdeaResult CFaceIdea::Update(float /*deltaTime*/)
     Matrix& throttleFrame = workingFrame;
     if ((pathfind->GetAvoid().Kind & AVOID_RECORD_POINT) != 0)
     {
-        bool const gate = sys->Thrust.CheckSteeringGate();
-        Vector const recomputeDir = pathfind->GetAvoid().TargetPoint - CachedIfacePosition(sys);
+        const bool gate = sys->Thrust.CheckSteeringGate();
+        const Vector recomputeDir = pathfind->GetAvoid().TargetPoint - CachedIfacePosition(sys);
         BuildAimFrame(throttleFrame, recomputeDir, gate);
     }
 
@@ -315,7 +315,7 @@ IdeaResult CFaceIdea::Update(float /*deltaTime*/)
 
     if (BanksInTurns(sys, manager))
     {
-        Vector const up = manager->GetShipUpDirection();
+        const Vector up = manager->GetShipUpDirection();
         ComputeBankedSteeringFrame(&sys->SelfTarget, up, throttleFrame,
                                    steerVector, BANK_VECTOR_WORLD);
     }

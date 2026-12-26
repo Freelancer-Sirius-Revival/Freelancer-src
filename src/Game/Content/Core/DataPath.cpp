@@ -13,7 +13,7 @@
 #include <stdlib.h>
 
 // Retail: 0x06f24280
-bool __cdecl OpenContentDataINI(char const* relativePath, INIReader* reader)
+bool __cdecl OpenContentDataINI(const char* relativePath, INIReader* reader)
 {
     char dataDir[MAX_PATH];
     char fullPath[MAX_PATH];
@@ -40,7 +40,7 @@ Quaternion ReadQuaternion(INIReader& reader, unsigned int first)
     return quat;
 }
 
-void GetRelativeSpawnPosition(Transform const& anchor, float heading, float range, Vector& position)
+void GetRelativeSpawnPosition(const Transform& anchor, float heading, float range, Vector& position)
 {
     Vector offset = {(float)(std::cos((double)heading) * range), 0.0f,
                      (float)(-(std::sin((double)heading) * range))};
@@ -48,7 +48,7 @@ void GetRelativeSpawnPosition(Transform const& anchor, float heading, float rang
 }
 
 // Retail: 0x06f243d0
-void __cdecl PlaceFacingAnchor(Transform const& anchor, float heading, float range, Transform* out)
+void __cdecl PlaceFacingAnchor(const Transform& anchor, float heading, float range, Transform* out)
 {
     Vector position;
     GetRelativeSpawnPosition(anchor, heading, range, position);
@@ -66,8 +66,8 @@ void __cdecl PlaceFacingAnchor(Transform const& anchor, float heading, float ran
     forwardY = (float)(forwardY * inverse);
     forwardZ = (float)(forwardZ * inverse);
 
-    double const zero = 0.0f;
-    double const yZero = forwardY * zero;
+    const double zero = 0.0f;
+    const double yZero = forwardY * zero;
     float rightX = (float)(forwardZ - yZero);
     float rightY = (float)(forwardX * zero - forwardZ * zero);
     float rightZ = (float)(yZero - forwardX);
@@ -79,11 +79,11 @@ void __cdecl PlaceFacingAnchor(Transform const& anchor, float heading, float ran
     rightY = (float)(rightY * inverse);
     rightZ = (float)(rightZ * inverse);
 
-    float const upX = (float)(-((double)forwardZ * rightY -
+    const float upX = (float)(-((double)forwardZ * rightY -
                                            (double)forwardY * rightZ));
-    float const upY = (float)(-((double)rightZ * forwardX -
+    const float upY = (float)(-((double)rightZ * forwardX -
                                            (double)forwardZ * rightX));
-    float const upZ = (float)(-((double)forwardY * rightX -
+    const float upZ = (float)(-((double)forwardY * rightX -
                                            (double)rightY * forwardX));
 
     out->rotation.e[0][0] = rightX;

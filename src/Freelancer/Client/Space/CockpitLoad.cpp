@@ -34,8 +34,8 @@ void LoadPlayerCockpit()
 {
     // The ship can be missing when a packet of the local server removed it just after the spawn.
     // The default cockpit is loaded then.
-    CShip const* const ship = GetPlayerShipObject();
-    Archetype::CRootArchetype const* const arch = ship != nullptr ? ship->GetArchetype() : nullptr;
+    const CShip* const ship = GetPlayerShipObject();
+    const Archetype::CRootArchetype* const arch = ship != nullptr ? ship->GetArchetype() : nullptr;
     const char* const cockpitPath =
         arch != nullptr ? static_cast<Archetype::CCliShipArchetype*>(arch->Companion)->CockpitINI.Value
                         : "";

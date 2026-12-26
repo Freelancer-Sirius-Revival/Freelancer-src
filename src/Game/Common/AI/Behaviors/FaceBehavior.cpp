@@ -102,14 +102,14 @@ BehaviorReadiness CFaceBehavior::EvaluateAutonomousReadiness()
     if (sys->FormationLeaders.MustHoldFormation())
         return BEHAVIOR_READINESS_NOT_READY;
 
-    PathfindManager const* const pathfind = m_BehaviorMgr->GetPathfind();
+    const PathfindManager* const pathfind = m_BehaviorMgr->GetPathfind();
     if (pathfind->GetCachedObstacleID() != NO_OBJECT_ID && pathfind->HasCachedObstacle())
         return BEHAVIOR_READINESS_NOT_READY;
 
     IObjInspect* const closest = sys->TargetList.FindClosestHostileTarget(sys->PersonalityData.EngineKillParams.EngineKillMaxTargetDistance);
     m_TargetWatcher.Set(static_cast<IObjRW*>(closest));
 
-    IObjRW const* const watched = GetWatchedTarget();
+    const IObjRW* const watched = GetWatchedTarget();
     if (watched == nullptr)
         return BEHAVIOR_READINESS_NOT_READY;
 
@@ -118,8 +118,8 @@ BehaviorReadiness CFaceBehavior::EvaluateAutonomousReadiness()
     if ((type & (OBJ_FIGHTER | OBJ_FREIGHTER)) == 0)
         return BEHAVIOR_READINESS_NOT_READY;
 
-    Vector const v = sys->SelfTarget.Iface->GetVelocity();
-    double const speedSq = LengthSquaredZyx(v);
+    const Vector v = sys->SelfTarget.Iface->GetVelocity();
+    const double speedSq = LengthSquaredZyx(v);
     if (speedSq <= ENGINE_KILL_MIN_SPEED * ENGINE_KILL_MIN_SPEED)
         return BEHAVIOR_READINESS_NOT_READY;
 
@@ -155,13 +155,13 @@ EvaluateResult CFaceBehavior::Evaluate()
 bool CFaceBehavior::UpdateNpcEngineKillState(BehaviorUpdateResult& outResult)
 {
     SystemManager* const sys = m_SysMgr;
-    pub::AI::Personality::EngineKillUseStruct const& engineKill =
+    const pub::AI::Personality::EngineKillUseStruct& engineKill =
         sys->PersonalityData.EngineKillParams;
 
-    double const WIDE_BEARING_GATE = HALF_PI_FLOAT;
-    double const FACE_LOCK_GATE    = PI_FLOAT / 16.0f;
+    const double WIDE_BEARING_GATE = HALF_PI_FLOAT;
+    const double FACE_LOCK_GATE    = PI_FLOAT / 16.0f;
 
-    IObjRW const* const watchedTarget = GetWatchedTarget();
+    const IObjRW* const watchedTarget = GetWatchedTarget();
 
     bool stillTurning = false;
     if (m_TargetWatcher.Target() != nullptr && watchedTarget != nullptr)
@@ -170,7 +170,7 @@ bool CFaceBehavior::UpdateNpcEngineKillState(BehaviorUpdateResult& outResult)
         {
             if (m_AfterburnerElapsed < engineKill.EngineKillAfterburnerTime)
             {
-                double const bearing = BearingAngleToIface(m_OwnerContext, watchedTarget);
+                const double bearing = BearingAngleToIface(m_OwnerContext, watchedTarget);
 
                 // While the target is behind it, the ship first flies on with the afterburner.
                 stillTurning = (bearing > WIDE_BEARING_GATE);
@@ -212,10 +212,10 @@ bool CFaceBehavior::UpdateNpcEngineKillState(BehaviorUpdateResult& outResult)
     if (m_TargetWatcher.Target() == nullptr || GetWatchedTarget() == nullptr)
         return false;
 
-    IObjRW const* const currentTarget = GetWatchedTarget();
+    const IObjRW* const currentTarget = GetWatchedTarget();
     m_TargetKind = FACE_KIND_OBJECT;
 
-    double const angle = BearingAngleToIface(currentTarget, m_OwnerContext);
+    const double angle = BearingAngleToIface(currentTarget, m_OwnerContext);
 
     if (angle > FACE_LOCK_GATE)
     {
@@ -235,7 +235,7 @@ bool CFaceBehavior::UpdateNpcEngineKillState(BehaviorUpdateResult& outResult)
     m_EngineKillStateElapsed = 0.0f;
     outResult = BEHAVIOR_UPDATE_RUNNING;
 
-    double const clearance = GetInterceptClearanceOfIface(&sys->SelfTarget, GetWatchedTarget());
+    const double clearance = GetInterceptClearanceOfIface(&sys->SelfTarget, GetWatchedTarget());
 
     if (clearance > engineKill.EngineKillMaxTargetDistance)
         outResult = BEHAVIOR_UPDATE_FINISHED;
@@ -274,8 +274,8 @@ bool CFaceBehavior::ConfigureFaceTarget()
         }
         else
         {
-            Vector const& ownPos = sys->SelfTarget.Position();
-            Vector const diff = m_TargetPosition - ownPos;
+            const Vector& ownPos = sys->SelfTarget.Position();
+            const Vector diff = m_TargetPosition - ownPos;
             bool frameBuilt = false;
             if (!sys->Thrust.CheckSteeringGate())
             {
@@ -344,7 +344,7 @@ BehaviorUpdateResult CFaceBehavior::OnUpdate()
 }
 
 // Retail: 0x062c8b30
-bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
+bool CFaceBehavior::OnApplyDirective(const pub::AI::CBaseOp* directiveOp)
 {
     if (directiveOp == nullptr)
     {
@@ -352,16 +352,16 @@ bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         return false;
     }
 
-    pub::AI::CDirectiveFaceOp const* const op = static_cast<pub::AI::CDirectiveFaceOp const*>(directiveOp);
+    const pub::AI::CDirectiveFaceOp* const op = static_cast<const pub::AI::CDirectiveFaceOp*>(directiveOp);
     m_KillEngine = op->KillEngine;
-    int const kind = op->Mode;
+    const int kind = op->Mode;
     m_TargetKind = (FaceKind)kind;
 
     switch (kind)
     {
     case FACE_KIND_OBJECT:
     {
-        IObjRW const* const target = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
+        const IObjRW* const target = m_SysMgr->TargetList.FindVerifiedObject(op->TargetID);
         m_TargetWatcher.Set(target);
         if (GetWatchedTarget() == nullptr)
         {
@@ -394,12 +394,12 @@ bool CFaceBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 }
 
 // Retail: 0x062c93c0
-void CFaceBehavior::SetDirection(Vector const& offset)
+void CFaceBehavior::SetDirection(const Vector& offset)
 {
     // A point accepts a zero offset, an object does not.
     if (m_TargetKind != FACE_KIND_POINT)
     {
-        float const magnitudeSquared = offset.x * offset.x + offset.y * offset.y + offset.z * offset.z;
+        const float magnitudeSquared = offset.x * offset.x + offset.y * offset.y + offset.z * offset.z;
         if (m_TargetKind != FACE_KIND_OBJECT || magnitudeSquared <= 0.0f)
         {
             m_FaceAxisSet = false;
@@ -422,7 +422,7 @@ void CFaceBehavior::SetThrottle(float throttle)
 // Retail: 0x062c89c0
 void CFaceBehavior::OnObjectLeftSystem(WorldObjectID leftID)
 {
-    IObjRW const* const watched = GetWatchedTarget();
+    const IObjRW* const watched = GetWatchedTarget();
     if (watched == nullptr)
         return;
     if (watched->GetID() != leftID)
@@ -431,7 +431,7 @@ void CFaceBehavior::OnObjectLeftSystem(WorldObjectID leftID)
 }
 
 // Retail: 0x062c8a00
-IObjRW const* CFaceBehavior::GetTarget() const
+const IObjRW* CFaceBehavior::GetTarget() const
 {
     return GetWatchedTarget();
 }

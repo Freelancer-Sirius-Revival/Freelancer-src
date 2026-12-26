@@ -142,14 +142,14 @@ public:
     WeightedVector<ReputationGroupID> Factions;
 
 private:
-    int CreateFormationShips(SpawnRequest const* request, EncounterFormation* formation);
+    int CreateFormationShips(const SpawnRequest* request, EncounterFormation* formation);
     // Whether the player and their fights leave room for a formation of this faction now.
-    bool IsFactionWelcome(CContentPlayerShip const* playerShip, ReputationGroupID faction) const;
+    bool IsFactionWelcome(const CContentPlayerShip* playerShip, ReputationGroupID faction) const;
 
 public:
     unsigned int GetNicknameID() const { return m_Nickname.ID; }
     void SetZoneID(SpaceZoneID value) { m_ZoneID = value; }
-    std::vector<EncounterFormation> const& GetFormations() const { return m_Formations; }
+    const std::vector<EncounterFormation>& GetFormations() const { return m_Formations; }
 
     // CSystemInfo::GetEncounterParameters fills the object.
     EncounterParameters();
@@ -160,8 +160,8 @@ public:
     bool Load(INIReader* reader);
     void ParseCreation(INIReader* reader);
     // Remove the names of formations that the file does not have, and report them.
-    void CheckPermutations(char const* fileName);
-    void CheckFormations(char const* fileName);
+    void CheckPermutations(const char* fileName);
+    void CheckFormations(const char* fileName);
     // Only the first call has an effect. It adds the class "diff<n>" to the ship lines, where n
     // is level plus the DifficultyOffset of the line, at least 1.
     void ApplyDifficulty(int level);
@@ -172,8 +172,8 @@ public:
     // True when a faction is left that has ships for all ship lines.
     bool BuildFormationFactions(EncounterFormation* formation);
     // Log the first ship that no faction of the zone has, and a class without a formation.
-    void ReportShipWithoutFaction(std::vector<unsigned int> const& npcArchs) const;
-    void ReportMissingFormationClass(EncounterFormation const& formation) const;
+    void ReportShipWithoutFaction(const std::vector<unsigned int>& npcArchs) const;
+    void ReportMissingFormationClass(const EncounterFormation& formation) const;
     // False when no faction fits.
     bool PickFaction(EncounterFormation* formation);
 
@@ -181,33 +181,33 @@ public:
     // player, the zone and the limits of the formation allow it. The result is the number of
     // ships of the last formation that was tried. Without a star the first formation with ships
     // ends the call.
-    int Spawn(SpawnRequest const* request, bool starred,
-              std::list<DensityRestriction> const& restrictions);
+    int Spawn(const SpawnRequest* request, bool starred,
+              const std::list<DensityRestriction>& restrictions);
     // False when one of the restrictions leaves no room for the formation.
-    bool CheckDensityRestrictions(SpaceObjPlacement const* placement,
-                                  std::list<DensityRestriction> const& restrictions,
-                                  EncounterFormation const* formation);
+    bool CheckDensityRestrictions(const SpaceObjPlacement* placement,
+                                  const std::list<DensityRestriction>& restrictions,
+                                  const EncounterFormation* formation);
     // Creates and places the parameters of all ships of a formation. blocks is empty when there
     // is no place for it.
-    void SpawnFormation(SpawnRequest const* request, SpawnPlan* plan,
-                        EncounterFormation const* formation,
+    void SpawnFormation(const SpawnRequest* request, SpawnPlan* plan,
+                        const EncounterFormation* formation,
                         std::list<ContentNpcShipParams>* blocks);
     // Appends the parameters of each ship. The number of ships of a line is drawn between its
     // MinCount and MaxCount.
-    void BuildFormationBlocks(EncounterFormation const* formation,
-                              std::list<ContentNpcShipParams>* blocks, SystemZone const* zone,
+    void BuildFormationBlocks(const EncounterFormation* formation,
+                              std::list<ContentNpcShipParams>* blocks, const SystemZone* zone,
                               ContentControllerID controllerID);
 };
 // All ships get a name and a reputation of the formation's faction.
 void __cdecl NameFormationBlocks(std::list<ContentNpcShipParams>* blocks,
-                                 EncounterFormation const* formation);
+                                 const EncounterFormation* formation);
 
 // An encounter line of a zone.
 struct ZoneEncounter : public EncounterParameters
 {
     float Chance;                       // value 2 of the line
 
-    ZoneEncounter(EncounterParameters const& parameters, float chance)
+    ZoneEncounter(const EncounterParameters& parameters, float chance)
         : EncounterParameters(parameters)
         , Chance(chance)
     {

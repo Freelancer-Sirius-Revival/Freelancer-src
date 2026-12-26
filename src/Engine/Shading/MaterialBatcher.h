@@ -72,7 +72,7 @@ public:
     Genresult DACOM_API AddRule(BatchRuleKind kind, const char* pattern) override;
     Genresult DACOM_API RemoveRule(BatchRuleKind kind, const char* pattern) override;
     Genresult DACOM_API SelectBin(unsigned long index) override;
-    Genresult DACOM_API SetBinSortKind(unsigned long index, void const* value) override;
+    Genresult DACOM_API SetBinSortKind(unsigned long index, const void* value) override;
     Genresult DACOM_API SetBinOrder(unsigned long index, long key) override;
     Genresult DACOM_API FlushBin(unsigned long index, bool clear) override;
     Genresult DACOM_API FlushAll(bool clear) override;

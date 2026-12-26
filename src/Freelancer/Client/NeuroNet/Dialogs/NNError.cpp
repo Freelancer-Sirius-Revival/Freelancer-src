@@ -24,7 +24,7 @@ namespace
 {
     CWinfactory<CNNError> s_NNErrorFactory("NN_Error");
 
-    char const ERROR_FRAME_MESH[] = "Interface\\NeuroNet\\errorexplanation.cmp";
+    const char ERROR_FRAME_MESH[] = "Interface\\NeuroNet\\errorexplanation.cmp";
 
     constexpr DWORD MODAL_FRAME_SLEEP_MS = 10;
 } // namespace
@@ -87,7 +87,7 @@ void CNNError::Dismiss()
 }
 
 // Retail: 0x00472940
-bool CNNError::KeyEvent(unsigned key, unsigned char const* modifiers)
+bool CNNError::KeyEvent(unsigned key, const unsigned char* modifiers)
 {
     if ((*modifiers & WIN3D_KEY_PRESSED) == 0)
         return false;
@@ -118,7 +118,7 @@ bool CNNError::OnEvent(unsigned msgID)
 namespace
 {
     // Shows text, or the string ids when text is null. Does nothing when an error box is open.
-    void RaiseErrorDialog(wchar_t const* text, unsigned ids, CWin3D* parent)
+    void RaiseErrorDialog(const wchar_t* text, unsigned ids, CWin3D* parent)
     {
         CNNError* const dialog = OpenDialog<CNNError>("NN_Error", parent, nullptr);
         if (dialog == nullptr)
@@ -181,7 +181,7 @@ void CNNError::RunModal(unsigned ids, bool updateServer, CWin3D* parent)
     PumpUntilErrorDismissed(updateServer);
 }
 
-void CNNError::RunModalText(wchar_t const* text, bool updateServer, CWin3D* parent)
+void CNNError::RunModalText(const wchar_t* text, bool updateServer, CWin3D* parent)
 {
     RaiseErrorDialog(text, 0, parent);
     PumpUntilErrorDismissed(updateServer);
@@ -189,7 +189,7 @@ void CNNError::RunModalText(wchar_t const* text, bool updateServer, CWin3D* pare
 
 // Updates all windows but draws only the error box and the cursor.
 // Retail: 0x00473e00
-bool CNNError::RunModalMessage(char const* message)
+bool CNNError::RunModalMessage(const char* message)
 {
     if (Win3DFindByClassName("NN_Error") != nullptr)
         return true;

@@ -37,14 +37,14 @@ namespace
 
 Vector RandomLootPush(float scale)
 {
-    float const speed = (float)(2.0 * (double)rand() * RAND_SCALE_DOUBLE) * scale;
+    const float speed = (float)(2.0 * (double)rand() * RAND_SCALE_DOUBLE) * scale;
     return RandomOnUnitSphere() * speed;
 }
 
-Vector RandomLootSpin(Matrix const& orientation)
+Vector RandomLootSpin(const Matrix& orientation)
 {
-    float const x = RandomSpin();
-    float const z = RandomSpin();
+    const float x = RandomSpin();
+    const float z = RandomSpin();
     return {orientation.e[0][0] * x + orientation.e[0][2] * z,
             orientation.e[1][0] * x + orientation.e[1][2] * z,
             orientation.e[2][0] * x + orientation.e[2][2] * z};
@@ -76,7 +76,7 @@ CSrvLoot::CSrvLoot()
 }
 
 // Retail: 0x06d02cb0
-bool CSrvLoot::Find(WorldObjectID const& id)
+bool CSrvLoot::Find(const WorldObjectID& id)
 {
     // Loot cannot be found by id.
     (void)id;
@@ -91,7 +91,7 @@ bool CSrvLoot::Update(float dt)
         return false;
 
     // The client of a player moves his loot.
-    unsigned int const mode = (OwnerPlayer() != NO_CLIENT_ID) ? CObject::UPDATE_DUMB
+    const unsigned int mode = (OwnerPlayer() != NO_CLIENT_ID) ? CObject::UPDATE_DUMB
                                                              : CObject::UPDATE_DEFAULT;
     m_Object->Update(dt, mode);
 
@@ -102,24 +102,24 @@ bool CSrvLoot::Update(float dt)
 
     if (!IsInvincible())
     {
-        double const newCheckTimer = (double)dt + (double)m_CheckTimer;
+        const double newCheckTimer = (double)dt + (double)m_CheckTimer;
         m_CheckTimer = (float)newCheckTimer;
         m_UnseenLife = m_UnseenLife - dt;
         if (newCheckTimer > PLAYER_SCAN_INTERVAL_SECONDS)
         {
-            float const radiusSq = g_GameConsts.LootUnseenRadius * g_GameConsts.LootUnseenRadius;
+            const float radiusSq = g_GameConsts.LootUnseenRadius * g_GameConsts.LootUnseenRadius;
             ObjDBCursor cursor(OBJ_SHIP_MASK);
-            IObjRW const* other = GetOwnerSystem()->GetNext(&cursor);
+            const IObjRW* other = GetOwnerSystem()->GetNext(&cursor);
             while (other != nullptr)
             {
                 if (other->IsPlayer())
                 {
-                    Vector const& mine = GetPosition();
-                    Vector const& theirs = other->GetPosition();
-                    double const dx = (double)theirs.x - (double)mine.x;
-                    double const dy = (double)theirs.y - (double)mine.y;
-                    double const dz = (double)theirs.z - (double)mine.z;
-                    double const distSq = (dx * dx + dz * dz) + dy * dy;
+                    const Vector& mine = GetPosition();
+                    const Vector& theirs = other->GetPosition();
+                    const double dx = (double)theirs.x - (double)mine.x;
+                    const double dy = (double)theirs.y - (double)mine.y;
+                    const double dz = (double)theirs.z - (double)mine.z;
+                    const double distSq = (dx * dx + dz * dz) + dy * dy;
                     if (distSq < (double)radiusSq)
                         m_UnseenLife = g_GameConsts.LootUnseenLifeTime;
                 }
@@ -167,9 +167,9 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
     // reported, but not refused
     if (IsInDamageCallback())
     {
-        char const* const causeName = DamageList::DmgCauseToString(damage.Cause);
-        char const* const archName = Cloot()->GetArchetype()->Nickname.GetLogString();
-        WorldObjectID const id = GetID();
+        const char* const causeName = DamageList::DmgCauseToString(damage.Cause);
+        const char* const archName = Cloot()->GetArchetype()->Nickname.GetLogString();
+        const WorldObjectID id = GetID();
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ID(0x%X) Arch(%s): Tried to apply damage of type %s within "
               "another damage callback.",
@@ -180,7 +180,7 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
 
     if (damage.Count != 0)
     {
-        for (DamageEntry const& entry : damage.Entries)
+        for (const DamageEntry& entry : damage.Entries)
         {
             if (entry.SubObjID == SUBOBJ_ID_ROOT)
             {
@@ -210,18 +210,18 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
 // Retail: 0x06cf2910
 bool CSrvLoot::UpdateDecay(float dt)
 {
-    Archetype::CEquipmentArchetype const* const contents = Cloot()->ContentsArch();
+    const Archetype::CEquipmentArchetype* const contents = Cloot()->ContentsArch();
     if (contents->GetClassType() != Archetype::A_CLASS_COMMODITY)
         return true;
 
-    double const decay =
-        (double)static_cast<Archetype::CCommodityArchetype const*>(Cloot()->ContentsArch())
+    const double decay =
+        (double)static_cast<const Archetype::CCommodityArchetype*>(Cloot()->ContentsArch())
                                 ->GetDecayPerSecond() *
         (double)dt;
     if (decay <= 0.0)
         return true;
 
-    double const newAccum = decay + (double)m_DecayAccum;
+    const double newAccum = decay + (double)m_DecayAccum;
     m_DecayAccum = (float)newAccum;
     if (newAccum <= (double)Cloot()->ContentsArch()->HitPts)
         return true;
@@ -259,7 +259,7 @@ void CSrvLoot::SplitStack()
         return;
 
     unsigned int remaining = Cloot()->GetUnits();
-    unsigned int const perContainer =
+    const unsigned int perContainer =
         (unsigned int)Cloot()->ContentsArch()->UnitsPerContainer;
     if (perContainer >= remaining)
         return;
@@ -278,7 +278,7 @@ void CSrvLoot::SplitStack()
         record.ContentsArch = Cloot()->ContentsArch();
         record.ContentsHitPts = Cloot()->GetContentsHitPts();
         record.Count = (int)((remaining > perContainer) ? perContainer : remaining);
-        Archetype::CEquipmentArchetype const* const appearance =
+        const Archetype::CEquipmentArchetype* const appearance =
             const_cast<Archetype::CEquipmentArchetype*>(record.ContentsArch)->GetLootAppearance();
         record.Arch = appearance;
         record.HitPts = appearance->HitPts;
@@ -292,7 +292,7 @@ void CSrvLoot::SplitStack()
 
     if (!records.empty())
     {
-        int const count = (int)records.size();
+        const int count = (int)records.size();
         GetOwnerSystem()->CreateLoot(GetID(), LOOT_CREATE_DROPPED, &records[0], count);
     }
 }

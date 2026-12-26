@@ -6,7 +6,7 @@
 #pragma once
 
 // Keys that the file omits keep their defaults.
-void LoadClientSoundCfgINI(char const* fullPath);
+void LoadClientSoundCfgINI(const char* fullPath);
 
 enum ClientAudioMode : int
 {

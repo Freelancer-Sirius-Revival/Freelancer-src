@@ -64,10 +64,10 @@ namespace
     // The steps from an edge to the edge of the neighbour triangle with the same two points, in units
     // of an edge. Each triangle has the size of four edges.
     template <int TRIANGLE_COUNT>
-    int OppositeEdgeOffset(HullTriangle const (&triangles)[TRIANGLE_COUNT], int triangle, int edge)
+    int OppositeEdgeOffset(const HullTriangle (&triangles)[TRIANGLE_COUNT], int triangle, int edge)
     {
-        uint32_t const start = triangles[triangle].Corners[edge];
-        uint32_t const end = triangles[triangle].Corners[(edge + 1) % 3];
+        const uint32_t start = triangles[triangle].Corners[edge];
+        const uint32_t end = triangles[triangle].Corners[(edge + 1) % 3];
         for (int other = 0; other < TRIANGLE_COUNT; ++other)
         {
             for (int otherEdge = 0; otherEdge < 3; ++otherEdge)
@@ -82,9 +82,9 @@ namespace
 
     // The bounding box of the points has its centre at 0 and the size 2 * halfExtents.
     template <int POINT_COUNT, int TRIANGLE_COUNT>
-    IVP_Compact_Surface* CreateHullSurface(Vector const (&points)[POINT_COUNT],
-                                           HullTriangle const (&triangles)[TRIANGLE_COUNT],
-                                           HullMass const& mass, Vector const& halfExtents)
+    IVP_Compact_Surface* CreateHullSurface(const Vector (&points)[POINT_COUNT],
+                                           const HullTriangle (&triangles)[TRIANGLE_COUNT],
+                                           const HullMass& mass, const Vector& halfExtents)
     {
         using Hull = HullSurface<POINT_COUNT, TRIANGLE_COUNT>;
         constexpr int LEDGE_OFFSET = offsetof(Hull, Ledge);
@@ -115,7 +115,7 @@ namespace
             triangle.TriInfo = (uint32_t)index | triangles[index].FarTriangle << 12;
             for (int edge = 0; edge < 3; ++edge)
             {
-                uint32_t const opposite = (uint32_t)OppositeEdgeOffset(triangles, index, edge) & OPPOSITE_OFFSET_MASK;
+                const uint32_t opposite = (uint32_t)OppositeEdgeOffset(triangles, index, edge) & OPPOSITE_OFFSET_MASK;
                 triangle.CEdge[edge].Data = triangles[index].Corners[edge] | opposite << 16;
             }
         }
@@ -136,14 +136,14 @@ namespace
 
 IVP_Compact_Surface* CmnPhySys::CreatePyramidSurface()
 {
-    Vector const points[] = {
+    const Vector points[] = {
         { -0.5f, -0.5f,  0.5f },
         {  0.5f,  0.5f,  0.5f },
         { -0.5f,  0.5f,  0.5f },
         {  0.5f, -0.5f,  0.5f },
         {  0.0f,  0.0f, -0.5f },  // the tip
     };
-    HullTriangle const triangles[] = {
+    const HullTriangle triangles[] = {
         { { 0, 1, 2 }, 2 },  // the base
         { { 0, 3, 1 }, 2 },
         { { 4, 2, 1 }, 5 },  // the sides
@@ -163,12 +163,12 @@ IVP_Compact_Surface* CmnPhySys::CreatePyramidSurface()
     return CreateHullSurface(points, triangles, mass, { 0.5f, 0.5f, 0.5f });
 }
 
-IVP_Compact_Surface* CmnPhySys::CreateBoxSurface(Vector const& halfExtents)
+IVP_Compact_Surface* CmnPhySys::CreateBoxSurface(const Vector& halfExtents)
 {
-    float const x = halfExtents.x;
-    float const y = halfExtents.y;
-    float const z = halfExtents.z;
-    Vector const points[] = {
+    const float x = halfExtents.x;
+    const float y = halfExtents.y;
+    const float z = halfExtents.z;
+    const Vector points[] = {
         {  x,  y, -z },
         {  x, -y, -z },
         { -x,  y, -z },
@@ -179,7 +179,7 @@ IVP_Compact_Surface* CmnPhySys::CreateBoxSurface(Vector const& halfExtents)
         { -x, -y,  z },
     };
     // Two for each side.
-    HullTriangle const triangles[] = {
+    const HullTriangle triangles[] = {
         { { 0, 1, 2 }, 9 },   // -z
         { { 2, 1, 3 }, 8 },
         { { 0, 4, 1 }, 11 },  // x
@@ -195,9 +195,9 @@ IVP_Compact_Surface* CmnPhySys::CreateBoxSurface(Vector const& halfExtents)
     };
 
     // The mean squares of the distance from the middle along each axis.
-    float const meanX = x * x / 3.0f;
-    float const meanY = y * y / 3.0f;
-    float const meanZ = z * z / 3.0f;
+    const float meanX = x * x / 3.0f;
+    const float meanY = y * y / 3.0f;
+    const float meanZ = z * z / 3.0f;
 
     HullMass mass;
     mass.Center = { 0.0f, 0.0f, 0.0f };

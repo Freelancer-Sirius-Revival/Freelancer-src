@@ -60,7 +60,7 @@ void FileMap::Close()
 }
 
 // Retail: 0x06262750
-bool FileMap::Open(char const* path)
+bool FileMap::Open(const char* path)
 {
     Close();
     m_FileName = path;
@@ -86,7 +86,7 @@ bool FileMap::Open(char const* path)
 }
 
 // Retail: 0x06262980
-bool FileMap::OpenMemory(void const* buffer, unsigned int bytes)
+bool FileMap::OpenMemory(const void* buffer, unsigned int bytes)
 {
     if (buffer == nullptr || bytes == 0)
         return false;
@@ -127,7 +127,7 @@ unsigned int FileMap::GetFileLength() const
 }
 
 // Retail: 0x062629d0
-char const* FileMap::GetFileName() const
+const char* FileMap::GetFileName() const
 {
     return m_FileName.c_str();
 }
@@ -138,10 +138,10 @@ void* FileMap::RequestPointer(unsigned int& bytes)
 {
     if (m_View != nullptr && m_Cursor < m_Size)
     {
-        unsigned int const remain = m_Size - m_Cursor;
+        const unsigned int remain = m_Size - m_Cursor;
         if (bytes > remain)
             bytes = remain;
-        unsigned int const start = m_Cursor;
+        const unsigned int start = m_Cursor;
         m_Cursor = start + bytes;
         return m_View + start;
     }
@@ -155,11 +155,11 @@ unsigned int FileMap::Read(void* dest, unsigned int bytes)
     if (m_View == nullptr || m_Cursor >= m_Size)
         return 0;
 
-    unsigned int const remain = m_Size - m_Cursor;
+    const unsigned int remain = m_Size - m_Cursor;
     if (bytes > remain)
         bytes = remain;
 
-    char const* const src = m_View + m_Cursor;
+    const char* const src = m_View + m_Cursor;
     m_Cursor += bytes;
     if (src != nullptr)
         memcpy(dest, src, bytes);
@@ -172,7 +172,7 @@ namespace
     template <typename T>
     bool ReadBiniPtr(FileMap& map, T*& out)
     {
-        unsigned int const want = sizeof(T);
+        const unsigned int want = sizeof(T);
         unsigned int got = want;
         out = static_cast<T*>(map.RequestPointer(got));
         if (got != want)
@@ -185,19 +185,19 @@ namespace
 } // namespace
 
 // Retail: 0x0626c010
-bool FileMap::ReadPtr(BINI_Header const*& out)
+bool FileMap::ReadPtr(const BINI_Header*& out)
 {
     return ReadBiniPtr(*this, out);
 }
 
 // Retail: 0x0626c060
-bool FileMap::ReadPtr(BINI_Block const*& out)
+bool FileMap::ReadPtr(const BINI_Block*& out)
 {
     return ReadBiniPtr(*this, out);
 }
 
 // Retail: 0x0626c0b0
-bool FileMap::ReadPtr(BINI_Value const*& out)
+bool FileMap::ReadPtr(const BINI_Value*& out)
 {
     return ReadBiniPtr(*this, out);
 }
@@ -234,7 +234,7 @@ void LineParser32::Clear()
 }
 
 // Retail: 0x06262e70
-void LineParser32::Set(char const* text, unsigned int count)
+void LineParser32::Set(const char* text, unsigned int count)
 {
     if (count > MAX_CHARS)
         count = MAX_CHARS;
@@ -289,10 +289,10 @@ int LineParser32::FindChar(char ch) const
 
 // The position moves past the terminator.
 // Retail: 0x06262f70
-unsigned int LineParser32::ReadString(char* dest, char const* terminators)
+unsigned int LineParser32::ReadString(char* dest, const char* terminators)
 {
-    char const* const start = m_Buffer + m_Position;
-    unsigned int const count = (unsigned int)strcspn(start, terminators);
+    const char* const start = m_Buffer + m_Position;
+    const unsigned int count = (unsigned int)strcspn(start, terminators);
     memcpy(dest, start, count);
     dest[count] = '\0';
     m_Position += count + 1;
@@ -321,7 +321,7 @@ unsigned int LineParser32::FetchString(char* dest, unsigned int endPos)
     int count = (int)(endPos - m_Position);
     if (count > 0)
     {
-        char const* last = m_Buffer + m_Position + count - 1;
+        const char* last = m_Buffer + m_Position + count - 1;
         while (*last == ' ' || *last == '\t')
         {
             count -= 1;
@@ -346,7 +346,7 @@ unsigned int LineParser32::ReadTerminator(char* dest, char term)
 // Retail: 0x0630f250
 unsigned int LineParser32::ReadTerminator2(char* dest, char termA, char termB)
 {
-    char const* const start = m_Buffer + m_Position;
+    const char* const start = m_Buffer + m_Position;
     unsigned int count = 0;
     while (m_Position < m_Length && m_Buffer[m_Position] != termA && m_Buffer[m_Position] != termB)
     {
@@ -384,9 +384,9 @@ bool TextFile32::ReadLine(LineParser32& line)
     LineNum += 1;
     line.Clear();
 
-    unsigned int const start = m_Cursor;
+    const unsigned int start = m_Cursor;
     unsigned int window = LineParser32::MAX_CHARS;
-    char const* const text = static_cast<char const*>(RequestPointer(window));
+    const char* const text = static_cast<const char*>(RequestPointer(window));
     if (text == nullptr)
         return false;
 

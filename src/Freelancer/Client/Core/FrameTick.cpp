@@ -127,7 +127,7 @@ void TickClientFrame(double deltaSeconds)
         Timing::UpdateGlobalTime(deltaSeconds);
 
     // The code below can change g_Server.
-    bool const serverChanged = s_FrameLastServer != g_Server;
+    const bool serverChanged = s_FrameLastServer != g_Server;
     if (serverChanged)
         s_FrameLastServer = g_Server;
 

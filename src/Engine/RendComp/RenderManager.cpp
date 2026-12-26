@@ -96,7 +96,7 @@ namespace
         Transform rotated;
         if ((flags & DRAW_ROTATE_OFFSET) != 0)
         {
-            Vector const offset = RotateVector(mat->rotation, mat->translation);
+            const Vector offset = RotateVector(mat->rotation, mat->translation);
             rotated.rotation = mat->rotation;
             rotated.translation = offset;
             source = &rotated;
@@ -105,11 +105,11 @@ namespace
         composed = *source;
         if ((flags & DRAW_CONJUGATE) != 0)
         {
-            Vector const offset = InverseRotateVector(world->rotation, world->translation);
+            const Vector offset = InverseRotateVector(world->rotation, world->translation);
             Transform inverse;
             inverse.translation = -offset;
             inverse.rotation = Transpose(world->rotation);
-            Transform const worldTimesMatrix = MultiplyTransforms(*world, composed);
+            const Transform worldTimesMatrix = MultiplyTransforms(*world, composed);
             composed = MultiplyTransforms(worldTimesMatrix, inverse);
             flags &= ~DRAW_CONJUGATE;
         }
@@ -127,7 +127,7 @@ namespace
         g_Services.Engine->GetInstanceExtent(inst, INSTANCE_EXTENT_SELF, &radius, &center);
         if (radius < MIN_CULL_RADIUS)
             radius = FALLBACK_CULL_RADIUS;
-        Vector const worldCenter = TransformPoint(*world, center);
+        const Vector worldCenter = TransformPoint(*world, center);
         const Transform* view = (camera->GetViewTransform());
         Vector viewCenter = TransformPoint(*view, worldCenter);
         depth = (viewCenter.z < 0.0f) ? -viewCenter.z : viewCenter.z;
@@ -552,7 +552,7 @@ int DACOM_API CRenderManager::DestroyArchetype(ArchetypeIndex archetype)
 
 int DACOM_API CRenderManager::QueryArchetype(ArchetypeIndex archetype, const char* iid, void** out)
 {
-    FLODSet const* set = FindSet(archetype);
+    const FLODSet* set = FindSet(archetype);
     if (set == nullptr)
         return -1;
     if (set->CurrentLOD == set->GetLODCount())
@@ -560,7 +560,7 @@ int DACOM_API CRenderManager::QueryArchetype(ArchetypeIndex archetype, const cha
         *out = nullptr;
         return GR_NOT_FOUND;
     }
-    FLODEntry const& entry = set->Entries[set->CurrentLOD];
+    const FLODEntry& entry = set->Entries[set->CurrentLOD];
     return entry.Plugin->QueryHandle(entry.Handle, iid, out);
 }
 
@@ -609,7 +609,7 @@ int DACOM_API CRenderManager::QueryInstance(InstanceIndex instance, const char* 
     const ArchetypeIndex arch = InstanceArchetype(instance);
     if (arch == INVALID_ARCHETYPE_INDEX)
         return -1;
-    FLODSet const* set = FindSet(arch);
+    const FLODSet* set = FindSet(arch);
     if (set == nullptr)
         return -1;
     if (set->CurrentLOD == set->GetLODCount())
@@ -617,7 +617,7 @@ int DACOM_API CRenderManager::QueryInstance(InstanceIndex instance, const char* 
         *out = nullptr;
         return GR_NOT_FOUND;
     }
-    FLODEntry const& entry = set->Entries[set->CurrentLOD];
+    const FLODEntry& entry = set->Entries[set->CurrentLOD];
     return entry.Plugin->QueryMeshInstance(instance, entry.Handle, iid, out);
 }
 
@@ -635,7 +635,7 @@ int DACOM_API CRenderManager::QueryGeometry(ArchetypeIndex id, float lod, int qu
     FLODSet* set = FindSet(id);
     if (set == nullptr)
         return 0;
-    FLODEntry const* entry = set->Pick(lod);
+    const FLODEntry* entry = set->Pick(lod);
     if (entry == nullptr)
         return 0;
     return entry->Plugin->QueryGeometry(entry->Handle, queryMode, flags, out) ? 1 : 0;
@@ -647,7 +647,7 @@ int DACOM_API CRenderManager::GetBounds(ArchetypeIndex id, float lod, float* out
     FLODSet* set = FindSet(id);
     if (set == nullptr)
         return 0;
-    FLODEntry const* entry = set->Pick(lod);
+    const FLODEntry* entry = set->Pick(lod);
     if (entry == nullptr)
         return 0;
     return entry->Plugin->GetBounds(entry->Handle, out) ? 1 : 0;
@@ -659,7 +659,7 @@ int DACOM_API CRenderManager::GetCentroid(ArchetypeIndex id, float lod, void* ou
     FLODSet* set = FindSet(id);
     if (set == nullptr)
         return 0;
-    FLODEntry const* entry = set->Pick(lod);
+    const FLODEntry* entry = set->Pick(lod);
     if (entry == nullptr)
         return 0;
     return entry->Plugin->GetCentroid(entry->Handle, static_cast<Vector*>(out)) ? 1 : 0;
@@ -700,7 +700,7 @@ int CRenderManager::DrawSelectedLOD(ICamera* camera, InstanceIndex inst, float t
     if (set == nullptr)
         return rank;
     unsigned long submitFlags = flags;
-    FLODEntry const* entry = nullptr;
+    const FLODEntry* entry = nullptr;
     if ((flags & DRAW_KEEP_CURRENT) != 0)
     {
         if (set->CurrentLOD < set->GetLODCount())
@@ -802,7 +802,7 @@ int DACOM_API CRenderManager::SetInstanceLOD(InstanceIndex inst, int index)
 // Retail: 0x06c335b0
 int DACOM_API CRenderManager::GetArchetypeLODCount(ArchetypeIndex id, int* out)
 {
-    FLODSet const* set = FindSet(id);
+    const FLODSet* set = FindSet(id);
     if (set == nullptr)
         return -1;
     *out = set->GetLODCount();
@@ -812,7 +812,7 @@ int DACOM_API CRenderManager::GetArchetypeLODCount(ArchetypeIndex id, int* out)
 // Retail: 0x06c33610
 int DACOM_API CRenderManager::GetArchetypeCurrentLOD(ArchetypeIndex id, int* out)
 {
-    FLODSet const* set = FindSet(id);
+    const FLODSet* set = FindSet(id);
     if (set == nullptr)
         return -1;
     *out = set->CurrentLOD;
@@ -834,7 +834,7 @@ int DACOM_API CRenderManager::SetArchetypeLOD(ArchetypeIndex id, int index)
 int DACOM_API CRenderManager::GetArchetypeLODRange(ArchetypeIndex id, int index,
                                                    float* outNearDistance, float* outFarDistance)
 {
-    FLODSet const* set = FindSet(id);
+    const FLODSet* set = FindSet(id);
     if (set == nullptr || index >= set->GetLODCount())
         return -1;
     *outNearDistance = set->LODRanges[index];
@@ -881,12 +881,12 @@ int DACOM_API CRenderManager::SetInstanceLODRange(InstanceIndex inst, int index,
 int DACOM_API CRenderManager::QueryGeometryAtLOD(ArchetypeIndex id, int lodIndex, int queryMode,
                                                  unsigned long flags, void* /*unusedA*/, int* out, void* /*unusedB*/)
 {
-    FLODSet const* set = FindSet(id);
+    const FLODSet* set = FindSet(id);
     if (set == nullptr)
         return 0;
     if (lodIndex >= set->GetLODCount())
         return 0;
-    FLODEntry const& entry = set->Entries[lodIndex];
+    const FLODEntry& entry = set->Entries[lodIndex];
     return entry.Plugin->QueryGeometry(entry.Handle, queryMode, flags, out) ? 1 : 0;
 }
 
@@ -916,7 +916,7 @@ int DACOM_API CRenderManager::GetArchetypeRootLODSelection(ArchetypeIndex key, v
                                                            unsigned long* out)
 {
     *out = 0;
-    FLODSet const* set = FindSet(key);
+    const FLODSet* set = FindSet(key);
     if (set == nullptr)
         return -1;
     if (set->RootLODSelection)

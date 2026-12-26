@@ -76,7 +76,7 @@ namespace Universe
     struct SystemZone
     {
         INIReader::State ReaderState;
-        IZone const* Zone;
+        const IZone* Zone;
     };
 
     // A star system. The members are public because Common, Server and freelancer read many of them
@@ -85,26 +85,26 @@ namespace Universe
     {
         virtual StarSystemID GetID() const = 0;
         // One function for both bases of CSystem.
-        virtual FixedString<64> const& GetMsgIDPrefix() const = 0;
-        virtual char const* GetNickname() const = 0;
+        virtual const FixedString<64>& GetMsgIDPrefix() const = 0;
+        virtual const char* GetNickname() const = 0;
         virtual int GetStridName() const = 0;
         virtual int GetIDsInfo() const = 0;
-        virtual char const* GetFile() const = 0;
+        virtual const char* GetFile() const = 0;
         // In the order of the file.
-        virtual std::list<SystemZone> const* GetZones() const = 0;
+        virtual const std::list<SystemZone>* GetZones() const = 0;
         // Built at the first call.
         virtual ISpatialPartition* GetZoneTree() const = 0;
         // The properties of all zones that the sphere touches. Of the zones with a
         // ZONE_PROP_OBJECT_ZONE bit only the one with the smallest radius counts.
-        virtual unsigned GetSphereProperties(Geometry::Sphere const* query) const = 0;
+        virtual unsigned GetSphereProperties(const Geometry::Sphere* query) const = 0;
         // The properties of all zones that the sphere touches.
-        virtual unsigned GetNestedProperties(Geometry::Sphere const* query) const = 0;
+        virtual unsigned GetNestedProperties(const Geometry::Sphere* query) const = 0;
         // The zone with the smallest radius that contains point.
-        virtual IZone const* GetSmallestZoneAt(Vector const* point) const = 0;
+        virtual const IZone* GetSmallestZoneAt(const Vector* point) const = 0;
         // As GetSmallestZoneAt, for zones with drag, interference or damage.
-        virtual IZone const* GetSmallestPhysicalZoneAt(Vector const* point) const = 0;
+        virtual const IZone* GetSmallestPhysicalZoneAt(const Vector* point) const = 0;
         // As GetSmallestZoneAt, for zones that have a property of mask.
-        virtual IZone const* GetSmallestZoneWithPropertiesAt(Vector const* point, unsigned mask) const = 0;
+        virtual const IZone* GetSmallestZoneWithPropertiesAt(const Vector* point, unsigned mask) const = 0;
         virtual int GetConnectionCount() const = 0;
         // False when index is out of range.
         virtual bool GetConnection(unsigned index, SystemConnection* out) const = 0;
@@ -113,7 +113,7 @@ namespace Universe
         virtual int GetObjectCount() const = 0;
         // False when index is out of range. Not "GetObject", which <wingdi.h> defines as a macro.
         virtual bool GetSystemObject(unsigned index, SystemObject* out) const = 0;
-        virtual Vector const* GetPos() const = 0;
+        virtual const Vector* GetPos() const = 0;
         virtual unsigned char GetVisit() const = 0;
         virtual void SetVisit(unsigned char newVisit) = 0;
         virtual float GetNavMapScale() const = 0;
@@ -134,11 +134,11 @@ namespace Universe
     struct IBase
     {
         virtual UniverseBaseID GetID() const = 0;
-        virtual char const* GetNickname() const = 0;
+        virtual const char* GetNickname() const = 0;
         virtual int GetStridName() const = 0;
-        virtual char const* GetFile() const = 0;
+        virtual const char* GetFile() const = 0;
         virtual StarSystemID GetSystem() const = 0;
-        virtual char const* GetBgcsBaseRunBy() const = 0;
+        virtual const char* GetBgcsBaseRunBy() const = 0;
         virtual GameArchetypeID GetShipSml01() const = 0;
         virtual GameArchetypeID GetShipSml02() const = 0;
         virtual GameArchetypeID GetShipSml03() const = 0;
@@ -225,7 +225,7 @@ namespace Universe
         // that edge_fraction gives.
         //
         // The double results are used without a rounding to float.
-        virtual double GetImmersion(Vector const& point) const = 0;
+        virtual double GetImmersion(const Vector& point) const = 0;
     };
 
     constexpr int ZONE_PHYSICAL_EFFECT_NOT_CACHED = -1;
@@ -236,30 +236,30 @@ namespace Universe
     {
         virtual SpaceZoneID GetID() const = 0;
         virtual StarSystemID GetSystem() const = 0;
-        virtual Transform const& GetTransform() const = 0;
-        virtual Vector const& GetPos() const = 0;
-        virtual Matrix const& GetOrientation() const = 0;
+        virtual const Transform& GetTransform() const = 0;
+        virtual const Vector& GetPos() const = 0;
+        virtual const Matrix& GetOrientation() const = 0;
         virtual unsigned GetShape() const = 0;
         virtual unsigned long GetProperties() const = 0;
-        virtual Vector const& GetFogColor() const = 0;          // property_fog_color
+        virtual const Vector& GetFogColor() const = 0;          // property_fog_color
         virtual Vector GetSize() const = 0;
         virtual long GetMeshHandle() const = 0;
         virtual float GetRadius() const = 0;                    // of the bounding sphere
 
         // The zone grows by margin.
-        virtual bool InZone(Vector const& point, float margin) const = 0;
+        virtual bool InZone(const Vector& point, float margin) const = 0;
         // As InZone, without regard to the height.
-        virtual bool InZoneXZ(Vector const& point, float margin) const = 0;
+        virtual bool InZoneXZ(const Vector& point, float margin) const = 0;
         // From the surface, negative inside.
-        virtual double GetDistance(Vector const& point) const = 0;
+        virtual double GetDistance(const Vector& point) const = 0;
         // From the centre to the surface. direction is in world space and has the length 1.
-        virtual double GetRadiusAlong(Vector const& direction) const = 0;
+        virtual double GetRadiusAlong(const Vector& direction) const = 0;
         // The point where the line from the centre through point leaves the zone.
-        virtual Vector GetSurfacePoint(Vector const& point) const = 0;
+        virtual Vector GetSurfacePoint(const Vector& point) const = 0;
         // The distance from the centre divided by the radius in that direction: 1 at the surface.
-        virtual double ClassifyPoint(Vector const& point) const = 0;
+        virtual double ClassifyPoint(const Vector& point) const = 0;
         // The first point where the line from start to end enters the zone.
-        virtual bool Intersect(Vector const& start, Vector const& end, Vector& outHit) const = 0;
+        virtual bool Intersect(const Vector& start, const Vector& end, Vector& outHit) const = 0;
 
         virtual float GetEdgeFraction() const = 0;
         virtual bool HasPhysicalEffect() const = 0;
@@ -270,11 +270,11 @@ namespace Universe
         virtual int GetPopulationCount() const = 0;
         // False when index is out of range.
         virtual bool GetPopulationEntry(int index, ReputationGroupID& outID, float& outWeight) const = 0;
-        virtual WeightedVector<ReputationGroupID> const& GetPopulation() const = 0;
+        virtual const WeightedVector<ReputationGroupID>& GetPopulation() const = 0;
         virtual bool HasPathLabel() const = 0;
         virtual IDString GetMusic() const = 0;
         // True when the zone has spacedust.
-        virtual bool GetSpacedust(char const*& outSpacedust, int& outMaxParticles) const = 0;
+        virtual bool GetSpacedust(const char*& outSpacedust, int& outMaxParticles) const = 0;
         virtual CmnAsteroid::LootableZoneEntry* GetLootableInfo() const = 0;
         virtual unsigned char GetVisit() const = 0;
         virtual int GetName() const = 0;
@@ -321,7 +321,7 @@ namespace Universe
         SOLAR_GATE_AIRLOCK = 3,
     };
 
-    COMMON_API bool __cdecl Startup(char const* relPath);
+    COMMON_API bool __cdecl Startup(const char* relPath);
 
     COMMON_API void __cdecl Shutdown();
 
@@ -329,30 +329,30 @@ namespace Universe
     COMMON_API double __cdecl SecondsToDays(double seconds);
 
     COMMON_API unsigned __cdecl NumSystems();  // retail: num_systems
-    COMMON_API StarSystemID __cdecl GetSystemID(char const* nickname);  // retail: get_system_id
-    COMMON_API ISystem const* __cdecl GetSystem(StarSystemID systemID);  // retail: get_system
+    COMMON_API StarSystemID __cdecl GetSystemID(const char* nickname);  // retail: get_system_id
+    COMMON_API const ISystem* __cdecl GetSystem(StarSystemID systemID);  // retail: get_system
     // Appends relPath to the folder of universe.ini. dest needs room for MAX_PATH characters.
-    COMMON_API void __cdecl GetFilename(char* dest, char const* relPath);  // retail: get_filename
+    COMMON_API void __cdecl GetFilename(char* dest, const char* relPath);  // retail: get_filename
     COMMON_API ISystem* __cdecl GetFirstSystem();
     COMMON_API ISystem* __cdecl GetNextSystem();
 
     COMMON_API unsigned __cdecl NumBases();  // retail: num_bases
-    COMMON_API UniverseBaseID __cdecl GetBaseID(char const* nickname);  // retail: get_base_id
+    COMMON_API UniverseBaseID __cdecl GetBaseID(const char* nickname);  // retail: get_base_id
     COMMON_API IBase* __cdecl GetBase(UniverseBaseID nicknameID);  // retail: get_base
     COMMON_API IBase* __cdecl GetFirstBase();
     COMMON_API IBase* __cdecl GetNextBase();
 
     // The names of zones are unique in all systems.
-    COMMON_API IZone const* __cdecl GetZone(SpaceZoneID zoneID);  // retail: get_zone
+    COMMON_API const IZone* __cdecl GetZone(SpaceZoneID zoneID);  // retail: get_zone
     // retail: get_zone
-    COMMON_API IZone const* __cdecl GetZone(char const* nickname);
+    COMMON_API const IZone* __cdecl GetZone(const char* nickname);
     // retail: get_non_const_zone
-    COMMON_API IZone* __cdecl GetNonConstZone(char const* nickname);
+    COMMON_API IZone* __cdecl GetNonConstZone(const char* nickname);
     // retail: get_non_const_zone
     COMMON_API IZone* __cdecl GetNonConstZone(SpaceZoneID zoneID);
     // The zones of a system in the order of its file.
-    COMMON_API IZone const* __cdecl FirstZone(StarSystemID systemID);  // retail: first_zone
-    COMMON_API IZone const* __cdecl NextZone(IZone const* current);  // retail: next_zone
+    COMMON_API const IZone* __cdecl FirstZone(StarSystemID systemID);  // retail: first_zone
+    COMMON_API const IZone* __cdecl NextZone(const IZone* current);  // retail: next_zone
 
     // The system that the object leads to, 0 for an object without goto.
     COMMON_API StarSystemID __cdecl GetGateSystem(WorldObjectID nicknameID);  // retail: get_gate_system

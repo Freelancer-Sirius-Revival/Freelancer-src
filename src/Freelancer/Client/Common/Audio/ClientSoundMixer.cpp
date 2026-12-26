@@ -58,7 +58,7 @@ namespace
     // The volume change for the audio mode: in space the cockpit's sounds are silent, in HUD mode
     // the others are quieter.
     // Retail: 0x00429950
-    float SourceModeDB(CSoundSource const* source, int mode)
+    float SourceModeDB(const CSoundSource* source, int mode)
     {
         if (mode == CLIENT_AUDIO_MODE_HUD && !source->Cockpit)
             return GetClientCockpitAttenuation();
@@ -70,9 +70,9 @@ namespace
 
 // The options, the ducking and the audio mode. Interface sounds and SOUND_SOURCE_VOICE are not
 // ducked; interface sounds are silent in space.
-float SourceCategoryDB(CSoundSource const* source)
+float SourceCategoryDB(const CSoundSource* source)
 {
-    int const mode = GetClientAudioMode();
+    const int mode = GetClientAudioMode();
     float base = 0.0f;
     float modeDB = 0.0f;
     bool duck = false;
@@ -113,7 +113,7 @@ float SourceCategoryDB(CSoundSource const* source)
     return base + modeDB;
 }
 
-bool IsBackgroundMusicSource(CStreamedSource const* source)
+bool IsBackgroundMusicSource(const CStreamedSource* source)
 {
     return source == s_BackgroundMusic;
 }
@@ -138,7 +138,7 @@ namespace
         IDString id;
         id.ID = nicknameID;
 
-        float const silenceFloat = GetClientCrossFadeSilence();
+        const float silenceFloat = GetClientCrossFadeSilence();
         float fadeTime = GetClientMusicFadeTime();
         if (fade >= 0.f)
             fadeTime = fade;
@@ -147,7 +147,7 @@ namespace
         {
             if (!id.IsEmpty())
             {
-                Archetype::ISound const* const current = LookupClientSoundArch(&id);
+                const Archetype::ISound* const current = LookupClientSoundArch(&id);
                 if ((*slot)->GetArch() == current)
                     return true;
             }
@@ -212,7 +212,7 @@ namespace
 
     // Without a camera the listener stays where it is. The velocity comes from
     // s_SoundListenerObject.
-    void UpdateMixerListener(ICamera const* camera)
+    void UpdateMixerListener(const ICamera* camera)
     {
         ISoundManager* const sound = DALib::g_Sound;
         if (camera != nullptr)
@@ -246,7 +246,7 @@ namespace
     struct MixerRanksBefore
     {
         // Retail: 0x0042a970
-        bool operator()(CSoundSource const* a, CSoundSource const* b) const
+        bool operator()(const CSoundSource* a, const CSoundSource* b) const
         {
             return a != nullptr && b != nullptr && b->GetMixerScale() < a->GetMixerScale();
         }
@@ -364,11 +364,11 @@ void PopClientSoundDucking()
 }
 
 // Retail: 0x00428430
-void StopAllClientSoundsExceptArch(Archetype::ISound const* keepArch)
+void StopAllClientSoundsExceptArch(const Archetype::ISound* keepArch)
 {
     StopBackgroundSource(s_BackgroundMusic);
     StopBackgroundSource(s_BackgroundAmbient);
-    StopSourcesIf([keepArch](CSoundSource const* source) { return source->GetArch() != keepArch; });
+    StopSourcesIf([keepArch](const CSoundSource* source) { return source->GetArch() != keepArch; });
     if (DALib::g_Sound != nullptr)
         DALib::g_Sound->MixerTick(nullptr);
     s_DuckTargetDB = 0.f;
@@ -397,7 +397,7 @@ void SetClientSoundListenerObject(ICamera* cameraOrNull)
 }
 
 // Retail: 0x00428040
-void TickClientSoundMixer(ICamera const* camera, float deltaSeconds)
+void TickClientSoundMixer(const ICamera* camera, float deltaSeconds)
 {
     UpdateDuckingFade(deltaSeconds);
     UpdateMixerListener(camera);
@@ -453,9 +453,9 @@ bool ClientSoundFadeDB(float fromDB, float toDB, float dt, float* remaining, flo
     }
 
     // Double, because the powers of the two ends can be nine orders of magnitude apart.
-    double const from = exp(fromDB * DB_TO_LN_POWER);
-    double const to = exp(toDB * DB_TO_LN_POWER);
-    double const power = from + (to - from) * (dt / (*remaining + dt));
+    const double from = exp(fromDB * DB_TO_LN_POWER);
+    const double to = exp(toDB * DB_TO_LN_POWER);
+    const double power = from + (to - from) * (dt / (*remaining + dt));
     *outDB = power > SILENCE_POWER_RATIO ? (float)(10.0 * log10(power)) : SILENCE_DB;
     return true;
 }

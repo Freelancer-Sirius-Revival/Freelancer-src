@@ -18,14 +18,14 @@ public:
     virtual ~CMD5Hash();
 
     // Always true.
-    bool AddData(void const* data, unsigned long length);
+    bool AddData(const void* data, unsigned long length);
     // Finishes the digest; AddData must not be called after it.
     bool CalcValue();
     // Four hexadecimal words with hyphens between them, in the object's own buffer.
     const char* AsString();
     // Reads what AsString writes. Words missing in the text keep their value.
     void FromString(const char* text);
-    bool Compare(CMD5Hash const& other);
+    bool Compare(const CMD5Hash& other);
 
     // The four state words as bytes.
     unsigned char* GetStatePtr()
@@ -34,9 +34,9 @@ public:
     }
 
 protected:
-    void Transform(unsigned char const* block);
-    void Encode(unsigned char* output, unsigned long const* input, unsigned long length);
-    void Decode(unsigned long* output, unsigned char const* input, unsigned long length);
+    void Transform(const unsigned char* block);
+    void Encode(unsigned char* output, const unsigned long* input, unsigned long length);
+    void Decode(unsigned long* output, const unsigned char* input, unsigned long length);
 
     unsigned long m_State[4];
     unsigned long m_BitCountLow;

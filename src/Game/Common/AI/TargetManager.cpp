@@ -35,9 +35,9 @@ namespace
 {
     // The first tier that is at least as high in all three values, or 3.
     // Retail: 0x062ee240
-    int ClassifyZoneLevelTier(int const* severity)
+    int ClassifyZoneLevelTier(const int* severity)
     {
-        static int const TIERS[3][3] = { { 0, 0, 0 }, { 1, 0, 0 }, { 2, 1, 1 } };
+        static const int TIERS[3][3] = { { 0, 0, 0 }, { 1, 0, 0 }, { 2, 1, 1 } };
 
         for (int tier = 0; tier < 3; ++tier)
         {
@@ -61,17 +61,17 @@ namespace
 // The zones within ZONE_PROBE_RADIUS. outLevels gets two levels from 0 to 3, and 1 for a nebula.
 // False in a zone with damage. outLevels then stays as it is.
 // Retail: 0x062ed670
-bool TargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* outLevels)
+bool TargetManager::QueryZonePropertyLevels(const IObjInspect* probeSrc, int* outLevels)
 {
-    Vector const& pos = probeSrc->GetPosition();
+    const Vector& pos = probeSrc->GetPosition();
 
-    Universe::ISystem const* const system = m_Owner->ObjectDB->GetZoneDB();
+    const Universe::ISystem* const system = m_Owner->ObjectDB->GetZoneDB();
 
     Geometry::Sphere probe;
     probe.center = pos;
     probe.radius = ZONE_PROBE_RADIUS;
 
-    unsigned const mask = system->GetSphereProperties(&probe);
+    const unsigned mask = system->GetSphereProperties(&probe);
 
     if ((mask & Universe::ZONE_PROP_DAMAGE) != 0)
     {
@@ -100,7 +100,7 @@ void TargetManager::SetAttackState(AttackState newState)
         return;
     }
 
-    SystemManager const* const sys = m_Owner;
+    const SystemManager* const sys = m_Owner;
     m_AttackState = newState;
     pub::AI::CContentCallback* const listener = sys->Owner->GetContentCbPtr();
 
@@ -118,25 +118,25 @@ void TargetManager::SetAttackState(AttackState newState)
                 targetID = target->GetID();
             }
 
-            WorldObjectID const ownerID = sys->OwnerObject()->GetID();
+            const WorldObjectID ownerID = sys->OwnerObject()->GetID();
             listener->CombatStateNotification(pub::AI::CContentCallback::CSN_ENGAGE, ownerID, targetID);
         }
 
-        Transform const& xform = sys->SelfTarget.Iface->GetTransform();
+        const Transform& xform = sys->SelfTarget.Iface->GetTransform();
         m_AnchorPosition = xform.translation;
         break;
     }
     case ATTACK_STATE_NO_ENGAGE:
         if (listener != nullptr)
         {
-            WorldObjectID const ownerID = sys->OwnerObject()->GetID();
+            const WorldObjectID ownerID = sys->OwnerObject()->GetID();
             listener->CombatStateNotification(pub::AI::CContentCallback::CSN_NO_ENGAGE, ownerID, NO_OBJECT_ID);
         }
         break;
     case ATTACK_STATE_COMBAT_OVER:
         if (listener != nullptr)
         {
-            WorldObjectID const ownerID = sys->OwnerObject()->GetID();
+            const WorldObjectID ownerID = sys->OwnerObject()->GetID();
             listener->CombatStateNotification(pub::AI::CContentCallback::CSN_COMBAT_OVER, ownerID, NO_OBJECT_ID);
         }
         break;
@@ -210,7 +210,7 @@ void TargetManager::SetPlayerEnemyClamp(int minClamp, int maxClamp)
 // Retail: 0x062eec10
 bool TargetManager::SubmitForcedTarget(WorldObjectID targetID)
 {
-    int const count = m_NumForcedTargets;
+    const int count = m_NumForcedTargets;
     if (count >= MAX_FORCED_TARGETS)
         return false;
     for (int index = 0; index < count; ++index)
@@ -226,7 +226,7 @@ bool TargetManager::SubmitForcedTarget(WorldObjectID targetID)
 // Retail: 0x062eec50
 bool TargetManager::RemoveForcedTarget(WorldObjectID targetID)
 {
-    int const count = m_NumForcedTargets;
+    const int count = m_NumForcedTargets;
     int index = 0;
     for (; index < count; ++index)
     {
@@ -246,7 +246,7 @@ bool TargetManager::Attach(SystemManager* newOwner)
 {
     if (newOwner == nullptr)
         return false;
-    CWatchable const* const watched = newOwner->Watcher.Target();
+    const CWatchable* const watched = newOwner->Watcher.Target();
     if (watched == nullptr)
         return false;
     if (ObjRwFromWatchable(watched) == nullptr)
@@ -267,7 +267,7 @@ void TargetManager::UpdateDriftPause(float dt)
 {
     if (!m_PausedAfterDrift)
         return;
-    double const sum = (double)dt + m_DriftPauseTimer;
+    const double sum = (double)dt + m_DriftPauseTimer;
     m_DriftPauseTimer = (float)sum;
     if (sum <= DRIFT_PAUSE_TIME)
         return;
@@ -281,7 +281,7 @@ void TargetManager::UpdateDriftPause(float dt)
 IObjRW* TargetManager::GetTarget() const
 {
     IObjRW* target = nullptr;
-    IObjRW const* const obj = m_Owner->OwnerObject();
+    const IObjRW* const obj = m_Owner->OwnerObject();
     obj->GetTarget(target);
     return target;
 }
@@ -292,7 +292,7 @@ double TargetManager::GetHostilePowerRatio()
 {
     float hostile = 0.0f;
 
-    IObjRW const* const self = m_Owner->OwnerObject();
+    const IObjRW* const self = m_Owner->OwnerObject();
     float own = (float)(self->GetToughness());
 
     std::vector<AITarget>& list = m_Owner->TargetList.Build();
@@ -319,7 +319,7 @@ double TargetManager::GetHostilePowerRatio()
         }
     }
 
-    float const total = own + hostile;
+    const float total = own + hostile;
 
     if ((double)total > MIN_TOTAL_TOUGHNESS)
         return (double)hostile / total;
@@ -331,9 +331,9 @@ pub::AI::ScanResponse TargetManager::GetScanResponse()
 {
     m_Owner->TargetList.Reset();
 
-    double const ratio = GetHostilePowerRatio();
+    const double ratio = GetHostilePowerRatio();
 
-    float const threshold = pub::AI::Personality::GetToughnessRatio(
+    const float threshold = pub::AI::Personality::GetToughnessRatio(
         m_Owner->PersonalityData.JobParams.LootFleeThreshold);
 
     if (ratio < (double)threshold)
@@ -343,14 +343,14 @@ pub::AI::ScanResponse TargetManager::GetScanResponse()
 
 namespace
 {
-    int const ATTACK_CANDIDATE_CAPACITY = 16;
-    int const ALL_ATTACK_WEAPONS = pub::AI::Personality::JobStruct::ATTACK_WEAPON_GUNS |
+    const int ATTACK_CANDIDATE_CAPACITY = 16;
+    const int ALL_ATTACK_WEAPONS = pub::AI::Personality::JobStruct::ATTACK_WEAPON_GUNS |
                                    pub::AI::Personality::JobStruct::ATTACK_WEAPON_GUIDED |
                                    pub::AI::Personality::JobStruct::ATTACK_WEAPON_UNGUIDED |
                                    pub::AI::Personality::JobStruct::ATTACK_WEAPON_TORPEDO;
 
     // Indexed by AttackPreference::ShipClass.
-    unsigned const ATTACK_ORDER_CLASS_MASKS[pub::AI::Personality::JobStruct::ATTACK_CLASS_END] = {
+    const unsigned ATTACK_ORDER_CLASS_MASKS[pub::AI::Personality::JobStruct::ATTACK_CLASS_END] = {
         OBJ_FIGHTER, OBJ_FREIGHTER, OBJ_TRANSPORT, OBJ_GUNBOAT, OBJ_CRUISER, OBJ_CAPITAL,
         OBJ_TRADELANE_RING, OBJ_JUMP_GATE, OBJ_WEAPONS_PLATFORM, OBJ_DESTROYABLE_DEPOT,
         OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE | OBJ_SATELLITE | OBJ_DOCKING_RING | OBJ_STATION |
@@ -372,7 +372,7 @@ namespace
 bool TargetManager::MatchesAttackOrder(AITarget* candidate)
 {
     // The list must end with ATTACK_CLASS_END.
-    pub::AI::Personality::JobStruct::AttackPreference const* const records =
+    const pub::AI::Personality::JobStruct::AttackPreference* const records =
         m_Owner->PersonalityData.JobParams.AttackPreferences;
     int count = 0;
     while (records[count].ShipClass != pub::AI::Personality::JobStruct::ATTACK_CLASS_END)
@@ -380,7 +380,7 @@ bool TargetManager::MatchesAttackOrder(AITarget* candidate)
 
     for (int index = 0; index < count; ++index)
     {
-        unsigned const mask = AttackOrderClassMask(
+        const unsigned mask = AttackOrderClassMask(
             m_Owner->PersonalityData.JobParams.AttackPreferences[index].ShipClass);
 
         if ((mask & candidate->GetFlags()) != 0)
@@ -395,15 +395,15 @@ namespace
     {
         for (int i = 0; i < matchCount; ++i)
         {
-            IObjInspect const* const candIface = candidatesOut[i]->Iface;
+            const IObjInspect* const candIface = candidatesOut[i]->Iface;
             if (!candIface->IsPlayer())
                 continue;
 
-            CShip const* ship = (CShip*)candIface->Cobject();
+            const CShip* ship = (CShip*)candIface->Cobject();
             if (ship == nullptr || !IsObjectClass(ship, CObject::CLASS_SHIP))
                 continue;
 
-            int const enemyCount = ship->GetTargetedEnemyCount();
+            const int enemyCount = ship->GetTargetedEnemyCount();
             if (!s_PlayerEnemyClamp)
                 continue;
 
@@ -429,14 +429,14 @@ namespace
 // count if there is nobody else.
 // Retail: 0x062ee600
 AITarget* TargetManager::SelectAttackCandidate(
-    AITarget** candidates, int candidateCount, IObjRW const* stickyTarget, int* outWeaponFlags)
+    AITarget** candidates, int candidateCount, const IObjRW* stickyTarget, int* outWeaponFlags)
 {
-    int const ENEMY_CLAMP_MIN = s_TargetManagerEnemyClampMin;
-    int const ENEMY_CLAMP_MAX = s_TargetManagerEnemyClampMax;
+    const int ENEMY_CLAMP_MIN = s_TargetManagerEnemyClampMin;
+    const int ENEMY_CLAMP_MAX = s_TargetManagerEnemyClampMax;
 
     *outWeaponFlags = ALL_ATTACK_WEAPONS;
 
-    pub::AI::Personality::JobStruct::AttackPreference const* const prefs =
+    const pub::AI::Personality::JobStruct::AttackPreference* const prefs =
         m_Owner->PersonalityData.JobParams.AttackPreferences;
 
     int tierCount = 0;
@@ -448,8 +448,8 @@ AITarget* TargetManager::SelectAttackCandidate(
 
     for (int tier = 0; tier < tierCount; ++tier)
     {
-        pub::AI::Personality::JobStruct::AttackPreference const& pref = prefs[tier];
-        unsigned const classMask = AttackOrderClassMask(pref.ShipClass);
+        const pub::AI::Personality::JobStruct::AttackPreference& pref = prefs[tier];
+        const unsigned classMask = AttackOrderClassMask(pref.ShipClass);
 
         matchCount = 0;
         for (int i = 0; i < candidateCount; ++i)
@@ -462,10 +462,10 @@ AITarget* TargetManager::SelectAttackCandidate(
             if (typeFlags == 0)
                 continue;
 
-            Vector const ownerPos = m_Owner->OwnerObject()->GetPosition();
+            const Vector ownerPos = m_Owner->OwnerObject()->GetPosition();
 
-            Vector const& candidatePos = cand->Position();
-            double const dist = FastDistance(candidatePos, ownerPos);
+            const Vector& candidatePos = cand->Position();
+            const double dist = FastDistance(candidatePos, ownerPos);
 
             if (dist <= (double)pref.Range)
             {
@@ -483,12 +483,12 @@ AITarget* TargetManager::SelectAttackCandidate(
     if (matchCount <= 0)
         return nullptr;
 
-    int const bestIndex = FilterPlayerEnemyClamp(candidatesOut, matchCount, ENEMY_CLAMP_MIN, ENEMY_CLAMP_MAX);
+    const int bestIndex = FilterPlayerEnemyClamp(candidatesOut, matchCount, ENEMY_CLAMP_MIN, ENEMY_CLAMP_MAX);
     if (matchCount <= 0)
         return nullptr;
 
     // Always drawn, so that the sequence of random numbers stays the same.
-    int const scaledIndex = rand() * matchCount / (RAND_MAX + 1);
+    const int scaledIndex = rand() * matchCount / (RAND_MAX + 1);
     if (bestIndex != NO_CANDIDATE_INDEX)
         return candidatesOut[bestIndex];
 
@@ -532,14 +532,14 @@ namespace
 void TargetManager::UpdateAttackTargetOverride()
 {
     SystemManager* const sys = m_Owner;
-    IBehaviorManager const* behaviorMgr = sys->Owner;
+    const IBehaviorManager* behaviorMgr = sys->Owner;
     PathfindManager* const probe = behaviorMgr->GetPathfind();
-    IObjRW const* const ownerAtEntry = sys->OwnerObject();
-    pub::AI::Personality::JobStruct const& job = sys->PersonalityData.JobParams;
+    const IObjRW* const ownerAtEntry = sys->OwnerObject();
+    const pub::AI::Personality::JobStruct& job = sys->PersonalityData.JobParams;
 
     // A follower does not test its own orders.
     IObjRW* const currentLeader = sys->FormationLeaders.GetCurrentLeader();
-    bool const followLeader = currentLeader != nullptr && currentLeader != ownerAtEntry;
+    const bool followLeader = currentLeader != nullptr && currentLeader != ownerAtEntry;
     IObjRW* leaderTarget = nullptr;
     if (followLeader)
     {
@@ -555,8 +555,8 @@ void TargetManager::UpdateAttackTargetOverride()
     }
     else
     {
-        IDirectiveInfo const* directive = behaviorMgr->GetCurrentDirective();
-        int const behaviorID = (int)directive->BehaviorID;
+        const IDirectiveInfo* directive = behaviorMgr->GetCurrentDirective();
+        const int behaviorID = (int)directive->BehaviorID;
         if (directive->Kind == DIRECTIVE_INFO_BEHAVIOR && directive->IsAlwaysExecute() &&
             behaviorID != BEHAVIOR_DELAY && behaviorID != BEHAVIOR_IDLE)
             return;
@@ -565,17 +565,17 @@ void TargetManager::UpdateAttackTargetOverride()
     if (m_PausedAfterDrift)
         return;
 
-    Vector const selfPos = sys->OwnerObject()->GetPosition();
+    const Vector selfPos = sys->OwnerObject()->GetPosition();
     if (EndCombatOnDrift(selfPos))
     {
         ClearOwnerTarget(sys);
         return;
     }
 
-    bool const useAmbientTier = IsInTargetableZoneTier(sys->SelfTarget.Iface);
+    const bool useAmbientTier = IsInTargetableZoneTier(sys->SelfTarget.Iface);
 
     std::vector<AITarget>& targets = sys->TargetList.Build();
-    float const hostileThreshold = HostileAttitudeLimit(targets, selfPos);
+    const float hostileThreshold = HostileAttitudeLimit(targets, selfPos);
 
     if (IsAggressionAboveThreshold())
     {
@@ -584,9 +584,9 @@ void TargetManager::UpdateAttackTargetOverride()
     }
 
     IObjRW* const leader = followLeader ? currentLeader : nullptr;
-    CandidateScan const scan = { selfPos, leader, probe, hostileThreshold, useAmbientTier };
+    const CandidateScan scan = { selfPos, leader, probe, hostileThreshold, useAmbientTier };
     AITarget* candidateSlots[ATTACK_CANDIDATE_CAPACITY] = {};
-    int const matchCount = GatherAttackCandidates(targets, scan, candidateSlots);
+    const int matchCount = GatherAttackCandidates(targets, scan, candidateSlots);
 
     if (matchCount > 0)
     {
@@ -594,7 +594,7 @@ void TargetManager::UpdateAttackTargetOverride()
         m_Owner->OwnerObject()->GetTarget(stickyTarget);
 
         int weaponFlags = ALL_ATTACK_WEAPONS;
-        AITarget const* const selected = SelectAttackCandidate(candidateSlots, matchCount,
+        const AITarget* const selected = SelectAttackCandidate(candidateSlots, matchCount,
                                                                stickyTarget, &weaponFlags);
         if (selected != nullptr)
         {
@@ -608,15 +608,15 @@ void TargetManager::UpdateAttackTargetOverride()
 }
 
 // Ends the fight if the ship is too far away from the place where it began.
-bool TargetManager::EndCombatOnDrift(Vector const& selfPos)
+bool TargetManager::EndCombatOnDrift(const Vector& selfPos)
 {
     if (m_AttackState != ATTACK_STATE_ENGAGED)
         return false;
 
-    float const dx = m_AnchorPosition.x - selfPos.x;
-    float const dy = m_AnchorPosition.y - selfPos.y;
-    float const dz = m_AnchorPosition.z - selfPos.z;
-    double const dist = FastLength(
+    const float dx = m_AnchorPosition.x - selfPos.x;
+    const float dy = m_AnchorPosition.y - selfPos.y;
+    const float dz = m_AnchorPosition.z - selfPos.z;
+    const double dist = FastLength(
         ((double)dx * dx + (double)dz * dz) + (double)dy * dy);
 
     if (dist < (double)m_Owner->PersonalityData.JobParams.CombatDriftDistance)
@@ -632,7 +632,7 @@ bool TargetManager::EndCombatOnDrift(Vector const& selfPos)
     return true;
 }
 
-bool TargetManager::IsInTargetableZoneTier(IObjInspect const* object)
+bool TargetManager::IsInTargetableZoneTier(const IObjInspect* object)
 {
     int ambientFlags[3] = { 0, 0, 0 };
     if (!QueryZonePropertyLevels(object, ambientFlags))
@@ -642,10 +642,10 @@ bool TargetManager::IsInTargetableZoneTier(IObjInspect const* object)
 
 // Returns the highest attitude that still counts as hostile. It is lower if a completely hostile
 // object is near.
-float TargetManager::HostileAttitudeLimit(std::vector<AITarget>& targets, Vector const& selfPos)
+float TargetManager::HostileAttitudeLimit(std::vector<AITarget>& targets, const Vector& selfPos)
 {
     float hostileThreshold = HOSTILE_ATTITUDE;
-    double const proximityLimit = TargetingRangeLimit(m_Owner->PersonalityData.JobParams.RangeThreshold);
+    const double proximityLimit = TargetingRangeLimit(m_Owner->PersonalityData.JobParams.RangeThreshold);
 
     for (AITarget& target : targets)
     {
@@ -658,12 +658,12 @@ float TargetManager::HostileAttitudeLimit(std::vector<AITarget>& targets, Vector
             continue;
         }
 
-        Vector const& elemPos = target.Iface->GetTransform().translation;
+        const Vector& elemPos = target.Iface->GetTransform().translation;
 
-        float const ndx = elemPos.x - selfPos.x;
-        float const ndy = elemPos.y - selfPos.y;
-        float const ndz = elemPos.z - selfPos.z;
-        double const nDist = FastLength(
+        const float ndx = elemPos.x - selfPos.x;
+        const float ndy = elemPos.y - selfPos.y;
+        const float ndz = elemPos.z - selfPos.z;
+        const double nDist = FastLength(
             ((double)ndx * ndx + (double)ndz * ndz) + (double)ndy * ndy);
 
         if (nDist < proximityLimit)
@@ -676,21 +676,21 @@ float TargetManager::HostileAttitudeLimit(std::vector<AITarget>& targets, Vector
 
 bool TargetManager::IsAggressionAboveThreshold()
 {
-    float const aggressionThreshold = pub::AI::Personality::GetToughnessRatio(
+    const float aggressionThreshold = pub::AI::Personality::GetToughnessRatio(
         m_Owner->PersonalityData.JobParams.SceneToughnessThreshold);
 
-    double const aggressionRatio = GetHostilePowerRatio();
+    const double aggressionRatio = GetHostilePowerRatio();
     m_AggressionRatio = (float)aggressionRatio;
     return aggressionRatio != 0.0 && (double)aggressionThreshold < aggressionRatio;
 }
 
 // Returns at most ATTACK_CANDIDATE_CAPACITY candidates.
-int TargetManager::GatherAttackCandidates(std::vector<AITarget>& targets, CandidateScan const& scan,
+int TargetManager::GatherAttackCandidates(std::vector<AITarget>& targets, const CandidateScan& scan,
                                           AITarget** slots)
 {
     // While the ship has to return to its user zone, targets outside of the zone count, too.
     Vector probeDirScratch = { 0.0f, 0.0f, 0.0f };
-    bool const skipContainmentTest = scan.Probe->GetUserZoneApproachDirection(&probeDirScratch);
+    const bool skipContainmentTest = scan.Probe->GetUserZoneApproachDirection(&probeDirScratch);
 
     int matchCount = 0;
     for (AITarget& candidate : targets)
@@ -723,9 +723,9 @@ int TargetManager::GatherAttackCandidates(std::vector<AITarget>& targets, Candid
     return matchCount;
 }
 
-bool TargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan, bool skipContainmentTest)
+bool TargetManager::IsAttackCandidate(AITarget* cand, const CandidateScan& scan, bool skipContainmentTest)
 {
-    pub::AI::Personality::JobStruct const& job = m_Owner->PersonalityData.JobParams;
+    const pub::AI::Personality::JobStruct& job = m_Owner->PersonalityData.JobParams;
 
     if ((cand->GetFlags() & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
     {
@@ -750,8 +750,8 @@ bool TargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan,
         return false;
     }
 
-    Vector const& candPos = cand->Iface->GetTransform().translation;
-    double const candDist = FastDistance(candPos, scan.SelfPos);
+    const Vector& candPos = cand->Iface->GetTransform().translation;
+    const double candDist = FastDistance(candPos, scan.SelfPos);
     if (candDist >= TargetingRangeLimit(job.RangeThreshold))
     {
         return false;
@@ -759,9 +759,9 @@ bool TargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan,
 
     if (scan.Leader != nullptr)
     {
-        Vector const& candPos2 = cand->Iface->GetTransform().translation;
-        Vector const& leaderPosition = scan.Leader->GetPosition();
-        double const leaderDistance = FastDistance(candPos2, leaderPosition);
+        const Vector& candPos2 = cand->Iface->GetTransform().translation;
+        const Vector& leaderPosition = scan.Leader->GetPosition();
+        const double leaderDistance = FastDistance(candPos2, leaderPosition);
         if (leaderDistance > (double)job.MaximumLeaderTargetDistance)
         {
             return false;
@@ -824,7 +824,7 @@ void TargetManager::ShareTargetWithFollowers(IObjInspect* selectedIface)
         ownerShip = nullptr;
     }
     IObjRW* followers[AI_FORMATION_FOLLOWER_CAPACITY] = { nullptr };
-    unsigned const followerCount =
+    const unsigned followerCount =
         ownerShip != nullptr ? (unsigned)ownerShip->GetFormationFollowers(followers, AI_FORMATION_FOLLOWER_CAPACITY) : 0;
     for (unsigned f = 0; f < followerCount; ++f)
     {
@@ -844,7 +844,7 @@ void TargetManager::ShareTargetWithFollowers(IObjInspect* selectedIface)
 bool TargetManager::RetargetOwner(IObjRW* target, unsigned short subTarget)
 {
     IObjRW* current = nullptr;
-    IObjRW const* const ship = m_Owner->OwnerObject();
+    const IObjRW* const ship = m_Owner->OwnerObject();
     ship->GetTarget(current);
 
     if (current == target)

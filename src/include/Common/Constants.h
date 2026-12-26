@@ -11,7 +11,7 @@
 
 class INIReader;
 
-COMMON_API bool __cdecl ReadConstants(char const* relPath);
+COMMON_API bool __cdecl ReadConstants(const char* relPath);
 
 // There is one struct per section of the file, with the defaults. Each field has the name of its key.
 // The original exports each value as a variable of that name. PhySysConsts is in PhySys.h.

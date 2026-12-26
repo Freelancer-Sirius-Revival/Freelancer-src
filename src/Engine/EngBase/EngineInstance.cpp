@@ -180,7 +180,7 @@ void EngineInstance::ComputeInstanceExtent(bool recursive, float* outExtent,
     float ownR = 0.0f;
     Vector ownLocal;
     GetOwnExtent(&ownR, &ownLocal);
-    Vector const ownWorld = TransformPoint(*worldXf, ownLocal);
+    const Vector ownWorld = TransformPoint(*worldXf, ownLocal);
 
     Vector minV = {ownWorld.x - ownR, ownWorld.y - ownR, ownWorld.z - ownR};
     Vector maxV = {ownWorld.x + ownR, ownWorld.y + ownR, ownWorld.z + ownR};
@@ -223,7 +223,7 @@ void EngineInstance::ComputeInstanceExtent(bool recursive, float* outExtent,
         child = child->NextSibling;
     }
 
-    Vector const localCenter = InverseTransformPoint(*worldXf, centerW);
+    const Vector localCenter = InverseTransformPoint(*worldXf, centerW);
     Extent = radius;
     ExtentVec = localCenter;
     *outExtent = radius;
@@ -270,7 +270,7 @@ void EngineInstance::ComposeWorld()
 }
 
 // Retail: 0x066215d0
-InstanceIndex DACOM_API CEngineObject::CreateInstanceFromName(NameKey const* name,
+InstanceIndex DACOM_API CEngineObject::CreateInstanceFromName(const NameKey* name,
                                                               IFileSystem* fileSystem,
                                                               IEngineInstance* transform)
 {
@@ -305,7 +305,7 @@ InstanceIndex DACOM_API CEngineObject::CreateInstance(ArchetypeIndex archetypeIn
     if (handle->Children.empty())
         return ToIndex(CreateLeafInstance(handle, transform));
 
-    EngineInstance const* root = CreateInstanceTree(handle, transform);
+    const EngineInstance* root = CreateInstanceTree(handle, transform);
     if (root != INVALID_INSTANCE)
         root->Callbacks->CreateInstance(ToIndex(root));
     return ToIndex(root);
@@ -353,7 +353,7 @@ Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex instanceIndex)
     return GR_OK;
 }
 
-void CEngineObject::FanoutUpdateInstance(EngineInstance const* instance, float deltaSeconds)
+void CEngineObject::FanoutUpdateInstance(const EngineInstance* instance, float deltaSeconds)
 {
     ForEachEngineComponent([&](IEngineComponent* component)
     { component->UpdateInstance(ToIndex(instance), deltaSeconds); });
@@ -361,7 +361,7 @@ void CEngineObject::FanoutUpdateInstance(EngineInstance const* instance, float d
 
 // Components see the updated parent before its children get their world transforms.
 // Retail: 0x06621ea0
-void CEngineObject::UpdateInstanceTree(EngineInstance const* instance, unsigned long flags,
+void CEngineObject::UpdateInstanceTree(const EngineInstance* instance, unsigned long flags,
                                        float deltaSeconds)
 {
     if ((flags & INSTANCE_UPDATE_COMPONENTS) != 0)
@@ -458,7 +458,7 @@ bool DACOM_API CEngineObject::CreateJoint(InstanceIndex parentIndex,
 bool DACOM_API CEngineObject::DestroyJoint(InstanceIndex parentIndex,
                                            InstanceIndex childIndex)
 {
-    EngineInstance const* parent = InstanceFromIndex(parentIndex);
+    const EngineInstance* parent = InstanceFromIndex(parentIndex);
     EngineInstance* child = InstanceFromIndex(childIndex);
     if (child == nullptr)
     {
@@ -492,7 +492,7 @@ bool DACOM_API CEngineObject::DestroyJoint(InstanceIndex parentIndex,
 namespace
 {
     // The root map sorts by this signed key.
-    long EngineInstanceKey(EngineInstance const* instance)
+    long EngineInstanceKey(const EngineInstance* instance)
     {
         return (long)((intptr_t)instance);
     }
@@ -531,7 +531,7 @@ EngineInstance* EngineInstance::Root()
 bool DACOM_API CEngineObject::GetJointParams(InstanceIndex instanceIndex,
                                              unsigned long index, float* out)
 {
-    EngineInstance const* instance = InstanceFromIndex(instanceIndex);
+    const EngineInstance* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr || instance->Parent == nullptr || out == nullptr)
         return false;
     if (index != 0)
@@ -587,7 +587,7 @@ bool DACOM_API CEngineObject::SetJointParams(InstanceIndex instanceIndex,
     return true;
 }
 
-void CEngineObject::ReportMissingPart(ArchetypeHandle const* handle, const char* role, const char* part, int line)
+void CEngineObject::ReportMissingPart(const ArchetypeHandle* handle, const char* role, const char* part, int line)
 {
     NameKey name;
     const char* archetype = GetArchetypeName(&name, ToIndex(handle))->Name;
@@ -623,7 +623,7 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle, IEngi
     }
 
     EngineInstance* lastParent = nullptr;
-    for (ConstraintRecord const& constraint : handle->Constraints)
+    for (const ConstraintRecord& constraint : handle->Constraints)
     {
         if (constraint.ChildPart == nullptr || constraint.ParentPart == nullptr)
             continue;
@@ -657,7 +657,7 @@ void CEngineObject::InsertRootInstance(EngineInstance* instance)
     m_Instances.insert(EngineInstanceMap::value_type(EngineInstanceKey(instance), instance));
 }
 
-void CEngineObject::EraseRootInstance(EngineInstance const* instance)
+void CEngineObject::EraseRootInstance(const EngineInstance* instance)
 {
     m_Instances.erase(EngineInstanceKey(instance));
 }
@@ -704,7 +704,7 @@ namespace
     {
         Quaternion quat;
         AxisAngleToQuat(&quat, &rel->Axis, jointState.Pos.x);
-        Matrix const rot = QuaternionToMatrix(quat);
+        const Matrix rot = QuaternionToMatrix(quat);
         dest->rotation = MultiplyMatrices(rot, rel->Orient);
         ApplyRestTranslation(dest, rel);
     }
@@ -735,7 +735,7 @@ namespace
     {
         Quaternion quat;
         AxisAngleToQuat(&quat, &rel->Axis, jointState.Pos.y);
-        Matrix const rot = QuaternionToMatrix(quat);
+        const Matrix rot = QuaternionToMatrix(quat);
         dest->rotation = MultiplyMatrices(rel->Orient, rot);
         Vector rotated = RotateVector(dest->rotation, rel->ChildPos);
         SlideTranslation(&dest->translation, rel, jointState.Pos.x, &rotated);
@@ -743,14 +743,14 @@ namespace
 
     void ApplySphereJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
-        Matrix const rot = QuaternionToMatrix(jointState.Quat);
+        const Matrix rot = QuaternionToMatrix(jointState.Quat);
         dest->rotation = MultiplyMatrices(rot, rel->Orient);
         ApplyRestTranslation(dest, rel);
     }
 
     void ApplyLooseJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
-        Matrix const rot = QuaternionToMatrix(jointState.Quat);
+        const Matrix rot = QuaternionToMatrix(jointState.Quat);
         dest->rotation = MultiplyMatrices(rot, rel->Orient);
         dest->translation = jointState.Pos + rel->ChildPos;
     }

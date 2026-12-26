@@ -49,7 +49,7 @@ namespace
 
 // Neither GetProcAddress result is tested.
 // Retail: 0x005b6f40
-IServer* LoadServerModule(char const* dllName)
+IServer* LoadServerModule(const char* dllName)
 {
     s_ServerModule = LoadLibraryA(dllName);
     if (s_ServerModule == nullptr)
@@ -114,7 +114,7 @@ void ShutdownServerConnection()
 
 // Start the configured local server in single player or the remote server interface in multiplayer.
 // Retail: 0x005a8080
-bool StartServer(char const* iniPath)
+bool StartServer(const char* iniPath)
 {
     RefreshLoadingProgress();
     ShutdownServerConnection();

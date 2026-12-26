@@ -18,8 +18,8 @@ struct TradeLaneRingRuntime
 {
     TradeLaneRingRuntime() = default;
     ~TradeLaneRingRuntime();
-    TradeLaneRingRuntime(TradeLaneRingRuntime const&) = delete;
-    TradeLaneRingRuntime& operator=(TradeLaneRingRuntime const&) = delete;
+    TradeLaneRingRuntime(const TradeLaneRingRuntime&) = delete;
+    TradeLaneRingRuntime& operator=(const TradeLaneRingRuntime&) = delete;
 
     std::list<WorldObjectID> ShipIDs;  // in the order in which they came
     BaseWatcher RingWatcher;
@@ -35,7 +35,7 @@ struct TradeLaneRingRuntime
 
 private:
     void SetGlowRange(float rate, float a, float b);
-    float UpdateGlow(float dt, Vector const* ringPosition, Vector const* shipPosition);
+    float UpdateGlow(float dt, const Vector* ringPosition, const Vector* shipPosition);
     void NotifyGlowScale(float glow);
 
 public:
@@ -45,9 +45,9 @@ public:
     CClientGameobj* GetRingGameobj() const;
 
     // False when the last ship has left and the glow is gone.
-    bool UpdateRingGlow(CClientGameobj const* nearestApproach, float dt);
+    bool UpdateRingGlow(const CClientGameobj* nearestApproach, float dt);
 
-    static TradeLaneRingRuntime* FindOrCreate(CClientGameobj const* ringGameobj, bool forward,
+    static TradeLaneRingRuntime* FindOrCreate(const CClientGameobj* ringGameobj, bool forward,
                                               bool create);
 
     void ShipLeaveRingEffects(CClientShipGameobj* ship);
@@ -66,12 +66,12 @@ private:
     void PlayExitEffects(CClientShipGameobj* ship, bool announce);
     // Null at the end of the lane.
     CClientGameobj* NextRingGameobj();
-    void MoveShipToNextRing(CClientShipGameobj* ship, CClientGameobj const* nextRing);
+    void MoveShipToNextRing(CClientShipGameobj* ship, const CClientGameobj* nextRing);
 };
 
 // The rings must be neighbours. midLane: the ship starts at the second ring, without the effect of
 // entering.
-bool TradeLaneStartCommand(CClientGameobj const* entranceRing, CClientGameobj const* secondRing,
+bool TradeLaneStartCommand(const CClientGameobj* entranceRing, const CClientGameobj* secondRing,
                            CClientShipGameobj* ship, bool midLane);
 
 // Once per frame. Updates all rings and takes the player's ship off its ring when it no longer uses
@@ -85,13 +85,13 @@ void TradeLaneShipStop(CClientShipGameobj* ship);
 void TradeLaneShutdown();
 
 // The server lets a ship use a lane.
-void TradeLaneIClientGoTradelane(GoTradelaneInfo const* info);
+void TradeLaneIClientGoTradelane(const GoTradelaneInfo* info);
 
 // The server ends the ride of a ship.
 void TradeLaneIClientStopTradelane(WorldObjectID shipID, WorldObjectID entranceID);
 
 // A ship comes to a ring or leaves it.
-void TradeLaneRingSideCommand(CClientGameobj const* ringGameobj, WorldObjectID shipID, bool activate);
+void TradeLaneRingSideCommand(const CClientGameobj* ringGameobj, WorldObjectID shipID, bool activate);
 
 // The server switches a solar on or off for a ship.
 void TradeLaneSPObjActivate(WorldObjectID objectID, bool activate, WorldObjectID shipID);

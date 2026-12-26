@@ -91,7 +91,7 @@ struct ICOManager : IDAComponent
     // Higher priorities are tried first, among equal ones the newest factory.
     virtual Genresult DACOM_API RegisterComponent(IDAComponent* factory, const char* name,
                                                   unsigned long priority) = 0;
-    virtual Genresult DACOM_API UnregisterComponent(IDAComponent const* factory, const char* name) = 0;
+    virtual Genresult DACOM_API UnregisterComponent(const IDAComponent* factory, const char* name) = 0;
     // A null name means every factory.
     virtual Genresult DACOM_API EnumerateComponents(const char* name, ComponentEnumCallback callback,
                                                     void* context) = 0;

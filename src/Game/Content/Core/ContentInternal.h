@@ -57,27 +57,27 @@ class INIReader;
 bool ContentMissionsCannotFail();
 
 // relativePath is below the data path.
-bool __cdecl OpenContentDataINI(char const* relativePath, INIReader* reader);
+bool __cdecl OpenContentDataINI(const char* relativePath, INIReader* reader);
 
 // Reads w, x, y, z from the value index first on, not normalized. 0, 0, 0, 0 is no orientation: it
 // gives 1, 0, 0, 0 and an error in the log.
 Quaternion ReadQuaternion(INIReader& reader, unsigned int first);
 
-void GetRelativeSpawnPosition(Transform const& anchor, float heading, float range, Vector& position);
+void GetRelativeSpawnPosition(const Transform& anchor, float heading, float range, Vector& position);
 // Turns out so that its positive Z axis points away from the anchor.
-void __cdecl PlaceFacingAnchor(Transform const& anchor, float heading, float range, Transform* out);
+void __cdecl PlaceFacingAnchor(const Transform& anchor, float heading, float range, Transform* out);
 
-IDLL* CreateGameSupport(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateSpaceSupport(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateBaseSupport(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateSpacePop(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateBasePop(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateStoryLauncher(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateStory(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateDestroyMission(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateGenericMission(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateMission01a(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateMission01b(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateGameSupport(const char* name, ContentControllerID controllerID, const void* parms);
+IDLL* CreateSpaceSupport(const char* name, ContentControllerID controllerID, const void* parms);
+IDLL* CreateBaseSupport(const char* name, ContentControllerID controllerID, const void* parms);
+IDLL* CreateSpacePop(const char* name, ContentControllerID controllerID, const void* parms);
+IDLL* CreateBasePop(const char* name, ContentControllerID controllerID, const void* parms);
+IDLL* CreateStoryLauncher(const char* name, ContentControllerID controllerID, const void* parms);
+IDLL* CreateStory(const char* name, ContentControllerID controllerID, const void* parms);
+IDLL* CreateDestroyMission(const char* name, ContentControllerID controllerID, const void* parms);
+IDLL* CreateGenericMission(const char* name, ContentControllerID controllerID, const void* parms);
+IDLL* CreateMission01a(const char* name, ContentControllerID controllerID, const void* parms);
+IDLL* CreateMission01b(const char* name, ContentControllerID controllerID, const void* parms);
 // Missions 02 to 12, by the name of the controller.
-IDLL* CreateChapterMission(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateMission13(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateChapterMission(const char* name, ContentControllerID controllerID, const void* parms);
+IDLL* CreateMission13(const char* name, ContentControllerID controllerID, const void* parms);

@@ -19,34 +19,34 @@ struct ButtonMontageTile;
 class CNNButtonControl : public CWinControl
 {
 public:
-    static constexpr char const* FACTORY_NAME = "ButtonControl";
+    static constexpr const char* FACTORY_NAME = "ButtonControl";
 
     CNNButtonControl();
     ~CNNButtonControl() override;
 
-    void SetPosition(Vector const* newPosition) override;
-    void SetOrientation(Matrix const* newOrientation) override;
+    void SetPosition(const Vector* newPosition) override;
+    void SetOrientation(const Matrix* newOrientation) override;
     // data is the INIReader at the section of the control, or null.
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    void MouseEnter(Vector const* ray) override;
-    void MouseLeave(Vector const* ray) override;
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    void MouseEnter(const Vector* ray) override;
+    void MouseLeave(const Vector* ray) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
     void ShowToolTip() override;
     intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
     // Posts the command. Without one it sends WIN_NOTIFY_CLICK to the parent.
     virtual void Activate();
 
-    void Init(ButtonControlFlags flags, char const* newMeshPath, char const* newMesh2,
-              char const* newSoundName, char const* keyCommandName, Vector const* newOffset,
-              char const* hardpoint, Vector const* newHalfExtents, int newToolTipIDs,
+    void Init(ButtonControlFlags flags, const char* newMeshPath, const char* newMesh2,
+              const char* newSoundName, const char* keyCommandName, const Vector* newOffset,
+              const char* hardpoint, const Vector* newHalfExtents, int newToolTipIDs,
               int newToolTip2IDs, int newCommandID);
 
     void SetNoMeshRender(bool value) { SetProperty(BUTTON_PROP_NO_MESH_RENDER, value, 0); }
     void SetUseColour(bool value) { m_UseColour = value; }
-    void SetColour(ColorRGBA8 const& colour) { m_Colour = colour; }
+    void SetColour(const ColorRGBA8& colour) { m_Colour = colour; }
 
     bool Selected;
     bool Hovered;
@@ -86,8 +86,8 @@ private:
     // Turns the mesh for this frame.
     void UpdateSpin();
 
-    CNNButtonControl(CNNButtonControl const&) = delete;
-    CNNButtonControl& operator=(CNNButtonControl const&) = delete;
+    CNNButtonControl(const CNNButtonControl&) = delete;
+    CNNButtonControl& operator=(const CNNButtonControl&) = delete;
 };
 
 // A button with a second state that has its own mesh ("mesh2"), tool tip ("tooltip2") and sound.
@@ -96,27 +96,27 @@ private:
 class CNNToggleButtonControl : public CNNButtonControl
 {
 public:
-    static constexpr char const* FACTORY_NAME = "ToggleButtonControl";
+    static constexpr const char* FACTORY_NAME = "ToggleButtonControl";
 
     CNNToggleButtonControl();
     ~CNNToggleButtonControl() override;
 
-    void SetPosition(Vector const* newPosition) override;
-    void SetOrientation(Matrix const* newOrientation) override;
+    void SetPosition(const Vector* newPosition) override;
+    void SetOrientation(const Matrix* newOrientation) override;
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    bool MouseEvent(Win3DMouseEvent const* event) override;
+    bool MouseEvent(const Win3DMouseEvent* event) override;
     intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
     void Activate() override;
 
     // newMesh2 can be null.
-    void Init(ButtonControlFlags flags, char const* newMeshPath, char const* newMesh2,
-              char const* newSoundName, char const* keyCommandName, Vector const* newOffset,
-              char const* hardpoint, Vector const* newHalfExtents, int newToolTipIDs,
+    void Init(ButtonControlFlags flags, const char* newMeshPath, const char* newMesh2,
+              const char* newSoundName, const char* keyCommandName, const Vector* newOffset,
+              const char* hardpoint, const Vector* newHalfExtents, int newToolTipIDs,
               int newToolTip2IDs);
 
-    CClientMeshHolder const& GetToggleMesh() const { return m_ToggleMesh; }
+    const CClientMeshHolder& GetToggleMesh() const { return m_ToggleMesh; }
     CClientMeshHolder& GetToggleMesh() { return m_ToggleMesh; }
 
 private:
@@ -132,8 +132,8 @@ private:
     // Puts the second mesh in the place of the first.
     void PlaceToggleMesh();
 
-    CNNToggleButtonControl(CNNToggleButtonControl const&) = delete;
-    CNNToggleButtonControl& operator=(CNNToggleButtonControl const&) = delete;
+    CNNToggleButtonControl(const CNNToggleButtonControl&) = delete;
+    CNNToggleButtonControl& operator=(const CNNToggleButtonControl&) = delete;
 };
 
 // The class "RichTextButtonControl" of the ini files. It does the same as CNNButtonControl.
@@ -142,14 +142,14 @@ private:
 class CNNRichTextButtonControl : public CNNButtonControl
 {
 public:
-    static constexpr char const* FACTORY_NAME = "RichTextButtonControl";
+    static constexpr const char* FACTORY_NAME = "RichTextButtonControl";
 
     CNNRichTextButtonControl() {}
 
 private:
-    CNNRichTextButtonControl(CNNRichTextButtonControl const&) = delete;
-    CNNRichTextButtonControl& operator=(CNNRichTextButtonControl const&) = delete;
+    CNNRichTextButtonControl(const CNNRichTextButtonControl&) = delete;
+    CNNRichTextButtonControl& operator=(const CNNRichTextButtonControl&) = delete;
 };
 
 // Compared without case. Both ids are 0 for an unknown name.
-void ButtonKeyCommandLookup(char const* keyName, int* outCommandID, int* outToolTipIDs);
+void ButtonKeyCommandLookup(const char* keyName, int* outCommandID, int* outToolTipIDs);

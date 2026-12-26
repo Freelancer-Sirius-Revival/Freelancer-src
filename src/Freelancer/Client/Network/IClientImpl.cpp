@@ -167,7 +167,7 @@ void IClientImpl::SendServerSetCollisionGroups(GameClientID /*clientID*/,
 // Retail: 0x00437540
 void IClientImpl::SendServerSetEquipment(GameClientID /*clientID*/, const EquipDescVector& equipment)
 {
-    EquipDescList const received(equipment);
+    const EquipDescList received(equipment);
     SyncPlayerEquipDescList(received);
 }
 
@@ -370,7 +370,7 @@ void IClientImpl::SendServerSetReputation(GameClientID /*clientID*/, const Serve
         Reputation::Vibe::SetAffiliation(info.VibeHandle, info.Affiliation, false);
         return;
     }
-    wchar_t const* displayName = info.DisplayName;
+    const wchar_t* displayName = info.DisplayName;
     wchar_t printed[0x18];
     if (info.NameB.GetMadLibID() != 0)
     {
@@ -388,7 +388,7 @@ void IClientImpl::SendServerSetReputation(GameClientID /*clientID*/, const Serve
 // Retail: 0x005a5a90
 void IClientImpl::SendServerAdjustAttitude(GameClientID /*clientID*/, const PayloadServerAdjustAttitude& info)
 {
-    int const playerVibe = GetPlayerRepVibe();
+    const int playerVibe = GetPlayerRepVibe();
     Reputation::Vibe::AdjustAttitude((int)info.VibeHandle, playerVibe, info.Attitude);
 }
 
@@ -481,7 +481,7 @@ void IClientImpl::SendCommonPlayerTradeInitiateTrade(GameClientID /*clientID*/, 
 {
     NNMainButtonClosePanel();
     WinFactoryCreate("NN_Trade", "NN_Trade", nullptr, nullptr);
-    Vector const tradeWindowPosition = {0.0f, 0.35f, -1.4f};
+    const Vector tradeWindowPosition = {0.0f, 0.35f, -1.4f};
     g_NNTrade->SetPosition(&tradeWindowPosition);
     g_NNTrade->ShowAndActivate();
     g_NNTrade->SetTarget(shipID);
@@ -496,12 +496,12 @@ void IClientImpl::SendCommonPlayerTradeTerminateTrade(GameClientID /*clientID*/,
     {
         if (reason == TRADE_END_COMPLETED)
         {
-            CClientGameobj const* const found = ClientObjDB_FindObject(GetPlayerCharacterID(), ClientGameobjKind::SHIP);
+            const CClientGameobj* const found = ClientObjDB_FindObject(GetPlayerCharacterID(), ClientGameobjKind::SHIP);
             if (found != nullptr)
             {
                 // The player's id names no ship when the packet comes while the player has none
                 // (a server can send it at any time); the cargo is not synchronised then.
-                CClientGameobj const* const ship =
+                const CClientGameobj* const ship =
                     found->GetManagerKind() == ClientGameobjKind::SHIP ? found : nullptr;
                 CObject* const obj = ship != nullptr ? ship->GetObject() : nullptr;
                 CEqObj* const eq = ObjectCast<CEqObj>(obj, CObject::CLASS_SHIP);

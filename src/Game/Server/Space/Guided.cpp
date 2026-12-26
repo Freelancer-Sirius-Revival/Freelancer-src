@@ -65,7 +65,7 @@ bool CSrvGuided::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x06cf3ed0
-bool CSrvGuided::Find(WorldObjectID const& id)
+bool CSrvGuided::Find(const WorldObjectID& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_GUIDED);
     return m_Object != nullptr;
@@ -78,11 +78,11 @@ void CSrvGuided::Arm()
     PhySys::CController::Register(static_cast<PhySys::CController*>(this), m_Object);
 
     // the first Update must steer
-    StarSystemID const systemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
+    const StarSystemID systemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
     m_LastSeekStep = PhySys::GetStepCount(systemID) - 1;
 
-    Archetype::CMunitionArchetype const* const arch =
-        static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
+    const Archetype::CMunitionArchetype* const arch =
+        static_cast<const Archetype::CMunitionArchetype*>(m_Object->GetArchetype());
     if (arch->DetonationDistSq <= 0.0f)
         return;
 
@@ -98,7 +98,7 @@ void CSrvGuided::Arm()
     parms.Listener = static_cast<PhySys::CObjectCB*>(this);
     parms.ResolveCompoundMindists = 1;
 
-    float const radius = (float)std::sqrt((double)arch->DetonationDistSq);
+    const float radius = (float)std::sqrt((double)arch->DetonationDistSq);
     PhySys::CreatePhantom(parms, radius, m_Phantom);
     PhySys::AttachPhantom(m_Object, m_Phantom);
 }
@@ -128,18 +128,18 @@ bool CSrvGuided::Update(float dt)
 
     Wakeup();
 
-    Archetype::CMunitionArchetype const* const arch =
-        static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
+    const Archetype::CMunitionArchetype* const arch =
+        static_cast<const Archetype::CMunitionArchetype*>(m_Object->GetArchetype());
     if (arch->Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
         return !IsDestroyed();
 
-    IObjRW const* const target = Cguided()->GetTarget();
+    const IObjRW* const target = Cguided()->GetTarget();
     if (target == nullptr)
         return !IsDestroyed();
 
     // null when the missile aims at the target as a whole
-    unsigned short const subTarget = Cguided()->GetSubTarget();
-    CEqObj const* const partOwner = subTarget != SUBOBJ_ID_ROOT
+    const unsigned short subTarget = Cguided()->GetSubTarget();
+    const CEqObj* const partOwner = subTarget != SUBOBJ_ID_ROOT
         ? ObjectCast<CEqObj>(target->Cobject(), CObject::CLASS_EQ_OBJ)
         : nullptr;
 
@@ -156,7 +156,7 @@ bool CSrvGuided::Update(float dt)
         // Seek changes the velocities at the next physics step but reads the present ones. A
         // multiplayer server has more ticks than physics steps, so Seek runs once for each step
         // there. In single player each tick has a step.
-        unsigned int const stepCount = PhySys::GetStepCount(GetOwnerSystem()->GetSystemInfo()->NicknameID);
+        const unsigned int stepCount = PhySys::GetStepCount(GetOwnerSystem()->GetSystemInfo()->NicknameID);
         if (SinglePlayer() || stepCount != m_LastSeekStep)
         {
             m_LastSeekStep = stepCount;
@@ -174,22 +174,22 @@ bool CSrvGuided::Update(float dt)
 // Proportional navigation: turns the missile and keeps its speed along the nose.
 // The order of the sums and the rounding to float decide the course. Do not change them.
 // Retail: 0x06cf45a0
-void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
+void CSrvGuided::Seek(const Vector& targetPos, const Vector& targetVel)
 {
-    Vector const& myPos = GetPosition();
+    const Vector& myPos = GetPosition();
     Vector relPos;
     relPos.x = (float)((double)targetPos.x - (double)myPos.x);
     relPos.y = (float)((double)targetPos.y - (double)myPos.y);
     relPos.z = (float)((double)targetPos.z - (double)myPos.z);
 
-    Vector const myVel = GetVelocity();
+    const Vector myVel = GetVelocity();
     Vector relVel;
     relVel.x = (float)((double)targetVel.x - (double)myVel.x);
     relVel.y = (float)((double)targetVel.y - (double)myVel.y);
     relVel.z = (float)((double)targetVel.z - (double)myVel.z);
 
     // Only while the target comes closer.
-    double const closing =
+    const double closing =
         ((double)relVel.z * (double)relPos.z +
          (double)relVel.y * (double)relPos.y) +
         (double)relVel.x * (double)relPos.x;
@@ -204,14 +204,14 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
                                      (double)relPos.z * (double)relVel.y);
 
         // too close
-        double const distSq =
+        const double distSq =
             ((double)relPos.z * (double)relPos.z +
              (double)relPos.y * (double)relPos.y) +
             (double)relPos.x * (double)relPos.x;
         if (distSq >= (double)MIN_TURN_DISTANCE_SQUARED)
         {
             // Turn rate of the line of sight.
-            float const invDistSq = (float)(1.0 / distSq);
+            const float invDistSq = (float)(1.0 / distSq);
             Vector omega;
             omega.x = (float)((double)invDistSq * (double)cross.x);
             omega.y = (float)((double)invDistSq * (double)cross.y);
@@ -223,40 +223,40 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
             desired.z = (float)(NAVIGATION_GAIN * (double)omega.z);
 
             // This order differs from the one below.
-            float const magnitude = (float)std::sqrt(
+            const float magnitude = (float)std::sqrt(
                 ((double)desired.y * (double)desired.y +
                  (double)desired.z * (double)desired.z) +
                 (double)desired.x * (double)desired.x);
 
-            Archetype::CMunitionArchetype const* const arch =
-                static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
+            const Archetype::CMunitionArchetype* const arch =
+                static_cast<const Archetype::CMunitionArchetype*>(m_Object->GetArchetype());
             if (magnitude > arch->MaxAngularVelocity)
             {
-                double const length = std::sqrt(
+                const double length = std::sqrt(
                     ((double)desired.x * (double)desired.x +
                      (double)desired.y * (double)desired.y) +
                     (double)desired.z * (double)desired.z);
-                double const inverse = 1.0 / length;
+                const double inverse = 1.0 / length;
                 desired.x = (float)((double)desired.x * inverse);
                 desired.y = (float)((double)desired.y * inverse);
                 desired.z = (float)((double)desired.z * inverse);
 
-                double const maxRate = (double)arch->MaxAngularVelocity;
+                const double maxRate = (double)arch->MaxAngularVelocity;
                 desired.x = (float)(maxRate * (double)desired.x);
                 desired.y = (float)(maxRate * (double)desired.y);
                 desired.z = (float)(maxRate * (double)desired.z);
             }
 
-            Vector const angularVelocity = PhySys::GetAngularVelocityOS(m_Object);
+            const Vector angularVelocity = PhySys::GetAngularVelocityOS(m_Object);
             Vector negAngular = -angularVelocity;
 
-            Matrix const& orientation = m_Object->GetOrientation();
-            Matrix const transposed(orientation.e[0][0], orientation.e[1][0], orientation.e[2][0],
+            const Matrix& orientation = m_Object->GetOrientation();
+            const Matrix transposed(orientation.e[0][0], orientation.e[1][0], orientation.e[2][0],
                                     orientation.e[0][1], orientation.e[1][1], orientation.e[2][1],
                                     orientation.e[0][2], orientation.e[1][2], orientation.e[2][2]);
 
             // in object space
-            Vector const localRate = RotateVector(transposed, desired);
+            const Vector localRate = RotateVector(transposed, desired);
 
             // This sets the turn rate to localRate.
             Vector change;
@@ -268,19 +268,19 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
     }
 
     // The nose points along -Z.
-    Vector const velocity = GetVelocity();
-    Transform const& xform = GetTransform();
-    Vector const nose = {-xform.rotation.e[0][2], -xform.rotation.e[1][2], -xform.rotation.e[2][2]};
+    const Vector velocity = GetVelocity();
+    const Transform& xform = GetTransform();
+    const Vector nose = {-xform.rotation.e[0][2], -xform.rotation.e[1][2], -xform.rotation.e[2][2]};
 
     // Only when it flies forward.
-    double const along =
+    const double along =
         ((double)nose.z * (double)velocity.z +
          (double)nose.y * (double)velocity.y) +
         (double)velocity.x * (double)nose.x;
     if (along <= 0.0)
         return;
 
-    float const speed = (float)std::sqrt(
+    const float speed = (float)std::sqrt(
         ((double)velocity.z * (double)velocity.z +
          (double)velocity.y * (double)velocity.y) +
         (double)velocity.x * (double)velocity.x);
@@ -308,8 +308,8 @@ bool CSrvGuided::Destroy(DestroyType kind, WorldObjectID objID)
     if (kind != DESTROY_FUSE || GetOwnerSystem()->FindObject(objID, OBJ_COUNTERMEASURE) != nullptr)
         return true;
 
-    Archetype::CMunitionArchetype const* const munitionArch =
-        static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
+    const Archetype::CMunitionArchetype* const munitionArch =
+        static_cast<const Archetype::CMunitionArchetype*>(m_Object->GetArchetype());
     SetOffArchExplosion(munitionArch->CruiseDisruptor ? DamageCause::CRUISE_DISRUPTER : DamageCause::MISSILE_TORPEDO,
                         Cguided()->GetOwner());
     return true;
@@ -317,7 +317,7 @@ bool CSrvGuided::Destroy(DestroyType kind, WorldObjectID objID)
 
 // Any hit destroys the missile.
 // Retail: 0x06cf4230
-void CSrvGuided::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
+void CSrvGuided::DamageSubObj(const SubObjDamage& hit, DamageList& damage)
 {
     (void)hit;
     damage.Destroyed = true;
@@ -325,7 +325,7 @@ void CSrvGuided::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 
 // Only seeking munitions destroy the missile.
 // Retail: 0x06cf4240
-void CSrvGuided::MunitionHit(MunitionImpact const& hit, DamageList& damage)
+void CSrvGuided::MunitionHit(const MunitionImpact& hit, DamageList& damage)
 {
     if (hit.Munition->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
     {
@@ -337,12 +337,12 @@ void CSrvGuided::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 
 // Only for hits on objects without a player. The client of a player reports the others.
 // Retail: 0x06cf4270
-void CSrvGuided::OnCollision(CollisionEvent const& hit)
+void CSrvGuided::OnCollision(const CollisionEvent& hit)
 {
     if (hit.Other->GetID() == NO_OBJECT_ID)
         return;
 
-    CGuided const* const cg = Cguided();
+    const CGuided* const cg = Cguided();
 
     if (hit.Other->OwnerPlayer() != NO_CLIENT_ID)
         return;
@@ -365,7 +365,7 @@ void CSrvGuided::Added(CObject* obj)
         id = static_cast<CSimple*>(root)->GetID();
 
     // The missile must first get away from its own ship.
-    CGuided const* const cg = Cguided();
+    const CGuided* const cg = Cguided();
     if (id != NO_OBJECT_ID && id == cg->GetOwner() && cg->IsOwnerSafe())
         return;
 
@@ -386,21 +386,21 @@ void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
     (void)coreList;
 
     // From Delay to Delay + Lifetime.
-    CGuided const* const cg = Cguided();
-    Archetype::MotorData const* const motor = cg->GetMotorArch();
+    const CGuided* const cg = Cguided();
+    const Archetype::MotorData* const motor = cg->GetMotorArch();
     if (motor == nullptr)
         return;
     if (cg->GetSeekerElapsed() < motor->Delay)
         return;
-    double const burnEnd = (double)motor->Lifetime + (double)motor->Delay;
+    const double burnEnd = (double)motor->Lifetime + (double)motor->Delay;
     if (burnEnd < (double)cg->GetSeekerElapsed())
         return;
 
-    Transform const& xform = GetTransform();
-    Vector const axis = {xform.rotation.e[0][2], xform.rotation.e[1][2], xform.rotation.e[2][2]};
+    const Transform& xform = GetTransform();
+    const Vector axis = {xform.rotation.e[0][2], xform.rotation.e[1][2], xform.rotation.e[2][2]};
 
-    float const mass = GetMass();
-    float const amount = (float)(
+    const float mass = GetMass();
+    const float amount = (float)(
         -(((double)mass * (double)motor->Accel) *
           (double)eventSim->delta_time));
     Push(axis, amount);
@@ -411,7 +411,7 @@ void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
 // Retail: 0x06cf4c10
 int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient)
 {
-    GameClientID const client = GetRequestingClient(sourceClient);
+    const GameClientID client = GetRequestingClient(sourceClient);
 
     if (Cguided()->Munitionarch()->Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
         return OBJ_RESULT_NOT_SUPPORTED;
@@ -431,7 +431,7 @@ int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, GameClientID
             return 0;
     }
 
-    WorldObjectID const objID = GetID();
+    const WorldObjectID objID = GetID();
     GetOwnerSystem()->NotifySetTarget(objID, SUBOBJ_ID_ROOT, target, subTarget, client);
 
     return 0;
@@ -459,7 +459,7 @@ bool CSrvBullet::Create(Archetype::CRootArchetype* arch)
 
 // Bullets cannot be found by id.
 // Retail: 0x06d02cb0
-bool CSrvBullet::Find(WorldObjectID const& id)
+bool CSrvBullet::Find(const WorldObjectID& id)
 {
     (void)id;
     return false;
@@ -482,21 +482,21 @@ bool CSrvBullet::Update(float dt)
 
 // Bullets take no damage.
 // Retail: 0x06d28880
-void CSrvBullet::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
+void CSrvBullet::DamageSubObj(const SubObjDamage& hit, DamageList& damage)
 {
     (void)hit;
     (void)damage;
 }
 
 // Retail: 0x06d28880
-void CSrvBullet::MunitionHit(MunitionImpact const& hit, DamageList& damage)
+void CSrvBullet::MunitionHit(const MunitionImpact& hit, DamageList& damage)
 {
     (void)hit;
     (void)damage;
 }
 
 // Retail: 0x06d28880
-void CSrvBullet::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
+void CSrvBullet::ExplosionHit(const ExplosionDamageEvent& blast, DamageList& damage)
 {
     (void)blast;
     (void)damage;
@@ -504,9 +504,9 @@ void CSrvBullet::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& dam
 
 // Reports the hit and removes the round.
 // Retail: 0x06cf4e40
-void CSrvBullet::OnCollision(CollisionEvent const& hit)
+void CSrvBullet::OnCollision(const CollisionEvent& hit)
 {
-    CBeam const* const cb = Cbeam();
+    const CBeam* const cb = Cbeam();
     SPMunitionCollisionInfo info = {};
     info.ProjectileArchID = m_Object->GetArchetype()->GetID();
     info.AttackerID = cb->GetOwner();

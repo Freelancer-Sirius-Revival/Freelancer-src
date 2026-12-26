@@ -32,7 +32,7 @@ The initial lists name the first six. `StoryLauncher` creates `Story`, and missi
 `pub::Controller::Message` in `src/include/Server/Controller.h` lists all messages with sender and the mission condition that they fire. `MessageRecord` below it names the record of each message. The records are in `ControllerMessages.h` and `GameObjectEvents.h` beside it. Values below `0x1000` are messages of Server, some of which Content sends too. The others are only from Content.
 
 - `SendTo<Message::X>(controllerID, record)` sends a message to one controller, `SendToAll<Message::X>(record)` to all controllers in the order of their priority. Both call the receivers directly.
-- `HandleMessage` gets the record as `void const*`. `ReadMessage<Message::X>(parms)` returns it with its type.
+- `HandleMessage` gets the record as `const void*`. `ReadMessage<Message::X>(parms)` returns it with its type.
 - A record of the wrong type does not compile. The compiler does not check that the `case` in `HandleMessage` names the same message as `ReadMessage`.
 - `MISSION_START` has no record: `_SendMessage` sends it with a null pointer.
 - `HEARTBEAT` has the elapsed time in seconds. `SetHeartbeatInterval` sets the interval; a negative one turns it off.

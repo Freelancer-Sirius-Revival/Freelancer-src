@@ -119,7 +119,7 @@ HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* 
                                          GUID application, CNetSinkBase* sink)
 {
     // GUID_NULL means any session instance.
-    GUID const instance = {};
+    const GUID instance = {};
     CGunDP8Client* client = nullptr;
     CGunQueue* queue = nullptr;
     if (!comInit->IsAllocatorReady())
@@ -308,7 +308,7 @@ void __stdcall CNetClientGlue::CCallbacks::OnTerminateSession(GunTerminateReason
 
 // An error does not stop the queue.
 // Retail: 0x10008d90
-HRESULT __stdcall CNetClientGlue::CQueueHandler::OnQueueItem(Gun2::GUNQueueMessage const* item)
+HRESULT __stdcall CNetClientGlue::CQueueHandler::OnQueueItem(const Gun2::GUNQueueMessage* item)
 {
     if (item->Kind == GUN_TRANSPORT_RECEIVE || item->Kind == GUN_TRANSPORT_MESSAGE)
     {

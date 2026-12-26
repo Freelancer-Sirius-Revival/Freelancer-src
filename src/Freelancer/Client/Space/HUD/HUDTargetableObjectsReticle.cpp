@@ -155,13 +155,13 @@ namespace
 {
     Vector ReticleLabelPoint(float screenX, float screenY)
     {
-        CSpaceCamera const* const ui = Win3DGetCamera();
+        const CSpaceCamera* const ui = Win3DGetCamera();
         return {(screenX - ui->ScreenCenterX) / ui->XScale,
                 (screenY - ui->ScreenCenterY) / ui->YScale, HUD_PLANE_DEPTH};
     }
 
     // Draws label with the text control of the range.
-    void DrawReticleLabel(CWinControl* textControl, FontString* label, Vector const& point)
+    void DrawReticleLabel(CWinControl* textControl, FontString* label, const Vector& point)
     {
         CNNTextControl* const text = static_cast<CNNTextControl*>(textControl);
         FontString* const saved = text->GetFontString();
@@ -171,16 +171,16 @@ namespace
         text->SetFontString(saved);
     }
 
-    bool SameWorldPosition(Vector const& a, Vector const& b)
+    bool SameWorldPosition(const Vector& a, const Vector& b)
     {
         return a.x == b.x && a.y == b.y && a.z == b.z;
     }
 } // namespace
 
 // The label of a player is made once for each ship.
-void CHUDTargetableObjects::DrawPlayerNameLabel(CShip const* ship, Vector const& point)
+void CHUDTargetableObjects::DrawPlayerNameLabel(const CShip* ship, const Vector& point)
 {
-    WorldObjectID const key = ship->GetID();
+    const WorldObjectID key = ship->GetID();
     std::map<WorldObjectID, HUDNameLabel>::iterator it = m_NameLabels.find(key);
     if (it == m_NameLabels.end())
     {
@@ -213,14 +213,14 @@ void CHUDTargetableObjects::DrawTargetReticle()
         m_ReticleRangeText->Hide();
         return;
     }
-    CShip const* const playerShip = HUDShipOfObjRw(player);
+    const CShip* const playerShip = HUDShipOfObjRw(player);
     if (playerShip == nullptr)
         return;
 
     // A new target starts the closing brackets again.
     WorldObjectID targetID = NO_OBJECT_ID;
     bool waypointDone = false;
-    IObjRW const* const target = playerShip->GetTarget();
+    const IObjRW* const target = playerShip->GetTarget();
     if (target != nullptr)
     {
         targetID = target->GetID();
@@ -256,13 +256,13 @@ void CHUDTargetableObjects::DrawTargetReticle()
 
     for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
     {
-        CWatchable const* const watched = m_ScanEntries->GetEntries()[index].Target();
-        IObjRW const* const contact =
+        const CWatchable* const watched = m_ScanEntries->GetEntries()[index].Target();
+        const IObjRW* const contact =
             (watched != nullptr) ? ObjRwFromWatchable(watched) : nullptr;
-        HUDContactRecord const& record = m_Contacts.data()[index];
+        const HUDContactRecord& record = m_Contacts.data()[index];
         if (contact == nullptr)
             continue;
-        bool const isTarget = contact->GetID() == targetID;
+        const bool isTarget = contact->GetID() == targetID;
         if (isTarget)
             targetSeen = true;
 
@@ -283,14 +283,14 @@ void CHUDTargetableObjects::DrawTargetReticle()
             continue;
         if (record.Distance >= s_PlayerNameDistance)
             continue;
-        Vector const point = ReticleLabelPoint(
+        const Vector point = ReticleLabelPoint(
             record.Screen.x, record.Screen.y - record.ScreenRadius - PLAYER_NAME_GAP);
-        CShip const* const ship = HUDShipOfObjRw(contact);
+        const CShip* const ship = HUDShipOfObjRw(contact);
         if (ship != nullptr)
             DrawPlayerNameLabel(ship, point);
     }
 
-    IObjRW const* const shipTarget = playerShip->GetTarget();
+    const IObjRW* const shipTarget = playerShip->GetTarget();
     if ((!targetSeen || targetIsWaypoint) && shipTarget != nullptr)
         DrawUnscannedTarget(shipTarget);
 
@@ -298,7 +298,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
 }
 
 // Outside of the screen an arrow at the border shows the direction.
-void CHUDTargetableObjects::DrawWaypoint(HUDContactRecord const* record, FontString* label)
+void CHUDTargetableObjects::DrawWaypoint(const HUDContactRecord* record, FontString* label)
 {
     if (!record->OnScreen)
     {
@@ -306,12 +306,12 @@ void CHUDTargetableObjects::DrawWaypoint(HUDContactRecord const* record, FontStr
         return;
     }
     DrawWaypointMarker(record, NN_PALETTE_VIOLET);
-    Vector const point = ReticleLabelPoint(
+    const Vector point = ReticleLabelPoint(
         record->Screen.x, record->Screen.y - record->ScreenRadius * WAYPOINT_LABEL_RADII);
     DrawReticleLabel(m_ReticleRangeText, label, point);
 }
 
-void CHUDTargetableObjects::DrawUnscannedTarget(IObjRW const* shipTarget)
+void CHUDTargetableObjects::DrawUnscannedTarget(const IObjRW* shipTarget)
 {
     HUDContactRecord targetRecord;
     targetRecord.Valid = true;
@@ -319,19 +319,19 @@ void CHUDTargetableObjects::DrawUnscannedTarget(IObjRW const* shipTarget)
     targetRecord.World = shipTarget->GetPosition();
     if ((targetRecord.TypeFlags & (OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_SHIP_MASK | OBJ_LOOT)) != 0)
     {
-        CClientGameobj const* const gameobj = ClientObjDB_FindObject(shipTarget->GetID(), ANY_GAMEOBJ_KIND);
+        const CClientGameobj* const gameobj = ClientObjDB_FindObject(shipTarget->GetID(), ANY_GAMEOBJ_KIND);
         if (gameobj != nullptr)
             targetRecord.WatchListed = gameobj->GetWatchListed();
     }
-    CShip const* const targetShip = HUDShipOfObjRw(shipTarget);
+    const CShip* const targetShip = HUDShipOfObjRw(shipTarget);
     targetRecord.PlayerShip = targetShip != nullptr && targetShip->IsPlayer();
 
-    Vector const center = shipTarget->GetCenterOfMass();
+    const Vector center = shipTarget->GetCenterOfMass();
     Vector partCenter;
     float projectedRadius = shipTarget->Cobject()->GetPhysicalRadiusR(partCenter);
     float distance = 0.0f;
     Vector screen;
-    bool const onScreen =
+    const bool onScreen =
         ProjectContact(&center, projectedRadius, &screen, &projectedRadius, &distance);
 
     if (onScreen)
@@ -354,13 +354,13 @@ void CHUDTargetableObjects::DrawUnscannedTarget(IObjRW const* shipTarget)
 
 // At the border of the screen. With the mouse over the arrow a click selects the waypoint.
 // Retail: 0x004f0620
-void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
+void CHUDTargetableObjects::DrawWaypointArrow(const HUDContactRecord* record)
 {
-    ICamera const* const listener = GetClientSoundListenerObject();
+    const ICamera* const listener = GetClientSoundListenerObject();
     const Transform frame = listener->GetTransform();
-    Vector const local = InverseTransformPoint(frame, record->World);
+    const Vector local = InverseTransformPoint(frame, record->World);
 
-    Vector const arrowPos =
+    const Vector arrowPos =
         EdgeArrowPoint(local, WAYPOINT_ARROW_EDGE_FRACTION, WAYPOINT_ARROW_EDGE_FRACTION);
 
     DrawEdgeArrowTiles(m_WaypointArrowBackground, m_WaypointArrow, arrowPos, NN_PALETTE_VIOLET,
@@ -373,12 +373,12 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
 namespace
 {
     // The whole bar with a fraction of 1.
-    void EmitBarQuad(HUDMeshRect const& rect, float fraction, BarPlane plane)
+    void EmitBarQuad(const HUDMeshRect& rect, float fraction, BarPlane plane)
     {
-        float const right = rect.Left + fraction * rect.Width;
-        float const corners[4][2] = {
+        const float right = rect.Left + fraction * rect.Width;
+        const float corners[4][2] = {
             {rect.Left, rect.Bottom}, {right, rect.Bottom}, {right, rect.Top}, {rect.Left, rect.Top}};
-        for (float const* const corner : corners)
+        for (const float* const corner : corners)
         {
             if (plane == BarPlane::XY)
                 Win3DVertex3f(corner[0], corner[1], 0.0f);
@@ -387,7 +387,7 @@ namespace
         }
     }
 
-    void DrawBarFrame(HUDMeshRect const& rect, ColorRGBA8 const& colour, BarPlane plane)
+    void DrawBarFrame(const HUDMeshRect& rect, const ColorRGBA8& colour, BarPlane plane)
     {
         Win3DBegin(WIN3D_LINE_LOOP);
         Win3DColor3Ub((unsigned char)(colour.r * 3 / 4), (unsigned char)(colour.g * 3 / 4),
@@ -396,7 +396,7 @@ namespace
         Win3DEnd();
     }
 
-    Vector WithY(Vector const& p, float y)
+    Vector WithY(const Vector& p, float y)
     {
         return {p.x, y, p.z};
     }
@@ -404,7 +404,7 @@ namespace
 
 // Meters to the hull, or km with one digit. A radius of 0 gives the distance to the centre.
 // Retail: 0x004eef50
-void CHUDTargetableObjects::DrawRangeLabel(float radius, int distance, Vector const* point)
+void CHUDTargetableObjects::DrawRangeLabel(float radius, int distance, const Vector* point)
 {
     int range = distance;
     if (radius > 0.0f)
@@ -427,27 +427,27 @@ void CHUDTargetableObjects::DrawRangeLabel(float radius, int distance, Vector co
     m_ReticleRangeText->Draw();
 }
 
-ColorRGBA8 ContactMarkerColor(IObjRW const* object, bool waypoint)
+ColorRGBA8 ContactMarkerColor(const IObjRW* object, bool waypoint)
 {
     if (HUDCommIsWatchedObjectID(object->GetID()))
         return g_NNPaletteAmber;
     return waypoint ? NN_PALETTE_VIOLET : HUDTargetMarkerColor(object);
 }
 
-HUDTargetBars GetTargetBars(CObject const* object)
+HUDTargetBars GetTargetBars(const CObject* object)
 {
     HUDTargetBars bars;
-    CSimple const* const simple = ObjectCast<CSimple>(object, CObject::CLASS_SIMPLE);
+    const CSimple* const simple = ObjectCast<CSimple>(object, CObject::CLASS_SIMPLE);
     if (simple == nullptr)
         return bars;
 
-    CSolar const* const solar = ObjectCast<CSolar>(object, CObject::CLASS_SOLAR);
-    bool const indestructible = solar != nullptr && solar->GetArchetype() != nullptr &&
-        !static_cast<Archetype::CSolarArchetype const*>(solar->GetArchetype())->Destructible;
+    const CSolar* const solar = ObjectCast<CSolar>(object, CObject::CLASS_SOLAR);
+    const bool indestructible = solar != nullptr && solar->GetArchetype() != nullptr &&
+        !static_cast<const Archetype::CSolarArchetype*>(solar->GetArchetype())->Destructible;
     bars.HasHealth = !indestructible && (simple->GetType() & (OBJ_MOON | OBJ_PLANET)) == 0;
     bars.Health = (float)simple->GetRelativeHealth();
 
-    CEqObj const* const eqObj = ObjectCast<CEqObj>(object, CObject::CLASS_EQ_OBJ);
+    const CEqObj* const eqObj = ObjectCast<CEqObj>(object, CObject::CLASS_EQ_OBJ);
     if (eqObj != nullptr)
     {
         float shieldMax = 0.0f;
@@ -473,21 +473,21 @@ float CHUDTargetableObjects::AdvanceSelectPulse()
 
 // The brackets, bars and labels of a target on the screen.
 // Retail: 0x004ef030
-void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW const* object, HUDContactRecord const* record)
+void CHUDTargetableObjects::DrawOnScreenTarget(const IObjRW* object, const HUDContactRecord* record)
 {
     if ((record->TypeFlags & OBJ_SHIP_MASK) != 0 && !IsShipWithAffiliation(object))
         return;
 
-    bool const waypointObject = HUDIsWaypointObjectID(object->GetID());
-    bool const waypoint = waypointObject || (record->TypeFlags & OBJ_WAYPOINT) != 0;
+    const bool waypointObject = HUDIsWaypointObjectID(object->GetID());
+    const bool waypoint = waypointObject || (record->TypeFlags & OBJ_WAYPOINT) != 0;
 
     float scale = 1.0f - (1.0f - record->ScreenRadius / PROJECT_RADIUS_MAX) * RETICLE_SHRINK;
-    float const pulse = AdvanceSelectPulse();
+    const float pulse = AdvanceSelectPulse();
     if (pulse < 1.0f && scale > SELECT_PULSE_START_SCALE)
         scale = SELECT_PULSE_START_SCALE + (scale - SELECT_PULSE_START_SCALE) * pulse;
 
-    Vector const p = ReticleLabelPoint(record->Screen.x, record->Screen.y);
-    ColorRGBA8 const color = ContactMarkerColor(object, waypoint || record->OnBestPath);
+    const Vector p = ReticleLabelPoint(record->Screen.x, record->Screen.y);
+    const ColorRGBA8 color = ContactMarkerColor(object, waypoint || record->OnBestPath);
     if (!waypoint)
         DrawTargetBrackets(record, p, scale, pulse, color);
     else if (m_WaypointTarget != nullptr)
@@ -502,18 +502,18 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW const* object, HUDContactR
     DrawTargetBars(GetTargetBars(object->Cobject()), m_ReticleHealthRect, m_ReticleShieldsRect, reticle, BarPlane::XY);
 
     // A waypoint has only the range and its name.
-    float const reticleHeight = m_ReticleRect.Top;
+    const float reticleHeight = m_ReticleRect.Top;
     if ((record->TypeFlags & OBJ_WAYPOINT) != 0)
     {
-        Vector const rangePoint = WithY(p, p.y + reticleHeight * 0.4f * scale);
+        const Vector rangePoint = WithY(p, p.y + reticleHeight * 0.4f * scale);
         DrawRangeLabel(0.0f, (int)record->Distance, &rangePoint);
-        Vector const captionPoint = WithY(p, p.y + reticleHeight * 0.8f * scale);
+        const Vector captionPoint = WithY(p, p.y + reticleHeight * 0.8f * scale);
         DrawReticleLabel(m_ReticleRangeText,
                          record->AtWaypoint ? &m_WaypointLabel : &m_BestPathLabel, captionPoint);
         return;
     }
 
-    Vector const rangePoint = WithY(p, p.y + reticleHeight * (0.5f - 0.1f) * scale);
+    const Vector rangePoint = WithY(p, p.y + reticleHeight * (0.5f - 0.1f) * scale);
     float radius = 0.0f;
     if (object->Cobject() != nullptr)
     {
@@ -522,14 +522,14 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW const* object, HUDContactR
     }
     DrawRangeLabel(radius, (int)record->Distance, &rangePoint);
 
-    CSimple const* const simple = ObjectCast<CSimple>(object->Cobject(), CObject::CLASS_SIMPLE);
+    const CSimple* const simple = ObjectCast<CSimple>(object->Cobject(), CObject::CLASS_SIMPLE);
     if (simple != nullptr)
         DrawTargetCaption(record, simple, p, scale, waypointObject);
     if (ObjectCast<CShip>(object->Cobject(), CObject::CLASS_SHIP) != nullptr)
         DrawShipToughness(object, p, scale);
 
     // By default not for solars.
-    bool const leadMark = s_TargetLeadMark == TARGET_LEAD_MARK_ALWAYS ||
+    const bool leadMark = s_TargetLeadMark == TARGET_LEAD_MARK_ALWAYS ||
                           (s_TargetLeadMark == TARGET_LEAD_MARK_NOT_SOLARS &&
                            (record->TypeFlags & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0);
     if (leadMark)
@@ -537,56 +537,56 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW const* object, HUDContactR
 }
 
 // Marked objects and those on the route also have a mark on each side.
-void CHUDTargetableObjects::DrawTargetBrackets(HUDContactRecord const* record, Vector const& p, float scale,
-                                               float pulse, ColorRGBA8 const& color)
+void CHUDTargetableObjects::DrawTargetBrackets(const HUDContactRecord* record, const Vector& p, float scale,
+                                               float pulse, const ColorRGBA8& color)
 {
     if (m_CurrentTargetCorner != nullptr)
         DrawReticleCorners(p, Vector{RETICLE_CORNER_X, RETICLE_CORNER_Y, 0.0f} * pulse, scale, color);
 
     if (!record->WatchListed && !record->OnBestPath)
         return;
-    Vector const hatOffset = {RETICLE_HAT_X * pulse, 0.0f, 0.0f};
-    Vector const hatLeft = p - hatOffset;
+    const Vector hatOffset = {RETICLE_HAT_X * pulse, 0.0f, 0.0f};
+    const Vector hatLeft = p - hatOffset;
     NNMontageDrawTileAt(m_CurrentTargetHat, &hatLeft, color, RETICLE_HAT_TILE_SIZE, MONTAGE_MIRROR_NONE, 0.0f);
-    Vector const hatRight = p + hatOffset;
+    const Vector hatRight = p + hatOffset;
     NNMontageDrawTileAt(m_CurrentTargetHat, &hatRight, color, RETICLE_HAT_TILE_SIZE, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
 }
 
 // One tile, mirrored for each corner.
-void CHUDTargetableObjects::DrawReticleCorners(Vector const& p, Vector const& corner, float scale,
-                                               ColorRGBA8 const& color)
+void CHUDTargetableObjects::DrawReticleCorners(const Vector& p, const Vector& corner, float scale,
+                                               const ColorRGBA8& color)
 {
-    float const size = scale * RETICLE_CORNER_TILE_SIZE;
-    Vector const topRight = p + corner;
+    const float size = scale * RETICLE_CORNER_TILE_SIZE;
+    const Vector topRight = p + corner;
     if (s_ShowTopRightCorner)
         NNMontageDrawTileAt(m_CurrentTargetCorner, &topRight, color, size, MONTAGE_MIRROR_HORIZONTAL, 0.0f);
-    Vector const bottomLeft = p - corner;
+    const Vector bottomLeft = p - corner;
     if (s_ShowBottomLeftCorner)
         NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomLeft, color, size, MONTAGE_MIRROR_VERTICAL, 0.0f);
-    Vector const topLeft = p + Vector{-corner.x, corner.y, 0.0f};
+    const Vector topLeft = p + Vector{-corner.x, corner.y, 0.0f};
     if (s_ShowTopLeftCorner)
         NNMontageDrawTileAt(m_CurrentTargetCorner, &topLeft, color, size, MONTAGE_MIRROR_NONE, 0.0f);
-    Vector const bottomRight = p + Vector{corner.x, -corner.y, 0.0f};
+    const Vector bottomRight = p + Vector{corner.x, -corner.y, 0.0f};
     if (s_ShowBottomRightCorner)
         NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomRight, color, size, MONTAGE_MIRROR_BOTH, 0.0f);
 }
 
 // More transparent near the centre of the screen.
-void CHUDTargetableObjects::DrawWaypointTile(Vector const& p, float scale, ColorRGBA8 const& color)
+void CHUDTargetableObjects::DrawWaypointTile(const Vector& p, float scale, const ColorRGBA8& color)
 {
-    float const size = scale * WAYPOINT_TILE_SIZE;
-    float const centreDistanceSq = p.x * p.x + p.y * p.y;
-    float const fade = std::clamp(
+    const float size = scale * WAYPOINT_TILE_SIZE;
+    const float centreDistanceSq = p.x * p.x + p.y * p.y;
+    const float fade = std::clamp(
         (centreDistanceSq * WAYPOINT_FADE_FACTOR - WAYPOINT_FADE_START) * WAYPOINT_FADE_RATE, 0.0f, 1.0f);
     ColorRGBA8 waypointColor = color;
     waypointColor.a = (unsigned char)((1.0f - fade) * WAYPOINT_TILE_CENTRE_ALPHA + fade * 255.0f);
     NNMontageDrawTileAt(m_WaypointTarget, &p, waypointColor, size, MONTAGE_MIRROR_NONE, 0.0f);
 }
 
-void DrawTargetBars(HUDTargetBars const& bars, HUDMeshRect const& healthRect, HUDMeshRect const& shieldRect,
-                    Transform const& place, BarPlane plane)
+void DrawTargetBars(const HUDTargetBars& bars, const HUDMeshRect& healthRect, const HUDMeshRect& shieldRect,
+                    const Transform& place, BarPlane plane)
 {
-    Transform const modelView = MultiplyTransforms(place, Win3DGetCamera()->WorldXform);
+    const Transform modelView = MultiplyTransforms(place, Win3DGetCamera()->WorldXform);
     Win3DBindModelview(nullptr, &modelView);
     Win3DBegin(WIN3D_QUADS);
     Win3DColor3Ub(0, 0, 0);
@@ -615,30 +615,30 @@ void DrawTargetBars(HUDTargetBars const& bars, HUDMeshRect const& healthRect, HU
 
 // The label is kept while the object, the amount of loot and the visit state are the same. The
 // name of a trade lane can change its direction, so it is made again after some time.
-void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CSimple const* simple,
-                                              Vector const& p, float scale, bool waypointObject)
+void CHUDTargetableObjects::DrawTargetCaption(const HUDContactRecord* record, const CSimple* simple,
+                                              const Vector& p, float scale, bool waypointObject)
 {
-    CShip const* const ship = ObjectCast<CShip>(simple, CObject::CLASS_SHIP);
-    bool const playerOwned = ship != nullptr && ship->GetOwnerPlayer() != NO_CLIENT_ID;
+    const CShip* const ship = ObjectCast<CShip>(simple, CObject::CLASS_SHIP);
+    const bool playerOwned = ship != nullptr && ship->GetOwnerPlayer() != NO_CLIENT_ID;
     FontString* const captionText = playerOwned ? &m_TargetInfoText : &m_TargetNameText;
 
     int lootUnits = 1;
     if (IsObjectClass(simple, CObject::CLASS_LOOT))
-        lootUnits = (int)(static_cast<CLoot const*>(simple)->GetUnits());
+        lootUnits = (int)(static_cast<const CLoot*>(simple)->GetUnits());
     int visited = 1;
     if (HUDIsUnvisitedSolar(simple))
         visited = 0;
-    bool const tradeLaneRing = (simple->GetType() & OBJ_TRADELANE_RING) != 0;
-    bool const jumpGate = (simple->GetType() & OBJ_JUMP_GATE) != 0;
+    const bool tradeLaneRing = (simple->GetType() & OBJ_TRADELANE_RING) != 0;
+    const bool jumpGate = (simple->GetType() & OBJ_JUMP_GATE) != 0;
 
     if (m_NameCacheSimpleID != simple->GetID() || m_NameCacheLootUnits != lootUnits ||
         m_NameCacheVisited != visited)
     {
         // Ships, objects that belong to a base, trade lanes and jump gates show the second line
         // of the caption.
-        bool const docked = IsObjectClass(simple, CObject::CLASS_EQ_OBJ) &&
-                             static_cast<CEqObj const*>(simple)->GetBase() != NO_BASE_ID;
-        HUDCaptionMode const mode =
+        const bool docked = IsObjectClass(simple, CObject::CLASS_EQ_OBJ) &&
+                             static_cast<const CEqObj*>(simple)->GetBase() != NO_BASE_ID;
+        const HUDCaptionMode mode =
             (ship != nullptr || docked || tradeLaneRing || jumpGate) ? CAPTION_LOCATION : CAPTION_NAME;
         std::wstring caption;
         if (HUDBuildObjectCaption(simple, caption, mode, false))
@@ -675,7 +675,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
             m_NameCacheSimpleID = NO_OBJECT_ID;
     }
 
-    float const reticleHeight = m_ReticleRect.Top;
+    const float reticleHeight = m_ReticleRect.Top;
     float captionY = p.y + reticleHeight * (0.05f + 0.5f) * scale;
     if (waypointObject)
         captionY += 0.03f;
@@ -683,16 +683,16 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
 
     if (record->OnBestPath)
     {
-        float const heightFraction = waypointObject ? 1.0f : 0.2f + 0.5f;
+        const float heightFraction = waypointObject ? 1.0f : 0.2f + 0.5f;
         DrawReticleLabel(m_ReticleRangeText, &m_BestPathLabel,
                          WithY(p, p.y + reticleHeight * heightFraction * scale));
     }
 }
 
 // No number for a value outside of the range.
-void CHUDTargetableObjects::DrawShipToughness(IObjRW const* object, Vector const& p, float scale)
+void CHUDTargetableObjects::DrawShipToughness(const IObjRW* object, const Vector& p, float scale)
 {
-    int const toughness = object->GetToughness();
+    const int toughness = object->GetToughness();
     if (toughness != m_CachedToughness)
     {
         std::wstring toughnessText;
@@ -705,13 +705,13 @@ void CHUDTargetableObjects::DrawShipToughness(IObjRW const* object, Vector const
         m_ToughnessText.SetScale(LABEL_WIDTH, HUD_PLANE_DEPTH);
         m_ToughnessText.SetText(toughnessText.c_str());
     }
-    Vector const offset = {m_ReticleRect.Width * (0.5f - 0.13f) * scale,
+    const Vector offset = {m_ReticleRect.Width * (0.5f - 0.13f) * scale,
                            m_ReticleRect.Top * (0.5f - 0.16f) * scale, 0.0f};
     DrawReticleLabel(m_ReticleRangeText, &m_ToughnessText, p + offset);
 }
 
 // Nothing without a point where the shots of the player hit.
-void CHUDTargetableObjects::AddLeadMarker(IObjRW const* object, CShip const* playerShip)
+void CHUDTargetableObjects::AddLeadMarker(const IObjRW* object, const CShip* playerShip)
 {
     Vector lead;
     if (playerShip == nullptr || !playerShip->GetTgtLeadFirePos(object, lead))

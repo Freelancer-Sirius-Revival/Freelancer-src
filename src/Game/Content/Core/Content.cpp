@@ -45,8 +45,8 @@ void __cdecl ContentSetGcsClampEnabled(bool enabled)
 }
 
 IDLL::IDLL() = default;
-IDLL::IDLL(IDLL const& other) = default;
-IDLL& IDLL::operator=(IDLL const& other) = default;
+IDLL::IDLL(const IDLL& other) = default;
+IDLL& IDLL::operator=(const IDLL& other) = default;
 
 IDLL::~IDLL()
 {
@@ -54,17 +54,17 @@ IDLL::~IDLL()
 
 namespace
 {
-    typedef IDLL* (*CreateFactoryFn)(char const* name, ContentControllerID controllerID,
-                                   void const* parms);
+    typedef IDLL* (*CreateFactoryFn)(const char* name, ContentControllerID controllerID,
+                                   const void* parms);
 
     struct FactoryEntry
     {
-        char const* Name;
+        const char* Name;
         CreateFactoryFn Create;
     };
 
     // The names are not case-sensitive. An unknown name gives null.
-    FactoryEntry const FACTORIES[] = {
+    const FactoryEntry FACTORIES[] = {
         { "GameSupport", &CreateGameSupport },
         { "SpaceSupport", &CreateSpaceSupport },
         { "BaseSupport", &CreateBaseSupport },
@@ -92,9 +92,9 @@ namespace
 } // namespace
 
 // Retail: 0x06eeec50
-IDLL* __cdecl CreateInstance(ContentControllerID controllerID, char const* name, void const* parms)
+IDLL* __cdecl CreateInstance(ContentControllerID controllerID, const char* name, const void* parms)
 {
-    for (FactoryEntry const& factory : FACTORIES)
+    for (const FactoryEntry& factory : FACTORIES)
     {
         if (_stricmp(name, factory.Name) == 0)
             return factory.Create(factory.Name, controllerID, parms);

@@ -68,7 +68,7 @@ public:
     void SelectSave(int index);
     void LoadSave(int index);
     // Moves the two lists too, which are not children of the window.
-    void PlaceWithLists(Vector const& offset);
+    void PlaceWithLists(const Vector& offset);
 
 private:
     enum ButtonSlot
@@ -145,9 +145,9 @@ private:
     // Overwrites m_OverwriteID or makes a new save, then fills the list again.
     void StoreSave();
     void SetButtonEnabled(ButtonSlot button, bool enabled);
-    void HandleButtonClick(CWinControl const* button);
+    void HandleButtonClick(const CWinControl* button);
     // Null when button is another control.
-    CWinControl* ButtonTextFor(CWinControl const* button) const;
+    CWinControl* ButtonTextFor(const CWinControl* button) const;
 };
 
 // Does nothing while the window is open.
@@ -157,4 +157,4 @@ void OpenNNLoadSave(NNLoadSaveMode mode);
 void FitSaveListColumns(CUIListBoxBase& names, CUIListBoxBase& times, float depth);
 
 // The string of DescripStrID, or else the description of the record.
-std::wstring NNLoadSaveEntryText(CharacterSet::CharacterInfo const* info);
+std::wstring NNLoadSaveEntryText(const CharacterSet::CharacterInfo* info);

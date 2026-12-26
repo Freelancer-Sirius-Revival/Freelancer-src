@@ -113,26 +113,26 @@ bool Rect::PointIsInside(int x, int y) const
 }
 
 // Retail: 0x0631e320
-bool operator==(Rect const& a, Rect const& b)
+bool operator==(const Rect& a, const Rect& b)
 {
-    bool const fieldsEqual = (a.Left == b.Left) && (a.Top == b.Top) &&
+    const bool fieldsEqual = (a.Left == b.Left) && (a.Top == b.Top) &&
                               (a.RectWidth == b.RectWidth) && (a.RectHeight == b.RectHeight);
-    bool const bothNull = a.Null() && b.Null();
+    const bool bothNull = a.Null() && b.Null();
     return fieldsEqual || bothNull;
 }
 
 // Retail: 0x0631e390
-bool operator!=(Rect const& a, Rect const& b)
+bool operator!=(const Rect& a, const Rect& b)
 {
-    bool const fieldsDiffer = (a.Left != b.Left) || (a.Top != b.Top) ||
+    const bool fieldsDiffer = (a.Left != b.Left) || (a.Top != b.Top) ||
                                (a.RectWidth != b.RectWidth) || (a.RectHeight != b.RectHeight);
-    bool const aNonEmpty = (a.RectWidth > 0) && (a.RectHeight > 0);
-    bool const bNonEmpty = (b.RectWidth > 0) && (b.RectHeight > 0);
+    const bool aNonEmpty = (a.RectWidth > 0) && (a.RectHeight > 0);
+    const bool bNonEmpty = (b.RectWidth > 0) && (b.RectHeight > 0);
     return fieldsDiffer && (aNonEmpty || bNonEmpty);
 }
 
 // Retail: 0x0631e5f0
-ViewRect __cdecl RectToViewRect(Rect const& in)
+ViewRect __cdecl RectToViewRect(const Rect& in)
 {
     ViewRect out;
     out.Left = in.Left;
@@ -143,7 +143,7 @@ ViewRect __cdecl RectToViewRect(Rect const& in)
 }
 
 // Retail: 0x0631e620
-Rect __cdecl ViewRectToRect(ViewRect const& in)
+Rect __cdecl ViewRectToRect(const ViewRect& in)
 {
     Rect out;
     out.Left = in.Left;
@@ -155,7 +155,7 @@ Rect __cdecl ViewRectToRect(ViewRect const& in)
 
 // The right and bottom edge are one less than those of RectToViewRect.
 // Retail: 0x0631e580
-tagRECT __cdecl RectToRECT(Rect const& in)
+tagRECT __cdecl RectToRECT(const Rect& in)
 {
     tagRECT out;
     out.left = in.Left;
@@ -166,7 +166,7 @@ tagRECT __cdecl RectToRECT(Rect const& in)
 }
 
 // Retail: 0x0631e5b0
-Rect __cdecl RECTToRect(tagRECT const& in)
+Rect __cdecl RECTToRect(const tagRECT& in)
 {
     Rect out;
     out.Left = in.left;
@@ -176,7 +176,7 @@ Rect __cdecl RECTToRect(tagRECT const& in)
     return out;
 }
 
-COMMON_API Rect __cdecl RectIntersect(Rect const& a, Rect const& b)
+COMMON_API Rect __cdecl RectIntersect(const Rect& a, const Rect& b)
 {
     int aLeft = a.Left;
     int bLeft = b.Left;
@@ -216,7 +216,7 @@ COMMON_API Rect __cdecl RectIntersect(Rect const& a, Rect const& b)
 }
 
 // An empty rectangle is ignored. When both are empty the result is b.
-COMMON_API Rect __cdecl RectUnion(Rect const& a, Rect const& b)
+COMMON_API Rect __cdecl RectUnion(const Rect& a, const Rect& b)
 {
     if (a.RectWidth == 0 || a.RectHeight == 0)
     {

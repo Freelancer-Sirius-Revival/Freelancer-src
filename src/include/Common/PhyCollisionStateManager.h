@@ -63,7 +63,7 @@ public:
     ~CSphereIntruderChecker();
 
     // retail: check_sphere
-    void CheckSphere(StarSystemID systemID, Vector const& center, float radius, std::list<CObject*>& out);
+    void CheckSphere(StarSystemID systemID, const Vector& center, float radius, std::list<CObject*>& out);
 
 protected:
     virtual void Added(CObject* object) override;  // retail: added

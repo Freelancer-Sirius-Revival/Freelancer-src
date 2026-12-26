@@ -242,7 +242,7 @@ int CMainFrame::OnCreate(LPCREATESTRUCT createStruct)
         SizeTrafficPanes();
     }
     ::SetTimer(m_hWnd, BANDWIDTH_SAMPLE_TIMER_ID, BANDWIDTH_SAMPLE_MS, nullptr);
-    CMenu const* menu = CMenu::FromHandle(::GetMenu(m_hWnd));
+    const CMenu* menu = CMenu::FromHandle(::GetMenu(m_hWnd));
     if (menu != nullptr)
     {
         DeleteMenu(menu->m_hMenu, DEBUG_MENU_POSITION, MF_BYPOSITION);

@@ -72,24 +72,24 @@ struct ServerCreateGuidedInfo;
 struct CObjectList : public CMetaList<CSrvGameObject> // retail: ObjectList
 {
     CObjectList() = default;
-    CObjectList(CObjectList const&) = delete;
+    CObjectList(const CObjectList&) = delete;
 
     // For a range-based for. The loop also reaches objects that are appended meanwhile. The present
     // object must not be removed in the loop.
     class Iterator
     {
     public:
-        explicit Iterator(MetaNode<CSrvGameObject> const* node) : m_Node(node) {}
+        explicit Iterator(const MetaNode<CSrvGameObject>* node) : m_Node(node) {}
         CSrvGameObject* operator*() const { return m_Node->Data; }
         Iterator& operator++()
         {
             m_Node = m_Node->Next;
             return *this;
         }
-        bool operator!=(Iterator const& other) const { return m_Node != other.m_Node; }
+        bool operator!=(const Iterator& other) const { return m_Node != other.m_Node; }
 
     private:
-        MetaNode<CSrvGameObject> const* m_Node;
+        const MetaNode<CSrvGameObject>* m_Node;
     };
     Iterator begin() const { return Iterator(m_Head); }
     Iterator end() const { return Iterator(nullptr); }
@@ -98,7 +98,7 @@ struct CObjectList : public CMetaList<CSrvGameObject> // retail: ObjectList
     CSrvGameObject* FindByID(WorldObjectID id) const;
 
     // Removes the first node of the object. false when it is not in the list.
-    bool Remove(CSrvGameObject const* obj);
+    bool Remove(const CSrvGameObject* obj);
 
     // Deletes the objects and empties the list.
     void DeleteAll();
@@ -108,10 +108,10 @@ struct CObjectList : public CMetaList<CSrvGameObject> // retail: ObjectList
 
     // Writes the ids of up to maxCount objects of typeMask within radius of pos and returns their
     // number. A negative radius takes all. With OBJ_SHIP_MASK destroyed objects are left out.
-    unsigned int CollectInSphere(WorldObjectID* outIDs, unsigned int maxCount, Vector const* pos,
+    unsigned int CollectInSphere(WorldObjectID* outIDs, unsigned int maxCount, const Vector* pos,
                                    float radius, unsigned int typeMask) const;
 
-    CObjectList& operator=(CObjectList const&) = delete;
+    CObjectList& operator=(const CObjectList&) = delete;
 
     // Updates every object. An object whose Update returns false moves to deferred.
     void Tick(float dt, CObjectList* deferred);
@@ -143,7 +143,7 @@ private:
     // In the order in which they were added.
     OwnedTrackedList m_Tracked;
 
-    void SendObjectCreation(CSrvGameObject const* obj);
+    void SendObjectCreation(const CSrvGameObject* obj);
     void QueuePositionUpdate(SystemTrackedObject* record, TrackedList& pending);
     void SendPositionUpdate(SystemTrackedObject* record);
     void RetryPendingDamage();
@@ -168,18 +168,18 @@ public:
     // Whether the object is near enough for the client. Always true in single player, for null
     // and for the player's own objects. The range comes from [Visibility]: by default 2500 for an
     // object without a player, 5000 for another player and 10000 for a member of the group.
-    bool ShouldBeVisible(CSrvGameObject const* obj) const;
+    bool ShouldBeVisible(const CSrvGameObject* obj) const;
 
     // The player's own object is always visible, a followed one when the client knows it, any
     // other by its range.
-    bool IsObjectVisible(CSrvGameObject const* obj);
+    bool IsObjectVisible(const CSrvGameObject* obj);
 
     // Always true in single player.
     bool IsObjectIDVisible(WorldObjectID objID);
 
     // Multiplayer: passes the position on to the client, if it knows the object, and to the
     // simulation.
-    void SendObjectUpdate(CommonUpdateObjectInfo const* rec);
+    void SendObjectUpdate(const CommonUpdateObjectInfo* rec);
 
     // Sends the group of a ship that the player can see.
     void SendGroupChange(WorldObjectID objID);
@@ -188,17 +188,17 @@ public:
     void CollectCreatedOwners(std::set<GameClientID>* owners);
 
     // Sends the cargo of a ship that the client knows (FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE).
-    void SendRemoteCargoUpdate(CSrvGameObject const* obj);
+    void SendRemoteCargoUpdate(const CSrvGameObject* obj);
 
     // Stops following the object and tells the client when it knows the object. true when it was
     // followed. The client is also told about the player's own object and about a solar that was
     // not followed.
-    bool OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind);
+    bool OnObjectDestroyed(const CSrvGameObject* obj, DestroyType kind);
 
     // Sends primaryRecord when the player sees the object or it is a trade-lane ring. For another
     // solar deferredRecord is sent, or the damage waits when that list is empty. For any other
     // object nothing is sent.
-    void DamageObject(WorldObjectID objID, DamageList const* primaryRecord, DamageList const* deferredRecord);
+    void DamageObject(WorldObjectID objID, const DamageList* primaryRecord, const DamageList* deferredRecord);
 
     // Multiplayer only: creates objects that have come into range on the client, destroys those
     // that have left it, sends the positions of the others and the damage that waits. The steps
@@ -222,26 +222,26 @@ public:
     void CreateShipForPlayer(CShipCreateInfo* info, CSrvGameObject* obj);
 
     // A solar is not followed. It is sent when it is in range or info->Dynamic is set.
-    void CreateSolarForPlayer(CSolarCreateInfo const* info, CSrvGameObject const* obj);
+    void CreateSolarForPlayer(const CSolarCreateInfo* info, const CSrvGameObject* obj);
 
     // In multiplayer the player must see both the sender and the receiver.
     void SendComm(WorldObjectID senderID, WorldObjectID receiverID, VoiceProfileID voiceID,
-                   Costume const& cost, unsigned int captionIDs, VoiceLineID const* textIDs,
+                   const Costume& cost, unsigned int captionIDs, const VoiceLineID* textIDs,
                    int textCount, unsigned int permutationIDs, float duration);
-    void CreateCounterForPlayer(ServerCreateProjectileInfo const* payload, CSrvGameObject* obj);
-    void CreateMineForPlayer(ServerCreateProjectileInfo const* payload, CSrvGameObject* obj);
+    void CreateCounterForPlayer(const ServerCreateProjectileInfo* payload, CSrvGameObject* obj);
+    void CreateMineForPlayer(const ServerCreateProjectileInfo* payload, CSrvGameObject* obj);
 
     // All objects of the range are created; for guided munitions only the first one.
-    void CreateLootForPlayer(ServerCreateLootRequest const* payload, CSrvGameObject* const* first,
+    void CreateLootForPlayer(const ServerCreateLootRequest* payload, CSrvGameObject* const* first,
                                 CSrvGameObject* const* last);
-    void CreateGuidedForPlayer(ServerCreateGuidedInfo const* payload, CSrvGameObject* const* first, CSrvGameObject* const* last);
+    void CreateGuidedForPlayer(const ServerCreateGuidedInfo* payload, CSrvGameObject* const* first, CSrvGameObject* const* last);
 
     // In multiplayer only when the player sees the mine.
-    void SendMineExplosion(MineExplosion const* rec);
+    void SendMineExplosion(const MineExplosion* rec);
 
     OwnedTrackedList::iterator FindByID(WorldObjectID objID);
 
-    OwnedTrackedList::iterator FindByPointer(CSrvGameObject const* obj);
+    OwnedTrackedList::iterator FindByPointer(const CSrvGameObject* obj);
 };
 
 // A ship that has docked and waits for ProcessDockQueue. Target is null when the player lands at
@@ -255,16 +255,16 @@ struct SystemDockEntry
 
     SystemDockEntry() : BaseID(NO_BASE_ID), Land(false) {}
     // The watchers register again; a copy of their links would be wrong.
-    SystemDockEntry(SystemDockEntry const& other)
+    SystemDockEntry(const SystemDockEntry& other)
         : BaseID(other.BaseID), Land(other.Land)
     {
         Object.Set(other.Object.Target());
         Target.Set(other.Target.Target());
     }
-    SystemDockEntry& operator=(SystemDockEntry const&) = delete;
+    SystemDockEntry& operator=(const SystemDockEntry&) = delete;
 
     // null when the object no longer exists.
-    static CSrvGameObject* WatchedObject(BaseWatcher const& watcher);
+    static CSrvGameObject* WatchedObject(const BaseWatcher& watcher);
 };
 
 // The state of one star system, an entry of SysDB::g_SysMap. It has no virtual destructor.
@@ -272,16 +272,16 @@ class CStarSystem : public IObjDB // retail: StarSystem
 {
 public:
     CStarSystem();
-    CStarSystem(CStarSystem const&) = delete;
+    CStarSystem(const CStarSystem&) = delete;
     ~CStarSystem();
-    CStarSystem& operator=(CStarSystem const&) = delete;
+    CStarSystem& operator=(const CStarSystem&) = delete;
 
     // Must be called after the insertion into the map.
     void Init(StarSystemID systemID);
 
     // Goes on from cursor. Unlike FindObject it finds beams too.
     IObjRW* __thiscall GetNext(ObjDBCursor* cursor) override;
-    IObjRW* __thiscall FindByID(WorldObjectID const* objectID) override;
+    IObjRW* __thiscall FindByID(const WorldObjectID* objectID) override;
     Universe::ISystem* __thiscall GetZoneDB() const override;
     // The same partition of the solars for every mask.
     ISpatialPartition* __thiscall GetBucket(unsigned typeMask) const override;
@@ -310,8 +310,8 @@ private:
 
     // A ship enters or leaves a trade lane: tells the controllers and the AI ships. Returns the
     // player of the ship, 0 for an AI ship.
-    GameClientID ReportTradelane(pub::Controller::TradelaneMessage const& message,
-                                 BehaviorTradelaneEvent const& event);
+    GameClientID ReportTradelane(const pub::Controller::TradelaneMessage& message,
+                                 const BehaviorTradelaneEvent& event);
 
     Universe::ISystem* m_SystemInfo;
 
@@ -369,12 +369,12 @@ public:
 
     // Creates loot at pos with a random velocity. containerArchID 0 or an unknown one takes the
     // container of the contents. Nothing happens for unknown contents.
-    void SpawnMinedLoot(Vector const& pos, GameArchetypeID containerArchID,
+    void SpawnMinedLoot(const Vector& pos, GameArchetypeID containerArchID,
                           GameArchetypeID contentsArchID, int count);
 
     // Tells the players who see the ship, except skipPlayerID. Each gets only the targets that he
     // sees.
-    void SendTractorObjects(GameClientID const& skipPlayerID, TractorObjectsInfo const& info);
+    void SendTractorObjects(const GameClientID& skipPlayerID, const TractorObjectsInfo& info);
 
     // The ship takes up to space units of the loot. The condition of the loot becomes the health
     // of the cargo; a commodity that decays loses hit points when it is taken completely. Loot
@@ -382,14 +382,14 @@ public:
     void TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int space, unsigned short tractorID);
 
     // Removes the items from the player's equipment and sends FLPACKET_SERVER_USE_ITEM.
-    void UseItem(CSrvGameObject const* obj, unsigned short equipID, int count);
+    void UseItem(const CSrvGameObject* obj, unsigned short equipID, int count);
 
     // Moves the ship and passes the position on to the other players.
-    void SPObjUpdate(SPObjUpdateInfo const& info, GameClientID sessionID);
+    void SPObjUpdate(const SPObjUpdateInfo& info, GameClientID sessionID);
 
     // Writes the ids of ships and solars of typeMask within radius of pos and returns their
     // number. A negative radius takes all.
-    unsigned int ScanObjects(WorldObjectID* outIDs, unsigned int maxCount, Vector const* pos,
+    unsigned int ScanObjects(WorldObjectID* outIDs, unsigned int maxCount, const Vector* pos,
                               float radius, unsigned int typeMask);
 
     // Loads the system when necessary, adds an observer for the player and sends the objects. In
@@ -417,11 +417,11 @@ public:
 
     // Creates a ship and tells the other players. The ship of a single player exists already in
     // the client and is only wrapped.
-    ::CSrvShip* CreateShip(CShipCreateRequest const& req);
+    ::CSrvShip* CreateShip(const CShipCreateRequest& req);
 
     // Called while the object is being destroyed. The player's own ship ends his trade and sends
     // SPACE_EXIT; then all observers are told.
-    void OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind);
+    void OnObjectDestroyed(const CSrvGameObject* obj, DestroyType kind);
 
     // By the nickname. null for an unknown one.
     CSrvGameObject* FindSolar(WorldObjectID nicknameID) const;
@@ -430,33 +430,33 @@ public:
     SrvAsteroid::CSrvMedAsteroid* CreateMedAsteroid(WorldObjectID objID);
     SrvAsteroid::CSrvMedMine* CreateMedMine(WorldObjectID objID);
 
-    void SendMineExplosion(MineExplosion const& rec);
+    void SendMineExplosion(const MineExplosion& rec);
 
     // Damages the objects within the radius of the explosion and pushes those without a player.
     // At most 60 parts are found. An object is damaged only once. With PvP off, players do
     // not damage each other. The exploding object and SkipCollisionGroup are left out.
-    void Explode(ExplosionDamageEvent const& blast);
+    void Explode(const ExplosionDamageEvent& blast);
 
     // A munition has hit an object. With PvP off, players do not damage each other.
-    void MunitionCollision(SPMunitionCollisionInfo const& info);
+    void MunitionCollision(const SPMunitionCollisionInfo& info);
 
     // One object for each record.
-    void CreateLoot(WorldObjectID sourceObjID, LootCreateKind mode, LootRecord const* records, int count);
+    void CreateLoot(WorldObjectID sourceObjID, LootCreateKind mode, const LootRecord* records, int count);
 
     // Tells every ship and solar that an object has left.
     void NotifyObjectLeft(WorldObjectID objID);
 
     // With PvP off, players do not damage each other. target can be null.
-    void CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject* target);
+    void CollisionDamage(const CollisionDamageInfo& rec, CSrvGameObject* target);
 
     // Destroys the object, unless it is invincible.
-    void BadlandsCollision(SPBadLandsObjCollisionInfo const& info);
+    void BadlandsCollision(const SPBadLandsObjCollisionInfo& info);
 
     // Adds the solars that belong to baseID. 0 takes all with a base, and jump gates, jump holes
     // and airlock gates without one.
     void CollectDockableSolars(std::list<CSrvGameObject*>& out, UniverseBaseID baseID);
     // The first solar with this `base`, null without one. The solar need not have a dock.
-    CSrvGameObject const* FindBaseSolar(UniverseBaseID baseID) const;
+    const CSrvGameObject* FindBaseSolar(UniverseBaseID baseID) const;
 
     // A jump gate or jump hole that leads to destination, otherwise the first one of the system. null
     // for a system without any.
@@ -465,11 +465,11 @@ public:
     // Sends a comm message to the receiver and, with broadcast, to the players within
     // [Comm] broadcast_distance of the sender.
     void SendComm(WorldObjectID senderID, WorldObjectID receiverID, VoiceProfileID voiceID,
-                   Costume const& cost, unsigned int captionIDs, VoiceLineID const* textIDs,
+                   const Costume& cost, unsigned int captionIDs, const VoiceLineID* textIDs,
                    int textCount, unsigned int permutationIDs, float duration, bool broadcast);
 
     // To the players who see the object.
-    void BroadcastFuse(ServerBurnFuseInfo const& info);
+    void BroadcastFuse(const ServerBurnFuseInfo& info);
 
     // These functions tell the players who see the object about a change. sourceClient is the
     // player who asked for it and is left out.
@@ -479,19 +479,19 @@ public:
                        GameClientID sourceClient);
     void NotifyThrusters(WorldObjectID objID, bool activate, GameClientID sourceClient);
     void NotifySetTarget(WorldObjectID objID, unsigned short subObjID,
-                           IObjRW const* target, unsigned short subTarget,
+                           const IObjRW* target, unsigned short subTarget,
                            GameClientID sourceClient);
     // Removes the cargo from the player's equipment too.
-    void NotifyJettison(CSrvGameObject const* obj, unsigned short equipID, int count);
+    void NotifyJettison(const CSrvGameObject* obj, unsigned short equipID, int count);
     // A ship has gone into a base, gate or trade lane. Tells the NPC ships, the controllers
     // (DOCK_COMPLETE) and the observers. A player's ship becomes invincible in a jump gate or
     // hole. In multiplayer an NPC ship leaves the system 12 seconds later through a gate or hole,
     // otherwise at once. Nothing happens when the ship is already leaving.
-    void CompleteDock(CSrvGameObject* shipObj, CSrvGameObject const* dock);
+    void CompleteDock(CSrvGameObject* shipObj, const CSrvGameObject* dock);
 
     // A ship comes into the system through a gate of the type gateTypeBits, 0 without one. NPC ships
     // fly out of the gate, hole or airlock.
-    void ArriveShip(CSrvGameObject* obj, unsigned int gateTypeBits, Vector const& pos, Matrix const& orient);
+    void ArriveShip(CSrvGameObject* obj, unsigned int gateTypeBits, const Vector& pos, const Matrix& orient);
 
     // Takes the ship out of the system without destroying it; it can enter another one with
     // outParms.
@@ -499,10 +499,10 @@ public:
 
     // Puts a ship from another system at the position. parms comes from RemoveShip and must not
     // be null.
-    void AddShip(CSrvGameObject* obj, PhySys::CreateParms* parms, Vector const& pos, Matrix const& orient);
+    void AddShip(CSrvGameObject* obj, PhySys::CreateParms* parms, const Vector& pos, const Matrix& orient);
 
     // Only for NPC ships; a player's ship is refused with an error in the log.
-    void Launch(CSrvGameObject* shipObj, CSrvGameObject const* dock, int dockPortIndex);
+    void Launch(CSrvGameObject* shipObj, const CSrvGameObject* dock, int dockPortIndex);
     // Sends TRADELANE_ENTER and tells the NPC ships and the players.
     void NotifyGoTradelane(WorldObjectID shipID, WorldObjectID entranceID, WorldObjectID secondRingID,
                              bool midLane, float spawnOffset);
@@ -510,7 +510,7 @@ public:
     void NotifyStopTradelane(WorldObjectID shipID, WorldObjectID entranceID, WorldObjectID exitID);
 
     // Removes one node of the object.
-    void RemoveDockingSolar(CSrvGameObject const* obj);
+    void RemoveDockingSolar(const CSrvGameObject* obj);
 
     // Adds a node, also when the object is already in the list. Only for solars.
     void AddDockingSolar(CSrvGameObject* obj);
@@ -519,24 +519,24 @@ public:
     bool RemoveSolar(CSrvGameObject* obj);
 
     // Create what an equipment has launched.
-    void CreateMine(ServerLaunchRecord const& rec);
-    void CreateCounterMeasure(ServerLaunchRecord const& rec);
-    void CreateGuided(ServerLaunchRecord const& rec);
-    void CreateBullet(ServerBulletRecord const& rec);
+    void CreateMine(const ServerLaunchRecord& rec);
+    void CreateCounterMeasure(const ServerLaunchRecord& rec);
+    void CreateGuided(const ServerLaunchRecord& rec);
+    void CreateBullet(const ServerBulletRecord& rec);
     // target is relative to the locked target, if there is one.
-    void NotifyFireWeapon(WorldObjectID objID, std::vector<unsigned short> const& equipIDs,
-                            Vector const& target, GameClientID sourceClient);
+    void NotifyFireWeapon(WorldObjectID objID, const std::vector<unsigned short>& equipIDs,
+                            const Vector& target, GameClientID sourceClient);
 
     // Change the cargo of a ship in space and copy the change into the player's equipment.
     unsigned short AddCargo(CSrvGameObject* obj, GameArchetypeID archID, unsigned int count,
                              float health, bool mission);
-    void RemoveCargo(CSrvGameObject const* obj, unsigned short equipID, int count);
+    void RemoveCargo(const CSrvGameObject* obj, unsigned short equipID, int count);
 
     // Deletes all objects and observers and the physics of the system. Loaded stays set.
     void Unload();
 
     // target can be null.
-    void QueueDock(CSrvGameObject const* object, CSrvGameObject const* target,
+    void QueueDock(const CSrvGameObject* object, const CSrvGameObject* target,
                     UniverseBaseID baseID, bool land);
 
     // Sends SYSTEM_UNLOADED and unloads the system, if it is loaded.
@@ -546,7 +546,7 @@ public:
     void SendGroupChange(WorldObjectID objID);
 
     // To all observers except the owner of the ship.
-    void SendRemoteCargoUpdate(CSrvGameObject const* obj);
+    void SendRemoteCargoUpdate(const CSrvGameObject* obj);
 
     // Nothing happens when the player is not in the system.
     void CollectCreatedOwners(GameClientID playerID, std::set<GameClientID>* owners);
@@ -554,14 +554,14 @@ public:
     // An object has been damaged: copies the damage of a player's ship into PlayerData and tells
     // the observers. For a solar, players who do not see it get only the entries of parts that
     // are gone.
-    void DamageObject(CSrvGameObject const* obj, DamageList const* damage);
+    void DamageObject(const CSrvGameObject* obj, const DamageList* damage);
 
     void ProcessCollisions();
 
     // The server object of a colliding CObject or of one of its parts.
-    CSrvGameObject* FindCollisionObject(CObject const* part);
+    CSrvGameObject* FindCollisionObject(const CObject* part);
     // The object and part of one side of a collision.
-    void ResolveCollisionSide(CObject const* part, unsigned int partID, CSrvGameObject** outObj,
+    void ResolveCollisionSide(const CObject* part, unsigned int partID, CSrvGameObject** outObj,
                                 unsigned short* outSubObjID);
 
     // Returns the number of steps. In multiplayer a step is at most 0.2 seconds. The observers

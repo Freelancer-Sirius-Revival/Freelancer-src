@@ -128,7 +128,7 @@ struct IAlchemy : IFxNodeLibrary
     virtual Genresult DACOM_API SubmitNode(IDAComponent* node) = 0;
     virtual Genresult DACOM_API SubmitChildNodes(IDAComponent* node) = 0;
     virtual Genresult DACOM_API GetRootNode(IDAComponent** out) const = 0;
-    virtual Genresult DACOM_API FindNode(IDAComponent** out, void const* searchKey,
+    virtual Genresult DACOM_API FindNode(IDAComponent** out, const void* searchKey,
                                          IDAComponent* startNode) = 0;
     virtual Genresult DACOM_API SetUpdateCallback(void* fn) = 0;
     virtual Genresult DACOM_API SetFilterCallback(void* fn) = 0;
@@ -136,7 +136,7 @@ struct IAlchemy : IFxNodeLibrary
     virtual Genresult DACOM_API EndDraw() = 0;
     virtual Genresult DACOM_API SetUseMaterialBatcher(bool value) = 0;
     virtual bool DACOM_API GetUseMaterialBatcher() const = 0;
-    virtual Genresult DACOM_API EnqueueAppearance(void const* listIndex, IDAComponent* appearance) = 0;
+    virtual Genresult DACOM_API EnqueueAppearance(const void* listIndex, IDAComponent* appearance) = 0;
     virtual void* DACOM_API GetVertexBufferHandle() const = 0;
     virtual Genresult DACOM_API SetDrawFlags(const AlchemyDrawFlags* flags) = 0;
     // Copies the draw counters of the current draw bracket into out[0] to
@@ -169,7 +169,7 @@ struct IFxMesh : IDAComponent
 // (no virtual destructors on DACOM interfaces), and the implementation deletes itself.
 struct IFxMeshFactory : IDAComponent
 {
-    virtual Genresult DACOM_API CreateMesh(void* meshID, void const* meshName, Vector const* position,
+    virtual Genresult DACOM_API CreateMesh(void* meshID, const void* meshName, const Vector* position,
                                       IFxMesh** out) = 0;
 };
 
@@ -194,7 +194,7 @@ struct IFxEffectLibrary : IDAComponent
     virtual Genresult DACOM_API InsertArchetype(IFxEffectArchetype* archetype,
                                                 unsigned long* outHash) = 0;
     virtual Genresult DACOM_API RemoveByHash(unsigned long hash) = 0;
-    virtual Genresult DACOM_API CreateEffect(IDAComponent* rootParent, void const* key,
+    virtual Genresult DACOM_API CreateEffect(IDAComponent* rootParent, const void* key,
                                              IFxEffect** out) = 0;
     virtual Genresult DACOM_API SaveALE(IFileSystem* fileSystem) = 0;
     virtual Genresult DACOM_API LoadALE(IFileSystem* fileSystem) = 0;
@@ -241,7 +241,7 @@ struct IFxEffect : IDAComponent
     virtual Genresult DACOM_API Update(float dt) = 0;
     virtual Genresult DACOM_API Draw(ICamera* camera) = 0;
     // Return the matching node without adding a reference. A miss leaves out untouched.
-    virtual Genresult DACOM_API FindNodeByID(void const* id, void** out) = 0;
+    virtual Genresult DACOM_API FindNodeByID(const void* id, void** out) = 0;
     // Returns 1 when no live nodes of the selected classes remain.
     virtual Genresult DACOM_API IsFinished(unsigned long nodeClasses) = 0;
     virtual Genresult DACOM_API EnumerateNodes(void* callback, void* context) = 0;

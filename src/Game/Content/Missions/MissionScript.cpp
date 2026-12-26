@@ -91,13 +91,13 @@ namespace
     // One Cnd_* key: the class, and the messages the condition is tested on.
     struct CndFactoryEntry
     {
-        char const* Name;
+        const char* Name;
         std::unique_ptr<CCnd> (*Create)(CMissionScript* mission);
         int EventCount;
         Message EventIDs[3];
     };
 
-    CndFactoryEntry const CND_FACTORY[] = {
+    const CndFactoryEntry CND_FACTORY[] = {
         {"Cnd_BaseEnter", &NewTriggerCondition<CCndBaseEnter>, 1, {Message::BASE_ENTER}},
         {"Cnd_BaseExit", &NewTriggerCondition<CCndBaseExit>, 1, {Message::BASE_EXIT}},
         {"Cnd_CargoScanned", &NewTriggerCondition<CCndCargoScanned>, 1, {Message::CARGO_SCANNED}},
@@ -148,11 +148,11 @@ namespace
     // One Act_* key.
     struct ActFactoryEntry
     {
-        char const* Name;
+        const char* Name;
         std::unique_ptr<CAct> (*Create)(CMissionScript* mission);
     };
 
-    ActFactoryEntry const ACT_FACTORY[] = {
+    const ActFactoryEntry ACT_FACTORY[] = {
         {"Act_ActTrig", &NewTriggerAction<CActActTrig>},
         {"Act_AddAmbient", &NewTriggerAction<CActAddAmbient>},
         {"Act_AddRTC", &NewTriggerAction<CActAddRTC>},
@@ -251,7 +251,7 @@ void Trigger::Load(INIReader* reader, UnknownCondition* outUnknown)
         bool matched = false;
         for (int index = 0; index < (int)(sizeof(CND_FACTORY) / sizeof(CND_FACTORY[0])); ++index)
         {
-            CndFactoryEntry const& entry = CND_FACTORY[index];
+            const CndFactoryEntry& entry = CND_FACTORY[index];
             if (!reader->IsValue(entry.Name))
                 continue;
             if (this->Condition != nullptr)
@@ -273,7 +273,7 @@ void Trigger::Load(INIReader* reader, UnknownCondition* outUnknown)
             continue;
         for (int index = 0; index < (int)(sizeof(ACT_FACTORY) / sizeof(ACT_FACTORY[0])); ++index)
         {
-            ActFactoryEntry const& entry = ACT_FACTORY[index];
+            const ActFactoryEntry& entry = ACT_FACTORY[index];
             if (!reader->IsValue(entry.Name))
                 continue;
             Actions.push_back(entry.Create(Mission));
@@ -285,7 +285,7 @@ void Trigger::Load(INIReader* reader, UnknownCondition* outUnknown)
             continue;
         if (reader->IsValue("InitState"))
         {
-            char const* const stateName = reader->GetValueString(0);
+            const char* const stateName = reader->GetValueString(0);
             if (_stricmp("ACTIVE", stateName) == 0)
                 State = TRIGGER_STATE_ACTIVE;
             else if (_stricmp("INACTIVE", stateName) == 0)
@@ -314,8 +314,8 @@ void Trigger::Load(INIReader* reader, UnknownCondition* outUnknown)
 namespace
 {
     // unknown: the name that stands in place of the condition, if there is one.
-    void ReportMissingCondition(INIReader const* reader, std::string const& nickname,
-                                UnknownCondition const& unknown)
+    void ReportMissingCondition(const INIReader* reader, const std::string& nickname,
+                                const UnknownCondition& unknown)
     {
         if (unknown.Name.empty())
         {
@@ -341,7 +341,7 @@ void CMissionScript::LoadTriggerSection(INIReader* reader)
     {
         if (reader->IsValue("nickname"))
         {
-            char const* const nickname = reader->GetValueString(0);
+            const char* const nickname = reader->GetValueString(0);
             triggerID = CreateID(nickname);
             known = m_TriggerMap.find(triggerID) != m_TriggerMap.end();
             if (known)
@@ -352,7 +352,7 @@ void CMissionScript::LoadTriggerSection(INIReader* reader)
                 continue;
             }
             // Load reuses the reader's value buffer.
-            std::string const nicknameText(nickname);
+            const std::string nicknameText(nickname);
             Trigger trigger;
             trigger.Mission = this;
             trigger.ID = triggerID;
@@ -396,7 +396,7 @@ void Trigger::Rearm()
 void Trigger::Fire()
 {
     State = TRIGGER_STATE_COMPLETE;
-    for (std::unique_ptr<CAct> const& action : Actions)
+    for (const std::unique_ptr<CAct>& action : Actions)
         action->Execute();
     if (Repeatable)
         Rearm();
@@ -449,7 +449,7 @@ void CMissionScript::DeactivateTrigger(unsigned int triggerID)
 
 // Queued activations run last.
 // Retail: 0x06eb9af0
-void CMissionScript::DispatchTriggerEvent(Message eventID, void const* eventParms)
+void CMissionScript::DispatchTriggerEvent(Message eventID, const void* eventParms)
 {
     std::list<TriggerMap::iterator>::iterator active = m_ActiveTriggers.begin();
     while (active != m_ActiveTriggers.end())
@@ -475,8 +475,8 @@ void CMissionScript::DispatchTriggerEvent(Message eventID, void const* eventParm
     // Act_ActTrig queues activations so new triggers do not see the event that created them.
     while (!m_PendingActivations.empty())
     {
-        std::set<unsigned int>::iterator const first = m_PendingActivations.begin();
-        unsigned int const targetID = *first;
+        const std::set<unsigned int>::iterator first = m_PendingActivations.begin();
+        const unsigned int targetID = *first;
         m_PendingActivations.erase(first);
         ActivateTrigger(targetID);
     }
@@ -502,7 +502,7 @@ void CMissionScript::TickTimers(float deltaSeconds)
 }
 
 // Retail: 0x06eb8260
-MissionState CMissionScript::MissionStateFromName(char const* name)
+MissionState CMissionScript::MissionStateFromName(const char* name)
 {
     if (_stricmp(name, "FAIL") == 0)
         return MISSION_STATE_FAIL;
@@ -531,7 +531,7 @@ void CMissionScript::ActivateInitialMissionTriggers()
 namespace
 {
     // Finds the character of the first role of the script. False without a role.
-    bool FindFirstRTCCharacter(BaseRoomState& room, CharacterEncounter const& script,
+    bool FindFirstRTCCharacter(BaseRoomState& room, const CharacterEncounter& script,
                                GameClientID playerID, BarCharacterList::iterator* outCharacter)
     {
         return !script.Roles.empty() &&
@@ -541,13 +541,13 @@ namespace
 
 // The character stays in the room without a behaviour until the scene is released.
 // Retail: 0x06eba430
-void CMissionScript::RemoveRTC(FixedString<0x80> const& path)
+void CMissionScript::RemoveRTC(const FixedString<0x80>& path)
 {
     for (MissionRTC& script : m_RTCScripts)
     {
         if (strcmp(script.Path.Data, path.Data) != 0)
             continue;
-        CContentPlayerState const* const player = GetPlayerState();
+        const CContentPlayerState* const player = GetPlayerState();
         if (player == nullptr)
             continue;
         // The script is finished even when its character is not found.
@@ -570,21 +570,21 @@ void CMissionScript::RemoveRTC(FixedString<0x80> const& path)
 
 // The ship keeps its orientation. Skipped while the player is between two systems.
 // Retail: 0x06ebb540
-void CMissionScript::MovePlayer(Vector const& position, float radiusSq)
+void CMissionScript::MovePlayer(const Vector& position, float radiusSq)
 {
-    CContentPlayerState const* const player = GetPlayerState();
+    const CContentPlayerState* const player = GetPlayerState();
     if (player == nullptr)
         return;
-    CContentPlayerShip const* const ship = player->GetShipObject();
-    CSystemInfo const* const system = player->GetSystemRecord();
+    const CContentPlayerShip* const ship = player->GetShipObject();
+    const CSystemInfo* const system = player->GetSystemRecord();
     if (ship == nullptr || system == nullptr)
         return;
     Vector shipPosition;
     ship->GetPosition(&shipPosition);
-    float const deltaX = shipPosition.x - position.x;
-    float const deltaY = shipPosition.y - position.y;
-    float const deltaZ = shipPosition.z - position.z;
-    double const distanceSq = (double)deltaY * deltaY
+    const float deltaX = shipPosition.x - position.x;
+    const float deltaY = shipPosition.y - position.y;
+    const float deltaZ = shipPosition.z - position.z;
+    const double distanceSq = (double)deltaY * deltaY
                               + (double)deltaZ * deltaZ
                               + (double)deltaX * deltaX;
     if (distanceSq <= (double)radiusSq)
@@ -592,12 +592,12 @@ void CMissionScript::MovePlayer(Vector const& position, float radiusSq)
     Vector currentPosition;
     Matrix currentOrientation;
     pub::SpaceObj::GetLocation(ship->SpaceObjID, currentPosition, currentOrientation);
-    StarSystemID const systemID = system->GetSystemID();
+    const StarSystemID systemID = system->GetSystemID();
     RelocateShip(ship->SpaceObjID, systemID, position, currentOrientation);
 }
 
 // Retail: 0x06eb75a0
-CMissionScript::CMissionScript(ContentControllerID controllerID, CStoryMissionCreateParms const* parms)
+CMissionScript::CMissionScript(ContentControllerID controllerID, const CStoryMissionCreateParms* parms)
     : CMissionObject(controllerID, parms)
     , m_StoryEvents(parms->StoryEvents)
     , m_PreviousMissionState(MISSION_STATE_NO_STATE)
@@ -616,7 +616,7 @@ CMissionScript::CMissionScript(ContentControllerID controllerID, CStoryMissionCr
     CMissionObject::GetOrCreatePlayer(PlayerID);
 }
 
-void StopAmbientScene(MissionAmbientScene const& scene)
+void StopAmbientScene(const MissionAmbientScene& scene)
 {
     unsigned long handle = (unsigned long)scene.Handle;
     pub::GF::AmbientScriptDestroy(&handle);
@@ -630,7 +630,7 @@ CMissionScript::~CMissionScript()
     ReleaseRTCScripts();
     Nags.clear();
     m_FriendlyFireOffLabels.clear();
-    for (MissionAmbientScene const& scene : AmbientScenes)
+    for (const MissionAmbientScene& scene : AmbientScenes)
     {
         if (scene.Handle != -1)
             StopAmbientScene(scene);
@@ -639,7 +639,7 @@ CMissionScript::~CMissionScript()
 }
 
 void CMissionScript::ReleaseRTCScene(MissionRTC* rtc, CContentBase* base,
-                                     std::vector<RTCScriptRole> const* keepRoles)
+                                     const std::vector<RTCScriptRole>* keepRoles)
 {
     base->RemoveBarScene(rtc->BarSceneHandle, keepRoles);
     rtc->BarSceneHandle = -1;
@@ -650,7 +650,7 @@ void CMissionScript::ReleaseRTCScene(MissionRTC* rtc, CContentBase* base,
 void CMissionScript::ReleaseRTCScripts()
 {
     CContentBase* base = nullptr;
-    CContentPlayerState const* const player = GetPlayerState();
+    const CContentPlayerState* const player = GetPlayerState();
     if (player != nullptr)
         base = player->GetBaseRecord();
     for (MissionRTC& script : m_RTCScripts)
@@ -665,7 +665,7 @@ void CMissionScript::ReleaseRTCScripts()
 void CMissionScript::StartRTCScript(MissionRTC* rtc)
 {
     std::unique_ptr<CharacterEncounter> script = std::make_unique<CharacterEncounter>();
-    CContentPlayerState const* const player = GetPlayerState();
+    const CContentPlayerState* const player = GetPlayerState();
     if (player != nullptr)
     {
         CContentBase* base = player->GetBaseRecord();
@@ -685,14 +685,14 @@ void CMissionScript::StartRTCScript(MissionRTC* rtc)
 
 void CMissionScript::BeginCutscene()
 {
-    CContentPlayerState const* const player = GetPlayerState();
+    const CContentPlayerState* const player = GetPlayerState();
     if (player == nullptr)
         return;
-    WorldObjectID const shipID = player->GetShipID();
+    const WorldObjectID shipID = player->GetShipID();
     if (IsSetID(shipID))
         pub::SpaceObj::SetInvincible(shipID, true, false, 0.0f);
     m_NagClamp = true;
-    for (auto const& [npcID, npc] : NpcObjects)
+    for (const auto& [npcID, npc] : NpcObjects)
         npc->SetCommMuted(true);
     ContentSetGcsClampEnabled(true);
 }
@@ -700,19 +700,19 @@ void CMissionScript::BeginCutscene()
 // Retail: 0x06eb8d10
 void CMissionScript::EndCutscene()
 {
-    CContentPlayerState const* const player = GetPlayerState();
+    const CContentPlayerState* const player = GetPlayerState();
     if (player == nullptr)
         return;
     pub::SpaceObj::SetInvincible(player->GetShipID(), false, true, 0.0f);
     m_NagClamp = false;
-    for (auto const& [npcID, npc] : NpcObjects)
+    for (const auto& [npcID, npc] : NpcObjects)
         npc->SetCommMuted(false);
     // The player's ship avoids collisions again.
     CContentPlayerShip* const ship = player->GetShipObject();
     if (ship != nullptr)
     {
         MissionDirectiveList directives;
-        RefHandle<CObjListAvoidance> const avoidance = MakeRef<CObjListAvoidance>();
+        const RefHandle<CObjListAvoidance> avoidance = MakeRef<CObjListAvoidance>();
         avoidance->SetAvoidance(true);
         directives.emplace_back(avoidance);
         ship->SetDirectives(&directives, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
@@ -726,7 +726,7 @@ void CMissionScript::SetChapter(StoryChapter joinedChapter, unsigned int joinSav
     m_JoinSaveStringID = joinSaveStringID;
 }
 
-void CMissionScript::LoadMissionINI(char const* iniPath)
+void CMissionScript::LoadMissionINI(const char* iniPath)
 {
     INIReader reader;
     OpenContentDataINI(iniPath, &reader);
@@ -737,7 +737,7 @@ void CMissionScript::LoadMissionINI(char const* iniPath)
 }
 
 // Retail: 0x06eba010
-void CMissionScript::UpdateObjectiveTimer(Message messageID, void const* messageParms)
+void CMissionScript::UpdateObjectiveTimer(Message messageID, const void* messageParms)
 {
     if (m_NNPath.IsActive())
         return;
@@ -745,7 +745,7 @@ void CMissionScript::UpdateObjectiveTimer(Message messageID, void const* message
 }
 
 // Retail: 0x06ebab90
-void CMissionScript::OnNpcSystemEnter(pub::Controller::NpcSystemEnterMessage const& arrival)
+void CMissionScript::OnNpcSystemEnter(const pub::Controller::NpcSystemEnterMessage& arrival)
 {
     DispatchTriggerEvent<Message::NPC_SYSTEM_ENTER>(arrival);
 }
@@ -794,7 +794,7 @@ void CMissionScript::OnMissionFail()
     FmtStr missionMsg;
     missionMsg.BeginMadLib(m_StateMessageID);
     pub::Player::DisplayMissionMessage(PlayerID, missionMsg, MISSION_MSG_FAILURE, true);
-    for (auto const& [npcID, npc] : NpcObjects)
+    for (const auto& [npcID, npc] : NpcObjects)
         npc->SetCommMuted(true);
     DestroyMissionObjects();
     CMissionObject::OnMissionFail();
@@ -840,9 +840,9 @@ void CMissionScript::LockManeuvers(bool lock)
     pub::AI::LockManeuvers(PlayerState->GetShipID(), lock);
 }
 
-void CMissionScript::AddDialogCostume(Costume const* speakerCostume)
+void CMissionScript::AddDialogCostume(const Costume* speakerCostume)
 {
-    for (Costume const& costume : m_DialogCostumes)
+    for (const Costume& costume : m_DialogCostumes)
     {
         if (costume == *speakerCostume)
             return;
@@ -885,7 +885,7 @@ void CMissionScript::LoadMission(INIReader* reader)
                 continue;
             FixedString<0x30> speaker;
             speaker = reader->GetValueString(0);
-            Costume const* const speakerCostume = GetMissionCostume(speaker);
+            const Costume* const speakerCostume = GetMissionCostume(speaker);
             if (speakerCostume == nullptr)
                 continue;
             AddDialogCostume(speakerCostume);
@@ -894,7 +894,7 @@ void CMissionScript::LoadMission(INIReader* reader)
 }
 
 // The mission object writes its sections between the script state and the end marker.
-void CMissionScript::OnPlayerSave(pub::Controller::PlayerSaveMessage const& save)
+void CMissionScript::OnPlayerSave(const pub::Controller::PlayerSaveMessage& save)
 {
     if (save.PlayerID != PlayerID || !pub::SinglePlayer())
         return;
@@ -908,7 +908,7 @@ void CMissionScript::OnPlayerSave(pub::Controller::PlayerSaveMessage const& save
 }
 
 // Restore the reader position so the base handler can consume the same save.
-void CMissionScript::OnPlayerLoad(pub::Controller::PlayerLoadMessage const& load)
+void CMissionScript::OnPlayerLoad(const pub::Controller::PlayerLoadMessage& load)
 {
     PlayerState = GetPlayerState();
     if (PlayerState == nullptr)
@@ -929,7 +929,7 @@ void CMissionScript::OnPlayerLoad(pub::Controller::PlayerLoadMessage const& load
 }
 
 // Accepting the reputation offer changes the listed factions before triggers see the answer.
-void CMissionScript::OnPopUpDialog(pub::Controller::PopUpDialogMessage const& dialog)
+void CMissionScript::OnPopUpDialog(const pub::Controller::PopUpDialogMessage& dialog)
 {
     if (dialog.PlayerID != PlayerID)
         return;
@@ -937,7 +937,7 @@ void CMissionScript::OnPopUpDialog(pub::Controller::PopUpDialogMessage const& di
     {
         if ((dialog.Buttons & POP_UP_BUTTON_YES) != 0)
         {
-            float const ACCEPTED_REPUTATION = 0.6f;
+            const float ACCEPTED_REPUTATION = 0.6f;
             int playerRep = -1;
             pub::Player::GetRep(PlayerID, playerRep);
             for (ReputationGroupID group : m_RepPopUpGroups)
@@ -952,7 +952,7 @@ void CMissionScript::OnPopUpDialog(pub::Controller::PopUpDialogMessage const& di
 // Some events need the base handler first. Afterwards update the NN path and nags unless
 // the mission is ending, then apply any requested state change.
 // Retail: 0x06eb8f50
-void CMissionScript::HandleMissionMessage(Message messageID, void const* messageParms)
+void CMissionScript::HandleMissionMessage(Message messageID, const void* messageParms)
 {
     if (GetPlayerState() == nullptr)
         return;
@@ -1051,7 +1051,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     case Message::SYSTEM_ENTER:
     {
         CMissionObject::HandleMissionMessage(messageID, messageParms);
-        pub::Controller::SystemEnterMessage const& systemEnter =
+        const pub::Controller::SystemEnterMessage& systemEnter =
             ReadMessage<Message::SYSTEM_ENTER>(messageParms);
         OnSystemEnter(systemEnter);
         OnSystemEnterPopUp(systemEnter);
@@ -1108,7 +1108,7 @@ void CMissionScript::OnPlayerLogout()
     }
 }
 
-void CMissionScript::OnLootAcquired(LootAcquiredMessage const& acquired)
+void CMissionScript::OnLootAcquired(const LootAcquiredMessage& acquired)
 {
     DispatchTriggerEvent<Message::LOOT_ACQUIRED>(acquired);
 }
@@ -1122,7 +1122,7 @@ void CMissionScript::OnHeartbeat(float deltaSeconds)
     DispatchTriggerEvent(Message::TETHER_OBJECT, nullptr);
 }
 
-void CMissionScript::OnLocationEnter(pub::Controller::LocationMessage const& location)
+void CMissionScript::OnLocationEnter(const pub::Controller::LocationMessage& location)
 {
     if (location.PlayerID != PlayerID)
         return;
@@ -1132,7 +1132,7 @@ void CMissionScript::OnLocationEnter(pub::Controller::LocationMessage const& loc
 }
 
 void CMissionScript::OnGuideNotFollowed(
-    pub::Controller::GuideNotFollowedMessage const& notFollowed)
+    const pub::Controller::GuideNotFollowedMessage& notFollowed)
 {
     if (notFollowed.FailTextID == DEFAULT_FAIL_TEXT_ID)
         m_StateMessageID = GUIDE_NOT_FOLLOWED_STRID;
@@ -1151,7 +1151,7 @@ void CMissionScript::OnNpcShipCreated(CContentNpcShip* npc)
 
 // Start scenes and refresh objectives before notifying base-entry triggers.
 // Retail: 0x06eb9dc0
-void CMissionScript::OnBaseEnter(pub::Controller::BaseMessage const& baseEnter)
+void CMissionScript::OnBaseEnter(const pub::Controller::BaseMessage& baseEnter)
 {
     if (baseEnter.PlayerID != PlayerID)
         return;
@@ -1187,7 +1187,7 @@ void CMissionScript::OnBaseEnter(pub::Controller::BaseMessage const& baseEnter)
 
 // Stop scenes and keep unfinished scripts for the next visit.
 // Retail: 0x06eb9ef0
-void CMissionScript::OnBaseExit(pub::Controller::BaseMessage const& baseExit)
+void CMissionScript::OnBaseExit(const pub::Controller::BaseMessage& baseExit)
 {
     if (baseExit.PlayerID != PlayerID)
         return;
@@ -1221,7 +1221,7 @@ void CMissionScript::OnBaseExit(pub::Controller::BaseMessage const& baseExit)
 // Finish non-repeatable scenes for the selected character, or mark their offer as open, before
 // notifying triggers.
 // Retail: 0x06eba350
-void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessage const& select)
+void CMissionScript::OnCharacterSelect(const pub::Controller::BarCharacterSelectMessage& select)
 {
     if (select.PlayerID != PlayerID)
         return;
@@ -1229,7 +1229,7 @@ void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessag
     {
         if (script.Finished || script.Repeatable)
             continue;
-        CContentPlayerState const* const player = GetPlayerState();
+        const CContentPlayerState* const player = GetPlayerState();
         if (player == nullptr)
             continue;
         if (script.Encounter == nullptr)
@@ -1257,25 +1257,25 @@ void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessag
 
 // Release finished scenes while preserving roles shared with unfinished scenes in this room.
 // Retail: 0x06eba530
-void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const& location)
+void CMissionScript::OnLocationExit(const pub::Controller::LocationMessage& location)
 {
     if (location.PlayerID != PlayerID)
         return;
-    CContentPlayerState const* const player = GetPlayerState();
+    const CContentPlayerState* const player = GetPlayerState();
     if (player == nullptr)
         return;
     CContentBase* base = player->GetBaseRecord();
     if (base != nullptr)
     {
-        BaseRoomID const locationID = location.LocationID;
+        const BaseRoomID locationID = location.LocationID;
         std::vector<RTCScriptRole> keepRoles;
-        for (MissionRTC const& script : m_RTCScripts)
+        for (const MissionRTC& script : m_RTCScripts)
         {
             if (script.Finished || script.Encounter == nullptr)
                 continue;
             if (script.Encounter->LocationID != locationID)
                 continue;
-            for (RTCScriptRole const& role : script.Encounter->Roles)
+            for (const RTCScriptRole& role : script.Encounter->Roles)
                 keepRoles.push_back(role);
         }
         std::list<MissionRTC>::iterator it = m_RTCScripts.begin();
@@ -1296,7 +1296,7 @@ void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const& loca
 // Finish the open offer and fire response triggers before replacing the previous mission and joining
 // as a group.
 // Retail: 0x06eba030
-void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage const& response)
+void CMissionScript::OnOfferResponse(const pub::Controller::MissionResponseMessage& response)
 {
     if (response.PlayerID != PlayerID || response.OfferID != (unsigned int)ControllerID)
         return;
@@ -1322,7 +1322,7 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
     DispatchTriggerEvent<Message::MISSION_RESPONSE>(response);
     if (m_StoryEvents != nullptr)
         m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, m_JoinedChapter, ControllerID);
-    ContentControllerID const liveMission = PlayerState->GetLiveMission();
+    const ContentControllerID liveMission = PlayerState->GetLiveMission();
     if (IsSetID(liveMission) && liveMission != ControllerID)
     {
         pub::Controller::Destroy(liveMission);
@@ -1342,11 +1342,11 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
 
 // Send costume hints before the triggers run and refresh objectives afterwards.
 // Retail: 0x06eba720
-void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const& spaceEnter)
+void CMissionScript::OnSpaceEnter(const pub::Controller::SpaceEnterMessage& spaceEnter)
 {
     if (spaceEnter.PlayerID != PlayerID)
         return;
-    for (Costume const& costume : m_DialogCostumes)
+    for (const Costume& costume : m_DialogCostumes)
     {
         CCostumeHint hint;
         hint.AssignCost(costume);
@@ -1368,7 +1368,7 @@ void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const& spac
 
 // Notify triggers before the base class removes the destroyed object's labels.
 // Retail: 0x06ebaae0
-void CMissionScript::OnObjectDestroyed(ObjectDestroyedMessage const& destroyed)
+void CMissionScript::OnObjectDestroyed(const ObjectDestroyedMessage& destroyed)
 {
     DispatchTriggerEvent<Message::OBJECT_DESTROYED>(destroyed);
     std::list<FixedString<0x30>>::iterator it = m_FriendlyFireOffLabels.begin();
@@ -1387,12 +1387,12 @@ void CMissionScript::OnObjectDestroyed(ObjectDestroyedMessage const& destroyed)
 
 // The player's ship also generates an NPC_SYSTEM_ENTER event for script conditions.
 // Retail: 0x06eba860
-void CMissionScript::OnSystemEnter(pub::Controller::SystemEnterMessage const& systemEnter)
+void CMissionScript::OnSystemEnter(const pub::Controller::SystemEnterMessage& systemEnter)
 {
     if (systemEnter.PlayerID != PlayerID || GetPlayerState() == nullptr)
         return;
     DispatchTriggerEvent<Message::SYSTEM_ENTER>(systemEnter);
-    CContentPlayerShip const* const ship = PlayerState->GetShipObject();
+    const CContentPlayerShip* const ship = PlayerState->GetShipObject();
     if (ship == nullptr)
         return;
     // The arrival object is set only after a change of system.
@@ -1404,7 +1404,7 @@ void CMissionScript::OnSystemEnter(pub::Controller::SystemEnterMessage const& sy
 }
 
 // Retail: 0x06eba1f0
-void CMissionScript::OnSystemEnterPopUp(pub::Controller::SystemEnterMessage const& systemEnter)
+void CMissionScript::OnSystemEnterPopUp(const pub::Controller::SystemEnterMessage& systemEnter)
 {
     if (!m_RepPopUpArmed || systemEnter.SystemID != m_RepPopUpSystemID ||
         systemEnter.PlayerID != PlayerID)
@@ -1418,9 +1418,9 @@ void CMissionScript::OnSystemEnterPopUp(pub::Controller::SystemEnterMessage cons
 }
 
 // Retail: 0x06eb9cd0
-void CMissionScript::OnAbortMission(pub::Controller::AbortMissionMessage const& abort)
+void CMissionScript::OnAbortMission(const pub::Controller::AbortMissionMessage& abort)
 {
-    CContentPlayerState const* const player = GetPlayerState();
+    const CContentPlayerState* const player = GetPlayerState();
     if (player == nullptr)
         return;
     if (abort.PlayerID != PlayerID)
@@ -1435,19 +1435,19 @@ void CMissionScript::OnAbortMission(pub::Controller::AbortMissionMessage const& 
 
 // Use the victim's attitude towards the attacker to select the failure message.
 // Retail: 0x06eb99a0
-void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage const& reputation)
+void CMissionScript::CheckFriendlyFire(const pub::Controller::DamageReputationMessage& reputation)
 {
     if (!s_FailOnFriendlyFire)
         return;
-    CContentPlayerState const* const player = GetPlayerState();
+    const CContentPlayerState* const player = GetPlayerState();
     if (player == nullptr)
         return;
-    CContentPlayerShip const* const ship = player->GetShipObject();
+    const CContentPlayerShip* const ship = player->GetShipObject();
     if (ship == nullptr)
         return;
     if (reputation.AttackerID != ship->SpaceObjID || !reputation.Provoked)
         return;
-    for (FixedString<0x30> const& label : m_FriendlyFireOffLabels)
+    for (const FixedString<0x30>& label : m_FriendlyFireOffLabels)
     {
         if (GetLabelObjectID(label) == reputation.VictimID)
             return;
@@ -1470,7 +1470,7 @@ void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage 
 // Restarts the first eligible bar scene, for which the player needs a ship and a base record at
 // once. When a mission ends, a fresh objective update is forced.
 // Retail: 0x06eba8f0
-void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChangedMessage const& changed)
+void CMissionScript::OnPlayerMissionChanged(const pub::Controller::PlayerMissionChangedMessage& changed)
 {
     if (GetPlayerState() != nullptr && PlayerState->GetShipObject() != nullptr
         && changed.MissionControllerID != ControllerID)
@@ -1515,7 +1515,7 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
                 __FILE__, __LINE__, (unsigned int)ControllerID, (unsigned int)PlayerID);
         return;
     }
-    unsigned int const savedType = first->Objective.Type;
+    const unsigned int savedType = first->Objective.Type;
     first->Objective.Type = savedType | OBJECTIVE_REQUEST_HISTORY | OBJECTIVE_REQUEST_PENDING;
     player->SetForceResendObjectives(true);
     player->SendObjectives();
@@ -1547,16 +1547,16 @@ void CMissionScript::SaveMissionState(FILE* file)
         fprintf(file, "trigger = %u\n", m_SaveTriggerID);
         return;
     }
-    for (MissionRTC const& script : m_RTCScripts)
+    for (const MissionRTC& script : m_RTCScripts)
     {
         if (script.Finished)
             continue;
         fprintf(file, "rtc = %s, %s\n", script.Path.Data, script.Repeatable ? "true" : "false");
     }
-    for (MissionAmbientScene const& scene : AmbientScenes)
+    for (const MissionAmbientScene& scene : AmbientScenes)
         fprintf(file, "ambi_scene = %s, %u, %u\n", scene.Path.Data, (unsigned int)scene.RoomID,
                 (unsigned int)scene.BaseID);
-    for (FixedString<0x30> const& label : m_FriendlyFireOffLabels)
+    for (const FixedString<0x30>& label : m_FriendlyFireOffLabels)
         fprintf(file, "friendly_fire_excused = %s\n", label.Data);
     fprintf(file, "story_cue = %d\n", m_StoryCue);
     for (TriggerMap::iterator trigger : m_ActiveTriggers)
@@ -1570,9 +1570,9 @@ void CMissionScript::SaveMissionState(FILE* file)
 namespace
 {
     // 0 keeps the text of the ini.
-    void LoadSavedMadLib(INIReader const* reader, FmtStr* text)
+    void LoadSavedMadLib(const INIReader* reader, FmtStr* text)
     {
-        unsigned int const madLibID = (unsigned int)reader->GetValueInt(0);
+        const unsigned int madLibID = (unsigned int)reader->GetValueInt(0);
         if (madLibID == 0)
             return;
         text->Reset();
@@ -1694,9 +1694,9 @@ void CMissionScript::LoadTriggerSave(INIReader* reader, bool* triggersDropped)
             m_PendingActivations.clear();
         }
         // MISSION_START activates the trigger.
-        unsigned int const triggerID = (unsigned int)reader->GetValueInt(0);
+        const unsigned int triggerID = (unsigned int)reader->GetValueInt(0);
         m_InitiallyActive.insert(triggerID);
-        TriggerMap::const_iterator const trigger = m_TriggerMap.find(triggerID);
+        const TriggerMap::const_iterator trigger = m_TriggerMap.find(triggerID);
         if (trigger != m_TriggerMap.end())
             trigger->second.Condition->Load(reader);
         *triggersDropped = true;
@@ -1747,7 +1747,7 @@ void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, PilotFleeMode mo
 {
     if (npc == nullptr)
         return;
-    WorldObjectID const shipID = npc->SpaceObjID;
+    const WorldObjectID shipID = npc->SpaceObjID;
     pub::AI::Personality localPersonality;
     if (!pub::AI::GetPersonality(shipID, localPersonality))
         return;
@@ -1770,7 +1770,7 @@ void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, PilotFleeMode mo
         bool loaded = false;
         if (pilotID.IsEmpty())
         {
-            NpcShipArch const* const arch = FindNpcShipArchByShip(npc->GetShipArchID());
+            const NpcShipArch* const arch = FindNpcShipArchByShip(npc->GetShipArchID());
             if (arch != nullptr)
                 loaded = GetPilotPersonality(arch->Pilot.ID, &pilotPersonality);
         }

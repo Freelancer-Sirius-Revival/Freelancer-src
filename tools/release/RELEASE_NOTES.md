@@ -141,7 +141,7 @@ Functions return values and do not fill buffers of the caller. The parser for th
 
 ```cpp
 // 1.2
-UIWidgetEntry* UIPageDesc::ParseBoundsLine(char const* line, char const* type, char const* name)
+UIWidgetEntry* UIPageDesc::ParseBoundsLine(const char* line, const char* type, const char* name)
 {
     float left = 0.0f;
     // ... top, right, bottom
@@ -156,10 +156,10 @@ UIWidgetEntry* UIPageDesc::ParseBoundsLine(char const* line, char const* type, c
     return entry;
 }
 // 1.3
-bool ParseBoundsLine(char const* line, UIWidgetEntry& entry)
+bool ParseBoundsLine(const char* line, UIWidgetEntry& entry)
 {
     UIPayloadBounds payload = {};
-    int const count = sscanf(line, "%*s %*s %f %f %f %f", &entry.Left, &entry.Top,
+    const int count = sscanf(line, "%*s %*s %f %f %f %f", &entry.Left, &entry.Top,
                              &payload.Right, &payload.Bottom);
     entry.Payload = payload;
     return count == 4;

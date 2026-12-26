@@ -55,9 +55,9 @@ namespace
     FmtStr s_NNMissionMessageTitle;
     FmtStr s_NNMissionMessageText;
 
-    char const FRAME_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
-    char const CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
-    char const SELECT_SOUND[] = "ui_select_item";
+    const char FRAME_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
+    const char CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
+    const char SELECT_SOUND[] = "ui_select_item";
 
     // How long the scan notice stays.
     float s_ScanNoticeSeconds = 20.0f;
@@ -108,8 +108,8 @@ void NNMissionMessageShowScanNotice(WorldObjectID scannerID, TradeGoodID goodID)
     FmtStr notice;
     int count = 0;
 
-    std::list<EquipDesc> const cargo(GetPlayerEquipDescList().GetItems());
-    for (EquipDesc const& item : cargo)
+    const std::list<EquipDesc> cargo(GetPlayerEquipDescList().GetItems());
+    for (const EquipDesc& item : cargo)
     {
         if (Arch2Good(item.ArchID) == goodID)
         {
@@ -132,7 +132,7 @@ void NNMissionMessageShowScanNotice(WorldObjectID scannerID, TradeGoodID goodID)
 }
 
 // Retail: 0x0048a380
-void NNMissionMessagePopUp(FmtStr const* title, FmtStr const* text, unsigned buttons)
+void NNMissionMessagePopUp(const FmtStr* title, const FmtStr* text, unsigned buttons)
 {
     s_NNMissionMessageTitle = *title;
     s_NNMissionMessageButtons = buttons;
@@ -163,23 +163,23 @@ CNNMissionMessage::~CNNMissionMessage()
 // The title is the name of the pilot who scans.
 void CNNMissionMessage::ShowScannerName()
 {
-    CClientGameobj const* const scanner = ClientObjDB_FindObject(s_NNMissionMessageScanner, ANY_GAMEOBJ_KIND);
+    const CClientGameobj* const scanner = ClientObjDB_FindObject(s_NNMissionMessageScanner, ANY_GAMEOBJ_KIND);
     if (scanner == nullptr)
         return;
-    CBase const* const base = scanner;
-    CObject const* const object = base->Cobject();
+    const CBase* const base = scanner;
+    const CObject* const object = base->Cobject();
     if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SIMPLE))
         return;
 
-    std::wstring const pilot = GetShipPilotNameWhole(object);
+    const std::wstring pilot = GetShipPilotNameWhole(object);
     if (!pilot.empty())
         m_Title->SetText(pilot.c_str());
 }
 
 void CNNMissionMessage::CreateCloseButton()
 {
-    Vector const position = {0.401f, 0.237f, 0.0f};
-    Vector const extents = {0.018f, 0.018f, 0.0f};
+    const Vector position = {0.401f, 0.237f, 0.0f};
+    const Vector extents = {0.018f, 0.018f, 0.0f};
     m_CloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, "MissionCloseButton", CLOSE_MESH,
                                         nullptr, SELECT_SOUND, nullptr, &position, nullptr,
                                         &extents, IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
@@ -256,7 +256,7 @@ bool CNNMissionMessage::Create(CWin3D*, void* data)
     unsigned titleIDs = IDS_MISSION_RESULT_FAILURE;
     if (m_Kind == MISSION_MESSAGE_SCAN_NOTICE)
         titleIDs = 0;
-    Vector const titlePosition = {-0.417f, 0.258f, 0.0f};
+    const Vector titlePosition = {-0.417f, 0.258f, 0.0f};
     m_Title = CreateTextControl("MissionMessageTitle", "PageHeader", &titlePosition, nullptr,
                                 0.837f, 0.06f, titleIDs, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                 TEXT_ANCHOR_TOP_LEFT);
@@ -276,7 +276,7 @@ bool CNNMissionMessage::Create(CWin3D*, void* data)
         ShowScannerName();
     }
 
-    Vector const textOffset = {-0.39f, 0.276f, -1.288f};
+    const Vector textOffset = {-0.39f, 0.276f, -1.288f};
     m_Text = CreateRichTextWin("MissionMessageText", 0.77f, 0.37f, &textOffset,
                                RICH_TEXT_AUTO_SCROLLBAR);
 
@@ -309,13 +309,13 @@ void CNNMissionMessage::Update()
     // The notice closes after s_ScanNoticeSeconds, or at once when the scanner is gone or hostile.
     if (m_Kind != MISSION_MESSAGE_SCAN_NOTICE)
         return;
-    IObjRW const* const player = GetPlayerObjRW();
-    CClientGameobj const* const scanner = ClientObjDB_FindObject(s_NNMissionMessageScanner, ANY_GAMEOBJ_KIND);
+    const IObjRW* const player = GetPlayerObjRW();
+    const CClientGameobj* const scanner = ClientObjDB_FindObject(s_NNMissionMessageScanner, ANY_GAMEOBJ_KIND);
     bool scannerOk = false;
     if (scanner != nullptr && player != nullptr)
     {
-        CBase const* const base = scanner;
-        CObject const* const object = base->Cobject();
+        const CBase* const base = scanner;
+        const CObject* const object = base->Cobject();
         if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE) &&
             GetAttitudeClass(player, scanner) != ATTITUDE_HOSTILE)
         {
@@ -347,10 +347,10 @@ intptr_t CNNMissionMessage::OnControlNotify(WinControlNotify event, CWinControl*
     if (sender == m_DropCargoButton)
     {
         // Drops the whole stack. Equipment that is mounted or belongs to a mission stays.
-        GameArchetypeID const arch = Good2Arch(s_NNMissionMessageGood);
+        const GameArchetypeID arch = Good2Arch(s_NNMissionMessageGood);
         if (arch != NO_ARCHETYPE_ID)
         {
-            EquipDesc const* const desc = FindPlayerNonMissionEquip(arch);
+            const EquipDesc* const desc = FindPlayerNonMissionEquip(arch);
             IObjRW* const player = GetPlayerObjRW();
             if (desc != nullptr && !desc->Equipped && player != nullptr)
             {

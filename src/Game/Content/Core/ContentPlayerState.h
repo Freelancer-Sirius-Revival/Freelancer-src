@@ -106,7 +106,7 @@ class CContentPlayerShip : public CContentShipBase
 {
 public:
     // Starts the "PLAYER" state graph for the ship.
-    explicit CContentPlayerShip(ContentPlayerShipParams const* params);
+    explicit CContentPlayerShip(const ContentPlayerShipParams* params);
     ~CContentPlayerShip() override;
 
     // The player leaves the system through targetID.
@@ -121,7 +121,7 @@ public:
 
 private:
     // The attitude of the object towards this ship is -0.6 or less.
-    bool IsHostileToShip(CContentSpaceObj const& object) const;
+    bool IsHostileToShip(const CContentSpaceObj& object) const;
 
     WorldObjectID m_TargetID = NO_OBJECT_ID;
     // Game time when the last hostile contact was lost, -1.0 while there are contacts.
@@ -182,9 +182,9 @@ public:
     unsigned int Release() override;
 
     // can_dock. The targets in exceptions have the opposite right.
-    void SetDockAccess(bool allowed, std::vector<WorldObjectID> const* exceptions);
+    void SetDockAccess(bool allowed, const std::vector<WorldObjectID>* exceptions);
     // can_tl. The stretches in exceptions have the opposite right.
-    void SetTradelaneAccess(bool allowed, std::vector<TlrException> const* exceptions);
+    void SetTradelaneAccess(bool allowed, const std::vector<TlrException>* exceptions);
     // Also refuses a route that starts at an exception but does not end inside it.
     TradelaneRouteResult CheckTradelaneRoute(WorldObjectID ringA, WorldObjectID ringB);
     bool CanDockAt(WorldObjectID dockTargetID) const;
@@ -266,7 +266,7 @@ public:
     // base vnpcOwner becomes VNPC_MISSION_ACTIVE; vnpcOwner 0 means that no bar character gave
     // the mission.
     void JoinMissionAsGroup(ContentControllerID controllerID, UniverseBaseID vnpcOwner,
-                            IDString const* vnpc, bool notify, unsigned int notifyArg);
+                            const IDString* vnpc, bool notify, unsigned int notifyArg);
     // *outValue stays as it is without a record.
     bool FindVnpcMissionState(UniverseBaseID baseID, unsigned int npcID,
                               VnpcMissionState* outValue) const;

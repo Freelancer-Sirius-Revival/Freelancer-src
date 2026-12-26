@@ -103,7 +103,7 @@ int GFCameraPool::Allocate(int slotPriority, CRoomCamera* camera, bool slotCanBe
     slot.CanBeActive = slotCanBeActive;
     slot.Occupied = true;
 
-    int const activePriority = ActiveIndex != NO_SLOT ? Slots[ActiveIndex].Priority : EMPTY_PRIORITY;
+    const int activePriority = ActiveIndex != NO_SLOT ? Slots[ActiveIndex].Priority : EMPTY_PRIORITY;
     if (slotCanBeActive && slotPriority > activePriority)
         ActiveIndex = index;
     return index;
@@ -136,7 +136,7 @@ void GFCameraPool::Free(int slot)
     if (best == NO_SLOT)
         return;
 
-    GFCameraSlot const& next = Slots[best];
+    const GFCameraSlot& next = Slots[best];
     next.Camera->SetPosition(next.Pos);
     next.Camera->SetOrientation(next.Orient);
     next.Camera->SetOriginalPicture(next.OriginalPicture);
@@ -147,7 +147,7 @@ void GFCameraPool::Free(int slot)
 
 namespace
 {
-    char const* const INVALID_CAMERA_REFERENCE =
+    const char* const INVALID_CAMERA_REFERENCE =
         "%s(%d) : *** ERROR: Using invalid camera reference %s\n";
 
     // A camera without a slot reads zeros.
@@ -159,7 +159,7 @@ namespace
         return s_GFCameraPool.Slots[slot];
     }
 
-    Genresult ReportInvalidReference(char const* name, int line)
+    Genresult ReportInvalidReference(const char* name, int line)
     {
         g_Fdump(FDUMP_ERROR, INVALID_CAMERA_REFERENCE, __FILE__, line, name);
         return THORN_REFERENCE_MISSING;
@@ -167,8 +167,8 @@ namespace
 } // namespace
 
 // Retail: 0x004507a0
-CThornCamera::CThornCamera(Csys const& scriptFrame, GFScript* owner,
-                           ThornEntitySnap const* desc)
+CThornCamera::CThornCamera(const Csys& scriptFrame, GFScript* owner,
+                           const ThornEntitySnap* desc)
     : CThornComponent(scriptFrame, owner, desc),
       m_PoolSlot(GFCameraPool::NO_SLOT)
 {
@@ -186,7 +186,7 @@ void CThornCamera::Register(CRoomCamera* camera, int priority, bool canBeActive,
         camera->SetOriginalPicture(originalPicture);
 }
 
-void CThornCamera::StorePosition(Vector const& position)
+void CThornCamera::StorePosition(const Vector& position)
 {
     if (m_PoolSlot < 0)
         return;
@@ -196,7 +196,7 @@ void CThornCamera::StorePosition(Vector const& position)
         slot.Camera->SetPosition(slot.Pos);
 }
 
-void CThornCamera::StoreOrientation(Matrix const& orientation)
+void CThornCamera::StoreOrientation(const Matrix& orientation)
 {
     if (m_PoolSlot < 0)
         return;
@@ -335,8 +335,8 @@ InstanceIndex CThornCamera::GetEngineInstance() const
 // Each function logs an error when the target is missing.
 
 // Retail: 0x00450c60
-CThornCameraReference::CThornCameraReference(Csys const& scriptFrame, GFScript* owner,
-                                             ThornEntitySnap const* desc)
+CThornCameraReference::CThornCameraReference(const Csys& scriptFrame, GFScript* owner,
+                                             const ThornEntitySnap* desc)
     : CThornReference(scriptFrame, owner, desc)
 {
 }

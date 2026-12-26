@@ -69,16 +69,16 @@ namespace
 
     struct WalkedList
     {
-        std::list<CEquip*> const& Items;
+        const std::list<CEquip*>& Items;
         unsigned TypeMask;      // the types in this list
         int State;              // the walk's State in this list
 
-        bool IsSkipped(EquipTraverser const& walk) const
+        bool IsSkipped(const EquipTraverser& walk) const
         {
             return Items.empty() || (walk.TypeMask & TypeMask) == 0;
         }
 
-        CEquip* FindNext(EquipTraverser const& walk, bool backwards) const
+        CEquip* FindNext(const EquipTraverser& walk, bool backwards) const
         {
             if (backwards)
                 return FindMatching(Items.rbegin(), Items.rend(), walk.Current, walk.TypeMask, walk.IncludeDestroyed);
@@ -87,7 +87,7 @@ namespace
     };
 
     // The next item of the two lists. After the last one the walk starts again.
-    CEquip* WalkLists(EquipTraverser& walk, WalkedList const& first, WalkedList const& second, bool backwards)
+    CEquip* WalkLists(EquipTraverser& walk, const WalkedList& first, const WalkedList& second, bool backwards)
     {
         if (first.Items.empty() && second.Items.empty())
             return nullptr;
@@ -121,7 +121,7 @@ namespace
 } // namespace
 
 CEquip::CEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
-               Archetype::CEquipmentArchetype const* archObj, bool missionFlag)
+               const Archetype::CEquipmentArchetype* archObj, bool missionFlag)
 {
     m_Owner = ownerObj;
     m_ID = equipID;
@@ -162,7 +162,7 @@ void CEquip::ConnectClientEquip(INotify* notifyParam)
 }
 
 // Retail: 0x0629afe0
-void CEquip::NotifyDisconnecting(INotify const* notifyParam)
+void CEquip::NotifyDisconnecting(const INotify* notifyParam)
 {
     if (m_ServerNotify == notifyParam)
     {
@@ -281,7 +281,7 @@ float CEquip::GetHitPoints() const
 // Retail: 0x0629af90
 double CEquip::GetRelativeHealth() const
 {
-    float const maxHit = GetMaxHitPoints();
+    const float maxHit = GetMaxHitPoints();
     if (maxHit == 0.0f)
         return 0.0f;
     return (double)GetHitPoints() / (double)maxHit;
@@ -371,7 +371,7 @@ unsigned short CEquip::GetID() const
 }
 
 // Retail: 0x0629fb90
-Archetype::CEquipmentArchetype const* CEquip::EquipArch() const
+const Archetype::CEquipmentArchetype* CEquip::EquipArch() const
 {
     return m_Arch;
 }
@@ -383,7 +383,7 @@ CEqObj* CEquip::GetOwner() const
 }
 
 // Retail: 0x0629b040
-char const* CEquip::IdentifyEquipment() const
+const char* CEquip::IdentifyEquipment() const
 {
     FormatToBuffer(s_IdentifyEquipmentBuf, "ID(0x%X) EQ_ID(0x%X) EQ_ARCH(%s)",
                    (unsigned int)m_Owner->GetID(), (unsigned)m_ID, m_Arch->Nickname.GetLogString());
@@ -391,7 +391,7 @@ char const* CEquip::IdentifyEquipment() const
 }
 
 CInternalEquip::CInternalEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
-                               Archetype::CEquipmentArchetype const* archObj, bool missionFlag)
+                               const Archetype::CEquipmentArchetype* archObj, bool missionFlag)
     : CEquip(typeBits, ownerObj, equipID, archObj, missionFlag)
 {
 }
@@ -416,13 +416,13 @@ CInternalEquip* __cdecl CInternalEquip::Cast(CEquip* equip)
 }
 
 // Retail: 0x0629f320
-CInternalEquip const* __cdecl CInternalEquip::Cast(CEquip const* equip)
+const CInternalEquip* __cdecl CInternalEquip::Cast(const CEquip* equip)
 {
     return EquipCast<CInternalEquip>(equip, INTERNAL_EQUIP_MASK);
 }
 
 CExternalEquip::CExternalEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
-                               Archetype::CEquipmentArchetype const* archObj, bool missionFlag)
+                               const Archetype::CEquipmentArchetype* archObj, bool missionFlag)
     : CEquip(typeBits, ownerObj, equipID, archObj, missionFlag)
 {
     m_HardpointName.Clear();
@@ -482,7 +482,7 @@ bool CExternalEquip::GetHardPointInfo(HardpointInfo& info) const
 
     ArchetypeIndex handle = DALib::g_Engine->GetInstanceArchetype(GetParentConnector(false));
 
-    NameKey const key = MakeNameKey(m_HardpointName.Value);
+    const NameKey key = MakeNameKey(m_HardpointName.Value);
     const bool hit = DALib::g_Hardpoint->GetHardpoint(handle, &key, &info);
 
     DALib::g_Engine->ReleaseHandle(handle);
@@ -500,7 +500,7 @@ bool CExternalEquip::GetConnectionPosition(Vector* outPos, Matrix* outMatrix) co
     if (!GetHardPointInfo(buf))
         return false;
 
-    Transform const* xformPtr = DALib::g_Engine->GetInstanceTransform(m_ConnectionIndex);
+    const Transform* xformPtr = DALib::g_Engine->GetInstanceTransform(m_ConnectionIndex);
 
     if (outPos != nullptr)
     {
@@ -531,14 +531,14 @@ bool CExternalEquip::GetCenterOfMass(Vector& out) const
     if (!IsConnected())
         return false;
 
-    long const connIdx = GetParentConnector(false);
+    const long connIdx = GetParentConnector(false);
     const Vector* pos = DALib::g_Engine->GetInstancePosition(connIdx);
     out = *pos;
     return false;
 }
 
 // Retail: 0x0629eda0
-bool CExternalEquip::Connect(char const* hpName)
+bool CExternalEquip::Connect(const char* hpName)
 {
     m_HardpointName.Value = StringAlloc(hpName, false);
     m_ConnectionIndex = (int)(GetParentConnector(true));
@@ -574,7 +574,7 @@ void CExternalEquip::DisconnectFromGroup(unsigned short groupID)
 {
     if (!IsConnected())
         return;
-    long const groupInst = m_Owner->SubObjIDToInst(groupID);
+    const long groupInst = m_Owner->SubObjIDToInst(groupID);
     if (groupInst == INVALID_INSTANCE_INDEX || !IsDescendant(groupInst, GetConnectionIndex()))
         return;
     Disconnect();
@@ -586,7 +586,7 @@ CExternalEquip* __cdecl CExternalEquip::Cast(CEquip* equip)
     return EquipCast<CExternalEquip>(equip, EXTERNAL_EQUIP_MASK);
 }
 
-CExternalEquip const* __cdecl CExternalEquip::Cast(CEquip const* equip)
+const CExternalEquip* __cdecl CExternalEquip::Cast(const CEquip* equip)
 {
     return EquipCast<CExternalEquip>(equip, EXTERNAL_EQUIP_MASK);
 }
@@ -731,19 +731,19 @@ CEquip* EquipManager::FindFirst(unsigned typeMask)
 }
 
 // Retail: 0x0629b430
-CEquip const* EquipManager::Traverse(EquipTraverser& walk) const
+const CEquip* EquipManager::Traverse(EquipTraverser& walk) const
 {
     return const_cast<EquipManager*>(this)->Traverse(walk);
 }
 
 // Retail: 0x0629b530
-CEquip const* EquipManager::ReverseTraverse(EquipTraverser& walk) const
+const CEquip* EquipManager::ReverseTraverse(EquipTraverser& walk) const
 {
     return const_cast<EquipManager*>(this)->ReverseTraverse(walk);
 }
 
 // Retail: 0x0629b720
-CEquip const* EquipManager::FindFirst(unsigned typeMask) const
+const CEquip* EquipManager::FindFirst(unsigned typeMask) const
 {
     EquipTraverser walk((int)typeMask);
     return const_cast<EquipManager*>(this)->Traverse(walk);
@@ -763,7 +763,7 @@ CEquip* EquipManager::ReverseTraverse(EquipTraverser& walk)
 }
 
 // Retail: 0x0629b640
-CExternalEquip* EquipManager::FindByHardpoint(CacheString const& hardpoint)
+CExternalEquip* EquipManager::FindByHardpoint(const CacheString& hardpoint)
 {
     EquipTraverser walk((int)EXTERNAL_EQUIP_MASK);
     for (;;)
@@ -778,7 +778,7 @@ CExternalEquip* EquipManager::FindByHardpoint(CacheString const& hardpoint)
 }
 
 // Retail: 0x0629b640
-CExternalEquip const* EquipManager::FindByHardpoint(CacheString const& hardpoint) const
+const CExternalEquip* EquipManager::FindByHardpoint(const CacheString& hardpoint) const
 {
     return const_cast<EquipManager*>(this)->FindByHardpoint(hardpoint);
 }
@@ -799,7 +799,7 @@ CEquip* EquipManager::FindByID(unsigned short equipID)
     return nullptr;
 }
 
-CEquip const* EquipManager::FindByID(unsigned short equipID) const
+const CEquip* EquipManager::FindByID(unsigned short equipID) const
 {
     return const_cast<EquipManager*>(this)->FindByID(equipID);
 }
@@ -811,26 +811,26 @@ unsigned short EquipManager::InstToSubObjID(long instance) const
         return SUBOBJ_ID_NONE;
 
     EquipTraverser walk((int)ATTACHED_EQUIP_MASK);
-    while (CEquip const* equip = Traverse(walk))
+    while (const CEquip* equip = Traverse(walk))
     {
-        if (static_cast<CAttachedEquip const*>(equip)->IsInstOnEquip(instance))
+        if (static_cast<const CAttachedEquip*>(equip)->IsInstOnEquip(instance))
             return equip->GetID();
     }
     return SUBOBJ_ID_NONE;
 }
 
 // Retail: 0x0629b750
-bool EquipManager::VerifyListSync(EquipDescList const& other) const
+bool EquipManager::VerifyListSync(const EquipDescList& other) const
 {
     // Destroyed equipment is found as well.
-    for (EquipDesc const& desc : other.GetItems())
+    for (const EquipDesc& desc : other.GetItems())
     {
-        CEquip const* equip = FindByID(desc.ID);
+        const CEquip* equip = FindByID(desc.ID);
         if (equip == nullptr)
             return false;
         if (desc.ArchID != equip->EquipArch()->GetID())
             return false;
-        double const healthDiff =
+        const double healthDiff =
             fabs((double)desc.Health - equip->GetRelativeHealth());
         // Also true for NaN.
         if (!(healthDiff < HEALTH_SYNC_TOLERANCE))
@@ -840,7 +840,7 @@ bool EquipManager::VerifyListSync(EquipDescList const& other) const
     EquipTraverser walk((int)ALL_EQUIP_TYPES);
     for (;;)
     {
-        CEquip const* equip = Traverse(walk);
+        const CEquip* equip = Traverse(walk);
         if (equip == nullptr)
             return true;
         EquipDesc tempDesc;

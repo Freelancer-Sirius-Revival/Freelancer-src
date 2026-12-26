@@ -50,9 +50,9 @@ public:
     void ReadMaxHealth();
 
     // The limits and times of all reactions.
-    void ReadPersonality(pub::AI::Personality const& personality);
+    void ReadPersonality(const pub::AI::Personality& personality);
 
-    void OnDamageTaken(BehaviorDamageEvent const& damage);
+    void OnDamageTaken(const BehaviorDamageEvent& damage);
 
     // deltaTime is in seconds.
     void Update(float deltaTime);

@@ -63,7 +63,7 @@ namespace
     float s_SpaceSupportHeartbeat = 1.0f;
 
     // MakeID("fc_n_grp").
-    ReputationGroupID const NOMAD_GROUP_ID = (ReputationGroupID)0x62e8;
+    const ReputationGroupID NOMAD_GROUP_ID = (ReputationGroupID)0x62e8;
     bool s_PhantomLootExcludesNomads = true;
 
     const DecompExtended::Key SPACE_SUPPORT_KEYS[] = {
@@ -84,32 +84,32 @@ namespace
     struct CSpaceSupport : IDLL
     {
         explicit CSpaceSupport(ContentControllerID controllerID);
-        void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
+        void HandleMessage(pub::Controller::Message messageID, const void* parms) override;
 
         void InitGcs();
-        void OnCommComplete(pub::Controller::CommCompleteMessage const& done);
-        void OnObjectDamaged(ObjectDamagedMessage const& damaged);
-        void OnDockComplete(pub::Controller::DockCompleteMessage const& docked);
-        void OnDockRequest(pub::Controller::DockRequestMessage const& request);
+        void OnCommComplete(const pub::Controller::CommCompleteMessage& done);
+        void OnObjectDamaged(const ObjectDamagedMessage& damaged);
+        void OnDockComplete(const pub::Controller::DockCompleteMessage& docked);
+        void OnDockRequest(const pub::Controller::DockRequestMessage& request);
         // The server drops what is left in drop.Desc.
         void OnEquipDropLoot(EquipDropLootMessage& drop);
-        void OnFormationRequest(pub::Controller::ShipRequestMessage const& request);
-        void OnFormationLeave(pub::Controller::ShipRequestMessage const& request);
+        void OnFormationRequest(const pub::Controller::ShipRequestMessage& request);
+        void OnFormationLeave(const pub::Controller::ShipRequestMessage& request);
         void OnHeartbeat(float elapsed);
-        void OnShipLeftSystem(pub::Controller::ShipLeftSystemMessage const& left);
-        void OnDockEvent(pub::Controller::DockEventMessage const& dock);
-        void OnLaunchComplete(pub::Controller::LaunchCompleteMessage const& launch);
-        void OnPlayerManeuver(pub::Controller::PlayerManeuverMessage const& maneuver);
-        void OnFreeTerminalRequest(pub::Controller::FreeTerminalRequestMessage const& request);
-        void OnSpaceEnter(pub::Controller::SpaceEnterMessage const& spaceEnter);
-        void OnSpaceExit(pub::Controller::SpaceExitMessage const& spaceExit);
+        void OnShipLeftSystem(const pub::Controller::ShipLeftSystemMessage& left);
+        void OnDockEvent(const pub::Controller::DockEventMessage& dock);
+        void OnLaunchComplete(const pub::Controller::LaunchCompleteMessage& launch);
+        void OnPlayerManeuver(const pub::Controller::PlayerManeuverMessage& maneuver);
+        void OnFreeTerminalRequest(const pub::Controller::FreeTerminalRequestMessage& request);
+        void OnSpaceEnter(const pub::Controller::SpaceEnterMessage& spaceEnter);
+        void OnSpaceExit(const pub::Controller::SpaceExitMessage& spaceExit);
         void OnObjectDestroyed(ObjectDestroyedMessage& destroyed);
-        void OnSystemExit(pub::Controller::SystemExitMessage const& systemExit);
-        void OnSystemEnter(pub::Controller::SystemEnterMessage const& systemEnter);
-        void OnTimerExpired(pub::Controller::TimerExpired const& timer);
+        void OnSystemExit(const pub::Controller::SystemExitMessage& systemExit);
+        void OnSystemEnter(const pub::Controller::SystemEnterMessage& systemEnter);
+        void OnTimerExpired(const pub::Controller::TimerExpired& timer);
         // A player who attacks a ship of his own formation leaves the formation.
         void RemoveAttackerFromFormation(
-            pub::Controller::DamageReputationMessage const& reputation);
+            const pub::Controller::DamageReputationMessage& reputation);
         // Merges duplicates in items, sets the counts from the worth of the players near the
         // ship, and gives each item a random health. With addPhantomLoot, an NPC ship also
         // drops the [PhantomLoot] of its rank.
@@ -117,7 +117,7 @@ namespace
                          bool addPhantomLoot);
         // Sets the attitude of the solars of the system towards a player to his reputation with
         // their factions. Multiplayer only.
-        void SyncSolarAttitudes(pub::Controller::SpaceEnterMessage const* spaceEnter);
+        void SyncSolarAttitudes(const pub::Controller::SpaceEnterMessage* spaceEnter);
         // Gives the formation, directives and guide of a destroyed leader to a new leader.
         // Without an NPC wingman the players leave the formation. True when there is a new
         // leader.
@@ -128,7 +128,7 @@ namespace
     };
 
     // Retail: 0x06f68960
-    void CSpaceSupport::SyncSolarAttitudes(pub::Controller::SpaceEnterMessage const* spaceEnter)
+    void CSpaceSupport::SyncSolarAttitudes(const pub::Controller::SpaceEnterMessage* spaceEnter)
     {
         constexpr double ATTITUDE_TOLERANCE = 0.01;
 
@@ -137,7 +137,7 @@ namespace
         if (shipID == NO_OBJECT_ID)
             return;
 
-        unsigned int const MAX_SOLAR_OBJECTS = 1000;
+        const unsigned int MAX_SOLAR_OBJECTS = 1000;
         WorldObjectID objects[MAX_SOLAR_OBJECTS];
         unsigned int count = 0;
         Vector origin = {0.0f, 0.0f, 0.0f};
@@ -172,10 +172,10 @@ namespace
     // Metres. The worth of the players within it sets the loot of a ship.
     float s_SpaceSupportLootRadius = 5000.0f;
 
-    bool IsBetterLeader(CContentShipBase const* ship, CContentShipBase const* other)
+    bool IsBetterLeader(const CContentShipBase* ship, const CContentShipBase* other)
     {
-        unsigned int const largeShips = CreateID("LARGE_SHIPS");
-        bool const isLarge = ship->IsInShipClass(largeShips);
+        const unsigned int largeShips = CreateID("LARGE_SHIPS");
+        const bool isLarge = ship->IsInShipClass(largeShips);
         if (isLarge != other->IsInShipClass(largeShips))
             return isLarge;
         return other->GetReputationRank() < ship->GetReputationRank();
@@ -273,7 +273,7 @@ namespace
         SetGcsCategoryInterval(GCS_EVENT_FRIENDLY_FIRE, 3.0f);
         SetGcsCategoryInterval(GCS_EVENT_LEADER_CHANGED, 3.0f);
 
-        GcsEventType const categories[] = {
+        const GcsEventType categories[] = {
             GCS_EVENT_DAMAGED, GCS_EVENT_KILLED, GCS_EVENT_IN_SIGHTS, GCS_EVENT_COMBAT_OVER,
             GCS_EVENT_NO_ENGAGE, GCS_EVENT_DRIFT, GCS_EVENT_FLEE, GCS_EVENT_FRIENDLY_FIRE,
             GCS_EVENT_LEADER_CHANGED};
@@ -289,7 +289,7 @@ namespace
     void MergeLootItems(std::vector<EquipDesc>* items)
     {
         Vc6Sort::Sort(items->data(), items->data() + items->size(),
-                      [](EquipDesc const& a, EquipDesc const& b) { return a.ArchID < b.ArchID; });
+                      [](const EquipDesc& a, const EquipDesc& b) { return a.ArchID < b.ArchID; });
 
         std::vector<EquipDesc>::iterator current = items->begin();
         while (current != items->end())
@@ -306,13 +306,13 @@ namespace
 
     // The record of the good of the item, else the default for commodities or equipment. Null
     // when there is neither.
-    FLootProps const* FindLootPropsOfItem(GameArchetypeID archID)
+    const FLootProps* FindLootPropsOfItem(GameArchetypeID archID)
     {
         TradeGoodID goodID = NO_GOOD_ID;
         bool commodity = false;
         pub::TranslateArchToGood(archID, goodID);
         pub::IsCommodity(goodID, commodity);
-        FLootProps const* props = FindLootProps(goodID);
+        const FLootProps* props = FindLootProps(goodID);
         if (props == nullptr)
             props = commodity ? FindDefaultCommodityLootProps() : FindDefaultEquipmentLootProps();
         bool& reported = s_ReportedMissingDefaultLoot[commodity ? 0 : 1];
@@ -328,19 +328,19 @@ namespace
     }
 
     // How many of count items drop when the players near the ship are worth worth.
-    int DrawLootCount(FLootProps const& props, int count, int worth)
+    int DrawLootCount(const FLootProps& props, int count, int worth)
     {
         // No excess gives 0; a divisor of 0 keeps the count.
-        int const excess = worth - props.MinWorth;
+        const int excess = worth - props.MinWorth;
         int candidates = 0;
         if (excess > 0)
             candidates = props.WorthPerUnit != 0 ? (std::min)(excess / props.WorthPerUnit, count) : count;
         candidates = (std::min)({props.BonusCount + candidates, props.MaxCandidates, count});
 
         // The fraction is the chance of one more item.
-        float const expected = (float)((double)candidates * (double)props.DropChance);
+        const float expected = (float)((double)candidates * (double)props.DropChance);
         int drops = (int)floor((double)expected);
-        float const fraction = (float)((double)expected - floor((double)expected));
+        const float fraction = (float)((double)expected - floor((double)expected));
         if (RandomUnit() < fraction)
             ++drops;
         return (std::min)(drops, props.MaxDrops);
@@ -348,9 +348,9 @@ namespace
 
     void AddPhantomLootItems(int rank, std::vector<EquipDesc>* items)
     {
-        std::vector<PhantomLoot const*> phantoms;
+        std::vector<const PhantomLoot*> phantoms;
         CollectPhantomLoot(rank, &phantoms);
-        for (PhantomLoot const* loot : phantoms)
+        for (const PhantomLoot* loot : phantoms)
         {
             if (RandomUnit() >= loot->PercentChance)
                 continue;
@@ -371,7 +371,7 @@ namespace
         MergeLootItems(items);
         if (system == nullptr)
             return;
-        CContentShipBase const* ship = system->FindShip(shipID);
+        const CContentShipBase* ship = system->FindShip(shipID);
         if (ship == nullptr)
             return;
 
@@ -380,17 +380,17 @@ namespace
         ship->GetPosition(&position);
         system->FindPlayersNear(position, s_SpaceSupportLootRadius, &players);
         float worth = 0.0f;
-        for (CContentPlayerState const* player : players)
+        for (const CContentPlayerState* player : players)
             worth = (float)(player->GetWorth() + (double)worth);
-        int const worthValue = (int)worth;
+        const int worthValue = (int)worth;
 
         for (EquipDesc& item : *items)
         {
-            FLootProps const* props = FindLootPropsOfItem(item.ArchID);
+            const FLootProps* props = FindLootPropsOfItem(item.ArchID);
             int newCount = 0;
             if (props != nullptr && worthValue >= props->MinWorth)
                 newCount = DrawLootCount(*props, item.Count, worthValue);
-            float const status =
+            const float status =
                 (float)(RandomUnit() * (double)LOOT_HEALTH_RANGE + LOOT_HEALTH_MIN);
             item.SetStatus(status);
             item.SetCount(newCount);
@@ -433,7 +433,7 @@ namespace
     // Some messages go to the radio chatter and the NPC ship timers before the switch. After
     // it, every message goes to the guides of the guided ships.
     // Retail: 0x06f5d560
-    void CSpaceSupport::HandleMessage(pub::Controller::Message messageID, void const* parms)
+    void CSpaceSupport::HandleMessage(pub::Controller::Message messageID, const void* parms)
     {
         if (IsChatterMessage(messageID))
             g_GcsHandlers.HandleMessage(messageID, parms);
@@ -539,7 +539,7 @@ namespace
         s_GuidedShips.remove(nullptr);
     }
 
-    void CSpaceSupport::OnCommComplete(pub::Controller::CommCompleteMessage const& done)
+    void CSpaceSupport::OnCommComplete(const pub::Controller::CommCompleteMessage& done)
     {
         CSystemInfo* system = FindSystemInfo(done.SystemID);
         if (system != nullptr)
@@ -547,7 +547,7 @@ namespace
         g_GcsConversations.OnMessage(&done);
     }
 
-    void CSpaceSupport::OnObjectDamaged(ObjectDamagedMessage const& damaged)
+    void CSpaceSupport::OnObjectDamaged(const ObjectDamagedMessage& damaged)
     {
         HandleDamageReputation(damaged);
         CSystemInfo* system = FindSystemInfo(damaged.SystemID);
@@ -556,9 +556,9 @@ namespace
             ship->AddDamage(damaged.InflictorID, damaged.Damage);
     }
 
-    void CSpaceSupport::OnDockComplete(pub::Controller::DockCompleteMessage const& docked)
+    void CSpaceSupport::OnDockComplete(const pub::Controller::DockCompleteMessage& docked)
     {
-        CSystemInfo const* system = FindSystemInfo(docked.SystemID);
+        const CSystemInfo* system = FindSystemInfo(docked.SystemID);
         if (system == nullptr)
             return;
         BreakFormationAtDock(system->GetSystemID(), docked.ShipID, true, false);
@@ -568,7 +568,7 @@ namespace
     }
 
     // A new request replaces the one that the ship already has.
-    void CSpaceSupport::OnDockRequest(pub::Controller::DockRequestMessage const& request)
+    void CSpaceSupport::OnDockRequest(const pub::Controller::DockRequestMessage& request)
     {
         FinishShipDocking(request.ShipID);
         HandleDockRequest(&request);
@@ -588,14 +588,14 @@ namespace
         drop.Desc = items[0];
     }
 
-    void CSpaceSupport::OnFormationRequest(pub::Controller::ShipRequestMessage const& request)
+    void CSpaceSupport::OnFormationRequest(const pub::Controller::ShipRequestMessage& request)
     {
         CSystemInfo* system = FindSystemInfo(request.SystemID);
-        FormationRtype const result =
+        const FormationRtype result =
             HandleFormationRequest(request.ShipID, request.TargetID, system);
         if (result == FORMATION_RTYPE_OK)
         {
-            CContentShipBase const* ship = system->FindShip(request.ShipID);
+            const CContentShipBase* ship = system->FindShip(request.ShipID);
             ResetFormationState(ship);
             pub::SpaceObj::FormationResponse(request.ShipID, FORMATION_RTYPE_OK);
             FollowLeaderIntoDock(ship);
@@ -606,7 +606,7 @@ namespace
         }
     }
 
-    void CSpaceSupport::OnFormationLeave(pub::Controller::ShipRequestMessage const& request)
+    void CSpaceSupport::OnFormationLeave(const pub::Controller::ShipRequestMessage& request)
     {
         CSystemInfo* system = FindSystemInfo(request.SystemID);
         CContentShipBase* ship = system->FindShip(request.ShipID);
@@ -643,9 +643,9 @@ namespace
         UpdateDockQueues();
         LaunchQueuedShips();
         UpdateNpcReputations();
-        std::map<GameClientID, std::unique_ptr<CContentPlayerState>> const& players =
+        const std::map<GameClientID, std::unique_ptr<CContentPlayerState>>& players =
             GetContentPlayerStates();
-        for (auto const& [playerID, player] : players)
+        for (const auto& [playerID, player] : players)
         {
             CContentPlayerShip* ship = player->GetShipObject();
             if (ship != nullptr)
@@ -654,7 +654,7 @@ namespace
         g_GcsConversations.Update(elapsed);
     }
 
-    void CSpaceSupport::OnShipLeftSystem(pub::Controller::ShipLeftSystemMessage const& left)
+    void CSpaceSupport::OnShipLeftSystem(const pub::Controller::ShipLeftSystemMessage& left)
     {
         CSystemInfo* system = FindSystemInfo(left.SystemID);
         if (system == nullptr || system->FindSpaceObj(left.ShipID) == nullptr)
@@ -662,7 +662,7 @@ namespace
         pub::SpaceObj::Destroy(left.ShipID, DESTROY_VANISH);
     }
 
-    void CSpaceSupport::OnDockEvent(pub::Controller::DockEventMessage const& dock)
+    void CSpaceSupport::OnDockEvent(const pub::Controller::DockEventMessage& dock)
     {
         if (dock.Land)
         {
@@ -673,12 +673,12 @@ namespace
             UpdateDockQueues();
     }
 
-    void CSpaceSupport::OnLaunchComplete(pub::Controller::LaunchCompleteMessage const& launch)
+    void CSpaceSupport::OnLaunchComplete(const pub::Controller::LaunchCompleteMessage& launch)
     {
         FinishShipDocking(launch.ShipID);
     }
 
-    void CSpaceSupport::OnPlayerManeuver(pub::Controller::PlayerManeuverMessage const& maneuver)
+    void CSpaceSupport::OnPlayerManeuver(const pub::Controller::PlayerManeuverMessage& maneuver)
     {
         CContentPlayerState* player = FindContentPlayerState(maneuver.PlayerID);
         if (player == nullptr)
@@ -689,7 +689,7 @@ namespace
 
     // In single player only the first terminal is tried.
     void CSpaceSupport::OnFreeTerminalRequest(
-        pub::Controller::FreeTerminalRequestMessage const& request)
+        const pub::Controller::FreeTerminalRequestMessage& request)
     {
         GameArchetypeID shipArchID;
         pub::Player::GetShipID(request.PlayerID, shipArchID);
@@ -703,7 +703,7 @@ namespace
     }
 
     // The launch terminal stays occupied until the ship has left it.
-    void CSpaceSupport::OnSpaceEnter(pub::Controller::SpaceEnterMessage const& spaceEnter)
+    void CSpaceSupport::OnSpaceEnter(const pub::Controller::SpaceEnterMessage& spaceEnter)
     {
         if (!pub::SinglePlayer())
             SyncSolarAttitudes(&spaceEnter);
@@ -724,7 +724,7 @@ namespace
 
     // Without a player in the system, all launch queues are emptied, also those of other
     // systems.
-    void CSpaceSupport::OnSpaceExit(pub::Controller::SpaceExitMessage const& spaceExit)
+    void CSpaceSupport::OnSpaceExit(const pub::Controller::SpaceExitMessage& spaceExit)
     {
         if (!IsSetID(spaceExit.SystemID) || !IsContentSystemOccupied(spaceExit.SystemID))
             DropAllQueuedLaunches();
@@ -734,7 +734,7 @@ namespace
     }
 
     // Empties the launch queues like OnSpaceExit.
-    void CSpaceSupport::OnSystemExit(pub::Controller::SystemExitMessage const& systemExit)
+    void CSpaceSupport::OnSystemExit(const pub::Controller::SystemExitMessage& systemExit)
     {
         if (!IsSetID(systemExit.SystemID) ||
             !IsContentSystemOccupied(systemExit.SystemID))
@@ -751,7 +751,7 @@ namespace
         system->RemovePlayer(player);
     }
 
-    void CSpaceSupport::OnSystemEnter(pub::Controller::SystemEnterMessage const& systemEnter)
+    void CSpaceSupport::OnSystemEnter(const pub::Controller::SystemEnterMessage& systemEnter)
     {
         CSystemInfo* system = FindSystemInfo(systemEnter.SystemID);
         if (system != nullptr)
@@ -776,7 +776,7 @@ namespace
         AddLeavingShip(systemEnter.SystemID, shipID, systemEnter.ArrivalObjID, 0);
     }
 
-    void CSpaceSupport::OnTimerExpired(pub::Controller::TimerExpired const& timer)
+    void CSpaceSupport::OnTimerExpired(const pub::Controller::TimerExpired& timer)
     {
         if (timer.TimerID == s_SpaceSupportMusicTimerID)
         {
@@ -788,13 +788,13 @@ namespace
     }
 
     void CSpaceSupport::RemoveAttackerFromFormation(
-        pub::Controller::DamageReputationMessage const& reputation)
+        const pub::Controller::DamageReputationMessage& reputation)
     {
         CSystemInfo* system = FindSystemInfo(reputation.SystemID);
         if (system == nullptr || !reputation.Provoked)
             return;
         CContentShipBase* attacker = system->FindShip(reputation.AttackerID);
-        CContentShipBase const* victim = system->FindShip(reputation.VictimID);
+        const CContentShipBase* victim = system->FindShip(reputation.VictimID);
         if (attacker == nullptr || victim == nullptr)
             return;
         if (FindContentPlayerStateByShip(reputation.AttackerID) == nullptr)
@@ -808,9 +808,9 @@ namespace
     {
         WorldObjectID objectID = destroyed.ObjID;
 
-        std::map<GameClientID, std::unique_ptr<CContentPlayerState>> const& players =
+        const std::map<GameClientID, std::unique_ptr<CContentPlayerState>>& players =
             GetContentPlayerStates();
-        for (auto const& [playerID, player] : players)
+        for (const auto& [playerID, player] : players)
         {
             if (player->GetManeuverTargetID() == objectID)
                 player->SetManeuverTargetID(NO_OBJECT_ID);
@@ -870,14 +870,14 @@ namespace
             track.BattleMusic = 0;
             track.OverrideMusic = pub::GetNicknameID("music_death");
             track.PlayOnce = true;
-            float const fade = -1.0f;
+            const float fade = -1.0f;
             track.FadeBits = BitCast<unsigned int>(fade);
             pub::Audio::SetMusic(destroyed.OwnerPlayer, track);
         }
 
         DropQueuedLaunches(objectID);
         RemoveContentNpcGateLock(objectID);
-        GameClientID const allPlayers = NO_CLIENT_ID;
+        const GameClientID allPlayers = NO_CLIENT_ID;
         UnregisterContentGateLock(allPlayers, objectID);
         if (system != nullptr)
         {
@@ -897,7 +897,7 @@ void __cdecl RegisterGuidedShip(CContentNpcShip* ship)
 
 // Sets the entry to null, because the list may be in use.
 // Retail: 0x06f60da0
-void __cdecl UnregisterGuidedShip(CContentNpcShip const* ship)
+void __cdecl UnregisterGuidedShip(const CContentNpcShip* ship)
 {
     for (CContentNpcShip*& guidedShip : s_GuidedShips)
     {
@@ -909,7 +909,7 @@ void __cdecl UnregisterGuidedShip(CContentNpcShip const* ship)
     }
 }
 
-IDLL* CreateSpaceSupport(char const* /*Name*/, ContentControllerID controllerID, void const* /*Parms*/)
+IDLL* CreateSpaceSupport(const char* /*Name*/, ContentControllerID controllerID, const void* /*Parms*/)
 {
     return new (std::nothrow) CSpaceSupport(controllerID);
 }

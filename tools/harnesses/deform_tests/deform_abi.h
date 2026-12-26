@@ -209,16 +209,16 @@ namespace abi
         virtual void __stdcall InitializeInstance(InstanceIndex inst) = 0;
         virtual void __stdcall CreateInstance(InstanceIndex inst) = 0;
         virtual void __stdcall DestroyInstance(InstanceIndex inst) = 0;
-        virtual void __stdcall SetPosition(InstanceIndex inst, Vector const& pos) = 0;
-        virtual Vector const& __stdcall GetPosition(InstanceIndex inst) const = 0;
-        virtual void __stdcall SetOrientation(InstanceIndex inst, Matrix const& orient) = 0;
-        virtual Matrix const& __stdcall GetOrientation(InstanceIndex inst) const = 0;
-        virtual void __stdcall SetTransform(InstanceIndex inst, Transform const& xform) = 0;
-        virtual Transform const& __stdcall GetTransform(InstanceIndex inst) const = 0;
+        virtual void __stdcall SetPosition(InstanceIndex inst, const Vector& pos) = 0;
+        virtual const Vector& __stdcall GetPosition(InstanceIndex inst) const = 0;
+        virtual void __stdcall SetOrientation(InstanceIndex inst, const Matrix& orient) = 0;
+        virtual const Matrix& __stdcall GetOrientation(InstanceIndex inst) const = 0;
+        virtual void __stdcall SetTransform(InstanceIndex inst, const Transform& xform) = 0;
+        virtual const Transform& __stdcall GetTransform(InstanceIndex inst) const = 0;
         virtual void __stdcall GetCenteredRadius(InstanceIndex inst, float* outRadius,
                                                  Vector* outCenter) const = 0;
         virtual void __stdcall SetCenteredRadius(InstanceIndex inst, float radius,
-                                                 Vector const& center) = 0;
+                                                 const Vector& center) = 0;
         virtual void __stdcall SetInstanceFlags(InstanceIndex inst, unsigned long flags) = 0;
         virtual unsigned long __stdcall GetInstanceFlags(InstanceIndex inst) const = 0;
         virtual bool __stdcall JointChanged(InstanceIndex inst) = 0;
@@ -638,7 +638,7 @@ namespace abi
     {
         virtual const Vector* __stdcall GetPosition() ABI_UNEXPECTED("ICamera::GetPosition")
         virtual const Matrix* __stdcall GetOrientation() ABI_UNEXPECTED("ICamera::GetOrientation")
-        virtual int const* __stdcall GetViewport() ABI_UNEXPECTED("ICamera::GetViewport")
+        virtual const int* __stdcall GetViewport() ABI_UNEXPECTED("ICamera::GetViewport")
         virtual float __stdcall GetHalfFovXDeg() ABI_UNEXPECTED("ICamera::GetHalfFovXDeg")
         virtual float __stdcall GetFovYDeg() ABI_UNEXPECTED("ICamera::GetFovYDeg")
         virtual float __stdcall GetZNear() ABI_UNEXPECTED("ICamera::GetZNear")
@@ -652,7 +652,7 @@ namespace abi
         virtual const Transform* __stdcall GetViewTransform() ABI_UNEXPECTED("ICamera::GetViewTransform")
         virtual bool __stdcall ProjectVec(Vector*, const Vector*) ABI_UNEXPECTED("ICamera::ProjectVec")
         virtual void GetVelocity(Vector*) ABI_UNEXPECTED_VOID("ICamera::GetVelocity")
-        virtual bool SetProperty(char const*, char const*) ABI_UNEXPECTED("ICamera::SetProperty")
+        virtual bool SetProperty(const char*, const char*) ABI_UNEXPECTED("ICamera::SetProperty")
     };
 
     struct IRenderer2 : IDAComponent
@@ -717,7 +717,7 @@ namespace abi
     };
 
     // Implemented by the module (CDeformable).
-    typedef void(__cdecl* HardpointUserFn)(InstanceIndex, char const*, void*);
+    typedef void(__cdecl* HardpointUserFn)(InstanceIndex, const char*, void*);
 
     struct IDeformable : IDAComponent
     {

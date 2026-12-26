@@ -33,7 +33,7 @@ namespace
 } // namespace
 
 // Retail: 0x062e5b70
-float Behavior_GetProjectedThrottle(IObjInspect const* obj, float value, ThrustEquipType type)
+float Behavior_GetProjectedThrottle(const IObjInspect* obj, float value, ThrustEquipType type)
 {
     if (obj == nullptr)
         return 0.0f;
@@ -49,7 +49,7 @@ void CBehavior::ReleaseDirectiveTarget()
 }
 
 // Retail: 0x062e5af0
-float Behavior_GetSpeed(IObjInspect const* obj, float value, ThrustEquipType type)
+float Behavior_GetSpeed(const IObjInspect* obj, float value, ThrustEquipType type)
 {
     if (obj == nullptr)
         return 0.0f;
@@ -58,7 +58,7 @@ float Behavior_GetSpeed(IObjInspect const* obj, float value, ThrustEquipType typ
 }
 
 // Retail: 0x062e5950
-float Behavior_GetAngularDistanceTravelled(IObjInspect const* obj, float from, float to, float dt,
+float Behavior_GetAngularDistanceTravelled(const IObjInspect* obj, float from, float to, float dt,
                                            float maxSpeed)
 {
     if (obj == nullptr)
@@ -71,7 +71,7 @@ float Behavior_GetAngularDistanceTravelled(IObjInspect const* obj, float from, f
 }
 
 // Retail: 0x062e6010
-float Behavior_GetObjectExtent(IObjInspect const* iface)
+float Behavior_GetObjectExtent(const IObjInspect* iface)
 {
     float radius = 1.0f;
     Vector center{ 0.0f, 0.0f, 0.0f };
@@ -84,7 +84,7 @@ float Behavior_GetObjectExtent(IObjInspect const* iface)
 }
 
 // Retail: 0x062e5850
-float Behavior_GetTimeToAccelerate(IObjInspect const* obj, float throttle, float fromSpeed, float toSpeed,
+float Behavior_GetTimeToAccelerate(const IObjInspect* obj, float throttle, float fromSpeed, float toSpeed,
                                    ThrustEquipType type)
 {
     if (obj == nullptr)
@@ -105,7 +105,7 @@ float Behavior_GetTimeToAccelerate(IObjInspect const* obj, float throttle, float
 }
 
 // Retail: 0x062e58f0
-float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, float fromSpeed, float time,
+float Behavior_GetDistanceTravelled(const IObjInspect* obj, float throttle, float fromSpeed, float time,
                                     ThrustEquipType type)
 {
     if (obj == nullptr)
@@ -121,7 +121,7 @@ float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, floa
 }
 
 // Retail: 0x062e59b0
-float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, ThrustEquipType type)
+float Behavior_GetAccelerationDistance(const IObjInspect* obj, float fromSpeed, ThrustEquipType type)
 {
     if (obj == nullptr)
         return 0.0f;
@@ -144,12 +144,12 @@ float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, 
     if ((double)initialSpeed < MIN_NONZERO_SPEED)
         initialSpeed = 0.0f;
 
-    float const accelerationTime = obj->GetTimeToAccelerate(1.0f, initialSpeed, targetSpeed, type);
+    const float accelerationTime = obj->GetTimeToAccelerate(1.0f, initialSpeed, targetSpeed, type);
     return obj->GetDistanceTravelled(1.0f, fromSpeed, accelerationTime, type);
 }
 
 // Retail: 0x062e5ab0
-float Behavior_GetCoastDistance(IObjInspect const* obj, float speed)
+float Behavior_GetCoastDistance(const IObjInspect* obj, float speed)
 {
     if (obj == nullptr)
         return 0.0f;
@@ -160,7 +160,7 @@ float Behavior_GetCoastDistance(IObjInspect const* obj, float speed)
 }
 
 // Retail: 0x062e5bc0
-float Behavior_GetInitialSpeedToCoastDistance(IObjInspect const* obj, float value)
+float Behavior_GetInitialSpeedToCoastDistance(const IObjInspect* obj, float value)
 {
     if (obj == nullptr)
         return 0.0f;
@@ -171,7 +171,7 @@ float Behavior_GetInitialSpeedToCoastDistance(IObjInspect const* obj, float valu
 }
 
 // Retail: 0x062e5b20
-float Behavior_GetAngularSpeedXY(IObjInspect const* obj, float speed, float maxSpeed)
+float Behavior_GetAngularSpeedXY(const IObjInspect* obj, float speed, float maxSpeed)
 {
     if (obj == nullptr)
         return 0.0f;
@@ -179,7 +179,7 @@ float Behavior_GetAngularSpeedXY(IObjInspect const* obj, float speed, float maxS
 }
 
 // Retail: 0x062e5ba0
-float Behavior_GetProjectedAxisThrottleXY(IObjInspect const* obj, float value)
+float Behavior_GetProjectedAxisThrottleXY(const IObjInspect* obj, float value)
 {
     if (obj == nullptr)
         return 0.0f;
@@ -187,7 +187,7 @@ float Behavior_GetProjectedAxisThrottleXY(IObjInspect const* obj, float value)
 }
 
 // Retail: 0x062e61f0
-Transform const* Behavior_GetTransform(IObjInspect const* node)
+const Transform* Behavior_GetTransform(const IObjInspect* node)
 {
     return &node->GetTransform();
 }
@@ -254,13 +254,13 @@ void CBehavior::SetAvoidanceAllowed(bool allowed)
     m_BehaviorMgr->GetPathfind()->SetAvoidanceAllowed(allowed);
 }
 
-Vector CBehavior::SteeringInputToAxes(Vector const& input) const
+Vector CBehavior::SteeringInputToAxes(const Vector& input) const
 {
     Vector axes{ -input.y, -input.x, input.z };
-    double const sensitivity = m_BehaviorMgr->GetTurnSensitivityFactor();
+    const double sensitivity = m_BehaviorMgr->GetTurnSensitivityFactor();
     if (sensitivity > 0.0)
     {
-        double const inverse = 1.0 / sensitivity;
+        const double inverse = 1.0 / sensitivity;
         axes.x = (float)(inverse * axes.x);
         axes.y = (float)(inverse * axes.y);
     }
@@ -280,7 +280,7 @@ void CBehavior::LeaveTradeLane()
 // Retail: 0x062d2110
 void CBehavior::SetAfterburner(bool on)
 {
-    CWatchable const* const head = const_cast<CWatchable*>(m_SysMgr->Watcher.Target());
+    const CWatchable* const head = const_cast<CWatchable*>(m_SysMgr->Watcher.Target());
     bool cruise = false;
     bool tradeLane = false;
     (void)ObjRwFromWatchable(head)->IsCruiseActive(cruise, tradeLane);

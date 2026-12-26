@@ -17,41 +17,41 @@ class SystemManager;
 
 // These functions return 0 for a null obj.
 
-float Behavior_GetProjectedThrottle(IObjInspect const* obj, float value, ThrustEquipType type);
+float Behavior_GetProjectedThrottle(const IObjInspect* obj, float value, ThrustEquipType type);
 
 class CBehavior;
 
-float Behavior_GetSpeed(IObjInspect const* obj, float value, ThrustEquipType type);
+float Behavior_GetSpeed(const IObjInspect* obj, float value, ThrustEquipType type);
 
 // 0 if maxSpeed is not above 0.
-float Behavior_GetAngularDistanceTravelled(IObjInspect const* obj, float from, float to, float dt,
+float Behavior_GetAngularDistanceTravelled(const IObjInspect* obj, float from, float to, float dt,
                                            float maxSpeed);
 
 // The larger one of the physical radius and the range of the atmosphere. iface must not be null.
-float Behavior_GetObjectExtent(IObjInspect const* iface);
+float Behavior_GetObjectExtent(const IObjInspect* iface);
 
 // A speed below 0 counts as 0.
-float Behavior_GetTimeToAccelerate(IObjInspect const* obj, float throttle, float fromSpeed, float toSpeed,
+float Behavior_GetTimeToAccelerate(const IObjInspect* obj, float throttle, float fromSpeed, float toSpeed,
                                    ThrustEquipType type);
 
 // 0 if time is below 0.
-float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, float fromSpeed, float time,
+float Behavior_GetDistanceTravelled(const IObjInspect* obj, float throttle, float fromSpeed, float time,
                                     ThrustEquipType type);
 
 // The distance until the ship is 1 m/s below its top speed.
-float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, ThrustEquipType type);
+float Behavior_GetAccelerationDistance(const IObjInspect* obj, float fromSpeed, ThrustEquipType type);
 
 // The distance until the ship stops without throttle.
-float Behavior_GetCoastDistance(IObjInspect const* obj, float speed);
+float Behavior_GetCoastDistance(const IObjInspect* obj, float speed);
 
-float Behavior_GetInitialSpeedToCoastDistance(IObjInspect const* obj, float value);
+float Behavior_GetInitialSpeedToCoastDistance(const IObjInspect* obj, float value);
 
-float Behavior_GetAngularSpeedXY(IObjInspect const* obj, float speed, float maxSpeed);
+float Behavior_GetAngularSpeedXY(const IObjInspect* obj, float speed, float maxSpeed);
 
-float Behavior_GetProjectedAxisThrottleXY(IObjInspect const* obj, float value);
+float Behavior_GetProjectedAxisThrottleXY(const IObjInspect* obj, float value);
 
 // node must not be null.
-Transform const* Behavior_GetTransform(IObjInspect const* node);
+const Transform* Behavior_GetTransform(const IObjInspect* node);
 
 // [NPC] hostile_attitude in decomp_extended.ini is the highest attitude that is hostile.
 bool Behavior_IsHostileAttitude(float attitude);
@@ -93,9 +93,9 @@ public:
     virtual void PostUpdate() {}
     virtual BehaviorUpdateResult GetStatus() const;
     // The type behind directiveOp depends on the behavior. False if the behavior refuses it.
-    virtual bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) { (void)directiveOp; return true; }
+    virtual bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) { (void)directiveOp; return true; }
     virtual bool AllowUserSteering() { return false; }
-    virtual void SetDirection(Vector const& dir) { (void)dir; }
+    virtual void SetDirection(const Vector& dir) { (void)dir; }
     virtual void SetThrottle(float throttle) { (void)throttle; }
     virtual void SetCruise(bool on) { (void)on; }
     virtual void EngageEngine(bool on) { (void)on; }
@@ -105,10 +105,10 @@ public:
     virtual bool AllowHeadTracking() { return true; }
     virtual bool CancelBehavior(CancelRequestType request) { (void)request; return true; }
     virtual void OnObjectLeftSystem(WorldObjectID leftID) { (void)leftID; }
-    virtual void OnEvent(BehaviorManagerEvent const* event) { (void)event; }
+    virtual void OnEvent(const BehaviorManagerEvent* event) { (void)event; }
     // The behavior no longer carries out a directive.
     virtual void CancelNotify();
-    virtual IObjRW const* GetTarget() const { return nullptr; }
+    virtual const IObjRW* GetTarget() const { return nullptr; }
     virtual IObjRW* GetDockTarget() const { return nullptr; }
 
     CBehavior();
@@ -116,8 +116,8 @@ public:
     // Calls OnUpdate and keeps its result for GetStatus.
     BehaviorUpdateResult Run() { return m_UpdateResult = OnUpdate(); }
 
-    CBehavior(CBehavior const&) = delete;
-    CBehavior& operator=(CBehavior const&) = delete;
+    CBehavior(const CBehavior&) = delete;
+    CBehavior& operator=(const CBehavior&) = delete;
 
     bool BindContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
@@ -125,7 +125,7 @@ public:
 
     // The steering input of the player as an input around the axes of the ship. x and y are divided
     // by the turn sensitivity and limited to -1 to 1. z, the roll, stays as it is.
-    Vector SteeringInputToAxes(Vector const& input) const;
+    Vector SteeringInputToAxes(const Vector& input) const;
 
     // Asks for the exit from the trade lane. Does nothing if the owner is no ship.
     void LeaveTradeLane();

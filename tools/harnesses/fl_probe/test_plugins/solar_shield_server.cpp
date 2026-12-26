@@ -12,28 +12,28 @@ DECOMP_PLUGIN_DECLARE("fl_probe_solar_shield", "");
 
 namespace
 {
-    double const DELAY_AFTER_LAUNCH = 3.0;
+    const double DELAY_AFTER_LAUNCH = 3.0;
 
     typedef int(__cdecl* DrainShieldsFn)(unsigned int objID);
-    typedef int(__cdecl* SetRelativeHealthFn)(unsigned int const& objID, float ratio);
+    typedef int(__cdecl* SetRelativeHealthFn)(const unsigned int& objID, float ratio);
 
-    DecompPluginHost const* s_Host = nullptr;
+    const DecompPluginHost* s_Host = nullptr;
     bool s_Launched = false;
     double s_LaunchTime = 0.0;
     bool s_Done = false;
 
     template <class Function>
-    Function ServerExport(char const* name)
+    Function ServerExport(const char* name)
     {
         return reinterpret_cast<Function>(FindExport(GetModuleHandleA("Server.dll"), name));
     }
 
     void DestroyHulls()
     {
-        unsigned int const down = SolarShieldWatch::SolarID("fl_probe_solar_down");
-        unsigned int const up = SolarShieldWatch::SolarID("fl_probe_solar_up");
+        const unsigned int down = SolarShieldWatch::SolarID("fl_probe_solar_down");
+        const unsigned int up = SolarShieldWatch::SolarID("fl_probe_solar_up");
         ServerExport<DrainShieldsFn>("?DrainShields@SpaceObj@pub@@YAHI@Z")(down);
-        SetRelativeHealthFn const setHealth =
+        const SetRelativeHealthFn setHealth =
             ServerExport<SetRelativeHealthFn>("?SetRelativeHealth@SpaceObj@pub@@YAHABIM@Z");
         setHealth(down, 0.0f);
         setHealth(up, 0.0f);
@@ -59,7 +59,7 @@ namespace
     }
 } // namespace
 
-int __cdecl DecompPluginAttach(DecompPluginHost const* host)
+int __cdecl DecompPluginAttach(const DecompPluginHost* host)
 {
     if (host->Host != DECOMP_HOST_DEDICATED_SERVER)
         return 0;

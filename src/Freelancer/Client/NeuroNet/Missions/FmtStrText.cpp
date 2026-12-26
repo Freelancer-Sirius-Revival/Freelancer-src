@@ -28,10 +28,10 @@ namespace
     constexpr unsigned int NO_TEXT_IDS = 2;
 
     // The name of an installation or a loot type; type counts from firstIDs.
-    void AppendTypeName(wchar_t** cursor, wchar_t const* end, unsigned int firstIDs,
+    void AppendTypeName(wchar_t** cursor, const wchar_t* end, unsigned int firstIDs,
                         unsigned int type, int override)
     {
-        int const page = override > 0 ? override : 0;
+        const int page = override > 0 ? override : 0;
         MiscUtilAppendIDs(cursor, end, firstIDs + type + page * TYPE_OVERRIDE_STRIDE);
     }
 
@@ -41,7 +41,7 @@ namespace
     constexpr unsigned int SECTOR_ZONE_LIMIT = 0x40;
 
     // src moves behind the digits.
-    unsigned char ReadEscapeIndex(wchar_t const*& src)
+    unsigned char ReadEscapeIndex(const wchar_t*& src)
     {
         wchar_t digits[MAX_ESCAPE_DIGITS + 1];
         int digitCount = 0;
@@ -56,11 +56,11 @@ namespace
     }
 
     // The digit of "v<digit>", which src then skips; -1 without one.
-    int ReadEscapeOverride(wchar_t const*& src)
+    int ReadEscapeOverride(const wchar_t*& src)
     {
         if (*src != L'v')
             return -1;
-        signed char const next = (signed char)(src[1] & 0xff);
+        const signed char next = (signed char)(src[1] & 0xff);
         if (next < '0' || next > '9')
             return -1;
         src += 2;
@@ -69,7 +69,7 @@ namespace
 
     // A sector is a prefix with row and column, another zone its own name. An override of 0 or more
     // selects another form of the name.
-    void AppendZoneName(wchar_t** cursor, wchar_t const* end, unsigned int zone, int override)
+    void AppendZoneName(wchar_t** cursor, const wchar_t* end, unsigned int zone, int override)
     {
         if (zone >= SECTOR_ZONE_LIMIT)
         {
@@ -84,20 +84,20 @@ namespace
                           override < 0 ? IDS_SECTOR_PREFIX
                                        : SECTOR_OVERRIDE_IDS + override * ZONE_OVERRIDE_STRIDE);
         MiscUtilAppendIDs(cursor, end, IDS_BLANK);
-        for (unsigned int const ids : GetSectorNameIDs(zone))
+        for (const unsigned int ids : GetSectorNameIDs(zone))
             MiscUtilAppendIDs(cursor, end, ids);
     }
 } // namespace
 
 // Retail: 0x004ba860
-int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool includeMission)
+int FormatFmtStrMadLib(const FmtStr* fmt, wchar_t* dest, int destChars, bool includeMission)
 {
     // A nested text gets the space that is left, which can be none.
     if (destChars <= 0)
         return 0;
 
     // The string is a template; its escape codes are replaced by the values of fmt.
-    wchar_t const* const end = dest + destChars;
+    const wchar_t* const end = dest + destChars;
     *dest = L'\0';
     if (fmt->GetMadLibID() == 0)
         return 0;
@@ -107,7 +107,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
                                  (int)_countof(templateText));
 
     wchar_t* cursor = dest;
-    wchar_t const* src = templateText;
+    const wchar_t* src = templateText;
     bool escape = false;
     wchar_t ch = *src;
     while (ch != L'\0')
@@ -131,10 +131,10 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             continue;
         }
 
-        unsigned char const index = ReadEscapeIndex(src);
-        int const override = ReadEscapeOverride(src);
+        const unsigned char index = ReadEscapeIndex(src);
+        const int override = ReadEscapeOverride(src);
 
-        FmtStr::Val const* found = nullptr;
+        const FmtStr::Val* found = nullptr;
         switch (ch)
         {
         case L'!':
@@ -164,7 +164,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             found = fmt->FindVal(index, FmtStr::TAG_REP_GROUP);
             if (found != nullptr)
             {
-                unsigned int const offset =
+                const unsigned int offset =
                     override < 0 ? 0 : override * TYPE_OVERRIDE_STRIDE + FACTION_OVERRIDE_OFFSET;
                 MiscUtilAppendIDs(&cursor, end, found->Value + offset);
             }
@@ -176,7 +176,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             {
                 wchar_t number[GROUPED_NUMBER_SIZE];
                 FormatGroupedNumber(number, (int)found->Value, 0x1f);
-                size_t const length = wcslen(number);
+                const size_t length = wcslen(number);
                 if (cursor + length < end)
                 {
                     CopyToBuffer(cursor, (size_t)(end - cursor), number);
@@ -218,7 +218,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
     return (int)(cursor - dest);
 }
 
-std::wstring FmtStrLogText(FmtStr const& fmt, bool includeMission)
+std::wstring FmtStrLogText(const FmtStr& fmt, bool includeMission)
 {
     wchar_t text[0x1000];
     FormatFmtStrMadLib(&fmt, text, (int)_countof(text), includeMission);

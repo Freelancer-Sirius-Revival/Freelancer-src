@@ -64,7 +64,7 @@ void CSimple::Connect(IObjDB* objDB)
 }
 
 // Retail: 0x062b5f90
-void CSimple::Disconnect(IObjDB const* objDB)
+void CSimple::Disconnect(const IObjDB* objDB)
 {
     if (m_ObjectDB == objDB)
         m_ObjectDB = nullptr;
@@ -116,7 +116,7 @@ void CSimple::SetHitPts(float newHitPts)
 // Retail: 0x062b5fe0
 double CSimple::GetRelativeHealth() const
 {
-    float const maxHitPts = GetMaxHitPts();
+    const float maxHitPts = GetMaxHitPts();
     if (maxHitPts == 0.0f)
         return 1.0;
     return (double)m_HitPts / maxHitPts;
@@ -138,7 +138,7 @@ float CSimple::GetScannerInterference() const
 }
 
 // Retail: 0x06281160
-WorldObjectID const& CSimple::GetID() const
+const WorldObjectID& CSimple::GetID() const
 {
     return m_ID;
 }
@@ -180,7 +180,7 @@ bool CSimple::IsTargetable() const
 }
 
 // Retail: 0x062b5b60
-void CSimple::Init(CreateParms const& parms)
+void CSimple::Init(const CreateParms& parms)
 {
     m_ID = parms.ID;
     Connect(parms.ObjDB);
@@ -192,7 +192,7 @@ void CSimple::Init(CreateParms const& parms)
     }
     else if (parms.HitPts >= 0.0f)
     {
-        float const archMax = GetArchetype()->HitPts;
+        const float archMax = GetArchetype()->HitPts;
         if (archMax >= parms.HitPts)
         {
             m_HitPts = parms.HitPts;
@@ -240,7 +240,7 @@ void CSimple::UpdateZones()
     Vector pos;
     if (IsMPServer() && m_OwnerPlayer != NO_CLIENT_ID)
     {
-        CRemotePhysicsController const* const remote =
+        const CRemotePhysicsController* const remote =
             dynamic_cast<CRemotePhysicsController*>(GolemController);
         if (remote != nullptr)
         {
@@ -262,8 +262,8 @@ void CSimple::UpdateZones()
         pos = m_Transform.translation;
     }
 
-    Universe::ISystem const* const zoneDB = m_ObjectDB->GetZoneDB();
-    Universe::IZone const* const zone = zoneDB->GetSmallestPhysicalZoneAt(&pos);
+    const Universe::ISystem* const zoneDB = m_ObjectDB->GetZoneDB();
+    const Universe::IZone* const zone = zoneDB->GetSmallestPhysicalZoneAt(&pos);
     m_CurrentZone = const_cast<Universe::IZone*>(zone);
     if (zone == nullptr)
     {
@@ -283,7 +283,7 @@ float CSimple::GetPhysicalRadiusR(Vector& outCenter) const
 }
 
 // Retail: 0x062b5ea0
-void CSimple::BeamObject(Vector const& pos, Matrix const& orient, bool attach)
+void CSimple::BeamObject(const Vector& pos, const Matrix& orient, bool attach)
 {
     CObject::BeamObject(pos, orient, attach);
     CachePhysicalProps();

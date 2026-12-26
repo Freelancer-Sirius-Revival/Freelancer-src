@@ -90,7 +90,7 @@ namespace
 
     // The objects of the system that was asked last, see GetSystemObjects.
     std::vector<Universe::SystemObject> s_SystemObjects;
-    CSystem const* s_SystemObjectsOwner = nullptr;
+    const CSystem* s_SystemObjectsOwner = nullptr;
 } // namespace
 
 namespace
@@ -103,7 +103,7 @@ namespace
         WorldObjectID ObjectNickname;
     };
 
-    void LoadSystemFile(CSystem& system, char const* relFile, UniverseLoadCarry& carry);
+    void LoadSystemFile(CSystem& system, const char* relFile, UniverseLoadCarry& carry);
 
     void ReleaseUniverseDirFs()
     {
@@ -126,7 +126,7 @@ namespace
     }
 
     // A file system with the folder of universe.ini as its root.
-    void CreateUniverseDirFs(char const* directory)
+    void CreateUniverseDirFs(const char* directory)
     {
         FileSystemDesc desc;
         desc.Init(directory, "FileSystem");
@@ -144,7 +144,7 @@ namespace
         {
             if (reader.IsValue("seconds_per_day"))
             {
-                double const seconds = reader.GetValueFloat(0);
+                const double seconds = reader.GetValueFloat(0);
                 if (seconds > 0.0)
                 {
                     s_DaysPerSecond = 1.0 / seconds;
@@ -167,7 +167,7 @@ namespace
         {
             if (reader.IsValue("nickname"))
             {
-                char const* text = reader.GetValueString();
+                const char* text = reader.GetValueString();
                 record.NicknameID = (StarSystemID)CreateNicknameID(text);
                 record.Nickname.Value = StringAlloc(text, false);
             }
@@ -226,7 +226,7 @@ namespace
     }
 
     // The first system with an id is kept.
-    void InsertSystem(CSystem const& record)
+    void InsertSystem(const CSystem& record)
     {
         if (!IsSetID(record.NicknameID))
         {
@@ -238,7 +238,7 @@ namespace
         {
             bool inserted = false;
             {
-                std::pair<StarSystemID, CSystem> const pair(record.GetID(), record);
+                const std::pair<StarSystemID, CSystem> pair(record.GetID(), record);
                 inserted = s_Systems.insert(pair).second;
             }
             if (!inserted)
@@ -252,11 +252,11 @@ namespace
         if (record.GetMsgIDPrefix().Length != 0)
             return;
 
-        static char const* const SYSTEMS_WITHOUT_PREFIX[] = {
+        static const char* const SYSTEMS_WITHOUT_PREFIX[] = {
             "St01", "St02", "St03", "St02b", "St02c", "St03", "St03b", "Tut", "Ew05",
             "FP7_system", "Ew06",
         };
-        char const* name = record.Nickname.Value;
+        const char* name = record.Nickname.Value;
         bool listed = false;
         unsigned index = 0;
         for (; index < sizeof(SYSTEMS_WITHOUT_PREFIX) / sizeof(SYSTEMS_WITHOUT_PREFIX[0]); ++index)
@@ -278,15 +278,15 @@ namespace
 
     struct ZoneShapeName
     {
-        char const* Name;
+        const char* Name;
         unsigned Value;
     };
 
     // Retail: 0x063362d0
     unsigned ReadZoneShape(INIReader& reader)
     {
-        char const* const text = TextOrEmpty(reader.GetValueString(0));
-        static ZoneShapeName const SHAPES[] = {
+        const char* const text = TextOrEmpty(reader.GetValueString(0));
+        static const ZoneShapeName SHAPES[] = {
             {"sphere", Universe::ZONE_SHAPE_SPHERE},
             {"ellipsoid", Universe::ZONE_SHAPE_ELLIPSOID},
             {"BOX", Universe::ZONE_SHAPE_BOX},
@@ -327,7 +327,7 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("rotate"))
         {
-            Vector const angles = reader.GetVector();
+            const Vector angles = reader.GetVector();
             m_Transform.rotation = EulerMatrix(angles);
         }
         else if (reader.IsValue("shape"))
@@ -352,7 +352,7 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("edge_fraction"))
         {
-            double const value = reader.GetValueFloat(0);
+            const double value = reader.GetValueFloat(0);
             if (value < 0.0)
                 m_EdgeFraction = 0.0f;
             else if (value < 1.0)
@@ -372,11 +372,11 @@ void CZone::ReadZoneValues(INIReader& reader)
         else if (reader.IsValue("drag_modifier"))
         {
             // The test uses the value before the rounding to float.
-            double const unrounded = reader.GetValueFloat(0);
-            float const value = (float)unrounded;
+            const double unrounded = reader.GetValueFloat(0);
+            const float value = (float)unrounded;
             if (s_AllowDragModifierBelowOne ? unrounded <= 0.0 : unrounded < 1.0)
             {
-                char const* const fileName = reader.GetFileName();
+                const char* const fileName = reader.GetFileName();
                 IDString zoneID;
                 zoneID.ID = (unsigned int)m_NicknameID;
                 g_Fdump(FDUMP_ERROR,
@@ -401,14 +401,14 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("damage"))
         {
-            double const value = reader.GetValueFloat(0);
+            const double value = reader.GetValueFloat(0);
             m_Damage = (float)value;
             if (value > 0.0)
                 m_PropertyFlags |= Universe::ZONE_PROP_DAMAGE;
         }
         else if (reader.IsValue("interference"))
         {
-            double const value = reader.GetValueFloat(0);
+            const double value = reader.GetValueFloat(0);
             m_Interference = (float)value;
             if (value != 0.0)
                 m_PropertyFlags |= Universe::ZONE_PROP_INTERFERENCE;
@@ -436,8 +436,8 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("faction"))
         {
-            ReputationGroupID const factionID = (ReputationGroupID)MakeID(reader.GetValueString(0));
-            float const weight = reader.GetValueFloat(1);
+            const ReputationGroupID factionID = (ReputationGroupID)MakeID(reader.GetValueString(0));
+            const float weight = reader.GetValueFloat(1);
             m_Population.Items.push_back(std::pair<ReputationGroupID, float>(factionID, weight));
         }
         else if (reader.IsValue("path_label"))
@@ -468,8 +468,8 @@ namespace
         if (record.GetID() == NO_ZONE_ID)
             return nullptr;
 
-        SpaceZoneID const zoneID = record.GetID();
-        std::pair<std::map<SpaceZoneID, CZone>::iterator, bool> const inserted =
+        const SpaceZoneID zoneID = record.GetID();
+        const std::pair<std::map<SpaceZoneID, CZone>::iterator, bool> inserted =
             s_Zones.emplace(zoneID, std::move(record));
         if (!inserted.second)
             return nullptr;
@@ -562,7 +562,7 @@ namespace
 
     // The list is empty when the file cannot be opened.
     // Retail: 0x06336750
-    void LoadSystemObjects(char const* relFile)
+    void LoadSystemObjects(const char* relFile)
     {
         s_SystemObjects.clear();
 
@@ -588,7 +588,7 @@ namespace
 
 namespace CmnUniverse
 {
-    std::vector<Universe::SystemObject> const& GetSystemObjects(CSystem const& system)
+    const std::vector<Universe::SystemObject>& GetSystemObjects(const CSystem& system)
     {
         if (&system != s_SystemObjectsOwner)
         {
@@ -658,7 +658,7 @@ namespace
             IDString archName;
             archName.ID = (unsigned int)archetypeID;
             unsigned gateType = Universe::SOLAR_GATE_NONE;
-            Archetype::CSolarArchetype const* solarArch = Archetype::GetSolarByName(archName);
+            const Archetype::CSolarArchetype* solarArch = Archetype::GetSolarByName(archName);
             if (solarArch != nullptr)
                 gateType = SolarGateTypeFromObjectType(solarArch->ObjectType);
 
@@ -690,7 +690,7 @@ namespace
     }
 
     // The reputations of all objects are loaded first. A file that cannot be opened is skipped.
-    void LoadSystemFile(CSystem& system, char const* relFile, UniverseLoadCarry& carry)
+    void LoadSystemFile(CSystem& system, const char* relFile, UniverseLoadCarry& carry)
     {
         char fullPath[PATH_CHARS];
         Universe::GetFilename(fullPath, relFile);
@@ -720,7 +720,7 @@ namespace
                 CZone stack;
                 stack.SystemID = system.NicknameID;
                 stack.ReadZoneValues(reader);
-                Universe::IZone const* const inserted = InsertZone(stack);
+                const Universe::IZone* const inserted = InsertZone(stack);
                 if (inserted != nullptr)
                 {
                     entry.Zone = inserted;
@@ -748,7 +748,7 @@ namespace
         {
             if (reader.IsValue("nickname"))
             {
-                char const* text = reader.GetValueString();
+                const char* text = reader.GetValueString();
                 record->NicknameID = (UniverseBaseID)CreateNicknameID(text);
                 record->Nickname.Value = StringAlloc(text, false);
             }
@@ -836,7 +836,7 @@ namespace
     }
 
     // The first base with an id is kept.
-    void InsertBase(CBase const& record)
+    void InsertBase(const CBase& record)
     {
         if (!IsSetID(record.NicknameID))
         {
@@ -848,7 +848,7 @@ namespace
 
         bool inserted = false;
         {
-            std::pair<UniverseBaseID, CBase> const pair(record.GetID(), record);
+            const std::pair<UniverseBaseID, CBase> pair(record.GetID(), record);
             inserted = s_Bases.insert(pair).second;
         }
         if (!inserted)
@@ -861,7 +861,7 @@ namespace
     // Returns the number of systems. The reputations loaded here stay until the universe is loaded
     // again.
     // Retail: 0x06337250
-    unsigned LoadUniverseINI(char const* fullPath)
+    unsigned LoadUniverseINI(const char* fullPath)
     {
         ClearUniverseTables();
         Reputation::Vibe::FreeStatic();
@@ -907,32 +907,32 @@ namespace
 
 namespace Archetype
 {
-    GameArchetypeID __cdecl GetAsteroidID(IDString const& name)
+    GameArchetypeID __cdecl GetAsteroidID(const IDString& name)
     {
         return (GameArchetypeID)name.ID;
     }
 
-    GameArchetypeID __cdecl GetDynamicAsteroidID(IDString const& name)
+    GameArchetypeID __cdecl GetDynamicAsteroidID(const IDString& name)
     {
         return (GameArchetypeID)name.ID;
     }
 
-    GameArchetypeID __cdecl GetEquipmentID(IDString const& name)
+    GameArchetypeID __cdecl GetEquipmentID(const IDString& name)
     {
         return (GameArchetypeID)name.ID;
     }
 
-    GameArchetypeID __cdecl GetShipID(IDString const& name)
+    GameArchetypeID __cdecl GetShipID(const IDString& name)
     {
         return (GameArchetypeID)name.ID;
     }
 
-    GameArchetypeID __cdecl GetSimpleID(IDString const& name)
+    GameArchetypeID __cdecl GetSimpleID(const IDString& name)
     {
         return (GameArchetypeID)name.ID;
     }
 
-    GameArchetypeID __cdecl GetSolarID(IDString const& name)
+    GameArchetypeID __cdecl GetSolarID(const IDString& name)
     {
         return (GameArchetypeID)name.ID;
     }
@@ -944,7 +944,7 @@ namespace Universe
     // Only the first call loads. True when the folder of universe.ini exists, also without a
     // system.
     // Retail: 0x06337060
-    bool __cdecl Startup(char const* relPath)
+    bool __cdecl Startup(const char* relPath)
     {
         if (s_UniverseRefCount == 0)
         {
@@ -998,9 +998,9 @@ namespace Universe
         return (unsigned)s_Systems.size();
     }
 
-    StarSystemID __cdecl GetSystemID(char const* nickname)
+    StarSystemID __cdecl GetSystemID(const char* nickname)
     {
-        StarSystemID const systemID = (StarSystemID)CreateID(nickname);
+        const StarSystemID systemID = (StarSystemID)CreateID(nickname);
         if (s_Systems.find(systemID) == s_Systems.end())
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_system(%s) failed.\n", __FILE__, __LINE__,
@@ -1010,7 +1010,7 @@ namespace Universe
         return systemID;
     }
 
-    ISystem const* __cdecl GetSystem(StarSystemID systemID)
+    const ISystem* __cdecl GetSystem(StarSystemID systemID)
     {
         if (!IsSetID(systemID))
             return nullptr;
@@ -1026,7 +1026,7 @@ namespace Universe
     }
 
     // Retail: 0x0633c650
-    void __cdecl GetFilename(char* dest, char const* relPath)
+    void __cdecl GetFilename(char* dest, const char* relPath)
     {
         if (s_UniverseDirFs != nullptr)
         {
@@ -1066,7 +1066,7 @@ namespace Universe
 
     // 0 for an unknown base.
     // Retail: 0x0633bb20
-    UniverseBaseID __cdecl GetBaseID(char const* nickname)
+    UniverseBaseID __cdecl GetBaseID(const char* nickname)
     {
         UniverseBaseID nicknameID = (UniverseBaseID)CreateID(nickname);
         if (s_Bases.find(nicknameID) == s_Bases.end())
@@ -1115,7 +1115,7 @@ namespace Universe
     }
 
     // Retail: 0x0633c310
-    IZone const* __cdecl GetZone(SpaceZoneID zoneID)
+    const IZone* __cdecl GetZone(SpaceZoneID zoneID)
     {
         std::map<SpaceZoneID, CZone>::iterator found = s_Zones.find(zoneID);
         if (found == s_Zones.end())
@@ -1128,10 +1128,10 @@ namespace Universe
     }
 
     // Retail: 0x0633c380
-    IZone const* __cdecl GetZone(char const* nickname)
+    const IZone* __cdecl GetZone(const char* nickname)
     {
-        char const* name = nickname;
-        SpaceZoneID const zoneID = (SpaceZoneID)CreateID(nickname);
+        const char* name = nickname;
+        const SpaceZoneID zoneID = (SpaceZoneID)CreateID(nickname);
         std::map<SpaceZoneID, CZone>::iterator found = s_Zones.find(zoneID);
         if (found == s_Zones.end())
         {
@@ -1142,10 +1142,10 @@ namespace Universe
         return &found->second;
     }
 
-    IZone* __cdecl GetNonConstZone(char const* nickname)
+    IZone* __cdecl GetNonConstZone(const char* nickname)
     {
-        char const* name = nickname;
-        SpaceZoneID const zoneID = (SpaceZoneID)CreateID(nickname);
+        const char* name = nickname;
+        const SpaceZoneID zoneID = (SpaceZoneID)CreateID(nickname);
         std::map<SpaceZoneID, CZone>::iterator found = s_Zones.find(zoneID);
         if (found == s_Zones.end())
         {
@@ -1167,7 +1167,7 @@ namespace Universe
     }
 
     // Retail: 0x0633c4f0
-    IZone const* __cdecl FirstZone(StarSystemID systemID)
+    const IZone* __cdecl FirstZone(StarSystemID systemID)
     {
         std::map<StarSystemID, CSystem>::iterator found = s_Systems.find(systemID);
         if (found == s_Systems.end())
@@ -1178,7 +1178,7 @@ namespace Universe
     }
 
     // Retail: 0x0633c550
-    IZone const* __cdecl NextZone(IZone const* current)
+    const IZone* __cdecl NextZone(const IZone* current)
     {
         if (current == nullptr)
             return nullptr;
@@ -1187,7 +1187,7 @@ namespace Universe
         if (found == s_Systems.end())
             return nullptr;
 
-        std::list<SystemZone> const& zones = found->second.GetZoneList();
+        const std::list<SystemZone>& zones = found->second.GetZoneList();
         std::list<SystemZone>::const_iterator it = zones.begin();
         std::list<SystemZone>::const_iterator end = zones.end();
         for (; it != end; ++it)

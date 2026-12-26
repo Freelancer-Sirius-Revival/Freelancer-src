@@ -17,7 +17,7 @@ public:
     BehaviorReadiness OnEvaluateReadiness() override;
     EvaluateResult Evaluate() override;
     // Takes a CDirectiveFollowOp.
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
+    bool OnApplyDirective(const pub::AI::CBaseOp* directiveOp) override;
     void UpdateFollowerSteering() override;
     // In the space of the world.
     Vector GetRotatedOffset() const override;
@@ -25,7 +25,7 @@ public:
 private:
     // Reports when the leader comes into range or leaves it.
     void UpdateInterceptEngageState();
-    bool FaceAlongLeader(Matrix const& leaderBasis, Vector const& targetPoint);
+    bool FaceAlongLeader(const Matrix& leaderBasis, const Vector& targetPoint);
 
 private:
     float m_FollowDistance;        // in metres

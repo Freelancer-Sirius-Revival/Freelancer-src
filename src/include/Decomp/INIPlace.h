@@ -7,10 +7,10 @@
 #include <string>
 
 // "file line 12", or only "file" for a BINI file, which has no lines.
-inline std::string GetINIPlace(INIReader const& reader)
+inline std::string GetINIPlace(const INIReader& reader)
 {
     std::string place = reader.GetFileName();
-    int const line = reader.GetLineNum();
+    const int line = reader.GetLineNum();
     if (line > 0)
         place += " line " + std::to_string(line);
     return place;

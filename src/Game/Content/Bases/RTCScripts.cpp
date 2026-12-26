@@ -20,7 +20,7 @@ namespace
 {
     struct ActionKey
     {
-        char const* Key;
+        const char* Key;
         CharacterEncounterActionType Type;
     };
 
@@ -66,7 +66,7 @@ namespace
             else if (reader.IsValue("npc"))
             {
                 // "npc" replaces the character of "actor".
-                NpcCharacterDesc const* character = FindSpecificNpc(reader.GetValueString());
+                const NpcCharacterDesc* character = FindSpecificNpc(reader.GetValueString());
                 if (character != nullptr)
                     role.Character = character;
             }
@@ -80,9 +80,9 @@ namespace
 } // namespace
 
 // Retail: 0x06ed4470
-char const* CharacterEncounter::FindActionText(CharacterEncounterActionType type) const
+const char* CharacterEncounter::FindActionText(CharacterEncounterActionType type) const
 {
-    for (CharacterEncounterAction const& action : Actions)
+    for (const CharacterEncounterAction& action : Actions)
     {
         if (action.Type == type)
             return action.Text.Data;
@@ -93,7 +93,7 @@ char const* CharacterEncounter::FindActionText(CharacterEncounterActionType type
 // A line of the [CharacterEncounter] section.
 void CharacterEncounter::LoadValue(INIReader& reader)
 {
-    for (ActionKey const& key : ACTION_KEYS)
+    for (const ActionKey& key : ACTION_KEYS)
     {
         if (reader.IsValue(key.Key))
         {
@@ -124,7 +124,7 @@ void CharacterEncounter::LoadValue(INIReader& reader)
     }
     else if (reader.IsValue("relocate_player"))
     {
-        bool const toSpace = _stricmp(reader.GetValueString(0), "Spaceflight") == 0;
+        const bool toSpace = _stricmp(reader.GetValueString(0), "Spaceflight") == 0;
         RelocateLocationID =
             toSpace ? pub::GF::GetSpaceflightLocation() : ReadRoom(reader, BaseID);
     }
@@ -137,7 +137,7 @@ void CharacterEncounter::LoadValue(INIReader& reader)
 // The spots are looked up in the room of the "Location" line before them. An empty file also
 // counts as loaded.
 // Retail: 0x06ed44a0
-bool CharacterEncounter::Load(char const* path)
+bool CharacterEncounter::Load(const char* path)
 {
     INIReader reader;
     if (!OpenContentDataINI(path, &reader))
@@ -165,7 +165,7 @@ bool CharacterEncounter::Load(char const* path)
         }
         else if (reader.IsHeader("Char"))
         {
-            RTCScriptRole const role = ReadRole(reader, LocationID);
+            const RTCScriptRole role = ReadRole(reader, LocationID);
             if (Roles.size() >= BEHAVIOR_ID_SLOTS)
             {
                 g_Fdump(FDUMP_ERROR,

@@ -72,7 +72,7 @@ bool BaseNpcBribe::Parse(INIReader* reader)
 }
 
 // Retail: 0x06ed4160
-bool BaseNpcBribe::IsOffered(CContentReputation const* player) const
+bool BaseNpcBribe::IsOffered(const CContentReputation* player) const
 {
     float feeling = 0.0f;
     int reputation = player->GetReputation();
@@ -81,7 +81,7 @@ bool BaseNpcBribe::IsOffered(CContentReputation const* player) const
 }
 
 // Retail: 0x06f50ea0
-float BaseNpcBribe::GetMissingReputation(CContentReputation const* player) const
+float BaseNpcBribe::GetMissingReputation(const CContentReputation* player) const
 {
     float feeling = 0.0f;
     pub::Reputation::GetReputation(player->GetReputation(), Group, feeling);
@@ -89,7 +89,7 @@ float BaseNpcBribe::GetMissingReputation(CContentReputation const* player) const
 }
 
 // Retail: 0x06ed3f90
-bool BaseNpcKnow::IsOffered(CContentPlayerState const* player, float feeling) const
+bool BaseNpcKnow::IsOffered(const CContentPlayerState* player, float feeling) const
 {
     if (feeling < s_BaseNpcRepThresholds[RepLevel])
         return false;
@@ -97,7 +97,7 @@ bool BaseNpcKnow::IsOffered(CContentPlayerState const* player, float feeling) co
 }
 
 // Retail: 0x06ed3fd0
-bool BaseNpcKnow::Parse(INIReader const* reader)
+bool BaseNpcKnow::Parse(const INIReader* reader)
 {
     OfferIDs = reader->GetValueInt(0);
     InfoIDs = reader->GetValueInt(1);
@@ -127,7 +127,7 @@ bool BaseNpcRumor::Parse(INIReader* reader)
 }
 
 // Retail: 0x06ed4100
-int BaseNpcRumor::GetWeight(CContentPlayerState const* player, float feeling) const
+int BaseNpcRumor::GetWeight(const CContentPlayerState* player, float feeling) const
 {
     int stage = (int)player->GetMissionNumber();
     if (stage < FromStage || stage > ToStage)

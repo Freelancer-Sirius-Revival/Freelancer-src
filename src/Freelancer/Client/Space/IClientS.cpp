@@ -69,15 +69,15 @@ namespace
 {
 
     // Ships and solars.
-    bool IsEquippedGameobj(CClientGameobj const* go)
+    bool IsEquippedGameobj(const CClientGameobj* go)
     {
         return go->GetManagerKind() == ClientGameobjKind::SHIP ||
                go->GetManagerKind() == ClientGameobjKind::SOLAR;
     }
 
-    bool IsPlayerGameobj(CClientGameobj const* go)
+    bool IsPlayerGameobj(const CClientGameobj* go)
     {
-        return static_cast<IObjRW const*>(go) == GetPlayerObjRW();
+        return static_cast<const IObjRW*>(go) == GetPlayerObjRW();
     }
 
     IDirectiveInfo MakeDirectiveInfo(DirectiveInfoKind kind, unsigned type)
@@ -90,12 +90,12 @@ namespace
     }
 
     // The items of the loadout, then those of the create info.
-    void BuildCreateEquipment(CEqObjCreateInfo const* info, EquipDescVector& out)
+    void BuildCreateEquipment(const CEqObjCreateInfo* info, EquipDescVector& out)
     {
         if (info->LoadoutID != 0)
         {
             // Without the loadout in the client's data only the items of the create info count.
-            Loadout::Map const* const map = Loadout::Get(info->LoadoutID);
+            const Loadout::Map* const map = Loadout::Get(info->LoadoutID);
             if (map != nullptr)
                 out.Append(map->Items);
         }
@@ -242,7 +242,7 @@ void IClientImpl::SendCommonTractorObjects(GameClientID /*clientID*/, const Trac
         return;
     }
     std::vector<IObjRW*> targets;
-    unsigned int const count = (unsigned int)info.TargetIDs.size();
+    const unsigned int count = (unsigned int)info.TargetIDs.size();
     for (unsigned int index = 0; index < count; ++index)
     {
         CClientGameobj* const found = ClientObjDB_FindObject(info.TargetIDs[index], ANY_GAMEOBJ_KIND);
@@ -292,7 +292,7 @@ namespace
 {
     // Loads the parts of the archetypes that only the client has. equipment is null for an object
     // without equipment. The caller registers the object afterwards.
-    void FinishCreate(CClientGameobj* go, EquipDescVector const* equipment)
+    void FinishCreate(CClientGameobj* go, const EquipDescVector* equipment)
     {
         go->GetObject()->GetArchetype()->Companion->Load(1);
         if (equipment != nullptr)
@@ -302,8 +302,8 @@ namespace
     }
 
     // Fills go with a solar of its own. dockWith and dock base are the same base.
-    bool MultiplayerCreateSolar(CClientSolarGameobj* go, CSolarCreateInfo const* info,
-                                EquipDescVector const& equipment)
+    bool MultiplayerCreateSolar(CClientSolarGameobj* go, const CSolarCreateInfo* info,
+                                const EquipDescVector& equipment)
     {
         // False without the archetype. The caller then leaves the solar out.
         Archetype::CSolarArchetype* const arch = Archetype::GetSolar(info->ArchetypeNickname);
@@ -384,7 +384,7 @@ void IClientImpl::SendServerCreateSolar(GameClientID /*clientID*/, const CSolarC
     ClientObjDB_RegisterGameobj(go, false);
     go->GetObject()->EnableCollisionsR(true);
 
-    IObjRW const* const player = GetPlayerObjRW();
+    const IObjRW* const player = GetPlayerObjRW();
     if (SinglePlayer() || player == nullptr)
     {
         return;
@@ -397,12 +397,12 @@ void IClientImpl::SendServerCreateSolar(GameClientID /*clientID*/, const CSolarC
     float playerRadius = 0.0f;
     player->GetPhysicalRadius(playerRadius, playerCenter);
 
-    double const dx = (double)solarCenter.x - playerCenter.x;
-    double const dy = (double)solarCenter.y - playerCenter.y;
-    double const dz = (double)solarCenter.z - playerCenter.z;
-    double const reach = (double)playerRadius + solarRadius;
-    float const reachStored = (float)reach;
-    double const distanceSq = dz * dz + dy * dy + dx * dx;
+    const double dx = (double)solarCenter.x - playerCenter.x;
+    const double dy = (double)solarCenter.y - playerCenter.y;
+    const double dz = (double)solarCenter.z - playerCenter.z;
+    const double reach = (double)playerRadius + solarRadius;
+    const float reachStored = (float)reach;
+    const double distanceSq = dz * dz + dy * dy + dx * dx;
     if (distanceSq >= reach * reach)
     {
         return;
@@ -432,8 +432,8 @@ void IClientImpl::SendServerCreateSolar(GameClientID /*clientID*/, const CSolarC
 namespace
 {
     // Fills go with a ship of its own.
-    bool MultiplayerCreateShip(CClientShipGameobj* go, CShipCreateInfo const* info,
-                               EquipDescVector const& equipment)
+    bool MultiplayerCreateShip(CClientShipGameobj* go, const CShipCreateInfo* info,
+                               const EquipDescVector& equipment)
     {
         // False without the archetype. The caller then leaves the ship out.
         Archetype::CShipArchetype* const arch = Archetype::GetShip(info->ArchetypeNickname);
@@ -527,7 +527,7 @@ void IClientImpl::SendServerCreateShip(GameClientID /*clientID*/, const CShipCre
     }
     FmtStr name;
     FmtStr pilotName;
-    wchar_t const* displayName = nullptr;
+    const wchar_t* displayName = nullptr;
     Reputation::Vibe::GetName(info.VibeHandle, name, pilotName, displayName);
     if (pilotName.GetMadLibID() != 0)
     {
@@ -568,7 +568,7 @@ namespace
     // A mine or a countermeasure. When the object cannot be created, the launcher still fires.
     void CreateDroppedProjectile(std::unique_ptr<CClientProjectileGameobj> go, CObject::Class mask,
                                  Archetype::AClassType archClass,
-                                 ServerCreateProjectileInfo const* info)
+                                 const ServerCreateProjectileInfo* info)
     {
         if (SinglePlayer())
         {
@@ -634,7 +634,7 @@ void IClientImpl::SendServerCreateLoot(GameClientID /*clientID*/, const ServerCr
     {
         return;
     }
-    ServerLootDesc const* desc = info.Items;
+    const ServerLootDesc* desc = info.Items;
     for (unsigned left = info.Count; left != 0; --left, ++desc)
     {
         std::unique_ptr<CClientLootGameobj> go = std::make_unique<CClientLootGameobj>();
@@ -652,7 +652,7 @@ void IClientImpl::SendServerCreateLoot(GameClientID /*clientID*/, const ServerCr
             // ApplyDamageList and the HUD read the archetype of the contents, so an item without
             // it is left out.
             Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc->ContainerNickname);
-            Archetype::CEquipmentArchetype const* const contents = Archetype::GetEquipment(desc->ContentsNickname);
+            const Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(desc->ContentsNickname);
             if (arch == nullptr || contents == nullptr)
                 continue;
             arch->Load();
@@ -764,7 +764,7 @@ void IClientImpl::SendServerCreateGuided(GameClientID /*clientID*/, const Server
     {
         return;
     }
-    Matrix const orient = QuaternionToMatrix(info.Orientation);
+    const Matrix orient = QuaternionToMatrix(info.Orientation);
     Vector target;
     target.x = -orient.e[0][2] * I_CLIENT_FAR_SCALE + info.Position.x;
     target.y = -orient.e[1][2] * I_CLIENT_FAR_SCALE + info.Position.y;
@@ -797,8 +797,8 @@ void IClientImpl::SendServerExplodeAsteroidMine(GameClientID /*clientID*/, const
     {
         return;
     }
-    CObject const* const obj = ObjectCast<CObject>(go->GetObject(), CObject::CLASS_OBJECT);
-    Vector const& offset = info.Offset;
+    const CObject* const obj = ObjectCast<CObject>(go->GetObject(), CObject::CLASS_OBJECT);
+    const Vector& offset = info.Offset;
     Vector pos;
     pos.x = offset.x + obj->GetPosition().x;
     pos.y = obj->GetPosition().y + offset.y;
@@ -811,7 +811,7 @@ void IClientImpl::SendServerExplodeAsteroidMine(GameClientID /*clientID*/, const
 // Retail: 0x0053bd40
 void IClientImpl::SendCommonUpdateObject(GameClientID /*clientID*/, const CommonUpdateObjectInfo& info)
 {
-    CClientGameobj const* const go = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
+    const CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
     if (go == nullptr)
     {
         return;
@@ -833,7 +833,7 @@ void IClientImpl::SendCommonUpdateObject(GameClientID /*clientID*/, const Common
 // Retail: 0x0053bc80
 void IClientImpl::SendServerDestroyObject(GameClientID /*clientID*/, const ServerDestroyObjectInfo& info)
 {
-    unsigned int const destroyType = info.DestroyType;
+    const unsigned int destroyType = info.DestroyType;
     CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
     if (go == nullptr)
     {
@@ -886,7 +886,7 @@ void IClientImpl::SendServerSystemSwitchOut(GameClientID /*clientID*/, const Ser
     // starts at once, and SYSTEM_SWITCH_IN places the ship.
     if (gate == nullptr && IsPlayerGameobj(ship) && Universe::GetSystem((StarSystemID)info.GateID) != nullptr)
     {
-        StarSystemID const destSystem = (StarSystemID)info.GateID;
+        const StarSystemID destSystem = (StarSystemID)info.GateID;
         SetPendingJumpSystem(&destSystem);
         return;
     }
@@ -913,10 +913,10 @@ void IClientImpl::SendServerSystemSwitchOut(GameClientID /*clientID*/, const Ser
     }
 
     // The behavior of the player's ship hears which ship left through which gate.
-    CClientGameobj const* const player = static_cast<CClientGameobj*>(GetPlayerObjRW());
+    const CClientGameobj* const player = static_cast<CClientGameobj*>(GetPlayerObjRW());
     if (player != nullptr)
     {
-        CEqObj const* const playerEq = ObjectCast<CEqObj>(player->GetObject(), CObject::CLASS_EQ_OBJ);
+        const CEqObj* const playerEq = ObjectCast<CEqObj>(player->GetObject(), CObject::CLASS_EQ_OBJ);
         IBehaviorManager* const behavior = playerEq->GetBehaviorInterface();
         if (behavior != nullptr)
         {
@@ -989,14 +989,14 @@ void IClientImpl::SendServerLand(GameClientID /*clientID*/, const ServerLandInfo
         return;
     }
 
-    CClientGameobj const* const dock = ClientObjDB_FindObject(info.DockID, ANY_GAMEOBJ_KIND);
+    const CClientGameobj* const dock = ClientObjDB_FindObject(info.DockID, ANY_GAMEOBJ_KIND);
     if (dock != nullptr && dock->GetManagerKind() != ClientGameobjKind::SOLAR)
     {
         return;
     }
     if (IsPlayerGameobj(ship))
     {
-        UniverseBaseID const enterBase =
+        const UniverseBaseID enterBase =
             (dock != nullptr)
                 ? ObjectCast<CEqObj>(dock->GetObject(), CObject::CLASS_SOLAR)->GetDockTarget()
                 : info.BaseID;
@@ -1012,7 +1012,7 @@ void IClientImpl::SendServerLand(GameClientID /*clientID*/, const ServerLandInfo
     {
         if (IsPlayerGameobj(ship))
         {
-            CEqObj const* const dockEq = ObjectCast<CEqObj>(dock->GetObject(), CObject::CLASS_SOLAR);
+            const CEqObj* const dockEq = ObjectCast<CEqObj>(dock->GetObject(), CObject::CLASS_SOLAR);
             SetDockedBase(dockEq->GetDockTarget());
         }
         else
@@ -1045,7 +1045,7 @@ void IClientImpl::SendServerLaunch(GameClientID /*clientID*/, const ServerLaunch
         return;
     }
 
-    CClientGameobj const* launchGo = nullptr;
+    const CClientGameobj* launchGo = nullptr;
     if (info.LaunchObjID != NO_OBJECT_ID)
     {
         launchGo = ClientObjDB_FindObject(info.LaunchObjID, ANY_GAMEOBJ_KIND);
@@ -1068,7 +1068,7 @@ void IClientImpl::SendServerLaunch(GameClientID /*clientID*/, const ServerLaunch
     {
         if (!SinglePlayer())
         {
-            Matrix const orient = QuaternionToMatrix(info.Orientation);
+            const Matrix orient = QuaternionToMatrix(info.Orientation);
             ObjectCast<CObject>(ship->GetObject(), CObject::CLASS_OBJECT)->BeamObject(info.Position, orient, false);
         }
         ship->LaunchFromDock(launchGo,
@@ -1076,7 +1076,7 @@ void IClientImpl::SendServerLaunch(GameClientID /*clientID*/, const ServerLaunch
     }
     else
     {
-        Matrix const orient = QuaternionToMatrix(info.Orientation);
+        const Matrix orient = QuaternionToMatrix(info.Orientation);
         ObjectCast<CObject>(ship->GetObject(), CObject::CLASS_OBJECT)->BeamObject(info.Position, orient, false);
     }
 
@@ -1095,7 +1095,7 @@ void IClientImpl::SendServerRequestCreateShipResp(GameClientID /*clientID*/, boo
 // Retail: 0x0053d9d0
 void IClientImpl::SendServerRequestSpaceScript(GameClientID /*clientID*/, const ServerRequestSpaceScriptInfo& info)
 {
-    CClientGameobj const* const object = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
+    const CClientGameobj* const object = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
     if (object == nullptr)
     {
         return;
@@ -1132,16 +1132,16 @@ void IClientImpl::SendServerDamageObject(GameClientID /*clientID*/, WorldObjectI
     {
         return;
     }
-    CEqObj const* const eq = ObjectCast<CEqObj>(go->GetObject(), CObject::CLASS_EQ_OBJ);
+    const CEqObj* const eq = ObjectCast<CEqObj>(go->GetObject(), CObject::CLASS_EQ_OBJ);
     // Loot can have the id of the player's ship after the ship was removed. The player's records
     // stay as they are then.
     if (eq == nullptr)
     {
         return;
     }
-    for (DamageEntry const& entry : damage.Entries)
+    for (const DamageEntry& entry : damage.Entries)
     {
-        unsigned short const id = entry.SubObjID;
+        const unsigned short id = entry.SubObjID;
         if (SubObjectID::IsEquipID(id))
         {
             if (entry.Fate != DamageEntry::SubObjFate::NONE)
@@ -1149,7 +1149,7 @@ void IClientImpl::SendServerDamageObject(GameClientID /*clientID*/, WorldObjectI
                 RemovePlayerEquip(id, REMOVE_WHOLE_STACK);
                 continue;
             }
-            CEquip const* const equip = eq->GetEquipManager().FindByID(id);
+            const CEquip* const equip = eq->GetEquipManager().FindByID(id);
             if (equip == nullptr)
             {
                 RemovePlayerEquip(id, REMOVE_WHOLE_STACK);
@@ -1164,7 +1164,7 @@ void IClientImpl::SendServerDamageObject(GameClientID /*clientID*/, WorldObjectI
         }
         else if (SubObjectID::IsArchGroupID(id))
         {
-            ArchGroup const* const group = eq->GetArchGroups().FindByID(id);
+            const ArchGroup* const group = eq->GetArchGroups().FindByID(id);
             if (group != nullptr)
             {
                 SetPlayerCollisionGroupHealth(id, (float)group->GetRelativeHealth());
@@ -1194,7 +1194,7 @@ void IClientImpl::SendServerItemTractored(GameClientID /*clientID*/, const Paylo
     {
         return;
     }
-    CClientGameobj const* const lootGo = ClientObjDB_FindObject(info.LootID, ANY_GAMEOBJ_KIND);
+    const CClientGameobj* const lootGo = ClientObjDB_FindObject(info.LootID, ANY_GAMEOBJ_KIND);
     if (lootGo == nullptr)
     {
         return;
@@ -1214,7 +1214,7 @@ void IClientImpl::SendServerUseItem(GameClientID /*clientID*/, const PayloadServ
 {
     if (!SinglePlayer())
     {
-        CClientGameobj const* const go = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
+        const CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, ANY_GAMEOBJ_KIND);
         if (go != nullptr)
         {
             CEqObj* const eq = ObjectCast<CEqObj>(go->GetObject(), CObject::CLASS_EQ_OBJ);
@@ -1230,7 +1230,7 @@ void IClientImpl::SendServerUseItem(GameClientID /*clientID*/, const PayloadServ
     {
         return;
     }
-    EquipDesc const* const desc = GetPlayerEquipDescList().FindEquipmentItem(info.EquipID);
+    const EquipDesc* const desc = GetPlayerEquipDescList().FindEquipmentItem(info.EquipID);
     if (desc == nullptr)
     {
         return;
@@ -1302,7 +1302,7 @@ void IClientImpl::SendServerRequestReturned(GameClientID /*clientID*/, WorldObje
 void IClientImpl::SendServerRemoteObjectCargoUpdate(GameClientID /*clientID*/, WorldObjectID objectID,
                                                     const EquipDescVector& cargo, unsigned char /*flag*/)
 {
-    CClientGameobj const* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
+    const CClientGameobj* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
     if (go == nullptr)
     {
         return;
@@ -1313,7 +1313,7 @@ void IClientImpl::SendServerRemoteObjectCargoUpdate(GameClientID /*clientID*/, W
     {
         return;
     }
-    EquipDescList const cargoList(cargo);
+    const EquipDescList cargoList(cargo);
     eq->SyncCargo(cargoList);
 }
 
@@ -1324,10 +1324,10 @@ void IClientImpl::SendServerRemoteObjectCargoUpdate(GameClientID /*clientID*/, W
 void IClientImpl::SendServerObjectCargoUpdate(GameClientID /*clientID*/, WorldObjectID objectID,
                                               const EquipDesc& item)
 {
-    EquipDesc const* const desc = &item;
+    const EquipDesc* const desc = &item;
     if (!SinglePlayer())
     {
-        CClientGameobj const* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
+        const CClientGameobj* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
         CEqObj* const eq =
             (go != nullptr) ? ObjectCast<CEqObj>(go->GetObject(), CObject::CLASS_EQ_OBJ) : nullptr;
         if (eq != nullptr)
@@ -1409,7 +1409,7 @@ void IClientImpl::SendServerRevertCamera(GameClientID /*clientID*/)
 // Retail: 0x0053c310
 void IClientImpl::SendCommonSetWeaponGroup(GameClientID /*clientID*/, const unsigned char* data, unsigned int size)
 {
-    g_WeaponGroups.ReadFromServer(reinterpret_cast<char const*>(data), (int)size);
+    g_WeaponGroups.ReadFromServer(reinterpret_cast<const char*>(data), (int)size);
 }
 
 // FLPACKET_COMMON_SET_VISITED_STATE.
@@ -1422,13 +1422,13 @@ void IClientImpl::SendCommonSetVisitedState(GameClientID /*clientID*/, unsigned 
     {
         return;
     }
-    VisitedStateHeader const* const header = reinterpret_cast<VisitedStateHeader const*>(data);
-    int const count = header->Count;
+    const VisitedStateHeader* const header = reinterpret_cast<const VisitedStateHeader*>(data);
+    const int count = header->Count;
     if ((unsigned int)count > (size - sizeof(VisitedStateHeader)) / sizeof(VisitedStateEntry))
     {
         return;
     }
-    VisitedStateEntry const* entry = reinterpret_cast<VisitedStateEntry const*>(header + 1);
+    const VisitedStateEntry* entry = reinterpret_cast<const VisitedStateEntry*>(header + 1);
     for (int index = 0; index < count; ++index, ++entry)
     {
         SetPlayerVisitFlags(entry->ID, entry->VisitFlags, false);
@@ -1446,7 +1446,7 @@ void IClientImpl::SendCommonRequestBestPath(GameClientID /*clientID*/, const uns
     {
         return;
     }
-    BestPathHeader const* const header = reinterpret_cast<BestPathHeader const*>(data);
+    const BestPathHeader* const header = reinterpret_cast<const BestPathHeader*>(data);
     if (header->Count > 0 &&
         (unsigned int)header->Count > (size - sizeof(BestPathHeader)) / sizeof(BestPathPoint))
     {
@@ -1454,7 +1454,7 @@ void IClientImpl::SendCommonRequestBestPath(GameClientID /*clientID*/, const uns
     }
     g_NavMapEvents.NoBestPath = header->NoPath != 0;
     ResetPlayerWaypoints();
-    BestPathPoint const* point = reinterpret_cast<BestPathPoint const*>(data + sizeof(BestPathHeader));
+    const BestPathPoint* point = reinterpret_cast<const BestPathPoint*>(data + sizeof(BestPathHeader));
     for (int index = 0; index < header->Count; ++index, ++point)
     {
         if (index == header->Count - 1)
@@ -1479,21 +1479,21 @@ void IClientImpl::SendCommonRequestPlayerStats(GameClientID /*clientID*/, const 
     {
         return;
     }
-    PlayerStatsHeader const* const block = reinterpret_cast<PlayerStatsHeader const*>(data);
-    unsigned int const killEntries = (unsigned int)block->ShipKillCount;
-    unsigned int const repEntries = (unsigned int)block->ReputationCount;
+    const PlayerStatsHeader* const block = reinterpret_cast<const PlayerStatsHeader*>(data);
+    const unsigned int killEntries = (unsigned int)block->ShipKillCount;
+    const unsigned int repEntries = (unsigned int)block->ReputationCount;
     static_assert(sizeof(PlayerStatsShipKills) == sizeof(Reputation::Relation),
                   "both player-stats tables have the same entry size");
-    unsigned int const tableEntries =
+    const unsigned int tableEntries =
         (size - sizeof(PlayerStatsHeader)) / sizeof(PlayerStatsShipKills);
     if (killEntries > tableEntries || repEntries > tableEntries - killEntries)
     {
         return;
     }
-    PlayerStatsShipKills const* const shipKills =
-        reinterpret_cast<PlayerStatsShipKills const*>(block + 1);
+    const PlayerStatsShipKills* const shipKills =
+        reinterpret_cast<const PlayerStatsShipKills*>(block + 1);
     NNPlayerInfoOnPlayerStats(block, shipKills,
-                              reinterpret_cast<Reputation::Relation const*>(shipKills + killEntries));
+                              reinterpret_cast<const Reputation::Relation*>(shipKills + killEntries));
 }
 
 // FLPACKET_COMMON_POP_UP_DIALOG.
@@ -1528,7 +1528,7 @@ void IClientImpl::SendCommonSetInterfaceState(GameClientID /*clientID*/, unsigne
     {
         return;
     }
-    AssignGameSessionFlags(*reinterpret_cast<unsigned const*>(data));
+    AssignGameSessionFlags(*reinterpret_cast<const unsigned*>(data));
 }
 
 // FLPACKET_COMMON_REQUEST_RANK_LEVEL.
@@ -1540,7 +1540,7 @@ void IClientImpl::SendCommonRequestRankLevel(GameClientID /*clientID*/, unsigned
     {
         return;
     }
-    SetPlayerRankLevel(*reinterpret_cast<int const*>(data));
+    SetPlayerRankLevel(*reinterpret_cast<const int*>(data));
 }
 
 // FLPACKET_SERVER_SETDIRECTIVE.
@@ -1553,8 +1553,8 @@ void IClientImpl::SendServerSetDirective(GameClientID /*clientID*/, const Payloa
     {
         return;
     }
-    CClientGameobj const* const player = static_cast<CClientGameobj*>(playerObj);
-    CEqObj const* const playerEq = ObjectCast<CEqObj>(player->GetObject(), CObject::CLASS_SHIP);
+    const CClientGameobj* const player = static_cast<CClientGameobj*>(playerObj);
+    const CEqObj* const playerEq = ObjectCast<CEqObj>(player->GetObject(), CObject::CLASS_SHIP);
     IBehaviorManager* const behavior = playerEq->GetBehaviorInterface();
 
     switch (info.DirectiveKind)
@@ -1650,7 +1650,7 @@ void IClientImpl::SendServerScanNotify(GameClientID /*clientID*/, WorldObjectID 
 void IClientImpl::SendServerMiscObjUpdateObjectGroup(GameClientID /*clientID*/, WorldObjectID objectID,
                                                      PlayerGroupID groupID)
 {
-    CClientGameobj const* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
+    const CClientGameobj* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
     if (go == nullptr)
     {
         return;
@@ -1689,15 +1689,15 @@ void IClientImpl::SendServerMiscObjUpdateMotd(GameClientID /*clientID*/, const s
 void IClientImpl::SendServerMiscObjUpdateAffiliation(GameClientID /*clientID*/, WorldObjectID objectID,
                                                      ReputationGroupID affiliation)
 {
-    CClientGameobj const* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
+    const CClientGameobj* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
     if (go != nullptr)
     {
-        CEqObj const* const eq = ObjectCast<CEqObj>(go->Cobject(), CObject::CLASS_EQ_OBJ);
+        const CEqObj* const eq = ObjectCast<CEqObj>(go->Cobject(), CObject::CLASS_EQ_OBJ);
         if (eq == nullptr)
         {
             return;
         }
-        int const vibe = (int)eq->GetVibe();
+        const int vibe = (int)eq->GetVibe();
         Reputation::Vibe::SetAffiliation(vibe, affiliation, true);
         return;
     }
@@ -1705,7 +1705,7 @@ void IClientImpl::SendServerMiscObjUpdateAffiliation(GameClientID /*clientID*/, 
     {
         return;
     }
-    int const playerVibe = GetPlayerRepVibe();
+    const int playerVibe = GetPlayerRepVibe();
     Reputation::Vibe::SetAffiliation(playerVibe, affiliation, true);
 }
 
@@ -1716,7 +1716,7 @@ void IClientImpl::SendServerMiscObjUpdateRank(GameClientID clientID, GameClientI
     ChatSetPlayerRank(playerID, (unsigned)rank);
     if (clientID == playerID)
     {
-        int const playerVibe = GetPlayerRepVibe();
+        const int playerVibe = GetPlayerRepVibe();
         Reputation::Vibe::SetRank(playerVibe, (unsigned)rank);
     }
     if (SinglePlayer())
@@ -1775,12 +1775,12 @@ void IClientImpl::SendServerFormationUpdate(GameClientID /*clientID*/, WorldObje
     {
         return;
     }
-    CClientGameobj const* leaderGo = ClientObjDB_FindObject(leaderID, ANY_GAMEOBJ_KIND);
+    const CClientGameobj* leaderGo = ClientObjDB_FindObject(leaderID, ANY_GAMEOBJ_KIND);
     if (leaderGo != nullptr && !IsEquippedGameobj(leaderGo))
     {
         leaderGo = nullptr;
     }
-    IObjRW const* const leader = leaderGo;
+    const IObjRW* const leader = leaderGo;
     playerObj->SetFormationLeader(leader);
     playerObj->SetFormationOffset(offset);
 }

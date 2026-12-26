@@ -29,12 +29,12 @@ struct RepairItem
     int NameIDs = 0;
     int Cost = 0;                       // in credits
     int HealthPercent = 0;
-    char const* IconMesh = nullptr;     // equipment only
-    char const* IconMaterial = nullptr; // equipment only
+    const char* IconMesh = nullptr;     // equipment only
+    const char* IconMaterial = nullptr; // equipment only
     bool Selected = false;
 };
 
-int const REPAIR_ROWS = 9;
+const int REPAIR_ROWS = 9;
 
 struct RepairRow : ListRow
 {
@@ -46,12 +46,12 @@ struct RepairRow : ListRow
     CWinControl* Health = nullptr;         // the bar below the icon
 
     // Whether the row is highlighted while the mouse is over control.
-    bool ReactsToMouse(CWinControl const* control) const
+    bool ReactsToMouse(const CWinControl* control) const
     {
         return HasFrame(control) || control == CheckBox || control == CheckBoxFrame;
     }
     // The control under the mouse highlights itself.
-    void HighlightOthers(CWinControl const* underMouse, bool on);
+    void HighlightOthers(const CWinControl* underMouse, bool on);
 };
 
 class CNNRepair : public CWinControl, public CEventHandler
@@ -97,24 +97,24 @@ private:
     void CreateRow(int index);
     void PopulateList();
     // ship is null without a ship.
-    void AddHullItem(Archetype::CShipArchetype const* ship, float health, float repairScale);
-    void AddCollisionGroupItems(Archetype::CShipArchetype const* ship, float repairScale);
+    void AddHullItem(const Archetype::CShipArchetype* ship, float health, float repairScale);
+    void AddCollisionGroupItems(const Archetype::CShipArchetype* ship, float repairScale);
     void AddEquipmentItems();
     void RefreshRows();
-    static void ShowItem(RepairRow& row, RepairItem const& item);
+    static void ShowItem(RepairRow& row, const RepairItem& item);
     static void ClearRow(RepairRow& row);
     // Does nothing when the player has too few credits.
     void DoRepair();
     // NO_ROW when sender is no frame, text area or check box of a row.
-    int FindRow(CWinControl const* sender) const;
+    int FindRow(const CWinControl* sender) const;
     // The controls of a row are highlighted together.
-    void HighlightRowOf(CWinControl const* sender, bool highlighted);
+    void HighlightRowOf(const CWinControl* sender, bool highlighted);
     void SelectItem(int row, bool selected);
-    void OnClick(CWinControl const* sender);
+    void OnClick(const CWinControl* sender);
     int SelectedTotal() const;
     void ShowTotalCost();
     void ShowPlayerCash();
 
-    CNNRepair(CNNRepair const&) = delete;
-    CNNRepair& operator=(CNNRepair const&) = delete;
+    CNNRepair(const CNNRepair&) = delete;
+    CNNRepair& operator=(const CNNRepair&) = delete;
 };

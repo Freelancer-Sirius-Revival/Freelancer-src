@@ -159,13 +159,13 @@ namespace
     // Falls back to the monitor of the window.
     HMONITOR AdapterMonitor(HWND hwnd)
     {
-        HMODULE const rp9 = GetModuleHandleA("RP9.dll");
+        const HMODULE rp9 = GetModuleHandleA("RP9.dll");
         if (rp9 != nullptr)
         {
-            decltype(&Rp9GetAdapterMonitor) const query =
+            const decltype(&Rp9GetAdapterMonitor) query =
                 reinterpret_cast<decltype(&Rp9GetAdapterMonitor)>(
                     GetProcAddress(rp9, "Rp9GetAdapterMonitor"));
-            HMONITOR const monitor = query != nullptr ? query() : nullptr;
+            const HMONITOR monitor = query != nullptr ? query() : nullptr;
             if (monitor != nullptr)
                 return monitor;
         }
@@ -496,7 +496,7 @@ void ShutdownRenderMgr(bool restoreWindowedMode)
         return;
     }
 
-    HWND const hwnd = s_RenderMgrWindow;
+    const HWND hwnd = s_RenderMgrWindow;
     s_ShuttingDown = true;
     RenderMgrReleaseCursorClip();
     ApplyGameWindowLayout(hwnd, false, SHUTDOWN_WINDOW_SIZE, SHUTDOWN_WINDOW_SIZE);
@@ -515,7 +515,7 @@ void ShutdownRenderMgr(bool restoreWindowedMode)
 }
 
 // Retail: 0x004246e0
-HWND CreateGameWindow(const char* className, DisplaySettings const* display, const char* title)
+HWND CreateGameWindow(const char* className, const DisplaySettings* display, const char* title)
 {
     const HINSTANCE instance = GetModuleHandleA(nullptr);
     int width = display->Width;
@@ -682,7 +682,7 @@ DisplayModeOptions RenderMgrGetDefaultModeOptions()
     return {s_DisplayMode == DISPLAY_MODE_WINDOW, s_DisplayMode != DISPLAY_MODE_FULLSCREEN};
 }
 
-bool RenderMgrSetModeOptions(DisplayModeOptions const& options)
+bool RenderMgrSetModeOptions(const DisplayModeOptions& options)
 {
     if (DALib::g_Pipeline == nullptr || g_Display.Width == 0 || g_Display.Height == 0)
         return false;
@@ -690,7 +690,7 @@ bool RenderMgrSetModeOptions(DisplayModeOptions const& options)
     if (options.Windowed == old.Windowed && options.Borderless == old.Borderless)
         return true;
 
-    HWND const hwnd = g_ClientGlobals.Window;
+    const HWND hwnd = g_ClientGlobals.Window;
     bool switched = true;
     if (options.Windowed)
         switched = old.Windowed || EnterFramedWindow(hwnd);
@@ -712,7 +712,7 @@ bool RenderMgrGetModeChoice(DisplayModeOptions* options)
     return s_ModeChosen;
 }
 
-void RenderMgrSetModeChoice(DisplayModeOptions const& options)
+void RenderMgrSetModeChoice(const DisplayModeOptions& options)
 {
     s_ModeChoice = options;
     s_ModeChosen = true;
@@ -743,7 +743,7 @@ bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
         if (g_Display.Height != 0)
         {
             const int COLOR_BITS[] = {32, 24, 16};
-            for (int const colorBits : COLOR_BITS)
+            for (const int colorBits : COLOR_BITS)
             {
                 local.ColorBpp = colorBits;
                 local.DepthBpp = RENDER_MODE_ANY_DEPTH_BPP;
@@ -819,7 +819,7 @@ bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, bool fullscreen)
         {START_MODE_WIDTH, START_MODE_HEIGHT, 16},
     };
     local.DepthBpp = RENDER_MODE_ANY_DEPTH_BPP;
-    for (unsigned const (&candidate)[3] : modes)
+    for (const unsigned (&candidate)[3] : modes)
     {
         local.Width = (int)candidate[0];
         local.Height = (int)candidate[1];
@@ -970,7 +970,7 @@ void RenderMgrUpdateCursorClip()
 {
     // This looks at the window itself, not at the activation messages: Windows can activate a
     // window without bringing it to the front, and it can drop the limit at any time.
-    HWND const window = s_RenderMgrWindow;
+    const HWND window = s_RenderMgrWindow;
     RECT rect;
     const bool hold = s_BorderlessLaidOut && !s_ShuttingDown && window != nullptr &&
                       GetForegroundWindow() == window && !IsIconic(window) && MouseConfinedInWindow() &&
