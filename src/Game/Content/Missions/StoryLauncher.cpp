@@ -36,6 +36,7 @@ namespace
         pub::Controller::SetHeartbeatInterval(m_ControllerID, pub::Controller::HEARTBEAT_OFF);
         INIReader reader;
         OpenContentDataINI("missions\\specific_npc.ini", &reader);
+        reader.WarnUnknownNames();
         while (reader.ReadHeader())
         {
             if (!reader.IsHeader("NPC"))

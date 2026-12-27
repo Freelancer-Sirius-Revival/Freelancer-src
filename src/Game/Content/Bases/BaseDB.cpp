@@ -6,6 +6,7 @@
 #include "Core/StaticIDs.h"
 
 #include "BaseDB.h"
+#include "Core/ContentFileNames.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "Core/IDLists.h"
@@ -260,6 +261,7 @@ void CContentBase::Load(INIReader* reader)
     {
         current = &ownReader;
         FindBaseSection(current);
+        current->WarnUnknownNames(MBASES_NAMES);
     }
 
     while (current->ReadHeader())
@@ -358,12 +360,18 @@ void __cdecl BuildContentBases()
 
     INIReader reader;
     if (OpenContentDataINI("missions\\mBases.ini", &reader))
+    {
+        reader.WarnUnknownNames(MBASES_NAMES);
         reader.ReadHeader();
+    }
     while (!reader.IsEnd())
     {
         if (!reader.IsHeader("mBase"))
             break;
+        // Any first key counts as the nickname here, but FindBaseSection needs its name. This call
+        // is only for the warning about unknown names.
         reader.ReadValue();
+        (void)reader.IsValue("nickname");
         unsigned int id;
         if (pub::GetBaseID(id, reader.GetValueString()) == 0)
         {

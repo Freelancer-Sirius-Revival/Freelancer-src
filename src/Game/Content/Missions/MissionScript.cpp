@@ -8,6 +8,7 @@
 #include "Core/StaticIDs.h"
 #include "Core/DefaultID.h"
 #include "Bases/BaseDB.h"
+#include "Core/ContentFileNames.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "Encounters/Formations.h"
@@ -245,7 +246,7 @@ namespace
 // The actions keep the order of the file. A second Cnd_* replaces the condition and its
 // messages.
 // Retail: 0x06ebb850
-void Trigger::Load(INIReader* reader)
+void Trigger::Load(INIReader* reader, UnknownCondition* outUnknown)
 {
     while (reader->ReadValue())
     {
@@ -301,34 +302,72 @@ void Trigger::Load(INIReader* reader)
                 Repeatable = true;
             continue;
         }
+        constexpr char CONDITION_PREFIX[] = "Cnd_";
+        if (outUnknown->Name.empty() &&
+            _strnicmp(reader->GetNamePtr(), CONDITION_PREFIX, sizeof(CONDITION_PREFIX) - 1) == 0)
+        {
+            outUnknown->Name = reader->GetNamePtr();
+            outUnknown->Line = reader->GetLineNum();
+            reader->AcceptName();
+        }
     }
 }
+
+// Helpers local to this file.
+namespace
+{
+    // unknown: the name that stands in place of the condition, if there is one.
+    void ReportMissingCondition(INIReader const* reader, std::string const& nickname,
+                                UnknownCondition const& unknown)
+    {
+        if (unknown.Name.empty())
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: %s: [Trigger] %s has no Cnd_ line; the trigger is left out\n",
+                  __FILE__, __LINE__, reader->GetFileName(), nickname.c_str());
+            return;
+        }
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: %s: line %d: [Trigger] %s: unknown condition %s; the trigger is "
+              "left out\n",
+              __FILE__, __LINE__, reader->GetFileName(), unknown.Line, nickname.c_str(),
+              unknown.Name.c_str());
+    }
+} // namespace
 
 // A trigger with a known nickname or without a condition is left out.
 void CMissionScript::LoadTriggerSection(INIReader* reader)
 {
     unsigned int triggerID = 0;
+    bool known = false;
     while (reader->ReadValue())
     {
         if (reader->IsValue("nickname"))
         {
             char const* const nickname = reader->GetValueString(0);
             triggerID = CreateID(nickname);
-            if (m_TriggerMap.find(triggerID) != m_TriggerMap.end())
+            known = m_TriggerMap.find(triggerID) != m_TriggerMap.end();
+            if (known)
                 continue;
             // Load reuses the reader's value buffer.
             std::string const nicknameText(nickname);
             Trigger trigger;
             trigger.Mission = this;
             trigger.ID = triggerID;
-            trigger.Load(reader);
+            UnknownCondition unknown;
+            trigger.Load(reader, &unknown);
             if (trigger.Condition == nullptr)
             {
-                g_Fdump(FDUMP_ERROR,
-                      "%s(%d) : *** ERROR: %s: [Trigger] %s has no Cnd_ line; the trigger is left "
-                      "out\n",
-                      __FILE__, __LINE__, reader->GetFileName(), nicknameText.c_str());
+                ReportMissingCondition(reader, nicknameText, unknown);
                 continue;
+            }
+            if (!unknown.Name.empty())
+            {
+                g_Fdump(FDUMP_WARNING,
+                      "%s(%d) : *** WARNING: %s: line %d: [Trigger] %s: unknown condition %s; the "
+                      "line is ignored\n",
+                      __FILE__, __LINE__, reader->GetFileName(), unknown.Line,
+                      nicknameText.c_str(), unknown.Name.c_str());
             }
             if (trigger.State == TRIGGER_STATE_ACTIVE)
                 m_InitiallyActive.insert(triggerID);
@@ -337,6 +376,9 @@ void CMissionScript::LoadTriggerSection(INIReader* reader)
         }
         if (reader->IsValue("State"))
             (void)MissionStateFromName(reader->GetValueString(0));
+        // The rest of a second trigger with a known nickname has no wrong names.
+        if (known)
+            reader->AcceptName();
     }
 }
 
@@ -669,6 +711,7 @@ void CMissionScript::LoadMissionINI(char const* iniPath)
 {
     INIReader reader;
     OpenContentDataINI(iniPath, &reader);
+    reader.WarnUnknownNames(MISSION_NAMES);
     LoadMission(&reader);
     reader.Close();
 }

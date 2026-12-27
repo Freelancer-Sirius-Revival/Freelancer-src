@@ -133,6 +133,7 @@ void LoadSystemPathTable(char const* fileName, SystemPathTable* table)
     table->clear();
     INIReader reader;
     OpenContentDataINI(fileName, &reader);
+    reader.WarnUnknownNames();
     while (reader.ReadHeader())
     {
         if (reader.IsHeader("SystemConnections"))

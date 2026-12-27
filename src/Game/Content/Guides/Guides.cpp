@@ -206,12 +206,12 @@ void __cdecl LoadMetaBehavior(INIReader* reader, MissionMetaBehaviorList* list,
 
         RefHandle<CMetaBehavior> behavior;
         GuideType type = GUIDE_TYPE_NONE;
-        if (_stricmp(reader->GetNamePtr(), "MB_GOTOGUIDE") == 0)
+        if (reader->IsValue("MB_GOTOGUIDE"))
         {
             behavior.Adopt(new CMbGotoGuide());
             type = GUIDE_TYPE_GOTO;
         }
-        else if (_stricmp(reader->GetNamePtr(), "MB_DOCKGUIDE") == 0)
+        else if (reader->IsValue("MB_DOCKGUIDE"))
         {
             behavior.Adopt(new CMbDockGuide());
             type = GUIDE_TYPE_DOCK;

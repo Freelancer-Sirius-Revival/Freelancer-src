@@ -4,6 +4,7 @@
 
 #include "RTCScripts.h"
 
+#include "Core/ContentFileNames.h"
 #include "Core/ContentInternal.h"
 #include "Core/StaticIDs.h"
 #include "NPCs/NpcArchetypes.h"
@@ -163,6 +164,7 @@ bool CharacterEncounter::Load(char const* path)
     INIReader reader;
     if (!OpenContentDataINI(path, &reader))
         return false;
+    reader.WarnUnknownNames(SCENE_NAMES);
     while (reader.ReadHeader())
     {
         if (reader.IsHeader("CharacterEncounter"))

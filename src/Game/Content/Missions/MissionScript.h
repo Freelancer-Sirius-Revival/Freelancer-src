@@ -17,6 +17,7 @@
 #include <map>
 #include <memory>
 #include <set>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -42,6 +43,13 @@ enum TriggerState
     TRIGGER_STATE_COMPLETE = 2
 };
 
+// The first Cnd_ key of a trigger that is no condition. Name is empty without one.
+struct UnknownCondition
+{
+    std::string Name;
+    int Line = 0;
+};
+
 // One [Trigger] section.
 struct Trigger
 {
@@ -54,7 +62,7 @@ struct Trigger
     unsigned int ID = 0;
 
     // Reads the conditions, the actions and the other keys of the section.
-    void Load(INIReader* reader);
+    void Load(INIReader* reader, UnknownCondition* outUnknown);
 
     // Makes the trigger active again.
     void Rearm();

@@ -136,6 +136,8 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
             }
             else if (record == nullptr)
             {
+                // One line in the log for the key is enough.
+                reader->AcceptName();
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: %s line %d: [mVoiceProp] has %s before its voice "
                         "line; the line is left out\n",

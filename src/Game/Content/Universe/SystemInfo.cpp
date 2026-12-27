@@ -114,6 +114,7 @@ void CSystemInfo::LoadEncounterParameters(INIReader* reader)
                 __FILE__, __LINE__, reader->GetFileName(), nickname.c_str(), fileName.c_str());
         return;
     }
+    encounterReader.WarnUnknownNames();
     (*m_EncounterParameters)[encounterID] =
         new EncounterParameters(&encounterReader, encounterID, m_SystemID);
 }
