@@ -119,11 +119,10 @@ namespace
                                    char const* hardpoint)
     {
         Vector const zero = {0.0f, 0.0f, 0.0f};
-        FormatTradeWidgetName(name);
         return window->CreateStaticControl(
             STATIC_FLAG_NO_Z_ENABLE | STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_WIRE_RENDER |
                 STATIC_FLAG_NO_CLEAR_RENDER,
-            g_TradeWidgetName, mesh, &zero, hardpoint, &zero, &zero);
+            UniqueTradeControlName(name).c_str(), mesh, &zero, hardpoint, &zero, &zero);
     }
 
     // Draws only the outline of the mesh.
@@ -131,11 +130,10 @@ namespace
                                     char const* hardpoint)
     {
         Vector const zero = {0.0f, 0.0f, 0.0f};
-        FormatTradeWidgetName(name);
         return window->CreateStaticControl(
             STATIC_FLAG_NO_Z_ENABLE | STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_MESH_RENDER |
                 STATIC_FLAG_NO_CLEAR_RENDER,
-            g_TradeWidgetName, mesh, &zero, hardpoint, &zero, &zero);
+            UniqueTradeControlName(name).c_str(), mesh, &zero, hardpoint, &zero, &zero);
     }
 
     CNNTextControl* CreateTextAt(CNNTrade* window, char const* name, char const* style,
@@ -143,10 +141,9 @@ namespace
                                  float offsetY = 0.0f)
     {
         Vector const offset = {0.0f, offsetY, 0.0f};
-        FormatTradeWidgetName(name);
-        return window->CreateTextControl(g_TradeWidgetName, style, &offset, hardpoint, width,
-                                         height, ids, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                         TEXT_ANCHOR_CENTER);
+        return window->CreateTextControl(UniqueTradeControlName(name).c_str(), style, &offset,
+                                         hardpoint, width, height, ids, FONT_ALIGN_CENTER,
+                                         NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
     // The button is as big as its mesh.
@@ -155,10 +152,9 @@ namespace
                                      ButtonControlFlags flags = BUTTON_FLAG_NO_Z_ENABLE)
     {
         Vector const zero = {0.0f, 0.0f, 0.0f};
-        FormatTradeWidgetName(name);
         CNNButtonControl* const button = window->CreateButtonControl(
-            flags, g_TradeWidgetName, mesh, mesh, nullptr, nullptr, &zero, hardpoint, &zero,
-            NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
+            flags, UniqueTradeControlName(name).c_str(), mesh, mesh, nullptr, nullptr, &zero,
+            hardpoint, &zero, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
         button->HalfExtentsFromMesh();
         return button;
     }
@@ -502,13 +498,12 @@ void CNNTrade::CreateQuantityPanel()
     m_QuantityReject = CreateButtonAt(this, "QuantReject", CLOSE_MESH, "hp_center_add_cancel");
 
     Vector const zero = {0.0f, 0.0f, 0.0f};
-    FormatTradeWidgetName("QuantScrollBar");
     m_QuantityBar = CreateScrollControl(
-        g_TradeWidgetName, QUANTITY_BAR_MESH, &zero, "hp_center_quantity_bar", &zero, true,
-        RIGHT_ARROW_MESH, &zero, "hp_center_quantity_right", &zero, false, LEFT_ARROW_MESH, &zero,
-        "hp_center_quantity_left", &zero, false, QUANTITY_HANDLE_MESH, &zero, &zero,
-        "hp_center_quantity_thumb_left", "hp_center_quantity_thumb_right", &zero, false, 0, 100, 1,
-        false, false);
+        UniqueTradeControlName("QuantScrollBar").c_str(), QUANTITY_BAR_MESH, &zero,
+        "hp_center_quantity_bar", &zero, true, RIGHT_ARROW_MESH, &zero, "hp_center_quantity_right",
+        &zero, false, LEFT_ARROW_MESH, &zero, "hp_center_quantity_left", &zero, false,
+        QUANTITY_HANDLE_MESH, &zero, &zero, "hp_center_quantity_thumb_left",
+        "hp_center_quantity_thumb_right", &zero, false, 0, 100, 1, false, false);
     m_QuantityBar->PartHalfExtentsFromMeshes();
 }
 
@@ -680,14 +675,14 @@ void CNNTrade::CreateItemCard(TradeItemCard& card, TradeCardLayout const& layout
 {
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
-    FormatTradeWidgetName(layout.FrameName);
     card.Frame = CreateStaticControl(
         STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_MESH_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
-        g_TradeWidgetName, INFO_FRAME_MESH, &layout.FrameAt, layout.FrameHP, &zero, &zero);
+        UniqueTradeControlName(layout.FrameName).c_str(), INFO_FRAME_MESH, &layout.FrameAt,
+        layout.FrameHP, &zero, &zero);
     card.Frame->Hide();
 
-    FormatTradeWidgetName(layout.CloseName);
-    card.Close = CreateButtonControl(BUTTON_FLAG_NO_Z_ENABLE, g_TradeWidgetName, CLOSE_MESH,
+    card.Close = CreateButtonControl(BUTTON_FLAG_NO_Z_ENABLE,
+                                     UniqueTradeControlName(layout.CloseName).c_str(), CLOSE_MESH,
                                      CLOSE_MESH, nullptr, nullptr, &layout.CloseAt, layout.CloseHP,
                                      &zero, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
     card.Close->HalfExtentsFromMesh();
@@ -697,21 +692,19 @@ void CNNTrade::CreateItemCard(TradeItemCard& card, TradeCardLayout const& layout
     Vector const modelViewSize = {0.13f, -0.047f, 0.0f};
     Vector const modelYpr = {0.0f, 270.0f, 0.0f};
     Vector const modelRotSpeed = {0.0f, 0.0f, 30.0f};
-    FormatTradeWidgetName(layout.ModelName);
-    card.Model = CreateShipViewControl(g_TradeWidgetName, &modelRotSpeed, &layout.ModelAt, &modelYpr,
-                                       &modelViewSize, layout.ModelHP, false, false, noColour,
-                                       noColour);
+    card.Model = CreateShipViewControl(UniqueTradeControlName(layout.ModelName).c_str(),
+                                       &modelRotSpeed, &layout.ModelAt, &modelYpr, &modelViewSize,
+                                       layout.ModelHP, false, false, noColour, noColour);
     card.Model->Hide();
 
-    FormatTradeWidgetName(layout.TitleName);
-    card.Title = CreateTextControl(g_TradeWidgetName, "SubHeader", &layout.TitleAt, layout.TitleHP,
-                                   0.255f, 0.01f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
-                                   TEXT_ANCHOR_CENTER);
+    card.Title = CreateTextControl(UniqueTradeControlName(layout.TitleName).c_str(), "SubHeader",
+                                   &layout.TitleAt, layout.TitleHP, 0.255f, 0.01f, NO_TEXT,
+                                   FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     card.Title->Hide();
 
-    FormatTradeWidgetName(layout.InfoName);
     card.Info = static_cast<CRichTextWin*>(
-        WinFactoryCreate(g_TradeWidgetName, "RichTextWin", card.Frame, nullptr));
+        WinFactoryCreate(UniqueTradeControlName(layout.InfoName).c_str(), "RichTextWin", card.Frame,
+                         nullptr));
     card.Info->SetNormSize(0.23f, 0.205f);
     card.Info->SetAttachOffset(&layout.InfoAt);
     card.Info->HideAndDeactivate();
