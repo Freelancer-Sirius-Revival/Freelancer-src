@@ -116,5 +116,5 @@ Entering the base location, the client calls `BaseEnter`. [[Server::IServerImpl:
 
 :::excerpt Server::IServerImpl::BaseEnter
 from: slot.CurrentBase = baseID;
-to: BASE_ENTER, &baseEvent\);
+to: BASE_ENTER>\(baseEvent\);
 :::
