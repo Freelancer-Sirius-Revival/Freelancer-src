@@ -31,7 +31,7 @@ struct CSystemInfo;
 struct BaseNpcBribe
 {
     int Cost;
-    unsigned int Group;
+    ReputationGroupID Group;
     // Mad-lib id of the offer text.
     int TextIDs;
 
@@ -144,7 +144,7 @@ struct BaseMissionType
 // One [BaseFaction].
 struct BaseFaction
 {
-    unsigned int Group = NO_AFFILIATION;            // "faction"
+    ReputationGroupID Group = NO_AFFILIATION;       // "faction"
     std::vector<unsigned int> Npcs;                 // nickname ids, each once
     std::vector<BaseMissionType> MissionTypes;
     float Weight = 0.0f;                            // -1.0 when not given
@@ -171,7 +171,7 @@ struct CContentBase : public CCommReferrable
     unsigned int BaseID;
     int Diff = 10;
     int LoadCount = 0;                                  // players on the base
-    unsigned int LocalFaction = NO_AFFILIATION;
+    ReputationGroupID LocalFaction = NO_AFFILIATION;
     std::vector<BaseFaction> Factions;
     int VendorOffersMin = 0;                            // [MVendor] num_offers
     int VendorOffersMax = 0;                            // [MVendor] num_offers
@@ -215,7 +215,7 @@ struct CContentBase : public CCommReferrable
     // Appends to out; empties it when there are no goods.
     void GetCommoditiesInDemand(std::vector<BaseCommodity>* out) const;
     // Null for a group without a [BaseFaction].
-    BaseFaction* FindFaction(unsigned int group);
+    BaseFaction* FindFaction(ReputationGroupID group);
 
 private:
     void FindBaseSection(INIReader* reader) const;

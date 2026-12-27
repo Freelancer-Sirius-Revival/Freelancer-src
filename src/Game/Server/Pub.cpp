@@ -66,25 +66,25 @@ namespace Zone
 {
 
 // Retail: 0x06cfb920
-SERVER_API bool __cdecl VerifyID(unsigned int zoneID) // retail: VerifyId
+SERVER_API bool __cdecl VerifyID(SpaceZoneID zoneID) // retail: VerifyId
 {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     return zone != nullptr;
 }
 
 // Retail: 0x06cfb940
-SERVER_API unsigned int __cdecl GetID(StarSystemID systemID, const char* name) // retail: GetId
+SERVER_API SpaceZoneID __cdecl GetID(StarSystemID systemID, const char* name) // retail: GetId
 {
     Universe::IZone const* zone = Universe::GetZone(name);
     if (zone != nullptr)
     {
         return zone->GetNicknameID();
     }
-    return 0;
+    return NO_ZONE_ID;
 }
 
 // Retail: 0x06cfb970
-SERVER_API StarSystemID __cdecl GetSystem(unsigned int zoneID)
+SERVER_API StarSystemID __cdecl GetSystem(SpaceZoneID zoneID)
 {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
@@ -96,7 +96,7 @@ SERVER_API StarSystemID __cdecl GetSystem(unsigned int zoneID)
 
 // The weights belong to the zone.
 // Retail: 0x06cfb990
-SERVER_API int __cdecl GetPopulation(unsigned int zoneID, const WeightedVector<unsigned int>*& outPopulation)
+SERVER_API int __cdecl GetPopulation(SpaceZoneID zoneID, const WeightedVector<ReputationGroupID>*& outPopulation)
 {
 
     Universe::IZone const* zone = Universe::GetZone(zoneID);
@@ -111,7 +111,7 @@ SERVER_API int __cdecl GetPopulation(unsigned int zoneID, const WeightedVector<u
 
 // The origin for an unknown zone.
 // Retail: 0x06cfb9d0
-SERVER_API Vector __cdecl GetPos(unsigned int zoneID)
+SERVER_API Vector __cdecl GetPos(SpaceZoneID zoneID)
 {
     Vector result = {};
     Universe::IZone const* zone = Universe::GetZone(zoneID);
@@ -121,7 +121,7 @@ SERVER_API Vector __cdecl GetPos(unsigned int zoneID)
 }
 
 // Retail: 0x06cfba20
-SERVER_API int __cdecl GetOrientation(const unsigned int& zoneID, Matrix& outMatrix)
+SERVER_API int __cdecl GetOrientation(const SpaceZoneID& zoneID, Matrix& outMatrix)
 {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
@@ -133,7 +133,7 @@ SERVER_API int __cdecl GetOrientation(const unsigned int& zoneID, Matrix& outMat
 }
 
 // Retail: 0x06cfba60
-SERVER_API float __cdecl GetRadius(unsigned int zoneID)
+SERVER_API float __cdecl GetRadius(SpaceZoneID zoneID)
 {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
@@ -142,7 +142,7 @@ SERVER_API float __cdecl GetRadius(unsigned int zoneID)
 }
 
 // Retail: 0x06cfba80
-SERVER_API int __cdecl GetSize(unsigned int zoneID, Vector& outSize)
+SERVER_API int __cdecl GetSize(SpaceZoneID zoneID, Vector& outSize)
 {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
@@ -154,7 +154,7 @@ SERVER_API int __cdecl GetSize(unsigned int zoneID, Vector& outSize)
 }
 
 // Retail: 0x06cfbad0
-SERVER_API int __cdecl GetShape(unsigned int zoneID, ZoneShape& outShape)
+SERVER_API int __cdecl GetShape(SpaceZoneID zoneID, ZoneShape& outShape)
 {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
@@ -168,7 +168,7 @@ SERVER_API int __cdecl GetShape(unsigned int zoneID, ZoneShape& outShape)
 
 // 1.0 (outside) for an unknown zone.
 // Retail: 0x06cfbb10
-SERVER_API float __cdecl ClassifyPoint(unsigned int zoneID, const Vector& point)
+SERVER_API float __cdecl ClassifyPoint(SpaceZoneID zoneID, const Vector& point)
 {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
@@ -179,7 +179,7 @@ SERVER_API float __cdecl ClassifyPoint(unsigned int zoneID, const Vector& point)
 }
 
 // Retail: 0x06cfbb40
-SERVER_API bool __cdecl InZone(unsigned int zoneID, const Vector& point, float margin)
+SERVER_API bool __cdecl InZone(SpaceZoneID zoneID, const Vector& point, float margin)
 {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
@@ -191,7 +191,7 @@ SERVER_API bool __cdecl InZone(unsigned int zoneID, const Vector& point, float m
 
 // Negative inside.
 // Retail: 0x06cfbb70
-SERVER_API float __cdecl GetDistance(unsigned int zoneID, const Vector& point)
+SERVER_API float __cdecl GetDistance(SpaceZoneID zoneID, const Vector& point)
 {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
@@ -202,7 +202,7 @@ SERVER_API float __cdecl GetDistance(unsigned int zoneID, const Vector& point)
 }
 
 // Retail: 0x06cfbba0
-SERVER_API bool __cdecl Intersect(unsigned int zoneID, const Vector& start, const Vector& end, Vector& hitPoint)
+SERVER_API bool __cdecl Intersect(SpaceZoneID zoneID, const Vector& start, const Vector& end, Vector& hitPoint)
 {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
@@ -213,7 +213,7 @@ SERVER_API bool __cdecl Intersect(unsigned int zoneID, const Vector& start, cons
 }
 
 // Retail: 0x06cfbbe0
-SERVER_API int __cdecl GetProperties(unsigned int zoneID, unsigned long& outProps)
+SERVER_API int __cdecl GetProperties(SpaceZoneID zoneID, unsigned long& outProps)
 {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
@@ -226,7 +226,7 @@ SERVER_API int __cdecl GetProperties(unsigned int zoneID, unsigned long& outProp
 
 // 0 with empty ids and counts for a zone without loot.
 // Retail: 0x06cfbc10
-SERVER_API int __cdecl GetLootableInfo(unsigned int zoneID, IDString& outAsteroidLoot,
+SERVER_API int __cdecl GetLootableInfo(SpaceZoneID zoneID, IDString& outAsteroidLoot,
                                         IDString& outDynamicLoot, int& outDifficulty,
                                         int& outCountMin, int& outCountMax)
 {
@@ -250,7 +250,7 @@ SERVER_API int __cdecl GetLootableInfo(unsigned int zoneID, IDString& outAsteroi
 }
 
 // Retail: 0x06cfbca0
-SERVER_API int __cdecl GetName(unsigned int zoneID, unsigned int& outNameID)
+SERVER_API int __cdecl GetName(SpaceZoneID zoneID, unsigned int& outNameID)
 {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
@@ -415,7 +415,7 @@ SERVER_API int __cdecl EnumerateZones(const StarSystemID& systemID, CZoneEnumera
     for (; it != end; ++it)
     {
         reader.SetState(it->ReaderState);
-        unsigned int zoneID = it->Zone->GetID();
+        SpaceZoneID zoneID = it->Zone->GetID();
         enumerator.OnZone(&zoneID, &reader);
     }
     result = 0;
@@ -438,7 +438,7 @@ SERVER_API int __cdecl ScanObjects(const StarSystemID& systemID, unsigned int* c
 // The zones that touch the sphere, at most maxZones.
 // Retail: 0x06cfb640
 SERVER_API int __cdecl InZones(StarSystemID systemID, const Vector& position, float radius,
-                                       unsigned int* const outZones, unsigned int maxZones,
+                                       SpaceZoneID* const outZones, unsigned int maxZones,
                                        unsigned int& outCount)
 {
     outCount = 0;
@@ -468,7 +468,7 @@ SERVER_API int __cdecl InZones(StarSystemID systemID, const Vector& position, fl
 // Retail: 0x06cfb760
 SERVER_API int __cdecl InZones(StarSystemID systemID, const Transform& transform,
                                           float angleX, float angleY, float distance,
-                                          unsigned int* const outZones, unsigned int maxZones,
+                                          SpaceZoneID* const outZones, unsigned int maxZones,
                                           unsigned int& outCount)
 {
     outCount = 0;

@@ -71,10 +71,10 @@ CContentPlayerStateBase::CContentPlayerStateBase()
 }
 
 // Retail: 0x06eb6bb0
-unsigned int CContentPlayerStateBase::GetAffiliation() const
+ReputationGroupID CContentPlayerStateBase::GetAffiliation() const
 {
     int handle = m_Reputation;
-    unsigned int affiliation;
+    ReputationGroupID affiliation;
     pub::Reputation::GetAffiliation(handle, affiliation);
     return affiliation;
 }

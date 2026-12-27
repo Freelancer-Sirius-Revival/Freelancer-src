@@ -572,19 +572,19 @@ unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCoun
 // hear of the changes.
 void CStarSystem::SendChangedAffiliations()
 {
-    std::map<GameClientID, unsigned int>* const changed =
+    std::map<GameClientID, ReputationGroupID>* const changed =
         ::Reputation::GetChangedAffiliationClientMap();
     if (changed == nullptr)
         return;
 
-    std::map<GameClientID, unsigned int>::const_iterator it = changed->begin();
+    std::map<GameClientID, ReputationGroupID>::const_iterator it = changed->begin();
     for (; it != changed->end(); ++it)
     {
         GameClientID const client = it->first;
         PlayerData const& slot = g_Players[client];
         unsigned int const ship = slot.ShipObjectID;
         int const vibe = slot.RepVibe;
-        unsigned int affiliation = NO_AFFILIATION;
+        ReputationGroupID affiliation = NO_AFFILIATION;
         ::Reputation::Vibe::GetAffiliation(vibe, affiliation, false);
 
         if (ship != 0)
@@ -593,12 +593,12 @@ void CStarSystem::SendChangedAffiliations()
             for (CObserver& view : m_Players)
             {
                 if (view.IsObjectVisible(obj))
-                    g_ClientInterface->SendServerMiscObjUpdateAffiliation(view.GetPlayerID(), ship, affiliation);
+                    g_ClientInterface->SendServerMiscObjUpdateAffiliation(view.GetPlayerID(), ship, (unsigned int)affiliation);
             }
         }
         else
         {
-            g_ClientInterface->SendServerMiscObjUpdateAffiliation(client, 0, affiliation);
+            g_ClientInterface->SendServerMiscObjUpdateAffiliation(client, 0, (unsigned int)affiliation);
         }
     }
 

@@ -81,7 +81,7 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZo
                     "%s(%d) : *** ERROR: %s line %d: [Zone] 0x%08x names encounter %s, which has "
                     "no [EncounterParameters] in the system; the encounter is left out\n",
                     __FILE__, __LINE__, reader->GetFileName(), reader->GetLineNum(),
-                    zone->ZoneID, reader->GetValueString(0));
+                    (unsigned int)zone->ZoneID, reader->GetValueString(0));
             SkipFactionLines(reader);
             PopulationKeysRead = true;
             return true;
@@ -92,7 +92,7 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZo
         // The faction lines that follow belong to this encounter.
         if (parameters.Factions.Items.empty())
         {
-            WeightedVector<unsigned int> factions;
+            WeightedVector<ReputationGroupID> factions;
             for (;;)
             {
                 INIReader::State saved;
@@ -104,10 +104,10 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZo
                     reader->SetState(saved);
                     break;
                 }
-                unsigned int faction;
+                ReputationGroupID faction;
                 pub::Reputation::GetReputationGroup(faction, reader->GetValueString(0));
                 float const weight = reader->GetValueFloat(1);
-                factions.Items.push_back(std::pair<unsigned int, float>(faction, weight));
+                factions.Items.push_back(std::pair<ReputationGroupID, float>(faction, weight));
             }
             parameters.Factions = factions;
         }

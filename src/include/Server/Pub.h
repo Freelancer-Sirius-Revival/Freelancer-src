@@ -188,7 +188,7 @@ namespace Reputation
 struct CEnumerator // retail: Enumerator
 {
     // false stops the enumeration.
-    virtual bool Execute(unsigned int groupID) = 0;
+    virtual bool Execute(ReputationGroupID groupID) = 0;
 };
 
 SERVER_API int __cdecl EnumerateGroups(CEnumerator& groupEnumerator);
@@ -199,37 +199,37 @@ SERVER_API int __cdecl Alloc(int& vibeHandle, FmtStr const& name, FmtStr const& 
 
 SERVER_API int __cdecl GetName(int const& vibeHandle, FmtStr& outName, FmtStr& outNickname);
 
-SERVER_API int __cdecl GetAffiliation(int const& vibeHandle, unsigned int& outAffiliation);
+SERVER_API int __cdecl GetAffiliation(int const& vibeHandle, ReputationGroupID& outAffiliation);
 
-SERVER_API int __cdecl SetAffiliation(int const& vibeHandle, unsigned int const& affiliation);
+SERVER_API int __cdecl SetAffiliation(int const& vibeHandle, ReputationGroupID const& affiliation);
 
 SERVER_API int __cdecl SetAttitude(int const& vibeA, int const& vibeB, float attitude);
 
-SERVER_API int __cdecl GetReputationGroup(unsigned int& outID, char const* name);
+SERVER_API int __cdecl GetReputationGroup(ReputationGroupID& outID, char const* name);
 
-SERVER_API int __cdecl GetGroupName(unsigned int const& groupID, unsigned int& outNameID);
+SERVER_API int __cdecl GetGroupName(ReputationGroupID const& groupID, unsigned int& outNameID);
 
-SERVER_API int __cdecl GetShortGroupName(unsigned int const& groupID, unsigned int& outNameID);
+SERVER_API int __cdecl GetShortGroupName(ReputationGroupID const& groupID, unsigned int& outNameID);
 
 SERVER_API int __cdecl GetReputation(int& outRep, char const* name);
 
 // Sets what the group thinks of the vibe.
-SERVER_API int __cdecl SetReputation(int const& vibeHandle, unsigned int const& groupID,
+SERVER_API int __cdecl SetReputation(int const& vibeHandle, ReputationGroupID const& groupID,
                                      float value);
 
 SERVER_API int __cdecl GetRank(int const& vibeHandle, float& outRank);
 
-SERVER_API int __cdecl GetGroupFeelingsTowards(int const& vibeHandle, unsigned int const& groupID,
+SERVER_API int __cdecl GetGroupFeelingsTowards(int const& vibeHandle, ReputationGroupID const& groupID,
                                                float& outFeeling);
 
 // What the group thinks of the vibe.
-SERVER_API int __cdecl GetReputation(int const& vibeHandle, unsigned int const& groupID,
+SERVER_API int __cdecl GetReputation(int const& vibeHandle, ReputationGroupID const& groupID,
                                      float& outValue);
 
 SERVER_API int __cdecl Free(int const& vibeHandle);
 
 // What group A thinks of group B. PUB_RESULT_INVALID_ARGUMENT leaves outValue unchanged.
-SERVER_API int __cdecl GetReputation(unsigned int const& groupA, unsigned int const& groupB,
+SERVER_API int __cdecl GetReputation(ReputationGroupID const& groupA, ReputationGroupID const& groupB,
                                      float& outValue);
 
 SERVER_API int __cdecl GetAttitude(int const& vibeA, int const& vibeB, float& outAttitude);
@@ -331,7 +331,7 @@ struct CSysObjEnumerator // retail: SysObjEnumerator
 // reader stands at the start of the [Zone] section.
 struct CZoneEnumerator // retail: ZoneEnumerator
 {
-    virtual void OnZone(unsigned int const* zoneID, INIReader* reader) = 0;
+    virtual void OnZone(SpaceZoneID const* zoneID, INIReader* reader) = 0;
 };
 
 SERVER_API int __cdecl EnumerateObjects(const StarSystemID& systemID, CSysObjEnumerator& enumerator);
@@ -345,12 +345,12 @@ SERVER_API int __cdecl GetName(StarSystemID systemID, unsigned int& outNameID);
 
 // The zones within radius of position.
 SERVER_API int __cdecl InZones(StarSystemID systemID, const Vector& position, float radius,
-                               unsigned int* const outZones, unsigned int maxZones,
+                               SpaceZoneID* const outZones, unsigned int maxZones,
                                unsigned int& outCount);
 // The zones in the view of transform.
 SERVER_API int __cdecl InZones(StarSystemID systemID, const Transform& transform,
                                float angleX, float angleY, float distance,
-                               unsigned int* const outZones, unsigned int maxZones,
+                               SpaceZoneID* const outZones, unsigned int maxZones,
                                unsigned int& outCount);
 
 SERVER_API int __cdecl ScanObjects(const StarSystemID& systemID, unsigned int* const buffer,
@@ -362,22 +362,22 @@ SERVER_API int __cdecl LoadSystem(const StarSystemID& systemID);
 
 namespace Zone
 {
-SERVER_API float __cdecl GetRadius(unsigned int zoneID);
+SERVER_API float __cdecl GetRadius(SpaceZoneID zoneID);
 // Negative inside the zone.
-SERVER_API float __cdecl GetDistance(unsigned int zoneID, const Vector& point);
-SERVER_API int __cdecl GetSize(unsigned int zoneID, Vector& outSize);
-SERVER_API int __cdecl GetShape(unsigned int zoneID, ZoneShape& outShape);
-SERVER_API Vector __cdecl GetPos(unsigned int zoneID);
-SERVER_API int __cdecl GetOrientation(const unsigned int& zoneID, Matrix& outMatrix);
-SERVER_API int __cdecl GetProperties(unsigned int zoneID, unsigned long& outProps);
+SERVER_API float __cdecl GetDistance(SpaceZoneID zoneID, const Vector& point);
+SERVER_API int __cdecl GetSize(SpaceZoneID zoneID, Vector& outSize);
+SERVER_API int __cdecl GetShape(SpaceZoneID zoneID, ZoneShape& outShape);
+SERVER_API Vector __cdecl GetPos(SpaceZoneID zoneID);
+SERVER_API int __cdecl GetOrientation(const SpaceZoneID& zoneID, Matrix& outMatrix);
+SERVER_API int __cdecl GetProperties(SpaceZoneID zoneID, unsigned long& outProps);
 // 0 for an unknown zone.
-SERVER_API StarSystemID __cdecl GetSystem(unsigned int zoneID);
+SERVER_API StarSystemID __cdecl GetSystem(SpaceZoneID zoneID);
 // The factions of the zone. null for an unknown zone.
-SERVER_API int __cdecl GetPopulation(unsigned int zoneID,
-                                     WeightedVector<unsigned int> const*& outPopulation);
+SERVER_API int __cdecl GetPopulation(SpaceZoneID zoneID,
+                                     WeightedVector<ReputationGroupID> const*& outPopulation);
 // Below 1.0 inside the zone; 1.0 for an unknown zone.
-SERVER_API float __cdecl ClassifyPoint(unsigned int zoneID, const Vector& point);
-SERVER_API int __cdecl GetName(unsigned int zoneID, unsigned int& outNameID);
+SERVER_API float __cdecl ClassifyPoint(SpaceZoneID zoneID, const Vector& point);
+SERVER_API int __cdecl GetName(SpaceZoneID zoneID, unsigned int& outNameID);
 } // namespace Zone
 } // namespace pub
 
@@ -457,7 +457,7 @@ public:
     CPlayerGroup(const CPlayerGroup&) = delete;
     virtual ~CPlayerGroup();
     CPlayerGroup& operator=(const CPlayerGroup&) = delete;
-    static CPlayerGroup* __cdecl FromGroupID(unsigned int groupID);
+    static CPlayerGroup* __cdecl FromGroupID(PlayerGroupID groupID);
     // Tells the members and the new player. false when the player cannot join.
     bool AddMember(GameClientID playerID);
     // The controllers get GROUP_MEMBER_LEFT while the player is still a member. An empty group is
@@ -473,7 +473,7 @@ public:
     // Members in the order of their ids. 0 for an invalid index.
     GameClientID GetMember(int index) const;
     unsigned int GetInviteCount() const;
-    unsigned int GetID();
+    PlayerGroupID GetID();
     bool IsFull() const;
     // Removes the player and the invitation. A group without members deletes itself.
     void HandleClientLogout(GameClientID playerID);
@@ -491,14 +491,14 @@ public:
     GameClientID GetMissionSetBy() const;
     void SetMissionID(unsigned int missionID, GameClientID setBy);
 protected:
-    unsigned int m_GroupID;
+    PlayerGroupID m_GroupID;
     std::set<GameClientID> m_Members;
     std::set<GameClientID> m_Invites;
 
     // Both are exported.
-    typedef std::map<unsigned int, CPlayerGroup*> GroupMapType;
+    typedef std::map<PlayerGroupID, CPlayerGroup*> GroupMapType;
     static GroupMapType s_GroupIDToGroupPtrMap;
-    static unsigned int s_UIGroupID;  // retail: s_uiGroupID
+    static PlayerGroupID s_UIGroupID;  // retail: s_uiGroupID
 };
 
 namespace pub

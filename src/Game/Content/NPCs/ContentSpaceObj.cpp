@@ -58,7 +58,7 @@ void CContentSpaceObj::SendPendingComm(unsigned int key)
 }
 
 // Retail: 0x06eb7070
-unsigned int CContentSpaceObj::GetAffiliation() const
+ReputationGroupID CContentSpaceObj::GetAffiliation() const
 {
     if (ReputationHandle != nullptr)
         return ReputationHandle->GetAffiliation();

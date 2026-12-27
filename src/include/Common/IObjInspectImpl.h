@@ -260,14 +260,14 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     int IsCruiseActive(bool& outCruise, bool& outCharging) const override;
     int GetTarget(IObjRW*& outTarget) const override;  // retail: get_target
     int GetRank(Uint& outRank) const override;  // retail: get_rank
-    int GetAffiliation(Uint& outAffil) const override;  // retail: get_affiliation
+    int GetAffiliation(ReputationGroupID& outAffil) const override;  // retail: get_affiliation
     int GetType(Uint& outType) const override;  // retail: get_type
     int GetBase(Uint& outBase) const override;  // retail: get_base
     int GetDockTarget(Uint& outDock) const override;  // retail: get_dock_target
     int GetZoneProps(unsigned long& outProps) const override;  // retail: get_zone_props
     float GetScannerInterference() const override;  // retail: get_scanner_interference
     int GetPower(float& outPower) const override;  // retail: get_power
-    int GetReputation(float& outRep, Uint const& groupID) const override;  // retail: get_reputation
+    int GetReputation(float& outRep, ReputationGroupID const& groupID) const override;  // retail: get_reputation
     // retail: get_attitude_towards
     int GetAttitudeTowards(float& outAtt, IObjInspect const* other) const override;
     // retail: get_attitude_towards_symmetrical

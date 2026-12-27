@@ -290,7 +290,7 @@ void ChatChannelTable::AddChannel(ChatID id, RenderDisplayList const& name)
         copy->Append(name);
         Names[id.ID] = std::move(copy);
         ChatPlayerInfo& info = PlayerInfo[id.ID];
-        info.GroupID = 0;
+        info.GroupID = NO_PLAYER_GROUP_ID;
         info.Rank = 0;
         info.SystemID = NO_SYSTEM_ID;
         ++Generation;
@@ -303,7 +303,7 @@ void ChatChannelTable::AddChannel(ChatID id, RenderDisplayList const& name)
     existing->Clear();
     existing->Append(name);
     ChatPlayerInfo& info = PlayerInfo[id.ID];
-    info.GroupID = 0;
+    info.GroupID = NO_PLAYER_GROUP_ID;
     info.Rank = 0;
     info.SystemID = NO_SYSTEM_ID;
     ++Generation;
@@ -588,14 +588,14 @@ void ChatPlayerLeft(GameClientID playerID, bool notify)
 }
 
 // Retail: 0x0046ad60
-void ChatSetPlayerGroupID(GameClientID playerID, unsigned value)
+void ChatSetPlayerGroupID(GameClientID playerID, PlayerGroupID groupID)
 {
     if (g_Chat == nullptr)
         return;
     ChatPlayerInfo* const info = g_Chat->Channels.FindPlayerInfo(ChatIDForPlayer(playerID));
     if (info == nullptr)
         return;
-    info->GroupID = value;
+    info->GroupID = groupID;
     ++g_Chat->Channels.Generation;
 }
 

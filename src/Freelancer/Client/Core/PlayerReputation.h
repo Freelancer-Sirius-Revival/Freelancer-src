@@ -18,7 +18,7 @@ void StorePlayerReputations(Reputation::Relation const* table, int count);
 void ForgetPlayerReputations();
 
 // False and 0 for an unknown faction. 0 in multiplayer before the server has answered.
-bool GetPlayerGroupFeeling(unsigned groupID, float* outFeeling);
+bool GetPlayerGroupFeeling(ReputationGroupID groupID, float* outFeeling);
 
 // Changes whenever the table changes.
 unsigned GetPlayerReputationRevision();

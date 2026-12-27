@@ -435,7 +435,7 @@ namespace
     // last check.
     bool s_ShowZoneNames = true;
     bool s_ZoneNamesCaps = true;
-    std::set<unsigned> s_NamedZonesInside;
+    std::set<SpaceZoneID> s_NamedZonesInside;
     StarSystemID s_NamedZonesSystem = NO_SYSTEM_ID;
 
     const DecompExtended::Key ZONE_NAME_KEYS[] = {
@@ -478,7 +478,7 @@ namespace
         query.center = playerPos;
         query.radius = NAMED_ZONE_QUERY_RADIUS;
         SpatialQueryResult result;
-        std::set<unsigned> inside;
+        std::set<SpaceZoneID> inside;
         if (SpatialFill(system->GetZoneTree(), &query, &result) != 0)
         {
             for (unsigned index = 0; index < result.Count; ++index)
@@ -494,13 +494,13 @@ namespace
         s_NamedZonesSystem = systemID;
         if (announce)
         {
-            for (unsigned const zoneID : s_NamedZonesInside)
+            for (SpaceZoneID const zoneID : s_NamedZonesInside)
             {
                 Universe::IZone const* const zone = Universe::GetZone(zoneID);
                 if (inside.count(zoneID) == 0 && zone != nullptr)
                     ShowZoneCaption(DecompStrings::ZONE_LEAVING, zone->GetName());
             }
-            for (unsigned const zoneID : inside)
+            for (SpaceZoneID const zoneID : inside)
             {
                 Universe::IZone const* const zone = Universe::GetZone(zoneID);
                 if (s_NamedZonesInside.count(zoneID) == 0 && zone != nullptr)
@@ -579,7 +579,7 @@ namespace
             if (!zone->InZone(playerPos, ZONE_QUERY_RADIUS))
                 continue;
             unsigned char const flags = visit | VISIT_ZONE | VISIT_SHOWN | VISIT_ZONE_INFO;
-            SetPlayerVisitFlags(zone->GetID(), flags, true);
+            SetPlayerVisitFlags((unsigned)zone->GetID(), flags, true);
         }
     }
 
@@ -616,7 +616,7 @@ namespace
             go->SetFactionChecked(true);
 
             int vibeID = (int)ship->GetVibe();
-            unsigned affiliation = 0;
+            ReputationGroupID affiliation = NO_AFFILIATION;
             if (Reputation::Vibe::GetAffiliation(vibeID, affiliation, false) == VIBE_RESULT_OK)
                 MarkFactionMet(affiliation);
         }

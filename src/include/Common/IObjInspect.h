@@ -156,12 +156,12 @@ struct IObjInspect
     virtual int GetAttitudeTowardsSymmetrical(float& outAtt, IObjInspect const* other,
                                                   float& outReverse) const = 0;
 
-    virtual int GetReputation(float& outRep, Uint const& groupID) const = 0;
+    virtual int GetReputation(float& outRep, ReputationGroupID const& groupID) const = 0;
     virtual int GetTarget(IObjRW*& outTarget) const = 0;
     virtual int GetSubtarget(unsigned short& outSub) const = 0;
     virtual int GetSubtargetCenterOfMass(Vector& outCenter) const = 0;
     virtual int GetRank(Uint& outRank) const = 0;
-    virtual int GetAffiliation(Uint& outAffil) const = 0;
+    virtual int GetAffiliation(ReputationGroupID& outAffil) const = 0;
     virtual int GetType(Uint& outType) const = 0;
     virtual int GetBase(Uint& outBase) const = 0;
     virtual int GetDockTarget(Uint& outDock) const = 0;

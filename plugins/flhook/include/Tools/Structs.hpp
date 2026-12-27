@@ -95,7 +95,7 @@ struct CLIENT_INFO
 	uint iConnects; // incremented when player connects
 
 	// Group
-	uint iGroupId;
+	PlayerGroupID iGroupId;
 
 	// other
 	std::wstring wscHostname;

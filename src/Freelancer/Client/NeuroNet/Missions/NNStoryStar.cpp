@@ -473,23 +473,23 @@ void StoryStarResolveIDs(FmtStr const* text)
             break;
         case FmtStr::TAG_REP_INSTANCE:
         {
-            int const groupID = (int)id;
+            int const vibeID = (int)id;
             FmtStr name1;
             FmtStr name2;
             wchar_t const* displayName;
-            VibeResult const found = Reputation::Vibe::GetName(groupID, name1, name2, displayName);
+            VibeResult const found = Reputation::Vibe::GetName(vibeID, name1, name2, displayName);
             node->Value = found != VIBE_RESULT_OK ? name1.GetMadLibID() : 0;
             break;
         }
         case FmtStr::TAG_REP_GROUP:
         {
-            unsigned const name = Reputation::GetName(id);
+            unsigned const name = Reputation::GetName((ReputationGroupID)id);
             node->Value = name == 0xffffffff ? 0 : name;
             break;
         }
         case FmtStr::TAG_ZONE_ID:
         {
-            Universe::IZone const* const zone = Universe::GetZone(id);
+            Universe::IZone const* const zone = Universe::GetZone((SpaceZoneID)id);
             if (zone != nullptr)
                 node->Value = (unsigned)zone->GetName();
             break;

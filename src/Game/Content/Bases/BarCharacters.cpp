@@ -96,7 +96,7 @@ namespace
     // base minus the feeling of reputation towards group. The feeling is 0 for an unknown
     // group.
     // Retail: 0x06f50ea0
-    float GetFeelingShortfall(int reputation, unsigned int group, float base)
+    float GetFeelingShortfall(int reputation, ReputationGroupID group, float base)
     {
         float feeling = 0.0f;
         pub::Reputation::GetReputation(reputation, group, feeling);

@@ -48,14 +48,14 @@ struct CRmAllGroupsEnumerator : public pub::Reputation::CEnumerator
 {
     bool Enumerated;
 private:
-    std::vector<unsigned int> m_Groups;
+    std::vector<ReputationGroupID> m_Groups;
 
 public:
     CRmAllGroupsEnumerator();
     ~CRmAllGroupsEnumerator();
-    bool Execute(unsigned int groupID) override;
+    bool Execute(ReputationGroupID groupID) override;
 
-    std::vector<unsigned int> const& GetGroups() const { return m_Groups; }
+    std::vector<ReputationGroupID> const& GetGroups() const { return m_Groups; }
 };
 
 extern CRmAllGroupsEnumerator* g_RmAllGroups;
@@ -168,8 +168,8 @@ struct CRmVignetteParams
     CRmParamText FailureText;
     CRmParamText RewardText;
     CRmDifficultyWindow Difficulty;
-    std::vector<unsigned int> OfferGroups;
-    std::vector<unsigned int> HostileGroups;
+    std::vector<ReputationGroupID> OfferGroups;
+    std::vector<ReputationGroupID> HostileGroups;
     std::vector<RmCommSequence> CommSequences;
     // VIGNETTE_ZONE_* bits; all three without the key.
     unsigned int AllowableZoneTypes;
@@ -203,14 +203,14 @@ struct CRmVignetteNode
 // What BuildOffer builds an offer from.
 struct RmOfferQuery
 {
-    int OfferGroup;
-    unsigned int EnemyGroup;
+    ReputationGroupID OfferGroup;
+    ReputationGroupID EnemyGroup;
     int Reward;
     float RepReward;
     float RepHit;
     unsigned int OfferBase;
     float Difficulty;
-    unsigned int ObjectiveZone;
+    SpaceZoneID ObjectiveZone;
     Vector ObjectivePos;
     GameClientID PlayerID;
     StarSystemID DestSys;
@@ -254,7 +254,7 @@ struct RmShipBlock
 
 // A weighted pick from the formation sizes that come closest to the difficulty. Sets out->Count
 // to 0 when none fits.
-void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned int faction);
+void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, ReputationGroupID faction);
 
 struct RmShipGroup;
 struct RmLootSpawn;
@@ -263,7 +263,7 @@ struct NpcNameParams;
 // Adds the ships to the group, at most as many as the faction's "fighters" formation has
 // places. The first ship gets the loot and the values named first. With matchLevel the level of
 // the ships must not differ by more than one.
-bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize size,
+bool __cdecl BuildRmShips(RmShipGroup* group, ReputationGroupID groupID, RmShipSize size,
                           int firstTargetFlags, int otherTargetFlags, RmShipKind firstShipKind,
                           RmShipKind otherShipKind, RmLootSpawn const* loot, NpcNameParams* targetName,
                           bool matchLevel);
@@ -325,7 +325,7 @@ public:
     // False without a fitting formation or solar.
     bool FillSolarSpawns(RmOfferQuery const* query, CRmSolarComponent* solars) const;
     // Fills the formation's slots until the difficulty is used up.
-    void SpawnSolars(RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
+    void SpawnSolars(RmOfferQuery const* query, ReputationGroupID enemyGroup, float difficulty,
                      RmSolarFormation* formation,
                      std::vector<std::pair<RmKillableSolar*, float>> const& entries,
                      std::list<RmSolarSpawn>* outSolars) const;
@@ -392,7 +392,7 @@ public:
                         CRmSolarComponent* solars, NpcNameParams* targetName) const;
     // False without a fitting formation or solar.
     bool FillDefensiveSolars(RmOfferQuery const* query, CRmSolarComponent* solars) const;
-    void SpawnSolars(RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
+    void SpawnSolars(RmOfferQuery const* query, ReputationGroupID enemyGroup, float difficulty,
                      RmSolarFormation* formation,
                      std::vector<std::pair<RmKillableSolar*, float>> const& entries,
                      std::list<RmSolarSpawn>* outSolars) const;
@@ -446,9 +446,9 @@ public:
 
     unsigned int PickOfferNode(RmOfferQuery const* query);
     bool ChooseTreePath(CRmTreePath* outPath, unsigned int offerNodeID, float difficulty,
-                        int offerGroup);
+                        ReputationGroupID offerGroup);
     void CollectTreePaths(std::vector<CRmTreePath>* outPaths, unsigned int nodeID,
-                          CRmDifficultyWindow window, int offerGroup);
+                          CRmDifficultyWindow window, ReputationGroupID offerGroup);
     CRmTreePath* PickTreePath(std::vector<CRmTreePath>* paths);
     bool BuildOfferFromPath(CRmTreePath const* path, RmOfferQuery const* query,
                             RefHandle<CRmOffer>* outOffer);

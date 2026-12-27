@@ -182,7 +182,7 @@ namespace
     {
         ToolTipHoverInfo record;
         ToolTipHoverInit(&record);
-        unsigned affiliation = 0;
+        ReputationGroupID affiliation = NO_AFFILIATION;
         if (Reputation::Vibe::GetAffiliation(rep, affiliation, false) == VIBE_RESULT_OK &&
             affiliation != NO_AFFILIATION)
             return;
@@ -488,7 +488,7 @@ Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector cons
             continue;
         if (!showAll)
         {
-            unsigned char const visitFlags = GetPlayerVisitFlags(zone->GetID());
+            unsigned char const visitFlags = GetPlayerVisitFlags((unsigned)zone->GetID());
             unsigned char const visit = (unsigned char)(visitFlags | zone->GetVisit());
             if ((visit & VISIT_SHOWN) == 0)
                 continue;

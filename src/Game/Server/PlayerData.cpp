@@ -594,7 +594,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, GameClientID sessionID)
     {
         PlayerData const& owner = g_Players[sessionID];
 
-        unsigned int ownGroupID = 0;
+        PlayerGroupID ownGroupID = NO_PLAYER_GROUP_ID;
         if (g_Players.IsValid(sessionID) && owner.Group != nullptr)
             ownGroupID = owner.Group->GetID();
 
@@ -606,7 +606,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, GameClientID sessionID)
             if (id != SelectedCharacter)
             {
                 LogOutCharacter(owner, sessionID);
-                ownGroupID = 0;
+                ownGroupID = NO_PLAYER_GROUP_ID;
             }
         }
 
@@ -631,7 +631,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, GameClientID sessionID)
             unsigned int otherRank;
             ::Reputation::Vibe::GetRank(otherVibe, otherRank);
 
-            unsigned int otherGroupID = 0;
+            PlayerGroupID otherGroupID = NO_PLAYER_GROUP_ID;
             if (otherSlot.Group != nullptr)
                 otherGroupID = otherSlot.Group->GetID();
 
@@ -639,7 +639,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, GameClientID sessionID)
             {
                 wchar_t const* otherName = otherSlot.GetCharacterName();
                 g_ClientInterface->SendServerPlayerListAdd(sessionID, otherName, other, true);
-                g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(sessionID, other, otherGroupID);
+                g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(sessionID, other, (unsigned int)otherGroupID);
                 g_ClientInterface->SendServerMiscObjUpdateRank(sessionID, other,
                                                                 (int)otherRank);
                 g_ClientInterface->SendServerMiscObjUpdateSystem(sessionID, other,
@@ -648,7 +648,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, GameClientID sessionID)
 
             // Also to the player himself.
             g_ClientInterface->SendServerPlayerListAdd(other, recordName, sessionID, false);
-            g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(other, sessionID, ownGroupID);
+            g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(other, sessionID, (unsigned int)ownGroupID);
             g_ClientInterface->SendServerMiscObjUpdateRank(other, sessionID,
                                                             (int)record.Rank);
             g_ClientInterface->SendServerMiscObjUpdateSystem(other, sessionID, record.SystemID);

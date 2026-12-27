@@ -49,12 +49,12 @@ public:
     // The path to the mission's system.
     virtual bool UpdatePathObjectives(CMissionPlayer* player, bool* changed);
     // Each player name and faction counts once unless force is set.
-    virtual void ChangePlayerReputation(GameClientID playerID, unsigned int group, float delta,
+    virtual void ChangePlayerReputation(GameClientID playerID, ReputationGroupID group, float delta,
                                         bool force, bool empathy);
-    virtual void ChangePlayerReputationAlways(GameClientID playerID, unsigned int group,
+    virtual void ChangePlayerReputationAlways(GameClientID playerID, ReputationGroupID group,
                                               float delta);
-    virtual void ChangeGroupReputation(unsigned int group, float delta, bool empathy);
-    virtual void ChangeGroupReputationAlways(unsigned int group, float delta);
+    virtual void ChangeGroupReputation(ReputationGroupID group, float delta, bool empathy);
+    virtual void ChangeGroupReputationAlways(ReputationGroupID group, float delta);
 
 protected:
     // Handles the controller messages.
@@ -68,12 +68,12 @@ protected:
     void AddGroupMember(GameClientID playerID);
     // Whether the player's reputation with the group was changed before. Also true for a player
     // whose name comes later.
-    bool HasReputationEntry(GameClientID playerID, unsigned int group);
+    bool HasReputationEntry(GameClientID playerID, ReputationGroupID group);
     // Adds a life for each new name, up to 8.
     void AddPlayerName(std::wstring const& name);
 
     // Player name and faction of the changes made so far.
-    std::multimap<std::wstring, unsigned int> m_ReputationChanges;
+    std::multimap<std::wstring, ReputationGroupID> m_ReputationChanges;
     RefHandle<CRandomMissionData> m_Data;
     // In group order; in id order once a player has left or loaded.
     std::vector<CContentPlayerState*> m_PlayerStates;

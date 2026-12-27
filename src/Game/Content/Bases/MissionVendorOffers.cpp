@@ -33,7 +33,7 @@ namespace
 
 // Retail: 0x06f041c0
 bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayerState const* player,
-                                   unsigned int baseID, unsigned int group,
+                                   unsigned int baseID, ReputationGroupID group,
                                    BarMissionOfferData* out)
 {
     out->Type = mission->Type.Data;
@@ -42,7 +42,7 @@ bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayer
     RmMissionRequest request;
     request.PlayerID = player->GetPlayerID();
     request.OfferBase = baseID;
-    request.OfferGroup = (int)group;
+    request.OfferGroup = group;
 
     // Only "no offer" is worth another attempt, which draws a new difficulty.
     int result = 0;
@@ -66,12 +66,12 @@ bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayer
 namespace
 {
     // A reputation group and its weight.
-    typedef std::pair<unsigned int, float> VendorFaction;
+    typedef std::pair<ReputationGroupID, float> VendorFaction;
 
     // The factions with a mission_type that are not hostile to the player.
     // Retail: 0x06f042d0
     void __cdecl CollectVendorFactions(CContentBase const* base, CContentPlayerState const* state,
-                                       WeightedVector<unsigned int>* factions)
+                                       WeightedVector<ReputationGroupID>* factions)
     {
         std::vector<VendorFaction>& items = factions->Items;
 
@@ -96,7 +96,7 @@ namespace
 
     // Draws a faction and one of its mission types. False when all weights are 0.
     bool DrawVendorMissionType(CContentBase* base, std::vector<VendorFaction> const& factions,
-                               unsigned int* outGroup, BaseMissionType* outType)
+                               ReputationGroupID* outGroup, BaseMissionType* outType)
     {
         std::vector<VendorFaction>::const_iterator const faction =
             PickByWeight(factions, &VendorFaction::second);
@@ -114,7 +114,7 @@ namespace
 
     // False when no mission is created; a failure can then change *reason.
     bool CreateVendorMission(CContentPlayerState const* state, CContentBase const& base,
-                             unsigned int group, BaseMissionType const& type,
+                             ReputationGroupID group, BaseMissionType const& type,
                              BarMissionOfferData* offer, MVEmptyReason* reason)
     {
         offer->Type = type.Type.Data;
@@ -124,7 +124,7 @@ namespace
         RmMissionRequest request;
         request.PlayerID = state->GetPlayerID();
         request.OfferBase = base.BaseID;
-        request.OfferGroup = (int)group;
+        request.OfferGroup = group;
         request.Difficulty = PickRmMissionDifficulty(state, type.MinDifficulty, type.MaxDifficulty);
         if (0.0f == request.Difficulty)
         {
@@ -148,7 +148,7 @@ namespace
     // Retail: 0x06f04450
     MVEmptyReason __cdecl GenerateVendorMissions(std::vector<BarMissionOfferData>* out,
                                        CContentPlayerState const* state, CContentBase* base,
-                                       WeightedVector<unsigned int> const* factionList,
+                                       WeightedVector<ReputationGroupID> const* factionList,
                                        int count)
     {
         MVEmptyReason reason = MV_EMPTY_REASON_NONE;
@@ -162,7 +162,7 @@ namespace
         RegisterRmDestSystem(state->GetSystemRecord()->GetSystemID());
         for (unsigned int attempt = 0; count != 0 && attempt <= lastAttempt; ++attempt)
         {
-            unsigned int group;
+            ReputationGroupID group;
             BaseMissionType type;
             if (!DrawVendorMissionType(base, factionList->Items, &group, &type))
                 continue;
@@ -197,7 +197,7 @@ void MissionVendorOfferDescription::Init()
 void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
                                       CContentPlayerState* state)
 {
-    WeightedVector<unsigned int> factions;
+    WeightedVector<ReputationGroupID> factions;
     CollectVendorFactions(base, state, &factions);
     if (factions.Items.empty())
     {

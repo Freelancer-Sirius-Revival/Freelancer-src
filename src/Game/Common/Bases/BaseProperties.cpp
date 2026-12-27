@@ -443,7 +443,7 @@ void CharacterProperties::Unmarshal(MarshalBuffer* buf)
     buf->GetVoid(&scratch, sizeof(scratch));
     NameIDs = scratch;
     buf->GetVoid(&scratch, sizeof(scratch));
-    FactionID = scratch;
+    FactionID = (ReputationGroupID)scratch;
     NameWide = buf->GetWstring();
     AssignCostume(Cost, buf->GetCostume());
     Script = buf->GetString();

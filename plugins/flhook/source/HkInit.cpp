@@ -38,7 +38,7 @@ void ClearClientInfo(ClientId client)
 	info->bEngineKilled = false;
 	info->bThrusterActivated = false;
 	info->bTradelane = false;
-	info->iGroupId = 0;
+	info->iGroupId = NO_PLAYER_GROUP_ID;
 
 	info->bSpawnProtected = false;
 

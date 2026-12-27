@@ -34,7 +34,7 @@ struct NpcNameParams
     FmtStr First;                       // the formation
     FmtStr Second;                      // the pilot or the ship
     CostumeGender Gender = GENDER_NONE;
-    unsigned int Affiliation = NO_AFFILIATION;
+    ReputationGroupID Affiliation = NO_AFFILIATION;
 };
 
 // The reputation of an NPC. It carries the name.
@@ -55,10 +55,10 @@ public:
 extern int g_NpcNameReputationCount;
 
 // The faction must have [FactionProps].
-bool __cdecl PickNpcNameGender(unsigned int affiliation, NpcNameParams* params);
+bool __cdecl PickNpcNameGender(ReputationGroupID affiliation, NpcNameParams* params);
 
 // The faction must have [FactionProps]. Always true.
-bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* request,
+bool __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* request,
                           NpcNameParams* out, bool namedLeader);
 
 bool __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentPlayerStateBase** out);

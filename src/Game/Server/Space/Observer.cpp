@@ -640,8 +640,8 @@ void CObserver::SendGroupChange(unsigned int objID)
         return;
     if (!IsObjectClass(cobj, CObject::CLASS_SHIP))
         return;
-    unsigned int const groupID = static_cast<CShip const*>(cobj)->GroupID;
-    g_ClientInterface->SendServerMiscObjUpdateObjectGroup(m_PlayerID, objID, groupID);
+    PlayerGroupID const groupID = static_cast<CShip const*>(cobj)->GroupID;
+    g_ClientInterface->SendServerMiscObjUpdateObjectGroup(m_PlayerID, objID, (unsigned int)groupID);
 }
 
 bool CObserver::TrackAndShow(CSrvGameObject* obj)

@@ -9,6 +9,7 @@
 #include "Common/INIReader.h"
 #include "Common/Csys.h"
 #include "Common/FixedString.h"
+#include "Common/IDTypes.h"
 
 #include <vector>
 
@@ -69,7 +70,7 @@ public:
     // Sends the first line that waits for key.
     void SendPendingComm(unsigned int key);
     // -1 without a reputation.
-    unsigned int GetAffiliation() const;
+    ReputationGroupID GetAffiliation() const;
     // -1 without a reputation.
     int GetReputation() const;
     void SetSystem(CSystemInfo* system);

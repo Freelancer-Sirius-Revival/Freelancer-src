@@ -171,14 +171,14 @@ struct CRepGroupRelationsCB : public ::Reputation::CRepGroupCB
 {
 private:
     PlayerData::SavedCharacter* m_Record;
-    unsigned int m_GroupID;
+    ReputationGroupID m_GroupID;
 
 public:
     void SetRecord(PlayerData::SavedCharacter* value) { m_Record = value; }
-    void SetGroupID(unsigned int value) { m_GroupID = value; }
+    void SetGroupID(ReputationGroupID value) { m_GroupID = value; }
 
     // Retail: 0x06d46f10
-    char Execute(unsigned const* otherGroupID) override
+    char Execute(ReputationGroupID const* otherGroupID) override
     {
         float feeling = 0.0f;
         ::Reputation::GetFeelingsTowards(*otherGroupID, m_GroupID, feeling);
@@ -1077,7 +1077,7 @@ void PlayerData::UpdateSavedCharacter(WrittenState const& written)
 void PlayerData::WriteSaveReputation(FILE* out, WrittenState& written) const
 {
     written.Relations.resize(VIBE_RELATION_CAPACITY);
-    unsigned int affiliation = NO_AFFILIATION;
+    ReputationGroupID affiliation = NO_AFFILIATION;
     unsigned char relationCount = 0;
     FmtStr unusedNameA;
     FmtStr unusedNameB;

@@ -25,7 +25,7 @@
 #include <string>
 #include <utility>
 
-std::vector<unsigned int> g_FactionGroups;
+std::vector<ReputationGroupID> g_FactionGroups;
 FactionPropsMap g_FactionProps;
 FactionNamesMap g_FactionNames;
 FactionEmpathyMap g_FactionEmpathy;
@@ -132,11 +132,11 @@ namespace
         return a.Rate < b.Rate;
     }
 
-    void SetFactionNameTimer(unsigned int messageID, unsigned int group)
+    void SetFactionNameTimer(unsigned int messageID, ReputationGroupID group)
     {
         pub::Controller::TimerExpired timer;
         timer.TimerID = messageID;
-        timer.UserData = group;
+        timer.UserData = (unsigned int)group;
         constexpr float FACTION_NAME_RELEASE_SECONDS = 30.0f;
         pub::SetTimer(g_SpaceSupportControllerID, timer, FACTION_NAME_RELEASE_SECONDS);
     }
@@ -147,14 +147,14 @@ namespace
     {
         char const* FileName = "";
 
-        bool Execute(unsigned int groupID) override
+        bool Execute(ReputationGroupID groupID) override
         {
             if (g_FactionProps.find(groupID) == g_FactionProps.end())
             {
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: %s: reputation group 0x%08x has no [FactionProps]; "
                         "it is left out of the encounter factions\n",
-                        __FILE__, __LINE__, FileName, groupID);
+                        __FILE__, __LINE__, FileName, (unsigned int)groupID);
                 return true;
             }
             AppendUnique(&g_FactionGroups, groupID);
@@ -168,7 +168,7 @@ namespace
         int m_Count = 0;
 
     public:
-        bool Execute(unsigned int groupID) override
+        bool Execute(ReputationGroupID groupID) override
         {
             (void)groupID;
             ++m_Count;
@@ -584,7 +584,7 @@ void FactionNames::ReleaseFormationDesig(int desig, int number, bool immediate)
 // Retail: 0x06f513c0
 void __cdecl HandleFactionNameTimer(pub::Controller::TimerExpired const* timer)
 {
-    unsigned int const group = timer->UserData;
+    ReputationGroupID const group = (ReputationGroupID)timer->UserData;
     if (timer->TimerID == FACTION_NAME_MSG_PILOT)
         GetFactionNames(group)->ReleaseFirstPendingPilotName();
     else if (timer->TimerID == FACTION_NAME_MSG_LARGE_SHIP)
@@ -710,7 +710,7 @@ namespace
 // Retail: 0x06f4f870
 void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
 {
-    unsigned int group = 0;
+    ReputationGroupID group = (ReputationGroupID)0;
     unsigned int voice = 0;
 
     while (reader->ReadHeader())
@@ -820,7 +820,7 @@ void __cdecl CFactionProps::LoadFactionGoods(INIReader* reader)
             continue;
 
         CFactionProps* props = nullptr;
-        unsigned int group = NO_AFFILIATION;
+        ReputationGroupID group = NO_AFFILIATION;
         while (reader->ReadValue())
         {
             if (reader->IsValue("faction"))
@@ -866,7 +866,7 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
     pub::Reputation::EnumerateGroups(counter);
 
     FactionEmpathyRate rate;
-    rate.Group = 0;
+    rate.Group = (ReputationGroupID)0;
     rate.Rate = 0.0f;
 
     while (reader.ReadHeader())
@@ -880,7 +880,7 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
         empathy.EventRates[FACTION_EVENT_RANDOM_MISSION_FAILURE] = 0.0f;
         empathy.EventRates[FACTION_EVENT_RANDOM_MISSION_ABORTION] = 0.0f;
         empathy.EmpathyRates.reserve((unsigned int)counter.GetCount());
-        unsigned int group = NO_AFFILIATION;
+        ReputationGroupID group = NO_AFFILIATION;
 
         while (reader.ReadValue())
         {
@@ -937,7 +937,7 @@ void __cdecl UnloadFactionEmpathy()
 }
 
 // Retail: 0x06f50650
-CFactionProps* __cdecl GetFactionProps(unsigned int group)
+CFactionProps* __cdecl GetFactionProps(ReputationGroupID group)
 {
     FactionPropsMap::iterator it = g_FactionProps.find(group);
     if (it == g_FactionProps.end())
@@ -946,7 +946,7 @@ CFactionProps* __cdecl GetFactionProps(unsigned int group)
 }
 
 // Retail: 0x06f51370
-FactionNames* __cdecl GetFactionNames(unsigned int group)
+FactionNames* __cdecl GetFactionNames(ReputationGroupID group)
 {
     FactionNamesMap::iterator it = g_FactionNames.find(group);
     if (it == g_FactionNames.end())
@@ -955,14 +955,14 @@ FactionNames* __cdecl GetFactionNames(unsigned int group)
 }
 
 // Retail: 0x06f50760
-std::vector<unsigned int>* __cdecl GetFactionGroups()
+std::vector<ReputationGroupID>* __cdecl GetFactionGroups()
 {
     return &g_FactionGroups;
 }
 
 // The allies change also when the reputation itself is at its limit.
 // Retail: 0x06f50c50
-void __cdecl ApplyFactionReputationChange(int vibeHandle, float delta, unsigned int group,
+void __cdecl ApplyFactionReputationChange(int vibeHandle, float delta, ReputationGroupID group,
                                           bool empathy)
 {
     if (delta == 0.0f)
@@ -993,7 +993,7 @@ void __cdecl ApplyFactionReputationChange(int vibeHandle, float delta, unsigned 
 }
 
 // Retail: 0x06f50e10
-void __cdecl GetFactionHostileGroups(unsigned int group, unsigned int* out, unsigned int count)
+void __cdecl GetFactionHostileGroups(ReputationGroupID group, ReputationGroupID* out, unsigned int count)
 {
     FactionEmpathyMap::iterator entry = g_FactionEmpathy.find(group);
     if (entry == g_FactionEmpathy.end())
@@ -1015,7 +1015,7 @@ void __cdecl GetFactionHostileGroups(unsigned int group, unsigned int* out, unsi
 }
 
 // Retail: 0x06f50f90
-float __cdecl GetFactionEventRate(unsigned int group, FactionEmpathyEvent event)
+float __cdecl GetFactionEventRate(ReputationGroupID group, FactionEmpathyEvent event)
 {
     FactionEmpathyMap::iterator entry = g_FactionEmpathy.find(group);
     if (entry == g_FactionEmpathy.end())

@@ -90,7 +90,7 @@ struct CGuideDesc : public CGuideDescBase
 {
     SpawnPlan Plan;
     // Points to the id of the zone in which the ship wanders; null for no limit.
-    unsigned int const* WanderZone = nullptr;
+    SpaceZoneID const* WanderZone = nullptr;
     // The good the ship brings to its destination and the good it takes back. They change
     // places on the way back.
     TradeGoodID TradeGood = NO_GOOD_ID;

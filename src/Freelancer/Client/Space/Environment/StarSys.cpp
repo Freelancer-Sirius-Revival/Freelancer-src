@@ -1238,7 +1238,7 @@ bool IsPlayerGroupMember(IObjInspect const* playerShip, IObjInspect const* other
     CShip const* const theirs = ShipOfObject(other);
     if (own == nullptr || theirs == nullptr || !theirs->IsPlayer())
         return false;
-    return own->GroupID != 0 && own->GroupID == theirs->GroupID;
+    return own->GroupID != NO_PLAYER_GROUP_ID && own->GroupID == theirs->GroupID;
 }
 
 // A missing object or a failed query counts as neutral.

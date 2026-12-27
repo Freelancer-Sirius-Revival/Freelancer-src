@@ -196,8 +196,8 @@ namespace Hk
 
 	namespace Player
 	{
-		DLL cpp::result<void, Error> AddToGroup(ClientId client, uint iGroupId);
-		DLL cpp::result<const uint, Error> GetGroupID(ClientId client);
+		DLL cpp::result<void, Error> AddToGroup(ClientId client, PlayerGroupID iGroupId);
+		DLL cpp::result<const PlayerGroupID, Error> GetGroupID(ClientId client);
 		DLL cpp::result<const uint, Error> GetCash(const std::variant<GameClientID, std::wstring>& player);
 		DLL cpp::result<void, Error> AddCash(const std::variant<GameClientID, std::wstring>& player, uint uAmount);
 		DLL cpp::result<void, Error> RemoveCash(const std::variant<GameClientID, std::wstring>& player, uint uAmount);
@@ -233,7 +233,7 @@ namespace Hk
 		DLL cpp::result<void, Error> ResetRep(const std::variant<GameClientID, std::wstring>& player);
 		DLL cpp::result<std::vector<GroupMember>, Error> GetGroupMembers(const std::variant<GameClientID, std::wstring>& player);
 		DLL cpp::result<void, Error> SetRep(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscRepGroup, float fValue);
-		DLL cpp::result<float, Error> GetRep(const std::variant<GameClientID, std::wstring>& player, const std::variant<uint, std::wstring>& repGroup);
+		DLL cpp::result<float, Error> GetRep(const std::variant<GameClientID, std::wstring>& player, const std::variant<ReputationGroupID, std::wstring>& repGroup);
 		DLL cpp::result<std::list<std::wstring>, Error> ReadCharFile(const std::variant<GameClientID, std::wstring>& player);
 		DLL cpp::result<void, Error> WriteCharFile(const std::variant<GameClientID, std::wstring>& player, std::wstring wscData);
 		DLL std::string GetPlayerSystemS(ClientId client);
@@ -273,7 +273,7 @@ namespace Hk
 		DLL cpp::result<std::pair<Vector, Vector>, Error> GetMotion(uint spaceObjId);
 		DLL cpp::result<uint, Error> GetType(uint spaceObjId);
 		DLL cpp::result<Universe::IBase*, Error> GetBaseByWildcard(const std::wstring& targetBaseName);
-		DLL cpp::result<uint, Error> GetAffiliation(BaseId solarId);
+		DLL cpp::result<ReputationGroupID, Error> GetAffiliation(BaseId solarId);
 		DLL cpp::result<float, Error> GetCommodityPrice(BaseId baseId, GoodId goodId);
 	} // namespace Solar
 

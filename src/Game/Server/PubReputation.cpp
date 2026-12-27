@@ -68,7 +68,7 @@ static void Server_NotifyRepChange(int const* vibeHandle, GameClientID sessionID
     {
         ServerSetReputationInfo info;
         info.Attitude = 0.0f;
-        info.Affiliation = 0;
+        info.Affiliation = (ReputationGroupID)0;
         info.Rank = 0;
         info.RelationCount = 0;
         info.VibeHandle = *vibeHandle;
@@ -98,7 +98,7 @@ static void Server_NotifyRepChange(int const* vibeHandle, GameClientID sessionID
     if (g_Players[sessionID].ClientID == NO_CLIENT_ID) return;
 
     ServerSetReputationInfo info;
-    info.Affiliation = 0;
+    info.Affiliation = (ReputationGroupID)0;
     info.Rank = 0;
     info.Relations = nullptr;
     info.RelationCount = 0;
@@ -139,7 +139,7 @@ SERVER_API int __cdecl Free(const int& vibeHandle)
 
 // NO_AFFILIATION for an unknown vibe.
 // Retail: 0x06d5f400
-SERVER_API int __cdecl GetAffiliation(const int& vibeHandle, unsigned int& outAffiliation)
+SERVER_API int __cdecl GetAffiliation(const int& vibeHandle, ReputationGroupID& outAffiliation)
 {
     VibeResult const result = GlobalReputation::Vibe::GetAffiliation(vibeHandle, outAffiliation, true);
     if (result == VIBE_RESULT_OK) return 0;
@@ -149,7 +149,7 @@ SERVER_API int __cdecl GetAffiliation(const int& vibeHandle, unsigned int& outAf
 
 // Only the client of a single player is told.
 // Retail: 0x06d5f430
-SERVER_API int __cdecl SetAffiliation(const int& vibeHandle, const unsigned int& affiliation)
+SERVER_API int __cdecl SetAffiliation(const int& vibeHandle, ReputationGroupID const& affiliation)
 {
     VibeResult const result = GlobalReputation::Vibe::SetAffiliation(vibeHandle, affiliation, false);
     if (result == VIBE_RESULT_OK)
@@ -162,7 +162,7 @@ SERVER_API int __cdecl SetAffiliation(const int& vibeHandle, const unsigned int&
 
 // Of a vibe towards a group.
 // Retail: 0x06d5f470
-SERVER_API int __cdecl SetReputation(const int& vibeHandle, const unsigned int& groupID, float value)
+SERVER_API int __cdecl SetReputation(const int& vibeHandle, ReputationGroupID const& groupID, float value)
 {
     VibeResult const result = GlobalReputation::Vibe::SetGroupFeelingsTowards(vibeHandle, groupID, value);
     if (result != VIBE_RESULT_OK)
@@ -174,7 +174,7 @@ SERVER_API int __cdecl SetReputation(const int& vibeHandle, const unsigned int& 
 
 // Of a vibe towards a group.
 // Retail: 0x06d5f4b0
-SERVER_API int __cdecl GetReputation(const int& vibeHandle, const unsigned int& groupID, float& outValue)
+SERVER_API int __cdecl GetReputation(const int& vibeHandle, ReputationGroupID const& groupID, float& outValue)
 {
     outValue = 0.0f;
     VibeResult const result = GlobalReputation::Vibe::GetGroupFeelingsTowards(vibeHandle, groupID, outValue);
@@ -257,7 +257,7 @@ SERVER_API int __cdecl SetRank(const int& vibeHandle, float rank)
 
 // The name has at most 15 characters.
 // Retail: 0x06d5f6a0
-SERVER_API int __cdecl GetReputationGroup(unsigned int& outID, const char* name)
+SERVER_API int __cdecl GetReputationGroup(ReputationGroupID& outID, const char* name)
 {
     FixedString<16> groupName = {};
     if (name != nullptr)
@@ -268,7 +268,7 @@ SERVER_API int __cdecl GetReputationGroup(unsigned int& outID, const char* name)
             ++groupName.Length;
         }
     }
-    unsigned int id = GlobalReputation::GetID(groupName);
+    ReputationGroupID id = GlobalReputation::GetID(groupName);
     if (id != NO_AFFILIATION)
     {
         outID = id;
@@ -289,7 +289,7 @@ SERVER_API int __cdecl GetName(const int& vibeHandle, FmtStr& outNameFmta, FmtSt
 
 // Between two groups.
 // Retail: 0x06d5f760
-SERVER_API int __cdecl GetReputation(const unsigned int& groupA, const unsigned int& groupB, float& outValue)
+SERVER_API int __cdecl GetReputation(ReputationGroupID const& groupA, ReputationGroupID const& groupB, float& outValue)
 {
     if (groupA == NO_AFFILIATION || groupB == NO_AFFILIATION) return PUB_RESULT_INVALID_ARGUMENT;
     int result = GlobalReputation::GetFeelingsTowards(groupA, groupB, outValue);
@@ -299,7 +299,7 @@ SERVER_API int __cdecl GetReputation(const unsigned int& groupA, const unsigned 
 
 // Between two groups.
 // Retail: 0x06d5f7a0
-SERVER_API int __cdecl SetReputation(const unsigned int& groupA, const unsigned int& groupB, float value)
+SERVER_API int __cdecl SetReputation(ReputationGroupID const& groupA, ReputationGroupID const& groupB, float value)
 {
     if (groupA == NO_AFFILIATION || groupB == NO_AFFILIATION) return PUB_RESULT_INVALID_ARGUMENT;
     float current = 0.0f;
@@ -315,7 +315,7 @@ SERVER_API int __cdecl SetReputation(const unsigned int& groupA, const unsigned 
 
 // outNameID is INVALID_GROUP_NAME_ID on a failure.
 // Retail: 0x06d5f810
-SERVER_API int __cdecl GetGroupName(const unsigned int& groupID, unsigned int& outNameID)
+SERVER_API int __cdecl GetGroupName(ReputationGroupID const& groupID, unsigned int& outNameID)
 {
     unsigned int nameID = GlobalReputation::GetName(groupID);
     outNameID = nameID;
@@ -325,7 +325,7 @@ SERVER_API int __cdecl GetGroupName(const unsigned int& groupID, unsigned int& o
 
 // outNameID is INVALID_GROUP_NAME_ID on a failure.
 // Retail: 0x06d5f840
-SERVER_API int __cdecl GetShortGroupName(const unsigned int& groupID, unsigned int& outNameID)
+SERVER_API int __cdecl GetShortGroupName(ReputationGroupID const& groupID, unsigned int& outNameID)
 {
     unsigned int nameID = GlobalReputation::GetShortName(groupID);
     outNameID = nameID;
@@ -335,7 +335,7 @@ SERVER_API int __cdecl GetShortGroupName(const unsigned int& groupID, unsigned i
 
 // Always returns 0; an unknown vibe or group gives a feeling of 0.
 // Retail: 0x06d5f870
-SERVER_API int __cdecl GetGroupFeelingsTowards(const int& vibeHandle, const unsigned int& groupID, float& outFeeling)
+SERVER_API int __cdecl GetGroupFeelingsTowards(const int& vibeHandle, ReputationGroupID const& groupID, float& outFeeling)
 {
     GlobalReputation::Vibe::GetGroupFeelingsTowards(vibeHandle, groupID, outFeeling);
     return 0;
@@ -374,7 +374,7 @@ SERVER_API int __cdecl EnumerateGroups(CEnumerator& enumerator)
 
     public:
         void SetSink(CEnumerator* value) { m_Sink = value; }
-        virtual char Execute(unsigned const* groupID) { return m_Sink->Execute(*groupID); }
+        virtual char Execute(ReputationGroupID const* groupID) { return m_Sink->Execute(*groupID); }
     };
     CRepGroupAdapter adapter;
     adapter.SetSink(&enumerator);

@@ -330,7 +330,7 @@ public:
     std::list< ::Reputation::Relation> Relations;
     unsigned char Flags;
     unsigned int Target;            // ServerSetReputationInfo::VibeHandle
-    unsigned int Affiliation;       // NO_AFFILIATION is not sent
+    ReputationGroupID Affiliation;  // NO_AFFILIATION is not sent
     int DisplayNameLength;          // with the terminator
     std::unique_ptr<wchar_t[]> DisplayName; // null without a display name
 };

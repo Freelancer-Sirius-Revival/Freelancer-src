@@ -255,7 +255,7 @@ bool CNNNavMap::HasVisitedContent() const
     for (int index = 0; index < zoneCount; ++index)
     {
         Universe::IZone const* const zone = m_MapZones[index];
-        unsigned char const visit = GetPlayerVisitFlags(zone->GetID());
+        unsigned char const visit = GetPlayerVisitFlags((unsigned)zone->GetID());
         if (((visit | zone->GetVisit()) & VISIT_SHOWN) != 0)
             return true;
     }

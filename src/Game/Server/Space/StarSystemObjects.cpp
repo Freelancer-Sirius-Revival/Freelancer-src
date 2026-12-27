@@ -583,7 +583,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
                 g_Players[copy.OwnerPlayer].Group;
             if (group != nullptr)
             {
-                unsigned int const groupID = group->GetID();
+                PlayerGroupID const groupID = group->GetID();
                 cs->GroupID = groupID;
             }
         }

@@ -35,12 +35,13 @@ class IClient;
 CPlayerGroup::GroupMapType CPlayerGroup::s_GroupIDToGroupPtrMap;
 
 // The id of a deleted group is used again when it was the last one.
-unsigned int CPlayerGroup::s_UIGroupID = 0;
+PlayerGroupID CPlayerGroup::s_UIGroupID = NO_PLAYER_GROUP_ID;
 
 // Retail: 0x06d5b320
 CPlayerGroup::CPlayerGroup()
 {
-    m_GroupID = ++s_UIGroupID;
+    s_UIGroupID = (PlayerGroupID)((unsigned int)s_UIGroupID + 1);
+    m_GroupID = s_UIGroupID;
     s_GroupIDToGroupPtrMap[m_GroupID] = this;
 }
 
@@ -49,13 +50,13 @@ CPlayerGroup::~CPlayerGroup()
 {
     if (m_GroupID == s_UIGroupID)
     {
-        --s_UIGroupID;
+        s_UIGroupID = (PlayerGroupID)((unsigned int)s_UIGroupID - 1);
     }
     s_GroupIDToGroupPtrMap.erase(m_GroupID);
 }
 
 // Retail: 0x06d5b5c0
-CPlayerGroup* CPlayerGroup::FromGroupID(unsigned int groupID)
+CPlayerGroup* CPlayerGroup::FromGroupID(PlayerGroupID groupID)
 {
     GroupMapType::iterator it = s_GroupIDToGroupPtrMap.find(groupID);
     if (it != s_GroupIDToGroupPtrMap.end())
@@ -189,7 +190,7 @@ bool CPlayerGroup::DelMember(GameClientID playerID)
     noObjectives.MissionType = 0;
     g_ClientInterface->SendServerSetMissionObjectives(playerID, noObjectives);
 
-    g_Players.SendGroupID(playerID, 0);
+    g_Players.SendGroupID(playerID, NO_PLAYER_GROUP_ID);
     leaver.Group = nullptr;
 
     CSrvGameObject const* const shipObj = Server_LookupGameObject(leaver.ShipObjectID);
@@ -200,7 +201,7 @@ bool CPlayerGroup::DelMember(GameClientID playerID)
         return true;
     if (!IsObjectClass(cobj, CObject::CLASS_SHIP))
         return true;
-    const_cast<CShip*>(static_cast<CShip const*>(cobj))->GroupID = 0;
+    const_cast<CShip*>(static_cast<CShip const*>(cobj))->GroupID = NO_PLAYER_GROUP_ID;
     SysDB::SysMapType::iterator system = SysDB::g_SysMap.find(leaver.SystemID);
     if (system != SysDB::g_SysMap.end())
         system->second.SendGroupChange(leaver.ShipObjectID);
@@ -245,7 +246,7 @@ unsigned int CPlayerGroup::GetMemberCount() const { return (unsigned int)m_Membe
 // Retail: 0x06d5bcf0
 unsigned int CPlayerGroup::GetInviteCount() const { return (unsigned int)m_Invites.size(); }
 // Retail: 0x06ce10f0
-unsigned int CPlayerGroup::GetID() { return m_GroupID; }
+PlayerGroupID CPlayerGroup::GetID() { return m_GroupID; }
 // Tests for eight members. The chat commands use the configured limit instead.
 // Retail: 0x06ce10e0
 bool CPlayerGroup::IsFull() const { return m_Members.size() >= DEFAULT_GROUP_MEMBERS; }

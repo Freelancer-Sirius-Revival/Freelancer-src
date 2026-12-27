@@ -80,7 +80,7 @@ namespace
 
     std::map<StarSystemID, CSystem> s_Systems;
     std::map<unsigned, CBase> s_Bases;
-    std::map<unsigned, CZone> s_Zones;
+    std::map<SpaceZoneID, CZone> s_Zones;
     std::map<unsigned, StarSystemID> s_GateSystems;
 
     // The positions of GetFirst and GetNext.
@@ -345,7 +345,7 @@ void CZone::ReadZoneValues(INIReader& reader)
         if (reader.IsValue("nickname") || reader.IsValue("name"))
         {
             // The nickname is only for the log.
-            m_NicknameID = CreateNicknameID(reader.GetValueString());
+            m_NicknameID = (SpaceZoneID)CreateNicknameID(reader.GetValueString());
         }
         else if (reader.IsValue("pos"))
         {
@@ -404,7 +404,7 @@ void CZone::ReadZoneValues(INIReader& reader)
             {
                 char const* const fileName = reader.GetFileName();
                 IDString zoneID;
-                zoneID.ID = m_NicknameID;
+                zoneID.ID = (unsigned int)m_NicknameID;
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: drag modifier should be >= 1.0  in zone (%s) in file (%s)",
                       __FILE__, __LINE__, zoneID.GetLogString(), fileName);
@@ -455,9 +455,9 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("faction"))
         {
-            unsigned int const factionID = MakeID(reader.GetValueString(0));
+            ReputationGroupID const factionID = (ReputationGroupID)MakeID(reader.GetValueString(0));
             float const weight = reader.GetValueFloat(1);
-            m_Population.Items.push_back(std::pair<unsigned int, float>(factionID, weight));
+            m_Population.Items.push_back(std::pair<ReputationGroupID, float>(factionID, weight));
         }
         else if (reader.IsValue("path_label"))
         {
@@ -484,12 +484,12 @@ namespace
     // mesh handle then.
     Universe::IZone* InsertZone(CZone& record)
     {
-        if (record.GetNicknameID() == 0)
+        if (record.GetNicknameID() == NO_ZONE_ID)
             return nullptr;
 
-        unsigned const nicknameID = record.GetNicknameID();
-        std::pair<std::map<unsigned, CZone>::iterator, bool> const inserted =
-            s_Zones.emplace(nicknameID, std::move(record));
+        SpaceZoneID const zoneID = record.GetNicknameID();
+        std::pair<std::map<SpaceZoneID, CZone>::iterator, bool> const inserted =
+            s_Zones.emplace(zoneID, std::move(record));
         if (!inserted.second)
             return nullptr;
         return &inserted.first->second;
@@ -1131,13 +1131,13 @@ namespace Universe
     }
 
     // Retail: 0x0633c310
-    IZone const* __cdecl GetZone(unsigned nicknameID)
+    IZone const* __cdecl GetZone(SpaceZoneID zoneID)
     {
-        std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
+        std::map<SpaceZoneID, CZone>::iterator found = s_Zones.find(zoneID);
         if (found == s_Zones.end())
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_zone(%d) failed", __FILE__, __LINE__,
-                  nicknameID);
+                  (unsigned int)zoneID);
             return nullptr;
         }
         return &found->second;
@@ -1147,8 +1147,8 @@ namespace Universe
     IZone const* __cdecl GetZone(char const* nickname)
     {
         char const* name = nickname;
-        unsigned nicknameID = CreateID(nickname);
-        std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
+        SpaceZoneID const zoneID = (SpaceZoneID)CreateID(nickname);
+        std::map<SpaceZoneID, CZone>::iterator found = s_Zones.find(zoneID);
         if (found == s_Zones.end())
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_zone(%s) failed", __FILE__, __LINE__,
@@ -1161,8 +1161,8 @@ namespace Universe
     IZone* __cdecl GetNonConstZone(char const* nickname)
     {
         char const* name = nickname;
-        unsigned nicknameID = CreateID(nickname);
-        std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
+        SpaceZoneID const zoneID = (SpaceZoneID)CreateID(nickname);
+        std::map<SpaceZoneID, CZone>::iterator found = s_Zones.find(zoneID);
         if (found == s_Zones.end())
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_non_const_zone(%s) failed", __FILE__, __LINE__, name);
@@ -1171,12 +1171,12 @@ namespace Universe
         return &found->second;
     }
 
-    IZone* __cdecl GetNonConstZone(unsigned nicknameID)
+    IZone* __cdecl GetNonConstZone(SpaceZoneID zoneID)
     {
-        std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
+        std::map<SpaceZoneID, CZone>::iterator found = s_Zones.find(zoneID);
         if (found == s_Zones.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_non_const_zone(%d) failed", __FILE__, __LINE__, nicknameID);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_non_const_zone(%d) failed", __FILE__, __LINE__, (unsigned int)zoneID);
             return nullptr;
         }
         return &found->second;

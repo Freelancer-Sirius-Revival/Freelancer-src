@@ -102,7 +102,7 @@ protected:
 public:
     CContentPlayerStateBase();
 
-    unsigned int GetAffiliation() const;
+    ReputationGroupID GetAffiliation() const;
     int GetReputation() const;
 };
 

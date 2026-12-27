@@ -5,6 +5,7 @@
 #pragma once
 
 #include "Exports.h"
+#include "IDTypes.h"
 
 #include <cstdlib>
 #include <utility>
@@ -79,5 +80,5 @@ public:
 
 // Instantiated in EquipDesc.cpp.
 #ifndef COMMON_EXPORTS
-extern template class COMMON_API WeightedVector<unsigned int>;
+extern template class COMMON_API WeightedVector<ReputationGroupID>;
 #endif

@@ -173,7 +173,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup const* group)
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: The affiliation 0x%08x of [NPC] 0x%08x has no "
                     "[FactionProps]; its [MsnShip] %s is left out\n",
-                    __FILE__, __LINE__, npc.Affiliation, ship.NpcID.ID, ship.Nickname.Data);
+                    __FILE__, __LINE__, (unsigned int)npc.Affiliation, ship.NpcID.ID, ship.Nickname.Data);
             blocks.pop_back();
             continue;
         }

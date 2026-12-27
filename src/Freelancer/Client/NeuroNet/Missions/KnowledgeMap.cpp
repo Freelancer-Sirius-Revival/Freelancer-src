@@ -76,7 +76,7 @@ void KnowledgeMap::Load()
                 {
                     name.Length = CopyBoundedString(name.Data, sizeof(name.Data), nickname);
                 }
-                id = Reputation::GetID(name);
+                id = (unsigned)Reputation::GetID(name);
             }
 
             std::map<unsigned, KnowledgeMapEntry>::iterator const it = Entries.find(key);
@@ -136,7 +136,7 @@ bool KnowledgeMap::Resolve(FmtStr const* text, unsigned* outID, unsigned char* o
                 key = (unsigned)Universe::GetBase(val->Value)->StridName;
                 break;
             case FmtStr::TAG_REP_GROUP:
-                key = Reputation::GetName(val->Value);
+                key = Reputation::GetName((ReputationGroupID)val->Value);
                 break;
             default:
                 continue;
@@ -222,13 +222,13 @@ void KnowledgeMapRevealFmtStr(FmtStr const* text)
         }
         case FmtStr::TAG_REP_GROUP:
         {
-            unsigned const key = Reputation::GetName(val->Value);
+            unsigned const key = Reputation::GetName((ReputationGroupID)val->Value);
             s_KnowledgeMap->MarkKnown(key);
             break;
         }
         case FmtStr::TAG_ZONE_ID:
         {
-            Universe::IZone const* const zone = Universe::GetZone(val->Value);
+            Universe::IZone const* const zone = Universe::GetZone((SpaceZoneID)val->Value);
             if (zone != nullptr)
             {
                 s_KnowledgeMap->MarkKnown((unsigned)zone->GetName());

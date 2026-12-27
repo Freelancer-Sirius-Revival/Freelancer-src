@@ -92,7 +92,7 @@ struct CharacterDescription
     unsigned RoomID;
     Costume Cost;
     unsigned NameIDs;
-    unsigned FactionID;
+    ReputationGroupID FactionID;
     char const* Script;
     unsigned BehaviorID;
     char const* Location;
@@ -204,7 +204,7 @@ public:
     // The ids of the shown name, the faction that a click marks as met, and Script, the idle Thorn
     // script.
     unsigned NameIDs;
-    unsigned FactionID;
+    ReputationGroupID FactionID;
     wchar_t* NameWide;          // owned
     // NameAnsi is the name of the placement. The client finds the placement by the name, the
     // character type and the posture. CharType is SETPOINT_CHAR_PC for a player.

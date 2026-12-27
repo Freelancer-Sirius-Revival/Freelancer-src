@@ -237,11 +237,11 @@ void PatrolPath::GetObjectPointIndices(unsigned int objectID, std::vector<int>* 
 }
 
 // Retail: 0x06f37ea0
-bool PatrolPath::GetZoneSegments(unsigned int zoneID, std::vector<PatrolPathSegment>* out)
+bool PatrolPath::GetZoneSegments(SpaceZoneID zoneID, std::vector<PatrolPathSegment>* out)
 {
     out->clear();
 
-    std::map<unsigned int, std::vector<int>>::iterator found = ZoneSteps.find(zoneID);
+    std::map<SpaceZoneID, std::vector<int>>::iterator found = ZoneSteps.find(zoneID);
     if (found == ZoneSteps.end())
         return false;
 
@@ -259,7 +259,7 @@ bool PatrolPath::GetZoneSegments(unsigned int zoneID, std::vector<PatrolPathSegm
 }
 
 // Retail: 0x06f37ff0
-int PatrolPath::GetZoneIDs(std::vector<unsigned int>* out)
+int PatrolPath::GetZoneIDs(std::vector<SpaceZoneID>* out)
 {
     out->clear();
     out->reserve(ZoneSteps.size());

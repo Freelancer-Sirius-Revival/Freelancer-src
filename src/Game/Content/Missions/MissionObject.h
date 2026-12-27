@@ -152,7 +152,7 @@ struct MissionSolar
     StarSystemID SystemID;
     unsigned int LoadoutID;
     int VibeGroupID;
-    unsigned int Faction;                             // reputation group; -1 for none
+    ReputationGroupID Faction;                        // reputation group; -1 for none
     unsigned int BaseID;
     unsigned int VoiceID;
     unsigned int CostumeID;

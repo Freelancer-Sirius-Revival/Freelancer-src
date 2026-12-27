@@ -129,7 +129,7 @@ CShip::CShip()
     : CEqObj(CLASS_SHIP)
     , PhySys::CController()
 {
-    GroupID = 0;
+    GroupID = NO_PLAYER_GROUP_ID;
     m_FormationSpeed = 0.0f;
     m_JumpedOut = 0;
     m_AtmosphereSolar = nullptr;
@@ -641,7 +641,7 @@ unsigned CShip::GetGroupName() const
 {
     if (m_GroupNameID != 0)
         return m_GroupNameID;
-    unsigned affiliation = 0;
+    ReputationGroupID affiliation = NO_AFFILIATION;
     VibeResult const result = Reputation::Vibe::GetAffiliation(GetVibe(), affiliation, false);
     if (result == VIBE_RESULT_OK)
         return Reputation::GetName(affiliation);

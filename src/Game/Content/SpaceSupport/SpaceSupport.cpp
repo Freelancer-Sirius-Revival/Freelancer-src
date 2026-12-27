@@ -57,7 +57,7 @@ namespace
     float s_SpaceSupportHeartbeat = 1.0f;
 
     // MakeID("fc_n_grp").
-    unsigned int const NOMAD_GROUP_ID = 0x62e8;
+    ReputationGroupID const NOMAD_GROUP_ID = (ReputationGroupID)0x62e8;
     bool s_PhantomLootExcludesNomads = true;
     // While false, every point is outside every sphere.
     bool s_ExclusionSpheresActive = true;
@@ -154,7 +154,7 @@ namespace
         for (unsigned int index = 0; index < count; ++index)
         {
             int solarRep = -1;
-            unsigned int affiliation = NO_AFFILIATION;
+            ReputationGroupID affiliation = NO_AFFILIATION;
             if (pub::SpaceObj::GetSolarRep(objects[index], solarRep) != 0)
                 continue;
             if (pub::Reputation::GetAffiliation(solarRep, affiliation) != 0)

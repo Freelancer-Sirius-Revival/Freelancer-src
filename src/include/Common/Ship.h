@@ -264,7 +264,7 @@ public:
 
     // The multiplayer group, 0 for none. Client and server set it; ships with the same id are in
     // one group.
-    unsigned GroupID;
+    PlayerGroupID GroupID;
 private:
     ObjRWWatcher m_FormationLeader;
 public:
