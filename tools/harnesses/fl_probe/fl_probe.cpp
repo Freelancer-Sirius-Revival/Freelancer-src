@@ -228,7 +228,7 @@ bool PatchModuleIat(HMODULE mod, const char* dllName, const char* procName, void
             }
             auto* ibn =
                 reinterpret_cast<const IMAGE_IMPORT_BY_NAME*>(base + origThunk->u1.AddressOfData);
-            if (std::strcmp(reinterpret_cast<const char*>(ibn->Name), procName) != 0) {
+            if (!IsSameExport(procName, reinterpret_cast<const char*>(ibn->Name))) {
                 continue;
             }
             void* currentFn = reinterpret_cast<void*>(static_cast<uintptr_t>(iatThunk->u1.Function));

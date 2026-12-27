@@ -393,7 +393,7 @@ public:
             character.id = info.ID;
             character.name = info.Name;
             character.baseID = info.BaseID;
-            character.systemID = info.SystemID;
+            character.systemID = (unsigned)info.SystemID;
             character.locationID = info.LocationID;
             character.equipment = info.Equipment;
             names += (names.empty() ? "\"" : ",\"") + JsonEscape(ToUtf8(info.Name.c_str())) + "\"";

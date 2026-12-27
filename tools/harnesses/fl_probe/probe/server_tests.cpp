@@ -775,7 +775,7 @@ void InstallMissileHooks(HMODULE serverDll) {
     g_Missile.getAngularVelocityOS = reinterpret_cast<FnPhySysGetVector>(
         GetProcAddress(common, "?GetAngularVelocityOS@PhySys@@YA?AVVector@@PBUCObject@@@Z"));
     g_Missile.getCurrentTime = reinterpret_cast<FnPhySysGetTime>(
-        GetProcAddress(common, "?GetCurrentTime@PhySys@@YA?AVIVP_Time@@I@Z"));
+        FindExport(common, "?GetCurrentTime@PhySys@@YA?AVIVP_Time@@I@Z"));
     g_Missile.getId = reinterpret_cast<FnSimpleGetId>(GetProcAddress(common, "?GetID@CSimple@@QBEABIXZ"));
     const bool resolved = ResolveTraceExports() && g_Missile.getVelocity && g_Missile.getAngularVelocityOS &&
                           g_Missile.getCurrentTime && g_Missile.getId;

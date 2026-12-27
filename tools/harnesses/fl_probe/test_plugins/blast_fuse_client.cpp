@@ -7,6 +7,7 @@
 
 #include "Decomp/PluginClient.h"
 #include "Server/SpaceObjInfo.h"
+#include "../export_lookup.h"
 
 #include <windows.h>
 #include <math.h>
@@ -55,7 +56,7 @@ namespace
     template <class Function>
     Function Export(char const* module, char const* name)
     {
-        return reinterpret_cast<Function>(GetProcAddress(GetModuleHandleA(module), name));
+        return reinterpret_cast<Function>(FindExport(GetModuleHandleA(module), name));
     }
 
     void Log(char const* text)
@@ -87,7 +88,7 @@ namespace
         GetRepFn const getRep = Export<GetRepFn>("Server.dll", "?GetRep@SpaceObj@pub@@YAHIAAH@Z");
         pub::SpaceObj::ShipInfo info = {};
         info.ControllerID = CONTENT_CONTROLLER_ID;
-        info.SystemID = ID("Li01");
+        info.SystemID = (StarSystemID)ID("Li01");
         info.ShipArchID = ID("li_fighter");
         info.LoadoutID = ID("MSN02_King");
         info.HitPts = 1000;

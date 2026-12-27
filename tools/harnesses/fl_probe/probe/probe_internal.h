@@ -25,6 +25,8 @@
 #include <psapi.h>
 #pragma warning(pop)
 
+#include "../export_lookup.h"
+
 #include <algorithm>
 #include <array>
 #include <cctype>

@@ -895,7 +895,7 @@ bool ReportPosition(const std::string& text, float out[3]) {
 
 template <typename Fn>
 Fn RemoteServerExport(const char* name) {
-    return reinterpret_cast<Fn>(GetProcAddress(GetModuleHandleA("remoteserver.dll"), name));
+    return reinterpret_cast<Fn>(FindExport(GetModuleHandleA("remoteserver.dll"), name));
 }
 
 void ResolveClientReportAccess() {

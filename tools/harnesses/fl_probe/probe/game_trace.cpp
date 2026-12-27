@@ -1264,7 +1264,7 @@ bool ResolveTraceExports() {
     fns.getShip = reinterpret_cast<FnPlayerGetId>(
         GetProcAddress(server, "?GetShip@Player@pub@@YAHABIAAI@Z"));
     fns.getSystem = reinterpret_cast<FnPlayerGetId>(
-        GetProcAddress(server, "?GetSystem@Player@pub@@YAHABIAAI@Z"));
+        FindExport(server, "?GetSystem@Player@pub@@YAHABIAAI@Z"));
     fns.getBase = reinterpret_cast<FnPlayerGetId>(
         GetProcAddress(server, "?GetBase@Player@pub@@YAHABIAAI@Z"));
     fns.inspectCash = reinterpret_cast<FnPlayerInspectCash>(
@@ -1277,7 +1277,7 @@ bool ResolveTraceExports() {
             GetProcAddress(server, "?EnumerateCargo@Player@pub@@YAHABIAAUCargoEnumerator@2@@Z"));
     }
     fns.scanObjects = reinterpret_cast<FnScanObjects>(
-        GetProcAddress(server, "?ScanObjects@System@pub@@YAHABIQAIIABVVector@@MIAAI@Z"));
+        FindExport(server, "?ScanObjects@System@pub@@YAHABIQAIIABVVector@@MIAAI@Z"));
     fns.getLocation = reinterpret_cast<FnSpaceObjGetLocation>(
         GetProcAddress(server, "?GetLocation@SpaceObj@pub@@YAHIAAVVector@@AAVMatrix@@@Z"));
     fns.getMotion = reinterpret_cast<FnObjGetMotion>(

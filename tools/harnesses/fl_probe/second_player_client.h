@@ -163,7 +163,7 @@ public:
     void SendServerMiscObjUpdatePlayerGroup(unsigned int clientID, unsigned int playerID,
                                             unsigned int groupID) override {}
     void SendServerMiscObjUpdateSystem(unsigned int clientID, unsigned int playerID,
-                                       unsigned int systemID) override {}
+                                       StarSystemID systemID) override {}
     void SendServerMiscObjUpdateFormation(unsigned int clientID,
                                           const std::vector<unsigned int>& memberIDs) override {}
     void SendServerFormationUpdate(unsigned int clientID, unsigned int leaderID, const Vector& offset) override {}
