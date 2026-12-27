@@ -873,19 +873,11 @@ private:
 
 } // namespace SrvAsteroid
 
-// The ships that have left through a dock object. Server_UpdateSpace reports them to the
-// controllers. ~CSrvShip takes itself out.
-extern std::list<CSrvShip*> g_DockExitedShips;
+// The ship has left through a dock object. Server_UpdateSpace reports it to the controllers.
 void ShipQueueDockExited(CSrvShip* exitedShip);
 void ShipForgetDockExited(CSrvShip const* exitedShip);
 
-// Objects between two systems: a system change without a target system puts them here.
-struct InTransitObject
-{
-    PhySys::CreateParms Parms;   // from LeaveSystem
-    CSrvGameObject* Obj;
-};
-extern std::list<InTransitObject> g_InTransitObjects;
+// Objects between two systems: a system change without a target system puts them into a list.
 
 // false when obj is not in the list.
 bool Server_TakeInTransit(CSrvGameObject const* obj, PhySys::CreateParms& outParms);
@@ -916,5 +908,6 @@ class Quaternion;
 void Server_GetLaunchPosition(GameClientID playerID, WorldObjectID* outObjID, int* outKind,
                               Vector* outPos, Quaternion* outOrient);
 
-// pub::ReportFreeTerminal writes the free terminal here during FREE_TERMINAL_REQUEST.
-extern int g_ReportedFreeTerminal;
+// Asks the controllers for a free terminal of the object. pub::AI::NO_DOCK_PORT when none of them
+// calls pub::ReportFreeTerminal.
+int Server_RequestFreeTerminal(WorldObjectID dockTargetID, GameClientID playerID);

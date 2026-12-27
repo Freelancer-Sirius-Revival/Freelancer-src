@@ -605,12 +605,7 @@ void SysDB_Shutdown();
 // "Allow Players to Harm Other Players" of FLServer; set at the start of the server.
 extern bool g_AllowPvp;
 
-// The last object that Server_LookupGameObject has found, and its system. The object is null when
-// it no longer exists.
-struct BaseWatcher;
-extern BaseWatcher g_LookupCacheObject;
-extern CStarSystem* g_LookupCacheSystem;
-
-// Does nothing for another object.
+// Server_FindObject keeps the last object that it has found. Call this before the object goes away or
+// changes its system. Does nothing for another object.
 void Server_LookupCacheForget(WorldObjectID const& objID);
 
