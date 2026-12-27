@@ -433,8 +433,8 @@ void InventoryShipModel::RefreshView()
 int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* owner,
                          EquipDescList const* saved)
 {
-    unsigned const baseID = GetClientLocationCurrentBase();
-    if (baseID == 0)
+    UniverseBaseID const baseID = GetClientLocationCurrentBase();
+    if (baseID == NO_BASE_ID)
         return 0;
 
     ClientMarket const* const market = GetClientLocationBaseMarket(baseID);
@@ -475,8 +475,8 @@ int NNShipResaleValue(GameArchetypeID shipArchID, bool applyCondition)
 {
     if (shipArchID == NO_ARCHETYPE_ID)
         return 0;
-    unsigned const baseID = GetClientLocationCurrentBase();
-    if (baseID == 0)
+    UniverseBaseID const baseID = GetClientLocationCurrentBase();
+    if (baseID == NO_BASE_ID)
         return 0;
     ClientMarket const* const market = GetClientLocationBaseMarket(baseID);
     if (market == nullptr)

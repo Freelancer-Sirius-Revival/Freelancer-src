@@ -222,7 +222,7 @@ void CNNNavMap::BeginViewFade(NavMapView view)
     m_TransitionDuration = g_NavMapSettings.ViewSwitchSeconds;
 }
 
-bool NavMapFindDockingObject(Universe::ISystem const& system, unsigned baseID, Vector* outPos)
+bool NavMapFindDockingObject(Universe::ISystem const& system, UniverseBaseID baseID, Vector* outPos)
 {
     Universe::SystemObject object;
     unsigned const count = (unsigned)system.GetObjectCount();
@@ -240,7 +240,7 @@ bool NavMapFindDockingObject(Universe::ISystem const& system, unsigned baseID, V
 namespace
 {
     // Zero when no mission has created the base.
-    Vector MissionBasePosition(unsigned baseID)
+    Vector MissionBasePosition(UniverseBaseID baseID)
     {
         Vector pos;
         int idsInfo;
@@ -251,7 +251,7 @@ namespace
 } // namespace
 
 // Retail: 0x0048d780
-Vector* NavMapBasePosition(Vector* out, unsigned baseID, StarSystemID systemID)
+Vector* NavMapBasePosition(Vector* out, UniverseBaseID baseID, StarSystemID systemID)
 {
     Universe::ISystem const* const system = Universe::GetSystem(systemID);
     if (system == nullptr)
@@ -263,7 +263,7 @@ Vector* NavMapBasePosition(Vector* out, unsigned baseID, StarSystemID systemID)
 
 // Solars created by a mission are not cached.
 // Retail: 0x00491e10
-Vector* CNNNavMap::CachedBasePosition(Vector* out, unsigned baseID,
+Vector* CNNNavMap::CachedBasePosition(Vector* out, UniverseBaseID baseID,
                                           Universe::ISystem const* system)
 {
     if (m_CachedBaseID == baseID)
@@ -407,7 +407,7 @@ void NavMapSetGroupPositions(void const* data, unsigned int size)
     for (int index = 0; index < count; ++index, ++record)
     {
         NavMapGroupMember member;
-        if (record->BaseID != 0)
+        if (record->BaseID != NO_BASE_ID)
         {
             Vector pos;
             NavMapBasePosition(&pos, record->BaseID, record->SystemID);
@@ -426,7 +426,7 @@ void NavMapSetGroupPositions(void const* data, unsigned int size)
             continue;
 
         member.Pos = record->Pos;
-        member.BaseID = 0;
+        member.BaseID = NO_BASE_ID;
         member.SystemID = record->SystemID;
         member.RepID = record->RepID;
         g_NavMapGroupPositions.push_back(member);
@@ -661,7 +661,7 @@ bool CNNNavMap::ResolveBestPathWaypoint(int index, Vector* outPos, StarSystemID*
 
         // The object that docks with the base. With a system token before it, the search starts at
         // that system and goes on in the systems after it.
-        unsigned const baseID = token->Value;
+        UniverseBaseID const baseID = (UniverseBaseID)token->Value;
         Universe::ISystem const* system = Universe::GetFirstSystem();
         if (systemKnown)
             system = Universe::GetSystem(*outSystem);

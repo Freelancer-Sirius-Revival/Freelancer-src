@@ -71,7 +71,7 @@ namespace
         m_FirstFramePending = true;
         s_ContinueRequested = false;
         m_ParentWindow->HideAndDeactivate();
-        SetPlayerBaseID(0);
+        SetPlayerBaseID(NO_BASE_ID);
         NNSystemShutdown();
     }
 
@@ -88,7 +88,7 @@ namespace
         state->m_FirstFramePending = true;
         s_NavMapUp = false;
         s_ContinueRequested = false;
-        SetGameflowLocationBase(0);
+        SetGameflowLocationBase(NO_BASE_ID);
         state->m_Idle = true;
         state->m_ParentWindow = WinFactoryCreate("BriefingParentWindow", "StaticControl", nullptr,
                                                nullptr);

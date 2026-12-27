@@ -33,7 +33,7 @@ namespace
     BaseWatcher s_BestPathBaseWatcher;
     // 0 for a base that does not exist.
     StarSystemID s_BestPathBaseSystem = NO_SYSTEM_ID;
-    unsigned s_BestPathBaseID = 0;
+    UniverseBaseID s_BestPathBaseID = NO_BASE_ID;
     bool s_BestPathBaseSearched = false;
 
     // Watches the first solar at which a ship docks with the base.
@@ -55,7 +55,7 @@ namespace
     }
 
     // Null while the player is in another system than the base.
-    IObjRW* ResolveBaseObject(unsigned baseID)
+    IObjRW* ResolveBaseObject(UniverseBaseID baseID)
     {
         if (s_BestPathBaseID != baseID)
         {
@@ -92,7 +92,7 @@ namespace
         unsigned const data = token->Value;
         if (token->TypeTag == FmtStr::TAG_REP_INSTANCE)
             return ClientObjDB_FindEqObjByVibeID(data);
-        return ResolveBaseObject(data);
+        return ResolveBaseObject((UniverseBaseID)data);
     }
 } // namespace
 

@@ -193,8 +193,8 @@ struct CRoomRuntime : public CRoomObject, public CEventHandler
     // Loads the room.
     static CRoomRuntime* Create(RoomData* room);
 
-    unsigned GetBaseID() const { return m_BaseID; }
-    unsigned GetRoomID() const { return m_RoomID; }
+    UniverseBaseID GetBaseID() const { return m_BaseID; }
+    BaseRoomID GetRoomID() const { return m_RoomID; }
     RoomData* GetRoom() const { return m_Room; }
     CRoomCamera* GetCamera() const { return m_Camera; }
     // Allows the player to skip the camera movement.
@@ -204,8 +204,8 @@ struct CRoomRuntime : public CRoomObject, public CEventHandler
 private:
     static const int CHARACTER_SLOTS = 64;
 
-    unsigned m_BaseID;
-    unsigned m_RoomID;
+    UniverseBaseID m_BaseID;
+    BaseRoomID m_RoomID;
     RoomData* m_Room;
     // The room's main prop; set by LoadProps.
     InstanceIndex m_MainInstance{};

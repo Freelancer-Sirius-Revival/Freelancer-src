@@ -404,7 +404,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
         case L'B':
         {
             Universe::IBase const* base =
-                Universe::GetBase(val->Value);
+                Universe::GetBase((UniverseBaseID)val->Value);
             if (base == nullptr)
                 break;
             MiscUtilAppendIDs(&cursor, end, (unsigned)base->StridName);

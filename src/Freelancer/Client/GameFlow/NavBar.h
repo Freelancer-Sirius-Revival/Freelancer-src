@@ -160,7 +160,7 @@ private:
     FadeStep m_FadeStep;
     float m_FadeTimer;
     bool m_VirtualRoomPending;
-    unsigned m_VirtualRoomLocation;
+    BaseRoomID m_VirtualRoomLocation;
     bool m_ScriptRunning;
     float m_LayoutDelay;
     bool m_RepairRedirect;

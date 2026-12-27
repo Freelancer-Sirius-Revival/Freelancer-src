@@ -230,7 +230,7 @@ void GFScriptSequence::StartEntry(int index)
     m_Entries[m_Current].Script->SetMirror(&m_Mirror);
 
     GFScriptSettings settings = m_Settings;
-    if (m_Settings.Location != 0 && NextEntryIndex() >= (int)m_Entries.size())
+    if (m_Settings.Location != NO_ROOM_ID && NextEntryIndex() >= (int)m_Entries.size())
         settings.Fade = true;
 
     GFScriptEntry const& started = m_Entries[m_Current];
@@ -338,9 +338,9 @@ void GFScriptSequence::StopPlayback(bool aborted)
     RefreshLoadingProgress();
 
     bool moved = false;
-    if (m_Settings.Location != 0)
+    if (m_Settings.Location != NO_ROOM_ID)
     {
-        if (m_Settings.Location == g_SpaceflightLocationID.ID)
+        if (m_Settings.Location == (BaseRoomID)g_SpaceflightLocationID.ID)
         {
             RequestGameflowMissionBriefing();
         }

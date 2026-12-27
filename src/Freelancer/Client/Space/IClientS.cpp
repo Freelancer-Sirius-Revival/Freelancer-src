@@ -998,7 +998,7 @@ void IClientImpl::SendServerLand(GameClientID /*clientID*/, const ServerLandInfo
     }
     if (IsPlayerGameobj(ship))
     {
-        unsigned const enterBase =
+        UniverseBaseID const enterBase =
             (dock != nullptr)
                 ? ObjectCast<CEqObj>(dock->GetObject(), CObject::CLASS_SOLAR)->GetDockTarget()
                 : info.BaseID;

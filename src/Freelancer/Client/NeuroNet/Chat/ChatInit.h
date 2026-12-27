@@ -200,7 +200,7 @@ int ChatGetServerMotdVersion();
 // the lists.
 RenderDisplayList* ChatGetSystemName(StarSystemID systemID);
 RenderDisplayList* ChatGetShipArchName(GameArchetypeID shipArchID);
-RenderDisplayList* ChatGetBaseName(unsigned baseID);
+RenderDisplayList* ChatGetBaseName(UniverseBaseID baseID);
 
 void ChatSetInputOpen(bool open);
 

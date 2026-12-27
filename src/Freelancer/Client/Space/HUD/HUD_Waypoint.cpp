@@ -359,7 +359,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     parms.NextRing = 0;
     parms.TradelaneSpaceNameID = 0;
     parms.AtmosphereRange = 0.0f;
-    parms.DockWithBaseID = 0;
+    parms.DockWithBaseID = NO_BASE_ID;
 
     // Each object has a nickname of its own.
     char nickname[0x80];

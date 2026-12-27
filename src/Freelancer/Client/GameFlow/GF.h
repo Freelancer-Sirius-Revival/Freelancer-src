@@ -7,6 +7,7 @@
 // The main loop (ClientState.cpp) enters it for CLIENT_STATE_BASE, and for CLIENT_STATE_LOAD_GAME
 // when the saved game is in a base. InitializeEngine calls PreInit; Shutdown runs at exit.
 
+#include "Common/IDTypes.h"
 #include "Core/IEnvironment.h"
 
 class CHotspot;
@@ -21,7 +22,7 @@ bool ShutdownGameflow();
 
 // locationID 0 is the start room of the base. The text on arrival is shown unless fromIntro is set.
 // Always returns true.
-bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro);
+bool EnterGameflowBase(UniverseBaseID baseID, BaseRoomID locationID, bool fromIntro);
 
 // Fades to black at once and lets the next frame of the base change to
 // CLIENT_STATE_MISSION_BRIEFING.
@@ -39,8 +40,8 @@ void SetGameflowArrivalDelayMs(unsigned delayMs);
 void RequestGameflowLaunch();
 
 // The base of the mission briefing.
-void SetGameflowLocationBase(unsigned baseID);
-unsigned GetGameflowLocationBase();
+void SetGameflowLocationBase(UniverseBaseID baseID);
+UniverseBaseID GetGameflowLocationBase();
 
 // Removes the black bars, for example after a change of the window size.
 void ResetGameflowRoomLetterbox();

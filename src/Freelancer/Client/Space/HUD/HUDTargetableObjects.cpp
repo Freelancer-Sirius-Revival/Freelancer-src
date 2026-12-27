@@ -2059,7 +2059,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
         // Ships, objects that belong to a base, trade lanes and jump gates show the second line
         // of the caption.
         bool const docked = IsObjectClass(simple, CObject::CLASS_EQ_OBJ) &&
-                             static_cast<CEqObj const*>(simple)->GetBase() != 0;
+                             static_cast<CEqObj const*>(simple)->GetBase() != NO_BASE_ID;
         HUDCaptionMode const mode =
             (ship != nullptr || docked || tradeLaneRing || jumpGate) ? CAPTION_LOCATION : CAPTION_NAME;
         if (HUDBuildObjectCaption(simple, &caption, mode, false))

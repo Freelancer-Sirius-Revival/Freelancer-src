@@ -76,7 +76,7 @@ namespace
             return;
         DecompClientPlayerState result = {sizeof(DecompClientPlayerState)};
         result.SinglePlayer = SinglePlayer() ? 1 : 0;
-        result.InSpace = GetPlayerShipID() != 0 && GetPlayerBaseID() == 0 ? 1 : 0;
+        result.InSpace = GetPlayerShipID() != 0 && GetPlayerBaseID() == NO_BASE_ID ? 1 : 0;
         CShip const* const ship = result.InSpace != 0 ? GetPlayerShipObject() : nullptr;
         IObjRW const* const target = ship != nullptr ? ship->GetTarget() : nullptr;
         unsigned int type = 0;
@@ -93,10 +93,10 @@ namespace
 
     int __cdecl EnterBase(unsigned int baseID)
     {
-        if (!SinglePlayer() || GetPlayerBaseID() == 0 || IsLetterboxVisible())
+        if (!SinglePlayer() || GetPlayerBaseID() == NO_BASE_ID || IsLetterboxVisible())
             return 0;
-        BaseData const* const base = BaseDataListGet()->GetBaseData(baseID);
-        if (base == nullptr || base->StartRoomID == 0)
+        BaseData const* const base = BaseDataListGet()->GetBaseData((UniverseBaseID)baseID);
+        if (base == nullptr || base->StartRoomID == NO_ROOM_ID)
             return 0;
         QueueClientLocationChange(base->StartRoomID, 0.0f, true);
         return 1;
@@ -179,7 +179,7 @@ namespace
 
     int __cdecl Launch()
     {
-        if (GetPlayerBaseID() == 0 || IsLetterboxVisible())
+        if (GetPlayerBaseID() == NO_BASE_ID || IsLetterboxVisible())
             return 0;
         return CNavBar::LaunchFromBar() ? 1 : 0;
     }
