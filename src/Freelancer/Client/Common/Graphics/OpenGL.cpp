@@ -215,12 +215,13 @@ namespace
 
         pipe->DrawIndexedPrimitiveUp(D3DPT_TRIANGLELIST, WIN3D_FVF, s_Vertices, vertexCount, quadIndices, out, 0);
     }
-} // namespace
 
-Transform g_Win3DModelview = {Matrix(1.0f, 0.0f, 0.0f,
-                                     0.0f, 1.0f, 0.0f,
-                                     0.0f, 0.0f, 1.0f),
-                              {0.0f, 0.0f, 0.0f}};
+    // Used by Win3DEnd.
+    Transform s_Win3DModelview = {Matrix(1.0f, 0.0f, 0.0f,
+                                         0.0f, 1.0f, 0.0f,
+                                         0.0f, 0.0f, 1.0f),
+                                  {0.0f, 0.0f, 0.0f}};
+} // namespace
 
 // Retail: 0x004213d0
 void Win3DResetState()
@@ -230,7 +231,7 @@ void Win3DResetState()
     s_PrimitiveMode = NO_PRIMITIVE_MODE;
     s_VertexCount = 0;
     s_IndexCount = 0;
-    TransformSetIdentity(g_Win3DModelview);
+    TransformSetIdentity(s_Win3DModelview);
     s_AlphaBlendEnable = 0;
     s_DepthTest = 1;
     s_DepthWrite = true;
@@ -607,7 +608,7 @@ void Win3DSetOrtho2DForCamera(CSpaceCamera* cam)
 void Win3DSetProjection(float left, float right, float bottom, float top, float nearPlane,
                         float farPlane)
 {
-    TransformSetIdentity(g_Win3DModelview);
+    TransformSetIdentity(s_Win3DModelview);
 
     IRenderPipeline* const pipe = GetPipeline();
     // A pipeline that does not answer gets one modelview.
@@ -616,12 +617,12 @@ void Win3DSetProjection(float left, float right, float bottom, float top, float 
 
     if (pipelineState != 0)
     {
-        pipe->SetModelview(&g_Win3DModelview);
+        pipe->SetModelview(&s_Win3DModelview);
     }
     else
     {
-        pipe->SetWorld(&g_Win3DModelview);
-        pipe->SetView(&g_Win3DModelview);
+        pipe->SetWorld(&s_Win3DModelview);
+        pipe->SetView(&s_Win3DModelview);
     }
 
     if (s_ProjectionCacheEnabled)
@@ -673,7 +674,7 @@ void Win3DBindModelview(ICamera* camera, Transform const* xform)
         src = &local;
     }
 
-    g_Win3DModelview = *src;
+    s_Win3DModelview = *src;
 
     // A pipeline that does not answer gets one modelview.
     IRenderPipeline* const pipe = DALib::g_Pipeline;
@@ -681,7 +682,7 @@ void Win3DBindModelview(ICamera* camera, Transform const* xform)
     pipe->GetPipelineState(PIPELINE_STATE_VIEWSPACE, &viewspace);
     if (viewspace != 0)
     {
-        pipe->SetModelview(&g_Win3DModelview);
+        pipe->SetModelview(&s_Win3DModelview);
         return;
     }
 
@@ -746,14 +747,14 @@ void Win3DApplyCamera(ICamera* camera)
     Win3DSetPerspective(fovY, aspect, zNear, zFar);
 
     const Transform* const view = camera->GetViewTransform();
-    g_Win3DModelview = *view;
+    s_Win3DModelview = *view;
 
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     int viewspace = 1;
     pipe->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewspace);
     if (viewspace != 0)
     {
-        pipe->SetModelview(&g_Win3DModelview);
+        pipe->SetModelview(&s_Win3DModelview);
         return;
     }
 
@@ -825,7 +826,7 @@ void Win3DEnd()
         pipe->GetRenderState(RS_LIGHTING, &savedLighting);
         pipe->SetRenderState(RS_LIGHTING, s_Lighting);
 
-        pipe->SetModelview(&g_Win3DModelview);
+        pipe->SetModelview(&s_Win3DModelview);
 
         const unsigned vertexCount = (unsigned)s_VertexCount;
 

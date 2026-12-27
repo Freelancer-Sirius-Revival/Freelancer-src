@@ -13,6 +13,46 @@
 
 namespace
 {
+    struct GFCameraSlot
+    {
+        CRoomCamera* Camera;
+        Vector Pos;
+        Matrix Orient;
+        float HalfFovXDeg;
+        float ZNear;
+        float ZFar;
+    };
+
+    // The cameras of all scripts. Of the slots that can be active, the one with the highest
+    // priority controls the camera of its room.
+    struct GFCameraPool
+    {
+        static const int SLOT_COUNT = 256;
+        static const int EMPTY_PRIORITY = -256;
+        static const int NO_SLOT = -1;
+        static const int FREE_PRIORITY = -1;
+
+        GFCameraSlot Slots[SLOT_COUNT];
+        int Priority[SLOT_COUNT];
+        bool CanBeActive[SLOT_COUNT];
+        bool Occupied[SLOT_COUNT];
+        int ActiveIndex;
+
+        // Empties all slots.
+        GFCameraPool();
+        ~GFCameraPool();
+        void Reset();
+
+        // Returns the slot, or NO_SLOT when all are taken. The slot becomes active when it can and
+        // its priority is higher than that of the active one. The camera does not change yet.
+        int Allocate(int slotPriority, CRoomCamera* camera, bool slotCanBeActive);
+
+        // When the slot was active, the next one takes over and its values go to its camera.
+        void Free(int slot);
+    };
+
+    GFCameraPool s_GFCameraPool;
+
     void ResetSlot(GFCameraSlot& slot)
     {
         slot.Camera = nullptr;
@@ -23,8 +63,6 @@ namespace
         slot.ZFar = 1000000.0f;
     }
 } // namespace
-
-GFCameraPool g_GFCameraPool;
 
 // Retail: 0x00450370
 GFCameraPool::GFCameraPool()
@@ -123,7 +161,7 @@ namespace
         static GFCameraSlot s_NoSlot = {};
         if (slot < 0)
             return s_NoSlot;
-        return g_GFCameraPool.Slots[slot];
+        return s_GFCameraPool.Slots[slot];
     }
 
     // local3 is relative to the script frame.
@@ -134,7 +172,7 @@ namespace
         Vector const world = frame.TransFromFrame(*local3);
         GFCameraSlot& target = PoolSlotAt(slot);
         target.Pos = world;
-        if (slot == g_GFCameraPool.ActiveIndex)
+        if (slot == s_GFCameraPool.ActiveIndex)
             RoomCameraSetPosition(target.Camera, &target.Pos);
     }
 
@@ -145,7 +183,7 @@ namespace
         Matrix const world = frame.TransFromFrame(*local);
         GFCameraSlot& target = PoolSlotAt(slot);
         target.Orient = world;
-        if (slot == g_GFCameraPool.ActiveIndex)
+        if (slot == s_GFCameraPool.ActiveIndex)
             RoomCameraSetOrientation(target.Camera, &target.Orient);
     }
 
@@ -181,7 +219,7 @@ CThornCamera::CThornCamera(Csys const& scriptFrame, GFScript* owner,
 // Retail: 0x00450830
 void CThornCamera::Register(CRoomCamera* camera, int priority, bool canBeActive)
 {
-    m_PoolSlot = g_GFCameraPool.Allocate(priority, camera, canBeActive);
+    m_PoolSlot = s_GFCameraPool.Allocate(priority, camera, canBeActive);
 }
 
 // Retail: 0x00450940
@@ -238,7 +276,7 @@ Genresult DACOM_API CThornCamera::SetFov(const float* fov)
     float value;
     value = *fov;
     slot.HalfFovXDeg = value;
-    if (m_PoolSlot == g_GFCameraPool.ActiveIndex)
+    if (m_PoolSlot == s_GFCameraPool.ActiveIndex)
         slot.Camera->SetHalfFovXValue(&value);
     return GR_OK;
 }
@@ -252,7 +290,7 @@ Genresult DACOM_API CThornCamera::SetNear(const float* nearPlane)
     float value;
     value = *nearPlane;
     slot.ZNear = value;
-    if (m_PoolSlot == g_GFCameraPool.ActiveIndex)
+    if (m_PoolSlot == s_GFCameraPool.ActiveIndex)
         slot.Camera->SetZNearValue(&value);
     return GR_OK;
 }
@@ -266,7 +304,7 @@ Genresult DACOM_API CThornCamera::SetFar(const float* farPlane)
     float value;
     value = *farPlane;
     slot.ZFar = value;
-    if (m_PoolSlot == g_GFCameraPool.ActiveIndex)
+    if (m_PoolSlot == s_GFCameraPool.ActiveIndex)
         slot.Camera->SetZFarValue(&value);
     return GR_OK;
 }
@@ -297,7 +335,7 @@ void CThornCamera::Stop()
 {
     if (m_PoolSlot < 0)
         return;
-    g_GFCameraPool.Free(m_PoolSlot);
+    s_GFCameraPool.Free(m_PoolSlot);
 }
 
 // Retail: 0x00450870

@@ -37,37 +37,51 @@ void GFSetSceneAmbient(float r, float g, float b)
     EngineLightSetAmbientRGBBytes(rgb);
 }
 
-GFFogState g_GFFog = {};
+namespace
+{
+    struct GFFogState
+    {
+        bool On;
+        unsigned Color;          // 0x00RRGGBB
+        float Start;
+        float End;
+        float Density;
+        unsigned TableMode;
+        unsigned VertexMode;
+    };
+
+    GFFogState s_GFFog = {};
+} // namespace
 
 // Retail: 0x004546d0
 void GFFogReset()
 {
-    g_GFFog.On = false;
-    g_GFFog.Color = 0;
-    g_GFFog.Start = 0.0f;
-    g_GFFog.End = 0.0f;
-    g_GFFog.Density = 0.0f;
-    g_GFFog.TableMode = 0;
-    g_GFFog.VertexMode = 0;
+    s_GFFog.On = false;
+    s_GFFog.Color = 0;
+    s_GFFog.Start = 0.0f;
+    s_GFFog.End = 0.0f;
+    s_GFFog.Density = 0.0f;
+    s_GFFog.TableMode = 0;
+    s_GFFog.VertexMode = 0;
 }
 
 void GFFogSetOn(bool on)
 {
     bool const slider = RtcSlider::IsEnabled("fog");
-    g_GFFog.On = on && slider;
+    s_GFFog.On = on && slider;
 }
 
 // Fog with a table mode also needs a device with W fog.
 // Retail: 0x00454700
 bool GFFogIsActive()
 {
-    if (!g_GFFog.On)
+    if (!s_GFFog.On)
         return false;
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return false;
     if (GetGameOption(GAME_OPT_NEBULA) == 0)
         return false;
-    if (g_GFFog.TableMode == 0)
+    if (s_GFFog.TableMode == 0)
         return true;
     unsigned long wFogAbility = 0;
     DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_FOG_W, &wFogAbility);
@@ -79,14 +93,14 @@ void GFFogSetColor(int const* rgb3)
     unsigned const r = (unsigned)rgb3[0] & 0xff;
     unsigned const g = (unsigned)rgb3[1] & 0xff;
     unsigned const b = (unsigned)rgb3[2] & 0xff;
-    g_GFFog.Color = (((r << 8) | g) << 8) | b;
+    s_GFFog.Color = (((r << 8) | g) << 8) | b;
 }
 
 void GFFogGetColor(int* rgb3)
 {
-    rgb3[0] = (int)((g_GFFog.Color >> 16) & 0xff);
-    rgb3[1] = (int)((g_GFFog.Color >> 8) & 0xff);
-    rgb3[2] = (int)(g_GFFog.Color & 0xff);
+    rgb3[0] = (int)((s_GFFog.Color >> 16) & 0xff);
+    rgb3[1] = (int)((s_GFFog.Color >> 8) & 0xff);
+    rgb3[2] = (int)(s_GFFog.Color & 0xff);
 }
 
 void GFFogSetRangeValue(const float* start, const float* end, const float* density)
@@ -94,40 +108,40 @@ void GFFogSetRangeValue(const float* start, const float* end, const float* densi
     float const newStart = *start;
     float const newEnd = *end;
     float const newDensity = *density;
-    g_GFFog.Start = newStart;
-    g_GFFog.End = newEnd;
-    g_GFFog.Density = newDensity;
+    s_GFFog.Start = newStart;
+    s_GFFog.End = newEnd;
+    s_GFFog.Density = newDensity;
 }
 
 void GFFogGetRange(float* start, float* end, float* density)
 {
-    *start = g_GFFog.Start;
-    *end = g_GFFog.End;
-    *density = g_GFFog.Density;
+    *start = s_GFFog.Start;
+    *end = s_GFFog.End;
+    *density = s_GFFog.Density;
 }
 
 void GFFogSetMode(bool table, unsigned mode)
 {
     if (table)
     {
-        g_GFFog.TableMode = mode;
-        g_GFFog.VertexMode = 0;
+        s_GFFog.TableMode = mode;
+        s_GFFog.VertexMode = 0;
         return;
     }
-    g_GFFog.TableMode = 0;
-    g_GFFog.VertexMode = mode;
+    s_GFFog.TableMode = 0;
+    s_GFFog.VertexMode = mode;
 }
 
 void GFFogGetMode(bool* table, unsigned* mode)
 {
-    if (g_GFFog.VertexMode != 0)
+    if (s_GFFog.VertexMode != 0)
     {
         *table = false;
-        *mode = g_GFFog.VertexMode;
+        *mode = s_GFFog.VertexMode;
         return;
     }
     *table = true;
-    *mode = g_GFFog.TableMode;
+    *mode = s_GFFog.TableMode;
 }
 
 // Retail: 0x00454760
@@ -140,12 +154,12 @@ void GFFogApply()
     }
     IRenderPipeline* pipe = DALib::g_Pipeline;
     pipe->SetRenderState(D3DRS_FOGENABLE, TRUE);
-    pipe->SetRenderState(D3DRS_FOGCOLOR, (int)g_GFFog.Color);
-    pipe->SetRenderState(D3DRS_FOGSTART, BitCast<int>(g_GFFog.Start));
-    pipe->SetRenderState(D3DRS_FOGEND, BitCast<int>(g_GFFog.End));
-    pipe->SetRenderState(D3DRS_FOGDENSITY, BitCast<int>(g_GFFog.Density));
-    pipe->SetRenderState(D3DRS_FOGTABLEMODE, (int)g_GFFog.TableMode);
-    pipe->SetRenderState(D3DRS_FOGVERTEXMODE, (int)g_GFFog.VertexMode);
+    pipe->SetRenderState(D3DRS_FOGCOLOR, (int)s_GFFog.Color);
+    pipe->SetRenderState(D3DRS_FOGSTART, BitCast<int>(s_GFFog.Start));
+    pipe->SetRenderState(D3DRS_FOGEND, BitCast<int>(s_GFFog.End));
+    pipe->SetRenderState(D3DRS_FOGDENSITY, BitCast<int>(s_GFFog.Density));
+    pipe->SetRenderState(D3DRS_FOGTABLEMODE, (int)s_GFFog.TableMode);
+    pipe->SetRenderState(D3DRS_FOGVERTEXMODE, (int)s_GFFog.VertexMode);
 }
 
 // Retail: 0x00454390

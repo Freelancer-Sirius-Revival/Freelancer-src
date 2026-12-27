@@ -134,9 +134,11 @@ void ResolveWin3DAccess() {
             PdbGlobalSearch registry = {"s_Registry", 0};
             SymEnumSymbols(symHandle, base, "*s_Registry", FindPdbGlobal, &registry);
             g_Win3D.registry = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(registry.address));
-            PdbGlobalSearch camera = {"g_Win3DSceneCamera", 0};
-            SymEnumSymbols(symHandle, base, "*g_Win3DSceneCamera", FindPdbGlobal, &camera);
-            g_Win3D.camera = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(camera.address));
+            DWORD64 camera = PdbGlobalAddress(symHandle, base, "s_Win3DSceneCamera");
+            if (camera == 0) {
+                camera = PdbGlobalAddress(symHandle, base, "g_Win3DSceneCamera");  // up to version 1.2
+            }
+            g_Win3D.camera = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(camera));
             SymUnloadModule64(symHandle, base);
         }
         SymCleanup(symHandle);
@@ -182,7 +184,7 @@ void ResolveWin3DAccess() {
 // list's head node), which Win3DPick walks. The probe reads that list (data only; the addresses and member offsets come from
 // freelancer.pdb), takes the objects that are active and visible with every ancestor visible
 // (and pickable for a click), and projects each one's position (Placement.translation) to the
-// screen with the interface camera g_Win3DSceneCamera. The cursor ray is the camera rotation
+// screen with the interface camera s_Win3DSceneCamera. The cursor ray is the camera rotation
 // times CSpaceCamera::ScreenToNearPlane's point, so a position p in camera axes lies under the
 // screen point (ScreenCenterX + XScale * p.x / -p.z, ScreenCenterY + YScale * p.y / -p.z).
 

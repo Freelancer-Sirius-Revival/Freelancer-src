@@ -4,9 +4,9 @@
 
 #pragma once
 
-// The fog functions change g_GFFog and the reverb functions the EAX preview of DALib::g_Sound,
-// whichever scene is called. Objects of the script use the ambient colour of the last scene
-// (SetScene). thorn.dll has a different class ThornScene.
+// All scenes share one fog, and one reverb, the EAX preview of DALib::g_Sound. Objects of the
+// script use the ambient colour of the last scene (SetScene). thorn.dll has a different class
+// ThornScene.
 
 #include "EngBase/IEngineInstance.h"
 #include "ThornComponent.h"
@@ -15,19 +15,6 @@
 void GFSetSceneAmbient(float r, float g, float b);
 
 // The fog of the room. GFFogApply applies it once per frame.
-struct GFFogState
-{
-    bool On;
-    unsigned Color;          // 0x00RRGGBB
-    float Start;
-    float End;
-    float Density;
-    unsigned TableMode;
-    unsigned VertexMode;
-};
-
-extern GFFogState g_GFFog;
-
 void GFFogReset();
 void GFFogSetOn(bool on);
 bool GFFogIsActive();

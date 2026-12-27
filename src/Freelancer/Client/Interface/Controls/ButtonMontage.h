@@ -23,11 +23,6 @@ struct ButtonMontageTile
     float Scale;        // optional second value of the key, the size of the icon; 0 = that of the mesh
 };
 
-extern unsigned long g_ButtonsMaterialKey;
-extern ShapeDB g_ButtonShapeDB;
-extern std::vector<ButtonMontageTile> g_ButtonMontageTiles;
-extern bool g_ButtonMontageLoaded;
-
 // Loads both files on the first call. The keys of a [Montage] section are "size", "texture",
 // "num_pages" (not used) and one per tile.
 void LoadButtonMontage();

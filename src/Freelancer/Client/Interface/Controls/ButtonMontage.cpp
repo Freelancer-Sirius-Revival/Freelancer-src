@@ -18,11 +18,6 @@
 
 #include <cstring>
 
-std::vector<ButtonMontageTile> g_ButtonMontageTiles;
-ShapeDB g_ButtonShapeDB;
-unsigned long g_ButtonsMaterialKey = DACOM_CRC::GetCRC32("buttons");
-bool g_ButtonMontageLoaded = false;
-
 namespace
 {
     // Side of a montage texture in pixels; "size" is the side of a tile.
@@ -35,10 +30,14 @@ namespace
     constexpr float TALK_ELEMENT_TILE_STEP = 0.5f;
     // A tile that starts beyond this begins the next row, or the first row again.
     constexpr float MONTAGE_ROW_END = 0.99f;
-} // namespace
 
-namespace
-{
+    // Of the list with the queued icons.
+    unsigned long const BUTTONS_MATERIAL_KEY = DACOM_CRC::GetCRC32("buttons");
+
+    // Stays true after ClearButtonMontage.
+    bool s_ButtonMontageLoaded = false;
+    std::vector<ButtonMontageTile> s_ButtonMontageTiles;
+    ShapeDB s_ButtonShapeDB;
     TexShape* s_ButtonShapeMontage32 = nullptr;
     TexShape* s_ButtonShapeMontage64 = nullptr;
     TexShape* s_ButtonShapeTargetingElement = nullptr;
@@ -63,17 +62,17 @@ namespace
 // Retail: 0x00559db0
 void LoadButtonMontage()
 {
-    if (g_ButtonMontageLoaded)
+    if (s_ButtonMontageLoaded)
         return;
-    g_ButtonMontageLoaded = true;
+    s_ButtonMontageLoaded = true;
 
-    g_ButtonShapeDB.Load("Interface\\ButtonTextures.ini", DALib::g_DataFileSystem);
+    s_ButtonShapeDB.Load("Interface\\ButtonTextures.ini", DALib::g_DataFileSystem);
 
-    s_ButtonShapeMontage32 = g_ButtonShapeDB.Find("Montage32");
-    s_ButtonShapeMontage64 = g_ButtonShapeDB.Find("Montage64");
+    s_ButtonShapeMontage32 = s_ButtonShapeDB.Find("Montage32");
+    s_ButtonShapeMontage64 = s_ButtonShapeDB.Find("Montage64");
     s_ButtonShapeTargetingElement =
-        g_ButtonShapeDB.Find("HUD_targetingelement");
-    s_ButtonShapeTalkElement = g_ButtonShapeDB.Find("HUD_talkelement");
+        s_ButtonShapeDB.Find("HUD_targetingelement");
+    s_ButtonShapeTalkElement = s_ButtonShapeDB.Find("HUD_talkelement");
 
     char path[0x100];
     GetFileSysPath(path, "interface\\ButtonMontage.ini", DALib::g_DataFileSystem);
@@ -143,7 +142,7 @@ void LoadButtonMontage()
                 tile.Step = step;
                 tile.Shape = shape;
                 tile.Scale = scale;
-                g_ButtonMontageTiles.push_back(tile);
+                s_ButtonMontageTiles.push_back(tile);
 
                 u += step;
                 if (u > MONTAGE_ROW_END)
@@ -161,14 +160,14 @@ void LoadButtonMontage()
 // Retail: 0x0055a360
 ButtonMontageTile* FindButtonMontageTile(std::string name)
 {
-    if (!g_ButtonMontageLoaded)
+    if (!s_ButtonMontageLoaded)
         LoadButtonMontage();
 
-    int const count = (int)g_ButtonMontageTiles.size();
+    int const count = (int)s_ButtonMontageTiles.size();
     for (int index = 0; index < count; ++index)
     {
-        if (_stricmp(g_ButtonMontageTiles[index].Name.c_str(), name.c_str()) == 0)
-            return &g_ButtonMontageTiles[index];
+        if (_stricmp(s_ButtonMontageTiles[index].Name.c_str(), name.c_str()) == 0)
+            return &s_ButtonMontageTiles[index];
     }
     return nullptr;
 }
@@ -176,8 +175,8 @@ ButtonMontageTile* FindButtonMontageTile(std::string name)
 // Retail: 0x00559d20
 void ClearButtonMontage()
 {
-    g_ButtonMontageTiles.clear();
-    g_ButtonShapeDB.Clear();
+    s_ButtonMontageTiles.clear();
+    s_ButtonShapeDB.Clear();
 }
 
 // Retail: 0x00559900
@@ -226,7 +225,7 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, Vector const* position,
         break;
     }
 
-    ScreenQuadSetMaterialKey(g_ButtonsMaterialKey);
+    ScreenQuadSetMaterialKey(BUTTONS_MATERIAL_KEY);
     ScreenQuadBeginBatchFrame(&frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, true);
     unsigned long const argb = ((unsigned long)colour.a << 24) |
                                ((unsigned long)colour.r << 16) |
@@ -239,7 +238,7 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, Vector const* position,
 // Retail: 0x00559c10
 void ButtonMontageEnsure()
 {
-    if (!g_ButtonMontageLoaded)
+    if (!s_ButtonMontageLoaded)
         LoadButtonMontage();
 }
 
@@ -255,7 +254,7 @@ void NNMontageFlushButtons()
     int savedDepthWrite = 0;
     depthWritePipeline->GetRenderState(D3DRS_ZWRITEENABLE, &savedDepthWrite);
     depthWritePipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-    ScreenQuadFlush(DALib::g_Pipeline, g_ButtonsMaterialKey);
+    ScreenQuadFlush(DALib::g_Pipeline, BUTTONS_MATERIAL_KEY);
     depthWritePipeline->SetRenderState(D3DRS_ZWRITEENABLE, savedDepthWrite);
     depthFuncPipeline->SetRenderState(D3DRS_ZFUNC, savedDepthFunc);
 }

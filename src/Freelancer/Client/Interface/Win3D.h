@@ -198,9 +198,6 @@ public:
     int DrawSubLayer;           // only for windows without a parent; 0 is drawn first
 };
 
-// Number of existing windows.
-extern int g_Win3DLiveCount;
-
 // Only this window gets keys and characters. Null for all windows.
 void Win3DSetKeyFocus(CWin3D* focus);
 // The window that gets the mouse first, or null.
