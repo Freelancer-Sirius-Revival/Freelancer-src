@@ -44,8 +44,6 @@
 #include <wchar.h>
 #include <windows.h>
 
-std::vector<CommodityByBaseRow> g_CommodityByBaseRows;
-
 namespace
 {
     CWinfactory<CNNCommodityByBase> s_NNCommodityByBaseFactory("NN_CommodityByBase");
@@ -176,11 +174,11 @@ bool IsCommodityByBaseListedName(int ids)
 }
 
 // Retail: 0x0046f6d0
-void BuildCommodityByBaseRows(unsigned archID)
+std::vector<CommodityByBaseRow> BuildCommodityByBaseRows(unsigned archID)
 {
-    g_CommodityByBaseRows.clear();
+    std::vector<CommodityByBaseRow> rows;
     if (!s_BasePriceList)
-        return;
+        return rows;
 
     for (Universe::IBase const* base = Universe::GetFirstBase(); base != nullptr;
          base = Universe::GetNextBase())
@@ -234,12 +232,13 @@ void BuildCommodityByBaseRows(unsigned archID)
         GetIDsStringWWithRawFallback((unsigned)base->StridName, g_NNTextScratchB,
                                      g_NNTextScratchCapacity);
         row.BaseName = g_NNTextScratchB;
-        g_CommodityByBaseRows.push_back(row);
+        rows.push_back(row);
     }
+    return rows;
 }
 
 // Retail: 0x00470040
-void SortCommodityByBaseRows(CommodityByBaseColumn column)
+void SortCommodityByBaseRows(std::vector<CommodityByBaseRow>& rows, CommodityByBaseColumn column)
 {
     bool (*isListedBefore)(CommodityByBaseRow const&, CommodityByBaseRow const&) = nullptr;
     switch (column)
@@ -250,19 +249,19 @@ void SortCommodityByBaseRows(CommodityByBaseColumn column)
     case COMMODITY_COLUMN_BUY_SELL: isListedBefore = IsListedByBuySell; break;
     default: return;
     }
-    std::stable_sort(g_CommodityByBaseRows.begin(), g_CommodityByBaseRows.end(), isListedBefore);
+    std::stable_sort(rows.begin(), rows.end(), isListedBefore);
 }
 
 // Retail: 0x004704d0
 void AppendCommodityTradeReport(RenderDisplayList* card, unsigned archID)
 {
-    BuildCommodityByBaseRows(archID);
-    SortCommodityByBaseRows(COMMODITY_COLUMN_PRICE);
+    std::vector<CommodityByBaseRow> rows = BuildCommodityByBaseRows(archID);
+    SortCommodityByBaseRows(rows, COMMODITY_COLUMN_PRICE);
 
-    int const count = (int)g_CommodityByBaseRows.size();
+    int const count = (int)rows.size();
     for (int index = 0; index < count; ++index)
     {
-        CommodityByBaseRow const& row = g_CommodityByBaseRows[index];
+        CommodityByBaseRow const& row = rows[index];
 
         wcscpy(g_NNTextScratchB, L"\n");
         FormatGroupedNumber(g_NNTextScratchA, row.Price, -1);
@@ -420,11 +419,11 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
                                   WIN_VERTICAL);
     }
 
-    BuildCommodityByBaseRows(m_ArchID);
+    m_Bases = BuildCommodityByBaseRows(m_ArchID);
     if (m_SortColumn != COMMODITY_COLUMN_PRICE)
     {
         m_SortColumn = COMMODITY_COLUMN_PRICE;
-        SortCommodityByBaseRows(COMMODITY_COLUMN_PRICE);
+        SortCommodityByBaseRows(m_Bases, COMMODITY_COLUMN_PRICE);
     }
     RefreshRows();
 
@@ -438,7 +437,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
 // Retail: 0x0046fa80
 void CNNCommodityByBase::RefreshRows()
 {
-    int const count = (int)g_CommodityByBaseRows.size();
+    int const count = (int)m_Bases.size();
 
     int row = m_FirstRow;
     for (int line = 0; line < VISIBLE_ROWS; ++line, ++row)
@@ -458,7 +457,7 @@ void CNNCommodityByBase::RefreshRows()
         controls.System->ShowAndActivate();
         controls.BuySell->ShowAndActivate();
 
-        CommodityByBaseRow const& data = g_CommodityByBaseRows[row];
+        CommodityByBaseRow const& data = m_Bases[row];
 
         FormatGroupedNumber(g_NNTextScratchB, data.Price, -1);
         controls.Price->SetText(g_NNTextScratchB);
@@ -545,7 +544,7 @@ void CNNCommodityByBase::SortByColumn(CommodityByBaseColumn column)
     if (m_SortColumn != column)
     {
         m_SortColumn = column;
-        SortCommodityByBaseRows(column);
+        SortCommodityByBaseRows(m_Bases, column);
     }
     RefreshRows();
 }
@@ -553,7 +552,7 @@ void CNNCommodityByBase::SortByColumn(CommodityByBaseColumn column)
 void CNNCommodityByBase::ShowBaseOnMap(int line)
 {
     // Close deletes this window, so the id is read first.
-    unsigned const id = g_CommodityByBaseRows[m_FirstRow + line].SpaceObjectID;
+    unsigned const id = m_Bases[m_FirstRow + line].SpaceObjectID;
     Close();
     NavMapRequestFocus(id, false);
 }
