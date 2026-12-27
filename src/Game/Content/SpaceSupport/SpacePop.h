@@ -27,8 +27,6 @@ struct SpacePopExclusionSphere
     StarSystemID SystemID;
 };
 
-extern std::vector<SpacePopExclusionSphere> g_SpacePopExclusionSpheres;
-
 // The spheres of the system and those of every system.
 std::vector<SpacePopExclusionSphere> SpacePopSpheresOfSystem(StarSystemID systemID);
 
@@ -66,9 +64,6 @@ struct SpawnRequest
 // NPC ships with this controller id belong to SpacePop.
 extern unsigned int g_SpacePopControllerID;
 
-// Keeps SpacePop ships and other ships from attacking each other. Saved as att_clamp.
-extern bool g_SpacePopAttackClamp;
-
 // On at the start. While it is off, single player gets no ships of factions that are hostile to
 // the player.
 void __cdecl SpacePopSetHostileClamp(bool enabled);
@@ -81,7 +76,9 @@ void __cdecl SpacePopSetPopulationEnabled(bool enabled);
 bool __cdecl SpacePopGetPopulationEnabled();
 void __cdecl SpacePopSetEncounterEnabled(bool enabled);
 bool __cdecl SpacePopGetEncounterEnabled();
+// Keeps SpacePop ships and other ships from attacking each other. Saved as att_clamp.
 void __cdecl SpacePopSetAttackClamp(bool enabled);
+bool SpacePopGetAttackClamp();
 bool __cdecl SpacePopPositionIsExcluded(StarSystemID systemID, Vector const& position);
 // The systemID of a sphere for every system.
 constexpr StarSystemID EXCLUSION_SPHERE_ALL_SYSTEMS = NO_SYSTEM_ID;
@@ -92,7 +89,7 @@ void __cdecl SpacePopRemoveExclusionSphere(StarSystemID systemID, float x, float
 void __cdecl SpacePopClearExclusionSpheres();
 
 // Raises the attitudes between a new ship and the ships of the other side, SpacePop or not, to
-// just above hostile. When g_SpacePopAttackClamp is off, only for a player with
+// just above hostile. When the attack clamp is off, only for a player with
 // PLAYER_FLAG_MISSION_AREA.
 void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip const* playerShip,
                                          ContentNpcShipParams const* params);

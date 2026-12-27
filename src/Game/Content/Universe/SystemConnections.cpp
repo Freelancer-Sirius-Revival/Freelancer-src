@@ -18,21 +18,22 @@
 #include <stdlib.h>
 #include <vector>
 
-SystemPathTable g_SystemPathsAll;
-SystemPathTable g_SystemPathsGate;
-SystemPathTable g_SystemPathsHole;
-
-// Helpers local to this file.
+// Variables and helpers local to this file.
 namespace
 {
+// The shortest paths over all connections, over jump gates and over jump holes.
+SystemPathTable s_SystemPathsAll;
+SystemPathTable s_SystemPathsGate;
+SystemPathTable s_SystemPathsHole;
+
 // Null for any other type.
 SystemPathTable* GetSystemPathTable(int type)
 {
     switch (type)
     {
-    case CONN_TYPE_ALL: return &g_SystemPathsAll;
-    case CONN_TYPE_JUMP_GATE: return &g_SystemPathsGate;
-    case CONN_TYPE_JUMP_HOLE: return &g_SystemPathsHole;
+    case CONN_TYPE_ALL: return &s_SystemPathsAll;
+    case CONN_TYPE_JUMP_GATE: return &s_SystemPathsGate;
+    case CONN_TYPE_JUMP_HOLE: return &s_SystemPathsHole;
     default: return nullptr;
     }
 }
@@ -271,9 +272,9 @@ void __cdecl LoadSystemPathSection(INIReader* reader, SystemPathTable* table)
 // Retail: 0x06f29750
 void __cdecl LoadSystemPathTables()
 {
-    LoadSystemPathTable("Universe\\systems_shortest_path.ini", &g_SystemPathsAll);
-    LoadSystemPathTable("Universe\\shortest_legal_path.ini", &g_SystemPathsGate);
-    LoadSystemPathTable("Universe\\shortest_illegal_path.ini", &g_SystemPathsHole);
+    LoadSystemPathTable("Universe\\systems_shortest_path.ini", &s_SystemPathsAll);
+    LoadSystemPathTable("Universe\\shortest_legal_path.ini", &s_SystemPathsGate);
+    LoadSystemPathTable("Universe\\shortest_illegal_path.ini", &s_SystemPathsHole);
 }
 
 // Retail: 0x06f29a90
@@ -332,19 +333,19 @@ void __cdecl BuildSystemPathTables(bool write)
 {
     if (s_SystemPathTablesBuilt)
         return;
-    g_SystemPathsHole.clear();
-    g_SystemPathsGate.clear();
-    g_SystemPathsAll.clear();
+    s_SystemPathsHole.clear();
+    s_SystemPathsGate.clear();
+    s_SystemPathsAll.clear();
     s_SystemPathTablesBuilt = true;
 
-    std::map<StarSystemID, CSystemInfo> const systems(g_SystemInfos);
+    std::map<StarSystemID, CSystemInfo> const systems(*GetSystemInfos());
 
     for (auto const& [systemID, system] : systems)
-        BuildSystemPathsFrom(systemID, CONN_TYPE_ALL, &g_SystemPathsAll);
+        BuildSystemPathsFrom(systemID, CONN_TYPE_ALL, &s_SystemPathsAll);
     for (auto const& [systemID, system] : systems)
-        BuildSystemPathsFrom(systemID, CONN_TYPE_JUMP_GATE, &g_SystemPathsGate);
+        BuildSystemPathsFrom(systemID, CONN_TYPE_JUMP_GATE, &s_SystemPathsGate);
     for (auto const& [systemID, system] : systems)
-        BuildSystemPathsFrom(systemID, CONN_TYPE_JUMP_HOLE, &g_SystemPathsHole);
+        BuildSystemPathsFrom(systemID, CONN_TYPE_JUMP_HOLE, &s_SystemPathsHole);
 
     if (write)
         WriteSystemPathTables();
@@ -378,7 +379,7 @@ void __cdecl WriteSystemPathTables()
     bool const allFileOpened = allFile != nullptr;
     if (allFile != nullptr)
     {
-        WriteSystemPathFile(allFile, true, g_SystemPathsAll, names);
+        WriteSystemPathFile(allFile, true, s_SystemPathsAll, names);
         fclose(allFile);
     }
 
@@ -386,14 +387,14 @@ void __cdecl WriteSystemPathTables()
     FILE* gateFile = fopen("..\\data\\Universe\\shortest_legal_path.ini", "wt");
     if (gateFile != nullptr)
     {
-        WriteSystemPathFile(gateFile, allFileOpened, g_SystemPathsGate, names);
+        WriteSystemPathFile(gateFile, allFileOpened, s_SystemPathsGate, names);
         fclose(gateFile);
     }
 
     FILE* holeFile = fopen("..\\data\\Universe\\shortest_illegal_path.ini", "wt");
     if (holeFile != nullptr)
     {
-        WriteSystemPathFile(holeFile, true, g_SystemPathsHole, names);
+        WriteSystemPathFile(holeFile, true, s_SystemPathsHole, names);
         fclose(holeFile);
     }
 }

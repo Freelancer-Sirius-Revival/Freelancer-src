@@ -14,32 +14,33 @@
 
 #include <cstring>
 
-float g_BaseNpcRepThresholds[BASE_NPC_REP_LEVEL_COUNT] = { 0.0f, 0.2f, 0.4f, 0.6f };
-
-float g_BarBribeTargetReputation = 0.6f;
-
-// Keys local to this file.
+// Variables local to this file.
 namespace
 {
+    // The feeling that each know or rumor level needs.
+    float s_BaseNpcRepThresholds[BASE_NPC_REP_LEVEL_COUNT] = { 0.0f, 0.2f, 0.4f, 0.6f };
+
+    float s_BarBribeTargetReputation = 0.6f;
+
     const DecompExtended::Key BAR_NPC_KEYS[] = {
-        DecompExtended::Float("Bar", "rumor_reputation_level_0", &g_BaseNpcRepThresholds[0], 0.0f,
+        DecompExtended::Float("Bar", "rumor_reputation_level_0", &s_BaseNpcRepThresholds[0], 0.0f,
                             DecompExtended::SIDE_SERVER, "reputation",
                             "Reputation with a bar character's faction that its rumours and know "
                             "lines of level 0 (mbases.ini) need.")
             .Range(-1.0, 1.0),
-        DecompExtended::Float("Bar", "rumor_reputation_level_1", &g_BaseNpcRepThresholds[1], 0.2f,
+        DecompExtended::Float("Bar", "rumor_reputation_level_1", &s_BaseNpcRepThresholds[1], 0.2f,
                             DecompExtended::SIDE_SERVER, "reputation",
                             "Reputation that rumours and know lines of level 1 need.")
             .Range(-1.0, 1.0),
-        DecompExtended::Float("Bar", "rumor_reputation_level_2", &g_BaseNpcRepThresholds[2], 0.4f,
+        DecompExtended::Float("Bar", "rumor_reputation_level_2", &s_BaseNpcRepThresholds[2], 0.4f,
                             DecompExtended::SIDE_SERVER, "reputation",
                             "Reputation that rumours and know lines of level 2 need.")
             .Range(-1.0, 1.0),
-        DecompExtended::Float("Bar", "rumor_reputation_level_3", &g_BaseNpcRepThresholds[3], 0.6f,
+        DecompExtended::Float("Bar", "rumor_reputation_level_3", &s_BaseNpcRepThresholds[3], 0.6f,
                             DecompExtended::SIDE_SERVER, "reputation",
                             "Reputation that rumours and know lines of level 3 need.")
             .Range(-1.0, 1.0),
-        DecompExtended::Float("Bar", "bribe_target_reputation", &g_BarBribeTargetReputation, 0.6f,
+        DecompExtended::Float("Bar", "bribe_target_reputation", &s_BarBribeTargetReputation, 0.6f,
                             DecompExtended::SIDE_SERVER, "reputation",
                             "A bribe raises the reputation with the faction to this value. It is "
                             "offered only below this value and costs ten times the reputation "
@@ -74,13 +75,21 @@ bool BaseNpcBribe::IsOffered(CContentPlayerStateBase const* player) const
     float feeling = 0.0f;
     int reputation = player->GetReputation();
     pub::Reputation::GetReputation(reputation, Group, feeling);
-    return feeling < g_BarBribeTargetReputation;
+    return feeling < s_BarBribeTargetReputation;
+}
+
+// Retail: 0x06f50ea0
+float BaseNpcBribe::GetMissingReputation(CContentPlayerStateBase const* player) const
+{
+    float feeling = 0.0f;
+    pub::Reputation::GetReputation(player->GetReputation(), Group, feeling);
+    return s_BarBribeTargetReputation - feeling;
 }
 
 // Retail: 0x06ed3f90
 bool BaseNpcKnow::IsOffered(CContentPlayerState const* player, float feeling) const
 {
-    if (feeling < g_BaseNpcRepThresholds[RepLevel])
+    if (feeling < s_BaseNpcRepThresholds[RepLevel])
         return false;
     return player->FindRumor((unsigned int)InfoIDs) == 0;
 }
@@ -121,7 +130,7 @@ int BaseNpcRumor::GetWeight(CContentPlayerState const* player, float feeling) co
     int stage = (int)player->GetMissionNumber();
     if (stage < FromStage || stage > ToStage)
         return 0;
-    if (feeling < g_BaseNpcRepThresholds[RepLevel])
+    if (feeling < s_BaseNpcRepThresholds[RepLevel])
         return 0;
     if (player->FindRumor((unsigned int)IDs[0]) >= 1)
         return 0;

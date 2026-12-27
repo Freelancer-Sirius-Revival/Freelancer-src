@@ -46,13 +46,6 @@ namespace
         return pub::GF::FindLocation(baseID, roomName.Data);
     }
 
-    // Null when no such character is loaded.
-    NpcCharacterDesc const* FindSpecificNpc(char const* nickname)
-    {
-        NpcCharacterDescMap::const_iterator const found = g_SpecificNpcs.find(CreateID(nickname));
-        return found != g_SpecificNpcs.end() ? &found->second : nullptr;
-    }
-
     // Reads a [Char] section.
     RTCScriptRole ReadRole(INIReader& reader, BaseRoomID locationID)
     {

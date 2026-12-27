@@ -11,7 +11,6 @@
 #include "Core/ContentRef.h"
 #include "X86Math/X86Math.h"
 
-#include <list>
 #include <map>
 #include <vector>
 
@@ -41,10 +40,10 @@ bool FindRmNamedValue(RmNamedValue const (&table)[count], char const* name, Enum
 
 extern RmNamedValue const RM_SOLAR_TYPES[4];
 
-// The highest difficulty ([RandomMission] max_difficulty of decomp_extended.ini). Higher values
+// The highest difficulty is [RandomMission] max_difficulty of decomp_extended.ini. Higher values
 // of the tables and of mbases.ini are cut to it; offers and bonus loot above it are dropped.
-extern float g_RmMaxDifficulty;
-// The value within 0 and g_RmMaxDifficulty.
+bool IsAboveRmMaxDifficulty(float difficulty);
+// The value within 0 and the highest difficulty.
 float __cdecl ClampRmDifficulty(double value);
 
 constexpr float RM_DIFFICULTY_STEP = 1.3689f;
@@ -60,12 +59,8 @@ struct CContentPlayerState;
 float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float minDifficulty,
                                       float maxDifficulty);
 
-extern std::list<StarSystemID> g_RmDestSystems;
-
 void __cdecl RegisterRmDestSystem(StarSystemID systemID);
 void __cdecl ReleaseRmDestSystems();
-
-extern std::map<unsigned int, std::vector<unsigned int>> g_RmShipClasses;
 
 void __cdecl LoadShipClasses(INIReader* reader);
 void __cdecl ClearShipClasses();
@@ -73,9 +68,8 @@ std::vector<unsigned int>* __cdecl FindShipClass(unsigned int shipClassID);
 bool __cdecl FindShipClassByMembers(unsigned int* outShipClassID,
                                     std::vector<unsigned int> const& members);
 
-extern std::map<GameArchetypeID, std::vector<unsigned int>> g_RmShipMissionProperties;
-
 void __cdecl LoadShipMissionProperties(INIReader* reader);
+bool ShipHasMissionProperty(GameArchetypeID shipArchID, unsigned int property);
 bool __cdecl GetShipMissionProperties(GameArchetypeID shipArchID,
                                       std::vector<unsigned int>* outProperties);
 

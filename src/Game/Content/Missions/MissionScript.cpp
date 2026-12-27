@@ -799,7 +799,6 @@ void CMissionScript::EndMission()
     ReleaseRTCScripts();
     m_FriendlyFireOffLabels.clear();
     RandEncs.clear();
-    g_MissionDialogs.erase(g_MissionDialogs.begin(), g_MissionDialogs.end());
     SpacePopSetAttackClamp(false);
     g_MissionScanClamp = false;
     SpacePopSetEncounterEnabled(true);
@@ -1522,7 +1521,7 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
 void CMissionScript::SaveMissionState(FILE* file)
 {
     fprintf(file, "mission_accepted = %d\n", PlayerState->GetLiveMission() == ControllerID ? 1 : 0);
-    fprintf(file, g_SpacePopAttackClamp ? "att_clamp = true\n" : "att_clamp = false\n");
+    fprintf(file, SpacePopGetAttackClamp() ? "att_clamp = true\n" : "att_clamp = false\n");
     fprintf(file, SpacePopGetEncounterEnabled() ? "tradelane_attacks = true\n"
                                                       : "tradelane_attacks = false\n");
     fprintf(file, g_MissionScanClamp ? "scan_clamp = true\n" : "scan_clamp = false\n");
@@ -1628,7 +1627,7 @@ void CMissionScript::LoadMissionStateSection(INIReader* reader, bool* rtcRelease
         }
         if (reader->IsValue("att_clamp"))
         {
-            g_SpacePopAttackClamp = reader->GetValueBool(0);
+            SpacePopSetAttackClamp(reader->GetValueBool(0));
             continue;
         }
         if (reader->IsValue("tradelane_attacks"))
@@ -1767,7 +1766,7 @@ void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, PilotFleeMode mo
         bool loaded = false;
         if (pilotID.IsEmpty())
         {
-            NpcShipArch const* const arch = FindNpcShipArchByShip(npc->GetShipArchID(), &g_NpcShipArchs);
+            NpcShipArch const* const arch = FindNpcShipArchByShip(npc->GetShipArchID());
             if (arch != nullptr)
                 loaded = GetPilotPersonality(&arch->Pilot.ID, &pilotPersonality);
         }

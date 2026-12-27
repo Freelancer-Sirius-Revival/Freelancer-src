@@ -24,8 +24,6 @@
 #include <cstring>
 #include <utility>
 
-int g_BarCharacterCount = 0;
-
 // Types and helpers local to this file.
 namespace
 {
@@ -93,16 +91,6 @@ namespace
         return true;
     }
 
-    // base minus the feeling of reputation towards group. The feeling is 0 for an unknown
-    // group.
-    // Retail: 0x06f50ea0
-    float GetFeelingShortfall(int reputation, ReputationGroupID group, float base)
-    {
-        float feeling = 0.0f;
-        pub::Reputation::GetReputation(reputation, group, feeling);
-        return base - feeling;
-    }
-
     // Case-sensitive. False without a list.
     bool HasRole(std::vector<RTCScriptRole> const* roles, FixedString<32> const& name)
     {
@@ -163,24 +151,6 @@ BarCharacter::BarCharacter()
 {
     Role.Clear();
     Nickname.Clear();
-    ++g_BarCharacterCount;
-}
-
-// Retail: 0x06eb15b0
-BarCharacter::BarCharacter(BarCharacter const& other)
-    : UseCount(other.UseCount), Behavior(other.Behavior),
-      CharacterID(other.CharacterID), RoomID(other.RoomID), Affiliation(other.Affiliation),
-      Placement(other.Placement), Role(other.Role), PlayerID(other.PlayerID),
-      Gender(other.Gender), Voice(other.Voice), Nickname(other.Nickname),
-      TalkCount(other.TalkCount), Offer(other.Offer)
-{
-    ++g_BarCharacterCount;
-}
-
-// Retail: 0x06ea7c80
-BarCharacter::~BarCharacter()
-{
-    --g_BarCharacterCount;
 }
 
 // Retail: 0x06ea7d20
@@ -489,7 +459,6 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, GameClientID 
     scene.SceneID = sceneID;
     scene.PlayerID = playerID;
     scene.RoomID = script->LocationID;
-    g_BarSceneBases.insert(std::pair<int const, CContentBase*>(sceneID, this));
 
     CharacterBehaviorDescription behavior;
     DescribeBarScene(*script, playerID, controllerID, &behavior);
@@ -551,7 +520,6 @@ void CContentBase::RemoveBarScene(int sceneID, std::vector<RTCScriptRole> const*
             break;
         }
     }
-    g_BarSceneBases.erase(sceneID);
 }
 
 // Retail: 0x06ea95e0
@@ -605,8 +573,7 @@ namespace
             npc.Bribes, [player](BaseNpcBribe const& bribe) { return bribe.IsOffered(player); });
 
         CBarBribeOffer* bribe = new CBarBribeOffer;
-        bribe->Discount = GetFeelingShortfall(player->GetReputation(), pick.Group,
-                                              g_BarBribeTargetReputation);
+        bribe->Discount = pick.GetMissingReputation(player);
         double const cost = (double)(unsigned int)pick.Cost;
         int const price = (int)(cost * bribe->Discount * BRIBE_PRICE_FACTOR);
         bribe->Price = (int)RoundRmMoney((unsigned int)price);
@@ -652,9 +619,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState const* player) cons
     };
 
     std::vector<BarOfferChoice> choices;
-    bool const missionsEnabled = pub::SinglePlayer() ? g_BaseMissionTypesInSinglePlayer
-                                                     : g_BaseMissionTypesInMultiplayer;
-    if (missionsEnabled && !Missions.empty())
+    if (!Missions.empty())
         choices.push_back({BAR_OFFER_MISSION, MISSION_OFFER_WEIGHT});
     if (std::any_of(Bribes.begin(), Bribes.end(), bribeFits))
         choices.push_back({BAR_OFFER_BRIBE, BRIBE_OFFER_WEIGHT});

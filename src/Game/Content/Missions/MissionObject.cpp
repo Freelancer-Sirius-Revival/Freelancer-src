@@ -339,6 +339,7 @@ void CMissionObject::EndMission()
     MissionShips.clear();
     ObjLists.clear();
     MetaBehaviors.clear();
+    Dialogs.clear();
     MissionSolars.clear();
     RandEncs.clear();
     PendingDestroy = true;

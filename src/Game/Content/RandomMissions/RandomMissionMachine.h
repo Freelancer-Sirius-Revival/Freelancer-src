@@ -17,6 +17,7 @@
 #include <vector>
 
 class CContentNpcShip;
+class CObjListStayInRange;
 class CRandomMissionObject;
 struct CContentPlayerState;
 struct LootAcquiredMessage;
@@ -273,13 +274,9 @@ private:
 // after a success.
 constexpr float RM_AREA_RANGE = 10000.0f;
 
-// The radius of the combat area before the main battle ([RandomMission] combat_area_radius of
-// decomp_extended.ini).
-extern float g_RmCombatAreaRadius;
-
-// The NPCs stay within this distance of their group or of the main battle, and attack within
-// twice this distance ([RandomMission] npc_leash_range).
-extern float g_RmNpcLeashRange;
+// Keeps NPCs within [RandomMission] npc_leash_range of the centre of their group or of the main
+// battle.
+RefHandle<CObjListStayInRange> MakeRmStayInRange(Vector const& center);
 
 class CRmRuntimeMachine : public CRmMachineGroup, public IRmTextParamSource
 {
@@ -360,9 +357,6 @@ protected:
     CRandomMissionObject* m_Mission;
     RefHandle<CRmOffer> m_Offer;
     Vector m_Position = {};                           // centre of the mission area
-    // The area triggers use it, with a margin ([RandomMission] combat_area_margin). It is
-    // larger from the end of the target battle to the main battle.
-    float m_AreaRadius = g_RmCombatAreaRadius;
     // The comm sequences for the first ship of each kind are sent only once.
     bool m_DefensiveShipSpawnSent = false;
     bool m_BigShipSpawnSent = false;
@@ -374,7 +368,7 @@ protected:
 
 // The seconds that a player has to return to the combat area ([RandomMission]
 // return_to_battle_time_sp and _mp of decomp_extended.ini).
-extern float g_RmReturnToBattleTime;
+float GetRmReturnToBattleTime();
 
 // The states of the runtime and the vignette machine. State 4 does not exist.
 enum RmMachineState
@@ -468,13 +462,13 @@ private:
     void OnCriticalLootPickedUp(CRmLootMessage const* picked);
     void OnCriticalLootDropped(WorldObjectID lootID);
 
+    // The area triggers use it, with a margin ([RandomMission] combat_area_margin). It is
+    // larger from the end of the target battle to the main battle. HandleStart sets it.
+    float m_AreaRadius = 0.0f;
     // The game time at which the players left the combat area; -1 while they are in it.
     float m_LeftAreaTime = -1.0f;
     RefHandle<CRmVignetteOffer> m_VignetteOffer;
 };
-
-// The radius of the combat area from the end of the target battle to the main battle.
-extern float g_RmVignetteOuterRadius;
 
 // False, with *out null, when the offer has no machine type.
 bool __cdecl CreateRmRuntimeMachine(CRmOffer* offer, CRmRuntimeMachine** out);

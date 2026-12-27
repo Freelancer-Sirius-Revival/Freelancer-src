@@ -4,6 +4,7 @@
 
 #include "NpcArchetypes.h"
 
+#include "Core/ContentInternal.h"
 #include "Core/StaticIDs.h"
 #include "Core/RandomIndex.h"
 #include "Common/INIReader.h"
@@ -16,9 +17,16 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <utility>
 
-NpcShipArchMap g_NpcShipArchs;
-NpcCharacterDescMap g_SpecificNpcs;
+// Variables local to this file.
+namespace
+{
+    // The archetypes of missions\npcships.ini.
+    NpcShipArchMap s_NpcShipArchs;
+    // By nickname id.
+    std::map<unsigned int, NpcCharacterDesc> s_SpecificNpcs;
+} // namespace
 
 NpcShipArch::NpcShipArch()
     : ShipArchetype(NO_ARCHETYPE_ID)
@@ -96,10 +104,15 @@ void __cdecl LoadNpcShipArchs(INIReader* reader, NpcShipArchMap* map)
     }
 }
 
+void LoadNpcShipArchs(INIReader* reader)
+{
+    LoadNpcShipArchs(reader, &s_NpcShipArchs);
+}
+
 // Retail: 0x06f32850
 void __cdecl ClearNpcShipArchs()
 {
-    g_NpcShipArchs.erase(g_NpcShipArchs.begin(), g_NpcShipArchs.end());
+    s_NpcShipArchs.erase(s_NpcShipArchs.begin(), s_NpcShipArchs.end());
 }
 
 // Retail: 0x06f32480
@@ -111,10 +124,44 @@ NpcShipArch* __cdecl FindNpcShipArch(unsigned int id, NpcShipArchMap* map)
     return &it->second;
 }
 
-// Retail: 0x06f324d0
-NpcShipArch* __cdecl FindNpcShipArchByShip(GameArchetypeID shipArchetype, NpcShipArchMap* map)
+NpcShipArch* FindNpcShipArch(unsigned int id)
 {
-    for (auto& [archID, arch] : *map)
+    return FindNpcShipArch(id, &s_NpcShipArchs);
+}
+
+void LoadSpecificNpcs()
+{
+    INIReader reader;
+    OpenContentDataINI("missions\\specific_npc.ini", &reader);
+    reader.WarnUnknownNames();
+    while (reader.ReadHeader())
+    {
+        if (!reader.IsHeader("NPC"))
+            continue;
+        NpcCharacterDesc desc;
+        IDString nickname;
+        nickname.Clear();
+        LoadNpcCharacterDesc(&nickname, &desc, &reader);
+        s_SpecificNpcs.insert(std::make_pair(nickname.ID, desc));
+    }
+}
+
+void ClearSpecificNpcs()
+{
+    s_SpecificNpcs.clear();
+}
+
+NpcCharacterDesc const* FindSpecificNpc(char const* nickname)
+{
+    std::map<unsigned int, NpcCharacterDesc>::const_iterator const found =
+        s_SpecificNpcs.find(CreateID(nickname));
+    return found != s_SpecificNpcs.end() ? &found->second : nullptr;
+}
+
+// Retail: 0x06f324d0
+NpcShipArch* __cdecl FindNpcShipArchByShip(GameArchetypeID shipArchetype)
+{
+    for (auto& [archID, arch] : s_NpcShipArchs)
     {
         if (arch.ShipArchetype == shipArchetype)
             return &arch;

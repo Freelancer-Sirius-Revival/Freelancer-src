@@ -3082,7 +3082,10 @@ void CActStartDialog::Execute()
         m_DelayPending = false;
         return;
     }
-    StartMissionDialog(m_DialogID, m_Mission->PlayerID);
+    std::map<unsigned int, MissionDialog>::iterator const dialog =
+        m_Mission->Dialogs.find(m_DialogID);
+    if (dialog != m_Mission->Dialogs.end())
+        dialog->second.Start(m_Mission->PlayerID);
     if (m_DelaySeconds != -1)
         m_DelayPending = true;
 }

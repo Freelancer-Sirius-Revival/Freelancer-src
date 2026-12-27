@@ -325,7 +325,7 @@ namespace
         : m_ControllerID(controllerID)
     {
         pub::Controller::SetHeartbeatInterval(m_ControllerID, 1.0f);
-        new CContentMessageRouter;
+        g_MessageRouter = new CContentMessageRouter;
         LoadContentGameTables();
     }
 
@@ -334,6 +334,7 @@ namespace
     {
         UnloadContentGameTables();
         delete g_MessageRouter;
+        g_MessageRouter = nullptr;
     }
 
     // Retail: 0x06f002e0

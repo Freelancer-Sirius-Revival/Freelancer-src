@@ -32,24 +32,53 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <list>
 
-std::list<DockQueueEntry> g_DockWaitingShips;
-std::list<DockQueueEntry> g_DockingShips;
-std::vector<DockTerminal> g_DockTerminals;
-std::vector<DockTerminal> g_DockTerminalsApplied;
-std::map<WorldObjectID, std::list<ContentNpcShipParams>> g_DockLaunchQueues;
-
-float g_DockHostileAttitude = -0.6f;
-
-// Types and helpers local to this file.
+// Types, variables and helpers local to this file.
 namespace
 {
+    // A ship that waits or docks.
+    struct DockQueueEntry
+    {
+        // Sets Time to the game time.
+        DockQueueEntry(StarSystemID systemID, WorldObjectID shipID, WorldObjectID dockTargetID,
+                       int dockIndex);
+
+        StarSystemID SystemID;
+        WorldObjectID ShipID;
+        WorldObjectID DockTargetID;
+        int DockIndex;                   // -1 for any terminal
+        // The ship is leaving: the entry has no timeout and ends when the ship is off the dock
+        // point. In a waiting entry it is false.
+        bool FinishOnClear = false;
+        double Time;                     // game time
+        // From the dock request. Lost while the ship waits.
+        bool NoTimeout = false;
+    };
+
+    struct DockTerminal
+    {
+        WorldObjectID DockTargetID;
+        int DockIndex;
+        bool Occupied;
+    };
+
+    // The ships that wait for a terminal.
+    std::list<DockQueueEntry> s_DockWaitingShips;
+    // The ships that have a terminal and fly to it or leave it.
+    std::list<DockQueueEntry> s_DockingShips;
+    // The terminal states of the current message.
+    std::vector<DockTerminal> s_DockTerminals;
+    // The states last sent to the dock targets.
+    std::vector<DockTerminal> s_DockTerminalsApplied;
+
+    float s_DockHostileAttitude = -0.6f;
     // Else the ship's reputation counts. Airlocks never ask for it.
     bool s_JumpGatesIgnoreReputation = true;
     bool s_JumpHolesIgnoreReputation = true;
 
     const DecompExtended::Key DOCKING_KEYS[] = {
-        DecompExtended::Float("Docking", "hostile_attitude", &g_DockHostileAttitude, -0.6f,
+        DecompExtended::Float("Docking", "hostile_attitude", &s_DockHostileAttitude, -0.6f,
                             DecompExtended::SIDE_SERVER, "attitude",
                             "Refuse docking when the target's attitude towards the approaching "
                             "ship is at or below this value. Applies to players and NPCs.")
@@ -90,7 +119,7 @@ namespace
 
     bool IsDockTerminalInUse(WorldObjectID dockTargetID, int dockIndex)
     {
-        for (DockQueueEntry const& entry : g_DockingShips)
+        for (DockQueueEntry const& entry : s_DockingShips)
         {
             if (entry.DockIndex == dockIndex && entry.DockTargetID == dockTargetID)
                 return true;
@@ -138,50 +167,66 @@ namespace
         event.WaitedInQueue = waitedInQueue;
         g_GcsConversations.QueueConversation(&event);
     }
-} // namespace
 
-// An occupied terminal stays occupied: false changes only a terminal that is not occupied.
-// Retail: 0x06f6e530
-void __cdecl MarkDockTerminal(WorldObjectID dockTargetID, int dockIndex, bool occupied)
-{
-    for (DockTerminal& terminal : g_DockTerminals)
+    // An occupied terminal stays occupied: false changes only a terminal that is not occupied.
+    // Retail: 0x06f6e530
+    void MarkDockTerminal(WorldObjectID dockTargetID, int dockIndex, bool occupied)
     {
-        if (terminal.DockTargetID == dockTargetID && terminal.DockIndex == dockIndex)
+        for (DockTerminal& terminal : s_DockTerminals)
         {
-            if (!terminal.Occupied)
-                terminal.Occupied = occupied;
-            return;
+            if (terminal.DockTargetID == dockTargetID && terminal.DockIndex == dockIndex)
+            {
+                if (!terminal.Occupied)
+                    terminal.Occupied = occupied;
+                return;
+            }
+        }
+        DockTerminal terminal;
+        terminal.DockTargetID = dockTargetID;
+        terminal.DockIndex = dockIndex;
+        terminal.Occupied = occupied;
+        s_DockTerminals.push_back(terminal);
+    }
+
+    // Retail: 0x06f6bbf0
+    DockQueueEntry::DockQueueEntry(StarSystemID systemID, WorldObjectID shipID,
+                                   WorldObjectID dockTargetID, int dockIndex)
+        : SystemID(systemID)
+        , ShipID(shipID)
+        , DockTargetID(dockTargetID)
+        , DockIndex(dockIndex)
+        , Time(GetContentGameTime())
+    {
+    }
+
+    // The first entry of the ship, or end().
+    // Retail: 0x06f601f0
+    std::list<DockQueueEntry>::iterator FindDockQueueEntry(std::list<DockQueueEntry>* list,
+                                                           WorldObjectID shipID)
+    {
+        for (std::list<DockQueueEntry>::iterator it = list->begin(); it != list->end(); ++it)
+        {
+            if (it->ShipID == shipID)
+                return it;
+        }
+        return list->end();
+    }
+
+    void EraseFirstTerminalOf(std::vector<DockTerminal>* terminals, WorldObjectID dockTargetID)
+    {
+        for (std::vector<DockTerminal>::iterator it = terminals->begin(); it != terminals->end();
+             ++it)
+        {
+            if (it->DockTargetID == dockTargetID)
+            {
+                terminals->erase(it);
+                return;
+            }
         }
     }
-    DockTerminal terminal;
-    terminal.DockTargetID = dockTargetID;
-    terminal.DockIndex = dockIndex;
-    terminal.Occupied = occupied;
-    g_DockTerminals.push_back(terminal);
-}
 
-// Retail: 0x06f6bbf0
-DockQueueEntry::DockQueueEntry(StarSystemID systemID, WorldObjectID shipID,
-                               WorldObjectID dockTargetID, int dockIndex)
-    : SystemID(systemID)
-    , ShipID(shipID)
-    , DockTargetID(dockTargetID)
-    , DockIndex(dockIndex)
-    , Time(GetContentGameTime())
-{
-}
-
-// Retail: 0x06f601f0
-std::list<DockQueueEntry>::iterator __cdecl FindDockQueueEntry(std::list<DockQueueEntry>* list,
-                                                                WorldObjectID shipID)
-{
-    for (std::list<DockQueueEntry>::iterator it = list->begin(); it != list->end(); ++it)
-    {
-        if (it->ShipID == shipID)
-            return it;
-    }
-    return list->end();
-}
+    void FinishDocking(std::list<DockQueueEntry>::iterator* it);
+} // namespace
 
 // Retail: 0x06f6ee40
 void __cdecl CancelDockingBehindLeader(CContentShipBase const* ship, unsigned int formationID)
@@ -191,8 +236,8 @@ void __cdecl CancelDockingBehindLeader(CContentShipBase const* ship, unsigned in
         return;
 
     std::list<DockQueueEntry>::iterator const it =
-        FindDockQueueEntry(&g_DockingShips, leader->SpaceObjID);
-    if (it == g_DockingShips.end())
+        FindDockQueueEntry(&s_DockingShips, leader->SpaceObjID);
+    if (it == s_DockingShips.end())
         return;
 
     pub::SpaceObj::TerminalInfo info;
@@ -205,8 +250,8 @@ void __cdecl CancelDockingBehindLeader(CContentShipBase const* ship, unsigned in
 bool __cdecl GetShipDockingTarget(WorldObjectID shipID, WorldObjectID* dockTargetID,
                                   int* dockIndex, TerminalType* outTerminalType)
 {
-    std::list<DockQueueEntry>::iterator const entry = FindDockQueueEntry(&g_DockingShips, shipID);
-    if (entry == g_DockingShips.end())
+    std::list<DockQueueEntry>::iterator const entry = FindDockQueueEntry(&s_DockingShips, shipID);
+    if (entry == s_DockingShips.end())
         return false;
     *dockIndex = entry->DockIndex;
     *dockTargetID = entry->DockTargetID;
@@ -250,8 +295,8 @@ void __cdecl CancelShipDocking(WorldObjectID shipID, bool formation)
 {
     CSystemInfo* system = nullptr;
 
-    std::list<DockQueueEntry>::iterator it = FindDockQueueEntry(&g_DockWaitingShips, shipID);
-    while (it != g_DockWaitingShips.end())
+    std::list<DockQueueEntry>::iterator it = FindDockQueueEntry(&s_DockWaitingShips, shipID);
+    while (it != s_DockWaitingShips.end())
     {
         if (it->ShipID != shipID)
         {
@@ -261,14 +306,14 @@ void __cdecl CancelShipDocking(WorldObjectID shipID, bool formation)
         if (system == nullptr)
             system = FindSystemInfo(it->SystemID);
         SetDockEquipment(it->ShipID, false, true, system);
-        it = g_DockWaitingShips.erase(it);
+        it = s_DockWaitingShips.erase(it);
     }
 
-    it = FindDockQueueEntry(&g_DockingShips, shipID);
-    if (it != g_DockingShips.end())
+    it = FindDockQueueEntry(&s_DockingShips, shipID);
+    if (it != s_DockingShips.end())
     {
         pub::SpaceObj::Dock(shipID, it->DockTargetID, -1, DOCK_HOST_RESPONSE_NO_TERMINAL);
-        while (it != g_DockingShips.end())
+        while (it != s_DockingShips.end())
         {
             if (it->ShipID != shipID)
             {
@@ -305,8 +350,8 @@ void __cdecl UpdateDockQueues()
     constexpr double DOCKING_TIMEOUT_SECONDS = 90.0;
     std::vector<DockKick> kicks;
 
-    std::list<DockQueueEntry>::iterator it = g_DockingShips.begin();
-    while (it != g_DockingShips.end())
+    std::list<DockQueueEntry>::iterator it = s_DockingShips.begin();
+    while (it != s_DockingShips.end())
     {
         DockQueueEntry const& entry = *it;
         if (!entry.NoTimeout && !entry.FinishOnClear)
@@ -354,65 +399,115 @@ void __cdecl UpdateDockQueues()
     }
 }
 
-// At a jump object the followers dock with their leader; at any other target the formation
-// breaks up. A ship whose terminal is busy keeps waiting.
-// Retail: 0x06f6e9d0
-void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
+namespace
 {
-    DockQueueEntry const& finished = **it;
-    if (g_DockLaunchQueues[finished.DockTargetID].empty())
-        MarkDockTerminal(finished.DockTargetID, finished.DockIndex, false);
-    *it = g_DockingShips.erase(*it);
-
-    std::list<DockQueueEntry>::iterator wait = g_DockWaitingShips.begin();
-    while (wait != g_DockWaitingShips.end())
+    // Removes *it, which gets the next entry, and gives waiting ships their terminals. The
+    // terminal becomes free only when no ship waits to launch from the target. At a jump object
+    // the followers dock with their leader; at any other target the formation breaks up. A ship
+    // whose terminal is busy keeps waiting.
+    // Retail: 0x06f6e9d0
+    void FinishDocking(std::list<DockQueueEntry>::iterator* it)
     {
-        int dockIndex = -1;
-        DockHostResponse response = DOCK_HOST_RESPONSE_NO_TERMINAL;
-        unsigned int targetType = 0;
-        if (pub::SpaceObj::GetType(wait->DockTargetID, targetType) == 0)
-        {
-            if ((targetType & OBJ_DOCKING_RING) != 0)
-                dockIndex = wait->FinishOnClear ? RING_LAUNCH_TERMINAL : RING_DOCK_TERMINAL;
-            response = TryStartDocking(wait->SystemID, wait->ShipID, wait->DockTargetID,
-                                       &dockIndex, wait->NoTimeout);
-            if (response == DOCK_HOST_RESPONSE_PROCEED)
-            {
-                QueueDockAnswer(wait->SystemID, wait->ShipID, wait->DockTargetID, dockIndex,
-                                DOCK_HOST_RESPONSE_PROCEED, true);
+        DockQueueEntry const& finished = **it;
+        if (!HasQueuedLaunch(finished.DockTargetID))
+            MarkDockTerminal(finished.DockTargetID, finished.DockIndex, false);
+        *it = s_DockingShips.erase(*it);
 
-                unsigned int dockTargetType = 0;
-                pub::SpaceObj::GetType(wait->DockTargetID, dockTargetType);
-                pub::SpaceObj::Dock(wait->ShipID, wait->DockTargetID, dockIndex, DOCK_HOST_RESPONSE_PROCEED);
-                if ((dockTargetType & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
-                    BreakFormationAtDock(wait->SystemID, wait->ShipID, false, true);
-                else
+        std::list<DockQueueEntry>::iterator wait = s_DockWaitingShips.begin();
+        while (wait != s_DockWaitingShips.end())
+        {
+            int dockIndex = -1;
+            DockHostResponse response = DOCK_HOST_RESPONSE_NO_TERMINAL;
+            unsigned int targetType = 0;
+            if (pub::SpaceObj::GetType(wait->DockTargetID, targetType) == 0)
+            {
+                if ((targetType & OBJ_DOCKING_RING) != 0)
+                    dockIndex = wait->FinishOnClear ? RING_LAUNCH_TERMINAL : RING_DOCK_TERMINAL;
+                response = TryStartDocking(wait->SystemID, wait->ShipID, wait->DockTargetID,
+                                           &dockIndex, wait->NoTimeout);
+                if (response == DOCK_HOST_RESPONSE_PROCEED)
                 {
-                    DockFormationFollowers(wait->SystemID, wait->ShipID, wait->DockTargetID,
-                                           dockIndex);
+                    QueueDockAnswer(wait->SystemID, wait->ShipID, wait->DockTargetID, dockIndex,
+                                    DOCK_HOST_RESPONSE_PROCEED, true);
+
+                    unsigned int dockTargetType = 0;
+                    pub::SpaceObj::GetType(wait->DockTargetID, dockTargetType);
+                    pub::SpaceObj::Dock(wait->ShipID, wait->DockTargetID, dockIndex,
+                                        DOCK_HOST_RESPONSE_PROCEED);
+                    if ((dockTargetType & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
+                        BreakFormationAtDock(wait->SystemID, wait->ShipID, false, true);
+                    else
+                    {
+                        DockFormationFollowers(wait->SystemID, wait->ShipID, wait->DockTargetID,
+                                               dockIndex);
+                    }
+                    wait = s_DockWaitingShips.erase(wait);
+                    continue;
                 }
-                wait = g_DockWaitingShips.erase(wait);
-                continue;
+            }
+
+            switch (response)
+            {
+            case DOCK_HOST_RESPONSE_DENIED_HOSTILE:
+            case DOCK_HOST_RESPONSE_ACCESS_DENIED:
+            case DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL:
+            case DOCK_HOST_RESPONSE_NO_TERMINAL:
+                pub::SpaceObj::Dock(wait->ShipID, wait->DockTargetID, -1, response);
+                wait = s_DockWaitingShips.erase(wait);
+                break;
+            case DOCK_HOST_RESPONSE_BUSY:
+                ++wait;
+                break;
+            default:
+                break;
             }
         }
-
-        switch (response)
-        {
-        case DOCK_HOST_RESPONSE_DENIED_HOSTILE:
-        case DOCK_HOST_RESPONSE_ACCESS_DENIED:
-        case DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL:
-        case DOCK_HOST_RESPONSE_NO_TERMINAL:
-            pub::SpaceObj::Dock(wait->ShipID, wait->DockTargetID, -1,
-                                response);
-            wait = g_DockWaitingShips.erase(wait);
-            break;
-        case DOCK_HOST_RESPONSE_BUSY:
-            ++wait;
-            break;
-        default:
-            break;
-        }
     }
+} // namespace
+
+bool FinishShipDocking(WorldObjectID shipID)
+{
+    std::list<DockQueueEntry>::iterator it = FindDockQueueEntry(&s_DockingShips, shipID);
+    if (it == s_DockingShips.end())
+        return false;
+    FinishDocking(&it);
+    return true;
+}
+
+void FinishShipDockingOutside(WorldObjectID shipID, StarSystemID systemID)
+{
+    std::list<DockQueueEntry>::iterator it = FindDockQueueEntry(&s_DockingShips, shipID);
+    if (it != s_DockingShips.end() && it->SystemID != systemID)
+        FinishDocking(&it);
+}
+
+void AddLeavingShip(StarSystemID systemID, WorldObjectID shipID, WorldObjectID dockTargetID,
+                    int dockIndex)
+{
+    DockQueueEntry entry(systemID, shipID, dockTargetID, dockIndex);
+    entry.FinishOnClear = true;
+    s_DockingShips.push_back(entry);
+}
+
+bool SetDockingShipLeaving(WorldObjectID shipID)
+{
+    std::list<DockQueueEntry>::iterator const it = FindDockQueueEntry(&s_DockingShips, shipID);
+    if (it == s_DockingShips.end())
+        return false;
+    it->FinishOnClear = true;
+    MarkDockTerminal(it->DockTargetID, it->DockIndex, false);
+    return true;
+}
+
+void ForgetSentDockTerminalStates()
+{
+    s_DockTerminalsApplied.clear();
+}
+
+void ForgetDockTarget(WorldObjectID dockTargetID)
+{
+    EraseFirstTerminalOf(&s_DockTerminals, dockTargetID);
+    EraseFirstTerminalOf(&s_DockTerminalsApplied, dockTargetID);
 }
 
 // Retail: 0x06f6d820
@@ -434,7 +529,7 @@ DockHostResponse __cdecl TryStartDocking(StarSystemID systemID, WorldObjectID sh
 
     DockQueueEntry entry(systemID, shipID, dockTargetID, *dockIndex);
     entry.NoTimeout = noTimeout;
-    g_DockingShips.push_back(entry);
+    s_DockingShips.push_back(entry);
     return response;
 }
 
@@ -481,7 +576,7 @@ DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const& cl
             pub::SpaceObj::GetRep(dockTargetID, targetRep);
             pub::Reputation::GetAttitude(targetRep, shipRep, attitude);
         }
-        if (attitude <= g_DockHostileAttitude)
+        if (attitude <= s_DockHostileAttitude)
         {
             *dockIndex = -1;
             if (player != nullptr)
@@ -724,7 +819,7 @@ void __cdecl DockFormationFollowers(StarSystemID systemID, WorldObjectID shipID,
     for (int index = 1; index < (int)members.size(); ++index)
     {
         WorldObjectID memberID = members[index]->SpaceObjID;
-        g_DockingShips.push_back(DockQueueEntry(systemID, memberID, dockTargetID, dockIndex));
+        s_DockingShips.push_back(DockQueueEntry(systemID, memberID, dockTargetID, dockIndex));
         pub::SpaceObj::Dock(memberID, dockTargetID, dockIndex, DOCK_HOST_RESPONSE_PROCEED);
     }
 }
@@ -754,8 +849,8 @@ void __cdecl FollowLeaderIntoDock(CContentShipBase const* ship)
         return;
     CContentShipBase const* leader = FindFormationLeader(ship->GetFormationID());
     std::list<DockQueueEntry>::iterator const it =
-        FindDockQueueEntry(&g_DockingShips, leader->SpaceObjID);
-    if (it == g_DockingShips.end())
+        FindDockQueueEntry(&s_DockingShips, leader->SpaceObjID);
+    if (it == s_DockingShips.end())
         return;
 
     WorldObjectID dockTargetID = it->DockTargetID;
@@ -766,7 +861,7 @@ void __cdecl FollowLeaderIntoDock(CContentShipBase const* ship)
         return;
 
     WorldObjectID shipID = ship->SpaceObjID;
-    g_DockingShips.push_back(
+    s_DockingShips.push_back(
         DockQueueEntry(ship->GetSystem()->GetSystemID(), shipID, dockTargetID, dockIndex));
     pub::SpaceObj::Dock(shipID, dockTargetID, dockIndex, DOCK_HOST_RESPONSE_PROCEED);
 }
@@ -823,15 +918,15 @@ DockHostResponse HandleDockRequest(pub::Controller::DockRequestMessage const* re
                              (npc->GetCreationKind() == NPC_CREATION_MISSION ||
                               npc->GetCreationKind() == NPC_CREATION_RANDOM_MISSION);
         }
-        std::list<DockQueueEntry>::iterator position = g_DockWaitingShips.end();
+        std::list<DockQueueEntry>::iterator position = s_DockWaitingShips.end();
         if (behindPlayers)
         {
-            position = g_DockWaitingShips.begin();
-            while (position != g_DockWaitingShips.end() &&
+            position = s_DockWaitingShips.begin();
+            while (position != s_DockWaitingShips.end() &&
                    FindContentPlayerStateByShip(position->ShipID) != nullptr)
                 ++position;
         }
-        g_DockWaitingShips.insert(position, entry);
+        s_DockWaitingShips.insert(position, entry);
         pub::SpaceObj::Dock(request->ShipID, request->DockTargetID, -1, DOCK_HOST_RESPONSE_BUSY);
         return response;
     }
@@ -910,7 +1005,7 @@ void __cdecl BreakFormationAtDock(StarSystemID systemID, WorldObjectID shipID,
     {
         MissionDirectiveList const directives = leader->GetDirectives();
         std::list<DockQueueEntry>::iterator entry =
-            FindDockQueueEntry(&g_DockingShips, player->SpaceObjID);
+            FindDockQueueEntry(&s_DockingShips, player->SpaceObjID);
         if (!directives.empty())
         {
             CObjListDock const* dock = directives.front()->GetType() == OBJLIST_DOCK
@@ -919,7 +1014,7 @@ void __cdecl BreakFormationAtDock(StarSystemID systemID, WorldObjectID shipID,
             if (dock != nullptr)
             {
                 pub::AI::CDirectiveDockOp op(dock->Op);
-                if (entry != g_DockingShips.end())
+                if (entry != s_DockingShips.end())
                 {
                     op.DockObjectID = entry->DockTargetID;
                     op.DockPortSet = 1;
@@ -928,7 +1023,7 @@ void __cdecl BreakFormationAtDock(StarSystemID systemID, WorldObjectID shipID,
                 pub::AI::SubmitDirective(player->SpaceObjID, &op);
             }
         }
-        else if (entry != g_DockingShips.end())
+        else if (entry != s_DockingShips.end())
         {
             pub::AI::CDirectiveDockOp op;
             op.Priority = pub::AI::DIR_PRI_LOW;
@@ -996,7 +1091,7 @@ bool __cdecl CanUseDockTarget(std::vector<unsigned int> const& classIDs, Reputat
         if (affiliation != NO_AFFILIATION)
             pub::Reputation::GetReputation(affiliation, group, attitude);
     }
-    if (attitude <= g_DockHostileAttitude)
+    if (attitude <= s_DockHostileAttitude)
         return false;
 
     pub::SpaceObj::TerminalInfo info;
@@ -1026,17 +1121,17 @@ bool __cdecl CanUseDockTarget(std::vector<unsigned int> const& classIDs, Reputat
 void __cdecl ApplyDockTerminalStates()
 {
     std::vector<WorldObjectID> occupiedTargets;
-    for (DockTerminal const& pending : g_DockTerminals)
+    for (DockTerminal const& pending : s_DockTerminals)
     {
-        std::vector<DockTerminal>::iterator applied = g_DockTerminalsApplied.begin();
-        for (; applied != g_DockTerminalsApplied.end(); ++applied)
+        std::vector<DockTerminal>::iterator applied = s_DockTerminalsApplied.begin();
+        for (; applied != s_DockTerminalsApplied.end(); ++applied)
         {
             if (applied->DockTargetID == pending.DockTargetID &&
                 applied->DockIndex == pending.DockIndex)
                 break;
         }
 
-        if (applied != g_DockTerminalsApplied.end())
+        if (applied != s_DockTerminalsApplied.end())
         {
             if (applied->Occupied == pending.Occupied)
                 continue;
@@ -1050,12 +1145,12 @@ void __cdecl ApplyDockTerminalStates()
             if (pub::SpaceObj::Activate(pending.DockTargetID, pending.Occupied,
                                         pending.DockIndex) != 0)
                 continue;
-            g_DockTerminalsApplied.push_back(pending);
+            s_DockTerminalsApplied.push_back(pending);
         }
         if (pending.Occupied)
             occupiedTargets.push_back(pending.DockTargetID);
     }
-    g_DockTerminals.clear();
+    s_DockTerminals.clear();
 
     for (int index = 0; index < (int)occupiedTargets.size(); ++index)
     {

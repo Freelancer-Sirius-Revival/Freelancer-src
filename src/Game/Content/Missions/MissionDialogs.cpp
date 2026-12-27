@@ -1,4 +1,4 @@
-// Loading of the [Dialog] section and StartMissionDialog. See MissionDialogs.h.
+// Loading and start of a mission dialog. See MissionDialogs.h.
 //
 // Retail: Content.dll.
 
@@ -13,8 +13,6 @@
 
 #include <memory>
 #include <utility>
-
-std::map<unsigned int, MissionDialog> g_MissionDialogs;
 
 // The id of the previous line carries over from speaker to speaker.
 // Retail: 0x06ef2380
@@ -126,13 +124,4 @@ bool MissionDialog::Start(GameClientID playerID)
     }
     System->SendComm(speaker->SpaceObjID, targetID, textID, 0, 0, nullptr, duration);
     return result;
-}
-
-// Retail: 0x06ef2a10
-bool __cdecl StartMissionDialog(unsigned int dialogID, GameClientID playerID)
-{
-    std::map<unsigned int, MissionDialog>::iterator it = g_MissionDialogs.find(dialogID);
-    if (it == g_MissionDialogs.end())
-        return false;
-    return it->second.Start(playerID);
 }

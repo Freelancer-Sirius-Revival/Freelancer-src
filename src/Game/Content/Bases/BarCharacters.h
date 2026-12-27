@@ -111,9 +111,8 @@ struct BarCharacterDesc
 struct BarCharacter
 {
     BarCharacter();
-    BarCharacter(BarCharacter const& other);
+    BarCharacter(BarCharacter const& other) = default;
     BarCharacter& operator=(BarCharacter const& other) = delete;
-    ~BarCharacter();
 
     void Create(BarCharacterDesc const* desc);
     void SetBehavior(unsigned long newBehavior);
@@ -138,11 +137,6 @@ struct BarCharacter
 };
 
 typedef std::list<BarCharacter> BarCharacterList;
-
-extern int g_BarCharacterCount;
-
-// Scene id -> base.
-extern std::map<int, CContentBase*> g_BarSceneBases;
 
 // A placement reserved for one player, counted once per scene.
 struct BarPlacementLock
@@ -172,7 +166,7 @@ struct BaseRoomState
 struct RTCScriptRole
 {
     FixedString<32> Role;               // empty: never reuses a character
-    // From g_SpecificNpcs; null for an unknown name.
+    // From missions\specific_npc.ini; null for an unknown name.
     NpcCharacterDesc const* Character;
     int Spot;                       // placement, -1 when not given
     std::string Fidget;

@@ -44,7 +44,7 @@ namespace
     // The categories open to speakers that are not SpacePop ships.
     std::set<GcsEventType> s_GcsSpeakerCategories;
 
-    unsigned int const GCS_DOCK_HAIL_TIMER_ID = g_ContentNextUniqueID++;
+    unsigned int const GCS_DOCK_HAIL_TIMER_ID = NextContentTimerID();
 
     // A ship that a station hailed is not hailed again for this many seconds.
     constexpr int DOCK_HAIL_REPEAT_SECONDS = 30;
@@ -75,7 +75,6 @@ namespace
 } // namespace
 
 CGcsConversationManager g_GcsConversations;
-CGcsConversationManager* g_GcsConversationManager = nullptr;
 CGcsHandlerSet g_GcsHandlers;
 
 // Retail: 0x06ee9e10
@@ -118,17 +117,6 @@ GcsEventType CGcsScanEvent::GetType() const
 GcsEventType CGcsFidgetEvent::GetType() const
 {
     return GCS_EVENT_FIDGET;
-}
-
-GcsConversationManagerInstance::GcsConversationManagerInstance()
-{
-    g_GcsConversationManager = static_cast<CGcsConversationManager*>(this);
-}
-
-// Retail: 0x06eec4d0
-GcsConversationManagerInstance::~GcsConversationManagerInstance()
-{
-    g_GcsConversationManager = nullptr;
 }
 
 // Retail: 0x06ee8a70
@@ -757,11 +745,12 @@ GcsHandlerType CGcsCombatHandler::GetType() const
     return GCS_HANDLER_COMBAT;
 }
 
-float g_GcsFidgetRangeSquared = 6250000.0f;
-
-// Helpers local to this file.
+// Constants and helpers local to this file.
 namespace
 {
+    // The squared range (2.5 km) in which players hear the idle talk of a ship.
+    constexpr float FIDGET_RANGE_SQUARED = 6250000.0f;
+
     double FidgetLengthSquared(Vector const& difference)
     {
         return (double)difference.z * difference.z +
@@ -802,7 +791,7 @@ namespace
             Vector otherPosition;
             other->GetShipObject()->GetPosition(&otherPosition);
             Vector difference = otherPosition - speakerPosition;
-            if (FidgetLengthSquared(difference) >= (double)g_GcsFidgetRangeSquared)
+            if (FidgetLengthSquared(difference) >= (double)FIDGET_RANGE_SQUARED)
                 continue;
             handled->push_back(other);
         }
@@ -868,7 +857,7 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
             Vector pickPosition;
             (*pick)->GetPosition(&pickPosition);
             if (FidgetLengthSquared(playerPosition - pickPosition) <
-                    (double)g_GcsFidgetRangeSquared &&
+                    (double)FIDGET_RANGE_SQUARED &&
                 !IsFormationInCombat((*pick)->GetFormationID()))
             {
                 speaker = *pick;

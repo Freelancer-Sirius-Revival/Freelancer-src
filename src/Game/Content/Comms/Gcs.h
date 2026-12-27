@@ -400,16 +400,7 @@ struct GcsDelayedMessage
     float Delay;
 };
 
-// Sets g_GcsConversationManager before the members of the manager exist and clears it after
-// they are gone.
-class GcsConversationManagerInstance
-{
-public:
-    GcsConversationManagerInstance();
-    ~GcsConversationManagerInstance();
-};
-
-class CGcsConversationManager : public GcsConversationManagerInstance
+class CGcsConversationManager
 {
 public:
     CGcsConversationManager();
@@ -436,8 +427,6 @@ private:
 };
 
 extern CGcsConversationManager g_GcsConversations;
-// Null while there is no manager.
-extern CGcsConversationManager* g_GcsConversationManager;
 
 enum GcsHandlerType
 {
@@ -490,9 +479,6 @@ public:
     void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
     GcsHandlerType GetType() const override;
 };
-
-// Squared range in which players hear the idle talk of a ship.
-extern float g_GcsFidgetRangeSquared;
 
 // Idle talk of NPC ships near players.
 class CGcsFidgetHandler : public CGcsHandler

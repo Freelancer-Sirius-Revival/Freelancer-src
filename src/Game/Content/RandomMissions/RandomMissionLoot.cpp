@@ -24,13 +24,14 @@
 #include <utility>
 #include <vector>
 
-std::map<ReputationGroupID, std::vector<RmBonusLootEntry>> g_RmBonusLoot;
-
-float g_RmBonusLootDropChance = 0.0f;
-
-// Types and helpers local to this file.
+// Types, variables and helpers local to this file.
 namespace
 {
+    std::map<ReputationGroupID, std::vector<RmBonusLootEntry>> s_RmBonusLoot;
+    float s_RmBonusLootDropChance = 0.0f;
+    std::map<unsigned int, RmKillableSolar> s_RmKillableSolars;
+    std::vector<RmCriticalLoot> s_RmCriticalLoot;
+
     ReputationGroupID const RM_BONUS_LOOT_ALL_FACTIONS = NO_AFFILIATION;
 
     struct RmBonusLootCandidate
@@ -43,7 +44,7 @@ namespace
                                     float difficulty,
                                     std::vector<RmBonusLootCandidate>* candidates)
     {
-        if (it == g_RmBonusLoot.end())
+        if (it == s_RmBonusLoot.end())
             return;
         std::vector<RmBonusLootEntry> const& records = it->second;
         for (RmBonusLootEntry const& record : records)
@@ -74,7 +75,7 @@ namespace
 // Retail: 0x06f56150
 float __cdecl GetRmBonusLootDropChance()
 {
-    return g_RmBonusLootDropChance;
+    return s_RmBonusLootDropChance;
 }
 
 // Each faction of the section gets a copy of the entry. "all" has a list of its own.
@@ -125,7 +126,7 @@ void __cdecl LoadRmBonusLootSection(INIReader* reader)
     for (ReputationGroupID faction : factions)
     {
         std::pair<std::map<ReputationGroupID, std::vector<RmBonusLootEntry>>::iterator, bool> inserted =
-            g_RmBonusLoot.insert(std::map<ReputationGroupID, std::vector<RmBonusLootEntry>>::value_type(
+            s_RmBonusLoot.insert(std::map<ReputationGroupID, std::vector<RmBonusLootEntry>>::value_type(
                 faction, std::vector<RmBonusLootEntry>()));
         inserted.first->second.push_back(record);
     }
@@ -143,11 +144,11 @@ void __cdecl LoadRmLootInfo(INIReader* reader)
                 if (!reader->IsValue("BonusLootDropChance"))
                     continue;
 
-                g_RmBonusLootDropChance = reader->GetValueFloat(0);
-                if (g_RmBonusLootDropChance <= 0.0f)
-                    g_RmBonusLootDropChance = 0.0f;
-                else if (g_RmBonusLootDropChance >= 1.0f)
-                    g_RmBonusLootDropChance = 1.0f;
+                s_RmBonusLootDropChance = reader->GetValueFloat(0);
+                if (s_RmBonusLootDropChance <= 0.0f)
+                    s_RmBonusLootDropChance = 0.0f;
+                else if (s_RmBonusLootDropChance >= 1.0f)
+                    s_RmBonusLootDropChance = 1.0f;
             }
         }
         else if (reader->IsHeader("RMBonusLoot"))
@@ -165,9 +166,9 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(ReputationGroupID faction, float
     std::vector<RmBonusLootCandidate> candidates;
 
     std::map<ReputationGroupID, std::vector<RmBonusLootEntry>>::iterator allIt =
-        g_RmBonusLoot.find(RM_BONUS_LOOT_ALL_FACTIONS);
+        s_RmBonusLoot.find(RM_BONUS_LOOT_ALL_FACTIONS);
     std::map<ReputationGroupID, std::vector<RmBonusLootEntry>>::iterator factionIt =
-        g_RmBonusLoot.find(faction);
+        s_RmBonusLoot.find(faction);
     CollectBonusLootCandidates(allIt, difficulty, &candidates);
     CollectBonusLootCandidates(factionIt, difficulty, &candidates);
 
@@ -199,9 +200,6 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(ReputationGroupID faction, float
     }
     return picked;
 }
-
-std::map<unsigned int, RmKillableSolar> g_RmKillableSolars;
-std::vector<RmCriticalLoot> g_RmCriticalLoot;
 
 // Retail: 0x06f95040
 void __cdecl LoadKillableSolars(INIReader* reader)
@@ -321,7 +319,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             continue;
         if (entry.DifficultyMin > entry.DifficultyMax)
             continue;
-        if (entry.DifficultyMax > g_RmMaxDifficulty)
+        if (IsAboveRmMaxDifficulty(entry.DifficultyMax))
             continue;
 
         // The hit points must not exceed those of the archetype.
@@ -333,7 +331,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
         }
 
         // The first section of a nickname counts.
-        g_RmKillableSolars.insert(std::make_pair(entry.Nickname.ID, entry));
+        s_RmKillableSolars.insert(std::make_pair(entry.Nickname.ID, entry));
     }
 }
 
@@ -348,7 +346,7 @@ RmKillableSolar* __cdecl PickKillableSolar(ReputationGroupID faction, RmSolarTyp
     };
     std::vector<Candidate> candidates;
 
-    for (auto& [entryID, entry] : g_RmKillableSolars)
+    for (auto& [entryID, entry] : s_RmKillableSolars)
     {
         if (!entry.AnyFaction &&
             std::find(entry.Factions.begin(), entry.Factions.end(), faction) == entry.Factions.end())
@@ -389,9 +387,9 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
             fresh.Name = 0;
             fresh.ArchetypeID = NO_ARCHETYPE_ID;
             fresh.AnyFaction = false;
-            g_RmCriticalLoot.push_back(fresh);
+            s_RmCriticalLoot.push_back(fresh);
         }
-        RmCriticalLoot* record = &g_RmCriticalLoot.back();
+        RmCriticalLoot* record = &s_RmCriticalLoot.back();
 
         while (reader->ReadValue())
         {
@@ -430,7 +428,7 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
 RmCriticalLoot* __cdecl PickCriticalLoot(ReputationGroupID faction, RmCriticalLootMode type)
 {
     std::vector<RmCriticalLoot*> candidates;
-    for (RmCriticalLoot& loot : g_RmCriticalLoot)
+    for (RmCriticalLoot& loot : s_RmCriticalLoot)
     {
         if (!loot.AnyFaction &&
             std::find(loot.Factions.begin(), loot.Factions.end(), faction) == loot.Factions.end())

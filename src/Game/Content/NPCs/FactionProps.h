@@ -58,7 +58,7 @@ struct CFactionProps : public CCommReferrable
 {
     CFactionProps();
 
-    // Also fills g_FactionGroups with the groups that have a section.
+    // GetFactionGroups gives the groups that have a section.
     static void __cdecl LoadFactionProps(INIReader* reader);
 
     static void __cdecl LoadFactionGoods(INIReader* reader);
@@ -201,9 +201,6 @@ private:
     std::list<FactionNamePair> m_PendingFormationDesigs;
 };
 
-typedef std::map<ReputationGroupID, CFactionProps> FactionPropsMap;
-typedef std::map<ReputationGroupID, FactionNames> FactionNamesMap;
-
 // empathy_rate: how much of a reputation change also applies to another group.
 struct FactionEmpathyRate
 {
@@ -224,13 +221,6 @@ struct FactionEmpathy
     std::vector<FactionEmpathyRate> EmpathyRates;  // lowest rate first
     float EventRates[4];                            // by FactionEmpathyEvent
 };
-
-typedef std::map<ReputationGroupID, FactionEmpathy> FactionEmpathyMap;
-
-extern FactionPropsMap g_FactionProps;
-extern FactionNamesMap g_FactionNames;
-extern FactionEmpathyMap g_FactionEmpathy;
-extern std::vector<ReputationGroupID> g_FactionGroups;
 
 void __cdecl LoadFactionEmpathy(char const* relativePath);
 

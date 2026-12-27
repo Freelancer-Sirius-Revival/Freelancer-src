@@ -34,8 +34,9 @@ enum PathUsage
     PATH_USAGE_TRADE = 0x10
 };
 
-// Largest distance of a dockable object from a point of the path, squared.
-extern float g_PatrolPathObjectDistanceSq;
+// A dockable object within this distance of a point of the path is a dock target of the path
+// ([PatrolPath] dock_object_distance of decomp_extended.ini).
+float GetPatrolPathObjectDistance();
 
 // CSystemInfo owns the paths; each zone of a path points at it.
 struct PatrolPath

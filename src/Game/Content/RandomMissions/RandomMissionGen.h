@@ -32,11 +32,7 @@ RmSolarFormation* __cdecl PickSolarFormation(std::vector<RmSolarType> const& spa
 // column * 8 + 1).
 unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const& position);
 
-extern std::map<int, std::vector<float>> g_RmNpcRankToDifficulty;
-
 void __cdecl LoadNpcRankToDifficulty(INIReader* reader);
-
-extern std::map<float, int> g_RmDiff2Money;
 
 unsigned int __cdecl RmDifficultyToMoney(float difficulty);
 
@@ -46,19 +42,15 @@ unsigned int __cdecl RoundRmMoney(unsigned int amount);
 
 struct CRmAllGroupsEnumerator : public pub::Reputation::CEnumerator
 {
-    bool Enumerated;
+    bool Enumerated = false;
 private:
     std::vector<ReputationGroupID> m_Groups;
 
 public:
-    CRmAllGroupsEnumerator();
-    ~CRmAllGroupsEnumerator();
     bool Execute(ReputationGroupID groupID) override;
 
     std::vector<ReputationGroupID> const& GetGroups() const { return m_Groups; }
 };
-
-extern CRmAllGroupsEnumerator* g_RmAllGroups;
 
 struct CRmDifficultyWindow
 {
@@ -413,17 +405,7 @@ struct CRmLootItemFilter : CRmPathFilter
     bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
 };
 
-struct CRandomMissionGenerator;
-
-// A base class, so g_RandomMissionGenerator is set before the members of the generator are
-// built and cleared after they are destroyed.
-struct RmGeneratorRegistration
-{
-    explicit RmGeneratorRegistration(CRandomMissionGenerator* generator);
-    ~RmGeneratorRegistration();
-};
-
-struct CRandomMissionGenerator : private RmGeneratorRegistration
+struct CRandomMissionGenerator
 {
 private:
     bool m_Loaded;
@@ -463,4 +445,6 @@ public:
                          CRmObjectiveText const* texts, CRmPathFilter* filter);
 };
 
-extern CRandomMissionGenerator* g_RandomMissionGenerator;
+// Picks a path through the vignette tree and builds the offer from it. False when no offer fits
+// the query.
+bool BuildRmOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer, CRmTreePath* outPath);

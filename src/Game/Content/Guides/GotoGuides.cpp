@@ -4,6 +4,7 @@
 
 #include "GuidesInternal.h"
 #include "Core/ContentPlayerState.h"
+#include "Core/StaticIDs.h"
 #include "Comms/Gcs.h"
 #include "Missions/MissionObject.h"
 #include "Missions/MissionObjList.h"
@@ -486,7 +487,8 @@ void CGotoGuide::UpdateWait(float deltaSeconds, NNPathLeg const& leg)
 {
     bool const targetAtLaneOrInGroup =
         FindLaneEntryNearTarget() || IsTargetInShipGroup(m_Ship, m_TargetID);
-    if (targetAtLaneOrInGroup && !m_Ship->IsInShipClass(g_GuideLargeShipsClass))
+    // A large ship does not lead its target to a lane entry.
+    if (targetAtLaneOrInGroup && !m_Ship->IsInShipClass(ID_LARGE_SHIPS))
     {
         m_Timer = 0.0f;
         m_NagCount = 0;

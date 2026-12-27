@@ -35,8 +35,6 @@
 #include <new>
 #include <vector>
 
-std::vector<SpacePopExclusionSphere> g_SpacePopExclusionSpheres;
-
 // Constants local to this file.
 namespace
 {
@@ -64,6 +62,8 @@ namespace
     bool s_SpacePopEncounterEnabled = true;
     bool s_SpacePopHostileClamp = true;
     bool s_SpacePopSolarDetection = true;
+    bool s_SpacePopAttackClamp = false;
+    std::vector<SpacePopExclusionSphere> s_SpacePopExclusionSpheres;
 
     // Seconds.
     float s_SpacePopHeartbeatInterval = 3.0f;
@@ -93,8 +93,6 @@ namespace
 } // namespace
 
 unsigned int g_SpacePopControllerID = 0;
-
-bool g_SpacePopAttackClamp = false;
 
 // Retail: 0x06f63a80
 SpawnRequest::SpawnRequest(bool arrival, SpawnZoneList zoneList, unsigned int controllerID,
@@ -495,7 +493,7 @@ namespace
 void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip const* playerShip,
                                          ContentNpcShipParams const* params)
 {
-    if (!g_SpacePopAttackClamp)
+    if (!s_SpacePopAttackClamp)
     {
         CContentPlayerState const* state = FindContentPlayerStateByShip(playerShip->SpaceObjID);
         if ((state->GetFlags() & PLAYER_FLAG_MISSION_AREA) == 0)
@@ -694,7 +692,12 @@ bool __cdecl SpacePopGetEncounterEnabled()
 
 void __cdecl SpacePopSetAttackClamp(bool enabled)
 {
-    g_SpacePopAttackClamp = enabled;
+    s_SpacePopAttackClamp = enabled;
+}
+
+bool SpacePopGetAttackClamp()
+{
+    return s_SpacePopAttackClamp;
 }
 
 bool __cdecl SpacePopPositionIsExcluded(StarSystemID systemID, Vector const& position)
@@ -736,7 +739,7 @@ namespace
     std::vector<SpacePopExclusionSphere>::iterator FindSphere(StarSystemID systemID, float x,
                                                               float y, float z, float radius)
     {
-        return std::find_if(g_SpacePopExclusionSpheres.begin(), g_SpacePopExclusionSpheres.end(),
+        return std::find_if(s_SpacePopExclusionSpheres.begin(), s_SpacePopExclusionSpheres.end(),
                             [=](SpacePopExclusionSphere const& sphere)
                             { return SphereMatches(sphere, systemID, x, y, z, radius); });
     }
@@ -745,7 +748,7 @@ namespace
 std::vector<SpacePopExclusionSphere> SpacePopSpheresOfSystem(StarSystemID systemID)
 {
     std::vector<SpacePopExclusionSphere> spheres;
-    for (SpacePopExclusionSphere const& sphere : g_SpacePopExclusionSpheres)
+    for (SpacePopExclusionSphere const& sphere : s_SpacePopExclusionSpheres)
     {
         if (sphere.SystemID == EXCLUSION_SPHERE_ALL_SYSTEMS || sphere.SystemID == systemID)
             spheres.push_back(sphere);
@@ -757,8 +760,8 @@ std::vector<SpacePopExclusionSphere> SpacePopSpheresOfSystem(StarSystemID system
 void __cdecl SpacePopAddExclusionSphere(StarSystemID systemID, float x, float y, float z,
                                         float radius)
 {
-    if (FindSphere(systemID, x, y, z, radius) == g_SpacePopExclusionSpheres.end())
-        g_SpacePopExclusionSpheres.push_back({ x, y, z, radius, systemID });
+    if (FindSphere(systemID, x, y, z, radius) == s_SpacePopExclusionSpheres.end())
+        s_SpacePopExclusionSpheres.push_back({ x, y, z, radius, systemID });
 }
 
 // Retail: 0x06f5aaf0
@@ -767,14 +770,14 @@ void __cdecl SpacePopRemoveExclusionSphere(StarSystemID systemID, float x, float
 {
     std::vector<SpacePopExclusionSphere>::iterator const sphere =
         FindSphere(systemID, x, y, z, radius);
-    if (sphere != g_SpacePopExclusionSpheres.end())
-        g_SpacePopExclusionSpheres.erase(sphere);
+    if (sphere != s_SpacePopExclusionSpheres.end())
+        s_SpacePopExclusionSpheres.erase(sphere);
 }
 
 // Retail: 0x06f5abc0
 void __cdecl SpacePopClearExclusionSpheres()
 {
-    g_SpacePopExclusionSpheres.clear();
+    s_SpacePopExclusionSpheres.clear();
 }
 
 IDLL* CreateSpacePop(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)

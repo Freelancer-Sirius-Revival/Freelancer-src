@@ -39,9 +39,6 @@ struct Formation
     bool IsPlayerSlot(int index) const;
 };
 
-// By CreateID of the nickname.
-extern std::map<unsigned int, Formation> g_Formations;
-
 void __cdecl LoadFormation(INIReader* reader);
 void __cdecl ClearFormations();
 Formation* __cdecl FindFormation(unsigned int formationID);

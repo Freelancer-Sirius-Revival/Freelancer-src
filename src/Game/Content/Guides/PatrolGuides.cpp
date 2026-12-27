@@ -32,6 +32,10 @@
 // Types and helpers local to this file.
 namespace
 {
+    // The scanner leaves ships outside this range of attitudes alone.
+    constexpr float SCAN_MIN_ATTITUDE = -0.6f;
+    constexpr float SCAN_MAX_ATTITUDE = 0.6f;
+
     // The range at which NPCs scan cargo. A ship whose scanner reaches no farther does not
     // scan.
     int s_CargoScanRange = 500;
@@ -187,7 +191,7 @@ bool CPatrolRoute::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     double const lengthSquared =
         ((double)delta.y * delta.y + (double)delta.z * delta.z) +
         (double)delta.x * delta.x;
-    if (lengthSquared <= g_GuideLaneEntryRangeSquared)
+    if (lengthSquared <= LANE_ENTRY_RANGE_SQUARED)
     {
         outPosition = point;
     }
@@ -467,15 +471,14 @@ bool CCargoScanRoute::FindScanTarget()
         int const ownReputation = m_Ship->ReputationHandle->GetReputation();
         float attitude = 0.0f;
         pub::Reputation::GetAttitude(ownReputation, reputation, attitude);
-        float const minAttitude = g_PatrolScanMinAttitude;
-        float maxAttitude = g_PatrolScanMaxAttitude;
+        float maxAttitude = SCAN_MAX_ATTITUDE;
         if (FindContentPlayerStateByShip(firstID) != nullptr)
         {
             CFactionProps const* props = GetFactionProps(m_Ship->ReputationHandle->GetAffiliation());
             maxAttitude = props->Legality == FACTION_LEGALITY_UNLAWFUL ? UNLAWFUL_SCAN_MAX_PLAYER_ATTITUDE
                                                                          : 1.0f;
         }
-        if (attitude < minAttitude)
+        if (attitude < SCAN_MIN_ATTITUDE)
             continue;
         if (attitude > maxAttitude)
             continue;

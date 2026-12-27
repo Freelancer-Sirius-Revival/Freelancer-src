@@ -103,9 +103,6 @@ private:
     CRandomMissionData() = default;
 };
 
-// The objective zones of the running missions. No new mission gets one of them.
-extern std::vector<SpaceZoneID> g_RmObjectiveZones;
-
 enum RmCreateResult
 {
     RM_CREATE_OK = 0,

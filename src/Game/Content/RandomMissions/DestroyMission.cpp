@@ -36,8 +36,6 @@
 #include <new>
 #include <vector>
 
-std::vector<SpaceZoneID> g_RmObjectiveZones;
-
 // This file's message type. Nothing reads it; creating it only advances the generator.
 unsigned int const DESTROY_MISSION_MESSAGE_TYPE = CStateMachineMessage::GenerateUniqueMessageType();
 

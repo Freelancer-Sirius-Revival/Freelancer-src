@@ -39,7 +39,11 @@
 #include <string>
 #include <utility>
 
-std::map<StarSystemID, CSystemInfo> g_SystemInfos;
+// Variables local to this file.
+namespace
+{
+    std::map<StarSystemID, CSystemInfo> s_SystemInfos;
+} // namespace
 
 // Retail: 0x06f721c0
 CSystemInfo::CSystemInfo(StarSystemID systemID)
@@ -1042,7 +1046,7 @@ void CSystemInfo::RegisterPathObjects()
                              OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_STATION | OBJ_AIRLOCK_GATE |
                              OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING, objectCount);
 
-    float const radius = (float)std::sqrt((double)g_PatrolPathObjectDistanceSq);
+    float const radius = GetPatrolPathObjectDistance();
 
     for (unsigned int objectIndex = 0; objectIndex < objectCount; ++objectIndex)
     {
@@ -1189,14 +1193,14 @@ int __cdecl SendSpaceComm(WorldObjectID senderID, WorldObjectID targetID,
 // Retail: 0x06f75f20
 std::map<StarSystemID, CSystemInfo>* __cdecl GetSystemInfos()
 {
-    return &g_SystemInfos;
+    return &s_SystemInfos;
 }
 
 // Retail: 0x06f75f30
 CSystemInfo* __cdecl FindSystemInfo(StarSystemID systemID)
 {
-    std::map<StarSystemID, CSystemInfo>::iterator it = g_SystemInfos.find(systemID);
-    if (it == g_SystemInfos.end())
+    std::map<StarSystemID, CSystemInfo>::iterator it = s_SystemInfos.find(systemID);
+    if (it == s_SystemInfos.end())
         return nullptr;
     return &it->second;
 }
@@ -1211,21 +1215,21 @@ void __cdecl BuildSystemInfos()
     {
         CSystemInfo info(systemID);
         std::pair<StarSystemID const, CSystemInfo> entry(systemID, info);
-        g_SystemInfos.insert(entry);
+        s_SystemInfos.insert(entry);
     } while (pub::NextSystemID(systemID));
 }
 
 // Retail: 0x06f76140
 void __cdecl ClearSystemInfos()
 {
-    g_SystemInfos.clear();
+    s_SystemInfos.clear();
 }
 
 // Reads nothing from the [DynSysInfo] sections of the saved game.
 // Retail: 0x06f76200
 void __cdecl LoadDynSysInfo(INIReader* reader)
 {
-    g_SystemInfos.clear();
+    s_SystemInfos.clear();
     BuildSystemInfos();
     while (reader->ReadHeader())
     {

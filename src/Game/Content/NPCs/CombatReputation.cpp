@@ -304,7 +304,7 @@ void __cdecl OnDamageReputation(ObjectDamagedMessage const* event)
 // Retail: 0x06f704a0
 void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, WorldObjectID killerID)
 {
-    if (g_SpacePopAttackClamp == 1)
+    if (SpacePopGetAttackClamp())
         return;
     CContentPlayerState const* killer = FindContentPlayerStateByShip(killerID);
     if (killer == nullptr)

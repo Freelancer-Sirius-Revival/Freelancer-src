@@ -51,7 +51,7 @@ namespace
     // Replaces the timer of the event.
     void StartEventTimer(NpcShipEvent* event, float delay)
     {
-        event->TimerID = g_ContentNextUniqueID++;
+        event->TimerID = NextContentTimerID();
         pub::Controller::TimerExpired timer;
         timer.TimerID = event->TimerID;
         timer.UserData = 0;

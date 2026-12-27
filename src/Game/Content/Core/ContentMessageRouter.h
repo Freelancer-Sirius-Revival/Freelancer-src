@@ -13,19 +13,11 @@
 
 class CContentMessageRouter;
 
-// Null without a router.
+// GameSupport creates and deletes the router. Null without one.
 extern CContentMessageRouter* g_MessageRouter;
 
-// Sets g_MessageRouter in the constructor and clears it in the destructor.
-class CContentMessageRouterBase : public IMessageRouter
-{
-protected:
-    CContentMessageRouterBase();
-    ~CContentMessageRouterBase();
-};
-
 // Delivers at once, or after a delay with a timer of the SpaceSupport controller.
-class CContentMessageRouter : public CContentMessageRouterBase
+class CContentMessageRouter : public IMessageRouter
 {
 public:
     CContentMessageRouter();

@@ -13,13 +13,17 @@
 
 HMODULE g_ContentModule = nullptr;
 
-unsigned int g_ContentNextUniqueID = 1;
-
 // Variables local to this file.
 namespace
 {
+    unsigned int s_NextContentTimerID = 1;
     bool s_ContentGcsClampEnabled = false;
 } // namespace
+
+unsigned int NextContentTimerID()
+{
+    return s_NextContentTimerID++;
+}
 
 // Retail: 0x06eeba10
 void __cdecl ContentSetGcsClampEnabled(bool enabled)

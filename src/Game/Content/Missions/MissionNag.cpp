@@ -236,8 +236,7 @@ void CMissionNagDist::StartTimer()
     constexpr float NAG_PROGRESS_DISTANCE = 900.0f;
     constexpr float NAG_TIMER_SECONDS = 20.0f;
     Threshold = NAG_PROGRESS_DISTANCE;
-    unsigned int const id = g_ContentNextUniqueID;
-    g_ContentNextUniqueID = id + 1;
+    unsigned int const id = NextContentTimerID();
     TimerID = id;
     pub::Controller::TimerExpired timer;
     timer.TimerID = id;
