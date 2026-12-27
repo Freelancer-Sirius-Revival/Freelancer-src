@@ -117,6 +117,26 @@ def parse_mission(text: str, name: str) -> MissionScript:
     return script
 
 
+def _id_table() -> list[int]:
+    table = []
+    for value in range(256):
+        for _ in range(8):
+            value = value >> 1 ^ (0xA001 << 14 if value & 1 else 0)
+        table.append(value)
+    return table
+
+
+_ID_TABLE = _id_table()
+
+
+def nickname_id(name: str) -> int:
+    """The id of a nickname as CreateID (Common.dll) makes it, for the numbers in a save."""
+    crc = 0
+    for char in name.lower().encode("latin-1"):
+        crc = crc >> 8 ^ _ID_TABLE[(crc ^ char) & 0xFF]
+    return int.from_bytes(crc.to_bytes(4, "little"), "big") >> 2 | 0x80000000
+
+
 def find_script(data_dir: Path, name: str) -> Path | None:
     """`DATA/MISSIONS/*/<name>.ini`, case ignored."""
     for folder in sorted((data_dir / "MISSIONS").iterdir()):
