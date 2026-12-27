@@ -249,7 +249,7 @@ The server calculates radiation and nebula cloud damage from its copy of the shi
 
 The server applies all damage. [[CStarSystem::MunitionCollision]] and [[CStarSystem::CollisionDamage]] build a [[DamageList]]. The target's [server wrapper](#/tree/server-objects) assigns projectile damage to an active shield or, when the shield is down, to the hull, a part or equipment. [[CObserver::DamageObject]] sends the result to each player in the system who sees the object. When the object has no hit points left, [[CObserver::OnObjectDestroyed]] sends its destruction.
 
-With PvP off in FLServer's configuration dialog (`g_AllowPvp`, stored in `FLServer.cfg`), [[CStarSystem::MunitionCollision]], [[CStarSystem::CollisionDamage]] and [[CStarSystem::Explode]] skip damage from a player's object to another player's object.
+With PvP off in FLServer's configuration dialog (stored in `FLServer.cfg`), [[CStarSystem::MunitionCollision]], [[CStarSystem::CollisionDamage]] and [[CStarSystem::Explode]] skip damage from a player's object to another player's object.
 
 The server creates wreck loot through [[CSrvEqObj::DropLoot]]. For a tractor beam, [[CETractor::VerifyTarget]] checks range and hold space for one unit. When the tractor arm's time is up, [[CSrvTractor::Notify]] calls [[CStarSystem::TractorLoot]], which moves the loot into the hold and notifies the clients.
 

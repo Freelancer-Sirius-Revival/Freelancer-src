@@ -60,7 +60,7 @@ namespace
 // Retail: 0x06cfffd0
 void Server_PlayerSubsystemInit(bool allowPvp)
 {
-    g_AllowPvp = allowPvp;
+    Server_SetAllowPvp(allowPvp);
     SysDB_Initialize();
     ServerFuseDB::LoadAll();
 }
