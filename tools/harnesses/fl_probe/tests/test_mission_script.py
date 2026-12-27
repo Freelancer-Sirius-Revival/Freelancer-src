@@ -305,6 +305,12 @@ class LoadedGameTest(unittest.TestCase):
         saving = SCRIPT.replace("Act_AdjAcct = 5", "Act_Save = wait, 1")
         self.assertEqual(self.check(self.LOADED[:3], saving).problems, [])
 
+    def test_save_of_another_run(self):
+        script = mission_script.parse_mission(SCRIPT, "m99")
+        self.assertEqual(mission_script.follow_script(self.LOADED, script, 60.0, from_save=True).problems, [])
+        late = self.LOADED[:2] + [trigger(350, "on", "wait")]
+        self.assertEqual(len(mission_script.follow_script(late, script, 60.0, from_save=True).problems), 1)
+
     def test_problems_of_every_part(self):
         self.assertEqual(len(self.check(run_without(3, 13) + self.LOADED).problems), 1)
         self.assertEqual(len(self.check(self.LOADED + run_without(3)).problems), 3)

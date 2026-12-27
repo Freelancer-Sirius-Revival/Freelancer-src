@@ -3778,7 +3778,7 @@ def _run_scenario(
         script_text = bini_to_text(script_file.read_bytes()) if script_file is not None else ""
         script = mission_script.parse_mission(script_text, script_name)
         fps = float((clock or {}).get("fps") or 60.0)
-        expect_results += mission_script.check_story(events, story_checks, script, fps)
+        expect_results += mission_script.check_story(events, story_checks, script, fps, first_run is not None)
     expect_results += user_file_results
     if save_checks:
         expect_results += check_saved_character(
