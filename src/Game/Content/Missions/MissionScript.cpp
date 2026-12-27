@@ -13,6 +13,7 @@
 #include "Core/ContentPlayerState.h"
 #include "Encounters/Formations.h"
 #include "MissionAct.h"
+#include "MissionCorrections.h"
 #include "MissionNag.h"
 #include "MissionCnd.h"
 #include "MissionDialogs.h"
@@ -719,6 +720,7 @@ void CMissionScript::LoadMissionINI(char const* iniPath)
     reader.WarnUnknownNames(MISSION_NAMES);
     LoadMission(&reader);
     reader.Close();
+    CorrectMissionTriggers(iniPath, &m_TriggerMap);
 }
 
 // Retail: 0x06eba010

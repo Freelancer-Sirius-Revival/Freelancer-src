@@ -117,6 +117,20 @@ def parse_mission(text: str, name: str) -> MissionScript:
     return script
 
 
+def corrections_source(repo_root: Path) -> str:
+    return (repo_root / "src/Game/Content/Missions/MissionCorrections.cpp").read_text(encoding="latin1")
+
+
+def add_corrections(script: MissionScript, source: str) -> None:
+    """Adds the actions that Content.dll adds to the original script, from the table in `source`
+    (corrections_source)."""
+    for path, trigger, _, line in re.findall(r'\{"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)"\}', source):
+        if path.lower().endswith(f"\\{script.name}.ini") and trigger.lower() in script.triggers:
+            key, _, value = line.partition("=")
+            values = [part.strip() for part in value.split(",")]
+            script.triggers[trigger.lower()].actions.append((_name(key.strip()), values))
+
+
 def _id_table() -> list[int]:
     table = []
     for value in range(256):
@@ -178,6 +192,7 @@ STORY_STARTS = {
 # The save points in space (Act_Save) that a run can start with: the system of the ship. The trigger
 # sets the position itself (Act_SetInitialPlayerPos).
 SAVE_POINTS = {
+    ("m03", "launch_key_save_passage_entrance"): "Li02",
     ("m03", "launch_key_save_to_willard_battle"): "Li02",
     ("m10", "key_save_hamburg"): "Rh02",
 }
@@ -555,7 +570,9 @@ def main() -> int:
         path = find_script(data_dir, name)
         if path is None:
             parser.error(f"no script {name}.ini in {data_dir / 'MISSIONS'}")
-        return parse_mission(bini_to_text(path.read_bytes()), name.lower())
+        script = parse_mission(bini_to_text(path.read_bytes()), name.lower())
+        add_corrections(script, corrections_source(REPO_ROOT))
+        return script
 
     if args.command == "table":
         names = args.script or [path.stem for path in sorted((data_dir / "MISSIONS").glob("M*/m*.ini"))
