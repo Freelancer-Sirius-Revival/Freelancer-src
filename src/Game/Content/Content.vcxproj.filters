@@ -281,6 +281,9 @@
     <ClInclude Include="..\..\include\Content\Content.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
+    <ClInclude Include="Core\ContentFileNames.h">
+      <Filter>Core</Filter>
+    </ClInclude>
     <ClInclude Include="Core\ContentInternal.h">
       <Filter>Core</Filter>
     </ClInclude>

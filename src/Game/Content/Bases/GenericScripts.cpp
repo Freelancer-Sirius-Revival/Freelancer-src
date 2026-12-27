@@ -105,6 +105,7 @@ void __cdecl LoadGenericScripts(char const* path)
     INIReader reader;
     if (!OpenContentDataINI(path, &reader))
         return;
+    reader.WarnUnknownNames();
 
     while (reader.ReadHeader())
     {
@@ -690,6 +691,7 @@ void __cdecl LoadGcsExclusions(char const* path)
     unsigned int voiceID = 0;
     if (!OpenContentDataINI(path, &reader))
         return;
+    reader.WarnUnknownNames();
 
     while (reader.ReadHeader())
     {

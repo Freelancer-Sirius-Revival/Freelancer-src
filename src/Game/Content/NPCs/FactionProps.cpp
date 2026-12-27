@@ -860,6 +860,7 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
     INIReader reader;
     if (!OpenContentDataINI(relativePath, &reader))
         return;
+    reader.WarnUnknownNames();
 
     CFactionGroupCounter counter;
     pub::Reputation::EnumerateGroups(counter);

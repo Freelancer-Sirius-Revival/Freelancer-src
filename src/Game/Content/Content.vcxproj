@@ -66,6 +66,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\include\Content\Content.h" />
+    <ClInclude Include="Core\ContentFileNames.h" />
     <ClInclude Include="Core\ContentInternal.h" />
     <ClInclude Include="Core\ContentMessageRouter.h" />
     <ClInclude Include="Core\ContentPlayerState.h" />

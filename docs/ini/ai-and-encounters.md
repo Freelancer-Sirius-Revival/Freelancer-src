@@ -8,7 +8,7 @@ This page documents the `Content.dll` tables for NPC ships: pilot personalities,
 
 ## Conventions used by every table below
 
-* Names and enumerated values ignore case unless marked *exact*. The loader skips unknown keys and sections.
+* Names and enumerated values ignore case unless marked *exact*. The loader skips unknown keys and sections with a [warning in the log](parsers.md#iteration-model).
 * An `id` can name a record that does not exist; the loader does not check it.
 * The [common conventions](parsers.md#conventions-used-in-the-other-pages) apply.
 
