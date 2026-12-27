@@ -125,6 +125,11 @@ class ParseMissionTest(unittest.TestCase):
         self.assertEqual(parsed.objectives, {"obj_fly": 500, "obj_wait": 510})
         self.assertEqual(parsed.lines_sent_by(parsed.triggers["start"]), ["dx_hello", "dx_bye"])
 
+    def test_nickname_id(self):
+        # Numbers of a log and of a save of the game.
+        self.assertEqual(mission_script.nickname_id("Li01"), 2208796239)
+        self.assertEqual(mission_script.nickname_id("space_enter"), 2274586500)
+
     def test_reachable(self):
         self.assertEqual(mission_script.reachable(script()), {"start", "wait", "left", "bye", "watch"})
 
