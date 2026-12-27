@@ -50,3 +50,22 @@ inline constexpr UnreadName SHAPE_NAMES[] = {
     {READ_ELSEWHERE, "star", WHOLE_SECTION},
     {READ_ELSEWHERE, "star_glow", WHOLE_SECTION},
 };
+
+// cameras.ini (SpaceApp.cpp).
+inline constexpr UnreadName CAMERA_NAMES[] = {
+    {READ_NOWHERE, "ChaseCamera", WHOLE_SECTION},
+};
+
+// Cockpits (FirstPersonCamera.cpp). The other cameras read their own sections. [RearView],
+// [ThirdPerson] and [Turret] are obsolete; their readers have a warning for them.
+inline constexpr UnreadName COCKPIT_NAMES[] = {
+    {READ_NOWHERE, "Cockpit", "head_turn"},
+    {READ_NOWHERE, "Cockpit", "int_brightness"},
+    {READ_NOWHERE, "CockpitCamera", WHOLE_SECTION},
+
+    {READ_ELSEWHERE, "RearView", WHOLE_SECTION},
+    {READ_ELSEWHERE, "RearViewCamera", WHOLE_SECTION},
+    {READ_ELSEWHERE, "ThirdPerson", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Turret", WHOLE_SECTION},
+    {READ_ELSEWHERE, "TurretCamera", WHOLE_SECTION},
+};

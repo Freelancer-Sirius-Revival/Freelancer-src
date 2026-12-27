@@ -6,6 +6,7 @@
 
 #include "FirstPersonCamera.h"
 
+#include "Common/ClientFileNames.h"
 #include "Common/Object.h"
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
@@ -342,6 +343,7 @@ bool CTurretCamera::Load(const char* cockpitINIPath)
               __FILE__, __LINE__, cockpitINIPath);
         ok = false;
     }
+    reader.WarnUnknownNames(KEYS_ONLY);
 
     while (reader.ReadHeader())
     {

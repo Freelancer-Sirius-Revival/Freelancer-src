@@ -4,6 +4,7 @@
 // Retail: freelancer.exe, Client\space\space.cpp (class SpaceApp).
 
 #include "SpaceApp.h"
+#include "Common/ClientFileNames.h"
 #include "Common/Geometry.h"
 
 #include "GameFlow/CharacterInfoDB.h"
@@ -395,6 +396,7 @@ void CSpaceApp::LoadCamerasINI()
     INIReader reader;
     if (!reader.Open(GetFullFilename("cameras.ini"), false))
         return;
+    reader.WarnUnknownNames(CAMERA_NAMES);
 
     while (reader.ReadHeader())
     {
@@ -412,23 +414,14 @@ void CSpaceApp::LoadCamerasINI()
         else if (reader.IsHeader("DeathCamera"))
             camera = SpaceCameraOf(&m_Death);
         else
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown camera type? (%s)",
-                  __FILE__, __LINE__,
-                  reader.GetHeaderPtr());
             continue;
-        }
 
         while (reader.ReadValue())
         {
             const char* const name = reader.GetNamePtr();
             const char* const value = reader.GetValueString();
-            if (!AsCamera(camera)->SetProperty(name, value))
-            {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [%s] unknown property '%s = %s'",
-                      __FILE__, __LINE__,
-                      reader.GetHeaderPtr(), name, value);
-            }
+            if (AsCamera(camera)->SetProperty(name, value))
+                reader.AcceptName();
         }
     }
 }

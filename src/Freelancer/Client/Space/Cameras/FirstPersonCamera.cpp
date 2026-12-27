@@ -7,6 +7,7 @@
 #include "DALib/DALib.h"
 #include "Render/IRenderPipeline.h"
 #include "RendComp/RendComp.h"
+#include "Common/ClientFileNames.h"
 #include "Common/Object.h"
 #include "Common/Hierarchy.h"
 #include "Common/Csys.h"
@@ -309,6 +310,7 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: cockpit file not found '%s'\n",
               __FILE__, __LINE__, cockpitINIPath);
     }
+    reader.WarnUnknownNames(COCKPIT_NAMES);
 
     while (reader.ReadHeader())
     {
