@@ -176,7 +176,7 @@ struct IServer
 
     virtual void InterfaceItemUsed(GameClientID sessionID, unsigned int itemID) = 0;
 
-    virtual void AbortMission(GameClientID sessionID, unsigned int missionID) = 0;
+    virtual void AbortMission(GameClientID sessionID, unsigned int missionType) = 0;
 
     virtual void RTCDone(GameClientID sessionID, unsigned int rtcID) = 0;
 

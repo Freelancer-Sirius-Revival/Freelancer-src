@@ -707,9 +707,9 @@ void IServerImpl::InterfaceItemUsed(GameClientID sessionID, unsigned int itemID)
     pub::Controller::InterfaceItemUsedMessage msgData = { sessionID, itemID };
     SendToAll<Message::INTERFACE_ITEM_USED>(msgData);
 }
-void IServerImpl::AbortMission(GameClientID sessionID, unsigned int missionID)
+void IServerImpl::AbortMission(GameClientID sessionID, unsigned int missionType)
 {
-    pub::Controller::AbortMissionMessage msgData = { sessionID, missionID };
+    pub::Controller::AbortMissionMessage msgData = { sessionID, missionType };
     SendToAll<Message::ABORT_MISSION>(msgData);
     g_ServerStats.AbortMissionCount++;
 }

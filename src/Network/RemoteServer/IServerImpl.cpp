@@ -486,9 +486,9 @@ void IServerImpl::InterfaceItemUsed(GameClientID sessionID, unsigned int itemID)
     SendToServer<CInterfaceItemUsedPacket>(this, itemID);
 }
 
-void IServerImpl::AbortMission(GameClientID sessionID, unsigned int missionID)
+void IServerImpl::AbortMission(GameClientID sessionID, unsigned int missionType)
 {
-    SendToServer<CAbortMissionPacket>(this, missionID);
+    SendToServer<CAbortMissionPacket>(this, missionType);
 }
 
 void IServerImpl::RTCDone(GameClientID sessionID, unsigned int rtcID)

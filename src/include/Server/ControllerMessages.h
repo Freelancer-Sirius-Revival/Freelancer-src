@@ -191,7 +191,7 @@ struct CargoJettisonedMessage
 struct AbortMissionMessage
 {
     GameClientID PlayerID;
-    unsigned int MissionID;     // from the client; not read
+    unsigned int MissionType;   // RmMissionType, from the client; not read
 };
 
 // SHIP_LEFT_SYSTEM: a ship has left its system by a jump or through its dock.
