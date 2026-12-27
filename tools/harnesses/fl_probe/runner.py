@@ -3045,8 +3045,9 @@ def _run_scenario(
     checks = [(k, v) for k, v in checks if not k.startswith(("server.", "idle.", "socket.", "second."))]
     multiplayer = probe_meta.get("multiplayer", "").strip().lower() == "true"
     mp_port = int(probe_meta.get("mp_port", str(MP_DEFAULT_PORT)))
-    if multiplayer and (probe_meta.get("save_file", "").strip() or probe_meta.get("story_start", "").strip()):
-        raise ValueError("A multiplayer scenario has no save_file or story_start; the server holds the character.")
+    if multiplayer and any(probe_meta.get(key, "").strip() for key in ("save_file", "save_from", "story_start")):
+        raise ValueError("A multiplayer scenario has no save_file, save_from or story_start; the server holds the "
+                         "character.")
     # mp_character = <file>: a prepared character the server finds in the client's account.
     mp_character: Path | None = None
     mp_character_rel = probe_meta.get("mp_character", "").strip()
@@ -3168,6 +3169,16 @@ def _run_scenario(
     char_name: str | None = None
     save_src: Path | None = None
     staged_save_name = probe_meta.get("staged_save_name", "fl_probe_pilot.fl").strip()
+    # save_from: that scenario runs first, and this run loads the AutoSave.fl that it has left.
+    save_from = probe_meta.get("save_from", "").strip()
+    first_run: dict[str, Any] | None = None
+    if save_from:
+        if save_file_rel or probe_meta.get("story_start", "").strip():
+            raise ValueError("save_from brings its own save; it cannot be used together with save_file or story_start")
+        first_run = _run_scenario((scenario_path.parent / save_from).resolve(), bin_dir=bin_dir,
+                                  probe_overrides=probe_overrides, lock_what=lock_what)
+        first_stem = Path(save_from).stem
+        save_file_rel = str(DEFAULT_OUT_ROOT / first_stem / f"{first_stem}.AutoSave.fl")
     # story_start: the save STORY_START_SAVE, changed so that this mission starts with it.
     story_start = probe_meta.get("story_start", "").strip()
     if story_start:
@@ -3653,6 +3664,9 @@ def _run_scenario(
         events.append({"event": "light_summary", "max_enabled_lights": max_enabled_lights,
                        "lines": len(light_lines)})
     expect_results = check_expectations(events, checks)
+    if first_run is not None:
+        expect_results.append({"key": "save_from", "expected": save_from,
+                               "observed": "passed" if first_run["passed"] else "failed", "ok": first_run["passed"]})
     expect_results += check_spew(spew_out, spew_checks)
     for key, pattern in autosave_checks:
         line = f"trigger = {mission_script.nickname_id(pattern)}" if key == "autosave.trigger" else pattern

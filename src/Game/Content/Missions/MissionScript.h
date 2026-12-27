@@ -85,6 +85,7 @@ struct MissionRTC
     int BarSceneHandle = -1;                          // -1 for none
     std::unique_ptr<CharacterEncounter> Encounter;    // null until the script is started
     bool Finished = false;
+    bool OfferOpen = false;                           // the player has not answered the offer yet
     bool Repeatable = false;
 
     MissionRTC() { Path.Clear(); }
