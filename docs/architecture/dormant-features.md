@@ -115,7 +115,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_nav_map.ini
 
 ### Menu layout frames: `menu_layout_frames`
 
-[[CUIStaticText::Draw]], [[CUITextMsgButton::Draw]], [[CUIListBox::Draw]], [[CUIWinObject::Draw]] and [[CUIWinDeform::Draw]] draw the elements (texts, text buttons, lists, meshes and character previews) of the `PAGE_*` menu screens: server list, character selection and creation, account selection and credits. While `g_UIPageLayoutFrames` is set, each calls [[UIPageDrawLayoutFrame]] before its own drawing. The original stores only 0 to the flag; the decomp stores the switch.
+[[CUIStaticText::Draw]], [[CUITextMsgButton::Draw]], [[CUIListBox::Draw]], [[CUIWinObject::Draw]] and [[CUIWinDeform::Draw]] draw the elements (texts, text buttons, lists, meshes and character previews) of the `PAGE_*` [menu pages](#/guide/hud-and-interface?section=menu-pages): server list, character selection and creation, account selection and credits. While `g_UIPageLayoutFrames` is set, each calls [[UIPageDrawLayoutFrame]] before its own drawing. The original stores only 0 to the flag; the decomp stores the switch.
 
 [[UIPageDrawLayoutFrame]] disables texturing, culling, depth test and blending and draws a red line loop round the element's bounds, which for a text button is its clickable area. The frame is drawn before the element tests its own visibility and `[INTERFACE]`, so hidden elements also get a frame. On the server list, the buttons, the server description and the list area have frames; titles and column headings do not.
 

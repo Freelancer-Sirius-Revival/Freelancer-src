@@ -1,6 +1,6 @@
 # Client configuration: window definitions, HUD and UI lookup tables
 
-This page documents the window definition format of the base navigation bar (`navbar.ini`), the in-flight HUD file (`hud.ini`) and the lookup tables for rollover help, infocards, map discoveries and button icons. See [client configuration](client-ui-config.md) for input, display, fonts, cursors, cameras and startup, and [shape databases](client-audio-misc.md#5-shape-databases-texture-and-shape) for texture regions.
+This page documents the window definition format of the base navigation bar (`navbar.ini`), the in-flight HUD file (`hud.ini`) and the lookup tables for rollover help, infocards, map discoveries and button icons. See [client configuration](client-ui-config.md) for input, display, fonts, cursors, cameras and startup, and [shape databases](client-audio-misc.md#5-shape-databases-texture-and-shape) for texture regions. The guides describe the code that uses these files: [interface framework](../architecture/hud-and-interface.md) and [flight HUD](../architecture/flight-hud.md).
 
 ## File locations and loading order
 
@@ -17,7 +17,7 @@ Paths are relative to the [Data directory](parsers.md#file-path-resolution) (def
 | `interface\KnowledgeMap.ini` | fixed name | `KnowledgeMap::Load` | 5.3 |
 | `interface\ButtonMontage.ini` | fixed name | `LoadButtonMontage` | 5.4 |
 
-The scripts of the same windows (`PAGE_*` text files, character and base screens) are not INI files.
+The scripts of the same windows (`PAGE_*` text files, character and base screens) are not INI files ([menu pages](../architecture/hud-and-interface.md#menu-pages)).
 
 ---
 

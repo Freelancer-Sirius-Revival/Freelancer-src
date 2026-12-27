@@ -69,7 +69,7 @@ flowchart TD
   %% anchor Present -> PresentClientRenderFrame
 ```
 
-[[CHUDCamera::DrawSceneAndHUD]] calls [[CGameCamera::DrawScene]] for the world, sun and flare, clears only the depth buffer when the HUD option is on, and then draws the HUD. HUD meshes therefore depth-test against each other but not against the world.
+[[CHUDCamera::DrawSceneAndHUD]] calls [[CGameCamera::DrawScene]] for the world, sun and flare, clears only the depth buffer when the HUD option is on, and then draws the HUD. HUD meshes therefore depth-test against each other but not against the world. The [flight HUD guide](#/guide/flight-hud?section=two-ways-of-drawing) lists the parts of the HUD that are drawn here and those that [[Win3DDrawAll]] draws.
 
 ### Near and distant draw buckets
 

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <pattern id="grid_hudandinterface" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#132339" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="bg_hudandinterface" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b182c"/>
+      <stop offset="100%" stop-color="#050a12"/>
+    </linearGradient>
+    <linearGradient id="glow_hudandinterface" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#d5e4f5" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#d5e4f5" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg_hudandinterface)"/>
+  <rect width="640" height="360" fill="url(#grid_hudandinterface)"/>
+  <rect x="0" y="0" width="640" height="3" fill="#d5e4f5" opacity="0.65"/>
+  <!-- HUD corner brackets -->
+  <path d="M18 38 V18 H38 M602 18 H622 V38 M18 322 V342 H38 M602 342 H622 V322" fill="none" stroke="#d5e4f5" stroke-width="2" opacity="0.7"/>
+  <!-- Header row -->
+  <rect x="34" y="30" width="132" height="24" fill="url(#glow_hudandinterface)" stroke="#d5e4f5" stroke-width="1"/>
+  <text x="45" y="46.5" fill="#d5e4f5" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5" font-weight="600" letter-spacing="0.8">ARCHITECTURE</text>
+  <text x="604" y="46.5" text-anchor="end" fill="#7f93ad" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12">Win3D · Controls · NeuroNet</text>
+  <!-- Central schematic -->
+  <g>
+    <text x="40" y="88" text-anchor="start" fill="#7f93ad" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="11">INPUT</text>
+    <text x="226" y="88" text-anchor="start" fill="#7f93ad" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="11">WINDOW TREE</text>
+    <text x="458" y="88" text-anchor="start" fill="#7f93ad" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="11">OWNER</text>
+    <rect x="40" y="132" width="140" height="44" fill="#0d1626" stroke="#5cc8ff" stroke-width="1.6"/>
+    <text x="110.0" y="151.0" text-anchor="middle" fill="#dbe7f5" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5">Win3DPick</text>
+    <text x="110.0" y="168.0" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">window under cursor</text>
+    <rect x="226" y="100" width="176" height="44" fill="#0d1626" stroke="#d5e4f5" stroke-width="1.6"/>
+    <text x="314.0" y="119.0" text-anchor="middle" fill="#dbe7f5" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5">NN_Repair</text>
+    <text x="314.0" y="136.0" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">root window</text>
+    <path d="M246 144 V256 M246 184 H266 M246 220 H266 M246 256 H266" fill="none" stroke="#d5e4f5" stroke-width="1.6"/>
+    <rect x="266" y="169" width="136" height="30" fill="#0d1626" stroke="#ffb347" stroke-width="1.6"/>
+    <text x="334.0" y="188.0" text-anchor="middle" fill="#dbe7f5" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5">RepairOkButton</text>
+    <rect x="266" y="205" width="136" height="30" fill="#0d1626" stroke="#d5e4f5" stroke-width="1.6"/>
+    <text x="334.0" y="224.0" text-anchor="middle" fill="#dbe7f5" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5">RepairScroll</text>
+    <rect x="266" y="241" width="136" height="30" fill="#0d1626" stroke="#d5e4f5" stroke-width="1.6"/>
+    <text x="334.0" y="260.0" text-anchor="middle" fill="#dbe7f5" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5">nine rows</text>
+    <path d="M180 154 H204 V184 H226" fill="none" stroke="#5cc8ff" stroke-width="2"/>
+    <path d="M226 184 H257" fill="none" stroke="#5cc8ff" stroke-width="2"/>
+    <polygon points="266,184 257,179 257,189" fill="#5cc8ff"/>
+    <rect x="458" y="100" width="148" height="44" fill="#0d1626" stroke="#d5e4f5" stroke-width="1.6"/>
+    <text x="532.0" y="119.0" text-anchor="middle" fill="#dbe7f5" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5">OnControlNotify</text>
+    <text x="532.0" y="136.0" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">CNNRepair</text>
+    <path d="M402 184 H430 V122 H449" fill="none" stroke="#ffb347" stroke-width="2"/>
+    <polygon points="458,122 449,117 449,127" fill="#ffb347"/>
+    <text x="440" y="180" text-anchor="start" fill="#ffcf8a" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="11.5">click</text>
+    <path d="M532 144 L532 212" fill="none" stroke="#ffb347" stroke-width="2"/>
+    <polygon points="532,212 527,204 537,204" fill="#ffb347"/>
+    <rect x="458" y="212" width="148" height="44" fill="#0d1626" stroke="#d5e4f5" stroke-width="1.6"/>
+    <text x="532.0" y="231.0" text-anchor="middle" fill="#dbe7f5" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5">DoRepair</text>
+    <text x="532.0" y="248.0" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">requests to server</text>
+  </g>
+  <!-- Footer telemetry bar -->
+  <line x1="34" y1="306" x2="606" y2="306" stroke="#1a2d47" stroke-width="1"/>
+  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">INPUT: MouseDispatchEvents → Win3DPick → MouseEvent → TellParent → OnControlNotify</text>
+</svg>
