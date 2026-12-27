@@ -297,7 +297,9 @@ class RunCheck:
             for name in trigger.targets("Act_DeactTrig"):
                 if name not in self.script.triggers:
                     continue
-                if self.states_near(name, frame) == {"active"}:
+                # Act_ActTrig of the same frame restarts the trigger: its state stays "active".
+                if (self.states_near(name, frame) == {"active"}
+                        and not self.named_by_fired("Act_ActTrig", name, frame)):
                     self.report(frame, f"{trigger.name} fired, and {name} stayed active")
             self.check_texts(frame, trigger)
 
