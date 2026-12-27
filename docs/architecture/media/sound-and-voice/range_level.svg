@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" width="960" height="380" role="img" aria-labelledby="snd_range_t snd_range_d">
+  <title id="snd_range_t">Level over distance for two ranges</title>
+  <desc id="snd_range_d">A gun shot with range 60, 500 falls from 0 dB at 60 m to minus 18 dB at 500 m and is silent beyond. An engine loop with range 30, 250 falls from 0 dB at 30 m to minus 18 dB at 250 m and is silent beyond.</desc>
+  <rect width="960" height="380" fill="#0b182c"/>
+  <text x="24" y="32" fill="#ffffff" font-family="system-ui, sans-serif" font-size="17" font-weight="600">Level over distance for two ranges</text>
+  <line x1="70.0" y1="64.0" x2="930.0" y2="64.0" stroke="#22344f" stroke-width="1"/>
+  <text x="60.0" y="68.0" text-anchor="end" fill="#c3cddb" font-family="system-ui, sans-serif" font-size="13" font-weight="400">0 dB</text>
+  <line x1="70.0" y1="111.2" x2="930.0" y2="111.2" stroke="#22344f" stroke-width="1"/>
+  <text x="60.0" y="115.2" text-anchor="end" fill="#c3cddb" font-family="system-ui, sans-serif" font-size="13" font-weight="400">−6</text>
+  <line x1="70.0" y1="158.4" x2="930.0" y2="158.4" stroke="#22344f" stroke-width="1"/>
+  <text x="60.0" y="162.4" text-anchor="end" fill="#c3cddb" font-family="system-ui, sans-serif" font-size="13" font-weight="400">−12</text>
+  <line x1="70.0" y1="205.6" x2="930.0" y2="205.6" stroke="#22344f" stroke-width="1"/>
+  <text x="60.0" y="209.6" text-anchor="end" fill="#c3cddb" font-family="system-ui, sans-serif" font-size="13" font-weight="400">−18</text>
+  <line x1="70.0" y1="252.8" x2="930.0" y2="252.8" stroke="#22344f" stroke-width="1"/>
+  <text x="60.0" y="256.8" text-anchor="end" fill="#c3cddb" font-family="system-ui, sans-serif" font-size="13" font-weight="400">−24</text>
+  <line x1="70.0" y1="300.0" x2="930.0" y2="300.0" stroke="#22344f" stroke-width="1"/>
+  <text x="60.0" y="304.0" text-anchor="end" fill="#c3cddb" font-family="system-ui, sans-serif" font-size="13" font-weight="400">−30</text>
+  <text x="70.0" y="320.0" text-anchor="middle" fill="#c3cddb" font-family="system-ui, sans-serif" font-size="13" font-weight="400">0 m</text>
+  <text x="213.3" y="320.0" text-anchor="middle" fill="#c3cddb" font-family="system-ui, sans-serif" font-size="13" font-weight="400">100</text>
+  <text x="356.7" y="320.0" text-anchor="middle" fill="#c3cddb" font-family="system-ui, sans-serif" font-size="13" font-weight="400">200</text>
+  <text x="500.0" y="320.0" text-anchor="middle" fill="#c3cddb" font-family="system-ui, sans-serif" font-size="13" font-weight="400">300</text>
+  <text x="643.3" y="320.0" text-anchor="middle" fill="#c3cddb" font-family="system-ui, sans-serif" font-size="13" font-weight="400">400</text>
+  <text x="786.7" y="320.0" text-anchor="middle" fill="#c3cddb" font-family="system-ui, sans-serif" font-size="13" font-weight="400">500</text>
+  <text x="930.0" y="320.0" text-anchor="middle" fill="#c3cddb" font-family="system-ui, sans-serif" font-size="13" font-weight="400">600</text>
+  <polyline points="70.0,64.0 156.0,64.0 163.2,69.5 170.3,74.5 177.5,79.2 184.7,83.7 191.8,87.8 199.0,91.7 206.2,95.4 213.3,98.9 220.5,102.2 227.7,105.4 234.8,108.5 242.0,111.4 249.2,114.2 256.3,116.8 263.5,119.4 270.7,121.9 277.8,124.3 285.0,126.6 292.2,128.8 299.3,131.0 306.5,133.1 313.7,135.2 320.8,137.1 328.0,139.1 335.2,140.9 342.3,142.8 349.5,144.5 356.7,146.3 363.8,148.0 371.0,149.6 378.2,151.2 385.3,152.8 392.5,154.3 399.7,155.8 406.8,157.3 414.0,158.7 421.2,160.1 428.3,161.5 435.5,162.9 442.7,164.2 449.8,165.5 457.0,166.8 464.2,168.0 471.3,169.3 478.5,170.5 485.7,171.7 492.8,172.8 500.0,174.0 507.2,175.1 514.3,176.2 521.5,177.3 528.7,178.4 535.8,179.4 543.0,180.5 550.2,181.5 557.3,182.5 564.5,183.5 571.7,184.5 578.8,185.5 586.0,186.4 593.2,187.4 600.3,188.3 607.5,189.2 614.7,190.1 621.8,191.0 629.0,191.9 636.2,192.8 643.3,193.6 650.5,194.5 657.7,195.3 664.8,196.1 672.0,197.0 679.2,197.8 686.3,198.6 693.5,199.4 700.7,200.1 707.8,200.9 715.0,201.7 722.2,202.4 729.3,203.2 736.5,203.9 743.7,204.6 750.8,205.4 758.0,206.1 765.2,206.8 772.3,207.5 779.5,208.2 786.7,208.9" fill="none" stroke="#3987e5" stroke-width="2.5" stroke-linejoin="round"/>
+  <line x1="786.7" y1="208.9" x2="786.7" y2="300.0" stroke="#3987e5" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <circle cx="786.7" cy="208.9" r="5" fill="#3987e5" stroke="#0b182c" stroke-width="2"/>
+  <text x="795.7" y="288.0" text-anchor="start" fill="#c3cddb" font-family="system-ui, sans-serif" font-size="12.5" font-weight="400">silent beyond 500 m</text>
+  <polyline points="70.0,64.0 113.0,64.0 120.2,74.5 127.3,83.7 134.5,91.7 141.7,98.9 148.8,105.4 156.0,111.4 163.2,116.8 170.3,121.9 177.5,126.6 184.7,131.0 191.8,135.2 199.0,139.1 206.2,142.8 213.3,146.3 220.5,149.6 227.7,152.8 234.8,155.8 242.0,158.7 249.2,161.5 256.3,164.2 263.5,166.8 270.7,169.3 277.8,171.7 285.0,174.0 292.2,176.2 299.3,178.4 306.5,180.5 313.7,182.5 320.8,184.5 328.0,186.4 335.2,188.3 342.3,190.1 349.5,191.9 356.7,193.6 363.8,195.3 371.0,197.0 378.2,198.6 385.3,200.1 392.5,201.7 399.7,203.2 406.8,204.6 414.0,206.1 421.2,207.5 428.3,208.9" fill="none" stroke="#d95926" stroke-width="2.5" stroke-linejoin="round"/>
+  <line x1="428.3" y1="208.9" x2="428.3" y2="300.0" stroke="#d95926" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <circle cx="428.3" cy="208.9" r="5" fill="#d95926" stroke="#0b182c" stroke-width="2"/>
+  <text x="437.3" y="288.0" text-anchor="start" fill="#c3cddb" font-family="system-ui, sans-serif" font-size="12.5" font-weight="400">silent beyond 250 m</text>
+  <circle cx="543.0" cy="161.76666666666665" r="4.5" fill="#3987e5"/>
+  <text x="553.0" y="166.3" text-anchor="start" fill="#ffffff" font-family="system-ui, sans-serif" font-size="13" font-weight="400">gun shot, range = 60, 500</text>
+  <circle cx="113.0" cy="224.7" r="4.5" fill="#d95926"/>
+  <text x="123.0" y="229.2" text-anchor="start" fill="#ffffff" font-family="system-ui, sans-serif" font-size="13" font-weight="400">engine loop, range = 30, 250</text>
+  <text x="70.0" y="358.0" text-anchor="start" fill="#8ea3bd" font-family="system-ui, sans-serif" font-size="12.5" font-weight="400">Without the attenuation of the sound. Computed from the DirectSound rule: −6 dB for each doubling of the distance beyond the first value of range.</text>
+</svg>

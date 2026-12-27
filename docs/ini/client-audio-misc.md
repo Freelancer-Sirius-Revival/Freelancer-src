@@ -1,6 +1,6 @@
 # Client configuration: sound, voices, effect types, shape databases and other tables
 
-This page documents the client files for sound archetypes, voice profiles, `SoundCFG.ini`, effect types and LOD, shape databases, debris, dynamic asteroids, graphs, mission-created solars and planet rings. For other client settings, see [input and display](client-ui-config.md), [windows and HUD](client-ui-config-windows.md) and [system visuals](client-world-fx.md).
+This page documents the client files for sound archetypes, voice profiles, `SoundCFG.ini`, effect types and LOD, shape databases, debris, dynamic asteroids, graphs, mission-created solars and planet rings. The guide [Sound, music and voice](../architecture/sound-and-voice.md) documents how the client uses the sound files and has examples for a mod. For other client settings, see [input and display](client-ui-config.md), [windows and HUD](client-ui-config-windows.md) and [system visuals](client-world-fx.md).
 
 ## File locations and loading order
 

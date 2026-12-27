@@ -1,6 +1,6 @@
 # Audio: SoundManager and SoundStreamer
 
-`SoundManager.dll` plays effects from memory, also at a position in space. `SoundStreamer.dll` plays music and voices from a file while it is read. This page documents their startup, the sound formats, the limits and the background volume. [Engine configuration](../ini/engine-dacom.md#9-soundmanager-and-audioproperties) documents the INI keys.
+`SoundManager.dll` plays effects from memory, also at a position in space. `SoundStreamer.dll` plays music and voices from a file while it is read. This page documents their startup, the sound formats, the limits and the background volume. [Engine configuration](../ini/engine-dacom.md#9-soundmanager-and-audioproperties) documents the INI keys. The guide [Sound, music and voice](../architecture/sound-and-voice.md) documents which sounds, music and voice lines the game plays.
 
 | Code | Task |
 |---|---|

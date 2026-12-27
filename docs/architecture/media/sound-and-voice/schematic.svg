@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <pattern id="grid_soundvoice" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#132339" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="bg_soundvoice" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b182c"/>
+      <stop offset="100%" stop-color="#050a12"/>
+    </linearGradient>
+    <linearGradient id="glow_soundvoice" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#5cc8ff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#5cc8ff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg_soundvoice)"/>
+  <rect width="640" height="360" fill="url(#grid_soundvoice)"/>
+  <rect x="0" y="0" width="640" height="3" fill="#5cc8ff" opacity="0.65"/>
+  <!-- HUD corner brackets -->
+  <path d="M18 38 V18 H38 M602 18 H622 V38 M18 322 V342 H38 M602 342 H622 V322" fill="none" stroke="#5cc8ff" stroke-width="2" opacity="0.7"/>
+  <!-- Header row -->
+  <rect x="34" y="30" width="150" height="24" fill="url(#glow_soundvoice)" stroke="#5cc8ff" stroke-width="1"/>
+  <text x="45" y="46.5" fill="#5cc8ff" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5" font-weight="600" letter-spacing="0.8">SOUND AND VOICE</text>
+  <text x="604" y="46.5" text-anchor="end" fill="#7f93ad" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12">freelancer.exe · Content.dll</text>
+  <!-- Central schematic -->
+  <g>
+    <marker id="arrow_5cc8ff" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#5cc8ff"/></marker>
+    <marker id="arrow_ffb347" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#ffb347"/></marker>
+    <marker id="arrow_3fbf8a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#3fbf8a"/></marker>
+    <rect x="34" y="84" width="120" height="46" fill="#5cc8ff" fill-opacity="0.12" stroke="#5cc8ff" stroke-width="1.8"/>
+    <text x="94" y="104" text-anchor="middle" fill="#fff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">[Sound]</text>
+    <text x="94" y="120" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">sounds.ini</text>
+    <rect x="34" y="158" width="120" height="46" fill="#5cc8ff" fill-opacity="0.12" stroke="#5cc8ff" stroke-width="1.8"/>
+    <text x="94" y="178" text-anchor="middle" fill="#fff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">[Voice]</text>
+    <text x="94" y="194" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">voices_*.ini</text>
+    <rect x="34" y="232" width="120" height="46" fill="#ffb347" fill-opacity="0.12" stroke="#ffb347" stroke-width="1.8"/>
+    <text x="94" y="252" text-anchor="middle" fill="#fff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">Content.dll</text>
+    <text x="94" y="268" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">radio line</text>
+    <rect x="212" y="84" width="140" height="46" fill="#5cc8ff" fill-opacity="0.12" stroke="#5cc8ff" stroke-width="1.8"/>
+    <text x="282" y="104" text-anchor="middle" fill="#fff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">archetype</text>
+    <text x="282" y="120" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">CClientSoundArch</text>
+    <rect x="212" y="158" width="140" height="46" fill="#5cc8ff" fill-opacity="0.12" stroke="#5cc8ff" stroke-width="1.8"/>
+    <text x="282" y="178" text-anchor="middle" fill="#fff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">voice line</text>
+    <text x="282" y="194" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">CVoiceMsg</text>
+    <rect x="212" y="232" width="140" height="46" fill="#ffb347" fill-opacity="0.12" stroke="#ffb347" stroke-width="1.8"/>
+    <text x="282" y="252" text-anchor="middle" fill="#fff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">comm message</text>
+    <text x="282" y="268" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">CHUD_Receiver</text>
+    <rect x="410" y="84" width="196" height="30" fill="#3fbf8a" fill-opacity="0.12" stroke="#3fbf8a" stroke-width="1.8"/>
+    <text x="508" y="103" text-anchor="middle" fill="#fff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">stream</text>
+    <rect x="410" y="124" width="196" height="30" fill="#3fbf8a" fill-opacity="0.12" stroke="#3fbf8a" stroke-width="1.8"/>
+    <text x="508" y="143" text-anchor="middle" fill="#fff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">2D / 3D source</text>
+    <rect x="410" y="176" width="196" height="46" fill="#3fbf8a" fill-opacity="0.12" stroke="#3fbf8a" stroke-width="1.8"/>
+    <text x="508" y="196" text-anchor="middle" fill="#fff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">SoundManager</text>
+    <text x="508" y="212" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">at most 24 voices</text>
+    <rect x="410" y="238" width="196" height="40" fill="#3fbf8a" fill-opacity="0.12" stroke="#3fbf8a" stroke-width="1.8"/>
+    <text x="508" y="255" text-anchor="middle" fill="#fff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">SoundStreamer</text>
+    <text x="508" y="271" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">music</text>
+    <path d="M154 107 H210" fill="none" stroke="#5cc8ff" stroke-width="1.6" marker-end="url(#arrow_5cc8ff)"/>
+    <path d="M154 181 H210" fill="none" stroke="#5cc8ff" stroke-width="1.6" marker-end="url(#arrow_5cc8ff)"/>
+    <path d="M154 255 H210" fill="none" stroke="#ffb347" stroke-width="1.6" marker-end="url(#arrow_ffb347)"/>
+    <path d="M282 232 V206" fill="none" stroke="#ffb347" stroke-width="1.6" marker-end="url(#arrow_ffb347)"/>
+    <path d="M352 100 H408" fill="none" stroke="#5cc8ff" stroke-width="1.6" marker-end="url(#arrow_5cc8ff)"/>
+    <path d="M352 114 L408 136" fill="none" stroke="#5cc8ff" stroke-width="1.6" marker-end="url(#arrow_5cc8ff)"/>
+    <path d="M352 176 L408 146" fill="none" stroke="#5cc8ff" stroke-width="1.6" marker-end="url(#arrow_5cc8ff)"/>
+    <path d="M508 154 V174" fill="none" stroke="#3fbf8a" stroke-width="1.6" marker-end="url(#arrow_3fbf8a)"/>
+    <path d="M606 99 H618 V258 H608" fill="none" stroke="#3fbf8a" stroke-width="1.6" marker-end="url(#arrow_3fbf8a)"/>
+  </g>
+  <!-- Footer telemetry bar -->
+  <line x1="34" y1="306" x2="606" y2="306" stroke="#1a2d47" stroke-width="1"/>
+  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">HEARD: level above -96 dB · inside range · best scores first</text>
+</svg>

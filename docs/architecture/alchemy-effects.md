@@ -39,7 +39,7 @@ The examples are the wing trails of the Liberty Defender and the explosion of th
 
 ## Effect lookup from INI nickname to Alchemy effect
 
-Equipment and explosion data name an `[Effect]`. Its `vis_effect` names a `[VisEffect]`, which names the `.ale` file, the CRC of the effect inside that file and the texture libraries. `snd_effect` and `lgt_effect` of the `[Effect]` select sound and light independently of `vis_effect`.
+Equipment and explosion data name an `[Effect]`. Its `vis_effect` names a `[VisEffect]`, which names the `.ale` file, the CRC of the effect inside that file and the texture libraries. `snd_effect` and `lgt_effect` of the `[Effect]` select [sound](#/guide/sound-and-voice?section=from-the-nickname-to-the-mixer) and light independently of `vis_effect`.
 
 ```mermaid
 flowchart TD
