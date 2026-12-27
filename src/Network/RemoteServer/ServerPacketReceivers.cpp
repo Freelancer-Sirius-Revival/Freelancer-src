@@ -100,7 +100,7 @@ namespace
         RPCServerCreateObjectRead(&packet.Object, &createInfo);
         createInfo.UsingTradelane = packet.UsingTradelane != 0;
         createInfo.OwnerPlayer = packet.OwnerPlayer;
-        createInfo.GroupID = (unsigned int)packet.GroupID;
+        createInfo.GroupID = (PlayerGroupID)packet.GroupID;
         createInfo.GroupNameID = (unsigned int)packet.GroupNameID;
         createInfo.ReputationRank = (unsigned int)packet.ReputationRank;
         BitCopy(createInfo.Throttle, packet.Throttle);
@@ -113,11 +113,11 @@ namespace
             FmtStr nameB;
             packet.NameA.Get(nameA);
             packet.NameB.Get(nameB);
-            const int& group = packet.Object.VibeGroupID;
-            Reputation::Vibe::EnsureExists(group);
-            Reputation::Vibe::SetName(group, nameA, nameB, packet.DisplayName.get());
-            Reputation::Vibe::SetAffiliation(group, packet.Affiliation, false);
-            Reputation::Vibe::SetAttitudeTowardsPlayer(group, packet.Attitude);
+            const int& vibeID = packet.Object.VibeGroupID;
+            Reputation::Vibe::EnsureExists(vibeID);
+            Reputation::Vibe::SetName(vibeID, nameA, nameB, packet.DisplayName.get());
+            Reputation::Vibe::SetAffiliation(vibeID, packet.Affiliation, false);
+            Reputation::Vibe::SetAttitudeTowardsPlayer(vibeID, packet.Attitude);
         }
         client->SendServerCreateShip(LOCAL_CLIENT_ID, createInfo);
     }
@@ -350,7 +350,7 @@ namespace
         if ((packet.Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
         {
             client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, packet.ObjectID,
-                packet.Affiliation);
+                (unsigned int)packet.Affiliation);
         }
         const unsigned short snapshot = packet.Flags;
         if ((snapshot & MISC_OBJ_UPDATE_FLAG_GROUP_ID) != 0)
@@ -358,12 +358,12 @@ namespace
             if ((snapshot & MISC_OBJ_UPDATE_FLAG_PLAYER_ID) != 0)
             {
                 client->SendServerMiscObjUpdatePlayerGroup(LOCAL_CLIENT_ID, packet.PlayerID,
-                    packet.GroupID);
+                    (unsigned int)packet.GroupID);
             }
             else
             {
                 client->SendServerMiscObjUpdateObjectGroup(LOCAL_CLIENT_ID, packet.ObjectID,
-                    packet.GroupID);
+                    (unsigned int)packet.GroupID);
             }
         }
         if ((packet.Flags & MISC_OBJ_UPDATE_FLAG_MISSION) != 0)

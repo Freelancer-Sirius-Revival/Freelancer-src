@@ -170,17 +170,17 @@ namespace
 
         if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
         {
-            client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, wire.ObjectID, wire.Affiliation);
+            client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, wire.ObjectID, (unsigned int)wire.Affiliation);
         }
         if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_GROUP_ID) != 0)
         {
             if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_PLAYER_ID) != 0)
             {
-                client->SendServerMiscObjUpdatePlayerGroup(LOCAL_CLIENT_ID, wire.PlayerID, wire.GroupID);
+                client->SendServerMiscObjUpdatePlayerGroup(LOCAL_CLIENT_ID, wire.PlayerID, (unsigned int)wire.GroupID);
             }
             else
             {
-                client->SendServerMiscObjUpdateObjectGroup(LOCAL_CLIENT_ID, wire.ObjectID, wire.GroupID);
+                client->SendServerMiscObjUpdateObjectGroup(LOCAL_CLIENT_ID, wire.ObjectID, (unsigned int)wire.GroupID);
             }
         }
         if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_MISSION) != 0)
@@ -399,7 +399,7 @@ namespace
         RPCCreateObjectHeaderRead(info, wire.Header);
         info.UsingTradelane = wire.UsingTradelane != 0;
         info.OwnerPlayer = wire.OwnerPlayer;
-        info.GroupID = (unsigned int)wire.GroupID;
+        info.GroupID = (PlayerGroupID)wire.GroupID;
         info.GroupNameID = (unsigned int)wire.GroupNameID;
         info.ReputationRank = (unsigned int)wire.ReputationRank;
         info.Throttle = wire.Throttle;
@@ -539,7 +539,7 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateObjectGroup, unsigned
     PayloadServerMiscObjUpdate& wire = packet.Wire;
     wire.Flags = MISC_OBJ_UPDATE_FLAG_OBJECT_ID | MISC_OBJ_UPDATE_FLAG_GROUP_ID;
     wire.ObjectID = objectID;
-    wire.GroupID = groupID;
+    wire.GroupID = (PlayerGroupID)groupID;
 }
 
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMission, unsigned int missionID,
@@ -564,7 +564,7 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateAffiliation, unsigned
     PayloadServerMiscObjUpdate& wire = packet.Wire;
     wire.Flags = MISC_OBJ_UPDATE_FLAG_OBJECT_ID | MISC_OBJ_UPDATE_FLAG_AFFILIATION;
     wire.ObjectID = objectID;
-    wire.Affiliation = affiliation;
+    wire.Affiliation = (ReputationGroupID)affiliation;
 }
 
 // The rank is cut to a word.
@@ -582,7 +582,7 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, unsigned
     PayloadServerMiscObjUpdate& wire = packet.Wire;
     wire.Flags = MISC_OBJ_UPDATE_FLAG_PLAYER_ID | MISC_OBJ_UPDATE_FLAG_GROUP_ID;
     wire.PlayerID = playerID;
-    wire.GroupID = groupID;
+    wire.GroupID = (PlayerGroupID)groupID;
 }
 
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, unsigned int playerID,

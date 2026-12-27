@@ -186,7 +186,7 @@ unsigned int CServerActivateObjectPacket::Decode(const unsigned char* buffer,
 CServerCreateShipPacket::CServerCreateShipPacket()
     : CDAPacket(FLPACKET_SERVER_CREATESHIP), UsingTradelane(0), Throttle(0.0f), OwnerPlayer(0),
       GroupNameID(0), ReputationRank(0), GroupID(0),
-      DisplayNameLength(0), Affiliation(0), Attitude(0.0f), MarkedBy(0)
+      DisplayNameLength(0), Affiliation((ReputationGroupID)0), Attitude(0.0f), MarkedBy(0)
 {
     Velocity = {0.0f, 0.0f, 0.0f};
     AngularVelocity = {0.0f, 0.0f, 0.0f};

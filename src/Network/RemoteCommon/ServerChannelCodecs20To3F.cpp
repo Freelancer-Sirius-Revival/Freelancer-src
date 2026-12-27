@@ -735,7 +735,7 @@ unsigned int CServerSetReputationPacket::Decode(const unsigned char* buffer,
 void CServerSetReputationPacket::Dump(std::ostream& out) const
 {
     out << "   Target     : " << Target << "\n";
-    out << "   Affiliation: " << Affiliation << "\n";
+    out << "   Affiliation: " << (unsigned int)Affiliation << "\n";
 }
 
 // Retail: 0x06b43920

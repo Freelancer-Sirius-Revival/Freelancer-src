@@ -143,7 +143,7 @@ public:
     RPCFlatText NameB;
     int DisplayNameLength;               // without the terminator
     std::unique_ptr<wchar_t[]> DisplayName; // null without a display name
-    unsigned int Affiliation;            // Vibe::GetAffiliation
+    ReputationGroupID Affiliation;       // Vibe::GetAffiliation
     float Attitude;                      // Vibe::AttitudeTowards, sent as a 127-scale byte
     unsigned char MarkedBy;
 

@@ -102,11 +102,11 @@ struct PayloadServerMiscObjUpdate
     unsigned int ObjectID;
     unsigned short Rank;
     StarSystemID SystemID;
-    unsigned int GroupID;
+    PlayerGroupID GroupID;
     unsigned int MissionID;
     unsigned int MissionSetBy;
     std::wstring Text;
-    unsigned int Affiliation = NO_AFFILIATION;
+    ReputationGroupID Affiliation = NO_AFFILIATION;
     std::vector<unsigned int> IDs;
 };
 
@@ -133,7 +133,7 @@ struct PayloadServerSetReputation
     std::wstring DisplayName;
     int VibeHandle;
     float Attitude;
-    unsigned int Affiliation;        // 0xffffffff when not set
+    ReputationGroupID Affiliation;   // 0xffffffff when not set
     std::vector< ::Reputation::Relation> Relations;
 };
 
@@ -223,7 +223,7 @@ struct PayloadServerCreateSolar
     unsigned char MarkedBy;
     std::vector<unsigned char> NameA;     // a flat FmtStr, like NameB
     std::vector<unsigned char> NameB;
-    unsigned int Affiliation;
+    ReputationGroupID Affiliation;
     float Attitude;
 };
 
@@ -245,7 +245,7 @@ struct PayloadServerCreateShip
     std::vector<unsigned char> NameA;     // a flat FmtStr, like NameB
     std::vector<unsigned char> NameB;
     std::wstring DisplayName;
-    unsigned int Affiliation;
+    ReputationGroupID Affiliation;
     float Attitude;
     unsigned char MarkedBy;
 };

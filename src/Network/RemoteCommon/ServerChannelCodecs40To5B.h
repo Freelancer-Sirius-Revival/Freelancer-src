@@ -307,11 +307,11 @@ public:
     unsigned int ObjectID;
     unsigned short Rank;
     StarSystemID SystemID;
-    unsigned int GroupID;
+    PlayerGroupID GroupID;
     unsigned int MissionID;
     unsigned int MissionSetBy;
     std::wstring Text;            // the message of the day
-    unsigned int Affiliation;
+    ReputationGroupID Affiliation;
     std::vector<unsigned int> IDs; // the members of a formation
     unsigned char IDCount;        // low byte of the number of IDs
 };
@@ -332,6 +332,6 @@ public:
     unsigned char MarkedBy;
     RPCFlatText NameA;            // the two names of Reputation::Vibe::GetName
     RPCFlatText NameB;
-    unsigned int Affiliation;     // Reputation::Vibe::GetAffiliation
+    ReputationGroupID Affiliation;  // Reputation::Vibe::GetAffiliation
     float Attitude;               // Reputation::Vibe::AttitudeTowards
 };
