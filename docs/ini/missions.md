@@ -238,9 +238,9 @@ The loader uses `stricmp` and takes the first match in the condition and action 
 2. If the condition is already true, the actions run immediately. Otherwise `DispatchTriggerEvent` tests the condition each time one of its messages arrives. Polled conditions use the heartbeat.
 3. `Trigger::Fire` sets the trigger `COMPLETE`, runs every action in file order and, when `repeatable` is set, returns the trigger to `ACTIVE`.
 
-### Corrections of missions 2, 3, 6 and 9
+### Corrections of the story missions
 
-After `CMissionScript::LoadMissionINI` has read the script of one of these missions, `CorrectMissionTriggers` ([MissionCorrections.cpp](../../src/Game/Content/Missions/MissionCorrections.cpp)) adds the actions of this table behind the actions of the trigger. The files stay unchanged.
+After `CMissionScript::LoadMissionINI` has read the script of a story mission, `CorrectMissionTriggers` ([MissionCorrections.cpp](../../src/Game/Content/Missions/MissionCorrections.cpp)) adds the actions of this table behind the actions of the trigger. The files stay unchanged.
 
 | Script | Trigger | Added action | Line that the trigger must have | Bug |
 |---|---|---|---|---|
@@ -251,6 +251,24 @@ After `CMissionScript::LoadMissionINI` has read the script of one of these missi
 | `Missions\M06\m06.ini` | `dst_jumpthegun` | `Act_DeactTrig = tm_1` | `Act_DeactTrig = tm_getset` | [CB-299](../retail_bugs_fixed.md#cb-299) |
 | `Missions\M09\m09.ini` | `tr_to_ku07` | `Act_DeactTrig = at_nebula_attack` | `Act_ActTrig = at_nebula_attack` | [CB-297](../retail_bugs_fixed.md#cb-297) |
 | `Missions\M09\m09.ini` | `near_blood_dragon_base` | `Act_ActTrig = at_nebula_attack` | `Act_ActTrig = commcomplete_DX_M09_0380_OZU` | [CB-297](../retail_bugs_fixed.md#cb-297) |
+| `Missions\M10\m10.ini` | `mrp_accept` | `Act_RemoveRTC = missions//m10//M010_s055d_Ku06_01_reoffer.ini` | `Act_RemoveRTC = missions//m10//M010_s055a_Ku06_01_offer.ini` | [CB-302](../retail_bugs_fixed.md#cb-302) |
+| `Missions\M10\m10.ini` | `approaching_bw05_hole` | `Act_ActTrig = near_bw05_hole` | `Act_ActTrig = fail_timer_60` | [CB-303](../retail_bugs_fixed.md#cb-303) |
+| `Missions\M10\m10.ini` | `reap_hakkera_and_cobo` | `Act_DeactTrig = fail_timer_bw05_30`<br>`Act_DeactTrig = fail_timer_bw05_60`<br>`Act_DeactTrig = fail_23962` | `Act_Jumper = hakkera, false` | [CB-303](../retail_bugs_fixed.md#cb-303) |
+| `Missions\M10\m10.ini` | `kill_timers` | `Act_DeactTrig = fail_54501` | `Act_DeactTrig = fail_timer_60_rh04` | [CB-303](../retail_bugs_fixed.md#cb-303) |
+| `Missions\M12\m12.ini` | `king_dies` | `Act_ChangeState = FAIL, 24152` | `Act_ChangeState = FAIL, 24355` | [CB-301](../retail_bugs_fixed.md#cb-301) |
+| `Missions\M12\m12.ini` | `juni_dies` | `Act_ChangeState = FAIL, 24150` | `Act_ChangeState = FAIL, 24350` | [CB-301](../retail_bugs_fixed.md#cb-301) |
+| `Missions\M13\m13.ini` | `goto_hole_story` | `Act_Invulnerable = king, true, false, 0.9` | `Act_ActTrig = wait_until_after_launch` | [CB-300](../retail_bugs_fixed.md#cb-300) |
+
+Mission 10 also gets a trigger that its script does not have:
+
+```ini
+[Trigger]
+nickname = near_bw05_hole
+Cnd_DistVec = inside, Player, 7962, 0, 2831, 100
+Act_DeactTrig = fail_timer_30
+Act_DeactTrig = fail_timer_60
+Act_DeactTrig = fail_23957
+```
 
 A script gets either all of its actions or none. If a trigger or the line in the fourth column is missing, the script runs as it is in the file. The comparison of the line ignores upper and lower case and comments, but not the spaces after the commas. To turn the correction off in a mod, write one of the lines with an additional value, which the game ignores.
 

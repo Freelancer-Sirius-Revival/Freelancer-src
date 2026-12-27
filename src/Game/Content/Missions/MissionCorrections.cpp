@@ -56,6 +56,56 @@ namespace
         {"Missions\\M09\\m09.ini", "near_blood_dragon_base",
          "Act_ActTrig = commcomplete_DX_M09_0380_OZU",
          "Act_ActTrig = at_nebula_attack"},
+        // CB-300: King gets the protection of pause1 when he appears at the Osiris.
+        {"Missions\\M13\\m13.ini", "goto_hole_story",
+         "Act_ActTrig = wait_until_after_launch",
+         "Act_Invulnerable = king, true, false, 0.9"},
+        // CB-301: the messages of mission 11 for the death of King and Juni. The last Act_ChangeState
+        // of a trigger counts.
+        {"Missions\\M12\\m12.ini", "king_dies",
+         "Act_ChangeState = FAIL, 24355",
+         "Act_ChangeState = FAIL, 24152"},
+        {"Missions\\M12\\m12.ini", "juni_dies",
+         "Act_ChangeState = FAIL, 24350",
+         "Act_ChangeState = FAIL, 24150"},
+        // CB-302: the offer that mrp_reject repeats.
+        {"Missions\\M10\\m10.ini", "mrp_accept",
+         "Act_RemoveRTC = missions//m10//M010_s055a_Ku06_01_offer.ini",
+         "Act_RemoveRTC = missions//m10//M010_s055d_Ku06_01_reoffer.ini"},
+        // CB-303: the time limits at the three jump holes end when the player is 100 m from the hole,
+        // also while the last line before the failure is spoken.
+        {"Missions\\M10\\m10.ini", "approaching_bw05_hole",
+         "Act_ActTrig = fail_timer_60",
+         "Act_ActTrig = near_bw05_hole"},
+        {"Missions\\M10\\m10.ini", "reap_hakkera_and_cobo",
+         "Act_Jumper = hakkera, false",
+         "Act_DeactTrig = fail_timer_bw05_30"},
+        {"Missions\\M10\\m10.ini", "reap_hakkera_and_cobo",
+         "Act_Jumper = hakkera, false",
+         "Act_DeactTrig = fail_timer_bw05_60"},
+        {"Missions\\M10\\m10.ini", "reap_hakkera_and_cobo",
+         "Act_Jumper = hakkera, false",
+         "Act_DeactTrig = fail_23962"},
+        {"Missions\\M10\\m10.ini", "kill_timers",
+         "Act_DeactTrig = fail_timer_60_rh04",
+         "Act_DeactTrig = fail_54501"},
+    };
+
+    // A trigger that the script does not have. A correction above activates it.
+    struct AddedTrigger
+    {
+        char const* INIPath;
+        char const* Nickname;
+        char const* Lines;
+    };
+
+    AddedTrigger const ADDED_TRIGGERS[] = {
+        // CB-303: like kill_timers at the third jump hole.
+        {"Missions\\M10\\m10.ini", "near_bw05_hole",
+         "Cnd_DistVec = inside, Player, 7962, 0, 2831, 100\n"
+         "Act_DeactTrig = fail_timer_30\n"
+         "Act_DeactTrig = fail_timer_60\n"
+         "Act_DeactTrig = fail_23957"},
     };
 
     bool HasExpectedLine(TriggerCorrection const& correction)
@@ -79,9 +129,9 @@ namespace
         return false;
     }
 
-    void AddLine(Trigger* trigger, char const* line)
+    void AddLines(Trigger* trigger, char const* lines)
     {
-        std::string const section = std::string("[Trigger]\n") + line;
+        std::string const section = std::string("[Trigger]\n") + lines;
         INIReader reader;
         reader.OpenMemory(section.c_str(), (unsigned int)section.size());
         reader.ReadHeader();
@@ -90,7 +140,7 @@ namespace
     }
 } // namespace
 
-void CorrectMissionTriggers(char const* iniPath, TriggerMap* triggers)
+void CorrectMissionTriggers(char const* iniPath, CMissionScript* mission, TriggerMap* triggers)
 {
     std::vector<TriggerCorrection const*> corrections;
     for (TriggerCorrection const& correction : TRIGGER_CORRECTIONS)
@@ -102,5 +152,15 @@ void CorrectMissionTriggers(char const* iniPath, TriggerMap* triggers)
         corrections.push_back(&correction);
     }
     for (TriggerCorrection const* const correction : corrections)
-        AddLine(&triggers->at(CreateID(correction->Trigger)), correction->AddedLine);
+        AddLines(&triggers->at(CreateID(correction->Trigger)), correction->AddedLine);
+    for (AddedTrigger const& added : ADDED_TRIGGERS)
+    {
+        unsigned int const triggerID = CreateID(added.Nickname);
+        if (_stricmp(added.INIPath, iniPath) != 0 || triggers->count(triggerID) != 0)
+            continue;
+        Trigger& trigger = (*triggers)[triggerID];
+        trigger.Mission = mission;
+        trigger.ID = triggerID;
+        AddLines(&trigger, added.Lines);
+    }
 }

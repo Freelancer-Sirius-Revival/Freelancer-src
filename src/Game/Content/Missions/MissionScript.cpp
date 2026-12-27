@@ -722,7 +722,7 @@ void CMissionScript::LoadMissionINI(char const* iniPath)
     reader.WarnUnknownNames(MISSION_NAMES);
     LoadMission(&reader);
     reader.Close();
-    CorrectMissionTriggers(iniPath, &m_TriggerMap);
+    CorrectMissionTriggers(iniPath, this, &m_TriggerMap);
 }
 
 // Retail: 0x06eba010
