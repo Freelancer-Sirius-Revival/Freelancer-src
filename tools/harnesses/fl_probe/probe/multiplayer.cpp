@@ -610,8 +610,8 @@ void InstallRemoteObjUpdateHook(HMODULE remoteServer) {
         return;
     }
     void* const target = reinterpret_cast<void*>(
-        GetProcAddress(remoteServer, "?SPObjUpdate@IServerImpl@@UAEXABUSPObjUpdateInfo@@I@Z"));
-    void** const vtable = reinterpret_cast<void**>(GetProcAddress(remoteServer, "??_7IServerImpl@@6BIServer@@@"));
+        FindExport(remoteServer, "?SPObjUpdate@IServerImpl@@UAEXABUSPObjUpdateInfo@@I@Z"));
+    void** const vtable = reinterpret_cast<void**>(FindExport(remoteServer, "??_7IServerImpl@@6BIServer@@@"));
     for (int i = 0; target != nullptr && vtable != nullptr && i < 128; ++i) {
         if (vtable[i] == target) {
             g_RemoteServer.slot = i;
@@ -842,7 +842,7 @@ unsigned int ReportId(const std::string& text) {
     }
     if (value.rfind("id:", 0) == 0) {
         const auto createId = reinterpret_cast<FnCreateIdProbe>(
-            GetProcAddress(GetModuleHandleA("common.dll"), "?CreateID@@YAIPBD@Z"));
+            FindExport(GetModuleHandleA("common.dll"), "?CreateID@@YAIPBD@Z"));
         return createId != nullptr ? createId(Trim(value.substr(3)).c_str()) : 0;
     }
     return static_cast<unsigned int>(std::strtoul(value.c_str(), nullptr, 0));

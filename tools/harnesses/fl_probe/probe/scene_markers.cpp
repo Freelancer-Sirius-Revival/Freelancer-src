@@ -447,10 +447,10 @@ void ResolveShipArchAccess() {
     if (common == nullptr) {
         return;
     }
-    a.find = reinterpret_cast<FnObjectFind>(GetProcAddress(common, "?Find@CObject@@SAPAU1@ABIW4Class@1@@Z"));
+    a.find = reinterpret_cast<FnObjectFind>(FindExport(common, "?Find@CObject@@SAPAU1@ABIW4Class@1@@Z"));
     a.getArchetype = reinterpret_cast<FnObjectMember>(
-        GetProcAddress(common, "?GetArchetype@CObject@@QBEPAUCRootArchetype@Archetype@@XZ"));
-    a.release = reinterpret_cast<FnObjectMember>(GetProcAddress(common, "?Release@CObject@@QAEIXZ"));
+        FindExport(common, "?GetArchetype@CObject@@QBEPAUCRootArchetype@Archetype@@XZ"));
+    a.release = reinterpret_cast<FnObjectMember>(FindExport(common, "?Release@CObject@@QAEIXZ"));
     HANDLE symHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F1F1F75));
     if (SymInitialize(symHandle, GetExeDir().c_str(), FALSE)) {
         char path[MAX_PATH] = {};
@@ -944,17 +944,17 @@ std::string SceneObjectName(unsigned int id) {
 bool SceneShipFaction(unsigned int ship, SceneFaction& out) {
     HMODULE server = GetModuleHandleA("server.dll");
     static const HMODULE common = GetModuleHandleA("common.dll");
-    const auto getRep = reinterpret_cast<FnGetRep>(GetProcAddress(server, "?GetRep@SpaceObj@pub@@YAHIAAH@Z"));
+    const auto getRep = reinterpret_cast<FnGetRep>(FindExport(server, "?GetRep@SpaceObj@pub@@YAHIAAH@Z"));
     static const auto getAffiliation = reinterpret_cast<FnGetAffiliation>(
-        GetProcAddress(common, "?GetAffiliation@Vibe@Reputation@@YA?AW4VibeResult@@ABHAAI_N@Z"));
+        FindExport(common, "?GetAffiliation@Vibe@Reputation@@YA?AW4VibeResult@@ABHAAI_N@Z"));
     static const auto getLegacyAffiliation = getAffiliation == nullptr
-        ? reinterpret_cast<FnLegacyGetAffiliation>(GetProcAddress(common, "?GetAffiliation@Vibe@Reputation@@YAHABHAAI_N@Z"))
+        ? reinterpret_cast<FnLegacyGetAffiliation>(FindExport(common, "?GetAffiliation@Vibe@Reputation@@YAHABHAAI_N@Z"))
         : nullptr;
-    static const auto getName = reinterpret_cast<FnGetGroupName>(GetProcAddress(common, "?GetName@Reputation@@YAII@Z"));
+    static const auto getName = reinterpret_cast<FnGetGroupName>(FindExport(common, "?GetName@Reputation@@YAII@Z"));
     static auto getNickname =
-        reinterpret_cast<FnGetNickname>(GetProcAddress(common, "?GetNickname@Reputation@@YAHAAU?$FixedString@$0BA@@@ABI@Z"));
+        reinterpret_cast<FnGetNickname>(FindExport(common, "?GetNickname@Reputation@@YAHAAU?$FixedString@$0BA@@@ABI@Z"));
     if (getNickname == nullptr) {
-        getNickname = reinterpret_cast<FnGetNickname>(GetProcAddress(common, "?GetNickname@Reputation@@YAHAAV?$TString@$0BA@@@ABI@Z"));
+        getNickname = reinterpret_cast<FnGetNickname>(FindExport(common, "?GetNickname@Reputation@@YAHAAV?$TString@$0BA@@@ABI@Z"));
     }
     if (getRep == nullptr || (getAffiliation == nullptr && getLegacyAffiliation == nullptr)) {
         return false;

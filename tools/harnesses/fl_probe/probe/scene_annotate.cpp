@@ -27,7 +27,7 @@ struct SurfacePiece {
 uint32_t SceneCrc32(const std::string& text) {
     using FnGetCrc32 = unsigned long(__cdecl*)(const char*);
     static const FnGetCrc32 dacomCrc = reinterpret_cast<FnGetCrc32>(
-        GetProcAddress(GetModuleHandleA("dacom.dll"), "?GetCRC32@DACOM_CRC@@YAKPBD@Z"));
+        FindExport(GetModuleHandleA("dacom.dll"), "?GetCRC32@DACOM_CRC@@YAKPBD@Z"));
     if (dacomCrc != nullptr) {
         return static_cast<uint32_t>(dacomCrc(text.c_str()));
     }
@@ -370,9 +370,9 @@ void DrawNpcRoute(ScenePainter& p, const SceneMarker& m) {
     using FnBehaviorId = int(__cdecl*)(unsigned int);
     using FnBehaviorName = const char*(__cdecl*)(int);
     const auto getId = reinterpret_cast<FnBehaviorId>(
-        GetProcAddress(GetModuleHandleA("server.dll"), "?GetBehaviorID@AI@pub@@YAHI@Z"));
+        FindExport(GetModuleHandleA("server.dll"), "?GetBehaviorID@AI@pub@@YAHI@Z"));
     const auto getName = reinterpret_cast<FnBehaviorName>(
-        GetProcAddress(GetModuleHandleA("common.dll"), "?GetBehaviorName@BehaviorTypes@@YAPBDH@Z"));
+        FindExport(GetModuleHandleA("common.dll"), "?GetBehaviorName@BehaviorTypes@@YAPBDH@Z"));
     if (!getId || !getName || !project(m.flightPath.back(), x, y) || !p.OnScreen(x, y)) return;
     const int id = getId(m.npcId);
     const char* name = id >= 0 ? getName(id) : nullptr;
@@ -766,7 +766,7 @@ void DrawSceneMarker(ScenePainter& p, const SceneMarker& m) {
         // labels = true.
         using FnZoneGetPos = SceneVec3(__cdecl*)(unsigned int zone);
         const auto getPos = reinterpret_cast<FnZoneGetPos>(
-            GetProcAddress(GetModuleHandleA("server.dll"), "?GetPos@Zone@pub@@YA?AVVector@@I@Z"));
+            FindExport(GetModuleHandleA("server.dll"), "?GetPos@Zone@pub@@YA?AVVector@@I@Z"));
         int shown = 0;
         int alerts = 0;
         const bool picks = m.picks;

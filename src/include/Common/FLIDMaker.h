@@ -44,10 +44,14 @@ inline bool IsSetID(unsigned int id)
     return (id & FLIDMaker::ID_VALUE_MASK) != 0;
 }
 
-inline bool IsSetID(StarSystemID id)
-{
-    return IsSetID((unsigned int)id);
-}
+inline bool IsSetID(StarSystemID id) { return IsSetID((unsigned int)id); }
+inline bool IsSetID(GameClientID id) { return IsSetID((unsigned int)id); }
+inline bool IsSetID(WorldObjectID id) { return IsSetID((unsigned int)id); }
+inline bool IsSetID(UniverseBaseID id) { return IsSetID((unsigned int)id); }
+inline bool IsSetID(BaseRoomID id) { return IsSetID((unsigned int)id); }
+inline bool IsSetID(GameArchetypeID id) { return IsSetID((unsigned int)id); }
+inline bool IsSetID(TradeGoodID id) { return IsSetID((unsigned int)id); }
+inline bool IsSetID(SpaceZoneID id) { return IsSetID((unsigned int)id); }
 
 COMMON_API unsigned int __cdecl CreateID(char const* name);
 
