@@ -31,6 +31,11 @@ namespace
         {"Missions\\M03\\m03.ini", "commcomplete_DX_M03_0740_JUNI",
          "Act_GiveObjList = convoy_frm, ol_transport1_to_lab",
          "Act_DeactTrig = commcomplete_DX_M03_0710_JUNI"},
+        // CB-X2: when Ashcroft's escorts die early, King gets the order to follow Ashcroft before
+        // the end of his line 0770 stops him. Then the order to stop is not given any more.
+        {"Missions\\M02\\m02.ini", "escorts_destroyed",
+         "Act_ActTrig = start_stage4_attack",
+         "Act_DeactTrig = wait_for_770"},
     };
 
     bool HasExpectedLine(TriggerCorrection const& correction)

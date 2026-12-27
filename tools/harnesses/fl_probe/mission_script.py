@@ -192,6 +192,7 @@ STORY_STARTS = {
 # The save points in space (Act_Save) that a run can start with: the system of the ship. The trigger
 # sets the position itself (Act_SetInitialPlayerPos).
 SAVE_POINTS = {
+    ("m02", "key_save_scan_ashcroft"): "Li03",
     ("m03", "launch_key_save_passage_entrance"): "Li02",
     ("m03", "launch_key_save_to_willard_battle"): "Li02",
     ("m10", "key_save_hamburg"): "Rh02",
