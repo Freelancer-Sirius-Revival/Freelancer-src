@@ -277,6 +277,53 @@ UniverseBaseID LoadBaseKey(INIReader& reader, char const* key, char const* path)
     return baseID;
 }
 
+// Whether a character can be on the base: the game has the base and its system.
+bool IsKnownBase(UniverseBaseID baseID)
+{
+    Universe::IBase const* const base = Universe::GetBase(baseID);
+    return base != nullptr && Universe::GetSystem(base->SystemID) != nullptr;
+}
+
+// A callback of ForEachFaction. Ends the search at a home base that the game has.
+bool __cdecl FindKnownHomeBase(unsigned /*factionID*/, NewCharFaction const* faction, void* outBaseID)
+{
+    for (UniverseBaseID const baseID : faction->Bases)
+    {
+        if (IsKnownBase(baseID))
+        {
+            *static_cast<UniverseBaseID*>(outBaseID) = baseID;
+            return false;
+        }
+    }
+    return true;
+}
+
+// For a `base` that the game does not have, such as one of a removed mod. Docks the character at
+// last_base or, because the game writes the same name for both keys, at the home base of new
+// characters. Without either the character stays in space (GA-X1).
+void ReplaceUnknownBase(PlayerData::SavedCharacter& record, char const* unknownBase, char const* path)
+{
+    bool const useLastBase = IsKnownBase(record.LastBaseID);
+    UniverseBaseID baseID = record.LastBaseID;
+    if (!useLastBase)
+    {
+        baseID = NO_BASE_ID;
+        NewChar::g_TheDB->ForEachFaction(FindKnownHomeBase, &baseID);
+        if (baseID == NO_BASE_ID)
+            return;
+    }
+    Universe::IBase const* const base = Universe::GetBase(baseID);
+    g_Fdump(FDUMP_WARNING,
+          "%s(%d) : *** WARNING: %s: [Player] base = %s is no base of the game; the character is "
+          "docked at %s, %s\n",
+          __FILE__, __LINE__, path, unknownBase, base->Nickname.Value,
+          useLastBase ? "its last_base" : "the home base of new characters");
+    record.BaseID = baseID;
+    record.SystemID = base->SystemID;
+    // A room of the unknown base.
+    record.LocationID = NO_ROOM_ID;
+}
+
 // For `group` and `initial_rep`: the relations of a new member of the group.
 void LoadInitialReputationKey(INIReader& reader, PlayerData::SavedCharacter& record)
 {
@@ -425,6 +472,7 @@ bool LoadPlayerSection(INIReader& reader, PlayerData::SavedCharacter& record, ch
     CostumeTarget const comCostume = { &record.ComCostume, descriptions };
     CostumeTarget const baseCostume = { &record.BaseCostume, descriptions };
 
+    std::string unknownBase;
     int commentDepth = 0;
     while (reader.ReadValue())
     {
@@ -463,6 +511,7 @@ bool LoadPlayerSection(INIReader& reader, PlayerData::SavedCharacter& record, ch
         else if (reader.IsValue("base"))
         {
             record.BaseID = LoadBaseKey(reader, "base", path);
+            unknownBase = record.BaseID == NO_BASE_ID ? reader.GetValueString() : "";
         }
         else if (reader.IsValue("last_base"))
         {
@@ -586,6 +635,8 @@ bool LoadPlayerSection(INIReader& reader, PlayerData::SavedCharacter& record, ch
                 LoadCostumeKey(reader, baseCostume, key, file);
         }
     }
+    if (!unknownBase.empty())
+        ReplaceUnknownBase(record, unknownBase.c_str(), path);
     return true;
 }
 
