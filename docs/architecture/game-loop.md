@@ -188,7 +188,7 @@ caption: FLServer handles queued requests under the server lock before advancing
 
 ### Order in Server::IServerImpl::ElapseTime
 
-[[Server::IServerImpl::ElapseTime]] adds the real time since its previous call to the server clock that saves store (`g_ElapsedTimeAccum`), independent of the `dt` it receives. It then passes `dt` to four functions in this order:
+[[Server::IServerImpl::ElapseTime]] adds the real time since its previous call to the server clock that saves store (`s_Uptime`), independent of the `dt` it receives. It then passes `dt` to four functions in this order:
 
 | Function | Work |
 |---|---|

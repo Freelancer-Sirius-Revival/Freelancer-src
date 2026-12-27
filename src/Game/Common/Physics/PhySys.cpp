@@ -1,4 +1,4 @@
-// The physics constants and the helpers of the physics files.
+// Variables and helpers of the physics files.
 //
 // Collision.cpp has the damage, PhySysBuild.cpp builds bodies, PhySysQuery.cpp reads and pushes
 // them, PhysicalSystem.cpp has CPhysicalSystem.
@@ -25,30 +25,7 @@ namespace
 
 namespace PhySys
 {
-    float g_BulletLengthFudge = 0.0f;
     CollisionFilterFn g_CollisionFilter = nullptr;
-
-    // The defaults; ReadConstants sets the values of the INI file.
-    float g_DefaultLinearDamping = 1.0f;
-    Vector g_DefaultAngularDamping = {2.0f, 2.0f, 2.0f};
-    float g_GolemChildMass = 100000.0f;
-    float g_GolemChildLinearDamp = 1.0f;
-    Vector g_GolemChildAngularDamp = {1.0f, 1.0f, 1.0f};
-    float g_GolemMaxDeltaPosition = 10.0f;
-    float g_GolemDeltaOrientation = HALF_PI_FLOAT;
-    Vector g_GolemMaxTranslationForce = {1.0e12f, 1.0e12f, 1.0e12f};
-    float g_GolemMaxTorque = 1.0E+12f;
-    float g_GolemForceFactor = 0.8f;
-    float g_GolemDampFactor = 1.0f;
-    float g_GolemTorqueFactor = 0.8f;
-    float g_GolemAngularDampFactor = 1.0f;
-    float g_RcMaxDeltaPosition = 50.0f;
-    float g_RcMaxDeltaOrientation = 5.0f;
-}
-
-namespace CmnPhySys
-{
-    std::map<StarSystemID, CPhysicalSystem> g_PhysicalSystems;
 }
 
 namespace CmnPhySys

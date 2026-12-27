@@ -40,9 +40,9 @@ namespace
     ClientValue const VALUES[] = {
         {"collisions_off", VALUE_SWITCH, nullptr, nullptr, GAME_OPT_DISABLE_COLLIDE},
         {"no_damage", VALUE_SWITCH, &g_CommandLineG, nullptr, NO_OPTION},
-        {"cruise_speed", VALUE_FLOAT, nullptr, &EngineEquipConsts::g_CruisingSpeed, NO_OPTION},
-        {"cruise_accel_time", VALUE_FLOAT, nullptr, &EngineEquipConsts::g_CruiseAccelTime, NO_OPTION},
-        {"anomaly_max_velocity", VALUE_FLOAT, nullptr, &PhySys::g_AnomLimitsMaxVelocity, NO_OPTION},
+        {"cruise_speed", VALUE_FLOAT, nullptr, &g_EngineEquipConsts.CruisingSpeed, NO_OPTION},
+        {"cruise_accel_time", VALUE_FLOAT, nullptr, &g_EngineEquipConsts.CruiseAccelTime, NO_OPTION},
+        {"anomaly_max_velocity", VALUE_FLOAT, nullptr, &g_PhySysConsts.AnomLimitsMaxVelocity, NO_OPTION},
         {"visit_all", VALUE_SWITCH, &g_PlayerVisitAll, nullptr, NO_OPTION},
         {"house_labels", VALUE_SWITCH, &g_NavMapPluginSwitches.HouseLabels, nullptr, NO_OPTION},
         {"patrol_path_filter", VALUE_SWITCH, &g_NavMapPluginSwitches.ZoneBandFilter, nullptr,

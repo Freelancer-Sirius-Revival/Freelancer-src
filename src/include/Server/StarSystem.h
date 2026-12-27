@@ -444,11 +444,11 @@ public:
     void SendMineExplosion(MineExplosion const& rec);
 
     // Damages the objects within the radius of the explosion and pushes those without a player.
-    // At most 60 parts are found. An object is damaged only once. Without g_AllowPvp players do
+    // At most 60 parts are found. An object is damaged only once. With PvP off, players do
     // not damage each other. The exploding object and SkipCollisionGroup are left out.
     void Explode(ExplosionDamageEvent const& blast);
 
-    // A munition has hit an object. Without g_AllowPvp players do not damage each other.
+    // A munition has hit an object. With PvP off, players do not damage each other.
     void MunitionCollision(SPMunitionCollisionInfo const& info);
 
     // One object for each record.
@@ -457,7 +457,7 @@ public:
     // Tells every ship and solar that an object has left.
     void NotifyObjectLeft(WorldObjectID objID);
 
-    // Without g_AllowPvp players do not damage each other. target can be null.
+    // With PvP off, players do not damage each other. target can be null.
     void CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject* target);
 
     // Destroys the object, unless it is invincible.
@@ -604,15 +604,11 @@ void SysDB_PreloadSystems();
 
 void SysDB_Shutdown();
 
-// "Allow Players to Harm Other Players" of FLServer; set at the start of the server.
-extern bool g_AllowPvp;
+// "Allow Players to Harm Other Players" of FLServer, for the start of the server. When it is off,
+// players do not damage each other.
+void Server_SetAllowPvp(bool allowPvp);
 
-// The last object that Server_LookupGameObject has found, and its system. The object is null when
-// it no longer exists.
-struct BaseWatcher;
-extern BaseWatcher g_LookupCacheObject;
-extern CStarSystem* g_LookupCacheSystem;
-
-// Does nothing for another object.
+// Server_FindObject keeps the last object that it has found. Call this before the object goes away or
+// changes its system. Does nothing for another object.
 void Server_LookupCacheForget(WorldObjectID const& objID);
 

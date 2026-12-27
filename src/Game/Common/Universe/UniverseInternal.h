@@ -96,8 +96,7 @@ namespace CmnUniverse
         void SetSpaceObjectVisit(unsigned char newVisit) override;
     };
 
-    // The objects of one system and the system they belong to (Universe.cpp).
-    extern std::vector<Universe::SystemObject> g_SystemObjectPool;
-    extern CSystem const* g_SystemObjectPoolOwner;
-    bool LoadSystemObjectPool(char const* relFile);
+    // Reads the file of the system, unless it was the last one that was asked. The list is valid until
+    // the objects of another system are read (Universe.cpp).
+    std::vector<Universe::SystemObject> const& GetSystemObjects(CSystem const& system);
 }

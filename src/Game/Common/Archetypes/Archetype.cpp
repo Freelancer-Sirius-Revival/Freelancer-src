@@ -172,19 +172,24 @@ namespace Archetype
         }
     }
 
-    std::map<GameArchetypeID, unsigned short> g_LargeToSmall;
-    std::vector<GameArchetypeID> g_SmallToLarge;
+    // Variables local to this file.
+    namespace
+    {
+        // Both tables stay when the archetypes are freed.
+        std::map<GameArchetypeID, unsigned short> s_LargeToSmall;
+        std::vector<GameArchetypeID> s_SmallToLarge;
+    } // namespace
 
     // Small ids start at 1.
     void RegisterLargeID(GameArchetypeID largeID)
     {
-        std::map<GameArchetypeID, unsigned short>::iterator existing = g_LargeToSmall.find(largeID);
-        if (existing != g_LargeToSmall.end())
+        std::map<GameArchetypeID, unsigned short>::iterator existing = s_LargeToSmall.find(largeID);
+        if (existing != s_LargeToSmall.end())
             return;
 
-        g_SmallToLarge.push_back(largeID);
-        unsigned short smallID = (unsigned short)g_SmallToLarge.size();
-        g_LargeToSmall.insert(std::pair<GameArchetypeID, unsigned short>(largeID, smallID));
+        s_SmallToLarge.push_back(largeID);
+        unsigned short smallID = (unsigned short)s_SmallToLarge.size();
+        s_LargeToSmall.insert(std::pair<GameArchetypeID, unsigned short>(largeID, smallID));
     }
 
     void ArchDBDumpNoNickname(char const* kindName)
@@ -229,8 +234,8 @@ namespace Archetype
     // Retail: 0x062f94e0
     unsigned short __cdecl LargeIDToSmallID(GameArchetypeID largeID)
     {
-        std::map<GameArchetypeID, unsigned short>::const_iterator found = g_LargeToSmall.find(largeID);
-        if (found == g_LargeToSmall.end())
+        std::map<GameArchetypeID, unsigned short>::const_iterator found = s_LargeToSmall.find(largeID);
+        if (found == s_LargeToSmall.end())
             return 0;
         return found->second;
     }
@@ -241,11 +246,11 @@ namespace Archetype
         if (smallID == 0)
             return NO_ARCHETYPE_ID;
 
-        unsigned count = (unsigned)g_SmallToLarge.size();
+        unsigned count = (unsigned)s_SmallToLarge.size();
         if (smallID > count)
             return NO_ARCHETYPE_ID;
 
-        return g_SmallToLarge[smallID - 1];
+        return s_SmallToLarge[smallID - 1];
     }
 
     // Types and helpers local to this file.

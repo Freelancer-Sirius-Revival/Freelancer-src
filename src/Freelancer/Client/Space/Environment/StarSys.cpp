@@ -1025,7 +1025,7 @@ void SystemMusic::Update(float dt)
     if (m_CrossFading)
     {
         m_CrossFadeTime += dt;
-        if (m_CrossFadeTime >= g_MusicCrossFadeDelay)
+        if (m_CrossFadeTime >= g_GameConsts.MusicCrossFadeDelay)
         {
             m_CrossFading = false;
             m_CrossFadeTime = 0.0f;

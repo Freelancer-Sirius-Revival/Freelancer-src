@@ -101,7 +101,7 @@ namespace
             float reverseAttitude = 0.0f;
             candidate.GetCachedAttitudes(&attitude, &reverseAttitude);
 
-            if (attitude > g_BehaviorHostileAttitude)
+            if (!Behavior_IsHostileAttitude(attitude))
                 continue;
 
             Vector const& pos = candidate.Iface->GetTransform().translation;

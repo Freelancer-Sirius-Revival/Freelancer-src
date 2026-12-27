@@ -29,7 +29,7 @@ MPCritSec::~MPCritSec()
 // Retail: 0x06304780
 void MPCritSec::Lock()
 {
-    if (g_SinglePlayer)
+    if (SinglePlayer())
         return;
     if (!m_Initialized)
     {
@@ -42,7 +42,7 @@ void MPCritSec::Lock()
 // Retail: 0x063047b0
 void MPCritSec::Unlock()
 {
-    if (g_SinglePlayer)
+    if (SinglePlayer())
         return;
     LeaveCriticalSection(&m_CriticalSection);
 }

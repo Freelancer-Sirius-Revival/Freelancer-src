@@ -1618,8 +1618,8 @@ namespace
         // Retail: 0x0052f430
         Genresult DACOM_API GetConeAngles(unsigned long* inside, unsigned long* outside) override
         {
-            *inside = (unsigned long)(int)ThrusterEquipConsts::g_InsideConeAngle;
-            *outside = (unsigned long)(int)ThrusterEquipConsts::g_OutsideConeAngle;
+            *inside = (unsigned long)(int)g_ThrusterEquipConsts.InsideConeAngle;
+            *outside = (unsigned long)(int)g_ThrusterEquipConsts.OutsideConeAngle;
             return GR_OK;
         }
         // Retail: 0x0052f460
@@ -1634,7 +1634,7 @@ namespace
         // Retail: 0x0052f4b0
         Genresult DACOM_API GetConeOutsideVolume(float* out) override
         {
-            *out = ThrusterEquipConsts::g_OutsideConeAttenuation;
+            *out = g_ThrusterEquipConsts.OutsideConeAttenuation;
             return GR_OK;
         }
         // Retail: 0x0052f400
@@ -1692,7 +1692,7 @@ namespace
         m_Exterior = false;
         if (m_InteriorArch == nullptr)
         {
-            m_InteriorArch = ThrusterLookupArch(ThrusterEquipConsts::g_InteriorSoundName);
+            m_InteriorArch = ThrusterLookupArch(g_ThrusterEquipConsts.InteriorSoundName);
             // Without an interior sound, CurrentArch keeps the exterior one.
             if (m_InteriorArch != nullptr)
                 m_InteriorArch->Acquire();
@@ -1706,7 +1706,7 @@ ISoundSource* CThrusterSoundSource::Create(CClientEquippedObj* ship)
 {
     CThrusterSoundSource* const self = new CThrusterSoundSource(ship);
 
-    self->m_ExteriorArch = ThrusterLookupArch(ThrusterEquipConsts::g_ExteriorSoundName);
+    self->m_ExteriorArch = ThrusterLookupArch(g_ThrusterEquipConsts.ExteriorSoundName);
     if (self->m_ExteriorArch != nullptr)
         self->m_ExteriorArch->Acquire();
 
@@ -1718,7 +1718,7 @@ ISoundSource* CThrusterSoundSource::Create(CClientEquippedObj* ship)
             : GetPlayerConnectionID();
     if (owner == GetPlayerConnectionID())
     {
-        self->m_InteriorArch = ThrusterLookupArch(ThrusterEquipConsts::g_InteriorSoundName);
+        self->m_InteriorArch = ThrusterLookupArch(g_ThrusterEquipConsts.InteriorSoundName);
         if (self->m_InteriorArch != nullptr)
             self->m_InteriorArch->Acquire();
     }
@@ -1770,15 +1770,15 @@ void CThrusterSoundSource::Tick()
     if (!IsActive())
         Start(CurrentArch(), 0);
 
-    // The volume rises with the thrust between g_MinVolumeForce and g_MaxVolumeForce.
-    float const rampLength = ThrusterEquipConsts::g_MaxVolumeForce - ThrusterEquipConsts::g_MinVolumeForce;
+    // The volume rises with the thrust between MIN_VOLUME_FORCE and MAX_VOLUME_FORCE.
+    float const rampLength = g_ThrusterEquipConsts.MaxVolumeForce - g_ThrusterEquipConsts.MinVolumeForce;
     float level;
-    if (sumThrust < ThrusterEquipConsts::g_MinVolumeForce)
+    if (sumThrust < g_ThrusterEquipConsts.MinVolumeForce)
         level = 0.0f;
-    else if (sumThrust > ThrusterEquipConsts::g_MaxVolumeForce)
+    else if (sumThrust > g_ThrusterEquipConsts.MaxVolumeForce)
         level = 1.0f;
     else
-        level = (sumThrust - ThrusterEquipConsts::g_MinVolumeForce) / rampLength;
+        level = (sumThrust - g_ThrusterEquipConsts.MinVolumeForce) / rampLength;
     SetAttenuation(10.0f * log10f(level * 0.8f + 0.2f));
 
     if (m_Ship->GetID() == GetPlayerCharacterID() && IsFirstPersonCameraCurrent())

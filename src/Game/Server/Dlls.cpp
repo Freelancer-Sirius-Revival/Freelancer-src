@@ -39,6 +39,10 @@ namespace
     // The interfaces of the loaded DLL. The server uses g_ClientInterface and
     // g_ChatClientInterface, which Startup copies from here.
     HMODULE s_ClientDll = nullptr;
+
+    // `path` of [Initial SP DLLs] or [Initial MP DLLs]: the folder of all controller DLLs without a
+    // full path.
+    char s_ControllerDllPath[MAX_PATH] = {0};
 } // namespace
 
 // null when the DLL cannot be loaded or has no GetClientInterface.
@@ -82,10 +86,6 @@ IClient* Server_GetLoadedClientInterface()
 {
     return s_LoadedClientInterface;
 }
-
-// `path` of [Initial SP DLLs] or [Initial MP DLLs]: the folder of all controller DLLs without a
-// full path.
-char g_DllPath[MAX_PATH] = {0};
 
 struct LoadedController
 {
@@ -302,11 +302,11 @@ void Server_LoadInitialDlls(const char* iniPath)
                     const char* pathValue = reader.GetValueString();
                     if (pathValue == nullptr)
                     {
-                        g_DllPath[0] = '\0';
+                        s_ControllerDllPath[0] = '\0';
                     }
                     else
                     {
-                        Bounded::Copy(g_DllPath, sizeof(g_DllPath), pathValue);
+                        Bounded::Copy(s_ControllerDllPath, sizeof(s_ControllerDllPath), pathValue);
                     }
                 }
                 else if (reader.IsValue("DLL"))
@@ -398,7 +398,7 @@ void Server_ControllerCleanup()
 namespace pub
 {
 
-// A name without a full path is looked up in g_DllPath.
+// A name without a full path is looked up in s_ControllerDllPath.
 // Retail: 0x06d43c40
 SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath)
 {
@@ -410,7 +410,7 @@ SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath)
     else
     {
         char joined[MAX_PATH];
-        _makepath(joined, nullptr, g_DllPath, dllPath, nullptr);
+        _makepath(joined, nullptr, s_ControllerDllPath, dllPath, nullptr);
         _fullpath(fullPath, joined, MAX_PATH);
     }
     HMODULE module = LoadLibraryA(fullPath);

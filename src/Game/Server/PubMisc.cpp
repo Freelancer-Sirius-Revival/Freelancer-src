@@ -386,7 +386,7 @@ SERVER_API IFileSystem* __cdecl GetDataPath()
 // Retail: 0x06d5e890
 SERVER_API int __cdecl GetTime(double& outTime)
 {
-    outTime = (g_ElapsedTimeAccum + g_ServerTimeBase) * g_DaysPerSecond;
+    outTime = Universe::SecondsToDays(Server_GetTime());
     return 0;
 }
 
@@ -394,7 +394,7 @@ SERVER_API int __cdecl GetTime(double& outTime)
 // Retail: 0x06d5e8b0
 SERVER_API int __cdecl GetRwTime(double& outTime)
 {
-    outTime = g_ElapsedTimeAccum + g_ServerTimeBase;
+    outTime = Server_GetTime();
     return 0;
 }
 

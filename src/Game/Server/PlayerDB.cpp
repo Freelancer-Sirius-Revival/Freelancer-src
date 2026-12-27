@@ -82,8 +82,6 @@ namespace
     DecompExtended::Registration s_PlayerDBKeysRegistration(PLAYER_DB_KEYS);
 } // namespace
 
-char g_ServerLastSavePath[MAX_PATH];
-
 // The result is a static buffer.
 // Retail: 0x06d460f0
 char const* Server_GetAccountsRoot()
@@ -1192,16 +1190,12 @@ namespace
     // Appends the text of the initial_world file. false when it cannot be opened.
     bool AppendInitialWorld(FILE* out)
     {
-        char dataPath[MAX_PATH];
-        DALib::g_DataFileSystem->GetFileSysPath(dataPath, MAX_PATH);
-        char worldPath[MAX_PATH];
-        _makepath(worldPath, nullptr, dataPath, g_InitialWorldPath, nullptr);
-
-        FILE* const world = fopen(worldPath, "rt");
+        std::string const worldPath = Server_InitialWorldPath();
+        FILE* const world = fopen(worldPath.c_str(), "rt");
         if (world == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to open '%s' for reading.\n",
-                    __FILE__, __LINE__, worldPath);
+                    __FILE__, __LINE__, worldPath.c_str());
             return false;
         }
         char block[0x200];
@@ -1243,7 +1237,7 @@ namespace
 bool PlayerDB::CreateRestartFile(const char* accountDir)
 {
     char restartPath[MAX_PATH];
-    _makepath(restartPath, nullptr, accountDir, g_RestartFileName, "fl");
+    _makepath(restartPath, nullptr, accountDir, Server_RestartFileName().c_str(), nullptr);
 
     CSaveGameWriter save;
     if (!save.Open(restartPath))

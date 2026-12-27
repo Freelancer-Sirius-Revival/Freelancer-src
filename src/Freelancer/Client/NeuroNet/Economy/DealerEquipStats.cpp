@@ -140,7 +140,7 @@ namespace
 
     float EnergyFromHullAndEnergy(float hull, float energy)
     {
-        return hull * ShieldEquipConsts::g_HullDamageFactor + energy;
+        return hull * g_ShieldEquipConsts.HullDamageFactor + energy;
     }
 
     void BuildShieldGenerator(StatWriter& writer, Archetype::CShieldGeneratorArchetype const* gen)

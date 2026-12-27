@@ -356,7 +356,7 @@ void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* 
     // 0.75 to 1.25
     double const speed =
         ((double)((float)rand() * RAND_SCALE_FLOAT) * LOOT_JITTER_RANGE + LOOT_JITTER_MIN) *
-        (double)g_JettisonedCargoVelocity;
+        (double)g_GameConsts.JettisonedCargoVelocity;
     double const length = sqrt(
         ((double)outVel->x * outVel->x + (double)outVel->y * outVel->y) +
         (double)outVel->z * outVel->z);
@@ -405,7 +405,7 @@ bool CSrvShip::LightFuse(WorldObjectID sourceID, IDString const& fuseID,
     bool const lit = CSrvEqObj::LightFuse(sourceID, fuseID, subObjID, atT, lifetime);
     if (!lit)
         return lit;
-    if (fuseID.ID != g_DeathCommFuse.ID)
+    if (fuseID.ID != DEATH_COMM_FUSE.ID)
         return lit;
 
     CShip const* const raw = static_cast<CShip*>(m_Object);

@@ -51,20 +51,32 @@ namespace
 {
     constexpr float MAX_DIFFICULTY_SCALE = 2.0f;
 
-    // The time of the server in seconds is g_ElapsedTimeAccum + g_ServerTimeBase.
-    // g_ElapsedTimeAccum counts since the process was started and is never reset; the base comes
-    // from the save or the world file.
+    // The time of the server in seconds is s_Uptime + s_TimeBase. s_Uptime counts since the DLL was
+    // loaded and is never reset; the base comes from the save or the world file.
+    double s_Uptime = 0.0;
+    double s_TimeBase = 0.0;
     Timing::Delta s_TimingDelta;
+
+    // [Freelancer] initial_world.
+    char s_InitialWorldFile[MAX_PATH] = {0};
 } // namespace
-double g_ElapsedTimeAccum = 0.0;
-double g_ServerTimeBase = 0.0;
+
+double Server_GetTime()
+{
+    return s_Uptime + s_TimeBase;
+}
+
+double Server_GetUptime()
+{
+    return s_Uptime;
+}
 
 // Writes [Time], the feelings and what the controllers add. Single player only.
 // Retail: 0x06d447c0
 void Server_SaveSinglePlayerState(ISave* writer)
 {
     writer->WriteSection("Time");
-    writer->WriteFloat("seconds", (float)(g_ElapsedTimeAccum + g_ServerTimeBase));
+    writer->WriteFloat("seconds", (float)Server_GetTime());
     ::Reputation::Save(writer);
     Server_ControllerDispatch(0, pub::Controller::Message::SAVE_GAME, writer->GetFile());
 }
@@ -87,7 +99,7 @@ namespace
             break;
         }
         reader.SetState(saved);
-        g_ServerTimeBase = time;
+        s_TimeBase = time;
         s_TimingDelta.Start();
         ::Reputation::FreeFeelings();
         ::Reputation::LoadFeelings(reader);
@@ -103,8 +115,6 @@ void Server_LoadSinglePlayerState(INIReader& reader)
 
 // Counted since the start of the server.
 ServerStats g_ServerStats = {};
-// [Freelancer] initial_world.
-char g_InitialWorldPath[MAX_PATH] = {0};
 
 // Helpers local to this file.
 namespace
@@ -117,7 +127,7 @@ namespace
 // Retail: 0x06d44b70
 bool IServerImpl::Startup(const StartupInfo& info)
 {
-    g_ServerTimeBase = 0.0;             // g_ElapsedTimeAccum is not reset
+    s_TimeBase = 0.0;                   // s_Uptime is not reset
     s_TimingDelta.Start();
     srand(timeGetTime());
     RefreshLoadingProgress();
@@ -191,7 +201,7 @@ void IServerImpl::ElapseTime(float dt)
     double realDt = s_TimingDelta.ReadDt();
     if (realDt < 0.0)
         realDt = 0.0;
-    g_ElapsedTimeAccum += realDt;
+    s_Uptime += realDt;
 
     Server_UpdateSpace(dt);
     Server_UpdateBases(dt);
@@ -311,7 +321,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, GameClientID sessio
 
     ServerCharSelectVerifiedInfo verified;
     verified.VibeHandle = info.VibeHandle;
-    verified.ServerTime = g_ElapsedTimeAccum + g_ServerTimeBase;
+    verified.ServerTime = Server_GetTime();
     g_ClientInterface->SendServerCharSelectVerified(sessionID, verified);
 
     int affiliationVibe = slot.RepVibe;
@@ -755,7 +765,7 @@ namespace
                 if (!reader.IsValue("initial_world"))
                     continue;
                 const char* val = reader.GetValueString();
-                strncpy_s(g_InitialWorldPath, sizeof(g_InitialWorldPath), val, _TRUNCATE);
+                strncpy_s(s_InitialWorldFile, sizeof(s_InitialWorldFile), val, _TRUNCATE);
                 return;
             }
         }
@@ -765,19 +775,21 @@ namespace
     // Retail: 0x06d44ca0
     void Server_LoadWorldState()
     {
-        char dataPath[MAX_PATH];
-        DALib::g_DataFileSystem->GetFileSysPath(dataPath, MAX_PATH);
-        char worldPath[MAX_PATH];
-        _makepath(worldPath, nullptr, dataPath, g_InitialWorldPath, nullptr);
-
         INIReader reader;
-        reader.Open(worldPath, false);
+        reader.Open(Server_InitialWorldPath().c_str(), false);
 
         Server_LoadState(reader);
     }
 } // namespace
 
-bool g_AllowPvp = true;
+std::string Server_InitialWorldPath()
+{
+    char dataPath[MAX_PATH];
+    DALib::g_DataFileSystem->GetFileSysPath(dataPath, MAX_PATH);
+    char worldPath[MAX_PATH];
+    _makepath(worldPath, nullptr, dataPath, s_InitialWorldFile, nullptr);
+    return worldPath;
+}
 
 // The text must be shorter than 256 characters; this is not tested.
 // Retail: 0x06d5f040

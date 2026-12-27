@@ -340,7 +340,7 @@ void GFScriptSequence::StopPlayback(bool aborted)
     bool moved = false;
     if (m_Settings.Location != NO_ROOM_ID)
     {
-        if (m_Settings.Location == (BaseRoomID)g_SpaceflightLocationID.ID)
+        if (m_Settings.Location == SPACEFLIGHT_LOCATION_ID)
         {
             RequestGameflowMissionBriefing();
         }

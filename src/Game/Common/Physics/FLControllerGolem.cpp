@@ -450,16 +450,16 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
 
         FLControllerGolemParms golemParms;
 
-        golemParms.ForceFactor = PhySys::g_GolemForceFactor;
-        golemParms.DampFactor = PhySys::g_GolemDampFactor;
-        golemParms.TorqueFactor = PhySys::g_GolemTorqueFactor;
-        golemParms.AngularDampFactor = PhySys::g_GolemAngularDampFactor;
-        golemParms.MaxTranslationForce[0] = PhySys::g_GolemMaxTranslationForce.x;
-        golemParms.MaxTranslationForce[1] = PhySys::g_GolemMaxTranslationForce.y;
-        golemParms.MaxTranslationForce[2] = PhySys::g_GolemMaxTranslationForce.z;
-        golemParms.MaxTorque = PhySys::g_GolemMaxTorque;
-        golemParms.MaxDeltaPosition = PhySys::g_GolemMaxDeltaPosition;
-        golemParms.DeltaOrientation = PhySys::g_GolemDeltaOrientation;
+        golemParms.ForceFactor = g_PhySysConsts.GolemForceFactor;
+        golemParms.DampFactor = g_PhySysConsts.GolemDampFactor;
+        golemParms.TorqueFactor = g_PhySysConsts.GolemTorqueFactor;
+        golemParms.AngularDampFactor = g_PhySysConsts.GolemAngularDampFactor;
+        golemParms.MaxTranslationForce[0] = g_PhySysConsts.GolemMaxTranslationForce.x;
+        golemParms.MaxTranslationForce[1] = g_PhySysConsts.GolemMaxTranslationForce.y;
+        golemParms.MaxTranslationForce[2] = g_PhySysConsts.GolemMaxTranslationForce.z;
+        golemParms.MaxTorque = g_PhySysConsts.GolemMaxTorque;
+        golemParms.MaxDeltaPosition = g_PhySysConsts.GolemMaxDeltaPosition;
+        golemParms.DeltaOrientation = g_PhySysConsts.GolemDeltaOrientation;
 
         CFLControllerGolem* const golem = new (std::nothrow) CFLControllerGolem(object->BodyPtr, golemParms);
         object->GolemController = golem;

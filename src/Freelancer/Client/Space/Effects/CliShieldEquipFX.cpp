@@ -201,7 +201,7 @@ void CCliShieldEquipFX::OnCollisionHit(ClientCollisionRecord const* hitInfo, CCl
     Vector const hostVelocity = m_Host->GetVelocity();
     Vector const otherVelocity = other->GetVelocity();
     float const speed = Length(otherVelocity - hostVelocity);
-    float const damage = other->GetMass() * g_CollisionDamageFactor * speed;
+    float const damage = other->GetMass() * g_GameConsts.CollisionDamageFactor * speed;
     EffectArch const* const hitArch = Archetype::CliShieldGeneratorPickHitEffect(comp, damage);
     m_Host->SpawnSurfaceHitEffect(other->GetID(), hitArch, &hitInfo->Point, &hitInfo->SurfaceNormal);
 }
@@ -218,7 +218,7 @@ void CCliShieldEquipFX::OnMunitionHit(ClientCollisionRecord const* hitInfo, CCli
     Archetype::CMunitionArchetype const* const munArch =
         static_cast<Archetype::CMunitionArchetype const*>(projectile->GetArchetype());
     float const damage =
-        munArch->HullDamage * ShieldEquipConsts::g_HullDamageFactor + munArch->EnergyDamage;
+        munArch->HullDamage * g_ShieldEquipConsts.HullDamageFactor + munArch->EnergyDamage;
     EffectArch const* const hitArch = Archetype::CliShieldGeneratorPickHitEffect(comp, damage);
     CProjectile const* const shot = ObjectCast<CProjectile>(munObject, CObject::CLASS_MUNITION);
     m_Host->SpawnSurfaceHitEffect(shot->GetOwner(), hitArch, &hitInfo->Point, &hitInfo->SurfaceNormal);

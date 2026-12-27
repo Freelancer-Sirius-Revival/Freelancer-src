@@ -31,15 +31,12 @@
 #include <vector>
 
 using CmnUniverse::CBase;
-using CmnUniverse::g_SystemObjectPool;
-using CmnUniverse::g_SystemObjectPoolOwner;
-using CmnUniverse::LoadSystemObjectPool;
 using CmnUniverse::CSystem;
 
 // Constants local to this file.
 namespace
 {
-    constexpr size_t SYSTEM_OBJECT_POOL_RESERVE = 300;
+    constexpr size_t SYSTEM_OBJECT_RESERVE = 300;
     constexpr float NO_POS_COORDINATE = -0.1f;
 } // namespace
 
@@ -86,15 +83,14 @@ namespace
     // The positions of GetFirst and GetNext.
     std::map<StarSystemID, CSystem>::iterator s_SystemWalk;
     std::map<UniverseBaseID, CBase>::iterator s_BaseWalk;
-} // namespace
 
-namespace CmnUniverse
-{
-    // The objects of one system, see ISystem::GetObjectCount.
-    std::vector<Universe::SystemObject> g_SystemObjectPool;
-    // The system whose objects are loaded.
-    CSystem const* g_SystemObjectPoolOwner = nullptr;
-}
+    // [Time] seconds_per_day. A day has 60 seconds of real time without the key.
+    double s_DaysPerSecond = 1.0 / 60.0;
+
+    // The objects of the system that was asked last, see GetSystemObjects.
+    std::vector<Universe::SystemObject> s_SystemObjects;
+    CSystem const* s_SystemObjectsOwner = nullptr;
+} // namespace
 
 // Types and helpers local to this file.
 namespace
@@ -151,7 +147,7 @@ namespace
                 double const seconds = reader.GetValueFloat(0);
                 if (seconds > 0.0)
                 {
-                    g_DaysPerSecond = 1.0 / seconds;
+                    s_DaysPerSecond = 1.0 / seconds;
                     break;
                 }
                 g_Fdump(FDUMP_ERROR,
@@ -594,34 +590,42 @@ namespace
         }
     }
 
-} // namespace
-
-namespace CmnUniverse
-{
-    // False when the file cannot be opened. The list of objects is empty then.
+    // The list is empty when the file cannot be opened.
     // Retail: 0x06336750
-    bool LoadSystemObjectPool(char const* relFile)
+    void LoadSystemObjects(char const* relFile)
     {
-        g_SystemObjectPool.clear();
+        s_SystemObjects.clear();
 
         char fullPath[PATH_CHARS];
         BuildSystemFilePath(fullPath, relFile);
 
         INIReader reader;
         if (!reader.Open(fullPath, false))
-            return false;
+            return;
 
-        if (g_SystemObjectPool.capacity() < SYSTEM_OBJECT_POOL_RESERVE)
-            g_SystemObjectPool.reserve(SYSTEM_OBJECT_POOL_RESERVE);
+        if (s_SystemObjects.capacity() < SYSTEM_OBJECT_RESERVE)
+            s_SystemObjects.reserve(SYSTEM_OBJECT_RESERVE);
 
         while (reader.ReadHeader())
         {
             if (!reader.IsHeader("Object"))
                 continue;
-            g_SystemObjectPool.push_back(Universe::SystemObject());
-            ReadSystemObject(g_SystemObjectPool.back(), reader);
+            s_SystemObjects.push_back(Universe::SystemObject());
+            ReadSystemObject(s_SystemObjects.back(), reader);
         }
-        return true;
+    }
+} // namespace
+
+namespace CmnUniverse
+{
+    std::vector<Universe::SystemObject> const& GetSystemObjects(CSystem const& system)
+    {
+        if (&system != s_SystemObjectsOwner)
+        {
+            LoadSystemObjects(system.File.Value);
+            s_SystemObjectsOwner = &system;
+        }
+        return s_SystemObjects;
     }
 }
 
@@ -1007,6 +1011,11 @@ namespace Universe
         ClearUniverseTables();
         Reputation::Vibe::FreeStatic();
         ReleaseUniverseDirFs();
+    }
+
+    double __cdecl SecondsToDays(double seconds)
+    {
+        return seconds * s_DaysPerSecond;
     }
 
     unsigned __cdecl NumSystems()

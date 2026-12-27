@@ -90,8 +90,8 @@ void __cdecl PhySys::RCBegin(CSimple* object, Vector const& pos, Vector const& v
     parms.MaxTranslationForce[0] = 1.0e12f;
     parms.MaxTranslationForce[1] = 1.0e12f;
     parms.MaxTranslationForce[2] = 1.0e12f;
-    parms.MaxDeltaPosition = PhySys::g_RcMaxDeltaPosition;
-    parms.DeltaOrientation = PhySys::g_RcMaxDeltaOrientation;
+    parms.MaxDeltaPosition = g_PhySysConsts.RcMaxDeltaPosition;
+    parms.DeltaOrientation = g_PhySysConsts.RcMaxDeltaOrientation;
     parms.ForceFactor = 1.0f;
     parms.DampFactor = 1.0f;
     parms.TorqueFactor = 1.0f;

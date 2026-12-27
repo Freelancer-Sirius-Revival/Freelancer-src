@@ -242,23 +242,17 @@ namespace CmnUniverse
     // Retail: 0x0633b7f0
     int CSystem::GetObjectCount() const
     {
-        if (this != g_SystemObjectPoolOwner)
-        {
-            LoadSystemObjectPool(File.Value);
-            g_SystemObjectPoolOwner = this;
-        }
-        return (int)g_SystemObjectPool.size();
+        return (int)GetSystemObjects(*this).size();
     }
 
     // Retail: 0x0633b840
     bool CSystem::GetSystemObject(unsigned index, Universe::SystemObject* out) const
     {
-        if (index >= (unsigned)GetObjectCount())
-            return false;
-        if (index >= g_SystemObjectPool.size())
+        std::vector<Universe::SystemObject> const& objects = GetSystemObjects(*this);
+        if (index >= objects.size())
             return false;
 
-        *out = g_SystemObjectPool[index];
+        *out = objects[index];
         return true;
     }
 
