@@ -104,7 +104,7 @@ UIWidgetEntry* UIPageDesc::NewEntry(char const* type, char const* name, float le
     return entry;
 }
 
-UIWidgetEntry* UIPageDesc::ParseBoundsLine(char const* line, char const* type, char const* name)
+UIWidgetEntry* UIPageDesc::ParseBoundsLine(char const* line, char* type, char* name)
 {
     float left = 0.0f;
     float top = 0.0f;
@@ -121,7 +121,7 @@ UIWidgetEntry* UIPageDesc::ParseBoundsLine(char const* line, char const* type, c
     return entry;
 }
 
-UIWidgetEntry* UIPageDesc::ParseTableLine(char const* line, char const* type, char const* name)
+UIWidgetEntry* UIPageDesc::ParseTableLine(char const* line, char* type, char* name)
 {
     float left = 0.0f;
     float top = 0.0f;
@@ -143,7 +143,7 @@ UIWidgetEntry* UIPageDesc::ParseTableLine(char const* line, char const* type, ch
     return entry;
 }
 
-UIWidgetEntry* UIPageDesc::ParseScrollCycleLine(char const* line, char const* type, char const* name)
+UIWidgetEntry* UIPageDesc::ParseScrollCycleLine(char const* line, char* type, char* name)
 {
     // The last field, horizontal, can be missing.
     float left = 0.0f;
@@ -173,7 +173,7 @@ UIWidgetEntry* UIPageDesc::ParseScrollCycleLine(char const* line, char const* ty
     return entry;
 }
 
-UIWidgetEntry* UIPageDesc::ParseTextLine(char const* line, char const* type, char const* name)
+UIWidgetEntry* UIPageDesc::ParseTextLine(char const* line, char* type, char* name)
 {
     // The text can be missing.
     float left = 0.0f;
@@ -196,8 +196,8 @@ UIWidgetEntry* UIPageDesc::ParseTextLine(char const* line, char const* type, cha
     return entry;
 }
 
-UIWidgetEntry* UIPageDesc::ParseTextMsgButtonLine(char const* line, char const* type, char const* name,
-                                                  float const& command)
+UIWidgetEntry* UIPageDesc::ParseTextMsgButtonLine(char const* line, char* type, char* name,
+                                                  float& command)
 {
     float left = 0.0f;
     float top = 0.0f;
@@ -231,7 +231,7 @@ UIWidgetEntry* UIPageDesc::ParseTextMsgButtonLine(char const* line, char const* 
     return entry;
 }
 
-UIWidgetEntry* UIPageDesc::ParseWinObjectLine(char const* line, char const* type, char const* name)
+UIWidgetEntry* UIPageDesc::ParseWinObjectLine(char const* line, char* type, char* name)
 {
     float left = 0.0f;
     float top = 0.0f;
@@ -254,7 +254,7 @@ UIWidgetEntry* UIPageDesc::ParseWinObjectLine(char const* line, char const* type
     return entry;
 }
 
-UIWidgetEntry* UIPageDesc::ParseLine(char const* line, char const* type, float const& command)
+UIWidgetEntry* UIPageDesc::ParseLine(char const* line, char* type, float& command)
 {
     char name[0x100];
     if (TypeIs(type, "UIStaticText") || TypeIs(type, "UITextEdit"))
