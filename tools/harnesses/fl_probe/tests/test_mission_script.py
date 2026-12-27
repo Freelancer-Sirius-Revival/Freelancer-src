@@ -345,6 +345,13 @@ class StartSaveTest(unittest.TestCase):
         lines = mission_script.start_save(self.SAVE, "m01a, w_tutorialsave").splitlines()
         self.assertIn("pos = 3953, -200, -50300", lines)
 
+    def test_reputations_at_a_save_point(self):
+        save = self.SAVE.replace("money = 2000", "money = 2000\nhouse = 0.91, li_n_grp\nhouse = 0, br_n_grp")
+        lines = mission_script.start_save(save, "m11, rendez").splitlines()
+        self.assertIn("house = -1, li_n_grp", lines)
+        self.assertIn("house = 0, br_n_grp", lines)
+        self.assertIn("house = 0.91, li_n_grp", mission_script.start_save(save, "m11").splitlines())
+
     def test_unknown_mission(self):
         for name in ("m00", "m10, no_trigger"):
             with self.subTest(name=name), self.assertRaises(ValueError):
