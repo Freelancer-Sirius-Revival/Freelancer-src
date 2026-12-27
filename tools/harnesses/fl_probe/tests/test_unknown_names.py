@@ -1,4 +1,5 @@
-"""The client's keys of the archetypes in src/Game/Common/INI/UnknownNames.cpp are those that
+"""The tables of INIReader::WarnUnknownNames, in the headers <module>FileNames.h: no name is listed
+twice, and the client's keys of the archetypes are those that
 src/Freelancer/Client/Common/CliArch.cpp reads, section by section. FLServer has no client part and
 would otherwise report them as unknown keys."""
 
@@ -12,7 +13,7 @@ SRC = Path(__file__).resolve().parents[4] / "src"
 CLI_ARCH = SRC / "Freelancer/Client/Common/CliArch.cpp"
 ARCH_LOD = SRC / "Freelancer/Client/Common/Graphics/ArchLod.cpp"
 LOADER = SRC / "Game/Common/Archetypes/ArchetypeLoader.cpp"
-UNKNOWN_NAMES = SRC / "Game/Common/INI/UnknownNames.cpp"
+COMMON_NAMES = SRC / "Game/Common/INI/CommonFileNames.h"
 
 BASE_CLASS = "CCliObjArchetype"
 SECTIONS = {"A_CLASS_SHIP": {"ship"}, "A_CLASS_SOLAR": {"solar"},
@@ -58,13 +59,40 @@ def client_keys() -> dict[str, set[str]]:
     return keys
 
 
+def tables(path: Path) -> dict[str, list[tuple[str, str, str]]]:
+    """(reason, section, key) of each row by table; "" for EVERY_SECTION and WHOLE_SECTION."""
+    found = {}
+    for name, body in re.findall(r"constexpr UnreadName (\w+)\[\] = \{\n(.*?)\n\};", read(path), re.S):
+        rows = [line.strip() for line in body.splitlines() if line.strip() and not line.strip().startswith("//")]
+        found[name] = []
+        for row in rows:
+            match = re.fullmatch(
+                r'\{(READ_ELSEWHERE|READ_NOWHERE), (?:EVERY_SECTION|"([^"]+)"), (?:WHOLE_SECTION|"([^"]+)")\},', row)
+            if match is None:
+                raise ValueError(f"{path.name}: {name}: {row}")
+            found[name].append((match.group(1), (match.group(2) or "").lower(), (match.group(3) or "").lower()))
+    return found
+
+
 def listed_keys() -> dict[str, set[str]]:
-    source = read(UNKNOWN_NAMES)
-    table = source[source.index("READ_ELSEWHERE = {"):]
-    table = table[:table.index("\n    };")]
-    rows = re.findall(r'\{(nullptr|"\w+"), \{([^}]*)\}\}', table)
-    return {section.strip('"').lower().replace("nullptr", ""): {key.lower() for key in re.findall(r'"(\w+)"', keys)}
-            for section, keys in rows}
+    keys: dict[str, set[str]] = {}
+    for reason, section, key in tables(COMMON_NAMES)["ARCHETYPE_NAMES"]:
+        if reason == "READ_ELSEWHERE" and key:
+            keys.setdefault(section, set()).add(key)
+    return keys
+
+
+class TablesTest(unittest.TestCase):
+    def test_each_name_is_listed_once(self):
+        headers = sorted(SRC.rglob("*FileNames.h"))
+        self.assertIn(COMMON_NAMES, headers)
+        for header in headers:
+            for table, rows in tables(header).items():
+                names = [(section, key) for _, section, key in rows]
+                doubled = {name for name in names if names.count(name) > 1}
+                with self.subTest(header=header.name, table=table):
+                    self.assertTrue(rows)
+                    self.assertFalse(doubled)
 
 
 class ClientArchetypeKeysTest(unittest.TestCase):
@@ -75,6 +103,7 @@ class ClientArchetypeKeysTest(unittest.TestCase):
         for section, keys in expected.items():
             with self.subTest(section=section or "every section"):
                 self.assertEqual(listed.get(section), keys)
+        self.assertEqual(set(listed), set(expected))
 
 
 if __name__ == "__main__":

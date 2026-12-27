@@ -304,7 +304,7 @@ These are errors that a mod can contain:
 | | Texture library of the mission or news vendor missing | The screen keeps its own picture. | yes |
 | Text resources | Text longer than the game's buffer, also the currency sign (string 31) | The text is cut. | no |
 | **Ships, equipment and effects** | | | |
-| Files of `ships`, `equipment`, `solar`, `asteroids` and `explosions` in `freelancer.ini` | Section or key that the game does not know, for example misspelt | It is skipped, as in the original. The log names it with file and line, or in a BINI file with the nickname of the section, up to 100 per file. `[Log] warn_unknown_ini_names = false` switches this off. | yes |
+| INI files of the game data | Section or key that the game does not know, for example misspelt | It is skipped, as in the original. The log names it with file and line, or in a BINI file with the nickname of the section, up to 100 per file. `[Log] warn_unknown_ini_names = false` switches this off. | yes |
 | `[Good]` of a ship package | Hull or ship missing | The package is not shown and cannot be bought. | yes |
 | Collision group of a ship | `dmg_obj` does not exist | The damaged part is not shown in a base. | yes |
 | Shield generator, tractor beam | Unknown sound or `operating_effect` | No sound or effect. | sounds only |
