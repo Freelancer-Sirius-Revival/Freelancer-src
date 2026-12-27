@@ -1,4 +1,4 @@
-// second_player.cpp -- A second player on the server of a multiplayer run: connects to the
+// second_player.cpp -- A second or third player on the server of a multiplayer run: connects to the
 // FLServer on this machine, logs in with an account of its own, selects or creates a character
 // and carries out a list of steps. It draws nothing and simulates no world.
 //
@@ -15,7 +15,7 @@
 // destination outside 127.0.0.0/8 and this machine's own addresses. The host is 127.0.0.1,
 // fixed here.
 //
-// The steps come from the [second_step_N] sections of the scenario; the runner writes them to a
+// The steps come from the [second_step_N] or [third_step_N] sections; the runner writes them to a
 // text file, one step per line: the action, then key=value fields, separated by tabs. README.md
 // describes them. A step that fails ends the program with exit code 1.
 //
@@ -37,8 +37,12 @@
 //   ship_created, ship_destroyed   the ships of players: kind = own | other, player, ship
 //   money          amount
 //   popup          buttons
-//   trade          kind = requested | started | ended | accepted | not_accepted | money |
-//                  request_stopped, player, value
+//   trade          kind = requested | started | ended | accepted | not_accepted | money | item |
+//                  item_back | request_stopped, player, value (money, the count of an item or the
+//                  TradeEndReason)
+//   room_entered   room: the server has sent the persons of the room that enter_room has named
+//   offers         value: the persons with an offer that this player sees; lost: how many fewer than
+//                  at the count_offers before
 //   mark           kind = set | cleared, player (of a ship), object: a mark on an object in space
 //   sound          sound: the id of a sound effect
 //   closed         kind = server | helper
@@ -62,11 +66,14 @@
 #include "Common/DataConfig.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
+#include "Common/MarshalBuffer.h"
 #include "Common/RenderDisplayList.h"
+#include "Common/ScriptBehavior.h"
 #include "DACOM/DACOM.h"
 #include "DALib/Core.h"
 #include "RPC/IClientArgs.h"
 #include "Server/CharacterSet.h"
+#include "Server/Controller.h"
 #include "Server/CreateInfo.h"
 #include "Server/GroupChat.h"
 #include "Server/IServer.h"
@@ -81,6 +88,7 @@
 #include <functional>
 #include <map>
 #include <new>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -223,6 +231,12 @@ struct Character {
     EquipDescList equipment;     // with the cargo
 };
 
+// A person in the room that this player sees.
+struct Person {
+    unsigned characterID = 0;
+    bool hasOffer = false;
+};
+
 struct Session {
     bool connected = false;
     bool connectFailed = false;
@@ -245,6 +259,8 @@ struct Session {
     GameClientID lastInviter = NO_CLIENT_ID;
     GameClientID lastTrader = NO_CLIENT_ID;  // the player of the last trade request
     std::map<GameClientID, Player> players;
+    std::map<unsigned, Person> persons;      // by the id of their script
+    int offersCounted = 0;                   // by the last count_offers
     EquipDescList equipment;     // of the character when it was selected, with the cargo
 };
 
@@ -499,16 +515,39 @@ public:
         LogTrade("started", ship, 0);
     }
     void SendCommonPlayerTradeTerminateTrade(GameClientID, int reason) override {
-        LogTrade("ended", NO_OBJECT_ID, static_cast<unsigned long>(reason));
+        LogTrade("ended", NO_OBJECT_ID, reason);
     }
     void SendCommonPlayerTradeAcceptTrade(GameClientID, WorldObjectID ship, bool accepted) override {
         LogTrade(accepted ? "accepted" : "not_accepted", ship, 0);
     }
     void SendCommonPlayerTradeSetTradeMoney(GameClientID, WorldObjectID ship, unsigned long money) override {
-        LogTrade("money", ship, money);
+        LogTrade("money", ship, static_cast<long>(money));
     }
     void SendCommonPlayerTradeStopTradeRequest(GameClientID, WorldObjectID ship) override {
         LogTrade("request_stopped", ship, 0);
+    }
+    void SendCommonPlayerTradeAddTradeEquip(GameClientID, WorldObjectID ship, const EquipDesc& item) override {
+        LogTrade("item", ship, item.Count);
+    }
+    void SendCommonPlayerTradeDelTradeEquip(GameClientID, WorldObjectID ship, const EquipDesc& item) override {
+        LogTrade("item_back", ship, item.Count);
+    }
+
+    void SendServerGFCompleteCharList(GameClientID, BaseRoomID roomID) override {
+        Log("room_entered", "", "", "", Format(",\"room\":%u", (unsigned)roomID));
+    }
+    void SendServerGFScriptBehavior(GameClientID, const unsigned char* data, unsigned int size) override {
+        MarshalBuffer buffer;
+        buffer.UseReadBuffer(data, static_cast<int>(size));
+        ScriptBehavior behavior;
+        behavior.Unmarshal(&buffer);
+        if (behavior.OfferKind == pub::Controller::MISSION_OFFER_BAR_CHARACTER) {
+            g_Session.persons[static_cast<unsigned>(behavior.BehaviorID)] = {
+                behavior.OfferID, behavior.DialogType != DIALOG_BLOWOFF};
+        }
+    }
+    void SendServerGFDestroyScriptBehavior(GameClientID, BaseRoomID, unsigned int behaviorID) override {
+        g_Session.persons.erase(behaviorID);
     }
 
     void SendCommonChatMsg(ChatID, ChatID sender, unsigned long size, const void* data) override {
@@ -530,9 +569,9 @@ public:
     }
 
 private:
-    static void LogTrade(const char* kind, WorldObjectID ship, unsigned long value) {
+    static void LogTrade(const char* kind, WorldObjectID ship, long value) {
         const GameClientID player = OwnerOfShip(ship);
-        Log("trade", kind, player != NO_CLIENT_ID ? PlayerName(player) : "", "", Format(",\"value\":%lu", value));
+        Log("trade", kind, player != NO_CLIENT_ID ? PlayerName(player) : "", "", Format(",\"value\":%ld", value));
     }
 };
 
@@ -1037,6 +1076,46 @@ void EnterBase(const Step& step) {
     Log("entered_base", "", "", "", Format(",\"base\":%u", (unsigned)baseID));
 }
 
+// Leaves the room and asks for the persons of another one, also of another base with `base`.
+void EnterRoom(const Step& step) {
+    RequireCharacter();
+    const std::string base = Get(step, "base");
+    const UniverseBaseID baseID = base.empty() ? g_Session.baseID : (UniverseBaseID)CreateID(base.c_str());
+    const std::string from = Get(step, "from");
+    if (!from.empty()) {
+        g_Server->LocationExit(MakeLocationID(g_Session.baseID, from.c_str()), g_Session.clientID);
+    }
+    const BaseRoomID room = MakeLocationID(baseID, Get(step, "room").c_str());
+    g_Server->LocationEnter(room, g_Session.clientID);
+    g_Server->LocationInfoRequest(room, g_Session.clientID, true);
+}
+
+void CountOffers(const Step&) {
+    RequireCharacter();
+    int count = 0;
+    for (const auto& entry : g_Session.persons) {
+        count += entry.second.hasOffer ? 1 : 0;
+    }
+    Log("offers", "", "", "", Format(",\"value\":%d,\"lost\":%d", count, g_Session.offersCounted - count));
+    g_Session.offersCounted = count;
+}
+
+// Accepts the offers of the persons that this player does not see. Their ids count from 1 for all
+// players together.
+void AcceptForeignOffers(const Step& step) {
+    RequireCharacter();
+    std::set<unsigned> own;
+    for (const auto& entry : g_Session.persons) {
+        own.insert(entry.second.characterID);
+    }
+    const unsigned last = static_cast<unsigned>(GetNumber(step, "last", 200));
+    for (unsigned id = 1; id <= last; ++id) {
+        if (own.count(id) == 0) {
+            g_Server->MissionResponse(id, pub::Controller::MISSION_OFFER_BAR_CHARACTER, true, g_Session.clientID);
+        }
+    }
+}
+
 // The server leaves the room of the player in BaseExit.
 void Launch(const Step& step) {
     RequireCharacter();
@@ -1351,6 +1430,23 @@ void TradeStart(const Step& step) {
     g_Session.lastTrader = NO_CLIENT_ID;
 }
 
+// Ends the request of a player, without `player` the own one. The game's client sends its own id to
+// withdraw a request and the id of the other player to refuse one.
+void TradeStop(const Step& step) {
+    RequireCharacter();
+    const std::string player = Get(step, "player");
+    g_Server->StopTradeRequest(player.empty() ? g_Session.clientID : FindPlayer(player, Timeout(step)));
+}
+
+void TradeItem(const Step& step) {
+    RequireCharacter();
+    EquipDesc item;
+    item.SetArchID((GameArchetypeID)CreateID(Get(step, "item").c_str()));
+    item.SetCount(static_cast<int>(GetNumber(step, "count", 1)));
+    item.SetStatus(1.0f);
+    g_Server->AddTradeEquip(g_Session.clientID, item);
+}
+
 void TradeMoney(const Step& step) {
     RequireCharacter();
     g_Server->SetTradeMoney(g_Session.clientID, static_cast<unsigned long>(GetNumber(step, "amount", 0.0)));
@@ -1366,6 +1462,23 @@ void TradeCancel(const Step&) {
     g_Server->TerminateTrade(g_Session.clientID, TRADE_END_CANCELLED);
 }
 
+// Hails with the ship of a player, as the game's client does with its own.
+void Hail(const Step& step) {
+    RequireCharacter();
+    const std::string player = Get(step, "player");
+    const WorldObjectID shipID = player.empty() ? g_Ship.id : FindShipOf(player, Timeout(step)).shipID;
+    g_Server->Hail(shipID, (WorldObjectID)CreateID(Get(step, "target").c_str()),
+                   (StarSystemID)CreateID(Get(step, "system", "Li01").c_str()));
+}
+
+// Reports the end of a launch and of a jump for an object.
+void LaunchComplete(const Step& step) {
+    RequireCharacter();
+    const WorldObjectID object = (WorldObjectID)CreateID(Get(step, "object").c_str());
+    g_Server->LaunchComplete(NO_OBJECT_ID, object);
+    g_Server->JumpInComplete((StarSystemID)CreateID(Get(step, "system", "Li01").c_str()), object);
+}
+
 void RunStep(Program& program, const Step& step) {
     struct Action {
         const char* name;
@@ -1378,7 +1491,9 @@ void RunStep(Program& program, const Step& step) {
         {"group_leave", GroupLeave},           {"trade_request", TradeRequest}, {"trade_start", TradeStart},
         {"trade_money", TradeMoney},           {"trade_accept", TradeAccept},   {"trade_cancel", TradeCancel},
         {"character_menu", CharacterMenu},     {"wait", Wait},
-        {"jettison", Jettison},
+        {"jettison", Jettison},                {"trade_stop", TradeStop},       {"trade_item", TradeItem},
+        {"enter_room", EnterRoom},             {"hail", Hail},                  {"launch_complete", LaunchComplete},
+        {"count_offers", CountOffers},         {"accept_foreign_offers", AcceptForeignOffers},
     };
     if (step.action == "login") {
         Login(program, step);

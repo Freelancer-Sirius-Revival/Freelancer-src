@@ -118,7 +118,7 @@ Approximate times, without the waits for locks:
 | `probe/server_tests.cpp`, `probe/server_log.cpp` | Missile and solar tests; server settings, server log lines, watched objects, FLServer's window |
 | `channel_probe.cpp`, `joint_probe.cpp` | Animation channel test, dump of the joint blocks |
 | `idle_connect.cpp`, `net_guard_test.cpp` | Separate programs: connections without login, test of the network guard |
-| `second_player.cpp`, `second_player_client.h`, `second_player_module.cpp` | Separate program: a second logged-in player on the server ([Second player](#second-player)) |
+| `second_player.cpp`, `second_player_client.h`, `second_player_module.cpp` | Separate program: a second or third logged-in player on the server ([Second player](#second-player)) |
 
 ## Runtime setup and capture
 
@@ -152,7 +152,7 @@ Pictures and clips are in `--out-dir`, else in `[probe] out_dir`, else in `tools
 | `<scenario>.FLSpew.txt` | The lines this run added to the game's log file. |
 | `<scenario>.idle.jsonl` | Results of the connections without login. |
 | `<scenario>.socket.jsonl` | Answers of the server's port (`server_socket`). |
-| `<scenario>.second.jsonl` | Events of the second player. |
+| `<scenario>.second.jsonl`, `<scenario>.third.jsonl` | Events of the second and of the third player. |
 | `server_user/`, `client_user/` | User folders of a multiplayer run, with the accounts. |
 | `.out/pass_<names>.json` | Results of a pass. |
 
@@ -379,6 +379,7 @@ Only with `--set`: `data_files=off` leaves out all `data_*` entries, `freelancer
 | `second_name` | Name of the second player's character (`fl_probe_second`). |
 | `second_admin` | The second player's account has admin rights (`false`). |
 | `second_until_shutdown` | The server closes while the second player is still in the game (`false`). Its last step waits for the event `closed`. |
+| `third_character`, `third_name`, `third_admin`, `third_until_shutdown` | The same for the third player (`fl_probe_third`). |
 | `run_permission_wait` | `false`: client and server do not wait for each other's frame (`true`). |
 | `server_busy_ms` | Milliseconds of extra work in every other server frame (0). |
 | `hold_updates` | The client drops position reports until this many seconds after the last one sent (0, off). |
@@ -585,6 +586,8 @@ text = hello
 second.chat.private#1.text = *hello
 ```
 
+`[third_step_N]` sections add a third player in the same way, with an account of its own, `third_...` keys and `third....` checks. The steps of the game's client can wait only for events of the second player.
+
 Every step can have `info`, a note for the reader. Steps that wait for the server or for a player have `timeout` in seconds (30).
 
 | Action | Keys (default) |
@@ -592,6 +595,9 @@ Every step can have `info`, a note for the reader. Steps that wait for the serve
 | `login` | Connects and logs in. `account`: another account name; `expect`: the wanted result (`accepted`), a kind of the event `login`. After `disconnect` it connects again. |
 | `select_character` | `name` (`second_name`), `create`: creates the character when the account does not have it (`true`), with `faction`, `base`, `package`, `pilot` of `newcharacter.ini` (`new_player`, `Li01_01_Base`, `ge_fighter`, `trent`). |
 | `enter_base` | `base` (the character's), `room` (the character's, else `Cityscape` or `Deck`). |
+| `enter_room` | Enters `room` of `base` (the character's) after it has left the room `from`. It can name another base than that of the player, as a changed client can. |
+| `count_offers` | Counts the persons in the room that have an offer for the player. |
+| `accept_foreign_offers` | Accepts the offers of the persons that the player does not see, of all ids up to `last` (200). |
 | `launch` | Leaves the base and launches the ship. From then on the program reports the ship's position to the server. |
 | `fly_to` | In a straight line to `position` = `x, y, z`, or to `distance` metres (200) before the ship of `player`; `speed` in m/s (80). |
 | `set_target` | The ship of `player`, or `object`: a nickname; without both no target. |
@@ -599,7 +605,9 @@ Every step can have `info`, a note for the reader. Steps that wait for the serve
 | `jettison` | Asks the server to drop `count` units (1) of the cargo `item`, a nickname, from the own ship. |
 | `chat` | `text`; `to`: `console`, `universe`, `system`, `local`, `group` or the name of a player (`system`, for a text that starts with `/` `console`). |
 | `group_invite`, `group_accept`, `group_leave` | `player`; `group_accept` without it takes the last invitation, and waits for one. |
-| `trade_request`, `trade_start`, `trade_money`, `trade_accept`, `trade_cancel` | A trade of money, for players in space (`mp_two_players_space.ini` has the clicks of the client's side). `trade_request`: `player`; `trade_start` accepts the last request, and waits for one; `trade_money`: `amount`; `trade_accept`: `accept` (`true`). |
+| `trade_request`, `trade_start`, `trade_money`, `trade_item`, `trade_accept`, `trade_cancel`, `trade_stop` | A trade, for players in space (`mp_two_players_space.ini` has the clicks of the client's side). `trade_request`: `player`; `trade_start` accepts the last request, and waits for one; `trade_money`: `amount`; `trade_item`: `count` (1) of the cargo `item`, a nickname; `trade_accept`: `accept` (`true`); `trade_stop`: ends the request of `player` (the own one). |
+| `hail` | Hails `target`, a nickname, with the ship of `player` (the own one) in `system` (`Li01`). |
+| `launch_complete` | Reports the end of a launch and of a jump-in for `object`, a nickname in `system` (`Li01`). |
 | `character_menu` | Asks for the list of characters, as the game does in the character menu. `select_character` can follow. |
 | `disconnect` | Closes the connection. |
 | `wait_event` | `event`: an event of the second player, `server.<event>` or `client.<event>` for the log of the server or of the game's client, also with `.<kind>`; `kind`, `player`, `text` with `*` and `?`; `count` (1); `since_step`: count from this step on (`false`). |
@@ -617,7 +625,9 @@ The comment at the top of `second_player.cpp` lists the events. The most used:
 | `money` | `amount` |
 | `mark` | `kind` `set` or `cleared`; `player` of a ship; `object`. A mark that the server puts on an object. |
 | `sound` | `sound`: the id of a sound effect the server plays. |
-| `trade` | `kind` `requested`, `started`, `money`, `accepted`, `not_accepted`, `request_stopped`, `ended`; `player`: whose message it is; `value`: the money, or for `ended` the `TradeEndReason` (1: completed) |
+| `room_entered` | `room`: the room whose persons the server has sent after `enter_room` |
+| `offers` | From `count_offers`. `value`: the persons with an offer; `lost`: how many fewer than at the count before |
+| `trade` | `kind` `requested`, `started`, `money`, `item`, `item_back`, `accepted`, `not_accepted`, `request_stopped`, `ended`; `player`: whose message it is; `value`: the money, the count of the item, or for `ended` the `TradeEndReason` (1: completed) |
 | `closed` | `kind` `server` (the server ended the connection) or `helper` |
 
 ## Expectations
@@ -640,7 +650,7 @@ guide_not_followed.fail_text_id = 0x44160000
 | `<event>#<n>...`, `<event>#last...` | The n-th or the last such event: `instant_tradelane#2.lane_id`, `idle_connect.refused#2.conn`, `read_value#last.lane_speed.value`. |
 | `....min_count`, `....max_count` | The number of such events. |
 | `socket.answer.<first word sent>....` | The answers to `server_socket_line` (`text`). |
-| `server....`, `idle....`, `second....` | The log of the server, of the connections without login, or of the second player. |
+| `server....`, `idle....`, `second....`, `third....` | The log of the server, of the connections without login, of the second or of the third player. |
 | `net_blocked.allow = <pattern>, ...` | Refused network targets that do not fail the run; both processes, `server.net_blocked.allow` only the server. |
 | `spew.contains`, `spew.lacks`, `spew.once` | A line of the game's log file has the text; none has it; exactly one has it. |
 | `spew.order` | A line has the text, behind the line of the `spew.order` check before it. |
@@ -652,7 +662,7 @@ guide_not_followed.fail_text_id = 0x44160000
 | `story.order = <trigger>, ...` | The triggers fired in this order. A further `story.order` continues behind the last trigger of the one before it. |
 | `story.fired`, `story.not_fired = <trigger>, ...` | Each one fired; none fired. |
 | `story.active_at_end = <trigger>, ...` | No other trigger was active when the mission ended. |
-| `save.contains`, `save.lacks`, `second.save.contains`, `second.save.lacks` | A line of the character file on the server at the end of the run has the text; none has it. `save` is the character of the client (`char_name`), `second.save` that of the second player. |
+| `save.contains`, `save.lacks`, `second.save.contains`, `second.save.lacks`, `third.save....` | A line of the character file on the server at the end of the run has the text; none has it. `save` is the character of the client (`char_name`), `second.save` that of the second player, `third.save` that of the third. |
 | `user_file.contains`, `user_file.lacks` | `<file> -> <text>`: a line of this file in the user folder has the text at the end of a single-player run; none has it. For example `PerfOptions.ini -> gamma_ramp = 0.5`. |
 | `exit_code` | The game's exit code (0). With this key the game may end before its first 3D frame. |
 

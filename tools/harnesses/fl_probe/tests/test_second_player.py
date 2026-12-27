@@ -1,4 +1,5 @@
-"""Tests of the second player: the [second_step_N] sections, the steps file, the staged account."""
+"""Tests of the second and third player: the [second_step_N] and [third_step_N] sections, the steps
+file, the staged account."""
 
 from __future__ import annotations
 
@@ -25,6 +26,9 @@ text = hello = there
 
 [second_step_2]
 action = login
+
+[third_step_0]
+action = login
 """
 
 
@@ -38,14 +42,15 @@ class SecondStepsTest(unittest.TestCase):
     def test_sections_are_sorted_and_apart_from_the_client_steps(self):
         parsed = self.parse(SCENARIO)
         self.assertEqual([step["action"] for step in parsed["steps"]], ["quit"])
-        self.assertEqual([step["action"] for step in parsed["second_steps"]], ["login", "chat"])
-        self.assertEqual(parsed["second_steps"][1]["text"], "hello = there")
+        self.assertEqual([step["action"] for step in parsed["player_steps"]["second"]], ["login", "chat"])
+        self.assertEqual(parsed["player_steps"]["second"][1]["text"], "hello = there")
+        self.assertEqual(parsed["player_steps"]["third"], [{"action": "login"}])
 
     def test_scenario_without_sections(self):
-        self.assertEqual(self.parse("[step_0]\naction = quit\n")["second_steps"], [])
+        self.assertEqual(self.parse("[step_0]\naction = quit\n")["player_steps"], {"second": [], "third": []})
 
     def test_steps_file(self):
-        text = runner.second_player_steps(self.parse(SCENARIO)["second_steps"], "Second")
+        text = runner.second_player_steps(self.parse(SCENARIO)["player_steps"]["second"], "Second")
         self.assertEqual(text, "login\nchat\tto=fl_probe_pilot\ttext=hello = there\n")
 
     def test_select_character_gets_the_default_name(self):
@@ -61,14 +66,22 @@ class SecondStepsTest(unittest.TestCase):
 
 
 class SecondAccountTest(unittest.TestCase):
-    def player(self, folder: Path, **meta: str) -> "runner.SecondPlayer":
+    def player(self, folder: Path, role: str = "second", **meta: str) -> "runner.SecondPlayer":
         return runner.SecondPlayer(meta, [{"action": "login"}], FIXTURE.parent.parent, folder, "run", 2402,
-                                   folder / "server.jsonl", folder / "client.jsonl")
+                                   folder / "server.jsonl", folder / "client.jsonl", role)
 
     def test_account_is_not_the_clients(self):
         with tempfile.TemporaryDirectory() as folder:
             player = self.player(Path(folder))
             self.assertNotIn(player.account, (runner.mp_account()[0], runner.MP_FIXTURE_ACCOUNT))
+
+    def test_third_player_has_its_own_account_name_and_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            second = self.player(Path(folder), third_name="Third")
+            third = self.player(Path(folder), "third", third_name="Third")
+            self.assertEqual((second.name, third.name), ("fl_probe_second", "Third"))
+            self.assertNotEqual(second.account, third.account)
+            self.assertNotEqual(second.log_path, third.log_path)
 
     def test_staged_character_has_its_own_name(self):
         with tempfile.TemporaryDirectory() as folder:
