@@ -686,9 +686,9 @@ SERVER_API int __cdecl SetTrent(GameClientID playerID)
 }
 
 // Retail: 0x06d56720
-SERVER_API int __cdecl SendNNMessage(GameClientID playerID, unsigned int msgID)
+SERVER_API int __cdecl SendNNMessage(GameClientID playerID, VoiceLineID msgID)
 {
-    if (msgID == 0) return PUB_RESULT_INVALID_ARGUMENT;
+    if (msgID == NO_LINE_ID) return PUB_RESULT_INVALID_ARGUMENT;
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_INVALID_ARGUMENT;
     g_ClientInterface->SendServerSendNNMessage(playerID, msgID);
     return 0;

@@ -488,8 +488,8 @@ void CObserver::DamageObject(WorldObjectID objID, DamageList const* primaryRecor
 
 // In multiplayer the player must see both ships.
 // Retail: 0x06cf6ac0
-void CObserver::SendComm(WorldObjectID senderID, WorldObjectID receiverID, unsigned int voiceID,
-                         Costume const& cost, unsigned int captionIDs, unsigned int const* textIDs,
+void CObserver::SendComm(WorldObjectID senderID, WorldObjectID receiverID, VoiceProfileID voiceID,
+                         Costume const& cost, unsigned int captionIDs, VoiceLineID const* textIDs,
                          int textCount, unsigned int permutationIDs, float duration)
 {
     if (!SinglePlayer())

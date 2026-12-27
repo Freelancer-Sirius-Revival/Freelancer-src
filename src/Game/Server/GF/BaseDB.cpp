@@ -143,7 +143,7 @@ void RoomEntry::Enter(GameClientID sessionID)
     record->Props.Cost.CopyFrom(&slot.BaseCostume);
 
     MallocStrcpy(&record->Props.Script, "scripts\\extras\\player_fidget.thn");
-    record->Props.VoiceID = CreateID(slot.Voice);
+    record->Props.VoiceID = (VoiceProfileID)CreateID(slot.Voice);
     record->Props.CharType = SETPOINT_CHAR_PC;
     Characters.Add(std::move(record), NO_CLIENT_ID);
 }

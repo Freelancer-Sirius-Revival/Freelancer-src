@@ -354,11 +354,11 @@ SERVER_API int __cdecl TranslateArchToGood(const GameArchetypeID& archID, TradeG
 
 // Does not test whether the voice exists.
 // Retail: 0x06d5e800
-SERVER_API int __cdecl GetVoiceID(unsigned int& outID, const char* nickname)
+SERVER_API int __cdecl GetVoiceID(VoiceProfileID& outID, const char* nickname)
 {
     if (nickname == nullptr || nickname[0] == '\0')
         return PUB_RESULT_INVALID_ARGUMENT;
-    outID = CreateID(nickname);
+    outID = (VoiceProfileID)CreateID(nickname);
     return 0;
 }
 
