@@ -36,6 +36,18 @@ namespace
         {"Missions\\M02\\m02.ini", "escorts_destroyed",
          "Act_ActTrig = start_stage4_attack",
          "Act_DeactTrig = wait_for_770"},
+        // CB-298: the trigger that fails the mission after the second false start waits for the end of
+        // Dexter's line 0140, but gets active only when the line has ended.
+        {"Missions\\M06\\m06.ini", "dst_jumpthegunfail",
+         "Act_ActTrig = com_jtgun_finalfail",
+         "Act_ActTrig = com_0140"},
+        // CB-299: the parts tm_2 and tm_1 of the countdown go on after a false start.
+        {"Missions\\M06\\m06.ini", "dst_jumpthegun",
+         "Act_DeactTrig = tm_getset",
+         "Act_DeactTrig = tm_2"},
+        {"Missions\\M06\\m06.ini", "dst_jumpthegun",
+         "Act_DeactTrig = tm_getset",
+         "Act_DeactTrig = tm_1"},
         // CB-297: the battle in front of Tekagi's arch waits for the visit to the base of the Blood
         // Dragons. Act_DeactTrig takes the trigger from the queue of Act_ActTrig.
         {"Missions\\M09\\m09.ini", "tr_to_ku07",

@@ -238,7 +238,7 @@ The loader uses `stricmp` and takes the first match in the condition and action 
 2. If the condition is already true, the actions run immediately. Otherwise `DispatchTriggerEvent` tests the condition each time one of its messages arrives. Polled conditions use the heartbeat.
 3. `Trigger::Fire` sets the trigger `COMPLETE`, runs every action in file order and, when `repeatable` is set, returns the trigger to `ACTIVE`.
 
-### Corrections of missions 2, 3 and 9
+### Corrections of missions 2, 3, 6 and 9
 
 After `CMissionScript::LoadMissionINI` has read the script of one of these missions, `CorrectMissionTriggers` ([MissionCorrections.cpp](../../src/Game/Content/Missions/MissionCorrections.cpp)) adds the actions of this table behind the actions of the trigger. The files stay unchanged.
 
@@ -246,6 +246,9 @@ After `CMissionScript::LoadMissionINI` has read the script of one of these missi
 |---|---|---|---|---|
 | `Missions\M02\m02.ini` | `escorts_destroyed` | `Act_DeactTrig = wait_for_770` | `Act_ActTrig = start_stage4_attack` | [CB-296](../retail_bugs_fixed.md#cb-296) |
 | `Missions\M03\m03.ini` | `commcomplete_DX_M03_0740_JUNI` | `Act_DeactTrig = commcomplete_DX_M03_0710_JUNI` | `Act_GiveObjList = convoy_frm, ol_transport1_to_lab` | [CB-295](../retail_bugs_fixed.md#cb-295) |
+| `Missions\M06\m06.ini` | `dst_jumpthegunfail` | `Act_ActTrig = com_0140` | `Act_ActTrig = com_jtgun_finalfail` | [CB-298](../retail_bugs_fixed.md#cb-298) |
+| `Missions\M06\m06.ini` | `dst_jumpthegun` | `Act_DeactTrig = tm_2` | `Act_DeactTrig = tm_getset` | [CB-299](../retail_bugs_fixed.md#cb-299) |
+| `Missions\M06\m06.ini` | `dst_jumpthegun` | `Act_DeactTrig = tm_1` | `Act_DeactTrig = tm_getset` | [CB-299](../retail_bugs_fixed.md#cb-299) |
 | `Missions\M09\m09.ini` | `tr_to_ku07` | `Act_DeactTrig = at_nebula_attack` | `Act_ActTrig = at_nebula_attack` | [CB-297](../retail_bugs_fixed.md#cb-297) |
 | `Missions\M09\m09.ini` | `near_blood_dragon_base` | `Act_ActTrig = at_nebula_attack` | `Act_ActTrig = commcomplete_DX_M09_0380_OZU` | [CB-297](../retail_bugs_fixed.md#cb-297) |
 

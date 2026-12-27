@@ -131,13 +131,15 @@ When a section has no `Cnd_` line, `LoadTriggerSection` logs an error and leaves
 
 Two triggers that wait for different events can fire in either order. When both give an order to the same ship, the later one counts. To prevent an outdated order, the script has to deactivate its trigger with `Act_DeactTrig`.
 
-> **Original bugs, fixed in the decomp:** [CB-295](../retail_bugs_fixed.md#cb-295), [CB-296](../retail_bugs_fixed.md#cb-296), [CB-297](../retail_bugs_fixed.md#cb-297)
+> **Original bugs, fixed in the decomp:** [CB-295](../retail_bugs_fixed.md#cb-295), [CB-296](../retail_bugs_fixed.md#cb-296), [CB-297](../retail_bugs_fixed.md#cb-297), [CB-298](../retail_bugs_fixed.md#cb-298), [CB-299](../retail_bugs_fixed.md#cb-299)
 >
 > - CB-295: In mission 3 the end of one line of Juni stops the convoy and the end of another sends it on. When the player destroys the pirates within about 20 s of their arrival, the convoy stops last and the mission never ends.
 > - CB-296: In mission 2 the end of King's lines stops King. When Ashcroft's escorts die within about 10 s after the player reaches the convoy, King already has the order to follow Ashcroft, and the mission fails without him.
 > - CB-297: In mission 9 the trigger of the battle at Tekagi's arch is active before the visit to the base of the Blood Dragons. Two patrols on the way are close enough to the arch to start the battle.
+> - CB-298: In mission 6 the trigger that fails the mission after a second false start waits for the end of a line of Dexter. Another trigger activates it when this line has just ended, so it never fires, and the mission stands still.
+> - CB-299: In mission 6 a false start deactivates only three of the five triggers of the countdown. Between 9 and 3 s before the start the countdown goes on, and the race begins.
 
-[[CorrectMissionTriggers]] adds [four actions](../ini/missions.md#corrections-of-missions-2-3-and-9) to these scripts after they are loaded. A script of a mod that lacks one of the expected lines stays as it is.
+[[CorrectMissionTriggers]] adds [seven actions](../ini/missions.md#corrections-of-missions-2-3-6-and-9) to these scripts after they are loaded. A script of a mod that lacks one of the expected lines stays as it is.
 
 ```mermaid
 flowchart LR
