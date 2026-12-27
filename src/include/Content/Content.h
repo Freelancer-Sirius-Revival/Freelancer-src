@@ -93,7 +93,7 @@ struct IStoryMissionEvents
 // story's callback, both read by the mission constructor.
 struct CStoryMissionCreateParms final : pub::Controller::CCreateParms
 {
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     IStoryMissionEvents* StoryEvents;
 };
 
@@ -101,7 +101,7 @@ struct CStoryMissionCreateParms final : pub::Controller::CCreateParms
 // GenericMission's second token, which the GenericMission constructor reads.
 struct CStoryOnLoadCreateParms final : pub::Controller::CCreateParms
 {
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     IStoryMissionEvents* StoryEvents;
     char GenericMissionPath[0x3c];
 };

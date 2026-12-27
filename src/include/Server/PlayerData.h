@@ -160,7 +160,7 @@ struct PlayerData
     void CancelTradeRequest(bool dropPartnerEntry);
 
     // Sends a trade request; an earlier one is cancelled. Nothing is sent to an empty slot.
-    void SetTradeRequest(unsigned int targetID);
+    void SetTradeRequest(GameClientID targetID);
 
     // Replaces the groups and sends FLPACKET_SERVER_SETCOLLISIONGROUPS.
     void SetCollisionGroups(std::list<CollisionGroupDesc> const& groups);
@@ -221,26 +221,26 @@ struct PlayerData
     void SkipNextAutosave();
 
     // Copies a saved character into this slot and creates its reputation again.
-    void ApplySavedCharacter(SavedCharacter const& record, unsigned int sessionID);
+    void ApplySavedCharacter(SavedCharacter const& record, GameClientID sessionID);
 
     // Sends the visit map (VisitedStateHeader).
-    void SendVisitedState(unsigned int sessionID);
+    void SendVisitedState(GameClientID sessionID);
 
-    void SendMissionLog(unsigned int sessionID);
+    void SendMissionLog(GameClientID sessionID);
 
     // The second part of SelectCharacter: loads the file and sends its contents to the client.
-    bool LoadSelectedCharacter(SavedCharacter const& record, unsigned int sessionID);
+    bool LoadSelectedCharacter(SavedCharacter const& record, GameClientID sessionID);
 
     // Writes a new character file from NewCharacter.fl or MPNewCharacter.fl, encodes it and loads
     // it.
     bool CreateNewCharacter(CreateCharacterInfo const& info);
 
     // Multiplayer only: takes the player out of the world, the group and the player lists.
-    void DeselectCharacter(unsigned int sessionID);
+    void DeselectCharacter(GameClientID sessionID);
 
     // false for an unknown character. In multiplayer the current character leaves the world
     // first, and the player lists and reputations are exchanged with all players.
-    bool SelectCharacter(CharacterID const& id, unsigned int sessionID);
+    bool SelectCharacter(CharacterID const& id, GameClientID sessionID);
 
     // Makes the list of characters: Restart.fl, AutoSave.fl, then the newest first. In
     // multiplayer a selected character is saved and leaves the world. Moves SaveFailureCount into
@@ -249,7 +249,7 @@ struct PlayerData
 
     // Deletes the file and the entry of a character. A selected one is deselected first;
     // Restart.fl is refused.
-    bool DestroyCharacter(CharacterID const& id, unsigned int sessionID);
+    bool DestroyCharacter(CharacterID const& id, GameClientID sessionID);
 
     // Multiplayer: disconnects the client.
     void SendClientNullPacket();
@@ -264,7 +264,7 @@ struct PlayerData
     bool EquipGateOpen() const;
 
     LoginStatus LoginAccount(const char* accountDir, const LoginInfo& info,
-                                unsigned int sessionID);
+                                GameClientID sessionID);
 
     unsigned short NextEquipID();
 
@@ -288,7 +288,7 @@ struct PlayerData
 
     unsigned int GetRankLevel() const { return RankLevel; }
 
-    void SetGroupMission(unsigned int missionID, unsigned int setBy);
+    void SetGroupMission(unsigned int missionID, GameClientID setBy);
 
     void SetWeaponGroupName(char const* text) { WeaponGroupName = text; }
     void SetInterfaceState(unsigned int value) { InterfaceState = value; }
@@ -365,13 +365,13 @@ public:
 
     // The mission of the group. Every member has a copy.
     unsigned int GroupMissionID;
-    unsigned int GroupMissionSetBy; // the player who set it
+    GameClientID GroupMissionSetBy; // the player who set it
 
     // The value of the equipment at the last landing and the cash earned since then. The cheat
     // test compares it with the value of the equipment.
     long long TotalEarned;
 
-    unsigned int ClientID;            // 0 for a free slot
+    GameClientID ClientID;            // 0 for a free slot
 
     // A cheat is reported only once for each session.
     bool CheatReported;
@@ -406,9 +406,9 @@ public:
     // The running trade, null for none. IServerImpl::InitiateTrade creates it and TerminateTrade
     // deletes it.
     CPlayerTradeOffer* TradeOffer;
-    unsigned int TradeRequestPartner; // the player to whom a trade request was sent, 0 for none
+    GameClientID TradeRequestPartner; // the player to whom a trade request was sent, 0 for none
     // The players who have sent a trade request to this one.
-    std::vector<unsigned int> InboundTradeRequests;
+    std::vector<GameClientID> InboundTradeRequests;
     unsigned int ShipObjectID;       // the ship in space, 0 for none
 
     unsigned int LastBaseID;         // `last_base` of the save file, the base where the player landed last
@@ -439,6 +439,6 @@ typedef PlayerData PlayerSlot;
 #endif
 
 // Short forms for g_Players.
-PlayerSlot* __cdecl PlayerDB_GetPlayer(unsigned int sessionID);
+PlayerSlot* __cdecl PlayerDB_GetPlayer(GameClientID sessionID);
 
 unsigned int __cdecl PlayerDB_GetMaxPlayers();

@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "Common/IDTypes.h"
+
 COMMON_API char const* __cdecl StringIndex(char const* text, unsigned int index);
 COMMON_API double __cdecl ParseNumber(char const* text);
 // Never null; the pointer stays valid until the process ends. Equal strings (without case) share
@@ -11,9 +13,9 @@ COMMON_API double __cdecl ParseNumber(char const* text);
 COMMON_API char* __cdecl StringAlloc(char const* text, bool temporary);
 // Names the client whose packet the calling thread handles (1 to 128, 0 for none). The log line
 // about a full pool lists the bytes that the game data and each client took.
-COMMON_API void __cdecl StringCacheSetSource(unsigned int clientID);
+COMMON_API void __cdecl StringCacheSetSource(GameClientID clientID);
 // The client that StringCacheSetSource named on this thread. 0 in single player.
-COMMON_API unsigned int __cdecl StringCacheGetSource();
+COMMON_API GameClientID __cdecl StringCacheGetSource();
 
 // The value of a field in a comma-separated list. Reads plain decimal numbers only, unlike
 // ParseNumber.

@@ -279,7 +279,7 @@ void CShip::Init(CreateParms const& parms)
 
     Reputation::Vibe::SetRank(GetVibe(), parms.Rank);
 
-    m_IsPlayer = (GetOwnerPlayer() != 0) ? 1 : 0;
+    m_IsPlayer = (GetOwnerPlayer() != NO_CLIENT_ID) ? 1 : 0;
 }
 
 // Retail: 0x062b0c40
