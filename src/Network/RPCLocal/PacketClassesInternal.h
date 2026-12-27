@@ -344,7 +344,7 @@ using CServerFormationUpdatePacket = CLocalPacket<FLPACKET_SERVER_FORMATION_UPDA
 
 using CServerObjectCargoUpdatePacket = CLocalPacket<FLPACKET_SERVER_OBJECTCARGOUPDATE, PayloadServerObjectCargoUpdate>;
 
-using CServerSendNNMessagePacket = CLocalPacket<FLPACKET_SERVER_SENDNNMESSAGE, unsigned int>;
+using CServerSendNNMessagePacket = CLocalPacket<FLPACKET_SERVER_SENDNNMESSAGE, VoiceLineID>;
 
 using CServerSetMusicPacket = CLocalPacket<FLPACKET_SERVER_SET_MUSIC, PayloadServerSetMusic>;
 

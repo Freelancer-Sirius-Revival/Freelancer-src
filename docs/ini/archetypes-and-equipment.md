@@ -58,7 +58,7 @@ Every section of the archetype files except `[Motor]`, `[Explosion]`, `[Collisio
 | `ids_info` | int | 0 | String-resource id of the infocard. |
 | `explosion_arch` | id | 0 | `[Explosion]` nickname played on destruction. |
 | `explosion_resistance` | float | 1.0 | Scale of explosion damage taken. |
-| `hit_pts` | float | 100.0 (Equipment: 1.0, Shield: 0.0) | Maximum hit points: `CSimple::Init` starts the object at this value, and a mounted item gets its loadout health fraction times this value (`CEqObj` equipment setup). |
+| `hit_pts` | float | 100.0 (Equipment: 1.0, Shield: 0.0) | Maximum hit points: `CSimple::Init` starts the object at this value, and a mounted item gets its loadout health fraction times this value (`CEqObj` equipment setup). An object or an unmounted item with 0 counts as undamaged. |
 | `mass` | float | 1.0 | Mass of the physics body built for the object (ship, solar, loot, projectile) or for a part that breaks off. Thrust, drag and impulses act against it. |
 | `rotation_inertia` | float x3 (`[0]`,`[1]`,`[2]`) | none | Moment of inertia about X, Y and Z. All three values must be above 0, otherwise the line is ignored with an error. Without the key the physics computes it from the collision model. |
 | `phantom_physics` | bool | false | When true, `CPhyCollisionStateManager` keeps the body a phantom while collision is enabled, so it registers overlaps but has no physical contact. |

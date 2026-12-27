@@ -34,12 +34,28 @@
 #include "Common/Solar.h"
 #include "X86Math/X86Math.h"
 
-// Constants local to this file.
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
+// Constants, variables and helpers local to this file.
 namespace
 {
     constexpr float MINED_LOOT_MAX_SPEED = 20.0f;
     constexpr float MINED_LOOT_MAX_ANGULAR_SPEED = 3.0f;
+
+    bool s_AllowPvp = true;
+
+    // attacker can be null.
+    bool IsForbiddenPvp(CSrvGameObject const* attacker, CSrvGameObject const* target)
+    {
+        return !s_AllowPvp && attacker != nullptr && attacker->IsPlayer() && target->IsPlayer();
+    }
 } // namespace
+
+void Server_SetAllowPvp(bool allowPvp)
+{
+    s_AllowPvp = allowPvp;
+}
 
 // The solar is deleted later, with m_Deferred.
 // Retail: 0x06d08940
@@ -126,7 +142,7 @@ void CStarSystem::CreateLoot(WorldObjectID sourceObjID, LootCreateKind mode, FLo
             msg.SourceObjID = sourceObjID;
             msg.GoodID = Arch2Good(record->ContentsArch->GetID());
             msg.Count = record->Count;
-            Server_ControllerDispatch(0, pub::Controller::Message::LOOT_SPAWNED, &msg);
+            SendToAll<Message::LOOT_SPAWNED>(msg);
 
             ServerLootDescFill(item, lootObject);
 
@@ -387,7 +403,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
         parms.SpaceCostume.AccessoryIDs[index] = 0;
     parms.SpaceCostume.AccessoryCount = 0;
-    parms.VoiceID = 0;
+    parms.VoiceID = NO_VOICE_ID;
     parms.NicknameSrc.ID = 0;
     parms.VisitValue = 0;
     parms.ParentNicknameID = 0;
@@ -638,7 +654,7 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind)
             pub::Controller::SpaceExitMessage payload;
             payload.SystemID = slot->SystemID;
             payload.PlayerID = sessionID;
-            Server_ControllerDispatch(0, pub::Controller::Message::SPACE_EXIT, &payload);
+            SendToAll<Message::SPACE_EXIT>(payload);
         }
     }
 
@@ -651,7 +667,7 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind)
 }
 
 // Damages each object in range once, and pushes it once for each part in range. Objects of
-// players are not pushed. Players damage each other only with g_AllowPvp.
+// players are not pushed. With PvP off, players do not damage each other.
 // Retail: 0x06d0b260
 void CStarSystem::Explode(ExplosionDamageEvent const& blast)
 {
@@ -698,8 +714,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
                 continue;
             if (obj->IsDestroyed())
                 continue;
-            if (!g_AllowPvp && inflictor != nullptr && inflictor->IsPlayer() &&
-                obj->IsPlayer())
+            if (IsForbiddenPvp(inflictor, obj))
                 continue;
 
             DamageList damage;
@@ -827,7 +842,7 @@ void CStarSystem::DamageObject(CSrvGameObject const* obj, DamageList const* dama
     }
 }
 
-// Players damage each other only with g_AllowPvp.
+// With PvP off, players do not damage each other.
 // Retail: 0x06d0d500
 void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
 {
@@ -836,7 +851,7 @@ void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
 
     if (target == nullptr)
         return;
-    if (!g_AllowPvp && shooter != nullptr && shooter->IsPlayer() && target->IsPlayer())
+    if (IsForbiddenPvp(shooter, target))
         return;
     if (target->IsDestroyed())
         return;
@@ -881,7 +896,7 @@ void CStarSystem::BadlandsCollision(SPBadLandsObjCollisionInfo const& info)
     obj->Destroy(DESTROY_FUSE, info.BadLandsObjID);
 }
 
-// Players damage each other only with g_AllowPvp.
+// With PvP off, players do not damage each other.
 // Retail: 0x06d0d730
 void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject* target)
 {
@@ -889,7 +904,7 @@ void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject
 
     if (target == nullptr)
         return;
-    if (!g_AllowPvp && source != nullptr && source->IsPlayer() && target->IsPlayer())
+    if (IsForbiddenPvp(source, target))
         return;
     if (target->IsDestroyed())
         return;

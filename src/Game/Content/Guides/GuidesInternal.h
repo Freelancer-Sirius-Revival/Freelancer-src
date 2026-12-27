@@ -19,13 +19,9 @@ struct PatrolPath;
 
 // Squared distance to a trade lane from which a fleeing trader heads for the lane, and from
 // which a fleeing patrol heads for its path point.
-extern float g_GuideLaneEntryRangeSquared;
+constexpr float LANE_ENTRY_RANGE_SQUARED = 10000.0f * 10000.0f;
 // A flee point lies at most this far from the ship.
 constexpr double FLEE_POINT_DISTANCE = 10000.0;
-extern float g_PatrolScanMinAttitude;
-extern float g_PatrolScanMaxAttitude;
-// A ship of this class does not lead its target to a lane entry.
-extern unsigned int g_GuideLargeShipsClass;
 
 Vector GetShipPosition(CContentNpcShip const* ship);
 
@@ -362,11 +358,6 @@ private:
     CCargoScanRoute* m_Scanner = nullptr;
 };
 
-// The distance range of the next wander point ([Wander] min_waypoint_distance and
-// max_waypoint_distance of decomp_extended.ini).
-extern float g_WanderMinRange;
-extern float g_WanderMaxRange;
-
 // Flies to random points inside a zone.
 class CWanderGuide final : public CTargetGuide
 {
@@ -389,8 +380,9 @@ private:
 
     RefHandle<CObjListDirective> m_Directive;
     SpaceZoneID const* m_Zone = nullptr;           // id of the zone, null for no limit
-    float m_MinRange = g_WanderMinRange;
-    float m_MaxRange = g_WanderMaxRange;
+    // The distance range of the next wander point. It is halved when no point is free.
+    float m_MinRange;
+    float m_MaxRange;
     float m_Height = 500.0f;                       // y of the wander points
 };
 

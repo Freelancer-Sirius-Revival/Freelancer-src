@@ -41,7 +41,8 @@
 #include <list>
 #include <cwchar>
 
-int g_ReportedFreeTerminal = 0;
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
 
 // Constants and variables local to this file.
 namespace
@@ -50,7 +51,20 @@ namespace
 
     // Each is reported once.
     std::set<StarSystemID> s_ReportedFullConnectionSystems;
+
+    // The answer to FREE_TERMINAL_REQUEST.
+    int s_ReportedFreeTerminal = 0;
 } // namespace
+
+int Server_RequestFreeTerminal(WorldObjectID dockTargetID, GameClientID playerID)
+{
+    s_ReportedFreeTerminal = pub::AI::NO_DOCK_PORT;
+    pub::Controller::FreeTerminalRequestMessage msg;
+    msg.DockTargetID = dockTargetID;
+    msg.PlayerID = playerID;
+    SendToAll<Message::FREE_TERMINAL_REQUEST>(msg);
+    return s_ReportedFreeTerminal;
+}
 
 namespace pub
 {
@@ -58,7 +72,7 @@ namespace pub
 // Retail: 0x06cffd10
 SERVER_API int __cdecl ReportFreeTerminal(int terminalIndex)
 {
-    g_ReportedFreeTerminal = terminalIndex;
+    s_ReportedFreeTerminal = terminalIndex;
     return 0;
 }
 

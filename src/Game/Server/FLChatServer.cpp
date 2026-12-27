@@ -172,7 +172,7 @@ namespace
             ChatGroup_Send(inviter, BaseGroupMessage::CANNOT_INVITE_SELF, inviterSlot.ClientID);
             return;
         }
-        if (s_BlockInvitesOnMission && inviteeSlot.GroupMissionID != 0)
+        if (s_BlockInvitesOnMission && inviteeSlot.GroupMissionID != NO_CONTROLLER_ID)
         {
             ChatGroup_Send(inviterSlot.ClientID, BaseGroupMessage::JOIN_FAILED_MISSION, inviteeSlot.ClientID);
             return;
@@ -225,7 +225,7 @@ namespace
             ChatGroup_Send(joiner, BaseGroupMessage::ALREADY_MEMBER, inviterSlot.ClientID);
             return;
         }
-        if (s_BlockInvitesOnMission && joinerSlot.GroupMissionID != 0)
+        if (s_BlockInvitesOnMission && joinerSlot.GroupMissionID != NO_CONTROLLER_ID)
         {
             ChatGroup_Send(joinerSlot.ClientID, BaseGroupMessage::JOIN_FAILED_MISSION, joinerSlot.ClientID);
             return;

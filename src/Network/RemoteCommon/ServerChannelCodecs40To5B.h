@@ -11,7 +11,7 @@ using CServerSetMissionFailuresPacket = CScalarPacket<FLPACKET_SERVER_SETMISSION
 // 0x43. Value starts uninitialised.
 using CServerSetStoryCuePacket = CScalarPacket<FLPACKET_SERVER_SET_STORY_CUE, unsigned int, false>;
 // 0x56.
-using CServerSendNNMessagePacket = CScalarPacket<FLPACKET_SERVER_SENDNNMESSAGE, unsigned int, true>;
+using CServerSendNNMessagePacket = CScalarPacket<FLPACKET_SERVER_SENDNNMESSAGE, VoiceLineID, true>;
 // 0x59. Value starts uninitialised.
 using CServerPlaySoundEffectPacket = CScalarPacket<FLPACKET_SERVER_PLAY_SOUND_EFFECT, unsigned int, false>;
 // 0x5a. Value starts uninitialised.
@@ -271,10 +271,10 @@ public:
         unsigned int* outLength) override;
     WorldObjectID SenderID;
     WorldObjectID ReceiverID;
-    unsigned int VoiceID;
+    VoiceProfileID VoiceID;
     Costume Body;
     unsigned int CaptionIDs;
-    std::vector<unsigned int> TextIDs;
+    std::vector<VoiceLineID> TextIDs;
     unsigned int PermutationIDs;      // only the low word is sent
     float Duration;             // sent as one byte
     // Decides whether the costume is sent. The remote receiver passes false to the game.
@@ -293,7 +293,7 @@ public:
     void SetPlayerID(GameClientID value);
     void SetAffiliation(ReputationGroupID value);
     void SetGroupID(PlayerGroupID value);
-    void SetMission(unsigned int missionID, GameClientID missionSetBy);
+    void SetMission(ContentControllerID missionID, GameClientID missionSetBy);
     void SetText(const std::wstring& source);
     void SetSystemID(StarSystemID value);
     void SetRank(unsigned short value);
@@ -308,7 +308,7 @@ public:
     unsigned short Rank;
     StarSystemID SystemID;
     PlayerGroupID GroupID;
-    unsigned int MissionID;
+    ContentControllerID MissionID;
     GameClientID MissionSetBy;
     std::wstring Text;            // the message of the day
     ReputationGroupID Affiliation;

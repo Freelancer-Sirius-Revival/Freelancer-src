@@ -73,8 +73,8 @@ namespace
     // [Archetype] voice
     struct StarSysVoiceLine
     {
-        unsigned VoiceID;
-        unsigned MsgID;
+        VoiceProfileID VoiceID;
+        VoiceLineID MsgID;
     };
 
     // Archetypes of the last system, kept until the new one is loaded.
@@ -225,20 +225,20 @@ namespace
     }
 
     // Holds the message until ReleaseSystemPreloads.
-    void PreloadVoiceLine(unsigned voiceID, unsigned msgID)
+    void PreloadVoiceLine(VoiceProfileID voiceID, VoiceLineID msgID)
     {
         CVoiceProfile* const voice = LookupClientVoice(voiceID);
         if (voice == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Voice %s is invalid\n", __FILE__, __LINE__,
-                  FormatLogID(voiceID));
+                  FormatLogID((unsigned int)voiceID));
             return;
         }
         CVoiceMsg* const msg = voice->FindMessage(msgID);
         if (msg == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Voice message %s is invalid for voice %s\n",
-                  __FILE__, __LINE__, FormatLogID(msgID), FormatLogID(voiceID));
+                  __FILE__, __LINE__, FormatLogID((unsigned int)msgID), FormatLogID((unsigned int)voiceID));
             return;
         }
         msg->Acquire();
@@ -308,8 +308,8 @@ namespace
             }
             if (reader.IsValue("voice"))
             {
-                unsigned const voiceID = CreateNicknameID(reader.GetValueString(0));
-                PreloadVoiceLine(voiceID, CreateNicknameID(reader.GetValueString(1)));
+                VoiceProfileID const voiceID = (VoiceProfileID)CreateNicknameID(reader.GetValueString(0));
+                PreloadVoiceLine(voiceID, (VoiceLineID)CreateNicknameID(reader.GetValueString(1)));
                 continue;
             }
 
@@ -544,7 +544,7 @@ namespace
             if (voice == nullptr)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Voice %s is invalid\n", __FILE__, __LINE__,
-                      FormatLogID(line.VoiceID));
+                      FormatLogID((unsigned int)line.VoiceID));
                 continue;
             }
             CVoiceMsg* const msg = voice->FindMessage(line.MsgID);
@@ -553,7 +553,8 @@ namespace
             else
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Voice message %s is invalid for voice %s\n",
-                      __FILE__, __LINE__, FormatLogID(line.MsgID), FormatLogID(line.VoiceID));
+                      __FILE__, __LINE__, FormatLogID((unsigned int)line.MsgID),
+                      FormatLogID((unsigned int)line.VoiceID));
         }
         s_PreloadVoices.clear();
     }
@@ -1025,7 +1026,7 @@ void SystemMusic::Update(float dt)
     if (m_CrossFading)
     {
         m_CrossFadeTime += dt;
-        if (m_CrossFadeTime >= g_MusicCrossFadeDelay)
+        if (m_CrossFadeTime >= g_GameConsts.MusicCrossFadeDelay)
         {
             m_CrossFading = false;
             m_CrossFadeTime = 0.0f;
@@ -1126,7 +1127,7 @@ void StarSysUpdate(float dt)
 }
 
 // Retail: 0x00553660
-bool StarSysHasVoiceMessage(unsigned voiceID, unsigned msgID)
+bool StarSysHasVoiceMessage(VoiceProfileID voiceID, VoiceLineID msgID)
 {
     for (StarSysVoiceLine const& line : s_PreloadVoices)
     {
@@ -1137,7 +1138,7 @@ bool StarSysHasVoiceMessage(unsigned voiceID, unsigned msgID)
 }
 
 // Retail: 0x00553590
-void StarSysPreloadVoiceMessage(unsigned voiceID, unsigned msgID)
+void StarSysPreloadVoiceMessage(VoiceProfileID voiceID, VoiceLineID msgID)
 {
     PreloadVoiceLine(voiceID, msgID);
 }

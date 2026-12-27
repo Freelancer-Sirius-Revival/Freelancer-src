@@ -38,7 +38,7 @@ struct CThornDeformable : CThornComponent
     Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
     void Stop() override;
-    bool FindActor(char const* actorName, void** outVoiceID,
+    bool FindActor(char const* actorName, VoiceProfileID* outVoiceID,
                    CCharacterObject** outActor) const override;
     InstanceIndex GetEngineInstance() const override;
     void SetScene(CThornScene* scene) override;

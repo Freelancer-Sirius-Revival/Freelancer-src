@@ -395,14 +395,14 @@ void CActGiveNNObjs::Execute()
 // Retail: 0x06ecd340
 CActPlayNN::CActPlayNN(CMissionScript* mission)
     : CAct(mission)
-    , m_MessageID(0)
+    , m_MessageID(NO_LINE_ID)
 {
 }
 
 // Retail: 0x06ecabc0
 void CActPlayNN::Parse(INIReader& reader)
 {
-    m_MessageID = pub::GetNicknameID(reader.GetValueString(0));
+    m_MessageID = (VoiceLineID)pub::GetNicknameID(reader.GetValueString(0));
 }
 
 // Retail: 0x06ecd370
@@ -1911,8 +1911,8 @@ namespace
 // Retail: 0x06ec4910
 CActSendComm::CActSendComm(CMissionScript* mission)
     : CAct(mission)
-    , m_TextID(0)
-    , m_VoiceID(0)
+    , m_TextID(NO_LINE_ID)
+    , m_VoiceID(NO_VOICE_ID)
     , m_CaptionIDs(0)
     , m_Duration(-1)
 {
@@ -1928,7 +1928,7 @@ void CActSendComm::Parse(INIReader& reader)
 {
     m_Sender = reader.GetValueString(0);
     m_Receiver = reader.GetValueString(1);
-    m_TextID = pub::GetNicknameID(reader.GetValueString(2));
+    m_TextID = (VoiceLineID)pub::GetNicknameID(reader.GetValueString(2));
     if (!reader.IsValueEmpty(3))
         m_Duration = ParseCommDuration(reader, 3);
     if (!reader.IsValueEmpty(4))
@@ -1981,15 +1981,15 @@ void CActSendComm::Execute()
         system->SendComm(senderID, receiverID, m_TextID, m_VoiceID, m_CaptionIDs, &m_SpeakerCostume,
                          commDuration);
     else
-        system->SendComm(senderID, receiverID, m_TextID, 0, 0, nullptr, commDuration);
+        system->SendComm(senderID, receiverID, m_TextID, NO_VOICE_ID, 0, nullptr, commDuration);
 }
 
 // Retail: 0x06ec8730
 CActEtherComm::CActEtherComm(CMissionScript* mission)
     : CAct(mission)
-    , m_VoiceID(0)
+    , m_VoiceID(NO_VOICE_ID)
     , m_CaptionIDs(0)
-    , m_TextID(0)
+    , m_TextID(NO_LINE_ID)
     , m_Duration(-1)
 {
     m_Receiver.Clear();
@@ -2002,7 +2002,7 @@ void CActEtherComm::Parse(INIReader& reader)
     pub::GetVoiceID(m_VoiceID, reader.GetValueString(0));
     m_CaptionIDs = (unsigned int)reader.GetValueInt(1);
     m_Receiver = reader.GetValueString(2);
-    m_TextID = pub::GetNicknameID(reader.GetValueString(3));
+    m_TextID = (VoiceLineID)pub::GetNicknameID(reader.GetValueString(3));
     m_Duration = ParseCommDuration(reader, 4);
     ParseSpeakerCostume(reader, 5, &m_SpeakerCostume);
     m_Mission->AddDialogCostume(&m_SpeakerCostume);
@@ -3082,7 +3082,10 @@ void CActStartDialog::Execute()
         m_DelayPending = false;
         return;
     }
-    StartMissionDialog(m_DialogID, m_Mission->PlayerID);
+    std::map<unsigned int, MissionDialog>::iterator const dialog =
+        m_Mission->Dialogs.find(m_DialogID);
+    if (dialog != m_Mission->Dialogs.end())
+        dialog->second.Start(m_Mission->PlayerID);
     if (m_DelaySeconds != -1)
         m_DelayPending = true;
 }

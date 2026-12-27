@@ -571,11 +571,11 @@ namespace
 int __cdecl PhySys::FindRayCollisions(StarSystemID systemID, Vector const& from, Vector const& to,
                                        RayHit* hits, int maxHits)
 {
-    std::map<StarSystemID, CPhysicalSystem>::iterator systemIt = g_PhysicalSystems.find(systemID);
-    if (systemIt == g_PhysicalSystems.end())
+    CPhysicalSystem* const system = PhySys_FindSystemOrNull(systemID);
+    if (system == nullptr)
         return 0;
 
-    return systemIt->second.FindRayCollisions(from, to, hits, maxHits);
+    return system->FindRayCollisions(from, to, hits, maxHits);
 }
 
 // Only the body of this object. The normals in hits stay as they are.
@@ -656,26 +656,6 @@ void __cdecl PhySys::GetCollisions(StarSystemID systemID, CollisionEvent const*&
     end = collisions.data() + collisions.size();
 }
 
-void PhySys_ForgetCollisions(CObject const* object)
-{
-    for (auto& [systemID, system] : g_PhysicalSystems)
-    {
-        for (PhySys::CollisionEvent& event : system.Collisions)
-        {
-            if (event.ObjectA == object)
-                event.ObjectA = nullptr;
-            if (event.ObjectB == object)
-                event.ObjectB = nullptr;
-        }
-    }
-}
-
-// Retail: 0x06288960
-bool __cdecl PhySys::AnyActive()
-{
-    return !g_PhysicalSystems.empty();
-}
-
 // Retail: 0x06289ad0
 unsigned __cdecl PhySys::MovingObjectCount(StarSystemID systemID)
 {
@@ -685,11 +665,11 @@ unsigned __cdecl PhySys::MovingObjectCount(StarSystemID systemID)
 
 unsigned __cdecl PhySys::GetStepCount(StarSystemID systemID)
 {
-    std::map<StarSystemID, CPhysicalSystem>::iterator systemIt = g_PhysicalSystems.find(systemID);
-    if (systemIt == g_PhysicalSystems.end())
+    CPhysicalSystem const* const system = PhySys_FindSystemOrNull(systemID);
+    if (system == nullptr)
         return 0;
 
-    return systemIt->second.StepCount;
+    return system->StepCount;
 }
 
 // Retail: 0x06289a70

@@ -27,6 +27,9 @@
 
 #include <cstring>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 NpcShipEventList g_NpcShipEvents;
 
 // Constants local to this file.
@@ -51,7 +54,7 @@ namespace
     // Replaces the timer of the event.
     void StartEventTimer(NpcShipEvent* event, float delay)
     {
-        event->TimerID = g_ContentNextUniqueID++;
+        event->TimerID = NextContentTimerID();
         pub::Controller::TimerExpired timer;
         timer.TimerID = event->TimerID;
         timer.UserData = 0;
@@ -64,14 +67,13 @@ namespace
 // Retail: 0x06f683e0
 void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const* parms)
 {
-    if (msgID == pub::Controller::Message::COMM_COMPLETE)
+    if (msgID == Message::COMM_COMPLETE)
     {
-        pub::Controller::CommCompleteMessage const* done =
-            static_cast<pub::Controller::CommCompleteMessage const*>(parms);
+        pub::Controller::CommCompleteMessage const& done = ReadMessage<Message::COMM_COMPLETE>(parms);
         for (NpcShipEvent const& event : m_Events)
         {
-            if (event.Ship->SpaceObjID == done->SpeakerID && event.CommLineID == done->LastTextID &&
-                done->Result == CommResult::SUCCESS)
+            if (event.Ship->SpaceObjID == done.SpeakerID && event.CommLineID == done.LastTextID &&
+                done.Result == CommResult::SUCCESS)
             {
                 event.Ship->OnCommLineDone();
                 return;
@@ -79,12 +81,12 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
         }
         return;
     }
-    if (msgID == pub::Controller::Message::OBJECT_DESTROYED)
+    if (msgID == Message::OBJECT_DESTROYED)
     {
-        ObjectDestroyedMessage const* destroyed = static_cast<ObjectDestroyedMessage const*>(parms);
+        ObjectDestroyedMessage const& destroyed = ReadMessage<Message::OBJECT_DESTROYED>(parms);
         for (std::list<NpcShipEvent>::iterator it = m_Events.begin(); it != m_Events.end(); ++it)
         {
-            if (it->Ship->SpaceObjID == destroyed->ObjID)
+            if (it->Ship->SpaceObjID == destroyed.ObjID)
             {
                 m_Events.erase(it);
                 return;
@@ -92,14 +94,13 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
         }
         return;
     }
-    if (msgID != pub::Controller::Message::TIMER_EXPIRED)
+    if (msgID != Message::TIMER_EXPIRED)
         return;
 
-    pub::Controller::TimerExpired const* timer =
-        static_cast<pub::Controller::TimerExpired const*>(parms);
+    pub::Controller::TimerExpired const& timer = ReadMessage<Message::TIMER_EXPIRED>(parms);
     for (NpcShipEvent& event : m_Events)
     {
-        if (event.TimerID != timer->TimerID)
+        if (event.TimerID != timer.TimerID)
             continue;
         CContentNpcShip* ship = event.Ship;
         // The event function sends the line again and starts the next timer. When it starts
@@ -147,7 +148,7 @@ NpcShipEvent& NpcShipEventList::FindOrAddEvent(CContentNpcShip* ship)
 }
 
 // Retail: 0x06f68570
-void NpcShipEventList::SetCommLine(CContentNpcShip* ship, unsigned int commLineID)
+void NpcShipEventList::SetCommLine(CContentNpcShip* ship, VoiceLineID commLineID)
 {
     FindOrAddEvent(ship).CommLineID = commLineID;
 }

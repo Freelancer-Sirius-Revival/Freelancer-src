@@ -17,9 +17,12 @@
 #include <cstdlib>
 #include <cstring>
 
-// Helpers local to this file.
+// Constants and helpers local to this file.
 namespace
 {
+
+// The group or hardpoint name for a random choice.
+constexpr char const* RANDOM_NAME = "random";
 
 // sourceID causes the damage; if it is a ship of a player in the same system, that player gets
 // the credit.
@@ -357,7 +360,7 @@ void CDestroyGroupAction::Trigger(WorldObjectID sourceID, unsigned short subObjI
 {
     if (!IsTriggered())
     {
-        if (_stricmp(m_GroupName.Value, g_RandomGroupName) == 0)
+        if (_stricmp(m_GroupName.Value, RANDOM_NAME) == 0)
             PickLivingGroup();
 
         if (m_GroupName.Value[0] != '\0')
@@ -467,7 +470,7 @@ void CDestroyHardpointAttachmentAction::Trigger(WorldObjectID sourceID, unsigned
 {
     if (!IsTriggered())
     {
-        if (_stricmp(m_Hardpoint.Value, g_RandomHardpointName) == 0)
+        if (_stricmp(m_Hardpoint.Value, RANDOM_NAME) == 0)
         {
             EquipManager& equips = GetOwner()->Ceqobj()->GetEquipManager();
             int count = 0;
@@ -845,9 +848,6 @@ void CDumpCargoAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
     }
     CFuseAction::Trigger(sourceID, subObjID);
 }
-
-char const* g_RandomGroupName = StringAlloc("random", false);
-char const* g_RandomHardpointName = StringAlloc("random", false);
 
 std::map<unsigned, CServerFuse*> ServerFuseDB::s_Fuses;
 

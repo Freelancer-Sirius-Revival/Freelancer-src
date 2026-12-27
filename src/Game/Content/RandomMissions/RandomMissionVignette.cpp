@@ -37,15 +37,14 @@ namespace
     constexpr float RESULT_MESSAGE_DELAY = 0.001f;
 } // namespace
 
-float g_RmCombatAreaRadius = 3500.0f;
-float g_RmVignetteOuterRadius = 3500.0f + 6000.0f;
-
 // Types and helpers local to this file.
 namespace
 {
     // The distances at which the ships of a battle and the solars of the main battle spawn.
     float s_RmShipSpawnRange = 2500.0f;
     float s_RmSolarSpawnRange = 7500.0f;
+    // The radius of the combat area before and in the main battle.
+    float s_RmCombatAreaRadius = 3500.0f;
     // Leaving counts this far outside the radius of the combat area, returning this far inside.
     float s_RmCombatAreaMargin = 250.0f;
     // Seconds.
@@ -53,11 +52,6 @@ namespace
 
     // How much wider the combat area is on the way to the main battle.
     constexpr float RM_MAIN_BATTLE_AREA_EXTRA = 6000.0f;
-
-    void UpdateRmVignetteOuterRadius()
-    {
-        g_RmVignetteOuterRadius = g_RmCombatAreaRadius + RM_MAIN_BATTLE_AREA_EXTRA;
-    }
 
     const DecompExtended::Key RANDOM_MISSION_VIGNETTE_KEYS[] = {
         DecompExtended::Float("RandomMission", "ship_spawn_range", &s_RmShipSpawnRange, 2500.0f,
@@ -70,7 +64,7 @@ namespace
                             "Spawn mission structures when the player comes "
                             "within this distance of the main battle.")
             .AtLeast(0.0),
-        DecompExtended::Float("RandomMission", "combat_area_radius", &g_RmCombatAreaRadius, 3500.0f,
+        DecompExtended::Float("RandomMission", "combat_area_radius", &s_RmCombatAreaRadius, 3500.0f,
                             DecompExtended::SIDE_SERVER, "m",
                             "Radius of a random mission's combat area up to the main battle; from "
                             "the main battle on the area is 6000 m wider. Keep it above "
@@ -89,7 +83,7 @@ namespace
     };
 
     DecompExtended::Registration s_RandomMissionVignetteKeysRegistration(
-        RANDOM_MISSION_VIGNETTE_KEYS, UpdateRmVignetteOuterRadius);
+        RANDOM_MISSION_VIGNETTE_KEYS);
 
     // Every kind of trigger gets a cookie of its own.
     unsigned int s_RmVignetteNextCookie = 0;
@@ -188,7 +182,7 @@ bool CRmShipCountTrigger::OnArmed(CSMEventData const* event, int const& state)
             SetState(RM_TRIGGER_FIRED);
         return true;
     }
-    if (RmControllerOf(event, Message::OBJECT_DESTROYED) != nullptr)
+    if (IsRmControllerEvent(event, Message::OBJECT_DESTROYED))
     {
         if (CountAlive() <= m_Threshold)
             SetState(RM_TRIGGER_FIRED);
@@ -231,12 +225,10 @@ bool CRmShipHealthTrigger::OnArmed(CSMEventData const* event, int const& state)
             SetState(RM_TRIGGER_FIRED);
         return true;
     }
-    CSMControllerEvent const* controller = RmControllerOf(event, Message::OBJECT_DAMAGED);
-    if (controller == nullptr)
+    ObjectDamagedMessage const* const damage = RmRecordOf<Message::OBJECT_DAMAGED>(event);
+    if (damage == nullptr)
         return false;
 
-    ObjectDamagedMessage const* damage =
-        static_cast<ObjectDamagedMessage const*>(controller->DataPtr);
     CRmSpawnRecord* record = nullptr;
     for (CRmSpawnRecord* spawnRecord : m_Records->Records)
     {
@@ -618,7 +610,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
 {
     RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
 
-    if (RmControllerOf(event, Message::HEARTBEAT) != nullptr)
+    if (IsRmControllerEvent(event, Message::HEARTBEAT))
     {
         RefreshObjectives();
         return true;
@@ -629,28 +621,23 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         CRmConversationBase* const conversation =
             static_cast<CRmConversationMessage const*>(message)->Conversation;
         if (conversation->IsValid())
-            g_GcsConversationManager->Add(conversation);
+            g_GcsConversations.Add(conversation);
         return true;
     }
 
-    if (CSMControllerEvent const* controller = RmControllerOf(event, Message::SPACE_ENTER))
+    if (pub::Controller::SpaceEnterMessage const* spaceEnter = RmRecordOf<Message::SPACE_ENTER>(event))
     {
-        pub::Controller::SpaceEnterMessage const* spaceEnter =
-            static_cast<pub::Controller::SpaceEnterMessage const*>(controller->DataPtr);
         SendSystemConversations(spaceEnter->PlayerID, spaceEnter->SystemID);
         return true;
     }
-    if (CSMControllerEvent const* controller = RmControllerOf(event, Message::SYSTEM_ENTER))
+    if (pub::Controller::SystemEnterMessage const* systemEnter = RmRecordOf<Message::SYSTEM_ENTER>(event))
     {
-        pub::Controller::SystemEnterMessage const* systemEnter =
-            static_cast<pub::Controller::SystemEnterMessage const*>(controller->DataPtr);
         SendSystemConversations(systemEnter->PlayerID, systemEnter->SystemID);
         return true;
     }
 
-    if (CSMControllerEvent const* controller = RmControllerOf(event, Message::GROUP_MEMBER_JOINED))
+    if (GameClientID const* playerID = RmRecordOf<Message::GROUP_MEMBER_JOINED>(event))
     {
-        GameClientID const* playerID = static_cast<GameClientID const*>(controller->DataPtr);
         if (!IsMissionPlayer(*playerID))
             return true;
         OnPlayerJoined(*playerID);
@@ -670,10 +657,8 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    if (CSMControllerEvent const* controller = RmControllerOf(event, Message::PLAYER_LOAD))
+    if (pub::Controller::PlayerLoadMessage const* load = RmRecordOf<Message::PLAYER_LOAD>(event))
     {
-        pub::Controller::PlayerLoadMessage const* load =
-            static_cast<pub::Controller::PlayerLoadMessage const*>(controller->DataPtr);
         std::map<GameClientID, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
         std::map<GameClientID, CContentPlayerState*>::iterator it = playerMap->find(load->PlayerID);
         if (it == playerMap->end())
@@ -683,14 +668,13 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
     }
 
     // Docking fails the mission in single player, once the players were near the battle.
-    if (CSMControllerEvent const* controller = RmControllerOf(event, Message::DOCK_EVENT))
+    if (pub::Controller::DockEventMessage const* docked = RmRecordOf<Message::DOCK_EVENT>(event))
     {
         if (!pub::SinglePlayer())
             return true;
         if (!m_AreaReached)
             return true;
-        CContentPlayerState const* player = FindContentPlayerStateByShip(
-            static_cast<pub::Controller::DockEventMessage const*>(controller->DataPtr)->ShipID);
+        CContentPlayerState const* player = FindContentPlayerStateByShip(docked->ShipID);
         if (player == nullptr)
             return true;
         if (!IsMissionPlayer(player->GetPlayerID()))
@@ -706,9 +690,9 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    if (CSMControllerEvent const* controller = RmControllerOf(event, Message::OBJECT_DESTROYED))
+    if (ObjectDestroyedMessage const* destroyed = RmRecordOf<Message::OBJECT_DESTROYED>(event))
     {
-        OnPlayerShipDestroyed(static_cast<ObjectDestroyedMessage const*>(controller->DataPtr));
+        OnPlayerShipDestroyed(destroyed);
         return true;
     }
 
@@ -820,13 +804,13 @@ void CRmVignetteMachine::OnLeftCombatArea(CRmTriggerFiredMessage const* fired,
     countdown->StrID = 
         RmComponentObjective(&m_VignetteOffer->General, RM_OBJ_RETURN_TO_BATTLE)->StrID;
     StarSystemID const systemID = m_VignetteOffer->MissionSystem->GetSystemID();
-    countdown->SetCountdown((int)g_RmReturnToBattleTime, systemID, IDS_TIP_MISSION_WAYPOINT,
+    countdown->SetCountdown((int)GetRmReturnToBattleTime(), systemID, IDS_TIP_MISSION_WAYPOINT,
                             m_Position);
     InsertObjective(RM_OBJ_RETURN_TO_BATTLE, countdown, m_ActiveObjectives.begin());
     AddMachine(new CRmProximityTrigger(reenterCookie, GetID(),
                                        m_VignetteOffer->MissionSystem->GetSystemID(), m_Position,
                                        m_AreaRadius - s_RmCombatAreaMargin, GetMissionPlayers()));
-    AddMachine(new CRmTimerTrigger(countdownCookie, GetID(), g_RmReturnToBattleTime));
+    AddMachine(new CRmTimerTrigger(countdownCookie, GetID(), GetRmReturnToBattleTime()));
     CStateMachineMessage tick(RM_MSG_COUNTDOWN_TICK);
     SendDelayedMessageToMe(&tick, s_RmReturnToBattleTick, SMMS_BROADCAST, 0);
 }
@@ -851,7 +835,7 @@ void CRmVignetteMachine::OnReturnCountdownOver(CRmTriggerFiredMessage const* fir
     double const now = GetContentGameTime();
     double const left = m_LeftAreaTime;
     double const elapsed = GetContentTimeDistance(left, now);
-    double const limit = (double)g_RmReturnToBattleTime - 1.0;
+    double const limit = (double)GetRmReturnToBattleTime() - 1.0;
     if (limit > elapsed || limit != limit || elapsed != elapsed)
         return;
     m_VignetteOffer->General.SendConversations(
@@ -869,7 +853,7 @@ void CRmVignetteMachine::OnReturnCountdownTick()
     double const now = GetContentGameTime();
     double const left = m_LeftAreaTime;
     int const elapsed = (int)GetContentTimeDistance(left, now);
-    double const remaining = (double)g_RmReturnToBattleTime - (double)elapsed;
+    double const remaining = (double)GetRmReturnToBattleTime() - (double)elapsed;
     if (remaining <= 0.0)
     {
         DeleteCountdown();
@@ -890,6 +874,7 @@ bool CRmVignetteMachine::HandleStart(CSMEventData const* event)
 {
     if (!RmIsEnterEvent(event))
         return false;
+    m_AreaRadius = s_RmCombatAreaRadius;
     CStateMachineMessage started(RM_MSG_MACHINE_STARTED);
     SendImmediateMessage(&started, static_cast<CMessageHandler*>(m_Mission)->GetID());
 
@@ -914,7 +899,6 @@ bool CRmVignetteMachine::HandleStart(CSMEventData const* event)
         AddObjective(RM_OBJ_GUIDE_TO_MAIN_BATTLE, guide);
         SetState(RM_STATE_APPROACH_MAIN);
     }
-    m_AreaRadius = g_RmCombatAreaRadius;
     std::vector<CContentPlayerState*> const* players = m_Mission->GetPlayerStates();
     for (CContentPlayerState const* player : *players)
     {
@@ -1100,9 +1084,9 @@ void CRmVignetteMachine::OnTargetBattleOver()
 // main battle.
 void CRmVignetteMachine::SendShipsToMainBattle()
 {
-    m_AreaRadius = g_RmVignetteOuterRadius;
-    RefHandle<CObjListStayInRange> const stayInRange = MakeRef<CObjListStayInRange>();
-    stayInRange->SetSphere(*RmMainBattleCenter(m_VignetteOffer.Get()), g_RmNpcLeashRange);
+    m_AreaRadius = s_RmCombatAreaRadius + RM_MAIN_BATTLE_AREA_EXTRA;
+    RefHandle<CObjListStayInRange> const stayInRange =
+        MakeRmStayInRange(*RmMainBattleCenter(m_VignetteOffer.Get()));
     constexpr float GOTO_MAIN_BATTLE_RANGE = 750.0f;
     RefHandle<CObjListGotoVec> const gotoCenter = MakeRef<CObjListGotoVec>();
     gotoCenter->SetDestination(*RmMainBattleCenter(m_VignetteOffer.Get()), GOTO_MAIN_BATTLE_RANGE,
@@ -1256,7 +1240,7 @@ bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
     // ones.
     if (event->IsSmEvent() && event->GetEventType() == SMET_ENTER)
     {
-        m_AreaRadius = g_RmCombatAreaRadius;
+        m_AreaRadius = s_RmCombatAreaRadius;
         CRmRecordList others =
             m_Solars->Query(RM_SOLAR_DEFENSIVE, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
         if (others.Records.size() != 0)
@@ -1356,7 +1340,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
 {
     if (event->IsSmEvent() && event->GetEventType() == SMET_ENTER)
         return true;
-    if (RmControllerOf(event, Message::DOCK_EVENT) != nullptr)
+    if (IsRmControllerEvent(event, Message::DOCK_EVENT))
         return true;
 
     // The critical loot that the leaving player holds is dropped next to his ship. False,
@@ -1433,10 +1417,8 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
 
     // Fails when the player who holds the loot dies. In this state there is always a critical
     // loot record.
-    if (CSMControllerEvent const* controller = RmControllerOf(event, Message::OBJECT_DESTROYED))
+    if (ObjectDestroyedMessage const* destroyed = RmRecordOf<Message::OBJECT_DESTROYED>(event))
     {
-        ObjectDestroyedMessage const* destroyed =
-            static_cast<ObjectDestroyedMessage const*>(controller->DataPtr);
         if (!IsMissionPlayer(destroyed->OwnerPlayer))
             return false;
         CRmRecordList critical =

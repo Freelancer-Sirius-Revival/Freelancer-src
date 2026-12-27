@@ -296,38 +296,44 @@ HRESULT __stdcall CGunPageResMsg::Parse()
 {
     GunRow** rowsValue = nullptr;
     unsigned long countValue = 0;
-    int vidValue = 0;
-    int vIdxValue = 0;
-    int vTotalValue = 0;
     if (GetDocument() == nullptr)
         return GUN_E_MISSINGOBJECT;
     HRESULT result = CGunMessageCxHr::Parse();
     if (result < 0)
-        goto Failed;
+        return result;
     result = GunReadRowList(GetDocument(), ROOT_NODE, GUN_ATTR_ROW, &rowsValue, &countValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
-        goto Failed;
-    result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_VID, &vidValue);
+        return result;
+    result = ParseView();
+    if (result < 0)
+    {
+        GunFreeRowList(rowsValue, countValue);
+        return result;
+    }
+    m_RowCount = countValue;
+    m_Rows = rowsValue;
+    return result;
+}
+
+HRESULT CGunPageResMsg::ParseView()
+{
+    int vidValue = 0;
+    int vIdxValue = 0;
+    int vTotalValue = 0;
+    HRESULT result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_VID, &vidValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
-        goto Failed;
+        return result;
     result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_V_IDX, &vIdxValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
-        goto Failed;
+        return result;
     result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_V_TOTAL, &vTotalValue);
     if (result == GUN_E_ATTRIBUTENOTFOUND)
         result = S_OK;
     else if (result < 0)
-        goto Failed;
-    m_RowCount = countValue;
-    m_Rows = rowsValue;
+        return result;
     m_VIdx = vIdxValue;
     m_Vid = vidValue;
     m_VTotal = vTotalValue;
-    return result;
-
-Failed:
-    if (rowsValue != nullptr)
-        GunFreeRowList(rowsValue, countValue);
     return result;
 }
 

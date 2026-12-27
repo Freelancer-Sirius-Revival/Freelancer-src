@@ -102,7 +102,7 @@ namespace Plugins::Mark
 					{
 						const auto playerLocation = Hk::Solar::GetLocation((uint)client, IdType::Client);
 						if (playerLocation.has_value() &&
-						    Hk::Math::Distance3D(playerLocation.value().first, itemLocation.value().first) <= g_LootUnseenRadius)
+						    Hk::Math::Distance3D(playerLocation.value().first, itemLocation.value().first) <= g_GameConsts.LootUnseenRadius)
 						{
 							MarkObject(client, mark->iObj);
 						}

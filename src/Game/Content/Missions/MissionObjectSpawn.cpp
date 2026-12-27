@@ -35,7 +35,8 @@ namespace
     {
         if (ship.RandomName)
         {
-            VoiceProperties const* const voice = npc.Voice != 0 ? FindVoiceProperties(npc.Voice) : nullptr;
+            VoiceProperties const* const voice =
+                npc.Voice != NO_VOICE_ID ? FindVoiceProperties(npc.Voice) : nullptr;
             if (voice != nullptr && voice->SupportsRoles(VOICE_GENDER_MALE))
                 name.Gender = GENDER_MALE;
             else if (voice != nullptr && voice->SupportsRoles(VOICE_GENDER_FEMALE))
@@ -460,9 +461,8 @@ void CMissionObject::DestroyMissionObjects()
         system->DestroyMissionObjects();
 }
 
-void CMissionObject::RegisterNpc(CContentNpcShip* const* npcParms)
+void CMissionObject::RegisterNpc(CContentNpcShip* npc)
 {
-    CContentNpcShip* npc = *npcParms;
     WorldObjectID npcID = npc->SpaceObjID;
     NpcObjects.emplace(npcID, npc);
 

@@ -40,6 +40,9 @@
 #include <cstring>
 #include <cstddef>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Constants, types and helpers local to this file.
 namespace
 {
@@ -112,7 +115,7 @@ void SwitchShipOut(GameClientID sessionID, CSrvGameObject* ship, CStarSystem* sy
     shipLeft.ShipID = ship->GetID();
     shipLeft.GateID = gateID;
     shipLeft.SystemID = sys->GetSystemInfo()->NicknameID;
-    Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &shipLeft);
+    SendToAll<Message::SHIP_LEFT_SYSTEM>(shipLeft);
 
     sys->RemoveShip(ship, &outParms);
     sys->PlayerSwitchedOut(sessionID, destSystemID);
@@ -135,7 +138,7 @@ void SwitchShipIn(PlayerSlot* player, GameClientID sessionID, CSrvGameObject* sh
     systemEnter.OtherSystemID = sys->GetSystemInfo()->NicknameID;
     systemEnter.ArrivalObjID = (arrival != nullptr) ? arrival->GetID() : NO_OBJECT_ID;
     systemEnter.Position = pos;
-    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &systemEnter);
+    SendToAll<Message::SYSTEM_ENTER>(systemEnter);
 }
 
 // Decomp-only: the client has reported a switch without a gate. There is no automatic save.
@@ -274,25 +277,23 @@ void IServerImpl::RequestCreateShip(GameClientID sessionID)
     g_ClientInterface->SendServerRequestCreateShipResp(sessionID, created, flid);
 }
 
-// Neither id is tested against the session.
+// The sender is tested before (AntiCheat::AcceptCompletion).
 // Retail: 0x06cefaa0
 void IServerImpl::LaunchComplete(WorldObjectID baseObjID, WorldObjectID objectID)
 {
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
-    AntiCheat::ObserveCompletion("launch_complete", objectID);
     if (!Server_FindObject(objectID, obj, sys))
         return;
     static_cast<IObjAffect*>(obj)->LaunchComplete(baseObjID);
 }
 
-// Neither id is tested against the session.
+// The sender is tested before (AntiCheat::AcceptCompletion).
 // Retail: 0x06cefae0
 void IServerImpl::JumpInComplete(StarSystemID systemID, WorldObjectID objectID)
 {
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
-    AntiCheat::ObserveCompletion("jump_in_complete", objectID);
     if (!Server_FindObject(objectID, obj, sys))
         return;
     static_cast<IObjAffect*>(obj)->JumpInComplete(systemID);
@@ -316,7 +317,7 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     sys->AddPlayer(sessionID);
 
     pub::Controller::PlayerLaunchMessage playerLaunch = { sessionID, player->ExitedBaseID };
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LAUNCH, &playerLaunch);
+    SendToAll<Message::PLAYER_LAUNCH>(playerLaunch);
 
     CShipCreateRequest req;
     req.EquipStateData = nullptr;
@@ -378,7 +379,7 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     for (int index = 0; index < req.CostumeAccessoryCount; ++index)
         req.CostumeAccessory[index] = player->ComCostume.AccessoryIDs[index];
 
-    req.VoiceID = CreateID(player->Voice);
+    req.VoiceID = (VoiceProfileID)CreateID(player->Voice);
     req.HitPts = (int)((double)player->GetRelativeHealth() *
                                   (double)shipArch->HitPts);
 
@@ -416,7 +417,7 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     spaceEnter.PlayerID = sessionID;
     spaceEnter.LaunchObjID = launchObjID;
     spaceEnter.LaunchIndex = launchKind;
-    Server_ControllerDispatch(0, pub::Controller::Message::SPACE_ENTER, &spaceEnter);
+    SendToAll<Message::SPACE_ENTER>(spaceEnter);
 }
 
 // Multiplayer only. Drops invalid values, the ship of somebody else, and a position outside of
@@ -507,20 +508,19 @@ void IServerImpl::MineAsteroid(StarSystemID systemID, const Vector& position, Ga
     system->SpawnMinedLoot(position, lootID, secondaryLoot, (int)quantity);
 }
 
-// The ship of another player is only recorded, not refused.
+// The sender is tested before (AntiCheat::AcceptHail).
 // Retail: 0x06cf0800
 void IServerImpl::Hail(WorldObjectID shipID, WorldObjectID targetID, StarSystemID systemID)
 {
-    AntiCheat::ObserveHail(shipID);
     if (Server_LookupGameObject(shipID) == nullptr)
         return;
     pub::Controller::HailMessage msgData = { shipID, targetID, systemID };
-    Server_ControllerDispatch(0, pub::Controller::Message::HAIL, &msgData);
+    SendToAll<Message::HAIL>(msgData);
 }
 
 // The system of the listener, or else of the speaker, or 0.
 // Retail: 0x06cf0850
-void IServerImpl::CommComplete(WorldObjectID speakerID, WorldObjectID listenerID, unsigned int lastTextID,
+void IServerImpl::CommComplete(WorldObjectID speakerID, WorldObjectID listenerID, VoiceLineID lastTextID,
                                CommResult result)
 {
     AntiCheat::ObserveCommComplete(speakerID, listenerID);
@@ -533,7 +533,7 @@ void IServerImpl::CommComplete(WorldObjectID speakerID, WorldObjectID listenerID
         systemRef = sys->GetSystemInfo()->NicknameID;
     pub::Controller::CommCompleteMessage msgData = { listenerID, systemRef, speakerID, lastTextID,
                                                      result };
-    Server_ControllerDispatch(0, pub::Controller::Message::COMM_COMPLETE, &msgData);
+    SendToAll<Message::COMM_COMPLETE>(msgData);
 }
 
 // Helpers local to this file.
@@ -804,7 +804,7 @@ void IServerImpl::RequestBestPath(GameClientID sessionID, unsigned char* data, i
     msgData.FromPosition = request->From.Position;
     msgData.ToPosition = request->To.Position;
     msgData.ToSystemID = request->To.SystemID;
-    Server_ControllerDispatch(0, pub::Controller::Message::REQUEST_BEST_PATH, &msgData);
+    SendToAll<Message::REQUEST_BEST_PATH>(msgData);
 }
 
 // Retail: 0x06cf0fa0
@@ -813,7 +813,7 @@ void IServerImpl::RequestPlayerStats(GameClientID sessionID, unsigned char* data
     (void)data; (void)dataLen;
     PlayerSlot const* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
-    Server_ControllerDispatch(0, pub::Controller::Message::REQUEST_PLAYER_STATS, &sessionID);
+    SendToAll<Message::REQUEST_PLAYER_STATS>(sessionID);
 }
 
 // sessionID is not tested.
@@ -821,7 +821,7 @@ void IServerImpl::RequestPlayerStats(GameClientID sessionID, unsigned char* data
 void IServerImpl::PopUpDialog(GameClientID sessionID, PopUpButton button)
 {
     pub::Controller::PopUpDialogMessage msgData = { sessionID, button };
-    Server_ControllerDispatch(0, pub::Controller::Message::POP_UP_DIALOG, &msgData);
+    SendToAll<Message::POP_UP_DIALOG>(msgData);
 }
 
 // Sends the positions of the other members. The client interface takes over the buffer.
@@ -1006,7 +1006,7 @@ void IServerImpl::SPScanCargo(const WorldObjectID& scannerID, const WorldObjectI
 {
     if (!g_Players.IsValidShipOwner(sessionID, scannerID)) return;
     pub::Controller::CargoScannedMessage msgData = { scannerID, targetID };
-    Server_ControllerDispatch(0, pub::Controller::Message::CARGO_SCANNED, &msgData);
+    SendToAll<Message::CARGO_SCANNED>(msgData);
 }
 
 // Ends the trade when an item was used. Freelancer 1.1 does not test the owner.
@@ -1092,7 +1092,7 @@ void IServerImpl::SetManeuver(GameClientID sessionID, const SetManeuverInfo& inf
     msgData.PlayerID = sessionID;
     msgData.TargetID = info.ObjectID;
     msgData.BehaviorID = info.ManeuverID;
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_MANEUVER, &msgData);
+    SendToAll<Message::PLAYER_MANEUVER>(msgData);
 }
 
 // Single player lands on baseID. In multiplayer, where the original client does not send this,
@@ -1146,7 +1146,7 @@ void Server_LandPlayer(UniverseBaseID baseID, GameClientID sessionID)
     leaveEvent.SystemID = system->GetSystemInfo()->NicknameID;
     leaveEvent.ToSystemID = base->SystemID;
     leaveEvent.PlayerID = sessionID;
-    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &leaveEvent);
+    SendToAll<Message::SYSTEM_EXIT>(leaveEvent);
 
     g_Players[sessionID].SystemID = leaveEvent.ToSystemID;
 
@@ -1154,7 +1154,7 @@ void Server_LandPlayer(UniverseBaseID baseID, GameClientID sessionID)
     enterEvent.SystemID = leaveEvent.ToSystemID;
     enterEvent.OtherSystemID = system->GetSystemInfo()->NicknameID;
     enterEvent.PlayerID = sessionID;
-    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &enterEvent);
+    SendToAll<Message::SYSTEM_ENTER>(enterEvent);
 }
 
 // Ends the present trade of sessionID, which is not tested.
@@ -1242,8 +1242,12 @@ namespace
         EquipDescList cargo(player.GetEquipment());
         for (EquipDesc const& item : items)
         {
+            // The sum of the offered counts can overflow.
+            if (item.Count <= 0)
+                return false;
+            // FindMatchingCargo compares the count only for goods that can be stacked.
             EquipDesc const* const hit = cargo.FindMatchingCargo(item.ArchID, item.Count, item.Health);
-            if (hit == nullptr)
+            if (hit == nullptr || hit->Count < item.Count)
                 return false;
             cargo.RemoveEquipmentItem(hit->ID, item.Count);
         }
@@ -1400,6 +1404,7 @@ void IServerImpl::SetTradeMoney(GameClientID sessionID, unsigned long money)
 // Retail: 0x06cf20e0
 void IServerImpl::AddTradeEquip(GameClientID sessionID, const EquipDesc& equip)
 {
+    if (!AntiCheat::AcceptTradeItem(equip, sessionID)) return;
     CPlayerTradeOffer* const offer = OpenOfferForChange(sessionID);
     if (offer == nullptr) return;
     offer->GetList().AddEquipmentItem(equip, ArchIsCombinable(equip.ArchID));
@@ -1413,6 +1418,7 @@ void IServerImpl::AddTradeEquip(GameClientID sessionID, const EquipDesc& equip)
 // Retail: 0x06cf21c0
 void IServerImpl::DelTradeEquip(GameClientID sessionID, const EquipDesc& equip)
 {
+    if (!AntiCheat::AcceptTradeItem(equip, sessionID)) return;
     CPlayerTradeOffer* const offer = OpenOfferForChange(sessionID);
     if (offer == nullptr) return;
     EquipDescList& list = offer->GetList();

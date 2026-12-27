@@ -129,10 +129,10 @@ public:
     virtual void SendServerSetReputation(GameClientID clientID, const ServerSetReputationInfo& info) override;
     virtual void SendServerAdjustAttitude(GameClientID clientID, const PayloadServerAdjustAttitude& info) override;
     virtual void SendServerSendComm(GameClientID clientID, WorldObjectID senderID, WorldObjectID receiverID,
-                                    unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
-                                    const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
+                                    VoiceProfileID voiceID, Costume commCostume, unsigned int captionIDs,
+                                    const VoiceLineID* textIDs, int textCount, unsigned int permutationIDs,
                                     float duration, bool receiverIsOwnShip) override;
-    virtual void SendServerSendNNMessage(GameClientID clientID, unsigned int messageID) override;
+    virtual void SendServerSendNNMessage(GameClientID clientID, VoiceLineID messageID) override;
     virtual void SendServerSetMissionMessage(GameClientID clientID, const SetMissionMessageInfo& message) override;
     virtual void SendServerReplaceMissionObjective(GameClientID clientID,
                                                    const ServerReplaceMissionObjectiveInfo& info) override;
@@ -186,7 +186,7 @@ public:
     virtual void SendServerPlayerListRemove(GameClientID clientID, GameClientID playerID) override;
     virtual void SendServerPlayerListClear(GameClientID clientID) override;
     virtual void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, WorldObjectID objectID, PlayerGroupID groupID) override;
-    virtual void SendServerMiscObjUpdateMission(GameClientID clientID, unsigned int missionID, GameClientID missionSetBy) override;
+    virtual void SendServerMiscObjUpdateMission(GameClientID clientID, ContentControllerID missionID, GameClientID missionSetBy) override;
     virtual void SendServerMiscObjUpdateMotd(GameClientID clientID, const std::wstring& motd) override;
     virtual void SendServerMiscObjUpdateAffiliation(GameClientID clientID, WorldObjectID objectID,
                                                     ReputationGroupID affiliation) override;

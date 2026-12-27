@@ -14,7 +14,7 @@
 // Constants local to this file.
 namespace
 {
-    unsigned const THRUSTER_DESTROYED_ID = CreateID("thruster_destroyed");
+    VoiceLineID const THRUSTER_DESTROYED_ID = (VoiceLineID)CreateID("thruster_destroyed");
 } // namespace
 
 // Retail: 0x0052ec40

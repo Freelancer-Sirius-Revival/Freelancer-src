@@ -53,7 +53,7 @@ SERVER_API BaseRoomID __cdecl FindLocation(UniverseBaseID baseID, const char* na
 // Retail: 0x06d17ce0
 SERVER_API BaseRoomID __cdecl GetSpaceflightLocation()
 {
-    return (BaseRoomID)g_SpaceflightLocationID.ID;
+    return SPACEFLIGHT_LOCATION_ID;
 }
 
 // The base found last.

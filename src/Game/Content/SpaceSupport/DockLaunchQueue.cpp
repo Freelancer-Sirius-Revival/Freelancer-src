@@ -18,10 +18,18 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <list>
+#include <map>
 
-// Helpers local to this file.
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
+// Variables and helpers local to this file.
 namespace
 {
+    // The ships that wait to launch, by dock target.
+    std::map<WorldObjectID, std::list<ContentNpcShipParams>> s_DockLaunchQueues;
+
     unsigned int const JUMP_TARGETS = OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE;
     unsigned int const LAUNCH_TERMINALS = OBJ_DOCKING_RING | OBJ_TRADELANE_RING | OBJ_STATION |
                                           OBJ_CAPITAL | OBJ_MINING;
@@ -109,9 +117,7 @@ namespace
     {
         CContentNpcShip* ship = new CContentNpcShip(params);
         params->System->AddSpaceObj(ship);
-        unsigned int const controller = 0;
-        CContentNpcShip const* message = ship;
-        pub::Controller::_SendMessage(controller, pub::Controller::Message::NPC_SHIP_CREATED, &message);
+        SendToAll<Message::NPC_SHIP_CREATED>(ship);
         return ship;
     }
 
@@ -120,9 +126,7 @@ namespace
                      unsigned int targetType, int dockIndex, pub::SpaceObj::TerminalInfo* info)
     {
         WorldObjectID shipID = ship->SpaceObjID;
-        DockQueueEntry entry(system->GetSystemID(), shipID, dockTargetID, dockIndex);
-        entry.FinishOnClear = true;
-        g_DockingShips.push_back(entry);
+        AddLeavingShip(system->GetSystemID(), shipID, dockTargetID, dockIndex);
 
         if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
         {
@@ -145,18 +149,35 @@ namespace
     }
 } // namespace
 
+bool HasQueuedLaunch(WorldObjectID dockTarget)
+{
+    std::map<WorldObjectID, std::list<ContentNpcShipParams>>::const_iterator const queue =
+        s_DockLaunchQueues.find(dockTarget);
+    return queue != s_DockLaunchQueues.end() && !queue->second.empty();
+}
+
+void DropQueuedLaunches(WorldObjectID dockTarget)
+{
+    s_DockLaunchQueues.erase(dockTarget);
+}
+
+void DropAllQueuedLaunches()
+{
+    s_DockLaunchQueues.clear();
+}
+
 // Launches from every queue, so *outShip can come from another dock target. True when ships
 // still wait at dockTarget.
 // Retail: 0x06f60340
 bool __cdecl QueueDockLaunch(ContentNpcShipParams const* params, WorldObjectID dockTarget,
                              CContentNpcShip** outShip)
 {
-    g_DockLaunchQueues[dockTarget].push_back(*params);
+    s_DockLaunchQueues[dockTarget].push_back(*params);
     if (outShip != nullptr)
         *outShip = LaunchQueuedShips();
     else
         LaunchQueuedShips();
-    return !g_DockLaunchQueues[dockTarget].empty();
+    return HasQueuedLaunch(dockTarget);
 }
 
 // Ships that arrive at a jump object need no terminal. At a busy terminal a ship with a
@@ -176,8 +197,8 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
     std::memset(&hardpointOrientation, 0, sizeof(hardpointOrientation));
 
     std::map<WorldObjectID, std::list<ContentNpcShipParams>>::iterator queueIt =
-        g_DockLaunchQueues.begin();
-    while (queueIt != g_DockLaunchQueues.end())
+        s_DockLaunchQueues.begin();
+    while (queueIt != s_DockLaunchQueues.end())
     {
         WorldObjectID const dockTargetID = queueIt->first;
         std::list<ContentNpcShipParams>& queue = queueIt->second;
@@ -267,7 +288,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
         }
 
         if (queue.empty())
-            queueIt = g_DockLaunchQueues.erase(queueIt);
+            queueIt = s_DockLaunchQueues.erase(queueIt);
         else
             ++queueIt;
     }

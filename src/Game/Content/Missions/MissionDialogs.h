@@ -1,6 +1,6 @@
 // Mission dialogs: a mission ini's [Dialog] section as spoken comm lines between ship objects.
 //
-// The section becomes one MissionDialog in g_MissionDialogs. Act_StartDialog starts it: every
+// The section becomes one MissionDialog of the mission. Act_StartDialog starts it: every
 // speaker gets its lines as pending comms, each sent when the line before it ends, and the
 // first line is sent at once.
 //
@@ -48,7 +48,7 @@ struct MissionDialog
     // was not found. A dialog without a system does nothing.
     bool Start(GameClientID playerID);
 
-    unsigned int ControllerID;                    // of the mission
+    ContentControllerID ControllerID;             // of the mission
     // Speaker name -> its lines in section order.
     std::map<FixedString<0x30>, std::vector<MissionDialogLine>, MissionDialogSpeakerLess> Speakers;
     CSystemInfo* System;                          // null when absent
@@ -58,10 +58,3 @@ private:
     // whose ship has the name, else the player with the id.
     CContentSpaceObj* FindParticipant(FixedString<0x30> const& name, GameClientID playerID) const;
 };
-
-// By the id of the nickname; of two dialogs with one id the first is kept. Emptied when the
-// mission ends.
-extern std::map<unsigned int, MissionDialog> g_MissionDialogs;
-
-// False when there is no such dialog.
-bool __cdecl StartMissionDialog(unsigned int dialogID, GameClientID playerID);

@@ -240,7 +240,7 @@ namespace
 
     double Now()
     {
-        return g_ElapsedTimeAccum;
+        return Server_GetUptime();
     }
 
     // Only printable ASCII, so that a name cannot forge a line of the log.
@@ -895,7 +895,7 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, Gam
     // Not in a trade lane and not shortly after a launch, a jump or a landing.
     bool const settled = LocationSettled(*state, player);
     double const now = Now();
-    double const bound = (double)EngineEquipConsts::g_CruisingSpeed;
+    double const bound = (double)g_EngineEquipConsts.CruisingSpeed;
 
     // After an admin teleport the measure starts again at the first position near the target. The
     // wait ends after LOCATION_GRACE seconds.
@@ -992,37 +992,56 @@ UniverseBaseID QueuedDockBase(UniverseBaseID baseID, GameClientID sessionID)
     return NO_BASE_ID;
 }
 
-void ObserveHail(WorldObjectID shipID)
+bool AcceptStopTradeRequest(GameClientID sessionID)
 {
     GameClientID const sender = Sender();
-    if (sender == NO_CLIENT_ID)
-        return;
-    PlayerData const& player = g_Players[sender];
-    if (IsRecentShip(s_Sessions[sender], player, shipID))
-        return;
-    ReportObserved(sender, "hail", "ship %u, the sender's ship is %u", (unsigned int)shipID, (unsigned int)player.ShipObjectID);
+    if (sender == NO_CLIENT_ID || sessionID == sender)
+        return true;
+    return g_Players.IsValid(sessionID) && g_Players[sessionID].TradeRequestPartner == sender;
 }
 
-void ObserveCompletion(char const* check, WorldObjectID objectID)
+bool AcceptTradeItem(EquipDesc const& item, GameClientID sessionID)
+{
+    if (item.Count > 0)
+        return true;
+    ReportImpossible(sessionID, "trade_item", "%d of item %s", item.Count, FormatLogID((unsigned int)item.ArchID));
+    return false;
+}
+
+bool AcceptHail(WorldObjectID shipID)
 {
     GameClientID const sender = Sender();
     if (sender == NO_CLIENT_ID)
-        return;
+        return true;
+    PlayerData const& player = g_Players[sender];
+    if (IsRecentShip(s_Sessions[sender], player, shipID))
+        return true;
+    ReportImpossible(sender, "hail", "ship %u, the sender's ship is %u", (unsigned int)shipID, (unsigned int)player.ShipObjectID);
+    return false;
+}
+
+bool AcceptCompletion(char const* check, WorldObjectID objectID)
+{
+    GameClientID const sender = Sender();
+    if (sender == NO_CLIENT_ID)
+        return true;
     PlayerData const& player = g_Players[sender];
     if (objectID == player.ShipObjectID)
-        return;
+        return true;
     // The client reports the launches and jumps of all ships in its system.
     if (!LocationSettled(s_Sessions[sender], player))
-        return;
+        return true;
     CSrvGameObject* obj = nullptr;
     CStarSystem* system = nullptr;
     if (!Server_FindObject(objectID, obj, system) || system == nullptr)
-        return;
+        return true;
     StarSystemID const systemID = system->GetSystemInfo()->NicknameID;
-    if (systemID != player.SystemID)
-        ReportObserved(sender, check, "object %s in system %s, the sender is in system %s",
-                       FormatLogID((unsigned int)objectID), FormatLogID((unsigned int)systemID),
-                       FormatLogID((unsigned int)player.SystemID));
+    if (systemID == player.SystemID)
+        return true;
+    ReportImpossible(sender, check, "object %s in system %s, the sender is in system %s",
+                     FormatLogID((unsigned int)objectID), FormatLogID((unsigned int)systemID),
+                     FormatLogID((unsigned int)player.SystemID));
+    return false;
 }
 
 void ObserveCommComplete(WorldObjectID speakerID, WorldObjectID listenerID)

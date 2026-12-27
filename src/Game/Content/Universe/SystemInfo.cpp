@@ -39,7 +39,14 @@
 #include <string>
 #include <utility>
 
-std::map<StarSystemID, CSystemInfo> g_SystemInfos;
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
+// Variables local to this file.
+namespace
+{
+    std::map<StarSystemID, CSystemInfo> s_SystemInfos;
+} // namespace
 
 // Retail: 0x06f721c0
 CSystemInfo::CSystemInfo(StarSystemID systemID)
@@ -527,7 +534,7 @@ CContentNpcShip* CSystemInfo::FindSpaceObjByNickname(char const* nickname)
 }
 
 // Retail: 0x06f72980
-void CSystemInfo::SendPendingComms(unsigned int key, bool skip)
+void CSystemInfo::SendPendingComms(VoiceLineID key, bool skip)
 {
     for (CContentNpcShip* ship : m_SpaceObjs)
         ship->SendPendingComm(key, skip);
@@ -541,7 +548,7 @@ void CSystemInfo::SendPendingComms(unsigned int key, bool skip)
     }
 }
 
-void CSystemInfo::AddSkippedComm(WorldObjectID speakerID, WorldObjectID listenerID, unsigned int textID)
+void CSystemInfo::AddSkippedComm(WorldObjectID speakerID, WorldObjectID listenerID, VoiceLineID textID)
 {
     pub::Controller::CommCompleteMessage done;
     done.ListenerID = listenerID;
@@ -561,8 +568,7 @@ void CSystemInfo::ReportSkippedComms()
     for (pub::Controller::CommCompleteMessage const& done : ended)
     {
         SendPendingComms(done.LastTextID, true);
-        unsigned int const noController = 0;
-        pub::Controller::_SendMessage(noController, pub::Controller::Message::COMM_COMPLETE, &done);
+        SendToAll<Message::COMM_COMPLETE>(done);
     }
 }
 
@@ -700,9 +706,7 @@ int CSystemInfo::CreateNpcShip(ContentNpcShipParams const* params, WorldObjectID
     if (outShip != nullptr)
         *outShip = ship;
     m_SpaceObjs.push_back(ship);
-    unsigned int const controller = 0;
-    CContentNpcShip const* msgShip = ship;
-    pub::Controller::_SendMessage(controller, pub::Controller::Message::NPC_SHIP_CREATED, &msgShip);
+    SendToAll<Message::NPC_SHIP_CREATED>(ship);
     return 0;
 }
 
@@ -1042,7 +1046,7 @@ void CSystemInfo::RegisterPathObjects()
                              OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_STATION | OBJ_AIRLOCK_GATE |
                              OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING, objectCount);
 
-    float const radius = (float)std::sqrt((double)g_PatrolPathObjectDistanceSq);
+    float const radius = GetPatrolPathObjectDistance();
 
     for (unsigned int objectIndex = 0; objectIndex < objectCount; ++objectIndex)
     {
@@ -1168,8 +1172,8 @@ bool __cdecl IsPointInViewCone(Vector const& point, SpaceObjPlacement const* vie
 }
 
 // Retail: 0x06f72930
-int CSystemInfo::SendComm(WorldObjectID senderID, WorldObjectID targetID, unsigned int textID,
-                          unsigned int voiceID, unsigned int captionIDs,
+int CSystemInfo::SendComm(WorldObjectID senderID, WorldObjectID targetID, VoiceLineID textID,
+                          VoiceProfileID voiceID, unsigned int captionIDs,
                           Costume const* commCostume, float duration)
 {
     return SendSpaceComm(senderID, targetID, &textID, 1, voiceID, captionIDs,
@@ -1178,7 +1182,7 @@ int CSystemInfo::SendComm(WorldObjectID senderID, WorldObjectID targetID, unsign
 
 // Retail: 0x06f60dd0
 int __cdecl SendSpaceComm(WorldObjectID senderID, WorldObjectID targetID,
-                          unsigned int const* textIDs, int textCount, unsigned int voiceID,
+                          VoiceLineID const* textIDs, int textCount, VoiceProfileID voiceID,
                           unsigned int captionIDs, Costume const* commCostume, unsigned int permutationIDs,
                           float duration, bool interrupt)
 {
@@ -1189,14 +1193,14 @@ int __cdecl SendSpaceComm(WorldObjectID senderID, WorldObjectID targetID,
 // Retail: 0x06f75f20
 std::map<StarSystemID, CSystemInfo>* __cdecl GetSystemInfos()
 {
-    return &g_SystemInfos;
+    return &s_SystemInfos;
 }
 
 // Retail: 0x06f75f30
 CSystemInfo* __cdecl FindSystemInfo(StarSystemID systemID)
 {
-    std::map<StarSystemID, CSystemInfo>::iterator it = g_SystemInfos.find(systemID);
-    if (it == g_SystemInfos.end())
+    std::map<StarSystemID, CSystemInfo>::iterator it = s_SystemInfos.find(systemID);
+    if (it == s_SystemInfos.end())
         return nullptr;
     return &it->second;
 }
@@ -1211,21 +1215,21 @@ void __cdecl BuildSystemInfos()
     {
         CSystemInfo info(systemID);
         std::pair<StarSystemID const, CSystemInfo> entry(systemID, info);
-        g_SystemInfos.insert(entry);
+        s_SystemInfos.insert(entry);
     } while (pub::NextSystemID(systemID));
 }
 
 // Retail: 0x06f76140
 void __cdecl ClearSystemInfos()
 {
-    g_SystemInfos.clear();
+    s_SystemInfos.clear();
 }
 
 // Reads nothing from the [DynSysInfo] sections of the saved game.
 // Retail: 0x06f76200
 void __cdecl LoadDynSysInfo(INIReader* reader)
 {
-    g_SystemInfos.clear();
+    s_SystemInfos.clear();
     BuildSystemInfos();
     while (reader->ReadHeader())
     {
@@ -1244,7 +1248,7 @@ void __cdecl LoadDynSysInfo(INIReader* reader)
 }
 
 // Retail: 0x06f73ac0
-WorldObjectID CSystemInfo::FindObjectIDByName(FixedString<0x30> const& name, unsigned int controllerID) const
+WorldObjectID CSystemInfo::FindObjectIDByName(FixedString<0x30> const& name, ContentControllerID controllerID) const
 {
     if (name.Length == 0)
         return NO_OBJECT_ID;

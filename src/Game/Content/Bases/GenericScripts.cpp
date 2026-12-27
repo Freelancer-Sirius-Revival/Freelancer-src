@@ -23,14 +23,15 @@
 #include <cstdlib>
 #include <cstring>
 
-std::map<unsigned int, std::vector<std::string>> g_GcsExclusions;
-std::vector<std::string>
-    g_GenericScripts[GSEG_COUNT * GENERIC_SCRIPT_GENDER_COUNT * GENERIC_SCRIPT_POSTURE_COUNT];
-
-// Types and helpers local to this file.
+// Types, variables and helpers local to this file.
 namespace
 {
-    int const GENERIC_SCRIPT_SLOTS = (int)(sizeof(g_GenericScripts) / sizeof(g_GenericScripts[0]));
+    // Voice id -> names of the scripts the voice must not play.
+    std::map<VoiceProfileID, std::vector<std::string>> s_GcsExclusions;
+    // Script names. Index: posture + 2 * (gender + 2 * segment).
+    std::vector<std::string>
+        s_GenericScripts[GSEG_COUNT * GENERIC_SCRIPT_GENDER_COUNT * GENERIC_SCRIPT_POSTURE_COUNT];
+    int const GENERIC_SCRIPT_SLOTS = (int)(sizeof(s_GenericScripts) / sizeof(s_GenericScripts[0]));
 
     // The reputation with a bar character's faction from which it makes offers.
     float s_BarOfferMinReputation = 0.0f;
@@ -155,7 +156,7 @@ void __cdecl LoadGenericScripts(char const* path)
                             reader.GetLineNum(), script.c_str());
                     continue;
                 }
-                std::vector<std::string>* scripts = g_GenericScripts + slot;
+                std::vector<std::string>* scripts = s_GenericScripts + slot;
                 scripts->push_back(script);
             }
         }
@@ -166,21 +167,21 @@ void __cdecl LoadGenericScripts(char const* path)
 void __cdecl UnloadGenericScripts()
 {
     for (int index = 0; index < GENERIC_SCRIPT_SLOTS; ++index)
-        g_GenericScripts[index].clear();
+        s_GenericScripts[index].clear();
 }
 
 // Retail: 0x06f020c0
 char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeGender gender,
-                                       SetpointPosture posture, unsigned int voiceID)
+                                       SetpointPosture posture, VoiceProfileID voiceID)
 {
     int const slot = (posture != 0 ? 1 : 0) +
                      GENERIC_SCRIPT_POSTURE_COUNT *
                          ((gender != GENDER_MALE ? 1 : 0) + GENERIC_SCRIPT_GENDER_COUNT * segment);
-    std::vector<std::string>& scripts = g_GenericScripts[slot];
+    std::vector<std::string>& scripts = s_GenericScripts[slot];
 
     std::vector<std::string>::iterator chosen;
-    std::map<unsigned int, std::vector<std::string>>::iterator excluded = g_GcsExclusions.find(voiceID);
-    if (excluded != g_GcsExclusions.end())
+    std::map<VoiceProfileID, std::vector<std::string>>::iterator excluded = s_GcsExclusions.find(voiceID);
+    if (excluded != s_GcsExclusions.end())
     {
         std::vector<std::vector<std::string>::iterator> candidates;
         candidates.reserve(scripts.size());
@@ -226,7 +227,7 @@ char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeG
 // Retail: 0x06f020a0
 char const* __cdecl PickFidgetScript(CostumeGender gender, SetpointPosture posture)
 {
-    return PickGenericScript(GSEG_FIDGET, gender, posture, 0);
+    return PickGenericScript(GSEG_FIDGET, gender, posture, NO_VOICE_ID);
 }
 
 // Retail: 0x06f01ab0
@@ -688,7 +689,7 @@ void __cdecl LoadGcsExclusions(char const* path)
 {
     INIReader reader;
     // An empty "voice" repeats the voice before it, also across sections.
-    unsigned int voiceID = 0;
+    VoiceProfileID voiceID = NO_VOICE_ID;
     if (!OpenContentDataINI(path, &reader))
         return;
     reader.WarnUnknownNames();
@@ -699,24 +700,24 @@ void __cdecl LoadGcsExclusions(char const* path)
             continue;
 
         // Scripts before the first "voice" of a section are ignored.
-        std::map<unsigned int, std::vector<std::string>>::iterator current = g_GcsExclusions.end();
+        std::map<VoiceProfileID, std::vector<std::string>>::iterator current = s_GcsExclusions.end();
         while (reader.ReadValue())
         {
             if (reader.IsValue("voice"))
             {
                 pub::GetVoiceID(voiceID, reader.GetValueString());
-                current = g_GcsExclusions.find(voiceID);
-                if (current == g_GcsExclusions.end())
+                current = s_GcsExclusions.find(voiceID);
+                if (current == s_GcsExclusions.end())
                 {
                     std::vector<std::string> const empty;
-                    std::pair<unsigned int const, std::vector<std::string>> const entry(voiceID, empty);
-                    current = g_GcsExclusions.insert(entry).first;
+                    std::pair<VoiceProfileID const, std::vector<std::string>> const entry(voiceID, empty);
+                    current = s_GcsExclusions.insert(entry).first;
                 }
             }
             else if (reader.IsValue("script"))
             {
                 std::string script(reader.GetValueString());
-                if (current == g_GcsExclusions.end())
+                if (current == s_GcsExclusions.end())
                 {
                     g_Fdump(FDUMP_ERROR,
                             "%s(%d) : *** ERROR: %s line %d: [GCS_Exclusions] script %s has no "

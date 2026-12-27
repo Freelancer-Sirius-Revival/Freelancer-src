@@ -14,6 +14,7 @@
 #include "INIReader.h"
 #include "FLIDMaker.h"
 #include "Csys.h"
+#include "IDTypes.h"
 #include "Render/ICamera.h"
 
 struct IFileSystem;
@@ -72,16 +73,10 @@ COMMON_API wchar_t const* __cdecl FiletimeToWstring(_FILETIME const& time);
 struct _GUID;
 COMMON_API _GUID* __cdecl ParseGUID(char const* text, _GUID* out);
 
-#ifdef COMMON_EXPORTS
-// True at start. Other modules use SinglePlayer() and SetMultiPlayer().
-extern bool g_SinglePlayer;
-#endif
 COMMON_API extern bool g_PlayerTrailAvailable; // retail: PlayerTrailAvailable
 
-COMMON_API extern IDString g_DeathCommFuse;  // retail: DEATH_COMM_FUSE
-COMMON_API extern IDString g_FireFailedSound;  // retail: FIRE_FAILED_SOUND
-COMMON_API extern IDString g_SndCargoJettisoned;  // retail: SND_CARGO_JETTISONED
-COMMON_API extern IDString g_SpaceflightLocationID;  // retail: SpaceflightLocationID
+COMMON_API extern IDString const DEATH_COMM_FUSE;
+COMMON_API extern BaseRoomID const SPACEFLIGHT_LOCATION_ID;  // retail: SpaceflightLocationID
 
 COMMON_API extern unsigned short const SUBOBJ_ID_NONE;
 COMMON_API extern unsigned short const SUBOBJ_ID_ROOT;

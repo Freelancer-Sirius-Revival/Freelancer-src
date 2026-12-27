@@ -13,61 +13,79 @@ class INIReader;
 
 COMMON_API bool __cdecl ReadConstants(char const* relPath);
 
-COMMON_API extern float g_CollisionDamageFactor;  // retail: COLLISION_DAMAGE_FACTOR
-COMMON_API extern float g_LootOwnerSafeTime;  // retail: LOOT_OWNER_SAFE_TIME
-COMMON_API extern float g_LootUnseenLifeTime;  // retail: LOOT_UNSEEN_LIFE_TIME
-COMMON_API extern float g_LootUnseenRadius;  // retail: LOOT_UNSEEN_RADIUS
-COMMON_API extern float g_MusicCrossFadeDelay;  // retail: MUSIC_CROSS_FADE_DELAY
-COMMON_API extern float g_JettisonedCargoVelocity;  // retail: JETTISONED_CARGO_VELOCITY
-COMMON_API extern float g_MuzzleConeAngle;  // retail: MUZZLE_CONE_ANGLE
-COMMON_API extern float g_FireFailedDelay;  // retail: FIRE_FAILED_DELAY
-// retail: PLAYER_COLLISION_GROUP_HIT_PTS_SCALE
-COMMON_API extern float g_PlayerCollisionGroupHitPtsScale;
-// retail: PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE
-COMMON_API extern float g_PlayerAttachedEquipHitPtsScale;
-COMMON_API extern int g_MaxPlayerAmmo;  // retail: MAX_PLAYER_AMMO
-COMMON_API extern float g_CommPlayerFarDist;  // retail: COMM_PLAYER_FAR_DIST
-COMMON_API extern float g_CommPlayerFarDistAtten;  // retail: COMM_PLAYER_FAR_DIST_ATTEN
-COMMON_API extern float g_ChatterMaxDist;  // retail: CHATTER_MAX_DIST
-COMMON_API extern float g_ChatterMaxDistAtten;  // retail: CHATTER_MAX_DIST_ATTEN
-COMMON_API extern float g_ChatterStartAtten;  // retail: CHATTER_START_ATTEN
-COMMON_API extern int g_CommConflictPriorityCutoff;  // retail: COMM_CONFLICT_PRIORITY_CUTOFF
-COMMON_API extern float g_WallaMaxDist;  // retail: WALLA_MAX_DIST
-COMMON_API extern float g_WallaMaxDistAtten;  // retail: WALLA_MAX_DIST_ATTEN
-COMMON_API extern float g_WallaStartAtten;  // retail: WALLA_START_ATTEN
-COMMON_API extern int g_WallaPriorityCutoff;  // retail: WALLA_PRIORITY_CUTOFF
+// There is one struct per section of the file, with the defaults. Each field has the name of its key.
+// The original exports each value as a variable of that name. PhySysConsts is in PhySys.h.
 
-namespace EngineEquipConsts
+// [Constants]
+struct GameConsts
 {
-    COMMON_API extern float g_CruisingSpeed;  // retail: CRUISING_SPEED
-    COMMON_API extern float g_CruiseAccelTime;  // retail: CRUISE_ACCEL_TIME
-    COMMON_API extern float g_CruiseDrag;  // retail: CRUISE_DRAG
-    COMMON_API extern float g_CruiseDisruptTime;  // retail: CRUISE_DISRUPT_TIME
-    COMMON_API extern float g_MaxDeltaFXThrottle;  // retail: MAX_DELTA_FX_THROTTLE
-    COMMON_API extern float g_MaxEngineFXThrottle;  // retail: MAX_ENGINE_FX_THROTTLE
-    COMMON_API extern float g_ThrottleSteadyTime;  // retail: THROTTLE_STEADY_TIME
-    COMMON_API extern float g_ThrottleAttenModRange;  // retail: THROTTLE_ATTEN_MOD_RANGE
-    // retail: DELTA_THROTTLE_ATTEN_MOD_CHANGING
-    COMMON_API extern float g_DeltaThrottleAttenModChanging;
-    // retail: DELTA_THROTTLE_ATTEN_MOD_STEADY
-    COMMON_API extern float g_DeltaThrottleAttenModSteady;
-    COMMON_API extern float g_CruiseSteadyTime;  // retail: CRUISE_STEADY_TIME
-    COMMON_API extern float g_DeltaCruiseAttenModSteady;  // retail: DELTA_CRUISE_ATTEN_MOD_STEADY
-    COMMON_API extern float g_CruiseAttenModRange;  // retail: CRUISE_ATTEN_MOD_RANGE
-}
+    float CollisionDamageFactor = 0.25f;
+    float LootOwnerSafeTime = 1.0f;
+    float LootUnseenLifeTime = 60.0f;
+    float LootUnseenRadius = 2500.0f;
+    float MusicCrossFadeDelay = 30.0f;
+    float JettisonedCargoVelocity = 10.0f;
+    float MuzzleConeAngle = 90.0f;
+    float FireFailedDelay = 1.0f;
+    float PlayerCollisionGroupHitPtsScale = 1.0f;
+    float PlayerAttachedEquipHitPtsScale = 1.0f;
+    IDString SndCargoJettisoned = {CreateID("cargo_jettison")};
+    IDString FireFailedSound = {CreateID("fire_dry")};
+    int MaxPlayerAmmo = 50;
+};
+COMMON_API extern GameConsts g_GameConsts;
 
-namespace ShieldEquipConsts
+// [EngineEquipConsts]
+struct EngineEquipConsts
 {
-    COMMON_API extern float g_HullDamageFactor;  // retail: HULL_DAMAGE_FACTOR
-}
+    float CruisingSpeed = 300.0f;
+    float CruiseAccelTime = 5.0f;
+    float CruiseDrag = 3.0f;
+    float CruiseDisruptTime = 0.0f;
+    float MaxDeltaFXThrottle = 0.1f;
+    float MaxEngineFXThrottle = 0.9f;
+    float ThrottleSteadyTime = 0.0f;
+    float ThrottleAttenModRange = 0.0f;
+    float DeltaThrottleAttenModChanging = 0.0f;
+    float DeltaThrottleAttenModSteady = 0.0f;
+    float CruiseSteadyTime = 0.0f;
+    float DeltaCruiseAttenModSteady = 0.0f;
+    float CruiseAttenModRange = 0.0f;
+};
+COMMON_API extern EngineEquipConsts g_EngineEquipConsts;
 
-namespace ThrusterEquipConsts
+// [ShieldEquipConsts]
+struct ShieldEquipConsts
 {
-    COMMON_API extern IDString g_InteriorSoundName;  // retail: INTERIOR_SOUND_NAME
-    COMMON_API extern IDString g_ExteriorSoundName;  // retail: EXTERIOR_SOUND_NAME
-    COMMON_API extern float g_MaxVolumeForce;  // retail: MAX_VOLUME_FORCE
-    COMMON_API extern float g_MinVolumeForce;  // retail: MIN_VOLUME_FORCE
-    COMMON_API extern float g_InsideConeAngle;  // retail: INSIDE_CONE_ANGLE
-    COMMON_API extern float g_OutsideConeAngle;  // retail: OUTSIDE_CONE_ANGLE
-    COMMON_API extern float g_OutsideConeAttenuation;  // retail: OUTSIDE_CONE_ATTENUATION
-}
+    float HullDamageFactor = 1.0f;
+};
+COMMON_API extern ShieldEquipConsts g_ShieldEquipConsts;
+
+// [ThrusterEquipConsts]
+struct ThrusterEquipConsts
+{
+    float MaxVolumeForce = 20000.0f;
+    float MinVolumeForce = 5000.0f;
+    float InsideConeAngle = 60.0f;
+    float OutsideConeAngle = 220.0f;
+    float OutsideConeAttenuation = -10.0f;
+    IDString InteriorSoundName = {CreateID("interior_thruster_sound")};
+    IDString ExteriorSoundName = {CreateID("exterior_thruster_sound")};
+};
+COMMON_API extern ThrusterEquipConsts g_ThrusterEquipConsts;
+
+// [CommConsts]
+struct CommConsts
+{
+    float CommPlayerFarDist = 2000.0f;
+    float CommPlayerFarDistAtten = -15.0f;
+    float ChatterMaxDist = 2000.0f;
+    float ChatterMaxDistAtten = -20.0f;
+    float ChatterStartAtten = -5.0f;
+    float WallaMaxDist = 2500.0f;
+    float WallaMaxDistAtten = -26.0f;
+    float WallaStartAtten = -8.0f;
+    int CommConflictPriorityCutoff = -2;
+    int WallaPriorityCutoff = -4;
+};
+COMMON_API extern CommConsts g_CommConsts;

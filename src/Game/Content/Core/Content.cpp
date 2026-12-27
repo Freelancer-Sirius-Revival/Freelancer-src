@@ -13,13 +13,17 @@
 
 HMODULE g_ContentModule = nullptr;
 
-unsigned int g_ContentNextUniqueID = 1;
-
 // Variables local to this file.
 namespace
 {
+    unsigned int s_NextContentTimerID = 1;
     bool s_ContentGcsClampEnabled = false;
 } // namespace
+
+unsigned int NextContentTimerID()
+{
+    return s_NextContentTimerID++;
+}
 
 // Retail: 0x06eeba10
 void __cdecl ContentSetGcsClampEnabled(bool enabled)
@@ -50,7 +54,7 @@ IDLL::~IDLL()
 // Types and helpers local to this file.
 namespace
 {
-    typedef IDLL* (*CreateFactoryFn)(char const* name, unsigned int controllerID,
+    typedef IDLL* (*CreateFactoryFn)(char const* name, ContentControllerID controllerID,
                                    void const* parms);
 
     struct FactoryEntry
@@ -91,7 +95,7 @@ namespace
 } // namespace
 
 // Retail: 0x06eeec50
-IDLL* __cdecl CreateInstance(unsigned int controllerID, char const* name, void const* parms)
+IDLL* __cdecl CreateInstance(ContentControllerID controllerID, char const* name, void const* parms)
 {
     for (int index = 0; index < FACTORY_COUNT; ++index)
     {

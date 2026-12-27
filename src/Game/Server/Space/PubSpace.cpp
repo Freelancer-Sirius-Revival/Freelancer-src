@@ -609,7 +609,7 @@ SERVER_API int __cdecl GetTarget(const WorldObjectID& objIDRef, WorldObjectID& o
 
 // -3 for a destroyed object, PUB_RESULT_INVALID_ARGUMENT for one without equipment.
 // Retail: 0x06cf91a0
-SERVER_API int __cdecl GetVoiceID(const WorldObjectID& objIDRef, unsigned int& outVoiceID)
+SERVER_API int __cdecl GetVoiceID(const WorldObjectID& objIDRef, VoiceProfileID& outVoiceID)
 {
     if (objIDRef == NO_OBJECT_ID) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* found = nullptr;
@@ -629,8 +629,8 @@ SERVER_API int __cdecl GetVoiceID(const WorldObjectID& objIDRef, unsigned int& o
 // in voiceID take those of the sender.
 // Retail: 0x06cf9230
 SERVER_API int __cdecl SendComm(WorldObjectID senderID, WorldObjectID targetID,
-                                 unsigned int voiceID, const Costume* costume,
-                                 unsigned int captionIDs, unsigned int const* textIDs,
+                                 VoiceProfileID voiceID, const Costume* costume,
+                                 unsigned int captionIDs, VoiceLineID const* textIDs,
                                  int textCount, unsigned int permutationIDs,
                                  float duration, bool interrupt)
 {
@@ -652,7 +652,7 @@ SERVER_API int __cdecl SendComm(WorldObjectID senderID, WorldObjectID targetID,
         if (system == nullptr) return PUB_RESULT_INVALID_ARGUMENT;
     }
 
-    unsigned int voice = voiceID;
+    VoiceProfileID voice = voiceID;
     const Costume* cost = costume;
     unsigned int captionIDsCopy = captionIDs;
     if (IsSetID(senderID))
@@ -664,7 +664,7 @@ SERVER_API int __cdecl SendComm(WorldObjectID senderID, WorldObjectID targetID,
             if (cobj != nullptr && IsObjectClass(cobj, CObject::CLASS_EQ_OBJ))
             {
                 CEqObj const* const eq = static_cast<CEqObj*>(cobj);
-                if (voice == 0)
+                if (voice == NO_VOICE_ID)
                     voice = eq->VoiceID;
                 if (costume == nullptr)
                     cost = &eq->GetSpaceCostume();

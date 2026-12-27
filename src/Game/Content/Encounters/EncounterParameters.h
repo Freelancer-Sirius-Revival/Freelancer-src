@@ -190,7 +190,7 @@ public:
     // MinCount and MaxCount.
     void BuildFormationBlocks(EncounterFormation const* formation,
                               std::list<ContentNpcShipParams>* blocks, SystemZone const* zone,
-                              unsigned int controllerID);
+                              ContentControllerID controllerID);
 };
 // All ships get a name and a reputation of the formation's faction.
 void __cdecl NameFormationBlocks(std::list<ContentNpcShipParams>* blocks,

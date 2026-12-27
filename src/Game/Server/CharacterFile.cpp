@@ -45,7 +45,10 @@
 #include <utility>
 #include <vector>
 
-// Constants and helpers local to this file.
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
+// Constants, variables and helpers local to this file.
 namespace
 {
 
@@ -56,6 +59,9 @@ constexpr int DEFAULT_MONEY = 1968;
 constexpr unsigned int DEFAULT_INTERFACE = 3;
 constexpr int MAX_SAVE_NAME_ATTEMPTS = 200;
 constexpr int AUTOSAVE_DESCRIPTION_CHARS = 512;
+
+// The file that PlayerData::SaveGame has written last. MissionSave copies it.
+char s_LastSavePath[MAX_PATH];
 
 // Returns the characters copied, without the terminator.
 // Retail: 0x06d03cf0
@@ -277,6 +283,53 @@ UniverseBaseID LoadBaseKey(INIReader& reader, char const* key, char const* path)
     return baseID;
 }
 
+// Whether a character can be on the base: the game has the base and its system.
+bool IsKnownBase(UniverseBaseID baseID)
+{
+    Universe::IBase const* const base = Universe::GetBase(baseID);
+    return base != nullptr && Universe::GetSystem(base->SystemID) != nullptr;
+}
+
+// A callback of ForEachFaction. Ends the search at a home base that the game has.
+bool __cdecl FindKnownHomeBase(unsigned /*factionID*/, NewCharFaction const* faction, void* outBaseID)
+{
+    for (UniverseBaseID const baseID : faction->Bases)
+    {
+        if (IsKnownBase(baseID))
+        {
+            *static_cast<UniverseBaseID*>(outBaseID) = baseID;
+            return false;
+        }
+    }
+    return true;
+}
+
+// For a `base` that the game does not have, such as one of a removed mod. Docks the character at
+// last_base or, because the game writes the same name for both keys, at the home base of new
+// characters. Without either the character stays in space (GA-250).
+void ReplaceUnknownBase(PlayerData::SavedCharacter& record, char const* unknownBase, char const* path)
+{
+    bool const useLastBase = IsKnownBase(record.LastBaseID);
+    UniverseBaseID baseID = record.LastBaseID;
+    if (!useLastBase)
+    {
+        baseID = NO_BASE_ID;
+        NewChar::g_TheDB->ForEachFaction(FindKnownHomeBase, &baseID);
+        if (baseID == NO_BASE_ID)
+            return;
+    }
+    Universe::IBase const* const base = Universe::GetBase(baseID);
+    g_Fdump(FDUMP_WARNING,
+          "%s(%d) : *** WARNING: %s: [Player] base = %s is no base of the game; the character is "
+          "docked at %s, %s\n",
+          __FILE__, __LINE__, path, unknownBase, base->Nickname.Value,
+          useLastBase ? "its last_base" : "the home base of new characters");
+    record.BaseID = baseID;
+    record.SystemID = base->SystemID;
+    // A room of the unknown base.
+    record.LocationID = NO_ROOM_ID;
+}
+
 // For `group` and `initial_rep`: the relations of a new member of the group.
 void LoadInitialReputationKey(INIReader& reader, PlayerData::SavedCharacter& record)
 {
@@ -425,6 +478,7 @@ bool LoadPlayerSection(INIReader& reader, PlayerData::SavedCharacter& record, ch
     CostumeTarget const comCostume = { &record.ComCostume, descriptions };
     CostumeTarget const baseCostume = { &record.BaseCostume, descriptions };
 
+    std::string unknownBase;
     int commentDepth = 0;
     while (reader.ReadValue())
     {
@@ -463,6 +517,7 @@ bool LoadPlayerSection(INIReader& reader, PlayerData::SavedCharacter& record, ch
         else if (reader.IsValue("base"))
         {
             record.BaseID = LoadBaseKey(reader, "base", path);
+            unknownBase = record.BaseID == NO_BASE_ID ? reader.GetValueString() : "";
         }
         else if (reader.IsValue("last_base"))
         {
@@ -586,6 +641,8 @@ bool LoadPlayerSection(INIReader& reader, PlayerData::SavedCharacter& record, ch
                 LoadCostumeKey(reader, baseCostume, key, file);
         }
     }
+    if (!unknownBase.empty())
+        ReplaceUnknownBase(record, unknownBase.c_str(), path);
     return true;
 }
 
@@ -716,7 +773,7 @@ bool PlayerData::MissionSave(unsigned int descripStrID)
     char destination[MAX_PATH];
     _makepath(destination, nullptr, accountDir, "AutoSave", "fl");
 
-    return CopyFileA(g_ServerLastSavePath, destination, FALSE) != 0;
+    return CopyFileA(s_LastSavePath, destination, FALSE) != 0;
 }
 
 // Multiplayer writes the file of the selected character. Single player asks the base and the skip
@@ -1235,8 +1292,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         return false;
     }
 
-    // MissionSave copies this file.
-    SafeStrcpy(g_ServerLastSavePath, MAX_PATH, writePath);
+    SafeStrcpy(s_LastSavePath, MAX_PATH, writePath);
 
     WrittenState const written = WritePlayerSection(writer, description, descripStrID);
 
@@ -1244,7 +1300,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     pub::Controller::PlayerSaveMessage saveEvent;
     saveEvent.PlayerID = ClientID;
     saveEvent.File = writer.File;
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_SAVE, &saveEvent);
+    SendToAll<Message::PLAYER_SAVE>(saveEvent);
     if (SinglePlayer())
         Server_SaveSinglePlayerState(&writer);
     ServerPluginsCharacterSave(ClientID, writer.File);
@@ -1453,7 +1509,7 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
     pub::Controller::PlayerLoadMessage event;
     event.PlayerID = sessionID;
     event.Reader = &reader;
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOAD, &event);
+    SendToAll<Message::PLAYER_LOAD>(event);
 
     return true;
 }

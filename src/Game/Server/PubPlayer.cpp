@@ -607,7 +607,7 @@ SERVER_API int __cdecl RewardGroup(GameClientID playerID, int amount)
 
 // Always returns 0. flag also makes the client save the game for the mission.
 // Retail: 0x06d56460
-SERVER_API int __cdecl SetMsnID(GameClientID playerID, unsigned int msnID, GameClientID subID,
+SERVER_API int __cdecl SetMsnID(GameClientID playerID, ContentControllerID msnID, GameClientID subID,
                                   bool flag, unsigned int param)
 {
     if (!g_Players.IsValid(playerID)) return 0;
@@ -623,7 +623,7 @@ SERVER_API int __cdecl SetMsnID(GameClientID playerID, unsigned int msnID, GameC
 
 // Always returns 0. An unknown player leaves outMsnID unchanged.
 // Retail: 0x06d56500
-SERVER_API int __cdecl GetMsnID(GameClientID playerID, unsigned int& outMsnID)
+SERVER_API int __cdecl GetMsnID(GameClientID playerID, ContentControllerID& outMsnID)
 {
     if (g_Players.IsValid(playerID))
     {
@@ -686,9 +686,9 @@ SERVER_API int __cdecl SetTrent(GameClientID playerID)
 }
 
 // Retail: 0x06d56720
-SERVER_API int __cdecl SendNNMessage(GameClientID playerID, unsigned int msgID)
+SERVER_API int __cdecl SendNNMessage(GameClientID playerID, VoiceLineID msgID)
 {
-    if (msgID == 0) return PUB_RESULT_INVALID_ARGUMENT;
+    if (msgID == NO_LINE_ID) return PUB_RESULT_INVALID_ARGUMENT;
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_INVALID_ARGUMENT;
     g_ClientInterface->SendServerSendNNMessage(playerID, msgID);
     return 0;
@@ -726,7 +726,7 @@ SERVER_API int __cdecl GetGroupMembers(GameClientID playerID, std::vector<GameCl
 // The mission log of the server stays unchanged.
 // Retail: 0x06d55960
 SERVER_API int __cdecl SetMissionObjectives(const GameClientID& playerID,
-                                            const unsigned int& missionID,
+                                            const ContentControllerID& missionID,
                                             const MissionObjective* objs, unsigned int count,
                                             const FmtStr& title, RmMissionType type,
                                             const FmtStr& desc)
@@ -754,7 +754,7 @@ SERVER_API int __cdecl SetMissionObjectives(const GameClientID& playerID,
 
 // The mission log of the server stays unchanged.
 // Retail: 0x06d55c10
-SERVER_API int __cdecl ReplaceMissionObjective(const GameClientID& playerID, const unsigned int& missionID, unsigned int index, const MissionObjective& obj)
+SERVER_API int __cdecl ReplaceMissionObjective(const GameClientID& playerID, const ContentControllerID& missionID, unsigned int index, const MissionObjective& obj)
 {
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     ServerReplaceMissionObjectiveInfo record;
@@ -767,7 +767,7 @@ SERVER_API int __cdecl ReplaceMissionObjective(const GameClientID& playerID, con
 }
 
 // Retail: 0x06d55d20
-SERVER_API int __cdecl SetMissionObjectiveState(const GameClientID& playerID, const unsigned int& missionID, int index, unsigned int state)
+SERVER_API int __cdecl SetMissionObjectiveState(const GameClientID& playerID, const ContentControllerID& missionID, int index, unsigned int state)
 {
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     ServerMissionObjectiveStateInfo record;

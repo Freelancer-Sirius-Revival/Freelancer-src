@@ -58,7 +58,7 @@ struct CFactionProps : public CCommReferrable
 {
     CFactionProps();
 
-    // Also fills g_FactionGroups with the groups that have a section.
+    // GetFactionGroups gives the groups that have a section.
     static void __cdecl LoadFactionProps(INIReader* reader);
 
     static void __cdecl LoadFactionGoods(INIReader* reader);
@@ -77,7 +77,7 @@ struct CFactionProps : public CCommReferrable
     // counts.
     std::map<unsigned int, unsigned int> Formations;
     std::vector<Costume> SpaceCostumes;
-    std::vector<unsigned int> Voices;
+    std::vector<VoiceProfileID> Voices;
     int McCostume;
 
     bool GetFormation(unsigned int key, unsigned int* out) const;
@@ -86,7 +86,7 @@ struct CFactionProps : public CCommReferrable
     bool PickSpaceCostume(int gender, Costume* out) const;
 
     // Draws a voice that has all bits of roles. False when there is none.
-    bool PickVoice(unsigned int roles, unsigned int* out) const;
+    bool PickVoice(unsigned int roles, VoiceProfileID* out) const;
 
     // Draws by the number of male and female voices. False without a voice.
     bool PickGender(CostumeGender* out) const;
@@ -201,9 +201,6 @@ private:
     std::list<FactionNamePair> m_PendingFormationDesigs;
 };
 
-typedef std::map<ReputationGroupID, CFactionProps> FactionPropsMap;
-typedef std::map<ReputationGroupID, FactionNames> FactionNamesMap;
-
 // empathy_rate: how much of a reputation change also applies to another group.
 struct FactionEmpathyRate
 {
@@ -224,13 +221,6 @@ struct FactionEmpathy
     std::vector<FactionEmpathyRate> EmpathyRates;  // lowest rate first
     float EventRates[4];                            // by FactionEmpathyEvent
 };
-
-typedef std::map<ReputationGroupID, FactionEmpathy> FactionEmpathyMap;
-
-extern FactionPropsMap g_FactionProps;
-extern FactionNamesMap g_FactionNames;
-extern FactionEmpathyMap g_FactionEmpathy;
-extern std::vector<ReputationGroupID> g_FactionGroups;
 
 void __cdecl LoadFactionEmpathy(char const* relativePath);
 

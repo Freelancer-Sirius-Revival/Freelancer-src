@@ -413,6 +413,8 @@ public:
     virtual float GetHitPoints() const override;
     virtual void SetHitPoints(float hit) override;
     virtual bool GetEquipDesc(EquipDesc& desc) const override;
+    // 1 for cargo with 0 hit points in the archetype. Other equipment has 0.
+    virtual double GetRelativeHealth() const override;
     virtual unsigned GetType() const;
     virtual void Init(float healthFrac, unsigned stackCount, CacheString const& hardpoint);
 

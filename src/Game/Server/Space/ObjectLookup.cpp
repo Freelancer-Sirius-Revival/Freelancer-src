@@ -27,6 +27,9 @@
 #include "Common/Solar.h"
 #include <cstdio>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Constants local to this file.
 namespace
 {
@@ -34,22 +37,43 @@ namespace
     constexpr float LAUNCH_OFFSET_RADII = 2.2f;
 } // namespace
 
+// Types and variables local to this file.
+namespace
+{
+    // The object that Server_FindObject found last. It is null when the object no longer exists.
+    // Server_LookupCacheForget clears it before the object leaves its system.
+    BaseWatcher s_LookupCacheObject;
+    // The system of that object, null for an object between two systems. The next search starts in
+    // this system. It stays set when the object is gone, until the systems are deleted.
+    CStarSystem* s_LookupCacheSystem = nullptr;
+
+    // The ships that left a dock in this update. ~CSrvShip takes itself out.
+    std::list<CSrvShip*> s_DockExitedShips;
+
+    struct InTransitObject
+    {
+        PhySys::CreateParms Parms;   // from LeaveSystem
+        CSrvGameObject* Obj;
+    };
+
+    // The objects between two systems.
+    std::list<InTransitObject> s_InTransitObjects;
+} // namespace
+
 // Retail: 0x06cfffd0
 void Server_PlayerSubsystemInit(bool allowPvp)
 {
-    g_AllowPvp = allowPvp;
+    Server_SetAllowPvp(allowPvp);
     SysDB_Initialize();
     ServerFuseDB::LoadAll();
 }
-
-CStarSystem* g_LookupCacheSystem = nullptr;
 
 // Retail: 0x06cffff0
 void Server_CleanupPhysics()
 {
     ServerFuseDB::Clear();
     SysDB_Shutdown();
-    g_LookupCacheSystem = nullptr;
+    s_LookupCacheSystem = nullptr;
 }
 
 // The player leaves his system. In single player the system is unloaded.
@@ -92,35 +116,31 @@ void PlayerDB_LeaveSystem(PlayerData& slot, GameClientID sessionID)
         payload.SystemID = (system != nullptr) ? system->GetSystemInfo()->NicknameID : systemID;
         payload.ToSystemID = NO_SYSTEM_ID;
         payload.PlayerID = sessionID;
-        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
+        SendToAll<Message::SYSTEM_EXIT>(payload);
     }
 
     if (!SinglePlayer() || system == nullptr || !system->Loaded)
         return;
     system->Loaded = false;
-    StarSystemID systemNickname = system->GetSystemInfo()->NicknameID;
-    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemNickname);
+    SendToAll<Message::SYSTEM_UNLOADED>(system->GetSystemInfo()->NicknameID);
     system->Unload();
 }
-
-// The ships that left a dock in this update.
-std::list<CSrvShip*> g_DockExitedShips;
 
 // Retail: 0x06d00130
 void ShipQueueDockExited(CSrvShip* exitedShip)
 {
-    g_DockExitedShips.push_back(exitedShip);
+    s_DockExitedShips.push_back(exitedShip);
 }
 
 // Removes all entries of the ship.
 // Retail: 0x06d00180
 void ShipForgetDockExited(CSrvShip const* exitedShip)
 {
-    std::list<CSrvShip*>::iterator it = g_DockExitedShips.begin();
-    while (it != g_DockExitedShips.end())
+    std::list<CSrvShip*>::iterator it = s_DockExitedShips.begin();
+    while (it != s_DockExitedShips.end())
     {
         if (*it == exitedShip)
-            it = g_DockExitedShips.erase(it);
+            it = s_DockExitedShips.erase(it);
         else
             ++it;
     }
@@ -134,16 +154,16 @@ void Server_UpdateSpace(float dt)
 
     Server_PumpPhantomEvents();
 
-    for (std::list<CSrvShip*>::iterator it = g_DockExitedShips.begin(); it != g_DockExitedShips.end(); ++it)
+    for (std::list<CSrvShip*>::iterator it = s_DockExitedShips.begin(); it != s_DockExitedShips.end(); ++it)
     {
         CSrvShip const* const exited = *it;
         pub::Controller::ShipLeftSystemMessage event;
         event.SystemID = exited->GetOwnerSystem()->GetSystemInfo()->NicknameID;
         event.ShipID = exited->GetID();
         event.GateID = exited->DockedObjID;
-        Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &event);
+        SendToAll<Message::SHIP_LEFT_SYSTEM>(event);
     }
-    g_DockExitedShips.clear();
+    s_DockExitedShips.clear();
 }
 
 // null for an unknown system.
@@ -156,31 +176,24 @@ CStarSystem* SysDB_LookupSystem(StarSystemID systemID)
     return nullptr;
 }
 
-// The objects between two systems.
-
-std::list<InTransitObject> g_InTransitObjects;
-
-// The object found last. See StarSystem.h.
-BaseWatcher g_LookupCacheObject;
-
 // Ends the transit. false when the object is not in transit.
 // Retail: 0x06d00380
 bool Server_TakeInTransit(CSrvGameObject const* obj, PhySys::CreateParms& outParms)
 {
-    std::list<InTransitObject>::iterator it = g_InTransitObjects.begin();
-    while (it != g_InTransitObjects.end() && it->Obj != obj)
+    std::list<InTransitObject>::iterator it = s_InTransitObjects.begin();
+    while (it != s_InTransitObjects.end() && it->Obj != obj)
         ++it;
-    if (it == g_InTransitObjects.end())
+    if (it == s_InTransitObjects.end())
         return false;
 
     outParms = it->Parms;
-    g_InTransitObjects.erase(it);
+    s_InTransitObjects.erase(it);
 
     // the cached system is wrong for it now
-    CWatchable const* const watched = g_LookupCacheObject.Target();
+    CWatchable const* const watched = s_LookupCacheObject.Target();
     if (watched != nullptr &&
         static_cast<CSrvGameObject const*>(static_cast<IObjRW const*>(watched)) == obj)
-        g_LookupCacheObject.Set(nullptr);
+        s_LookupCacheObject.Set(nullptr);
     return true;
 }
 
@@ -188,20 +201,20 @@ bool Server_TakeInTransit(CSrvGameObject const* obj, PhySys::CreateParms& outPar
 // Retail: 0x06d00410
 bool Server_DestroyInTransit(CSrvGameObject* obj)
 {
-    std::list<InTransitObject>::iterator it = g_InTransitObjects.begin();
-    while (it != g_InTransitObjects.end() && it->Obj != obj)
+    std::list<InTransitObject>::iterator it = s_InTransitObjects.begin();
+    while (it != s_InTransitObjects.end() && it->Obj != obj)
         ++it;
-    if (it == g_InTransitObjects.end())
+    if (it == s_InTransitObjects.end())
         return false;
 
-    g_InTransitObjects.erase(it);
+    s_InTransitObjects.erase(it);
 
-    CWatchable const* const watched = g_LookupCacheObject.Target();
+    CWatchable const* const watched = s_LookupCacheObject.Target();
     CSrvGameObject const* const cached = (watched != nullptr)
         ? static_cast<CSrvGameObject const*>(static_cast<IObjRW const*>(watched))
         : nullptr;
     if (cached == obj)
-        g_LookupCacheObject.Set(nullptr);
+        s_LookupCacheObject.Set(nullptr);
 
     ObjectDestroyedMessage event;
     event.KillerID = NO_OBJECT_ID;
@@ -210,7 +223,7 @@ bool Server_DestroyInTransit(CSrvGameObject* obj)
     event.Kind = DESTROY_VANISH;
     event.Position = {0.0f, 0.0f, 0.0f};
     event.ObjID = obj->GetID();
-    Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DESTROYED, &event);
+    SendToAll<Message::OBJECT_DESTROYED>(event);
 
     delete obj;
     return true;
@@ -222,22 +235,22 @@ void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms)
     InTransitObject entry;
     entry.Parms = parms;
     entry.Obj = obj;
-    g_InTransitObjects.push_back(entry);
+    s_InTransitObjects.push_back(entry);
 }
 
 // Call it before the object goes away or changes the system.
 // Retail: 0x06d005d0
 void Server_LookupCacheForget(WorldObjectID const& objID)
 {
-    CWatchable const* const watched = g_LookupCacheObject.Target();
+    CWatchable const* const watched = s_LookupCacheObject.Target();
     if (watched == nullptr)
         return;
     CSrvGameObject const* const obj =
         static_cast<CSrvGameObject const*>(static_cast<IObjRW const*>(watched));
     if (obj->Csimple()->GetID() != objID)
         return;
-    g_LookupCacheObject.Set(nullptr);
-    g_LookupCacheSystem = nullptr;
+    s_LookupCacheObject.Set(nullptr);
+    s_LookupCacheSystem = nullptr;
 }
 
 // Also finds destroyed objects that still exist, and objects between two systems; for those
@@ -248,7 +261,7 @@ bool Server_FindObject(WorldObjectID const& id, CSrvGameObject*& outObj, CStarSy
     outObj = nullptr;
     outSys = nullptr;
 
-    CWatchable const* const watched = g_LookupCacheObject.Target();
+    CWatchable const* const watched = s_LookupCacheObject.Target();
     if (watched != nullptr)
     {
         CSrvGameObject* const cached =
@@ -256,19 +269,19 @@ bool Server_FindObject(WorldObjectID const& id, CSrvGameObject*& outObj, CStarSy
         if (cached->Csimple()->GetID() == id)
         {
             outObj = cached;
-            outSys = g_LookupCacheSystem;
+            outSys = s_LookupCacheSystem;
             return true;
         }
     }
 
-    if (g_LookupCacheSystem != nullptr)
+    if (s_LookupCacheSystem != nullptr)
     {
-        outObj = g_LookupCacheSystem->FindObject(id);
-        outSys = g_LookupCacheSystem;
+        outObj = s_LookupCacheSystem->FindObject(id);
+        outSys = s_LookupCacheSystem;
     }
     if (outObj == nullptr)
     {
-        for (InTransitObject const& transit : g_InTransitObjects)
+        for (InTransitObject const& transit : s_InTransitObjects)
         {
             if (transit.Obj->GetID() == id)
             {
@@ -280,7 +293,7 @@ bool Server_FindObject(WorldObjectID const& id, CSrvGameObject*& outObj, CStarSy
         {
             for (auto& [systemID, system] : SysDB::g_SysMap)
             {
-                if (&system == g_LookupCacheSystem)
+                if (&system == s_LookupCacheSystem)
                     continue;
                 outObj = system.FindObject(id);
                 if (outObj != nullptr)
@@ -294,8 +307,8 @@ bool Server_FindObject(WorldObjectID const& id, CSrvGameObject*& outObj, CStarSy
         }
     }
 
-    g_LookupCacheObject.Set(static_cast<CWatchable const*>(outObj));
-    g_LookupCacheSystem = outSys;
+    s_LookupCacheObject.Set(static_cast<CWatchable const*>(outObj));
+    s_LookupCacheSystem = outSys;
     return true;
 }
 
@@ -329,8 +342,8 @@ CSrvGameObject* Server_LookupLiveObject(WorldObjectID flid)
     return obj;
 }
 
-// After a base: a docking ring or a free terminal of it, or else a point outside of the base. A
-// base without an object in the system gives the origin.
+// After a base: a docking ring or a free terminal of it, or else a point outside of the object with
+// this `base` (GA-251). A base without an object in the system gives the origin.
 //
 // Otherwise: the starting ring, or else the initial position of the player.
 //
@@ -354,8 +367,7 @@ void Server_GetLaunchPosition(GameClientID playerID, WorldObjectID* outObjID, in
                   __FILE__, __LINE__,
                   (unsigned int)g_Players[playerID].ExitedBaseID);
 
-            // This searches for an object by the id of the base.
-            CSrvGameObject const* const base = system->FindObject((WorldObjectID)g_Players[playerID].ExitedBaseID);
+            CSrvGameObject const* const base = system->FindBaseSolar(g_Players[playerID].ExitedBaseID);
             CObject const* const baseRaw = (base != nullptr) ? base->GetCObject() : nullptr;
             CSimple const* const baseSimple = ObjectCast<CSimple>(baseRaw, CObject::CLASS_SIMPLE);
 
@@ -380,10 +392,18 @@ void Server_GetLaunchPosition(GameClientID playerID, WorldObjectID* outObjID, in
             double const len = std::sqrt((double)dir.x * dir.x +
                                          (double)dir.y * dir.y +
                                          (double)dir.z * dir.z);
-            double const inv = 1.0 / len;
-            dir.x = (float)(dir.x * inv);
-            dir.y = (float)(dir.y * inv);
-            dir.z = (float)(dir.z * inv);
+            if (len > 0.0)
+            {
+                double const inv = 1.0 / len;
+                dir.x = (float)(dir.x * inv);
+                dir.y = (float)(dir.y * inv);
+                dir.z = (float)(dir.z * inv);
+            }
+            else
+            {
+                // The base is at the origin.
+                dir = {0.0f, 0.0f, 1.0f};
+            }
 
             Vector center;
             float const radius = baseSimple->GetPhysicalRadiusR(center);
@@ -415,12 +435,7 @@ void Server_GetLaunchPosition(GameClientID playerID, WorldObjectID* outObjID, in
             }
             else
             {
-                g_ReportedFreeTerminal = pub::AI::NO_DOCK_PORT;
-                pub::Controller::FreeTerminalRequestMessage msg;
-                msg.DockTargetID = *outObjID;
-                msg.PlayerID = playerID;
-                Server_ControllerDispatch(0, pub::Controller::Message::FREE_TERMINAL_REQUEST, &msg);
-                int const reported = g_ReportedFreeTerminal;
+                int const reported = Server_RequestFreeTerminal(*outObjID, playerID);
                 *outKind = (reported == pub::AI::NO_DOCK_PORT) ? FIRST_LAUNCH_PORT : reported;
             }
 

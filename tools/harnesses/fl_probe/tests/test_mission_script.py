@@ -125,6 +125,15 @@ class ParseMissionTest(unittest.TestCase):
         self.assertEqual(parsed.objectives, {"obj_fly": 500, "obj_wait": 510})
         self.assertEqual(parsed.lines_sent_by(parsed.triggers["start"]), ["dx_hello", "dx_bye"])
 
+    def test_corrections(self):
+        parsed = script()
+        mission_script.add_corrections(parsed, r'''
+            {"Missions\\M99\\m99.ini", "Watch",
+             "Act_ChangeState = SUCCEED", "Act_DeactTrig = left"},
+            {"Missions\\M98\\m98.ini", "bye", "Act_ActTrig = watch", "Act_DeactTrig = left"},''')
+        self.assertEqual(parsed.triggers["watch"].targets("Act_DeactTrig"), ["left"])
+        self.assertEqual(parsed.triggers["bye"].targets("Act_DeactTrig"), [])
+
     def test_nickname_id(self):
         # Numbers of a log and of a save of the game.
         self.assertEqual(mission_script.nickname_id("Li01"), 2208796239)

@@ -35,7 +35,8 @@
 #include "Common/ResaleFractions.h"
 #include <cstddef>
 
-char g_RestartFileName[RESTART_FILENAME_SIZE] = "Restart";
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
 
 // Constants local to this file.
 namespace
@@ -44,6 +45,7 @@ namespace
     constexpr int TEARDOWN_CASH = 666;
     constexpr int STACK_COUNT_LIMIT = 1000000;
     constexpr float USED_PRICE_ROUNDING = 0.4999989867f;
+    constexpr int RESTART_FILENAME_SIZE = 64;
 } // namespace
 
 // From decomp_extended.ini.
@@ -57,6 +59,9 @@ namespace
 
     // [Economy] max_cash
     int s_MaxCash = DEFAULT_MAX_CASH;
+
+    // [Saves] restart_file_name, without the extension.
+    char s_RestartFileName[RESTART_FILENAME_SIZE] = "Restart";
 
     // [Saves] reuse_restart_file: single player loads an existing Restart.fl. Otherwise the file
     // is written again at each login.
@@ -83,7 +88,7 @@ namespace
                            "Single player loads the existing Restart.fl at login, as in the "
                            "original. Off: the old Restart.fl is skipped and written anew from "
                            "the new-game template at every login."),
-        DecompExtended::Text("Saves", "restart_file_name", g_RestartFileName, "Restart",
+        DecompExtended::Text("Saves", "restart_file_name", s_RestartFileName, "Restart",
                            DecompExtended::SIDE_SERVER,
                            "Name, without .fl, of the save in each account folder that a new "
                            "single player game starts from; it is never offered for deletion. "
@@ -98,6 +103,11 @@ namespace
 
     DecompExtended::Registration s_PlayerDataKeysRegistration(PLAYER_DATA_KEYS);
 } // namespace
+
+std::string Server_RestartFileName()
+{
+    return std::string(s_RestartFileName) + ".fl";
+}
 
 // Disconnects the client in multiplayer.
 // Retail: 0x06d48d20
@@ -137,8 +147,7 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
         _makepath(searchPattern, nullptr, accountDir, "*", "fl");
         struct _finddata_t findData;
         intptr_t const findHandle = _findfirst(searchPattern, &findData);
-        char restartName[MAX_PATH];
-        sprintf(restartName, "%s.fl", g_RestartFileName);
+        std::string const restartName = Server_RestartFileName();
         bool foundRestart = false;
         if (findHandle != INVALID_FIND_HANDLE)
         {
@@ -146,11 +155,11 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
             while (findResult == 0)
             {
                 bool const skip = !s_ReuseRestartFile && SinglePlayer() &&
-                                  _stricmp(findData.name, restartName) == 0;
+                                  _stricmp(findData.name, restartName.c_str()) == 0;
                 if (!skip && LoadSavedCharacter(accountDir, findData.name))
                 {
                     result = LOGIN_ACCEPTED;
-                    if (!foundRestart && _stricmp(findData.name, restartName) == 0)
+                    if (!foundRestart && _stricmp(findData.name, restartName.c_str()) == 0)
                         foundRestart = true;
                 }
                 findResult = _findnext(findHandle, &findData);
@@ -161,7 +170,7 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
         if (SinglePlayer())
         {
             if (!foundRestart && g_Players.CreateRestartFile(accountDir) &&
-                LoadSavedCharacter(accountDir, restartName))
+                LoadSavedCharacter(accountDir, restartName.c_str()))
             {
                 result = LOGIN_ACCEPTED;
             }
@@ -283,7 +292,7 @@ PlayerData::PlayerData()
       EquipSnapshot(), RankLevel(0), MoneyNeededToNextRank(0),
       DifficultyScale(1.0f), NumKills(0), NumMissionSuccesses(0),
       NumMissionFailures(0), RepVibe(NO_VIBE_ID), RelativeHealth(0.0f), Group(nullptr),
-      GroupMissionID(0), GroupMissionSetBy(NO_CLIENT_ID), TotalEarned(0), ClientID(NO_CLIENT_ID),
+      GroupMissionID(NO_CONTROLLER_ID), GroupMissionSetBy(NO_CLIENT_ID), TotalEarned(0), ClientID(NO_CLIENT_ID),
       CheatReported(false), AutosaveSkipPending(false), SaveFailureCount(0), StartingRing{0},
       SelectedCharacter(), WeaponGroupName(), InterfaceState(0), MissionLog(),
       VisitMap(), PendingVisits(), EquipIDGenerator(), TradeOffer(nullptr),
@@ -366,9 +375,8 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
         g_Players.Cleanup(ClientID);
     }
 
-    char restartName[MAX_PATH];
+    std::string const restartName = Server_RestartFileName();
     char autoSaveName[MAX_PATH];
-    sprintf(restartName, "%s.fl", g_RestartFileName);
     sprintf(autoSaveName, "%s.fl", "AutoSave");
 
     for (auto const& [characterID, saved] : SavedCharacters)
@@ -376,7 +384,7 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
         CharacterSet::CharacterInfo* info = new CharacterSet::CharacterInfo();
 
         info->ID = characterID;
-        info->IsRestart = _stricmp(restartName, saved.FileName) == 0;
+        info->IsRestart = _stricmp(restartName.c_str(), saved.FileName) == 0;
         info->IsAutoSave = _stricmp(autoSaveName, saved.FileName) == 0;
         info->Name = saved.Name;
         info->Description = saved.Description;
@@ -402,7 +410,7 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
         info->SystemID = saved.SystemID;
         info->BaseID = saved.BaseID;
         info->LocationID = saved.LocationID;
-        info->VoiceID = CreateID(saved.Voice.Data);
+        info->VoiceID = (VoiceProfileID)CreateID(saved.Voice.Data);
         info->Rank = saved.Rank;
         info->BaseCostume.CopyFrom(&saved.BaseCostume);
         info->ComCostume.CopyFrom(&saved.ComCostume);
@@ -442,9 +450,7 @@ bool PlayerData::DestroyCharacter(CharacterID const& id, GameClientID sessionID)
         return false;
     PlayerData::SavedCharacter& record = it->second;
 
-    char restartName[sizeof(record.FileName)];
-    sprintf(restartName, "%s.fl", g_RestartFileName);
-    if (_stricmp(record.FileName, restartName) == 0)
+    if (_stricmp(record.FileName, Server_RestartFileName().c_str()) == 0)
         return false;
 
     char accountDir[MAX_PATH];
@@ -557,11 +563,11 @@ namespace
     // logout and a new login.
     void LogOutCharacter(PlayerData const& owner, GameClientID sessionID)
     {
-        Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &sessionID);
+        SendToAll<Message::PLAYER_LOGOUT>(sessionID);
         if (owner.Group != nullptr)
             owner.Group->HandleClientLogout(sessionID);
         PlayerDB_RemoveFromPlayerLists(sessionID);
-        Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGIN, &sessionID);
+        SendToAll<Message::PLAYER_LOGIN>(sessionID);
     }
 } // namespace
 
@@ -689,7 +695,7 @@ void PlayerData::MergeVisitFlags(unsigned int id, unsigned char visitFlags)
     VisitMap[id] |= visitFlags;
 }
 
-void PlayerData::SetGroupMission(unsigned int missionID, GameClientID setBy)
+void PlayerData::SetGroupMission(ContentControllerID missionID, GameClientID setBy)
 {
     GroupMissionID = missionID;
     GroupMissionSetBy = setBy;
@@ -1079,7 +1085,7 @@ void PlayerData::SetShipArch(GameArchetypeID shipArch)
 
     g_ClientInterface->SendServerSetShipArch(ClientID, shipArch);
     // Not PLAYER_WORTH_CHANGED as in the other functions.
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_SHIP_ARCH_SET, &ClientID);
+    SendToAll<Message::PLAYER_SHIP_ARCH_SET>(ClientID);
 }
 
 // The client is not told.
@@ -1106,7 +1112,7 @@ void PlayerData::ModifyEquipment(unsigned short id, CacheString const& hardpoint
     item->SetStatus(health);
     item->SetEquipped(equipped);
 
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
+    SendToAll<Message::PLAYER_WORTH_CHANGED>(ClientID);
 }
 
 // notify tells the client.
@@ -1139,7 +1145,7 @@ void PlayerData::LoadEquipment(EquipDescList const& newList)
 
     EquipDescVector wire(Equipment);
     g_ClientInterface->SendServerSetEquipment(ClientID, wire);
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
+    SendToAll<Message::PLAYER_WORTH_CHANGED>(ClientID);
 }
 
 void PlayerData::SendLongEquipmentList()
@@ -1204,7 +1210,7 @@ unsigned short PlayerData::AddEquipment(GameArchetypeID archID, CacheString cons
         g_ClientInterface->SendServerSetAddItem(ClientID, combined, desc);
     }
 
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
+    SendToAll<Message::PLAYER_WORTH_CHANGED>(ClientID);
     return equipID;
 }
 
@@ -1223,7 +1229,7 @@ void PlayerData::RemoveEquipment(unsigned short id, int count, bool notify)
         g_ClientInterface->SendServerSetRemoveItem(ClientID, result, id, count);
     }
 
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
+    SendToAll<Message::PLAYER_WORTH_CHANGED>(ClientID);
 }
 
 // Nothing happens when the player does not have the cargo.
@@ -1289,7 +1295,7 @@ void PlayerData::SetCash(int cash)
         cash = s_MaxCash;
     Cash = cash;
     g_ClientInterface->SendServerSetCash(ClientID, cash);
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
+    SendToAll<Message::PLAYER_WORTH_CHANGED>(ClientID);
 }
 
 // countEarned adds the amount to TotalEarned, even when the cash does not change.
@@ -1307,7 +1313,7 @@ void PlayerData::AdjustCash(int amount, bool countEarned)
         newCash = s_MaxCash;
     Cash = newCash;
     g_ClientInterface->SendServerSetCash(ClientID, newCash);
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
+    SendToAll<Message::PLAYER_WORTH_CHANGED>(ClientID);
 }
 
 // Retail: 0x06d4f560

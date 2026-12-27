@@ -38,12 +38,12 @@ enum GcsNameResult
 
 // Picks a recording "<name>_NN<suffix>" of the voice; low numbers are more likely. *out is
 // empty when the voice or its recordings are missing.
-int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voiceID,
+int __cdecl PickVoiceLine(char const* name, char const* suffix, VoiceProfileID voiceID,
                           FixedString<0x40>* out);
 
 // The recording PickVoiceLine picks, or an empty name.
 FixedString<0x40> __cdecl MakeVoiceLineName(char const* name, char const* suffix,
-                                        unsigned int voiceID);
+                                        VoiceProfileID voiceID);
 
 // The voice prefix of a base (msg_id_prefix). *out stays as it is for an unknown base.
 int __cdecl GetBaseMsgIDPrefix(UniverseBaseID baseID, FixedString<0x40>* out);
@@ -72,7 +72,7 @@ bool __cdecl HasFormationWingmen(CContentSpaceObj* ship);
 void __cdecl MakeNumberNames(int number, char const* suffix, std::vector<FixedString<0x40>>* out);
 // The voice line of a flee reason.
 FixedString<0x40> __cdecl MakeFleeReasonName(pub::AI::CContentCallback::FleeReason reason,
-                                             unsigned int voiceID);
+                                             VoiceProfileID voiceID);
 // True for the formation leaders that give orders in combat, one in five by the id. The wingmen of
 // such a leader say nothing on their own.
 bool __cdecl GivesFormationOrders(CContentSpaceObj const* leader);
@@ -135,9 +135,9 @@ public:
 
     WorldObjectID Speaker;
     WorldObjectID Listener;
-    unsigned int VoiceID;               // 0 for the speaker's own
+    VoiceProfileID VoiceID;             // 0 for the speaker's own
     int CostumeID;                      // 0 for none
-    std::vector<unsigned int> TextIDs;
+    std::vector<VoiceLineID> TextIDs;
     CSystemInfo* System;                // null makes the line unplayable
     // String id of the order in which the client plays the texts (GcsPermutationIDs). A line
     // without it cannot play.
@@ -395,21 +395,12 @@ struct GcsDelayedMessage
     StarSystemID SystemID;
     WorldObjectID Speaker;
     WorldObjectID Listener;
-    unsigned int LastTextID;
+    VoiceLineID LastTextID;
     float Elapsed;                      // seconds
     float Delay;
 };
 
-// Sets g_GcsConversationManager before the members of the manager exist and clears it after
-// they are gone.
-class GcsConversationManagerInstance
-{
-public:
-    GcsConversationManagerInstance();
-    ~GcsConversationManagerInstance();
-};
-
-class CGcsConversationManager : public GcsConversationManagerInstance
+class CGcsConversationManager
 {
 public:
     CGcsConversationManager();
@@ -436,8 +427,6 @@ private:
 };
 
 extern CGcsConversationManager g_GcsConversations;
-// Null while there is no manager.
-extern CGcsConversationManager* g_GcsConversationManager;
 
 enum GcsHandlerType
 {
@@ -490,9 +479,6 @@ public:
     void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
     GcsHandlerType GetType() const override;
 };
-
-// Squared range in which players hear the idle talk of a ship.
-extern float g_GcsFidgetRangeSquared;
 
 // Idle talk of NPC ships near players.
 class CGcsFidgetHandler : public CGcsHandler

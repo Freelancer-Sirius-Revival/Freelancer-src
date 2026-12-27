@@ -4,6 +4,7 @@
 
 #include "ServerPlugins.h"
 
+#include "AntiCheat.h"
 #include "Server/IServerImpl.h"
 #include "Common/PluginHost.h"
 
@@ -33,7 +34,9 @@ namespace
     };
 
     // The server as its clients see it. The other functions are those of IServerImpl, which has no
-    // data. A call that one of them makes on itself also comes through here.
+    // data. A call that one of them makes on itself also comes through here. Calls without a
+    // session are tested here against the sender of the packet, because a plugin that calls
+    // g_Server may name any player or ship.
     class CClientCallFilter : public IServerImpl
     {
     public:
@@ -110,14 +113,14 @@ namespace
         void LaunchComplete(WorldObjectID baseObjID, WorldObjectID objectID) override
         {
             CClientCall const call(DECOMP_SERVER_LAUNCH_COMPLETE, NO_CLIENT_ID, (unsigned int)objectID, (unsigned int)baseObjID, 0, nullptr);
-            if (!call.IsRefused())
+            if (!call.IsRefused() && AntiCheat::AcceptCompletion("launch_complete", objectID))
                 IServerImpl::LaunchComplete(baseObjID, objectID);
         }
 
         void JumpInComplete(StarSystemID systemID, WorldObjectID objectID) override
         {
             CClientCall const call(DECOMP_SERVER_JUMP_IN_COMPLETE, NO_CLIENT_ID, (unsigned int)objectID, (unsigned int)systemID, 0, nullptr);
-            if (!call.IsRefused())
+            if (!call.IsRefused() && AntiCheat::AcceptCompletion("jump_in_complete", objectID))
                 IServerImpl::JumpInComplete(systemID, objectID);
         }
 
@@ -219,6 +222,19 @@ namespace
             CClientCall const call(DECOMP_SERVER_TERMINATE_TRADE, sessionID, 0, (unsigned int)reason, 0, nullptr);
             if (!call.IsRefused())
                 IServerImpl::TerminateTrade(sessionID, reason);
+        }
+
+        // These have no hook.
+        void Hail(WorldObjectID shipID, WorldObjectID targetID, StarSystemID systemID) override
+        {
+            if (AntiCheat::AcceptHail(shipID))
+                IServerImpl::Hail(shipID, targetID, systemID);
+        }
+
+        void StopTradeRequest(GameClientID sessionID) override
+        {
+            if (AntiCheat::AcceptStopTradeRequest(sessionID))
+                IServerImpl::StopTradeRequest(sessionID);
         }
     };
 

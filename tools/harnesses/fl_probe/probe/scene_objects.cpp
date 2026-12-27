@@ -26,7 +26,7 @@ namespace probe {
 //   Common.dll's CreateID. Single player only: a multiplayer client reaches its own ship.
 // - pop_sphere calls Content.dll's SpacePopAddExclusionSphere / SpacePopRemoveExclusionSphere
 //   (found in Content.pdb, with or without the systemID parameter of the build); the marker
-//   `pop_spheres` reads g_SpacePopExclusionSpheres.
+//   `pop_spheres` reads s_SpacePopExclusionSpheres (g_ in version 1.2).
 // - rm_objective_zone: Content.dll's import of pub::Zone::GetSystem is hooked; a call from the
 //   last call site inside CRandomMissionLoader::PickObjectiveZone (Content.pdb) is the picked
 //   zone of a random mission offer, the calls from its other site are the candidates.
@@ -1300,8 +1300,12 @@ void ResolvePopSpheres(HMODULE content) {
         PdbGlobalSearch vtable = {"CRandomMissionLoader::`vftable'", 0};
         SymEnumSymbols(symHandle, base, "*CRandomMissionLoader::`vftable'", FindPdbGlobal, &vtable);
         p.loaderVtable = static_cast<uintptr_t>(vtable.address);
-        PdbGlobalSearch spheres = {"g_SpacePopExclusionSpheres", 0};
-        SymEnumSymbols(symHandle, base, "*g_SpacePopExclusionSpheres", FindPdbGlobal, &spheres);
+        PdbGlobalSearch spheres = {"s_SpacePopExclusionSpheres", 0};
+        SymEnumSymbols(symHandle, base, "*s_SpacePopExclusionSpheres", FindPdbGlobal, &spheres);
+        if (spheres.address == 0) {
+            spheres = {"g_SpacePopExclusionSpheres", 0};  // up to version 1.2
+            SymEnumSymbols(symHandle, base, "*g_SpacePopExclusionSpheres", FindPdbGlobal, &spheres);
+        }
         p.vector = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(spheres.address));
         p.firstOffset = -1;
         if (spheres.typeIndex != 0) {

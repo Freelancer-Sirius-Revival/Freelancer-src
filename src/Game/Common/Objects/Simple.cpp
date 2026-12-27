@@ -134,10 +134,14 @@ void CSimple::SetHitPts(float newHitPts)
     m_HitPts = newHitPts;
 }
 
+// An object with 0 hit points in the archetype counts as undamaged (GA-252).
 // Retail: 0x062b5fe0
 double CSimple::GetRelativeHealth() const
 {
-    return (double)m_HitPts / GetArchetype()->HitPts;
+    float const maxHitPts = GetMaxHitPts();
+    if (maxHitPts == 0.0f)
+        return 1.0;
+    return (double)m_HitPts / maxHitPts;
 }
 
 // Retail: 0x062b5f60

@@ -31,17 +31,19 @@ struct NpcShipArch
 
 typedef std::map<unsigned int, NpcShipArch> NpcShipArchMap;
 
-extern NpcShipArchMap g_NpcShipArchs;
+// The functions without a map use the archetypes of missions\npcships.ini.
 
 // Reads all [NPCShipArch] sections. The first one with a nickname counts.
+void LoadNpcShipArchs(INIReader* reader);
 void __cdecl LoadNpcShipArchs(INIReader* reader, NpcShipArchMap* map);
 
 void __cdecl ClearNpcShipArchs();
 
+NpcShipArch* FindNpcShipArch(unsigned int id);
 NpcShipArch* __cdecl FindNpcShipArch(unsigned int id, NpcShipArchMap* map);
 
 // The first archetype with this ship, by nickname id. Null when there is none.
-NpcShipArch* __cdecl FindNpcShipArchByShip(GameArchetypeID shipArchetype, NpcShipArchMap* map);
+NpcShipArch* __cdecl FindNpcShipArchByShip(GameArchetypeID shipArchetype);
 
 // Adds the accessories to those the costume has. True when head and body are known.
 bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader);
@@ -50,7 +52,7 @@ bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader);
 struct NpcCharacterDesc
 {
     Costume Appearance;
-    unsigned int Voice;
+    VoiceProfileID Voice;
     int IndividualName;
     ReputationGroupID Affiliation;
     IDString Nickname;
@@ -63,10 +65,11 @@ struct NpcCharacterDesc
     bool IsComplete() const;
 };
 
-typedef std::map<unsigned int, NpcCharacterDesc> NpcCharacterDescMap;
-
-// From missions\specific_npc.ini.
-extern NpcCharacterDescMap g_SpecificNpcs;
+// The characters of missions\specific_npc.ini. Of two with one nickname the first is kept.
+void LoadSpecificNpcs();
+void ClearSpecificNpcs();
+// Null when no such character is loaded.
+NpcCharacterDesc const* FindSpecificNpc(char const* nickname);
 
 bool __cdecl LoadNpcCharacterDesc(IDString* outNickname, NpcCharacterDesc* desc, INIReader* reader);
 
@@ -77,7 +80,7 @@ struct MsnNpc
     int IndividualName;
     IDString NpcShipArch;
     Costume Appearance;
-    unsigned int Voice;
+    VoiceProfileID Voice;
     IDString Nickname;
 
     MsnNpc();

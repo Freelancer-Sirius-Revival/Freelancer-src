@@ -22,6 +22,9 @@
 #include "../ServerInternal.h"
 #include "Common/DecompExtended.h"
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Constants local to this file.
 namespace
 {
@@ -356,7 +359,7 @@ void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* 
     // 0.75 to 1.25
     double const speed =
         ((double)((float)rand() * RAND_SCALE_FLOAT) * LOOT_JITTER_RANGE + LOOT_JITTER_MIN) *
-        (double)g_JettisonedCargoVelocity;
+        (double)g_GameConsts.JettisonedCargoVelocity;
     double const length = sqrt(
         ((double)outVel->x * outVel->x + (double)outVel->y * outVel->y) +
         (double)outVel->z * outVel->z);
@@ -405,7 +408,7 @@ bool CSrvShip::LightFuse(WorldObjectID sourceID, IDString const& fuseID,
     bool const lit = CSrvEqObj::LightFuse(sourceID, fuseID, subObjID, atT, lifetime);
     if (!lit)
         return lit;
-    if (fuseID.ID != g_DeathCommFuse.ID)
+    if (fuseID.ID != DEATH_COMM_FUSE.ID)
         return lit;
 
     CShip const* const raw = static_cast<CShip*>(m_Object);
@@ -512,7 +515,7 @@ int CSrvShip::LaunchComplete(WorldObjectID baseObjID)
     pub::Controller::LaunchCompleteMessage msg;
     msg.BaseObjID = baseObjID;
     msg.ShipID = GetID();
-    Server_ControllerDispatch(0, pub::Controller::Message::LAUNCH_COMPLETE, &msg);
+    SendToAll<Message::LAUNCH_COMPLETE>(msg);
     return 0;
 }
 
@@ -523,7 +526,7 @@ int CSrvShip::JumpInComplete(StarSystemID systemID)
     pub::Controller::JumpInCompleteMessage msg;
     msg.SystemID = systemID;
     msg.ShipID = GetID();
-    Server_ControllerDispatch(0, pub::Controller::Message::JUMP_IN_COMPLETE, &msg);
+    SendToAll<Message::JUMP_IN_COMPLETE>(msg);
     Invincibility cmd = {};
     cmd.Type = INVINCIBILITY_DOCKING;
     cmd.MaxHPLoss = 1.0f;
@@ -555,7 +558,7 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, GameClientID sour
     msg.EquipID = equipID;
     msg.GoodID = Arch2Good(cargo->EquipArch()->GetID());
     msg.Count = amount;
-    Server_ControllerDispatch(0, pub::Controller::Message::CARGO_JETTISONED, &msg);
+    SendToAll<Message::CARGO_JETTISONED>(msg);
 
     CEquip* const pod = cargo->GetCargoPod();
     if (pod != nullptr)
@@ -718,7 +721,7 @@ int CSrvShip::RequestEvent(RequestEventType requestType, WorldObjectID const* ta
         msg.DockTargetID = *targetID;
         msg.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
         msg.NoTimeout = noTimeout;
-        Server_ControllerDispatch(0, pub::Controller::Message::DOCK_REQUEST, &msg);
+        SendToAll<Message::DOCK_REQUEST>(msg);
         return 0;
     }
     if (requestType == REQUEST_EVENT_FORMATION)
@@ -727,7 +730,7 @@ int CSrvShip::RequestEvent(RequestEventType requestType, WorldObjectID const* ta
         msg.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
         msg.ShipID = GetID();
         msg.TargetID = *targetID;
-        Server_ControllerDispatch(0, pub::Controller::Message::FORMATION_REQUEST, &msg);
+        SendToAll<Message::FORMATION_REQUEST>(msg);
         return 0;
     }
     if (requestType == REQUEST_EVENT_TRADELANE)
@@ -737,7 +740,7 @@ int CSrvShip::RequestEvent(RequestEventType requestType, WorldObjectID const* ta
         msg.RingID = *targetID;
         msg.EndRingID = *secondID;
         msg.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
-        Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_REQUEST, &msg);
+        SendToAll<Message::TRADELANE_REQUEST>(msg);
         return 0;
     }
     m_DockInUse = false;
@@ -756,7 +759,7 @@ int CSrvShip::RequestCancel(RequestEventType requestType, WorldObjectID const* t
         pub::Controller::DockCancelMessage msg;
         msg.ShipID = GetID();
         msg.TargetID = *targetID;
-        Server_ControllerDispatch(0, pub::Controller::Message::DOCK_CANCEL, &msg);
+        SendToAll<Message::DOCK_CANCEL>(msg);
     }
     else if (requestType == REQUEST_EVENT_FORMATION)
     {
@@ -764,7 +767,7 @@ int CSrvShip::RequestCancel(RequestEventType requestType, WorldObjectID const* t
         msg.ShipID = GetID();
         msg.TargetID = *targetID;
         msg.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
-        Server_ControllerDispatch(0, pub::Controller::Message::FORMATION_LEAVE, &msg);
+        SendToAll<Message::FORMATION_LEAVE>(msg);
     }
     else if (requestType == REQUEST_EVENT_TRADELANE)
     {
@@ -772,7 +775,7 @@ int CSrvShip::RequestCancel(RequestEventType requestType, WorldObjectID const* t
         msg.ShipID = GetID();
         msg.TargetID = *targetID;
         msg.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
-        Server_ControllerDispatch(0, pub::Controller::Message::TRADELANE_RELEASE, &msg);
+        SendToAll<Message::TRADELANE_RELEASE>(msg);
     }
 
     Invincibility cmd = {};

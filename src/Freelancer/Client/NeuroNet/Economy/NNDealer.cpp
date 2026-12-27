@@ -59,8 +59,8 @@ namespace
 {
     CWinfactory<CNNDealer> s_NNDealerFactory("NN_Dealer");
 
-    unsigned const NN_VOICE_NOT_ENOUGH_MONEY_ID = CreateID("not_enough_money");
-    unsigned const NN_VOICE_SHIP_PURCHASE_COMPLETE_ID = CreateID("ship_purchase_complete");
+    VoiceLineID const NN_VOICE_NOT_ENOUGH_MONEY_ID = (VoiceLineID)CreateID("not_enough_money");
+    VoiceLineID const NN_VOICE_SHIP_PURCHASE_COMPLETE_ID = (VoiceLineID)CreateID("ship_purchase_complete");
 } // namespace
 
 bool g_DealerRankRequirementInMultiplayer = false;
@@ -1739,7 +1739,7 @@ int CNNDealer::GetMaxBuyCount(TradeGoodID goodID, BuyLimitReason* outReason)
     {
         if (*outReason != BUY_REASON_NONE)
             return count;
-        int room = g_MaxPlayerAmmo;
+        int room = g_GameConsts.MaxPlayerAmmo;
         EquipDesc const* const carried = Inventory->GetShip().Loadout.FindMatchingCargo(archID, 0, 1.0f);
         if (carried != nullptr)
             room -= carried->Count;

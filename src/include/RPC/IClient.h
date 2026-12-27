@@ -208,10 +208,10 @@ public:
     // permutationIDs the string with the order of the texts ("0, 1, 2", resources.dll
     // 19001..19011).
     virtual void SendServerSendComm(GameClientID clientID, WorldObjectID senderID, WorldObjectID receiverID,
-                                    unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
-                                    const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
+                                    VoiceProfileID voiceID, Costume commCostume, unsigned int captionIDs,
+                                    const VoiceLineID* textIDs, int textCount, unsigned int permutationIDs,
                                     float duration, bool receiverIsOwnShip) = 0;
-    virtual void SendServerSendNNMessage(GameClientID clientID, unsigned int messageID) = 0;
+    virtual void SendServerSendNNMessage(GameClientID clientID, VoiceLineID messageID) = 0;
 
     // Missions.
 
@@ -303,7 +303,7 @@ public:
 
     virtual void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, WorldObjectID objectID, PlayerGroupID groupID) = 0;
     // PlayerData's GroupMissionID and GroupMissionSetBy.
-    virtual void SendServerMiscObjUpdateMission(GameClientID clientID, unsigned int missionID, GameClientID missionSetBy) = 0;
+    virtual void SendServerMiscObjUpdateMission(GameClientID clientID, ContentControllerID missionID, GameClientID missionSetBy) = 0;
     // The message of the day.
     virtual void SendServerMiscObjUpdateMotd(GameClientID clientID, const std::wstring& motd) = 0;
     virtual void SendServerMiscObjUpdateAffiliation(GameClientID clientID, WorldObjectID objectID,

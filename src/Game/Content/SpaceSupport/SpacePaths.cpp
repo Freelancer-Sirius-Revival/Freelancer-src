@@ -438,26 +438,6 @@ double __cdecl FastLength(double lengthSquared)
     return (step * guess) * lengthSquared;
 }
 
-// Retail: 0x06f60d60
-void __cdecl RegisterGuidedShip(CContentNpcShip* ship)
-{
-    g_SpaceSupportGuidedShips.push_back(ship);
-}
-
-// Sets the entry to null, because the list may be in use.
-// Retail: 0x06f60da0
-void __cdecl UnregisterGuidedShip(CContentNpcShip const* ship)
-{
-    for (CContentNpcShip*& guidedShip : g_SpaceSupportGuidedShips)
-    {
-        if (guidedShip == ship)
-        {
-            guidedShip = nullptr;
-            return;
-        }
-    }
-}
-
 // Moons and planets need 600 m of clearance.
 // Retail: 0x06f60e10
 bool __cdecl IsSegmentClear(Vector const& from, Vector const& to, CSystemInfo const* system)

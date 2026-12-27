@@ -27,6 +27,9 @@
 #include "Common/DecompExtended.h"
 #include "X86Math/X86Math.h"
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Constants local to this file.
 namespace
 {
@@ -94,7 +97,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject const* do
     msg.ShipID = shipObj->GetID();
     msg.DockID = dock->GetID();
     msg.SystemID = m_SystemInfo->NicknameID;
-    Server_ControllerDispatch(0, pub::Controller::Message::DOCK_COMPLETE, &msg);
+    SendToAll<Message::DOCK_COMPLETE>(msg);
 
     for (CObserver& view : m_Players)
     {
@@ -198,6 +201,18 @@ void CStarSystem::CollectDockableSolars(std::list<CSrvGameObject*>& out, Univers
             continue;
         out.push_back(obj);
     }
+}
+
+CSrvGameObject const* CStarSystem::FindBaseSolar(UniverseBaseID baseID) const
+{
+    for (CSrvGameObject const* const obj : m_Solars)
+    {
+        CObject const* const raw = obj->GetCObject();
+        CEqObj const* const eq = ObjectCast<CEqObj>(raw, CObject::CLASS_SOLAR);
+        if (eq->GetBase() == baseID)
+            return obj;
+    }
+    return nullptr;
 }
 
 // Only for AI ships. The ship is protected until LaunchComplete.
@@ -359,8 +374,8 @@ namespace
 // The receiver gets it. A broadcast also goes to every player within broadcast_distance of the
 // sender. Without a sender everyone gets a broadcast, and in single player every comm.
 // Retail: 0x06d0db30
-void CStarSystem::SendComm(WorldObjectID senderID, WorldObjectID receiverID, unsigned int voiceID,
-                           Costume const& cost, unsigned int captionIDs, unsigned int const* textIDs,
+void CStarSystem::SendComm(WorldObjectID senderID, WorldObjectID receiverID, VoiceProfileID voiceID,
+                           Costume const& cost, unsigned int captionIDs, VoiceLineID const* textIDs,
                            int textCount, unsigned int permutationIDs, float duration, bool broadcast)
 {
     bool noSender = false;
@@ -428,10 +443,10 @@ GameClientID CStarSystem::ReportTradelane(pub::Controller::TradelaneMessage cons
         if (obj->GetID() == message.ShipID)
         {
             player = obj->Csimple()->GetOwnerPlayer();
-            Server_ControllerDispatch(0,
-                                      entering ? pub::Controller::Message::TRADELANE_ENTER
-                                               : pub::Controller::Message::TRADELANE_EXIT,
-                                      &message);
+            if (entering)
+                SendToAll<Message::TRADELANE_ENTER>(message);
+            else
+                SendToAll<Message::TRADELANE_EXIT>(message);
             CObject* const raw = obj->GetCObject();
             if (raw != nullptr && IsObjectClass(raw, CObject::CLASS_SHIP))
                 static_cast<CShip*>(raw)->UseTradelane(entering);
@@ -767,18 +782,21 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     if (take > units)
         take = units;
 
+    // Contents with 0 hit points in the archetype count as undamaged.
+    bool const hasHitPts = contents->HitPts != 0.0f;
     float health = 1.0f;
 
     if (!ArchIsCombinable(contentsArchID))
     {
-        health = cl->GetContentsHitPts() / contents->HitPts;
+        if (hasHitPts)
+            health = cl->GetContentsHitPts() / contents->HitPts;
     }
     else if (contents->GetClassType() == Archetype::A_CLASS_COMMODITY)
     {
         // The decay counts only when the last unit goes along.
         Archetype::CCommodityArchetype const* const commodityArch =
             static_cast<Archetype::CCommodityArchetype const*>(contents);
-        if (commodityArch->GetDecayPerSecond() > 0.0f && take == units)
+        if (commodityArch->GetDecayPerSecond() > 0.0f && take == units && hasHitPts)
         {
             double remaining = (double)cl->GetContentsHitPts() -
                                (double)lootObj->GetDecayAccum();
@@ -797,7 +815,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     acquired.GoodID = Arch2Good(contentsArchID);
     acquired.SubObjID = subObjID;
     acquired.Count = take;
-    Server_ControllerDispatch(0, pub::Controller::Message::LOOT_ACQUIRED, &acquired);
+    SendToAll<Message::LOOT_ACQUIRED>(acquired);
 
     PayloadServerItemTractored tractored;
     tractored.LootID = lootObj->GetID();

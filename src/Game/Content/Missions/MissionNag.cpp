@@ -22,6 +22,9 @@
 #include <cstdio>
 #include <string.h>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 // Constants local to this file.
 namespace
 {
@@ -82,8 +85,8 @@ CMissionNag::CMissionNag()
     , PlayerID(NO_CLIENT_ID)
     , SystemID(NO_SYSTEM_ID)
     , SpeakerCostume(nullptr)
-    , VoiceID(0)
-    , LineID(0)
+    , VoiceID(NO_VOICE_ID)
+    , LineID(NO_LINE_ID)
     , SpeakerNameID(0)
     , Done(false)
 {
@@ -100,7 +103,7 @@ void CMissionNag::FillSpeaker(CMissionScript const* mission, MsnNpc const* npc)
     PlayerID = mission->PlayerID;
     SystemID = mission->PlayerState->GetSystemID();
     SpeakerCostume = npc != nullptr ? &npc->Appearance : nullptr;
-    VoiceID = npc != nullptr ? npc->Voice : 0;
+    VoiceID = npc != nullptr ? npc->Voice : NO_VOICE_ID;
     SpeakerNameID = npc != nullptr ? (unsigned int)npc->IndividualName : IDS_BLANK;
 }
 
@@ -119,7 +122,7 @@ void CMissionNag::Say(char const* name)
     {
         char text[0x40];
         sprintf(text, "%s_0%d-", name, 1);
-        LineID = pub::GetNicknameID(text);
+        LineID = (VoiceLineID)pub::GetNicknameID(text);
         pub::Player::SendNNMessage(PlayerID, LineID);
         return;
     }
@@ -127,7 +130,7 @@ void CMissionNag::Say(char const* name)
     line.Clear();
     if (PickVoiceLine(name, "-", VoiceID, &line) != 0)
         return;
-    LineID = pub::GetNicknameID(line.Data);
+    LineID = (VoiceLineID)pub::GetNicknameID(line.Data);
     CContentPlayerState const* const state = FindContentPlayerState(PlayerID);
     CSystemInfo* const system = FindSystemInfo(SystemID);
     if (system == nullptr || state == nullptr)
@@ -138,7 +141,7 @@ void CMissionNag::Say(char const* name)
     pub::SpaceObj::GetSystem(SpeakerID, speakerSystem);
     if (IsSetID(speakerSystem) && speakerSystem == state->GetSystemID())
     {
-        system->SendComm(SpeakerID, state->GetShipID(), LineID, 0, 0, nullptr, 0.5f);
+        system->SendComm(SpeakerID, state->GetShipID(), LineID, NO_VOICE_ID, 0, nullptr, 0.5f);
         return;
     }
     system->SendComm(NO_OBJECT_ID, state->GetShipID(), LineID, VoiceID, SpeakerNameID, SpeakerCostume, 0.5f);
@@ -146,19 +149,19 @@ void CMissionNag::Say(char const* name)
 
 CMissionNagGreet::CMissionNagGreet()
 {
-    MessageIDs.push_back(pub::Controller::Message::LAUNCH_COMPLETE);
+    MessageIDs.push_back(Message::LAUNCH_COMPLETE);
 }
 
 // Retail: 0x06ecf310
 bool CMissionNagGreet::HandleMessage(pub::Controller::Message /*messageID*/, void const* messageParms)
 {
-    pub::Controller::LaunchCompleteMessage const* launch =
-        static_cast<pub::Controller::LaunchCompleteMessage const*>(messageParms);
+    pub::Controller::LaunchCompleteMessage const& launch =
+        ReadMessage<Message::LAUNCH_COMPLETE>(messageParms);
     CSystemInfo* const system = FindSystemInfo(SystemID);
     CContentPlayerState const* const state = FindContentPlayerState(PlayerID);
     if (!IsSetID(SpeakerID) || system == nullptr || state == nullptr)
         return true;
-    if (state->GetShipID() != launch->ShipID)
+    if (state->GetShipID() != launch.ShipID)
         return true;
     if (!IsSetID(state->GetShipID()))
         return true;
@@ -191,12 +194,12 @@ CMissionNagDist::CMissionNagDist()
     , Armed(false)
     , NagsLeft(NAGS_BEFORE_FAIL)
 {
-    MessageIDs.push_back(pub::Controller::Message::HEARTBEAT);
-    MessageIDs.push_back(pub::Controller::Message::COMM_COMPLETE);
-    MessageIDs.push_back(pub::Controller::Message::TIMER_EXPIRED);
-    MessageIDs.push_back(pub::Controller::Message::TRADELANE_ENTER);
-    MessageIDs.push_back(pub::Controller::Message::DOCK_COMPLETE);
-    MessageIDs.push_back(pub::Controller::Message::DOCK_EVENT);
+    MessageIDs.push_back(Message::HEARTBEAT);
+    MessageIDs.push_back(Message::COMM_COMPLETE);
+    MessageIDs.push_back(Message::TIMER_EXPIRED);
+    MessageIDs.push_back(Message::TRADELANE_ENTER);
+    MessageIDs.push_back(Message::DOCK_COMPLETE);
+    MessageIDs.push_back(Message::DOCK_EVENT);
 }
 
 // Retail: 0x06ecf5b0
@@ -236,8 +239,7 @@ void CMissionNagDist::StartTimer()
     constexpr float NAG_PROGRESS_DISTANCE = 900.0f;
     constexpr float NAG_TIMER_SECONDS = 20.0f;
     Threshold = NAG_PROGRESS_DISTANCE;
-    unsigned int const id = g_ContentNextUniqueID;
-    g_ContentNextUniqueID = id + 1;
+    unsigned int const id = NextContentTimerID();
     TimerID = id;
     pub::Controller::TimerExpired timer;
     timer.TimerID = id;
@@ -249,7 +251,6 @@ void CMissionNagDist::StartTimer()
 // Retail: 0x06ecf5d0
 bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
 {
-    using pub::Controller::Message;
     CSystemInfo* const system = FindSystemInfo(SystemID);
     if (system == nullptr)
         return true;
@@ -265,23 +266,18 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
         OnHeartbeat(player);
         return true;
     case Message::COMM_COMPLETE:
-        return OnCommComplete(
-            *static_cast<pub::Controller::CommCompleteMessage const*>(messageParms));
+        return OnCommComplete(ReadMessage<Message::COMM_COMPLETE>(messageParms));
     case Message::TIMER_EXPIRED:
-        OnTimerExpired(*static_cast<pub::Controller::TimerExpired const*>(messageParms), system,
-                       player);
+        OnTimerExpired(ReadMessage<Message::TIMER_EXPIRED>(messageParms), system, player);
         return true;
     case Message::DOCK_COMPLETE:
-        OnDockComplete(*static_cast<pub::Controller::DockCompleteMessage const*>(messageParms),
-                       player->GetShipID());
+        OnDockComplete(ReadMessage<Message::DOCK_COMPLETE>(messageParms), player->GetShipID());
         return true;
     case Message::TRADELANE_ENTER:
-        OnTradelaneEnter(*static_cast<pub::Controller::TradelaneMessage const*>(messageParms),
-                         player->GetShipID());
+        OnTradelaneEnter(ReadMessage<Message::TRADELANE_ENTER>(messageParms), player->GetShipID());
         return true;
     case Message::DOCK_EVENT:
-        OnDockEvent(*static_cast<pub::Controller::DockEventMessage const*>(messageParms),
-                    player->GetShipID());
+        OnDockEvent(ReadMessage<Message::DOCK_EVENT>(messageParms), player->GetShipID());
         return true;
     default:
         return true;
@@ -447,14 +443,14 @@ void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
                                         void const* messageParms)
 {
     std::map<unsigned int, std::unique_ptr<CMissionNag>>& nags = Nags;
-    if (messageID == pub::Controller::Message::SYSTEM_ENTER)
+    if (messageID == Message::SYSTEM_ENTER)
     {
-        pub::Controller::SystemEnterMessage const* const systemEnter =
-            static_cast<pub::Controller::SystemEnterMessage const*>(messageParms);
+        pub::Controller::SystemEnterMessage const& systemEnter =
+            ReadMessage<Message::SYSTEM_ENTER>(messageParms);
         for (auto const& [nagID, nag] : nags)
         {
-            if (nag->PlayerID == systemEnter->PlayerID)
-                nag->SystemID = systemEnter->SystemID;
+            if (nag->PlayerID == systemEnter.PlayerID)
+                nag->SystemID = systemEnter.SystemID;
         }
     }
     if (m_NagClamp)

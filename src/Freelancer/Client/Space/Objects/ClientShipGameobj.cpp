@@ -102,22 +102,26 @@ namespace
     constexpr float JUMP_TUNNEL_FADE_OUT_SECONDS = 1.5f;
     constexpr float JUMP_TUNNEL_FADE_IN_SECONDS = 1.5f;
 
-    unsigned const SHIP_VOICE_CARGO_EXPIRED_ID = CreateNicknameID("cargo_expired");
-    unsigned const SHIP_VOICE_WEAPON_EXPIRED_ID = CreateNicknameID("weapon_expired");
-    unsigned const SHIP_VOICE_ENGINE_CRITICAL_ID = CreateNicknameID("engine_critical");
-    unsigned const SHIP_VOICE_HULL_BREACH_ID = CreateNicknameID("hull_breach_imminent");
-    unsigned const SHIP_VOICE_TRADE_LANE_DISRUPTED_ID =
-        CreateNicknameID("nnvoice_trade_lane_disrupted");
-    unsigned const SHIP_VOICE_DOCK_GRANTED_ID = CreateNicknameID("dock_granted");
-    unsigned const SHIP_VOICE_DOCK_DENIED_HOSTILE_ID = CreateNicknameID("dock_denied_hostile");
-    unsigned const SHIP_VOICE_DOCK_DENIED_LOCKED_ID = CreateNicknameID("dock_denied_locked");
-    unsigned const SHIP_VOICE_CANNOT_DOCK_ID = CreateNicknameID("cannot_dock");
-    unsigned const SHIP_VOICE_WAITING_TO_DOCK_ID = CreateNicknameID("waiting_to_dock");
-    unsigned const SHIP_VOICE_DOCK_TOO_FAR_ID = CreateNicknameID("nnv_dock_too_far");
-    unsigned const SHIP_VOICE_FORMATION_LOST_ID = CreateNicknameID("nnv_formation_lost");
-    unsigned const SHIP_VOICE_DANGER_ID = CreateNicknameID("danger");
-    unsigned const SHIP_VOICE_ENTERING_SUN_CORONA_ID = CreateNicknameID("entering_sun_corona");
-    unsigned const SHIP_VOICE_ENTERING_ATMOSPHERE_ID = CreateNicknameID("entering_atmosphere");
+    VoiceLineID const SHIP_VOICE_CARGO_EXPIRED_ID = (VoiceLineID)CreateNicknameID("cargo_expired");
+    VoiceLineID const SHIP_VOICE_WEAPON_EXPIRED_ID = (VoiceLineID)CreateNicknameID("weapon_expired");
+    VoiceLineID const SHIP_VOICE_ENGINE_CRITICAL_ID = (VoiceLineID)CreateNicknameID("engine_critical");
+    VoiceLineID const SHIP_VOICE_HULL_BREACH_ID = (VoiceLineID)CreateNicknameID("hull_breach_imminent");
+    VoiceLineID const SHIP_VOICE_TRADE_LANE_DISRUPTED_ID =
+        (VoiceLineID)CreateNicknameID("nnvoice_trade_lane_disrupted");
+    VoiceLineID const SHIP_VOICE_DOCK_GRANTED_ID = (VoiceLineID)CreateNicknameID("dock_granted");
+    VoiceLineID const SHIP_VOICE_DOCK_DENIED_HOSTILE_ID =
+        (VoiceLineID)CreateNicknameID("dock_denied_hostile");
+    VoiceLineID const SHIP_VOICE_DOCK_DENIED_LOCKED_ID =
+        (VoiceLineID)CreateNicknameID("dock_denied_locked");
+    VoiceLineID const SHIP_VOICE_CANNOT_DOCK_ID = (VoiceLineID)CreateNicknameID("cannot_dock");
+    VoiceLineID const SHIP_VOICE_WAITING_TO_DOCK_ID = (VoiceLineID)CreateNicknameID("waiting_to_dock");
+    VoiceLineID const SHIP_VOICE_DOCK_TOO_FAR_ID = (VoiceLineID)CreateNicknameID("nnv_dock_too_far");
+    VoiceLineID const SHIP_VOICE_FORMATION_LOST_ID = (VoiceLineID)CreateNicknameID("nnv_formation_lost");
+    VoiceLineID const SHIP_VOICE_DANGER_ID = (VoiceLineID)CreateNicknameID("danger");
+    VoiceLineID const SHIP_VOICE_ENTERING_SUN_CORONA_ID =
+        (VoiceLineID)CreateNicknameID("entering_sun_corona");
+    VoiceLineID const SHIP_VOICE_ENTERING_ATMOSPHERE_ID =
+        (VoiceLineID)CreateNicknameID("entering_atmosphere");
 
     // True until the fade at the end of the jump tunnel has started.
     bool s_JumpTunnelFadeOutPending = true;
@@ -306,8 +310,8 @@ void CreateEffectOnGameobj(CClientGameobj* go, EffectArch* arch, long engineInde
 // Retail: 0x00543f50
 void CClientShipGameobj::PlayCargoJettisonSound()
 {
-    if (!g_SndCargoJettisoned.IsEmpty())
-        PlayBaySurfaceSound(this, &g_SndCargoJettisoned);
+    if (!g_GameConsts.SndCargoJettisoned.IsEmpty())
+        PlayBaySurfaceSound(this, &g_GameConsts.SndCargoJettisoned);
 }
 
 // Constants local to this file.
@@ -974,7 +978,7 @@ bool CClientShipGameobj::LightFuse(WorldObjectID sourceID, IDString const* fuseI
     bool const lit = CClientEquippedObj::LightFuse(sourceID, fuseID, subObjID, atT, lifetime);
     if (!lit)
         return lit;
-    if (fuseID->ID != g_DeathCommFuse.ID)
+    if (fuseID->ID != DEATH_COMM_FUSE.ID)
         return lit;
 
     CShip const* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
@@ -1148,7 +1152,7 @@ void CClientShipGameobj::PlayFireFailedSound()
 
     if (m_FireFailedSoundArch == nullptr)
     {
-        m_FireFailedSoundArch = LookupClientSoundArch(&g_FireFailedSound);
+        m_FireFailedSoundArch = LookupClientSoundArch(&g_GameConsts.FireFailedSound);
         if (m_FireFailedSoundArch != nullptr)
             AcquireClientSoundArch(m_FireFailedSoundArch);
     }
@@ -1158,19 +1162,19 @@ void CClientShipGameobj::PlayFireFailedSound()
         if (m_FireFailedSound == nullptr)
         {
             PlayClientSoundArch(m_FireFailedSoundArch, nullptr, &m_FireFailedSound, false);
-            m_FireFailedCooldown = g_FireFailedDelay;
+            m_FireFailedCooldown = g_GameConsts.FireFailedDelay;
             return;
         }
         if (m_FireFailedSound->IsActive())
         {
             m_FireFailedSound->SetStartOffset(0);
-            m_FireFailedCooldown = g_FireFailedDelay;
+            m_FireFailedCooldown = g_GameConsts.FireFailedDelay;
             return;
         }
         m_FireFailedSound->Start(m_FireFailedSoundArch, 0);
     }
 
-    m_FireFailedCooldown = g_FireFailedDelay;
+    m_FireFailedCooldown = g_GameConsts.FireFailedDelay;
 }
 
 // Retail: 0x00546640
@@ -1480,23 +1484,23 @@ int CClientShipGameobj::PlayShipVoice(int notice)
 {
     if (GetPlayerObjRW() != this)
         return 0;
-    unsigned voiceID = 0;
+    VoiceLineID lineID = NO_LINE_ID;
     switch (notice)
     {
     case SHIP_VOICE_DOCK_TOO_FAR:
-        voiceID = SHIP_VOICE_DOCK_TOO_FAR_ID;
+        lineID = SHIP_VOICE_DOCK_TOO_FAR_ID;
         break;
     case SHIP_VOICE_TRADE_LANE_DISRUPTED:
-        voiceID = SHIP_VOICE_TRADE_LANE_DISRUPTED_ID;
+        lineID = SHIP_VOICE_TRADE_LANE_DISRUPTED_ID;
         break;
     case SHIP_VOICE_FORMATION_LOST:
-        voiceID = SHIP_VOICE_FORMATION_LOST_ID;
+        lineID = SHIP_VOICE_FORMATION_LOST_ID;
         break;
     default:
         return 0;
     }
-    if (voiceID != 0)
-        NNVoiceEnqueue(voiceID, false);
+    if (lineID != NO_LINE_ID)
+        NNVoiceEnqueue(lineID, false);
     return 0;
 }
 
@@ -1516,26 +1520,26 @@ void CClientShipGameobj::RequestReturned(RequestEventType requestType, int respo
     if (GetPlayerObjRW() != this)
         return;
 
-    unsigned voiceID = 0;
+    VoiceLineID lineID = NO_LINE_ID;
     if (requestType == REQUEST_EVENT_DOCK)
     {
         switch (response)
         {
         case DOCK_HOST_RESPONSE_DENIED_HOSTILE:
-            voiceID = SHIP_VOICE_DOCK_DENIED_HOSTILE_ID;
+            lineID = SHIP_VOICE_DOCK_DENIED_HOSTILE_ID;
             break;
         case DOCK_HOST_RESPONSE_ACCESS_DENIED:
-            voiceID = SHIP_VOICE_DOCK_DENIED_LOCKED_ID;
+            lineID = SHIP_VOICE_DOCK_DENIED_LOCKED_ID;
             break;
         case DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL:
         case DOCK_HOST_RESPONSE_NO_TERMINAL:
-            voiceID = SHIP_VOICE_CANNOT_DOCK_ID;
+            lineID = SHIP_VOICE_CANNOT_DOCK_ID;
             break;
         case DOCK_HOST_RESPONSE_BUSY:
-            voiceID = SHIP_VOICE_WAITING_TO_DOCK_ID;
+            lineID = SHIP_VOICE_WAITING_TO_DOCK_ID;
             break;
         case DOCK_HOST_RESPONSE_PROCEED:
-            voiceID = SHIP_VOICE_DOCK_GRANTED_ID;
+            lineID = SHIP_VOICE_DOCK_GRANTED_ID;
             break;
         default:
             return;
@@ -1549,10 +1553,10 @@ void CClientShipGameobj::RequestReturned(RequestEventType requestType, int respo
         case DOCK_HOST_RESPONSE_ACCESS_DENIED:
         case DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL:
         case DOCK_HOST_RESPONSE_NO_TERMINAL:
-            voiceID = SHIP_VOICE_CANNOT_DOCK_ID;
+            lineID = SHIP_VOICE_CANNOT_DOCK_ID;
             break;
         case DOCK_HOST_RESPONSE_PROCEED:
-            voiceID = SHIP_VOICE_DOCK_GRANTED_ID;
+            lineID = SHIP_VOICE_DOCK_GRANTED_ID;
             break;
         default:
             return;
@@ -1562,8 +1566,8 @@ void CClientShipGameobj::RequestReturned(RequestEventType requestType, int respo
     {
         return;
     }
-    if (voiceID != 0)
-        NNVoiceEnqueue(voiceID, false);
+    if (lineID != NO_LINE_ID)
+        NNVoiceEnqueue(lineID, false);
 }
 
 // Retail: 0x005471f0

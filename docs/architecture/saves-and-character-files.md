@@ -91,7 +91,7 @@ These `[Player]` keys decide where and with what the character starts:
 
 | Key | Meaning |
 |---|---|
-| `base` | The character is docked at this base. The base also decides the system, and `system` is not used. |
+| `base` | The character is docked at this base. The base also decides the system, and `system` is not used. For an unknown base see [Wrong entries in a file](#/guide/saves-and-character-files?section=wrong-entries-in-a-file). |
 | `system`, `pos`, `rotate` | The place in space when the file has no `base`. The load window and the character list show the system of this key, also for a docked character. |
 | `location` | The room of the base, single player only |
 | `ship_archetype`, `equip`, `cargo` | Ship, mounted equipment, cargo. The game writes numeric IDs and reads numbers and nicknames. |
@@ -311,7 +311,7 @@ The cheat detector compares ship, equipment and worth with those at the entry of
 |---|---|---|
 | No `[Player]`, or a file that starts with `FLSG` | Not in the list | `Failed to load saved game <file>` |
 | Unknown `ship_archetype` | Not in the list | `[Player] ship_archetype = <name> names no ship; the character is not loaded` |
-| Unknown `base` | The character starts in space in `system` at `pos`. Without `pos` this is the centre of the system, where most systems have their sun, so the ship is destroyed. | `has invalid base name (<name>) in player file` |
+| Unknown `base` | The character is docked at `last_base`. If this base is unknown too or missing, the character is docked at the home base of new characters, `Li01_01_Base` in the original data. The base decides the system. The file keeps the unknown name until the next save. | `[Player] base = <name> is no base of the game; the character is docked at <base>` |
 | Unknown `system` | No effect with a valid `base`. Without one the character is in the list but cannot be selected | `has invalid system name (<name>) in player file` |
 | Unknown `equip` or `cargo` | The item is left out | `[Player] equip = <name> names no equipment; the item is left out` |
 | `collision_group` before `ship_archetype`, or of another ship | The line is skipped | `collision_group <name> specified BEFORE ship. Skipping.` or `collision_group(<name>) not found on ship(<ship>). Skipping.` |
@@ -321,9 +321,9 @@ The cheat detector compares ship, equipment and worth with those at the entry of
 
 The next save writes the character without the entries that were left out. The server does not test numbers: `money`, `hull_status` and the counters are taken as they are.
 
-> **Original bugs, fixed in the decomp:** [GA-236](../retail_bugs_fixed.md#ga-236), [GA-012](../retail_bugs_fixed.md#ga-012), [CB-135](../retail_bugs_fixed.md#cb-135), [CA-014](../retail_bugs_fixed.md#ca-014)
+> **Original bugs, fixed in the decomp:** [GA-236](../retail_bugs_fixed.md#ga-236), [GA-012](../retail_bugs_fixed.md#ga-012), [CB-135](../retail_bugs_fixed.md#cb-135), [CA-014](../retail_bugs_fixed.md#ca-014), [GA-250](../retail_bugs_fixed.md#ga-250)
 >
-> In the original these entries crash the game or the server:
+> In the original an unknown `base` puts the character into space in `system` at `pos` (GA-250). A docked character has no `pos` and starts at the centre of the system, where most systems have their sun, so the ship is destroyed. These entries crash the game or the server:
 >
 > - **GA-236.** More `house` lines than there are factions.
 > - **GA-012.** A `Mission` name of 32 or more characters in `[StoryInfo]`.

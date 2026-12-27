@@ -44,6 +44,9 @@
 #include <set>
 #include <string.h>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 // Helpers local to this file.
 namespace
 {
@@ -875,22 +878,22 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
     CRandEncTLParams* const lane = static_cast<CRandEncTLParams*>(params);
     bool trigger = false;
 
-    if (messageID == pub::Controller::Message::SPACE_EXIT)
+    if (messageID == Message::SPACE_EXIT)
     {
         Reset(params);
         return trigger;
     }
 
-    if (messageID == pub::Controller::Message::TRADELANE_ENTER)
+    if (messageID == Message::TRADELANE_ENTER)
     {
         if (m_AttackArmed)
             return trigger;
-        pub::Controller::TradelaneMessage const* const entered =
-            static_cast<pub::Controller::TradelaneMessage const*>(messageParms);
+        pub::Controller::TradelaneMessage const& entered =
+            ReadMessage<Message::TRADELANE_ENTER>(messageParms);
         std::vector<TradeLaneRing> rings;
 
         CContentPlayerShip const* const ship = lane->Player->GetShipObject();
-        if (ship == nullptr || entered->ShipID != ship->SpaceObjID)
+        if (ship == nullptr || entered.ShipID != ship->SpaceObjID)
             return trigger;
 
         if (lane->TargetTradelane == NO_OBJECT_ID)
@@ -901,9 +904,9 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
                 lane->TlAttackChance += TL_ATTACK_CHANCE_STEP;
                 return trigger;
             }
-            lane->EntryRing = entered->EntranceRingID;
-            lane->ExitRing = entered->ExitRingID;
-            CSystemInfo* const system = FindSystemInfo(entered->SystemID);
+            lane->EntryRing = entered.EntranceRingID;
+            lane->ExitRing = entered.ExitRingID;
+            CSystemInfo* const system = FindSystemInfo(entered.SystemID);
             lane->System = system;
             system->GetTradeLaneRingsByRing(lane->EntryRing, &rings);
             TrimTravelledRings(lane, &rings);
@@ -919,9 +922,9 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
         {
             // The mission names the ring, only the direction comes from the lane.
             lane->TargetObjectID = lane->TargetTradelane;
-            lane->EntryRing = entered->EntranceRingID;
-            lane->ExitRing = entered->ExitRingID;
-            CSystemInfo* const system = FindSystemInfo(entered->SystemID);
+            lane->EntryRing = entered.EntranceRingID;
+            lane->ExitRing = entered.ExitRingID;
+            CSystemInfo* const system = FindSystemInfo(entered.SystemID);
             lane->System = system;
             system->GetTradeLaneRingsByRing(lane->TargetTradelane, &rings);
             TrimTravelledRings(lane, &rings);
@@ -949,7 +952,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
         return false;
     }
 
-    if (messageID == pub::Controller::Message::HEARTBEAT)
+    if (messageID == Message::HEARTBEAT)
     {
         // A player without a ship in space is not attacked.
         CContentPlayerShip const* const playerShip = lane->Player->GetShipObject();
@@ -981,7 +984,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
         return trigger;
     }
 
-    if (messageID == pub::Controller::Message::SYSTEM_ENTER)
+    if (messageID == Message::SYSTEM_ENTER)
     {
         if (lane->TlAttackChance <= TL_ATTACK_CHANCE_RESET_LIMIT)
             lane->TlAttackChance = lane->TlAttackChanceReadIn;
@@ -1105,9 +1108,9 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
     CRandEncSPParams* const space = static_cast<CRandEncSPParams*>(params);
     bool trigger = false;
 
-    if (messageID != pub::Controller::Message::HEARTBEAT)
+    if (messageID != Message::HEARTBEAT)
     {
-        if (messageID == pub::Controller::Message::SPACE_EXIT)
+        if (messageID == Message::SPACE_EXIT)
             Reset(params);
         return trigger;
     }
@@ -1158,7 +1161,7 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
         }
         if (m_ElapsedTime < space->CumulativeTime)
         {
-            m_ElapsedTime = m_ElapsedTime + *static_cast<float const*>(messageParms);
+            m_ElapsedTime = m_ElapsedTime + ReadMessage<Message::HEARTBEAT>(messageParms);
         }
         else
         {

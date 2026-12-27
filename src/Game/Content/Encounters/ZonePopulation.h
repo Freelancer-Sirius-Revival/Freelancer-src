@@ -65,6 +65,4 @@ private:
 
 extern float g_EncounterDensityRadiusSP;     // meters, single player
 extern float g_EncounterDensityRadiusMP;     // meters, multiplayer
-extern float g_EncounterRestrictionCone;     // meters, for density_restriction
-// Range for the search of a place for new ships, in meters.
-extern float g_EncounterPlacementRange;
+constexpr float ENCOUNTER_RESTRICTION_CONE = 3750.0f;     // meters, for density_restriction

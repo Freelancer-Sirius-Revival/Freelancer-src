@@ -10,20 +10,9 @@
 
 CContentMessageRouter* g_MessageRouter = nullptr;
 
-CContentMessageRouterBase::CContentMessageRouterBase()
-{
-    g_MessageRouter = static_cast<CContentMessageRouter*>(this);
-}
-
-// Retail: 0x06f05cf0
-CContentMessageRouterBase::~CContentMessageRouterBase()
-{
-    g_MessageRouter = nullptr;
-}
-
 // Retail: 0x06f058d0
 CContentMessageRouter::CContentMessageRouter()
-    : m_TimerID(g_ContentNextUniqueID++)
+    : m_TimerID(NextContentTimerID())
     , m_LastHandlerID(0)
 {
 }

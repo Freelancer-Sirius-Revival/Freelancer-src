@@ -18,6 +18,9 @@
 
 #include <cstdio>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 // Keys local to this file.
 namespace
 {
@@ -38,8 +41,7 @@ namespace
 // Only the latest timer id can trigger a path update.
 void MissionNNPath::StartTimer()
 {
-    unsigned int const id = g_ContentNextUniqueID;
-    g_ContentNextUniqueID = id + 1;
+    unsigned int const id = NextContentTimerID();
     m_TimerID = id;
     constexpr float NN_PATH_TIMER_SECONDS = 1.0f;
     pub::Controller::TimerExpired timer;
@@ -52,7 +54,6 @@ void MissionNNPath::StartTimer()
 // Retail: 0x06f1be20
 NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
 {
-    using pub::Controller::Message;
     if (!m_Active)
         return m_State;
 
@@ -62,7 +63,7 @@ NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, voi
     {
     case Message::BASE_EXIT:
         if (m_State == NN_PATH_TIMER_RUNNING &&
-            owner->PlayerID == static_cast<pub::Controller::BaseMessage const*>(messageParms)->PlayerID &&
+            owner->PlayerID == ReadMessage<Message::BASE_EXIT>(messageParms).PlayerID &&
             IsSetID(owner->PlayerID))
             m_State = NN_PATH_SUSPENDED;
         return m_State;
@@ -71,10 +72,8 @@ NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, voi
     {
         if (m_State != NN_PATH_TIMER_RUNNING || FindContentPlayerState(owner->PlayerID) == nullptr)
             return m_State;
-        pub::Controller::TradelaneMessage const* lane =
-            static_cast<pub::Controller::TradelaneMessage const*>(messageParms);
-        if (lane->ShipID != owner->PlayerState->GetShipID() ||
-            !IsSetID(lane->ShipID))
+        pub::Controller::TradelaneMessage const& lane = ReadMessage<Message::TRADELANE_ENTER>(messageParms);
+        if (lane.ShipID != owner->PlayerState->GetShipID() || !IsSetID(lane.ShipID))
             return m_State;
         m_State = NN_PATH_SUSPENDED;
         SendObjectives(true, false);
@@ -85,10 +84,8 @@ NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, voi
     {
         if (m_State != NN_PATH_SUSPENDED || FindContentPlayerState(owner->PlayerID) == nullptr)
             return m_State;
-        pub::Controller::TradelaneMessage const* lane =
-            static_cast<pub::Controller::TradelaneMessage const*>(messageParms);
-        if (lane->ShipID != owner->PlayerState->GetShipID() ||
-            !IsSetID(lane->ShipID))
+        pub::Controller::TradelaneMessage const& lane = ReadMessage<Message::TRADELANE_EXIT>(messageParms);
+        if (lane.ShipID != owner->PlayerState->GetShipID() || !IsSetID(lane.ShipID))
             return m_State;
         StartTimer();
         m_State = NN_PATH_TIMER_RUNNING;
@@ -103,7 +100,7 @@ NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, voi
         return m_State;
 
     case Message::SPACE_ENTER:
-        if (owner->PlayerID != static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms)->PlayerID ||
+        if (owner->PlayerID != ReadMessage<Message::SPACE_ENTER>(messageParms).PlayerID ||
             !IsSetID(owner->PlayerID))
             return m_State;
         if (m_State == NN_PATH_SUSPENDED)
@@ -117,7 +114,7 @@ NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, voi
         break;
 
     case Message::SPACE_EXIT:
-        if (owner->PlayerID == static_cast<pub::Controller::SpaceExitMessage const*>(messageParms)->PlayerID &&
+        if (owner->PlayerID == ReadMessage<Message::SPACE_EXIT>(messageParms).PlayerID &&
             IsSetID(owner->PlayerID))
             m_TargetObjectID = NO_OBJECT_ID;
         return m_State;
@@ -130,11 +127,11 @@ NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, voi
 
     case Message::SYSTEM_ENTER:
     {
-        pub::Controller::SystemEnterMessage const* const systemEnter =
-            static_cast<pub::Controller::SystemEnterMessage const*>(messageParms);
-        if (systemEnter->PlayerID != owner->PlayerID || FindContentPlayerState(owner->PlayerID) == nullptr)
+        pub::Controller::SystemEnterMessage const& systemEnter =
+            ReadMessage<Message::SYSTEM_ENTER>(messageParms);
+        if (systemEnter.PlayerID != owner->PlayerID || FindContentPlayerState(owner->PlayerID) == nullptr)
             return m_State;
-        if (systemEnter->SystemID != m_SystemID)
+        if (systemEnter.SystemID != m_SystemID)
         {
             m_TargetObjectID = NO_OBJECT_ID;
             return m_State;
@@ -146,19 +143,19 @@ NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, voi
     }
 
     case Message::TIMER_EXPIRED:
-        if (static_cast<pub::Controller::TimerExpired const*>(messageParms)->TimerID != m_TimerID ||
+        if (ReadMessage<Message::TIMER_EXPIRED>(messageParms).TimerID != m_TimerID ||
             m_State == NN_PATH_SUSPENDED)
             return m_State;
         break;
 
     case Message::PLAYER_MISSION_CHANGED:
     {
-        pub::Controller::PlayerMissionChangedMessage const* const changed =
-            static_cast<pub::Controller::PlayerMissionChangedMessage const*>(messageParms);
-        if (changed->PlayerID != owner->PlayerID)
+        pub::Controller::PlayerMissionChangedMessage const& changed =
+            ReadMessage<Message::PLAYER_MISSION_CHANGED>(messageParms);
+        if (changed.PlayerID != owner->PlayerID)
             return m_State;
-        if (changed->MissionControllerID != owner->ControllerID &&
-            IsSetID(changed->MissionControllerID))
+        if (changed.MissionControllerID != owner->ControllerID &&
+            IsSetID(changed.MissionControllerID))
             return m_State;
         break;
     }

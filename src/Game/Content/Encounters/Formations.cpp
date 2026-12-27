@@ -14,7 +14,12 @@
 #include <utility>
 #include <vector>
 
-std::map<unsigned int, Formation> g_Formations;
+// Variables local to this file.
+namespace
+{
+    // By CreateID of the nickname.
+    std::map<unsigned int, Formation> s_Formations;
+} // namespace
 
 // Retail: 0x06efc7a0
 void SetMatrixIdentity(Matrix* mat)
@@ -127,24 +132,24 @@ void __cdecl LoadFormation(INIReader* reader)
     }
 
     // The first formation with a nickname counts.
-    g_Formations.insert(std::pair<unsigned int const, Formation>(key.ID, formation));
+    s_Formations.insert(std::pair<unsigned int const, Formation>(key.ID, formation));
 }
 
 // Retail: 0x06efd070
 void __cdecl ClearFormations()
 {
-    for (auto& [formationID, formation] : g_Formations)
+    for (auto& [formationID, formation] : s_Formations)
     {
         formation.Slots.clear();
     }
-    g_Formations.clear();
+    s_Formations.clear();
 }
 
 // Retail: 0x06efd1a0
 Formation* __cdecl FindFormation(unsigned int formationID)
 {
-    std::map<unsigned int, Formation>::iterator it = g_Formations.find(formationID);
-    if (it == g_Formations.end())
+    std::map<unsigned int, Formation>::iterator it = s_Formations.find(formationID);
+    if (it == s_Formations.end())
         return nullptr;
     return &it->second;
 }

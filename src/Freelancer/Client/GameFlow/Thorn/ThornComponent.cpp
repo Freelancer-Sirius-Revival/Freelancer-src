@@ -250,7 +250,7 @@ Genresult DACOM_API CThornComponent::GetReverb(unsigned int*, float*, float*, fl
 
 void CThornComponent::Stop() {}
 void CThornComponent::SetSpawnTable(CThornComponent**, int) {}
-bool CThornComponent::FindActor(char const*, void**, CCharacterObject**) const { return false; }
+bool CThornComponent::FindActor(char const*, VoiceProfileID*, CCharacterObject**) const { return false; }
 void CThornComponent::DrawEffects(ICamera*) {}
 void CThornComponent::SetScene(CThornScene*) {}
 void CThornComponent::SetFlags(bool, bool, bool, bool) {}

@@ -348,7 +348,7 @@ private:
 
 extern GameArchetypeID const NANOBOT_ARCH_ID;
 extern GameArchetypeID const SHIELD_BATTERY_ARCH_ID;
-extern unsigned const NN_VOICE_INSUFFICIENT_CARGO_SPACE_ID;
+extern VoiceLineID const NN_VOICE_INSUFFICIENT_CARGO_SPACE_ID;
 
 NNItemFilter NNItemFilterMode(GameArchetypeID archID);
 

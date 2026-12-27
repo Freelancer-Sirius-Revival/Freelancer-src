@@ -96,7 +96,7 @@ struct CharacterDescription
     char const* Script;
     unsigned BehaviorID;
     char const* Location;
-    unsigned VoiceID;
+    VoiceProfileID VoiceID;
     // The session that sees the character, 0 for every session.
     GameClientID Filter;
 };
@@ -214,7 +214,7 @@ public:
     Costume Cost;
     char* Script;               // owned
     unsigned BehaviorID;
-    unsigned VoiceID;
+    VoiceProfileID VoiceID;
 };
 
 // The input of pub::GF::AmbientScriptCreate.

@@ -460,7 +460,7 @@ void IServerImpl::MineAsteroid(StarSystemID systemID, const Vector& position, Ga
         this, PayloadClientMineAsteroid{systemID, position, lootID, secondaryLoot, quantity});
 }
 // Retail: 0x06d8dd70
-void IServerImpl::CommComplete(WorldObjectID senderID, WorldObjectID receiverID, unsigned int msgID, CommResult result)
+void IServerImpl::CommComplete(WorldObjectID senderID, WorldObjectID receiverID, VoiceLineID msgID, CommResult result)
 {
     SendToServer<CClientCommCompletePacket>(this, PayloadClientCommComplete{senderID, receiverID, msgID, result});
 }
@@ -487,9 +487,9 @@ void IServerImpl::InterfaceItemUsed(GameClientID sessionID, unsigned int itemID)
     SendToServer<CClientInterfaceItemUsedPacket>(this, itemID);
 }
 // Retail: 0x06d8d8a0
-void IServerImpl::AbortMission(GameClientID sessionID, unsigned int missionID)
+void IServerImpl::AbortMission(GameClientID sessionID, unsigned int missionType)
 {
-    SendToServer<CClientAbortMissionPacket>(this, missionID);
+    SendToServer<CClientAbortMissionPacket>(this, missionType);
 }
 // Retail: 0x06d8d860
 void IServerImpl::RTCDone(GameClientID sessionID, unsigned int rtcID)

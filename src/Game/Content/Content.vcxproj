@@ -112,6 +112,7 @@
     <ClInclude Include="Missions\MissionObjective.h" />
     <ClInclude Include="Missions\MissionNNPath.h" />
     <ClInclude Include="Missions\MissionScript.h" />
+    <ClInclude Include="Missions\MissionCorrections.h" />
     <ClInclude Include="Missions\MissionCnd.h" />
     <ClInclude Include="Missions\MissionAct.h" />
     <ClInclude Include="Missions\MissionNag.h" />
@@ -170,6 +171,7 @@
     <ClCompile Include="Missions\MissionNNPath.cpp" />
     <ClCompile Include="Missions\MissionObjective.cpp" />
     <ClCompile Include="Missions\MissionScript.cpp" />
+    <ClCompile Include="Missions\MissionCorrections.cpp" />
     <ClCompile Include="Missions\MissionCnd.cpp" />
     <ClCompile Include="Missions\MissionAct.cpp" />
     <ClCompile Include="Missions\MissionNag.cpp" />

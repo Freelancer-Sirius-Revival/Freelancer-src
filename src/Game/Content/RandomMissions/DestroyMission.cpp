@@ -36,7 +36,8 @@
 #include <new>
 #include <vector>
 
-std::vector<SpaceZoneID> g_RmObjectiveZones;
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
 
 // This file's message type. Nothing reads it; creating it only advances the generator.
 unsigned int const DESTROY_MISSION_MESSAGE_TYPE = CStateMachineMessage::GenerateUniqueMessageType();
@@ -66,7 +67,7 @@ namespace
 
 // The mission data must have an offer.
 // Retail: 0x06eef3d0
-CDestroyMission::CDestroyMission(unsigned int controllerID, CRandomMissionData* data)
+CDestroyMission::CDestroyMission(ContentControllerID controllerID, CRandomMissionData* data)
     : CRandomMissionObject(controllerID, data)
 {
     m_DestSystem = FindSystemInfo(m_Data->DestSys);
@@ -255,9 +256,7 @@ bool CDestroyMission::HandleAnyState(CSMEventData const* event)
 // The base class gets every message, except OBJECT_DESTROYED while a machine runs.
 void CDestroyMission::HandleControllerEvent(CSMControllerEvent const* controller)
 {
-    using pub::Controller::Message;
-    // ControllerID holds the id of the controller message.
-    switch ((Message)controller->ControllerID)
+    switch ((Message)controller->MessageID)
     {
     case Message::HEARTBEAT:
         RefreshAllObjectives();
@@ -268,13 +267,13 @@ void CDestroyMission::HandleControllerEvent(CSMControllerEvent const* controller
         break;
     case Message::GROUP_MEMBER_LEFT:
     {
-        CRmPlayerLeftMessage left(*static_cast<GameClientID const*>(controller->DataPtr));
+        CRmPlayerLeftMessage left(ReadMessage<Message::GROUP_MEMBER_LEFT>(controller->DataPtr));
         for (int index = 0; index < (int)m_RunningMachines.size(); ++index)
             SendImmediateMessage(&left, m_RunningMachines[index]);
         break;
     }
     case Message::PLAYER_SAVE:
-        OnPlayerSave(*static_cast<pub::Controller::PlayerSaveMessage const*>(controller->DataPtr));
+        OnPlayerSave(ReadMessage<Message::PLAYER_SAVE>(controller->DataPtr));
         break;
     default:
         break;
@@ -356,7 +355,7 @@ void CDestroyMission::StartNextMachine()
     SendDelayedMessage(&start, MACHINE_START_DELAY, id);
 }
 
-IDLL* CreateDestroyMission(char const* /*Name*/, unsigned int controllerID, void const* parms)
+IDLL* CreateDestroyMission(char const* /*Name*/, ContentControllerID controllerID, void const* parms)
 {
     pub::Controller::CCreateParms* base =
         const_cast<pub::Controller::CCreateParms*>(static_cast<pub::Controller::CCreateParms const*>(parms));

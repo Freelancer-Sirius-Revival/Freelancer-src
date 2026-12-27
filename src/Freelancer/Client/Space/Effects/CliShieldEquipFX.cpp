@@ -19,11 +19,11 @@
 // Constants and helpers local to this file.
 namespace
 {
-    unsigned const SHIELD_DESTROYED_ID = CreateID("shield_destroyed");
-    unsigned const SHIELD_DEACTIVATED_ID = CreateID("shield_deactivated");
-    unsigned const SHIELD_ACTIVATED_ID = CreateID("shield_activated");
-    unsigned const SHIELD_FAILED_ID = CreateID("nnv_shield_failed");
-    unsigned const SHIELD_RESTORED_ID = CreateID("shield_restored");
+    VoiceLineID const SHIELD_DESTROYED_ID = (VoiceLineID)CreateID("shield_destroyed");
+    VoiceLineID const SHIELD_DEACTIVATED_ID = (VoiceLineID)CreateID("shield_deactivated");
+    VoiceLineID const SHIELD_ACTIVATED_ID = (VoiceLineID)CreateID("shield_activated");
+    VoiceLineID const SHIELD_FAILED_ID = (VoiceLineID)CreateID("nnv_shield_failed");
+    VoiceLineID const SHIELD_RESTORED_ID = (VoiceLineID)CreateID("shield_restored");
 
     // The archetype of the shield generator that decides for the shield; null without one.
     Archetype::ICliObj* CliShieldGenCompanion(CEquip* equip)
@@ -201,7 +201,7 @@ void CCliShieldEquipFX::OnCollisionHit(ClientCollisionRecord const* hitInfo, CCl
     Vector const hostVelocity = m_Host->GetVelocity();
     Vector const otherVelocity = other->GetVelocity();
     float const speed = Length(otherVelocity - hostVelocity);
-    float const damage = other->GetMass() * g_CollisionDamageFactor * speed;
+    float const damage = other->GetMass() * g_GameConsts.CollisionDamageFactor * speed;
     EffectArch const* const hitArch = Archetype::CliShieldGeneratorPickHitEffect(comp, damage);
     m_Host->SpawnSurfaceHitEffect(other->GetID(), hitArch, &hitInfo->Point, &hitInfo->SurfaceNormal);
 }
@@ -218,7 +218,7 @@ void CCliShieldEquipFX::OnMunitionHit(ClientCollisionRecord const* hitInfo, CCli
     Archetype::CMunitionArchetype const* const munArch =
         static_cast<Archetype::CMunitionArchetype const*>(projectile->GetArchetype());
     float const damage =
-        munArch->HullDamage * ShieldEquipConsts::g_HullDamageFactor + munArch->EnergyDamage;
+        munArch->HullDamage * g_ShieldEquipConsts.HullDamageFactor + munArch->EnergyDamage;
     EffectArch const* const hitArch = Archetype::CliShieldGeneratorPickHitEffect(comp, damage);
     CProjectile const* const shot = ObjectCast<CProjectile>(munObject, CObject::CLASS_MUNITION);
     m_Host->SpawnSurfaceHitEffect(shot->GetOwner(), hitArch, &hitInfo->Point, &hitInfo->SurfaceNormal);

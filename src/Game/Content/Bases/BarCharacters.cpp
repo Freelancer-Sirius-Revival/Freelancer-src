@@ -24,7 +24,8 @@
 #include <cstring>
 #include <utility>
 
-int g_BarCharacterCount = 0;
+using pub::Controller::Message;
+using pub::Controller::SendTo;
 
 // Types and helpers local to this file.
 namespace
@@ -93,16 +94,6 @@ namespace
         return true;
     }
 
-    // base minus the feeling of reputation towards group. The feeling is 0 for an unknown
-    // group.
-    // Retail: 0x06f50ea0
-    float GetFeelingShortfall(int reputation, ReputationGroupID group, float base)
-    {
-        float feeling = 0.0f;
-        pub::Reputation::GetReputation(reputation, group, feeling);
-        return base - feeling;
-    }
-
     // Case-sensitive. False without a list.
     bool HasRole(std::vector<RTCScriptRole> const* roles, FixedString<32> const& name)
     {
@@ -159,28 +150,11 @@ BarCharacterDesc::BarCharacterDesc(NpcCharacterDesc const& npc, GameClientID pla
 
 BarCharacter::BarCharacter()
     : UseCount(1), Behavior(NO_BASE_DB_HANDLE), CharacterID(0), RoomID(NO_ROOM_ID),
-      Affiliation(NO_AFFILIATION), Placement(-1), PlayerID(NO_CLIENT_ID), Gender(BAR_GENDER_UNSET), Voice(0), TalkCount(0)
+      Affiliation(NO_AFFILIATION), Placement(-1), PlayerID(NO_CLIENT_ID), Gender(BAR_GENDER_UNSET),
+      Voice(NO_VOICE_ID), TalkCount(0)
 {
     Role.Clear();
     Nickname.Clear();
-    ++g_BarCharacterCount;
-}
-
-// Retail: 0x06eb15b0
-BarCharacter::BarCharacter(BarCharacter const& other)
-    : UseCount(other.UseCount), Behavior(other.Behavior),
-      CharacterID(other.CharacterID), RoomID(other.RoomID), Affiliation(other.Affiliation),
-      Placement(other.Placement), Role(other.Role), PlayerID(other.PlayerID),
-      Gender(other.Gender), Voice(other.Voice), Nickname(other.Nickname),
-      TalkCount(other.TalkCount), Offer(other.Offer)
-{
-    ++g_BarCharacterCount;
-}
-
-// Retail: 0x06ea7c80
-BarCharacter::~BarCharacter()
-{
-    --g_BarCharacterCount;
 }
 
 // Retail: 0x06ea7d20
@@ -257,18 +231,18 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter const* character)
     {
         CBarMissionOffer const* missionOffer = static_cast<CBarMissionOffer*>(Object.Get());
         BarMissionOfferData const* data = &missionOffer->GetData();
-        if (state->GetGroupLiveMission() == 0)
+        if (state->GetGroupLiveMission() == NO_CONTROLLER_ID)
         {
-            unsigned int controller = pub::Controller::Create(
+            ContentControllerID const controller = pub::Controller::Create(
                 "content.dll", data->Type.Data, data->Mission, pub::Controller::ABOVE_NORMAL);
             state->JoinMissionAsGroup(controller, state->GetBaseRecord()->BaseID,
                                       &character->Nickname, false, 0);
             pub::Controller::MissionResponseMessage msg;
-            msg.OfferID = controller;
+            msg.OfferID = (unsigned int)controller;
             msg.Kind = pub::Controller::MISSION_OFFER_CONTROLLER;
             msg.Accepted = true;
             msg.PlayerID = state->GetPlayerID();
-            pub::Controller::_SendMessage(controller, pub::Controller::Message::MISSION_RESPONSE, &msg);
+            SendTo<Message::MISSION_RESPONSE>(controller, msg);
         }
         return true;
     }
@@ -423,7 +397,7 @@ namespace
 {
     // The description of the scene without its characters.
     void DescribeBarScene(CharacterEncounter const& script, GameClientID playerID,
-                          unsigned int controllerID, CharacterBehaviorDescription* behavior)
+                          ContentControllerID controllerID, CharacterBehaviorDescription* behavior)
     {
         behavior->Autoplay = (unsigned char)script.Autoplay;
         behavior->LocationID = script.LocationID;
@@ -447,7 +421,7 @@ namespace
         behavior->NameFmtStr.BeginMadLib((unsigned int)script.MissionTextID);
         behavior->DialogType = hasOffer ? DIALOG_MISSION : DIALOG_STORY;
         behavior->Filter = playerID;
-        behavior->OfferID = controllerID;
+        behavior->OfferID = (unsigned int)controllerID;
         behavior->OfferKind = pub::Controller::MISSION_OFFER_CONTROLLER;
     }
 
@@ -480,7 +454,7 @@ namespace
 // characters.
 // Retail: 0x06ea9640
 int CContentBase::CreateBarScene(CharacterEncounter const* script, GameClientID playerID,
-                                 unsigned int controllerID)
+                                 ContentControllerID controllerID)
 {
     int const sceneID = s_BarSceneNextID++;
 
@@ -489,7 +463,6 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, GameClientID 
     scene.SceneID = sceneID;
     scene.PlayerID = playerID;
     scene.RoomID = script->LocationID;
-    g_BarSceneBases.insert(std::pair<int const, CContentBase*>(sceneID, this));
 
     CharacterBehaviorDescription behavior;
     DescribeBarScene(*script, playerID, controllerID, &behavior);
@@ -551,7 +524,6 @@ void CContentBase::RemoveBarScene(int sceneID, std::vector<RTCScriptRole> const*
             break;
         }
     }
-    g_BarSceneBases.erase(sceneID);
 }
 
 // Retail: 0x06ea95e0
@@ -605,8 +577,7 @@ namespace
             npc.Bribes, [player](BaseNpcBribe const& bribe) { return bribe.IsOffered(player); });
 
         CBarBribeOffer* bribe = new CBarBribeOffer;
-        bribe->Discount = GetFeelingShortfall(player->GetReputation(), pick.Group,
-                                              g_BarBribeTargetReputation);
+        bribe->Discount = pick.GetMissingReputation(player);
         double const cost = (double)(unsigned int)pick.Cost;
         int const price = (int)(cost * bribe->Discount * BRIBE_PRICE_FACTOR);
         bribe->Price = (int)RoundRmMoney((unsigned int)price);
@@ -652,9 +623,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState const* player) cons
     };
 
     std::vector<BarOfferChoice> choices;
-    bool const missionsEnabled = pub::SinglePlayer() ? g_BaseMissionTypesInSinglePlayer
-                                                     : g_BaseMissionTypesInMultiplayer;
-    if (missionsEnabled && !Missions.empty())
+    if (!Missions.empty())
         choices.push_back({BAR_OFFER_MISSION, MISSION_OFFER_WEIGHT});
     if (std::any_of(Bribes.begin(), Bribes.end(), bribeFits))
         choices.push_back({BAR_OFFER_BRIBE, BRIBE_OFFER_WEIGHT});

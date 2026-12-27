@@ -12,8 +12,6 @@
 
 #include <cstdint>
 
-int g_NpcNameReputationCount = 0;
-
 // Helpers local to this file.
 namespace
 {
@@ -83,7 +81,6 @@ CNpcNameReputation::CNpcNameReputation(NpcNameParams const* params)
 {
     pub::Reputation::Alloc(m_Reputation, params->First, params->Second);
     pub::Reputation::SetAffiliation(m_Reputation, params->Affiliation);
-    ++g_NpcNameReputationCount;
 }
 
 // The names can be used again after 30 seconds.
@@ -119,7 +116,6 @@ CNpcNameReputation::~CNpcNameReputation()
 
     if (m_Reputation != -1)
         pub::Reputation::Free(m_Reputation);
-    --g_NpcNameReputationCount;
 }
 
 // Retail: 0x06f31ec0

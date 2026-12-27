@@ -92,7 +92,7 @@ IVP_Complex_Mindist::~IVP_Complex_Mindist()
 // Retail: 0x06362840
 void IVP_Complex_Mindist::RecalcWinnerLedgePair(IVP_Mindist_Manager* /*Manager*/)
 {
-    // PhySys world init copies PhySys::g_MaxSpawnedMindistCount into
+    // PhySys world init copies g_PhySysConsts.MaxSpawnedMindistCount into
     // max_spawned_mindist_count; the PhySys global is not read here.
     if (get_spawned_mindist_count() > G_IVP_MindistSettings.max_spawned_mindist_count) return;
 

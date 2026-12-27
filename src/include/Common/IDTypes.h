@@ -78,6 +78,15 @@ enum class PlayerGroupID : unsigned int
 // No group, also for a player alone.
 constexpr PlayerGroupID NO_PLAYER_GROUP_ID = (PlayerGroupID)0;
 
+// A controller of Content.dll: a number that FLIDMaker gives it. The ID of a story or random mission
+// is that of its controller, also on the client.
+enum class ContentControllerID : unsigned int
+{
+};
+
+// No controller. For a player or a group: no mission.
+constexpr ContentControllerID NO_CONTROLLER_ID = (ContentControllerID)0;
+
 // A zone of a star system: CreateID of its nickname.
 enum class SpaceZoneID : unsigned int
 {
@@ -85,3 +94,29 @@ enum class SpaceZoneID : unsigned int
 
 // No zone.
 constexpr SpaceZoneID NO_ZONE_ID = (SpaceZoneID)0;
+
+// A voice: CreateID of the nickname of a [Voice] section.
+enum class VoiceProfileID : unsigned int
+{
+};
+
+// No voice. A message without one takes the voice of its sender.
+constexpr VoiceProfileID NO_VOICE_ID = (VoiceProfileID)0;
+
+// A line that a voice speaks: CreateID of the msg of a [Sound] section. Every voice can have a line
+// with this name.
+enum class VoiceLineID : unsigned int
+{
+};
+
+// No line.
+constexpr VoiceLineID NO_LINE_ID = (VoiceLineID)0;
+
+// A formation of ships in space: a running number from AllocateFormationID in Content. A
+// [Formation] of formations.ini has another ID, CreateID of its nickname.
+enum class ShipFormationID : unsigned int
+{
+};
+
+// No formation.
+constexpr ShipFormationID NO_FORMATION_ID = (ShipFormationID)0xffffffff;

@@ -424,7 +424,7 @@ MissionSolar::MissionSolar()
     , VibeHandle(-1)
     , Faction(NO_AFFILIATION)
     , BaseID(NO_BASE_ID)
-    , VoiceID(0)
+    , VoiceID(NO_VOICE_ID)
     , CostumeID(0)
     , Visit(0)
 {
@@ -628,7 +628,7 @@ void CMissionObject::LoadMission(INIReader* reader)
                 dialog.ControllerID = ControllerID;
                 dialog.System = nullptr;
                 dialog.Load(reader);
-                g_MissionDialogs.insert(
+                Dialogs.insert(
                     std::map<unsigned int, MissionDialog>::value_type(dialogID, dialog));
             }
         }

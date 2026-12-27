@@ -15,8 +15,8 @@ namespace CmnText
     static const int TEXT_ATTR_COLOR_SHIFT = 8;
     static const unsigned int TEXT_COLOR_RGB_MASK = 0xFFFFFF;
 
-    // Screen height / 600.
-    extern float g_RichTextImageScale;
+    // The width or height of an image on the screen, not rounded.
+    double ScaleImageLength(int length);
 }
 
 using namespace CmnText;

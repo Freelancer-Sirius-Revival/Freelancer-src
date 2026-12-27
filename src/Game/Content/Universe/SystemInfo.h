@@ -116,9 +116,9 @@ public:
     CContentNpcShip* FindSpaceObj(WorldObjectID spaceObjID);
     CContentNpcShip* FindSpaceObjByNickname(char const* nickname);
     // For space objects, solar NPCs and the ships of players. With skip the lines are not spoken.
-    void SendPendingComms(unsigned int key, bool skip);
+    void SendPendingComms(VoiceLineID key, bool skip);
     // Stores the line for ReportSkippedComms.
-    void AddSkippedComm(WorldObjectID speakerID, WorldObjectID listenerID, unsigned int textID);
+    void AddSkippedComm(WorldObjectID speakerID, WorldObjectID listenerID, VoiceLineID textID);
     // Tells all controllers that the stored lines have ended, and stores the lines that wait for them.
     void ReportSkippedComms();
 
@@ -196,14 +196,14 @@ public:
     std::vector<CContentPlayerState*>* GetPlayers();
 
     // Sends one line. Returns the result of pub::SpaceObj::SendComm.
-    int SendComm(WorldObjectID senderID, WorldObjectID targetID, unsigned int textID,
-                 unsigned int voiceID, unsigned int captionIDs, Costume const* commCostume,
+    int SendComm(WorldObjectID senderID, WorldObjectID targetID, VoiceLineID textID,
+                 VoiceProfileID voiceID, unsigned int captionIDs, Costume const* commCostume,
                  float duration);
 
     // Player stands for the ship of the player on the mission controllerID; in single player,
     // without such a player, for the ship of the first one. 0 when there is no object of this
     // name.
-    WorldObjectID FindObjectIDByName(FixedString<0x30> const& name, unsigned int controllerID) const;
+    WorldObjectID FindObjectIDByName(FixedString<0x30> const& name, ContentControllerID controllerID) const;
 
     // The objects within range of position where ships of classIDs can dock, except excludeID
     // and gates locked for NPCs. An object that is no jump object must have a base of the
@@ -237,11 +237,9 @@ public:
 };
 
 int __cdecl SendSpaceComm(WorldObjectID senderID, WorldObjectID targetID,
-                          unsigned int const* textIDs, int textCount, unsigned int voiceID,
+                          VoiceLineID const* textIDs, int textCount, VoiceProfileID voiceID,
                           unsigned int captionIDs, Costume const* commCostume, unsigned int permutationIDs,
                           float duration, bool interrupt);
-
-extern std::map<StarSystemID, CSystemInfo> g_SystemInfos;
 
 std::map<StarSystemID, CSystemInfo>* __cdecl GetSystemInfos();
 CSystemInfo* __cdecl FindSystemInfo(StarSystemID systemID);

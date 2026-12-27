@@ -253,8 +253,8 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
         // is rounded to float once.
         float const thrust = engineArch->ThrustMultiplier;
         double const drag = (double)(OwnerShipOrNull(m_Owner)->GetLinearDrag()) *
-                            EngineEquipConsts::g_CruisingSpeed;
-        m_CruiseRampElapsed = (float)((double)EngineEquipConsts::g_CruiseAccelTime * thrust / drag);
+                            g_EngineEquipConsts.CruisingSpeed;
+        m_CruiseRampElapsed = (float)((double)g_EngineEquipConsts.CruiseAccelTime * thrust / drag);
         // During a disruption cruise is on but does not charge yet, so there is no event.
         if (m_CruiseChargeTimeElapsed >= 0.0f)
         {
@@ -269,7 +269,7 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
     CruiseState code;
     if (instant)
     {
-        m_CruiseChargeTimeElapsed = -EngineEquipConsts::g_CruiseDisruptTime;
+        m_CruiseChargeTimeElapsed = -g_EngineEquipConsts.CruiseDisruptTime;
         code = CRUISE_STATE_DISRUPTED;
     }
     else
@@ -314,7 +314,7 @@ float CEEngine::GetLinearDrag() const
 double CEEngine::GetCruiseDrag() const
 {
     Archetype::CEngineArchetype const* const engineArch = static_cast<Archetype::CEngineArchetype const*>(m_Arch);
-    return (double)engineArch->LinearDrag + EngineEquipConsts::g_CruiseDrag;
+    return (double)engineArch->LinearDrag + g_EngineEquipConsts.CruiseDrag;
 }
 
 // Rounded to float once, at the end: the physics uses it.
@@ -346,7 +346,7 @@ float CEEngine::GetPowerDraw(float throttle) const
 float CEEngine::GetCruiseThrust(float throttle) const
 {
     return (float)((double)(OwnerShipOrNull(m_Owner)->GetLinearDrag()) *
-                              EngineEquipConsts::g_CruisingSpeed * throttle);
+                              g_EngineEquipConsts.CruisingSpeed * throttle);
 }
 
 // Retail: 0x06296420
@@ -413,11 +413,11 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
             float ramp = 1.0f;
             double const accel = (double)m_CruiseRampElapsed + dt;
             m_CruiseRampElapsed = (float)accel;
-            if (accel < EngineEquipConsts::g_CruiseAccelTime)
-                ramp = (float)(accel / EngineEquipConsts::g_CruiseAccelTime);
+            if (accel < g_EngineEquipConsts.CruiseAccelTime)
+                ramp = (float)(accel / g_EngineEquipConsts.CruiseAccelTime);
             float const throttle = ship->GetThrottle();
             force = (float)((double)(OwnerShipOrNull(m_Owner)->GetLinearDrag()) *
-                                       EngineEquipConsts::g_CruisingSpeed * throttle * ramp);
+                                       g_EngineEquipConsts.CruisingSpeed * throttle * ramp);
         }
         powerRate = engineArch->CruisePowerUsage;
     }

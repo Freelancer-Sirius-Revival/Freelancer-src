@@ -266,7 +266,7 @@ bool CEGun::IsGuided() const
     return MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE;
 }
 
-// The target must be in the cone of g_MuzzleConeAngle around the first barrel.
+// The target must be in the cone of MUZZLE_CONE_ANGLE around the first barrel.
 // Retail: 0x062976f0
 FireResult CEGun::CanFire(Vector const& target) const
 {
@@ -274,7 +274,7 @@ FireResult CEGun::CanFire(Vector const& target) const
     if (result != FIRE_OK)
         return result;
 
-    float const coneAngle = g_MuzzleConeAngle * DEGREES_TO_RADIANS_FLOAT;
+    float const coneAngle = g_GameConsts.MuzzleConeAngle * DEGREES_TO_RADIANS_FLOAT;
     Vector muzzle = GetBarrelPosWS(0);
     Vector delta = target - muzzle;
     // The server and the client decide with these values whether a gun fires. The components are

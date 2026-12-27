@@ -100,7 +100,7 @@ struct BarCharacterDesc
     ReputationGroupID Affiliation;
     int IndividualName;
     Costume Appearance;
-    unsigned int Voice;
+    VoiceProfileID Voice;
     BaseRoomID RoomID;
     int Placement;
     FixedString<32> Role;
@@ -111,14 +111,14 @@ struct BarCharacterDesc
 struct BarCharacter
 {
     BarCharacter();
-    BarCharacter(BarCharacter const& other);
+    BarCharacter(BarCharacter const& other) = default;
     BarCharacter& operator=(BarCharacter const& other) = delete;
-    ~BarCharacter();
 
     void Create(BarCharacterDesc const* desc);
     void SetBehavior(unsigned long newBehavior);
     void SetOffer(BarOffer const* newOffer);
     void CountTalk() { ++TalkCount; }
+    bool IsSeenBy(GameClientID playerID) const { return PlayerID == NO_CLIENT_ID || PlayerID == playerID; }
 
     int UseCount;                  // visits and scenes that hold this character
     unsigned long Behavior;         // -1 for none
@@ -129,7 +129,7 @@ struct BarCharacter
     FixedString<32> Role;
     GameClientID PlayerID;
     CostumeGender Gender;
-    unsigned int Voice;
+    VoiceProfileID Voice;
     IDString Nickname;
     // How often the player talked to the character. The bartender greets differently after the
     // first time.
@@ -138,11 +138,6 @@ struct BarCharacter
 };
 
 typedef std::list<BarCharacter> BarCharacterList;
-
-extern int g_BarCharacterCount;
-
-// Scene id -> base.
-extern std::map<int, CContentBase*> g_BarSceneBases;
 
 // A placement reserved for one player, counted once per scene.
 struct BarPlacementLock
@@ -172,7 +167,7 @@ struct BaseRoomState
 struct RTCScriptRole
 {
     FixedString<32> Role;               // empty: never reuses a character
-    // From g_SpecificNpcs; null for an unknown name.
+    // From missions\specific_npc.ini; null for an unknown name.
     NpcCharacterDesc const* Character;
     int Spot;                       // placement, -1 when not given
     std::string Fidget;

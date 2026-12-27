@@ -87,12 +87,12 @@ void __cdecl LoadContentGameTables()
 
     OpenContentDataINI("missions\\npcships.ini", &reader);
     reader.WarnUnknownNames();
-    LoadNpcShipArchs(&reader, &g_NpcShipArchs);
+    LoadNpcShipArchs(&reader);
     reader.Close();
 
     OpenContentDataINI("missions\\npcships_test.ini", &reader);
     reader.WarnUnknownNames();
-    LoadNpcShipArchs(&reader, &g_NpcShipArchs);
+    LoadNpcShipArchs(&reader);
     reader.Close();
 
     OpenContentDataINI("missions\\faction_prop.ini", &reader);

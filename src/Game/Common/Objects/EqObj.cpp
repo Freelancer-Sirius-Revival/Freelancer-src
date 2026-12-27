@@ -70,7 +70,7 @@ CEqObj::CEqObj(Class objectClass)
     m_SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
     m_SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
     m_SpaceCostume.AccessoryCount = 0;
-    VoiceID = 0;
+    VoiceID = NO_VOICE_ID;
     m_CloakPercent = 0.0f;
     m_ArchGroups.Init(this);
     m_WeaponsOffline = 0;

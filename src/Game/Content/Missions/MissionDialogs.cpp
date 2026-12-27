@@ -1,4 +1,4 @@
-// Loading of the [Dialog] section and StartMissionDialog. See MissionDialogs.h.
+// Loading and start of a mission dialog. See MissionDialogs.h.
 //
 // Retail: Content.dll.
 
@@ -14,13 +14,11 @@
 #include <memory>
 #include <utility>
 
-std::map<unsigned int, MissionDialog> g_MissionDialogs;
-
 // The id of the previous line carries over from speaker to speaker.
 // Retail: 0x06ef2380
 void MissionDialog::Load(INIReader* reader)
 {
-    unsigned int prevLineID = 0;
+    VoiceLineID prevLineID = NO_LINE_ID;
     while (reader->ReadValue())
     {
         if (reader->IsValue("line"))
@@ -31,7 +29,7 @@ void MissionDialog::Load(INIReader* reader)
             line.Speaker = speakerName.Data;
             line.Target = reader->GetValueString(1);
             line.Comm.Key = prevLineID;
-            line.Comm.TextID = pub::GetNicknameID(reader->GetValueString(2));
+            line.Comm.TextID = (VoiceLineID)pub::GetNicknameID(reader->GetValueString(2));
             line.Comm.TargetID = NO_OBJECT_ID;
             line.First = !IsSetID(prevLineID);
             Speakers[speakerName].push_back(line);
@@ -78,7 +76,7 @@ bool MissionDialog::Start(GameClientID playerID)
 
     CContentSpaceObj const* speaker = nullptr;
     WorldObjectID targetID = NO_OBJECT_ID;
-    unsigned int textID = 0;
+    VoiceLineID textID = NO_LINE_ID;
     for (auto& [speakerName, lines] : Speakers)
     {
         std::vector<SpaceObjPendingComm> comms;
@@ -124,15 +122,6 @@ bool MissionDialog::Start(GameClientID playerID)
             break;
         }
     }
-    System->SendComm(speaker->SpaceObjID, targetID, textID, 0, 0, nullptr, duration);
+    System->SendComm(speaker->SpaceObjID, targetID, textID, NO_VOICE_ID, 0, nullptr, duration);
     return result;
-}
-
-// Retail: 0x06ef2a10
-bool __cdecl StartMissionDialog(unsigned int dialogID, GameClientID playerID)
-{
-    std::map<unsigned int, MissionDialog>::iterator it = g_MissionDialogs.find(dialogID);
-    if (it == g_MissionDialogs.end())
-        return false;
-    return it->second.Start(playerID);
 }

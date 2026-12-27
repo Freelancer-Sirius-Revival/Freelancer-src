@@ -37,8 +37,12 @@ struct BaseNpcBribe
 
     // False for an unknown group or a cost of 0.
     bool Parse(INIReader* reader);
-    // The player's reputation with Group is below g_BarBribeTargetReputation.
+    // The bribe raises the player's reputation with Group to [Bar] bribe_target_reputation of
+    // decomp_extended.ini. It is offered only below that value.
     bool IsOffered(CContentPlayerStateBase const* player) const;
+    // What the reputation with Group lacks to that value. For an unknown group the reputation
+    // is 0.
+    float GetMissingReputation(CContentPlayerStateBase const* player) const;
 };
 
 constexpr unsigned int BASE_NPC_REP_LEVEL_COUNT = 4;
@@ -50,7 +54,8 @@ struct BaseNpcKnow
     // The text the player buys, and its key among the rumors the player has heard.
     int InfoIDs;
     int OfferIDs;
-    // Index into g_BaseNpcRepThresholds; also picks the script.
+    // Stands for the feeling that the line needs ([Bar] rumor_reputation_level_0 to _3 of
+    // decomp_extended.ini); also picks the script.
     unsigned int RepLevel;
 
     // False for an unknown level.
@@ -66,7 +71,7 @@ struct BaseNpcRumor
 
     int FromStage;              // a StoryChapter value
     int ToStage;                // a StoryChapter value
-    int RepLevel;               // index into g_BaseNpcRepThresholds
+    int RepLevel;               // as in BaseNpcKnow
     int IDs[MAX_IDS];           // 0 after the last one, when there are fewer than MAX_IDS
 
     // False when the first stage name or the reputation level does not exist.
@@ -75,14 +80,6 @@ struct BaseNpcRumor
     // not fit or the player has heard it. A rumor bound to a part of the story weighs most.
     int GetWeight(CContentPlayerState const* player, float feeling) const;
 };
-
-// The feeling each know or rumor level needs ([Bar] rumor_reputation_level_0 to _3 of
-// decomp_extended.ini).
-extern float g_BaseNpcRepThresholds[BASE_NPC_REP_LEVEL_COUNT];
-
-// A bribe raises the reputation to this value and is offered only below it ([Bar]
-// bribe_target_reputation).
-extern float g_BarBribeTargetReputation;
 
 // "misn = type, min, max" of a [GF_NPC].
 struct BaseNpcMission
@@ -150,10 +147,6 @@ struct BaseFaction
     float Weight = 0.0f;                            // -1.0 when not given
 };
 
-// Whether the bar characters and factions of bases offer missions in each game mode.
-extern bool g_BaseMissionTypesInSinglePlayer;
-extern bool g_BaseMissionTypesInMultiplayer;
-
 // One good of a market list.
 struct BaseCommodity
 {
@@ -196,7 +189,7 @@ struct CContentBase : public CCommReferrable
     // Puts the characters of the script into its room and starts it. A role already played in
     // the room for this player is reused. Returns the scene id.
     int CreateBarScene(CharacterEncounter const* script, GameClientID playerID,
-                       unsigned int controllerID);
+                       ContentControllerID controllerID);
     // Does nothing for an unknown scene.
     void RemoveBarScene(int sceneID, std::vector<RTCScriptRole> const* keepRoles);
     bool FindBarCharacter(BarCharacterList::iterator* outCharacter,

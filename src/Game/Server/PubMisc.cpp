@@ -37,6 +37,9 @@
 #include "Common/INIReader.h"
 #include "Server/Controller.h"
 
+using pub::Controller::Message;
+using pub::Controller::SendTo;
+
 // Constants and variables local to this file.
 namespace
 {
@@ -46,7 +49,7 @@ namespace
     // See pub::SetTimer.
     struct Timer
     {
-        unsigned int TargetController;        // by controller id
+        ContentControllerID ControllerID;
         pub::Controller::TimerExpired Expired;
         float RemainingTime;                   // seconds
     };
@@ -85,10 +88,7 @@ void Server_ExpireTimers(float dt)
     }
 
     for (Timer const& timer : expired)
-    {
-        Server_ControllerDispatch(timer.TargetController, pub::Controller::Message::TIMER_EXPIRED,
-                                  &timer.Expired);
-    }
+        SendTo<Message::TIMER_EXPIRED>(timer.ControllerID, timer.Expired);
 }
 
 namespace pub
@@ -354,11 +354,11 @@ SERVER_API int __cdecl TranslateArchToGood(const GameArchetypeID& archID, TradeG
 
 // Does not test whether the voice exists.
 // Retail: 0x06d5e800
-SERVER_API int __cdecl GetVoiceID(unsigned int& outID, const char* nickname)
+SERVER_API int __cdecl GetVoiceID(VoiceProfileID& outID, const char* nickname)
 {
     if (nickname == nullptr || nickname[0] == '\0')
         return PUB_RESULT_INVALID_ARGUMENT;
-    outID = CreateID(nickname);
+    outID = (VoiceProfileID)CreateID(nickname);
     return 0;
 }
 
@@ -386,7 +386,7 @@ SERVER_API IFileSystem* __cdecl GetDataPath()
 // Retail: 0x06d5e890
 SERVER_API int __cdecl GetTime(double& outTime)
 {
-    outTime = (g_ElapsedTimeAccum + g_ServerTimeBase) * g_DaysPerSecond;
+    outTime = Universe::SecondsToDays(Server_GetTime());
     return 0;
 }
 
@@ -394,7 +394,7 @@ SERVER_API int __cdecl GetTime(double& outTime)
 // Retail: 0x06d5e8b0
 SERVER_API int __cdecl GetRwTime(double& outTime)
 {
-    outTime = g_ElapsedTimeAccum + g_ServerTimeBase;
+    outTime = Server_GetTime();
     return 0;
 }
 
@@ -620,11 +620,11 @@ SERVER_API int __cdecl GetSystem(StarSystemID& outSystemID, const UniverseBaseID
 
 } // namespace pub
 
-extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int timerID,
+extern "C" int __cdecl Server_ControllerSetTimer(ContentControllerID controllerID, unsigned int timerID,
                                                  unsigned int userData, float timeout)
 {
     if (timeout < 0.0f) return PUB_RESULT_INVALID_ARGUMENT;
-    s_Timers.push_back({ flid, { timerID, userData }, timeout });
+    s_Timers.push_back({ controllerID, { timerID, userData }, timeout });
     return 0;
 }
 
@@ -633,9 +633,9 @@ namespace pub
 
 // The controller gets TIMER_EXPIRED after timeout seconds. Its id is not tested.
 // Retail: 0x06d5ee00
-SERVER_API int __cdecl SetTimer(const unsigned int& flid, const Controller::TimerExpired& timer, float timeout)
+SERVER_API int __cdecl SetTimer(const ContentControllerID& controllerID, const Controller::TimerExpired& timer, float timeout)
 {
-    return Server_ControllerSetTimer(flid, timer.TimerID, timer.UserData, timeout);
+    return Server_ControllerSetTimer(controllerID, timer.TimerID, timer.UserData, timeout);
 }
 
 SERVER_API unsigned int __cdecl GetNicknameID(const char* nickname)

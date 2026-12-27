@@ -25,7 +25,7 @@ namespace
 {
     bool const ENGINE_SOUND_LOOP[ENGINE_SOUND_COUNT] = {true, false, true, false, false, true, false, false, false};
 
-    unsigned const ENGINE_DESTROYED_ID = CreateID("engine_destroyed");
+    VoiceLineID const ENGINE_DESTROYED_ID = (VoiceLineID)CreateID("engine_destroyed");
     float const ENGINE_FX_FULL = 1.0f;
     float const ENGINE_RUMBLE_MIN_SPEED = 0.001f;
 
@@ -56,7 +56,7 @@ namespace
     // Below cruise at most MAX_ENGINE_FX_THROTTLE. While the cruise engine charges it rises to 1.
     float ExhaustIntensity(CEEngine const* engine, float throttle)
     {
-        float const maxFX = EngineEquipConsts::g_MaxEngineFXThrottle;
+        float const maxFX = g_EngineEquipConsts.MaxEngineFXThrottle;
         if (!engine->IsCruiseEngaged())
             return throttle * maxFX;
 
@@ -540,7 +540,7 @@ bool CCliEngineEquipFX::Update(float dt)
 
     // Changes by at most MAX_DELTA_FX_THROTTLE per second.
     float const diff = (target - m_FXThrottle) * dt;
-    float const step = dt * EngineEquipConsts::g_MaxDeltaFXThrottle;
+    float const step = dt * g_EngineEquipConsts.MaxDeltaFXThrottle;
     float newThrottle = target;
     if (step <= std::fabs(diff))
         newThrottle = diff > 0.0f ? m_FXThrottle + step : m_FXThrottle - step;
@@ -612,16 +612,16 @@ void CCliEngineEquipFX::UpdateCharacterLoop(ISoundSource* loop, float throttle, 
     }
 
     // The loop is louder while the throttle changes and gets quieter once it is steady.
-    if (m_ThrottleSteadyTime < EngineEquipConsts::g_ThrottleSteadyTime)
+    if (m_ThrottleSteadyTime < g_EngineEquipConsts.ThrottleSteadyTime)
     {
-        m_AttenMod += dt * EngineEquipConsts::g_DeltaThrottleAttenModChanging;
+        m_AttenMod += dt * g_EngineEquipConsts.DeltaThrottleAttenModChanging;
         m_AttenMod = std::min<float>(m_AttenMod, 0.0f);
     }
     else
     {
-        m_AttenMod += dt * EngineEquipConsts::g_DeltaThrottleAttenModSteady;
+        m_AttenMod += dt * g_EngineEquipConsts.DeltaThrottleAttenModSteady;
         m_AttenMod =
-            std::max<float>(m_AttenMod, -EngineEquipConsts::g_ThrottleAttenModRange);
+            std::max<float>(m_AttenMod, -g_EngineEquipConsts.ThrottleAttenModRange);
     }
     loop->SetAttenuation(m_AttenMod);
 }
@@ -650,11 +650,11 @@ void CCliEngineEquipFX::UpdateSound(float throttle, float dt)
     {
         m_CruiseTime += dt;
         float atten = 0.0f;
-        if (m_CruiseTime > EngineEquipConsts::g_CruiseSteadyTime)
+        if (m_CruiseTime > g_EngineEquipConsts.CruiseSteadyTime)
         {
-            atten = std::max<float>((m_CruiseTime - EngineEquipConsts::g_CruiseSteadyTime) *
-                                        EngineEquipConsts::g_DeltaCruiseAttenModSteady,
-                                    -EngineEquipConsts::g_CruiseAttenModRange);
+            atten = std::max<float>((m_CruiseTime - g_EngineEquipConsts.CruiseSteadyTime) *
+                                        g_EngineEquipConsts.DeltaCruiseAttenModSteady,
+                                    -g_EngineEquipConsts.CruiseAttenModRange);
         }
         cruiseLoop->SetAttenuation(atten);
         return;

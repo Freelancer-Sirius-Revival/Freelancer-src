@@ -5,12 +5,12 @@
 #include "Core/ContentInternal.h"
 #include "Core/StaticIDs.h"
 #include "NPCs/NpcArchetypes.h"
-#include "Common/FLIDMaker.h"
-#include "Common/INIReader.h"
 #include "Server/Controller.h"
 
 #include <new>
-#include <utility>
+
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
 
 // Types and helpers local to this file.
 namespace
@@ -18,58 +18,44 @@ namespace
     class CStoryLauncher : public IDLL
     {
     public:
-        explicit CStoryLauncher(unsigned int controllerID);
+        explicit CStoryLauncher(ContentControllerID controllerID);
         ~CStoryLauncher() override;
 
         void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
 
     private:
-        unsigned int m_ControllerID;
+        ContentControllerID m_ControllerID;
     };
 
-    // Fills g_SpecificNpcs from missions\specific_npc.ini. Of two NPCs with one nickname the
-    // first is kept.
     // Retail: 0x06ea6ff0
-    CStoryLauncher::CStoryLauncher(unsigned int controllerID)
+    CStoryLauncher::CStoryLauncher(ContentControllerID controllerID)
         : m_ControllerID(controllerID)
     {
         pub::Controller::SetHeartbeatInterval(m_ControllerID, pub::Controller::HEARTBEAT_OFF);
-        INIReader reader;
-        OpenContentDataINI("missions\\specific_npc.ini", &reader);
-        reader.WarnUnknownNames();
-        while (reader.ReadHeader())
-        {
-            if (!reader.IsHeader("NPC"))
-                continue;
-            NpcCharacterDesc desc;
-            IDString nickname;
-            nickname.Clear();
-            LoadNpcCharacterDesc(&nickname, &desc, &reader);
-            g_SpecificNpcs.insert(std::make_pair(nickname.ID, desc));
-        }
+        LoadSpecificNpcs();
     }
 
     // Retail: 0x06ea7350
     CStoryLauncher::~CStoryLauncher()
     {
-        g_SpecificNpcs.clear();
+        ClearSpecificNpcs();
     }
 
     // Retail: 0x06ea6f50
     void CStoryLauncher::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
     {
-        if (messageID != pub::Controller::Message::PLAYER_LOGIN)
+        if (messageID != Message::PLAYER_LOGIN)
             return;
 
         pub::Controller::CStoryCreateParms storyParms;
-        storyParms.PlayerID = *static_cast<GameClientID const*>(messageParms);
+        storyParms.PlayerID = ReadMessage<Message::PLAYER_LOGIN>(messageParms);
         char modulePath[MAX_PATH];
         GetModuleFileNameA(g_ContentModule, modulePath, MAX_PATH);
         pub::Controller::Create(modulePath, "Story", &storyParms, pub::Controller::NORMAL);
     }
 } // namespace
 
-IDLL* CreateStoryLauncher(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
+IDLL* CreateStoryLauncher(char const* /*Name*/, ContentControllerID controllerID, void const* /*Parms*/)
 {
     return new (std::nothrow) CStoryLauncher(controllerID);
 }

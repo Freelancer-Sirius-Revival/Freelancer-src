@@ -18,10 +18,6 @@ typedef std::map<StarSystemID, std::list<StarSystemID>> SystemPathsFrom;
 // By the first system.
 typedef std::map<StarSystemID, SystemPathsFrom> SystemPathTable;
 
-extern SystemPathTable g_SystemPathsAll;
-extern SystemPathTable g_SystemPathsGate;
-extern SystemPathTable g_SystemPathsHole;
-
 // The number of systems in the path, -1 without a path.
 int GetSystemPathLength(StarSystemID fromSystemID, StarSystemID toSystemID, ConnectionType type);
 

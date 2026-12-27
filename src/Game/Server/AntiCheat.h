@@ -21,6 +21,7 @@ struct SPObjCollisionInfo;
 struct SPBadLandsObjCollisionInfo;
 struct SPMunitionCollisionInfo;
 struct SPObjUpdateInfo;
+struct EquipDesc;
 struct GFGoodBuyInfo;
 struct GFGoodSellInfo;
 struct PlayerData;
@@ -59,10 +60,16 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, Gam
 // sphere. 0 otherwise, which is logged.
 UniverseBaseID QueuedDockBase(UniverseBaseID baseID, GameClientID sessionID);
 
-// Hail: logged when the ship is not that of the sender. LaunchComplete, JumpInComplete: logged
-// when the object is in another system.
-void ObserveHail(WorldObjectID shipID);
-void ObserveCompletion(char const* check, WorldObjectID objectID);
+// Only for the request of the sender and for a request to the sender. Another one is not logged:
+// the answer to a request can arrive after the request has ended.
+bool AcceptStopTradeRequest(GameClientID sessionID);
+// An item for the offer of the sender or back from it. Only for a count above 0.
+bool AcceptTradeItem(EquipDesc const& item, GameClientID sessionID);
+
+// Only for the ship of the sender.
+bool AcceptHail(WorldObjectID shipID);
+// LaunchComplete and JumpInComplete: only for an object in the system of the sender.
+bool AcceptCompletion(char const* check, WorldObjectID objectID);
 // Logged when neither ship is that of the sender.
 void ObserveCommComplete(WorldObjectID speakerID, WorldObjectID listenerID);
 // Logged when the hull is repaired without a cash request.

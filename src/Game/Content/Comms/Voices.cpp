@@ -15,12 +15,23 @@
 #include <cstring>
 #include <memory>
 #include <utility>
+#include <vector>
 
-std::vector<VoiceLine> g_VoiceLines;
-
-// Helpers local to this file.
+// Types, variables and helpers local to this file.
 namespace
 {
+    // One [Sound] line.
+    struct VoiceLine
+    {
+        VoiceProfileID VoiceID;
+        VoiceLineID MsgID;
+        float Duration;
+    };
+
+    // Sorted by VoiceID, then MsgID.
+    std::vector<VoiceLine> s_VoiceLines;
+    std::vector<VoiceProperties> s_VoiceProperties;
+
     bool VoiceLineLess(VoiceLine const& left, VoiceLine const& right)
     {
         if (left.VoiceID < right.VoiceID)
@@ -35,7 +46,7 @@ namespace
 // Retail: 0x06f67840
 int __cdecl LoadVoiceLines(INIReader* reader)
 {
-    unsigned int voiceID = 0;
+    VoiceProfileID voiceID = NO_VOICE_ID;
 
     while (reader->ReadHeader())
     {
@@ -49,12 +60,12 @@ int __cdecl LoadVoiceLines(INIReader* reader)
         }
         else if (reader->IsHeader("Sound"))
         {
-            unsigned int msgID = 0;
+            VoiceLineID msgID = NO_LINE_ID;
             double duration = -1.0;
             while (reader->ReadValue())
             {
                 if (reader->IsValue("msg"))
-                    msgID = pub::GetNicknameID(reader->GetValueString());
+                    msgID = (VoiceLineID)pub::GetNicknameID(reader->GetValueString());
                 else if (reader->IsValue("duration"))
                     duration = reader->GetValueFloat(0);
             }
@@ -66,26 +77,26 @@ int __cdecl LoadVoiceLines(INIReader* reader)
                 line.VoiceID = voiceID;
                 line.MsgID = msgID;
                 line.Duration = (float)duration;
-                g_VoiceLines.push_back(line);
+                s_VoiceLines.push_back(line);
             }
         }
     }
 
     // This sort decides which of two equal keys is found.
-    Vc6Sort::Sort(g_VoiceLines.data(), g_VoiceLines.data() + g_VoiceLines.size(), VoiceLineLess);
-    return (int)g_VoiceLines.size();
+    Vc6Sort::Sort(s_VoiceLines.data(), s_VoiceLines.data() + s_VoiceLines.size(), VoiceLineLess);
+    return (int)s_VoiceLines.size();
 }
 
 // Retail: 0x06f67780
-float __cdecl FindVoiceLineDuration(unsigned int voiceID, unsigned int msgID)
+float __cdecl FindVoiceLineDuration(VoiceProfileID voiceID, VoiceLineID msgID)
 {
     VoiceLine key;
     key.VoiceID = voiceID;
     key.MsgID = msgID;
     key.Duration = 0.0f;
     std::vector<VoiceLine>::iterator it =
-        std::lower_bound(g_VoiceLines.begin(), g_VoiceLines.end(), key, VoiceLineLess);
-    if (it != g_VoiceLines.end() && key.MsgID == it->MsgID && key.VoiceID == it->VoiceID)
+        std::lower_bound(s_VoiceLines.begin(), s_VoiceLines.end(), key, VoiceLineLess);
+    if (it != s_VoiceLines.end() && key.MsgID == it->MsgID && key.VoiceID == it->VoiceID)
         return it->Duration;
     return -1.0f;
 }
@@ -93,7 +104,7 @@ float __cdecl FindVoiceLineDuration(unsigned int voiceID, unsigned int msgID)
 // Retail: 0x06fa6760
 void __cdecl LoadVoiceProperties(INIReader* reader)
 {
-    unsigned int voiceID = 0;
+    VoiceProfileID voiceID = NO_VOICE_ID;
 
     while (reader->ReadHeader())
     {
@@ -112,7 +123,7 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
             {
                 pub::GetVoiceID(voiceID, reader->GetValueString());
                 VoiceProperties* found = nullptr;
-                for (VoiceProperties& properties : g_VoiceProperties)
+                for (VoiceProperties& properties : s_VoiceProperties)
                 {
                     if (properties.VoiceID == voiceID)
                     {
@@ -128,7 +139,7 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
                 else
                 {
                     fresh.reset(new VoiceProperties());
-                    fresh->VoiceID = 0;
+                    fresh->VoiceID = NO_VOICE_ID;
                     fresh->Flags = 0;
                     record = fresh.get();
                 }
@@ -199,7 +210,7 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
         }
 
         if (record != nullptr && !existing)
-            g_VoiceProperties.push_back(*record);
+            s_VoiceProperties.push_back(*record);
     }
 }
 
@@ -219,9 +230,9 @@ bool VoiceProperties::SupportsRoles(unsigned int mask) const
 }
 
 // Retail: 0x06fa6e50
-VoiceProperties* __cdecl FindVoiceProperties(unsigned int voiceID)
+VoiceProperties* __cdecl FindVoiceProperties(VoiceProfileID voiceID)
 {
-    for (VoiceProperties& properties : g_VoiceProperties)
+    for (VoiceProperties& properties : s_VoiceProperties)
     {
         if (properties.VoiceID == voiceID)
             return &properties;

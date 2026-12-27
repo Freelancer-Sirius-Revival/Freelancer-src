@@ -161,7 +161,12 @@ bool CRmParamText::IsEmpty() const
     return StrID == 0;
 }
 
-unsigned int g_RmShipGroupSerial = 0;
+// Variables local to this file.
+namespace
+{
+    // The serial of the newest ship group.
+    unsigned int s_RmShipGroupSerial = 0;
+} // namespace
 
 // Retail: 0x06f89400
 CRmOffer::CRmOffer(RmMachineType machineType)
@@ -356,8 +361,8 @@ RmShipGroup::RmShipGroup()
     Position = {0.0f, 0.0f, 0.0f};
     Name.Clear();
     Formation.ID = CreateID("transport_liberty");
-    ++g_RmShipGroupSerial;
-    Serial = g_RmShipGroupSerial;
+    ++s_RmShipGroupSerial;
+    Serial = s_RmShipGroupSerial;
 }
 
 // Retail: 0x06f88240

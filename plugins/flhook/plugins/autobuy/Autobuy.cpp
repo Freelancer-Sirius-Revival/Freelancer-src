@@ -170,7 +170,7 @@ namespace Plugins::Autobuy
 	{
 		const ArchId archId = (ArchId)launcher->ProjectileArchetype.ID;
 		const auto limit = global->ammoLimits.find(archId);
-		AddToCart(cart, cargo, archId, limit != global->ammoLimits.end() ? limit->second : g_MaxPlayerAmmo, desc);
+		AddToCart(cart, cargo, archId, limit != global->ammoLimits.end() ? limit->second : g_GameConsts.MaxPlayerAmmo, desc);
 	}
 
 	AutobuyInfo& LoadAutobuyInfo(ClientId& client)

@@ -94,9 +94,6 @@ CBaseFixture::CBaseFixture()
     Role.Clear();
 }
 
-bool g_BaseMissionTypesInSinglePlayer = true;
-bool g_BaseMissionTypesInMultiplayer = true;
-
 // Retail: 0x06ea8f80
 CContentBase::CContentBase(UniverseBaseID baseID)
     : BaseID(baseID)
@@ -122,10 +119,6 @@ namespace
             }
             else if (reader->IsValue("mission_type"))
             {
-                bool const enabled = pub::SinglePlayer() ? g_BaseMissionTypesInSinglePlayer
-                                                         : g_BaseMissionTypesInMultiplayer;
-                if (!enabled)
-                    continue;
                 BaseMissionType missionType;
                 missionType.Type = "DestroyMission";
                 missionType.MinDifficulty = reader->GetValueFloat(1);
@@ -428,9 +421,6 @@ void __cdecl UnloadContentBases()
 void __cdecl SaveContentBases(FILE* /*File*/)
 {
 }
-
-// Defined here to keep the order of the static initialisers.
-std::map<int, CContentBase*> g_BarSceneBases;
 
 // Retail: 0x06eacd40
 unsigned int CContentRefObject::AddRef()

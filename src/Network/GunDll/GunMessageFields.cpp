@@ -44,6 +44,32 @@ namespace
         out += XML_EMPTY_END;
         return true;
     }
+
+    // Reads the children childName among the first childCount children of parent into rows, which
+    // has childCount null entries. After a failure rows holds the rows that were read before.
+    HRESULT ReadRows(CXmlDocument* document, FXMLNode const* parent, const char* childName,
+                     unsigned long childCount, GunRow** rows, unsigned long* found)
+    {
+        HRESULT result = S_OK;
+        for (unsigned long index = 0; index < childCount; ++index)
+        {
+            FXMLNode* child;
+            result = document->GetChild(parent, index, &child);
+            if (result < 0)
+                return result;
+            char* name;
+            result = document->GetName(child, &name);
+            if (result < 0)
+                return result;
+            if (GunStrICmp(name, childName) != 0)
+                continue;
+            result = GunReadRow(document, child, &rows[*found]);
+            if (result < 0)
+                return result;
+            ++*found;
+        }
+        return result;
+    }
 } // namespace
 
 // Blobs
@@ -62,7 +88,7 @@ void __stdcall GunWriteBlob(std::wstring& out, const char* childName, const GunB
 
 // Decoded on the heap, because a server can send a value that is too large for the stack.
 // Retail: 0x1002e100
-HRESULT __stdcall GunReadBlob(CXmlDocument* document, FXMLNode const* node, const char* childName, GunBlob** blob)
+HRESULT __stdcall GunReadBlob(CXmlDocument* document, FXMLNode const* node, const char* childName, GunBlobPtr* blob)
 {
     FXMLNode* child = nullptr;
     HRESULT result = document->GetChildByName(node, childName, &child);
@@ -89,12 +115,12 @@ HRESULT __stdcall GunReadBlob(CXmlDocument* document, FXMLNode const* node, cons
     if (result < 0)
         return result;
 
-    *blob = created;
+    blob->reset(created);
     return result;
 }
 
 // Retail: 0x1002e1c0
-HRESULT __stdcall GunCopyBlob(GunBlob** copy, const GunBlob* blob)
+HRESULT __stdcall GunCopyBlob(GunBlobPtr* copy, const GunBlob* blob)
 {
     GunBlob* created = nullptr;
     HRESULT result = S_OK;
@@ -102,12 +128,9 @@ HRESULT __stdcall GunCopyBlob(GunBlob** copy, const GunBlob* blob)
     {
         result = GunCreateBlob(&created, blob->Length, blob->Bytes);
         if (result < 0)
-        {
-            GunFree(created);
             return result;
-        }
     }
-    *copy = created;
+    copy->reset(created);
     return result;
 }
 
@@ -249,25 +272,11 @@ HRESULT __stdcall GunReadRowList(CXmlDocument* document, FXMLNode const* parent,
         return E_OUTOFMEMORY;
     memset(array, 0, children * sizeof(GunRow*));
     unsigned long found = 0;
-    GunRow** cursor = array;
-    for (unsigned long index = 0; index < children; ++index)
+    result = ReadRows(document, parent, childName, children, array, &found);
+    if (result < 0)
     {
-        FXMLNode* child;
-        result = document->GetChild(parent, index, &child);
-        if (result < 0)
-            goto Failed;
-        char* name;
-        result = document->GetName(child, &name);
-        if (result < 0)
-            goto Failed;
-        if (GunStrICmp(name, childName) == 0)
-        {
-            result = GunReadRow(document, child, cursor);
-            if (result < 0)
-                goto Failed;
-            ++found;
-            ++cursor;
-        }
+        GunFreeRowList(array, children);
+        return result;
     }
     if (found == 0)
     {
@@ -276,15 +285,6 @@ HRESULT __stdcall GunReadRowList(CXmlDocument* document, FXMLNode const* parent,
     }
     *rows = array;
     *count = found;
-    return result;
-
-Failed:
-    for (unsigned long index = 0; index < children; ++index)
-    {
-        if (array[index] != nullptr)
-            GunFreeRow(array[index]);
-    }
-    GunFree(array);
     return result;
 }
 
@@ -380,45 +380,37 @@ HRESULT __stdcall GunReadNumList(CXmlDocument* document, FXMLNode const* parent,
         *count = 0;
         return result;
     }
-    int* array = static_cast<int*>(GunAlloc(children * sizeof(int)));
+    GunBlockPtr<int[]> array(static_cast<int*>(GunAlloc(children * sizeof(int))));
     if (array == nullptr)
         return E_OUTOFMEMORY;
-    memset(array, 0, children * sizeof(int));
+    memset(array.get(), 0, children * sizeof(int));
     unsigned long found = 0;
     for (unsigned long index = 0; index < children; ++index)
     {
         FXMLNode* child;
         result = document->GetChild(parent, index, &child);
         if (result < 0)
-            goto Failed;
+            return result;
         char* name;
         result = document->GetName(child, &name);
         if (result < 0)
-            goto Failed;
-        if (GunStrICmp(name, childName) == 0)
-        {
-            int number = 0;
-            wchar_t* text;
-            result = document->GetAttrStr(child, GUN_ATTR_NUM, &text);
-            if (result < 0)
-                goto Failed;
-            result = GunParseDecimalW(text, &number);
-            if (result < 0)
-                goto Failed;
-            array[found++] = number;
-        }
+            return result;
+        if (GunStrICmp(name, childName) != 0)
+            continue;
+        int number = 0;
+        wchar_t* text;
+        result = document->GetAttrStr(child, GUN_ATTR_NUM, &text);
+        if (result < 0)
+            return result;
+        result = GunParseDecimalW(text, &number);
+        if (result < 0)
+            return result;
+        array[found++] = number;
     }
     if (found == 0)
-    {
-        GunFree(array);
-        array = nullptr;
-    }
-    *numbers = array;
+        array.reset();
+    *numbers = array.release();
     *count = found;
-    return result;
-
-Failed:
-    GunFree(array);
     return result;
 }
 

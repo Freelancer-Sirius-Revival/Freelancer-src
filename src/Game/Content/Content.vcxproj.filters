@@ -126,6 +126,9 @@
     <ClCompile Include="Missions\MissionScript.cpp">
       <Filter>Missions</Filter>
     </ClCompile>
+    <ClCompile Include="Missions\MissionCorrections.cpp">
+      <Filter>Missions</Filter>
+    </ClCompile>
     <ClCompile Include="Missions\MissionCnd.cpp">
       <Filter>Missions</Filter>
     </ClCompile>
@@ -417,6 +420,9 @@
       <Filter>Missions</Filter>
     </ClInclude>
     <ClInclude Include="Missions\MissionScript.h">
+      <Filter>Missions</Filter>
+    </ClInclude>
+    <ClInclude Include="Missions\MissionCorrections.h">
       <Filter>Missions</Filter>
     </ClInclude>
     <ClInclude Include="Missions\MissionCnd.h">

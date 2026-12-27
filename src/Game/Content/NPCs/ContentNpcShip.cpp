@@ -29,6 +29,10 @@
 #include <algorithm>
 #include <iterator>
 
+using pub::Controller::Message;
+using pub::Controller::SendTo;
+using pub::Controller::SendToAll;
+
 // Constants and helpers local to this file.
 namespace
 {
@@ -36,13 +40,13 @@ namespace
     constexpr float NPC_COMM_MUTE_SECONDS = 1.0f;
 
     // The id of a line of the voice, drawn among the variants of name. 0 when there is none.
-    unsigned int PickCommLine(char const* name, unsigned int voiceID)
+    VoiceLineID PickCommLine(char const* name, VoiceProfileID voiceID)
     {
         FixedString<0x40> line;
         line.Clear();
         if (PickVoiceLine(name, "", voiceID, &line) != 0)
-            return 0;
-        return pub::GetNicknameID(line.Data);
+            return NO_LINE_ID;
+        return (VoiceLineID)pub::GetNicknameID(line.Data);
     }
 } // namespace
 
@@ -105,7 +109,7 @@ void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* a
 bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int npcArchID,
                                   IDString* pilot, IDString const* job)
 {
-    NpcShipArch const* arch = FindNpcShipArch(npcArchID, &g_NpcShipArchs);
+    NpcShipArch const* arch = FindNpcShipArch(npcArchID);
     ApplyNpcShipArch(params, arch, pilot, job);
     return arch != nullptr;
 }
@@ -280,8 +284,8 @@ void CContentNpcShip::TetherObjectEvent(WorldObjectID objectID1, WorldObjectID o
     if (sys == nullptr)
         return;
 
-    unsigned int lineID = 0;
-    unsigned int voice = 0;
+    VoiceLineID lineID = NO_LINE_ID;
+    VoiceProfileID voice = NO_VOICE_ID;
     pub::SpaceObj::GetVoiceID(SpaceObjID, voice);
     switch (status)
     {
@@ -303,20 +307,19 @@ void CContentNpcShip::TetherObjectEvent(WorldObjectID objectID1, WorldObjectID o
     }
 
     if (IsSetID(lineID))
-        sys->SendComm(SpaceObjID, objectID2, lineID, 0, 0, nullptr, 0.5f);
+        sys->SendComm(SpaceObjID, objectID2, lineID, NO_VOICE_ID, 0, nullptr, 0.5f);
 
     pub::Controller::TetherObjectMessage msg;
     msg.ShipID = objectID1;
     msg.WatchedID = objectID2;
-    unsigned int controller = GetControllerID();
-    pub::Controller::_SendMessage(controller, pub::Controller::Message::TETHER_OBJECT, &msg);
+    SendTo<Message::TETHER_OBJECT>(GetControllerID(), msg);
 }
 
 // A line that calls the player back is repeated; after any other the ship is mute for a moment.
-unsigned int CContentNpcShip::StartLeadLine(WorldObjectID objectID, LeadProgressType progress,
-                                            float value, Vector const& position)
+VoiceLineID CContentNpcShip::StartLeadLine(WorldObjectID objectID, LeadProgressType progress,
+                                           float value, Vector const& position)
 {
-    unsigned int voice = 0;
+    VoiceProfileID voice = NO_VOICE_ID;
     pub::SpaceObj::GetVoiceID(SpaceObjID, voice);
     LeadProgressType const lastProgress = g_NpcShipEvents.GetLastLeadProgress();
 
@@ -325,25 +328,25 @@ unsigned int CContentNpcShip::StartLeadLine(WorldObjectID objectID, LeadProgress
     {
     case LEAD_GOTO_POS:
     {
-        unsigned int const lineID = PickCommLine("bc_goto_pos", voice);
+        VoiceLineID const lineID = PickCommLine("bc_goto_pos", voice);
         g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
         return lineID;
     }
     case LEAD_GOTO_FLAT:
     {
         if (lastProgress == LEAD_FOLLOW_FLAT)
-            return 0;
-        unsigned int const lineID = PickCommLine("bc_goto_flat", voice);
+            return NO_LINE_ID;
+        VoiceLineID const lineID = PickCommLine("bc_goto_flat", voice);
         g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
         return lineID;
     }
     case LEAD_SELF:
     case LEAD_FOLLOW_POS:
         g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
-        return 0;
+        return NO_LINE_ID;
     case LEAD_FOLLOW_FLAT:
         if (lastProgress == LEAD_GOTO_FLAT)
-            return 0;
+            return NO_LINE_ID;
         repeatedLine = "bc_follow_flat";
         break;
     case LEAD_GOTO_NEG:
@@ -356,10 +359,10 @@ unsigned int CContentNpcShip::StartLeadLine(WorldObjectID objectID, LeadProgress
         repeatedLine = "bc_follow_neg";
         break;
     default:
-        return 0;
+        return NO_LINE_ID;
     }
 
-    unsigned int const lineID = PickCommLine(repeatedLine, voice);
+    VoiceLineID const lineID = PickCommLine(repeatedLine, voice);
     g_NpcShipEvents.SetCommLine(this, lineID);
     g_NpcShipEvents.QueueLeadEvent(this, objectID, progress, value, position);
     return lineID;
@@ -373,9 +376,9 @@ void CContentNpcShip::LeadObjectEvent(WorldObjectID objectID1, WorldObjectID obj
     CSystemInfo* sys = GetSystem();
     if (!m_CommMuted && g_NpcShipEvents.GetLastLeadProgress() != progress && sys != nullptr)
     {
-        unsigned int const lineID = StartLeadLine(objectID2, progress, value, position);
+        VoiceLineID const lineID = StartLeadLine(objectID2, progress, value, position);
         if (IsSetID(lineID))
-            sys->SendComm(SpaceObjID, objectID2, lineID, 0, 0, nullptr, 0.5f);
+            sys->SendComm(SpaceObjID, objectID2, lineID, NO_VOICE_ID, 0, nullptr, 0.5f);
     }
 
     pub::Controller::LeadObjectMessage msg;
@@ -384,8 +387,7 @@ void CContentNpcShip::LeadObjectEvent(WorldObjectID objectID1, WorldObjectID obj
     msg.Progress = progress;
     msg.Value = value;
     msg.Position = position;
-    unsigned int controller = GetControllerID();
-    pub::Controller::_SendMessage(controller, pub::Controller::Message::LEAD_OBJECT, &msg);
+    SendTo<Message::LEAD_OBJECT>(GetControllerID(), msg);
 }
 
 // Retail: 0x06f34000
@@ -395,8 +397,7 @@ void CContentNpcShip::ShipInSightsEvent(WorldObjectID objectID)
     msg.ObjectID = SpaceObjID;
     msg.OtherID = objectID;
     msg.SystemID = GetSystem()->GetSystemID();
-    pub::Controller::_SendMessage(g_SpaceSupportControllerID, pub::Controller::Message::SHIP_IN_SIGHTS,
-                                  &msg);
+    SendTo<Message::SHIP_IN_SIGHTS>(g_SpaceSupportControllerID, msg);
 }
 
 // When the guide knows a place, the ship also gets a goto directive to it.
@@ -462,8 +463,7 @@ bool CContentNpcShip::RequestFleeDestination(WorldObjectID objectID, FleeReason 
     msg.ShipID = SpaceObjID;
     msg.Reason = reason;
     msg.SystemID = GetSystem()->GetSystemID();
-    pub::Controller::_SendMessage(g_SpaceSupportControllerID, pub::Controller::Message::FLEE_REQUEST,
-                                  &msg);
+    SendTo<Message::FLEE_REQUEST>(g_SpaceSupportControllerID, msg);
     return result;
 }
 
@@ -483,8 +483,7 @@ void CContentNpcShip::CombatStateNotification(CSNType type, WorldObjectID object
     msg.TargetID = targetID;
     msg.SystemID = GetSystem()->GetSystemID();
     m_InCombat = (type == CSN_ENGAGE);
-    unsigned int controller = 0;
-    pub::Controller::_SendMessage(controller, pub::Controller::Message::COMBAT_STATE, &msg);
+    SendToAll<Message::COMBAT_STATE>(msg);
 }
 
 // Retail: 0x06f34050
@@ -493,8 +492,7 @@ void CContentNpcShip::CombatDriftEvent()
     pub::Controller::NpcShipSystemMessage msg;
     msg.ShipID = SpaceObjID;
     msg.SystemID = GetSystem()->GetSystemID();
-    pub::Controller::_SendMessage(g_SpaceSupportControllerID, pub::Controller::Message::COMBAT_DRIFT,
-                                  &msg);
+    SendTo<Message::COMBAT_DRIFT>(g_SpaceSupportControllerID, msg);
 }
 
 // Retail: 0x06f34cb0
@@ -573,8 +571,7 @@ void CContentNpcShip::OnCommLineDone()
     msg.FailTextID = DEFAULT_FAIL_TEXT_ID;
     if (!GetDirectives().empty())
         msg.FailTextID = (unsigned int)GetDirectives().front()->GetFailTextID();
-    unsigned int controller = GetControllerID();
-    pub::Controller::_SendMessage(controller, pub::Controller::Message::GUIDE_NOT_FOLLOWED, &msg);
+    SendTo<Message::GUIDE_NOT_FOLLOWED>(GetControllerID(), msg);
 }
 
 // The controller hears about it only when the ship leaves all systems.
@@ -595,8 +592,7 @@ void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
         pub::Controller::NpcShipSystemMessage msg;
         msg.ShipID = SpaceObjID;
         msg.SystemID = System->GetSystemID();
-        unsigned int controller = GetControllerID();
-        pub::Controller::_SendMessage(controller, pub::Controller::Message::NPC_SYSTEM_EXIT, &msg);
+        SendTo<Message::NPC_SYSTEM_EXIT>(GetControllerID(), msg);
     }
 
     // Not used when the ship leaves all systems.

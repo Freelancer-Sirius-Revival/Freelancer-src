@@ -280,7 +280,7 @@ void CContentPlayerState::RestartRandomMission(INIReader* reader)
     CRandomMissionData* mission = nullptr;
     if (loader->Load(reader, &mission, m_PlayerID))
     {
-        unsigned int const controllerID = pub::Controller::Create(
+        ContentControllerID const controllerID = pub::Controller::Create(
             "content.dll", missionType, mission, pub::Controller::ABOVE_NORMAL);
         JoinMission(controllerID, m_PlayerID, false, 0);
     }

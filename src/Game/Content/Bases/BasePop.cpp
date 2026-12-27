@@ -23,6 +23,9 @@
 #include <new>
 #include <vector>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 // Types and helpers local to this file.
 namespace
 {
@@ -32,7 +35,7 @@ namespace
     class CBasePop : public IDLL
     {
     public:
-        explicit CBasePop(unsigned int controllerID);
+        explicit CBasePop(ContentControllerID controllerID);
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
         bool HasPlayer(GameClientID playerID) const { return m_PlayerNpcs.find(playerID) != m_PlayerNpcs.end(); }
@@ -183,7 +186,7 @@ namespace
     }
 
     // Retail: 0x06eb2870
-    CBasePop::CBasePop(unsigned int controllerID)
+    CBasePop::CBasePop(ContentControllerID controllerID)
     {
         pub::Controller::SetHeartbeatInterval(controllerID, pub::Controller::HEARTBEAT_OFF);
         s_BasePopInstance = this;
@@ -240,12 +243,15 @@ namespace
     // Retail: 0x06eb30d0
     void CBasePop::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
-        pub::Controller::LocationMessage const* msg =
-            static_cast<pub::Controller::LocationMessage const*>(parms);
-        if (messageID == pub::Controller::Message::LOCATION_ENTER)
-            OnLocationEnter(msg->PlayerID, msg->LocationID);
-        else if (messageID == pub::Controller::Message::LOCATION_EXIT)
-            OnLocationExit(msg->PlayerID);
+        if (messageID == Message::LOCATION_ENTER)
+        {
+            pub::Controller::LocationMessage const& location = ReadMessage<Message::LOCATION_ENTER>(parms);
+            OnLocationEnter(location.PlayerID, location.LocationID);
+        }
+        else if (messageID == Message::LOCATION_EXIT)
+        {
+            OnLocationExit(ReadMessage<Message::LOCATION_EXIT>(parms).PlayerID);
+        }
     }
 } // namespace
 
@@ -258,7 +264,7 @@ bool __cdecl BasePopHasPlayer(GameClientID playerID)
     return instance->HasPlayer(playerID);
 }
 
-IDLL* CreateBasePop(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
+IDLL* CreateBasePop(char const* /*Name*/, ContentControllerID controllerID, void const* /*Parms*/)
 {
     return new (std::nothrow) CBasePop(controllerID);
 }

@@ -101,10 +101,10 @@ public:
     void SendServerSetReputation(GameClientID clientID, const ServerSetReputationInfo& info) override;
     void SendServerAdjustAttitude(GameClientID clientID, const PayloadServerAdjustAttitude& info) override;
     void SendServerSendComm(GameClientID clientID, WorldObjectID senderID, WorldObjectID receiverID,
-                            unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
-                            const unsigned int* textIDs, int textCount, unsigned int permutationIDs, float duration,
+                            VoiceProfileID voiceID, Costume commCostume, unsigned int captionIDs,
+                            const VoiceLineID* textIDs, int textCount, unsigned int permutationIDs, float duration,
                             bool receiverIsOwnShip) override;
-    void SendServerSendNNMessage(GameClientID clientID, unsigned int messageID) override;
+    void SendServerSendNNMessage(GameClientID clientID, VoiceLineID messageID) override;
     void SendServerSetMissionMessage(GameClientID clientID, const SetMissionMessageInfo& message) override;
     void SendServerReplaceMissionObjective(GameClientID clientID,
                                            const ServerReplaceMissionObjectiveInfo& info) override;
@@ -160,7 +160,7 @@ public:
     void SendServerPlayerListClear(GameClientID clientID) override;
     void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, WorldObjectID objectID,
                                             PlayerGroupID groupID) override;
-    void SendServerMiscObjUpdateMission(GameClientID clientID, unsigned int missionID,
+    void SendServerMiscObjUpdateMission(GameClientID clientID, ContentControllerID missionID,
                                         GameClientID missionSetBy) override;
     void SendServerMiscObjUpdateMotd(GameClientID clientID, const std::wstring& motd) override;
     void SendServerMiscObjUpdateAffiliation(GameClientID clientID, WorldObjectID objectID,

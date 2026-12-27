@@ -488,8 +488,8 @@ void CImageNode::GetVisualSize(const CTextRenderContext&, VisualSize& size) cons
         size.Descent = 0;
         return;
     }
-    size.Width = (int)((double)g_RichTextImageScale * (double)m_Img->Width);
-    const int scaledHeight = (int)((double)g_RichTextImageScale * (double)m_Img->Height);
+    size.Width = (int)ScaleImageLength(m_Img->Width);
+    const int scaledHeight = (int)ScaleImageLength(m_Img->Height);
     size.Descent = 0;
     size.Ascent = scaledHeight;
     size.Height = scaledHeight;

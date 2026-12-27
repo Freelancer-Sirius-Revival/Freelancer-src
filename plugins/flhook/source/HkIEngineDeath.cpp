@@ -279,7 +279,8 @@ void BaseDestroyed(WorldObjectID objectId, ClientId clientBy)
 	const Universe::IBase* base = Universe::GetBase(baseId);
 	const char* baseName = base ? base->GetNickname() : "";
 
+	// Decomp port: basehash is the ID of the base and solarhash that of the object. They were swapped.
 	ProcessEvent(std::format(
-	    L"basedestroy basename={} basehash={} solarhash={} by={}", stows(baseName), (uint)objectId, (uint)baseId,
+	    L"basedestroy basename={} basehash={} solarhash={} by={}", stows(baseName), (uint)baseId, (uint)objectId,
 	    ToWCharSafe(Players.GetActiveCharacterName(clientBy))));
 }

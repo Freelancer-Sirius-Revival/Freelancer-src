@@ -36,7 +36,7 @@ struct COMMON_API CEqObj : public CSimple
         UniverseBaseID DockingBaseID; // a solar's "base"
         unsigned VibeID;
         Costume SpaceCostume;
-        unsigned VoiceID;
+        VoiceProfileID VoiceID;
         EquipDescVector Equipment;
         std::list<CollisionGroupDesc> ArchGroupDescs;
         // Only for a solar.
@@ -64,7 +64,7 @@ struct COMMON_API CEqObj : public CSimple
             SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
             SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
             SpaceCostume.AccessoryCount = 0;
-            VoiceID = 0;
+            VoiceID = NO_VOICE_ID;
         }
     };
 
@@ -228,7 +228,7 @@ protected:
     // Also the default costume of SendComm.
     Costume m_SpaceCostume;
 public:
-    unsigned VoiceID;             // also the default voice of SendComm
+    VoiceProfileID VoiceID;       // also the default voice of SendComm
 protected:
     // 0 to 1; 1 is fully cloaked.
     float m_CloakPercent;

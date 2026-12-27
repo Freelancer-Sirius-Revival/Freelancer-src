@@ -527,7 +527,7 @@ int CShip::GetAmmoCapacityRemaining(Archetype::CEquipmentArchetype const* arch) 
 // Retail: 0x062b3220
 int CShip::GetAmmoCapacityRemaining(GameArchetypeID equipArchID) const
 {
-    int const limit = g_MaxPlayerAmmo;
+    int const limit = g_GameConsts.MaxPlayerAmmo;
     if (equipArchID == NO_ARCHETYPE_ID)
         return -1;
 

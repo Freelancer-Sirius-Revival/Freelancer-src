@@ -15,8 +15,6 @@
 
 struct Formation;
 
-// No formation.
-unsigned int const NO_FORMATION_ID = 0xffffffff;
 // No place in a formation.
 unsigned int const NO_FORMATION_SLOT = 0xffffffff;
 
@@ -24,11 +22,11 @@ struct ContentShipParams : public ContentSpaceObjParams
 {
     Formation* FormationArch = nullptr;
     unsigned int FormationSlot = NO_FORMATION_SLOT;
-    unsigned int FormationID = NO_FORMATION_ID;
+    ShipFormationID FormationID = NO_FORMATION_ID;
     std::vector<unsigned int> ClassIDs;
     // The directives the ship starts with.
     MissionDirectiveList Directives;
-    unsigned int ControllerID = 0;
+    ContentControllerID ControllerID = NO_CONTROLLER_ID;
     int Priority = 0;
     GameArchetypeID ShipArchID = NO_ARCHETYPE_ID;
 
@@ -62,7 +60,7 @@ public:
     // True when the ship has a class of the ship class.
     bool IsInShipClass(unsigned int shipClassID) const;
     CContentShipBase* GetFormationLeader();
-    void SetFormation(unsigned int formationID, unsigned int formationSlot,
+    void SetFormation(ShipFormationID formationID, unsigned int formationSlot,
                       Formation* formation);
     // The rings where the ship enters the lane and where the lane ends in its direction.
     void SetTradeLaneRings(WorldObjectID entryRing, WorldObjectID endRing);
@@ -88,11 +86,11 @@ public:
     GameArchetypeID GetShipArchID() const { return m_ShipArchID; }
     unsigned int GetFormationSlot() const { return m_FormationSlot; }
     Formation* GetFormation() const { return m_Formation; }
-    unsigned int GetFormationID() const { return m_FormationID; }
+    ShipFormationID GetFormationID() const { return m_FormationID; }
     // In a formation, and not its leader.
     bool IsFormationWingman() const { return m_FormationSlot != 0 && m_FormationID != NO_FORMATION_ID; }
     MissionDirectiveList const& GetDirectives() const { return m_Directives; }
-    unsigned int GetControllerID() const { return m_ControllerID; }
+    ContentControllerID GetControllerID() const { return m_ControllerID; }
 
 protected:
     // NPC ship: the AI reports a fight. Player ship: hostile objects are near.
@@ -110,7 +108,7 @@ private:
     unsigned int m_FormationSlot;
     Formation* m_Formation;
     // Ships with the same id fly together.
-    unsigned int m_FormationID;
+    ShipFormationID m_FormationID;
     MissionDirectiveList m_Directives;
     MissionDirectiveList::iterator m_CurrentDirective;
     int m_Priority;
@@ -120,5 +118,5 @@ protected:
 
 private:
     // The mission or population controller that owns the ship.
-    unsigned int m_ControllerID;
+    ContentControllerID m_ControllerID;
 };

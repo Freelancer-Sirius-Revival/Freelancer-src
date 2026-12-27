@@ -10,6 +10,7 @@
 #include "Guides/Guides.h"
 #include "NPCs/ContentNpcShip.h"
 #include "NPCs/NpcArchetypes.h"
+#include "MissionDialogs.h"
 #include "ObjListDirective.h"
 #include "MissionNNPath.h"
 #include "Encounters/RandomEncounters.h"
@@ -154,7 +155,7 @@ struct MissionSolar
     int VibeHandle;
     ReputationGroupID Faction;                        // reputation group; -1 for none
     UniverseBaseID BaseID;
-    unsigned int VoiceID;
+    VoiceProfileID VoiceID;
     unsigned int CostumeID;
     std::list<unsigned int> LabelIDs;                 // of the nickname and the labels
     Costume SpaceCostume;                             // "costume"
@@ -166,7 +167,7 @@ struct MissionSolar
 struct MissionRandEncArm
 {
     IDString Name;                       // CreateID("%s_frm%d")
-    unsigned int FormationRef;           // formation id of the ships
+    ShipFormationID FormationRef;        // of the ships
     unsigned int ID;                     // the same id, a label of the ships
     std::list<WorldObjectID> MemberIDs;  // SpaceObj ids
 };
@@ -214,7 +215,7 @@ struct MissionRandEncRespawn
 
     IDString EncounterID;                            // id of the [MsnRandEnc]
     // The formation the ships were created in; its ships share this record.
-    unsigned int FormationRef;
+    ShipFormationID FormationRef;
     Transform Placement;
     int Count;
     // The class ids of each ship, with weight 1.0.
@@ -294,7 +295,7 @@ constexpr float MISSION_HEARTBEAT_INTERVAL = 0.0333333351f;
 class CMissionObject : public IDLL
 {
 public:
-    CMissionObject(unsigned int controllerID, void const* parms);
+    CMissionObject(ContentControllerID controllerID, void const* parms);
     ~CMissionObject() override;
 
     void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
@@ -339,8 +340,8 @@ public:
     virtual void LoadMission(INIReader* reader);
     virtual MissionState MissionStateFromName(char const* name);
     virtual char const* MissionStateToName(int state);
-    // parms is an NpcSystemEnterMessage.
-    virtual void OnNpcSystemEnter(void const* parms);
+    // A jumper has come into its new system.
+    virtual void OnNpcSystemEnter(pub::Controller::NpcSystemEnterMessage const& arrival);
 
     // "Player" is the player's ship. 0 when there is no such ship.
     WorldObjectID GetLabelShipID(FixedString<0x30> const& label);
@@ -376,7 +377,7 @@ public:
     // The objectives are renumbered when a visible rep_inst objective names the new leader.
     void OnFormationLeaderChanged(pub::Controller::FormationLeaderChangedMessage const& changed);
     // Marks the NPC and adds it to the jumpers, its random encounter and LabelObjects.
-    void OnNpcShipCreated(void const* messageParms);
+    void OnNpcShipCreated(CContentNpcShip* npc);
     // Takes the jumpers out of the system when the player's ship jumps, or the one NPC that
     // jumped.
     void OnShipJump(WorldObjectID shipID);
@@ -410,9 +411,9 @@ public:
     void RemoveJumperNpc(WorldObjectID objID);
     // Only enabled encounters get the message.
     void NotifyRandEncs(pub::Controller::Message messageID, void const* messageParms);
-    void AttachRandEncNpc(CContentNpcShip* const* npcParms);
+    void AttachRandEncNpc(CContentNpcShip* npc);
     // Also applies the [Invulnerables] and [Decloaked] rows.
-    void RegisterNpc(CContentNpcShip* const* npcParms);
+    void RegisterNpc(CContentNpcShip* npc);
     // labelID.
     bool HasObjectLabel(WorldObjectID objID, unsigned int labelID);
     // The objects with this label, in the order of their creation.
@@ -444,7 +445,7 @@ public:
     void DestroyMissionObjects();
 
 private:
-    typedef std::multimap<unsigned int, CContentNpcShip*> FormationNpcs;
+    typedef std::multimap<ShipFormationID, CContentNpcShip*> FormationNpcs;
 
     void ResolveShipPlacement(MissionShipGroup const& group, float radius, Transform& placement);
     void SetInitialShipOrders(CMissionShip const& ship, ContentNpcShipParams& params);
@@ -453,7 +454,7 @@ private:
                            CSystemInfo const* playerSystem, bool jumper);
     void SnapshotSingleShip(CContentNpcShip* npc, CSystemInfo const* playerSystem);
     void SnapshotEncounterShip(CContentNpcShip* npc);
-    void SnapshotFormation(FormationNpcs const& formationNpcs, unsigned int formationRef,
+    void SnapshotFormation(FormationNpcs const& formationNpcs, ShipFormationID formationRef,
                            CSystemInfo const* playerSystem);
     // Adds the attitudes of one object towards the player, the ships and solars of the mission
     // and SolarReps, for SolarReps in both directions.
@@ -481,7 +482,7 @@ private:
     void OnSpaceExit(pub::Controller::SpaceExitMessage const& spaceExit);
 
 public:
-    unsigned int ControllerID;
+    ContentControllerID ControllerID;
     CContentPlayerState* PlayerState;                 // cached
     GameClientID PlayerID;
     unsigned int Reward;                              // cash, split over the group
@@ -527,6 +528,8 @@ public:
     std::map<unsigned int, MissionDirectiveList> ObjLists;
     // By nickname id.
     std::map<unsigned int, MissionMetaBehaviorList> MetaBehaviors;
+    // By nickname id. Of two dialogs with one id the first is kept.
+    std::map<unsigned int, MissionDialog> Dialogs;
     // [MsnShip] records to spawn again when the player enters space.
     std::list<MissionShipGroup> RespawnShips;
     // [MsnSolar] names to spawn again when the player launches.

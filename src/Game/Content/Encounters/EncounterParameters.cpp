@@ -763,7 +763,7 @@ namespace
             if (ship.NpcArch.ID == 0)
                 ship.Arch = PickFactionShipLineArch(formation->Faction, &ship, -1);
             else
-                ship.Arch = FindNpcShipArch(ship.NpcArch.ID, &g_NpcShipArchs);
+                ship.Arch = FindNpcShipArch(ship.NpcArch.ID);
             if (ship.Arch == nullptr)
                 return false;
         }
@@ -819,12 +819,12 @@ bool EncounterParameters::CheckDensityRestrictions(SpaceObjPlacement const* plac
             if (ship.NpcArch.ID == 0)
                 continue;
             // Spawn has checked that the archetype exists.
-            NpcShipArch const* arch = FindNpcShipArch(ship.NpcArch.ID, &g_NpcShipArchs);
+            NpcShipArch const* arch = FindNpcShipArch(ship.NpcArch.ID);
             if (Contains(arch->NpcClasses, type))
                 ++count;
         }
         int const nearbyShips = CountNpcShipsNear(FindSystemInfo(m_SystemID), placement,
-                                           g_EncounterDensityRadiusSP, g_EncounterRestrictionCone,
+                                           g_EncounterDensityRadiusSP, ENCOUNTER_RESTRICTION_CONE,
                                            &type);
         if (count >= 1 && nearbyShips + count > restriction.MaxCount)
             return false;
@@ -933,7 +933,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
 // Retail: 0x06ef4780
 void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formation,
                                                std::list<ContentNpcShipParams>* blocks,
-                                               SystemZone const* zone, unsigned int controllerID)
+                                               SystemZone const* zone, ContentControllerID controllerID)
 {
     int lineIndex = 0;
     for (std::vector<EncounterShip>::const_iterator line = formation->Ships.begin();

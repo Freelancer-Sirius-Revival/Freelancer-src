@@ -91,7 +91,7 @@ Per-section defaults set at the start of every `[Player]`: position `0,0,0`, ide
 | `tstamp` | `[int, int]` | 0, 0 | Save time as the high and low 32-bit halves of a Windows FILETIME. Both must be present, otherwise both are 0. | yes |
 | `ship_archetype` | id or nickname | none | Ship archetype: a decimal ID, or if that parses as 0 a nickname that is hashed and resolved. An unknown ship logs an error and the character is not loaded. Must precede `collision_group`. | yes |
 | `system` | string | none | System nickname; unknown names log an error. | yes |
-| `base` | string | none | Base nickname the character is docked at; unknown names log an error. | when docked |
+| `base` | string | none | Base nickname the character is docked at. An unknown name logs an error, and the character is docked at `last_base`, or else at the home base of new characters. | when docked |
 | `last_base` | string | none | Last visited base; unknown names log an error. | multiplayer only |
 | `location` | int | 0 | Location ID inside the base: the hash of the location as a decimal number; a `Deck2` location is replaced by `Deck` after loading. | yes |
 | `rank` | int | 0 | Rank. | yes |

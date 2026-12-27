@@ -26,7 +26,7 @@
 namespace
 {
     // By mission id.
-    std::map<unsigned, BestPath> s_BestPaths;
+    std::map<ContentControllerID, BestPath> s_BestPaths;
 
     // The object of the base that the last base marker named. It is searched for once per base, and
     // only while the player is in the system of the base.
@@ -244,7 +244,7 @@ void BestPathObjectivesChanged()
 void BestPathReplaceObjective(ServerReplaceMissionObjectiveInfo const* info)
 {
     // An unknown mission or index is ignored.
-    std::map<unsigned, BestPath>::iterator const it = s_BestPaths.find(info->MissionID);
+    std::map<ContentControllerID, BestPath>::iterator const it = s_BestPaths.find(info->MissionID);
     if (it == s_BestPaths.end())
         return;
     if (info->ObjectiveIndex >= it->second.Waypoints.size())
@@ -269,7 +269,7 @@ void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
 
     if (info->Count != 0)
     {
-        std::pair<std::map<unsigned, BestPath>::iterator, bool> const inserted =
+        std::pair<std::map<ContentControllerID, BestPath>::iterator, bool> const inserted =
             s_BestPaths.insert(std::make_pair(info->MissionID, BestPath()));
         BestPath& path = inserted.first->second;
 
@@ -279,7 +279,7 @@ void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: mission %u has %u objectives; only the first %u are "
                     "shown\n",
-                    __FILE__, __LINE__, info->MissionID, count, MAX_BEST_PATH_WAYPOINTS);
+                    __FILE__, __LINE__, (unsigned int)info->MissionID, count, MAX_BEST_PATH_WAYPOINTS);
             count = MAX_BEST_PATH_WAYPOINTS;
         }
         path.Waypoints.reserve(count);
@@ -303,7 +303,7 @@ void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
 // Retail: 0x005a5e80
 void BestPathSetObjectiveState(ServerMissionObjectiveStateInfo const* info)
 {
-    std::map<unsigned, BestPath>::iterator const it = s_BestPaths.find(info->MissionID);
+    std::map<ContentControllerID, BestPath>::iterator const it = s_BestPaths.find(info->MissionID);
     if (it == s_BestPaths.end())
         return;
     if (info->ObjectiveIndex >= it->second.Waypoints.size())

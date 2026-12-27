@@ -125,14 +125,12 @@ namespace CmnPhySys
 
     // The material of all bodies.
     extern IVP_Material* g_PhySysMaterial;
-    // By system id.
-    extern std::map<StarSystemID, CPhysicalSystem> g_PhysicalSystems;
 
-    // The system must exist. Otherwise the result is storage in which no object was constructed.
-    inline CPhysicalSystem& PhySys_FindSystem(StarSystemID systemID)
-    {
-        return g_PhysicalSystems.find(systemID)._Ptr->_Myval.second;
-    }
+    // The system must exist, see PhySys::Startup. Otherwise the result is storage in which no object
+    // was constructed.
+    CPhysicalSystem& PhySys_FindSystem(StarSystemID systemID);
+    // Null for a system that is not started.
+    CPhysicalSystem* PhySys_FindSystemOrNull(StarSystemID systemID);
 
     inline long PhySys_RelatedInstance(long from, unsigned long flags, long cursor)
     {

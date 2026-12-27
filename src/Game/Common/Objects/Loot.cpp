@@ -41,7 +41,7 @@ void CLoot::Init(CreateParms const& parms)
 {
     m_OwnerID = parms.OwnerID;
     if (m_OwnerID != NO_OBJECT_ID)
-        m_OwnerSafeTime = g_LootOwnerSafeTime;
+        m_OwnerSafeTime = g_GameConsts.LootOwnerSafeTime;
     m_NameID = parms.NameID;
     m_ContentsArch = parms.ContentsArch;
     m_Units = parms.Units;

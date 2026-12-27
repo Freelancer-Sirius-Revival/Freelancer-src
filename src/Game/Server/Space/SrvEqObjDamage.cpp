@@ -23,6 +23,9 @@
 #include <list>
 #include <vector>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Constants and settings local to this file.
 namespace
 {
@@ -316,7 +319,7 @@ void CSrvEqObj::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 void CSrvEqObj::MunitionHitShield(CEShield const* shield, Archetype::CMunitionArchetype const* munition,
                                   DamageList& out)
 {
-    float const total = (float)((double)munition->HullDamage * ShieldEquipConsts::g_HullDamageFactor
+    float const total = (float)((double)munition->HullDamage * g_ShieldEquipConsts.HullDamageFactor
                                 + munition->EnergyDamage);
     DamageShield(shield, (float)(shield->GetWeaponModifier(munition->WeaponType) * total), out);
 }
@@ -463,7 +466,7 @@ bool CSrvEqObj::ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList
             continue;
 
         float const amount = (float)(
-            ((double)blast.ExplosionArch->HullDamage * ShieldEquipConsts::g_HullDamageFactor +
+            ((double)blast.ExplosionArch->HullDamage * g_ShieldEquipConsts.HullDamageFactor +
              blast.ExplosionArch->EnergyDamage) *
             ((double)band * EXPLOSION_DAMAGE_PER_BAND));
         DamageShield(static_cast<CEShield*>(const_cast<CEquip*>(equip)),
@@ -516,7 +519,7 @@ bool CSrvEqObj::GetDroppedDesc(CEquip const* equip, DamageEntry::SubObjFate fate
         event.InflictorID = damage.InflictorID;
         event.Cause = damage.Cause;
         equip->GetEquipDesc(event.Desc);
-        Server_ControllerDispatch(0, pub::Controller::Message::EQUIP_DROP_LOOT, &event);
+        SendToAll<Message::EQUIP_DROP_LOOT>(event);
         outDesc = event.Desc;
     }
     else
@@ -680,7 +683,7 @@ bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
         {
             if (s_PlayerEquipmentFixedDamage > 0.0f)
                 damage = s_PlayerEquipmentFixedDamage;
-            applied = ScaleByDifficulty(damage / g_PlayerAttachedEquipHitPtsScale);
+            applied = ScaleByDifficulty(damage / g_GameConsts.PlayerAttachedEquipHitPtsScale);
         }
         newHitPts = SubtractDamage(current, applied);
     }
@@ -841,7 +844,7 @@ bool CSrvEqObj::DamageGroup(ArchGroup const* group, float damage, DamageList& ou
         double applied = scaled;
         if (Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
         {
-            applied = ScaleByDifficulty((float)(scaled / g_PlayerCollisionGroupHitPtsScale));
+            applied = ScaleByDifficulty((float)(scaled / g_GameConsts.PlayerCollisionGroupHitPtsScale));
         }
         newHitPts = SubtractDamage(current, applied);
     }
@@ -1102,7 +1105,7 @@ void CSrvEqObj::ReportDamage(DamageList const& damage, DamageEntry const& entry,
     ev.Damage = hitPts - entry.HitPts;
     ev.RelativeDamage = maxHitPts != 0.0 ? (float)(ev.Damage / maxHitPts) : 0.0f;
     ev.RelativeHealth = maxHitPts != 0.0 ? (float)(entry.HitPts / maxHitPts) : 0.0f;
-    Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &ev);
+    SendToAll<Message::OBJECT_DAMAGED>(ev);
 
     BehaviorDamageEvent record;
     record.SystemID = ev.SystemID;

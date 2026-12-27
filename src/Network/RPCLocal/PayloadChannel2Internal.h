@@ -68,8 +68,8 @@ void Fill(CServerSetGuidedTargetPacket& packet, WorldObjectID guidedID, WorldObj
           unsigned short targetSubObjID);
 void Fill(CServerLoadHintPacket& packet, CBaseHint* hint);
 void Fill(CServerSendCommPacket& packet, WorldObjectID senderID, WorldObjectID receiverID,
-          unsigned int voiceID, const Costume& commCostume, unsigned int captionIDs,
-          const unsigned int* textIDs, int textCount, unsigned int permutationIDs, float duration);
+          VoiceProfileID voiceID, const Costume& commCostume, unsigned int captionIDs,
+          const VoiceLineID* textIDs, int textCount, unsigned int permutationIDs, float duration);
 void Fill(CServerPlayerListPacket& packet, PlayerListAdd, const wchar_t* name, GameClientID playerID,
           bool alreadyPresent);
 void Fill(CServerPlayerListPacket& packet, PlayerListRemove, GameClientID playerID);
@@ -77,7 +77,7 @@ void Fill(CServerPlayerListPacket& packet, PlayerListClear);
 void Fill(CServerFormationUpdatePacket& packet, WorldObjectID leaderID, const Vector& offset);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateObjectGroup, WorldObjectID objectID,
           PlayerGroupID groupID);
-void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMission, unsigned int missionID,
+void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMission, ContentControllerID missionID,
           GameClientID missionSetBy);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMotd, const std::wstring& motd);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateAffiliation, WorldObjectID objectID,

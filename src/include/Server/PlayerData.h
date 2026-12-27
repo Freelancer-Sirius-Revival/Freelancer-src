@@ -288,7 +288,7 @@ struct PlayerData
 
     unsigned int GetRankLevel() const { return RankLevel; }
 
-    void SetGroupMission(unsigned int missionID, GameClientID setBy);
+    void SetGroupMission(ContentControllerID missionID, GameClientID setBy);
 
     void SetWeaponGroupName(char const* text) { WeaponGroupName = text; }
     void SetInterfaceState(unsigned int value) { InterfaceState = value; }
@@ -364,7 +364,7 @@ public:
     CPlayerGroup* Group;
 
     // The mission of the group. Every member has a copy.
-    unsigned int GroupMissionID;
+    ContentControllerID GroupMissionID;
     GameClientID GroupMissionSetBy; // the player who set it
 
     // The value of the equipment at the last landing and the cash earned since then. The cheat

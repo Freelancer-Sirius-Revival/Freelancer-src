@@ -47,11 +47,16 @@ namespace
     constexpr double MIN_ACCUMULATED_STEP = 0.0051;
     // In seconds. A shorter rest is dropped.
     constexpr float MIN_REMAINDER_STEP = 1.0e-5f;
+    // In metres. The ray of a projectile is longer by this, half of it in front of the start.
+    constexpr float BULLET_LENGTH_FUDGE = 0.0f;
 } // namespace
 
-// Helpers local to this file.
+// Variables and helpers local to this file.
 namespace
 {
+    // By system id, from the first PhySys::Startup to the last PhySys::Shutdown of the system.
+    std::map<StarSystemID, CPhysicalSystem> s_PhysicalSystems;
+
     // In metres.
     float s_CollisionTolerance = 0.01f;
 
@@ -124,7 +129,7 @@ void CPhysicalSystem::event_object_frozen(IVP_Environment_Object_Notify_Event* e
 // Retail: 0x0628c410
 void CPhysicalSystem::event_pre_collision(IVP_Event_Collision* event)
 {
-    if ((double)(event->d_time_since_last_collision) <= PhySys::g_MinTimeBetweenCollisions)
+    if ((double)(event->d_time_since_last_collision) <= g_PhySysConsts.MinTimeBetweenCollisions)
         return;
 
     IVP_Contact_Situation const* const situation = event->contact_situation;
@@ -238,21 +243,21 @@ void CPhysicalSystem::AddRef()
     Environment = IVP_Environment_Manager::get_environment_manager()->create_environment(
         &parms, "digitalanvil", IVP_LICENSE_KEY);
 
-    float const psiTime = 1.0f / PhySys::g_PhysicalSimRate;
-    G_IVP_MindistSettings.max_spawned_mindist_count = PhySys::g_MaxSpawnedMindistCount;
+    float const psiTime = 1.0f / g_PhySysConsts.PhysicalSimRate;
+    G_IVP_MindistSettings.max_spawned_mindist_count = g_PhySysConsts.MaxSpawnedMindistCount;
     Environment->set_delta_PSI_time(psiTime);
 
     IVP_Range_Manager* const rangeManager = Environment->range_manager;
-    rangeManager->look_ahead_time_world = PhySys::g_RmgrLookAheadTimeWorld;
-    rangeManager->look_ahead_max_radius_world = PhySys::g_RmgrLookAheadMaxRadiusWorld;
-    rangeManager->look_ahead_min_distance_world = PhySys::g_RmgrLookAheadMinDistanceWorld;
-    rangeManager->look_ahead_max_distance_world = PhySys::g_RmgrLookAheadMaxDistanceWorld;
-    rangeManager->look_ahead_min_seconds_world = PhySys::g_RmgrLookAheadMinSecondsWorld;
-    rangeManager->look_ahead_time_intra = PhySys::g_RmgrLookAheadTimeIntra;
-    rangeManager->look_ahead_max_radius_intra = PhySys::g_RmgrLookAheadMaxRadiusIntra;
-    rangeManager->look_ahead_min_distance_intra = PhySys::g_RmgrLookAheadMinDistanceIntra;
-    rangeManager->look_ahead_max_distance_intra = PhySys::g_RmgrLookAheadMaxDistanceIntra;
-    rangeManager->look_ahead_min_seconds_intra = PhySys::g_RmgrLookAheadMinSecondsIntra;
+    rangeManager->look_ahead_time_world = g_PhySysConsts.RmgrLookAheadTimeWorld;
+    rangeManager->look_ahead_max_radius_world = g_PhySysConsts.RmgrLookAheadMaxRadiusWorld;
+    rangeManager->look_ahead_min_distance_world = g_PhySysConsts.RmgrLookAheadMinDistanceWorld;
+    rangeManager->look_ahead_max_distance_world = g_PhySysConsts.RmgrLookAheadMaxDistanceWorld;
+    rangeManager->look_ahead_min_seconds_world = g_PhySysConsts.RmgrLookAheadMinSecondsWorld;
+    rangeManager->look_ahead_time_intra = g_PhySysConsts.RmgrLookAheadTimeIntra;
+    rangeManager->look_ahead_max_radius_intra = g_PhySysConsts.RmgrLookAheadMaxRadiusIntra;
+    rangeManager->look_ahead_min_distance_intra = g_PhySysConsts.RmgrLookAheadMinDistanceIntra;
+    rangeManager->look_ahead_max_distance_intra = g_PhySysConsts.RmgrLookAheadMaxDistanceIntra;
+    rangeManager->look_ahead_min_seconds_intra = g_PhySysConsts.RmgrLookAheadMinSecondsIntra;
 
     IVP_U_Point gravity;
     gravity.set(0.0f, 0.0f, 0.0f);
@@ -264,8 +269,8 @@ void CPhysicalSystem::AddRef()
     Environment->add_listener_object(objectListener);
     Environment->add_listener_collision(collisionListener);
 
-    Environment->anomaly_limits->MaxVelocity = PhySys::g_AnomLimitsMaxVelocity;
-    Environment->anomaly_limits->MaxAngularVelocityPerPsi = PhySys::g_AnomLimitsMaxAngularVelocityPerPsi;
+    Environment->anomaly_limits->MaxVelocity = g_PhySysConsts.AnomLimitsMaxVelocity;
+    Environment->anomaly_limits->MaxAngularVelocityPerPsi = g_PhySysConsts.AnomLimitsMaxAngularVelocityPerPsi;
 }
 
 void CPhysicalSystem::Release()
@@ -338,15 +343,13 @@ void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, f
     Vector const& source = (beam->GetMoved() != 0) ? beam->GetStoredLastPos() : beam->GetPosition();
     Vector start = source;
 
-    // A longer ray, with half of the fudge in front of the start.
-    const float fudge = PhySys::g_BulletLengthFudge;
-    if ((double)fudge * 0.5f < length)
+    if ((double)BULLET_LENGTH_FUDGE * 0.5f < length)
     {
-        length = (float)((double)fudge + length);
+        length = (float)((double)BULLET_LENGTH_FUDGE + length);
         Vector scaled;
-        scaled.x = (float)((double)fudge * direction.x);
-        scaled.y = (float)((double)fudge * direction.y);
-        scaled.z = (float)((double)fudge * direction.z);
+        scaled.x = (float)((double)BULLET_LENGTH_FUDGE * direction.x);
+        scaled.y = (float)((double)BULLET_LENGTH_FUDGE * direction.y);
+        scaled.z = (float)((double)BULLET_LENGTH_FUDGE * direction.z);
         Vector half;
         half.x = (float)(0.5 * scaled.x);
         half.y = (float)(0.5 * scaled.y);
@@ -484,21 +487,32 @@ IVP_Ball* CPhysicalSystem::CreateBallBody(Vector const& position, Matrix const& 
     return Environment->create_ball(&ballRadius, bodyTemplate, &rotation, &ballPosition);
 }
 
+CPhysicalSystem& CmnPhySys::PhySys_FindSystem(StarSystemID systemID)
+{
+    return s_PhysicalSystems.find(systemID)._Ptr->_Myval.second;
+}
+
+CPhysicalSystem* CmnPhySys::PhySys_FindSystemOrNull(StarSystemID systemID)
+{
+    std::map<StarSystemID, CPhysicalSystem>::iterator const it = s_PhysicalSystems.find(systemID);
+    return it != s_PhysicalSystems.end() ? &it->second : nullptr;
+}
+
 // Adds a reference to the system, and creates it first if necessary.
 // Retail: 0x06289510
 void __cdecl PhySys::Startup(StarSystemID systemID)
 {
     if (g_PhySysMaterial == nullptr)
     {
-        g_PhySysMaterial = new IVP_Material_Simple((float)g_MaterialFriction,
-                                                   (float)g_MaterialElasticity);
+        g_PhySysMaterial = new IVP_Material_Simple((float)g_PhySysConsts.MaterialFriction,
+                                                   (float)g_PhySysConsts.MaterialElasticity);
     }
 
-    std::map<StarSystemID, CPhysicalSystem>::iterator it = g_PhysicalSystems.find(systemID);
-    if (it == g_PhysicalSystems.end())
+    std::map<StarSystemID, CPhysicalSystem>::iterator it = s_PhysicalSystems.find(systemID);
+    if (it == s_PhysicalSystems.end())
     {
         // IVP keeps the address of the system, so it is built inside the map.
-        it = g_PhysicalSystems.emplace(std::piecewise_construct, std::forward_as_tuple(systemID),
+        it = s_PhysicalSystems.emplace(std::piecewise_construct, std::forward_as_tuple(systemID),
                                        std::forward_as_tuple(systemID)).first;
     }
 
@@ -509,16 +523,16 @@ void __cdecl PhySys::Startup(StarSystemID systemID)
 // Retail: 0x06289910
 void __cdecl PhySys::Shutdown(StarSystemID systemID)
 {
-    std::map<StarSystemID, CPhysicalSystem>::iterator it = g_PhysicalSystems.find(systemID);
-    if (it != g_PhysicalSystems.end())
+    std::map<StarSystemID, CPhysicalSystem>::iterator it = s_PhysicalSystems.find(systemID);
+    if (it != s_PhysicalSystems.end())
     {
         CPhysicalSystem& system = it->second;
         system.Release();
         if (system.RefCount == 0)
-            g_PhysicalSystems.erase(it);
+            s_PhysicalSystems.erase(it);
     }
 
-    if (!g_PhysicalSystems.empty())
+    if (!s_PhysicalSystems.empty())
         return;
 
     delete g_PhySysMaterial;
@@ -531,6 +545,26 @@ void __cdecl PhySys::Update(StarSystemID systemID, float dt)
 {
     // The system must exist, see PhySys_FindSystem.
     PhySys_FindSystem(systemID).Update(dt);
+}
+
+void PhySys_ForgetCollisions(CObject const* object)
+{
+    for (auto& [systemID, system] : s_PhysicalSystems)
+    {
+        for (PhySys::CollisionEvent& event : system.Collisions)
+        {
+            if (event.ObjectA == object)
+                event.ObjectA = nullptr;
+            if (event.ObjectB == object)
+                event.ObjectB = nullptr;
+        }
+    }
+}
+
+// Retail: 0x06288960
+bool __cdecl PhySys::AnyActive()
+{
+    return !s_PhysicalSystems.empty();
 }
 
 // The nearest hits come first. Hits without an object are left out.

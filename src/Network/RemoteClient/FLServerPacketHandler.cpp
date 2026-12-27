@@ -67,9 +67,9 @@ namespace
             server->AcceptTrade(clientID, packet.Accepted != 0);
             break;
         case PLAYER_TRADE_STOP_TRADE_REQUEST:
-            // The packet names the session to end the request for, and the sender's own id is not
-            // looked at: the client sends its own id to withdraw a request and the other player's
-            // id to refuse one.
+            // The packet names the player whose request ends: the client sends its own id to
+            // withdraw a request and the other player's id to refuse one. The server tests it
+            // against the sender (AntiCheat::AcceptStopTradeRequest).
             server->StopTradeRequest((GameClientID)packet.TargetPlayer);
             break;
         default:
@@ -269,8 +269,8 @@ namespace
 
     void HandleCommComplete(const CCommCompletePacket& packet, IServer* server, GameClientID)
     {
-        server->CommComplete((WorldObjectID)packet.First, (WorldObjectID)packet.Second, packet.Third,
-                             (CommResult)packet.Fourth);
+        server->CommComplete((WorldObjectID)packet.First, (WorldObjectID)packet.Second,
+                             (VoiceLineID)packet.Third, (CommResult)packet.Fourth);
     }
 
     void HandleCreateNewCharacter(const CCreateNewCharacterPacket& packet,

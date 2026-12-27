@@ -27,7 +27,7 @@
 
 // Vc6Sort gives ships with the same slot the same order as Freelancer 1.1.
 // Retail: 0x06f66220
-void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsigned int formationID)
+void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, ShipFormationID formationID)
 {
     if (formationID == NO_FORMATION_ID)
         return;
@@ -58,7 +58,7 @@ void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsign
 }
 
 // Retail: 0x06f67660
-CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID)
+CContentShipBase* __cdecl FindFormationLeader(ShipFormationID formationID)
 {
     std::map<StarSystemID, CSystemInfo> const* systems = GetSystemInfos();
     for (auto const& [systemID, system] : *systems)
@@ -85,7 +85,7 @@ CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID)
 // Retail: 0x06f671a0
 void __cdecl ResetFormationState(CContentShipBase const* ship)
 {
-    unsigned int formationID = ship->GetFormationID();
+    ShipFormationID formationID = ship->GetFormationID();
     Vector offset = {0.0f, 0.0f, 0.0f};
     if (ship->GetFormation() != nullptr)
     {
@@ -117,7 +117,7 @@ void __cdecl ResetFormationState(CContentShipBase const* ship)
 // Retail: 0x06f67090
 void __cdecl RemoveFromFormation(CContentShipBase* ship)
 {
-    unsigned int formationID = ship->GetFormationID();
+    ShipFormationID formationID = ship->GetFormationID();
     if (FindFormationLeader(formationID) == ship)
     {
         std::vector<CContentShipBase*> members;
@@ -175,7 +175,7 @@ void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* forma
     if (first->GetFormationID() != NO_FORMATION_ID && first->IsNpcShip())
         ReleaseFormationMembers(first, ships);
 
-    unsigned int formationID = AllocateFormationID();
+    ShipFormationID formationID = AllocateFormationID();
     int slot = 0;
     for (CContentShipBase* ship : *ships)
     {
@@ -256,7 +256,7 @@ namespace
     }
 
     // A leader without a formation becomes the first ship of a new one. Returns the id.
-    unsigned int EnsureFormation(CContentShipBase* leader, Formation* formation)
+    ShipFormationID EnsureFormation(CContentShipBase* leader, Formation* formation)
     {
         if (leader->GetFormationID() == NO_FORMATION_ID)
         {
@@ -284,8 +284,8 @@ namespace
     FormationRtype JoinFormation(CContentShipBase* ship, CContentShipBase* leader,
                                  Formation* newFormation)
     {
-        unsigned int const shipFormation = ship->GetFormationID();
-        unsigned int const formationID = EnsureFormation(leader, newFormation);
+        ShipFormationID const shipFormation = ship->GetFormationID();
+        ShipFormationID const formationID = EnsureFormation(leader, newFormation);
         if (shipFormation == formationID)
             return FORMATION_RTYPE_SELF;
 
@@ -323,7 +323,7 @@ namespace
         if (shipLeader != nullptr && shipLeader == leader->GetFormationLeader())
             return FORMATION_RTYPE_SELF;
 
-        unsigned int const formationID = EnsureFormation(leader, formation);
+        ShipFormationID const formationID = EnsureFormation(leader, formation);
         std::vector<CContentShipBase*> joining;
         if (shipLeader == ship && ship->GetFormationID() != NO_FORMATION_ID)
         {
@@ -451,7 +451,7 @@ int __cdecl CountNpcShipsNear(CSystemInfo const* system, SpaceObjPlacement const
 void __cdecl PlaceFormationBlocks(std::list<ContentNpcShipParams>* blocks, Formation* formation,
                                   Transform const& placement)
 {
-    unsigned int formationID = AllocateFormationID();
+    ShipFormationID formationID = AllocateFormationID();
     int slot = 0;
     for (ContentNpcShipParams& block : *blocks)
     {

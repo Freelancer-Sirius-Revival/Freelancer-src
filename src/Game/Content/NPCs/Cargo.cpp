@@ -140,7 +140,7 @@ void __cdecl GetNpcClassFactions(std::vector<unsigned int> const& classIDs,
         CFactionProps const* const props = GetFactionProps(group);
         for (unsigned int npcArchID : props->NpcShips)
         {
-            NpcShipArch const* const arch = FindNpcShipArch(npcArchID, &g_NpcShipArchs);
+            NpcShipArch const* const arch = FindNpcShipArch(npcArchID);
             bool const shared = !IntersectIDs(classIDs, arch->NpcClasses).empty();
             if (shared)
             {
@@ -161,7 +161,7 @@ void __cdecl GetShipLineFactions(EncounterShip const* ship, std::vector<Reputati
         CFactionProps const* const props = GetFactionProps(group);
         for (unsigned int npcArchID : props->NpcShips)
         {
-            NpcShipArch const* const arch = FindNpcShipArch(npcArchID, &g_NpcShipArchs);
+            NpcShipArch const* const arch = FindNpcShipArch(npcArchID);
             if (NpcArchFitsShipLine(ship, arch))
             {
                 AppendUnique(out, group);
@@ -181,10 +181,7 @@ bool __cdecl NpcArchFitsShipLine(EncounterShip const* ship, NpcShipArch const* a
         {
             if (Contains(arch->NpcClasses, classID))
                 continue;
-            std::map<GameArchetypeID, std::vector<unsigned int>>::const_iterator properties =
-                g_RmShipMissionProperties.find(arch->ShipArchetype);
-            if (properties != g_RmShipMissionProperties.end() &&
-                Contains(properties->second, classID))
+            if (ShipHasMissionProperty(arch->ShipArchetype, classID))
                 continue;
             return false;
         }
@@ -214,7 +211,7 @@ bool __cdecl FactionHasNpcClass(ReputationGroupID group, std::vector<unsigned in
     {
         for (unsigned int classID : classIDs)
         {
-            NpcShipArch const* const arch = FindNpcShipArch(npcArchID, &g_NpcShipArchs);
+            NpcShipArch const* const arch = FindNpcShipArch(npcArchID);
             if (arch != nullptr && Contains(arch->NpcClasses, classID))
             {
                 result = true;
@@ -233,7 +230,7 @@ void __cdecl GetFactionShipLineArchs(ReputationGroupID group, EncounterShip cons
     CFactionProps const* const props = GetFactionProps(group);
     for (unsigned int npcArchID : props->NpcShips)
     {
-        NpcShipArch* const arch = FindNpcShipArch(npcArchID, &g_NpcShipArchs);
+        NpcShipArch* const arch = FindNpcShipArch(npcArchID);
         if (NpcArchFitsShipLine(ship, arch))
             out->push_back(arch);
     }
@@ -253,7 +250,7 @@ NpcShipArch* __cdecl PickFactionShipLineArch(ReputationGroupID group, EncounterS
         CFactionProps const* const props = GetFactionProps(group);
         for (unsigned int npcArchID : props->NpcShips)
         {
-            NpcShipArch* const arch = FindNpcShipArch(npcArchID, &g_NpcShipArchs);
+            NpcShipArch* const arch = FindNpcShipArch(npcArchID);
             if (NpcArchFitsShipLine(ship, arch))
                 candidates.push_back(arch);
         }

@@ -29,6 +29,9 @@
 #include "Content/Content.h"
 #include <cstddef>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Variables local to this file.
 namespace
 {
@@ -39,6 +42,10 @@ namespace
     // The interfaces of the loaded DLL. The server uses g_ClientInterface and
     // g_ChatClientInterface, which Startup copies from here.
     HMODULE s_ClientDll = nullptr;
+
+    // `path` of [Initial SP DLLs] or [Initial MP DLLs]: the folder of all controller DLLs without a
+    // full path.
+    char s_ControllerDllPath[MAX_PATH] = {0};
 } // namespace
 
 // null when the DLL cannot be loaded or has no GetClientInterface.
@@ -83,17 +90,13 @@ IClient* Server_GetLoadedClientInterface()
     return s_LoadedClientInterface;
 }
 
-// `path` of [Initial SP DLLs] or [Initial MP DLLs]: the folder of all controller DLLs without a
-// full path.
-char g_DllPath[MAX_PATH] = {0};
-
 struct LoadedController
 {
     IDLL* InterfacePtr;           // made by CreateInstance
     HMODULE ModuleHandle;
     float HeartbeatPeriod;        // in seconds; negative for none
     float HeartbeatAccum;         // time since the last heartbeat
-    unsigned int Flid;
+    ContentControllerID ID;
     pub::Controller::Priority Priority;  // the order in the list
 };
 
@@ -109,15 +112,15 @@ namespace
 
     // Finds controllers that wait too.
     // Retail: 0x06d43600
-    LoadedController* Server_ControllerFind(unsigned int flid)
+    LoadedController* Server_ControllerFind(ContentControllerID controllerID)
     {
         for (LoadedController& controller : s_ActiveControllers)
         {
-            if (controller.Flid == flid) return &controller;
+            if (controller.ID == controllerID) return &controller;
         }
         for (LoadedController& controller : s_DeferredControllers)
         {
-            if (controller.Flid == flid) return &controller;
+            if (controller.ID == controllerID) return &controller;
         }
         return nullptr;
     }
@@ -186,8 +189,9 @@ namespace
         if (elapsed < period)
             return;
 
-        float heartbeatSeconds = (float)(floor(elapsed / period) * period);
-        controller.InterfacePtr->HandleMessage(pub::Controller::Message::HEARTBEAT, &heartbeatSeconds);
+        pub::Controller::MessageRecord<Message::HEARTBEAT>::Type heartbeatSeconds =
+            (float)(floor(elapsed / period) * period);
+        controller.InterfacePtr->HandleMessage(Message::HEARTBEAT, &heartbeatSeconds);
         controller.HeartbeatAccum -= heartbeatSeconds;
     }
 } // namespace
@@ -207,9 +211,9 @@ void Server_UpdateControllers(float dt)
 }
 
 // Retail: 0x06d43820
-extern "C" bool __cdecl Server_ControllerExists(const unsigned int& flid)
+extern "C" bool __cdecl Server_ControllerExists(const ContentControllerID& controllerID)
 {
-    return Server_ControllerFind(flid) != nullptr;
+    return Server_ControllerFind(controllerID) != nullptr;
 }
 
 typedef decltype(&CreateInstance) ControllerCreateInstanceFn;
@@ -217,18 +221,19 @@ typedef decltype(&CreateInstance) ControllerCreateInstanceFn;
 // Loads the DLL and creates the controller. 0 on a failure, which leaves out a DLL that is
 // missing or that does not export CreateInstance.
 // Retail: 0x06d43ce0
-unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceName,
-                                             void const* parms, pub::Controller::Priority priority)
+ContentControllerID Server_ControllerCreate(const char* dllPath, const char* instanceName,
+                                            void const* parms, pub::Controller::Priority priority)
 {
-    unsigned int const flid = (unsigned int)FLIDMaker::GetInstance()->AllocateObjectID();
-    if (flid == 0) return 0;
+    ContentControllerID const controllerID =
+        (ContentControllerID)FLIDMaker::GetInstance()->AllocateObjectID();
+    if (controllerID == NO_CONTROLLER_ID) return NO_CONTROLLER_ID;
 
     HMODULE mod = pub::DLLLoadLibrary(dllPath);
     if (mod == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: failed create DLL instance '%s' (make sure file exists)\n",
               __FILE__, __LINE__, dllPath);
-        return 0;
+        return NO_CONTROLLER_ID;
     }
 
     ControllerCreateInstanceFn CreateInstance =
@@ -240,26 +245,26 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
                 "left out\n",
                 __FILE__, __LINE__, dllPath, instanceName);
         FreeLibrary(mod);
-        return 0;
+        return NO_CONTROLLER_ID;
     }
 
     const bool deferred = (s_ReentrancyGuard != 0);
     std::list<LoadedController>& controllers = deferred ? s_DeferredControllers : s_ActiveControllers;
     std::list<LoadedController>::iterator const controller = controllers.insert(
         deferred ? controllers.end() : FindPriorityPosition(priority),
-        { nullptr, mod, pub::Controller::HEARTBEAT_OFF, 0.0f, flid, priority });
+        { nullptr, mod, pub::Controller::HEARTBEAT_OFF, 0.0f, controllerID, priority });
 
     RefreshLoadingProgress();
     char moduleName[MAX_PATH];
     GetModuleFileNameA(mod, moduleName, MAX_PATH);
-    controller->InterfacePtr = CreateInstance(flid, instanceName, parms);
-    if (controller->InterfacePtr != nullptr) return flid;
+    controller->InterfacePtr = CreateInstance(controllerID, instanceName, parms);
+    if (controller->InterfacePtr != nullptr) return controllerID;
 
     DestroyControllerInstance(mod, controller->InterfacePtr);
     GetModuleFileNameA(mod, moduleName, MAX_PATH);
     FreeLibrary(mod);
     controllers.erase(controller);
-    return 0;
+    return NO_CONTROLLER_ID;
 }
 
 // Reads [Initial SP DLLs] or [Initial MP DLLs]. An unknown priority takes that of the row before,
@@ -302,11 +307,11 @@ void Server_LoadInitialDlls(const char* iniPath)
                     const char* pathValue = reader.GetValueString();
                     if (pathValue == nullptr)
                     {
-                        g_DllPath[0] = '\0';
+                        s_ControllerDllPath[0] = '\0';
                     }
                     else
                     {
-                        Bounded::Copy(g_DllPath, sizeof(g_DllPath), pathValue);
+                        Bounded::Copy(s_ControllerDllPath, sizeof(s_ControllerDllPath), pathValue);
                     }
                 }
                 else if (reader.IsValue("DLL"))
@@ -338,14 +343,13 @@ void Server_LoadInitialDlls(const char* iniPath)
     } while (reader.ReadHeader());
 }
 
-// Sends to one controller, or to all when flid has no value bits. PUB_RESULT_NOT_FOUND for an
-// unknown controller.
+// Sends to one controller, or to all for NO_CONTROLLER_ID. PUB_RESULT_NOT_FOUND for an unknown
+// controller.
 // Retail: 0x06d44080
-extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Controller::Message msgID,
-                                                 const void* msgData)
+int Server_ControllerDispatch(ContentControllerID controllerID, Message msgID, const void* msgData)
 {
     RefreshLoadingProgress();
-    if (!IsSetID(flid))
+    if (!IsSetID(controllerID))
     {
         s_ReentrancyGuard++;
         for (LoadedController const& controller : s_ActiveControllers)
@@ -355,7 +359,7 @@ extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Control
             Server_ControllerDrainDeferred();
         return 0;
     }
-    LoadedController const* controller = Server_ControllerFind(flid);
+    LoadedController const* controller = Server_ControllerFind(controllerID);
     if (controller == nullptr) return PUB_RESULT_NOT_FOUND;
     controller->InterfacePtr->HandleMessage(msgID, msgData);
     return 0;
@@ -364,20 +368,19 @@ extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Control
 // Sends CONTROLLER_DESTROYED. The next heartbeat pass destroys the controller, so a broadcast can
 // go on. A controller that still waits for its insertion is not found.
 // Retail: 0x06d43f70
-void Server_ControllerDestroy(unsigned int flid)
+void Server_ControllerDestroy(ContentControllerID controllerID)
 {
     for (std::list<LoadedController>::iterator const controller : s_DestroyPending)
     {
-        if (controller->Flid == flid) return;
+        if (controller->ID == controllerID) return;
     }
     for (std::list<LoadedController>::iterator controller = s_ActiveControllers.begin();
          controller != s_ActiveControllers.end(); ++controller)
     {
-        if (controller->Flid == flid)
+        if (controller->ID == controllerID)
         {
             s_DestroyPending.push_back(controller);
-            unsigned int destroyedFlid = controller->Flid;
-            Server_ControllerDispatch(0, pub::Controller::Message::CONTROLLER_DESTROYED, &destroyedFlid);
+            SendToAll<Message::CONTROLLER_DESTROYED>(controller->ID);
         }
     }
 }
@@ -386,11 +389,11 @@ void Server_ControllerDestroy(unsigned int flid)
 // Retail: 0x06d43c00
 void Server_ControllerCleanup()
 {
-    s_ActiveControllers.sort([](LoadedController const& a, LoadedController const& b) { return a.Flid < b.Flid; });
+    s_ActiveControllers.sort([](LoadedController const& a, LoadedController const& b) { return a.ID < b.ID; });
     for (std::list<LoadedController>::reverse_iterator controller = s_ActiveControllers.rbegin();
          controller != s_ActiveControllers.rend(); ++controller)
     {
-        Server_ControllerDestroy(controller->Flid);
+        Server_ControllerDestroy(controller->ID);
     }
     Server_UpdateControllers(0.0f);
 }
@@ -398,7 +401,7 @@ void Server_ControllerCleanup()
 namespace pub
 {
 
-// A name without a full path is looked up in g_DllPath.
+// A name without a full path is looked up in s_ControllerDllPath.
 // Retail: 0x06d43c40
 SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath)
 {
@@ -410,7 +413,7 @@ SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath)
     else
     {
         char joined[MAX_PATH];
-        _makepath(joined, nullptr, g_DllPath, dllPath, nullptr);
+        _makepath(joined, nullptr, s_ControllerDllPath, dllPath, nullptr);
         _fullpath(fullPath, joined, MAX_PATH);
     }
     HMODULE module = LoadLibraryA(fullPath);
@@ -425,15 +428,15 @@ SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath)
 namespace Controller
 {
 
-SERVER_API unsigned int __cdecl Create(const char* dllPath, const char* instanceName,
+SERVER_API ContentControllerID __cdecl Create(const char* dllPath, const char* instanceName,
                             const CCreateParms* createParms, Priority priority)
 {
     return Server_ControllerCreate(dllPath, instanceName, (void*)createParms, priority);
 }
 
-SERVER_API void __cdecl Destroy(unsigned int flid)
+SERVER_API void __cdecl Destroy(ContentControllerID controllerID)
 {
-    Server_ControllerDestroy(flid);
+    Server_ControllerDestroy(controllerID);
 }
 
 } // namespace Controller
@@ -441,9 +444,9 @@ SERVER_API void __cdecl Destroy(unsigned int flid)
 
 // The first heartbeat comes at a random time, so that not all controllers run in the same frame.
 // Retail: 0x06d44030
-extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int flid, float interval)
+extern "C" int __cdecl Server_ControllerSetHeartbeat(ContentControllerID controllerID, float interval)
 {
-    LoadedController* controller = Server_ControllerFind(flid);
+    LoadedController* controller = Server_ControllerFind(controllerID);
     if (controller == nullptr) return PUB_RESULT_NOT_FOUND;
     controller->HeartbeatPeriod = interval;
     controller->HeartbeatAccum = (float)rand() * RAND_SCALE_FLOAT * interval;
@@ -455,14 +458,14 @@ namespace pub
 namespace Controller
 {
 
-SERVER_API int __cdecl SetHeartbeatInterval(const unsigned int& flid, float interval)
+SERVER_API int __cdecl SetHeartbeatInterval(const ContentControllerID& controllerID, float interval)
 {
-    return Server_ControllerSetHeartbeat(flid, interval);
+    return Server_ControllerSetHeartbeat(controllerID, interval);
 }
 
-SERVER_API int __cdecl _SendMessage(const unsigned int& flid, Message msgID, const void* msgData)
+SERVER_API int __cdecl _SendMessage(const ContentControllerID& controllerID, Message msgID, const void* msgData)
 {
-    return Server_ControllerDispatch(flid, msgID, msgData);
+    return Server_ControllerDispatch(controllerID, msgID, msgData);
 }
 
 } // namespace Controller

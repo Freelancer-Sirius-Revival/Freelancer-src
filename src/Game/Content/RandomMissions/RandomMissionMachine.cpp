@@ -41,6 +41,9 @@
 #include <cstdlib>
 #include <cstring>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 // Constants local to this file.
 namespace
 {
@@ -358,10 +361,10 @@ void CRmOfferComponent::PrepareConversation(CRmConversation* conversation,
         line->ClearPlayerIDs();
         ResolveLine(true, line, machine, player);
         ResolveLine(false, line, machine, player);
-        if (line->VoiceID == 0)
+        if (line->VoiceID == NO_VOICE_ID)
             line->FetchSpeakerVoiceID();
         FixedString<0x40> const name = MakeVoiceLineName(line->Text.Data, "-", line->VoiceID);
-        unsigned int const textID = pub::GetNicknameID(name.Data);
+        VoiceLineID const textID = (VoiceLineID)pub::GetNicknameID(name.Data);
         line->TextIDs.push_back(textID);
         line->PermutationIDs = IDS_COMM_ORDER_1;
         line->Prepared = true;
@@ -572,13 +575,10 @@ bool CRmSolarMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
     if (state != 0)
         return false;
-    CSMControllerEvent const* controller =
-        RmControllerOf(event, pub::Controller::Message::OBJECT_DESTROYED);
-    if (controller == nullptr)
+    ObjectDestroyedMessage const* const destroyedObject = RmRecordOf<Message::OBJECT_DESTROYED>(event);
+    if (destroyedObject == nullptr)
         return false;
-    WorldObjectID const id =
-        static_cast<ObjectDestroyedMessage const*>(controller->DataPtr)->ObjID;
-    CRmSpawnRecord* record = Records.FindByID(id);
+    CRmSpawnRecord* record = Records.FindByID(destroyedObject->ObjID);
     if (record == nullptr)
         return true;
 
@@ -618,13 +618,10 @@ bool CRmShipMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
     if (state != 0)
         return false;
-    CSMControllerEvent const* controller =
-        RmControllerOf(event, pub::Controller::Message::OBJECT_DESTROYED);
-    if (controller == nullptr)
+    ObjectDestroyedMessage const* const destroyedObject = RmRecordOf<Message::OBJECT_DESTROYED>(event);
+    if (destroyedObject == nullptr)
         return false;
-    WorldObjectID const id =
-        static_cast<ObjectDestroyedMessage const*>(controller->DataPtr)->ObjID;
-    CRmShipRecord* record = static_cast<CRmShipRecord*>(Records.FindByID(id));
+    CRmShipRecord* record = static_cast<CRmShipRecord*>(Records.FindByID(destroyedObject->ObjID));
     if (record == nullptr)
         return true;
 
@@ -704,7 +701,6 @@ CRmLootMachine::CRmLootMachine(unsigned int ownerID)
 // Retail: 0x06f86fb0
 bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
-    using pub::Controller::Message;
     if (state != 0)
         return false;
 
@@ -718,19 +714,19 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
     if (event->GetEventType() != SMET_CONTROLLER)
         return false;
     CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
-    switch ((Message)controller->ControllerID)
+    switch ((Message)controller->MessageID)
     {
     case Message::OBJECT_DESTROYED:
-        OnObjectDestroyed(*static_cast<ObjectDestroyedMessage const*>(controller->DataPtr));
+        OnObjectDestroyed(ReadMessage<Message::OBJECT_DESTROYED>(controller->DataPtr));
         return true;
     case Message::LOOT_ACQUIRED:
-        OnLootAcquired(*static_cast<LootAcquiredMessage const*>(controller->DataPtr));
+        OnLootAcquired(ReadMessage<Message::LOOT_ACQUIRED>(controller->DataPtr));
         return true;
     case Message::DOCK_EVENT:
-        OnDockEvent(*static_cast<pub::Controller::DockEventMessage const*>(controller->DataPtr));
+        OnDockEvent(ReadMessage<Message::DOCK_EVENT>(controller->DataPtr));
         return true;
     case Message::SYSTEM_UNLOADED:
-        OnSystemUnloaded(*static_cast<StarSystemID const*>(controller->DataPtr));
+        OnSystemUnloaded(ReadMessage<Message::SYSTEM_UNLOADED>(controller->DataPtr));
         return true;
     default:
         return false;
@@ -863,14 +859,14 @@ void CRmLootMachine::OnSystemUnloaded(StarSystemID systemID)
         pub::SpaceObj::Destroy(first->ObjectID, DESTROY_VANISH);
 }
 
-float g_RmReturnToBattleTime = 30.0f;
-float g_RmNpcLeashRange = 2000.0f;
-
-// Helpers local to this file.
+// Variables and helpers local to this file.
 namespace
 {
-    // Replaces g_RmReturnToBattleTime in multiplayer.
+    float s_RmReturnToBattleTimeSp = 30.0f;
     float s_RmReturnToBattleTimeMp = 45.0f;
+    // The NPCs stay within this distance of their group or of the main battle, and attack within
+    // twice this distance.
+    float s_RmNpcLeashRange = 2000.0f;
     // The search for a free position of every group after the first starts at this radius.
     float s_RmWaveSpawnDistance = 2625.0f;
     // The weapons random mission NPCs use against fighters, as JobStruct::ATTACK_WEAPON_*
@@ -886,7 +882,7 @@ namespace
 
     // The mission fails when one second is left, so the time must be longer than one second.
     const DecompExtended::Key RANDOM_MISSION_KEYS[] = {
-        DecompExtended::Float("RandomMission", "return_to_battle_time_sp", &g_RmReturnToBattleTime,
+        DecompExtended::Float("RandomMission", "return_to_battle_time_sp", &s_RmReturnToBattleTimeSp,
                             30.0f, DecompExtended::SIDE_SERVER, "s",
                             "Time the player has in single player to return to the combat area "
                             "of a random mission before it fails.")
@@ -901,7 +897,7 @@ namespace
                             "Initial search radius for a clear spawn "
                             "location for each wave after the first.")
             .AtLeast(0.0),
-        DecompExtended::Float("RandomMission", "npc_leash_range", &g_RmNpcLeashRange, 2000.0f,
+        DecompExtended::Float("RandomMission", "npc_leash_range", &s_RmNpcLeashRange, 2000.0f,
                             DecompExtended::SIDE_SERVER, "m",
                             "Distance random mission NPCs stay within around their group's spawn "
                             "point or the main battle; they attack ships within twice this.")
@@ -924,6 +920,18 @@ namespace
     }
 } // namespace
 
+float GetRmReturnToBattleTime()
+{
+    return pub::SinglePlayer() ? s_RmReturnToBattleTimeSp : s_RmReturnToBattleTimeMp;
+}
+
+RefHandle<CObjListStayInRange> MakeRmStayInRange(Vector const& center)
+{
+    RefHandle<CObjListStayInRange> const stayInRange = MakeRef<CObjListStayInRange>();
+    stayInRange->SetSphere(center, s_RmNpcLeashRange);
+    return stayInRange;
+}
+
 // The group owns the three sub-machines.
 // Retail: 0x06f89a00
 CRmRuntimeMachine::CRmRuntimeMachine(CRmOffer* offer)
@@ -931,8 +939,6 @@ CRmRuntimeMachine::CRmRuntimeMachine(CRmOffer* offer)
     , m_Mission(offer->Mission)
     , m_Offer(offer)
 {
-    if (!pub::SinglePlayer())
-        g_RmReturnToBattleTime = s_RmReturnToBattleTimeMp;
     m_Solars = new CRmSolarMachine(GetID());
     CStateMachineGroup::AddStateMachine(m_Solars);
     m_Ships = new CRmShipMachine(GetID());
@@ -1544,7 +1550,7 @@ namespace
     void RmTuneShipJob(pub::AI::Personality::JobStruct* job)
     {
         using JobStruct = pub::AI::Personality::JobStruct;
-        float const range = g_RmNpcLeashRange + g_RmNpcLeashRange;
+        float const range = s_RmNpcLeashRange + s_RmNpcLeashRange;
         int const kinds[4] = {JobStruct::ATTACK_CLASS_WEAPONS_PLATFORM,
                               JobStruct::ATTACK_CLASS_SOLAR, JobStruct::ATTACK_CLASS_ANYTHING,
                               JobStruct::ATTACK_CLASS_END};
@@ -1621,9 +1627,7 @@ namespace
 
     void RmAddStayInRange(RmShipGroup const& group, ContentNpcShipParams* params)
     {
-        RefHandle<CObjListStayInRange> const stayInRange = MakeRef<CObjListStayInRange>();
-        stayInRange->SetSphere(group.Position, g_RmNpcLeashRange);
-        params->Directives.emplace_back(stayInRange);
+        params->Directives.emplace_back(MakeRmStayInRange(group.Position));
     }
 
     void RmAddGotoGroup(RmShipGroup const& group, ContentNpcShipParams* params)

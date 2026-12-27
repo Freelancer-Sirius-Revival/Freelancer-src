@@ -9,6 +9,7 @@
 #pragma once
 
 #include "GunAttributes.h"
+#include "GunMemory.h"
 
 #include <windows.h>
 
@@ -17,17 +18,16 @@
 
 class CXmlDocument;
 struct FXMLNode;
-struct GunBlob;
 
 // Blobs: <Name Val="..."/>
 
 // A null blob gives Val="".
 void __stdcall GunWriteBlob(std::wstring& out, const char* childName, const GunBlob* blob);
 // Reads the first attribute of the child childName, whatever its name. GUN_E_XML_NOTFOUND without
-// the child, GUN_E_XML_BADINDEX without an attribute. The caller frees *blob.
-HRESULT __stdcall GunReadBlob(CXmlDocument* document, FXMLNode const* node, const char* childName, GunBlob** blob);
+// the child, GUN_E_XML_BADINDEX without an attribute.
+HRESULT __stdcall GunReadBlob(CXmlDocument* document, FXMLNode const* node, const char* childName, GunBlobPtr* blob);
 // null gives null.
-HRESULT __stdcall GunCopyBlob(GunBlob** copy, const GunBlob* blob);
+HRESULT __stdcall GunCopyBlob(GunBlobPtr* copy, const GunBlob* blob);
 HRESULT __stdcall GunFreeBlob(GunBlob* blob);
 
 // Rows. A row is one block: the count, the column pointers, a GunRowTail and the texts.
