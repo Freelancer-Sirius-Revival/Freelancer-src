@@ -33,7 +33,6 @@
 #include "Space/Environment/StarSphere.h"
 #include "Space/Environment/StarSys.h"
 
-#include <algorithm>
 #include <iterator>
 #include <math.h>
 #include <stdarg.h>
@@ -171,20 +170,6 @@ namespace
     {
         s_GenericEffectPerf = 1.0f - value;
     }
-    // Retail: 0x00510bf0
-    void ApplySunEffect(float value)
-    {
-        g_SunEffectQuality = std::min<float>(value * 1.33333f, 1.0f);
-
-        // Every star loses the share of its detail levels that the quality leaves out.
-        float const dropped = 1.0f - g_SunEffectQuality;
-        for (CStarSphere* const star : GetStarSphereList())
-        {
-            SunEffectBody* const body = star->GetSunBody();
-            body->SetLODReduction((int)(body->GetMaxLOD() * dropped + 0.5f));
-        }
-    }
-
     // Retail: 0x005b42a0
     void ApplyMaterialRecordOption(unsigned long recordIndex, float value)
     {
@@ -311,7 +296,7 @@ namespace
         { "TurnSensitivity",          IDS_TURN_SENSITIVITY,       ApplyTurnSensitivity },
         { "generic_effect_perf",      IDS_EFFECT_DETAIL,          ApplyGenericEffectPerf },
         { "Nebula",                   IDS_NEBULA_DETAIL,          NebulaApplyGlobalDetail },
-        { "SunEffect",                IDS_SUN_EFFECTS,            ApplySunEffect },
+        { "SunEffect",                IDS_SUN_EFFECTS,            ApplySunEffectOption },
         { "Asteroids",                IDS_SPACE_DETAIL,           CliAsteroidApplyGlobalDetail },
         { "space_dust_detail",        IDS_BACKGROUND_DUST,        ApplySpaceDustDetail },
         { "star_sphere",              IDS_BACKGROUND_STARS,       StarSphereApplyDetail },

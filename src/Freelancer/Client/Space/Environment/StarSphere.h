@@ -196,7 +196,9 @@ struct CStarSphere
     virtual StarLoadResult Load(char const* iniPath, char const* nickname);
     virtual void UpdateIntensity(float dt);
     virtual void DrawSimple(CSpaceCamera* camera);
-    virtual void Draw(CSpaceCamera* camera, float dt);
+    // insideNebula: the camera is fully inside a nebula. It hides the sun with [Sun]
+    // hidden_by_nebula.
+    virtual void Draw(CSpaceCamera* camera, float dt, bool insideNebula);
     virtual void DrawFlare(CSpaceCamera* camera, float dt);
     virtual void DrawBillboard(CSpaceCamera* camera, float alpha, float radiusScale);
 
@@ -227,7 +229,6 @@ private:
 public:
     IObjInspect* GetOwner() const { return m_Owner; }
     SunEffectBody* GetSunBody() { return &m_SunBody; }
-    void SetZoneOcclusion(float zoneOcclusion) { m_ZoneOcclusion = zoneOcclusion; }
     float GetIntensity() const { return m_Intensity; }
     float GetScreenX() const { return m_ScreenX; }
     float GetScreenY() const { return m_ScreenY; }
@@ -246,12 +247,8 @@ private:
     void UpdateZoneOcclusion(CSpaceCamera* cam);
 };
 
-// The option for sun effects. At 0 the corona, the spines and the lens flare are not drawn.
-extern float g_SunEffectQuality;
-
-// [Sun] hidden_by_nebula: a nebula in front of the sun hides it, and so does a nebula the camera is
-// fully inside.
-extern bool g_SunHiddenByNebula;
+// The option for sun effects, 0 to 1. Applies to all suns.
+void ApplySunEffectOption(float value);
 
 // The shapes of solar\StarArch.ini.
 void LoadSolarStarArchINI();

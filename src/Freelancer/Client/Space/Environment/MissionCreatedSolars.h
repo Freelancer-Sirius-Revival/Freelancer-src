@@ -10,22 +10,7 @@
 //   ids_info = <ids>
 //   pos      = x, y, z
 
-#include <vector>
 #include "Math/Math3D.h"
-
-struct MissionCreatedSolar
-{
-    unsigned BaseID;
-    Vector Pos;
-    int IDsInfo;
-};
-
-extern std::vector<MissionCreatedSolar> g_MissionCreatedSolars;
-// Set before the file is opened, so a missing file is not tried again.
-extern bool g_MissionCreatedSolarsLoaded;
-
-// On the first call.
-void LoadMissionCreatedSolars();
 
 // False, with the outputs unchanged, for a base that is not in the file.
 bool FindMissionCreatedSolar(unsigned baseID, Vector* outPos, int* outIDsInfo);

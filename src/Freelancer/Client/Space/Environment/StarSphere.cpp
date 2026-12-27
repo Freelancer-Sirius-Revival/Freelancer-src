@@ -41,12 +41,12 @@
 constexpr float TINY_FADE = 1.0e-7f; // seconds, instead of a fade time of 0
 constexpr float SPINE_BLEND = 0.8f;
 
-float g_SunEffectQuality = 0.0f;
-
-bool g_SunHiddenByNebula = true;
-
 namespace
 {
+    // The option for sun effects, 0 to 1. At 0 the corona, the spines and the lens flare are not
+    // drawn.
+    float s_SunEffectQuality = 0.0f;
+
     // A ray to the sun finds at most this many objects.
     constexpr int SUN_RAY_MAX_HITS = 6;
     // An object hides the sun when its radius on the screen is larger than this share of the sun's.
@@ -88,6 +88,7 @@ namespace
     double s_FlareScale = 1.0;
     float s_FlareAlpha = 1.0f;
     bool s_SunHiddenInTradeLane = true;
+    bool s_SunHiddenByNebula = true;
     bool s_SunHiddenByAsteroidField = true;
 
     const DecompExtended::Key SUN_KEYS[] = {
@@ -106,7 +107,7 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "A sun's glow, spines and lens flare fade out while the player "
                            "travels in a trade lane."),
-        DecompExtended::Bool("Sun", "hidden_by_nebula", &g_SunHiddenByNebula, true,
+        DecompExtended::Bool("Sun", "hidden_by_nebula", &s_SunHiddenByNebula, true,
                            DecompExtended::SIDE_CLIENT,
                            "A sun's glow, spines and lens flare fade out while a nebula lies "
                            "between the camera and the sun, and go out while the camera is "
@@ -130,7 +131,7 @@ namespace
         end = *to3;
         Vector hit{};
 
-        if (!g_SunHiddenByNebula)
+        if (!s_SunHiddenByNebula)
             return false;
         for (CNebulaEffect const* const nebula : StarSysNebulaList())
         {
@@ -1081,17 +1082,23 @@ float StarSpines::GetMaxLength() const
 
 // The time of the frame comes from UpdateIntensity.
 // Retail: 0x00511ca0
-void CStarSphere::Draw(CSpaceCamera* cam, float /*dt*/)
+void CStarSphere::Draw(CSpaceCamera* cam, float /*dt*/, bool insideNebula)
 {
     ICamera* const camera = cam;
 
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
+    if (insideNebula && s_SunHiddenByNebula)
+    {
+        m_ZoneOcclusion = 1.0f;
+        return;
+    }
+
         return;
     if (GetGameOption(GAME_OPT_SUN) == 0)
         return;
     if (GetGameOption(GAME_OPT_SUN_EFFECTS) == 0)
         return;
-    if (g_SunEffectQuality <= 0.0f)
+    if (s_SunEffectQuality <= 0.0f)
         return;
 
     UpdateZoneOcclusion(cam);
@@ -1177,7 +1184,7 @@ void CStarSphere::Draw(CSpaceCamera* cam, float /*dt*/)
 // Retail: 0x005124f0
 void CStarSphere::DrawFlare(CSpaceCamera* cam, float dt)
 {
-    if (g_SunEffectQuality <= 0.0f)
+    if (s_SunEffectQuality <= 0.0f)
         return;
     float const faded = (float)(s_FlareScale - m_ZoneOcclusion) * dt;
     if (faded * m_Intensity <= 0.0f)
@@ -1434,7 +1441,7 @@ CStarSphere::CStarSphere(IObjInspect* owner)
     : m_Owner(owner)
 {
     // A low quality takes levels of detail off.
-    m_SunBody.SetLODReduction((int)((1.0 - g_SunEffectQuality) * m_SunBody.GetMaxLOD() + 0.5));
+    m_SunBody.SetLODReduction((int)((1.0 - s_SunEffectQuality) * m_SunBody.GetMaxLOD() + 0.5));
 }
 
 // Retail: 0x00510f10
@@ -1454,6 +1461,20 @@ std::list<CStarSphere*> const& GetStarSphereList()
 // Retail: 0x005125f0
 Vector* CStarSphere::GetOwnerPosition(Vector* out) const
 {
+// Retail: 0x00510bf0
+void ApplySunEffectOption(float value)
+{
+    s_SunEffectQuality = std::min<float>(value * 1.33333f, 1.0f);
+
+    // Every star loses the share of its detail levels that the quality leaves out.
+    float const dropped = 1.0f - s_SunEffectQuality;
+    for (CStarSphere* const star : s_StarSpheres)
+    {
+        SunEffectBody* const body = star->GetSunBody();
+        body->SetLODReduction((int)(body->GetMaxLOD() * dropped + 0.5f));
+    }
+}
+
     Vector const& pos = static_cast<IObjInspect const*>(m_Owner)->GetPosition();
     *out = pos;
     return out;

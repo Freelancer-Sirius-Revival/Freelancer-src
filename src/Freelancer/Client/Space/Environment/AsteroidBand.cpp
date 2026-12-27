@@ -197,7 +197,8 @@ void AsteroidBand::BakeLighting()
         return;
 
     // The ambient light of the system is in bytes.
-    unsigned char const* const ambientBytes = StarSysAmbientColor();
+    unsigned char ambientBytes[3];
+    StarSysGetAmbientColor(ambientBytes);
     ColorRGB const systemAmbient = {(float)ambientBytes[0], (float)ambientBytes[1],
                                     (float)ambientBytes[2]};
     ColorRGB ambient = (systemAmbient * BAND_INV255 + m_AmbientIncrease) * m_TintedAmbient;

@@ -63,17 +63,11 @@ struct StarSphereBackground
     void Render(CSpaceCamera* camera);
 };
 
-extern StarSphereBackground g_StarSphereBackground;
-
 // Only with the options for the background and the stars.
 void StarSphereDraw(CSpaceCamera* camera);
 
 // 0 to 1.
 void StarSphereApplyDetail(float value);
-
-// [Ambient] color, and the result of StarSysAmbientColor.
-extern unsigned char g_StarSysAmbientRGB[3];
-extern unsigned char g_StarSysAmbientWorkRGB[3];
 
 Universe::ISystem const* StarSysGetSystem();
 
@@ -92,8 +86,8 @@ void StarSysGetFogColor(Vector const* pos, unsigned char* outRGB);
 // [System] space_color
 unsigned char const* StarSysSpaceColor();
 
-// [Ambient] color and the option for ambient light. The next call overwrites the result.
-unsigned char const* StarSysAmbientColor();
+// [Ambient] color plus the option for ambient light.
+void StarSysGetAmbientColor(unsigned char* outRGB);
 
 // Loads the system.
 void StarSysEnter(unsigned systemID);

@@ -151,6 +151,10 @@ namespace
 
     // [System] space_color
     unsigned char s_SpaceColor[3] = {0x00, 0x00, 0x40};
+    // [Ambient] color. A system without the section keeps the colour of the system before it.
+    unsigned char s_AmbientColor[3] = {0, 0, 0};
+    // [Background]
+    StarSphereBackground s_StarSphereBackground;
 
     IObjRW* PlayerObjRW()
     {
@@ -430,15 +434,15 @@ namespace
                 {
                     if (reader.IsValue("color"))
                     {
-                        g_StarSysAmbientRGB[0] = FloatToByte(reader.GetValueFloat(0));
-                        g_StarSysAmbientRGB[1] = FloatToByte(reader.GetValueFloat(1));
-                        g_StarSysAmbientRGB[2] = FloatToByte(reader.GetValueFloat(2));
+                        s_AmbientColor[0] = FloatToByte(reader.GetValueFloat(0));
+                        s_AmbientColor[1] = FloatToByte(reader.GetValueFloat(1));
+                        s_AmbientColor[2] = FloatToByte(reader.GetValueFloat(2));
                     }
                 }
             }
             else if (reader.IsHeader("Background"))
             {
-                StarSphereBackground& bg = g_StarSphereBackground;
+                StarSphereBackground& bg = s_StarSphereBackground;
                 bg.Layers[STAR_SPHERE_LAYER_BASIC_STARS].Name.Value = StringAlloc("", false);
                 bg.Layers[STAR_SPHERE_LAYER_COMPLEX_STARS].Name.Value = StringAlloc("", false);
                 bg.Layers[STAR_SPHERE_LAYER_NEBULAE].Name.Value = StringAlloc("", false);
@@ -705,11 +709,6 @@ void StarSphereBackground::Render(CSpaceCamera* camera)
         appearance->Release();
 }
 
-unsigned char g_StarSysAmbientRGB[3] = {0, 0, 0};
-unsigned char g_StarSysAmbientWorkRGB[3] = {0, 0, 0};
-
-StarSphereBackground g_StarSphereBackground;
-
 // Retail: 0x00552b80
 StarSphereBackground::StarSphereBackground()
 {
@@ -732,7 +731,7 @@ StarSphereBackground::~StarSphereBackground()
 void StarSphereDraw(CSpaceCamera* camera)
 {
     if (GetGameOption(GAME_OPT_BACKGROUND_GROUP) != 0 && GetGameOption(GAME_OPT_STARS) != 0)
-        g_StarSphereBackground.Render(camera);
+        s_StarSphereBackground.Render(camera);
 }
 
 // 0 to 1. The next draw loads the meshes.
@@ -741,17 +740,17 @@ void StarSphereApplyDetail(float value)
 {
     if (value > STAR_SPHERE_COMPLEX_STARS_DETAIL)
     {
-        g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_COMPLEX_STARS;
+        s_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_COMPLEX_STARS;
         return;
     }
     if (value > STAR_SPHERE_BASIC_STARS_DETAIL)
     {
-        g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_BASIC_STARS;
+        s_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_BASIC_STARS;
         return;
     }
-    g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_NEBULAE;
+    s_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_NEBULAE;
     if (value <= STAR_SPHERE_NEBULAE_DETAIL)
-        g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_OFF;
+        s_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_OFF;
 }
 
 // Retail: 0x005556a0
@@ -832,19 +831,16 @@ unsigned char const* StarSysSpaceColor()
     return s_SpaceColor;
 }
 
-// The next call overwrites the result.
 // Retail: 0x00555470
-unsigned char const* StarSysAmbientColor()
+void StarSysGetAmbientColor(unsigned char* outRGB)
 {
     // The option for ambient light is added.
     int const ambient = GetGameOption(GAME_OPT_AMBIENT);
     for (int i = 0; i < 3; ++i)
     {
-        int const sum = (int)g_StarSysAmbientRGB[i] + ambient;
-        g_StarSysAmbientWorkRGB[i] =
-            sum > 0xff ? (unsigned char)0xff : (unsigned char)sum;
+        int const sum = (int)s_AmbientColor[i] + ambient;
+        outRGB[i] = sum > 0xff ? (unsigned char)0xff : (unsigned char)sum;
     }
-    return g_StarSysAmbientWorkRGB;
 }
 
 // The archetypes of the last system stay loaded until the new system is ready.
@@ -927,10 +923,10 @@ void StarSysLeave(IObjRW* player)
     PhySys::Shutdown(StarSysGetActiveSystemID());
     RefreshLoadingProgress();
 
-    g_StarSphereBackground.Layers[STAR_SPHERE_LAYER_NEBULAE].Holder.Release();
-    g_StarSphereBackground.Layers[STAR_SPHERE_LAYER_BASIC_STARS].Holder.Release();
-    g_StarSphereBackground.Layers[STAR_SPHERE_LAYER_COMPLEX_STARS].Holder.Release();
-    g_StarSphereBackground.CurrentQuality = STAR_SPHERE_QUALITY_OFF;
+    s_StarSphereBackground.Layers[STAR_SPHERE_LAYER_NEBULAE].Holder.Release();
+    s_StarSphereBackground.Layers[STAR_SPHERE_LAYER_BASIC_STARS].Holder.Release();
+    s_StarSphereBackground.Layers[STAR_SPHERE_LAYER_COMPLEX_STARS].Holder.Release();
+    s_StarSphereBackground.CurrentQuality = STAR_SPHERE_QUALITY_OFF;
     RefreshLoadingProgress();
 
     SpaceDustShutdown();
