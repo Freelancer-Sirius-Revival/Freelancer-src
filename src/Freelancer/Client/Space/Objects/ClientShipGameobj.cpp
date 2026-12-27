@@ -77,7 +77,7 @@
 #include <string>
 #include <windows.h>
 
-// Constants local to this file.
+// Constants and variables local to this file.
 namespace
 {
     constexpr double RAND_SCALE = 1.0 / 32768.0;
@@ -98,6 +98,29 @@ namespace
     constexpr float NO_LEAD_AIM_DISTANCE = 1e10f;
     constexpr float DOCK_CAMERA_FADE_SECONDS = 3.0f;
     constexpr double LAUNCH_COLLISION_GRACE_SECONDS = 7.0;
+    // The fade to white before the end of the jump tunnel, and the fade back.
+    constexpr float JUMP_TUNNEL_FADE_OUT_SECONDS = 1.5f;
+    constexpr float JUMP_TUNNEL_FADE_IN_SECONDS = 1.5f;
+
+    unsigned const SHIP_VOICE_CARGO_EXPIRED_ID = CreateNicknameID("cargo_expired");
+    unsigned const SHIP_VOICE_WEAPON_EXPIRED_ID = CreateNicknameID("weapon_expired");
+    unsigned const SHIP_VOICE_ENGINE_CRITICAL_ID = CreateNicknameID("engine_critical");
+    unsigned const SHIP_VOICE_HULL_BREACH_ID = CreateNicknameID("hull_breach_imminent");
+    unsigned const SHIP_VOICE_TRADE_LANE_DISRUPTED_ID =
+        CreateNicknameID("nnvoice_trade_lane_disrupted");
+    unsigned const SHIP_VOICE_DOCK_GRANTED_ID = CreateNicknameID("dock_granted");
+    unsigned const SHIP_VOICE_DOCK_DENIED_HOSTILE_ID = CreateNicknameID("dock_denied_hostile");
+    unsigned const SHIP_VOICE_DOCK_DENIED_LOCKED_ID = CreateNicknameID("dock_denied_locked");
+    unsigned const SHIP_VOICE_CANNOT_DOCK_ID = CreateNicknameID("cannot_dock");
+    unsigned const SHIP_VOICE_WAITING_TO_DOCK_ID = CreateNicknameID("waiting_to_dock");
+    unsigned const SHIP_VOICE_DOCK_TOO_FAR_ID = CreateNicknameID("nnv_dock_too_far");
+    unsigned const SHIP_VOICE_FORMATION_LOST_ID = CreateNicknameID("nnv_formation_lost");
+    unsigned const SHIP_VOICE_DANGER_ID = CreateNicknameID("danger");
+    unsigned const SHIP_VOICE_ENTERING_SUN_CORONA_ID = CreateNicknameID("entering_sun_corona");
+    unsigned const SHIP_VOICE_ENTERING_ATMOSPHERE_ID = CreateNicknameID("entering_atmosphere");
+
+    // True until the fade at the end of the jump tunnel has started.
+    bool s_JumpTunnelFadeOutPending = true;
 } // namespace
 
 // Retail: 0x00543380
@@ -287,19 +310,6 @@ void CClientShipGameobj::PlayCargoJettisonSound()
         PlayBaySurfaceSound(this, &g_SndCargoJettisoned);
 }
 
-unsigned g_ShipVoiceCargoExpiredID = CreateNicknameID("cargo_expired");
-unsigned g_ShipVoiceWeaponExpiredID = CreateNicknameID("weapon_expired");
-unsigned g_ShipVoiceEngineCriticalID = CreateNicknameID("engine_critical");
-unsigned g_ShipVoiceHullBreachID = CreateNicknameID("hull_breach_imminent");
-unsigned g_ShipVoiceTradeLaneDisruptedID = CreateNicknameID("nnvoice_trade_lane_disrupted");
-unsigned g_ShipVoiceDockGrantedID = CreateNicknameID("dock_granted");
-unsigned g_ShipVoiceDockDeniedHostileID = CreateNicknameID("dock_denied_hostile");
-unsigned g_ShipVoiceDockDeniedLockedID = CreateNicknameID("dock_denied_locked");
-unsigned g_ShipVoiceCannotDockID = CreateNicknameID("cannot_dock");
-unsigned g_ShipVoiceWaitingToDockID = CreateNicknameID("waiting_to_dock");
-unsigned g_ShipVoiceDockTooFarID = CreateNicknameID("nnv_dock_too_far");
-unsigned g_ShipVoiceFormationLostID = CreateNicknameID("nnv_formation_lost");
-
 // Constants local to this file.
 namespace
 {
@@ -321,11 +331,11 @@ void CClientShipGameobj::Notify(Event code, void* param)
         break;
     case INotify::EQUIP_EXPIRED:
         if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
-            NNVoiceEnqueue(g_ShipVoiceWeaponExpiredID, false);
+            NNVoiceEnqueue(SHIP_VOICE_WEAPON_EXPIRED_ID, false);
         break;
     case INotify::CARGO_EXPIRED:
         if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
-            NNVoiceEnqueue(g_ShipVoiceCargoExpiredID, false);
+            NNVoiceEnqueue(SHIP_VOICE_CARGO_EXPIRED_ID, false);
         break;
     case INotify::ARCH_GROUP_DAMAGED:
     {
@@ -338,7 +348,7 @@ void CClientShipGameobj::Notify(Event code, void* param)
             break;
         if (group->GetRelativeHealth() >= ENGINE_CRITICAL_HEALTH)
             break;
-        NNVoiceEnqueue(g_ShipVoiceEngineCriticalID, false);
+        NNVoiceEnqueue(SHIP_VOICE_ENGINE_CRITICAL_ID, false);
         break;
     }
     default:
@@ -518,15 +528,6 @@ bool CClientShipGameobj::RequestTractor(IObjRW const* target)
     return true;
 }
 
-// Set until the fade at the end of the tunnel has started. The times are in seconds.
-bool g_JumpTunnelFadeOutPending = true;
-float g_JumpTunnelFadeOutTime = 1.5f;
-float g_JumpTunnelFadeInTime = 1.5f;
-
-unsigned g_ShipVoiceDangerID = CreateNicknameID("danger");
-unsigned g_ShipVoiceEnteringSunCoronaID = CreateNicknameID("entering_sun_corona");
-unsigned g_ShipVoiceEnteringAtmosphereID = CreateNicknameID("entering_atmosphere");
-
 // A ship of this client has the full update. In multiplayer the others follow the server.
 // Retail: 0x00545050
 void CClientShipGameobj::Update(float dt)
@@ -618,12 +619,12 @@ void CClientShipGameobj::UpdateJump(float dt)
     jumpFX->Clock += jumpDt;
 
     // Fades to white before the end of the tunnel.
-    if (g_JumpTunnelFadeOutPending && m_JumpState == JUMP_STATE_JUMP_OUT_TUNNEL &&
-        (double)jumpFX->JumpOutTunnelTime - jumpFX->Clock <= g_JumpTunnelFadeOutTime)
+    if (s_JumpTunnelFadeOutPending && m_JumpState == JUMP_STATE_JUMP_OUT_TUNNEL &&
+        (double)jumpFX->JumpOutTunnelTime - jumpFX->Clock <= JUMP_TUNNEL_FADE_OUT_SECONDS)
     {
-        g_JumpTunnelFadeOutPending = false;
+        s_JumpTunnelFadeOutPending = false;
         float const white[3] = {1.0f, 1.0f, 1.0f};
-        FadeOutColoured(white, g_JumpTunnelFadeOutTime);
+        FadeOutColoured(white, JUMP_TUNNEL_FADE_OUT_SECONDS);
     }
 
     switch (m_JumpState)
@@ -636,10 +637,10 @@ void CClientShipGameobj::UpdateJump(float dt)
         // Fades in from white.
         if (jumpFX->JumpOutTunnelTime < jumpFX->Clock)
         {
-            g_JumpTunnelFadeOutPending = true;
+            s_JumpTunnelFadeOutPending = true;
             SetJumpState(JUMP_STATE_JUMP_IN_TUNNEL);
             float const white[3] = {1.0f, 1.0f, 1.0f};
-            FadeInColoured(white, g_JumpTunnelFadeInTime, true);
+            FadeInColoured(white, JUMP_TUNNEL_FADE_IN_SECONDS, true);
         }
         break;
     case JUMP_STATE_JUMP_IN_TUNNEL:
@@ -694,13 +695,13 @@ void CClientShipGameobj::UpdateAtmosphereBurn(CShip const* ship)
             unsigned const typeBits = atmosphere->GetType();
             if ((typeBits & OBJ_SUN) != 0)
             {
-                NNVoiceEnqueue(g_ShipVoiceDangerID, false);
-                NNVoiceEnqueue(g_ShipVoiceEnteringSunCoronaID, false);
+                NNVoiceEnqueue(SHIP_VOICE_DANGER_ID, false);
+                NNVoiceEnqueue(SHIP_VOICE_ENTERING_SUN_CORONA_ID, false);
             }
             else if ((typeBits & OBJ_PLANET) != 0)
             {
-                NNVoiceEnqueue(g_ShipVoiceDangerID, false);
-                NNVoiceEnqueue(g_ShipVoiceEnteringAtmosphereID, false);
+                NNVoiceEnqueue(SHIP_VOICE_DANGER_ID, false);
+                NNVoiceEnqueue(SHIP_VOICE_ENTERING_ATMOSPHERE_ID, false);
             }
         }
     }
@@ -847,7 +848,7 @@ void CClientShipGameobj::ApplyDamageList(DamageList const& damage)
         if (!m_HullBreachWarned && !damage.Destroyed)
         {
             m_HullBreachWarned = true;
-            NNVoiceEnqueue(g_ShipVoiceHullBreachID, false);
+            NNVoiceEnqueue(SHIP_VOICE_HULL_BREACH_ID, false);
         }
     }
 
@@ -1481,13 +1482,13 @@ int CClientShipGameobj::PlayShipVoice(int notice)
     switch (notice)
     {
     case SHIP_VOICE_DOCK_TOO_FAR:
-        voiceID = g_ShipVoiceDockTooFarID;
+        voiceID = SHIP_VOICE_DOCK_TOO_FAR_ID;
         break;
     case SHIP_VOICE_TRADE_LANE_DISRUPTED:
-        voiceID = g_ShipVoiceTradeLaneDisruptedID;
+        voiceID = SHIP_VOICE_TRADE_LANE_DISRUPTED_ID;
         break;
     case SHIP_VOICE_FORMATION_LOST:
-        voiceID = g_ShipVoiceFormationLostID;
+        voiceID = SHIP_VOICE_FORMATION_LOST_ID;
         break;
     default:
         return 0;
@@ -1519,20 +1520,20 @@ void CClientShipGameobj::RequestReturned(RequestEventType requestType, int respo
         switch (response)
         {
         case DOCK_HOST_RESPONSE_DENIED_HOSTILE:
-            voiceID = g_ShipVoiceDockDeniedHostileID;
+            voiceID = SHIP_VOICE_DOCK_DENIED_HOSTILE_ID;
             break;
         case DOCK_HOST_RESPONSE_ACCESS_DENIED:
-            voiceID = g_ShipVoiceDockDeniedLockedID;
+            voiceID = SHIP_VOICE_DOCK_DENIED_LOCKED_ID;
             break;
         case DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL:
         case DOCK_HOST_RESPONSE_NO_TERMINAL:
-            voiceID = g_ShipVoiceCannotDockID;
+            voiceID = SHIP_VOICE_CANNOT_DOCK_ID;
             break;
         case DOCK_HOST_RESPONSE_BUSY:
-            voiceID = g_ShipVoiceWaitingToDockID;
+            voiceID = SHIP_VOICE_WAITING_TO_DOCK_ID;
             break;
         case DOCK_HOST_RESPONSE_PROCEED:
-            voiceID = g_ShipVoiceDockGrantedID;
+            voiceID = SHIP_VOICE_DOCK_GRANTED_ID;
             break;
         default:
             return;
@@ -1546,10 +1547,10 @@ void CClientShipGameobj::RequestReturned(RequestEventType requestType, int respo
         case DOCK_HOST_RESPONSE_ACCESS_DENIED:
         case DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL:
         case DOCK_HOST_RESPONSE_NO_TERMINAL:
-            voiceID = g_ShipVoiceCannotDockID;
+            voiceID = SHIP_VOICE_CANNOT_DOCK_ID;
             break;
         case DOCK_HOST_RESPONSE_PROCEED:
-            voiceID = g_ShipVoiceDockGrantedID;
+            voiceID = SHIP_VOICE_DOCK_GRANTED_ID;
             break;
         default:
             return;
