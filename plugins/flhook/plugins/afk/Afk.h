@@ -12,6 +12,6 @@ namespace Plugins::Afk
 		// Other fields
 		ReturnCode returnCode = ReturnCode::Default;
 
-		std::vector<uint> awayClients;
+		std::vector<GameClientID> awayClients;
 	};
 } // namespace Plugins::Afk

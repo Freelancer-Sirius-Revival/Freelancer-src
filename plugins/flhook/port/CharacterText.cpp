@@ -66,7 +66,7 @@ namespace
 
 namespace CharacterText
 {
-	cpp::result<std::string, Error> Read(const std::variant<uint, std::wstring>& player)
+	cpp::result<std::string, Error> Read(const std::variant<GameClientID, std::wstring>& player)
 	{
 		const auto file = Hk::Client::GetCharFileName(player);
 		if (file.has_error())
@@ -85,7 +85,7 @@ namespace CharacterText
 		return text;
 	}
 
-	cpp::result<void, Error> Write(const std::variant<uint, std::wstring>& player, const std::string& text)
+	cpp::result<void, Error> Write(const std::variant<GameClientID, std::wstring>& player, const std::string& text)
 	{
 		const auto file = Hk::Client::GetCharFileName(player);
 		if (file.has_error())

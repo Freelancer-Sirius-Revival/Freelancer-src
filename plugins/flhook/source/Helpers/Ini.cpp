@@ -10,7 +10,7 @@ namespace Hk::Ini
 		std::map<std::wstring, std::wstring> lines;
 	};
 
-	std::map<uint, FLHOOK_PLAYER_DATA> clients;
+	std::map<GameClientID, FLHOOK_PLAYER_DATA> clients;
 
 	std::string GetCharfilename(const std::wstring& charname)
 	{
@@ -51,7 +51,7 @@ namespace Hk::Ini
 	// Decomp port: adds the flhook section while the server saves a character.
 	void CharacterSave(const DecompServerCharacterSaveArgs& args)
 	{
-		const FLHOOK_PLAYER_DATA* data = GetClientData(args.ClientID);
+		const FLHOOK_PLAYER_DATA* data = GetClientData((GameClientID)args.ClientID);
 		if (!data)
 			return;
 
@@ -83,7 +83,7 @@ namespace Hk::Ini
 
 	void CharacterShutdown() { clients.clear(); }
 
-	cpp::result<std::wstring, Error> GetFromPlayerFile(const std::variant<uint, std::wstring>& player, const std::wstring& wscKey)
+	cpp::result<std::wstring, Error> GetFromPlayerFile(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscKey)
 	{
 		const auto text = CharacterText::Read(player);
 		if (text.has_error())
@@ -92,7 +92,7 @@ namespace Hk::Ini
 		return stows(CharacterText::GetValue(text.value(), "Player", wstos(wscKey)));
 	}
 
-	cpp::result<void, Error> WriteToPlayerFile(const std::variant<uint, std::wstring>& player, const std::wstring& wscKey, const std::wstring& wscValue)
+	cpp::result<void, Error> WriteToPlayerFile(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscKey, const std::wstring& wscValue)
 	{
 		auto text = CharacterText::Read(player);
 		if (text.has_error())

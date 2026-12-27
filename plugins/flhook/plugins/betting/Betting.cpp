@@ -76,8 +76,8 @@ namespace Plugins::Betting
 	 */
 	bool finishFFA(SystemId system, const FreeForAll& freeForAll)
 	{
-		std::pair<uint, std::wstring> loser;
-		std::vector<std::pair<uint, std::wstring>> remaining;
+		std::pair<GameClientID, std::wstring> loser;
+		std::vector<std::pair<GameClientID, std::wstring>> remaining;
 		for (const auto& [id, contestant] : freeForAll.contestants)
 		{
 			if (!contestant.accepted)
@@ -177,7 +177,7 @@ namespace Plugins::Betting
 		}
 
 		// Get a list of other players in the system
-		std::vector<uint> others;
+		std::vector<GameClientID> others;
 		PlayerData* playerData = nullptr;
 		while ((playerData = Players.TraverseActive(playerData)))
 		{

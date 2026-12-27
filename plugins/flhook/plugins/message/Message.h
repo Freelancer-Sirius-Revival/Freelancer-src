@@ -18,10 +18,10 @@ namespace Plugins::Message
 		std::array<std::wstring, NumberOfSlots> slots;
 
 		//! Client Id of last PM.
-		uint lastPmClientId = -1;
+		GameClientID lastPmClientId = UnknownClientId;
 
 		//! Client Id of selected target
-		uint targetClientId = -1;
+		GameClientID targetClientId = UnknownClientId;
 
 		//! Current chat time settings
 		bool showChatTime = false;
@@ -89,7 +89,7 @@ namespace Plugins::Message
 		std::unique_ptr<Config> config = nullptr;
 
 		//! Cache of preset messages for the online players (by client Id)
-		std::map<uint, ClientInfo> info;
+		std::map<GameClientID, ClientInfo> info;
 
 		//! This parameter is sent when we send a chat time line so that we don't print a time chat line recursively.
 		bool sendingTime = false;

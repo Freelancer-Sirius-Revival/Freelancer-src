@@ -7,8 +7,8 @@
 namespace CharacterText
 {
 	// The decoded text of the player's file, with "\n" line ends.
-	DLL cpp::result<std::string, Error> Read(const std::variant<uint, std::wstring>& player);
-	DLL cpp::result<void, Error> Write(const std::variant<uint, std::wstring>& player, const std::string& text);
+	DLL cpp::result<std::string, Error> Read(const std::variant<GameClientID, std::wstring>& player);
+	DLL cpp::result<void, Error> Write(const std::variant<GameClientID, std::wstring>& player, const std::string& text);
 
 	// The text of a character file at any path, encoded or not. Empty when it cannot be read.
 	DLL std::string ReadFile(const std::filesystem::path& path);

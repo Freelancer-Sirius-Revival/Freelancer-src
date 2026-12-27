@@ -186,7 +186,7 @@ namespace Plugins::Autobuy
 	// Decomp port: the client can report a base that it is on already. Only the landing buys.
 	void OnBaseEnterBefore([[maybe_unused]] BaseId& baseId, ClientId& client)
 	{
-		global->landingClient = Hk::Client::IsValidClientID(client) && !Players[client].EnteredBaseID ? client : 0;
+		global->landingClient = Hk::Client::IsValidClientID(client) && !Players[client].EnteredBaseID ? client : NO_CLIENT_ID;
 	}
 
 	// Decomp port: buys one item of the cart. The player pays for the units that are on board afterwards.
@@ -247,7 +247,7 @@ namespace Plugins::Autobuy
 		// Decomp port: only when the server has let the player in.
 		if (global->landingClient != client || !Hk::Client::IsValidClientID(client) || Players[client].EnteredBaseID != baseId)
 			return;
-		global->landingClient = 0;
+		global->landingClient = NO_CLIENT_ID;
 
 		const AutobuyInfo& clientInfo = LoadAutobuyInfo(client);
 

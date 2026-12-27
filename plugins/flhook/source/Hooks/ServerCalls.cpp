@@ -74,7 +74,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
-	void SPMunitionCollision__Inner(const SSPMunitionCollisionInfo& mci, uint)
+	void SPMunitionCollision__Inner(const SSPMunitionCollisionInfo& mci, ClientId)
 	{
 		TRY_HOOK
 		{
@@ -149,7 +149,7 @@ namespace IServerImplHook
 			const wchar_t* charName = Players.GetActiveCharacterName(client);
 			g_CharBefore = charName ? charName : L"";
 			ClientInfo[client].iLastExitedBaseId = 0;
-			ClientInfo[client].iTradePartner = 0;
+			ClientInfo[client].iTradePartner = NO_CLIENT_ID;
 		}
 		catch (...)
 		{
@@ -287,13 +287,13 @@ namespace IServerImplHook
 			if (accepted)
 			{ // save both chars to prevent cheating in case of server crash
 				Hk::Player::SaveChar(client);
-				if (partner)
+				if (partner != NO_CLIENT_ID)
 					Hk::Player::SaveChar(partner);
 			}
 
-			if (partner)
-				ClientInfo[partner].iTradePartner = 0;
-			ClientInfo[client].iTradePartner = 0;
+			if (partner != NO_CLIENT_ID)
+				ClientInfo[partner].iTradePartner = NO_CLIENT_ID;
+			ClientInfo[client].iTradePartner = NO_CLIENT_ID;
 		}
 		CATCH_HOOK({})
 	}
@@ -417,11 +417,11 @@ namespace IServerImplHook
 
 	void DisConnect__Inner(ClientId client, EFLConnection)
 	{
-		if (client <= MaxClientId && client > 0 && !ClientInfo[client].bDisconnected)
+		if (client <= MaxClientId && client != NO_CLIENT_ID && !ClientInfo[client].bDisconnected)
 		{
 			ClientInfo[client].bDisconnected = true;
 			ClientInfo[client].lstMoneyFix.clear();
-			ClientInfo[client].iTradePartner = 0;
+			ClientInfo[client].iTradePartner = NO_CLIENT_ID;
 
 			ProcessEvent(std::format(L"disconnect char={} id={}", EventCharName(client), client));
 		}
@@ -559,13 +559,13 @@ namespace IServerImplHook
 
 	void GoTradelane__Inner(ClientId client, const XGoTradelane&)
 	{
-		if (client <= MaxClientId && client > 0)
+		if (client <= MaxClientId && client != NO_CLIENT_ID)
 			ClientInfo[client].bTradelane = true;
 	}
 
 	void StopTradelane__Inner(ClientId client, uint, uint, uint)
 	{
-		if (client <= MaxClientId && client > 0)
+		if (client <= MaxClientId && client != NO_CLIENT_ID)
 			ClientInfo[client].bTradelane = false;
 	}
 } // namespace IServerImplHook
@@ -596,7 +596,7 @@ namespace IServerImplHook
 
 	CallStep Login_Before(const char*, const DecompServerCallArgs& args)
 	{
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		const auto& li = Record<SLoginInfo>(args);
 		const bool skip = CallPluginsBefore(HookedCall::IServerImpl__Login, li, client);
 		return ServerUnless(skip || !Login__InnerBefore(li, client));
@@ -604,7 +604,7 @@ namespace IServerImplHook
 
 	void Login_After(const DecompServerCallArgs& args)
 	{
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		const auto& li = Record<SLoginInfo>(args);
 		Login__InnerAfter(li, client);
 		if (TempBanManager::i()->CheckIfTempBanned(client))
@@ -618,7 +618,7 @@ namespace IServerImplHook
 
 	CallStep DisConnect_Before(const char*, const DecompServerCallArgs& args)
 	{
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		auto conn = static_cast<EFLConnection>(args.Value);
 		const bool skip = CallPluginsBefore(HookedCall::IServerImpl__DisConnect, client, conn);
 		DisConnect__Inner(client, conn);
@@ -627,14 +627,14 @@ namespace IServerImplHook
 
 	void DisConnect_After(const DecompServerCallArgs& args)
 	{
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		auto conn = static_cast<EFLConnection>(args.Value);
 		CallPluginsAfter(HookedCall::IServerImpl__DisConnect, client, conn);
 	}
 
 	CallStep CharacterInfoReq_Before(const char* name, const DecompServerCallArgs& args)
 	{
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		bool emptyList = args.Value != 0;
 		const bool skip = CallPluginsBefore(HookedCall::IServerImpl__CharacterInfoReq, client, emptyList);
 		if (IsDisconnected(name, client) || !CharacterInfoReq__Inner(client, emptyList))
@@ -644,14 +644,14 @@ namespace IServerImplHook
 
 	void CharacterInfoReq_After(const DecompServerCallArgs& args)
 	{
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		bool emptyList = args.Value != 0;
 		CallPluginsAfter(HookedCall::IServerImpl__CharacterInfoReq, client, emptyList);
 	}
 
 	CallStep CharacterSelect_Before(const char* name, const DecompServerCallArgs& args)
 	{
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		const auto& cid = Record<CHARACTER_ID>(args);
 		std::string charName = cid.Buffer;
 		const bool skip = CallPluginsBefore(HookedCall::IServerImpl__CharacterSelect, charName, client);
@@ -662,7 +662,7 @@ namespace IServerImplHook
 
 	void CharacterSelect_After(const DecompServerCallArgs& args)
 	{
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		const auto& cid = Record<CHARACTER_ID>(args);
 		std::string charName = cid.Buffer;
 		CharacterSelect__InnerAfter(cid, client);
@@ -672,7 +672,7 @@ namespace IServerImplHook
 	CallStep BaseEnter_Before(const char* name, const DecompServerCallArgs& args)
 	{
 		uint baseId = args.ObjectID;
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		const bool skip = CallPluginsBefore(HookedCall::IServerImpl__BaseEnter, baseId, client);
 		if (IsDisconnected(name, client))
 			return CallStep::End;
@@ -682,7 +682,7 @@ namespace IServerImplHook
 	void BaseEnter_After(const DecompServerCallArgs& args)
 	{
 		uint baseId = args.ObjectID;
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		BaseEnter__InnerAfter(baseId, client);
 		CallPluginsAfter(HookedCall::IServerImpl__BaseEnter, baseId, client);
 	}
@@ -690,7 +690,7 @@ namespace IServerImplHook
 	CallStep BaseExit_Before(const char* name, const DecompServerCallArgs& args)
 	{
 		uint baseId = args.ObjectID;
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		const bool skip = CallPluginsBefore(HookedCall::IServerImpl__BaseExit, baseId, client);
 		if (IsDisconnected(name, client))
 			return CallStep::End;
@@ -701,7 +701,7 @@ namespace IServerImplHook
 	void BaseExit_After(const DecompServerCallArgs& args)
 	{
 		uint baseId = args.ObjectID;
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		BaseExit__InnerAfter(baseId, client);
 		CallPluginsAfter(HookedCall::IServerImpl__BaseExit, baseId, client);
 	}
@@ -709,7 +709,7 @@ namespace IServerImplHook
 	CallStep PlayerLaunch_Before(const char* name, const DecompServerCallArgs& args)
 	{
 		uint shipId = args.ObjectID;
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		const bool skip = CallPluginsBefore(HookedCall::IServerImpl__PlayerLaunch, shipId, client);
 		if (IsDisconnected(name, client))
 			return CallStep::End;
@@ -720,7 +720,7 @@ namespace IServerImplHook
 	void PlayerLaunch_After(const DecompServerCallArgs& args)
 	{
 		uint shipId = args.ObjectID;
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		PlayerLaunch__InnerAfter(shipId, client);
 		CallPluginsAfter(HookedCall::IServerImpl__PlayerLaunch, shipId, client);
 	}
@@ -759,21 +759,21 @@ namespace IServerImplHook
 	CallStep SystemSwitchOutComplete_Before(const char*, const DecompServerCallArgs& args)
 	{
 		uint shipId = args.ObjectID;
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		return ServerUnless(CallPluginsBefore(HookedCall::IServerImpl__SystemSwitchOutComplete, shipId, client));
 	}
 
 	void SystemSwitchOutComplete_After(const DecompServerCallArgs& args)
 	{
 		uint shipId = args.ObjectID;
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		SystemSwitchOutComplete__InnerAfter(shipId, client);
 		CallPluginsAfter(HookedCall::IServerImpl__SystemSwitchOutComplete, shipId, client);
 	}
 
 	CallStep StopTradelane_Before(const char*, const DecompServerCallArgs& args)
 	{
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		uint shipId = args.ObjectID;
 		uint tradelaneRing1 = args.Value;
 		uint tradelaneRing2 = args.SecondValue;
@@ -784,7 +784,7 @@ namespace IServerImplHook
 
 	void StopTradelane_After(const DecompServerCallArgs& args)
 	{
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		uint shipId = args.ObjectID;
 		uint tradelaneRing1 = args.Value;
 		uint tradelaneRing2 = args.SecondValue;
@@ -793,7 +793,7 @@ namespace IServerImplHook
 
 	CallStep RequestBestPath_Before(const char*, const DecompServerCallArgs& args)
 	{
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		auto* bpi = static_cast<const BestPathInfo*>(args.Info);
 		int size = static_cast<int>(args.Value);
 		return ServerUnless(CallPluginsBefore(HookedCall::IServerImpl__RequestBestPath, client, bpi, size));
@@ -801,7 +801,7 @@ namespace IServerImplHook
 
 	void RequestBestPath_After(const DecompServerCallArgs& args)
 	{
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		auto* bpi = static_cast<const BestPathInfo*>(args.Info);
 		int size = static_cast<int>(args.Value);
 		CallPluginsAfter(HookedCall::IServerImpl__RequestBestPath, client, bpi, size);
@@ -809,8 +809,8 @@ namespace IServerImplHook
 
 	CallStep InitiateTrade_Before(const char*, const DecompServerCallArgs& args)
 	{
-		ClientId client1 = args.ClientID;
-		ClientId client2 = args.ObjectID;
+		ClientId client1 = (GameClientID)args.ClientID;
+		ClientId client2 = (GameClientID)args.ObjectID;
 		const bool skip = CallPluginsBefore(HookedCall::IServerImpl__InitiateTrade, client1, client2);
 		InitiateTrade__Inner(client1, client2);
 		return ServerUnless(skip);
@@ -818,15 +818,15 @@ namespace IServerImplHook
 
 	void InitiateTrade_After(const DecompServerCallArgs& args)
 	{
-		ClientId client1 = args.ClientID;
-		ClientId client2 = args.ObjectID;
+		ClientId client1 = (GameClientID)args.ClientID;
+		ClientId client2 = (GameClientID)args.ObjectID;
 		CallPluginsAfter(HookedCall::IServerImpl__InitiateTrade, client1, client2);
 	}
 
 	// Decomp port: the value is the reason why the trade ends; only a completed trade was accepted.
 	CallStep TerminateTrade_Before(const char* name, const DecompServerCallArgs& args)
 	{
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		int accepted = args.Value == TRADE_END_COMPLETED ? 1 : 0;
 		const bool skip = CallPluginsBefore(HookedCall::IServerImpl__TerminateTrade, client, accepted);
 		if (IsDisconnected(name, client))
@@ -836,7 +836,7 @@ namespace IServerImplHook
 
 	void TerminateTrade_After(const DecompServerCallArgs& args)
 	{
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		int accepted = args.Value == TRADE_END_COMPLETED ? 1 : 0;
 		TerminateTrade__InnerAfter(client, accepted);
 		CallPluginsAfter(HookedCall::IServerImpl__TerminateTrade, client, accepted);
@@ -846,7 +846,7 @@ namespace IServerImplHook
 	template<HookedCall Call, typename T, bool InfoFirst>
 	bool RecordPluginsBefore(const DecompServerCallArgs& args)
 	{
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		const auto& info = Record<T>(args);
 		if constexpr (InfoFirst)
 			return CallPluginsBefore(Call, info, client);
@@ -857,7 +857,7 @@ namespace IServerImplHook
 	template<HookedCall Call, typename T, bool InfoFirst>
 	void RecordAfter(const DecompServerCallArgs& args)
 	{
-		ClientId client = args.ClientID;
+		ClientId client = (GameClientID)args.ClientID;
 		const auto& info = Record<T>(args);
 		if constexpr (InfoFirst)
 			CallPluginsAfter(Call, info, client);
@@ -877,23 +877,23 @@ namespace IServerImplHook
 	CallStep ActivateBefore(const char* name, const DecompServerCallArgs& args)
 	{
 		const bool skip = RecordPluginsBefore<Call, T, false>(args);
-		if (IsDisconnected(name, args.ClientID))
+		if (IsDisconnected(name, (GameClientID)args.ClientID))
 			return CallStep::End;
-		Inner(args.ClientID, Record<T>(args));
+		Inner((GameClientID)args.ClientID, Record<T>(args));
 		return ServerUnless(skip);
 	}
 
 	CallStep GoTradelane_Before(const char*, const DecompServerCallArgs& args)
 	{
 		const bool skip = RecordPluginsBefore<HookedCall::IServerImpl__GoTradelane, XGoTradelane, false>(args);
-		GoTradelane__Inner(args.ClientID, Record<XGoTradelane>(args));
+		GoTradelane__Inner((GameClientID)args.ClientID, Record<XGoTradelane>(args));
 		return ServerUnless(skip);
 	}
 
 	CallStep GFGoodSell_Before(const char* name, const DecompServerCallArgs& args)
 	{
 		const bool skip = RecordPluginsBefore<HookedCall::IServerImpl__GFGoodSell, SGFGoodSellInfo, true>(args);
-		if (IsDisconnected(name, args.ClientID) || !GFGoodSell__Inner(Record<SGFGoodSellInfo>(args), args.ClientID))
+		if (IsDisconnected(name, (GameClientID)args.ClientID) || !GFGoodSell__Inner(Record<SGFGoodSellInfo>(args), (GameClientID)args.ClientID))
 			return CallStep::End;
 		return ServerUnless(skip);
 	}
@@ -901,7 +901,7 @@ namespace IServerImplHook
 	CallStep SPObjUpdate_Before(const char* name, const DecompServerCallArgs& args)
 	{
 		const bool skip = RecordPluginsBefore<HookedCall::IServerImpl__SPObjUpdate, SSPObjUpdateInfo, true>(args);
-		if (IsDisconnected(name, args.ClientID) || !SPObjUpdate__Inner(Record<SSPObjUpdateInfo>(args), args.ClientID))
+		if (IsDisconnected(name, (GameClientID)args.ClientID) || !SPObjUpdate__Inner(Record<SSPObjUpdateInfo>(args), (GameClientID)args.ClientID))
 			return CallStep::End;
 		return ServerUnless(skip);
 	}
@@ -909,9 +909,9 @@ namespace IServerImplHook
 	CallStep SPMunitionCollision_Before(const char* name, const DecompServerCallArgs& args)
 	{
 		const bool skip = RecordPluginsBefore<HookedCall::IServerImpl__SPMunitionCollision, SSPMunitionCollisionInfo, true>(args);
-		if (IsDisconnected(name, args.ClientID))
+		if (IsDisconnected(name, (GameClientID)args.ClientID))
 			return CallStep::End;
-		SPMunitionCollision__Inner(Record<SSPMunitionCollisionInfo>(args), args.ClientID);
+		SPMunitionCollision__Inner(Record<SSPMunitionCollisionInfo>(args), (GameClientID)args.ClientID);
 		return ServerUnless(skip);
 	}
 

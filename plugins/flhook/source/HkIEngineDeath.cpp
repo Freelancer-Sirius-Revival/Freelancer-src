@@ -123,9 +123,9 @@ void IEngineHook::ShipDestroyed(DecompServerShipDestroyedArgs& args)
 	{
 		if (kill == 1)
 		{
-			const ClientId client = args.ClientID;
+			const ClientId client = (GameClientID)args.ClientID;
 
-			if (client)
+			if (client != NO_CLIENT_ID)
 			{ // a player was killed
 				// Decomp port: FLHook's own message replaces the server's.
 				args.HideDeathMessage = FLHookConfig::i()->messages.dieMsg;
@@ -233,7 +233,7 @@ void IEngineHook::ShipDestroyed(DecompServerShipDestroyedArgs& args)
 					deathMessage = ReplaceStr(deathMessage, L"%type", killType);
 
 					if (FLHookConfig::i()->messages.dieMsg && deathMessage.length())
-						SendDeathMessage(deathMessage, systemId, client, 0);
+						SendDeathMessage(deathMessage, systemId, client, NO_CLIENT_ID);
 					ProcessEvent(eventStr);
 				}
 				else if (cause == DamageCause::ZONE_DAMAGE)
@@ -242,20 +242,20 @@ void IEngineHook::ShipDestroyed(DecompServerShipDestroyedArgs& args)
 
 					if (std::wstring deathMessage = ReplaceStr(FLHookConfig::i()->messages.msgStyle.deathMsgTextSuicide, L"%victim", victimName);
 					    FLHookConfig::i()->messages.dieMsg && !deathMessage.empty())
-						SendDeathMessage(deathMessage, systemId, client, 0);
+						SendDeathMessage(deathMessage, systemId, client, NO_CLIENT_ID);
 					ProcessEvent(eventStr);
 				}
 				else if (cause == DamageCause::PENDING)
 				{
 					if (std::wstring deathMessage = ReplaceStr(FLHookConfig::i()->messages.msgStyle.deathMsgTextAdminKill, L"%victim", victimName);
 					    FLHookConfig::i()->messages.dieMsg && deathMessage.length())
-						SendDeathMessage(deathMessage, systemId, client, 0);
+						SendDeathMessage(deathMessage, systemId, client, NO_CLIENT_ID);
 				}
 				else
 				{
 					std::wstring deathMessage = L"Death: " + victimName + L" has died";
 					if (FLHookConfig::i()->messages.dieMsg && deathMessage.length())
-						SendDeathMessage(deathMessage, systemId, client, 0);
+						SendDeathMessage(deathMessage, systemId, client, NO_CLIENT_ID);
 				}
 
 				ClientInfo[client].shipOld = ClientInfo[client].ship;

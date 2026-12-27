@@ -6,16 +6,16 @@ namespace Hk::Admin
 	std::wstring GetPlayerIP(ClientId client)
 	{
 		DecompConnectionInfo info;
-		return DecompApi::GetConnection(client, info) ? info.Address : L"";
+		return DecompApi::GetConnection((uint)client, info) ? info.Address : L"";
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<PlayerInfo, Error> GetPlayerInfo(const std::variant<uint, std::wstring>& player, bool bAlsoCharmenu)
+	cpp::result<PlayerInfo, Error> GetPlayerInfo(const std::variant<GameClientID, std::wstring>& player, bool bAlsoCharmenu)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
-		if (client == UINT_MAX || (Hk::Client::IsInCharSelectMenu(client) && !bAlsoCharmenu))
+		if (client == UnknownClientId || (Hk::Client::IsInCharSelectMenu(client) && !bAlsoCharmenu))
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
 		PlayerInfo pi {};
@@ -84,11 +84,11 @@ namespace Hk::Admin
 
 	cpp::result<DPN_CONNECTION_INFO, Error> GetConnectionStats(ClientId client)
 	{
-		if (client < 1 || client > MaxClientId)
+		if (client == NO_CLIENT_ID || client > MaxClientId)
 			return cpp::fail(Error::InvalidClientId);
 
 		DecompConnectionInfo info;
-		if (!DecompApi::GetConnection(client, info))
+		if (!DecompApi::GetConnection((uint)client, info))
 			return cpp::fail(Error::InvalidClientId);
 
 		DPN_CONNECTION_INFO ci {};
@@ -112,7 +112,7 @@ namespace Hk::Admin
 	}
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<void, Error> SetAdmin(const std::variant<uint, std::wstring>& player, const std::wstring& wscRights)
+	cpp::result<void, Error> SetAdmin(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscRights)
 	{
 		auto acc = Hk::Client::ExtractAccount(player);
 		if (acc.has_error())
@@ -131,7 +131,7 @@ namespace Hk::Admin
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<std::wstring, Error> GetAdmin(const std::variant<uint, std::wstring>& player)
+	cpp::result<std::wstring, Error> GetAdmin(const std::variant<GameClientID, std::wstring>& player)
 	{
 		auto acc = Hk::Client::ExtractAccount(player);
 		if (acc.has_error())
@@ -157,7 +157,7 @@ namespace Hk::Admin
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<void, Error> DelAdmin(const std::variant<uint, std::wstring>& player)
+	cpp::result<void, Error> DelAdmin(const std::variant<GameClientID, std::wstring>& player)
 	{
 		auto acc = Hk::Client::ExtractAccount(player);
 		if (acc.has_error())

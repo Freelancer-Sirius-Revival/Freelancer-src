@@ -152,7 +152,7 @@ void HandleCheater(ClientId client, bool bBan, std::string reason)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-bool AddCheaterLog(const std::variant<uint, std::wstring>& player, const std::string& wscReason)
+bool AddCheaterLog(const std::variant<GameClientID, std::wstring>& player, const std::string& wscReason)
 {
 	ClientId client = Hk::Client::ExtractClientID(player);
 

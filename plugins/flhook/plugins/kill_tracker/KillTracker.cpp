@@ -26,7 +26,7 @@
 #include "KillTracker.h"
 #include "Common/EqObjArchetype.h"
 
-extern DLL uint g_DmgTo;
+extern DLL GameClientID g_DmgTo;
 extern DLL uint g_DmgToSpaceId;
 
 namespace Plugins::KillTracker
@@ -36,7 +36,7 @@ namespace Plugins::KillTracker
 	/** @ingroup KillTracker
 	 * @brief Prints number of NPC kills for each arch
 	 */
-	void PrintNPCKills(uint client, std::wstring& charFile, int& numKills)
+	void PrintNPCKills(GameClientID client, std::wstring& charFile, int& numKills)
 	{
 		const auto lines = Hk::Player::ReadCharFile(charFile);
 		if (lines.has_error())
@@ -67,7 +67,7 @@ namespace Plugins::KillTracker
 	void UserCmd_Kills(ClientId& client, const std::wstring& wscParam)
 	{
 		std::wstring targetCharName = GetParam(wscParam, ' ', 0);
-		uint clientId;
+		GameClientID clientId;
 
 		if (!targetCharName.empty())
 		{
@@ -109,9 +109,9 @@ namespace Plugins::KillTracker
 	/** @ingroup KillTracker
 	 * @brief Keeps track of the kills of the player during their current session
 	 */
-	void TrackKillStreaks(ClientId clientVictim, ClientId clientKiller = 0)
+	void TrackKillStreaks(ClientId clientVictim, ClientId clientKiller = NO_CLIENT_ID)
 	{
-		if (clientKiller)
+		if (clientKiller != NO_CLIENT_ID)
 		{
 			if (auto killerKillStreak = global->killStreaks.find(clientKiller); killerKillStreak != global->killStreaks.end())
 			{
@@ -163,7 +163,7 @@ namespace Plugins::KillTracker
 	void AddDamageEntryBefore([[maybe_unused]] DamageList*& damageList, const ushort& subObjId, [[maybe_unused]] const float& newHitPoints,
 	    [[maybe_unused]] const DamageEntry::SubObjFate& fate)
 	{
-		if (!global->config->enableDamageTracking || !g_DmgTo || g_DmgTo > MaxClientId || subObjId != 1)
+		if (!global->config->enableDamageTracking || g_DmgTo == NO_CLIENT_ID || g_DmgTo > MaxClientId || subObjId != 1)
 			return;
 
 		float maxHitPoints = 0.0f;
@@ -176,10 +176,10 @@ namespace Plugins::KillTracker
 	void AddDamageEntry(
 	    DamageList*& damageList, const ushort& subObjId, const float& newHitPoints, [[maybe_unused]] const DamageEntry::SubObjFate& fate)
 	{
-		if (!global->config->enableDamageTracking || !g_DmgTo || g_DmgTo > MaxClientId || subObjId != 1)
+		if (!global->config->enableDamageTracking || g_DmgTo == NO_CLIENT_ID || g_DmgTo > MaxClientId || subObjId != 1)
 			return;
 
-		if (const uint inflictor = damageList->GetInflictorOwnerPlayer(); inflictor && inflictor <= MaxClientId && inflictor != g_DmgTo)
+		if (const GameClientID inflictor = damageList->GetInflictorOwnerPlayer(); inflictor != NO_CLIENT_ID && inflictor <= MaxClientId && inflictor != g_DmgTo)
 			global->damageArray[inflictor][g_DmgTo] += std::max(global->lastPlayerHealth[g_DmgTo] - newHitPoints, 0.0f);
 	}
 
@@ -206,21 +206,22 @@ namespace Plugins::KillTracker
 	 */
 	void SendDamageMessage(SystemId system, ClientId clientVictim, const std::wstring& victimName)
 	{
-		uint greatestInflictorId = 0;
+		GameClientID greatestInflictorId = NO_CLIENT_ID;
 		float greatestDamageDealt = 0.0f;
 		float totalDamageTaken = 0.0f;
 		for (uint inflictorIndex = 1; inflictorIndex < global->damageArray.size(); inflictorIndex++)
 		{
-			float damageDealt = global->damageArray[inflictorIndex][clientVictim];
+			const auto inflictor = (GameClientID)inflictorIndex;
+			float damageDealt = global->damageArray[inflictor][clientVictim];
 			totalDamageTaken += damageDealt;
 			if (damageDealt > greatestDamageDealt)
 			{
 				greatestDamageDealt = damageDealt;
-				greatestInflictorId = inflictorIndex;
+				greatestInflictorId = inflictor;
 			}
 		}
 		clearDamageTaken(clientVictim);
-		if (totalDamageTaken == 0.0f || greatestInflictorId == 0)
+		if (totalDamageTaken == 0.0f || greatestInflictorId == NO_CLIENT_ID)
 			return;
 
 		const auto inflictorName = Hk::Client::GetCharacterNameByID(greatestInflictorId);
@@ -241,7 +242,7 @@ namespace Plugins::KillTracker
 	 */
 	void SendDeathMessage([[maybe_unused]] const std::wstring& message, const SystemId& system, ClientId& clientVictim, ClientId& clientKiller)
 	{
-		if (!clientVictim || !clientKiller)
+		if (clientVictim == NO_CLIENT_ID || clientKiller == NO_CLIENT_ID)
 			return;
 
 		const auto killer = Hk::Client::GetCharacterNameByID(clientKiller);

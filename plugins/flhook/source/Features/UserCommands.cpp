@@ -313,7 +313,7 @@ void UserCmd_IgnoreID(ClientId& client, const std::wstring& param)
 		return;
 	}
 
-	ClientId clientTarget = ToInt(clientId);
+	ClientId clientTarget = (GameClientID)ToInt(clientId);
 	if (!Hk::Client::IsValidClientID(clientTarget) || Hk::Client::IsInCharSelectMenu(clientTarget))
 	{
 		PrintUserCmdText(client, L"Error: Invalid client-id");
@@ -465,7 +465,7 @@ void Invite_Player(ClientId& client, const std::wstring& characterName)
 	}
 
 	// Decomp port: the server's /i command, past FLHook's own chat hook as with the original call.
-	DecompApi::SubmitChatPastFlhook(client, 0x00010001, szBuf, iRet, -1);
+	DecompApi::SubmitChatPastFlhook((uint)client, 0x00010001, szBuf, iRet, -1);
 }
 
 void UserCmd_Invite(ClientId& client, const std::wstring& param)
@@ -499,7 +499,7 @@ void UserCmd_InviteID(ClientId& client, const std::wstring& param)
 		return;
 	}
 
-	ClientId clientTarget = ToInt(invitedClientId);
+	ClientId clientTarget = (GameClientID)ToInt(invitedClientId);
 	if (!Hk::Client::IsValidClientID(clientTarget) || Hk::Client::IsInCharSelectMenu(clientTarget))
 	{
 		PrintUserCmdText(client, L"Error: Invalid client-id");
