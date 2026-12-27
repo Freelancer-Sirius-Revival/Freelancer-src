@@ -143,3 +143,13 @@ inline constexpr UnreadName ROOM_NAMES[] = {
     {READ_NOWHERE, "Hotspot", "state_send"},
     {READ_NOWHERE, "Spiels", WHOLE_SECTION},
 };
+
+// initialworld.ini (Reputation.cpp). Reputation::LoadFeelings reads the rep lines, IServerImpl.cpp of
+// Server the time and Content the other sections.
+inline constexpr UnreadName FACTION_NAMES[] = {
+    {READ_ELSEWHERE, "Group", "rep"},
+    {READ_ELSEWHERE, "DynBaseInfo", WHOLE_SECTION},
+    {READ_ELSEWHERE, "DynSysInfo", WHOLE_SECTION},
+    {READ_ELSEWHERE, "locked_gates", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Time", WHOLE_SECTION},
+};
