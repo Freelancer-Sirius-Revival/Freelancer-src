@@ -683,6 +683,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `dialog_lines.ini` | The lines that a new mission dialog removes are not spoken, and triggers that wait for them fire in order (CB-290). A dialog that starts twice speaks no line more often than that. |
 | `dialog_replaced.ini` | Mission 3 ends when the last enemy dies shortly before the bombers arrive (CB-290). |
 | `save_unknown_base.ini` | A save whose base the game does not have starts at the home base of new characters (GA-X1). |
+| `regress_launch_no_dock.ini` | A launch from a base without a dock starts beside its station (GA-X2). |
 | `offer_*.ini` | The game is closed while the offer of mission 5 or 11 stands, and the offer comes again when the save is loaded (CB-289). |
 | `inventory_selection.ini` | The selected item of the inventory stays the same when a wing is damaged and when it is lost (CB-282). |
 | `blast_planet_tumble.ini` | An explosion finds the planet beside it (CO-041), and ships tumble as their fuse says (GA-225). |

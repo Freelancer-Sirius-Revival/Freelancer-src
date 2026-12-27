@@ -200,6 +200,18 @@ void CStarSystem::CollectDockableSolars(std::list<CSrvGameObject*>& out, Univers
     }
 }
 
+CSrvGameObject const* CStarSystem::FindBaseSolar(UniverseBaseID baseID) const
+{
+    for (CSrvGameObject const* const obj : m_Solars)
+    {
+        CObject const* const raw = obj->GetCObject();
+        CEqObj const* const eq = ObjectCast<CEqObj>(raw, CObject::CLASS_SOLAR);
+        if (eq->GetBase() == baseID)
+            return obj;
+    }
+    return nullptr;
+}
+
 // Only for AI ships. The ship is protected until LaunchComplete.
 // Retail: 0x06d0cee0
 void CStarSystem::Launch(CSrvGameObject* shipObj, CSrvGameObject const* dock, int dockPortIndex)
