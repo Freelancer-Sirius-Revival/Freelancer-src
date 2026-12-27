@@ -139,7 +139,7 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		//! Vector of systems where players can't deal damage to one another.
 		std::vector<std::string> noPVPSystems;
 
-		std::vector<uint> noPVPSystemsHashed;
+		std::vector<StarSystemID> noPVPSystemsHashed;
 
 		//! Amount of time spent idly on a base resulting in a server kick, in seconds.
 		//! Decomp port: the value of HD Edition's FLHook.json, FLHook's own default is 600.

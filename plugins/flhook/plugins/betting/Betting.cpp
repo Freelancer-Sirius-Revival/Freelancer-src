@@ -539,7 +539,7 @@ namespace Plugins::Betting
 	/** @ingroup Betting
 	 * @brief Hook for death to kick player out of duel
 	 */
-	void SendDeathMessage([[maybe_unused]] const std::wstring& message, [[maybe_unused]] const uint& system, ClientId& clientVictim,
+	void SendDeathMessage([[maybe_unused]] const std::wstring& message, [[maybe_unused]] const SystemId& system, ClientId& clientVictim,
 	    [[maybe_unused]] const ClientId& clientKiller)
 	{
 		ProcessDuel(clientVictim);

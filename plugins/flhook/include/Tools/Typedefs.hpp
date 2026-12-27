@@ -2,6 +2,8 @@
 
 #include <string>
 
+#include "Common/IDTypes.h"
+
 using uint = unsigned int;
 using uchar = unsigned char;
 using ushort = unsigned short;
@@ -13,7 +15,7 @@ using mstime = uint64;
 // Common types that can be used to explain what is being used
 
 using ClientId = const uint;
-using SystemId = const uint;
+using SystemId = const StarSystemID;
 using ShipId = const uint;
 using EquipId = const uint;
 using BaseId = const uint;

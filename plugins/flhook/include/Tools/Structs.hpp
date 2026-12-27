@@ -143,7 +143,7 @@ struct PlayerInfo
 	std::wstring character;
 	std::wstring wscBase;
 	std::wstring wscSystem;
-	uint iSystem;
+	StarSystemID iSystem;
 	uint ship;
 	DPN_CONNECTION_INFO connectionInfo;
 	std::wstring wscIP;
@@ -186,7 +186,7 @@ struct SystemInfo
 	std::string sysNick;
 
 	/** The system id */
-	uint systemId;
+	StarSystemID systemId;
 
 	/** The system scale */
 	float scale;
@@ -206,7 +206,7 @@ struct Zone
 	std::string zoneNick;
 
 	/** The id of the system for this zone */
-	uint systemId;
+	StarSystemID systemId;
 
 	/** The zone transformation matrix */
 	TransformMatrix transform;
@@ -237,13 +237,13 @@ class JumpPoint
 	std::string jumpDestSysNick;
 
 	/** The id of the system for this jump point. */
-	uint System;
+	StarSystemID System;
 
 	/** The id of the jump point. */
 	uint jumpId;
 
 	/** The jump point destination system id */
-	uint jumpDestSysId;
+	StarSystemID jumpDestSysId;
 };
 
 struct LootableZone
@@ -252,7 +252,7 @@ struct LootableZone
 	std::string zoneNick;
 
 	/** The id of the system for this lootable zone */
-	uint systemId;
+	StarSystemID systemId;
 
 	/** The nickname and arch id of the loot dropped by the asteroids */
 	std::string lootNick;

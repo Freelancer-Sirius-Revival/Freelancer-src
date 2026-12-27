@@ -49,7 +49,7 @@ void PrintLocalUserCmdText(ClientId client, const std::wstring& msg, float dista
 	Matrix rot;
 	pub::SpaceObj::GetLocation(ship, pos, rot);
 
-	uint iSystem;
+	StarSystemID iSystem;
 	pub::Player::GetSystem(client, iSystem);
 
 	// For all players in system...
@@ -58,7 +58,7 @@ void PrintLocalUserCmdText(ClientId client, const std::wstring& msg, float dista
 	{
 		// Get the this player's current system and location in the system.
 		ClientId client2 = playerDb->ClientID;
-		uint iSystem2 = 0;
+		StarSystemID iSystem2 = NO_SYSTEM_ID;
 		pub::Player::GetSystem(client2, iSystem2);
 		if (iSystem != iSystem2)
 			continue;

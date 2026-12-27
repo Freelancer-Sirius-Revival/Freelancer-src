@@ -466,7 +466,7 @@ namespace Plugins::Message
 	/** @ingroup Message
 	 * @brief Prints RedText in the style of New Player messages.
 	 */
-	void RedText(const std::wstring& XMLMsg, uint systemId)
+	void RedText(const std::wstring& XMLMsg, SystemId systemId)
 	{
 		// Send to all players in system
 		(void)Hk::Message::FMsgS(systemId, XMLMsg);

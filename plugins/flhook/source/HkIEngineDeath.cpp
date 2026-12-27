@@ -9,7 +9,7 @@ std::wstring SetSizeToSmall(const std::wstring& wscDataFormat)
 Send "Death: ..." chat-message
 **************************************************************************************************************/
 
-void SendDeathMessage(const std::wstring& msg, uint systemId, ClientId clientVictim, ClientId clientKiller)
+void SendDeathMessage(const std::wstring& msg, SystemId systemId, ClientId clientVictim, ClientId clientKiller)
 {
 	CallPluginsBefore(HookedCall::IEngine__SendDeathMessage, msg, systemId, clientVictim, clientKiller);
 
@@ -57,7 +57,7 @@ void SendDeathMessage(const std::wstring& msg, uint systemId, ClientId clientVic
 	while ((playerData = Players.TraverseActive(playerData)))
 	{
 		const auto client = playerData->ClientID;
-		uint clientSystemId = 0;
+		StarSystemID clientSystemId = NO_SYSTEM_ID;
 		pub::Player::GetSystem(client, clientSystemId);
 
 		char* sendXmlBuf;
@@ -136,7 +136,7 @@ void IEngineHook::ShipDestroyed(DecompServerShipDestroyedArgs& args)
 				eventStr.reserve(256);
 				eventStr = L"kill";
 
-				uint systemId = 0;
+				StarSystemID systemId = NO_SYSTEM_ID;
 				pub::Player::GetSystem(client, systemId);
 
 				if (dmg.GetCause() == DamageCause::UNKNOWN)

@@ -279,9 +279,9 @@ void CCmds::CmdFMsgS(const std::wstring& system, const std::wstring& xml)
 {
 	RIGHT_CHECK(RIGHT_MSG);
 
-	uint systemId;
+	StarSystemID systemId;
 	pub::GetSystemID(systemId, wstos(system).c_str());
-	if (!systemId)
+	if (systemId == NO_SYSTEM_ID)
 	{
 		Print("Invalid System");
 		return;

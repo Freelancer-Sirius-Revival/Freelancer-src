@@ -754,10 +754,10 @@ namespace Hk::Player
 		if (!Hk::Client::IsValidClientID(client))
 			return;
 
-		uint iSystem = 0;
+		StarSystemID iSystem = NO_SYSTEM_ID;
 		pub::Player::GetSystem(client, iSystem);
 		const float position[3] = {vDestination.x, vDestination.y, vDestination.z};
-		DecompApi::Server().MovePlayer(client, iSystem, position, &mOrientation.e[0][0]);
+		DecompApi::Server().MovePlayer(client, (uint)iSystem, position, &mOrientation.e[0][0]);
 	}
 
 	/** Dock the client immediately */
@@ -772,11 +772,11 @@ namespace Hk::Player
 		if (!ship)
 			return cpp::fail(Error::PlayerNotInSpace);
 
-		uint iSystem = 0;
-		uint iSystem2 = 0;
+		StarSystemID iSystem = NO_SYSTEM_ID;
+		StarSystemID iSystem2 = NO_SYSTEM_ID;
 		pub::SpaceObj::GetSystem(ship, iSystem);
 		pub::SpaceObj::GetSystem(iDockObj, iSystem2);
-		if (!iSystem || iSystem != iSystem2)
+		if (iSystem == NO_SYSTEM_ID || iSystem != iSystem2)
 		{
 			return cpp::fail(Error::PlayerNotInSpace);
 		}
@@ -829,12 +829,12 @@ namespace Hk::Player
 		return atoi(CharacterText::GetValue(text.value(), "mPlayer", "total_time_played").c_str());
 	}
 
-	cpp::result<const uint, Error> GetSystemByNickname(std::variant<std::string, std::wstring> nickname)
+	cpp::result<const SystemId, Error> GetSystemByNickname(std::variant<std::string, std::wstring> nickname)
 	{
-		uint system = 0;
+		StarSystemID system = NO_SYSTEM_ID;
 		const std::string nick = nickname.index() == 0 ? std::get<std::string>(nickname) : wstos(std::get<std::wstring>(nickname));
 		pub::GetSystemID(system, nick.c_str());
-		if (!system)
+		if (system == NO_SYSTEM_ID)
 			return cpp::fail(Error::InvalidSystem);
 
 		return system;
@@ -992,7 +992,7 @@ namespace Hk::Player
 
 	std::string GetPlayerSystemS(ClientId client)
 	{
-		uint iSystemId = 0;
+		StarSystemID iSystemId = NO_SYSTEM_ID;
 		pub::Player::GetSystem(client, iSystemId);
 		char szSystemname[1024] = "";
 		pub::GetSystemNickname(szSystemname, sizeof(szSystemname), iSystemId);
@@ -1130,9 +1130,9 @@ namespace Hk::Player
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
 
-		uint system = 0;
+		StarSystemID system = NO_SYSTEM_ID;
 		pub::Player::GetSystem(client, system);
-		if (!system)
+		if (system == NO_SYSTEM_ID)
 			return cpp::fail(Error::InvalidSystem);
 
 		return system;
@@ -1225,7 +1225,7 @@ namespace Hk::Player
 		return kills;
 	}
 
-	cpp::result<int, Error> SendBestPath(const std::variant<uint, std::wstring>& player, int iStartSysId, Vector vStartPos, int iTargetSysId, Vector vTargetPos)
+	cpp::result<int, Error> SendBestPath(const std::variant<uint, std::wstring>& player, SystemId iStartSysId, Vector vStartPos, SystemId iTargetSysId, Vector vTargetPos)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		if (client == UINT_MAX)

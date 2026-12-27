@@ -26,7 +26,7 @@ namespace Hk::Admin
 		pi.wscBase = pi.wscSystem = L"";
 
 		uint iBase = 0;
-		uint iSystem = 0;
+		StarSystemID iSystem = NO_SYSTEM_ID;
 		pub::Player::GetBase(client, iBase);
 		pub::Player::GetSystem(client, iSystem);
 		pub::Player::GetShip(client, pi.ship);
@@ -38,7 +38,7 @@ namespace Hk::Admin
 			pi.wscBase = stows(szBasename);
 		}
 
-		if (iSystem)
+		if (iSystem != NO_SYSTEM_ID)
 		{
 			char szSystemname[1024] = "";
 			pub::GetSystemNickname(szSystemname, sizeof(szSystemname), iSystem);

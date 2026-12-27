@@ -52,7 +52,7 @@ namespace Plugins::CashManager
 
 		//! Transfers are not allowed to/from chars in this system..
 		std::vector<std::string> blockedSystems;
-		std::vector<uint> blockedSystemsHashed;
+		std::vector<StarSystemID> blockedSystemsHashed;
 
 		//! Enable in dock cash cheat detection.
 		bool cheatDetection = false;

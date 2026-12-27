@@ -33,7 +33,7 @@ void LoadSettings()
 	for (const auto& system : config.general.noPVPSystems)
 	{
 		// Bug fix: the server has not read its systems yet, so GetSystemID found none before a rehash.
-		config.general.noPVPSystemsHashed.emplace_back(CreateID(system.c_str()));
+		config.general.noPVPSystemsHashed.emplace_back((StarSystemID)CreateID(system.c_str()));
 	}
 
 	// No Beam Bases

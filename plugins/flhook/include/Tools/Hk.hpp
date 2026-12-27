@@ -127,7 +127,7 @@ namespace Hk
 		DLL cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player, bool returnValueIfNoFile);
 		DLL cpp::result<const std::wstring, Error> GetBaseNickByID(uint baseId);
 		DLL cpp::result<const std::wstring, Error> GetPlayerSystem(ClientId client);
-		DLL cpp::result<const std::wstring, Error> GetSystemNickByID(uint systemId);
+		DLL cpp::result<const std::wstring, Error> GetSystemNickByID(SystemId systemId);
 		DLL std::vector<uint> getAllPlayersInSystem(SystemId system);
 		DLL cpp::result<void, Error> LockAccountAccess(CAccount* acc, bool bKick);
 		DLL cpp::result<void, Error> UnlockAccountAccess(CAccount* acc);
@@ -158,9 +158,9 @@ namespace Hk
 		 */
 		DLL Quaternion MatrixToQuaternion(const Matrix& m);
 		template<typename Str>
-		Str VectorToSectorCoord(uint systemId, Vector vPos);
-		template DLL std::string VectorToSectorCoord(uint systemId, Vector vPos);
-		template DLL std::wstring VectorToSectorCoord(uint systemId, Vector vPos);
+		Str VectorToSectorCoord(SystemId systemId, Vector vPos);
+		template DLL std::string VectorToSectorCoord(SystemId systemId, Vector vPos);
+		template DLL std::wstring VectorToSectorCoord(SystemId systemId, Vector vPos);
 		DLL float Degrees(float rad);
 		DLL Vector MatrixToEuler(const Matrix& mat);
 		DLL uint RgbToBgr(uint color);
@@ -170,13 +170,13 @@ namespace Hk
 	namespace Message
 	{
 		DLL cpp::result<void, Error> Msg(const std::variant<uint, std::wstring>& player, const std::wstring& wscMessage);
-		DLL cpp::result<void, Error> MsgS(const std::variant<std::wstring, uint>& system, const std::wstring& wscMessage);
+		DLL cpp::result<void, Error> MsgS(const std::variant<std::wstring, StarSystemID>& system, const std::wstring& wscMessage);
 		DLL cpp::result<void, Error> MsgU(const std::wstring& wscMessage);
 		DLL cpp::result<void, Error> FMsgEncodeXML(const std::wstring& wscXml, char* szBuf, uint iSize, uint& iRet);
 		DLL void FMsgSendChat(ClientId client, char* szBuf, uint iSize);
 		DLL cpp::result<void, Error> FMsg(ClientId client, const std::wstring& wscXML);
 		DLL cpp::result<void, Error> FMsg(const std::variant<uint, std::wstring>& player, const std::wstring& wscXML);
-		DLL cpp::result<void, Error> FMsgS(const std::variant<std::wstring, uint>& system, const std::wstring& wscXML);
+		DLL cpp::result<void, Error> FMsgS(const std::variant<std::wstring, StarSystemID>& system, const std::wstring& wscXML);
 		DLL cpp::result<void, Error> FMsgU(const std::wstring& wscXML);
 		DLL std::wstring FormatMsg(MessageColor color, MessageFormat format, const std::wstring& msg);
 		DLL std::wstring GetWStringFromIdS(uint iIdS);
@@ -261,8 +261,8 @@ namespace Hk
 		DLL cpp::result<int, Error> GetPvpKills(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<void, Error> SetPvpKills(const std::variant<uint, std::wstring>& player, int killAmount);
 		DLL cpp::result<int, Error> IncrementPvpKills(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<const uint, Error> GetSystemByNickname(std::variant<std::string, std::wstring> nickname);
-		DLL cpp::result<int, Error> SendBestPath(const std::variant<uint, std::wstring>& player, int iStartSysId, Vector vStartPos, int iTargetSysId, Vector vTargetPos);
+		DLL cpp::result<const SystemId, Error> GetSystemByNickname(std::variant<std::string, std::wstring> nickname);
+		DLL cpp::result<int, Error> SendBestPath(const std::variant<uint, std::wstring>& player, SystemId iStartSysId, Vector vStartPos, SystemId iTargetSysId, Vector vTargetPos);
 	} // namespace Player
 
 	namespace Solar
@@ -324,9 +324,9 @@ namespace Hk
 		    std::multimap<uint, LootableZone, std::less<>>& zones, const std::string& systemNick, const std::string& defaultZoneNick, const std::string& file);
 		DLL void ReadSystemLootableZones(std::multimap<uint, LootableZone, std::less<>>& zones, const std::string& systemNick, const std::string& file);
 		DLL void ReadSystemZones(std::multimap<uint, LootableZone, std::less<>>& zones, const std::string& systemNick, const std::string& file);
-		DLL bool InZone(uint systemId, const Vector& pos, Zone& rlz);
-		DLL bool InDeathZone(uint systemId, const Vector& pos, Zone& rlz);
-		DLL SystemInfo* GetSystemInfo(uint systemId);
+		DLL bool InZone(SystemId systemId, const Vector& pos, Zone& rlz);
+		DLL bool InDeathZone(SystemId systemId, const Vector& pos, Zone& rlz);
+		DLL SystemInfo* GetSystemInfo(SystemId systemId);
 		DLL void PrintZones();
 	} // namespace ZoneUtilities
 } // namespace Hk
