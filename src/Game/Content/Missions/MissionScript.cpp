@@ -348,7 +348,12 @@ void CMissionScript::LoadTriggerSection(INIReader* reader)
             triggerID = CreateID(nickname);
             known = m_TriggerMap.find(triggerID) != m_TriggerMap.end();
             if (known)
+            {
+                g_Fdump(FDUMP_WARNING,
+                      "%s(%d) : *** WARNING: %s: line %d: a second [Trigger] %s; it is left out\n",
+                      __FILE__, __LINE__, reader->GetFileName(), reader->GetLineNum(), nickname);
                 continue;
+            }
             // Load reuses the reader's value buffer.
             std::string const nicknameText(nickname);
             Trigger trigger;
