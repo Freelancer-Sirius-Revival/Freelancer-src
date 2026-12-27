@@ -54,6 +54,7 @@ connect modules, class trees and single actions to the source files.
 | Area | Guides |
 |---|---|
 | Programs | [modules and startup](architecture/startup-and-module-wiring.md), [frame and tick order](architecture/game-loop.md), [unused features](architecture/dormant-features.md) |
+| Interface | [windows, controls, input and menu pages](architecture/hud-and-interface.md), [flight HUD](architecture/flight-hud.md) |
 | Systems | [system files, zones and trade lanes](architecture/system-anatomy.md), [asteroid fields and nebulae](architecture/asteroid-fields-and-nebulae.md), [NPC population](architecture/npc-population.md) |
 | Ships | [archetype, model and equipment](architecture/ship-anatomy.md), [dealer listings](architecture/engine-and-light-upgrades.md), [top speed and chase camera](architecture/flight-response.md), [destruction and debris](architecture/ship-explosions-and-debris.md) |
 | Bases | [launch and docking](architecture/launching-from-a-base.md), [rooms and characters](architecture/base-interiors-and-characters.md) |

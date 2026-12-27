@@ -157,7 +157,7 @@ caption: A named placement, or the first free placement of the player's type and
 
 [[CRoomRuntime::StartScenes]] plays the `scene` lines of `[Room_Info]` and the ambient scripts of the server. When a story scene of the room has `autoplay`, it plays next ([Story scenes in a room](#/guide/base-interiors-and-characters?section=story-scenes-in-a-room)). Otherwise the room plays the landing script of the player's ship, the `goodscart_script` and the `start_script` of each occupied placement.
 
-[[CNavBar::Rebuild]] makes one tab of the navigation bar per `[Hotspot]`. A `NewsVendor` hotspot gets a tab only when the base has news. In rooms named exactly `Cityscape`, `Deck` or `Planetscape` the bar adds a Launch tab when the player has a ship.
+[[CNavBar::Rebuild]] makes one tab of the navigation bar per `[Hotspot]`. The [interface guide](#/guide/hud-and-interface?section=example-a-click-on-repair) follows a click on a tab to its window. A `NewsVendor` hotspot gets a tab only when the base has news. In rooms named exactly `Cityscape`, `Deck` or `Planetscape` the bar adds a Launch tab when the player has a ship.
 
 | `behavior` | Opens |
 |---|---|

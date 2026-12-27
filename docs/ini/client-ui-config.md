@@ -1,6 +1,6 @@
 # Client configuration: key map, preferences, performance options, startup, fonts, cursors, cameras
 
-This page documents the client files for key bindings (`KeyMap.ini`, `UserKeyMap.ini`), the Options screen rows (`keylist.ini`, `optlist.ini`), player preferences (`PerfOptions.ini`), the client keys of `Freelancer.ini`, fonts, mouse cursors, cameras and the intro screen. See [window and HUD settings](client-ui-config-windows.md) and [sound and effect tables](client-audio-misc.md) for related files.
+This page documents the client files for key bindings (`KeyMap.ini`, `UserKeyMap.ini`), the Options screen rows (`keylist.ini`, `optlist.ini`), player preferences (`PerfOptions.ini`), the client keys of `Freelancer.ini`, fonts, mouse cursors, cameras and the intro screen. See [window and HUD settings](client-ui-config-windows.md) and [sound and effect tables](client-audio-misc.md) for related files. The [interface guide](../architecture/hud-and-interface.md) describes how the client uses key commands and fonts.
 
 ## File locations and loading order
 
