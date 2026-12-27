@@ -34,8 +34,11 @@ namespace
         "EFT_LOD_SMALL_DISTANT",
     };
 
+    // [Effects] distance_scale
+    float s_EffectDistanceScale = 15.0f;
+
     const DecompExtended::Key EFFECT_TYPE_KEYS[] = {
-        DecompExtended::Float("Effects", "distance_scale", &g_EffectDistanceScale, 15.0f,
+        DecompExtended::Float("Effects", "distance_scale", &s_EffectDistanceScale, 15.0f,
                               DecompExtended::SIDE_CLIENT, "factor",
                               "Factor on both pbubble distances of every effect type "
                               "(effects.ini). Above 1 shots, engine trails, explosions and other "
@@ -52,12 +55,9 @@ namespace
     constexpr float LOD_MIN_DISTANCE = 1e-05f;
     // A size that no section has set.
     constexpr float LOD_SIZE_UNSET = -1.0f;
-} // namespace
 
-float g_EffectDistanceScale = 15.0f;
-
-// [EffectType] sections change these values.
-EffectTypeInfo g_EffectTypeTable[EFFECT_TYPE_COUNT] = {
+    // [EffectType] sections change these values.
+    EffectTypeInfo s_EffectTypeTable[EFFECT_TYPE_COUNT] = {
         {"EFT_NONE", 0.f, 0.f, EFT_LOD_NONE, 10.f, false, false, 15.f, 100.f, 500.f},
         {"EFT_EXPLOSION_SMALL", 1.f, 0.5f, EFT_LOD_SMALL, 10.f, false, false, 15.f, 100.f, 500.f},
         {"EFT_EXPLOSION_MEDIUM", 1.f, 0.5f, EFT_LOD_MEDIUM, 50.f, true, true, 15.f, 100.f, 500.f},
@@ -107,12 +107,14 @@ EffectTypeInfo g_EffectTypeTable[EFFECT_TYPE_COUNT] = {
         {"EFT_FLASHLIGHT", 1.f, 1.f, EFT_LOD_NONE, -1.f, true, false, EFFECT_RUN_TIME_UNLIMITED, 100.f, 500.f},
     };
 
-EffectLODSizes g_EffectLODTable[EFFECT_LOD_TABLE_ROWS] = {
-    {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET}, {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET},
-    {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET}, {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET},
-    {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET}, {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET},
-    {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET}, {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET},
-};
+    // The rows are EffectLODType. [EffectLOD] sections set them.
+    EffectLODSizes s_EffectLODTable[EFFECT_LOD_TABLE_ROWS] = {
+        {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET}, {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET},
+        {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET}, {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET},
+        {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET}, {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET},
+        {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET}, {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET},
+    };
+} // namespace
 
 // Retail: 0x004fd500
 int EffectTypeIndexFromName(char const* nickname)
@@ -120,7 +122,7 @@ int EffectTypeIndexFromName(char const* nickname)
     int index = 0;
     for (; index < EFFECT_TYPE_COUNT; ++index)
     {
-        if (strcmp(g_EffectTypeTable[index].Nickname, nickname) == 0)
+        if (strcmp(s_EffectTypeTable[index].Nickname, nickname) == 0)
             break;
     }
     return index;
@@ -129,15 +131,23 @@ int EffectTypeIndexFromName(char const* nickname)
 // Retail: 0x004fd560
 EffectTypeInfo* EffectTypeInfoByIndex(int index)
 {
-    return &g_EffectTypeTable[index];
+    return &s_EffectTypeTable[index];
 }
 
 // Retail: 0x004fd570
 bool EffectTypeWithinPerf(int index)
 {
     float const perf = GetPerfGenericEffectPerf();
-    float const priority = g_EffectTypeTable[index].Priority;
+    float const priority = s_EffectTypeTable[index].Priority;
     return perf < priority || perf == priority;
+}
+
+float EffectTypeDrawDistance(int index, float perf)
+{
+    EffectTypeInfo const& info = s_EffectTypeTable[index];
+    float const pbubbleNear = info.PbubbleNear * s_EffectDistanceScale;
+    float const pbubbleFar = info.PbubbleFar * s_EffectDistanceScale;
+    return (pbubbleFar - pbubbleNear) * (1.0f - perf) + pbubbleNear;
 }
 
 // Changes a row of the table. The keys that follow an unknown nickname change the type before it.
@@ -160,7 +170,7 @@ bool LoadEffectTypeSection(INIReader* reader)
             }
             else
             {
-                current = &g_EffectTypeTable[index];
+                current = &s_EffectTypeTable[index];
             }
         }
         else if (current != nullptr)
@@ -249,7 +259,7 @@ bool LoadEffectLODSection(INIReader* reader)
         return false;
     }
 
-    EffectLODSizes* row = &g_EffectLODTable[lod];
+    EffectLODSizes* row = &s_EffectLODTable[lod];
     haveValue = reader->ReadValue();
     if (!haveValue)
         return true;
@@ -296,7 +306,7 @@ bool EffectTypeLODBlend(int typeIndex, ICamera const* cam, float distance, float
 {
     EffectTypeInfo const* const info = EffectTypeInfoByIndex(typeIndex);
     if (info->LODType > EFT_LOD_NONE && info->LODType < EFFECT_LOD_TYPE_COUNT)
-        return g_EffectLODTable[info->LODType].RowBlend(cam, distance, info->Radius,
+        return s_EffectLODTable[info->LODType].RowBlend(cam, distance, info->Radius,
                                                         outBlend);
     *outBlend = 1.0f;
     return true;

@@ -25,7 +25,6 @@
 #include "Common/DecompExtended.h"
 #include "Common/Universe.h"
 #include "Space/Effects/EffectBase.h"
-#include "Space/Effects/EffectVertexBatch.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Graphics/GameLight.h"
 #include "Common/Graphics/LightGrid.h"
@@ -799,8 +798,6 @@ namespace
         if (clampedDt > EFFECT_MAX_STEP_SECONDS)
             clampedDt = EFFECT_MAX_STEP_SECONDS;
 
-        bool didBeamBatch = false;
-
         if (typeIndex < EFT_CUSTOM_EFFECTS && GetGameOption(GAME_OPT_PARTICLES) != 0 && alchemy != nullptr)
         {
             Genresult const beginHr = alchemy->BeginDraw();
@@ -821,17 +818,11 @@ namespace
 
         if (typeIndex < 0)
         {
-            if (g_BeamEffectLiveCount != 0 && g_BeamEffectTexture != nullptr)
-            {
-                didBeamBatch = true;
-                g_EffectVertexBatch.Reset();
-            }
+            bool const drawBeams = BeamBatchBegin();
             for (int t = EFT_CODE_PROJ_EFFECT; t < EFFECT_TYPE_COUNT; ++t)
                 EffectTypeBucketWalk(cam, clampedDt, t);
-            if (didBeamBatch)
-            {
-                EffectVertexBatch::Flush(AsCamera(cam));
-            }
+            if (drawBeams)
+                BeamBatchDraw(AsCamera(cam));
         }
 
         int savedInnerDepthFunc = 0;

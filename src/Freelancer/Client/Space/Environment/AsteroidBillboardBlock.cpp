@@ -63,6 +63,9 @@ namespace
     unsigned const RENDER_STATES_RESTORE[] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0,
                                              D3DRS_ALPHABLENDENABLE, 0, 0, 0};
 
+    // The rocks of all fields are drawn through it.
+    AsteroidBillboardBatch s_AsteroidBillboardBatch(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+
     void ApplyTextureStageStates(IRenderPipeline* pipeline, int stage, unsigned const* table)
     {
         unsigned const* entry = table;
@@ -147,7 +150,7 @@ AsteroidBillboardColors AsteroidBillboardBlock::ComputeLighting(Vector const& po
 void AsteroidBillboardBlock::EmitRock(AsteroidBillboardRock const& rock, Vector const& right,
                                        ColorRGB const& cornerColor, ColorRGB const& centerColor)
 {
-    AsteroidBillboardBatch& batch = g_AsteroidBillboardBatch;
+    AsteroidBillboardBatch& batch = s_AsteroidBillboardBatch;
 
     batch.Color = PackD3DColor(cornerColor, rock.Alpha);
 
@@ -247,7 +250,7 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
     BillboardApplyRenderStates(pipe, RENDER_STATES_MATERIAL);
     BillboardApplyRenderStates(pipe, RENDER_STATES_OPAQUE);
 
-    AsteroidBillboardBatch& batch = g_AsteroidBillboardBatch;
+    AsteroidBillboardBatch& batch = s_AsteroidBillboardBatch;
     batch.SetInterfaces(DALib::g_Pipeline, DALib::g_VertexBuffer);
 
     int deferred = 0;

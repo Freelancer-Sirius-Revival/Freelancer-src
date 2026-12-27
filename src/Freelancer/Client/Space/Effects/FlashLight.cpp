@@ -21,12 +21,12 @@
 #include <string.h>
 #include <windows.h>
 
-// Textures of fx\efx.txm, null while they are not loaded.
-void* g_FlashlightBulbTexture = nullptr;
-void* g_FlashlightShineTexture = nullptr;
-
 namespace
 {
+    // Textures of fx\efx.txm. Null outside a base.
+    void* s_FlashlightBulbTexture = nullptr;
+    void* s_FlashlightShineTexture = nullptr;
+
     // A set draws no more lights than this.
     constexpr int FLASHLIGHT_DRAW_MAX = 32;
 
@@ -232,7 +232,7 @@ void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
     Win3DDisable(WIN3D_FOG);
 
     TextureFrame shineFrame = {};
-    DALib::g_TextureLib->GetTextureFrame(g_FlashlightShineTexture, 0, &shineFrame);
+    DALib::g_TextureLib->GetTextureFrame(s_FlashlightShineTexture, 0, &shineFrame);
     Win3DBindTexture(shineFrame.Handle);
     Win3DBegin(WIN3D_QUADS);
     for (int index = 0; index < count; ++index)
@@ -240,7 +240,7 @@ void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
     Win3DEnd();
 
     TextureFrame bulbFrame = {};
-    DALib::g_TextureLib->GetTextureFrame(g_FlashlightBulbTexture, 0, &bulbFrame);
+    DALib::g_TextureLib->GetTextureFrame(s_FlashlightBulbTexture, 0, &bulbFrame);
     Win3DBindTexture(bulbFrame.Handle);
     Win3DBegin(WIN3D_QUADS);
     for (int index = 0; index < count; ++index)
@@ -262,10 +262,10 @@ void LoadFlashlightTextures()
     int const group = MiscUtilLoadTextureLibrary("fx\\efx.txm");
 
     NameKey query = MakeNameKey("bulb");
-    DALib::g_TextureLib->FindTextureByCRC(&query, &g_FlashlightBulbTexture);
+    DALib::g_TextureLib->FindTextureByCRC(&query, &s_FlashlightBulbTexture);
 
     query = MakeNameKey("shine");
-    DALib::g_TextureLib->FindTextureByCRC(&query, &g_FlashlightShineTexture);
+    DALib::g_TextureLib->FindTextureByCRC(&query, &s_FlashlightShineTexture);
 
     DALib::g_TextureLib->GarbageCollect(group);
 }
@@ -273,14 +273,14 @@ void LoadFlashlightTextures()
 // Retail: 0x005575e0
 void ReleaseFlashlightTextures()
 {
-    if (g_FlashlightBulbTexture != nullptr)
+    if (s_FlashlightBulbTexture != nullptr)
     {
-        DALib::g_TextureLib->ReleaseTextureRecord(g_FlashlightBulbTexture);
-        g_FlashlightBulbTexture = nullptr;
+        DALib::g_TextureLib->ReleaseTextureRecord(s_FlashlightBulbTexture);
+        s_FlashlightBulbTexture = nullptr;
     }
-    if (g_FlashlightShineTexture != nullptr)
+    if (s_FlashlightShineTexture != nullptr)
     {
-        DALib::g_TextureLib->ReleaseTextureRecord(g_FlashlightShineTexture);
-        g_FlashlightShineTexture = nullptr;
+        DALib::g_TextureLib->ReleaseTextureRecord(s_FlashlightShineTexture);
+        s_FlashlightShineTexture = nullptr;
     }
 }

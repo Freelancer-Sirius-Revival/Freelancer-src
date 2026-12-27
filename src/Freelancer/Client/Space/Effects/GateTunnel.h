@@ -182,10 +182,8 @@ public:
     CGameLight* GetLight() const { return m_Light; }
 };
 
-// The loaded tunnels.
-extern std::vector<std::unique_ptr<CGateTunnel>> g_GateTunnels;
-
 // Null for an unknown tunnel, with a warning.
 CGateTunnel* GateTunnelFind(IDString const* id);
 
+// Deletes the tunnels of LoadINI.
 void GateTunnelsClear();

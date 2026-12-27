@@ -6,6 +6,7 @@
 #include <vector>
 
 struct ICamera;
+struct TexShape;
 
 // The format D3DFVF_XYZ
 // D3DFVF_DIFFUSE
@@ -62,8 +63,8 @@ public:
     // Draws the vertices without the indices.
     void DrawPrimitive();
 
-    // Draws g_EffectVertexBatch with the texture of the beams, in the view of cam.
-    static void Flush(ICamera* cam);
+    // Draws the triangles in the view of cam. Their light is added to the picture.
+    void Flush(ICamera* cam, TexShape const& shape) const;
 
     // Also leaves the strip and the closed mode.
     void Reset();
@@ -80,6 +81,3 @@ public:
     // 0 to 1, without a limit: larger values wrap around. Alpha is 255.
     void SetColor(float r, float g, float b);
 };
-
-// The beams and particles of one frame.
-extern EffectVertexBatch g_EffectVertexBatch;

@@ -141,7 +141,7 @@ Any other key logs `EffectType (...) has unknown parameter`.
 
 ### 4.3 Built-in effect types
 
-`[EffectType]` overrides the defaults in [`g_EffectTypeTable`](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp).
+`[EffectType]` overrides the defaults in [`s_EffectTypeTable`](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp).
 
 | Type | priority | generic | LOD type | radius | visibility | update | run_time | pbubble |
 |---|---|---|---|---|---|---|---|---|
