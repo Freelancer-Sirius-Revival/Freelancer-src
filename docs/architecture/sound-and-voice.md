@@ -257,7 +257,7 @@ The name of a base without `msg_id_prefix` is missing in the message. A faction 
 
 ### Limits on the server
 
-The server limits the chatter around a place, so that a battle does not fill the channel. [[IsGcsCommAllowed]] compares the time since the last message of the same category within 10 km.
+The server limits the chatter around a place, so that a battle does not fill the channel. [[IsGcsCommAllowed]] compares the time since the last message of the same category within 10 km in the same system.
 
 | Category | Shortest interval | Chance |
 |---|---|---|
@@ -268,6 +268,10 @@ The server limits the chatter around a place, so that a battle does not fill the
 | Docking granted | 12 s | 1 |
 | Patrol or trade report | 30 s | 1 |
 | Every other category | 15 s | 1 |
+
+> **Original bug, fixed in the decomp:** [GA-247](../retail_bugs_fixed.md#ga-247)
+>
+> The server compares only the coordinates, so a message in one system blocks messages at the same place in other systems.
 
 Messages about docking that go to a player have no limit. `[Comm] npc_chatter = false` in [decomp_extended.ini](../ini/decomp_extended.md#comm) turns all of these messages off. Mission dialogue is separate: `Act_SendComm` and `Act_EtherComm` send one named line without these limits.
 
