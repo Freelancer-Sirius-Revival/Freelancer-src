@@ -82,7 +82,7 @@ Other keys log `invalid [Sound] parameter`.
 
 ## 3. `SoundCFG.ini`
 
-Fixed name `audio\SoundCFG.ini`, loaded at the end of `LoadClientINIData` ([DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp)) by `LoadClientSoundCfgINI` ([SoundConfig.cpp](../../src/Freelancer/Client/Common/Audio/SoundConfig.cpp)). Only the `[CFG]` section is read; other sections of the file (for example reverb definitions) are ignored here. The "ducking" settings lower sound effects, music, ambience and ducked voice sources while a comm, a real-time cutscene (RTC) or spaceflight dialogue is playing ([ClientSoundArch.cpp](../../src/Freelancer/Client/Common/Audio/ClientSoundArch.cpp)). Levels are in decibels (`0` = unchanged, negative = quieter), times in seconds. Every value is a number; none is validated.
+Fixed name `audio\SoundCFG.ini`, loaded at the end of `LoadClientINIData` ([DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp)) by `LoadClientSoundCfgINI` ([SoundConfig.cpp](../../src/Freelancer/Client/Common/Audio/SoundConfig.cpp)). Only the `[CFG]` section is read; other sections of the file (for example reverb definitions) are ignored here. The "ducking" settings lower sound effects, music, ambience and ducked voice sources while a real-time cutscene (RTC) or a message to the player plays in the comm window. `ducking_comm_*` lowers only comm messages between others while such a message plays ([ClientSoundArch.cpp](../../src/Freelancer/Client/Common/Audio/ClientSoundArch.cpp)). Levels are in decibels (`0` = unchanged, negative = quieter), times in seconds. Every value is a number; none is validated.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -90,10 +90,10 @@ Fixed name `audio\SoundCFG.ini`, loaded at the end of `LoadClientINIData` ([Data
 | `ducking_rtc_down_by` | `-10` | Ducking level during real-time cutscenes. |
 | `ducking_rtc_down_time` | `0.25` | Time to reach the ducked level in a cutscene. |
 | `ducking_rtc_up_time` | `1` | Time to return to normal after a cutscene. |
-| `ducking_spaceflight_down_by` | `-6` | Ducking level for spaceflight dialogue. |
+| `ducking_spaceflight_down_by` | `-6` | Ducking level of effects, music and ambience while a message to the player plays in the comm window. |
 | `ducking_spaceflight_down_time` | `0.2` | Time to duck. |
 | `ducking_spaceflight_up_time` | `0.75` | Time to recover. |
-| `ducking_comm_down_by` | `-6` | Ducking level while a comm message plays. |
+| `ducking_comm_down_by` | `-6` | Level added to comm messages between others while a message to the player plays in the comm window. |
 | `ducking_comm_down_time` | `0.25` | Time to duck. |
 | `ducking_comm_up_time` | `0.25` | Time to recover. |
 | `music_fade_time` | `3` | Default music fade time in seconds. |
