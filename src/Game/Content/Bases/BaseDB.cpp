@@ -503,7 +503,7 @@ void CContentBase::GetCommoditiesForSale(std::vector<BaseCommodity>* out) const
         out->clear();
         return;
     }
-    std::vector<unsigned int> goods((size_t)count);
+    std::vector<TradeGoodID> goods((size_t)count);
     pub::Market::GetCommoditiesForSale(BaseID, goods.data(), &count);
     if (out->capacity() < (size_t)count)
         out->reserve((size_t)count);
@@ -524,7 +524,7 @@ void CContentBase::GetCommoditiesInDemand(std::vector<BaseCommodity>* out) const
         out->clear();
         return;
     }
-    std::vector<unsigned int> goods((size_t)count);
+    std::vector<TradeGoodID> goods((size_t)count);
     pub::Market::GetCommoditiesInDemand(BaseID, goods.data(), &count);
     if (out->capacity() < (size_t)count)
         out->reserve((size_t)count);

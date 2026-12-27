@@ -2175,7 +2175,7 @@ namespace
 {
     struct CCargoGoodFinder : public pub::CCargoEnumerator
     {
-        void NotifyCargo(unsigned int const& goodID, int count, unsigned short id) override
+        void NotifyCargo(TradeGoodID const& goodID, int count, unsigned short id) override
         {
             (void)count;
             if (GoodID != goodID || Found)
@@ -2184,7 +2184,7 @@ namespace
             Found = true;
         }
 
-        unsigned int GoodID = 0;
+        TradeGoodID GoodID = NO_GOOD_ID;
         bool Found = false;
         unsigned short SubObjID = 0;
     };
@@ -2212,7 +2212,7 @@ void CActRemoveCargo::Execute()
     MissionLoot const* const record = m_Mission->FindLootByID(m_Mission->GetLootID(m_Loot));
     if (record == nullptr)
         return;
-    unsigned int goodID = 0;
+    TradeGoodID goodID = NO_GOOD_ID;
     pub::TranslateArchToGood(record->Info.EquipArchID, goodID);
     CCargoGoodFinder finder;
     finder.GoodID = goodID;
@@ -2485,7 +2485,7 @@ void CActSetRep::Execute()
 // Retail: 0x06ec98b0
 CActSetShipAndLoadout::CActSetShipAndLoadout(CMissionScript* mission)
     : CAct(mission)
-    , m_ShipArchID(0)
+    , m_ShipArchID(NO_ARCHETYPE_ID)
 {
     m_LoadoutName.Clear();
     m_ShipName.Clear();

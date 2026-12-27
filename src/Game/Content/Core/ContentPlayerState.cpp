@@ -366,7 +366,7 @@ unsigned int CContentPlayerState::GetShipTypesKilledCount() const
 // Retail: 0x06f493c0
 void CContentPlayerState::CopyShipTypesKilled(PlayerStatsShipKills* out) const
 {
-    for (std::map<unsigned int, int>::const_iterator it = Stats.ShipTypesKilled.begin();
+    for (std::map<GameArchetypeID, int>::const_iterator it = Stats.ShipTypesKilled.begin();
          it != Stats.ShipTypesKilled.end(); ++it, ++out)
     {
         out->ShipArchID = it->first;
@@ -462,8 +462,8 @@ unsigned int CContentPlayerState::GetGroupLiveMission() const
 // Retail: 0x06f495f0
 void ContentPlayerStats::Save(FILE* file) const
 {
-    for (auto const& [shipType, count] : ShipTypesKilled)
-        fprintf(file, "ship_type_killed = %u, %d\n", shipType, count);
+    for (auto const& [shipArchID, count] : ShipTypesKilled)
+        fprintf(file, "ship_type_killed = %u, %d\n", (unsigned int)shipArchID, count);
 
     for (auto const& [missionType, count] : RandomMissionsCompleted)
         fprintf(file, "rm_completed = %u, %d\n", (unsigned int)missionType, count);
@@ -837,7 +837,7 @@ unsigned int CContentPlayerState::GetManeuverTargetID() const
 }
 
 // Retail: 0x06f48fb0
-void CContentPlayerState::CountShipTypeKilled(unsigned int shipArchID)
+void CContentPlayerState::CountShipTypeKilled(GameArchetypeID shipArchID)
 {
     ++Stats.ShipTypesKilled[shipArchID];
 }

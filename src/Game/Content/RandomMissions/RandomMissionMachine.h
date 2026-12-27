@@ -145,7 +145,7 @@ public:
     unsigned int HolderID = 0;                      // player id, 0 for nobody
     unsigned short CargoSlot = 0;
     // Known once the loot is picked up.
-    unsigned int GoodID = 0;
+    TradeGoodID GoodID = NO_GOOD_ID;
 };
 
 // Does not own the records.

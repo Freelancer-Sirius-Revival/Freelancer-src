@@ -166,7 +166,7 @@ namespace
             }
             else if (reader->IsValue("archetype"))
             {
-                solar->ArchetypeID = pub::GetNicknameID(reader->GetValueString());
+                solar->ArchetypeID = (GameArchetypeID)pub::GetNicknameID(reader->GetValueString());
             }
             else if (reader->IsValue("loadout"))
             {
@@ -305,7 +305,7 @@ namespace
             }
             else if (reader->IsValue("cargo"))
             {
-                unsigned int goodID;
+                TradeGoodID goodID;
                 if (pub::GetGoodID(goodID, reader->GetValueString(0)) == 0)
                 {
                     MissionShipCargo entry;
@@ -417,7 +417,7 @@ MissionSolar::MissionSolar()
     , SpawnState(MISSION_OBJECT_UNSPAWNED)
     , Pilot(false)
     , Radius(DEFAULT_SOLAR_RADIUS)
-    , ArchetypeID(0)
+    , ArchetypeID(NO_ARCHETYPE_ID)
     , SystemID(NO_SYSTEM_ID)
     , LoadoutID(0)
     , VibeGroupID(-1)

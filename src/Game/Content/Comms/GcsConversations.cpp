@@ -658,8 +658,8 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
         {
         case GCS_FIDGET_SIMPLE:
         {
-            unsigned int const good = static_cast<CTradeGuide*>(GetShipGuide(m_Ship))->GetTradeGood();
-            if (good != 0 && RandomIndex(2) == 0)
+            TradeGoodID const good = static_cast<CTradeGuide*>(GetShipGuide(m_Ship))->GetTradeGood();
+            if (good != NO_GOOD_ID && RandomIndex(2) == 0)
                 line = new CGcsLineFidgetTradeIHear(m_System, shipID, 0, good);
             else
                 line = new CGcsLineFidgetTradeSimple(m_System, shipID, 0);

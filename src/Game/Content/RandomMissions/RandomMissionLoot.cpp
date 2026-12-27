@@ -82,7 +82,7 @@ float __cdecl GetRmBonusLootDropChance()
 void __cdecl LoadRmBonusLootSection(INIReader* reader)
 {
     RmBonusLootEntry record;
-    record.Archetype = 0;
+    record.Archetype = NO_ARCHETYPE_ID;
     record.NumToDropMin = 0;
     record.NumToDropMax = 0;
     record.DifficultyMin = 0.0f;
@@ -220,7 +220,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
         entry.SolarType = RM_SOLAR_NONE;
         entry.StringID = 0;
         entry.AnyFaction = false;
-        entry.ArchetypeID = 0;
+        entry.ArchetypeID = NO_ARCHETYPE_ID;
         entry.LoadoutID = 0;
         entry.HitpointsMin = 0.0f;
         entry.HitpointsMax = 0.0f;
@@ -252,7 +252,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             }
             else if (reader->IsValue("archetype"))
             {
-                entry.ArchetypeID = pub::GetNicknameID(reader->GetValueString());
+                entry.ArchetypeID = (GameArchetypeID)pub::GetNicknameID(reader->GetValueString());
             }
             else if (reader->IsValue("loadout"))
             {
@@ -311,7 +311,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             continue;
         if (!entry.AnyFaction && entry.Factions.empty())
             continue;
-        if (entry.ArchetypeID == 0 || entry.LoadoutID == 0)
+        if (entry.ArchetypeID == NO_ARCHETYPE_ID || entry.LoadoutID == 0)
             continue;
         if (entry.HitpointsMin <= 0.0f)
             continue;
@@ -387,7 +387,7 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
         {
             RmCriticalLoot fresh;
             fresh.Name = 0;
-            fresh.ArchetypeID = 0;
+            fresh.ArchetypeID = NO_ARCHETYPE_ID;
             fresh.AnyFaction = false;
             g_RmCriticalLoot.push_back(fresh);
         }

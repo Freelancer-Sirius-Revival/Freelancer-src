@@ -666,7 +666,7 @@ namespace
     }
 
     // Empty for an unknown good.
-    FixedString<0x40> MakeGoodName(unsigned int goodID)
+    FixedString<0x40> MakeGoodName(TradeGoodID goodID)
     {
         FixedString<0x40> name;
         name.Clear();
@@ -1109,9 +1109,9 @@ CGcsLineTradeStatus::CGcsLineTradeStatus(CSystemInfo* system, unsigned int speak
     BeginText(4);
 
     CTradeGuide* const guide = static_cast<CTradeGuide*>(GetShipGuide(ship));
-    unsigned int const tradeGood = guide->GetTradeGood();
+    TradeGoodID const tradeGood = guide->GetTradeGood();
     char const* preposition = nullptr;
-    if (tradeGood != 0)
+    if (tradeGood != NO_GOOD_ID)
     {
         PushFormationVoiceLine(ship, "gcs_trade_carrying", "+");
         PushText(MakeGoodName(tradeGood));
@@ -1119,8 +1119,8 @@ CGcsLineTradeStatus::CGcsLineTradeStatus(CSystemInfo* system, unsigned int speak
     }
     else
     {
-        unsigned int const returnGood = guide->GetReturnGood();
-        if (returnGood == 0)
+        TradeGoodID const returnGood = guide->GetReturnGood();
+        if (returnGood == NO_GOOD_ID)
         {
             System = nullptr;
             return;
@@ -1635,7 +1635,7 @@ CGcsLineFidgetTradeRumor::CGcsLineFidgetTradeRumor(CSystemInfo* system, unsigned
 
 // Retail: 0x06edfb40
 CGcsLineFidgetTradeIHear::CGcsLineFidgetTradeIHear(CSystemInfo* system, unsigned int speaker,
-                                                   unsigned int listener, unsigned int good)
+                                                   unsigned int listener, TradeGoodID good)
     : CGcsLine(system, speaker, listener)
 {
     if (!CanSpeak(VOICE_ROLE_FIDGET))

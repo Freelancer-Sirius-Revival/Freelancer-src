@@ -84,8 +84,8 @@ void ContentPlayerStats::LoadValue(INIReader* reader)
     if (reader->IsValue("ship_type_killed"))
     {
         int count = reader->GetValueInt(1);
-        unsigned int shipType = (unsigned int)reader->GetValueInt(0);
-        ShipTypesKilled.emplace(shipType, count);
+        GameArchetypeID shipArchID = (GameArchetypeID)reader->GetValueInt(0);
+        ShipTypesKilled.emplace(shipArchID, count);
         return;
     }
     if (reader->IsValue("rm_completed"))

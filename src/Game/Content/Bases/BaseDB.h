@@ -157,7 +157,7 @@ extern bool g_BaseMissionTypesInMultiplayer;
 // One good of a market list.
 struct BaseCommodity
 {
-    unsigned int GoodID;
+    TradeGoodID GoodID;
     // 1 for a good for sale, the market's minimum inventory for a good in demand.
     unsigned int Count;
 };

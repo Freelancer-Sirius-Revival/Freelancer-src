@@ -637,7 +637,7 @@ namespace
     // An unknown good is left out.
     void ParseScanForCargo(INIReader* reader, std::string const& faction, CFactionProps* props)
     {
-        unsigned int good = 0;
+        TradeGoodID good = NO_GOOD_ID;
         if (pub::GetGoodID(good, reader->GetValueString(0)) != 0)
         {
             g_Fdump(FDUMP_ERROR,
@@ -649,7 +649,7 @@ namespace
         }
 
         FactionScanCargo cargo;
-        cargo.Archetype = 0;
+        cargo.Archetype = NO_ARCHETYPE_ID;
         cargo.Level = SCAN_LEVEL_LOW;
         pub::SpaceObj::GetArchetypeID(good, cargo.Archetype);
         int const level = reader->GetValueInt(1);
@@ -839,7 +839,7 @@ void __cdecl CFactionProps::LoadFactionGoods(INIReader* reader)
                             __FILE__, __LINE__, reader->GetFileName(), reader->GetValueString(0));
                     continue;
                 }
-                unsigned int good = 0;
+                TradeGoodID good = NO_GOOD_ID;
                 if (pub::GetGoodID(good, reader->GetValueString(0)) != 0)
                 {
                     g_Fdump(FDUMP_ERROR,

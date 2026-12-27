@@ -116,9 +116,9 @@ void __cdecl GetNpcArchFactions(std::vector<unsigned int> const& npcArchs,
         if (props == nullptr)
             continue;
         bool all = true;
-        for (unsigned int archID : npcArchs)
+        for (unsigned int npcArchID : npcArchs)
         {
-            if (!Contains(props->NpcShips, archID))
+            if (!Contains(props->NpcShips, npcArchID))
             {
                 all = false;
                 break;
@@ -138,9 +138,9 @@ void __cdecl GetNpcClassFactions(std::vector<unsigned int> const& classIDs,
     for (unsigned int group : *groups)
     {
         CFactionProps const* const props = GetFactionProps(group);
-        for (unsigned int archID : props->NpcShips)
+        for (unsigned int npcArchID : props->NpcShips)
         {
-            NpcShipArch const* const arch = FindNpcShipArch(archID, &g_NpcShipArchs);
+            NpcShipArch const* const arch = FindNpcShipArch(npcArchID, &g_NpcShipArchs);
             bool const shared = !IntersectIDs(classIDs, arch->NpcClasses).empty();
             if (shared)
             {
@@ -159,9 +159,9 @@ void __cdecl GetShipLineFactions(EncounterShip const* ship, std::vector<unsigned
     for (unsigned int group : *groups)
     {
         CFactionProps const* const props = GetFactionProps(group);
-        for (unsigned int archID : props->NpcShips)
+        for (unsigned int npcArchID : props->NpcShips)
         {
-            NpcShipArch const* const arch = FindNpcShipArch(archID, &g_NpcShipArchs);
+            NpcShipArch const* const arch = FindNpcShipArch(npcArchID, &g_NpcShipArchs);
             if (NpcArchFitsShipLine(ship, arch))
             {
                 AppendUnique(out, group);
@@ -181,7 +181,7 @@ bool __cdecl NpcArchFitsShipLine(EncounterShip const* ship, NpcShipArch const* a
         {
             if (Contains(arch->NpcClasses, classID))
                 continue;
-            std::map<unsigned int, std::vector<unsigned int>>::const_iterator properties =
+            std::map<GameArchetypeID, std::vector<unsigned int>>::const_iterator properties =
                 g_RmShipMissionProperties.find(arch->ShipArchetype);
             if (properties != g_RmShipMissionProperties.end() &&
                 Contains(properties->second, classID))
@@ -210,11 +210,11 @@ bool __cdecl FactionHasNpcClass(unsigned int group, std::vector<unsigned int> co
     CFactionProps const* const props = GetFactionProps(group);
     if (props == nullptr)
         return result;
-    for (unsigned int archID : props->NpcShips)
+    for (unsigned int npcArchID : props->NpcShips)
     {
         for (unsigned int classID : classIDs)
         {
-            NpcShipArch const* const arch = FindNpcShipArch(archID, &g_NpcShipArchs);
+            NpcShipArch const* const arch = FindNpcShipArch(npcArchID, &g_NpcShipArchs);
             if (arch != nullptr && Contains(arch->NpcClasses, classID))
             {
                 result = true;
@@ -231,9 +231,9 @@ void __cdecl GetFactionShipLineArchs(unsigned int group, EncounterShip const* sh
 {
     out->clear();
     CFactionProps const* const props = GetFactionProps(group);
-    for (unsigned int archID : props->NpcShips)
+    for (unsigned int npcArchID : props->NpcShips)
     {
-        NpcShipArch* const arch = FindNpcShipArch(archID, &g_NpcShipArchs);
+        NpcShipArch* const arch = FindNpcShipArch(npcArchID, &g_NpcShipArchs);
         if (NpcArchFitsShipLine(ship, arch))
             out->push_back(arch);
     }
@@ -251,9 +251,9 @@ NpcShipArch* __cdecl PickFactionShipLineArch(unsigned int group, EncounterShip c
     {
         candidates.clear();
         CFactionProps const* const props = GetFactionProps(group);
-        for (unsigned int archID : props->NpcShips)
+        for (unsigned int npcArchID : props->NpcShips)
         {
-            NpcShipArch* const arch = FindNpcShipArch(archID, &g_NpcShipArchs);
+            NpcShipArch* const arch = FindNpcShipArch(npcArchID, &g_NpcShipArchs);
             if (NpcArchFitsShipLine(ship, arch))
                 candidates.push_back(arch);
         }
@@ -342,7 +342,7 @@ namespace
 } // namespace
 
 // Retail: 0x06f35bf0
-void __cdecl FitCargoToHold(unsigned int shipArchID, std::vector<CargoPick>* cargo)
+void __cdecl FitCargoToHold(GameArchetypeID shipArchID, std::vector<CargoPick>* cargo)
 {
     unsigned int holdSize = 0;
     pub::GetCargoHoldSize(shipArchID, holdSize);
@@ -389,11 +389,11 @@ void __cdecl FitCargoToHold(unsigned int shipArchID, std::vector<CargoPick>* car
 }
 
 // Retail: 0x06f35db0
-void __cdecl FilterCargoPicks(std::vector<unsigned int> const& goods,
+void __cdecl FilterCargoPicks(std::vector<TradeGoodID> const& goods,
                               std::vector<BaseCommodity> const& market,
                               std::vector<CargoPick>* out)
 {
-    for (unsigned int good : goods)
+    for (TradeGoodID good : goods)
     {
         for (BaseCommodity const& entry : market)
         {
@@ -450,8 +450,8 @@ void __cdecl GenerateCargo(ContentNpcShipParams* params, std::vector<CargoPick>*
         if (props == nullptr)
             return;
         bool picked = false;
-        unsigned int good = 0;
-        unsigned int returnGood = 0;
+        TradeGoodID good = NO_GOOD_ID;
+        TradeGoodID returnGood = NO_GOOD_ID;
 
         if (fromBase != nullptr)
         {
@@ -549,7 +549,7 @@ void __cdecl GenerateCargo(ContentNpcShipParams* params, std::vector<CargoPick>*
 
         desc->TradeGood = good;
         desc->ReturnGood = returnGood;
-        if (good == 0)
+        if (good == NO_GOOD_ID)
             continue;
 
         CargoPick const pick(good, 1, 1.0f);

@@ -21,7 +21,7 @@ NpcShipArchMap g_NpcShipArchs;
 NpcCharacterDescMap g_SpecificNpcs;
 
 NpcShipArch::NpcShipArch()
-    : ShipArchetype(0)
+    : ShipArchetype(NO_ARCHETYPE_ID)
     , Loadout(0)
     , StateGraph(-1)
     , Level(0)
@@ -112,7 +112,7 @@ NpcShipArch* __cdecl FindNpcShipArch(unsigned int id, NpcShipArchMap* map)
 }
 
 // Retail: 0x06f324d0
-NpcShipArch* __cdecl FindNpcShipArchByShip(unsigned int shipArchetype, NpcShipArchMap* map)
+NpcShipArch* __cdecl FindNpcShipArchByShip(GameArchetypeID shipArchetype, NpcShipArchMap* map)
 {
     for (auto& [archID, arch] : *map)
     {

@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "Common/IDTypes.h"
 #include "Common/WeightedVector.h"
 
 #include <list>
@@ -19,13 +20,13 @@ struct CSystemInfo;
 // A good that a ship can carry.
 struct CargoPick
 {
-    unsigned int GoodID;
+    TradeGoodID GoodID;
     unsigned int Count;
     float Weight;           // its share of the hold
 
     CargoPick() = default;
     CargoPick(BaseCommodity const* entry, float weight);
-    CargoPick(unsigned int goodID, unsigned int count, float weight)
+    CargoPick(TradeGoodID goodID, unsigned int count, float weight)
         : GoodID(goodID)
         , Count(count)
         , Weight(weight)
@@ -35,10 +36,10 @@ struct CargoPick
 
 // Divides 80 % of the hold among the goods by weight, minus the space their counts already take.
 // Goods without space for one unit are removed.
-void __cdecl FitCargoToHold(unsigned int shipArchID, std::vector<CargoPick>* cargo);
+void __cdecl FitCargoToHold(GameArchetypeID shipArchID, std::vector<CargoPick>* cargo);
 
 // Appends the goods of the faction that the market has, with their counts as weights.
-void __cdecl FilterCargoPicks(std::vector<unsigned int> const& goods,
+void __cdecl FilterCargoPicks(std::vector<TradeGoodID> const& goods,
                               std::vector<BaseCommodity> const& market,
                               std::vector<CargoPick>* out);
 

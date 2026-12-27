@@ -126,9 +126,9 @@ FLootProps* __cdecl FindDefaultEquipmentLootProps()
 }
 
 // Retail: 0x06f05060
-FLootProps* __cdecl FindLootProps(unsigned int nickname)
+FLootProps* __cdecl FindLootProps(TradeGoodID goodID)
 {
-    return FindLootPropsByID(nickname);
+    return FindLootPropsByID((unsigned int)goodID);
 }
 
 // Retail: 0x06f05440
