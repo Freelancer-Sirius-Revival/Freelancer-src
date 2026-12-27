@@ -158,6 +158,9 @@ docs](#fixes), the comment gives the ID or heading of the entry.
   - The original has plain integers. `enum class` came with C++11 in 2011. The decomp uses it because
     the type needs no operators and compiles to the same instructions as `unsigned int`. A function
     returns a `struct` with a constructor through a hidden pointer.
+- A parameter for flags has the enum of the flags as its type
+  (`SetControlExclusion(ControlExclusion flags)`). An enum gets an `operator|` only when callers
+  combine its enumerators (`StaticControlFlags`).
 - A float has a float type, also in a packet or file record that is copied as bytes. A position,
   direction or size of three floats is a `Vector`, a colour a `ColorRGB`, unless the code walks the
   floats by index.

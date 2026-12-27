@@ -161,8 +161,8 @@ public:
     bool GetExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) const;
     IBehaviorManager* GetBehaviorInterface() const;  // retail: get_behavior_interface
 
-    void SetControlExclusion(unsigned int flags);  // retail: set_control_exclusion
-    bool IsControlExcluded(unsigned int flags) const;  // retail: is_control_excluded
+    void SetControlExclusion(ControlExclusion flags);  // retail: set_control_exclusion
+    bool IsControlExcluded(ControlExclusion flags) const;  // retail: is_control_excluded
     float GetCloakPercentage() const;  // retail: get_cloak_percentage
     int IsCloaked() const;  // retail: is_cloaked
     unsigned GetBase() const;  // retail: get_base
@@ -254,7 +254,7 @@ protected:
     mutable float m_ExplosionDmgRadius;
     mutable Vector m_ExplosionDmgCenter;
     std::vector<DockAnimInfo> m_DockingPoints;
-    unsigned int m_ControlExclusion;
+    ControlExclusion m_ControlExclusion;
     IBehaviorManager* m_BehaviorMgr;
     float m_Power;
     float m_MaxPower;               // the capacity of all power plants

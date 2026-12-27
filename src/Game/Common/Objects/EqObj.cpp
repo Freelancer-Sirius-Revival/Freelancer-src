@@ -81,7 +81,7 @@ CEqObj::CEqObj(Class objectClass)
     m_ExplosionDmgCached = false;
     m_ExplosionDmgRadius = 0.0f;
     m_ExplosionDmgCenter = {0.0f, 0.0f, 0.0f};
-    m_ControlExclusion = 0;
+    m_ControlExclusion = CONTROL_EXCLUSION_NONE;
     m_BehaviorMgr = nullptr;
     m_Power = 0.0f;
     m_MaxPower = 0.0f;
@@ -976,13 +976,13 @@ IBehaviorManager* CEqObj::GetBehaviorInterface() const
 }
 
 // Retail: 0x062ac2e0
-void CEqObj::SetControlExclusion(unsigned int flags)
+void CEqObj::SetControlExclusion(ControlExclusion flags)
 {
     m_ControlExclusion = flags;
 }
 
 // Retail: 0x062ac2f0
-bool CEqObj::IsControlExcluded(unsigned int flags) const
+bool CEqObj::IsControlExcluded(ControlExclusion flags) const
 {
     return (m_ControlExclusion & flags) != 0;
 }

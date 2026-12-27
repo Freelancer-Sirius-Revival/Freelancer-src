@@ -1145,7 +1145,7 @@ SERVER_API int __cdecl Relocate(const unsigned int& objID, const unsigned int& s
     targetSystem->AddShip(obj, &parms, pos, orient);
     CObject* const shipRaw = obj->GetCObject();
     if (shipRaw != nullptr && IsObjectClass(shipRaw, CObject::CLASS_SHIP))
-        static_cast<CShip*>(shipRaw)->SetControlExclusion(0);
+        static_cast<CShip*>(shipRaw)->SetControlExclusion(CONTROL_EXCLUSION_NONE);
     return 0;
 }
 
