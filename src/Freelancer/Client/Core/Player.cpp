@@ -540,6 +540,8 @@ void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer)
 
 void MarkFactionMet(ReputationGroupID factionID)
 {
+    if (factionID == NO_AFFILIATION)
+        return;
     unsigned char const flags = GetPlayerVisitFlags((unsigned)factionID);
     if ((flags & VISIT_SHOWN) == 0)
         SetPlayerVisitFlags((unsigned)factionID, (unsigned char)(flags | VISIT_SHOWN | VISIT_FACTION), true);

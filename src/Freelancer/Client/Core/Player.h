@@ -83,6 +83,7 @@ extern bool g_PlayerVisitAll;
 unsigned char GetPlayerVisitFlags(unsigned id);
 // Replaces the flags, so pass the old ones too. Does nothing when all flags are set already.
 void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer);
+// Does nothing for NO_AFFILIATION.
 void MarkFactionMet(ReputationGroupID factionID);
 void ClearPlayerVisitMap();
 // Sets only these two values; the model and the collision groups stay.

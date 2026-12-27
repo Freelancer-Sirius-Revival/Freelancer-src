@@ -875,9 +875,7 @@ void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
         return;
     OnHotspotLeave(cookie, point);
 
-    ReputationGroupID const faction = m_Props.FactionID;
-    if (faction != NO_AFFILIATION)
-        MarkFactionMet(faction);
+    MarkFactionMet(m_Props.FactionID);
 
     if (CNavBar::BarCharacterClicked(this, m_Role))
         return;
