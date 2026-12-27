@@ -17,6 +17,7 @@
 #include "Common/SystemManager.h"
 #include "Common/DecompExtended.h"
 
+#include <algorithm>
 #include <cstring>
 
 // Constants local to this file.
@@ -117,8 +118,7 @@ namespace
     DecompExtended::Registration s_LootKeysRegistration(LOOT_KEYS);
 
     // The loot preference and the scan_for_cargo list of the personality decide.
-    bool IsWantedLoot(IObjRW const* candidate, CLoot const* loot,
-                      pub::AI::Personality::JobStruct const& job)
+    bool IsWantedLoot(CLoot const* loot, pub::AI::Personality::JobStruct const& job)
     {
         if (loot->CanAITractor() == 0)
             return false;
@@ -128,16 +128,10 @@ namespace
         {
             if ((job.LootPreferenceMask & pub::AI::Personality::JobStruct::LOOT_PREF_COMMODITIES) == 0)
                 return false;
-            int const listCount = job.ScanForCargoCount;
-            TradeGoodID goodID = NO_GOOD_ID;
-            if (listCount > 0 && candidate->GetGoodID(goodID) == 0)
-            {
-                int goodIndex = 0;
-                while (goodIndex < listCount && job.ScanForCargo[goodIndex] != (GameArchetypeID)goodID)
-                    ++goodIndex;
-                if (goodIndex >= listCount)
-                    return false;
-            }
+            GameArchetypeID const* const listEnd = job.ScanForCargo + job.ScanForCargoCount;
+            if (job.ScanForCargoCount > 0 &&
+                std::find(job.ScanForCargo, listEnd, loot->ContentsArch()->GetID()) == listEnd)
+                return false;
         }
         else if (kind == Archetype::A_CLASS_REPAIR_KIT || kind == Archetype::A_CLASS_SHIELD_BATTERY)
         {
@@ -300,7 +294,7 @@ bool CLootBehavior::AcquireLootTarget()
         if (s_FixNpcLootScanSkipsOversized && !FitsIntoHold(loot, sys))
             continue;
 
-        if (!IsWantedLoot(candidate, loot, job))
+        if (!IsWantedLoot(loot, job))
         {
             if (!skipUnwanted)
                 break;

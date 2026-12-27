@@ -358,10 +358,13 @@ namespace IServerImplHook
 				return true;
 
 			const std::wstring charName = EventCharName(client);
+			// Decomp port: the cargo has archetypes, the sale names a good. They differ when a good has
+			// another nickname than its equipment.
+			const ArchId soldArchId = Good2Arch((GoodId)gsi.GoodID);
 			bool legalSell = false;
 			for (const auto& cargo : lstCargo.value())
 			{
-				if (cargo.iArchId == (ArchId)gsi.GoodID)
+				if (cargo.iArchId == soldArchId)
 				{
 					legalSell = true;
 					// Decomp port: the count has no sign; a negative one is a very large number.

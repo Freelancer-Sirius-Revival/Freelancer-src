@@ -2120,8 +2120,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
         item->SetEquipped(true);
         NNVoiceEnqueue(NN_VOICE_MOUNTED_ID, false);
 
-        // Takes the good id: an item whose good has another nickname makes no sound.
-        InventoryShipModel::PlayMountSound((GameArchetypeID)Arch2Good(item->ArchID));
+        InventoryShipModel::PlayMountSound(item->ArchID);
 
         JoinFirstWeaponGroup(item->ArchID, hardpoint);
 
