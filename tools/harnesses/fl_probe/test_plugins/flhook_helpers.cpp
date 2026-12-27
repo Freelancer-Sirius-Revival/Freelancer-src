@@ -237,7 +237,7 @@ namespace
 
 	void SolarPart(ClientId client)
 	{
-		const uint base = CreateID("li01_01_base");
+		const BaseId base = static_cast<BaseId>(CreateID("li01_01_base"));
 		const auto byName = Hk::Solar::GetBaseByWildcard(L"planet manhattan");
 		// A base of the story has the same name.
 		Check("base by name", byName.has_value() && byName.value()->NicknameID == base);
@@ -249,7 +249,7 @@ namespace
 
 		const auto nickname = Hk::Client::GetBaseNickByID(base);
 		Check("base nickname", nickname.has_value() && ToLower(nickname.value()) == L"li01_01_base");
-		CheckError("nickname of no base", Hk::Client::GetBaseNickByID(12345), Error::InvalidBase);
+		CheckError("nickname of no base", Hk::Client::GetBaseNickByID(static_cast<BaseId>(12345)), Error::InvalidBase);
 		const auto system = Hk::Client::GetPlayerSystem(client);
 		Check("system nickname", system.has_value() && ToLower(system.value()) == L"li01");
 		CheckError("nickname of no system", Hk::Client::GetSystemNickByID(static_cast<SystemId>(12345)), Error::InvalidSystem);
@@ -257,7 +257,7 @@ namespace
 		CheckValue("system by nickname", Hk::Player::GetSystemByNickname(L"li01"), CreateID("li01"));
 		CheckError("system of no nickname", Hk::Player::GetSystemByNickname("no_such_system"), Error::InvalidSystem);
 
-		const auto affiliation = Hk::Solar::GetAffiliation(base);
+		const auto affiliation = Hk::Solar::GetAffiliation(static_cast<uint>(base));
 		ReputationGroupID police = NO_AFFILIATION;
 		pub::Reputation::GetReputationGroup(police, "li_p_grp");
 		CheckValue("affiliation of a base", affiliation, police);
@@ -267,7 +267,7 @@ namespace
 		const auto price = Hk::Solar::GetCommodityPrice(base, static_cast<GoodId>(CreateID("commodity_food")));
 		Check("price of food", price.has_value() && price.value() > 0.0f);
 		CheckError("price of nothing", Hk::Solar::GetCommodityPrice(base, static_cast<GoodId>(12345)), Error::InvalidGood);
-		CheckError("price at no base", Hk::Solar::GetCommodityPrice(12345, static_cast<GoodId>(CreateID("commodity_food"))), Error::InvalidBase);
+		CheckError("price at no base", Hk::Solar::GetCommodityPrice(static_cast<BaseId>(12345), static_cast<GoodId>(CreateID("commodity_food"))), Error::InvalidBase);
 
 		const auto health = Hk::Admin::GetBaseStatus(L"li01_03_base");
 		Check("base health", health.has_value() && health.value().maxHealth > 0.0f);
@@ -293,7 +293,7 @@ namespace
 		// Cargo that the base does not sell.
 		const auto gold = static_cast<GoodId>(CreateID("commodity_cardamine"));
 		std::list<TradeGoodID> goods;
-		Hk::Client::GetItemsForSale(CreateID("li01_01_base"), goods);
+		Hk::Client::GetItemsForSale(static_cast<BaseId>(CreateID("li01_01_base")), goods);
 		Check("goods for sale", goods.size() > 20, std::to_string(goods.size()));
 		Check("food is for sale", std::ranges::find(goods, static_cast<GoodId>(CreateID("commodity_food"))) != goods.end());
 		Check("cardamine is not for sale", std::ranges::find(goods, gold) == goods.end());
@@ -423,7 +423,7 @@ namespace
 
 		CheckError("InstantDock at nothing", InstantDock(client, 12345), Error::PlayerNotInSpace);
 		CheckError("Beam to no name", Beam(client, L"no_such_base"), Error::InvalidBaseName);
-		CheckError("Beam to no base", Beam(client, 12345u), Error::InvalidBase);
+		CheckError("Beam to no base", Beam(client, static_cast<BaseId>(12345)), Error::InvalidBase);
 		CheckError("Beam to a forbidden base", Beam(client, L"li01_15_base"), Error::InvalidBaseName);
 		CheckError("Beam to a base in brackets", Beam(client, L"br_m_hydrocarbon_miner"), Error::InvalidBaseName);
 
@@ -438,7 +438,7 @@ namespace
 	void MovedPart(ClientId client)
 	{
 		const auto location = Hk::Solar::GetLocation((uint)client, IdType::Client);
-		const auto* manhattan = Universe::GetBase(CreateID("li01_01_base"));
+		const auto* manhattan = Universe::GetBase(static_cast<BaseId>(CreateID("li01_01_base")));
 		const auto planet = Hk::Solar::GetLocation(manhattan->SpaceObjectID, IdType::Solar);
 		Check("place after the move", location.has_value() && planet.has_value());
 		if (location.has_value() && planet.has_value())
