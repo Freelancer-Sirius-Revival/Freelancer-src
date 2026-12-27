@@ -22,7 +22,7 @@ namespace Reputation { struct Relation; }   // Common/Reputation.h
 
 struct NNPlayerInfoFaction
 {
-    unsigned GroupID;
+    ReputationGroupID GroupID;
     float Attitude;
 };
 
@@ -100,7 +100,7 @@ private:
     void CloseFactionInfocard();
     // affiliation is the player's own faction, whose name pulses.
     static void ShowFaction(FactionRow& row, NNPlayerInfoFaction const& faction,
-                            unsigned affiliation);
+                            ReputationGroupID affiliation);
     static void HideRow(FactionRow& row);
 
     CNNPlayerInfo(CNNPlayerInfo const&) = delete;

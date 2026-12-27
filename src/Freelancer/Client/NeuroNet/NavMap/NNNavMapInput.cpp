@@ -157,7 +157,7 @@ bool CNNNavMap::ShowZoneInfoCard()
         NavMapZoneAt(m_CurrentSystem, &pos, false, true, m_DebugShowAll);
     if (zone == nullptr)
         return false;
-    unsigned char visit = GetPlayerVisitFlags(zone->GetID());
+    unsigned char visit = GetPlayerVisitFlags((unsigned)zone->GetID());
     visit = (unsigned char)(visit | zone->GetVisit());
     int const idsInfo = zone->GetIDsInfo();
     int const idsName = zone->GetName();

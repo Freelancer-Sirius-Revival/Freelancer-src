@@ -1634,7 +1634,7 @@ void IClientImpl::SendServerMiscObjUpdateObjectGroup(unsigned int /*clientID*/, 
     {
         return;
     }
-    ship->GroupID = groupID;
+    ship->GroupID = (PlayerGroupID)groupID;
 }
 
 // A group member's answer to a mission offer.
@@ -1668,7 +1668,7 @@ void IClientImpl::SendServerMiscObjUpdateAffiliation(unsigned int /*clientID*/, 
             return;
         }
         int const vibe = (int)eq->GetVibe();
-        Reputation::Vibe::SetAffiliation(vibe, affiliation, true);
+        Reputation::Vibe::SetAffiliation(vibe, (ReputationGroupID)affiliation, true);
         return;
     }
     if (GetPlayerCharacterID() != objectID)
@@ -1676,7 +1676,7 @@ void IClientImpl::SendServerMiscObjUpdateAffiliation(unsigned int /*clientID*/, 
         return;
     }
     int const playerVibe = GetPlayerRepVibe();
-    Reputation::Vibe::SetAffiliation(playerVibe, affiliation, true);
+    Reputation::Vibe::SetAffiliation(playerVibe, (ReputationGroupID)affiliation, true);
 }
 
 // Retail: 0x0053e200
@@ -1704,7 +1704,7 @@ void IClientImpl::SendServerMiscObjUpdateRank(unsigned int clientID, unsigned in
 void IClientImpl::SendServerMiscObjUpdatePlayerGroup(unsigned int /*clientID*/, unsigned int playerID,
                                                      unsigned int groupID)
 {
-    ChatSetPlayerGroupID(playerID, groupID);
+    ChatSetPlayerGroupID(playerID, (PlayerGroupID)groupID);
 }
 
 // Retail: 0x0053e250

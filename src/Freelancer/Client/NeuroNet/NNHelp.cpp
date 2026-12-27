@@ -499,7 +499,7 @@ namespace
         wcscat(g_NNTextScratchB, LINE_BREAK);
 
         int const vibe = (int)ship->GetVibe();
-        unsigned affiliation = 0;
+        ReputationGroupID affiliation = NO_AFFILIATION;
         Reputation::Vibe::GetAffiliation(vibe, affiliation, false);
         unsigned const affiliationCard = Reputation::GetInfoCard(affiliation);
         if (affiliationCard != 0)

@@ -13,10 +13,10 @@
 
 namespace
 {
-    std::map<unsigned, float> s_Feelings;       // by faction, empty in single player
+    std::map<ReputationGroupID, float> s_Feelings;  // by faction, empty in single player
     unsigned s_Revision = 0;
 
-    void SetFeelings(std::map<unsigned, float> const& feelings)
+    void SetFeelings(std::map<ReputationGroupID, float> const& feelings)
     {
         if (feelings == s_Feelings)
             return;
@@ -37,7 +37,7 @@ void StorePlayerReputations(Reputation::Relation const* table, int count)
 {
     if (SinglePlayer())
         return;
-    std::map<unsigned, float> feelings;
+    std::map<ReputationGroupID, float> feelings;
     for (int entry = 0; entry < count; ++entry)
         feelings[table[entry].GroupID] = table[entry].Feeling;
     SetFeelings(feelings);
@@ -48,7 +48,7 @@ void ForgetPlayerReputations()
     SetFeelings({});
 }
 
-bool GetPlayerGroupFeeling(unsigned groupID, float* outFeeling)
+bool GetPlayerGroupFeeling(ReputationGroupID groupID, float* outFeeling)
 {
     auto const known = s_Feelings.find(groupID);
     if (known != s_Feelings.end())

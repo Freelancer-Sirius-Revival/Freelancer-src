@@ -79,7 +79,7 @@ namespace
     // For names without player data. Nothing writes to it.
     ChatPlayerInfo* ChatZeroPlayerInfo()
     {
-        static ChatPlayerInfo zero = {0u, 0u, NO_SYSTEM_ID};
+        static ChatPlayerInfo zero = {NO_PLAYER_GROUP_ID, 0u, NO_SYSTEM_ID};
         return &zero;
     }
 
@@ -102,7 +102,7 @@ namespace
     {
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
-        return (int)(ea->Info->GroupID - eb->Info->GroupID);
+        return (int)((unsigned)ea->Info->GroupID - (unsigned)eb->Info->GroupID);
     }
 
     // Retail: 0x00466710
@@ -136,7 +136,7 @@ namespace
     {
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
-        return (int)(eb->Info->GroupID - ea->Info->GroupID);
+        return (int)((unsigned)eb->Info->GroupID - (unsigned)ea->Info->GroupID);
     }
 
     // Retail: 0x00466960
@@ -614,9 +614,9 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
     {
         RenderDisplayList& text = cell->Source;
         StartCellText(text, TEXT_JUSTIFY_CENTER, detailStyle);
-        if (entry->Info->GroupID != 0)
+        if (entry->Info->GroupID != NO_PLAYER_GROUP_ID)
         {
-            swprintf(buffer, sizeof(buffer) / sizeof(buffer[0]), L"%u", entry->Info->GroupID);
+            swprintf(buffer, sizeof(buffer) / sizeof(buffer[0]), L"%u", (unsigned)entry->Info->GroupID);
             CTextNode value(buffer, -1);
             text.Append(value);
         }

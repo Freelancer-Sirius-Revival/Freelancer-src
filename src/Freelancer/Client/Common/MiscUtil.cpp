@@ -92,7 +92,7 @@ namespace
     // A variant below 0 stands for the plain name.
     void AppendZoneName(wchar_t** cursor, wchar_t const* end, unsigned zoneID, int variant)
     {
-        Universe::IZone const* zone = Universe::GetZone(zoneID);
+        Universe::IZone const* zone = Universe::GetZone((SpaceZoneID)zoneID);
         if (zone != nullptr)
         {
             if (variant < 0)
@@ -401,7 +401,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
         case L'F':
         {
             unsigned const name =
-                Reputation::GetName(val->Value);
+                Reputation::GetName((ReputationGroupID)val->Value);
             if (name == 0xffffffff)
                 break;
             if (variant < 0)

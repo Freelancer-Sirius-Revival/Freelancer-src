@@ -338,7 +338,7 @@ bool IsShipWithAffiliation(IObjRW const* object)
     if (shipObject == nullptr || !IsObjectClass(shipObject, CObject::CLASS_SHIP))
         return false;
     int const vibe = (int)(static_cast<CEqObj const*>(shipObject)->GetVibe());
-    unsigned affiliation = 0;
+    ReputationGroupID affiliation = NO_AFFILIATION;
     return Reputation::Vibe::GetAffiliation(vibe, affiliation, false) == VIBE_RESULT_OK;
 }
 
@@ -1467,7 +1467,7 @@ namespace
     void AppendFactionPrefix(CShip const* ship, wchar_t* text, size_t capacity)
     {
         int const vibe = (int)static_cast<CEqObj const*>(ship)->GetVibe();
-        unsigned affiliation = 0;
+        ReputationGroupID affiliation = NO_AFFILIATION;
         if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) != VIBE_RESULT_OK)
             return;
         unsigned const shortNameIDs = Reputation::GetShortName(affiliation);

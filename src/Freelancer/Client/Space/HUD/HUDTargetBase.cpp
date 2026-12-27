@@ -494,7 +494,7 @@ CShip* HUDShipOfObjRw(IObjRW* objRw)
 // Helpers local to this file.
 namespace
 {
-    unsigned HUDShipGroupID(CObject const* ship)
+    PlayerGroupID HUDShipGroupID(CObject const* ship)
     {
         return static_cast<CShip const*>(ship)->GroupID;
     }
@@ -968,7 +968,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMo
 
     CEqObj const* const eqObj = static_cast<CEqObj const*>(object);
     int const vibeID = (int)eqObj->GetVibe();
-    unsigned affiliation = 0;
+    ReputationGroupID affiliation = NO_AFFILIATION;
     if (Reputation::Vibe::GetAffiliation(vibeID, affiliation, false) != VIBE_RESULT_OK ||
         affiliation == NO_AFFILIATION)
     {
@@ -1115,7 +1115,7 @@ namespace
     {
         CObject const* const object = CObjectOfObjRW(gameobj);
         if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP) ||
-            HUDShipGroupID(object) == 0)
+            HUDShipGroupID(object) == NO_PLAYER_GROUP_ID)
         {
             return false;
         }

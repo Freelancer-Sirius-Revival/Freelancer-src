@@ -1315,7 +1315,7 @@ void NavMapRequestFocus(unsigned id, bool zoneFlag)
             for (Universe::SystemZone const& systemZone : *zones)
             {
                 Universe::IZone const* const zone = systemZone.Zone;
-                if (zone->GetID() != id)
+                if ((unsigned)zone->GetID() != id)
                     continue;
                 s_Request = {system->GetID(), true, zone->GetPos()};
                 return;

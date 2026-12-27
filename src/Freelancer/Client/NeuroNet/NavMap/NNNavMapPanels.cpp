@@ -427,7 +427,7 @@ void CNNNavMap::RefreshMissionZones()
              token != nullptr; token = token->Next)
         {
             if (token->TypeTag == FmtStr::TAG_ZONE_ID)
-                m_MissionZoneIDs.push_back(token->Value);
+                m_MissionZoneIDs.push_back((SpaceZoneID)token->Value);
         }
     }
 

@@ -223,8 +223,8 @@ namespace
     // Another player: member of the player's group or not.
     ContactKind OtherPlayerKind(CShip const* ship)
     {
-        unsigned const group = ship->GroupID;
-        if (group != 0)
+        PlayerGroupID const group = ship->GroupID;
+        if (group != NO_PLAYER_GROUP_ID)
         {
             IObjRW* const player = GetPlayerObjRW();
             CShip const* const playerShip = HUDShipOfObjRw(player);
@@ -506,7 +506,7 @@ namespace
     {
         int const vibe = (int)ship->GetVibe();
         unsigned shortName = 0;
-        unsigned group = 0;
+        ReputationGroupID group = NO_AFFILIATION;
         if (Reputation::Vibe::GetAffiliation(vibe, group, false) == VIBE_RESULT_OK)
         {
             shortName = Reputation::GetShortName(group);
@@ -549,7 +549,7 @@ namespace
         bool named = false;
         if (entry.WatchListed || s_AllPlayersShowFaction)
         {
-            unsigned group = 0;
+            ReputationGroupID group = NO_AFFILIATION;
             if (Reputation::Vibe::GetAffiliation(vibe, group, false) == VIBE_RESULT_OK &&
                 AppendFactionName(Reputation::GetShortName(group), name))
             {
@@ -1329,7 +1329,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW const* player, Vector const& playe
         if (!ship->IsPlayer())
         {
             int const vibe = (int)ship->GetVibe();
-            unsigned group = 0;
+            ReputationGroupID group = NO_AFFILIATION;
             if (Reputation::Vibe::GetAffiliation(vibe, group, false) != VIBE_RESULT_OK ||
                 group == NO_AFFILIATION)
             {
@@ -1871,7 +1871,7 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry const& entry, IObjRW 
             if (ship != nullptr && !ship->IsPlayer())
             {
                 int const vibe = (int)ship->GetVibe();
-                unsigned group = 0;
+                ReputationGroupID group = NO_AFFILIATION;
                 if (Reputation::Vibe::GetAffiliation(vibe, group, false) != VIBE_RESULT_OK ||
                     group == NO_AFFILIATION)
                 {

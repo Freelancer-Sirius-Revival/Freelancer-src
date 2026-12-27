@@ -538,11 +538,11 @@ void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer)
                               sizeof(block));
 }
 
-void MarkFactionMet(unsigned factionID)
+void MarkFactionMet(ReputationGroupID factionID)
 {
-    unsigned char const flags = GetPlayerVisitFlags(factionID);
+    unsigned char const flags = GetPlayerVisitFlags((unsigned)factionID);
     if ((flags & VISIT_SHOWN) == 0)
-        SetPlayerVisitFlags(factionID, (unsigned char)(flags | VISIT_SHOWN | VISIT_FACTION), true);
+        SetPlayerVisitFlags((unsigned)factionID, (unsigned char)(flags | VISIT_SHOWN | VISIT_FACTION), true);
 }
 
 void ClearPlayerVisitMap()

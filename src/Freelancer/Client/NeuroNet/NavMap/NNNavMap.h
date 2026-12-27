@@ -490,7 +490,7 @@ private:
     CWinControl* m_MissionFilter;
     CWinControl* m_FilterTitle;
     // The zones of the best path.
-    std::vector<unsigned> m_MissionZoneIDs;
+    std::vector<SpaceZoneID> m_MissionZoneIDs;
     TexShape* m_TerrainShapes[TERRAIN_SHAPES];
     // The zones of the current system that the map shows.
     std::vector<Universe::IZone const*> m_MapZones;

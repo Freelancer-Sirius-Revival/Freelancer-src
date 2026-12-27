@@ -219,13 +219,13 @@ namespace
 
     bool IsZoneVisited(Universe::IZone const* zone, unsigned char bit)
     {
-        unsigned char const flags = GetPlayerVisitFlags(zone->GetID());
+        unsigned char const flags = GetPlayerVisitFlags((unsigned)zone->GetID());
         unsigned char const own = zone->GetVisit();
         return ((flags | own) & bit) != 0;
     }
 
     bool ShadeZoneQualifies(Universe::IZone const* zone, int population, NavMapFilterMode filterMode,
-                            std::vector<unsigned> const& missionZoneIDs, int missionZoneCount)
+                            std::vector<SpaceZoneID> const& missionZoneIDs, int missionZoneCount)
     {
         if (filterMode == NAV_MAP_FILTER_POLITICAL)
             return population != 0 && !zone->HasPathLabel();
@@ -235,7 +235,7 @@ namespace
             return IsZoneVisited(zone, VISIT_ZONE_MINING);
         if (population == 0)
             return false;
-        unsigned const id = zone->GetID();
+        SpaceZoneID const id = zone->GetID();
         for (int index = 0; index < missionZoneCount; ++index)
         {
             if (missionZoneIDs[(size_t)index] == id)
@@ -290,7 +290,7 @@ namespace
         {
             for (int index = 0; index < population; ++index)
             {
-                unsigned group = 0;
+                ReputationGroupID group = NO_AFFILIATION;
                 float weight = 0.0f;
                 if (!zone->GetPopulationEntry(index, group, weight))
                     continue;

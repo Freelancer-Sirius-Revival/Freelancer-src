@@ -37,7 +37,7 @@ void ChatSetInputTarget(ChatID target);
 struct ChatPlayerInfo
 {
     // 0 without a group.
-    unsigned GroupID;
+    PlayerGroupID GroupID;
     unsigned Rank;
     StarSystemID SystemID;
 };
@@ -164,7 +164,7 @@ void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify);
 // notify posts a notice.
 void ChatPlayerLeft(unsigned playerID, bool notify);
 // Nothing happens for an unknown player.
-void ChatSetPlayerGroupID(unsigned playerID, unsigned value);
+void ChatSetPlayerGroupID(unsigned playerID, PlayerGroupID groupID);
 void ChatSetPlayerRank(unsigned playerID, unsigned rank);
 void ChatSetPlayerSystemID(unsigned playerID, StarSystemID systemID);
 // Null for an unknown player.
