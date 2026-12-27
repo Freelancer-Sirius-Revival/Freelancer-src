@@ -112,7 +112,7 @@ namespace
         result.ClientID = clientID;
         result.SystemID = (unsigned int)player.SystemID;
         result.BaseID = IsSetID(player.CurrentBase) ? player.CurrentBase : 0;
-        result.ShipID = result.BaseID == 0 ? player.ShipObjectID : 0;
+        result.ShipID = result.BaseID == 0 ? (unsigned int)player.ShipObjectID : 0;
         result.GroupID = (unsigned int)g_Players.GetGroupID(id);
         result.Admin = SinglePlayer() || (player.Account != nullptr && player.Account->Admin) ? 1 : 0;
         if (player.HasSelectedCharacter())

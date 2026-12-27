@@ -61,10 +61,10 @@ static_assert(sizeof(GroupPositionEntry) == 0x18, "GroupPositionEntry is 0x18 by
 
 // The place where the client starts a ship that launches from launchObjID. Without a launch
 // object it is shipPos.
-Vector ClientLaunchStart(CStarSystem* sys, unsigned int launchObjID, Vector const& shipPos,
+Vector ClientLaunchStart(CStarSystem* sys, WorldObjectID launchObjID, Vector const& shipPos,
                          Matrix const& shipOrient)
 {
-    if (launchObjID == 0)
+    if (launchObjID == NO_OBJECT_ID)
         return shipPos;
     CSrvGameObject const* const launchObj = sys->FindObject(launchObjID);
     CEqObj const* const launchEq = (launchObj != nullptr) ? launchObj->Ceqobj() : nullptr;
@@ -77,7 +77,7 @@ Vector ClientLaunchStart(CStarSystem* sys, unsigned int launchObjID, Vector cons
 // switch.
 struct PendingSystemMove
 {
-    unsigned int ShipID;
+    WorldObjectID ShipID;
     StarSystemID SystemID;
     Vector Position;
     Matrix Orientation;
@@ -104,7 +104,7 @@ PendingSystemMove const* FindPendingSystemMove(GameClientID sessionID)
 
 // The ship and the player leave sys. outParms gets the state of the ship.
 void SwitchShipOut(GameClientID sessionID, CSrvGameObject* ship, CStarSystem* sys,
-                   unsigned int gateID, CStarSystem* destSys, PhySys::CreateParms& outParms)
+                   WorldObjectID gateID, CStarSystem* destSys, PhySys::CreateParms& outParms)
 {
     StarSystemID const destSystemID = destSys->GetSystemInfo()->NicknameID;
 
@@ -133,7 +133,7 @@ void SwitchShipIn(PlayerSlot* player, GameClientID sessionID, CSrvGameObject* sh
     systemEnter.SystemID = destSys->GetSystemInfo()->NicknameID;
     systemEnter.PlayerID = sessionID;
     systemEnter.OtherSystemID = sys->GetSystemInfo()->NicknameID;
-    systemEnter.ArrivalObjID = (arrival != nullptr) ? arrival->GetID() : 0;
+    systemEnter.ArrivalObjID = (arrival != nullptr) ? arrival->GetID() : NO_OBJECT_ID;
     systemEnter.Position = pos;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &systemEnter);
 }
@@ -153,7 +153,7 @@ void CompletePendingSystemMove(PlayerSlot* player, GameClientID sessionID, CSrvG
         return;
 
     PhySys::CreateParms parms;
-    SwitchShipOut(sessionID, ship, sys, 0, destSys, parms);
+    SwitchShipOut(sessionID, ship, sys, NO_OBJECT_ID, destSys, parms);
     SwitchShipIn(player, sessionID, ship, sys, destSys, parms, nullptr, move.Position,
                  move.Orientation);
     AntiCheat::OnAdminTeleport(sessionID, move.Position);
@@ -163,7 +163,7 @@ void CompletePendingSystemMove(PlayerSlot* player, GameClientID sessionID, CSrvG
 
 // The jump animation at the gate has ended on the client. The ship goes to the other system.
 // Retail: 0x06cef600
-void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, GameClientID sessionID)
+void IServerImpl::SystemSwitchOutComplete(WorldObjectID shipID, GameClientID sessionID)
 {
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
@@ -227,7 +227,8 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, GameClientID sess
     // Without an arrival object the ship arrives at the origin.
     Vector pos;
     Matrix orient;
-    CSrvGameObject* const arrival = destSys->FindSolar(&destGate.ID);
+    WorldObjectID const destGateID = (WorldObjectID)destGate.ID;
+    CSrvGameObject* const arrival = destSys->FindSolar(&destGateID);
     if (arrival != nullptr)
     {
         static_cast<CSrvSolar*>(arrival)->ChooseSystemArrivalLocation(obj, pos, orient);
@@ -261,13 +262,13 @@ void IServerImpl::RequestCreateShip(GameClientID sessionID)
         g_ClientInterface->SendServerRequestCreateShipResp(sessionID, true, player->CreatedShipID);
         return;
     }
-    unsigned int flid = 0;
+    WorldObjectID flid = NO_OBJECT_ID;
     bool created = false;
     FLIDMaker* maker = FLIDMaker::GetInstance();
     if (maker != nullptr)
     {
         flid = maker->AllocateObjectID();
-        created = flid != 0;
+        created = flid != NO_OBJECT_ID;
     }
     player->CreatedShipID = flid;
     g_ClientInterface->SendServerRequestCreateShipResp(sessionID, created, flid);
@@ -275,7 +276,7 @@ void IServerImpl::RequestCreateShip(GameClientID sessionID)
 
 // Neither id is tested against the session.
 // Retail: 0x06cefaa0
-void IServerImpl::LaunchComplete(unsigned int baseObjID, unsigned int objectID)
+void IServerImpl::LaunchComplete(WorldObjectID baseObjID, WorldObjectID objectID)
 {
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
@@ -287,7 +288,7 @@ void IServerImpl::LaunchComplete(unsigned int baseObjID, unsigned int objectID)
 
 // Neither id is tested against the session.
 // Retail: 0x06cefae0
-void IServerImpl::JumpInComplete(StarSystemID systemID, unsigned int objectID)
+void IServerImpl::JumpInComplete(StarSystemID systemID, WorldObjectID objectID)
 {
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
@@ -299,7 +300,7 @@ void IServerImpl::JumpInComplete(StarSystemID systemID, unsigned int objectID)
 
 // The client is told the launch point before the ship is created.
 // Retail: 0x06cefb20
-void IServerImpl::PlayerLaunch(unsigned int shipID, GameClientID sessionID)
+void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
 {
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
@@ -329,7 +330,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, GameClientID sessionID)
     Vector hpPos = {0.0f, 0.0f, 0.0f};
     HardpointPositionLocal(shipArch->EngineIndex, "HpMount", &hpPos, nullptr);
 
-    unsigned int launchObjID;
+    WorldObjectID launchObjID;
     int launchKind;
     Server_GetLaunchPosition(sessionID, &launchObjID, &launchKind, &req.Position,
                              &req.Orientation);
@@ -391,7 +392,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, GameClientID sessionID)
     ::CSrvShip* const newShip = sys->CreateShip(req);
     shipArch->Release();
 
-    if (launchObjID != 0)
+    if (launchObjID != NO_OBJECT_ID)
         newShip->ApplyLaunchInvincibility();
 
     if (SinglePlayer())
@@ -508,7 +509,7 @@ void IServerImpl::MineAsteroid(StarSystemID systemID, const Vector& position, Ga
 
 // The ship of another player is only recorded, not refused.
 // Retail: 0x06cf0800
-void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, StarSystemID systemID)
+void IServerImpl::Hail(WorldObjectID shipID, WorldObjectID targetID, StarSystemID systemID)
 {
     AntiCheat::ObserveHail(shipID);
     if (Server_LookupGameObject(shipID) == nullptr)
@@ -519,7 +520,7 @@ void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, StarSystemID 
 
 // The system of the listener, or else of the speaker, or 0.
 // Retail: 0x06cf0850
-void IServerImpl::CommComplete(unsigned int speakerID, unsigned int listenerID, unsigned int lastTextID,
+void IServerImpl::CommComplete(WorldObjectID speakerID, WorldObjectID listenerID, unsigned int lastTextID,
                                CommResult result)
 {
     AntiCheat::ObserveCommComplete(speakerID, listenerID);
@@ -539,7 +540,7 @@ void IServerImpl::CommComplete(unsigned int speakerID, unsigned int listenerID, 
 namespace
 {
     // The ship with this id when it belongs to the player and is not destroyed, otherwise null.
-    CSrvGameObject* FindOwnLiveShip(GameClientID playerID, unsigned int objectID)
+    CSrvGameObject* FindOwnLiveShip(GameClientID playerID, WorldObjectID objectID)
     {
         if (!g_Players.IsValidShipOwner(playerID, objectID))
             return nullptr;
@@ -549,7 +550,7 @@ namespace
 } // namespace
 
 // Retail: 0x06cf08e0
-void IServerImpl::RequestEvent(RequestEventType eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, bool noTimeout, GameClientID sessionID)
+void IServerImpl::RequestEvent(RequestEventType eventType, WorldObjectID objectID, WorldObjectID targetID, WorldObjectID secondID, bool noTimeout, GameClientID sessionID)
 {
     if (!g_Players.IsValidShipOwner(sessionID, objectID)) return;
     CSrvGameObject* const obj = Server_LookupGameObject(objectID);
@@ -560,7 +561,7 @@ void IServerImpl::RequestEvent(RequestEventType eventType, unsigned int objectID
 }
 
 // Retail: 0x06cf0930
-void IServerImpl::RequestCancel(RequestEventType eventType, unsigned int objectID, unsigned int targetID,
+void IServerImpl::RequestCancel(RequestEventType eventType, WorldObjectID objectID, WorldObjectID targetID,
                                 unsigned long unusedValue, GameClientID sessionID)
 {
     if (!g_Players.IsValidShipOwner(sessionID, objectID)) return;
@@ -602,7 +603,7 @@ void IServerImpl::ActivateThrusters(GameClientID playerID, const ActivateThruste
 // Helpers local to this file.
 namespace
 {
-    bool IsTradeLaneRing(CStarSystem const* system, unsigned int objectID)
+    bool IsTradeLaneRing(CStarSystem const* system, WorldObjectID objectID)
     {
         CSrvGameObject* ring = nullptr;
         CStarSystem* ringSystem = nullptr;
@@ -634,7 +635,7 @@ void IServerImpl::GoTradelane(GameClientID playerID, const GoTradelaneInfo& info
 
 // Only for the own ship of the sender.
 // Retail: 0x06cf0af0
-void IServerImpl::StopTradelane(GameClientID sessionID, unsigned int shipID, unsigned int tradelaneRing1, unsigned int tradelaneRing2)
+void IServerImpl::StopTradelane(GameClientID sessionID, WorldObjectID shipID, WorldObjectID tradelaneRing1, WorldObjectID tradelaneRing2)
 {
     if (shipID != g_Players[sessionID].ShipObjectID) return;
     CSrvGameObject* obj = nullptr;
@@ -856,7 +857,7 @@ void IServerImpl::RequestGroupPositions(GameClientID sessionID, unsigned char* d
         PlayerSlot const* member = &g_Players[memberID];
         entry->SystemID = member->SystemID;
         entry->RepVibe = (unsigned int)member->RepVibe;
-        if (member->ShipObjectID != 0)
+        if (member->ShipObjectID != NO_OBJECT_ID)
         {
             entry->BaseID = 0;
             // null when the member's last base is in a system that universe.ini does not have
@@ -1000,7 +1001,7 @@ void IServerImpl::RequestRankLevel(GameClientID sessionID, unsigned char* data, 
 
 // Freelancer 1.1 does not test the owner of the scanner.
 // Retail: 0x06cf12e0
-void IServerImpl::SPScanCargo(const unsigned int& scannerID, const unsigned int& targetID,
+void IServerImpl::SPScanCargo(const WorldObjectID& scannerID, const WorldObjectID& targetID,
                      GameClientID sessionID)
 {
     if (!g_Players.IsValidShipOwner(sessionID, scannerID)) return;
@@ -1023,7 +1024,7 @@ void IServerImpl::SPRequestUseItem(const SPUseItem& info, GameClientID sessionID
 
 // A player can only become invincible while he waits for a dock or during a camera scene.
 // Retail: 0x06cf1380
-void IServerImpl::SPRequestInvincibility(unsigned int shipID, bool invincible,
+void IServerImpl::SPRequestInvincibility(WorldObjectID shipID, bool invincible,
                                 InvincibilityReason reason, GameClientID sessionID)
 {
     PlayerSlot const* player = PlayerDB_GetPlayer(sessionID);
@@ -1467,7 +1468,7 @@ bool Server_MovePlayerShip(GameClientID playerID, Vector const& position, Matrix
     if (!g_Players.IsValid(playerID))
         return false;
     PlayerData const& player = g_Players[playerID];
-    unsigned int const shipID = player.ShipObjectID;
+    WorldObjectID const shipID = player.ShipObjectID;
     CSrvGameObject* ship = nullptr;
     CStarSystem* system = nullptr;
     bool const inSpace = IsSetID(shipID) &&
@@ -1481,7 +1482,7 @@ bool Server_MovePlayerShip(GameClientID playerID, Vector const& position, Matrix
     if (systemID != NO_SYSTEM_ID && systemID != player.SystemID)
     {
         // not while the ship uses a dock or gate or waits for another move
-        if (static_cast<CSrvShip*>(ship)->DockedObjID != 0 ||
+        if (static_cast<CSrvShip*>(ship)->DockedObjID != NO_OBJECT_ID ||
             FindPendingSystemMove(playerID) != nullptr || SysDB_LookupSystem(systemID) == nullptr)
         {
             return false;
@@ -1489,13 +1490,13 @@ bool Server_MovePlayerShip(GameClientID playerID, Vector const& position, Matrix
         s_PendingSystemMoves[playerID] = {shipID, systemID, position, rotation, GetTickCount64()};
         ServerSystemSwitchOutInfo switchOut;
         switchOut.ShipID = shipID;
-        switchOut.GateID = (unsigned int)systemID;  // a system instead of a gate
+        switchOut.GateID = (WorldObjectID)systemID;  // a system instead of a gate
         g_ClientInterface->SendServerSystemSwitchOut(playerID, switchOut);
         return true;
     }
     ServerLaunchInfo launch;
     launch.ShipID = shipID;
-    launch.LaunchObjID = 0;
+    launch.LaunchObjID = NO_OBJECT_ID;
     launch.LaunchPosIndex = (unsigned int)pub::AI::NO_DOCK_PORT;
     launch.Orientation = MatrixToQuaternion(rotation);
     launch.Position = position;

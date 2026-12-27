@@ -78,7 +78,7 @@ CEqObj* CSrvGameObject::Ceqobj() const
 // The player when this is his present ship, otherwise null.
 PlayerData* CSrvEqObj::PlayerOfShip() const
 {
-    unsigned int const id = GetID();
+    WorldObjectID const id = GetID();
     GameClientID const owner = Csimple()->GetOwnerPlayer();
     if (!g_Players.IsValid(owner))
         return nullptr;
@@ -219,7 +219,7 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
         aim = InverseTransformPoint(targetXform, *targetPos);
     }
 
-    unsigned int const objID = GetID();
+    WorldObjectID const objID = GetID();
     GetOwnerSystem()->NotifyFireWeapon(objID, fired, aim, sourceClient);
 
     return result;
@@ -377,7 +377,7 @@ int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsig
             return result;
     }
 
-    unsigned int const objID = GetID();
+    WorldObjectID const objID = GetID();
     GetOwnerSystem()->NotifySetTarget(objID, *equipID, target, subTarget, sourceClient);
     return result;
 }
@@ -422,7 +422,7 @@ int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, GameClie
             return result;
     }
 
-    unsigned int const objID = GetID();
+    WorldObjectID const objID = GetID();
     GetOwnerSystem()->NotifyActivateEquip(objID, *equipID, activate, sourceClient);
     return result;
 }
@@ -565,7 +565,7 @@ ObjActivateResult CSrvEqObj::Activate(bool on, unsigned int dockIndex)
 
 // The system counts the requests of a solar.
 // Retail: 0x06ce7880
-void CSrvEqObj::QueueDockRequest(int port, unsigned int shipID)
+void CSrvEqObj::QueueDockRequest(int port, WorldObjectID shipID)
 {
     DockRequest request;
     request.Port = port;
@@ -577,7 +577,7 @@ void CSrvEqObj::QueueDockRequest(int port, unsigned int shipID)
 
 // A negative port means any port.
 // Retail: 0x06ce78d0
-bool CSrvEqObj::DequeueDockRequest(int port, unsigned int shipID)
+bool CSrvEqObj::DequeueDockRequest(int port, WorldObjectID shipID)
 {
     for (std::list<DockRequest>::iterator it = m_DockQueue.begin(); it != m_DockQueue.end(); ++it)
     {
@@ -676,7 +676,7 @@ bool CSrvEqObj::InDockingSphere(CSrvGameObject const* shipObj, int port) const
 }
 
 // false for mooring.
-bool CSrvEqObj::IsShipReadyToLand(unsigned int shipID) const
+bool CSrvEqObj::IsShipReadyToLand(WorldObjectID shipID) const
 {
     CEqObj const* const ce = Ceqobj();
     if (ce == nullptr)
@@ -697,7 +697,7 @@ bool CSrvEqObj::IsShipReadyToLand(unsigned int shipID) const
 }
 
 // Retail: 0x06ce7c50
-bool CSrvEqObj::IsShipQueued(unsigned int shipID) const
+bool CSrvEqObj::IsShipQueued(WorldObjectID shipID) const
 {
     for (DockRequest const& request : m_DockQueue)
     {
@@ -732,7 +732,7 @@ void CSrvEqObj::CheckFuses()
     {
         if (ce->GetHitPts() > fuse.HitPointThreshold)
             continue;
-        LightFuse(0, fuse.Fuse, SUBOBJ_ID_ROOT, fuse.StartOffset, FUSE_KEEP_LIFETIME);
+        LightFuse(NO_OBJECT_ID, fuse.Fuse, SUBOBJ_ID_ROOT, fuse.StartOffset, FUSE_KEEP_LIFETIME);
     }
 
     ArchGrpTraverser walk;
@@ -743,7 +743,7 @@ void CSrvEqObj::CheckFuses()
         {
             if (group->GetHitPoints() > fuse.HitPointThreshold)
                 continue;
-            LightFuse(0, fuse.Fuse, group->GetID(), fuse.StartOffset, FUSE_KEEP_LIFETIME);
+            LightFuse(NO_OBJECT_ID, fuse.Fuse, group->GetID(), fuse.StartOffset, FUSE_KEEP_LIFETIME);
         }
     }
 }
@@ -821,7 +821,7 @@ float CSrvEqObj::AskDeathFuseLifetime()
 // An AI can first burn a death fuse, so that it can still speak. Then the result is false, and
 // the fuse destroys the object later.
 // Retail: 0x06ce8080
-bool CSrvEqObj::Destroy(DestroyType kind, unsigned int objID)
+bool CSrvEqObj::Destroy(DestroyType kind, WorldObjectID objID)
 {
     bool const hideDeathMessage = ServerPluginsShipDestroyed(*this, kind, objID);
 
@@ -836,7 +836,7 @@ bool CSrvEqObj::Destroy(DestroyType kind, unsigned int objID)
                 float const lifetime = AskDeathFuseLifetime();
                 if (lifetime > 0.0f && LightFuse(objID, g_DeathCommFuse, SUBOBJ_ID_NONE, 0.0f, lifetime))
                 {
-                    unsigned int const selfID = GetID();
+                    WorldObjectID const selfID = GetID();
                     SendBehaviorEvent(m_Object, BehaviorManagerEvent::EVENT_OBJECT_DYING, &selfID);
 
                     for (DockRequest const& request : m_DockQueue)
@@ -1161,7 +1161,7 @@ CServerFuse* CSrvEqObj::FindFuse(IDString const& fuseID)
 }
 
 // Tells the clients.
-void CSrvEqObj::SendFuse(unsigned int sourceID, IDString const& fuseID, unsigned short subObjID,
+void CSrvEqObj::SendFuse(WorldObjectID sourceID, IDString const& fuseID, unsigned short subObjID,
                          float atT, float lifetime, bool lit)
 {
     if (GetOwnerSystem() == nullptr)
@@ -1180,7 +1180,7 @@ void CSrvEqObj::SendFuse(unsigned int sourceID, IDString const& fuseID, unsigned
 
 // false for an unknown fuse. A fuse that burns already keeps its lifetime.
 // Retail: 0x06cec4d0
-bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigned short subObjID,
+bool CSrvEqObj::LightFuse(WorldObjectID sourceID, IDString const& fuseID, unsigned short subObjID,
                        float atT, float lifetime)
 {
     if (CServerFuse* const burning = FindFuse(fuseID))
@@ -1233,7 +1233,7 @@ bool CSrvEqObj::UnlightFuse(IDString const& fuseID, unsigned short subObjID, flo
     if (burning == nullptr)
         return false;
     if (burning->UnBurn(subObjID, atT))
-        SendFuse(0, fuseID, subObjID, atT, FUSE_KEEP_LIFETIME, false);
+        SendFuse(NO_OBJECT_ID, fuseID, subObjID, atT, FUSE_KEEP_LIFETIME, false);
     return true;
 }
 

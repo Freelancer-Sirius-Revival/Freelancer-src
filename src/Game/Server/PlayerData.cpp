@@ -176,8 +176,8 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
     }
 
     SystemID = NO_SYSTEM_ID;
-    ShipObjectID = 0;
-    CreatedShipID = 0;
+    ShipObjectID = NO_OBJECT_ID;
+    CreatedShipID = NO_OBJECT_ID;
     LongEquipmentListPending = false;
     CurrentBase = 0;
     EnteredBaseID = 0;
@@ -256,8 +256,8 @@ void PlayerData::Teardown()
     EquipIDGenerator.Reset();
 
     SystemID = NO_SYSTEM_ID;
-    ShipObjectID = 0;
-    CreatedShipID = 0;
+    ShipObjectID = NO_OBJECT_ID;
+    CreatedShipID = NO_OBJECT_ID;
     LongEquipmentListPending = false;
     CurrentBase = 0;
     EnteredBaseID = 0;
@@ -287,8 +287,8 @@ PlayerData::PlayerData()
       CheatReported(false), AutosaveSkipPending(false), SaveFailureCount(0), StartingRing{0},
       SelectedCharacter(), WeaponGroupName(), InterfaceState(0), MissionLog(),
       VisitMap(), PendingVisits(), EquipIDGenerator(), TradeOffer(nullptr),
-      TradeRequestPartner(NO_CLIENT_ID), InboundTradeRequests(), ShipObjectID(0),
-      LastBaseID(0), Account(nullptr), SavedCharacters(), CreatedShipID(0), LongEquipmentListPending(false),
+      TradeRequestPartner(NO_CLIENT_ID), InboundTradeRequests(), ShipObjectID(NO_OBJECT_ID),
+      LastBaseID(0), Account(nullptr), SavedCharacters(), CreatedShipID(NO_OBJECT_ID), LongEquipmentListPending(false),
       CharID(0), ExitedBaseID(0)
 {
     for (int part = 0; part < COSTUME_PART_COUNT; ++part)
@@ -661,9 +661,9 @@ bool PlayerData::SelectCharacter(CharacterID const& id, GameClientID sessionID)
 // Pending visits do not count: otherwise the first dropped item would block the others of the
 // wreck.
 // Retail: 0x06d4b200
-bool PlayerData::ShouldQueueVisit(unsigned int solarID, unsigned char flags) const
+bool PlayerData::ShouldQueueVisit(WorldObjectID solarID, unsigned char flags) const
 {
-    std::map<unsigned int, unsigned char>::const_iterator found = VisitMap.find(solarID);
+    std::map<unsigned int, unsigned char>::const_iterator found = VisitMap.find((unsigned int)solarID);
     if (found != VisitMap.end())
     {
         unsigned char const stored = s_WreckLootOnce ? found->second : (unsigned char)VISIT_SHIPS;
@@ -675,7 +675,7 @@ bool PlayerData::ShouldQueueVisit(unsigned int solarID, unsigned char flags) con
 }
 
 // Retail: 0x06d4b270
-void PlayerData::QueueVisit(unsigned int solarID, unsigned char flags)
+void PlayerData::QueueVisit(WorldObjectID solarID, unsigned char flags)
 {
     PendingSolarVisit visit;
     visit.SolarID = solarID;
@@ -701,7 +701,7 @@ void PlayerData::FlushPendingVisits()
 {
     for (PendingSolarVisit const& visit : PendingVisits)
     {
-        MergeVisitFlags(visit.SolarID, (unsigned char)(visit.VisitFlags | VISIT_EQUIPMENT));
+        MergeVisitFlags((unsigned int)visit.SolarID, (unsigned char)(visit.VisitFlags | VISIT_EQUIPMENT));
     }
     PendingVisits.clear();
 }

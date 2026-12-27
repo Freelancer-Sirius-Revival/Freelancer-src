@@ -236,7 +236,7 @@ void CObserver::SendPositionUpdate(GameClientID playerID, SystemTrackedObject* r
 void CObserver::RetryPendingDamage(GameClientID playerID)
 {
     std::vector<CSrvGameObject*> retry;
-    for (unsigned int id : m_PendingDamageIDs)
+    for (WorldObjectID id : m_PendingDamageIDs)
     {
         CSrvGameObject* const obj = Server_LookupGameObject(id);
         if (obj != nullptr && ShouldBeVisible(obj))
@@ -352,7 +352,7 @@ namespace
         if (!obj->IsDestroyed())
             return false;
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s(%d) 'dead' before creation packet sent.",
-              __FILE__, __LINE__, kind, obj->GetID());
+              __FILE__, __LINE__, kind, (unsigned int)obj->GetID());
         return true;
     }
 } // namespace
@@ -462,7 +462,7 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind)
 // Damage of a solar out of sight is sent later, when the player sees it. Damage of other objects
 // out of sight is dropped.
 // Retail: 0x06cf6950
-void CObserver::DamageObject(unsigned int objID, DamageList const* primaryRecord,
+void CObserver::DamageObject(WorldObjectID objID, DamageList const* primaryRecord,
                              DamageList const* deferredRecord)
 {
     CSrvGameObject const* const obj = Server_LookupGameObject(objID);
@@ -488,7 +488,7 @@ void CObserver::DamageObject(unsigned int objID, DamageList const* primaryRecord
 
 // In multiplayer the player must see both ships.
 // Retail: 0x06cf6ac0
-void CObserver::SendComm(unsigned int senderID, unsigned int receiverID, unsigned int voiceID,
+void CObserver::SendComm(WorldObjectID senderID, WorldObjectID receiverID, unsigned int voiceID,
                          Costume const& cost, unsigned int captionIDs, unsigned int const* textIDs,
                          int textCount, unsigned int permutationIDs, float duration)
 {
@@ -531,7 +531,7 @@ void CObserver::CreateLootForPlayer(ServerCreateLootRequest const* payload, CSrv
         if (obj->IsDestroyed())
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Loot(%d) 'dead' before creation packet sent.",
-                  __FILE__, __LINE__, obj->GetID());
+                  __FILE__, __LINE__, (unsigned int)obj->GetID());
             return;
         }
 
@@ -574,7 +574,7 @@ void CObserver::CreateMineForPlayer(ServerCreateProjectileInfo const* payload, C
 // Retail: 0x06cf6df0
 void CObserver::SendMineExplosion(MineExplosion const* rec)
 {
-    unsigned int const mineID = rec->MineID;
+    WorldObjectID const mineID = rec->MineID;
     if (!SinglePlayer())
     {
         CSrvGameObject const* const obj = Server_LookupGameObject(mineID);
@@ -586,7 +586,7 @@ void CObserver::SendMineExplosion(MineExplosion const* rec)
 
 // After the own ship of the player has left, nothing more is created for him here.
 // Retail: 0x06cf6e60
-void CObserver::OnObjectLeftSystem(unsigned int const* objID, unsigned int const* destination)
+void CObserver::OnObjectLeftSystem(WorldObjectID const* objID, WorldObjectID const* destination)
 {
     bool const wasCreatedOnClient = Untrack(*objID);
 
@@ -605,7 +605,7 @@ void CObserver::OnObjectLeftSystem(unsigned int const* objID, unsigned int const
 
 // In multiplayer the landing of the own ship also saves the character.
 // Retail: 0x06cf6fc0
-void CObserver::OnObjectLanded(unsigned int const* objID, unsigned int const* dockTargetID,
+void CObserver::OnObjectLanded(WorldObjectID const* objID, WorldObjectID const* dockTargetID,
                                 unsigned int const* baseID)
 {
     bool const wasCreatedOnClient = Untrack(*objID);
@@ -628,7 +628,7 @@ void CObserver::OnObjectLanded(unsigned int const* objID, unsigned int const* do
 
 // Only for a visible ship.
 // Retail: 0x06cf70c0
-void CObserver::SendGroupChange(unsigned int objID)
+void CObserver::SendGroupChange(WorldObjectID objID)
 {
     CSrvGameObject const* const obj = Server_LookupGameObject(objID);
     if (obj == nullptr)
@@ -653,7 +653,7 @@ bool CObserver::TrackAndShow(CSrvGameObject* obj)
     return true;
 }
 
-bool CObserver::Untrack(unsigned int objID)
+bool CObserver::Untrack(WorldObjectID objID)
 {
     TrackedList::iterator const node = FindByID(objID);
     if (node == m_Tracked.end())
@@ -761,7 +761,7 @@ bool CObserver::ShouldBeVisible(CSrvGameObject const* obj) const
 
 // true for an unknown object.
 // Retail: 0x06cf7370
-bool CObserver::IsObjectIDVisible(unsigned int objID)
+bool CObserver::IsObjectIDVisible(WorldObjectID objID)
 {
     if (SinglePlayer())
         return true;
@@ -769,7 +769,7 @@ bool CObserver::IsObjectIDVisible(unsigned int objID)
     return IsObjectVisible(obj);
 }
 
-std::list<SystemTrackedObject*>::iterator CObserver::FindByID(unsigned int objID)
+std::list<SystemTrackedObject*>::iterator CObserver::FindByID(WorldObjectID objID)
 {
     for (std::list<SystemTrackedObject*>::iterator node = m_Tracked.begin();
          node != m_Tracked.end(); ++node)

@@ -1013,7 +1013,7 @@ void CSrvEqObj::ApplyDamageList(DamageList& damage)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ID(0x%X) Arch(%s): Tried to apply damage of type %s within another damage callback.",
               __FILE__, __LINE__,
-              GetID(), m_Object->GetArchetype()->Nickname.GetLogString(),
+              (unsigned int)GetID(), m_Object->GetArchetype()->Nickname.GetLogString(),
               DamageList::DmgCauseToString(damage.Cause));
     }
 
@@ -1065,7 +1065,7 @@ void CSrvEqObj::ApplyDamageList(DamageList& damage)
 // is called again for each fuse, because a fuse can change the hit points.
 template <typename FReadHitPtsType>
 void CSrvEqObj::SweepFuses(std::vector<Archetype::GroupFuse> const& list, FReadHitPtsType readHitPts,
-                        float after, unsigned short subObjID, unsigned int inflictorID)
+                        float after, unsigned short subObjID, WorldObjectID inflictorID)
 {
     for (Archetype::GroupFuse const& groupFuse : list)
     {
@@ -1203,7 +1203,7 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Object 0x%08x (archetype %s) no longer has collision group %u "
               "for its damage entry; the entry is skipped\n",
-              __FILE__, __LINE__, GetID(), ce->GetArchetype()->Nickname.GetLogString(),
+              __FILE__, __LINE__, (unsigned int)GetID(), ce->GetArchetype()->Nickname.GetLogString(),
               (unsigned int)entry.SubObjID);
         return;
     }

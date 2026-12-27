@@ -65,7 +65,7 @@ namespace Player
 // Also finds an object destroyed in this update, so that the client still gets the removal of its
 // mark.
 // Retail: 0x06d54970
-SERVER_API int __cdecl MarkObj(GameClientID playerID, unsigned int objID, MarkObjMode markType)
+SERVER_API int __cdecl MarkObj(GameClientID playerID, WorldObjectID objID, MarkObjMode markType)
 {
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     CSrvGameObject* obj = Server_LookupGameObject(objID);
@@ -99,7 +99,7 @@ SERVER_API int __cdecl GetSystem(const GameClientID& playerID, StarSystemID& out
 
 // 0 for a docked player.
 // Retail: 0x06d54ad0
-SERVER_API int __cdecl GetShip(const GameClientID& playerID, unsigned int& outShipID)
+SERVER_API int __cdecl GetShip(const GameClientID& playerID, WorldObjectID& outShipID)
 {
     PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
@@ -206,7 +206,7 @@ SERVER_API int __cdecl AddCargo(const GameClientID& playerID, const TradeGoodID&
     if (health > 1.0f) return PUB_RESULT_INVALID_ARGUMENT;
     PlayerSlot* player = &g_Players[playerID];
 
-    if (player->ShipObjectID != 0)
+    if (player->ShipObjectID != NO_OBJECT_ID)
     {
         // A ship in a jump is in no system.
         CSrvGameObject* shipObj = nullptr;
@@ -240,7 +240,7 @@ SERVER_API int __cdecl RemoveCargo(const GameClientID& playerID, unsigned short 
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     PlayerSlot* player = &g_Players[playerID];
 
-    if (player->ShipObjectID != 0)
+    if (player->ShipObjectID != NO_OBJECT_ID)
     {
         CSrvGameObject* shipObj = nullptr;
         CStarSystem* shipSys = nullptr;

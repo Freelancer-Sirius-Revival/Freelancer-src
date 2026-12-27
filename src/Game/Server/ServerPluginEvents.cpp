@@ -24,7 +24,7 @@ bool ServerPluginsAddDamageEntry(CSrvGameObject const& object, DamageList& damag
     DecompServerDamageArgs args = {sizeof(args)};
     if (hasHooks)
     {
-        args.ObjectID = object.GetID();
+        args.ObjectID = (unsigned int)object.GetID();
         args.ClientID = (unsigned int)object.Csimple()->GetOwnerPlayer();
         args.Damage = &damage;
         args.SubObjectID = subObjID;
@@ -43,7 +43,7 @@ bool ServerPluginsAddDamageEntry(CSrvGameObject const& object, DamageList& damag
 bool ServerPluginsExplosionHit(CSrvEqObj const& object, DamageList& damage)
 {
     DecompServerDamageArgs args = {sizeof(args)};
-    args.ObjectID = object.GetID();
+    args.ObjectID = (unsigned int)object.GetID();
     args.ClientID = (unsigned int)object.OwnerPlayer();
     args.Damage = &damage;
     return ServerPluginsRunHooks(DECOMP_SERVER_EXPLOSION_HIT, DECOMP_HOOK_BEFORE, &args);
@@ -60,7 +60,7 @@ CServerPluginsDestroyCause::~CServerPluginsDestroyCause()
     s_DestroyCause = m_Outer;
 }
 
-bool ServerPluginsShipDestroyed(CSrvEqObj const& object, DestroyType kind, unsigned int killerID)
+bool ServerPluginsShipDestroyed(CSrvEqObj const& object, DestroyType kind, WorldObjectID killerID)
 {
     // Other objects that this destruction damages have their own cause.
     DamageList const* const cause = s_DestroyCause;
@@ -68,17 +68,17 @@ bool ServerPluginsShipDestroyed(CSrvEqObj const& object, DestroyType kind, unsig
     if (!IsObjectClass(object.GetCObject(), CObject::CLASS_SHIP))
         return false;
     DecompServerShipDestroyedArgs args = {sizeof(args)};
-    args.ObjectID = object.GetID();
+    args.ObjectID = (unsigned int)object.GetID();
     args.ClientID = (unsigned int)object.OwnerPlayer();
     args.Kind = (unsigned int)kind;
-    args.KillerID = killerID;
+    args.KillerID = (unsigned int)killerID;
     args.Damage = cause;
     ServerPluginsRunHooks(DECOMP_SERVER_SHIP_DESTROYED, DECOMP_HOOK_BEFORE, &args);
     return args.HideDeathMessage != 0;
 }
 
-CServerPluginsDock::CServerPluginsDock(unsigned int shipID, unsigned int targetID, int dockPort, int response)
-    : m_Args{sizeof(DecompServerDockArgs), shipID, targetID, dockPort, response}
+CServerPluginsDock::CServerPluginsDock(WorldObjectID shipID, WorldObjectID targetID, int dockPort, int response)
+    : m_Args{sizeof(DecompServerDockArgs), (unsigned int)shipID, (unsigned int)targetID, dockPort, response}
 {
     ServerPluginsRunHooks(DECOMP_SERVER_DOCK, DECOMP_HOOK_BEFORE, &m_Args);
 }

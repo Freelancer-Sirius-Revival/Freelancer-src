@@ -452,7 +452,7 @@ SERVER_API int __cdecl GetSystemID(StarSystemID& outID, const char* nickname)
     return 0;
 }
 
-SERVER_API int __cdecl GetSystemGateConnection(const unsigned int& gateID, StarSystemID& outConnectedSystemID)
+SERVER_API int __cdecl GetSystemGateConnection(const WorldObjectID& gateID, StarSystemID& outConnectedSystemID)
 {
     StarSystemID sysID = Universe::GetGateSystem(gateID);
     outConnectedSystemID = sysID;

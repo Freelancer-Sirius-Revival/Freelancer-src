@@ -208,8 +208,8 @@ namespace
         unsigned int KnownBaseID = 0;
         StarSystemID PreviousSystemID = NO_SYSTEM_ID;
         double LocationChangedAt = 0.0;
-        unsigned int KnownShipID = 0;
-        unsigned int PreviousShipID = 0;
+        WorldObjectID KnownShipID = NO_OBJECT_ID;
+        WorldObjectID PreviousShipID = NO_OBJECT_ID;
         double ShipChangedAt = 0.0;
 
         // What the launchers of the ship can fire, also those lost since the launch.
@@ -370,7 +370,7 @@ namespace
     }
 
     // Whether shipID is the player's ship or was it until a few seconds ago.
-    bool IsRecentShip(SessionState& state, PlayerData const& player, unsigned int shipID)
+    bool IsRecentShip(SessionState& state, PlayerData const& player, WorldObjectID shipID)
     {
         if (state.KnownShipID != player.ShipObjectID)
         {
@@ -691,13 +691,13 @@ bool AcceptObjCollision(SPObjCollisionInfo const& info, CSrvGameObject const* ta
     if (owner != sessionID)
     {
         ReportImpossible(sessionID, "obj_collision", "object %s of player %u, source %s",
-                         FormatLogID(info.TargetID), (unsigned int)owner, FormatLogID(info.SourceID));
+                         FormatLogID((unsigned int)info.TargetID), (unsigned int)owner, FormatLogID((unsigned int)info.SourceID));
         return false;
     }
     if (!std::isfinite(damage) || damage < 0.0f)
     {
         ReportImpossible(sessionID, "obj_collision", "object %s, damage %g",
-                         FormatLogID(info.TargetID), (double)damage);
+                         FormatLogID((unsigned int)info.TargetID), (double)damage);
         return false;
     }
     return true;
@@ -712,7 +712,7 @@ bool AcceptBadLandsCollision(SPBadLandsObjCollisionInfo const& info, CSrvGameObj
     if (owner == sessionID)
         return true;
     ReportImpossible(sessionID, "badlands_collision", "object %s of player %u",
-                     FormatLogID(info.ObjectID), (unsigned int)owner);
+                     FormatLogID((unsigned int)info.ObjectID), (unsigned int)owner);
     return false;
 }
 
@@ -731,7 +731,7 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
     if (!ownShipAttacks && victimOwner != sessionID)
     {
         ReportImpossible(sessionID, "munition_hit", "attacker %s, object %s of player %u, munition %s",
-                         FormatLogID(info.AttackerID), FormatLogID(info.ObjectID), (unsigned int)victimOwner,
+                         FormatLogID((unsigned int)info.AttackerID), FormatLogID((unsigned int)info.ObjectID), (unsigned int)victimOwner,
                          FormatLogID((unsigned int)info.ProjectileArchID));
         return false;
     }
@@ -746,7 +746,7 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
         ScanLaunchers(attacker, munitions);
         if (munitions.count(info.ProjectileArchID) == 0)
             ReportObserved(sessionID, "munition_source", "attacker %s carries no launcher of munition %s",
-                           FormatLogID(info.AttackerID), FormatLogID((unsigned int)info.ProjectileArchID));
+                           FormatLogID((unsigned int)info.AttackerID), FormatLogID((unsigned int)info.ProjectileArchID));
         return true;
     }
 
@@ -757,7 +757,7 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
     if (state->Munitions.count(info.ProjectileArchID) == 0)
     {
         ReportImpossible(sessionID, "munition_hit", "ship %u carries no launcher of munition %s",
-                         player.ShipObjectID, FormatLogID((unsigned int)info.ProjectileArchID));
+                         (unsigned int)player.ShipObjectID, FormatLogID((unsigned int)info.ProjectileArchID));
         return false;
     }
     if (ship == nullptr)
@@ -778,14 +778,14 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
         double const allowed = range * (1.0 + s_HitRangeMargin / 100.0) + RANGE_SLACK;
         if (distance > allowed)
             ReportMeasured(sessionID, "hit_range", "object %s %.0f m from the ship, munition %s, %.0f m allowed",
-                           FormatLogID(info.ObjectID), distance, FormatLogID((unsigned int)info.ProjectileArchID), allowed);
+                           FormatLogID((unsigned int)info.ObjectID), distance, FormatLogID((unsigned int)info.ProjectileArchID), allowed);
 
         double const offset = Distance(info.HitPos, victimPos);
         double const allowedOffset = radius * (1.0 + s_HitRangeMargin / 100.0) + RANGE_SLACK;
         // Also true for a NaN position.
         if (!(offset <= allowedOffset))
             ReportMeasured(sessionID, "hit_position", "impact %.0f m from object %s, %.0f m allowed", offset,
-                           FormatLogID(info.ObjectID), allowedOffset);
+                           FormatLogID((unsigned int)info.ObjectID), allowedOffset);
     }
     return true;
 }
@@ -879,7 +879,7 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, Gam
     GameClientID const owner = OwnerOf(obj, NO_CLIENT_ID);
     if (cobj == nullptr || !IsObjectClass(cobj, CObject::CLASS_SHIP) || owner != sessionID)
     {
-        ReportImpossible(sessionID, "obj_update", "object %s of player %u", FormatLogID(info.ObjectID), (unsigned int)owner);
+        ReportImpossible(sessionID, "obj_update", "object %s of player %u", FormatLogID((unsigned int)info.ObjectID), (unsigned int)owner);
         return false;
     }
     Quaternion const& q = info.Orientation;
@@ -888,7 +888,7 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, Gam
         lengthSq < MIN_QUATERNION_LENGTH_SQ || lengthSq > MAX_QUATERNION_LENGTH_SQ)
     {
         ReportImpossible(sessionID, "obj_update", "object %s, position or orientation not valid",
-                         FormatLogID(info.ObjectID));
+                         FormatLogID((unsigned int)info.ObjectID));
         return false;
     }
 
@@ -965,7 +965,7 @@ unsigned int QueuedDockBase(unsigned int baseID, GameClientID sessionID)
     if (!g_Players.IsValid(sessionID))
         return 0;
     PlayerData const& player = g_Players[sessionID];
-    unsigned int const shipID = player.ShipObjectID;
+    WorldObjectID const shipID = player.ShipObjectID;
     CStarSystem* const system =
         IsSetID(shipID) ? SysDB_LookupSystem(player.SystemID) : nullptr;
     if (system != nullptr)
@@ -988,11 +988,11 @@ unsigned int QueuedDockBase(unsigned int baseID, GameClientID sessionID)
         }
     }
     ReportImpossible(sessionID, "dock", "base %s requested, ship %u not inside a docking sphere it queued for",
-                     FormatLogID(baseID), shipID);
+                     FormatLogID(baseID), (unsigned int)shipID);
     return 0;
 }
 
-void ObserveHail(unsigned int shipID)
+void ObserveHail(WorldObjectID shipID)
 {
     GameClientID const sender = Sender();
     if (sender == NO_CLIENT_ID)
@@ -1000,10 +1000,10 @@ void ObserveHail(unsigned int shipID)
     PlayerData const& player = g_Players[sender];
     if (IsRecentShip(s_Sessions[sender], player, shipID))
         return;
-    ReportObserved(sender, "hail", "ship %u, the sender's ship is %u", shipID, player.ShipObjectID);
+    ReportObserved(sender, "hail", "ship %u, the sender's ship is %u", (unsigned int)shipID, (unsigned int)player.ShipObjectID);
 }
 
-void ObserveCompletion(char const* check, unsigned int objectID)
+void ObserveCompletion(char const* check, WorldObjectID objectID)
 {
     GameClientID const sender = Sender();
     if (sender == NO_CLIENT_ID)
@@ -1021,11 +1021,11 @@ void ObserveCompletion(char const* check, unsigned int objectID)
     StarSystemID const systemID = system->GetSystemInfo()->NicknameID;
     if (systemID != player.SystemID)
         ReportObserved(sender, check, "object %s in system %s, the sender is in system %s",
-                       FormatLogID(objectID), FormatLogID((unsigned int)systemID),
+                       FormatLogID((unsigned int)objectID), FormatLogID((unsigned int)systemID),
                        FormatLogID((unsigned int)player.SystemID));
 }
 
-void ObserveCommComplete(unsigned int speakerID, unsigned int listenerID)
+void ObserveCommComplete(WorldObjectID speakerID, WorldObjectID listenerID)
 {
     GameClientID const sender = Sender();
     if (sender == NO_CLIENT_ID)
@@ -1035,7 +1035,7 @@ void ObserveCommComplete(unsigned int speakerID, unsigned int listenerID)
     if (IsRecentShip(state, player, speakerID) || IsRecentShip(state, player, listenerID))
         return;
     ReportObserved(sender, "comm_complete", "speaker %s, listener %s, the sender's ship is %u",
-                   FormatLogID(speakerID), FormatLogID(listenerID), player.ShipObjectID);
+                   FormatLogID((unsigned int)speakerID), FormatLogID((unsigned int)listenerID), (unsigned int)player.ShipObjectID);
 }
 
 void ObserveHullStatus(GameClientID sessionID, float oldHealth, float newHealth)

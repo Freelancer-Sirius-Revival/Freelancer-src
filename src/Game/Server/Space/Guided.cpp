@@ -31,7 +31,7 @@ namespace
 CSrvGuided::CSrvGuided()
     : m_Phantom(nullptr)
     , m_Triggered(false)
-    , m_TriggerObjID(0)
+    , m_TriggerObjID(NO_OBJECT_ID)
     , m_LastSeekStep(0)
 {
 }
@@ -65,7 +65,7 @@ bool CSrvGuided::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x06cf3ed0
-bool CSrvGuided::Find(unsigned int const& id)
+bool CSrvGuided::Find(WorldObjectID const& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_GUIDED);
     return m_Object != nullptr;
@@ -116,7 +116,7 @@ bool CSrvGuided::Update(float dt)
 
     if (cg->GetLifetime() < 0.0f)
     {
-        Destroy(DESTROY_FUSE, 0);
+        Destroy(DESTROY_FUSE, NO_OBJECT_ID);
         return !IsDestroyed();
     }
 
@@ -330,7 +330,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
 
 // Only DESTROY_FUSE sets off the explosion, and not when a countermeasure destroyed the missile.
 // Retail: 0x06cf4450
-bool CSrvGuided::Destroy(DestroyType kind, unsigned int objID)
+bool CSrvGuided::Destroy(DestroyType kind, WorldObjectID objID)
 {
     CSrvGameObject::Destroy(kind, objID);
 
@@ -368,7 +368,7 @@ void CSrvGuided::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 // Retail: 0x06cf4270
 void CSrvGuided::OnCollision(CollisionEvent const& hit)
 {
-    if (hit.Other->GetID() == 0)
+    if (hit.Other->GetID() == NO_OBJECT_ID)
         return;
 
     CGuided const* const cg = Cguided();
@@ -389,13 +389,13 @@ void CSrvGuided::OnCollision(CollisionEvent const& hit)
 void CSrvGuided::Added(CObject* obj)
 {
     CObject* const root = GetRoot(obj);
-    unsigned int id = 0;
+    WorldObjectID id = NO_OBJECT_ID;
     if (root != nullptr && IsObjectClass(root, CObject::CLASS_SIMPLE))
         id = static_cast<CSimple*>(root)->GetID();
 
     // The missile must first get away from its own ship.
     CGuided const* const cg = Cguided();
-    if (id != 0 && id == cg->GetOwner() && cg->IsOwnerSafe())
+    if (id != NO_OBJECT_ID && id == cg->GetOwner() && cg->IsOwnerSafe())
         return;
 
     m_Triggered = true;
@@ -463,7 +463,7 @@ int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, GameClientID
             return 0;
     }
 
-    unsigned int const objID = GetID();
+    WorldObjectID const objID = GetID();
     GetOwnerSystem()->NotifySetTarget(objID, SUBOBJ_ID_ROOT, target, subTarget, sourceClient);
 
     return 0;
@@ -491,7 +491,7 @@ bool CSrvBullet::Create(Archetype::CRootArchetype* arch)
 
 // Bullets cannot be found by id.
 // Retail: 0x06d02cb0
-bool CSrvBullet::Find(unsigned int const& id)
+bool CSrvBullet::Find(WorldObjectID const& id)
 {
     (void)id;
     return false;
@@ -507,7 +507,7 @@ bool CSrvBullet::Update(float dt)
     cb->Update(dt, CObject::UPDATE_DEFAULT);
 
     if (cb->GetLifetime() < 0.0f)
-        Destroy(DESTROY_VANISH, 0);
+        Destroy(DESTROY_VANISH, NO_OBJECT_ID);
 
     return !IsDestroyed();
 }

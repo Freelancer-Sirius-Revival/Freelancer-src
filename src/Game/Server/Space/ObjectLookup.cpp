@@ -204,7 +204,7 @@ bool Server_DestroyInTransit(CSrvGameObject* obj)
         g_LookupCacheObject.Set(nullptr);
 
     ObjectDestroyedMessage event;
-    event.KillerID = 0;
+    event.KillerID = NO_OBJECT_ID;
     event.SystemID = NO_SYSTEM_ID;
     event.OwnerPlayer = NO_CLIENT_ID;
     event.Kind = DESTROY_VANISH;
@@ -227,7 +227,7 @@ void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms)
 
 // Call it before the object goes away or changes the system.
 // Retail: 0x06d005d0
-void Server_LookupCacheForget(unsigned int const& objID)
+void Server_LookupCacheForget(WorldObjectID const& objID)
 {
     CWatchable const* const watched = g_LookupCacheObject.Target();
     if (watched == nullptr)
@@ -243,7 +243,7 @@ void Server_LookupCacheForget(unsigned int const& objID)
 // Also finds destroyed objects that still exist, and objects between two systems; for those
 // outSys is null.
 // Retail: 0x06d006c0
-bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSystem*& outSys)
+bool Server_FindObject(WorldObjectID const& id, CSrvGameObject*& outObj, CStarSystem*& outSys)
 {
     outObj = nullptr;
     outSys = nullptr;
@@ -301,7 +301,7 @@ bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSys
 
 // A destroyed object is not found.
 // Retail: 0x06d00630
-bool Server_FindLiveObject(unsigned int id, CSrvGameObject*& outObj, CStarSystem*& outSys)
+bool Server_FindLiveObject(WorldObjectID id, CSrvGameObject*& outObj, CStarSystem*& outSys)
 {
     if (Server_FindObject(id, outObj, outSys) && !outObj->IsDestroyed())
         return true;
@@ -311,7 +311,7 @@ bool Server_FindLiveObject(unsigned int id, CSrvGameObject*& outObj, CStarSystem
 
 // Also finds objects between two systems and destroyed ones that still exist. See
 // Server_LookupLiveObject.
-CSrvGameObject* Server_LookupGameObject(unsigned int objID)
+CSrvGameObject* Server_LookupGameObject(WorldObjectID objID)
 {
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
@@ -321,7 +321,7 @@ CSrvGameObject* Server_LookupGameObject(unsigned int objID)
 
 // null for a destroyed object.
 // Retail: 0x06d00670
-CSrvGameObject* Server_LookupLiveObject(unsigned int flid)
+CSrvGameObject* Server_LookupLiveObject(WorldObjectID flid)
 {
     CSrvGameObject* obj = Server_LookupGameObject(flid);
     if (obj == nullptr) return nullptr;
@@ -336,10 +336,10 @@ CSrvGameObject* Server_LookupLiveObject(unsigned int flid)
 //
 // The system of the player must exist.
 // Retail: 0x06d00830
-void Server_GetLaunchPosition(GameClientID playerID, unsigned int* outObjID, int* outKind,
+void Server_GetLaunchPosition(GameClientID playerID, WorldObjectID* outObjID, int* outKind,
                               Vector* outPos, Quaternion* outOrient)
 {
-    *outObjID = 0;
+    *outObjID = NO_OBJECT_ID;
     *outKind = pub::AI::NO_DOCK_PORT;
 
     if (IsSetID(g_Players[playerID].ExitedBaseID))
@@ -354,7 +354,8 @@ void Server_GetLaunchPosition(GameClientID playerID, unsigned int* outObjID, int
                   __FILE__, __LINE__,
                   g_Players[playerID].ExitedBaseID);
 
-            CSrvGameObject const* const base = system->FindObject(g_Players[playerID].ExitedBaseID);
+            // This searches for an object by the id of the base.
+            CSrvGameObject const* const base = system->FindObject((WorldObjectID)g_Players[playerID].ExitedBaseID);
             CObject const* const baseRaw = (base != nullptr) ? base->GetCObject() : nullptr;
             CSimple const* const baseSimple = ObjectCast<CSimple>(baseRaw, CObject::CLASS_SIMPLE);
 
@@ -439,7 +440,8 @@ void Server_GetLaunchPosition(GameClientID playerID, unsigned int* outObjID, int
     if (!startingRing.IsEmpty())
     {
         CStarSystem* const system = SysDB_LookupSystem(g_Players[playerID].SystemID);
-        CSrvGameObject const* const found = system->FindSolar(&startingRing.ID);
+        WorldObjectID const startingRingID = (WorldObjectID)startingRing.ID;
+        CSrvGameObject const* const found = system->FindSolar(&startingRingID);
         CObject const* const foundRaw = (found != nullptr) ? found->GetCObject() : nullptr;
         CSolar const* const solar = ObjectCast<CSolar>(foundRaw, CObject::CLASS_SOLAR);
         // The initial position is used.

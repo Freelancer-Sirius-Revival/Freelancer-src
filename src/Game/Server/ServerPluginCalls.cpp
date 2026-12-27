@@ -100,101 +100,102 @@ namespace
                 IServerImpl::GFGoodSell(info, sessionID);
         }
 
-        void PlayerLaunch(unsigned int shipID, GameClientID sessionID) override
+        void PlayerLaunch(WorldObjectID shipID, GameClientID sessionID) override
         {
-            CClientCall const call(DECOMP_SERVER_PLAYER_LAUNCH, sessionID, shipID, 0, 0, nullptr);
+            CClientCall const call(DECOMP_SERVER_PLAYER_LAUNCH, sessionID, (unsigned int)shipID, 0, 0, nullptr);
             if (!call.IsRefused())
                 IServerImpl::PlayerLaunch(shipID, sessionID);
         }
 
-        void LaunchComplete(unsigned int baseObjID, unsigned int objectID) override
+        void LaunchComplete(WorldObjectID baseObjID, WorldObjectID objectID) override
         {
-            CClientCall const call(DECOMP_SERVER_LAUNCH_COMPLETE, NO_CLIENT_ID, objectID, baseObjID, 0, nullptr);
+            CClientCall const call(DECOMP_SERVER_LAUNCH_COMPLETE, NO_CLIENT_ID, (unsigned int)objectID, (unsigned int)baseObjID, 0, nullptr);
             if (!call.IsRefused())
                 IServerImpl::LaunchComplete(baseObjID, objectID);
         }
 
-        void JumpInComplete(StarSystemID systemID, unsigned int objectID) override
+        void JumpInComplete(StarSystemID systemID, WorldObjectID objectID) override
         {
-            CClientCall const call(DECOMP_SERVER_JUMP_IN_COMPLETE, NO_CLIENT_ID, objectID, (unsigned int)systemID, 0, nullptr);
+            CClientCall const call(DECOMP_SERVER_JUMP_IN_COMPLETE, NO_CLIENT_ID, (unsigned int)objectID, (unsigned int)systemID, 0, nullptr);
             if (!call.IsRefused())
                 IServerImpl::JumpInComplete(systemID, objectID);
         }
 
-        void SystemSwitchOutComplete(unsigned int shipObjectID, GameClientID sessionID) override
+        void SystemSwitchOutComplete(WorldObjectID shipObjectID, GameClientID sessionID) override
         {
-            CClientCall const call(DECOMP_SERVER_SYSTEM_SWITCH_OUT_COMPLETE, sessionID, shipObjectID, 0, 0, nullptr);
+            CClientCall const call(DECOMP_SERVER_SYSTEM_SWITCH_OUT_COMPLETE, sessionID, (unsigned int)shipObjectID, 0, 0, nullptr);
             if (!call.IsRefused())
                 IServerImpl::SystemSwitchOutComplete(shipObjectID, sessionID);
         }
 
         void SPObjUpdate(const SPObjUpdateInfo& info, GameClientID sessionID) override
         {
-            CClientCall const call(DECOMP_SERVER_SHIP_UPDATE, sessionID, info.ObjectID, 0, 0, &info);
+            CClientCall const call(DECOMP_SERVER_SHIP_UPDATE, sessionID, (unsigned int)info.ObjectID, 0, 0, &info);
             if (!call.IsRefused())
                 IServerImpl::SPObjUpdate(info, sessionID);
         }
 
         void SPMunitionCollision(const SPMunitionCollisionInfo& info, GameClientID sessionID) override
         {
-            CClientCall const call(DECOMP_SERVER_MUNITION_COLLISION, sessionID, info.ObjectID, 0, 0, &info);
+            CClientCall const call(DECOMP_SERVER_MUNITION_COLLISION, sessionID, (unsigned int)info.ObjectID, 0, 0, &info);
             if (!call.IsRefused())
                 IServerImpl::SPMunitionCollision(info, sessionID);
         }
 
         void SetTarget(GameClientID playerID, const SetTargetInfo& info) override
         {
-            CClientCall const call(DECOMP_SERVER_SET_TARGET, playerID, info.ObjectID, 0, 0, &info);
+            CClientCall const call(DECOMP_SERVER_SET_TARGET, playerID, (unsigned int)info.ObjectID, 0, 0, &info);
             if (!call.IsRefused())
                 IServerImpl::SetTarget(playerID, info);
         }
 
         void ActivateEquip(GameClientID playerID, const ActivateEquipInfo& info) override
         {
-            CClientCall const call(DECOMP_SERVER_ACTIVATE_EQUIP, playerID, info.ObjectID, 0, 0, &info);
+            CClientCall const call(DECOMP_SERVER_ACTIVATE_EQUIP, playerID, (unsigned int)info.ObjectID, 0, 0, &info);
             if (!call.IsRefused())
                 IServerImpl::ActivateEquip(playerID, info);
         }
 
         void ActivateCruise(GameClientID playerID, const ActivateCruiseInfo& info) override
         {
-            CClientCall const call(DECOMP_SERVER_ACTIVATE_CRUISE, playerID, info.ObjectID, 0, 0, &info);
+            CClientCall const call(DECOMP_SERVER_ACTIVATE_CRUISE, playerID, (unsigned int)info.ObjectID, 0, 0, &info);
             if (!call.IsRefused())
                 IServerImpl::ActivateCruise(playerID, info);
         }
 
         void ActivateThrusters(GameClientID playerID, const ActivateThrustersInfo& info) override
         {
-            CClientCall const call(DECOMP_SERVER_ACTIVATE_THRUSTERS, playerID, info.ObjectID, 0, 0, &info);
+            CClientCall const call(DECOMP_SERVER_ACTIVATE_THRUSTERS, playerID, (unsigned int)info.ObjectID, 0, 0, &info);
             if (!call.IsRefused())
                 IServerImpl::ActivateThrusters(playerID, info);
         }
 
         void GoTradelane(GameClientID playerID, const GoTradelaneInfo& info) override
         {
-            CClientCall const call(DECOMP_SERVER_GO_TRADELANE, playerID, info.ObjectID, 0, 0, &info);
+            CClientCall const call(DECOMP_SERVER_GO_TRADELANE, playerID, (unsigned int)info.ObjectID, 0, 0, &info);
             if (!call.IsRefused())
                 IServerImpl::GoTradelane(playerID, info);
         }
 
-        void StopTradelane(GameClientID sessionID, unsigned int shipID, unsigned int tradelaneRing1,
-                           unsigned int tradelaneRing2) override
+        void StopTradelane(GameClientID sessionID, WorldObjectID shipID, WorldObjectID tradelaneRing1,
+                           WorldObjectID tradelaneRing2) override
         {
-            CClientCall const call(DECOMP_SERVER_STOP_TRADELANE, sessionID, shipID, tradelaneRing1, tradelaneRing2, nullptr);
+            CClientCall const call(DECOMP_SERVER_STOP_TRADELANE, sessionID, (unsigned int)shipID, (unsigned int)tradelaneRing1,
+                                   (unsigned int)tradelaneRing2, nullptr);
             if (!call.IsRefused())
                 IServerImpl::StopTradelane(sessionID, shipID, tradelaneRing1, tradelaneRing2);
         }
 
         void TractorObjects(GameClientID playerID, const TractorObjectsInfo& info) override
         {
-            CClientCall const call(DECOMP_SERVER_TRACTOR_OBJECTS, playerID, info.ObjectID, 0, 0, &info);
+            CClientCall const call(DECOMP_SERVER_TRACTOR_OBJECTS, playerID, (unsigned int)info.ObjectID, 0, 0, &info);
             if (!call.IsRefused())
                 IServerImpl::TractorObjects(playerID, info);
         }
 
         void JettisonCargo(GameClientID playerID, const JettisonCargoInfo& info) override
         {
-            CClientCall const call(DECOMP_SERVER_JETTISON_CARGO, playerID, info.ObjectID, 0, 0, &info);
+            CClientCall const call(DECOMP_SERVER_JETTISON_CARGO, playerID, (unsigned int)info.ObjectID, 0, 0, &info);
             if (!call.IsRefused())
                 IServerImpl::JettisonCargo(playerID, info);
         }

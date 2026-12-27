@@ -60,7 +60,7 @@ CSrvLoot::CSrvLoot()
 }
 
 // Retail: 0x06d02cb0
-bool CSrvLoot::Find(unsigned int const& id)
+bool CSrvLoot::Find(WorldObjectID const& id)
 {
     // Loot cannot be found by id.
     (void)id;
@@ -122,7 +122,7 @@ bool CSrvLoot::Update(float dt)
 
 // Only DESTROY_FUSE sets off the explosion and drops the contents.
 // Retail: 0x06cf2660
-bool CSrvLoot::Destroy(DestroyType kind, unsigned int objID)
+bool CSrvLoot::Destroy(DestroyType kind, WorldObjectID objID)
 {
     ObjectDestroyedMessage event;
     event.ObjID = GetID();
@@ -153,11 +153,11 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
     {
         char const* const causeName = DamageList::DmgCauseToString(damage.Cause);
         char const* const archName = Cloot()->GetArchetype()->Nickname.GetLogString();
-        unsigned int const id = GetID();
+        WorldObjectID const id = GetID();
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ID(0x%X) Arch(%s): Tried to apply damage of type %s within "
               "another damage callback.",
-              __FILE__, __LINE__, id, archName, causeName);
+              __FILE__, __LINE__, (unsigned int)id, archName, causeName);
     }
 
     SetInDamageCallback(true);
@@ -231,7 +231,7 @@ bool CSrvLoot::UpdateDecay(float dt)
 // Retail: 0x06cf2b10
 void CSrvLoot::ExplodeOnDestroy()
 {
-    SetOffArchExplosion(DamageCause::EXPLOSION, 0);
+    SetOffArchExplosion(DamageCause::EXPLOSION, NO_OBJECT_ID);
 }
 
 // Drops the contents of a cargo pod as at most five loot objects. The rest is lost.

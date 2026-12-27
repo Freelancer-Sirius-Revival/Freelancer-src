@@ -282,7 +282,7 @@ void CStarSystem::SyncSolarsToPlayer(GameClientID sessionID)
 
     int const playerRep = g_Players[sessionID].RepVibe;
 
-    for (unsigned int const solarID : m_DestroyedSolarIDs)
+    for (WorldObjectID const solarID : m_DestroyedSolarIDs)
     {
         ServerDestroyObjectInfo destroyed;
         destroyed.ObjectID = solarID;
@@ -417,7 +417,7 @@ void CStarSystem::SyncLootToPlayer(CObserver* view, GameClientID sessionID, bool
         }
 
         ServerCreateLootRequest req;
-        req.OwnerID = 0;
+        req.OwnerID = NO_OBJECT_ID;
         req.Kind = LOOT_CREATE_EXISTING;
         req.Items = descs.data();
         req.Count = (unsigned char)descs.size();
@@ -524,7 +524,7 @@ unsigned int CStarSystem::CountPlayers(GameClientID excludeID) const
 
 // Ships first, then solars, at most maxCount ids.
 // Retail: 0x06d0bcd0
-unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCount, Vector const* pos,
+unsigned int CStarSystem::ScanObjects(WorldObjectID* outIDs, unsigned int maxCount, Vector const* pos,
                                       float radius, unsigned int typeMask)
 {
     unsigned int count = 0;
@@ -582,12 +582,12 @@ void CStarSystem::SendChangedAffiliations()
     {
         GameClientID const client = it->first;
         PlayerData const& slot = g_Players[client];
-        unsigned int const ship = slot.ShipObjectID;
+        WorldObjectID const ship = slot.ShipObjectID;
         int const vibe = slot.RepVibe;
         ReputationGroupID affiliation = NO_AFFILIATION;
         ::Reputation::Vibe::GetAffiliation(vibe, affiliation, false);
 
-        if (ship != 0)
+        if (ship != NO_OBJECT_ID)
         {
             CSrvGameObject const* const obj = Server_LookupGameObject(ship);
             for (CObserver& view : m_Players)
@@ -598,7 +598,7 @@ void CStarSystem::SendChangedAffiliations()
         }
         else
         {
-            g_ClientInterface->SendServerMiscObjUpdateAffiliation(client, 0, affiliation);
+            g_ClientInterface->SendServerMiscObjUpdateAffiliation(client, NO_OBJECT_ID, affiliation);
         }
     }
 
@@ -616,7 +616,7 @@ void CStarSystem::UpdateNearShips(float step)
 
     for (CObserver const& view : m_Players)
     {
-        unsigned int const shipID = g_Players[view.GetPlayerID()].ShipObjectID;
+        WorldObjectID const shipID = g_Players[view.GetPlayerID()].ShipObjectID;
         CSrvGameObject const* const ship = Server_LookupGameObject(shipID);
         if (ship == nullptr)
             continue;
@@ -725,7 +725,7 @@ void CStarSystem::ProcessDockQueue()
         }
 
         // only for a target without a base
-        unsigned int targetID = 0;
+        WorldObjectID targetID = NO_OBJECT_ID;
         if (dockTarget != nullptr)
         {
             CObject const* const targetObject = dockTarget->GetCObject();
@@ -738,7 +738,7 @@ void CStarSystem::ProcessDockQueue()
         {
             for (CObserver& view : m_Players)
             {
-                unsigned int objID = obj->GetID();
+                WorldObjectID objID = obj->GetID();
                 view.OnObjectLanded(&objID, &targetID, &entry.BaseID);
             }
         }
@@ -754,7 +754,7 @@ void CStarSystem::ProcessDockQueue()
             continue;
         GameClientID const owner = obj->Csimple()->GetOwnerPlayer();
         if (owner == NO_CLIENT_ID)
-            obj->Destroy(DESTROY_VANISH, 0);
+            obj->Destroy(DESTROY_VANISH, NO_OBJECT_ID);
         else
             landed.push_back(owner);
     }
@@ -787,13 +787,13 @@ void CStarSystem::StepPhysics(float curStep)
 }
 
 // Retail: 0x06d0c7e0
-CSrvGameObject* CStarSystem::FindSolar(unsigned int const* nicknameID) const
+CSrvGameObject* CStarSystem::FindSolar(WorldObjectID const* nicknameID) const
 {
     for (CSrvGameObject* const obj : m_Solars)
     {
         CObject const* const raw = obj->Cobject();
         CSolar const* const solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
-        if (solar->GetNickname().ID == *nicknameID)
+        if (solar->GetNickname().ID == (unsigned int)*nicknameID)
             return obj;
     }
     return nullptr;
@@ -801,7 +801,7 @@ CSrvGameObject* CStarSystem::FindSolar(unsigned int const* nicknameID) const
 
 // Does not search m_Beams.
 // Retail: 0x06d0c840
-CSrvGameObject* CStarSystem::FindObject(unsigned int id)
+CSrvGameObject* CStarSystem::FindObject(WorldObjectID id)
 {
     if (!IsSetID(id))
         return nullptr;
@@ -818,7 +818,7 @@ CSrvGameObject* CStarSystem::FindObject(unsigned int id)
 
 // typeMask selects one list, the first that fits.
 // Retail: 0x06d0c8d0
-CSrvGameObject* CStarSystem::FindObject(unsigned int id, unsigned int typeMask)
+CSrvGameObject* CStarSystem::FindObject(WorldObjectID id, unsigned int typeMask)
 {
     if (!IsSetID(id))
         return nullptr;
@@ -847,7 +847,7 @@ CSrvGameObject* CStarSystem::FindObject(unsigned int id, unsigned int typeMask)
 }
 
 // Retail: 0x06d0dd40
-IObjRW* __thiscall CStarSystem::FindByID(unsigned const* objectID)
+IObjRW* __thiscall CStarSystem::FindByID(WorldObjectID const* objectID)
 {
     return FindObject(*objectID);
 }

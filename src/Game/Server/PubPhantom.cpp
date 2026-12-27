@@ -50,8 +50,8 @@ public:
     void Added(CObject* obj) override;
     void Deleted(CObject* obj) override;
 
-    std::list<unsigned int> Entered;
-    std::list<unsigned int> Left;
+    std::list<WorldObjectID> Entered;
+    std::list<WorldObjectID> Left;
     unsigned int TypeMask = 0;
     void* PhyHandle = nullptr;
     StarSystemID SystemID = NO_SYSTEM_ID;
@@ -87,10 +87,10 @@ std::list<CServerPhantom*>::iterator FindPhantom(void const* handle)
 }
 
 // Also clears the list.
-void DispatchPhantomEvents(CServerPhantom* phantom, std::list<unsigned int>& objectIDs,
+void DispatchPhantomEvents(CServerPhantom* phantom, std::list<WorldObjectID>& objectIDs,
                            pub::Controller::Message message)
 {
-    for (unsigned int objectID : objectIDs)
+    for (WorldObjectID objectID : objectIDs)
     {
         pub::Controller::PhantomMessage event;
         event.ObjectID = objectID;
@@ -200,7 +200,7 @@ SERVER_API int __cdecl SetActive(void* handle, bool active)
 
 // -3 for an unknown handle, -1 when the physics refuses.
 // Retail: 0x06cfc1e0
-SERVER_API int __cdecl Attach(const unsigned int& objID, void* handle)
+SERVER_API int __cdecl Attach(const WorldObjectID& objID, void* handle)
 {
     if (s_PhantomPumpBusy) return PUB_RESULT_BUSY;
     CSrvGameObject const* const obj = Server_LookupLiveObject(objID);

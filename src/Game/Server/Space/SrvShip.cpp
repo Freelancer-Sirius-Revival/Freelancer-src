@@ -48,7 +48,7 @@ namespace
 // Retail: 0x06d00e80
 CSrvShip::CSrvShip()
 {
-    DockedObjID = 0;
+    DockedObjID = NO_OBJECT_ID;
     m_DockExitTimer = 0.0f;
     m_DockInUse = false;
     m_PendingRequest = nullptr;
@@ -75,7 +75,7 @@ bool CSrvShip::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x06d010a0
-bool CSrvShip::Find(unsigned int const& id)
+bool CSrvShip::Find(WorldObjectID const& id)
 {
     return FindOfClass(CObject::CLASS_SHIP, id);
 }
@@ -205,7 +205,7 @@ bool CSrvShip::Update(float dt)
     if (!CSrvEqObj::Update(dt))
         return false;
 
-    if (DockedObjID == 0)
+    if (DockedObjID == NO_OBJECT_ID)
     {
         CObject* const raw = m_Object;
         CSimple const* simple = ObjectCast<CSimple>(raw, CObject::CLASS_SIMPLE);
@@ -231,7 +231,7 @@ bool CSrvShip::Update(float dt)
         if (!static_cast<CShip*>(dockedObj)->HasJumpedOut())
             return true;
         ShipQueueDockExited(this);
-        DockedObjID = 0;
+        DockedObjID = NO_OBJECT_ID;
         return true;
     }
 
@@ -245,7 +245,7 @@ bool CSrvShip::Update(float dt)
     dockedObj->EnableCollisionsR(true);
     ShipQueueDockExited(this);
     m_DockExitTimer = 0.0f;
-    DockedObjID = 0;
+    DockedObjID = NO_OBJECT_ID;
     return true;
 }
 
@@ -385,7 +385,7 @@ unsigned short CSrvShip::AllocateEquipID()
 void CSrvShip::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms)
 {
     CSrvGameObject::EnterSystem(sys, parms);
-    DockedObjID = 0;
+    DockedObjID = NO_OBJECT_ID;
 }
 
 // A cruise disruptor takes an AI ship out of cruise.
@@ -399,7 +399,7 @@ void CSrvShip::ApplyDamageList(DamageList& damage)
 
 // The AI followers hear that the death fuse of their leader burns.
 // Retail: 0x06d01a90
-bool CSrvShip::LightFuse(unsigned int sourceID, IDString const& fuseID,
+bool CSrvShip::LightFuse(WorldObjectID sourceID, IDString const& fuseID,
                       unsigned short subObjID, float atT, float lifetime)
 {
     bool const lit = CSrvEqObj::LightFuse(sourceID, fuseID, subObjID, atT, lifetime);
@@ -417,7 +417,7 @@ bool CSrvShip::LightFuse(unsigned int sourceID, IDString const& fuseID,
             return;
         if (follower->IsPlayer())
             return;
-        unsigned int const leaderID = GetID();
+        WorldObjectID const leaderID = GetID();
         SendBehaviorEvent(const_cast<CObject*>(follower->Cobject()), BehaviorManagerEvent::EVENT_OBJECT_DYING,
                           &leaderID);
     };
@@ -453,7 +453,7 @@ void CSrvShip::RequestReturned(RequestEventType requestType, int response, int e
         return;
     }
     GameClientID ownerPlayer = Csimple()->GetOwnerPlayer();
-    unsigned int const id = GetID();
+    WorldObjectID const id = GetID();
     g_ClientInterface->SendServerRequestReturned(ownerPlayer, id, requestType, response, extra);
     m_DockInUse = requestType == REQUEST_EVENT_DOCK && response == DOCK_HOST_RESPONSE_BUSY;
 }
@@ -499,7 +499,7 @@ int CSrvShip::SetStrafeDir(StrafeDir dir)
 
 // Ends the protection of ApplyLaunchInvincibility.
 // Retail: 0x06d02000
-int CSrvShip::LaunchComplete(unsigned baseObjID)
+int CSrvShip::LaunchComplete(WorldObjectID baseObjID)
 {
     if (!m_LaunchInvincible)
         return 0;
@@ -609,7 +609,7 @@ int CSrvShip::SetTarget(IObjRW* target, unsigned short subTarget, GameClientID s
             return 0;
     }
 
-    unsigned int const id = GetID();
+    WorldObjectID const id = GetID();
     GetOwnerSystem()->NotifySetTarget(id, SUBOBJ_ID_NONE, target, subTarget, sourceClient);
     return 0;
 }
@@ -644,7 +644,7 @@ int CSrvShip::ToggleCruise(bool engage, bool instant, GameClientID sourceClient)
             return 0;
     }
 
-    unsigned int const id = GetID();
+    WorldObjectID const id = GetID();
     GetOwnerSystem()->NotifyCruise(id, engage, instant, sourceClient);
     return 0;
 }
@@ -695,14 +695,14 @@ int CSrvShip::ToggleThrusters(bool activate, GameClientID sourceClient)
             return result;
     }
 
-    unsigned int const id = GetID();
+    WorldObjectID const id = GetID();
     GetOwnerSystem()->NotifyThrusters(id, activate, sourceClient);
     return result;
 }
 
 // Ignored while another request is open. callback is kept until the request ends.
 // Retail: 0x06d02670
-int CSrvShip::RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
+int CSrvShip::RequestEvent(RequestEventType requestType, WorldObjectID const* targetID, WorldObjectID const* secondID,
                   bool noTimeout, CRequestCB* callback)
 {
     if (m_DockInUse)
@@ -746,7 +746,7 @@ int CSrvShip::RequestEvent(RequestEventType requestType, unsigned const* targetI
 
 // Also ends the protection of the jump.
 // Retail: 0x06d027a0
-int CSrvShip::RequestCancel(RequestEventType requestType, unsigned const* targetID, int /*unusedValue*/)
+int CSrvShip::RequestCancel(RequestEventType requestType, WorldObjectID const* targetID, int /*unusedValue*/)
 {
     m_PendingRequest = nullptr;
     m_DockInUse = false;
@@ -788,9 +788,9 @@ int CSrvShip::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* se
 {
     if (static_cast<CShip*>(m_Object)->GoTradelane(entranceRing, secondRing, this, midLane, spawnOffset) != 0)
         return OBJ_RESULT_REFUSED;
-    unsigned int const secondRingID = (secondRing != nullptr) ? secondRing->GetID() : 0;
-    unsigned int const entranceID = entranceRing->GetID();
-    unsigned int const shipID = GetID();
+    WorldObjectID const secondRingID = (secondRing != nullptr) ? secondRing->GetID() : NO_OBJECT_ID;
+    WorldObjectID const entranceID = entranceRing->GetID();
+    WorldObjectID const shipID = GetID();
     GetOwnerSystem()->NotifyGoTradelane(shipID, entranceID, secondRingID, midLane, spawnOffset);
     return 0;
 }
@@ -800,9 +800,9 @@ int CSrvShip::StopTradelane()
 {
     CShip* const raw = static_cast<CShip*>(m_Object);
     raw->StopTradelane();
-    unsigned int const exitID = raw->GetTradelaneExitRing();
-    unsigned int const entranceID = static_cast<CShip*>(m_Object)->GetTradelaneEntranceRing();
-    unsigned int const shipID = GetID();
+    WorldObjectID const exitID = raw->GetTradelaneExitRing();
+    WorldObjectID const entranceID = static_cast<CShip*>(m_Object)->GetTradelaneEntranceRing();
+    WorldObjectID const shipID = GetID();
     GetOwnerSystem()->NotifyStopTradelane(shipID, entranceID, exitID);
     return 0;
 }
@@ -818,7 +818,7 @@ FormationRtype CSrvShip::SetFormationOffset(Vector const& offset)
 
     IObjRW* leader = nullptr;
     GetFormationLeader(leader);
-    unsigned int const leaderID = (leader != nullptr) ? leader->GetID() : 0;
+    WorldObjectID const leaderID = (leader != nullptr) ? leader->GetID() : NO_OBJECT_ID;
     g_ClientInterface->SendServerFormationUpdate(owner, leaderID, offset);
     return FORMATION_RTYPE_OK;
 }
@@ -836,7 +836,7 @@ FormationRtype CSrvShip::SetFormationLeader(IObjRW const* leader)
 
     Vector offset;
     GetFormationOffset(offset);
-    unsigned int const leaderID = (leader != nullptr) ? leader->GetID() : 0;
+    WorldObjectID const leaderID = (leader != nullptr) ? leader->GetID() : NO_OBJECT_ID;
     g_ClientInterface->SendServerFormationUpdate(owner, leaderID, offset);
     return FORMATION_RTYPE_OK;
 }

@@ -32,7 +32,7 @@ CSrvMine::CSrvMine()
     , m_IntruderCount(0)
     , m_Seeking(false)
     , m_Triggered(false)
-    , m_TriggerObjID(0)
+    , m_TriggerObjID(NO_OBJECT_ID)
 {
     m_Target = {0.0f, 0.0f, 0.0f};
 }
@@ -64,7 +64,7 @@ bool CSrvMine::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x06d02cb0
-bool CSrvMine::Find(unsigned int const& id)
+bool CSrvMine::Find(WorldObjectID const& id)
 {
     (void)id;
     return false;
@@ -118,7 +118,7 @@ bool CSrvMine::Update(float dt)
     // the lifetime is over
     if (cm->GetLifetime() < 0.0f)
     {
-        Destroy(DESTROY_VANISH, 0);
+        Destroy(DESTROY_VANISH, NO_OBJECT_ID);
     }
     else
     {
@@ -128,7 +128,7 @@ bool CSrvMine::Update(float dt)
         if (m_IntruderCount != 0)
         {
             // the owner is safe for a time
-            unsigned int exempt = 0;
+            WorldObjectID exempt = NO_OBJECT_ID;
             if (cm->IsOwnerSafe())
                 exempt = cm->GetOwner();
 
@@ -178,7 +178,7 @@ bool CSrvMine::Update(float dt)
 
 // Only DESTROY_FUSE sets off the explosion. The damage counts for the owner of the mine.
 // Retail: 0x06cf3870
-bool CSrvMine::Destroy(DestroyType kind, unsigned int objID)
+bool CSrvMine::Destroy(DestroyType kind, WorldObjectID objID)
 {
     CSrvGameObject::Destroy(kind, objID);
     if (kind == DESTROY_FUSE)

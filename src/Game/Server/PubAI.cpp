@@ -68,12 +68,12 @@ static IDirectiveInfo Server_MakeDirectiveInfo(DirectiveInfoKind kind, unsigned 
 
 // The AI of the object, created when it has none. null for an unknown or destroyed object and for
 // one that can have no AI.
-static IBehaviorManager* FindBehavior(unsigned int flid)
+static IBehaviorManager* FindBehavior(WorldObjectID flid)
 {
     return GetBehaviorManager(Server_LookupLiveObject(flid));
 }
 
-static SystemManager* FindSystemManager(unsigned int flid)
+static SystemManager* FindSystemManager(WorldObjectID flid)
 {
     IBehaviorManager const* const behavior = FindBehavior(flid);
     return behavior != nullptr ? behavior->GetSys() : nullptr;
@@ -81,7 +81,7 @@ static SystemManager* FindSystemManager(unsigned int flid)
 
 // Zones and flags take effect although the result is 4.
 // Retail: 0x06d5c8d0
-SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
+SERVER_API OpRtype __cdecl SubmitState(WorldObjectID flid, CBaseOp* op)
 {
     if (!IsSetID(flid)) return (OpRtype)4;
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
@@ -122,7 +122,7 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
         zone.Box.dim[0] = 0.0f;
         zone.Box.dim[1] = 0.0f;
         zone.Box.dim[2] = 0.0f;
-        zone.TargetKey = 0;
+        zone.TargetKey = NO_OBJECT_ID;
 
         if (params->ZoneInvertMode == CSetZoneBehaviorParams::INVERT_INVERTED)
         {
@@ -223,7 +223,7 @@ static bool FillClientDirective(CBaseOp* op, PayloadServerSetDirective& info)
         info.DockSecondaryObjectID = dock->NextRingID;
         info.DockApproachCleared = dock->DockPortSet;
         info.DockPortIndex = dock->DockPortIndex;
-        info.ProxTargetID = (unsigned int)dock->TetherObjectID;
+        info.ProxTargetID = dock->TetherObjectID;
         info.ProxNearDist = dock->TetherNearRange;
         info.ProxFarDist = dock->TetherFarRange;
         info.DirectiveKind = DIRECTIVE_KIND_DOCK;
@@ -309,7 +309,7 @@ static OpRtype GiveDirectiveToAI(IBehaviorManager* behavior, CBaseOp* op)
 
 // A directive for the ship of a player goes to his client. Otherwise the AI gets it.
 // Retail: 0x06d5cbb0
-SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op)
+SERVER_API OpRtype __cdecl SubmitDirective(WorldObjectID flid, CBaseOp* op)
 {
     if (!IsSetID(flid)) return (OpRtype)4;
     if (!op->Validate()) return OP_R_TYPE_INVALID;
@@ -337,7 +337,7 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op)
 }
 
 // Retail: 0x06d5db70
-SERVER_API OpRtype __cdecl SetDirectivePriority(unsigned int flid, DirectivePriority priority)
+SERVER_API OpRtype __cdecl SetDirectivePriority(WorldObjectID flid, DirectivePriority priority)
 {
     IBehaviorManager* const behavior = FindBehavior(flid);
     if (behavior == nullptr) return OP_R_TYPE_INVALID;
@@ -346,7 +346,7 @@ SERVER_API OpRtype __cdecl SetDirectivePriority(unsigned int flid, DirectivePrio
 
 // -1 without an AI.
 // Retail: 0x06d5dbb0
-SERVER_API int __cdecl GetBehaviorID(unsigned int flid)
+SERVER_API int __cdecl GetBehaviorID(WorldObjectID flid)
 {
     IBehaviorManager const* const behavior = FindBehavior(flid);
     if (behavior == nullptr) return BEHAVIOR_NONE;
@@ -354,7 +354,7 @@ SERVER_API int __cdecl GetBehaviorID(unsigned int flid)
 }
 
 // Retail: 0x06d5dbe0
-SERVER_API int __cdecl GetStateGraphID(unsigned int flid)
+SERVER_API int __cdecl GetStateGraphID(WorldObjectID flid)
 {
     IBehaviorManager const* const behavior = FindBehavior(flid);
     if (behavior == nullptr) return NO_STATE_GRAPH_ID;
@@ -364,7 +364,7 @@ SERVER_API int __cdecl GetStateGraphID(unsigned int flid)
 }
 
 // Retail: 0x06d5dc20
-SERVER_API bool __cdecl GetPersonality(unsigned int flid, Personality& outPersonality)
+SERVER_API bool __cdecl GetPersonality(WorldObjectID flid, Personality& outPersonality)
 {
     IBehaviorManager* const behavior = FindBehavior(flid);
     if (behavior == nullptr) return false;
@@ -374,7 +374,7 @@ SERVER_API bool __cdecl GetPersonality(unsigned int flid, Personality& outPerson
 
 // true for every AI, also when the maneuver does not exist.
 // Retail: 0x06d5dc60
-SERVER_API bool __cdecl EnableManeuver(unsigned int flid, int maneuverID, bool enable)
+SERVER_API bool __cdecl EnableManeuver(WorldObjectID flid, int maneuverID, bool enable)
 {
     IBehaviorManager* const behavior = FindBehavior(flid);
     if (behavior == nullptr) return false;
@@ -383,7 +383,7 @@ SERVER_API bool __cdecl EnableManeuver(unsigned int flid, int maneuverID, bool e
 }
 
 // Retail: 0x06d5dca0
-SERVER_API bool __cdecl EnableAllManeuvers(unsigned int flid)
+SERVER_API bool __cdecl EnableAllManeuvers(WorldObjectID flid)
 {
     IBehaviorManager* const behavior = FindBehavior(flid);
     if (behavior == nullptr) return false;
@@ -392,7 +392,7 @@ SERVER_API bool __cdecl EnableAllManeuvers(unsigned int flid)
 
 // true for every AI.
 // Retail: 0x06d5dcd0
-SERVER_API bool __cdecl LockManeuvers(unsigned int flid, bool lock)
+SERVER_API bool __cdecl LockManeuvers(WorldObjectID flid, bool lock)
 {
     IBehaviorManager* const behavior = FindBehavior(flid);
     if (behavior == nullptr) return false;
@@ -403,7 +403,7 @@ SERVER_API bool __cdecl LockManeuvers(unsigned int flid, bool lock)
 // The answer of the target. The client of a player is told about the scan and the answer is
 // neutral.
 // Retail: 0x06d5dd10
-SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsigned int targetFlid, TradeGoodID goodID)
+SERVER_API ScanResponse __cdecl GetScanResponse(WorldObjectID scannerFlid, WorldObjectID targetFlid, TradeGoodID goodID)
 {
     CSrvGameObject* obj = Server_LookupLiveObject(targetFlid);
     if (obj == nullptr) return SCAN_RESP_NONE;
@@ -420,7 +420,7 @@ SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsign
 
 // The AI has at most 8 forced targets.
 // Retail: 0x06d5ddc0
-SERVER_API bool __cdecl SubmitForcedTarget(unsigned int shipID, unsigned int targetID)
+SERVER_API bool __cdecl SubmitForcedTarget(WorldObjectID shipID, WorldObjectID targetID)
 {
     SystemManager* const system = FindSystemManager(shipID);
     if (system == nullptr) return false;
@@ -428,25 +428,24 @@ SERVER_API bool __cdecl SubmitForcedTarget(unsigned int shipID, unsigned int tar
 }
 
 // Retail: 0x06d5de00
-SERVER_API bool __cdecl RemoveForcedTarget(unsigned int shipID, unsigned int targetID)
+SERVER_API bool __cdecl RemoveForcedTarget(WorldObjectID shipID, WorldObjectID targetID)
 {
     SystemManager* const system = FindSystemManager(shipID);
     if (system == nullptr) return false;
     return system->Targeting.RemoveForcedTarget(targetID);
 }
 
-// playerID is the id of a ship.
 // Retail: 0x06d5de40
-SERVER_API bool __cdecl SetPlayerEnemyClamp(unsigned int playerID, int minRep, int maxRep)
+SERVER_API bool __cdecl SetPlayerEnemyClamp(WorldObjectID shipID, int minRep, int maxRep)
 {
-    SystemManager* const system = FindSystemManager(playerID);
+    SystemManager* const system = FindSystemManager(shipID);
     if (system == nullptr) return false;
     system->Targeting.SetPlayerEnemyClamp(minRep, maxRep);
     return true;
 }
 
 // Only for the ship of a player.
-static void FormationSendIDsToOwner(IObjRW const* obj, std::vector<unsigned int> const& ids)
+static void FormationSendIDsToOwner(IObjRW const* obj, std::vector<WorldObjectID> const& ids)
 {
     CObject const* const cobj = obj->Cobject();
     if (cobj == nullptr)
@@ -462,19 +461,19 @@ static void FormationSendIDsToOwner(IObjRW const* obj, std::vector<unsigned int>
 constexpr int FORMATION_FOLLOWER_CAPACITY = 16;
 
 // Sends the members to every player of the formation, without the ship leavingID (0: none).
-static void SendFormationMembers(IObjRW const* leader, unsigned int leavingID)
+static void SendFormationMembers(IObjRW const* leader, WorldObjectID leavingID)
 {
     IObjRW* followers[FORMATION_FOLLOWER_CAPACITY];
     int const count = (std::min)(leader->GetFormationFollowerCount(), FORMATION_FOLLOWER_CAPACITY);
     leader->GetFormationFollowers(followers, FORMATION_FOLLOWER_CAPACITY);
 
     // The list of an old leader without followers is empty.
-    std::vector<unsigned int> ids;
-    if (leavingID == 0 || count != 0)
+    std::vector<WorldObjectID> ids;
+    if (leavingID == NO_OBJECT_ID || count != 0)
         ids.push_back(leader->GetID());
     for (int i = 0; i < count; ++i)
     {
-        unsigned int const id = followers[i]->GetID();
+        WorldObjectID const id = followers[i]->GetID();
         if (id != leavingID)
             ids.push_back(id);
     }
@@ -487,7 +486,7 @@ static void SendFormationMembers(IObjRW const* leader, unsigned int leavingID)
 // get the new member lists, and the same leader changes nothing. At most 16 followers are
 // handled.
 // Retail: 0x06d5d7a0
-SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, unsigned int leaderFlid, const Vector& offset)
+SERVER_API FormationRtype __cdecl UpdateFormationState(WorldObjectID shipFlid, WorldObjectID leaderFlid, const Vector& offset)
 {
     CSrvGameObject* ship = Server_LookupLiveObject(shipFlid);
     if (ship == nullptr) return FORMATION_RTYPE_NOT_FOUND;
@@ -510,12 +509,12 @@ SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, un
         (void)newLeader->AddFormationFollower(ship);
 
     if (multiplayer && newLeader != nullptr)
-        SendFormationMembers(newLeader, 0);
+        SendFormationMembers(newLeader, NO_OBJECT_ID);
     return FORMATION_RTYPE_OK;
 }
 
 // Retail: 0x06d5db40
-SERVER_API void __cdecl RefreshStateGraph(unsigned int flid)
+SERVER_API void __cdecl RefreshStateGraph(WorldObjectID flid)
 {
     IBehaviorManager* const behavior = FindBehavior(flid);
     if (behavior == nullptr) return;

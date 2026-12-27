@@ -452,7 +452,7 @@ bool PlayerDB::IsValid(const GameClientID& id) const
 }
 
 // Retail: 0x06ce1a40
-bool PlayerDB::IsValidShipOwner(const GameClientID& playerID, const unsigned int& shipFlid) const
+bool PlayerDB::IsValidShipOwner(const GameClientID& playerID, const WorldObjectID& shipFlid) const
 {
     if (!IsValid(playerID)) return false;
     return m_PlayerSlots[(unsigned int)playerID - 1].ShipObjectID == shipFlid;

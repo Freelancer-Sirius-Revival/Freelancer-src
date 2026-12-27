@@ -281,13 +281,13 @@ SERVER_API int __cdecl LoadSystem(const StarSystemID& systemID)
 
 // -3 when the system has no such solar. outID is set only on success.
 // Retail: 0x06cfb260
-SERVER_API int __cdecl Find(const StarSystemID& systemID, const char* name, unsigned int& outID)
+SERVER_API int __cdecl Find(const StarSystemID& systemID, const char* name, WorldObjectID& outID)
 {
     if (name == nullptr || name[0] == '\0') return PUB_RESULT_INVALID_ARGUMENT;
     if (!IsSetID(systemID)) return PUB_RESULT_INVALID_ARGUMENT;
     CStarSystem const* sys = SysDB_LookupSystem(systemID);
     if (!sys) return PUB_RESULT_NOT_FOUND;
-    unsigned int key = CreateID(name);
+    WorldObjectID const key = (WorldObjectID)CreateID(name);
     CSrvGameObject const* solar = sys->FindSolar(&key);
     if (solar == nullptr) return -3;
     outID = solar->GetID();
@@ -424,7 +424,7 @@ SERVER_API int __cdecl EnumerateZones(const StarSystemID& systemID, CZoneEnumera
 
 // See CStarSystem::ScanObjects.
 // Retail: 0x06cfad10
-SERVER_API int __cdecl ScanObjects(const StarSystemID& systemID, unsigned int* const buffer,
+SERVER_API int __cdecl ScanObjects(const StarSystemID& systemID, WorldObjectID* const buffer,
                                     unsigned int maxResults, const Vector& position, float radius,
                                     unsigned int typeMask, unsigned int& outCount)
 {
