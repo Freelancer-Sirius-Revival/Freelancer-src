@@ -119,11 +119,18 @@ loadout = docking_ring_li_01
 pilot = pilot_solar_easiest
 ```
 
-`base = Li01_01_Base` makes Planet Manhattan the base, and `dock_with` on the docking ring 4.2 km from the planet's centre docks ships at the same base. The client creates each solar in [[SpawnWorldSolarFromObjectSection]] using [[CSolar::ReadObj]], the same reader as Common. In multiplayer, [[CStarSystem::SyncSolarsToPlayer]] sends the arriving player damage updates for static solars and creates dynamic solars spawned by missions. The update lists each lost part of a solar with the fate `DISAPPEAR`, and the client removes it.
+`base = Li01_01_Base` makes Planet Manhattan the base, and `dock_with` on the docking ring 4.2 km from the planet's centre docks ships at the same base. The client creates each solar in [[SpawnWorldSolarFromObjectSection]] using [[CSolar::ReadObj]], the same reader as Common. In multiplayer, [[CStarSystem::SyncSolarsToPlayer]] sends the arriving player damage updates for static solars and creates dynamic solars spawned by missions. The update lists each lost part of a solar with the fate `DISAPPEAR`, and the client removes it. The server also sends the ID of each static solar that is destroyed, because the client has created it from the system file. A destroyed static solar comes back when the server starts again, in single player when the player leaves the system.
 
-> **Original bug, fixed in the decomp:** [GA-246](../retail_bugs_fixed.md#ga-246)
+> **Original bugs, fixed in the decomp:** [GA-246](../retail_bugs_fixed.md#ga-246), [GA-247](../retail_bugs_fixed.md#ga-247)
 >
-> The original server lists a lost part only with 0 hit points, so it stays visible and solid for the arriving player. The stock wrecks lose their parts through a fuse such as `fuse_suprise_li_elite`, which burns when a player comes within 10 km for the first time. Players who enter the system later see whole ships.
+> - **GA-246.** The original server lists a lost part only with 0 hit points, so it stays visible and solid for the arriving player. The stock wrecks lose their parts through a fuse such as `fuse_suprise_li_elite`, which burns when a player comes within 10 km for the first time. Players who enter the system later see whole ships.
+> - **GA-247.** The original server does not tell the arriving player about destroyed solars. A wreck or a weapons platform that another player has destroyed is there again and takes no damage.
+
+:::media media/system-anatomy/wreck_parts.jpg
+caption: A stock wreck in the Badlands of New York for a player who enters the system after its parts are gone (GA-246).
+alt: The same Defender twice. On the left it is whole, on the right the wing, the tail and the glass of the cockpit are missing.
+recipe: tools/harnesses/fl_probe/scenarios/scene_wreck_parts.ini
+:::
 
 ## Zones
 
