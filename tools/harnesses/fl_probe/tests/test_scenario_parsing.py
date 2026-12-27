@@ -135,7 +135,7 @@ class JoinedScenarioTest(unittest.TestCase):
     def test_both_with_a_range(self):
         self.assertEqual(self.steps("steps_before = other.ini, start\nsteps_after = other.ini, start, middle"),
                          [("step_0", "wait_event"), ("step_1", "wait"), ("step_2", "key_tap"),
-                          ("step_3", "wait_event")])
+                          ("step_3", "wait_event"), ("step_4", "quit")])
 
     def test_wrong_values(self):
         for value in ("other.ini", "other.ini, nothing", "other.ini, middle, start"):
