@@ -3468,6 +3468,9 @@ def _run_scenario(
             if story_start:
                 save_text = mission_script.start_save(save_src.read_text(encoding="latin1"), story_start)
                 staged_save_path.write_text(save_text, encoding="latin1", newline="")
+                # At a save point the player has this save as the automatic one.
+                if "," in story_start:
+                    autosave_path.write_text(save_text, encoding="latin1", newline="")
             else:
                 shutil.copy2(save_src, staged_save_path)
 
