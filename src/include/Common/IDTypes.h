@@ -85,3 +85,20 @@ enum class SpaceZoneID : unsigned int
 
 // No zone.
 constexpr SpaceZoneID NO_ZONE_ID = (SpaceZoneID)0;
+
+// A voice: CreateID of the nickname of a [Voice] section.
+enum class VoiceProfileID : unsigned int
+{
+};
+
+// No voice. A message without one takes the voice of its sender.
+constexpr VoiceProfileID NO_VOICE_ID = (VoiceProfileID)0;
+
+// A line that a voice speaks: CreateID of the msg of a [Sound] section. Every voice can have a line
+// with this name.
+enum class VoiceLineID : unsigned int
+{
+};
+
+// No line.
+constexpr VoiceLineID NO_LINE_ID = (VoiceLineID)0;

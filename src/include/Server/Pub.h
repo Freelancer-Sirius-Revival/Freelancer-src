@@ -514,7 +514,7 @@ SERVER_API int __cdecl GetEquipmentID(GameArchetypeID& outID, const char* nickna
 SERVER_API int __cdecl GetGoodID(TradeGoodID& outID, const char* nickname);
 SERVER_API int __cdecl GetShipID(GameArchetypeID& outShipArch, const char* shipName);
 SERVER_API int __cdecl TranslateArchToGood(const GameArchetypeID& archID, TradeGoodID& outGoodID);
-SERVER_API int __cdecl GetVoiceID(unsigned int& outID, const char* nickname);
+SERVER_API int __cdecl GetVoiceID(VoiceProfileID& outID, const char* nickname);
 SERVER_API int __cdecl GetCostumeID(int& outID, const char* nickname);
 SERVER_API struct IFileSystem* __cdecl GetDataPath();
 // In game days, with the time base.
@@ -642,7 +642,7 @@ namespace Player
     SERVER_API int __cdecl GetRep(const GameClientID& playerID, int& outRep);
     // Lets the plugins of the server change how NPCs call a player. Decomp-only.
     SERVER_API void __cdecl ChangeCallSign(DecompServerCallSignArgs& callSign);
-    SERVER_API int __cdecl SendNNMessage(GameClientID playerID, unsigned int messageID);
+    SERVER_API int __cdecl SendNNMessage(GameClientID playerID, VoiceLineID messageID);
     SERVER_API int __cdecl ForceLand(GameClientID playerID, UniverseBaseID baseID);
     SERVER_API int __cdecl RevertCamera(GameClientID playerID);
     SERVER_API int __cdecl SetCamera(GameClientID playerID, const Transform& camera, float fov,
@@ -784,8 +784,8 @@ namespace SpaceObj
     SERVER_API int __cdecl GetCargoSpaceOccupied(WorldObjectID const& objID, unsigned int& outOccupied);
 
     SERVER_API int __cdecl SendComm(WorldObjectID senderID, WorldObjectID targetID,
-                                     unsigned int voiceID, const Costume* commCostume,
-                                     unsigned int captionIDs, unsigned int const* textIDs,
+                                     VoiceProfileID voiceID, const Costume* commCostume,
+                                     unsigned int captionIDs, VoiceLineID const* textIDs,
                                      int textCount, unsigned int permutationIDs, float duration,
                                      bool interrupt);
 
@@ -794,7 +794,7 @@ namespace SpaceObj
     // 0 when the object exists and is not destroyed.
     SERVER_API int __cdecl ExistsAndAlive(WorldObjectID objID);
 
-    SERVER_API int __cdecl GetVoiceID(WorldObjectID const& objID, unsigned int& outVoiceID);
+    SERVER_API int __cdecl GetVoiceID(WorldObjectID const& objID, VoiceProfileID& outVoiceID);
 
     SERVER_API int __cdecl DockRequest(const WorldObjectID& objID, const WorldObjectID& targetID);
 

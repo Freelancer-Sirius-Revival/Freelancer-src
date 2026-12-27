@@ -349,7 +349,7 @@ CharacterProperties::CharacterProperties()
     , Posture(SETPOINT_POSTURE_STAND)
     , Script(nullptr)
     , BehaviorID(NO_BASE_DB_HANDLE)
-    , VoiceID(0)
+    , VoiceID(NO_VOICE_ID)
 {
     memset(&Cost, 0, sizeof(Cost));
 }
@@ -455,7 +455,7 @@ void CharacterProperties::Unmarshal(MarshalBuffer* buf)
     buf->GetVoid(&scratch, sizeof(scratch));
     Posture = scratch;
     buf->GetVoid(&scratch, sizeof(scratch));
-    VoiceID = scratch;
+    VoiceID = (VoiceProfileID)scratch;
 }
 
 // Retail: 0x0631b7a0

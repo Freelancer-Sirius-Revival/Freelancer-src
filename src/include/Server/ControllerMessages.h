@@ -74,7 +74,7 @@ struct CommCompleteMessage
     WorldObjectID ListenerID;   // the object spoken to
     StarSystemID SystemID;      // of the listener, else of the speaker
     WorldObjectID SpeakerID;
-    unsigned int LastTextID;    // the last text of the line
+    VoiceLineID LastTextID;     // the last text of the line
     CommResult Result;          // SUCCESS from the conversation manager
 };
 

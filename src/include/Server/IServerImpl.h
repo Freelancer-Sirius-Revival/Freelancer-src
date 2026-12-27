@@ -89,7 +89,7 @@ public:
     void RequestCancel(RequestEventType eventType, WorldObjectID objectID, WorldObjectID targetID,
                        unsigned long unusedValue, GameClientID sessionID) override;
     void MineAsteroid(StarSystemID systemID, const Vector& position, GameArchetypeID lootID, GameArchetypeID secondaryLoot, unsigned int quantity, GameClientID sessionID) override;
-    void CommComplete(WorldObjectID speakerID, WorldObjectID listenerID, unsigned int lastTextID,
+    void CommComplete(WorldObjectID speakerID, WorldObjectID listenerID, VoiceLineID lastTextID,
                       CommResult result) override;
     void RequestCreateShip(GameClientID sessionID) override;
     void SPScanCargo(const WorldObjectID& scannerID, const WorldObjectID& targetID, GameClientID sessionID) override;
