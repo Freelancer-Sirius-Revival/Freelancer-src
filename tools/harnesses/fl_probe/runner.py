@@ -497,6 +497,11 @@ def run_net_guard_test(force_build: bool = False) -> int:
     return 0 if ok else 1
 
 
+# The players of a multiplayer scenario besides the game's client, each a second_player.exe with its
+# own [<role>_step_N] sections, `<role>_...` keys and `<role>.` checks.
+PLAYER_ROLES = ("second", "third")
+
+
 def parse_scenario(scenario_path: Path) -> dict[str, Any]:
     probe_meta: dict[str, str] = {}
     stage_files: list[str] = []
@@ -509,7 +514,7 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
     ini_lines: list[tuple[str, str]] = []
     expect_sets: dict[str, list[tuple[str, str]]] = {}
     steps: list[tuple[int, dict[str, str]]] = []
-    second_steps: list[tuple[int, dict[str, str]]] = []
+    player_steps: dict[str, list[tuple[int, dict[str, str]]]] = {role: [] for role in PLAYER_ROLES}
     cur_section = ""
     cur_step: dict[str, str] | None = None
 
@@ -528,9 +533,10 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
                 if idx_str.isdigit():
                     cur_step = {"_section": cur_section}
                     steps.append((int(idx_str), cur_step))
-            if re.fullmatch(r"second_step_\d+", cur_section):
+            player_step = re.fullmatch(rf"({'|'.join(PLAYER_ROLES)})_step_(\d+)", cur_section)
+            if player_step:
                 cur_step = {}
-                second_steps.append((int(cur_section[len("second_step_"):]), cur_step))
+                player_steps[player_step.group(1)].append((int(player_step.group(2)), cur_step))
             continue
         if "=" not in line:
             continue
@@ -562,7 +568,6 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
             cur_step[key_l] = val
 
     steps.sort(key=lambda item: item[0])
-    second_steps.sort(key=lambda item: item[0])
     ordered_steps = [st for _, st in steps]
     if not ordered_steps:
         raise ValueError(f"Scenario {scenario_path} defines no [step_N] entries")
@@ -579,7 +584,8 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
         "ini_lines": ini_lines,
         "expect_sets": expect_sets,
         "steps": ordered_steps,
-        "second_steps": [st for _, st in second_steps],
+        "player_steps": {role: [st for _, st in sorted(player_steps[role], key=lambda item: item[0])]
+                         for role in PLAYER_ROLES},
     }
 
 
@@ -590,8 +596,8 @@ FREELANCER_INI_KEYS = ("freelancer_ini", "freelancer_ini_client", "freelancer_in
 # of freelancer.ini (FL_PROBE_FREELANCER_INI).
 SERVER_FREELANCER_INI = "fl_probe_server.ini"
 SPEW_KEYS = ("spew.contains", "spew.lacks", "spew.once", "spew.order", "spew.known")
-# `save.<...>` and `second.save.<...>`: lines of the character file on the server, of the client's
-# character (`char_name`) and of the second player's, at the end of the run.
+# `save.<...>`, `second.save.<...>` and `third.save.<...>`: lines of the character file on the server,
+# of the client's character (`char_name`) and of the other players', at the end of the run.
 SAVE_KEYS = {"save.contains": "spew.contains", "save.lacks": "spew.lacks"}
 # `autosave.<...>`: lines of the AutoSave.fl that a single-player run has left. `autosave.trigger =
 # <trigger>`: the load of the save starts the mission with this trigger (Act_Save).
@@ -2461,14 +2467,10 @@ class IdleConnections:
         }
 
 
-# The second player's account (as mp_account makes the client's) and the name of its character.
-MP_SECOND_ACCOUNT_SEED = "fl_probe second player"
-MP_SECOND_DEFAULT_NAME = "fl_probe_second"
-
-
 def second_player_steps(steps: list[dict[str, str]], default_name: str) -> str:
-    """The [second_step_N] sections as the steps file of second_player.exe: one line per step, the
-    action, then key=value fields, separated by tabs. select_character gets the default name."""
+    """The [second_step_N] or [third_step_N] sections as the steps file of second_player.exe: one line
+    per step, the action, then key=value fields, separated by tabs. select_character gets the default
+    name."""
     lines = []
     for number, step in enumerate(steps):
         action = step.get("action", "").strip()
@@ -2485,31 +2487,34 @@ def second_player_steps(steps: list[dict[str, str]], default_name: str) -> str:
 
 
 class SecondPlayer:
-    """second_player.exe beside a multiplayer run: a second logged-in player that carries out the
-    [second_step_N] sections of the scenario."""
+    """second_player.exe beside a multiplayer run: a logged-in player that carries out the
+    [<role>_step_N] sections of the scenario."""
 
     def __init__(self, probe_meta: dict[str, str], steps: list[dict[str, str]], scenario_dir: Path,
-                 log_dir: Path, file_stem: str, port: int, server_log: Path, client_log: Path):
-        self.name = probe_meta.get("second_name", MP_SECOND_DEFAULT_NAME).strip()
+                 log_dir: Path, file_stem: str, port: int, server_log: Path, client_log: Path,
+                 role: str = "second"):
+        self.role = role
+        self.name = probe_meta.get(f"{role}_name", f"fl_probe_{role}").strip()
         if not 1 <= len(self.name) <= 23:
-            raise ValueError(f"second_name must have 1 to 23 letters: {self.name!r}")
-        self.admin = parse_flag(probe_meta, "second_admin")
-        self.until_shutdown = parse_flag(probe_meta, "second_until_shutdown")
+            raise ValueError(f"{role}_name must have 1 to 23 letters: {self.name!r}")
+        self.admin = parse_flag(probe_meta, f"{role}_admin")
+        self.until_shutdown = parse_flag(probe_meta, f"{role}_until_shutdown")
         self.character: Path | None = None
-        character = probe_meta.get("second_character", "").strip()
+        character = probe_meta.get(f"{role}_character", "").strip()
         if character:
             self.character = (scenario_dir / character).resolve()
             if not self.character.is_file():
-                raise FileNotFoundError(f"second_character not found: {self.character}")
-        self.account = md5_account_text(MP_SECOND_ACCOUNT_SEED.encode("ascii"))
+                raise FileNotFoundError(f"{role}_character not found: {self.character}")
+        # Made as mp_account makes the client's.
+        self.account = md5_account_text(f"fl_probe {role} player".encode("ascii"))
         self.steps_text = second_player_steps(steps, self.name)
         self.port = port
         self.server_log = server_log
         self.client_log = client_log
-        self.steps_path = log_dir / f"{file_stem}.second_steps.txt"
-        self.log_path = log_dir / f"{file_stem}.second.jsonl"
-        self.probe_log_path = log_dir / f"{file_stem}.second_probe.log.jsonl"
-        self.output_path = log_dir / f"{file_stem}.second_output.txt"
+        self.steps_path = log_dir / f"{file_stem}.{role}_steps.txt"
+        self.log_path = log_dir / f"{file_stem}.{role}.jsonl"
+        self.probe_log_path = log_dir / f"{file_stem}.{role}_probe.log.jsonl"
+        self.output_path = log_dir / f"{file_stem}.{role}_output.txt"
         self.proc: subprocess.Popen | None = None
         self.exit_code: int | None = None
         self.killed = False
@@ -2532,9 +2537,11 @@ class SecondPlayer:
 
     def start(self, staging_bin: Path) -> None:
         exe, module = build_second_player()
-        # Windows finds remoteserver.dll and the DLLs it needs in the folder of the program.
+        # Windows finds remoteserver.dll and the DLLs it needs in the folder of the program. A program
+        # that runs cannot be replaced: the third player uses the copy of the second.
         staged_exe = staging_bin / exe.name
-        shutil.copy2(exe, staged_exe)
+        if self.role == PLAYER_ROLES[0] or not staged_exe.is_file():
+            shutil.copy2(exe, staged_exe)
         self.steps_path.write_text(self.steps_text, encoding="utf-8", newline="\n")
         env = {k: v for k, v in os.environ.items() if not k.upper().startswith("FL_PROBE_")}
         env["FL_PROBE_LOG"] = str(self.probe_log_path)
@@ -2548,7 +2555,7 @@ class SecondPlayer:
 
     def finish(self) -> None:
         """Ends the program (its standard input closes) and waits for it; kills it after 15 s. With
-        second_until_shutdown the server is gone already and the steps end by themselves."""
+        <role>_until_shutdown the server is gone already and the steps end by themselves."""
         if self.proc is None:
             return
         if self.until_shutdown:
@@ -2568,7 +2575,7 @@ class SecondPlayer:
             self.exit_code = self.proc.wait(timeout=10)
 
     def summarize(self, checks: list[tuple[str, str]], net_allow: list[str]) -> dict[str, Any]:
-        """The program's events, checked against the `second.` keys of [expect]. The run passes
+        """The program's events, checked against the `<role>.` keys of [expect]. The run passes
         only when every step was carried out."""
         events = read_probe_events_partial(self.log_path) if self.log_path.is_file() else []
         probe_events = read_probe_events_partial(self.probe_log_path) if self.probe_log_path.is_file() else []
@@ -2577,6 +2584,7 @@ class SecondPlayer:
         expect_results += check_saved_character(self.log_path.parent / "server_user", self.name, checks)
         summary = next((ev for ev in events if ev.get("event") == "summary"), None)
         return {
+            "role": self.role,
             "log": str(self.log_path),
             "probe_log": str(self.probe_log_path),
             "output": str(self.output_path),
@@ -2595,9 +2603,9 @@ class SecondPlayer:
 
 
 def describe_second_player(second: dict[str, Any]) -> str:
-    """One line: how far the second player came."""
+    """One line: how far the player came."""
     total = second.get("summary") or {}
-    text = (f"second player: {total.get('steps_done')} of {total.get('steps')} steps, "
+    text = (f"{second['role']} player: {total.get('steps_done')} of {total.get('steps')} steps, "
             f"{total.get('kind', 'no summary')}, exit code {second['exit_code']}")
     failed = second.get("step_failed")
     if failed:
@@ -3040,9 +3048,11 @@ def _run_scenario(
     idle_checks = [(k[len("idle."):], v) for k, v in checks if k.startswith("idle.")]
     # `socket.<event>.<field>` checks apply to the answers of the server's port (server_socket).
     socket_checks = [(k[len("socket."):], v) for k, v in checks if k.startswith("socket.")]
-    # `second.<event>.<field>` checks apply to second_player.exe's log.
-    second_checks = [(k[len("second."):], v) for k, v in checks if k.startswith("second.")]
-    checks = [(k, v) for k, v in checks if not k.startswith(("server.", "idle.", "socket.", "second."))]
+    # `second.<event>.<field>` and `third....` checks apply to the log of this player's second_player.exe.
+    player_checks = {role: [(k[len(role) + 1:], v) for k, v in checks if k.startswith(f"{role}.")]
+                     for role in PLAYER_ROLES}
+    checks = [(k, v) for k, v in checks
+              if not k.startswith(("server.", "idle.", "socket.", *(f"{role}." for role in PLAYER_ROLES)))]
     multiplayer = probe_meta.get("multiplayer", "").strip().lower() == "true"
     mp_port = int(probe_meta.get("mp_port", str(MP_DEFAULT_PORT)))
     if multiplayer and any(probe_meta.get(key, "").strip() for key in ("save_file", "save_from", "story_start")):
@@ -3289,11 +3299,12 @@ def _run_scenario(
         raise ValueError("server_socket_line needs server_socket = <port>")
     if int(probe_meta.get("idle_connections", "0") or "0") > 0 and not multiplayer:
         raise ValueError("idle_connections needs a multiplayer scenario (the runner's server).")
-    second: SecondPlayer | None = None
-    if parsed["second_steps"] and not multiplayer:
-        raise ValueError("[second_step_N] needs a multiplayer scenario (the runner's server).")
-    if second_checks and not parsed["second_steps"]:
-        raise ValueError("`second.` checks need [second_step_N] sections")
+    players: list[SecondPlayer] = []
+    for role in PLAYER_ROLES:
+        if parsed["player_steps"][role] and not multiplayer:
+            raise ValueError(f"[{role}_step_N] needs a multiplayer scenario (the runner's server).")
+        if player_checks[role] and not parsed["player_steps"][role]:
+            raise ValueError(f"`{role}.` checks need [{role}_step_N] sections")
     if multiplayer:
         account_name, account_sig = mp_account()
         env["FL_PROBE_ROLE"] = "client"
@@ -3328,10 +3339,13 @@ def _run_scenario(
             raise ValueError(f"mp_max_players must be 1..128: {server.max_players}")
         if int(probe_meta.get("idle_connections", "0") or "0") > 0:
             idle = IdleConnections(probe_meta, log_dir, file_stem, mp_port)
-        if parsed["second_steps"]:
-            second = SecondPlayer(probe_meta, parsed["second_steps"], scenario_path.parent, log_dir,
-                                  file_stem, mp_port, server.log_path, log_path)
-            env["FL_PROBE_SECOND_LOG"] = str(second.log_path)
+        players = [SecondPlayer(probe_meta, parsed["player_steps"][role], scenario_path.parent, log_dir,
+                                file_stem, mp_port, server.log_path, log_path, role)
+                   for role in PLAYER_ROLES if parsed["player_steps"][role]]
+        # The client's steps can wait for events of the second player.
+        for player in players:
+            if player.role == "second":
+                env["FL_PROBE_SECOND_LOG"] = str(player.log_path)
         # The client's overlay counts server events from the server's log.
         env["FL_PROBE_SERVER_LOG"] = str(server.log_path)
         for stale in (server.log_path, server.trace_path):
@@ -3398,8 +3412,8 @@ def _run_scenario(
                 stage_mp_admin()
             if account_files:
                 stage_mp_account_files(account_files)
-            if second is not None:
-                second.stage()
+            for player in players:
+                player.stage()
             server.start()
             note_child(server.proc.pid)
             server.wait_ready()
@@ -3408,9 +3422,9 @@ def _run_scenario(
                 note_child(idle.proc.pid)
             if server_lines is not None:
                 server_lines.start()
-            if second is not None:
-                second.start(staging_bin)
-                note_child(second.proc.pid)
+            for player in players:
+                player.start(staging_bin)
+                note_child(player.proc.pid)
 
         client_t0 = time.monotonic()
         proc = subprocess.Popen(
@@ -3480,10 +3494,10 @@ def _run_scenario(
             idle.finish()
         if server_lines is not None:
             server_lines.finish()
-        if second is not None and second.until_shutdown and server is not None:
+        if server is not None and any(player.until_shutdown for player in players):
             server.stop()
-        if second is not None:
-            second.finish()
+        for player in players:
+            player.finish()
         if server is not None:
             firewall_prompts = security_alert_windows()
             server.stop()
@@ -3551,7 +3565,7 @@ def _run_scenario(
         for result in socket_results:
             if not result["ok"]:
                 print(f"  socket.{result['key']}: expected {result['expected']!r}, observed {result['observed']!r}")
-    second_summary = second.summarize(second_checks, net_allow) if second is not None else None
+    player_summaries = [player.summarize(player_checks[player.role], net_allow) for player in players]
     render_device = next((ev for ev in events if ev.get("event") == "render_device"), None)
 
     # Picture steps that could not run because the session has no D3D9 display adapter: a
@@ -3698,7 +3712,7 @@ def _run_scenario(
               and guard["ok"] and (server_summary is None or server_summary["passed"])
               and (idle_summary is None or idle_summary["passed"])
               and (socket_summary is None or socket_summary["passed"])
-              and (second_summary is None or second_summary["passed"]))
+              and all(player["passed"] for player in player_summaries))
     traced = [ev for ev in events if ev.get("event") in GAME_EVENTS_IN_SUMMARY]
 
     try:
@@ -3769,7 +3783,7 @@ def _run_scenario(
         "server_bin": str(server.staging_bin) if server is not None else None,
         "idle_connections": idle_summary,
         "server_socket": socket_summary,
-        "second_player": second_summary,
+        "players": player_summaries,
         "max_enabled_lights": max_enabled_lights,
         "server_net_blocked_unexpected": server_summary["net_blocked_unexpected"] if server_summary else [],
         "firewall_prompts": firewall_prompts,
@@ -4179,14 +4193,16 @@ def describe_failed_checks(summary: dict[str, Any]) -> str:
                     for c in idle["expect"] if not c["ok"]]
         if idle["exit_code"] != 0 or idle["killed"]:
             reasons.append(f"idle_connect exit code {idle['exit_code']}{' (killed)' if idle['killed'] else ''}")
-    second = summary.get("second_player")
-    if second and not second["passed"]:
-        reasons += [f"second {c['key']} = {c['observed']!r} (expected {c['expected']})"
-                    for c in second["expect"] if not c["ok"]]
-        if second["exit_code"] != 0 or second["killed"] or not second["summary"]:
-            reasons.append(describe_second_player(second))
-        if second["net_blocked_unexpected"]:
-            reasons.append(f"second player net_blocked_unexpected: {'; '.join(second['net_blocked_unexpected'])}")
+    for player in summary.get("players", []):
+        if player["passed"]:
+            continue
+        reasons += [f"{player['role']} {c['key']} = {c['observed']!r} (expected {c['expected']})"
+                    for c in player["expect"] if not c["ok"]]
+        if player["exit_code"] != 0 or player["killed"] or not player["summary"]:
+            reasons.append(describe_second_player(player))
+        if player["net_blocked_unexpected"]:
+            reasons.append(f"{player['role']} player net_blocked_unexpected: "
+                           f"{'; '.join(player['net_blocked_unexpected'])}")
     server = summary.get("server")
     if server and not server["passed"]:
         reasons += [f"server {c['key']} = {c['observed']!r} (expected {c['expected']})"
@@ -4670,8 +4686,8 @@ def _main(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
         print_net_blocked(summary)
         if summary.get("idle_connections"):
             print_idle_connections(summary["idle_connections"])
-        if summary.get("second_player"):
-            print(describe_second_player(summary["second_player"]))
+        for player in summary.get("players", []):
+            print(describe_second_player(player))
         for first, last in summary.get("foreground_frames", []):
             print(f"game window in the foreground from frame {first} to "
                   f"{'the end' if last is None else f'frame {last}'}")

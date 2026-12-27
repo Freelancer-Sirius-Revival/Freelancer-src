@@ -117,13 +117,13 @@ The owner's client is the only source of collision damage, instant-kill asteroid
 |---|---|---|---|
 | Purchases and sales at a base | The client sets the amount; the server replaces or caps it where it can calculate the price. | The server updates credits and inventory. | [Recalculates or caps amounts](../security.md#cash) and logs differences. |
 | Equipment, cargo and hull health while docked | Client | The server stores the reported values. | [[PlayerData::CheckForCheats]] checks them when the character is saved. Logs hull health increases without a cash request. |
-| Player trade | Server | Both clients | Checks funds, cargo and hold space. Logs the distance between the ships. |
+| Player trade | Server | Both clients | Checks who ends a request, the offered counts, funds, cargo and hold space. Logs the distance between the ships. |
 | Missions (offers, objectives, rewards) | Server (`Content.dll`) | Clients | - |
 | Chat and groups | Server (routes chat, keeps groups) | Clients | The sender of a chat line is the session of the connection it arrives on. |
 
 ## Report checks in AntiCheat.cpp
 
-Each server handler calls a check in [[src/Game/Server/AntiCheat.cpp]] before it processes a client report: hits ([[AntiCheat::AcceptMunitionCollision]]), collisions ([[AntiCheat::AcceptObjCollision]]), instant-kill asteroids ([[AntiCheat::AcceptBadLandsCollision]]), mining ([[AntiCheat::AcceptMineAsteroid]]), movement ([[AntiCheat::AcceptObjUpdate]]), docking ([[AntiCheat::QueuedDockBase]]) and transactions ([[AntiCheat::CashChange]], [[AntiCheat::AcceptSetCash]]). Each check classifies a finding as impossible, measured or observed. [Player reports](../security.md#player-reports) defines the three categories and the server's response, and lists the check names of the log.
+The server calls a check in [[src/Game/Server/AntiCheat.cpp]] before it processes a client report: hits ([[AntiCheat::AcceptMunitionCollision]]), collisions ([[AntiCheat::AcceptObjCollision]]), instant-kill asteroids ([[AntiCheat::AcceptBadLandsCollision]]), mining ([[AntiCheat::AcceptMineAsteroid]]), movement ([[AntiCheat::AcceptObjUpdate]]), docking ([[AntiCheat::QueuedDockBase]]), the end of a launch or jump ([[AntiCheat::AcceptCompletion]]), hails ([[AntiCheat::AcceptHail]]), trades ([[AntiCheat::AcceptStopTradeRequest]], [[AntiCheat::AcceptTradeItem]]) and transactions ([[AntiCheat::CashChange]], [[AntiCheat::AcceptSetCash]]). Each check classifies a finding as impossible, measured or observed. [Player reports](../security.md#player-reports) defines the three categories and the server's response, and lists the check names of the log.
 
 [[AntiCheat::AcceptMunitionCollision]] rejects a hit when the sender owns neither the attacking ship nor the hit object. For a hit by the sender's own ship, it rejects a munition that no launcher the ship carried since launch fires, and it counts valid hits for the rate and range measurements.
 
@@ -298,7 +298,13 @@ sequenceDiagram
 
 For a sale, [[AntiCheat::CashChange]] holds the cash gain, and [[AntiCheat::OnRemoveItem]] pays it when the client's `GFGOODSELL` is followed by the removal of the item. [[AntiCheat::AcceptSetCash]] accepts a new balance only directly after the purchase of a ship package and caps it. [Cash](../security.md#cash) gives the amounts and the values the client still controls.
 
-For a player trade, [[Server::IServerImpl::AcceptTrade]] checks, once both players have accepted, that each offer is within the player's cash and cargo and that both holds have space.
+A player asks for a trade with `RequestTrade`, and the other player accepts with a `RequestTrade` in return. `StopTradeRequest` ends a request. It names the player whose request ends: the client sends the ID of its own player to withdraw a request and the ID of the other player to refuse one. [[AntiCheat::AcceptStopTradeRequest]] accepts only these two.
+
+[[AntiCheat::AcceptTradeItem]] refuses an offered item with a count of 0 or below. [[Server::IServerImpl::AcceptTrade]] checks, once both players have accepted, that each offer is within the player's cash and cargo and that both holds have space.
+
+> **Original bugs, fixed in the decomp:** [GA-253](../retail_bugs_fixed.md#ga-253), [GA-254](../retail_bugs_fixed.md#ga-254)
+>
+> A changed client can end the trade request of any player on the server. It can also offer a negative count of a commodity and so receive goods that the other player has not offered. The decomp server refuses both.
 
 ## Equipment, missions, chat and groups
 

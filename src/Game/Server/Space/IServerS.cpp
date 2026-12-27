@@ -274,25 +274,23 @@ void IServerImpl::RequestCreateShip(GameClientID sessionID)
     g_ClientInterface->SendServerRequestCreateShipResp(sessionID, created, flid);
 }
 
-// Neither id is tested against the session.
+// The sender is tested before (AntiCheat::AcceptCompletion).
 // Retail: 0x06cefaa0
 void IServerImpl::LaunchComplete(WorldObjectID baseObjID, WorldObjectID objectID)
 {
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
-    AntiCheat::ObserveCompletion("launch_complete", objectID);
     if (!Server_FindObject(objectID, obj, sys))
         return;
     static_cast<IObjAffect*>(obj)->LaunchComplete(baseObjID);
 }
 
-// Neither id is tested against the session.
+// The sender is tested before (AntiCheat::AcceptCompletion).
 // Retail: 0x06cefae0
 void IServerImpl::JumpInComplete(StarSystemID systemID, WorldObjectID objectID)
 {
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
-    AntiCheat::ObserveCompletion("jump_in_complete", objectID);
     if (!Server_FindObject(objectID, obj, sys))
         return;
     static_cast<IObjAffect*>(obj)->JumpInComplete(systemID);
@@ -507,11 +505,10 @@ void IServerImpl::MineAsteroid(StarSystemID systemID, const Vector& position, Ga
     system->SpawnMinedLoot(position, lootID, secondaryLoot, (int)quantity);
 }
 
-// The ship of another player is only recorded, not refused.
+// The sender is tested before (AntiCheat::AcceptHail).
 // Retail: 0x06cf0800
 void IServerImpl::Hail(WorldObjectID shipID, WorldObjectID targetID, StarSystemID systemID)
 {
-    AntiCheat::ObserveHail(shipID);
     if (Server_LookupGameObject(shipID) == nullptr)
         return;
     pub::Controller::HailMessage msgData = { shipID, targetID, systemID };
@@ -1242,8 +1239,12 @@ namespace
         EquipDescList cargo(player.GetEquipment());
         for (EquipDesc const& item : items)
         {
+            // The sum of the offered counts can overflow.
+            if (item.Count <= 0)
+                return false;
+            // FindMatchingCargo compares the count only for goods that can be stacked.
             EquipDesc const* const hit = cargo.FindMatchingCargo(item.ArchID, item.Count, item.Health);
-            if (hit == nullptr)
+            if (hit == nullptr || hit->Count < item.Count)
                 return false;
             cargo.RemoveEquipmentItem(hit->ID, item.Count);
         }
@@ -1400,6 +1401,7 @@ void IServerImpl::SetTradeMoney(GameClientID sessionID, unsigned long money)
 // Retail: 0x06cf20e0
 void IServerImpl::AddTradeEquip(GameClientID sessionID, const EquipDesc& equip)
 {
+    if (!AntiCheat::AcceptTradeItem(equip, sessionID)) return;
     CPlayerTradeOffer* const offer = OpenOfferForChange(sessionID);
     if (offer == nullptr) return;
     offer->GetList().AddEquipmentItem(equip, ArchIsCombinable(equip.ArchID));
@@ -1413,6 +1415,7 @@ void IServerImpl::AddTradeEquip(GameClientID sessionID, const EquipDesc& equip)
 // Retail: 0x06cf21c0
 void IServerImpl::DelTradeEquip(GameClientID sessionID, const EquipDesc& equip)
 {
+    if (!AntiCheat::AcceptTradeItem(equip, sessionID)) return;
     CPlayerTradeOffer* const offer = OpenOfferForChange(sessionID);
     if (offer == nullptr) return;
     EquipDescList& list = offer->GetList();

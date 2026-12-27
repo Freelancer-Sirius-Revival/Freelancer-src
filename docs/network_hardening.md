@@ -112,9 +112,12 @@ A refused request is ignored, unless the last column says otherwise.
 | HAIL | The system is unknown to Content.dll. | |
 | LAUNCH | The ship archetype of the player is unknown. | |
 | ENTERBASE | No character is selected (multiplayer), or the base is unknown. | |
+| ENTERLOCATION | The room is not on the player's base (multiplayer). | |
 | MISSIONRESPONSE | The player is not on a base. | |
+| GFSELECTOBJECT, MISSIONRESPONSE | The server shows the bar character only to another player. | |
 | CREATENEWCHAR | The session is not logged in. | |
-| PLAYER_TRADE, accept | One side has no ship archetype or no ship in space. | The trade ends for both, and nothing is exchanged. |
+| PLAYER_TRADE, end of a request | The ID is not the sender's, and its player has no open request to the sender. | |
+| PLAYER_TRADE, accept | One side has no ship archetype or no ship in space, or its cargo has no item with the offered count. | The trade ends for both, and nothing is exchanged. |
 | CHATMSG | The text is not made of whole records, each with its terminator, or a group command has the wrong size. | The message is not relayed. |
 | SET_WEAPON_GROUP | The text does not have the form given in [limits](#limits-for-mods). It is written into the save file, so another text could add keys there. | The old groups stay. |
 | SET_MISSION_LOG | An entry is longer than the bytes left, nested too deep or too long as text, or has a nav marker in multiplayer. | The whole log is ignored. |

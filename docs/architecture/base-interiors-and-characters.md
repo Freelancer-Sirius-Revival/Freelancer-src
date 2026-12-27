@@ -289,6 +289,12 @@ When the player clicks a character, `BaseSupport` counts the talk ([[CBaseSuppor
 
 After an accepted offer the character has no offer until the player leaves the room (visitor) or the base (fixture).
 
+The server accepts a click or an answer only from a player who sees the character.
+
+> **Original bug, fixed in the decomp:** [GA-255](../retail_bugs_fixed.md#ga-255)
+>
+> In multiplayer a changed client can accept the offer of a character that only another player sees, and the other player then gets no offer from it. In the decomp the server ignores the click and the answer.
+
 > **Original bug, fixed in the decomp:** [CB-201](../retail_bugs_fixed.md#cb-201)
 >
 > The game can crash when the player accepts a group mission and the answer of the server arrives after the scene with the offer has ended. This needs a delay of several seconds. In the decomp the late answer is only stored.
