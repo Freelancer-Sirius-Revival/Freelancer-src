@@ -55,7 +55,9 @@ void FlashLightSetInfo::ReadFlashLightKeys(INIReader& reader, bool acceptNumLigh
         {
             m_Scale = reader.GetValueFloat(0);
         }
-        else if (reader.IsValue("gap"))
+        // The second name is a typing error in a room of the original (CB-X3).
+        else if (reader.IsValue("gap") ||
+                 reader.IsValue(":gap"))
         {
             m_Gap = reader.GetValueFloat(0);
         }

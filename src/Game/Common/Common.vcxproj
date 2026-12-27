@@ -64,6 +64,7 @@
     <ClInclude Include="Text\TextInternal.h" />
     <ClInclude Include="INI\UnknownNamesInternal.h" />
     <ClInclude Include="INI\CommonFileNames.h" />
+    <ClInclude Include="INI\MisspeltNames.h" />
     <ClInclude Include="AI\AISteerInternal.h" />
     <ClInclude Include="Reputation\ReputationInternal.h" />
     <ClInclude Include="Universe\UniverseInternal.h" />

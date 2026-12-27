@@ -76,7 +76,7 @@ namespace Universe
         Vector Pos;             // pos
         GameArchetypeID ArchetypeID; // archetype
         int IDsName;            // ids_name
-        int IDsInfo;            // ids_info, ids_info_card or infocard_ids
+        int IDsInfo;            // ids_info, ids_info_card, infocard_ids or a misspelt name
         FixedString<32> Reputation; // reputation
         UniverseBaseID DockWith; // dock_with
         StarSystemID GotoSystemID; // goto

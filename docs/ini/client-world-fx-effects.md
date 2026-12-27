@@ -286,7 +286,7 @@ Place `pos_offset` and `ori_offset` after the `hardpoint` they modify. Offsets b
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `effect` | id (`str`) | empty | `[Effect]` nickname. |
+| `effect` | id (`str`) | empty | `[Effect]` nickname. `particles` is the same key. The original ignores it, although a fuse of its `fuse.ini` has it ([CB-X4](../retail_bugs_fixed.md#cb-x4)). |
 | `attached` | bool | false | `true`: the effect follows the host; `false`: it is placed in the world once and moves with the host's velocity. |
 | `hardpoint` | cstr | - | Adds a hardpoint candidate (repeatable). |
 | `pos_offset` | float x3 | `0, 0, 0` | Offset of the last hardpoint, rotated by the hardpoint orientation. |

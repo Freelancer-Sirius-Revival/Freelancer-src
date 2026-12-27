@@ -14,6 +14,7 @@
 #include "Common/Reputation.h"
 #include "Common/Universe.h"
 #include "ReputationInternal.h"
+#include "INI/MisspeltNames.h"
 
 // Helpers local to this file.
 namespace
@@ -65,7 +66,8 @@ namespace
             {
                 idsName = (unsigned)reader.GetValueInt(0);
             }
-            else if (reader.IsValue("infocard_ids") || reader.IsValue("ids_info"))
+            else if (reader.IsValue("infocard_ids") || reader.IsValue("ids_info") ||
+                     IsMisspeltInfocardKey(reader))
             {
                 infocard = (unsigned)reader.GetValueInt(0);
             }

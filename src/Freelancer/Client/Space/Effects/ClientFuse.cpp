@@ -337,7 +337,8 @@ bool CStartEffectAction::Read(INIReader& reader)
     {
         if (ReadFuseActionValue(reader))
             continue;
-        if (reader.IsValue("effect"))
+        // fuse.ini of the original also has the name "particles" (CB-X4).
+        if (reader.IsValue("effect") || reader.IsValue("particles"))
         {
             m_Effect.ID = CreateID(reader.GetValueString());
         }
