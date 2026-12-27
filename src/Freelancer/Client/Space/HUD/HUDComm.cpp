@@ -177,11 +177,11 @@ namespace
         return &static_cast<CSimple*>(object)->GetSelfWatchable();
     }
 
-    // The caption without a text. More than 16 texts count as 16.
+    // NO_LINE_ID for a message without texts. More than 16 texts count as 16.
     VoiceLineID LastTextID(CommMessage const* msg)
     {
         if (msg->TextCount == 0)
-            return (VoiceLineID)msg->CaptionIDs;
+            return NO_LINE_ID;
         int const slots = (int)(sizeof(msg->TextIDs) / sizeof(msg->TextIDs[0]));
         int const last = (msg->TextCount < slots) ? msg->TextCount - 1 : slots - 1;
         return msg->TextIDs[last];
