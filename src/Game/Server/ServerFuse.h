@@ -244,4 +244,3 @@ private:
 
     static std::map<unsigned, CServerFuse*> s_Fuses;
 };
-
