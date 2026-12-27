@@ -82,8 +82,9 @@ namespace
 		return std::abs(value - expected) <= tolerance;
 	}
 
-	int CountOf(uint client, uint archId)
+	int CountOf(uint client, GoodId goodId)
 	{
+		const ArchId archId = Good2Arch(goodId);
 		int hold = 0;
 		const auto cargo = Hk::Player::EnumCargo(client, hold);
 		int count = 0;
@@ -95,8 +96,9 @@ namespace
 		return count;
 	}
 
-	ushort ItemOf(uint client, uint archId)
+	ushort ItemOf(uint client, GoodId goodId)
 	{
+		const ArchId archId = Good2Arch(goodId);
 		int hold = 0;
 		const auto cargo = Hk::Player::EnumCargo(client, hold);
 		if (cargo.has_value())
@@ -179,7 +181,7 @@ namespace
 		};
 		for (const auto& [name, expected] : types)
 		{
-			auto* eq = Archetype::GetEquipment(CreateID(name));
+			auto* eq = Archetype::GetEquipment(static_cast<ArchId>(CreateID(name)));
 			const auto type = Hk::Client::GetEqType(eq);
 			Check(std::format("type of {}", name), eq && type == expected, std::to_string(type));
 		}
@@ -197,7 +199,7 @@ namespace
 		CheckError("absent EnumCargo", EnumCargo(ABSENT_CLIENT, hold), Error::PlayerNotLoggedIn);
 		CheckError("absent AddCargo", AddCargo(ABSENT_CLIENT, L"commodity_gold", 1, false), Error::PlayerNotLoggedIn);
 		CheckError("absent RemoveCargo", RemoveCargo(ABSENT_CLIENT, 34, 1), Error::PlayerNotLoggedIn);
-		CheckError("absent AddEquip", AddEquip(ABSENT_CLIENT, CreateID("co_gun01_mark01"), "HpWeapon03"), Error::CharacterNotSelected);
+		CheckError("absent AddEquip", AddEquip(ABSENT_CLIENT, static_cast<GoodId>(CreateID("co_gun01_mark01")), "HpWeapon03"), Error::CharacterNotSelected);
 		CheckError("absent SetEquip", SetEquip(ABSENT_CLIENT, {}), Error::CharacterNotSelected);
 		CheckError("absent GetRep", GetRep(ABSENT_CLIENT, L"li_n_grp"), Error::PlayerNotLoggedIn);
 		CheckError("absent SetRep", SetRep(ABSENT_CLIENT, L"li_n_grp", 0.5f), Error::PlayerNotLoggedIn);
@@ -262,10 +264,10 @@ namespace
 		CheckValue("affiliation of its object", Hk::Solar::GetAffiliation(Universe::GetBase(base)->SpaceObjectID), police);
 		CheckError("affiliation of nothing", Hk::Solar::GetAffiliation(12345), Error::InvalidBase);
 
-		const auto price = Hk::Solar::GetCommodityPrice(base, CreateID("commodity_food"));
+		const auto price = Hk::Solar::GetCommodityPrice(base, static_cast<GoodId>(CreateID("commodity_food")));
 		Check("price of food", price.has_value() && price.value() > 0.0f);
-		CheckError("price of nothing", Hk::Solar::GetCommodityPrice(base, 12345), Error::InvalidGood);
-		CheckError("price at no base", Hk::Solar::GetCommodityPrice(12345, CreateID("commodity_food")), Error::InvalidBase);
+		CheckError("price of nothing", Hk::Solar::GetCommodityPrice(base, static_cast<GoodId>(12345)), Error::InvalidGood);
+		CheckError("price at no base", Hk::Solar::GetCommodityPrice(12345, static_cast<GoodId>(CreateID("commodity_food"))), Error::InvalidBase);
 
 		const auto health = Hk::Admin::GetBaseStatus(L"li01_03_base");
 		Check("base health", health.has_value() && health.value().maxHealth > 0.0f);
@@ -289,11 +291,11 @@ namespace
 		CheckOk("AddCash by name", AddCash(name, 12000));
 
 		// Cargo that the base does not sell.
-		const uint gold = CreateID("commodity_cardamine");
-		std::list<uint> goods;
+		const auto gold = static_cast<GoodId>(CreateID("commodity_cardamine"));
+		std::list<TradeGoodID> goods;
 		Hk::Client::GetItemsForSale(CreateID("li01_01_base"), goods);
 		Check("goods for sale", goods.size() > 20, std::to_string(goods.size()));
-		Check("food is for sale", std::ranges::find(goods, CreateID("commodity_food")) != goods.end());
+		Check("food is for sale", std::ranges::find(goods, static_cast<GoodId>(CreateID("commodity_food"))) != goods.end());
 		Check("cardamine is not for sale", std::ranges::find(goods, gold) == goods.end());
 
 		int hold = 0;
@@ -308,20 +310,20 @@ namespace
 		CheckOk("RemoveCargo", RemoveCargo(client, ItemOf(client, gold), 1));
 		Check("cargo left", CountOf(client, gold) == 4, std::to_string(CountOf(client, gold)));
 		CheckError("too much cargo", AddCargo(client, gold, 1000, false), Error::NotEnoughCargoSpace);
-		CheckError("AddCargo of nothing", AddCargo(client, 12345, 1, false), Error::InvalidGood);
+		CheckError("AddCargo of nothing", AddCargo(client, static_cast<GoodId>(12345), 1, false), Error::InvalidGood);
 		CheckError("AddCargo of no name", AddCargo(client, L"no_such_good", 1, false), Error::InvalidGood);
 		CheckOk("AddCargo joins the mission flag", AddCargo(client, gold, 1, true));
 		Check("cargo with the flag", CountOf(client, gold) == 5, std::to_string(CountOf(client, gold)));
 		CheckOk("AddCargo without the flag", AddCargo(client, gold, 1, false));
 		Check("cargo without the flag", CountOf(client, gold) == 6, std::to_string(CountOf(client, gold)));
-		CheckOk("AddCargo of the ship's ammunition", AddCargo(client, CreateID("ge_s_repair_01"), 2, false));
+		CheckOk("AddCargo of the ship's ammunition", AddCargo(client, static_cast<GoodId>(CreateID("ge_s_repair_01")), 2, false));
 
 		// A gun that the base does not sell.
-		const uint gun = CreateID("co_gun01_mark01");
+		const auto gun = static_cast<GoodId>(CreateID("co_gun01_mark01"));
 		Check("the gun is not for sale", std::ranges::find(goods, gun) == goods.end());
 		CheckOk("AddEquip", AddEquip(client, gun, "HpWeapon03"));
 		Check("gun on board", CountOf(client, gun) == 1);
-		CheckError("AddEquip of nothing", AddEquip(client, 12345, "HpWeapon03"), Error::InvalidGood);
+		CheckError("AddEquip of nothing", AddEquip(client, static_cast<GoodId>(12345), "HpWeapon03"), Error::InvalidGood);
 		CheckOk("SetEquip", SetEquip(client, st6::list<EquipDesc>(Players[client].Equipment.GetItems())));
 		Check("gun after SetEquip", CountOf(client, gun) == 1);
 
@@ -404,13 +406,13 @@ namespace
 		Check("engine state", Hk::Client::GetEngineState(client) == ES_ENGINE || Hk::Client::GetEngineState(client) == ES_KILLED);
 
 		// The gold and the gun of the part "base" went through the server's test at the launch.
-		const uint gold = CreateID("commodity_cardamine");
+		const auto gold = static_cast<GoodId>(CreateID("commodity_cardamine"));
 		Check("cargo after the launch", CountOf(client, gold) == 6, std::to_string(CountOf(client, gold)));
 		CheckOk("AddCargo in space", AddCargo(client, gold, 2, false));
 		Check("cargo in space", CountOf(client, gold) == 8, std::to_string(CountOf(client, gold)));
 		CheckOk("RemoveCargo in space", RemoveCargo(client, ItemOf(client, gold), 1));
 		Check("cargo left in space", CountOf(client, gold) == 7, std::to_string(CountOf(client, gold)));
-		CheckError("AddEquip in space", AddEquip(client, CreateID("co_gun01_mark01"), "HpWeapon04"), Error::PlayerNotDocked);
+		CheckError("AddEquip in space", AddEquip(client, static_cast<GoodId>(CreateID("co_gun01_mark01")), "HpWeapon04"), Error::PlayerNotDocked);
 		CheckError("SetEquip in space", SetEquip(client, {}), Error::PlayerNotDocked);
 
 		const auto target = GetTarget(client);

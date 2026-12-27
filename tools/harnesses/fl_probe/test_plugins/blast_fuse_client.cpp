@@ -89,7 +89,7 @@ namespace
         pub::SpaceObj::ShipInfo info = {};
         info.ControllerID = CONTENT_CONTROLLER_ID;
         info.SystemID = (StarSystemID)ID("Li01");
-        info.ShipArchID = ID("li_fighter");
+        info.ShipArchID = (GameArchetypeID)ID("li_fighter");
         info.LoadoutID = ID("MSN02_King");
         info.HitPts = 1000;
         info.Orientation = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
