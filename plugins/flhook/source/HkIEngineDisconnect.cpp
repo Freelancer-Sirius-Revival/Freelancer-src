@@ -9,9 +9,9 @@ uint DisconnectPacketSent(ClientId client)
 {
 	TRY_HOOK
 	{
-		uint ship = 0;
+		WorldObjectID ship = NO_OBJECT_ID;
 		pub::Player::GetShip(client, ship);
-		if (const uint delay = FLHookConfig::i()->general.disconnectDelay; delay && ship)
+		if (const uint delay = FLHookConfig::i()->general.disconnectDelay; delay && ship != NO_OBJECT_ID)
 		{ // in space
 			ClientInfo[client].tmF1TimeDisconnect = Hk::Time::GetUnixMiliseconds() + delay;
 			return delay;

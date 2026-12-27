@@ -27,7 +27,7 @@
 #include "Common/EqObjArchetype.h"
 
 extern DLL GameClientID g_DmgTo;
-extern DLL uint g_DmgToSpaceId;
+extern DLL WorldObjectID g_DmgToSpaceId;
 
 namespace Plugins::KillTracker
 {

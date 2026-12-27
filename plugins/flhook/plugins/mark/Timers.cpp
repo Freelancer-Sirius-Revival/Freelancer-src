@@ -18,17 +18,17 @@ namespace Plugins::Mark
 				if (ship.has_error() || global->Mark[client].AutoMarkRadius <= 0.0f) // docked or does not want any marking
 					continue;
 
-				const auto clientLocation = Hk::Solar::GetLocation(ship.value(), IdType::Solar);
+				const auto clientLocation = Hk::Solar::GetLocation((uint)ship.value(), IdType::Solar);
 				if (clientLocation.has_error())
 					continue;
 				const Vector clientPosition = clientLocation.value().first;
 
 				// Decomp port: a lost object has no position.
-				std::erase_if(global->Mark[client].AutoMarkedObjects, [](uint object) { return pub::SpaceObj::ExistsAndAlive(object) != 0; });
+				std::erase_if(global->Mark[client].AutoMarkedObjects, [](WorldObjectID object) { return pub::SpaceObj::ExistsAndAlive(object) != 0; });
 
 				for (uint i = 0; i < global->Mark[client].AutoMarkedObjects.size(); i++)
 				{
-					auto [targetPosition, _] = Hk::Solar::GetLocation(global->Mark[client].AutoMarkedObjects[i], IdType::Solar).value();
+					auto [targetPosition, _] = Hk::Solar::GetLocation((uint)global->Mark[client].AutoMarkedObjects[i], IdType::Solar).value();
 					if (Hk::Math::Distance3D(targetPosition, clientPosition) > global->Mark[client].AutoMarkRadius)
 					{
 						Hk::Player::MarkObj(client, global->Mark[client].AutoMarkedObjects[i], 0);
@@ -56,7 +56,7 @@ namespace Plugins::Mark
 						global->Mark[client].DelayedAutoMarkedObjects.pop_back();
 						continue;
 					}
-					auto [targetPosition, _] = Hk::Solar::GetLocation(global->Mark[client].DelayedAutoMarkedObjects[i], IdType::Solar).value();
+					auto [targetPosition, _] = Hk::Solar::GetLocation((uint)global->Mark[client].DelayedAutoMarkedObjects[i], IdType::Solar).value();
 					if (!(Hk::Math::Distance3D(targetPosition, clientPosition) > global->Mark[client].AutoMarkRadius))
 					{
 						Hk::Player::MarkObj(client, global->Mark[client].DelayedAutoMarkedObjects[i], 1);
@@ -86,7 +86,7 @@ namespace Plugins::Mark
 		{
 			if (tmTimeNow - mark->time > 50)
 			{
-				const auto itemLocation = Hk::Solar::GetLocation(mark->iObj, IdType::Solar);
+				const auto itemLocation = Hk::Solar::GetLocation((uint)mark->iObj, IdType::Solar);
 				const auto itemSystem = Hk::Solar::GetSystemBySpaceId(mark->iObj);
 				if (itemLocation.has_error() || itemSystem.has_error())
 				{

@@ -63,12 +63,12 @@ namespace Plugins::Mark
 	void RestoreMarks(ClientId client, SystemId system)
 	{
 		auto& info = global->Mark[client];
-		std::vector<uint> objects = info.MarkedObjects;
+		std::vector<WorldObjectID> objects = info.MarkedObjects;
 		objects.insert(objects.end(), info.DelayedSystemMarkedObjects.begin(), info.DelayedSystemMarkedObjects.end());
 		info.MarkedObjects.clear();
 		info.DelayedSystemMarkedObjects.clear();
 
-		for (const uint object : objects)
+		for (const WorldObjectID object : objects)
 		{
 			const auto objectSystem = Hk::Solar::GetSystemBySpaceId(object);
 			if (pub::SpaceObj::ExistsAndAlive(object) != 0 || objectSystem.has_error())
@@ -89,7 +89,7 @@ namespace Plugins::Mark
 	/** @ingroup Mark
 	 * @brief Hook on JumpInComplete. This marks objects in the new system (for example, a group member might have marked in when they were out of system).
 	 */
-	void JumpInComplete(StarSystemID& iSystemId, uint& ship)
+	void JumpInComplete(StarSystemID& iSystemId, WorldObjectID& ship)
 	{
 		if (const auto client = Hk::Client::GetClientIdByShip(ship); client.has_value())
 			RestoreMarks(client.value(), iSystemId);
@@ -98,7 +98,7 @@ namespace Plugins::Mark
 	/** @ingroup Mark
 	 * @brief Hook on LaunchComplete. Sets all the objects in the system to be marked.
 	 */
-	void LaunchComplete([[maybe_unused]] BaseId& iBaseId, ShipId& ship)
+	void LaunchComplete([[maybe_unused]] const WorldObjectID& iDockObj, ShipId& ship)
 	{
 		const auto client = Hk::Client::GetClientIdByShip(ship);
 		if (client.has_error())

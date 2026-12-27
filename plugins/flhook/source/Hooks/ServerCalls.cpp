@@ -44,7 +44,7 @@ namespace IServerImplHook
 		}
 	}
 
-	void PlayerLaunch__Inner(uint shipId, ClientId client)
+	void PlayerLaunch__Inner(ShipId shipId, ClientId client)
 	{
 		TRY_HOOK
 		{
@@ -59,7 +59,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
-	void PlayerLaunch__InnerAfter([[maybe_unused]] uint shipId, ClientId client)
+	void PlayerLaunch__InnerAfter([[maybe_unused]] ShipId shipId, ClientId client)
 	{
 		TRY_HOOK
 		{
@@ -117,7 +117,7 @@ namespace IServerImplHook
 		return true;
 	}
 
-	void LaunchComplete__Inner(uint, uint shipId)
+	void LaunchComplete__Inner(WorldObjectID, ShipId shipId)
 	{
 		TRY_HOOK
 		{
@@ -401,9 +401,9 @@ namespace IServerImplHook
 				ClientInfo[client].bCharSelected = true;
 			else
 			{ // pushed f1
-				uint shipId = 0;
+				WorldObjectID shipId = NO_OBJECT_ID;
 				pub::Player::GetShip(client, shipId);
-				if (shipId)
+				if (shipId != NO_OBJECT_ID)
 				{ // in space
 					ClientInfo[client].tmF1Time = Hk::Time::GetUnixMiliseconds() + FLHookConfig::i()->general.antiF1;
 					return false;
@@ -427,7 +427,7 @@ namespace IServerImplHook
 		}
 	}
 
-	void JumpInComplete__InnerAfter(SystemId systemId, uint shipId)
+	void JumpInComplete__InnerAfter(SystemId systemId, ShipId shipId)
 	{
 		TRY_HOOK
 		{
@@ -443,7 +443,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
-	void SystemSwitchOutComplete__InnerAfter(uint, ClientId client)
+	void SystemSwitchOutComplete__InnerAfter(ShipId, ClientId client)
 	{
 		TRY_HOOK
 		{
@@ -563,7 +563,7 @@ namespace IServerImplHook
 			ClientInfo[client].bTradelane = true;
 	}
 
-	void StopTradelane__Inner(ClientId client, uint, uint, uint)
+	void StopTradelane__Inner(ClientId client, ShipId, WorldObjectID, WorldObjectID)
 	{
 		if (client <= MaxClientId && client != NO_CLIENT_ID)
 			ClientInfo[client].bTradelane = false;
@@ -708,7 +708,7 @@ namespace IServerImplHook
 
 	CallStep PlayerLaunch_Before(const char* name, const DecompServerCallArgs& args)
 	{
-		uint shipId = args.ObjectID;
+		WorldObjectID shipId = (WorldObjectID)args.ObjectID;
 		ClientId client = (GameClientID)args.ClientID;
 		const bool skip = CallPluginsBefore(HookedCall::IServerImpl__PlayerLaunch, shipId, client);
 		if (IsDisconnected(name, client))
@@ -719,7 +719,7 @@ namespace IServerImplHook
 
 	void PlayerLaunch_After(const DecompServerCallArgs& args)
 	{
-		uint shipId = args.ObjectID;
+		WorldObjectID shipId = (WorldObjectID)args.ObjectID;
 		ClientId client = (GameClientID)args.ClientID;
 		PlayerLaunch__InnerAfter(shipId, client);
 		CallPluginsAfter(HookedCall::IServerImpl__PlayerLaunch, shipId, client);
@@ -727,45 +727,45 @@ namespace IServerImplHook
 
 	CallStep LaunchComplete_Before(const char*, const DecompServerCallArgs& args)
 	{
-		uint baseId = args.Value;
-		uint shipId = args.ObjectID;
-		const bool skip = CallPluginsBefore(HookedCall::IServerImpl__LaunchComplete, baseId, shipId);
-		LaunchComplete__Inner(baseId, shipId);
+		WorldObjectID dockObjId = (WorldObjectID)args.Value;
+		WorldObjectID shipId = (WorldObjectID)args.ObjectID;
+		const bool skip = CallPluginsBefore(HookedCall::IServerImpl__LaunchComplete, dockObjId, shipId);
+		LaunchComplete__Inner(dockObjId, shipId);
 		return ServerUnless(skip);
 	}
 
 	void LaunchComplete_After(const DecompServerCallArgs& args)
 	{
-		uint baseId = args.Value;
-		uint shipId = args.ObjectID;
-		CallPluginsAfter(HookedCall::IServerImpl__LaunchComplete, baseId, shipId);
+		WorldObjectID dockObjId = (WorldObjectID)args.Value;
+		WorldObjectID shipId = (WorldObjectID)args.ObjectID;
+		CallPluginsAfter(HookedCall::IServerImpl__LaunchComplete, dockObjId, shipId);
 	}
 
 	CallStep JumpInComplete_Before(const char*, const DecompServerCallArgs& args)
 	{
 		StarSystemID systemId = (StarSystemID)args.Value;
-		uint shipId = args.ObjectID;
+		WorldObjectID shipId = (WorldObjectID)args.ObjectID;
 		return ServerUnless(CallPluginsBefore(HookedCall::IServerImpl__JumpInComplete, systemId, shipId));
 	}
 
 	void JumpInComplete_After(const DecompServerCallArgs& args)
 	{
 		StarSystemID systemId = (StarSystemID)args.Value;
-		uint shipId = args.ObjectID;
+		WorldObjectID shipId = (WorldObjectID)args.ObjectID;
 		JumpInComplete__InnerAfter(systemId, shipId);
 		CallPluginsAfter(HookedCall::IServerImpl__JumpInComplete, systemId, shipId);
 	}
 
 	CallStep SystemSwitchOutComplete_Before(const char*, const DecompServerCallArgs& args)
 	{
-		uint shipId = args.ObjectID;
+		WorldObjectID shipId = (WorldObjectID)args.ObjectID;
 		ClientId client = (GameClientID)args.ClientID;
 		return ServerUnless(CallPluginsBefore(HookedCall::IServerImpl__SystemSwitchOutComplete, shipId, client));
 	}
 
 	void SystemSwitchOutComplete_After(const DecompServerCallArgs& args)
 	{
-		uint shipId = args.ObjectID;
+		WorldObjectID shipId = (WorldObjectID)args.ObjectID;
 		ClientId client = (GameClientID)args.ClientID;
 		SystemSwitchOutComplete__InnerAfter(shipId, client);
 		CallPluginsAfter(HookedCall::IServerImpl__SystemSwitchOutComplete, shipId, client);
@@ -774,9 +774,9 @@ namespace IServerImplHook
 	CallStep StopTradelane_Before(const char*, const DecompServerCallArgs& args)
 	{
 		ClientId client = (GameClientID)args.ClientID;
-		uint shipId = args.ObjectID;
-		uint tradelaneRing1 = args.Value;
-		uint tradelaneRing2 = args.SecondValue;
+		WorldObjectID shipId = (WorldObjectID)args.ObjectID;
+		WorldObjectID tradelaneRing1 = (WorldObjectID)args.Value;
+		WorldObjectID tradelaneRing2 = (WorldObjectID)args.SecondValue;
 		const bool skip = CallPluginsBefore(HookedCall::IServerImpl__StopTradelane, client, shipId, tradelaneRing1, tradelaneRing2);
 		StopTradelane__Inner(client, shipId, tradelaneRing1, tradelaneRing2);
 		return ServerUnless(skip);
@@ -785,9 +785,9 @@ namespace IServerImplHook
 	void StopTradelane_After(const DecompServerCallArgs& args)
 	{
 		ClientId client = (GameClientID)args.ClientID;
-		uint shipId = args.ObjectID;
-		uint tradelaneRing1 = args.Value;
-		uint tradelaneRing2 = args.SecondValue;
+		WorldObjectID shipId = (WorldObjectID)args.ObjectID;
+		WorldObjectID tradelaneRing1 = (WorldObjectID)args.Value;
+		WorldObjectID tradelaneRing2 = (WorldObjectID)args.SecondValue;
 		CallPluginsAfter(HookedCall::IServerImpl__StopTradelane, client, shipId, tradelaneRing1, tradelaneRing2);
 	}
 

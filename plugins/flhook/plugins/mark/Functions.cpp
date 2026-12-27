@@ -5,9 +5,9 @@ namespace Plugins::Mark
 	const uint UI_SELECT_ADD_SOUND = 2460046221;
 	const uint UI_SELECT_REMOVE_SOUND = 2939827141;
 
-	char MarkObject(ClientId client, uint iObject)
+	char MarkObject(ClientId client, WorldObjectID iObject)
 	{
-		if (!iObject)
+		if (iObject == NO_OBJECT_ID)
 			return 1;
 
 		const auto system = Hk::Player::GetSystem(client);
@@ -53,9 +53,9 @@ namespace Plugins::Mark
 		return 0;
 	}
 
-	char UnMarkObject(ClientId client, uint iObject)
+	char UnMarkObject(ClientId client, WorldObjectID iObject)
 	{
-		if (!iObject)
+		if (iObject == NO_OBJECT_ID)
 			return 1;
 
 		for (uint i = 0; i < global->Mark[client].MarkedObjects.size(); i++)

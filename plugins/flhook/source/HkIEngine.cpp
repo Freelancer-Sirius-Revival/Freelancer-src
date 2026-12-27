@@ -10,8 +10,8 @@ void IEngineHook::DockCall_Before(const DecompServerDockArgs& args)
 	//	dockPortIndex == -1, response -> 3 --> Dock in Use
 	//	dockPortIndex != -1, response -> 4 --> Dock ok, proceed (dockPortIndex starts from 0 for docking point 1)
 	//	dockPortIndex == -1, response -> 5 --> now DOCK!
-	const uint shipId = args.ShipID;
-	const uint spaceId = args.TargetID;
+	ShipId shipId = (WorldObjectID)args.ShipID;
+	const WorldObjectID spaceId = (WorldObjectID)args.TargetID;
 	const int dockPortIndex = args.DockPort;
 	const auto response = static_cast<DOCK_HOST_RESPONSE>(args.Response);
 
@@ -36,8 +36,8 @@ void IEngineHook::DockCall_Before(const DecompServerDockArgs& args)
 
 void IEngineHook::DockCall_After(const DecompServerDockArgs& args)
 {
-	const uint shipId = args.ShipID;
-	const uint spaceId = args.TargetID;
+	ShipId shipId = (WorldObjectID)args.ShipID;
+	const WorldObjectID spaceId = (WorldObjectID)args.TargetID;
 	const int dockPortIndex = args.DockPort;
 	const auto response = static_cast<DOCK_HOST_RESPONSE>(args.Response);
 

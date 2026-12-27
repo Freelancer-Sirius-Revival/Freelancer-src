@@ -535,9 +535,9 @@ namespace Hk::Player
 		if (client == UnknownClientId)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		uint ship = 0;
+		WorldObjectID ship = NO_OBJECT_ID;
 		pub::Player::GetShip(client, ship);
-		if (!ship)
+		if (ship == NO_OBJECT_ID)
 			return cpp::fail(Error::PlayerNotInSpace);
 
 		pub::SpaceObj::SetRelativeHealth(ship, 0.0f);
@@ -761,15 +761,15 @@ namespace Hk::Player
 	}
 
 	/** Dock the client immediately */
-	cpp::result<void, Error> InstantDock(ClientId client, uint iDockObj)
+	cpp::result<void, Error> InstantDock(ClientId client, WorldObjectID iDockObj)
 	{
 		// check if logged in
 		if (!Hk::Client::IsValidClientID(client))
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		uint ship = 0;
+		WorldObjectID ship = NO_OBJECT_ID;
 		pub::Player::GetShip(client, ship);
-		if (!ship)
+		if (ship == NO_OBJECT_ID)
 			return cpp::fail(Error::PlayerNotInSpace);
 
 		StarSystemID iSystem = NO_SYSTEM_ID;
@@ -851,9 +851,9 @@ namespace Hk::Player
 		}
 
 		// Decomp port: only ships in space have a distance.
-		uint ship = 0;
+		WorldObjectID ship = NO_OBJECT_ID;
 		pub::Player::GetShip(client, ship);
-		if (!ship)
+		if (ship == NO_OBJECT_ID)
 			return false;
 
 		// For all players in system...
@@ -862,7 +862,7 @@ namespace Hk::Player
 		{
 			// Get the this player's current system and location in the system.
 			ClientId client2 = playerDb->ClientID;
-			if (client2 == client || !playerDb->ShipObjectID || playerDb->SystemID != Players[client].SystemID)
+			if (client2 == client || playerDb->ShipObjectID == NO_OBJECT_ID || playerDb->SystemID != Players[client].SystemID)
 				continue;
 
 			// Ignore players who are in your group.
@@ -1084,8 +1084,8 @@ namespace Hk::Player
 		if (ship.has_error())
 			return cpp::fail(ship.error());
 
-		uint target = 0;
-		if (pub::SpaceObj::GetTarget(ship.value(), target) != 0 || !target)
+		WorldObjectID target = NO_OBJECT_ID;
+		if (pub::SpaceObj::GetTarget(ship.value(), target) != 0 || target == NO_OBJECT_ID)
 			return cpp::fail(Error::NoTargetSelected);
 
 		return target;
@@ -1146,9 +1146,9 @@ namespace Hk::Player
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
 
-		uint ship = 0;
+		WorldObjectID ship = NO_OBJECT_ID;
 		pub::Player::GetShip(client, ship);
-		if (!ship)
+		if (ship == NO_OBJECT_ID)
 			return cpp::fail(Error::PlayerNotInSpace);
 
 		return ship;
@@ -1171,7 +1171,7 @@ namespace Hk::Player
 		return shipArchId;
 	}
 
-	cpp::result<void, Error> MarkObj(const std::variant<GameClientID, std::wstring>& player, uint objId, int markStatus)
+	cpp::result<void, Error> MarkObj(const std::variant<GameClientID, std::wstring>& player, WorldObjectID objId, int markStatus)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		if (client == UnknownClientId)

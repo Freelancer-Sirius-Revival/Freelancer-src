@@ -155,6 +155,14 @@ include/Tools/Macros.hpp, include/Tools/Typedefs.hpp
   - The IDs of factions and of player groups have the decomp's types ReputationGroupID and PlayerGroupID, in
     include/Tools/Hk.hpp and Structs.hpp; source/HkInit.cpp; source/Helpers/Player.cpp and Solar.cpp;
     source/Hooks/ServerHooks.cpp; and in the plugin Stats.cpp.
+  - ShipId is the decomp's type for the ID of a space object (WorldObjectID in Common/IDTypes.h), also used
+    for targets, solars and trade lane rings. The other files with this change are include/Tools/Hk.hpp
+    and Structs.hpp; source/CCmds.cpp, Global.hpp, HkIEngine.cpp, HkIEngineDamage.cpp, HkIEngineDeath.cpp,
+    HkIEngineDisconnect.cpp and HkInit.cpp; source/Features/UserCommands.cpp; source/Helpers/Client.cpp,
+    Math.cpp, Message.cpp, Player.cpp and Solar.cpp; source/Hooks/ServerCalls.cpp; and of the plugins
+    Betting.cpp, KillTracker.cpp, Mark.cpp, Mark.h, Functions.cpp and Timers.cpp of mark, and
+    MiscCommands.cpp. The parameter of the LaunchComplete hooks that was called baseId is a space object
+    and is called dockObjId.
 source/Hooks/ServerHooks.cpp (see Source)
   - The notice about the purpose of the port behind "FLHook Ready", and a line that names the command help.
   - The memory-patched IServerImpl wrappers replaced by the handlers of the decomp's hooks;

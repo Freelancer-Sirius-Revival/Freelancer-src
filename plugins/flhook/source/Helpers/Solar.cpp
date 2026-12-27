@@ -2,7 +2,7 @@
 
 namespace Hk::Solar
 {
-	cpp::result<const SystemId, Error> GetSystemBySpaceId(uint spaceObjId)
+	cpp::result<const SystemId, Error> GetSystemBySpaceId(WorldObjectID spaceObjId)
 	{
 		StarSystemID system = NO_SYSTEM_ID;
 		pub::SpaceObj::GetSystem(spaceObjId, system);
@@ -17,17 +17,17 @@ namespace Hk::Solar
 		switch (type)
 		{
 			case IdType::Client: {
-				uint ship = 0;
+				WorldObjectID ship = NO_OBJECT_ID;
 				pub::Player::GetShip((GameClientID)id, ship);
-				if (!ship)
+				if (ship == NO_OBJECT_ID)
 					return cpp::fail(Error::PlayerNotInSpace);
-				id = ship;
+				id = (uint)ship;
 			}
 			[[fallthrough]];
 			case IdType::Solar: {
 				Vector pos;
 				Matrix rot;
-				if (pub::SpaceObj::GetLocation(id, pos, rot) != 0)
+				if (pub::SpaceObj::GetLocation((WorldObjectID)id, pos, rot) != 0)
 					return cpp::fail(Error::InvalidSpaceObjId);
 				return std::make_pair(pos, rot);
 			}
@@ -36,7 +36,7 @@ namespace Hk::Solar
 		}
 	}
 
-	cpp::result<float, Error> GetMass(uint spaceObjId)
+	cpp::result<float, Error> GetMass(WorldObjectID spaceObjId)
 	{
 		StarSystemID system = NO_SYSTEM_ID;
 		pub::SpaceObj::GetSystem(spaceObjId, system);
@@ -50,7 +50,7 @@ namespace Hk::Solar
 		return mass;
 	}
 
-	cpp::result<std::pair<Vector, Vector>, Error> GetMotion(uint spaceObjId)
+	cpp::result<std::pair<Vector, Vector>, Error> GetMotion(WorldObjectID spaceObjId)
 	{
 		StarSystemID system = NO_SYSTEM_ID;
 		pub::SpaceObj::GetSystem(spaceObjId, system);
@@ -64,7 +64,7 @@ namespace Hk::Solar
 		return std::make_pair(v1, v2);
 	}
 
-	cpp::result<uint, Error> GetType(uint spaceObjId)
+	cpp::result<uint, Error> GetType(WorldObjectID spaceObjId)
 	{
 		StarSystemID system = NO_SYSTEM_ID;
 		pub::SpaceObj::GetSystem(spaceObjId, system);
@@ -118,9 +118,9 @@ namespace Hk::Solar
 	{
 		// Decomp port: a base has the affiliation of its object in space. Callers pass either id.
 		const auto* base = Universe::GetFirstBase();
-		while (base && base->NicknameID != solarId && base->SpaceObjectID != solarId)
+		while (base && base->NicknameID != solarId && (uint)base->SpaceObjectID != solarId)
 			base = Universe::GetNextBase();
-		const uint spaceObjId = base ? base->SpaceObjectID : solarId;
+		const WorldObjectID spaceObjId = base ? base->SpaceObjectID : (WorldObjectID)solarId;
 
 		// The affiliations of a system's objects are there once the system is loaded. FLHook loaded all systems
 		// at the start.

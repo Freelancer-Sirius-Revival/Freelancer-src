@@ -47,8 +47,8 @@ struct RESOLVE_IP
 struct CLIENT_INFO
 {
 	// kill msgs
-	uint ship;
-	uint shipOld;
+	WorldObjectID ship;
+	WorldObjectID shipOld;
 	mstime tmSpawnTime;
 
 	DamageList dmgLast;
@@ -144,7 +144,7 @@ struct PlayerInfo
 	std::wstring wscBase;
 	std::wstring wscSystem;
 	StarSystemID iSystem;
-	uint ship;
+	WorldObjectID ship;
 	DPN_CONNECTION_INFO connectionInfo;
 	std::wstring wscIP;
 	std::wstring wscHostname;

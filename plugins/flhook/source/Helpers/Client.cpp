@@ -223,7 +223,7 @@ namespace Hk::Client
 	{
 		// Decomp port: asks the server's player list, so that an old ship id finds nobody.
 		PlayerData* playerDb = nullptr;
-		while (ship && (playerDb = Players.TraverseActive(playerDb)))
+		while (ship != NO_OBJECT_ID && (playerDb = Players.TraverseActive(playerDb)))
 		{
 			if (playerDb->ShipObjectID == ship)
 				return playerDb->ClientID;

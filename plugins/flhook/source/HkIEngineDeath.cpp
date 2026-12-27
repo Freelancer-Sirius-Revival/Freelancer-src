@@ -115,7 +115,7 @@ void IEngineHook::ShipDestroyed(DecompServerShipDestroyedArgs& args)
 	// Decomp port: an empty list when no damage destroys the ship.
 	const DamageList noDamage;
 	const DamageList* dmgList = args.Damage ? static_cast<const DamageList*>(args.Damage) : &noDamage;
-	const ShipId ship = args.ObjectID;
+	const ShipId ship = (WorldObjectID)args.ObjectID;
 	const uint kill = args.Kind;
 	CallPluginsBefore(HookedCall::IEngine__ShipDestroyed, dmgList, ship, kill);
 
@@ -203,7 +203,7 @@ void IEngineHook::ShipDestroyed(DecompServerShipDestroyedArgs& args)
 						SendDeathMessage(deathMessage, systemId, client, clientKiller.value());
 					ProcessEvent(eventStr);
 				}
-				else if (dmg.GetInflictorID())
+				else if (dmg.GetInflictorID() != NO_OBJECT_ID)
 				{
 					std::wstring killType;
 					switch (cause)
@@ -259,7 +259,7 @@ void IEngineHook::ShipDestroyed(DecompServerShipDestroyedArgs& args)
 				}
 
 				ClientInfo[client].shipOld = ClientInfo[client].ship;
-				ClientInfo[client].ship = 0;
+				ClientInfo[client].ship = NO_OBJECT_ID;
 			}
 		}
 	}
@@ -270,7 +270,7 @@ void IEngineHook::ShipDestroyed(DecompServerShipDestroyedArgs& args)
 Called when base was destroyed
 **************************************************************************************************************/
 
-void BaseDestroyed(uint objectId, ClientId clientBy)
+void BaseDestroyed(WorldObjectID objectId, ClientId clientBy)
 {
 	CallPluginsBefore(HookedCall::IEngine__BaseDestroyed, objectId, clientBy);
 
@@ -280,6 +280,6 @@ void BaseDestroyed(uint objectId, ClientId clientBy)
 	const char* baseName = base ? base->GetNickname() : "";
 
 	ProcessEvent(std::format(
-	    L"basedestroy basename={} basehash={} solarhash={} by={}", stows(baseName), objectId, baseId,
+	    L"basedestroy basename={} basehash={} solarhash={} by={}", stows(baseName), (uint)objectId, baseId,
 	    ToWCharSafe(Players.GetActiveCharacterName(clientBy))));
 }
