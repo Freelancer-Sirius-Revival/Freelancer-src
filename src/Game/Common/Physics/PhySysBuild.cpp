@@ -167,7 +167,7 @@ namespace
         if (parms.InertiaSet != 0)
             PhySys_FillTemplateInertia(bodyTemplate, parms.Inertia);
 
-        std::map<unsigned, CPhysicalSystem>::iterator systemIt = g_PhysicalSystems.find(parms.SystemID);
+        std::map<StarSystemID, CPhysicalSystem>::iterator systemIt = g_PhysicalSystems.find(parms.SystemID);
         if (systemIt == g_PhysicalSystems.end())
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,

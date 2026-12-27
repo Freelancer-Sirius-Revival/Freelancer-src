@@ -99,10 +99,10 @@ public:
     void Logout(unsigned int sessionID);  // retail: logout
     void LogoutAll();  // retail: logout_all
     const wchar_t* GetActiveCharacterName(unsigned int sessionID) const;
-    unsigned int CountPlayersInSystem(int systemID) const;
+    unsigned int CountPlayersInSystem(StarSystemID systemID) const;
     unsigned int GetGroupID(unsigned int playerID);
     void SendGroupID(unsigned int playerID, unsigned int groupID);
-    void SendSystemID(unsigned int playerID, unsigned int systemID);
+    void SendSystemID(unsigned int playerID, StarSystemID systemID);
     void BuildLocalUserDir();
     bool MakeLocalUserPath(char* outPath, const char* fileName);
     CAccount* FindAccountFromClientID(unsigned int clientID) const;

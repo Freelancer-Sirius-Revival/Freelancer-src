@@ -168,7 +168,7 @@ public:
     void SendServerMiscObjUpdateRank(unsigned int clientID, unsigned int playerID, int rank) override;
     void SendServerMiscObjUpdatePlayerGroup(unsigned int clientID, unsigned int playerID,
                                             unsigned int groupID) override;
-    void SendServerMiscObjUpdateSystem(unsigned int clientID, unsigned int playerID, unsigned int systemID) override;
+    void SendServerMiscObjUpdateSystem(unsigned int clientID, unsigned int playerID, StarSystemID systemID) override;
     void SendServerMiscObjUpdateFormation(unsigned int clientID, const std::vector<unsigned int>& memberIDs) override;
     void SendServerFormationUpdate(unsigned int clientID, unsigned int leaderID, const Vector& offset) override;
     void SendServerSetMusic(unsigned int clientID, unsigned int spaceMusic, unsigned int dangerMusic,

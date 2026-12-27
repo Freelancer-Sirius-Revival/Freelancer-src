@@ -243,7 +243,7 @@ SERVER_API unsigned int __cdecl FindLocation(unsigned int baseID, char const* na
 SERVER_API unsigned int __cdecl GetSpaceflightLocation();
 
 // The position of the solar that belongs to the base.
-SERVER_API int __cdecl GetBasePosition(const unsigned int& systemID, const unsigned int& baseID,
+SERVER_API int __cdecl GetBasePosition(const StarSystemID& systemID, const unsigned int& baseID,
                                        Vector& outPos);
 
 SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, char const* name,
@@ -295,7 +295,7 @@ namespace System
 struct ConnectionEnumerator
 {
     static unsigned int const CAPACITY = 10;
-    unsigned int GotoSystemID[CAPACITY];
+    StarSystemID GotoSystemID[CAPACITY];
     IDString Object[CAPACITY];
     unsigned int ObjectID[CAPACITY];
     Vector Pos[CAPACITY];
@@ -304,7 +304,7 @@ struct ConnectionEnumerator
 
 // Adds connections from enumerator.Count on; set Count to 0 and clear Object first. Connections
 // beyond CAPACITY are left out.
-SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID,
+SERVER_API int __cdecl EnumerateConnections(const StarSystemID& systemID,
                                             ConnectionEnumerator& enumerator,
                                             ConnectionType connectionType);
 
@@ -318,8 +318,8 @@ struct SysObj
     int IDsInfo;
     char Reputation[0x20];      // cut to 31 characters
     unsigned int DockWith;
-    unsigned int GotoValue;
-    unsigned int SystemID;
+    StarSystemID GotoSystemID;
+    StarSystemID SystemID;
 };
 
 // false ends the enumeration.
@@ -334,30 +334,30 @@ struct CZoneEnumerator // retail: ZoneEnumerator
     virtual void OnZone(unsigned int const* zoneID, INIReader* reader) = 0;
 };
 
-SERVER_API int __cdecl EnumerateObjects(const unsigned int& systemID, CSysObjEnumerator& enumerator);
+SERVER_API int __cdecl EnumerateObjects(const StarSystemID& systemID, CSysObjEnumerator& enumerator);
 
-SERVER_API int __cdecl EnumerateZones(unsigned int const& systemID, CZoneEnumerator& enumerator);
+SERVER_API int __cdecl EnumerateZones(StarSystemID const& systemID, CZoneEnumerator& enumerator);
 
-SERVER_API int __cdecl GetNestedProperties(unsigned int const& systemID, Vector const& position,
+SERVER_API int __cdecl GetNestedProperties(StarSystemID const& systemID, Vector const& position,
                                            unsigned long& outProps);
 
-SERVER_API int __cdecl GetName(unsigned int systemID, unsigned int& outNameID);
+SERVER_API int __cdecl GetName(StarSystemID systemID, unsigned int& outNameID);
 
 // The zones within radius of position.
-SERVER_API int __cdecl InZones(unsigned int systemID, const Vector& position, float radius,
+SERVER_API int __cdecl InZones(StarSystemID systemID, const Vector& position, float radius,
                                unsigned int* const outZones, unsigned int maxZones,
                                unsigned int& outCount);
 // The zones in the view of transform.
-SERVER_API int __cdecl InZones(unsigned int systemID, const Transform& transform,
+SERVER_API int __cdecl InZones(StarSystemID systemID, const Transform& transform,
                                float angleX, float angleY, float distance,
                                unsigned int* const outZones, unsigned int maxZones,
                                unsigned int& outCount);
 
-SERVER_API int __cdecl ScanObjects(const unsigned int& systemID, unsigned int* const buffer,
+SERVER_API int __cdecl ScanObjects(const StarSystemID& systemID, unsigned int* const buffer,
                                    unsigned int maxResults, const Vector& position, float radius,
                                    unsigned int typeMask, unsigned int& outCount);
 // Loads the objects of the system. -1 for an unknown system.
-SERVER_API int __cdecl LoadSystem(const unsigned int& systemID);
+SERVER_API int __cdecl LoadSystem(const StarSystemID& systemID);
 } // namespace System
 
 namespace Zone
@@ -371,7 +371,7 @@ SERVER_API Vector __cdecl GetPos(unsigned int zoneID);
 SERVER_API int __cdecl GetOrientation(const unsigned int& zoneID, Matrix& outMatrix);
 SERVER_API int __cdecl GetProperties(unsigned int zoneID, unsigned long& outProps);
 // 0 for an unknown zone.
-SERVER_API unsigned int __cdecl GetSystem(unsigned int zoneID);
+SERVER_API StarSystemID __cdecl GetSystem(unsigned int zoneID);
 // The factions of the zone. null for an unknown zone.
 SERVER_API int __cdecl GetPopulation(unsigned int zoneID,
                                      WeightedVector<unsigned int> const*& outPopulation);
@@ -407,7 +407,7 @@ namespace SrvAsteroid
         // Creates a field for each [Asteroids] section with a file and a known zone.
         void Load(const char* path);  // retail: load
         void Update();  // retail: update
-        void SetSysID(unsigned int systemID);  // retail: set_sys_id
+        void SetSysID(StarSystemID systemID);  // retail: set_sys_id
         // Uses the shared asteroid system and its id. Takes a reference.
         void SetCmnSystem(CmnAsteroid::AsteroidSystem* sys);  // retail: set_cmn_system
         // Adds an entry for each field that the client has loaded.
@@ -419,27 +419,27 @@ namespace SrvAsteroid
     protected:
         CmnAsteroid::AsteroidSystem* m_CmnSystem;
         std::list<SrvAsteroidField*> m_Fields;
-        unsigned int m_SystemID;
+        StarSystemID m_SystemID;
         int m_RefCount;
 
-        friend void SrvAsteroid_LoadSystem(unsigned int systemID, const char* path);
-        friend void SrvAsteroid_UnloadSystem(unsigned int systemID);
+        friend void SrvAsteroid_LoadSystem(StarSystemID systemID, const char* path);
+        friend void SrvAsteroid_UnloadSystem(StarSystemID systemID);
         friend void SrvAsteroid_UpdateSystem(IObjDB const* db);
-        friend void SrvAsteroid_MapSystem(unsigned int systemID);
+        friend void SrvAsteroid_MapSystem(StarSystemID systemID);
     };
 
     // The asteroid systems by system id; not exported.
 
     // Multiplayer: loads the system or takes another reference.
-    void SrvAsteroid_LoadSystem(unsigned int systemID, const char* path);
+    void SrvAsteroid_LoadSystem(StarSystemID systemID, const char* path);
 
     // Releases a reference; the last one removes the system.
-    void SrvAsteroid_UnloadSystem(unsigned int systemID);
+    void SrvAsteroid_UnloadSystem(StarSystemID systemID);
 
     void SrvAsteroid_UpdateSystem(IObjDB const* db);
 
     // Single player: uses the fields that the client has loaded.
-    void SrvAsteroid_MapSystem(unsigned int systemID);
+    void SrvAsteroid_MapSystem(StarSystemID systemID);
 }
 
 // Sends a group message to every active player.
@@ -523,27 +523,27 @@ SERVER_API int __cdecl GetTime(double& outTime);
 SERVER_API int __cdecl GetRwTime(double& outTime);
 SERVER_API bool __cdecl SinglePlayer();
 // 0 starts. Each call searches from the start.
-SERVER_API bool __cdecl NextSystemID(unsigned int& outID);
+SERVER_API bool __cdecl NextSystemID(StarSystemID& outID);
 // 0 starts. Each call searches from the start.
 SERVER_API bool __cdecl NextBaseID(unsigned int& outID);
-SERVER_API int __cdecl GetSystemID(unsigned int& outID, const char* nickname);
-SERVER_API int __cdecl GetSystemGateConnection(const unsigned int& gateID, unsigned int& outConnectedSystemID);
+SERVER_API int __cdecl GetSystemID(StarSystemID& outID, const char* nickname);
+SERVER_API int __cdecl GetSystemGateConnection(const unsigned int& gateID, StarSystemID& outConnectedSystemID);
 SERVER_API int __cdecl GetBaseID(unsigned int& outID, const char* nickname);
 // Single player only. Type 1 writes the autosave; any other value is the description id of a
 // mission save.
 SERVER_API int __cdecl Save(unsigned int playerID, unsigned int saveType);
-SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const unsigned int& systemID);
+SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const StarSystemID& systemID);
 SERVER_API int __cdecl BuildBaseReader(INIReader& reader, const unsigned int& baseID);
-SERVER_API unsigned int __cdecl GetSystemNickname(char* outBuffer, unsigned int maxLen, const unsigned int& systemID);
+SERVER_API unsigned int __cdecl GetSystemNickname(char* outBuffer, unsigned int maxLen, const StarSystemID& systemID);
 SERVER_API unsigned int __cdecl GetBaseNickname(char* outBuffer, unsigned int maxLen, const unsigned int& baseID);
 SERVER_API int __cdecl GetBaseStridName(unsigned int& outStrid, const unsigned int& baseID);
 SERVER_API int __cdecl GetLocations(const unsigned int& baseID, unsigned int* const outLocations, unsigned int maxCount, unsigned int& outCount);
 SERVER_API unsigned int __cdecl GetLocationNickname(char* outBuffer, unsigned int maxLen, const unsigned int& roomID);
-SERVER_API int __cdecl GetBases(const unsigned int& systemID, unsigned int* const outBases, unsigned int maxCount, unsigned int& outCount);
-SERVER_API int __cdecl GetSystem(unsigned int& outSystemID, const unsigned int& baseID);
+SERVER_API int __cdecl GetBases(const StarSystemID& systemID, unsigned int* const outBases, unsigned int maxCount, unsigned int& outCount);
+SERVER_API int __cdecl GetSystem(StarSystemID& outSystemID, const unsigned int& baseID);
 SERVER_API unsigned int __cdecl GetNicknameID(const char* nickname);  // retail: GetNicknameId
 // retail: TranslateSystemToMsgIdPrefix
-SERVER_API int __cdecl TranslateSystemToMsgIDPrefix(unsigned int systemID, FixedString<64>& outPrefix);
+SERVER_API int __cdecl TranslateSystemToMsgIDPrefix(StarSystemID systemID, FixedString<64>& outPrefix);
 // retail: TranslateShipToMsgIdPrefix
 SERVER_API int __cdecl TranslateShipToMsgIDPrefix(unsigned int shipArchID, FixedString<64>& outPrefix);
 // retail: TranslateGoodToMsgIdPrefix
@@ -553,7 +553,7 @@ SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& shipArchID, unsigned
 SERVER_API int __cdecl GetMaxHitPoints(unsigned int const& objID, int& outHP);
 SERVER_API unsigned short __cdecl MakeID(const char* nickname);  // retail: MakeId
 SERVER_API void __cdecl DebugPrint(const char* msg, PubDebugLevel level);
-SERVER_API int __cdecl GetNavMapScale(unsigned int systemID, float& outScale);
+SERVER_API int __cdecl GetNavMapScale(StarSystemID systemID, float& outScale);
 SERVER_API int __cdecl ReportFreeTerminal(int terminalIndex);
 SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath);  // retail: DLL_LoadLibrary
 
@@ -595,8 +595,8 @@ namespace Audio
 
 namespace Phantom
 {
-    SERVER_API int __cdecl Create(unsigned int systemID, const Vector& minPos, const Vector& maxPos, const Matrix& orient, unsigned int flags, void*& outHandle);
-    SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector& center, unsigned int flags, void*& outHandle);
+    SERVER_API int __cdecl Create(StarSystemID systemID, const Vector& minPos, const Vector& maxPos, const Matrix& orient, unsigned int flags, void*& outHandle);
+    SERVER_API int __cdecl Create(StarSystemID systemID, float radius, const Vector& center, unsigned int flags, void*& outHandle);
     SERVER_API int __cdecl Destroy(void* handle);
     SERVER_API int __cdecl SetActive(void* handle, bool active);
     SERVER_API int __cdecl Attach(const unsigned int& objID, void* handle);
@@ -667,7 +667,7 @@ namespace Player
     // The object in space.
     SERVER_API int __cdecl GetShip(const unsigned int& playerID, unsigned int& outShipObjID);
     // Also on a base.
-    SERVER_API int __cdecl GetSystem(const unsigned int& playerID, unsigned int& outSystemID);
+    SERVER_API int __cdecl GetSystem(const unsigned int& playerID, StarSystemID& outSystemID);
     SERVER_API int __cdecl GetBase(const unsigned int& playerID, unsigned int& outBaseID);
     SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outValue);
     SERVER_API int __cdecl GetRank(const unsigned int& playerID, int& outRank);
@@ -731,7 +731,7 @@ namespace SpaceObj
                                          float& outMaxHPLoss);
 
     SERVER_API int __cdecl GetType(unsigned int objID, unsigned int& outType);
-    SERVER_API int __cdecl GetJumpTarget(const unsigned int& objID, unsigned int& outSystemID,
+    SERVER_API int __cdecl GetJumpTarget(const unsigned int& objID, StarSystemID& outSystemID,
                                          unsigned int& outGateID);
 
     SERVER_API int __cdecl GetDockingTarget(const unsigned int& objID, unsigned int& outTarget);
@@ -755,7 +755,7 @@ namespace SpaceObj
 
     SERVER_API int __cdecl GetLocation(unsigned int objID, Vector& outPos, Matrix& outOrient);
 
-    SERVER_API int __cdecl GetSystem(unsigned int objID, unsigned int& outSystemID);
+    SERVER_API int __cdecl GetSystem(unsigned int objID, StarSystemID& outSystemID);
 
     SERVER_API int __cdecl GetRadius(unsigned int const& objID, float& outRadius,
                                      Vector& outCenter);
@@ -806,7 +806,7 @@ namespace SpaceObj
     SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned int& targetID,
                                        int dockPort);
 
-    SERVER_API int __cdecl Relocate(const unsigned int& objID, const unsigned int& systemID,
+    SERVER_API int __cdecl Relocate(const unsigned int& objID, const StarSystemID& systemID,
                                     const Vector& position, const Matrix& orientation);
 
     SERVER_API int __cdecl JumpIn(const unsigned int& shipID, const unsigned int& gateID);

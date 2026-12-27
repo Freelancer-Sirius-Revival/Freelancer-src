@@ -59,7 +59,7 @@ public:
     unsigned GetPrevTradeRing() const;  // retail: get_prev_trade_ring
     unsigned GetNextTradeRing() const;  // retail: get_next_trade_ring
     IDString const& GetParentNickname() const;
-    unsigned GetDestSystem() const;  // retail: get_dest_system
+    StarSystemID GetDestSystem() const;  // retail: get_dest_system
     IDString const& GetDestGate() const;  // retail: get_dest_gate
     unsigned char GetVisitValue() const;
     void SetVisitValue(unsigned char newValue);
@@ -73,7 +73,7 @@ private:
     bool m_Dynamic;
     float m_AtmosphereRange;
     IDString m_Loadout;
-    unsigned m_DestSystem;
+    StarSystemID m_DestSystem;
     IDString m_DestGate;
 
     // The gate moves 4 -> 0 -> 1 to open and 1 -> 2 -> 3 -> 4 to close. See UpdateSystemGate.

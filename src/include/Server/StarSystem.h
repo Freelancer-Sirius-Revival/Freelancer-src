@@ -288,7 +288,7 @@ public:
     CStarSystem& operator=(CStarSystem const&) = delete;
 
     // Must be called after the insertion into the map.
-    void Init(unsigned int systemID);
+    void Init(StarSystemID systemID);
 
     // Goes on from cursor. Unlike FindObject it finds beams too.
     IObjRW* __thiscall GetNext(ObjDBCursor* cursor) override;
@@ -369,7 +369,7 @@ public:
 
     // The player leaves for destSystemID (0: leaves the game). Without a player a single player
     // system is unloaded.
-    void PlayerSwitchedOut(unsigned int sessionID, unsigned int destSystemID);
+    void PlayerSwitchedOut(unsigned int sessionID, StarSystemID destSystemID);
 
     // true also when nothing has changed. A change is sent to every player who sees the object,
     // for a solar to all.
@@ -583,12 +583,12 @@ public:
 // The systems of the server by id.
 namespace SysDB
 {
-    typedef std::map<unsigned int, CStarSystem> SysMapType;
+    typedef std::map<StarSystemID, CStarSystem> SysMapType;
     extern SERVER_API SysMapType g_SysMap;  // retail: SysMap
 }
 
 // null for an unknown system.
-CStarSystem* SysDB_LookupSystem(unsigned int systemID);
+CStarSystem* SysDB_LookupSystem(StarSystemID systemID);
 
 // Creates an entry for every system of the Universe.
 void SysDB_Initialize();

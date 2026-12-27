@@ -568,10 +568,10 @@ namespace
 
 // An unknown system gives 0.
 // Retail: 0x06289c20
-int __cdecl PhySys::FindRayCollisions(unsigned systemID, Vector const& from, Vector const& to,
+int __cdecl PhySys::FindRayCollisions(StarSystemID systemID, Vector const& from, Vector const& to,
                                        RayHit* hits, int maxHits)
 {
-    std::map<unsigned, CPhysicalSystem>::iterator systemIt = g_PhysicalSystems.find(systemID);
+    std::map<StarSystemID, CPhysicalSystem>::iterator systemIt = g_PhysicalSystems.find(systemID);
     if (systemIt == g_PhysicalSystems.end())
         return 0;
 
@@ -607,7 +607,7 @@ int __cdecl PhySys::FindRayIntersect(CObject const* object, Vector const& from, 
 
 // The system must exist, see PhySys_FindSystem.
 // Retail: 0x06289ff0
-int __cdecl PhySys::FindSphereCollisions(unsigned systemID, Vector const& center, float radius,
+int __cdecl PhySys::FindSphereCollisions(StarSystemID systemID, Vector const& center, float radius,
                                           CObject** outObjects, int maxObjects)
 {
     return PhySys_FindSystem(systemID).FindSphereCollisions(center, radius, outObjects, maxObjects);
@@ -632,7 +632,7 @@ void __cdecl PhySys::GenerateCollisions(CBeam* beam)
         return;
 
     Universe::ISystem const* const system = beam->GetObjectDatabase()->GetZoneDB();
-    unsigned const systemID = system->GetID();
+    StarSystemID const systemID = system->GetID();
 
     // The system must exist, see PhySys_FindSystem.
     CPhysicalSystem& physSystem = PhySys_FindSystem(systemID);
@@ -647,7 +647,7 @@ void __cdecl PhySys::GenerateCollisions(CBeam* beam)
 
 // The range is valid until the next Update.
 // Retail: 0x06289a20
-void __cdecl PhySys::GetCollisions(unsigned systemID, CollisionEvent const*& begin,
+void __cdecl PhySys::GetCollisions(StarSystemID systemID, CollisionEvent const*& begin,
                                     CollisionEvent const*& end)
 {
     // The system must exist, see PhySys_FindSystem.
@@ -677,15 +677,15 @@ bool __cdecl PhySys::AnyActive()
 }
 
 // Retail: 0x06289ad0
-unsigned __cdecl PhySys::MovingObjectCount(unsigned systemID)
+unsigned __cdecl PhySys::MovingObjectCount(StarSystemID systemID)
 {
     // The system must exist, see PhySys_FindSystem.
     return (unsigned)PhySys_FindSystem(systemID).MovingObjects.size();
 }
 
-unsigned __cdecl PhySys::GetStepCount(unsigned systemID)
+unsigned __cdecl PhySys::GetStepCount(StarSystemID systemID)
 {
-    std::map<unsigned, CPhysicalSystem>::iterator systemIt = g_PhysicalSystems.find(systemID);
+    std::map<StarSystemID, CPhysicalSystem>::iterator systemIt = g_PhysicalSystems.find(systemID);
     if (systemIt == g_PhysicalSystems.end())
         return 0;
 
@@ -693,7 +693,7 @@ unsigned __cdecl PhySys::GetStepCount(unsigned systemID)
 }
 
 // Retail: 0x06289a70
-IVP_Time __cdecl PhySys::GetCurrentTime(unsigned systemID)
+IVP_Time __cdecl PhySys::GetCurrentTime(StarSystemID systemID)
 {
     // The system must exist, see PhySys_FindSystem.
     IVP_Environment const* const environment = PhySys_FindSystem(systemID).Environment;

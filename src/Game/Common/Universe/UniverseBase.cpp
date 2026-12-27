@@ -33,7 +33,7 @@ namespace CmnUniverse
         NicknameID = 0;
         Nickname.Clear();
         File.Clear();
-        SystemID = 0;
+        SystemID = NO_SYSTEM_ID;
         StridName = 0;
         ShipSml[0] = 0;
         ShipSml[1] = 0;
@@ -64,7 +64,7 @@ namespace CmnUniverse
     // Retail: 0x06263a70
     char const* CBase::GetFile() const { return File.Value; }
     // Retail: 0x06263bb0
-    unsigned CBase::GetSystem() const { return SystemID; }
+    StarSystemID CBase::GetSystem() const { return SystemID; }
 
     // Retail: 0x0633ba50
     char const* CBase::GetBgcsBaseRunBy() const { return BgcsBaseRunBy.c_str(); }
@@ -102,7 +102,7 @@ namespace CmnUniverse
     // Retail: 0x0633bac0
     bool CBase::IsAutosaveForbidden() const { return AutosaveForbidden; }
     // Retail: 0x0633bad0
-    void CBase::SetSystem(unsigned newSystemID) { SystemID = newSystemID; }
+    void CBase::SetSystem(StarSystemID newSystemID) { SystemID = newSystemID; }
     // Retail: 0x0633baf0
     unsigned CBase::GetSpaceObjectID() const { return SpaceObjectID; }
     // Retail: 0x0633bb10

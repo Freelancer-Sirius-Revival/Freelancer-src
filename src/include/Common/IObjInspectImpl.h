@@ -155,7 +155,7 @@ struct IObjAffect
     virtual int LaunchComplete(unsigned baseObjID) = 0;
     // Ends the launch.
 
-    virtual int JumpInComplete(unsigned systemID) = 0;
+    virtual int JumpInComplete(StarSystemID systemID) = 0;
     // Ends the jump and the invincibility.
 };
 

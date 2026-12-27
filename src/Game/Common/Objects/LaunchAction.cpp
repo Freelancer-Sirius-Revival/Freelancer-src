@@ -484,6 +484,6 @@ void CJumpInAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     Universe::ISystem const* system = objDB->GetZoneDB();
     if (system == nullptr)
         return;
-    unsigned const systemID = system->GetID();
+    StarSystemID const systemID = system->GetID();
     ObjAffectOf(watched)->JumpInComplete(systemID);
 }

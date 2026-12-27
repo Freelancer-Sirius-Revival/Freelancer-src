@@ -34,7 +34,7 @@ namespace PhySys
             , SurfaceManager(nullptr)
             , Listener(nullptr)
             , Owner(nullptr)
-            , SystemID(0)
+            , SystemID(NO_SYSTEM_ID)
         {
         }
 
@@ -51,7 +51,7 @@ namespace PhySys
         IVP_SurfaceManager_Polygon* SurfaceManager; // owned, for a box or a part
         CObjectCB* Listener;
         CObject* Owner;                             // set by AttachPhantom
-        unsigned SystemID;
+        StarSystemID SystemID;
     };
 }
 

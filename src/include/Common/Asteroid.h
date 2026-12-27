@@ -48,7 +48,7 @@ public:
     bool IsMine() const;  // retail: is_mine
     bool IsInstantKill() const;  // retail: is_instant_kill
     CmnAsteroid::AsteroidField const* GetOwnerField() const;  // retail: get_owner_field
-    void SetSystem(unsigned int systemID);    // retail: set_system
+    void SetSystem(StarSystemID systemID);    // retail: set_system
 
 private:
     unsigned long m_AsteroidID;
@@ -56,7 +56,7 @@ private:
     bool m_Mine;
     bool m_InstantKill;
     // The star system. SetSystem must come before Init.
-    unsigned m_SystemID;
+    StarSystemID m_SystemID;
     CmnAsteroid::AsteroidField const* m_OwnerField;
 };
 
@@ -66,7 +66,7 @@ struct COMMON_API CDynamicAsteroid : public CObject
 public:
     struct CreateParms
     {
-        unsigned SystemID;
+        StarSystemID SystemID;
         Vector Velocity;
 
         Vector AngularVelocity;
@@ -84,7 +84,7 @@ public:
     // The velocities are ignored.
 protected:
     // retail: init_physics
-    virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity, unsigned systemID);
+    virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity, StarSystemID systemID);
 
 public:
     virtual int Update(float dt, unsigned flags);  // retail: update

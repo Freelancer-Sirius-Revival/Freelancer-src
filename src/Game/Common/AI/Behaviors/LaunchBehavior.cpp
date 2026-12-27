@@ -83,7 +83,7 @@ CLaunchBehavior::CLaunchBehavior()
     , m_Face()
     , m_LaunchState(LAUNCH_STATE_NONE)
     , m_TargetWatcher()
-    , m_SystemID(0)
+    , m_SystemID(NO_SYSTEM_ID)
     , m_DockPortIndex(0)
     , m_StraightLaunch(false)
     , m_LaunchDwellDuration(3.5f)
@@ -326,7 +326,7 @@ int CLaunchBehavior::OnUpdate()
     }
 }
 
-unsigned CLaunchBehavior::FetchSystemID() const
+StarSystemID CLaunchBehavior::FetchSystemID() const
 {
     Universe::ISystem const* const system = m_ObjectDB->GetZoneDB();
     return system->GetID();

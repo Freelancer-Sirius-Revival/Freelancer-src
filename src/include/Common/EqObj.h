@@ -46,7 +46,7 @@ struct COMMON_API CEqObj : public CSimple
         unsigned ParentNicknameID;       // parent
         unsigned char Destructible;     // destructible
         unsigned char Dynamic;
-        unsigned DestSystem;             // goto, the system
+        StarSystemID DestSystem;         // goto, the system
         unsigned DestGateID;             // goto, the object
         unsigned PrevRing;               // prev_ring
         unsigned NextRing;               // next_ring

@@ -69,7 +69,7 @@ struct PlayerData
         unsigned int BaseID;
         unsigned int LastBaseID;
         unsigned int LocationID;
-        unsigned int SystemID;
+        StarSystemID SystemID;
         Vector Position;
         Matrix Orientation;
         unsigned int StartingRing;                   // nickname id of the ring where a new character starts
@@ -90,7 +90,7 @@ struct PlayerData
               ShipArchetype(0), Money(0), NumKills(0), NumMissionSuccesses(0),
               NumMissionFailures(0), HullStatus(1.0f), Equipment(), CollisionGroups(),
               BaseHullStatus(1.0f), BaseEquipment(), BaseCollisionGroups(), BaseID(0),
-              LastBaseID(0), LocationID(0), SystemID(0), StartingRing(0), Rank(0),
+              LastBaseID(0), LocationID(0), SystemID(NO_SYSTEM_ID), StartingRing(0), Rank(0),
               Relations(), RepGroup(NO_AFFILIATION), EquipIDGenerator(), WeaponGroups(),
               MissionLog(), InterfaceValue(0), Visits()
         {
@@ -318,7 +318,7 @@ public:
     unsigned int CurrentBase;         // the base; 0 in space
 
     int Cash;                          // 0 to max_cash of [Economy]
-    unsigned int SystemID;
+    StarSystemID SystemID;
     unsigned int ShipArchetype;
 
     // The base that BaseEnter has set, 0 for none. In multiplayer the requests of the client for

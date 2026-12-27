@@ -413,7 +413,7 @@ namespace
 CZone::CZone()
 {
     m_NicknameID = 0;
-    SystemID = 0;
+    SystemID = NO_SYSTEM_ID;
     TransformSetIdentity(m_Transform);
     m_Shape = Universe::ZONE_SHAPE_INVALID;
     m_PropertyFlags = 0;
@@ -479,7 +479,7 @@ unsigned CZone::GetID() const
 }
 
 // Retail: 0x062a66a0
-unsigned CZone::GetSystem() const
+StarSystemID CZone::GetSystem() const
 {
     return SystemID;
 }

@@ -8,6 +8,7 @@
 #include "EngBase/IEngineInstance.h"
 
 #include "FLIDMaker.h"
+#include "IDTypes.h"
 #include "INIReader.h"
 #include "Csys.h"
 #include "WeightedVector.h"
@@ -60,7 +61,7 @@ namespace Universe
     // A jump connection of a system, from an [Object] with a goto key.
     struct SystemConnection
     {
-        unsigned GotoSystemID;
+        StarSystemID GotoSystemID;
         IDString Object;
         unsigned ObjectID;      // the same id as Object
         Vector Pos;             // -0.1 on each axis without a pos key
@@ -78,7 +79,7 @@ namespace Universe
         int IDsInfo;            // ids_info, ids_info_card or infocard_ids
         FixedString<32> Reputation; // reputation
         unsigned DockWith;      // dock_with
-        unsigned GotoValue;          // goto
+        StarSystemID GotoSystemID; // goto
         unsigned BaseID;        // base; 0 for an unknown base
         FixedString<64> NextRing;   // next_ring
         FixedString<64> PrevRing;   // prev_ring
@@ -96,7 +97,7 @@ namespace Universe
     // without the functions.
     struct ISystem
     {
-        virtual unsigned GetID() const = 0;
+        virtual StarSystemID GetID() const = 0;
         // One function for both bases of CSystem.
         virtual FixedString<64> const& GetMsgIDPrefix() const = 0;
         virtual char const* GetNickname() const = 0;
@@ -132,7 +133,7 @@ namespace Universe
         virtual float GetNavMapScale() const = 0;
         virtual unsigned GetSpaceMusic() const = 0;          // [Music] space
 
-        unsigned NicknameID;
+        StarSystemID NicknameID;
         CacheString Nickname;
         CacheString File;
         int StridName;
@@ -150,7 +151,7 @@ namespace Universe
         virtual char const* GetNickname() const = 0;
         virtual int GetStridName() const = 0;
         virtual char const* GetFile() const = 0;
-        virtual unsigned GetSystem() const = 0;
+        virtual StarSystemID GetSystem() const = 0;
         virtual char const* GetBgcsBaseRunBy() const = 0;
         virtual unsigned GetShipSml01() const = 0;
         virtual unsigned GetShipSml02() const = 0;
@@ -168,7 +169,7 @@ namespace Universe
         virtual unsigned GetTerrainDyna01() const = 0;
         virtual unsigned GetTerrainDyna02() const = 0;
         virtual bool IsAutosaveForbidden() const = 0;
-        virtual void SetSystem(unsigned newSystemID) = 0;
+        virtual void SetSystem(StarSystemID newSystemID) = 0;
         virtual unsigned GetSpaceObjectID() const = 0;
         virtual unsigned char GetSpaceObjectVisit() const = 0;
         virtual void SetSpaceObjectID(unsigned newSpaceObjectID) = 0;
@@ -178,7 +179,7 @@ namespace Universe
         CacheString Nickname;
         int StridName;
         CacheString File;
-        unsigned SystemID;
+        StarSystemID SystemID;
         std::string BgcsBaseRunBy;     // BGCS_base_run_by
         // The [Object] of the system file that has this base and the same ids_name as its
         // strid_name. 0 without one.
@@ -248,7 +249,7 @@ namespace Universe
     struct IZone : IZoneImmersion
     {
         virtual unsigned GetID() const = 0;
-        virtual unsigned GetSystem() const = 0;
+        virtual StarSystemID GetSystem() const = 0;
         virtual Transform const& GetTransform() const = 0;
         virtual Vector const& GetPos() const = 0;
         virtual Matrix const& GetOrientation() const = 0;
@@ -308,7 +309,7 @@ namespace Universe
     protected:
         unsigned m_NicknameID;
     public:
-        unsigned SystemID;
+        StarSystemID SystemID;
     protected:
         Transform m_Transform;
         unsigned m_Shape;                    // ZoneShape
@@ -350,8 +351,8 @@ namespace Universe
     COMMON_API void __cdecl Shutdown();
 
     COMMON_API unsigned __cdecl NumSystems();  // retail: num_systems
-    COMMON_API unsigned __cdecl GetSystemID(char const* nickname);  // retail: get_system_id
-    COMMON_API ISystem const* __cdecl GetSystem(unsigned nicknameID);  // retail: get_system
+    COMMON_API StarSystemID __cdecl GetSystemID(char const* nickname);  // retail: get_system_id
+    COMMON_API ISystem const* __cdecl GetSystem(StarSystemID systemID);  // retail: get_system
     // Appends relPath to the folder of universe.ini.
     COMMON_API void __cdecl GetFilename(char* dest, char const* relPath);  // retail: get_filename
     COMMON_API ISystem* __cdecl GetFirstSystem();
@@ -372,9 +373,9 @@ namespace Universe
     // retail: get_non_const_zone
     COMMON_API IZone* __cdecl GetNonConstZone(unsigned nicknameID);
     // The zones of a system in the order of its file.
-    COMMON_API IZone const* __cdecl FirstZone(unsigned systemID);  // retail: first_zone
+    COMMON_API IZone const* __cdecl FirstZone(StarSystemID systemID);  // retail: first_zone
     COMMON_API IZone const* __cdecl NextZone(IZone const* current);  // retail: next_zone
 
     // The system that the object leads to, 0 for an object without goto.
-    COMMON_API unsigned __cdecl GetGateSystem(unsigned nicknameID);  // retail: get_gate_system
+    COMMON_API StarSystemID __cdecl GetGateSystem(unsigned nicknameID);  // retail: get_gate_system
 }

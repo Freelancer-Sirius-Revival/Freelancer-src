@@ -95,7 +95,7 @@ struct ObjectDestroyedMessage
 {
     unsigned int ObjID;
     unsigned int KillerID;
-    unsigned int SystemID;                   // 0 during a jump
+    StarSystemID SystemID;                   // 0 during a jump
     unsigned int OwnerPlayer;                // 0 for loot
     DestroyType Kind;
     Vector Position;
@@ -108,7 +108,7 @@ struct ObjectDestroyedMessage
 struct ObjectDamagedMessage
 {
     unsigned int ObjID;
-    unsigned int SystemID;
+    StarSystemID SystemID;
     unsigned int InflictorID;
     EquipType DamagedEquipType;                    // EQUIP_TYPE_POWER for the power plant, EQUIP_TYPE_NONE
                                                    // when the part is not equipment
@@ -124,7 +124,7 @@ struct ObjectDamagedMessage
 // equipment is dropped.
 struct EquipDropLootMessage
 {
-    unsigned int SystemID;
+    StarSystemID SystemID;
     unsigned int InflictorID;
     unsigned int ObjID;
     DamageCause Cause;
@@ -134,7 +134,7 @@ struct EquipDropLootMessage
 // DEATH_FUSE_LIT: the first death fuse of an object is lit. The receiver can set Lifetime.
 struct DeathFuseLitMessage
 {
-    unsigned int SystemID;
+    StarSystemID SystemID;
     unsigned int ObjID;
     unsigned int ObjType;
     float Lifetime;                          // 0 when sent

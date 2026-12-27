@@ -26,7 +26,7 @@ namespace CmnUniverse
         CSystem();
         ~CSystem();
 
-        unsigned GetID() const override;
+        StarSystemID GetID() const override;
         FixedString<64> const& GetMsgIDPrefix() const override;
         char const* GetNickname() const override;
         int GetStridName() const override;
@@ -71,7 +71,7 @@ namespace CmnUniverse
         char const* GetNickname() const override;
         int GetStridName() const override;
         char const* GetFile() const override;
-        unsigned GetSystem() const override;
+        StarSystemID GetSystem() const override;
         char const* GetBgcsBaseRunBy() const override;
         unsigned GetShipSml01() const override;
         unsigned GetShipSml02() const override;
@@ -89,7 +89,7 @@ namespace CmnUniverse
         unsigned GetTerrainDyna01() const override;
         unsigned GetTerrainDyna02() const override;
         bool IsAutosaveForbidden() const override;
-        void SetSystem(unsigned newSystemID) override;
+        void SetSystem(StarSystemID newSystemID) override;
         unsigned GetSpaceObjectID() const override;
         unsigned char GetSpaceObjectVisit() const override;
         void SetSpaceObjectID(unsigned newSpaceObjectID) override;

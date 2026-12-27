@@ -46,7 +46,7 @@ public:
     int OnUpdate() override;
 
 private:
-    unsigned FetchSystemID() const;
+    StarSystemID FetchSystemID() const;
     static IObjRW* FindLaunchObject(SystemManager const* sysMgr, pub::AI::CDirectiveLaunchOp const* op);
 
     bool IsSelfPlayer() const;
@@ -63,7 +63,7 @@ private:
     // The base or ship to launch from.
     BaseWatcher m_TargetWatcher;
     // The system where the launch began.
-    unsigned m_SystemID;
+    StarSystemID m_SystemID;
     // -1 while no port is assigned, -2 after a refusal.
     int m_DockPortIndex;
     bool m_StraightLaunch;      // without a stop at m_MiddlePoint
