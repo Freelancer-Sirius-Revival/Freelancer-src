@@ -530,7 +530,7 @@ void __cdecl UpdateNpcReputations(float /*heartbeatPeriod*/)
 {
     bool const multiplayer = !pub::SinglePlayer();
     unsigned int found[REPUTATION_SCAN_LIMIT];
-    std::map<unsigned int, CSystemInfo>* systems = GetSystemInfos();
+    std::map<StarSystemID, CSystemInfo>* systems = GetSystemInfos();
     for (auto& [id, system] : *systems)
     {
         std::vector<CContentPlayerState*> const& players = *system.GetPlayers();
@@ -546,7 +546,7 @@ void __cdecl UpdateNpcReputations(float /*heartbeatPeriod*/)
 
             Vector position;
             playerShip->GetPosition(&position);
-            unsigned int const systemID = system.GetSystemID();
+            StarSystemID const systemID = system.GetSystemID();
             pub::System::ScanObjects(systemID, found, REPUTATION_SCAN_LIMIT, position,
                                      s_AllyHostilityRange,
                                      OBJ_SHIP_MASK | OBJ_DESTROYABLE_DEPOT | OBJ_WEAPONS_PLATFORM | OBJ_STATION |

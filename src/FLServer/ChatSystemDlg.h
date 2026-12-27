@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include "Common/IDTypes.h"
+
 class CChatSystemDlg : public CDialog
 {
 public:
@@ -23,12 +25,12 @@ public:
     virtual ~CChatSystemDlg();
 
     // Null when the system has no open window.
-    static CChatSystemDlg* FindBySystem(unsigned int systemID);
+    static CChatSystemDlg* FindBySystem(StarSystemID systemID);
 
-    void SetSystemID(unsigned int value) { m_SystemID = value; }
+    void SetSystemID(StarSystemID value) { m_SystemID = value; }
 
 private:
-    unsigned int m_SystemID;
+    StarSystemID m_SystemID;
 
 protected:
     virtual void DoDataExchange(CDataExchange* dx);
@@ -40,7 +42,7 @@ protected:
     afx_msg void OnCloseButton();
 
     // Server.dll's g_SystemChatHook: adds a system's chat to the window of that system, if open.
-    static void __cdecl OnSystemChat(wchar_t* text, int systemID);
+    static void __cdecl OnSystemChat(wchar_t* text, StarSystemID systemID);
 
     DECLARE_MESSAGE_MAP()
 

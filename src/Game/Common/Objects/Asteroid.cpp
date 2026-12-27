@@ -17,7 +17,7 @@ CAsteroid::CAsteroid()
     m_CubeID = 0;
     m_Mine = false;
     m_InstantKill = false;
-    m_SystemID = 0;
+    m_SystemID = NO_SYSTEM_ID;
     m_OwnerField = nullptr;
 }
 
@@ -96,7 +96,7 @@ CmnAsteroid::AsteroidField const* CAsteroid::GetOwnerField() const
 }
 
 // Retail: 0x0629d4d0
-void CAsteroid::SetSystem(unsigned int systemID)
+void CAsteroid::SetSystem(StarSystemID systemID)
 {
     m_SystemID = systemID;
 }
@@ -120,7 +120,7 @@ void CDynamicAsteroid::Init(CreateParms const& parms)
 }
 
 // Retail: 0x062a2a90
-void CDynamicAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocity, unsigned systemID)
+void CDynamicAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocity, StarSystemID systemID)
 {
     PhySys::CreateParms phy;
     phy.LinearDamping = 0.00001f;

@@ -39,7 +39,7 @@ namespace
 
 bool CNNNavMap::IsSkippedSystem(Universe::ISystem const* system) const
 {
-    unsigned const id = system->GetID();
+    StarSystemID const id = system->GetID();
     for (int index = 0; index < SKIPPED_SYSTEMS; ++index)
     {
         if (m_SkipSystemIDs[index] == id)
@@ -111,8 +111,8 @@ void CNNNavMap::BuildSystemItems()
             continue;
         if ((type & OBJ_SUN) != 0)
             item->Mesh.GetInstanceColor().DiffuseAlpha = NAV_MAP_SUN_ALPHA;
-        if (object.GotoValue != 0)
-            item->System = Universe::GetSystem(object.GotoValue);
+        if (object.GotoSystemID != NO_SYSTEM_ID)
+            item->System = Universe::GetSystem(object.GotoSystemID);
     }
 
     BuildLaneSegments();

@@ -40,7 +40,7 @@ namespace
     ContentPlayerStateMap s_ContentPlayerStates;
 
     // "FP7_system".
-    unsigned int s_Fp7SystemID = 0;
+    StarSystemID s_Fp7SystemID = NO_SYSTEM_ID;
 
     // When false, the first record of a character counts at every base.
     bool s_BarNpcRecordsPerBase = true;
@@ -143,7 +143,7 @@ void CContentPlayerShip::OnTargetChanged(unsigned int newTargetID)
     std::vector<unsigned int>& holes = owner->Stats.HolesVisited;
     unsigned int hole = newTargetID;
     AppendUnique(&holes, hole);
-    unsigned int jumpSystem = 0;
+    StarSystemID jumpSystem = NO_SYSTEM_ID;
     unsigned int jumpObject = 0;
     pub::SpaceObj::GetJumpTarget(newTargetID, jumpSystem, jumpObject);
     AppendUnique(&holes, jumpObject);
@@ -169,10 +169,10 @@ CContentBase* CContentPlayerState::GetBaseRecord() const
 }
 
 // Retail: 0x06f478b0
-unsigned int CContentPlayerState::GetSystemID() const
+StarSystemID CContentPlayerState::GetSystemID() const
 {
     if (m_SystemRecord == nullptr)
-        return 0;
+        return NO_SYSTEM_ID;
     return m_SystemRecord->GetSystemID();
 }
 
@@ -201,7 +201,7 @@ Vector* CContentPlayerState::GetPosition(Vector* out) const
     else
     {
         unsigned int const baseID = m_BaseRecord != nullptr ? m_BaseRecord->BaseID : 0;
-        unsigned int const systemID = m_SystemRecord != nullptr ? m_SystemRecord->GetSystemID() : 0;
+        StarSystemID const systemID = m_SystemRecord != nullptr ? m_SystemRecord->GetSystemID() : NO_SYSTEM_ID;
         pub::GF::GetBasePosition(systemID, baseID, position);
     }
     *out = position;
@@ -210,7 +210,7 @@ Vector* CContentPlayerState::GetPosition(Vector* out) const
 
 // systemID is 0 when the player leaves a system. FP7 never counts as visited.
 // Retail: 0x06f478d0
-void CContentPlayerState::OnSystemChange(unsigned int systemID)
+void CContentPlayerState::OnSystemChange(StarSystemID systemID)
 {
     m_SystemRecord = FindSystemInfo(systemID);
     if (m_ShipObject != nullptr)
@@ -477,8 +477,8 @@ void ContentPlayerStats::Save(FILE* file) const
     fprintf(file, "total_cash_earned = %f\n", (double)TotalCashEarned);
     fprintf(file, "total_time_played = %f\n", (double)TotalTimePlayed);
 
-    for (unsigned int systemID : SystemsVisited)
-        fprintf(file, "sys_visited = %u\n", systemID);
+    for (StarSystemID systemID : SystemsVisited)
+        fprintf(file, "sys_visited = %u\n", (unsigned int)systemID);
     for (unsigned int baseID : BasesVisited)
         fprintf(file, "base_visited = %u\n", baseID);
     for (unsigned int holeID : HolesVisited)
@@ -843,7 +843,7 @@ void CContentPlayerState::CountShipTypeKilled(unsigned int shipArchID)
 }
 
 // Retail: 0x06f49f90
-bool IsContentSystemOccupied(unsigned int systemID)
+bool IsContentSystemOccupied(StarSystemID systemID)
 {
     CSystemInfo* system = FindSystemInfo(systemID);
     return !system->GetPlayers()->empty();

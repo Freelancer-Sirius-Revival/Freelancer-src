@@ -143,7 +143,7 @@ namespace
     }
 
     // By system id.
-    std::map<unsigned, AsteroidSystem> s_AsteroidSystems;
+    std::map<StarSystemID, AsteroidSystem> s_AsteroidSystems;
 } // namespace
 
 // An empty cube leaves outOrient as it is.
@@ -217,7 +217,7 @@ AsteroidCube::AsteroidCube(AsteroidField* ownerField)
     , Size(0)
     , State(CUBE_STATE_UNKNOWN)
     , StateTimer(0.0f)
-    , SystemID(0)
+    , SystemID(NO_SYSTEM_ID)
     , Empty(false)
 {
     Pos = {0.0f, 0.0f, 0.0f};
@@ -265,7 +265,7 @@ void AsteroidCube::SetSize(int sizeValue)
 }
 
 // Retail: 0x062a3060
-void AsteroidCube::SetSystem(unsigned systemIDValue)
+void AsteroidCube::SetSystem(StarSystemID systemIDValue)
 {
     SystemID = systemIDValue;
 }
@@ -382,7 +382,7 @@ bool AsteroidCube::ComputeAsteroidID(Vector const& posIn, unsigned long& outID)
 // Retail: 0x062a4250
 AsteroidSystem::AsteroidSystem()
     : RefCount(0)
-    , SystemID(0)
+    , SystemID(NO_SYSTEM_ID)
 {
     FindIter = Fields.end();
 }
@@ -486,9 +486,9 @@ AsteroidField* AsteroidSystem::FindNext()
 
 // ASTEROID_SYSTEM_ONLY_REFERENCE for a new system, else ASTEROID_SYSTEM_SHARED.
 // Retail: 0x062a3bb0
-int __cdecl Load(unsigned systemID)
+int __cdecl Load(StarSystemID systemID)
 {
-    std::map<unsigned, AsteroidSystem>::iterator it = s_AsteroidSystems.find(systemID);
+    std::map<StarSystemID, AsteroidSystem>::iterator it = s_AsteroidSystems.find(systemID);
     if (it != s_AsteroidSystems.end())
     {
         ++it->second.RefCount;
@@ -503,9 +503,9 @@ int __cdecl Load(unsigned systemID)
 
 // ASTEROID_SYSTEM_ONLY_REFERENCE if this was the last reference, else ASTEROID_SYSTEM_SHARED.
 // Retail: 0x062a3e80
-int __cdecl Unload(unsigned systemID)
+int __cdecl Unload(StarSystemID systemID)
 {
-    std::map<unsigned, AsteroidSystem>::iterator it = s_AsteroidSystems.find(systemID);
+    std::map<StarSystemID, AsteroidSystem>::iterator it = s_AsteroidSystems.find(systemID);
     if (it == s_AsteroidSystems.end())
         return ASTEROID_SYSTEM_UNKNOWN;
     if (--it->second.RefCount != 0)
@@ -519,17 +519,17 @@ int __cdecl Unload(unsigned systemID)
 void __cdecl Update(IObjDB* objDB, float dt)
 {
     Universe::ISystem const* const system = objDB->GetZoneDB();
-    unsigned const currentSystemID = system->GetID();
-    std::map<unsigned, AsteroidSystem>::iterator it = s_AsteroidSystems.find(currentSystemID);
+    StarSystemID const currentSystemID = system->GetID();
+    std::map<StarSystemID, AsteroidSystem>::iterator it = s_AsteroidSystems.find(currentSystemID);
     if (it != s_AsteroidSystems.end())
         it->second.Update(objDB, dt);
 }
 
 // The first call for a system only loads it and returns null.
 // Retail: 0x062a3f60
-AsteroidField* __cdecl CreateAsteroidField(unsigned systemID)
+AsteroidField* __cdecl CreateAsteroidField(StarSystemID systemID)
 {
-    std::map<unsigned, AsteroidSystem>::iterator it = s_AsteroidSystems.find(systemID);
+    std::map<StarSystemID, AsteroidSystem>::iterator it = s_AsteroidSystems.find(systemID);
     if (it == s_AsteroidSystems.end())
     {
         Load(systemID);
@@ -539,9 +539,9 @@ AsteroidField* __cdecl CreateAsteroidField(unsigned systemID)
 }
 
 // Retail: 0x062a3fc0
-AsteroidSystem* __cdecl Find(unsigned systemID)
+AsteroidSystem* __cdecl Find(StarSystemID systemID)
 {
-    std::map<unsigned, AsteroidSystem>::iterator it = s_AsteroidSystems.find(systemID);
+    std::map<StarSystemID, AsteroidSystem>::iterator it = s_AsteroidSystems.find(systemID);
     if (it == s_AsteroidSystems.end())
         return nullptr;
     return &it->second;

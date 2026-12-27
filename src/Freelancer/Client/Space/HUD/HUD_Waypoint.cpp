@@ -257,7 +257,7 @@ bool CHUD_Waypoint::IsWaypointListed() const
     {
         BestPathWaypoint const* const record = BestPathGetWaypoint(i);
         Vector recordPos;
-        unsigned recordSystem = 0;
+        StarSystemID recordSystem = NO_SYSTEM_ID;
         if (!record->ResolvePosition(&recordPos, &recordSystem))
             continue;
         if (GetPlayerStarSystemID() != recordSystem)
@@ -353,7 +353,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     parms.ParentNicknameID = 0;
     parms.Destructible = 0;
     parms.Dynamic = 0;
-    parms.DestSystem = 0;
+    parms.DestSystem = NO_SYSTEM_ID;
     parms.DestGateID = 0;
     parms.PrevRing = 0;
     parms.NextRing = 0;
@@ -499,7 +499,7 @@ void CHUD_Waypoint::SelectBestPath(int pointIndex)
     }
 
     Vector pos;
-    unsigned system = 0;
+    StarSystemID system = NO_SYSTEM_ID;
     if (record->ResolvePosition(&pos, &system))
         s_HUDWaypoint->SetWaypoint(&pos, false, pointIndex, pointIndex);
 }

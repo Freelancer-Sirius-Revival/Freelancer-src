@@ -869,7 +869,7 @@ public:
 
     // Retail: 0x06d8c3e0
     void SendServerMiscObjUpdateSystem(unsigned int clientID, unsigned int playerID,
-                                       unsigned int systemID) override
+                                       StarSystemID systemID) override
     {
         SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateSystem(), playerID, systemID);
     }

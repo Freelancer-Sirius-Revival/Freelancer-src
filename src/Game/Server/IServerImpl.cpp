@@ -305,7 +305,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     // ArrivalObjID and Position stay 0.
     pub::Controller::SystemEnterMessage enterEvent = pub::Controller::SystemEnterMessage();
     enterEvent.SystemID = slot.SystemID;
-    enterEvent.OtherSystemID = 0;
+    enterEvent.OtherSystemID = NO_SYSTEM_ID;
     enterEvent.PlayerID = sessionID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &enterEvent);
 
@@ -483,8 +483,8 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID)
 
     if (exitedBase != 0 && baseID != 0 && exitedBase != baseID)
     {
-        unsigned int const oldSystem = slot.SystemID;
-        unsigned int const newSystem = base->SystemID;
+        StarSystemID const oldSystem = slot.SystemID;
+        StarSystemID const newSystem = base->SystemID;
         pub::Controller::SystemExitMessage leaveEvent = { oldSystem, newSystem, sessionID };
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &leaveEvent);
         slot.SystemID = newSystem;

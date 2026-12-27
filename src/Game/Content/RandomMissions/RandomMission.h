@@ -59,7 +59,7 @@ class CRmMissionDataBase : public pub::Controller::CCreateParms, public CContent
 {
 public:
     unsigned int PlayerID = 0;
-    unsigned int DestSys = 0;
+    StarSystemID DestSys = NO_SYSTEM_ID;
     int OfferGroup = -1;
     unsigned int EnemyGroup = NO_AFFILIATION;
     unsigned int OfferBase = 0;
@@ -150,7 +150,7 @@ private:
     // Builds the offer from the seed. Returns RM_CREATE_OK or RM_CREATE_NO_OFFER.
     int FinalizeMission();
     // True when there is no way, or a gate on it is locked for the player.
-    bool IsRouteBlocked(unsigned int fromSystem, unsigned int toSystem, unsigned int playerID) const;
+    bool IsRouteBlocked(StarSystemID fromSystem, StarSystemID toSystem, unsigned int playerID) const;
     // 0 when there is none.
     unsigned int PickObjectiveZone(unsigned int playerID, CSystemInfo* system,
                                    Vector const& position, float range);

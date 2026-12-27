@@ -17,6 +17,7 @@
 #include <cstdio>
 
 #include "Common/FixedString.h"
+#include "Common/IDTypes.h"
 #include "Common/PubAI.h"
 #include "Math/Math3D.h"
 
@@ -71,7 +72,7 @@ struct PlayerLaunchMessage
 struct CommCompleteMessage
 {
     unsigned int ListenerID;    // the object spoken to
-    unsigned int SystemID;      // of the listener, else of the speaker
+    StarSystemID SystemID;      // of the listener, else of the speaker
     unsigned int SpeakerID;
     unsigned int LastTextID;    // the last text of the line
     CommResult Result;          // SUCCESS from the conversation manager
@@ -89,7 +90,7 @@ struct DockCompleteMessage
 {
     unsigned int ShipID;
     unsigned int DockID;
-    unsigned int SystemID;
+    StarSystemID SystemID;
 };
 
 // DOCK_REQUEST: a ship asks for a dock.
@@ -97,7 +98,7 @@ struct DockRequestMessage
 {
     unsigned int ShipID;
     unsigned int DockTargetID;
-    unsigned int SystemID;
+    StarSystemID SystemID;
     // The dock request does not time out. The sender clears the padding.
     bool NoTimeout;
 };
@@ -108,7 +109,7 @@ struct TradelaneRequestMessage
     unsigned int ShipID;
     unsigned int RingID;        // the ring it enters
     unsigned int EndRingID;     // the ring it travels to
-    unsigned int SystemID;
+    StarSystemID SystemID;
 };
 
 // TRADELANE_RELEASE, FORMATION_REQUEST, FORMATION_LEAVE: a request of a ship to a target (the
@@ -117,7 +118,7 @@ struct ShipRequestMessage
 {
     unsigned int ShipID;
     unsigned int TargetID;
-    unsigned int SystemID;
+    StarSystemID SystemID;
 };
 
 // TRADELANE_ENTER, TRADELANE_EXIT: a ship has entered or left a trade lane.
@@ -126,7 +127,7 @@ struct TradelaneMessage
     unsigned int ShipID;
     unsigned int EntranceRingID;    // the ring where it entered
     unsigned int ExitRingID;        // the ring it travels to
-    unsigned int SystemID;
+    StarSystemID SystemID;
 };
 
 // GF_OBJ_SELECT: a player on a base has selected a bar character.
@@ -165,7 +166,7 @@ struct HailMessage
 {
     unsigned int ShipID;        // of the player
     unsigned int TargetID;      // the hailed object
-    unsigned int SystemID;
+    StarSystemID SystemID;
 };
 
 // INTERFACE_ITEM_USED. No controller reads it.
@@ -204,13 +205,13 @@ struct ShipLeftSystemMessage
     unsigned int ShipID;
     // The jump gate; 0 for a dock.
     unsigned int GateID;
-    unsigned int SystemID;      // the system it left
+    StarSystemID SystemID;      // the system it left
 };
 
 // JUMP_IN_COMPLETE: a ship has ended its jump.
 struct JumpInCompleteMessage
 {
-    unsigned int SystemID;
+    StarSystemID SystemID;
     unsigned int ShipID;
 };
 
@@ -248,7 +249,7 @@ struct PhantomMessage
 {
     unsigned int ObjectID;
     void* Phantom;              // from pub::Phantom::Create
-    unsigned int SystemID;
+    StarSystemID SystemID;
 };
 
 // PLAYER_MANEUVER: the maneuver that the player picked in the HUD. Only in single player.
@@ -272,10 +273,10 @@ struct BestPathRequestMessage
 {
     unsigned int PlayerID;
     unsigned int ClientCookie;  // from the client; returned in the header of the reply
-    unsigned int FromSystemID;
+    StarSystemID FromSystemID;
     Vector FromPosition;
     Vector ToPosition;
-    unsigned int ToSystemID;
+    StarSystemID ToSystemID;
 };
 
 // FREE_TERMINAL_REQUEST: the launch asks Content for a free terminal of a dock target that is not
@@ -289,7 +290,7 @@ struct FreeTerminalRequestMessage
 // SPACE_ENTER: a player's ship is in space after a launch.
 struct SpaceEnterMessage
 {
-    unsigned int SystemID;
+    StarSystemID SystemID;
     unsigned int PlayerID;
     unsigned int LaunchObjID;   // the object it was launched from
     int LaunchIndex;            // the launch position, -1 for none
@@ -298,7 +299,7 @@ struct SpaceEnterMessage
 // SPACE_EXIT: a player's ship has left space (destroyed, docked or removed).
 struct SpaceExitMessage
 {
-    unsigned int SystemID;
+    StarSystemID SystemID;
     unsigned int PlayerID;
 };
 
@@ -306,9 +307,9 @@ struct SpaceExitMessage
 // leaving the game.
 struct SystemExitMessage
 {
-    unsigned int SystemID;      // the system the player leaves
+    StarSystemID SystemID;      // the system the player leaves
     // 0 when the player leaves the game. The second system of Cnd_SystemExit.
-    unsigned int ToSystemID;
+    StarSystemID ToSystemID;
     unsigned int PlayerID;
 };
 
@@ -316,8 +317,8 @@ struct SystemExitMessage
 // they are 0.
 struct SystemEnterMessage
 {
-    unsigned int SystemID;      // the system the player enters
-    unsigned int OtherSystemID; // the system the player left; 0 after the selection of a character
+    StarSystemID SystemID;      // the system the player enters
+    StarSystemID OtherSystemID; // the system the player left; 0 after the selection of a character
     unsigned int PlayerID;
     unsigned int ArrivalObjID;
     Vector Position;
@@ -344,7 +345,7 @@ struct CombatStateMessage
     pub::AI::CContentCallback::CSNType Type;
     unsigned int ObjectID;
     unsigned int TargetID;
-    unsigned int SystemID;
+    StarSystemID SystemID;
 };
 
 // COMBAT_DRIFT (to SpaceSupport) and NPC_SYSTEM_EXIT (to the controller of the ship, with the
@@ -352,7 +353,7 @@ struct CombatStateMessage
 struct NpcShipSystemMessage
 {
     unsigned int ShipID;
-    unsigned int SystemID;
+    StarSystemID SystemID;
 };
 
 // NPC_TURNED_HOSTILE (ObjectID has changed its attitude to OtherID) and SHIP_IN_SIGHTS (the NPC
@@ -361,7 +362,7 @@ struct ObjectPairMessage
 {
     unsigned int ObjectID;
     unsigned int OtherID;
-    unsigned int SystemID;
+    StarSystemID SystemID;
 };
 
 // FLEE_REQUEST: an NPC ship asks SpaceSupport for a place to flee to.
@@ -369,7 +370,7 @@ struct FleeRequestMessage
 {
     unsigned int ShipID;
     pub::AI::CContentCallback::FleeReason Reason;
-    unsigned int SystemID;
+    StarSystemID SystemID;
 };
 
 // DAMAGE_REPUTATION: the reputation code has handled damage, to all controllers.
@@ -378,7 +379,7 @@ struct DamageReputationMessage
     bool Provoked;              // set at hostility 50 and for the damage causes 5 and 6, cleared at 25
     unsigned int AttackerID;
     unsigned int VictimID;      // the object or its parent solar
-    unsigned int SystemID;
+    StarSystemID SystemID;
 };
 
 // GUIDE_NOT_FOLLOWED: an NPC ship has played its fifth call for the player, who has not followed.
@@ -430,7 +431,7 @@ struct RumorHeardMessage
 struct NpcSystemEnterMessage
 {
     unsigned int ShipID;
-    unsigned int SystemID;
+    StarSystemID SystemID;
     unsigned int ArrivalObjID;
 };
 

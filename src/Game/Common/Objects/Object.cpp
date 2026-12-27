@@ -107,7 +107,7 @@ namespace
 namespace CmnCobject
 {
 
-    unsigned GetObjectDBSystemID(IObjDB const* db)
+    StarSystemID GetObjectDBSystemID(IObjDB const* db)
     {
         Universe::ISystem const* const system = db->GetZoneDB();
         return system->GetID();
@@ -143,7 +143,7 @@ CObject::CObject(Class objectClass)
     : CEngineObject()
 {
     this->ObjectClass = objectClass;
-    PhysicsSystemID = 0;
+    PhysicsSystemID = NO_SYSTEM_ID;
     BodyPtr = nullptr;
     PhyPart = nullptr;
     SurfaceManager = nullptr;

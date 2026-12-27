@@ -549,7 +549,7 @@ void CMissionScript::MovePlayer(Vector const& position, float radiusSq)
     Vector currentPosition;
     Matrix currentOrientation;
     pub::SpaceObj::GetLocation(ship->SpaceObjID, currentPosition, currentOrientation);
-    unsigned int const systemID = system->GetSystemID();
+    StarSystemID const systemID = system->GetSystemID();
     RelocateShip(ship->SpaceObjID, systemID, position, currentOrientation);
 }
 
@@ -565,7 +565,7 @@ CMissionScript::CMissionScript(unsigned int controllerID, CStoryMissionCreatePar
     , m_JoinSaveStringID(0)
     , m_RepPopUpShown(false)
     , m_RepPopUpArmed(false)
-    , m_RepPopUpSystemID(0)
+    , m_RepPopUpSystemID(NO_SYSTEM_ID)
     , m_StateMessageID(DEFAULT_STATE_MESSAGE_ID)
     , m_NeedsObjectiveRenumber(false)
 {
@@ -1261,7 +1261,7 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
     }
     m_RepPopUpShown = false;
     m_RepPopUpArmed = false;
-    m_RepPopUpSystemID = 0;
+    m_RepPopUpSystemID = NO_SYSTEM_ID;
     m_RepPopUpGroups.clear();
     SpacePopSetAttackClamp(true);
     SpacePopSetEncounterEnabled(false);

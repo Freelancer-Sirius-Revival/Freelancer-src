@@ -828,7 +828,7 @@ CContentBase* CGuideDesc::FindTargetBase(unsigned int objectID, int rep) const
     pub::SpaceObj::GetType(objectID, objectType);
     if ((objectType & OBJ_JUMP_GATE) != 0)
     {
-        unsigned int systemID;
+        StarSystemID systemID;
         unsigned int jumpTarget;
         pub::SpaceObj::GetJumpTarget(objectID, systemID, jumpTarget);
         unsigned int const MAX_BASES = 20;

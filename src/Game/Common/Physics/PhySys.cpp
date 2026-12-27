@@ -48,7 +48,7 @@ namespace PhySys
 
 namespace CmnPhySys
 {
-    std::map<unsigned, CPhysicalSystem> g_PhysicalSystems;
+    std::map<StarSystemID, CPhysicalSystem> g_PhysicalSystems;
 }
 
 namespace CmnPhySys

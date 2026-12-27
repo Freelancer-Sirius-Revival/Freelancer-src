@@ -585,7 +585,7 @@ void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
     if (System != nullptr)
         System->RemoveSpaceObj(SpaceObjID, false);
 
-    unsigned int newSystemID = 0;
+    StarSystemID newSystemID = NO_SYSTEM_ID;
     if (newSystem != nullptr)
     {
         newSystemID = newSystem->GetSystemID();

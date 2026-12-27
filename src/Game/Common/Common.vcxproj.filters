@@ -869,6 +869,9 @@
     <ClInclude Include="..\..\include\Common\ICliObjFactory.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\include\Common\IDTypes.h">
+      <Filter>Public Headers</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\include\Common\Csys.h">
       <Filter>Public Headers</Filter>
     </ClInclude>

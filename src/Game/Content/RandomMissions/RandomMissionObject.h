@@ -60,7 +60,7 @@ protected:
     // Handles the controller messages.
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
-    void UpdatePlayerSystemFlags(unsigned int playerID, unsigned int systemID);
+    void UpdatePlayerSystemFlags(unsigned int playerID, StarSystemID systemID);
     // After a load.
     void RejoinPlayer(unsigned int playerID);
     // ABORT_MISSION.
@@ -105,7 +105,7 @@ public:
     ~CDestroyMission() override;
 
     // The system of the first running machine, else the destination system.
-    int GetTargetSystemID() override;
+    StarSystemID GetTargetSystemID() override;
     int GetJumpPreference() const override;
     // A mission goes on when a player dies.
     bool FailOnPlayerDeath() override;

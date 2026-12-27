@@ -101,7 +101,7 @@ namespace
     // first point of the reply and has no object. last is the end point of the leg before. The
     // function does not limit index; a leg adds at most two points.
     void AppendLegPoints(BestPathPoint* points, int* index, Vector* last, NNPathLeg const* leg,
-                         unsigned int systemID)
+                         StarSystemID systemID)
     {
         if (!(last->x == leg->PointA.x && last->y == leg->PointA.y && last->z == leg->PointA.z))
         {
@@ -187,19 +187,19 @@ namespace
     // Appends the points of the way through the systems of route, which has at least two. False
     // when a gate on the way is locked, a system has no way from gate to gate or no record.
     bool AppendRoutePoints(pub::Controller::BestPathRequestMessage const& request,
-                           std::list<unsigned int> const& route, BestPathPoint* points, int* count)
+                           std::list<StarSystemID> const& route, BestPathPoint* points, int* count)
     {
         std::vector<unsigned int> lockedGates;
         CollectContentGateLocks(request.PlayerID, lockedGates);
 
-        unsigned int currentSystemID = request.FromSystemID;
-        unsigned int previousSystemID = currentSystemID;
-        std::list<unsigned int>::const_iterator next = std::next(route.begin());
+        StarSystemID currentSystemID = request.FromSystemID;
+        StarSystemID previousSystemID = currentSystemID;
+        std::list<StarSystemID>::const_iterator next = std::next(route.begin());
         bool pathFound = true;
         while (*count < MAX_ROUTE_POINTS)
         {
             // The route ends in the target system.
-            unsigned int nextSystemID = request.ToSystemID;
+            StarSystemID nextSystemID = request.ToSystemID;
             if (next != route.end())
             {
                 nextSystemID = *next;
@@ -277,7 +277,7 @@ namespace
             sizeof(BestPathHeader) + (MAX_ROUTE_POINTS + 2) * sizeof(BestPathPoint));
         BestPathPoint* points =
             reinterpret_cast<BestPathPoint*>(reply.data() + sizeof(BestPathHeader));
-        std::list<unsigned int> const route =
+        std::list<StarSystemID> const route =
             GetSystemPath(request.FromSystemID, request.ToSystemID, CONN_TYPE_JUMP_GATE);
 
         int count = 0;
@@ -548,7 +548,7 @@ namespace
     {
         CContentPlayerState* const state = FindContentPlayerState(systemExit.PlayerID);
         if (state != nullptr)
-            state->OnSystemChange(0);
+            state->OnSystemChange(NO_SYSTEM_ID);
     }
 
     void CGameSupport::OnSystemEnter(pub::Controller::SystemEnterMessage const& systemEnter)

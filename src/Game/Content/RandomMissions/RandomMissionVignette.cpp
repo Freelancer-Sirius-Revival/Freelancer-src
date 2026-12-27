@@ -161,7 +161,7 @@ namespace
         return RmFindOrAddObjective(&component->Objectives, key);
     }
 
-    void RmGetObjectPlace(unsigned int objectID, Vector& where, unsigned int& systemID)
+    void RmGetObjectPlace(unsigned int objectID, Vector& where, StarSystemID& systemID)
     {
         Matrix orientation;
         pub::SpaceObj::GetLocation(objectID, where, orientation);
@@ -433,7 +433,7 @@ bool CRmVignetteMachine::HasLootObjective()
 }
 
 // Retail: 0x06f8c3c0
-void CRmVignetteMachine::SendSystemConversations(unsigned int playerID, unsigned int systemID)
+void CRmVignetteMachine::SendSystemConversations(unsigned int playerID, StarSystemID systemID)
 {
     std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
     std::map<unsigned int, CContentPlayerState*>::iterator it = playerMap->find(playerID);
@@ -469,7 +469,7 @@ void CRmVignetteMachine::MarkGroupTargets(CRmRecordList const* members, CRmObjec
         int const key = flagged->Kind != RM_SHIP_KIND_DEFENSIVE ? RM_OBJ_KILL_BIG_SHIPS
                                                                 : RM_OBJ_KILL_SHIPS;
         std::vector<CRmObjective*>::iterator active = FindObjective(key);
-        unsigned int const systemID = m_Offer->MissionSystem->GetSystemID();
+        StarSystemID const systemID = m_Offer->MissionSystem->GetSystemID();
         if (active == m_ActiveObjectives.end())
         {
             CRmObjectiveTargets* const kill =
@@ -764,7 +764,7 @@ void CRmVignetteMachine::OnCriticalLootSpawned(unsigned int lootID)
         return;
 
     Vector where;
-    unsigned int systemID = 0;
+    StarSystemID systemID = NO_SYSTEM_ID;
     RmGetObjectPlace(record->ObjectID, where, systemID);
     std::vector<CRmObjective*>::iterator active = FindObjective(key);
     if (active != m_ActiveObjectives.end())
@@ -819,7 +819,7 @@ void CRmVignetteMachine::OnLeftCombatArea(CRmTriggerFiredMessage const* fired,
                                 OBJECTIVE_STATE_NUMBERED);
     countdown->StrID = 
         RmComponentObjective(&m_VignetteOffer->General, RM_OBJ_RETURN_TO_BATTLE)->StrID;
-    unsigned int const systemID = m_VignetteOffer->MissionSystem->GetSystemID();
+    StarSystemID const systemID = m_VignetteOffer->MissionSystem->GetSystemID();
     countdown->SetCountdown((int)g_RmReturnToBattleTime, systemID, IDS_TIP_MISSION_WAYPOINT,
                             m_Position);
     InsertObjective(RM_OBJ_RETURN_TO_BATTLE, countdown, m_ActiveObjectives.begin());
@@ -877,7 +877,7 @@ void CRmVignetteMachine::OnReturnCountdownTick()
     }
     CRmObjective* const countdown = *FindObjective(RM_OBJ_RETURN_TO_BATTLE);
     RemoveObjective(RM_OBJ_RETURN_TO_BATTLE);
-    unsigned int const systemID = m_VignetteOffer->MissionSystem->GetSystemID();
+    StarSystemID const systemID = m_VignetteOffer->MissionSystem->GetSystemID();
     static_cast<CRmObjectiveCountdown*>(countdown)
         ->SetCountdown((int)remaining, systemID, IDS_TIP_MISSION_WAYPOINT, m_Position);
     InsertObjective(RM_OBJ_RETURN_TO_BATTLE, countdown, m_ActiveObjectives.begin());
@@ -896,7 +896,7 @@ bool CRmVignetteMachine::HandleStart(CSMEventData const* event)
     CRmVignetteOffer* const vignette = m_VignetteOffer.Get();
     if (vignette->TargetShips.Active)
     {
-        unsigned int const systemID = vignette->MissionSystem->GetSystemID();
+        StarSystemID const systemID = vignette->MissionSystem->GetSystemID();
         CRmObjective* const guide = RmComponentObjective(&vignette->General, RM_OBJ_GUIDE_TO_PRE_BATTLE);
         static_cast<CRmObjectiveNavMarker*>(guide)->SetMarker(systemID, IDS_TIP_MISSION_WAYPOINT,
                                                           vignette->TargetShips.Position);
@@ -906,7 +906,7 @@ bool CRmVignetteMachine::HandleStart(CSMEventData const* event)
     else
     {
         Vector const* center = RmMainBattleCenter(vignette);
-        unsigned int const systemID = vignette->MissionSystem->GetSystemID();
+        StarSystemID const systemID = vignette->MissionSystem->GetSystemID();
         CRmObjective* const guide =
             RmComponentObjective(&vignette->General, RM_OBJ_GUIDE_TO_MAIN_BATTLE);
         static_cast<CRmObjectiveNavMarker*>(guide)
@@ -1086,7 +1086,7 @@ void CRmVignetteMachine::OnTargetBattleOver()
                                                  nullptr);
     }
     Vector const* center = RmMainBattleCenter(m_VignetteOffer.Get());
-    unsigned int const systemID = m_VignetteOffer->MissionSystem->GetSystemID();
+    StarSystemID const systemID = m_VignetteOffer->MissionSystem->GetSystemID();
     CRmObjective* const guide =
         RmComponentObjective(&m_VignetteOffer->TargetShips, RM_OBJ_GUIDE_TO_MAIN_FROM_PRE);
     static_cast<CRmObjectiveNavMarker*>(guide)
@@ -1523,7 +1523,7 @@ void CRmVignetteMachine::OnCriticalLootDropped(unsigned int lootID)
         RemoveObjective(RM_OBJ_RETURN_LOOT);
         RemoveObjective(RM_OBJ_TRACTOR_LOOT);
         Vector where;
-        unsigned int systemID = 0;
+        StarSystemID systemID = NO_SYSTEM_ID;
         RmGetObjectPlace(record->ObjectID, where, systemID);
         CRmRecordList single;
         single.Records.push_back(record);
@@ -1537,7 +1537,7 @@ void CRmVignetteMachine::OnCriticalLootDropped(unsigned int lootID)
     if (mode != RM_CRITICAL_LOOT_DESTROY && mode != RM_CRITICAL_LOOT_TRACTOR)
         return;
     Vector where;
-    unsigned int systemID = 0;
+    StarSystemID systemID = NO_SYSTEM_ID;
     RmGetObjectPlace(record->ObjectID, where, systemID);
     std::vector<CRmObjective*>::iterator active =
         FindObjective(mode == RM_CRITICAL_LOOT_DESTROY ? RM_OBJ_DESTROY_LOOT : RM_OBJ_TRACTOR_LOOT);

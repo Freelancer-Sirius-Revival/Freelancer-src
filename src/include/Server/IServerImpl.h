@@ -75,8 +75,8 @@ public:
     void SystemSwitchOutComplete(unsigned int shipObjectID, unsigned int sessionID) override;
     void PlayerLaunch(unsigned int shipID, unsigned int sessionID) override;
     void LaunchComplete(unsigned int baseObjID, unsigned int objectID) override;
-    void JumpInComplete(unsigned int systemID, unsigned int objectID) override;
-    void Hail(unsigned int shipID, unsigned int targetID, unsigned int systemID) override;
+    void JumpInComplete(StarSystemID systemID, unsigned int objectID) override;
+    void Hail(unsigned int shipID, unsigned int targetID, StarSystemID systemID) override;
     void SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionID) override;
     void SPMunitionCollision(const SPMunitionCollisionInfo& info, unsigned int sessionID) override;
     void SPBadLandsObjCollision(const SPBadLandsObjCollisionInfo& info, unsigned int sessionID) override;
@@ -88,7 +88,7 @@ public:
     void RequestEvent(RequestEventType eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, bool noTimeout, unsigned int sessionID) override;
     void RequestCancel(RequestEventType eventType, unsigned int objectID, unsigned int targetID,
                        unsigned long unusedValue, unsigned int sessionID) override;
-    void MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID) override;
+    void MineAsteroid(StarSystemID systemID, const Vector& position, unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID) override;
     void CommComplete(unsigned int speakerID, unsigned int listenerID, unsigned int lastTextID,
                       CommResult result) override;
     void RequestCreateShip(unsigned int sessionID) override;
@@ -123,7 +123,7 @@ public:
     // Does nothing.
     virtual void PushToServer(CDAPacket* packet);
 
-    void SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID) override;
+    void SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, StarSystemID systemID) override;
 
     // Copies the counters and counts the active players.
     void GetServerStats(ServerStats& outStats);

@@ -53,14 +53,14 @@ bool s_SystemPathTablesBuilt = false;
 unsigned int const ANY_PLAYER_ID = 0;
 
 // The paths from one system. A path to a system without a CSystemInfo is dropped.
-void BuildSystemPathsFrom(unsigned int sourceSystemID, ConnectionType type, SystemPathTable* table)
+void BuildSystemPathsFrom(StarSystemID sourceSystemID, ConnectionType type, SystemPathTable* table)
 {
-    std::list<std::list<unsigned int>> queue;
-    std::list<unsigned int> neighbours;
+    std::list<std::list<StarSystemID>> queue;
+    std::list<StarSystemID> neighbours;
     CollectOpenConnectionSystems(sourceSystemID, &neighbours, type);
-    for (unsigned int neighbourID : neighbours)
+    for (StarSystemID neighbourID : neighbours)
     {
-        std::list<unsigned int> path;
+        std::list<StarSystemID> path;
         path.push_back(sourceSystemID);
         path.push_back(neighbourID);
         queue.push_back(path);
@@ -68,9 +68,9 @@ void BuildSystemPathsFrom(unsigned int sourceSystemID, ConnectionType type, Syst
 
     while (!queue.empty())
     {
-        std::list<unsigned int> path;
+        std::list<StarSystemID> path;
         CopyShortestPath(&queue, &path);
-        unsigned int const lastSystemID = path.back();
+        StarSystemID const lastSystemID = path.back();
 
         queue.remove(path);
         if (type != CONN_TYPE_ALL && FindSystemInfo(lastSystemID) == nullptr)
@@ -79,18 +79,18 @@ void BuildSystemPathsFrom(unsigned int sourceSystemID, ConnectionType type, Syst
         SystemPathsFrom& paths = (*table)[sourceSystemID];
         // The path from the system to itself.
         paths.insert(SystemPathsFrom::value_type(sourceSystemID,
-                                                 std::list<unsigned int>(1, sourceSystemID)));
+                                                 std::list<StarSystemID>(1, sourceSystemID)));
 
         int const knownLength = GetSystemPathLength(sourceSystemID, lastSystemID, type);
         if (knownLength >= 0 && knownLength <= (int)path.size())
             continue;
         paths[lastSystemID] = path;
 
-        std::list<unsigned int> next;
+        std::list<StarSystemID> next;
         CollectOpenConnectionSystems(lastSystemID, &next, type);
-        for (unsigned int nextID : next)
+        for (StarSystemID nextID : next)
         {
-            std::list<unsigned int> longer(path);
+            std::list<StarSystemID> longer(path);
             longer.push_back(nextID);
             queue.push_back(longer);
         }
@@ -98,7 +98,7 @@ void BuildSystemPathsFrom(unsigned int sourceSystemID, ConnectionType type, Syst
 }
 
 // Null when the table has no path between the systems.
-std::list<unsigned int> const* FindSystemPath(unsigned int fromSystemID, unsigned int toSystemID,
+std::list<StarSystemID> const* FindSystemPath(StarSystemID fromSystemID, StarSystemID toSystemID,
                                               int type)
 {
     SystemPathTable const* table = GetSystemPathTable(type);
@@ -114,7 +114,7 @@ std::list<unsigned int> const* FindSystemPath(unsigned int fromSystemID, unsigne
 }
 
 // -1 when the system has no such connection object.
-int FindConnection(unsigned int systemID, unsigned int objectID,
+int FindConnection(StarSystemID systemID, unsigned int objectID,
                    pub::System::ConnectionEnumerator* enumerator)
 {
     ResetConnectionEnumerator(*enumerator);
@@ -141,10 +141,10 @@ void LoadSystemPathTable(char const* fileName, SystemPathTable* table)
     reader.Close();
 }
 
-bool HasSystemPathNames(std::list<unsigned int> const& path,
-                        std::map<unsigned int, FixedString<0x10>> const& names)
+bool HasSystemPathNames(std::list<StarSystemID> const& path,
+                        std::map<StarSystemID, FixedString<0x10>> const& names)
 {
-    for (unsigned int systemID : path)
+    for (StarSystemID systemID : path)
     {
         if (names.find(systemID) == names.end())
             return false;
@@ -156,7 +156,7 @@ bool HasSystemPathNames(std::list<unsigned int> const& path,
 // that universe.ini does not define, and a nickname of more than 15 characters is cut. Without
 // writePathSystems the lines have only the first and the last system.
 void WriteSystemPathFile(FILE* file, bool writePathSystems, SystemPathTable const& table,
-                         std::map<unsigned int, FixedString<0x10>> const& names)
+                         std::map<StarSystemID, FixedString<0x10>> const& names)
 {
     for (auto const& [fromID, pathsFrom] : table)
     {
@@ -169,7 +169,7 @@ void WriteSystemPathFile(FILE* file, bool writePathSystems, SystemPathTable cons
                     names.find(toID)->second.Data);
             if (writePathSystems)
             {
-                for (unsigned int pathSystemID : path)
+                for (StarSystemID pathSystemID : path)
                     fprintf(file, ", %s", names.find(pathSystemID)->second.Data);
             }
             fprintf(file, "\n");
@@ -180,20 +180,20 @@ void WriteSystemPathFile(FILE* file, bool writePathSystems, SystemPathTable cons
 } // namespace
 
 // Retail: 0x06f29b20
-int GetSystemPathLength(unsigned int fromSystemID, unsigned int toSystemID, ConnectionType type)
+int GetSystemPathLength(StarSystemID fromSystemID, StarSystemID toSystemID, ConnectionType type)
 {
-    std::list<unsigned int> const* path = FindSystemPath(fromSystemID, toSystemID, type);
+    std::list<StarSystemID> const* path = FindSystemPath(fromSystemID, toSystemID, type);
     return path != nullptr ? (int)path->size() : -1;
 }
 
 // The first connection object that leads to the second system of the path.
 // Retail: 0x06f29c10
-unsigned int GetNextHopConnectionObject(unsigned int fromSystemID, unsigned int toSystemID, int type)
+unsigned int GetNextHopConnectionObject(StarSystemID fromSystemID, StarSystemID toSystemID, int type)
 {
-    std::list<unsigned int> const* path = FindSystemPath(fromSystemID, toSystemID, type);
+    std::list<StarSystemID> const* path = FindSystemPath(fromSystemID, toSystemID, type);
     if (path == nullptr || path->size() < 2)
         return 0;
-    unsigned int const nextSystemID = *std::next(path->begin());
+    StarSystemID const nextSystemID = *std::next(path->begin());
     if (!IsSetID(fromSystemID) || !IsSetID(nextSystemID))
         return 0;
 
@@ -210,14 +210,14 @@ unsigned int GetNextHopConnectionObject(unsigned int fromSystemID, unsigned int 
 }
 
 // Retail: 0x06f29d80
-std::list<unsigned int> GetSystemPath(unsigned int fromSystemID, unsigned int toSystemID, int type)
+std::list<StarSystemID> GetSystemPath(StarSystemID fromSystemID, StarSystemID toSystemID, int type)
 {
-    std::list<unsigned int> const* path = FindSystemPath(fromSystemID, toSystemID, type);
-    return path != nullptr ? *path : std::list<unsigned int>();
+    std::list<StarSystemID> const* path = FindSystemPath(fromSystemID, toSystemID, type);
+    return path != nullptr ? *path : std::list<StarSystemID>();
 }
 
 // Retail: 0x06f2a190
-int GetConnectionPosition(unsigned int systemID, unsigned int objectID, Vector* outPosition)
+int GetConnectionPosition(StarSystemID systemID, unsigned int objectID, Vector* outPosition)
 {
     pub::System::ConnectionEnumerator enumerator;
     int const index = FindConnection(systemID, objectID, &enumerator);
@@ -228,7 +228,7 @@ int GetConnectionPosition(unsigned int systemID, unsigned int objectID, Vector* 
 }
 
 // Retail: 0x06f2a240
-int GetConnectionGotoSystem(unsigned int systemID, unsigned int objectID, unsigned int* outGotoSystemID)
+int GetConnectionGotoSystem(StarSystemID systemID, unsigned int objectID, StarSystemID* outGotoSystemID)
 {
     pub::System::ConnectionEnumerator enumerator;
     int const index = FindConnection(systemID, objectID, &enumerator);
@@ -242,10 +242,10 @@ int GetConnectionGotoSystem(unsigned int systemID, unsigned int objectID, unsign
 // Retail: 0x06f29320
 void __cdecl LoadSystemPathSection(INIReader* reader, SystemPathTable* table)
 {
-    unsigned int toSystemID = 0;
-    unsigned int fromSystemID = 0;
-    unsigned int pathSystemID = 0;      // a name that is not found repeats the system before it
-    std::list<unsigned int> path;
+    StarSystemID toSystemID = NO_SYSTEM_ID;
+    StarSystemID fromSystemID = NO_SYSTEM_ID;
+    StarSystemID pathSystemID = NO_SYSTEM_ID;      // a name that is not found repeats the system before it
+    std::list<StarSystemID> path;
     SystemPathsFrom paths;
     while (reader->ReadValue())
     {
@@ -294,7 +294,7 @@ void __cdecl InitSystemPathTables()
 }
 
 // Retail: 0x06f2a0b0
-void __cdecl CollectOpenConnectionSystems(unsigned int systemID, std::list<unsigned int>* out,
+void __cdecl CollectOpenConnectionSystems(StarSystemID systemID, std::list<StarSystemID>* out,
                                           ConnectionType type)
 {
     pub::System::ConnectionEnumerator enumerator;
@@ -303,7 +303,7 @@ void __cdecl CollectOpenConnectionSystems(unsigned int systemID, std::list<unsig
         return;
     for (int index = 0; index < (int)enumerator.Count; ++index)
     {
-        unsigned int const gotoSystemID = enumerator.GotoSystemID[index];
+        StarSystemID const gotoSystemID = enumerator.GotoSystemID[index];
         if (!IsContentGateLocked(ANY_PLAYER_ID, enumerator.ObjectID[index]))
             out->push_back(gotoSystemID);
     }
@@ -311,10 +311,10 @@ void __cdecl CollectOpenConnectionSystems(unsigned int systemID, std::list<unsig
 
 // Of paths with the same length the first one wins.
 // Retail: 0x06f2a2e0
-int __cdecl CopyShortestPath(std::list<std::list<unsigned int>> const* paths, std::list<unsigned int>* out)
+int __cdecl CopyShortestPath(std::list<std::list<StarSystemID>> const* paths, std::list<StarSystemID>* out)
 {
     int bestLength = -1;
-    for (std::list<unsigned int> const& path : *paths)
+    for (std::list<StarSystemID> const& path : *paths)
     {
         int const length = (int)path.size();
         if (bestLength != -1 && bestLength <= length)
@@ -336,7 +336,7 @@ void __cdecl BuildSystemPathTables(bool write)
     g_SystemPathsAll.clear();
     s_SystemPathTablesBuilt = true;
 
-    std::map<unsigned int, CSystemInfo> const systems(g_SystemInfos);
+    std::map<StarSystemID, CSystemInfo> const systems(g_SystemInfos);
 
     for (auto const& [systemID, system] : systems)
         BuildSystemPathsFrom(systemID, CONN_TYPE_ALL, &g_SystemPathsAll);
@@ -353,10 +353,10 @@ void __cdecl BuildSystemPathTables(bool write)
 // Retail: 0x06f2bf30
 void __cdecl WriteSystemPathTables()
 {
-    std::map<unsigned int, FixedString<0x10>> names;
+    std::map<StarSystemID, FixedString<0x10>> names;
     INIReader reader;
     OpenContentDataINI("Universe\\universe.ini", &reader);
-    unsigned int systemID = 0;
+    StarSystemID systemID = NO_SYSTEM_ID;
     while (reader.ReadHeader())
     {
         if (!reader.IsHeader("System"))
@@ -368,7 +368,7 @@ void __cdecl WriteSystemPathTables()
             FixedString<0x10> nickname;
             nickname = reader.GetValueString(0);
             pub::GetSystemID(systemID, nickname.Data);
-            names.insert(std::map<unsigned int, FixedString<0x10>>::value_type(systemID, nickname));
+            names.insert(std::map<StarSystemID, FixedString<0x10>>::value_type(systemID, nickname));
         }
     }
     reader.Close();

@@ -328,7 +328,7 @@ namespace
         parms.SetEqObjDefaults();
         parms.VisitValue = 0;
         parms.ParentNicknameID = 0;
-        parms.DestSystem = 0;
+        parms.DestSystem = NO_SYSTEM_ID;
         parms.DestGateID = 0;
         parms.PrevRing = 0;
         parms.NextRing = 0;
@@ -888,9 +888,9 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*clientID*/, const Ser
     CClientGameobj* const gate = ClientObjDB_FindObject(info.GateID, ClientGameobjKind::SOLAR);
     // Decomp-only: a server plugin (MovePlayer) names a system instead of a gate. The switch
     // starts at once, and SYSTEM_SWITCH_IN places the ship.
-    if (gate == nullptr && IsPlayerGameobj(ship) && Universe::GetSystem(info.GateID) != nullptr)
+    if (gate == nullptr && IsPlayerGameobj(ship) && Universe::GetSystem((StarSystemID)info.GateID) != nullptr)
     {
-        unsigned const destSystem = info.GateID;
+        StarSystemID const destSystem = (StarSystemID)info.GateID;
         SetPendingJumpSystem(&destSystem);
         return;
     }
@@ -1709,7 +1709,7 @@ void IClientImpl::SendServerMiscObjUpdatePlayerGroup(unsigned int /*clientID*/, 
 
 // Retail: 0x0053e250
 void IClientImpl::SendServerMiscObjUpdateSystem(unsigned int /*clientID*/, unsigned int playerID,
-                                                unsigned int systemID)
+                                                StarSystemID systemID)
 {
     ChatSetPlayerSystemID(playerID, systemID);
 }

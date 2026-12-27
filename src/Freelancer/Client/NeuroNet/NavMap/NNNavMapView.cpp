@@ -272,7 +272,7 @@ void CNNNavMap::EnterUniverseView()
     BuildUniverseItems();
     AddPlayerMarker();
 
-    unsigned const playerSystem = GetPlayerStarSystemID();
+    StarSystemID const playerSystem = GetPlayerStarSystemID();
     for (NavMapItem const* const item : m_Items)
     {
         if (item->Kind != NAV_MAP_ITEM_SOLAR)

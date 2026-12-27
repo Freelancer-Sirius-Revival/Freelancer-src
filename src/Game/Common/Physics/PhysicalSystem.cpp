@@ -84,7 +84,7 @@ namespace
     }
 } // namespace
 
-CPhysicalSystem::CPhysicalSystem(unsigned systemID)
+CPhysicalSystem::CPhysicalSystem(StarSystemID systemID)
     : IVP_Listener_Collision(IVP_LISTENER_COLLISION_CALLBACK_PRE_COLLISION)
     , IVP_Collision_Filter_Coll_Group_Ident(0)
     , SystemID(systemID)
@@ -486,7 +486,7 @@ IVP_Ball* CPhysicalSystem::CreateBallBody(Vector const& position, Matrix const& 
 
 // Adds a reference to the system, and creates it first if necessary.
 // Retail: 0x06289510
-void __cdecl PhySys::Startup(unsigned systemID)
+void __cdecl PhySys::Startup(StarSystemID systemID)
 {
     if (g_PhySysMaterial == nullptr)
     {
@@ -494,7 +494,7 @@ void __cdecl PhySys::Startup(unsigned systemID)
                                                    (float)g_MaterialElasticity);
     }
 
-    std::map<unsigned, CPhysicalSystem>::iterator it = g_PhysicalSystems.find(systemID);
+    std::map<StarSystemID, CPhysicalSystem>::iterator it = g_PhysicalSystems.find(systemID);
     if (it == g_PhysicalSystems.end())
     {
         // IVP keeps the address of the system, so it is built inside the map.
@@ -507,9 +507,9 @@ void __cdecl PhySys::Startup(unsigned systemID)
 
 // Removes a reference. The last system takes the material and IVP's stored surface with it.
 // Retail: 0x06289910
-void __cdecl PhySys::Shutdown(unsigned systemID)
+void __cdecl PhySys::Shutdown(StarSystemID systemID)
 {
-    std::map<unsigned, CPhysicalSystem>::iterator it = g_PhysicalSystems.find(systemID);
+    std::map<StarSystemID, CPhysicalSystem>::iterator it = g_PhysicalSystems.find(systemID);
     if (it != g_PhysicalSystems.end())
     {
         CPhysicalSystem& system = it->second;
@@ -527,7 +527,7 @@ void __cdecl PhySys::Shutdown(unsigned systemID)
 }
 
 // Retail: 0x062899c0
-void __cdecl PhySys::Update(unsigned systemID, float dt)
+void __cdecl PhySys::Update(StarSystemID systemID, float dt)
 {
     // The system must exist, see PhySys_FindSystem.
     PhySys_FindSystem(systemID).Update(dt);

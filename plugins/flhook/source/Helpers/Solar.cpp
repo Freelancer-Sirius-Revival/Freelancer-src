@@ -4,9 +4,9 @@ namespace Hk::Solar
 {
 	cpp::result<const SystemId, Error> GetSystemBySpaceId(uint spaceObjId)
 	{
-		uint system = 0;
+		StarSystemID system = NO_SYSTEM_ID;
 		pub::SpaceObj::GetSystem(spaceObjId, system);
-		if (!system)
+		if (system == NO_SYSTEM_ID)
 			return cpp::fail(Error::InvalidSystem);
 
 		return system;
@@ -38,9 +38,9 @@ namespace Hk::Solar
 
 	cpp::result<float, Error> GetMass(uint spaceObjId)
 	{
-		uint system = 0;
+		StarSystemID system = NO_SYSTEM_ID;
 		pub::SpaceObj::GetSystem(spaceObjId, system);
-		if (!system)
+		if (system == NO_SYSTEM_ID)
 		{
 			return cpp::fail(Error::InvalidSpaceObjId);
 		}
@@ -52,9 +52,9 @@ namespace Hk::Solar
 
 	cpp::result<std::pair<Vector, Vector>, Error> GetMotion(uint spaceObjId)
 	{
-		uint system = 0;
+		StarSystemID system = NO_SYSTEM_ID;
 		pub::SpaceObj::GetSystem(spaceObjId, system);
-		if (!system)
+		if (system == NO_SYSTEM_ID)
 		{
 			return cpp::fail(Error::InvalidSpaceObjId);
 		}
@@ -66,9 +66,9 @@ namespace Hk::Solar
 
 	cpp::result<uint, Error> GetType(uint spaceObjId)
 	{
-		uint system = 0;
+		StarSystemID system = NO_SYSTEM_ID;
 		pub::SpaceObj::GetSystem(spaceObjId, system);
-		if (!system)
+		if (system == NO_SYSTEM_ID)
 		{
 			return cpp::fail(Error::InvalidSpaceObjId);
 		}

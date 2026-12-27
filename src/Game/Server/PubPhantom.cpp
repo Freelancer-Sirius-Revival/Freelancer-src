@@ -54,7 +54,7 @@ public:
     std::list<unsigned int> Left;
     unsigned int TypeMask = 0;
     void* PhyHandle = nullptr;
-    unsigned int SystemID = 0;
+    StarSystemID SystemID = NO_SYSTEM_ID;
 };
 
 // Retail: 0x06cffed0
@@ -103,7 +103,7 @@ void DispatchPhantomEvents(CServerPhantom* phantom, std::list<unsigned int>& obj
 
 // The shape is the size of a box or the radius of a sphere.
 template <typename Shape>
-void* AddPhantom(unsigned int systemID, Shape const& shape, Vector const& pos, Matrix const& orient,
+void* AddPhantom(StarSystemID systemID, Shape const& shape, Vector const& pos, Matrix const& orient,
                  unsigned int typeMask)
 {
     CServerPhantom* const phantom = new CServerPhantom();
@@ -145,7 +145,7 @@ namespace Phantom
 
 // A box. All sides must be greater than 0.
 // Retail: 0x06cfbe20
-SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const Vector& pos,
+SERVER_API int __cdecl Create(StarSystemID systemID, const Vector& size, const Vector& pos,
                               const Matrix& orient, unsigned int typeMask, void*& outHandle)
 {
     if (s_PhantomPumpBusy) return PUB_RESULT_BUSY;
@@ -161,7 +161,7 @@ SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const V
 
 // A sphere. The radius must be greater than 0.
 // Retail: 0x06cfc020
-SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector& center,
+SERVER_API int __cdecl Create(StarSystemID systemID, float radius, const Vector& center,
                               unsigned int typeMask, void*& outHandle)
 {
     if (s_PhantomPumpBusy) return PUB_RESULT_BUSY;

@@ -427,7 +427,7 @@ namespace IServerImplHook
 		}
 	}
 
-	void JumpInComplete__InnerAfter(uint systemId, uint shipId)
+	void JumpInComplete__InnerAfter(SystemId systemId, uint shipId)
 	{
 		TRY_HOOK
 		{
@@ -743,14 +743,14 @@ namespace IServerImplHook
 
 	CallStep JumpInComplete_Before(const char*, const DecompServerCallArgs& args)
 	{
-		uint systemId = args.Value;
+		StarSystemID systemId = (StarSystemID)args.Value;
 		uint shipId = args.ObjectID;
 		return ServerUnless(CallPluginsBefore(HookedCall::IServerImpl__JumpInComplete, systemId, shipId));
 	}
 
 	void JumpInComplete_After(const DecompServerCallArgs& args)
 	{
-		uint systemId = args.Value;
+		StarSystemID systemId = (StarSystemID)args.Value;
 		uint shipId = args.ObjectID;
 		JumpInComplete__InnerAfter(systemId, shipId);
 		CallPluginsAfter(HookedCall::IServerImpl__JumpInComplete, systemId, shipId);

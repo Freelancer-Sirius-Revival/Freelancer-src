@@ -366,7 +366,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_SystemID; // 0 matches any system
+    StarSystemID m_SystemID; // 0 matches any system
 };
 
 // Cnd_LaunchComplete: message LAUNCH_COMPLETE.
@@ -451,7 +451,7 @@ private:
 struct NpcSystemEntry
 {
     FixedString<0x30> Label;
-    unsigned int SystemID;
+    StarSystemID SystemID;
 };
 
 // Cnd_NPCSystemEnter: messages NPC_SYSTEM_ENTER, HEARTBEAT and NPC_SHIP_CREATED.
@@ -470,7 +470,7 @@ private:
     // The ships a loaded save still waits for. NPC_SHIP_CREATED removes the created ship.
     std::list<NpcSystemEntry> m_Awaited;
     std::list<NpcSystemEntry> m_Pending;     // working copy of m_Ships
-    unsigned int m_SystemID;
+    StarSystemID m_SystemID;
     bool m_AnySystem;
     bool m_DelayRunning;
     float m_DelayStart;                       // mission time
@@ -492,7 +492,7 @@ private:
     std::list<NpcSystemEntry> m_Ships;
     std::list<NpcSystemEntry> m_Awaited;     // as in CCndNpcSystemEnter
     std::list<NpcSystemEntry> m_Pending;
-    unsigned int m_SystemID;
+    StarSystemID m_SystemID;
     bool m_AnySystem;
 };
 
@@ -607,7 +607,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_SystemID;
+    StarSystemID m_SystemID;
 };
 
 class CCndSpaceExit : public CCnd
@@ -618,7 +618,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_SystemID;
+    StarSystemID m_SystemID;
 };
 
 // Cnd_SystemEnter: message SYSTEM_ENTER.
@@ -630,8 +630,8 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_FromSystemID; // optional
-    unsigned int m_SystemID;
+    StarSystemID m_FromSystemID; // optional
+    StarSystemID m_SystemID;
 };
 
 // Cnd_SystemExit: message SYSTEM_EXIT.
@@ -643,8 +643,8 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_SystemID;
-    unsigned int m_ToSystemID; // optional
+    StarSystemID m_SystemID;
+    StarSystemID m_ToSystemID; // optional
 };
 
 // Cnd_TetherBroke: message TETHER_OBJECT.

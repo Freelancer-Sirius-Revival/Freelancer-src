@@ -59,7 +59,7 @@ void Server_CleanupPhysics()
 // Retail: 0x06d00010
 void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID)
 {
-    unsigned int const systemID = slot.SystemID;
+    StarSystemID const systemID = slot.SystemID;
     if (!IsSetID(systemID))
     {
         return;
@@ -80,17 +80,17 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Player %u leaves system %s, which does not exist; check the "
               "base's system key in universe.ini\n",
-              __FILE__, __LINE__, sessionID, FormatLogID(systemID, true));
+              __FILE__, __LINE__, sessionID, FormatLogID((unsigned int)systemID, true));
     }
 
     slot.FlushPendingVisits();
 
-    if (slot.SystemID != 0)
+    if (slot.SystemID != NO_SYSTEM_ID)
     {
-        slot.SystemID = 0;
+        slot.SystemID = NO_SYSTEM_ID;
         pub::Controller::SystemExitMessage payload;
         payload.SystemID = (system != nullptr) ? system->GetSystemInfo()->NicknameID : systemID;
-        payload.ToSystemID = 0;
+        payload.ToSystemID = NO_SYSTEM_ID;
         payload.PlayerID = sessionID;
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
@@ -98,7 +98,7 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID)
     if (!SinglePlayer() || system == nullptr || !system->Loaded)
         return;
     system->Loaded = false;
-    unsigned int systemNickname = system->GetSystemInfo()->NicknameID;
+    StarSystemID systemNickname = system->GetSystemInfo()->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemNickname);
     system->Unload();
 }
@@ -148,7 +148,7 @@ void Server_UpdateSpace(float dt)
 
 // null for an unknown system.
 // Retail: 0x06d00280
-CStarSystem* SysDB_LookupSystem(unsigned int systemID)
+CStarSystem* SysDB_LookupSystem(StarSystemID systemID)
 {
     if (!IsSetID(systemID)) return nullptr;
     SysDB::SysMapType::iterator it = SysDB::g_SysMap.find(systemID);
@@ -205,7 +205,7 @@ bool Server_DestroyInTransit(CSrvGameObject* obj)
 
     ObjectDestroyedMessage event;
     event.KillerID = 0;
-    event.SystemID = 0;
+    event.SystemID = NO_SYSTEM_ID;
     event.OwnerPlayer = 0;
     event.Kind = DESTROY_VANISH;
     event.Position = {0.0f, 0.0f, 0.0f};
@@ -459,7 +459,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
               "%s(%d) : *** ERROR: The starting_ring %s of player %u is no solar in system "
               "%s; the ship launches at the saved position\n",
               __FILE__, __LINE__, startingRing.GetLogString(), playerID,
-              FormatLogID(g_Players[playerID].SystemID, true));
+              FormatLogID((unsigned int)g_Players[playerID].SystemID, true));
     }
 
     PlayerData& slot = g_Players[playerID];

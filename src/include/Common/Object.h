@@ -217,7 +217,7 @@ public:
 
     CObject& operator=(CObject const&) = delete;
 
-    void SetBody(IVP_Real_Object* body, unsigned physicsSystemID)
+    void SetBody(IVP_Real_Object* body, StarSystemID physicsSystemID)
     {
         BodyPtr = body;
         PhysicsSystemID = physicsSystemID;
@@ -225,12 +225,12 @@ public:
     void ClearBody()
     {
         BodyPtr = nullptr;
-        PhysicsSystemID = 0;
+        PhysicsSystemID = NO_SYSTEM_ID;
     }
 
     Class ObjectClass;
     // The id of the star system in which the body is simulated.
-    unsigned PhysicsSystemID;
+    StarSystemID PhysicsSystemID;
     IVP_Real_Object* BodyPtr;           // null without physics
     // The archetype owns it. Null without physics.
     PhyArch::Part const* PhyPart;

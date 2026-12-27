@@ -518,7 +518,7 @@ int CSrvShip::LaunchComplete(unsigned baseObjID)
 
 // Also ends the protection of the jump.
 // Retail: 0x06d02070
-int CSrvShip::JumpInComplete(unsigned systemID)
+int CSrvShip::JumpInComplete(StarSystemID systemID)
 {
     pub::Controller::JumpInCompleteMessage msg;
     msg.SystemID = systemID;

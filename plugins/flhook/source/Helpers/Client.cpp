@@ -129,10 +129,10 @@ namespace Hk::Client
 			return false;
 
 		uint iBase = 0;
-		uint iSystem = 0;
+		StarSystemID iSystem = NO_SYSTEM_ID;
 		pub::Player::GetBase(client, iBase);
 		pub::Player::GetSystem(client, iSystem);
-		if (!iBase && !iSystem)
+		if (!iBase && iSystem == NO_SYSTEM_ID)
 			return true;
 		else
 			return false;
@@ -297,7 +297,7 @@ namespace Hk::Client
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<const std::wstring, Error> GetSystemNickByID(uint systemId)
+	cpp::result<const std::wstring, Error> GetSystemNickByID(SystemId systemId)
 	{
 		char system[1024] = "";
 		pub::GetSystemNickname(system, sizeof(system), systemId);
@@ -315,7 +315,7 @@ namespace Hk::Client
 		if (!IsValidClientID(client))
 			return cpp::fail(Error::InvalidClientId);
 
-		uint systemId;
+		StarSystemID systemId;
 		pub::Player::GetSystem(client, systemId);
 		return GetSystemNickByID(systemId);
 	}

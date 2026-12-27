@@ -359,9 +359,9 @@ int FmtStr::AppendVoid(void const* data)
 }
 
 // Retail: 0x0630d980
-void FmtStr::AppendSystem(const unsigned int& id)
+void FmtStr::AppendSystem(const StarSystemID& id)
 {
-    AppendValueNode(FmtStr::TAG_SYSTEM, id, KIND_SYSTEM);
+    AppendValueNode(FmtStr::TAG_SYSTEM, (unsigned int)id, KIND_SYSTEM);
 }
 
 // Retail: 0x0630d9d0

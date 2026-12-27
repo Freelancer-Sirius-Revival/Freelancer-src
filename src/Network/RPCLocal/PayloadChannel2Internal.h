@@ -86,7 +86,7 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateRank, unsigned int pl
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, unsigned int playerID,
           unsigned int groupID);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, unsigned int playerID,
-          unsigned int systemID);
+          StarSystemID systemID);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateFormation,
           const std::vector<unsigned int>& memberIDs);
 void Fill(CServerObjectCargoUpdatePacket& packet, unsigned int objectID, const EquipDesc& item);

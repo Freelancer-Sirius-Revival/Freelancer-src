@@ -16,7 +16,7 @@
 #include <cwchar>
 
 // Retail: 0x00417700
-void GetSystemName(unsigned int systemID, wchar_t* buf, int bufChars)
+void GetSystemName(StarSystemID systemID, wchar_t* buf, int bufChars)
 {
     LockServer();
     const Universe::ISystem* system = Universe::GetSystem(systemID);
@@ -38,13 +38,13 @@ void FillStarSystemList(unsigned int minPlayers, IFLListBox* list)
     Universe::ISystem const* system = Universe::GetFirstSystem();
     while (system != nullptr)
     {
-        const unsigned int systemID = system->GetID();
+        const StarSystemID systemID = system->GetID();
         if (SysDB::g_SysMap.find(systemID) != SysDB::g_SysMap.end()
-            && g_Players.CountPlayersInSystem((int)systemID) >= minPlayers)
+            && g_Players.CountPlayersInSystem(systemID) >= minPlayers)
         {
             wchar_t name[0x400];
             GetSystemName(systemID, name, _countof(name));
-            list->AddItem(name, systemID);
+            list->AddItem(name, (unsigned int)systemID);
         }
         system = Universe::GetNextSystem();
     }

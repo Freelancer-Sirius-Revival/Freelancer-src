@@ -52,14 +52,15 @@ namespace
             pub::GetBaseID(baseID, name.Data);
     }
 
-    // An unset id matches anything.
-    bool MatchesIDOrAny(unsigned int id, void const* eventParms)
+    // Compares id with the first field of the message. An unset id matches anything.
+    template <typename IDType>
+    bool MatchesIDOrAny(IDType id, void const* eventParms)
     {
         if (eventParms == nullptr)
             return false;
         if (!IsSetID(id))
             return true;
-        return *static_cast<unsigned int const*>(eventParms) == id;
+        return *static_cast<IDType const*>(eventParms) == id;
     }
 
     void ParseLocationCondition(INIReader& reader, unsigned int& locationID, unsigned int& baseID)
@@ -94,7 +95,7 @@ namespace
     }
 
     // "no_params" is case-sensitive.
-    void ParseSpaceCondition(INIReader& reader, unsigned int& systemID)
+    void ParseSpaceCondition(INIReader& reader, StarSystemID& systemID)
     {
         FixedString<0x40> name;
         name = reader.GetValueString(0);
@@ -670,8 +671,8 @@ bool CCndDistShip::Matches(pub::Controller::Message /*eventID*/, void const* eve
     Vector positionB;
     if (pub::SpaceObj::GetLocation(m_ObjectBID, positionB, orientation) != 0)
         return false;
-    unsigned int systemA = 0;
-    unsigned int systemB = 0;
+    StarSystemID systemA = NO_SYSTEM_ID;
+    StarSystemID systemB = NO_SYSTEM_ID;
     pub::SpaceObj::GetSystem(m_ObjectAID, systemA);
     pub::SpaceObj::GetSystem(m_ObjectBID, systemB);
     if (systemA != systemB)
@@ -1168,7 +1169,7 @@ bool CCndInZone::Matches(pub::Controller::Message /*eventID*/, void const* /*eve
     CSystemInfo const* const systemRecord = player->GetSystemRecord();
     if (systemRecord == nullptr)
         return false;
-    unsigned int const systemID = systemRecord->GetSystemID();
+    StarSystemID const systemID = systemRecord->GetSystemID();
     Vector position;
     Matrix orientation;
     if (pub::SpaceObj::GetLocation(m_ObjectID, position, orientation) != 0)
@@ -1222,7 +1223,7 @@ bool CCndJumpgateAct::Matches(pub::Controller::Message /*eventID*/, void const* 
 
 CCndJumpInComplete::CCndJumpInComplete(CMissionScript* mission)
     : CCnd(mission)
-    , m_SystemID(0)
+    , m_SystemID(NO_SYSTEM_ID)
 {
 }
 
@@ -1423,7 +1424,7 @@ constexpr int NPC_SYSTEM_VALUE_LIMIT = 50;
 // Retail: 0x06ec32e0
 CCndNpcSystemEnter::CCndNpcSystemEnter(CMissionScript* mission)
     : CCnd(mission)
-    , m_SystemID(0)
+    , m_SystemID(NO_SYSTEM_ID)
     , m_AnySystem(false)
     , m_DelayRunning(false)
     , m_DelayStart(0.0f)
@@ -1447,7 +1448,7 @@ void CCndNpcSystemEnter::Parse(INIReader& reader)
         {
             NpcSystemEntry entry;
             entry.Label = reader.GetValueString((unsigned int)slot);
-            entry.SystemID = 0;
+            entry.SystemID = NO_SYSTEM_ID;
             m_Ships.push_back(entry);
         }
         ++slot;
@@ -1455,7 +1456,7 @@ void CCndNpcSystemEnter::Parse(INIReader& reader)
 
     NpcSystemEntry playerEntry;
     playerEntry.Label = "Player";
-    playerEntry.SystemID = 0;
+    playerEntry.SystemID = NO_SYSTEM_ID;
     m_Ships.push_back(playerEntry);
 }
 
@@ -1485,7 +1486,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
                 it = m_Pending.erase(it);
                 continue;
             }
-            unsigned int const enteredSystem = msg->SystemID;
+            StarSystemID const enteredSystem = msg->SystemID;
             if (shipID == msg->ShipID)
             {
                 if (IsSetID(enteredSystem) &&
@@ -1574,13 +1575,13 @@ void CCndNpcSystemEnter::Save(FILE* file)
 {
     fprintf(file, "Cnd_NPCSystemEnter = ");
     for (NpcSystemEntry const& entry : m_Pending)
-        fprintf(file, "%s,%u, ", entry.Label.Data, entry.SystemID);
+        fprintf(file, "%s,%u, ", entry.Label.Data, (unsigned int)entry.SystemID);
 }
 
 // Retail: 0x06ec3970
 void CCndNpcSystemEnter::Load(INIReader* reader)
 {
-    unsigned int firstSystem = 0;
+    StarSystemID firstSystem = NO_SYSTEM_ID;
     while (reader->ReadValue())
     {
         if (!reader->IsValue("Cnd_NPCSystemEnter"))
@@ -1593,12 +1594,10 @@ void CCndNpcSystemEnter::Load(INIReader* reader)
             {
                 NpcSystemEntry entry;
                 entry.Label = reader->GetValueString((unsigned int)slot);
-                entry.SystemID =
-                    (unsigned int)reader->GetValueInt((unsigned int)(slot + 1));
+                entry.SystemID = (StarSystemID)reader->GetValueInt((unsigned int)(slot + 1));
                 m_Pending.push_back(entry);
                 if (!IsSetID(firstSystem))
-                    firstSystem = (unsigned int)(
-                        reader->GetValueInt((unsigned int)(slot + 1)));
+                    firstSystem = (StarSystemID)reader->GetValueInt((unsigned int)(slot + 1));
                 // Keep the extra read for the missing-value diagnostic.
                 (void)reader->GetValueInt((unsigned int)(slot + 1));
                 slot += 2;
@@ -1612,7 +1611,7 @@ void CCndNpcSystemEnter::Load(INIReader* reader)
 
 CCndNpcSystemExit::CCndNpcSystemExit(CMissionScript* mission)
     : CCnd(mission)
-    , m_SystemID(0)
+    , m_SystemID(NO_SYSTEM_ID)
     , m_AnySystem(false)
 {
 }
@@ -1631,7 +1630,7 @@ void CCndNpcSystemExit::Parse(INIReader& reader)
     {
         NpcSystemEntry entry;
         entry.Label = reader.GetValueString((unsigned int)slot);
-        entry.SystemID = 0;
+        entry.SystemID = NO_SYSTEM_ID;
         m_Ships.push_back(entry);
         ++slot;
     }
@@ -1672,7 +1671,7 @@ bool CCndNpcSystemExit::Matches(pub::Controller::Message /*eventID*/, void const
                 break;
             }
         }
-        unsigned int const leftSystem = msg->SystemID;
+        StarSystemID const leftSystem = msg->SystemID;
         if (shipID == msg->ShipID)
         {
             if (IsSetID(leftSystem) && (leftSystem == m_SystemID || m_AnySystem))
@@ -1698,7 +1697,7 @@ void CCndNpcSystemExit::Save(FILE* file)
 {
     fprintf(file, "Cnd_NPCSystemExit = ");
     for (NpcSystemEntry const& entry : m_Pending)
-        fprintf(file, "%s,%u, ", entry.Label.Data, entry.SystemID);
+        fprintf(file, "%s,%u, ", entry.Label.Data, (unsigned int)entry.SystemID);
 }
 
 // The list ends at an empty label.
@@ -1717,7 +1716,7 @@ void CCndNpcSystemExit::Load(INIReader* reader)
         {
             NpcSystemEntry entry;
             entry.Label = reader->GetValueString((unsigned int)slot);
-            entry.SystemID = (unsigned int)reader->GetValueInt((unsigned int)(slot + 1));
+            entry.SystemID = (StarSystemID)reader->GetValueInt((unsigned int)(slot + 1));
             m_Pending.push_back(entry);
             slot += 2;
             next = reader->GetValueString((unsigned int)slot);
@@ -2035,7 +2034,7 @@ bool CCndRumorHeard::Matches(pub::Controller::Message /*eventID*/, void const* e
 
 CCndSpaceEnter::CCndSpaceEnter(CMissionScript* mission)
     : CCnd(mission)
-    , m_SystemID(0)
+    , m_SystemID(NO_SYSTEM_ID)
 {
 }
 
@@ -2053,7 +2052,7 @@ bool CCndSpaceEnter::Matches(pub::Controller::Message /*eventID*/, void const* e
 
 CCndSpaceExit::CCndSpaceExit(CMissionScript* mission)
     : CCnd(mission)
-    , m_SystemID(0)
+    , m_SystemID(NO_SYSTEM_ID)
 {
 }
 
@@ -2071,8 +2070,8 @@ bool CCndSpaceExit::Matches(pub::Controller::Message /*eventID*/, void const* ev
 
 CCndSystemEnter::CCndSystemEnter(CMissionScript* mission)
     : CCnd(mission)
-    , m_FromSystemID(0)
-    , m_SystemID(0)
+    , m_FromSystemID(NO_SYSTEM_ID)
+    , m_SystemID(NO_SYSTEM_ID)
 {
 }
 
@@ -2110,8 +2109,8 @@ bool CCndSystemEnter::Matches(pub::Controller::Message /*eventID*/, void const* 
 
 CCndSystemExit::CCndSystemExit(CMissionScript* mission)
     : CCnd(mission)
-    , m_SystemID(0)
-    , m_ToSystemID(0)
+    , m_SystemID(NO_SYSTEM_ID)
+    , m_ToSystemID(NO_SYSTEM_ID)
 {
 }
 

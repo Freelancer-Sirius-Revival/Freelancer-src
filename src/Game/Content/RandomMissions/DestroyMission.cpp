@@ -85,15 +85,15 @@ CDestroyMission::~CDestroyMission()
 
 // The system of the first running machine, else the destination system.
 // Retail: 0x06eef6e0
-int CDestroyMission::GetTargetSystemID()
+StarSystemID CDestroyMission::GetTargetSystemID()
 {
     if (!m_RunningMachines.empty())
     {
         CRmRuntimeMachine* const machine = DmLookupMachine(m_RunningMachines[0]);
         if (machine != nullptr)
-            return (int)machine->GetSystemID();
+            return machine->GetSystemID();
     }
-    return (int)m_DestSystem->GetSystemID();
+    return m_DestSystem->GetSystemID();
 }
 
 // Retail: 0x06eef730

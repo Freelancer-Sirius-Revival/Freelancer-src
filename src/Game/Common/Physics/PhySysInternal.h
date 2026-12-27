@@ -66,7 +66,7 @@ struct CPhysicalSystem : public IVP_Listener_Object,
                         public IVP_Listener_Collision,
                         public IVP_Collision_Filter_Coll_Group_Ident
 {
-    explicit CPhysicalSystem(unsigned systemID);
+    explicit CPhysicalSystem(StarSystemID systemID);
     // The environment stays: Release deletes it.
     virtual ~CPhysicalSystem() {}
 
@@ -99,7 +99,7 @@ struct CPhysicalSystem : public IVP_Listener_Object,
     virtual int32_t check_objects_for_collision_detection(IVP_Real_Object* a, IVP_Real_Object* b) override;
     virtual void environment_will_be_deleted(IVP_Environment* env) override;
 
-    unsigned SystemID;
+    StarSystemID SystemID;
     IVP_Environment* Environment;
     std::vector<PhySys::CollisionEvent> Collisions;
     std::set<CObject*> MovingObjects;
@@ -126,10 +126,10 @@ namespace CmnPhySys
     // The material of all bodies.
     extern IVP_Material* g_PhySysMaterial;
     // By system id.
-    extern std::map<unsigned, CPhysicalSystem> g_PhysicalSystems;
+    extern std::map<StarSystemID, CPhysicalSystem> g_PhysicalSystems;
 
     // The system must exist. Otherwise the result is storage in which no object was constructed.
-    inline CPhysicalSystem& PhySys_FindSystem(unsigned systemID)
+    inline CPhysicalSystem& PhySys_FindSystem(StarSystemID systemID)
     {
         return g_PhysicalSystems.find(systemID)._Ptr->_Myval.second;
     }

@@ -147,7 +147,7 @@ void CRmTrigger::Fire()
 
 // Retail: 0x06f712e0
 CRmProximityTrigger::CRmProximityTrigger(unsigned int cookie, unsigned int ownerID,
-                                         unsigned int systemID, Vector const& center,
+                                         StarSystemID systemID, Vector const& center,
                                          float radius,
                                          std::vector<CContentPlayerState*> const* players)
     : CRmTrigger(cookie, ownerID, true, RM_ONE_SHOT_REARM_DELAY)
@@ -207,7 +207,7 @@ bool CRmTimerTrigger::OnArmed(CSMEventData const* event, int const& state)
 
 // Retail: 0x06f71660
 CRmProximityLeaveTrigger::CRmProximityLeaveTrigger(
-    unsigned int cookie, unsigned int ownerID, unsigned int systemID,
+    unsigned int cookie, unsigned int ownerID, StarSystemID systemID,
     Vector const& center, float radius, std::vector<CContentPlayerState*> const* players)
     : CRmTrigger(cookie, ownerID, true, RM_ONE_SHOT_REARM_DELAY)
     , m_Center(center)

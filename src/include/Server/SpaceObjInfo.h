@@ -8,6 +8,7 @@
 #include "Common/MetaList.h"
 #include "Common/Costume.h"
 #include "Common/EquipDesc.h"
+#include "Common/IDTypes.h"
 #include "Common/PubTypes.h"
 #include "Exports.h"
 
@@ -48,7 +49,7 @@ struct ShipInfo
 {
     // The controller must exist.
     unsigned int ControllerID;
-    unsigned int SystemID;
+    StarSystemID SystemID;
     unsigned int ShipArchID;
     Vector Position;
     Vector AngularVelocity;
@@ -80,7 +81,7 @@ struct SolarInfo
     // The controller of the mission; not read.
     unsigned int ControllerID;
     unsigned int SolarArchID;
-    unsigned int SystemID;
+    StarSystemID SystemID;
     Vector Position;
     Matrix Orientation;
     unsigned int LoadoutID;
@@ -104,7 +105,7 @@ struct SolarInfo
 // The argument of pub::SpaceObj::CreateLoot.
 struct LootInfo
 {
-    unsigned int SystemID;          // an unknown one gives PUB_RESULT_INVALID_ARGUMENT
+    StarSystemID SystemID;          // an unknown one gives PUB_RESULT_INVALID_ARGUMENT
     unsigned int EquipArchID;       // the contents; the container follows from it
     unsigned int NameID;
     unsigned int OwnerObjID;        // the object that dropped it
@@ -162,12 +163,12 @@ enum PosSelectionType
 };
 
 // Tries random offsets from the base transform. The radius doubles after ten collisions.
-SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transform& baseTransform,
+SERVER_API int __cdecl GetEmptyPos(const StarSystemID& systemIDRef, const Transform& baseTransform,
                                    const float& startRadius, const float& clearance,
                                    const PosSelectionType& selectionType, Vector& outPos);
 
 // Tests the atmospheres of planets too.
-SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector& pos,
+SERVER_API int __cdecl IsPosEmpty(const StarSystemID& systemIDRef, const Vector& pos,
                                   const float& radius, bool& outEmpty);
 
 SERVER_API int __cdecl Create(unsigned int& outID, ShipInfo const& info);

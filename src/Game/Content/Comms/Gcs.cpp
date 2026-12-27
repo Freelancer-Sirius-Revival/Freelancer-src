@@ -361,7 +361,7 @@ void CGcsHandlerSet::AddHandler(GcsHandlerType type)
 // Retail: 0x06ee9aa0
 CGcsDockHailHandler::~CGcsDockHailHandler()
 {
-    unsigned int const allSystems = 0;
+    StarSystemID const allSystems = NO_SYSTEM_ID;
     OnSystemUnloaded(allSystems);
 }
 
@@ -398,10 +398,10 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
         return;
     }
     case Message::SYSTEM_LOADED:
-        OnSystemLoaded(*static_cast<unsigned int const*>(parms));
+        OnSystemLoaded(*static_cast<StarSystemID const*>(parms));
         return;
     case Message::SYSTEM_UNLOADED:
-        OnSystemUnloaded(*static_cast<unsigned int const*>(parms));
+        OnSystemUnloaded(*static_cast<StarSystemID const*>(parms));
         return;
     case Message::PHANTOM_ENTER:
         break;
@@ -411,7 +411,7 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
 
     pub::Controller::PhantomMessage const* touch =
         static_cast<pub::Controller::PhantomMessage const*>(parms);
-    std::map<unsigned int, std::map<void*, unsigned int>>::iterator systemIt =
+    std::map<StarSystemID, std::map<void*, unsigned int>>::iterator systemIt =
         m_Phantoms.find(touch->SystemID);
     if (systemIt == m_Phantoms.end())
         return;
@@ -448,7 +448,7 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
 
 // The solar needs a docking base with a voice.
 // Retail: 0x06ee9e20
-void CGcsDockHailHandler::OnSystemLoaded(unsigned int systemID)
+void CGcsDockHailHandler::OnSystemLoaded(StarSystemID systemID)
 {
     unsigned int const MAX_HAIL_TARGETS = 64;
     unsigned int objects[MAX_HAIL_TARGETS];
@@ -482,11 +482,11 @@ void CGcsDockHailHandler::OnSystemLoaded(unsigned int systemID)
 
 // System id 0 stands for every system.
 // Retail: 0x06eea080
-void CGcsDockHailHandler::OnSystemUnloaded(unsigned int systemID)
+void CGcsDockHailHandler::OnSystemUnloaded(StarSystemID systemID)
 {
-    if (systemID != 0)
+    if (systemID != NO_SYSTEM_ID)
     {
-        std::map<unsigned int, std::map<void*, unsigned int>>::iterator systemIt =
+        std::map<StarSystemID, std::map<void*, unsigned int>>::iterator systemIt =
             m_Phantoms.find(systemID);
         if (systemIt == m_Phantoms.end())
             return;
@@ -499,7 +499,7 @@ void CGcsDockHailHandler::OnSystemUnloaded(unsigned int systemID)
         return;
     }
 
-    std::map<unsigned int, std::map<void*, unsigned int>>::iterator systemIt = m_Phantoms.begin();
+    std::map<StarSystemID, std::map<void*, unsigned int>>::iterator systemIt = m_Phantoms.begin();
     while (systemIt != m_Phantoms.end())
     {
         std::map<void*, unsigned int>::iterator it = systemIt->second.begin();

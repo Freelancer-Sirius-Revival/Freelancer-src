@@ -39,7 +39,7 @@ struct ChatPlayerInfo
     // 0 without a group.
     unsigned GroupID;
     unsigned Rank;
-    unsigned SystemID;
+    StarSystemID SystemID;
 };
 
 class ChatChannelTable
@@ -166,7 +166,7 @@ void ChatPlayerLeft(unsigned playerID, bool notify);
 // Nothing happens for an unknown player.
 void ChatSetPlayerGroupID(unsigned playerID, unsigned value);
 void ChatSetPlayerRank(unsigned playerID, unsigned rank);
-void ChatSetPlayerSystemID(unsigned playerID, unsigned value);
+void ChatSetPlayerSystemID(unsigned playerID, StarSystemID systemID);
 // Null for an unknown player.
 RenderDisplayList* ChatFindPlayerName(unsigned playerID);
 
@@ -198,7 +198,7 @@ int ChatGetServerMotdVersion();
 
 // The names are loaded once and then kept. A name that cannot be found is "????". The caches own
 // the lists.
-RenderDisplayList* ChatGetSystemName(unsigned systemID);
+RenderDisplayList* ChatGetSystemName(StarSystemID systemID);
 RenderDisplayList* ChatGetShipArchName(unsigned shipArchID);
 RenderDisplayList* ChatGetBaseName(unsigned baseID);
 

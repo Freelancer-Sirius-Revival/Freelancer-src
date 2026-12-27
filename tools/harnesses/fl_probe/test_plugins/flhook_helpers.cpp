@@ -59,13 +59,22 @@ namespace
 		Check(name, result.has_value(), result.has_error() ? "error " + std::to_string(static_cast<int>(result.error())) : "");
 	}
 
+	template<typename T>
+	std::string ValueText(T value)
+	{
+		if constexpr (std::is_enum_v<T>)
+			return std::to_string(static_cast<uint>(value));
+		else
+			return std::to_string(value);
+	}
+
 	template<typename T, typename V>
 	void CheckValue(const std::string& name, const cpp::result<T, Error>& result, V expected)
 	{
 		if (result.has_error())
 			Check(name, false, "error " + std::to_string(static_cast<int>(result.error())));
 		else
-			Check(name, result.value() == static_cast<std::remove_cvref_t<T>>(expected), std::to_string(result.value()));
+			Check(name, result.value() == static_cast<std::remove_cvref_t<T>>(expected), ValueText(result.value()));
 	}
 
 	bool Near(double value, double expected, double tolerance)
@@ -141,7 +150,7 @@ namespace
 		Check("distance", Hk::Math::Distance3D({1, 2, 3}, {4, 6, 3}) == 5.0f);
 		CheckError("distance of no ship", Hk::Math::Distance3DByShip(0, 12345), Error::InvalidShip);
 
-		const uint li01 = CreateID("li01");
+		const auto li01 = static_cast<SystemId>(CreateID("li01"));
 		const auto wide = Hk::Math::VectorToSectorCoord<std::wstring>(li01, {0, 0, 0});
 		const auto narrow = Hk::Math::VectorToSectorCoord<std::string>(li01, {-1000000, 0, 1000000});
 		Check("sector of the middle", wide == L"E-5", wstos(wide));
@@ -209,7 +218,7 @@ namespace
 		CheckError("absent Beam", Beam(ABSENT_CLIENT, L"li01_02_base"), Error::PlayerNotLoggedIn);
 		CheckError("absent Kill", Kill(ABSENT_CLIENT), Error::PlayerNotLoggedIn);
 		CheckError("absent InstantDock", InstantDock(ABSENT_CLIENT, 1), Error::PlayerNotLoggedIn);
-		CheckError("absent SendBestPath", SendBestPath(ABSENT_CLIENT, 1, {}, 1, {}), Error::PlayerNotLoggedIn);
+		CheckError("absent SendBestPath", SendBestPath(ABSENT_CLIENT, static_cast<SystemId>(1), {}, static_cast<SystemId>(1), {}), Error::PlayerNotLoggedIn);
 		Check("absent IsInRange", !IsInRange(ABSENT_CLIENT, 1e9f));
 		RelocateClient(ABSENT_CLIENT, {}, Matrix(1, 0, 0, 0, 1, 0, 0, 0, 1));
 		CheckError("absent PlaySoundEffect", Hk::Client::PlaySoundEffect(ABSENT_CLIENT, 1), Error::PlayerNotLoggedIn);
@@ -241,7 +250,7 @@ namespace
 		CheckError("nickname of no base", Hk::Client::GetBaseNickByID(12345), Error::InvalidBase);
 		const auto system = Hk::Client::GetPlayerSystem(client);
 		Check("system nickname", system.has_value() && ToLower(system.value()) == L"li01");
-		CheckError("nickname of no system", Hk::Client::GetSystemNickByID(12345), Error::InvalidSystem);
+		CheckError("nickname of no system", Hk::Client::GetSystemNickByID(static_cast<SystemId>(12345)), Error::InvalidSystem);
 		Check("system of the player", ToLower(Hk::Player::GetPlayerSystemS(client)) == "li01");
 		CheckValue("system by nickname", Hk::Player::GetSystemByNickname(L"li01"), CreateID("li01"));
 		CheckError("system of no nickname", Hk::Player::GetSystemByNickname("no_such_system"), Error::InvalidSystem);
@@ -408,7 +417,7 @@ namespace
 		CheckOk("MarkObj", MarkObj(client, target.has_value() ? target.value() : 0, 1));
 		CheckOk("unmark", MarkObj(client, target.has_value() ? target.value() : 0, 0));
 		CheckError("MarkObj of nothing", MarkObj(client, 12345, 1), Error::InvalidSpaceObjId);
-		CheckOk("SendBestPath", SendBestPath(client, CreateID("li01"), byShip.value().first, CreateID("li02"), {0, 0, 0}));
+		CheckOk("SendBestPath", SendBestPath(client, static_cast<SystemId>(CreateID("li01")), byShip.value().first, static_cast<SystemId>(CreateID("li02")), {0, 0, 0}));
 
 		CheckError("InstantDock at nothing", InstantDock(client, 12345), Error::PlayerNotInSpace);
 		CheckError("Beam to no name", Beam(client, L"no_such_base"), Error::InvalidBaseName);

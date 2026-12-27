@@ -652,7 +652,7 @@ namespace
     }
 
     // To the system of the sender or to systemID.
-    void SendSystemChat(ChatID target, PlayerData const* senderSlot, int systemID, ChatMessage& message)
+    void SendSystemChat(ChatID target, PlayerData const* senderSlot, StarSystemID systemID, ChatMessage& message)
     {
         if (senderSlot == nullptr && systemID == NO_CHAT_SYSTEM_ID)
         {
@@ -662,11 +662,11 @@ namespace
         PlayerData* slot = g_Players.TraverseActive(nullptr);
         if (g_SystemChatHook != nullptr)
             g_SystemChatHook(message.Text, senderSlot != nullptr
-                                             ? (int)senderSlot->SystemID : systemID);
+                                             ? senderSlot->SystemID : systemID);
         for (; slot != nullptr; slot = g_Players.TraverseActive(slot))
         {
             if ((senderSlot != nullptr && slot->SystemID == senderSlot->SystemID) ||
-                (int)slot->SystemID == systemID)
+                slot->SystemID == systemID)
             {
                 g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(slot->ClientID), target,
                                                           message.EncodedSize, message.Encoded);
@@ -684,7 +684,7 @@ namespace
             return;
         }
         if (g_SystemChatHook != nullptr)
-            g_SystemChatHook(message.Text, (int)senderSlot->SystemID);
+            g_SystemChatHook(message.Text, senderSlot->SystemID);
         SysDB::SysMapType::iterator found = SysDB::g_SysMap.find(senderSlot->SystemID);
         if (found != SysDB::g_SysMap.end())
         {
@@ -825,7 +825,7 @@ bool Server_IsChatCommand(const wchar_t* text)
 }
 
 // Retail: 0x06d191b0
-void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID)
+void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, StarSystemID systemID)
 {
     ChatCommands_Build();
 
@@ -895,7 +895,7 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     }
 }
 
-void IServerImpl::SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID)
+void IServerImpl::SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, StarSystemID systemID)
 {
     // Decomp-only: a plugin can drop the message or change its target.
     ServerPluginsChatLine line;
@@ -909,9 +909,10 @@ void IServerImpl::SubmitChat(ChatID sender, unsigned long size, const void* data
 
 // The hooks get the decoded text.
 typedef void (__cdecl *ChatHookFn)(wchar_t*, int);
+typedef void (__cdecl *SystemChatHookFn)(wchar_t*, StarSystemID);
 
 SERVER_API ChatHookFn g_UniverseChatHook = nullptr;
 
 SERVER_API ChatHookFn g_PrivateChatHook = nullptr;
 
-SERVER_API ChatHookFn g_SystemChatHook = nullptr;
+SERVER_API SystemChatHookFn g_SystemChatHook = nullptr;

@@ -37,7 +37,7 @@ struct ObstacleAvoidance
     };
 
     IBehaviorManager* Owner;
-    unsigned PhysSystemID;
+    StarSystemID PhysSystemID;
     // The distance from the centre to the nose, and the larger of width and height.
     float NoseDistance;
     float Breadth;

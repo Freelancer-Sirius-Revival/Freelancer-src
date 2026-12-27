@@ -78,7 +78,7 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera const* camera, Vector c
     result.Distance = 0.0f;
 
     Vector const* const from = camera->GetPosition();
-    unsigned const systemID = StarSysGetActiveSystemID();
+    StarSystemID const systemID = StarSysGetActiveSystemID();
     int const MAX_RAY_HITS = 8;
     PhySys::RayHit hits[MAX_RAY_HITS];
     int const hitCount = PhySys::FindRayCollisions(systemID, *from, *to, hits, MAX_RAY_HITS);

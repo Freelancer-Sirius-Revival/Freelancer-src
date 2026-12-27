@@ -39,7 +39,7 @@ namespace Hk::Math
 	}
 
 	template<typename Str>
-	Str VectorToSectorCoord(uint systemId, Vector vPos)
+	Str VectorToSectorCoord(SystemId systemId, Vector vPos)
 	{
 		float scale = 1.0;
 		if (const Universe::ISystem* iSystem = Universe::GetSystem(systemId))

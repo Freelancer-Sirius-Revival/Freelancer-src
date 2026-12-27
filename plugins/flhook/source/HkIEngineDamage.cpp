@@ -168,7 +168,7 @@ bool AllowPlayerDamage(ClientId client, ClientId clientTarget)
 		}
 
 		// no-pvp check
-		uint systemId;
+		StarSystemID systemId;
 		pub::Player::GetSystem(client, systemId);
 		if (std::ranges::find(config->general.noPVPSystemsHashed, systemId) != config->general.noPVPSystemsHashed.end())
 			return false;

@@ -38,10 +38,10 @@
 #include <string>
 #include <utility>
 
-std::map<unsigned int, CSystemInfo> g_SystemInfos;
+std::map<StarSystemID, CSystemInfo> g_SystemInfos;
 
 // Retail: 0x06f721c0
-CSystemInfo::CSystemInfo(unsigned int systemID)
+CSystemInfo::CSystemInfo(StarSystemID systemID)
     : m_SystemID(systemID)
 {
 }
@@ -132,7 +132,7 @@ void CSystemInfo::LoadLaneRingOrJump(INIReader* reader,
     bool tradeLaneRing = false;
     bool jumpGate = false;
     bool jumpHole = false;
-    unsigned int gotoSystem = 0;
+    StarSystemID gotoSystem = NO_SYSTEM_ID;
     unsigned int gotoObject = 0;
 
     while (reader->ReadValue())
@@ -1160,15 +1160,15 @@ int __cdecl SendSpaceComm(unsigned int senderID, unsigned int targetID,
 }
 
 // Retail: 0x06f75f20
-std::map<unsigned int, CSystemInfo>* __cdecl GetSystemInfos()
+std::map<StarSystemID, CSystemInfo>* __cdecl GetSystemInfos()
 {
     return &g_SystemInfos;
 }
 
 // Retail: 0x06f75f30
-CSystemInfo* __cdecl FindSystemInfo(unsigned int systemID)
+CSystemInfo* __cdecl FindSystemInfo(StarSystemID systemID)
 {
-    std::map<unsigned int, CSystemInfo>::iterator it = g_SystemInfos.find(systemID);
+    std::map<StarSystemID, CSystemInfo>::iterator it = g_SystemInfos.find(systemID);
     if (it == g_SystemInfos.end())
         return nullptr;
     return &it->second;
@@ -1177,13 +1177,13 @@ CSystemInfo* __cdecl FindSystemInfo(unsigned int systemID)
 // Retail: 0x06f75f80
 void __cdecl BuildSystemInfos()
 {
-    unsigned int systemID = 0;
+    StarSystemID systemID = NO_SYSTEM_ID;
     if (!pub::NextSystemID(systemID))
         return;
     do
     {
         CSystemInfo info(systemID);
-        std::pair<unsigned int const, CSystemInfo> entry(systemID, info);
+        std::pair<StarSystemID const, CSystemInfo> entry(systemID, info);
         g_SystemInfos.insert(entry);
     } while (pub::NextSystemID(systemID));
 }
@@ -1209,7 +1209,7 @@ void __cdecl LoadDynSysInfo(INIReader* reader)
             if (!reader->IsValue("nickname"))
                 continue;
 
-            unsigned int systemID;
+            StarSystemID systemID;
             pub::GetSystemID(systemID, reader->GetValueString());
             break;
         }

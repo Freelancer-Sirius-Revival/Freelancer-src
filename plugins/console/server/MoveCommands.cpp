@@ -45,7 +45,7 @@ namespace ConsoleServer
 
         struct Placement
         {
-            unsigned int SystemID;
+            StarSystemID SystemID;
             Vector Position;
             Matrix Orientation;
         };
@@ -62,7 +62,7 @@ namespace ConsoleServer
         struct PendingJump
         {
             unsigned int Player;  // 0: none waits
-            unsigned int SystemID;
+            StarSystemID SystemID;
             unsigned int ObjectID;
             unsigned long long StartTicks;  // GetTickCount64 when the move started
         };
@@ -172,7 +172,7 @@ namespace ConsoleServer
                 return false;
             }
             ship = info.ShipID;
-            place.SystemID = info.SystemID;
+            place.SystemID = (StarSystemID)info.SystemID;
             pub::SpaceObj::GetLocation(ship, place.Position, place.Orientation);
             return true;
         }
@@ -188,7 +188,7 @@ namespace ConsoleServer
                     orientation[row * 3 + column] = to.Orientation.e[row][column];
             }
             float const position[3] = {to.Position.x, to.Position.y, to.Position.z};
-            if (Server().MovePlayer(Player(), to.SystemID, position, orientation) == 0)
+            if (Server().MovePlayer(Player(), (unsigned int)to.SystemID, position, orientation) == 0)
             {
                 Print(COLOUR_ERROR, L"The ship could not be moved.");
                 return false;
@@ -209,12 +209,12 @@ namespace ConsoleServer
             return true;
         }
 
-        void SystemName(unsigned int systemID, wchar_t* out, size_t capacity)
+        void SystemName(StarSystemID systemID, wchar_t* out, size_t capacity)
         {
             Universe::ISystem const* const system = Universe::GetSystem(systemID);
             if (system == nullptr)
             {
-                swprintf(out, capacity, L"%08x", systemID);
+                swprintf(out, capacity, L"%08x", (unsigned int)systemID);
                 return;
             }
             if (!GetResourceText((unsigned int)system->StridName, out, capacity))
@@ -398,11 +398,11 @@ namespace ConsoleServer
         }
 
         // The system's nickname, or its id in hex when the universe does not have it.
-        void SystemNickname(unsigned int systemID, wchar_t* out, size_t capacity)
+        void SystemNickname(StarSystemID systemID, wchar_t* out, size_t capacity)
         {
             Universe::ISystem const* const system = Universe::GetSystem(systemID);
             if (system == nullptr)
-                swprintf(out, capacity, L"%08x", systemID);
+                swprintf(out, capacity, L"%08x", (unsigned int)systemID);
             else
                 MultiByteToWideChar(CP_ACP, 0, system->Nickname.Value, -1, out, (int)capacity);
         }
@@ -498,7 +498,7 @@ namespace ConsoleServer
             wchar_t word[64];
             TakeWord(rest, word, sizeof(word) / sizeof(word[0]));
             Universe::ISystem const* const system =
-                word[0] != L'\0' ? Universe::GetSystem(NicknameID(word)) : nullptr;
+                word[0] != L'\0' ? Universe::GetSystem((StarSystemID)NicknameID(word)) : nullptr;
             double values[6];
             bool given[6];
             int const count = system != nullptr ? ParseValues(rest, values, given, 6) : -1;
@@ -655,11 +655,11 @@ namespace ConsoleServer
         };
 
         // The object a jump word names in the system, or 0 after an error line.
-        unsigned int FindObject(wchar_t const* args, unsigned int systemID)
+        unsigned int FindObject(wchar_t const* args, StarSystemID systemID)
         {
             unsigned int const id = NicknameID(args);
-            unsigned int objectSystem = 0;
-            if (pub::SpaceObj::GetSystem(id, objectSystem) == 0 && objectSystem != 0)
+            StarSystemID objectSystem = NO_SYSTEM_ID;
+            if (pub::SpaceObj::GetSystem(id, objectSystem) == 0 && objectSystem != NO_SYSTEM_ID)
                 return id;
 
             ObjectSearch exact;
@@ -846,9 +846,9 @@ namespace ConsoleServer
                     if (object == 0)
                         return;
                 }
-                unsigned int objectSystem = 0;
+                StarSystemID objectSystem = NO_SYSTEM_ID;
                 pub::SpaceObj::GetSystem(object, objectSystem);
-                if (objectSystem == 0)
+                if (objectSystem == NO_SYSTEM_ID)
                 {
                     // Waypoints and other client-only objects are not known to the server.
                     Print(COLOUR_ERROR, L"Object not found.");
@@ -870,11 +870,11 @@ namespace ConsoleServer
 
         // The system a word names: a nickname, "." for the current system, or part of a name
         // (case kept; *, ** or *N for a later match). Null after an error line.
-        Universe::ISystem const* FindSystem(wchar_t const* word, unsigned int currentSystem)
+        Universe::ISystem const* FindSystem(wchar_t const* word, StarSystemID currentSystem)
         {
             if (wcscmp(word, L".") == 0)
                 return Universe::GetSystem(currentSystem);
-            Universe::ISystem const* system = Universe::GetSystem(NicknameID(word));
+            Universe::ISystem const* system = Universe::GetSystem((StarSystemID)NicknameID(word));
             if (system != nullptr)
                 return system;
             wchar_t text[128];
@@ -901,7 +901,7 @@ namespace ConsoleServer
             return nullptr;
         }
 
-        void PrintSystem(unsigned int systemID)
+        void PrintSystem(StarSystemID systemID)
         {
             wchar_t nickname[64];
             SystemNickname(systemID, nickname, sizeof(nickname) / sizeof(nickname[0]));
@@ -917,7 +917,7 @@ namespace ConsoleServer
             {
                 DecompPlayerInfo info = {sizeof(info)};
                 if (Server().GetPlayer(Player(), &info) != 0)
-                    PrintSystem(info.SystemID);
+                    PrintSystem((StarSystemID)info.SystemID);
                 return;
             }
             Placement here;
@@ -967,7 +967,7 @@ namespace ConsoleServer
                 unsigned int const object = FindObject(args, target.SystemID);
                 if (object == 0)
                     return;
-                unsigned int objectSystem = 0;
+                StarSystemID objectSystem = NO_SYSTEM_ID;
                 pub::SpaceObj::GetSystem(object, objectSystem);
                 if (object == ship)
                 {
@@ -978,7 +978,7 @@ namespace ConsoleServer
                 {
                     PlaceAtObject(ship, object, target);
                 }
-                else if (objectSystem != 0 || target.SystemID == here.SystemID)
+                else if (objectSystem != NO_SYSTEM_ID || target.SystemID == here.SystemID)
                 {
                     Print(COLOUR_ERROR, L"Object not found.");
                     return;
@@ -1158,7 +1158,7 @@ namespace ConsoleServer
             Print(COLOUR_ERROR, L"The ship did not arrive; the move to the object is cancelled.");
             return;
         }
-        if (info.SystemID != jump.SystemID || info.ShipID == 0)
+        if ((StarSystemID)info.SystemID != jump.SystemID || info.ShipID == 0)
             return;
         s_PendingJump.Player = 0;
 
@@ -1166,7 +1166,7 @@ namespace ConsoleServer
         unsigned int ship = 0;
         if (!CurrentPlace(here, ship))
             return;
-        unsigned int objectSystem = 0;
+        StarSystemID objectSystem = NO_SYSTEM_ID;
         pub::SpaceObj::GetSystem(jump.ObjectID, objectSystem);
         if (objectSystem != jump.SystemID)
         {

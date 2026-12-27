@@ -6,6 +6,7 @@
 #pragma once
 
 #include "Common/Exports.h"
+#include "Common/IDTypes.h"
 #include "Math/Math3D.h"
 
 #include <cfloat>
@@ -244,7 +245,7 @@ struct BestPathPoint
     Vector Position;
     // Reply: the ring or jump object of the point. Request: 0.
     unsigned int ObjectID;
-    unsigned int SystemID;
+    StarSystemID SystemID;
 };
 static_assert(sizeof(BestPathPoint) == 0x14, "best-path point is 0x14 bytes");
 
@@ -395,7 +396,7 @@ struct ServerStats
 };
 
 // The sender names no star system.
-constexpr int NO_CHAT_SYSTEM_ID = -1;
+constexpr StarSystemID NO_CHAT_SYSTEM_ID = (StarSystemID)-1;
 
 // The part of a ChatID that holds the player id.
 constexpr unsigned int CHAT_PLAYER_MASK = 0xffff;

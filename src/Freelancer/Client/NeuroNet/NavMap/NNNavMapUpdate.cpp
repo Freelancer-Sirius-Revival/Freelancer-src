@@ -253,7 +253,7 @@ namespace
 } // namespace
 
 // Retail: 0x0048d780
-Vector* NavMapBasePosition(Vector* out, unsigned baseID, unsigned systemID)
+Vector* NavMapBasePosition(Vector* out, unsigned baseID, StarSystemID systemID)
 {
     Universe::ISystem const* const system = Universe::GetSystem(systemID);
     if (system == nullptr)
@@ -627,7 +627,7 @@ NavMapItem* CNNNavMap::ItemAt(Vector const* mapPos, bool skipWaypoints)
 }
 
 // Retail: 0x004a0800
-bool CNNNavMap::ResolveBestPathWaypoint(int index, Vector* outPos, unsigned* outSystem)
+bool CNNNavMap::ResolveBestPathWaypoint(int index, Vector* outPos, StarSystemID* outSystem)
 {
     unsigned const hash = BestPathWaypointHash(index);
     if (hash == m_CachedWaypointHash)
@@ -644,7 +644,7 @@ bool CNNNavMap::ResolveBestPathWaypoint(int index, Vector* outPos, unsigned* out
         unsigned short const tag = token->TypeTag;
         if (tag == FmtStr::TAG_SYSTEM)
         {
-            *outSystem = token->Value;
+            *outSystem = (StarSystemID)token->Value;
             systemKnown = true;
             continue;
         }
@@ -773,7 +773,7 @@ bool CNNNavMap::RefreshBestPathItems(bool& outPathChanged)
             item->Variant = NavMapItem::UNLISTED_STOP;
 
         Vector pos;
-        unsigned systemID = 0;
+        StarSystemID systemID = NO_SYSTEM_ID;
         bool resolvedFlag = waypoint->ResolvePosition(&pos, &systemID);
         if (!resolvedFlag)
         {
@@ -1053,7 +1053,7 @@ void CNNNavMap::Update()
     SyncSidePanels();
 
     // The button leads to the player's own system, so it is hidden while that is open.
-    unsigned const shownSystem = m_CurrentSystem->GetID();
+    StarSystemID const shownSystem = m_CurrentSystem->GetID();
     bool shipButton = true;
     if (shownSystem == GetPlayerStarSystemID() && m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
         shipButton = false;

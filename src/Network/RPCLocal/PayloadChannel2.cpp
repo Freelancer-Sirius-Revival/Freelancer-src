@@ -586,7 +586,7 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, unsigned
 }
 
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, unsigned int playerID,
-          unsigned int systemID)
+          StarSystemID systemID)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
     wire.Flags = MISC_OBJ_UPDATE_FLAG_PLAYER_ID | MISC_OBJ_UPDATE_FLAG_SYSTEM_ID;

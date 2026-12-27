@@ -271,7 +271,7 @@ public:
     int StopTradelane() override;
     int PlayShipVoice(int notice) override;
     int LaunchComplete(unsigned baseObjID) override;
-    int JumpInComplete(unsigned systemID) override;
+    int JumpInComplete(StarSystemID systemID) override;
 
 protected:
     CClientGameobj* m_ListNext;

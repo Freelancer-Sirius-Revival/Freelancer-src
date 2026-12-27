@@ -476,7 +476,7 @@ void ObstacleAvoidance::Update(float dt)
 
     AgeTimers(dt);
 
-    if (PhysSystemID == 0)
+    if (PhysSystemID == NO_SYSTEM_ID)
     {
         ResetContact();
         return;

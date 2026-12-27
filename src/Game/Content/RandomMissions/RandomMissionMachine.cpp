@@ -87,7 +87,7 @@ void CRmObjective::SetPosition(Vector /*position*/)
 }
 
 // Retail: 0x06ea1470
-bool CRmObjective::GetSystemID(unsigned int* /*Out*/)
+bool CRmObjective::GetSystemID(StarSystemID* /*Out*/)
 {
     return false;
 }
@@ -144,14 +144,14 @@ void CRmObjectiveNavMarker::SetPosition(Vector position)
 }
 
 // Retail: 0x06f858b0
-bool CRmObjectiveNavMarker::GetSystemID(unsigned int* out)
+bool CRmObjectiveNavMarker::GetSystemID(StarSystemID* out)
 {
     *out = m_MarkerSystemID;
     return true;
 }
 
 // Retail: 0x06f86030
-void CRmObjectiveNavMarker::SetMarker(unsigned int systemID, int value, Vector position)
+void CRmObjectiveNavMarker::SetMarker(StarSystemID systemID, int value, Vector position)
 {
     m_MarkerSystemID = systemID;
     m_MarkerValue = value;
@@ -192,7 +192,7 @@ RmObjectiveKind CRmObjectiveTargets::GetType() const
 // Retail: 0x06f85d90
 void CRmObjectiveTargets::SetTargets(std::vector<unsigned int> const& ids,
                                    std::vector<CContentPlayerState*>* players,
-                                   unsigned int systemID, Vector position)
+                                   StarSystemID systemID, Vector position)
 {
     m_MarkerPosition = position;
     m_MarkerSystemID = systemID;
@@ -218,7 +218,7 @@ void CRmObjectiveTargets::SetTargets(std::vector<unsigned int> const& ids,
 // Retail: 0x06f85c40
 void CRmObjectiveTargets::SetTargetRecords(CRmRecordList const* records,
                                          std::vector<CContentPlayerState*>* players,
-                                         unsigned int mask, unsigned int systemID,
+                                         unsigned int mask, StarSystemID systemID,
                                          Vector position)
 {
     std::vector<unsigned int> found;
@@ -283,7 +283,7 @@ bool CRmObjectiveCountdown::GetPosition(Vector* out)
 
 // A position near the origin keeps the old marker.
 // Retail: 0x06f86120
-void CRmObjectiveCountdown::SetCountdown(int seconds, unsigned int systemID, int value,
+void CRmObjectiveCountdown::SetCountdown(int seconds, StarSystemID systemID, int value,
                                      Vector position)
 {
     m_Text.Destroy();
@@ -730,7 +730,7 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
         OnDockEvent(*static_cast<pub::Controller::DockEventMessage const*>(controller->DataPtr));
         return true;
     case Message::SYSTEM_UNLOADED:
-        OnSystemUnloaded(*static_cast<unsigned int const*>(controller->DataPtr));
+        OnSystemUnloaded(*static_cast<StarSystemID const*>(controller->DataPtr));
         return true;
     default:
         return false;
@@ -851,13 +851,13 @@ void CRmLootMachine::OnDockEvent(pub::Controller::DockEventMessage const& dock)
 }
 
 // Destroys critical loot that is left in the unloaded system.
-void CRmLootMachine::OnSystemUnloaded(unsigned int systemID)
+void CRmLootMachine::OnSystemUnloaded(StarSystemID systemID)
 {
     CRmRecordList alive = Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, 0, RM_RECORD_ALIVE, 0);
     if (alive.Records.empty())
         return;
     CRmSpawnRecord const* const first = alive.Records.front();
-    unsigned int lootSystemID = 0;
+    StarSystemID lootSystemID = NO_SYSTEM_ID;
     pub::SpaceObj::GetSystem(first->ObjectID, lootSystemID);
     if (systemID == lootSystemID)
         pub::SpaceObj::Destroy(first->ObjectID, DESTROY_VANISH);
@@ -967,11 +967,11 @@ void CRmRuntimeMachine::Shutdown()
 
 // The system of the first active objective that has one, else the system of the offer.
 // Retail: 0x06f89dc0
-unsigned int CRmRuntimeMachine::GetSystemID()
+StarSystemID CRmRuntimeMachine::GetSystemID()
 {
     if (m_Objectives.IsEmpty())
         return m_Offer->MissionSystem->GetSystemID();
-    unsigned int systemID = 0;
+    StarSystemID systemID = NO_SYSTEM_ID;
     std::vector<CRmObjective*>::iterator it = m_ActiveObjectives.begin();
     for (; it != m_ActiveObjectives.end(); ++it)
     {
@@ -1099,7 +1099,7 @@ bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerS
                 ++it;
                 continue;
             }
-            unsigned int const playerSystem = (*it)->GetSystemRecord()->GetSystemID();
+            StarSystemID const playerSystem = (*it)->GetSystemRecord()->GetSystemID();
             bool const same = playerSystem == GetSystemID();
             if (same == (line->TargetKind == RM_TARGET_PLAYERS_IN_SYSTEM))
                 line->AddPlayerID((*it)->GetPlayerID());
@@ -1158,7 +1158,7 @@ void CRmRuntimeMachine::RefreshObjectives()
     std::vector<CContentPlayerState*> players = *GetMissionPlayers();
     for (CContentPlayerState const* player : players)
     {
-        unsigned int const machineSystem = GetSystemID();
+        StarSystemID const machineSystem = GetSystemID();
         if (player->GetSystemID() == machineSystem)
             UpdatePlayerObjectives(player->GetPlayerID());
     }
@@ -1331,7 +1331,7 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
             unsigned int targetObjectID = 0;
             if (first->Key == RM_OBJ_RETURN_LOOT)
             {
-                unsigned int scanSystem = system->GetSystemID();
+                StarSystemID scanSystem = system->GetSystemID();
                 unsigned int const RM_SCAN_CAPACITY = 32;
                 unsigned int buffer[RM_SCAN_CAPACITY] = {};
                 unsigned int count = 0;
@@ -1374,7 +1374,7 @@ void CRmRuntimeMachine::OnPlayerJoined(unsigned int playerID)
         if (objective->GetType() != RM_OBJECTIVE_KIND_TARGETS)
             continue;
         CRmObjectiveTargets* const targets = static_cast<CRmObjectiveTargets*>(objective);
-        unsigned int systemID = 0;
+        StarSystemID systemID = NO_SYSTEM_ID;
         targets->GetSystemID(&systemID);
         Vector where;
         targets->GetPosition(&where);
@@ -1431,7 +1431,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn const* solar)
     std::strcpy(info.Nickname, solar->Nickname.Data);
     info.ControllerID = m_Mission->ControllerID;
     info.SolarArchID = solar->ArchetypeID;
-    info.SystemID = system != nullptr ? system->GetSystemID() : 0;
+    info.SystemID = system != nullptr ? system->GetSystemID() : NO_SYSTEM_ID;
     info.Position = solar->Position;
     info.HitPts = solar->Hitpoints;
     info.Orientation = solar->Orientation;
@@ -1523,7 +1523,7 @@ namespace
         Transform base;
         RmSetIdentity(&base.rotation);
         base.translation = group->Position;
-        unsigned int systemID = group->System->GetSystemID();
+        StarSystemID systemID = group->System->GetSystemID();
         if (pub::SpaceObj::GetEmptyPos(systemID, base, startRadius, clearance, selection,
                                        *outPosition) == 0)
             return;
@@ -1954,7 +1954,7 @@ bool CRmVignetteMachine::GetTextParam(RmTextParam param, FmtStr* out)
 void CRmVignetteMachine::Shutdown()
 {
     CSystemInfo const* const system = m_VignetteOffer->MissionSystem;
-    unsigned int const systemID = system != nullptr ? system->GetSystemID() : 0;
+    StarSystemID const systemID = system != nullptr ? system->GetSystemID() : NO_SYSTEM_ID;
     if (m_VignetteOffer->TargetShips.Active)
     {
         Vector const& center = m_VignetteOffer->TargetShips.Position;

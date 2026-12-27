@@ -430,7 +430,7 @@ bool CCargoScanRoute::FindScanTarget()
         return false;
 
     CSystemInfo* system = m_Ship->GetSystem();
-    unsigned int const systemID = system->GetSystemID();
+    StarSystemID const systemID = system->GetSystemID();
     unsigned int count = 0;
     unsigned int const MAX_SCAN_SHIPS = 16;
     unsigned int objects[MAX_SCAN_SHIPS];

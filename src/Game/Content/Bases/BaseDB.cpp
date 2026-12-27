@@ -434,7 +434,7 @@ unsigned int CContentRefObject::Release()
 // Retail: 0x06ea9310
 CSystemInfo* CContentBase::GetSystemInfo() const
 {
-    unsigned int systemID;
+    StarSystemID systemID;
     if (pub::GetSystem(systemID, BaseID) != 0)
         return nullptr;
     return FindSystemInfo(systemID);
@@ -472,7 +472,7 @@ unsigned int CContentBase::FindDockObject(Vector* outPosition) const
     finder.OutNickname = &nickname;
 
     // A base outside every system has no dock object.
-    unsigned int systemID;
+    StarSystemID systemID;
     CSystemInfo const* system = nullptr;
     if (pub::GetSystem(systemID, BaseID) == 0)
         system = FindSystemInfo(systemID);

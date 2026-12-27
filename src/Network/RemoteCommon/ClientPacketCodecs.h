@@ -128,7 +128,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int SystemID;
+    StarSystemID SystemID;
     Vector Position;
     unsigned int LootID;
     unsigned int SecondaryLoot;

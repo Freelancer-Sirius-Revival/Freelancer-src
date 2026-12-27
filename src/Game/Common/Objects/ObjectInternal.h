@@ -15,7 +15,7 @@ namespace CmnCobject
 {
     // The database must be connected to a system.
 
-    unsigned GetObjectDBSystemID(IObjDB const* db);
+    StarSystemID GetObjectDBSystemID(IObjDB const* db);
 
     void CopyMatrix9(Matrix& dst, Matrix const& src);
 

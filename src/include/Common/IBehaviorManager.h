@@ -90,7 +90,7 @@ struct BehaviorTradelaneEvent
 // The object has taken damage.
 struct BehaviorDamageEvent
 {
-    unsigned int SystemID;
+    StarSystemID SystemID;
     unsigned int InflictorID;
     unsigned int ObjID;               // the damaged object
     EquipType DamagedEquipType;

@@ -32,7 +32,7 @@ void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsign
     if (formationID == NO_FORMATION_ID)
         return;
 
-    std::map<unsigned int, CSystemInfo> const* systems = GetSystemInfos();
+    std::map<StarSystemID, CSystemInfo> const* systems = GetSystemInfos();
     for (auto const& [systemID, system] : *systems)
     {
         for (CContentNpcShip* ship : system.GetSpaceObjs())
@@ -60,7 +60,7 @@ void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsign
 // Retail: 0x06f67660
 CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID)
 {
-    std::map<unsigned int, CSystemInfo> const* systems = GetSystemInfos();
+    std::map<StarSystemID, CSystemInfo> const* systems = GetSystemInfos();
     for (auto const& [systemID, system] : *systems)
     {
         for (CContentNpcShip* ship : system.GetSpaceObjs())
@@ -213,11 +213,11 @@ void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* forma
 
 // System 0 means that the ship leaves its system.
 // Retail: 0x06f67740
-void __cdecl RelocateShip(unsigned int shipID, unsigned int systemID,
+void __cdecl RelocateShip(unsigned int shipID, StarSystemID systemID,
                           Vector const& position, Matrix const& orientation)
 {
     pub::SpaceObj::Relocate(shipID, systemID, position, orientation);
-    if (systemID == 0)
+    if (systemID == NO_SYSTEM_ID)
         CancelShipDocking(shipID, false);
     UpdateDockQueues();
 }

@@ -115,7 +115,7 @@ namespace
     }
 
     // The radio message of the answer to a dock request.
-    void QueueDockAnswer(unsigned int systemID, unsigned int shipID, unsigned int dockTargetID,
+    void QueueDockAnswer(StarSystemID systemID, unsigned int shipID, unsigned int dockTargetID,
                          int dockIndex, DockHostResponse response, bool waitedInQueue)
     {
         CGcsDockGrantedEvent event;
@@ -161,7 +161,7 @@ void __cdecl MarkDockTerminal(unsigned int dockTargetID, int dockIndex, bool occ
 }
 
 // Retail: 0x06f6bbf0
-DockQueueEntry::DockQueueEntry(unsigned int systemID, unsigned int shipID,
+DockQueueEntry::DockQueueEntry(StarSystemID systemID, unsigned int shipID,
                                unsigned int dockTargetID, int dockIndex)
     : SystemID(systemID)
     , ShipID(shipID)
@@ -416,7 +416,7 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
 }
 
 // Retail: 0x06f6d820
-DockHostResponse __cdecl TryStartDocking(unsigned int systemID, unsigned int shipID,
+DockHostResponse __cdecl TryStartDocking(StarSystemID systemID, unsigned int shipID,
                             unsigned int dockTargetID, int* dockIndex, bool noTimeout)
 {
     CSystemInfo* system = FindSystemInfo(systemID);
@@ -612,7 +612,7 @@ DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const& cla
 // At a TERM_RING terminal the ship can also be on the segment from the hardpoint to 5000 m
 // behind it.
 // Retail: 0x06f6bdd0
-bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int shipID,
+bool __cdecl IsShipAtDockPoint(StarSystemID systemID, unsigned int shipID,
                                unsigned int dockTargetID, int dockIndex)
 {
     // Squared metres: 200 m, 2500 m, 500 m.
@@ -714,7 +714,7 @@ TerminalType __cdecl GetDockTypeForClasses(unsigned int dockTargetID,
 
 // The first member is the leader.
 // Retail: 0x06f6dd80
-void __cdecl DockFormationFollowers(unsigned int systemID, unsigned int shipID,
+void __cdecl DockFormationFollowers(StarSystemID systemID, unsigned int shipID,
                                     unsigned int dockTargetID, int dockIndex)
 {
     CSystemInfo* system = FindSystemInfo(systemID);
@@ -847,7 +847,7 @@ DockHostResponse HandleDockRequest(pub::Controller::DockRequestMessage const* re
 
 // Only an NPC leader has a guide to copy.
 // Retail: 0x06f6d920
-void __cdecl BreakFormationAtDock(unsigned int systemID, unsigned int shipID,
+void __cdecl BreakFormationAtDock(StarSystemID systemID, unsigned int shipID,
                                   bool redirectPlayers, bool releasePlayers)
 {
     std::vector<CContentShipBase*> members;
@@ -945,7 +945,7 @@ void __cdecl DropPlayersLockedOutOfGate(unsigned int shipID, unsigned int dockTa
 {
     if (!IsSetID(shipID))
         return;
-    unsigned int systemID = 0;
+    StarSystemID systemID = NO_SYSTEM_ID;
     pub::SpaceObj::GetSystem(shipID, systemID);
     CSystemInfo* system = FindSystemInfo(systemID);
     if (system == nullptr)

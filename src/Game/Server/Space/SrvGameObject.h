@@ -224,7 +224,7 @@ public:
     int StopTradelane() override;
     int PlayShipVoice(int notice) override;
     int LaunchComplete(unsigned baseObjID) override;
-    int JumpInComplete(unsigned systemID) override;
+    int JumpInComplete(StarSystemID systemID) override;
 
 protected:
     bool CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch);
@@ -589,7 +589,7 @@ public:
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;
     int LaunchComplete(unsigned baseObjID) override;
-    int JumpInComplete(unsigned systemID) override;
+    int JumpInComplete(StarSystemID systemID) override;
     // The answer to RequestEvent. A busy dock keeps the request open.
     void RequestReturned(RequestEventType requestType, int response, int extra);
 
@@ -859,7 +859,7 @@ public:
     void Added(CObject* obj) override;
     void Deleted(CObject* obj) override;
 
-    void Arm(float detectRadius, unsigned int systemID);
+    void Arm(float detectRadius, StarSystemID systemID);
 
 private:
     void* m_Phantom;

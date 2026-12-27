@@ -294,7 +294,8 @@ def build_test_plugin(name: str, force: bool = False) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     dll_path = out_dir / f"fl_probe_{name}.dll"
     defs = sorted(TEST_PLUGIN_DIR.glob("*.def"))
-    sources = [cpp_path, *defs, *TEST_PLUGIN_DIR.glob("*.h"), *REPO_ROOT.glob("src/include/Decomp/*.h")]
+    sources = [cpp_path, *defs, *TEST_PLUGIN_DIR.glob("*.h"), PACKAGE_DIR / "export_lookup.h",
+               *REPO_ROOT.glob("src/include/Decomp/*.h")]
     flhook = "#include <FLHook.hpp>" in cpp_path.read_text(encoding="utf-8")
     flhook_dir = REPO_ROOT / "plugins" / "flhook"
     if flhook:

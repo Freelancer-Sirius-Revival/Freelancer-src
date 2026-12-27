@@ -158,7 +158,7 @@ bool IsGateLockedForShip(unsigned int shipID, unsigned int gateID)
         return IsContentGateLocked(playerID, gateID);
     }
 
-    unsigned int systemID = 0;
+    StarSystemID systemID = NO_SYSTEM_ID;
     pub::SpaceObj::GetSystem(gateID, systemID);
     if (!IsSetID(systemID))
         return false;

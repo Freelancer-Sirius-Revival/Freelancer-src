@@ -89,7 +89,7 @@ namespace Plugins::Mark
 	/** @ingroup Mark
 	 * @brief Hook on JumpInComplete. This marks objects in the new system (for example, a group member might have marked in when they were out of system).
 	 */
-	void JumpInComplete(uint& iSystemId, uint& ship)
+	void JumpInComplete(StarSystemID& iSystemId, uint& ship)
 	{
 		if (const auto client = Hk::Client::GetClientIdByShip(ship); client.has_value())
 			RestoreMarks(client.value(), iSystemId);

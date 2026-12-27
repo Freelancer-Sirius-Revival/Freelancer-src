@@ -133,10 +133,10 @@ struct IServer
     virtual void LaunchComplete(unsigned int baseObjID, unsigned int objectID) = 0;
 
     // Neither argument is a session id.
-    virtual void JumpInComplete(unsigned int systemID, unsigned int objectID) = 0;
+    virtual void JumpInComplete(StarSystemID systemID, unsigned int objectID) = 0;
 
     // None of the arguments is a session id.
-    virtual void Hail(unsigned int shipID, unsigned int targetID, unsigned int systemID) = 0;
+    virtual void Hail(unsigned int shipID, unsigned int targetID, StarSystemID systemID) = 0;
 
     virtual void SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionID) = 0;
 
@@ -162,7 +162,7 @@ struct IServer
     virtual void RequestCancel(RequestEventType eventType, unsigned int objectID, unsigned int targetID,
                                unsigned long unusedValue, unsigned int sessionID) = 0;
 
-    virtual void MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID) = 0;
+    virtual void MineAsteroid(StarSystemID systemID, const Vector& position, unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID) = 0;
 
     virtual void CommComplete(unsigned int speakerID, unsigned int listenerID, unsigned int lastTextID,
                               CommResult result) = 0;
@@ -233,7 +233,7 @@ class IChatServer
 public:
     // data is a BinaryRDL buffer of size bytes. systemID is NO_CHAT_SYSTEM_ID for a message
     // without a star system.
-    virtual void SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID) = 0;
+    virtual void SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, StarSystemID systemID) = 0;
 };
 
 // Called by SubmitChat with the text of a chat message. null until a host such as FLServer.exe
@@ -241,7 +241,7 @@ public:
 // retail: g_pPrivateChatHook
 extern SERVER_API void (__cdecl* g_PrivateChatHook)(wchar_t* text, int playerID);
 // retail: g_pSystemChatHook
-extern SERVER_API void (__cdecl* g_SystemChatHook)(wchar_t* text, int systemID);
+extern SERVER_API void (__cdecl* g_SystemChatHook)(wchar_t* text, StarSystemID systemID);
 // retail: g_pUniverseChatHook
 extern SERVER_API void (__cdecl* g_UniverseChatHook)(wchar_t* text, int playerID);
 

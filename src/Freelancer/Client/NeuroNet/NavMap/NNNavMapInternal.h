@@ -86,7 +86,7 @@ struct NavMapGroupMember
 {
     Vector Pos;        // +0x00; that of the base for a docked member
     unsigned BaseID;   // +0x0c; 0 in space
-    unsigned SystemID; // +0x10
+    StarSystemID SystemID; // +0x10
     int RepID;         // +0x14; reputation id
 };
 static_assert(sizeof(NavMapGroupMember) == 0x18, "server record size");

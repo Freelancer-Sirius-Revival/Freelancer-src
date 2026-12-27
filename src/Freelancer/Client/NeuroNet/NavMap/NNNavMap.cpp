@@ -69,7 +69,7 @@ namespace
     // The place that NavMapRequestFocus has found. The next map takes it when it opens.
     struct NavMapRequest
     {
-        unsigned SystemID = 0;           // 0 without a request
+        StarSystemID SystemID = NO_SYSTEM_ID; // 0 without a request
         bool HasPos = false;
         Vector Pos = {0.0f, 0.0f, 0.0f}; // the map zooms on it; not scaled
     };
@@ -1161,7 +1161,7 @@ void CNNNavMap::InitialShow()
     {
         NavMapRequest const request = s_Request;
         s_Request = NavMapRequest();
-        m_CurrentSystem = Universe::GetSystem(request.SystemID != 0 ? request.SystemID
+        m_CurrentSystem = Universe::GetSystem(request.SystemID != NO_SYSTEM_ID ? request.SystemID
                                                                     : GetPlayerStarSystemID());
         m_ZoomOnRequestedPos = request.HasPos;
         m_RequestedPos = request.Pos;
@@ -1214,7 +1214,7 @@ void CNNNavMap::BuildUniverseItems()
         float const z =
             scaledY * settings.UniverseSpan - settings.UniverseOffset + settings.UniverseLift;
 
-        unsigned const id = system->GetID();
+        unsigned const id = (unsigned)system->GetID();
         unsigned char const visit = system->GetVisit();
         int const idsInfo = system->GetIDsInfo();
         int const stridName = system->GetStridName();
@@ -1299,7 +1299,7 @@ NavMapItem* CNNNavMap::AddItem(NavMapItemKind kind, int type, float x, float y, 
 // Retail: 0x004a2a80
 void NavMapPostPendingOpen()
 {
-    if (s_Request.SystemID != 0)
+    if (s_Request.SystemID != NO_SYSTEM_ID)
         HUDPostCommand(USER_NAV_MAP, false);
 }
 
@@ -1327,7 +1327,7 @@ void NavMapRequestFocus(unsigned id, bool zoneFlag)
     for (Universe::ISystem const* system = Universe::GetFirstSystem(); system != nullptr;
          system = Universe::GetNextSystem())
     {
-        if (system->GetID() == id)
+        if (system->GetID() == (StarSystemID)id)
         {
             s_Request = {system->GetID(), false, {}};
             return;

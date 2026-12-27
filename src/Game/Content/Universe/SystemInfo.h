@@ -41,7 +41,7 @@ bool __cdecl IsPointInViewCone(Vector const& point, SpaceObjPlacement const* vie
 struct CSystemInfo : public CCommReferrable
 {
 private:
-    unsigned int m_SystemID;
+    StarSystemID m_SystemID;
     int m_LoadCount = 0;
     // One for each path_label. They stay after Unload.
     std::vector<PatrolPath> m_Paths;
@@ -69,9 +69,9 @@ private:
     void LoadLaneRingOrJump(INIReader* reader, std::map<unsigned int, TradeLaneRingInfo>* rings);
 
 public:
-    explicit CSystemInfo(unsigned int systemID);
+    explicit CSystemInfo(StarSystemID systemID);
 
-    unsigned int GetSystemID() const { return m_SystemID; }
+    StarSystemID GetSystemID() const { return m_SystemID; }
     std::list<CContentNpcShip*> const& GetSpaceObjs() const { return m_SpaceObjs; }
     std::vector<SystemJump> const& GetJumps() const { return m_Jumps; }
 
@@ -234,10 +234,10 @@ int __cdecl SendSpaceComm(unsigned int senderID, unsigned int targetID,
                           unsigned int captionIDs, Costume const* commCostume, unsigned int permutationIDs,
                           float duration, bool interrupt);
 
-extern std::map<unsigned int, CSystemInfo> g_SystemInfos;
+extern std::map<StarSystemID, CSystemInfo> g_SystemInfos;
 
-std::map<unsigned int, CSystemInfo>* __cdecl GetSystemInfos();
-CSystemInfo* __cdecl FindSystemInfo(unsigned int systemID);
+std::map<StarSystemID, CSystemInfo>* __cdecl GetSystemInfos();
+CSystemInfo* __cdecl FindSystemInfo(StarSystemID systemID);
 // The size of rings when the ring is not in it.
 size_t FindRingIndex(std::vector<TradeLaneRing> const& rings, unsigned int ringID);
 void __cdecl BuildSystemInfos();

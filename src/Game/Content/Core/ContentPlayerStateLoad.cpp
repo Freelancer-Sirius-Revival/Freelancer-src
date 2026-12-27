@@ -121,7 +121,7 @@ void ContentPlayerStats::LoadValue(INIReader* reader)
     }
     if (reader->IsValue("sys_visited"))
     {
-        AppendUnique(&SystemsVisited, (unsigned int)reader->GetValueInt(0));
+        AppendUnique(&SystemsVisited, (StarSystemID)reader->GetValueInt(0));
         return;
     }
     if (reader->IsValue("base_visited"))

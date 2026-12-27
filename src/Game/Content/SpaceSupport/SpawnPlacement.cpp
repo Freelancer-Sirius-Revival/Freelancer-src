@@ -170,7 +170,7 @@ namespace
         if (!s_ReportedPathlessZones.insert(zone->ZoneID).second)
             return;
         char systemName[0x40] = "";
-        unsigned int const systemID = system->GetSystemID();
+        StarSystemID const systemID = system->GetSystemID();
         pub::GetSystemNickname(systemName, sizeof(systemName), systemID);
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: System %s: zone 0x%08x has a patrol_path encounter but %s; "
@@ -199,7 +199,7 @@ namespace
     // Retail: 0x06f61350
     bool IsClearOfObjects(Vector const& position, CSystemInfo const* system)
     {
-        unsigned int const systemID = system->GetSystemID();
+        StarSystemID const systemID = system->GetSystemID();
         unsigned int const MAX_SHIPS = 64;
         unsigned int ids[MAX_SHIPS];
         unsigned int count;
@@ -284,7 +284,7 @@ namespace
         if (!SpacePopGetSolarDetection())
             return true;
         constexpr unsigned int MAX_NEARBY_OBJECTS = 32;
-        unsigned int const systemID = system->GetSystemID();
+        StarSystemID const systemID = system->GetSystemID();
         unsigned int ids[MAX_NEARBY_OBJECTS];
         unsigned int count;
         pub::System::ScanObjects(systemID, ids, MAX_NEARBY_OBJECTS, position,

@@ -284,7 +284,7 @@ namespace
         }
         BestPathWaypoint const* const waypoint = BestPathGetWaypoint(index);
         Vector pos;
-        unsigned system = 0;
+        StarSystemID system = NO_SYSTEM_ID;
         if (waypoint->ResolvePosition(&pos, &system) &&
             CHUD_Waypoint::GetInstance()->IsWaypointAt(&pos))
         {
@@ -370,7 +370,7 @@ namespace
         }
         BestPathWaypoint const* const waypoint = BestPathGetWaypoint(index);
         Vector pos;
-        unsigned system = 0;
+        StarSystemID system = NO_SYSTEM_ID;
         if (!waypoint->ResolvePosition(&pos, &system))
         {
             return 0.0f;
@@ -1616,7 +1616,7 @@ void CHUD_ContactList::AddWaypointContacts()
                 continue;
             }
             Vector pos;
-            unsigned pointSystem = 0;
+            StarSystemID pointSystem = NO_SYSTEM_ID;
             if (waypoint->ResolvePosition(&pos, &pointSystem) &&
                 pointSystem == system->GetID())
             {

@@ -85,7 +85,7 @@ namespace
     {
         if (rdl == nullptr || size == 0)
             return;
-        g_Server.SubmitChat(ChatID(sender), size, rdl, ChatID(target), systemID);
+        g_Server.SubmitChat(ChatID(sender), size, rdl, ChatID(target), (StarSystemID)systemID);
     }
 
     unsigned int __cdecl NextPlayer(unsigned int clientID)
@@ -108,7 +108,7 @@ namespace
         PlayerData const& player = g_Players[clientID];
         DecompPlayerInfo result = {sizeof(DecompPlayerInfo)};
         result.ClientID = clientID;
-        result.SystemID = player.SystemID;
+        result.SystemID = (unsigned int)player.SystemID;
         result.BaseID = IsSetID(player.CurrentBase) ? player.CurrentBase : 0;
         result.ShipID = result.BaseID == 0 ? player.ShipObjectID : 0;
         result.GroupID = g_Players.GetGroupID(clientID);
@@ -143,7 +143,7 @@ namespace
         Matrix const rotation(orientation[0], orientation[1], orientation[2], orientation[3],
                               orientation[4], orientation[5], orientation[6], orientation[7],
                               orientation[8]);
-        return Server_MovePlayerShip(clientID, target, &rotation, systemID) ? 1 : 0;
+        return Server_MovePlayerShip(clientID, target, &rotation, (StarSystemID)systemID) ? 1 : 0;
     }
 
     unsigned int __cdecl GetLoadoutArchetype(unsigned int loadoutID)
@@ -268,10 +268,10 @@ bool ServerPluginsClientCall(DecompServerHook hookID, DecompHookStep step, Decom
 }
 
 bool ServerPluginsSubmitChatBefore(ServerPluginsChatLine& line, ChatID sender, unsigned long size,
-                                   void const* data, ChatID target, int systemID, bool isText)
+                                   void const* data, ChatID target, StarSystemID systemID, bool isText)
 {
     isText = isText && data != nullptr && target.ID != ChatAddress::GROUP_CONTROL;
-    line.Args = {sizeof(DecompServerSubmitChatArgs), sender.ID, target.ID, systemID, data,
+    line.Args = {sizeof(DecompServerSubmitChatArgs), sender.ID, target.ID, (int)systemID, data,
                  (unsigned int)size, isText ? line.Text : nullptr, 0};
     line.Text[0] = L'\0';
     bool const before = HasHook(DECOMP_SERVER_SUBMIT_CHAT, DECOMP_HOOK_BEFORE);

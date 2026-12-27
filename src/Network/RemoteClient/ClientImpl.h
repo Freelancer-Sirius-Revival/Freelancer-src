@@ -192,7 +192,7 @@ public:
                                                     unsigned int affiliation) override;
     virtual void SendServerMiscObjUpdateRank(unsigned int clientID, unsigned int playerID, int rank) override;
     virtual void SendServerMiscObjUpdatePlayerGroup(unsigned int clientID, unsigned int playerID, unsigned int groupID) override;
-    virtual void SendServerMiscObjUpdateSystem(unsigned int clientID, unsigned int playerID, unsigned int systemID) override;
+    virtual void SendServerMiscObjUpdateSystem(unsigned int clientID, unsigned int playerID, StarSystemID systemID) override;
     virtual void SendServerMiscObjUpdateFormation(unsigned int clientID, const std::vector<unsigned int>& memberIDs) override;
     virtual void SendServerFormationUpdate(unsigned int clientID, unsigned int leaderID, const Vector& offset) override;
     virtual void SendServerSetMusic(unsigned int clientID, unsigned int spaceMusic, unsigned int dangerMusic,

@@ -611,7 +611,7 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
 // Retail: 0x06be7cd0 (RemoteServer), 0x06b4d0b0 (RemoteClient)
 CServerMiscObjUpdatePacket::CServerMiscObjUpdatePacket()
     : CDAPacket(FLPACKET_SERVER_MISCOBJUPDATE), Flags(0), PlayerID(0), ObjectID(0), Rank(0),
-      SystemID(0), GroupID(0), MissionID(0), MissionSetBy(0),
+      SystemID(NO_SYSTEM_ID), GroupID(0), MissionID(0), MissionSetBy(0),
       Affiliation(NO_AFFILIATION), IDCount(0) {}
 
 // Retail: 0x06b45830
@@ -659,7 +659,7 @@ void CServerMiscObjUpdatePacket::SetText(const std::wstring& source)
 }
 
 // Retail: 0x06b45a40
-void CServerMiscObjUpdatePacket::SetSystemID(unsigned int value)
+void CServerMiscObjUpdatePacket::SetSystemID(StarSystemID value)
 {
     Flags |= MISC_OBJ_UPDATE_FLAG_SYSTEM_ID;
     SystemID = value;

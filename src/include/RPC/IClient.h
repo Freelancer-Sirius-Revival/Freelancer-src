@@ -18,6 +18,8 @@
 // `unsigned char* data` it takes over a block made with operator new and frees it.
 #pragma once
 
+#include "Common/IDTypes.h"
+
 #include <list>
 #include <string>
 #include <vector>
@@ -309,7 +311,7 @@ public:
     // rank is sent as a word.
     virtual void SendServerMiscObjUpdateRank(unsigned int clientID, unsigned int playerID, int rank) = 0;
     virtual void SendServerMiscObjUpdatePlayerGroup(unsigned int clientID, unsigned int playerID, unsigned int groupID) = 0;
-    virtual void SendServerMiscObjUpdateSystem(unsigned int clientID, unsigned int playerID, unsigned int systemID) = 0;
+    virtual void SendServerMiscObjUpdateSystem(unsigned int clientID, unsigned int playerID, StarSystemID systemID) = 0;
     virtual void SendServerMiscObjUpdateFormation(unsigned int clientID, const std::vector<unsigned int>& memberIDs) = 0;
 
     virtual void SendServerFormationUpdate(unsigned int clientID, unsigned int leaderID, const Vector& offset) = 0;

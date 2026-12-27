@@ -615,7 +615,7 @@ namespace
         if (formationID == NO_FORMATION_ID)
             return;
 
-        std::map<unsigned int, CSystemInfo> const* systems = GetSystemInfos();
+        std::map<StarSystemID, CSystemInfo> const* systems = GetSystemInfos();
         for (auto const& [systemID, system] : *systems)
         {
             for (CContentNpcShip* member : system.GetSpaceObjs())
@@ -806,7 +806,7 @@ CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
         }
         else
         {
-            unsigned int targetSystem = 0;
+            StarSystemID targetSystem = NO_SYSTEM_ID;
             unsigned int targetObject = 0;
             pub::SpaceObj::GetJumpTarget(m_Speaker, targetSystem, targetObject);
             if (m_Response == DOCK_HOST_RESPONSE_PROCEED)

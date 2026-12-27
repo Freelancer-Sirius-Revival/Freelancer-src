@@ -940,7 +940,7 @@ void CClientImpl::SendServerMiscObjUpdatePlayerGroup(unsigned int clientID, unsi
 }
 
 // Retail: 0x06b37ea0
-void CClientImpl::SendServerMiscObjUpdateSystem(unsigned int clientID, unsigned int playerID, unsigned int systemID)
+void CClientImpl::SendServerMiscObjUpdateSystem(unsigned int clientID, unsigned int playerID, StarSystemID systemID)
 {
     CServerMiscObjUpdatePacket* packet = new CServerMiscObjUpdatePacket;
     packet->SetPlayerID(playerID);

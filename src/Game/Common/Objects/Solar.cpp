@@ -65,7 +65,7 @@ IDString const& CSolar::GetLoadout() const
 // Retail: 0x062b7320
 CSolar::CSolar(Class objectClass)
     : CEqObj(objectClass), m_Destructible(false), m_Dynamic(false), m_AtmosphereRange(0.0f),
-      m_DestSystem(0), m_GateAnimDirection(0), m_GateAnimState(GATE_ANIM_CLOSED), m_GateAnimTimer(0.0f),
+      m_DestSystem(NO_SYSTEM_ID), m_GateAnimDirection(0), m_GateAnimState(GATE_ANIM_CLOSED), m_GateAnimTimer(0.0f),
       m_PrevRing(0), m_NextRing(0), m_TradelaneSpaceNameID(0), m_VisitValue(0)
 {
     m_Nickname.Clear();
@@ -116,7 +116,7 @@ void CSolar::Init(CreateParms const& parms)
     m_VisitValue = parms.VisitValue;
     m_ParentNickname.ID = parms.ParentNicknameID;
 
-    if (m_DestSystem != 0)
+    if (m_DestSystem != NO_SYSTEM_ID)
         ConfigureSystemGate(static_cast<Archetype::CSolarArchetype*>(GetArchetype())->OpenAnim.Value);
 
     m_DockingBaseID = parms.DockingBaseID;
@@ -289,7 +289,7 @@ IDString const& CSolar::GetParentNickname() const
 }
 
 // Retail: 0x0629ad20
-unsigned CSolar::GetDestSystem() const
+StarSystemID CSolar::GetDestSystem() const
 {
     return m_DestSystem;
 }
@@ -629,7 +629,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         }
         else if (reader.IsValue("goto"))
         {
-            unsigned const systemID = Universe::GetSystemID(reader.GetValueString(0));
+            StarSystemID const systemID = Universe::GetSystemID(reader.GetValueString(0));
             parms.DestSystem = systemID;
             if (!IsSetID(systemID))
             {

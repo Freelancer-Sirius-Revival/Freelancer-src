@@ -10,6 +10,7 @@
 
 #include "INIReader.h"
 #include "Csys.h"
+#include "IDTypes.h"
 
 #include <cstddef>
 
@@ -138,7 +139,7 @@ namespace PhySys
         float LinearDamping = g_DefaultLinearDamping;
         Vector AngularDamping = g_DefaultAngularDamping;
         // The star system.
-        unsigned SystemID = 0;
+        StarSystemID SystemID = NO_SYSTEM_ID;
 
         int Type = ANIM_TECHNIQUE_MERGED; // AnimTechnique of the child parts
 
@@ -170,7 +171,7 @@ namespace PhySys
     // For CreatePhantom. Every field needs a value.
     struct PhantomParms
     {
-        unsigned SystemID;
+        StarSystemID SystemID;
         unsigned char PhysicalUnmoveable;
 
         // 1: IVP reports the single ledges of a compound object instead of the whole object.
@@ -234,10 +235,10 @@ namespace PhySys
     };
 #pragma warning(pop)
 
-    COMMON_API void __cdecl Startup(unsigned systemID);
-    COMMON_API void __cdecl Shutdown(unsigned systemID);
+    COMMON_API void __cdecl Startup(StarSystemID systemID);
+    COMMON_API void __cdecl Shutdown(StarSystemID systemID);
 
-    COMMON_API void __cdecl Update(unsigned systemID, float dt);
+    COMMON_API void __cdecl Update(StarSystemID systemID, float dt);
 
     // retail: BuildIVP_Real
     COMMON_API void __cdecl BuildIVPReal(CObject* object, CreateParms const& parms);
@@ -311,26 +312,26 @@ namespace PhySys
     COMMON_API bool __cdecl GetClosestPhantomIntruderPos(void* handle, unsigned typeMask, unsigned excludedID,
                                                CSimple*& outObject, Vector& outPos);
 
-    COMMON_API int __cdecl FindRayCollisions(unsigned systemID, Vector const& from, Vector const& to,
+    COMMON_API int __cdecl FindRayCollisions(StarSystemID systemID, Vector const& from, Vector const& to,
                                    RayHit* hits, int maxHits);
     // Only the body of this object. The normals in hits stay as they are.
     COMMON_API int __cdecl FindRayIntersect(CObject const* object, Vector const& from, Vector const& to,
                                   RayHit* hits, int maxHits);
-    COMMON_API int __cdecl FindSphereCollisions(unsigned systemID, Vector const& center, float radius,
+    COMMON_API int __cdecl FindSphereCollisions(StarSystemID systemID, Vector const& center, float radius,
                                       CObject** outObjects, int maxObjects);
     COMMON_API void __cdecl GenerateCollisions(CBeam* beam);
     // The range is valid until the next Update.
-    COMMON_API void __cdecl GetCollisions(unsigned systemID, CollisionEvent const*& begin,
+    COMMON_API void __cdecl GetCollisions(StarSystemID systemID, CollisionEvent const*& begin,
                                 CollisionEvent const*& end);
 
     COMMON_API bool __cdecl AnyActive();
-    COMMON_API unsigned __cdecl MovingObjectCount(unsigned systemID);
+    COMMON_API unsigned __cdecl MovingObjectCount(StarSystemID systemID);
     // 0 for an unknown system.
-    COMMON_API unsigned __cdecl GetStepCount(unsigned systemID);
+    COMMON_API unsigned __cdecl GetStepCount(StarSystemID systemID);
 #ifdef GetCurrentTime
 #undef GetCurrentTime
 #endif
-    COMMON_API IVP_Time __cdecl GetCurrentTime(unsigned systemID);
+    COMMON_API IVP_Time __cdecl GetCurrentTime(StarSystemID systemID);
 }
 
 namespace Collision

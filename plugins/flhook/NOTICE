@@ -130,6 +130,12 @@ source/Features/Logging.cpp
     or an account.
 include/Tools/Macros.hpp, include/Tools/Typedefs.hpp
   - The macros and types for addresses in FLServer and its DLLs removed.
+  - SystemId is the decomp's type for the ID of a star system (StarSystemID in Common/IDTypes.h). The
+    variables, parameters, members and lists for system IDs have this type. The other files with this
+    change are include/FLHook.hpp, include/Tools/Hk.hpp and Structs.hpp; source/CCmds.cpp, Settings.cpp,
+    HkIEngineDamage.cpp and HkIEngineDeath.cpp; source/Features/UserCommands.cpp; source/Helpers/Admin.cpp,
+    Client.cpp, Math.cpp, Message.cpp, Player.cpp and Solar.cpp; source/Hooks/ServerCalls.cpp; and of the
+    plugins Betting.cpp, Betting.h, CashManager.cpp, CashManager.h, Mark.cpp and Message.cpp.
 source/Hooks/ServerHooks.cpp (see Source)
   - The notice about the purpose of the port behind "FLHook Ready", and a line that names the command help.
   - The memory-patched IServerImpl wrappers replaced by the handlers of the decomp's hooks;

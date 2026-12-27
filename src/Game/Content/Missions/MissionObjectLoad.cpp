@@ -326,7 +326,7 @@ namespace
             }
             else if (reader->IsValue("system"))
             {
-                unsigned int systemID;
+                StarSystemID systemID;
                 if (pub::GetSystemID(systemID, reader->GetValueString(0)) == 0)
                 {
                     CSystemInfo* system = FindSystemInfo(systemID);
@@ -418,7 +418,7 @@ MissionSolar::MissionSolar()
     , Pilot(false)
     , Radius(DEFAULT_SOLAR_RADIUS)
     , ArchetypeID(0)
-    , SystemID(0)
+    , SystemID(NO_SYSTEM_ID)
     , LoadoutID(0)
     , VibeGroupID(-1)
     , Faction(NO_AFFILIATION)

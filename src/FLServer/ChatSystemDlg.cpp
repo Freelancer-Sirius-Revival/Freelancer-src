@@ -14,7 +14,7 @@
 // Helpers local to this file.
 namespace
 {
-    std::map<int, CChatSystemDlg*> s_ChatSystemDialogs;
+    std::map<StarSystemID, CChatSystemDlg*> s_ChatSystemDialogs;
 
     // The target of every message of this dialog.
     const ChatID CHAT_ID_SYSTEM(ChatAddress::SYSTEM);
@@ -22,7 +22,7 @@ namespace
     const int TITLE_CHARS = 0x400;
 
     // m_SystemID before SetSystemID.
-    const unsigned int NO_CHAT_SYSTEM = 0xffffffff;
+    const StarSystemID NO_CHAT_SYSTEM = (StarSystemID)0xffffffff;
 } // namespace
 
 // Retail: 0x004161d0
@@ -37,7 +37,7 @@ CChatSystemDlg::~CChatSystemDlg()
 {
     if (m_SystemID != NO_CHAT_SYSTEM)
     {
-        s_ChatSystemDialogs.erase((int)m_SystemID);
+        s_ChatSystemDialogs.erase(m_SystemID);
     }
 }
 
@@ -55,9 +55,9 @@ BEGIN_MESSAGE_MAP(CChatSystemDlg, CDialog)
 END_MESSAGE_MAP()
 
 // Retail: 0x00416620
-CChatSystemDlg* CChatSystemDlg::FindBySystem(unsigned int systemID)
+CChatSystemDlg* CChatSystemDlg::FindBySystem(StarSystemID systemID)
 {
-    std::map<int, CChatSystemDlg*>::iterator it = s_ChatSystemDialogs.find((int)systemID);
+    std::map<StarSystemID, CChatSystemDlg*>::iterator it = s_ChatSystemDialogs.find(systemID);
     if (it == s_ChatSystemDialogs.end())
     {
         return nullptr;
@@ -70,7 +70,7 @@ BOOL CChatSystemDlg::OnInitDialog()
 {
     CDialog::OnInitDialog();
     InitChatInput(m_InputEdit);
-    s_ChatSystemDialogs[(int)m_SystemID] = this;
+    s_ChatSystemDialogs[m_SystemID] = this;
     wchar_t title[TITLE_CHARS];
     GetSystemName(m_SystemID, title, TITLE_CHARS);
     SetRichEditText(m_TitleEdit.m_hWnd, title);
@@ -116,7 +116,7 @@ void CChatSystemDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
     if (TakeChatInput(m_InputEdit, ChatStyle::SYSTEM, message))
     {
         const ChatID sender(ChatAddress::CONSOLE);
-        g_Server.SubmitChat(sender, message.Size, message.Data, CHAT_ID_SYSTEM, (int)m_SystemID);
+        g_Server.SubmitChat(sender, message.Size, message.Data, CHAT_ID_SYSTEM, m_SystemID);
     }
     UnlockServer();
     *result = 1;
@@ -124,9 +124,9 @@ void CChatSystemDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 
 // Called inside IServerImpl::SubmitChat, on the server thread or on the UI thread.
 // Retail: 0x00416670
-void __cdecl CChatSystemDlg::OnSystemChat(wchar_t* text, int systemID)
+void __cdecl CChatSystemDlg::OnSystemChat(wchar_t* text, StarSystemID systemID)
 {
-    std::map<int, CChatSystemDlg*>::iterator it = s_ChatSystemDialogs.find(systemID);
+    std::map<StarSystemID, CChatSystemDlg*>::iterator it = s_ChatSystemDialogs.find(systemID);
     if (it == s_ChatSystemDialogs.end() || it->second == nullptr)
     {
         return;

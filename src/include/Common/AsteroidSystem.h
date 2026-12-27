@@ -147,7 +147,7 @@ namespace CmnAsteroid
         unsigned long GetID();  // retail: get_id
         CubeState GetState() const;  // retail: get_state
         void SetSize(int sizeValue);  // retail: set_size
-        void SetSystem(unsigned systemID);  // retail: set_system
+        void SetSystem(StarSystemID systemID);  // retail: set_system
         void SetState(CubeState state);  // retail: set_state
 
         // Creates the asteroids. A cube that the seed makes empty has none.
@@ -165,7 +165,7 @@ namespace CmnAsteroid
         CubeState State;
         // Seconds in CUBE_STATE_UNKNOWN.
         float StateTimer;
-        unsigned SystemID;
+        StarSystemID SystemID;
         std::list<CObject*> Asteroids;
         // The seed has made the cube empty.
         bool Empty;
@@ -219,7 +219,7 @@ namespace CmnAsteroid
 
         int GetCubeSize() const;  // retail: get_cube_size
         void SetCubeSize(int size);  // retail: set_cube_size
-        void SetSystem(unsigned systemIDValue);  // retail: set_system
+        void SetSystem(StarSystemID systemIDValue);  // retail: set_system
         AxisRotations& GetAxisRotations();  // retail: get_axis_rotations
         Exclusion::CAsteroidExclusionZoneMgr* GetExclusionMgr() const;  // retail: get_exclusion_mgr
         // The first lootable zone at pos, else the zone of the field if it is lootable, else null.
@@ -242,7 +242,7 @@ namespace CmnAsteroid
         std::vector<AsteroidMarker> m_Changes;
         // Owned.
         Exclusion::CAsteroidExclusionZoneMgr* m_ExclusionMgr;
-        unsigned m_SystemID;
+        StarSystemID m_SystemID;
         AxisRotations m_Rotations;
         // In metres.
         int m_CubeSize;
@@ -281,11 +281,11 @@ namespace CmnAsteroid
         AsteroidField* FindFirst();
         AsteroidField* FindNext();
 
-        unsigned GetSysID() const { return SystemID; }  // retail: get_sys_id
-        void SetSysID(unsigned sysID) { SystemID = sysID; }  // retail: set_sys_id
+        StarSystemID GetSysID() const { return SystemID; }  // retail: get_sys_id
+        void SetSysID(StarSystemID sysID) { SystemID = sysID; }  // retail: set_sys_id
 
         int RefCount;
-        unsigned SystemID;
+        StarSystemID SystemID;
         std::list<AsteroidField*> Fields;
         std::list<AsteroidField*>::iterator FindIter;
     };
@@ -298,10 +298,10 @@ namespace CmnAsteroid
         ASTEROID_SYSTEM_SHARED = 2,
     };
 
-    COMMON_API int __cdecl Load(unsigned systemID);
-    COMMON_API int __cdecl Unload(unsigned systemID);
+    COMMON_API int __cdecl Load(StarSystemID systemID);
+    COMMON_API int __cdecl Unload(StarSystemID systemID);
     COMMON_API void __cdecl Update(IObjDB* objDB, float dt);
     // Null for a system that is not loaded, but the call also registers it.
-    COMMON_API AsteroidField* __cdecl CreateAsteroidField(unsigned systemID);
-    COMMON_API AsteroidSystem* __cdecl Find(unsigned systemID);
+    COMMON_API AsteroidField* __cdecl CreateAsteroidField(StarSystemID systemID);
+    COMMON_API AsteroidSystem* __cdecl Find(StarSystemID systemID);
 }

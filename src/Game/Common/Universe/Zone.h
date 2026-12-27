@@ -18,7 +18,7 @@ struct CZone : Universe::IZone  // retail: ZONE
 
     double GetImmersion(Vector const& point) const override;
     unsigned GetID() const override;
-    unsigned GetSystem() const override;
+    StarSystemID GetSystem() const override;
     Transform const& GetTransform() const override;
     Vector const& GetPos() const override;
     Matrix const& GetOrientation() const override;

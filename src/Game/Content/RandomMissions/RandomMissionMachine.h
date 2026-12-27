@@ -233,7 +233,7 @@ private:
     // Reports to the owner when record was the last critical loot in space.
     void ReportCriticalLootGone(CRmLootRecord const* record, unsigned int shipID);
     void OnDockEvent(pub::Controller::DockEventMessage const& dock);
-    void OnSystemUnloaded(unsigned int systemID);
+    void OnSystemUnloaded(StarSystemID systemID);
 };
 
 // Fires when at most this many hostile ships are alive.
@@ -289,7 +289,7 @@ public:
 
     virtual void Shutdown();
     // The system of the first active objective that has one, else the system of the offer.
-    virtual unsigned int GetSystemID();
+    virtual StarSystemID GetSystemID();
     virtual CRmSpawnRecord* FindSolarByName(FixedString<0x30> name) const;
     virtual CRmSpawnRecord* FindShipByName(FixedString<0x30> name) const;
     // Sets the speaker of the line, or its listeners.
@@ -436,7 +436,7 @@ private:
     void OnFlaggedShipsLost(unsigned int objectID);
     bool HasTargetObjectives();
     bool HasLootObjective();
-    void SendSystemConversations(unsigned int playerID, unsigned int systemID);
+    void SendSystemConversations(unsigned int playerID, StarSystemID systemID);
     // Adds or extends the kill objective for the targets of a spawned group.
     void MarkGroupTargets(CRmRecordList const* members, CRmObjectiveMap* map);
     bool IsMissionPlayer(unsigned int playerID) const;

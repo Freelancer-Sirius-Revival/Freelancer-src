@@ -6,6 +6,7 @@
 #pragma once
 
 #include "NPCs/ContentSpaceObj.h"
+#include "Common/IDTypes.h"
 
 #include <vector>
 
@@ -23,13 +24,13 @@ struct SpacePopExclusionSphere
     float Radius;
     // EXCLUSION_SPHERE_ALL_SYSTEMS for the spheres of the story missions and of the spawner
     // (GA-054).
-    unsigned int SystemID;
+    StarSystemID SystemID;
 };
 
 extern std::vector<SpacePopExclusionSphere> g_SpacePopExclusionSpheres;
 
 // The spheres of the system and those of every system.
-std::vector<SpacePopExclusionSphere> SpacePopSpheresOfSystem(unsigned int systemID);
+std::vector<SpacePopExclusionSphere> SpacePopSpheresOfSystem(StarSystemID systemID);
 
 // The zones of a population request.
 enum SpawnZoneList
@@ -81,12 +82,12 @@ bool __cdecl SpacePopGetPopulationEnabled();
 void __cdecl SpacePopSetEncounterEnabled(bool enabled);
 bool __cdecl SpacePopGetEncounterEnabled();
 void __cdecl SpacePopSetAttackClamp(bool enabled);
-bool __cdecl SpacePopPositionIsExcluded(unsigned int systemID, Vector const& position);
+bool __cdecl SpacePopPositionIsExcluded(StarSystemID systemID, Vector const& position);
 // The systemID of a sphere for every system.
-constexpr unsigned int EXCLUSION_SPHERE_ALL_SYSTEMS = 0;
-void __cdecl SpacePopAddExclusionSphere(unsigned int systemID, float x, float y, float z,
+constexpr StarSystemID EXCLUSION_SPHERE_ALL_SYSTEMS = NO_SYSTEM_ID;
+void __cdecl SpacePopAddExclusionSphere(StarSystemID systemID, float x, float y, float z,
                                         float radius);
-void __cdecl SpacePopRemoveExclusionSphere(unsigned int systemID, float x, float y, float z,
+void __cdecl SpacePopRemoveExclusionSphere(StarSystemID systemID, float x, float y, float z,
                                            float radius);
 void __cdecl SpacePopClearExclusionSpheres();
 

@@ -244,7 +244,7 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW const* target, uns
     Vector const barrelDir = launcher->GetBarrelDirWS(0);
 
     Universe::ISystem const* const system = sys->ObjectDB->GetZoneDB();
-    unsigned const systemID = system->GetID();
+    StarSystemID const systemID = system->GetID();
     Vector const targetPos = target->GetPosition();
 
     Vector rayEnd;

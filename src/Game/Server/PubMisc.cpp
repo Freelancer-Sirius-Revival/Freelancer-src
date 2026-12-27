@@ -122,7 +122,7 @@ SERVER_API int __cdecl TranslateShipToMsgIDPrefix(unsigned int shipArchID,
 
 // The prefix can be empty.
 // Retail: 0x06d5e160
-SERVER_API int __cdecl TranslateSystemToMsgIDPrefix(unsigned int systemID, FixedString<64>& outPrefix)
+SERVER_API int __cdecl TranslateSystemToMsgIDPrefix(StarSystemID systemID, FixedString<64>& outPrefix)
 {
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     if (sys == nullptr)
@@ -402,10 +402,10 @@ SERVER_API int __cdecl GetRwTime(double& outTime)
 
 // The system after outID; 0 gives the first. Changes the position of Universe::GetNextSystem.
 // Retail: 0x06d5e8c0
-SERVER_API bool __cdecl NextSystemID(unsigned int& outID)
+SERVER_API bool __cdecl NextSystemID(StarSystemID& outID)
 {
     Universe::ISystem const* sys = Universe::GetFirstSystem();
-    if (outID != 0)
+    if (outID != NO_SYSTEM_ID)
     {
         while (sys != nullptr)
         {
@@ -443,20 +443,20 @@ SERVER_API bool __cdecl NextBaseID(unsigned int& outID)
 }
 
 // Retail: 0x06d5e960
-SERVER_API int __cdecl GetSystemID(unsigned int& outID, const char* nickname)
+SERVER_API int __cdecl GetSystemID(StarSystemID& outID, const char* nickname)
 {
     if (nickname == nullptr || nickname[0] == '\0')
         return PUB_RESULT_INVALID_ARGUMENT;
-    unsigned int id = Universe::GetSystemID(nickname);
+    StarSystemID const id = Universe::GetSystemID(nickname);
     if (!IsSetID(id))
         return PUB_RESULT_NOT_FOUND;
     outID = id;
     return 0;
 }
 
-SERVER_API int __cdecl GetSystemGateConnection(const unsigned int& gateID, unsigned int& outConnectedSystemID)
+SERVER_API int __cdecl GetSystemGateConnection(const unsigned int& gateID, StarSystemID& outConnectedSystemID)
 {
-    unsigned int sysID = Universe::GetGateSystem(gateID);
+    StarSystemID sysID = Universe::GetGateSystem(gateID);
     outConnectedSystemID = sysID;
     if (IsSetID(sysID))
     {
@@ -480,7 +480,7 @@ SERVER_API int __cdecl GetBaseID(unsigned int& outID, const char* nickname)
 
 // Closes the reader first, also on a failure.
 // Retail: 0x06d5ea10
-SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const unsigned int& systemID)
+SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const StarSystemID& systemID)
 {
     reader.Close();
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
@@ -514,7 +514,7 @@ SERVER_API int __cdecl BuildBaseReader(INIReader& reader, const unsigned int& ba
 
 // 0 on success and for an unknown system; the size needed when the buffer is too small.
 // Retail: 0x06d5eb60
-SERVER_API unsigned int __cdecl GetSystemNickname(char* outBuffer, unsigned int maxLen, const unsigned int& systemID)
+SERVER_API unsigned int __cdecl GetSystemNickname(char* outBuffer, unsigned int maxLen, const StarSystemID& systemID)
 {
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     if (sys == nullptr)
@@ -591,7 +591,7 @@ SERVER_API unsigned int __cdecl GetLocationNickname(char* outBuffer, unsigned in
 
 // Changes the position of Universe::GetNextBase.
 // Retail: 0x06d5ed60
-SERVER_API int __cdecl GetBases(const unsigned int& systemID, unsigned int* const outBases, unsigned int maxCount, unsigned int& outCount)
+SERVER_API int __cdecl GetBases(const StarSystemID& systemID, unsigned int* const outBases, unsigned int maxCount, unsigned int& outCount)
 {
     unsigned int count = 0;
     Universe::IBase const* base = Universe::GetFirstBase();
@@ -608,9 +608,9 @@ SERVER_API int __cdecl GetBases(const unsigned int& systemID, unsigned int* cons
     return 0;
 }
 
-SERVER_API int __cdecl GetSystem(unsigned int& outSystemID, const unsigned int& baseID)
+SERVER_API int __cdecl GetSystem(StarSystemID& outSystemID, const unsigned int& baseID)
 {
-    outSystemID = 0;
+    outSystemID = NO_SYSTEM_ID;
     Universe::IBase const* base = Universe::GetBase(baseID);
     if (base)
     {
@@ -713,7 +713,7 @@ SERVER_API int __cdecl Save(unsigned int playerID, unsigned int saveType)
 
 // -1 and a scale of 0 for an unknown system.
 // Retail: 0x06d5f000
-SERVER_API int __cdecl GetNavMapScale(unsigned int systemID, float& outScale)
+SERVER_API int __cdecl GetNavMapScale(StarSystemID systemID, float& outScale)
 {
     outScale = 0.0f;
     Universe::ISystem const* sys = Universe::GetSystem(systemID);

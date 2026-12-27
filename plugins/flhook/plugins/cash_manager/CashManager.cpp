@@ -135,7 +135,7 @@ namespace Plugins::CashManager
 
 		for (const auto& system : global->config->blockedSystems)
 		{
-			global->config->blockedSystemsHashed.emplace_back(CreateID(system.c_str()));
+			global->config->blockedSystemsHashed.emplace_back((StarSystemID)CreateID(system.c_str()));
 		}
 
 		Sql::CreateSqlTables();

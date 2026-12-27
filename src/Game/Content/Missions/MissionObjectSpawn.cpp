@@ -121,7 +121,7 @@ void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float r
     if (playerSystem == nullptr || radius <= 0.0f)
         return;
 
-    unsigned int const systemID = playerSystem->GetSystemID();
+    StarSystemID const systemID = playerSystem->GetSystemID();
     Vector position = placement.translation;
     bool empty = true;
     pub::SpaceObj::IsPosEmpty(systemID, position, radius, empty);
@@ -271,7 +271,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     Vector position = solar->Position;
     if (solar->Radius > 0.0f)
     {
-        unsigned int const systemID = system->GetSystemID();
+        StarSystemID const systemID = system->GetSystemID();
         bool empty = true;
         pub::SpaceObj::IsPosEmpty(systemID, solar->Position, solar->Radius, empty);
         if (!empty)

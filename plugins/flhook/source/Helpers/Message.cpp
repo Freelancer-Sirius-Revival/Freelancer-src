@@ -27,9 +27,9 @@ namespace Hk::Message
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<void, Error> MsgS(const std::variant<std::wstring, uint>& system, const std::wstring& message)
+	cpp::result<void, Error> MsgS(const std::variant<std::wstring, StarSystemID>& system, const std::wstring& message)
 	{
-		uint systemId = 0;
+		StarSystemID systemId = NO_SYSTEM_ID;
 		if (!system.index())
 		{
 			std::wstring systemName = std::get<std::wstring>(system);
@@ -37,7 +37,7 @@ namespace Hk::Message
 		}
 		else
 		{
-			systemId = std::get<uint>(system);
+			systemId = std::get<StarSystemID>(system);
 		}
 
 		// prepare xml
@@ -118,9 +118,9 @@ namespace Hk::Message
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<void, Error> FMsgS(const std::variant<std::wstring, uint>& system, const std::wstring& xmlString)
+	cpp::result<void, Error> FMsgS(const std::variant<std::wstring, StarSystemID>& system, const std::wstring& xmlString)
 	{
-		uint systemId = 0;
+		StarSystemID systemId = NO_SYSTEM_ID;
 		if (!system.index())
 		{
 			std::wstring systemName = std::get<std::wstring>(system);
@@ -128,7 +128,7 @@ namespace Hk::Message
 		}
 		else
 		{
-			systemId = std::get<uint>(system);
+			systemId = std::get<StarSystemID>(system);
 		}
 		// encode xml std::string
 		char szBuf[0xFFFF];
@@ -268,7 +268,7 @@ namespace Hk::Message
 		const std::wstring wscSender = (const wchar_t*)Players.GetActiveCharacterName(fromClientId);
 
 		// Get the player's current system.
-		uint systemId;
+		StarSystemID systemId;
 		pub::Player::GetSystem(fromClientId, systemId);
 
 		// For all players in system...
@@ -296,7 +296,7 @@ namespace Hk::Message
 		}
 
 		// Get the player's current system and location in the system.
-		uint systemId;
+		StarSystemID systemId;
 		pub::Player::GetSystem(fromClientId, systemId);
 
 		uint iFromShip;

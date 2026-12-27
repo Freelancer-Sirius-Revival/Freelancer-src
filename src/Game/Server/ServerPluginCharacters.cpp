@@ -147,7 +147,7 @@ int __cdecl ServerPluginWriteCharacterFile(char const* fileName, char const* tex
         PlayerData& player = g_Players[account->ClientID];
         CharacterID key;
         sprintf_s(key.Buffer, "%s.fl", fileName);
-        if (player.SystemID == 0 || player.SelectedCharacter != key)
+        if (player.SystemID == NO_SYSTEM_ID || player.SelectedCharacter != key)
         {
             player.SavedCharacters.erase(key);
             player.ReloadSavedCharacter(key.Buffer);

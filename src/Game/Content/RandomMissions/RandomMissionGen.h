@@ -213,7 +213,7 @@ struct RmOfferQuery
     unsigned int ObjectiveZone;
     Vector ObjectivePos;
     unsigned int PlayerID;
-    unsigned int DestSys;
+    StarSystemID DestSys;
 
     RmOfferQuery();
 };

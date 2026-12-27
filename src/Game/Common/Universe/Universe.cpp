@@ -77,13 +77,13 @@ namespace
 
     DecompExtended::Registration s_UniverseKeysRegistration(UNIVERSE_KEYS);
 
-    std::map<unsigned, CSystem> s_Systems;
+    std::map<StarSystemID, CSystem> s_Systems;
     std::map<unsigned, CBase> s_Bases;
     std::map<unsigned, CZone> s_Zones;
-    std::map<unsigned, unsigned> s_GateSystems;
+    std::map<unsigned, StarSystemID> s_GateSystems;
 
     // The positions of GetFirst and GetNext.
-    std::map<unsigned, CSystem>::iterator s_SystemWalk;
+    std::map<StarSystemID, CSystem>::iterator s_SystemWalk;
     std::map<unsigned, CBase>::iterator s_BaseWalk;
 } // namespace
 
@@ -171,7 +171,7 @@ namespace
             if (reader.IsValue("nickname"))
             {
                 char const* text = reader.GetValueString();
-                record.NicknameID = CreateNicknameID(text);
+                record.NicknameID = (StarSystemID)CreateNicknameID(text);
                 record.Nickname.Value = StringAlloc(text, false);
             }
             else if (record.ReadCommINIData(reader))
@@ -241,7 +241,7 @@ namespace
         {
             bool inserted = false;
             {
-                std::pair<unsigned, CSystem> const pair(record.GetID(), record);
+                std::pair<StarSystemID, CSystem> const pair(record.GetID(), record);
                 inserted = s_Systems.insert(pair).second;
             }
             if (!inserted)
@@ -547,7 +547,7 @@ namespace
             }
             else if (reader.IsValue("goto"))
             {
-                record.GotoValue = CreateID(reader.GetValueString(0));
+                record.GotoSystemID = (StarSystemID)CreateID(reader.GetValueString(0));
             }
             else if (reader.IsValue("dock_with"))
             {
@@ -634,7 +634,7 @@ namespace
         unsigned baseID = 0;
         int idsName = 0;
         unsigned archetypeID = 0;
-        unsigned gotoID = 0;
+        StarSystemID gotoID = NO_SYSTEM_ID;
         unsigned char visit = 0;
         bool sawGoto = false;
         Vector pos = {NO_POS_COORDINATE, NO_POS_COORDINATE, NO_POS_COORDINATE};
@@ -671,8 +671,8 @@ namespace
             {
                 // goto uses the nickname read so far, or the one of the object before. The first
                 // entry of an id is kept.
-                gotoID = CreateID(reader.GetValueString(0));
-                s_GateSystems.insert(std::pair<unsigned, unsigned>(carriedNickname, gotoID));
+                gotoID = (StarSystemID)CreateID(reader.GetValueString(0));
+                s_GateSystems.insert(std::pair<unsigned, StarSystemID>(carriedNickname, gotoID));
                 sawGoto = true;
             }
         }
@@ -781,7 +781,7 @@ namespace
             }
             else if (reader.IsValue("system"))
             {
-                record->SystemID = CreateID(reader.GetValueString());
+                record->SystemID = (StarSystemID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("BGCS_base_run_by"))
             {
@@ -1011,28 +1011,28 @@ namespace Universe
         return (unsigned)s_Systems.size();
     }
 
-    unsigned __cdecl GetSystemID(char const* nickname)
+    StarSystemID __cdecl GetSystemID(char const* nickname)
     {
-        unsigned nicknameID = CreateID(nickname);
-        if (s_Systems.find(nicknameID) == s_Systems.end())
+        StarSystemID const systemID = (StarSystemID)CreateID(nickname);
+        if (s_Systems.find(systemID) == s_Systems.end())
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_system(%s) failed.\n", __FILE__, __LINE__,
                   nickname);
-            return 0;
+            return NO_SYSTEM_ID;
         }
-        return nicknameID;
+        return systemID;
     }
 
-    ISystem const* __cdecl GetSystem(unsigned nicknameID)
+    ISystem const* __cdecl GetSystem(StarSystemID systemID)
     {
-        if (!IsSetID(nicknameID))
+        if (!IsSetID(systemID))
             return nullptr;
 
-        std::map<unsigned, CSystem>::iterator found = s_Systems.find(nicknameID);
+        std::map<StarSystemID, CSystem>::iterator found = s_Systems.find(systemID);
         if (found == s_Systems.end())
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_system(%#X) failed.\n", __FILE__, __LINE__,
-                  nicknameID);
+                  (unsigned int)systemID);
             return nullptr;
         }
         return &found->second;
@@ -1180,9 +1180,9 @@ namespace Universe
     }
 
     // Retail: 0x0633c4f0
-    IZone const* __cdecl FirstZone(unsigned systemID)
+    IZone const* __cdecl FirstZone(StarSystemID systemID)
     {
-        std::map<unsigned, CSystem>::iterator found = s_Systems.find(systemID);
+        std::map<StarSystemID, CSystem>::iterator found = s_Systems.find(systemID);
         if (found == s_Systems.end())
             return nullptr;
         if (found->second.GetZoneList().size() == 0)
@@ -1196,7 +1196,7 @@ namespace Universe
         if (current == nullptr)
             return nullptr;
 
-        std::map<unsigned, CSystem>::iterator found = s_Systems.find(current->GetSystem());
+        std::map<StarSystemID, CSystem>::iterator found = s_Systems.find(current->GetSystem());
         if (found == s_Systems.end())
             return nullptr;
 
@@ -1218,13 +1218,13 @@ namespace Universe
     }
 
     // Retail: 0x0633c5e0
-    unsigned __cdecl GetGateSystem(unsigned nicknameID)
+    StarSystemID __cdecl GetGateSystem(unsigned nicknameID)
     {
-        std::map<unsigned, unsigned>::iterator found = s_GateSystems.find(nicknameID);
+        std::map<unsigned, StarSystemID>::iterator found = s_GateSystems.find(nicknameID);
         if (found == s_GateSystems.end())
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_gate_system(%d) failed", __FILE__, __LINE__, nicknameID);
-            return 0;
+            return NO_SYSTEM_ID;
         }
         return found->second;
     }

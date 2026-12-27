@@ -6,6 +6,7 @@
 #pragma once
 
 #include "Common/Exports.h"
+#include "Common/IDTypes.h"
 #include "Math/Math3D.h"
 
 #include <cstddef>
@@ -55,7 +56,7 @@ struct FmtStr
     // A position in a system with a name. The packed form contains it as it is.
     struct NavMarker
     {
-        unsigned int SystemID;
+        StarSystemID SystemID;
         int TextIDs;
         Vector Position;
     };
@@ -152,7 +153,7 @@ public:
     COMMON_API void AppendRepInstance(const int& id);  // retail: append_rep_instance
     COMMON_API void AppendSpaceobjID(const unsigned int& id);  // retail: append_spaceobj_id
     COMMON_API void AppendString(unsigned int id);  // retail: append_string
-    COMMON_API void AppendSystem(const unsigned int& id);  // retail: append_system
+    COMMON_API void AppendSystem(const StarSystemID& id);  // retail: append_system
     COMMON_API void AppendZoneID(const unsigned int& id);  // retail: append_zone_id
 
     COMMON_API int Flatten(void* dest, unsigned int maxSize) const;  // retail: flatten

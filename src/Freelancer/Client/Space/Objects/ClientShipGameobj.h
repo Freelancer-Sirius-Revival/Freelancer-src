@@ -80,7 +80,7 @@ public:
     int StopTradelane() override;
     int PlayShipVoice(int notice) override;
     int LaunchComplete(unsigned baseObjID) override;
-    int JumpInComplete(unsigned systemID) override;
+    int JumpInComplete(StarSystemID systemID) override;
 
     // The server let the ship leave a dock. Only for the player's ship. For a while it does not
     // collide, and the docking camera looks from the hardpoint HPLaunchCam or HPDockCam of the

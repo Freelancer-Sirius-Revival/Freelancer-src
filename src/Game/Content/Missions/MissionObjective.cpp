@@ -89,12 +89,12 @@ namespace
     }
 
     // Value 1 is a system id or nickname.
-    void ParseSystemValue(unsigned int& systemID, INIReader* reader)
+    void ParseSystemValue(StarSystemID& systemID, INIReader* reader)
     {
         FixedString<0x40> text;
         CopyValue(text, reader, 1);
         if (IsNumberText(text.Data))
-            systemID = (unsigned int)reader->GetValueInt(1);
+            systemID = (StarSystemID)reader->GetValueInt(1);
         else
             pub::GetSystemID(systemID, text.Data);
     }
@@ -105,34 +105,34 @@ namespace
     }
 } // namespace
 
-void CMissionObjective::ParseType56(INIReader* reader, int& repInstance, unsigned int& systemID,
+void CMissionObjective::ParseType56(INIReader* reader, int& repInstance, StarSystemID& systemID,
                                    FmtStr::NavMarker& marker)
 {
     IDs = reader->GetValueInt(1);
-    systemID = (unsigned int)reader->GetValueInt(2);
+    systemID = (StarSystemID)reader->GetValueInt(2);
     repInstance = reader->GetValueInt(3);
     marker.TextIDs = reader->GetValueInt(4);
-    marker.SystemID = (unsigned int)reader->GetValueInt(5);
+    marker.SystemID = (StarSystemID)reader->GetValueInt(5);
     marker.Position.x = reader->GetValueFloat(8);
     marker.Position.y = reader->GetValueFloat(7);
     marker.Position.z = reader->GetValueFloat(6);
 }
 
-void CMissionObjective::SaveType56(FILE* file, int repInstance, unsigned int systemID,
+void CMissionObjective::SaveType56(FILE* file, int repInstance, StarSystemID systemID,
                                    FmtStr::NavMarker const& marker) const
 {
     fprintf(file, "%d, ", IDs);
-    fprintf(file, "%u, ", systemID);
+    fprintf(file, "%u, ", (unsigned int)systemID);
     fprintf(file, "%u, ", (unsigned int)repInstance);
     fprintf(file, "%d, ", marker.TextIDs);
-    fprintf(file, "%u, ", marker.SystemID);
+    fprintf(file, "%u, ", (unsigned int)marker.SystemID);
     // In the order in which ParseType56 reads them.
     fprintf(file, "%f, %f, %f ", (double)marker.Position.z,
             (double)marker.Position.y, (double)marker.Position.x);
     fprintf(file, "END");
 }
 
-void CMissionObjective::BuildType56(int const& repInstance, unsigned int const& systemID,
+void CMissionObjective::BuildType56(int const& repInstance, StarSystemID const& systemID,
                                     FmtStr::NavMarker const& marker)
 {
     FmtStr& text = Objective.Description;
@@ -203,7 +203,7 @@ void CNNObjectiveNavMarker::Parse(INIReader* reader)
 // Retail: 0x06f1abf0
 void CNNObjectiveNavMarker::Save(FILE* file)
 {
-    fprintf(file, "%u, ", m_Marker.SystemID);
+    fprintf(file, "%u, ", (unsigned int)m_Marker.SystemID);
     fprintf(file, "%d, ", IDs);
     fprintf(file, "%d, ", m_Marker.TextIDs);
     SavePosition(file, m_Marker.Position, "%f, %f, %f");
@@ -278,7 +278,7 @@ void CNNObjectiveRepInst::Parse(INIReader* reader)
 // Retail: 0x06f1ae70
 void CNNObjectiveRepInst::Save(FILE* file)
 {
-    fprintf(file, "%u, ", m_Marker.SystemID);
+    fprintf(file, "%u, ", (unsigned int)m_Marker.SystemID);
     fprintf(file, "%d, ", IDs);
     fprintf(file, "%d, ", m_Marker.TextIDs);
     SavePosition(file, m_Marker.Position, "%f, %f, %f, ");
@@ -309,7 +309,7 @@ CMissionObjective* CNNObjectiveRepInst::Clone() { return new CNNObjectiveRepInst
 CNNObjectivePath::CNNObjectivePath(CMissionObject* mission)
     : CMissionObjective(mission)
     , m_RepInstance(-1)
-    , m_SystemID(0)
+    , m_SystemID(NO_SYSTEM_ID)
 {
 }
 
@@ -327,7 +327,7 @@ CMissionObjective* CNNObjectivePath::Clone() { return new CNNObjectivePath(*this
 CNNObjectiveType6::CNNObjectiveType6(CMissionObject* mission)
     : CMissionObjective(mission)
     , m_RepInstance(-1)
-    , m_SystemID(0)
+    , m_SystemID(NO_SYSTEM_ID)
 {
 }
 

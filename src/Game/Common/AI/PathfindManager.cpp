@@ -106,7 +106,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
 
     m_Avoidance.AttachOwner(m_Owner);
 
-    m_Avoidance.PhysSystemID = 0;
+    m_Avoidance.PhysSystemID = NO_SYSTEM_ID;
     CachedTargetPosition = {0.0f, 0.0f, 0.0f};
 
     // Nothing uses the first number, but it changes the ones that follow. The other two spread the
@@ -140,7 +140,7 @@ void PathfindManager::SetObjectDB(IObjDB const* objectDB)
 {
     if (objectDB == nullptr)
     {
-        m_Avoidance.PhysSystemID = 0;
+        m_Avoidance.PhysSystemID = NO_SYSTEM_ID;
         return;
     }
 

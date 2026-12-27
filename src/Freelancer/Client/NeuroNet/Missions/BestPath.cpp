@@ -32,7 +32,7 @@ namespace
     // only while the player is in the system of the base.
     BaseWatcher s_BestPathBaseWatcher;
     // 0 for a base that does not exist.
-    unsigned s_BestPathBaseSystem = 0;
+    StarSystemID s_BestPathBaseSystem = NO_SYSTEM_ID;
     unsigned s_BestPathBaseID = 0;
     bool s_BestPathBaseSearched = false;
 
@@ -60,7 +60,7 @@ namespace
         if (s_BestPathBaseID != baseID)
         {
             s_BestPathBaseID = baseID;
-            s_BestPathBaseSystem = 0;
+            s_BestPathBaseSystem = NO_SYSTEM_ID;
             s_BestPathBaseWatcher.Set(nullptr);
             s_BestPathBaseSearched = false;
             Universe::IBase const* const base = Universe::GetBase(baseID);
@@ -189,7 +189,7 @@ IObjRW* BestPathWaypoint::ResolveObject() const
 
 // An object can move, so its position comes before that of a nav marker.
 // Retail: 0x004c52d0
-bool BestPathWaypoint::ResolvePosition(Vector* outPos, unsigned* outSystem) const
+bool BestPathWaypoint::ResolvePosition(Vector* outPos, StarSystemID* outSystem) const
 {
     FmtStr::Val const* const objectToken = FindObjectToken(this);
     if (objectToken != nullptr)

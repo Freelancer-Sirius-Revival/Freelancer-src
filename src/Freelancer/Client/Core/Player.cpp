@@ -66,7 +66,7 @@ namespace
 
     int s_PlayerRepVibe = -1;
 
-    unsigned s_PlayerStarSystemID = 0;
+    StarSystemID s_PlayerStarSystemID = NO_SYSTEM_ID;
     unsigned s_PlayerBaseID = 0;
 
     unsigned s_PlayerLocationID = 0;
@@ -358,7 +358,7 @@ unsigned GetPlayerCredits()
 }
 
 // Retail: 0x004c4830
-unsigned GetPlayerStarSystemID()
+StarSystemID GetPlayerStarSystemID()
 {
     return s_PlayerStarSystemID;
 }
@@ -470,7 +470,7 @@ void SetPlayerCredits(unsigned credits, int fromCharacterSelect)
 namespace
 {
     // Marks the system as seen unless its data forbids it.
-    void MarkPlayerSystemVisited(unsigned systemID)
+    void MarkPlayerSystemVisited(StarSystemID systemID)
     {
         Universe::ISystem const* const system = Universe::GetSystem(systemID);
         if (system == nullptr)
@@ -479,12 +479,12 @@ namespace
         if ((flags & (VISIT_SHOWN | VISIT_UNKNOWABLE)) != 0)
             return;
         flags = (unsigned char)(flags | VISIT_SHOWN);
-        SetPlayerVisitFlags(s_PlayerStarSystemID, flags, true);
+        SetPlayerVisitFlags((unsigned)s_PlayerStarSystemID, flags, true);
     }
 } // namespace
 
 // Retail: 0x004c4840
-void SetPlayerStarSystemID(unsigned systemID)
+void SetPlayerStarSystemID(StarSystemID systemID)
 {
     s_PlayerStarSystemID = systemID;
     MarkPlayerSystemVisited(systemID);
@@ -621,7 +621,7 @@ bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo
     unsigned baseID = charInfo->BaseID;
     if (IsSetID(baseID))
     {
-        SetPlayerStarSystemID(0);
+        SetPlayerStarSystemID(NO_SYSTEM_ID);
         SetPlayerBaseID(baseID);
     }
     else

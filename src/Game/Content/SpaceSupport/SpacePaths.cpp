@@ -483,7 +483,7 @@ bool __cdecl IsSegmentClear(Vector const& from, Vector const& to, CSystemInfo co
     struct ScanCenter
     {
         Vector Position;
-        unsigned int SystemID;
+        StarSystemID SystemID;
     } center;
     center.Position.x = (float)(dx * 0.5 + from.x);
     center.Position.y = (float)(dy * 0.5f + from.y);
@@ -514,7 +514,7 @@ bool __cdecl IsSegmentClear(Vector const& from, Vector const& to, CSystemInfo co
 
 // The mean centre of the obstacles near center.
 // Retail: 0x06f60fc0
-bool __cdecl FindObstacleCenter(unsigned int systemID, Vector center, float range,
+bool __cdecl FindObstacleCenter(StarSystemID systemID, Vector center, float range,
                                 Vector* outCenter)
 {
     // Added to the radius of a moon or planet.

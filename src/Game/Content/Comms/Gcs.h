@@ -392,7 +392,7 @@ public:
 // The end of a line, which Update reports when the delay has passed.
 struct GcsDelayedMessage
 {
-    unsigned int SystemID;
+    StarSystemID SystemID;
     unsigned int Speaker;
     unsigned int Listener;
     unsigned int LastTextID;
@@ -471,13 +471,13 @@ public:
     // For a ship that launches or appears near a station.
     static constexpr int LAUNCH_HAIL_SUPPRESS_SECONDS = 30;
 
-    void OnSystemLoaded(unsigned int systemID);
+    void OnSystemLoaded(StarSystemID systemID);
     // 0 stands for every system.
-    void OnSystemUnloaded(unsigned int systemID);
+    void OnSystemUnloaded(StarSystemID systemID);
 
 private:
     // System id -> phantom -> space object id of the solar.
-    std::map<unsigned int, std::map<void*, unsigned int>> m_Phantoms;
+    std::map<StarSystemID, std::map<void*, unsigned int>> m_Phantoms;
     // Phantom (null for any) and ship.
     std::list<std::pair<void*, unsigned int>> m_RecentHails;
 };

@@ -395,7 +395,7 @@ AsteroidField::AsteroidField()
     : m_RefCount(0)
     , m_Zone(nullptr)
     , m_ExclusionMgr(nullptr)
-    , m_SystemID(0)
+    , m_SystemID(NO_SYSTEM_ID)
     , m_CubeSize(250)
     , m_FillDist(1000)
     , m_EmptyFreq(0.0f)
@@ -726,7 +726,7 @@ int AsteroidField::GetCubeSize() const
 }
 
 // Retail: 0x062a33e0
-void AsteroidField::SetSystem(unsigned systemIDValue)
+void AsteroidField::SetSystem(StarSystemID systemIDValue)
 {
     m_SystemID = systemIDValue;
 }

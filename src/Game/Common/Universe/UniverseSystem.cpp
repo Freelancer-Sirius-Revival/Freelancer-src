@@ -37,7 +37,7 @@ namespace CmnUniverse
         : m_Spatial(nullptr)
         , m_SpaceMusicID(0)
     {
-        NicknameID = 0;
+        NicknameID = NO_SYSTEM_ID;
         Nickname.Clear();
         File.Clear();
         StridName = 0;
@@ -55,7 +55,7 @@ namespace CmnUniverse
     }
 
     // Retail: 0x062969c0
-    unsigned CSystem::GetID() const
+    StarSystemID CSystem::GetID() const
     {
         return NicknameID;
     }
