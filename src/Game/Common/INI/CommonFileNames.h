@@ -153,3 +153,35 @@ inline constexpr UnreadName FACTION_NAMES[] = {
     {READ_ELSEWHERE, "locked_gates", WHOLE_SECTION},
     {READ_ELSEWHERE, "Time", WHOLE_SECTION},
 };
+
+// The names of the sections of freelancer.ini and the keys of [Data] (DataConfig.cpp). The client
+// reads the other [Data] files (DataConfigProgress.cpp, Config.cpp).
+inline constexpr UnreadName FREELANCER_INI_NAMES[] = {
+    {READ_NOWHERE, "Data", "concave"},
+    {READ_NOWHERE, "Data", "fonts_dir"},
+    {READ_NOWHERE, "Data", "stars"},
+    {READ_NOWHERE, "Server", WHOLE_SECTION},
+
+    {READ_ELSEWHERE, "Data", "debris"},
+    {READ_ELSEWHERE, "Data", "decomp_extended"},
+    {READ_ELSEWHERE, "Data", "effects"},
+    {READ_ELSEWHERE, "Data", "effect_shapes"},
+    {READ_ELSEWHERE, "Data", "fonts"},
+    {READ_ELSEWHERE, "Data", "gate_tunnels"},
+    {READ_ELSEWHERE, "Data", "HUD"},
+    {READ_ELSEWHERE, "Data", "igraph"},
+    {READ_ELSEWHERE, "Data", "intro"},
+    {READ_ELSEWHERE, "Data", "jump_effect"},
+    {READ_ELSEWHERE, "Data", "rich_fonts"},
+    {READ_ELSEWHERE, "Data", "sounds"},
+    {READ_ELSEWHERE, "Data", "voices"},
+    {READ_ELSEWHERE, "Developer", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Error", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Freelancer", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Initial MP DLLs", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Initial SP DLLs", WHOLE_SECTION},
+    {READ_ELSEWHERE, "ListServer", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Login", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Resources", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Startup", WHOLE_SECTION},
+};

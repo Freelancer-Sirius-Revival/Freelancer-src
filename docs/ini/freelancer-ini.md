@@ -114,7 +114,7 @@ The client also writes `FLSpew.txt` in the user's local data folder (all kinds, 
 
 **List files in load order.** The client and server must load archetype tables in the same order to assign matching IDs. Place `solar` before `universe`, and list `effects = fx\effect_types.ini` and `beam_effects.ini` before other effect files.
 
-Each key specifies a path relative to the data folder except `bases`, which marks when to load base files. Unknown keys are skipped without a message. A repeated key loads another file.
+Each key specifies a path relative to the data folder except `bases`, which marks when to load base files. A repeated key loads another file.
 
 1. `DataConfig::Startup` ([DataConfig.cpp](../../src/Game/Common/Core/DataConfig.cpp)) runs on **both** client and server. It reads the keys marked *both* below. See [world data](world-data.md#1-data-dispatcher-dataconfig).
 2. The client then runs `LoadClientINIData` ([DataConfigProgress.cpp](../../src/Freelancer/Client/Core/DataConfigProgress.cpp)) for the keys marked *client*. `gate_tunnels` and `jump_effect` are read earlier by `DisplaySettings::LoadStartupConfig` and loaded by their own modules later.
