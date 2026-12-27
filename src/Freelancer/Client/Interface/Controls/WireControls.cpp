@@ -50,12 +50,6 @@ namespace
 
     DecompExtended::Registration s_WireKeysRegistration(WIRE_KEYS);
 
-    void WireBatchAddLine(Vector const* from, Vector const* to, unsigned long argb,
-                          unsigned long rgb, float width)
-    {
-        g_ImmedBatchA.AddLine(from, to, argb, rgb, width);
-    }
-
     // The corners are relative to centre.
     void AddWireEdge(Vector const& centre, Vector const& fromCorner, Vector const& toCorner,
                      ColorRGBA8 const& colour)
@@ -70,7 +64,7 @@ namespace
         unsigned long const rgb = ((unsigned long)colour.r << 16) |
                                   ((unsigned long)colour.g << 8) |
                                   (unsigned long)colour.b;
-        WireBatchAddLine(&from, &to, argb, rgb, s_WireLineWidth);
+        Win3DImmedDrawWireLine(&from, &to, argb, rgb, s_WireLineWidth);
     }
 
     void FeedWireToolTip(CWireStaticControl const* self, int aux)
