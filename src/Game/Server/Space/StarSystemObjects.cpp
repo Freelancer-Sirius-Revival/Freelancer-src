@@ -455,7 +455,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.VisitValue = req.VisitValue;
     parms.DockingBaseID = req.DockingBaseID;
     parms.DockWithBaseID = req.DockingBaseID;
-    parms.VibeID = (unsigned int)req.VibeGroupID;
+    parms.VibeID = (unsigned int)req.VibeHandle;
     parms.SpaceCostume.PartIDs[COSTUME_HEAD] = req.CostumeHead;
     parms.VoiceID = req.VoiceID;
     parms.SpaceCostume.PartIDs[COSTUME_BODY] = req.CostumeBody;
@@ -511,7 +511,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     for (CObserver& view : m_Players)
     {
         req.MarkedBy = wrapper->IsMarkedBy(view.GetPlayerID());
-        req.VibeOtherGroupID = g_Players[view.GetPlayerID()].RepVibe;
+        req.PlayerVibeHandle = g_Players[view.GetPlayerID()].RepVibe;
         view.CreateSolarForPlayer(&req, wrapper);
     }
 
@@ -556,7 +556,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         parms.Orient = QuaternionToMatrix(copy.Orientation);
         parms.Velocity = copy.Velocity;
         parms.AngularVelocity = copy.AngularVelocity;
-        parms.VibeID = (unsigned int)copy.VibeGroupID;
+        parms.VibeID = (unsigned int)copy.VibeHandle;
         parms.UsingTradelane = copy.UsingTradelane;
         parms.SpaceCostume.PartIDs[COSTUME_HEAD] = copy.CostumeHead;
         parms.VoiceID = copy.VoiceID;

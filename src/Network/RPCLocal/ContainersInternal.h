@@ -39,7 +39,7 @@ struct RPCCreateObjectWire
     unsigned int ObjID = 0;
     GameArchetypeID ArchetypeNickname = NO_ARCHETYPE_ID;
     unsigned int DockingBaseID = 0;
-    int VibeGroupID = 0;
+    int VibeHandle = 0;
     unsigned int CostumeHead = 0;
     unsigned int CostumeBody = 0;
     unsigned int CostumeLeftHand = 0;

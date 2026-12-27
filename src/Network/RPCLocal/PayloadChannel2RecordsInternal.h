@@ -215,7 +215,7 @@ struct PayloadServerRemoteObjectCargoUpdate
 };
 
 // CREATESOLAR. The names, Affiliation and Attitude are set only in multiplayer; the receiver then
-// gives them to the reputation of the VibeGroupID.
+// gives them to the reputation of the VibeHandle.
 struct PayloadServerCreateSolar
 {
     RPCCreateObjectWire Header;

@@ -151,7 +151,7 @@ struct MissionSolar
     GameArchetypeID ArchetypeID;
     StarSystemID SystemID;
     unsigned int LoadoutID;
-    int VibeGroupID;
+    int VibeHandle;
     ReputationGroupID Faction;                        // reputation group; -1 for none
     unsigned int BaseID;
     unsigned int VoiceID;

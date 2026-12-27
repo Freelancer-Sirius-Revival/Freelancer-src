@@ -56,7 +56,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
 
     info->Throttle = ship->GetThrottle();
 
-    info->VibeGroupID = (int)ship->GetVibe();
+    info->VibeHandle = (int)ship->GetVibe();
     info->CostumeHead = ship->GetSpaceCostume().PartIDs[COSTUME_HEAD];
     info->CostumeBody = ship->GetSpaceCostume().PartIDs[COSTUME_BODY];
     info->CostumeLeftHand = ship->GetSpaceCostume().PartIDs[COSTUME_LEFT_HAND];
@@ -73,7 +73,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
 
     info->HitPts = (int)ship->GetHitPts();
 
-    Reputation::Vibe::GetRank(info->VibeGroupID, info->ReputationRank);
+    Reputation::Vibe::GetRank(info->VibeHandle, info->ReputationRank);
 }
 
 // Retail: 0x06d07950
@@ -92,7 +92,7 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
 
     solar->GetCollisionGroupDescription(info->CollisionGroups);
 
-    info->VibeGroupID = (int)solar->GetVibe();
+    info->VibeHandle = (int)solar->GetVibe();
     info->CostumeHead = solar->GetSpaceCostume().PartIDs[COSTUME_HEAD];
     info->CostumeBody = solar->GetSpaceCostume().PartIDs[COSTUME_BODY];
     info->CostumeLeftHand = solar->GetSpaceCostume().PartIDs[COSTUME_LEFT_HAND];

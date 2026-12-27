@@ -66,7 +66,7 @@ struct ShipInfo
     unsigned int CostumeRightHand;
     unsigned int CostumeAccessory[COSTUME_ACCESSORY_CAPACITY];
     int CostumeAccessoryCount;
-    int VibeGroupID;
+    int VibeHandle;
     unsigned int VoiceID;
     unsigned int DockingBaseID;
     int HitPts;
@@ -91,7 +91,7 @@ struct SolarInfo
     unsigned int CostumeRightHand;
     unsigned int CostumeAccessory[COSTUME_ACCESSORY_CAPACITY];
     int CostumeAccessoryCount;
-    int VibeGroupID;
+    int VibeHandle;
     unsigned int VoiceID;
     unsigned int DockingBaseID;
     unsigned char VisitValue;

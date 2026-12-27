@@ -101,7 +101,7 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
         request.CostumeAccessory[index] = info.CostumeAccessory[index];
     request.ReputationRank = info.ReputationRank;
     request.VoiceID = info.VoiceID;
-    request.VibeGroupID = info.VibeGroupID;
+    request.VibeHandle = info.VibeHandle;
     request.GroupNameID = info.GroupNameID;
     request.ArchetypeNickname = info.ShipArchID;
     request.Position = info.Position;
@@ -195,7 +195,7 @@ SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInf
         for (int index = 0; index < request.CostumeAccessoryCount; ++index)
             request.CostumeAccessory[index] = solarInfo.CostumeAccessory[index];
         request.VoiceID = solarInfo.VoiceID;
-        request.VibeGroupID = solarInfo.VibeGroupID;
+        request.VibeHandle = solarInfo.VibeHandle;
         request.Position = solarInfo.Position;
         request.Orientation = MatrixToQuaternion(solarInfo.Orientation);
         request.LoadoutID = solarInfo.LoadoutID;

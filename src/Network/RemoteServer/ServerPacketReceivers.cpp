@@ -113,7 +113,7 @@ namespace
             FmtStr nameB;
             packet.NameA.Get(nameA);
             packet.NameB.Get(nameB);
-            const int& vibeID = packet.Object.VibeGroupID;
+            const int& vibeID = packet.Object.VibeHandle;
             Reputation::Vibe::EnsureExists(vibeID);
             Reputation::Vibe::SetName(vibeID, nameA, nameB, packet.DisplayName.get());
             Reputation::Vibe::SetAffiliation(vibeID, packet.Affiliation, false);
@@ -290,10 +290,10 @@ namespace
             FmtStr nameB;
             packet.NameA.Get(nameA);
             packet.NameB.Get(nameB);
-            Reputation::Vibe::EnsureExists(packet.Object.VibeGroupID);
-            Reputation::Vibe::SetName(packet.Object.VibeGroupID, nameA, nameB, nullptr);
-            Reputation::Vibe::SetAffiliation(packet.Object.VibeGroupID, packet.Affiliation, false);
-            Reputation::Vibe::SetAttitudeTowardsPlayer(packet.Object.VibeGroupID, packet.Attitude);
+            Reputation::Vibe::EnsureExists(packet.Object.VibeHandle);
+            Reputation::Vibe::SetName(packet.Object.VibeHandle, nameA, nameB, nullptr);
+            Reputation::Vibe::SetAffiliation(packet.Object.VibeHandle, packet.Affiliation, false);
+            Reputation::Vibe::SetAttitudeTowardsPlayer(packet.Object.VibeHandle, packet.Attitude);
         }
         client->SendServerCreateSolar(LOCAL_CLIENT_ID, createInfo);
     }

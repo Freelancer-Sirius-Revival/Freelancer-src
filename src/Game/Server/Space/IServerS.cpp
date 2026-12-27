@@ -366,7 +366,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, GameClientID sessionID)
     req.OwnerPlayer = sessionID;
 
     // Too many accessories are cut.
-    req.VibeGroupID = player->RepVibe;
+    req.VibeHandle = player->RepVibe;
     req.CostumeHead = player->ComCostume.PartIDs[COSTUME_HEAD];
     req.CostumeBody = player->ComCostume.PartIDs[COSTUME_BODY];
     req.CostumeLeftHand = player->ComCostume.PartIDs[COSTUME_LEFT_HAND];
@@ -384,7 +384,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, GameClientID sessionID)
     req.Equipment = EquipDescVector(player->GetEquipment());
     req.CollisionGroups = player->GetCollisionGroups();
 
-    ::Reputation::Vibe::GetRank(req.VibeGroupID, req.ReputationRank);
+    ::Reputation::Vibe::GetRank(req.VibeHandle, req.ReputationRank);
     req.Throttle = PLAYER_LAUNCH_THROTTLE;
     req.MarkPlayerID = NO_CLIENT_ID;
 

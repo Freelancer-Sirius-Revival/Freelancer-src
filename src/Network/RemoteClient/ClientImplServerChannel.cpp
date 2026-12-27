@@ -252,7 +252,7 @@ void CClientImpl::SendServerCreateShip(GameClientID clientID, const CShipCreateI
         FmtStr nameA;
         FmtStr nameB;
         const wchar_t* displayName = nullptr;
-        Reputation::Vibe::GetName(packet->Object.VibeGroupID, nameA, nameB, displayName);
+        Reputation::Vibe::GetName(packet->Object.VibeHandle, nameA, nameB, displayName);
         if (displayName != nullptr && std::wcslen(displayName) != 0)
         {
             packet->SetDisplayName(displayName);
@@ -270,9 +270,9 @@ void CClientImpl::SendServerCreateShip(GameClientID clientID, const CShipCreateI
                 return;
             }
         }
-        Reputation::Vibe::GetAffiliation(packet->Object.VibeGroupID, packet->Affiliation,
+        Reputation::Vibe::GetAffiliation(packet->Object.VibeHandle, packet->Affiliation,
             false);
-        Reputation::Vibe::AttitudeTowards(packet->Object.VibeGroupID, info.VibeOtherGroupID,
+        Reputation::Vibe::AttitudeTowards(packet->Object.VibeHandle, info.PlayerVibeHandle,
             packet->Attitude);
     }
     PushToClient(clientID, packet);
@@ -969,13 +969,13 @@ void CClientImpl::SendServerCreateSolar(GameClientID clientID, const CSolarCreat
     packet->MarkedBy = info.MarkedBy;
     if (!SinglePlayer())
     {
-        Reputation::Vibe::GetAffiliation(packet->Object.VibeGroupID, packet->Affiliation, false);
-        Reputation::Vibe::AttitudeTowards(packet->Object.VibeGroupID, info.VibeOtherGroupID,
+        Reputation::Vibe::GetAffiliation(packet->Object.VibeHandle, packet->Affiliation, false);
+        Reputation::Vibe::AttitudeTowards(packet->Object.VibeHandle, info.PlayerVibeHandle,
             packet->Attitude);
         FmtStr nameA;
         FmtStr nameB;
         const wchar_t* displayName = nullptr;
-        Reputation::Vibe::GetName(packet->Object.VibeGroupID, nameA, nameB, displayName);
+        Reputation::Vibe::GetName(packet->Object.VibeHandle, nameA, nameB, displayName);
         if (!packet->NameA.Set(nameA) || !packet->NameB.Set(nameB))
         {
             packet->Release();

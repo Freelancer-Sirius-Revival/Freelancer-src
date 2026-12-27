@@ -387,10 +387,10 @@ namespace
             FmtStr nameB;
             RPCUnflattenFmtStr(nameA, wire.NameA);
             RPCUnflattenFmtStr(nameB, wire.NameB);
-            Reputation::Vibe::EnsureExists(wire.Header.VibeGroupID);
-            Reputation::Vibe::SetName(wire.Header.VibeGroupID, nameA, nameB, nullptr);
-            Reputation::Vibe::SetAffiliation(wire.Header.VibeGroupID, wire.Affiliation, false);
-            Reputation::Vibe::SetAttitudeTowardsPlayer(wire.Header.VibeGroupID, wire.Attitude);
+            Reputation::Vibe::EnsureExists(wire.Header.VibeHandle);
+            Reputation::Vibe::SetName(wire.Header.VibeHandle, nameA, nameB, nullptr);
+            Reputation::Vibe::SetAffiliation(wire.Header.VibeHandle, wire.Affiliation, false);
+            Reputation::Vibe::SetAttitudeTowardsPlayer(wire.Header.VibeHandle, wire.Attitude);
         }
         client->SendServerCreateSolar(LOCAL_CLIENT_ID, info);
     }
@@ -417,11 +417,11 @@ namespace
             FmtStr nameB;
             RPCUnflattenFmtStr(nameA, wire.NameA);
             RPCUnflattenFmtStr(nameB, wire.NameB);
-            Reputation::Vibe::EnsureExists(wire.Header.VibeGroupID);
-            Reputation::Vibe::SetName(wire.Header.VibeGroupID, nameA, nameB,
+            Reputation::Vibe::EnsureExists(wire.Header.VibeHandle);
+            Reputation::Vibe::SetName(wire.Header.VibeHandle, nameA, nameB,
                                       wire.DisplayName.empty() ? nullptr : wire.DisplayName.c_str());
-            Reputation::Vibe::SetAffiliation(wire.Header.VibeGroupID, wire.Affiliation, false);
-            Reputation::Vibe::SetAttitudeTowardsPlayer(wire.Header.VibeGroupID, wire.Attitude);
+            Reputation::Vibe::SetAffiliation(wire.Header.VibeHandle, wire.Affiliation, false);
+            Reputation::Vibe::SetAttitudeTowardsPlayer(wire.Header.VibeHandle, wire.Attitude);
         }
         client->SendServerCreateShip(LOCAL_CLIENT_ID, info);
     }
@@ -752,12 +752,12 @@ void Fill(CServerCreateSolarPacket& packet, const CSolarCreateInfo& info)
     {
         return;
     }
-    Reputation::Vibe::GetAffiliation(wire.Header.VibeGroupID, wire.Affiliation, false);
-    Reputation::Vibe::AttitudeTowards(wire.Header.VibeGroupID, info.VibeOtherGroupID, wire.Attitude);
+    Reputation::Vibe::GetAffiliation(wire.Header.VibeHandle, wire.Affiliation, false);
+    Reputation::Vibe::AttitudeTowards(wire.Header.VibeHandle, info.PlayerVibeHandle, wire.Attitude);
     FmtStr nameA;
     FmtStr nameB;
     wchar_t const* displayName = nullptr;
-    Reputation::Vibe::GetName(wire.Header.VibeGroupID, nameA, nameB, displayName);
+    Reputation::Vibe::GetName(wire.Header.VibeHandle, nameA, nameB, displayName);
     // The display name is not sent, unlike in CREATESHIP.
     wire.NameA = RPCFlattenFmtStr(nameA);
     wire.NameB = RPCFlattenFmtStr(nameB);
@@ -784,7 +784,7 @@ void Fill(CServerCreateShipPacket& packet, const CShipCreateInfo& info)
     FmtStr nameA;
     FmtStr nameB;
     wchar_t const* displayName = nullptr;
-    Reputation::Vibe::GetName(wire.Header.VibeGroupID, nameA, nameB, displayName);
+    Reputation::Vibe::GetName(wire.Header.VibeHandle, nameA, nameB, displayName);
     // A display name takes the place of the two FmtStrs.
     if (displayName != nullptr && displayName[0] != L'\0')
     {
@@ -795,8 +795,8 @@ void Fill(CServerCreateShipPacket& packet, const CShipCreateInfo& info)
         wire.NameA = RPCFlattenFmtStr(nameA);
         wire.NameB = RPCFlattenFmtStr(nameB);
     }
-    Reputation::Vibe::GetAffiliation(wire.Header.VibeGroupID, wire.Affiliation, false);
-    Reputation::Vibe::AttitudeTowards(wire.Header.VibeGroupID, info.VibeOtherGroupID, wire.Attitude);
+    Reputation::Vibe::GetAffiliation(wire.Header.VibeHandle, wire.Affiliation, false);
+    Reputation::Vibe::AttitudeTowards(wire.Header.VibeHandle, info.PlayerVibeHandle, wire.Attitude);
 }
 
 void Fill(CDAPCharacterInfo& packet, const CharacterSet& characters)

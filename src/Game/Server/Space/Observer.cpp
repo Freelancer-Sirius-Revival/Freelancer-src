@@ -132,7 +132,7 @@ void CObserver::SendObjectCreation(GameClientID playerID, CSrvGameObject const* 
         CShipCreateInfo info;
         CShipCreateInfoFill(&info, ship);
 
-        info.VibeOtherGroupID = g_Players[playerID].RepVibe;
+        info.PlayerVibeHandle = g_Players[playerID].RepVibe;
         info.MarkedBy = obj->IsMarkedBy(playerID);
 
         g_ClientInterface->SendServerCreateShip(playerID, info);
@@ -380,7 +380,7 @@ void CObserver::CreateShipForPlayer(CShipCreateInfo* info, CSrvGameObject* obj)
     if (!SinglePlayer())
         return;
 
-    info->VibeOtherGroupID = g_Players[m_PlayerID].RepVibe;
+    info->PlayerVibeHandle = g_Players[m_PlayerID].RepVibe;
 
     g_ClientInterface->SendServerCreateShip(m_PlayerID, *info);
 }

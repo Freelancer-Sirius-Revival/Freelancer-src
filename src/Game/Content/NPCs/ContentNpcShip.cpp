@@ -142,7 +142,7 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
     info.Orientation = params->Orientation;
     info.LoadoutID = params->Loadout;
     info.HitPts = params->HitPoints;
-    info.VibeGroupID = params->ReputationHandle->GetReputation();
+    info.VibeHandle = params->ReputationHandle->GetReputation();
     info.VoiceID = params->Voice;
     info.ReputationRank = (unsigned int)params->Level;
     if (params->Base != nullptr)

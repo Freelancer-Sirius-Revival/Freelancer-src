@@ -31,7 +31,7 @@ struct CEqObjCreateInfo
         : ObjID(0)
         , ArchetypeNickname(NO_ARCHETYPE_ID)
         , DockingBaseID(0)
-        , VibeGroupID(NO_VIBE_ID)
+        , VibeHandle(NO_VIBE_ID)
         , CostumeHead(0)
         , CostumeBody(0)
         , CostumeLeftHand(0)
@@ -61,7 +61,7 @@ struct CEqObjCreateInfo
         VoiceID = 0;
         LoadoutID = 0;
         MarkedBy = false;
-        VibeGroupID = NO_VIBE_ID;
+        VibeHandle = NO_VIBE_ID;
         Equipment.Clear();
         CollisionGroups.clear();
         // Count is the size of the list and must agree with it.
@@ -72,7 +72,7 @@ struct CEqObjCreateInfo
     unsigned int ObjID;
     GameArchetypeID ArchetypeNickname;  // the id of the archetype
     unsigned int DockingBaseID;
-    int VibeGroupID;                    // the reputation vibe
+    int VibeHandle;                     // the reputation vibe
     // The space costume. Only CostumeAccessoryCount accessories are valid.
     unsigned int CostumeHead;
     unsigned int CostumeBody;
@@ -102,7 +102,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
         , GroupNameID(0)
         , ReputationRank(0)
         , Throttle(0.0f)
-        , VibeOtherGroupID(NO_VIBE_ID)
+        , PlayerVibeHandle(NO_VIBE_ID)
         , GroupID(NO_PLAYER_GROUP_ID)
         , UsingTradelane(false)
     {
@@ -119,7 +119,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
         ReputationRank = 0;
         Throttle = 0.0f;
         GroupID = NO_PLAYER_GROUP_ID;
-        VibeOtherGroupID = NO_VIBE_ID;
+        PlayerVibeHandle = NO_VIBE_ID;
         UsingTradelane = false;
     }
 
@@ -133,7 +133,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
     // Sent with 8 bits.
     float Throttle;
     // The vibe of the receiving player. The sender needs it for the attitude; it is not sent.
-    int VibeOtherGroupID;
+    int PlayerVibeHandle;
     // Only the low 16 bits are sent.
     PlayerGroupID GroupID;      // the player group
     bool UsingTradelane;
@@ -157,14 +157,14 @@ struct CSolarCreateInfo : CEqObjCreateInfo
     CSolarCreateInfo()
         : Dynamic(false)
         , Destructible(false)
-        , VibeOtherGroupID(NO_VIBE_ID)
+        , PlayerVibeHandle(NO_VIBE_ID)
     {
     }
 
     bool Dynamic;
     bool Destructible;
     // The vibe of the receiving player, as in CShipCreateInfo.
-    int VibeOtherGroupID;
+    int PlayerVibeHandle;
     unsigned char VisitValue;
     IDString NicknameSrc;
     GameClientID MarkPlayerID;

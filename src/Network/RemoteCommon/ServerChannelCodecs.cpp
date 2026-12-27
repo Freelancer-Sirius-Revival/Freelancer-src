@@ -102,7 +102,7 @@ void RPCServerBuildHardpointDictionary()
 }
 
 RPCServerCreateObjectFields::RPCServerCreateObjectFields()
-    : ObjID(0), ArchetypeID(NO_ARCHETYPE_ID), DockingBaseID(0), VibeGroupID(0), VoiceID(0), HitPts(0),
+    : ObjID(0), ArchetypeID(NO_ARCHETYPE_ID), DockingBaseID(0), VibeHandle(0), VoiceID(0), HitPts(0),
       LoadoutID(0)
 {
     Position = {0.0f, 0.0f, 0.0f};
@@ -211,7 +211,7 @@ void CDAPacket::EncodeCreateObject(RPCWireStream& stream,
     stream.Put(fields.ObjID);
     stream.Put(Archetype::LargeIDToSmallID(fields.ArchetypeID));
     stream.Put(fields.DockingBaseID);
-    stream.Put(fields.VibeGroupID);
+    stream.Put(fields.VibeHandle);
     // LeftHand and RightHand are not sent.
     stream.Put(fields.Costume.Body);
     stream.Put(fields.Costume.Head);
@@ -250,7 +250,7 @@ void CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     stream.Get(fields.ObjID);
     fields.ArchetypeID = Archetype::SmallIDToLargeID(stream.Read<unsigned short>());
     stream.Get(fields.DockingBaseID);
-    stream.Get(fields.VibeGroupID);
+    stream.Get(fields.VibeHandle);
     stream.Get(fields.Costume.Body);
     stream.Get(fields.Costume.Head);
     fields.Costume.LeftHand = 0;
@@ -299,7 +299,7 @@ void RPCServerCreateObjectFill(const CEqObjCreateInfo* info,
     fields->ObjID = info->ObjID;
     fields->ArchetypeID = info->ArchetypeNickname;
     fields->DockingBaseID = info->DockingBaseID;
-    fields->VibeGroupID = info->VibeGroupID;
+    fields->VibeHandle = info->VibeHandle;
     fields->VoiceID = info->VoiceID;
     fields->HitPts = info->HitPts;
     fields->LoadoutID = info->LoadoutID;
@@ -349,7 +349,7 @@ void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
             accessories[index] = fields->Costume.IDs[index];
         }
     }
-    info->VibeGroupID = fields->VibeGroupID;
+    info->VibeHandle = fields->VibeHandle;
     info->VoiceID = fields->VoiceID;
     info->HitPts = fields->HitPts;
     info->LoadoutID = fields->LoadoutID;

@@ -345,7 +345,7 @@ namespace
 
         parms.Orient = QuaternionToMatrix(info->Orientation);
 
-        parms.VibeID = (unsigned)info->VibeGroupID;
+        parms.VibeID = (unsigned)info->VibeHandle;
         parms.VoiceID = info->VoiceID;
         CopyCostume(parms.SpaceCostume, *info);
 
@@ -477,7 +477,7 @@ namespace
 
         parms.Velocity = info->Velocity;
         parms.AngularVelocity = info->AngularVelocity;
-        parms.VibeID = (unsigned)info->VibeGroupID;
+        parms.VibeID = (unsigned)info->VibeHandle;
         parms.VoiceID = info->VoiceID;
         parms.Rank = info->ReputationRank;
         CopyCostume(parms.SpaceCostume, *info);
@@ -540,12 +540,12 @@ void IClientImpl::SendServerCreateShip(GameClientID /*clientID*/, const CShipCre
     FmtStr name;
     FmtStr pilotName;
     wchar_t const* displayName = nullptr;
-    Reputation::Vibe::GetName(info.VibeGroupID, name, pilotName, displayName);
+    Reputation::Vibe::GetName(info.VibeHandle, name, pilotName, displayName);
     if (pilotName.GetMadLibID() != 0)
     {
         wchar_t printed[24];
         pilotName.Sprintf(printed, (int)_countof(printed));
-        Reputation::Vibe::SetName(info.VibeGroupID, name, pilotName, printed);
+        Reputation::Vibe::SetName(info.VibeHandle, name, pilotName, printed);
     }
 }
 

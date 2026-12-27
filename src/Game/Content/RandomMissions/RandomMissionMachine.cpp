@@ -1425,7 +1425,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn const* solar)
     pub::SpaceObj::SolarInfo info;
     std::memset(&info, 0, sizeof(info));
     MatrixSetIdentity(info.Orientation);
-    info.VibeGroupID = -1;
+    info.VibeHandle = -1;
     Costume solarCostume;
     CSystemInfo* system = FindSystemInfo(solar->DestSys);
     std::strcpy(info.Nickname, solar->Nickname.Data);
@@ -1456,7 +1456,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn const* solar)
     name.BeginMadLib((unsigned int)(solar->Arch->StringID + 0x507d0));
     {
         FmtStr empty;
-        pub::Reputation::Alloc(info.VibeGroupID, name, empty);
+        pub::Reputation::Alloc(info.VibeHandle, name, empty);
     }
 
     CRmSolarRecord record;
@@ -1466,9 +1466,9 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn const* solar)
     record.Flags = (unsigned int)solar->ModeFlag;
     record.Attitude = solar->Attitude;
     record.SolarType = solar->SolarType;
-    record.Reputation = info.VibeGroupID;
+    record.Reputation = info.VibeHandle;
     record.Hostile = true;
-    pub::Reputation::SetAffiliation(info.VibeGroupID, solar->Faction);
+    pub::Reputation::SetAffiliation(info.VibeHandle, solar->Faction);
 
     if (pub::SpaceObj::CreateSolar(record.ObjectID, info) == 0)
     {
@@ -1493,7 +1493,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn const* solar)
             for (CContentPlayerState const* player : *players)
             {
                 int const playerRep = player->GetReputation();
-                pub::Reputation::SetAttitude(info.VibeGroupID, playerRep, record.Attitude);
+                pub::Reputation::SetAttitude(info.VibeHandle, playerRep, record.Attitude);
             }
         }
         m_Solars->Records.Records.push_back(new CRmSolarRecord(record));
