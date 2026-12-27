@@ -37,7 +37,7 @@ namespace probe {
 // - player_shoot: hits of the player's gun on `target`, a label of the mission; the hits go on
 //   during the next steps. `ships`, `hits`, `hits_per_frame`, `munition`; `target = none` ends them.
 //   With `attacker` they are the hits of that ship.
-// - protect: the objects with the label `target` take no damage.
+// - protect: the objects with the label `target` take no damage. `none` ends it for all labels.
 
 namespace {
 
@@ -304,7 +304,8 @@ bool RunStoryStep(const ProbeStep& step) {
     if (step.sceneAction == "player_shoot") {
         return RunPlayerShoot(step);
     }
-    g_StoryApi->Protect(StepValue(step, "target").c_str());
+    const std::string target = StepValue(step, "target");
+    g_StoryApi->Protect(ToLower(target) == "none" ? "" : target.c_str());
     return true;
 }
 
