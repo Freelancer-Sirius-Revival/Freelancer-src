@@ -114,7 +114,12 @@ namespace
         return briefing;
     }
 
-    // Logs in g_LoadGameCharacterID through a new server connection.
+    // The character that CLIENT_STATE_LOAD_GAME logs in.
+    CharacterID s_LoadGameCharacterID;
+    // Entered instead of the state that Update returns.
+    ClientState s_PendingClientStateID = CLIENT_STATE_STAY;
+
+    // Logs in s_LoadGameCharacterID through a new server connection.
     IEnvironment* EnterLoadGameState(IEnvironment* previousState)
     {
         CLoadingScreen::SetClear(true);
@@ -134,11 +139,11 @@ namespace
             return EnterMenuState(nullptr);
         }
 
-        if (!g_LoginMgr.SelectCharacterByID(g_LoadGameCharacterID))
+        if (!g_LoginMgr.SelectCharacterByID(s_LoadGameCharacterID))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Selection of character id %s failed\n",
                   __FILE__, __LINE__,
-                  g_LoadGameCharacterID.Buffer);
+                  s_LoadGameCharacterID.Buffer);
             SetClientQuitRequested(true);
             ShutdownServerConnection();
             return EnterMenuState(nullptr);
@@ -156,28 +161,24 @@ namespace
     }
 } // namespace
 
-CharacterID g_LoadGameCharacterID;
-
-ClientState g_PendingClientStateID = CLIENT_STATE_STAY;
-
 // The server gets the request about the autosave at once, before the state changes.
 // Retail: 0x005b2c70
 void QueueLoadGameCharacter(CharacterID const* charID, bool skipAutosave)
 {
     if (charID->Buffer[0] == 0)
         return;
-    g_PendingClientStateID = CLIENT_STATE_LOAD_GAME;
-    g_LoadGameCharacterID = *charID;
+    s_PendingClientStateID = CLIENT_STATE_LOAD_GAME;
+    s_LoadGameCharacterID = *charID;
     if (skipAutosave)
         g_Server->CharacterSkipAutosave(GetPlayerConnectionID());
 }
 
 ClientState ConsumePendingClientState(ClientState stateID)
 {
-    if (g_PendingClientStateID != CLIENT_STATE_STAY)
+    if (s_PendingClientStateID != CLIENT_STATE_STAY)
     {
-        stateID = g_PendingClientStateID;
-        g_PendingClientStateID = CLIENT_STATE_STAY;
+        stateID = s_PendingClientStateID;
+        s_PendingClientStateID = CLIENT_STATE_STAY;
     }
     return stateID;
 }

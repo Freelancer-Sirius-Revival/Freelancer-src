@@ -62,8 +62,6 @@
 
 #pragma comment(lib, "winmm.lib")
 
-CWin3D* g_WinDebugRoot = nullptr;
-
 namespace
 {
     constexpr int MIN_PHYSICAL_MEMORY_MB = 120;
@@ -447,8 +445,6 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     RefreshLoadingProgress();
     Win3DStartupManager(g_Display.Width, g_Display.Height);
     InitUISoundTable();
-    // Always null: there is no window class "WinDebug".
-    g_WinDebugRoot = WinFactoryCreate("WinDebug", "WinDebug", nullptr, nullptr);
     if (!PumpInitMessages())
         return false;
 

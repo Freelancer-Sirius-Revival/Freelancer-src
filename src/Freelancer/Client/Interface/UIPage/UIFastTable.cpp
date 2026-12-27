@@ -340,7 +340,7 @@ bool UIFastTableEdges::LoadFromRegistry(RegKeyStack const* stack)
 bool UIFastTableEdges::SaveToKey(char const* keyName) const
 {
     RegKeyStack keys;
-    if (keys.Create(g_FreelancerRegKey, KEY_READ | KEY_WRITE) == nullptr)
+    if (keys.Create(FREELANCER_REGISTRY_KEY, KEY_READ | KEY_WRITE) == nullptr)
         return false;
     if (keys.Create(keyName, KEY_READ | KEY_WRITE) == nullptr)
         return false;
@@ -350,7 +350,7 @@ bool UIFastTableEdges::SaveToKey(char const* keyName) const
 bool UIFastTableEdges::LoadFromKey(char const* keyName)
 {
     RegKeyStack keys;
-    if (keys.Open(g_FreelancerRegKey, KEY_READ) == nullptr)
+    if (keys.Open(FREELANCER_REGISTRY_KEY, KEY_READ) == nullptr)
         return false;
     if (keys.Open(keyName, KEY_READ) == nullptr)
         return false;

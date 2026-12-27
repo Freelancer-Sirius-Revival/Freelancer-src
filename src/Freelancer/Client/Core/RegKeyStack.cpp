@@ -6,8 +6,6 @@
 
 #include <string.h>
 
-char const* g_FreelancerRegKey = "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0";
-
 RegKeyStack::RegKeyStack()
     : m_Depth(0)
 {

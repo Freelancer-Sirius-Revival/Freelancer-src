@@ -356,7 +356,7 @@ bool LoginHistory::Load()
     Records.clear();
 
     RegKeyStack keys;
-    if (keys.Open(g_FreelancerRegKey, KEY_READ) == nullptr)
+    if (keys.Open(FREELANCER_REGISTRY_KEY, KEY_READ) == nullptr)
     {
         return true;
     }
@@ -421,7 +421,7 @@ bool LoginHistory::Load()
 bool LoginHistory::Save()
 {
     RegKeyStack keys;
-    if (keys.Create(g_FreelancerRegKey, KEY_READ | KEY_WRITE) == nullptr ||
+    if (keys.Create(FREELANCER_REGISTRY_KEY, KEY_READ | KEY_WRITE) == nullptr ||
         keys.Create("MP\\Logins", KEY_READ | KEY_WRITE) == nullptr)
     {
         return true;
