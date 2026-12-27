@@ -567,6 +567,7 @@ void GoodInfoList::Load(char const* relPath)
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open goods file %s\n", __FILE__, __LINE__, fullPath);
         return;
     }
+    reader.WarnUnknownNames();
 
     while (reader.ReadHeader())
     {

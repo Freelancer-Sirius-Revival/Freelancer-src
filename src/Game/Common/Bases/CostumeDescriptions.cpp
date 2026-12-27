@@ -386,6 +386,7 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
               __FILE__, __LINE__, path);
         return;
     }
+    reader.WarnUnknownNames();
 
     // Both apply to the sections that follow. A [Skeleton] without a "sex" key resets the sex.
     int currentSex = GENDER_NONE;
@@ -459,12 +460,8 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
             int typeID = BodypartTypeFromName(reader.GetHeaderPtr());
             if (typeID != NO_BODYPART_TYPE)
             {
+                reader.AcceptName();
                 LoadBodypart(typeID, currentSex, currentSwitch, &reader);
-            }
-            else
-            {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Unknown header %s in bodyparts.ini\n",
-                      __FILE__, __LINE__, reader.GetHeaderPtr());
             }
         }
     }
@@ -482,17 +479,14 @@ void CostumeDescriptions::LoadCostumes(char const* path)
               __FILE__, __LINE__, path);
         return;
     }
+    reader.WarnUnknownNames();
 
     char nicknameText[0x400];
 
     while (reader.ReadHeader())
     {
         if (!reader.IsHeader("Costume"))
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown header %s in costumes.ini\n",
-                  __FILE__, __LINE__, reader.GetHeaderPtr());
             continue;
-        }
 
         CostumeEntry scratch;
         std::memset(&scratch, 0, sizeof(scratch));
@@ -533,12 +527,8 @@ void CostumeDescriptions::LoadCostumes(char const* path)
                 char const* keyName = reader.GetNamePtr();
                 int typeID = BodypartTypeFromName(keyName);
                 if (typeID == NO_BODYPART_TYPE)
-                {
-                    g_Fdump(FDUMP_WARNING,
-                          "%s(%d) : *** WARNING: Invalid part type %s for costume %s\n",
-                          __FILE__, __LINE__, keyName, nicknameText);
                     continue;
-                }
+                reader.AcceptName();
 
                 char const* partName = reader.GetValueString();
                 Bodypart const* part =

@@ -130,3 +130,147 @@ inline constexpr UnreadName ARCHETYPE_NAMES[] = {
     {READ_ELSEWHERE, "TradeLane", "tl_ship_splash"},
     {READ_ELSEWHERE, "TradeLane", "tl_ship_travel"},
 };
+
+// constants.ini (Constants.cpp).
+inline constexpr UnreadName CONSTANTS_NAMES[] = {
+    {READ_NOWHERE, "AsteroidConsts", WHOLE_SECTION},
+};
+
+// Rooms of bases (RoomData.cpp). numlights counts only in [FlashlightLine].
+inline constexpr UnreadName ROOM_NAMES[] = {
+    {READ_NOWHERE, "FlashlightSet", "numlights"},
+    {READ_NOWHERE, "FlashlightSet", ":gap"},
+    {READ_NOWHERE, "Hotspot", "state_send"},
+    {READ_NOWHERE, "Spiels", WHOLE_SECTION},
+};
+
+// initialworld.ini (Reputation.cpp). Reputation::LoadFeelings reads the rep lines, IServerImpl.cpp of
+// Server the time and Content the other sections.
+inline constexpr UnreadName FACTION_NAMES[] = {
+    {READ_ELSEWHERE, "Group", "rep"},
+    {READ_ELSEWHERE, "DynBaseInfo", WHOLE_SECTION},
+    {READ_ELSEWHERE, "DynSysInfo", WHOLE_SECTION},
+    {READ_ELSEWHERE, "locked_gates", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Time", WHOLE_SECTION},
+};
+
+// The names of the sections of freelancer.ini and the keys of [Data] (DataConfig.cpp). The client
+// reads the other [Data] files (DataConfigProgress.cpp, Config.cpp).
+inline constexpr UnreadName FREELANCER_INI_NAMES[] = {
+    {READ_NOWHERE, "Data", "concave"},
+    {READ_NOWHERE, "Data", "fonts_dir"},
+    {READ_NOWHERE, "Data", "stars"},
+    {READ_NOWHERE, "Server", WHOLE_SECTION},
+
+    {READ_ELSEWHERE, "Data", "debris"},
+    {READ_ELSEWHERE, "Data", "decomp_extended"},
+    {READ_ELSEWHERE, "Data", "effects"},
+    {READ_ELSEWHERE, "Data", "effect_shapes"},
+    {READ_ELSEWHERE, "Data", "fonts"},
+    {READ_ELSEWHERE, "Data", "gate_tunnels"},
+    {READ_ELSEWHERE, "Data", "HUD"},
+    {READ_ELSEWHERE, "Data", "igraph"},
+    {READ_ELSEWHERE, "Data", "intro"},
+    {READ_ELSEWHERE, "Data", "jump_effect"},
+    {READ_ELSEWHERE, "Data", "rich_fonts"},
+    {READ_ELSEWHERE, "Data", "sounds"},
+    {READ_ELSEWHERE, "Data", "voices"},
+    {READ_ELSEWHERE, "Developer", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Error", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Freelancer", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Initial MP DLLs", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Initial SP DLLs", WHOLE_SECTION},
+    {READ_ELSEWHERE, "ListServer", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Login", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Resources", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Startup", WHOLE_SECTION},
+};
+
+// System files (LoadSystemFile in Universe.cpp), which these files read too:
+//   sections, [Music]   StarSys.cpp of the client; SystemInfo.cpp of Content
+//   [Object]            SolarReps.cpp, Solar.cpp; ClientSolarGameobj.cpp of the client;
+//                       SystemInfo.cpp and SolarNpc.cpp of Content
+//   [Zone]              SystemZoneEnumerator.cpp and ZonePopulation.cpp of Content
+inline constexpr UnreadName SYSTEM_NAMES[] = {
+    {READ_NOWHERE, "AsteroidBillboards", WHOLE_SECTION},
+    {READ_NOWHERE, "Field", WHOLE_SECTION},
+    {READ_NOWHERE, "Object", "260800"},
+    {READ_NOWHERE, "Object", "ambient"},
+    {READ_NOWHERE, "Object", "ambient_color"},
+    {READ_NOWHERE, "Object", "burn_color"},
+    {READ_NOWHERE, "Object", "difficulty_level"},
+    {READ_NOWHERE, "Object", "faction"},
+    {READ_NOWHERE, "Object", "info_card"},
+    {READ_NOWHERE, "Object", "info_card_ids"},
+    {READ_NOWHERE, "Object", "info_ids"},
+    {READ_NOWHERE, "Object", "size"},
+    {READ_NOWHERE, "Zone", "attack_ids"},
+    {READ_NOWHERE, "Zone", "comment"},
+    {READ_NOWHERE, "Zone", "faction_weight"},
+    {READ_NOWHERE, "Zone", "lane_id"},
+    {READ_NOWHERE, "Zone", "pacedust"},
+    {READ_NOWHERE, "Zone", "pop_type"},
+    {READ_NOWHERE, "Zone", "power_modifier"},
+    {READ_NOWHERE, "Zone", "reputation"},
+    {READ_NOWHERE, "Zone", "sort"},
+    {READ_NOWHERE, "Zone", "spacedusr_maxparticles"},
+    {READ_NOWHERE, "Zone", "spacedust _maxparticles"},
+    {READ_NOWHERE, "Zone", "spacedust_masparticles"},
+    {READ_NOWHERE, "Zone", "spacedust_maxdust"},
+    {READ_NOWHERE, "Zone", "spin"},
+    {READ_NOWHERE, "Zone", "toughness"},
+    {READ_NOWHERE, "Zone", "tradelane_down"},
+    {READ_NOWHERE, "Zone", "zone_creation_distance"},
+
+    {READ_ELSEWHERE, "Ambient", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Archetype", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Asteroids", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Background", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Dust", WHOLE_SECTION},
+    {READ_ELSEWHERE, "EncounterParameters", WHOLE_SECTION},
+    {READ_ELSEWHERE, "LightSource", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Nebula", WHOLE_SECTION},
+    {READ_ELSEWHERE, "System", WHOLE_SECTION},
+    {READ_ELSEWHERE, "SystemInfo", WHOLE_SECTION},
+    {READ_ELSEWHERE, "TexturePanels", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Music", "battle"},
+    {READ_ELSEWHERE, "Music", "danger"},
+    {READ_ELSEWHERE, "Music", "explore"},
+    {READ_ELSEWHERE, "Object", "anim"},
+    {READ_ELSEWHERE, "Object", "atmosphere_range"},
+    {READ_ELSEWHERE, "Object", "behavior"},
+    {READ_ELSEWHERE, "Object", "comm_appr"},
+    {READ_ELSEWHERE, "Object", "destructible"},
+    {READ_ELSEWHERE, "Object", "dock_with"},
+    {READ_ELSEWHERE, "Object", "group"},
+    {READ_ELSEWHERE, "Object", "ids_info"},
+    {READ_ELSEWHERE, "Object", "ids_info_card"},
+    {READ_ELSEWHERE, "Object", "infocard_ids"},
+    {READ_ELSEWHERE, "Object", "jump_effect"},
+    {READ_ELSEWHERE, "Object", "loadout"},
+    {READ_ELSEWHERE, "Object", "msg_id_prefix"},
+    {READ_ELSEWHERE, "Object", "next_ring"},
+    {READ_ELSEWHERE, "Object", "parent"},
+    {READ_ELSEWHERE, "Object", "pilot"},
+    {READ_ELSEWHERE, "Object", "prev_ring"},
+    {READ_ELSEWHERE, "Object", "reputation"},
+    {READ_ELSEWHERE, "Object", "ring"},
+    {READ_ELSEWHERE, "Object", "rotate"},
+    {READ_ELSEWHERE, "Object", "space_costume"},
+    {READ_ELSEWHERE, "Object", "spin"},
+    {READ_ELSEWHERE, "Object", "star"},
+    {READ_ELSEWHERE, "Object", "tradelane_space_name"},
+    {READ_ELSEWHERE, "Object", "voice"},
+    {READ_ELSEWHERE, "Zone", "density"},
+    {READ_ELSEWHERE, "Zone", "density_restriction"},
+    {READ_ELSEWHERE, "Zone", "encounter"},
+    {READ_ELSEWHERE, "Zone", "max_battle_size"},
+    {READ_ELSEWHERE, "Zone", "mission_eligible"},
+    {READ_ELSEWHERE, "Zone", "mission_type"},
+    {READ_ELSEWHERE, "Zone", "population_additive"},
+    {READ_ELSEWHERE, "Zone", "relief_time"},
+    {READ_ELSEWHERE, "Zone", "repop_time"},
+    {READ_ELSEWHERE, "Zone", "tradelane_attack"},
+    {READ_ELSEWHERE, "Zone", "usage"},
+    {READ_ELSEWHERE, "Zone", "vignette_type"},
+};

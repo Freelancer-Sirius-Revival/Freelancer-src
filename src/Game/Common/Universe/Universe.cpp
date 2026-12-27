@@ -20,6 +20,7 @@
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "ReadFile/ReadFile.h"
+#include "INI/CommonFileNames.h"
 
 #include <list>
 #include <map>
@@ -727,6 +728,7 @@ namespace
 
         Reputation::SolarReps::LoadObjectVibesFromSystemINI(reader);
         reader.Reset();
+        reader.WarnUnknownNames(SYSTEM_NAMES);
 
         while (reader.ReadHeader())
         {
@@ -892,6 +894,7 @@ namespace
         INIReader reader;
         if (!reader.Open(fullPath, false))
             return (unsigned)s_Systems.size();
+        reader.WarnUnknownNames();
 
         Reputation::Vibe::BeginStaticLoad();
 

@@ -19,6 +19,7 @@
 #include "DACOM/CallDacomStricmp.h"
 #include <d3d9types.h>
 #include "X86Math/X86Math.h"
+#include "INI/CommonFileNames.h"
 
 #include <cmath>
 #include <cstring>
@@ -300,6 +301,7 @@ void RoomData::ReadFromINI(char const* relPath)
     INIReader reader;
     if (!reader.Open(fullPath, false))
         return;
+    reader.WarnUnknownNames(ROOM_NAMES);
 
     while (reader.ReadHeader())
     {

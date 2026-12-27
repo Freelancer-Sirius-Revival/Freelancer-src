@@ -10,6 +10,7 @@
 #include "Common/DecompExtended.h"
 #include "Server/ISave.h"
 #include "DACOM/DACOM.h"
+#include "INI/CommonFileNames.h"
 
 #include <algorithm>
 #include <cmath>
@@ -121,12 +122,13 @@ namespace
     }
 
     // The keys must be in the order nickname, ids_name, ids_info, ids_short_name. Without ids_info
-    // the ids_short_name key is not read.
+    // the ids_short_name key is not read. The names of the first two keys are not compared.
     void ReadGroupBlock(INIReader& reader)
     {
         FixedString<16> name;
         ClearGroupNickname(name);
         reader.ReadValue();
+        reader.AcceptName();
         CopyGroupNickname(name, reader.GetValueString());
         unsigned id = MakeID(name.Data);
 
@@ -135,6 +137,7 @@ namespace
         group.Nickname = name;
 
         reader.ReadValue();
+        reader.AcceptName();
         group.IDsName = (int)reader.GetValueFloat(0);
 
         reader.ReadValue();
@@ -149,6 +152,10 @@ namespace
         else
             group.IDsShortName = 0;
 
+        // LoadFeelings uses the rep lines. Here only their names count, for WarnUnknownNames.
+        while (reader.ReadValue())
+        {
+        }
     }
 } // namespace
 
@@ -158,6 +165,7 @@ bool __cdecl Reputation::Startup(char const* path)
     INIReader reader;
     if (!reader.Open(path, false))
         return false;
+    reader.WarnUnknownNames(FACTION_NAMES);
 
     while (reader.ReadHeader())
     {

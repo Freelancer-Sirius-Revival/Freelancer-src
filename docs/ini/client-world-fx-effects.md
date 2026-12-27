@@ -246,7 +246,7 @@ jump_in_effect = demo_jump_in
 
 A fuse is a timed sequence of actions on an object, for example the explosions and the loss of parts of a dying ship. Client and server read the same files (stock: `fx\fuse.ini` and `fx\fuse_*.ini`), each its own actions, and skip the others. The `fuse` keys of [ships, solars and collision groups](archetypes-ships-solars-asteroids.md) name the fuses.
 
-The action sections up to the next `[fuse]` belong to the `[fuse]` before them. `CClientFuse::Read` in [ClientFuse.cpp](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp) reads the actions of 5.2 to 5.6, `CServerFuse::Read` in [ServerFuse.cpp](../../src/Game/Server/ServerFuse.cpp) those of 5.5 to 5.7. Both keep the first fuse of a name.
+The action sections up to the next `[fuse]` belong to the `[fuse]` before them. `CClientFuse::Read` in [ClientFuse.cpp](../../src/Freelancer/Client/Space/Effects/ClientFuse.cpp) reads the actions of 5.2 to 5.6, `CServerFuse::Read` in [ServerFuse.cpp](../../src/Game/Server/ServerFuse.cpp) those of 5.5 to 5.7. Both keep the first fuse of a name. No program reads these keys of the original's `fuse_suprise_solar.ini`: `dmg_hp`, `dmg_obj` and `separable` in `[destroy_group]`, and `LODranges` in `[fuse]`.
 
 ### 5.1 `[fuse]` and `at_t`
 

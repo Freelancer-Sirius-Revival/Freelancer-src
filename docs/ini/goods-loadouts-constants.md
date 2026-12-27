@@ -16,7 +16,7 @@ Per-base market price tables (`market_*.ini`) are a different file type, see [wo
 
 ## constants.ini
 
-If `ReadConstants` cannot open the file, it returns false without logging an error. Otherwise it applies all recognised sections in order. Unknown keys log "Unknown Constant definition: <line>" except in `[CollisionConsts]`.
+If `ReadConstants` cannot open the file, it returns false without logging an error. Otherwise it applies all recognised sections in order. No program reads the section `[AsteroidConsts]` of the original's file.
 
 Missing keys retain their built-in defaults. Scalar keys use only the first parameter (`[0]`). Repeated sections can override earlier settings.
 
@@ -131,7 +131,7 @@ These [floating-point settings](../../src/Game/Common/Core/Constants.cpp) set cr
 
 Source: [Collision.cpp](../../src/Game/Common/Physics/Collision.cpp).
 
-Read by `Collision::Load` (called from `ReadConstants` for this header). Unknown keys are ignored without a message.
+Read by `Collision::Load` (called from `ReadConstants` for this header).
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|

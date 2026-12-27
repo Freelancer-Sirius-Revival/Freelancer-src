@@ -57,6 +57,7 @@ bool NewChar::CDatabase::Load(char const* path)
               __FILE__, __LINE__, path);
         return false;
     }
+    reader.WarnUnknownNames();
 
     // A [Package] without one of these keys has the value of the package before it.
     int packageStridName = 0;

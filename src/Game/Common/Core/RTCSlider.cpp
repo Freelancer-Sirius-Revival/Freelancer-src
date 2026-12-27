@@ -84,16 +84,12 @@ void __cdecl RtcSlider::Load(char const* path)
               __FILE__, __LINE__, path);
         return;
     }
+    reader.WarnUnknownNames();
 
     while (reader.ReadHeader())
     {
         if (!reader.IsHeader("RtcSlider"))
-        {
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: Invalid header %s in rtc performance slider ini file %s\n",
-                  __FILE__, __LINE__, reader.GetHeaderPtr(), path);
             continue;
-        }
 
         while (reader.ReadValue())
         {
@@ -120,13 +116,6 @@ void __cdecl RtcSlider::Load(char const* path)
                 }
                 unsigned nameID = CreateID(reader.GetValueString(0));
                 InsertSliderSetting(nameID, reader.GetValueFloat(1), SLIDER_COMPARE_BELOW);
-
-            }
-            else
-            {
-                g_Fdump(FDUMP_WARNING,
-                      "%s(%d) : *** WARNING: Invalid value %s in rtc performance slider ini file %s\n",
-                      __FILE__, __LINE__, reader.GetValueString(), path);
             }
         }
     }

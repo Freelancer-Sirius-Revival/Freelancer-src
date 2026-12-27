@@ -20,7 +20,7 @@ The page of `freelancer.ini` lists [all `[Data]` keys](freelancer-ini.md#data) w
 
 `Universe::Startup(path)` in [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp) loads the universe only when the reference count is zero. It clears the system, base, zone and gate tables, resolves `path` against the Data directory and creates a DOS file system rooted in the folder containing `universe.ini`.
 
-The loader reads `[Time]`, `[System]` and `[Base]` and skips all other headers without a message. If it finds no systems, it logs "could not create universe".
+The loader reads `[Time]`, `[System]` and `[Base]` and skips all other headers. If it finds no systems, it logs "could not create universe".
 
 ### 2.1 `[Time]`
 
@@ -97,7 +97,22 @@ Section [2.5](#25-object) describes `[Object]`. The server, Content and client r
 | `visit` | int | 0 | What the nav map shows before the player discovers the zone, as a sum of bits: 1 the zone, 4 the zone in the filter for mining zones, 8 its infocard. 128: the zone is never discovered. Bit 32 is always added. |
 | `ids_name`, `ids_info` | int | 0 | String IDs of the name and the infocard. |
 
-**`[Music]`**: `space` (whole value, hashed) sets the system's default space music id. Other keys are ignored. If `space` repeats, the last one wins.
+**`[Music]`**: `space` (whole value, hashed) sets the system's default space music id. The client reads the other keys. If `space` repeats, the last one wins.
+
+**Keys that no program reads.** The original's system files set them. They have no effect and give no warning.
+
+| Section | Key | Value in the original's files |
+|---|---|---|
+| `[Zone]` | `sort` | number |
+| `[Zone]` | `toughness` | number |
+| `[Zone]` | `faction_weight` | faction, number |
+| `[Zone]` | `pop_type` | words |
+| `[Zone]` | `attack_ids`, `lane_id` | numbers or names |
+| `[Zone]` | `tradelane_down` | number |
+| `[Zone]` | `comment` | text |
+| `[Zone]` | `zone_creation_distance` | `false` or 0. The key counts only in [encounter files](ai-and-encounters.md). |
+| `[Object]` | `difficulty_level` | number |
+| `[Object]` | `burn_color`, `ambient_color` | colour |
 
 ### 2.5 `[Object]`
 
@@ -145,8 +160,6 @@ In the column "Read by", *Content* is `Content.dll` in the server.
 | `behavior` | string | none | Content | Leader state graph from `AI\state_graph.db` (case-insensitive) of the solar NPC. It makes the object a solar NPC, but is used only if the object also has a `reputation`. An unknown name counts as none. |
 | `msg_id_prefix` | string (up to 63 characters) | empty | Content | Makes the object a solar NPC. No code reads the value: voice lines about a jump gate use the `msg_id_prefix` of the target system in `universe.ini`, lines about a base that of the `[MBase]`. |
 | `ring` | `[0]` zone nickname, `[1]` ini file | none | client | Creates a [texture-panel ring](client-audio-misc.md) around the zone; the file is relative to the data folder. Repeated keys create several rings. A ring whose zone is not in the system is left out with an error in the log. |
-| `burn_color` | float x3 | unset | client | Burn colour, 0 to 255 per channel. |
-| `dock_script` | string (up to 259 characters) | empty | client | Name of the dock script. |
 | `jump_effect` | id | `jump_effect_default` | client | [`[JumpGateEffect]`](client-world-fx-effects.md) of a jump. |
 | `star` | string | none | client | `[star]` of `solar\StarArch.ini` ([system visuals](client-world-fx.md#21-star)) drawn at the object. The nav map shows the object as visited whatever `visit` says; with `[NavMap] star_forces_visit = false` a later `visit` line wins. |
 
@@ -160,7 +173,7 @@ The original stops reading the reputation entry once it has the name, nickname a
 
 Read by `BaseData::ReadFromINI` in [BaseData.cpp](../../src/Game/Common/Bases/BaseData.cpp). One file per universe base, named by the `[Base] file =` value in `universe.ini` and resolved against the data path. A base whose `file` is empty is reported as an error. If the file cannot be opened, an error with the resolved path is logged. Headers other than `Base`/`BaseInfo`/`Room` log "Invalid ini block".
 
-**`[Base]` or `[BaseInfo]`** (`ReadBaseBlock`). Unknown keys log `Invalid ini data` and loading continues.
+**`[Base]` or `[BaseInfo]`** (`ReadBaseBlock`).
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -176,7 +189,7 @@ Read by `BaseData::ReadFromINI` in [BaseData.cpp](../../src/Game/Common/Bases/Ba
 | `nickname` | string | none | Whole value. Room id = `CreateID("<BASEID in hex>_<nickname>")`. |
 | `file` | path | none | Room file (section 5), relative to the data path. |
 
-A room block missing `nickname` or `file` is left out with an error line; any other key logs "Invalid ini data". Room files themselves are read lazily by `RoomData::Load` the first time the room is entered.
+A room block missing `nickname` or `file` is left out with an error line. Room files themselves are read lazily by `RoomData::Load` the first time the room is entered.
 
 Example (synthetic):
 
@@ -195,7 +208,7 @@ file = rooms\xx01_deck.ini
 
 ## 4. Market files (`[Data] markets`)
 
-`BaseDataList::LoadMarketData` in [BaseData.cpp](../../src/Game/Common/Bases/BaseData.cpp) reads one file per `markets =` key into the per-base market maps. A file that cannot be opened logs an error and is skipped. Any header other than `BaseGood` logs a warning and is skipped. Inside a block, every key other than `base` and `MarketGood` logs "Unknown ini data". [Goods, prices and dealers](../architecture/economy-and-dealers.md) documents the effect of a market line at the dealers.
+`BaseDataList::LoadMarketData` in [BaseData.cpp](../../src/Game/Common/Bases/BaseData.cpp) reads one file per `markets =` key into the per-base market maps. A file that cannot be opened logs an error and is skipped. It reads `base` and `MarketGood` in `[BaseGood]` sections. [Goods, prices and dealers](../architecture/economy-and-dealers.md) documents the effect of a market line at the dealers.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -235,7 +248,7 @@ Headers are case-insensitive. Obsolete sections and keys only produce warnings o
 | `Hotspot` | clickable areas (5.6) |
 | `FlashlightSet`, `FlashlightLine` | flashlight groups (5.7) |
 | `Cloud`, `Fog`, `GoodsCartPlacement`, `RepairRobotPlacement`, `GoodsPilePlacement`, `ShipPlacement`, `MonitorPlacement`, `Effect`, `AvailableShip`, `Billboard`, `Light`, `Lighting` | obsolete: warning only, contents ignored |
-| anything else | ignored without a message |
+| `Spiels` | in the original's files, not read |
 
 ### 5.1 `[Room]` / `[Room_Info]`
 
@@ -342,7 +355,7 @@ Each body part takes the `sex` of the most recent `[Skeleton]`, the most recent 
 | `[PetalAnimations]` | Only `anim` is read; each section is stored as one separate list. |
 | `[DetailSwitchTable]` | Switch table (6.2). Each section appends a table and becomes the "current" table. |
 | `[Accessory]` | Accessory definition (6.3). |
-| `[Body]`, `[Head]`, `[LeftHand]`, `[RightHand]` | Body-part definition (6.4); header compared case-insensitively. Any other header logs "Unknown header ... in bodyparts.ini". |
+| `[Body]`, `[Head]`, `[LeftHand]`, `[RightHand]` | Body-part definition (6.4); header compared case-insensitively. |
 
 | Section.Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -390,13 +403,13 @@ Within each body-part type, the first definition of an ID wins.
 
 ### 6.5 `[Data] costumes` (`CostumeDescriptions::LoadCostumes`)
 
-The loader logs an error if it cannot open the file. It reads only `[Costume]` sections and warns about other headers.
+The loader logs an error if it cannot open the file. It reads only `[Costume]` sections.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `nickname` | string / number | 0 | ID as for accessories. A block without `nickname` is inserted with id 0. |
 | `accessory` | nickname | none | Repeatable; up to 8 accessories (the decomp drops the ninth, the original overruns the record). An unknown accessory logs a warning. |
-| `Body`, `Head`, `LeftHand`, `RightHand` | nickname | none | The key is the body-part type (compared case-insensitively); the value is the nickname of a part of that type defined in `bodyparts`. An unknown type logs "Invalid part type"; an unknown part logs a warning. The first part with a non-zero sex fixes the costume's gender. |
+| `Body`, `Head`, `LeftHand`, `RightHand` | nickname | none | The key is the body-part type (compared case-insensitively); the value is the nickname of a part of that type defined in `bodyparts`. An unknown part logs a warning. The first part with a non-zero sex fixes the costume's gender. |
 
 A costume whose id already exists keeps the first definition.
 
@@ -447,7 +460,7 @@ Any other header or key is ignored.
 
 ## 8. Petal database (`[Data] PetalDB`)
 
-`PetalInterfaceDatabase::LoadFromINI` in [PetalInterfaceDatabase.cpp](../../src/Game/Common/Archetypes/PetalInterfaceDatabase.cpp) reads only `[ObjectTable]` sections and logs an error if it cannot open the file. The keys are `room` (category 0), `cart` (category 5, equipment cart) and `prop` (category 6), case-insensitive. An unknown key logs "Invalid category" and the line is ignored.
+`PetalInterfaceDatabase::LoadFromINI` in [PetalInterfaceDatabase.cpp](../../src/Game/Common/Archetypes/PetalInterfaceDatabase.cpp) reads only `[ObjectTable]` sections and logs an error if it cannot open the file. The keys are `room` (category 0), `cart` (category 5, equipment cart) and `prop` (category 6), case-insensitive.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -482,7 +495,7 @@ Example (synthetic): `shield_mod = shield_type_a, 0.75`.
 
 ## 12. Real-time-cutscene performance slider (`[Data] RtcSlider`)
 
-`RtcSlider::Load(path)` in [RTCSlider.cpp](../../src/Game/Common/Core/RTCSlider.cpp) reads `set` and `set_less` in `[RtcSlider]` sections. It warns about other headers and keys and logs an error if it cannot open the file.
+`RtcSlider::Load(path)` in [RTCSlider.cpp](../../src/Game/Common/Core/RTCSlider.cpp) reads `set` and `set_less` in `[RtcSlider]` sections. It logs an error if it cannot open the file.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
