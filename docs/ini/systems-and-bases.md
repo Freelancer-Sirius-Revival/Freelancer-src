@@ -204,6 +204,14 @@ Define one base character per section. The loader keeps the first definition of 
 | `character_density` | int | 0 | Maximum number of the player's characters in the room, fixtures included. BasePop fills the room up to it, one per free `Zg/NPC/m.../A` placement. |
 | `fixture` | string npc, string placement, string fidget, string role | none | Repeatable. Use `fixture = npc, placement, fidget, role`. Define the `[GF_NPC]` **before** the fixture and the placement in the room file. The loader skips fixtures missing either definition. Leave `fidget` empty for a random script. RTC scripts match the free-text role, such as `bartender` or `trader`. The loader does not validate it. |
 
+### 5.6 Set in the original data, not read
+
+| Section | Key | Example |
+|---|---|---|
+| `[BaseFaction]` | `offers_missions` | no value |
+| `[GF_NPC]` | `knowdb` | `li01_10` |
+| `[GF_NPC]` | `rumorknowdb` | `li01_13` |
+
 ---
 
 ## 6. `missions\news.ini`

@@ -20,3 +20,16 @@ inline constexpr UnreadName LOOT_PROPS_NAMES[] = {
     {READ_ELSEWHERE, "mLootProps", WHOLE_SECTION},
     {READ_ELSEWHERE, "PhantomLoot", WHOLE_SECTION},
 };
+
+// mbases.ini. All [MBase] and [BaseFaction] sections are read at the start, the others of a base
+// when a player enters it (BaseDB.cpp).
+inline constexpr UnreadName MBASES_NAMES[] = {
+    {READ_NOWHERE, "BaseFaction", "offers_missions"},
+    {READ_NOWHERE, "GF_NPC", "knowdb"},
+    {READ_NOWHERE, "GF_NPC", "rumorknowdb"},
+
+    {READ_ELSEWHERE, "BaseFaction", WHOLE_SECTION},
+    {READ_ELSEWHERE, "GF_NPC", WHOLE_SECTION},
+    {READ_ELSEWHERE, "mRoom", WHOLE_SECTION},
+    {READ_ELSEWHERE, "MVendor", WHOLE_SECTION},
+};
