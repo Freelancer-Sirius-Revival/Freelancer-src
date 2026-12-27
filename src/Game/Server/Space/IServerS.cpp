@@ -53,7 +53,7 @@ constexpr unsigned int MP_RANK_UNAVAILABLE = 0xffffffff;
 struct GroupPositionEntry
 {
     Vector Position;         // zero without a ship; not set for a member on a base
-    unsigned int BaseID;     // 0 when the member has a ship
+    UniverseBaseID BaseID;   // 0 when the member has a ship
     StarSystemID SystemID;
     unsigned int RepVibe;
 };
@@ -858,7 +858,7 @@ void IServerImpl::RequestGroupPositions(GameClientID sessionID, unsigned char* d
         entry->RepVibe = (unsigned int)member->RepVibe;
         if (member->ShipObjectID != 0)
         {
-            entry->BaseID = 0;
+            entry->BaseID = NO_BASE_ID;
             // null when the member's last base is in a system that universe.ini does not have
             CStarSystem* const memberSystem = SysDB_LookupSystem(entry->SystemID);
             CSrvGameObject* const memberShip = (memberSystem != nullptr)
@@ -1047,7 +1047,7 @@ void IServerImpl::SPRequestInvincibility(unsigned int shipID, bool invincible,
                 return;
             bool queued = false;
             std::list<CSrvGameObject*> solars;
-            system->CollectDockableSolars(solars, 0);
+            system->CollectDockableSolars(solars, NO_BASE_ID);
             for (CSrvGameObject* solar : solars)
             {
                 if (static_cast<CSrvEqObj*>(solar)->IsShipQueued(shipID))
@@ -1098,20 +1098,20 @@ void IServerImpl::SetManeuver(GameClientID sessionID, const SetManeuverInfo& inf
 // the ship lands only on the base it is docking with, and only when it is inside the docking
 // sphere of its port.
 // Retail: 0x06cf15f0
-void IServerImpl::Dock(const unsigned int& baseID, const GameClientID& sessionID)
+void IServerImpl::Dock(const UniverseBaseID& baseID, const GameClientID& sessionID)
 {
     if (SinglePlayer())
     {
         Server_LandPlayer(baseID, sessionID);
         return;
     }
-    unsigned int const queuedBaseID = AntiCheat::QueuedDockBase(baseID, sessionID);
-    if (queuedBaseID == 0) return;
+    UniverseBaseID const queuedBaseID = AntiCheat::QueuedDockBase(baseID, sessionID);
+    if (queuedBaseID == NO_BASE_ID) return;
     Server_LandPlayer(queuedBaseID, sessionID);
 }
 
 // The client enters the base later with BaseEnter. sessionID is not tested.
-void Server_LandPlayer(unsigned int baseID, GameClientID sessionID)
+void Server_LandPlayer(UniverseBaseID baseID, GameClientID sessionID)
 {
     // A ship in a jump is in no system.
     PlayerData const& slot = g_Players[sessionID];

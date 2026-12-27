@@ -421,10 +421,10 @@ SERVER_API bool __cdecl NextSystemID(StarSystemID& outID)
 
 // The base after outID; 0 gives the first. Changes the position of Universe::GetNextBase.
 // Retail: 0x06d5e910
-SERVER_API bool __cdecl NextBaseID(unsigned int& outID)
+SERVER_API bool __cdecl NextBaseID(UniverseBaseID& outID)
 {
     Universe::IBase const* base = Universe::GetFirstBase();
-    if (outID != 0)
+    if (outID != NO_BASE_ID)
     {
         while (base != nullptr)
         {
@@ -464,12 +464,12 @@ SERVER_API int __cdecl GetSystemGateConnection(const unsigned int& gateID, StarS
 }
 
 // Retail: 0x06d5e9d0
-SERVER_API int __cdecl GetBaseID(unsigned int& outID, const char* nickname)
+SERVER_API int __cdecl GetBaseID(UniverseBaseID& outID, const char* nickname)
 {
-    outID = 0;
+    outID = NO_BASE_ID;
     if (nickname == nullptr || nickname[0] == '\0')
         return PUB_RESULT_INVALID_ARGUMENT;
-    unsigned int id = Universe::GetBaseID(nickname);
+    UniverseBaseID id = Universe::GetBaseID(nickname);
     if (!IsSetID(id))
         return PUB_RESULT_INVALID_ARGUMENT;
     outID = id;
@@ -495,7 +495,7 @@ SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const StarSystemID& 
 
 // Closes the reader first. A missing file is not logged.
 // Retail: 0x06d5eab0
-SERVER_API int __cdecl BuildBaseReader(INIReader& reader, const unsigned int& baseID)
+SERVER_API int __cdecl BuildBaseReader(INIReader& reader, const UniverseBaseID& baseID)
 {
     reader.Close();
     Universe::IBase const* base = Universe::GetBase(baseID);
@@ -526,7 +526,7 @@ SERVER_API unsigned int __cdecl GetSystemNickname(char* outBuffer, unsigned int 
 
 // As GetSystemNickname.
 // Retail: 0x06d5ebc0
-SERVER_API unsigned int __cdecl GetBaseNickname(char* outBuffer, unsigned int maxLen, const unsigned int& baseID)
+SERVER_API unsigned int __cdecl GetBaseNickname(char* outBuffer, unsigned int maxLen, const UniverseBaseID& baseID)
 {
     Universe::IBase const* base = Universe::GetBase(baseID);
     if (base == nullptr)
@@ -539,7 +539,7 @@ SERVER_API unsigned int __cdecl GetBaseNickname(char* outBuffer, unsigned int ma
 }
 
 // Retail: 0x06d5ec20
-SERVER_API int __cdecl GetBaseStridName(unsigned int& outStrid, const unsigned int& baseID)
+SERVER_API int __cdecl GetBaseStridName(unsigned int& outStrid, const UniverseBaseID& baseID)
 {
     Universe::IBase const* base = Universe::GetBase(baseID);
     if (base)
@@ -552,7 +552,7 @@ SERVER_API int __cdecl GetBaseStridName(unsigned int& outStrid, const unsigned i
 
 // Only rooms with one of these names are found.
 // Retail: 0x06d5ec50
-SERVER_API int __cdecl GetLocations(const unsigned int& baseID, unsigned int* const outLocations, unsigned int maxCount, unsigned int& outCount)
+SERVER_API int __cdecl GetLocations(const UniverseBaseID& baseID, BaseRoomID* const outLocations, unsigned int maxCount, unsigned int& outCount)
 {
     static char const* const roomNames[] = {
         "Bar", "Deck", "Trader", "Equipment", "Cityscape", "ShipDealer", "Planetside"
@@ -565,7 +565,7 @@ SERVER_API int __cdecl GetLocations(const unsigned int& baseID, unsigned int* co
     }
     for (unsigned int index = 0; index < sizeof(roomNames) / sizeof(roomNames[0]); ++index)
     {
-        unsigned int roomID = MakeLocationID(baseID, roomNames[index]);
+        BaseRoomID roomID = MakeLocationID(baseID, roomNames[index]);
         if (BaseDataListGet()->GetRoomData(roomID) != nullptr && count < maxCount)
         {
             outLocations[count] = roomID;
@@ -577,7 +577,7 @@ SERVER_API int __cdecl GetLocations(const unsigned int& baseID, unsigned int* co
 }
 
 // Retail: 0x06d5ed10
-SERVER_API unsigned int __cdecl GetLocationNickname(char* outBuffer, unsigned int maxLen, const unsigned int& roomID)
+SERVER_API unsigned int __cdecl GetLocationNickname(char* outBuffer, unsigned int maxLen, const BaseRoomID& roomID)
 {
     RoomData const* room = BaseDataListGet()->GetRoomData(roomID);
     unsigned int needed = (unsigned int)room->Nickname.size() + 1;
@@ -589,7 +589,7 @@ SERVER_API unsigned int __cdecl GetLocationNickname(char* outBuffer, unsigned in
 
 // Changes the position of Universe::GetNextBase.
 // Retail: 0x06d5ed60
-SERVER_API int __cdecl GetBases(const StarSystemID& systemID, unsigned int* const outBases, unsigned int maxCount, unsigned int& outCount)
+SERVER_API int __cdecl GetBases(const StarSystemID& systemID, UniverseBaseID* const outBases, unsigned int maxCount, unsigned int& outCount)
 {
     unsigned int count = 0;
     Universe::IBase const* base = Universe::GetFirstBase();
@@ -606,7 +606,7 @@ SERVER_API int __cdecl GetBases(const StarSystemID& systemID, unsigned int* cons
     return 0;
 }
 
-SERVER_API int __cdecl GetSystem(StarSystemID& outSystemID, const unsigned int& baseID)
+SERVER_API int __cdecl GetSystem(StarSystemID& outSystemID, const UniverseBaseID& baseID)
 {
     outSystemID = NO_SYSTEM_ID;
     Universe::IBase const* base = Universe::GetBase(baseID);

@@ -156,7 +156,7 @@ namespace
         bool Contained = false;
         // The good comes with ammo.
         bool Package = false;
-        unsigned int BaseID = 0;
+        UniverseBaseID BaseID = NO_BASE_ID;
         TradeGoodID GoodID = NO_GOOD_ID;
         unsigned int Count = 0;
     };
@@ -172,7 +172,7 @@ namespace
         double PaidAt = 0.0;
         GameArchetypeID ArchID = NO_ARCHETYPE_ID;
         TradeGoodID GoodID = NO_GOOD_ID;
-        unsigned int BaseID = 0;
+        UniverseBaseID BaseID = NO_BASE_ID;
         int MaxCount = 0;
     };
 
@@ -183,7 +183,7 @@ namespace
         bool Active = false;
         int Claim = 0;
         bool Sold = false;
-        unsigned int BaseID = 0;
+        UniverseBaseID BaseID = NO_BASE_ID;
         TradeGoodID GoodID = NO_GOOD_ID;
         unsigned int Count = 0;
     };
@@ -205,7 +205,7 @@ namespace
 
         // The current and the previous place and ship, with the time of the change.
         StarSystemID KnownSystemID = NO_SYSTEM_ID;
-        unsigned int KnownBaseID = 0;
+        UniverseBaseID KnownBaseID = NO_BASE_ID;
         StarSystemID PreviousSystemID = NO_SYSTEM_ID;
         double LocationChangedAt = 0.0;
         unsigned int KnownShipID = 0;
@@ -487,9 +487,9 @@ namespace
 
     // The price that the client charges, if the server can compute it: the base must not have a
     // price variance.
-    bool ContainedUnitPrice(PlayerData const& player, unsigned int baseID, TradeGoodID goodID, int& price)
+    bool ContainedUnitPrice(PlayerData const& player, UniverseBaseID baseID, TradeGoodID goodID, int& price)
     {
-        if (baseID == 0 || baseID != player.CurrentBase)
+        if (baseID == NO_BASE_ID || baseID != player.CurrentBase)
             return false;
         if (GoodList::FindByID(goodID) == nullptr)
             return false;
@@ -508,7 +508,7 @@ namespace
     }
 
     // 0 without a price.
-    double ArchPrice(unsigned int baseID, GameArchetypeID archID)
+    double ArchPrice(UniverseBaseID baseID, GameArchetypeID archID)
     {
         CGoodInfo const* const good = GoodList::FindByArchetype(archID);
         if (good == nullptr)
@@ -524,7 +524,7 @@ namespace
     // the prices at the base is added.
     double ShipTradeBound(PlayerData const& player, CGoodInfo const& package)
     {
-        unsigned int const baseID = player.CurrentBase;
+        UniverseBaseID const baseID = player.CurrentBase;
         double const shipFraction = Resale::g_ShipFraction > 1.0f ? (double)Resale::g_ShipFraction : 1.0;
         double const usedFraction =
             Resale::g_UsedEquipmentFraction > 1.0f ? (double)Resale::g_UsedEquipmentFraction : 1.0;
@@ -558,7 +558,7 @@ namespace
             Arch2Good(item->ArchID) != sale.GoodID || (unsigned int)count != sale.Count)
         {
             ReportObserved(sessionID, "cash_sale", "claimed %d, sold %u of good %s at base %s, removed %d of item %u",
-                           sale.Claim, sale.Count, FormatLogID((unsigned int)sale.GoodID), FormatLogID(sale.BaseID),
+                           sale.Claim, sale.Count, FormatLogID((unsigned int)sale.GoodID), FormatLogID((unsigned int)sale.BaseID),
                            count, (unsigned int)equipID);
             return sale.Claim;
         }
@@ -810,7 +810,7 @@ bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, GameArche
         if (settled)
             ReportImpossible(sessionID, "mining", "system %s, player in system %s base %s",
                              FormatLogID((unsigned int)systemID), FormatLogID((unsigned int)player.SystemID),
-                             FormatLogID(player.CurrentBase));
+                             FormatLogID((unsigned int)player.CurrentBase));
         return false;
     }
     if (!IsFinite(position))
@@ -960,10 +960,10 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, Gam
     return true;
 }
 
-unsigned int QueuedDockBase(unsigned int baseID, GameClientID sessionID)
+UniverseBaseID QueuedDockBase(UniverseBaseID baseID, GameClientID sessionID)
 {
     if (!g_Players.IsValid(sessionID))
-        return 0;
+        return NO_BASE_ID;
     PlayerData const& player = g_Players[sessionID];
     unsigned int const shipID = player.ShipObjectID;
     CStarSystem* const system =
@@ -972,7 +972,7 @@ unsigned int QueuedDockBase(unsigned int baseID, GameClientID sessionID)
     {
         // A solar has the ship in its dock queue from the request until the landing.
         std::list<CSrvGameObject*> solars;
-        system->CollectDockableSolars(solars, 0);
+        system->CollectDockableSolars(solars, NO_BASE_ID);
         for (CSrvGameObject const* object : solars)
         {
             CSrvEqObj const* const solar = static_cast<CSrvEqObj const*>(object);
@@ -981,15 +981,15 @@ unsigned int QueuedDockBase(unsigned int baseID, GameClientID sessionID)
             CEqObj const* const eqobj = solar->Ceqobj();
             if (eqobj == nullptr)
                 continue;
-            unsigned int const target = eqobj->GetDockTarget();
+            UniverseBaseID const target = eqobj->GetDockTarget();
             if (Universe::GetBase(target) == nullptr)
                 continue;
             return target;
         }
     }
     ReportImpossible(sessionID, "dock", "base %s requested, ship %u not inside a docking sphere it queued for",
-                     FormatLogID(baseID), shipID);
-    return 0;
+                     FormatLogID((unsigned int)baseID), shipID);
+    return NO_BASE_ID;
 }
 
 void ObserveHail(unsigned int shipID)
@@ -1230,7 +1230,7 @@ bool AcceptSetCash(int& cash, GameClientID sessionID)
 
     // A client without changes sets the cash only when it buys a ship.
     CGoodInfo const* const package = buy.Active ? GoodList::FindByID(buy.GoodID) : nullptr;
-    if (package == nullptr || package->Category != (unsigned)GOOD_CATEGORY_SHIP || buy.BaseID == 0 ||
+    if (package == nullptr || package->Category != (unsigned)GOOD_CATEGORY_SHIP || buy.BaseID == NO_BASE_ID ||
         buy.BaseID != player.CurrentBase)
     {
         ReportImpossible(sessionID, "set_cash", "cash %d outside a ship purchase", cash);

@@ -233,31 +233,31 @@ void BaseEntry::Load(BaseData* source)
 }
 
 // The start room of the first behavior that has one, otherwise 0.
-unsigned int BaseEntry::FindBehaviorStartRoom() const
+BaseRoomID BaseEntry::FindBehaviorStartRoom() const
 {
     for (RoomEntry const& room : Rooms)
     {
         for (std::unique_ptr<CBehaviorRecord> const& behavior : room.Behaviors.GetRecords())
         {
-            if (behavior->Props.StartRoomLocationID != 0)
+            if (behavior->Props.StartRoomLocationID != NO_ROOM_ID)
                 return behavior->Props.StartRoomLocationID;
         }
     }
-    return 0;
+    return NO_ROOM_ID;
 }
 
 // A start room of a behavior replaces that of the base.
 // Retail: 0x06d12be0
 void BaseEntry::SendStartRoom(GameClientID sessionID)
 {
-    unsigned int const defaultRoom = Data->StartRoomID;
-    if (defaultRoom == 0)
+    BaseRoomID const defaultRoom = Data->StartRoomID;
+    if (defaultRoom == NO_ROOM_ID)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No start room in base %s\n", __FILE__, __LINE__, FormatLogID(Data->BaseID));
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No start room in base %s\n", __FILE__, __LINE__, FormatLogID((unsigned int)Data->BaseID));
     }
 
-    unsigned int const behaviorRoom = FindBehaviorStartRoom();
-    g_ClientInterface->SendServerSetStartRoom(sessionID, BaseID, behaviorRoom != 0 ? behaviorRoom : defaultRoom);
+    BaseRoomID const behaviorRoom = FindBehaviorStartRoom();
+    g_ClientInterface->SendServerSetStartRoom(sessionID, BaseID, behaviorRoom != NO_ROOM_ID ? behaviorRoom : defaultRoom);
 }
 
 // Retail: 0x06d13070
@@ -381,28 +381,28 @@ void BaseDB::Update(float deltaTime)
 }
 
 // Retail: 0x06d140f0
-BaseEntry* BaseDB::FindBase(unsigned int id)
+BaseEntry* BaseDB::FindBase(UniverseBaseID id)
 {
-    std::map<unsigned int, BaseEntry*>::iterator it = m_BaseMap.find(id);
+    std::map<UniverseBaseID, BaseEntry*>::iterator it = m_BaseMap.find(id);
     if (it != m_BaseMap.end())
         return it->second;
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %s is invalid\n", __FILE__, __LINE__, FormatLogID(id));
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Base %s is invalid\n", __FILE__, __LINE__, FormatLogID((unsigned int)id));
     return nullptr;
 }
 
 // Retail: 0x06d14170
-RoomEntry* BaseDB::FindLocation(unsigned int id)
+RoomEntry* BaseDB::FindLocation(BaseRoomID id)
 {
-    std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(id);
+    std::map<BaseRoomID, RoomEntry*>::iterator it = m_LocationMap.find(id);
     if (it != m_LocationMap.end())
         return it->second;
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %s is invalid\n", __FILE__, __LINE__, FormatLogID(id));
+    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Location %s is invalid\n", __FILE__, __LINE__, FormatLogID((unsigned int)id));
     return nullptr;
 }
 
 // Loads the data of all rooms.
 // Retail: 0x06d14230
-void BaseDB::LoadBase(unsigned int id)
+void BaseDB::LoadBase(UniverseBaseID id)
 {
     BaseEntry const* const base = FindBase(id);
     if (base == nullptr)
@@ -413,14 +413,14 @@ void BaseDB::LoadBase(unsigned int id)
 
 // Only tests the id; the rooms stay loaded.
 // Retail: 0x06d142c0
-void BaseDB::UnloadBase(unsigned int id)
+void BaseDB::UnloadBase(UniverseBaseID id)
 {
     FindBase(id);
 }
 
 // Creates the character of the player. LocationInfo starts the updates.
 // Retail: 0x06d14350
-void BaseDB::EnterLocation(GameClientID sessionID, unsigned int id)
+void BaseDB::EnterLocation(GameClientID sessionID, BaseRoomID id)
 {
     RoomEntry* const room = FindLocation(id);
     if (room != nullptr)
@@ -429,7 +429,7 @@ void BaseDB::EnterLocation(GameClientID sessionID, unsigned int id)
 
 // Removes the character of the player.
 // Retail: 0x06d143e0
-void BaseDB::ExitLocation(GameClientID sessionID, unsigned int id)
+void BaseDB::ExitLocation(GameClientID sessionID, BaseRoomID id)
 {
     RoomEntry* const room = FindLocation(id);
     if (room == nullptr)
@@ -452,7 +452,7 @@ void BaseDB::ExitLocation(GameClientID sessionID, unsigned int id)
 // full starts the updates and sends the start room, offers and news, each list with a message at
 // its end. Otherwise the updates stop.
 // Retail: 0x06d14570
-void BaseDB::BaseInfo(GameClientID sessionID, unsigned int id, bool full)
+void BaseDB::BaseInfo(GameClientID sessionID, UniverseBaseID id, bool full)
 {
     BaseEntry* const base = FindBase(id);
     if (base == nullptr)
@@ -473,7 +473,7 @@ void BaseDB::BaseInfo(GameClientID sessionID, unsigned int id, bool full)
 
 // The same for a room: characters, behaviors and ambient scripts.
 // Retail: 0x06d146e0
-void BaseDB::LocationInfo(GameClientID sessionID, unsigned int id, bool full)
+void BaseDB::LocationInfo(GameClientID sessionID, BaseRoomID id, bool full)
 {
     RoomEntry* const room = FindLocation(id);
     if (room == nullptr)
@@ -580,7 +580,7 @@ void BaseDB::DestroyMissionVendor(unsigned long handle)
 
 // 0 for an unknown base.
 // Retail: 0x06d15010
-int BaseDB::CountMissionVendors(unsigned int id, GameClientID sessionFilter)
+int BaseDB::CountMissionVendors(UniverseBaseID id, GameClientID sessionFilter)
 {
     BaseEntry const* const base = FindBase(id);
     if (base == nullptr)

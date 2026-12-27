@@ -129,7 +129,7 @@ SERVER_API int __cdecl GetRep(const GameClientID& playerID, int& outRep)
 }
 
 // Retail: 0x06d54bd0
-SERVER_API int __cdecl GetBase(const GameClientID& playerID, unsigned int& outBaseID)
+SERVER_API int __cdecl GetBase(const GameClientID& playerID, UniverseBaseID& outBaseID)
 {
     PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
@@ -138,7 +138,7 @@ SERVER_API int __cdecl GetBase(const GameClientID& playerID, unsigned int& outBa
 }
 
 // Retail: 0x06d54c20
-SERVER_API int __cdecl GetLocation(const GameClientID& playerID, unsigned int& outLocationID)
+SERVER_API int __cdecl GetLocation(const GameClientID& playerID, BaseRoomID& outLocationID)
 {
     PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
@@ -696,7 +696,7 @@ SERVER_API int __cdecl SendNNMessage(GameClientID playerID, unsigned int msgID)
 
 // Without the test of the dock queue that a landing by a client gets.
 // Retail: 0x06d56780
-SERVER_API int __cdecl ForceLand(GameClientID playerID, unsigned int baseID)
+SERVER_API int __cdecl ForceLand(GameClientID playerID, UniverseBaseID baseID)
 {
     // Decomp-only.
     if (!g_Players.IsValid(playerID))
