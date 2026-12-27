@@ -159,6 +159,8 @@ public:
     EquipDesc& Back() { return m_Items.back(); }
     void Add(const EquipDesc& desc) { m_Items.push_back(desc); }
     std::list<EquipDesc>::iterator Erase(std::list<EquipDesc>::const_iterator where) { return m_Items.erase(where); }
+    // The item stays at its place in memory.
+    void MoveToEnd(std::list<EquipDesc>::const_iterator where) { m_Items.splice(m_Items.end(), m_Items, where); }
     void Clear() { m_Items.clear(); }
     template <class Iterator>
     void Assign(Iterator first, Iterator last) { m_Items.assign(first, last); }

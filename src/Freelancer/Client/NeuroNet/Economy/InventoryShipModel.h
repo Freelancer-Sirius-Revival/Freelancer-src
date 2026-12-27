@@ -50,6 +50,10 @@ private:
     InventoryShipModel& operator=(const InventoryShipModel&) = delete;
 };
 
+// Sorts items of the player's ship or of a trade in space: the pages of the inventory one after the
+// other, each in the order of SortFrom. Credits come first. Pointers to the items stay valid.
+void NNSortByInventoryPage(EquipDescList& items);
+
 // Added to the price of used equipment before it is cut: rounds to the nearest credit, a half
 // credit down.
 constexpr double USED_PRICE_ROUNDING = 0.4999989867210388;

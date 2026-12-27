@@ -13,12 +13,16 @@
 #include "Interface/Controls/ShipViewControl.h"
 #include "Interface/UISounds.h"
 #include "NeuroNet/NNMessaging.h"
+#include "Space/HUD/HUDTargetBase.h"
+#include "Space/PlayerBehavior.h"
 
 #include "Common/Archetype.h"
 #include "Common/EqObjArchetype.h"
 #include "Common/GoodList.h"
+#include "Common/Hardpoint.h"
 #include "Common/INIReader.h"
 #include "Common/ResaleFractions.h"
+#include "Common/Ship.h"
 
 #include <string.h>
 #include <wchar.h>
@@ -352,6 +356,13 @@ namespace
             return classA < classB;
         return a.Desc->ArchID < b.Desc->ArchID;
     }
+
+    void SetSortName(InventorySortRecord& record)
+    {
+        record.Named = true;
+        GetIDsStringWWithRawFallback((unsigned)record.Arch->IDsName, record.Name,
+                                     (int)_countof(record.Name));
+    }
 } // namespace
 
 // Retail: 0x004c6b80
@@ -387,17 +398,87 @@ void InventoryShipModel::SortFrom(const EquipDescList* source)
         }
 
         if (ShipView != nullptr && filter == NN_FILTER_COMMODITY && record.Arch != nullptr && !item.Mission)
-        {
-            record.Named = true;
-            GetIDsStringWWithRawFallback((unsigned)record.Arch->IDsName, record.Name,
-                                         (int)_countof(record.Name));
-        }
+            SetSortName(record);
     }
 
     std::stable_sort(records.begin(), records.end(), IsListedBefore);
 
     for (const InventorySortRecord& record : records)
         Loadout.Add(*record.Desc);
+}
+
+namespace
+{
+    struct InventoryPageRecord
+    {
+        std::list<EquipDesc>::const_iterator Item;
+        NNItemFilter Filter;
+        InventorySortRecord Sort;
+    };
+
+    bool HasHardpointFor(const Archetype::CShipArchetype& ship, const CHardpointSummary& hardpoints,
+                         const Archetype::CEquipmentArchetype& equipment)
+    {
+        for (const Archetype::LegalHardpoint& hardpoint : ship.LegalHardpoints)
+        {
+            if (hardpoints.FindName(hardpoint.Name.Value) != NO_HARDPOINT &&
+                ship.CanMount(equipment, hardpoint.Name.Value))
+                return true;
+        }
+        return false;
+    }
+} // namespace
+
+void NNSortByInventoryPage(EquipDescList& items)
+{
+    // Null after the ship has exploded. All items count as usable then.
+    const CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
+    CHardpointSummary hardpoints;
+    if (ship != nullptr)
+        hardpoints.AnalyzeInstance(ship->GetIndex());
+
+    std::vector<InventoryPageRecord> records;
+    records.reserve(items.Count());
+    for (std::list<EquipDesc>::const_iterator it = items.begin(); it != items.end(); ++it)
+    {
+        // The credits are not moved, so they stay in front.
+        if (it->ArchID == NO_ARCHETYPE_ID)
+            continue;
+
+        InventoryPageRecord record;
+        record.Item = it;
+        record.Filter = NNItemFilterMode(it->ArchID);
+        record.Sort.Desc = &*it;
+        record.Sort.Arch = Archetype::GetEquipment(it->ArchID);
+        record.Sort.Usable = true;
+        record.Sort.Named = false;
+
+        // Items in the offer still belong to the loadout of the player.
+        if (NNItemNeedsHardpoint(it->ArchID))
+        {
+            if (ship != nullptr)
+                record.Sort.Usable = HasHardpointFor(*ship->Shiparch(), hardpoints, *record.Sort.Arch);
+        }
+        else if (record.Filter == NN_FILTER_AMMO)
+        {
+            record.Sort.Usable = NNListHasLauncherFor(&GetPlayerEquipDescList(), it->ArchID);
+        }
+
+        if (record.Filter == NN_FILTER_COMMODITY && !it->Mission)
+            SetSortName(record.Sort);
+        records.push_back(record);
+    }
+
+    std::stable_sort(records.begin(), records.end(),
+                     [](const InventoryPageRecord& a, const InventoryPageRecord& b)
+                     {
+                         if (a.Filter != b.Filter)
+                             return a.Filter < b.Filter;
+                         return IsListedBefore(a.Sort, b.Sort);
+                     });
+
+    for (const InventoryPageRecord& record : records)
+        items.MoveToEnd(record.Item);
 }
 
 // Retail: 0x004c6e70

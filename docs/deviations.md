@@ -218,6 +218,7 @@ These changes are always active. The [HD Edition page](hd_edition.md#features-wi
 - **Sub-target arrows.** The original shows them only for capital ships, the decomp for every ship with sub-targets.
 - **Reload time in the weapon list.** After a shot, a weapon with a delay of at least 1 s shows the seconds until its next shot at the end of its row.
 - **Ships filter of the contact list.** It also lists other players. The original lists them only under Important and All.
+- **Trade window.** In a trade between two players, the items are sorted as in the inventory: the credits first, then weapons, ammunition, external equipment, internal equipment and commodities. The original lists them in the order in which they came on board.
 - **Net worth.** The player information page also shows it in multiplayer.
 - **Group members.** The original can mark a member of the player's group as an enemy because of the reputation. In the decomp, group members are neutral for attack markers, battle music and nearest-enemy targeting, and the information window says `GROUP MEMBER`.
 - **Targeting cursor.** It has the pink or purple colour of the contact list for group members and for players who request a trade.

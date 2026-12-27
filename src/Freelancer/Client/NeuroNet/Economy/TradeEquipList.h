@@ -67,6 +67,7 @@ private:
     CTradeEquipListLine& operator=(const CTradeEquipListLine&) = delete;
 };
 
+// The entries are sorted as on the pages of the inventory.
 // The rows and the trade window point to the entries of Items. A pointer stays valid until its
 // entry is erased.
 class CTradeEquipList

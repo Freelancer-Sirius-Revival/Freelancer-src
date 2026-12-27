@@ -410,6 +410,7 @@ int CTradeEquipList::SetMoney(int count)
     else if (count != 0)
     {
         Items.Add(CreditsTemplate);
+        NNSortByInventoryPage(Items);
         credits = Items.TraverseEquipmentType(CREDITS_ARCH_ID, nullptr);
         if (credits != nullptr)
             credits->SetCount(count);
@@ -434,6 +435,7 @@ void CTradeEquipList::AddItem(const EquipDesc& item)
     EquipDesc copy(item);
     SetTradeMark(&copy, false);
     Items.AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
+    NNSortByInventoryPage(Items);
     CargoVolume = Items.GetCargoSpaceOccupied();
     UpdateScrollRange();
     Refresh();
@@ -467,6 +469,7 @@ void CTradeEquipList::Rebuild()
             continue;
         Items.Add(desc);
     }
+    NNSortByInventoryPage(Items);
 
     Refresh();
     UpdateScrollRange();
