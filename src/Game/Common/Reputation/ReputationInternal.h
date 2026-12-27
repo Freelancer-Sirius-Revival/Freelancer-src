@@ -6,7 +6,6 @@
 #include "DACOM/CallDacomStricmp.h"
 
 #include <map>
-#include <vector>
 
 namespace CmnReputation
 {
@@ -24,9 +23,5 @@ namespace CmnReputation
         std::map<ReputationGroupID, float> Feelings;
     };
 
-    // Filled by EnsureStoryFactionIDs.
-    extern std::vector<ReputationGroupID> g_StoryFactionIDs;
-
     Group const* FindGroupConst(ReputationGroupID groupID);
-    void EnsureStoryFactionIDs();
 }

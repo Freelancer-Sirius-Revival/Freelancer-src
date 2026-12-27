@@ -340,8 +340,6 @@ _GUID* __cdecl ParseGUID(char const* text, _GUID* out)
     return out;
 }
 
-double g_DaysPerSecond = 1.0 / 60.0;         // a day has 60 seconds of real time
-
 bool g_PlayerTrailAvailable = false;
 
 IDString const DEATH_COMM_FUSE = {CreateID("death_comm")};
@@ -689,6 +687,7 @@ namespace
 
     char s_FullFilename[PATH_CHARS];
 
+    bool s_SinglePlayer = true;
     bool s_IsMPServer = false;
 
     char s_ScreenshotFolder[0x20] = "FreelancerShots";
@@ -796,18 +795,16 @@ namespace
     }
 } // namespace
 
-bool g_SinglePlayer = true;
-
 // Retail: 0x06303220
 bool __cdecl SinglePlayer()
 {
-    return g_SinglePlayer;
+    return s_SinglePlayer;
 }
 
 // Retail: 0x06303210
 void __cdecl SetMultiPlayer(bool multiPlayer)
 {
-    g_SinglePlayer = !multiPlayer;
+    s_SinglePlayer = !multiPlayer;
 }
 
 bool __cdecl IsMPServer()
@@ -820,7 +817,7 @@ void __cdecl SetIsMPServer(bool isMPServer)
     s_IsMPServer = isMPServer;
     if (isMPServer)
     {
-        g_SinglePlayer = false;
+        s_SinglePlayer = false;
     }
 }
 

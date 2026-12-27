@@ -55,8 +55,8 @@ float Behavior_GetProjectedAxisThrottleXY(IObjInspect const* obj, float value);
 // node must not be null.
 Transform const* Behavior_GetTransform(IObjInspect const* node);
 
-// An attitude up to this is hostile. [NPC] hostile_attitude in decomp_extended.ini.
-extern float g_BehaviorHostileAttitude;
+// [NPC] hostile_attitude in decomp_extended.ini is the highest attitude that is hostile.
+bool Behavior_IsHostileAttitude(float attitude);
 
 // The result of CBehavior::OnUpdate.
 enum BehaviorUpdateResult

@@ -20,10 +20,8 @@
 #include <cstring>
 #include <new>
 
-using CmnReputation::EnsureStoryFactionIDs;
 using CmnReputation::Group;
 using CmnReputation::FindGroupConst;
-using CmnReputation::g_StoryFactionIDs;
 using CmnReputation::MAX_FEELING;
 using CmnReputation::MIN_FEELING;
 
@@ -47,23 +45,13 @@ namespace
     DecompExtended::Registration s_ReputationKeysRegistration(REPUTATION_KEYS);
 
     std::map<ReputationGroupID, Group> s_Groups;
-} // namespace
 
-namespace CmnReputation
-{
-    std::vector<ReputationGroupID> g_StoryFactionIDs;
-
-    Group const* FindGroupConst(ReputationGroupID groupID)
-    {
-        std::map<ReputationGroupID, Group>::const_iterator it = s_Groups.find(groupID);
-        if (it == s_Groups.end())
-            return nullptr;
-        return &it->second;
-    }
+    // Filled by EnsureStoryFactionIDs.
+    std::vector<ReputationGroupID> s_StoryFactionIDs;
 
     void EnsureStoryFactionIDs()
     {
-        if (!g_StoryFactionIDs.empty())
+        if (!s_StoryFactionIDs.empty())
             return;
 
         char name[0x80];
@@ -71,8 +59,19 @@ namespace CmnReputation
         while ((cursor = DecompExtended::NextListItem(cursor, name, sizeof(name))) != nullptr)
         {
             ReputationGroupID id = (ReputationGroupID)MakeID(name);
-            g_StoryFactionIDs.push_back(id);
+            s_StoryFactionIDs.push_back(id);
         }
+    }
+} // namespace
+
+namespace CmnReputation
+{
+    Group const* FindGroupConst(ReputationGroupID groupID)
+    {
+        std::map<ReputationGroupID, Group>::const_iterator it = s_Groups.find(groupID);
+        if (it == s_Groups.end())
+            return nullptr;
+        return &it->second;
     }
 }
 
@@ -384,9 +383,9 @@ bool __cdecl Reputation::IsStoryFaction(ReputationGroupID groupID)
 {
     EnsureStoryFactionIDs();
     unsigned index = 0;
-    for (; index < g_StoryFactionIDs.size(); ++index)
+    for (; index < s_StoryFactionIDs.size(); ++index)
     {
-        if (g_StoryFactionIDs[index] == groupID)
+        if (s_StoryFactionIDs[index] == groupID)
             return true;
     }
     return false;

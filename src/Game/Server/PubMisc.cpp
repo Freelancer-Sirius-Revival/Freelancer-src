@@ -386,7 +386,7 @@ SERVER_API IFileSystem* __cdecl GetDataPath()
 // Retail: 0x06d5e890
 SERVER_API int __cdecl GetTime(double& outTime)
 {
-    outTime = Server_GetTime() * g_DaysPerSecond;
+    outTime = Universe::SecondsToDays(Server_GetTime());
     return 0;
 }
 

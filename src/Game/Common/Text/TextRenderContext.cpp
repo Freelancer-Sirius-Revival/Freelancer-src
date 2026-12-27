@@ -325,11 +325,15 @@ namespace
 
     // Screen height / 768.
     float s_RichTextFontScale = 1.0f;
+    // Screen height / 600.
+    float s_RichTextImageScale = 1.0f;
 } // namespace
-namespace CmnText
+
+double CmnText::ScaleImageLength(int length)
 {
-    float g_RichTextImageScale = 1.0f;
+    return (double)s_RichTextImageScale * length;
 }
+
 // Variables local to this file.
 namespace
 {
@@ -450,7 +454,7 @@ bool __cdecl InitializeRichText(int screenHeight)
     }
 
     s_RichTextFontScale = (float)((double)screenHeight / FONT_REFERENCE_HEIGHT);
-    g_RichTextImageScale = (float)((double)screenHeight / IMAGE_REFERENCE_HEIGHT);
+    s_RichTextImageScale = (float)((double)screenHeight / IMAGE_REFERENCE_HEIGHT);
 
     CDeviceTRC::s_DropShadowX = (int)((double)s_RichTextFontScale + (double)s_RichTextFontScale);
     CDeviceTRC::s_DropShadowY = CDeviceTRC::s_DropShadowX;
@@ -786,12 +790,12 @@ void CDeviceTRC::ExecuteImage(const CTextImage* img, bool draw)
     if (draw)
     {
         StretchBlt(m_MHdc, m_OriginH + m_PosH, m_OriginV + m_PosV,
-                   (int)((double)g_RichTextImageScale * devImg->Width),
-                   (int)((double)g_RichTextImageScale * devImg->Height),
+                   (int)ScaleImageLength(devImg->Width),
+                   (int)ScaleImageLength(devImg->Height),
                    devImg->GetHdcSrc(), 0, 0,
                    (int)devImg->Width, (int)devImg->Height, SRCCOPY);
     }
-    m_PosH = (int)((double)g_RichTextImageScale * devImg->Width + m_PosH);
+    m_PosH = (int)(ScaleImageLength(devImg->Width) + m_PosH);
 }
 
 // A rectangle without a width or height switches the clipping off.

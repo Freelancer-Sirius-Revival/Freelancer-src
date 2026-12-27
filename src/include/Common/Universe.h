@@ -21,9 +21,6 @@ namespace Geometry { struct Sphere; struct Frustum; }
 namespace CmnAsteroid { struct LootableZoneEntry; }
 #include "Spatial.h"
 
-// Game days per second of real time, from [Time] seconds_per_day.
-COMMON_API extern double g_DaysPerSecond;
-
 namespace Archetype
 {
     struct CAsteroidArchetype;
@@ -349,6 +346,9 @@ namespace Universe
     COMMON_API bool __cdecl Startup(char const* relPath);
 
     COMMON_API void __cdecl Shutdown();
+
+    // Game days in this time of the server clock, from [Time] seconds_per_day.
+    COMMON_API double __cdecl SecondsToDays(double seconds);
 
     COMMON_API unsigned __cdecl NumSystems();  // retail: num_systems
     COMMON_API StarSystemID __cdecl GetSystemID(char const* nickname);  // retail: get_system_id

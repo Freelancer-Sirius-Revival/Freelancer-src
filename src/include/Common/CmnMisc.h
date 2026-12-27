@@ -73,10 +73,6 @@ COMMON_API wchar_t const* __cdecl FiletimeToWstring(_FILETIME const& time);
 struct _GUID;
 COMMON_API _GUID* __cdecl ParseGUID(char const* text, _GUID* out);
 
-#ifdef COMMON_EXPORTS
-// True at start. Other modules use SinglePlayer() and SetMultiPlayer().
-extern bool g_SinglePlayer;
-#endif
 COMMON_API extern bool g_PlayerTrailAvailable; // retail: PlayerTrailAvailable
 
 COMMON_API extern IDString const DEATH_COMM_FUSE;

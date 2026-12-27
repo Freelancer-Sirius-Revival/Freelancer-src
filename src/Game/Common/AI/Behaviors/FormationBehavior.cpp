@@ -20,11 +20,10 @@
 #include "AI/AISteerInternal.h"
 #include "Common/DecompExtended.h"
 
-float g_BehaviorHostileAttitude = -0.6f;
-
 // Variables local to this file.
 namespace
 {
+    float s_HostileAttitude = -0.6f;
     float s_FormationJoinRangeSq = 5000.0f * 5000.0f;
     // In metres. The second value is for the cruise engine outside of a trade lane.
     float s_FormationLookAhead = 200.0f;
@@ -49,7 +48,7 @@ namespace
                             "Distance beyond its own radius at which an escort that has passed "
                             "its formation slot aims while it cruises outside a trade lane.")
             .AtLeast(0.0),
-        DecompExtended::Float("NPC", "hostile_attitude", &g_BehaviorHostileAttitude, -0.6f,
+        DecompExtended::Float("NPC", "hostile_attitude", &s_HostileAttitude, -0.6f,
                             DecompExtended::SIDE_BOTH, "attitude (-1 to 1)",
                             "Attitude at or below which a ship counts as hostile when a ship "
                             "picks a formation leader and when a capital ship gathers the "
@@ -64,6 +63,11 @@ namespace
 
     DecompExtended::Registration s_FormationKeysRegistration(FORMATION_KEYS);
 } // namespace
+
+bool Behavior_IsHostileAttitude(float attitude)
+{
+    return !(attitude > s_HostileAttitude);
+}
 
 // Retail: 0x062cbfe0
 CFormationBehavior::CFormationBehavior()
@@ -164,7 +168,7 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
 
     float attitude = 0.0f;
     (void)target->GetAttitudeTowards(attitude, owner);
-    if (attitude > g_BehaviorHostileAttitude)
+    if (!Behavior_IsHostileAttitude(attitude))
         return EVAL_AVAILABLE;
     if (s_FormationWithHostileGroupMembers && ownShip != nullptr && ownShip->IsPlayer() &&
         targetShip != nullptr && targetShip->IsPlayer())
