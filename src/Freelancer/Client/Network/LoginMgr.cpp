@@ -40,10 +40,6 @@ CLoginMgr g_LoginMgr;
 bool g_ServerDisconnected = false;
 bool g_ServerConnected = false;
 
-// Both start at 1; only TypeSelect's multiplayer pick writes them.
-bool g_EnumerateLanHosts = true;
-bool g_InternetServerList = true;
-
 // Constants local to this file.
 namespace
 {
@@ -52,6 +48,9 @@ namespace
 
     // The list server's port (28810) unless [ListServer] port sets another.
     constexpr unsigned int DEFAULT_LIST_SERVER_PORT = 28810;
+
+    // Characters of [Freelancer] local_server that count.
+    constexpr size_t LOCAL_SERVER_NAME_MAX = 31;
 
     // The list server's view of Freelancer servers, asked for page by page.
     constexpr unsigned long SERVER_LIST_VIEW_ID = 0x65;
@@ -493,6 +492,8 @@ CLoginMgr::CLoginMgr()
     , m_ServerListChanged(false)
     , m_ServerListPage(0)
     , m_InFlightDirectEnums(0)
+    , m_InternetServerList(true)
+    , m_LocalServerModule("Server.dll")
 {
     m_SelectCharacterName[0] = L'\0';
     m_Logins.Load();
@@ -1007,10 +1008,16 @@ bool CLoginMgr::SetCurrentServer(ServerInfo const& server)
     return true;
 }
 
+void CLoginMgr::ChooseServerList(bool internet)
+{
+    m_InternetServerList = internet;
+    ResetServerLists();
+}
+
 // Retail: 0x005ab4c0
 bool CLoginMgr::CreateGun()
 {
-    if (!g_InternetServerList || m_Gun != nullptr)
+    if (!m_InternetServerList || m_Gun != nullptr)
         return true;
 
     // The same application GUID CDPServer hosts with.
@@ -1162,7 +1169,7 @@ void CLoginMgr::StartDirectEnums()
 void CLoginMgr::PingServers()
 {
     // CDPClient::m_EnumHostsHandle read directly.
-    if (g_EnumerateLanHosts && m_EnumHostsHandle == 0)
+    if (m_EnumHostsHandle == 0)
         EnumerateHosts();
 
     DWORD const now = timeGetTime();
@@ -1465,7 +1472,6 @@ void CLoginMgr::SetAppGUID(GUID const& guid)
     SetGUID(guid);
 }
 
-// The server module name goes to g_LocalServerDll, the rest into the context.
 // Retail: 0x005a82d0
 void CLoginMgr::LoadConfig(char const* iniPath)
 {
@@ -1490,13 +1496,7 @@ void CLoginMgr::LoadConfig(char const* iniPath)
                     char const* value = reader.GetValueString();
                     if (value != nullptr)
                     {
-                        size_t length = strlen(value);
-                        if (length >= sizeof(g_LocalServerDll))
-                        {
-                            length = sizeof(g_LocalServerDll) - 1;
-                        }
-                        memcpy(g_LocalServerDll, value, length);
-                        g_LocalServerDll[length] = '\0';
+                        m_LocalServerModule.assign(value, strnlen(value, LOCAL_SERVER_NAME_MAX));
                     }
                 }
                 else if (reader.IsValue("AppGUID"))
