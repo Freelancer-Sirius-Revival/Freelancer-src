@@ -358,7 +358,7 @@ namespace Hk::Player
 	// Decomp port: DecompServerApi::AddEquipment gives a docked player the item in a way that the server's cheat
 	// test accepts. FLHook left the base and entered it again for the player. Cargo that does not fit into the hold
 	// is refused, since the server disconnects a player with too much cargo.
-	cpp::result<void, Error> AddCargo(const std::variant<GameClientID, std::wstring>& player, uint iGoodId, int iCount, bool bMission)
+	cpp::result<void, Error> AddCargo(const std::variant<GameClientID, std::wstring>& player, GoodId iGoodId, int iCount, bool bMission)
 	{
 		const auto selected = SelectedClient(player);
 		if (selected.has_error())
@@ -367,7 +367,7 @@ namespace Hk::Player
 
 		// add
 		const CGoodInfo* gi = GoodList::FindByID(iGoodId);
-		const uint archId = Good2Arch(iGoodId);
+		const ArchId archId = Good2Arch(iGoodId);
 		if (!gi || !Archetype::GetEquipment(archId))
 			return cpp::fail(Error::InvalidGood);
 		if (iCount <= 0)
@@ -386,7 +386,7 @@ namespace Hk::Player
 
 		const auto add = [client, iBase, iGoodId, archId, bMission](int count) {
 			if (iBase)
-				return DecompApi::Server().AddEquipment((uint)client, archId, count, 1.0f, nullptr, bMission) != 0;
+				return DecompApi::Server().AddEquipment((uint)client, (uint)archId, count, 1.0f, nullptr, bMission) != 0;
 			return pub::Player::AddCargo(client, iGoodId, count, 1.0f, bMission) == 0;
 		};
 
@@ -425,10 +425,10 @@ namespace Hk::Player
 
 	cpp::result<void, Error> AddCargo(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscGood, int iCount, bool bMission)
 	{
-		uint iGoodId = ToInt(wscGood.c_str());
-		if (!iGoodId)
+		TradeGoodID iGoodId = (TradeGoodID)ToInt(wscGood.c_str());
+		if (iGoodId == NO_GOOD_ID)
 			pub::GetGoodID(iGoodId, wstos(wscGood).c_str());
-		if (!iGoodId)
+		if (iGoodId == NO_GOOD_ID)
 			return cpp::fail(Error::InvalidGood);
 
 		return AddCargo(player, iGoodId, iCount, bMission);
@@ -783,7 +783,7 @@ namespace Hk::Player
 
 		// Decomp port: the first port that lands the ship. The fork took port 1, which moors at a small station
 		// and does not exist at every object.
-		uint archId = 0;
+		GameArchetypeID archId = NO_ARCHETYPE_ID;
 		pub::SpaceObj::GetSolarArchetypeID(iDockObj, archId);
 		const auto* arch = Archetype::GetSolar(archId);
 		if (!arch)
@@ -966,18 +966,18 @@ namespace Hk::Player
 	}
 
 	// Decomp port: DecompServerApi::AddEquipment tells the client and the server's cheat test.
-	cpp::result<void, Error> AddEquip(const std::variant<GameClientID, std::wstring>& player, uint iGoodId, const std::string& scHardpoint)
+	cpp::result<void, Error> AddEquip(const std::variant<GameClientID, std::wstring>& player, GoodId iGoodId, const std::string& scHardpoint)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
 		if ((client == UnknownClientId) || Hk::Client::IsInCharSelectMenu(client))
 			return cpp::fail(Error::CharacterNotSelected);
 
-		const uint archId = Good2Arch(iGoodId);
-		if (!archId || !Archetype::GetEquipment(archId))
+		const ArchId archId = Good2Arch(iGoodId);
+		if (archId == NO_ARCHETYPE_ID || !Archetype::GetEquipment(archId))
 			return cpp::fail(Error::InvalidGood);
 
-		if (!DecompApi::Server().AddEquipment((uint)client, archId, 1, 1.0f, scHardpoint.c_str(), false))
+		if (!DecompApi::Server().AddEquipment((uint)client, (uint)archId, 1, 1.0f, scHardpoint.c_str(), false))
 			return cpp::fail(Error::PlayerNotDocked);
 		return {};
 	}
@@ -1004,13 +1004,13 @@ namespace Hk::Player
 	{
 		struct Item
 		{
-			uint archId;
+			GameArchetypeID archId;
 			int count;
 		};
 
 		std::vector<Item> items;
 		uint iBaseId = 0;
-		uint shipArchId = 0;
+		GameArchetypeID shipArchId = NO_ARCHETYPE_ID;
 		double fValue = 0.0;
 
 		if (ClientId client = Hk::Client::ExtractClientID(player); client != UnknownClientId && !Hk::Client::IsInCharSelectMenu(client))
@@ -1035,11 +1035,11 @@ namespace Hk::Player
 				if (!iBaseId && (key == L"base" || key == L"last_base"))
 					iBaseId = CreateID(textValue.c_str());
 				else if (key == L"cargo" || key == L"equip")
-					items.push_back({ToUInt(Trim(GetParam(value, ',', 0))), ToInt(Trim(GetParam(value, ',', 1)))});
+					items.push_back({(ArchId)ToUInt(Trim(GetParam(value, ',', 0))), ToInt(Trim(GetParam(value, ',', 1)))});
 				else if (key == L"money")
 					fValue += ToUInt(value);
 				else if (key == L"ship_archetype")
-					shipArchId = ToUInt(value);
+					shipArchId = (ArchId)ToUInt(value);
 			}
 		}
 
@@ -1047,9 +1047,9 @@ namespace Hk::Player
 		const double equipmentFraction = ServerSetting("Economy", "used_equipment_resale_fraction", 0.3);
 		for (const auto& item : items)
 		{
-			const uint goodId = Arch2Good(item.archId);
+			const GoodId goodId = Arch2Good(item.archId);
 			float fItemValue = 0.0f;
-			if (!iBaseId || !goodId || !GoodList::FindByID(goodId) || pub::Market::GetPrice(iBaseId, goodId, fItemValue) != 0)
+			if (!iBaseId || goodId == NO_GOOD_ID || !GoodList::FindByID(goodId) || pub::Market::GetPrice(iBaseId, goodId, fItemValue) != 0)
 				continue;
 
 			if (ArchIsCombinable(item.archId))
@@ -1058,7 +1058,7 @@ namespace Hk::Player
 				fValue += static_cast<double>(fItemValue) * equipmentFraction;
 		}
 
-		if (const GoodInfoList* goodList = GoodListGet(); goodList && shipArchId)
+		if (const GoodInfoList* goodList = GoodListGet(); goodList && shipArchId != NO_ARCHETYPE_ID)
 		{
 			if (const CGoodInfo* hull = goodList->FindByShipArch(shipArchId))
 				fValue += static_cast<double>(hull->Price) * ServerSetting("Economy", "ship_resale_fraction", 0.8);
@@ -1155,7 +1155,7 @@ namespace Hk::Player
 	}
 
 	// returns Ship Type
-	cpp::result<const uint, Error> GetShipID(const std::variant<GameClientID, std::wstring>& player)
+	cpp::result<const ArchId, Error> GetShipID(const std::variant<GameClientID, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		if (client == UnknownClientId)
@@ -1163,12 +1163,12 @@ namespace Hk::Player
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
 
-		uint shipId = 0;
-		pub::Player::GetShipID(client, shipId);
-		if (!shipId)
+		GameArchetypeID shipArchId = NO_ARCHETYPE_ID;
+		pub::Player::GetShipID(client, shipArchId);
+		if (shipArchId == NO_ARCHETYPE_ID)
 			return cpp::fail(Error::PlayerNotInSpace);
 
-		return shipId;
+		return shipArchId;
 	}
 
 	cpp::result<void, Error> MarkObj(const std::variant<GameClientID, std::wstring>& player, uint objId, int markStatus)

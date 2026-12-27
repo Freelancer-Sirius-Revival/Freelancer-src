@@ -21,12 +21,12 @@ struct CGoodDescList;
 // One good of a trade.
 struct COMMON_API GoodDesc
 {
-    GoodDesc() : GoodID(0), Count(-1), Price(1.0f), UnusedValue(1.0f) {}
+    GoodDesc() : GoodID(NO_GOOD_ID), Count(-1), Price(1.0f), UnusedValue(1.0f) {}
 
     static void* operator new(size_t size);
     static void operator delete(void* ptr);
 
-    unsigned GoodID;
+    TradeGoodID GoodID;
     int Count;
     float Price;
     // Sent, but nothing reads it.
@@ -59,16 +59,16 @@ struct COMMON_API CGoodDescList : public COwnerList<GoodDesc>  // retail: GoodDe
 // Adds a good. If combinable is set and the list has the good, only its count grows and the result
 // is 1, otherwise 0. unusedValue goes into GoodDesc::UnusedValue.
 // retail: add_good_item
-COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, float unusedValue,
+COMMON_API int __cdecl AddGoodItem(TradeGoodID goodID, int count, float price, float unusedValue,
                                      bool combinable, CGoodDescList* list);
 // Takes count items away, or all of them for a count of -1. Returns -1 if the list does not have
 // the good, 1 if some are left and 0 if the entry was removed.
 // retail: remove_good_item
-COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescList* list);
+COMMON_API int __cdecl RemoveGoodItem(TradeGoodID goodID, int count, CGoodDescList* list);
 
 // The last entry of the good, or null. outNode can be null.
 // retail: find_good_item
-COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList const* list, unsigned int goodID,
+COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList const* list, TradeGoodID goodID,
                                             MetaNode<GoodDesc>** outNode);
 
 // The two sides of a trade, sent over the network. The Unused members are sent, but nothing reads
@@ -133,10 +133,10 @@ struct COMMON_API CGoodInfo : public CCommReferrable  // retail: GoodInfo
     // retail: has_visual_attachment
     bool HasVisualAttachment() const { return AttachmentArchetype.Value[0] != '\0'; }
 
-    unsigned ID;
+    TradeGoodID ID;
     unsigned Category;              // GoodCategory
-    unsigned ArchID;                // the equipment or the hull
-    unsigned ShipArchID;
+    GameArchetypeID ArchID;         // the equipment or the hull
+    GameArchetypeID ShipArchID;
     float Price;
     float GoodBuyPrice;
     float BadBuyPrice;
@@ -151,12 +151,12 @@ struct COMMON_API CGoodInfo : public CCommReferrable  // retail: GoodInfo
     CacheString AttachmentArchetype;
     int IDsName;
     int IDsInfo;
-    unsigned HullGoodID;
+    TradeGoodID HullGoodID;
     // The "addon" lines by their fourth value: none, "mid" or "high".
     std::vector<EquipDesc> AddonLow;
     std::vector<EquipDesc> AddonMid;
     std::vector<EquipDesc> AddonHigh;
-    unsigned FreeAmmoArchID;
+    GameArchetypeID FreeAmmoArchID;
     int FreeAmmoCount;
 };
 
@@ -170,10 +170,10 @@ public:
     void Load(char const* relPath);  // retail: load
     void Destroy();  // retail: destroy
 
-    CGoodInfo const* FindByID(unsigned id) const;  // retail: find_by_id
+    CGoodInfo const* FindByID(TradeGoodID id) const;  // retail: find_by_id
     CGoodInfo const* FindByName(char const* name) const;  // retail: find_by_name
-    CGoodInfo const* FindByArchetype(unsigned archID) const;  // retail: find_by_archetype
-    CGoodInfo const* FindByShipArch(unsigned archID) const;  // retail: find_by_ship_arch
+    CGoodInfo const* FindByArchetype(GameArchetypeID archID) const;  // retail: find_by_archetype
+    CGoodInfo const* FindByShipArch(GameArchetypeID archID) const;  // retail: find_by_ship_arch
 
     // In the order of the files.
     std::list<CGoodInfo*> const* GetList() const;  // retail: get_list
@@ -184,8 +184,8 @@ private:
     bool ReadGoodBlock(INIReader* reader, CGoodInfo* info);  // retail: read_Good_block
 
     std::list<CGoodInfo*> m_Goods;
-    std::map<unsigned, CGoodInfo*> m_ByID;
-    std::map<unsigned, CGoodInfo*> m_ByArch;
+    std::map<TradeGoodID, CGoodInfo*> m_ByID;
+    std::map<GameArchetypeID, CGoodInfo*> m_ByArch;
 };
 
 COMMON_API void __cdecl GoodListLoad(char const* relPath);  // retail: GoodList_load
@@ -194,13 +194,13 @@ COMMON_API GoodInfoList* __cdecl GoodListGet();  // retail: GoodList_get
 
 namespace GoodList
 {
-    COMMON_API CGoodInfo const* __cdecl FindByID(unsigned id);  // retail: find_by_id
+    COMMON_API CGoodInfo const* __cdecl FindByID(TradeGoodID id);  // retail: find_by_id
     // retail: find_by_nickname
     COMMON_API CGoodInfo const* __cdecl FindByNickname(char const* name);
     // retail: find_by_archetype
-    COMMON_API CGoodInfo const* __cdecl FindByArchetype(unsigned archID);
+    COMMON_API CGoodInfo const* __cdecl FindByArchetype(GameArchetypeID archID);
 }
 
-COMMON_API unsigned int __cdecl Good2Arch(unsigned int goodID);
-COMMON_API unsigned int __cdecl Arch2Good(unsigned int archID);
-COMMON_API bool __cdecl ArchIsCombinable(unsigned int archID);  // retail: arch_is_combinable
+COMMON_API GameArchetypeID __cdecl Good2Arch(TradeGoodID goodID);
+COMMON_API TradeGoodID __cdecl Arch2Good(GameArchetypeID archID);
+COMMON_API bool __cdecl ArchIsCombinable(GameArchetypeID archID);  // retail: arch_is_combinable

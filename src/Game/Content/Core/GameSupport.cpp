@@ -291,7 +291,7 @@ namespace
         ContentPlayerShipParams params;
         params.ShipID = 0;
         pub::Player::GetShip(playerID, params.ShipID);
-        unsigned int shipArch;
+        GameArchetypeID shipArch;
         pub::Player::GetShipID(playerID, shipArch);
         params.ShipArchID = shipArch;
         GetShipMissionProperties(shipArch, &params.ClassIDs);

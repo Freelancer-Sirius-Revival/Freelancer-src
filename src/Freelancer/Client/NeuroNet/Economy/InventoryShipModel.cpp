@@ -29,7 +29,7 @@
 // Retail: 0x004c6140
 InventoryShipModel::InventoryShipModel()
     : ShipView(nullptr)
-    , ShipArchID(0)
+    , ShipArchID(NO_ARCHETYPE_ID)
     , Loadout()
 {
     InfoText = nullptr;
@@ -48,7 +48,7 @@ void InventoryShipModel::Clear()
     Loadout.Clear();
     if (ShipView != nullptr)
     {
-        ShipView->SelectGood(0, false);
+        ShipView->SelectGood(NO_GOOD_ID, false);
         ShipView->SelectInstance(-1, false);
     }
 }
@@ -58,7 +58,7 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, bool newDPConnect
 {
     if (ShipView != nullptr)
         ShipView->Reset();
-    if (ShipArchID == 0)
+    if (ShipArchID == NO_ARCHETYPE_ID)
         return;
     Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(ShipArchID);
     if (shipArch == nullptr)
@@ -86,7 +86,7 @@ void InventoryShipModel::GetCargoCapacityAndUsed(float* outCapacity, float* outU
 {
     *outCapacity = 0.0f;
     *outUsed = 0.0f;
-    if (ShipArchID == 0)
+    if (ShipArchID == NO_ARCHETYPE_ID)
         return;
     *outCapacity = Archetype::GetShip(ShipArchID)->HoldSize;
     *outUsed = Loadout.GetCargoSpaceOccupied();
@@ -144,7 +144,7 @@ bool InventoryShipModel::AddItem(EquipDesc* desc, int count, bool playSound)
 bool InventoryShipModel::HasRoomFor(EquipDesc const& desc, int count) const
 {
     float volume = 0.0f;
-    if (desc.ArchID != 0)
+    if (desc.ArchID != NO_ARCHETYPE_ID)
     {
         Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(desc.ArchID);
         if (arch != nullptr)
@@ -154,7 +154,7 @@ bool InventoryShipModel::HasRoomFor(EquipDesc const& desc, int count) const
     unsigned const need = (unsigned)(int)((double)units * volume);
     float capacity = 0.0f;
     double used = 0.0;
-    if (ShipArchID != 0)
+    if (ShipArchID != NO_ARCHETYPE_ID)
     {
         capacity = Archetype::GetShip(ShipArchID)->HoldSize;
         used = Loadout.GetCargoSpaceOccupied();
@@ -246,7 +246,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
 }
 
 // Retail: 0x004c6860
-void InventoryShipModel::PlayMountSound(unsigned archID)
+void InventoryShipModel::PlayMountSound(GameArchetypeID archID)
 {
     Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(archID);
     if (arch == nullptr)
@@ -316,7 +316,7 @@ bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, NNItemFilter
         return false;
     if (item == nullptr)
     {
-        ShipView->SelectGood(0, false);
+        ShipView->SelectGood(NO_GOOD_ID, false);
         ShipView->SelectInstance(-1, false);
         return true;
     }
@@ -333,7 +333,7 @@ bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, NNItemFilter
 
     if (item->IsInternal())
     {
-        ShipView->SelectGood(0, flag);
+        ShipView->SelectGood(NO_GOOD_ID, flag);
         ShipView->SelectInstance(-1, false);
         return true;
     }
@@ -471,9 +471,9 @@ int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* ow
 }
 
 // Retail: 0x004c6e90
-int NNShipResaleValue(unsigned shipArchID, bool applyCondition)
+int NNShipResaleValue(GameArchetypeID shipArchID, bool applyCondition)
 {
-    if (shipArchID == 0)
+    if (shipArchID == NO_ARCHETYPE_ID)
         return 0;
     unsigned const baseID = GetClientLocationCurrentBase();
     if (baseID == 0)

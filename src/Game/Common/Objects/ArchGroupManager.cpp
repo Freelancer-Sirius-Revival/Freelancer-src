@@ -52,13 +52,13 @@ void ArchGroup::LoadDamageObjs()
 {
     for (Archetype::DamageObjInfo const& damageObj : m_Arch->DmgObjs.Items)
     {
-        Archetype::CRootArchetype* const simple = Archetype::GetSimple(damageObj.Arch.ID);
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple((GameArchetypeID)damageObj.Arch.ID);
         if (simple != nullptr)
             simple->Load();
     }
     for (Archetype::DamageObjInfo const& damageObj : m_Arch->GroupDmgObjs.Items)
     {
-        Archetype::CRootArchetype* const simple = Archetype::GetSimple(damageObj.Arch.ID);
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple((GameArchetypeID)damageObj.Arch.ID);
         if (simple != nullptr)
             simple->Load();
     }
@@ -69,13 +69,13 @@ void ArchGroup::FreeDamageObjs()
 {
     for (Archetype::DamageObjInfo const& damageObj : m_Arch->DmgObjs.Items)
     {
-        Archetype::CRootArchetype* const simple = Archetype::GetSimple(damageObj.Arch.ID);
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple((GameArchetypeID)damageObj.Arch.ID);
         if (simple != nullptr)
             simple->Release();
     }
     for (Archetype::DamageObjInfo const& damageObj : m_Arch->GroupDmgObjs.Items)
     {
-        Archetype::CRootArchetype* const simple = Archetype::GetSimple(damageObj.Arch.ID);
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple((GameArchetypeID)damageObj.Arch.ID);
         if (simple != nullptr)
             simple->Release();
     }
@@ -103,7 +103,7 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
                   "%s(%d) : *** ERROR: Collision group %s of archetype 0x%08x names damage object "
                   "0x%08x for hardpoint %s, which is no simple archetype; it is left out\n",
                   __FILE__, __LINE__, m_Arch->ObjName.Value,
-                  m_Owner->GetArchetype()->GetID(), info.Arch.ID, hpName.Value);
+                  (unsigned int)m_Owner->GetArchetype()->GetID(), info.Arch.ID, hpName.Value);
             continue;
         }
 

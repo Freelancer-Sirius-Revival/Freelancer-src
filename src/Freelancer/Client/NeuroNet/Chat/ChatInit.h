@@ -199,7 +199,7 @@ int ChatGetServerMotdVersion();
 // The names are loaded once and then kept. A name that cannot be found is "????". The caches own
 // the lists.
 RenderDisplayList* ChatGetSystemName(StarSystemID systemID);
-RenderDisplayList* ChatGetShipArchName(unsigned shipArchID);
+RenderDisplayList* ChatGetShipArchName(GameArchetypeID shipArchID);
 RenderDisplayList* ChatGetBaseName(unsigned baseID);
 
 void ChatSetInputOpen(bool open);

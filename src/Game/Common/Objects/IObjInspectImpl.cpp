@@ -135,11 +135,11 @@ unsigned int const IObjInspectImpl::GetID() const
 }
 
 // Retail: 0x062bf230
-int IObjInspectImpl::GetGoodID(unsigned& outID) const
+int IObjInspectImpl::GetGoodID(TradeGoodID& outID) const
 {
     if (m_Object != nullptr && IsObjectClass(m_Object, CObject::CLASS_LOOT))
     {
-        outID = Arch2Good(static_cast<CLoot const*>(m_Object)->ContentsArch()->Nickname.ID);
+        outID = Arch2Good(static_cast<CLoot const*>(m_Object)->ContentsArch()->GetID());
         return 0;
     }
     return OBJ_RESULT_NOT_SUPPORTED;

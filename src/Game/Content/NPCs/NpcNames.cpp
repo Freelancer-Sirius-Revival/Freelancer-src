@@ -63,7 +63,7 @@ NpcNameRequest::NpcNameRequest()
     , FormationSize(1)
     , EscortNumber(0)
     , RankLevel(0)
-    , ShipArchID(0)
+    , ShipArchID(NO_ARCHETYPE_ID)
 {
 }
 

@@ -485,7 +485,7 @@ void CNNRepair::AddEquipmentItems()
         if (ShipViewEquipmentHPClass(desc.ArchID, &weapon, &shield) == HP_TYPE_COMMODITY)
             continue;
 
-        unsigned const goodID = Arch2Good(desc.ArchID);
+        TradeGoodID const goodID = Arch2Good(desc.ArchID);
         int const marketPrice = (int)ClientMarketGetPrice(market, goodID);
         int const unitRepairCost =
             (int)((double)(uint32_t)marketPrice * s_EquipmentRepairFraction);
@@ -538,9 +538,9 @@ void CNNRepair::PopulateList()
 
     float const repairScale = GetClientCurrentLocationBaseData()->ShipRepairCost;
     float const health = GetPlayerHealthScale();
-    unsigned const shipArchID = GetPlayerShipArchetypeID();
+    GameArchetypeID const shipArchID = GetPlayerShipArchetypeID();
     Archetype::CShipArchetype const* const ship =
-        shipArchID != 0 ? Archetype::GetShip(shipArchID) : nullptr;
+        shipArchID != NO_ARCHETYPE_ID ? Archetype::GetShip(shipArchID) : nullptr;
 
     AddHullItem(ship, health, repairScale);
     AddCollisionGroupItems(ship, repairScale);

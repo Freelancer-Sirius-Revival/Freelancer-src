@@ -14,7 +14,7 @@
 // The member order is not the order in the packets.
 struct RPCEquipWireRecord
 {
-    unsigned int ArchID = 0;
+    GameArchetypeID ArchID = NO_ARCHETYPE_ID;
     int Count = 0;
     float Health = 0.0f;
     unsigned short ID = 0;

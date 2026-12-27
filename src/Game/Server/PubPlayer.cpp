@@ -109,7 +109,7 @@ SERVER_API int __cdecl GetShip(const GameClientID& playerID, unsigned int& outSh
 
 // Also for a docked player.
 // Retail: 0x06d54b20
-SERVER_API int __cdecl GetShipID(const GameClientID& playerID, unsigned int& outShipArch)
+SERVER_API int __cdecl GetShipID(const GameClientID& playerID, GameArchetypeID& outShipArch)
 {
     PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
@@ -176,7 +176,7 @@ SERVER_API int __cdecl EnumerateCargo(const GameClientID& playerID, CCargoEnumer
     {
         if (item.Equipped)
             continue;
-        unsigned int const goodID = Arch2Good(item.ArchID);
+        TradeGoodID const goodID = Arch2Good(item.ArchID);
         enumerator.NotifyCargo(goodID, item.Count, item.ID);
     }
     return 0;
@@ -197,7 +197,7 @@ SERVER_API int __cdecl GetRemainingHoldSize(const GameClientID& playerID, float&
 // Puts the cargo into the ship in space or into the hold of a docked player. Mission cargo does
 // not join other stacks.
 // Retail: 0x06d54e90
-SERVER_API int __cdecl AddCargo(const GameClientID& playerID, const unsigned int& goodID,
+SERVER_API int __cdecl AddCargo(const GameClientID& playerID, const TradeGoodID& goodID,
                      unsigned int quantity, float health, bool missionFlag)
 {
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
@@ -226,7 +226,7 @@ SERVER_API int __cdecl AddCargo(const GameClientID& playerID, const unsigned int
         return 0;
     }
 
-    unsigned int const archID = Good2Arch(goodID);
+    GameArchetypeID const archID = Good2Arch(goodID);
     player->AddEquipment(archID, EquipDesc::CARGO_BAY_HP_NAME,
                      (int)quantity, health, /*equipped*/false,
                      missionFlag, /*notify*/true);
@@ -264,7 +264,7 @@ SERVER_API int __cdecl RemoveCargo(const GameClientID& playerID, unsigned short 
 
 // Every item gets a new id.
 // Retail: 0x06d550a0
-SERVER_API int __cdecl SetShipAndLoadout(const GameClientID& playerID, unsigned int shipArch,
+SERVER_API int __cdecl SetShipAndLoadout(const GameClientID& playerID, GameArchetypeID shipArch,
                                           const EquipDescVector& equipDescVector)
 {
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
@@ -311,7 +311,7 @@ SERVER_API int __cdecl GetAssetValue(const GameClientID& playerID, float& outVal
     PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
 
-    unsigned int const shipArch = player->GetShipArchetype();
+    GameArchetypeID const shipArch = player->GetShipArchetype();
     if (!IsSetID(shipArch)) return PUB_RESULT_NOT_FOUND;
 
     GoodInfoList const* goodList = GoodListGet();

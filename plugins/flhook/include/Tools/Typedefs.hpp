@@ -21,8 +21,8 @@ using ShipId = const uint;
 using EquipId = const uint;
 using BaseId = const uint;
 using RepId = const ushort;
-using GoodId = const uint;
-using ArchId = const uint;
+using GoodId = const TradeGoodID;
+using ArchId = const GameArchetypeID;
 
 // Decomp port: no such player. A helper that looks for a player returns it.
 constexpr GameClientID UnknownClientId = (GameClientID)0xFFFFFFFF;

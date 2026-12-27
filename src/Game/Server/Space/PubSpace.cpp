@@ -117,7 +117,7 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Ship archetype 0x%08x does not exist; the ship is not created\n",
-              __FILE__, __LINE__, info.ShipArchID);
+              __FILE__, __LINE__, (unsigned int)info.ShipArchID);
         return result;
     }
     shipArch->GetUndamagedCollisionGroupList(request.CollisionGroups);
@@ -132,7 +132,7 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
                   "%s(%d) : *** ERROR: Loadout 0x%08x of a ship of archetype 0x%08x does not "
                   "exist; the ship is created without it\n",
                   __FILE__, __LINE__, info.LoadoutID,
-                  info.ShipArchID);
+                  (unsigned int)info.ShipArchID);
             request.LoadoutID = 0;
         }
         else
@@ -205,7 +205,7 @@ SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInf
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Solar %s names archetype 0x%08x, which does not exist; "
                   "the solar is not created\n",
-                  __FILE__, __LINE__, solarInfo.Nickname, solarInfo.SolarArchID);
+                  __FILE__, __LINE__, solarInfo.Nickname, (unsigned int)solarInfo.SolarArchID);
             return -1;
         }
         solarArch->GetUndamagedCollisionGroupList(request.CollisionGroups);
@@ -231,7 +231,7 @@ SERVER_API int __cdecl CreateLoot(unsigned int& outID, const SpaceObj::LootInfo&
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Loot contents 0x%08x are no equipment; the loot is not created\n",
-              __FILE__, __LINE__, lootInfo.EquipArchID);
+              __FILE__, __LINE__, (unsigned int)lootInfo.EquipArchID);
         return -1;
     }
 
@@ -431,9 +431,9 @@ SERVER_API int __cdecl GetSolarRep(unsigned int vibeID, int& outRep)
 
 // -1 for an object without equipment.
 // Retail: 0x06cf8c30
-SERVER_API int __cdecl GetSolarArchetypeID(unsigned int objID, unsigned int& outArchID)
+SERVER_API int __cdecl GetSolarArchetypeID(unsigned int objID, GameArchetypeID& outArchID)
 {
-    outArchID = 0;
+    outArchID = NO_ARCHETYPE_ID;
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject const* const obj = Server_LookupLiveObject(objID);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
@@ -446,7 +446,7 @@ SERVER_API int __cdecl GetSolarArchetypeID(unsigned int objID, unsigned int& out
 
 // -1 when outName is too short.
 // Retail: 0x06cf8ca0
-SERVER_API int __cdecl GetSolarArchetypeNickname(char* outName, int maxLen, unsigned int archID)
+SERVER_API int __cdecl GetSolarArchetypeNickname(char* outName, int maxLen, GameArchetypeID archID)
 {
     if (!outName || maxLen <= 0) return PUB_RESULT_INVALID_ARGUMENT;
     Archetype::CSolarArchetype const* solar = Archetype::GetSolar(archID);
@@ -765,8 +765,8 @@ SERVER_API int __cdecl EnumerateCargo(const unsigned int& objID, CCargoEnumerato
     EquipTraverser walk(EQUIP_TYPE_CARGO);
     while (CEquip* item = ceq->GetEquipManager().Traverse(walk))
     {
-        unsigned int const goodID = Arch2Good(item->EquipArch()->GetID());
-        if (goodID != 0)
+        TradeGoodID const goodID = Arch2Good(item->EquipArch()->GetID());
+        if (goodID != NO_GOOD_ID)
         {
             enumerator.NotifyCargo(goodID, static_cast<CECargo*>(item)->GetCount(), item->GetID());
         }
@@ -873,7 +873,7 @@ SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objIDRef, int index, 
 
 // -1 for an object that is no loot.
 // Retail: 0x06cf99a0
-SERVER_API int __cdecl GetGoodID(const unsigned int& objIDRef, unsigned int& outGoodID)
+SERVER_API int __cdecl GetGoodID(const unsigned int& objIDRef, TradeGoodID& outGoodID)
 {
     if (!IsSetID(objIDRef)) return PUB_RESULT_NOT_FOUND;
     CSrvGameObject const* const obj = Server_LookupLiveObject(objIDRef);
@@ -887,11 +887,11 @@ SERVER_API int __cdecl GetGoodID(const unsigned int& objIDRef, unsigned int& out
 }
 
 // 0 in outArchID for an unknown good.
-SERVER_API int __cdecl GetArchetypeID(const unsigned int& goodID, unsigned int& outArchID)
+SERVER_API int __cdecl GetArchetypeID(const TradeGoodID& goodID, GameArchetypeID& outArchID)
 {
-    unsigned int arch = Good2Arch(goodID);
+    GameArchetypeID arch = Good2Arch(goodID);
     outArchID = arch;
-    return (arch != 0) ? 0 : PUB_RESULT_NOT_FOUND;
+    return (arch != NO_ARCHETYPE_ID) ? 0 : PUB_RESULT_NOT_FOUND;
 }
 
 // -1 for an object that is no gate or jump hole.

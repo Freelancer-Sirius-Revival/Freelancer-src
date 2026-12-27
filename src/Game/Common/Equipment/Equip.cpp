@@ -340,7 +340,7 @@ bool CEquip::IsLootable() const
 {
     // Only equipment that is a good can become loot.
     if (m_Arch->Lootable)
-        return Arch2Good(m_Arch->GetID()) != 0;
+        return Arch2Good(m_Arch->GetID()) != NO_GOOD_ID;
     return false;
 }
 
@@ -854,7 +854,7 @@ bool EquipManager::VerifyListSync(EquipDescList const& other) const
         CEquip const* equip = FindByID(desc.ID);
         if (equip == nullptr)
             return false;
-        if (desc.ArchID != equip->EquipArch()->Nickname.ID)
+        if (desc.ArchID != equip->EquipArch()->GetID())
             return false;
         double const healthDiff =
             fabs((double)desc.Health - equip->GetRelativeHealth());

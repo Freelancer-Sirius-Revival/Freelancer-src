@@ -16,7 +16,7 @@ class INIReader;
 
 struct RmBonusLootEntry
 {
-    unsigned int Archetype;
+    GameArchetypeID Archetype;
     int NumToDropMin;
     int NumToDropMax;
     float DifficultyMin;
@@ -50,7 +50,7 @@ struct RmKillableSolar
     int StringID;
     bool AnyFaction;
     std::vector<unsigned int> Factions;
-    unsigned int ArchetypeID;
+    GameArchetypeID ArchetypeID;
     unsigned int LoadoutID;
     float HitpointsMin;
     float HitpointsMax;
@@ -80,7 +80,7 @@ enum RmCriticalLootMode
 struct RmCriticalLoot
 {
     int Name;
-    unsigned int ArchetypeID;
+    GameArchetypeID ArchetypeID;
     std::vector<RmCriticalLootMode> Types;
     bool AnyFaction;
     std::vector<unsigned int> Factions;

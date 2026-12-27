@@ -35,21 +35,21 @@ namespace CmnUniverse
         File.Clear();
         SystemID = NO_SYSTEM_ID;
         StridName = 0;
-        ShipSml[0] = 0;
-        ShipSml[1] = 0;
-        ShipSml[2] = 0;
-        ShipMdm[0] = 0;
-        ShipMdm[1] = 0;
-        ShipMdm[2] = 0;
-        ShipLrg[0] = 0;
-        ShipLrg[1] = 0;
-        ShipLrg[2] = 0;
-        TerrainTiny = 0;
-        TerrainSml = 0;
-        TerrainMdm = 0;
-        TerrainLrg = 0;
-        TerrainDyna01 = 0;
-        TerrainDyna02 = 0;
+        ShipSml[0] = NO_ARCHETYPE_ID;
+        ShipSml[1] = NO_ARCHETYPE_ID;
+        ShipSml[2] = NO_ARCHETYPE_ID;
+        ShipMdm[0] = NO_ARCHETYPE_ID;
+        ShipMdm[1] = NO_ARCHETYPE_ID;
+        ShipMdm[2] = NO_ARCHETYPE_ID;
+        ShipLrg[0] = NO_ARCHETYPE_ID;
+        ShipLrg[1] = NO_ARCHETYPE_ID;
+        ShipLrg[2] = NO_ARCHETYPE_ID;
+        TerrainTiny = NO_ARCHETYPE_ID;
+        TerrainSml = NO_ARCHETYPE_ID;
+        TerrainMdm = NO_ARCHETYPE_ID;
+        TerrainLrg = NO_ARCHETYPE_ID;
+        TerrainDyna01 = NO_ARCHETYPE_ID;
+        TerrainDyna02 = NO_ARCHETYPE_ID;
         AutosaveForbidden = false;
         SpaceObjectID = 0;
         SpaceObjectVisit = 0;
@@ -70,35 +70,35 @@ namespace CmnUniverse
     char const* CBase::GetBgcsBaseRunBy() const { return BgcsBaseRunBy.c_str(); }
 
     // Retail: 0x063275a0
-    unsigned CBase::GetShipSml01() const { return ShipSml[0]; }
+    GameArchetypeID CBase::GetShipSml01() const { return ShipSml[0]; }
     // Retail: 0x063275c0
-    unsigned CBase::GetShipSml02() const { return ShipSml[1]; }
+    GameArchetypeID CBase::GetShipSml02() const { return ShipSml[1]; }
     // Retail: 0x063275e0
-    unsigned CBase::GetShipSml03() const { return ShipSml[2]; }
+    GameArchetypeID CBase::GetShipSml03() const { return ShipSml[2]; }
     // Retail: 0x0626c6b0
-    unsigned CBase::GetShipMdm01() const { return ShipMdm[0]; }
+    GameArchetypeID CBase::GetShipMdm01() const { return ShipMdm[0]; }
     // Retail: 0x062a6690
-    unsigned CBase::GetShipMdm02() const { return ShipMdm[1]; }
+    GameArchetypeID CBase::GetShipMdm02() const { return ShipMdm[1]; }
     // Retail: 0x062a33b0
-    unsigned CBase::GetShipMdm03() const { return ShipMdm[2]; }
+    GameArchetypeID CBase::GetShipMdm03() const { return ShipMdm[2]; }
     // Retail: 0x0633ba60
-    unsigned CBase::GetShipLrg01() const { return ShipLrg[0]; }
+    GameArchetypeID CBase::GetShipLrg01() const { return ShipLrg[0]; }
     // Retail: 0x062969c0
-    unsigned CBase::GetShipLrg02() const { return ShipLrg[1]; }
+    GameArchetypeID CBase::GetShipLrg02() const { return ShipLrg[1]; }
     // Retail: 0x063390f0
-    unsigned CBase::GetShipLrg03() const { return ShipLrg[2]; }
+    GameArchetypeID CBase::GetShipLrg03() const { return ShipLrg[2]; }
     // Retail: 0x0633ba70
-    unsigned CBase::GetTerrainTiny() const { return TerrainTiny; }
+    GameArchetypeID CBase::GetTerrainTiny() const { return TerrainTiny; }
     // Retail: 0x0633ba80
-    unsigned CBase::GetTerrainSml() const { return TerrainSml; }
+    GameArchetypeID CBase::GetTerrainSml() const { return TerrainSml; }
     // Retail: 0x0633ba90
-    unsigned CBase::GetTerrainMdm() const { return TerrainMdm; }
+    GameArchetypeID CBase::GetTerrainMdm() const { return TerrainMdm; }
     // Retail: 0x0633baa0
-    unsigned CBase::GetTerrainLrg() const { return TerrainLrg; }
+    GameArchetypeID CBase::GetTerrainLrg() const { return TerrainLrg; }
     // Retail: 0x0633bab0
-    unsigned CBase::GetTerrainDyna01() const { return TerrainDyna01; }
+    GameArchetypeID CBase::GetTerrainDyna01() const { return TerrainDyna01; }
     // Retail: 0x0633aff0
-    unsigned CBase::GetTerrainDyna02() const { return TerrainDyna02; }
+    GameArchetypeID CBase::GetTerrainDyna02() const { return TerrainDyna02; }
     // Retail: 0x0633bac0
     bool CBase::IsAutosaveForbidden() const { return AutosaveForbidden; }
     // Retail: 0x0633bad0

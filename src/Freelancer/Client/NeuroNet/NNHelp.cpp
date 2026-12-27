@@ -227,7 +227,7 @@ namespace
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: ship package %u has no hull good or ship archetype; "
                       "it is left out of the base's ship list\n",
-                      __FILE__, __LINE__, entry->Info.GoodID);
+                      __FILE__, __LINE__, (unsigned)entry->Info.GoodID);
                 continue;
             }
             LoadIDsIntoRdl((unsigned)ship->IDsName, card);
@@ -250,7 +250,7 @@ namespace
         {
             if (entry->Stock <= 0)
                 continue;
-            unsigned const arch = Good2Arch(entry->Info.GoodID);
+            GameArchetypeID const arch = Good2Arch(entry->Info.GoodID);
             Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(arch);
             CGoodInfo const* const info = GoodList::FindByArchetype(arch);
             float const price = ClientMarketGetPrice(&market, info->ID);
@@ -272,7 +272,7 @@ namespace
         int listed = 0;
         for (CGoodInfo const* const good : candidates)
         {
-            if (good->ArchID == 0)
+            if (good->ArchID == NO_ARCHETYPE_ID)
                 continue;
             Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(good->ArchID);
             CGoodInfo const* const info = GoodList::FindByArchetype(good->ArchID);
@@ -737,7 +737,7 @@ void CNNHelp::ShowObjectInfo(IObjRW const* object)
                     static_cast<CLoot const*>(loot)->ContentsArch();
                 if (contents != nullptr)
                 {
-                    CGoodInfo const* const good = GoodList::FindByArchetype(contents->Nickname.ID);
+                    CGoodInfo const* const good = GoodList::FindByArchetype(contents->GetID());
                     if (good != nullptr)
                         infoIDs = (unsigned)good->IDsInfo;
                     else

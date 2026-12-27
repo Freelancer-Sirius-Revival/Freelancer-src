@@ -17,7 +17,7 @@ class INIReader;
 struct NpcShipArch
 {
     IDString Nickname;
-    unsigned int ShipArchetype;
+    GameArchetypeID ShipArchetype;
     unsigned int Loadout;
     IDString Pilot;
     int StateGraph;
@@ -41,7 +41,7 @@ void __cdecl ClearNpcShipArchs();
 NpcShipArch* __cdecl FindNpcShipArch(unsigned int id, NpcShipArchMap* map);
 
 // The first archetype with this ship, by nickname id. Null when there is none.
-NpcShipArch* __cdecl FindNpcShipArchByShip(unsigned int shipArchetype, NpcShipArchMap* map);
+NpcShipArch* __cdecl FindNpcShipArchByShip(GameArchetypeID shipArchetype, NpcShipArchMap* map);
 
 // Adds the accessories to those the costume has. True when head and body are known.
 bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader);

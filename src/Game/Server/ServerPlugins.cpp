@@ -153,7 +153,7 @@ namespace
     unsigned int __cdecl GetLoadoutArchetype(unsigned int loadoutID)
     {
         Loadout::Map const* const loadout = Loadout::Get(loadoutID);
-        return loadout != nullptr ? loadout->ShipArchetypeID : 0;
+        return loadout != nullptr ? (unsigned int)loadout->ShipArchetypeID : 0;
     }
 
     int __cdecl IsChatCommand(const wchar_t* text)
@@ -181,7 +181,7 @@ namespace
             bool const sold = marketGood.Type == TRANSACTION_BUY_AND_SELL ||
                               marketGood.Type == TRANSACTION_SALE_ONLY;
             if (sold && count < capacity)
-                goods[count++] = marketGood.GoodID;
+                goods[count++] = (unsigned int)marketGood.GoodID;
         }
         return count;
     }

@@ -1389,7 +1389,7 @@ namespace Archetype
         if (launcherArch->ProjectileArchetype.IsEmpty())
             return result;
 
-        CEquipmentArchetype const* projectile = GetEquipment(launcherArch->ProjectileArchetype.ID);
+        CEquipmentArchetype const* projectile = GetEquipment((GameArchetypeID)launcherArch->ProjectileArchetype.ID);
         if (projectile == nullptr)
             return result;
 

@@ -380,8 +380,8 @@ public:
 
     // Creates loot at pos with a random velocity. containerArchID 0 or an unknown one takes the
     // container of the contents. Nothing happens for unknown contents.
-    void SpawnMinedLoot(Vector const& pos, unsigned int containerArchID,
-                          unsigned int contentsArchID, int count);
+    void SpawnMinedLoot(Vector const& pos, GameArchetypeID containerArchID,
+                          GameArchetypeID contentsArchID, int count);
 
     // Tells the players who see the ship, except skipPlayerID. Each gets only the targets that he
     // sees.
@@ -533,7 +533,7 @@ public:
                             Vector const& target, GameClientID sourceClient);
 
     // Change the cargo of a ship in space and copy the change into the player's equipment.
-    unsigned short AddCargo(CSrvGameObject* obj, unsigned int archID, unsigned int count,
+    unsigned short AddCargo(CSrvGameObject* obj, GameArchetypeID archID, unsigned int count,
                              float health, bool mission);
     void RemoveCargo(CSrvGameObject const* obj, unsigned short equipID, int count);
 

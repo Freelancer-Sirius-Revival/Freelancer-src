@@ -194,7 +194,7 @@ namespace
         {
             IDString nick;
             nick.ID = CreateID(name);
-            unsigned const id = Archetype::GetSolarID(nick);
+            GameArchetypeID const id = Archetype::GetSolarID(nick);
             if (IsSetID(id))
                 arch = Archetype::GetSolar(id);
             else
@@ -207,7 +207,7 @@ namespace
         {
             IDString nick;
             nick.ID = CreateID(name);
-            unsigned const id = Archetype::GetAsteroidID(nick);
+            GameArchetypeID const id = Archetype::GetAsteroidID(nick);
             if (IsSetID(id))
                 arch = Archetype::GetAsteroid(id);
             else

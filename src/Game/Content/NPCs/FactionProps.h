@@ -33,7 +33,7 @@ enum FactionScanLevel
 
 struct FactionScanCargo
 {
-    unsigned int Archetype;
+    GameArchetypeID Archetype;
     FactionScanLevel Level;
 };
 
@@ -68,7 +68,7 @@ struct CFactionProps : public CCommReferrable
     std::vector<FactionScanCargo> ScanForCargo;    // scan_for_cargo
     float ScanChance;
     bool ScanAnnounce;
-    std::vector<unsigned int> MarketGoods;
+    std::vector<TradeGoodID> MarketGoods;
     std::vector<unsigned int> AssassinateTargets;
     FactionLegality Legality;
     // nickname_plurality

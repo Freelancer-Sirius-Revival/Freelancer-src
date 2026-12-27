@@ -157,7 +157,7 @@ namespace
         // The good comes with ammo.
         bool Package = false;
         unsigned int BaseID = 0;
-        unsigned int GoodID = 0;
+        TradeGoodID GoodID = NO_GOOD_ID;
         unsigned int Count = 0;
     };
 
@@ -170,8 +170,8 @@ namespace
         bool Bought = false;
         // When the launcher was paid.
         double PaidAt = 0.0;
-        unsigned int ArchID = 0;
-        unsigned int GoodID = 0;
+        GameArchetypeID ArchID = NO_ARCHETYPE_ID;
+        TradeGoodID GoodID = NO_GOOD_ID;
         unsigned int BaseID = 0;
         int MaxCount = 0;
     };
@@ -184,7 +184,7 @@ namespace
         int Claim = 0;
         bool Sold = false;
         unsigned int BaseID = 0;
-        unsigned int GoodID = 0;
+        TradeGoodID GoodID = NO_GOOD_ID;
         unsigned int Count = 0;
     };
 
@@ -213,7 +213,7 @@ namespace
         double ShipChangedAt = 0.0;
 
         // What the launchers of the ship can fire, also those lost since the launch.
-        std::set<unsigned int> Munitions;
+        std::set<GameArchetypeID> Munitions;
         // Times of the server: hits by the own ship and mining reports.
         std::deque<double> HitTimes;
         std::deque<double> MiningTimes;
@@ -233,7 +233,7 @@ namespace
         // The last cash request on a base.
         double LastPaymentAt = NO_PAYMENT_TIME;
         // The ship packages bought since the landing, with their number.
-        std::map<unsigned int, unsigned int> VisitPackages;
+        std::map<TradeGoodID, unsigned int> VisitPackages;
     };
 
     std::map<GameClientID, SessionState> s_Sessions;
@@ -421,7 +421,7 @@ namespace
 
     // Adds the munitions of all launchers, also destroyed ones, and returns their shots per
     // second.
-    double ScanLaunchers(CSrvGameObject const* obj, std::set<unsigned int>& munitions)
+    double ScanLaunchers(CSrvGameObject const* obj, std::set<GameArchetypeID>& munitions)
     {
         CEqObj const* const eqobj = obj->Ceqobj();
         if (eqobj == nullptr)
@@ -445,7 +445,7 @@ namespace
     }
 
     // The longest range of the guns that fire the munition, 0 for none.
-    double GunRange(CSrvGameObject const* obj, unsigned int munitionID)
+    double GunRange(CSrvGameObject const* obj, GameArchetypeID munitionID)
     {
         CEqObj const* const eqobj = obj->Ceqobj();
         if (eqobj == nullptr)
@@ -487,7 +487,7 @@ namespace
 
     // The price that the client charges, if the server can compute it: the base must not have a
     // price variance.
-    bool ContainedUnitPrice(PlayerData const& player, unsigned int baseID, unsigned int goodID, int& price)
+    bool ContainedUnitPrice(PlayerData const& player, unsigned int baseID, TradeGoodID goodID, int& price)
     {
         if (baseID == 0 || baseID != player.CurrentBase)
             return false;
@@ -508,7 +508,7 @@ namespace
     }
 
     // 0 without a price.
-    double ArchPrice(unsigned int baseID, unsigned int archID)
+    double ArchPrice(unsigned int baseID, GameArchetypeID archID)
     {
         CGoodInfo const* const good = GoodList::FindByArchetype(archID);
         if (good == nullptr)
@@ -558,7 +558,7 @@ namespace
             Arch2Good(item->ArchID) != sale.GoodID || (unsigned int)count != sale.Count)
         {
             ReportObserved(sessionID, "cash_sale", "claimed %d, sold %u of good %s at base %s, removed %d of item %u",
-                           sale.Claim, sale.Count, FormatLogID(sale.GoodID), FormatLogID(sale.BaseID),
+                           sale.Claim, sale.Count, FormatLogID((unsigned int)sale.GoodID), FormatLogID(sale.BaseID),
                            count, (unsigned int)equipID);
             return sale.Claim;
         }
@@ -579,7 +579,7 @@ namespace
         }
         if (amount != sale.Claim)
             ReportObserved(sessionID, "cash_sale", "claimed %d, paid %d for %d of good %s", sale.Claim, amount, count,
-                           FormatLogID(sale.GoodID));
+                           FormatLogID((unsigned int)sale.GoodID));
         return amount;
     }
 
@@ -732,7 +732,7 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
     {
         ReportImpossible(sessionID, "munition_hit", "attacker %s, object %s of player %u, munition %s",
                          FormatLogID(info.AttackerID), FormatLogID(info.ObjectID), (unsigned int)victimOwner,
-                         FormatLogID(info.ProjectileArchID));
+                         FormatLogID((unsigned int)info.ProjectileArchID));
         return false;
     }
 
@@ -742,11 +742,11 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
         CSrvGameObject const* const attacker = Server_LookupGameObject(info.AttackerID);
         if (attacker == nullptr || attacker->Ceqobj() == nullptr)
             return true;
-        std::set<unsigned int> munitions;
+        std::set<GameArchetypeID> munitions;
         ScanLaunchers(attacker, munitions);
         if (munitions.count(info.ProjectileArchID) == 0)
             ReportObserved(sessionID, "munition_source", "attacker %s carries no launcher of munition %s",
-                           FormatLogID(info.AttackerID), FormatLogID(info.ProjectileArchID));
+                           FormatLogID(info.AttackerID), FormatLogID((unsigned int)info.ProjectileArchID));
         return true;
     }
 
@@ -757,7 +757,7 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
     if (state->Munitions.count(info.ProjectileArchID) == 0)
     {
         ReportImpossible(sessionID, "munition_hit", "ship %u carries no launcher of munition %s",
-                         player.ShipObjectID, FormatLogID(info.ProjectileArchID));
+                         player.ShipObjectID, FormatLogID((unsigned int)info.ProjectileArchID));
         return false;
     }
     if (ship == nullptr)
@@ -778,7 +778,7 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
         double const allowed = range * (1.0 + s_HitRangeMargin / 100.0) + RANGE_SLACK;
         if (distance > allowed)
             ReportMeasured(sessionID, "hit_range", "object %s %.0f m from the ship, munition %s, %.0f m allowed",
-                           FormatLogID(info.ObjectID), distance, FormatLogID(info.ProjectileArchID), allowed);
+                           FormatLogID(info.ObjectID), distance, FormatLogID((unsigned int)info.ProjectileArchID), allowed);
 
         double const offset = Distance(info.HitPos, victimPos);
         double const allowedOffset = radius * (1.0 + s_HitRangeMargin / 100.0) + RANGE_SLACK;
@@ -790,8 +790,8 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
     return true;
 }
 
-bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, unsigned int lootID,
-                        unsigned int secondaryLoot, unsigned int quantity, GameClientID sessionID)
+bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, GameArchetypeID lootID,
+                        GameArchetypeID secondaryLoot, unsigned int quantity, GameClientID sessionID)
 {
     if (SinglePlayer())
         return true;
@@ -842,7 +842,8 @@ bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, unsigned 
         CmnAsteroid::LootableZoneEntry const* const loot = zone->GetLootableInfo();
         if (loot == nullptr)
             continue;
-        if (loot->DynamicLootContainerID.ID != lootID || loot->DynamicLootCommodityID.ID != secondaryLoot)
+        if ((GameArchetypeID)loot->DynamicLootContainerID.ID != lootID ||
+            (GameArchetypeID)loot->DynamicLootCommodityID.ID != secondaryLoot)
             continue;
         long long const minimum = loot->DynamicLootCountMin;
         long long const maximum = 2LL * loot->DynamicLootCountMax - loot->DynamicLootCountMin;
@@ -853,14 +854,14 @@ bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, unsigned 
 
         if (inSpaceHere)
         {
-            std::set<unsigned int> munitions;
+            std::set<GameArchetypeID> munitions;
             double const rate = ship != nullptr ? ScanLaunchers(ship, munitions) : 0.0;
             MeasureRate(state->MiningTimes, rate, s_MiningRateMargin, sessionID, "mining_rate");
         }
         return true;
     }
     ReportImpossible(sessionID, "mining", "no lootable zone drops loot %s / %s x%u near the position",
-                     FormatLogID(lootID), FormatLogID(secondaryLoot), quantity);
+                     FormatLogID((unsigned int)lootID), FormatLogID((unsigned int)secondaryLoot), quantity);
     return false;
 }
 
@@ -1067,7 +1068,7 @@ void MeasureTradeDistance(GameClientID sessionID, CSrvGameObject const* ownShip,
 void ReportDetector(PlayerData const& player, char const* reason, long long surplus)
 {
     // What the player has more of than at the landing.
-    std::map<unsigned int, long long> counts;
+    std::map<GameArchetypeID, long long> counts;
     for (EquipDesc const& item : player.Equipment)
         counts[item.ArchID] += item.Count;
     for (EquipDesc const& item : player.EquipSnapshot)
@@ -1078,7 +1079,7 @@ void ReportDetector(PlayerData const& player, char const* reason, long long surp
         if (count <= 0)
             continue;
         char item[40];
-        snprintf(item, sizeof(item), "%s%u x%lld", items.empty() ? "" : ", ", archID, count);
+        snprintf(item, sizeof(item), "%s%u x%lld", items.empty() ? "" : ", ", (unsigned int)archID, count);
         if (items.size() + strlen(item) > MAX_REPORTED_ITEM_CHARS)
             break;
         items += item;
@@ -1089,7 +1090,7 @@ void ReportDetector(PlayerData const& player, char const* reason, long long surp
     WriteLine(player.ClientID, "detector", text);
 }
 
-int PackageCountThisVisit(GameClientID sessionID, unsigned int archID)
+int PackageCountThisVisit(GameClientID sessionID, GameArchetypeID archID)
 {
     SessionState const* const state = MultiplayerState(sessionID);
     if (state == nullptr)
@@ -1135,7 +1136,7 @@ void OnGoodBuy(GFGoodBuyInfo const& info, GameClientID sessionID)
     buy.BaseID = info.BaseID;
     buy.GoodID = info.GoodID;
     buy.Count = info.Count;
-    buy.Package = good != nullptr && good->FreeAmmoArchID != 0 && good->FreeAmmoCount > 0;
+    buy.Package = good != nullptr && good->FreeAmmoArchID != NO_ARCHETYPE_ID && good->FreeAmmoCount > 0;
     buy.Contained = good != nullptr && info.BaseID == player.CurrentBase &&
                     good->Category != (unsigned)GOOD_CATEGORY_SHIP &&
                     good->Category != (unsigned)GOOD_CATEGORY_SHIP_HULL && info.Count > 0 &&
@@ -1187,7 +1188,7 @@ bool CashChange(int& delta, GameClientID sessionID)
         if (buy.Package)
         {
             CGoodInfo const* const good = GoodList::FindByID(buy.GoodID);
-            unsigned int const ammoGood = Arch2Good(good->FreeAmmoArchID);
+            TradeGoodID const ammoGood = Arch2Good(good->FreeAmmoArchID);
             int ammoPrice = 0;
             if (!ContainedUnitPrice(player, buy.BaseID, ammoGood, ammoPrice))
                 return true;
@@ -1202,7 +1203,7 @@ bool CashChange(int& delta, GameClientID sessionID)
         }
         if (amount != delta)
             ReportObserved(sessionID, "cash_buy", "claimed %d, charged %d for %u of good %s", delta, amount,
-                           buy.Count, FormatLogID(buy.GoodID));
+                           buy.Count, FormatLogID((unsigned int)buy.GoodID));
         delta = amount;
         return true;
     }
@@ -1242,12 +1243,12 @@ bool AcceptSetCash(int& cash, GameClientID sessionID)
         return true;
     int const capped = bound >= (double)INT_MAX ? INT_MAX : (int)bound;
     ReportObserved(sessionID, "set_cash", "claimed %d, capped at %d for ship package %s", cash, capped,
-                   FormatLogID(buy.GoodID));
+                   FormatLogID((unsigned int)buy.GoodID));
     cash = capped;
     return true;
 }
 
-void OnAddItem(unsigned int archID, int count, GameClientID sessionID)
+void OnAddItem(GameArchetypeID archID, int count, GameClientID sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)

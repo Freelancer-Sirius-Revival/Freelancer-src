@@ -93,8 +93,8 @@ struct CGuideDesc : public CGuideDescBase
     unsigned int const* WanderZone = nullptr;
     // The good the ship brings to its destination and the good it takes back. They change
     // places on the way back.
-    unsigned int TradeGood = 0;
-    unsigned int ReturnGood = 0;
+    TradeGoodID TradeGood = NO_GOOD_ID;
+    TradeGoodID ReturnGood = NO_GOOD_ID;
     // Where the ship comes from and where it goes, and the bases there. The bases can be null.
     unsigned int OriginID = 0;
     unsigned int DestinationID = 0;

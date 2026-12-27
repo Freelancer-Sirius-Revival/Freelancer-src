@@ -111,7 +111,7 @@ CELauncher::CELauncher(unsigned typeBits, CEqObj* ownerObj, unsigned short equip
         m_Barrels[barrel].EngineIndex = INVALID_INSTANCE_INDEX;
 
     Archetype::CLauncherArchetype const* launcherArch = static_cast<Archetype::CLauncherArchetype*>(m_Arch);
-    m_Projectile = Archetype::GetEquipment(launcherArch->ProjectileArchetype.ID);
+    m_Projectile = Archetype::GetEquipment((GameArchetypeID)launcherArch->ProjectileArchetype.ID);
     if (m_Projectile == nullptr)
     {
         g_Fdump(FDUMP_ERROR,

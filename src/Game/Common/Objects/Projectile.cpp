@@ -161,7 +161,7 @@ void CGuided::Init(CreateParms const& parms)
     if (mun->Motor.IsEmpty())
         m_MotorArch = nullptr;
     else
-        m_MotorArch = Archetype::GetMotor(mun->Motor.ID);
+        m_MotorArch = Archetype::GetMotor((GameArchetypeID)mun->Motor.ID);
 }
 
 // Retail: 0x062acd40

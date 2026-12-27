@@ -458,7 +458,7 @@ void StoryStarResolveIDs(FmtStr const* text)
         }
         case FmtStr::TAG_GOOD:
         {
-            CGoodInfo const* const good = GoodList::FindByID(id);
+            CGoodInfo const* const good = GoodList::FindByID((TradeGoodID)id);
             node->Value = good == nullptr ? 0 : (unsigned)good->IDsName;
             break;
         }

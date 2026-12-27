@@ -148,6 +148,10 @@ include/Tools/Macros.hpp, include/Tools/Typedefs.hpp
     Autobuy.cpp, Autobuy.h, Betting.cpp, Betting.h, BountyHunt.cpp, BountyHunt.h, CashManager.cpp,
     Condata.cpp, Condata.h, CrashCatcher.cpp, KillTracker.cpp, KillTracker.h, Mark.h, Timers.cpp of
     mark, Message.cpp, Message.h and MiscCommands.h.
+  - ArchId and GoodId are the decomp's types for the ID of an archetype and of a good (GameArchetypeID and
+    TradeGoodID in Common/IDTypes.h), used as SystemId. The other files with this change are
+    include/Tools/Hk.hpp and Structs.hpp; source/CCmds.cpp; source/Helpers/Client.cpp and Player.cpp;
+    source/Hooks/ServerCalls.cpp; and of the plugins Autobuy.cpp, Autobuy.h and KillTracker.cpp.
 source/Hooks/ServerHooks.cpp (see Source)
   - The notice about the purpose of the port behind "FLHook Ready", and a line that names the command help.
   - The memory-patched IServerImpl wrappers replaced by the handlers of the decomp's hooks;

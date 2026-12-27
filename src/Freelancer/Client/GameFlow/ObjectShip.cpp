@@ -102,7 +102,7 @@ ObjectShipEngineFX::~ObjectShipEngineFX()
 }
 
 // Retail: 0x00446ca0
-void ObjectShipEngineFX::Start(unsigned archID, float lifetime, InstanceIndex instance,
+void ObjectShipEngineFX::Start(GameArchetypeID archID, float lifetime, InstanceIndex instance,
                                 Vector const& pos, Matrix const& orient)
 {
     Particles.Destroy();
@@ -413,7 +413,7 @@ void CObjectShip::StartEngineEffects()
     if (it == list.end())
         return;
 
-    unsigned const archID = it->GetArchID();
+    GameArchetypeID const archID = it->GetArchID();
     int const nozzles = m_Ship->NumExhaustNozzles;
     CacheString hpName;
     for (int number = 1; number <= nozzles; ++number)
@@ -543,13 +543,13 @@ void CObjectShip::SetEquipment(EquipDescList const* list)
 }
 
 // Retail: 0x00448680
-void CObjectShip::SetShipArchetype(unsigned archID)
+void CObjectShip::SetShipArchetype(GameArchetypeID archID)
 {
     m_Ship = Archetype::GetShip(archID);
 }
 
 // Retail: 0x004477d0
-void CObjectShip::MountEquipment(int combined, unsigned archID, unsigned short /*Id*/,
+void CObjectShip::MountEquipment(int combined, GameArchetypeID archID, unsigned short /*Id*/,
                                  CacheString const* hardpoint, int /*Count*/, float /*Health*/)
 {
     // Compares the pointer: names of hardpoints are shared strings.
@@ -567,7 +567,7 @@ void CObjectShip::MountEquipment(int combined, unsigned archID, unsigned short /
 }
 
 // Retail: 0x00447850
-void CObjectShip::UnmountEquipment(int removeResult, unsigned /*ArchId*/, unsigned /*Id*/,
+void CObjectShip::UnmountEquipment(int removeResult, GameArchetypeID /*ArchId*/, unsigned /*Id*/,
                                    CacheString const* hardpoint, unsigned /*Count*/)
 {
     if (hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
@@ -762,7 +762,7 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
         for (Archetype::DamageObjInfo const& damageObj : group->DmgObjs.Items)
         {
             char const* const hpName = damageObj.Hardpoint.Value;
-            Archetype::CRootArchetype const* const arch = Archetype::GetSimple(damageObj.Arch.ID);
+            Archetype::CRootArchetype const* const arch = Archetype::GetSimple((GameArchetypeID)damageObj.Arch.ID);
             if (arch == nullptr)
             {
                 g_Fdump(FDUMP_ERROR,

@@ -581,9 +581,9 @@ namespace
     void MakeMissionOffer(BaseNpc const& npc, CContentPlayerState const* player, BarOffer* out)
     {
         std::vector<BaseNpcMission>::const_iterator mission = PickRandom(npc.Missions);
-        unsigned int shipID = 0;
-        pub::Player::GetShipID(player->GetPlayerID(), shipID);
-        if (mission == npc.Missions.end() || shipID == 0)
+        GameArchetypeID shipArchID = NO_ARCHETYPE_ID;
+        pub::Player::GetShipID(player->GetPlayerID(), shipArchID);
+        if (mission == npc.Missions.end() || shipArchID == NO_ARCHETYPE_ID)
             return;
 
         BarMissionOfferData offerData;

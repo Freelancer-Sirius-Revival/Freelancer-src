@@ -106,7 +106,7 @@ struct NavMapRing
 {
     FixedString<32> Nickname;  // empty once BuildLaneSegments has used the ring
     Vector Pos;                // not scaled
-    unsigned ArchetypeID;
+    GameArchetypeID ArchetypeID;
     FixedString<32> NextRing;
     FixedString<32> PrevRing;
 };

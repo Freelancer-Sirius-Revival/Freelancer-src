@@ -173,7 +173,7 @@ bool IsCommodityByBaseListedName(int ids)
 }
 
 // Retail: 0x0046f6d0
-std::vector<CommodityByBaseRow> BuildCommodityByBaseRows(unsigned archID)
+std::vector<CommodityByBaseRow> BuildCommodityByBaseRows(GameArchetypeID archID)
 {
     std::vector<CommodityByBaseRow> rows;
     if (!s_BasePriceList)
@@ -198,13 +198,13 @@ std::vector<CommodityByBaseRow> BuildCommodityByBaseRows(unsigned archID)
         BaseData const* data = BaseDataListGet()->GetBaseData(base->NicknameID);
         if (data == nullptr)
             continue;
-        std::map<unsigned, MarketGoodInfo> const* market = &data->Market;
+        std::map<TradeGoodID, MarketGoodInfo> const* market = &data->Market;
 
         // A base without an entry buys the good at its normal price but does not sell it.
-        unsigned const goodID = Arch2Good(archID);
+        TradeGoodID const goodID = Arch2Good(archID);
         int price = 0;
         bool baseSells = true;
-        std::map<unsigned, MarketGoodInfo>::const_iterator entry = market->find(goodID);
+        std::map<TradeGoodID, MarketGoodInfo>::const_iterator entry = market->find(goodID);
         if (entry != market->end())
         {
             price = (int)entry->second.Price;
@@ -248,7 +248,7 @@ void SortCommodityByBaseRows(std::vector<CommodityByBaseRow>& rows, CommodityByB
 }
 
 // Retail: 0x004704d0
-void AppendCommodityTradeReport(RenderDisplayList* card, unsigned archID)
+void AppendCommodityTradeReport(RenderDisplayList* card, GameArchetypeID archID)
 {
     std::vector<CommodityByBaseRow> rows = BuildCommodityByBaseRows(archID);
     SortCommodityByBaseRows(rows, COMMODITY_COLUMN_PRICE);
@@ -286,7 +286,7 @@ void CNNCommodityByBase::Close()
 // Retail: 0x0046ef80
 bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
 {
-    m_ArchID = (unsigned)reinterpret_cast<uintptr_t>(data);
+    m_ArchID = (GameArchetypeID)reinterpret_cast<uintptr_t>(data);
     m_FirstRow = 0;
     m_SortColumn = COMMODITY_COLUMN_NONE;
 
@@ -299,7 +299,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
         FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
     std::wstring titleText = GetIDsText(IDS_TRADE_ROUTE_INFORMATION);
-    if (m_ArchID != 0)
+    if (m_ArchID != NO_ARCHETYPE_ID)
     {
         Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(m_ArchID);
         if (equip != nullptr)

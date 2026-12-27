@@ -33,7 +33,7 @@ namespace
 
     // The hit points become a float before the division; the bytes in the packet depend on it. An
     // archetype without hit points gives 0.
-    unsigned char RPCServerQuantizeHull(int hitPts, unsigned int archetypeID)
+    unsigned char RPCServerQuantizeHull(int hitPts, GameArchetypeID archetypeID)
     {
         const float points = (float)hitPts;
         const int maxHitPts = Archetype::GetArchMaxHitPts(archetypeID);
@@ -42,7 +42,7 @@ namespace
     }
 
     // Truncated.
-    int RPCServerExpandHull(unsigned char encoded, unsigned int archetypeID)
+    int RPCServerExpandHull(unsigned char encoded, GameArchetypeID archetypeID)
     {
         const int maxHitPts = Archetype::GetArchMaxHitPts(archetypeID);
         const int widened = (int)encoded;
@@ -102,7 +102,7 @@ void RPCServerBuildHardpointDictionary()
 }
 
 RPCServerCreateObjectFields::RPCServerCreateObjectFields()
-    : ObjID(0), ArchetypeID(0), DockingBaseID(0), VibeGroupID(0), VoiceID(0), HitPts(0),
+    : ObjID(0), ArchetypeID(NO_ARCHETYPE_ID), DockingBaseID(0), VibeGroupID(0), VoiceID(0), HitPts(0),
       LoadoutID(0)
 {
     Position = {0.0f, 0.0f, 0.0f};

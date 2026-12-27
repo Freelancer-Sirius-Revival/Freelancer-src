@@ -355,11 +355,13 @@ namespace Hk::Client
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	void GetItemsForSale(uint baseId, std::list<uint>& lstItems)
+	void GetItemsForSale(uint baseId, std::list<TradeGoodID>& lstItems)
 	{
 		std::array<uint, 1024> goods;
 		const uint count = DecompApi::Server().GetGoodsForSale(baseId, goods.data(), goods.size());
-		lstItems.assign(goods.begin(), goods.begin() + count);
+		lstItems.clear();
+		for (uint i = 0; i < count; i++)
+			lstItems.push_back((TradeGoodID)goods[i]);
 	}
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -395,7 +397,7 @@ namespace Hk::Client
 				if (type == HP_TYPE_TORPEDO_SPECIAL2)
 					return ET_CD;
 
-				const auto* ammo = Archetype::GetEquipment(gun->ProjectileArchetype.ID);
+				const auto* ammo = Archetype::GetEquipment((ArchId)gun->ProjectileArchetype.ID);
 				if (ammo && ammo->GetClassType() == Archetype::A_CLASS_MUNITION && static_cast<const Archetype::CMunitionArchetype*>(ammo)->IsGuided())
 					return ET_MISSILE;
 				return ET_GUN;

@@ -744,7 +744,7 @@ void CRmLootMachine::DropLoot(CRmLootMessage const& drop)
     pub::Player::RemoveCargo(record->HolderID, record->CargoSlot, 1);
 
     pub::SpaceObj::LootInfo info;
-    info.EquipArchID = 0;
+    info.EquipArchID = NO_ARCHETYPE_ID;
     info.NameID = 0;
     MatrixSetIdentity(info.Orientation);
     info.MarkForPlayer = NO_CLIENT_ID;
@@ -1809,7 +1809,7 @@ bool CRmRuntimeMachine::SpawnLoot(RmLootSpawn* loot)
     record.Kind = loot->Kind;
     record.HolderID = NO_CLIENT_ID;
     record.CargoSlot = SUBOBJ_ID_NONE;
-    record.GoodID = 0;
+    record.GoodID = NO_GOOD_ID;
     if (loot->Kind != RM_LOOT_CRITICAL)
         return true;
 

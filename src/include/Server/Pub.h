@@ -174,7 +174,7 @@ namespace pub
 {
 struct CCargoEnumerator // retail: CargoEnumerator
 {
-    virtual void NotifyCargo(unsigned int const& goodID, int count, unsigned short id) = 0;
+    virtual void NotifyCargo(TradeGoodID const& goodID, int count, unsigned short id) = 0;
 };
 } // namespace pub
 
@@ -313,7 +313,7 @@ struct SysObj
 {
     char Nickname[0x20];        // cut to 31 characters
     Vector Pos;
-    unsigned int ArchetypeID;
+    GameArchetypeID ArchetypeID;
     int IDsName;
     int IDsInfo;
     char Reputation[0x20];      // cut to 31 characters
@@ -504,16 +504,16 @@ protected:
 namespace pub
 {
 
-SERVER_API int __cdecl IsCommodity(const unsigned int& goodID, bool& outCommodity);
-SERVER_API int __cdecl GetCargoHoldSize(const unsigned int& shipArchID, unsigned int& outSize);
-SERVER_API int __cdecl GetGoodProperties(const unsigned int& goodID, float& outVolume, float& outMass);
+SERVER_API int __cdecl IsCommodity(const TradeGoodID& goodID, bool& outCommodity);
+SERVER_API int __cdecl GetCargoHoldSize(const GameArchetypeID& shipArchID, unsigned int& outSize);
+SERVER_API int __cdecl GetGoodProperties(const TradeGoodID& goodID, float& outVolume, float& outMass);
 SERVER_API int __cdecl GetLoadoutName(const unsigned int& loadoutID, char* outBuffer, int maxLen);
 SERVER_API int __cdecl GetLoadoutID(unsigned int& outID, const char* nickname);
 SERVER_API int __cdecl GetLoadout(EquipDescVector& outLoadout, const unsigned int& loadoutID);
-SERVER_API int __cdecl GetEquipmentID(unsigned int& outID, const char* nickname);
-SERVER_API int __cdecl GetGoodID(unsigned int& outID, const char* nickname);
-SERVER_API int __cdecl GetShipID(unsigned int& outShipID, const char* shipName);
-SERVER_API int __cdecl TranslateArchToGood(const unsigned int& archID, unsigned int& outGoodID);
+SERVER_API int __cdecl GetEquipmentID(GameArchetypeID& outID, const char* nickname);
+SERVER_API int __cdecl GetGoodID(TradeGoodID& outID, const char* nickname);
+SERVER_API int __cdecl GetShipID(GameArchetypeID& outShipArch, const char* shipName);
+SERVER_API int __cdecl TranslateArchToGood(const GameArchetypeID& archID, TradeGoodID& outGoodID);
 SERVER_API int __cdecl GetVoiceID(unsigned int& outID, const char* nickname);
 SERVER_API int __cdecl GetCostumeID(int& outID, const char* nickname);
 SERVER_API struct IFileSystem* __cdecl GetDataPath();
@@ -545,12 +545,12 @@ SERVER_API unsigned int __cdecl GetNicknameID(const char* nickname);  // retail:
 // retail: TranslateSystemToMsgIdPrefix
 SERVER_API int __cdecl TranslateSystemToMsgIDPrefix(StarSystemID systemID, FixedString<64>& outPrefix);
 // retail: TranslateShipToMsgIdPrefix
-SERVER_API int __cdecl TranslateShipToMsgIDPrefix(unsigned int shipArchID, FixedString<64>& outPrefix);
+SERVER_API int __cdecl TranslateShipToMsgIDPrefix(GameArchetypeID shipArchID, FixedString<64>& outPrefix);
 // retail: TranslateGoodToMsgIdPrefix
-SERVER_API int __cdecl TranslateGoodToMsgIDPrefix(unsigned int goodID, FixedString<64>& outPrefix);
-SERVER_API int __cdecl GetType(const unsigned int& shipArchID, unsigned int& outType);
-SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& shipArchID, unsigned int& outStrid);
-SERVER_API int __cdecl GetMaxHitPoints(unsigned int const& objID, int& outHP);
+SERVER_API int __cdecl TranslateGoodToMsgIDPrefix(TradeGoodID goodID, FixedString<64>& outPrefix);
+SERVER_API int __cdecl GetType(const GameArchetypeID& shipArchID, unsigned int& outType);
+SERVER_API int __cdecl GetShipArchSTRID(const GameArchetypeID& shipArchID, unsigned int& outStrid);
+SERVER_API int __cdecl GetMaxHitPoints(GameArchetypeID const& solarArchID, int& outHP);
 SERVER_API unsigned short __cdecl MakeID(const char* nickname);  // retail: MakeId
 SERVER_API void __cdecl DebugPrint(const char* msg, PubDebugLevel level);
 SERVER_API int __cdecl GetNavMapScale(StarSystemID systemID, float& outScale);
@@ -559,18 +559,18 @@ SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath);  // retail: DL
 
 namespace Market
 {
-    SERVER_API int __cdecl GetMinInventory(unsigned int baseID, unsigned int goodID, int& outInv);
-    SERVER_API int __cdecl GetPrice(unsigned int baseID, unsigned int goodID, float& outPrice);
-    SERVER_API int __cdecl GetNominalPrice(unsigned int goodID, float& outPrice);
-    SERVER_API int __cdecl GetGoodJumpDist(unsigned int goodID, unsigned int& outDist);
-    SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, unsigned int goodID, bool& outDemand);
+    SERVER_API int __cdecl GetMinInventory(unsigned int baseID, TradeGoodID goodID, int& outInv);
+    SERVER_API int __cdecl GetPrice(unsigned int baseID, TradeGoodID goodID, float& outPrice);
+    SERVER_API int __cdecl GetNominalPrice(TradeGoodID goodID, float& outPrice);
+    SERVER_API int __cdecl GetGoodJumpDist(TradeGoodID goodID, unsigned int& outDist);
+    SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, TradeGoodID goodID, bool& outDemand);
     SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCount);
     // outCount: the size of outGoods, then the ids written.
-    SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* const outGoods,
+    SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, TradeGoodID* const outGoods,
                                                  int* outCount);
     SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCount);
     // outCount: the size of outGoods, then the ids written.
-    SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int* const outGoods,
+    SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, TradeGoodID* const outGoods,
                                                   int* outCount);
 }
 
@@ -618,7 +618,7 @@ namespace AI
     SERVER_API bool __cdecl EnableAllManeuvers(unsigned int flid);  // retail: enable_all_maneuvers
     SERVER_API bool __cdecl LockManeuvers(unsigned int flid, bool lock);  // retail: lock_maneuvers
     // retail: get_scan_response
-    SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsigned int targetFlid, unsigned int goodID);
+    SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsigned int targetFlid, TradeGoodID goodID);
     // retail: submit_forced_target
     SERVER_API bool __cdecl SubmitForcedTarget(unsigned int flid, unsigned int targetFlid);
     // retail: remove_forced_target
@@ -652,9 +652,9 @@ namespace Player
     SERVER_API int __cdecl RemoveCargo(const GameClientID& playerID, unsigned short cargoSlot,
                                        unsigned int quantity);
     // Into the ship in space or, on a base, into the equipment of the player.
-    SERVER_API int __cdecl AddCargo(const GameClientID& playerID, const unsigned int& goodID,
+    SERVER_API int __cdecl AddCargo(const GameClientID& playerID, const TradeGoodID& goodID,
                                     unsigned int quantity, float health, bool missionFlag);
-    SERVER_API int __cdecl SetShipAndLoadout(const GameClientID& playerID, unsigned int shipArchID,
+    SERVER_API int __cdecl SetShipAndLoadout(const GameClientID& playerID, GameArchetypeID shipArchID,
                                              const EquipDescVector& loadout);
     // The volume of the hold minus the cargo. Below 0 for an overloaded ship.
     SERVER_API int __cdecl GetRemainingHoldSize(const GameClientID& playerID, float& outRemaining);
@@ -663,7 +663,7 @@ namespace Player
     SERVER_API int __cdecl SetInitialOrnt(const GameClientID& playerID, const Matrix& orientation);
     SERVER_API int __cdecl AdjustCash(const GameClientID& playerID, int amount);
     // The archetype, also on a base.
-    SERVER_API int __cdecl GetShipID(const GameClientID& playerID, unsigned int& outShipID);
+    SERVER_API int __cdecl GetShipID(const GameClientID& playerID, GameArchetypeID& outShipArch);
     // The object in space.
     SERVER_API int __cdecl GetShip(const GameClientID& playerID, unsigned int& outShipObjID);
     // Also on a base.
@@ -765,7 +765,7 @@ namespace SpaceObj
                                          Vector& outCenter);
 
     // Of a ship or solar.
-    SERVER_API int __cdecl GetSolarArchetypeID(unsigned int objID, unsigned int& outArchID);
+    SERVER_API int __cdecl GetSolarArchetypeID(unsigned int objID, GameArchetypeID& outArchID);
 
     SERVER_API int __cdecl GetTarget(unsigned int const& objID, unsigned int& outTargetID);
 
@@ -779,7 +779,7 @@ namespace SpaceObj
     SERVER_API int __cdecl GetMotion(unsigned int objID, Vector& outLinear, Vector& outAngular);
 
     // goodID is a good, not an object.
-    SERVER_API int __cdecl GetArchetypeID(unsigned int const& goodID, unsigned int& outArchID);
+    SERVER_API int __cdecl GetArchetypeID(TradeGoodID const& goodID, GameArchetypeID& outArchID);
 
     SERVER_API int __cdecl GetCargoSpaceOccupied(unsigned int const& objID, unsigned int& outOccupied);
 
@@ -832,7 +832,7 @@ namespace SpaceObj
 } // namespace SpaceObj
 
 // -3 when the archetype has no such hardpoint, PUB_RESULT_NOT_FOUND without the archetype.
-SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID, Vector& outPos,
+SERVER_API int __cdecl FindHardpoint(char const* name, GameArchetypeID shipArchID, Vector& outPos,
                                      Matrix& outRot);
 } // namespace pub
 

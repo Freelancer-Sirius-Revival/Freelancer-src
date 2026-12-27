@@ -111,7 +111,7 @@ public:
 
     // Tests rank, reputation and hardpoint or launcher for the equipment dealer; the other dealers
     // accept all. False without a market.
-    bool CanBuyGood(unsigned goodID) const;
+    bool CanBuyGood(TradeGoodID goodID) const;
 
     // What the player can buy comes first. Also updates CanBuy of the entries.
     void SortMarketGoodsByName(std::list<ClientMarketGood const*>* goods);
@@ -120,16 +120,16 @@ public:
     void SortEquipmentMarketGoods(std::list<ClientMarketGood const*>* goods);
 
     // outReason is BUY_REASON_NONE unless nothing can be bought.
-    int GetMaxBuyCount(unsigned goodID, BuyLimitReason* outReason);
+    int GetMaxBuyCount(TradeGoodID goodID, BuyLimitReason* outReason);
 
     // Ends the preview: the partner gets the ship that this window shows.
     void RestorePlayerShipView();
 
     // Shows the hull of the package with its first list of addons.
-    void ShowShipPackage(unsigned goodID);
+    void ShowShipPackage(TradeGoodID goodID);
 
     // 0 without a selection, in the ship dealer or without a loaded room.
-    unsigned GetSelectedMarketGood();
+    TradeGoodID GetSelectedMarketGood();
 
     // The reputation of the player with the faction of the base, 1.0 when it is unknown.
     static float GetBaseFactionFeeling();
@@ -148,7 +148,7 @@ public:
     CNNInventory* Inventory;         // the inventory this dealer sits next to
     NNTradeMode TradeMode;
 private:
-    int m_ShipPackageGoodID;
+    TradeGoodID m_ShipPackageGoodID;
 public:
     int Quantity;
 private:
@@ -193,14 +193,14 @@ private:
     void CreateTransferPanel(float priceColumn);
     void CreateQuantityControls();
     void CreateShipDealerControls();
-    int CapToConsumableLimit(int maxCount, unsigned archID, Archetype::CShipArchetype const& ship,
+    int CapToConsumableLimit(int maxCount, GameArchetypeID archID, Archetype::CShipArchetype const& ship,
                              BuyLimitReason* outReason);
     int CapToPartnerShip(int maxCount, BuyLimitReason* outReason);
     void ShowBuyRefusal(BuyLimitReason reason, float rankRequired, float feelingRequired);
     void UpdateShipDealerPrice();
     void ShowQuantityText();
     void ShowSelectionControls(bool ownSelection, bool partnerSelection, bool anySelection);
-    BuyLimitReason FindMarketRefusal(unsigned goodID, int maxCount, float* outRankRequired,
+    BuyLimitReason FindMarketRefusal(TradeGoodID goodID, int maxCount, float* outRankRequired,
                                      float* outFeelingRequired);
     int UpdateBuyPanel();
     void UpdateSellPanel();
@@ -211,7 +211,7 @@ private:
     // field.
     void ReadQuantity(wchar_t const* text);
     void OnClick(CWinControl const* sender);
-    NNItemFilter MarketGoodFilter(unsigned archID) const;
+    NNItemFilter MarketGoodFilter(GameArchetypeID archID) const;
     void RefreshPartnerMountHardpoint();
 
     CNNDealer(CNNDealer const&) = delete;

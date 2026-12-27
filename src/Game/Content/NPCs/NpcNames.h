@@ -26,7 +26,7 @@ struct NpcNameRequest
     // Place in the formation, 0 for the leader.
     int EscortNumber;
     int RankLevel;              // 0 for a pilot without a rank
-    unsigned int ShipArchID;
+    GameArchetypeID ShipArchID;
 };
 
 struct NpcNameParams

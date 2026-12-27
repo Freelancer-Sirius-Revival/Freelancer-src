@@ -315,9 +315,9 @@ namespace
 
     // The record of the good of the item, else the default for commodities or equipment. Null
     // when there is neither.
-    FLootProps const* FindLootPropsOfItem(unsigned int archID)
+    FLootProps const* FindLootPropsOfItem(GameArchetypeID archID)
     {
-        unsigned int goodID = 0;
+        TradeGoodID goodID = NO_GOOD_ID;
         bool commodity = false;
         pub::TranslateArchToGood(archID, goodID);
         pub::IsCommodity(goodID, commodity);
@@ -364,7 +364,7 @@ namespace
             if ((double)rand() * (double)(1.0f / 32768.0f) >= (double)loot->PercentChance)
                 continue;
             EquipDesc desc;
-            desc.SetArchID(loot->Nickname.ID);
+            desc.SetArchID((GameArchetypeID)loot->Nickname.ID);
             int const range = loot->NumToDropMax - loot->NumToDropMin + 1;
             desc.SetCount(rand() * range / 32768 + loot->NumToDropMin);
             items->push_back(desc);
@@ -738,7 +738,7 @@ namespace
     void CSpaceSupport::OnFreeTerminalRequest(
         pub::Controller::FreeTerminalRequestMessage const& request)
     {
-        unsigned int shipArchID;
+        GameArchetypeID shipArchID;
         pub::Player::GetShipID(request.PlayerID, shipArchID);
         std::vector<unsigned int> classIDs;
         if (!GetShipMissionProperties(shipArchID, &classIDs))

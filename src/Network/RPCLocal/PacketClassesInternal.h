@@ -123,7 +123,7 @@ using CCommonStopTradeLanePacket = CLocalPacket<FLPACKET_COMMON_STOPTRADELANE, P
 
 using CCommonSetWeaponGroupPacket = CLocalBufferPacket<FLPACKET_COMMON_SET_WEAPON_GROUP>;
 
-constexpr unsigned int NO_TRADE_EQUIPMENT = 0xffffffff;
+constexpr GameArchetypeID NO_TRADE_EQUIPMENT = (GameArchetypeID)0xffffffff;
 
 class CCommonPlayerTradePacket : public CDAPacket
 {

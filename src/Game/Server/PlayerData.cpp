@@ -228,7 +228,7 @@ void PlayerData::Teardown()
 
     std::memset(AccountName, CLEARED_SLOT_BYTE, sizeof(AccountName));
     SavedCharacters.clear();
-    ShipArchetype = 0;
+    ShipArchetype = NO_ARCHETYPE_ID;
     RelativeHealth = 0.0f;
     Equipment.Clear();
     CollisionGroups.clear();
@@ -278,8 +278,8 @@ void PlayerData::Teardown()
 
 // Retail: 0x06d494f0
 PlayerData::PlayerData()
-    : CurrentLocation(0), CurrentBase(0), Cash(0), SystemID(NO_SYSTEM_ID), ShipArchetype(0),
-      EnteredBaseID(0), Equipment(), CollisionGroups(), EquipSnapshotArch(0),
+    : CurrentLocation(0), CurrentBase(0), Cash(0), SystemID(NO_SYSTEM_ID), ShipArchetype(NO_ARCHETYPE_ID),
+      EnteredBaseID(0), Equipment(), CollisionGroups(), EquipSnapshotArch(NO_ARCHETYPE_ID),
       EquipSnapshot(), RankLevel(0), MoneyNeededToNextRank(0),
       DifficultyScale(1.0f), NumKills(0), NumMissionSuccesses(0),
       NumMissionFailures(0), RepVibe(NO_VIBE_ID), RelativeHealth(0.0f), Group(nullptr),
@@ -763,7 +763,7 @@ namespace
     }
 
     // Items with an invalid count do not count.
-    int CountArchInList(std::list<EquipDesc> const& items, unsigned int archID)
+    int CountArchInList(std::list<EquipDesc> const& items, GameArchetypeID archID)
     {
         int total = 0;
         for (EquipDesc const& item : items)
@@ -778,7 +778,7 @@ namespace
     }
 
     // The ship package with this hull that the base sells, or null.
-    CGoodInfo const* BaseShipPackage(BaseData const& data, unsigned int shipArch)
+    CGoodInfo const* BaseShipPackage(BaseData const& data, GameArchetypeID shipArch)
     {
         for (auto const& [goodID, marketGood] : data.Market)
         {
@@ -803,7 +803,7 @@ namespace
     // The dealers of the client pay the full price for stackable goods and for everything in
     // their commodity filter (NNItemFilterMode), and the used price for the rest. This must match
     // the client.
-    bool ValuedAtFullPrice(unsigned int archID)
+    bool ValuedAtFullPrice(GameArchetypeID archID)
     {
         if (ArchIsCombinable(archID))
             return true;
@@ -838,8 +838,8 @@ long long PlayerData::TotalEquipmentValue() const
 
     for (EquipDesc const& item : Equipment)
     {
-        unsigned int const goodID = Arch2Good(item.ArchID);
-        if (goodID == 0)
+        TradeGoodID const goodID = Arch2Good(item.ArchID);
+        if (goodID == NO_GOOD_ID)
             continue;
 
         float price = 0.0f;
@@ -958,15 +958,15 @@ bool PlayerData::EquipmentNotSoldOnBase() const
 
     for (EquipDesc const& item : work)
     {
-        unsigned int const archID = item.ArchID;
+        GameArchetypeID const archID = item.ArchID;
 
         if (Archetype::GetEquipment(archID) == nullptr)
             return true;
 
-        unsigned int const goodID = Arch2Good(archID);
-        if (goodID != 0)
+        TradeGoodID const goodID = Arch2Good(archID);
+        if (goodID != NO_GOOD_ID)
         {
-            std::map<unsigned int, MarketGoodInfo>::const_iterator it = data.Market.find(goodID);
+            std::map<TradeGoodID, MarketGoodInfo>::const_iterator it = data.Market.find(goodID);
             if (it != data.Market.end() &&
                 (it->second.Type == TRANSACTION_BUY_AND_SELL ||
                  it->second.Type == TRANSACTION_SALE_ONLY))
@@ -1051,9 +1051,9 @@ bool PlayerData::EquipGateOpen() const
 
 // CollisionGroups gets the undamaged groups of the new ship. An unknown ship changes nothing.
 // Retail: 0x06d4ec10
-void PlayerData::SetShipArch(unsigned int shipArch)
+void PlayerData::SetShipArch(GameArchetypeID shipArch)
 {
-    if (shipArch != 0 && Archetype::GetShip(shipArch) == nullptr)
+    if (shipArch != NO_ARCHETYPE_ID && Archetype::GetShip(shipArch) == nullptr)
         return;
 
     if (ShipArchetype != shipArch)
@@ -1070,14 +1070,14 @@ void PlayerData::SetShipArch(unsigned int shipArch)
             else
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Error retrieving ship type %u",
-                      __FILE__, __LINE__, shipArch);
+                      __FILE__, __LINE__, (unsigned int)shipArch);
             }
         }
     }
 
     ShipArchetype = shipArch;
 
-    g_ClientInterface->SendServerSetShipArch(ClientID, shipArch);
+    g_ClientInterface->SendServerSetShipArch(ClientID, (unsigned int)shipArch);
     // Not PLAYER_WORTH_CHANGED as in the other functions.
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_SHIP_ARCH_SET, &ClientID);
 }
@@ -1159,7 +1159,7 @@ unsigned short PlayerData::NextEquipID()
 // Stackable goods that do not belong to a mission join a stack on board and return its id.
 // SUBOBJ_ID_NONE when the item is refused.
 // Retail: 0x06d4efc0
-unsigned short PlayerData::AddEquipment(unsigned int archID, CacheString const& hardpoint,
+unsigned short PlayerData::AddEquipment(GameArchetypeID archID, CacheString const& hardpoint,
                                          int count, float health, bool equipped,
                                          bool mission, bool notify)
 {
@@ -1228,7 +1228,7 @@ void PlayerData::RemoveEquipment(unsigned short id, int count, bool notify)
 
 // Nothing happens when the player does not have the cargo.
 // Retail: 0x06d4f260
-void PlayerData::RemoveCargo(unsigned int archID, int count, float health, bool notify)
+void PlayerData::RemoveCargo(GameArchetypeID archID, int count, float health, bool notify)
 {
     EquipDesc const* found = Equipment.FindMatchingCargo(archID, count, health);
     if (found == nullptr)

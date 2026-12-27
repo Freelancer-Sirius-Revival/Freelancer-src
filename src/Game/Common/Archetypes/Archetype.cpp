@@ -33,7 +33,8 @@ namespace Archetype
     {
         constexpr int NO_ANIM_SCRIPT = -1;
 
-        constexpr unsigned NO_ARCHETYPE_ID = 0xFFFFFFFF;
+        // The result of GetID for a class without an ArchDB.
+        constexpr GameArchetypeID WRONG_CLASS_ID = (GameArchetypeID)0xFFFFFFFF;
 
         constexpr int UNKNOWN_ARCH_MAX_HIT_PTS = 1;
     } // namespace
@@ -171,19 +172,19 @@ namespace Archetype
         }
     }
 
-    std::map<unsigned, unsigned short> g_LargeToSmall;
-    std::vector<unsigned> g_SmallToLarge;
+    std::map<GameArchetypeID, unsigned short> g_LargeToSmall;
+    std::vector<GameArchetypeID> g_SmallToLarge;
 
     // Small ids start at 1.
-    void RegisterLargeID(unsigned largeID)
+    void RegisterLargeID(GameArchetypeID largeID)
     {
-        std::map<unsigned, unsigned short>::iterator existing = g_LargeToSmall.find(largeID);
+        std::map<GameArchetypeID, unsigned short>::iterator existing = g_LargeToSmall.find(largeID);
         if (existing != g_LargeToSmall.end())
             return;
 
         g_SmallToLarge.push_back(largeID);
         unsigned short smallID = (unsigned short)g_SmallToLarge.size();
-        g_LargeToSmall.insert(std::pair<unsigned, unsigned short>(largeID, smallID));
+        g_LargeToSmall.insert(std::pair<GameArchetypeID, unsigned short>(largeID, smallID));
     }
 
     void ArchDBDumpNoNickname(char const* kindName)
@@ -193,10 +194,10 @@ namespace Archetype
               __FILE__, __LINE__, kindName);
     }
 
-    void ArchDBDumpMiss(unsigned nicknameID)
+    void ArchDBDumpMiss(GameArchetypeID nicknameID)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ArchDB::Get(%s) failed",
-              __FILE__, __LINE__, FormatLogID(nicknameID));
+              __FILE__, __LINE__, FormatLogID((unsigned int)nicknameID));
     }
 
     void ArchDBDumpMiss(IDString const& name)
@@ -226,23 +227,23 @@ namespace Archetype
     ArchDB<MotorData> g_MotorDB(true);
 
     // Retail: 0x062f94e0
-    unsigned short __cdecl LargeIDToSmallID(unsigned largeID)
+    unsigned short __cdecl LargeIDToSmallID(GameArchetypeID largeID)
     {
-        std::map<unsigned, unsigned short>::const_iterator found = g_LargeToSmall.find(largeID);
+        std::map<GameArchetypeID, unsigned short>::const_iterator found = g_LargeToSmall.find(largeID);
         if (found == g_LargeToSmall.end())
             return 0;
         return found->second;
     }
 
     // Retail: 0x062f9530
-    unsigned __cdecl SmallIDToLargeID(unsigned short smallID)
+    GameArchetypeID __cdecl SmallIDToLargeID(unsigned short smallID)
     {
         if (smallID == 0)
-            return 0;
+            return NO_ARCHETYPE_ID;
 
         unsigned count = (unsigned)g_SmallToLarge.size();
         if (smallID > count)
-            return 0;
+            return NO_ARCHETYPE_ID;
 
         return g_SmallToLarge[smallID - 1];
     }
@@ -682,7 +683,7 @@ namespace Archetype
         CliObjFreeResources(Companion);
     }
 
-    CShipArchetype* __cdecl GetShip(unsigned nicknameID)
+    CShipArchetype* __cdecl GetShip(GameArchetypeID nicknameID)
     {
         return g_ShipDB.Get(nicknameID);
     }
@@ -692,7 +693,7 @@ namespace Archetype
         return g_ShipDB.Get(name);
     }
 
-    CSolarArchetype* __cdecl GetSolar(unsigned nicknameID)
+    CSolarArchetype* __cdecl GetSolar(GameArchetypeID nicknameID)
     {
         return g_SolarDB.Get(nicknameID);
     }
@@ -702,7 +703,7 @@ namespace Archetype
         return g_SolarDB.Get(name);
     }
 
-    CEquipmentArchetype* __cdecl GetEquipment(unsigned nicknameID)
+    CEquipmentArchetype* __cdecl GetEquipment(GameArchetypeID nicknameID)
     {
         return g_EquipmentDB.Get(nicknameID);
     }
@@ -712,7 +713,7 @@ namespace Archetype
         return g_EquipmentDB.Get(name);
     }
 
-    CRootArchetype* __cdecl GetSimple(unsigned nicknameID)
+    CRootArchetype* __cdecl GetSimple(GameArchetypeID nicknameID)
     {
         return g_SimpleDB.Get(nicknameID);
     }
@@ -722,7 +723,7 @@ namespace Archetype
         return g_SimpleDB.Get(name);
     }
 
-    CAsteroidArchetype* __cdecl GetAsteroid(unsigned nicknameID)
+    CAsteroidArchetype* __cdecl GetAsteroid(GameArchetypeID nicknameID)
     {
         return g_AsteroidDB.Get(nicknameID);
     }
@@ -732,7 +733,7 @@ namespace Archetype
         return g_AsteroidDB.Get(name);
     }
 
-    CDynamicAsteroidArchetype* __cdecl GetDynamicAsteroid(unsigned nicknameID)
+    CDynamicAsteroidArchetype* __cdecl GetDynamicAsteroid(GameArchetypeID nicknameID)
     {
         return g_DynamicAsteroidDB.Get(nicknameID);
     }
@@ -742,7 +743,7 @@ namespace Archetype
         return g_DynamicAsteroidDB.Get(name);
     }
 
-    MotorData const* __cdecl GetMotor(unsigned nicknameID)
+    MotorData const* __cdecl GetMotor(GameArchetypeID nicknameID)
     {
         return g_MotorDB.Get(nicknameID);
     }
@@ -793,7 +794,7 @@ namespace Archetype
     }
 
     // Retail: 0x062efba0
-    unsigned __cdecl GetID(AClassType classType, unsigned index)
+    GameArchetypeID __cdecl GetID(AClassType classType, unsigned index)
     {
         switch (classType)
         {
@@ -803,7 +804,7 @@ namespace Archetype
         case A_CLASS_ASTEROID:         return g_AsteroidDB.KeyAt(index);
         case A_CLASS_DYNAMIC_ASTEROID:  return g_DynamicAsteroidDB.KeyAt(index);
         case A_CLASS_EQUIPMENT:        return g_EquipmentDB.KeyAt(index);
-        default:                     return NO_ARCHETYPE_ID;
+        default:                     return WRONG_CLASS_ID;
         }
     }
 
@@ -823,7 +824,7 @@ namespace Archetype
     }
 
     // Retail: 0x062f9570
-    int __cdecl GetArchMaxHitPts(unsigned largeID)
+    int __cdecl GetArchMaxHitPts(GameArchetypeID largeID)
     {
         // Only the last lookup logs a miss.
         CRootArchetype const* record = g_ShipDB.Find(largeID);

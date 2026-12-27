@@ -98,7 +98,7 @@ public:
         SetProperty(INV_PROP_OPEN, reinterpret_cast<uintptr_t>(resultArg),
                     reinterpret_cast<uintptr_t>(resultFn));
     }
-    void OfferShipPackage(unsigned goodID) { SetProperty(INV_PROP_SHOW_SHIP_PACKAGE, goodID, 0); }
+    void OfferShipPackage(TradeGoodID goodID) { SetProperty(INV_PROP_SHOW_SHIP_PACKAGE, (uintptr_t)goodID, 0); }
     void LocationLeft() { SetProperty(INV_PROP_LOCATION_LEFT, 0, 0); }
 
     virtual void CreateControls();
@@ -128,8 +128,8 @@ public:
     // Also takes the item out of its weapon group.
     void SellSelected(int count);
     // In credits, with the ammo that comes with a gun. 0 without a market.
-    int GetMarketPackagePrice(unsigned goodID);
-    bool HasEquippedOfClass(unsigned archID) const;
+    int GetMarketPackagePrice(TradeGoodID goodID);
+    bool HasEquippedOfClass(GameArchetypeID archID) const;
     // Null for an empty hardpoint and without a selection. m_SelectedItem caches the item.
     EquipDesc* GetSelectedItem();
     // row counts from the top of the page. NO_ROW selects nothing and scrolls to the top.
@@ -148,12 +148,12 @@ public:
     void ClearInfoCard();
     // archID is an equipment, or a ship while m_ShowShipInfoCard is set. With archID 0 the text ids
     // is shown. Does nothing while the quantity controls are shown.
-    void ShowInfoCard(unsigned archID, unsigned ids);
+    void ShowInfoCard(GameArchetypeID archID, unsigned ids);
     // count is the number of entries of the list.
     void UpdateRowVisibility(int count);
     struct ItemRow
     {
-        unsigned ArchID = 0;            // 0 for an empty hardpoint
+        GameArchetypeID ArchID = NO_ARCHETYPE_ID; // 0 for an empty hardpoint
         NNItemFilter Filter = NN_FILTER_NONE;
         int Count = 0;
         int Price = 0;
@@ -183,7 +183,7 @@ public:
     EquipDescList& GetSavedLoadout() { return m_SavedLoadout; }
     bool GetTradePending() const { return m_TradePending; }
     bool GetCheckHardpointAfterBuy() const { return m_CheckHardpointAfterBuy; }
-    unsigned GetPendingBuyGoodID() const { return m_PendingBuyGoodID; }
+    TradeGoodID GetPendingBuyGoodID() const { return m_PendingBuyGoodID; }
     bool GetCheckStockAfterBuy() const { return m_CheckStockAfterBuy; }
     bool GetDeselectBoughtGoodIfEmpty() const { return m_DeselectBoughtGoodIfEmpty; }
     void SetDeselectBoughtGoodIfEmpty(bool value) { m_DeselectBoughtGoodIfEmpty = value; }
@@ -211,7 +211,7 @@ protected:
     CWinControl* m_PlayerTitle;
     int m_TransferItemUnitPrice;
     int m_TransferItemMaxCount;
-    unsigned m_TransferItemArchID;
+    GameArchetypeID m_TransferItemArchID;
     CacheString m_PendingMountHardpoint;
 
     // The three panes of the dealer's info card. The inventory gets the same pointers.
@@ -224,7 +224,7 @@ protected:
     bool m_TradePending;
     bool m_CheckHardpointAfterBuy;
     // The good that was bought last.
-    unsigned m_PendingBuyGoodID;
+    TradeGoodID m_PendingBuyGoodID;
     bool m_CheckStockAfterBuy;
     bool m_DeselectBoughtGoodIfEmpty;
     int m_FirstRow;                     // the entry in row 0
@@ -248,7 +248,7 @@ protected:
     // The result for the callback: false after a purchase or a sale.
     bool m_NoTransaction;
     bool m_NeedBind;                   // the controls are created in the first Update
-    unsigned m_ShownInfoArchID;
+    GameArchetypeID m_ShownInfoArchID;
     unsigned m_ShownInfoIDs;
     EquipDesc* m_SelectedItem;          // cache of GetSelectedItem, can be null
     NNInventoryResultFn m_ResultFn;
@@ -313,9 +313,9 @@ private:
     void AddLoadoutRows(ItemListState& rows);
     void AddMissingAmmoRows(ItemListState& rows);
     void UpdateSelectionControls(ItemListState const& rows);
-    void SetItemName(unsigned row, unsigned archID, bool selected, bool transfer);
+    void SetItemName(unsigned row, GameArchetypeID archID, bool selected, bool transfer);
     void SetItemPrice(unsigned row, int price, bool mission, bool selected, bool transfer);
-    void SetDealIcon(unsigned row, CGoodInfo const& good, unsigned archID, bool transfer);
+    void SetDealIcon(unsigned row, CGoodInfo const& good, GameArchetypeID archID, bool transfer);
     void SetItemMesh(unsigned row, CGoodInfo const* good, bool selected, bool transfer);
     void AdjustItemScroll(int rowCount, int focusIndex);
     void UpdateSelectionInfo(ItemListState const& rows, bool rebuilt);
@@ -324,7 +324,7 @@ private:
     void Open(void* resultArg, NNInventoryResultFn resultFn);
     void JettisonChosenQuantity();
     void MoveDealerItem(EquipDesc* desc, Archetype::CShipArchetype const& shipArch);
-    bool AddPurchase(unsigned archID, int count);
+    bool AddPurchase(GameArchetypeID archID, int count);
     int VisibleRow(int listIndex) const;
     bool IsRowControl(int row, CWinControl const* control) const;
     int UpdateCargoVolumeChange();
@@ -338,7 +338,7 @@ private:
     void ShowInfoCardPanes();
     void ShowTextInfoCard(unsigned ids);
     void ShowShipPanes(Archetype::CShipArchetype const& shipArch);
-    void ShowEquipmentPanes(unsigned archID, RenderDisplayList const& info);
+    void ShowEquipmentPanes(GameArchetypeID archID, RenderDisplayList const& info);
     bool ShowsPrices() const;
     void UpdateTradeRouteButton();
 
@@ -346,18 +346,18 @@ private:
     CNNInventory& operator=(CNNInventory const&) = delete;
 };
 
-extern unsigned const NANOBOT_ARCH_ID;
-extern unsigned const SHIELD_BATTERY_ARCH_ID;
+extern GameArchetypeID const NANOBOT_ARCH_ID;
+extern GameArchetypeID const SHIELD_BATTERY_ARCH_ID;
 extern unsigned const NN_VOICE_INSUFFICIENT_CARGO_SPACE_ID;
 
-NNItemFilter NNItemFilterMode(unsigned archID);
+NNItemFilter NNItemFilterMode(GameArchetypeID archID);
 
 // Whether list has a launcher for the ammo. It need not be mounted.
-bool NNListHasLauncherFor(EquipDescList const* list, unsigned ammoArchID);
+bool NNListHasLauncherFor(EquipDescList const* list, GameArchetypeID ammoArchID);
 
 // Opens the inventory with a dealer next to it. Does nothing while a dealer is open.
 void NNInventoryOpenDealer(NNTradeMode tradeMode, NNInventoryResultFn resultFn, void const* resultArg,
-                           unsigned shipPackage);
+                           TradeGoodID shipPackage);
 
 // index counts the ships that the base sells; an invalid one opens the first ship. Does nothing
 // when the base sells none.

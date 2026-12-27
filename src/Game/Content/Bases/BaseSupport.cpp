@@ -227,10 +227,10 @@ namespace
         CContentBase* base = FindContentBaseInfo(msg->BaseID);
         if (state == nullptr || base == nullptr)
             return;
-        unsigned int shipID = 0;
-        pub::Player::GetShipID(msg->PlayerID, shipID);
+        GameArchetypeID shipArchID = NO_ARCHETYPE_ID;
+        pub::Player::GetShipID(msg->PlayerID, shipArchID);
         BaseVisit visit;
-        if (shipID != 0)
+        if (shipArchID != NO_ARCHETYPE_ID)
             BuildMissionVendorOffers(base, &visit, state);
         unsigned int const baseID = base->BaseID;
         for (NewsItem& item : g_NewsItems)

@@ -1170,7 +1170,7 @@ void Jettison(const Step& step) {
         Fail("the player is not in space");
     }
     const std::string item = Get(step, "item");
-    const EquipDesc* const cargo = g_Session.equipment.TraverseEquipmentType(CreateID(item.c_str()), nullptr);
+    const EquipDesc* const cargo = g_Session.equipment.TraverseEquipmentType((GameArchetypeID)CreateID(item.c_str()), nullptr);
     if (cargo == nullptr) {
         Fail("the ship has no " + item);
     }
@@ -1193,7 +1193,7 @@ void Hit(const Step& step) {
     const int count = static_cast<int>(GetNumber(step, "count", 1));
     const double interval = GetNumber(step, "interval", 0.2);
     SPMunitionCollisionInfo info = {};
-    info.ProjectileArchID = CreateID(Get(step, "munition", "li_gun01_mark01_ammo").c_str());
+    info.ProjectileArchID = (GameArchetypeID)CreateID(Get(step, "munition", "li_gun01_mark01_ammo").c_str());
     info.AttackerID = g_Ship.id;
     info.ObjectID = shipID;
     info.SubObjID = SUBOBJ_ID_ROOT;

@@ -45,7 +45,7 @@ enum MissionState : int
 // One "cargo = good, count" of a mission ship.
 struct MissionShipCargo
 {
-    unsigned int GoodID;
+    TradeGoodID GoodID;
     int Count;
 };
 
@@ -148,7 +148,7 @@ struct MissionSolar
     FixedString<0x30> Nickname;
     Matrix Orientation;
     Vector Position;
-    unsigned int ArchetypeID;
+    GameArchetypeID ArchetypeID;
     StarSystemID SystemID;
     unsigned int LoadoutID;
     int VibeGroupID;

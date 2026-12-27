@@ -40,7 +40,7 @@ namespace SpaceObj
 // One entry of ShipInfo::Cargo.
 struct CargoDesc
 {
-    unsigned int GoodID;
+    TradeGoodID GoodID;
     unsigned int Count;
 };
 
@@ -50,7 +50,7 @@ struct ShipInfo
     // The controller must exist.
     unsigned int ControllerID;
     StarSystemID SystemID;
-    unsigned int ShipArchID;
+    GameArchetypeID ShipArchID;
     Vector Position;
     Vector AngularVelocity;
     Vector Velocity;
@@ -80,7 +80,7 @@ struct SolarInfo
 {
     // The controller of the mission; not read.
     unsigned int ControllerID;
-    unsigned int SolarArchID;
+    GameArchetypeID SolarArchID;
     StarSystemID SystemID;
     Vector Position;
     Matrix Orientation;
@@ -106,7 +106,7 @@ struct SolarInfo
 struct LootInfo
 {
     StarSystemID SystemID;          // an unknown one gives PUB_RESULT_INVALID_ARGUMENT
-    unsigned int EquipArchID;       // the contents; the container follows from it
+    GameArchetypeID EquipArchID;    // the contents; the container follows from it
     unsigned int NameID;
     unsigned int OwnerObjID;        // the object that dropped it
     Vector Velocity;

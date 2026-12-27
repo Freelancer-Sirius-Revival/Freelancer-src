@@ -18,7 +18,7 @@
 namespace
 {
     // Logged by FindEquipment.
-    std::set<unsigned> s_ReportedMissingEquipment;
+    std::set<GameArchetypeID> s_ReportedMissingEquipment;
 } // namespace
 
 // Retail: 0x00457d60
@@ -67,7 +67,7 @@ void EquipVisualSet::Populate(long rootInstance)
     m_Instances.assign((size_t)m_Summary->GetCount(), INVALID_INSTANCE_INDEX);
 }
 
-Archetype::CEquipmentArchetype* EquipVisualSet::FindEquipment(unsigned archID,
+Archetype::CEquipmentArchetype* EquipVisualSet::FindEquipment(GameArchetypeID archID,
                                                               char const* hardpoint)
 {
     Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
@@ -78,7 +78,7 @@ Archetype::CEquipmentArchetype* EquipVisualSet::FindEquipment(unsigned archID,
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Equipment 0x%08x on hardpoint %s of a ship is not an "
               "equipment archetype; it is not shown\n",
-              __FILE__, __LINE__, archID, hardpoint);
+              __FILE__, __LINE__, (unsigned)archID, hardpoint);
     }
     return nullptr;
 }
@@ -92,7 +92,7 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
     if (equip == nullptr)
         return false;
 
-    unsigned const archID = equip->Nickname.ID;
+    GameArchetypeID const archID = equip->GetID();
     Archetype::ICliObj* const companion = equip->Companion;
 
     CGoodInfo const* const good = GoodList::FindByArchetype(archID);

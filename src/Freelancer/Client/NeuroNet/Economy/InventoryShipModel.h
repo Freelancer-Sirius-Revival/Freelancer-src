@@ -27,7 +27,7 @@ struct InventoryShipModel
     // A count of 0 mounts the count of desc. False when it does not fit or the hardpoint is
     // unknown.
     bool MountItem(EquipDesc* desc, CacheString const* hardpoint, int count, bool playSound);
-    static void PlayMountSound(unsigned archID);
+    static void PlayMountSound(GameArchetypeID archID);
     // desc must be an item of the loadout.
     void SetItemHardpoint(EquipDesc* desc, char const* hardpoint);
     // Null clears the selection. In the weapon and equipment filters an unmounted item marks the
@@ -38,7 +38,7 @@ struct InventoryShipModel
 
     CShipViewControl* ShipView;
     CWinControl* InfoText;
-    unsigned ShipArchID;
+    GameArchetypeID ShipArchID;
     EquipDescList Loadout;
 
 private:
@@ -60,4 +60,4 @@ int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* ow
                          EquipDescList const* saved);
 // In whole credits. applyCondition includes the damage of the player's ship and
 // Resale::g_ShipFraction. 0 without a ship, a base or a good for the hull.
-int NNShipResaleValue(unsigned shipArchID, bool applyCondition);
+int NNShipResaleValue(GameArchetypeID shipArchID, bool applyCondition);

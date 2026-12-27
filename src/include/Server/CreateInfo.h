@@ -29,7 +29,7 @@ struct CEqObjCreateInfo
 {
     CEqObjCreateInfo()
         : ObjID(0)
-        , ArchetypeNickname(0)
+        , ArchetypeNickname(NO_ARCHETYPE_ID)
         , DockingBaseID(0)
         , VibeGroupID(NO_VIBE_ID)
         , CostumeHead(0)
@@ -56,7 +56,7 @@ struct CEqObjCreateInfo
     virtual void Clear()
     {
         ObjID = 0;
-        ArchetypeNickname = 0;
+        ArchetypeNickname = NO_ARCHETYPE_ID;
         DockingBaseID = 0;
         VoiceID = 0;
         LoadoutID = 0;
@@ -70,7 +70,7 @@ struct CEqObjCreateInfo
     }
 
     unsigned int ObjID;
-    unsigned int ArchetypeNickname;     // the id of the archetype
+    GameArchetypeID ArchetypeNickname;  // the id of the archetype
     unsigned int DockingBaseID;
     int VibeGroupID;                    // the reputation vibe
     // The space costume. Only CostumeAccessoryCount accessories are valid.
@@ -176,10 +176,10 @@ struct CSolarCreateInfo : CEqObjCreateInfo
 struct ServerLootDesc
 {
     unsigned int LootID;
-    unsigned int ContentsNickname;    // the archetype of the contents
+    GameArchetypeID ContentsNickname; // the archetype of the contents
     float ContentsHitPts;
     unsigned int Units;
-    unsigned int ContainerNickname;   // the archetype of the container
+    GameArchetypeID ContainerNickname; // the archetype of the container
     float HitPts;
     // Only set when the loot has another name than its contents.
     unsigned int NameOverride;
@@ -217,7 +217,7 @@ struct ServerCreateLootRequest
 struct ServerCreateProjectileInfo
 {
     unsigned int ObjID;
-    unsigned int ArchetypeNickname;
+    GameArchetypeID ArchetypeNickname;
     unsigned int OwnerID;
     unsigned short SubObjID;          // SUBOBJ_ID_NONE
     Vector Position;
@@ -235,7 +235,7 @@ struct ServerCreateGuidedInfo
     Quaternion Orientation;
     unsigned int TargetID;            // 0 without a target
     unsigned short TargetSubObjID;
-    unsigned int ArchetypeNickname;
+    GameArchetypeID ArchetypeNickname;
     GameClientID OwnerPlayer;          // 0
     unsigned int OwnerID;
     unsigned short SubObjID;          // SUBOBJ_ID_NONE

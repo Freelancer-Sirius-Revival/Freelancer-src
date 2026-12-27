@@ -634,7 +634,7 @@ namespace
         unsigned nicknameID = 0;
         unsigned baseID = 0;
         int idsName = 0;
-        unsigned archetypeID = 0;
+        GameArchetypeID archetypeID = NO_ARCHETYPE_ID;
         StarSystemID gotoID = NO_SYSTEM_ID;
         unsigned char visit = 0;
         bool sawGoto = false;
@@ -658,7 +658,7 @@ namespace
             }
             else if (reader.IsValue("archetype"))
             {
-                archetypeID = CreateID(reader.GetValueString(0));
+                archetypeID = (GameArchetypeID)CreateID(reader.GetValueString(0));
             }
             else if (reader.IsValue("pos"))
             {
@@ -683,7 +683,7 @@ namespace
         if (sawGoto)
         {
             IDString archName;
-            archName.ID = archetypeID;
+            archName.ID = (unsigned int)archetypeID;
             unsigned gateType = Universe::SOLAR_GATE_NONE;
             Archetype::CSolarArchetype const* solarArch = Archetype::GetSolarByName(archName);
             if (solarArch != nullptr)
@@ -791,63 +791,63 @@ namespace
             }
             else if (reader.IsValue("ship_sml_01"))
             {
-                record->ShipSml[0] = CreateID(reader.GetValueString());
+                record->ShipSml[0] = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_sml_02"))
             {
-                record->ShipSml[1] = CreateID(reader.GetValueString());
+                record->ShipSml[1] = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_sml_03"))
             {
-                record->ShipSml[2] = CreateID(reader.GetValueString());
+                record->ShipSml[2] = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_mdm_01"))
             {
-                record->ShipMdm[0] = CreateID(reader.GetValueString());
+                record->ShipMdm[0] = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_mdm_02"))
             {
-                record->ShipMdm[1] = CreateID(reader.GetValueString());
+                record->ShipMdm[1] = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_mdm_03"))
             {
-                record->ShipMdm[2] = CreateID(reader.GetValueString());
+                record->ShipMdm[2] = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_lrg_01"))
             {
-                record->ShipLrg[0] = CreateID(reader.GetValueString());
+                record->ShipLrg[0] = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_lrg_02"))
             {
-                record->ShipLrg[1] = CreateID(reader.GetValueString());
+                record->ShipLrg[1] = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_lrg_03"))
             {
-                record->ShipLrg[2] = CreateID(reader.GetValueString());
+                record->ShipLrg[2] = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("terrain_tiny"))
             {
-                record->TerrainTiny = CreateID(reader.GetValueString());
+                record->TerrainTiny = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("terrain_sml"))
             {
-                record->TerrainSml = CreateID(reader.GetValueString());
+                record->TerrainSml = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("terrain_mdm"))
             {
-                record->TerrainMdm = CreateID(reader.GetValueString());
+                record->TerrainMdm = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("terrain_lrg"))
             {
-                record->TerrainLrg = CreateID(reader.GetValueString());
+                record->TerrainLrg = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("terrain_dyna_01"))
             {
-                record->TerrainDyna01 = CreateID(reader.GetValueString());
+                record->TerrainDyna01 = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("terrain_dyna_02"))
             {
-                record->TerrainDyna02 = CreateID(reader.GetValueString());
+                record->TerrainDyna02 = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("autosave_forbidden"))
             {
@@ -928,34 +928,34 @@ namespace
 
 namespace Archetype
 {
-    unsigned __cdecl GetAsteroidID(IDString const& name)
+    GameArchetypeID __cdecl GetAsteroidID(IDString const& name)
     {
-        return name.ID;
+        return (GameArchetypeID)name.ID;
     }
 
-    unsigned __cdecl GetDynamicAsteroidID(IDString const& name)
+    GameArchetypeID __cdecl GetDynamicAsteroidID(IDString const& name)
     {
-        return name.ID;
+        return (GameArchetypeID)name.ID;
     }
 
-    unsigned __cdecl GetEquipmentID(IDString const& name)
+    GameArchetypeID __cdecl GetEquipmentID(IDString const& name)
     {
-        return name.ID;
+        return (GameArchetypeID)name.ID;
     }
 
-    unsigned __cdecl GetShipID(IDString const& name)
+    GameArchetypeID __cdecl GetShipID(IDString const& name)
     {
-        return name.ID;
+        return (GameArchetypeID)name.ID;
     }
 
-    unsigned __cdecl GetSimpleID(IDString const& name)
+    GameArchetypeID __cdecl GetSimpleID(IDString const& name)
     {
-        return name.ID;
+        return (GameArchetypeID)name.ID;
     }
 
-    unsigned __cdecl GetSolarID(IDString const& name)
+    GameArchetypeID __cdecl GetSolarID(IDString const& name)
     {
-        return name.ID;
+        return (GameArchetypeID)name.ID;
     }
 
 }

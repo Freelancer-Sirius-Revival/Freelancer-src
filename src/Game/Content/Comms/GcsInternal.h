@@ -506,7 +506,7 @@ class CGcsLineFidgetTradeIHear : public CGcsLine
 {
 public:
     CGcsLineFidgetTradeIHear(CSystemInfo* system, unsigned int speaker,
-                             unsigned int listener, unsigned int good);
+                             unsigned int listener, TradeGoodID good);
 };
 
 class CGcsLineFidgetTradeSimple : public CGcsLine

@@ -131,7 +131,7 @@ namespace
     void RedefineLiveRecord(INIReader& reader, Archetype::ArchDB<T>& db, T* record,
                             char const* sectionName)
     {
-        T* live = db.Find(record->Nickname.ID);
+        T* live = db.Find((GameArchetypeID)record->Nickname.ID);
         if (live == nullptr)
         {
             LogSectionWithoutNickname(reader, sectionName);
@@ -270,7 +270,7 @@ namespace
 
             IDString donorID;
             donorID.ID = CreateNicknameID(reader.GetValueString());
-            T const* const donor = db.Get(donorID.ID);
+            T const* const donor = db.Get((GameArchetypeID)donorID.ID);
             if (donor != nullptr)
             {
                 Archetype::InheritFrom(*record, *donor);
@@ -338,7 +338,7 @@ namespace
 
         Archetype::CLauncherArchetype* const launcher = static_cast<Archetype::CLauncherArchetype*>(record);
         Archetype::CEquipmentArchetype const* const projectile =
-            Archetype::g_EquipmentDB.Find(launcher->ProjectileArchetype.ID);
+            Archetype::g_EquipmentDB.Find((GameArchetypeID)launcher->ProjectileArchetype.ID);
         if (projectile == nullptr || projectile->GetClassType() == projectileClass)
             return;
 

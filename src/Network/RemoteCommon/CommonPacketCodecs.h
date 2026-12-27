@@ -83,7 +83,7 @@ public:
     unsigned int TargetPlayer;
     int Money;
     unsigned char Accepted;
-    unsigned int EquipArchID;
+    GameArchetypeID EquipArchID;
     int EquipCount;
     float EquipHealth;
     unsigned short EquipID;

@@ -70,12 +70,12 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
         entry.Stock = 0;
         entry.PriceScale = 0.0f;
         entry.CanBuy = false;
-        unsigned const key = good->ID;
+        TradeGoodID const key = good->ID;
 
-        std::map<unsigned, MarketGoodInfo> const* const source =
+        std::map<TradeGoodID, MarketGoodInfo> const* const source =
             base != nullptr ? &base->Market : &GetClientCurrentLocationBaseData()->Market;
 
-        std::map<unsigned, MarketGoodInfo>::const_iterator found = source->find(key);
+        std::map<TradeGoodID, MarketGoodInfo>::const_iterator found = source->find(key);
         if (found != source->end())
         {
             entry.Info = found->second;
@@ -120,7 +120,7 @@ int ClientMarketCollectCategory(ClientMarket const* market,
 }
 
 // Retail: 0x00438060
-float ClientMarketGetPrice(ClientMarket const* market, unsigned goodID)
+float ClientMarketGetPrice(ClientMarket const* market, TradeGoodID goodID)
 {
     ClientMarket::const_iterator it = market->find(goodID);
     if (it == market->end())
@@ -139,7 +139,7 @@ float ClientMarketGetPrice(ClientMarket const* market, unsigned goodID)
 }
 
 // Retail: 0x00438100
-int ClientMarketGetTransactionType(ClientMarket const* market, unsigned goodID)
+int ClientMarketGetTransactionType(ClientMarket const* market, TradeGoodID goodID)
 {
     ClientMarket::const_iterator it = market->find(goodID);
     if (it == market->end())
@@ -148,7 +148,7 @@ int ClientMarketGetTransactionType(ClientMarket const* market, unsigned goodID)
 }
 
 // Retail: 0x00438160
-float ClientMarketGetMinLevel(ClientMarket const* market, unsigned goodID)
+float ClientMarketGetMinLevel(ClientMarket const* market, TradeGoodID goodID)
 {
     ClientMarket::const_iterator it = market->find(goodID);
     if (it == market->end())
@@ -157,7 +157,7 @@ float ClientMarketGetMinLevel(ClientMarket const* market, unsigned goodID)
 }
 
 // Retail: 0x004381c0
-float ClientMarketGetMinRep(ClientMarket const* market, unsigned goodID)
+float ClientMarketGetMinRep(ClientMarket const* market, TradeGoodID goodID)
 {
     ClientMarket::const_iterator it = market->find(goodID);
     if (it == market->end())
@@ -166,7 +166,7 @@ float ClientMarketGetMinRep(ClientMarket const* market, unsigned goodID)
 }
 
 // Retail: 0x00437d90
-ClientMarketGood* ClientMarketFindEntry(ClientMarket* market, unsigned goodID)
+ClientMarketGood* ClientMarketFindEntry(ClientMarket* market, TradeGoodID goodID)
 {
     ClientMarket::iterator it = market->find(goodID);
     if (it == market->end())
@@ -175,7 +175,7 @@ ClientMarketGood* ClientMarketFindEntry(ClientMarket* market, unsigned goodID)
 }
 
 // Retail: 0x00438220
-void ClientMarketRequestBuy(unsigned baseID, unsigned goodID, int count)
+void ClientMarketRequestBuy(unsigned baseID, TradeGoodID goodID, int count)
 {
     GFGoodBuyInfo info;
     info.BaseID = baseID;
@@ -186,7 +186,7 @@ void ClientMarketRequestBuy(unsigned baseID, unsigned goodID, int count)
 }
 
 // Retail: 0x00438270
-void ClientMarketRequestSell(unsigned baseID, unsigned goodID, int count)
+void ClientMarketRequestSell(unsigned baseID, TradeGoodID goodID, int count)
 {
     GFGoodSellInfo info;
     info.BaseID = baseID;

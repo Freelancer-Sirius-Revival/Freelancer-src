@@ -361,13 +361,13 @@ namespace IServerImplHook
 			bool legalSell = false;
 			for (const auto& cargo : lstCargo.value())
 			{
-				if (cargo.iArchId == gsi.GoodID)
+				if (cargo.iArchId == (ArchId)gsi.GoodID)
 				{
 					legalSell = true;
 					// Decomp port: the count has no sign; a negative one is a very large number.
 					if (gsi.Count > static_cast<uint>(std::max(cargo.iCount, 0)))
 					{
-						AddCheaterLog(charName, std::format("Sold more good than possible item={} count={}", gsi.GoodID, gsi.Count));
+						AddCheaterLog(charName, std::format("Sold more good than possible item={} count={}", (uint)gsi.GoodID, gsi.Count));
 
 						Hk::Message::MsgU(std::format(L"Possible cheating detected ({})", charName));
 						Hk::Player::Ban(client, true);
@@ -379,7 +379,7 @@ namespace IServerImplHook
 			}
 			if (!legalSell)
 			{
-				AddCheaterLog(charName, std::format("Sold good player does not have (buggy test), item={}", gsi.GoodID));
+				AddCheaterLog(charName, std::format("Sold good player does not have (buggy test), item={}", (uint)gsi.GoodID));
 
 				return false;
 			}

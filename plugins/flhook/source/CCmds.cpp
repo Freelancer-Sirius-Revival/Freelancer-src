@@ -329,7 +329,7 @@ void CCmds::CmdEnumCargo(const std::variant<GameClientID, std::wstring>& player)
 	for (auto& item : cargo.value())
 	{
 		if (!item.bMounted)
-			Print(std::format("id={} archid={} count={} mission={}", item.iId, item.iArchId, item.iCount, item.bMission ? 1 : 0));
+			Print(std::format("id={} archid={} count={} mission={}", item.iId, (uint)item.iArchId, item.iCount, item.bMission ? 1 : 0));
 	}
 
 	Print("OK");

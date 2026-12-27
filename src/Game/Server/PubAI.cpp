@@ -403,14 +403,14 @@ SERVER_API bool __cdecl LockManeuvers(unsigned int flid, bool lock)
 // The answer of the target. The client of a player is told about the scan and the answer is
 // neutral.
 // Retail: 0x06d5dd10
-SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsigned int targetFlid, unsigned int goodID)
+SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsigned int targetFlid, TradeGoodID goodID)
 {
     CSrvGameObject* obj = Server_LookupLiveObject(targetFlid);
     if (obj == nullptr) return SCAN_RESP_NONE;
     GameClientID const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
     if (g_Players.IsValidShipOwner(ownerPlayer, targetFlid))
     {
-        g_ClientInterface->SendServerScanNotify(ownerPlayer, scannerFlid, goodID);
+        g_ClientInterface->SendServerScanNotify(ownerPlayer, scannerFlid, (unsigned int)goodID);
         return SCAN_RESP_NEUTRAL;
     }
     IBehaviorManager const* behavior = GetBehaviorManager(obj);

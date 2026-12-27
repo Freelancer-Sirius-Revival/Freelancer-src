@@ -146,6 +146,6 @@ struct LootAcquiredMessage
     unsigned int LootID;
     unsigned int ShipID;
     unsigned short SubObjID;      // the id of the new cargo
-    unsigned int GoodID;
+    TradeGoodID GoodID;
     unsigned int Count;           // the amount taken
 };

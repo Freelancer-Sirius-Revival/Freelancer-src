@@ -441,7 +441,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
         case L'G':
         {
             CGoodInfo const* good =
-                GoodList::FindByID(val->Value);
+                GoodList::FindByID((TradeGoodID)val->Value);
             if (good == nullptr)
                 break;
             MiscUtilAppendIDs(&cursor, end, (unsigned)good->IDsName);

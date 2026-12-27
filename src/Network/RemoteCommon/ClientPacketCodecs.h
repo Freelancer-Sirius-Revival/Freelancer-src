@@ -83,7 +83,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // As in SPMunitionCollisionInfo.
-    unsigned int ProjectileArchID;
+    GameArchetypeID ProjectileArchID;
     unsigned int AttackerID;
     unsigned int ObjectID;
     unsigned short SubObjID;

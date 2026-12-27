@@ -79,7 +79,7 @@ enum ContentPlayerFlags : unsigned int
 // Saved in the [mPlayer] section.
 struct ContentPlayerStats
 {
-    std::map<unsigned int, int> ShipTypesKilled;
+    std::map<GameArchetypeID, int> ShipTypesKilled;
     std::map<unsigned char, int> RandomMissionsCompleted;
     std::map<unsigned char, int> RandomMissionsAborted;
     std::map<unsigned char, int> RandomMissionsFailed;
@@ -274,7 +274,7 @@ public:
     void SetManeuverTargetID(unsigned int value);
     unsigned int GetManeuverBehaviorID() const;
     unsigned int GetManeuverTargetID() const;
-    void CountShipTypeKilled(unsigned int shipArchID);
+    void CountShipTypeKilled(GameArchetypeID shipArchID);
     // All group members join the mission of controllerID. The record of the bar character vnpc at
     // base vnpcOwner becomes VNPC_MISSION_ACTIVE; vnpcOwner 0 means that no bar character gave
     // the mission.

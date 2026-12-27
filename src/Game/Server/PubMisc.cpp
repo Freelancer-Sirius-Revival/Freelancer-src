@@ -96,7 +96,7 @@ namespace pub
 
 // The prefix can be empty.
 // Retail: 0x06d5e050
-SERVER_API int __cdecl TranslateGoodToMsgIDPrefix(unsigned int goodID,
+SERVER_API int __cdecl TranslateGoodToMsgIDPrefix(TradeGoodID goodID,
                                                    FixedString<64>& outPrefix)
 {
     CGoodInfo const* info = GoodList::FindByID(goodID);
@@ -109,7 +109,7 @@ SERVER_API int __cdecl TranslateGoodToMsgIDPrefix(unsigned int goodID,
 
 // The prefix can be empty.
 // Retail: 0x06d5e0d0
-SERVER_API int __cdecl TranslateShipToMsgIDPrefix(unsigned int shipArchID,
+SERVER_API int __cdecl TranslateShipToMsgIDPrefix(GameArchetypeID shipArchID,
                                                    FixedString<64>& outPrefix)
 {
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(shipArchID);
@@ -139,13 +139,13 @@ SERVER_API bool __cdecl SinglePlayer()
     return ::SinglePlayer();
 }
 
-// Truncated. objID is a ship archetype.
+// Truncated.
 // Retail: 0x06d5e1f0
-SERVER_API int __cdecl GetFullHealth(const unsigned int& objID, unsigned int& outHealth)
+SERVER_API int __cdecl GetFullHealth(const GameArchetypeID& shipArchID, unsigned int& outHealth)
 {
-    if (!IsSetID(objID))
+    if (!IsSetID(shipArchID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    Archetype::CShipArchetype const* shipArch = Archetype::GetShip(objID);
+    Archetype::CShipArchetype const* shipArch = Archetype::GetShip(shipArchID);
     if (shipArch == nullptr)
         return PUB_RESULT_NOT_FOUND;
     outHealth = (unsigned int)(long long)shipArch->HitPts;
@@ -153,11 +153,11 @@ SERVER_API int __cdecl GetFullHealth(const unsigned int& objID, unsigned int& ou
 }
 
 // Retail: 0x06d5e230
-SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& objID, unsigned int& outStrid)
+SERVER_API int __cdecl GetShipArchSTRID(const GameArchetypeID& shipArchID, unsigned int& outStrid)
 {
-    if (!IsSetID(objID))
+    if (!IsSetID(shipArchID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    Archetype::CShipArchetype const* shipArch = Archetype::GetShip(objID);
+    Archetype::CShipArchetype const* shipArch = Archetype::GetShip(shipArchID);
     unsigned int stridValue = (unsigned int)shipArch->IDsName;
     outStrid = stridValue;
     return IsSetID(stridValue) ? 0 : PUB_RESULT_NOT_FOUND;
@@ -165,7 +165,7 @@ SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& objID, unsigned int&
 
 // -3 when the ship has no such hardpoint. The ship must exist.
 // Retail: 0x06d5e270
-SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID,
+SERVER_API int __cdecl FindHardpoint(char const* name, GameArchetypeID shipArchID,
                                      Vector& outPos, Matrix& outRot)
 {
     Archetype::CShipArchetype const* shipArch = Archetype::GetShip(shipArchID);
@@ -181,7 +181,7 @@ SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID,
 }
 
 // Retail: 0x06d5e2e0
-SERVER_API int __cdecl GetShipID(unsigned int& outShipID, char const* shipName)
+SERVER_API int __cdecl GetShipID(GameArchetypeID& outShipArch, char const* shipName)
 {
     if (shipName == nullptr || shipName[0] == '\0')
         return PUB_RESULT_INVALID_ARGUMENT;
@@ -189,46 +189,44 @@ SERVER_API int __cdecl GetShipID(unsigned int& outShipID, char const* shipName)
     unsigned int nicknameID = CreateID(shipName);
     IDString name;
     name.ID = nicknameID;
-    unsigned int shipID = Archetype::GetShipID(name);
-    outShipID = shipID;
-    if (IsSetID(shipID))
+    GameArchetypeID shipArchID = Archetype::GetShipID(name);
+    outShipArch = shipArchID;
+    if (IsSetID(shipArchID))
         return 0;
     return PUB_RESULT_NOT_FOUND;
 }
 
-// objID is a ship archetype.
 // Retail: 0x06d5e330
-SERVER_API int __cdecl GetType(const unsigned int& objID, unsigned int& outType)
+SERVER_API int __cdecl GetType(const GameArchetypeID& shipArchID, unsigned int& outType)
 {
-    if (!IsSetID(objID))
+    if (!IsSetID(shipArchID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    Archetype::CShipArchetype const* shipArch = Archetype::GetShip(objID);
+    Archetype::CShipArchetype const* shipArch = Archetype::GetShip(shipArchID);
     if (shipArch == nullptr)
         return PUB_RESULT_NOT_FOUND;
     outType = shipArch->ObjectType;
     return 0;
 }
 
-// objID is a solar archetype.
 // Retail: 0x06d5e370
-SERVER_API int __cdecl GetSolarType(const unsigned int& objID, unsigned int& outType)
+SERVER_API int __cdecl GetSolarType(const GameArchetypeID& solarArchID, unsigned int& outType)
 {
-    if (!IsSetID(objID))
+    if (!IsSetID(solarArchID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    Archetype::CSolarArchetype const* solarArch = Archetype::GetSolar(objID);
+    Archetype::CSolarArchetype const* solarArch = Archetype::GetSolar(solarArchID);
     if (solarArch == nullptr)
         return PUB_RESULT_NOT_FOUND;
     outType = solarArch->ObjectType;
     return 0;
 }
 
-// Truncated. objID is a solar archetype.
+// Truncated.
 // Retail: 0x06d5e3b0
-SERVER_API int __cdecl GetMaxHitPoints(const unsigned int& objID, int& outHP)
+SERVER_API int __cdecl GetMaxHitPoints(const GameArchetypeID& solarArchID, int& outHP)
 {
-    if (!IsSetID(objID))
+    if (!IsSetID(solarArchID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    Archetype::CSolarArchetype const* solarArch = Archetype::GetSolar(objID);
+    Archetype::CSolarArchetype const* solarArch = Archetype::GetSolar(solarArchID);
     if (solarArch == nullptr)
         return PUB_RESULT_NOT_FOUND;
     outHP = (int)(long long)solarArch->HitPts;
@@ -236,11 +234,11 @@ SERVER_API int __cdecl GetMaxHitPoints(const unsigned int& objID, int& outHP)
 }
 
 // Retail: 0x06d5e3f0
-SERVER_API int __cdecl GetGoodProperties(const unsigned int& goodID, float& outVolume, float& outMass)
+SERVER_API int __cdecl GetGoodProperties(const TradeGoodID& goodID, float& outVolume, float& outMass)
 {
     if (!IsSetID(goodID))
         return PUB_RESULT_INVALID_ARGUMENT;
-    unsigned int archID = Good2Arch(goodID);
+    GameArchetypeID archID = Good2Arch(goodID);
     Archetype::CEquipmentArchetype const* equip = Archetype::GetEquipment(archID);
     if (equip == nullptr)
         return PUB_RESULT_NOT_FOUND;
@@ -250,7 +248,7 @@ SERVER_API int __cdecl GetGoodProperties(const unsigned int& goodID, float& outV
 }
 
 // Retail: 0x06d5e440
-SERVER_API int __cdecl IsCommodity(const unsigned int& goodID, bool& outCommodity)
+SERVER_API int __cdecl IsCommodity(const TradeGoodID& goodID, bool& outCommodity)
 {
     CGoodInfo const* info = GoodList::FindByID(goodID);
     if (info == nullptr)
@@ -261,7 +259,7 @@ SERVER_API int __cdecl IsCommodity(const unsigned int& goodID, bool& outCommodit
 
 // Truncated.
 // Retail: 0x06d5e480
-SERVER_API int __cdecl GetCargoHoldSize(const unsigned int& shipArchID, unsigned int& outSize)
+SERVER_API int __cdecl GetCargoHoldSize(const GameArchetypeID& shipArchID, unsigned int& outSize)
 {
     outSize = 0;
     if (!IsSetID(shipArchID))
@@ -320,36 +318,36 @@ SERVER_API int __cdecl GetLoadout(EquipDescVector& outLoadout, const unsigned in
 }
 
 // Retail: 0x06d5e740
-SERVER_API int __cdecl GetEquipmentID(unsigned int& outID, const char* nickname)
+SERVER_API int __cdecl GetEquipmentID(GameArchetypeID& outID, const char* nickname)
 {
     if (nickname == nullptr || nickname[0] == '\0')
         return PUB_RESULT_INVALID_ARGUMENT;
     IDString name;
     name.ID = CreateID(nickname);
-    unsigned int id = Archetype::GetEquipmentID(name);
+    GameArchetypeID id = Archetype::GetEquipmentID(name);
     outID = id;
     return IsSetID(id) ? 0 : PUB_RESULT_NOT_FOUND;
 }
 
 // Retail: 0x06d5e790
-SERVER_API int __cdecl GetGoodID(unsigned int& outID, const char* nickname)
+SERVER_API int __cdecl GetGoodID(TradeGoodID& outID, const char* nickname)
 {
     if (nickname == nullptr || nickname[0] == '\0')
         return PUB_RESULT_INVALID_ARGUMENT;
     CGoodInfo const* info = GoodList::FindByNickname(nickname);
     if (info == nullptr)
         return PUB_RESULT_NOT_FOUND;
-    unsigned int id = info->ID;
+    TradeGoodID id = info->ID;
     outID = id;
     return IsSetID(id) ? 0 : PUB_RESULT_NOT_FOUND;
 }
 
 // Retail: 0x06d5e7d0
-SERVER_API int __cdecl TranslateArchToGood(const unsigned int& archID, unsigned int& outGoodID)
+SERVER_API int __cdecl TranslateArchToGood(const GameArchetypeID& archID, TradeGoodID& outGoodID)
 {
-    if (archID == 0)
+    if (archID == NO_ARCHETYPE_ID)
         return PUB_RESULT_INVALID_ARGUMENT;
-    unsigned int goodID = Arch2Good(archID);
+    TradeGoodID goodID = Arch2Good(archID);
     outGoodID = goodID;
     return IsSetID(goodID) ? 0 : PUB_RESULT_NOT_FOUND;
 }

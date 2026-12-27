@@ -28,7 +28,7 @@ struct CommodityByBaseRow
 bool IsCommodityByBaseListedName(int ids);
 
 // Lists the bases whose commodities the player knows.
-std::vector<CommodityByBaseRow> BuildCommodityByBaseRows(unsigned archID);
+std::vector<CommodityByBaseRow> BuildCommodityByBaseRows(GameArchetypeID archID);
 
 enum CommodityByBaseColumn : int
 {
@@ -44,7 +44,7 @@ enum CommodityByBaseColumn : int
 void SortCommodityByBaseRows(std::vector<CommodityByBaseRow>& rows, CommodityByBaseColumn column);
 
 // Adds one line per base, the highest price first.
-void AppendCommodityTradeReport(RenderDisplayList* card, unsigned archID);
+void AppendCommodityTradeReport(RenderDisplayList* card, GameArchetypeID archID);
 
 struct CommodityByBaseRowControls
 {
@@ -71,7 +71,7 @@ public:
     void RefreshRows();
 
 private:
-    unsigned m_ArchID;
+    GameArchetypeID m_ArchID;
     std::vector<CommodityByBaseRow> m_Bases;
     CWinControl* m_CloseButton;
     CWinControl* m_PriceTitle;

@@ -402,7 +402,7 @@ void CClientShipGameobj::AttachPilotMesh(IDString const* pilotMesh)
     if (!FindHardpointPS(GetIndex(), "HpPilot", handle, pilotInfo))
         return;
 
-    m_PilotMeshArch = Archetype::GetSimple(pilotMesh->ID);
+    m_PilotMeshArch = Archetype::GetSimple((GameArchetypeID)pilotMesh->ID);
     if (m_PilotMeshArch == nullptr)
         return;
     m_PilotMeshArch->Load();

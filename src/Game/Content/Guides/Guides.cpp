@@ -618,13 +618,13 @@ void CTradeGuide::SetShip(CContentNpcShip* ship)
 }
 
 // Retail: 0x06f07140
-unsigned int CTradeGuide::GetTradeGood() const
+TradeGoodID CTradeGuide::GetTradeGood() const
 {
     return m_TradeGood;
 }
 
 // Retail: 0x06f07150
-unsigned int CTradeGuide::GetReturnGood() const
+TradeGoodID CTradeGuide::GetReturnGood() const
 {
     return m_ReturnGood;
 }
@@ -632,7 +632,7 @@ unsigned int CTradeGuide::GetReturnGood() const
 // Retail: 0x06f076c0
 void CTradeGuide::SwapTargets()
 {
-    unsigned int const good = m_TradeGood;
+    TradeGoodID const good = m_TradeGood;
     m_TradeGood = m_ReturnGood;
     m_ReturnGood = good;
     CTargetGuide::SwapTargets();

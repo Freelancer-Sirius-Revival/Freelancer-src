@@ -1716,11 +1716,11 @@ void CHUDTarget::OpenScanner()
     {
         return;
     }
-    unsigned archID = 0;
+    GameArchetypeID archID = NO_ARCHETYPE_ID;
     CObject const* const targetObject = ObjectCast<CObject>(scanTarget->Cobject(), CObject::CLASS_OBJECT);
     if (targetObject != nullptr)
     {
-        archID = targetObject->GetArchetype()->Nickname.ID;
+        archID = targetObject->GetArchetype()->GetID();
     }
     EquipDescList const cargoList(cargo);
     OpenNNScanner(&cargoList, archID);

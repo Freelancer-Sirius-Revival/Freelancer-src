@@ -209,7 +209,7 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     Matrix const& GetOrientation() const override;  // retail: get_orientation
     long GetIndex() const override;  // retail: get_index
     unsigned int const GetID() const override;  // retail: get_id
-    int GetGoodID(unsigned& outID) const override;  // retail: get_good_id
+    int GetGoodID(TradeGoodID& outID) const override;  // retail: get_good_id
     // retail: get_archetype_extents
     int GetArchetypeExtents(Vector& minimum, Vector& maximum) const override;
     float GetMass() const override;  // retail: get_mass

@@ -50,7 +50,7 @@ struct PayloadCommonPlayerTrade
                             // them
     unsigned int Money;         // SET_TRADE_MONEY
     unsigned char Accepted;    // ACCEPT_TRADE
-    unsigned int EquipArchID;   // ADD_TRADE_EQUIP, DEL_TRADE_EQUIP
+    GameArchetypeID EquipArchID; // ADD_TRADE_EQUIP, DEL_TRADE_EQUIP
     unsigned int EquipCount;    // as EquipArchID
     float EquipStatus;          // ADD_TRADE_EQUIP
     unsigned short EquipID;     // as EquipArchID

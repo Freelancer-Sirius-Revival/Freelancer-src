@@ -1010,7 +1010,7 @@ private:
     FixedString<0x20> m_LoadoutName;
     FixedString<0x20> m_ShipName;
     EquipDescVector m_Loadout;
-    unsigned int m_ShipArchID;
+    GameArchetypeID m_ShipArchID;
 };
 
 // Act_SetVibe: sets the attitude between two labelled objects.

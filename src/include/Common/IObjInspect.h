@@ -133,7 +133,7 @@ struct IObjInspect
     virtual int GetSubObjCenterOfMass(unsigned short subID, Vector& outCenter) const = 0;
     virtual long GetIndex() const = 0;
     virtual unsigned int const GetID() const = 0;
-    virtual int GetGoodID(unsigned& outID) const = 0;
+    virtual int GetGoodID(TradeGoodID& outID) const = 0;
     virtual int GetArchetypeExtents(Vector& minimum, Vector& maximum) const = 0;
     virtual int GetPhysicalRadius(float& radius, Vector& center) const = 0;
     virtual float GetMass() const = 0;

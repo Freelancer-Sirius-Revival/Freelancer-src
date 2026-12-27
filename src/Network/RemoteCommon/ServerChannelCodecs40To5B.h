@@ -166,7 +166,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     unsigned int ObjectID;
-    unsigned int ArchID;
+    GameArchetypeID ArchID;
     unsigned short EquipID;
     unsigned short Count;         // low word of EquipDesc::Count
     float Status;                 // EquipDesc::Health

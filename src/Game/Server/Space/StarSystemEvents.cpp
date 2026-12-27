@@ -621,7 +621,7 @@ void CStarSystem::SendTractorObjects(GameClientID const& skipPlayerID, TractorOb
 // Adds to an existing stack when possible; mission cargo always gets its own. Returns the id of
 // the stack, or SUBOBJ_ID_NONE.
 // Retail: 0x06d0e8d0
-unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
+unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, GameArchetypeID archID,
                                      unsigned int count, float health, bool mission)
 {
     CECargo const* stack = nullptr;
@@ -762,7 +762,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
 
     Archetype::CEquipmentArchetype const* const contents = cl->ContentsArch();
     unsigned int const units = cl->GetUnits();
-    unsigned int const contentsArchID = contents->GetID();
+    GameArchetypeID const contentsArchID = contents->GetID();
     unsigned int take = space;
     if (take > units)
         take = units;
