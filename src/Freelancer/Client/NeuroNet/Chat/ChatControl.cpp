@@ -775,8 +775,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
         m_HistoryDisplay->Update();
         m_HistoryDisplay->RebuildLayoutIfDirty();
         m_HistoryDisplay->ScrollToEnd();
-        if (g_ChatMsgWin != nullptr)
-            g_ChatMsgWin->HideAndDeactivate();
+        ChatCoverMsgWin(true);
         return true;
     }
     if (msg == WIN_MSG_HIDE)
@@ -784,15 +783,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
         if (m_Parent != nullptr)
             CWin3D::Reparent(this, nullptr);
         HideAndDeactivate();
-        if (g_ChatMsgWinWanted)
-        {
-            if (g_ChatMsgWin != nullptr)
-                g_ChatMsgWin->ShowAndActivate();
-        }
-        else if (g_ChatMsgWin != nullptr)
-        {
-            g_ChatMsgWin->HideAndDeactivate();
-        }
+        ChatCoverMsgWin(false);
         return true;
     }
 

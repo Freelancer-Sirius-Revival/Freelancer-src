@@ -188,9 +188,7 @@ void ChatRegisterTextStyles()
 }
 
 ChatState* g_Chat = nullptr;
-CMsgWin* g_ChatMsgWin = nullptr;
 CNNGroupControl* g_ChatGroupControl = nullptr;
-bool g_ChatMsgWinWanted = false;
 
 namespace
 {
@@ -529,11 +527,7 @@ void ChatShutdown()
         CWin3D::DeleteTree(g_ChatGroupControl);
         g_ChatGroupControl = nullptr;
     }
-    if (g_ChatMsgWin != nullptr)
-    {
-        CWin3D::DeleteTree(g_ChatMsgWin);
-        g_ChatMsgWin = nullptr;
-    }
+    ChatDestroyMsgWin();
     delete g_Chat;
     g_Chat = nullptr;
 }
@@ -747,7 +741,7 @@ namespace
             return false;
         if (!ChatWindowAllowed())
             return false;
-        if (!g_ChatMsgWinWanted)
+        if (!ChatIsMsgWinWanted())
             return false;
         ChatSetInputOpen(true);
         return true;
@@ -772,10 +766,7 @@ namespace
         if (g_Chat != nullptr)
             g_Chat->Channels.RemovePlayerChannels();
 
-        g_ChatMsgWinWanted = false;
-        if (g_ChatMsgWin != nullptr)
-            g_ChatMsgWin->HideAndDeactivate();
-
+        ChatShowMsgWin(false);
         ChatSetInputOpen(false);
 
         if (g_Chat != nullptr)

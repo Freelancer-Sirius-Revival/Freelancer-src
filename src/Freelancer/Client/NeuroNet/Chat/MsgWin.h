@@ -41,5 +41,5 @@ private:
     CMsgWin& operator=(CMsgWin const&) = delete;
 };
 
-// Replaces g_ChatMsgWin.
+// Creates the window with the recent messages.
 void ChatCreateMsgWin();
