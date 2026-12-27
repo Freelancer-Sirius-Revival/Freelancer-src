@@ -555,7 +555,7 @@ def _other_steps(scenario_path: Path, key: str, value: str) -> dict[int, list[st
 
 def joined_scenario(scenario_path: Path) -> str:
     """The text of the scenario. With `steps_before` or `steps_after` it has the steps of the other
-    scenario too, and all steps have new numbers."""
+    scenario too, and all steps have new numbers. A quit step follows steps up to a last event."""
     text = scenario_path.read_text(encoding="utf-8")
     values = {name.strip().lower(): value.split(";", 1)[0].strip()
               for name, sep, value in (line.partition("=") for line in text.splitlines())
@@ -567,7 +567,10 @@ def joined_scenario(scenario_path: Path) -> str:
     if "steps_before" in values:
         groups.insert(0, _other_steps(scenario_path, "steps_before", values["steps_before"]))
     if "steps_after" in values:
-        groups.append(_other_steps(scenario_path, "steps_after", values["steps_after"]))
+        after = _other_steps(scenario_path, "steps_after", values["steps_after"])
+        groups.append(after)
+        if values["steps_after"].count(",") == 2:
+            groups.append({max(after) + 1: ["action = quit"]})
     lines = rest
     next_number = 0
     for steps in groups:
