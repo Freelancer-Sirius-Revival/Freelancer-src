@@ -8,6 +8,7 @@
 #include "Common/Archetype.h"
 #include "Server/Controller.h"
 #include "Server/ControllerMessages.h"
+#include "../export_lookup.h"
 
 #include <windows.h>
 #include <stdio.h>
@@ -41,7 +42,7 @@ namespace
     template <class Function>
     Function Export(char const* module, char const* name)
     {
-        return reinterpret_cast<Function>(GetProcAddress(GetModuleHandleA(module), name));
+        return reinterpret_cast<Function>(FindExport(GetModuleHandleA(module), name));
     }
 
     void FindMissionShip()
@@ -67,7 +68,7 @@ namespace
     {
         pub::Controller::NpcShipSystemMessage message = {};
         message.ShipID = s_ShipID;
-        message.SystemID = Export<CreateIDFn>("Common.dll", "?CreateID@@YAIPBD@Z")(system);
+        message.SystemID = (StarSystemID)Export<CreateIDFn>("Common.dll", "?CreateID@@YAIPBD@Z")(system);
         unsigned int const allControllers = 0;
         Export<SendMessageFn>("Server.dll", "?_SendMessage@Controller@pub@@YAHABIW4Message@12@PBX@Z")(
             allControllers, pub::Controller::Message::COMBAT_DRIFT, &message);
