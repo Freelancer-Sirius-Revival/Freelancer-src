@@ -1,5 +1,6 @@
 """Unit tests for the [expect] checks of the fl_probe runner: event checks, net_blocked.allow
-patterns, the network guard result and the FLSpew.txt checks, on synthetic events."""
+patterns, the network guard result and the checks of FLSpew.txt, character files and user files, on
+synthetic events and files."""
 
 from __future__ import annotations
 
@@ -73,6 +74,14 @@ class CheckExpectationsTest(unittest.TestCase):
         self.assert_ok("dock.base", "[L]i01*", False)  # brackets match themselves
         events = [{"event": "e", "text": "[x] done"}]
         self.assertTrue(check("e.text", "[x]*", events)["ok"])
+
+    def test_blanks_at_the_ends_of_a_text_do_not_count(self):
+        events = [{"event": "control", "kind": "empty_row", "text": " "},
+                  {"event": "control", "kind": "row", "text": "Water ", "shown": False}]
+        self.assertTrue(check("control.empty_row.text", "", events)["ok"])
+        self.assertTrue(check("control.row.text", "water", events)["ok"])
+        self.assertFalse(check("control.row.text", "", events)["ok"])
+        self.assertTrue(check("control.row.shown", "false", events)["ok"])
 
     def test_results_keep_the_order_of_the_checks(self):
         results = runner.check_expectations(EVENTS, [("dock.base", "x"), ("launch.min_count", "1")])
@@ -177,6 +186,43 @@ class CheckSpewTest(unittest.TestCase):
             results = runner.check_spew(Path(tmp) / "FLSpew.txt", self.CHECKS)
         self.assertEqual([r["ok"] for r in results], [False] * 4)
         self.assertEqual({r["observed"] for r in results}, {"no FLSpew.txt"})
+
+
+class CheckSavedCharacterTest(unittest.TestCase):
+    CHECKS = [("money.value", "5"), ("save.contains", "money = 49150"), ("save.lacks", "cargo = *")]
+
+    def test_file_of_the_character(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "Accts" / "MultiPlayer" / runner.server_account_dir_name("account")
+            folder.mkdir(parents=True)
+            for name, text in (("pilot", "[Player]\r\nmoney = 49150\r\n"),
+                               ("other", "[Player]\r\nmoney = 7\r\ncargo = 1, 4, , , 0\r\n")):
+                (folder / f"{runner.server_account_dir_name(name)}.fl").write_text(text, encoding="utf-8")
+            pilot = runner.check_saved_character(Path(tmp), "pilot", self.CHECKS)
+            other = runner.check_saved_character(Path(tmp), "other", self.CHECKS)
+            missing = runner.check_saved_character(Path(tmp), "nobody", self.CHECKS)
+        self.assertEqual([(r["key"], r["ok"]) for r in pilot], [("save.contains", True), ("save.lacks", True)])
+        self.assertEqual([r["ok"] for r in other], [False, False])
+        self.assertEqual([(r["ok"], r["observed"]) for r in missing], [(False, "no character file")] * 2)
+
+
+class CheckUserFilesTest(unittest.TestCase):
+    def test_files_of_the_user_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "PerfOptions.ini").write_text("gamma_ramp = 0.50\nenable_rollover = 1.00\n", encoding="utf-8")
+            results = runner.check_user_files(Path(tmp), [
+                ("user_file.contains", "PerfOptions.ini -> gamma_ramp = 0.5*"),
+                ("user_file.lacks", "PerfOptions.ini -> enable_rollover = 1"),
+                ("user_file.contains", "UserKeyMap.ini -> key = 76"),
+                ("user_file.lacks", "UserKeyMap.ini -> key = 76")])
+        self.assertEqual([r["ok"] for r in results], [True, False, False, False])
+        self.assertEqual(results[0]["expected"], "PerfOptions.ini -> gamma_ramp = 0.5*")
+        self.assertEqual(results[2]["observed"], "no UserKeyMap.ini")
+
+    def test_value_needs_a_file_and_a_pattern(self):
+        for value in ("PerfOptions.ini", "-> gamma_ramp", "PerfOptions.ini ->"):
+            with self.assertRaises(ValueError):
+                runner.parse_user_file_check("user_file.contains", value)
 
 
 if __name__ == "__main__":

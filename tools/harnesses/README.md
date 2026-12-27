@@ -65,8 +65,10 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `crash` | quick + `crash_*` with a tier (`crash_data_li01` has the Li01 data errors whose single files have no tier) | guards and data loading |
 | `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `bar_*` | mission scripts and Content |
 | `settings` | quick + `decompext_*`, `space_light_count_4`, `options_timing`, `options_alt_enter`, `plugin_*`, `console_*` | the `decomp_extended.ini` loader |
+| `menus` | quick + `ui_*` for one player, `options_key_map`, `options_display_mode`, `options_alt_enter`, `regress_wheel_list` | menus and windows: dealers, inventory, nav map, Options, save and load, HUD panels |
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
 | `full` | every scenario of the areas and of `engine`, and `space_light_count` | before a merge into `master`; after changes to packet handling, physics, save files or startup order |
+| `menus_mp` | `ui_character_list`, `ui_chat_group`, `ui_target_panel`, `ui_trade` | before a release, and after changes to the server list, the character list, chat, groups, trade or the target panel; needs FLServer and runs in real time, so it is not part of `full` |
 | `engine` | `client_channels`, `client_joint_dump`, `client_lane_entry`, `client_audio_focus` | after changes to playback, joint blocks, lane entry effects or background audio |
 | `story` | `story_*` | after changes to the missions in `Content.dll`, to the AI or to the scenes; not part of `full` |
 | `flhook` | `mp_flhook_*` | after changes to `plugins/flhook` or to the server's part of the plugin interface; needs the build of `plugins/flhook/FLHook.sln`; never part of the other passes |
@@ -83,8 +85,10 @@ Approximate times, without the waits for locks:
 | `crash` | 1.5 minutes |
 | `missions` | 2.5 minutes |
 | `settings` | 4 minutes |
+| `menus` | 3 minutes |
 | `mp` | 16 minutes |
-| `full` | 23 minutes |
+| `full` | 25 minutes |
+| `menus_mp` | 4 minutes |
 | `engine` | 20 s |
 | `story` | 1 minute |
 | `flhook` | 31 minutes |
@@ -417,7 +421,7 @@ Steps run in the order of their numbers. Every step can have `info`, its line in
 | `mouse_wheel` | `notches` (1), negative towards the player. |
 | `mouse_click` | `button`, `frames` held (2), `pos`, a selector or `character`: a person in a room of a base, by the string id of `individual_name`. With a selector or `character`: `timeout` (30 s), `settle`: wait until the control stands still (`true`), `if_absent = skip`: no failure when it does not appear, `absent_if = <control>`: ends the step without a click when that control is shown. |
 | `wait_control` | A selector, `state`: `present` or `absent` (`present`), `timeout` (30 s), `retry_from`: step to go back to after the time limit, at most `retries` times (5). |
-| `dump_controls` | Logs all interface objects, or those of a selector, with name, class, parent, text and screen point. |
+| `dump_controls` | Logs all interface objects, or those of a selector, as `control` events with `name`, `class`, `parent`, `text`, `shown` and screen point, a table also with its number of entries (`rows`). `label` is the `kind` of these events, for a check such as `control.price.text = $550` after `label = price`. |
 | `wait_event` | `event`: a counted event, `server.<event>` or `server.<event>.<kind>` for the server's log, `second.<event>` or `second.<event>.<kind>` for the second player's; `count` (1); `since_step`: count from this step on (`false`); `timeout` (60 s); `on_timeout = continue`: no failure; `retry_from` and `retries` as for `wait_control`. |
 | `wait_state` | All given conditions hold, within `timeout` (60 s); `on_timeout`. See below. |
 | `window` | `do`: `minimize`, `restore`, `activate`, `deactivate`, `activate_plain`, `clear_clip`. Needs `input_isolation = false`. With `deactivate`: `reactivate_after` seconds, `capture_every` seconds (1), `capture_path`. |
@@ -426,7 +430,7 @@ Steps run in the order of their numbers. Every step can have `info`, its line in
 | `receive_delay` | `ms`: new value of `receive_delay_ms`. |
 | `server_window` | Picture of FLServer's window at `path`: `view`: `summary`, `console`, `current` (`current`), `size`, `scroll = end`, `tries` 1 to 8, the brightest counts (1), `command`: menu command to send, `command_wait` ms (1500). Wait with `event = server.server_window`. |
 
-A selector is one or more of `control` (name), `control_class`, `control_parent` (name of any ancestor) and `control_data` (number, such as the tooltip id of a tab). `region = x0, y0, x1, y1` limits it to a part of the window (0 to 1), `grid` is the spacing of a scan in pixels, 2 to 64 (16), `min_rows` the entries a table must have (0).
+A selector is one or more of `control` (name, or its beginning and a `*`, such as `TradeClose-*`), `control_class`, `control_parent` (name of any ancestor) and `control_data` (number, such as the tooltip id of a tab). `region = x0, y0, x1, y1` limits it to a part of the window (0 to 1), `grid` is the spacing of a scan in pixels, 2 to 64 (16), `min_rows` the entries a table must have (0).
 
 Conditions of `wait_state`:
 
@@ -644,10 +648,11 @@ guide_not_followed.fail_text_id = 0x44160000
 | `story.order = <trigger>, ...` | The triggers fired in this order. A further `story.order` continues behind the last trigger of the one before it. |
 | `story.fired`, `story.not_fired = <trigger>, ...` | Each one fired; none fired. |
 | `story.active_at_end = <trigger>, ...` | No other trigger was active when the mission ended. |
-| `second.save.contains`, `second.save.lacks` | A line of the second player's character file on the server at the end of the run has the text; none has it. |
+| `save.contains`, `save.lacks`, `second.save.contains`, `second.save.lacks` | A line of the character file on the server at the end of the run has the text; none has it. `save` is the character of the client (`char_name`), `second.save` that of the second player. |
+| `user_file.contains`, `user_file.lacks` | `<file> -> <text>`: a line of this file in the user folder has the text at the end of a single-player run; none has it. For example `PerfOptions.ini -> gamma_ramp = 0.5`. |
 | `exit_code` | The game's exit code (0). With this key the game may end before its first 3D frame. |
 
-- Numbers are decimal or `0x` hex. `>=`, `<=`, `>` and `<` before a number compare with it. Other values are text without case; `*` is any text, `?` one character.
+- Numbers are decimal or `0x` hex. `>=`, `<=`, `>` and `<` before a number compare with it. Other values are text without case and without blanks at the ends; `*` is any text, `?` beside a `*` one character.
 - A value ends at the first `;`, so a pattern stops before a `;` of the line.
 
 A run passes when every check holds and the log has no `wait_event_timeout`, `wait_state_timeout`, `wait_control_timeout`, `control_not_found`, `scenario_stopped`, `fault` or failed `heap_check`, no prompt was open at the end and no unexpected network attempt was refused. In multiplayer the server's run must pass too, and the second player must have carried out all its steps.
@@ -680,6 +685,9 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `options_timing.ini` | Time to open the Options screen and change its page. |
 | `options_alt_enter.ini` | The open Options screen shows the resolution after Alt+Enter. |
 | `options_display_mode.ini` | WINDOWED and BORDERLESS FULL SCREEN in Options: read from `PerfOptions.ini`, changed, with Alt+Enter, Cancel. |
+| `options_key_map.ini` | The last command of each group of the key map can be reached and keeps its place after a key capture. |
+| `ui_*.ini` | One window or menu each, used with clicks, keys and the mouse wheel; the checks read the texts of the controls, the credits, the cargo and the stored files. Lists are scrolled to their last row. The saves are in `scenarios/ui/`. The scenarios for one player draw nothing; `--set render_device=auto` draws them and writes their pictures. |
+| `ui_character_list.ini`, `ui_chat_group.ini`, `ui_target_panel.ini`, `ui_trade.ini` | The menus of a multiplayer session, three of them with a second player. |
 | `mp_two_players*.ini` | Two players on FLServer: private messages and a group; a trade and a duel in space. |
 | `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, a gun that is shot off, report checks, ship purchases, connection limits, the message limit. |
 | `mp_wreck_parts.ini` | A player who enters the system after a wreck has lost its parts sees the wreck without them (GA-246). |

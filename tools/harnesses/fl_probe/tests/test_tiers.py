@@ -29,6 +29,8 @@ SCENARIOS = {
     "n_smoke_missions": "missions, smoke",
     "o_smoke": "smoke",
     "p_story": "story",
+    "p_menus": "menus",
+    "q_menus_mp": "menus_mp",
 }
 
 
@@ -66,10 +68,10 @@ class SelectPassTest(unittest.TestCase):
         self.assertEqual(self.select("mp", "crash"), ["a_quick", "b_crash", "j_guide_crash", "c_mp", "d_settings_mp"])
         self.assertEqual(self.select("mp", "settings"), ["a_quick", "d_settings_mp", "c_mp"])
 
-    def test_full_runs_engine_and_excludes_scenarios_of_story_compat_guide_measure_and_smoke_only(self):
+    def test_full_runs_engine_and_excludes_scenarios_of_story_menus_mp_compat_guide_measure_and_smoke_only(self):
         self.assertEqual(self.select("full"),
                          ["a_quick", "b_crash", "j_guide_crash", "e_missions", "n_smoke_missions",
-                          "d_settings_mp", "c_mp", "f_full", "i_engine"])
+                          "d_settings_mp", "p_menus", "c_mp", "f_full", "i_engine"])
 
     def test_smoke_runs_the_quick_pass_first(self):
         self.assertEqual(self.select("smoke"), ["a_quick", "n_smoke_missions", "o_smoke"])
@@ -80,6 +82,7 @@ class SelectPassTest(unittest.TestCase):
         self.assertEqual(self.select("engine", "compat"), ["i_engine", "h_compat"])
         self.assertEqual(self.select("measure"), ["m_measure"])
         self.assertEqual(self.select("story"), ["p_story"])
+        self.assertEqual(self.select("menus_mp", "menus"), ["a_quick", "p_menus", "q_menus_mp"])
         self.assertEqual(self.select("guide", "full")[-3:], ["f_full", "i_engine", "g_guide"])
 
     def test_unknown_pass(self):

@@ -392,7 +392,8 @@ RegistryFind FindRegistryControl(const ProbeStep& step, bool pickable, RegistryC
 
 // dump_controls from the registry: every object with its flags, screen point and text. With a
 // selector (control, control_class, control_parent, control_data) only the matching objects;
-// the head has their number (`matched`) and the shown ones among them (`matched_shown`).
+// the head has their number (`matched`) and the shown ones among them (`matched_shown`). The label
+// of the step is the `kind` of its `control` lines; a table also has its number of entries (`rows`).
 void DumpRegistryControls(const ProbeStep& step, const std::vector<RegistryControl>& controls) {
     Win3DCameraView view = {};
     ReadWin3DCamera(view);
@@ -425,6 +426,7 @@ void DumpRegistryControls(const ProbeStep& step, const std::vector<RegistryContr
                   view.centerY, view.xScale, view.yScale, view.rotation[0], view.rotation[4], view.rotation[8],
                   g_TotalFrames);
     WriteLogLine(head);
+    const std::string kind = step.dumpLabel.empty() ? "" : "\"kind\":\"" + JsonEscape(step.dumpLabel) + "\",";
     for (size_t i = 0; i < listed.size(); ++i) {
         const RegistryControl& rc = *listed[i];
         ControlInfo& info = infos[i];
@@ -432,10 +434,12 @@ void DumpRegistryControls(const ProbeStep& step, const std::vector<RegistryContr
         info.minY = info.maxY = rc.y;
         info.hits = 0;
         const std::string text = rc.info.object != nullptr ? ControlText(rc.info.object) : std::string();
-        WriteLogLine("\"event\":\"control\",\"step\":" + std::to_string(step.order) + "," +
+        const int rows = info.className == "CUIFastTable" ? ReadTableEntryRows(rc.info.object) : -1;
+        const std::string entries = rows >= 0 ? ",\"rows\":" + std::to_string(rows) : "";
+        WriteLogLine("\"event\":\"control\",\"step\":" + std::to_string(step.order) + "," + kind +
                      ControlJson(info, rc.x, rc.y) + ",\"flags\":" + std::to_string(rc.flags) +
                      ",\"shown\":" + (rc.shown ? "true" : "false") + ",\"on_screen\":" +
-                     (rc.onScreen ? "true" : "false") + ",\"text\":\"" + JsonEscape(text) + "\"");
+                     (rc.onScreen ? "true" : "false") + ",\"text\":\"" + JsonEscape(text) + "\"" + entries);
     }
 }
 
