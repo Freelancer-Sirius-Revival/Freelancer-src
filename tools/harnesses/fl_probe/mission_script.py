@@ -177,10 +177,11 @@ STORY_STARTS = {
 
 
 # The save points (Act_Save) that a run can start with: the system of the ship, or the base. In
-# space the trigger sets the position itself (Act_SetInitialPlayerPos or Act_RelocateShip).
+# space the trigger sets the position itself (Act_SetInitialPlayerPos or Act_RelocateShip), or it
+# follows here, because the trigger goes on where the ship was.
 SAVE_POINTS = {
     ("m01a", "saveit"): "Li01",
-    ("m01a", "w_tutorialsave"): "Li01",
+    ("m01a", "w_tutorialsave"): "Li01, 3953, -200, -50300",
     ("m01b", "bse_save"): "Li01_02_Base",
     ("m01b", "key_save_debris_field"): "Li01",
     ("m01b", "key_save_locate_base"): "Li01",
@@ -206,10 +207,11 @@ def start_save(save: str, start_name: str) -> str:
     changed = {"rank": str(start.rank), "system": start.base.partition("_")[0], "base": start.base}
     story = [f"Mission = {start.controller}", f"MissionNum = {start.stage}", "delta_worth = -1"]
     state: list[str] = []
+    position = ""
     if trigger:
         if (mission, trigger) not in SAVE_POINTS:
             raise ValueError(f"story_start {start_name}: one of {', '.join(map(', '.join, SAVE_POINTS))}")
-        place = SAVE_POINTS[mission, trigger]
+        place, _, position = SAVE_POINTS[mission, trigger].partition(",")
         base = place if "_" in place else None
         changed = {"rank": str(start.rank), "system": place.partition("_")[0], "base": base}
         story[1] = f"MissionNum = {start.stage + 1}"
@@ -230,7 +232,7 @@ def start_save(save: str, start_name: str) -> str:
         if section == "storyinfo":
             continue
         if section == "player" and key in changed:
-            line = f"{key} = {changed[key]}" if changed[key] is not None else "pos = 0, 0, 0"
+            line = f"{key} = {changed[key]}" if changed[key] is not None else f"pos = {position.strip() or '0, 0, 0'}"
         lines.append(line)
     return "\r\n".join(lines) + "\r\n"
 
