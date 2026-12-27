@@ -21,6 +21,7 @@
 #include "DACOM/DACOM.h"
 #include "ReadFile/ReadFile.h"
 #include "INI/CommonFileNames.h"
+#include "INI/MisspeltNames.h"
 
 #include <list>
 #include <map>
@@ -440,12 +441,19 @@ void CZone::ReadZoneValues(INIReader& reader)
             m_MusicID = CreateID(reader.GetValueString());
             m_PropertyFlags |= Universe::ZONE_PROP_MUSIC;
         }
-        else if (reader.IsValue("spacedust"))
+        // The second name is a typing error in the original files (CB-291).
+        else if (reader.IsValue("spacedust") ||
+                 reader.IsValue("pacedust"))
         {
             m_Spacedust.Value = StringAlloc(reader.GetValueString(), false);
             m_PropertyFlags |= Universe::ZONE_PROP_SPACEDUST;
         }
-        else if (reader.IsValue("spacedust_maxparticles"))
+        // The other names are typing errors in the original files (CB-291).
+        else if (reader.IsValue("spacedust_maxparticles") ||
+                 reader.IsValue("spacedust _maxparticles") ||
+                 reader.IsValue("spacedusr_maxparticles") ||
+                 reader.IsValue("spacedust_masparticles") ||
+                 reader.IsValue("spacedust_maxdust"))
         {
             m_SpacedustMaxParticles = reader.GetValueInt(0);
         }
@@ -538,7 +546,7 @@ namespace
                 record.IDsName = reader.GetValueInt(0);
             }
             else if (reader.IsValue("ids_info") || reader.IsValue("ids_info_card") ||
-                     reader.IsValue("infocard_ids"))
+                     reader.IsValue("infocard_ids") || IsMisspeltInfocardKey(reader))
             {
                 record.IDsInfo = reader.GetValueInt(0);
             }

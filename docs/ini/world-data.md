@@ -90,14 +90,16 @@ Section [2.5](#25-object) describes `[Object]`. The server, Content and client r
 | `damage` | float | 0 | Hit points per second that ships in the zone lose, times the immersion. A value above 0 sets bit `0x40000`. |
 | `interference` | float | 0 | Share (0..1) by which the zone shortens scanner ranges, times the immersion. Any non-zero value sets bit `0x100000`. |
 | `music` | id | none | Whole value: music played in the zone. Sets bit `0x400000`. |
-| `spacedust` | string | none | Whole value; space-dust effect name; sets bit `0x200000`. |
-| `spacedust_maxparticles` | int | 0 | Strength of the zone's `spacedust` effect: its intensity is this value × 0.002 × the immersion. The client uses 50 for a zone without the key. |
+| `spacedust` | string | none | Whole value; space-dust effect name; sets bit `0x200000`. `pacedust` is the same key. |
+| `spacedust_maxparticles` | int | 0 | Strength of the zone's `spacedust` effect: its intensity is this value × 0.002 × the immersion. The client uses 50 for a zone without the key. `spacedust _maxparticles` (with a space), `spacedusr_maxparticles`, `spacedust_masparticles` and `spacedust_maxdust` are the same key. |
 | `faction` | id + float | none | Repeatable. `[0]` faction nickname (`MakeID`), `[1]` weight. Each line appends one pair to the zone's population list. |
 | `path_label` | flag | false | Presence only. |
 | `visit` | int | 0 | What the nav map shows before the player discovers the zone, as a sum of bits: 1 the zone, 4 the zone in the filter for mining zones, 8 its infocard. 128: the zone is never discovered. Bit 32 is always added. |
 | `ids_name`, `ids_info` | int | 0 | String IDs of the name and the infocard. |
 
 **`[Music]`**: `space` (whole value, hashed) sets the system's default space music id. The client reads the other keys. If `space` repeats, the last one wins.
+
+**Misspelt keys.** The names that the tables call the same key as another are typing errors in the original's files. The original ignores them ([CB-291](../retail_bugs_fixed.md#cb-291), [CB-292](../retail_bugs_fixed.md#cb-292)). If a section has several names of a key, the last line counts.
 
 **Keys that no program reads.** The original's system files set them. They have no effect and give no warning.
 
@@ -139,7 +141,7 @@ In the column "Read by", *Content* is `Content.dll` in the server.
 | `rotate` | float x3, degrees | 0, 0, 0 | client, server, Content | Euler angles about x, y and z. |
 | `spin` | float x3 | 0, 0, 0 | client, server | Angular velocity. |
 | `ids_name` | int | 0 | client, server | String id of the display name. The object is the space object of its `base` only if this equals the `strid_name` of the base in `universe.ini`. |
-| `ids_info` or `infocard_ids` | int | 0 | client, server | String id of the infocard. The nav map also accepts `ids_info_card`. |
+| `ids_info` or `infocard_ids` | int | 0 | client, server | String id of the infocard. The nav map also accepts `ids_info_card`. `info_ids`, `info_card_ids` and `info_card` are the same key. |
 | `visit` | int (low 8 bits) | 0 | client, server | Visit flags as a sum of bits: 1 the nav map shows the object from the start, 16 the object is discovered only within 7,000 m of its surface, 128 it is never discovered. With [`[NavMap] tradelane_rings_visited`](decomp_extended.md#navmap) a `next_ring` line sets it to 1. |
 | `parent` | id | 0 | client, server | Nickname of the parent object. |
 | `goto` | `[0]` system nickname, `[1]` object nickname | none | client, server, Content | Destination of a jump gate or jump hole. An unknown system logs "Jumpgate has invalid destination". Each object with a `goto` adds one connection to its system. Further values are not read. |
@@ -328,12 +330,12 @@ Each block defines a group of lights that blink one after the other. A `[Flashli
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `color` | float r,g,b | 0 | `[0..2]` used as given. |
+| `color` | float r,g,b | 1, 1, 1 | `[0..2]` used as given. |
 | `icolor` | float r,g,b | 0 | `[0..2]`, each divided by 255; same destination as `color`, last one wins. |
-| `scale` | float | 0 | Size of a light. |
-| `gap` | float | 0 | Seconds between two lights. |
-| `blink` | float | 0 | Seconds that one light is on. |
-| `endpause` | float | 0 | Seconds between the last light and the next round. |
+| `scale` | float | 2.0 | Size of a light. |
+| `gap` | float | 0.1 | Seconds between two lights. `:gap` is the same key, a typing error in a room of the original, which ignores it ([CB-293](../retail_bugs_fixed.md#cb-293)). |
+| `blink` | float | 0.2 | Seconds that one light is on. |
+| `endpause` | float | 1.0 | Seconds between the last light and the next round. |
 | `hardpoint` | string | none | Repeatable; appends a hardpoint name. `hardpoint` and `setpoint` share 64 slots; further lines are left out with an error line. |
 | `setpoint` | string | none | Repeatable; appends a setpoint name (shares the counter with `hardpoint`). |
 | `numlights` | int | 0 | `[0]` truncated, at most 64. A single light is at the start of the line. Accepted in `[FlashlightLine]` only. |

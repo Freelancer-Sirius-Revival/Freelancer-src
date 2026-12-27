@@ -333,6 +333,10 @@ The system INI names the system effect with `[Dust] spacedust`. [[SpaceDustSetSy
 
 When the dust detail is above 0.75, [[SpaceDustUpdate]] also looks up the smallest [zone](#/guide/system-anatomy?section=zones) at the dust point that has a `spacedust` key. That zone's effect has the intensity `spacedust_maxparticles` × 0.002 × the immersion of the dust point; a zone without `spacedust_maxparticles` uses 50. When the zone changes, the previous zone effect continues at its intensity × (1 - immersion in the new zone) until that value is 1e-5 or less. Zone effects do not depend on the two system amounts, so with both at 0 zone dust stays visible above 0.75 dust detail. The dust point can be inside a zone before the ship is.
 
+> **Original bug, fixed in the decomp:** [CB-291](../retail_bugs_fixed.md#cb-291)
+>
+> Eleven zones of the original have a misspelt dust key, for example `pacedust`, so their dust is missing or too thin. The decomp also reads the misspelt keys.
+
 The contrails on the wings are [equipment effects](#/guide/alchemy-effects) and do not depend on the dust settings.
 
 :::media media/system-anatomy/dust.mp4

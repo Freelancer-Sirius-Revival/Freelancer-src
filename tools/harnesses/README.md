@@ -1,6 +1,6 @@
 # In-game testing with `fl_probe`
 
-`fl_probe` runs scenarios in the compiled game with the local `DATA` folder. A Python runner stages a game folder and starts the game; a 32-bit DLL in the game gives input, records events and takes pictures. `src/`, `bin/` and `DATA/` do not change. This page describes the commands, the scenario files and the results. The last two sections describe the tests of `Thorn.dll`, `Deformable2.dll` and `RendComp.dll`, which run without the game.
+`fl_probe` runs scenarios in the compiled game with the local `DATA` folder. A Python runner stages a game folder and starts the game; a 32-bit DLL in the game gives input, records events and takes pictures. `src/`, `bin/` and `DATA/` do not change. This page describes the commands, the scenario files and the results. The last three sections describe the tests of `Thorn.dll`, `Deformable2.dll`, `RendComp.dll` and `gundll.dll`, which run without the game.
 
 ## Usage
 
@@ -668,7 +668,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | Files in `scenarios/` | Subject |
 |---|---|
 | `quick_space.ini` | The game starts, loads a save into Li01 space, draws and exits clean. |
-| `crash_*.ini` | Data and save errors of `docs/crash_offsets.md`, one or more per file: the decomp logs the expected message or shows a fatal error. A build without the guards faults. `crash_unknown_names*.ini` have misspelt sections and keys, which the log must name. |
+| `crash_*.ini` | Data and save errors of `docs/crash_offsets.md`, one or more per file: the decomp logs the expected message or shows a fatal error. A build without the guards faults. `crash_unknown_names*.ini` have misspelt sections and keys, which the log must name. `crash_misspelt_names.ini` has the misspelt keys of the original that count (CB-291, CB-292). |
 | `regress_*.ini` | Regression runs in single player: flight, lane traffic, combat, launch, trade, repair, story, hostility between factions, an attack in a trade lane, cargo scans of a patrol, orders of a mission script. |
 | `story_*.ini` | The original missions from their start to their success, with the scripts of the `DATA` folder ([Story missions](#story-missions)). |
 | `npc_loot.ini` | An NPC takes the crate that its pilot and its faction want and leaves two others (GA-245). |
@@ -856,3 +856,12 @@ python -m tools.harnesses.trimesh_tests editor
 ```
 
 Run them after a change to these DLLs. `record` makes the results of the current build the new reference.
+
+## List server library tests (`gundll_tests`)
+
+`gundll_tests` compiles the source files of `src/Network/GunDll` into a console program. The program runs the XML reader, the messages and the key exchange with good and broken input. It repeats each case with every allocation and every CryptoAPI call failing once. The log has the result of each case and the order in which memory blocks and keys are freed. `run` compares it with `reference/log.txt` and takes about 10 seconds, `record` writes the reference. The program opens no connection.
+
+```powershell
+python -m tools.harnesses.gundll_tests run
+python -m tools.harnesses.gundll_tests run --src path/to/other/src
+```

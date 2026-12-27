@@ -9,6 +9,7 @@
 #include "GunDll/Protocol.h"
 
 #include <new>
+#include <utility>
 
 const char GUN_CRYPT_PROVIDER_BASE[] = "Microsoft Base Cryptographic Provider v1.0";
 const char GUN_CRYPT_PROVIDER_STRONG[] = "Microsoft Strong Cryptographic Provider";
@@ -113,7 +114,7 @@ HRESULT __stdcall CryptContext::GenRandom(DWORD length, BYTE* buffer)
 }
 
 // Retail: 0x10007920
-HRESULT __stdcall CryptContext::DeriveSessionKey(CryptKey** key, DWORD clientRandom, DWORD serverRandom)
+HRESULT __stdcall CryptContext::DeriveSessionKey(std::unique_ptr<CryptKey>* key, DWORD clientRandom, DWORD serverRandom)
 {
     DWORD data[2];
     data[0] = clientRandom;
@@ -122,21 +123,17 @@ HRESULT __stdcall CryptContext::DeriveSessionKey(CryptKey** key, DWORD clientRan
 }
 
 // Retail: 0x10007950
-HRESULT __stdcall CryptContext::DeriveKeyFromData(CryptKey** key, DWORD length, const BYTE* data)
+HRESULT __stdcall CryptContext::DeriveKeyFromData(std::unique_ptr<CryptKey>* key, DWORD length, const BYTE* data)
 {
     HRESULT result = Acquire(true);
     if (result < 0)
         return result;
-    CryptKey* const newKey = new (std::nothrow) CryptKey(this);
+    std::unique_ptr<CryptKey> newKey(new (std::nothrow) CryptKey(this));
     if (newKey == nullptr)
         return E_OUTOFMEMORY;
     result = newKey->DeriveFromData(data, length);
     if (result >= 0)
-    {
-        *key = newKey;
-        return result;
-    }
-    delete newKey;
+        *key = std::move(newKey);
     return result;
 }
 
@@ -179,28 +176,18 @@ HRESULT __stdcall CryptKey::DeriveFromData(const BYTE* data, DWORD length)
 }
 
 // Retail: 0x10007ef0
-HRESULT __stdcall CryptKey::ExportSimpleBlob(GunBlob** blob)
+HRESULT __stdcall CryptKey::ExportSimpleBlob(GunBlobPtr* blob)
 {
     CryptContext* const owner = m_Context;
     GunBlob* newBlob = nullptr;
     owner->GetExchangeKey();
     BYTE buffer[0x400];
     DWORD length = sizeof(buffer);
-    HRESULT result;
     if (!CryptExportKey(m_Key, owner->GetExchangeKeyHandle(), SIMPLEBLOB, 0, buffer, &length))
-    {
-        result = HRESULT_FROM_WIN32(GetLastError());
-    }
-    else
-    {
-        result = GunCreateBlob(&newBlob, length, buffer);
-        if (result >= 0)
-        {
-            *blob = newBlob;
-            newBlob = nullptr;
-        }
-    }
-    GunFree(newBlob);
+        return HRESULT_FROM_WIN32(GetLastError());
+    const HRESULT result = GunCreateBlob(&newBlob, length, buffer);
+    if (result >= 0)
+        blob->reset(newBlob);
     return result;
 }
 

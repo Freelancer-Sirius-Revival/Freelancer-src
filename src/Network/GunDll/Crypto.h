@@ -8,10 +8,13 @@
 
 #pragma once
 
+#include "GunMemory.h"
+
 #include <windows.h>
 #include <wincrypt.h>
 
-struct GunBlob;
+#include <memory>
+
 class CryptKey;
 
 extern const char GUN_CRYPT_PROVIDER_BASE[];
@@ -42,10 +45,10 @@ public:
     HRESULT __stdcall ImportPublicKey(const GunBlob* blob);
     HRESULT __stdcall GenRandom(DWORD length, BYTE* buffer);
     // Derives the key from the four bytes of clientRandom and the four of serverRandom, both
-    // little-endian. The caller deletes *key.
-    HRESULT __stdcall DeriveSessionKey(CryptKey** key, DWORD clientRandom, DWORD serverRandom);
-    // *key is set only on success. The caller deletes it.
-    HRESULT __stdcall DeriveKeyFromData(CryptKey** key, DWORD length, const BYTE* data);
+    // little-endian.
+    HRESULT __stdcall DeriveSessionKey(std::unique_ptr<CryptKey>* key, DWORD clientRandom, DWORD serverRandom);
+    // *key is set only on success.
+    HRESULT __stdcall DeriveKeyFromData(std::unique_ptr<CryptKey>* key, DWORD length, const BYTE* data);
 
     HCRYPTPROV GetProvider() const { return m_Provider; }
     HCRYPTKEY GetExchangeKeyHandle() const { return m_ExchangeKey; }
@@ -67,7 +70,7 @@ public:
     // The RC4 key of the MD5 hash of data.
     HRESULT __stdcall DeriveFromData(const BYTE* data, DWORD length);
     // The key as a SIMPLEBLOB, encrypted with the exchange key of the context, in a new blob.
-    HRESULT __stdcall ExportSimpleBlob(GunBlob** blob);
+    HRESULT __stdcall ExportSimpleBlob(GunBlobPtr* blob);
     // Encrypts data in place. bufferSize is the size of its buffer.
     HRESULT __stdcall Encrypt(BYTE* data, DWORD length, DWORD bufferSize, DWORD* written);
 
