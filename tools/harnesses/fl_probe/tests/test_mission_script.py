@@ -185,6 +185,19 @@ class FollowScriptTest(unittest.TestCase):
                                 for event in GOOD_RUN]]
         self.assertEqual(self.problems(paused), [])
 
+    def test_restarted_timer(self):
+        text = "\n".join(["[Trigger]", "nickname = begin", "InitState = ACTIVE", "Cnd_True = no_params",
+                          "Act_ActTrig = limit", "Act_ActTrig = gate", "[Trigger]", "nickname = gate",
+                          "Cnd_Timer = 1", "Act_DeactTrig = limit", "Act_ActTrig = limit",
+                          "[Trigger]", "nickname = limit", "Cnd_Timer = 2"])
+        events = [GOOD_RUN[0], trigger(1, "on", "begin"), trigger(1, "fired", "begin"), trigger(2, "on", "limit"),
+                  trigger(2, "on", "gate"), trigger(62, "fired", "gate"), trigger(182, "fired", "limit")]
+        parsed = mission_script.parse_mission(text, "m99")
+        self.assertEqual(mission_script.follow_script(events, parsed, 60.0).problems, [])
+        parsed.triggers["gate"].actions.clear()
+        found = mission_script.follow_script(events, parsed, 60.0).problems
+        self.assertTrue(any("limit fired 3.00 s after its activation" in problem for problem in found), found)
+
     def test_line_that_nobody_sent(self):
         changed = mission_script.parse_mission(SCRIPT.replace("Act_StartDialog = dlg_hello", "")
                                                .replace("Act_AdjAcct = 5", "Act_StartDialog = dlg_hello"), "m99")
