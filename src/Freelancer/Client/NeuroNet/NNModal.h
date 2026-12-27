@@ -26,21 +26,8 @@ void NNSystemInit(bool createMainButton);
 
 void NNSystemShutdown();
 
-// The mission message window (NNMissionMessage.h), or null.
-extern CWinControl* g_NNMissionMessage;
-
-// Also clears g_NNScreenUp.
-void NNMissionMessageDestroy();
-
-// While set, StoryStarReset keeps the pending list of the story star.
-extern bool g_NNStoryStarKeepPending;
-
 // Null without a main button.
 CWinControl* NNMainButtonGetPanelButton(int panelID);
-
-// The arrival caption (NNArrivalText.h), or null.
-class CNNArrivalText;
-extern CNNArrivalText* g_NNArrivalText;
 
 // Calls ShowSystemArrival(false) and creates the window when needed.
 void NNArrivalTextShow();
