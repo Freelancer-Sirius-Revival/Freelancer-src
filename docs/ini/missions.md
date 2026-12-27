@@ -184,6 +184,8 @@ Scripted comm conversation, started by `Act_StartDialog`. Read by `MissionDialog
 
 The first line plays when the dialog starts. Each other line plays after the line before it in the file, with a pause of 0.5 seconds (1 second after the first line if its target is a player).
 
+A new dialog removes the waiting lines of its speakers from earlier dialogs. Removed lines are not spoken. When the line before a removed line ends, the removed line counts as finished for `Cnd_CommComplete` within about a second, and the lines after it in its dialog follow in the same way ([CB-290](../retail_bugs_fixed.md#cb-290)). A line that the new dialog has too is spoken only there.
+
 ## `[MetaBehavior]`
 
 A named list of guide behaviours. A section without `MB_GotoGuide` or `MB_DockGuide` is left out with an error line. `[MsnShip] init_metabehavior` and `Act_GiveMB` assign the first guide of the list to an NPC. Read by `LoadMetaBehavior` ([Guides.cpp](../../src/Game/Content/Guides/Guides.cpp)).

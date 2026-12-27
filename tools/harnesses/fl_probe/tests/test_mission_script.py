@@ -285,6 +285,8 @@ class StartSaveTest(unittest.TestCase):
         self.assertEqual(state, ["mission_accepted = 1", "", "[TriggerSave]",
                                  f"trigger = {mission_script.nickname_id('key_save_hamburg')}", ""])
         self.assertIn("MissionNum = 32", lines)
+        lines = mission_script.start_save(self.SAVE, "m03, launch_key_save_to_willard_battle").splitlines()
+        self.assertIn("system = Li02", lines)
 
     def test_unknown_mission(self):
         for name in ("m01a", "m10, no_trigger"):

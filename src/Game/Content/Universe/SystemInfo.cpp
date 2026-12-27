@@ -26,6 +26,7 @@
 #include "Common/INIReader.h"
 #include "Common/Reputation.h"
 #include "Common/DecompExtended.h"
+#include "Server/IServerTypes.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
 #include "Decomp/BitCast.h"
@@ -526,17 +527,42 @@ CContentNpcShip* CSystemInfo::FindSpaceObjByNickname(char const* nickname)
 }
 
 // Retail: 0x06f72980
-void CSystemInfo::SendPendingComms(unsigned int key)
+void CSystemInfo::SendPendingComms(unsigned int key, bool skip)
 {
     for (CContentNpcShip* ship : m_SpaceObjs)
-        ship->SendPendingComm(key);
+        ship->SendPendingComm(key, skip);
     for (CSolarNpc& npc : m_SolarNpcs)
-        npc.SendPendingComm(key);
+        npc.SendPendingComm(key, skip);
     for (CContentPlayerState const* player : m_Players)
     {
         CContentPlayerShip* ship = player->GetShipObject();
         if (ship != nullptr)
-            ship->SendPendingComm(key);
+            ship->SendPendingComm(key, skip);
+    }
+}
+
+void CSystemInfo::AddSkippedComm(unsigned int speakerID, unsigned int listenerID, unsigned int textID)
+{
+    pub::Controller::CommCompleteMessage done;
+    done.ListenerID = listenerID;
+    done.SystemID = GetSystemID();
+    done.SpeakerID = speakerID;
+    done.LastTextID = textID;
+    done.Result = CommResult::CANCELLED;
+    m_SkippedComms.push_back(done);
+}
+
+// The next line of a dialog is stored for the next call: a trigger that waits for it can become
+// active only when the line before it ends.
+void CSystemInfo::ReportSkippedComms()
+{
+    std::vector<pub::Controller::CommCompleteMessage> ended;
+    ended.swap(m_SkippedComms);
+    for (pub::Controller::CommCompleteMessage const& done : ended)
+    {
+        SendPendingComms(done.LastTextID, true);
+        unsigned int const noController = 0;
+        pub::Controller::_SendMessage(noController, pub::Controller::Message::COMM_COMPLETE, &done);
     }
 }
 

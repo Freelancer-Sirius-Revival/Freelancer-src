@@ -107,7 +107,7 @@ bool MissionDialog::Start(GameClientID playerID)
 
         CContentSpaceObj* const owner = FindParticipant(speakerName, playerID);
         if (owner != nullptr)
-            owner->PendingComms = comms;
+            owner->SetPendingComms(comms);
         else
             result = false;
     }

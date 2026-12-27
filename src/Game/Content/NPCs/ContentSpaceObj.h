@@ -67,8 +67,11 @@ public:
     explicit CContentSpaceObj(ContentSpaceObjParams const* params);
     virtual ~CContentSpaceObj();
 
-    // Sends the first line that waits for key.
-    void SendPendingComm(unsigned int key);
+    // Replaces the waiting lines by those of a new dialog. A replaced line that comms does not have
+    // is skipped when its turn comes: nobody speaks it, and its end is reported as cancelled.
+    void SetPendingComms(std::vector<SpaceObjPendingComm> const& comms);
+    // Sends the first line that waits for key, or skips it, and skips the first replaced one.
+    void SendPendingComm(unsigned int key, bool skip);
     // -1 without a reputation.
     ReputationGroupID GetAffiliation() const;
     // -1 without a reputation.
@@ -97,4 +100,6 @@ public:
     SpaceObjAttacker Attackers[ATTACKER_SLOTS];
     FixedString<0x30> Nickname;
     std::vector<SpaceObjPendingComm> PendingComms;
+    // The replaced lines of earlier dialogs.
+    std::vector<SpaceObjPendingComm> SkippedComms;
 };

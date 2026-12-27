@@ -579,7 +579,7 @@ namespace
     {
         CSystemInfo* system = FindSystemInfo(done.SystemID);
         if (system != nullptr)
-            system->SendPendingComms(done.LastTextID);
+            system->SendPendingComms(done.LastTextID, false);
         g_GcsConversations.OnMessage(&done);
     }
 
@@ -680,6 +680,10 @@ namespace
         for (auto& [systemID, system] : *systems)
         {
             system.DestroyFlaggedObjectsAwayFromPlayers();
+        }
+        for (auto& [systemID, system] : *systems)
+        {
+            system.ReportSkippedComms();
         }
         UpdateDockQueues();
         LaunchQueuedShips();
