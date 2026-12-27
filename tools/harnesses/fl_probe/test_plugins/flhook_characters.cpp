@@ -67,7 +67,7 @@ namespace
 
     bool Saved(ClientId client)
     {
-        std::variant<uint, std::wstring> const player = client;
+        std::variant<GameClientID, std::wstring> const player = client;
         return Hk::Player::SaveChar(player).has_value();
     }
 
@@ -127,7 +127,7 @@ namespace
         CAccount* const account = Players.FindAccountFromClientID(client);
         Hk::Client::LockAccountAccess(account, true);
         Hk::Client::UnlockAccountAccess(account);
-        Check("drop", "account free", account->ClientID == 0 && !account->Locked);
+        Check("drop", "account free", account->ClientID == NO_CLIENT_ID && !account->Locked);
     }
 
     bool HasCharacter(CAccount const* account, std::wstring const& name)
@@ -159,13 +159,13 @@ namespace
     }
 
     // A rename that fails: to a name in use, and to a name whose file exists already.
-    void FailedRenames(char const* test, std::variant<uint, std::wstring> const& player, std::wstring const& name)
+    void FailedRenames(char const* test, std::variant<GameClientID, std::wstring> const& player, std::wstring const& name)
     {
         CAccount* const account = Hk::Client::GetAccountByCharName(name).value();
         std::string const before = RawFile(CharacterPath(account, name));
         size_t const characters = account->Characters.size();
         // The rename disconnects a player, which saves the character.
-        bool const offline = account->ClientID == 0;
+        bool const offline = account->ClientID == NO_CLIENT_ID;
 
         auto const taken = Hk::Player::Rename(player, name, false);
         Check(test, "name in use refused", taken.has_error() && taken.error() == Error::AlreadyExists);
@@ -241,7 +241,7 @@ namespace
         CAccount* const account = Players.FindAccountFromClientID(client);
         FailedRenames("online", client, name);
         // The failed rename has disconnected the player.
-        Check("online", "player disconnected", account->ClientID == 0);
+        Check("online", "player disconnected", account->ClientID == NO_CLIENT_ID);
         Check("online", "renamed", Hk::Player::Rename(name, RENAMED_ONLINE, false).has_value());
         Check("online", "old name gone", IsGone(account, name));
         Check("online", "new name in the list", HasCharacter(account, RENAMED_ONLINE) && account->Characters.size() == 1);
