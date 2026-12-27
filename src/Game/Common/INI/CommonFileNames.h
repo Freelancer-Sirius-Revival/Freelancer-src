@@ -135,3 +135,11 @@ inline constexpr UnreadName ARCHETYPE_NAMES[] = {
 inline constexpr UnreadName CONSTANTS_NAMES[] = {
     {READ_NOWHERE, "AsteroidConsts", WHOLE_SECTION},
 };
+
+// Rooms of bases (RoomData.cpp). numlights counts only in [FlashlightLine].
+inline constexpr UnreadName ROOM_NAMES[] = {
+    {READ_NOWHERE, "FlashlightSet", "numlights"},
+    {READ_NOWHERE, "FlashlightSet", ":gap"},
+    {READ_NOWHERE, "Hotspot", "state_send"},
+    {READ_NOWHERE, "Spiels", WHOLE_SECTION},
+};

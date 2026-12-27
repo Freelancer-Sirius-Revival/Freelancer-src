@@ -160,7 +160,7 @@ The original stops reading the reputation entry once it has the name, nickname a
 
 Read by `BaseData::ReadFromINI` in [BaseData.cpp](../../src/Game/Common/Bases/BaseData.cpp). One file per universe base, named by the `[Base] file =` value in `universe.ini` and resolved against the data path. A base whose `file` is empty is reported as an error. If the file cannot be opened, an error with the resolved path is logged. Headers other than `Base`/`BaseInfo`/`Room` log "Invalid ini block".
 
-**`[Base]` or `[BaseInfo]`** (`ReadBaseBlock`). Unknown keys log `Invalid ini data` and loading continues.
+**`[Base]` or `[BaseInfo]`** (`ReadBaseBlock`).
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -176,7 +176,7 @@ Read by `BaseData::ReadFromINI` in [BaseData.cpp](../../src/Game/Common/Bases/Ba
 | `nickname` | string | none | Whole value. Room id = `CreateID("<BASEID in hex>_<nickname>")`. |
 | `file` | path | none | Room file (section 5), relative to the data path. |
 
-A room block missing `nickname` or `file` is left out with an error line; any other key logs "Invalid ini data". Room files themselves are read lazily by `RoomData::Load` the first time the room is entered.
+A room block missing `nickname` or `file` is left out with an error line. Room files themselves are read lazily by `RoomData::Load` the first time the room is entered.
 
 Example (synthetic):
 
@@ -195,7 +195,7 @@ file = rooms\xx01_deck.ini
 
 ## 4. Market files (`[Data] markets`)
 
-`BaseDataList::LoadMarketData` in [BaseData.cpp](../../src/Game/Common/Bases/BaseData.cpp) reads one file per `markets =` key into the per-base market maps. A file that cannot be opened logs an error and is skipped. Any header other than `BaseGood` logs a warning and is skipped. Inside a block, every key other than `base` and `MarketGood` logs "Unknown ini data". [Goods, prices and dealers](../architecture/economy-and-dealers.md) documents the effect of a market line at the dealers.
+`BaseDataList::LoadMarketData` in [BaseData.cpp](../../src/Game/Common/Bases/BaseData.cpp) reads one file per `markets =` key into the per-base market maps. A file that cannot be opened logs an error and is skipped. It reads `base` and `MarketGood` in `[BaseGood]` sections. [Goods, prices and dealers](../architecture/economy-and-dealers.md) documents the effect of a market line at the dealers.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -235,7 +235,7 @@ Headers are case-insensitive. Obsolete sections and keys only produce warnings o
 | `Hotspot` | clickable areas (5.6) |
 | `FlashlightSet`, `FlashlightLine` | flashlight groups (5.7) |
 | `Cloud`, `Fog`, `GoodsCartPlacement`, `RepairRobotPlacement`, `GoodsPilePlacement`, `ShipPlacement`, `MonitorPlacement`, `Effect`, `AvailableShip`, `Billboard`, `Light`, `Lighting` | obsolete: warning only, contents ignored |
-| anything else | ignored without a message |
+| `Spiels` | in the original's files, not read |
 
 ### 5.1 `[Room]` / `[Room_Info]`
 
