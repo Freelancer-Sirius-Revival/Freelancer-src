@@ -266,6 +266,41 @@ class StartAndRepeatTest(unittest.TestCase):
         self.assertEqual(self.problems(run), [])
 
 
+class LoadedGameTest(unittest.TestCase):
+    """A run that loads a saved game of the mission."""
+
+    LOADED = [{"event": "mission_objectives", "text_id": 500, "frame": 300},
+              {"event": "story_mission", "mission": "m99", "frame": 302},
+              trigger(302, "on", "wait"), trigger(302, "on", "left")]
+
+    def check(self, events: list[dict], text: str = SCRIPT) -> mission_script.RunCheck:
+        return mission_script.follow_script(events, mission_script.parse_mission(text, "m99"), 60.0)
+
+    def test_triggers_of_the_saved_game(self):
+        first = GOOD_RUN[:6]
+        check = self.check(first + self.LOADED)
+        self.assertEqual(check.problems, [])
+        self.assertEqual(check.active_at_end(), ["left", "wait"])
+        self.assertEqual([trigger.name for _, trigger in check.fired], ["start"])
+        # Not active in the first part.
+        self.assertEqual(len(self.check(first + self.LOADED + [trigger(302, "on", "watch")]).problems), 1)
+        # Active too late for the start.
+        self.assertEqual(len(self.check(first + self.LOADED[:2] + [trigger(350, "on", "wait")]).problems), 1)
+
+    def test_save_point(self):
+        self.assertEqual(len(self.check(self.LOADED[:3]).problems), 1)
+        saving = SCRIPT.replace("Act_AdjAcct = 5", "Act_Save = wait, 1")
+        self.assertEqual(self.check(self.LOADED[:3], saving).problems, [])
+
+    def test_problems_of_every_part(self):
+        self.assertEqual(len(self.check(run_without(3, 13) + self.LOADED).problems), 1)
+        self.assertEqual(len(self.check(self.LOADED + run_without(3)).problems), 3)
+
+    def test_text_belongs_to_the_part_of_its_trigger(self):
+        parts = mission_script.split_loads(GOOD_RUN[:6] + self.LOADED, "m99")
+        self.assertEqual([len(part) for part in parts], [6, 4])
+
+
 class StartSaveTest(unittest.TestCase):
     SAVE = "\n".join(["[Player]", "rank = 0", "money = 2000", "system = Li01", "base = Li01_01_Base", "",
                       "[StoryInfo]", "ship_bought = true", "Mission = No_Mission", "", "[Group]", "rank = 5"])

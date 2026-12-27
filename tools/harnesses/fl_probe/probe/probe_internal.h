@@ -976,6 +976,8 @@ struct NpcCreation {
 };
 extern std::vector<NpcCreation> g_NpcCreations;
 void CountGameEvent(const std::string& name);
+// The events whose names begin with prefix count from 0 again.
+void ForgetGameEvents(const std::string& prefix);
 int GetGameEventCount(const std::string& name);
 // The first and the last position in the objectives of the player's mission (mission_objectives).
 extern float g_ObjectivePosition[3];
