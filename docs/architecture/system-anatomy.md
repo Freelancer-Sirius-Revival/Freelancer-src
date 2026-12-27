@@ -302,7 +302,7 @@ caption: Star sphere meshes and system dust settings
 - **System light sources.** `System_LIGHT` is a white directional light near the sun with a 120,000 m range. With `atten_curve = DYNAMIC_DIRECTION`, [[CEngineLight::ComputeDirection]] aims it at each object separately, so planets on opposite sides of the sun are each lit from the sun's side. The three point lights at Manhattan, Pittsburgh and Pittsburgh's moon reach 8,000, 5,000 and 3,000 m respectively.
 - **Light selection.** [[StarSysApplyObjectLighting]] combines ambient colour with up to eight lights (four in the original). The [selection algorithm](#/guide/object-lights-and-beam-lights?section=light-selection-in-collectnearbylights) can leave slots empty.
 - **Nebulae and asteroid fields.** Each `[Nebula]` and `[Asteroids]` section assigns a field file to a zone. The client logs and skips nebulae with missing zones.
-- **Dust and music.** `[Dust]` defines dust in open space. At high detail the client samples zone `spacedust` [60 m ahead of the camera](#/guide/system-anatomy?section=space-dust-system-and-zone-effects). `[Music]` selects the space, danger and battle tracks. A zone can override the track with `music`.
+- **Dust and music.** `[Dust]` defines dust in open space. At high detail the client samples zone `spacedust` [60 m ahead of the camera](#/guide/system-anatomy?section=space-dust-system-and-zone-effects). `[Music]` selects the space, danger and battle tracks. A zone can override the track with `music` ([Music in space](#/guide/sound-and-voice?section=music-in-space)).
 
 > **Original bug, fixed in the decomp:** [CB-025](../retail_bugs_fixed.md#cb-025)
 >

@@ -120,6 +120,8 @@ A nag is a reminder line that an NPC or the navigation voice plays while the pla
 
 ## Comms and audio
 
+The guide [Sound, music and voice](../architecture/sound-and-voice.md) documents the voices, the messages and the music states behind these actions.
+
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values | Example from the stock missions |
 |---|---|---|---|---|---|
 | `Act_SendComm` | 0: sender object name<br>1: receiver object name (or `anyone`, `Player`)<br>2: comm text nickname<br>3: pause (optional)<br>4: voice nickname (optional)<br>5: string-table ID of the caption (optional)<br>6: head (optional)<br>7: body<br>8...: accessories | str (47)<br>str (47)<br>nick<br>int<br>str<br>int<br>str | -<br>-<br>0<br>-1<br>none<br>0 | Plays a comm from an object in the player's system. The pause (1 to 10 seconds; -1 or any other number gives 0.5 s) follows the line, before the next comm and before `Cnd_CommComplete`. The voice, the caption (the name of the speaker) and the costume (values 4 onwards) replace those of the sender. They are used only when value 4 is present and value 6 names a head. | `transport1, escort, DX_M01_0560_TRANSPORT1` |

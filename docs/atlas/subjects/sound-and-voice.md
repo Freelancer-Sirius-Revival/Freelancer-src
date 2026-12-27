@@ -3,6 +3,7 @@ title: Sound and voice
 summary: 3D audio, streaming, dialogue and radio chatter.
 icon: sound
 order: 13
+guides: [sound-and-voice]
 ---
 SoundManager.dll mixes short effects and 3D sources through DirectSound ([[CSoundManager]]). SoundStreamer.dll streams music and longer dialogue ([[CSoundStreamer]]). The client looks up `[Sound]` definitions by nickname in [[PlayClientSoundArch]]. For NPC radio chatter, the server's GCS conversation system in Content.dll selects lines for the speaker's voice and sends them to players as comm messages.
 

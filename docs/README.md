@@ -59,6 +59,7 @@ connect modules, class trees and single actions to the source files.
 | Bases | [launch and docking](architecture/launching-from-a-base.md), [rooms and characters](architecture/base-interiors-and-characters.md) |
 | Missions and AI | [story missions](architecture/mission-scripting.md), [random missions](architecture/random-mission-spawn-fixes.md), [NPC behaviour](architecture/npc-ai.md) |
 | Rendering | [draw order](architecture/frame-draw-order.md), [Direct3D 9 pipeline](architecture/d3d8-to-d3d9-pipeline-rp9.md), [particle effects](architecture/alchemy-effects.md), [lights](architecture/object-lights-and-beam-lights.md), [Thorn scenes](architecture/thorn-scenes.md) |
+| Sound | [sounds, music and radio messages](architecture/sound-and-voice.md) |
 | Multiplayer | [connection](architecture/server-connection-lifecycle.md), [authority and server checks](architecture/netcode-authority.md), [ship position updates](architecture/netcode-ship-updates.md) |
 
 [Writing and validating guides](architecture/README.md) describes the format.
