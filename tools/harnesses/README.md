@@ -304,7 +304,7 @@ A value ends at the first `;`. Comment lines above the first section are the hea
 | `intro_movies` | `true` plays all startup movies, `first` the first one (`false`). |
 | `mute` | Mutes the game in the Windows volume mixer (`false`). Windows keeps the setting for the path of the EXE, so later runs of the working copy can stay muted. |
 | `random_population` | `false` keeps the random population off (`true`). |
-| `player_invulnerable` | The first player's ship takes no damage after each launch (`false`). |
+| `player_invulnerable` | The first player's ship takes no damage (`false`). |
 | `title`, `purpose` | Texts of the overlay; `purpose` can repeat. |
 | `overlay`, `overlay_in_capture` | Show the panel (`true`); draw it into pictures (`false`). |
 | `overlay_position` | `auto`, `right` or `inside` (`auto`). |
@@ -517,7 +517,9 @@ The plugin `test_plugins/story_server.cpp` reads the triggers of the running scr
 | Action | Keys (default) |
 |---|---|
 | `player_move` | Moves the ship to `distance` metres (0) in front of the place `to`, on the line to its present position. `to` can also be `objective` or `destination`, the positions of the last `mission_objectives`. The ship looks at the place, or at `look_at`. |
-| `player_follow` | Moves the ship as `player_move` does, now and during the next steps, whenever it is more than `beyond` metres (twice the `distance`) from `to`. `to = none` ends it. End it before the ship docks, jumps or enters a trade lane. |
+| `player_follow` | Moves the ship as `player_move` does, now and during the next steps, whenever it is more than `beyond` metres (twice the `distance`) from `to`. `to = none` ends it. End it before the ship docks, jumps or enters a trade lane. The ship keeps the speed it has: give it an order, or it flies on, also into a planet. |
+| `player_fly` | Gives the ship the order that the game's Goto key gives: it flies to `to`, a place or a moving object, and stops `distance` metres (0) before it. Ships that follow the player keep up. |
+| `player_ring` | Passes the rings `rings` (nicknames, comma separated) one after the other in `seconds` each (0.2): places the ship `distance` metres (50) in front of a ring, then for the last 0.1 seconds behind it. |
 | `player_target` | Selects `object`. Then the keys of the game act on it: `F3` docks, `F4` joins the formation, `O` scans the cargo. `B` collects the loot near the ship without a target. |
 | `player_shoot` | Sends hits of the ship's first gun on the objects with the label `target` to the server, one object after the other, also during the next steps. `hits_per_frame` (1), `munition` (that of the gun), at most `ships` destroyed objects or `hits` hits (0, no limit). `target = none` ends it. |
 | `protect` | The objects with the label `target` take no damage. |
@@ -644,6 +646,7 @@ guide_not_followed.fail_text_id = 0x44160000
 | `server.spew.contains`, `server.spew.lacks`, `server.spew.once`, `server.spew.order` | The same for the console log of FLServer (`<scenario>.server_console.txt`), which has the lines of its plugins. |
 | `spew.known` | Text of a warning or error that the run may log. With this key every other line with `WARNING` or `ERROR` fails the run. |
 | `autosave.contains`, `autosave.lacks` | A line of the `AutoSave.fl` that the run has left has the text; none has it. |
+| `autosave.trigger` | The `AutoSave.fl` starts the mission with this trigger: the last `Act_Save` names it. |
 | `story.script = <mission>` | The run follows the script: every activation, deactivation, objective and message has its cause in a trigger that fired, every trigger that fired has its effects, timers and conditions on lines and triggers fit. |
 | `story.order = <trigger>, ...` | The triggers fired in this order. A further `story.order` continues behind the last trigger of the one before it. |
 | `story.fired`, `story.not_fired = <trigger>, ...` | Each one fired; none fired. |

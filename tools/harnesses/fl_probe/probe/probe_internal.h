@@ -381,7 +381,7 @@ enum class StepAction {
     TypeText,
     WaitState,
     Scene,  // camera, marker, annotate, pop_sphere (RunSceneStep)
-    Story,  // player_move, player_follow, player_target, player_shoot, protect (RunStoryStep)
+    Story,  // player_move, player_follow, player_fly, player_ring, player_target, player_shoot, protect (RunStoryStep)
     Quit
 };
 
@@ -614,8 +614,8 @@ struct ProbeConfig {
     std::string missileTestAmmo = "missile01_mark01_ammo";
     int missileTestAmmoCount = 60;
     // random_population = false: the process that runs the server keeps Content.dll's population
-    // switch off (KeepRandomPopulationOff). player_invulnerable = true: every new ship of player 1
-    // is made invulnerable (KeepPlayerInvulnerable).
+    // switch off (KeepRandomPopulationOff). player_invulnerable = true: the ship of player 1 is
+    // kept invulnerable (KeepPlayerInvulnerable).
     bool randomPopulationOff = false;
     bool playerInvulnerable = false;
     // solar_spawn = true: the server role (or single player) spawns a solar in front of the first

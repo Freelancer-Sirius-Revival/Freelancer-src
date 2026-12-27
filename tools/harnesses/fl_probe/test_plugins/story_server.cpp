@@ -398,6 +398,31 @@ namespace
         return s_Host->Server->MovePlayer(clientID, player.SystemID, position, orientation);
     }
 
+    int __cdecl FlyPlayer(float const position[3], unsigned int object, float range)
+    {
+        DecompPlayerInfo player;
+        if (FirstPlayer(player) == 0 || player.ShipID == 0)
+            return 0;
+        pub::AI::CDirectiveGotoOp order;
+        if (object != 0)
+        {
+            order.GotoKind = GOTO_KIND_OBJECT;
+            order.TargetID = (int)object;
+        }
+        else
+        {
+            order.GotoKind = GOTO_KIND_POINT;
+            order.Destination.x = position[0];
+            order.Destination.y = position[1];
+            order.Destination.z = position[2];
+        }
+        order.ArrivalRange = range;
+        // A ship with an order does not take another one.
+        pub::AI::CDirectiveCancelOp cancel;
+        pub::AI::SubmitDirective(player.ShipID, &cancel);
+        return pub::AI::SubmitDirective(player.ShipID, &order) == pub::AI::OP_R_TYPE_ACCEPTED ? 1 : 0;
+    }
+
     int __cdecl SetTarget(unsigned int object)
     {
         DecompPlayerInfo player;
@@ -563,7 +588,7 @@ namespace
         return s_ProtectedObjects.count(damage->ObjectID) != 0 ? DECOMP_SKIP : DECOMP_CONTINUE;
     }
 
-    StoryPluginApi const s_Api = {sizeof(StoryPluginApi), IsConnected, Connect, Tick, FindObjects, MovePlayer, SetTarget, Shoot, Protect};
+    StoryPluginApi const s_Api = {sizeof(StoryPluginApi), IsConnected, Connect, Tick, FindObjects, MovePlayer, FlyPlayer, SetTarget, Shoot, Protect};
 } // namespace
 
 extern "C" __declspec(dllexport) StoryPluginApi const* __cdecl StoryPluginGetApi()

@@ -125,6 +125,11 @@ class ParseMissionTest(unittest.TestCase):
         self.assertEqual(parsed.objectives, {"obj_fly": 500, "obj_wait": 510})
         self.assertEqual(parsed.lines_sent_by(parsed.triggers["start"]), ["dx_hello", "dx_bye"])
 
+    def test_nickname_id(self):
+        # Numbers of a log and of a save of the game.
+        self.assertEqual(mission_script.nickname_id("Li01"), 2208796239)
+        self.assertEqual(mission_script.nickname_id("space_enter"), 2274586500)
+
     def test_reachable(self):
         self.assertEqual(mission_script.reachable(script()), {"start", "wait", "left", "bye", "watch"})
 
@@ -152,6 +157,14 @@ class FollowScriptTest(unittest.TestCase):
 
     def test_missing_deactivation(self):
         self.assert_problem(run_without(8), "wait fired, and left stayed active")
+
+    def test_restarted_trigger(self):
+        # Act_DeactTrig and Act_ActTrig in one frame: the trigger is active before and after it.
+        restart = script()
+        restart.triggers["wait"].actions.append(("Act_ActTrig", ["left"]))
+        events = run_without(8, 12)
+        self.assertEqual(mission_script.follow_script(events, restart, 60.0).problems, [])
+        self.assert_problem(events, "wait fired, and left stayed active")
         self.assert_problem(run_without(8), "watch fired, and left was not OFF")
 
     def test_timer(self):

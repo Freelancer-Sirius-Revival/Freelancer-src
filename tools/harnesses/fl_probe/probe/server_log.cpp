@@ -14,9 +14,10 @@ namespace probe {
 //   s_SpacePopPopulationEnabled (SpacePop.cpp) is also set by Act_RandomPop
 //   through SpacePopSetPopulationEnabled. Its address comes from Content.pdb. Logged as
 //   `random_population` when the probe writes it.
-// - player_invulnerable = true calls pub::SpaceObj::SetInvincible(ship, true, false, 0) for every
-//   new ship of player 1, the call of a mission's Act_Invulnerable = Player, true. Logged as
-//   `player_invulnerable` with the ship and the result.
+// - player_invulnerable = true calls pub::SpaceObj::SetInvincible(ship, true, false, 0) for the
+//   ship of player 1 in every frame, the call of a mission's Act_Invulnerable = Player, true. The
+//   end of a mission scene takes the protection away. Logged as `player_invulnerable` with the ship
+//   and the result for every new ship.
 // Every process: read_value = <label>, <module>, <symbol>, <type> reads the global <symbol> of
 // <module> (address from the module's PDB; a static of an anonymous namespace matches by the
 // last part of its name) once the module is loaded, every frame; `read_value` (kind <label>)
@@ -73,13 +74,16 @@ void KeepPlayerInvulnerable() {
     if (g_TraceFns.getShip(playerId, ship) != 0) {
         ship = 0;
     }
-    if (ship == 0 || ship == g_ServerSide.invulnerableShip) {
+    if (ship == 0) {
         return;
     }
-    g_ServerSide.invulnerableShip = ship;
     const auto setInvincible = reinterpret_cast<FnSetInvincible>(
         FindExport(GetModuleHandleA("server.dll"), "?SetInvincible@SpaceObj@pub@@YAHI_N0M@Z"));
     const int result = setInvincible != nullptr ? setInvincible(ship, true, false, 0.0f) : -1;
+    if (ship == g_ServerSide.invulnerableShip) {
+        return;
+    }
+    g_ServerSide.invulnerableShip = ship;
     char msg[200];
     std::snprintf(msg, sizeof(msg),
                   "\"event\":\"player_invulnerable\",\"ok\":%s,\"ship\":%u,\"result\":%d,\"frame\":%d",
