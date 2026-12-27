@@ -127,7 +127,7 @@ struct EncounterParameters
 {
 private:
     IDString m_Nickname;                 // CreateID of the nickname
-    unsigned int m_SystemID;
+    StarSystemID m_SystemID;
     unsigned int m_ZoneID;
     float m_RerollInterval;               // seconds
     float m_LastRerollTime;               // game time, -1 before the first Refresh
@@ -153,7 +153,7 @@ public:
 
     // CSystemInfo::GetEncounterParameters fills the object.
     EncounterParameters();
-    EncounterParameters(INIReader* reader, unsigned int id, unsigned int systemID);
+    EncounterParameters(INIReader* reader, unsigned int id, StarSystemID systemID);
 
     // True when the first formation has a ship line. Without a permutation line all formations
     // are spawned together.

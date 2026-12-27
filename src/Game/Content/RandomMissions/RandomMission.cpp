@@ -171,7 +171,7 @@ void CRandomMissionData::Save(FILE* file)
 {
     CRmMissionDataBase::Save(file);
     fprintf(file, "enemy_group = %u\n", EnemyGroup);
-    fprintf(file, "dest_sys = %u\n", DestSys);
+    fprintf(file, "dest_sys = %u\n", (unsigned int)DestSys);
     fprintf(file, "objective_pos = %g,%g,%g\n", (double)ObjectivePos.x,
             (double)ObjectivePos.y, (double)ObjectivePos.z);
     fprintf(file, "objective_zone = %u\n", ObjectiveZone);
@@ -191,7 +191,7 @@ void CRandomMissionData::LoadValue(INIReader* reader)
     }
     if (reader->IsValue("dest_sys"))
     {
-        DestSys = (unsigned int)reader->GetValueInt(0);
+        DestSys = (StarSystemID)reader->GetValueInt(0);
         return;
     }
     if (reader->IsValue("objective_pos"))
@@ -301,18 +301,18 @@ void CRandomMissionLoader::GetOfferDescription(CRandomMissionData const* mission
 
 // Blocked when a connection is missing, or a gate is locked for the player or for everybody.
 // Retail: 0x06ef0c90
-bool CRandomMissionLoader::IsRouteBlocked(unsigned int fromSystem, unsigned int toSystem,
+bool CRandomMissionLoader::IsRouteBlocked(StarSystemID fromSystem, StarSystemID toSystem,
                                           unsigned int playerID) const
 {
     if (fromSystem == toSystem)
         return false;
-    if (fromSystem == 0 || toSystem == 0 || playerID == 0)
+    if (fromSystem == NO_SYSTEM_ID || toSystem == NO_SYSTEM_ID || playerID == 0)
         return true;
 
     bool blocked = false;
     std::vector<unsigned int> lockedGates;
     CollectContentGateLocks(playerID, lockedGates);
-    unsigned int current = fromSystem;
+    StarSystemID current = fromSystem;
     while (current != toSystem)
     {
         unsigned int const connection =
@@ -338,7 +338,7 @@ bool CRandomMissionLoader::CanAccept(CRandomMissionData const* /*mission*/, FmtS
                                      int* outCode)
 {
     bool blocked = false;
-    unsigned int offerSystem = 0;
+    StarSystemID offerSystem = NO_SYSTEM_ID;
     pub::GetSystem(offerSystem, m_Mission->OfferBase);
     if (offerSystem == m_Mission->DestSys)
         return !blocked;
@@ -475,7 +475,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: Jump object 0x%08x names goto system 0x%08x, which "
                         "does not exist; random missions do not search through it\n",
-                        __FILE__, __LINE__, jump.ObjectID, jump.GotoSystem);
+                        __FILE__, __LINE__, jump.ObjectID, (unsigned int)jump.GotoSystem);
             }
             continue;
         }
@@ -587,7 +587,7 @@ unsigned int CRandomMissionLoader::PickEnemyGroup(CSystemInfo const* system, Vec
     if (groups.empty())
     {
         CRmZoneEnumerator enumerator;
-        unsigned int systemID = system->GetSystemID();
+        StarSystemID systemID = system->GetSystemID();
         pub::System::EnumerateZones(systemID, enumerator);
         for (unsigned int zoneID : enumerator.Zones)
         {
@@ -670,7 +670,7 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
     m_Mission->EnemyGroup = PickEnemyGroup(destSystem, m_Mission->ObjectivePos, m_Mission->OfferGroup);
     if (m_Mission->EnemyGroup == NO_AFFILIATION)
     {
-        unsigned int baseSystemID = 0;
+        StarSystemID baseSystemID = NO_SYSTEM_ID;
         pub::GetSystem(baseSystemID, m_Mission->OfferBase);
         CSystemInfo const* baseSystem = FindSystemInfo(baseSystemID);
         if (baseSystem == nullptr)

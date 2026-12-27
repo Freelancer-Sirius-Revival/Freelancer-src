@@ -30,7 +30,7 @@ public:
 
     unsigned int PlayerID;
 
-    unsigned int SystemID;
+    StarSystemID SystemID;
 
     Costume const* SpeakerCostume;    // null without an [NPC] record
     unsigned int VoiceID;             // 0 for none

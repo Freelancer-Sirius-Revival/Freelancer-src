@@ -76,7 +76,7 @@ private:
     std::list<NNPathLeg> m_Legs;
     int m_TravelIDs = IDS_BLANK;                            // ids of the path objectives
     int m_TargetIDs = IDS_BLANK;                            // ids once one leg is left
-    unsigned int m_SystemID = 0;
+    StarSystemID m_SystemID = NO_SYSTEM_ID;
     bool m_Active = false;
     NNPathState m_State = NN_PATH_IDLE;
     unsigned int m_TimerID = 0;

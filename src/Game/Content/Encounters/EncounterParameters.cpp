@@ -301,7 +301,7 @@ void EncounterFormation::ParseArrival(INIReader* reader)
 
 // Retail: 0x06ef3950
 EncounterParameters::EncounterParameters()
-    : m_SystemID(0)
+    : m_SystemID(NO_SYSTEM_ID)
     , m_ZoneID(0)
     , m_RerollInterval(0.0f)
     , m_LastRerollTime(0.0f)
@@ -312,7 +312,7 @@ EncounterParameters::EncounterParameters()
 }
 
 // Retail: 0x06ef3830
-EncounterParameters::EncounterParameters(INIReader* reader, unsigned int id, unsigned int systemID)
+EncounterParameters::EncounterParameters(INIReader* reader, unsigned int id, StarSystemID systemID)
     : m_SystemID(systemID)
     , m_ZoneID(0)
     , m_RerollInterval(0.0f)

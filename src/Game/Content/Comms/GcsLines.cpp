@@ -297,7 +297,7 @@ FixedString<0x40> __cdecl MakeObjectLocationName(unsigned int spaceObjID)
         pub::SpaceObj::GetType(spaceObjID, type);
         if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
             return result;
-        unsigned int targetSystem = 0;
+        StarSystemID targetSystem = NO_SYSTEM_ID;
         unsigned int targetGate = 0;
         pub::SpaceObj::GetJumpTarget(spaceObjID, targetSystem, targetGate);
         pub::TranslateSystemToMsgIDPrefix(targetSystem, result);
@@ -656,7 +656,7 @@ namespace
         return name;
     }
 
-    FixedString<0x40> MakeSystemPrefixName(unsigned int systemID)
+    FixedString<0x40> MakeSystemPrefixName(StarSystemID systemID)
     {
         FixedString<0x40> name;
         name.Clear();
@@ -915,7 +915,7 @@ CGcsLineDockNowCleared::CGcsLineDockNowCleared(CSystemInfo* system, unsigned int
 
 // Retail: 0x06ed8810
 CGcsLineJumpGateOpen::CGcsLineJumpGateOpen(CSystemInfo* system, unsigned int speaker,
-                                           unsigned int listener, unsigned int targetSystem)
+                                           unsigned int listener, StarSystemID targetSystem)
     : CGcsLine(system, speaker, listener)
 {
     if (!CanSpeak(VOICE_ROLE_DOCKREQUEST_DOCKER))
@@ -929,7 +929,7 @@ CGcsLineJumpGateOpen::CGcsLineJumpGateOpen(CSystemInfo* system, unsigned int spe
 // Retail: 0x06ed8ac0
 CGcsLineJumpGateDelayed::CGcsLineJumpGateDelayed(CSystemInfo* system, unsigned int speaker,
                                                  unsigned int listener,
-                                                 unsigned int targetSystem)
+                                                 StarSystemID targetSystem)
     : CGcsLine(system, speaker, listener)
 {
     if (!CanSpeak(VOICE_ROLE_DOCKREQUEST_DOCKER))

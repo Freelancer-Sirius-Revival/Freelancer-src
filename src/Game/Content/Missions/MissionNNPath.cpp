@@ -178,7 +178,7 @@ void MissionNNPath::Save(FILE* file)
 {
     fprintf(file, "nnpath = %u, %u, %f, %f, %f, %s, %u\n", m_TravelIDs, m_TargetIDs,
             (double)m_Position.x, (double)m_Position.y,
-            (double)m_Position.z, m_Label.Data, m_SystemID);
+            (double)m_Position.z, m_Label.Data, (unsigned int)m_SystemID);
 }
 
 // Retail: 0x06f1c430
@@ -189,7 +189,7 @@ void MissionNNPath::Load(INIReader* reader, CMissionObject* mission)
     m_Position = reader->GetVector(2);
     if (!reader->IsValueEmpty(5))
         m_Label = reader->GetValueString(5);
-    m_SystemID = (unsigned int)reader->GetValueInt(6);
+    m_SystemID = (StarSystemID)reader->GetValueInt(6);
     m_State = NN_PATH_STARTED;
     m_Active = true;
     m_Mission = mission;
@@ -316,7 +316,7 @@ void MissionNNPath::Reset()
     m_TravelIDs = IDS_BLANK;
     m_TargetIDs = IDS_BLANK;
     m_Position = {0.0f, 0.0f, 0.0f};
-    m_SystemID = 0;
+    m_SystemID = NO_SYSTEM_ID;
     m_State = NN_PATH_IDLE;
     m_Arrived = false;
     m_TimerID = 0;

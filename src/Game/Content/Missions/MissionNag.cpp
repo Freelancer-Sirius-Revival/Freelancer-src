@@ -80,7 +80,7 @@ namespace
 CMissionNag::CMissionNag()
     : SpeakerID(0)
     , PlayerID(0)
-    , SystemID(0)
+    , SystemID(NO_SYSTEM_ID)
     , SpeakerCostume(nullptr)
     , VoiceID(0)
     , LineID(0)
@@ -134,7 +134,7 @@ void CMissionNag::Say(char const* name)
         return;
     if (!IsSetID(state->GetShipID()))
         return;
-    unsigned int speakerSystem = 0;
+    StarSystemID speakerSystem = NO_SYSTEM_ID;
     pub::SpaceObj::GetSystem(SpeakerID, speakerSystem);
     if (IsSetID(speakerSystem) && speakerSystem == state->GetSystemID())
     {

@@ -6,6 +6,7 @@
 #pragma once
 
 #include "Missions/ObjListDirective.h"
+#include "Common/IDTypes.h"
 #include "Common/PubAI.h"
 
 #include <list>
@@ -22,7 +23,7 @@ bool __cdecl IsSegmentClear(Vector const& from, Vector const& to, CSystemInfo co
 
 // The mean centre of the obstacles within range / 2 plus their radius, and 400 m for a moon or
 // planet. False and the origin when there are none.
-bool __cdecl FindObstacleCenter(unsigned int systemID, Vector center, float range,
+bool __cdecl FindObstacleCenter(StarSystemID systemID, Vector center, float range,
                                 Vector* outCenter);
 
 // A power of two, because CWanderGuide wraps the index with a mask.

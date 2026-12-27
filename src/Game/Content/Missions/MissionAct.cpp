@@ -2120,7 +2120,7 @@ void CActRelocateForm::Execute()
     CSystemInfo const* const system = player->GetSystemRecord();
     if (system == nullptr)
         return;
-    unsigned int const systemID = system->GetSystemID();
+    StarSystemID const systemID = system->GetSystemID();
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, npc->GetFormationID());
     Formation const* const formation = npc->GetFormation();
@@ -2165,7 +2165,7 @@ void CActRelocateShip::Execute()
     CSystemInfo const* const system = player->GetSystemRecord();
     if (system == nullptr)
         return;
-    unsigned int const systemID = system->GetSystemID();
+    StarSystemID const systemID = system->GetSystemID();
     Vector position = m_Placement.translation;
     RelocateShip(objectID, systemID, position, m_Placement.rotation);
 }
@@ -2229,7 +2229,7 @@ CActRepChangeRequest::CActRepChangeRequest(CMissionScript* mission)
     : CAct(mission)
     , m_Shown(false)
     , m_Armed(false)
-    , m_SystemID(0)
+    , m_SystemID(NO_SYSTEM_ID)
 {
 }
 
@@ -2336,7 +2336,7 @@ namespace
 CActNNPath::CActNNPath(CMissionScript* mission)
     : CAct(mission)
     , m_Position{0.0f, 0.0f, 0.0f}
-    , m_SystemID(0)
+    , m_SystemID(NO_SYSTEM_ID)
     , m_TravelIDs(0)
     , m_TargetIDs(0)
 {

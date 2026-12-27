@@ -32,10 +32,10 @@ constexpr int RING_LAUNCH_TERMINAL = 1;
 struct DockQueueEntry
 {
     // Sets Time to the game time.
-    DockQueueEntry(unsigned int systemID, unsigned int shipID, unsigned int dockTargetID,
+    DockQueueEntry(StarSystemID systemID, unsigned int shipID, unsigned int dockTargetID,
                    int dockIndex);
 
-    unsigned int SystemID;
+    StarSystemID SystemID;
     unsigned int ShipID;
     unsigned int DockTargetID;
     int DockIndex;                   // -1 for any terminal
@@ -87,7 +87,7 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it);
 
 // On DOCK_HOST_RESPONSE_PROCEED the ship is in g_DockingShips. DOCK_HOST_RESPONSE_NO_TERMINAL
 // also stands for an unknown ship.
-DockHostResponse __cdecl TryStartDocking(unsigned int systemID, unsigned int shipID,
+DockHostResponse __cdecl TryStartDocking(StarSystemID systemID, unsigned int shipID,
                             unsigned int dockTargetID, int* dockIndex, bool noTimeout);
 
 // Tests the gate locks, the permission of the player and the attitude of the target, then
@@ -101,7 +101,7 @@ DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const& cla
                                unsigned int dockTargetID, Vector const* position,
                                int* dockIndex);
 
-bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int shipID,
+bool __cdecl IsShipAtDockPoint(StarSystemID systemID, unsigned int shipID,
                                unsigned int dockTargetID, int dockIndex);
 
 // TERM_NONE when the ship cannot dock there.
@@ -111,11 +111,11 @@ TerminalType __cdecl GetDockTypeForClasses(unsigned int dockTargetID,
 // Breaks up the formation of a leader who docks. The NPCs take his directives and a copy of his
 // guide. The players leave the formation with either flag; with redirectPlayers they are also
 // told to dock.
-void __cdecl BreakFormationAtDock(unsigned int systemID, unsigned int shipID,
+void __cdecl BreakFormationAtDock(StarSystemID systemID, unsigned int shipID,
                                   bool redirectPlayers, bool releasePlayers);
 
 // Tells the other ships of the formation to dock behind the ship.
-void __cdecl DockFormationFollowers(unsigned int systemID, unsigned int shipID,
+void __cdecl DockFormationFollowers(StarSystemID systemID, unsigned int shipID,
                                     unsigned int dockTargetID, int dockIndex);
 
 // Never frees an occupied terminal of the list.

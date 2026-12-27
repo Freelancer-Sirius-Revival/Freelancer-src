@@ -53,11 +53,11 @@ public:
 
 protected:
     // Shared by types 5 and 6. The position is read and written in the order z, y, x.
-    void ParseType56(INIReader* reader, int& repInstance, unsigned int& systemID,
+    void ParseType56(INIReader* reader, int& repInstance, StarSystemID& systemID,
                      FmtStr::NavMarker& marker);
-    void SaveType56(FILE* file, int repInstance, unsigned int systemID,
+    void SaveType56(FILE* file, int repInstance, StarSystemID systemID,
                     FmtStr::NavMarker const& marker) const;
-    void BuildType56(int const& repInstance, unsigned int const& systemID,
+    void BuildType56(int const& repInstance, StarSystemID const& systemID,
                      FmtStr::NavMarker const& marker);
 
 public:
@@ -99,7 +99,7 @@ public:
     MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
-    void SetMarker(unsigned int systemID, int textIDs, Vector const& position)
+    void SetMarker(StarSystemID systemID, int textIDs, Vector const& position)
     {
         m_Marker.SystemID = systemID;
         m_Marker.TextIDs = textIDs;
@@ -151,14 +151,14 @@ public:
     MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
-    void FillPath(int repInstance, unsigned int gotoSystemID, unsigned int currentSystemID,
+    void FillPath(int repInstance, StarSystemID gotoSystemID, StarSystemID currentSystemID,
                   Vector const& point);
 
     FmtStr::NavMarker const& GetMarker() const { return m_Marker; }
 
 private:
     int m_RepInstance;                                      // -1 for none
-    unsigned int m_SystemID;
+    StarSystemID m_SystemID;
     FmtStr::NavMarker m_Marker;
 };
 
@@ -174,7 +174,7 @@ public:
 
 private:
     int m_RepInstance;                                      // -1 for none
-    unsigned int m_SystemID;
+    StarSystemID m_SystemID;
     FmtStr::NavMarker m_Marker;
 };
 

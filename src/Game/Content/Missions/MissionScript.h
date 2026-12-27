@@ -187,7 +187,7 @@ struct CMissionScript : CMissionObject
     MissionNNPath& GetNNPath() { return m_NNPath; }
     IStoryMissionEvents* GetStoryEvents() const { return m_StoryEvents; }
     StoryChapter GetJoinedChapter() const { return m_JoinedChapter; }
-    void SetRepPopUp(bool shown, bool armed, unsigned int systemID,
+    void SetRepPopUp(bool shown, bool armed, StarSystemID systemID,
                      std::vector<unsigned int> const& groups)
     {
         m_RepPopUpShown = shown;
@@ -232,7 +232,7 @@ protected:
     bool m_RepPopUpShown;
     // The reputation pop-up opens when the player enters m_RepPopUpSystemID.
     bool m_RepPopUpArmed;
-    unsigned int m_RepPopUpSystemID;
+    StarSystemID m_RepPopUpSystemID;
     std::vector<unsigned int> m_RepPopUpGroups;                 // set to 0.6 on "yes"
     // The trigger of the last Act_Save.
     unsigned int m_SaveTriggerID = 0;

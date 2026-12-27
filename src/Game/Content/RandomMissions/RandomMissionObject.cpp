@@ -382,8 +382,8 @@ bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* c
 // Retail: 0x06f4b9e0
 bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* changed)
 {
-    unsigned int const targetSystem = (unsigned int)GetTargetSystemID();
-    if (targetSystem == 0)
+    StarSystemID const targetSystem = GetTargetSystemID();
+    if (targetSystem == NO_SYSTEM_ID)
     {
         *changed = false;
         return false;
@@ -507,7 +507,7 @@ bool CRandomMissionObject::HasReputationEntry(unsigned int playerID, unsigned in
 
 // An unknown base counts as a base in this system.
 // Retail: 0x06f4be60
-void CRandomMissionObject::UpdatePlayerSystemFlags(unsigned int playerID, unsigned int systemID)
+void CRandomMissionObject::UpdatePlayerSystemFlags(unsigned int playerID, StarSystemID systemID)
 {
     std::map<unsigned int, CContentPlayerState*>::iterator entry = m_PlayerStateMap.find(playerID);
     if (entry == m_PlayerStateMap.end())
@@ -519,7 +519,7 @@ void CRandomMissionObject::UpdatePlayerSystemFlags(unsigned int playerID, unsign
             state->SetFlags(state->GetFlags() | PLAYER_FLAG_MISSION_AREA | PLAYER_FLAG_MISSION_DEST_SYSTEM);
         return;
     }
-    unsigned int offerSystem = systemID;
+    StarSystemID offerSystem = systemID;
     pub::GetSystem(offerSystem, m_Data->OfferBase);
     if (systemID == offerSystem)
     {

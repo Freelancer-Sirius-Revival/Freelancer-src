@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "Common/IDTypes.h"
 #include "Common/PubTypes.h"
 
 #include <list>
@@ -44,7 +45,7 @@ void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* forma
                            bool releaseLeaderFollowers);
 
 // System 0 cancels the docking of the ship.
-void __cdecl RelocateShip(unsigned int shipID, unsigned int systemID,
+void __cdecl RelocateShip(unsigned int shipID, StarSystemID systemID,
                           Vector const& position, Matrix const& orientation);
 
 // Sets a random attitude from lo to hi and returns it. NO_ATTITUDE when an object has no

@@ -52,7 +52,7 @@ namespace
     }
 
     // The solars whose attitudes are saved.
-    bool IsSpawnedInSystem(MissionSolar const& solar, unsigned int systemID)
+    bool IsSpawnedInSystem(MissionSolar const& solar, StarSystemID systemID)
     {
         return solar.SystemID == systemID && solar.SpawnState == MISSION_OBJECT_SPAWNED;
     }
@@ -405,7 +405,7 @@ void CMissionObject::SnapshotVibeInfos()
     CSystemInfo const* playerSystem = PlayerState->GetSystemRecord();
     if (playerSystem == nullptr)
         return;
-    unsigned int const systemID = playerSystem->GetSystemID();
+    StarSystemID const systemID = playerSystem->GetSystemID();
 
     for (auto const& [npcID, npc] : NpcObjects)
     {
@@ -425,7 +425,7 @@ void CMissionObject::SnapshotVibeInfos()
 }
 
 void CMissionObject::SnapshotVibesOf(unsigned int objectID, FixedString<0x30> const& nickname,
-                                     unsigned int systemID)
+                                     StarSystemID systemID)
 {
     {
         int objectRep = 0;

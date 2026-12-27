@@ -120,7 +120,7 @@ void CMissionObject::HandleMessage(pub::Controller::Message messageID, void cons
 }
 
 // Retail: 0x06ea1450
-int CMissionObject::GetTargetSystemID() { return 0; }
+StarSystemID CMissionObject::GetTargetSystemID() { return NO_SYSTEM_ID; }
 int CMissionObject::GetJumpPreference() const { return 0; }
 
 // Helpers local to this file.
@@ -138,8 +138,8 @@ namespace
     }
 } // namespace
 
-void CNNObjectivePath::FillPath(int repInstance, unsigned int gotoSystemID,
-                                 unsigned int currentSystemID, Vector const& point)
+void CNNObjectivePath::FillPath(int repInstance, StarSystemID gotoSystemID,
+                                 StarSystemID currentSystemID, Vector const& point)
 {
     m_RepInstance = repInstance;
     m_SystemID = gotoSystemID;
@@ -196,7 +196,7 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo const* system, std::list<NN
 
     std::list<CMissionObjective*>::iterator insertBefore = where != nullptr ? *where : nodes.begin();
 
-    unsigned int gotoSystemID = system->GetSystemID();
+    StarSystemID gotoSystemID = system->GetSystemID();
     if (targetObjectID != 0)
     {
         if (GetConnectionGotoSystem(system->GetSystemID(), targetObjectID, &gotoSystemID) != 0)

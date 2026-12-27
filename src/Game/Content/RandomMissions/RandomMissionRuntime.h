@@ -170,7 +170,7 @@ private:
 class CRmProximityTrigger : public CRmTrigger
 {
 public:
-    CRmProximityTrigger(unsigned int cookie, unsigned int ownerID, unsigned int systemID,
+    CRmProximityTrigger(unsigned int cookie, unsigned int ownerID, StarSystemID systemID,
                         Vector const& center, float radius,
                         std::vector<CContentPlayerState*> const* players);
     bool OnArmed(CSMEventData const* event, int const& state) override;
@@ -178,7 +178,7 @@ public:
 private:
     Vector m_Center;
     float m_RadiusSq;
-    unsigned int m_SystemID;
+    StarSystemID m_SystemID;
     std::vector<CContentPlayerState*> const* m_Players;  // of the runtime machine
 };
 
@@ -198,14 +198,14 @@ class CRmProximityLeaveTrigger : public CRmTrigger
 {
 public:
     CRmProximityLeaveTrigger(unsigned int cookie, unsigned int ownerID,
-                             unsigned int systemID, Vector const& center, float radius,
+                             StarSystemID systemID, Vector const& center, float radius,
                              std::vector<CContentPlayerState*> const* players);
     bool OnArmed(CSMEventData const* event, int const& state) override;
 
 private:
     Vector m_Center;
     float m_RadiusSq;
-    unsigned int m_SystemID;
+    StarSystemID m_SystemID;
     std::vector<CContentPlayerState*> const* m_Players;
 };
 
@@ -324,7 +324,7 @@ public:
                                                       CRmRuntimeMachine* machine);
     virtual bool GetPosition(Vector* out);
     virtual void SetPosition(Vector position);
-    virtual bool GetSystemID(unsigned int* out);
+    virtual bool GetSystemID(StarSystemID* out);
 
     void SetObjectiveType(int value) { m_ObjectiveType = value; }
 
@@ -349,11 +349,11 @@ public:
     RmObjectiveKind GetType() const override;
     bool GetPosition(Vector* out) override;
     void SetPosition(Vector position) override;
-    bool GetSystemID(unsigned int* out) override;
-    virtual void SetMarker(unsigned int systemID, int value, Vector position);
+    bool GetSystemID(StarSystemID* out) override;
+    virtual void SetMarker(StarSystemID systemID, int value, Vector position);
 
 protected:
-    unsigned int m_MarkerSystemID = 0;
+    StarSystemID m_MarkerSystemID = NO_SYSTEM_ID;
     int m_MarkerValue = 0;
     Vector m_MarkerPosition = {};
 };
@@ -377,12 +377,12 @@ public:
     RmObjectiveKind GetType() const override;
     // Moves the marks of the players from the old objects to the new ones.
     virtual void SetTargets(std::vector<unsigned int> const& ids,
-                            std::vector<CContentPlayerState*>* players, unsigned int systemID,
+                            std::vector<CContentPlayerState*>* players, StarSystemID systemID,
                             Vector position);
     // Marks only living objects with one of the flags.
     virtual void SetTargetRecords(CRmRecordList const* records,
                                   std::vector<CContentPlayerState*>* players,
-                                  unsigned int mask, unsigned int systemID, Vector position);
+                                  unsigned int mask, StarSystemID systemID, Vector position);
 
     std::vector<unsigned int> const& GetIDs() const { return m_IDs; }
 
@@ -407,7 +407,7 @@ public:
     RmObjectiveKind GetType() const override;
     bool GetPosition(Vector* out) override;
     // A position near the origin keeps the old marker.
-    virtual void SetCountdown(int seconds, unsigned int systemID, int value,
+    virtual void SetCountdown(int seconds, StarSystemID systemID, int value,
                               Vector position);
 
 private:

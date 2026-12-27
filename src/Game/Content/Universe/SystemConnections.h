@@ -14,28 +14,28 @@
 #include <map>
 
 // By the last system.
-typedef std::map<unsigned int, std::list<unsigned int>> SystemPathsFrom;
+typedef std::map<StarSystemID, std::list<StarSystemID>> SystemPathsFrom;
 // By the first system.
-typedef std::map<unsigned int, SystemPathsFrom> SystemPathTable;
+typedef std::map<StarSystemID, SystemPathsFrom> SystemPathTable;
 
 extern SystemPathTable g_SystemPathsAll;
 extern SystemPathTable g_SystemPathsGate;
 extern SystemPathTable g_SystemPathsHole;
 
 // The number of systems in the path, -1 without a path.
-int GetSystemPathLength(unsigned int fromSystemID, unsigned int toSystemID, ConnectionType type);
+int GetSystemPathLength(StarSystemID fromSystemID, StarSystemID toSystemID, ConnectionType type);
 
 // The object in fromSystemID where the path to toSystemID starts, 0 without a path.
-unsigned int GetNextHopConnectionObject(unsigned int fromSystemID, unsigned int toSystemID, int type);
+unsigned int GetNextHopConnectionObject(StarSystemID fromSystemID, StarSystemID toSystemID, int type);
 
 // Empty without a path.
-std::list<unsigned int> GetSystemPath(unsigned int fromSystemID, unsigned int toSystemID, int type);
+std::list<StarSystemID> GetSystemPath(StarSystemID fromSystemID, StarSystemID toSystemID, int type);
 
 // The position of the connection object. PUB_RESULT_NOT_FOUND when it is not in the system.
-int GetConnectionPosition(unsigned int systemID, unsigned int objectID, Vector* outPosition);
+int GetConnectionPosition(StarSystemID systemID, unsigned int objectID, Vector* outPosition);
 
 // The system the connection object leads to. PUB_RESULT_NOT_FOUND when it is not in the system.
-int GetConnectionGotoSystem(unsigned int systemID, unsigned int objectID, unsigned int* outGotoSystemID);
+int GetConnectionGotoSystem(StarSystemID systemID, unsigned int objectID, StarSystemID* outGotoSystemID);
 
 // Loads the tables when Universe\systems_shortest_path.ini exists, else builds and writes them.
 void __cdecl InitSystemPathTables();
@@ -55,8 +55,8 @@ void __cdecl WriteSystemPathTables();
 
 // Appends the systems that the connections of systemID lead to, without the gates that are
 // locked for every player.
-void __cdecl CollectOpenConnectionSystems(unsigned int systemID, std::list<unsigned int>* out,
+void __cdecl CollectOpenConnectionSystems(StarSystemID systemID, std::list<StarSystemID>* out,
                                           ConnectionType type);
 
 // *out stays as it is, and the result is -1, when there is no path.
-int __cdecl CopyShortestPath(std::list<std::list<unsigned int>> const* paths, std::list<unsigned int>* out);
+int __cdecl CopyShortestPath(std::list<std::list<StarSystemID>> const* paths, std::list<StarSystemID>* out);

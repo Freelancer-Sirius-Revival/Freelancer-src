@@ -149,7 +149,7 @@ struct MissionSolar
     Matrix Orientation;
     Vector Position;
     unsigned int ArchetypeID;
-    unsigned int SystemID;
+    StarSystemID SystemID;
     unsigned int LoadoutID;
     int VibeGroupID;
     unsigned int Faction;                             // reputation group; -1 for none
@@ -312,7 +312,7 @@ public:
     // The record with the lowest player id, or null.
     virtual CMissionPlayer* GetFirstPlayer() const;
 
-    virtual int GetTargetSystemID();
+    virtual StarSystemID GetTargetSystemID();
     virtual int GetJumpPreference() const;
     // Replaces the path objectives of list by those of legs, inserted before *where, or at the
     // start of the list when where is null. False when the path starts within 1.0 of the old
@@ -458,7 +458,7 @@ private:
     // Adds the attitudes of one object towards the player, the ships and solars of the mission
     // and SolarReps, for SolarReps in both directions.
     void SnapshotVibesOf(unsigned int objectID, FixedString<0x30> const& nickname,
-                         unsigned int systemID);
+                         StarSystemID systemID);
     void LoadSavedShip(INIReader* reader, std::vector<CMissionShip>& pendingShips,
                        MissionDirectiveList& objectiveList, MissionMetaBehaviorList& metaList);
     void LoadSavedEncounter(INIReader* reader, MissionDirectiveList& objectiveList);
@@ -493,7 +493,7 @@ public:
 
     std::list<MissionJumper> Jumpers;
     // The destination of the gate the player's ship jumped through.
-    unsigned int JumpSystemID = 0;
+    StarSystemID JumpSystemID = NO_SYSTEM_ID;
     unsigned int JumpGateID = 0;
     // JumpPending: a jumper waits for the timer. JumpTimer: seconds since the player arrived,
     // -1 while idle.

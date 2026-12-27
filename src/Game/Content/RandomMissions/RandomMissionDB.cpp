@@ -211,13 +211,13 @@ float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float m
     return DrawRmDifficulty(low, windowHigh);
 }
 
-std::list<unsigned int> g_RmDestSystems;
+std::list<StarSystemID> g_RmDestSystems;
 
 // Keeps the system loaded until ReleaseRmDestSystems.
 // Retail: 0x06f4d5e0
-void __cdecl RegisterRmDestSystem(unsigned int systemID)
+void __cdecl RegisterRmDestSystem(StarSystemID systemID)
 {
-    for (unsigned int destSystemID : g_RmDestSystems)
+    for (StarSystemID destSystemID : g_RmDestSystems)
     {
         if (destSystemID == systemID)
             return;
@@ -229,7 +229,7 @@ void __cdecl RegisterRmDestSystem(unsigned int systemID)
 // Retail: 0x06f4d650
 void __cdecl ReleaseRmDestSystems()
 {
-    std::list<unsigned int>::iterator it = g_RmDestSystems.begin();
+    std::list<StarSystemID>::iterator it = g_RmDestSystems.begin();
     while (it != g_RmDestSystems.end())
     {
         FindSystemInfo(*it)->Unload();

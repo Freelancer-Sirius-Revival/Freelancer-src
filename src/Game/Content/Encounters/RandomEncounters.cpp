@@ -177,7 +177,7 @@ void CRandEncParams::Spawn(bool forced)
         CSystemInfo const* const spawnSystem = Player->GetSystemRecord();
         if (spawnSystem != nullptr && EmptyPosRadius > 0)
         {
-            unsigned int const systemID = spawnSystem->GetSystemID();
+            StarSystemID const systemID = spawnSystem->GetSystemID();
             float const radius = (float)EmptyPosRadius;
             Vector point = around.translation;
             bool empty = true;

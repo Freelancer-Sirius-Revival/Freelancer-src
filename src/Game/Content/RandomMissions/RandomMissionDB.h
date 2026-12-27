@@ -60,9 +60,9 @@ struct CContentPlayerState;
 float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float minDifficulty,
                                       float maxDifficulty);
 
-extern std::list<unsigned int> g_RmDestSystems;
+extern std::list<StarSystemID> g_RmDestSystems;
 
-void __cdecl RegisterRmDestSystem(unsigned int systemID);
+void __cdecl RegisterRmDestSystem(StarSystemID systemID);
 void __cdecl ReleaseRmDestSystems();
 
 extern std::map<unsigned int, std::vector<unsigned int>> g_RmShipClasses;

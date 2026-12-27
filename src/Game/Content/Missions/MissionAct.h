@@ -936,7 +936,7 @@ public:
 private:
     bool m_Shown;                        // always false
     bool m_Armed;
-    unsigned int m_SystemID;
+    StarSystemID m_SystemID;
     std::vector<unsigned int> m_Groups;   // unique
 };
 
@@ -965,7 +965,7 @@ public:
 private:
     Vector m_Position;         // the given position, or that of the system object m_Label
     FixedString<0x30> m_Label;
-    unsigned int m_SystemID;
+    StarSystemID m_SystemID;
     int m_TravelIDs;
     int m_TargetIDs;
 };

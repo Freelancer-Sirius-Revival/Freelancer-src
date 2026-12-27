@@ -263,7 +263,7 @@ struct RmSolarSpawn : public MissionSolar
     float Attitude = NO_ATTITUDE;
     RmKillableSolar const* Arch = nullptr;
     RmSolarType SolarType = RM_SOLAR_NONE;
-    unsigned int DestSys = 0;
+    StarSystemID DestSys = NO_SYSTEM_ID;
     // RM_RECORD_FLAG_TARGET for a solar that the players must destroy, else 0.
     int ModeFlag = RM_RECORD_FLAG_INVINCIBLE;
     // The largest loss for an invincible solar, as a fraction.

@@ -542,10 +542,10 @@ namespace
             OnSystemEnter(*static_cast<pub::Controller::SystemEnterMessage const*>(parms));
             break;
         case Message::SYSTEM_LOADED:
-            FindSystemInfo(*static_cast<unsigned int const*>(parms))->LoadFull();
+            FindSystemInfo(*static_cast<StarSystemID const*>(parms))->LoadFull();
             break;
         case Message::SYSTEM_UNLOADED:
-            FindSystemInfo(*static_cast<unsigned int const*>(parms))->UnloadFull();
+            FindSystemInfo(*static_cast<StarSystemID const*>(parms))->UnloadFull();
             g_DockTerminalsApplied.clear();
             break;
         case Message::TIMER_EXPIRED:
@@ -672,7 +672,7 @@ namespace
     // time.
     void CSpaceSupport::OnHeartbeat(float elapsed)
     {
-        std::map<unsigned int, CSystemInfo>* systems = GetSystemInfos();
+        std::map<StarSystemID, CSystemInfo>* systems = GetSystemInfos();
         for (auto& [systemID, system] : *systems)
         {
             system.UpdateNpcShipLives(s_SpaceSupportHeartbeat);

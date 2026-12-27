@@ -7,6 +7,7 @@
 
 #include "NPCs/ContentShipBase.h"
 #include "ContentRef.h"
+#include "Common/IDTypes.h"
 
 #include <cstdio>
 #include <list>
@@ -84,7 +85,7 @@ struct ContentPlayerStats
     std::map<unsigned char, int> RandomMissionsFailed;
     float TotalCashEarned = 0.0f;
     float TotalTimePlayed = 0.0f;
-    std::vector<unsigned int> SystemsVisited;
+    std::vector<StarSystemID> SystemsVisited;
     std::vector<unsigned int> BasesVisited;
     std::vector<unsigned int> HolesVisited;
 
@@ -203,13 +204,13 @@ public:
     void SetShipObject(CContentPlayerShip* newShip);
     CSystemInfo* GetSystemRecord() const;
     CContentBase* GetBaseRecord() const;
-    unsigned int GetSystemID() const;
+    StarSystemID GetSystemID() const;
     // 0 without a ship.
     unsigned int GetShipID() const;
     // The position of the ship, or of the base while docked. 0 without either.
     Vector* GetPosition(Vector* out) const;
     // 0 when the player left the system.
-    void OnSystemChange(unsigned int systemID);
+    void OnSystemChange(StarSystemID systemID);
     // 0 when the player left the base.
     void OnBaseChange(unsigned int baseID);
     void SetLocation(unsigned int locationID);
@@ -308,7 +309,7 @@ CContentPlayerState* FindContentPlayerStateByShip(unsigned int shipID);
 CContentPlayerState* FindContentPlayerStateByLiveMission(unsigned int controllerID);
 std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& GetContentPlayerStates();
 // The system must be known.
-bool IsContentSystemOccupied(unsigned int systemID);
+bool IsContentSystemOccupied(StarSystemID systemID);
 CContentPlayerState* ReplaceContentPlayerState(unsigned int playerID);
 void RemoveContentPlayerState(unsigned int playerID);
 void UpdateAllContentPlayerTimes(float deltaTime);

@@ -82,7 +82,7 @@ class CGcsLineJumpGateOpen : public CGcsLine
 {
 public:
     CGcsLineJumpGateOpen(CSystemInfo* system, unsigned int speaker, unsigned int listener,
-                         unsigned int targetSystem);
+                         StarSystemID targetSystem);
 };
 
 // The leader at a jump gate: it is delayed, and where it leads.
@@ -90,7 +90,7 @@ class CGcsLineJumpGateDelayed : public CGcsLine
 {
 public:
     CGcsLineJumpGateDelayed(CSystemInfo* system, unsigned int speaker,
-                            unsigned int listener, unsigned int targetSystem);
+                            unsigned int listener, StarSystemID targetSystem);
 };
 
 // The leader at a jump gate: it is open after the delay.

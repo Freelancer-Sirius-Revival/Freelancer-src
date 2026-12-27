@@ -30,7 +30,7 @@ struct SystemJump
     unsigned int ObjectID;
     JumpType Type;
     Vector Position;
-    unsigned int GotoSystem;
+    StarSystemID GotoSystem;
     unsigned int GotoObject;    // the object where the ship arrives
 };
 
