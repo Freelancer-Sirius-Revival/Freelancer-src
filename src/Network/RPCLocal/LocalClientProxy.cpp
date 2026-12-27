@@ -940,5 +940,6 @@ IChatClient* RPCGetChatClientProxy()
 
 void RPCClientPump()
 {
-    g_Client.Update();
+    // Calls g_Client.Update between the UPDATE hooks of the plugins.
+    RPCSession().RealServer->Update();
 }
