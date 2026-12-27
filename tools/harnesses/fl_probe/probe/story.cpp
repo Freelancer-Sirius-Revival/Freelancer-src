@@ -28,6 +28,8 @@ namespace probe {
 // - player_follow: the same place and distance, and again whenever the ship is more than `beyond`
 //   metres (twice the distance) from the place, during the next steps. `to = none` ends it, which a
 //   scenario must do before the player docks, jumps or enters a trade lane.
+// - player_fly: the order that the game's Goto key gives: the ship flies to `to` (as player_move)
+//   and stops `distance` metres before it, so the ships that follow it keep up.
 // - player_target: selects `object`.
 // - player_shoot: hits of the player's gun on `target`, a label of the mission; the hits go on
 //   during the next steps. `ships`, `hits`, `hits_per_frame`, `munition`; `target = none` ends them.
@@ -138,6 +140,18 @@ bool RunPlayerFollow(const ProbeStep& step) {
     return true;
 }
 
+bool RunPlayerFly(const ProbeStep& step) {
+    double place[3] = {};
+    const std::string spec = StepValue(step, "to");
+    if (ScenePlayerShip() == 0 || !StoryPlace(spec, place)) {
+        return false;
+    }
+    const float position[3] = {static_cast<float>(place[0]), static_cast<float>(place[1]),
+                               static_cast<float>(place[2])};
+    return g_StoryApi->FlyPlayer(position, SceneObjectOf(spec),
+                                 static_cast<float>(std::atof(StepValue(step, "distance", "0").c_str()))) != 0;
+}
+
 bool RunPlayerShoot(const ProbeStep& step) {
     const std::string target = StepValue(step, "target");
     if (ToLower(target) == "none") {
@@ -223,6 +237,9 @@ bool RunStoryStep(const ProbeStep& step) {
     }
     if (step.sceneAction == "player_follow") {
         return RunPlayerFollow(step);
+    }
+    if (step.sceneAction == "player_fly") {
+        return RunPlayerFly(step);
     }
     if (step.sceneAction == "player_target") {
         const unsigned int object = SceneObjectOf(StepValue(step, "object"));
