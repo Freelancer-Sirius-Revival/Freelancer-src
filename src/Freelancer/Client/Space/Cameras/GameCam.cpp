@@ -37,8 +37,6 @@
 #include "Common/Graphics/OpenGL.h"
 #include "Interface/Win3D.h"
 #include "NeuroNet/NNArrivalText.h"
-#include "Common/Fonts/IDsStrings.h"
-#include "Decomp/DecompStrings.h"
 #include "X86Math/X86Math.h"
 
 #include <algorithm>
@@ -50,7 +48,7 @@
 
 #include <stdlib.h>
 #include <set>
-#include <stdio.h>
+#include <vector>
 
 const float GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG = 35.0f;
 
@@ -67,9 +65,6 @@ namespace
     constexpr float SHAKE_CUTOFF = 1.0e-4f;
 
     constexpr float RAND_UNIT = 1.0f / 32768.0f;
-
-    // Radius of the sphere around the player whose zones the arrival caption names.
-    constexpr float NAMED_ZONE_QUERY_RADIUS = 1.0f;
 
     constexpr float VISIT_SCAN_INTERVAL_SECONDS = 1.0f;
 } // namespace
@@ -418,83 +413,90 @@ namespace
     const float SOLAR_QUERY_RADIUS = 20000.0f;
     const float ZONE_QUERY_RADIUS = 7500.0f;
 
-    // [ArrivalText] show_zone_names and zone_names_caps, and the named zones and the system of the
-    // last check.
+    // [ArrivalText] show_zone_names and zone_colour_low, zone_colour_medium, zone_colour_high.
     bool s_ShowZoneNames = true;
-    bool s_ZoneNamesCaps = true;
-    std::set<SpaceZoneID> s_NamedZonesInside;
-    StarSystemID s_NamedZonesSystem = NO_SYSTEM_ID;
+    ColorRGBA8 s_ZoneColourLow = {0xff, 0xff, 0x00, 0xff};
+    ColorRGBA8 s_ZoneColourMedium = {0xff, 0x7f, 0x00, 0xff};
+    ColorRGBA8 s_ZoneColourHigh = {0xff, 0x00, 0x00, 0xff};
+
+    // The names of the zones the player was in at the last check, and the system of that check.
+    std::set<int> s_ZoneNamesInside;
+    StarSystemID s_ZoneNamesSystem = NO_SYSTEM_ID;
 
     const DecompExtended::Key ZONE_NAME_KEYS[] = {
         DecompExtended::Bool("ArrivalText", "show_zone_names", &s_ShowZoneNames, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Named zones such as nebulae and asteroid fields show 'Entering "
-                           "<zone>' and 'Leaving <zone>'. Client checks once per second. There "
-                           "are no such captions in the original."),
-        DecompExtended::Bool("ArrivalText", "zone_names_caps", &s_ZoneNamesCaps, true,
-                           DecompExtended::SIDE_CLIENT,
-                           "Zone captions (show_zone_names) are in capitals, like the system "
-                           "arrival caption."),
+                           "Show '<zone>, <system> System.' when the player enters a named zone, "
+                           "such as a nebula or an asteroid field, also on arrival in the system "
+                           "and after a launch. The client checks once per second. The original "
+                           "has no such captions."),
+        DecompExtended::Colour("ArrivalText", "zone_colour_low", &s_ZoneColourLow,
+                             DecompExtended::Rgb(255, 255, 0), DecompExtended::COLOUR_RGBA,
+                             DecompExtended::SIDE_CLIENT,
+                             "Colour of the show_zone_names caption for a zone of low danger "
+                             "(8 in its property_flags). With several zones the highest danger "
+                             "counts."),
+        DecompExtended::Colour("ArrivalText", "zone_colour_medium", &s_ZoneColourMedium,
+                             DecompExtended::Rgb(255, 127, 0), DecompExtended::COLOUR_RGBA,
+                             DecompExtended::SIDE_CLIENT,
+                             "As zone_colour_low, for medium danger (16 in property_flags)."),
+        DecompExtended::Colour("ArrivalText", "zone_colour_high", &s_ZoneColourHigh,
+                             DecompExtended::Rgb(255, 0, 0), DecompExtended::COLOUR_RGBA,
+                             DecompExtended::SIDE_CLIENT,
+                             "As zone_colour_low, for high danger (32 in property_flags)."),
     };
 
     DecompExtended::Registration s_ZoneNameKeysRegistration(ZONE_NAME_KEYS);
 
-    // Shows a caption; format has one %s for the name of the zone.
-    void ShowZoneCaption(const DecompStrings::Text& format, int nameIDs)
+    const ColorRGBA8& ZoneCaptionColour(unsigned propertyFlags)
     {
-        wchar_t name[0x80];
-        GetIDsStringWWithRawFallback((unsigned)nameIDs, name, _countof(name));
-        wchar_t text[0x100];
-        _snwprintf(text, _countof(text) - 1, DecompStrings::Get(format), name);
-        text[_countof(text) - 1] = L'\0';
-        if (s_ZoneNamesCaps)
-            CharUpperW(text);
-        NNArrivalTextShowText(text);
+        if ((propertyFlags & Universe::ZONE_PROP_DANGER_HIGH) != 0)
+            return s_ZoneColourHigh;
+        if ((propertyFlags & Universe::ZONE_PROP_DANGER_MEDIUM) != 0)
+            return s_ZoneColourMedium;
+        if ((propertyFlags & Universe::ZONE_PROP_DANGER_LOW) != 0)
+            return s_ZoneColourLow;
+        return NN_PALETTE_PALE_GREEN;
     }
 
-    // Shows a caption for each named zone the player has entered or left since the last check. The
-    // first check in a system shows nothing.
-    void AnnounceNamedZoneChanges(const Vector& playerPos)
+    // Shows one caption for the named zones the player has entered since the last check, in the
+    // order of the system file. A zone with the name of one the player was already in is not new.
+    void AnnounceEnteredZones(const Vector& playerPos)
     {
-        const StarSystemID systemID = GetPlayerStarSystemID();
-        const Universe::ISystem* const system = Universe::GetSystem(systemID);
-        if (system == nullptr || system->GetZoneTree() == nullptr)
+        // The zones entered meanwhile count as new once the present caption is gone.
+        if (NNArrivalTextIsActive())
             return;
 
-        Geometry::Sphere query;
-        query.center = playerPos;
-        query.radius = NAMED_ZONE_QUERY_RADIUS;
-        SpatialQueryResult result;
-        std::set<SpaceZoneID> inside;
-        if (SpatialFill(system->GetZoneTree(), &query, &result) != 0)
+        const StarSystemID systemID = GetPlayerStarSystemID();
+        const Universe::ISystem* const system = Universe::GetSystem(systemID);
+        if (system == nullptr)
+            return;
+        if (systemID != s_ZoneNamesSystem)
         {
-            for (unsigned index = 0; index < result.Count; ++index)
-            {
-                const Universe::IZone* const zone =
-                    static_cast<const Universe::IZone*>(result.Items[index]);
-                if (zone->GetName() != 0 && zone->InZone(playerPos, 0.0f))
-                    inside.insert(zone->GetID());
-            }
+            s_ZoneNamesInside.clear();
+            s_ZoneNamesSystem = systemID;
         }
 
-        const bool announce = (systemID == s_NamedZonesSystem);
-        s_NamedZonesSystem = systemID;
-        if (announce)
+        std::set<int> inside;
+        std::vector<int> entered;
+        unsigned enteredFlags = 0;
+        for (const Universe::SystemZone& entry : *system->GetZones())
         {
-            for (const SpaceZoneID zoneID : s_NamedZonesInside)
-            {
-                const Universe::IZone* const zone = Universe::GetZone(zoneID);
-                if (inside.count(zoneID) == 0 && zone != nullptr)
-                    ShowZoneCaption(DecompStrings::ZONE_LEAVING, zone->GetName());
-            }
-            for (const SpaceZoneID zoneID : inside)
-            {
-                const Universe::IZone* const zone = Universe::GetZone(zoneID);
-                if (s_NamedZonesInside.count(zoneID) == 0 && zone != nullptr)
-                    ShowZoneCaption(DecompStrings::ZONE_ENTERING, zone->GetName());
-            }
+            const Universe::IZone& zone = *entry.Zone;
+            const int nameIDs = zone.GetName();
+            if (nameIDs == 0 || !zone.InZone(playerPos, 0.0f))
+                continue;
+            const bool firstOfName = inside.insert(nameIDs).second;
+            if (s_ZoneNamesInside.count(nameIDs) != 0)
+                continue;
+            enteredFlags |= (unsigned)zone.GetProperties();
+            if (firstOfName)
+                entered.push_back(nameIDs);
         }
-        s_NamedZonesInside.swap(inside);
+        s_ZoneNamesInside.swap(inside);
+
+        if (!entered.empty())
+            NNArrivalTextShowZones(entered, ZoneCaptionColour(enteredFlags));
     }
 
     void DiscoverNearbySolars(const Vector& playerPos)
@@ -630,7 +632,7 @@ namespace
         const Vector playerPos = player->GetPosition();
 
         if (s_ShowZoneNames)
-            AnnounceNamedZoneChanges(playerPos);
+            AnnounceEnteredZones(playerPos);
 
         DiscoverNearbySolars(playerPos);
         DiscoverNearbyZones(playerPos);
@@ -831,6 +833,11 @@ void CHUDCamera::Update(float deltaSeconds)
 void ResetCameraShakeAmount()
 {
     s_CameraShakeAmount = 0.0f;
+}
+
+void ResetEnteredZones()
+{
+    s_ZoneNamesInside.clear();
 }
 
 // Decay the previous shake before consuming hit flags and sampling the jump effect.

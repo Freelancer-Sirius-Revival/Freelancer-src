@@ -65,11 +65,6 @@ namespace DecompStrings
     // The value of an extra stat whose equipment name holds a non-breaking space.
     inline constexpr Text STAT_NOT_AVAILABLE = {12, L"n/a"};
 
-    // The arrival caption when the player's ship enters or leaves a named zone (a nebula, an
-    // asteroid field), with the zone's name for %s ([ArrivalText] show_zone_names).
-    inline constexpr Text ZONE_ENTERING = {13, L"Entering %s"};
-    inline constexpr Text ZONE_LEAVING = {14, L"Leaving %s"};
-
     // The decomp's version after the game's in the version line of the options menu, with the number from
     // DecompVersion for the %ls (MenuNavState.cpp).
     inline constexpr Text MENU_VERSION_SUFFIX = {15, L" - DECOMP %ls"};

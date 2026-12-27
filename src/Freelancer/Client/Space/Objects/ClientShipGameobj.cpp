@@ -58,6 +58,7 @@
 #include "RendComp/RendComp.h"
 #include "Network/ServerConnect.h"
 #include "SoundManager/SoundManager.h"
+#include "Space/Cameras/GameCam.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/SceneObjDraw.h"
 #include "Space/SpaceApp.h"
@@ -1251,7 +1252,10 @@ void CClientShipGameobj::SetJumpState(JumpState state)
     {
         m_JumpEffect->FinishJump();
         if (GetID() == GetPlayerCharacterID())
+        {
+            ResetEnteredZones();
             NNArrivalTextShow();
+        }
         break;
     }
     default:

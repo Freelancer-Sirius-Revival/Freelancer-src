@@ -145,6 +145,9 @@ const char* HUDCameraGetName();
 // For a new session.
 void ResetCameraShakeAmount();
 
+// For a launch or an arrival in a system: the zones around the player count as entered again.
+void ResetEnteredZones();
+
 // Turns by a random angle of at most amplitude radians about y, then about z.
 Matrix RandomShakeRotation(float amplitude);
 

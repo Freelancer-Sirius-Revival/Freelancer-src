@@ -5,9 +5,12 @@
 
 #pragma once
 
+#include "Common/ColorRGBA8.h"
+#include "Interface/Controls/UIPulse.h"
 #include "Interface/WinControl.h"
 
 #include <stddef.h>
+#include <vector>
 
 #include <string>
 
@@ -30,10 +33,12 @@ public:
     // The caption waits until the letterbox is gone.
     void ShowSystemArrival(bool resetDelay);
     void ShowNamedArrival(unsigned nameIDs);
+    void ShowZoneArrival(const std::vector<int>& nameIDs, const ColorRGBA8& colour);
     bool IsCaptionVisible() const;
 
     CNNTextControl* GetCaption() const { return m_Caption; }
-    void SetWaitForLetterbox(bool value) { m_WaitForLetterbox = value; }
+    // Before every text: the colour can still be that of a zone.
+    void StartCaption(bool waitForLetterbox, const ColorRGBA8& colour = NN_PALETTE_PALE_GREEN);
 
 private:
     CNNTextControl* m_Caption = nullptr;
@@ -66,5 +71,7 @@ void NNArrivalTextShowRaw(float delay, uintptr_t stringID);
 // The caption waits until the letterbox is gone.
 void NNArrivalTextShow();
 void NNArrivalTextShowSystemNow();
-// The text is shown after two seconds and does not wait for the letterbox.
-void NNArrivalTextShowText(const wchar_t* text);
+// True from the request of a caption until it has faded out.
+bool NNArrivalTextIsActive();
+// One line for each zone; nameIDs are the string ids of the names.
+void NNArrivalTextShowZones(const std::vector<int>& nameIDs, const ColorRGBA8& colour);

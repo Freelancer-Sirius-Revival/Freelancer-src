@@ -59,7 +59,8 @@ In multiplayer, the larger viewing distances, roll in mouse flight, diagonal str
 | Slider for total sound elements | 8 to 32. | 32 to 120. `[Sound] sound_elements_min = 8`, `sound_elements_max = 32` |
 | Sounds at the same time | At most 24. | At most 128. The slider for total sound elements can set fewer. `maxSoundChannels = 24` in `[SoundManager]` of `DACOM.INI` |
 | Sector names | Row number first (Sector 4C). | Column letter first (Sector C4). `[Interface] sector_letter_first = false` |
-| Caption for entering or leaving a named zone, such as a nebula | None. | Shown. `[ArrivalText] show_zone_names = false` |
+| Captions on arrival in a system, at a base and after a trade lane | In capitals (NEW YORK SYSTEM, LIBERTY SPACE.). | As the names are written in the resources (New York System, LIBERTY Space.), also for a caption from `universe\territory.ini` unless its `[Settings]` have `caps = true`. No key. |
+| Caption for entering a named zone, such as a nebula | None. | Shown, one line for each zone, also on arrival in the system and after a launch. Dangerous zones have a yellow, orange or red caption (`zone_colour_low`, `zone_colour_medium`, `zone_colour_high`). `[ArrivalText] show_zone_names = false` |
 | Values of power plants, engines, scanners, tractor beams and armour in infocards | Not listed. | Listed. The stock game has no goods of these kinds, so only mods change. `[Inventory] extra_equipment_stats = false` |
 | Dealer message for a good that needs a better reputation | Says that the reputation is too low. | Names the required reputation. `[Dealer] show_reputation_requirement = false` |
 | Game cursor while the mouse is outside the window | Drawn. | Hidden. `[Mouse] hide_cursor_outside_window = false` |

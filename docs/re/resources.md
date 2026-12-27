@@ -87,7 +87,6 @@ literal percent sign), so a malformed translation does not read a nonexistent ar
 | 2 | `SAVES_FOLDER_FAILED` | error box when the folder of the saved games cannot be set up |
 | 3–9 | `STAT_CHARGE_RATE`, `STAT_THRUST_CAPACITY`, `STAT_THRUST_CHARGE_RATE`, `STAT_CRUISE_CHARGE_TIME`, `STAT_CARGO_SCAN_RANGE`, `STAT_REACH_SPEED`, `STAT_HULL_BONUS` | labels of the extra equipment stats (`[Inventory] extra_equipment_stats`) |
 | 10–12 | `STAT_UNIT_PER_SECOND`, `STAT_UNIT_SECONDS`, `STAT_NOT_AVAILABLE` | units and the n/a value of those stats |
-| 13, 14 | `ZONE_ENTERING`, `ZONE_LEAVING` | arrival caption at a named zone (`[ArrivalText] show_zone_names`) |
 | 15 | `MENU_VERSION_SUFFIX` | the decomp's version after the game's in the options menu and the server list |
 | 16 | `RESOURCE_DLL_MISSING` | message box when a resource DLL of the original is missing |
 | 17 | `NAV_MAP_TELEPORT` | label of the nav map's teleport button (`[Developer] nav_map_teleport`) |
@@ -105,8 +104,8 @@ LANGUAGE LANG_GERMAN, SUBLANG_GERMAN
 
 STRINGTABLE
 {
-    13, "Eintritt in %s"
-    14, "Austritt aus %s"
+    3, "Laderate:"
+    8, "Erreichbare Geschwindigkeit:"
 }
 ```
 

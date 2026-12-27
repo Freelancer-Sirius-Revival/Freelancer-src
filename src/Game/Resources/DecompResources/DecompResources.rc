@@ -41,10 +41,6 @@ STRINGTABLE
     11, " s"
     // STAT_NOT_AVAILABLE
     12, "n/a"
-    // ZONE_ENTERING
-    13, "Entering %s"
-    // ZONE_LEAVING
-    14, "Leaving %s"
     // MENU_VERSION_SUFFIX
     15, " - DECOMP %ls"
     // RESOURCE_DLL_MISSING

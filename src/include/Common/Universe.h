@@ -186,9 +186,12 @@ namespace Universe
     // The property_flags of a zone. The keys damage, drag_modifier, interference, music and
     // spacedust set their bit. The mission condition Cnd_InZone uses the names of the masks. The
     // bits of ZONE_PROP_OBJECT_ZONE are the kinds of asteroid fields, which the nav map shows with
-    // different textures.
+    // different textures. The danger is the colour of the zone's caption (NNArrivalTextShowZones).
     enum ZoneProperty : unsigned
     {
+        ZONE_PROP_DANGER_LOW = 0x8,
+        ZONE_PROP_DANGER_MEDIUM = 0x10,
+        ZONE_PROP_DANGER_HIGH = 0x20,
         ZONE_PROP_ROCK = 0x40,
         ZONE_PROP_DEBRIS = 0x80,
         ZONE_PROP_ICE = 0x100,

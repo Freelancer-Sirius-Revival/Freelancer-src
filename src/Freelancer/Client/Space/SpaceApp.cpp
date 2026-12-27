@@ -705,6 +705,7 @@ bool CSpaceApp::Init(int)
         RegisterEvent(eventID);
 
     RefreshLoadingProgress();
+    ResetEnteredZones();
     NNArrivalTextShowSystemNow();
 
     // Otherwise the last choice of the player stays.

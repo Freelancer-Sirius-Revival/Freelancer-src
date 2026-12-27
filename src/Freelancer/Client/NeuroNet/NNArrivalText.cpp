@@ -75,6 +75,7 @@ namespace
     constexpr float ARRIVAL_SECONDS_PER_CHAR = 0.06f;
     constexpr int ARRIVAL_TYPE_MS_PER_CHAR = 60;
     constexpr float ARRIVAL_SHOW_DELAY_SECONDS = 2.0f;
+    constexpr float ZONE_SHOW_DELAY_SECONDS = 0.25f;
     constexpr float ARRIVAL_HURRY_DELAY_SECONDS = 1.0f;
     // The names of the stock systems have consecutive string ids, grouped by house.
     constexpr unsigned FIRST_STOCK_SYSTEM_NAME_IDS = 0x30001;
@@ -139,7 +140,7 @@ namespace
     // [Systems] format = caption with one %s for the system, then systems = nicknames.
     // [Houses] house_id = string id of the name, systems = nicknames, format = caption with %s for
     // the system and %s for the house.
-    // [Settings] caps = false keeps the case; codepage = UTF-8, OEM, MAC or a number (default
+    // [Settings] caps = true writes them in capitals; codepage = UTF-8, OEM, MAC or a number (default
     // ANSI).
     // A nickname can be a range: Bw01-10 is Bw01 to Bw10.
     struct TerritoryCaption
@@ -149,7 +150,7 @@ namespace
     };
 
     bool s_TerritoryLoaded = false;
-    bool s_TerritoryCaps = true;
+    bool s_TerritoryCaps = false;
     std::map<std::string, TerritoryCaption> s_TerritoryCaptions;
 
     std::string LowerCase(const char* text)
@@ -366,7 +367,6 @@ bool CNNArrivalText::Create(CWin3D*, void* data)
                                   0.06f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                   TEXT_ANCHOR_TOP_LEFT);
 
-    m_Caption->SetColourOverride(NN_PALETTE_PALE_GREEN, true);
     m_Caption->HideAndDeactivate();
 
     SetOffset(0.0f, 0.0f, -1.0f);
@@ -444,7 +444,7 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
 {
     if (!IsPlayerDocked())
         return;
-    m_WaitForLetterbox = false;
+    StartCaption(false);
 
     const int baseIDs = GetClientCurrentBaseStridName();
     const int systemIDs = PlayerSystemStridName();
@@ -453,7 +453,6 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
 
     std::wstring caption =
         FormatTwoNames(IDS_BASE_AND_SYSTEM_FORMAT, (unsigned)baseIDs, (unsigned)systemIDs);
-    CharUpperW(caption.data());
 
     m_Caption->SetText(caption.c_str());
     const int length = (int)caption.size();
@@ -470,7 +469,7 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
 // Retail: 0x0045aff0
 void CNNArrivalText::ShowSystemArrival(bool resetDelay)
 {
-    m_WaitForLetterbox = true;
+    StartCaption(true);
 
     const int systemIDs = PlayerSystemStridName();
 
@@ -505,14 +504,12 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
     if (regionIDs != 0)
     {
         caption = FormatTwoNames(IDS_SYSTEM_AND_SPACE_FORMAT, nameIDs, regionIDs);
-        CharUpperW(caption.data());
         m_Caption->SetText(caption.c_str());
     }
     else
     {
         caption = FormatText(GetIDsText(IDS_SYSTEM_SENTENCE_FORMAT).c_str(),
                              GetIDsText(nameIDs).c_str());
-        CharUpperW(caption.data());
         m_Caption->SetText(caption.c_str());
         Delay = ARRIVAL_SHOW_DELAY_SECONDS;
     }
@@ -524,16 +521,41 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
 // Retail: 0x0045b1c0
 void CNNArrivalText::ShowNamedArrival(unsigned nameIDs)
 {
-    m_WaitForLetterbox = false;
+    StartCaption(false);
 
     const int systemIDs = PlayerSystemStridName();
     if (nameIDs == 0 || systemIDs == 0)
         return;
 
     std::wstring caption = FormatTwoNames(IDS_BASE_AND_SYSTEM_FORMAT, nameIDs, (unsigned)systemIDs);
-    CharUpperW(caption.data());
     m_Caption->SetText(caption.c_str());
     Delay = ARRIVAL_SHOW_DELAY_SECONDS;
+}
+
+void CNNArrivalText::ShowZoneArrival(const std::vector<int>& nameIDs, const ColorRGBA8& colour)
+{
+    StartCaption(false, colour);
+
+    const int systemIDs = PlayerSystemStridName();
+    if (systemIDs == 0)
+        return;
+
+    std::wstring text;
+    for (const int zoneIDs : nameIDs)
+    {
+        if (!text.empty())
+            text += L'\n';
+        text += FormatTwoNames(IDS_BASE_AND_SYSTEM_FORMAT, (unsigned)zoneIDs, (unsigned)systemIDs);
+    }
+    m_Caption->GetFontString()->EnableMultiLine();
+    m_Caption->SetText(text.c_str());
+    Delay = ZONE_SHOW_DELAY_SECONDS;
+}
+
+void CNNArrivalText::StartCaption(bool waitForLetterbox, const ColorRGBA8& colour)
+{
+    m_WaitForLetterbox = waitForLetterbox;
+    m_Caption->SetColourOverride(colour, true);
 }
 
 // Retail: 0x0045b2c0
@@ -607,18 +629,21 @@ void NNArrivalTextShowRaw(float delay, uintptr_t stringID)
     if (self == nullptr)
         return;
     self->Delay = delay;
-    self->SetWaitForLetterbox(false);
+    self->StartCaption(false);
     self->GetCaption()->SetTextIDs(stringID);
 }
 
-void NNArrivalTextShowText(const wchar_t* text)
+bool NNArrivalTextIsActive()
+{
+    return s_NNArrivalText != nullptr;
+}
+
+void NNArrivalTextShowZones(const std::vector<int>& nameIDs, const ColorRGBA8& colour)
 {
     CNNArrivalText* const self = EnsureNNArrivalText();
     if (self == nullptr)
         return;
-    self->Delay = ARRIVAL_SHOW_DELAY_SECONDS;
-    self->SetWaitForLetterbox(false);
-    self->GetCaption()->SetText(text);
+    self->ShowZoneArrival(nameIDs, colour);
 }
 
 // Retail: 0x0045b490

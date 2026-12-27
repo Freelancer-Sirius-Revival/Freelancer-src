@@ -84,7 +84,7 @@ Planet Manhattan and Newark Station from 13 km, with the distances of Freelancer
 | Call Sign | Call sign of the player (server) | `[Comm] player_faction`, `player_formation`, `player_number`, `player_second_number` |
 | Turret Zoom | Mouse wheel in turret view | `[TurretView] wheel_zoom`, `wheel_zoom_inverse`, `wheel_zoom_max_distance` |
 | MultiIntro | Any number of scenes for the main menu, a new one at each visit | `base` and `random_intro_on_menu_visit` in `[IntroBases]` of [`intro.ini`](ini/client-ui-config.md#8-intro-screen-configuration-data-intro), not in `decomp_extended.ini` |
-| Zone | Captions of zones | `[ArrivalText] show_zone_names`, `zone_names_caps` |
+| Zone | Captions of zones | `[ArrivalText] show_zone_names`, `zone_colour_low`, `zone_colour_medium`, `zone_colour_high` |
 | Hail | RADIO key hails the target | Always active |
 | Dynamic Target Screen | Top-down target view | `[TargetPanel] switch_to_target_toggles_top_down` |
 | Console | Recall of sent chat lines | `[Chat] input_history_keys` |
@@ -122,7 +122,7 @@ These features are always active. [Built-in changes](deviations.md#built-in-clie
 - **Animations of the ship for guns** (FLSharp): an underscore before the name in `use_animation` plays the animation of the ship or station that carries the gun, for guns that are part of its model.
 - **Reload time in the weapon list** (DelayDisplay): the seconds until the next shot. The mod appends them to the ammunition count and always shows them, the decomp shows them [only while the weapon reloads](deviations.md#built-in-client-and-server-changes).
 - **Custom fonts** (flplusplus): the game loads the font files in `[FontFiles]` of `fonts.ini`, so they need no installation.
-- **Territory captions** (Territory): the arrival captions in `universe\territory.ini` of the data folder, with the name of the house.
+- **Territory captions** (Territory): the arrival captions in `universe\territory.ini` of the data folder, with the name of the house. They are in capitals only with `caps = true` in `[Settings]`; in the plugin that is the default.
 - **Folder of the saves** (flplusplus): client and FLServer write it to the log at the start. If it cannot be created, a message at the single player login names it.
 - **Start without DirectPlay** (0.8): the game starts, but multiplayer does not work.
 
