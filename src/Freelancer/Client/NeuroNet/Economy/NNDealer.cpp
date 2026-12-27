@@ -1815,7 +1815,7 @@ unsigned CNNDealer::GetSelectedMarketGood()
     {
         if (entry->Stock <= 0)
             continue;
-        if (TradeMode == TRADE_MODE_EQUIPMENT && NNItemFilterMode(Good2Arch(entry->Info.GoodID)) != m_Mode)
+        if (MarketGoodFilter(Good2Arch(entry->Info.GoodID)) != m_Mode)
             continue;
         if (row == m_SelectedIndex)
             return entry->Info.GoodID;

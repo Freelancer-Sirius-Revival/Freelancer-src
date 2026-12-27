@@ -179,10 +179,6 @@ Level and reputation do not hide an offer. The equipment dealer and the ship dea
 - All 40 stock commodities with a good have `volume = 1`.
 - A weapon or an external item also needs a free hardpoint that takes it (`[EquipmentDealer] require_free_hardpoint`). Without a hardpoint that takes it, the row is grey (`require_capable_hardpoint`).
 
-> **Original bug, fixed in the decomp:** [CA-028](../retail_bugs_fixed.md#ca-028)
->
-> The client crashes when a dealer calculates the limit for a good that costs 0 credits.
-
 ### Equipment with free ammunition
 
 A good with `free_ammo = <munition>, <count>` is sold together with ammunition, and the price of the row contains the ammunition. The ammunition is not free: [[CNNInventory::GetMarketPackagePrice]] adds count × market price of the ammunition. The count is lower when the base has no stock of the ammunition, when the hold is full or when the player reaches `MAX_PLAYER_AMMO`.
@@ -434,10 +430,17 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_economy_mod.ini
 | `base` names no base | The lines go to the base of the `base` line before it in the section, or are left out. | Warning |
 | Minimum or maximum stock is 0 or missing | The base does not offer the good. | None |
 | Equipment section without `ids_name` | The equipment dealer does not list the item. The commodity trader shows a row without a name. | None |
-| Good with `price = 0`, or a product below 1 | The dealers do not list the good. At the commodity trader the rows below its place in the list are shifted: a click on the first of them selects the good without a price, and a click on a later one selects the row above it. | None |
+| Good with `price = 0`, or a product below 1 | The dealers do not list the good. | None |
 | More than three ship packages at a base | The dealer shows three of them. The order of the lines has no effect on the choice. | None |
 | Multiplier on the line of a ship package | The price does not change. | None |
 | Second `[Good]` with the same nickname | The first one counts. | None |
 | `price` below `good_buy_price` and the other three keys | The marks have the wrong colour. | None |
 
 The [equipment guide](#/guide/engine-and-light-upgrades?section=listing-conditions-in-nnitemfiltermode) documents the listing conditions of the equipment dealer.
+
+> **Original bugs, fixed in the decomp:** [CB-283](../retail_bugs_fixed.md#cb-283), [CA-028](../retail_bugs_fixed.md#ca-028)
+>
+> A base offers a commodity with the price 0, and the player clicks a row below its place in the list.
+>
+> - **CB-283.** The click selects the good of the row above.
+> - **CA-028.** The first of these rows selects the good without a price, and the client crashes.
