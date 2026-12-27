@@ -18,7 +18,7 @@ namespace
     int __cdecl OnUpdate(void* context, void* args)
     {
         if (WreckPartsWatch::Update(s_Host) == 0)
-            pub::SpaceObj::Destroy((unsigned int)CreateID(WreckPartsWatch::WRECK), DESTROY_FUSE);
+            pub::SpaceObj::Destroy((WorldObjectID)CreateID(WreckPartsWatch::WRECK), DESTROY_FUSE);
         return DECOMP_CONTINUE;
     }
 } // namespace

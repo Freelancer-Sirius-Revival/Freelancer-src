@@ -61,7 +61,7 @@ namespace SolarShieldWatch
         for (Solar& solar : s_Solars)
         {
             unsigned int const id = SolarID(solar.Nickname);
-            CObject* const object = CObject::Find(id, CObject::CLASS_SOLAR);
+            CObject* const object = CObject::Find((WorldObjectID)id, CObject::CLASS_SOLAR);
             if (object == nullptr)
                 continue;
             object->Release();

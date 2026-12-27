@@ -67,7 +67,7 @@ namespace
     void SendDrift(char const* system)
     {
         pub::Controller::NpcShipSystemMessage message = {};
-        message.ShipID = s_ShipID;
+        message.ShipID = (WorldObjectID)s_ShipID;
         message.SystemID = (StarSystemID)Export<CreateIDFn>("Common.dll", "?CreateID@@YAIPBD@Z")(system);
         unsigned int const allControllers = 0;
         Export<SendMessageFn>("Server.dll", "?_SendMessage@Controller@pub@@YAHABIW4Message@12@PBX@Z")(

@@ -25,7 +25,7 @@ namespace
 	int s_Checks = 0;
 	int s_Failed = 0;
 	// The ship of the part "space", for the time after it.
-	uint s_OldShip = 0;
+	WorldObjectID s_OldShip = NO_OBJECT_ID;
 
 	const ClientId ABSENT_CLIENT = (GameClientID)99;
 	const std::wstring ABSENT_NAME = L"nobody at all";
@@ -150,7 +150,7 @@ namespace
 
 		Check("degrees", Hk::Math::Degrees(std::numbers::pi_v<float> / 2) == 90.0f && Hk::Math::Degrees(-std::numbers::pi_v<float>) == 180.0f);
 		Check("distance", Hk::Math::Distance3D({1, 2, 3}, {4, 6, 3}) == 5.0f);
-		CheckError("distance of no ship", Hk::Math::Distance3DByShip(0, 12345), Error::InvalidShip);
+		CheckError("distance of no ship", Hk::Math::Distance3DByShip(NO_OBJECT_ID, (WorldObjectID)12345), Error::InvalidShip);
 
 		const auto li01 = static_cast<SystemId>(CreateID("li01"));
 		const auto wide = Hk::Math::VectorToSectorCoord<std::wstring>(li01, {0, 0, 0});
@@ -214,12 +214,12 @@ namespace
 		CheckError("absent GetGroupID", GetGroupID(ABSENT_CLIENT), Error::InvalidClientId);
 		CheckError("absent GetGroupMembers", GetGroupMembers(ABSENT_CLIENT), Error::PlayerNotLoggedIn);
 		CheckError("absent AddToGroup", AddToGroup(ABSENT_CLIENT, static_cast<PlayerGroupID>(1)), Error::InvalidClientId);
-		CheckError("absent MarkObj", MarkObj(ABSENT_CLIENT, 1, 1), Error::PlayerNotLoggedIn);
+		CheckError("absent MarkObj", MarkObj(ABSENT_CLIENT, (WorldObjectID)1, 1), Error::PlayerNotLoggedIn);
 		CheckError("absent GetPvpKills", GetPvpKills(ABSENT_CLIENT), Error::PlayerNotLoggedIn);
 		CheckError("absent IncrementPvpKills", IncrementPvpKills(ABSENT_CLIENT), Error::PlayerNotLoggedIn);
 		CheckError("absent Beam", Beam(ABSENT_CLIENT, L"li01_02_base"), Error::PlayerNotLoggedIn);
 		CheckError("absent Kill", Kill(ABSENT_CLIENT), Error::PlayerNotLoggedIn);
-		CheckError("absent InstantDock", InstantDock(ABSENT_CLIENT, 1), Error::PlayerNotLoggedIn);
+		CheckError("absent InstantDock", InstantDock(ABSENT_CLIENT, (WorldObjectID)1), Error::PlayerNotLoggedIn);
 		CheckError("absent SendBestPath", SendBestPath(ABSENT_CLIENT, static_cast<SystemId>(1), {}, static_cast<SystemId>(1), {}), Error::PlayerNotLoggedIn);
 		Check("absent IsInRange", !IsInRange(ABSENT_CLIENT, 1e9f));
 		RelocateClient(ABSENT_CLIENT, {}, Matrix(1, 0, 0, 0, 1, 0, 0, 0, 1));
@@ -261,7 +261,7 @@ namespace
 		ReputationGroupID police = NO_AFFILIATION;
 		pub::Reputation::GetReputationGroup(police, "li_p_grp");
 		CheckValue("affiliation of a base", affiliation, police);
-		CheckValue("affiliation of its object", Hk::Solar::GetAffiliation(Universe::GetBase(base)->SpaceObjectID), police);
+		CheckValue("affiliation of its object", Hk::Solar::GetAffiliation((uint)Universe::GetBase(base)->SpaceObjectID), police);
 		CheckError("affiliation of nothing", Hk::Solar::GetAffiliation(12345), Error::InvalidBase);
 
 		const auto price = Hk::Solar::GetCommodityPrice(base, static_cast<GoodId>(CreateID("commodity_food")));
@@ -365,7 +365,7 @@ namespace
 		CheckError("Kill on a base", Kill(client), Error::PlayerNotInSpace);
 		CheckError("Beam on a base", Beam(client, L"li01_02_base"), Error::PlayerNotInSpace);
 		CheckError("location on a base", Hk::Solar::GetLocation((uint)client, IdType::Client), Error::PlayerNotInSpace);
-		CheckError("client of ship 0", Hk::Client::GetClientIdByShip(0), Error::InvalidShip);
+		CheckError("client of ship 0", Hk::Client::GetClientIdByShip(NO_OBJECT_ID), Error::InvalidShip);
 		Check("IsInRange on a base", !IsInRange(client, 1e9f));
 
 		CheckValue("group", GetGroupID(client), NO_PLAYER_GROUP_ID);
@@ -391,16 +391,16 @@ namespace
 		CheckError("GetTargetClientID of an object", GetTargetClientID(client), Error::TargetIsNotPlayer);
 
 		const auto byClient = Hk::Solar::GetLocation((uint)client, IdType::Client);
-		const auto byShip = Hk::Solar::GetLocation(ship.value(), IdType::Ship);
+		const auto byShip = Hk::Solar::GetLocation((uint)ship.value(), IdType::Ship);
 		Check("location", byClient.has_value() && byShip.has_value() && Hk::Math::Distance3D(byClient.value().first, byShip.value().first) == 0.0f);
 		CheckError("location of a wrong kind", Hk::Solar::GetLocation((uint)client, IdType::Arch), Error::InvalidIdType);
 		CheckValue("system of the ship", Hk::Solar::GetSystemBySpaceId(ship.value()), CreateID("li01"));
-		CheckError("system of nothing", Hk::Solar::GetSystemBySpaceId(12345), Error::InvalidSystem);
+		CheckError("system of nothing", Hk::Solar::GetSystemBySpaceId((WorldObjectID)12345), Error::InvalidSystem);
 		const auto mass = Hk::Solar::GetMass(ship.value());
 		Check("mass", mass.has_value() && mass.value() > 0.0f);
 		CheckOk("motion", Hk::Solar::GetMotion(ship.value()));
 		CheckValue("type", Hk::Solar::GetType(ship.value()), OBJ_FIGHTER);
-		CheckError("mass of nothing", Hk::Solar::GetMass(12345), Error::InvalidSpaceObjId);
+		CheckError("mass of nothing", Hk::Solar::GetMass((WorldObjectID)12345), Error::InvalidSpaceObjId);
 		CheckValue("distance to itself", Hk::Math::Distance3DByShip(ship.value(), ship.value()), 0);
 		Check("IsInRange without others", !IsInRange(client, 1e9f));
 		Check("engine state", Hk::Client::GetEngineState(client) == ES_ENGINE || Hk::Client::GetEngineState(client) == ES_KILLED);
@@ -416,12 +416,12 @@ namespace
 		CheckError("SetEquip in space", SetEquip(client, {}), Error::PlayerNotDocked);
 
 		const auto target = GetTarget(client);
-		CheckOk("MarkObj", MarkObj(client, target.has_value() ? target.value() : 0, 1));
-		CheckOk("unmark", MarkObj(client, target.has_value() ? target.value() : 0, 0));
-		CheckError("MarkObj of nothing", MarkObj(client, 12345, 1), Error::InvalidSpaceObjId);
+		CheckOk("MarkObj", MarkObj(client, target.has_value() ? target.value() : NO_OBJECT_ID, 1));
+		CheckOk("unmark", MarkObj(client, target.has_value() ? target.value() : NO_OBJECT_ID, 0));
+		CheckError("MarkObj of nothing", MarkObj(client, (WorldObjectID)12345, 1), Error::InvalidSpaceObjId);
 		CheckOk("SendBestPath", SendBestPath(client, static_cast<SystemId>(CreateID("li01")), byShip.value().first, static_cast<SystemId>(CreateID("li02")), {0, 0, 0}));
 
-		CheckError("InstantDock at nothing", InstantDock(client, 12345), Error::PlayerNotInSpace);
+		CheckError("InstantDock at nothing", InstantDock(client, (WorldObjectID)12345), Error::PlayerNotInSpace);
 		CheckError("Beam to no name", Beam(client, L"no_such_base"), Error::InvalidBaseName);
 		CheckError("Beam to no base", Beam(client, 12345u), Error::InvalidBase);
 		CheckError("Beam to a forbidden base", Beam(client, L"li01_15_base"), Error::InvalidBaseName);
@@ -439,7 +439,7 @@ namespace
 	{
 		const auto location = Hk::Solar::GetLocation((uint)client, IdType::Client);
 		const auto* manhattan = Universe::GetBase(CreateID("li01_01_base"));
-		const auto planet = Hk::Solar::GetLocation(manhattan->SpaceObjectID, IdType::Solar);
+		const auto planet = Hk::Solar::GetLocation((uint)manhattan->SpaceObjectID, IdType::Solar);
 		Check("place after the move", location.has_value() && planet.has_value());
 		if (location.has_value() && planet.has_value())
 			Check("height after the move", location.value().first.y - planet.value().first.y > 1500.0f, std::to_string(location.value().first.y));
@@ -450,31 +450,31 @@ namespace
 	{
 		const auto ship = Hk::Player::GetShip(client);
 		CheckOk("ship", ship);
-		uint npc = 0;
-		for (uint id = 1; id < 5000 && !npc; id++)
+		WorldObjectID npc = NO_OBJECT_ID;
+		for (uint id = 1; id < 5000 && npc == NO_OBJECT_ID; id++)
 		{
 			uint type = 0;
-			if (ship.has_value() && id != ship.value() && pub::SpaceObj::GetType(id, type) == 0 && (type & (OBJ_FIGHTER | OBJ_FREIGHTER)))
-				npc = id;
+			if (ship.has_value() && (WorldObjectID)id != ship.value() && pub::SpaceObj::GetType((WorldObjectID)id, type) == 0 && (type & (OBJ_FIGHTER | OBJ_FREIGHTER)))
+				npc = (WorldObjectID)id;
 		}
-		Value("NPC ship", npc);
-		Check("an NPC ship", npc != 0);
-		if (!npc || ship.has_error())
+		Value("NPC ship", (uint)npc);
+		Check("an NPC ship", npc != NO_OBJECT_ID);
+		if (npc == NO_OBJECT_ID || ship.has_error())
 			return;
 
 		g_Server.SetTarget(client, SetTargetInfo {ship.value(), 0, npc, 0});
 		CheckValue("GetTarget of an NPC", Hk::Player::GetTarget(client), npc);
 		CheckError("GetTargetClientID of an NPC", Hk::Player::GetTargetClientID(client), Error::TargetIsNotPlayer);
 		CheckError("client of an NPC", Hk::Client::GetClientIdByShip(npc), Error::InvalidShip);
-		CheckOk("location of an NPC", Hk::Solar::GetLocation(npc, IdType::Ship));
+		CheckOk("location of an NPC", Hk::Solar::GetLocation((uint)npc, IdType::Ship));
 		CheckOk("distance to an NPC", Hk::Math::Distance3DByShip(ship.value(), npc));
 		CheckOk("MarkObj of an NPC", Hk::Player::MarkObj(client, npc, 1));
 	}
 
 	void DockPart(ClientId client)
 	{
-		CheckError("InstantDock at the planet", Hk::Player::InstantDock(client, CreateID("li01_01")), Error::InvalidSpaceObjId);
-		CheckOk("InstantDock at the docking ring", Hk::Player::InstantDock(client, CreateID("dock_ring_li01_01")));
+		CheckError("InstantDock at the planet", Hk::Player::InstantDock(client, (WorldObjectID)CreateID("li01_01")), Error::InvalidSpaceObjId);
+		CheckOk("InstantDock at the docking ring", Hk::Player::InstantDock(client, (WorldObjectID)CreateID("dock_ring_li01_01")));
 	}
 
 	void BeamPart(ClientId client, const wchar_t* base)
@@ -490,7 +490,7 @@ namespace
 		CheckValue("system after the arrival", GetSystem(client), CreateID(system));
 		CheckError("ship after the arrival", GetShip(client), Error::PlayerNotInSpace);
 		CheckError("client of the old ship", Hk::Client::GetClientIdByShip(s_OldShip), Error::InvalidShip);
-		CheckError("location of the old ship", Hk::Solar::GetLocation(s_OldShip, IdType::Ship), Error::InvalidSpaceObjId);
+		CheckError("location of the old ship", Hk::Solar::GetLocation((uint)s_OldShip, IdType::Ship), Error::InvalidSpaceObjId);
 		CheckError("distance to the old ship", Hk::Math::Distance3DByShip(s_OldShip, s_OldShip), Error::InvalidShip);
 		CheckOk("AddCargo after the arrival", AddCargo(client, L"commodity_cardamine", 1, false));
 	}
@@ -499,7 +499,7 @@ namespace
 	{
 		const auto ship = Hk::Player::GetShip(client);
 		CheckOk("ship before the kill", ship);
-		CheckValue("system before the kill", Hk::Solar::GetSystemBySpaceId(ship.has_value() ? ship.value() : 0), CreateID("li02"));
+		CheckValue("system before the kill", Hk::Solar::GetSystemBySpaceId(ship.has_value() ? ship.value() : NO_OBJECT_ID), CreateID("li02"));
 		CheckOk("Kill", Hk::Player::Kill(client));
 	}
 
