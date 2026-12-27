@@ -466,6 +466,8 @@ public:
     // Adds the solars that belong to baseID. 0 takes all with a base, and jump gates, jump holes
     // and airlock gates without one.
     void CollectDockableSolars(std::list<CSrvGameObject*>& out, UniverseBaseID baseID);
+    // The first solar with this `base`, null without one. The solar need not have a dock.
+    CSrvGameObject const* FindBaseSolar(UniverseBaseID baseID) const;
 
     // Sends a comm message to the players who take part or, with broadcast, are within 10000 of
     // the sender.

@@ -225,6 +225,7 @@ source/HkIEngineDeath.cpp
   - The causes have the decomp's names (Suicide is ZONE_DAMAGE, Admin PENDING, UnkDisrupter FUSE).
   - The base's nickname through Universe::IBase instead of asm.
   - Bug fix: the death of an NPC's ship wrote to ClientInfo[0].
+  - Bug fix: the event basedestroy had the ID of the object as basehash and the ID of the base as solarhash.
 source/HkIEngine.cpp
   - DockCall is the handler of the decomp's hook DOCK; the server's Dock itself is not called here.
   - Removed: CShip__Init, CShip__Destroy, UpdateTime, ElapseTime and LaunchPosition (no plugin of

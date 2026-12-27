@@ -682,6 +682,9 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `comm_other_system.ini` | The limit for comm messages counts each system for itself (GA-248). |
 | `dialog_lines.ini` | The lines that a new mission dialog removes are not spoken, and triggers that wait for them fire in order (CB-290). A dialog that starts twice speaks no line more often than that. |
 | `dialog_replaced.ini` | Mission 3 ends when the last enemy dies shortly before the bombers arrive (CB-290). |
+| `save_unknown_base.ini` | A save whose base the game does not have starts at the home base of new characters (GA-250). |
+| `regress_launch_no_dock.ini` | A launch from a base without a dock starts beside its station (GA-251). |
+| `no_hit_points.ini` | A station and cargo with `hit_pts = 0` count as undamaged: the ship docks (GA-252). |
 | `offer_*.ini` | The game is closed while the offer of mission 5 or 11 stands, and the offer comes again when the save is loaded (CB-289). |
 | `inventory_selection.ini` | The selected item of the inventory stays the same when a wing is damaged and when it is lost (CB-282). |
 | `blast_planet_tumble.ini` | An explosion finds the planet beside it (CO-041), and ships tumble as their fuse says (GA-225). |
@@ -702,6 +705,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, a gun that is shot off, report checks, ship purchases, connection limits, the message limit. |
 | `mp_wreck_parts.ini` | A player who enters the system after a wreck has lost its parts sees the wreck without them (GA-246). |
 | `mp_wreck_destroyed.ini` | A player who enters the system after a wreck is destroyed does not see it (GA-247). |
+| `mp_unknown_base.ini` | A character whose base the server does not have starts at its `last_base` with its equipment (GA-250). |
 | `mp_plugin_load.ini` | A server plugin (`fl_probe/test_plugins/sample_server.cpp`): the hooks of the server, of chat and of a client's calls run, an answer from the plugin, a dropped chat line. |
 | `mp_flhook_*.ini` | FLHook (`plugins/flhook`) on the dedicated server. |
 | `mp_flhook_helpers.ini` | FLHook's helpers for players, ships and bases, run by the FLHook plugin `fl_probe/test_plugins/flhook_helpers`. |

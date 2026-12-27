@@ -329,8 +329,8 @@ CSrvGameObject* Server_LookupLiveObject(WorldObjectID flid)
     return obj;
 }
 
-// After a base: a docking ring or a free terminal of it, or else a point outside of the base. A
-// base without an object in the system gives the origin.
+// After a base: a docking ring or a free terminal of it, or else a point outside of the object with
+// this `base` (GA-251). A base without an object in the system gives the origin.
 //
 // Otherwise: the starting ring, or else the initial position of the player.
 //
@@ -354,8 +354,7 @@ void Server_GetLaunchPosition(GameClientID playerID, WorldObjectID* outObjID, in
                   __FILE__, __LINE__,
                   (unsigned int)g_Players[playerID].ExitedBaseID);
 
-            // This searches for an object by the id of the base.
-            CSrvGameObject const* const base = system->FindObject((WorldObjectID)g_Players[playerID].ExitedBaseID);
+            CSrvGameObject const* const base = system->FindBaseSolar(g_Players[playerID].ExitedBaseID);
             CObject const* const baseRaw = (base != nullptr) ? base->GetCObject() : nullptr;
             CSimple const* const baseSimple = ObjectCast<CSimple>(baseRaw, CObject::CLASS_SIMPLE);
 
@@ -380,10 +379,18 @@ void Server_GetLaunchPosition(GameClientID playerID, WorldObjectID* outObjID, in
             double const len = std::sqrt((double)dir.x * dir.x +
                                          (double)dir.y * dir.y +
                                          (double)dir.z * dir.z);
-            double const inv = 1.0 / len;
-            dir.x = (float)(dir.x * inv);
-            dir.y = (float)(dir.y * inv);
-            dir.z = (float)(dir.z * inv);
+            if (len > 0.0)
+            {
+                double const inv = 1.0 / len;
+                dir.x = (float)(dir.x * inv);
+                dir.y = (float)(dir.y * inv);
+                dir.z = (float)(dir.z * inv);
+            }
+            else
+            {
+                // The base is at the origin.
+                dir = {0.0f, 0.0f, 1.0f};
+            }
 
             Vector center;
             float const radius = baseSimple->GetPhysicalRadiusR(center);

@@ -365,8 +365,10 @@ void CSrvGameObject::GetDamageList(DamageList& out, float statusCeiling) const
     CSimple const* const simple = Csimple();
     if (simple == nullptr)
         return;
-    // Also true for NaN, from an archetype with 0 hit points.
-    if (!(simple->GetRelativeHealth() < statusCeiling))
+    // The client would destroy an object whose list has a hull of 0.
+    if (simple->GetMaxHitPts() == 0.0f)
+        return;
+    if (simple->GetRelativeHealth() >= statusCeiling)
         return;
     out.AddDamageEntry(SUBOBJ_ID_ROOT, simple->GetHitPts(),
                          DamageEntry::SubObjFate::NONE);
@@ -500,10 +502,13 @@ unsigned int CSrvGameObject::GetTypeBits() const
     return Csimple()->GetType();
 }
 
-// Inside a damage callback the change waits for its end.
+// Inside a damage callback the change waits for its end. With 0 hit points in the archetype only a
+// relative health of 0 changes the object, because any other would destroy it as well.
 // Retail: 0x06cef1e0
 void CSrvGameObject::SetRelativeHealth(float relative)
 {
+    if (Csimple()->GetMaxHitPts() == 0.0f && relative > 0.0f)
+        return;
     m_PendingDamage.AddDamageEntry(SUBOBJ_ID_ROOT, Csimple()->GetMaxHitPts() * relative,
                                    DamageEntry::SubObjFate::NONE);
     if (relative <= 0.0f)

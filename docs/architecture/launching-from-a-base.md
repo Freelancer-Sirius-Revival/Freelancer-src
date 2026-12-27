@@ -96,7 +96,7 @@ caption: SpawnPlayerShip sends PlayerLaunch after the ship exists on the client.
 | Case | Launch object | Port | Launch point |
 |---|---|---|---|
 | Leaving a base, the base has a dockable solar | the first solar whose `[Object] dock_with` names the base | docking ring: 1; other objects: the free terminal Content reports, else 0 | [[CEqObj::LaunchPos]] of that port |
-| Leaving a base without a dockable solar | none | -1 | 2.2 × the radius of the base's object from that object, towards the system origin, facing the origin; a warning in `FLSpew.txt` |
+| Leaving a base without a dockable solar | none | -1 | 2.2 × the radius of the base's object from that object, towards the system origin, facing the origin; a warning in `FLSpew.txt`. The base's object is the first solar whose `[Object] base` names the base. |
 | Leaving a base that has no object in the system | none | -1 | the system origin; an error in `FLSpew.txt` |
 | Not leaving a base, with `starting_ring` in the character file | the named solar | 1 for a docking ring, else 0 | [[CEqObj::LaunchPos]] of that port |
 | Not leaving a base, otherwise | none | -1 | the saved position and orientation |
@@ -386,10 +386,11 @@ Data that controls a launch:
 | [CO-080](../retail_bugs_fixed.md#co-080) | A launch from an object that is destroyed during the launch ends with a random ID or a crash. | The ID is kept from the start of the launch. |
 | [GA-005](../retail_bugs_fixed.md#ga-005) | A base exit without a visit record executes a debug break. | The process continues. |
 
-> **Original bugs, fixed in the decomp:** [crash offsets](../crash_offsets.md)
+> **Original bugs, fixed in the decomp:** [GA-251](../retail_bugs_fixed.md#ga-251), [crash offsets](../crash_offsets.md)
 >
-> A launch crashes in four cases. The decomp logs an error and handles them as follows:
+> A launch crashes in five cases. The decomp writes a line to the log and handles them as follows:
 >
+> - A base without a dockable solar launches the ship beside its object. The original looks for this object by the ID of the base and never finds it (GA-251).
 > - A base with no object in its system launches the ship at the system origin.
 > - A docking sphere whose hardpoint the model does not have launches the ship at the object's position.
 > - A `LAUNCH` from an object the client's system files do not have ends the game with a message, because the ship cannot leave the base.

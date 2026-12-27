@@ -73,8 +73,7 @@ void CPotionHelper::Update(float dt, IObjRW* object)
     case POTION_STATE_ARMED:
         if (m_Count <= 0)
             return;
-        // Also true for NaN, from an archetype with 0 hit points.
-        if (!(GetRatio(object) <= m_UseAtRatio))
+        if (GetRatio(object) > m_UseAtRatio)
             return;
         m_Timer = 0.0f;
         m_State = POTION_STATE_PRE_USE_DELAY;

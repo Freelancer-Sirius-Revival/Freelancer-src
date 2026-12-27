@@ -111,7 +111,7 @@ The chain ends at Mission 13: its case in `OnMissionEvent` sets stage 42, `STORY
 
 ## Trigger loading, activation and firing
 
-[[CMissionScript::LoadMission]] passes each `[Trigger]` section to [[CMissionScript::LoadTriggerSection]], which reads keys until `nickname` and passes the remaining keys to [[Trigger::Load]]. Keys before `nickname` have no effect. A second section with the same nickname is ignored.
+[[CMissionScript::LoadMission]] passes each `[Trigger]` section to [[CMissionScript::LoadTriggerSection]], which reads keys until `nickname` and passes the remaining keys to [[Trigger::Load]]. Keys before `nickname` have no effect. A second section with the same nickname is left out, and the log has a warning with the file, the line and the nickname.
 
 | Key in `[Trigger]` | Effect in `Trigger::Load` |
 |---|---|
