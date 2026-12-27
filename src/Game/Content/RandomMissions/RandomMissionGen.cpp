@@ -316,12 +316,14 @@ CRandomMissionGenerator::CRandomMissionGenerator()
     INIReader reader;
     if (OpenContentDataINI("RandomMissions\\NpcRankToDiff.ini", &reader))
     {
+        reader.WarnUnknownNames();
         LoadNpcRankToDifficulty(&reader);
         reader.Close();
     }
 
     if (OpenContentDataINI("RandomMissions\\Diff2Money.ini", &reader))
     {
+        reader.WarnUnknownNames();
         while (reader.ReadHeader())
         {
             if (!reader.IsHeader("Diff2Money"))
@@ -341,26 +343,31 @@ CRandomMissionGenerator::CRandomMissionGenerator()
 
     if (OpenContentDataINI("RandomMissions\\RMLootInfo.ini", &reader))
     {
+        reader.WarnUnknownNames();
         LoadRmLootInfo(&reader);
         reader.Close();
     }
     if (OpenContentDataINI("RandomMissions\\SolarFormations.ini", &reader))
     {
+        reader.WarnUnknownNames();
         LoadSolarFormations(&reader);
         reader.Close();
     }
     if (OpenContentDataINI("RandomMissions\\KillableSolars.ini", &reader))
     {
+        reader.WarnUnknownNames();
         LoadKillableSolars(&reader);
         reader.Close();
     }
     if (OpenContentDataINI("RandomMissions\\VignetteCriticalLoot.ini", &reader))
     {
+        reader.WarnUnknownNames();
         LoadVignetteCriticalLoot(&reader);
         reader.Close();
     }
     if (OpenContentDataINI("RandomMissions\\VignetteParams.ini", &reader))
     {
+        reader.WarnUnknownNames();
         Load(&reader);
         reader.Close();
     }
