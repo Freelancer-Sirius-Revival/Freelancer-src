@@ -74,6 +74,7 @@ void __cdecl OnStoryEvent(const char* kind, const char* counter, const char* fie
     WriteGameEvent(line + ",\"frame\":" + std::to_string(g_TotalFrames));
     if (std::strcmp(kind, "story_mission") == 0 && GetGameEventCount(counter) > 0) {
         ForgetGameEvents("trigger_");
+        ForgetGameEvents("story_mission_end.");
     }
     if (counter[0] != '\0') {
         CountGameEvent(counter);
