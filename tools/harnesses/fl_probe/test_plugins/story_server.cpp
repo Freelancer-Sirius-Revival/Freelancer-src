@@ -118,6 +118,7 @@ namespace
         int Ships = 0;
         int Hits = 0;
         int HitsPerFrame = 1;
+        WorldObjectID Attacker = NO_OBJECT_ID; // the ship of the player when not set
         int DestroyedShips = 0;
         int DoneHits = 0;
         WorldObjectID Target = NO_OBJECT_ID;
@@ -453,7 +454,8 @@ namespace
         return NO_ARCHETYPE_ID;
     }
 
-    int __cdecl Shoot(char const* label, char const* munition, int ships, int hits, int hitsPerFrame)
+    int __cdecl Shoot(char const* label, char const* munition, int ships, int hits, int hitsPerFrame,
+                      unsigned int attacker)
     {
         s_Shoot = ShootOrder();
         if (label[0] == '\0')
@@ -472,6 +474,7 @@ namespace
         s_Shoot.Ships = ships;
         s_Shoot.Hits = hits;
         s_Shoot.HitsPerFrame = hitsPerFrame;
+        s_Shoot.Attacker = (WorldObjectID)attacker;
         return 1;
     }
 
@@ -513,7 +516,7 @@ namespace
             }
             SPMunitionCollisionInfo info;
             info.ProjectileArchID = s_Shoot.Munition;
-            info.AttackerID = (WorldObjectID)player.ShipID;
+            info.AttackerID = s_Shoot.Attacker != NO_OBJECT_ID ? s_Shoot.Attacker : (WorldObjectID)player.ShipID;
             info.ObjectID = s_Shoot.Target;
             info.SubObjID = SUBOBJ_ID_ROOT;
             Matrix orientation;
