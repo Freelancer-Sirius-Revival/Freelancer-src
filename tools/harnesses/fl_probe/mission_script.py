@@ -387,6 +387,10 @@ class RunCheck:
                     self.set_state(name, "active", frame)
                     self.on_tick[name] = int(event.get("tick", 0))
                 self.lines.update(self.script.lines_sent_by(trigger))
+                # Deactivated and activated by the same trigger: the plugin reports no change.
+                for restarted in set(trigger.targets("Act_DeactTrig")) & set(trigger.targets("Act_ActTrig")):
+                    if self.state.get(restarted) == "active":
+                        self.on_tick[restarted] = int(event.get("tick", 0))
 
     def check_effects(self) -> None:
         """What the actions of the fired triggers must have caused."""
