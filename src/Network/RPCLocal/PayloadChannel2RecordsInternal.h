@@ -197,10 +197,10 @@ struct PayloadServerSendComm
 {
     WorldObjectID SenderID;
     WorldObjectID ReceiverID;
-    unsigned int VoiceID;
+    VoiceProfileID VoiceID;
     Costume CommCostume;
     unsigned int CaptionIDs;
-    std::vector<unsigned int> TextIDs;
+    std::vector<VoiceLineID> TextIDs;
     unsigned char TextCount;      // The low byte of the count. The receiver takes it as signed.
     unsigned int PermutationIDs;
     float Duration;

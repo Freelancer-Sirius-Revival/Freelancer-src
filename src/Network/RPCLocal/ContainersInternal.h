@@ -47,7 +47,7 @@ struct RPCCreateObjectWire
     // Limited to 0..COSTUME_ACCESSORY_CAPACITY.
     int IDCount = 0;
     unsigned int IDs[COSTUME_ACCESSORY_CAPACITY] = {};
-    unsigned int VoiceID = 0;
+    VoiceProfileID VoiceID = NO_VOICE_ID;
     Vector Position = {};
     Quaternion Orientation = {};
     int HitPts = 0;
@@ -80,7 +80,7 @@ struct RPCCharacterInfoWireRecord
     StarSystemID SystemID = NO_SYSTEM_ID;
     UniverseBaseID BaseID = NO_BASE_ID;
     BaseRoomID LocationID = NO_ROOM_ID;
-    unsigned int VoiceID = 0;
+    VoiceProfileID VoiceID = NO_VOICE_ID;
     unsigned int Rank = 0;
     float HullStatus = 0.0f;
     int NumKills = 0;

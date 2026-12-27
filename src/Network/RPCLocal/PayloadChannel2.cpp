@@ -719,8 +719,8 @@ void Fill(CServerObjectCargoUpdatePacket& packet, WorldObjectID objectID, const 
 }
 
 void Fill(CServerSendCommPacket& packet, WorldObjectID senderID, WorldObjectID receiverID,
-          unsigned int voiceID, const Costume& commCostume, unsigned int captionIDs,
-          const unsigned int* textIDs, int textCount, unsigned int permutationIDs, float duration)
+          VoiceProfileID voiceID, const Costume& commCostume, unsigned int captionIDs,
+          const VoiceLineID* textIDs, int textCount, unsigned int permutationIDs, float duration)
 {
     PayloadServerSendComm& wire = packet.Wire;
     wire.SenderID = senderID;

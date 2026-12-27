@@ -641,7 +641,7 @@ void CClientImpl::SendServerUseItem(GameClientID clientID, const PayloadServerUs
 }
 
 // Retail: 0x06b34bc0
-void CClientImpl::SendServerSendNNMessage(GameClientID clientID, unsigned int messageID)
+void CClientImpl::SendServerSendNNMessage(GameClientID clientID, VoiceLineID messageID)
 {
     SendPacket<CServerSendNNMessagePacket>(clientID, messageID);
 }
@@ -852,8 +852,8 @@ void CClientImpl::SendServerSetCollisionGroups(GameClientID clientID, const std:
 
 // Retail: 0x06b34a80
 void CClientImpl::SendServerSendComm(GameClientID clientID, WorldObjectID senderID, WorldObjectID receiverID,
-                                     unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
-                                     const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
+                                     VoiceProfileID voiceID, Costume commCostume, unsigned int captionIDs,
+                                     const VoiceLineID* textIDs, int textCount, unsigned int permutationIDs,
                                      float duration, bool receiverIsOwnShip)
 {
     CServerSendCommPacket* packet = new CServerSendCommPacket;

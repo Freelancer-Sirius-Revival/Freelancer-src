@@ -460,7 +460,7 @@ void IServerImpl::MineAsteroid(StarSystemID systemID, const Vector& position, Ga
         this, PayloadClientMineAsteroid{systemID, position, lootID, secondaryLoot, quantity});
 }
 // Retail: 0x06d8dd70
-void IServerImpl::CommComplete(WorldObjectID senderID, WorldObjectID receiverID, unsigned int msgID, CommResult result)
+void IServerImpl::CommComplete(WorldObjectID senderID, WorldObjectID receiverID, VoiceLineID msgID, CommResult result)
 {
     SendToServer<CClientCommCompletePacket>(this, PayloadClientCommComplete{senderID, receiverID, msgID, result});
 }

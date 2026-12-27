@@ -68,8 +68,8 @@ void Fill(CServerSetGuidedTargetPacket& packet, WorldObjectID guidedID, WorldObj
           unsigned short targetSubObjID);
 void Fill(CServerLoadHintPacket& packet, CBaseHint* hint);
 void Fill(CServerSendCommPacket& packet, WorldObjectID senderID, WorldObjectID receiverID,
-          unsigned int voiceID, const Costume& commCostume, unsigned int captionIDs,
-          const unsigned int* textIDs, int textCount, unsigned int permutationIDs, float duration);
+          VoiceProfileID voiceID, const Costume& commCostume, unsigned int captionIDs,
+          const VoiceLineID* textIDs, int textCount, unsigned int permutationIDs, float duration);
 void Fill(CServerPlayerListPacket& packet, PlayerListAdd, const wchar_t* name, GameClientID playerID,
           bool alreadyPresent);
 void Fill(CServerPlayerListPacket& packet, PlayerListRemove, GameClientID playerID);

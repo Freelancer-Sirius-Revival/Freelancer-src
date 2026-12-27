@@ -173,7 +173,7 @@ struct RPCServerCharacterRecord
     StarSystemID SystemID;
     UniverseBaseID BaseID;
     BaseRoomID LocationID;
-    unsigned int VoiceID;
+    VoiceProfileID VoiceID;
     unsigned int Rank;
     // Sent as 0; nothing reads it.
     unsigned int UnusedZero;

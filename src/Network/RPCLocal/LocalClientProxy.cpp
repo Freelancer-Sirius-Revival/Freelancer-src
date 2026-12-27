@@ -538,8 +538,8 @@ public:
 
     // Retail: 0x06d88fc0
     void SendServerSendComm(GameClientID clientID, WorldObjectID senderID, WorldObjectID receiverID,
-                            unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
-                            const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
+                            VoiceProfileID voiceID, Costume commCostume, unsigned int captionIDs,
+                            const VoiceLineID* textIDs, int textCount, unsigned int permutationIDs,
                             float duration, bool /*receiverIsOwnShip*/) override
     {
         SendToClient<CServerSendCommPacket>(clientID, senderID, receiverID, voiceID,
@@ -548,7 +548,7 @@ public:
     }
 
     // Retail: 0x06d89100
-    void SendServerSendNNMessage(GameClientID clientID, unsigned int messageID) override
+    void SendServerSendNNMessage(GameClientID clientID, VoiceLineID messageID) override
     {
         SendToClient<CServerSendNNMessagePacket>(clientID, messageID);
     }
