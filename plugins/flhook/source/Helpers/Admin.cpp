@@ -25,13 +25,13 @@ namespace Hk::Admin
 		pi.character = wszActiveCharname ? wszActiveCharname : L"";
 		pi.wscBase = pi.wscSystem = L"";
 
-		uint iBase = 0;
+		UniverseBaseID iBase = NO_BASE_ID;
 		StarSystemID iSystem = NO_SYSTEM_ID;
 		pub::Player::GetBase(client, iBase);
 		pub::Player::GetSystem(client, iSystem);
 		pub::Player::GetShip(client, pi.ship);
 
-		if (iBase)
+		if (iBase != NO_BASE_ID)
 		{
 			char szBasename[1024] = "";
 			pub::GetBaseNickname(szBasename, sizeof(szBasename), iBase);
@@ -193,9 +193,9 @@ namespace Hk::Admin
 
 	cpp::result<BaseHealth, Error> GetBaseStatus(const std::wstring& wscBasename)
 	{
-		uint baseId = 0;
+		UniverseBaseID baseId = NO_BASE_ID;
 		pub::GetBaseID(baseId, wstos(wscBasename).c_str());
-		if (!baseId)
+		if (baseId == NO_BASE_ID)
 		{
 			return cpp::fail(Error::InvalidBaseName);
 		}

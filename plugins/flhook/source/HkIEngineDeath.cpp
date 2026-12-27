@@ -274,12 +274,12 @@ void BaseDestroyed(uint objectId, ClientId clientBy)
 {
 	CallPluginsBefore(HookedCall::IEngine__BaseDestroyed, objectId, clientBy);
 
-	uint baseId = 0;
+	UniverseBaseID baseId = NO_BASE_ID;
 	pub::SpaceObj::GetDockingTarget(objectId, baseId);
 	const Universe::IBase* base = Universe::GetBase(baseId);
 	const char* baseName = base ? base->GetNickname() : "";
 
 	ProcessEvent(std::format(
-	    L"basedestroy basename={} basehash={} solarhash={} by={}", stows(baseName), objectId, baseId,
+	    L"basedestroy basename={} basehash={} solarhash={} by={}", stows(baseName), objectId, (uint)baseId,
 	    ToWCharSafe(Players.GetActiveCharacterName(clientBy))));
 }

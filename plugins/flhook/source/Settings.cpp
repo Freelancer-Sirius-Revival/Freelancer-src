@@ -42,7 +42,7 @@ void LoadSettings()
 	{
 		// Decomp port: FLHook's own list has some nicknames in square brackets.
 		std::erase_if(base, [](char ch) { return ch == '[' || ch == ']'; });
-		config.general.noBeamBasesHashed.emplace_back(CreateID(base.c_str()));
+		config.general.noBeamBasesHashed.emplace_back((UniverseBaseID)CreateID(base.c_str()));
 	}
 
 	auto ptr = std::make_unique<FLHookConfig>(config);

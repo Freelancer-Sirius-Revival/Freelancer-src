@@ -186,7 +186,7 @@ namespace Plugins::Autobuy
 	// Decomp port: the client can report a base that it is on already. Only the landing buys.
 	void OnBaseEnterBefore([[maybe_unused]] BaseId& baseId, ClientId& client)
 	{
-		global->landingClient = Hk::Client::IsValidClientID(client) && !Players[client].EnteredBaseID ? client : NO_CLIENT_ID;
+		global->landingClient = Hk::Client::IsValidClientID(client) && Players[client].EnteredBaseID == NO_BASE_ID ? client : NO_CLIENT_ID;
 	}
 
 	// Decomp port: buys one item of the cart. The player pays for the units that are on board afterwards.
@@ -368,7 +368,7 @@ namespace Plugins::Autobuy
 			std::list<TradeGoodID> goodsForSale;
 			Hk::Client::GetItemsForSale(baseId, goodsForSale);
 
-			const auto baseRep = Hk::Solar::GetAffiliation(baseId);
+			const auto baseRep = Hk::Solar::GetAffiliation((uint)baseId);
 			const auto playerRep = baseRep.has_error() ? cpp::result<float, Error>(cpp::fail(baseRep.error())) : Hk::Player::GetRep(client, baseRep.value());
 			if (playerRep.has_error())
 			{
