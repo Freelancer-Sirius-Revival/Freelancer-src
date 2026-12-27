@@ -57,7 +57,7 @@ private:
 enum CruiseState : int
 {
     CRUISE_STATE_OFF = 0,
-    CRUISE_STATE_DISRUPTED = 1,  // off, and charging is blocked for g_CruiseDisruptTime
+    CRUISE_STATE_DISRUPTED = 1,  // off, and charging is blocked for CRUISE_DISRUPT_TIME
     CRUISE_STATE_CHARGING = 2,
     CRUISE_STATE_CHARGED = 3,
 };
@@ -93,13 +93,13 @@ public:
     virtual void NotifyArchGroupDestroyed(unsigned short subObjID) override;
 
     float GetLinearDrag() const;
-    // The drag of the engine and g_CruiseDrag.
+    // The drag of the engine and CRUISE_DRAG.
     double GetCruiseDrag() const;
     // A negative throttle gives the reverse thrust.
     float GetThrust(float throttle) const;
     // In a second, 0 if the engine does not work.
     float GetPowerDraw(float throttle) const;
-    // The thrust that holds g_CruisingSpeed, times the throttle.
+    // The thrust that holds CRUISING_SPEED, times the throttle.
     float GetCruiseThrust(float throttle) const;
     // In a second.
     float GetCruisePowerDraw() const;
@@ -122,10 +122,10 @@ private:
     std::vector<ExhaustNozzleInfo> m_Nozzles;
     float m_LastWakeThrottle;
     // In seconds. After the charge the cruise thrust grows from the engine's normal thrust to its
-    // full value within g_CruiseAccelTime.
+    // full value within CRUISE_ACCEL_TIME.
     float m_CruiseRampElapsed;
     // In seconds. Cruise is charged when it reaches the archetype's CruiseChargeTime. A disruption
-    // sets it to -g_CruiseDisruptTime.
+    // sets it to -CRUISE_DISRUPT_TIME.
     float m_CruiseChargeTimeElapsed;
     // Also true while cruise charges.
     bool m_CruiseActive;

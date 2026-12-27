@@ -254,15 +254,15 @@ void __cdecl PhySys::BuildIVPReal(CObject* object, CreateParms const& parms)
     childParms.PhysicalUnmoveable = 0;
     if (parms.Type == PhySys::ANIM_TECHNIQUE_GOLEM)
     {
-        childParms.Mass = g_GolemChildMass;
-        childParms.LinearDamping = g_GolemChildLinearDamp;
-        childParms.AngularDamping = g_GolemChildAngularDamp;
+        childParms.Mass = g_PhySysConsts.GolemChildMass;
+        childParms.LinearDamping = g_PhySysConsts.GolemChildLinearDamp;
+        childParms.AngularDamping = g_PhySysConsts.GolemChildAngularDamp;
     }
     else if (parms.Type == PhySys::ANIM_TECHNIQUE_MERGED)
     {
         childParms.Mass = 1.0f;
-        childParms.LinearDamping = g_DefaultLinearDamping;
-        childParms.AngularDamping = g_DefaultAngularDamping;
+        childParms.LinearDamping = g_PhySysConsts.DefaultLinearDamping;
+        childParms.AngularDamping = g_PhySysConsts.DefaultAngularDamping;
     }
 
     for (long child = NextChildInstance(instance); child != INVALID_INSTANCE_INDEX; child = NextChildInstance(instance, child))

@@ -316,7 +316,7 @@ void CSrvEqObj::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 void CSrvEqObj::MunitionHitShield(CEShield const* shield, Archetype::CMunitionArchetype const* munition,
                                   DamageList& out)
 {
-    float const total = (float)((double)munition->HullDamage * ShieldEquipConsts::g_HullDamageFactor
+    float const total = (float)((double)munition->HullDamage * g_ShieldEquipConsts.HullDamageFactor
                                 + munition->EnergyDamage);
     DamageShield(shield, (float)(shield->GetWeaponModifier(munition->WeaponType) * total), out);
 }
@@ -463,7 +463,7 @@ bool CSrvEqObj::ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList
             continue;
 
         float const amount = (float)(
-            ((double)blast.ExplosionArch->HullDamage * ShieldEquipConsts::g_HullDamageFactor +
+            ((double)blast.ExplosionArch->HullDamage * g_ShieldEquipConsts.HullDamageFactor +
              blast.ExplosionArch->EnergyDamage) *
             ((double)band * EXPLOSION_DAMAGE_PER_BAND));
         DamageShield(static_cast<CEShield*>(const_cast<CEquip*>(equip)),
@@ -680,7 +680,7 @@ bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
         {
             if (s_PlayerEquipmentFixedDamage > 0.0f)
                 damage = s_PlayerEquipmentFixedDamage;
-            applied = ScaleByDifficulty(damage / g_PlayerAttachedEquipHitPtsScale);
+            applied = ScaleByDifficulty(damage / g_GameConsts.PlayerAttachedEquipHitPtsScale);
         }
         newHitPts = SubtractDamage(current, applied);
     }
@@ -841,7 +841,7 @@ bool CSrvEqObj::DamageGroup(ArchGroup const* group, float damage, DamageList& ou
         double applied = scaled;
         if (Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
         {
-            applied = ScaleByDifficulty((float)(scaled / g_PlayerCollisionGroupHitPtsScale));
+            applied = ScaleByDifficulty((float)(scaled / g_GameConsts.PlayerCollisionGroupHitPtsScale));
         }
         newHitPts = SubtractDamage(current, applied);
     }

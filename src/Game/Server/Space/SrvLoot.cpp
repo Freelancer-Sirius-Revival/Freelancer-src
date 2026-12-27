@@ -91,7 +91,7 @@ bool CSrvLoot::Update(float dt)
         m_UnseenLife = m_UnseenLife - dt;
         if (newCheckTimer > PLAYER_SCAN_INTERVAL_SECONDS)
         {
-            float const radiusSq = g_LootUnseenRadius * g_LootUnseenRadius;
+            float const radiusSq = g_GameConsts.LootUnseenRadius * g_GameConsts.LootUnseenRadius;
             ObjDBCursor cursor(OBJ_SHIP_MASK);
             IObjRW const* other = GetOwnerSystem()->GetNext(&cursor);
             while (other != nullptr)
@@ -105,7 +105,7 @@ bool CSrvLoot::Update(float dt)
                     double const dz = (double)theirs.z - (double)mine.z;
                     double const distSq = (dx * dx + dz * dz) + dy * dy;
                     if (distSq < (double)radiusSq)
-                        m_UnseenLife = g_LootUnseenLifeTime;
+                        m_UnseenLife = g_GameConsts.LootUnseenLifeTime;
                 }
                 other = GetOwnerSystem()->GetNext(&cursor);
             }

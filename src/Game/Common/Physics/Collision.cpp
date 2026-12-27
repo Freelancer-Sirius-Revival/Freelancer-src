@@ -94,7 +94,7 @@ float __cdecl Collision::CalcCollisionDamage(unsigned typeID, Vector const& norm
 // Retail: 0x06302cb0
 float __cdecl Collision::CalcCollisionDamage(float speed, float mass, float otherMass)
 {
-    const double scaled = (double)g_CollisionDamageFactor * (double)speed;
+    const double scaled = (double)g_GameConsts.CollisionDamageFactor * (double)speed;
     if (mass > otherMass)
     {
         return (float)(scaled * ((double)otherMass / (double)mass));

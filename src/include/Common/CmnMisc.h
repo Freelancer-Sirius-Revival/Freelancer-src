@@ -79,8 +79,6 @@ extern bool g_SinglePlayer;
 COMMON_API extern bool g_PlayerTrailAvailable; // retail: PlayerTrailAvailable
 
 COMMON_API extern IDString g_DeathCommFuse;  // retail: DEATH_COMM_FUSE
-COMMON_API extern IDString g_FireFailedSound;  // retail: FIRE_FAILED_SOUND
-COMMON_API extern IDString g_SndCargoJettisoned;  // retail: SND_CARGO_JETTISONED
 COMMON_API extern IDString g_SpaceflightLocationID;  // retail: SpaceflightLocationID
 
 COMMON_API extern unsigned short const SUBOBJ_ID_NONE;

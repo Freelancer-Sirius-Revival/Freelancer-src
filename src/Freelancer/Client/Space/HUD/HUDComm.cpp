@@ -1484,7 +1484,7 @@ void CHUD_Receiver::CommCancelled(CommMessage const* msg)
 }
 
 // Looks at the first message of the queue. A message with a priority above
-// g_CommConflictPriorityCutoff or one that has ended the message before it waits until the channel
+// COMM_CONFLICT_PRIORITY_CUTOFF or one that has ended the message before it waits until the channel
 // is free. Any other is dropped while the channel is busy.
 // Retail: 0x004ce4c0
 void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
@@ -1529,7 +1529,7 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
         Dispatch(slot, &head);
         slot->Deferred = false;
     }
-    else if (slot->Interrupted || best > g_CommConflictPriorityCutoff)
+    else if (slot->Interrupted || best > g_CommConsts.CommConflictPriorityCutoff)
     {
         if (!slot->Deferred)
         {
@@ -1617,24 +1617,24 @@ bool CHUD_Receiver::SetDistanceAttenuation(CommMessage* msg, CObject const* send
         (float)(LengthX87(sender->GetPosition() - listener->GetPosition()) - sender->GetRadius());
     if (IsPlayerObjRwID(msg->Receiver))
     {
-        msg->Attenuation = distance >= g_CommPlayerFarDist ? g_CommPlayerFarDistAtten : 0.0f;
+        msg->Attenuation = distance >= g_CommConsts.CommPlayerFarDist ? g_CommConsts.CommPlayerFarDistAtten : 0.0f;
         return true;
     }
 
     float maxAtten = 0.0f;
     float startAtten = 0.0f;
     float maxDist = 0.0f;
-    if (MaxVoicePriority(msg) > g_WallaPriorityCutoff)
+    if (MaxVoicePriority(msg) > g_CommConsts.WallaPriorityCutoff)
     {
-        maxDist = g_ChatterMaxDist;
-        startAtten = g_ChatterStartAtten;
-        maxAtten = g_ChatterMaxDistAtten;
+        maxDist = g_CommConsts.ChatterMaxDist;
+        startAtten = g_CommConsts.ChatterStartAtten;
+        maxAtten = g_CommConsts.ChatterMaxDistAtten;
     }
     else
     {
-        maxDist = g_WallaMaxDist;
-        startAtten = g_WallaStartAtten;
-        maxAtten = g_WallaMaxDistAtten;
+        maxDist = g_CommConsts.WallaMaxDist;
+        startAtten = g_CommConsts.WallaStartAtten;
+        maxAtten = g_CommConsts.WallaMaxDistAtten;
     }
     if (distance <= 0.0f)
     {

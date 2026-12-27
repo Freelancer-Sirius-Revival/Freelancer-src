@@ -306,8 +306,8 @@ void CreateEffectOnGameobj(CClientGameobj* go, EffectArch* arch, long engineInde
 // Retail: 0x00543f50
 void CClientShipGameobj::PlayCargoJettisonSound()
 {
-    if (!g_SndCargoJettisoned.IsEmpty())
-        PlayBaySurfaceSound(this, &g_SndCargoJettisoned);
+    if (!g_GameConsts.SndCargoJettisoned.IsEmpty())
+        PlayBaySurfaceSound(this, &g_GameConsts.SndCargoJettisoned);
 }
 
 // Constants local to this file.
@@ -1148,7 +1148,7 @@ void CClientShipGameobj::PlayFireFailedSound()
 
     if (m_FireFailedSoundArch == nullptr)
     {
-        m_FireFailedSoundArch = LookupClientSoundArch(&g_FireFailedSound);
+        m_FireFailedSoundArch = LookupClientSoundArch(&g_GameConsts.FireFailedSound);
         if (m_FireFailedSoundArch != nullptr)
             AcquireClientSoundArch(m_FireFailedSoundArch);
     }
@@ -1158,19 +1158,19 @@ void CClientShipGameobj::PlayFireFailedSound()
         if (m_FireFailedSound == nullptr)
         {
             PlayClientSoundArch(m_FireFailedSoundArch, nullptr, &m_FireFailedSound, false);
-            m_FireFailedCooldown = g_FireFailedDelay;
+            m_FireFailedCooldown = g_GameConsts.FireFailedDelay;
             return;
         }
         if (m_FireFailedSound->IsActive())
         {
             m_FireFailedSound->SetStartOffset(0);
-            m_FireFailedCooldown = g_FireFailedDelay;
+            m_FireFailedCooldown = g_GameConsts.FireFailedDelay;
             return;
         }
         m_FireFailedSound->Start(m_FireFailedSoundArch, 0);
     }
 
-    m_FireFailedCooldown = g_FireFailedDelay;
+    m_FireFailedCooldown = g_GameConsts.FireFailedDelay;
 }
 
 // Retail: 0x00546640

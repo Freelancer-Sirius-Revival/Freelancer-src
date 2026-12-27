@@ -356,7 +356,7 @@ void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* 
     // 0.75 to 1.25
     double const speed =
         ((double)((float)rand() * RAND_SCALE_FLOAT) * LOOT_JITTER_RANGE + LOOT_JITTER_MIN) *
-        (double)g_JettisonedCargoVelocity;
+        (double)g_GameConsts.JettisonedCargoVelocity;
     double const length = sqrt(
         ((double)outVel->x * outVel->x + (double)outVel->y * outVel->y) +
         (double)outVel->z * outVel->z);

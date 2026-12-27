@@ -344,10 +344,7 @@ double g_DaysPerSecond = 1.0 / 60.0;         // a day has 60 seconds of real tim
 
 bool g_PlayerTrailAvailable = false;
 
-// ReadConstants can replace the first three.
 IDString g_DeathCommFuse = { CreateID("death_comm") };
-IDString g_FireFailedSound = { CreateID("fire_dry") };
-IDString g_SndCargoJettisoned = { CreateID("cargo_jettison") };
 IDString g_SpaceflightLocationID = { CreateID("Spaceflight") };
 
 unsigned short const SUBOBJ_ID_NONE = 0;

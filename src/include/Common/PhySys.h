@@ -46,76 +46,49 @@ class CFLControllerGolem;
 #include "IVP/ivp_controller.h"
 #include "Math/Math3D.h"
 
+// [PhySysConsts] of constants.ini, see Constants.h. A star system takes the simulation rate, the
+// limits and the look-ahead times when its physics start.
+struct PhySysConsts
+{
+    float PhysicalSimRate = 16.0f;
+    float AnomLimitsMaxVelocity = 1000.0f;
+    float AnomLimitsMaxAngularVelocityPerPsi = 0.94247788f;
+    float RmgrLookAheadTimeWorld = 1.0f;
+    float RmgrLookAheadMaxRadiusWorld = 5.0f;
+    float RmgrLookAheadMinDistanceWorld = 100.0f;
+    float RmgrLookAheadMaxDistanceWorld = 1000.0f;
+    // From the default of PhysicalSimRate, also when the file sets another rate.
+    float RmgrLookAheadMinSecondsWorld = (float)((double)2.1f / PhysicalSimRate);
+    float RmgrLookAheadTimeIntra = 0.5f;
+    float RmgrLookAheadMaxRadiusIntra = 0.89999998f;
+    float RmgrLookAheadMinDistanceIntra = 5.0f;
+    float RmgrLookAheadMaxDistanceIntra = 50.0f;
+    // As RmgrLookAheadMinSecondsWorld.
+    float RmgrLookAheadMinSecondsIntra = (float)((double)2.1f / PhysicalSimRate);
+    float DefaultLinearDamping = 1.0f;
+    float GolemChildMass = 100000.0f;
+    float GolemChildLinearDamp = 1.0f;
+    float GolemMaxDeltaPosition = 10.0f;
+    float GolemDeltaOrientation = HALF_PI_FLOAT;
+    float GolemMaxTorque = 1.0E+12f;
+    float GolemForceFactor = 0.8f;
+    float GolemDampFactor = 1.0f;
+    float GolemTorqueFactor = 0.8f;
+    float GolemAngularDampFactor = 1.0f;
+    float RcMaxDeltaPosition = 50.0f;
+    float RcMaxDeltaOrientation = 5.0f;
+    Vector DefaultAngularDamping = {2.0f, 2.0f, 2.0f};
+    Vector GolemChildAngularDamp = {1.0f, 1.0f, 1.0f};
+    Vector GolemMaxTranslationForce = {1.0e12f, 1.0e12f, 1.0e12f};
+    double MaterialFriction = 0.1;
+    double MaterialElasticity = 0.9;
+    double MinTimeBetweenCollisions = 0.5;
+    int MaxSpawnedMindistCount = 100;
+};
+COMMON_API extern PhySysConsts g_PhySysConsts;
+
 namespace PhySys
 {
-    // ReadConstants sets these from the INI file.
-    // retail: PHYSICAL_SIM_RATE
-    COMMON_API extern float g_PhysicalSimRate;
-    // retail: MAX_SPAWNED_MINDIST_COUNT
-    COMMON_API extern int g_MaxSpawnedMindistCount;
-    // retail: ANOM_LIMITS_MAX_VELOCITY
-    COMMON_API extern float g_AnomLimitsMaxVelocity;
-    // retail: ANOM_LIMITS_MAX_ANGULAR_VELOCITY_PER_PSI
-    COMMON_API extern float g_AnomLimitsMaxAngularVelocityPerPsi;
-    // retail: MATERIAL_FRICTION
-    COMMON_API extern double g_MaterialFriction;
-    // retail: MATERIAL_ELASTICITY
-    COMMON_API extern double g_MaterialElasticity;
-    // retail: MIN_TIME_BETWEEN_COLLISIONS
-    COMMON_API extern double g_MinTimeBetweenCollisions;
-    // retail: RMGR_LOOK_AHEAD_TIME_WORLD
-    COMMON_API extern float g_RmgrLookAheadTimeWorld;
-    // retail: RMGR_LOOK_AHEAD_MAX_RADIUS_WORLD
-    COMMON_API extern float g_RmgrLookAheadMaxRadiusWorld;
-    // retail: RMGR_LOOK_AHEAD_MIN_DISTANCE_WORLD
-    COMMON_API extern float g_RmgrLookAheadMinDistanceWorld;
-    // retail: RMGR_LOOK_AHEAD_MAX_DISTANCE_WORLD
-    COMMON_API extern float g_RmgrLookAheadMaxDistanceWorld;
-    // retail: RMGR_LOOK_AHEAD_MIN_SECONDS_WORLD
-    COMMON_API extern float g_RmgrLookAheadMinSecondsWorld;
-    // retail: RMGR_LOOK_AHEAD_TIME_INTRA
-    COMMON_API extern float g_RmgrLookAheadTimeIntra;
-    // retail: RMGR_LOOK_AHEAD_MAX_RADIUS_INTRA
-    COMMON_API extern float g_RmgrLookAheadMaxRadiusIntra;
-    // retail: RMGR_LOOK_AHEAD_MIN_DISTANCE_INTRA
-    COMMON_API extern float g_RmgrLookAheadMinDistanceIntra;
-    // retail: RMGR_LOOK_AHEAD_MAX_DISTANCE_INTRA
-    COMMON_API extern float g_RmgrLookAheadMaxDistanceIntra;
-    // retail: RMGR_LOOK_AHEAD_MIN_SECONDS_INTRA
-    COMMON_API extern float g_RmgrLookAheadMinSecondsIntra;
-    // retail: DEFAULT_LINEAR_DAMPING
-    COMMON_API extern float g_DefaultLinearDamping;
-    // retail: DEFAULT_ANGULAR_DAMPING
-    COMMON_API extern Vector g_DefaultAngularDamping;
-    // retail: GOLEM_CHILD_MASS
-    COMMON_API extern float g_GolemChildMass;
-    // retail: GOLEM_CHILD_LINEAR_DAMP
-    COMMON_API extern float g_GolemChildLinearDamp;
-    // retail: GOLEM_CHILD_ANGULAR_DAMP
-    COMMON_API extern Vector g_GolemChildAngularDamp;
-    // retail: GOLEM_MAX_DELTA_POSITION
-    COMMON_API extern float g_GolemMaxDeltaPosition;
-    // retail: GOLEM_DELTA_ORIENTATION
-    COMMON_API extern float g_GolemDeltaOrientation;
-    // retail: GOLEM_MAX_TORQUE
-    COMMON_API extern float g_GolemMaxTorque;
-    // retail: GOLEM_FORCE_FACTOR
-    COMMON_API extern float g_GolemForceFactor;
-    // retail: GOLEM_DAMP_FACTOR
-    COMMON_API extern float g_GolemDampFactor;
-    // retail: GOLEM_TORQUE_FACTOR
-    COMMON_API extern float g_GolemTorqueFactor;
-    // retail: GOLEM_ANGULAR_DAMP_FACTOR
-    COMMON_API extern float g_GolemAngularDampFactor;
-    // retail: RC_MAX_DELTA_POSITION
-    COMMON_API extern float g_RcMaxDeltaPosition;
-    // retail: RC_MAX_DELTA_ORIENTATION
-    COMMON_API extern float g_RcMaxDeltaOrientation;
-    // retail: GOLEM_MAX_TRANSLATION_FORCE
-    COMMON_API extern Vector g_GolemMaxTranslationForce;
-    // retail: BULLET_LENGTH_FUDGE
-    COMMON_API extern float g_BulletLengthFudge;
-
     // Whether a and b can collide. Null for no filter.
     typedef IVP_BOOL(__cdecl* CollisionFilterFn)(IVP_Real_Object* a, IVP_Real_Object* b);
     COMMON_API extern CollisionFilterFn g_CollisionFilter;  // retail: m_pCollisionFilter
@@ -136,8 +109,8 @@ namespace PhySys
     struct CreateParms
     {
         float Mass = 1.0f;
-        float LinearDamping = g_DefaultLinearDamping;
-        Vector AngularDamping = g_DefaultAngularDamping;
+        float LinearDamping = g_PhySysConsts.DefaultLinearDamping;
+        Vector AngularDamping = g_PhySysConsts.DefaultAngularDamping;
         // The star system.
         StarSystemID SystemID = NO_SYSTEM_ID;
 
@@ -153,8 +126,8 @@ namespace PhySys
     // For Detach. The fields are the same as in CreateParms.
     struct DetachParms
     {
-        float LinearDamping = g_DefaultLinearDamping;
-        Vector AngularDamping = g_DefaultAngularDamping;
+        float LinearDamping = g_PhySysConsts.DefaultLinearDamping;
+        Vector AngularDamping = g_PhySysConsts.DefaultAngularDamping;
         char Name[8] = {};           // the collision group
         float Mass = 1.0f;
         unsigned char InertiaSet = 0;

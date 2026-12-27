@@ -895,7 +895,7 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, Gam
     // Not in a trade lane and not shortly after a launch, a jump or a landing.
     bool const settled = LocationSettled(*state, player);
     double const now = Now();
-    double const bound = (double)EngineEquipConsts::g_CruisingSpeed;
+    double const bound = (double)g_EngineEquipConsts.CruisingSpeed;
 
     // After an admin teleport the measure starts again at the first position near the target. The
     // wait ends after LOCATION_GRACE seconds.
