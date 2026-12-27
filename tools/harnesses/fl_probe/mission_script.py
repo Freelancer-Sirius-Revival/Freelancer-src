@@ -122,13 +122,28 @@ def corrections_source(repo_root: Path) -> str:
 
 
 def add_corrections(script: MissionScript, source: str) -> None:
-    """Adds the actions that Content.dll adds to the original script, from the table in `source`
-    (corrections_source)."""
+    """Adds the actions and triggers that Content.dll adds to the original script, from the tables in
+    `source` (corrections_source)."""
     for path, trigger, _, line in re.findall(r'\{"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)"\}', source):
         if path.lower().endswith(f"\\{script.name}.ini") and trigger.lower() in script.triggers:
             key, _, value = line.partition("=")
             values = [part.strip() for part in value.split(",")]
             script.triggers[trigger.lower()].actions.append((_name(key.strip()), values))
+    # {path, nickname, "line\n" "line\n" "line"}
+    for path, trigger, lines in re.findall(r'\{"([^"]+)",\s*"([^"]+)",\s*("(?:[^"]+"\s*")+[^"]+")\}', source):
+        if path.lower().endswith(f"\\{script.name}.ini"):
+            text = "".join(re.findall(r'"([^"]+)"', lines)).replace("\\n", "\n")
+            added = parse_mission(f"[Trigger]\nnickname = {trigger}\n{text}", script.name)
+            script.triggers.update(added.triggers)
+
+
+def name_added_triggers(script: MissionScript, events: list[dict[str, Any]]) -> None:
+    """Gives the triggers of the script their names in `events`. The probe knows only the names in the
+    file and writes the id of an added trigger."""
+    names = {f"0x{nickname_id(name):08x}": name for name in script.triggers}
+    for event in events:
+        if event.get("event") == "trigger":
+            event["name"] = names.get(event.get("name", ""), event.get("name", ""))
 
 
 def _id_table() -> list[int]:

@@ -207,19 +207,22 @@ namespace
         FindClose(folders);
     }
 
-    // The file that has all triggers of the mission, or null.
+    // The largest file whose triggers are all in the mission, or null. The mission can have more:
+    // Content.dll adds triggers (MissionCorrections.cpp).
     ScriptFile const* FindScriptFile(TriggerMap const& triggers)
     {
+        ScriptFile const* largest = nullptr;
         for (ScriptFile const& file : s_ScriptFiles)
         {
-            if (file.Triggers.size() != triggers.size())
+            if (largest != nullptr && file.Triggers.size() <= largest->Triggers.size())
                 continue;
-            bool const same = std::all_of(triggers.begin(), triggers.end(), [&file](TriggerMap::value_type const& entry)
-                                          { return file.Triggers.count(entry.first) != 0; });
-            if (same)
-                return &file;
+            bool const contained = std::all_of(file.Triggers.begin(), file.Triggers.end(),
+                                               [&triggers](NameMap::value_type const& entry)
+                                               { return triggers.count(entry.first) != 0; });
+            if (contained)
+                largest = &file;
         }
-        return nullptr;
+        return largest;
     }
 
     std::string TriggerName(unsigned int triggerID)

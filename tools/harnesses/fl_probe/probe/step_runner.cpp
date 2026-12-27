@@ -634,6 +634,15 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                     if (waitedSec < ControlTimeout(step)) {
                         return;
                     }
+                    if (ToLower(StepValue(step, "if_absent")) == "skip") {
+                        WriteLogLine("\"event\":\"control_absent_skipped\",\"step\":" + std::to_string(step.order) +
+                                     ",\"character\":" + std::to_string(nameIds) + ",\"waited_s\":" +
+                                     std::to_string(waitedSec) + ",\"frame\":" + std::to_string(g_TotalFrames));
+                        CountGameEvent("control_absent_skipped");
+                        ++g_StepIndex;
+                        BeginCurrentStep();
+                        continue;
+                    }
                     LogControlNotFound(step, waitedSec, 0);
                     StopScenarioOnFailure(step, "character_not_found");
                     return;

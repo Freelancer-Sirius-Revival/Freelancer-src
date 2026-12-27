@@ -134,6 +134,21 @@ class ParseMissionTest(unittest.TestCase):
         self.assertEqual(parsed.triggers["watch"].targets("Act_DeactTrig"), ["left"])
         self.assertEqual(parsed.triggers["bye"].targets("Act_DeactTrig"), [])
 
+    def test_added_trigger(self):
+        parsed = script()
+        mission_script.add_corrections(parsed, r'''
+            {"Missions\\M99\\m99.ini", "near_hole",
+             "Cnd_DistVec = inside, Player, 1, 2, 3, 100\n"
+             "Act_DeactTrig = watch\n"
+             "Act_DeactTrig = left"},''')
+        self.assertEqual(parsed.triggers["near_hole"].condition_values, ["inside", "Player", "1", "2", "3", "100"])
+        self.assertEqual(parsed.triggers["near_hole"].targets("Act_DeactTrig"), ["watch", "left"])
+        # The probe writes the id, because the name is not in the file.
+        events = [{"event": "trigger", "name": f"0x{mission_script.nickname_id('near_hole'):08x}"},
+                  {"event": "trigger", "name": "watch"}]
+        mission_script.name_added_triggers(parsed, events)
+        self.assertEqual([event["name"] for event in events], ["near_hole", "watch"])
+
     def test_nickname_id(self):
         # Numbers of a log and of a save of the game.
         self.assertEqual(mission_script.nickname_id("Li01"), 2208796239)
