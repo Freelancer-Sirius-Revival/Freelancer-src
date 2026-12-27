@@ -1443,26 +1443,26 @@ void PlayerDB::SetMOTD(std::wstring const& message)
 }
 
 // Retail: 0x06d54840
-unsigned int PlayerDB::GetGroupID(unsigned int playerID)
+PlayerGroupID PlayerDB::GetGroupID(unsigned int playerID)
 {
-    if (!IsValid(playerID)) return 0;
+    if (!IsValid(playerID)) return NO_PLAYER_GROUP_ID;
     CPlayerGroup* groupPtr = m_PlayerSlots[playerID - 1].Group;
     if (groupPtr != nullptr)
     {
         return groupPtr->GetID();
     }
-    return 0;
+    return NO_PLAYER_GROUP_ID;
 }
 
 // To all players.
 // Retail: 0x06d54890
-void PlayerDB::SendGroupID(unsigned int playerID, unsigned int groupID)
+void PlayerDB::SendGroupID(unsigned int playerID, PlayerGroupID groupID)
 {
     unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
     for (unsigned int i = 1; i <= maxPlayers; i++)
     {
         if (!IsValid(i)) continue;
-        g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(i, playerID, groupID);
+        g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(i, playerID, (unsigned int)groupID);
     }
 }
 

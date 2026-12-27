@@ -277,7 +277,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
 
     ServerSetReputationInfo info;
     info.Attitude = 0.0f;
-    info.Affiliation = 0;
+    info.Affiliation = (ReputationGroupID)0;
     info.Rank = 0;
     info.RelationCount = 0;
     info.VibeHandle = slot.RepVibe;
@@ -315,10 +315,10 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     g_ClientInterface->SendServerCharSelectVerified(sessionID, verified);
 
     int affiliationVibe = slot.RepVibe;
-    unsigned int affiliation = NO_AFFILIATION;
+    ReputationGroupID affiliation = NO_AFFILIATION;
     ::Reputation::Vibe::GetAffiliation(affiliationVibe, affiliation, false);
 
-    g_ClientInterface->SendServerMiscObjUpdateAffiliation(sessionID, slot.ShipObjectID, affiliation);
+    g_ClientInterface->SendServerMiscObjUpdateAffiliation(sessionID, slot.ShipObjectID, (unsigned int)affiliation);
 }
 
 // Retail: 0x06ce1050

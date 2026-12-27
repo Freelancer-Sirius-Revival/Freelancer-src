@@ -350,11 +350,12 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID)
 
     if (!SinglePlayer())
     {
-        g_ClientInterface->SendServerMiscObjUpdateObjectGroup(sessionID, shipID, req.GroupID);
-        unsigned int affiliation = NO_AFFILIATION;
+        g_ClientInterface->SendServerMiscObjUpdateObjectGroup(sessionID, shipID,
+                                                              (unsigned int)req.GroupID);
+        ReputationGroupID affiliation = NO_AFFILIATION;
         int affiliationVibe = player->RepVibe;
         ::Reputation::Vibe::GetAffiliation(affiliationVibe, affiliation, false);
-        g_ClientInterface->SendServerMiscObjUpdateAffiliation(sessionID, shipID, affiliation);
+        g_ClientInterface->SendServerMiscObjUpdateAffiliation(sessionID, shipID, (unsigned int)affiliation);
     }
 
     // In multiplayer the ship on the server starts where the client starts its own, so that the
