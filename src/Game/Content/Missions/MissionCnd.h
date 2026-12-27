@@ -71,8 +71,8 @@ public:
 private:
     FixedString<0x30> m_ScannerLabel;
     FixedString<0x30> m_ScannedLabel;
-    unsigned int m_ScannerID;
-    unsigned int m_ScannedID;
+    WorldObjectID m_ScannerID;
+    WorldObjectID m_ScannedID;
 };
 
 // Cnd_CharSelect: message GF_OBJ_SELECT.
@@ -101,7 +101,7 @@ public:
 private:
     FixedString<0x30> m_SourceLabel;  // optional
     unsigned int m_CommID;
-    unsigned int m_SourceObjID;
+    WorldObjectID m_SourceObjID;
 };
 
 // CCndCmpToPlane::m_Side, the "inside" / "outside" of the script line.
@@ -127,7 +127,7 @@ private:
     float m_PlaneC;
     float m_PlaneD;
     CndPlaneSide m_Side;
-    unsigned int m_ObjectID;
+    WorldObjectID m_ObjectID;
 };
 
 // Which destructions Cnd_Destroyed counts. SILENT and EXPLODE are compared with
@@ -156,7 +156,7 @@ private:
     int m_Needed;                // -1 waits for the last object of the label
     unsigned int m_Label;
     FixedString<0x30> m_KillerLabel; // optional
-    unsigned int m_KillerObjID;
+    WorldObjectID m_KillerObjID;
     CndDestroyedMode m_Mode;
 };
 
@@ -172,7 +172,7 @@ public:
 private:
     FixedString<0x30> m_ObjectLabel;
     FixedString<0x30> m_CircleObj;
-    unsigned int m_CircleObjID;
+    WorldObjectID m_CircleObjID;
     Vector m_LastPosition;       // of the previous tick
     Vector m_CircleCenter;
     Vector m_Normal;             // axis of the circle
@@ -208,8 +208,8 @@ private:
     float m_TickInterval;         // seconds
     CndTickMode m_TickMode;
     float m_LastDistanceSq;       // of the last tick
-    unsigned int m_ObjectAID;
-    unsigned int m_ObjectBID;
+    WorldObjectID m_ObjectAID;
+    WorldObjectID m_ObjectBID;
 };
 
 // Cnd_DistVec: message HEARTBEAT.
@@ -232,7 +232,7 @@ private:
     float m_TickInterval;        // seconds
     CndTickMode m_TickMode;
     float m_LastDistanceSq;
-    unsigned int m_ObjectID;
+    WorldObjectID m_ObjectID;
 };
 
 // Cnd_DistVecLbl: message HEARTBEAT.
@@ -299,8 +299,8 @@ private:
     FixedString<0x30> m_ObjectLabel;
     FixedString<0x30> m_AttackerLabel; // optional
     float m_Health;                // relative health, 0 to 1
-    unsigned int m_ObjectID;
-    unsigned int m_AttackerID;
+    WorldObjectID m_ObjectID;
+    WorldObjectID m_AttackerID;
 };
 
 // Cnd_InSpace: message HEARTBEAT.
@@ -341,7 +341,7 @@ private:
     bool m_InZone;
     unsigned int m_ZoneFlags;    // Universe::ZONE_PROP_* mask
     FixedString<0x30> m_ObjectLabel;
-    unsigned int m_ObjectID;
+    WorldObjectID m_ObjectID;
 };
 
 // Cnd_JumpgateAct: message JUMPGATE_ACT.
@@ -354,7 +354,7 @@ public:
 
 private:
     FixedString<0x30> m_Jumpgate;
-    unsigned int m_GateID;
+    WorldObjectID m_GateID;
 };
 
 // Cnd_JumpInComplete: message JUMP_IN_COMPLETE.
@@ -379,10 +379,10 @@ public:
     void OnActivate() override;
 
 private:
-    FixedString<0x30> m_BaseNickname; // optional
+    FixedString<0x30> m_BaseObj;      // optional
     FixedString<0x30> m_ShipLabel;
-    unsigned int m_BaseID;
-    unsigned int m_ShipID;
+    WorldObjectID m_BaseObjID;
+    WorldObjectID m_ShipID;
 };
 
 // Cnd_LocEnter (message LOCATION_ENTER) and Cnd_LocExit (LOCATION_EXIT).
@@ -518,7 +518,7 @@ private:
     int m_BehaviorID;
     FixedString<0x30> m_TargetLabel; // optional
     bool m_Inverse;
-    unsigned int m_TargetID;
+    WorldObjectID m_TargetID;
 };
 
 // Cnd_PopUpDialog: message POP_UP_DIALOG.
@@ -548,8 +548,8 @@ private:
     FixedString<0x30> m_TargetLabel;
     FixedString<0x30> m_ShooterLabel;  // optional
     int m_Needed;
-    unsigned int m_TargetID;
-    unsigned int m_ShooterID;
+    WorldObjectID m_TargetID;
+    WorldObjectID m_ShooterID;
     int m_Count;
 };
 
@@ -568,7 +568,7 @@ private:
     unsigned int m_TargetLabel;
     FixedString<0x30> m_ShooterLabel; // optional
     int m_Needed;
-    unsigned int m_ShooterID;
+    WorldObjectID m_ShooterID;
     int m_Count;
 };
 
@@ -661,8 +661,8 @@ public:
 private:
     FixedString<0x30> m_ShipA;
     FixedString<0x30> m_ShipB;
-    unsigned int m_ShipAID;
-    unsigned int m_ShipBID;
+    WorldObjectID m_ShipAID;
+    WorldObjectID m_ShipBID;
     bool m_Tethered;
     float m_DistanceSq;         // the tether breaks beyond this
     // Optional. Below this distance time counts only while the distance does not shrink.
@@ -674,7 +674,7 @@ private:
 };
 
 // -1 when one of the objects has no location.
-double __cdecl GetObjectDistanceSq(unsigned int idA, unsigned int idB);
+double __cdecl GetObjectDistanceSq(WorldObjectID idA, WorldObjectID idB);
 
 // Cnd_Timer: message HEARTBEAT. m_RunOnBase also counts the time while the player is docked.
 class CCndTimer : public CCnd
@@ -706,9 +706,9 @@ private:
     FixedString<0x30> m_ShipLabel;
     FixedString<0x30> m_RingA;
     FixedString<0x30> m_RingB;
-    unsigned int m_ShipID;
-    unsigned int m_RingAID;
-    unsigned int m_RingBID;
+    WorldObjectID m_ShipID;
+    WorldObjectID m_RingAID;
+    WorldObjectID m_RingBID;
 };
 
 // Cnd_TLExited: message TRADELANE_EXIT.
@@ -724,9 +724,9 @@ private:
     FixedString<0x30> m_ShipLabel;
     FixedString<0x30> m_RingA;
     FixedString<0x30> m_RingB;     // optional
-    unsigned int m_ShipID;
-    unsigned int m_RingBID;
-    unsigned int m_RingAID;    // 0 ("ANY") matches any ring
+    WorldObjectID m_ShipID;
+    WorldObjectID m_RingBID;
+    WorldObjectID m_RingAID;   // 0 ("ANY") matches any ring
 };
 
 // Cnd_True: message HEARTBEAT; always matches.
@@ -772,7 +772,7 @@ private:
     CndVibeCompare m_Compare;
     FixedString<0x30> m_ObjectA;
     FixedString<0x30> m_ObjectB;
-    unsigned int m_ObjectAID;
-    unsigned int m_ObjectBID;
+    WorldObjectID m_ObjectAID;
+    WorldObjectID m_ObjectBID;
     float m_Value;
 };

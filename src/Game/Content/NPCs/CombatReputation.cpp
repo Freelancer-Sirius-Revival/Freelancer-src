@@ -42,7 +42,7 @@ namespace
     struct NpcReputationScanEntry
     {
         bool Valid;
-        unsigned int SpaceObjID;
+        WorldObjectID SpaceObjID;
         Vector Position;
         unsigned int Type;
         ReputationGroupID Affiliation;
@@ -50,12 +50,12 @@ namespace
         bool Player;
         float Attitudes[REPUTATION_SCAN_LIMIT];
 
-        bool CanParticipate() const { return Valid && SpaceObjID != 0; }
+        bool CanParticipate() const { return Valid && SpaceObjID != NO_OBJECT_ID; }
 
         // Retail: 0x06f70530
         NpcReputationScanEntry()
             : Valid(true)
-            , SpaceObjID(0)
+            , SpaceObjID(NO_OBJECT_ID)
             , Type(0)
             , Affiliation(NO_AFFILIATION)
             , Reputation(-1)
@@ -151,7 +151,7 @@ namespace
     }
 
     // Adds a hit. The level also grows by HOSTILITY_STEP, at most once per interval.
-    void AddHostility(SpaceObjAttacker* slot, unsigned int victimID, float damage, double now)
+    void AddHostility(SpaceObjAttacker* slot, WorldObjectID victimID, float damage, double now)
     {
         double elapsed = now - slot->LastTime;
         slot->LastTime = (float)now;
@@ -173,7 +173,7 @@ namespace
     }
 
     // The ships in the formation of the victim become hostile to attackerRep.
-    void ProvokeFormation(CSystemInfo* system, unsigned int victimID, int attackerRep)
+    void ProvokeFormation(CSystemInfo* system, WorldObjectID victimID, int attackerRep)
     {
         CContentShipBase const* victim = system->FindSpaceObj(victimID);
         if (victim == nullptr || victim->GetFormationID() == NO_FORMATION_ID)
@@ -213,11 +213,11 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
         return;
 
     // A solar part stands for its parent.
-    unsigned int parent = 0;
+    WorldObjectID parent = NO_OBJECT_ID;
     if (pub::SpaceObj::GetSolarParent(event.ObjID, parent) == 0)
         event.ObjID = parent;
     unsigned int victimType = 0;
-    if (event.ObjID != 0)
+    if (event.ObjID != NO_OBJECT_ID)
     {
         pub::SpaceObj::GetType(event.ObjID, victimType);
         if ((victimType & (OBJ_SHIP_MASK | OBJ_MISSION_SATELLITE | OBJ_DESTROYABLE_DEPOT |
@@ -302,7 +302,7 @@ void __cdecl OnDamageReputation(ObjectDamagedMessage const* event)
 }
 
 // Retail: 0x06f704a0
-void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int killerID)
+void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, WorldObjectID killerID)
 {
     if (g_SpacePopAttackClamp == 1)
         return;
@@ -322,8 +322,8 @@ void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int kill
 namespace
 {
     // In single player, missions control the attitude of their ships.
-    bool ExcludedFromReputationScan(CSystemInfo& system, unsigned int id, bool multiplayer,
-                                    std::vector<unsigned int> const& missionObjects)
+    bool ExcludedFromReputationScan(CSystemInfo& system, WorldObjectID id, bool multiplayer,
+                                    std::vector<WorldObjectID> const& missionObjects)
     {
         CContentNpcShip const* npc = system.FindSpaceObj(id);
         if (npc != nullptr && npc->IsInTradeLane())
@@ -337,9 +337,9 @@ namespace
     }
 
     void CollectReputationEntries(CSystemInfo& system, std::vector<CContentPlayerState*> const& players,
-                                  unsigned int const* found, unsigned int count, bool multiplayer)
+                                  WorldObjectID const* found, unsigned int count, bool multiplayer)
     {
-        std::vector<unsigned int> const& missionObjects = *system.GetMissionObjects();
+        std::vector<WorldObjectID> const& missionObjects = *system.GetMissionObjects();
         for (unsigned int index = 0; index < count; ++index)
         {
             NpcReputationScanEntry& entry = s_NpcReputationScan[index];
@@ -357,7 +357,7 @@ namespace
                 if (ship != nullptr && ship->SpaceObjID == entry.SpaceObjID)
                     entry.Player = true;
             }
-            if (entry.SpaceObjID == 0)
+            if (entry.SpaceObjID == NO_OBJECT_ID)
                 continue;
             if (ExcludedFromReputationScan(system, entry.SpaceObjID, multiplayer, missionObjects))
             {
@@ -381,7 +381,7 @@ namespace
                 pub::Reputation::GetAffiliation(entry.Reputation, entry.Affiliation);
             if (locationResult != 0 || repResult != 0 || affiliationResult != 0)
             {
-                entry.SpaceObjID = 0;
+                entry.SpaceObjID = NO_OBJECT_ID;
                 entry.Valid = false;
             }
         }
@@ -529,7 +529,7 @@ namespace
 void __cdecl UpdateNpcReputations(float /*heartbeatPeriod*/)
 {
     bool const multiplayer = !pub::SinglePlayer();
-    unsigned int found[REPUTATION_SCAN_LIMIT];
+    WorldObjectID found[REPUTATION_SCAN_LIMIT];
     std::map<StarSystemID, CSystemInfo>* systems = GetSystemInfos();
     for (auto& [id, system] : *systems)
     {

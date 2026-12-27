@@ -84,7 +84,7 @@ public:
     bool SpawnFormation(Transform const& placement, int count,
                         MissionDirectiveList const& directives,
                         std::list<RandEncShipChoice> const* choices,
-                        std::list<FixedString<0x30>>* names, int priority, unsigned int dockTarget);
+                        std::list<FixedString<0x30>>* names, int priority, WorldObjectID dockTarget);
 
     // Null until the encounter is armed.
     CSystemInfo* System = nullptr;
@@ -101,10 +101,10 @@ public:
     std::list<RandEncFormation> Formations;
     FixedString<0x30> TargetShipName;
     // The object that the formations fly to.
-    unsigned int GotoTargetID = 0;
-    unsigned int TargetObjectID = 0;
+    WorldObjectID GotoTargetID = NO_OBJECT_ID;
+    WorldObjectID TargetObjectID = NO_OBJECT_ID;
     // arrival_obj: the ships leave this dock.
-    unsigned int DockTarget = 0;
+    WorldObjectID DockTarget = NO_OBJECT_ID;
     float SpawnAngle = HALF_PI_FLOAT;          // radians, as seen from the target
     float SpawnDistance = 2500.0f;          // meters from the target
     // Free space needed around the spawn point, in meters. 0 or less needs none.
@@ -134,10 +134,10 @@ public:
     int TlAttackChanceReadIn = 20;          // the start value
     // 1, or -1 when the player flies towards the first ring.
     int Direction = 1;
-    unsigned int EntryRing = 0;             // where the player entered the lane
-    unsigned int ExitRing = 0;              // where the player leaves the lane
+    WorldObjectID EntryRing = NO_OBJECT_ID;  // where the player entered the lane
+    WorldObjectID ExitRing = NO_OBJECT_ID;  // where the player leaves the lane
     // The ring that is attacked. 0 until one is drawn.
-    unsigned int TargetTradelane = 0;
+    WorldObjectID TargetTradelane = NO_OBJECT_ID;
     // The smallest zone around the ring.
     SystemZone* TargetZone = nullptr;
 };

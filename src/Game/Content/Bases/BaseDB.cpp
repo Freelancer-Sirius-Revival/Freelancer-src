@@ -456,14 +456,14 @@ namespace
     {
         unsigned int BaseID = 0;
         Vector* OutPosition = nullptr;
-        unsigned int* OutNickname = nullptr;
+        WorldObjectID* OutNickname = nullptr;
 
         // Retail: 0x06eac560
         bool OnObject(pub::System::SysObj const* object) override
         {
             if (object->DockWith != BaseID)
                 return true;
-            *OutNickname = pub::GetNicknameID(object->Nickname);
+            *OutNickname = (WorldObjectID)pub::GetNicknameID(object->Nickname);
             *OutPosition = object->Pos;
             return false;
         }
@@ -471,9 +471,9 @@ namespace
 } // namespace
 
 // Retail: 0x06eac4d0
-unsigned int CContentBase::FindDockObject(Vector* outPosition) const
+WorldObjectID CContentBase::FindDockObject(Vector* outPosition) const
 {
-    unsigned int nickname = 0;
+    WorldObjectID nickname = NO_OBJECT_ID;
     CBaseDockObjectFinder finder;
     finder.BaseID = BaseID;
     finder.OutPosition = outPosition;

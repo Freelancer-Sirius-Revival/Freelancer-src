@@ -430,7 +430,7 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
         return true;
     }
     player->ClearTradelanePathChecked();
-    unsigned int const jumpObject =
+    WorldObjectID const jumpObject =
         GetNextHopConnectionObject(system->GetSystemID(), targetSystem, GetJumpPreference());
     // Stays 0 when there is no connection.
     Vector jumpPosition = {0.0f, 0.0f, 0.0f};

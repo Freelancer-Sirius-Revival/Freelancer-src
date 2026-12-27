@@ -288,7 +288,7 @@ void CNNObjectiveRepInst::Save(FILE* file)
 // Retail: 0x06f1aee0
 bool CNNObjectiveRepInst::BuildDescription()
 {
-    unsigned int objID = Mission->GetLabelObjectID(m_Label);
+    WorldObjectID objID = Mission->GetLabelObjectID(m_Label);
     int rep = -1;
     if (IsSetID(objID) && pub::SpaceObj::GetRep(objID, rep) != 0)
         rep = -1;

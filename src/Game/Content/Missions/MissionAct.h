@@ -163,7 +163,7 @@ public:
     void Execute() override;
 
 private:
-    unsigned int m_BaseID;
+    WorldObjectID m_SolarID;
 };
 
 // Act_AdjAcct: adds an amount (negative to take) to the player's cash.
@@ -309,7 +309,7 @@ public:
     void Execute() override;
 
 private:
-    unsigned int m_RingID;
+    WorldObjectID m_RingID;
 };
 
 // Act_DockRequest: makes the first player's ship request docking at an object.
@@ -321,7 +321,7 @@ public:
     void Execute() override;
 
 private:
-    unsigned int m_TargetID;
+    WorldObjectID m_TargetID;
 };
 
 // Act_EnableManeuver: allows or forbids one maneuver for the player's ship.
@@ -496,7 +496,7 @@ public:
 
 private:
     bool m_CanDock;
-    std::vector<unsigned int> m_Exceptions;
+    std::vector<WorldObjectID> m_Exceptions;
 };
 
 // Act_PlayerCanTradelane: allows or forbids the player to use trade lanes, with a list of

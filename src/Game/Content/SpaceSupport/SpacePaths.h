@@ -58,9 +58,9 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const& from, Vector
 class CContentShipBase;
 
 // False when otherID is not a ship of the ship's system.
-bool __cdecl IsSameShipOrFormation(CContentShipBase const* ship, unsigned int otherID);
+bool __cdecl IsSameShipOrFormation(CContentShipBase const* ship, WorldObjectID otherID);
 
 // Sets the attitude of shipID towards otherID, and back when mutual. With formations it applies
 // to all ships of both formations. The attitude of a player's ship is never set.
-void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, unsigned int otherID,
+void __cdecl SetFormationAttitudes(CSystemInfo* system, WorldObjectID shipID, WorldObjectID otherID,
                                    bool formations, bool mutual, float attitude);

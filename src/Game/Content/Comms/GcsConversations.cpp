@@ -156,7 +156,7 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
                                                         m_Player->GetShipID())))
                 return;
 
-            unsigned int const playerShip = m_Player->GetShipObject()->SpaceObjID;
+            WorldObjectID const playerShip = m_Player->GetShipObject()->SpaceObjID;
             switch (ship->GetGuideType())
             {
             case GUIDE_TYPE_TRADE:
@@ -191,8 +191,8 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
 CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
     : CGcsEventConversation(event->System)
 {
-    unsigned int const objectA = event->ObjectA;
-    unsigned int const objectB = event->ObjectB;
+    WorldObjectID const objectA = event->ObjectA;
+    WorldObjectID const objectB = event->ObjectB;
     switch (event->GetType())
     {
     case GCS_EVENT_DAMAGED:
@@ -218,7 +218,7 @@ CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
         AddHelpLines(objectA, objectB);
         return;
     case GCS_EVENT_DRIFT:
-        AddLine(new CGcsLineCombatDrift(m_System, objectA, 0));
+        AddLine(new CGcsLineCombatDrift(m_System, objectA, NO_OBJECT_ID));
         return;
     case GCS_EVENT_FLEE:
         AddFleeLines(static_cast<CGcsCombatFleeEvent const*>(event), objectA);
@@ -236,7 +236,7 @@ CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
     }
 }
 
-void CGcsCombatConversation::AddDamagedLines(unsigned int objectA, unsigned int objectB,
+void CGcsCombatConversation::AddDamagedLines(WorldObjectID objectA, WorldObjectID objectB,
                                              float health)
 {
     unsigned int typeB = 0;
@@ -252,9 +252,9 @@ void CGcsCombatConversation::AddDamagedLines(unsigned int objectA, unsigned int 
         if ((typeB & OBJ_SHIP_MASK) == 0)
             return;
         if (RandomIndex(2) != 0)
-            line = new CGcsLineCombatInflictingDamage(m_System, objectA, 0, health);
+            line = new CGcsLineCombatInflictingDamage(m_System, objectA, NO_OBJECT_ID, health);
         else
-            line = new CGcsLineCombatTakingDamage(m_System, objectB, 0, health);
+            line = new CGcsLineCombatTakingDamage(m_System, objectB, NO_OBJECT_ID, health);
     }
     else
     {
@@ -263,14 +263,14 @@ void CGcsCombatConversation::AddDamagedLines(unsigned int objectA, unsigned int 
             return;
         if ((typeB & OBJ_SHIP_MASK) == 0)
             return;
-        line = new CGcsLineCombatTakingDamage(m_System, objectB, 0, health);
+        line = new CGcsLineCombatTakingDamage(m_System, objectB, NO_OBJECT_ID, health);
     }
     AddLine(line);
 }
 
 // Only the death fuse message names the victim and only the destruction message names the
 // killer.
-void CGcsCombatConversation::AddKilledLines(unsigned int objectA, unsigned int objectB)
+void CGcsCombatConversation::AddKilledLines(WorldObjectID objectA, WorldObjectID objectB)
 {
     CContentShipBase const* const shipA = m_System->FindShip(objectA);
     CContentShipBase* const shipB = m_System->FindShip(objectB);
@@ -300,42 +300,42 @@ void CGcsCombatConversation::AddKilledLines(unsigned int objectA, unsigned int o
     CGcsLine* line = nullptr;
     if (brag)
     {
-        line = new CGcsLineCombatBrag(m_System, objectA, 0);
+        line = new CGcsLineCombatBrag(m_System, objectA, NO_OBJECT_ID);
     }
     else if (RandomIndex(2) != 0)
     {
-        line = new CGcsLineCombatScream(m_System, objectB, 0);
+        line = new CGcsLineCombatScream(m_System, objectB, NO_OBJECT_ID);
     }
     else
     {
         // The leader mourns its wingman; a leader that dies screams.
         CContentShipBase const* const leader = shipB->GetFormationLeader();
         if (leader->SpaceObjID == objectB)
-            line = new CGcsLineCombatScream(m_System, objectB, 0);
+            line = new CGcsLineCombatScream(m_System, objectB, NO_OBJECT_ID);
         else
             line = new CGcsLineCombatDeathSympathy(m_System, leader->SpaceObjID);
     }
     AddLine(line);
 }
 
-void CGcsCombatConversation::AddInSightsLines(unsigned int objectA, unsigned int objectB)
+void CGcsCombatConversation::AddInSightsLines(WorldObjectID objectA, WorldObjectID objectB)
 {
     CContentNpcShip const* const objA = m_System->FindSpaceObj(objectA);
     CContentNpcShip const* const objB = m_System->FindSpaceObj(objectB);
     CGcsLine* line = nullptr;
     if (objA == nullptr)
-        line = new CGcsLineCombatInSights(m_System, objectB, 0);
+        line = new CGcsLineCombatInSights(m_System, objectB, NO_OBJECT_ID);
     else if (objB == nullptr)
-        line = new CGcsLineCombatHasInSights(m_System, objectA, 0);
+        line = new CGcsLineCombatHasInSights(m_System, objectA, NO_OBJECT_ID);
     else if (RandomIndex(2) != 0)
-        line = new CGcsLineCombatHasInSights(m_System, objectA, 0);
+        line = new CGcsLineCombatHasInSights(m_System, objectA, NO_OBJECT_ID);
     else
-        line = new CGcsLineCombatInSights(m_System, objectB, 0);
+        line = new CGcsLineCombatInSights(m_System, objectB, NO_OBJECT_ID);
     AddLine(line);
 }
 
 // Only leaders with an id divisible by five give orders for the formation.
-void CGcsCombatConversation::AddEngageLines(unsigned int objectA, unsigned int objectB)
+void CGcsCombatConversation::AddEngageLines(WorldObjectID objectA, WorldObjectID objectB)
 {
     CContentNpcShip* const ship = m_System->FindSpaceObj(objectA);
     if (ship == nullptr)
@@ -346,7 +346,7 @@ void CGcsCombatConversation::AddEngageLines(unsigned int objectA, unsigned int o
             Cancel();
             return;
         }
-        AddLine(new CGcsLineStationEngage(m_System, objectA, 0));
+        AddLine(new CGcsLineStationEngage(m_System, objectA, NO_OBJECT_ID));
         return;
     }
     if (!HasFormationWingmen(ship))
@@ -365,7 +365,7 @@ void CGcsCombatConversation::AddEngageLines(unsigned int objectA, unsigned int o
     }
     if (!AddEnemySightedLine(ship))
         return;
-    if (!AddLine(new CGcsLineCombatOrderEngage(m_System, ship->SpaceObjID, 0)))
+    if (!AddLine(new CGcsLineCombatOrderEngage(m_System, ship->SpaceObjID, NO_OBJECT_ID)))
         return;
     if (RandomIndex(2) == 0)
         return;
@@ -373,7 +373,7 @@ void CGcsCombatConversation::AddEngageLines(unsigned int objectA, unsigned int o
 }
 
 void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event,
-                                                unsigned int objectA)
+                                                WorldObjectID objectA)
 {
     CContentNpcShip* const ship = m_System->FindSpaceObj(objectA);
     if (ship == nullptr)
@@ -384,12 +384,12 @@ void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event
             Cancel();
             return;
         }
-        AddLine(new CGcsLineStationAllClear(m_System, objectA, 0));
+        AddLine(new CGcsLineStationAllClear(m_System, objectA, NO_OBJECT_ID));
         return;
     }
     if (!HasFormationWingmen(ship))
     {
-        AddLine(new CGcsLineCombatAllClear(m_System, ship->SpaceObjID, 0));
+        AddLine(new CGcsLineCombatAllClear(m_System, ship->SpaceObjID, NO_OBJECT_ID));
         return;
     }
     if (ship->IsFormationWingman())
@@ -400,27 +400,27 @@ void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event
             return;
         pub::AI::CContentCallback::CSNType const reason = event->Reason;
         if (reason == 3)
-            AddLine(new CGcsLineCombatRejoiningForm(m_System, ship->SpaceObjID, 0));
+            AddLine(new CGcsLineCombatRejoiningForm(m_System, ship->SpaceObjID, NO_OBJECT_ID));
         else
-            AddLine(new CGcsLineCombatAllClear(m_System, ship->SpaceObjID, 0));
+            AddLine(new CGcsLineCombatAllClear(m_System, ship->SpaceObjID, NO_OBJECT_ID));
         return;
     }
     if (!ship->IsSpacePopShip() || !GivesFormationOrders(ship))
     {
-        AddLine(new CGcsLineCombatAllClear(m_System, ship->SpaceObjID, 0));
+        AddLine(new CGcsLineCombatAllClear(m_System, ship->SpaceObjID, NO_OBJECT_ID));
         return;
     }
-    if (!AddLine(new CGcsLineCombatOrderDisengage(m_System, ship->SpaceObjID, 0)))
+    if (!AddLine(new CGcsLineCombatOrderDisengage(m_System, ship->SpaceObjID, NO_OBJECT_ID)))
         return;
     GuideType const guideType = ship->GetGuideType();
     if (guideType == GUIDE_TYPE_TRADE)
     {
-        if (!AddLine(new CGcsLineCombatResumeTrade(m_System, ship->SpaceObjID, 0)))
+        if (!AddLine(new CGcsLineCombatResumeTrade(m_System, ship->SpaceObjID, NO_OBJECT_ID)))
             return;
     }
     else if (guideType > GUIDE_TYPE_TRADE && guideType <= GUIDE_TYPE_WANDER)
     {
-        if (!AddLine(new CGcsLineCombatResumePatrol(m_System, ship->SpaceObjID, 0)))
+        if (!AddLine(new CGcsLineCombatResumePatrol(m_System, ship->SpaceObjID, NO_OBJECT_ID)))
             return;
     }
     if (RandomIndex(2) == 0)
@@ -429,7 +429,7 @@ void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event
 }
 
 void CGcsCombatConversation::AddNoEngageLines(CGcsCombatNoEngageEvent const* event,
-                                              unsigned int objectA)
+                                              WorldObjectID objectA)
 {
     CContentNpcShip* const ship = m_System->FindSpaceObj(objectA);
     if (ship == nullptr)
@@ -449,21 +449,21 @@ void CGcsCombatConversation::AddNoEngageLines(CGcsCombatNoEngageEvent const* eve
     }
     if (!orders)
     {
-        if (!AddLine(new CGcsLineCombatEnemySighted(m_System, ship->SpaceObjID, 0)))
+        if (!AddLine(new CGcsLineCombatEnemySighted(m_System, ship->SpaceObjID, NO_OBJECT_ID)))
             return;
-        AddLine(new CGcsLineCombatNoEngaging(m_System, ship->SpaceObjID, 0, reason));
+        AddLine(new CGcsLineCombatNoEngaging(m_System, ship->SpaceObjID, NO_OBJECT_ID, reason));
         return;
     }
     if (!AddEnemySightedLine(ship))
         return;
-    if (!AddLine(new CGcsLineCombatOrderNoEngage(m_System, ship->SpaceObjID, 0, reason)))
+    if (!AddLine(new CGcsLineCombatOrderNoEngage(m_System, ship->SpaceObjID, NO_OBJECT_ID, reason)))
         return;
     if (RandomIndex(2) == 0)
         return;
     AddFormationAcks(ship);
 }
 
-void CGcsCombatConversation::AddHelpLines(unsigned int objectA, unsigned int objectB)
+void CGcsCombatConversation::AddHelpLines(WorldObjectID objectA, WorldObjectID objectB)
 {
     // A is no wingman.
     CContentNpcShip const* const objA = m_System->FindSpaceObj(objectA);
@@ -485,28 +485,28 @@ void CGcsCombatConversation::AddHelpLines(unsigned int objectA, unsigned int obj
 }
 
 void CGcsCombatConversation::AddFleeLines(CGcsCombatFleeEvent const* event,
-                                          unsigned int objectA)
+                                          WorldObjectID objectA)
 {
     CContentNpcShip* const ship = m_System->FindSpaceObj(objectA);
     pub::AI::CContentCallback::FleeReason const reason = event->Reason;
     if (!HasFormationWingmen(ship))
     {
-        AddLine(new CGcsLineCombatAnnounceFlee(m_System, ship->SpaceObjID, 0, reason));
+        AddLine(new CGcsLineCombatAnnounceFlee(m_System, ship->SpaceObjID, NO_OBJECT_ID, reason));
         return;
     }
     if (ship->IsFormationWingman())
     {
         if (GivesFormationOrders(ship->GetFormationLeader()))
             return;
-        AddLine(new CGcsLineCombatAnnounceFlee(m_System, ship->SpaceObjID, 0, reason));
+        AddLine(new CGcsLineCombatAnnounceFlee(m_System, ship->SpaceObjID, NO_OBJECT_ID, reason));
         return;
     }
     if (!ship->IsSpacePopShip() || !GivesFormationOrders(ship))
     {
-        AddLine(new CGcsLineCombatAnnounceFlee(m_System, ship->SpaceObjID, 0, reason));
+        AddLine(new CGcsLineCombatAnnounceFlee(m_System, ship->SpaceObjID, NO_OBJECT_ID, reason));
         return;
     }
-    if (!AddLine(new CGcsLineCombatRetreatTowards(m_System, ship->SpaceObjID, 0, reason)))
+    if (!AddLine(new CGcsLineCombatRetreatTowards(m_System, ship->SpaceObjID, NO_OBJECT_ID, reason)))
         return;
     if (RandomIndex(2) == 0)
         return;
@@ -532,7 +532,7 @@ bool CGcsCombatConversation::AddEnemySightedLine(CContentShipBase const* ship)
 {
     if (RandomIndex(2) == 0)
     {
-        return AddLine(new CGcsLineCombatEnemySighted(m_System, ship->SpaceObjID, 0));
+        return AddLine(new CGcsLineCombatEnemySighted(m_System, ship->SpaceObjID, NO_OBJECT_ID));
     }
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, ship->GetFormationID());
@@ -544,9 +544,9 @@ bool CGcsCombatConversation::AddEnemySightedLine(CContentShipBase const* ship)
     }
     CGcsLine* line = nullptr;
     if (asker != nullptr)
-        line = new CGcsLineCombatAskEngage(m_System, asker->SpaceObjID, 0);
+        line = new CGcsLineCombatAskEngage(m_System, asker->SpaceObjID, NO_OBJECT_ID);
     else
-        line = new CGcsLineCombatEnemySighted(m_System, ship->SpaceObjID, 0);
+        line = new CGcsLineCombatEnemySighted(m_System, ship->SpaceObjID, NO_OBJECT_ID);
     return AddLine(line);
 }
 
@@ -650,7 +650,7 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
         return;
     }
     GuideType const guideType = guide->GetType();
-    unsigned int const shipID = m_Ship->SpaceObjID;
+    WorldObjectID const shipID = m_Ship->SpaceObjID;
     CGcsLine* line = nullptr;
     if (guideType == GUIDE_TYPE_TRADE)
     {
@@ -660,9 +660,9 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
         {
             TradeGoodID const good = static_cast<CTradeGuide*>(GetShipGuide(m_Ship))->GetTradeGood();
             if (good != NO_GOOD_ID && RandomIndex(2) == 0)
-                line = new CGcsLineFidgetTradeIHear(m_System, shipID, 0, good);
+                line = new CGcsLineFidgetTradeIHear(m_System, shipID, NO_OBJECT_ID, good);
             else
-                line = new CGcsLineFidgetTradeSimple(m_System, shipID, 0);
+                line = new CGcsLineFidgetTradeSimple(m_System, shipID, NO_OBJECT_ID);
             break;
         }
         case GCS_FIDGET_FORMATION_STATUS:
@@ -675,11 +675,11 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
                 AddStatusQuery(members);
                 return;
             }
-            AddLine(new CGcsLineFidgetTradeSimple(m_System, shipID, 0));
+            AddLine(new CGcsLineFidgetTradeSimple(m_System, shipID, NO_OBJECT_ID));
             return;
         }
         case GCS_FIDGET_RUMOR:
-            line = new CGcsLineFidgetTradeRumor(m_System, shipID, 0);
+            line = new CGcsLineFidgetTradeRumor(m_System, shipID, NO_OBJECT_ID);
             break;
         default:
             return;
@@ -690,7 +690,7 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
         switch (m_Kind)
         {
         case GCS_FIDGET_SIMPLE:
-            line = new CGcsLineFidgetPatrolSimple(m_System, shipID, 0);
+            line = new CGcsLineFidgetPatrolSimple(m_System, shipID, NO_OBJECT_ID);
             break;
         case GCS_FIDGET_FORMATION_STATUS:
         {
@@ -699,7 +699,7 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
                                           static_cast<CContentShipBase*>(m_Ship)->GetFormationID());
             if (members.size() <= 1)
             {
-                AddLine(new CGcsLineFidgetPatrolSimple(m_System, shipID, 0));
+                AddLine(new CGcsLineFidgetPatrolSimple(m_System, shipID, NO_OBJECT_ID));
                 return;
             }
             if (RandomIndex(2) != 0)
@@ -707,13 +707,13 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
                 AddStatusQuery(members);
                 return;
             }
-            unsigned int const wingmanID = members[1]->SpaceObjID;
+            WorldObjectID const wingmanID = members[1]->SpaceObjID;
             if (AddLine(new CGcsLineFidgetWaypointQuery(m_System, wingmanID, shipID)))
                 AddLine(new CGcsLineFidgetPatrolStatus(m_System, shipID, wingmanID));
             return;
         }
         case GCS_FIDGET_RUMOR:
-            line = new CGcsLineFidgetPatrolRumor(m_System, shipID, 0);
+            line = new CGcsLineFidgetPatrolRumor(m_System, shipID, NO_OBJECT_ID);
             break;
         default:
             return;
@@ -724,7 +724,7 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
         switch (m_Kind)
         {
         case GCS_FIDGET_SIMPLE:
-            line = new CGcsLineFidgetPatrolSimple(m_System, shipID, 0);
+            line = new CGcsLineFidgetPatrolSimple(m_System, shipID, NO_OBJECT_ID);
             break;
         case GCS_FIDGET_FORMATION_STATUS:
         {
@@ -736,11 +736,11 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
                 AddStatusQuery(members);
                 return;
             }
-            AddLine(new CGcsLineFidgetPatrolSimple(m_System, shipID, 0));
+            AddLine(new CGcsLineFidgetPatrolSimple(m_System, shipID, NO_OBJECT_ID));
             return;
         }
         case GCS_FIDGET_RUMOR:
-            line = new CGcsLineFidgetPatrolRumor(m_System, shipID, 0);
+            line = new CGcsLineFidgetPatrolRumor(m_System, shipID, NO_OBJECT_ID);
             break;
         default:
             return;
@@ -756,8 +756,8 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
 
 bool CGcsFidgetConversation::AddStatusQuery(std::vector<CContentShipBase*> const& members)
 {
-    unsigned int const shipID = m_Ship->SpaceObjID;
-    if (!AddLine(new CGcsLineFidgetStatusQuery(m_System, shipID, 0)))
+    WorldObjectID const shipID = m_Ship->SpaceObjID;
+    if (!AddLine(new CGcsLineFidgetStatusQuery(m_System, shipID, NO_OBJECT_ID)))
         return false;
     for (std::vector<CContentShipBase*>::const_iterator it = members.begin() + 1;
          it != members.end(); ++it)
@@ -802,25 +802,25 @@ CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
         CGcsLine* line = nullptr;
         if (targetType == OBJ_TRADELANE_RING)
         {
-            line = new CGcsLineTradeLaneStart(m_System, m_Listener, 0);
+            line = new CGcsLineTradeLaneStart(m_System, m_Listener, NO_OBJECT_ID);
         }
         else
         {
             StarSystemID targetSystem = NO_SYSTEM_ID;
-            unsigned int targetObject = 0;
+            WorldObjectID targetObject = NO_OBJECT_ID;
             pub::SpaceObj::GetJumpTarget(m_Speaker, targetSystem, targetObject);
             if (m_Response == DOCK_HOST_RESPONSE_PROCEED)
             {
                 if (m_WaitedInQueue)
                 {
-                    if (!AddLine(new CGcsLineJumpGateOpenAfterDelay(m_System, m_Listener, 0)))
+                    if (!AddLine(new CGcsLineJumpGateOpenAfterDelay(m_System, m_Listener, NO_OBJECT_ID)))
                         return;
                 }
-                line = new CGcsLineJumpGateOpen(m_System, m_Listener, 0, targetSystem);
+                line = new CGcsLineJumpGateOpen(m_System, m_Listener, NO_OBJECT_ID, targetSystem);
             }
             else
             {
-                line = new CGcsLineJumpGateDelayed(m_System, m_Listener, 0, targetSystem);
+                line = new CGcsLineJumpGateDelayed(m_System, m_Listener, NO_OBJECT_ID, targetSystem);
             }
         }
         AddLine(line);
@@ -841,7 +841,7 @@ CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
         bool const wingmen = HasFormationWingmen(ship);
         if (wingmen && !ship->IsFormationWingman())
         {
-            if (!AddLine(new CGcsLineThisOurStop(m_System, m_Listener, 0)))
+            if (!AddLine(new CGcsLineThisOurStop(m_System, m_Listener, NO_OBJECT_ID)))
                 return;
         }
         if (!AddLine(new CGcsLineDockRequest(m_System, m_Listener, m_Speaker, m_DockType)))

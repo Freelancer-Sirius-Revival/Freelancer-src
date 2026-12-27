@@ -107,7 +107,7 @@ struct EncounterFormation
     ArrivalFlags Arrival;
     double ZoneCreationDistance;
     // Space object ids of the ships that still exist.
-    std::vector<unsigned int> CreatedObjects;
+    std::vector<WorldObjectID> CreatedObjects;
     int TimesToCreate;                  // -1 for any number
     bool AllowSimultaneousCreation;    // also while ships of an earlier spawn exist
     int TimesCreated;                     // since the last reroll

@@ -45,10 +45,10 @@ namespace
     }
 
     // The ship speaks a line to the target. Without a system or a recording it says nothing.
-    void SendGuideComm(CContentNpcShip const* ship, unsigned int targetID, char const* name)
+    void SendGuideComm(CContentNpcShip const* ship, WorldObjectID targetID, char const* name)
     {
         unsigned int voiceID = 0;
-        unsigned int const shipID = ship->SpaceObjID;
+        WorldObjectID const shipID = ship->SpaceObjID;
         pub::SpaceObj::GetVoiceID(shipID, voiceID);
         CSystemInfo* system = ship->GetSystem();
         if (system == nullptr)
@@ -62,7 +62,7 @@ namespace
     }
 
     // False for a target in another system.
-    bool IsTargetInShipGroup(CContentNpcShip const* ship, unsigned int targetID)
+    bool IsTargetInShipGroup(CContentNpcShip const* ship, WorldObjectID targetID)
     {
         unsigned int const group = ship->GetFormationID();
         CSystemInfo* system = ship->GetSystem();
@@ -190,7 +190,7 @@ void CGotoGuide::RefreshTarget()
 // The state before the current one decides. A leg whose end is reached is taken from the path.
 // Retail: 0x06f084d0
 bool CGotoGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                        Vector& outPosition, unsigned int& outParam,
+                                        Vector& outPosition, WorldObjectID& outParam,
                                         float& outFloat)
 {
     (void)outParam;
@@ -243,7 +243,7 @@ bool CGotoGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinati
 // A lane matches when it is the lane of the current leg. Any other maneuver matches when the
 // target is in the ship's formation.
 // Retail: 0x06f08800
-bool CGotoGuide::IsTargetOnPath(int kind, unsigned int objectID)
+bool CGotoGuide::IsTargetOnPath(int kind, WorldObjectID objectID)
 {
     if (kind != BEHAVIOR_DOCK)
         return IsTargetInShipGroup(m_Ship, m_TargetID);
@@ -390,8 +390,8 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         pub::Controller::CombatStateMessage const* const msg =
             static_cast<pub::Controller::CombatStateMessage const*>(parms);
         pub::AI::CContentCallback::CSNType const type = msg->Type;
-        unsigned int const objectID = msg->ObjectID;
-        unsigned int const targetID = msg->TargetID;
+        WorldObjectID const objectID = msg->ObjectID;
+        WorldObjectID const targetID = msg->TargetID;
         if (m_State == GOTO_COMBAT && type == pub::AI::CContentCallback::CSN_COMBAT_OVER)
         {
             RemoveCombatant(objectID);
@@ -425,9 +425,9 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
     FinishEvent();
 }
 
-void CGotoGuide::RemoveCombatant(unsigned int objectID)
+void CGotoGuide::RemoveCombatant(WorldObjectID objectID)
 {
-    std::list<unsigned int>::iterator const it =
+    std::list<WorldObjectID>::iterator const it =
         std::find(m_CombatIDs.begin(), m_CombatIDs.end(), objectID);
     if (it != m_CombatIDs.end())
         m_CombatIDs.erase(it);
@@ -811,7 +811,7 @@ void CDockGuide::Start()
     {
         MissionDirectiveList directives;
         RefHandle<CObjListDock> const dock = MakeRef<CObjListDock>();
-        unsigned int const zero = 0;
+        WorldObjectID const zero = NO_OBJECT_ID;
         dock->SetTarget(m_DockTargetID, zero);
         KeepAndQueue(dock, &directives);
         m_Ship->SetDirectives(&directives, SCRIPT_PRIORITY_ALWAYS_EXECUTE);

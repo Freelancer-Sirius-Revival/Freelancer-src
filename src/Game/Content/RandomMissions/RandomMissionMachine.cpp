@@ -170,7 +170,7 @@ CRmObjectiveTargets::CRmObjectiveTargets(CRmParamText const* source)
 // Retail: 0x06f85f60
 CRmObjectiveTargets::~CRmObjectiveTargets()
 {
-    for (unsigned int id : m_IDs)
+    for (WorldObjectID id : m_IDs)
     {
         for (CContentPlayerState const* player : *m_Players)
             pub::Player::MarkObj(player->GetPlayerID(), id, MARK_OBJ_UNMARK);
@@ -190,7 +190,7 @@ RmObjectiveKind CRmObjectiveTargets::GetType() const
 }
 
 // Retail: 0x06f85d90
-void CRmObjectiveTargets::SetTargets(std::vector<unsigned int> const& ids,
+void CRmObjectiveTargets::SetTargets(std::vector<WorldObjectID> const& ids,
                                    std::vector<CContentPlayerState*>* players,
                                    StarSystemID systemID, Vector position)
 {
@@ -200,14 +200,14 @@ void CRmObjectiveTargets::SetTargets(std::vector<unsigned int> const& ids,
     m_Players = players;
     m_Text.Destroy();
     m_Text = FmtStr();
-    for (unsigned int id : m_IDs)
+    for (WorldObjectID id : m_IDs)
     {
         for (CContentPlayerState const* player : *players)
             pub::Player::MarkObj(player->GetPlayerID(), id, MARK_OBJ_UNMARK);
     }
     if (&m_IDs != &ids)
         m_IDs = ids;
-    for (unsigned int id : ids)
+    for (WorldObjectID id : ids)
     {
         for (CContentPlayerState const* player : *players)
             pub::Player::MarkObj(player->GetPlayerID(), id, MARK_OBJ_MARK);
@@ -221,7 +221,7 @@ void CRmObjectiveTargets::SetTargetRecords(CRmRecordList const* records,
                                          unsigned int mask, StarSystemID systemID,
                                          Vector position)
 {
-    std::vector<unsigned int> found;
+    std::vector<WorldObjectID> found;
     found.reserve(records->Records.size());
     for (CRmSpawnRecord const* record : records->Records)
     {
@@ -442,7 +442,7 @@ bool CRmSolarComponent::ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachi
     return RmResolveRangeLine(speaker, line, machine, player, true);
 }
 
-CRmSolarMessage::CRmSolarMessage(unsigned int type, unsigned int objectID)
+CRmSolarMessage::CRmSolarMessage(unsigned int type, WorldObjectID objectID)
     : CStateMachineMessage(type)
     , ObjectID(objectID)
 {
@@ -455,10 +455,10 @@ CStateMachineMessage* CRmSolarMessage::Clone() const
 }
 
 // Retail: 0x06f86c80
-CRmLootMessage::CRmLootMessage(unsigned int type, unsigned int objectID, unsigned int value)
+CRmLootMessage::CRmLootMessage(unsigned int type, WorldObjectID objectID, WorldObjectID shipID)
     : CStateMachineMessage(type)
     , ObjectID(objectID)
-    , Value(value)
+    , ShipID(shipID)
 {
 }
 
@@ -468,8 +468,8 @@ CStateMachineMessage* CRmLootMessage::Clone() const
     return new CRmLootMessage(*this);
 }
 
-CRmLootPlayerMessage::CRmLootPlayerMessage(unsigned int type, unsigned int objectID,
-                                           unsigned int shipID, unsigned int baseID)
+CRmLootPlayerMessage::CRmLootPlayerMessage(unsigned int type, WorldObjectID objectID,
+                                           WorldObjectID shipID, unsigned int baseID)
     : CStateMachineMessage(type)
     , ObjectID(objectID)
     , ShipID(shipID)
@@ -483,7 +483,7 @@ CStateMachineMessage* CRmLootPlayerMessage::Clone() const
     return new CRmLootPlayerMessage(*this);
 }
 
-CRmShipMessage::CRmShipMessage(unsigned int type, unsigned int group, unsigned int objectID)
+CRmShipMessage::CRmShipMessage(unsigned int type, unsigned int group, WorldObjectID objectID)
     : CStateMachineMessage(type)
     , Group(group)
     , ObjectID(objectID)
@@ -528,9 +528,9 @@ CRmOwnedRecordList::~CRmOwnedRecordList()
 }
 
 // Retail: 0x06f86850
-CRmSpawnRecord* CRmRecordList::FindByID(unsigned int id)
+CRmSpawnRecord* CRmRecordList::FindByID(WorldObjectID id)
 {
-    if (id == 0)
+    if (id == NO_OBJECT_ID)
         return nullptr;
     for (CRmSpawnRecord* record : Records)
     {
@@ -576,13 +576,13 @@ bool CRmSolarMachine::OnStateEvent(CSMEventData const* event, int const& state)
         RmControllerOf(event, pub::Controller::Message::OBJECT_DESTROYED);
     if (controller == nullptr)
         return false;
-    unsigned int const id =
+    WorldObjectID const id =
         static_cast<ObjectDestroyedMessage const*>(controller->DataPtr)->ObjID;
     CRmSpawnRecord* record = Records.FindByID(id);
     if (record == nullptr)
         return true;
 
-    unsigned int const objectID = record->ObjectID;
+    WorldObjectID const objectID = record->ObjectID;
     record->State = RM_RECORD_DESTROYED;
     CRmSolarMessage message(RM_MSG_SOLAR_DESTROYED, objectID);
     SendImmediateMessage(&message, GetOwnerID());
@@ -622,14 +622,14 @@ bool CRmShipMachine::OnStateEvent(CSMEventData const* event, int const& state)
         RmControllerOf(event, pub::Controller::Message::OBJECT_DESTROYED);
     if (controller == nullptr)
         return false;
-    unsigned int const id =
+    WorldObjectID const id =
         static_cast<ObjectDestroyedMessage const*>(controller->DataPtr)->ObjID;
     CRmShipRecord* record = static_cast<CRmShipRecord*>(Records.FindByID(id));
     if (record == nullptr)
         return true;
 
     unsigned int const group = record->Group;
-    unsigned int const objectID = record->ObjectID;
+    WorldObjectID const objectID = record->ObjectID;
     record->State = RM_RECORD_DESTROYED;
     CRmShipMessage destroyed(RM_MSG_SHIP_DESTROYED, group, objectID);
     SendImmediateMessage(&destroyed, GetOwnerID());
@@ -739,7 +739,7 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
 
 void CRmLootMachine::DropLoot(CRmLootMessage const& drop)
 {
-    CContentPlayerState const* player = FindContentPlayerStateByShip(drop.Value);
+    CContentPlayerState const* player = FindContentPlayerStateByShip(drop.ShipID);
     CRmLootRecord* record = static_cast<CRmLootRecord*>(Records.FindByID(drop.ObjectID));
     pub::Player::RemoveCargo(record->HolderID, record->CargoSlot, 1);
 
@@ -751,7 +751,7 @@ void CRmLootMachine::DropLoot(CRmLootMessage const& drop)
 
     info.SystemID = player->GetSystemRecord()->GetSystemID();
     pub::SpaceObj::GetArchetypeID(record->GoodID, info.EquipArchID);
-    unsigned int const playerShip = player->GetShipID();
+    WorldObjectID const playerShip = player->GetShipID();
     info.OwnerObjID = playerShip;
     Vector linear;
     Vector angular;
@@ -775,12 +775,12 @@ void CRmLootMachine::DropLoot(CRmLootMessage const& drop)
     info.Mission = true;
     pub::SpaceObj::CreateLoot(record->ObjectID, info);
 
-    unsigned int const lootID = record->ObjectID;
+    WorldObjectID const lootID = record->ObjectID;
     record->State = RM_RECORD_ALIVE;
     record->Units = (int)info.Units;
     record->HolderID = NO_CLIENT_ID;
     record->CargoSlot = SUBOBJ_ID_NONE;
-    CRmLootMessage reply(RM_MSG_LOOT_DROPPED, lootID, drop.Value);
+    CRmLootMessage reply(RM_MSG_LOOT_DROPPED, lootID, drop.ShipID);
     SendImmediateMessage(&reply, GetOwnerID());
 }
 
@@ -796,12 +796,12 @@ void CRmLootMachine::OnObjectDestroyed(ObjectDestroyedMessage const& destroyed)
         record->State = RM_RECORD_TRACTORED;
     if (cause == DESTROY_FUSE)
     {
-        CRmLootMessage message(RM_MSG_LOOT_DESTROYED, record->ObjectID, 0);
+        CRmLootMessage message(RM_MSG_LOOT_DESTROYED, record->ObjectID, NO_OBJECT_ID);
         SendImmediateMessage(&message, GetOwnerID());
     }
     else if (cause == DESTROY_VANISH)
     {
-        CRmLootMessage message(RM_MSG_LOOT_LOST, record->ObjectID, 0);
+        CRmLootMessage message(RM_MSG_LOOT_LOST, record->ObjectID, NO_OBJECT_ID);
         SendImmediateMessage(&message, GetOwnerID());
     }
     ReportCriticalLootGone(record, destroyed.KillerID);
@@ -824,11 +824,11 @@ void CRmLootMachine::OnLootAcquired(LootAcquiredMessage const& acquired)
     ReportCriticalLootGone(record, acquired.ShipID);
 }
 
-void CRmLootMachine::ReportCriticalLootGone(CRmLootRecord const* record, unsigned int shipID)
+void CRmLootMachine::ReportCriticalLootGone(CRmLootRecord const* record, WorldObjectID shipID)
 {
     if (record->Kind != RM_LOOT_CRITICAL)
         return;
-    if (!Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, 0, RM_RECORD_ALIVE, NO_CLIENT_ID).Records.empty())
+    if (!Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, NO_OBJECT_ID, RM_RECORD_ALIVE, NO_CLIENT_ID).Records.empty())
         return;
     CRmLootMessage message(RM_MSG_CRITICAL_LOOT_GONE, record->ObjectID, shipID);
     SendImmediateMessage(&message, GetOwnerID());
@@ -840,7 +840,7 @@ void CRmLootMachine::OnDockEvent(pub::Controller::DockEventMessage const& dock)
     CContentPlayerState const* player = FindContentPlayerStateByShip(dock.ShipID);
     if (player == nullptr)
         return;
-    CRmRecordList held = Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, 0, RM_RECORD_TRACTORED,
+    CRmRecordList held = Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, NO_OBJECT_ID, RM_RECORD_TRACTORED,
                                player->GetPlayerID());
     for (CRmSpawnRecord const* heldLoot : held.Records)
     {
@@ -853,7 +853,7 @@ void CRmLootMachine::OnDockEvent(pub::Controller::DockEventMessage const& dock)
 // Destroys critical loot that is left in the unloaded system.
 void CRmLootMachine::OnSystemUnloaded(StarSystemID systemID)
 {
-    CRmRecordList alive = Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, 0, RM_RECORD_ALIVE, NO_CLIENT_ID);
+    CRmRecordList alive = Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, NO_OBJECT_ID, RM_RECORD_ALIVE, NO_CLIENT_ID);
     if (alive.Records.empty())
         return;
     CRmSpawnRecord const* const first = alive.Records.front();
@@ -1001,7 +1001,7 @@ bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerS
         switch (line->SpeakerKind)
         {
         case RM_TARGET_BASE:
-            line->Speaker = 0;
+            line->Speaker = NO_OBJECT_ID;
             line->CostumeID = m_Offer->McCostume;
             line->VoiceID = m_Offer->VoiceID;
             line->CaptionIDs = IDS_MISSION_COMMISSION;
@@ -1328,12 +1328,12 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
             std::list<CMissionObjective*>::iterator where = list->GetMutableObjectives().begin();
 
             // The return objective names the first object at the target, or none.
-            unsigned int targetObjectID = 0;
+            WorldObjectID targetObjectID = NO_OBJECT_ID;
             if (first->Key == RM_OBJ_RETURN_LOOT)
             {
                 StarSystemID scanSystem = system->GetSystemID();
                 unsigned int const RM_SCAN_CAPACITY = 32;
-                unsigned int buffer[RM_SCAN_CAPACITY] = {};
+                WorldObjectID buffer[RM_SCAN_CAPACITY] = {};
                 unsigned int count = 0;
                 pub::System::ScanObjects(scanSystem, buffer, RM_SCAN_CAPACITY, target, 0.0f,
                                          OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_STATION |
@@ -1630,7 +1630,7 @@ namespace
     {
         RefHandle<CObjListGotoVec> const gotoGroup = MakeRef<CObjListGotoVec>();
         constexpr float GOTO_GROUP_RANGE = 500.0f;
-        gotoGroup->SetDestination(group.Position, GOTO_GROUP_RANGE, -1.0f, 0, false, false);
+        gotoGroup->SetDestination(group.Position, GOTO_GROUP_RANGE, -1.0f, NO_OBJECT_ID, false, false);
         gotoGroup->Op.Priority = pub::AI::DIR_PRI_LOW;
         params->Directives.emplace_back(gotoGroup);
     }
@@ -1751,12 +1751,12 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
         PlaceFormationBlocks(&blocks, FindFormation(group->Formation.ID), placement);
     }
 
-    unsigned int dockTarget = (unsigned int)group->ArrivalObjID;
+    WorldObjectID dockTarget = group->ArrivalObjID;
     if (group->Name.Length != 0)
         dockTarget = m_Solars->Records.FindByName(group->Name)->ObjectID;
     std::list<CContentNpcShip*> created;
     group->System->CreateNpcShips(blocks, dockTarget, &created);
-    if (dockTarget != 0)
+    if (dockTarget != NO_OBJECT_ID)
         return false;
 
     AddSpawnedShips(&records, created);
@@ -1780,7 +1780,7 @@ bool CRmRuntimeMachine::SpawnLoot(RmLootSpawn* loot)
         info->NameID = (unsigned int)(loot->CriticalLoot->Name + IDS_LOOT_ESCAPE_POD);
     if (loot->RelPos)
     {
-        unsigned int const parent = info->OwnerObjID;
+        WorldObjectID const parent = info->OwnerObjID;
         if (IsSetID(parent))
         {
             Vector parentPosition;
@@ -1817,7 +1817,7 @@ bool CRmRuntimeMachine::SpawnLoot(RmLootSpawn* loot)
     if (loot->CriticalLootMode != RM_CRITICAL_LOOT_DESTROY)
         pub::SpaceObj::SetInvincible2(record.ObjectID, false, true, 1.0f);
     m_Loot->Records.Records.push_back(new CRmLootRecord(record));
-    CRmLootMessage message(RM_MSG_CRITICAL_LOOT_SPAWNED, record.ObjectID, 0);
+    CRmLootMessage message(RM_MSG_CRITICAL_LOOT_SPAWNED, record.ObjectID, NO_OBJECT_ID);
     m_Loot->SendToOwner(&message);
     return true;
 }
@@ -1989,7 +1989,7 @@ void CRmVignetteMachine::Shutdown()
         m_VignetteOffer->MissionSystem->SetObjectFlag(record->ObjectID, true);
 
     CRmRecordList lootList =
-        m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, 0, RM_RECORD_ALIVE, NO_CLIENT_ID);
+        m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, NO_OBJECT_ID, RM_RECORD_ALIVE, NO_CLIENT_ID);
     for (CRmSpawnRecord* spawnRecord : lootList.Records)
     {
         CRmLootRecord const* const record = static_cast<CRmLootRecord*>(spawnRecord);
@@ -2053,7 +2053,7 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const& 
             pub::Player::MarkObj(player->GetPlayerID(), record->ObjectID, MARK_OBJ_UNMARK);
     }
     CRmRecordList lootList =
-        m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, 0, RM_RECORD_ALIVE, NO_CLIENT_ID);
+        m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, NO_OBJECT_ID, RM_RECORD_ALIVE, NO_CLIENT_ID);
     for (CRmSpawnRecord const* record : lootList.Records)
     {
         for (CContentPlayerState const* player : players)
@@ -2061,7 +2061,7 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const& 
     }
     // The critical loot is taken from its holder's cargo.
     lootList.Records =
-        m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, 0, RM_RECORD_TRACTORED, NO_CLIENT_ID).Records;
+        m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, NO_OBJECT_ID, RM_RECORD_TRACTORED, NO_CLIENT_ID).Records;
     for (CRmSpawnRecord* spawnRecord : lootList.Records)
     {
         CRmLootRecord const* const record = static_cast<CRmLootRecord*>(spawnRecord);
@@ -2082,13 +2082,13 @@ bool __cdecl CreateRmRuntimeMachine(CRmOffer* offer, CRmRuntimeMachine** out)
 // The list does not own the records. A value of 0 matches everything.
 // Retail: 0x06f877c0
 CRmRecordList CRmLootMachine::Query(RmCriticalLootMode criticalLootMode, RmLootKind kind,
-                                   unsigned int parentID, RmRecordState state, GameClientID holderID)
+                                   WorldObjectID parentID, RmRecordState state, GameClientID holderID)
 {
     CRmRecordList result;
     for (CRmSpawnRecord* spawnRecord : Records.Records)
     {
         CRmLootRecord* const record = static_cast<CRmLootRecord*>(spawnRecord);
-        if (parentID != 0 && record->ParentID != parentID)
+        if (parentID != NO_OBJECT_ID && record->ParentID != parentID)
             continue;
         if (holderID != NO_CLIENT_ID && record->HolderID != holderID)
             continue;

@@ -38,11 +38,11 @@ public:
 
     void Reset() override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                Vector& outPosition, unsigned int& outParam,
+                                Vector& outPosition, WorldObjectID& outParam,
                                 float& outFloat) override;
     // The base pointers can be null; outDestinationBase is filled only together with
     // outOriginBase.
-    void GetTargets(unsigned int* outOriginID, unsigned int* outDestinationID,
+    void GetTargets(WorldObjectID* outOriginID, WorldObjectID* outDestinationID,
                     CContentBase** outOriginBase, CContentBase** outDestinationBase) override;
 
     virtual void SwapTargets();
@@ -53,9 +53,9 @@ public:
     virtual void IssueDockDirective();
 
 private:
-    unsigned int m_OriginID = 0;
+    WorldObjectID m_OriginID = NO_OBJECT_ID;
 protected:
-    unsigned int m_DestinationID = 0;
+    WorldObjectID m_DestinationID = NO_OBJECT_ID;
 private:
     CContentBase* m_OriginBase = nullptr;
     CContentBase* m_DestinationBase = nullptr;
@@ -176,7 +176,7 @@ public:
     void OnDirectivesDone() override;
     void SetShip(CContentNpcShip* ship) override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                Vector& outPosition, unsigned int& outParam,
+                                Vector& outPosition, WorldObjectID& outParam,
                                 float& outFloat) override;
     void SwapTargets() override;
 
@@ -212,7 +212,7 @@ public:
     GuideRouteStatus GetStatus() const override;
     GuideRouteStatus Update(MissionDirectiveList* out) override;
     virtual bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                        Vector& outPosition, unsigned int& outParam,
+                                        Vector& outPosition, WorldObjectID& outParam,
                                         float& outFloat);
 
     // An open path is flown back at its ends.
@@ -270,16 +270,16 @@ public:
 
     virtual void SetScanEnabled(bool enabled);
     virtual void Reset();
-    virtual void AddTractorBeamDirective(unsigned int targetID, MissionDirectiveList* list);
+    virtual void AddTractorBeamDirective(WorldObjectID targetID, MissionDirectiveList* list);
     // Also makes the target the ship's forced target.
-    virtual void AddGotoShipDirective(unsigned int targetID, MissionDirectiveList* list);
+    virtual void AddGotoShipDirective(WorldObjectID targetID, MissionDirectiveList* list);
 
     // Also true while a target is set.
     bool FindScanTarget();
     // One heartbeat.
     void HandleTimer(float deltaSeconds);
     // Queues a scan comm to m_TargetID.
-    void QueueScanEvent(GcsEventType type, unsigned int lootTakerID);
+    void QueueScanEvent(GcsEventType type, WorldObjectID lootTakerID);
 
 private:
     void SelectScanCargo(EquipDescVector* cargo);
@@ -308,13 +308,13 @@ private:
     // The range at which the ship can scan; s_CargoScanRange once scanning is possible.
     int m_ScanRange = -1;
     int m_CargoCount = -1;                         // of the found cargo
-    unsigned int m_TargetID = 0;                   // the scanned ship
-    unsigned int m_CommSpeakerID = 0;              // of the last comm
+    WorldObjectID m_TargetID = NO_OBJECT_ID;       // the scanned ship
+    WorldObjectID m_CommSpeakerID = NO_OBJECT_ID;  // of the last comm
     TradeGoodID m_CargoGoodID = NO_GOOD_ID;        // the good found
     // Valid only during SCAN_SCANNING.
     EquipDesc const* m_Cargo = nullptr;
-    std::vector<unsigned int> m_ScannedIDs;
-    std::vector<unsigned int> m_LootIDs;           // the jettisoned cargo
+    std::vector<WorldObjectID> m_ScannedIDs;
+    std::vector<WorldObjectID> m_LootIDs;          // the jettisoned cargo
     float m_AnswerTimer = 0.0f;                    // seconds in SCAN_WAIT_ANSWER
     float m_ScanChance = 0.0f;                     // from the pilot's job or the faction
     float m_LootTimer = -1.0f;                     // seconds until it is collected, -1 when off
@@ -349,7 +349,7 @@ public:
     void SetShip(CContentNpcShip* ship) override;
     void OnScanStateChange(bool scanning) override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                Vector& outPosition, unsigned int& outParam,
+                                Vector& outPosition, WorldObjectID& outParam,
                                 float& outFloat) override;
 
     virtual int GetPathPointsToGo() const;
@@ -441,7 +441,7 @@ public:
     void HandleEvent(pub::Controller::Message msgID, void const* parms) override;
     void SetShip(CContentNpcShip* ship) override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                Vector& outPosition, unsigned int& outParam,
+                                Vector& outPosition, WorldObjectID& outParam,
                                 float& outFloat) override;
     void RefreshTarget() override;
 
@@ -451,7 +451,7 @@ public:
     void HandleTimer(float deltaSeconds, NNPathLeg const& leg, double approachSquared);
     // Starts again when a restart is asked for.
     void FinishEvent();
-    bool IsTargetOnPath(int kind, unsigned int objectID);
+    bool IsTargetOnPath(int kind, WorldObjectID objectID);
     bool FindLaneEntryNearTarget();
     bool FindLegPointNearTarget();
     // A leg of zeros when there is none.
@@ -467,7 +467,7 @@ protected:
     Vector m_Destination = {};
     float m_Range = 0.0f;
     FixedString<0x30> m_TargetName;
-    unsigned int m_TargetID = 0;
+    WorldObjectID m_TargetID = NO_OBJECT_ID;
     bool m_Cruise = false;
     bool m_NoCruise = false;
     bool m_StartFollowing = true;
@@ -481,12 +481,12 @@ protected:
     float m_Timer = 0.0f;                          // seconds in GOTO_WAIT_FOR_TARGET
     int m_NagCount = 0;                            // reminders in GOTO_WAIT_FOR_TARGET
     // Ships that fight the target or the ship.
-    std::list<unsigned int> m_CombatIDs;
+    std::list<WorldObjectID> m_CombatIDs;
     bool m_Restart = false;                       // Start does nothing without it
     bool m_NodeEndSent = false;                   // the target was told that the point is reached
 
 private:
-    void RemoveCombatant(unsigned int objectID);
+    void RemoveCombatant(WorldObjectID objectID);
     // Parts of HandleTimer, each for one state.
     void UpdateApproach(NNPathLeg const& leg, double approachSquared);
     void UpdateWait(float deltaSeconds, NNPathLeg const& leg);
@@ -515,7 +515,7 @@ private:
     // Asks for a restart.
     void SetDockState(GotoGuideState newState);
 
-    unsigned int m_DockTargetID = 0;
+    WorldObjectID m_DockTargetID = NO_OBJECT_ID;
     bool m_DockRestart = false;                   // Start gives the ship the dock directive
     bool m_Docking = false;                       // the way to the dock is done
 };

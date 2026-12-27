@@ -78,7 +78,7 @@ namespace
 } // namespace
 
 CMissionNag::CMissionNag()
-    : SpeakerID(0)
+    : SpeakerID(NO_OBJECT_ID)
     , PlayerID(NO_CLIENT_ID)
     , SystemID(NO_SYSTEM_ID)
     , SpeakerCostume(nullptr)
@@ -112,7 +112,7 @@ void CMissionNag::Say(char const* name)
     CContentPlayerState const* const player = FindContentPlayerState(PlayerID);
     if (player == nullptr)
         return;
-    unsigned int const shipID = player->GetShipID();
+    WorldObjectID const shipID = player->GetShipID();
     if (IsSetID(shipID) && pub::AI::GetBehaviorID(shipID) == BEHAVIOR_DOCK)
         return;
     if (!IsSetID(SpeakerID))
@@ -141,7 +141,7 @@ void CMissionNag::Say(char const* name)
         system->SendComm(SpeakerID, state->GetShipID(), LineID, 0, 0, nullptr, 0.5f);
         return;
     }
-    system->SendComm(0, state->GetShipID(), LineID, VoiceID, SpeakerNameID, SpeakerCostume, 0.5f);
+    system->SendComm(NO_OBJECT_ID, state->GetShipID(), LineID, VoiceID, SpeakerNameID, SpeakerCostume, 0.5f);
 }
 
 CMissionNagGreet::CMissionNagGreet()
@@ -177,7 +177,7 @@ bool CMissionNagGreet::HandleMessage(pub::Controller::Message /*messageID*/, voi
 // Retail: 0x06ecf3a0
 CMissionNagDist::CMissionNagDist()
     : Mission(nullptr)
-    , TargetID(0)
+    , TargetID(NO_OBJECT_ID)
     , Distance(2000.0f)
     , FailMadLibID(DEFAULT_STATE_MESSAGE_ID)
     , Position{0.0f, 0.0f, 0.0f}
@@ -402,7 +402,7 @@ void CMissionNagDist::SayTargetLine(CSystemInfo* system)
 
 // The player jumped through the target gate.
 void CMissionNagDist::OnDockComplete(pub::Controller::DockCompleteMessage const& docked,
-                                     unsigned int playerShipID)
+                                     WorldObjectID playerShipID)
 {
     unsigned int type = 0;
     if (pub::SpaceObj::GetType(TargetID, type) != 0)
@@ -415,7 +415,7 @@ void CMissionNagDist::OnDockComplete(pub::Controller::DockCompleteMessage const&
 
 // The player entered the trade lane at the target.
 void CMissionNagDist::OnTradelaneEnter(pub::Controller::TradelaneMessage const& lane,
-                                       unsigned int playerShipID)
+                                       WorldObjectID playerShipID)
 {
     if (TargetID == lane.EntranceRingID && playerShipID == lane.ShipID)
         Done = true;
@@ -423,7 +423,7 @@ void CMissionNagDist::OnTradelaneEnter(pub::Controller::TradelaneMessage const& 
 
 // The player docks at the target.
 void CMissionNagDist::OnDockEvent(pub::Controller::DockEventMessage const& dock,
-                                  unsigned int playerShipID)
+                                  WorldObjectID playerShipID)
 {
     if (dock.ShipID != playerShipID)
         return;
@@ -568,17 +568,17 @@ void CActNagDistLeaving::Execute()
     if (_stricmp(m_Speaker.Data, "none") != 0)
         npc = FindNagSpeakerNpc(m_Mission, m_Speaker);
     std::unique_ptr<CMissionNagDist> nag = std::make_unique<CMissionNagDist>();
-    nag->SpeakerID = _stricmp(m_Speaker.Data, "none") != 0 ? m_Mission->GetLabelObjectID(m_Speaker) : 0;
+    nag->SpeakerID = _stricmp(m_Speaker.Data, "none") != 0 ? m_Mission->GetLabelObjectID(m_Speaker) : NO_OBJECT_ID;
     nag->FillSpeaker(m_Mission, npc);
     nag->Mission = m_Mission;
-    unsigned int targetObjectID = 0;
+    WorldObjectID targetObjectID = NO_OBJECT_ID;
     if (m_Target.Length != 0 && _stricmp(m_Target.Data, "position") != 0)
     {
         targetObjectID = m_Mission->GetLabelObjectID(m_Target);
     }
     else
     {
-        nag->SpeakerID = 0;
+        nag->SpeakerID = NO_OBJECT_ID;
         nag->LeavingArea = true;
     }
     nag->TargetID = targetObjectID;
@@ -647,7 +647,7 @@ void CActNagDistTowards::Execute()
     if (_stricmp(m_Speaker.Data, "none") != 0)
         npc = FindNagSpeakerNpc(m_Mission, m_Speaker);
     std::unique_ptr<CMissionNagDist> nag = std::make_unique<CMissionNagDist>();
-    nag->SpeakerID = _stricmp(m_Speaker.Data, "none") != 0 ? m_Mission->GetLabelObjectID(m_Speaker) : 0;
+    nag->SpeakerID = _stricmp(m_Speaker.Data, "none") != 0 ? m_Mission->GetLabelObjectID(m_Speaker) : NO_OBJECT_ID;
     nag->FillSpeaker(m_Mission, npc);
     nag->Mission = m_Mission;
     nag->NagInCombat = m_NagInCombat;
@@ -662,7 +662,7 @@ void CActNagDistTowards::Execute()
     else
     {
         nag->Position = m_Position;
-        nag->TargetID = 0;
+        nag->TargetID = NO_OBJECT_ID;
     }
     nag->Distance = m_Distance;
     nag->FailMadLibID = m_FailMadLibID;

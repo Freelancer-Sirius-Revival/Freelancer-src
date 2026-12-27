@@ -65,7 +65,7 @@ public:
     void Parse(INIReader* reader) override;
     ObjListDirectiveType GetType() const override;
     // Goes to the object targetID without flying through it.
-    void SetTarget(unsigned int targetID, float range, float maxSpeed);
+    void SetTarget(WorldObjectID targetID, float range, float maxSpeed);
 
     int GetFailTextID() const override { return m_FailTextID; }
 
@@ -106,7 +106,7 @@ public:
     // Goes to the point without flying through it. The object becomes the tether object when
     // the id is set.
     void SetDestination(Vector const& destination, float range, float maxSpeed,
-                        unsigned int objectID, bool noCruise, bool cruise);
+                        WorldObjectID objectID, bool noCruise, bool cruise);
 
     int GetFailTextID() const override { return m_FailTextID; }
 
@@ -124,7 +124,7 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     ObjListDirectiveType GetType() const override;
-    void SetTarget(unsigned int targetID, float distance);
+    void SetTarget(WorldObjectID targetID, float distance);
 
     void SetOpPriority(uint32_t priority) { m_Op.Priority = priority; }
 
@@ -158,7 +158,7 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     ObjListDirectiveType GetType() const override;
-    void SetGuide(unsigned int targetID, Vector const& followOffset,
+    void SetGuide(WorldObjectID targetID, Vector const& followOffset,
                   Vector const& destination, float range, bool noCruise, bool cruise,
                   bool startFollowing, bool flyThrough);
 
@@ -308,7 +308,7 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     ObjListDirectiveType GetType() const override;
-    void SetTarget(unsigned int dockObjectID, unsigned int nextRingID);
+    void SetTarget(WorldObjectID dockObjectID, WorldObjectID nextRingID);
 
     pub::AI::CDirectiveDockOp Op;
 private:
@@ -323,7 +323,7 @@ public:
     void Parse(INIReader* reader) override;
     // Returns OBJLIST_DOCK.
     ObjListDirectiveType GetType() const override;
-    void SetLane(unsigned int tradeLaneID, float offset, unsigned int nextRingID);
+    void SetLane(WorldObjectID tradeLaneID, float offset, WorldObjectID nextRingID);
 
 
     pub::AI::CDirectiveInstantTradelaneOp Op;
@@ -336,7 +336,7 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     ObjListDirectiveType GetType() const override;
-    void SetLaunch(unsigned int launchObjectID, int dockIndex, TerminalType terminalType);
+    void SetLaunch(WorldObjectID launchObjectID, int dockIndex, TerminalType terminalType);
 
     void SetOpPriority(uint32_t priority) { m_Op.Priority = priority; }
 
@@ -364,7 +364,7 @@ class CObjListTractorBeam : public CObjListDirective
 public:
     bool Execute(CContentShipBase* ship) override;
     ObjListDirectiveType GetType() const override;
-    void SetTarget(unsigned int targetID);
+    void SetTarget(WorldObjectID targetID);
 
     void SetOpPriority(uint32_t priority) { m_Op.Priority = priority; }
 

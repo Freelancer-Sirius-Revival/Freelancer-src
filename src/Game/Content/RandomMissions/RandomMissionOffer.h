@@ -246,7 +246,7 @@ struct RmShipGroup
     Vector Position;                            // the objective position
     float Attitude = NO_ATTITUDE;          // towards the players
     FixedString<0x30> Name;                         // nickname of a solar the ships launch from
-    int ArrivalObjID = 0;                       // dock when Name is empty
+    WorldObjectID ArrivalObjID = NO_OBJECT_ID;  // dock when Name is empty
     int ArrivalDockIndex = -1;
     IDString Formation;
     std::vector<CRmShipSpawn> Ships;

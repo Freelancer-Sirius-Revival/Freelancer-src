@@ -38,7 +38,7 @@ public:
 
     virtual bool IsInCombat() const;
 
-    void CombatStateNotification(CSNType type, Uint objectID, Uint targetID) override;
+    void CombatStateNotification(CSNType type, WorldObjectID objectID, WorldObjectID targetID) override;
 
     void SubmitPersonalityState(bool submit);
 

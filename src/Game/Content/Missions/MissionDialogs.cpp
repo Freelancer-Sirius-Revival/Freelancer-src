@@ -32,7 +32,7 @@ void MissionDialog::Load(INIReader* reader)
             line.Target = reader->GetValueString(1);
             line.Comm.Key = prevLineID;
             line.Comm.TextID = pub::GetNicknameID(reader->GetValueString(2));
-            line.Comm.TargetID = 0;
+            line.Comm.TargetID = NO_OBJECT_ID;
             line.First = !IsSetID(prevLineID);
             Speakers[speakerName].push_back(line);
             prevLineID = line.Comm.TextID;
@@ -49,7 +49,7 @@ void MissionDialog::Load(INIReader* reader)
 CContentSpaceObj* MissionDialog::FindParticipant(FixedString<0x30> const& name,
                                                  GameClientID playerID) const
 {
-    unsigned int const objectID = System->FindObjectIDByName(name, ControllerID);
+    WorldObjectID const objectID = System->FindObjectIDByName(name, ControllerID);
     if (name == "Player")
     {
         CContentPlayerState const* player = FindContentPlayerStateByShip(objectID);
@@ -77,7 +77,7 @@ bool MissionDialog::Start(GameClientID playerID)
         return result;
 
     CContentSpaceObj const* speaker = nullptr;
-    unsigned int targetID = 0;
+    WorldObjectID targetID = NO_OBJECT_ID;
     unsigned int textID = 0;
     for (auto& [speakerName, lines] : Speakers)
     {

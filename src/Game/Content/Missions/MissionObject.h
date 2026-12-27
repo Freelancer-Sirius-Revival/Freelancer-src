@@ -97,7 +97,7 @@ struct MissionShipGroup
     FixedString<0x30> ArrivalObj;                         // "arrival_obj" value 0
     // The object the ships launch from, 0 for none. The save writes it in place of the position
     // and orientation.
-    unsigned int ArrivalObjID;
+    WorldObjectID ArrivalObjID;
     int ArrivalDockIndex;                             // "arrival_obj" value 1
     IDString Formation;                              // transport_liberty when not given
     std::vector<CMissionShip> Ships;
@@ -119,7 +119,7 @@ struct MissionLoot
     bool HasLabel(unsigned int labelID) const;
 
     FixedString<0x30> Nickname;
-    unsigned int SpaceObjID;                          // 0 until it is spawned
+    WorldObjectID SpaceObjID;                         // 0 until it is spawned
     // Holds the values of archetype, string_id, velocity, position, orientation,
     // angular_velocity, equip_amount and health.
     pub::SpaceObj::LootInfo Info;
@@ -140,7 +140,7 @@ struct MissionSolar
 
     bool HasLabel(unsigned int labelID) const;
 
-    unsigned int SpaceObjID;                          // 0 until it is spawned
+    WorldObjectID SpaceObjID;                         // 0 until it is spawned
     MissionObjectSpawnState SpawnState;
     pub::AI::Personality PilotPersonality;
     bool Pilot;                                      // a pilot was found
@@ -165,10 +165,10 @@ struct MissionSolar
 // One formation of a [MsnRandEnc].
 struct MissionRandEncArm
 {
-    IDString Name;                                   // CreateID("%s_frm%d")
-    unsigned int FormationRef;                        // formation id of the ships
-    unsigned int ID;                                  // the same id, a label of the ships
-    std::list<unsigned int> MemberIDs;                // SpaceObj ids
+    IDString Name;                       // CreateID("%s_frm%d")
+    unsigned int FormationRef;           // formation id of the ships
+    unsigned int ID;                     // the same id, a label of the ships
+    std::list<WorldObjectID> MemberIDs;  // SpaceObj ids
 };
 
 // One [MsnRandEnc] section. A copy shares Params and Populator.
@@ -280,9 +280,9 @@ struct MissionVibeInfo
 };
 
 // True when the object's type has a bit of OBJ_SOLAR_NO_WAYPOINT_MASK.
-bool __cdecl IsSpaceObjTypeSet(unsigned int objID);
+bool __cdecl IsSpaceObjTypeSet(WorldObjectID objID);
 // True on success.
-bool __cdecl GetSpaceObjAttitude(unsigned int fromID, unsigned int toID, float* outAttitude);
+bool __cdecl GetSpaceObjAttitude(WorldObjectID fromID, WorldObjectID toID, float* outAttitude);
 
 extern unsigned int const ID_LOCAL_OBJECTIVE;
 extern FixedString<0x30> const PLAYER_LABEL;
@@ -319,7 +319,7 @@ public:
     // one, which leaves the list as it is.
     virtual bool BuildPathObjectives(CSystemInfo const* system, std::list<NNPathLeg>* legs,
                                      MissionObjectiveList* list, int firstIDs, int legIDs,
-                                     int targetIDs, unsigned int targetObjectID, int firstType,
+                                     int targetIDs, WorldObjectID targetObjectID, int firstType,
                                      int legType, int targetType,
                                      std::list<CMissionObjective*>::iterator const* where);
     virtual bool FailOnPlayerDeath();
@@ -343,7 +343,7 @@ public:
     virtual void OnNpcSystemEnter(void const* parms);
 
     // "Player" is the player's ship. 0 when there is no such ship.
-    unsigned int GetLabelShipID(FixedString<0x30> const& label);
+    WorldObjectID GetLabelShipID(FixedString<0x30> const& label);
     // The NPC with this nickname, else as FindFormationNpc.
     CContentNpcShip* FindNpcByName(FixedString<0x30> const& label);
     // The first live NPC of the [MsnShip] or [MsnFormation] with this name, else of the random
@@ -352,23 +352,23 @@ public:
     // The first live NPC of the formation, or null.
     CContentNpcShip* FindRandEncFormationNpc(FixedString<0x30> const& label);
     // Looks for a ship, then a loot, then a solar.
-    unsigned int GetLabelObjectID(FixedString<0x30> const& label);
+    WorldObjectID GetLabelObjectID(FixedString<0x30> const& label);
     // Case-sensitive. 0 when the loot is not spawned.
-    unsigned int GetLootID(FixedString<0x30> const& label) const;
+    WorldObjectID GetLootID(FixedString<0x30> const& label) const;
     // Also finds a solar of the universe. 0 when it does not exist.
-    unsigned int GetSolarID(FixedString<0x30> const& label) const;
-    CContentNpcShip* FindNpcByID(unsigned int id);
-    MissionLoot* FindLootByID(unsigned int spaceObjID);
+    WorldObjectID GetSolarID(FixedString<0x30> const& label) const;
+    CContentNpcShip* FindNpcByID(WorldObjectID id);
+    MissionLoot* FindLootByID(WorldObjectID spaceObjID);
     // The ship with this nickname in any record, or null.
     CMissionShip* FindMissionShip(FixedString<0x30> const& nickname);
     // Null when neither a mission ship nor a [MsnSolar] has this nickname.
     Costume* GetMissionCostume(FixedString<0x30> const& nickname);
-    MissionSolar* FindSolarByID(unsigned int objID);
+    MissionSolar* FindSolarByID(WorldObjectID objID);
     // Empty when the object does not belong to the mission.
-    FixedString<0x30> GetMissionObjectName(unsigned int objID);
+    FixedString<0x30> GetMissionObjectName(WorldObjectID objID);
     // Also adds the name to MarkObjNames or removes it. False when the object could not be
     // marked.
-    bool MarkMissionObject(unsigned int objID, MarkObjMode mode, FixedString<0x30> name);
+    bool MarkMissionObject(WorldObjectID objID, MarkObjMode mode, FixedString<0x30> name);
     MissionJumper* FindJumperNpc(FixedString<0x30> const& nickname);
     // Removes the object from every table of the mission, then tests whether the death of a
     // player fails the mission.
@@ -379,7 +379,7 @@ public:
     void OnNpcShipCreated(void const* messageParms);
     // Takes the jumpers out of the system when the player's ship jumps, or the one NPC that
     // jumped.
-    void OnShipJump(unsigned int shipID);
+    void OnShipJump(WorldObjectID shipID);
     // Brings the waiting jumpers in when JumpDelay seconds have passed.
     void UpdateJumpers(float deltaTime);
     // Spawns the records of RespawnShips and RandEncRespawns and empties both lists. The hit
@@ -405,18 +405,18 @@ public:
     // wait for the timer.
     void PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage const& systemEnter);
     // An arm without ships is removed.
-    void RemoveRandEncMember(unsigned int objID);
+    void RemoveRandEncMember(WorldObjectID objID);
     // The NPC itself is not deleted.
-    void RemoveJumperNpc(unsigned int objID);
+    void RemoveJumperNpc(WorldObjectID objID);
     // Only enabled encounters get the message.
     void NotifyRandEncs(pub::Controller::Message messageID, void const* messageParms);
     void AttachRandEncNpc(CContentNpcShip* const* npcParms);
     // Also applies the [Invulnerables] and [Decloaked] rows.
     void RegisterNpc(CContentNpcShip* const* npcParms);
     // labelID.
-    bool HasObjectLabel(unsigned int objID, unsigned int labelID);
+    bool HasObjectLabel(WorldObjectID objID, unsigned int labelID);
     // The objects with this label, in the order of their creation.
-    std::vector<unsigned int> GetLabelledObjects(unsigned int labelID) const;
+    std::vector<WorldObjectID> GetLabelledObjects(unsigned int labelID) const;
 
     // Changes the first objective with this nickname of every player. True when there was one.
     bool SetObjectiveVisible(unsigned int nicknameID, bool visible);
@@ -457,7 +457,7 @@ private:
                            CSystemInfo const* playerSystem);
     // Adds the attitudes of one object towards the player, the ships and solars of the mission
     // and SolarReps, for SolarReps in both directions.
-    void SnapshotVibesOf(unsigned int objectID, FixedString<0x30> const& nickname,
+    void SnapshotVibesOf(WorldObjectID objectID, FixedString<0x30> const& nickname,
                          StarSystemID systemID);
     void LoadSavedShip(INIReader* reader, std::vector<CMissionShip>& pendingShips,
                        MissionDirectiveList& objectiveList, MissionMetaBehaviorList& metaList);
@@ -494,7 +494,7 @@ public:
     std::list<MissionJumper> Jumpers;
     // The destination of the gate the player's ship jumped through.
     StarSystemID JumpSystemID = NO_SYSTEM_ID;
-    unsigned int JumpGateID = 0;
+    WorldObjectID JumpGateID = NO_OBJECT_ID;
     // JumpPending: a jumper waits for the timer. JumpTimer: seconds since the player arrived,
     // -1 while idle.
     bool JumpPending;
@@ -514,7 +514,7 @@ public:
     std::list<MissionRandEnc> RandEncs;
 
     // By SpaceObj id.
-    std::map<unsigned int, CContentNpcShip*> NpcObjects;
+    std::map<WorldObjectID, CContentNpcShip*> NpcObjects;
     std::list<MissionShipGroup> MissionShips;
     std::list<MissionSolar> MissionSolars;
     std::list<MissionLoot> MissionLoots;
@@ -522,7 +522,7 @@ public:
     // the mission.
     std::vector<GameClientID> DockedPlayerIDs;
     // Label id -> SpaceObj id of each object with the label.
-    std::multimap<unsigned int, unsigned int> LabelObjects;
+    std::multimap<unsigned int, WorldObjectID> LabelObjects;
     // By nickname id.
     std::map<unsigned int, MissionDirectiveList> ObjLists;
     // By nickname id.

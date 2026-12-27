@@ -26,7 +26,7 @@ public:
     void FillSpeaker(CMissionScript const* mission, MsnNpc const* npc);
 
 
-    unsigned int SpeakerID;           // 0 for none
+    WorldObjectID SpeakerID;          // 0 for none
 
     GameClientID PlayerID;
 
@@ -75,14 +75,14 @@ private:
     // against NagInCombat and NagOutOfCombat gets no line, and the timer stops.
     void SayTargetLine(CSystemInfo* system);
     void OnDockComplete(pub::Controller::DockCompleteMessage const& docked,
-                        unsigned int playerShipID);
+                        WorldObjectID playerShipID);
     void OnTradelaneEnter(pub::Controller::TradelaneMessage const& lane,
-                          unsigned int playerShipID);
-    void OnDockEvent(pub::Controller::DockEventMessage const& dock, unsigned int playerShipID);
+                          WorldObjectID playerShipID);
+    void OnDockEvent(pub::Controller::DockEventMessage const& dock, WorldObjectID playerShipID);
 
 public:
     CMissionScript* Mission;
-    unsigned int TargetID;            // 0 for a fixed position
+    WorldObjectID TargetID;           // 0 for a fixed position
     float Distance;
     unsigned int FailMadLibID;
     Vector Position;

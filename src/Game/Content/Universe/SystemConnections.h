@@ -26,16 +26,16 @@ extern SystemPathTable g_SystemPathsHole;
 int GetSystemPathLength(StarSystemID fromSystemID, StarSystemID toSystemID, ConnectionType type);
 
 // The object in fromSystemID where the path to toSystemID starts, 0 without a path.
-unsigned int GetNextHopConnectionObject(StarSystemID fromSystemID, StarSystemID toSystemID, int type);
+WorldObjectID GetNextHopConnectionObject(StarSystemID fromSystemID, StarSystemID toSystemID, int type);
 
 // Empty without a path.
 std::list<StarSystemID> GetSystemPath(StarSystemID fromSystemID, StarSystemID toSystemID, int type);
 
 // The position of the connection object. PUB_RESULT_NOT_FOUND when it is not in the system.
-int GetConnectionPosition(StarSystemID systemID, unsigned int objectID, Vector* outPosition);
+int GetConnectionPosition(StarSystemID systemID, WorldObjectID objectID, Vector* outPosition);
 
 // The system the connection object leads to. PUB_RESULT_NOT_FOUND when it is not in the system.
-int GetConnectionGotoSystem(StarSystemID systemID, unsigned int objectID, StarSystemID* outGotoSystemID);
+int GetConnectionGotoSystem(StarSystemID systemID, WorldObjectID objectID, StarSystemID* outGotoSystemID);
 
 // Loads the tables when Universe\systems_shortest_path.ini exists, else builds and writes them.
 void __cdecl InitSystemPathTables();

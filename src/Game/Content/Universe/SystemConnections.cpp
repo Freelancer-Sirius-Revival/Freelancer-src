@@ -114,7 +114,7 @@ std::list<StarSystemID> const* FindSystemPath(StarSystemID fromSystemID, StarSys
 }
 
 // -1 when the system has no such connection object.
-int FindConnection(StarSystemID systemID, unsigned int objectID,
+int FindConnection(StarSystemID systemID, WorldObjectID objectID,
                    pub::System::ConnectionEnumerator* enumerator)
 {
     ResetConnectionEnumerator(*enumerator);
@@ -189,25 +189,25 @@ int GetSystemPathLength(StarSystemID fromSystemID, StarSystemID toSystemID, Conn
 
 // The first connection object that leads to the second system of the path.
 // Retail: 0x06f29c10
-unsigned int GetNextHopConnectionObject(StarSystemID fromSystemID, StarSystemID toSystemID, int type)
+WorldObjectID GetNextHopConnectionObject(StarSystemID fromSystemID, StarSystemID toSystemID, int type)
 {
     std::list<StarSystemID> const* path = FindSystemPath(fromSystemID, toSystemID, type);
     if (path == nullptr || path->size() < 2)
-        return 0;
+        return NO_OBJECT_ID;
     StarSystemID const nextSystemID = *std::next(path->begin());
     if (!IsSetID(fromSystemID) || !IsSetID(nextSystemID))
-        return 0;
+        return NO_OBJECT_ID;
 
     pub::System::ConnectionEnumerator enumerator;
     ResetConnectionEnumerator(enumerator);
     if (pub::System::EnumerateConnections(fromSystemID, enumerator, (ConnectionType)type) != 0)
-        return 0;
+        return NO_OBJECT_ID;
     for (int index = 0; index < (int)enumerator.Count; ++index)
     {
         if (enumerator.GotoSystemID[index] == nextSystemID)
             return enumerator.ObjectID[index];
     }
-    return 0;
+    return NO_OBJECT_ID;
 }
 
 // Retail: 0x06f29d80
@@ -218,7 +218,7 @@ std::list<StarSystemID> GetSystemPath(StarSystemID fromSystemID, StarSystemID to
 }
 
 // Retail: 0x06f2a190
-int GetConnectionPosition(StarSystemID systemID, unsigned int objectID, Vector* outPosition)
+int GetConnectionPosition(StarSystemID systemID, WorldObjectID objectID, Vector* outPosition)
 {
     pub::System::ConnectionEnumerator enumerator;
     int const index = FindConnection(systemID, objectID, &enumerator);
@@ -229,7 +229,7 @@ int GetConnectionPosition(StarSystemID systemID, unsigned int objectID, Vector* 
 }
 
 // Retail: 0x06f2a240
-int GetConnectionGotoSystem(StarSystemID systemID, unsigned int objectID, StarSystemID* outGotoSystemID)
+int GetConnectionGotoSystem(StarSystemID systemID, WorldObjectID objectID, StarSystemID* outGotoSystemID)
 {
     pub::System::ConnectionEnumerator enumerator;
     int const index = FindConnection(systemID, objectID, &enumerator);

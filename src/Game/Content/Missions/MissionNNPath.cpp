@@ -119,7 +119,7 @@ NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, voi
     case Message::SPACE_EXIT:
         if (owner->PlayerID == static_cast<pub::Controller::SpaceExitMessage const*>(messageParms)->PlayerID &&
             IsSetID(owner->PlayerID))
-            m_TargetObjectID = 0;
+            m_TargetObjectID = NO_OBJECT_ID;
         return m_State;
 
     case Message::SYSTEM_EXIT:
@@ -136,7 +136,7 @@ NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, voi
             return m_State;
         if (systemEnter->SystemID != m_SystemID)
         {
-            m_TargetObjectID = 0;
+            m_TargetObjectID = NO_OBJECT_ID;
             return m_State;
         }
         if (m_Label.Length != 0)
@@ -207,7 +207,7 @@ void MissionNNPath::Rebuild()
     if (system == nullptr)
         return;
 
-    unsigned int target = 0;
+    WorldObjectID target = NO_OBJECT_ID;
     // Zero when no connection is found.
     Vector destination = {0.0f, 0.0f, 0.0f};
     bool const hasShip = owner->PlayerState->GetShipObject() != nullptr;
@@ -310,7 +310,7 @@ void MissionNNPath::Reset()
     m_Active = false;
     m_Objectives.Clear();
     m_Legs.clear();
-    m_TargetObjectID = 0;
+    m_TargetObjectID = NO_OBJECT_ID;
     m_Label = static_cast<char const*>(nullptr);
     m_TargetRadius = 0.0f;
     m_TravelIDs = IDS_BLANK;

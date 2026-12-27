@@ -35,7 +35,7 @@ struct ContentSpaceObjParams
 // How much a player has provoked an object. The slots belong to the ship of the player.
 struct SpaceObjAttacker
 {
-    unsigned int VictimID;     // 0 for a free slot
+    WorldObjectID VictimID;    // 0 for a free slot
     // 25 warns the player, 50 makes the victim hostile.
     float Hostility;
     float LastTime;            // game time of the last hit
@@ -49,7 +49,7 @@ struct SpaceObjPendingComm
 {
     unsigned int Key;          // the line it waits for
     unsigned int TextID;
-    unsigned int TargetID;
+    WorldObjectID TargetID;
 };
 
 struct SpaceObjPlacement
@@ -84,9 +84,9 @@ public:
     void GetMotion(Vector& outLinear, Vector& outAngular) const;
     void DestroySpaceObj();
     // Finds the slot of the victim or clears one for it. Always true.
-    bool FindOrAllocAttacker(unsigned int victimID, SpaceObjAttacker** out);
+    bool FindOrAllocAttacker(WorldObjectID victimID, SpaceObjAttacker** out);
 
-    unsigned int SpaceObjID;
+    WorldObjectID SpaceObjID;
     RefHandle<CContentPlayerStateBase> ReputationHandle;
 
     CContentBase* Base;

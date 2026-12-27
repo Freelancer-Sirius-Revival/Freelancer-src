@@ -51,22 +51,22 @@ private:
     // Only while the system is fully loaded.
     std::vector<CSolarNpc> m_SolarNpcs;
     // The objects that missions have created.
-    std::vector<unsigned int> m_MissionObjects;
+    std::vector<WorldObjectID> m_MissionObjects;
     // Mission objects that are destroyed when no player is near.
-    std::vector<unsigned int> m_DeferredDestroyObjects;
+    std::vector<WorldObjectID> m_DeferredDestroyObjects;
     std::vector<CContentPlayerState*> m_Players;
     // NPC ships. The system owns them.
     std::list<CContentNpcShip*> m_SpaceObjs;
     std::vector<TradeLane> m_TradeLanes;
     // By ring id.
-    std::map<unsigned int, TradeLane*> m_TradeLaneByRing;
+    std::map<WorldObjectID, TradeLane*> m_TradeLaneByRing;
     std::vector<SystemJump> m_Jumps;
     bool m_RpopSolarDetection = true;
     // Null except while the zones are read.
     std::map<unsigned int, EncounterParameters*>* m_EncounterParameters = nullptr;
 
     void LoadEncounterParameters(INIReader* reader);
-    void LoadLaneRingOrJump(INIReader* reader, std::map<unsigned int, TradeLaneRingInfo>* rings);
+    void LoadLaneRingOrJump(INIReader* reader, std::map<WorldObjectID, TradeLaneRingInfo>* rings);
 
 public:
     explicit CSystemInfo(StarSystemID systemID);
@@ -95,22 +95,22 @@ public:
     // Destroys all space objects and mission objects unless a player has a ship here.
     void DestroyObjectsIfUnoccupied();
 
-    void AddMissionObject(unsigned int spaceObjID);
+    void AddMissionObject(WorldObjectID spaceObjID);
     // Also frees the reputation of a mission object. Does not destroy the object.
-    void RemoveMissionObject(unsigned int spaceObjID);
+    void RemoveMissionObject(WorldObjectID spaceObjID);
     // Marks the object to be destroyed when no player is near, or removes the mark.
-    void SetObjectFlag(unsigned int spaceObjID, bool flag);
-    std::vector<unsigned int>* GetMissionObjects();
+    void SetObjectFlag(WorldObjectID spaceObjID, bool flag);
+    std::vector<WorldObjectID>* GetMissionObjects();
     void DestroyMissionObjects();
     void AddSpaceObj(CContentNpcShip* ship);
     // deleteFlag also deletes the object.
-    void RemoveSpaceObj(unsigned int spaceObjID, bool deleteFlag);
+    void RemoveSpaceObj(WorldObjectID spaceObjID, bool deleteFlag);
     // A player's ship or a space object.
-    CContentShipBase* FindShip(unsigned int spaceObjID);
+    CContentShipBase* FindShip(WorldObjectID spaceObjID);
     // Also finds solar NPCs.
-    CContentSpaceObj* FindShipOrSolar(unsigned int spaceObjID);
+    CContentSpaceObj* FindShipOrSolar(WorldObjectID spaceObjID);
     // Only space objects, not the ships of players.
-    CContentNpcShip* FindSpaceObj(unsigned int spaceObjID);
+    CContentNpcShip* FindSpaceObj(WorldObjectID spaceObjID);
     CContentNpcShip* FindSpaceObjByNickname(char const* nickname);
     // For space objects, solar NPCs and the ships of players.
     void SendPendingComms(unsigned int key);
@@ -128,14 +128,14 @@ public:
     bool IsNearPlayerTradeLaneSegment(Vector const& point, float radius) const;
     // With a dock target the ship waits in the launch queue. *outShip can then be null or
     // another ship, and the result is not 0 while ships wait. outShip is optional.
-    int CreateNpcShip(ContentNpcShipParams const* params, unsigned int dockTarget,
+    int CreateNpcShip(ContentNpcShipParams const* params, WorldObjectID dockTarget,
                       CContentNpcShip** outShip);
     // Stops at the first SpacePop ship with a result other than 0 and returns that result.
     // outShips is optional.
     int CreateNpcShips(std::list<ContentNpcShipParams> const& paramsList,
-                       unsigned int dockTarget, std::list<CContentNpcShip*>* outShips);
+                       WorldObjectID dockTarget, std::list<CContentNpcShip*>* outShips);
     // The ship arrives through the jump object gateID.
-    void AddJumpingInSpaceObj(CContentNpcShip* ship, unsigned int gateID);
+    void AddJumpingInSpaceObj(CContentNpcShip* ship, WorldObjectID gateID);
 
     // Switches the radio of all NPC ships off while a player is in combat.
     void SetNpcShipsCommEnabled(bool enabled);
@@ -165,11 +165,11 @@ public:
     void FindTradeLaneRingListsNear(Vector const& position, float radius,
                                     std::vector<std::vector<TradeLaneRing>>* out);
     // False and null for an unknown ring.
-    bool FindTradeLaneByRing(unsigned int ringID, TradeLane** outLane);
+    bool FindTradeLaneByRing(WorldObjectID ringID, TradeLane** outLane);
     // False for an unknown ring. *outRings then stays as it is.
-    bool GetTradeLaneRingsByRing(unsigned int ringID, std::vector<TradeLaneRing>* outRings);
+    bool GetTradeLaneRingsByRing(WorldObjectID ringID, std::vector<TradeLaneRing>* outRings);
     // From the [Object] sections. Empties rings and returns the number of lanes.
-    int BuildTradeLanes(std::map<unsigned int, TradeLaneRingInfo>* rings);
+    int BuildTradeLanes(std::map<WorldObjectID, TradeLaneRingInfo>* rings);
     // From the live rings, with the zones that can attack each ring. Returns the number of
     // lanes.
     int RebuildTradeLanes();
@@ -183,53 +183,53 @@ public:
     void SpawnTradeLaneAttack(CContentPlayerShip const* playerShip, int direction, int entryIndex,
                               TradeLane* lane);
     // The ring must be known.
-    void AddTradeLaneShip(unsigned int ringID, int direction, unsigned int shipID);
+    void AddTradeLaneShip(WorldObjectID ringID, int direction, WorldObjectID shipID);
     // Ring 0 stands for every lane. The time the ship leaves is kept.
-    void RemoveTradeLaneShip(unsigned int shipID, unsigned int ringID);
+    void RemoveTradeLaneShip(WorldObjectID shipID, WorldObjectID ringID);
     std::vector<CContentPlayerState*>* GetPlayers();
 
     // Sends one line. Returns the result of pub::SpaceObj::SendComm.
-    int SendComm(unsigned int senderID, unsigned int targetID, unsigned int textID,
+    int SendComm(WorldObjectID senderID, WorldObjectID targetID, unsigned int textID,
                  unsigned int voiceID, unsigned int captionIDs, Costume const* commCostume,
                  float duration);
 
     // Player stands for the ship of the player on the mission controllerID; in single player,
     // without such a player, for the ship of the first one. 0 when there is no object of this
     // name.
-    unsigned int FindObjectIDByName(FixedString<0x30> const& name, unsigned int controllerID) const;
+    WorldObjectID FindObjectIDByName(FixedString<0x30> const& name, unsigned int controllerID) const;
 
     // The objects within range of position where ships of classIDs can dock, except excludeID
     // and gates locked for NPCs. An object that is no jump object must have a base of the
     // faction group. At most 32 objects are searched. Returns the size of *out.
     int CollectDockTargets(std::vector<unsigned int> const& classIDs,
-                           ReputationGroupID group, unsigned int excludeID,
+                           ReputationGroupID group, WorldObjectID excludeID,
                            Vector const& position, float range, unsigned int typeMask,
-                           std::vector<unsigned int>* out);
+                           std::vector<WorldObjectID>* out);
     // 0 when there is none.
-    unsigned int PickDockTarget(std::vector<unsigned int> const& classIDs,
-                                ReputationGroupID group, unsigned int excludeID,
-                                Vector const& position, float range,
-                                unsigned int typeMask);
+    WorldObjectID PickDockTarget(std::vector<unsigned int> const& classIDs,
+                                 ReputationGroupID group, WorldObjectID excludeID,
+                                 Vector const& position, float range,
+                                 unsigned int typeMask);
     // As PickDockTarget, for the objects at the points first to last of the path. They must be
     // at least minDistanceSq, a squared distance, from excludeID. 0 when there is none.
-    unsigned int PickPathDockTarget(std::vector<unsigned int> const& classIDs,
-                                    ReputationGroupID group,
-                                    unsigned int excludeID, PatrolPath* path,
-                                    int first, int last, float minDistanceSq,
-                                    unsigned int typeMask);
+    WorldObjectID PickPathDockTarget(std::vector<unsigned int> const& classIDs,
+                                     ReputationGroupID group,
+                                     WorldObjectID excludeID, PatrolPath* path,
+                                     int first, int last, float minDistanceSq,
+                                     unsigned int typeMask);
     // 1 when secondRing follows firstRing in its lane, else -1; 0 when an id is 0. firstRing
     // must be known.
-    int GetTradeLaneRingOrder(unsigned int firstRing, unsigned int secondRing) const;
+    int GetTradeLaneRingOrder(WorldObjectID firstRing, WorldObjectID secondRing) const;
     // The distance to the nearest ship that travels the lane in direction, negative when
     // position is behind it. False when there is none. The ring must be known.
-    bool GetLaneShipDistance(int direction, unsigned int ringID,
+    bool GetLaneShipDistance(int direction, WorldObjectID ringID,
                              Vector const& position, float* outDistance);
     // Seconds since a ship last left the lane in direction, -1 when none has. The ring must be
     // known.
-    double GetTimeSinceLaneLeave(int direction, unsigned int ringID) const;
+    double GetTimeSinceLaneLeave(int direction, WorldObjectID ringID) const;
 };
 
-int __cdecl SendSpaceComm(unsigned int senderID, unsigned int targetID,
+int __cdecl SendSpaceComm(WorldObjectID senderID, WorldObjectID targetID,
                           unsigned int const* textIDs, int textCount, unsigned int voiceID,
                           unsigned int captionIDs, Costume const* commCostume, unsigned int permutationIDs,
                           float duration, bool interrupt);
@@ -239,7 +239,7 @@ extern std::map<StarSystemID, CSystemInfo> g_SystemInfos;
 std::map<StarSystemID, CSystemInfo>* __cdecl GetSystemInfos();
 CSystemInfo* __cdecl FindSystemInfo(StarSystemID systemID);
 // The size of rings when the ring is not in it.
-size_t FindRingIndex(std::vector<TradeLaneRing> const& rings, unsigned int ringID);
+size_t FindRingIndex(std::vector<TradeLaneRing> const& rings, WorldObjectID ringID);
 void __cdecl BuildSystemInfos();
 void __cdecl ClearSystemInfos();
 void __cdecl LoadDynSysInfo(INIReader* reader);

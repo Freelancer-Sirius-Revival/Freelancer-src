@@ -114,7 +114,7 @@ namespace
         // Merges duplicates in items, sets the counts from the worth of the players near the
         // ship, and gives each item a random health. With addPhantomLoot, an NPC ship also
         // drops the [PhantomLoot] of its rank.
-        void PrepareLoot(CSystemInfo* system, unsigned int shipID, std::vector<EquipDesc>* items,
+        void PrepareLoot(CSystemInfo* system, WorldObjectID shipID, std::vector<EquipDesc>* items,
                          bool addPhantomLoot);
         // Sets the attitude of the solars of the system towards a player to his reputation with
         // their factions. Multiplayer only.
@@ -133,13 +133,13 @@ namespace
     {
         constexpr double ATTITUDE_TOLERANCE = 0.01;
 
-        unsigned int shipID = 0;
+        WorldObjectID shipID = NO_OBJECT_ID;
         pub::Player::GetShip(spaceEnter->PlayerID, shipID);
-        if (shipID == 0)
+        if (shipID == NO_OBJECT_ID)
             return;
 
         unsigned int const MAX_SOLAR_OBJECTS = 1000;
-        unsigned int objects[MAX_SOLAR_OBJECTS];
+        WorldObjectID objects[MAX_SOLAR_OBJECTS];
         unsigned int count = 0;
         Vector origin = {0.0f, 0.0f, 0.0f};
         pub::System::ScanObjects(spaceEnter->SystemID, objects, MAX_SOLAR_OBJECTS, origin, FLT_MAX,
@@ -372,7 +372,7 @@ namespace
     }
 
     // Retail: 0x06f5cfa0
-    void CSpaceSupport::PrepareLoot(CSystemInfo* system, unsigned int shipID,
+    void CSpaceSupport::PrepareLoot(CSystemInfo* system, WorldObjectID shipID,
                                     std::vector<EquipDesc>* items, bool addPhantomLoot)
     {
         constexpr double LOOT_HEALTH_MIN = 0.5;
@@ -415,12 +415,12 @@ namespace
         AddPhantomLootItems(ship->GetReputationRank(), items);
     }
 
-    std::list<DockQueueEntry>::iterator FindDockingShip(unsigned int shipID)
+    std::list<DockQueueEntry>::iterator FindDockingShip(WorldObjectID shipID)
     {
         return FindDockQueueEntry(&g_DockingShips, shipID);
     }
 
-    void EraseFirstTerminalOf(std::vector<DockTerminal>* terminals, unsigned int dockTargetID)
+    void EraseFirstTerminalOf(std::vector<DockTerminal>* terminals, WorldObjectID dockTargetID)
     {
         for (std::vector<DockTerminal>::iterator it = terminals->begin(); it != terminals->end();
              ++it)
@@ -761,7 +761,7 @@ namespace
                            OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL |
                            OBJ_MINING)) == 0)
             return;
-        unsigned int shipID = 0;
+        WorldObjectID shipID = NO_OBJECT_ID;
         pub::Player::GetShip(spaceEnter.PlayerID, shipID);
         DockQueueEntry entry(spaceEnter.SystemID, shipID, spaceEnter.LaunchObjID,
                              spaceEnter.LaunchIndex);
@@ -831,13 +831,13 @@ namespace
             }
         }
         // The airlock stays occupied until the ship has left it.
-        if (systemEnter.ArrivalObjID == 0)
+        if (systemEnter.ArrivalObjID == NO_OBJECT_ID)
             return;
         unsigned int arrivalType;
         if (pub::SpaceObj::GetType(systemEnter.ArrivalObjID, arrivalType) != 0 ||
             (arrivalType & OBJ_AIRLOCK_GATE) == 0)
             return;
-        unsigned int shipID = 0;
+        WorldObjectID shipID = NO_OBJECT_ID;
         pub::Player::GetShip(systemEnter.PlayerID, shipID);
         DockQueueEntry entry(systemEnter.SystemID, shipID, systemEnter.ArrivalObjID, 0);
         entry.FinishOnClear = true;
@@ -874,14 +874,14 @@ namespace
     // Loot, reputation and the new leader need the ship, so its records are removed last.
     void CSpaceSupport::OnObjectDestroyed(ObjectDestroyedMessage& destroyed)
     {
-        unsigned int objectID = destroyed.ObjID;
+        WorldObjectID objectID = destroyed.ObjID;
 
         std::map<GameClientID, std::unique_ptr<CContentPlayerState>> const& players =
             GetContentPlayerStates();
         for (auto const& [playerID, player] : players)
         {
             if (player->GetManeuverTargetID() == objectID)
-                player->SetManeuverTargetID(0);
+                player->SetManeuverTargetID(NO_OBJECT_ID);
         }
 
         CSystemInfo* system = FindSystemInfo(destroyed.SystemID);
@@ -892,8 +892,8 @@ namespace
         {
             if (ship->IsInTradeLane())
             {
-                unsigned int entryRing = 0;
-                unsigned int endRing = 0;
+                WorldObjectID entryRing = NO_OBJECT_ID;
+                WorldObjectID endRing = NO_OBJECT_ID;
                 ship->GetTradeLaneRings(&entryRing, &endRing);
                 system->RemoveTradeLaneShip(objectID, entryRing);
             }
@@ -905,10 +905,10 @@ namespace
 
             if (destroyed.Kind == DESTROY_FUSE)
             {
-                unsigned int topPlayer = 0;
-                unsigned int topAny = 0;
+                WorldObjectID topPlayer = NO_OBJECT_ID;
+                WorldObjectID topAny = NO_OBJECT_ID;
                 ship->GetTopDamagers(&topPlayer, &topAny);
-                if (topPlayer != 0 && topPlayer == topAny)
+                if (topPlayer != NO_OBJECT_ID && topPlayer == topAny)
                 {
                     PrepareLoot(system, ship->SpaceObjID, &destroyed.DroppedEquip, true);
                 }
@@ -917,7 +917,7 @@ namespace
                     // A ship drops loot only when a player did the most damage.
                     destroyed.DroppedEquip.clear();
                 }
-                ApplyKillReputation(ship, topPlayer != 0 ? topPlayer : destroyed.KillerID);
+                ApplyKillReputation(ship, topPlayer != NO_OBJECT_ID ? topPlayer : destroyed.KillerID);
                 if (npcShip != nullptr)
                     guideKept = PromoteFormationLeader(npcShip);
                 CContentPlayerState* killer = FindContentPlayerStateByShip(destroyed.KillerID);
@@ -1002,8 +1002,8 @@ bool __cdecl BuildBestPathLegs(CSystemInfo* system, Vector const& from, Vector c
     leg.Kind = NN_PATH_LEG_FLIGHT;
     leg.PointA = from;
     leg.PointB = to;
-    leg.ObjectA = 0;
-    leg.ObjectB = 0;
+    leg.ObjectA = NO_OBJECT_ID;
+    leg.ObjectB = NO_OBJECT_ID;
     legs->push_back(leg);
     return path;
 }

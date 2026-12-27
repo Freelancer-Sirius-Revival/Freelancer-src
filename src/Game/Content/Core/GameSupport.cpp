@@ -108,7 +108,7 @@ namespace
             BestPathPoint* start = &points[*index];
             start->Position = leg->PointA;
             start->ObjectID = leg->ObjectA;
-            if (*index != 0 || leg->ObjectA != 0)
+            if (*index != 0 || leg->ObjectA != NO_OBJECT_ID)
             {
                 start->SystemID = systemID;
                 ++*index;
@@ -189,7 +189,7 @@ namespace
     bool AppendRoutePoints(pub::Controller::BestPathRequestMessage const& request,
                            std::list<StarSystemID> const& route, BestPathPoint* points, int* count)
     {
-        std::vector<unsigned int> lockedGates;
+        std::vector<WorldObjectID> lockedGates;
         CollectContentGateLocks(request.PlayerID, lockedGates);
 
         StarSystemID currentSystemID = request.FromSystemID;
@@ -220,7 +220,7 @@ namespace
             }
             else
             {
-                unsigned int const entryGateID = GetNextHopConnectionObject(
+                WorldObjectID const entryGateID = GetNextHopConnectionObject(
                     currentSystemID, previousSystemID, CONN_TYPE_JUMP_GATE);
                 GetConnectionPosition(currentSystemID, entryGateID, &start);
                 if (Contains(lockedGates, entryGateID))
@@ -234,7 +234,7 @@ namespace
 
             // It ends at the target or at the jump gate to the next system.
             Vector end;
-            unsigned int exitGateID = 0;
+            WorldObjectID exitGateID = NO_OBJECT_ID;
             if (currentSystemID == request.ToSystemID)
             {
                 end = request.ToPosition;
@@ -289,7 +289,7 @@ namespace
     void CGameSupport::OnPlayerLaunch(GameClientID playerID)
     {
         ContentPlayerShipParams params;
-        params.ShipID = 0;
+        params.ShipID = NO_OBJECT_ID;
         pub::Player::GetShip(playerID, params.ShipID);
         GameArchetypeID shipArch;
         pub::Player::GetShipID(playerID, shipArch);
@@ -429,7 +429,7 @@ namespace
         unsigned int targetIndex = 0xffffffff;
         for (unsigned int index = 0; index < rings.size(); ++index)
         {
-            unsigned int const ringID = rings[index].ObjectID;
+            WorldObjectID const ringID = rings[index].ObjectID;
             if (ringID == lane.EntranceRingID)
             {
                 entryIndex = index;
@@ -443,7 +443,7 @@ namespace
                     break;
             }
         }
-        unsigned int shipID = ship->SpaceObjID;
+        WorldObjectID shipID = ship->SpaceObjID;
         // entryIndex and targetIndex are 0xffffffff for a ring that was not found.
         if (entryIndex < targetIndex)
         {
@@ -467,7 +467,7 @@ namespace
         CContentShipBase* ship = system->FindShip(lane.ShipID);
         if (ship == nullptr)
             return;
-        unsigned int const noRing = 0;
+        WorldObjectID const noRing = NO_OBJECT_ID;
         ship->SetTradeLaneRings(noRing, noRing);
         system->RemoveTradeLaneShip(lane.ShipID, lane.EntranceRingID);
     }

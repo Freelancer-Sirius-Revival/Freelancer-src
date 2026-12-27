@@ -171,7 +171,7 @@ bool CRmProximityTrigger::OnArmed(CSMEventData const* event, int const& state)
             continue;
         if (RmTriggerDistanceSq(player, m_Center) <= (double)m_RadiusSq)
         {
-            SetActivator(player->GetShipID());
+            SetActivator((unsigned int)player->GetShipID());
             SetState(RM_TRIGGER_FIRED);
             return true;
         }
@@ -237,7 +237,7 @@ bool CRmProximityLeaveTrigger::OnArmed(CSMEventData const* event, int const& sta
             last = player;
     }
     if (last != nullptr)
-        SetActivator(last->GetShipID());
+        SetActivator((unsigned int)last->GetShipID());
     SetState(RM_TRIGGER_FIRED);
     return true;
 }

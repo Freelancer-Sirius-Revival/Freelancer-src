@@ -180,7 +180,7 @@ struct CMissionScript : CMissionObject
     void RevertStaticCam();
     // Sets the attitude of objA, and of the formation it leads, towards objB. Returns the
     // attitude.
-    float SetObjectVibe(unsigned int objA, unsigned int objB, float lo, float hi);
+    float SetObjectVibe(WorldObjectID objA, WorldObjectID objB, float lo, float hi);
 
     // Activates the triggers of m_InitiallyActive.
     void ActivateInitialMissionTriggers();

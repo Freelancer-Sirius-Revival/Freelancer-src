@@ -31,8 +31,8 @@ struct NNPathLeg
     NNPathLegKind Kind;
     Vector PointA;
     Vector PointB;
-    unsigned int ObjectA;
-    unsigned int ObjectB;
+    WorldObjectID ObjectA;
+    WorldObjectID ObjectB;
 };
 
 enum NNPathState
@@ -70,7 +70,7 @@ private:
 
     MissionOwnedObjectiveList m_Objectives;
     Vector m_Position = {0.0f, 0.0f, 0.0f};
-    unsigned int m_TargetObjectID = 0;
+    WorldObjectID m_TargetObjectID = NO_OBJECT_ID;
     float m_TargetRadius = 0.0f;
     FixedString<0x30> m_Label = {0, {0}};
     std::list<NNPathLeg> m_Legs;

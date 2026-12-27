@@ -232,7 +232,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup const* group)
             missingFormation = true;
     }
 
-    unsigned int dockTarget = group->ArrivalObjID;
+    WorldObjectID dockTarget = group->ArrivalObjID;
     if (group->ArrivalObj.Length != 0)
         dockTarget = GetSolarID(group->ArrivalObj);
 
@@ -260,7 +260,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
 
     // The solar's id is the id of its nickname.
     std::strcpy(info.Nickname, solar->Nickname.Data);
-    solar->SpaceObjID = pub::GetNicknameID(info.Nickname);
+    solar->SpaceObjID = (WorldObjectID)pub::GetNicknameID(info.Nickname);
     info.ControllerID = ControllerID;
     info.SolarArchID = solar->ArchetypeID;
     info.SystemID = system->GetSystemID();
@@ -399,7 +399,7 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
     int result;
     if (loot->RelPos)
     {
-        unsigned int const anchor = GetLabelObjectID(loot->RelPosObj);
+        WorldObjectID const anchor = GetLabelObjectID(loot->RelPosObj);
         if (!IsSetID(anchor))
             return;
         Vector anchorPosition;
@@ -463,7 +463,7 @@ void CMissionObject::DestroyMissionObjects()
 void CMissionObject::RegisterNpc(CContentNpcShip* const* npcParms)
 {
     CContentNpcShip* npc = *npcParms;
-    unsigned int npcID = npc->SpaceObjID;
+    WorldObjectID npcID = npc->SpaceObjID;
     NpcObjects.emplace(npcID, npc);
 
     for (MissionInvulnerable const& invulnerable : Invulnerables)

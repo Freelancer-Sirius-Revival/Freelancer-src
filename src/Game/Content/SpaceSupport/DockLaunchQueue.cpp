@@ -33,7 +33,7 @@ namespace
     }
 
     // For a ship that does not exist yet.
-    unsigned int const LAUNCH_NO_SHIP_ID = 0;
+    WorldObjectID const LAUNCH_NO_SHIP_ID = NO_OBJECT_ID;
 
     // From a docking ring the ship starts 10 to 20 km above the hardpoint. At a terminal its
     // HpMount is put on the hardpoint; unless it is moored, it faces outward.
@@ -116,10 +116,10 @@ namespace
     }
 
     // The ship keeps the terminal until it has left it. *info gets the terminal.
-    void StartLaunch(CContentNpcShip const* ship, CSystemInfo* system, unsigned int dockTargetID,
+    void StartLaunch(CContentNpcShip const* ship, CSystemInfo* system, WorldObjectID dockTargetID,
                      unsigned int targetType, int dockIndex, pub::SpaceObj::TerminalInfo* info)
     {
-        unsigned int shipID = ship->SpaceObjID;
+        WorldObjectID shipID = ship->SpaceObjID;
         DockQueueEntry entry(system->GetSystemID(), shipID, dockTargetID, dockIndex);
         entry.FinishOnClear = true;
         g_DockingShips.push_back(entry);
@@ -148,7 +148,7 @@ namespace
 // Launches from every queue, so *outShip can come from another dock target. True when ships
 // still wait at dockTarget.
 // Retail: 0x06f60340
-bool __cdecl QueueDockLaunch(ContentNpcShipParams const* params, unsigned int dockTarget,
+bool __cdecl QueueDockLaunch(ContentNpcShipParams const* params, WorldObjectID dockTarget,
                              CContentNpcShip** outShip)
 {
     g_DockLaunchQueues[dockTarget].push_back(*params);
@@ -175,11 +175,11 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
     Matrix hardpointOrientation;
     std::memset(&hardpointOrientation, 0, sizeof(hardpointOrientation));
 
-    std::map<unsigned int, std::list<ContentNpcShipParams>>::iterator queueIt =
+    std::map<WorldObjectID, std::list<ContentNpcShipParams>>::iterator queueIt =
         g_DockLaunchQueues.begin();
     while (queueIt != g_DockLaunchQueues.end())
     {
-        unsigned int const dockTargetID = queueIt->first;
+        WorldObjectID const dockTargetID = queueIt->first;
         std::list<ContentNpcShipParams>& queue = queueIt->second;
 
         std::list<ContentNpcShipParams>::iterator it = queue.begin();
@@ -251,7 +251,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
             if (params.Longevity >= 0.0f)
                 result = ship;
             // info stays set for a later ship without permission.
-            unsigned int const shipID = ship->SpaceObjID;
+            WorldObjectID const shipID = ship->SpaceObjID;
             if (jumpArrival)
                 pub::SpaceObj::JumpIn(shipID, dockTargetID);
             else if ((targetType & LAUNCH_TERMINALS) != 0)

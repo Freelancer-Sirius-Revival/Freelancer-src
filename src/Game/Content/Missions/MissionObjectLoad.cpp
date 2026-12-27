@@ -399,7 +399,7 @@ namespace
 } // namespace
 
 MissionLoot::MissionLoot()
-    : SpaceObjID(0)
+    : SpaceObjID(NO_OBJECT_ID)
     , RelPos(false)
     , SubObjID(SUBOBJ_ID_NONE)
     , CannotJettison(false)
@@ -414,7 +414,7 @@ MissionLoot::MissionLoot()
 }
 
 MissionSolar::MissionSolar()
-    : SpaceObjID(0)
+    : SpaceObjID(NO_OBJECT_ID)
     , SpawnState(MISSION_OBJECT_UNSPAWNED)
     , Pilot(false)
     , Radius(DEFAULT_SOLAR_RADIUS)
@@ -488,7 +488,7 @@ MissionShipGroup::MissionShipGroup()
     , RelPosRange(DEFAULT_GROUP_REL_POS_RANGE)
     , RelPos(false)
     , OrientationFlag(false)
-    , ArrivalObjID(0)
+    , ArrivalObjID(NO_OBJECT_ID)
     , ArrivalDockIndex(-1)
 {
     Nickname.Clear();
