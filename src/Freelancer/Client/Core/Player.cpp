@@ -60,7 +60,7 @@ namespace
 
     unsigned s_PlayerCredits = 0;
 
-    unsigned s_PlayerVoiceID = 0;
+    VoiceProfileID s_PlayerVoiceID = NO_VOICE_ID;
 
     int s_PlayerRankLevel = 0;
 
@@ -314,7 +314,7 @@ unsigned const* GetPlayerComCostumeAccessories()
 }
 
 // Retail: 0x004c4650
-unsigned GetPlayerVoiceID()
+VoiceProfileID GetPlayerVoiceID()
 {
     return s_PlayerVoiceID;
 }
@@ -440,7 +440,7 @@ void SetPlayerComCostume(Costume const& source)
 }
 
 // Retail: 0x004c4660
-void SetPlayerVoiceID(unsigned voiceID)
+void SetPlayerVoiceID(VoiceProfileID voiceID)
 {
     s_PlayerVoiceID = voiceID;
 }

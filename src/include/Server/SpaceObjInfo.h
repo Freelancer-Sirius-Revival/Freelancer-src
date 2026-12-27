@@ -67,7 +67,7 @@ struct ShipInfo
     unsigned int CostumeAccessory[COSTUME_ACCESSORY_CAPACITY];
     int CostumeAccessoryCount;
     int VibeHandle;
-    unsigned int VoiceID;
+    VoiceProfileID VoiceID;
     UniverseBaseID DockingBaseID;
     int HitPts;
     // This player gets the ship marked, as with pub::Player::MarkObj. 0 for none.
@@ -92,7 +92,7 @@ struct SolarInfo
     unsigned int CostumeAccessory[COSTUME_ACCESSORY_CAPACITY];
     int CostumeAccessoryCount;
     int VibeHandle;
-    unsigned int VoiceID;
+    VoiceProfileID VoiceID;
     UniverseBaseID DockingBaseID;
     unsigned char VisitValue;
     int HitPts;

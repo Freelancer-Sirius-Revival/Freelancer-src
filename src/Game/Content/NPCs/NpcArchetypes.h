@@ -52,7 +52,7 @@ bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader);
 struct NpcCharacterDesc
 {
     Costume Appearance;
-    unsigned int Voice;
+    VoiceProfileID Voice;
     int IndividualName;
     ReputationGroupID Affiliation;
     IDString Nickname;
@@ -80,7 +80,7 @@ struct MsnNpc
     int IndividualName;
     IDString NpcShipArch;
     Costume Appearance;
-    unsigned int Voice;
+    VoiceProfileID Voice;
     IDString Nickname;
 
     MsnNpc();

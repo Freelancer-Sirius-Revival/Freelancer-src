@@ -376,7 +376,7 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     for (int index = 0; index < req.CostumeAccessoryCount; ++index)
         req.CostumeAccessory[index] = player->ComCostume.AccessoryIDs[index];
 
-    req.VoiceID = CreateID(player->Voice);
+    req.VoiceID = (VoiceProfileID)CreateID(player->Voice);
     req.HitPts = (int)((double)player->GetRelativeHealth() *
                                   (double)shipArch->HitPts);
 
@@ -517,7 +517,7 @@ void IServerImpl::Hail(WorldObjectID shipID, WorldObjectID targetID, StarSystemI
 
 // The system of the listener, or else of the speaker, or 0.
 // Retail: 0x06cf0850
-void IServerImpl::CommComplete(WorldObjectID speakerID, WorldObjectID listenerID, unsigned int lastTextID,
+void IServerImpl::CommComplete(WorldObjectID speakerID, WorldObjectID listenerID, VoiceLineID lastTextID,
                                CommResult result)
 {
     AntiCheat::ObserveCommComplete(speakerID, listenerID);

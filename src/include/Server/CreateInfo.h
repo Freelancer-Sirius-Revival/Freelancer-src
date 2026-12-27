@@ -37,7 +37,7 @@ struct CEqObjCreateInfo
         , CostumeLeftHand(0)
         , CostumeRightHand(0)
         , CostumeAccessoryCount(0)
-        , VoiceID(0)
+        , VoiceID(NO_VOICE_ID)
         , HitPts(CREATE_HIT_PTS_USE_MAX)
         , LoadoutID(0)
         , MarkedBy(false)
@@ -58,7 +58,7 @@ struct CEqObjCreateInfo
         ObjID = NO_OBJECT_ID;
         ArchetypeNickname = NO_ARCHETYPE_ID;
         DockingBaseID = NO_BASE_ID;
-        VoiceID = 0;
+        VoiceID = NO_VOICE_ID;
         LoadoutID = 0;
         MarkedBy = false;
         VibeHandle = NO_VIBE_ID;
@@ -80,7 +80,7 @@ struct CEqObjCreateInfo
     unsigned int CostumeRightHand;
     unsigned int CostumeAccessory[COSTUME_ACCESSORY_CAPACITY];
     int CostumeAccessoryCount;
-    unsigned int VoiceID;
+    VoiceProfileID VoiceID;
     Vector Position;
     // A unit quaternion; it is sent with 8 bits per component.
     Quaternion Orientation;

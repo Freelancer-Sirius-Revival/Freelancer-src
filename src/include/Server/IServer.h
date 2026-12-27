@@ -164,7 +164,7 @@ struct IServer
 
     virtual void MineAsteroid(StarSystemID systemID, const Vector& position, GameArchetypeID lootID, GameArchetypeID secondaryLoot, unsigned int quantity, GameClientID sessionID) = 0;
 
-    virtual void CommComplete(WorldObjectID speakerID, WorldObjectID listenerID, unsigned int lastTextID,
+    virtual void CommComplete(WorldObjectID speakerID, WorldObjectID listenerID, VoiceLineID lastTextID,
                               CommResult result) = 0;
 
     // Reserves a ship id for PlayerLaunch; an id that is still reserved is used again.

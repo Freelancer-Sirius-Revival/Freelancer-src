@@ -97,7 +97,7 @@ void __cdecl LoadGcsExclusions(char const* path);
 
 // A random script that voiceID may play, or null.
 char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeGender gender,
-                                       SetpointPosture posture, unsigned int voiceID);
+                                       SetpointPosture posture, VoiceProfileID voiceID);
 char const* __cdecl PickFidgetScript(CostumeGender gender, SetpointPosture posture);
 
 // Builds the behavior of a character from its role and offer and starts it.

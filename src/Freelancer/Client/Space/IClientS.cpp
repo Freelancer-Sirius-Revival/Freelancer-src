@@ -1237,8 +1237,8 @@ void IClientImpl::SendServerUseItem(GameClientID /*clientID*/, const PayloadServ
 
 // Retail: 0x0053bfb0
 void IClientImpl::SendServerSendComm(GameClientID clientID, WorldObjectID senderID, WorldObjectID receiverID,
-                                     unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
-                                     const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
+                                     VoiceProfileID voiceID, Costume commCostume, unsigned int captionIDs,
+                                     const VoiceLineID* textIDs, int textCount, unsigned int permutationIDs,
                                      float duration, bool receiverIsOwnShip)
 {
     ClientSendComm(clientID, senderID, receiverID, voiceID, commCostume, captionIDs, textIDs, textCount,
@@ -1246,7 +1246,7 @@ void IClientImpl::SendServerSendComm(GameClientID clientID, WorldObjectID sender
 }
 
 // Retail: 0x0053c2a0
-void IClientImpl::SendServerSendNNMessage(GameClientID /*clientID*/, unsigned int messageID)
+void IClientImpl::SendServerSendNNMessage(GameClientID /*clientID*/, VoiceLineID messageID)
 {
     NNVoiceEnqueue(messageID, false);
 }

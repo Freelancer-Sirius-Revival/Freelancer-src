@@ -18,7 +18,7 @@
 // Retail: 0x06ef2380
 void MissionDialog::Load(INIReader* reader)
 {
-    unsigned int prevLineID = 0;
+    VoiceLineID prevLineID = NO_LINE_ID;
     while (reader->ReadValue())
     {
         if (reader->IsValue("line"))
@@ -29,7 +29,7 @@ void MissionDialog::Load(INIReader* reader)
             line.Speaker = speakerName.Data;
             line.Target = reader->GetValueString(1);
             line.Comm.Key = prevLineID;
-            line.Comm.TextID = pub::GetNicknameID(reader->GetValueString(2));
+            line.Comm.TextID = (VoiceLineID)pub::GetNicknameID(reader->GetValueString(2));
             line.Comm.TargetID = NO_OBJECT_ID;
             line.First = !IsSetID(prevLineID);
             Speakers[speakerName].push_back(line);
@@ -76,7 +76,7 @@ bool MissionDialog::Start(GameClientID playerID)
 
     CContentSpaceObj const* speaker = nullptr;
     WorldObjectID targetID = NO_OBJECT_ID;
-    unsigned int textID = 0;
+    VoiceLineID textID = NO_LINE_ID;
     for (auto& [speakerName, lines] : Speakers)
     {
         std::vector<SpaceObjPendingComm> comms;
@@ -122,6 +122,6 @@ bool MissionDialog::Start(GameClientID playerID)
             break;
         }
     }
-    System->SendComm(speaker->SpaceObjID, targetID, textID, 0, 0, nullptr, duration);
+    System->SendComm(speaker->SpaceObjID, targetID, textID, NO_VOICE_ID, 0, nullptr, duration);
     return result;
 }

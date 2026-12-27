@@ -42,9 +42,9 @@
 // Constants local to this file.
 namespace
 {
-    unsigned const VOICE_INCOMING_TORPEDO = CreateID("incoming_torpedo");
+    VoiceLineID const VOICE_INCOMING_TORPEDO = (VoiceLineID)CreateID("incoming_torpedo");
 
-    unsigned const VOICE_INCOMING_MISSILE = CreateID("incoming_missile");
+    VoiceLineID const VOICE_INCOMING_MISSILE = (VoiceLineID)CreateID("incoming_missile");
 
     // Milliseconds. Above the first the icon is lit, above the second red and blinking.
     constexpr int LAG_ALERT_PING_MS = 600;

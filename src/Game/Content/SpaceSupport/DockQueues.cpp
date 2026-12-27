@@ -549,11 +549,11 @@ DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const& cl
     {
         if (player != nullptr)
         {
-            unsigned int messageID;
+            VoiceLineID messageID;
             if (player->GetLiveMission() != 0 && !playerMayDock)
-                messageID = pub::GetNicknameID("dock_disallowed");
+                messageID = (VoiceLineID)pub::GetNicknameID("dock_disallowed");
             else
-                messageID = pub::GetNicknameID("info_access_denied");
+                messageID = (VoiceLineID)pub::GetNicknameID("info_access_denied");
             pub::Player::SendNNMessage(player->GetPlayerID(), messageID);
         }
         *dockIndex = -1;
@@ -580,8 +580,9 @@ DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const& cl
         {
             *dockIndex = -1;
             if (player != nullptr)
-                pub::Player::SendNNMessage(player->GetPlayerID(),
-                                           pub::GetNicknameID("nnv_dock_denied_destination_hostile"));
+                pub::Player::SendNNMessage(
+                    player->GetPlayerID(),
+                    (VoiceLineID)pub::GetNicknameID("nnv_dock_denied_destination_hostile"));
             return DOCK_HOST_RESPONSE_DENIED_HOSTILE;
         }
     }

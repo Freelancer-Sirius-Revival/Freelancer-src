@@ -40,10 +40,10 @@ struct CommMessage
     WorldObjectID Sender;
     WorldObjectID Receiver;
     Costume SenderCostume;
-    unsigned VoiceID;
+    VoiceProfileID VoiceID;
     unsigned CaptionIDs;      // the last line of the caption, for example the name of the sender
     enum { TEXT_CAPACITY = 16 };
-    unsigned TextIDs[TEXT_CAPACITY];     // ids of voice lines
+    VoiceLineID TextIDs[TEXT_CAPACITY];
     int TextCount;
     unsigned PermutationIDs;  // a string like "2, 0, 1" with the order of the lines; 0 = in order
     float Attenuation;        // dB, set from the distance when the message is played
@@ -68,9 +68,10 @@ struct CommInbox
 
 // A message of the server. Dropped without a comm window. playerID and receiverIsOwnShip are not
 // used.
-void ClientSendComm(GameClientID playerID, WorldObjectID sender, WorldObjectID receiver, unsigned voiceID,
-                    Costume const& senderCostume, unsigned captionIDs, unsigned const* textIDs,
-                    int textCount, unsigned permutationIDs, float linger, bool receiverIsOwnShip);
+void ClientSendComm(GameClientID playerID, WorldObjectID sender, WorldObjectID receiver,
+                    VoiceProfileID voiceID, Costume const& senderCostume, unsigned captionIDs,
+                    VoiceLineID const* textIDs, int textCount, unsigned permutationIDs, float linger,
+                    bool receiverIsOwnShip);
 
 struct CommDuck
 {
@@ -104,7 +105,7 @@ public:
     // Starts a message. duck lowers the other sounds, positionalArg pans by the place of the
     // speaker. The out values are 0 when no line can be played.
     void Play(CommMessage const* msg, bool staticSound, bool duck, bool positionalArg,
-              WorldObjectID* outSender, WorldObjectID* outReceiver, unsigned* outLastMsgID);
+              WorldObjectID* outSender, WorldObjectID* outReceiver, VoiceLineID* outLastMsgID);
     // Always true. A line that does not start is replaced by a wait.
     bool PlayLine(CommLine* line);
     // -100 to 100 from the place of the speaker relative to the listener. Uses
@@ -226,7 +227,7 @@ private:
     bool m_Cancelled;
     WorldObjectID m_CompleteSender;
     WorldObjectID m_CompleteReceiver;
-    unsigned m_CompleteMsgID;
+    VoiceLineID m_CompleteMsgID;
 
     CommChannel(CommChannel const&) = delete;
     CommChannel& operator=(CommChannel const&) = delete;

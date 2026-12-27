@@ -269,8 +269,8 @@ namespace
 
     void HandleCommComplete(const CCommCompletePacket& packet, IServer* server, GameClientID)
     {
-        server->CommComplete((WorldObjectID)packet.First, (WorldObjectID)packet.Second, packet.Third,
-                             (CommResult)packet.Fourth);
+        server->CommComplete((WorldObjectID)packet.First, (WorldObjectID)packet.Second,
+                             (VoiceLineID)packet.Third, (CommResult)packet.Fourth);
     }
 
     void HandleCreateNewCharacter(const CCreateNewCharacterPacket& packet,

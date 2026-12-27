@@ -27,7 +27,7 @@
 namespace
 {
     // Voice id -> names of the scripts the voice must not play.
-    std::map<unsigned int, std::vector<std::string>> s_GcsExclusions;
+    std::map<VoiceProfileID, std::vector<std::string>> s_GcsExclusions;
     // Script names. Index: posture + 2 * (gender + 2 * segment).
     std::vector<std::string>
         s_GenericScripts[GSEG_COUNT * GENERIC_SCRIPT_GENDER_COUNT * GENERIC_SCRIPT_POSTURE_COUNT];
@@ -172,7 +172,7 @@ void __cdecl UnloadGenericScripts()
 
 // Retail: 0x06f020c0
 char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeGender gender,
-                                       SetpointPosture posture, unsigned int voiceID)
+                                       SetpointPosture posture, VoiceProfileID voiceID)
 {
     int const slot = (posture != 0 ? 1 : 0) +
                      GENERIC_SCRIPT_POSTURE_COUNT *
@@ -180,7 +180,7 @@ char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeG
     std::vector<std::string>& scripts = s_GenericScripts[slot];
 
     std::vector<std::string>::iterator chosen;
-    std::map<unsigned int, std::vector<std::string>>::iterator excluded = s_GcsExclusions.find(voiceID);
+    std::map<VoiceProfileID, std::vector<std::string>>::iterator excluded = s_GcsExclusions.find(voiceID);
     if (excluded != s_GcsExclusions.end())
     {
         std::vector<std::vector<std::string>::iterator> candidates;
@@ -227,7 +227,7 @@ char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeG
 // Retail: 0x06f020a0
 char const* __cdecl PickFidgetScript(CostumeGender gender, SetpointPosture posture)
 {
-    return PickGenericScript(GSEG_FIDGET, gender, posture, 0);
+    return PickGenericScript(GSEG_FIDGET, gender, posture, NO_VOICE_ID);
 }
 
 // Retail: 0x06f01ab0
@@ -689,7 +689,7 @@ void __cdecl LoadGcsExclusions(char const* path)
 {
     INIReader reader;
     // An empty "voice" repeats the voice before it, also across sections.
-    unsigned int voiceID = 0;
+    VoiceProfileID voiceID = NO_VOICE_ID;
     if (!OpenContentDataINI(path, &reader))
         return;
     reader.WarnUnknownNames();
@@ -700,7 +700,7 @@ void __cdecl LoadGcsExclusions(char const* path)
             continue;
 
         // Scripts before the first "voice" of a section are ignored.
-        std::map<unsigned int, std::vector<std::string>>::iterator current = s_GcsExclusions.end();
+        std::map<VoiceProfileID, std::vector<std::string>>::iterator current = s_GcsExclusions.end();
         while (reader.ReadValue())
         {
             if (reader.IsValue("voice"))
@@ -710,7 +710,7 @@ void __cdecl LoadGcsExclusions(char const* path)
                 if (current == s_GcsExclusions.end())
                 {
                     std::vector<std::string> const empty;
-                    std::pair<unsigned int const, std::vector<std::string>> const entry(voiceID, empty);
+                    std::pair<VoiceProfileID const, std::vector<std::string>> const entry(voiceID, empty);
                     current = s_GcsExclusions.insert(entry).first;
                 }
             }

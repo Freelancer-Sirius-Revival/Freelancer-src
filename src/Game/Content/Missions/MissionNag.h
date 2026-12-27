@@ -33,8 +33,8 @@ public:
     StarSystemID SystemID;
 
     Costume const* SpeakerCostume;    // null without an [NPC] record
-    unsigned int VoiceID;             // 0 for none
-    unsigned int LineID;              // of the last line sent
+    VoiceProfileID VoiceID;           // 0 for none
+    VoiceLineID LineID;               // of the last line sent
     unsigned int SpeakerNameID;       // IDS_BLANK for none
 
     bool Done;                       // the dispatcher deletes the nag

@@ -100,7 +100,7 @@ struct BarCharacterDesc
     ReputationGroupID Affiliation;
     int IndividualName;
     Costume Appearance;
-    unsigned int Voice;
+    VoiceProfileID Voice;
     BaseRoomID RoomID;
     int Placement;
     FixedString<32> Role;
@@ -129,7 +129,7 @@ struct BarCharacter
     FixedString<32> Role;
     GameClientID PlayerID;
     CostumeGender Gender;
-    unsigned int Voice;
+    VoiceProfileID Voice;
     IDString Nickname;
     // How often the player talked to the character. The bartender greets differently after the
     // first time.

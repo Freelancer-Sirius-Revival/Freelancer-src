@@ -174,15 +174,15 @@ namespace
     // The filter of the player's own inventory when it opens again.
     NNItemFilter s_NNInventoryLastMode = NN_FILTER_WEAPONS;
 
-    unsigned const NN_VOICE_MOUNTED_ID = CreateID("mounted");
-    unsigned const NN_VOICE_LOADED_INTO_CARGO_HOLD_ID = CreateID("loaded_into_cargo_hold");
-    unsigned const NN_VOICE_NO_PLACE_TO_MOUNT_ID = CreateID("no_place_to_mount");
-    unsigned const NN_VOICE_CARGO_JETTISONED_ID = CreateID("cargo_jettisoned");
+    VoiceLineID const NN_VOICE_MOUNTED_ID = (VoiceLineID)CreateID("mounted");
+    VoiceLineID const NN_VOICE_LOADED_INTO_CARGO_HOLD_ID = (VoiceLineID)CreateID("loaded_into_cargo_hold");
+    VoiceLineID const NN_VOICE_NO_PLACE_TO_MOUNT_ID = (VoiceLineID)CreateID("no_place_to_mount");
+    VoiceLineID const NN_VOICE_CARGO_JETTISONED_ID = (VoiceLineID)CreateID("cargo_jettisoned");
 } // namespace
 
 GameArchetypeID const NANOBOT_ARCH_ID = (GameArchetypeID)CreateID("ge_s_repair_01");
 GameArchetypeID const SHIELD_BATTERY_ARCH_ID = (GameArchetypeID)CreateID("ge_s_battery_01");
-unsigned const NN_VOICE_INSUFFICIENT_CARGO_SPACE_ID = CreateID("insufficient_cargo_space");
+VoiceLineID const NN_VOICE_INSUFFICIENT_CARGO_SPACE_ID = (VoiceLineID)CreateID("insufficient_cargo_space");
 
 // Items without a name or a good are not listed, nor at a base with a price of 0.
 // Retail: 0x0047e460

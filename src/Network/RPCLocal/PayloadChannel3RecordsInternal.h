@@ -53,7 +53,7 @@ struct PayloadClientCommComplete
 {
     WorldObjectID SenderID;
     WorldObjectID ReceiverID;
-    unsigned int MsgID;
+    VoiceLineID MsgID;
     CommResult Result;
 };
 

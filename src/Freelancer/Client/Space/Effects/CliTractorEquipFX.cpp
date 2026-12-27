@@ -17,8 +17,8 @@
 // Constants local to this file.
 namespace
 {
-    unsigned const TRACTOR_FAILURE_VOICE_ID = CreateID("nnv_tractor_failure");
-    unsigned const TARGET_OUT_OF_RANGE_VOICE_ID = CreateID("target_out_of_range");
+    VoiceLineID const TRACTOR_FAILURE_LINE_ID = (VoiceLineID)CreateID("nnv_tractor_failure");
+    VoiceLineID const TARGET_OUT_OF_RANGE_LINE_ID = (VoiceLineID)CreateID("target_out_of_range");
 } // namespace
 
 // Retail: 0x0052f540
@@ -133,9 +133,9 @@ void CCliTractorEquipFX::Notify(Event code, void* param)
             break;
         int const failure = *static_cast<int const*>(param);
         if (failure == TRACTOR_OUT_OF_RANGE)
-            NNVoiceEnqueue(TARGET_OUT_OF_RANGE_VOICE_ID, false);
+            NNVoiceEnqueue(TARGET_OUT_OF_RANGE_LINE_ID, false);
         else if (failure > TRACTOR_OUT_OF_RANGE && failure <= TRACTOR_AMMO_FULL)
-            NNVoiceEnqueue(TRACTOR_FAILURE_VOICE_ID, false);
+            NNVoiceEnqueue(TRACTOR_FAILURE_LINE_ID, false);
         break;
     }
     case TRACTOR_ARM_FAILED:
@@ -148,9 +148,9 @@ void CCliTractorEquipFX::Notify(Event code, void* param)
             break;
         int const failure = (int)static_cast<TractorArm const*>(param)->ErrorCode;
         if (failure == TRACTOR_OUT_OF_RANGE)
-            NNVoiceEnqueue(TARGET_OUT_OF_RANGE_VOICE_ID, false);
+            NNVoiceEnqueue(TARGET_OUT_OF_RANGE_LINE_ID, false);
         else if (failure > TRACTOR_OUT_OF_RANGE && failure <= TRACTOR_AMMO_FULL)
-            NNVoiceEnqueue(TRACTOR_FAILURE_VOICE_ID, false);
+            NNVoiceEnqueue(TRACTOR_FAILURE_LINE_ID, false);
         break;
     }
     default:

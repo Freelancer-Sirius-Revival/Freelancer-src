@@ -2221,7 +2221,7 @@ namespace
     CHudfactory<CHUDTargetableObjects> s_TargetableFactory("Targetable_Objects");
 } // namespace
 
-void QueueHazardVoiceLine(unsigned voiceID)
+void QueueHazardVoiceLine(VoiceLineID lineID)
 {
-    NNVoiceEnqueue(voiceID, false);
+    NNVoiceEnqueue(lineID, false);
 }

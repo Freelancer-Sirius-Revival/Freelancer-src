@@ -279,7 +279,7 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
         {
             char const* const voice = reader.GetValueString();
             CSolar* const solar = ObjectCast<CSolar>(m_Object, CObject::CLASS_SOLAR);
-            solar->VoiceID = CreateID(voice);
+            solar->VoiceID = (VoiceProfileID)CreateID(voice);
         }
         else if (reader.IsValue("jump_effect"))
         {

@@ -254,9 +254,9 @@ bool CFactionProps::PickSpaceCostume(int gender, Costume* out) const
 }
 
 // Retail: 0x06f4f620
-bool CFactionProps::PickVoice(unsigned int roles, unsigned int* out) const
+bool CFactionProps::PickVoice(unsigned int roles, VoiceProfileID* out) const
 {
-    std::vector<unsigned int> candidates(Voices.begin(), Voices.end());
+    std::vector<VoiceProfileID> candidates(Voices.begin(), Voices.end());
 
     while (!candidates.empty())
     {
@@ -280,7 +280,7 @@ bool CFactionProps::PickVoice(unsigned int roles, unsigned int* out) const
 bool CFactionProps::PickGender(CostumeGender* out) const
 {
     unsigned int maleCount = 0;
-    for (unsigned int voice : Voices)
+    for (VoiceProfileID voice : Voices)
     {
         VoiceProperties const* props = FindVoiceProperties(voice);
         if (props != nullptr && props->SupportsRoles(VOICE_GENDER_MALE))
@@ -716,7 +716,7 @@ namespace
 void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
 {
     ReputationGroupID group = (ReputationGroupID)0;
-    unsigned int voice = 0;
+    VoiceProfileID voice = NO_VOICE_ID;
 
     while (reader->ReadHeader())
     {

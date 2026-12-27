@@ -373,7 +373,7 @@ namespace ConsoleServer
         }
 
         // The voice has [mVoiceProp] data in the files the missions read.
-        bool VoiceExists(unsigned int voiceID)
+        bool VoiceExists(VoiceProfileID voiceID)
         {
             char const* const FILES[] = {"audio\\voices_space_male.ini",
                                          "audio\\voices_space_female.ini",
@@ -397,7 +397,8 @@ namespace ConsoleServer
                         continue;
                     while (reader.ReadValue())
                     {
-                        if (reader.IsValue("voice") && CreateID(reader.GetValueString()) == voiceID)
+                        if (reader.IsValue("voice") &&
+                            (VoiceProfileID)CreateID(reader.GetValueString()) == voiceID)
                             return true;
                     }
                 }
@@ -423,7 +424,7 @@ namespace ConsoleServer
             char name[sizeof(slot.Voice)];
             Narrow(args, name, sizeof(name));
             bool const trent = _stricmp(name, "trent_voice") == 0;
-            if (name[0] == '\0' || (!trent && !VoiceExists(CreateID(name))))
+            if (name[0] == '\0' || (!trent && !VoiceExists((VoiceProfileID)CreateID(name))))
             {
                 Print(COLOUR_ERROR, L"Voice not found.");
                 return;

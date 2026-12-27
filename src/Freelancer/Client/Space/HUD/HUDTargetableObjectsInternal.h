@@ -51,4 +51,4 @@ Vector EdgeArrowPoint(Vector const& local, float sideFraction, float topFraction
 // scale is in units at EDGE_ARROW_DEPTH.
 bool IsCursorOverEdgeArrow(Vector const& arrowPos, float scale);
 
-void QueueHazardVoiceLine(unsigned voiceID);
+void QueueHazardVoiceLine(VoiceLineID lineID);

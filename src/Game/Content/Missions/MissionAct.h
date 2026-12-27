@@ -208,7 +208,7 @@ public:
     void Execute() override;
 
 private:
-    unsigned int m_MessageID;
+    VoiceLineID m_MessageID;
 };
 
 // Act_PlaySoundEffect: plays a sound effect for the player.
@@ -848,9 +848,9 @@ public:
 private:
     FixedString<0x30> m_Sender;
     FixedString<0x30> m_Receiver;  // a label, "Player" or "anyone"
-    unsigned int m_TextID;
+    VoiceLineID m_TextID;
     Costume m_SpeakerCostume;
-    unsigned int m_VoiceID;
+    VoiceProfileID m_VoiceID;
     unsigned int m_CaptionIDs;
     int m_Duration;            // seconds, 1 to 10, or -1 for the default
 };
@@ -866,9 +866,9 @@ public:
 private:
     FixedString<0x30> m_Receiver;
     Costume m_SpeakerCostume;
-    unsigned int m_VoiceID;
+    VoiceProfileID m_VoiceID;
     unsigned int m_CaptionIDs;
-    unsigned int m_TextID;
+    VoiceLineID m_TextID;
     int m_Duration;            // seconds, 1 to 10, or -1 for the default
 };
 

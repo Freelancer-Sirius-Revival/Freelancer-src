@@ -371,8 +371,8 @@ namespace
 // The receiver gets it. A broadcast also goes to every player within broadcast_distance of the
 // sender. Without a sender everyone gets a broadcast, and in single player every comm.
 // Retail: 0x06d0db30
-void CStarSystem::SendComm(WorldObjectID senderID, WorldObjectID receiverID, unsigned int voiceID,
-                           Costume const& cost, unsigned int captionIDs, unsigned int const* textIDs,
+void CStarSystem::SendComm(WorldObjectID senderID, WorldObjectID receiverID, VoiceProfileID voiceID,
+                           Costume const& cost, unsigned int captionIDs, VoiceLineID const* textIDs,
                            int textCount, unsigned int permutationIDs, float duration, bool broadcast)
 {
     bool noSender = false;

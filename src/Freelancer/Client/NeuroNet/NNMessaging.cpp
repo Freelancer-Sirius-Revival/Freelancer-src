@@ -20,11 +20,11 @@ namespace
 {
     struct NNVoiceMessage
     {
-        unsigned MsgID;
+        VoiceLineID MsgID;
         bool KeyBit2;
         ISoundSource* Source;
 
-        NNVoiceMessage(unsigned msgID, bool keyBit2)
+        NNVoiceMessage(VoiceLineID msgID, bool keyBit2)
             : MsgID(msgID), KeyBit2(keyBit2), Source(nullptr)
         {
         }
@@ -47,7 +47,7 @@ namespace
 
     std::list<NNVoiceMessage> s_NNVoiceQueue;
 
-    unsigned s_NNVoiceID = 0;
+    VoiceProfileID s_NNVoiceID = NO_VOICE_ID;
     CVoiceProfile* s_NNVoiceProfile = nullptr;
 
     // Further lines are dropped with a warning.
@@ -93,7 +93,7 @@ namespace
     }
 
     // Retail: 0x00489b50
-    void NNVoiceQueuePush(unsigned msgID, bool keyBit2)
+    void NNVoiceQueuePush(VoiceLineID msgID, bool keyBit2)
     {
         int const countBefore = (int)s_NNVoiceQueue.size();
         if (countBefore >= NN_VOICE_QUEUE_CAPACITY)
@@ -121,7 +121,7 @@ namespace
 // Retail: 0x00489de0
 void NNVoiceInit()
 {
-    s_NNVoiceID = CreateID("NNVoice");
+    s_NNVoiceID = (VoiceProfileID)CreateID("NNVoice");
     s_NNVoiceProfile = LookupClientVoice(s_NNVoiceID);
 }
 
@@ -146,7 +146,7 @@ void NNVoiceTick(float)
 }
 
 // Retail: 0x00489e80
-void NNVoiceEnqueue(unsigned msgID, bool keyBit2)
+void NNVoiceEnqueue(VoiceLineID msgID, bool keyBit2)
 {
     NNVoiceQueuePush(msgID, keyBit2);
 }
@@ -154,5 +154,5 @@ void NNVoiceEnqueue(unsigned msgID, bool keyBit2)
 // Retail: 0x00489ea0
 void NNVoiceEnqueueByName(char const* name)
 {
-    NNVoiceQueuePush(CreateID(name), false);
+    NNVoiceQueuePush((VoiceLineID)CreateID(name), false);
 }

@@ -407,7 +407,7 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
         info->SystemID = saved.SystemID;
         info->BaseID = saved.BaseID;
         info->LocationID = saved.LocationID;
-        info->VoiceID = CreateID(saved.Voice.Data);
+        info->VoiceID = (VoiceProfileID)CreateID(saved.Voice.Data);
         info->Rank = saved.Rank;
         info->BaseCostume.CopyFrom(&saved.BaseCostume);
         info->ComCostume.CopyFrom(&saved.ComCostume);

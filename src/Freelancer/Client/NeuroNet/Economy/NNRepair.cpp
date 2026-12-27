@@ -60,7 +60,7 @@ namespace
     char const SELECT_SOUND[] = "ui_select_item";
     wchar_t const COUNT_FORMAT[] = L"%d";
 
-    unsigned const NN_VOICE_REPAIR_COMPLETE_ID = CreateID("repair_complete");
+    VoiceLineID const NN_VOICE_REPAIR_COMPLETE_ID = (VoiceLineID)CreateID("repair_complete");
 
     // [Repair] equipment_cost_fraction: the part of the price that the repair of a destroyed item
     // costs.

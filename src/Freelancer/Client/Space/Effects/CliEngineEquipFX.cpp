@@ -25,7 +25,7 @@ namespace
 {
     bool const ENGINE_SOUND_LOOP[ENGINE_SOUND_COUNT] = {true, false, true, false, false, true, false, false, false};
 
-    unsigned const ENGINE_DESTROYED_ID = CreateID("engine_destroyed");
+    VoiceLineID const ENGINE_DESTROYED_ID = (VoiceLineID)CreateID("engine_destroyed");
     float const ENGINE_FX_FULL = 1.0f;
     float const ENGINE_RUMBLE_MIN_SPEED = 0.001f;
 

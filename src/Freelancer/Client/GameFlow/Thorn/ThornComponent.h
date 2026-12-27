@@ -9,6 +9,7 @@
 
 #include "EngBase/IEngineInstance.h"
 #include "Common/Csys.h"
+#include "Common/IDTypes.h"
 #include "Thorn/Controls.h"
 #include "Thorn/Thorn.h"
 
@@ -128,7 +129,7 @@ struct CThornComponent : ICompoundControl,
     // Called when all objects of the script exist. table can have null entries.
     virtual void SetSpawnTable(CThornComponent** table, int count);
     // Only a character answers true, when actorName is its name.
-    virtual bool FindActor(char const* actorName, void** outVoiceID, CCharacterObject** outActor) const;
+    virtual bool FindActor(char const* actorName, VoiceProfileID* outVoiceID, CCharacterObject** outActor) const;
     // INVALID_INSTANCE_INDEX for entities without one.
     virtual InstanceIndex GetEngineInstance() const = 0;
     virtual void DrawEffects(ICamera* camera);

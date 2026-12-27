@@ -457,9 +457,10 @@ void IServerImpl::MineAsteroid(StarSystemID systemID, const Vector& position, Ga
     PushToServer(packet);
 }
 
-void IServerImpl::CommComplete(WorldObjectID senderID, WorldObjectID receiverID, unsigned int msgID, CommResult result)
+void IServerImpl::CommComplete(WorldObjectID senderID, WorldObjectID receiverID, VoiceLineID msgID, CommResult result)
 {
-    SendToServer<CCommCompletePacket>(this, (unsigned int)senderID, (unsigned int)receiverID, msgID, (unsigned int)result);
+    SendToServer<CCommCompletePacket>(this, (unsigned int)senderID, (unsigned int)receiverID,
+                                      (unsigned int)msgID, (unsigned int)result);
 }
 
 void IServerImpl::RequestCreateShip(GameClientID sessionID)

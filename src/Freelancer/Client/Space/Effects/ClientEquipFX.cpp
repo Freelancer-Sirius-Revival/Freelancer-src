@@ -20,9 +20,9 @@
 // Constants local to this file.
 namespace
 {
-    unsigned const REPAIR_DROID_ACTIVATED_ID = CreateID("repair_droid_activated");
-    unsigned const REPAIR_DROID_DEACTIVATED_ID = CreateID("repair_droid_deactivated");
-    unsigned const REPAIR_DROID_EXHAUSTED_ID = CreateID("repair_droid_exhausted");
+    VoiceLineID const REPAIR_DROID_ACTIVATED_ID = (VoiceLineID)CreateID("repair_droid_activated");
+    VoiceLineID const REPAIR_DROID_DEACTIVATED_ID = (VoiceLineID)CreateID("repair_droid_deactivated");
+    VoiceLineID const REPAIR_DROID_EXHAUSTED_ID = (VoiceLineID)CreateID("repair_droid_exhausted");
 } // namespace
 
 // Retail: 0x00531a30

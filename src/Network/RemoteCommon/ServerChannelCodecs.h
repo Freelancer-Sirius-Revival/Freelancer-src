@@ -50,7 +50,7 @@ struct RPCServerCreateObjectFields
     UniverseBaseID DockingBaseID;
     int VibeHandle;
     RPCServerCostume Costume;           // CostumeHead to CostumeAccessory
-    unsigned int VoiceID;
+    VoiceProfileID VoiceID;
     Vector Position;
     Quaternion Orientation;
     int HitPts;

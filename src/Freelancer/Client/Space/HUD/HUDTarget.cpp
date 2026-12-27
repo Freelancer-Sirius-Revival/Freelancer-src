@@ -71,7 +71,7 @@ namespace
     // [TargetPanel] always_show_wireframe: the view of the target is drawn in every mode.
     bool s_AlwaysShowWireframe = false;
 
-    unsigned const SCANNING_CARGO_VOICE_ID = CreateID("scanning_cargo");
+    VoiceLineID const SCANNING_CARGO_LINE_ID = (VoiceLineID)CreateID("scanning_cargo");
 
     // Meters. Beyond it the trade button is hidden, and an open trade ends.
     float s_TradeRange = 1500.0f;
@@ -1709,7 +1709,7 @@ void CHUDTarget::OpenScanner()
     {
         return;
     }
-    NNVoiceEnqueue(SCANNING_CARGO_VOICE_ID, false);
+    NNVoiceEnqueue(SCANNING_CARGO_LINE_ID, false);
 
     EquipDescVector cargo;
     if (player->ScanCargo(scanTarget, cargo) != 0)

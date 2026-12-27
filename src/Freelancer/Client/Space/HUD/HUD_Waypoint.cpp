@@ -41,7 +41,7 @@ namespace
 {
     CHUD_Waypoint* s_HUDWaypoint = nullptr;
 
-    unsigned const VOICE_OBJECTIVE_REACHED = CreateID("objective_reached");
+    VoiceLineID const VOICE_OBJECTIVE_REACHED = (VoiceLineID)CreateID("objective_reached");
 
     float const SCALE_ZERO_DISTANCE = 15.0f;
     float const SCALE_FULL_DISTANCE = 100.0f;
@@ -69,9 +69,9 @@ namespace
 
     DecompExtended::Registration s_WaypointKeysRegistration(WAYPOINT_KEYS);
 
-    void QueueWaypointVoice(unsigned voiceID)
+    void QueueWaypointVoice(VoiceLineID lineID)
     {
-        NNVoiceEnqueue(voiceID, false);
+        NNVoiceEnqueue(lineID, false);
     }
 
     CClientGameobj* AsGameobj(IObjRW* obj)

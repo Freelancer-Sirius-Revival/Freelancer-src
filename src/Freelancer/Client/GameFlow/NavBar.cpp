@@ -131,10 +131,10 @@ namespace
 
     DecompExtended::Registration s_NavBarKeysRegistration(NAV_BAR_KEYS);
 
-    unsigned const NAV_BAR_VOICE_NO_ENGINE = CreateID("must_have_mounted_engine_to_launch");
-    unsigned const NAV_BAR_VOICE_NO_POWER =
-        CreateID("must_have_mounted_power_plant_to_launch");
-    unsigned const NAV_BAR_VOICE_NO_SCANNER = CreateID("must_have_mounted_scanner_to_launch");
+    VoiceLineID const NAV_BAR_VOICE_NO_ENGINE = (VoiceLineID)CreateID("must_have_mounted_engine_to_launch");
+    VoiceLineID const NAV_BAR_VOICE_NO_POWER =
+        (VoiceLineID)CreateID("must_have_mounted_power_plant_to_launch");
+    VoiceLineID const NAV_BAR_VOICE_NO_SCANNER = (VoiceLineID)CreateID("must_have_mounted_scanner_to_launch");
 
     // Where the tab of a window slides to.
     Vector const NAV_BAR_REPAIR_TARGET = {0.0f, -0.35f, 0.0f};

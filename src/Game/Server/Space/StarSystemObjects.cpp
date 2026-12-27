@@ -400,7 +400,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
         parms.SpaceCostume.AccessoryIDs[index] = 0;
     parms.SpaceCostume.AccessoryCount = 0;
-    parms.VoiceID = 0;
+    parms.VoiceID = NO_VOICE_ID;
     parms.NicknameSrc.ID = 0;
     parms.VisitValue = 0;
     parms.ParentNicknameID = 0;

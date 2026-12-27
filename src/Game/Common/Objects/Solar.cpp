@@ -697,7 +697,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         }
         else if (reader.IsValue("voice"))
         {
-            parms.VoiceID = CreateID(reader.GetValueString());
+            parms.VoiceID = (VoiceProfileID)CreateID(reader.GetValueString());
         }
         else if (reader.IsValue("comm_appr"))
         {

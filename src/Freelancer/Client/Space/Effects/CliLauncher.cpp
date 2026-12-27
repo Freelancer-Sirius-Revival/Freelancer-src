@@ -422,12 +422,12 @@ LauncherAnimHandle::~LauncherAnimHandle()
 namespace
 {
     // Voice messages for the player's own equipment.
-    unsigned const MINE_DROPPER_DESTROYED_ID = CreateID("mine_dropper_destroyed");
-    unsigned const CM_DROPPER_DESTROYED_ID =
-        CreateID("countermeasure_dropper_destroyed");
-    unsigned const GUN_DESTROYED_ID = CreateID("gun_destroyed");
-    unsigned const LAUNCHER_DESTROYED_ID = CreateID("launcher_destroyed");
-    unsigned const TURRET_DESTROYED_ID = CreateID("turret_destroyed");
+    VoiceLineID const MINE_DROPPER_DESTROYED_ID = (VoiceLineID)CreateID("mine_dropper_destroyed");
+    VoiceLineID const CM_DROPPER_DESTROYED_ID =
+        (VoiceLineID)CreateID("countermeasure_dropper_destroyed");
+    VoiceLineID const GUN_DESTROYED_ID = (VoiceLineID)CreateID("gun_destroyed");
+    VoiceLineID const LAUNCHER_DESTROYED_ID = (VoiceLineID)CreateID("launcher_destroyed");
+    VoiceLineID const TURRET_DESTROYED_ID = (VoiceLineID)CreateID("turret_destroyed");
 
     // The player's ship exists and has hit points left.
     bool IsLivePlayerHost(CClientGameobj* host)
@@ -667,7 +667,7 @@ void CCliGunFX::Notify(Event code, void* param)
         if (IsLivePlayerHost(m_Host))
         {
             CEGun const* const gun = static_cast<CEGun const*>(m_Equip);
-            unsigned msgID = 0;
+            VoiceLineID msgID = NO_LINE_ID;
             if (gun->GunArch()->AutoTurret)
                 msgID = TURRET_DESTROYED_ID;
             else if (gun->MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)

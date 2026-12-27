@@ -11,7 +11,7 @@ using CServerSetMissionFailuresPacket = CScalarPacket<FLPACKET_SERVER_SETMISSION
 // 0x43. Value starts uninitialised.
 using CServerSetStoryCuePacket = CScalarPacket<FLPACKET_SERVER_SET_STORY_CUE, unsigned int, false>;
 // 0x56.
-using CServerSendNNMessagePacket = CScalarPacket<FLPACKET_SERVER_SENDNNMESSAGE, unsigned int, true>;
+using CServerSendNNMessagePacket = CScalarPacket<FLPACKET_SERVER_SENDNNMESSAGE, VoiceLineID, true>;
 // 0x59. Value starts uninitialised.
 using CServerPlaySoundEffectPacket = CScalarPacket<FLPACKET_SERVER_PLAY_SOUND_EFFECT, unsigned int, false>;
 // 0x5a. Value starts uninitialised.
@@ -271,10 +271,10 @@ public:
         unsigned int* outLength) override;
     WorldObjectID SenderID;
     WorldObjectID ReceiverID;
-    unsigned int VoiceID;
+    VoiceProfileID VoiceID;
     Costume Body;
     unsigned int CaptionIDs;
-    std::vector<unsigned int> TextIDs;
+    std::vector<VoiceLineID> TextIDs;
     unsigned int PermutationIDs;      // only the low word is sent
     float Duration;             // sent as one byte
     // Decides whether the costume is sent. The remote receiver passes false to the game.

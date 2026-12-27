@@ -76,7 +76,7 @@ public:
     CSystemInfo* MissionSystem = nullptr;
     // The costume of the mission commander, from [FactionProps].
     int McCostume = 0;
-    unsigned int VoiceID = 0;
+    VoiceProfileID VoiceID = NO_VOICE_ID;
     UniverseBaseID OfferBase = NO_BASE_ID;
     ReputationGroupID OfferGroup = NO_AFFILIATION;
     ReputationGroupID HostileGroup = NO_AFFILIATION;
