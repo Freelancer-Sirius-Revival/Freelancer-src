@@ -34,10 +34,6 @@ void ChatRegisterTextStyles();
 // The target with which the input line opens. An open input line gets it too.
 void ChatSetInputTarget(ChatID target);
 
-// [Chat] input_width and input_height, as fractions of the screen.
-extern float g_ChatInputWidth;
-extern float g_ChatInputHeight;
-
 struct ChatPlayerInfo
 {
     // 0 without a group.

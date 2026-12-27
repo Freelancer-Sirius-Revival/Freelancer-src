@@ -55,9 +55,20 @@ namespace
         return group == nullptr || group->GetGroupMembers().empty();
     }
 
+    // As fractions of the screen.
+    float s_ChatInputWidth = 0.46f;
+    float s_ChatInputHeight = 0.065f;
     bool s_InputHistoryKeys = true;
 
     const DecompExtended::Key CHAT_INPUT_KEYS[] = {
+        DecompExtended::Float("Chat", "input_width", &s_ChatInputWidth, 0.46f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
+                            "Width of the chat input line; the line stays centred.")
+            .AtLeast(0.0),
+        DecompExtended::Float("Chat", "input_height", &s_ChatInputHeight, 0.065f,
+                            DecompExtended::SIDE_CLIENT, "screen units",
+                            "Height of the chat input line.")
+            .AtLeast(0.0),
         DecompExtended::Bool("Chat", "input_history_keys", &s_InputHistoryKeys, true,
                            DecompExtended::SIDE_CLIENT,
                            "Ctrl+Up and Ctrl+Down in the chat input line step through this "
@@ -259,8 +270,8 @@ bool CChatTextInputDisplay::Create(CWin3D* newParent, void* /*Data*/)
     m_Background.TileHeight = 0.0533f;
     m_Background.Name.assign("ChatBackground");
 
-    m_NormWidth = g_ChatInputWidth;
-    m_NormHeight = g_ChatInputHeight;
+    m_NormWidth = s_ChatInputWidth;
+    m_NormHeight = s_ChatInputHeight;
 
     LoadIDsTextIntoRdl(IDS_CHAT_SYSTEM, m_PrefixSystem, L"DEBUG - system");
     LoadIDsTextIntoRdl(IDS_CHAT_LOCAL, m_PrefixLocal, L"DEBUG - local");

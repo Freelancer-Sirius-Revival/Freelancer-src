@@ -40,9 +40,6 @@ const ChatID CHAT_ID_GROUP_INVITE(ChatAddress::GROUP_CONTROL);
 
 ChatState* g_Chat = nullptr;
 
-float g_ChatInputWidth = 0.46f;
-float g_ChatInputHeight = 0.065f;
-
 namespace
 {
     // Messages in the history.
@@ -87,14 +84,6 @@ namespace
         DecompExtended::Float("Chat", "input_y", &s_ChatInputY, -0.265f,
                             DecompExtended::SIDE_CLIENT, "screen units",
                             "Vertical position of the chat input line on the screen."),
-        DecompExtended::Float("Chat", "input_width", &g_ChatInputWidth, 0.46f,
-                            DecompExtended::SIDE_CLIENT, "screen units",
-                            "Width of the chat input line; the line stays centred.")
-            .AtLeast(0.0),
-        DecompExtended::Float("Chat", "input_height", &g_ChatInputHeight, 0.065f,
-                            DecompExtended::SIDE_CLIENT, "screen units",
-                            "Height of the chat input line.")
-            .AtLeast(0.0),
         DecompExtended::Int("Chat", "input_max_chars", &s_ChatInputMaxChars, 127,
                           DecompExtended::SIDE_CLIENT, "characters",
                           "Maximum characters per chat message. Original: 80.")
@@ -686,7 +675,9 @@ void ChatSetInputOpen(bool open)
             input = WinFactoryCreate("CTID", "ChatTextInputDisplay", nullptr, nullptr);
             if (input == nullptr)
                 return;
-            Vector const position = {g_ChatInputWidth * -0.5f, s_ChatInputY, -1.0f};
+            // Centred; the position is the left edge.
+            CWinControl const* const created = static_cast<CWinControl*>(input);
+            Vector const position = {-created->HalfExtents.x, s_ChatInputY, -1.0f};
             input->SetPosition(&position);
         }
         CChatTextInputDisplay* const line = static_cast<CChatTextInputDisplay*>(input);
