@@ -56,6 +56,7 @@ In multiplayer, the larger viewing distances, roll in mouse flight, diagonal str
 | Mouse wheel in ship previews | No effect. | Moves the camera 3 m per notch. `[ShipPreview] zoom_speed = 0` |
 | Screenshots | BMP files. | PNG files. `[Screenshots] format = bmp` |
 | Slider for total sound elements | 8 to 32. | 32 to 120. `[Sound] sound_elements_min = 8`, `sound_elements_max = 32` |
+| Sounds at the same time | At most 24. | At most 128. The slider for total sound elements can set fewer. `maxSoundChannels = 24` in `[SoundManager]` of `DACOM.INI` |
 | Scene of the main menu | Picked once per start of the game. | Picked at each return to the menu. `[MainMenu] new_intro_each_visit = false` |
 | Sector names | Row number first (Sector 4C). | Column letter first (Sector C4). `[Interface] sector_letter_first = false` |
 | Caption for entering or leaving a named zone, such as a nebula | None. | Shown. `[ArrivalText] show_zone_names = false` |

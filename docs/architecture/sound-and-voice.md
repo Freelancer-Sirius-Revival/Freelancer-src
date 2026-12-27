@@ -136,7 +136,7 @@ to: sources\.resize\(maxVoices\);
 caption: The sources with the highest scores go to the mixer.
 :::
 
-Two limits apply. The option for the total sound elements sets how many sources the client passes on. `maxSoundChannels` in the `[SoundManager]` section of `dacom.ini` sets how many of them SoundManager.dll plays. The stock value is 24, so a higher value of the option has no effect until `maxSoundChannels` is raised too.
+Two limits apply. The option for the total sound elements sets how many sources the client passes on. `maxSoundChannels` in the `[SoundManager]` section of `dacom.ini` sets how many of them SoundManager.dll plays. It is 128, more than the option allows. The original value is 24, so there the option has no effect above 24.
 
 A source that is out of range or over the limit continues silently. When it is heard again, it plays from the position that it has reached by then.
 
@@ -257,7 +257,7 @@ The name of a base without `msg_id_prefix` is missing in the message. A faction 
 
 ### Limits on the server
 
-The server limits the chatter around a place, so that a battle does not fill the channel. [[IsGcsCommAllowed]] compares the time since the last message of the same category within 10 km.
+The server limits the chatter around a place, so that a battle does not fill the channel. [[IsGcsCommAllowed]] compares the time since the last message of the same category within 10 km in the same system.
 
 | Category | Shortest interval | Chance |
 |---|---|---|
@@ -268,6 +268,10 @@ The server limits the chatter around a place, so that a battle does not fill the
 | Docking granted | 12 s | 1 |
 | Patrol or trade report | 30 s | 1 |
 | Every other category | 15 s | 1 |
+
+> **Original bug, fixed in the decomp:** [GA-248](../retail_bugs_fixed.md#ga-248)
+>
+> The server compares only the coordinates, so a message in one system blocks messages at the same place in other systems.
 
 Messages about docking that go to a player have no limit. `[Comm] npc_chatter = false` in [decomp_extended.ini](../ini/decomp_extended.md#comm) turns all of these messages off. Mission dialogue is separate: `Act_SendComm` and `Act_EtherComm` send one named line without these limits.
 
@@ -291,7 +295,13 @@ The window opens only for messages to the player from a speaker with a costume. 
 |---|---|---|
 | 0 and higher | mission dialogue | Waits. It ends a message with a negative priority. |
 | -1, -2 | cargo scans | Waits, and ends a message with a lower priority. It is dropped while a message with a higher priority plays. |
-| -3 and lower | combat -4 and -5, docking and patrols -6 | Dropped. If its priority is higher than that of the playing message, that message ends too. |
+| -3 and lower | combat -4 and -5, docking and patrols -6 | Ends a message with a lower priority and plays after it. Otherwise it is dropped. |
+
+A message that ends another one starts when the channel is free, after the linger time of the ended message (0.5 s for most). A message from a speaker who is too far away ends none.
+
+> **Original bug, fixed in the decomp:** [CB-284](../retail_bugs_fixed.md#cb-284)
+>
+> A message with a priority of -3 or lower ends a message of lower priority and is then dropped itself. In a battle the player hears neither to the end.
 
 A message to the player has its full level at every distance. For other messages the level depends on the distance between the player's ship and the speaker:
 
@@ -311,7 +321,7 @@ An unknown line is skipped with the warning `invalid MSG id` in the log. The oth
 | `[Data] sounds`, `[Data] voices` | `freelancer.ini` | Files with sounds and voices, one key for each file |
 | `[CFG]` | `audio\SoundCFG.ini` | Fade time of music, [ducking](#/guide/sound-and-voice?section=level), panning of messages. The [table](../ini/client-audio-misc.md#3-soundcfgini) lists the keys that the game reads. |
 | `[Constants] MUSIC_CROSS_FADE_DELAY`, `[CommConsts]` | `constants.ini` | Time between music changes, distances and levels of messages |
-| `[SoundManager] maxSoundChannels` | `dacom.ini` | Sounds at the same time (24) |
+| `[SoundManager] maxSoundChannels` | `dacom.ini` | Sounds at the same time (128, original: 24) |
 | Dialogue, effects and music volume, 3D sound | options, audio page | Volume of the categories. The effects slider also sets the interface volume, the music slider the ambience volume. |
 | Total sound elements | options, video page | Sources that the client passes to the mixer |
 | Maximum sound distance | options, video page | Factor for `max` of every `range` |

@@ -936,7 +936,7 @@ void __cdecl EnableGcsListenerCategory(GcsEventType category)
     s_GcsListenerCategories.insert(category);
 }
 
-// Only positions are compared, so a comm in another system can also suppress this one.
+// A recent comm of the category near the speaker in the same system suppresses this one.
 // Retail: 0x06eebd10
 bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsigned int speaker,
                               unsigned int listener)
@@ -987,6 +987,8 @@ bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsign
     std::list<GcsRecentComm>::iterator nearbyComm = recent.begin();
     for (; nearbyComm != recent.end(); ++nearbyComm)
     {
+        if (nearbyComm->System != system)
+            continue;
         float const deltaX = nearbyComm->Position.x - position.x;
         float const deltaY = nearbyComm->Position.y - position.y;
         float const deltaZ = nearbyComm->Position.z - position.z;
