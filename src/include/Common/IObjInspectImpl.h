@@ -136,12 +136,12 @@ struct IObjAffect
     virtual int UseItem(unsigned short equipID, unsigned count, GameClientID sourceClient) = 0;
     // Removes count units of cargo, or all if there are fewer.
 
-    virtual int RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
+    virtual int RequestEvent(RequestEventType requestType, WorldObjectID const* targetID, WorldObjectID const* secondID,
                         bool noTimeout, CRequestCB* callback) = 0;
     // Only one request can be open at a time.
 
     // unusedValue is 0 for a dock or a trade lane and -1 for a formation; nothing reads it.
-    virtual int RequestCancel(RequestEventType requestType, unsigned const* targetID, int unusedValue) = 0;
+    virtual int RequestCancel(RequestEventType requestType, WorldObjectID const* targetID, int unusedValue) = 0;
 
     // The direction goes from entranceRing to secondRing. midLane starts at full speed.
     virtual int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
@@ -152,7 +152,7 @@ struct IObjAffect
     virtual int PlayShipVoice(int notice) = 0;
     // notice is a ShipVoiceNotice. The server does not support it.
 
-    virtual int LaunchComplete(unsigned baseObjID) = 0;
+    virtual int LaunchComplete(WorldObjectID baseObjID) = 0;
     // Ends the launch.
 
     virtual int JumpInComplete(StarSystemID systemID) = 0;
@@ -208,7 +208,7 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     Transform const& GetTransform() const override;  // retail: get_transform
     Matrix const& GetOrientation() const override;  // retail: get_orientation
     long GetIndex() const override;  // retail: get_index
-    unsigned int const GetID() const override;  // retail: get_id
+    WorldObjectID const GetID() const override;  // retail: get_id
     int GetGoodID(TradeGoodID& outID) const override;  // retail: get_good_id
     // retail: get_archetype_extents
     int GetArchetypeExtents(Vector& minimum, Vector& maximum) const override;
@@ -334,7 +334,7 @@ public:
     // retail: get_lane_direction
     int GetLaneDirection(Transform const& xform, bool* outDir) const override;
     int GetRingSide(Transform const& xform, bool* outSide) const override;  // retail: get_ring_side
-    int TraverseRings(Uint& outRing, bool forward) const override;  // retail: traverse_rings
+    int TraverseRings(WorldObjectID& outRing, bool forward) const override;  // retail: traverse_rings
     bool IsDying() const override;  // retail: is_dying
 
 };

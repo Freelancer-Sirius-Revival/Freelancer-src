@@ -115,7 +115,7 @@ bool CBaseFollowerBehavior::UpdatePlayerCatchUp(IObjRW const* watched, int& outR
             {
                 pub::AI::CDirectiveGotoOp op;
                 op.GotoKind = GOTO_KIND_OBJECT;
-                op.TargetID = (int32_t)watched->GetID();
+                op.TargetID = watched->GetID();
                 op.ArrivalRange = PLAYER_CATCH_UP_ARRIVAL_RANGE;
                 m_GotoDelegate->OnApplyDirective(&op);
                 m_GotoDelegate->OnEngage();
@@ -227,7 +227,7 @@ int CBaseFollowerBehavior::OnUpdate()
         return BEHAVIOR_UPDATE_ABORTED;
 
     {
-        unsigned int pendingDockTargetID = 0;
+        WorldObjectID pendingDockTargetID = NO_OBJECT_ID;
         if (rec->TryGetLeaderDockTargetID(&pendingDockTargetID) != 0)
         {
             m_MatchThrottle.Commit();
@@ -268,10 +268,10 @@ int CBaseFollowerBehavior::OnUpdate()
         return delegateResult;
 
     {
-        unsigned int pendingExitGateID = 0;
+        WorldObjectID pendingExitGateID = NO_OBJECT_ID;
         if (rec->TryGetLeaderExitGateID(&pendingExitGateID))
         {
-            rec->SetLeaderExitGateID(0);
+            rec->SetLeaderExitGateID(NO_OBJECT_ID);
             m_LeaderLeftSystem = true;
             return BEHAVIOR_UPDATE_BUSY;
         }
@@ -416,7 +416,7 @@ void CBaseFollowerBehavior::SlideStrafeBurst(StrafeDir dir)
 }
 
 // Retail: 0x062cf300
-void CBaseFollowerBehavior::OnObjectLeftSystem(unsigned int leftID)
+void CBaseFollowerBehavior::OnObjectLeftSystem(WorldObjectID leftID)
 {
     IObjRW const* const lead = WatchedObject(m_LeadWatcher);
     if (lead == nullptr)
@@ -436,7 +436,7 @@ void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
     BehaviorTradelaneEvent const* const lane =
         static_cast<BehaviorTradelaneEvent const*>(event->Data);
     IObjRW const* const watched = m_SysMgr->FormationLeaders.GetCurrentLeader();
-    unsigned int watchedID = 0;
+    WorldObjectID watchedID = NO_OBJECT_ID;
     if (watched != nullptr)
         watchedID = watched->GetID();
     if (lane->EnteringLane == 0 && watchedID == lane->ShipID && lane->ExitRequested != 0)
@@ -464,7 +464,7 @@ void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
     m_LeftTradeLane = true;
     if (m_DockDelegateActive)
         return;
-    unsigned int zero = 0;
+    WorldObjectID zero = NO_OBJECT_ID;
     (void)ObjAffectOf(m_OwnerContext)->RequestCancel(REQUEST_EVENT_TRADELANE, &zero, 0);
 }
 

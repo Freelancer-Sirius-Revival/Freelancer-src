@@ -50,7 +50,7 @@ class COMMON_API CDirectiveGotoOp : public CBaseOp  // retail: DirectiveGotoOp
 public:
     int32_t GotoKind;              // a GotoKind, default none
     Vector  Destination;           // for GOTO_KIND_POINT
-    int32_t TargetID;              // for GOTO_KIND_OBJECT, only without Destination
+    WorldObjectID TargetID;        // for GOTO_KIND_OBJECT, only without Destination
     // For GOTO_KIND_SPLINE. The start is P1 and the end P2; note the order in memory.
     Vector  SplineP1;
     Vector  SplineP2;
@@ -62,7 +62,7 @@ public:
     uint8_t FlyThrough;
     uint8_t GotoCruise;           // "goto_cruise"
     uint8_t GotoNoCruise;         // "goto_no_cruise", not together with GotoCruise
-    uint32_t TetherObjectID;
+    WorldObjectID TetherObjectID;
     float   TetherNearRange;       // 200
     float   TetherFarRange;        // 500, at least TetherNearRange
     float   TetherCruiseRatio;     // 0
@@ -77,7 +77,7 @@ public:
 class COMMON_API CDirectiveFollowOp : public CBaseOp  // retail: DirectiveFollowOp
 {
 public:
-    Uint   TargetID;               // not 0
+    WorldObjectID TargetID;        // not 0
     float  FollowDistance;
     // In the space of the leader.
     float  FollowOffsetX;
@@ -93,11 +93,11 @@ public:
 class COMMON_API CDirectiveFaceOp : public CBaseOp  // retail: DirectiveFaceOp
 {
 public:
-    int32_t  Mode;                 // a FaceKind, not 0
-    Uint     TargetID;             // for FACE_KIND_OBJECT
-    Vector   FacePoint;            // for FACE_KIND_POINT
-    Matrix   Orientation;          // for FACE_KIND_ORIENTATION
-    uint8_t  KillEngine;          // 1
+    int32_t  Mode;           // a FaceKind, not 0
+    WorldObjectID TargetID;  // for FACE_KIND_OBJECT
+    Vector   FacePoint;      // for FACE_KIND_POINT
+    Matrix   Orientation;    // for FACE_KIND_ORIENTATION
+    uint8_t  KillEngine;     // 1
 
     CDirectiveFaceOp();
     CDirectiveFaceOp& operator=(CDirectiveFaceOp const& other) = delete;
@@ -108,7 +108,7 @@ public:
 class COMMON_API CDirectiveStrafeOp : public CBaseOp  // retail: DirectiveStrafeOp
 {
 public:
-    Uint   TargetID;               // not 0
+    WorldObjectID TargetID;        // not 0
 
     CDirectiveStrafeOp();
     CDirectiveStrafeOp& operator=(CDirectiveStrafeOp const& other) = delete;
@@ -119,7 +119,7 @@ public:
 class COMMON_API CDirectiveTrailOp : public CBaseOp  // retail: DirectiveTrailOp
 {
 public:
-    Uint   TargetID;               // not 0
+    WorldObjectID TargetID;        // not 0
     float  TrailDistance;
 
     CDirectiveTrailOp();
@@ -131,7 +131,7 @@ public:
 class COMMON_API CDirectiveRamOp : public CBaseOp  // retail: DirectiveRamOp
 {
 public:
-    Uint   TargetID;
+    WorldObjectID TargetID;
 
     CDirectiveRamOp();
     CDirectiveRamOp& operator=(CDirectiveRamOp const& other) = delete;
@@ -142,7 +142,7 @@ public:
 class COMMON_API CDirectiveTractorBeamOp : public CBaseOp  // retail: DirectiveTractorBeamOp
 {
 public:
-    Uint    TargetID;              // not 0
+    WorldObjectID TargetID;        // not 0
 
     CDirectiveTractorBeamOp();
     CDirectiveTractorBeamOp& operator=(CDirectiveTractorBeamOp const& other) = delete;
@@ -163,7 +163,7 @@ public:
 class COMMON_API CDirectiveEvadeOp : public CBaseOp  // retail: DirectiveEvadeOp
 {
 public:
-    Uint   ThreatID;
+    WorldObjectID ThreatID;
 
     CDirectiveEvadeOp();
     CDirectiveEvadeOp& operator=(CDirectiveEvadeOp const& other) = delete;
@@ -189,13 +189,13 @@ public:
 class COMMON_API CDirectiveDockOp : public CBaseOp  // retail: DirectiveDockOp
 {
 public:
-    Uint     DockObjectID;
+    WorldObjectID DockObjectID;
     // The ring that follows a trade lane ring, 0 for none.
-    Uint     NextRingID;
+    WorldObjectID NextRingID;
     // Without it the ship chooses a dock itself.
     uint8_t  DockPortSet;
     int32_t  DockPortIndex;        // NO_DOCK_PORT
-    int32_t  TetherObjectID;
+    WorldObjectID TetherObjectID;
     float    TetherNearRange;      // 200
     float    TetherFarRange;       // 500, at least TetherNearRange
     float    TetherCruiseRatio;    // 0
@@ -208,7 +208,7 @@ public:
 class COMMON_API CDirectiveLaunchOp : public CBaseOp  // retail: DirectiveLaunchOp
 {
 public:
-    Uint    LaunchObjectID;        // not 0
+    WorldObjectID LaunchObjectID;  // not 0
     int32_t DockPortIndex;         // NO_DOCK_PORT, must be set
     // Not TERM_NONE.
     ::TerminalType TerminalType;
@@ -223,9 +223,9 @@ public:
 class COMMON_API CDirectiveInstantTradelaneOp : public CBaseOp
 {
 public:
-    Uint TradeLaneID;
-    Uint NextRingID;    // the ring after TradeLaneID, 0 if unknown
-    float SpawnOffset;  // in metres from TradeLaneID
+    WorldObjectID TradeLaneID;
+    WorldObjectID NextRingID;  // the ring after TradeLaneID, 0 if unknown
+    float SpawnOffset;         // in metres from TradeLaneID
 
     CDirectiveInstantTradelaneOp();
     CDirectiveInstantTradelaneOp& operator=(CDirectiveInstantTradelaneOp const& other) = delete;
@@ -257,7 +257,7 @@ public:
 class COMMON_API CDirectiveWaitForShip : public CBaseOp  // retail: DirectiveWaitForShip
 {
 public:
-    Uint     ShipID;
+    WorldObjectID ShipID;
 
     CDirectiveWaitForShip();
     CDirectiveWaitForShip& operator=(CDirectiveWaitForShip const& other) = delete;
@@ -353,7 +353,7 @@ struct COMMON_API CSetZoneBehaviorParams : public CBaseOp  // retail: SetZoneBeh
     // An InvertMode, default INVERT_CLEAR_USER_ZONE. That one needs no other values.
     int32_t ZoneInvertMode;
     Vector  TargetPoint;
-    Uint    TargetID;
+    WorldObjectID TargetID;
     Vector  BoxMin;
     Vector  BoxMax;
     float   Radius;                // not 0

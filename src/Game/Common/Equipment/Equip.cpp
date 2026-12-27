@@ -419,7 +419,7 @@ CEqObj* CEquip::GetOwner() const
 char const* CEquip::IdentifyEquipment() const
 {
     _snprintf(s_IdentifyEquipmentBuf, sizeof(s_IdentifyEquipmentBuf), "ID(0x%X) EQ_ID(0x%X) EQ_ARCH(%s)",
-              m_Owner->GetID(), (unsigned)m_ID, m_Arch->Nickname.GetLogString());
+              (unsigned int)m_Owner->GetID(), (unsigned)m_ID, m_Arch->Nickname.GetLogString());
     s_IdentifyEquipmentBuf[sizeof(s_IdentifyEquipmentBuf) - 1] = '\0';
     return s_IdentifyEquipmentBuf;
 }

@@ -50,7 +50,7 @@ struct ObstacleAvoidance
     unsigned char Active;                     // while the ship avoids a contact
 
     Vector ContactPoint;
-    unsigned ContactObjectID;
+    WorldObjectID ContactObjectID;
     Vector AvoidDirection;
     Vector AvoidPoint;
     unsigned char ContactFound;
@@ -66,9 +66,9 @@ struct ObstacleAvoidance
     float GetContactTimeScale() const;
 
     // False without a contact. The results then stay as they are.
-    bool GetAvoidDirection(Vector* outDirection, unsigned* outObjectID) const;
+    bool GetAvoidDirection(Vector* outDirection, WorldObjectID* outObjectID) const;
 
-    bool GetAvoidPoint(Vector* outPoint, unsigned* outObjectID) const;
+    bool GetAvoidPoint(Vector* outPoint, WorldObjectID* outObjectID) const;
 
 private:
     struct ProbeFrame;

@@ -324,9 +324,9 @@ bool AITargetList::GetOwnScanList(ScanList const*& outList, unsigned filterMask)
 }
 
 // Retail: 0x062e74a0
-IObjRW* AITargetList::FindVerifiedObject(unsigned id) const
+IObjRW* AITargetList::FindVerifiedObject(WorldObjectID id) const
 {
-    if (id == 0)
+    if (id == NO_OBJECT_ID)
         return nullptr;
 
     IObjDB* const db = m_ObjectDB;
@@ -398,8 +398,8 @@ float AITargetList::GetClosestTrailingShipDistance()
         }
 
         // Only ships that target this one.
-        unsigned const ownerID = ownerElem->Iface->GetID();
-        unsigned const candidateTargetID = candidateTarget->GetID();
+        WorldObjectID const ownerID = ownerElem->Iface->GetID();
+        WorldObjectID const candidateTargetID = candidateTarget->GetID();
         if (candidateTargetID != ownerID)
         {
             continue;
@@ -486,7 +486,7 @@ IObjInspect* AITargetList::FindClosestHostileTarget(float maxClearance)
 
 // The nearest object that the ship would hit on its way.
 // Retail: 0x062e7a30
-IObjInspect* AITargetList::FindClosestObstacleToAvoid(unsigned excludeID, unsigned typeMask)
+IObjInspect* AITargetList::FindClosestObstacleToAvoid(WorldObjectID excludeID, unsigned typeMask)
 {
     SystemManager* const sys = m_Owner;
     AITarget* const ownerElem = &sys->SelfTarget;
@@ -575,8 +575,8 @@ IObjInspect* AITargetList::FindClosestObstacleToAvoid(unsigned excludeID, unsign
             continue;
 
         {
-            unsigned const ownerID = ownerElem->Iface->GetID();
-            unsigned const candidateID = candidate.Iface->GetID();
+            WorldObjectID const ownerID = ownerElem->Iface->GetID();
+            WorldObjectID const candidateID = candidate.Iface->GetID();
             if (candidateID == ownerID)
                 continue;
         }
@@ -594,8 +594,8 @@ IObjInspect* AITargetList::FindClosestObstacleToAvoid(unsigned excludeID, unsign
         candidate.Iface->GetFormationLeader(candidateLeader);
         if (candidateLeader != nullptr && ownerFormationLeader != nullptr)
         {
-            unsigned const candidateLeaderID = candidateLeader->GetID();
-            unsigned const ownerLeaderID = ownerFormationLeader->GetID();
+            WorldObjectID const candidateLeaderID = candidateLeader->GetID();
+            WorldObjectID const ownerLeaderID = ownerFormationLeader->GetID();
             if (candidateLeaderID == ownerLeaderID)
             {
                 // Ships of one formation have to fly close to each other.

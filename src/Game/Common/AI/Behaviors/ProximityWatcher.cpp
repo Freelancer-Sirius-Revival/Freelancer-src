@@ -172,9 +172,9 @@ void ProximityWatcher::NotifyZoneChange(SystemManager const* sysMgr, IBehaviorMa
     else
         return;
 
-    unsigned const ownerID = sysMgr->SelfTarget.Iface->GetID();
+    WorldObjectID const ownerID = sysMgr->SelfTarget.Iface->GetID();
 
-    unsigned const watchedID = obj->GetID();
+    WorldObjectID const watchedID = obj->GetID();
 
     (void)behaviorMgr->NotifyTetherEvent(
         ownerID, watchedID, (pub::AI::CContentCallback::TetherStatusType)code, refPoint);

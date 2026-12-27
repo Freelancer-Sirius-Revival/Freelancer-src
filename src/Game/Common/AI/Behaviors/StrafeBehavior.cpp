@@ -112,7 +112,7 @@ bool CStrafeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     if (directiveOp != nullptr)
     {
-        unsigned const opTarget = static_cast<pub::AI::CDirectiveStrafeOp const*>(directiveOp)->TargetID;
+        WorldObjectID const opTarget = static_cast<pub::AI::CDirectiveStrafeOp const*>(directiveOp)->TargetID;
         if (m_SysMgr->TargetList.FindVerifiedObject(opTarget) != nullptr)
         {
             m_DirectiveAccepted = true;
@@ -197,7 +197,7 @@ void CStrafeBehavior::OnEngage()
 // Retail: 0x062ca310
 void CStrafeBehavior::OnDisengage()
 {
-    m_Move.PublishTargetID(0);
+    m_Move.PublishTargetID(NO_OBJECT_ID);
     m_Move.Commit();
     m_Face.Commit();
     m_Afterburner.Commit();

@@ -19,7 +19,7 @@ struct COMMON_API CSimple : public CObject, protected CWatchable
 public:
     struct CreateParms
     {
-        unsigned ID = 0;
+        WorldObjectID ID = NO_OBJECT_ID;
         IObjDB* ObjDB = nullptr;
         GameClientID OwnerPlayer = NO_CLIENT_ID;
         float HitPts = HIT_PTS_USE_MAX;
@@ -58,7 +58,7 @@ public:
     // retail: beam_object
     virtual void BeamObject(Vector const& pos, Matrix const& orient, bool attach) override;
     virtual void UnmakePhysical();  // retail: unmake_physical
-    unsigned int const& GetID() const;  // retail: get_id
+    WorldObjectID const& GetID() const;  // retail: get_id
     unsigned int GetType() const;  // retail: get_type
     IObjDB* GetObjectDatabase() const;  // retail: get_object_database
     GameClientID GetOwnerPlayer() const;
@@ -91,7 +91,7 @@ protected:
     float m_ZoneImmersion;
 
     IObjDB* m_ObjectDB;
-    unsigned m_ID;
+    WorldObjectID m_ID;
     GameClientID m_OwnerPlayer;
     float m_HitPts;
 

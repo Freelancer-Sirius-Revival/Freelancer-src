@@ -33,7 +33,7 @@ struct IObjDB
     virtual IObjRW* __thiscall GetNext(ObjDBCursor* cursor) = 0;
 
     // Null if there is no such object.
-    virtual IObjRW* __thiscall FindByID(unsigned const* objectID) = 0;
+    virtual IObjRW* __thiscall FindByID(WorldObjectID const* objectID) = 0;
 
     virtual Universe::ISystem* __thiscall GetZoneDB() const = 0;
 

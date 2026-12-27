@@ -90,9 +90,9 @@ namespace CmnUniverse
         GameArchetypeID GetTerrainDyna02() const override;
         bool IsAutosaveForbidden() const override;
         void SetSystem(StarSystemID newSystemID) override;
-        unsigned GetSpaceObjectID() const override;
+        WorldObjectID GetSpaceObjectID() const override;
         unsigned char GetSpaceObjectVisit() const override;
-        void SetSpaceObjectID(unsigned newSpaceObjectID) override;
+        void SetSpaceObjectID(WorldObjectID newSpaceObjectID) override;
         void SetSpaceObjectVisit(unsigned char newVisit) override;
     };
 

@@ -238,7 +238,7 @@ void CBehavior::OnDisengage()
 {
     PathfindManager* const pathfind = m_BehaviorMgr->GetPathfind();
     if (pathfind != nullptr)
-        pathfind->SetAvoidExcludeID(0);
+        pathfind->SetAvoidExcludeID(NO_OBJECT_ID);
 }
 
 // Retail: 0x062d2090

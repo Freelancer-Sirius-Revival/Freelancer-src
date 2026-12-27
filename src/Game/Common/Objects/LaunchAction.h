@@ -29,7 +29,7 @@ public:
 
 private:
     BaseWatcher m_ShipWatcher;
-    unsigned int m_BaseObjID;    // the launch can last longer than the object
+    WorldObjectID m_BaseObjID;   // the launch can last longer than the object
     unsigned int m_BaseType;
     int m_DockPortIndex;
     float m_LaunchElapsed;       // seconds of physics time

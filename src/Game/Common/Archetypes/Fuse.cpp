@@ -90,7 +90,7 @@ bool CFuseAction::IsTriggered(unsigned short subObjID) const
 }
 
 // Retail: 0x062bd730
-void CFuseAction::Trigger(unsigned sourceID, unsigned short subObjID)
+void CFuseAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     (void)sourceID;
     m_Triggered = true;
@@ -274,7 +274,7 @@ bool CFuse::IsSpentAt(float t) const
 }
 
 // Retail: 0x062bdd90
-bool CFuse::IgniteAt(unsigned sourceID, unsigned short subObjID, float atTIn)
+bool CFuse::IgniteAt(WorldObjectID sourceID, unsigned short subObjID, float atTIn)
 {
     for (FuseBurn const& burn : m_Burns)
     {

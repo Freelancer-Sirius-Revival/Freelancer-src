@@ -245,11 +245,11 @@ unsigned int FLIDMaker::CreateStaticID(char const* name)
 }
 
 // Retail: 0x062a3a70
-unsigned int FLIDMaker::AllocateObjectID()
+WorldObjectID FLIDMaker::AllocateObjectID()
 {
     unsigned int id = m_NextDynamicID;
     m_NextDynamicID = id + 1;
-    return id & ID_VALUE_MASK;
+    return (WorldObjectID)(id & ID_VALUE_MASK);
 }
 
 unsigned int __cdecl CreateID(char const* name)

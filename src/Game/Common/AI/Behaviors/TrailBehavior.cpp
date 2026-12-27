@@ -57,7 +57,7 @@ CTrailBehavior::CTrailBehavior()
     , m_Move()
     , m_Afterburner()
     , m_DirectiveTarget()
-    , m_LeaderID(0)
+    , m_LeaderID(NO_OBJECT_ID)
     , m_HasDirectiveTarget(false)
     , m_TrailOffset(0.0f)
     , m_TrailDistance(50.0f)
@@ -130,8 +130,8 @@ void CTrailBehavior::OnEngage()
     }
     else
     {
-        m_Move.PublishTargetID(0);
-        m_LeaderID = 0;
+        m_Move.PublishTargetID(NO_OBJECT_ID);
+        m_LeaderID = NO_OBJECT_ID;
     }
 
     pub::AI::Personality::TrailUseStruct const& p = TrailParamsOf(m_SysMgr);

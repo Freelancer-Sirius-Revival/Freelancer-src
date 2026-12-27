@@ -81,7 +81,7 @@ namespace
     std::map<StarSystemID, CSystem> s_Systems;
     std::map<unsigned, CBase> s_Bases;
     std::map<SpaceZoneID, CZone> s_Zones;
-    std::map<unsigned, StarSystemID> s_GateSystems;
+    std::map<WorldObjectID, StarSystemID> s_GateSystems;
 
     // The positions of GetFirst and GetNext.
     std::map<StarSystemID, CSystem>::iterator s_SystemWalk;
@@ -104,7 +104,7 @@ namespace
     struct UniverseLoadCarry
     {
         Vector SystemPos;
-        unsigned ObjectNickname;
+        WorldObjectID ObjectNickname;
     };
 
     void LoadSystemFile(CSystem& system, char const* relFile, UniverseLoadCarry& carry);
@@ -640,13 +640,13 @@ namespace
         bool sawGoto = false;
         Vector pos = {NO_POS_COORDINATE, NO_POS_COORDINATE, NO_POS_COORDINATE};
 
-        unsigned carriedNickname = carry.ObjectNickname;
+        WorldObjectID carriedNickname = carry.ObjectNickname;
         while (reader.ReadValue())
         {
             if (reader.IsValue("nickname"))
             {
                 nicknameID = CreateNicknameID(reader.GetValueString(0));
-                carriedNickname = nicknameID;
+                carriedNickname = (WorldObjectID)nicknameID;
             }
             else if (reader.IsValue("base"))
             {
@@ -673,7 +673,7 @@ namespace
                 // goto uses the nickname read so far, or the one of the object before. The first
                 // entry of an id is kept.
                 gotoID = (StarSystemID)CreateID(reader.GetValueString(0));
-                s_GateSystems.insert(std::pair<unsigned, StarSystemID>(carriedNickname, gotoID));
+                s_GateSystems.insert(std::pair<WorldObjectID, StarSystemID>(carriedNickname, gotoID));
                 sawGoto = true;
             }
         }
@@ -889,7 +889,7 @@ namespace
 
         UniverseLoadCarry carry;
         carry.SystemPos = {0.0f, 0.0f, 0.0f};
-        carry.ObjectNickname = 0;
+        carry.ObjectNickname = NO_OBJECT_ID;
 
         INIReader reader;
         if (!reader.Open(fullPath, false))
@@ -1221,9 +1221,9 @@ namespace Universe
     }
 
     // Retail: 0x0633c5e0
-    StarSystemID __cdecl GetGateSystem(unsigned nicknameID)
+    StarSystemID __cdecl GetGateSystem(WorldObjectID nicknameID)
     {
-        std::map<unsigned, StarSystemID>::iterator found = s_GateSystems.find(nicknameID);
+        std::map<WorldObjectID, StarSystemID>::iterator found = s_GateSystems.find(nicknameID);
         if (found == s_GateSystems.end())
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_gate_system(%d) failed", __FILE__, __LINE__, nicknameID);

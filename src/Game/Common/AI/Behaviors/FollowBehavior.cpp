@@ -149,9 +149,9 @@ void CFollowBehavior::UpdateInterceptEngageState()
             return;
         m_LeaderInRange = true;
         IObjRW const* const leader = WatchedObject(m_LeadWatcher);
-        unsigned const ownID = m_SysMgr->SelfTarget.Iface->GetID();
+        WorldObjectID const ownID = m_SysMgr->SelfTarget.Iface->GetID();
         float const range = m_FollowRangeBias + m_FollowDistance;
-        unsigned const leaderID = leader->GetID();
+        WorldObjectID const leaderID = leader->GetID();
         (void)m_BehaviorMgr->NotifyFollowEvent(ownID, leaderID,
                                                 pub::AI::CContentCallback::FOLLOW_ENTER_RANGE, range);
         return;
@@ -161,8 +161,8 @@ void CFollowBehavior::UpdateInterceptEngageState()
         return;
     m_LeaderInRange = false;
     IObjRW const* const leader = WatchedObject(m_LeadWatcher);
-    unsigned const ownID = m_SysMgr->SelfTarget.Iface->GetID();
-    unsigned const leaderID = leader->GetID();
+    WorldObjectID const ownID = m_SysMgr->SelfTarget.Iface->GetID();
+    WorldObjectID const leaderID = leader->GetID();
     (void)m_BehaviorMgr->NotifyFollowEvent(ownID, leaderID,
                                             pub::AI::CContentCallback::FOLLOW_LEAVE_RANGE,
                                             m_FollowDistance);

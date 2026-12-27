@@ -456,7 +456,7 @@ void CDockBehavior::OnDisengage()
 // The id is 0 if the target is gone.
 void CDockBehavior::CancelOwnerRequest(RequestEventType requestType)
 {
-    unsigned int id = 0;
+    WorldObjectID id = NO_OBJECT_ID;
     CWatchable const* const watched = m_TargetWatcher.Target();
     if (watched != nullptr)
     {
@@ -557,7 +557,7 @@ pub::AI::CDirectiveGotoOp CDockBehavior::MakeGotoOp() const
     op.ArrivalRange = s_DockApproachRange;
     op.FlyThrough = 1;
     IObjRW const* const tether = WatchedObject(m_ProxWatcher.TargetWatcher);
-    op.TetherObjectID = tether != nullptr ? tether->GetID() : 0;
+    op.TetherObjectID = tether != nullptr ? tether->GetID() : NO_OBJECT_ID;
     op.TetherNearRange = m_ProxWatcher.NearDistance;
     op.TetherFarRange = m_ProxWatcher.FarDistance;
 
@@ -569,7 +569,7 @@ pub::AI::CDirectiveGotoOp CDockBehavior::MakeGotoOp() const
     else
     {
         op.GotoKind = GOTO_KIND_OBJECT;
-        op.TargetID = (int32_t)WatchedObject(m_TargetWatcher)->GetID();
+        op.TargetID = WatchedObject(m_TargetWatcher)->GetID();
     }
     return op;
 }
@@ -940,7 +940,7 @@ int CDockBehavior::UpdateState()
     case DOCK_STATE_REQUEST:
     {
         RequestEventType requestType = REQUEST_EVENT_DOCK;
-        unsigned int nextRingID = 0;
+        WorldObjectID nextRingID = NO_OBJECT_ID;
         if ((m_TargetType & OBJ_TRADELANE_RING) != 0)
         {
             m_DockPoint.translation = m_MiddlePoint.translation;
@@ -957,7 +957,7 @@ int CDockBehavior::UpdateState()
         EnterState(DOCK_STATE_AWAIT_REPLY);
         m_RequestActive = true;
 
-        unsigned int const dockObjectID = WatchedObject(m_TargetWatcher)->GetID();
+        WorldObjectID const dockObjectID = WatchedObject(m_TargetWatcher)->GetID();
 
         (void)ObjAffectOf(m_OwnerContext)->RequestEvent(
             requestType, &dockObjectID, &nextRingID, false, this);
@@ -1230,7 +1230,7 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         m_TerminalType = TERM_NONE;
     }
 
-    IObjRW const* const prox = m_SysMgr->TargetList.FindVerifiedObject((unsigned)m_DockOp.TetherObjectID);
+    IObjRW const* const prox = m_SysMgr->TargetList.FindVerifiedObject(m_DockOp.TetherObjectID);
     m_ProxWatcher.Init(m_SysMgr, prox, m_DockOp.TetherNearRange, m_DockOp.TetherFarRange,
                        m_DockOp.TetherCruiseRatio);
     m_DisengageRequested = false;
@@ -1239,7 +1239,7 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 }
 
 // Retail: 0x062c2f60
-void CDockBehavior::OnObjectLeftSystem(unsigned int leftID)
+void CDockBehavior::OnObjectLeftSystem(WorldObjectID leftID)
 {
     IObjRW const* const watched = WatchedObject(m_TargetWatcher);
     if (watched != nullptr && watched->GetID() == leftID)

@@ -93,21 +93,21 @@ struct CContentCallback  // retail: ContentCallback
     };
 
     // retail: follow_event
-    SHARED_INLINE_API virtual void FollowEvent(Uint objectID1, Uint objectID2, FollowStatusType status, float distance) {}
+    SHARED_INLINE_API virtual void FollowEvent(WorldObjectID objectID1, WorldObjectID objectID2, FollowStatusType status, float distance) {}
     // retail: tether_object_event
-    SHARED_INLINE_API virtual void TetherObjectEvent(Uint objectID1, Uint objectID2, TetherStatusType status, Vector const& position) {}
+    SHARED_INLINE_API virtual void TetherObjectEvent(WorldObjectID objectID1, WorldObjectID objectID2, TetherStatusType status, Vector const& position) {}
     // retail: lead_object_event
-    SHARED_INLINE_API virtual void LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgressType progress, float value, Vector const& position) {}
+    SHARED_INLINE_API virtual void LeadObjectEvent(WorldObjectID objectID1, WorldObjectID objectID2, LeadProgressType progress, float value, Vector const& position) {}
     // retail: ship_in_sights_event
-    SHARED_INLINE_API virtual void ShipInSightsEvent(Uint objectID) {}
+    SHARED_INLINE_API virtual void ShipInSightsEvent(WorldObjectID objectID) {}
     // retail: request_flee_destination
-    SHARED_INLINE_API virtual bool RequestFleeDestination(Uint objectID, FleeReason reason, FleeDestinationType& outType, Vector& outPosition, Uint& outParam, float& outFloat) { return false; }
+    SHARED_INLINE_API virtual bool RequestFleeDestination(WorldObjectID objectID, FleeReason reason, FleeDestinationType& outType, Vector& outPosition, WorldObjectID& outParam, float& outFloat) { return false; }
     // retail: information_request
     SHARED_INLINE_API virtual bool InformationRequest(InformationType type, int param, char* buffer) { return false; }
     // retail: scan_state_change
     SHARED_INLINE_API virtual void ScanStateChange(bool scanning) {}
     // retail: combat_state_notification
-    SHARED_INLINE_API virtual void CombatStateNotification(CSNType type, Uint objectID, Uint targetID) {}
+    SHARED_INLINE_API virtual void CombatStateNotification(CSNType type, WorldObjectID objectID, WorldObjectID targetID) {}
     // retail: combat_drift_event
     SHARED_INLINE_API virtual void CombatDriftEvent() {}
     // retail: get_creation_type

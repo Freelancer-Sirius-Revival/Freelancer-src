@@ -28,7 +28,7 @@ constexpr int CREATE_HIT_PTS_USE_MAX = -1;
 struct CEqObjCreateInfo
 {
     CEqObjCreateInfo()
-        : ObjID(0)
+        : ObjID(NO_OBJECT_ID)
         , ArchetypeNickname(NO_ARCHETYPE_ID)
         , DockingBaseID(0)
         , VibeHandle(NO_VIBE_ID)
@@ -55,7 +55,7 @@ struct CEqObjCreateInfo
     // Damage.
     virtual void Clear()
     {
-        ObjID = 0;
+        ObjID = NO_OBJECT_ID;
         ArchetypeNickname = NO_ARCHETYPE_ID;
         DockingBaseID = 0;
         VoiceID = 0;
@@ -69,7 +69,7 @@ struct CEqObjCreateInfo
         Damage.Count = 0;
     }
 
-    unsigned int ObjID;
+    WorldObjectID ObjID;
     GameArchetypeID ArchetypeNickname;  // the id of the archetype
     unsigned int DockingBaseID;
     int VibeHandle;                     // the reputation vibe
@@ -175,7 +175,7 @@ struct CSolarCreateInfo : CEqObjCreateInfo
 // One loot object of a ServerCreateLootRequest.
 struct ServerLootDesc
 {
-    unsigned int LootID;
+    WorldObjectID LootID;
     GameArchetypeID ContentsNickname; // the archetype of the contents
     float ContentsHitPts;
     unsigned int Units;
@@ -207,7 +207,7 @@ enum LootCreateKind : unsigned int
 // The argument of SendServerCreateLoot.
 struct ServerCreateLootRequest
 {
-    unsigned int OwnerID;
+    WorldObjectID OwnerID;
     LootCreateKind Kind;
     ServerLootDesc* Items;
     unsigned char Count;              // entries of Items
@@ -216,9 +216,9 @@ struct ServerCreateLootRequest
 // The argument of SendServerCreateCounter and SendServerCreateMine.
 struct ServerCreateProjectileInfo
 {
-    unsigned int ObjID;
+    WorldObjectID ObjID;
     GameArchetypeID ArchetypeNickname;
-    unsigned int OwnerID;
+    WorldObjectID OwnerID;
     unsigned short SubObjID;          // SUBOBJ_ID_NONE
     Vector Position;
     Quaternion Orientation;
@@ -230,14 +230,14 @@ struct ServerCreateProjectileInfo
 // The argument of SendServerCreateGuided.
 struct ServerCreateGuidedInfo
 {
-    unsigned int ObjID;
+    WorldObjectID ObjID;
     Vector Position;
     Quaternion Orientation;
-    unsigned int TargetID;            // 0 without a target
+    WorldObjectID TargetID;           // 0 without a target
     unsigned short TargetSubObjID;
     GameArchetypeID ArchetypeNickname;
     GameClientID OwnerPlayer;          // 0
-    unsigned int OwnerID;
+    WorldObjectID OwnerID;
     unsigned short SubObjID;          // SUBOBJ_ID_NONE
 };
 

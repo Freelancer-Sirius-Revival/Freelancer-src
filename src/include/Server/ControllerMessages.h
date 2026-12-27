@@ -42,8 +42,8 @@ struct BaseMessage
 // CARGO_SCANNED: a player's ship has scanned the cargo of another ship.
 struct CargoScannedMessage
 {
-    unsigned int ScannerID;
-    unsigned int ScannedID;
+    WorldObjectID ScannerID;
+    WorldObjectID ScannedID;
 };
 
 // PLAYER_SAVE: a save file is being written. The receivers append their sections to it.
@@ -71,9 +71,9 @@ struct PlayerLaunchMessage
 // controller; Content's conversation manager sends its own lines to SpaceSupport.
 struct CommCompleteMessage
 {
-    unsigned int ListenerID;    // the object spoken to
+    WorldObjectID ListenerID;   // the object spoken to
     StarSystemID SystemID;      // of the listener, else of the speaker
-    unsigned int SpeakerID;
+    WorldObjectID SpeakerID;
     unsigned int LastTextID;    // the last text of the line
     CommResult Result;          // SUCCESS from the conversation manager
 };
@@ -81,23 +81,23 @@ struct CommCompleteMessage
 // DOCK_CANCEL: a ship cancels its dock request.
 struct DockCancelMessage
 {
-    unsigned int ShipID;
-    unsigned int TargetID;
+    WorldObjectID ShipID;
+    WorldObjectID TargetID;
 };
 
 // DOCK_COMPLETE: a ship has reached its dock.
 struct DockCompleteMessage
 {
-    unsigned int ShipID;
-    unsigned int DockID;
+    WorldObjectID ShipID;
+    WorldObjectID DockID;
     StarSystemID SystemID;
 };
 
 // DOCK_REQUEST: a ship asks for a dock.
 struct DockRequestMessage
 {
-    unsigned int ShipID;
-    unsigned int DockTargetID;
+    WorldObjectID ShipID;
+    WorldObjectID DockTargetID;
     StarSystemID SystemID;
     // The dock request does not time out. The sender clears the padding.
     bool NoTimeout;
@@ -106,9 +106,9 @@ struct DockRequestMessage
 // TRADELANE_REQUEST: a ship asks for a trade lane.
 struct TradelaneRequestMessage
 {
-    unsigned int ShipID;
-    unsigned int RingID;        // the ring it enters
-    unsigned int EndRingID;     // the ring it travels to
+    WorldObjectID ShipID;
+    WorldObjectID RingID;       // the ring it enters
+    WorldObjectID EndRingID;    // the ring it travels to
     StarSystemID SystemID;
 };
 
@@ -116,17 +116,17 @@ struct TradelaneRequestMessage
 // ring, the leader) or its cancellation.
 struct ShipRequestMessage
 {
-    unsigned int ShipID;
-    unsigned int TargetID;
+    WorldObjectID ShipID;
+    WorldObjectID TargetID;
     StarSystemID SystemID;
 };
 
 // TRADELANE_ENTER, TRADELANE_EXIT: a ship has entered or left a trade lane.
 struct TradelaneMessage
 {
-    unsigned int ShipID;
-    unsigned int EntranceRingID;    // the ring where it entered
-    unsigned int ExitRingID;        // the ring it travels to
+    WorldObjectID ShipID;
+    WorldObjectID EntranceRingID;   // the ring where it entered
+    WorldObjectID ExitRingID;       // the ring it travels to
     StarSystemID SystemID;
 };
 
@@ -164,8 +164,8 @@ struct GoodVaporizedMessage
 // HAIL: a player hails an object.
 struct HailMessage
 {
-    unsigned int ShipID;        // of the player
-    unsigned int TargetID;      // the hailed object
+    WorldObjectID ShipID;       // of the player
+    WorldObjectID TargetID;     // the hailed object
     StarSystemID SystemID;
 };
 
@@ -186,7 +186,7 @@ struct RTCDoneMessage
 // CARGO_JETTISONED: a ship has dropped cargo.
 struct CargoJettisonedMessage
 {
-    unsigned int ShipID;
+    WorldObjectID ShipID;
     unsigned short EquipID;     // of the cargo
     TradeGoodID GoodID;
     unsigned int Count;
@@ -202,9 +202,9 @@ struct AbortMissionMessage
 // SHIP_LEFT_SYSTEM: a ship has left its system by a jump or through its dock.
 struct ShipLeftSystemMessage
 {
-    unsigned int ShipID;
+    WorldObjectID ShipID;
     // The jump gate; 0 for a dock.
-    unsigned int GateID;
+    WorldObjectID GateID;
     StarSystemID SystemID;      // the system it left
 };
 
@@ -212,23 +212,23 @@ struct ShipLeftSystemMessage
 struct JumpInCompleteMessage
 {
     StarSystemID SystemID;
-    unsigned int ShipID;
+    WorldObjectID ShipID;
 };
 
 // DOCK_EVENT: the entry of a ship in the dock queue is served.
 struct DockEventMessage
 {
-    unsigned int ShipID;
+    WorldObjectID ShipID;
     unsigned int BaseID;        // the base of the entry
-    unsigned int TargetID;      // the dock target; 0 when that object has a docking base
+    WorldObjectID TargetID;     // the dock target; 0 when that object has a docking base
     bool Land;                  // the ship has landed and its docking ends; the padding is not set
 };
 
 // LOOT_SPAWNED: loot has been created.
 struct LootSpawnedMessage
 {
-    unsigned int LootID;
-    unsigned int SourceObjID;   // the object that dropped it
+    WorldObjectID LootID;
+    WorldObjectID SourceObjID;  // the object that dropped it
     TradeGoodID GoodID;
     int Count;
 };
@@ -247,7 +247,7 @@ struct MissionResponseMessage
 // PHANTOM_ENTER, PHANTOM_EXIT: an object has entered or left a phantom (pub::Phantom).
 struct PhantomMessage
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     void* Phantom;              // from pub::Phantom::Create
     StarSystemID SystemID;
 };
@@ -256,7 +256,7 @@ struct PhantomMessage
 struct PlayerManeuverMessage
 {
     GameClientID PlayerID;
-    unsigned int TargetID;      // SetManeuverInfo::ObjectID
+    WorldObjectID TargetID;     // SetManeuverInfo::ObjectID
     unsigned int BehaviorID;    // SetManeuverInfo::ManeuverID
 };
 
@@ -284,7 +284,7 @@ struct BestPathRequestMessage
 struct FreeTerminalRequestMessage
 {
     GameClientID PlayerID;
-    unsigned int DockTargetID;
+    WorldObjectID DockTargetID;
 };
 
 // SPACE_ENTER: a player's ship is in space after a launch.
@@ -292,7 +292,7 @@ struct SpaceEnterMessage
 {
     StarSystemID SystemID;
     GameClientID PlayerID;
-    unsigned int LaunchObjID;   // the object it was launched from
+    WorldObjectID LaunchObjID;  // the object it was launched from
     int LaunchIndex;            // the launch position, -1 for none
 };
 
@@ -320,15 +320,15 @@ struct SystemEnterMessage
     StarSystemID SystemID;      // the system the player enters
     StarSystemID OtherSystemID; // the system the player left; 0 after the selection of a character
     GameClientID PlayerID;
-    unsigned int ArrivalObjID;
+    WorldObjectID ArrivalObjID;
     Vector Position;
 };
 
 // LAUNCH_COMPLETE: a ship has ended its launch.
 struct LaunchCompleteMessage
 {
-    unsigned int BaseObjID;     // the object it was launched from
-    unsigned int ShipID;
+    WorldObjectID BaseObjID;    // the object it was launched from
+    WorldObjectID ShipID;
 };
 
 // LOCATION_ENTER, LOCATION_EXIT: a player enters or leaves a room of a base.
@@ -343,8 +343,8 @@ struct LocationMessage
 struct CombatStateMessage
 {
     pub::AI::CContentCallback::CSNType Type;
-    unsigned int ObjectID;
-    unsigned int TargetID;
+    WorldObjectID ObjectID;
+    WorldObjectID TargetID;
     StarSystemID SystemID;
 };
 
@@ -352,7 +352,7 @@ struct CombatStateMessage
 // system it leaves).
 struct NpcShipSystemMessage
 {
-    unsigned int ShipID;
+    WorldObjectID ShipID;
     StarSystemID SystemID;
 };
 
@@ -360,15 +360,15 @@ struct NpcShipSystemMessage
 // ship ObjectID has OtherID in its sights), both to SpaceSupport.
 struct ObjectPairMessage
 {
-    unsigned int ObjectID;
-    unsigned int OtherID;
+    WorldObjectID ObjectID;
+    WorldObjectID OtherID;
     StarSystemID SystemID;
 };
 
 // FLEE_REQUEST: an NPC ship asks SpaceSupport for a place to flee to.
 struct FleeRequestMessage
 {
-    unsigned int ShipID;
+    WorldObjectID ShipID;
     pub::AI::CContentCallback::FleeReason Reason;
     StarSystemID SystemID;
 };
@@ -377,8 +377,8 @@ struct FleeRequestMessage
 struct DamageReputationMessage
 {
     bool Provoked;              // set at hostility 50 and for the damage causes 5 and 6, cleared at 25
-    unsigned int AttackerID;
-    unsigned int VictimID;      // the object or its parent solar
+    WorldObjectID AttackerID;
+    WorldObjectID VictimID;     // the object or its parent solar
     StarSystemID SystemID;
 };
 
@@ -386,7 +386,7 @@ struct DamageReputationMessage
 // Goes to the controller of the ship.
 struct GuideNotFollowedMessage
 {
-    unsigned int ShipID;
+    WorldObjectID ShipID;
     // The fail text of the first directive in the queue, 1 when it has none. The mission script
     // shows 0x5462 for 1.
     unsigned int FailTextID;
@@ -395,8 +395,8 @@ struct GuideNotFollowedMessage
 // LEAD_OBJECT: an NPC ship leads another object. Goes to the controller of the ship.
 struct LeadObjectMessage
 {
-    unsigned int ShipID;        // the leading ship
-    unsigned int WatchedID;     // the object that follows
+    WorldObjectID ShipID;       // the leading ship
+    WorldObjectID WatchedID;    // the object that follows
     pub::AI::CContentCallback::LeadProgressType Progress;
     float Value;                // the value of CContentCallback::LeadObjectEvent
     Vector Position;
@@ -430,17 +430,17 @@ struct RumorHeardMessage
 // after a change of the system.
 struct NpcSystemEnterMessage
 {
-    unsigned int ShipID;
+    WorldObjectID ShipID;
     StarSystemID SystemID;
-    unsigned int ArrivalObjID;
+    WorldObjectID ArrivalObjID;
 };
 
 // TETHER_OBJECT: the distance between an NPC ship and the object it watches, to the controller of
 // the ship.
 struct TetherObjectMessage
 {
-    unsigned int ShipID;
-    unsigned int WatchedID;     // the object that is watched
+    WorldObjectID ShipID;
+    WorldObjectID WatchedID;    // the object that is watched
 };
 
 } // namespace Controller

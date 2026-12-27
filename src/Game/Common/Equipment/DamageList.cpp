@@ -51,7 +51,7 @@ DamageList::DamageList()
     : Count(0)
     , Destroyed(false)
     , Cause(DamageCause::UNKNOWN)
-    , InflictorID(0)
+    , InflictorID(NO_OBJECT_ID)
     , InflictorOwner(NO_CLIENT_ID)
 {
 }
@@ -113,13 +113,13 @@ void DamageList::SetCause(DamageCause newCause)
     Cause = newCause;
 }
 
-unsigned int DamageList::GetInflictorID() const
+WorldObjectID DamageList::GetInflictorID() const
 {
     return InflictorID;
 }
 
 // Retail: 0x0633bad0
-void DamageList::SetInflictorID(unsigned int id)
+void DamageList::SetInflictorID(WorldObjectID id)
 {
     InflictorID = id;
 }

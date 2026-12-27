@@ -156,7 +156,7 @@ public:
     static CObject* __cdecl Alloc(Class objectClass);
     static int __cdecl Count(Class objectClass);
     static CObject* __cdecl Find(long engineInstanceID, Class objectClass);
-    static CObject* __cdecl Find(unsigned const& id, Class objectClass);
+    static CObject* __cdecl Find(WorldObjectID const& id, Class objectClass);
     // No new references. Both use one cursor for all classes.
     static CObject* __cdecl FindFirst(Class objectClass);
     static CObject* __cdecl FindNext();

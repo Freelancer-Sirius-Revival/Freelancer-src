@@ -120,7 +120,7 @@ namespace CmnAsteroid
         AsteroidMarker()
             : CubeID(NO_CUBE_ID)
             , AsteroidID(0)
-            , ObjID(0)
+            , ObjID(NO_OBJECT_ID)
             , CubeActive(false)
             , Mine(false)
             , InstantKill(false)
@@ -129,7 +129,7 @@ namespace CmnAsteroid
 
         unsigned long CubeID;
         unsigned long AsteroidID;
-        unsigned ObjID;
+        WorldObjectID ObjID;
         bool CubeActive;           // the cube is new
         bool Mine;
         bool InstantKill;

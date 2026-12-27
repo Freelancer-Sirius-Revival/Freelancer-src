@@ -297,7 +297,7 @@ struct ConnectionEnumerator
     static unsigned int const CAPACITY = 10;
     StarSystemID GotoSystemID[CAPACITY];
     IDString Object[CAPACITY];
-    unsigned int ObjectID[CAPACITY];
+    WorldObjectID ObjectID[CAPACITY];
     Vector Pos[CAPACITY];
     unsigned int Count;
 };
@@ -353,7 +353,7 @@ SERVER_API int __cdecl InZones(StarSystemID systemID, const Transform& transform
                                SpaceZoneID* const outZones, unsigned int maxZones,
                                unsigned int& outCount);
 
-SERVER_API int __cdecl ScanObjects(const StarSystemID& systemID, unsigned int* const buffer,
+SERVER_API int __cdecl ScanObjects(const StarSystemID& systemID, WorldObjectID* const buffer,
                                    unsigned int maxResults, const Vector& position, float radius,
                                    unsigned int typeMask, unsigned int& outCount);
 // Loads the objects of the system. -1 for an unknown system.
@@ -527,7 +527,7 @@ SERVER_API bool __cdecl NextSystemID(StarSystemID& outID);
 // 0 starts. Each call searches from the start.
 SERVER_API bool __cdecl NextBaseID(unsigned int& outID);
 SERVER_API int __cdecl GetSystemID(StarSystemID& outID, const char* nickname);
-SERVER_API int __cdecl GetSystemGateConnection(const unsigned int& gateID, StarSystemID& outConnectedSystemID);
+SERVER_API int __cdecl GetSystemGateConnection(const WorldObjectID& gateID, StarSystemID& outConnectedSystemID);
 SERVER_API int __cdecl GetBaseID(unsigned int& outID, const char* nickname);
 // Single player only. Type 1 writes the autosave; any other value is the description id of a
 // mission save.
@@ -599,36 +599,36 @@ namespace Phantom
     SERVER_API int __cdecl Create(StarSystemID systemID, float radius, const Vector& center, unsigned int flags, void*& outHandle);
     SERVER_API int __cdecl Destroy(void* handle);
     SERVER_API int __cdecl SetActive(void* handle, bool active);
-    SERVER_API int __cdecl Attach(const unsigned int& objID, void* handle);
+    SERVER_API int __cdecl Attach(const WorldObjectID& objID, void* handle);
     SERVER_API int __cdecl Detach(void* handle);
 }
 
 namespace AI
 {
-    SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op);
-    SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op);
+    SERVER_API OpRtype __cdecl SubmitState(WorldObjectID flid, CBaseOp* op);
+    SERVER_API OpRtype __cdecl SubmitDirective(WorldObjectID flid, CBaseOp* op);
     // retail: set_directive_priority
-    SERVER_API OpRtype __cdecl SetDirectivePriority(unsigned int flid, DirectivePriority priority);
-    SERVER_API int __cdecl GetBehaviorID(unsigned int flid);  // retail: get_behavior_id
-    SERVER_API int __cdecl GetStateGraphID(unsigned int flid);  // retail: get_state_graph_id
+    SERVER_API OpRtype __cdecl SetDirectivePriority(WorldObjectID flid, DirectivePriority priority);
+    SERVER_API int __cdecl GetBehaviorID(WorldObjectID flid);  // retail: get_behavior_id
+    SERVER_API int __cdecl GetStateGraphID(WorldObjectID flid);  // retail: get_state_graph_id
     // retail: get_personality
-    SERVER_API bool __cdecl GetPersonality(unsigned int flid, Personality& outPersonality);
+    SERVER_API bool __cdecl GetPersonality(WorldObjectID flid, Personality& outPersonality);
     // retail: enable_maneuver
-    SERVER_API bool __cdecl EnableManeuver(unsigned int flid, int maneuverID, bool enable);
-    SERVER_API bool __cdecl EnableAllManeuvers(unsigned int flid);  // retail: enable_all_maneuvers
-    SERVER_API bool __cdecl LockManeuvers(unsigned int flid, bool lock);  // retail: lock_maneuvers
+    SERVER_API bool __cdecl EnableManeuver(WorldObjectID flid, int maneuverID, bool enable);
+    SERVER_API bool __cdecl EnableAllManeuvers(WorldObjectID flid);  // retail: enable_all_maneuvers
+    SERVER_API bool __cdecl LockManeuvers(WorldObjectID flid, bool lock);  // retail: lock_maneuvers
     // retail: get_scan_response
-    SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsigned int targetFlid, TradeGoodID goodID);
+    SERVER_API ScanResponse __cdecl GetScanResponse(WorldObjectID scannerFlid, WorldObjectID targetFlid, TradeGoodID goodID);
     // retail: submit_forced_target
-    SERVER_API bool __cdecl SubmitForcedTarget(unsigned int flid, unsigned int targetFlid);
+    SERVER_API bool __cdecl SubmitForcedTarget(WorldObjectID flid, WorldObjectID targetFlid);
     // retail: remove_forced_target
-    SERVER_API bool __cdecl RemoveForcedTarget(unsigned int flid, unsigned int targetFlid);
+    SERVER_API bool __cdecl RemoveForcedTarget(WorldObjectID flid, WorldObjectID targetFlid);
     // retail: set_player_enemy_clamp
-    SERVER_API bool __cdecl SetPlayerEnemyClamp(unsigned int flid, int minClamp, int maxClamp);
+    SERVER_API bool __cdecl SetPlayerEnemyClamp(WorldObjectID shipID, int minClamp, int maxClamp);
     // shipFlid gets a new leader and offset.
     // retail: update_formation_state
-    SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, unsigned int leaderFlid, const Vector& offset);
-    SERVER_API void __cdecl RefreshStateGraph(unsigned int flid);  // retail: refresh_state_graph
+    SERVER_API FormationRtype __cdecl UpdateFormationState(WorldObjectID shipFlid, WorldObjectID leaderFlid, const Vector& offset);
+    SERVER_API void __cdecl RefreshStateGraph(WorldObjectID flid);  // retail: refresh_state_graph
 }
 
 namespace Player
@@ -665,7 +665,7 @@ namespace Player
     // The archetype, also on a base.
     SERVER_API int __cdecl GetShipID(const GameClientID& playerID, GameArchetypeID& outShipArch);
     // The object in space.
-    SERVER_API int __cdecl GetShip(const GameClientID& playerID, unsigned int& outShipObjID);
+    SERVER_API int __cdecl GetShip(const GameClientID& playerID, WorldObjectID& outShipObjID);
     // Also on a base.
     SERVER_API int __cdecl GetSystem(const GameClientID& playerID, StarSystemID& outSystemID);
     SERVER_API int __cdecl GetBase(const GameClientID& playerID, unsigned int& outBaseID);
@@ -683,7 +683,7 @@ namespace Player
     SERVER_API int __cdecl PopUpDialog(GameClientID playerID, FmtStr const& title,
                                       FmtStr const& text, unsigned int buttons);
     SERVER_API int __cdecl LoadHint(GameClientID playerID, CBaseHint* hint);
-    SERVER_API int __cdecl MarkObj(GameClientID playerID, unsigned int objectID, MarkObjMode markType);
+    SERVER_API int __cdecl MarkObj(GameClientID playerID, WorldObjectID objectID, MarkObjMode markType);
     SERVER_API int __cdecl SetMoneyNeededToNextRank(GameClientID playerID, int money);
     SERVER_API int __cdecl GetMoneyNeededToNextRank(const GameClientID& playerID, int& outMoney);
     SERVER_API int __cdecl ReturnPlayerStats(GameClientID playerID, unsigned char const* data, int dataLen);
@@ -722,112 +722,112 @@ namespace SpaceObj
     struct CargoDesc;
 
     // maxHPLoss: the part of the maximum hit points that the object can still lose.
-    SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool playerCanDamage,
+    SERVER_API int __cdecl SetInvincible(WorldObjectID objID, bool invincible, bool playerCanDamage,
                                         float maxHPLoss);
     // The same with the two flags passed on unchanged.
-    SERVER_API int __cdecl SetInvincible2(unsigned int objID, bool invincible, bool fromPlayers,
+    SERVER_API int __cdecl SetInvincible2(WorldObjectID objID, bool invincible, bool fromPlayers,
                                          float maxHPLoss);
-    SERVER_API int __cdecl GetInvincible(unsigned int objID, bool& outFromPlayers, bool& outProtect,
+    SERVER_API int __cdecl GetInvincible(WorldObjectID objID, bool& outFromPlayers, bool& outProtect,
                                          float& outMaxHPLoss);
 
-    SERVER_API int __cdecl GetType(unsigned int objID, unsigned int& outType);
-    SERVER_API int __cdecl GetJumpTarget(const unsigned int& objID, StarSystemID& outSystemID,
-                                         unsigned int& outGateID);
+    SERVER_API int __cdecl GetType(WorldObjectID objID, unsigned int& outType);
+    SERVER_API int __cdecl GetJumpTarget(const WorldObjectID& objID, StarSystemID& outSystemID,
+                                         WorldObjectID& outGateID);
 
-    SERVER_API int __cdecl GetDockingTarget(const unsigned int& objID, unsigned int& outTarget);
+    SERVER_API int __cdecl GetDockingTarget(const WorldObjectID& objID, unsigned int& outTarget);
 
-    SERVER_API int __cdecl GetRep(unsigned int objID, int& outRep);
+    SERVER_API int __cdecl GetRep(WorldObjectID objID, int& outRep);
 
-    SERVER_API int __cdecl GetRelativeHealth(unsigned int const& objID, float& outRatio);
+    SERVER_API int __cdecl GetRelativeHealth(WorldObjectID const& objID, float& outRatio);
 
-    SERVER_API int __cdecl SetRelativeHealth(const unsigned int& objID, float ratio);
+    SERVER_API int __cdecl SetRelativeHealth(const WorldObjectID& objID, float ratio);
 
-    SERVER_API int __cdecl GetHealth(const unsigned int& objID, float& outCurrent, float& outMax);
+    SERVER_API int __cdecl GetHealth(const WorldObjectID& objID, float& outCurrent, float& outMax);
 
-    SERVER_API int __cdecl GetMass(const unsigned int& objID, float& outMass);
+    SERVER_API int __cdecl GetMass(const WorldObjectID& objID, float& outMass);
 
-    SERVER_API int __cdecl LightFuse(const unsigned int& objID, const char* fuseName, float delay);
+    SERVER_API int __cdecl LightFuse(const WorldObjectID& objID, const char* fuseName, float delay);
 
     // Sends the request to clientID.
-    SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objID, const Vector& pos,
+    SERVER_API int __cdecl RequestSpaceScript(const WorldObjectID& objID, const Vector& pos,
                                               RequestSpaceScriptCameraMode cameraMode,
                                               GameClientID clientID, const char* scriptName);
 
-    SERVER_API int __cdecl GetLocation(unsigned int objID, Vector& outPos, Matrix& outOrient);
+    SERVER_API int __cdecl GetLocation(WorldObjectID objID, Vector& outPos, Matrix& outOrient);
 
-    SERVER_API int __cdecl GetSystem(unsigned int objID, StarSystemID& outSystemID);
+    SERVER_API int __cdecl GetSystem(WorldObjectID objID, StarSystemID& outSystemID);
 
-    SERVER_API int __cdecl GetRadius(unsigned int const& objID, float& outRadius,
+    SERVER_API int __cdecl GetRadius(WorldObjectID const& objID, float& outRadius,
                                      Vector& outCenter);
 
     // The range of the atmosphere around the object.
-    SERVER_API int __cdecl GetBurnRadius(const unsigned int& objID, float& outRadius,
+    SERVER_API int __cdecl GetBurnRadius(const WorldObjectID& objID, float& outRadius,
                                          Vector& outCenter);
 
     // Of a ship or solar.
-    SERVER_API int __cdecl GetSolarArchetypeID(unsigned int objID, GameArchetypeID& outArchID);
+    SERVER_API int __cdecl GetSolarArchetypeID(WorldObjectID objID, GameArchetypeID& outArchID);
 
-    SERVER_API int __cdecl GetTarget(unsigned int const& objID, unsigned int& outTargetID);
+    SERVER_API int __cdecl GetTarget(WorldObjectID const& objID, WorldObjectID& outTargetID);
 
-    SERVER_API int __cdecl GetSolarRep(unsigned int solarID, int& outRep);
+    SERVER_API int __cdecl GetSolarRep(WorldObjectID solarID, int& outRep);
 
-    SERVER_API int __cdecl GetSolarParent(unsigned int const& objID, unsigned int& outParentID);
+    SERVER_API int __cdecl GetSolarParent(WorldObjectID const& objID, WorldObjectID& outParentID);
 
-    SERVER_API int __cdecl GetTradelaneNextAndPrev(const unsigned int& objIDRef,
-                                                   unsigned int& outNext, unsigned int& outPrev);
+    SERVER_API int __cdecl GetTradelaneNextAndPrev(const WorldObjectID& objIDRef,
+                                                   WorldObjectID& outNext, WorldObjectID& outPrev);
 
-    SERVER_API int __cdecl GetMotion(unsigned int objID, Vector& outLinear, Vector& outAngular);
+    SERVER_API int __cdecl GetMotion(WorldObjectID objID, Vector& outLinear, Vector& outAngular);
 
     // goodID is a good, not an object.
     SERVER_API int __cdecl GetArchetypeID(TradeGoodID const& goodID, GameArchetypeID& outArchID);
 
-    SERVER_API int __cdecl GetCargoSpaceOccupied(unsigned int const& objID, unsigned int& outOccupied);
+    SERVER_API int __cdecl GetCargoSpaceOccupied(WorldObjectID const& objID, unsigned int& outOccupied);
 
-    SERVER_API int __cdecl SendComm(unsigned int senderID, unsigned int targetID,
+    SERVER_API int __cdecl SendComm(WorldObjectID senderID, WorldObjectID targetID,
                                      unsigned int voiceID, const Costume* commCostume,
                                      unsigned int captionIDs, unsigned int const* textIDs,
                                      int textCount, unsigned int permutationIDs, float duration,
                                      bool interrupt);
 
-    SERVER_API int __cdecl DrainShields(unsigned int objID);
+    SERVER_API int __cdecl DrainShields(WorldObjectID objID);
 
     // 0 when the object exists and is not destroyed.
-    SERVER_API int __cdecl ExistsAndAlive(unsigned int objID);
+    SERVER_API int __cdecl ExistsAndAlive(WorldObjectID objID);
 
-    SERVER_API int __cdecl GetVoiceID(unsigned int const& objID, unsigned int& outVoiceID);
+    SERVER_API int __cdecl GetVoiceID(WorldObjectID const& objID, unsigned int& outVoiceID);
 
-    SERVER_API int __cdecl DockRequest(const unsigned int& objID, const unsigned int& targetID);
+    SERVER_API int __cdecl DockRequest(const WorldObjectID& objID, const WorldObjectID& targetID);
 
     // dockPort is -1 for any port.
-    SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targetID,
+    SERVER_API int __cdecl Dock(const WorldObjectID& shipID, const WorldObjectID& targetID,
                                 int dockPort, DockHostResponse response);
 
     // Docks without a flight. The result is the same for a refused request.
-    SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned int& targetID,
+    SERVER_API int __cdecl InstantDock(const WorldObjectID& shipID, const WorldObjectID& targetID,
                                        int dockPort);
 
-    SERVER_API int __cdecl Relocate(const unsigned int& objID, const StarSystemID& systemID,
+    SERVER_API int __cdecl Relocate(const WorldObjectID& objID, const StarSystemID& systemID,
                                     const Vector& position, const Matrix& orientation);
 
-    SERVER_API int __cdecl JumpIn(const unsigned int& shipID, const unsigned int& gateID);
+    SERVER_API int __cdecl JumpIn(const WorldObjectID& shipID, const WorldObjectID& gateID);
 
-    SERVER_API int __cdecl GetHardpoint(const unsigned int& objID, const char* hardpointName,
+    SERVER_API int __cdecl GetHardpoint(const WorldObjectID& objID, const char* hardpointName,
                                         Vector* outPosition, Matrix* outOrientation);
 
-    SERVER_API int __cdecl Launch(const unsigned int& launchObjID, const unsigned int& dockObjID,
+    SERVER_API int __cdecl Launch(const WorldObjectID& launchObjID, const WorldObjectID& dockObjID,
                                   int dockPortIndex);
 
     // param is the terminal of a dock target or the ship at a trade-lane ring.
-    SERVER_API int __cdecl Activate(const unsigned int& objID, bool activate, int param);
+    SERVER_API int __cdecl Activate(const WorldObjectID& objID, bool activate, int param);
 
-    SERVER_API int __cdecl FormationResponse(const unsigned int& objID, FormationRtype response);
+    SERVER_API int __cdecl FormationResponse(const WorldObjectID& objID, FormationRtype response);
 
-    SERVER_API int __cdecl LaneResponse(const unsigned int& objID, DockHostResponse response);
+    SERVER_API int __cdecl LaneResponse(const WorldObjectID& objID, DockHostResponse response);
 
-    SERVER_API int __cdecl GetScannerRange(unsigned int objID, int& outRadarRange,
+    SERVER_API int __cdecl GetScannerRange(WorldObjectID objID, int& outRadarRange,
                                            int& outCargoScanRange);
 
-    SERVER_API int __cdecl JettisonEquipment(const unsigned int& objID,
+    SERVER_API int __cdecl JettisonEquipment(const WorldObjectID& objID,
                                              const unsigned short& equipID, const int& quantity);
 } // namespace SpaceObj
 

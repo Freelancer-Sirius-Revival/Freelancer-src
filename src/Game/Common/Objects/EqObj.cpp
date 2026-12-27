@@ -335,7 +335,7 @@ void CEqObj::LoadArchGroups(std::list<CollisionGroupDesc> const& descs)
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Object %s: archetype %s has no collision group %u; "
                   "the group is left out\n",
-                  __FILE__, __LINE__, FormatLogID(GetID(), true), eq->Nickname.GetLogString(),
+                  __FILE__, __LINE__, FormatLogID((unsigned int)GetID(), true), eq->Nickname.GetLogString(),
                   (unsigned int)desc.ID);
             continue;
         }
@@ -830,7 +830,7 @@ bool CEqObj::LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) co
               "%s(%d) : *** ERROR: Object %s: docking_sphere %d of archetype %s names "
               "hardpoint %s, which its model does not have; the launch uses the object's own "
               "position\n",
-              __FILE__, __LINE__, FormatLogID(GetID(), true), hardpointIndex,
+              __FILE__, __LINE__, FormatLogID((unsigned int)GetID(), true), hardpointIndex,
               arch->Nickname.GetLogString(), hpName);
     }
 

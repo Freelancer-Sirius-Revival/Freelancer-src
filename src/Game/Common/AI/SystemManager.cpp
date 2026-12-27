@@ -41,7 +41,7 @@ SystemManager::~SystemManager()
 }
 
 // Retail: 0x062e6990
-void SystemManager::ClearFormationLeaderWatcherIfTarget(int targetID)
+void SystemManager::ClearFormationLeaderWatcherIfTarget(WorldObjectID targetID)
 {
     BaseWatcher* const watchers[2] =
     {
@@ -55,7 +55,7 @@ void SystemManager::ClearFormationLeaderWatcherIfTarget(int targetID)
         IObjRW const* const watched = WatchedObject(*w);
         if (watched == nullptr)
             continue;
-        if ((int)watched->GetID() != targetID)
+        if (watched->GetID() != targetID)
             continue;
         w->Set(nullptr);
     }

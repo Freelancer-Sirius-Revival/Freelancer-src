@@ -56,8 +56,8 @@ public:
 
     float GetAtmosphereRange() const;  // retail: get_atmosphere_range
     IDString const& GetLoadout() const;  // retail: get_loadout
-    unsigned GetPrevTradeRing() const;  // retail: get_prev_trade_ring
-    unsigned GetNextTradeRing() const;  // retail: get_next_trade_ring
+    WorldObjectID GetPrevTradeRing() const;  // retail: get_prev_trade_ring
+    WorldObjectID GetNextTradeRing() const;  // retail: get_next_trade_ring
     IDString const& GetParentNickname() const;
     StarSystemID GetDestSystem() const;  // retail: get_dest_system
     IDString const& GetDestGate() const;  // retail: get_dest_gate
@@ -83,8 +83,8 @@ private:
     float m_GateAnimTimer;             // seconds, up while it opens, down before it closes
     std::list<AnimScriptRef> m_ContinualAnims;
 
-    unsigned m_PrevRing;
-    unsigned m_NextRing;
+    WorldObjectID m_PrevRing;
+    WorldObjectID m_NextRing;
     unsigned m_TradelaneSpaceNameID;
     unsigned char m_VisitValue;
     IDString m_ParentNickname;

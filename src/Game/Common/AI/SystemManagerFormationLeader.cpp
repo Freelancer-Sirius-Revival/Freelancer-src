@@ -91,14 +91,14 @@ FormationLeaderState::FormationLeaderState()
     m_ForceAttackCycleTimer = 0.0f;
     m_OrderPending = 0;
     m_LeaderExitGateIDValid = 0;
-    m_LeaderExitGateID = 0;
+    m_LeaderExitGateID = NO_OBJECT_ID;
     m_OrderMidLane = 0;
 
     m_LeaderDockTargetIDValid = 0;
-    m_LeaderDockTargetID = 0;
+    m_LeaderDockTargetID = NO_OBJECT_ID;
     m_OrderSpawnOffset = 0.0f;
-    m_OrderEntranceRingID = 0;
-    m_OrderNextRingID = 0;
+    m_OrderEntranceRingID = NO_OBJECT_ID;
+    m_OrderNextRingID = NO_OBJECT_ID;
     m_LeaderHasForcedOrder = 0;
     m_ForceAttackFormation = 0;
     m_LeaderSuppressed = 0;
@@ -427,7 +427,7 @@ void FormationLeaderState::SyncFormationLeader()
 
         if (formationLeader != nullptr)
         {
-            unsigned int const selfID = m_Owner->SelfTarget.Iface->GetID();
+            WorldObjectID const selfID = m_Owner->SelfTarget.Iface->GetID();
             bool const leaderIsSelf = formationLeader->GetID() == selfID;
 
             if (!leaderIsSelf && !formationLeader->IsDying())
@@ -476,14 +476,14 @@ void FormationLeaderState::SyncFormationLeader()
 }
 
 // Retail: 0x062ec590
-void FormationLeaderState::SetLeaderDockTargetID(unsigned int value, unsigned char flag)
+void FormationLeaderState::SetLeaderDockTargetID(WorldObjectID value, unsigned char flag)
 {
     m_LeaderDockTargetID = value;
     m_LeaderDockTargetIDValid = flag;
 }
 
 // Retail: 0x062ec5b0
-unsigned char FormationLeaderState::TryGetLeaderDockTargetID(unsigned int* out) const
+unsigned char FormationLeaderState::TryGetLeaderDockTargetID(WorldObjectID* out) const
 {
     unsigned char const valid = m_LeaderDockTargetIDValid;
     if (valid)
@@ -492,8 +492,8 @@ unsigned char FormationLeaderState::TryGetLeaderDockTargetID(unsigned int* out) 
 }
 
 // Retail: 0x062ec5d0
-void FormationLeaderState::SetDirectiveOrder(unsigned char orderPending, unsigned int entranceRingID,
-                                              unsigned int nextRingID, unsigned char midLane, float spawnOffset)
+void FormationLeaderState::SetDirectiveOrder(unsigned char orderPending, WorldObjectID entranceRingID,
+                                              WorldObjectID nextRingID, unsigned char midLane, float spawnOffset)
 {
     m_OrderPending = orderPending;
     m_OrderEntranceRingID = entranceRingID;
@@ -513,11 +513,11 @@ void FormationLeaderState::GetDirectiveOrder(FollowerDirectiveOrder* out) const
 }
 
 // Retail: 0x062ec650
-void FormationLeaderState::SetLeaderExitGateID(unsigned int value)
+void FormationLeaderState::SetLeaderExitGateID(WorldObjectID value)
 {
-    if (value == 0)
+    if (value == NO_OBJECT_ID)
     {
-        m_LeaderExitGateID = 0;
+        m_LeaderExitGateID = NO_OBJECT_ID;
         m_LeaderExitGateIDValid = 0;
         return;
     }
@@ -526,7 +526,7 @@ void FormationLeaderState::SetLeaderExitGateID(unsigned int value)
 }
 
 // Retail: 0x062ec680
-bool FormationLeaderState::TryGetLeaderExitGateID(unsigned int* out) const
+bool FormationLeaderState::TryGetLeaderExitGateID(WorldObjectID* out) const
 {
     if (m_LeaderExitGateIDValid != 0)
         *out = m_LeaderExitGateID;
@@ -623,7 +623,7 @@ int FormationLeaderState::RequestRelease()
 {
     SystemManager const* const sys = m_Owner;
     m_ReleaseRequested = 1;
-    unsigned int const id = sys->SelfTarget.Iface->GetID();
+    WorldObjectID const id = sys->SelfTarget.Iface->GetID();
     IObjRW* const self = sys->OwnerObject();
     if (self == nullptr)
         return 0;
@@ -639,7 +639,7 @@ IObjRW* FormationLeaderState::GetFormationLeader() const
 }
 
 // Retail: 0x062ec520
-bool FormationLeaderState::IsIDAmongOwnerFormationFollowers(unsigned wantedID)
+bool FormationLeaderState::IsIDAmongOwnerFormationFollowers(WorldObjectID wantedID)
 {
     IObjRW const* const ownerObj = m_Owner->OwnerObject();
     if (ownerObj == nullptr)

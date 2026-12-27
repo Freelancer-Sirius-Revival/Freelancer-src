@@ -143,7 +143,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     m_CameraLevelStatus = CAMERA_MODE_NORMAL;
     m_ManeuverMask = 0;
     m_LockManeuversByte = 0;
-    m_InSightsTargetID = 0;
+    m_InSightsTargetID = NO_OBJECT_ID;
     m_TurnSensitivity = 0.75f;
     m_ContentCbCreationType = pub::AI::CContentCallback::CREATION_NONE;
 }
@@ -293,7 +293,7 @@ bool IBehaviorManager::GetDockingPort(IObjRW const*& outPort, int& outIndex)
 }
 
 // Retail: 0x062d4a10
-unsigned IBehaviorManager::GetParentID() const
+WorldObjectID IBehaviorManager::GetParentID() const
 {
     return m_Sys->SelfTarget.Iface->GetID();
 }
@@ -935,14 +935,14 @@ void IBehaviorManager::ReportTargetInSights(IObjRW const* target)
     {
         if (m_InSightsTargetID != target->GetID())
         {
-            unsigned int const targetID = target->GetID();
+            WorldObjectID const targetID = target->GetID();
             m_InSightsTargetID = targetID;
             m_ContentCbPtr->ShipInSightsEvent(targetID);
         }
     }
     else
     {
-        m_InSightsTargetID = 0;
+        m_InSightsTargetID = NO_OBJECT_ID;
     }
 }
 
@@ -1205,10 +1205,10 @@ void IBehaviorManager::RelevelShipUpDirection()
 }
 
 // Retail: 0x062d2ad0
-bool IBehaviorManager::RequestFleeDestination(Uint objectID,
+bool IBehaviorManager::RequestFleeDestination(WorldObjectID objectID,
                                               pub::AI::CContentCallback::FleeReason reason,
                                               pub::AI::CContentCallback::FleeDestinationType& outType,
-                                              Vector& outPosition, Uint& outParam, float& outRadius)
+                                              Vector& outPosition, WorldObjectID& outParam, float& outRadius)
 {
     if (m_ContentCbPtr != nullptr)
         return m_ContentCbPtr->RequestFleeDestination(objectID, reason, outType, outPosition,
@@ -1217,7 +1217,7 @@ bool IBehaviorManager::RequestFleeDestination(Uint objectID,
 }
 
 // Retail: 0x062d29c0
-bool IBehaviorManager::NotifyFollowEvent(Uint objectID1, Uint objectID2,
+bool IBehaviorManager::NotifyFollowEvent(WorldObjectID objectID1, WorldObjectID objectID2,
                                          pub::AI::CContentCallback::FollowStatusType status,
                                          float distance)
 {
@@ -1232,7 +1232,7 @@ bool IBehaviorManager::NotifyFollowEvent(Uint objectID1, Uint objectID2,
 }
 
 // Retail: 0x062d2a10
-bool IBehaviorManager::NotifyTetherEvent(Uint objectID1, Uint objectID2,
+bool IBehaviorManager::NotifyTetherEvent(WorldObjectID objectID1, WorldObjectID objectID2,
                                          pub::AI::CContentCallback::TetherStatusType status,
                                          Vector const& position)
 {
@@ -1249,7 +1249,7 @@ bool IBehaviorManager::NotifyTetherEvent(Uint objectID1, Uint objectID2,
 }
 
 // Retail: 0x062d2a70
-bool IBehaviorManager::NotifyGuideEvent(unsigned selfID, unsigned watchedID, int eventCode,
+bool IBehaviorManager::NotifyGuideEvent(WorldObjectID selfID, WorldObjectID watchedID, int eventCode,
                                         float clearance, Vector const* point)
 {
     if (m_Sys->Targeting.GetAttackState() == TargetManager::ATTACK_STATE_ENGAGED || m_CurrentBehaviorIndex != BEHAVIOR_GUIDE)
@@ -1367,7 +1367,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
     case BehaviorManagerEvent::EVENT_OBJECT_LEFT_SYSTEM:
     {
         BehaviorLeftSystemEvent const* const left = static_cast<BehaviorLeftSystemEvent*>(data);
-        unsigned int const& leftID = left->ShipID;
+        WorldObjectID const& leftID = left->ShipID;
         unsigned int const& leftFlags = left->GateType;
 
         m_Sys->GunGroups.ClearGunTargets();
@@ -1379,9 +1379,9 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
             static_cast<CShip*>(const_cast<CObject*>(watchedCobj))->LeavingSystemUpdate(leftID);
 
         if (leftID == m_Sys->SelfTarget.Iface->GetID())
-            formation->SetLeaderExitGateID(0);
+            formation->SetLeaderExitGateID(NO_OBJECT_ID);
 
-        m_Sys->ClearFormationLeaderWatcherIfTarget((int)leftID);
+        m_Sys->ClearFormationLeaderWatcherIfTarget(leftID);
 
         for (int index = 0; index < BEHAVIOR_REGISTRY_SIZE; ++index)
         {
@@ -1398,7 +1398,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
                 leader->GetID() == leftID)
             {
                 IObjRW const* const self = OwnerObject();
-                unsigned int const leaderID = leader->GetID();
+                WorldObjectID const leaderID = leader->GetID();
                 if (leaderID != self->GetID())
                     formation->SetLeaderExitGateID(left->GateID);
             }
@@ -1454,7 +1454,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
 
     case BehaviorManagerEvent::EVENT_OBJECT_DYING:
         // After the death of its ship the AI stops.
-        if (*static_cast<unsigned int const*>(data) ==
+        if (*static_cast<WorldObjectID const*>(data) ==
             m_Sys->SelfTarget.Iface->GetID())
         {
             SetCurrentBehavior((int)m_DefaultBehaviorIndex, false, nullptr);

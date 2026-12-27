@@ -68,7 +68,7 @@ bool CSplineMoveIdea::SetContext(IObjRW* object, SystemManager* sys, IBehaviorMa
 
     m_Spline = nullptr;
 
-    m_BehaviorMgr->GetPathfind()->SetAvoidExcludeID(0);
+    m_BehaviorMgr->GetPathfind()->SetAvoidExcludeID(NO_OBJECT_ID);
 
     m_PersistedT = 0.0f;
     return true;
@@ -77,7 +77,7 @@ bool CSplineMoveIdea::SetContext(IObjRW* object, SystemManager* sys, IBehaviorMa
 // Retail: 0x062da310
 void CSplineMoveIdea::Commit()
 {
-    m_BehaviorMgr->GetPathfind()->SetAvoidExcludeID(0);
+    m_BehaviorMgr->GetPathfind()->SetAvoidExcludeID(NO_OBJECT_ID);
 
     m_Move.Commit();
     m_Face.Commit();

@@ -178,7 +178,7 @@ EvaluateResult CGotoBehavior::Evaluate(unsigned int context)
 }
 
 // Retail: 0x062c6d30
-void CGotoBehavior::OnObjectLeftSystem(unsigned int leftID)
+void CGotoBehavior::OnObjectLeftSystem(WorldObjectID leftID)
 {
     IObjRW const* const dest = WatchedObject(m_DestinationWatcher);
     if (dest != nullptr && dest->GetID() == leftID)
@@ -542,7 +542,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
     case GOTO_KIND_OBJECT:
     {
-        IObjRW const* const dest = m_SysMgr->TargetList.FindVerifiedObject((unsigned)m_GotoOp.TargetID);
+        IObjRW const* const dest = m_SysMgr->TargetList.FindVerifiedObject(m_GotoOp.TargetID);
         m_DestinationWatcher.Set(dest);
         m_Move.SetArrivalRange(m_ArrivalRange);
         IObjRW const* const watched = WatchedObject(m_DestinationWatcher);
@@ -588,7 +588,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     float proxNear = 0.0f;
     float proxFar = 0.0f;
     float proxRatio = 0.0f;
-    if (op.TetherObjectID != 0)
+    if (op.TetherObjectID != NO_OBJECT_ID)
     {
         proxTarget = m_SysMgr->TargetList.FindVerifiedObject(m_GotoOp.TetherObjectID);
         proxNear = op.TetherNearRange;

@@ -106,7 +106,7 @@ public:
     virtual void BrakeReverse(bool on) { (void)on; }
     virtual bool AllowHeadTracking() { return true; }
     virtual bool CancelBehavior(CancelRequestType request) { (void)request; return true; }
-    virtual void OnObjectLeftSystem(unsigned int leftID) { (void)leftID; }
+    virtual void OnObjectLeftSystem(WorldObjectID leftID) { (void)leftID; }
     virtual void OnEvent(BehaviorManagerEvent const* event) { (void)event; }
     // The behavior no longer carries out a directive.
     virtual void CancelNotify();

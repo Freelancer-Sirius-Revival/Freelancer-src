@@ -84,7 +84,7 @@ void ObstacleAvoidance::ResetContact()
 {
     Active = 0;
     ContactFound = 0;
-    ContactObjectID = 0;
+    ContactObjectID = NO_OBJECT_ID;
     ContactTimeEstimate = 0.0f;
     ContactTimer = 0.0f;
 }
@@ -134,7 +134,7 @@ float ObstacleAvoidance::GetContactTimeScale() const
 }
 
 // Retail: 0x062df360
-bool ObstacleAvoidance::GetAvoidDirection(Vector* outDirection, unsigned* outObjectID) const
+bool ObstacleAvoidance::GetAvoidDirection(Vector* outDirection, WorldObjectID* outObjectID) const
 {
     if (Active == 0)
     {
@@ -146,7 +146,7 @@ bool ObstacleAvoidance::GetAvoidDirection(Vector* outDirection, unsigned* outObj
 }
 
 // Retail: 0x062df3a0
-bool ObstacleAvoidance::GetAvoidPoint(Vector* outPoint, unsigned* outObjectID) const
+bool ObstacleAvoidance::GetAvoidPoint(Vector* outPoint, WorldObjectID* outObjectID) const
 {
     if (Active == 0)
     {

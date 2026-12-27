@@ -108,7 +108,7 @@ struct LootInfo
     StarSystemID SystemID;          // an unknown one gives PUB_RESULT_INVALID_ARGUMENT
     GameArchetypeID EquipArchID;    // the contents; the container follows from it
     unsigned int NameID;
-    unsigned int OwnerObjID;        // the object that dropped it
+    WorldObjectID OwnerObjID;       // the object that dropped it
     Vector Velocity;
     Vector Position;
     Matrix Orientation;
@@ -136,12 +136,12 @@ struct EQInfo
     bool On = false;                // for the cloak and the docking lights
     unsigned int Count = 0;         // must be 1 for the cruise engine
     // Scan: the object to scan. 0 does nothing; an unknown object gives EQUIPMENT_RTYPE_BAD_TYPE.
-    unsigned int TargetObjID = 0;
+    WorldObjectID TargetObjID = NO_OBJECT_ID;
     // Scan: gets the cargo.
     EquipDescVector CargoOut;
 };
 
-SERVER_API EquipmentRtype __cdecl ActivateEquipment(unsigned int const& objID, EQInfo* info);
+SERVER_API EquipmentRtype __cdecl ActivateEquipment(WorldObjectID const& objID, EQInfo* info);
 
 // One docking sphere of an object.
 struct TerminalInfo
@@ -150,7 +150,7 @@ struct TerminalInfo
     TerminalType Type;
 };
 
-SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objID, int index, TerminalInfo& outInfo);
+SERVER_API int __cdecl GetTerminalInfo(const WorldObjectID& objID, int index, TerminalInfo& outInfo);
 
 // Where GetEmptyPos tries: on a circle around the base transform in one of its planes, or in a
 // box.
@@ -171,16 +171,16 @@ SERVER_API int __cdecl GetEmptyPos(const StarSystemID& systemIDRef, const Transf
 SERVER_API int __cdecl IsPosEmpty(const StarSystemID& systemIDRef, const Vector& pos,
                                   const float& radius, bool& outEmpty);
 
-SERVER_API int __cdecl Create(unsigned int& outID, ShipInfo const& info);
+SERVER_API int __cdecl Create(WorldObjectID& outID, ShipInfo const& info);
 
-SERVER_API int __cdecl CreateSolar(unsigned int& outID, SolarInfo const& info);
+SERVER_API int __cdecl CreateSolar(WorldObjectID& outID, SolarInfo const& info);
 
-SERVER_API int __cdecl CreateLoot(unsigned int& outID, LootInfo const& info);
+SERVER_API int __cdecl CreateLoot(WorldObjectID& outID, LootInfo const& info);
 
-SERVER_API int __cdecl GetHealth(const unsigned int& objIDRef, float& outCurrent, float& outMax);
+SERVER_API int __cdecl GetHealth(const WorldObjectID& objIDRef, float& outCurrent, float& outMax);
 
 // An object that is between two systems is destroyed, but the result is PUB_RESULT_NOT_FOUND.
-SERVER_API int __cdecl Destroy(unsigned int objID, DestroyType type);
+SERVER_API int __cdecl Destroy(WorldObjectID objID, DestroyType type);
 
 } // namespace SpaceObj
 } // namespace pub

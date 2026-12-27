@@ -206,7 +206,7 @@ void CInstantTradeLaneBehavior::OnEvent(BehaviorManagerEvent const* event)
     if (m_EntranceRing == nullptr)
         return;
 
-    unsigned entranceID = m_EntranceRing->GetID();
+    WorldObjectID entranceID = m_EntranceRing->GetID();
     (void)m_OwnerContext->RequestCancel(REQUEST_EVENT_TRADELANE, &entranceID, 0);
 }
 
@@ -227,7 +227,7 @@ bool CInstantTradeLaneBehavior::OnResult(RequestEventType /*requestType*/, int /
         // A later directive can have changed the ring.
         if (m_EntranceRing != nullptr)
         {
-            unsigned entranceID = m_EntranceRing->GetID();
+            WorldObjectID entranceID = m_EntranceRing->GetID();
             (void)m_OwnerContext->RequestCancel(REQUEST_EVENT_TRADELANE, &entranceID, 0);
         }
 

@@ -132,7 +132,7 @@ struct IObjInspect
     virtual Vector GetCenterOfMass() const = 0;
     virtual int GetSubObjCenterOfMass(unsigned short subID, Vector& outCenter) const = 0;
     virtual long GetIndex() const = 0;
-    virtual unsigned int const GetID() const = 0;
+    virtual WorldObjectID const GetID() const = 0;
     virtual int GetGoodID(TradeGoodID& outID) const = 0;
     virtual int GetArchetypeExtents(Vector& minimum, Vector& maximum) const = 0;
     virtual int GetPhysicalRadius(float& radius, Vector& center) const = 0;
@@ -224,7 +224,7 @@ struct IObjInspect
     virtual int GetLaneDirection(Transform const& xform, bool* outDir) const = 0;
     // True on the +Z side of the ring's model origin.
     virtual int GetRingSide(Transform const& xform, bool* outSide) const = 0;
-    virtual int TraverseRings(Uint& outRing, bool forward) const = 0;
+    virtual int TraverseRings(WorldObjectID& outRing, bool forward) const = 0;
     virtual int IsUsingTradelane(bool* outUsing) const = 0;
     // Without outLane the direction comes from the nearer side. If the next ring is missing, the
     // other direction is used.

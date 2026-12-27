@@ -82,70 +82,70 @@ struct LoginInfo // retail: SLoginInfo
 struct FireWeaponInfo // retail: XFireWeaponInfo
 {
     FireWeaponInfo()
-        : ObjectID(0)
+        : ObjectID(NO_OBJECT_ID)
     {
         TargetPos = {FLT_MAX, FLT_MAX, FLT_MAX};
     }
 
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     Vector TargetPos;
     std::vector<unsigned short> Hardpoints;
 };
 
 struct ActivateEquipInfo // retail: XActivateEquip
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     unsigned short EquipID;
     bool Activate;
 };
 
 struct ActivateCruiseInfo // retail: XActivateCruise
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     bool Activate;
     bool DisruptCruise;
 };
 
 struct ActivateThrustersInfo // retail: XActivateThrusters
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     bool Activate;
 };
 
 struct SetTargetInfo // retail: XSetTarget
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     unsigned short SubObjID;        // can be SUBOBJ_ID_NONE
-    unsigned int TargetObjectID;
+    WorldObjectID TargetObjectID;
     unsigned short TargetSubObjID;
 };
 
 struct TractorObjectsInfo // retail: XTractorObjects
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     unsigned short TractorEquipID;
-    std::vector<unsigned int> TargetIDs;
+    std::vector<WorldObjectID> TargetIDs;
 };
 
 struct GoTradelaneInfo // retail: XGoTradelane
 {
-    unsigned int ObjectID;        // must be the ship of the player
-    unsigned int TradelaneRing1;
-    unsigned int TradelaneRing2;
+    WorldObjectID ObjectID;       // must be the ship of the player
+    WorldObjectID TradelaneRing1;
+    WorldObjectID TradelaneRing2;
     // The ship starts in the middle of the first segment, without the entry effect for others.
     bool MidLane;
 };
 
 struct JettisonCargoInfo // retail: XJettisonCargo
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     unsigned short ItemID;
     unsigned int Count;
 };
 
 struct SPUseItem // retail: SSPUseItem
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     unsigned short ItemID;
     unsigned short Count;
 };
@@ -176,7 +176,7 @@ struct GFGoodVaporizedInfo // retail: SGFGoodVaporizedInfo
 
 struct SPObjUpdateInfo // retail: SSPObjUpdateInfo
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     Quaternion Orientation;
     Vector Position;
     double Timestamp;            // sent as a float
@@ -187,8 +187,8 @@ struct SPObjUpdateInfo // retail: SSPObjUpdateInfo
 struct SPMunitionCollisionInfo // retail: SSPMunitionCollisionInfo
 {
     GameArchetypeID ProjectileArchID;
-    unsigned int AttackerID;       // the shooter
-    unsigned int ObjectID;         // the object that was hit
+    WorldObjectID AttackerID;      // the shooter
+    WorldObjectID ObjectID;        // the object that was hit
     unsigned short SubObjID;
     Vector HitPos;
 };
@@ -196,9 +196,9 @@ struct SPMunitionCollisionInfo // retail: SSPMunitionCollisionInfo
 // A collision, reported by the client of one of the objects. The server damages the target.
 struct SPObjCollisionInfo // retail: SSPObjCollisionInfo
 {
-    unsigned int SourceID;          // the reporting object
+    WorldObjectID SourceID;         // the reporting object
     unsigned short SourceSubObjID;
-    unsigned int TargetID;          // the other object
+    WorldObjectID TargetID;         // the other object
     unsigned short TargetSubObjID;
     float Damage;
 };
@@ -206,8 +206,8 @@ struct SPObjCollisionInfo // retail: SSPObjCollisionInfo
 struct SPBadLandsObjCollisionInfo // retail: SSPBadLandsObjCollisionInfo
 {
     // The killer of the object; the name is a guess.
-    unsigned int BadLandsObjID;
-    unsigned int ObjectID;      // the object to destroy
+    WorldObjectID BadLandsObjID;
+    WorldObjectID ObjectID;   // the object to destroy
     unsigned short SubObjID;  // sent, but not read by the server
 };
 
@@ -244,7 +244,7 @@ struct BestPathPoint
 {
     Vector Position;
     // Reply: the ring or jump object of the point. Request: 0.
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     StarSystemID SystemID;
 };
 static_assert(sizeof(BestPathPoint) == 0x14, "best-path point is 0x14 bytes");
@@ -341,8 +341,8 @@ enum class FLConnection : int // retail: EFLConnection
 // The player has chosen a maneuver.
 struct SetManeuverInfo // retail: XSetManeuver
 {
-    unsigned int ShipFrom;    // the ship of the player
-    unsigned int ObjectID;    // the target
+    WorldObjectID ShipFrom;   // the ship of the player
+    WorldObjectID ObjectID;   // the target
     unsigned int ManeuverID;
 };
 

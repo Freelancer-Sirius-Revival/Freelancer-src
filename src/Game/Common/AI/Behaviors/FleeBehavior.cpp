@@ -140,9 +140,9 @@ int CFleeBehavior::OnUpdate()
         CContentCallback::FleeDestinationType type =
             CContentCallback::FLEE_DEST_NONE;
         Vector destination = { 0.0f, 0.0f, 0.0f };
-        Uint destinationID = 0;
+        WorldObjectID destinationID = NO_OBJECT_ID;
         float radius = FLEE_ARRIVAL_RADIUS;
-        Uint const ownerID = sys->SelfTarget.Iface->GetID();
+        WorldObjectID const ownerID = sys->SelfTarget.Iface->GetID();
         if (!m_BehaviorMgr->RequestFleeDestination(
                 ownerID, (CContentCallback::FleeReason)m_FleeReason,
                 type, destination, destinationID, radius))
@@ -183,7 +183,7 @@ int CFleeBehavior::OnUpdate()
             else
             {
                 op.GotoKind = GOTO_KIND_OBJECT;
-                op.TargetID = (int32_t)destinationID;
+                op.TargetID = destinationID;
             }
             op.ArrivalRange = radius;
             m_HasSavedDirective = false;

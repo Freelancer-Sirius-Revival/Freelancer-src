@@ -161,7 +161,7 @@ void CEGun::CJointChannel::Bind(CEGun* newOwner, long instance)
 
     g_Fdump(FDUMP_ERROR,
           "%s(%d) : *** ERROR: ID(0x%X) Failed to get_joint_state() for gun.  Get Scott. ARCH(%s) FILE(%s)",
-          __FILE__, __LINE__, m_Owner->m_Owner->GetID(), m_Owner->m_Arch->Nickname.GetLogString(),
+          __FILE__, __LINE__, (unsigned int)m_Owner->m_Owner->GetID(), m_Owner->m_Arch->Nickname.GetLogString(),
           m_Owner->m_Arch->DAArchetype.Value);
 }
 

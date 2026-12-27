@@ -310,7 +310,7 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
         // The object id comes from both ids, so client and server get the same one.
         char nameBuf[64];
         std::sprintf(nameBuf, "%i%i", (int)CubeID, (int)asteroidLocalID);
-        parms.ID = maker->CreateStaticID(nameBuf);
+        parms.ID = (WorldObjectID)maker->CreateStaticID(nameBuf);
 
         parms.OwnerField = Owner;
         parms.Pos = Pos + localOffset;

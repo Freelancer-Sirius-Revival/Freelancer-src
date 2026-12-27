@@ -41,7 +41,7 @@ public:
 
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* systemManager) override;
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
-    void OnObjectLeftSystem(unsigned int leftID) override;
+    void OnObjectLeftSystem(WorldObjectID leftID) override;
     void OnEngage() override;
     void OnDisengage() override;
     int OnUpdate() override;

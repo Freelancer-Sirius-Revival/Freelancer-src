@@ -47,7 +47,7 @@ public:
     // Without directiveOp the nearest hostile ship is the threat.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
-    void OnObjectLeftSystem(unsigned int leftID) override;
+    void OnObjectLeftSystem(WorldObjectID leftID) override;
 
     IObjRW const* GetTarget() const override;
 

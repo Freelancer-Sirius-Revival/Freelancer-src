@@ -152,7 +152,7 @@ TractorFailureCode CETractor::AddTarget(CLoot* target)
 }
 
 // Retail: 0x0629e3d0
-void CETractor::RemoveTarget(unsigned targetID)
+void CETractor::RemoveTarget(WorldObjectID targetID)
 {
     int remainingActive = 0;
     for (TractorArm& arm : m_Arms)
@@ -241,7 +241,7 @@ bool CETractor::CanSeeTarget(CLoot const* target) const
 }
 
 // Retail: 0x0629e7a0
-TractorArm const* CETractor::GetTractorArm(unsigned targetID) const
+TractorArm const* CETractor::GetTractorArm(WorldObjectID targetID) const
 {
     for (TractorArm const& arm : m_Arms)
     {

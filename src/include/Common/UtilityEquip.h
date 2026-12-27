@@ -72,12 +72,12 @@ public:
     float GetRange() const;
     int CountActiveArms() const;
     TractorFailureCode AddTarget(CLoot* target);
-    void RemoveTarget(unsigned targetID);
+    void RemoveTarget(WorldObjectID targetID);
     TractorFailureCode VerifyTarget(CLoot const* target) const;
     // In world space.
     Vector GetSourcePos() const;
     // Null if no arm has this target.
-    TractorArm const* GetTractorArm(unsigned targetID) const;
+    TractorArm const* GetTractorArm(WorldObjectID targetID) const;
     static CETractor* __cdecl Cast(CEquip* equip);  // retail: cast
     static CETractor const* __cdecl Cast(CEquip const* equip);  // retail: cast
     Archetype::CTractorArchetype const* TractorArch() const;

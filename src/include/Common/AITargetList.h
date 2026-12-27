@@ -79,7 +79,7 @@ public:
     bool GetOwnScanList(ScanList const*& outList, unsigned filterMask) const;
 
     // Null for none.
-    IObjRW* FindVerifiedObject(unsigned id) const;
+    IObjRW* FindVerifiedObject(WorldObjectID id) const;
 
     // The docking ring of a planet. Null for none.
     IObjRW* FindObjectDockingAtBase(IObjInspect const* baseIface) const;
@@ -94,7 +94,7 @@ public:
 
     // The nearest object that the ship hits if it flies on. Null for none.
     // typeMask has OBJ_ types.
-    IObjInspect* FindClosestObstacleToAvoid(unsigned excludeID, unsigned typeMask);
+    IObjInspect* FindClosestObstacleToAvoid(WorldObjectID excludeID, unsigned typeMask);
 
     // maxAngle is in radians, maxRange in metres.
     bool HasHostileInMineCone(float maxAngle, float maxRange);

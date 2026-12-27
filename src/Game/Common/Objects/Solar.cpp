@@ -66,7 +66,7 @@ IDString const& CSolar::GetLoadout() const
 CSolar::CSolar(Class objectClass)
     : CEqObj(objectClass), m_Destructible(false), m_Dynamic(false), m_AtmosphereRange(0.0f),
       m_DestSystem(NO_SYSTEM_ID), m_GateAnimDirection(0), m_GateAnimState(GATE_ANIM_CLOSED), m_GateAnimTimer(0.0f),
-      m_PrevRing(0), m_NextRing(0), m_TradelaneSpaceNameID(0), m_VisitValue(0)
+      m_PrevRing(NO_OBJECT_ID), m_NextRing(NO_OBJECT_ID), m_TradelaneSpaceNameID(0), m_VisitValue(0)
 {
     m_Nickname.Clear();
     m_Loadout.Clear();
@@ -108,7 +108,7 @@ void CSolar::Init(CreateParms const& parms)
         m_WeaponsOffline = true;
 
     m_DestSystem = parms.DestSystem;
-    m_DestGate.ID = parms.DestGateID;
+    m_DestGate.ID = (unsigned)parms.DestGateID;
     m_PrevRing = parms.PrevRing;
     m_NextRing = parms.NextRing;
     m_TradelaneSpaceNameID = parms.TradelaneSpaceNameID;
@@ -271,13 +271,13 @@ float CSolar::GetAtmosphereRange() const
 }
 
 // Retail: 0x0629ad50
-unsigned CSolar::GetPrevTradeRing() const
+WorldObjectID CSolar::GetPrevTradeRing() const
 {
     return m_PrevRing;
 }
 
 // Retail: 0x0629ad60
-unsigned CSolar::GetNextTradeRing() const
+WorldObjectID CSolar::GetNextTradeRing() const
 {
     return m_NextRing;
 }
@@ -604,7 +604,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         {
             unsigned const nickID = CreateNicknameID(reader.GetValueString());
             parms.NicknameSrc.ID = nickID;
-            parms.ID = nickID;
+            parms.ID = (WorldObjectID)nickID;
         }
         else if (reader.IsValue("pos"))
         {
@@ -636,7 +636,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Jumpgate has invalid destination: %s\n",
                       __FILE__, __LINE__, reader.GetValueString(0));
             }
-            parms.DestGateID = CreateID(reader.GetValueString(1));
+            parms.DestGateID = (WorldObjectID)CreateID(reader.GetValueString(1));
         }
         else if (reader.IsValue("base"))
         {
@@ -676,11 +676,11 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         }
         else if (reader.IsValue("prev_ring"))
         {
-            parms.PrevRing = CreateID(reader.GetValueString());
+            parms.PrevRing = (WorldObjectID)CreateID(reader.GetValueString());
         }
         else if (reader.IsValue("next_ring"))
         {
-            parms.NextRing = CreateID(reader.GetValueString());
+            parms.NextRing = (WorldObjectID)CreateID(reader.GetValueString());
         }
         else if (reader.IsValue("tradelane_space_name"))
         {

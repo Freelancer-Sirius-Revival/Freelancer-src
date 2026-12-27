@@ -128,8 +128,8 @@ void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager const* sys, std::vect
     for (AITarget& candidate : list)
     {
         IObjInspect const* const owner = sys->OwnerObject();
-        unsigned const candidateID = candidate.Iface->GetID();
-        unsigned const selfID = owner->GetID();
+        WorldObjectID const candidateID = candidate.Iface->GetID();
+        WorldObjectID const selfID = owner->GetID();
         if (candidateID == selfID)
             continue;
 
@@ -209,8 +209,8 @@ bool CLargeShipBehavior::CheckAvoidancePath(SystemManager const* sys, std::vecto
     for (AITarget& candidate : list)
     {
         IObjInspect const* const owner = sys->OwnerObject();
-        unsigned const selfID = owner->GetID();
-        unsigned const candidateID = candidate.Iface->GetID();
+        WorldObjectID const selfID = owner->GetID();
+        WorldObjectID const candidateID = candidate.Iface->GetID();
         if (candidateID == selfID)
             continue;
         if ((candidate.GetFlags() & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0 && candidate.GetFlags() != OBJ_CAPITAL)
