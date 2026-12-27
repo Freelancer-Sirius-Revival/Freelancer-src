@@ -159,7 +159,15 @@ include/Tools/Macros.hpp, include/Tools/Typedefs.hpp
     The other files with this change are include/FLHook.hpp, include/Tools/Hk.hpp and Structs.hpp;
     source/HkIEngineDeath.cpp, HkInit.cpp and Settings.cpp; source/Features/Timers.cpp;
     source/Helpers/Admin.cpp, Client.cpp, Player.cpp and Solar.cpp; source/Hooks/ServerCalls.cpp; and of the
-    plugins Autobuy.cpp and Mark.cpp. The LaunchComplete hooks get the space object of the base and keep a uint.
+    plugin Autobuy.cpp.
+  - ShipId is the decomp's type for the ID of a space object (WorldObjectID in Common/IDTypes.h), also used
+    for targets, solars and trade lane rings. The other files with this change are include/Tools/Hk.hpp
+    and Structs.hpp; source/CCmds.cpp, Global.hpp, HkIEngine.cpp, HkIEngineDamage.cpp, HkIEngineDeath.cpp,
+    HkIEngineDisconnect.cpp and HkInit.cpp; source/Features/UserCommands.cpp; source/Helpers/Client.cpp,
+    Math.cpp, Message.cpp, Player.cpp and Solar.cpp; source/Hooks/ServerCalls.cpp; and of the plugins
+    Betting.cpp, KillTracker.cpp, Mark.cpp, Mark.h, Functions.cpp and Timers.cpp of mark, and
+    MiscCommands.cpp. The parameter of the LaunchComplete hooks that was called baseId is a space object
+    and is called dockObjId.
 source/Hooks/ServerHooks.cpp (see Source)
   - The notice about the purpose of the port behind "FLHook Ready", and a line that names the command help.
   - The memory-patched IServerImpl wrappers replaced by the handlers of the decomp's hooks;

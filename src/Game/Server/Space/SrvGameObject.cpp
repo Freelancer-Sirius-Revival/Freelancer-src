@@ -41,7 +41,7 @@ CSrvGameObject::~CSrvGameObject()
 }
 
 // Retail: 0x06cee630
-bool CSrvGameObject::Destroy(DestroyType kind, unsigned int objID)
+bool CSrvGameObject::Destroy(DestroyType kind, WorldObjectID objID)
 {
     Csimple()->SetHitPts(0.0f);
 
@@ -143,10 +143,10 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
 }
 
 // Retail: 0x06cee980
-void CSrvGameObject::OnObjectLeftSystem(unsigned int objID)
+void CSrvGameObject::OnObjectLeftSystem(WorldObjectID objID)
 {
     BehaviorLeftSystemEvent event;
-    event.GateID = 0;
+    event.GateID = NO_OBJECT_ID;
     event.GateType = 0;
     event.ShipID = objID;
     SendBehaviorEvent(m_Object, BehaviorManagerEvent::EVENT_OBJECT_LEFT_SYSTEM, &event);
@@ -163,7 +163,7 @@ bool CSrvGameObject::Update(float dt)
 // Retail: 0x06cee9f0
 void CSrvGameObject::OnCollision(CollisionEvent const& hit)
 {
-    if (hit.Other->GetID() == 0)
+    if (hit.Other->GetID() == NO_OBJECT_ID)
         return;
     if (hit.Other->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
         return;
@@ -243,7 +243,7 @@ int GetExplosionBand(ExplosionDamageEvent const& blast, Vector const& center, fl
 }
 
 void CSrvGameObject::SetOffExplosion(Archetype::Explosion const* explosion, DamageCause cause,
-                                     unsigned int inflictorID, char const* skipCollisionGroup)
+                                     WorldObjectID inflictorID, char const* skipCollisionGroup)
 {
     constexpr double THRESHOLD = 0.0001;
     if (explosion == nullptr || explosion->Radius <= THRESHOLD)
@@ -262,7 +262,7 @@ void CSrvGameObject::SetOffExplosion(Archetype::Explosion const* explosion, Dama
     GetOwnerSystem()->Explode(blast);
 }
 
-void CSrvGameObject::SetOffArchExplosion(DamageCause cause, unsigned int inflictorID,
+void CSrvGameObject::SetOffArchExplosion(DamageCause cause, WorldObjectID inflictorID,
                                          char const* skipCollisionGroup)
 {
     IDString const& explosionID = m_Object->GetArchetype()->ExplosionArch;
@@ -382,7 +382,7 @@ void CSrvGameObject::ApplyDamageList(DamageList& damage)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ID(0x%X) Arch(%s): Tried to apply damage of type %s within another damage callback.",
               __FILE__, __LINE__,
-              GetID(), m_Object->GetArchetype()->Nickname.GetLogString(),
+              (unsigned int)GetID(), m_Object->GetArchetype()->Nickname.GetLogString(),
               DamageList::DmgCauseToString(damage.Cause));
     }
 
@@ -547,7 +547,7 @@ int CSrvGameObject::ToggleThrusters(bool, GameClientID) { return OBJ_RESULT_NOT_
 int CSrvGameObject::PlayShipVoice(int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef360
-int CSrvGameObject::RequestEvent(RequestEventType, unsigned const*, unsigned const*, bool, CRequestCB*)
+int CSrvGameObject::RequestEvent(RequestEventType, WorldObjectID const*, WorldObjectID const*, bool, CRequestCB*)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
@@ -583,7 +583,7 @@ int CSrvGameObject::ToggleCruise(bool, bool, GameClientID) { return OBJ_RESULT_N
 int CSrvGameObject::UseItem(unsigned short, unsigned, GameClientID) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef370
-int CSrvGameObject::RequestCancel(RequestEventType, unsigned const*, int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CSrvGameObject::RequestCancel(RequestEventType, WorldObjectID const*, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef380
 int CSrvGameObject::FireWeapons(unsigned short const*, unsigned, Vector const*, GameClientID)
@@ -620,7 +620,7 @@ bool CSrvGameObject::CreateOfClass(CObject::Class objectClass, Archetype::CRootA
     return m_Object != nullptr;
 }
 
-bool CSrvGameObject::FindOfClass(CObject::Class objectClass, unsigned int const& id)
+bool CSrvGameObject::FindOfClass(CObject::Class objectClass, WorldObjectID const& id)
 {
     m_Object = CObject::Find(id, objectClass);
     return m_Object != nullptr;
@@ -640,7 +640,7 @@ int CSrvGameObject::SetNudgeVec(Vector const&) { return OBJ_RESULT_NOT_SUPPORTED
 int CSrvGameObject::SetStrafeDir(StrafeDir) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef3a0
-int CSrvGameObject::LaunchComplete(unsigned) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CSrvGameObject::LaunchComplete(WorldObjectID) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef3a0
 int CSrvGameObject::JumpInComplete(StarSystemID) { return OBJ_RESULT_NOT_SUPPORTED; }

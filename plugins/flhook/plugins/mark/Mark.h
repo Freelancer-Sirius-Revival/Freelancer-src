@@ -13,15 +13,15 @@ namespace Plugins::Mark
 		bool MarkEverything;
 		bool IgnoreGroupMark;
 		float AutoMarkRadius;
-		std::vector<uint> MarkedObjects;
-		std::vector<uint> DelayedSystemMarkedObjects;
-		std::vector<uint> AutoMarkedObjects;
-		std::vector<uint> DelayedAutoMarkedObjects;
+		std::vector<WorldObjectID> MarkedObjects;
+		std::vector<WorldObjectID> DelayedSystemMarkedObjects;
+		std::vector<WorldObjectID> AutoMarkedObjects;
+		std::vector<WorldObjectID> DelayedAutoMarkedObjects;
 	};
 
 	struct DELAY_MARK
 	{
-		uint iObj;
+		WorldObjectID iObj;
 		mstime time;
 	};
 
@@ -47,9 +47,9 @@ namespace Plugins::Mark
 	const std::wstring SettingIgnoreGroupMarks = L"mark.ignoregroupmarks";
 
 	// Functions
-	char MarkObject(ClientId client, uint iObject);
+	char MarkObject(ClientId client, WorldObjectID iObject);
 	void UnMarkAllObjects(ClientId client);
-	char UnMarkObject(ClientId client, uint iObject);
+	char UnMarkObject(ClientId client, WorldObjectID iObject);
 
 	void UserCmd_AutoMark(ClientId& client, const std::wstring& wscParam);
 	void UserCmd_MarkObj(ClientId& client, const std::wstring& wscParam);

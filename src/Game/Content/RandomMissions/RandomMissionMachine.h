@@ -24,44 +24,44 @@ struct LootAcquiredMessage;
 class CRmSolarMessage : public CStateMachineMessage
 {
 public:
-    CRmSolarMessage(unsigned int type, unsigned int objectID);
+    CRmSolarMessage(unsigned int type, WorldObjectID objectID);
     CStateMachineMessage* Clone() const override;
 
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
 };
 
 class CRmLootMessage : public CStateMachineMessage
 {
 public:
-    CRmLootMessage(unsigned int type, unsigned int objectID, unsigned int value);
+    CRmLootMessage(unsigned int type, WorldObjectID objectID, WorldObjectID shipID);
     CStateMachineMessage* Clone() const override;
 
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     // The ship for pickup and drop, the ship or killer for critical loot that is gone, else 0.
-    unsigned int Value;
+    WorldObjectID ShipID;
 };
 
 // RM_MSG_LOOT_HOLDER_DOCKED.
 class CRmLootPlayerMessage : public CStateMachineMessage
 {
 public:
-    CRmLootPlayerMessage(unsigned int type, unsigned int objectID, unsigned int shipID,
+    CRmLootPlayerMessage(unsigned int type, WorldObjectID objectID, WorldObjectID shipID,
                          UniverseBaseID baseID);
     CStateMachineMessage* Clone() const override;
 
-    unsigned int ObjectID;
-    unsigned int ShipID;
+    WorldObjectID ObjectID;
+    WorldObjectID ShipID;
     UniverseBaseID BaseID;
 };
 
 class CRmShipMessage : public CStateMachineMessage
 {
 public:
-    CRmShipMessage(unsigned int type, unsigned int group, unsigned int objectID);
+    CRmShipMessage(unsigned int type, unsigned int group, WorldObjectID objectID);
     CStateMachineMessage* Clone() const override;
 
     unsigned int Group;                             // serial of the ship group
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
 };
 
 // RM_MSG_SPAWN_GROUP; Cookie is the serial of the ship group.
@@ -113,7 +113,7 @@ public:
     unsigned int Flags = 0;                         // RmRecordFlags
     // Towards the players.
     float Attitude = NO_ATTITUDE;
-    unsigned int ObjectID = 0;
+    WorldObjectID ObjectID = NO_OBJECT_ID;
     // Only for ships.
     CContentNpcShip* NpcShip = nullptr;
     std::vector<RmLootSpawn> Loot;
@@ -138,7 +138,7 @@ class CRmLootRecord : public CRmSpawnRecord
 {
 public:
     // The object the loot came from.
-    unsigned int ParentID = 0;
+    WorldObjectID ParentID = NO_OBJECT_ID;
     int Units = 0;                                  // that nobody has picked up
     RmLootKind Kind = RM_LOOT_NONE;
     RmCriticalLootMode CriticalLootMode = RM_CRITICAL_LOOT_NONE;
@@ -153,7 +153,7 @@ class CRmRecordList
 {
 public:
     // Null for id 0.
-    virtual CRmSpawnRecord* FindByID(unsigned int id);
+    virtual CRmSpawnRecord* FindByID(WorldObjectID id);
     // Compares case-sensitively.
     virtual CRmSpawnRecord* FindByName(FixedString<0x30> name);
 
@@ -221,7 +221,7 @@ public:
 
     // A value of 0 matches everything.
     CRmRecordList Query(RmCriticalLootMode criticalLootMode, RmLootKind kind,
-                        unsigned int parentID, RmRecordState state, GameClientID holderID);
+                        WorldObjectID parentID, RmRecordState state, GameClientID holderID);
 
     CRmOwnedRecordList Records;
 
@@ -231,7 +231,7 @@ private:
     void OnObjectDestroyed(ObjectDestroyedMessage const& destroyed);
     void OnLootAcquired(LootAcquiredMessage const& acquired);
     // Reports to the owner when record was the last critical loot in space.
-    void ReportCriticalLootGone(CRmLootRecord const* record, unsigned int shipID);
+    void ReportCriticalLootGone(CRmLootRecord const* record, WorldObjectID shipID);
     void OnDockEvent(pub::Controller::DockEventMessage const& dock);
     void OnSystemUnloaded(StarSystemID systemID);
 };
@@ -433,7 +433,7 @@ private:
     void SpawnGroupWithTriggers(unsigned int serial, CRmShipComponent* component,
                                 unsigned int cookie);
     // Removes the kill objective once no target ship of this kind is left.
-    void OnFlaggedShipsLost(unsigned int objectID);
+    void OnFlaggedShipsLost(WorldObjectID objectID);
     bool HasTargetObjectives();
     bool HasLootObjective();
     void SendSystemConversations(GameClientID playerID, StarSystemID systemID);
@@ -454,7 +454,7 @@ private:
     // The holder drops the loot.
     void SendDropLoot(CRmLootRecord const* record);
 
-    void OnCriticalLootSpawned(unsigned int lootID);
+    void OnCriticalLootSpawned(WorldObjectID lootID);
     void OnPlayerShipDestroyed(ObjectDestroyedMessage const* destroyed);
     void OnLeftCombatArea(CRmTriggerFiredMessage const* fired, unsigned int reenterCookie,
                           unsigned int countdownCookie);
@@ -464,9 +464,9 @@ private:
     void OnTargetBattleOver();
     // The ships of the target battle fly to the main battle.
     void SendShipsToMainBattle();
-    void OnSolarDestroyedOnApproach(unsigned int solarID);
+    void OnSolarDestroyedOnApproach(WorldObjectID solarID);
     void OnCriticalLootPickedUp(CRmLootMessage const* picked);
-    void OnCriticalLootDropped(unsigned int lootID);
+    void OnCriticalLootDropped(WorldObjectID lootID);
 
     // The game time at which the players left the combat area; -1 while they are in it.
     float m_LeftAreaTime = -1.0f;

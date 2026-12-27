@@ -38,7 +38,7 @@ namespace
     {
         float current = 0.0f;
         float maximum = 0.0f;
-        unsigned int objID = npc->SpaceObjID;
+        WorldObjectID objID = npc->SpaceObjID;
         pub::SpaceObj::GetHealth(objID, current, maximum);
         return (int)current;
     }
@@ -139,7 +139,7 @@ namespace
 } // namespace
 
 // Retail: 0x06f68360
-bool __cdecl GetSpaceObjAttitude(unsigned int fromID, unsigned int toID, float* outAttitude)
+bool __cdecl GetSpaceObjAttitude(WorldObjectID fromID, WorldObjectID toID, float* outAttitude)
 {
     int fromRep = 0;
     int toRep = 0;
@@ -424,7 +424,7 @@ void CMissionObject::SnapshotVibeInfos()
         VibeInfos.push_back(ReadVibeOfSolarRep(solarRep, PLAYER_LABEL, playerRep));
 }
 
-void CMissionObject::SnapshotVibesOf(unsigned int objectID, FixedString<0x30> const& nickname,
+void CMissionObject::SnapshotVibesOf(WorldObjectID objectID, FixedString<0x30> const& nickname,
                                      StarSystemID systemID)
 {
     {
@@ -523,7 +523,7 @@ void CMissionObject::SaveMission(FILE* file)
         }
         else
         {
-            std::fprintf(file, "arrival_obj = %u\n", group.ArrivalObjID);
+            std::fprintf(file, "arrival_obj = %u\n", (unsigned int)group.ArrivalObjID);
         }
         std::fprintf(file, "formation = %u\n", group.Formation.ID);
         for (FixedString<0x30> const& name : names)
@@ -757,7 +757,7 @@ void CMissionObject::LoadSavedWing(INIReader* reader, std::vector<CMissionShip>&
         else if (reader->IsValue("orientation"))
             ReadOrientation(reader, &group.Orientation);
         else if (reader->IsValue("arrival_obj"))
-            group.ArrivalObjID = (unsigned int)reader->GetValueInt(0);
+            group.ArrivalObjID = (WorldObjectID)reader->GetValueInt(0);
         else if (reader->IsValue("formation"))
             group.Formation.ID = (unsigned int)reader->GetValueInt(0);
     }

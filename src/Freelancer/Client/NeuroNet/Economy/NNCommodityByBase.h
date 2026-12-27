@@ -17,7 +17,7 @@ class CUIScroll;
 
 struct CommodityByBaseRow
 {
-    unsigned SpaceObjectID;
+    WorldObjectID SpaceObjectID;
     int Price;              // in credits
     bool BaseSells;
     std::wstring BaseName;

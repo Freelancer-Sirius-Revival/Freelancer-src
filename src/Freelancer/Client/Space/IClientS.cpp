@@ -139,8 +139,8 @@ double IClientImpl::GetLinkSaturation(GameClientID /*clientID*/) const
 }
 
 // Retail: 0x0053d4f0
-void IClientImpl::SendServerSetGuidedTarget(GameClientID /*clientID*/, unsigned int /*guidedID*/,
-                                            unsigned int /*targetID*/, unsigned short /*targetSubObjID*/)
+void IClientImpl::SendServerSetGuidedTarget(GameClientID /*clientID*/, WorldObjectID /*guidedID*/,
+                                            WorldObjectID /*targetID*/, unsigned short /*targetSubObjID*/)
 {
 }
 
@@ -254,8 +254,8 @@ void IClientImpl::SendCommonGoTradeLane(GameClientID /*clientID*/, const GoTrade
 }
 
 // Retail: 0x0053c760
-void IClientImpl::SendCommonStopTradeLane(GameClientID /*clientID*/, unsigned int shipID,
-                                          unsigned int tradelaneRing1, unsigned int /*tradelaneRing2*/)
+void IClientImpl::SendCommonStopTradeLane(GameClientID /*clientID*/, WorldObjectID shipID,
+                                          WorldObjectID tradelaneRing1, WorldObjectID /*tradelaneRing2*/)
 {
     TradeLaneIClientStopTradelane(shipID, tradelaneRing1);
 }
@@ -315,7 +315,7 @@ namespace
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: The server creates solar 0x%08x with solar archetype "
                     "0x%08x, which this client does not have; the solar is left out\n",
-                    __FILE__, __LINE__, info->ObjID, (unsigned)info->ArchetypeNickname);
+                    __FILE__, __LINE__, (unsigned)info->ObjID, (unsigned)info->ArchetypeNickname);
             return false;
         }
         arch->Load();
@@ -329,9 +329,9 @@ namespace
         parms.VisitValue = 0;
         parms.ParentNicknameID = 0;
         parms.DestSystem = NO_SYSTEM_ID;
-        parms.DestGateID = 0;
-        parms.PrevRing = 0;
-        parms.NextRing = 0;
+        parms.DestGateID = NO_OBJECT_ID;
+        parms.PrevRing = NO_OBJECT_ID;
+        parms.NextRing = NO_OBJECT_ID;
         parms.TradelaneSpaceNameID = 0;
         parms.AtmosphereRange = 0.0f;
 
@@ -354,7 +354,7 @@ namespace
 
         parms.Destructible = info->Destructible;
         parms.Dynamic = 1;
-        parms.NicknameSrc.ID = parms.ID;
+        parms.NicknameSrc.ID = (unsigned)parms.ID;
 
         solar->Init(parms);
         return true;
@@ -379,7 +379,7 @@ void IClientImpl::SendServerCreateSolar(GameClientID /*clientID*/, const CSolarC
         if (!created->Find(info.ObjID))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: SolarCreate - CObject %d not found.",
-                  __FILE__, __LINE__, info.ObjID);
+                  __FILE__, __LINE__, (unsigned)info.ObjID);
             return;
         }
     }
@@ -455,7 +455,7 @@ namespace
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: The server creates ship 0x%08x with ship archetype 0x%08x, "
                     "which this client does not have; the ship is left out\n",
-                    __FILE__, __LINE__, info->ObjID, (unsigned)info->ArchetypeNickname);
+                    __FILE__, __LINE__, (unsigned)info->ObjID, (unsigned)info->ArchetypeNickname);
             return false;
         }
         arch->Load();
@@ -515,7 +515,7 @@ void IClientImpl::SendServerCreateShip(GameClientID /*clientID*/, const CShipCre
         if (!go->Find(info.ObjID))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: ShipCreate - CObject %d not found.",
-                  __FILE__, __LINE__, info.ObjID);
+                  __FILE__, __LINE__, (unsigned)info.ObjID);
             return;
         }
         if (info.MarkedBy)
@@ -555,9 +555,9 @@ namespace
     // The point a launcher aims at lies this many times the direction away.
     constexpr float I_CLIENT_FAR_SCALE = 1.0e10f;
 
-    CCliLauncherFX* FindRemoteLauncher(unsigned ownerID, unsigned short subObjID)
+    CCliLauncherFX* FindRemoteLauncher(WorldObjectID ownerID, unsigned short subObjID)
     {
-        if (ownerID == 0)
+        if (ownerID == NO_OBJECT_ID)
         {
             return nullptr;
         }
@@ -871,7 +871,7 @@ void IClientImpl::SendServerDestroyObject(GameClientID /*clientID*/, const Serve
 // Retail: 0x0053d940
 void IClientImpl::SendServerActivateObject(GameClientID /*clientID*/, const PayloadServerActivateObject& info)
 {
-    TradeLaneSPObjActivate(info.ObjectID, info.Activate != 0, info.ActivateParam);
+    TradeLaneSPObjActivate(info.ObjectID, info.Activate != 0, (WorldObjectID)info.ActivateParam);
 }
 
 // The ship flies through a jump gate or hole first. Without one the system changes at once.
@@ -906,7 +906,7 @@ void IClientImpl::SendServerSystemSwitchOut(GameClientID /*clientID*/, const Ser
                              "The server switches the player's ship out of the system through "
                              "solar 0x%08x, which this client's system files do not have; the "
                              "game cannot go on",
-                             info.GateID);
+                             (unsigned)info.GateID);
         }
         return;
     }
@@ -1041,12 +1041,12 @@ void IClientImpl::SendServerLaunch(GameClientID /*clientID*/, const ServerLaunch
     if (ship == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Launch (): launching object %d not found.",
-              __FILE__, __LINE__, info.ShipID);
+              __FILE__, __LINE__, (unsigned)info.ShipID);
         return;
     }
 
     CClientGameobj const* launchGo = nullptr;
-    if (info.LaunchObjID != 0)
+    if (info.LaunchObjID != NO_OBJECT_ID)
     {
         launchGo = ClientObjDB_FindObject(info.LaunchObjID, ANY_GAMEOBJ_KIND);
         if (launchGo == nullptr && ship->GetID() == GetPlayerCharacterID())
@@ -1054,7 +1054,7 @@ void IClientImpl::SendServerLaunch(GameClientID /*clientID*/, const ServerLaunch
             DACOM_FatalError(__FILE__, __LINE__,
                              "The server launches the player's ship from object 0x%08x, which "
                              "this client's system files do not have; the game cannot go on",
-                             info.LaunchObjID);
+                             (unsigned)info.LaunchObjID);
         }
         if ((launchGo == nullptr || launchGo->GetManagerKind() != ClientGameobjKind::SOLAR) &&
             ship->GetID() == GetPlayerCharacterID())
@@ -1064,7 +1064,7 @@ void IClientImpl::SendServerLaunch(GameClientID /*clientID*/, const ServerLaunch
     }
 
     // In single player a launch from a dock keeps the position of the ship.
-    if (info.LaunchObjID != 0)
+    if (info.LaunchObjID != NO_OBJECT_ID)
     {
         if (!SinglePlayer())
         {
@@ -1085,7 +1085,7 @@ void IClientImpl::SendServerLaunch(GameClientID /*clientID*/, const ServerLaunch
 
 // shipID is the character id of the spawn.
 // Retail: 0x0053d920
-void IClientImpl::SendServerRequestCreateShipResp(GameClientID /*clientID*/, bool success, unsigned int shipID)
+void IClientImpl::SendServerRequestCreateShipResp(GameClientID /*clientID*/, bool success, WorldObjectID shipID)
 {
     SetPlayerCreateShipResponse(success, shipID);
 }
@@ -1117,7 +1117,7 @@ void IClientImpl::SendServerRequestSpaceScript(GameClientID /*clientID*/, const 
 }
 
 // Retail: 0x0053bdd0
-void IClientImpl::SendServerDamageObject(GameClientID /*clientID*/, unsigned int objectID, const DamageList& damage)
+void IClientImpl::SendServerDamageObject(GameClientID /*clientID*/, WorldObjectID objectID, const DamageList& damage)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
     if (go == nullptr)
@@ -1236,7 +1236,7 @@ void IClientImpl::SendServerUseItem(GameClientID /*clientID*/, const PayloadServ
 // Comm, reputation and cargo
 
 // Retail: 0x0053bfb0
-void IClientImpl::SendServerSendComm(GameClientID clientID, unsigned int senderID, unsigned int receiverID,
+void IClientImpl::SendServerSendComm(GameClientID clientID, WorldObjectID senderID, WorldObjectID receiverID,
                                      unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
                                      const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
                                      float duration, bool receiverIsOwnShip)
@@ -1275,7 +1275,7 @@ void IClientImpl::SendServerSetGroupFeelings(GameClientID /*clientID*/, const Se
 }
 
 // Retail: 0x0053bf80
-void IClientImpl::SendServerRequestReturned(GameClientID /*clientID*/, unsigned int shipID, int requestType,
+void IClientImpl::SendServerRequestReturned(GameClientID /*clientID*/, WorldObjectID shipID, int requestType,
                                             int response, int extra)
 {
     CClientGameobj* const go =
@@ -1288,7 +1288,7 @@ void IClientImpl::SendServerRequestReturned(GameClientID /*clientID*/, unsigned 
 }
 
 // Retail: 0x0053deb0
-void IClientImpl::SendServerRemoteObjectCargoUpdate(GameClientID /*clientID*/, unsigned int objectID,
+void IClientImpl::SendServerRemoteObjectCargoUpdate(GameClientID /*clientID*/, WorldObjectID objectID,
                                                     const EquipDescVector& cargo, unsigned char /*flag*/)
 {
     CClientGameobj const* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
@@ -1309,7 +1309,7 @@ void IClientImpl::SendServerRemoteObjectCargoUpdate(GameClientID /*clientID*/, u
 // Outside single player the cargo of the object changes here. The player's own list always does;
 // a count of 0 removes the item.
 // Retail: 0x0053df80
-void IClientImpl::SendServerObjectCargoUpdate(GameClientID /*clientID*/, unsigned int objectID,
+void IClientImpl::SendServerObjectCargoUpdate(GameClientID /*clientID*/, WorldObjectID objectID,
                                               const EquipDesc& item)
 {
     EquipDesc const* const desc = &item;
@@ -1554,7 +1554,7 @@ void IClientImpl::SendServerSetDirective(GameClientID /*clientID*/, const Payloa
         op.NextRingID = info.DockSecondaryObjectID;
         op.DockPortSet = info.DockApproachCleared;
         op.DockPortIndex = info.DockPortIndex;
-        op.TetherObjectID = (int32_t)info.ProxTargetID;
+        op.TetherObjectID = info.ProxTargetID;
         op.TetherNearRange = info.ProxNearDist;
         op.TetherFarRange = info.ProxFarDist;
         behavior->SetCurrentDirective(MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, BEHAVIOR_DOCK), &op);
@@ -1609,7 +1609,7 @@ void IClientImpl::SendServerSetDirective(GameClientID /*clientID*/, const Payloa
 // Other updates
 
 // Retail: 0x0053db40
-void IClientImpl::SendServerScanNotify(GameClientID /*clientID*/, unsigned int scannerID, TradeGoodID goodID)
+void IClientImpl::SendServerScanNotify(GameClientID /*clientID*/, WorldObjectID scannerID, TradeGoodID goodID)
 {
     if (GetPlayerObjRW() == nullptr)
     {
@@ -1620,7 +1620,7 @@ void IClientImpl::SendServerScanNotify(GameClientID /*clientID*/, unsigned int s
 
 // The multiplayer group of a ship.
 // Retail: 0x0053e2b0
-void IClientImpl::SendServerMiscObjUpdateObjectGroup(GameClientID /*clientID*/, unsigned int objectID,
+void IClientImpl::SendServerMiscObjUpdateObjectGroup(GameClientID /*clientID*/, WorldObjectID objectID,
                                                      PlayerGroupID groupID)
 {
     CClientGameobj const* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
@@ -1656,7 +1656,7 @@ void IClientImpl::SendServerMiscObjUpdateMotd(GameClientID /*clientID*/, const s
 
 // The id of the local character without an object stands for the player's own reputation.
 // Retail: 0x0053e2f0
-void IClientImpl::SendServerMiscObjUpdateAffiliation(GameClientID /*clientID*/, unsigned int objectID,
+void IClientImpl::SendServerMiscObjUpdateAffiliation(GameClientID /*clientID*/, WorldObjectID objectID,
                                                      ReputationGroupID affiliation)
 {
     CClientGameobj const* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
@@ -1717,7 +1717,7 @@ void IClientImpl::SendServerMiscObjUpdateSystem(GameClientID /*clientID*/, GameC
 // The members of the player's formation. Single player ignores them.
 // Retail: 0x0053e270
 void IClientImpl::SendServerMiscObjUpdateFormation(GameClientID /*clientID*/,
-                                                   const std::vector<unsigned int>& memberIDs)
+                                                   const std::vector<WorldObjectID>& memberIDs)
 {
     if (SinglePlayer())
     {
@@ -1733,7 +1733,7 @@ void IClientImpl::SendServerMiscObjUpdateFormation(GameClientID /*clientID*/,
 // A leader that is not a ship or a solar counts as none, because the behavior of the ship reads
 // it as a CEqObj.
 // Retail: 0x0053e1a0
-void IClientImpl::SendServerFormationUpdate(GameClientID /*clientID*/, unsigned int leaderID, const Vector& offset)
+void IClientImpl::SendServerFormationUpdate(GameClientID /*clientID*/, WorldObjectID leaderID, const Vector& offset)
 {
     IObjRW* const playerObj = GetPlayerObjRW();
     if (playerObj == nullptr)

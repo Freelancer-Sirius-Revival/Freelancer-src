@@ -90,7 +90,7 @@ public:
     bool IsValid(const GameClientID& id) const;  // retail: is_valid
     // shipFlid is the ship of the player.
     // retail: is_valid_ship_owner
-    bool IsValidShipOwner(const GameClientID& playerID, const unsigned int& shipFlid) const;
+    bool IsValidShipOwner(const GameClientID& playerID, const WorldObjectID& shipFlid) const;
     // id must be a valid session id; it is not tested.
     PlayerData& operator[](const GameClientID& id);
     // null starts. Returns only used slots, null at the end.

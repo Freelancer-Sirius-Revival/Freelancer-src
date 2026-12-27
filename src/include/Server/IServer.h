@@ -41,7 +41,7 @@ struct IServer
     virtual void GoTradelane(GameClientID playerID, const GoTradelaneInfo& info) = 0;
 
     // The first argument is the session id. The rings are the entrance and the exit.
-    virtual void StopTradelane(GameClientID sessionID, unsigned int shipID, unsigned int tradelaneRing1, unsigned int tradelaneRing2) = 0;
+    virtual void StopTradelane(GameClientID sessionID, WorldObjectID shipID, WorldObjectID tradelaneRing1, WorldObjectID tradelaneRing2) = 0;
 
     virtual void JettisonCargo(GameClientID playerID, const JettisonCargoInfo& info) = 0;
 
@@ -111,7 +111,7 @@ struct IServer
 
     virtual void LocationInfoRequest(BaseRoomID locationID, GameClientID sessionID, bool full) = 0;
 
-    virtual void GFObjSelect(unsigned int objectID, GameClientID sessionID) = 0;
+    virtual void GFObjSelect(unsigned int characterID, GameClientID sessionID) = 0;
 
     virtual void GFGoodVaporized(const GFGoodVaporizedInfo& info, GameClientID sessionID) = 0;
 
@@ -125,18 +125,18 @@ struct IServer
     virtual void GFGoodSell(const GFGoodSellInfo& info, GameClientID sessionID) = 0;
 
     // shipObjectID must belong to the player of sessionID.
-    virtual void SystemSwitchOutComplete(unsigned int shipObjectID, GameClientID sessionID) = 0;
+    virtual void SystemSwitchOutComplete(WorldObjectID shipObjectID, GameClientID sessionID) = 0;
 
-    virtual void PlayerLaunch(unsigned int shipID, GameClientID sessionID) = 0;
-
-    // Neither argument is a session id.
-    virtual void LaunchComplete(unsigned int baseObjID, unsigned int objectID) = 0;
+    virtual void PlayerLaunch(WorldObjectID shipID, GameClientID sessionID) = 0;
 
     // Neither argument is a session id.
-    virtual void JumpInComplete(StarSystemID systemID, unsigned int objectID) = 0;
+    virtual void LaunchComplete(WorldObjectID baseObjID, WorldObjectID objectID) = 0;
+
+    // Neither argument is a session id.
+    virtual void JumpInComplete(StarSystemID systemID, WorldObjectID objectID) = 0;
 
     // None of the arguments is a session id.
-    virtual void Hail(unsigned int shipID, unsigned int targetID, StarSystemID systemID) = 0;
+    virtual void Hail(WorldObjectID shipID, WorldObjectID targetID, StarSystemID systemID) = 0;
 
     virtual void SPObjUpdate(const SPObjUpdateInfo& info, GameClientID sessionID) = 0;
 
@@ -148,7 +148,7 @@ struct IServer
 
     virtual void SPRequestUseItem(const SPUseItem& info, GameClientID sessionID) = 0;
 
-    virtual void SPRequestInvincibility(unsigned int shipID, bool invincible, InvincibilityReason reason, GameClientID sessionID) = 0;
+    virtual void SPRequestInvincibility(WorldObjectID shipID, bool invincible, InvincibilityReason reason, GameClientID sessionID) = 0;
 
     virtual void SaveGame(const CharacterID& charID, const wchar_t* description, GameClientID sessionID) = 0;
 
@@ -156,21 +156,21 @@ struct IServer
     virtual void MissionSaveB(GameClientID sessionID, unsigned long missionID) = 0;
 
     // From the network noTimeout is true only for a flag byte of 1.
-    virtual void RequestEvent(RequestEventType eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, bool noTimeout, GameClientID sessionID) = 0;
+    virtual void RequestEvent(RequestEventType eventType, WorldObjectID objectID, WorldObjectID targetID, WorldObjectID secondID, bool noTimeout, GameClientID sessionID) = 0;
 
     // The packet has the low byte of unusedValue; nothing reads it.
-    virtual void RequestCancel(RequestEventType eventType, unsigned int objectID, unsigned int targetID,
+    virtual void RequestCancel(RequestEventType eventType, WorldObjectID objectID, WorldObjectID targetID,
                                unsigned long unusedValue, GameClientID sessionID) = 0;
 
     virtual void MineAsteroid(StarSystemID systemID, const Vector& position, GameArchetypeID lootID, GameArchetypeID secondaryLoot, unsigned int quantity, GameClientID sessionID) = 0;
 
-    virtual void CommComplete(unsigned int speakerID, unsigned int listenerID, unsigned int lastTextID,
+    virtual void CommComplete(WorldObjectID speakerID, WorldObjectID listenerID, unsigned int lastTextID,
                               CommResult result) = 0;
 
     // Reserves a ship id for PlayerLaunch; an id that is still reserved is used again.
     virtual void RequestCreateShip(GameClientID sessionID) = 0;
 
-    virtual void SPScanCargo(const unsigned int& scannerID, const unsigned int& targetID, GameClientID sessionID) = 0;
+    virtual void SPScanCargo(const WorldObjectID& scannerID, const WorldObjectID& targetID, GameClientID sessionID) = 0;
 
     virtual void SetManeuver(GameClientID sessionID, const SetManeuverInfo& info) = 0;
 

@@ -70,7 +70,7 @@ bool CSrvSolar::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x06d02cb0
-bool CSrvSolar::Find(unsigned int const& id)
+bool CSrvSolar::Find(WorldObjectID const& id)
 {
     // Solars cannot be found by id.
     (void)id;
@@ -87,7 +87,7 @@ bool CSrvSolar::Update(float dt)
 }
 
 // Retail: 0x06d02d10
-bool CSrvSolar::Destroy(DestroyType kind, unsigned int objID)
+bool CSrvSolar::Destroy(DestroyType kind, WorldObjectID objID)
 {
     if (!CSrvEqObj::Destroy(kind, objID))
         return false;

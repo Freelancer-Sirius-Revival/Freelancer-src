@@ -129,7 +129,7 @@ long IObjInspectImpl::GetIndex() const
 }
 
 // Retail: 0x062bf210
-unsigned int const IObjInspectImpl::GetID() const
+WorldObjectID const IObjInspectImpl::GetID() const
 {
     return InspectSimple(m_Object)->GetID();
 }
@@ -1319,7 +1319,7 @@ namespace
             return -4;
 
         // If there is no ring in this direction, the other one.
-        unsigned ringID = 0;
+        WorldObjectID ringID = NO_OBJECT_ID;
         ring->TraverseRings(ringID, forward);
         outLane = objectDB->FindByID(&ringID);
         if (outLane == nullptr)
@@ -1333,7 +1333,7 @@ namespace
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Tradelane ring 0x%08x has no prev_ring or next_ring that "
                   "exists; docking with it is refused\n",
-                  __FILE__, __LINE__, ring->GetID());
+                  __FILE__, __LINE__, (unsigned int)ring->GetID());
             return -4;
         }
 
@@ -1345,7 +1345,7 @@ namespace
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Tradelane ring 0x%08x has no hardpoint %s; docking with it "
                   "is refused\n",
-                  __FILE__, __LINE__, ring->GetID(),
+                  __FILE__, __LINE__, (unsigned int)ring->GetID(),
                   laneHardpoint);
             return -5;
         }
@@ -1418,7 +1418,7 @@ int IObjInspectImpl::GetRingSide(Transform const& xform, bool* outSide) const
 
 // outRing is also set if the ring does not exist.
 // Retail: 0x062c0fe0
-int IObjInspectImpl::TraverseRings(Uint& outRing, bool forward) const
+int IObjInspectImpl::TraverseRings(WorldObjectID& outRing, bool forward) const
 {
     if (m_Object == nullptr || !IsObjectClass(m_Object, CObject::CLASS_SOLAR))
         return -4;

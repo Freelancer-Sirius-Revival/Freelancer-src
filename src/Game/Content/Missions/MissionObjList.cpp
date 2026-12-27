@@ -50,18 +50,18 @@ namespace
     DecompExtended::Registration s_ObjListKeysRegistration(OBJ_LIST_KEYS);
 
     // 0 when the ship has no system.
-    unsigned int FindTargetID(CContentShipBase const* ship, FixedString<0x30> const& name)
+    WorldObjectID FindTargetID(CContentShipBase const* ship, FixedString<0x30> const& name)
     {
         CSystemInfo const* system = ship->GetSystem();
         if (system == nullptr)
-            return 0;
+            return NO_OBJECT_ID;
         return system->FindObjectIDByName(name, ship->GetControllerID());
     }
 
     // Without the object *outID is 0 and the ship goes on to its next directive, which can delete
     // the present one.
     bool FindTargetOrAdvance(CContentShipBase* ship, FixedString<0x30> const& name,
-                             unsigned int* outID)
+                             WorldObjectID* outID)
     {
         *outID = FindTargetID(ship, name);
         if (IsSetID(*outID))
@@ -375,10 +375,10 @@ bool CObjListGotoShip::Execute(CContentShipBase* ship)
 {
     if (m_TargetName.Length != 0)
     {
-        unsigned int targetID = 0;
+        WorldObjectID targetID = NO_OBJECT_ID;
         if (!FindTargetOrAdvance(ship, m_TargetName, &targetID))
             return true;
-        Op.TargetID = (int32_t)targetID;
+        Op.TargetID = targetID;
     }
     if (m_ObjectName.Length != 0 && !FindTargetOrAdvance(ship, m_ObjectName, &Op.TetherObjectID))
         return true;
@@ -407,10 +407,10 @@ ObjListDirectiveType CObjListGotoShip::GetType() const
 }
 
 // Retail: 0x06f26150
-void CObjListGotoShip::SetTarget(unsigned int targetID, float range, float maxSpeed)
+void CObjListGotoShip::SetTarget(WorldObjectID targetID, float range, float maxSpeed)
 {
     Op.GotoKind = GOTO_KIND_OBJECT;
-    Op.TargetID = (int32_t)(targetID);
+    Op.TargetID = targetID;
     Op.FlyThrough = 0;
     Op.ArrivalRange = range;
     Op.MaxSpeed = maxSpeed;
@@ -489,7 +489,7 @@ ObjListDirectiveType CObjListGotoVec::GetType() const
 
 // Retail: 0x06f26460
 void CObjListGotoVec::SetDestination(Vector const& destination, float range, float maxSpeed,
-                                     unsigned int objectID, bool noCruise, bool cruise)
+                                     WorldObjectID objectID, bool noCruise, bool cruise)
 {
     Op.GotoKind = GOTO_KIND_POINT;
     Op.Destination = destination;
@@ -537,7 +537,7 @@ ObjListDirectiveType CObjListTrail::GetType() const
 }
 
 // Retail: 0x06f275b0
-void CObjListTrail::SetTarget(unsigned int targetID, float distance)
+void CObjListTrail::SetTarget(WorldObjectID targetID, float distance)
 {
     m_Op.TargetID = targetID;
     m_Op.TrailDistance = distance;
@@ -616,7 +616,7 @@ ObjListDirectiveType CObjListGuide::GetType() const
 }
 
 // Retail: 0x06f26770
-void CObjListGuide::SetGuide(unsigned int targetID, Vector const& followOffset,
+void CObjListGuide::SetGuide(WorldObjectID targetID, Vector const& followOffset,
                              Vector const& destination, float range, bool noCruise,
                              bool cruise, bool startFollowing, bool flyThrough)
 {
@@ -647,10 +647,10 @@ bool CObjListGuideShip::Execute(CContentShipBase* ship)
 {
     if (!FindTargetOrAdvance(ship, m_TargetName, &m_Op.GotoParams.TetherObjectID))
         return true;
-    unsigned int objectID = 0;
+    WorldObjectID objectID = NO_OBJECT_ID;
     if (!FindTargetOrAdvance(ship, m_ObjectName, &objectID))
         return true;
-    m_Op.GotoParams.TargetID = (int32_t)objectID;
+    m_Op.GotoParams.TargetID = objectID;
     m_Op.FollowParams.TargetID = m_Op.GotoParams.TetherObjectID;
     MuteNpcShip(ship);
     return SubmitWithPriority(ship, m_Op);
@@ -1048,10 +1048,10 @@ bool CObjListDock::Execute(CContentShipBase* ship)
 {
     if (m_ObjectName.Length != 0)
     {
-        unsigned int objectID = 0;
+        WorldObjectID objectID = NO_OBJECT_ID;
         if (!FindTargetOrAdvance(ship, m_ObjectName, &objectID))
             return true;
-        Op.TetherObjectID = (int32_t)objectID;
+        Op.TetherObjectID = objectID;
     }
     return SubmitWithPriority(ship, Op);
 }
@@ -1059,16 +1059,16 @@ bool CObjListDock::Execute(CContentShipBase* ship)
 // Retail: 0x06f27710
 void CObjListDock::Parse(INIReader* reader)
 {
-    Op.DockObjectID = pub::GetNicknameID(reader->GetValueString(0));
+    Op.DockObjectID = (WorldObjectID)pub::GetNicknameID(reader->GetValueString(0));
     if (reader->IsValueEmpty(1))
     {
-        Op.NextRingID = 0;
+        Op.NextRingID = NO_OBJECT_ID;
         return;
     }
     if (_stricmp(reader->GetValueString(1), "NONE") == 0)
-        Op.NextRingID = 0;
+        Op.NextRingID = NO_OBJECT_ID;
     else
-        Op.NextRingID = pub::GetNicknameID(reader->GetValueString(1));
+        Op.NextRingID = (WorldObjectID)pub::GetNicknameID(reader->GetValueString(1));
     if (reader->IsValueEmpty(2))
         return;
     m_ObjectName = reader->GetValueString(2);
@@ -1083,7 +1083,7 @@ ObjListDirectiveType CObjListDock::GetType() const
 }
 
 // Retail: 0x06f276f0
-void CObjListDock::SetTarget(unsigned int dockObjectID, unsigned int nextRingID)
+void CObjListDock::SetTarget(WorldObjectID dockObjectID, WorldObjectID nextRingID)
 {
     Op.DockObjectID = dockObjectID;
     Op.NextRingID = nextRingID;
@@ -1098,13 +1098,13 @@ bool CObjListInstantTradelane::Execute(CContentShipBase* ship)
 // Retail: 0x06f278a0
 void CObjListInstantTradelane::Parse(INIReader* reader)
 {
-    Op.TradeLaneID = pub::GetNicknameID(reader->GetValueString(0));
+    Op.TradeLaneID = (WorldObjectID)pub::GetNicknameID(reader->GetValueString(0));
     if (reader->IsValueEmpty(1))
     {
-        Op.NextRingID = 0;
+        Op.NextRingID = NO_OBJECT_ID;
         return;
     }
-    Op.NextRingID = pub::GetNicknameID(reader->GetValueString(1));
+    Op.NextRingID = (WorldObjectID)pub::GetNicknameID(reader->GetValueString(1));
 }
 
 // Reports the type of CObjListDock, not its own.
@@ -1115,8 +1115,8 @@ ObjListDirectiveType CObjListInstantTradelane::GetType() const
 }
 
 // Retail: 0x06f27870
-void CObjListInstantTradelane::SetLane(unsigned int tradeLaneID, float offset,
-                                       unsigned int nextRingID)
+void CObjListInstantTradelane::SetLane(WorldObjectID tradeLaneID, float offset,
+                                       WorldObjectID nextRingID)
 {
     Op.TradeLaneID = tradeLaneID;
     Op.NextRingID = nextRingID;
@@ -1126,9 +1126,9 @@ void CObjListInstantTradelane::SetLane(unsigned int tradeLaneID, float offset,
 // Retail: 0x06f27970
 bool CObjListLaunch::Execute(CContentShipBase* ship)
 {
-    if (m_Op.DockPortIndex == pub::AI::NO_DOCK_PORT || m_Op.LaunchObjectID == 0)
+    if (m_Op.DockPortIndex == pub::AI::NO_DOCK_PORT || m_Op.LaunchObjectID == NO_OBJECT_ID)
     {
-        unsigned int shipID = ship->SpaceObjID;
+        WorldObjectID shipID = ship->SpaceObjID;
         if (!GetShipDockingTarget(shipID, &m_Op.LaunchObjectID, &m_Op.DockPortIndex, &m_Op.TerminalType))
             return false;
     }
@@ -1139,7 +1139,7 @@ bool CObjListLaunch::Execute(CContentShipBase* ship)
 // Retail: 0x06f27a40
 void CObjListLaunch::Parse(INIReader* reader)
 {
-    m_Op.LaunchObjectID = pub::GetNicknameID(reader->GetValueString(0));
+    m_Op.LaunchObjectID = (WorldObjectID)pub::GetNicknameID(reader->GetValueString(0));
     m_Op.DockPortIndex = reader->GetValueInt(1);
     char const* kind = reader->GetValueString(2);
     if (_stricmp(kind, "NONE") == 0)
@@ -1167,7 +1167,7 @@ ObjListDirectiveType CObjListLaunch::GetType() const
 }
 
 // Retail: 0x06f27a10
-void CObjListLaunch::SetLaunch(unsigned int launchObjectID, int dockIndex,
+void CObjListLaunch::SetLaunch(WorldObjectID launchObjectID, int dockIndex,
                                TerminalType terminalType)
 {
     m_Op.LaunchObjectID = launchObjectID;
@@ -1187,12 +1187,12 @@ bool CObjListWaitForPlayerManeuver::Execute(CContentShipBase* ship)
 {
     FixedString<0x30> playerName;
     playerName = "Player";
-    unsigned int playerID = FindTargetID(ship, playerName);
-    if (playerID == 0)
+    WorldObjectID const playerShipID = FindTargetID(ship, playerName);
+    if (playerShipID == NO_OBJECT_ID)
         return true;
-    if (pub::AI::GetBehaviorID(playerID) == BEHAVIOR_FORMATION)
+    if (pub::AI::GetBehaviorID(playerShipID) == BEHAVIOR_FORMATION)
     {
-        CContentPlayerShip const* playerShip = FindContentPlayerStateByShip(playerID)->GetShipObject();
+        CContentPlayerShip const* playerShip = FindContentPlayerStateByShip(playerShipID)->GetShipObject();
         if (playerShip != nullptr && ship->GetFormationID() == playerShip->GetFormationID())
         {
             ship->AdvanceDirective();
@@ -1229,7 +1229,7 @@ ObjListDirectiveType CObjListTractorBeam::GetType() const
 }
 
 // Retail: 0x06f28df0
-void CObjListTractorBeam::SetTarget(unsigned int targetID)
+void CObjListTractorBeam::SetTarget(WorldObjectID targetID)
 {
     m_Op.TargetID = targetID;
 }

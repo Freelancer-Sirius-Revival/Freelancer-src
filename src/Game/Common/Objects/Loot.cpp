@@ -20,7 +20,7 @@ using CmnCobject::GetObjectDBSystemID;
 CLoot::CLoot(Class objectClass)
     : CSimple(objectClass)
 {
-    m_OwnerID = 0;
+    m_OwnerID = NO_OBJECT_ID;
     m_NameID = 0;
     m_ContentsArch = nullptr;
     m_Units = 0;
@@ -40,7 +40,7 @@ CLoot::~CLoot()
 void CLoot::Init(CreateParms const& parms)
 {
     m_OwnerID = parms.OwnerID;
-    if (m_OwnerID != 0)
+    if (m_OwnerID != NO_OBJECT_ID)
         m_OwnerSafeTime = g_LootOwnerSafeTime;
     m_NameID = parms.NameID;
     m_ContentsArch = parms.ContentsArch;
@@ -58,7 +58,7 @@ void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     PhySys::CreateParms phy;
     phy.Mass = GetArchetype()->Mass;
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
-    _itoa((int)((m_OwnerID != 0) ? m_OwnerID : GetID()), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
+    _itoa((int)((m_OwnerID != NO_OBJECT_ID) ? m_OwnerID : GetID()), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
     PhySys::BuildIVPReal(this, phy);
 
     if (BodyPtr == nullptr)
@@ -111,7 +111,7 @@ unsigned CLoot::GetName() const
 }
 
 // Retail: 0x0629d470
-unsigned CLoot::GetOwner() const
+WorldObjectID CLoot::GetOwner() const
 {
     return m_OwnerID;
 }

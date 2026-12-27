@@ -92,7 +92,7 @@ void IServerImpl::GoTradelane(GameClientID playerID, const GoTradelaneInfo& info
     SendToServer<CCommonGoTradeLanePacket>(this, info);
 }
 // Retail: 0x06d8e770
-void IServerImpl::StopTradelane(GameClientID sessionID, unsigned int shipID, unsigned int entranceRingID, unsigned int exitRingID)
+void IServerImpl::StopTradelane(GameClientID sessionID, WorldObjectID shipID, WorldObjectID entranceRingID, WorldObjectID exitRingID)
 {
     SendToServer<CCommonStopTradeLanePacket>(this, ServerBound{}, shipID, entranceRingID, exitRingID);
 }
@@ -336,9 +336,9 @@ void IServerImpl::LocationInfoRequest(BaseRoomID locationID, GameClientID sessio
 }
 
 // Retail: 0x06d8da40
-void IServerImpl::GFObjSelect(unsigned int objectID, GameClientID sessionID)
+void IServerImpl::GFObjSelect(unsigned int characterID, GameClientID sessionID)
 {
-    SendToServer<CClientGFSelectObjectPacket>(this, objectID);
+    SendToServer<CClientGFSelectObjectPacket>(this, characterID);
 }
 // Retail: 0x06d8d650
 void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& info, GameClientID sessionID)
@@ -368,27 +368,27 @@ void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, GameClientID sessionID)
 }
 
 // Retail: 0x06d8d6a0
-void IServerImpl::SystemSwitchOutComplete(unsigned int shipObjectID, GameClientID sessionID)
+void IServerImpl::SystemSwitchOutComplete(WorldObjectID shipObjectID, GameClientID sessionID)
 {
     SendToServer<CClientSystemSwitchOutCompletePacket>(this, shipObjectID);
 }
 // Retail: 0x06d8da00
-void IServerImpl::PlayerLaunch(unsigned int shipID, GameClientID sessionID)
+void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
 {
     SendToServer<CClientRequestLaunchPacket>(this, shipID);
 }
 // Retail: 0x06d8d8e0
-void IServerImpl::LaunchComplete(unsigned int baseObjID, unsigned int shipID)
+void IServerImpl::LaunchComplete(WorldObjectID baseObjID, WorldObjectID shipID)
 {
     SendToServer<CClientLaunchCompletePacket>(this, PayloadClientLaunchComplete{baseObjID, shipID});
 }
 // Retail: 0x06d8d930
-void IServerImpl::JumpInComplete(StarSystemID systemID, unsigned int shipID)
+void IServerImpl::JumpInComplete(StarSystemID systemID, WorldObjectID shipID)
 {
     SendToServer<CClientJumpInCompletePacket>(this, PayloadClientJumpInComplete{systemID, shipID});
 }
 // Retail: 0x06d8d980
-void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, StarSystemID systemID)
+void IServerImpl::Hail(WorldObjectID shipID, WorldObjectID targetID, StarSystemID systemID)
 {
     SendToServer<CClientHailPacket>(this, PayloadClientHail{shipID, targetID, systemID});
 }
@@ -421,7 +421,7 @@ void IServerImpl::SPRequestUseItem(const SPUseItem& info, GameClientID sessionID
     SendToServer<CClientRequestUseItemPacket>(this, info);
 }
 // Retail: 0x06d8ec80
-void IServerImpl::SPRequestInvincibility(unsigned int shipID, bool invincible,
+void IServerImpl::SPRequestInvincibility(WorldObjectID shipID, bool invincible,
                             InvincibilityReason reason, GameClientID sessionID)
 {
     SendToServer<CClientRequestInvincibilityPacket>(
@@ -439,14 +439,14 @@ void IServerImpl::MissionSaveB(GameClientID sessionID, unsigned long missionID)
 }
 
 // Retail: 0x06d8eaf0
-void IServerImpl::RequestEvent(RequestEventType eventType, unsigned int shipID, unsigned int targetID, unsigned int secondID,
+void IServerImpl::RequestEvent(RequestEventType eventType, WorldObjectID shipID, WorldObjectID targetID, WorldObjectID secondID,
                   bool noTimeout, GameClientID sessionID)
 {
     SendToServer<CClientRequestEventPacket>(
         this, PayloadClientRequestEvent{(unsigned char)eventType, shipID, targetID, secondID, noTimeout});
 }
 // Retail: 0x06d8eb60
-void IServerImpl::RequestCancel(RequestEventType eventType, unsigned int shipID, unsigned int targetID,
+void IServerImpl::RequestCancel(RequestEventType eventType, WorldObjectID shipID, WorldObjectID targetID,
                                 unsigned long unusedValue, GameClientID sessionID)
 {
     SendToServer<CClientRequestCancelPacket>(
@@ -460,7 +460,7 @@ void IServerImpl::MineAsteroid(StarSystemID systemID, const Vector& position, Ga
         this, PayloadClientMineAsteroid{systemID, position, lootID, secondaryLoot, quantity});
 }
 // Retail: 0x06d8dd70
-void IServerImpl::CommComplete(unsigned int senderID, unsigned int receiverID, unsigned int msgID, CommResult result)
+void IServerImpl::CommComplete(WorldObjectID senderID, WorldObjectID receiverID, unsigned int msgID, CommResult result)
 {
     SendToServer<CClientCommCompletePacket>(this, PayloadClientCommComplete{senderID, receiverID, msgID, result});
 }
@@ -471,7 +471,7 @@ void IServerImpl::RequestCreateShip(GameClientID sessionID)
     SendToServer<CClientRequestCreateShipPacket>(this);
 }
 // Retail: 0x06d8ebd0
-void IServerImpl::SPScanCargo(const unsigned int& scannerID, const unsigned int& targetID, GameClientID sessionID)
+void IServerImpl::SPScanCargo(const WorldObjectID& scannerID, const WorldObjectID& targetID, GameClientID sessionID)
 {
     SendToServer<CClientCargoScanPacket>(this, PayloadClientScanCargo{scannerID, targetID});
 }

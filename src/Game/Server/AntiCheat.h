@@ -15,6 +15,7 @@ enum class GameArchetypeID : unsigned int;  // Common/IDTypes.h
 enum class UniverseBaseID : unsigned int;  // Common/IDTypes.h
 enum class StarSystemID : unsigned int;  // Common/IDTypes.h
 enum class GameClientID : unsigned int;
+enum class WorldObjectID : unsigned int;  // Common/IDTypes.h
 
 struct SPObjCollisionInfo;
 struct SPBadLandsObjCollisionInfo;
@@ -60,10 +61,10 @@ UniverseBaseID QueuedDockBase(UniverseBaseID baseID, GameClientID sessionID);
 
 // Hail: logged when the ship is not that of the sender. LaunchComplete, JumpInComplete: logged
 // when the object is in another system.
-void ObserveHail(unsigned int shipID);
-void ObserveCompletion(char const* check, unsigned int objectID);
+void ObserveHail(WorldObjectID shipID);
+void ObserveCompletion(char const* check, WorldObjectID objectID);
 // Logged when neither ship is that of the sender.
-void ObserveCommComplete(unsigned int speakerID, unsigned int listenerID);
+void ObserveCommComplete(WorldObjectID speakerID, WorldObjectID listenerID);
 // Logged when the hull is repaired without a cash request.
 void ObserveHullStatus(GameClientID sessionID, float oldHealth, float newHealth);
 void MeasureTradeDistance(GameClientID sessionID, CSrvGameObject const* ownShip, CSrvGameObject const* partnerShip);

@@ -207,7 +207,7 @@ struct CContentBase : public CCommReferrable
     // Gives the player's characters back.
     void OnPlayerExit(GameClientID playerID);
     // The first object of the base's system that docks with this base. 0 for none.
-    unsigned int FindDockObject(Vector* outPosition) const;
+    WorldObjectID FindDockObject(Vector* outPosition) const;
     // "character_density", 0 for an unknown room.
     int GetRoomDensity(BaseRoomID roomID) const;
     // Appends to out; empties it when there are no goods.

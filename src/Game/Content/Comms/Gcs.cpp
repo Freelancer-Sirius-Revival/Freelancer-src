@@ -226,7 +226,7 @@ float CGcsConversationManager::QueueConversation(CGcsEvent const* event)
                               objectEvent->Listener))
             return 0.0f;
         RecordGcsComm(type, objectEvent->System, objectEvent->Speaker,
-                      type == GCS_EVENT_DOCK_GRANTED ? objectEvent->Listener : 0);
+                      type == GCS_EVENT_DOCK_GRANTED ? objectEvent->Listener : NO_OBJECT_ID);
         if (type == GCS_EVENT_LAUNCH)
         {
             conversation = std::make_unique<CGcsLaunchConversation>(static_cast<CGcsLaunchEvent const*>(event));
@@ -374,7 +374,7 @@ GcsHandlerType CGcsDockHailHandler::GetType() const
 // A null phantom stands for every phantom. Each timer removes the oldest entry, which can
 // belong to another ship.
 // Retail: 0x06ee9b70
-void CGcsDockHailHandler::SuppressHail(unsigned int shipID, void* phantom, int delay)
+void CGcsDockHailHandler::SuppressHail(WorldObjectID shipID, void* phantom, int delay)
 {
     m_RecentHails.push_back(std::make_pair(phantom, shipID));
     pub::Controller::TimerExpired timer;
@@ -411,7 +411,7 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
 
     pub::Controller::PhantomMessage const* touch =
         static_cast<pub::Controller::PhantomMessage const*>(parms);
-    std::map<StarSystemID, std::map<void*, unsigned int>>::iterator systemIt =
+    std::map<StarSystemID, std::map<void*, WorldObjectID>>::iterator systemIt =
         m_Phantoms.find(touch->SystemID);
     if (systemIt == m_Phantoms.end())
         return;
@@ -422,7 +422,7 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
             return;
     }
 
-    std::map<void*, unsigned int>::iterator phantomIt = systemIt->second.find(touch->Phantom);
+    std::map<void*, WorldObjectID>::iterator phantomIt = systemIt->second.find(touch->Phantom);
     if (phantomIt == systemIt->second.end())
         return;
 
@@ -451,7 +451,7 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
 void CGcsDockHailHandler::OnSystemLoaded(StarSystemID systemID)
 {
     unsigned int const MAX_HAIL_TARGETS = 64;
-    unsigned int objects[MAX_HAIL_TARGETS];
+    WorldObjectID objects[MAX_HAIL_TARGETS];
     unsigned int count = 0;
     Vector center = {0.0f, 0.0f, 0.0f};
     pub::System::ScanObjects(systemID, objects, MAX_HAIL_TARGETS, center, -1.0f,
@@ -476,7 +476,7 @@ void CGcsDockHailHandler::OnSystemLoaded(StarSystemID systemID)
         pub::Phantom::Create(systemID, DOCK_HAIL_RANGE, position, OBJ_SHIP_MASK, phantom);
         pub::Phantom::SetActive(phantom, true);
 
-        m_Phantoms[systemID].insert(std::make_pair(phantom, 0u)).first->second = objects[index];
+        m_Phantoms[systemID].insert(std::make_pair(phantom, NO_OBJECT_ID)).first->second = objects[index];
     }
 }
 
@@ -486,11 +486,11 @@ void CGcsDockHailHandler::OnSystemUnloaded(StarSystemID systemID)
 {
     if (systemID != NO_SYSTEM_ID)
     {
-        std::map<StarSystemID, std::map<void*, unsigned int>>::iterator systemIt =
+        std::map<StarSystemID, std::map<void*, WorldObjectID>>::iterator systemIt =
             m_Phantoms.find(systemID);
         if (systemIt == m_Phantoms.end())
             return;
-        std::map<void*, unsigned int>::iterator it = systemIt->second.begin();
+        std::map<void*, WorldObjectID>::iterator it = systemIt->second.begin();
         while (it != systemIt->second.end())
         {
             pub::Phantom::Destroy(it->first);
@@ -499,10 +499,10 @@ void CGcsDockHailHandler::OnSystemUnloaded(StarSystemID systemID)
         return;
     }
 
-    std::map<StarSystemID, std::map<void*, unsigned int>>::iterator systemIt = m_Phantoms.begin();
+    std::map<StarSystemID, std::map<void*, WorldObjectID>>::iterator systemIt = m_Phantoms.begin();
     while (systemIt != m_Phantoms.end())
     {
-        std::map<void*, unsigned int>::iterator it = systemIt->second.begin();
+        std::map<void*, WorldObjectID>::iterator it = systemIt->second.begin();
         while (it != systemIt->second.end())
         {
             pub::Phantom::Destroy(it->first);
@@ -516,8 +516,8 @@ void CGcsDockHailHandler::OnSystemUnloaded(StarSystemID systemID)
 namespace
 {
     // The comm of a kill is recorded after it has been queued, unlike other combat comms.
-    void QueueKillReport(CSystemInfo* system, unsigned int allowA, unsigned int allowB,
-                         unsigned int eventA, unsigned int eventB, float* outDuration)
+    void QueueKillReport(CSystemInfo* system, WorldObjectID allowA, WorldObjectID allowB,
+                         WorldObjectID eventA, WorldObjectID eventB, float* outDuration)
     {
         if (!IsGcsCommAllowed(GCS_EVENT_KILLED, system, allowA, allowB))
             return;
@@ -533,8 +533,8 @@ namespace
     }
 
     // Returns without a comm when IsGcsCommAllowed refuses it.
-    void QueueCombatReport(GcsEventType type, CSystemInfo* system, unsigned int objectA,
-                           unsigned int objectB)
+    void QueueCombatReport(GcsEventType type, CSystemInfo* system, WorldObjectID objectA,
+                           WorldObjectID objectB)
     {
         if (!IsGcsCommAllowed(type, system, objectA, objectB))
             return;
@@ -553,7 +553,7 @@ namespace
         CSystemInfo* const system = FindSystemInfo(fuse.SystemID);
         if (system->FindShip(fuse.ObjID) == nullptr)
             return;
-        QueueKillReport(system, 0, fuse.ObjID, 0, fuse.ObjID, &fuse.Lifetime);
+        QueueKillReport(system, NO_OBJECT_ID, fuse.ObjID, NO_OBJECT_ID, fuse.ObjID, &fuse.Lifetime);
     }
 
     // Only for a ship with hull damage.
@@ -612,20 +612,20 @@ namespace
             return;
         if (victim != nullptr && IsKillOfNonHostileNpc(killer, victim))
             return;
-        QueueKillReport(system, destroyed.KillerID, destroyed.ObjID, destroyed.KillerID, 0,
+        QueueKillReport(system, destroyed.KillerID, destroyed.ObjID, destroyed.KillerID, NO_OBJECT_ID,
                         nullptr);
     }
 
     void QueueFleeReport(pub::Controller::FleeRequestMessage const& flee)
     {
         CSystemInfo* const system = FindSystemInfo(flee.SystemID);
-        if (!IsGcsCommAllowed(GCS_EVENT_FLEE, system, flee.ShipID, 0))
+        if (!IsGcsCommAllowed(GCS_EVENT_FLEE, system, flee.ShipID, NO_OBJECT_ID))
             return;
-        RecordGcsComm(GCS_EVENT_FLEE, system, flee.ShipID, 0);
+        RecordGcsComm(GCS_EVENT_FLEE, system, flee.ShipID, NO_OBJECT_ID);
         CGcsCombatFleeEvent event;
         event.System = system;
         event.ObjectA = flee.ShipID;
-        event.ObjectB = 0;
+        event.ObjectB = NO_OBJECT_ID;
         event.Type = GCS_EVENT_FLEE;
         event.Reason = flee.Reason;
         g_GcsConversations.QueueConversation(&event);
@@ -722,7 +722,7 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
     {
         pub::Controller::NpcShipSystemMessage const* const drift =
             static_cast<pub::Controller::NpcShipSystemMessage const*>(parms);
-        QueueCombatReport(GCS_EVENT_DRIFT, FindSystemInfo(drift->SystemID), drift->ShipID, 0);
+        QueueCombatReport(GCS_EVENT_DRIFT, FindSystemInfo(drift->SystemID), drift->ShipID, NO_OBJECT_ID);
         return;
     }
     case Message::NPC_TURNED_HOSTILE:
@@ -837,7 +837,7 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
         if (!IsRandBelow(FIDGET_CHANCE))
             continue;
         CContentPlayerShip const* const playerShip = player->GetShipObject();
-        if (!IsGcsCommAllowed(GCS_EVENT_FIDGET, playerShip->GetSystem(), 0, playerShip->SpaceObjID))
+        if (!IsGcsCommAllowed(GCS_EVENT_FIDGET, playerShip->GetSystem(), NO_OBJECT_ID, playerShip->SpaceObjID))
             continue;
 
         CSystemInfo* const system = playerShip->GetSystem();
@@ -938,8 +938,8 @@ void __cdecl EnableGcsListenerCategory(GcsEventType category)
 
 // A recent comm of the category near the speaker in the same system suppresses this one.
 // Retail: 0x06eebd10
-bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsigned int speaker,
-                              unsigned int listener)
+bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, WorldObjectID speaker,
+                              WorldObjectID listener)
 {
     if (!s_NpcChatter || ContentIsGcsClampEnabled())
         return false;
@@ -980,7 +980,7 @@ bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsign
     double const now = GetContentGameTime();
     Vector position;
     Matrix orientation;
-    if (pub::SpaceObj::GetLocation(speaker != 0 ? speaker : listener, position, orientation) != 0)
+    if (pub::SpaceObj::GetLocation(speaker != NO_OBJECT_ID ? speaker : listener, position, orientation) != 0)
         return false;
 
     std::list<GcsRecentComm>& recent = s_GcsRecentComms[category];
@@ -1031,8 +1031,8 @@ bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsign
 
 // Without a speaker the listener's position counts.
 // Retail: 0x06eeb920
-void __cdecl RecordGcsComm(GcsEventType category, CSystemInfo* system, unsigned int speaker,
-                           unsigned int listener)
+void __cdecl RecordGcsComm(GcsEventType category, CSystemInfo* system, WorldObjectID speaker,
+                           WorldObjectID listener)
 {
     GcsRecentComm comm;
     comm.System = system;
@@ -1041,7 +1041,7 @@ void __cdecl RecordGcsComm(GcsEventType category, CSystemInfo* system, unsigned 
     comm.Speaker = speaker;
     comm.Listener = listener;
     Matrix orientation;
-    pub::SpaceObj::GetLocation(speaker != 0 ? speaker : listener, comm.Position, orientation);
+    pub::SpaceObj::GetLocation(speaker != NO_OBJECT_ID ? speaker : listener, comm.Position, orientation);
 
     std::list<GcsRecentComm>& recent = s_GcsRecentComms[category];
     if (recent.size() == MAX_RECENT_COMMS_PER_CATEGORY)

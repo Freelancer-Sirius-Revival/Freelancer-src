@@ -27,28 +27,28 @@ struct SystemJump
         JUMP_HOLE = 2,
     };
 
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     JumpType Type;
     Vector Position;
     StarSystemID GotoSystem;
-    unsigned int GotoObject;    // the object where the ship arrives
+    WorldObjectID GotoObject;   // the object where the ship arrives
 };
 
 // A ring as read from the ini file.
 struct TradeLaneRingInfo
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     Vector Position;
     // The translation is zero.
     Transform Placement;
-    unsigned int PrevRing;          // by nickname; 0 for none
-    unsigned int NextRing;          // by nickname; 0 for none
+    WorldObjectID PrevRing;         // by nickname; 0 for none
+    WorldObjectID NextRing;         // by nickname; 0 for none
     ReputationGroupID Reputation;   // 0 for none
 };
 
 struct TradeLaneRing
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     Vector Position;
     Transform Placement;           // the translation is zero
     ReputationGroupID Reputation;   // -1 for a ring that is read from the live objects
@@ -73,8 +73,8 @@ struct TradeLane
     Vector EndPosition;
     Transform Placement;                       // of one of the rings; only the rotation is used
     // The ids of the ships that travel towards the last ring, and towards the first.
-    std::vector<unsigned int> ForwardShips;
-    std::vector<unsigned int> BackwardShips;
+    std::vector<WorldObjectID> ForwardShips;
+    std::vector<WorldObjectID> BackwardShips;
     // Game time; -1 before the first ship leaves.
     float LastForwardLeaveTime = -1.0f;
     float LastBackwardLeaveTime = -1.0f;

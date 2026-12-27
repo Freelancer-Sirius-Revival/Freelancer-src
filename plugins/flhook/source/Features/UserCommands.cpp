@@ -42,7 +42,7 @@ void PrintUserCmdText(ClientId client, const std::wstring& text)
 /// player.
 void PrintLocalUserCmdText(ClientId client, const std::wstring& msg, float distance)
 {
-	uint ship;
+	WorldObjectID ship;
 	pub::Player::GetShip(client, ship);
 
 	Vector pos;
@@ -63,7 +63,7 @@ void PrintLocalUserCmdText(ClientId client, const std::wstring& msg, float dista
 		if (iSystem != iSystem2)
 			continue;
 
-		uint ship2;
+		WorldObjectID ship2;
 		pub::Player::GetShip(client2, ship2);
 
 		Vector pos2;

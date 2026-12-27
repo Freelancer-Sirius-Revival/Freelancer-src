@@ -34,8 +34,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int SourceID;
-    unsigned int ObjectID;
+    WorldObjectID SourceID;
+    WorldObjectID ObjectID;
     unsigned int FuseID;
     unsigned short SubObjID;
     float AtT;
@@ -52,7 +52,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int ObjectID;        // id of the ship that made the request
+    WorldObjectID ObjectID;       // id of the ship that made the request
     unsigned char RequestType;    // the receiver zero-extends it
     unsigned char Response;       // the receiver sign-extends it
     unsigned char DockPort;     // the receiver sign-extends it
@@ -80,7 +80,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     unsigned char MarkType;       // low byte of a MarkObjMode
 };
 
@@ -104,13 +104,13 @@ class CServerSetGuidedTargetPacket : public CDAPacket
 {
 public:
     CServerSetGuidedTargetPacket()
-        : CDAPacket(FLPACKET_SERVER_SETGUIDEDTARGET), GuidedID(0), TargetID(0), TargetSubObjID(0) {}
+        : CDAPacket(FLPACKET_SERVER_SETGUIDEDTARGET), GuidedID(NO_OBJECT_ID), TargetID(NO_OBJECT_ID), TargetSubObjID(0) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int GuidedID;
-    unsigned int TargetID;
+    WorldObjectID GuidedID;
+    WorldObjectID TargetID;
     unsigned short TargetSubObjID;
 };
 
@@ -133,12 +133,12 @@ public:
 class CServerUseItemPacket : public CDAPacket
 {
 public:
-    CServerUseItemPacket() : CDAPacket(FLPACKET_SERVER_USE_ITEM), ObjectID(0), EquipID(0), Count(0) {}
+    CServerUseItemPacket() : CDAPacket(FLPACKET_SERVER_USE_ITEM), ObjectID(NO_OBJECT_ID), EquipID(0), Count(0) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     unsigned short EquipID;
     unsigned short Count;
 };
@@ -152,7 +152,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int LeaderID;
+    WorldObjectID LeaderID;
     Vector Offset;
 };
 
@@ -165,7 +165,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     GameArchetypeID ArchID;
     unsigned short EquipID;
     unsigned short Count;         // low word of EquipDesc::Count
@@ -269,8 +269,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int SenderID;
-    unsigned int ReceiverID;
+    WorldObjectID SenderID;
+    WorldObjectID ReceiverID;
     unsigned int VoiceID;
     Costume Body;
     unsigned int CaptionIDs;
@@ -289,7 +289,7 @@ class CServerMiscObjUpdatePacket : public CDAPacket
 {
 public:
     CServerMiscObjUpdatePacket();
-    void SetObjectID(unsigned int value);
+    void SetObjectID(WorldObjectID value);
     void SetPlayerID(GameClientID value);
     void SetAffiliation(ReputationGroupID value);
     void SetGroupID(PlayerGroupID value);
@@ -297,14 +297,14 @@ public:
     void SetText(const std::wstring& source);
     void SetSystemID(StarSystemID value);
     void SetRank(unsigned short value);
-    void AddID(unsigned int id);
+    void AddID(WorldObjectID id);
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     unsigned short Flags;         // MiscObjUpdateFlag
     GameClientID PlayerID;
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     unsigned short Rank;
     StarSystemID SystemID;
     PlayerGroupID GroupID;
@@ -312,8 +312,8 @@ public:
     GameClientID MissionSetBy;
     std::wstring Text;            // the message of the day
     ReputationGroupID Affiliation;
-    std::vector<unsigned int> IDs; // the members of a formation
-    unsigned char IDCount;        // low byte of the number of IDs
+    std::vector<WorldObjectID> IDs;  // the members of a formation
+    unsigned char IDCount;           // low byte of the number of IDs
 };
 
 // 0x42. Affiliation and Attitude start uninitialised. Wire: the create-object block, the bytes

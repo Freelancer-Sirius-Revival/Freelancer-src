@@ -200,7 +200,7 @@ namespace
     {
         StarSystemID const systemID = system->GetSystemID();
         unsigned int const MAX_SHIPS = 64;
-        unsigned int ids[MAX_SHIPS];
+        WorldObjectID ids[MAX_SHIPS];
         unsigned int count;
         pub::System::ScanObjects(systemID, ids, MAX_SHIPS, position, OBJECT_SCAN_RADIUS, OBJ_SHIP_MASK, count);
         for (unsigned int index = 0; index < count; ++index)
@@ -284,7 +284,7 @@ namespace
             return true;
         constexpr unsigned int MAX_NEARBY_OBJECTS = 32;
         StarSystemID const systemID = system->GetSystemID();
-        unsigned int ids[MAX_NEARBY_OBJECTS];
+        WorldObjectID ids[MAX_NEARBY_OBJECTS];
         unsigned int count;
         pub::System::ScanObjects(systemID, ids, MAX_NEARBY_OBJECTS, position,
                                  SPAWN_POINT_SCAN_RADIUS,
@@ -524,7 +524,7 @@ namespace
     // there is none.
     // Retail: 0x06f62f50
     void PickTradeLaneArrival(CSystemInfo* system, SystemZone const* zone, SpawnRequest const* request,
-                              unsigned int* outRingID, unsigned int* outNextRingID,
+                              WorldObjectID* outRingID, WorldObjectID* outNextRingID,
                               Vector* outPosition, Matrix* outOrientation, float offset)
     {
         constexpr float LANE_SEARCH_RADIUS = 5000.0f;
@@ -532,7 +532,7 @@ namespace
         constexpr float LANE_END_COOLDOWN = 7.0f;  // seconds
         constexpr float LANE_SIDE_OFFSET = 255.0f;  // metres along the y axis of the ring
 
-        *outRingID = 0;
+        *outRingID = NO_OBJECT_ID;
         std::vector<std::vector<TradeLaneRing>> lanes;
         system->FindTradeLaneRingListsNear(request->Placement.Position, LANE_SEARCH_RADIUS, &lanes);
         bool const inLaneZone =
@@ -619,8 +619,8 @@ namespace
             *outPosition = RotateVector(ringMatrix, besideAxis) + ringPosition;
             return;
         }
-        *outNextRingID = 0;
-        *outRingID = 0;
+        *outNextRingID = NO_OBJECT_ID;
+        *outRingID = NO_OBJECT_ID;
     }
 
     Vector UnitDirection(Vector const& v)
@@ -677,13 +677,13 @@ namespace
     {
         float const offset =
             request->ZoneList == SPAWN_ZONES_AHEAD ? 0.0f : s_TradeLaneArrivalOffset;
-        unsigned int ringID;
-        unsigned int nextRingID;
+        WorldObjectID ringID;
+        WorldObjectID nextRingID;
         Vector position;
         Matrix orientation;
         PickTradeLaneArrival(system, zone, request, &ringID, &nextRingID, &position, &orientation,
                              offset);
-        if (ringID == 0)
+        if (ringID == NO_OBJECT_ID)
             return false;
 
         Vector ringPosition;
@@ -734,7 +734,7 @@ namespace
         bool const usesMoors = Contains(classes, ID_CAN_USE_SMALL_MOORS) ||
                                Contains(classes, ID_CAN_USE_MEDIUM_MOORS) ||
                                Contains(classes, ID_CAN_USE_LARGE_MOORS);
-        plan->DockTarget = 0;
+        plan->DockTarget = NO_OBJECT_ID;
         if (!usesMoors)
         {
             if (request->Arrival)
@@ -907,7 +907,7 @@ namespace
         RefHandle<CObjListGotoVec> const gotoVec = MakeRef<CObjListGotoVec>();
         gotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
         float const range = blocks->front().GuideDesc->Type == GUIDE_TYPE_PATROL_PATH ? PATH_GOTO_RANGE : CRUISE_GOTO_RANGE;
-        gotoVec->SetDestination(destination, range, -1.0f, 0, false, false);
+        gotoVec->SetDestination(destination, range, -1.0f, NO_OBJECT_ID, false, false);
         gotoVec->Op.FlyThrough = 1;
         blocks->front().Directives.emplace_front(gotoVec);
         return true;
@@ -1004,7 +1004,7 @@ namespace
         leader.Position += up * BUZZ_LEADER_RISE;
 
         RefHandle<CObjListGotoVec> const gotoVec = MakeRef<CObjListGotoVec>();
-        gotoVec->SetDestination(destination, BUZZ_GOTO_RANGE, -1.0f, 0, false, false);
+        gotoVec->SetDestination(destination, BUZZ_GOTO_RANGE, -1.0f, NO_OBJECT_ID, false, false);
         gotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
         gotoVec->Op.FlyThrough = 1;
         leader.Directives.emplace_front(gotoVec);
@@ -1084,9 +1084,9 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
 // Helpers local to this file.
 namespace
 {
-    unsigned int PickLeaderDockTarget(CSystemInfo* system, ContentNpcShipParams const* leader,
-                                      unsigned int excludeID, Vector const& position,
-                                      float range)
+    WorldObjectID PickLeaderDockTarget(CSystemInfo* system, ContentNpcShipParams const* leader,
+                                       WorldObjectID excludeID, Vector const& position,
+                                       float range)
     {
         unsigned int const mask = OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_STATION | OBJ_AIRLOCK_GATE |
                                   OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING;
@@ -1118,8 +1118,8 @@ namespace
     // 0 for a target that is not found.
     struct GuideTargets
     {
-        unsigned int Origin = 0;
-        unsigned int Destination = 0;
+        WorldObjectID Origin = NO_OBJECT_ID;
+        WorldObjectID Destination = NO_OBJECT_ID;
     };
 
     GuideTargets PickTargetsFromDock(CSystemInfo* system, SpawnPlan const& plan,
@@ -1134,18 +1134,18 @@ namespace
     }
 
     // A destination near anchor, or near the far end of a lane that has an end near it.
-    unsigned int PickDestinationBeyondLane(CSystemInfo* system, TradeLane const* lane,
-                                           Vector const& anchor, unsigned int originID,
-                                           ContentNpcShipParams const* leader)
+    WorldObjectID PickDestinationBeyondLane(CSystemInfo* system, TradeLane const* lane,
+                                            Vector const& anchor, WorldObjectID originID,
+                                            ContentNpcShipParams const* leader)
     {
         std::vector<TradeLane*> nearbyLanes;
         system->FindTradeLanesNear(anchor, TARGET_SEARCH_RANGE, &nearbyLanes);
         bool const oneLane = nearbyLanes.size() == 1;
         if ((double)rand() * RAND_SCALE < NEAR_TARGET_CHANCE || oneLane)
         {
-            unsigned int const target =
+            WorldObjectID const target =
                 PickLeaderDockTarget(system, leader, originID, anchor, TARGET_SEARCH_RANGE);
-            if (target != 0)
+            if (target != NO_OBJECT_ID)
                 return target;
         }
 
@@ -1165,9 +1165,9 @@ namespace
                                   (double)toEnd.y * toEnd.y) +
                                  (double)toEnd.x * toEnd.x;
             Vector const& farEnd = endSq > startSq ? other->EndPosition : other->StartPosition;
-            unsigned int const target =
+            WorldObjectID const target =
                 PickLeaderDockTarget(system, leader, originID, farEnd, TARGET_SEARCH_RANGE);
-            if (target != 0)
+            if (target != NO_OBJECT_ID)
                 return target;
         }
         return PickLeaderDockTarget(system, leader, originID, ANYWHERE, NO_RANGE_LIMIT);
@@ -1186,17 +1186,17 @@ namespace
 
         GuideTargets targets;
         targets.Origin =
-            PickLeaderDockTarget(system, leader, (unsigned int)NO_OBJECT_ID, behind, TARGET_SEARCH_RANGE);
+            PickLeaderDockTarget(system, leader, NO_OBJECT_ID, behind, TARGET_SEARCH_RANGE);
         if (wander)
         {
-            if (targets.Origin == 0)
-                targets.Origin = PickLeaderDockTarget(system, leader, (unsigned int)NO_OBJECT_ID, ANYWHERE,
+            if (targets.Origin == NO_OBJECT_ID)
+                targets.Origin = PickLeaderDockTarget(system, leader, NO_OBJECT_ID, ANYWHERE,
                                                       NO_RANGE_LIMIT);
             targets.Destination = targets.Origin;
             return targets;
         }
         targets.Destination = PickDestinationBeyondLane(system, lane, ahead, targets.Origin, leader);
-        if (targets.Origin == 0)
+        if (targets.Origin == NO_OBJECT_ID)
             targets.Origin = PickLeaderDockTarget(system, leader, targets.Destination, ANYWHERE,
                                                   NO_RANGE_LIMIT);
         return targets;
@@ -1213,7 +1213,7 @@ namespace
         PathPointRange const range = GetTargetRange(*plan, true);
         GuideTargets targets;
         targets.Destination = system->PickPathDockTarget(
-            leader.ClassIDs, affiliation, (unsigned int)NO_OBJECT_ID, path, range.First, range.Last,
+            leader.ClassIDs, affiliation, NO_OBJECT_ID, path, range.First, range.Last,
             0.0f, ANY_OBJECT_TYPE);
 
         std::vector<int> points;
@@ -1231,7 +1231,7 @@ namespace
         targets.Origin = system->PickPathDockTarget(
             leader.ClassIDs, affiliation, targets.Destination, path, originRange.First,
             originRange.Last, SECOND_TARGET_MIN_DISTANCE_SQ, ANY_OBJECT_TYPE);
-        if (targets.Origin == 0)
+        if (targets.Origin == NO_OBJECT_ID)
             targets.Origin = targets.Destination;
         return targets;
     }
@@ -1240,11 +1240,11 @@ namespace
     {
         GuideTargets targets;
         if ((double)rand() * RAND_SCALE < NEAR_TARGET_CHANCE)
-            targets.Destination = PickLeaderDockTarget(system, leader, (unsigned int)NO_OBJECT_ID,
+            targets.Destination = PickLeaderDockTarget(system, leader, NO_OBJECT_ID,
                                                        leader->Position, TARGET_SEARCH_RANGE);
-        if (targets.Destination == 0)
+        if (targets.Destination == NO_OBJECT_ID)
             targets.Destination =
-                PickLeaderDockTarget(system, leader, (unsigned int)NO_OBJECT_ID, ANYWHERE, NO_RANGE_LIMIT);
+                PickLeaderDockTarget(system, leader, NO_OBJECT_ID, ANYWHERE, NO_RANGE_LIMIT);
         targets.Origin =
             PickLeaderDockTarget(system, leader, targets.Destination, ANYWHERE, NO_RANGE_LIMIT);
         return targets;
@@ -1260,9 +1260,9 @@ namespace
 
         GuideTargets targets = plan->Path != nullptr ? PickTargetsOnPath(system, plan, *leader)
                                                      : PickTargetsAnywhere(system, leader);
-        if (wander && targets.Origin == 0)
+        if (wander && targets.Origin == NO_OBJECT_ID)
             targets.Origin = targets.Destination;
-        else if (wander && targets.Destination == 0)
+        else if (wander && targets.Destination == NO_OBJECT_ID)
             targets.Destination = targets.Origin;
         return targets;
     }

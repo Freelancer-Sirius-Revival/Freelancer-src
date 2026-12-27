@@ -7,7 +7,7 @@
 // A lane hardpoint of a ring, in world space.
 struct LaneRingTransform
 {
-    unsigned int RingID;
+    WorldObjectID RingID;
     Matrix Orient;
     Vector Pos;
 };
@@ -27,8 +27,8 @@ public:
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
-    unsigned int GetEntranceRingID() const { return m_EntranceRingID; }
-    unsigned int GetLegStartRingID() const { return m_LegStartXform.RingID; }
+    WorldObjectID GetEntranceRingID() const { return m_EntranceRingID; }
+    WorldObjectID GetLegStartRingID() const { return m_LegStartXform.RingID; }
 
     // The ship turns away from the lane and slows down.
     void RequestExit();
@@ -49,7 +49,7 @@ private:
     void ApplyEntryAlignmentBlend();
 
     BaseWatcher m_TradelaneObjWatcher;
-    unsigned int m_EntranceRingID;     // stays fixed for the stop notification
+    WorldObjectID m_EntranceRingID;    // stays fixed for the stop notification
     LaneRingTransform m_LegStartXform;
     LaneRingTransform m_LegEndXform;   // RingID becomes 0 after the final crossing
     BaseWatcher m_LegEndRing;

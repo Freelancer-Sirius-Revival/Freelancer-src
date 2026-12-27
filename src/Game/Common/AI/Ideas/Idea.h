@@ -45,7 +45,7 @@ public:
     virtual void Commit() = 0;
 
     // The obstacle avoidance ignores this object.
-    void PublishTargetID(unsigned int id);
+    void PublishTargetID(WorldObjectID id);
 
 protected:
     // Turns the ship to the way out of a zone that it must avoid, with full engine throttle. False

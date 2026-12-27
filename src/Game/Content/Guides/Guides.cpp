@@ -186,7 +186,7 @@ void CMbDockGuide::Parse(INIReader* reader)
 {
     TargetName = reader->GetValueString(0);
     FirstPosition = reader->GetVector(1);
-    DockTargetID = pub::GetNicknameID(reader->GetValueString(4));
+    DockTargetID = (WorldObjectID)pub::GetNicknameID(reader->GetValueString(4));
     Range = reader->GetValueFloat(5);
 }
 
@@ -271,7 +271,7 @@ void CTargetGuide::Reset()
 }
 
 // Retail: 0x06f068f0
-void CTargetGuide::GetTargets(unsigned int* outOriginID, unsigned int* outDestinationID,
+void CTargetGuide::GetTargets(WorldObjectID* outOriginID, WorldObjectID* outDestinationID,
                               CContentBase** outOriginBase, CContentBase** outDestinationBase)
 {
     *outOriginID = m_OriginID;
@@ -287,7 +287,7 @@ void CTargetGuide::GetTargets(unsigned int* outOriginID, unsigned int* outDestin
 // Retail: 0x06f068d0
 void CTargetGuide::SwapTargets()
 {
-    unsigned int const oldOriginID = m_OriginID;
+    WorldObjectID const oldOriginID = m_OriginID;
     CContentBase* const oldOriginBase = m_OriginBase;
     m_OriginID = m_DestinationID;
     m_OriginBase = m_DestinationBase;
@@ -319,7 +319,7 @@ void CTargetGuide::IssueLaunchDirective()
 void CTargetGuide::IssueDockDirective()
 {
     RefHandle<CObjListDock> const dock = MakeRef<CObjListDock>();
-    unsigned int const zero = 0;
+    WorldObjectID const zero = NO_OBJECT_ID;
     dock->SetTarget(m_DestinationID, zero);
     dock->Op.Priority = pub::AI::DIR_PRI_LOW;
     IssueOnlyDirective(m_Ship, dock);
@@ -328,10 +328,10 @@ void CTargetGuide::IssueDockDirective()
 // Flees to the nearer target. When that is the origin, the targets change places.
 // Retail: 0x06f06b20
 bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                          Vector& outPosition, unsigned int& outParam,
+                                          Vector& outPosition, WorldObjectID& outParam,
                                           float& outFloat)
 {
-    if (m_OriginID == 0 || m_DestinationID == 0)
+    if (m_OriginID == NO_OBJECT_ID || m_DestinationID == NO_OBJECT_ID)
         return false;
 
     Vector originPosition;
@@ -574,8 +574,8 @@ void CTradeGuide::Start()
             return;
         case TRADE_GUIDE_DOCKING:
         {
-            unsigned int const shipID = m_Ship->SpaceObjID;
-            unsigned int dockTarget;
+            WorldObjectID const shipID = m_Ship->SpaceObjID;
+            WorldObjectID dockTarget;
             int dockIndex;
             if (GetShipDockingTarget(shipID, &dockTarget, &dockIndex, nullptr))
             {
@@ -652,7 +652,7 @@ void CTradeGuide::SwapTargets()
 // docks at the destination.
 // Retail: 0x06f07470
 bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                         Vector& outPosition, unsigned int& outParam,
+                                         Vector& outPosition, WorldObjectID& outParam,
                                          float& outFloat)
 {
     std::list<NNPathLeg> legs;
@@ -726,7 +726,7 @@ void CWanderGuide::SetGotoDirective(Vector const& destination, float arrivalRang
 {
     CObjListGotoVec* const gotoVec = new CObjListGotoVec();
     m_Directive.Adopt(gotoVec);
-    gotoVec->SetDestination(destination, arrivalRange, -1.0f, 0, false, false);
+    gotoVec->SetDestination(destination, arrivalRange, -1.0f, NO_OBJECT_ID, false, false);
     gotoVec->Op.GotoCruise = 0;
     gotoVec->Op.GotoNoCruise = 1;
     gotoVec->Op.FlyThrough = 1;
@@ -812,7 +812,7 @@ void CWanderGuide::Start()
 }
 
 // Retail: 0x06f06260
-void CGuideDesc::SetTargets(unsigned int originID, unsigned int destinationID, int rep)
+void CGuideDesc::SetTargets(WorldObjectID originID, WorldObjectID destinationID, int rep)
 {
     OriginID = originID;
     DestinationID = destinationID;
@@ -821,7 +821,7 @@ void CGuideDesc::SetTargets(unsigned int originID, unsigned int destinationID, i
 }
 
 // Retail: 0x06f06300
-CContentBase* CGuideDesc::FindTargetBase(unsigned int objectID, int rep) const
+CContentBase* CGuideDesc::FindTargetBase(WorldObjectID objectID, int rep) const
 {
     UniverseBaseID baseID = NO_BASE_ID;
     unsigned int objectType;
@@ -829,7 +829,7 @@ CContentBase* CGuideDesc::FindTargetBase(unsigned int objectID, int rep) const
     if ((objectType & OBJ_JUMP_GATE) != 0)
     {
         StarSystemID systemID;
-        unsigned int jumpTarget;
+        WorldObjectID jumpTarget;
         pub::SpaceObj::GetJumpTarget(objectID, systemID, jumpTarget);
         unsigned int const MAX_BASES = 20;
         UniverseBaseID bases[MAX_BASES];

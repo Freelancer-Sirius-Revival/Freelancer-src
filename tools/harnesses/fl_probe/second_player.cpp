@@ -207,7 +207,7 @@ std::string Format(const char* format, ...) {
 
 struct Player {
     std::wstring name;
-    unsigned shipID = 0;
+    WorldObjectID shipID = NO_OBJECT_ID;
     // The last position report of the ship and the way it made per second before it.
     Vector position = {0.0f, 0.0f, 0.0f};
     Vector velocity = {0.0f, 0.0f, 0.0f};
@@ -239,7 +239,7 @@ struct Session {
     BaseRoomID locationID = NO_ROOM_ID;
     bool baseEntered = false;
     bool createShipAnswered = false;
-    unsigned createdShipID = 0;
+    WorldObjectID createdShipID = NO_OBJECT_ID;
     bool launched = false;
     ServerLaunchInfo launch = {};
     GameClientID lastInviter = NO_CLIENT_ID;
@@ -260,8 +260,8 @@ std::string PlayerName(GameClientID playerID) {
 }
 
 // NO_CLIENT_ID for a ship of no player.
-GameClientID OwnerOfShip(unsigned shipID) {
-    if (shipID == 0) {
+GameClientID OwnerOfShip(WorldObjectID shipID) {
+    if (shipID == NO_OBJECT_ID) {
         return NO_CLIENT_ID;
     }
     for (const auto& entry : g_Session.players) {
@@ -323,7 +323,7 @@ std::string ChatText(const void* data, unsigned long size) {
 // The client moves its own ship and tells the server where it is.
 struct Ship {
     bool active = false;
-    unsigned id = 0;
+    WorldObjectID id = NO_OBJECT_ID;
     Vector position = {0.0f, 0.0f, 0.0f};
     Quaternion orientation = {1.0f, 0.0f, 0.0f, 0.0f};
     bool moving = false;
@@ -408,9 +408,9 @@ public:
         g_Session.selectVerified = true;
     }
 
-    void SendServerRequestCreateShipResp(GameClientID, bool success, unsigned int shipID) override {
+    void SendServerRequestCreateShipResp(GameClientID, bool success, WorldObjectID shipID) override {
         g_Session.createShipAnswered = true;
-        g_Session.createdShipID = success ? shipID : 0;
+        g_Session.createdShipID = success ? shipID : NO_OBJECT_ID;
     }
 
     void SendServerLaunch(GameClientID, const ServerLaunchInfo& info) override {
@@ -430,7 +430,7 @@ public:
         player.velocity = {0.0f, 0.0f, 0.0f};
         player.reportedAt = GetTickCount();
         Log("ship_created", info.OwnerPlayer == g_Session.clientID ? "own" : "other", PlayerName(info.OwnerPlayer), "",
-            Format(",\"ship\":%u", info.ObjID));
+            Format(",\"ship\":%u", (unsigned)info.ObjID));
     }
 
     void SendCommonUpdateObject(GameClientID, const CommonUpdateObjectInfo& info) override {
@@ -451,10 +451,10 @@ public:
         }
         const auto it = g_Session.players.find(owner);
         if (it != g_Session.players.end()) {
-            it->second.shipID = 0;
+            it->second.shipID = NO_OBJECT_ID;
         }
         Log("ship_destroyed", own ? "own" : "other", PlayerName(owner), "",
-            Format(",\"ship\":%u,\"destroy_type\":%u", info.ObjectID, info.DestroyType));
+            Format(",\"ship\":%u,\"destroy_type\":%u", (unsigned)info.ObjectID, info.DestroyType));
     }
 
     void SendServerPlayerListAdd(GameClientID, const wchar_t* name, GameClientID playerID, bool present) override {
@@ -480,10 +480,10 @@ public:
         Log("popup", "", "", "", Format(",\"buttons\":%u", buttons));
     }
 
-    void SendServerMarkObj(GameClientID, unsigned int objectID, MarkObjMode markType) override {
+    void SendServerMarkObj(GameClientID, WorldObjectID objectID, MarkObjMode markType) override {
         const GameClientID owner = OwnerOfShip(objectID);
         Log("mark", markType == MARK_OBJ_UNMARK ? "cleared" : "set", owner != NO_CLIENT_ID ? PlayerName(owner) : "", "",
-            Format(",\"object\":%u", objectID));
+            Format(",\"object\":%u", (unsigned)objectID));
     }
 
     void SendServerPlaySoundEffect(GameClientID, unsigned int soundID) override {
@@ -491,23 +491,23 @@ public:
     }
 
     // The trade messages name the ship of the player.
-    void SendCommonPlayerTradeRequestTrade(GameClientID, unsigned int ship) override {
+    void SendCommonPlayerTradeRequestTrade(GameClientID, WorldObjectID ship) override {
         g_Session.lastTrader = OwnerOfShip(ship);
         LogTrade("requested", ship, 0);
     }
-    void SendCommonPlayerTradeInitiateTrade(GameClientID, unsigned int ship) override {
+    void SendCommonPlayerTradeInitiateTrade(GameClientID, WorldObjectID ship) override {
         LogTrade("started", ship, 0);
     }
     void SendCommonPlayerTradeTerminateTrade(GameClientID, int reason) override {
-        LogTrade("ended", 0, static_cast<unsigned long>(reason));
+        LogTrade("ended", NO_OBJECT_ID, static_cast<unsigned long>(reason));
     }
-    void SendCommonPlayerTradeAcceptTrade(GameClientID, unsigned int ship, bool accepted) override {
+    void SendCommonPlayerTradeAcceptTrade(GameClientID, WorldObjectID ship, bool accepted) override {
         LogTrade(accepted ? "accepted" : "not_accepted", ship, 0);
     }
-    void SendCommonPlayerTradeSetTradeMoney(GameClientID, unsigned int ship, unsigned long money) override {
+    void SendCommonPlayerTradeSetTradeMoney(GameClientID, WorldObjectID ship, unsigned long money) override {
         LogTrade("money", ship, money);
     }
-    void SendCommonPlayerTradeStopTradeRequest(GameClientID, unsigned int ship) override {
+    void SendCommonPlayerTradeStopTradeRequest(GameClientID, WorldObjectID ship) override {
         LogTrade("request_stopped", ship, 0);
     }
 
@@ -530,7 +530,7 @@ public:
     }
 
 private:
-    static void LogTrade(const char* kind, unsigned ship, unsigned long value) {
+    static void LogTrade(const char* kind, WorldObjectID ship, unsigned long value) {
         const GameClientID player = OwnerOfShip(ship);
         Log("trade", kind, player != NO_CLIENT_ID ? PlayerName(player) : "", "", Format(",\"value\":%lu", value));
     }
@@ -1051,7 +1051,7 @@ void Launch(const Step& step) {
     g_Session.createShipAnswered = false;
     g_Session.launched = false;
     g_Server->RequestCreateShip(g_Session.clientID);
-    if (!WaitUntil([] { return g_Session.createShipAnswered; }, Timeout(step)) || g_Session.createdShipID == 0) {
+    if (!WaitUntil([] { return g_Session.createShipAnswered; }, Timeout(step)) || g_Session.createdShipID == NO_OBJECT_ID) {
         Fail("the server gave no ship id");
     }
     g_Server->PlayerLaunch(g_Session.createdShipID, g_Session.clientID);
@@ -1067,7 +1067,7 @@ void Launch(const Step& step) {
     g_Ship.createdAt = g_Ship.movedAt = g_Ship.reportedAt = GetTickCount();
     g_Ship.active = true;
     g_Session.players[g_Session.clientID].shipID = launch.ShipID;
-    Log("launched", "", "", "", Format(",\"ship\":%u,\"x\":%.1f,\"y\":%.1f,\"z\":%.1f", launch.ShipID,
+    Log("launched", "", "", "", Format(",\"ship\":%u,\"x\":%.1f,\"y\":%.1f,\"z\":%.1f", (unsigned)launch.ShipID,
                                        launch.Position.x, launch.Position.y, launch.Position.z));
 }
 
@@ -1094,7 +1094,7 @@ Player FindShipOf(const std::string& name, double timeout) {
             if (it != g_Session.players.end()) {
                 result = it->second;
             }
-            return result.shipID != 0;
+            return result.shipID != NO_OBJECT_ID;
         }, timeout)) {
         Fail("no ship of " + name + " in sight");
     }
@@ -1148,13 +1148,13 @@ void SetTarget(const Step& step) {
     if (!g_Ship.active) {
         Fail("the player is not in space");
     }
-    unsigned target = 0;
+    WorldObjectID target = NO_OBJECT_ID;
     const std::string player = Get(step, "player");
     const std::string object = Get(step, "object");
     if (!player.empty()) {
         target = FindShipOf(player, Timeout(step)).shipID;
     } else if (!object.empty()) {
-        target = CreateID(object.c_str());
+        target = (WorldObjectID)CreateID(object.c_str());
     }
     SetTargetInfo info = {};
     info.ObjectID = g_Ship.id;
@@ -1188,7 +1188,7 @@ void Hit(const Step& step) {
         Fail("the player is not in space");
     }
     const std::string player = Get(step, "player");
-    const unsigned shipID = FindShipOf(player, Timeout(step)).shipID;
+    const WorldObjectID shipID = FindShipOf(player, Timeout(step)).shipID;
     const auto inSpace = [shipID] { return g_Ship.active && OwnerOfShip(shipID) != NO_CLIENT_ID; };
     const int count = static_cast<int>(GetNumber(step, "count", 1));
     const double interval = GetNumber(step, "interval", 0.2);

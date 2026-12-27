@@ -81,7 +81,7 @@ void CClientSolarGameobj::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x00547760
-bool CClientSolarGameobj::Find(unsigned const& id)
+bool CClientSolarGameobj::Find(WorldObjectID const& id)
 {
     return FindAndConnect(this, CObject::CLASS_SOLAR, id);
 }

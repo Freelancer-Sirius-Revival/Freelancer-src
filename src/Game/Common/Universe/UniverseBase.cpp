@@ -51,7 +51,7 @@ namespace CmnUniverse
         TerrainDyna01 = NO_ARCHETYPE_ID;
         TerrainDyna02 = NO_ARCHETYPE_ID;
         AutosaveForbidden = false;
-        SpaceObjectID = 0;
+        SpaceObjectID = NO_OBJECT_ID;
         SpaceObjectVisit = 0;
     }
 
@@ -104,11 +104,11 @@ namespace CmnUniverse
     // Retail: 0x0633bad0
     void CBase::SetSystem(StarSystemID newSystemID) { SystemID = newSystemID; }
     // Retail: 0x0633baf0
-    unsigned CBase::GetSpaceObjectID() const { return SpaceObjectID; }
+    WorldObjectID CBase::GetSpaceObjectID() const { return SpaceObjectID; }
     // Retail: 0x0633bb10
     unsigned char CBase::GetSpaceObjectVisit() const { return SpaceObjectVisit; }
     // Retail: 0x0633bae0
-    void CBase::SetSpaceObjectID(unsigned newSpaceObjectID) { SpaceObjectID = newSpaceObjectID; }
+    void CBase::SetSpaceObjectID(WorldObjectID newSpaceObjectID) { SpaceObjectID = newSpaceObjectID; }
     // Retail: 0x0633bb00
     void CBase::SetSpaceObjectVisit(unsigned char newVisit) { SpaceObjectVisit = newVisit; }
 }

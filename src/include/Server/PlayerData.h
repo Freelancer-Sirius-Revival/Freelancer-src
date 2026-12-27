@@ -42,7 +42,7 @@ struct PlayerData
     // A visit that is recorded later, because a wreck can drop several items.
     struct PendingSolarVisit
     {
-        unsigned int SolarID;
+        WorldObjectID SolarID;
         unsigned char VisitFlags;
     };
 
@@ -190,8 +190,8 @@ struct PlayerData
 
     // Visits from loot drops wait in PendingVisits until the player leaves the system or is
     // saved.
-    bool ShouldQueueVisit(unsigned int solarID, unsigned char flags) const;
-    void QueueVisit(unsigned int solarID, unsigned char flags);
+    bool ShouldQueueVisit(WorldObjectID solarID, unsigned char flags) const;
+    void QueueVisit(WorldObjectID solarID, unsigned char flags);
     void FlushPendingVisits();
 
     // Writes the character file. fileName is a name without a path; single player adds ".fl".
@@ -409,7 +409,7 @@ public:
     GameClientID TradeRequestPartner; // the player to whom a trade request was sent, 0 for none
     // The players who have sent a trade request to this one.
     std::vector<GameClientID> InboundTradeRequests;
-    unsigned int ShipObjectID;       // the ship in space, 0 for none
+    WorldObjectID ShipObjectID;      // the ship in space, 0 for none
 
     UniverseBaseID LastBaseID;       // `last_base` of the save file, the base where the player landed last
 
@@ -420,7 +420,7 @@ public:
     // The characters of the account folder by their file name, without regard to case.
     std::map<CharacterID, SavedCharacter> SavedCharacters;
 
-    unsigned int CreatedShipID;      // the ship id reserved by RequestCreateShip, 0 for none; PlayerLaunch
+    WorldObjectID CreatedShipID;     // the ship id reserved by RequestCreateShip, 0 for none; PlayerLaunch
                                      // accepts no other
     bool LongEquipmentListPending;   // see SendLongEquipmentList
     unsigned int CharID;         // 0; the meaning is unknown

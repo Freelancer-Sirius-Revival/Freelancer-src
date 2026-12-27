@@ -31,7 +31,7 @@ public:
     // directive is done when the guide is at the destination and the other ship is near.
     int OnUpdate() override;
 
-    void OnObjectLeftSystem(unsigned int leftID) override;
+    void OnObjectLeftSystem(WorldObjectID leftID) override;
 
     IObjRW const* GetTarget() const override;
 

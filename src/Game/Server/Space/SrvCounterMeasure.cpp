@@ -47,7 +47,7 @@ bool CSrvCounterMeasure::Create(Archetype::CRootArchetype* arch)
 
 // Countermeasures cannot be found by id.
 // Retail: 0x06d02cb0
-bool CSrvCounterMeasure::Find(unsigned int const& id)
+bool CSrvCounterMeasure::Find(WorldObjectID const& id)
 {
     (void)id;
     return false;
@@ -63,7 +63,7 @@ bool CSrvCounterMeasure::Update(float dt)
     cm->Update(dt, CObject::UPDATE_DEFAULT);
 
     if (cm->GetLifetime() < 0.0f)
-        Destroy(DESTROY_VANISH, 0);
+        Destroy(DESTROY_VANISH, NO_OBJECT_ID);
 
     return !IsDestroyed();
 }
@@ -107,7 +107,7 @@ void CSrvCounterMeasure::DivertMissiles()
 
 // Only DESTROY_FUSE sets off the explosion.
 // Retail: 0x06ce63f0
-bool CSrvCounterMeasure::Destroy(DestroyType kind, unsigned int objID)
+bool CSrvCounterMeasure::Destroy(DestroyType kind, WorldObjectID objID)
 {
     CSrvGameObject::Destroy(kind, objID);
     if (kind == DESTROY_FUSE)

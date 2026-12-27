@@ -443,8 +443,8 @@ namespace
     void HandleServerLand(const CServerLandPacket& packet, IClient* client)
     {
         ServerLandInfo info;
-        info.ShipID = packet.First;
-        info.DockID = packet.Second;
+        info.ShipID = (WorldObjectID)packet.First;
+        info.DockID = (WorldObjectID)packet.Second;
         info.BaseID = (UniverseBaseID)packet.Third;
         client->SendServerLand(LOCAL_CLIENT_ID, info);
     }
@@ -452,8 +452,8 @@ namespace
     void HandleServerSystemSwitchOut(const CServerSystemSwitchOutPacket& packet, IClient* client)
     {
         ServerSystemSwitchOutInfo info;
-        info.ShipID = packet.First;
-        info.GateID = packet.Second;
+        info.ShipID = (WorldObjectID)packet.First;
+        info.GateID = (WorldObjectID)packet.Second;
         client->SendServerSystemSwitchOut(LOCAL_CLIENT_ID, info);
     }
 
@@ -721,13 +721,13 @@ namespace
         switch (packet.Action)
         {
         case PLAYER_TRADE_INITIATE_TRADE:
-            client->SendCommonPlayerTradeInitiateTrade(LOCAL_CLIENT_ID, packet.TargetPlayer);
+            client->SendCommonPlayerTradeInitiateTrade(LOCAL_CLIENT_ID, (WorldObjectID)packet.TargetPlayer);
             break;
         case PLAYER_TRADE_TERMINATE_TRADE:
             client->SendCommonPlayerTradeTerminateTrade(LOCAL_CLIENT_ID, packet.Reason);
             break;
         case PLAYER_TRADE_SET_TRADE_MONEY:
-            client->SendCommonPlayerTradeSetTradeMoney(LOCAL_CLIENT_ID, packet.TargetPlayer,
+            client->SendCommonPlayerTradeSetTradeMoney(LOCAL_CLIENT_ID, (WorldObjectID)packet.TargetPlayer,
                 (unsigned long)packet.Money);
             break;
         case PLAYER_TRADE_ADD_TRADE_EQUIP:
@@ -737,7 +737,7 @@ namespace
             equip.SetCount(packet.EquipCount);
             equip.SetStatus(packet.EquipHealth);
             equip.SetID(packet.EquipID);
-            client->SendCommonPlayerTradeAddTradeEquip(LOCAL_CLIENT_ID, packet.TargetPlayer, equip);
+            client->SendCommonPlayerTradeAddTradeEquip(LOCAL_CLIENT_ID, (WorldObjectID)packet.TargetPlayer, equip);
             break;
         }
         case PLAYER_TRADE_DEL_TRADE_EQUIP:
@@ -746,18 +746,18 @@ namespace
             equip.SetArchID(packet.EquipArchID);
             equip.SetCount(packet.EquipCount);
             equip.SetID(packet.EquipID);
-            client->SendCommonPlayerTradeDelTradeEquip(LOCAL_CLIENT_ID, packet.TargetPlayer, equip);
+            client->SendCommonPlayerTradeDelTradeEquip(LOCAL_CLIENT_ID, (WorldObjectID)packet.TargetPlayer, equip);
             break;
         }
         case PLAYER_TRADE_REQUEST_TRADE:
-            client->SendCommonPlayerTradeRequestTrade(LOCAL_CLIENT_ID, packet.TargetPlayer);
+            client->SendCommonPlayerTradeRequestTrade(LOCAL_CLIENT_ID, (WorldObjectID)packet.TargetPlayer);
             break;
         case PLAYER_TRADE_ACCEPT_TRADE:
-            client->SendCommonPlayerTradeAcceptTrade(LOCAL_CLIENT_ID, packet.TargetPlayer,
+            client->SendCommonPlayerTradeAcceptTrade(LOCAL_CLIENT_ID, (WorldObjectID)packet.TargetPlayer,
                 packet.Accepted != 0);
             break;
         case PLAYER_TRADE_STOP_TRADE_REQUEST:
-            client->SendCommonPlayerTradeStopTradeRequest(LOCAL_CLIENT_ID, packet.TargetPlayer);
+            client->SendCommonPlayerTradeStopTradeRequest(LOCAL_CLIENT_ID, (WorldObjectID)packet.TargetPlayer);
             break;
         default:
             break;
@@ -822,7 +822,7 @@ namespace
 
     void HandleServerScanNotify(const CServerScanNotifyPacket& packet, IClient* client)
     {
-        client->SendServerScanNotify(LOCAL_CLIENT_ID, packet.First, (TradeGoodID)packet.Second);
+        client->SendServerScanNotify(LOCAL_CLIENT_ID, (WorldObjectID)packet.First, (TradeGoodID)packet.Second);
     }
 
     template<typename PacketType, auto method>

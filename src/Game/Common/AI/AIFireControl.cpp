@@ -115,7 +115,7 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
         int const status = m_Owner->OwnerObject()->GetEquipmentVal(val, slot.HardpointID, EQUIP_VAL_TARGET_ID, 0.0f);
         if (status != 0)
             continue;
-        unsigned targetID = (unsigned)val.IntValue;
+        WorldObjectID targetID = (WorldObjectID)val.IntValue;
         if (!IsSetID(targetID))
             continue;
 
@@ -183,7 +183,7 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW const* target, uns
 {
     SystemManager const* const sys = m_Owner;
 
-    unsigned const targetID = target->GetID();
+    WorldObjectID const targetID = target->GetID();
 
     CObject const* const targetObj = ObjectCast<CObject>(target->Cobject(), CObject::CLASS_OBJECT);
 

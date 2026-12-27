@@ -34,7 +34,7 @@ public:
     void SetTarget(GameClientID playerID, const SetTargetInfo& info) override;
     void TractorObjects(GameClientID playerID, const TractorObjectsInfo& info) override;
     void GoTradelane(GameClientID playerID, const GoTradelaneInfo& info) override;
-    void StopTradelane(GameClientID sessionID, unsigned int shipID, unsigned int tradelaneRing1, unsigned int tradelaneRing2) override;
+    void StopTradelane(GameClientID sessionID, WorldObjectID shipID, WorldObjectID tradelaneRing1, WorldObjectID tradelaneRing2) override;
     void JettisonCargo(GameClientID playerID, const JettisonCargoInfo& info) override;
     bool Startup(const StartupInfo& info) override;
     void Shutdown() override;
@@ -66,33 +66,33 @@ public:
     void LocationExit(BaseRoomID locationID, GameClientID sessionID) override;
     void BaseInfoRequest(UniverseBaseID baseID, GameClientID sessionID, bool full) override;
     void LocationInfoRequest(BaseRoomID locationID, GameClientID sessionID, bool full) override;
-    void GFObjSelect(unsigned int objectID, GameClientID sessionID) override;
+    void GFObjSelect(unsigned int characterID, GameClientID sessionID) override;
     void GFGoodVaporized(const GFGoodVaporizedInfo& info, GameClientID sessionID) override;
     void MissionResponse(unsigned int offerID, pub::Controller::MissionOfferKind offerKind, bool accepted, GameClientID sessionID) override;
     void TradeResponse(const unsigned char* data, int size, GameClientID sessionID) override;
     void GFGoodBuy(const GFGoodBuyInfo& info, GameClientID sessionID) override;
     void GFGoodSell(const GFGoodSellInfo& info, GameClientID sessionID) override;
-    void SystemSwitchOutComplete(unsigned int shipObjectID, GameClientID sessionID) override;
-    void PlayerLaunch(unsigned int shipID, GameClientID sessionID) override;
-    void LaunchComplete(unsigned int baseObjID, unsigned int objectID) override;
-    void JumpInComplete(StarSystemID systemID, unsigned int objectID) override;
-    void Hail(unsigned int shipID, unsigned int targetID, StarSystemID systemID) override;
+    void SystemSwitchOutComplete(WorldObjectID shipObjectID, GameClientID sessionID) override;
+    void PlayerLaunch(WorldObjectID shipID, GameClientID sessionID) override;
+    void LaunchComplete(WorldObjectID baseObjID, WorldObjectID objectID) override;
+    void JumpInComplete(StarSystemID systemID, WorldObjectID objectID) override;
+    void Hail(WorldObjectID shipID, WorldObjectID targetID, StarSystemID systemID) override;
     void SPObjUpdate(const SPObjUpdateInfo& info, GameClientID sessionID) override;
     void SPMunitionCollision(const SPMunitionCollisionInfo& info, GameClientID sessionID) override;
     void SPBadLandsObjCollision(const SPBadLandsObjCollisionInfo& info, GameClientID sessionID) override;
     void SPObjCollision(const SPObjCollisionInfo& info, GameClientID sessionID) override;
     void SPRequestUseItem(const SPUseItem& info, GameClientID sessionID) override;
-    void SPRequestInvincibility(unsigned int shipID, bool invincible, InvincibilityReason reason, GameClientID sessionID) override;
+    void SPRequestInvincibility(WorldObjectID shipID, bool invincible, InvincibilityReason reason, GameClientID sessionID) override;
     void SaveGame(const CharacterID& charID, const wchar_t* description, GameClientID sessionID) override;
     void MissionSaveB(GameClientID sessionID, unsigned long missionID) override;
-    void RequestEvent(RequestEventType eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, bool noTimeout, GameClientID sessionID) override;
-    void RequestCancel(RequestEventType eventType, unsigned int objectID, unsigned int targetID,
+    void RequestEvent(RequestEventType eventType, WorldObjectID objectID, WorldObjectID targetID, WorldObjectID secondID, bool noTimeout, GameClientID sessionID) override;
+    void RequestCancel(RequestEventType eventType, WorldObjectID objectID, WorldObjectID targetID,
                        unsigned long unusedValue, GameClientID sessionID) override;
     void MineAsteroid(StarSystemID systemID, const Vector& position, GameArchetypeID lootID, GameArchetypeID secondaryLoot, unsigned int quantity, GameClientID sessionID) override;
-    void CommComplete(unsigned int speakerID, unsigned int listenerID, unsigned int lastTextID,
+    void CommComplete(WorldObjectID speakerID, WorldObjectID listenerID, unsigned int lastTextID,
                       CommResult result) override;
     void RequestCreateShip(GameClientID sessionID) override;
-    void SPScanCargo(const unsigned int& scannerID, const unsigned int& targetID, GameClientID sessionID) override;
+    void SPScanCargo(const WorldObjectID& scannerID, const WorldObjectID& targetID, GameClientID sessionID) override;
     void SetManeuver(GameClientID sessionID, const SetManeuverInfo& info) override;
     void InterfaceItemUsed(GameClientID sessionID, unsigned int itemID) override;
     void AbortMission(GameClientID sessionID, unsigned int missionID) override;

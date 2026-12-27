@@ -104,7 +104,7 @@ CContentPlayerState::CContentPlayerState(GameClientID playerID)
     , m_MissionNumber(0)
     , m_NextVendorOfferID(1)
     , m_ManeuverBehaviorID(0)
-    , m_ManeuverTargetID(0)
+    , m_ManeuverTargetID(NO_OBJECT_ID)
 {
     pub::Player::GetRep(m_PlayerID, m_Reputation);
 }
@@ -130,7 +130,7 @@ CContentPlayerShip::~CContentPlayerShip()
 
 // A jump hole counts as visited together with the hole at its other end.
 // Retail: 0x06f47430
-void CContentPlayerShip::OnTargetChanged(unsigned int newTargetID)
+void CContentPlayerShip::OnTargetChanged(WorldObjectID newTargetID)
 {
     m_TargetID = newTargetID;
     unsigned int type;
@@ -140,11 +140,11 @@ void CContentPlayerShip::OnTargetChanged(unsigned int newTargetID)
     if (owner == nullptr || (type & OBJ_JUMP_HOLE) == 0)
         return;
 
-    std::vector<unsigned int>& holes = owner->Stats.HolesVisited;
-    unsigned int hole = newTargetID;
+    std::vector<WorldObjectID>& holes = owner->Stats.HolesVisited;
+    WorldObjectID hole = newTargetID;
     AppendUnique(&holes, hole);
     StarSystemID jumpSystem = NO_SYSTEM_ID;
-    unsigned int jumpObject = 0;
+    WorldObjectID jumpObject = NO_OBJECT_ID;
     pub::SpaceObj::GetJumpTarget(newTargetID, jumpSystem, jumpObject);
     AppendUnique(&holes, jumpObject);
 }
@@ -177,10 +177,10 @@ StarSystemID CContentPlayerState::GetSystemID() const
 }
 
 // Retail: 0x06f481e0
-unsigned int CContentPlayerState::GetShipID() const
+WorldObjectID CContentPlayerState::GetShipID() const
 {
     if (m_ShipObject == nullptr)
-        return 0;
+        return NO_OBJECT_ID;
     return m_ShipObject->SpaceObjID;
 }
 
@@ -264,12 +264,12 @@ void CContentPlayerState::UpdateTime(float deltaTime)
 // Retail: 0x06f481f0
 void CContentPlayerState::Save(FILE* file)
 {
-    std::vector<unsigned int> gates;
+    std::vector<WorldObjectID> gates;
     CollectContentGateLocks(m_PlayerID, gates);
 
     fprintf(file, "[%s]\n", "mPlayer");
-    for (unsigned int gateID : gates)
-        fprintf(file, "%s = %u\n", "locked_gate", gateID);
+    for (WorldObjectID gateID : gates)
+        fprintf(file, "%s = %u\n", "locked_gate", (unsigned int)gateID);
 
     for (VnpcRecord const& record : m_Vnpcs)
     {
@@ -287,12 +287,12 @@ void CContentPlayerState::Save(FILE* file)
         fprintf(file, "%s = %u, %u\n", "rumor", rumor.RumorID, rumor.Count);
 
     fprintf(file, "%s = %d\n", "can_dock", m_CanDock ? 1 : 0);
-    for (unsigned int objectID : m_DockExceptions)
-        fprintf(file, "%s = %u\n", "dock_exception", objectID);
+    for (WorldObjectID objectID : m_DockExceptions)
+        fprintf(file, "%s = %u\n", "dock_exception", (unsigned int)objectID);
 
     fprintf(file, "%s = %d\n", "can_tl", m_CanTradelane ? 1 : 0);
     for (TlrException const& pair : m_TradelaneExceptions)
-        fprintf(file, "%s = %u, %u\n", "tlr_exception", pair.FirstRingID, pair.SecondRingID);
+        fprintf(file, "%s = %u, %u\n", "tlr_exception", (unsigned int)pair.FirstRingID, (unsigned int)pair.SecondRingID);
 
     Stats.Save(file);
 }
@@ -481,8 +481,8 @@ void ContentPlayerStats::Save(FILE* file) const
         fprintf(file, "sys_visited = %u\n", (unsigned int)systemID);
     for (UniverseBaseID baseID : BasesVisited)
         fprintf(file, "base_visited = %u\n", (unsigned int)baseID);
-    for (unsigned int holeID : HolesVisited)
-        fprintf(file, "holes_visited = %u\n", holeID);
+    for (WorldObjectID holeID : HolesVisited)
+        fprintf(file, "holes_visited = %u\n", (unsigned int)holeID);
 }
 
 // Retail: 0x06f49b00
@@ -496,7 +496,7 @@ CContentPlayerState* FindContentPlayerState(GameClientID playerID)
 }
 
 // Retail: 0x06f47ba0
-void CContentPlayerState::SetDockAccess(bool allowed, std::vector<unsigned int> const* exceptions)
+void CContentPlayerState::SetDockAccess(bool allowed, std::vector<WorldObjectID> const* exceptions)
 {
     m_CanDock = allowed;
     m_DockExceptions.clear();
@@ -521,7 +521,7 @@ namespace
 {
     // True when ringID is one of the two rings of the exception or lies between them.
     bool CoversRing(TlrException const& exception, std::vector<TradeLaneRing> const& laneRings,
-                    unsigned int ringID)
+                    WorldObjectID ringID)
     {
         if (ringID == exception.FirstRingID || ringID == exception.SecondRingID)
             return true;
@@ -540,7 +540,7 @@ namespace
 // The last exception that starts at ringA counts. It reverses can_tl when ringB is one of its two
 // rings or lies between them, and refuses every other destination.
 // Retail: 0x06f47ee0
-TradelaneRouteResult CContentPlayerState::CheckTradelaneRoute(unsigned int ringA, unsigned int ringB)
+TradelaneRouteResult CContentPlayerState::CheckTradelaneRoute(WorldObjectID ringA, WorldObjectID ringB)
 {
     TradelaneRouteResult result = m_CanTradelane ? TRADELANE_ROUTE_ALLOWED : TRADELANE_ROUTE_DENIED;
     if (m_SystemRecord == nullptr || m_TradelaneExceptions.empty())
@@ -569,7 +569,7 @@ CContentPlayerState* GetFirstContentPlayerState()
 }
 
 // Retail: 0x06f49bc0
-CContentPlayerState* FindContentPlayerStateByShip(unsigned int shipID)
+CContentPlayerState* FindContentPlayerStateByShip(WorldObjectID shipID)
 {
     for (auto const& [playerID, state] : s_ContentPlayerStates)
     {
@@ -597,7 +597,7 @@ std::map<GameClientID, std::unique_ptr<CContentPlayerState>>& GetContentPlayerSt
 }
 
 // Retail: 0x06f47d10
-bool CContentPlayerState::CanDockAt(unsigned int dockTargetID) const
+bool CContentPlayerState::CanDockAt(WorldObjectID dockTargetID) const
 {
     bool const listed = Contains(m_DockExceptions, dockTargetID);
     return m_CanDock ? !listed : listed;
@@ -819,7 +819,7 @@ void CContentPlayerState::SetManeuverBehaviorID(unsigned int value)
 }
 
 // Retail: 0x06f48c40
-void CContentPlayerState::SetManeuverTargetID(unsigned int value)
+void CContentPlayerState::SetManeuverTargetID(WorldObjectID value)
 {
     m_ManeuverTargetID = value;
 }
@@ -831,7 +831,7 @@ unsigned int CContentPlayerState::GetManeuverBehaviorID() const
 }
 
 // Retail: 0x06f48c30
-unsigned int CContentPlayerState::GetManeuverTargetID() const
+WorldObjectID CContentPlayerState::GetManeuverTargetID() const
 {
     return m_ManeuverTargetID;
 }

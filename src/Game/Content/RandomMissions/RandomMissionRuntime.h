@@ -124,7 +124,7 @@ public:
 
     unsigned int Cookie;            // of the trigger
     bool Final;                    // the trigger will not fire again
-    unsigned int Activator;         // ship id
+    unsigned int Activator;         // a ship id, or the serial of a group
 };
 
 enum RmTriggerState
@@ -159,7 +159,7 @@ public:
 
 private:
     unsigned int m_OwnerID;
-    unsigned int m_Activator = 0;     // ship id
+    unsigned int m_Activator = 0;     // a ship id, or the serial of a group
     bool m_OneShot;                  // fires only once
     float m_RearmDelay;               // seconds until it is armed again; 0 for at once
     double m_LastFireTime;            // game time
@@ -376,7 +376,7 @@ public:
     CRmObjective* Clone() const override;
     RmObjectiveKind GetType() const override;
     // Moves the marks of the players from the old objects to the new ones.
-    virtual void SetTargets(std::vector<unsigned int> const& ids,
+    virtual void SetTargets(std::vector<WorldObjectID> const& ids,
                             std::vector<CContentPlayerState*>* players, StarSystemID systemID,
                             Vector position);
     // Marks only living objects with one of the flags.
@@ -384,10 +384,10 @@ public:
                                   std::vector<CContentPlayerState*>* players,
                                   unsigned int mask, StarSystemID systemID, Vector position);
 
-    std::vector<unsigned int> const& GetIDs() const { return m_IDs; }
+    std::vector<WorldObjectID> const& GetIDs() const { return m_IDs; }
 
 private:
-    std::vector<unsigned int> m_IDs;
+    std::vector<WorldObjectID> m_IDs;
     // The players the objects are marked for.
     std::vector<CContentPlayerState*>* m_Players = nullptr;
 };

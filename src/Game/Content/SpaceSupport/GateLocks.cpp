@@ -22,7 +22,7 @@ namespace
 {
     struct GateLock
     {
-        unsigned int GateID;
+        WorldObjectID GateID;
         std::vector<GameClientID> PlayerIDs;
     };
 
@@ -30,7 +30,7 @@ namespace
 
     GameClientID const EVERY_PLAYER = NO_CLIENT_ID;
 
-    std::vector<GateLock>::iterator FindGateLock(unsigned int gateID)
+    std::vector<GateLock>::iterator FindGateLock(WorldObjectID gateID)
     {
         return std::find_if(s_ContentGateLocks.begin(), s_ContentGateLocks.end(),
                             [gateID](GateLock const& lock) { return lock.GateID == gateID; });
@@ -51,7 +51,7 @@ namespace
 } // namespace
 
 // Retail: 0x06f6d400
-void RegisterContentGateLock(GameClientID playerID, unsigned int gateID)
+void RegisterContentGateLock(GameClientID playerID, WorldObjectID gateID)
 {
     std::vector<GateLock>::iterator const lock = FindGateLock(gateID);
     if (lock != s_ContentGateLocks.end())
@@ -62,7 +62,7 @@ void RegisterContentGateLock(GameClientID playerID, unsigned int gateID)
 
 // Adds each gate only once.
 // Retail: 0x06f6d2b0
-void CollectContentGateLocks(GameClientID playerID, std::vector<unsigned int>& outGates)
+void CollectContentGateLocks(GameClientID playerID, std::vector<WorldObjectID>& outGates)
 {
     for (GateLock const& gate : s_ContentGateLocks)
     {
@@ -72,7 +72,7 @@ void CollectContentGateLocks(GameClientID playerID, std::vector<unsigned int>& o
 }
 
 // Retail: 0x06f6ce90
-bool IsContentGateLocked(GameClientID playerID, unsigned int gateID)
+bool IsContentGateLocked(GameClientID playerID, WorldObjectID gateID)
 {
     std::vector<GateLock>::iterator const lock = FindGateLock(gateID);
     if (lock == s_ContentGateLocks.end())
@@ -84,23 +84,23 @@ bool IsContentGateLocked(GameClientID playerID, unsigned int gateID)
 // Variables local to this file.
 namespace
 {
-    std::vector<unsigned int> s_ContentNpcGateLocks;
+    std::vector<WorldObjectID> s_ContentNpcGateLocks;
 } // namespace
 
 // Retail: 0x06f6d1c0
-void RegisterContentNpcGateLock(unsigned int gateID)
+void RegisterContentNpcGateLock(WorldObjectID gateID)
 {
     AppendUnique(&s_ContentNpcGateLocks, gateID);
 }
 
 // Retail: 0x06f6d280
-bool IsContentNpcGateLocked(unsigned int gateID)
+bool IsContentNpcGateLocked(WorldObjectID gateID)
 {
     return Contains(s_ContentNpcGateLocks, gateID);
 }
 
 // Retail: 0x06f6d220
-void RemoveContentNpcGateLock(unsigned int gateID)
+void RemoveContentNpcGateLock(WorldObjectID gateID)
 {
     RemoveFirst(&s_ContentNpcGateLocks, gateID);
 }
@@ -120,9 +120,9 @@ namespace
 } // namespace
 
 // Retail: 0x06f6d5d0
-void UnregisterContentGateLock(GameClientID playerID, unsigned int gateID)
+void UnregisterContentGateLock(GameClientID playerID, WorldObjectID gateID)
 {
-    constexpr unsigned int EVERY_GATE = 0;
+    constexpr WorldObjectID EVERY_GATE = NO_OBJECT_ID;
 
     if (gateID == EVERY_GATE && playerID != EVERY_PLAYER)
     {
@@ -146,9 +146,9 @@ void UnregisterContentGateLock(GameClientID playerID, unsigned int gateID)
 }
 
 // Retail: 0x06f6cf20
-bool IsGateLockedForShip(unsigned int shipID, unsigned int gateID)
+bool IsGateLockedForShip(WorldObjectID shipID, WorldObjectID gateID)
 {
-    if (shipID == 0)
+    if (shipID == NO_OBJECT_ID)
         return false;
 
     CContentPlayerState const* player = FindContentPlayerStateByShip(shipID);
@@ -184,12 +184,12 @@ void LoadContentGateLocks(INIReader* reader)
         {
             if (reader->IsValue("locked_gate"))
             {
-                unsigned int gateID = (unsigned int)reader->GetValueInt(0);
+                WorldObjectID gateID = (WorldObjectID)reader->GetValueInt(0);
                 RegisterContentGateLock(EVERY_PLAYER, gateID);
             }
             else if (reader->IsValue("npc_locked_gate"))
             {
-                RegisterContentNpcGateLock((unsigned int)reader->GetValueInt(0));
+                RegisterContentNpcGateLock((WorldObjectID)reader->GetValueInt(0));
             }
         }
     }
@@ -199,14 +199,14 @@ void LoadContentGateLocks(INIReader* reader)
 // Retail: 0x06f67bc0
 void SaveContentGateLocks(FILE* file)
 {
-    std::vector<unsigned int> gates;
+    std::vector<WorldObjectID> gates;
     CollectContentGateLocks(EVERY_PLAYER, gates);
     if (!s_ContentNpcGateLocks.empty() || !gates.empty())
         fprintf(file, "[%s]\n", "locked_gates");
-    for (unsigned int gate : s_ContentNpcGateLocks)
+    for (WorldObjectID gate : s_ContentNpcGateLocks)
     {
-        fprintf(file, "%s = %u\n", "npc_locked_gate", gate);
+        fprintf(file, "%s = %u\n", "npc_locked_gate", (unsigned int)gate);
     }
-    for (unsigned int gate : gates)
-        fprintf(file, "%s = %u\n", "locked_gate", gate);
+    for (WorldObjectID gate : gates)
+        fprintf(file, "%s = %u\n", "locked_gate", (unsigned int)gate);
 }

@@ -110,7 +110,7 @@ BehaviorReadiness CFaceBehavior::EvaluateAutonomousReadiness()
         return BEHAVIOR_READINESS_NOT_READY;
 
     PathfindManager const* const pathfind = m_BehaviorMgr->GetPathfind();
-    if (pathfind->GetCachedObstacleID() != 0 && pathfind->HasCachedObstacle())
+    if (pathfind->GetCachedObstacleID() != NO_OBJECT_ID && pathfind->HasCachedObstacle())
         return BEHAVIOR_READINESS_NOT_READY;
 
     IObjInspect* const closest = sys->TargetList.FindClosestHostileTarget(sys->PersonalityData.EngineKillParams.EngineKillMaxTargetDistance);
@@ -478,7 +478,7 @@ void CFaceBehavior::SetThrottle(float throttle)
 }
 
 // Retail: 0x062c89c0
-void CFaceBehavior::OnObjectLeftSystem(unsigned int leftID)
+void CFaceBehavior::OnObjectLeftSystem(WorldObjectID leftID)
 {
     IObjRW const* const watched = GetWatchedTarget();
     if (watched == nullptr)

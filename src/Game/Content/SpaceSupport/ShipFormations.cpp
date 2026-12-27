@@ -109,7 +109,7 @@ void __cdecl ResetFormationState(CContentShipBase const* ship)
     params.StateGraphID = pub::StateGraph::GetStateGraph(
         pub::AI::GetStateGraphID(ship->SpaceObjID), pub::StateGraph::LEADER);
     pub::AI::SubmitState(ship->SpaceObjID, &params);
-    unsigned int leaderID = formationID == NO_FORMATION_ID ? 0 : ship->SpaceObjID;
+    WorldObjectID leaderID = formationID == NO_FORMATION_ID ? NO_OBJECT_ID : ship->SpaceObjID;
     pub::AI::UpdateFormationState(ship->SpaceObjID, leaderID, offset);
 }
 
@@ -125,7 +125,7 @@ void __cdecl RemoveFromFormation(CContentShipBase* ship)
         for (int index = 0; index < (int)members.size(); ++index)
         {
             CContentShipBase const* member = members[index];
-            unsigned int memberID = member->SpaceObjID;
+            WorldObjectID memberID = member->SpaceObjID;
             CContentShipBase* live = member->GetSystem()->FindShip(memberID);
             if (live != nullptr && live->GetFormationID() != NO_FORMATION_ID)
             {
@@ -151,7 +151,7 @@ void __cdecl ReleaseFormationMembers(CContentShipBase const* ship, std::list<CCo
     for (int index = 0; index < (int)members.size(); ++index)
     {
         CContentShipBase* member = members[index];
-        unsigned int memberID = member->SpaceObjID;
+        WorldObjectID memberID = member->SpaceObjID;
         if (memberID == ship->SpaceObjID)
             continue;
         CContentPlayerState const* player = FindContentPlayerStateByShip(memberID);
@@ -213,7 +213,7 @@ void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* forma
 
 // System 0 means that the ship leaves its system.
 // Retail: 0x06f67740
-void __cdecl RelocateShip(unsigned int shipID, StarSystemID systemID,
+void __cdecl RelocateShip(WorldObjectID shipID, StarSystemID systemID,
                           Vector const& position, Matrix const& orientation)
 {
     pub::SpaceObj::Relocate(shipID, systemID, position, orientation);
@@ -223,7 +223,7 @@ void __cdecl RelocateShip(unsigned int shipID, StarSystemID systemID,
 }
 
 // Retail: 0x06f682c0
-float __cdecl SetObjectAttitude(unsigned int objA, unsigned int objB, float lo, float hi)
+float __cdecl SetObjectAttitude(WorldObjectID objA, WorldObjectID objB, float lo, float hi)
 {
     float result = NO_ATTITUDE;
     int repA;
@@ -269,7 +269,7 @@ namespace
     // False for a player whose leader docks at a locked gate, a docking ring or a station.
     bool CanFollowToDockTarget(CContentPlayerState const* player, CContentShipBase const* leader)
     {
-        unsigned int dockTargetID = 0;
+        WorldObjectID dockTargetID = NO_OBJECT_ID;
         int dockIndex = 0;
         GetShipDockingTarget(leader->SpaceObjID, &dockTargetID, &dockIndex, nullptr);
         if (player == nullptr || !IsSetID(dockTargetID))
@@ -371,8 +371,8 @@ namespace
 
 // With a player in multiplayer the formation is multiplayer_freighter, else freighter_basic.
 // Retail: 0x06f66690
-FormationRtype __cdecl HandleFormationRequest(unsigned int shipID,
-                                              unsigned int leaderID, CSystemInfo* system)
+FormationRtype __cdecl HandleFormationRequest(WorldObjectID shipID,
+                                              WorldObjectID leaderID, CSystemInfo* system)
 {
     CContentShipBase* leader = system->FindShip(leaderID);
     if (leader == nullptr)

@@ -23,7 +23,7 @@ ContentSpaceObjParams::ContentSpaceObjParams(ContentSpaceObjParams const& other)
 
 // Retail: 0x06eb7190
 CContentSpaceObj::CContentSpaceObj(ContentSpaceObjParams const* params)
-    : SpaceObjID(0)
+    : SpaceObjID(NO_OBJECT_ID)
     , ReputationHandle(params->ReputationHandle)
     , Base(params->Base)
     , System(params->System)
@@ -32,7 +32,7 @@ CContentSpaceObj::CContentSpaceObj(ContentSpaceObjParams const* params)
     for (int index = 0; index < ATTACKER_SLOTS; ++index)
     {
         SpaceObjAttacker& slot = Attackers[index];
-        slot.VictimID = 0;
+        slot.VictimID = NO_OBJECT_ID;
         slot.Hostility = 0.0f;
         slot.LastTime = 0.0f;
         slot.HostilityTime = 0.0f;
@@ -143,7 +143,7 @@ void CContentSpaceObj::GetMotion(Vector& outLinear, Vector& outAngular) const
 
 // Without a free slot the one with the oldest hit is used again.
 // Retail: 0x06eb7280
-bool CContentSpaceObj::FindOrAllocAttacker(unsigned int victimID, SpaceObjAttacker** out)
+bool CContentSpaceObj::FindOrAllocAttacker(WorldObjectID victimID, SpaceObjAttacker** out)
 {
     float minTime = FLT_MAX;
     int oldestIndex = -1;
@@ -156,7 +156,7 @@ bool CContentSpaceObj::FindOrAllocAttacker(unsigned int victimID, SpaceObjAttack
             *out = &slot;
             return true;
         }
-        if (slot.VictimID == 0)
+        if (slot.VictimID == NO_OBJECT_ID)
             emptyIndex = index;
         if (minTime > slot.LastTime)
         {
@@ -170,7 +170,7 @@ bool CContentSpaceObj::FindOrAllocAttacker(unsigned int victimID, SpaceObjAttack
         chosen = oldestIndex;
     SpaceObjAttacker* slot = &Attackers[0] + chosen;
     *out = slot;
-    slot->VictimID = 0;
+    slot->VictimID = NO_OBJECT_ID;
     slot->Hostility = 0.0f;
     slot->LastTime = 0.0f;
     slot->HostilityTime = 0.0f;

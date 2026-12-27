@@ -354,9 +354,9 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     parms.Destructible = 0;
     parms.Dynamic = 0;
     parms.DestSystem = NO_SYSTEM_ID;
-    parms.DestGateID = 0;
-    parms.PrevRing = 0;
-    parms.NextRing = 0;
+    parms.DestGateID = NO_OBJECT_ID;
+    parms.PrevRing = NO_OBJECT_ID;
+    parms.NextRing = NO_OBJECT_ID;
     parms.TradelaneSpaceNameID = 0;
     parms.AtmosphereRange = 0.0f;
     parms.DockWithBaseID = NO_BASE_ID;
@@ -367,10 +367,10 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     parms.ObjDB = GetClientObjDB();
     m_SpawnCounter = suffix + 1;
     sprintf(nickname, "waypoint_target%d", suffix);
-    unsigned const newObjectID = CreateID(nickname);
-    parms.NicknameSrc.ID = newObjectID;
+    WorldObjectID const newObjectID = (WorldObjectID)CreateID(nickname);
+    parms.NicknameSrc.ID = (unsigned)newObjectID;
     parms.ID = newObjectID;
-    parms.VibeID = newObjectID;
+    parms.VibeID = (unsigned)newObjectID;
     int const vibeID = (int)parms.VibeID;
     Reputation::Vibe::Alloc(vibeID);
     Reputation::Vibe::SetAffiliation(vibeID, NO_AFFILIATION, false);
@@ -512,7 +512,7 @@ void CHUD_Waypoint::SelectPlayerWaypoint(int index)
         return;
     PlayerWaypointRecord const* const record = GetPlayerWaypoint(index);
 
-    if (record->ObjectID != 0)
+    if (record->ObjectID != NO_OBJECT_ID)
     {
         SpaceSendSetTarget(record->ObjectID, SUBOBJ_ID_NONE);
         return;

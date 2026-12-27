@@ -107,7 +107,7 @@ namespace
 
     char const* const TAB_MESH = "Interface\\Baseside\\CITY_maneuvertab1.cmp";
 
-    unsigned const FORMATION_REQUEST_SECOND_ID = 0;
+    WorldObjectID const FORMATION_REQUEST_SECOND_ID = NO_OBJECT_ID;
 
     void QueueManeuverVoice(unsigned voiceID)
     {
@@ -871,7 +871,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
             Vector point;
             PointAlongShipZ(ship, -FACE_POINT_DISTANCE, &point);
             op.Mode = FACE_KIND_POINT;
-            op.TargetID = 0;
+            op.TargetID = NO_OBJECT_ID;
             op.KillEngine = 1;
             op.FacePoint = point;
         }
@@ -887,7 +887,7 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
         if (target != nullptr)
         {
             op.GotoKind = GOTO_KIND_OBJECT;
-            op.TargetID = (int32_t)target->GetID();
+            op.TargetID = target->GetID();
             op.ArrivalRange = TargetArrivalRange(target);
         }
         else
@@ -970,7 +970,7 @@ void CHUD_Maneuvers::RequestFormation(CShip const* ship, IBehaviorManager* behav
         IDirectiveInfo const undock = MakeDirectiveInfo(DIRECTIVE_INFO_CANCEL, BEHAVIOR_FORMATION);
         behavior->SetCurrentDirective(undock, nullptr);
     }
-    unsigned const targetID = WatchedObject(m_FormationTarget)->GetID();
+    WorldObjectID const targetID = WatchedObject(m_FormationTarget)->GetID();
     IObjRW* const self = WatchedObject(CHUDItem::m_Target);
     static_cast<IObjAffect*>(self)->RequestEvent(REQUEST_EVENT_FORMATION, &targetID, &FORMATION_REQUEST_SECOND_ID, false,
                                             static_cast<IObjAffect::CRequestCB*>(this));

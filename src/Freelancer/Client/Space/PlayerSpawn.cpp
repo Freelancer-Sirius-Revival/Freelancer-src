@@ -43,15 +43,15 @@
 // Helpers local to this file.
 namespace
 {
-    unsigned s_PlayerCharacterID = 0;
+    WorldObjectID s_PlayerCharacterID = NO_OBJECT_ID;
     GameClientID s_PlayerConnectionID = NO_CLIENT_ID;
-    unsigned s_PlayerShipID = 0;
+    WorldObjectID s_PlayerShipID = NO_OBJECT_ID;
     BaseWatcher s_PlayerShipWatcher;
     bool s_PlayerLaunchAcknowledged = false;
 
     const int MAX_PLAYER_WAYPOINTS = 99;
     std::vector<PlayerWaypointRecord> s_PlayerWaypoints;
-    unsigned s_PlayerWaypointTailTag = 0;
+    WorldObjectID s_PlayerWaypointTailTag = NO_OBJECT_ID;
 
     constexpr int BEST_PATH_REQUEST_POINTS = 2;
 
@@ -105,14 +105,14 @@ int GetPlayerWaypointMaxID()
 }
 
 // Retail: 0x004c4ea0
-unsigned GetPlayerWaypointTailTag()
+WorldObjectID GetPlayerWaypointTailTag()
 {
     return s_PlayerWaypointTailTag;
 }
 
 // The id of the object at the destination stays here; the last waypoint of the reply takes it.
 // Retail: 0x004c4eb0
-void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, StarSystemID toSystemID)
+void RequestPlayerBestPath(Vector const& from, Vector const& to, WorldObjectID tag, StarSystemID toSystemID)
 {
     s_PlayerWaypointTailTag = tag;
     BestPathRequest request;
@@ -164,7 +164,7 @@ void SetMissionOfferSequence(GFScriptSequence* sequence)
 // False when the list is full. Removed waypoints leave gaps in the ids, so the largest id can
 // also reach the limit.
 // Retail: 0x004c4780
-bool AddPlayerWaypoint(Vector const& pos, StarSystemID systemID, unsigned objectID)
+bool AddPlayerWaypoint(Vector const& pos, StarSystemID systemID, WorldObjectID objectID)
 {
     if (GetPlayerWaypointCount() >= MAX_PLAYER_WAYPOINTS)
         return false;
@@ -190,7 +190,7 @@ float GetPlayerShipHoldSize()
     return shipArch->HoldSize;
 }
 
-unsigned GetPlayerCharacterID()
+WorldObjectID GetPlayerCharacterID()
 {
     return s_PlayerCharacterID;
 }
@@ -203,7 +203,7 @@ namespace
     bool s_PlayerCreateShipAnswered = false;
 } // namespace
 
-void SetPlayerCreateShipResponse(bool result, unsigned characterID)
+void SetPlayerCreateShipResponse(bool result, WorldObjectID characterID)
 {
     s_PlayerCreateShipAnswered = true;
     s_PlayerCreateShipResult = result;
@@ -227,7 +227,7 @@ bool* GetPlayerLaunchAcknowledgedByte()
 }
 
 // Retail: 0x00548eb0
-bool IsPlayerShipID(unsigned id)
+bool IsPlayerShipID(WorldObjectID id)
 {
     if (!IsSetID(id))
     {
@@ -236,7 +236,7 @@ bool IsPlayerShipID(unsigned id)
     return s_PlayerShipID == id;
 }
 
-unsigned GetPlayerShipID()
+WorldObjectID GetPlayerShipID()
 {
     return s_PlayerShipID;
 }

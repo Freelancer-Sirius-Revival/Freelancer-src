@@ -238,8 +238,8 @@ bool CCndBaseExit::Matches(pub::Controller::Message /*eventID*/, void const* eve
 
 CCndCargoScanned::CCndCargoScanned(CMissionScript* mission)
     : CCnd(mission)
-    , m_ScannerID(0)
-    , m_ScannedID(0)
+    , m_ScannerID(NO_OBJECT_ID)
+    , m_ScannedID(NO_OBJECT_ID)
 {
     m_ScannerLabel.Clear();
     m_ScannedLabel.Clear();
@@ -339,7 +339,7 @@ bool CCndCharSelect::Matches(pub::Controller::Message /*eventID*/, void const* e
 CCndCommComplete::CCndCommComplete(CMissionScript* mission)
     : CCnd(mission)
     , m_CommID(0)
-    , m_SourceObjID(0)
+    , m_SourceObjID(NO_OBJECT_ID)
 {
     m_SourceLabel.Clear();
 }
@@ -383,7 +383,7 @@ CCndCmpToPlane::CCndCmpToPlane(CMissionScript* mission)
     , m_PlaneC(0.0f)
     , m_PlaneD(0.0f)
     , m_Side(CND_PLANE_INSIDE)
-    , m_ObjectID(0)
+    , m_ObjectID(NO_OBJECT_ID)
 {
     m_ObjectLabel.Clear();
 }
@@ -435,7 +435,7 @@ CCndDestroyed::CCndDestroyed(CMissionScript* mission)
     , m_Count(0)
     , m_Needed(-1)
     , m_Label(0)
-    , m_KillerObjID(0)
+    , m_KillerObjID(NO_OBJECT_ID)
     , m_Mode(CND_DESTROYED_ALL_IGNORE_LANDING)
 {
     m_KillerLabel.Clear();
@@ -521,7 +521,7 @@ void CCndDestroyed::Load(INIReader* reader)
 
 CCndDistCircle::CCndDistCircle(CMissionScript* mission)
     : CCnd(mission)
-    , m_CircleObjID(0)
+    , m_CircleObjID(NO_OBJECT_ID)
     , m_Radius(0.0f)
     , m_PlaneOffset(0.0f)
 {
@@ -544,7 +544,7 @@ void CCndDistCircle::Parse(INIReader& reader)
 // Retail: 0x06ec0530
 bool CCndDistCircle::Matches(pub::Controller::Message /*eventID*/, void const* /*eventParms*/)
 {
-    unsigned int const objectID = m_Mission->GetLabelShipID(m_ObjectLabel);
+    WorldObjectID const objectID = m_Mission->GetLabelShipID(m_ObjectLabel);
     if (m_Mission->GetPlayerStateInSpace() == nullptr)
         return false;
     if (!IsSetID(objectID))
@@ -596,7 +596,7 @@ bool CCndDistCircle::Matches(pub::Controller::Message /*eventID*/, void const* /
 // Retail: 0x06ec0410
 void CCndDistCircle::OnActivate()
 {
-    m_CircleObjID = pub::GetNicknameID(m_CircleObj.Data);
+    m_CircleObjID = (WorldObjectID)pub::GetNicknameID(m_CircleObj.Data);
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_CircleObjID, m_CircleCenter, orientation);
     Vector forward = {0.0f, 0.0f, -1.0f};
@@ -612,7 +612,7 @@ void CCndDistCircle::OnActivate()
                                        (double)m_CircleCenter.y * m_Normal.y +
                                        (double)m_CircleCenter.x * m_Normal.x));
     pub::SpaceObj::GetRadius(m_CircleObjID, m_Radius, m_CircleCenter);
-    unsigned int const objectID = m_Mission->GetLabelShipID(m_ObjectLabel);
+    WorldObjectID const objectID = m_Mission->GetLabelShipID(m_ObjectLabel);
     if (IsSetID(objectID))
     {
         Matrix objectOrientation;
@@ -628,8 +628,8 @@ CCndDistShip::CCndDistShip(CMissionScript* mission)
     , m_TickInterval(0.0f)
     , m_TickMode(CND_TICK_ALWAYS)
     , m_LastDistanceSq(0.0f)
-    , m_ObjectAID(0)
-    , m_ObjectBID(0)
+    , m_ObjectAID(NO_OBJECT_ID)
+    , m_ObjectBID(NO_OBJECT_ID)
 {
     m_ObjectA.Clear();
     m_ObjectB.Clear();
@@ -726,7 +726,7 @@ CCndDistVec::CCndDistVec(CMissionScript* mission)
     , m_TickInterval(0.0f)
     , m_TickMode(CND_TICK_ALWAYS)
     , m_LastDistanceSq(0.0f)
-    , m_ObjectID(0)
+    , m_ObjectID(NO_OBJECT_ID)
 {
     m_ObjectLabel.Clear();
 }
@@ -843,7 +843,7 @@ bool CCndDistVecLbl::Matches(pub::Controller::Message /*eventID*/, void const* e
 // Retail: 0x06ec0000
 bool CCndDistVecLbl::MatchesAny(float deltaSeconds)
 {
-    for (unsigned int objectID : m_Mission->GetLabelledObjects(m_Label))
+    for (WorldObjectID objectID : m_Mission->GetLabelledObjects(m_Label))
     {
         Vector position;
         Matrix orientation;
@@ -875,7 +875,7 @@ bool CCndDistVecLbl::MatchesAny(float deltaSeconds)
 bool CCndDistVecLbl::MatchesAll(float deltaSeconds)
 {
     int inRangeCount = 0;
-    for (unsigned int objectID : m_Mission->GetLabelledObjects(m_Label))
+    for (WorldObjectID objectID : m_Mission->GetLabelledObjects(m_Label))
     {
         Vector position;
         Matrix orientation;
@@ -983,8 +983,8 @@ bool CCndHasMsn::Matches(pub::Controller::Message /*eventID*/, void const* /*eve
 CCndHealthDec::CCndHealthDec(CMissionScript* mission)
     : CCnd(mission)
     , m_Health(0.0f)
-    , m_ObjectID(0)
-    , m_AttackerID(0)
+    , m_ObjectID(NO_OBJECT_ID)
+    , m_AttackerID(NO_OBJECT_ID)
 {
     m_ObjectLabel.Clear();
     m_AttackerLabel.Clear();
@@ -1123,7 +1123,7 @@ CCndInZone::CCndInZone(CMissionScript* mission)
     : CCnd(mission)
     , m_InZone(true)
     , m_ZoneFlags(0)
-    , m_ObjectID(0)
+    , m_ObjectID(NO_OBJECT_ID)
 {
     m_ObjectLabel.Clear();
 }
@@ -1201,7 +1201,7 @@ void CCndInZone::OnActivate()
 
 CCndJumpgateAct::CCndJumpgateAct(CMissionScript* mission)
     : CCnd(mission)
-    , m_GateID(0)
+    , m_GateID(NO_OBJECT_ID)
 {
     m_Jumpgate.Clear();
 }
@@ -1210,7 +1210,7 @@ CCndJumpgateAct::CCndJumpgateAct(CMissionScript* mission)
 void CCndJumpgateAct::Parse(INIReader& reader)
 {
     m_Jumpgate = reader.GetValueString(0);
-    m_GateID = pub::GetNicknameID(m_Jumpgate.Data);
+    m_GateID = (WorldObjectID)pub::GetNicknameID(m_Jumpgate.Data);
 }
 
 // Retail: 0x06ec2d60
@@ -1218,7 +1218,7 @@ bool CCndJumpgateAct::Matches(pub::Controller::Message /*eventID*/, void const* 
 {
     if (eventParms == nullptr)
         return false;
-    return *static_cast<unsigned int const*>(eventParms) == m_GateID;
+    return *static_cast<WorldObjectID const*>(eventParms) == m_GateID;
 }
 
 CCndJumpInComplete::CCndJumpInComplete(CMissionScript* mission)
@@ -1252,10 +1252,10 @@ bool CCndJumpInComplete::Matches(pub::Controller::Message /*eventID*/, void cons
 
 CCndLaunchComplete::CCndLaunchComplete(CMissionScript* mission)
     : CCnd(mission)
-    , m_BaseID(0)
-    , m_ShipID(0)
+    , m_BaseObjID(NO_OBJECT_ID)
+    , m_ShipID(NO_OBJECT_ID)
 {
-    m_BaseNickname.Clear();
+    m_BaseObj.Clear();
     m_ShipLabel.Clear();
 }
 
@@ -1265,8 +1265,8 @@ void CCndLaunchComplete::Parse(INIReader& reader)
     m_ShipLabel = reader.GetValueString(0);
     if (reader.IsValueEmpty(1))
         return;
-    m_BaseNickname = reader.GetValueString(1);
-    m_BaseID = pub::GetNicknameID(m_BaseNickname.Data);
+    m_BaseObj = reader.GetValueString(1);
+    m_BaseObjID = (WorldObjectID)pub::GetNicknameID(m_BaseObj.Data);
 }
 
 // Retail: 0x06ec2f10
@@ -1282,7 +1282,7 @@ bool CCndLaunchComplete::Matches(pub::Controller::Message /*eventID*/, void cons
         static_cast<pub::Controller::LaunchCompleteMessage const*>(eventParms);
     if (launch->ShipID != m_ShipID)
         return false;
-    if (IsSetID(m_BaseID) && launch->BaseObjID != m_BaseID)
+    if (IsSetID(m_BaseObjID) && launch->BaseObjID != m_BaseObjID)
         return false;
     return true;
 }
@@ -1356,7 +1356,7 @@ bool CCndLootAcquired::Matches(pub::Controller::Message /*eventID*/, void const*
     if (eventParms == nullptr)
         return false;
     LootAcquiredMessage const* acquired = static_cast<LootAcquiredMessage const*>(eventParms);
-    unsigned int const shipID = m_Mission->GetLabelShipID(m_ShipLabel);
+    WorldObjectID const shipID = m_Mission->GetLabelShipID(m_ShipLabel);
     if (m_Mission->HasObjectLabel(acquired->LootID, m_LootLabel) && shipID == acquired->ShipID)
         ++m_Count;
     // Without a count every object of the label must be picked up.
@@ -1473,7 +1473,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
         std::list<NpcSystemEntry>::iterator it = m_Pending.begin();
         while (it != m_Pending.end())
         {
-            unsigned int const shipID = m_Mission->GetLabelShipID(it->Label);
+            WorldObjectID const shipID = m_Mission->GetLabelShipID(it->Label);
             if (!IsSetID(shipID))
             {
                 // A label without a ship is dropped unless a loaded save still waits for ships.
@@ -1649,7 +1649,7 @@ bool CCndNpcSystemExit::Matches(pub::Controller::Message /*eventID*/, void const
     std::list<NpcSystemEntry>::iterator it = m_Pending.begin();
     while (it != m_Pending.end())
     {
-        unsigned int const shipID = m_Mission->GetLabelShipID(it->Label);
+        WorldObjectID const shipID = m_Mission->GetLabelShipID(it->Label);
         if (!IsSetID(shipID))
         {
             // A label without a ship is dropped unless a loaded save still waits for ships.
@@ -1748,7 +1748,7 @@ CCndPlayerManeuver::CCndPlayerManeuver(CMissionScript* mission)
     : CCnd(mission)
     , m_BehaviorID(0)
     , m_Inverse(false)
-    , m_TargetID(0)
+    , m_TargetID(NO_OBJECT_ID)
 {
     m_TargetLabel.Clear();
 }
@@ -1772,9 +1772,9 @@ bool CCndPlayerManeuver::Matches(pub::Controller::Message /*eventID*/, void cons
     CContentPlayerState const* const player = m_Mission->GetPlayerState();
     if (player != nullptr)
     {
-        unsigned int const shipID = player->GetShipID();
+        WorldObjectID const shipID = player->GetShipID();
         int const behavior = pub::AI::GetBehaviorID(shipID);
-        unsigned int target = 0;
+        WorldObjectID target = NO_OBJECT_ID;
         pub::SpaceObj::GetTarget(shipID, target);
         if (behavior == m_BehaviorID)
         {
@@ -1786,7 +1786,7 @@ bool CCndPlayerManeuver::Matches(pub::Controller::Message /*eventID*/, void cons
                 if (npc != nullptr && ship != nullptr)
                     result = npc->GetFormationID() == ship->GetFormationID();
             }
-            else if (m_TargetID == 0 || target == m_TargetID)
+            else if (m_TargetID == NO_OBJECT_ID || target == m_TargetID)
             {
                 result = true;
             }
@@ -1846,8 +1846,8 @@ bool CCndPopUpDialog::Matches(pub::Controller::Message /*eventID*/, void const* 
 CCndProjHit::CCndProjHit(CMissionScript* mission)
     : CCnd(mission)
     , m_Needed(1)
-    , m_TargetID(0)
-    , m_ShooterID(0)
+    , m_TargetID(NO_OBJECT_ID)
+    , m_ShooterID(NO_OBJECT_ID)
     , m_Count(0)
 {
     m_TargetLabel.Clear();
@@ -1912,7 +1912,7 @@ CCndProjHitShipToLbl::CCndProjHitShipToLbl(CMissionScript* mission)
     : CCnd(mission)
     , m_TargetLabel(0)
     , m_Needed(1)
-    , m_ShooterID(0)
+    , m_ShooterID(NO_OBJECT_ID)
     , m_Count(0)
 {
     m_ShooterLabel.Clear();
@@ -2142,8 +2142,8 @@ bool CCndSystemExit::Matches(pub::Controller::Message /*eventID*/, void const* e
 
 CCndTetherBroke::CCndTetherBroke(CMissionScript* mission)
     : CCnd(mission)
-    , m_ShipAID(0)
-    , m_ShipBID(0)
+    , m_ShipAID(NO_OBJECT_ID)
+    , m_ShipBID(NO_OBJECT_ID)
     , m_Tethered(false)
     , m_DistanceSq(0.0f)
     , m_InnerDistanceSq(0.0f)
@@ -2211,7 +2211,7 @@ bool CCndTetherBroke::Matches(pub::Controller::Message /*eventID*/, void const* 
 }
 
 // Retail: 0x06f242e0
-double __cdecl GetObjectDistanceSq(unsigned int idA, unsigned int idB)
+double __cdecl GetObjectDistanceSq(WorldObjectID idA, WorldObjectID idB)
 {
     Vector positionA;
     Vector positionB;
@@ -2329,9 +2329,9 @@ void CCndTimer::Load(INIReader* reader)
 // Retail: 0x06ec1730
 CCndTlEntered::CCndTlEntered(CMissionScript* mission)
     : CCnd(mission)
-    , m_ShipID(0)
-    , m_RingAID(0)
-    , m_RingBID(0)
+    , m_ShipID(NO_OBJECT_ID)
+    , m_RingAID(NO_OBJECT_ID)
+    , m_RingBID(NO_OBJECT_ID)
 {
     m_ShipLabel.Clear();
     m_RingA.Clear();
@@ -2344,8 +2344,8 @@ void CCndTlEntered::Parse(INIReader& reader)
     m_ShipLabel = reader.GetValueString(0);
     m_RingA = reader.GetValueString(1);
     m_RingB = reader.GetValueString(2);
-    m_RingAID = pub::GetNicknameID(m_RingA.Data);
-    m_RingBID = pub::GetNicknameID(m_RingB.Data);
+    m_RingAID = (WorldObjectID)pub::GetNicknameID(m_RingA.Data);
+    m_RingBID = (WorldObjectID)pub::GetNicknameID(m_RingB.Data);
 }
 
 // Retail: 0x06ec1900
@@ -2374,9 +2374,9 @@ void CCndTlEntered::OnActivate()
 // Retail: 0x06ec1950
 CCndTlExited::CCndTlExited(CMissionScript* mission)
     : CCnd(mission)
-    , m_ShipID(0)
-    , m_RingBID(0)
-    , m_RingAID(0)
+    , m_ShipID(NO_OBJECT_ID)
+    , m_RingBID(NO_OBJECT_ID)
+    , m_RingAID(NO_OBJECT_ID)
 {
     m_ShipLabel.Clear();
     m_RingA.Clear();
@@ -2389,11 +2389,11 @@ void CCndTlExited::Parse(INIReader& reader)
     m_ShipLabel = reader.GetValueString(0);
     m_RingA = reader.GetValueString(1);
     if (_stricmp(m_RingA.Data, "ANY") != 0)
-        m_RingAID = pub::GetNicknameID(m_RingA.Data);
+        m_RingAID = (WorldObjectID)pub::GetNicknameID(m_RingA.Data);
     if (reader.IsValueEmpty(2))
         return;
     m_RingB = reader.GetValueString(2);
-    m_RingBID = pub::GetNicknameID(m_RingB.Data);
+    m_RingBID = (WorldObjectID)pub::GetNicknameID(m_RingB.Data);
 }
 
 // The reverse of Cnd_TLEntered: ring A is the exit ring and ring B the entrance ring. An unset
@@ -2480,8 +2480,8 @@ bool CCndWatchTrigger::Matches(pub::Controller::Message /*eventID*/, void const*
 CCndWatchVibe::CCndWatchVibe(CMissionScript* mission)
     : CCnd(mission)
     , m_Compare(CND_VIBE_LESS)
-    , m_ObjectAID(0)
-    , m_ObjectBID(0)
+    , m_ObjectAID(NO_OBJECT_ID)
+    , m_ObjectBID(NO_OBJECT_ID)
     , m_Value(0.0f)
 {
     m_ObjectA.Clear();

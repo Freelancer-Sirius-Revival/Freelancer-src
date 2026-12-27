@@ -134,13 +134,13 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_GotoOp = op->GotoParams;
     m_FollowOp = op->FollowParams;
     bool result = true;
-    IObjRW const* const gotoTarget = m_SysMgr->TargetList.FindVerifiedObject((unsigned)m_GotoOp.TargetID);
+    IObjRW const* const gotoTarget = m_SysMgr->TargetList.FindVerifiedObject(m_GotoOp.TargetID);
     m_DestinationWatcher.Set(gotoTarget);
     m_SampleInterval = op->SampleInterval;
     m_CourseAngleThreshold = op->CourseAngleThreshold;
     m_ProgressHighThreshold = op->ProgressHighThreshold;
     m_ProgressLowThreshold = op->ProgressLowThreshold;
-    if (op->GotoParams.TetherObjectID != 0)
+    if (op->GotoParams.TetherObjectID != NO_OBJECT_ID)
     {
         IObjRW const* const escort = m_SysMgr->TargetList.FindVerifiedObject(op->GotoParams.TetherObjectID);
         m_EscortWatcher.Set(escort);
@@ -172,7 +172,7 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 }
 
 // Retail: 0x062cf300
-void CGuideBehavior::OnObjectLeftSystem(unsigned int leftID)
+void CGuideBehavior::OnObjectLeftSystem(WorldObjectID leftID)
 {
     IObjRW const* const lead = WatchedObject(m_EscortWatcher);
     if (lead == nullptr)
@@ -190,8 +190,8 @@ IObjRW const* CGuideBehavior::GetTarget() const
 void CGuideBehavior::FireGuideEvent(IObjRW const* watched, AITarget const* self, int eventCode,
                                    float clearance)
 {
-    unsigned const selfID = self->Iface->GetID();
-    unsigned const watchedID = watched->GetID();
+    WorldObjectID const selfID = self->Iface->GetID();
+    WorldObjectID const watchedID = watched->GetID();
     m_BehaviorMgr->NotifyGuideEvent(selfID, watchedID, eventCode, clearance, &m_GuideDestination);
 }
 
@@ -351,7 +351,7 @@ int CGuideBehavior::OnUpdate()
         escort->GetFormationLeader(leader);
         if (leader != nullptr)
         {
-            unsigned const selfID = self->Iface->GetID();
+            WorldObjectID const selfID = self->Iface->GetID();
             if (leader->GetID() == selfID)
             {
                 m_EscortFollowing = false;

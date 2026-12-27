@@ -183,7 +183,7 @@ void NpcShipEventList::StartTimer(CContentNpcShip* ship, float delay)
 }
 
 // Retail: 0x06f68710
-void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, unsigned int objectID,
+void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, WorldObjectID objectID,
                                       pub::AI::CContentCallback::LeadProgressType progress,
                                       float value, Vector const& position)
 {
@@ -198,7 +198,7 @@ void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, unsigned int object
 }
 
 // Retail: 0x06f68840
-void NpcShipEventList::QueueTetherEvent(CContentNpcShip* ship, unsigned int objectID,
+void NpcShipEventList::QueueTetherEvent(CContentNpcShip* ship, WorldObjectID objectID,
                                         pub::AI::CContentCallback::TetherStatusType status,
                                         Vector const& position)
 {

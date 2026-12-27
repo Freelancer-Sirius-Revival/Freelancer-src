@@ -129,7 +129,7 @@ private:
 // A voice for hit sounds.
 struct GameobjSound
 {
-    unsigned SourceID;    // The object that caused the sound.
+    WorldObjectID SourceID;  // The object that caused the sound.
     ISoundSource* Source;
 };
 
@@ -149,7 +149,7 @@ public:
     explicit CClientGameobj(ClientGameobjKind kind);
     ~CClientGameobj() override;
 
-    unsigned int const GetID() const override;
+    WorldObjectID const GetID() const override;
 
     virtual bool IsExploding() const;
     // A dead object is removed and deleted by ClientObjDB_Reap.
@@ -158,7 +158,7 @@ public:
     virtual void MarkForRemoval(bool value);
     virtual void Create(Archetype::CRootArchetype* arch);
     // Attaches to an object that exists. False when there is none.
-    virtual bool Find(unsigned const& id) = 0;
+    virtual bool Find(WorldObjectID const& id) = 0;
     virtual void PostCreateInit();
     virtual void Update(float dt);
     virtual float GetPhysicalRadiusAndCenter(Vector& center);
@@ -186,14 +186,14 @@ public:
     // Plays the effects of a shot that hits this object.
     virtual void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
                                CClientGameobj const* munition);
-    virtual void SetSubTarget(unsigned short subObj, unsigned targetID, unsigned short targetSubObj);
+    virtual void SetSubTarget(unsigned short subObj, WorldObjectID targetID, unsigned short targetSubObj);
     // In multiplayer only the client that owns other reports the collision.
     virtual void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
                                          CClientGameobj const* other, void const* otherSubObjID);
     // Null for the position of the object. Without an explosion the object is removed at once.
     virtual void Explode(Vector const* pos);
     // pos is in world space. One source and sound share a voice.
-    virtual void PlayHitSound(unsigned sourceID, Archetype::ISound* soundArch, Vector const* pos);
+    virtual void PlayHitSound(WorldObjectID sourceID, Archetype::ISound* soundArch, Vector const* pos);
     virtual void UpdateNebula(float dt);
 
     // The attitude to the player. It is refreshed only every few calls.
@@ -208,7 +208,7 @@ public:
 
     // pos and normal are in world space. Nothing for the player's ship when the option
     // GAME_OPT_SURFACE_HIT_EFFECTS is off.
-    void SpawnSurfaceHitEffect(unsigned sourceID, EffectArch const* effectArch, Vector const* pos,
+    void SpawnSurfaceHitEffect(WorldObjectID sourceID, EffectArch const* effectArch, Vector const* pos,
                                Vector const* normal);
     // The effect flies off as if reflected at normal. Nothing for the player's ship when the
     // option GAME_OPT_SPLASH_HIT_EFFECTS is off, or when the effect type is above the performance
@@ -263,14 +263,14 @@ public:
     int ToggleCruise(bool engage, bool instant, GameClientID sourceClient) override;
     int ToggleThrusters(bool activate, GameClientID sourceClient) override;
     int UseItem(unsigned short equipID, unsigned count, GameClientID sourceClient) override;
-    int RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
+    int RequestEvent(RequestEventType requestType, WorldObjectID const* targetID, WorldObjectID const* secondID,
                 bool noTimeout, CRequestCB* callback) override;
-    int RequestCancel(RequestEventType requestType, unsigned const* targetID, int unusedValue) override;
+    int RequestCancel(RequestEventType requestType, WorldObjectID const* targetID, int unusedValue) override;
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;
     int PlayShipVoice(int notice) override;
-    int LaunchComplete(unsigned baseObjID) override;
+    int LaunchComplete(WorldObjectID baseObjID) override;
     int JumpInComplete(StarSystemID systemID) override;
 
 protected:

@@ -50,7 +50,7 @@ public:
 
     void SetAfterburner(bool on) override { (void)on; }
 
-    void OnObjectLeftSystem(unsigned int leftID) override;
+    void OnObjectLeftSystem(WorldObjectID leftID) override;
 
     IObjRW const* GetTarget() const override;
 

@@ -73,7 +73,7 @@ CSolarNpc::CSolarNpc(CSolarNpcDesc const* desc)
     if (m_HasPersonality)
         m_Personality = desc->PilotPersonality;
 
-    SpaceObjID = pub::GetNicknameID(Nickname.Data);
+    SpaceObjID = (WorldObjectID)pub::GetNicknameID(Nickname.Data);
     SetMsgIDPrefix(desc->GetStoredMsgIDPrefix().Data);
 
     if (IsSetID(SpaceObjID) && desc->ReputationGroup != NO_AFFILIATION)
@@ -90,7 +90,7 @@ bool CSolarNpc::IsInCombat() const
 }
 
 // Retail: 0x06ed5a00
-void CSolarNpc::CombatStateNotification(CSNType type, Uint objectID, Uint targetID)
+void CSolarNpc::CombatStateNotification(CSNType type, WorldObjectID objectID, WorldObjectID targetID)
 {
     pub::Controller::CombatStateMessage msg;
     msg.Type = type;

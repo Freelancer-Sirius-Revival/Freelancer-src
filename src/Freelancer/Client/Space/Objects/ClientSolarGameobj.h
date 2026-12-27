@@ -20,7 +20,7 @@ public:
     void Notify(Event code, void* param) override;
 
     void Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned const& id) override;
+    bool Find(WorldObjectID const& id) override;
     void PostCreateInit() override;
     void Update(float dt) override;
     float GetPhysicalRadiusAndCenter(Vector& center) override;
@@ -35,7 +35,7 @@ public:
     void ReadINI(INIReader& reader);
 
     // A trade lane ring also shows its activation.
-    void TradeLaneSolarActivate(bool activate, unsigned shipID);
+    void TradeLaneSolarActivate(bool activate, WorldObjectID shipID);
 
     // Null for a solar that is no star.
     CStarSphere* StarSphere;

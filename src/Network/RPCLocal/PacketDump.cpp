@@ -86,7 +86,7 @@ void CServerSetReputationPacket::Dump(std::ostream& out) const
 void CServerRepairObjectPacket::Dump(std::ostream& out) const
 {
     out << "   Object ID  : ";
-    out << Wire.ObjectID;
+    out << (unsigned int)Wire.ObjectID;
     out << RPC_DUMP_EOL;
     out << "   Equip ID   : ";
     out << Wire.EquipID;
@@ -109,7 +109,7 @@ void CClientLoginPacket::Dump(std::ostream& out) const
 void CClientRequestLaunchPacket::Dump(std::ostream& out) const
 {
     out << "   Object ID: ";
-    out << Wire;
+    out << (unsigned int)Wire;
     out << RPC_DUMP_EOL;
 }
 

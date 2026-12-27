@@ -475,7 +475,7 @@ namespace Plugins::Betting
 	/** @ingroup Betting
 	 * @brief Hook for dock call. Treats a player as if they died if they were part of a duel
 	 */
-	int __cdecl DockCall(unsigned int const& ship, [[maybe_unused]] unsigned int const& d, [[maybe_unused]] const int& cancel,
+	int __cdecl DockCall(WorldObjectID const& ship, [[maybe_unused]] WorldObjectID const& d, [[maybe_unused]] const int& cancel,
 	    [[maybe_unused]] const enum DOCK_HOST_RESPONSE& response)
 	{
 		if (const auto client = Hk::Client::GetClientIdByShip(ship); client.has_value() && Hk::Client::IsValidClientID(client.value()))

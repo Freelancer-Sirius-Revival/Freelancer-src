@@ -49,7 +49,7 @@ CDirectiveGotoOp::CDirectiveGotoOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_GOTO_OP)
     , GotoKind(GOTO_KIND_NONE)
     , Destination{0.0f, 0.0f, 0.0f}
-    , TargetID(0)
+    , TargetID(NO_OBJECT_ID)
     , SplineP1{0.0f, 0.0f, 0.0f}
     , SplineP2{0.0f, 0.0f, 0.0f}
     , SplineP0{0.0f, 0.0f, 0.0f}
@@ -57,7 +57,7 @@ CDirectiveGotoOp::CDirectiveGotoOp()
     , ArrivalRange(500.0f)
     , MaxSpeed(NO_MAX_SPEED)
     , FlyThrough(0), GotoCruise(0), GotoNoCruise(0)
-    , TetherObjectID(0)
+    , TetherObjectID(NO_OBJECT_ID)
     , TetherNearRange(s_GotoTetherNearRange)
     , TetherFarRange(500.0f)
     , TetherCruiseRatio(0.0f)
@@ -69,7 +69,7 @@ CDirectiveGotoOp::CDirectiveGotoOp()
 // Retail: 0x062daea0
 bool CDirectiveGotoOp::Validate()
 {
-    if (TargetID != 0 &&
+    if (TargetID != NO_OBJECT_ID &&
         (Destination.x != 0.0f || Destination.y != 0.0f || Destination.z != 0.0f))
         return false;
     if (ArrivalRange < 0.0f)
@@ -83,7 +83,7 @@ bool CDirectiveGotoOp::Validate()
 
 CDirectiveFollowOp::CDirectiveFollowOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_FOLLOW_OP)
-    , TargetID(0)
+    , TargetID(NO_OBJECT_ID)
     , FollowDistance(150.0f)
     , FollowOffsetX(0.0f)
     , FollowOffsetY(0.0f)
@@ -94,14 +94,14 @@ CDirectiveFollowOp::CDirectiveFollowOp()
 
 bool CDirectiveFollowOp::Validate()
 {
-    return TargetID != 0;
+    return TargetID != NO_OBJECT_ID;
 }
 
 // Retail: 0x062dafb0
 CDirectiveFaceOp::CDirectiveFaceOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_FACE_OP)
     , Mode(FACE_KIND_NONE)
-    , TargetID(0)
+    , TargetID(NO_OBJECT_ID)
     , FacePoint{0.0f, 0.0f, 0.0f}
     , Orientation(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f)
     , KillEngine(1)
@@ -113,54 +113,54 @@ bool CDirectiveFaceOp::Validate()
 {
     if (Mode == FACE_KIND_NONE)
         return false;
-    if (Mode == FACE_KIND_OBJECT && TargetID == 0)
+    if (Mode == FACE_KIND_OBJECT && TargetID == NO_OBJECT_ID)
         return false;
     return true;
 }
 
 CDirectiveStrafeOp::CDirectiveStrafeOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_STRAFE_OP)
-    , TargetID(0)
+    , TargetID(NO_OBJECT_ID)
 {
 }
 
 bool CDirectiveStrafeOp::Validate()
 {
-    return TargetID != 0;
+    return TargetID != NO_OBJECT_ID;
 }
 
 CDirectiveTrailOp::CDirectiveTrailOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_TRAIL_OP)
-    , TargetID(0)
+    , TargetID(NO_OBJECT_ID)
     , TrailDistance(150.0f)
 {
 }
 
 bool CDirectiveTrailOp::Validate()
 {
-    return TargetID != 0;
+    return TargetID != NO_OBJECT_ID;
 }
 
 CDirectiveRamOp::CDirectiveRamOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_RAM_OP)
-    , TargetID(0)
+    , TargetID(NO_OBJECT_ID)
 {
 }
 
 bool CDirectiveRamOp::Validate()
 {
-    return TargetID != 0;
+    return TargetID != NO_OBJECT_ID;
 }
 
 CDirectiveTractorBeamOp::CDirectiveTractorBeamOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_TRACTOR_BEAM_OP)
-    , TargetID(0)
+    , TargetID(NO_OBJECT_ID)
 {
 }
 
 bool CDirectiveTractorBeamOp::Validate()
 {
-    return TargetID != 0;
+    return TargetID != NO_OBJECT_ID;
 }
 
 CDirectiveFormationOp::CDirectiveFormationOp()
@@ -176,14 +176,14 @@ bool CDirectiveFormationOp::Validate()
 
 CDirectiveEvadeOp::CDirectiveEvadeOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_EVADE_OP)
-    , ThreatID(0)
+    , ThreatID(NO_OBJECT_ID)
 {
 }
 
 // Retail: 0x062db1a0
 bool CDirectiveEvadeOp::Validate()
 {
-    return ThreatID != 0;
+    return ThreatID != NO_OBJECT_ID;
 }
 
 CDirectiveDrasticEvadeOp::CDirectiveDrasticEvadeOp()
@@ -202,11 +202,11 @@ bool CDirectiveDrasticEvadeOp::Validate()
 
 CDirectiveDockOp::CDirectiveDockOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_DOCK_OP)
-    , DockObjectID(0)
-    , NextRingID(0)
+    , DockObjectID(NO_OBJECT_ID)
+    , NextRingID(NO_OBJECT_ID)
     , DockPortSet(0)
     , DockPortIndex(NO_DOCK_PORT)
-    , TetherObjectID(0)
+    , TetherObjectID(NO_OBJECT_ID)
     , TetherNearRange(200.0f)
     , TetherFarRange(500.0f)
     , TetherCruiseRatio(0.0f)
@@ -216,7 +216,7 @@ CDirectiveDockOp::CDirectiveDockOp()
 // Retail: 0x062db100
 bool CDirectiveDockOp::Validate()
 {
-    if (DockObjectID == 0)
+    if (DockObjectID == NO_OBJECT_ID)
         return false;
     if (DockPortSet != 0 && DockPortIndex == NO_DOCK_PORT)
         return false;
@@ -227,7 +227,7 @@ bool CDirectiveDockOp::Validate()
 
 CDirectiveLaunchOp::CDirectiveLaunchOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_LAUNCH_OP)
-    , LaunchObjectID(0)
+    , LaunchObjectID(NO_OBJECT_ID)
     , DockPortIndex(NO_DOCK_PORT)
     , TerminalType(TERM_NONE)
 {
@@ -236,7 +236,7 @@ CDirectiveLaunchOp::CDirectiveLaunchOp()
 // Retail: 0x062db160
 bool CDirectiveLaunchOp::Validate()
 {
-    if (LaunchObjectID == 0)
+    if (LaunchObjectID == NO_OBJECT_ID)
         return false;
     if (DockPortIndex == NO_DOCK_PORT)
         return false;
@@ -245,15 +245,15 @@ bool CDirectiveLaunchOp::Validate()
 
 CDirectiveInstantTradelaneOp::CDirectiveInstantTradelaneOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_INSTANT_TRADELANE_OP)
-    , TradeLaneID(0)
-    , NextRingID(0)
+    , TradeLaneID(NO_OBJECT_ID)
+    , NextRingID(NO_OBJECT_ID)
     , SpawnOffset(0.0f)
 {
 }
 
 bool CDirectiveInstantTradelaneOp::Validate()
 {
-    return TradeLaneID != 0;
+    return TradeLaneID != NO_OBJECT_ID;
 }
 
 CDirectiveDelayOp::CDirectiveDelayOp()
@@ -282,14 +282,14 @@ bool CDirectiveCancelOp::Validate()
 // Retail: 0x062db250
 CDirectiveWaitForShip::CDirectiveWaitForShip()
     : CBaseOp(OP_TYPE_DIRECTIVE_WAIT_FOR_SHIP)
-    , ShipID(0)
+    , ShipID(NO_OBJECT_ID)
 {
 }
 
 // Retail: 0x062db270
 bool CDirectiveWaitForShip::Validate()
 {
-    return ShipID != 0;
+    return ShipID != NO_OBJECT_ID;
 }
 
 CDirectiveWaitForPlayerManeuverOp::CDirectiveWaitForPlayerManeuverOp()
@@ -372,7 +372,7 @@ CSetZoneBehaviorParams::CSetZoneBehaviorParams()
     , Mode(ZONE_SPHERE)
     , ZoneInvertMode(INVERT_CLEAR_USER_ZONE)
     , TargetPoint{0.0f, 0.0f, 0.0f}
-    , TargetID(0)
+    , TargetID(NO_OBJECT_ID)
     , BoxMin{0.0f, 0.0f, 0.0f}
     , BoxMax{0.0f, 0.0f, 0.0f}
     , Radius(0.0f)
@@ -388,7 +388,7 @@ bool CSetZoneBehaviorParams::Validate()
 
     if (Radius == 0.0f)
         return false;
-    if (TargetID == 0)
+    if (TargetID == NO_OBJECT_ID)
     {
         return ((double)TargetPoint.x * TargetPoint.x + (double)TargetPoint.y * TargetPoint.y) +
                (double)TargetPoint.z * TargetPoint.z > 0.0;

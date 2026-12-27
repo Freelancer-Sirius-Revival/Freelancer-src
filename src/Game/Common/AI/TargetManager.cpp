@@ -112,7 +112,7 @@ void TargetManager::SetAttackState(int newState)
     {
         if (listener != nullptr)
         {
-            unsigned int targetID = 0;
+            WorldObjectID targetID = NO_OBJECT_ID;
             IObjRW* target = nullptr;
             sys->OwnerObject()->GetTarget(target);
             if (target != nullptr)
@@ -120,7 +120,7 @@ void TargetManager::SetAttackState(int newState)
                 targetID = target->GetID();
             }
 
-            unsigned int const ownerID = sys->OwnerObject()->GetID();
+            WorldObjectID const ownerID = sys->OwnerObject()->GetID();
             listener->CombatStateNotification(pub::AI::CContentCallback::CSN_ENGAGE, ownerID, targetID);
         }
 
@@ -131,15 +131,15 @@ void TargetManager::SetAttackState(int newState)
     case ATTACK_STATE_NO_ENGAGE:
         if (listener != nullptr)
         {
-            unsigned int const ownerID = sys->OwnerObject()->GetID();
-            listener->CombatStateNotification(pub::AI::CContentCallback::CSN_NO_ENGAGE, ownerID, 0);
+            WorldObjectID const ownerID = sys->OwnerObject()->GetID();
+            listener->CombatStateNotification(pub::AI::CContentCallback::CSN_NO_ENGAGE, ownerID, NO_OBJECT_ID);
         }
         break;
     case ATTACK_STATE_COMBAT_OVER:
         if (listener != nullptr)
         {
-            unsigned int const ownerID = sys->OwnerObject()->GetID();
-            listener->CombatStateNotification(pub::AI::CContentCallback::CSN_COMBAT_OVER, ownerID, 0);
+            WorldObjectID const ownerID = sys->OwnerObject()->GetID();
+            listener->CombatStateNotification(pub::AI::CContentCallback::CSN_COMBAT_OVER, ownerID, NO_OBJECT_ID);
         }
         break;
     default:
@@ -213,7 +213,7 @@ void TargetManager::SetPlayerEnemyClamp(int minClamp, int maxClamp)
 }
 
 // Retail: 0x062eec10
-bool TargetManager::SubmitForcedTarget(unsigned int targetID)
+bool TargetManager::SubmitForcedTarget(WorldObjectID targetID)
 {
     int const count = m_NumForcedTargets;
     if (count >= MAX_FORCED_TARGETS)
@@ -229,7 +229,7 @@ bool TargetManager::SubmitForcedTarget(unsigned int targetID)
 }
 
 // Retail: 0x062eec50
-bool TargetManager::RemoveForcedTarget(unsigned int targetID)
+bool TargetManager::RemoveForcedTarget(WorldObjectID targetID)
 {
     int const count = m_NumForcedTargets;
     int index = 0;

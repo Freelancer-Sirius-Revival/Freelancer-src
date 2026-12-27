@@ -79,13 +79,13 @@ unsigned int CContentShipBase::GetCargoHoldSize() const
 unsigned int CContentShipBase::GetCargoSpaceOccupied() const
 {
     unsigned int occupied = 0;
-    unsigned int id = SpaceObjID;
+    WorldObjectID id = SpaceObjID;
     pub::SpaceObj::GetCargoSpaceOccupied(id, occupied);
     return occupied;
 }
 
 // Retail: 0x06f57310
-void CContentShipBase::AddDamage(unsigned int attackerID, float amount)
+void CContentShipBase::AddDamage(WorldObjectID attackerID, float amount)
 {
     if (!IsSetID(attackerID))
         return;
@@ -97,15 +97,15 @@ void CContentShipBase::AddDamage(unsigned int attackerID, float amount)
             return;
         }
     }
-    m_Damage.push_back(std::pair<unsigned int, float>(attackerID, amount));
+    m_Damage.push_back(std::pair<WorldObjectID, float>(attackerID, amount));
 }
 
 // Of equal damage the last one counts.
 // Retail: 0x06f57500
-void CContentShipBase::GetTopDamagers(unsigned int* outTopPlayer, unsigned int* outTopAny) const
+void CContentShipBase::GetTopDamagers(WorldObjectID* outTopPlayer, WorldObjectID* outTopAny) const
 {
-    unsigned int topAny = 0;
-    unsigned int topPlayer = 0;
+    WorldObjectID topAny = NO_OBJECT_ID;
+    WorldObjectID topPlayer = NO_OBJECT_ID;
     float maxAny = 0.0f;
     float maxPlayer = 0.0f;
     for (auto const& [attackerID, damage] : m_Damage)
@@ -170,7 +170,7 @@ void CContentShipBase::SetFormation(unsigned int formationID, unsigned int forma
 }
 
 // Retail: 0x06f576f0
-void CContentShipBase::SetTradeLaneRings(unsigned int entryRing, unsigned int endRing)
+void CContentShipBase::SetTradeLaneRings(WorldObjectID entryRing, WorldObjectID endRing)
 {
     m_TradeLaneEntryRing = entryRing;
     m_TradeLaneEndRing = endRing;
@@ -179,11 +179,11 @@ void CContentShipBase::SetTradeLaneRings(unsigned int entryRing, unsigned int en
 // Retail: 0x06f57710
 bool CContentShipBase::IsInTradeLane() const
 {
-    return m_TradeLaneEntryRing != 0;
+    return m_TradeLaneEntryRing != NO_OBJECT_ID;
 }
 
 // Retail: 0x06f57720
-void CContentShipBase::GetTradeLaneRings(unsigned int* entryRing, unsigned int* endRing) const
+void CContentShipBase::GetTradeLaneRings(WorldObjectID* entryRing, WorldObjectID* endRing) const
 {
     *entryRing = m_TradeLaneEntryRing;
     *endRing = m_TradeLaneEndRing;
@@ -258,7 +258,7 @@ void CContentShipBase::FollowDirectivesOf(CContentShipBase const* leader)
         m_Directives.empty() ? nullptr : dynamic_cast<CObjListDock*>(m_Directives.front().Get());
     if (dock != nullptr)
     {
-        unsigned int ownID = SpaceObjID;
+        WorldObjectID ownID = SpaceObjID;
         int dockIndex = 0;
         if (GetShipDockingTarget(ownID, &dock->Op.DockObjectID, &dockIndex, nullptr))
         {

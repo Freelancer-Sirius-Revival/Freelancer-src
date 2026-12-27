@@ -65,7 +65,7 @@ namespace Plugins::MiscCommands
 		{
 			if (auto charName = Hk::Client::GetCharacterNameByID(id); info.shieldsDown && charName.has_value())
 			{
-				if (const auto playerInfo = Hk::Admin::GetPlayerInfo(charName.value(), false); playerInfo.has_value() && playerInfo.value().ship)
+				if (const auto playerInfo = Hk::Admin::GetPlayerInfo(charName.value(), false); playerInfo.has_value() && playerInfo.value().ship != NO_OBJECT_ID)
 				{
 					pub::SpaceObj::DrainShields(playerInfo.value().ship);
 				}
@@ -113,13 +113,13 @@ namespace Plugins::MiscCommands
 	void UserCmdPos(ClientId& client, [[maybe_unused]] const std::wstring& param)
 	{
 		const auto playerInfo = Hk::Admin::GetPlayerInfo(Hk::Client::GetCharacterNameByID(client).value(), false);
-		if (playerInfo.has_error() || !playerInfo.value().ship)
+		if (playerInfo.has_error() || playerInfo.value().ship == NO_OBJECT_ID)
 		{
 			PrintUserCmdText(client, L"ERR Not in space");
 			return;
 		}
 
-		const auto location = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship);
+		const auto location = Hk::Solar::GetLocation((uint)playerInfo.value().ship, IdType::Ship);
 		if (location.has_error())
 		{
 			PrintUserCmdText(client, L"ERR Not in space");
@@ -142,7 +142,7 @@ namespace Plugins::MiscCommands
 		std::wstring wscCharname = (const wchar_t*)Players.GetActiveCharacterName(client);
 
 		const auto playerInfo = Hk::Admin::GetPlayerInfo(Hk::Client::GetCharacterNameByID(client).value(), false);
-		if (playerInfo.has_error() || !playerInfo.value().ship)
+		if (playerInfo.has_error() || playerInfo.value().ship == NO_OBJECT_ID)
 		{
 			PrintUserCmdText(client, L"ERR Not in space");
 			return;
@@ -164,7 +164,7 @@ namespace Plugins::MiscCommands
 			return;
 		}
 
-		const auto location = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship);
+		const auto location = Hk::Solar::GetLocation((uint)playerInfo.value().ship, IdType::Ship);
 		if (location.has_error())
 		{
 			PrintUserCmdText(client, L"ERR Not in space");
@@ -325,7 +325,7 @@ namespace Plugins::MiscCommands
 		}
 
 		const auto playerInfo = Hk::Admin::GetPlayerInfo(cmds->GetAdminName(), false);
-		if (playerInfo.has_error() || !playerInfo.value().ship)
+		if (playerInfo.has_error() || playerInfo.value().ship == NO_OBJECT_ID)
 		{
 			cmds->Print("ERR Not in space");
 			return;
@@ -333,7 +333,7 @@ namespace Plugins::MiscCommands
 
 		const bool bKillAll = cmds->ArgStr(1) == L"die";
 
-		const auto fromLocation = Hk::Solar::GetLocation(playerInfo.value().ship, IdType::Ship);
+		const auto fromLocation = Hk::Solar::GetLocation((uint)playerInfo.value().ship, IdType::Ship);
 		if (fromLocation.has_error())
 		{
 			cmds->Print("ERR Not in space");
@@ -366,9 +366,9 @@ namespace Plugins::MiscCommands
 			const auto shipId = Hk::Player::GetShip(client);
 			if (shipId.has_error())
 				continue;
-			const uint ship = shipId.value();
+			ShipId ship = shipId.value();
 
-			const auto location = Hk::Solar::GetLocation(ship, IdType::Ship);
+			const auto location = Hk::Solar::GetLocation((uint)ship, IdType::Ship);
 			if (location.has_error())
 				continue;
 			const Vector playerPosition = location.value().first;

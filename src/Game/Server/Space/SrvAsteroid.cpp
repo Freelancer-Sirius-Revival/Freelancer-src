@@ -464,14 +464,14 @@ bool CSrvMedMine::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x06d04c30
-bool CSrvMedAsteroid::Find(unsigned int const& id)
+bool CSrvMedAsteroid::Find(WorldObjectID const& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_ASTEROID);
     return m_Object != nullptr;
 }
 
 // Retail: 0x06d04c30
-bool CSrvMedMine::Find(unsigned int const& id)
+bool CSrvMedMine::Find(WorldObjectID const& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_ASTEROID);
     return m_Object != nullptr;

@@ -308,7 +308,7 @@ std::vector<ServerLaunchRecord> CSrvLauncher::MakeLaunchRecords(Archetype::CEqui
         record.Position = shot.Pos;
         record.Orientation = shot.Orient;
         record.Velocity = shot.Velocity;
-        record.TargetID = (shot.LockTarget != nullptr) ? shot.LockTarget->GetID() : 0;
+        record.TargetID = (shot.LockTarget != nullptr) ? shot.LockTarget->GetID() : NO_OBJECT_ID;
         record.TargetSubID = shot.LockSubID;
         records.push_back(record);
     }
@@ -335,7 +335,7 @@ bool CSrvLauncher::UseAmmo()
 
     // The ammunition of a player also leaves his cargo.
     GameClientID const ownerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
-    unsigned int const ownerID = GetOwner()->GetID();
+    WorldObjectID const ownerID = GetOwner()->GetID();
     if (!g_Players.IsValid(ownerPlayer))
         return true;
 
@@ -436,7 +436,7 @@ bool CSrvGun::FireForward(GameClientID sourceClient)
     }
 
     std::vector<unsigned short> const equipIDs = { m_Equip->GetID() };
-    unsigned int const ownerID = GetOwner()->GetID();
+    WorldObjectID const ownerID = GetOwner()->GetID();
     system->NotifyFireWeapon(ownerID, equipIDs, target, sourceClient);
     return true;
 }

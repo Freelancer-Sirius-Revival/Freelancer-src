@@ -85,7 +85,7 @@ namespace
 
     // *out stays as it is when no lane has the ring.
     // Retail: 0x06f62750
-    void GetLaneRingsOf(CSystemInfo* system, unsigned int ringID, std::vector<TradeLaneRing>* out)
+    void GetLaneRingsOf(CSystemInfo* system, WorldObjectID ringID, std::vector<TradeLaneRing>* out)
     {
         std::vector<TradeLane> const* lanes = system->GetTradeLanes();
         for (TradeLane const& lane : *lanes)
@@ -104,7 +104,7 @@ namespace
 
     // *out stays as it is when the ring is not found.
     // Retail: 0x06f62880
-    void FindRing(CSystemInfo* system, unsigned int ringID, TradeLaneRing* out)
+    void FindRing(CSystemInfo* system, WorldObjectID ringID, TradeLaneRing* out)
     {
         std::vector<TradeLaneRing> rings;
         GetLaneRingsOf(system, ringID, &rings);
@@ -189,8 +189,8 @@ namespace
         leg.Kind = NN_PATH_LEG_FLIGHT;
         leg.PointA = pointA;
         leg.PointB = pointB;
-        leg.ObjectA = 0;
-        leg.ObjectB = 0;
+        leg.ObjectA = NO_OBJECT_ID;
+        leg.ObjectB = NO_OBJECT_ID;
         return leg;
     }
 
@@ -242,7 +242,7 @@ namespace
         {
             out->Position = {0.0f, 0.0f, 0.0f};
             out->Reputation = NO_AFFILIATION;
-            out->ObjectID = 0;
+            out->ObjectID = NO_OBJECT_ID;
             return false;
         }
 
@@ -490,7 +490,7 @@ bool __cdecl IsSegmentClear(Vector const& from, Vector const& to, CSystemInfo co
     center.Position.z = (float)(dz * 0.5f + from.z);
     center.SystemID = system->GetSystemID();
 
-    unsigned int objects[MAX_SOLAR_OBJECTS];
+    WorldObjectID objects[MAX_SOLAR_OBJECTS];
     unsigned int count = 0;
     pub::System::ScanObjects(center.SystemID, objects, MAX_SOLAR_OBJECTS, center.Position, scanRadius,
                              OBJ_SOLAR_NO_WAYPOINT_MASK, count);
@@ -520,7 +520,7 @@ bool __cdecl FindObstacleCenter(StarSystemID systemID, Vector center, float rang
     // Added to the radius of a moon or planet.
     constexpr double PLANET_MARGIN = 400.0;
 
-    unsigned int objects[MAX_SOLAR_OBJECTS];
+    WorldObjectID objects[MAX_SOLAR_OBJECTS];
     unsigned int count = 0;
     float const scanRadius = (float)(((400.0 + 600.0) + range) * 0.5);
     pub::System::ScanObjects(systemID, objects, MAX_SOLAR_OBJECTS, center, scanRadius,
@@ -704,8 +704,8 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const& from, Vector const& 
     {
         NNPathLeg leg = MakeFreeLeg(lane.StartPosition, lane.EndPosition);
         leg.Kind = NN_PATH_LEG_TRADE_LANE;
-        leg.ObjectA = lane.Rings.empty() ? 0 : lane.Rings.front().ObjectID;
-        leg.ObjectB = lane.Rings.empty() ? 0 : lane.Rings.back().ObjectID;
+        leg.ObjectA = lane.Rings.empty() ? NO_OBJECT_ID : lane.Rings.front().ObjectID;
+        leg.ObjectB = lane.Rings.empty() ? NO_OBJECT_ID : lane.Rings.back().ObjectID;
         planner.Lanes.push_back(leg);
     }
 
@@ -777,7 +777,7 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const& from, Vector
         else if (leg.Kind == NN_PATH_LEG_FLIGHT)
         {
             RefHandle<CObjListGotoVec> const gotoVec = MakeRef<CObjListGotoVec>();
-            gotoVec->SetDestination(leg.PointB, range, -1.0f, 0, false, false);
+            gotoVec->SetDestination(leg.PointB, range, -1.0f, NO_OBJECT_ID, false, false);
             gotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
             directives->emplace_back(gotoVec);
         }
@@ -785,7 +785,7 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const& from, Vector
 }
 
 // Retail: 0x06f68270
-bool __cdecl IsSameShipOrFormation(CContentShipBase const* ship, unsigned int otherID)
+bool __cdecl IsSameShipOrFormation(CContentShipBase const* ship, WorldObjectID otherID)
 {
     CContentShipBase const* other = ship->GetSystem()->FindShip(otherID);
     if (other == nullptr)
@@ -835,7 +835,7 @@ namespace
 
 // SetAttitude(A, B) sets the attitude of A towards B.
 // Retail: 0x06f67d80
-void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, unsigned int otherID,
+void __cdecl SetFormationAttitudes(CSystemInfo* system, WorldObjectID shipID, WorldObjectID otherID,
                                    bool formations, bool mutual, float attitude)
 {
     if (!formations)

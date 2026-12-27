@@ -63,7 +63,7 @@ namespace Universe
     {
         StarSystemID GotoSystemID;
         IDString Object;
-        unsigned ObjectID;      // the same id as Object
+        WorldObjectID ObjectID;  // the same id as Object
         Vector Pos;             // -0.1 on each axis without a pos key
         unsigned char Visit;
         unsigned GateType;      // SolarGateType
@@ -170,9 +170,9 @@ namespace Universe
         virtual GameArchetypeID GetTerrainDyna02() const = 0;
         virtual bool IsAutosaveForbidden() const = 0;
         virtual void SetSystem(StarSystemID newSystemID) = 0;
-        virtual unsigned GetSpaceObjectID() const = 0;
+        virtual WorldObjectID GetSpaceObjectID() const = 0;
         virtual unsigned char GetSpaceObjectVisit() const = 0;
-        virtual void SetSpaceObjectID(unsigned newSpaceObjectID) = 0;
+        virtual void SetSpaceObjectID(WorldObjectID newSpaceObjectID) = 0;
         virtual void SetSpaceObjectVisit(unsigned char newVisit) = 0;
 
         UniverseBaseID NicknameID;
@@ -183,7 +183,7 @@ namespace Universe
         std::string BgcsBaseRunBy;     // BGCS_base_run_by
         // The [Object] of the system file that has this base and the same ids_name as its
         // strid_name. 0 without one.
-        unsigned SpaceObjectID;
+        WorldObjectID SpaceObjectID;
         unsigned char SpaceObjectVisit;
         GameArchetypeID ShipSml[3];
         GameArchetypeID ShipMdm[3];
@@ -377,5 +377,5 @@ namespace Universe
     COMMON_API IZone const* __cdecl NextZone(IZone const* current);  // retail: next_zone
 
     // The system that the object leads to, 0 for an object without goto.
-    COMMON_API StarSystemID __cdecl GetGateSystem(unsigned nicknameID);  // retail: get_gate_system
+    COMMON_API StarSystemID __cdecl GetGateSystem(WorldObjectID nicknameID);  // retail: get_gate_system
 }

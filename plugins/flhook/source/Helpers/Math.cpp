@@ -10,7 +10,7 @@ namespace Hk::Math
 		return sqrt(sq1 * sq1 + sq2 * sq2 + sq3 * sq3);
 	}
 
-	cpp::result<float, Error> Distance3DByShip(uint ship1, uint ship2)
+	cpp::result<float, Error> Distance3DByShip(ShipId ship1, ShipId ship2)
 	{
 		Vector v1;
 		Matrix m1;

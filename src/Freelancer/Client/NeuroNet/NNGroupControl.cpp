@@ -158,7 +158,7 @@ CNNGroupControl::CNNGroupControl()
     : m_ChannelTable(nullptr)
     , m_ChannelTableGeneration(0)
     , m_ShownFrom(CHAT_ID_NONE)
-    , m_ShownShipID(0)
+    , m_ShownShipID(NO_OBJECT_ID)
     , m_BtnClose(nullptr)
     , m_BtnLeave(nullptr)
     , m_BtnAccept(nullptr)
@@ -291,7 +291,7 @@ bool CNNGroupControl::Create(CWin3D* newParent, void*)
 
     RefreshRequestDisplay();
     m_ShownFrom = CHAT_ID_NONE;
-    m_ShownShipID = 0;
+    m_ShownShipID = NO_OBJECT_ID;
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
     return true;
 }
@@ -331,7 +331,7 @@ void CNNGroupControl::UpdateInactive()
         {
             if ((unsigned)(nowMs - it->TimestampMs) <= REQUEST_EXPIRY_MS)
                 break;
-            if (it->From.ID != CHAT_ID_NONE.ID && it->ShipID != 0)
+            if (it->From.ID != CHAT_ID_NONE.ID && it->ShipID != NO_OBJECT_ID)
                 g_Server->StopTradeRequest(it->From.GetPlayerID());
             it = m_Requests.erase(it);
             changed = true;
@@ -376,7 +376,7 @@ void CNNGroupControl::AcceptShownRequest()
 {
     if (m_ShownFrom.ID == CHAT_ID_NONE.ID)
         return;
-    if (m_ShownShipID == 0)
+    if (m_ShownShipID == NO_OBJECT_ID)
     {
         NNGroupSendWireMessage(BaseGroupMessage::JOIN, m_ShownFrom);
     }
@@ -400,7 +400,7 @@ void CNNGroupControl::DeclineShownRequest()
 {
     if (m_ShownFrom.ID == CHAT_ID_NONE.ID)
         return;
-    if (m_ShownShipID != 0)
+    if (m_ShownShipID != NO_OBJECT_ID)
         g_Server->StopTradeRequest(m_ShownFrom.GetPlayerID());
     RemoveShownRequest();
 }
@@ -432,7 +432,7 @@ void CNNGroupControl::LeaveGroup()
 void CNNGroupControl::RefreshRequestDisplay()
 {
     m_ShownFrom = CHAT_ID_NONE;
-    m_ShownShipID = 0;
+    m_ShownShipID = NO_OBJECT_ID;
     if (!m_Requests.empty())
     {
         m_ShownFrom = m_Requests.front().From;
@@ -469,7 +469,7 @@ void CNNGroupControl::RefreshRequestDisplay()
             m_RequestDisplay->AppendNode(style);
         }
 
-        if (m_ShownShipID == 0)
+        if (m_ShownShipID == NO_OBJECT_ID)
         {
             CRDLRefNode what(m_Texts[NN_GROUP_TEXT_INVITE_FROM]);
             m_RequestDisplay->AppendNode(what);
@@ -503,7 +503,7 @@ void CNNGroupControl::RefreshRequestDisplay()
         if (g_NNMainButton != nullptr && !HasFlag(WIN3D_VISIBLE))
         {
             g_NNMainButton->SetGroupButtonAlert(true);
-            g_NNMainButton->SetGroupButtonMesh(m_ShownShipID == 0 ? GROUP_BUTTON_MESH_GROUP_REQUEST : GROUP_BUTTON_MESH_TRADE_REQUEST);
+            g_NNMainButton->SetGroupButtonMesh(m_ShownShipID == NO_OBJECT_ID ? GROUP_BUTTON_MESH_GROUP_REQUEST : GROUP_BUTTON_MESH_TRADE_REQUEST);
         }
     }
 
@@ -515,11 +515,11 @@ void CNNGroupControl::RefreshRequestDisplay()
 
 // A sender without a name gets its request, but no line in the chat.
 // Retail: 0x004632f0
-void CNNGroupControl::AddTradeRequest(unsigned shipID)
+void CNNGroupControl::AddTradeRequest(WorldObjectID shipID)
 {
     for (NNGroupRequest const& request : m_Requests)
     {
-        if (request.ShipID != 0 && request.ShipID == shipID)
+        if (request.ShipID != NO_OBJECT_ID && request.ShipID == shipID)
             return;
     }
 
@@ -555,11 +555,11 @@ void CNNGroupControl::AddTradeRequest(unsigned shipID)
     ChatCommitEntries();
 }
 
-void CNNGroupControl::RemoveTradeRequest(unsigned shipID)
+void CNNGroupControl::RemoveTradeRequest(WorldObjectID shipID)
 {
     for (std::list<NNGroupRequest>::iterator it = m_Requests.begin(); it != m_Requests.end(); ++it)
     {
-        if (it->ShipID != 0 && it->ShipID == shipID)
+        if (it->ShipID != NO_OBJECT_ID && it->ShipID == shipID)
         {
             m_Requests.erase(it);
             RefreshRequestDisplay();
@@ -580,7 +580,7 @@ void CNNGroupControl::ReceiveInvitation(ChatMessageEntry* entry, GameClientID pl
     ChatID const from = ChatIDForPlayer(playerID);
     for (NNGroupRequest const& request : m_Requests)
     {
-        if (request.From.ID == from.ID && request.ShipID == 0)
+        if (request.From.ID == from.ID && request.ShipID == NO_OBJECT_ID)
         {
             DiscardEntry(entry);
             return;
@@ -589,7 +589,7 @@ void CNNGroupControl::ReceiveInvitation(ChatMessageEntry* entry, GameClientID pl
     NNGroupRequest request;
     request.TimestampMs = GroupNowMsRounded();
     request.From = from;
-    request.ShipID = 0;
+    request.ShipID = NO_OBJECT_ID;
     m_Requests.push_back(request);
     RefreshRequestDisplay();
 
@@ -608,7 +608,7 @@ void CNNGroupControl::RemoveAllInvitations()
 {
     size_t const before = m_Requests.size();
     m_Requests.remove_if([](NNGroupRequest const& request)
-                         { return request.ShipID == 0 && request.From.ID != CHAT_ID_NONE.ID; });
+                         { return request.ShipID == NO_OBJECT_ID && request.From.ID != CHAT_ID_NONE.ID; });
     if (m_Requests.size() != before)
         RefreshRequestDisplay();
 }
@@ -619,7 +619,7 @@ void CNNGroupControl::RemoveInvitation(ChatID from)
         return;
     for (std::list<NNGroupRequest>::iterator it = m_Requests.begin(); it != m_Requests.end(); ++it)
     {
-        if (it->ShipID == 0 && it->From.ID == from.ID)
+        if (it->ShipID == NO_OBJECT_ID && it->From.ID == from.ID)
         {
             m_Requests.erase(it);
             RefreshRequestDisplay();

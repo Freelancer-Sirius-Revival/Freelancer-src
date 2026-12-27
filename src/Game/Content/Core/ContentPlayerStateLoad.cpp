@@ -131,7 +131,7 @@ void ContentPlayerStats::LoadValue(INIReader* reader)
     }
     if (reader->IsValue("holes_visited"))
     {
-        AppendUnique(&HolesVisited, (unsigned int)reader->GetValueInt(0));
+        AppendUnique(&HolesVisited, (WorldObjectID)reader->GetValueInt(0));
     }
 }
 
@@ -225,7 +225,7 @@ void CContentPlayerState::LoadValue(INIReader* reader)
 {
     if (reader->IsValue("locked_gate"))
     {
-        RegisterContentGateLock(m_PlayerID, (unsigned int)reader->GetValueInt(0));
+        RegisterContentGateLock(m_PlayerID, (WorldObjectID)reader->GetValueInt(0));
     }
     else if (reader->IsValue("vnpc"))
     {
@@ -242,7 +242,7 @@ void CContentPlayerState::LoadValue(INIReader* reader)
     }
     else if (reader->IsValue("dock_exception"))
     {
-        m_DockExceptions.push_back((unsigned int)reader->GetValueInt(0));
+        m_DockExceptions.push_back((WorldObjectID)reader->GetValueInt(0));
     }
     else if (reader->IsValue("can_tl"))
     {
@@ -251,8 +251,8 @@ void CContentPlayerState::LoadValue(INIReader* reader)
     else if (reader->IsValue("tlr_exception"))
     {
         TlrException record = {};
-        record.FirstRingID = (unsigned int)reader->GetValueInt(0);
-        record.SecondRingID = (unsigned int)reader->GetValueInt(1);
+        record.FirstRingID = (WorldObjectID)reader->GetValueInt(0);
+        record.SecondRingID = (WorldObjectID)reader->GetValueInt(1);
         m_TradelaneExceptions.push_back(record);
     }
     else if (reader->IsValue("rumor"))

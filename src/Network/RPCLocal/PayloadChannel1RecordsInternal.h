@@ -7,6 +7,9 @@
 
 #include <vector>
 
+enum class GameArchetypeID : unsigned int;  // Common/IDTypes.h
+enum class WorldObjectID : unsigned int;  // Common/IDTypes.h
+
 // Every packet whose methods have one argument record carries that record itself.
 
 struct PayloadCommonChatMsg
@@ -24,9 +27,9 @@ struct PayloadCommonChatMsg
 // To the client only the ship is sent and the rings are 0.
 struct PayloadCommonStopTradelane
 {
-    unsigned int ShipID;
-    unsigned int TradelaneRing1;
-    unsigned int TradelaneRing2;
+    WorldObjectID ShipID;
+    WorldObjectID TradelaneRing1;
+    WorldObjectID TradelaneRing2;
 };
 
 // The packets with one byte block. The block of SET_WEAPON_GROUP belongs to the caller, who must

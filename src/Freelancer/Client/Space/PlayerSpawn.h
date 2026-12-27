@@ -17,7 +17,7 @@ struct PlayerWaypointRecord
 {
     Vector Pos;
     StarSystemID SystemID;
-    unsigned ObjectID;
+    WorldObjectID ObjectID;
     int AutoID;          // the largest id in the list + 1
 };
 
@@ -27,11 +27,11 @@ PlayerWaypointRecord* GetPlayerWaypoint(int index);
 void ResetPlayerWaypoints();
 void RemovePlayerWaypoint(int index);
 int GetPlayerWaypointMaxID();
-bool AddPlayerWaypoint(Vector const& pos, StarSystemID systemID, unsigned objectID);
+bool AddPlayerWaypoint(Vector const& pos, StarSystemID systemID, WorldObjectID objectID);
 // The object id for the last waypoint of a best path.
-unsigned GetPlayerWaypointTailTag();
+WorldObjectID GetPlayerWaypointTailTag();
 // Asks the server for the best path. tag is the id of the object at the destination, 0 for none.
-void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, StarSystemID toSystemID);
+void RequestPlayerBestPath(Vector const& from, Vector const& to, WorldObjectID tag, StarSystemID toSystemID);
 
 // The answer of the group to a mission offer in multiplayer. answered is not 0 once the server
 // has sent it, acceptorID is the connection id of the player who answered. The sequence shows the
@@ -45,11 +45,11 @@ GFScriptSequence* GetMissionOfferSequence();
 void SetMissionOfferSequence(GFScriptSequence* sequence);
 
 float GetPlayerShipHoldSize();    // 0 without a ship archetype
-unsigned GetPlayerCharacterID();
-void SetPlayerCreateShipResponse(bool result, unsigned characterID);
+WorldObjectID GetPlayerCharacterID();
+void SetPlayerCreateShipResponse(bool result, WorldObjectID characterID);
 // False for the id 0.
-bool IsPlayerShipID(unsigned id);
-unsigned GetPlayerShipID();
+bool IsPlayerShipID(WorldObjectID id);
+WorldObjectID GetPlayerShipID();
 GameClientID GetPlayerConnectionID();
 void SetPlayerConnectionID(GameClientID id);
 // Null once the ship is gone.

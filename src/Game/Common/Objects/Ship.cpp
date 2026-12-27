@@ -824,20 +824,20 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
 }
 
 // Retail: 0x062b1810
-unsigned CShip::GetTradelaneEntranceRing() const
+WorldObjectID CShip::GetTradelaneEntranceRing() const
 {
     IAction const* const action = m_Actions.Find("LaneAction");
     if (action == nullptr)
-        return 0;
+        return NO_OBJECT_ID;
     return static_cast<CLaneAction const*>(action)->GetEntranceRingID();
 }
 
 // Retail: 0x062b1840
-unsigned CShip::GetTradelaneExitRing() const
+WorldObjectID CShip::GetTradelaneExitRing() const
 {
     IAction const* const action = m_Actions.Find("LaneAction");
     if (action == nullptr)
-        return 0;
+        return NO_OBJECT_ID;
     return static_cast<CLaneAction const*>(action)->GetLegStartRingID();
 }
 
@@ -1655,7 +1655,7 @@ void CShip::NotifySetTarget(CShip* targetShip, bool isTarget)
     // targetShip is the ship that has or had this one as its target.
     if ((targetShip->m_TypeBits & (OBJ_FIGHTER | OBJ_FREIGHTER)) == 0)
         return;
-    unsigned const targeterID = targetShip->GetID();
+    WorldObjectID const targeterID = targetShip->GetID();
 
     if (isTarget)
     {
@@ -1760,8 +1760,8 @@ void CShip::RequestExitTradelane()
         payload.MidLane = 0;
         payload.SpawnOffset = 0.0f;
         payload.ShipID = GetID();
-        payload.EntranceID = 0;
-        payload.ExitID = 0;
+        payload.EntranceID = NO_OBJECT_ID;
+        payload.ExitID = NO_OBJECT_ID;
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "request_exit_tradelane");
 
@@ -2036,7 +2036,7 @@ IObjRW* CShip::NextTarget(bool reverse)
 
 // The formation speed stays as it is.
 // Retail: 0x062b4b10
-bool CShip::LeavingSystemUpdate(unsigned const& leavingObjID)
+bool CShip::LeavingSystemUpdate(WorldObjectID const& leavingObjID)
 {
 
     bool found = false;

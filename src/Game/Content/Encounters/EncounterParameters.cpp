@@ -625,9 +625,9 @@ bool EncounterParameters::Refresh(float time)
     for (EncounterFormation& formation : m_Formations)
     {
         // Objects that are gone no longer count.
-        std::vector<unsigned int>& objects = formation.CreatedObjects;
+        std::vector<WorldObjectID>& objects = formation.CreatedObjects;
         objects.erase(std::remove_if(objects.begin(), objects.end(),
-                                     [system](unsigned int id) { return system->FindShip(id) == nullptr; }),
+                                     [system](WorldObjectID id) { return system->FindShip(id) == nullptr; }),
                       objects.end());
         if (reroll)
             formation.TimesCreated = 0;
@@ -695,7 +695,7 @@ int EncounterParameters::CreateFormationShips(SpawnRequest const* request,
 
     std::list<CContentNpcShip*> ships;
     bool const fromDock = plan.Kind == SPAWN_PLAN_DOCK;
-    FindSystemInfo(m_SystemID)->CreateNpcShips(blocks, fromDock ? plan.DockTarget : 0, &ships);
+    FindSystemInfo(m_SystemID)->CreateNpcShips(blocks, fromDock ? plan.DockTarget : NO_OBJECT_ID, &ships);
     if (!fromDock && request->Arrival)
     {
         // The docking hail stays silent for the new ships at first.

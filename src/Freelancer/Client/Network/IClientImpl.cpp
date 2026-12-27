@@ -430,7 +430,7 @@ void IClientImpl::SendServerSetMissionObjectiveState(GameClientID /*clientID*/,
 // FLPACKET_SERVER_MARKOBJ. Search ships, solars and loot in order. Set the watch-list flag for
 // the player's connection on the first match.
 // Retail: 0x005a5ed0
-void IClientImpl::SendServerMarkObj(GameClientID /*clientID*/, unsigned int objectID, MarkObjMode markType)
+void IClientImpl::SendServerMarkObj(GameClientID /*clientID*/, WorldObjectID objectID, MarkObjMode markType)
 {
     CClientGameobj* found = ClientObjDB_FindObject(objectID, ClientGameobjKind::SHIP);
     if (found == nullptr)
@@ -484,7 +484,7 @@ void IClientImpl::SendServerSetMissionFailures(GameClientID /*clientID*/, int /*
 
 // The factory result is not kept (the NN_Trade constructor stores g_NNTrade).
 // Retail: 0x005a5fc0
-void IClientImpl::SendCommonPlayerTradeInitiateTrade(GameClientID /*clientID*/, unsigned int shipID)
+void IClientImpl::SendCommonPlayerTradeInitiateTrade(GameClientID /*clientID*/, WorldObjectID shipID)
 {
     NNMainButtonOnModalOpen();
     WinFactoryCreate("NN_Trade", "NN_Trade", nullptr, nullptr);
@@ -522,7 +522,7 @@ void IClientImpl::SendCommonPlayerTradeTerminateTrade(GameClientID /*clientID*/,
 }
 
 // Retail: 0x005a6040
-void IClientImpl::SendCommonPlayerTradeAcceptTrade(GameClientID /*clientID*/, unsigned int shipID, bool accepted)
+void IClientImpl::SendCommonPlayerTradeAcceptTrade(GameClientID /*clientID*/, WorldObjectID shipID, bool accepted)
 {
     if (g_NNTrade == nullptr)
     {
@@ -540,7 +540,7 @@ void IClientImpl::SendCommonPlayerTradeAcceptTrade(GameClientID /*clientID*/, un
 
 // Either way both "accepted" texts drop back to red.
 // Retail: 0x005a6100
-void IClientImpl::SendCommonPlayerTradeSetTradeMoney(GameClientID /*clientID*/, unsigned int shipID,
+void IClientImpl::SendCommonPlayerTradeSetTradeMoney(GameClientID /*clientID*/, WorldObjectID shipID,
                                                      unsigned long money)
 {
     if (g_NNTrade == nullptr)
@@ -557,7 +557,7 @@ void IClientImpl::SendCommonPlayerTradeSetTradeMoney(GameClientID /*clientID*/, 
 
 // As SendCommonPlayerTradeSetTradeMoney, with the item the other player offered.
 // Retail: 0x005a6140
-void IClientImpl::SendCommonPlayerTradeAddTradeEquip(GameClientID /*clientID*/, unsigned int shipID,
+void IClientImpl::SendCommonPlayerTradeAddTradeEquip(GameClientID /*clientID*/, WorldObjectID shipID,
                                                      const EquipDesc& item)
 {
     if (g_NNTrade == nullptr)
@@ -574,7 +574,7 @@ void IClientImpl::SendCommonPlayerTradeAddTradeEquip(GameClientID /*clientID*/, 
 
 // As SendCommonPlayerTradeSetTradeMoney, with the item the other player took back.
 // Retail: 0x005a6180
-void IClientImpl::SendCommonPlayerTradeDelTradeEquip(GameClientID /*clientID*/, unsigned int shipID,
+void IClientImpl::SendCommonPlayerTradeDelTradeEquip(GameClientID /*clientID*/, WorldObjectID shipID,
                                                      const EquipDesc& item)
 {
     if (g_NNTrade == nullptr)
@@ -591,7 +591,7 @@ void IClientImpl::SendCommonPlayerTradeDelTradeEquip(GameClientID /*clientID*/, 
 
 // SHIP_FLAG_TRADE_REQUEST marks a ship with a pending trade request, queued on NN_GroupControl.
 // Retail: 0x005a61c0
-void IClientImpl::SendCommonPlayerTradeRequestTrade(GameClientID /*clientID*/, unsigned int shipID)
+void IClientImpl::SendCommonPlayerTradeRequestTrade(GameClientID /*clientID*/, WorldObjectID shipID)
 {
     CClientGameobj* const found = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
     if (found != nullptr && found->GetManagerKind() == ClientGameobjKind::SHIP)
@@ -604,7 +604,7 @@ void IClientImpl::SendCommonPlayerTradeRequestTrade(GameClientID /*clientID*/, u
 
 // Clear the pending request even if the ship has already left the system.
 // Retail: 0x005a6200
-void IClientImpl::SendCommonPlayerTradeStopTradeRequest(GameClientID /*clientID*/, unsigned int shipID)
+void IClientImpl::SendCommonPlayerTradeStopTradeRequest(GameClientID /*clientID*/, WorldObjectID shipID)
 {
     CClientGameobj* const found = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
     if (found != nullptr && found->GetManagerKind() == ClientGameobjKind::SHIP)

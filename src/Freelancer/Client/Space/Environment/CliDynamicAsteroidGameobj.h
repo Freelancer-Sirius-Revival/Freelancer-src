@@ -21,7 +21,7 @@ public:
 
     void Create(Archetype::CRootArchetype* arch) override;
     // Always false: the rocks exist only on the client.
-    bool Find(unsigned const& id) override;
+    bool Find(WorldObjectID const& id) override;
     // The rock explodes. A shot of the player can release loot in a lootable zone.
     void OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
                      CClientGameobj* other, void const* otherSubObjID) override;

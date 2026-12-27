@@ -37,7 +37,7 @@ std::list<DockQueueEntry> g_DockWaitingShips;
 std::list<DockQueueEntry> g_DockingShips;
 std::vector<DockTerminal> g_DockTerminals;
 std::vector<DockTerminal> g_DockTerminalsApplied;
-std::map<unsigned int, std::list<ContentNpcShipParams>> g_DockLaunchQueues;
+std::map<WorldObjectID, std::list<ContentNpcShipParams>> g_DockLaunchQueues;
 
 float g_DockHostileAttitude = -0.6f;
 
@@ -88,7 +88,7 @@ namespace
         }
     }
 
-    bool IsDockTerminalInUse(unsigned int dockTargetID, int dockIndex)
+    bool IsDockTerminalInUse(WorldObjectID dockTargetID, int dockIndex)
     {
         for (DockQueueEntry const& entry : g_DockingShips)
         {
@@ -102,8 +102,8 @@ namespace
     struct DockKick
     {
         CContentShipBase* Ship;      // null when the ship is gone
-        unsigned int ShipID;
-        unsigned int DockTargetID;
+        WorldObjectID ShipID;
+        WorldObjectID DockTargetID;
     };
 
     double DistanceSquared(Vector const& a, Vector const& b)
@@ -115,7 +115,7 @@ namespace
     }
 
     // The radio message of the answer to a dock request.
-    void QueueDockAnswer(StarSystemID systemID, unsigned int shipID, unsigned int dockTargetID,
+    void QueueDockAnswer(StarSystemID systemID, WorldObjectID shipID, WorldObjectID dockTargetID,
                          int dockIndex, DockHostResponse response, bool waitedInQueue)
     {
         CGcsDockGrantedEvent event;
@@ -142,7 +142,7 @@ namespace
 
 // An occupied terminal stays occupied: false changes only a terminal that is not occupied.
 // Retail: 0x06f6e530
-void __cdecl MarkDockTerminal(unsigned int dockTargetID, int dockIndex, bool occupied)
+void __cdecl MarkDockTerminal(WorldObjectID dockTargetID, int dockIndex, bool occupied)
 {
     for (DockTerminal& terminal : g_DockTerminals)
     {
@@ -161,8 +161,8 @@ void __cdecl MarkDockTerminal(unsigned int dockTargetID, int dockIndex, bool occ
 }
 
 // Retail: 0x06f6bbf0
-DockQueueEntry::DockQueueEntry(StarSystemID systemID, unsigned int shipID,
-                               unsigned int dockTargetID, int dockIndex)
+DockQueueEntry::DockQueueEntry(StarSystemID systemID, WorldObjectID shipID,
+                               WorldObjectID dockTargetID, int dockIndex)
     : SystemID(systemID)
     , ShipID(shipID)
     , DockTargetID(dockTargetID)
@@ -173,7 +173,7 @@ DockQueueEntry::DockQueueEntry(StarSystemID systemID, unsigned int shipID,
 
 // Retail: 0x06f601f0
 std::list<DockQueueEntry>::iterator __cdecl FindDockQueueEntry(std::list<DockQueueEntry>* list,
-                                                                unsigned int shipID)
+                                                                WorldObjectID shipID)
 {
     for (std::list<DockQueueEntry>::iterator it = list->begin(); it != list->end(); ++it)
     {
@@ -202,7 +202,7 @@ void __cdecl CancelDockingBehindLeader(CContentShipBase const* ship, unsigned in
 }
 
 // Retail: 0x06f6eca0
-bool __cdecl GetShipDockingTarget(unsigned int shipID, unsigned int* dockTargetID,
+bool __cdecl GetShipDockingTarget(WorldObjectID shipID, WorldObjectID* dockTargetID,
                                   int* dockIndex, TerminalType* outTerminalType)
 {
     std::list<DockQueueEntry>::iterator const entry = FindDockQueueEntry(&g_DockingShips, shipID);
@@ -220,7 +220,7 @@ bool __cdecl GetShipDockingTarget(unsigned int shipID, unsigned int* dockTargetI
 }
 
 // Retail: 0x06f6dff0
-void __cdecl SetDockEquipment(unsigned int shipID, bool on, bool formation, CSystemInfo* system)
+void __cdecl SetDockEquipment(WorldObjectID shipID, bool on, bool formation, CSystemInfo* system)
 {
     pub::SpaceObj::EQInfo info;
     info.Type = pub::SpaceObj::EQINFO_TYPE_DOCKING_LIGHTS;
@@ -246,7 +246,7 @@ void __cdecl SetDockEquipment(unsigned int shipID, bool on, bool formation, CSys
 
 // With formation the docking of the whole formation is cancelled.
 // Retail: 0x06f6e810
-void __cdecl CancelShipDocking(unsigned int shipID, bool formation)
+void __cdecl CancelShipDocking(WorldObjectID shipID, bool formation)
 {
     CSystemInfo* system = nullptr;
 
@@ -416,8 +416,8 @@ void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it)
 }
 
 // Retail: 0x06f6d820
-DockHostResponse __cdecl TryStartDocking(StarSystemID systemID, unsigned int shipID,
-                            unsigned int dockTargetID, int* dockIndex, bool noTimeout)
+DockHostResponse __cdecl TryStartDocking(StarSystemID systemID, WorldObjectID shipID,
+                            WorldObjectID dockTargetID, int* dockIndex, bool noTimeout)
 {
     CSystemInfo* system = FindSystemInfo(systemID);
     CContentShipBase const* ship = system->FindShip(shipID);
@@ -442,8 +442,8 @@ DockHostResponse __cdecl TryStartDocking(StarSystemID systemID, unsigned int shi
 // formation. *dockIndex gets the chosen terminal, or -1 after a refusal.
 // Retail: 0x06f6c920
 DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const& classIDs, int shipRep,
-                                unsigned int shipID, Vector const* position,
-                                unsigned int dockTargetID, int* dockIndex)
+                                WorldObjectID shipID, Vector const* position,
+                                WorldObjectID dockTargetID, int* dockIndex)
 {
     CContentPlayerState const* player = FindContentPlayerStateByShip(shipID);
     bool playerMayDock = true;
@@ -520,7 +520,7 @@ DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const& cl
 // position. *dockIndex is -1 after a refusal. Does not call rand for a single candidate.
 // Retail: 0x06f6c580
 DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const& classIDs,
-                               unsigned int dockTargetID, Vector const* position,
+                               WorldObjectID dockTargetID, Vector const* position,
                                int* dockIndex)
 {
     std::list<int> candidates;
@@ -612,8 +612,8 @@ DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const& cla
 // At a TERM_RING terminal the ship can also be on the segment from the hardpoint to 5000 m
 // behind it.
 // Retail: 0x06f6bdd0
-bool __cdecl IsShipAtDockPoint(StarSystemID systemID, unsigned int shipID,
-                               unsigned int dockTargetID, int dockIndex)
+bool __cdecl IsShipAtDockPoint(StarSystemID systemID, WorldObjectID shipID,
+                               WorldObjectID dockTargetID, int dockIndex)
 {
     // Squared metres: 200 m, 2500 m, 500 m.
     constexpr float BERTH_DOCK_DISTANCE_SQUARED = 40000.0f;
@@ -692,7 +692,7 @@ bool __cdecl IsShipAtDockPoint(StarSystemID systemID, unsigned int shipID,
 }
 
 // Retail: 0x06f6e420
-TerminalType __cdecl GetDockTypeForClasses(unsigned int dockTargetID,
+TerminalType __cdecl GetDockTypeForClasses(WorldObjectID dockTargetID,
                                   std::vector<unsigned int> const& classIDs)
 {
     unsigned int targetType = 0;
@@ -714,8 +714,8 @@ TerminalType __cdecl GetDockTypeForClasses(unsigned int dockTargetID,
 
 // The first member is the leader.
 // Retail: 0x06f6dd80
-void __cdecl DockFormationFollowers(StarSystemID systemID, unsigned int shipID,
-                                    unsigned int dockTargetID, int dockIndex)
+void __cdecl DockFormationFollowers(StarSystemID systemID, WorldObjectID shipID,
+                                    WorldObjectID dockTargetID, int dockIndex)
 {
     CSystemInfo* system = FindSystemInfo(systemID);
     CContentShipBase const* ship = system->FindShip(shipID);
@@ -723,7 +723,7 @@ void __cdecl DockFormationFollowers(StarSystemID systemID, unsigned int shipID,
     CollectFormationMembers(&members, ship->GetFormationID());
     for (int index = 1; index < (int)members.size(); ++index)
     {
-        unsigned int memberID = members[index]->SpaceObjID;
+        WorldObjectID memberID = members[index]->SpaceObjID;
         g_DockingShips.push_back(DockQueueEntry(systemID, memberID, dockTargetID, dockIndex));
         pub::SpaceObj::Dock(memberID, dockTargetID, dockIndex, DOCK_HOST_RESPONSE_PROCEED);
     }
@@ -731,7 +731,7 @@ void __cdecl DockFormationFollowers(StarSystemID systemID, unsigned int shipID,
 
 // The ship must be in the system.
 // Retail: 0x06f6df00
-bool __cdecl IsPlayerInShipFormation(CSystemInfo* system, unsigned int shipID)
+bool __cdecl IsPlayerInShipFormation(CSystemInfo* system, WorldObjectID shipID)
 {
     if (FindContentPlayerStateByShip(shipID) != nullptr)
         return true;
@@ -758,14 +758,14 @@ void __cdecl FollowLeaderIntoDock(CContentShipBase const* ship)
     if (it == g_DockingShips.end())
         return;
 
-    unsigned int dockTargetID = it->DockTargetID;
+    WorldObjectID dockTargetID = it->DockTargetID;
     int const dockIndex = it->DockIndex;
     pub::SpaceObj::TerminalInfo info;
     pub::SpaceObj::GetTerminalInfo(it->DockTargetID, dockIndex, info);
     if (info.Type != TERM_JUMP && info.Type != TERM_AIRLOCK)
         return;
 
-    unsigned int shipID = ship->SpaceObjID;
+    WorldObjectID shipID = ship->SpaceObjID;
     g_DockingShips.push_back(
         DockQueueEntry(ship->GetSystem()->GetSystemID(), shipID, dockTargetID, dockIndex));
     pub::SpaceObj::Dock(shipID, dockTargetID, dockIndex, DOCK_HOST_RESPONSE_PROCEED);
@@ -847,7 +847,7 @@ DockHostResponse HandleDockRequest(pub::Controller::DockRequestMessage const* re
 
 // Only an NPC leader has a guide to copy.
 // Retail: 0x06f6d920
-void __cdecl BreakFormationAtDock(StarSystemID systemID, unsigned int shipID,
+void __cdecl BreakFormationAtDock(StarSystemID systemID, WorldObjectID shipID,
                                   bool redirectPlayers, bool releasePlayers)
 {
     std::vector<CContentShipBase*> members;
@@ -873,14 +873,14 @@ void __cdecl BreakFormationAtDock(StarSystemID systemID, unsigned int shipID,
             npcMembers.push_back(npc);
             continue;
         }
-        unsigned int memberID = members[index]->SpaceObjID;
+        WorldObjectID memberID = members[index]->SpaceObjID;
         CContentPlayerState const* const playerState = FindContentPlayerStateByShip(memberID);
         if (playerState == nullptr)
         {
             g_Fdump(FDUMP_WARNING,
                     "%s(%d) : *** WARNING: formation member %u at dock is neither in this system "
                     "nor a player's ship; it stays in the formation\n",
-                    __FILE__, __LINE__, memberID);
+                    __FILE__, __LINE__, (unsigned int)memberID);
             continue;
         }
         playerMembers.push_back(playerState->GetShipObject());
@@ -941,7 +941,7 @@ void __cdecl BreakFormationAtDock(StarSystemID systemID, unsigned int shipID,
 }
 
 // Retail: 0x06f6d040
-void __cdecl DropPlayersLockedOutOfGate(unsigned int shipID, unsigned int dockTargetID)
+void __cdecl DropPlayersLockedOutOfGate(WorldObjectID shipID, WorldObjectID dockTargetID)
 {
     if (!IsSetID(shipID))
         return;
@@ -967,7 +967,7 @@ void __cdecl DropPlayersLockedOutOfGate(unsigned int shipID, unsigned int dockTa
 }
 
 // Retail: 0x06f6cb20
-bool __cdecl IsGroupAtDockBase(ReputationGroupID group, unsigned int objectID)
+bool __cdecl IsGroupAtDockBase(ReputationGroupID group, WorldObjectID objectID)
 {
     UniverseBaseID baseID = NO_BASE_ID;
     pub::SpaceObj::GetDockingTarget(objectID, baseID);
@@ -979,10 +979,10 @@ bool __cdecl IsGroupAtDockBase(ReputationGroupID group, unsigned int objectID)
 
 // Retail: 0x06f6cb90
 bool __cdecl CanUseDockTarget(std::vector<unsigned int> const& classIDs, ReputationGroupID group,
-                              unsigned int dockTargetID)
+                              WorldObjectID dockTargetID)
 {
     // The ship does not exist yet.
-    constexpr unsigned int NO_SHIP_ID = 0;
+    constexpr WorldObjectID NO_SHIP_ID = NO_OBJECT_ID;
     if (IsGateLockedForShip(NO_SHIP_ID, dockTargetID))
         return false;
 
@@ -1025,7 +1025,7 @@ bool __cdecl CanUseDockTarget(std::vector<unsigned int> const& classIDs, Reputat
 // Retail: 0x06f6bc20
 void __cdecl ApplyDockTerminalStates()
 {
-    std::vector<unsigned int> occupiedTargets;
+    std::vector<WorldObjectID> occupiedTargets;
     for (DockTerminal const& pending : g_DockTerminals)
     {
         std::vector<DockTerminal>::iterator applied = g_DockTerminalsApplied.begin();
@@ -1060,7 +1060,7 @@ void __cdecl ApplyDockTerminalStates()
     for (int index = 0; index < (int)occupiedTargets.size(); ++index)
     {
         unsigned int const controller = 0;
-        unsigned int targetID = occupiedTargets[index];
+        WorldObjectID targetID = occupiedTargets[index];
         pub::Controller::_SendMessage(controller, pub::Controller::Message::JUMPGATE_ACT, &targetID);
     }
 }

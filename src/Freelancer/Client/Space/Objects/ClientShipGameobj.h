@@ -40,7 +40,7 @@ public:
     void Notify(Event code, void* param) override;
 
     void Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned const& id) override;
+    bool Find(WorldObjectID const& id) override;
     void PostCreateInit() override;
     void Update(float dt) override;
     void UpdateDrawLighting(CSpaceCamera* camera) override;
@@ -54,7 +54,7 @@ public:
     void UpdateNebula(float dt) override;
     // When the ship starts to die, a wingman or a player who follows it gets EVENT_OBJECT_DYING,
     // and it is no longer the player's target.
-    bool LightFuse(unsigned sourceID, IDString const* fuseID, unsigned short subObjID, float atT,
+    bool LightFuse(WorldObjectID sourceID, IDString const* fuseID, unsigned short subObjID, float atT,
                  float lifetime) override;
     bool HandleEquipMsg(SpaceCommand const* command) override;
     // At most once per m_FireFailedCooldown.
@@ -72,14 +72,14 @@ public:
     int SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient) override;
     int ToggleCruise(bool engage, bool instant, GameClientID sourceClient) override;
     int ToggleThrusters(bool activate, GameClientID sourceClient) override;
-    int RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
+    int RequestEvent(RequestEventType requestType, WorldObjectID const* targetID, WorldObjectID const* secondID,
                 bool noTimeout, CRequestCB* callback) override;
-    int RequestCancel(RequestEventType requestType, unsigned const* targetID, int unusedValue) override;
+    int RequestCancel(RequestEventType requestType, WorldObjectID const* targetID, int unusedValue) override;
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;
     int PlayShipVoice(int notice) override;
-    int LaunchComplete(unsigned baseObjID) override;
+    int LaunchComplete(WorldObjectID baseObjID) override;
     int JumpInComplete(StarSystemID systemID) override;
 
     // The server let the ship leave a dock. Only for the player's ship. For a while it does not

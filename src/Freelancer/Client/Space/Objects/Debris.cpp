@@ -187,7 +187,7 @@ void CClientDebrisGameobj::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x0053f330
-bool CClientDebrisGameobj::Find(unsigned const&)
+bool CClientDebrisGameobj::Find(WorldObjectID const&)
 {
     return false;
 }

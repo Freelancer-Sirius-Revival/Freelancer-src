@@ -32,7 +32,7 @@ struct Invincibility
 // The argument of DamageSubObj.
 struct SubObjDamage
 {
-    unsigned int InflictorID;
+    WorldObjectID InflictorID;
     unsigned short SubObjID;
     float Damage;
 };
@@ -48,8 +48,8 @@ struct MunitionImpact
 // The argument of ExplosionHit.
 struct ExplosionDamageEvent
 {
-    unsigned int ExplodingObjID;
-    unsigned int InflictorID;
+    WorldObjectID ExplodingObjID;
+    WorldObjectID InflictorID;
     DamageCause Cause;
     Vector Position;
     Archetype::Explosion const* ExplosionArch;
@@ -71,8 +71,8 @@ struct CollisionEvent
 // One loot object to create, for CStarSystem::CreateLoot.
 struct FLootRecord
 {
-    unsigned int ID;                                 // without the flag bits
-    Archetype::CEquipmentArchetype const* Arch;                // of the loot object
+    WorldObjectID ID;                            // without the flag bits
+    Archetype::CEquipmentArchetype const* Arch;  // of the loot object
     float HitPts;
     Archetype::CEquipmentArchetype const* ContentsArch;        // of the contents; Arch itself unless it is
                                                                // a cargo pod
@@ -93,8 +93,8 @@ struct FLootRecord
 // it. In a jump only ObjID is set.
 struct ObjectDestroyedMessage
 {
-    unsigned int ObjID;
-    unsigned int KillerID;
+    WorldObjectID ObjID;
+    WorldObjectID KillerID;
     StarSystemID SystemID;                   // 0 during a jump
     GameClientID OwnerPlayer;                // 0 for loot
     DestroyType Kind;
@@ -107,9 +107,9 @@ struct ObjectDestroyedMessage
 // sends it with no damage and RelativeHealth 1.
 struct ObjectDamagedMessage
 {
-    unsigned int ObjID;
+    WorldObjectID ObjID;
     StarSystemID SystemID;
-    unsigned int InflictorID;
+    WorldObjectID InflictorID;
     EquipType DamagedEquipType;                    // EQUIP_TYPE_POWER for the power plant, EQUIP_TYPE_NONE
                                                    // when the part is not equipment
     // GROUP_TYPE_NONE when the part is not a collision group.
@@ -125,8 +125,8 @@ struct ObjectDamagedMessage
 struct EquipDropLootMessage
 {
     StarSystemID SystemID;
-    unsigned int InflictorID;
-    unsigned int ObjID;
+    WorldObjectID InflictorID;
+    WorldObjectID ObjID;
     DamageCause Cause;
     EquipDesc Desc;
 };
@@ -135,7 +135,7 @@ struct EquipDropLootMessage
 struct DeathFuseLitMessage
 {
     StarSystemID SystemID;
-    unsigned int ObjID;
+    WorldObjectID ObjID;
     unsigned int ObjType;
     float Lifetime;                          // 0 when sent
 };
@@ -143,8 +143,8 @@ struct DeathFuseLitMessage
 // LOOT_ACQUIRED: a ship has tractored in loot.
 struct LootAcquiredMessage
 {
-    unsigned int LootID;
-    unsigned int ShipID;
+    WorldObjectID LootID;
+    WorldObjectID ShipID;
     unsigned short SubObjID;      // the id of the new cargo
     TradeGoodID GoodID;
     unsigned int Count;           // the amount taken

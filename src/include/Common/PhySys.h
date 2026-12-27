@@ -309,7 +309,7 @@ namespace PhySys
     COMMON_API int __cdecl DetachPhantom(void* handle);
     COMMON_API bool __cdecl GetCollisionStatePhantom(void* const handle);
     COMMON_API void __cdecl SetCollisionStatePhantom(void* handle, bool enable);
-    COMMON_API bool __cdecl GetClosestPhantomIntruderPos(void* handle, unsigned typeMask, unsigned excludedID,
+    COMMON_API bool __cdecl GetClosestPhantomIntruderPos(void* handle, unsigned typeMask, WorldObjectID excludedID,
                                                CSimple*& outObject, Vector& outPos);
 
     COMMON_API int __cdecl FindRayCollisions(StarSystemID systemID, Vector const& from, Vector const& to,

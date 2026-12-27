@@ -61,7 +61,7 @@ namespace
 
     // Retail: 0x06f38120
     std::vector<PatrolPathObject>::iterator FindPathObject(std::vector<PatrolPathObject>* objects,
-                                                            unsigned int objectID)
+                                                            WorldObjectID objectID)
     {
         return std::find_if(objects->begin(), objects->end(),
                             [objectID](PatrolPathObject const& object)
@@ -163,7 +163,7 @@ void PatrolPath::BuildPoints(std::vector<ZonePathLabel*> const& steps)
 
 // An object can be near several points.
 // Retail: 0x06f378c0
-bool PatrolPath::RegisterObject(unsigned int objectID, Vector const& position)
+bool PatrolPath::RegisterObject(WorldObjectID objectID, Vector const& position)
 {
     bool registered = false;
     for (unsigned int index = 0; index < Points.size(); ++index)
@@ -227,7 +227,7 @@ void PatrolPath::FindObjectsInRange(std::vector<PatrolPathObject>* out, int firs
 }
 
 // Retail: 0x06f37d30
-void PatrolPath::GetObjectPointIndices(unsigned int objectID, std::vector<int>* out)
+void PatrolPath::GetObjectPointIndices(WorldObjectID objectID, std::vector<int>* out)
 {
     out->clear();
 

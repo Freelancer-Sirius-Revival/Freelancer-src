@@ -57,7 +57,7 @@ struct ContentNpcShipParams : public ContentShipParams
     int DockIndex = -1;                                // the dock of Base where the ship starts
     // When set, the guide starts only if this object is a jump gate, an airlock gate or a jump
     // hole.
-    unsigned int GuideTargetID = 0;
+    WorldObjectID GuideTargetID = NO_OBJECT_ID;
     std::list<unsigned int> LabelIDs;
     pub::AI::Personality PilotPersonality;
     NpcCreationKind CreationType = NPC_CREATION_ENCOUNTER;
@@ -92,23 +92,23 @@ public:
 
     void OnDirectiveComplete(int completedBehavior, int directiveResult) override;
 
-    void TetherObjectEvent(Uint objectID1, Uint objectID2, TetherStatusType status,
+    void TetherObjectEvent(WorldObjectID objectID1, WorldObjectID objectID2, TetherStatusType status,
                              Vector const& position) override;
-    void LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgressType progress,
+    void LeadObjectEvent(WorldObjectID objectID1, WorldObjectID objectID2, LeadProgressType progress,
                            float value, Vector const& position) override;
-    void ShipInSightsEvent(Uint objectID) override;
-    bool RequestFleeDestination(Uint objectID, FleeReason reason, FleeDestinationType& outType,
-                                  Vector& outPosition, Uint& outParam,
+    void ShipInSightsEvent(WorldObjectID objectID) override;
+    bool RequestFleeDestination(WorldObjectID objectID, FleeReason reason, FleeDestinationType& outType,
+                                  Vector& outPosition, WorldObjectID& outParam,
                                   float& outFloat) override;
     void ScanStateChange(bool scanning) override;
-    void CombatStateNotification(CSNType type, Uint objectID, Uint targetID) override;
+    void CombatStateNotification(CSNType type, WorldObjectID objectID, WorldObjectID targetID) override;
     void CombatDriftEvent() override;
     CreationType GetCreationType() const override;
 
     bool IsSpacePopShip() const;
     // Where the ship flees to: a position, an object, or the dock of an object.
     void SetFleePosition(Vector const& position, float distance);
-    void SetFleeObject(unsigned int objectID, float distance, bool dock);
+    void SetFleeObject(WorldObjectID objectID, float distance, bool dock);
     void SetLastHailPlayer(CContentPlayerState* player);
     // The guide chooses where the ship flees to.
     void ClearFlee();
@@ -145,7 +145,7 @@ public:
 private:
     // Draws the line for the progress of a lead directive and starts what follows it. 0 for no
     // line.
-    unsigned int StartLeadLine(unsigned int objectID, LeadProgressType progress, float value,
+    unsigned int StartLeadLine(WorldObjectID objectID, LeadProgressType progress, float value,
                                Vector const& position);
 
     ContentGuideHandle m_Guide;
@@ -161,7 +161,7 @@ private:
     FleeState m_FleeState = FLEE_STATE_GUIDE;
     float m_FleeDistance = 0.0f;
     Vector m_FleePosition;
-    unsigned int m_FleeObjectID = 0;
+    WorldObjectID m_FleeObjectID = NO_OBJECT_ID;
     // The player who hailed the ship last, and when.
     CContentPlayerState* m_LastHailPlayer = nullptr;
     double m_LastHailTime = -1.0;

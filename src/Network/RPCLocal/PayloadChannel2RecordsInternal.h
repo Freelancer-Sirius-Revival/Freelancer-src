@@ -27,7 +27,7 @@ struct PayloadServerDwordPair
 struct PayloadServerRequestCreateShipResp
 {
     unsigned char Success;
-    unsigned int ShipID;
+    WorldObjectID ShipID;
 };
 
 struct PayloadServerSetAddItem
@@ -47,7 +47,7 @@ struct PayloadServerSetRemoveItem
 
 struct PayloadServerRequestReturned
 {
-    unsigned int ShipID;
+    WorldObjectID ShipID;
     unsigned char RequestType;
     signed char Response;
     signed char Extra;
@@ -55,20 +55,20 @@ struct PayloadServerRequestReturned
 
 struct PayloadServerMarkObj
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     MarkObjMode MarkType;
 };
 
 struct PayloadServerSetGuidedTarget
 {
-    unsigned int GuidedID;
-    unsigned int TargetID;
+    WorldObjectID GuidedID;
+    WorldObjectID TargetID;
     unsigned short TargetSubObjID;
 };
 
 struct PayloadServerFormationUpdate
 {
-    unsigned int LeaderID;
+    WorldObjectID LeaderID;
     Vector Offset;
 };
 
@@ -99,7 +99,7 @@ struct PayloadServerMiscObjUpdate
 {
     unsigned short Flags;
     GameClientID PlayerID;
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     unsigned short Rank;
     StarSystemID SystemID;
     PlayerGroupID GroupID;
@@ -107,19 +107,19 @@ struct PayloadServerMiscObjUpdate
     GameClientID MissionSetBy;
     std::wstring Text;
     ReputationGroupID Affiliation = NO_AFFILIATION;
-    std::vector<unsigned int> IDs;
+    std::vector<WorldObjectID> IDs;
 };
 
 struct PayloadServerDamageObject
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     DamageList Damage;
 };
 
 // CREATELOOT.
 struct PayloadServerCreateLoot
 {
-    unsigned int OwnerID;
+    WorldObjectID OwnerID;
     LootCreateKind Kind;
     std::vector<ServerLootDesc> Items;
 };
@@ -184,7 +184,7 @@ struct PayloadServerLoadHint
 // OBJECTCARGOUPDATE. The hardpoint and the mounted state are not sent.
 struct PayloadServerObjectCargoUpdate
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     GameArchetypeID ArchID;
     unsigned short EquipID;
     unsigned short Count;           // the low word of the count
@@ -195,8 +195,8 @@ struct PayloadServerObjectCargoUpdate
 // SENDCOMM.
 struct PayloadServerSendComm
 {
-    unsigned int SenderID;
-    unsigned int ReceiverID;
+    WorldObjectID SenderID;
+    WorldObjectID ReceiverID;
     unsigned int VoiceID;
     Costume CommCostume;
     unsigned int CaptionIDs;
@@ -211,7 +211,7 @@ struct PayloadServerRemoteObjectCargoUpdate
     RPCEquipWireList Equipment;     // without the equipped items
     // Server.dll always sends 1 and freelancer.exe does not read it.
     unsigned char Flag = 0;
-    unsigned int ObjectID = 0;      // the ship
+    WorldObjectID ObjectID = NO_OBJECT_ID;  // the ship
 };
 
 // CREATESOLAR. The names, Affiliation and Attitude are set only in multiplayer; the receiver then

@@ -1394,7 +1394,7 @@ void CMissionScript::OnSystemEnter(pub::Controller::SystemEnterMessage const& sy
     pub::Controller::NpcSystemEnterMessage npcEnter;
     npcEnter.ShipID = ship->SpaceObjID;
     npcEnter.SystemID = systemEnter.SystemID;
-    npcEnter.ArrivalObjID = IsSetID(systemEnter.OtherSystemID) ? systemEnter.ArrivalObjID : 0;
+    npcEnter.ArrivalObjID = IsSetID(systemEnter.OtherSystemID) ? systemEnter.ArrivalObjID : NO_OBJECT_ID;
     DispatchTriggerEvent(Message::NPC_SYSTEM_ENTER, &npcEnter);
 }
 
@@ -1744,7 +1744,7 @@ void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, PilotFleeMode mo
 {
     if (npc == nullptr)
         return;
-    unsigned int const shipID = npc->SpaceObjID;
+    WorldObjectID const shipID = npc->SpaceObjID;
     pub::AI::Personality localPersonality;
     if (!pub::AI::GetPersonality(shipID, localPersonality))
         return;

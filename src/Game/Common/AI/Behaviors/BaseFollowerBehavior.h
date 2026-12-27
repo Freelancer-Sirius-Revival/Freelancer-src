@@ -33,7 +33,7 @@ public:
     void SetAfterburner(bool on) override { (void)on; }
     void SlideStrafeBurst(StrafeDir dir) override;
     bool AllowHeadTracking() override { return false; }
-    void OnObjectLeftSystem(unsigned int leftID) override;
+    void OnObjectLeftSystem(WorldObjectID leftID) override;
     void OnEvent(BehaviorManagerEvent const* event) override;
     virtual void UpdateFollowerSteering() = 0;
     virtual Vector GetRotatedOffset() const = 0;

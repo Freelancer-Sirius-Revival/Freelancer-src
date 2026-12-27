@@ -84,7 +84,7 @@ public:
 
     // DESTROY_FUSE is a real kill, with explosion and loot. objID is the killer. false when a
     // death fuse delays the destruction.
-    virtual bool Destroy(DestroyType kind, unsigned int objID);
+    virtual bool Destroy(DestroyType kind, WorldObjectID objID);
 
     // Marks the object as destroyed and disconnects it from the system.
     virtual void DestroyNotify();
@@ -95,7 +95,7 @@ public:
     virtual bool Create(Archetype::CRootArchetype* arch) = 0;
 
     // Takes an existing CObject with this id. Most classes only return false.
-    virtual bool Find(unsigned int const& id) = 0;
+    virtual bool Find(WorldObjectID const& id) = 0;
 
     // dt is in seconds. false when the object is destroyed.
     virtual bool Update(float dt);
@@ -107,7 +107,7 @@ public:
     virtual void LeaveSystem(PhySys::CreateParms* outParms);
 
     // Another object has left the system.
-    virtual void OnObjectLeftSystem(unsigned int objID);
+    virtual void OnObjectLeftSystem(WorldObjectID objID);
 
     // The three hit functions only add to the damage list; ApplyDamageList applies it.
     virtual void DamageSubObj(SubObjDamage const& hit, DamageList& damage);
@@ -216,26 +216,26 @@ public:
     int ToggleCruise(bool engage, bool instant, GameClientID sourceClient) override;
     int ToggleThrusters(bool activate, GameClientID sourceClient) override;
     int UseItem(unsigned short equipID, unsigned count, GameClientID sourceClient) override;
-    int RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
+    int RequestEvent(RequestEventType requestType, WorldObjectID const* targetID, WorldObjectID const* secondID,
                 bool noTimeout, CRequestCB* callback) override;
-    int RequestCancel(RequestEventType requestType, unsigned const* targetID, int unusedValue) override;
+    int RequestCancel(RequestEventType requestType, WorldObjectID const* targetID, int unusedValue) override;
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;
     int PlayShipVoice(int notice) override;
-    int LaunchComplete(unsigned baseObjID) override;
+    int LaunchComplete(WorldObjectID baseObjID) override;
     int JumpInComplete(StarSystemID systemID) override;
 
 protected:
     bool CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch);
-    bool FindOfClass(CObject::Class objectClass, unsigned int const& id);
+    bool FindOfClass(CObject::Class objectClass, WorldObjectID const& id);
 
     // Explodes at the place of the object. Nothing happens without an explosion (null), or when it
     // has no radius or no effect. skipCollisionGroup can be null.
-    void SetOffExplosion(Archetype::Explosion const* explosion, DamageCause cause, unsigned int inflictorID,
+    void SetOffExplosion(Archetype::Explosion const* explosion, DamageCause cause, WorldObjectID inflictorID,
                          char const* skipCollisionGroup = nullptr);
     // The same with the explosion of the archetype.
-    void SetOffArchExplosion(DamageCause cause, unsigned int inflictorID, char const* skipCollisionGroup = nullptr);
+    void SetOffArchExplosion(DamageCause cause, WorldObjectID inflictorID, char const* skipCollisionGroup = nullptr);
 
     void FlushPendingDamage(DamageList& pending);
 };
@@ -268,7 +268,7 @@ public:
     int UseRepairKits(Archetype::CRepairKitArchetype const* kit, int count);
     // Charges the weakest shield. Returns the number of batteries used.
     int UseShieldBatteries(Archetype::CShieldBatteryArchetype const* battery, int count);
-    bool Destroy(DestroyType kind, unsigned int objID) override;
+    bool Destroy(DestroyType kind, WorldObjectID objID) override;
     void DestroyNotify() override;
     void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
     void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
@@ -297,7 +297,7 @@ public:
     virtual void RebuildServerEquip();
     virtual void ClearServerEquip();
     // false for an unknown fuse. lifetime can be FUSE_KEEP_LIFETIME.
-    virtual bool LightFuse(unsigned int sourceID, IDString const& fuseID,
+    virtual bool LightFuse(WorldObjectID sourceID, IDString const& fuseID,
                             unsigned short subObjID, float atT, float lifetime);
     // false when the fuse does not burn on this object.
     virtual bool UnlightFuse(IDString const& fuseID, unsigned short subObjID, float atT);
@@ -342,15 +342,15 @@ public:
 
     void CreateServerEquip(unsigned short equipID);
     void ProcessDockQueue();
-    bool IsShipQueued(unsigned int shipID) const;
+    bool IsShipQueued(WorldObjectID shipID) const;
     // Whether the ship has a landing port and has reached its docking sphere.
-    bool IsShipReadyToLand(unsigned int shipID) const;
+    bool IsShipReadyToLand(WorldObjectID shipID) const;
     // Whether the hardpoint HpMount of the ship is inside.
     bool InDockingSphere(CSrvGameObject const* shipObj, int port) const;
     ObjActivateResult Activate(bool on, unsigned int dockIndex);
-    void QueueDockRequest(int port, unsigned int shipID);
+    void QueueDockRequest(int port, WorldObjectID shipID);
     // A negative port means any port.
-    bool DequeueDockRequest(int port, unsigned int shipID);
+    bool DequeueDockRequest(int port, WorldObjectID shipID);
     // armorReduces: the armour of the ship counts.
     bool DamageHullScaled(float amount, bool armorReduces, DamageList& damage);
 
@@ -359,7 +359,7 @@ private:
     bool CanAct() const;
     // The fuse on this object, or null.
     CServerFuse* FindFuse(IDString const& fuseID);
-    void SendFuse(unsigned int sourceID, IDString const& fuseID, unsigned short subObjID, float atT,
+    void SendFuse(WorldObjectID sourceID, IDString const& fuseID, unsigned short subObjID, float atT,
                   float lifetime, bool lit);
     float AskDeathFuseLifetime();
     double ScaleByDifficulty(float damage) const;
@@ -376,7 +376,7 @@ private:
     struct DockRequest
     {
         int Port;
-        unsigned int ShipID;
+        WorldObjectID ShipID;
     };
     std::list<DockRequest> m_DockQueue;
     // seconds since the last DecayCargo
@@ -398,20 +398,20 @@ public:
     // readHitPts returns the present hit points; after is the new value.
     template <typename FReadHitPtsType>
     void SweepFuses(std::vector<Archetype::GroupFuse> const& list, FReadHitPtsType readHitPts,
-                     float after, unsigned short subObjID, unsigned int inflictorID);
+                     float after, unsigned short subObjID, WorldObjectID inflictorID);
 };
 
 // A projectile that leaves a barrel.
 struct ServerLaunchRecord
 {
     GameClientID OwnerPlayer;
-    unsigned int OwnerID;
+    WorldObjectID OwnerID;
     unsigned short EquipID;
     Archetype::CEquipmentArchetype const* Arch;
     Vector Position;
     Matrix Orientation;
     Vector Velocity;
-    unsigned int TargetID;                   // guided munitions only, 0 without a target
+    WorldObjectID TargetID;                  // guided munitions only, 0 without a target
     unsigned short TargetSubID;              // guided munitions only
 };
 
@@ -532,7 +532,7 @@ private:
 
 struct ServerBulletRecord
 {
-    unsigned int OwnerID;
+    WorldObjectID OwnerID;
     Archetype::CMunitionArchetype const* Arch;
     unsigned short EquipID;
     Vector Position;
@@ -547,7 +547,7 @@ public:
     virtual ~CSrvShip();
 
     bool Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned int const& id) override;
+    bool Find(WorldObjectID const& id) override;
     // null when the object is no ship.
     CShip* Cship() const;
 
@@ -560,7 +560,7 @@ public:
     // A cruise disruptor takes an AI ship out of cruise.
     void ApplyDamageList(DamageList& damage) override;
     // The followers hear of the fuse g_DeathCommFuse.
-    bool LightFuse(unsigned int sourceID, IDString const& fuseID,
+    bool LightFuse(WorldObjectID sourceID, IDString const& fuseID,
                     unsigned short subObjID, float atT, float lifetime) override;
     // Also the cargo that waits for the bay.
     void CollectDroppableEquip(std::vector<EquipDesc>& out) override;
@@ -582,13 +582,13 @@ public:
     int SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient) override;
     int ToggleCruise(bool engage, bool instant, GameClientID sourceClient) override;
     int ToggleThrusters(bool activate, GameClientID sourceClient) override;
-    int RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
+    int RequestEvent(RequestEventType requestType, WorldObjectID const* targetID, WorldObjectID const* secondID,
                 bool noTimeout, CRequestCB* callback) override;
-    int RequestCancel(RequestEventType requestType, unsigned const* targetID, int unusedValue) override;
+    int RequestCancel(RequestEventType requestType, WorldObjectID const* targetID, int unusedValue) override;
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;
-    int LaunchComplete(unsigned baseObjID) override;
+    int LaunchComplete(WorldObjectID baseObjID) override;
     int JumpInComplete(StarSystemID systemID) override;
     // The answer to RequestEvent. A busy dock keeps the request open.
     void RequestReturned(RequestEventType requestType, int response, int extra);
@@ -620,7 +620,7 @@ public:
     void SetDockExitTimer(float value) { m_DockExitTimer = value; }
     bool GetDockInUse() const { return m_DockInUse; }
 
-    unsigned int DockedObjID;            // The dock object that the ship leaves through, 0 in normal
+    WorldObjectID DockedObjID;           // The dock object that the ship leaves through, 0 in normal
                                          // flight. Update then only waits until the ship is gone.
 private:
     float m_DockExitTimer;                  // seconds that an AI ship waits in multiplayer
@@ -649,13 +649,13 @@ public:
     virtual ~CSrvSolar();
 
     bool Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned int const& id) override;
+    bool Find(WorldObjectID const& id) override;
 
     // Adds a reference to obj.
     bool AttachExisting(CObject* obj);
 
     bool Update(float dt) override;
-    bool Destroy(DestroyType kind, unsigned int objID) override;
+    bool Destroy(DestroyType kind, WorldObjectID objID) override;
     void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
     void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
     void ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& out) override;
@@ -676,11 +676,11 @@ public:
     virtual ~CSrvLoot();
 
     bool Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned int const& id) override;
+    bool Find(WorldObjectID const& id) override;
 
     unsigned int GetTypeBits() const override;
 
-    bool Destroy(DestroyType kind, unsigned int objID) override;
+    bool Destroy(DestroyType kind, WorldObjectID objID) override;
     bool Update(float dt) override;
     void ApplyDamageList(DamageList& damage) override;
 
@@ -713,9 +713,9 @@ public:
     virtual ~CSrvMine();
 
     unsigned int GetTypeBits() const override;
-    bool Destroy(DestroyType kind, unsigned int objID) override;
+    bool Destroy(DestroyType kind, WorldObjectID objID) override;
     bool Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned int const& id) override;
+    bool Find(WorldObjectID const& id) override;
     bool Update(float dt) override;
     void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
     void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
@@ -740,7 +740,7 @@ private:
     bool m_Seeking;                  // a target is in range
     Vector m_Target;
     bool m_Triggered;                // an object has touched the mine
-    unsigned int m_TriggerObjID;
+    WorldObjectID m_TriggerObjID;
 };
 
 class CSrvMunition : public CSrvProjectile  // retail: Munition
@@ -756,9 +756,9 @@ public:
     virtual ~CSrvGuided();
 
     unsigned int GetTypeBits() const override;
-    bool Destroy(DestroyType kind, unsigned int objID) override;
+    bool Destroy(DestroyType kind, WorldObjectID objID) override;
     bool Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned int const& id) override;
+    bool Find(WorldObjectID const& id) override;
     bool Update(float dt) override;
     void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
     void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
@@ -783,9 +783,9 @@ protected:
 
 private:
     void* m_Phantom;
-    bool m_Triggered;                // something has entered the volume
-    unsigned int m_TriggerObjID;      // 0 for an object without an id
-    unsigned int m_LastSeekStep;      // the physics step of the last Seek
+    bool m_Triggered;              // something has entered the volume
+    WorldObjectID m_TriggerObjID;  // 0 for an object without an id
+    unsigned int m_LastSeekStep;   // the physics step of the last Seek
 };
 
 class CSrvBullet : public CSrvMunition  // retail: Bullet
@@ -793,7 +793,7 @@ class CSrvBullet : public CSrvMunition  // retail: Bullet
 public:
     unsigned int GetTypeBits() const override;
     bool Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned int const& id) override;
+    bool Find(WorldObjectID const& id) override;
     bool Update(float dt) override;
     void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
     void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
@@ -810,9 +810,9 @@ public:
     CSrvCounterMeasure();
 
     unsigned int GetTypeBits() const override;
-    bool Destroy(DestroyType kind, unsigned int objID) override;
+    bool Destroy(DestroyType kind, WorldObjectID objID) override;
     bool Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned int const& id) override;
+    bool Find(WorldObjectID const& id) override;
     bool Update(float dt) override;
     void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
     void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
@@ -836,7 +836,7 @@ public:
     virtual ~CSrvMedAsteroid();
 
     bool Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned int const& id) override;
+    bool Find(WorldObjectID const& id) override;
     void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
     void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
     void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;
@@ -850,7 +850,7 @@ public:
     virtual ~CSrvMedMine();
 
     bool Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned int const& id) override;
+    bool Find(WorldObjectID const& id) override;
     bool Update(float dt) override;
     void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
     void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
@@ -899,21 +899,21 @@ void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms)
 void Server_PumpPhantomEvents();
 
 // Also finds destroyed objects and objects between two systems (outSys is null then).
-bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSystem*& outSys);
+bool Server_FindObject(WorldObjectID const& id, CSrvGameObject*& outObj, CStarSystem*& outSys);
 
 // false for a destroyed object, too; outSys can be set then.
-bool Server_FindLiveObject(unsigned int id, CSrvGameObject*& outObj, CStarSystem*& outSys);
+bool Server_FindLiveObject(WorldObjectID id, CSrvGameObject*& outObj, CStarSystem*& outSys);
 
 // null when it does not exist.
-CSrvGameObject* Server_LookupGameObject(unsigned int objID);
+CSrvGameObject* Server_LookupGameObject(WorldObjectID objID);
 
 // null for a destroyed object, too.
-CSrvGameObject* Server_LookupLiveObject(unsigned int flid);
+CSrvGameObject* Server_LookupLiveObject(WorldObjectID flid);
 
 // Where a player who leaves a base appears. outObjID is 0 and outKind (the index in LaunchPos) is
 // -1 when it is not at an object. Clears the ExitedBaseID of the player.
 class Quaternion;
-void Server_GetLaunchPosition(GameClientID playerID, unsigned int* outObjID, int* outKind,
+void Server_GetLaunchPosition(GameClientID playerID, WorldObjectID* outObjID, int* outKind,
                               Vector* outPos, Quaternion* outOrient);
 
 // pub::ReportFreeTerminal writes the free terminal here during FREE_TERMINAL_REQUEST.

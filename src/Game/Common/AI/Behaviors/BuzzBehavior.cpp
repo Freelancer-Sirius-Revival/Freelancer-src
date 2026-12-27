@@ -602,7 +602,7 @@ void CBuzzBehavior::RunPassByStyle(AITarget const& target, IObjRW const* handle)
         break;
     case BUZZ_PASS_STRAIGHT_BY:
     {
-        m_Face.PublishTargetID(0);
+        m_Face.PublishTargetID(NO_OBJECT_ID);
         // z is the roll.
         Vector axis;
         axis.x = 0.0f;
@@ -611,7 +611,7 @@ void CBuzzBehavior::RunPassByStyle(AITarget const& target, IObjRW const* handle)
         m_Face.SetAxis(axis);
         m_Face.Update(m_DeltaTime);
 
-        m_Move.PublishTargetID(0);
+        m_Move.PublishTargetID(NO_OBJECT_ID);
         m_Move.SetThrottle(1.0f);
         MoveAlongHeading();
         break;

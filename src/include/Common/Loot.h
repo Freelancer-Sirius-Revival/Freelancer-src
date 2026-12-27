@@ -12,7 +12,7 @@ struct COMMON_API CLoot : public CSimple
 public:
     struct CreateParms : CSimple::CreateParms
     {
-        unsigned OwnerID;
+        WorldObjectID OwnerID;
         int NameID;          // 0 for the name of the contents
         Archetype::CEquipmentArchetype const* ContentsArch;
         unsigned Units;
@@ -37,7 +37,7 @@ protected:
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
 
 public:
-    unsigned GetOwner() const;  // retail: get_owner
+    WorldObjectID GetOwner() const;  // retail: get_owner
     unsigned GetUnits() const;  // retail: get_units
     float GetVolume() const;  // retail: get_volume
     float GetContentsHitPts() const;  // retail: get_contents_hit_pts
@@ -50,7 +50,7 @@ public:
     void RemoveUnits(unsigned count) { m_Units = m_Units - count; }
 
 private:
-    unsigned m_OwnerID;
+    WorldObjectID m_OwnerID;
     int m_NameID;                   // 0 for the name of the contents
     Archetype::CEquipmentArchetype const* m_ContentsArch;
     unsigned m_Units;

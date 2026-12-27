@@ -46,7 +46,7 @@ CSimple::CSimple(Class objectClass)
     m_CurrentZone = nullptr;
     m_ZoneImmersion = 0.0f;
     m_ObjectDB = nullptr;
-    m_ID = 0;
+    m_ID = NO_OBJECT_ID;
     m_OwnerPlayer = NO_CLIENT_ID;
     m_HitPts = 0.0f;
     m_CachedCenterOfMass = Vector{0.0f, 0.0f, 0.0f};
@@ -164,7 +164,7 @@ float CSimple::GetScannerInterference() const
 }
 
 // Retail: 0x06281160
-unsigned int const& CSimple::GetID() const
+WorldObjectID const& CSimple::GetID() const
 {
     return m_ID;
 }
@@ -228,7 +228,7 @@ void CSimple::Init(CreateParms const& parms)
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: ARCH(%s) ID(0x%X) CSimple::init(): "
                   "init_hit_pts (%f) greater than max (%f)",
-                  __FILE__, __LINE__, GetArchetype()->Nickname.GetLogString(), m_ID,
+                  __FILE__, __LINE__, GetArchetype()->Nickname.GetLogString(), (unsigned int)m_ID,
                   (double)parms.HitPts, (double)archMax);
             m_HitPts = archMax;
         }
@@ -238,7 +238,7 @@ void CSimple::Init(CreateParms const& parms)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ARCH(%s) ID(0x%X) CSimple::init(): "
               "Negative init_hit_pts (%f)",
-              __FILE__, __LINE__, GetArchetype()->Nickname.GetLogString(), m_ID,
+              __FILE__, __LINE__, GetArchetype()->Nickname.GetLogString(), (unsigned int)m_ID,
               (double)parms.HitPts);
         m_HitPts = HIT_PTS_NEGATIVE_FALLBACK;
     }

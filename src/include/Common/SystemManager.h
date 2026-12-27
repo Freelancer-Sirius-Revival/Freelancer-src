@@ -120,7 +120,7 @@ struct GunGroupSlot
 struct LauncherFireCacheSlot
 {
     unsigned char InUse = 0;
-    unsigned TargetID = 0;
+    WorldObjectID TargetID = NO_OBJECT_ID;
     unsigned short HardpointID = SUBOBJ_ID_NONE;
     float Age = 0.0f;               // in seconds
     float RefreshTimer = 0.0f;      // in seconds
@@ -270,8 +270,8 @@ struct FormationFollowerEnvelope
 // The trade lane of the leader.
 struct FollowerDirectiveOrder
 {
-    unsigned int EntranceRingID;
-    unsigned int NextRingID;
+    WorldObjectID EntranceRingID;
+    WorldObjectID NextRingID;
     unsigned char OrderPending;
     unsigned char MidLane;  // join between two rings
     float SpawnOffset;
@@ -293,12 +293,12 @@ private:
     // In radians.
     float m_FormationNarrowAngle;
     float m_FormationWideAngle;
-    unsigned m_OrderEntranceRingID;
-    unsigned m_OrderNextRingID;
+    WorldObjectID m_OrderEntranceRingID;
+    WorldObjectID m_OrderNextRingID;
     // The jump gate or hole that the leader has taken.
-    unsigned m_LeaderExitGateID;
+    WorldObjectID m_LeaderExitGateID;
     // What the leader docks with.
-    unsigned m_LeaderDockTargetID;
+    WorldObjectID m_LeaderDockTargetID;
     float m_OrderSpawnOffset;
     unsigned char m_OrderPending;
     unsigned char m_LeaderExitGateIDValid;
@@ -328,22 +328,22 @@ public:
     // Until the next SetFormationLeader or SetFollowLeader.
     void SuppressCurrentLeader();
 
-    bool IsIDAmongOwnerFormationFollowers(unsigned wantedID);
+    bool IsIDAmongOwnerFormationFollowers(WorldObjectID wantedID);
 
-    void SetLeaderDockTargetID(unsigned int value, unsigned char flag);
+    void SetLeaderDockTargetID(WorldObjectID value, unsigned char flag);
 
     // False for none; out then stays as it is.
-    unsigned char TryGetLeaderDockTargetID(unsigned int* out) const;
+    unsigned char TryGetLeaderDockTargetID(WorldObjectID* out) const;
 
-    void SetDirectiveOrder(unsigned char orderPending, unsigned int entranceRingID, unsigned int nextRingID,
+    void SetDirectiveOrder(unsigned char orderPending, WorldObjectID entranceRingID, WorldObjectID nextRingID,
                            unsigned char midLane, float spawnOffset);
     void GetDirectiveOrder(FollowerDirectiveOrder* out) const;
 
     // 0 for none.
-    void SetLeaderExitGateID(unsigned int value);
+    void SetLeaderExitGateID(WorldObjectID value);
 
     // False for none; out then stays as it is.
-    bool TryGetLeaderExitGateID(unsigned int* out) const;
+    bool TryGetLeaderExitGateID(WorldObjectID* out) const;
 
     // Null for none.
     IObjRW* GetFormationLeader() const;
@@ -416,7 +416,7 @@ public:
     // Also empties the list of targets.
     void SetObjectDB(IObjDB* objectDB);
 
-    void ClearFormationLeaderWatcherIfTarget(int targetID);
+    void ClearFormationLeaderWatcherIfTarget(WorldObjectID targetID);
 
     void NotifyPersonalityChanged();
 

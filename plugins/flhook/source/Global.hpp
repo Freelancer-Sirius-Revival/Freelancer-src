@@ -120,7 +120,7 @@ void StartResolver();
 void StopResolver();
 void TimerCheckResolveResults();
 
-void BaseDestroyed(uint objectId, ClientId clientBy);
+void BaseDestroyed(WorldObjectID objectId, ClientId clientBy);
 
 extern CRITICAL_SECTION csIPResolve;
 extern std::list<RESOLVE_IP> g_lstResolveIPs;

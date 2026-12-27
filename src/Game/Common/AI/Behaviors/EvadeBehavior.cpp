@@ -256,7 +256,7 @@ int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
             if (GetIfaceSpeed(WatchedObject(m_EvadedWatcher)) > EVADE_MIN_THREAT_SPEED &&
                 WatchedOutsideCone(m_EvadedWatcher, m_OwnerContext, m_EvadeConeCos))
             {
-                unsigned int const selfID = sys->SelfTarget.Iface->GetID();
+                WorldObjectID const selfID = sys->SelfTarget.Iface->GetID();
                 if (victim->GetID() == selfID)
                 {
                     return BEHAVIOR_READINESS_WEIGHTED;
@@ -455,7 +455,7 @@ bool CEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 }
 
 // Retail: 0x062c7870
-void CEvadeBehavior::OnObjectLeftSystem(unsigned int leftID)
+void CEvadeBehavior::OnObjectLeftSystem(WorldObjectID leftID)
 {
     if (!IsWatching(m_EvadedWatcher))
         return;

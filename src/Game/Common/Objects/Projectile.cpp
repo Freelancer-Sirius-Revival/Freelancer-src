@@ -46,7 +46,7 @@ namespace
 CProjectile::CProjectile(Class objectClass)
     : CSimple(objectClass)
 {
-    m_OwnerID = 0;
+    m_OwnerID = NO_OBJECT_ID;
     m_OwnerSafeTime = 0.0f;
 }
 
@@ -95,7 +95,7 @@ void CProjectile::SetDead()
 }
 
 // Retail: 0x062860a0
-unsigned int const& CProjectile::GetOwner() const
+WorldObjectID const& CProjectile::GetOwner() const
 {
     return m_OwnerID;
 }

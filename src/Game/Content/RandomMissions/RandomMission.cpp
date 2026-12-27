@@ -85,7 +85,7 @@ namespace
 
     // The factions and jump objects already reported in the log.
     std::set<ReputationGroupID> s_ReportedFactionsWithoutProps;
-    std::set<unsigned int> s_ReportedJumpsWithoutSystem;
+    std::set<WorldObjectID> s_ReportedJumpsWithoutSystem;
 
     struct CRmZoneEnumerator : public pub::System::CZoneEnumerator
     {
@@ -311,14 +311,14 @@ bool CRandomMissionLoader::IsRouteBlocked(StarSystemID fromSystem, StarSystemID 
         return true;
 
     bool blocked = false;
-    std::vector<unsigned int> lockedGates;
+    std::vector<WorldObjectID> lockedGates;
     CollectContentGateLocks(playerID, lockedGates);
     StarSystemID current = fromSystem;
     while (current != toSystem)
     {
-        unsigned int const connection =
+        WorldObjectID const connection =
             GetNextHopConnectionObject(current, toSystem, m_Mission->JumpPref);
-        if (connection == 0)
+        if (connection == NO_OBJECT_ID)
         {
             blocked = true;
             break;
@@ -476,7 +476,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(GameClientID playerID, CSyst
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: Jump object 0x%08x names goto system 0x%08x, which "
                         "does not exist; random missions do not search through it\n",
-                        __FILE__, __LINE__, jump.ObjectID, (unsigned int)jump.GotoSystem);
+                        __FILE__, __LINE__, (unsigned int)jump.ObjectID, (unsigned int)jump.GotoSystem);
             }
             continue;
         }

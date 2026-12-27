@@ -321,7 +321,7 @@ CObject* __cdecl CObject::Find(long engineInstanceID, Class objectClass)
 }
 
 // Retail: 0x062aeb00
-CObject* __cdecl CObject::Find(unsigned const& id, Class objectClass)
+CObject* __cdecl CObject::Find(WorldObjectID const& id, Class objectClass)
 {
     // Objects of three classes have no id.
     std::list<CObject*> const* list = ListForClass(objectClass);

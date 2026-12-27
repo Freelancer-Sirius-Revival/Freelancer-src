@@ -15,7 +15,7 @@ struct COMMON_API CProjectile : public CSimple
 public:
     struct CreateParms : CSimple::CreateParms
     {
-        unsigned OwnerID = 0;
+        WorldObjectID OwnerID = NO_OBJECT_ID;
     };
 
     explicit CProjectile(Class objectClass);
@@ -29,14 +29,14 @@ public:
     virtual void ExpireSafeTime() = 0;
 
     Archetype::CProjectileArchetype const* Projarch() const;  // retail: projarch
-    unsigned int const& GetOwner() const;  // retail: get_owner
+    WorldObjectID const& GetOwner() const;  // retail: get_owner
     bool IsAlive() const;  // retail: is_alive
     // A negative time protects the owner for ever.
     bool IsOwnerSafe() const;  // retail: is_owner_safe
     float GetLifetime() const { return m_Lifetime; }
 
 private:
-    unsigned m_OwnerID;
+    WorldObjectID m_OwnerID;
     float m_Lifetime;          // seconds
     float m_OwnerSafeTime;     // seconds
 };

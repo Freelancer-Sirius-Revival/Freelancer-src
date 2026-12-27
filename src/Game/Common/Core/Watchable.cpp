@@ -150,10 +150,10 @@ void BaseWatcher::SetPointer(CWatchable const* target)
 }
 
 // Retail: 0x062c2ab0
-unsigned int BaseWatcher::GetWatchedID() const
+WorldObjectID BaseWatcher::GetWatchedID() const
 {
     IObjRW const* const owner = ObjRwFromWatchable(m_Watched);
     if (owner == nullptr)
-        return 0;
+        return NO_OBJECT_ID;
     return owner->GetID();
 }

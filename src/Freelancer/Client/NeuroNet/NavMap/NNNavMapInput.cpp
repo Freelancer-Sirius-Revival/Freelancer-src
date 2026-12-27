@@ -172,7 +172,7 @@ void CNNNavMap::ShowItemInfoCard(NavMapItem* item)
     int const idsInfo = item->IDsInfo;
     unsigned char visit = GetPlayerVisitFlags(item->ID);
     visit = (unsigned char)(visit | item->Visit);
-    ShowInfoCard(idsName, idsInfo, visit, ObjectBaseID(item->ID));
+    ShowInfoCard(idsName, idsInfo, visit, ObjectBaseID((WorldObjectID)item->ID));
 }
 
 void CNNNavMap::RefreshWaypointButtons()
@@ -185,15 +185,15 @@ void CNNNavMap::RefreshWaypointButtons()
 }
 
 // A click on empty space, a waypoint or the player keeps its own position.
-unsigned CNNNavMap::SnapToWaypointTarget()
+WorldObjectID CNNNavMap::SnapToWaypointTarget()
 {
     NavMapItem const* const item = ItemAt(&m_ClickMapPos, false);
     if (item == nullptr || item->Kind == NAV_MAP_ITEM_WAYPOINT || item->Kind == NAV_MAP_ITEM_BEST_PATH ||
         item->Kind == NAV_MAP_ITEM_PLAYER)
-        return 0;
+        return NO_OBJECT_ID;
 
     m_ClickMapPos = item->Position;
-    return item->ID;
+    return (WorldObjectID)item->ID;
 }
 
 void CNNNavMap::AddClickedWaypoint()
@@ -203,7 +203,7 @@ void CNNNavMap::AddClickedWaypoint()
 
     SnapToWaypointTarget();
     Vector const pos = MapToWorld(m_ClickMapPos, m_SystemScale);
-    AddPlayerWaypoint(pos, m_CurrentSystem->GetID(), 0);
+    AddPlayerWaypoint(pos, m_CurrentSystem->GetID(), NO_OBJECT_ID);
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_WAYPOINT);
     HideObjectTools();
     if (m_BestPathObjectives)
@@ -216,7 +216,7 @@ void CNNNavMap::AddClickedWaypoint()
 
 void CNNNavMap::RequestClickedPath()
 {
-    unsigned const targetID = SnapToWaypointTarget();
+    WorldObjectID const targetID = SnapToWaypointTarget();
 
     Universe::ISystem const* const playerSystem =
         Universe::GetSystem(GetPlayerStarSystemID());
@@ -259,11 +259,11 @@ void CNNNavMap::ClearClickedWaypoint()
 NavMapItem* CNNNavMap::FindWaypointObject(NavMapItem const* marker) const
 {
     PlayerWaypointRecord const* const record = GetPlayerWaypoint(marker->Ordinal - 1);
-    if (record == nullptr || record->ObjectID == 0)
+    if (record == nullptr || record->ObjectID == NO_OBJECT_ID)
         return nullptr;
     for (NavMapItem* item : m_Items)
     {
-        if (item->Shown && item->ID == record->ObjectID)
+        if (item->Shown && (WorldObjectID)item->ID == record->ObjectID)
             return item;
     }
     return nullptr;
@@ -294,7 +294,7 @@ bool CNNNavMap::SelectClickedObject()
             CHUD_Waypoint::SelectBestPath(0);
         return true;
     }
-    SpaceSendSetTarget(item->ID, SUBOBJ_ID_NONE);
+    SpaceSendSetTarget((WorldObjectID)item->ID, SUBOBJ_ID_NONE);
     return true;
 }
 
@@ -867,13 +867,13 @@ void CNNNavMap::ShowObjectTools()
 }
 
 // Retail: 0x004978c0
-UniverseBaseID CNNNavMap::ObjectBaseID(unsigned objectID)
+UniverseBaseID CNNNavMap::ObjectBaseID(WorldObjectID objectID)
 {
     Universe::SystemObject object;
     unsigned const count = (unsigned)m_CurrentSystem->GetObjectCount();
     for (unsigned index = 0; index < count; ++index)
     {
-        if (m_CurrentSystem->GetSystemObject(index, &object) && CreateID(object.Nickname.Data) == objectID)
+        if (m_CurrentSystem->GetSystemObject(index, &object) && (WorldObjectID)CreateID(object.Nickname.Data) == objectID)
             return object.BaseID;
     }
     return NO_BASE_ID;

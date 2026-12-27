@@ -59,7 +59,7 @@ void ClientObjDB_ProcessCollisions();
 // Only in multiplayer. Sends the positions of the ships of this client to the server.
 void ClientObjDB_UpdateRemotePhysics(float dt);
 // Null for the id 0.
-CClientGameobj* ClientObjDB_FindObject(unsigned objectID, ClientGameobjKind kind);
+CClientGameobj* ClientObjDB_FindObject(WorldObjectID objectID, ClientGameobjKind kind);
 
 // Searches all kinds that can be found by id.
 constexpr ClientGameobjKind ANY_GAMEOBJ_KIND = ClientGameobjKind::NONE;

@@ -18,15 +18,15 @@ CContentGuide* GetShipGuide(CContentSpaceObj* ship);
 class CGcsLineLaunchClearance : public CGcsLine
 {
 public:
-    CGcsLineLaunchClearance(CSystemInfo* system, unsigned int speaker,
-                            unsigned int listener, TerminalType terminalType);
+    CGcsLineLaunchClearance(CSystemInfo* system, WorldObjectID speaker,
+                            WorldObjectID listener, TerminalType terminalType);
 };
 
 // "Acknowledged."
 class CGcsLineAck : public CGcsLine
 {
 public:
-    CGcsLineAck(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLineAck(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 };
 
 // The lines of CGcsDockConversation.
@@ -35,7 +35,7 @@ public:
 class CGcsLineDockRequest : public CGcsLine
 {
 public:
-    CGcsLineDockRequest(CSystemInfo* system, unsigned int speaker, unsigned int listener,
+    CGcsLineDockRequest(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener,
                         TerminalType dockType);
 };
 
@@ -43,14 +43,14 @@ public:
 class CGcsLineDockHostile : public CGcsLine
 {
 public:
-    CGcsLineDockHostile(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLineDockHostile(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 };
 
 // The dock grants the request and names the terminal; a landing ring has no number.
 class CGcsLineDockGranted : public CGcsLine
 {
 public:
-    CGcsLineDockGranted(CSystemInfo* system, unsigned int speaker, unsigned int listener,
+    CGcsLineDockGranted(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener,
                         TerminalType dockType, int dockIndex);
 };
 
@@ -58,14 +58,14 @@ public:
 class CGcsLineDockStandby : public CGcsLine
 {
 public:
-    CGcsLineDockStandby(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLineDockStandby(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 };
 
 // The dock has no terminal for a ship of this size.
 class CGcsLineDockDenied : public CGcsLine
 {
 public:
-    CGcsLineDockDenied(CSystemInfo* system, unsigned int speaker, unsigned int listener,
+    CGcsLineDockDenied(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener,
                        TerminalType dockType);
 };
 
@@ -73,15 +73,15 @@ public:
 class CGcsLineDockNowCleared : public CGcsLine
 {
 public:
-    CGcsLineDockNowCleared(CSystemInfo* system, unsigned int speaker,
-                           unsigned int listener, TerminalType dockType);
+    CGcsLineDockNowCleared(CSystemInfo* system, WorldObjectID speaker,
+                           WorldObjectID listener, TerminalType dockType);
 };
 
 // The leader at a jump gate or hole: it is open, and where it leads.
 class CGcsLineJumpGateOpen : public CGcsLine
 {
 public:
-    CGcsLineJumpGateOpen(CSystemInfo* system, unsigned int speaker, unsigned int listener,
+    CGcsLineJumpGateOpen(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener,
                          StarSystemID targetSystem);
 };
 
@@ -89,31 +89,31 @@ public:
 class CGcsLineJumpGateDelayed : public CGcsLine
 {
 public:
-    CGcsLineJumpGateDelayed(CSystemInfo* system, unsigned int speaker,
-                            unsigned int listener, StarSystemID targetSystem);
+    CGcsLineJumpGateDelayed(CSystemInfo* system, WorldObjectID speaker,
+                            WorldObjectID listener, StarSystemID targetSystem);
 };
 
 // The leader at a jump gate: it is open after the delay.
 class CGcsLineJumpGateOpenAfterDelay : public CGcsLine
 {
 public:
-    CGcsLineJumpGateOpenAfterDelay(CSystemInfo* system, unsigned int speaker,
-                                   unsigned int listener);
+    CGcsLineJumpGateOpenAfterDelay(CSystemInfo* system, WorldObjectID speaker,
+                                   WorldObjectID listener);
 };
 
 // The leader at a trade lane ring.
 class CGcsLineTradeLaneStart : public CGcsLine
 {
 public:
-    CGcsLineTradeLaneStart(CSystemInfo* system, unsigned int speaker,
-                           unsigned int listener);
+    CGcsLineTradeLaneStart(CSystemInfo* system, WorldObjectID speaker,
+                           WorldObjectID listener);
 };
 
 // The leader at the dock thanks its escort.
 class CGcsLineThisOurStop : public CGcsLine
 {
 public:
-    CGcsLineThisOurStop(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLineThisOurStop(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 };
 
 // The lines of CGcsDockHailConversation.
@@ -122,7 +122,7 @@ public:
 class CGcsLineDockHail : public CGcsLine
 {
 public:
-    CGcsLineDockHail(CSystemInfo* system, unsigned int speaker, unsigned int listener,
+    CGcsLineDockHail(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener,
                      float attitude);
 };
 
@@ -130,60 +130,60 @@ public:
 class CGcsLineDockHailReceived : public CGcsLine
 {
 public:
-    CGcsLineDockHailReceived(CSystemInfo* system, unsigned int speaker,
-                             unsigned int listener);
+    CGcsLineDockHailReceived(CSystemInfo* system, WorldObjectID speaker,
+                             WorldObjectID listener);
 };
 
 // The ship identifies itself.
 class CGcsLineHaileeDataSubmit : public CGcsLine
 {
 public:
-    CGcsLineHaileeDataSubmit(CSystemInfo* system, unsigned int speaker,
-                             unsigned int listener);
+    CGcsLineHaileeDataSubmit(CSystemInfo* system, WorldObjectID speaker,
+                             WorldObjectID listener);
 };
 
 // The answer of a refused ship.
 class CGcsLineHaileeAngry : public CGcsLine
 {
 public:
-    CGcsLineHaileeAngry(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLineHaileeAngry(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 };
 
 // Names the place the ship's guide leads to.
 class CGcsLineGoingTo : public CGcsLine
 {
 public:
-    CGcsLineGoingTo(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLineGoingTo(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 };
 
 // Names the place the patrol comes from.
 class CGcsLinePatrolIDHome : public CGcsLine
 {
 public:
-    CGcsLinePatrolIDHome(CSystemInfo* system, unsigned int speaker,
-                         unsigned int listener);
+    CGcsLinePatrolIDHome(CSystemInfo* system, WorldObjectID speaker,
+                         WorldObjectID listener);
 };
 
 // How many points of its path the patrol still has to visit.
 class CGcsLinePatrolStatus : public CGcsLine
 {
 public:
-    CGcsLinePatrolStatus(CSystemInfo* system, unsigned int speaker,
-                         unsigned int listener);
+    CGcsLinePatrolStatus(CSystemInfo* system, WorldObjectID speaker,
+                         WorldObjectID listener);
 };
 
 // What the trader brings to its destination, or what it wants to buy there.
 class CGcsLineTradeStatus : public CGcsLine
 {
 public:
-    CGcsLineTradeStatus(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLineTradeStatus(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 };
 
 // Names the place the trader comes from.
 class CGcsLineTradeIDHome : public CGcsLine
 {
 public:
-    CGcsLineTradeIDHome(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLineTradeIDHome(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 };
 
 // The lines of CGcsPlayerHailConversation: an NPC answers a player.
@@ -192,24 +192,24 @@ public:
 class CGcsLinePlayerHailBlowOff : public CGcsLine
 {
 public:
-    CGcsLinePlayerHailBlowOff(CSystemInfo* system, unsigned int speaker,
-                              unsigned int listener);
+    CGcsLinePlayerHailBlowOff(CSystemInfo* system, WorldObjectID speaker,
+                              WorldObjectID listener);
 };
 
 // The hailed ship is in combat.
 class CGcsLinePlayerHailCombatBlowOff : public CGcsLine
 {
 public:
-    CGcsLinePlayerHailCombatBlowOff(CSystemInfo* system, unsigned int speaker,
-                                    unsigned int listener);
+    CGcsLinePlayerHailCombatBlowOff(CSystemInfo* system, WorldObjectID speaker,
+                                    WorldObjectID listener);
 };
 
 // The hailed ship says its name.
 class CGcsLinePlayerHailIdentify : public CGcsLine
 {
 public:
-    CGcsLinePlayerHailIdentify(CSystemInfo* system, unsigned int speaker,
-                               unsigned int listener);
+    CGcsLinePlayerHailIdentify(CSystemInfo* system, WorldObjectID speaker,
+                               WorldObjectID listener);
 };
 
 // The lines of CGcsCombatConversation. They have no listener unless one is given.
@@ -218,100 +218,100 @@ public:
 class CGcsLineCombatDeathSympathy : public CGcsLine
 {
 public:
-    CGcsLineCombatDeathSympathy(CSystemInfo* system, unsigned int speaker);
+    CGcsLineCombatDeathSympathy(CSystemInfo* system, WorldObjectID speaker);
 };
 
 // The speaker is the new leader.
 class CGcsLineCombatTakingLead : public CGcsLine
 {
 public:
-    CGcsLineCombatTakingLead(CSystemInfo* system, unsigned int speaker);
+    CGcsLineCombatTakingLead(CSystemInfo* system, WorldObjectID speaker);
 };
 
 // The speaker is dying.
 class CGcsLineCombatScream : public CGcsLine
 {
 public:
-    CGcsLineCombatScream(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLineCombatScream(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 };
 
 // The speaker has destroyed a ship.
 class CGcsLineCombatBrag : public CGcsLine
 {
 public:
-    CGcsLineCombatBrag(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLineCombatBrag(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 };
 
 // Another recording below 0.49 relative health.
 class CGcsLineCombatTakingDamage : public CGcsLine
 {
 public:
-    CGcsLineCombatTakingDamage(CSystemInfo* system, unsigned int speaker,
-                               unsigned int listener, float health);
+    CGcsLineCombatTakingDamage(CSystemInfo* system, WorldObjectID speaker,
+                               WorldObjectID listener, float health);
 };
 
 // Another recording below 0.33 relative health of the victim.
 class CGcsLineCombatInflictingDamage : public CGcsLine
 {
 public:
-    CGcsLineCombatInflictingDamage(CSystemInfo* system, unsigned int speaker,
-                                   unsigned int listener, float health);
+    CGcsLineCombatInflictingDamage(CSystemInfo* system, WorldObjectID speaker,
+                                   WorldObjectID listener, float health);
 };
 
 // The speaker is in someone's sights.
 class CGcsLineCombatInSights : public CGcsLine
 {
 public:
-    CGcsLineCombatInSights(CSystemInfo* system, unsigned int speaker,
-                           unsigned int listener);
+    CGcsLineCombatInSights(CSystemInfo* system, WorldObjectID speaker,
+                           WorldObjectID listener);
 };
 
 // The speaker has a target in its sights.
 class CGcsLineCombatHasInSights : public CGcsLine
 {
 public:
-    CGcsLineCombatHasInSights(CSystemInfo* system, unsigned int speaker,
-                              unsigned int listener);
+    CGcsLineCombatHasInSights(CSystemInfo* system, WorldObjectID speaker,
+                              WorldObjectID listener);
 };
 
 // A wingman returns to its formation.
 class CGcsLineCombatRejoiningForm : public CGcsLine
 {
 public:
-    CGcsLineCombatRejoiningForm(CSystemInfo* system, unsigned int speaker,
-                                unsigned int listener);
+    CGcsLineCombatRejoiningForm(CSystemInfo* system, WorldObjectID speaker,
+                                WorldObjectID listener);
 };
 
 // The leader ends the fight.
 class CGcsLineCombatOrderDisengage : public CGcsLine
 {
 public:
-    CGcsLineCombatOrderDisengage(CSystemInfo* system, unsigned int speaker,
-                                 unsigned int listener);
+    CGcsLineCombatOrderDisengage(CSystemInfo* system, WorldObjectID speaker,
+                                 WorldObjectID listener);
 };
 
 // The fight is over.
 class CGcsLineCombatAllClear : public CGcsLine
 {
 public:
-    CGcsLineCombatAllClear(CSystemInfo* system, unsigned int speaker,
-                           unsigned int listener);
+    CGcsLineCombatAllClear(CSystemInfo* system, WorldObjectID speaker,
+                           WorldObjectID listener);
 };
 
 // The leader orders the formation back to its trade route.
 class CGcsLineCombatResumeTrade : public CGcsLine
 {
 public:
-    CGcsLineCombatResumeTrade(CSystemInfo* system, unsigned int speaker,
-                              unsigned int listener);
+    CGcsLineCombatResumeTrade(CSystemInfo* system, WorldObjectID speaker,
+                              WorldObjectID listener);
 };
 
 // The leader orders the formation back to its patrol.
 class CGcsLineCombatResumePatrol : public CGcsLine
 {
 public:
-    CGcsLineCombatResumePatrol(CSystemInfo* system, unsigned int speaker,
-                               unsigned int listener);
+    CGcsLineCombatResumePatrol(CSystemInfo* system, WorldObjectID speaker,
+                               WorldObjectID listener);
 };
 
 // Names the target. The target is not the listener: the comm is addressed to nobody, and the
@@ -319,16 +319,16 @@ public:
 class CGcsLineCombatEngaging : public CGcsLine
 {
 public:
-    CGcsLineCombatEngaging(CSystemInfo* system, unsigned int speaker,
-                           unsigned int targetID);
+    CGcsLineCombatEngaging(CSystemInfo* system, WorldObjectID speaker,
+                           WorldObjectID targetID);
 };
 
 // The speaker does not attack: the enemy is too strong or too far away.
 class CGcsLineCombatNoEngaging : public CGcsLine
 {
 public:
-    CGcsLineCombatNoEngaging(CSystemInfo* system, unsigned int speaker,
-                             unsigned int listener,
+    CGcsLineCombatNoEngaging(CSystemInfo* system, WorldObjectID speaker,
+                             WorldObjectID listener,
                              pub::AI::CContentCallback::CSNType reason);
 };
 
@@ -336,24 +336,24 @@ public:
 class CGcsLineCombatAskEngage : public CGcsLine
 {
 public:
-    CGcsLineCombatAskEngage(CSystemInfo* system, unsigned int speaker,
-                            unsigned int listener);
+    CGcsLineCombatAskEngage(CSystemInfo* system, WorldObjectID speaker,
+                            WorldObjectID listener);
 };
 
 // The leader orders the attack.
 class CGcsLineCombatOrderEngage : public CGcsLine
 {
 public:
-    CGcsLineCombatOrderEngage(CSystemInfo* system, unsigned int speaker,
-                              unsigned int listener);
+    CGcsLineCombatOrderEngage(CSystemInfo* system, WorldObjectID speaker,
+                              WorldObjectID listener);
 };
 
 // The leader forbids the attack and gives the reason.
 class CGcsLineCombatOrderNoEngage : public CGcsLine
 {
 public:
-    CGcsLineCombatOrderNoEngage(CSystemInfo* system, unsigned int speaker,
-                                unsigned int listener,
+    CGcsLineCombatOrderNoEngage(CSystemInfo* system, WorldObjectID speaker,
+                                WorldObjectID listener,
                                 pub::AI::CContentCallback::CSNType reason);
 };
 
@@ -361,40 +361,40 @@ public:
 class CGcsLineCombatEnemySighted : public CGcsLine
 {
 public:
-    CGcsLineCombatEnemySighted(CSystemInfo* system, unsigned int speaker,
-                               unsigned int listener);
+    CGcsLineCombatEnemySighted(CSystemInfo* system, WorldObjectID speaker,
+                               WorldObjectID listener);
 };
 
 // Asks the listener for help.
 class CGcsLineCombatAskForHelp : public CGcsLine
 {
 public:
-    CGcsLineCombatAskForHelp(CSystemInfo* system, unsigned int speaker,
-                             unsigned int listener);
+    CGcsLineCombatAskForHelp(CSystemInfo* system, WorldObjectID speaker,
+                             WorldObjectID listener);
 };
 
 // Comes to help the listener.
 class CGcsLineCombatComingIn : public CGcsLine
 {
 public:
-    CGcsLineCombatComingIn(CSystemInfo* system, unsigned int speaker,
-                           unsigned int listener);
+    CGcsLineCombatComingIn(CSystemInfo* system, WorldObjectID speaker,
+                           WorldObjectID listener);
 };
 
 // Offers the listener help.
 class CGcsLineCombatOfferHelp : public CGcsLine
 {
 public:
-    CGcsLineCombatOfferHelp(CSystemInfo* system, unsigned int speaker,
-                            unsigned int listener);
+    CGcsLineCombatOfferHelp(CSystemInfo* system, WorldObjectID speaker,
+                            WorldObjectID listener);
 };
 
 // The leader orders the retreat to the place its guide comes from and gives the reason.
 class CGcsLineCombatRetreatTowards : public CGcsLine
 {
 public:
-    CGcsLineCombatRetreatTowards(CSystemInfo* system, unsigned int speaker,
-                                 unsigned int listener,
+    CGcsLineCombatRetreatTowards(CSystemInfo* system, WorldObjectID speaker,
+                                 WorldObjectID listener,
                                  pub::AI::CContentCallback::FleeReason reason);
 };
 
@@ -402,8 +402,8 @@ public:
 class CGcsLineCombatAnnounceFlee : public CGcsLine
 {
 public:
-    CGcsLineCombatAnnounceFlee(CSystemInfo* system, unsigned int speaker,
-                               unsigned int listener,
+    CGcsLineCombatAnnounceFlee(CSystemInfo* system, WorldObjectID speaker,
+                               WorldObjectID listener,
                                pub::AI::CContentCallback::FleeReason reason);
 };
 
@@ -411,23 +411,23 @@ public:
 class CGcsLineCombatFriendlyFire : public CGcsLine
 {
 public:
-    CGcsLineCombatFriendlyFire(CSystemInfo* system, unsigned int speaker,
-                               unsigned int listener);
+    CGcsLineCombatFriendlyFire(CSystemInfo* system, WorldObjectID speaker,
+                               WorldObjectID listener);
 };
 
 // The fight has moved far from the place where it began.
 class CGcsLineCombatDrift : public CGcsLine
 {
 public:
-    CGcsLineCombatDrift(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLineCombatDrift(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 };
 
 // A station reports that the fight is over.
 class CGcsLineStationAllClear : public CGcsLine
 {
 public:
-    CGcsLineStationAllClear(CSystemInfo* system, unsigned int speaker,
-                            unsigned int listener);
+    CGcsLineStationAllClear(CSystemInfo* system, WorldObjectID speaker,
+                            WorldObjectID listener);
 };
 
 // A station under attack warns all ships or mans its turrets. A station without a voice name
@@ -435,7 +435,7 @@ public:
 class CGcsLineStationEngage : public CGcsLine
 {
 public:
-    CGcsLineStationEngage(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLineStationEngage(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 };
 
 // The lines of CGcsScanConversation.
@@ -444,52 +444,52 @@ public:
 class CGcsLineScanAnnounce : public CGcsLine
 {
 public:
-    CGcsLineScanAnnounce(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLineScanAnnounce(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 };
 
 class CGcsLineScanNothingFound : public CGcsLine
 {
 public:
-    CGcsLineScanNothingFound(CSystemInfo* system, unsigned int speaker,
-                             unsigned int listener);
+    CGcsLineScanNothingFound(CSystemInfo* system, WorldObjectID speaker,
+                             WorldObjectID listener);
 };
 
 class CGcsLineScanOrderDrop : public CGcsLine
 {
 public:
-    CGcsLineScanOrderDrop(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLineScanOrderDrop(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 };
 
 class CGcsLineScanRefuse : public CGcsLine
 {
 public:
-    CGcsLineScanRefuse(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLineScanRefuse(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 };
 
 class CGcsLineScanComply : public CGcsLine
 {
 public:
-    CGcsLineScanComply(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLineScanComply(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 };
 
 class CGcsLineScanAngry : public CGcsLine
 {
 public:
-    CGcsLineScanAngry(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLineScanAngry(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 };
 
 class CGcsLineScanHappy : public CGcsLine
 {
 public:
-    CGcsLineScanHappy(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLineScanHappy(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 };
 
 // The listener is the ship that took the loot, not the scanned ship.
 class CGcsLineScanLootDestroyed : public CGcsLine
 {
 public:
-    CGcsLineScanLootDestroyed(CSystemInfo* system, unsigned int speaker,
-                              unsigned int listener);
+    CGcsLineScanLootDestroyed(CSystemInfo* system, WorldObjectID speaker,
+                              WorldObjectID listener);
 };
 
 // The lines of CGcsFidgetConversation. They have no listener unless one is given.
@@ -497,69 +497,69 @@ public:
 class CGcsLineFidgetTradeRumor : public CGcsLine
 {
 public:
-    CGcsLineFidgetTradeRumor(CSystemInfo* system, unsigned int speaker,
-                             unsigned int listener);
+    CGcsLineFidgetTradeRumor(CSystemInfo* system, WorldObjectID speaker,
+                             WorldObjectID listener);
 };
 
 // The trader has heard something about the good.
 class CGcsLineFidgetTradeIHear : public CGcsLine
 {
 public:
-    CGcsLineFidgetTradeIHear(CSystemInfo* system, unsigned int speaker,
-                             unsigned int listener, TradeGoodID good);
+    CGcsLineFidgetTradeIHear(CSystemInfo* system, WorldObjectID speaker,
+                             WorldObjectID listener, TradeGoodID good);
 };
 
 class CGcsLineFidgetTradeSimple : public CGcsLine
 {
 public:
-    CGcsLineFidgetTradeSimple(CSystemInfo* system, unsigned int speaker,
-                              unsigned int listener);
+    CGcsLineFidgetTradeSimple(CSystemInfo* system, WorldObjectID speaker,
+                              WorldObjectID listener);
 };
 
 // The leader asks its wingmen for their status.
 class CGcsLineFidgetStatusQuery : public CGcsLine
 {
 public:
-    CGcsLineFidgetStatusQuery(CSystemInfo* system, unsigned int speaker,
-                              unsigned int listener);
+    CGcsLineFidgetStatusQuery(CSystemInfo* system, WorldObjectID speaker,
+                              WorldObjectID listener);
 };
 
 // The wingman reports its damage to the leader.
 class CGcsLineFidgetStatusReport : public CGcsLine
 {
 public:
-    CGcsLineFidgetStatusReport(CSystemInfo* system, unsigned int speaker,
-                               unsigned int listener);
+    CGcsLineFidgetStatusReport(CSystemInfo* system, WorldObjectID speaker,
+                               WorldObjectID listener);
 };
 
 class CGcsLineFidgetPatrolRumor : public CGcsLine
 {
 public:
-    CGcsLineFidgetPatrolRumor(CSystemInfo* system, unsigned int speaker,
-                              unsigned int listener);
+    CGcsLineFidgetPatrolRumor(CSystemInfo* system, WorldObjectID speaker,
+                              WorldObjectID listener);
 };
 
 class CGcsLineFidgetPatrolSimple : public CGcsLine
 {
 public:
-    CGcsLineFidgetPatrolSimple(CSystemInfo* system, unsigned int speaker,
-                               unsigned int listener);
+    CGcsLineFidgetPatrolSimple(CSystemInfo* system, WorldObjectID speaker,
+                               WorldObjectID listener);
 };
 
 // The wingman asks the leader how many points of the patrol are left.
 class CGcsLineFidgetWaypointQuery : public CGcsLine
 {
 public:
-    CGcsLineFidgetWaypointQuery(CSystemInfo* system, unsigned int speaker,
-                                unsigned int listener);
+    CGcsLineFidgetWaypointQuery(CSystemInfo* system, WorldObjectID speaker,
+                                WorldObjectID listener);
 };
 
 // The leader answers CGcsLineFidgetWaypointQuery.
 class CGcsLineFidgetPatrolStatus : public CGcsLine
 {
 public:
-    CGcsLineFidgetPatrolStatus(CSystemInfo* system, unsigned int speaker,
-                               unsigned int listener);
+    CGcsLineFidgetPatrolStatus(CSystemInfo* system, WorldObjectID speaker,
+                               WorldObjectID listener);
 };
 
 // A conversation about an event in a system. The constructor of each class adds the lines. The
@@ -594,8 +594,8 @@ public:
     bool IsValid() const override;
 
 private:
-    unsigned int m_Speaker;               // the station
-    unsigned int m_Listener;              // the ship
+    WorldObjectID m_Speaker;              // the station
+    WorldObjectID m_Listener;             // the ship
 };
 
 // A ship asks a dock for a terminal and gets the answer. At a jump gate, jump hole or trade
@@ -609,8 +609,8 @@ public:
     bool IsValid() const override;
 
 private:
-    unsigned int m_Speaker;               // the dock target
-    unsigned int m_Listener;              // the ship
+    WorldObjectID m_Speaker;              // the dock target
+    WorldObjectID m_Listener;             // the ship
     int m_DockIndex;
     TerminalType m_DockType;
     // Access denied and the higher values have no line.
@@ -626,8 +626,8 @@ public:
     explicit CGcsLaunchConversation(CGcsLaunchEvent const* event);
 
 private:
-    unsigned int m_Speaker;               // the dock
-    unsigned int m_Listener;              // the ship
+    WorldObjectID m_Speaker;              // the dock
+    WorldObjectID m_Listener;             // the ship
     TerminalType m_TerminalType;
 };
 
@@ -651,8 +651,8 @@ public:
     explicit CGcsScanConversation(CGcsScanEvent const* event);
 
 private:
-    unsigned int m_Speaker;               // the patrol
-    unsigned int m_Listener;              // the scanned ship
+    WorldObjectID m_Speaker;              // the patrol
+    WorldObjectID m_Listener;             // the scanned ship
 };
 
 // The combat events.
@@ -663,16 +663,16 @@ public:
 
 private:
     // One function per event type.
-    void AddDamagedLines(unsigned int objectA, unsigned int objectB, float health);
+    void AddDamagedLines(WorldObjectID objectA, WorldObjectID objectB, float health);
     // The killer brags, the victim screams, or the victim's leader mourns it.
-    void AddKilledLines(unsigned int objectA, unsigned int objectB);
-    void AddInSightsLines(unsigned int objectA, unsigned int objectB);
-    void AddEngageLines(unsigned int objectA, unsigned int objectB);
-    void AddCombatOverLines(CGcsCombatOverEvent const* event, unsigned int objectA);
-    void AddNoEngageLines(CGcsCombatNoEngageEvent const* event, unsigned int objectA);
+    void AddKilledLines(WorldObjectID objectA, WorldObjectID objectB);
+    void AddInSightsLines(WorldObjectID objectA, WorldObjectID objectB);
+    void AddEngageLines(WorldObjectID objectA, WorldObjectID objectB);
+    void AddCombatOverLines(CGcsCombatOverEvent const* event, WorldObjectID objectA);
+    void AddNoEngageLines(CGcsCombatNoEngageEvent const* event, WorldObjectID objectA);
     // A offers B its help, or B asks A for help and A comes.
-    void AddHelpLines(unsigned int objectA, unsigned int objectB);
-    void AddFleeLines(CGcsCombatFleeEvent const* event, unsigned int objectA);
+    void AddHelpLines(WorldObjectID objectA, WorldObjectID objectB);
+    void AddFleeLines(CGcsCombatFleeEvent const* event, WorldObjectID objectA);
     // Every NPC wingman of the formation acknowledges.
     void AddFormationAcks(CContentShipBase const* ship);
     // The leader reports the enemy, or an NPC wingman asks to attack.

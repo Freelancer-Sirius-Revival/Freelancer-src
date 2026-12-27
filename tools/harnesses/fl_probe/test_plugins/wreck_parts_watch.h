@@ -30,7 +30,7 @@ namespace WreckPartsWatch
     // null while the system is not loaded.
     inline CObject* FindSolar(char const* nickname)
     {
-        CObject* const object = CObject::Find((unsigned int)CreateID(nickname), CObject::CLASS_SOLAR);
+        CObject* const object = CObject::Find((WorldObjectID)CreateID(nickname), CObject::CLASS_SOLAR);
         if (object != nullptr)
             object->Release();
         return object;

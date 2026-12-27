@@ -59,7 +59,7 @@ public:
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
-    void Trigger(unsigned sourceID, unsigned short subObjID) override;
+    void Trigger(WorldObjectID sourceID, unsigned short subObjID) override;
     // Also puts out the other fuse.
     void UnTrigger(unsigned short subObjID) override;
 
@@ -76,7 +76,7 @@ public:
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
-    void Trigger(unsigned sourceID, unsigned short subObjID) override;
+    void Trigger(WorldObjectID sourceID, unsigned short subObjID) override;
 };
 
 // [damage_root] damages the hull.
@@ -87,7 +87,7 @@ public:
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
-    void Trigger(unsigned sourceID, unsigned short subObjID) override;
+    void Trigger(WorldObjectID sourceID, unsigned short subObjID) override;
 
 private:
     int m_Hitpoints;    // hitpoints
@@ -103,7 +103,7 @@ public:
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
-    void Trigger(unsigned sourceID, unsigned short subObjID) override;
+    void Trigger(WorldObjectID sourceID, unsigned short subObjID) override;
 
 private:
     void PickLivingGroup();
@@ -120,7 +120,7 @@ public:
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
-    void Trigger(unsigned sourceID, unsigned short subObjID) override;
+    void Trigger(WorldObjectID sourceID, unsigned short subObjID) override;
 
 private:
     CacheString m_GroupName; // group_name
@@ -138,7 +138,7 @@ public:
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
-    void Trigger(unsigned sourceID, unsigned short subObjID) override;
+    void Trigger(WorldObjectID sourceID, unsigned short subObjID) override;
 
 private:
     CacheString m_Hardpoint; // hardpoint
@@ -154,7 +154,7 @@ public:
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
-    void Trigger(unsigned sourceID, unsigned short subObjID) override;
+    void Trigger(WorldObjectID sourceID, unsigned short subObjID) override;
 
 private:
     CacheString m_Hardpoint; // hardpoint
@@ -171,7 +171,7 @@ public:
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
-    void Trigger(unsigned sourceID, unsigned short subObjID) override;
+    void Trigger(WorldObjectID sourceID, unsigned short subObjID) override;
 
 private:
     CacheString m_Hardpoint; // hardpoint
@@ -189,7 +189,7 @@ public:
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
-    void Trigger(unsigned sourceID, unsigned short subObjID) override;
+    void Trigger(WorldObjectID sourceID, unsigned short subObjID) override;
 
 private:
     void TumbleShip();
@@ -211,7 +211,7 @@ public:
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
-    void Trigger(unsigned sourceID, unsigned short subObjID) override;
+    void Trigger(WorldObjectID sourceID, unsigned short subObjID) override;
 
 private:
     bool m_TurnOn; // turn_on
@@ -225,7 +225,7 @@ public:
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
-    void Trigger(unsigned sourceID, unsigned short subObjID) override;
+    void Trigger(WorldObjectID sourceID, unsigned short subObjID) override;
 
 private:
     CacheString m_OriginHardpoint; // origin_hardpoint

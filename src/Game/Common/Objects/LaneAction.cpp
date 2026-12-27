@@ -86,7 +86,7 @@ CLaneAction::CLaneAction(IObjInspect const* entranceRing, IObjInspect const* sec
     m_TradelaneObjWatcher.Set(traveller);
     m_EntranceRingID = entranceRing->GetID();
 
-    unsigned nextRingID = 0;
+    WorldObjectID nextRingID = NO_OBJECT_ID;
     entranceRing->TraverseRings(nextRingID, true);
     m_Forward = nextRingID == secondRing->GetID();
 
@@ -194,9 +194,9 @@ void CLaneAction::InitializeApproach(bool midLane)
     {
         // The ship starts between two rings. The first leg can also be the last.
         m_LaneState = LANE_CRUISE;
-        unsigned nextRingID = 0;
+        WorldObjectID nextRingID = NO_OBJECT_ID;
         WatchedObject(m_LegEndRing)->TraverseRings(nextRingID, m_Forward);
-        if (nextRingID == 0)
+        if (nextRingID == NO_OBJECT_ID)
         {
             m_LaneState = LANE_LAST_LEG;
         }
@@ -322,13 +322,13 @@ void CLaneAction::AdvanceRingLeg(float& progress)
     if (objDB == nullptr)
         return;
 
-    unsigned nextRingID = 0;
+    WorldObjectID nextRingID = NO_OBJECT_ID;
     IObjRW const* const reachedRing = WatchedObject(m_LegEndRing);
     if (reachedRing != nullptr)
         reachedRing->TraverseRings(nextRingID, m_Forward);
     m_LegStartXform = m_LegEndXform;
 
-    IObjRW const* const nextRing = nextRingID != 0 ? objDB->FindByID(&nextRingID) : nullptr;
+    IObjRW const* const nextRing = nextRingID != NO_OBJECT_ID ? objDB->FindByID(&nextRingID) : nullptr;
     if (nextRing != nullptr)
     {
         SetLegEnd(nextRing);
@@ -338,25 +338,25 @@ void CLaneAction::AdvanceRingLeg(float& progress)
 
         if (m_LaneState != LANE_LAST_LEG)
         {
-            unsigned afterNextID = nextRingID;
+            WorldObjectID afterNextID = nextRingID;
             nextRing->TraverseRings(afterNextID, m_Forward);
-            if (afterNextID == 0)
+            if (afterNextID == NO_OBJECT_ID)
                 m_LaneState = LANE_LAST_LEG;
         }
     }
     else
     {
         // The lane ends here.
-        if (nextRingID != 0)
+        if (nextRingID != NO_OBJECT_ID)
         {
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: Tradelane ring 0x%08x has a %s that does not exist, 0x%08x; "
                     "the ship leaves the lane\n",
-                    __FILE__, __LINE__, m_LegStartXform.RingID, m_Forward ? "next_ring" : "prev_ring",
-                    nextRingID);
+                    __FILE__, __LINE__, (unsigned int)m_LegStartXform.RingID, m_Forward ? "next_ring" : "prev_ring",
+                    (unsigned int)nextRingID);
         }
         m_LegEndRing.Set(nullptr);
-        m_LegEndXform.RingID = 0;
+        m_LegEndXform.RingID = NO_OBJECT_ID;
         m_LaneState = LANE_LEAVING;
     }
 }
@@ -476,7 +476,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
     }
 
     // A disruption acts from half of the way to the damaged or destroyed ring.
-    if (m_LegEndXform.RingID != 0)
+    if (m_LegEndXform.RingID != NO_OBJECT_ID)
     {
         IObjRW const* const ring = WatchedObject(m_LegEndRing);
         float health = ring != nullptr ? 1.0f : 0.0f;

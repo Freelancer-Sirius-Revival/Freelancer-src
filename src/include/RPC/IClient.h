@@ -106,8 +106,8 @@ public:
     virtual void SendCommonTractorObjects(GameClientID clientID, const TractorObjectsInfo& info) = 0;
     virtual void SendCommonGoTradeLane(GameClientID clientID, const GoTradelaneInfo& info) = 0;
     // Only shipID is sent. freelancer.exe reads the first two ids of the received packet.
-    virtual void SendCommonStopTradeLane(GameClientID clientID, unsigned int shipID,
-                                         unsigned int tradelaneRing1, unsigned int tradelaneRing2) = 0;
+    virtual void SendCommonStopTradeLane(GameClientID clientID, WorldObjectID shipID,
+                                         WorldObjectID tradelaneRing1, WorldObjectID tradelaneRing2) = 0;
     virtual void SendCommonJettisonCargo(GameClientID clientID, const JettisonCargoInfo& info) = 0;
 
     // Connection.
@@ -187,7 +187,7 @@ public:
     virtual void SendServerCreateCounter(GameClientID clientID, const ServerCreateProjectileInfo& info) = 0;
     virtual void SendServerExplodeAsteroidMine(GameClientID clientID, const MineExplosion& info) = 0;
     // Nothing sends it and freelancer.exe ignores it.
-    virtual void SendServerSetGuidedTarget(GameClientID clientID, unsigned int guidedID, unsigned int targetID,
+    virtual void SendServerSetGuidedTarget(GameClientID clientID, WorldObjectID guidedID, WorldObjectID targetID,
                                            unsigned short targetSubObjID) = 0;
     virtual void SendCommonUpdateObject(GameClientID clientID, const CommonUpdateObjectInfo& info) = 0;
     virtual void SendServerDestroyObject(GameClientID clientID, const ServerDestroyObjectInfo& info) = 0;
@@ -197,9 +197,9 @@ public:
     virtual void SendServerLand(GameClientID clientID, const ServerLandInfo& info) = 0;
     virtual void SendServerLaunch(GameClientID clientID, const ServerLaunchInfo& info) = 0;
     // shipID is the new ship.
-    virtual void SendServerRequestCreateShipResp(GameClientID clientID, bool success, unsigned int shipID) = 0;
+    virtual void SendServerRequestCreateShipResp(GameClientID clientID, bool success, WorldObjectID shipID) = 0;
     virtual void SendServerRequestSpaceScript(GameClientID clientID, const ServerRequestSpaceScriptInfo& info) = 0;
-    virtual void SendServerDamageObject(GameClientID clientID, unsigned int objectID, const DamageList& damage) = 0;
+    virtual void SendServerDamageObject(GameClientID clientID, WorldObjectID objectID, const DamageList& damage) = 0;
     virtual void SendServerItemTractored(GameClientID clientID, const PayloadServerItemTractored& info) = 0;
     virtual void SendServerUseItem(GameClientID clientID, const PayloadServerUseItem& info) = 0;
     virtual void SendServerSetReputation(GameClientID clientID, const ServerSetReputationInfo& info) = 0;
@@ -207,7 +207,7 @@ public:
     // textIDs has textCount elements. captionIDs is the name line of the comm window,
     // permutationIDs the string with the order of the texts ("0, 1, 2", resources.dll
     // 19001..19011).
-    virtual void SendServerSendComm(GameClientID clientID, unsigned int senderID, unsigned int receiverID,
+    virtual void SendServerSendComm(GameClientID clientID, WorldObjectID senderID, WorldObjectID receiverID,
                                     unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
                                     const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
                                     float duration, bool receiverIsOwnShip) = 0;
@@ -224,7 +224,7 @@ public:
                                                     const ServerMissionObjectiveStateInfo& info) = 0;
     // freelancer.exe passes both arguments to IServer::MissionSaveB.
     virtual void SendServerMissionSaveA(GameClientID clientID, unsigned long missionID) = 0;
-    virtual void SendServerMarkObj(GameClientID clientID, unsigned int objectID,
+    virtual void SendServerMarkObj(GameClientID clientID, WorldObjectID objectID,
                                    MarkObjMode markType) = 0;
     virtual void SendServerCfgInterfaceNotification(GameClientID clientID,
                                                     const PayloadServerCfgInterfaceNotification& info) = 0;
@@ -240,13 +240,13 @@ public:
     virtual void SendServerLoadHint(GameClientID clientID, CBaseHint* hint) = 0;
     virtual void SendServerSetGroupFeelings(GameClientID clientID, const ServerSetGroupFeelingsInfo& info) = 0;
     // Only the low byte of each of the last three is sent.
-    virtual void SendServerRequestReturned(GameClientID clientID, unsigned int shipID, int requestType,
+    virtual void SendServerRequestReturned(GameClientID clientID, WorldObjectID shipID, int requestType,
                                            int response, int extra) = 0;
     virtual void SendServerRepairObject(GameClientID clientID, const ServerRepairObjectInfo& info) = 0;
     // The meaning of flag is not known: Server.dll passes 1, freelancer.exe does not read it.
-    virtual void SendServerRemoteObjectCargoUpdate(GameClientID clientID, unsigned int objectID,
+    virtual void SendServerRemoteObjectCargoUpdate(GameClientID clientID, WorldObjectID objectID,
                                                    const EquipDescVector& cargo, unsigned char flag) = 0;
-    virtual void SendServerObjectCargoUpdate(GameClientID clientID, unsigned int objectID,
+    virtual void SendServerObjectCargoUpdate(GameClientID clientID, WorldObjectID objectID,
                                              const EquipDesc& item) = 0;
     virtual void SendServerBurnFuse(GameClientID clientID, const ServerBurnFuseInfo& info) = 0;
     virtual void SendServerSetCamera(GameClientID clientID, const PayloadServerSetCamera& info) = 0;
@@ -279,16 +279,16 @@ public:
 
     // PLAYER_TRADE: named after the method of IServerImpl that sends the same message.
 
-    virtual void SendCommonPlayerTradeInitiateTrade(GameClientID clientID, unsigned int shipID) = 0;
+    virtual void SendCommonPlayerTradeInitiateTrade(GameClientID clientID, WorldObjectID shipID) = 0;
     virtual void SendCommonPlayerTradeTerminateTrade(GameClientID clientID, int reason) = 0;
-    virtual void SendCommonPlayerTradeAcceptTrade(GameClientID clientID, unsigned int shipID, bool accepted) = 0;
-    virtual void SendCommonPlayerTradeSetTradeMoney(GameClientID clientID, unsigned int shipID, unsigned long money) = 0;
-    virtual void SendCommonPlayerTradeAddTradeEquip(GameClientID clientID, unsigned int shipID, const EquipDesc& item) = 0;
-    virtual void SendCommonPlayerTradeDelTradeEquip(GameClientID clientID, unsigned int shipID, const EquipDesc& item) = 0;
-    virtual void SendCommonPlayerTradeRequestTrade(GameClientID clientID, unsigned int shipID) = 0;
-    virtual void SendCommonPlayerTradeStopTradeRequest(GameClientID clientID, unsigned int shipID) = 0;
+    virtual void SendCommonPlayerTradeAcceptTrade(GameClientID clientID, WorldObjectID shipID, bool accepted) = 0;
+    virtual void SendCommonPlayerTradeSetTradeMoney(GameClientID clientID, WorldObjectID shipID, unsigned long money) = 0;
+    virtual void SendCommonPlayerTradeAddTradeEquip(GameClientID clientID, WorldObjectID shipID, const EquipDesc& item) = 0;
+    virtual void SendCommonPlayerTradeDelTradeEquip(GameClientID clientID, WorldObjectID shipID, const EquipDesc& item) = 0;
+    virtual void SendCommonPlayerTradeRequestTrade(GameClientID clientID, WorldObjectID shipID) = 0;
+    virtual void SendCommonPlayerTradeStopTradeRequest(GameClientID clientID, WorldObjectID shipID) = 0;
 
-    virtual void SendServerScanNotify(GameClientID clientID, unsigned int scannerID, TradeGoodID goodID) = 0;
+    virtual void SendServerScanNotify(GameClientID clientID, WorldObjectID scannerID, TradeGoodID goodID) = 0;
 
     // PLAYERLIST.
 
@@ -301,20 +301,20 @@ public:
 
     // MISCOBJUPDATE.
 
-    virtual void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, unsigned int objectID, PlayerGroupID groupID) = 0;
+    virtual void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, WorldObjectID objectID, PlayerGroupID groupID) = 0;
     // PlayerData's GroupMissionID and GroupMissionSetBy.
     virtual void SendServerMiscObjUpdateMission(GameClientID clientID, unsigned int missionID, GameClientID missionSetBy) = 0;
     // The message of the day.
     virtual void SendServerMiscObjUpdateMotd(GameClientID clientID, const std::wstring& motd) = 0;
-    virtual void SendServerMiscObjUpdateAffiliation(GameClientID clientID, unsigned int objectID,
+    virtual void SendServerMiscObjUpdateAffiliation(GameClientID clientID, WorldObjectID objectID,
                                                     ReputationGroupID affiliation) = 0;
     // rank is sent as a word.
     virtual void SendServerMiscObjUpdateRank(GameClientID clientID, GameClientID playerID, int rank) = 0;
     virtual void SendServerMiscObjUpdatePlayerGroup(GameClientID clientID, GameClientID playerID, PlayerGroupID groupID) = 0;
     virtual void SendServerMiscObjUpdateSystem(GameClientID clientID, GameClientID playerID, StarSystemID systemID) = 0;
-    virtual void SendServerMiscObjUpdateFormation(GameClientID clientID, const std::vector<unsigned int>& memberIDs) = 0;
+    virtual void SendServerMiscObjUpdateFormation(GameClientID clientID, const std::vector<WorldObjectID>& memberIDs) = 0;
 
-    virtual void SendServerFormationUpdate(GameClientID clientID, unsigned int leaderID, const Vector& offset) = 0;
+    virtual void SendServerFormationUpdate(GameClientID clientID, WorldObjectID leaderID, const Vector& offset) = 0;
     // The fields of pub::Audio::Tryptich; flag is its PlayOnce.
     virtual void SendServerSetMusic(GameClientID clientID, unsigned int spaceMusic, unsigned int dangerMusic,
                                     unsigned int battleMusic, unsigned int overrideMusic, bool flag,

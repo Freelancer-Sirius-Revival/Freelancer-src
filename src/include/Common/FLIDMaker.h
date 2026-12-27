@@ -25,7 +25,7 @@ public:
 
     int Initialize();
     unsigned int CreateStaticID(char const* name);
-    unsigned int AllocateObjectID();
+    WorldObjectID AllocateObjectID();
 
     static FLIDMaker* s_TheMaker;  // retail: m_pTheMaker
 

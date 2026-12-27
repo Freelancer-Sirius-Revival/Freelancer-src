@@ -33,13 +33,13 @@ private:
 };
 
 // The SHIP_DESTROYED hooks. true when the players are not told about the death.
-bool ServerPluginsShipDestroyed(CSrvEqObj const& object, DestroyType kind, unsigned int killerID);
+bool ServerPluginsShipDestroyed(CSrvEqObj const& object, DestroyType kind, WorldObjectID killerID);
 
 // The DOCK hooks: BEFORE at its start, AFTER at its end.
 class CServerPluginsDock
 {
 public:
-    CServerPluginsDock(unsigned int shipID, unsigned int targetID, int dockPort, int response);
+    CServerPluginsDock(WorldObjectID shipID, WorldObjectID targetID, int dockPort, int response);
     ~CServerPluginsDock();
     CServerPluginsDock(CServerPluginsDock const&) = delete;
     CServerPluginsDock& operator=(CServerPluginsDock const&) = delete;

@@ -827,7 +827,7 @@ void CCmds::CmdChase(std::wstring adminName, const std::variant<GameClientID, st
 	}
 
 	const auto target = Hk::Admin::GetPlayerInfo(player, false);
-	if (target.has_error() || target.value().ship == 0)
+	if (target.has_error() || target.value().ship == NO_OBJECT_ID)
 	{
 		Print("ERR Player not found or not in space.");
 		return;
@@ -900,7 +900,7 @@ void CCmds::CmdPull(std::wstring adminName, const std::variant<GameClientID, std
 	}
 
 	const auto target = Hk::Admin::GetPlayerInfo(player, false);
-	if (target.has_error() || target.value().ship == 0)
+	if (target.has_error() || target.value().ship == NO_OBJECT_ID)
 	{
 		Print("ERR Player not found or not in space");
 		return;
@@ -929,7 +929,7 @@ void CCmds::CmdMove(std::wstring adminName, float x, float y, float z)
 		return;
 	}
 
-	if (!res.value().ship)
+	if (res.value().ship == NO_OBJECT_ID)
 	{
 		PrintError(Error::PlayerNotInSpace);
 		return;
@@ -1065,7 +1065,7 @@ std::wstring CCmds::ArgCharname(uint iArg)
 		else if (bTarget)
 		{
 			const auto target = Hk::Player::GetTarget(this->GetAdminName());
-			if (target.has_error() || !target.value())
+			if (target.has_error() || target.value() == NO_OBJECT_ID)
 				return L"";
 			auto targetId = Hk::Client::GetClientIdByShip(target.value());
 			if (targetId.has_error())
@@ -1082,7 +1082,7 @@ std::wstring CCmds::ArgCharname(uint iArg)
 		else if (wscArg == L">t")
 		{
 			const auto target = Hk::Player::GetTarget(this->GetAdminName());
-			if (target.has_error() || !target.value())
+			if (target.has_error() || target.value() == NO_OBJECT_ID)
 				return L"";
 			auto targetId = Hk::Client::GetClientIdByShip(target.value());
 			if (targetId.has_error())

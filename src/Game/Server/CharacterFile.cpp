@@ -956,7 +956,7 @@ namespace
 // In space: the position from the last report of the client.
 void PlayerData::WriteSaveLocation(FILE* out, WrittenState& written)
 {
-    if (ShipObjectID == 0 && !IsSetID(CurrentBase))
+    if (ShipObjectID == NO_OBJECT_ID && !IsSetID(CurrentBase))
         CurrentBase = LastBaseID;
 
     Universe::IBase const* base = Universe::GetBase(CurrentBase);
@@ -1322,8 +1322,8 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
     SaveFailureCount = 0;
     CurrentLocation = NO_ROOM_ID;
     CharID = 0;
-    ShipObjectID = 0;
-    CreatedShipID = 0;
+    ShipObjectID = NO_OBJECT_ID;
+    CreatedShipID = NO_OBJECT_ID;
     LongEquipmentListPending = !SinglePlayer() && Equipment.Count() > CHARACTER_INFO_MAX_ITEMS;
     ExitedBaseID = NO_BASE_ID;
     AutosaveSkipPending = false;

@@ -44,7 +44,7 @@ private:
     CMoveIdea m_Move;
     CAfterburnerIdea m_Afterburner;
     BaseWatcher m_DirectiveTarget;
-    unsigned m_LeaderID;
+    WorldObjectID m_LeaderID;
     bool m_HasDirectiveTarget;
     float m_TrailOffset;           // in metres, from the centre of the leader
     // In metres, from the surface of the leader.

@@ -76,7 +76,7 @@ public:
     void SetThrottle(float throttle) override;
     void SetCruise(bool on) override;
     void BrakeReverse(bool on) override;
-    void OnObjectLeftSystem(unsigned int leftID) override;
+    void OnObjectLeftSystem(WorldObjectID leftID) override;
     IObjRW const* GetTarget() const override;
 
 private:

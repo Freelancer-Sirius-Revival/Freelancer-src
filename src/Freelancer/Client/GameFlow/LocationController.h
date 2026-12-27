@@ -11,6 +11,7 @@ class RoomData;
 class BaseData;
 struct ICamera;
 struct CRoomRuntime;
+enum class WorldObjectID : unsigned int;  // Common/IDTypes.h
 
 // Reads the list of bases and rooms from the base data; call after DataConfig.
 void BuildClientLocationMaps();
@@ -82,7 +83,7 @@ void LeaveClientLocationBase();
 void DrawClientLocation();
 UniverseBaseID GetClientLocationCurrentBase();
 // Id of the space object of the current base; 0 = none.
-unsigned GetClientLocationBaseSolarID();
+WorldObjectID GetClientLocationBaseSolarID();
 // 0 when no base is entered or the universe does not have it.
 int GetClientCurrentBaseStridName();
 BaseRoomID GetClientLocationCurrentRoom();

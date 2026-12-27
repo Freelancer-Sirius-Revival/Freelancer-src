@@ -19,7 +19,7 @@ public:
     CCliMedAsteroidGameobj();
 
     // False when the asteroid does not exist.
-    bool Find(unsigned const& id) override;
+    bool Find(WorldObjectID const& id) override;
     // An asteroid that explodes on contact does so when a ship touches it.
     void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
                                CClientGameobj const* other, void const* otherSubObjID) override;

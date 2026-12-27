@@ -51,8 +51,8 @@ struct RumorRecord
 // [mPlayer] tlr_exception: the two rings at the ends of a stretch of a trade lane.
 struct TlrException
 {
-    unsigned int FirstRingID;
-    unsigned int SecondRingID;
+    WorldObjectID FirstRingID;
+    WorldObjectID SecondRingID;
 };
 
 enum TradelaneRouteResult
@@ -87,7 +87,7 @@ struct ContentPlayerStats
     float TotalTimePlayed = 0.0f;
     std::vector<StarSystemID> SystemsVisited;
     std::vector<UniverseBaseID> BasesVisited;
-    std::vector<unsigned int> HolesVisited;
+    std::vector<WorldObjectID> HolesVisited;
 
     void Save(FILE* file) const;
     void LoadValue(INIReader* reader);
@@ -109,7 +109,7 @@ public:
 // Directives stays empty for a player.
 struct ContentPlayerShipParams : public ContentShipParams
 {
-    unsigned int ShipID = 0;
+    WorldObjectID ShipID = NO_OBJECT_ID;
 };
 
 struct CSystemInfo;
@@ -123,20 +123,20 @@ public:
     ~CContentPlayerShip() override;
 
     // The player leaves the system through targetID.
-    void OnTargetChanged(unsigned int targetID);
+    void OnTargetChanged(WorldObjectID targetID);
     // Searches the system for hostile objects near the ship. When the first one comes or the last
     // one goes, the NPC ships of the system are muted or unmuted.
     void UpdateHostileContacts(float deltaTime);
     void ResetHostileState();
     double GetCalmSince() const;
     int GetHostileContactCount() const;
-    unsigned int GetTargetID() const { return m_TargetID; }
+    WorldObjectID GetTargetID() const { return m_TargetID; }
 
 private:
     // The attitude of the object towards this ship is -0.6 or less.
     bool IsHostileToShip(CContentSpaceObj const& object) const;
 
-    unsigned int m_TargetID = 0;
+    WorldObjectID m_TargetID = NO_OBJECT_ID;
     // Game time when the last hostile contact was lost, -1.0 while there are contacts.
     double m_CalmSince = -1.0;
     // A hostile object near the ship.
@@ -162,7 +162,7 @@ private:
     CSystemInfo* m_SystemRecord = nullptr;
     CContentBase* m_BaseRecord = nullptr;
     bool m_CanDock;
-    std::vector<unsigned int> m_DockExceptions;
+    std::vector<WorldObjectID> m_DockExceptions;
     bool m_CanTradelane;
     std::vector<TlrException> m_TradelaneExceptions;
 public:
@@ -178,7 +178,7 @@ private:
     // The last maneuver of the player: a BehaviorTypes value and its target. 0 when the player
     // has left the formation, or when the target was destroyed.
     unsigned int m_ManeuverBehaviorID;
-    unsigned int m_ManeuverTargetID;
+    WorldObjectID m_ManeuverTargetID;
     std::vector<VnpcRecord> m_Vnpcs;
     std::vector<RumorRecord> m_Rumors;
 
@@ -195,18 +195,18 @@ public:
     unsigned int Release() override;
 
     // can_dock. The targets in exceptions have the opposite right.
-    void SetDockAccess(bool allowed, std::vector<unsigned int> const* exceptions);
+    void SetDockAccess(bool allowed, std::vector<WorldObjectID> const* exceptions);
     // can_tl. The stretches in exceptions have the opposite right.
     void SetTradelaneAccess(bool allowed, std::vector<TlrException> const* exceptions);
     // Also refuses a route that starts at an exception but does not end inside it.
-    TradelaneRouteResult CheckTradelaneRoute(unsigned int ringA, unsigned int ringB);
-    bool CanDockAt(unsigned int dockTargetID) const;
+    TradelaneRouteResult CheckTradelaneRoute(WorldObjectID ringA, WorldObjectID ringB);
+    bool CanDockAt(WorldObjectID dockTargetID) const;
     void SetShipObject(CContentPlayerShip* newShip);
     CSystemInfo* GetSystemRecord() const;
     CContentBase* GetBaseRecord() const;
     StarSystemID GetSystemID() const;
     // 0 without a ship.
-    unsigned int GetShipID() const;
+    WorldObjectID GetShipID() const;
     // The position of the ship, or of the base while docked. 0 without either.
     Vector* GetPosition(Vector* out) const;
     // 0 when the player left the system.
@@ -271,9 +271,9 @@ public:
 
     // The two values of the last maneuver.
     void SetManeuverBehaviorID(unsigned int value);
-    void SetManeuverTargetID(unsigned int value);
+    void SetManeuverTargetID(WorldObjectID value);
     unsigned int GetManeuverBehaviorID() const;
-    unsigned int GetManeuverTargetID() const;
+    WorldObjectID GetManeuverTargetID() const;
     void CountShipTypeKilled(GameArchetypeID shipArchID);
     // All group members join the mission of controllerID. The record of the bar character vnpc at
     // base vnpcOwner becomes VNPC_MISSION_ACTIVE; vnpcOwner 0 means that no bar character gave
@@ -304,7 +304,7 @@ private:
 CContentPlayerState* FindContentPlayerState(GameClientID playerID);
 // The player with the lowest id, or null.
 CContentPlayerState* GetFirstContentPlayerState();
-CContentPlayerState* FindContentPlayerStateByShip(unsigned int shipID);
+CContentPlayerState* FindContentPlayerStateByShip(WorldObjectID shipID);
 // The player with the lowest id, or null.
 CContentPlayerState* FindContentPlayerStateByLiveMission(unsigned int controllerID);
 std::map<GameClientID, std::unique_ptr<CContentPlayerState>>& GetContentPlayerStates();

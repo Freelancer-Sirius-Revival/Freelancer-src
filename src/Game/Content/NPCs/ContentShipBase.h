@@ -56,8 +56,8 @@ public:
     int GetReputationRank() const;
     unsigned int GetCargoHoldSize() const;
     unsigned int GetCargoSpaceOccupied() const;
-    void AddDamage(unsigned int attackerID, float amount);
-    void GetTopDamagers(unsigned int* outTopPlayer, unsigned int* outTopAny) const;
+    void AddDamage(WorldObjectID attackerID, float amount);
+    void GetTopDamagers(WorldObjectID* outTopPlayer, WorldObjectID* outTopAny) const;
     bool HasClassID(unsigned int classID) const;
     // True when the ship has a class of the ship class.
     bool IsInShipClass(unsigned int shipClassID) const;
@@ -65,9 +65,9 @@ public:
     void SetFormation(unsigned int formationID, unsigned int formationSlot,
                       Formation* formation);
     // The rings where the ship enters the lane and where the lane ends in its direction.
-    void SetTradeLaneRings(unsigned int entryRing, unsigned int endRing);
+    void SetTradeLaneRings(WorldObjectID entryRing, WorldObjectID endRing);
     bool IsInTradeLane() const;
-    void GetTradeLaneRings(unsigned int* entryRing, unsigned int* endRing) const;
+    void GetTradeLaneRings(WorldObjectID* entryRing, WorldObjectID* endRing) const;
     void CancelDirectives();
     void AddDirective(CObjListDirective* directive);
     void SetDirectives(MissionDirectiveList const* newList, int priority);
@@ -101,11 +101,11 @@ protected:
 private:
     // A patrol has chosen the ship for a cargo scan.
     bool m_ScanTarget = false;
-    unsigned int m_TradeLaneEntryRing = 0;
-    unsigned int m_TradeLaneEndRing = 0;
+    WorldObjectID m_TradeLaneEntryRing = NO_OBJECT_ID;
+    WorldObjectID m_TradeLaneEndRing = NO_OBJECT_ID;
     std::vector<unsigned int> m_ClassIDs;
     GameArchetypeID m_ShipArchID;
-    std::vector<std::pair<unsigned int, float>> m_Damage;
+    std::vector<std::pair<WorldObjectID, float>> m_Damage;
     // 0 for the leader.
     unsigned int m_FormationSlot;
     Formation* m_Formation;

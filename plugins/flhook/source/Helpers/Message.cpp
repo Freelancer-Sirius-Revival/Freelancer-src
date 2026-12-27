@@ -299,7 +299,7 @@ namespace Hk::Message
 		StarSystemID systemId;
 		pub::Player::GetSystem(fromClientId, systemId);
 
-		uint iFromShip;
+		WorldObjectID iFromShip;
 		pub::Player::GetShip(fromClientId, iFromShip);
 
 		Vector vFromShipLoc;
@@ -309,7 +309,7 @@ namespace Hk::Message
 		// For all players in system...
 		for (auto player : Hk::Client::getAllPlayersInSystem(systemId))
 		{
-			uint ship;
+			WorldObjectID ship;
 			pub::Player::GetShip(player, ship);
 
 			Vector vShipLoc;

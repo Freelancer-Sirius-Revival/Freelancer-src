@@ -96,7 +96,7 @@ void CFormationBehavior::OnDisengage()
     if (!m_SysMgr->SelfTarget.Iface->IsPlayer())
         return;
     (void)m_SysMgr->FormationLeaders.RequestRelease();
-    unsigned int const id = m_OwnerContext->GetID();
+    WorldObjectID const id = m_OwnerContext->GetID();
     (void)ObjAffectOf(m_OwnerContext)->RequestCancel(REQUEST_EVENT_FORMATION, &id, -1);
 }
 

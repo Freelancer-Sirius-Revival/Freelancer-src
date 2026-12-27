@@ -259,7 +259,7 @@ namespace
         Vector ringPosition;
         Matrix ringOrientation;
         pub::SpaceObj::GetLocation(lane->Rings[ringIndex].ObjectID, ringPosition, ringOrientation);
-        unsigned int const otherID = ringIndex == 0 ? lane->Rings[1].ObjectID
+        WorldObjectID const otherID = ringIndex == 0 ? lane->Rings[1].ObjectID
                                                      : lane->Rings[ringIndex - 1].ObjectID;
         Vector otherPosition;
         Matrix otherOrientation;
@@ -504,7 +504,7 @@ void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip const* playerShip,
 
     // The scan has no distance limit.
     StarSystemID const systemID = playerShip->GetSystem()->GetSystemID();
-    unsigned int objects[MAX_SHIPS_PER_QUERY];
+    WorldObjectID objects[MAX_SHIPS_PER_QUERY];
     unsigned int objectCount = 0;
     Vector origin = {0.0f, 0.0f, 0.0f};
     pub::System::ScanObjects(systemID, objects, MAX_SHIPS_PER_QUERY, origin, -1.0f,

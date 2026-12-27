@@ -150,7 +150,7 @@ struct SpaceCommand
     int ID;                        // USER_*
     union
     {
-        unsigned ObjectID;         // USER_SET_TARGET
+        WorldObjectID ObjectID;    // USER_SET_TARGET
         struct
         {
             // USER_USE_ITEM and USER_ACTIVATE_ITEM. No equipment when both halves are 0.
@@ -171,7 +171,7 @@ struct SpaceCommand
 // id above USER_EVENTS.
 bool SpaceSendCommand(SpaceCommand* command);
 
-bool SpaceSendSetTarget(unsigned objectID, unsigned subObjectID);
+bool SpaceSendSetTarget(WorldObjectID objectID, unsigned subObjectID);
 
 bool SpaceSendActivateItem(unsigned short equipID, ActivateSubOp subOp);
 

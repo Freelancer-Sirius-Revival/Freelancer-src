@@ -75,7 +75,7 @@ void CCliDynamicAsteroidGameobj::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x0053f330
-bool CCliDynamicAsteroidGameobj::Find(unsigned const&)
+bool CCliDynamicAsteroidGameobj::Find(WorldObjectID const&)
 {
     return false;
 }

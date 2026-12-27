@@ -63,7 +63,7 @@ struct BaseWatcher
     COMMON_API void Set(CWatchable const* target);  // retail: set
     CWatchable const* Target() const { return m_Watched; }
     // 0 without an object.
-    unsigned int GetWatchedID() const;
+    WorldObjectID GetWatchedID() const;
 
 protected:
     COMMON_API void SetPointer(CWatchable const* target);  // retail: set_pointer

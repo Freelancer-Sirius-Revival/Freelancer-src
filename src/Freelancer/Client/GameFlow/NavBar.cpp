@@ -300,12 +300,12 @@ namespace
     // Shows the list of the dealer in the infocard of the base.
     void RecordDealerVisit(VisitFlag dealer)
     {
-        unsigned const solar = GetClientLocationBaseSolarID();
-        if (solar == 0)
+        WorldObjectID const solar = GetClientLocationBaseSolarID();
+        if (solar == NO_OBJECT_ID)
             return;
-        unsigned char flags = GetPlayerVisitFlags(solar);
+        unsigned char flags = GetPlayerVisitFlags((unsigned)solar);
         flags |= dealer;
-        SetPlayerVisitFlags(solar, flags, true);
+        SetPlayerVisitFlags((unsigned)solar, flags, true);
     }
 
     Vector const* ServiceTarget(unsigned type)

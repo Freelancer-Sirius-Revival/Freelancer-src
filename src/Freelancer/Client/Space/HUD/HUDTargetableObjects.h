@@ -38,7 +38,7 @@ struct HUDContactRecord
     unsigned TypeFlags;
     Vector Screen;
     Vector World;               // position in space
-    unsigned ObjectID;
+    WorldObjectID ObjectID;
     float ScreenRadius;         // half the size of the bracket in pixels
     bool Hot;
     float Distance;             // meters from the player
@@ -139,7 +139,7 @@ private:
     bool PickUnderCursor(bool quiet);
     // Only objects in the range of the scanner, and except for moons, planets and suns not
     // farther away than 45 radii. outSubObjID is the part that was hit.
-    void PickRayTarget(CameraRayHit const* hit, unsigned* outID, unsigned short* outSubObjID);
+    void PickRayTarget(CameraRayHit const* hit, WorldObjectID* outID, unsigned short* outSubObjID);
     // The trade lane ring under the mouse that is closest to the player. Null beyond 11000 m.
     CClientGameobj* FindPickableNearCursor();
     IObjRW* FindHostileContactNearCursor();
@@ -217,9 +217,9 @@ private:
     bool m_LagBlinkOn;
     // Set in Render for the next click. The id belongs to the arrow of a contact.
     HoveredArrow m_HoveredArrow = HoveredArrow::NONE;
-    unsigned m_HoveredObjectID = 0;
+    WorldObjectID m_HoveredObjectID = NO_OBJECT_ID;
     unsigned short m_PickSubObjID;
-    unsigned m_PickID;
+    WorldObjectID m_PickID;
     bool m_MissileWarned;
     CClientMeshHolder m_TargetArrow;
     CClientMeshHolder m_TargetArrowHat;
@@ -265,7 +265,7 @@ private:
     FontString m_BestPathLabel;
     // The label of the target is made again when one of these changes. The timer is only for
     // trade lane rings, whose names can change direction.
-    unsigned m_NameCacheSimpleID;
+    WorldObjectID m_NameCacheSimpleID;
     int m_NameCacheLootUnits;
     int m_NameCacheVisited;
     float m_NameCacheTimer;
@@ -275,13 +275,13 @@ private:
     FontString m_ToughnessText;
     IFont* m_SmallFont;
     IFont* m_PlayerNameFont;
-    std::map<unsigned, HUDNameLabel> m_NameLabels;
+    std::map<WorldObjectID, HUDNameLabel> m_NameLabels;
     std::list<HUDLeadMarker> m_LeadMarkers;
     Vector m_AimPoint;
     bool m_FireAttitudeFlag;
     AttitudeClass m_FireAttitude;
-    unsigned m_FireAttitudeID = 0;                 // The object of m_FireAttitude, 0 for none.
-    unsigned m_LastTargetID;
+    WorldObjectID m_FireAttitudeID = NO_OBJECT_ID;  // The object of m_FireAttitude, 0 for none.
+    WorldObjectID m_LastTargetID;
     float m_SelectPulse;                           // Seconds since the target has changed.
     bool m_PickPending;
 };
@@ -297,7 +297,7 @@ void HUDTargetableObjectsHideAlertsInLetterbox();
 ColorRGBA8 HUDTargetMarkerColor(IObjRW const* object);
 
 // The waypoint of the player or of the route is this object or lies at its position.
-bool HUDIsWaypointObjectID(unsigned objectID);
+bool HUDIsWaypointObjectID(WorldObjectID objectID);
 
 // What the voice has warned about.
 struct HUDHazardWarning

@@ -72,7 +72,7 @@ public:
     int Load() override;
     int UnLoad() override;
     // Once, at the hardpoint plus pos_offset. The explosion must have the process PROCESS_NONE.
-    void Trigger(unsigned sourceID, unsigned short subObjID) override;
+    void Trigger(WorldObjectID sourceID, unsigned short subObjID) override;
     void UnTrigger(unsigned short subObjID) override;
 
 protected:
@@ -98,7 +98,7 @@ public:
     int Load() override;
     int UnLoad() override;
     // Once: particles around the camera.
-    void Trigger(unsigned sourceID, unsigned short subObjID) override;
+    void Trigger(WorldObjectID sourceID, unsigned short subObjID) override;
     void UnTrigger(unsigned short subObjID) override;
 
 protected:
@@ -130,7 +130,7 @@ public:
     int Load() override;
     int UnLoad() override;
     // Once, at a random hardpoint of the list that the host has.
-    void Trigger(unsigned sourceID, unsigned short subObjID) override;
+    void Trigger(WorldObjectID sourceID, unsigned short subObjID) override;
     void UnTrigger(unsigned short subObjID) override;
 
 protected:
@@ -161,7 +161,7 @@ public:
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
     // Once: pushes the debris around the hardpoint away.
-    void Trigger(unsigned sourceID, unsigned short subObjID) override;
+    void Trigger(WorldObjectID sourceID, unsigned short subObjID) override;
 
 protected:
     using CFuseAction::CopyArchProperties;

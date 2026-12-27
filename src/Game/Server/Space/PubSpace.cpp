@@ -73,7 +73,7 @@ namespace SpaceObj
 
 // -1 when the ship archetype does not exist or there is no id. An unknown loadout is left out.
 // Retail: 0x06cf7c90
-SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& info)
+SERVER_API int __cdecl Create(WorldObjectID& outID, const SpaceObj::ShipInfo& info)
 {
     FLIDMaker* const idMaker = FLIDMaker::GetInstance();
     if (idMaker == nullptr)
@@ -151,7 +151,7 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
     {
         request.ObjID = idMaker->AllocateObjectID();
         system->CreateShip(request);
-        unsigned int const id = request.ObjID;
+        WorldObjectID const id = request.ObjID;
         if (IsSetID(id))
         {
             outID = id;
@@ -164,7 +164,7 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
 // The id is CreateID of the nickname. -1 when the archetype does not exist or the solar cannot be
 // created.
 // Retail: 0x06cf80d0
-SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInfo& solarInfo)
+SERVER_API int __cdecl CreateSolar(WorldObjectID& outID, const SpaceObj::SolarInfo& solarInfo)
 {
     CStarSystem* const system = SysDB_LookupSystem(solarInfo.SystemID);
     if (system == nullptr) return PUB_RESULT_INVALID_ARGUMENT;
@@ -177,9 +177,9 @@ SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInf
     }
     else
     {
-        unsigned int const id = CreateID(solarInfo.Nickname);
+        WorldObjectID const id = (WorldObjectID)CreateID(solarInfo.Nickname);
         outID = id;
-        request.NicknameSrc.ID = id;
+        request.NicknameSrc.ID = (unsigned int)id;
         request.ObjID = id;
         request.HitPts = solarInfo.HitPts;
         request.DockingBaseID = solarInfo.DockingBaseID;
@@ -221,7 +221,7 @@ SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInf
 
 // -1 when the contents are no equipment.
 // Retail: 0x06cf84a0
-SERVER_API int __cdecl CreateLoot(unsigned int& outID, const SpaceObj::LootInfo& lootInfo)
+SERVER_API int __cdecl CreateLoot(WorldObjectID& outID, const SpaceObj::LootInfo& lootInfo)
 {
     CStarSystem* const sys = SysDB_LookupSystem(lootInfo.SystemID);
     if (sys == nullptr) return PUB_RESULT_INVALID_ARGUMENT;
@@ -237,7 +237,7 @@ SERVER_API int __cdecl CreateLoot(unsigned int& outID, const SpaceObj::LootInfo&
 
     FLootRecord record = {};
 
-    unsigned int const lootID = FLIDMaker::GetInstance()->AllocateObjectID();
+    WorldObjectID const lootID = FLIDMaker::GetInstance()->AllocateObjectID();
     outID = lootID;
     record.ID = lootID;
 
@@ -265,7 +265,7 @@ SERVER_API int __cdecl CreateLoot(unsigned int& outID, const SpaceObj::LootInfo&
 
 // Also destroys an object between two systems, but returns PUB_RESULT_NOT_FOUND for it.
 // Retail: 0x06cf85f0
-SERVER_API int __cdecl Destroy(unsigned int objID, DestroyType destroyType)
+SERVER_API int __cdecl Destroy(WorldObjectID objID, DestroyType destroyType)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
     int result = PUB_RESULT_NOT_FOUND;
@@ -276,7 +276,7 @@ SERVER_API int __cdecl Destroy(unsigned int objID, DestroyType destroyType)
 
     if (system != nullptr)
     {
-        obj->Destroy(destroyType, 0);
+        obj->Destroy(destroyType, NO_OBJECT_ID);
         result = 0;
     }
     else
@@ -290,9 +290,9 @@ SERVER_API int __cdecl Destroy(unsigned int objID, DestroyType destroyType)
 // maxHPLoss is the part of the hull that the object can lose. invincible = false sets it back to
 // 1.
 // Retail: 0x06cf8700
-SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool playerCanDamage, float maxHPLoss)
+SERVER_API int __cdecl SetInvincible(WorldObjectID objID, bool invincible, bool playerCanDamage, float maxHPLoss)
 {
-    if (objID == 0) return PUB_RESULT_INVALID_ARGUMENT;
+    if (objID == NO_OBJECT_ID) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* obj = nullptr;
     CStarSystem* system = nullptr;
     if (!Server_FindLiveObject(objID, obj, system)) return PUB_RESULT_NOT_FOUND;
@@ -318,9 +318,9 @@ SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool p
 
 // Like SetInvincible, but maxHPLoss counts even without invincible.
 // Retail: 0x06cf87f0
-SERVER_API int __cdecl SetInvincible2(unsigned int objID, bool invincible, bool fromPlayers, float maxHPLoss)
+SERVER_API int __cdecl SetInvincible2(WorldObjectID objID, bool invincible, bool fromPlayers, float maxHPLoss)
 {
-    if (objID == 0) return PUB_RESULT_INVALID_ARGUMENT;
+    if (objID == NO_OBJECT_ID) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* obj = nullptr;
     CStarSystem* system = nullptr;
     if (!Server_FindLiveObject(objID, obj, system)) return PUB_RESULT_NOT_FOUND;
@@ -337,7 +337,7 @@ SERVER_API int __cdecl SetInvincible2(unsigned int objID, bool invincible, bool 
 
 // 0 for an object that exists and is not destroyed.
 // Retail: 0x06cf8870
-SERVER_API int __cdecl ExistsAndAlive(unsigned int objID)
+SERVER_API int __cdecl ExistsAndAlive(WorldObjectID objID)
 {
     if (!IsSetID(objID)) return PUB_RESULT_NOT_FOUND;
     CSrvGameObject const* obj = Server_LookupLiveObject(objID);
@@ -346,10 +346,10 @@ SERVER_API int __cdecl ExistsAndAlive(unsigned int objID)
 }
 
 // Retail: 0x06cf88a0
-SERVER_API int __cdecl GetInvincible(unsigned int objID, bool& outFromPlayers, bool& outProtect,
+SERVER_API int __cdecl GetInvincible(WorldObjectID objID, bool& outFromPlayers, bool& outProtect,
                                      float& outMaxHPLoss)
 {
-    if (objID == 0) return PUB_RESULT_INVALID_ARGUMENT;
+    if (objID == NO_OBJECT_ID) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* obj = nullptr;
     CStarSystem* system = nullptr;
     if (!Server_FindLiveObject(objID, obj, system)) return PUB_RESULT_NOT_FOUND;
@@ -362,7 +362,7 @@ SERVER_API int __cdecl GetInvincible(unsigned int objID, bool& outFromPlayers, b
 
 // -1 for an object without equipment.
 // Retail: 0x06cf8930
-SERVER_API int __cdecl DrainShields(unsigned int objID)
+SERVER_API int __cdecl DrainShields(WorldObjectID objID)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* const obj = Server_LookupLiveObject(objID);
@@ -377,7 +377,7 @@ SERVER_API int __cdecl DrainShields(unsigned int objID)
 }
 
 // Retail: 0x06cf8a80
-SERVER_API int __cdecl GetLocation(unsigned int objID, Vector& outPos, Matrix& outOrient)
+SERVER_API int __cdecl GetLocation(WorldObjectID objID, Vector& outPos, Matrix& outOrient)
 {
     outPos = {0.0f, 0.0f, 0.0f};
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -389,7 +389,7 @@ SERVER_API int __cdecl GetLocation(unsigned int objID, Vector& outPos, Matrix& o
 }
 
 // Retail: 0x06cf8b20
-SERVER_API int __cdecl GetMotion(unsigned int objID, Vector& outLinear, Vector& outAngular)
+SERVER_API int __cdecl GetMotion(WorldObjectID objID, Vector& outLinear, Vector& outAngular)
 {
 
     outLinear = {0.0f, 0.0f, 0.0f};
@@ -404,7 +404,7 @@ SERVER_API int __cdecl GetMotion(unsigned int objID, Vector& outLinear, Vector& 
 
 // Not written on a failure: the callers rely on the value they have set before.
 // Retail: 0x06cf8ba0
-SERVER_API int __cdecl GetRep(unsigned int objID, int& outRep)
+SERVER_API int __cdecl GetRep(WorldObjectID objID, int& outRep)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject const* const obj = Server_LookupLiveObject(objID);
@@ -418,12 +418,12 @@ SERVER_API int __cdecl GetRep(unsigned int objID, int& outRep)
 
 // Tests the vibe and returns it.
 // Retail: 0x06cf8c00
-SERVER_API int __cdecl GetSolarRep(unsigned int vibeID, int& outRep)
+SERVER_API int __cdecl GetSolarRep(WorldObjectID solarID, int& outRep)
 {
-    bool valid = GlobalReputation::Vibe::Verify(vibeID);
+    bool valid = GlobalReputation::Vibe::Verify((unsigned int)solarID);
     if (valid)
     {
-        outRep = (int)vibeID;
+        outRep = (int)solarID;
         return 0;
     }
     return PUB_RESULT_NOT_FOUND;
@@ -431,7 +431,7 @@ SERVER_API int __cdecl GetSolarRep(unsigned int vibeID, int& outRep)
 
 // -1 for an object without equipment.
 // Retail: 0x06cf8c30
-SERVER_API int __cdecl GetSolarArchetypeID(unsigned int objID, GameArchetypeID& outArchID)
+SERVER_API int __cdecl GetSolarArchetypeID(WorldObjectID objID, GameArchetypeID& outArchID)
 {
     outArchID = NO_ARCHETYPE_ID;
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -465,10 +465,10 @@ SERVER_API int __cdecl GetSolarArchetypeNickname(char* outName, int maxLen, Game
 
 // -1 for an object that is no solar.
 // Retail: 0x06cf8d00
-SERVER_API int __cdecl GetSolarParent(const unsigned int& objIDRef, unsigned int& outParentID)
+SERVER_API int __cdecl GetSolarParent(const WorldObjectID& objIDRef, WorldObjectID& outParentID)
 {
-    outParentID = 0;
-    if (objIDRef == 0) return PUB_RESULT_INVALID_ARGUMENT;
+    outParentID = NO_OBJECT_ID;
+    if (objIDRef == NO_OBJECT_ID) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject const* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
     CObject const* const raw = obj->Cobject();
@@ -477,7 +477,7 @@ SERVER_API int __cdecl GetSolarParent(const unsigned int& objIDRef, unsigned int
     CSolar const* const cs = static_cast<CSolar const*>(raw);
     IDString const& parent = cs->GetParentNickname();
     if (parent.IsEmpty()) return -3;
-    CSrvGameObject const* const parentObj = Server_LookupLiveObject(parent.ID);
+    CSrvGameObject const* const parentObj = Server_LookupLiveObject((WorldObjectID)parent.ID);
     if (parentObj == nullptr) return -3;
     outParentID = parentObj->GetID();
     return 0;
@@ -485,7 +485,7 @@ SERVER_API int __cdecl GetSolarParent(const unsigned int& objIDRef, unsigned int
 
 // 0 on a failure.
 // Retail: 0x06cf8da0
-SERVER_API int __cdecl GetType(unsigned int objID, unsigned int& outType)
+SERVER_API int __cdecl GetType(WorldObjectID objID, unsigned int& outType)
 {
     outType = 0;
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -499,7 +499,7 @@ SERVER_API int __cdecl GetType(unsigned int objID, unsigned int& outType)
 
 // 0 for an object between two systems.
 // Retail: 0x06cf8e00
-SERVER_API int __cdecl GetSystem(unsigned int objID, StarSystemID& outSystemID)
+SERVER_API int __cdecl GetSystem(WorldObjectID objID, StarSystemID& outSystemID)
 {
     outSystemID = NO_SYSTEM_ID;
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -513,7 +513,7 @@ SERVER_API int __cdecl GetSystem(unsigned int objID, StarSystemID& outSystemID)
 
 // -3 when the object has no such hardpoint.
 // Retail: 0x06cf8e70
-SERVER_API int __cdecl GetHardpoint(const unsigned int& objIDRef, const char* hpName,
+SERVER_API int __cdecl GetHardpoint(const WorldObjectID& objIDRef, const char* hpName,
                                      Vector* outPos, Matrix* outOrient)
 {
     if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -524,7 +524,7 @@ SERVER_API int __cdecl GetHardpoint(const unsigned int& objIDRef, const char* hp
 }
 
 // Retail: 0x06cf8ed0
-SERVER_API int __cdecl GetRadius(const unsigned int& objIDRef, float& outRadius, Vector& outCenter)
+SERVER_API int __cdecl GetRadius(const WorldObjectID& objIDRef, float& outRadius, Vector& outCenter)
 {
     outRadius = 0.0f;
     outCenter = {0.0f, 0.0f, 0.0f};
@@ -537,7 +537,7 @@ SERVER_API int __cdecl GetRadius(const unsigned int& objIDRef, float& outRadius,
 
 // The range of the atmosphere.
 // Retail: 0x06cf8f60
-SERVER_API int __cdecl GetBurnRadius(const unsigned int& objIDRef, float& outRadius, Vector& outCenter)
+SERVER_API int __cdecl GetBurnRadius(const WorldObjectID& objIDRef, float& outRadius, Vector& outCenter)
 {
     outRadius = 0.0f;
     outCenter = {0.0f, 0.0f, 0.0f};
@@ -550,7 +550,7 @@ SERVER_API int __cdecl GetBurnRadius(const unsigned int& objIDRef, float& outRad
 }
 
 // Retail: 0x06cf9000
-SERVER_API int __cdecl GetMass(const unsigned int& objIDRef, float& outMass)
+SERVER_API int __cdecl GetMass(const WorldObjectID& objIDRef, float& outMass)
 {
     if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject const* obj = Server_LookupLiveObject(objIDRef);
@@ -561,7 +561,7 @@ SERVER_API int __cdecl GetMass(const unsigned int& objIDRef, float& outMass)
 
 // Not written on a failure.
 // Retail: 0x06cf9040
-SERVER_API int __cdecl GetCenterOfMass(const unsigned int& objIDRef, Vector& outCenter)
+SERVER_API int __cdecl GetCenterOfMass(const WorldObjectID& objIDRef, Vector& outCenter)
 {
 
     if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -576,7 +576,7 @@ SERVER_API int __cdecl GetCenterOfMass(const unsigned int& objIDRef, Vector& out
 
 // Returns 0 even when the object has no physics body.
 // Retail: 0x06cf90b0
-SERVER_API int __cdecl AddImpulse(const unsigned int& objIDRef, const Vector& impulse, const Vector& point)
+SERVER_API int __cdecl AddImpulse(const WorldObjectID& objIDRef, const Vector& impulse, const Vector& point)
 {
     if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject const* obj = Server_LookupLiveObject(objIDRef);
@@ -592,9 +592,9 @@ SERVER_API int __cdecl AddImpulse(const unsigned int& objIDRef, const Vector& im
 
 // -1 for an object that is no ship. Freelancer 1.1 crashes there.
 // Retail: 0x06cf9120
-SERVER_API int __cdecl GetTarget(const unsigned int& objIDRef, unsigned int& outTargetID)
+SERVER_API int __cdecl GetTarget(const WorldObjectID& objIDRef, WorldObjectID& outTargetID)
 {
-    outTargetID = 0;
+    outTargetID = NO_OBJECT_ID;
     if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject const* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
@@ -609,9 +609,9 @@ SERVER_API int __cdecl GetTarget(const unsigned int& objIDRef, unsigned int& out
 
 // -3 for a destroyed object, PUB_RESULT_INVALID_ARGUMENT for one without equipment.
 // Retail: 0x06cf91a0
-SERVER_API int __cdecl GetVoiceID(const unsigned int& objIDRef, unsigned int& outVoiceID)
+SERVER_API int __cdecl GetVoiceID(const WorldObjectID& objIDRef, unsigned int& outVoiceID)
 {
-    if (objIDRef == 0) return PUB_RESULT_INVALID_ARGUMENT;
+    if (objIDRef == NO_OBJECT_ID) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* found = nullptr;
     CStarSystem* system = nullptr;
     if (!Server_FindObject(objIDRef, found, system))
@@ -628,7 +628,7 @@ SERVER_API int __cdecl GetVoiceID(const unsigned int& objIDRef, unsigned int& ou
 // The players in the system of the target, or else of the sender, hear it. null in costume and 0
 // in voiceID take those of the sender.
 // Retail: 0x06cf9230
-SERVER_API int __cdecl SendComm(unsigned int senderID, unsigned int targetID,
+SERVER_API int __cdecl SendComm(WorldObjectID senderID, WorldObjectID targetID,
                                  unsigned int voiceID, const Costume* costume,
                                  unsigned int captionIDs, unsigned int const* textIDs,
                                  int textCount, unsigned int permutationIDs,
@@ -681,7 +681,7 @@ SERVER_API int __cdecl SendComm(unsigned int senderID, unsigned int targetID,
 
 // Also for an object destroyed in this update. -3 when the equipment does not exist.
 // Retail: 0x06cf9390
-SERVER_API int __cdecl JettisonEquipment(const unsigned int& objID,
+SERVER_API int __cdecl JettisonEquipment(const WorldObjectID& objID,
                                           const unsigned short& equipID, const int& quantity)
 {
     CSrvGameObject* obj = Server_LookupGameObject(objID);
@@ -690,11 +690,11 @@ SERVER_API int __cdecl JettisonEquipment(const unsigned int& objID,
     return (result != OBJ_RESULT_NOT_FOUND) ? 0 : -3;
 }
 
-SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef, EQInfo* eqInfo);
+SERVER_API EquipmentRtype __cdecl ActivateEquipment(const WorldObjectID& objIDRef, EQInfo* eqInfo);
 
 // Cruise, cargo scan, cloak or docking lights.
 // Retail: 0x06cf93f0
-SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef, EQInfo* eqInfo)
+SERVER_API EquipmentRtype __cdecl ActivateEquipment(const WorldObjectID& objIDRef, EQInfo* eqInfo)
 {
     if (!IsSetID(objIDRef)) return EQUIPMENT_RTYPE_BAD_TYPE;
     CSrvGameObject* obj = nullptr;
@@ -710,7 +710,7 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
                                                                 : EQUIPMENT_RTYPE_OK;
     case EQINFO_TYPE_SCAN_CARGO:
     {
-        if (eqInfo->TargetObjID == 0) return EQUIPMENT_RTYPE_INVALID;
+        if (eqInfo->TargetObjID == NO_OBJECT_ID) return EQUIPMENT_RTYPE_INVALID;
         CSrvGameObject* const other = Server_LookupLiveObject(eqInfo->TargetObjID);
         if (other == nullptr) return EQUIPMENT_RTYPE_BAD_TYPE;
         return obj->ScanCargo(other, eqInfo->CargoOut) != 0 ? EQUIPMENT_RTYPE_BAD_TYPE
@@ -751,7 +751,7 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
 }
 
 // Retail: 0x06cf95f0
-SERVER_API int __cdecl EnumerateCargo(const unsigned int& objID, CCargoEnumerator& enumerator)
+SERVER_API int __cdecl EnumerateCargo(const WorldObjectID& objID, CCargoEnumerator& enumerator)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject const* const obj = Server_LookupLiveObject(objID);
@@ -776,7 +776,7 @@ SERVER_API int __cdecl EnumerateCargo(const unsigned int& objID, CCargoEnumerato
 
 // Rounded down. The object must be a ship.
 // Retail: 0x06cf96d0
-SERVER_API int __cdecl GetCargoSpaceOccupied(const unsigned int& objIDRef, unsigned int& outOccupied)
+SERVER_API int __cdecl GetCargoSpaceOccupied(const WorldObjectID& objIDRef, unsigned int& outOccupied)
 {
     outOccupied = 0;
     if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -792,7 +792,7 @@ SERVER_API int __cdecl GetCargoSpaceOccupied(const unsigned int& objIDRef, unsig
 
 // -1 for an object that is no ship, -3 for a destroyed scanner. The ranges are not written on a
 // failure.
-SERVER_API int __cdecl GetScannerRange(unsigned int objID, int& radarRange, int& cargoScanRange)
+SERVER_API int __cdecl GetScannerRange(WorldObjectID objID, int& radarRange, int& cargoScanRange)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject const* const obj = Server_LookupLiveObject(objID);
@@ -812,7 +812,7 @@ SERVER_API int __cdecl GetScannerRange(unsigned int objID, int& radarRange, int&
 
 // From the surface. 0 for an object that is no solar.
 // Retail: 0x06cf9800
-SERVER_API int __cdecl GetAtmosphereRange(const unsigned int& objID, float& outRange)
+SERVER_API int __cdecl GetAtmosphereRange(const WorldObjectID& objID, float& outRange)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject const* const obj = Server_LookupLiveObject(objID);
@@ -831,7 +831,7 @@ SERVER_API int __cdecl GetAtmosphereRange(const unsigned int& objID, float& outR
 
 // The dock target, or else the base.
 // Retail: 0x06cf9880
-SERVER_API int __cdecl GetDockingTarget(const unsigned int& objIDRef, UniverseBaseID& outTarget)
+SERVER_API int __cdecl GetDockingTarget(const WorldObjectID& objIDRef, UniverseBaseID& outTarget)
 {
     outTarget = NO_BASE_ID;
     if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -855,7 +855,7 @@ SERVER_API int __cdecl GetDockingTarget(const unsigned int& objIDRef, UniverseBa
 
 // -3 for an invalid index.
 // Retail: 0x06cf9900
-SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objIDRef, int index, TerminalInfo& outInfo)
+SERVER_API int __cdecl GetTerminalInfo(const WorldObjectID& objIDRef, int index, TerminalInfo& outInfo)
 {
     if (!IsSetID(objIDRef)) return PUB_RESULT_NOT_FOUND;
     CSrvGameObject const* const obj = Server_LookupLiveObject(objIDRef);
@@ -873,7 +873,7 @@ SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objIDRef, int index, 
 
 // -1 for an object that is no loot.
 // Retail: 0x06cf99a0
-SERVER_API int __cdecl GetGoodID(const unsigned int& objIDRef, TradeGoodID& outGoodID)
+SERVER_API int __cdecl GetGoodID(const WorldObjectID& objIDRef, TradeGoodID& outGoodID)
 {
     if (!IsSetID(objIDRef)) return PUB_RESULT_NOT_FOUND;
     CSrvGameObject const* const obj = Server_LookupLiveObject(objIDRef);
@@ -896,7 +896,7 @@ SERVER_API int __cdecl GetArchetypeID(const TradeGoodID& goodID, GameArchetypeID
 
 // -1 for an object that is no gate or jump hole.
 // Retail: 0x06cf9a40
-SERVER_API int __cdecl GetJumpTarget(const unsigned int& objIDRef, StarSystemID& outSystemID, unsigned int& outGateID)
+SERVER_API int __cdecl GetJumpTarget(const WorldObjectID& objIDRef, StarSystemID& outSystemID, WorldObjectID& outGateID)
 {
     if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject const* const obj = Server_LookupLiveObject(objIDRef);
@@ -908,13 +908,13 @@ SERVER_API int __cdecl GetJumpTarget(const unsigned int& objIDRef, StarSystemID&
     unsigned int typeBits = cs->GetType();
     if ((typeBits & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != typeBits) return -1;
     outSystemID = cs->GetDestSystem();
-    outGateID = cs->GetDestGate().ID;
+    outGateID = (WorldObjectID)cs->GetDestGate().ID;
     return 0;
 }
 
 // An airlock gate cannot be deactivated; the result is still 0.
 // Retail: 0x06cf9ac0
-SERVER_API int __cdecl Activate(const unsigned int& objID, bool activate, int param)
+SERVER_API int __cdecl Activate(const WorldObjectID& objID, bool activate, int param)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* obj = nullptr;
@@ -928,7 +928,7 @@ SERVER_API int __cdecl Activate(const unsigned int& objID, bool activate, int pa
 
 // Starts a cutscene on the client. scriptName must not be null.
 // Retail: 0x06cf9b40
-SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objIDRef, const Vector& pos,
+SERVER_API int __cdecl RequestSpaceScript(const WorldObjectID& objIDRef, const Vector& pos,
                                           RequestSpaceScriptCameraMode cameraMode, GameClientID clientID,
                                           const char* scriptName)
 {
@@ -949,7 +949,7 @@ namespace
     // The ids of the objects within radius of pos. When there are none, those of all planets,
     // because the atmosphere of a planet can reach further than the planet.
     unsigned int ScanForEmptyPos(CStarSystem* system, Vector const& pos, float radius,
-                                 unsigned int (&outIDs)[MAX_SCAN_OBJECTS])
+                                 WorldObjectID (&outIDs)[MAX_SCAN_OBJECTS])
     {
         unsigned int const count = system->ScanObjects(outIDs, MAX_SCAN_OBJECTS, &pos, radius, ALL_OBJECT_TYPES);
         if (count != 0)
@@ -958,7 +958,7 @@ namespace
     }
 
     // A planet counts with its atmosphere. An object that no longer exists is a point at the origin.
-    void GetOccupiedSphere(unsigned int objID, Vector& outCenter, float& outRadius)
+    void GetOccupiedSphere(WorldObjectID objID, Vector& outCenter, float& outRadius)
     {
         outCenter = {0.0f, 0.0f, 0.0f};
         outRadius = 0.0f;
@@ -978,7 +978,7 @@ namespace
         }
     }
 
-    bool HasClearance(Vector const& pos, float clearance, unsigned int const* objIDs, unsigned int count)
+    bool HasClearance(Vector const& pos, float clearance, WorldObjectID const* objIDs, unsigned int count)
     {
         for (unsigned int index = 0; index < count; ++index)
         {
@@ -1037,7 +1037,7 @@ SERVER_API int __cdecl GetEmptyPos(const StarSystemID& systemIDRef, const Transf
     float radius = startRadius;
     for (;;)
     {
-        unsigned int ids[MAX_SCAN_OBJECTS];
+        WorldObjectID ids[MAX_SCAN_OBJECTS];
         unsigned int count = 0;
         if (system != nullptr)
             count = ScanForEmptyPos(system, baseTransform.translation, radius, ids);
@@ -1066,7 +1066,7 @@ SERVER_API int __cdecl IsPosEmpty(const StarSystemID& systemIDRef, const Vector&
     if (system == nullptr)
         return -1;
 
-    unsigned int ids[MAX_SCAN_OBJECTS];
+    WorldObjectID ids[MAX_SCAN_OBJECTS];
     if (system->ScanObjects(ids, MAX_SCAN_OBJECTS, &pos, radius, ALL_OBJECT_TYPES) != 0)
     {
         outEmpty = false;
@@ -1080,7 +1080,7 @@ SERVER_API int __cdecl IsPosEmpty(const StarSystemID& systemIDRef, const Vector&
 
 // The ship arrives at the gate. It can come from another system or from between two systems.
 // Retail: 0x06cfa220
-SERVER_API int __cdecl JumpIn(const unsigned int& shipID, const unsigned int& gateID)
+SERVER_API int __cdecl JumpIn(const WorldObjectID& shipID, const WorldObjectID& gateID)
 {
     if (!IsSetID(shipID)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* shipObj = nullptr;
@@ -1110,7 +1110,7 @@ SERVER_API int __cdecl JumpIn(const unsigned int& shipID, const unsigned int& ga
 // systemID 0 keeps the object between two systems. A ship that changes the system can be
 // controlled again.
 // Retail: 0x06cfa370
-SERVER_API int __cdecl Relocate(const unsigned int& objID, const StarSystemID& systemID,
+SERVER_API int __cdecl Relocate(const WorldObjectID& objID, const StarSystemID& systemID,
                                  const Vector& pos, const Matrix& orient)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -1152,7 +1152,7 @@ SERVER_API int __cdecl Relocate(const unsigned int& objID, const StarSystemID& s
 // launchObjID is the ship. When it is in another system, it is moved to the system of the dock
 // first. Both must have the right class.
 // Retail: 0x06cfa520
-SERVER_API int __cdecl Launch(const unsigned int& launchObjID, const unsigned int& dockObjID,
+SERVER_API int __cdecl Launch(const WorldObjectID& launchObjID, const WorldObjectID& dockObjID,
                                int launchType)
 {
     if (!IsSetID(launchObjID)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -1184,18 +1184,18 @@ SERVER_API int __cdecl Launch(const unsigned int& launchObjID, const unsigned in
 
 // 0 for an unknown object, otherwise the result of RequestEvent.
 // Retail: 0x06cfa6b0
-SERVER_API int __cdecl DockRequest(const unsigned int& objID, const unsigned int& targetID)
+SERVER_API int __cdecl DockRequest(const WorldObjectID& objID, const WorldObjectID& targetID)
 {
     CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return 0;
-    static unsigned const zeroSecondID = 0;
+    static WorldObjectID const zeroSecondID = NO_OBJECT_ID;
     return obj->RequestEvent(REQUEST_EVENT_DOCK, &targetID, &zeroSecondID, true, nullptr);
 }
 
 // The answer of a dock to a ship. The followers of the ship are told, too. -3 when targetID
 // cannot be a dock.
 // Retail: 0x06cfa6e0
-SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targetID,
+SERVER_API int __cdecl Dock(const WorldObjectID& shipID, const WorldObjectID& targetID,
                              int dockPort, DockHostResponse dockHostResponse)
 {
     CServerPluginsDock const pluginHooks(shipID, targetID, dockPort, (int)dockHostResponse);
@@ -1256,7 +1256,7 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Ship 0x%08x asks to dock with object 0x%08x, which is not a "
               "ship or solar; the request is refused\n",
-              __FILE__, __LINE__, shipID, targetID);
+              __FILE__, __LINE__, (unsigned int)shipID, (unsigned int)targetID);
         return -3;
     }
     if (dockPort >= 0)
@@ -1269,7 +1269,7 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
 // Docks without a flight. INSTANT_DOCK_RESULT for all valid ids, also when the request is
 // refused.
 // Retail: 0x06cfa8d0
-SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned int& targetID,
+SERVER_API int __cdecl InstantDock(const WorldObjectID& shipID, const WorldObjectID& targetID,
                                     int dockPort)
 {
     if (!IsSetID(shipID) || !IsSetID(targetID))
@@ -1283,7 +1283,7 @@ SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned in
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Object 0x%08x asked to dock instantly with 0x%08x is not a ship; "
               "the request is refused\n",
-              __FILE__, __LINE__, shipID, targetID);
+              __FILE__, __LINE__, (unsigned int)shipID, (unsigned int)targetID);
         return INSTANT_DOCK_RESULT;
     }
     CSrvGameObject* host = nullptr;
@@ -1308,7 +1308,7 @@ SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned in
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Ship 0x%08x asks to dock instantly at port %d of object 0x%08x, "
               "which has %u docking spheres; the request is refused\n",
-              __FILE__, __LINE__, shipID, dockPort, targetID,
+              __FILE__, __LINE__, (unsigned int)shipID, dockPort, (unsigned int)targetID,
               (unsigned int)arch->DockingSpheres.size());
         return INSTANT_DOCK_RESULT;
     }
@@ -1319,7 +1319,7 @@ SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned in
 }
 
 // Retail: 0x06cfa9f0
-SERVER_API int __cdecl FormationResponse(const unsigned int& objID, FormationRtype responseType)
+SERVER_API int __cdecl FormationResponse(const WorldObjectID& objID, FormationRtype responseType)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* const obj = Server_LookupLiveObject(objID);
@@ -1331,7 +1331,7 @@ SERVER_API int __cdecl FormationResponse(const unsigned int& objID, FormationRty
 
 // The object must be a ship.
 // Retail: 0x06cfaa50
-SERVER_API int __cdecl LaneResponse(const unsigned int& objID, DockHostResponse response)
+SERVER_API int __cdecl LaneResponse(const WorldObjectID& objID, DockHostResponse response)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* const obj = Server_LookupLiveObject(objID);
@@ -1342,10 +1342,10 @@ SERVER_API int __cdecl LaneResponse(const unsigned int& objID, DockHostResponse 
 }
 
 // Retail: 0x06cfaab0
-SERVER_API int __cdecl GetRelativeHealth(const unsigned int& objIDRef, float& outRatio)
+SERVER_API int __cdecl GetRelativeHealth(const WorldObjectID& objIDRef, float& outRatio)
 {
     outRatio = 0.0f;
-    if (objIDRef == 0) return PUB_RESULT_INVALID_ARGUMENT;
+    if (objIDRef == NO_OBJECT_ID) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject const* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return PUB_RESULT_NOT_FOUND;
     obj->GetStatus(outRatio);
@@ -1354,12 +1354,12 @@ SERVER_API int __cdecl GetRelativeHealth(const unsigned int& objIDRef, float& ou
 
 // ratio must be between 0 and 1.
 // Retail: 0x06cfaaf0
-SERVER_API int __cdecl SetRelativeHealth(const unsigned int& objIDRef, float ratio)
+SERVER_API int __cdecl SetRelativeHealth(const WorldObjectID& objIDRef, float ratio)
 {
     // Also refuses NaN.
     if (!(ratio >= 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
     if (ratio > 1.0f) return PUB_RESULT_INVALID_ARGUMENT;
-    if (objIDRef == 0) return PUB_RESULT_INVALID_ARGUMENT;
+    if (objIDRef == NO_OBJECT_ID) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
     obj->SetRelativeHealth(ratio);
@@ -1367,7 +1367,7 @@ SERVER_API int __cdecl SetRelativeHealth(const unsigned int& objIDRef, float rat
 }
 
 // Retail: 0x06cfab50
-SERVER_API int __cdecl GetHealth(const unsigned int& objIDRef, float& outCurrent, float& outMax)
+SERVER_API int __cdecl GetHealth(const WorldObjectID& objIDRef, float& outCurrent, float& outMax)
 {
     outCurrent = 0.0f; outMax = 0.0f;
     if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -1378,7 +1378,7 @@ SERVER_API int __cdecl GetHealth(const unsigned int& objIDRef, float& outCurrent
 }
 
 // Retail: 0x06cfabb0
-SERVER_API int __cdecl GetShieldHealth(const unsigned int& objIDRef, float& outCurrent,
+SERVER_API int __cdecl GetShieldHealth(const WorldObjectID& objIDRef, float& outCurrent,
                                         float& outMax, bool& outActive)
 {
     if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -1390,8 +1390,8 @@ SERVER_API int __cdecl GetShieldHealth(const unsigned int& objIDRef, float& outC
 
 // -1 for an object that is no solar.
 // Retail: 0x06cfac00
-SERVER_API int __cdecl GetTradelaneNextAndPrev(const unsigned int& objIDRef,
-                                                unsigned int& outNext, unsigned int& outPrev)
+SERVER_API int __cdecl GetTradelaneNextAndPrev(const WorldObjectID& objIDRef,
+                                                WorldObjectID& outNext, WorldObjectID& outPrev)
 {
 
     if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -1408,14 +1408,14 @@ SERVER_API int __cdecl GetTradelaneNextAndPrev(const unsigned int& objIDRef,
 
 // The object must have equipment.
 // Retail: 0x06cfac70
-SERVER_API int __cdecl LightFuse(const unsigned int& objIDRef, const char* fuseName, float delay)
+SERVER_API int __cdecl LightFuse(const WorldObjectID& objIDRef, const char* fuseName, float delay)
 {
-    if (objIDRef == 0) return PUB_RESULT_INVALID_ARGUMENT;
+    if (objIDRef == NO_OBJECT_ID) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
     IDString fuseID;
     fuseID.ID = CreateID(fuseName);
-    bool const lit = static_cast< ::CSrvEqObj*>(obj)->LightFuse(0, fuseID, SUBOBJ_ID_NONE,
+    bool const lit = static_cast< ::CSrvEqObj*>(obj)->LightFuse(NO_OBJECT_ID, fuseID, SUBOBJ_ID_NONE,
                                                               delay, FUSE_KEEP_LIFETIME);
     return lit ? 0 : PUB_RESULT_INVALID_ARGUMENT;
 }

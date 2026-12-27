@@ -78,7 +78,7 @@ void CClientImpl::SendServerCharacterInfo(GameClientID clientID, const Character
 }
 
 // Retail: 0x06b34660
-void CClientImpl::SendServerDamageObject(GameClientID clientID, unsigned int objectID, const DamageList& damage)
+void CClientImpl::SendServerDamageObject(GameClientID clientID, WorldObjectID objectID, const DamageList& damage)
 {
     CDAPDamageSpaceObj* packet = new CDAPDamageSpaceObj;
     packet->ObjectID = objectID;
@@ -123,7 +123,7 @@ void CClientImpl::SendServerActivateObject(GameClientID clientID, const PayloadS
 // Retail: 0x06b36450
 void CClientImpl::SendServerLand(GameClientID clientID, const ServerLandInfo& info)
 {
-    SendPacket<CServerLandPacket>(clientID, info.ShipID, info.DockID, (unsigned int)info.BaseID);
+    SendPacket<CServerLandPacket>(clientID, (unsigned int)info.ShipID, (unsigned int)info.DockID, (unsigned int)info.BaseID);
 }
 
 // Retail: 0x06b35b40
@@ -439,11 +439,11 @@ void CClientImpl::SendServerRepairObject(GameClientID clientID, const ServerRepa
 // Retail: 0x06b36320
 void CClientImpl::SendServerSystemSwitchOut(GameClientID clientID, const ServerSystemSwitchOutInfo& info)
 {
-    SendPacket<CServerSystemSwitchOutPacket>(clientID, info.ShipID, info.GateID);
+    SendPacket<CServerSystemSwitchOutPacket>(clientID, (unsigned int)info.ShipID, (unsigned int)info.GateID);
 }
 
 // Retail: 0x06b35bf0
-void CClientImpl::SendServerRequestCreateShipResp(GameClientID clientID, bool success, unsigned int shipID)
+void CClientImpl::SendServerRequestCreateShipResp(GameClientID clientID, bool success, WorldObjectID shipID)
 {
     CServerRequestCreateShipRespPacket* packet = new CServerRequestCreateShipRespPacket;
     packet->ShipID = shipID;
@@ -511,9 +511,9 @@ void CClientImpl::SendServerSetMissionSuccesses(GameClientID clientID, int numSu
 }
 
 // Retail: 0x06b35ef0
-void CClientImpl::SendServerScanNotify(GameClientID clientID, unsigned int scannerID, TradeGoodID goodID)
+void CClientImpl::SendServerScanNotify(GameClientID clientID, WorldObjectID scannerID, TradeGoodID goodID)
 {
-    SendPacket<CServerScanNotifyPacket>(clientID, scannerID, (unsigned int)goodID);
+    SendPacket<CServerScanNotifyPacket>(clientID, (unsigned int)scannerID, (unsigned int)goodID);
 }
 
 // X and Y of the orientation are exchanged in the packet.
@@ -597,7 +597,7 @@ void CClientImpl::SendServerSetGroupFeelings(GameClientID clientID, const Server
 
 // Only the items that are not equipped are sent.
 // Retail: 0x06b37b00
-void CClientImpl::SendServerRemoteObjectCargoUpdate(GameClientID clientID, unsigned int objectID,
+void CClientImpl::SendServerRemoteObjectCargoUpdate(GameClientID clientID, WorldObjectID objectID,
                                                     const EquipDescVector& cargo, unsigned char flag)
 {
     CServerRemoteObjectCargoUpdatePacket* packet = new CServerRemoteObjectCargoUpdatePacket;
@@ -620,7 +620,7 @@ void CClientImpl::SendServerGFMissionVendorWhyEmpty(GameClientID clientID, unsig
 }
 
 // Retail: 0x06b362c0
-void CClientImpl::SendServerSetGuidedTarget(GameClientID clientID, unsigned int guidedID, unsigned int targetID,
+void CClientImpl::SendServerSetGuidedTarget(GameClientID clientID, WorldObjectID guidedID, WorldObjectID targetID,
                                             unsigned short targetSubObjID)
 {
     CServerSetGuidedTargetPacket* packet = new CServerSetGuidedTargetPacket;
@@ -667,7 +667,7 @@ void CClientImpl::SendServerMissionSaveA(GameClientID clientID, unsigned long mi
 }
 
 // Retail: 0x06b367a0
-void CClientImpl::SendServerMarkObj(GameClientID clientID, unsigned int objectID, MarkObjMode markType)
+void CClientImpl::SendServerMarkObj(GameClientID clientID, WorldObjectID objectID, MarkObjMode markType)
 {
     CServerMarkObjPacket* packet = new CServerMarkObjPacket;
     packet->ObjectID = objectID;
@@ -693,7 +693,7 @@ void CClientImpl::SendServerSetMissionFailures(GameClientID clientID, int numFai
 }
 
 // Retail: 0x06b364a0
-void CClientImpl::SendServerRequestReturned(GameClientID clientID, unsigned int shipID, int requestType,
+void CClientImpl::SendServerRequestReturned(GameClientID clientID, WorldObjectID shipID, int requestType,
                                             int response, int extra)
 {
     CServerRequestReturnedPacket* packet = new CServerRequestReturnedPacket;
@@ -705,7 +705,7 @@ void CClientImpl::SendServerRequestReturned(GameClientID clientID, unsigned int 
 }
 
 // Retail: 0x06b37bb0
-void CClientImpl::SendServerObjectCargoUpdate(GameClientID clientID, unsigned int objectID,
+void CClientImpl::SendServerObjectCargoUpdate(GameClientID clientID, WorldObjectID objectID,
                                               const EquipDesc& item)
 {
     CServerObjectCargoUpdatePacket* packet = new CServerObjectCargoUpdatePacket;
@@ -756,7 +756,7 @@ void CClientImpl::SendServerSetStoryCue(GameClientID clientID, const unsigned in
 }
 
 // Retail: 0x06b380c0
-void CClientImpl::SendServerFormationUpdate(GameClientID clientID, unsigned int leaderID, const Vector& offset)
+void CClientImpl::SendServerFormationUpdate(GameClientID clientID, WorldObjectID leaderID, const Vector& offset)
 {
     CServerFormationUpdatePacket* packet = new CServerFormationUpdatePacket;
     packet->LeaderID = leaderID;
@@ -851,7 +851,7 @@ void CClientImpl::SendServerSetCollisionGroups(GameClientID clientID, const std:
 }
 
 // Retail: 0x06b34a80
-void CClientImpl::SendServerSendComm(GameClientID clientID, unsigned int senderID, unsigned int receiverID,
+void CClientImpl::SendServerSendComm(GameClientID clientID, WorldObjectID senderID, WorldObjectID receiverID,
                                      unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
                                      const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
                                      float duration, bool receiverIsOwnShip)
@@ -887,7 +887,7 @@ void CClientImpl::SendServerSendComm(GameClientID clientID, unsigned int senderI
 }
 
 // Retail: 0x06b37cb0
-void CClientImpl::SendServerMiscObjUpdateObjectGroup(GameClientID clientID, unsigned int objectID, PlayerGroupID groupID)
+void CClientImpl::SendServerMiscObjUpdateObjectGroup(GameClientID clientID, WorldObjectID objectID, PlayerGroupID groupID)
 {
     CServerMiscObjUpdatePacket* packet = new CServerMiscObjUpdatePacket;
     packet->SetObjectID(objectID);
@@ -912,7 +912,7 @@ void CClientImpl::SendServerMiscObjUpdateMotd(GameClientID clientID, const std::
 }
 
 // Retail: 0x06b37d00
-void CClientImpl::SendServerMiscObjUpdateAffiliation(GameClientID clientID, unsigned int objectID,
+void CClientImpl::SendServerMiscObjUpdateAffiliation(GameClientID clientID, WorldObjectID objectID,
                                                      ReputationGroupID affiliation)
 {
     CServerMiscObjUpdatePacket* packet = new CServerMiscObjUpdatePacket;
@@ -949,10 +949,10 @@ void CClientImpl::SendServerMiscObjUpdateSystem(GameClientID clientID, GameClien
 }
 
 // Retail: 0x06b37df0
-void CClientImpl::SendServerMiscObjUpdateFormation(GameClientID clientID, const std::vector<unsigned int>& memberIDs)
+void CClientImpl::SendServerMiscObjUpdateFormation(GameClientID clientID, const std::vector<WorldObjectID>& memberIDs)
 {
     CServerMiscObjUpdatePacket* packet = new CServerMiscObjUpdatePacket;
-    for (unsigned int memberID : memberIDs)
+    for (WorldObjectID memberID : memberIDs)
     {
         packet->AddID(memberID);
     }

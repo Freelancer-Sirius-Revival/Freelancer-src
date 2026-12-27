@@ -71,17 +71,17 @@ namespace
     constexpr float LOOT_COLLECT_DELAY_SECONDS = 3.1f;
 
     // Null when the ship is not in the system.
-    CContentShipBase* FindSystemShip(CContentShipBase const* ship, unsigned int id)
+    CContentShipBase* FindSystemShip(CContentShipBase const* ship, WorldObjectID id)
     {
         return ship->GetSystem()->FindShip(id);
     }
 
     // Adds each id once.
-    void AddMemberIDs(std::vector<unsigned int>* ids, std::vector<CContentShipBase*> const& members)
+    void AddMemberIDs(std::vector<WorldObjectID>* ids, std::vector<CContentShipBase*> const& members)
     {
         for (CContentShipBase const* member : members)
         {
-            unsigned int const memberID = member->SpaceObjID;
+            WorldObjectID const memberID = member->SpaceObjID;
             AppendUnique(ids, memberID);
         }
     }
@@ -117,7 +117,7 @@ GuideRouteStatus CPatrolRoute::GetStatus() const
 void CPatrolRoute::AddPointDirective(MissionDirectiveList* out)
 {
     RefHandle<CObjListGotoVec> const gotoVec = MakeRef<CObjListGotoVec>();
-    gotoVec->SetDestination(m_Path->Points[m_NextPoint], PATROL_POINT_RANGE, -1.0f, 0, false, false);
+    gotoVec->SetDestination(m_Path->Points[m_NextPoint], PATROL_POINT_RANGE, -1.0f, NO_OBJECT_ID, false, false);
     gotoVec->Op.FlyThrough = 1;
     gotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
     out->emplace_back(gotoVec);
@@ -168,7 +168,7 @@ GuideRouteStatus CPatrolRoute::Update(MissionDirectiveList* out)
 // The flee point is the next path point, or a point in its direction when it is far away.
 // Retail: 0x06f0bc40
 bool CPatrolRoute::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                          Vector& outPosition, unsigned int& outParam,
+                                          Vector& outPosition, WorldObjectID& outParam,
                                           float& outFloat)
 {
     (void)outParam;
@@ -291,12 +291,12 @@ CCargoScanRoute::~CCargoScanRoute()
 
 void CCargoScanRoute::ReleaseTarget()
 {
-    if (m_TargetID == 0)
+    if (m_TargetID == NO_OBJECT_ID)
         return;
     CContentShipBase* target = FindSystemShip(m_Ship, m_TargetID);
     if (target != nullptr)
         target->ClearScanTarget();
-    m_TargetID = 0;
+    m_TargetID = NO_OBJECT_ID;
 }
 
 // Retail: 0x06f0c500
@@ -394,7 +394,7 @@ void CCargoScanRoute::SetShip(CContentNpcShip* ship)
 }
 
 // Retail: 0x06f0ca10
-void CCargoScanRoute::AddTractorBeamDirective(unsigned int targetID, MissionDirectiveList* list)
+void CCargoScanRoute::AddTractorBeamDirective(WorldObjectID targetID, MissionDirectiveList* list)
 {
     RefHandle<CObjListTractorBeam> const tractor = MakeRef<CObjListTractorBeam>();
     tractor->SetTarget(targetID);
@@ -403,7 +403,7 @@ void CCargoScanRoute::AddTractorBeamDirective(unsigned int targetID, MissionDire
 }
 
 // Retail: 0x06f0cad0
-void CCargoScanRoute::AddGotoShipDirective(unsigned int targetID, MissionDirectiveList* list)
+void CCargoScanRoute::AddGotoShipDirective(WorldObjectID targetID, MissionDirectiveList* list)
 {
     RefHandle<CObjListGotoShip> const gotoShip = MakeRef<CObjListGotoShip>();
     gotoShip->SetTarget(targetID, LOOT_GOTO_RANGE, -1.0f);
@@ -433,14 +433,14 @@ bool CCargoScanRoute::FindScanTarget()
     StarSystemID const systemID = system->GetSystemID();
     unsigned int count = 0;
     unsigned int const MAX_SCAN_SHIPS = 16;
-    unsigned int objects[MAX_SCAN_SHIPS];
+    WorldObjectID objects[MAX_SCAN_SHIPS];
     Vector const position = GetShipPosition(m_Ship);
     pub::System::ScanObjects(systemID, objects, MAX_SCAN_SHIPS, position, s_CargoScanSearchRange,
                              OBJ_SHIP_MASK, count);
 
     for (unsigned int index = 0; index < count; ++index)
     {
-        unsigned int const objectID = objects[index];
+        WorldObjectID const objectID = objects[index];
         if (Contains(m_ScannedIDs, objectID))
             continue;
         if (m_Ship->SpaceObjID == objectID)
@@ -458,7 +458,7 @@ bool CCargoScanRoute::FindScanTarget()
             continue;
         if (first->IsInTradeLane())
             continue;
-        unsigned int firstID = first->SpaceObjID;
+        WorldObjectID firstID = first->SpaceObjID;
         AddMemberIDs(&m_ScannedIDs, members);
 
         int reputation;
@@ -487,10 +487,10 @@ bool CCargoScanRoute::FindScanTarget()
         m_TargetID = first->SpaceObjID;
         break;
     }
-    return m_TargetID != 0;
+    return m_TargetID != NO_OBJECT_ID;
 }
 
-void CCargoScanRoute::QueueScanEvent(GcsEventType type, unsigned int lootTakerID)
+void CCargoScanRoute::QueueScanEvent(GcsEventType type, WorldObjectID lootTakerID)
 {
     CGcsScanEvent event;
     event.System = m_Ship->GetSystem();
@@ -638,8 +638,8 @@ void CCargoScanRoute::OnObjectDestroyed(ObjectDestroyedMessage const& destroyed)
         Reset();
     else if (m_State == SCAN_TRACTORING || m_State == SCAN_COLLECTING)
         StartLootTimer();
-    unsigned int const taker = destroyed.KillerID;
-    if (taker == 0 || IsSameShipOrFormation(m_Ship, taker))
+    WorldObjectID const taker = destroyed.KillerID;
+    if (taker == NO_OBJECT_ID || IsSameShipOrFormation(m_Ship, taker))
         return;
     DestroyType const reason = destroyed.Kind;
     if (reason >= DESTROY_VANISH && reason <= DESTROY_TRACTORED)
@@ -711,7 +711,7 @@ bool CCargoScanRoute::ScanTarget()
     if (m_Cargo == nullptr)
     {
         if (m_ScanAnnounce)
-            QueueScanEvent(GCS_EVENT_SCAN_NOTHING_FOUND, 0);
+            QueueScanEvent(GCS_EVENT_SCAN_NOTHING_FOUND, NO_OBJECT_ID);
         Reset();
         return false;
     }
@@ -726,7 +726,7 @@ bool CCargoScanRoute::ScanTarget()
         return true;
     }
     m_AnswerTimer = 0.0f;
-    QueueScanEvent(GCS_EVENT_SCAN_CONTRABAND, 0);
+    QueueScanEvent(GCS_EVENT_SCAN_CONTRABAND, NO_OBJECT_ID);
     m_State = SCAN_WAIT_DEMAND;
     return false;
 }
@@ -737,7 +737,7 @@ bool CCargoScanRoute::AskNpcForCargo()
     pub::AI::ScanResponse response = pub::AI::SCAN_RESP_NEUTRAL;
     if (!m_Cargo->Mission)
     {
-        QueueScanEvent(GCS_EVENT_SCAN_CONTRABAND, 0);
+        QueueScanEvent(GCS_EVENT_SCAN_CONTRABAND, NO_OBJECT_ID);
         response = pub::AI::GetScanResponse(m_Ship->SpaceObjID, m_TargetID, m_CargoGoodID);
     }
     switch (response)
@@ -748,7 +748,7 @@ bool CCargoScanRoute::AskNpcForCargo()
         return true;
     case pub::AI::SCAN_RESP_FRIENDLY:
     case pub::AI::SCAN_RESP_HOSTILE:
-        QueueScanEvent(GCS_EVENT_SCAN_RESPONSE, 0);
+        QueueScanEvent(GCS_EVENT_SCAN_RESPONSE, NO_OBJECT_ID);
         m_State = SCAN_HOSTILE;
         return true;
     default:
@@ -801,7 +801,7 @@ bool CCargoScanRoute::RunStep(float deltaSeconds)
     case SCAN_IN_RANGE:
         if (m_ScanAnnounce)
         {
-            QueueScanEvent(GCS_EVENT_SCAN_ANNOUNCE, 0);
+            QueueScanEvent(GCS_EVENT_SCAN_ANNOUNCE, NO_OBJECT_ID);
             m_State = SCAN_WAIT_STAND_BY;
             return false;
         }
@@ -822,7 +822,7 @@ bool CCargoScanRoute::RunStep(float deltaSeconds)
     case SCAN_JETTISONED:
         if (ResetIfTargetLost())
             return false;
-        QueueScanEvent(GCS_EVENT_SCAN_JETTISONED, 0);
+        QueueScanEvent(GCS_EVENT_SCAN_JETTISONED, NO_OBJECT_ID);
         m_State = SCAN_TRACTORING;
         return false;
     case SCAN_TRACTORING:
@@ -846,7 +846,7 @@ bool CCargoScanRoute::RunStep(float deltaSeconds)
     case SCAN_HOSTILE:
         if (ResetIfTargetLost())
             return false;
-        QueueScanEvent(GCS_EVENT_SCAN_HOSTILE, 0);
+        QueueScanEvent(GCS_EVENT_SCAN_HOSTILE, NO_OBJECT_ID);
         SetFormationAttitudes(m_Ship->GetSystem(), m_Ship->SpaceObjID, m_TargetID, true, true,
                               REP_HOSTILE_MAXIMUM);
         Reset();
@@ -930,8 +930,8 @@ void CPatrolGuide::Start()
             return;
         case PATROL_GUIDE_DOCKED:
         {
-            unsigned int const shipID = m_Ship->SpaceObjID;
-            unsigned int dockTarget;
+            WorldObjectID const shipID = m_Ship->SpaceObjID;
+            WorldObjectID dockTarget;
             int dockIndex;
             if (GetShipDockingTarget(shipID, &dockTarget, &dockIndex, nullptr))
             {
@@ -1034,7 +1034,7 @@ void CPatrolGuide::OnScanStateChange(bool scanning)
 // Follows the route, or docks at the destination when the route has ended.
 // Retail: 0x06f0b1e0
 bool CPatrolGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                          Vector& outPosition, unsigned int& outParam,
+                                          Vector& outPosition, WorldObjectID& outParam,
                                           float& outFloat)
 {
     if (!m_Route->RequestFleeDestination(outType, outPosition, outParam, outFloat))

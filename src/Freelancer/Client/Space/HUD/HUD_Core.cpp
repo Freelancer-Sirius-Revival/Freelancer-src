@@ -65,7 +65,7 @@
 namespace
 {
     // The shield of this ship is not shown.
-    unsigned const SHIELDLESS_SHIP_ID = CreateID("Ku07_02");
+    WorldObjectID const SHIELDLESS_SHIP_ID = (WorldObjectID)CreateID("Ku07_02");
 
     int const GAUGE_CHIP_COUNT = 16;
     float const POWER_GAUGE_DESIGN_Y = 735.0f;

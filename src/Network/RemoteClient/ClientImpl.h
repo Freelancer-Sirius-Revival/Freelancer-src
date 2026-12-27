@@ -63,8 +63,8 @@ public:
     virtual void SendCommonSetTarget(GameClientID clientID, const SetTargetInfo& info) override;
     virtual void SendCommonTractorObjects(GameClientID clientID, const TractorObjectsInfo& info) override;
     virtual void SendCommonGoTradeLane(GameClientID clientID, const GoTradelaneInfo& info) override;
-    virtual void SendCommonStopTradeLane(GameClientID clientID, unsigned int shipID,
-                                         unsigned int tradelaneRing1, unsigned int tradelaneRing2) override;
+    virtual void SendCommonStopTradeLane(GameClientID clientID, WorldObjectID shipID,
+                                         WorldObjectID tradelaneRing1, WorldObjectID tradelaneRing2) override;
     virtual void SendCommonJettisonCargo(GameClientID clientID, const JettisonCargoInfo& info) override;
     // Releases the packet in any case. A null packet disconnects the client.
     virtual void PushToClient(GameClientID clientID, CDAPacket* packet) override;
@@ -112,7 +112,7 @@ public:
     virtual void SendServerCreateGuided(GameClientID clientID, const ServerCreateGuidedInfo& info) override;
     virtual void SendServerCreateCounter(GameClientID clientID, const ServerCreateProjectileInfo& info) override;
     virtual void SendServerExplodeAsteroidMine(GameClientID clientID, const MineExplosion& info) override;
-    virtual void SendServerSetGuidedTarget(GameClientID clientID, unsigned int guidedID, unsigned int targetID,
+    virtual void SendServerSetGuidedTarget(GameClientID clientID, WorldObjectID guidedID, WorldObjectID targetID,
                                            unsigned short targetSubObjID) override;
     virtual void SendCommonUpdateObject(GameClientID clientID, const CommonUpdateObjectInfo& info) override;
     virtual void SendServerDestroyObject(GameClientID clientID, const ServerDestroyObjectInfo& info) override;
@@ -121,14 +121,14 @@ public:
     virtual void SendServerSystemSwitchIn(GameClientID clientID, const PayloadServerSystemSwitchIn& info) override;
     virtual void SendServerLand(GameClientID clientID, const ServerLandInfo& info) override;
     virtual void SendServerLaunch(GameClientID clientID, const ServerLaunchInfo& info) override;
-    virtual void SendServerRequestCreateShipResp(GameClientID clientID, bool success, unsigned int shipID) override;
+    virtual void SendServerRequestCreateShipResp(GameClientID clientID, bool success, WorldObjectID shipID) override;
     virtual void SendServerRequestSpaceScript(GameClientID clientID, const ServerRequestSpaceScriptInfo& info) override;
-    virtual void SendServerDamageObject(GameClientID clientID, unsigned int objectID, const DamageList& damage) override;
+    virtual void SendServerDamageObject(GameClientID clientID, WorldObjectID objectID, const DamageList& damage) override;
     virtual void SendServerItemTractored(GameClientID clientID, const PayloadServerItemTractored& info) override;
     virtual void SendServerUseItem(GameClientID clientID, const PayloadServerUseItem& info) override;
     virtual void SendServerSetReputation(GameClientID clientID, const ServerSetReputationInfo& info) override;
     virtual void SendServerAdjustAttitude(GameClientID clientID, const PayloadServerAdjustAttitude& info) override;
-    virtual void SendServerSendComm(GameClientID clientID, unsigned int senderID, unsigned int receiverID,
+    virtual void SendServerSendComm(GameClientID clientID, WorldObjectID senderID, WorldObjectID receiverID,
                                     unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
                                     const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
                                     float duration, bool receiverIsOwnShip) override;
@@ -141,7 +141,7 @@ public:
     virtual void SendServerSetMissionObjectiveState(GameClientID clientID,
                                                     const ServerMissionObjectiveStateInfo& info) override;
     virtual void SendServerMissionSaveA(GameClientID clientID, unsigned long missionID) override;
-    virtual void SendServerMarkObj(GameClientID clientID, unsigned int objectID, MarkObjMode markType) override;
+    virtual void SendServerMarkObj(GameClientID clientID, WorldObjectID objectID, MarkObjMode markType) override;
     virtual void SendServerCfgInterfaceNotification(GameClientID clientID,
                                                     const PayloadServerCfgInterfaceNotification& info) override;
     virtual void SendServerSetCash(GameClientID clientID, int cash) override;
@@ -150,12 +150,12 @@ public:
     virtual void SendServerSetMissionFailures(GameClientID clientID, int numFailures) override;
     virtual void SendServerLoadHint(GameClientID clientID, CBaseHint* hint) override;
     virtual void SendServerSetGroupFeelings(GameClientID clientID, const ServerSetGroupFeelingsInfo& info) override;
-    virtual void SendServerRequestReturned(GameClientID clientID, unsigned int shipID, int requestType,
+    virtual void SendServerRequestReturned(GameClientID clientID, WorldObjectID shipID, int requestType,
                                            int response, int extra) override;
     virtual void SendServerRepairObject(GameClientID clientID, const ServerRepairObjectInfo& info) override;
-    virtual void SendServerRemoteObjectCargoUpdate(GameClientID clientID, unsigned int objectID,
+    virtual void SendServerRemoteObjectCargoUpdate(GameClientID clientID, WorldObjectID objectID,
                                                    const EquipDescVector& cargo, unsigned char flag) override;
-    virtual void SendServerObjectCargoUpdate(GameClientID clientID, unsigned int objectID,
+    virtual void SendServerObjectCargoUpdate(GameClientID clientID, WorldObjectID objectID,
                                              const EquipDesc& item) override;
     virtual void SendServerBurnFuse(GameClientID clientID, const ServerBurnFuseInfo& info) override;
     virtual void SendServerSetCamera(GameClientID clientID, const PayloadServerSetCamera& info) override;
@@ -172,29 +172,29 @@ public:
     virtual void SendCommonSetInterfaceState(GameClientID clientID, unsigned char* data, unsigned int size) override;
     virtual void SendCommonRequestRankLevel(GameClientID clientID, unsigned char* data, unsigned int size) override;
     virtual void SendServerSetDirective(GameClientID clientID, const PayloadServerSetDirective& info) override;
-    virtual void SendCommonPlayerTradeInitiateTrade(GameClientID clientID, unsigned int shipID) override;
+    virtual void SendCommonPlayerTradeInitiateTrade(GameClientID clientID, WorldObjectID shipID) override;
     virtual void SendCommonPlayerTradeTerminateTrade(GameClientID clientID, int reason) override;
-    virtual void SendCommonPlayerTradeAcceptTrade(GameClientID clientID, unsigned int shipID, bool accepted) override;
-    virtual void SendCommonPlayerTradeSetTradeMoney(GameClientID clientID, unsigned int shipID, unsigned long money) override;
-    virtual void SendCommonPlayerTradeAddTradeEquip(GameClientID clientID, unsigned int shipID, const EquipDesc& item) override;
-    virtual void SendCommonPlayerTradeDelTradeEquip(GameClientID clientID, unsigned int shipID, const EquipDesc& item) override;
-    virtual void SendCommonPlayerTradeRequestTrade(GameClientID clientID, unsigned int shipID) override;
-    virtual void SendCommonPlayerTradeStopTradeRequest(GameClientID clientID, unsigned int shipID) override;
-    virtual void SendServerScanNotify(GameClientID clientID, unsigned int scannerID, TradeGoodID goodID) override;
+    virtual void SendCommonPlayerTradeAcceptTrade(GameClientID clientID, WorldObjectID shipID, bool accepted) override;
+    virtual void SendCommonPlayerTradeSetTradeMoney(GameClientID clientID, WorldObjectID shipID, unsigned long money) override;
+    virtual void SendCommonPlayerTradeAddTradeEquip(GameClientID clientID, WorldObjectID shipID, const EquipDesc& item) override;
+    virtual void SendCommonPlayerTradeDelTradeEquip(GameClientID clientID, WorldObjectID shipID, const EquipDesc& item) override;
+    virtual void SendCommonPlayerTradeRequestTrade(GameClientID clientID, WorldObjectID shipID) override;
+    virtual void SendCommonPlayerTradeStopTradeRequest(GameClientID clientID, WorldObjectID shipID) override;
+    virtual void SendServerScanNotify(GameClientID clientID, WorldObjectID scannerID, TradeGoodID goodID) override;
     virtual void SendServerPlayerListAdd(GameClientID clientID, const wchar_t* name, GameClientID playerID,
                                          bool alreadyPresent) override;
     virtual void SendServerPlayerListRemove(GameClientID clientID, GameClientID playerID) override;
     virtual void SendServerPlayerListClear(GameClientID clientID) override;
-    virtual void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, unsigned int objectID, PlayerGroupID groupID) override;
+    virtual void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, WorldObjectID objectID, PlayerGroupID groupID) override;
     virtual void SendServerMiscObjUpdateMission(GameClientID clientID, unsigned int missionID, GameClientID missionSetBy) override;
     virtual void SendServerMiscObjUpdateMotd(GameClientID clientID, const std::wstring& motd) override;
-    virtual void SendServerMiscObjUpdateAffiliation(GameClientID clientID, unsigned int objectID,
+    virtual void SendServerMiscObjUpdateAffiliation(GameClientID clientID, WorldObjectID objectID,
                                                     ReputationGroupID affiliation) override;
     virtual void SendServerMiscObjUpdateRank(GameClientID clientID, GameClientID playerID, int rank) override;
     virtual void SendServerMiscObjUpdatePlayerGroup(GameClientID clientID, GameClientID playerID, PlayerGroupID groupID) override;
     virtual void SendServerMiscObjUpdateSystem(GameClientID clientID, GameClientID playerID, StarSystemID systemID) override;
-    virtual void SendServerMiscObjUpdateFormation(GameClientID clientID, const std::vector<unsigned int>& memberIDs) override;
-    virtual void SendServerFormationUpdate(GameClientID clientID, unsigned int leaderID, const Vector& offset) override;
+    virtual void SendServerMiscObjUpdateFormation(GameClientID clientID, const std::vector<WorldObjectID>& memberIDs) override;
+    virtual void SendServerFormationUpdate(GameClientID clientID, WorldObjectID leaderID, const Vector& offset) override;
     virtual void SendServerSetMusic(GameClientID clientID, unsigned int spaceMusic, unsigned int dangerMusic,
                                     unsigned int battleMusic, unsigned int overrideMusic, bool flag,
                                     float fade) override;

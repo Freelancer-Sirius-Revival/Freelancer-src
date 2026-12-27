@@ -96,7 +96,7 @@ void CNNNavMap::BuildJumpLinks()
         {
             Universe::SystemConnection connection;
             system->GetConnection((unsigned)index, &connection);
-            unsigned char const visitFlags = GetPlayerVisitFlags(connection.ObjectID);
+            unsigned char const visitFlags = GetPlayerVisitFlags((unsigned)connection.ObjectID);
             unsigned char const flags = (unsigned char)(visitFlags | connection.Visit);
             if ((flags & VISIT_SHOWN) == 0)
                 continue;

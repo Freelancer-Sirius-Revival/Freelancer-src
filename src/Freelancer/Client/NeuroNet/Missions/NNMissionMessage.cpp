@@ -47,7 +47,7 @@
 namespace
 {
     TradeGoodID s_NNMissionMessageGood = NO_GOOD_ID;
-    unsigned s_NNMissionMessageScanner = 0;   // object id
+    WorldObjectID s_NNMissionMessageScanner = NO_OBJECT_ID;
     // POP_UP_BUTTON_* bits
     unsigned s_NNMissionMessageButtons = 0;
     MissionMessageKind s_NNMissionMessageKind = MISSION_MESSAGE_NONE;
@@ -101,7 +101,7 @@ void NNMissionMessageDestroy()
 
 // The number in the notice is that of the first stack of the good.
 // Retail: 0x0048a180
-void NNMissionMessageShowScanNotice(unsigned scannerID, TradeGoodID goodID)
+void NNMissionMessageShowScanNotice(WorldObjectID scannerID, TradeGoodID goodID)
 {
     s_NNMissionMessageScanner = scannerID;
     s_NNMissionMessageGood = goodID;

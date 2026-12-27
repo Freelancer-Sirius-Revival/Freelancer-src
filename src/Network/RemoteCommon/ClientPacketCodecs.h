@@ -84,8 +84,8 @@ public:
         unsigned int* outLength) override;
     // As in SPMunitionCollisionInfo.
     GameArchetypeID ProjectileArchID;
-    unsigned int AttackerID;
-    unsigned int ObjectID;
+    WorldObjectID AttackerID;
+    WorldObjectID ObjectID;
     unsigned short SubObjID;
     Vector HitPosition;
 };
@@ -99,9 +99,9 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // As in SPObjCollisionInfo; the wire sends the target's pair first.
-    unsigned int SourceID;
+    WorldObjectID SourceID;
     unsigned short SourceSubObjID;
-    unsigned int TargetID;
+    WorldObjectID TargetID;
     unsigned short TargetSubObjID;
     float Damage;
 };
@@ -115,9 +115,9 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // As in SPBadLandsObjCollisionInfo.
-    unsigned int BadLandsObjID;
+    WorldObjectID BadLandsObjID;
     unsigned short SubObjID;
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
 };
 
 class CMineAsteroidPacket : public CDAPacket
@@ -144,8 +144,8 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // As in SetManeuverInfo.
-    unsigned int ShipFrom;
-    unsigned int ObjectID;
+    WorldObjectID ShipFrom;
+    WorldObjectID ObjectID;
     unsigned int ManeuverID;
 };
 
@@ -159,9 +159,9 @@ public:
         unsigned int* outLength) override;
     // The arguments of IServer::RequestEvent.
     unsigned char EventType;
-    unsigned int ShipID;
-    unsigned int TargetID;
-    unsigned int SecondID;
+    WorldObjectID ShipID;
+    WorldObjectID TargetID;
+    WorldObjectID SecondID;
     unsigned char Flag;
 };
 
@@ -175,8 +175,8 @@ public:
         unsigned int* outLength) override;
     // The arguments of IServer::RequestCancel.
     unsigned char EventType;
-    unsigned int ShipID;
-    unsigned int TargetID;
+    WorldObjectID ShipID;
+    WorldObjectID TargetID;
     // The low byte of the fourth argument. Nothing reads it.
     unsigned char UnusedValue;
 };
@@ -233,7 +233,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     unsigned short ItemID;
     unsigned short Count;
 };
@@ -246,7 +246,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int ShipID;
+    WorldObjectID ShipID;
     unsigned char Reason;
     unsigned char Invincible;
 };
@@ -311,9 +311,9 @@ using CEnterBasePacket = CScalarPacket<FLPACKET_CLIENT_ENTERBASE, UniverseBaseID
 using CExitBasePacket = CScalarPacket<FLPACKET_CLIENT_EXITBASE, UniverseBaseID, false>;
 using CEnterLocationPacket = CScalarPacket<FLPACKET_CLIENT_ENTERLOCATION, BaseRoomID, false>;
 using CExitLocationPacket = CScalarPacket<FLPACKET_CLIENT_EXITLOCATION, BaseRoomID, false>;
-using CSystemSwitchOutCompletePacket = CScalarPacket<FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE, unsigned int, false>;
+using CSystemSwitchOutCompletePacket = CScalarPacket<FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE, WorldObjectID, false>;
 
-class CRequestLaunchPacket : public CScalarPacket<FLPACKET_CLIENT_REQUESTLAUNCH, unsigned int, false>
+class CRequestLaunchPacket : public CScalarPacket<FLPACKET_CLIENT_REQUESTLAUNCH, WorldObjectID, false>
 {
 public:
     void Dump(std::ostream& out) const override;

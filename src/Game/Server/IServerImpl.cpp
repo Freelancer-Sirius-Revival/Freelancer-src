@@ -600,12 +600,12 @@ void IServerImpl::LocationInfoRequest(BaseRoomID locationID, GameClientID sessio
 }
 // The session is not tested.
 // Retail: 0x06d45710
-void IServerImpl::GFObjSelect(unsigned int objectID, GameClientID sessionID)
+void IServerImpl::GFObjSelect(unsigned int characterID, GameClientID sessionID)
 {
     UniverseBaseID const currentBase = g_Players[sessionID].CurrentBase;
     if (!IsSetID(currentBase)) return;
     if (Universe::GetBase(currentBase) == nullptr) return;
-    pub::Controller::BarCharacterSelectMessage selectEvent = { objectID, sessionID };
+    pub::Controller::BarCharacterSelectMessage selectEvent = { characterID, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::GF_OBJ_SELECT, &selectEvent);
 }
 // Retail: 0x06d17c30

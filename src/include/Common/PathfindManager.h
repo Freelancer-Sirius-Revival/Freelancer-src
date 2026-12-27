@@ -86,7 +86,7 @@ public:
         float Radius;
         // Half of the size in dim.
         ZoneFrame Box;
-        unsigned int TargetKey;  // for ZONE_OBJECT
+        WorldObjectID TargetKey;  // for ZONE_OBJECT
     };
 
     explicit PathfindManager(IBehaviorManager* newOwner);
@@ -118,7 +118,7 @@ public:
     bool SelectAvoidancePoint(Vector* outPoint, float* outScale, AvoidSource* outSource);
 
     // False without an obstacle.
-    bool SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, unsigned excludeID);
+    bool SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, WorldObjectID excludeID);
 
     // True without a zone.
     bool UserZoneContainsPoint(Vector const* probePoint);
@@ -153,7 +153,7 @@ private:
     bool m_UserZoneActive;
     UserZone m_Zone;
     // The target of the ship, which it does not avoid. 0 for none.
-    int m_AvoidExcludeID;
+    WorldObjectID m_AvoidExcludeID;
     ObstacleReaction m_Reaction;
     float m_BlendTimer;                          // in seconds
     Vector m_BlendStart;
@@ -181,16 +181,16 @@ private:
     int m_NudgeObstacleTypeMask;
     // The current behavior can switch the avoidance off.
     bool m_AvoidanceAllowed;
-    unsigned int m_CachedObstacleID;
+    WorldObjectID m_CachedObstacleID;
     bool m_HasCachedObstacle;
     ObstacleAvoidance m_Avoidance;
 
 public:
-    void SetAvoidExcludeID(int value) { m_AvoidExcludeID = value; }
+    void SetAvoidExcludeID(WorldObjectID value) { m_AvoidExcludeID = value; }
     AvoidRecord const& GetAvoid() const { return m_Avoid; }
     void SetObstacleAvoidanceEnabled(unsigned char value) { m_ObstacleAvoidanceEnabled = value; }
     void SetNudgeObstacleTypeMask(int value) { m_NudgeObstacleTypeMask = value; }
-    unsigned int GetCachedObstacleID() const { return m_CachedObstacleID; }
+    WorldObjectID GetCachedObstacleID() const { return m_CachedObstacleID; }
     bool HasCachedObstacle() const { return m_HasCachedObstacle; }
 
     void SetObjectDB(IObjDB const* objectDB);

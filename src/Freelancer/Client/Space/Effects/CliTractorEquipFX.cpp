@@ -74,7 +74,7 @@ bool CCliTractorEquipFX::StartBeam()
 
 // The tractor lets go of loot of which nothing is left.
 // Retail: 0x0052f9a0
-void CCliTractorEquipFX::DropLoot(unsigned lootID, int units)
+void CCliTractorEquipFX::DropLoot(WorldObjectID lootID, int units)
 {
     if (m_Equip == nullptr || m_Equip->IsDestroyed())
         return;

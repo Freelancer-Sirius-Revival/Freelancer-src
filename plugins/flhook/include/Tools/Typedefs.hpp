@@ -17,7 +17,7 @@ using mstime = uint64;
 
 using ClientId = const GameClientID;
 using SystemId = const StarSystemID;
-using ShipId = const uint;
+using ShipId = const WorldObjectID;
 using EquipId = const uint;
 using BaseId = const UniverseBaseID;
 using RepId = const ushort;

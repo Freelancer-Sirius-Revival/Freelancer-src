@@ -168,7 +168,7 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided co
     info->OwnerID = guided->GetOwner();
 
     IObjRW const* const target = static_cast<IObjRW*>(guided->GetTarget());
-    info->TargetID = (target != nullptr) ? target->GetID() : 0;
+    info->TargetID = (target != nullptr) ? target->GetID() : NO_OBJECT_ID;
 
     info->TargetSubObjID = guided->GetSubTarget();
     info->SubObjID = SUBOBJ_ID_NONE;
@@ -178,7 +178,7 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided co
 // Retail: 0x06d08e80
 void ServerLootDesc::Init()
 {
-    LootID = 0;
+    LootID = NO_OBJECT_ID;
     ContentsNickname = NO_ARCHETYPE_ID;
     ContentsHitPts = 0.0f;
     Units = 0;

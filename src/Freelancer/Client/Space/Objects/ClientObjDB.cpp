@@ -74,7 +74,7 @@ namespace
         ISpatialPartition* Spatial;
 
         IObjRW* __thiscall GetNext(ObjDBCursor* iter) override;
-        IObjRW* __thiscall FindByID(unsigned const* objectID) override;
+        IObjRW* __thiscall FindByID(WorldObjectID const* objectID) override;
         Universe::ISystem* __thiscall GetZoneDB() const override;
         ISpatialPartition* __thiscall GetBucket(unsigned typeMask) const override;
     };
@@ -200,7 +200,7 @@ namespace
     }
 
     // Retail: 0x00542130
-    IObjRW* __thiscall CFIObjDB::FindByID(unsigned const* objectID)
+    IObjRW* __thiscall CFIObjDB::FindByID(WorldObjectID const* objectID)
     {
         return ClientObjDB_FindObject(*objectID, ANY_GAMEOBJ_KIND);
     }
@@ -784,7 +784,7 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
 // Helpers local to this file.
 namespace
 {
-    CClientGameobj* FindObjectInKind(ClientGameobjKind kind, unsigned objectID)
+    CClientGameobj* FindObjectInKind(ClientGameobjKind kind, WorldObjectID objectID)
     {
         CClientGameobj* go = ClientObjDB_GetKindHead(kind);
         for (; go != nullptr; go = go->GetListNext())
@@ -811,7 +811,7 @@ namespace
 } // namespace
 
 // Retail: 0x005416c0
-CClientGameobj* ClientObjDB_FindObject(unsigned objectID, ClientGameobjKind kind)
+CClientGameobj* ClientObjDB_FindObject(WorldObjectID objectID, ClientGameobjKind kind)
 {
     if (!IsSetID(objectID))
         return nullptr;

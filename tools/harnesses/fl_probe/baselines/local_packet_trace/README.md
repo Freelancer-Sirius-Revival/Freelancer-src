@@ -3,7 +3,8 @@
 One file per `regress_*` scenario: the `local_packet` lines (`[probe] local_packet_trace`, see
 `tools/harnesses/README.md`) of one run of the scenario, unchanged and in order. They are the
 packets rpclocal.dll carried between freelancer.exe and Server.dll with the build in `bin/` at the
-time they were recorded. When a member of a packet gets a new name, the name is replaced here too.
+time they were recorded. When the type of a packet or a member gets a new name, the name is
+replaced here too.
 
 Compare a new run with a baseline:
 

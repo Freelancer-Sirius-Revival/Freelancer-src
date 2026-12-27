@@ -103,7 +103,7 @@ private:
 
 public:
     // Removes the object from the lists of followers and of ships that target this one.
-    bool LeavingSystemUpdate(unsigned const& leavingObjID);  // retail: leaving_system_update
+    bool LeavingSystemUpdate(WorldObjectID const& leavingObjID);  // retail: leaving_system_update
     Archetype::CShipArchetype const* Shiparch() const;  // retail: shiparch
 
     static float const JETTISON_CLEARANCE_TIME;
@@ -146,9 +146,9 @@ public:
     FormationRtype AddFollowFollower(IObjRW* follower);  // retail: add_follow_follower
     // retail: generate_follow_offset
     bool GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffset) const;
-    unsigned GetTradelaneEntranceRing() const;  // retail: get_tradelane_entrance_ring
+    WorldObjectID GetTradelaneEntranceRing() const;  // retail: get_tradelane_entrance_ring
     // The last ring that the ship has passed, or the entrance ring.
-    unsigned GetTradelaneExitRing() const;  // retail: get_tradelane_exit_ring
+    WorldObjectID GetTradelaneExitRing() const;  // retail: get_tradelane_exit_ring
     float GetTradelaneSpeed() const;  // retail: get_tradelane_speed
     // From entranceRing towards secondRing. midLane starts at full speed. spawnOffset is not used.
     // retail: go_tradelane

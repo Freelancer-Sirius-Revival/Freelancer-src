@@ -196,7 +196,7 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
         {
             desc->Ship = this;
             bool start = true;
-            if (params->GuideTargetID != 0)
+            if (params->GuideTargetID != NO_OBJECT_ID)
             {
                 unsigned int targetType = 0;
                 pub::SpaceObj::GetType(params->GuideTargetID, targetType);
@@ -269,7 +269,7 @@ void CContentNpcShip::OnDirectiveComplete(int completedBehavior, int directiveRe
 
 // A muted ship sends no controller message either.
 // Retail: 0x06f34250
-void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherStatusType status,
+void CContentNpcShip::TetherObjectEvent(WorldObjectID objectID1, WorldObjectID objectID2, TetherStatusType status,
                                           Vector const& position)
 {
     if (m_CommMuted)
@@ -313,7 +313,7 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
 }
 
 // A line that calls the player back is repeated; after any other the ship is mute for a moment.
-unsigned int CContentNpcShip::StartLeadLine(unsigned int objectID, LeadProgressType progress,
+unsigned int CContentNpcShip::StartLeadLine(WorldObjectID objectID, LeadProgressType progress,
                                             float value, Vector const& position)
 {
     unsigned int voice = 0;
@@ -367,7 +367,7 @@ unsigned int CContentNpcShip::StartLeadLine(unsigned int objectID, LeadProgressT
 
 // The controller message is sent also when the ship is muted.
 // Retail: 0x06f34400
-void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgressType progress,
+void CContentNpcShip::LeadObjectEvent(WorldObjectID objectID1, WorldObjectID objectID2, LeadProgressType progress,
                                         float value, Vector const& position)
 {
     CSystemInfo* sys = GetSystem();
@@ -389,7 +389,7 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
 }
 
 // Retail: 0x06f34000
-void CContentNpcShip::ShipInSightsEvent(Uint objectID)
+void CContentNpcShip::ShipInSightsEvent(WorldObjectID objectID)
 {
     pub::Controller::ObjectPairMessage msg;
     msg.ObjectID = SpaceObjID;
@@ -401,9 +401,9 @@ void CContentNpcShip::ShipInSightsEvent(Uint objectID)
 
 // When the guide knows a place, the ship also gets a goto directive to it.
 // Retail: 0x06f34ce0
-bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
+bool CContentNpcShip::RequestFleeDestination(WorldObjectID objectID, FleeReason reason,
                                                FleeDestinationType& outType,
-                                               Vector& outPosition, Uint& outParam,
+                                               Vector& outPosition, WorldObjectID& outParam,
                                                float& outFloat)
 {
     (void)objectID;
@@ -431,7 +431,7 @@ bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
                     }
                 }
                 CObjListGotoVec* const gotoVec = new CObjListGotoVec();
-                gotoVec->SetDestination(destination, outFloat, -1.0f, 0, false, false);
+                gotoVec->SetDestination(destination, outFloat, -1.0f, NO_OBJECT_ID, false, false);
                 m_ActiveDirective.Adopt(gotoVec);
             }
         }
@@ -475,7 +475,7 @@ void CContentNpcShip::ScanStateChange(bool scanning)
 }
 
 // Retail: 0x06f34090
-void CContentNpcShip::CombatStateNotification(CSNType type, Uint objectID, Uint targetID)
+void CContentNpcShip::CombatStateNotification(CSNType type, WorldObjectID objectID, WorldObjectID targetID)
 {
     pub::Controller::CombatStateMessage msg;
     msg.Type = type;
@@ -522,7 +522,7 @@ void CContentNpcShip::SetFleePosition(Vector const& position, float distance)
 }
 
 // Retail: 0x06f33ee0
-void CContentNpcShip::SetFleeObject(unsigned int objectID, float distance, bool dock)
+void CContentNpcShip::SetFleeObject(WorldObjectID objectID, float distance, bool dock)
 {
     m_FleeObjectID = objectID;
     m_FleeDistance = distance;
@@ -541,7 +541,7 @@ void CContentNpcShip::ClearFlee()
 {
     m_FleePosition = {0.0f, 0.0f, 0.0f};
     m_FleeState = FLEE_STATE_GUIDE;
-    m_FleeObjectID = 0;
+    m_FleeObjectID = NO_OBJECT_ID;
     m_FleeDistance = 0.0f;
 }
 

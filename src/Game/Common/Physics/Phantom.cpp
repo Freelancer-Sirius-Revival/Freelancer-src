@@ -624,7 +624,7 @@ namespace
 // The point of an object in a spherical phantom that is nearest to its centre. typeMask and
 // excludedID are for the root of the object.
 // Retail: 0x0628c080
-bool __cdecl PhySys::GetClosestPhantomIntruderPos(void* handle, unsigned typeMask, unsigned excludedID,
+bool __cdecl PhySys::GetClosestPhantomIntruderPos(void* handle, unsigned typeMask, WorldObjectID excludedID,
                                                     CSimple*& outObject, Vector& outPos)
 {
     // Without a result outObject and outPos stay as they are.

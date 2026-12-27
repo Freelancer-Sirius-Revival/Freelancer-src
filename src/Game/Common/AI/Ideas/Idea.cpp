@@ -39,9 +39,9 @@ bool CBaseIdea::SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager*
 }
 
 // Retail: 0x062d4e50
-void CBaseIdea::PublishTargetID(unsigned int id)
+void CBaseIdea::PublishTargetID(WorldObjectID id)
 {
-    m_BehaviorMgr->GetPathfind()->SetAvoidExcludeID((int)id);
+    m_BehaviorMgr->GetPathfind()->SetAvoidExcludeID(id);
 }
 
 bool CBaseIdea::SteerOutOfZone()

@@ -32,7 +32,7 @@ public:
         unsigned int* outLength) override;
     // The result of IServerImpl::RequestCreateShip and the new ship's id.
     unsigned char Success;
-    unsigned int ShipID;
+    WorldObjectID ShipID;
 };
 
 // 0x2a. The fields start uninitialised. Wire: dword, float.
@@ -84,7 +84,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int ShipID;
+    WorldObjectID ShipID;
     unsigned int JumpObjTypeBits;
     Vector Position;
     Quaternion Orientation;
@@ -100,7 +100,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // As in MineExplosion (IClientArgs.h); Position is the offset of the explosion from the mine.
-    unsigned int MineID;
+    WorldObjectID MineID;
     Vector Position;
 };
 
@@ -113,8 +113,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int LootID;
-    unsigned int ShipID;   // the ship that uses the tractor beam
+    WorldObjectID LootID;
+    WorldObjectID ShipID;  // the ship that uses the tractor beam
     unsigned short TractorEquipID;
     unsigned short UnitsTaken;
 };
@@ -154,7 +154,7 @@ public:
         unsigned int* outLength) override;
     // Copies a name with its terminator; an empty name is ignored.
     void SetName(const char* source, unsigned int length);
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     std::vector<char> Name;  // with its terminator; empty without a name
 };
 
@@ -225,7 +225,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     unsigned int EquipID;
     int Points;
 };
@@ -241,9 +241,9 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     GameArchetypeID ArchetypeNickname;
-    unsigned int ObjID;
+    WorldObjectID ObjID;
     GameClientID OwnerPlayer;
-    unsigned int OwnerID;
+    WorldObjectID OwnerID;
     unsigned short SubObjID;
     Quaternion Orientation;
     Vector Position;
@@ -264,11 +264,11 @@ public:
         unsigned int* outLength) override;
     GameClientID OwnerPlayer;        // not sent; 0 after Decode
     GameArchetypeID ArchetypeNickname;
-    unsigned int OwnerID;
+    WorldObjectID OwnerID;
     unsigned short SubObjID;
-    unsigned int TargetID;
+    WorldObjectID TargetID;
     unsigned short TargetSubObjID;
-    unsigned int ObjID;
+    WorldObjectID ObjID;
     Vector Position;
     Quaternion Orientation;
 };
@@ -276,7 +276,7 @@ public:
 // The fields are those of ServerLootDesc (CreateInfo.h).
 struct RPCServerLootRecord
 {
-    unsigned int LootID = 0;
+    WorldObjectID LootID = NO_OBJECT_ID;
     GameArchetypeID ContentsNickname = NO_ARCHETYPE_ID; // sent as a small id (u16)
     float ContentsHitPts = 0.0f;
     unsigned short Units = 0;           // low word of ServerLootDesc::Units
@@ -298,13 +298,13 @@ struct RPCServerLootRecord
 class CServerCreateLootPacket : public CDAPacket
 {
 public:
-    CServerCreateLootPacket() : CDAPacket(FLPACKET_SERVER_CREATELOOT), OwnerID(0), Kind(0) {}
+    CServerCreateLootPacket() : CDAPacket(FLPACKET_SERVER_CREATELOOT), OwnerID(NO_OBJECT_ID), Kind(0) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void AddLoot(const RPCServerLootRecord& record);
-    unsigned int OwnerID;
+    WorldObjectID OwnerID;
     unsigned char Kind;   // low byte of the request's Kind
     std::list<RPCServerLootRecord> Loot;
 };
@@ -362,9 +362,9 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int ObjID;
+    WorldObjectID ObjID;
     GameArchetypeID ArchetypeNickname;
-    unsigned int OwnerID;
+    WorldObjectID OwnerID;
     unsigned short SubObjID;
     Quaternion Orientation;
     Vector Position;
@@ -378,11 +378,11 @@ class CServerRemoteObjectCargoUpdatePacket : public CServerEquipListPacketBase
 {
 public:
     CServerRemoteObjectCargoUpdatePacket()
-        : CServerEquipListPacketBase(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE), Flag(0), ObjectID(0) {}
+        : CServerEquipListPacketBase(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE), Flag(0), ObjectID(NO_OBJECT_ID) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     unsigned char Flag;
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
 };

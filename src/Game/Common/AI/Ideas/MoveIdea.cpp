@@ -290,7 +290,7 @@ void CMoveIdea::Commit()
         m_SysMgr->Thrust.SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
     }
 
-    m_BehaviorMgr->GetPathfind()->SetAvoidExcludeID(0);
+    m_BehaviorMgr->GetPathfind()->SetAvoidExcludeID(NO_OBJECT_ID);
     m_BehaviorMgr->GetPathfind()->CachedTargetPosition = Vector{ 0.0f, 0.0f, 0.0f };
 }
 
@@ -338,7 +338,7 @@ void CMoveIdea::SetWatchObject(IObjRW const* object)
     {
         m_TargetKind = MOVE_TARGET_NONE;
         m_Watcher.Set(nullptr);
-        pathfind->SetAvoidExcludeID(0);
+        pathfind->SetAvoidExcludeID(NO_OBJECT_ID);
         pathfind->CachedTargetPosition = Vector{ 0.0f, 0.0f, 0.0f };
         return;
     }
@@ -346,7 +346,7 @@ void CMoveIdea::SetWatchObject(IObjRW const* object)
     m_TargetKind = MOVE_TARGET_OBJECT;
     m_Watcher.Set(object);
 
-    pathfind->SetAvoidExcludeID((int)object->GetID());
+    pathfind->SetAvoidExcludeID(object->GetID());
     pathfind->CachedTargetPosition = object->GetPosition();
 }
 

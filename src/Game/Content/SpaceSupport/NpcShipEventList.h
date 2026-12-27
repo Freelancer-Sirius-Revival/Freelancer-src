@@ -29,7 +29,7 @@ struct NpcShipEvent
     CContentNpcShip* Ship;
     unsigned int CommLineID;      // the line that has to end
     unsigned int TimerID;         // 0 for no timer
-    unsigned int ObjectID;        // lead or tether object
+    WorldObjectID ObjectID;       // lead or tether object
     pub::AI::CContentCallback::LeadProgressType LeadProgress;
     // For NPC_SHIP_EVENT_FOLLOW, which is never set.
     pub::AI::CContentCallback::FollowStatusType FollowStatus;
@@ -51,11 +51,11 @@ public:
     // The ship does not talk for delay seconds.
     void StartTimer(CContentNpcShip* ship, float delay);
     // Repeats the event in 30 s, in place of the ship's timer.
-    void QueueLeadEvent(CContentNpcShip* ship, unsigned int objectID,
+    void QueueLeadEvent(CContentNpcShip* ship, WorldObjectID objectID,
                         pub::AI::CContentCallback::LeadProgressType progress,
                         float value, Vector const& position);
     // Repeats the event in 30 s, in place of the ship's timer.
-    void QueueTetherEvent(CContentNpcShip* ship, unsigned int objectID,
+    void QueueTetherEvent(CContentNpcShip* ship, WorldObjectID objectID,
                           pub::AI::CContentCallback::TetherStatusType status,
                           Vector const& position);
 

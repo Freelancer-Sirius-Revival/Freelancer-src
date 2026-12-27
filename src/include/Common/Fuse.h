@@ -29,7 +29,7 @@ class INIReader;
 // directions.
 struct FuseBurn
 {
-    unsigned SourceID;
+    WorldObjectID SourceID;
     unsigned short SubObjID;
     float IgniteT;           // the trigger time it was lit at
     float Lower;
@@ -53,7 +53,7 @@ public:
 
     virtual bool IsTriggered() const;
     virtual bool IsTriggered(unsigned short subObjID) const;
-    virtual void Trigger(unsigned sourceID, unsigned short subObjID);
+    virtual void Trigger(WorldObjectID sourceID, unsigned short subObjID);
     // IsTriggered() stays true.
     virtual void UnTrigger(unsigned short subObjID);
 
@@ -95,7 +95,7 @@ public:
     void UnLoad() const;
 
     // False if subObjID already has a burn from this time.
-    bool IgniteAt(unsigned sourceID, unsigned short subObjID, float atT);
+    bool IgniteAt(WorldObjectID sourceID, unsigned short subObjID, float atT);
     void Burn(float dt);
     // Removes the burn and undoes its actions.
     bool UnBurn(unsigned short subObjID, float atT);

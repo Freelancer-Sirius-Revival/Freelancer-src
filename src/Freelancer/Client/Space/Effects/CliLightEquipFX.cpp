@@ -56,8 +56,8 @@ namespace
     // which is when its lights are activated, GetPlayerObjRW does not answer it yet.
     bool IsPlayerShipHost(IObjRW const* host)
     {
-        unsigned const hostID = host->GetID();
-        return hostID != 0 && hostID == GetPlayerCharacterID();
+        WorldObjectID const hostID = host->GetID();
+        return hostID != NO_OBJECT_ID && hostID == GetPlayerCharacterID();
     }
 
     unsigned char LightColorByte(float component)

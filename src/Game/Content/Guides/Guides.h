@@ -72,11 +72,11 @@ enum SpawnPlanKind
 struct SpawnPlan
 {
     SpawnPlanKind Kind = SPAWN_PLAN_NONE;
-    unsigned int RingID = 0;            // SPAWN_PLAN_TRADELANE: where the ships leave the lane
-    unsigned int NextRingID = 0;        // SPAWN_PLAN_TRADELANE: where they were heading
-    unsigned int DockTarget = 0;        // SPAWN_PLAN_DOCK
-    Vector Position;                    // SPAWN_PLAN_CRUISE and SPAWN_PLAN_BUZZ: of the leader
-    Vector Destination;                 // SPAWN_PLAN_CRUISE and SPAWN_PLAN_BUZZ: its first goal
+    WorldObjectID RingID = NO_OBJECT_ID;      // SPAWN_PLAN_TRADELANE: where the ships leave the lane
+    WorldObjectID NextRingID = NO_OBJECT_ID;  // SPAWN_PLAN_TRADELANE: where they were heading
+    WorldObjectID DockTarget = NO_OBJECT_ID;  // SPAWN_PLAN_DOCK
+    Vector Position;                          // SPAWN_PLAN_CRUISE and SPAWN_PLAN_BUZZ: of the leader
+    Vector Destination;                       // SPAWN_PLAN_CRUISE and SPAWN_PLAN_BUZZ: its first goal
     // SPAWN_PLAN_CRUISE of a patrol: the path, the point the ships fly to first, and the
     // direction along the path (1 or -1).
     PatrolPath* Path = nullptr;
@@ -96,8 +96,8 @@ struct CGuideDesc : public CGuideDescBase
     TradeGoodID TradeGood = NO_GOOD_ID;
     TradeGoodID ReturnGood = NO_GOOD_ID;
     // Where the ship comes from and where it goes, and the bases there. The bases can be null.
-    unsigned int OriginID = 0;
-    unsigned int DestinationID = 0;
+    WorldObjectID OriginID = NO_OBJECT_ID;
+    WorldObjectID DestinationID = NO_OBJECT_ID;
     CContentBase* OriginBase = nullptr;
     CContentBase* DestinationBase = nullptr;
 
@@ -113,7 +113,7 @@ struct CGuideDesc : public CGuideDescBase
 
     // The base pointers can be null; outDestinationBase is filled only together with
     // outOriginBase.
-    void GetTargets(unsigned int* outOriginID, unsigned int* outDestinationID,
+    void GetTargets(WorldObjectID* outOriginID, WorldObjectID* outDestinationID,
                     CContentBase** outOriginBase, CContentBase** outDestinationBase) const
     {
         *outOriginID = OriginID;
@@ -127,10 +127,10 @@ struct CGuideDesc : public CGuideDescBase
     }
 
     // Also finds the bases.
-    void SetTargets(unsigned int originID, unsigned int destinationID, int rep);
+    void SetTargets(WorldObjectID originID, WorldObjectID destinationID, int rep);
     // The base an object docks to. For a jump gate a random base of the next system that
     // accepts the affiliation of rep. Null for none.
-    CContentBase* FindTargetBase(unsigned int objectID, int rep) const;
+    CContentBase* FindTargetBase(WorldObjectID objectID, int rep) const;
 };
 
 // One MB_GOTOGUIDE or MB_DOCKGUIDE line of a [MetaBehavior], the description of a goto or dock
@@ -183,7 +183,7 @@ public:
 
     void Parse(INIReader* reader) override;
 
-    unsigned int DockTargetID = 0;               // value 4
+    WorldObjectID DockTargetID = NO_OBJECT_ID;   // value 4
 };
 
 using MissionMetaBehaviorList = std::list<RefHandle<CMetaBehavior>>;
@@ -243,7 +243,7 @@ public:
         (void)scanning;
     }
     virtual bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                        Vector& outPosition, unsigned int& outParam,
+                                        Vector& outPosition, WorldObjectID& outParam,
                                         float& outFloat)
     {
         (void)outType;
@@ -252,11 +252,11 @@ public:
         (void)outFloat;
         return false;
     }
-    virtual void GetTargets(unsigned int* outOriginID, unsigned int* outDestinationID,
+    virtual void GetTargets(WorldObjectID* outOriginID, WorldObjectID* outDestinationID,
                             CContentBase** outOriginBase, CContentBase** outDestinationBase)
     {
-        *outDestinationID = 0;
-        *outOriginID = 0;
+        *outDestinationID = NO_OBJECT_ID;
+        *outOriginID = NO_OBJECT_ID;
         if (outOriginBase != nullptr)
             *outOriginBase = nullptr;
         if (outDestinationBase != nullptr)

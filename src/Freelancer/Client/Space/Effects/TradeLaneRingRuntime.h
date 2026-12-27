@@ -21,7 +21,7 @@ struct TradeLaneRingRuntime
     TradeLaneRingRuntime(TradeLaneRingRuntime const&) = delete;
     TradeLaneRingRuntime& operator=(TradeLaneRingRuntime const&) = delete;
 
-    std::list<unsigned> ShipIDs;     // in the order in which they came
+    std::list<WorldObjectID> ShipIDs;  // in the order in which they came
     BaseWatcher RingWatcher;
     bool Forward = false;            // the direction of next_ring; otherwise prev_ring
     // False while a shield of the ring is offline. The ring effect does not start then.
@@ -96,17 +96,17 @@ void TradeLaneShutdown();
 void TradeLaneIClientGoTradelane(GoTradelaneInfo const* info);
 
 // The server ends the ride of a ship.
-void TradeLaneIClientStopTradelane(unsigned shipID, unsigned entranceID);
+void TradeLaneIClientStopTradelane(WorldObjectID shipID, WorldObjectID entranceID);
 
 // For a ship that has started with CShip::GoTradelane.
 bool TradeLaneShipGoHandler(CClientGameobj* ship, CClientGameobj const* ringA,
                             CClientGameobj const* ringB);
 
 // A ship comes to a ring or leaves it.
-void TradeLaneRingSideCommand(CClientGameobj const* ringGameobj, unsigned shipID, bool activate);
+void TradeLaneRingSideCommand(CClientGameobj const* ringGameobj, WorldObjectID shipID, bool activate);
 
 // The server switches a solar on or off for a ship.
-void TradeLaneSPObjActivate(unsigned objectID, bool activate, unsigned shipID);
+void TradeLaneSPObjActivate(WorldObjectID objectID, bool activate, WorldObjectID shipID);
 
 // A shield of the ring goes offline or comes back. Returns whether the lane works.
 bool TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, bool shieldOnline);

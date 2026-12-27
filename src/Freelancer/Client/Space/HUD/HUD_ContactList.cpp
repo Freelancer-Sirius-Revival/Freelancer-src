@@ -165,7 +165,7 @@ namespace
 
     // The rows contain the target of the player. Otherwise RebuildContacts adds it.
     bool s_ContactTargetListed = false;
-    unsigned s_ContactTargetID = 0;
+    WorldObjectID s_ContactTargetID = NO_OBJECT_ID;
     Vector s_ContactPlayerPos = {0.0f, 0.0f, 0.0f};
     // Scroll position of the last layout.
     int s_ContactListLastScroll = NOT_LAID_OUT;
@@ -255,7 +255,7 @@ namespace
     // The row shows the target. A waypoint row also counts when CHUD_Waypoint lies at its
     // position, and with byObject when its object is the target.
     // Retail: 0x004d4120
-    bool IsEntryTarget(HUDContactEntry const* entry, unsigned targetID, bool byObject)
+    bool IsEntryTarget(HUDContactEntry const* entry, WorldObjectID targetID, bool byObject)
     {
         if (entry->Object() != nullptr && entry->ID == targetID)
         {
@@ -273,7 +273,7 @@ namespace
             {
                 return true;
             }
-            return byObject && record->ObjectID != 0 && record->ObjectID == targetID;
+            return byObject && record->ObjectID != NO_OBJECT_ID && record->ObjectID == targetID;
         }
         if (entry->Kind != CONTACT_BEST_PATH_WAYPOINT)
             return false;
@@ -333,7 +333,7 @@ namespace
         }
         PlayerWaypointRecord const* const record = GetPlayerWaypoint(index);
         float distance = (float)LengthX87(record->Pos - s_ContactPlayerPos);
-        if (record->ObjectID == 0)
+        if (record->ObjectID == NO_OBJECT_ID)
         {
             return distance;
         }
@@ -405,34 +405,34 @@ namespace
         return IsNomadEqObj(ship) ? CONTACT_NOMAD : CONTACT_SHIP;
     }
 
-    unsigned FirstBestPathObjectID()
+    WorldObjectID FirstBestPathObjectID()
     {
         if (BestPathGetWaypointCount() <= 0)
         {
-            return 0;
+            return NO_OBJECT_ID;
         }
         BestPathWaypoint const* const first = BestPathGetWaypoint(0);
         if (first == nullptr)
         {
-            return 0;
+            return NO_OBJECT_ID;
         }
         IObjRW const* const resolved = first->ResolveObject();
-        return resolved != nullptr ? resolved->GetID() : 0;
+        return resolved != nullptr ? resolved->GetID() : NO_OBJECT_ID;
     }
 
-    unsigned ShipTargetID(IObjRW* player)
+    WorldObjectID ShipTargetID(IObjRW* player)
     {
         if (player == nullptr)
         {
-            return 0;
+            return NO_OBJECT_ID;
         }
         CShip const* const ship = HUDShipOfObjRw(player);
         if (ship == nullptr)
         {
-            return 0;
+            return NO_OBJECT_ID;
         }
         IObjRW const* const target = ship->GetTarget();
-        return target != nullptr ? target->GetID() : 0;
+        return target != nullptr ? target->GetID() : NO_OBJECT_ID;
     }
 
     // The next row in this direction, from one end of the list to the other.
@@ -615,7 +615,7 @@ void CHUD_ContactList::SwapRowLabels()
 HUDContactEntry::HUDContactEntry(ContactKind kind, IObjRW const* obj, int index)
     : Kind(kind)
     , Distance(0.0f)
-    , ID(0)
+    , ID(NO_OBJECT_ID)
     , Index(index)
     , WatchListed(false)
 {
@@ -1009,7 +1009,7 @@ bool CHUD_ContactList::OnEvent(unsigned msgID)
         return true;
     }
 
-    unsigned const targetID = target->GetID();
+    WorldObjectID const targetID = target->GetID();
     int found = 0;
     std::list<HUDContactEntry>::iterator it = m_Contacts.begin();
     for (; it != m_Contacts.end(); ++it, ++found)
@@ -1131,9 +1131,9 @@ void CHUD_ContactList::RebuildContacts()
 
     s_ContactPlayerPos = player->GetPosition();
     Vector const playerPos = s_ContactPlayerPos;
-    s_ContactTargetID = 0;
+    s_ContactTargetID = NO_OBJECT_ID;
     s_ContactTargetListed = false;
-    unsigned excludeID = 0;
+    WorldObjectID excludeID = NO_OBJECT_ID;
 
     // The object at the first waypoint of the route is left out; the waypoint has a row of its
     // own.
@@ -1262,15 +1262,15 @@ void CHUD_ContactList::AddGroupMembers(CShip const* playerShip)
     }
     for (int member = 0; member < memberCount; ++member)
     {
-        unsigned const memberID = GetFormationMemberID((unsigned)member);
-        if (memberID != 0)
+        WorldObjectID const memberID = GetFormationMemberID((unsigned)member);
+        if (memberID != NO_OBJECT_ID)
         {
             AddShipByID(memberID);
         }
     }
 }
 
-void CHUD_ContactList::AddShipByID(unsigned shipID)
+void CHUD_ContactList::AddShipByID(WorldObjectID shipID)
 {
     CClientGameobj* const gameobj = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
     if (gameobj == nullptr)
@@ -1286,7 +1286,7 @@ void CHUD_ContactList::AddShipByID(unsigned shipID)
 
 // NPC ships need a faction and must be in the range of the scanner. Players are listed at any
 // distance.
-void CHUD_ContactList::AddShipContacts(IObjRW const* player, Vector const& playerPos, float rangeSq, unsigned excludeID)
+void CHUD_ContactList::AddShipContacts(IObjRW const* player, Vector const& playerPos, float rangeSq, WorldObjectID excludeID)
 {
     if (!((m_FilterMode == CONTACT_FILTER_IMPORTANT && s_ImportantShowsShips) ||
           m_FilterMode == CONTACT_FILTER_SHIPS || m_FilterMode == CONTACT_FILTER_ALL))
@@ -1364,7 +1364,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW const* player, Vector const& playe
 }
 
 // Up to the limit of the scanner, measured to the surface, or else 14 km.
-void CHUD_ContactList::AddLootContacts(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID)
+void CHUD_ContactList::AddLootContacts(Vector const& playerPos, bool limited, float rangeLimit, WorldObjectID excludeID)
 {
     if (m_FilterMode != CONTACT_FILTER_LOOT && m_FilterMode != CONTACT_FILTER_ALL)
     {
@@ -1397,7 +1397,7 @@ void CHUD_ContactList::AddLootContacts(Vector const& playerPos, bool limited, fl
 
 // The large solars come from a list of their own, because the spatial query does not reach their
 // centers.
-void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID)
+void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, float rangeLimit, WorldObjectID excludeID)
 {
     if (!((m_FilterMode == CONTACT_FILTER_IMPORTANT && s_ImportantShowsSolars) ||
           m_FilterMode == CONTACT_FILTER_SOLARS || m_FilterMode == CONTACT_FILTER_ALL ||
@@ -1410,7 +1410,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
 }
 
 void CHUD_ContactList::AddLargeSolars(Vector const& playerPos, bool limited, float rangeLimit,
-                                      unsigned excludeID)
+                                      WorldObjectID excludeID)
 {
     size_t largeIt = 0;
     for (CClientGameobj* gameobj = ClientObjDB_LargeSolarFirst(&largeIt); gameobj != nullptr;
@@ -1450,7 +1450,7 @@ void CHUD_ContactList::AddLargeSolars(Vector const& playerPos, bool limited, flo
 
 // Within s_SolarQueryRadius of the player, without the large solars.
 void CHUD_ContactList::AddNearbySolars(Vector const& playerPos, bool limited, float rangeLimit,
-                                       unsigned excludeID)
+                                       WorldObjectID excludeID)
 {
     // Null in a system without solars.
     ISpatialPartition* const spatial =
@@ -1623,7 +1623,7 @@ void CHUD_ContactList::AddWaypointContacts()
 }
 
 // Rows that are there already are only marked. Watchers without an object are removed.
-void CHUD_ContactList::AddWatchListContacts(unsigned excludeID)
+void CHUD_ContactList::AddWatchListContacts(WorldObjectID excludeID)
 {
     bool deadWatcher = false;
     std::list<BaseWatcher> const& watchList = GameobjWatchList();
@@ -1719,7 +1719,7 @@ void CHUD_ContactList::Draw()
     bool const rebuilt = RebuildWhenDue();
 
     IObjRW* const player = GetPlayerObjRW();
-    unsigned const playerTargetID = ShipTargetID(player);
+    WorldObjectID const playerTargetID = ShipTargetID(player);
 
     // The first visible row.
     unsigned const count = (unsigned)m_Contacts.size();
@@ -1828,7 +1828,7 @@ bool CHUD_ContactList::RebuildWhenDue()
 
 // False when the object is gone or is a neutral NPC without a faction. The row then takes the
 // next contact, and the list is built again in the next frame.
-bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry const& entry, IObjRW const* player, unsigned playerTargetID)
+bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry const& entry, IObjRW const* player, WorldObjectID playerTargetID)
 {
     IObjRW* const obj = entry.Object();
     if (obj == nullptr)
@@ -1892,7 +1892,7 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry const& entry, IObjRW 
 }
 
 // False when the contact is not shown. The row then takes the next one.
-bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry const& entry, IObjRW const* player, unsigned playerTargetID,
+bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry const& entry, IObjRW const* player, WorldObjectID playerTargetID,
                                  bool refreshNames)
 {
     m_Icons[row]->ShowAndActivate();

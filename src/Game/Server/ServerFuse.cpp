@@ -23,7 +23,7 @@ namespace
 
 // sourceID causes the damage; if it is a ship of a player in the same system, that player gets
 // the credit.
-void InitFuseDamageList(DamageList& damage, CSrvEqObj const* owner, unsigned sourceID)
+void InitFuseDamageList(DamageList& damage, CSrvEqObj const* owner, WorldObjectID sourceID)
 {
     GameClientID inflictorOwner = NO_CLIENT_ID;
     damage.Cause = DamageCause::FUSE;
@@ -197,7 +197,7 @@ bool CIgniteFuseAction::Read(INIReader& reader)
 }
 
 // Retail: 0x06cff050
-void CIgniteFuseAction::Trigger(unsigned sourceID, unsigned short subObjID)
+void CIgniteFuseAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
         GetOwner()->LightFuse(sourceID, m_FuseID, subObjID, m_FuseT, FUSE_KEEP_LIFETIME);
@@ -232,7 +232,7 @@ bool CDestroyRootAction::Read(INIReader& reader)
 }
 
 // Retail: 0x06cfe070
-void CDestroyRootAction::Trigger(unsigned sourceID, unsigned short subObjID)
+void CDestroyRootAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
         GetOwner()->Destroy(DESTROY_FUSE, sourceID);
@@ -275,7 +275,7 @@ bool CDamageRootAction::Read(INIReader& reader)
 }
 
 // Retail: 0x06cfe180
-void CDamageRootAction::Trigger(unsigned sourceID, unsigned short subObjID)
+void CDamageRootAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
@@ -353,7 +353,7 @@ void CDestroyGroupAction::PickLivingGroup()
 
 // "random" is replaced by the name of a living group for good.
 // Retail: 0x06cfe490
-void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
+void CDestroyGroupAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
@@ -409,7 +409,7 @@ bool CDamageGroupAction::Read(INIReader& reader)
 
 // "random" has no meaning here.
 // Retail: 0x06cfe7d0
-void CDamageGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
+void CDamageGroupAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
@@ -463,7 +463,7 @@ bool CDestroyHardpointAttachmentAction::Read(INIReader& reader)
 
 // "random" is replaced by the hardpoint of an intact item for good.
 // Retail: 0x06cfeae0
-void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned short subObjID)
+void CDestroyHardpointAttachmentAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
@@ -551,7 +551,7 @@ bool CDamageHardpointAttachmentAction::Read(INIReader& reader)
 
 // "random" has no meaning here.
 // Retail: 0x06cfee50
-void CDamageHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned short subObjID)
+void CDamageHardpointAttachmentAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
@@ -612,11 +612,11 @@ bool CImpulseAction::Read(INIReader& reader)
 
 // An explosion at the hardpoint. The owner is the attacker.
 // Retail: 0x06cff290
-void CImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
+void CImpulseAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
-        unsigned int ownerID = GetOwner()->GetID();
+        WorldObjectID ownerID = GetOwner()->GetID();
         CSrvGameObject* found = nullptr;
         CStarSystem* system = nullptr;
         if (Server_FindObject(ownerID, found, system) && system != nullptr)
@@ -641,7 +641,7 @@ void CImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 
                 ExplosionDamageEvent event;
                 event.SkipCollisionGroup = nullptr;
-                unsigned int const blastOwnerID = GetOwner()->GetID();
+                WorldObjectID const blastOwnerID = GetOwner()->GetID();
                 event.ExplodingObjID = blastOwnerID;
                 event.InflictorID = blastOwnerID;
                 event.Position = blastPos;
@@ -750,7 +750,7 @@ void CTumbleAction::TumbleShip()
                   "%s(%d) : *** ERROR: Ship 0x%08x (archetype 0x%08x) has no engine "
                   "for the engine_kill of its tumble fuse action; no engine is "
                   "deactivated\n",
-                  __FILE__, __LINE__, GetOwner()->GetID(),
+                  __FILE__, __LINE__, (unsigned int)GetOwner()->GetID(),
                   (unsigned int)equippedObject->GetArchetype()->GetID());
         }
         else
@@ -763,7 +763,7 @@ void CTumbleAction::TumbleShip()
 
 // Only for ships without a player and without an AI.
 // Retail: 0x06cff6c0
-void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
+void CTumbleAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
         TumbleShip();
@@ -795,7 +795,7 @@ bool CMakeInvincibleAction::Read(INIReader& reader)
 }
 
 // Retail: 0x06cff9d0
-void CMakeInvincibleAction::Trigger(unsigned sourceID, unsigned short subObjID)
+void CMakeInvincibleAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
@@ -834,7 +834,7 @@ bool CDumpCargoAction::Read(INIReader& reader)
 }
 
 // Retail: 0x06cffb10
-void CDumpCargoAction::Trigger(unsigned sourceID, unsigned short subObjID)
+void CDumpCargoAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {

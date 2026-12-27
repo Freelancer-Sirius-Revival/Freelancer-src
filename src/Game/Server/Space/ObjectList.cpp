@@ -19,7 +19,7 @@ unsigned int CObjectList::CountType(unsigned int mask) const
 
 // The ids of the objects within radius of pos, at most maxCount. A negative radius takes all.
 // Retail: 0x06cf5020
-unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int maxCount,
+unsigned int CObjectList::CollectInSphere(WorldObjectID* outIDs, unsigned int maxCount,
                                            Vector const* pos, float radius,
                                            unsigned int typeMask) const
 {
@@ -57,7 +57,7 @@ unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int max
 }
 
 // Retail: 0x06cf4f00
-CSrvGameObject* CObjectList::FindByID(unsigned int id) const
+CSrvGameObject* CObjectList::FindByID(WorldObjectID id) const
 {
     for (CSrvGameObject* const obj : *this)
     {

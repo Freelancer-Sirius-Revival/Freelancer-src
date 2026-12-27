@@ -112,7 +112,7 @@ namespace
     float s_LocationPendingElapsed = 0.0f;
     float s_LocationPendingDelay = 0.0f;
     // CreateID of the nickname of the space object with this `base =`.
-    unsigned s_LocationBaseSolarID = 0;
+    WorldObjectID s_LocationBaseSolarID = NO_OBJECT_ID;
     bool s_LocationInTransition = false;
     bool s_LocationNoServerNotify = false;
 
@@ -390,7 +390,7 @@ namespace
         ClientMarketFill(&entry->Runtime->Market, entry->Base->PriceVariance, nullptr);
 
         // The first object of the system that docks at this base.
-        unsigned solarID = 0;
+        WorldObjectID solarID = NO_OBJECT_ID;
         if (GetLocalServerInterface() != nullptr)
         {
             Universe::ISystem const* const system =
@@ -418,18 +418,18 @@ namespace
                     continue;
                 if (object.BaseID == baseID)
                 {
-                    solarID = CreateID(object.Nickname.Data);
+                    solarID = (WorldObjectID)CreateID(object.Nickname.Data);
                     break;
                 }
             }
         }
         // Shows the description and the lists of the dealers in the infocard of the base.
         s_LocationBaseSolarID = solarID;
-        if (solarID != 0)
+        if (solarID != NO_OBJECT_ID)
         {
-            unsigned char visitFlags = GetPlayerVisitFlags(solarID);
+            unsigned char visitFlags = GetPlayerVisitFlags((unsigned)solarID);
             visitFlags |= VISIT_EXTRA_INFO | VISIT_COMMODITIES | VISIT_EQUIPMENT | VISIT_SHIPS;
-            SetPlayerVisitFlags(solarID, visitFlags, true);
+            SetPlayerVisitFlags((unsigned)solarID, visitFlags, true);
         }
 
         StoryStarForgetLastObjective();
@@ -940,7 +940,7 @@ UniverseBaseID GetClientLocationCurrentBase()
 }
 
 // Retail: 0x0043bc90
-unsigned GetClientLocationBaseSolarID()
+WorldObjectID GetClientLocationBaseSolarID()
 {
     return s_LocationBaseSolarID;
 }

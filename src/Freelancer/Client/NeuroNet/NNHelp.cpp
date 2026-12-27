@@ -96,7 +96,7 @@ namespace
     DecompExtended::Registration s_InfoCardKeysRegistration(INFO_CARD_KEYS);
 
     // The target from the opening of the window.
-    unsigned s_NNHelpPendingTargetID = 0;
+    WorldObjectID s_NNHelpPendingTargetID = NO_OBJECT_ID;
     bool s_NNHelpPendingTarget = false;
 
     // The group fc_uk_grp is shown as "None", not as a blank (CB-139).
@@ -607,7 +607,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
         CClientGameobj const* const found = ClientObjDB_FindObject(s_NNHelpPendingTargetID, ANY_GAMEOBJ_KIND);
         if (found != nullptr)
             ShowObjectInfo(found);
-        s_NNHelpPendingTargetID = 0;
+        s_NNHelpPendingTargetID = NO_OBJECT_ID;
         s_NNHelpPendingTarget = false;
     }
     else

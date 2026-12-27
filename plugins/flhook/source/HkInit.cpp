@@ -12,8 +12,8 @@ void ClearClientInfo(ClientId client)
 	auto* info = &ClientInfo[client];
 
 	info->dieMsg = DIEMSG_ALL;
-	info->ship = 0;
-	info->shipOld = 0;
+	info->ship = NO_OBJECT_ID;
+	info->shipOld = NO_OBJECT_ID;
 	info->tmSpawnTime = 0;
 	info->lstMoneyFix.clear();
 	info->iTradePartner = NO_CLIENT_ID;

@@ -227,8 +227,8 @@ void CHUDTargetableObjects::UpdateAimPoint()
     if (player == nullptr)
         return;
     m_FireAttitude = ATTITUDE_NEUTRAL;
-    m_FireAttitudeID = 0;
-    unsigned playerTargetID = 0;
+    m_FireAttitudeID = NO_OBJECT_ID;
+    WorldObjectID playerTargetID = NO_OBJECT_ID;
     IObjRW* playerTarget = nullptr;
     player->GetTarget(playerTarget);
     if (playerTarget != nullptr)

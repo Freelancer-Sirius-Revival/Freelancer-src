@@ -91,8 +91,8 @@ struct COMMON_API DamageList
     float GetHitPtsLeft(unsigned short subObjID) const;  // retail: get_hit_pts_left
     DamageCause GetCause() const;  // retail: get_cause
     void SetCause(DamageCause cause);  // retail: set_cause
-    unsigned int GetInflictorID() const;  // retail: get_inflictor_id
-    void SetInflictorID(unsigned int id);  // retail: set_inflictor_id
+    WorldObjectID GetInflictorID() const;  // retail: get_inflictor_id
+    void SetInflictorID(WorldObjectID id);  // retail: set_inflictor_id
     GameClientID GetInflictorOwnerPlayer() const;  // retail: get_inflictor_owner_player
     void SetInflictorOwnerPlayer(GameClientID player);  // retail: set_inflictor_owner_player
     bool IsDestroyed() const;  // retail: is_destroyed
@@ -105,6 +105,6 @@ struct COMMON_API DamageList
     int Count;
     bool Destroyed;
     DamageCause Cause;
-    unsigned int InflictorID;
+    WorldObjectID InflictorID;
     GameClientID InflictorOwner;
 };

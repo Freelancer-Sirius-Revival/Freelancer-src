@@ -63,7 +63,7 @@ namespace ConsoleServer
         {
             GameClientID Player;  // NO_CLIENT_ID: none waits
             StarSystemID SystemID;
-            unsigned int ObjectID;
+            WorldObjectID ObjectID;
             unsigned long long StartTicks;  // GetTickCount64 when the move started
         };
 
@@ -163,7 +163,7 @@ namespace ConsoleServer
         // ---- The player's ship ----
 
         // The ship's place in space, else false after an error line.
-        bool CurrentPlace(Placement& place, unsigned int& ship)
+        bool CurrentPlace(Placement& place, WorldObjectID& ship)
         {
             DecompPlayerInfo info = {sizeof(info)};
             if (Server().GetPlayer((unsigned int)Player(), &info) == 0 || info.ShipID == 0)
@@ -171,7 +171,7 @@ namespace ConsoleServer
                 Print(COLOUR_ERROR, L"Not in space.");
                 return false;
             }
-            ship = info.ShipID;
+            ship = (WorldObjectID)info.ShipID;
             place.SystemID = (StarSystemID)info.SystemID;
             pub::SpaceObj::GetLocation(ship, place.Position, place.Orientation);
             return true;
@@ -320,7 +320,7 @@ namespace ConsoleServer
                 return false;
             unsigned int const index = (unsigned int)(digits[0] - L'0');
             Placement here;
-            unsigned int ship = 0;
+            WorldObjectID ship = NO_OBJECT_ID;
             if (store)
             {
                 if (index == 0)
@@ -354,7 +354,7 @@ namespace ConsoleServer
         void MovePosition(wchar_t const* args, bool relative)
         {
             Placement here;
-            unsigned int ship = 0;
+            WorldObjectID ship = NO_OBJECT_ID;
             if (!CurrentPlace(here, ship))
                 return;
             if (*args == L'\0')
@@ -461,7 +461,7 @@ namespace ConsoleServer
         void CopyPosition()
         {
             Placement here;
-            unsigned int ship = 0;
+            WorldObjectID ship = NO_OBJECT_ID;
             if (!CurrentPlace(here, ship))
                 return;
             wchar_t nickname[64];
@@ -484,7 +484,7 @@ namespace ConsoleServer
         void MoveToClipboard()
         {
             Placement here;
-            unsigned int ship = 0;
+            WorldObjectID ship = NO_OBJECT_ID;
             if (!CurrentPlace(here, ship))
                 return;
             wchar_t text[256];
@@ -560,7 +560,7 @@ namespace ConsoleServer
         void Rotate(wchar_t const* args, bool relative)
         {
             Placement here;
-            unsigned int ship = 0;
+            WorldObjectID ship = NO_OBJECT_ID;
             if (!CurrentPlace(here, ship))
                 return;
             if (*args == L'\0')
@@ -606,21 +606,21 @@ namespace ConsoleServer
         // to pass over. The system's file is searched, so the system need not be loaded.
         struct ObjectSearch : pub::System::CSysObjEnumerator
         {
-            unsigned int ExactID;
+            WorldObjectID ExactID;
             wchar_t const* Text;
             bool ByNickname;
             unsigned int Skip;
-            unsigned int Found;
+            WorldObjectID Found;
 
             bool OnObject(pub::System::SysObj const* object) override
             {
                 bool match = false;
-                if (ExactID != 0)
+                if (ExactID != NO_OBJECT_ID)
                 {
                     char exact[sizeof(object->Nickname) + 1];
                     memcpy(exact, object->Nickname, sizeof(object->Nickname));
                     exact[sizeof(object->Nickname)] = '\0';
-                    match = CreateID(exact) == ExactID;
+                    match = (WorldObjectID)CreateID(exact) == ExactID;
                 }
                 else if (ByNickname)
                 {
@@ -649,15 +649,15 @@ namespace ConsoleServer
                 char nickname[sizeof(object->Nickname) + 1];
                 memcpy(nickname, object->Nickname, sizeof(object->Nickname));
                 nickname[sizeof(object->Nickname)] = '\0';
-                Found = CreateID(nickname);
+                Found = (WorldObjectID)CreateID(nickname);
                 return false;
             }
         };
 
         // The object a jump word names in the system, or 0 after an error line.
-        unsigned int FindObject(wchar_t const* args, StarSystemID systemID)
+        WorldObjectID FindObject(wchar_t const* args, StarSystemID systemID)
         {
-            unsigned int const id = NicknameID(args);
+            WorldObjectID const id = (WorldObjectID)NicknameID(args);
             StarSystemID objectSystem = NO_SYSTEM_ID;
             if (pub::SpaceObj::GetSystem(id, objectSystem) == 0 && objectSystem != NO_SYSTEM_ID)
                 return id;
@@ -667,16 +667,16 @@ namespace ConsoleServer
             exact.Text = nullptr;
             exact.ByNickname = false;
             exact.Skip = 0;
-            exact.Found = 0;
+            exact.Found = NO_OBJECT_ID;
             pub::System::EnumerateObjects(systemID, exact);
-            if (exact.Found != 0)
+            if (exact.Found != NO_OBJECT_ID)
                 return exact.Found;
 
             wchar_t text[128];
             bool const byNickname = args[0] == L'~';
             wcsncpy_s(text, sizeof(text) / sizeof(text[0]), byNickname ? args + 1 : args, _TRUNCATE);
             ObjectSearch search;
-            search.ExactID = 0;
+            search.ExactID = NO_OBJECT_ID;
             search.Skip = Console::TakeMatchIndex(text);
             search.ByNickname = byNickname;
             if (byNickname)
@@ -685,10 +685,10 @@ namespace ConsoleServer
                     *c = (wchar_t)towlower(*c);
             }
             search.Text = text;
-            search.Found = 0;
+            search.Found = NO_OBJECT_ID;
             if (text[0] != L'\0')
                 pub::System::EnumerateObjects(systemID, search);
-            if (search.Found == 0)
+            if (search.Found == NO_OBJECT_ID)
                 Print(COLOUR_ERROR, L"Object not found.");
             return search.Found;
         }
@@ -696,7 +696,7 @@ namespace ConsoleServer
         // The place in front of an object: beside a docking ring, before a jump gate or hole
         // facing it, at the end of a trade lane ring, else one radius (planets: one or two)
         // from the object facing it.
-        void PlaceAtObject(unsigned int ship, unsigned int object, Placement& place)
+        void PlaceAtObject(WorldObjectID ship, WorldObjectID object, Placement& place)
         {
             Vector targetPosition;
             Matrix targetOrientation;
@@ -805,7 +805,7 @@ namespace ConsoleServer
         void CommandJump(wchar_t const* args)
         {
             Placement here;
-            unsigned int ship = 0;
+            WorldObjectID ship = NO_OBJECT_ID;
             if (!CurrentPlace(here, ship))
                 return;
             Placement target = here;
@@ -830,11 +830,11 @@ namespace ConsoleServer
             }
             else
             {
-                unsigned int object = 0;
+                WorldObjectID object = NO_OBJECT_ID;
                 if (*args == L'\0')
                 {
                     pub::SpaceObj::GetTarget(ship, object);
-                    if (object == 0)
+                    if (object == NO_OBJECT_ID)
                     {
                         Print(COLOUR_ERROR, L"No target.");
                         return;
@@ -843,7 +843,7 @@ namespace ConsoleServer
                 else
                 {
                     object = FindObject(args, here.SystemID);
-                    if (object == 0)
+                    if (object == NO_OBJECT_ID)
                         return;
                 }
                 StarSystemID objectSystem = NO_SYSTEM_ID;
@@ -921,7 +921,7 @@ namespace ConsoleServer
                 return;
             }
             Placement here;
-            unsigned int ship = 0;
+            WorldObjectID ship = NO_OBJECT_ID;
             if (!CurrentPlace(here, ship))
                 return;
             wchar_t word[64];
@@ -964,8 +964,8 @@ namespace ConsoleServer
             }
             else if (*args != L'\0')
             {
-                unsigned int const object = FindObject(args, target.SystemID);
-                if (object == 0)
+                WorldObjectID const object = FindObject(args, target.SystemID);
+                if (object == NO_OBJECT_ID)
                     return;
                 StarSystemID objectSystem = NO_SYSTEM_ID;
                 pub::SpaceObj::GetSystem(object, objectSystem);
@@ -1163,7 +1163,7 @@ namespace ConsoleServer
         s_PendingJump.Player = NO_CLIENT_ID;
 
         Placement here;
-        unsigned int ship = 0;
+        WorldObjectID ship = NO_OBJECT_ID;
         if (!CurrentPlace(here, ship))
             return;
         StarSystemID objectSystem = NO_SYSTEM_ID;

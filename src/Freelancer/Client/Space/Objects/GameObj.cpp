@@ -92,7 +92,7 @@ void CreateOpenConnect(CClientEquippedObj* self, CObject::Class objectClass,
 }
 
 // False when the server has removed the ship or solar already.
-bool FindAndConnect(CClientEquippedObj* self, CObject::Class objectClass, unsigned const& id)
+bool FindAndConnect(CClientEquippedObj* self, CObject::Class objectClass, WorldObjectID const& id)
 {
     self->CBase::Cobject(CObject::Find(id, objectClass));
     CEqObj* const eqObj = ObjectCast<CEqObj>(self->GetObject(), objectClass);
@@ -201,11 +201,11 @@ CClientGameobj::~CClientGameobj()
 }
 
 // Retail: 0x00524e70
-unsigned int const CClientGameobj::GetID() const
+WorldObjectID const CClientGameobj::GetID() const
 {
     CObject const* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_SIMPLE);
     if (obj == nullptr)
-        return 0;
+        return NO_OBJECT_ID;
     return static_cast<CSimple const*>(obj)->GetID();
 }
 
@@ -491,7 +491,7 @@ void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void co
 }
 
 // Retail: 0x0053f780
-void CClientGameobj::SetSubTarget(unsigned short, unsigned, unsigned short)
+void CClientGameobj::SetSubTarget(unsigned short, WorldObjectID, unsigned short)
 {
 }
 
@@ -502,7 +502,7 @@ void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const*,
                                              void const* subObjID, CClientGameobj const* other,
                                              void const* otherSubObjID)
 {
-    if (other->GetID() == 0)
+    if (other->GetID() == NO_OBJECT_ID)
         return;
     if (!SinglePlayer())
     {
@@ -549,7 +549,7 @@ void CClientGameobj::Explode(Vector const* pos)
 // The same source and sound use the same voice again, then an idle voice is taken, then a new one
 // is made.
 // Retail: 0x0053a4c0
-void CClientGameobj::PlayHitSound(unsigned sourceID, Archetype::ISound* soundArch, Vector const* pos)
+void CClientGameobj::PlayHitSound(WorldObjectID sourceID, Archetype::ISound* soundArch, Vector const* pos)
 {
     if (soundArch == nullptr || GetClientSoundArchLinked(soundArch) == nullptr)
         return;
@@ -607,7 +607,7 @@ void CClientGameobj::PlayHitSound(unsigned sourceID, Archetype::ISound* soundArc
 
 // The sound also plays when the particle does not start.
 // Retail: 0x00539f90
-void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch const* effectArch,
+void CClientGameobj::SpawnSurfaceHitEffect(WorldObjectID sourceID, EffectArch const* effectArch,
                                            Vector const* pos, Vector const* normal)
 {
     if (static_cast<IObjRW*>(this) == GetPlayerObjRW() &&
@@ -803,12 +803,12 @@ int CClientGameobj::ToggleThrusters(bool, GameClientID) { return OBJ_RESULT_NOT_
 // Retail: 0x0053a910
 int CClientGameobj::UseItem(unsigned short, unsigned, GameClientID) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a8f0
-int CClientGameobj::RequestEvent(RequestEventType, unsigned const*, unsigned const*, bool, CRequestCB*)
+int CClientGameobj::RequestEvent(RequestEventType, WorldObjectID const*, WorldObjectID const*, bool, CRequestCB*)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 // Retail: 0x0053a910
-int CClientGameobj::RequestCancel(RequestEventType, unsigned const*, int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CClientGameobj::RequestCancel(RequestEventType, WorldObjectID const*, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a920
 int CClientGameobj::GoTradelane(IObjInspect const*, IObjInspect const*, bool, float)
 {
@@ -819,7 +819,7 @@ int CClientGameobj::StopTradelane() { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a940
 int CClientGameobj::PlayShipVoice(int) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a950
-int CClientGameobj::LaunchComplete(unsigned) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CClientGameobj::LaunchComplete(WorldObjectID) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a950
 int CClientGameobj::JumpInComplete(StarSystemID) { return OBJ_RESULT_NOT_SUPPORTED; }
 

@@ -47,9 +47,9 @@ struct COMMON_API CEqObj : public CSimple
         unsigned char Destructible;     // destructible
         unsigned char Dynamic;
         StarSystemID DestSystem;         // goto, the system
-        unsigned DestGateID;             // goto, the object
-        unsigned PrevRing;               // prev_ring
-        unsigned NextRing;               // next_ring
+        WorldObjectID DestGateID;        // goto, the object
+        WorldObjectID PrevRing;          // prev_ring
+        WorldObjectID NextRing;          // next_ring
         unsigned TradelaneSpaceNameID;   // tradelane_space_name
         float AtmosphereRange;           // atmosphere_range
         UniverseBaseID DockWithBaseID;   // dock_with

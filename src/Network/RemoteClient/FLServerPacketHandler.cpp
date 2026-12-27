@@ -237,7 +237,7 @@ namespace
 
     void HandleSPScanCargo(const CCargoScanPacket& packet, IServer* server, GameClientID clientID)
     {
-        server->SPScanCargo(packet.First, packet.Second, clientID);
+        server->SPScanCargo((WorldObjectID)packet.First, (WorldObjectID)packet.Second, clientID);
     }
 
     void HandleSetManeuver(const CSetManeuverPacket& packet, IServer* server, GameClientID clientID)
@@ -269,7 +269,7 @@ namespace
 
     void HandleCommComplete(const CCommCompletePacket& packet, IServer* server, GameClientID)
     {
-        server->CommComplete(packet.First, packet.Second, packet.Third,
+        server->CommComplete((WorldObjectID)packet.First, (WorldObjectID)packet.Second, packet.Third,
                              (CommResult)packet.Fourth);
     }
 
@@ -311,12 +311,12 @@ namespace
 
     void HandleLaunchComplete(const CLaunchCompletePacket& packet, IServer* server, GameClientID)
     {
-        server->LaunchComplete(packet.First, packet.Second);
+        server->LaunchComplete((WorldObjectID)packet.First, (WorldObjectID)packet.Second);
     }
 
     void HandleHail(const CHailPacket& packet, IServer* server, GameClientID)
     {
-        server->Hail(packet.First, packet.Second, (StarSystemID)packet.Third);
+        server->Hail((WorldObjectID)packet.First, (WorldObjectID)packet.Second, (StarSystemID)packet.Third);
     }
 
     void HandleSPRequestUseItem(const CRequestUseItemPacket& packet, IServer* server, GameClientID clientID)
@@ -330,7 +330,7 @@ namespace
 
     void HandleJumpInComplete(const CJumpInCompletePacket& packet, IServer* server, GameClientID)
     {
-        server->JumpInComplete((StarSystemID)packet.First, packet.Second);
+        server->JumpInComplete((StarSystemID)packet.First, (WorldObjectID)packet.Second);
     }
 
     void HandleSPRequestInvincibility(const CRequestInvincibilityPacket& packet,

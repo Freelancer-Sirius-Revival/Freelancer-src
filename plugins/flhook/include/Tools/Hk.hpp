@@ -151,7 +151,7 @@ namespace Hk
 		 * See Distance3D for more information
 		 * @see Distance3D
 		 */
-		DLL cpp::result<float, Error> Distance3DByShip(uint ship1, uint ship2);
+		DLL cpp::result<float, Error> Distance3DByShip(ShipId ship1, ShipId ship2);
 
 		/**
 		 * Converts a 3x3 rotation matrix into an equivalent quaternion.
@@ -246,7 +246,7 @@ namespace Hk
 		DLL cpp::result<int, Error> GetOnlineTime(const std::variant<GameClientID, std::wstring>& player);
 		DLL cpp::result<int, Error> GetRank(const std::variant<GameClientID, std::wstring>& player);
 		DLL cpp::result<const uint, Error> GetShipValue(const std::variant<GameClientID, std::wstring>& player);
-		DLL cpp::result<void, Error> InstantDock(ClientId client, uint iDockObj);
+		DLL cpp::result<void, Error> InstantDock(ClientId client, WorldObjectID iDockObj);
 		DLL void RelocateClient(ClientId client, Vector vDestination, const Matrix& mOrientation);
 		DLL void SaveChar(ClientId client);
 		// The most characters an account can have, [Accounts] max_characters.
@@ -257,7 +257,7 @@ namespace Hk
 		DLL cpp::result<const SystemId, Error> GetSystem(const std::variant<GameClientID, std::wstring>& player);
 		DLL cpp::result<const ShipId, Error> GetShip(const std::variant<GameClientID, std::wstring>& player);
 		DLL cpp::result<const ArchId, Error> GetShipID(const std::variant<GameClientID, std::wstring>& player);
-		DLL cpp::result<void, Error> MarkObj(const std::variant<GameClientID, std::wstring>& player, uint objId, int markStatus);
+		DLL cpp::result<void, Error> MarkObj(const std::variant<GameClientID, std::wstring>& player, WorldObjectID objId, int markStatus);
 		DLL cpp::result<int, Error> GetPvpKills(const std::variant<GameClientID, std::wstring>& player);
 		DLL cpp::result<void, Error> SetPvpKills(const std::variant<GameClientID, std::wstring>& player, int killAmount);
 		DLL cpp::result<int, Error> IncrementPvpKills(const std::variant<GameClientID, std::wstring>& player);
@@ -267,11 +267,11 @@ namespace Hk
 
 	namespace Solar
 	{
-		DLL cpp::result<const SystemId, Error> GetSystemBySpaceId(uint spaceObjId);
+		DLL cpp::result<const SystemId, Error> GetSystemBySpaceId(WorldObjectID spaceObjId);
 		DLL cpp::result<std::pair<Vector, Matrix>, Error> GetLocation(uint id, IdType type);
-		DLL cpp::result<float, Error> GetMass(uint spaceObjId);
-		DLL cpp::result<std::pair<Vector, Vector>, Error> GetMotion(uint spaceObjId);
-		DLL cpp::result<uint, Error> GetType(uint spaceObjId);
+		DLL cpp::result<float, Error> GetMass(WorldObjectID spaceObjId);
+		DLL cpp::result<std::pair<Vector, Vector>, Error> GetMotion(WorldObjectID spaceObjId);
+		DLL cpp::result<uint, Error> GetType(WorldObjectID spaceObjId);
 		DLL cpp::result<Universe::IBase*, Error> GetBaseByWildcard(const std::wstring& targetBaseName);
 		DLL cpp::result<ReputationGroupID, Error> GetAffiliation(uint solarId);
 		DLL cpp::result<float, Error> GetCommodityPrice(BaseId baseId, GoodId goodId);

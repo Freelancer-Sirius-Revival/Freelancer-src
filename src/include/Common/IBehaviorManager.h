@@ -82,17 +82,17 @@ struct BehaviorTradelaneEvent
     unsigned char ExitRequested;  // leave the lane with the leader
     unsigned char MidLane;        // join between two rings, without docking
     float SpawnOffset;  // in metres from the first ring
-    unsigned int ShipID;
-    unsigned int EntranceID;
-    unsigned int ExitID;  // the ring after EntranceID, which gives the direction
+    WorldObjectID ShipID;
+    WorldObjectID EntranceID;
+    WorldObjectID ExitID;  // the ring after EntranceID, which gives the direction
 };
 
 // The object has taken damage.
 struct BehaviorDamageEvent
 {
     StarSystemID SystemID;
-    unsigned int InflictorID;
-    unsigned int ObjID;               // the damaged object
+    WorldObjectID InflictorID;
+    WorldObjectID ObjID;              // the damaged object
     EquipType DamagedEquipType;
     Archetype::CollisionGroup::GroupType CollisionGroupType;
     int Cause;                        // a DamageCause
@@ -104,25 +104,25 @@ struct BehaviorDamageEvent
 // A ship has left the system, or was removed.
 struct BehaviorLeftSystemEvent
 {
-    unsigned int GateID;    // 0 for none
+    WorldObjectID GateID;   // 0 for none
     unsigned int GateType;  // the OBJ_ type
-    unsigned int ShipID;
+    WorldObjectID ShipID;
 };
 
 // A ship has asked to dock.
 struct BehaviorDockRequestEvent
 {
-    unsigned int TargetID;
+    WorldObjectID TargetID;
     unsigned int TargetType;  // the OBJ_ type
-    unsigned int ShipID;
+    WorldObjectID ShipID;
     unsigned char PortSet;   // whether the request names a dock
 };
 
 // A guided missile was fired at this ship.
 struct BehaviorMissileLaunchedEvent
 {
-    unsigned int OwnerID;    // the ship that has fired
-    unsigned int MissileID;
+    WorldObjectID OwnerID;   // the ship that has fired
+    WorldObjectID MissileID;
 };
 
 enum CombatAIFlags
@@ -157,7 +157,7 @@ public:
     COMMON_API IObjRW const* GetDebuggerTarget() const;  // retail: get_debugger_target
     // retail: get_docking_port
     COMMON_API bool GetDockingPort(IObjRW const*& outPort, int& outIndex);
-    COMMON_API unsigned GetParentID() const;  // retail: get_parent_id
+    COMMON_API WorldObjectID GetParentID() const;  // retail: get_parent_id
     // retail: get_personality
     COMMON_API void GetPersonality(pub::AI::Personality& outPersonality);
     COMMON_API pub::AI::ScanResponse GetScanResponse() const;  // retail: get_scan_response
@@ -236,20 +236,20 @@ public:
     void RelevelShipUpDirection();
 
     // False without a content callback.
-    bool RequestFleeDestination(Uint objectID, pub::AI::CContentCallback::FleeReason reason,
+    bool RequestFleeDestination(WorldObjectID objectID, pub::AI::CContentCallback::FleeReason reason,
                                 pub::AI::CContentCallback::FleeDestinationType& outType,
-                                Vector& outPosition, Uint& outParam, float& outRadius);
+                                Vector& outPosition, WorldObjectID& outParam, float& outRadius);
 
     // Only for a following ship out of combat. False if nothing was reported.
-    bool NotifyFollowEvent(Uint objectID1, Uint objectID2,
+    bool NotifyFollowEvent(WorldObjectID objectID1, WorldObjectID objectID2,
                            pub::AI::CContentCallback::FollowStatusType status, float distance);
 
     // The same for Goto and Dock.
-    bool NotifyTetherEvent(Uint objectID1, Uint objectID2,
+    bool NotifyTetherEvent(WorldObjectID objectID1, WorldObjectID objectID2,
                            pub::AI::CContentCallback::TetherStatusType status, Vector const& position);
 
     // The same for Guide.
-    bool NotifyGuideEvent(unsigned selfID, unsigned watchedID, int eventCode, float clearance,
+    bool NotifyGuideEvent(WorldObjectID selfID, WorldObjectID watchedID, int eventCode, float clearance,
                           Vector const* point);
 
     // Null disconnects.
@@ -311,7 +311,7 @@ private:
     float m_AttackOverrideTimer;
     float m_AttackOverridePeriod;
     // 0 for none.
-    unsigned int m_InSightsTargetID;
+    WorldObjectID m_InSightsTargetID;
     IObjDB* m_ObjectDB;
     BaseWatcher m_OwnerWatcher;
     // Whether the ship can scan others: it flies somewhere, is out of combat and has no important

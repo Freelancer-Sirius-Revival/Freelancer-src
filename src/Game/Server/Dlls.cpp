@@ -220,7 +220,7 @@ typedef decltype(&CreateInstance) ControllerCreateInstanceFn;
 unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceName,
                                              void const* parms, pub::Controller::Priority priority)
 {
-    unsigned int flid = FLIDMaker::GetInstance()->AllocateObjectID();
+    unsigned int const flid = (unsigned int)FLIDMaker::GetInstance()->AllocateObjectID();
     if (flid == 0) return 0;
 
     HMODULE mod = pub::DLLLoadLibrary(dllPath);

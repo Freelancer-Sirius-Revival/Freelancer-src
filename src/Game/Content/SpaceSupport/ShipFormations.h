@@ -45,18 +45,18 @@ void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* forma
                            bool releaseLeaderFollowers);
 
 // System 0 cancels the docking of the ship.
-void __cdecl RelocateShip(unsigned int shipID, StarSystemID systemID,
+void __cdecl RelocateShip(WorldObjectID shipID, StarSystemID systemID,
                           Vector const& position, Matrix const& orientation);
 
 // Sets a random attitude from lo to hi and returns it. NO_ATTITUDE when an object has no
 // reputation.
-float __cdecl SetObjectAttitude(unsigned int objA, unsigned int objB, float lo, float hi);
+float __cdecl SetObjectAttitude(WorldObjectID objA, WorldObjectID objB, float lo, float hi);
 
 // shipID asks to join the formation of leaderID. REFUSED: the players are not in the same
 // group, a formation of the game is missing, or the leader's formation has no leader.
 // DOCK_TARGET_LOCKED: the leader docks where the player may not follow.
-FormationRtype __cdecl HandleFormationRequest(unsigned int shipID,
-                                              unsigned int leaderID, CSystemInfo* system);
+FormationRtype __cdecl HandleFormationRequest(WorldObjectID shipID,
+                                              WorldObjectID leaderID, CSystemInfo* system);
 
 // Places the ships of a new formation around placement. A ship whose place is a player slot
 // gets no slot.

@@ -174,7 +174,7 @@ void TradeLaneRingRuntime::NotifyGlowScale(float glow)
 // Retail: 0x00514260
 CClientGameobj* TradeLaneRingRuntime::NextRingGameobj()
 {
-    unsigned nextID = 0;
+    WorldObjectID nextID = NO_OBJECT_ID;
     if (GetRingGameobj()->TraverseRings(nextID, Forward) != 0)
         return nullptr;
     float health = 1.0f;
@@ -374,7 +374,7 @@ void TradeLaneRingRuntime::PlayLeaveEffects(CClientGameobj* ship)
 
 bool TradeLaneRingRuntime::RemoveShip(CClientGameobj* ship)
 {
-    std::list<unsigned>::iterator const it = std::find(ShipIDs.begin(), ShipIDs.end(), ship->GetID());
+    std::list<WorldObjectID>::iterator const it = std::find(ShipIDs.begin(), ShipIDs.end(), ship->GetID());
     if (it == ShipIDs.end())
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__, "bad things (tm)");
@@ -441,10 +441,10 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
 {
     CClientGameobj* nearestApproach = nullptr;
     float nearestDist = TRADE_LANE_NO_APPROACH_DIST;
-    std::list<unsigned>::iterator next = ShipIDs.begin();
+    std::list<WorldObjectID>::iterator next = ShipIDs.begin();
     while (next != ShipIDs.end())
     {
-        std::list<unsigned>::iterator const it = next++;
+        std::list<WorldObjectID>::iterator const it = next++;
         CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(
             ClientObjDB_FindObject(*it, ClientGameobjKind::SHIP));
         if (ship == nullptr)
@@ -556,7 +556,7 @@ bool TradeLaneRingRuntime::KeepAlive(float dt)
 // Retail: 0x005137c0
 void TradeLaneRingRuntime::ResetForReuse()
 {
-    for (unsigned const shipID : ShipIDs)
+    for (WorldObjectID const shipID : ShipIDs)
     {
         CClientGameobj* const ship = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
         if (ship != nullptr)
@@ -688,7 +688,7 @@ bool TradeLaneStartCommand(CClientGameobj const* entranceRing, CClientGameobj co
                            CClientGameobj* ship, bool midLane)
 {
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
-    unsigned nextID = 0;
+    WorldObjectID nextID = NO_OBJECT_ID;
     bool forward = true;
     if (entranceRing->TraverseRings(nextID, true) < 0 || nextID != secondRing->GetID())
     {
@@ -790,7 +790,7 @@ void TradeLaneShutdown()
 
 // A ship that is released updates the glow of its old ring at once.
 // Retail: 0x00516060
-void TradeLaneRingSideCommand(CClientGameobj const* ringGameobj, unsigned shipID, bool activate)
+void TradeLaneRingSideCommand(CClientGameobj const* ringGameobj, WorldObjectID shipID, bool activate)
 {
     CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(
         ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP));
@@ -832,14 +832,14 @@ void TradeLaneRingSideCommand(CClientGameobj const* ringGameobj, unsigned shipID
 }
 
 // Retail: 0x005484c0
-void CClientSolarGameobj::TradeLaneSolarActivate(bool activate, unsigned shipID)
+void CClientSolarGameobj::TradeLaneSolarActivate(bool activate, WorldObjectID shipID)
 {
     CObject* const obj = GetObject();
     CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
     if (solar->IsLaneRing())
         TradeLaneRingSideCommand(this, shipID, activate);
     if (!SinglePlayer())
-        solar->Activate(activate, shipID);
+        solar->Activate(activate, (unsigned)shipID);
 }
 
 namespace
@@ -904,7 +904,7 @@ bool TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, bool shieldOnline)
 }
 
 // Retail: 0x0053d940
-void TradeLaneSPObjActivate(unsigned objectID, bool activate, unsigned shipID)
+void TradeLaneSPObjActivate(WorldObjectID objectID, bool activate, WorldObjectID shipID)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(objectID, ClientGameobjKind::NONE);
     if (go == nullptr)
@@ -951,7 +951,7 @@ void TradeLaneIClientGoTradelane(GoTradelaneInfo const* info)
         TradeLaneStartCommand(ring1, ring2, ship, info->MidLane);
 }
 
-void TradeLaneIClientStopTradelane(unsigned shipID, unsigned entranceID)
+void TradeLaneIClientStopTradelane(WorldObjectID shipID, WorldObjectID entranceID)
 {
     // For the autopilot.
     BehaviorTradelaneEvent block;
@@ -961,7 +961,7 @@ void TradeLaneIClientStopTradelane(unsigned shipID, unsigned entranceID)
     block.SpawnOffset = 0.0f;
     block.ShipID = shipID;
     block.EntranceID = entranceID;
-    block.ExitID = 0;
+    block.ExitID = NO_OBJECT_ID;
     TlNotifyPlayerBehavior(&block);
 
     CClientGameobj* const ship = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);

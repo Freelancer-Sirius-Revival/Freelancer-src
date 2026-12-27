@@ -45,7 +45,7 @@ namespace
 // Retail: 0x06d08940
 bool CStarSystem::RemoveSolar(CSrvGameObject* obj)
 {
-    unsigned int const objID = obj->GetID();
+    WorldObjectID const objID = obj->GetID();
     Server_LookupCacheForget(objID);
 
     if (!m_Solars.Remove(obj))
@@ -66,7 +66,7 @@ bool CStarSystem::RemoveSolar(CSrvGameObject* obj)
 }
 
 // Retail: 0x06d08a40
-void CStarSystem::CreateLoot(unsigned int sourceObjID, LootCreateKind mode, FLootRecord const* records, int count)
+void CStarSystem::CreateLoot(WorldObjectID sourceObjID, LootCreateKind mode, FLootRecord const* records, int count)
 {
     std::vector<ServerLootDesc> items((size_t)count);
     for (ServerLootDesc& item : items)
@@ -156,19 +156,19 @@ namespace
     }
 
     // 0 when no id is free.
-    unsigned int AllocateProjectileID()
+    WorldObjectID AllocateProjectileID()
     {
-        unsigned int const id = FLIDMaker::GetInstance()->AllocateObjectID();
+        WorldObjectID const id = FLIDMaker::GetInstance()->AllocateObjectID();
         if (IsSetID(id))
             return id;
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Failed to allocate valid ID for a new mine, countermeasure or guided munition.\n");
-        return 0;
+        return NO_OBJECT_ID;
     }
 
     // A mine or countermeasure turns at random, at most with its speed.
     template <typename Parms>
-    void FillDroppedParms(Parms& parms, unsigned int id, IObjDB* objects, ServerLaunchRecord const& rec)
+    void FillDroppedParms(Parms& parms, WorldObjectID id, IObjDB* objects, ServerLaunchRecord const& rec)
     {
         parms.ID = id;
         parms.ObjDB = objects;
@@ -205,8 +205,8 @@ namespace
 // Retail: 0x06d08ef0
 void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
 {
-    unsigned int const id = AllocateProjectileID();
-    if (id == 0)
+    WorldObjectID const id = AllocateProjectileID();
+    if (id == NO_OBJECT_ID)
         return;
 
     ::CSrvMine* const obj = new ::CSrvMine();
@@ -226,7 +226,7 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
 
 // For a mine of an asteroid field. The asteroid with this id exists already.
 // Retail: 0x06d09c80
-SrvAsteroid::CSrvMedMine* CStarSystem::CreateMedMine(unsigned int const& objID)
+SrvAsteroid::CSrvMedMine* CStarSystem::CreateMedMine(WorldObjectID const& objID)
 {
     SrvAsteroid::CSrvMedMine* const obj = new SrvAsteroid::CSrvMedMine();
     m_MedAsteroids.Append(obj);
@@ -239,8 +239,8 @@ SrvAsteroid::CSrvMedMine* CStarSystem::CreateMedMine(unsigned int const& objID)
 // Retail: 0x06d092c0
 void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
 {
-    unsigned int const id = AllocateProjectileID();
-    if (id == 0)
+    WorldObjectID const id = AllocateProjectileID();
+    if (id == NO_OBJECT_ID)
         return;
 
     ::CSrvCounterMeasure* const obj = new ::CSrvCounterMeasure();
@@ -261,8 +261,8 @@ void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
 // Retail: 0x06d09640
 void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
 {
-    unsigned int const id = AllocateProjectileID();
-    if (id == 0)
+    WorldObjectID const id = AllocateProjectileID();
+    if (id == NO_OBJECT_ID)
         return;
 
     CSrvGameObject* const target = FindObject(rec.TargetID);
@@ -343,7 +343,7 @@ void CStarSystem::CreateBullet(ServerBulletRecord const& rec)
 
 // For an asteroid of a field. The asteroid with this id exists already.
 // Retail: 0x06d09bb0
-SrvAsteroid::CSrvMedAsteroid* CStarSystem::CreateMedAsteroid(unsigned int const& objID)
+SrvAsteroid::CSrvMedAsteroid* CStarSystem::CreateMedAsteroid(WorldObjectID const& objID)
 {
     SrvAsteroid::CSrvMedAsteroid* const obj = new SrvAsteroid::CSrvMedAsteroid();
     m_MedAsteroids.Append(obj);
@@ -356,7 +356,7 @@ SrvAsteroid::CSrvMedAsteroid* CStarSystem::CreateMedAsteroid(unsigned int const&
 namespace
 {
     // An unknown loadout is logged and left out.
-    void CopyLoadout(EquipDescVector& equipment, unsigned int loadoutID, unsigned int objID)
+    void CopyLoadout(EquipDescVector& equipment, unsigned int loadoutID, WorldObjectID objID)
     {
         if (loadoutID == 0)
             return;
@@ -366,7 +366,7 @@ namespace
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Loadout 0x%08x of object 0x%08x does not exist; the "
                   "object is created without it\n",
-                  __FILE__, __LINE__, loadoutID, objID);
+                  __FILE__, __LINE__, loadoutID, (unsigned int)objID);
             return;
         }
         equipment = map->Items;
@@ -394,9 +394,9 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.Destructible = 0;
     parms.Dynamic = 0;
     parms.DestSystem = NO_SYSTEM_ID;
-    parms.DestGateID = 0;
-    parms.PrevRing = 0;
-    parms.NextRing = 0;
+    parms.DestGateID = NO_OBJECT_ID;
+    parms.PrevRing = NO_OBJECT_ID;
+    parms.NextRing = NO_OBJECT_ID;
     parms.TradelaneSpaceNameID = 0;
     parms.AtmosphereRange = 0.0f;
     parms.DockWithBaseID = NO_BASE_ID;
@@ -440,9 +440,9 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     CSolar::CreateParms parms;
     parms.ParentNicknameID = 0;
     parms.DestSystem = NO_SYSTEM_ID;
-    parms.DestGateID = 0;
-    parms.PrevRing = 0;
-    parms.NextRing = 0;
+    parms.DestGateID = NO_OBJECT_ID;
+    parms.PrevRing = NO_OBJECT_ID;
+    parms.NextRing = NO_OBJECT_ID;
     parms.TradelaneSpaceNameID = 0;
     parms.AtmosphereRange = 0.0f;
 
@@ -624,7 +624,7 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind)
 
     if (sessionID != NO_CLIENT_ID)
     {
-        unsigned int const objID = obj->GetID();
+        WorldObjectID const objID = obj->GetID();
 
         PlayerSlot* const slot = PlayerDB_GetPlayer(sessionID);
 
@@ -634,7 +634,7 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind)
             slot->CancelTradeRequest(/*bDropPartnerEntry*/true);
             if (kind == DESTROY_FUSE)
                 slot->SetRelativeHealth(0.0f, /*bNotify*/false);
-            slot->ShipObjectID = 0;
+            slot->ShipObjectID = NO_OBJECT_ID;
             pub::Controller::SpaceExitMessage payload;
             payload.SystemID = slot->SystemID;
             payload.PlayerID = sessionID;
@@ -679,13 +679,13 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
 
     if (explosion->HullDamage > 0.0f || explosion->EnergyDamage > 0.0f)
     {
-        std::vector<unsigned int> damaged;
+        std::vector<WorldObjectID> damaged;
 
         for (CObject* root : roots)
         {
             if (root == nullptr || !IsObjectClass(root, CObject::CLASS_SIMPLE))
                 continue;
-            unsigned int const id = static_cast<CSimple*>(root)->GetID();
+            WorldObjectID const id = static_cast<CSimple*>(root)->GetID();
             // the exploding object itself
             if (id == blast.ExplodingObjID)
                 continue;
@@ -752,7 +752,7 @@ void CStarSystem::DamageObject(CSrvGameObject const* obj, DamageList const* dama
     if (damage->Entries.empty())
         return;
 
-    unsigned int const objID = obj->GetID();
+    WorldObjectID const objID = obj->GetID();
 
     GameClientID const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
 
@@ -1061,7 +1061,7 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, GameArchetypeID containerArc
 
     rec.AngularVelocity = RandomInsideSphere(MINED_LOOT_MAX_ANGULAR_SPEED);
 
-    CreateLoot(0, LOOT_CREATE_MINED, &rec, 1);
+    CreateLoot(NO_OBJECT_ID, LOOT_CREATE_MINED, &rec, 1);
 }
 
 // Helpers local to this file.

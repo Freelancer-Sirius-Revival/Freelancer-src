@@ -59,7 +59,7 @@ private:
 };
 
 // goodID is the good that the scanner demands. Replaces an open message.
-void NNMissionMessageShowScanNotice(unsigned scannerID, TradeGoodID goodID);
+void NNMissionMessageShowScanNotice(WorldObjectID scannerID, TradeGoodID goodID);
 
 // buttons: POP_UP_BUTTON_* bits. Replaces an open message and closes the open panel.
 void NNMissionMessagePopUp(FmtStr const* title, FmtStr const* text, unsigned buttons);

@@ -546,8 +546,8 @@ namespace
 
             if (gap < range)
             {
-                bool const isNew = (GetPlayerVisitFlags(solar->GetID()) & VISIT_SHOWN) == 0;
-                SetPlayerVisitFlags(solar->GetID(), (unsigned char)(visit | VISIT_SHOWN), true);
+                bool const isNew = (GetPlayerVisitFlags((unsigned)solar->GetID()) & VISIT_SHOWN) == 0;
+                SetPlayerVisitFlags((unsigned)solar->GetID(), (unsigned char)(visit | VISIT_SHOWN), true);
                 if (isNew && solar->GetType() == OBJ_JUMP_HOLE)
                     AnnounceJumpHoleDiscovery();
             }

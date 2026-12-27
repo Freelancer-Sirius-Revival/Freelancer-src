@@ -32,7 +32,7 @@ struct ServerCharSelectVerifiedInfo
 // ACTIVATEOBJECT.
 struct PayloadServerActivateObject
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     unsigned char Activate;
     unsigned int ActivateParam;    // index into CObject::GetActivateState's vector
 };
@@ -40,7 +40,7 @@ struct PayloadServerActivateObject
 // SYSTEM_SWITCH_IN.
 struct PayloadServerSystemSwitchIn
 {
-    unsigned int ShipID;
+    WorldObjectID ShipID;
     unsigned int JumpObjTypeBits;     // CObject::GetTypeBits of the jump object, 0 without one
     Vector Position;
     Quaternion Orientation;
@@ -49,8 +49,8 @@ struct PayloadServerSystemSwitchIn
 // ITEMTRACTORED.
 struct PayloadServerItemTractored
 {
-    unsigned int LootID;
-    unsigned int ShipID;     // the ship that uses the tractor beam
+    WorldObjectID LootID;
+    WorldObjectID ShipID;    // the ship that uses the tractor beam
     unsigned short TractorEquipID;
     unsigned short UnitsTaken;   // low word of the count
 };
@@ -59,7 +59,7 @@ static_assert(sizeof(PayloadServerItemTractored) == 0x0c, "ITEMTRACTORED payload
 // USE_ITEM.
 struct PayloadServerUseItem
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     unsigned short EquipID;
     unsigned short Count;   // low word of the count
 };
@@ -68,9 +68,9 @@ static_assert(sizeof(PayloadServerUseItem) == 0x08, "USE_ITEM payload 0x08");
 // LAUNCH. Position is the launch position without the rotated HpMount offset.
 struct ServerLaunchInfo
 {
-    unsigned int ShipID;
-    unsigned int LaunchObjID;   // the object launched from
-    unsigned int LaunchPosIndex; // index of its LaunchPos, -1 for none
+    WorldObjectID ShipID;
+    WorldObjectID LaunchObjID;    // the object launched from
+    unsigned int LaunchPosIndex;  // index of its LaunchPos, -1 for none
     Quaternion Orientation;
     Vector Position;
 };
@@ -78,7 +78,7 @@ struct ServerLaunchInfo
 // UPDATEOBJECT. The packet has the same fields in another order.
 struct CommonUpdateObjectInfo
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     Quaternion Orientation;
     Vector Position;
     float Timestamp;
@@ -111,19 +111,19 @@ struct PayloadServerSetDirective
     unsigned char DockApproachCleared;
     unsigned char Pad_0x09[3];      // not copied by the codecs
     float DelaySeconds;
-    unsigned int DockObjectID;
-    int DockSecondaryObjectID;
+    WorldObjectID DockObjectID;
+    WorldObjectID DockSecondaryObjectID;
     int DockPortIndex;
-    unsigned int ProxTargetID;
+    WorldObjectID ProxTargetID;
     float ProxNearDist;
     float ProxFarDist;
-    unsigned int FollowTargetID;
+    WorldObjectID FollowTargetID;
     float FollowDistance;
     Vector FollowOffset;
     float FollowEngageRange;
     int GotoMode;                 // GotoKind
     Vector GotoDestination;
-    int GotoTargetID;
+    WorldObjectID GotoTargetID;
     Vector SplineP1;
     Vector SplineP2;
     Vector SplineP0;
@@ -172,8 +172,8 @@ struct ServerMissionObjectiveStateInfo
 // BURNFUSE. Lit is 1 to light the fuse and 0 to put it out.
 struct ServerBurnFuseInfo
 {
-    unsigned int SourceID;
-    unsigned int ObjectID;
+    WorldObjectID SourceID;
+    WorldObjectID ObjectID;
     unsigned int FuseID;
     unsigned short SubObjID;
     float AtT;
@@ -215,7 +215,7 @@ const unsigned int REQUEST_SPACE_SCRIPT_NAME_SIZE = 0x104;
 
 struct ServerRequestSpaceScriptInfo
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     char Name[REQUEST_SPACE_SCRIPT_NAME_SIZE];
     Vector Position;
     unsigned int CameraMode; // RequestSpaceScriptCameraMode
@@ -232,16 +232,16 @@ struct ServerSetGroupFeelingsInfo
 // SYSTEM_SWITCH_OUT; also the wire format.
 struct ServerSystemSwitchOutInfo
 {
-    unsigned int ShipID;
-    unsigned int GateID;        // the jump object the ship leaves through
+    WorldObjectID ShipID;
+    WorldObjectID GateID;       // the jump object the ship leaves through
 };
 static_assert(sizeof(ServerSystemSwitchOutInfo) == 0x08, "SYSTEM_SWITCH_OUT argument struct 0x08");
 
 // LAND; also the wire format.
 struct ServerLandInfo
 {
-    unsigned int ShipID;
-    unsigned int DockID;        // the object docked with
+    WorldObjectID ShipID;
+    WorldObjectID DockID;       // the object docked with
     UniverseBaseID BaseID;
 };
 static_assert(sizeof(ServerLandInfo) == 0x0c, "LAND argument struct 0x0c");
@@ -249,7 +249,7 @@ static_assert(sizeof(ServerLandInfo) == 0x0c, "LAND argument struct 0x0c");
 // DESTROYOBJECT.
 struct ServerDestroyObjectInfo
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     // DestroyType (SpaceObjInfo.h); sent as a byte in multiplayer.
     unsigned int DestroyType;
 };
@@ -257,7 +257,7 @@ struct ServerDestroyObjectInfo
 // REPAIROBJECT. In multiplayer the packet carries EquipID as a dword.
 struct ServerRepairObjectInfo
 {
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     unsigned short EquipID;
     unsigned int Points;
 };
@@ -303,6 +303,6 @@ enum LoadHintKind : unsigned int
 // EXPLODEASTEROIDMINE. Offset is the offset of the explosion from the mine.
 struct MineExplosion
 {
-    unsigned int MineID;
+    WorldObjectID MineID;
     Vector Offset;
 };

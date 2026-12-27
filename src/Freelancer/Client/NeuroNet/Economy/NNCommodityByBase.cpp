@@ -182,15 +182,15 @@ std::vector<CommodityByBaseRow> BuildCommodityByBaseRows(GameArchetypeID archID)
     for (Universe::IBase const* base = Universe::GetFirstBase(); base != nullptr;
          base = Universe::GetNextBase())
     {
-        unsigned const spaceObjectID = base->SpaceObjectID;
+        WorldObjectID const spaceObjectID = base->SpaceObjectID;
         Universe::ISystem const* system = Universe::GetSystem(base->SystemID);
-        if (system == nullptr || spaceObjectID == 0)
+        if (system == nullptr || spaceObjectID == NO_OBJECT_ID)
             continue;
 
         if (!IsCommodityByBaseListedName(base->StridName))
             continue;
 
-        unsigned char visitFlags = GetPlayerVisitFlags(spaceObjectID);
+        unsigned char visitFlags = GetPlayerVisitFlags((unsigned)spaceObjectID);
         visitFlags = (unsigned char)(visitFlags | base->SpaceObjectVisit);
         if ((visitFlags & VISIT_COMMODITIES) == 0)
             continue;
@@ -525,9 +525,9 @@ void CNNCommodityByBase::SortByColumn(CommodityByBaseColumn column)
 void CNNCommodityByBase::ShowBaseOnMap(int line)
 {
     // Close deletes this window, so the id is read first.
-    unsigned const id = m_Bases[m_FirstRow + line].SpaceObjectID;
+    WorldObjectID const id = m_Bases[m_FirstRow + line].SpaceObjectID;
     Close();
-    NavMapRequestFocus(id, false);
+    NavMapRequestFocus((unsigned)id, false);
 }
 
 // Retail: 0x0046fd20

@@ -93,14 +93,14 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_UserZoneActive = false;
     m_Reaction.ResetState();
 
-    m_CachedObstacleID = 0;
+    m_CachedObstacleID = NO_OBJECT_ID;
     m_HasCachedObstacle = false;
 
     m_Owner = newOwner;
     m_ObstacleAvoidanceEnabled = 1;
     m_NudgeObstacleTypeMask = ALL_OBSTACLE_TYPES;
     m_AvoidanceAllowed = true;
-    m_AvoidExcludeID = 0;
+    m_AvoidExcludeID = NO_OBJECT_ID;
 
     m_Owner->OwnerObject()->GetType(m_OwnerType);
 
@@ -275,7 +275,7 @@ void PathfindManager::RefreshAvoidance()
     }
     IObjRW* obstacle = nullptr;
     Vector direction;
-    if (!SelectObstacleDirection(&direction, &obstacle, (unsigned)m_AvoidExcludeID))
+    if (!SelectObstacleDirection(&direction, &obstacle, m_AvoidExcludeID))
     {
         return;
     }
@@ -363,8 +363,8 @@ bool PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, Av
     }
 
     Vector point;
-    unsigned objectID;
-    if (m_Avoidance.GetAvoidPoint(&point, &objectID) && objectID != (unsigned)m_AvoidExcludeID)
+    WorldObjectID objectID;
+    if (m_Avoidance.GetAvoidPoint(&point, &objectID) && objectID != m_AvoidExcludeID)
     {
         *outPoint = point;
         *outScale = m_Avoidance.GetContactTimeScale();
@@ -377,7 +377,7 @@ bool PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, Av
 
 // First an obstacle from the scanner, then the last hit of a ray.
 // Retail: 0x062de050
-bool PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, unsigned excludeID)
+bool PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, WorldObjectID excludeID)
 {
     if (m_ObstacleAvoidanceEnabled == 0 || !m_AvoidanceAllowed)
     {
@@ -396,7 +396,7 @@ bool PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** out
         return true;
     }
 
-    unsigned objectID = 0;
+    WorldObjectID objectID = NO_OBJECT_ID;
     if (!m_Avoidance.GetAvoidDirection(outDirection, &objectID))
         return false;
 
@@ -1024,7 +1024,7 @@ void PathfindManager::CommitDeflection(Transform const& ship, Vector const& poin
 PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
 {
     m_Reaction.ResetState();
-    m_CachedObstacleID = 0;
+    m_CachedObstacleID = NO_OBJECT_ID;
     m_HasCachedObstacle = false;
 
     IBehaviorManager const* const owner = m_Owner;

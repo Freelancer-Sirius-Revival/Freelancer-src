@@ -65,7 +65,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(GcsObjectReference kind, CCont
                                               char const* suffix);
 // The voice name of the base a solar docks to, or of the system behind a jump gate or hole.
 // Empty for any other object.
-FixedString<0x40> __cdecl MakeObjectLocationName(unsigned int spaceObjID);
+FixedString<0x40> __cdecl MakeObjectLocationName(WorldObjectID spaceObjID);
 bool __cdecl HasFormationWingmen(CContentSpaceObj* ship);
 // One voice line per decimal digit, the first digit first. The suffix belongs to the last
 // digit. A negative number gives nothing.
@@ -133,8 +133,8 @@ public:
 
     void FetchSpeakerVoiceID() { pub::SpaceObj::GetVoiceID(Speaker, VoiceID); }
 
-    unsigned int Speaker;
-    unsigned int Listener;
+    WorldObjectID Speaker;
+    WorldObjectID Listener;
     unsigned int VoiceID;               // 0 for the speaker's own
     int CostumeID;                      // 0 for none
     std::vector<unsigned int> TextIDs;
@@ -146,7 +146,7 @@ public:
     unsigned int CaptionIDs;
 
 protected:
-    CGcsLine(CSystemInfo* system, unsigned int speaker, unsigned int listener);
+    CGcsLine(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener);
 
     // Reads the speaker's voice. A voice without all the roles makes the line unplayable.
     bool HasVoiceRoles(unsigned int roles);
@@ -289,8 +289,8 @@ public:
 class CGcsObjectEvent : public CGcsEvent
 {
 public:
-    unsigned int Speaker = 0;
-    unsigned int Listener = 0;
+    WorldObjectID Speaker = NO_OBJECT_ID;
+    WorldObjectID Listener = NO_OBJECT_ID;
 };
 
 class CGcsDockHailEvent : public CGcsObjectEvent
@@ -338,8 +338,8 @@ class CGcsCombatEvent : public CGcsEvent
 public:
     GcsEventType GetType() const override;
 
-    unsigned int ObjectA = 0;
-    unsigned int ObjectB = 0;
+    WorldObjectID ObjectA = NO_OBJECT_ID;
+    WorldObjectID ObjectB = NO_OBJECT_ID;
     GcsEventType Type = GCS_EVENT_NONE;
 };
 
@@ -375,9 +375,9 @@ public:
     GcsEventType GetType() const override;
 
     GcsEventType Type = GCS_EVENT_NONE;
-    unsigned int Speaker = 0;           // the patrol
-    unsigned int Listener = 0;          // the scanned ship
-    unsigned int LootTakerID = 0;       // the ship that took the loot
+    WorldObjectID Speaker = NO_OBJECT_ID;      // the patrol
+    WorldObjectID Listener = NO_OBJECT_ID;     // the scanned ship
+    WorldObjectID LootTakerID = NO_OBJECT_ID;  // the ship that took the loot
 };
 
 class CGcsFidgetEvent : public CGcsEvent
@@ -393,8 +393,8 @@ public:
 struct GcsDelayedMessage
 {
     StarSystemID SystemID;
-    unsigned int Speaker;
-    unsigned int Listener;
+    WorldObjectID Speaker;
+    WorldObjectID Listener;
     unsigned int LastTextID;
     float Elapsed;                      // seconds
     float Delay;
@@ -466,7 +466,7 @@ public:
 
     // The ship is not hailed for delay seconds, by the phantom or, when that is null, by any
     // station.
-    void SuppressHail(unsigned int shipID, void* phantom, int delay);
+    void SuppressHail(WorldObjectID shipID, void* phantom, int delay);
 
     // For a ship that launches or appears near a station.
     static constexpr int LAUNCH_HAIL_SUPPRESS_SECONDS = 30;
@@ -477,9 +477,9 @@ public:
 
 private:
     // System id -> phantom -> space object id of the solar.
-    std::map<StarSystemID, std::map<void*, unsigned int>> m_Phantoms;
+    std::map<StarSystemID, std::map<void*, WorldObjectID>> m_Phantoms;
     // Phantom (null for any) and ship.
-    std::list<std::pair<void*, unsigned int>> m_RecentHails;
+    std::list<std::pair<void*, WorldObjectID>> m_RecentHails;
 };
 
 // Speaks for ships and stations in combat.
@@ -529,8 +529,8 @@ struct GcsRecentComm
     CSystemInfo* System;
     float Time;                         // game time in seconds
     Vector Position;                    // of the speaker, or without one of the listener
-    unsigned int Speaker;
-    unsigned int Listener;
+    WorldObjectID Speaker;
+    WorldObjectID Listener;
 };
 
 // For the categories without their own interval.
@@ -546,8 +546,8 @@ void __cdecl EnableGcsListenerCategory(GcsEventType category);
 
 // Whether a comm of the category may be spoken now: npc_chatter, gcs_clamp, the speaker and
 // listener, the interval and the chance.
-bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, unsigned int speaker,
-                              unsigned int listener);
+bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, WorldObjectID speaker,
+                              WorldObjectID listener);
 // Keeps the last ten comms per category.
-void __cdecl RecordGcsComm(GcsEventType category, CSystemInfo* system, unsigned int speaker,
-                           unsigned int listener);
+void __cdecl RecordGcsComm(GcsEventType category, CSystemInfo* system, WorldObjectID speaker,
+                           WorldObjectID listener);

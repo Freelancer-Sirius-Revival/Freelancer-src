@@ -18,7 +18,7 @@ struct NNGroupRequest
 {
     int TimestampMs;    // clock() in milliseconds, cut to whole seconds
     ChatID From;
-    unsigned ShipID;    // 0 for a group invitation, else the id of the trading ship
+    WorldObjectID ShipID;  // 0 for a group invitation, else the id of the trading ship
 };
 
 enum NNGroupText
@@ -67,13 +67,13 @@ public:
     static void ShowControl(CWin3D* control);
     // Shows the oldest request.
     void RefreshRequestDisplay();
-    void AddTradeRequest(unsigned shipID);
+    void AddTradeRequest(WorldObjectID shipID);
     void HandleInviteMessage(void const* buffer, unsigned sizeBytes);
 
     std::set<GameClientID> const& GetGroupMembers() const { return m_GroupMembers; }
     void ClearMembersAndRequests();
     // Does nothing without a request of the ship.
-    void RemoveTradeRequest(unsigned shipID);
+    void RemoveTradeRequest(WorldObjectID shipID);
 
 private:
     ChatChannelTable* m_ChannelTable;
@@ -82,7 +82,7 @@ private:
     // CHAT_ID_NONE without a request.
     ChatID m_ShownFrom;
     // 0 for a group invitation.
-    unsigned m_ShownShipID;
+    WorldObjectID m_ShownShipID;
     // ChatID::ID of each group member.
     std::set<GameClientID> m_GroupMembers;
     // The oldest first.

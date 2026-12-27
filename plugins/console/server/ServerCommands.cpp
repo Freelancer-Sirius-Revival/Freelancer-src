@@ -54,26 +54,26 @@ namespace ConsoleServer
         }
 
         // The player's ship in space, else 0 after an error line.
-        unsigned int ShipInSpace()
+        WorldObjectID ShipInSpace()
         {
             PlayerData const& slot = Slot();
-            if (IsSetID(slot.CurrentBase) || slot.ShipObjectID == 0)
+            if (IsSetID(slot.CurrentBase) || slot.ShipObjectID == NO_OBJECT_ID)
             {
                 Print(COLOUR_ERROR, L"Not in space.");
-                return 0;
+                return NO_OBJECT_ID;
             }
             return slot.ShipObjectID;
         }
 
         // The target of the player's ship in space, else 0 after an error line.
-        unsigned int ShipTarget()
+        WorldObjectID ShipTarget()
         {
-            unsigned int const ship = ShipInSpace();
-            if (ship == 0)
-                return 0;
-            unsigned int target = 0;
+            WorldObjectID const ship = ShipInSpace();
+            if (ship == NO_OBJECT_ID)
+                return NO_OBJECT_ID;
+            WorldObjectID target = NO_OBJECT_ID;
             pub::SpaceObj::GetTarget(ship, target);
-            if (target == 0)
+            if (target == NO_OBJECT_ID)
                 Print(COLOUR_ERROR, L"No target.");
             return target;
         }
@@ -209,15 +209,15 @@ namespace ConsoleServer
 
         void CommandKillSelf(wchar_t const* /*args*/)
         {
-            unsigned int const ship = ShipInSpace();
-            if (ship != 0)
+            WorldObjectID const ship = ShipInSpace();
+            if (ship != NO_OBJECT_ID)
                 pub::SpaceObj::Destroy(ship, DESTROY_FUSE);
         }
 
         void CommandKillTarget(wchar_t const* /*args*/)
         {
-            unsigned int const target = ShipTarget();
-            if (target == 0)
+            WorldObjectID const target = ShipTarget();
+            if (target == NO_OBJECT_ID)
                 return;
             unsigned int type = 0;
             pub::SpaceObj::GetType(target, type);
@@ -231,15 +231,15 @@ namespace ConsoleServer
 
         void CommandDrainSelf(wchar_t const* /*args*/)
         {
-            unsigned int const ship = ShipInSpace();
-            if (ship != 0)
+            WorldObjectID const ship = ShipInSpace();
+            if (ship != NO_OBJECT_ID)
                 pub::SpaceObj::DrainShields(ship);
         }
 
         void CommandDrainTarget(wchar_t const* /*args*/)
         {
-            unsigned int const target = ShipTarget();
-            if (target != 0)
+            WorldObjectID const target = ShipTarget();
+            if (target != NO_OBJECT_ID)
                 pub::SpaceObj::DrainShields(target);
         }
 
@@ -247,15 +247,15 @@ namespace ConsoleServer
 
         void CommandMark(wchar_t const* /*args*/)
         {
-            unsigned int const target = ShipTarget();
-            if (target != 0)
+            WorldObjectID const target = ShipTarget();
+            if (target != NO_OBJECT_ID)
                 pub::Player::MarkObj(Player(), target, MARK_OBJ_MARK);
         }
 
         void CommandUnmark(wchar_t const* /*args*/)
         {
-            unsigned int const target = ShipTarget();
-            if (target != 0)
+            WorldObjectID const target = ShipTarget();
+            if (target != NO_OBJECT_ID)
                 pub::Player::MarkObj(Player(), target, MARK_OBJ_UNMARK);
         }
 

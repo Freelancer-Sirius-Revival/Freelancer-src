@@ -12,7 +12,7 @@
 #include "Network/ServerConnect.h"
 
 // False when there is no such object.
-bool FindAndConnect(CClientEquippedObj* self, CObject::Class objectClass, unsigned const& id);
+bool FindAndConnect(CClientEquippedObj* self, CObject::Class objectClass, WorldObjectID const& id);
 
 void CreateOpenConnect(CClientEquippedObj* self, CObject::Class objectClass, Archetype::CRootArchetype* arch);
 

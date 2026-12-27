@@ -55,9 +55,9 @@ public:
     bool MatchesAttackOrder(AITarget* candidate);
 
     // Up to 8. False if the list is full or has it already.
-    COMMON_API bool SubmitForcedTarget(unsigned int targetID);  // retail: submit_forced_target
+    COMMON_API bool SubmitForcedTarget(WorldObjectID targetID);  // retail: submit_forced_target
     // False if the list does not have it.
-    COMMON_API bool RemoveForcedTarget(unsigned int targetID);  // retail: remove_forced_target
+    COMMON_API bool RemoveForcedTarget(WorldObjectID targetID);  // retail: remove_forced_target
     // For all ships together.
     // retail: set_player_enemy_clamp
     COMMON_API void SetPlayerEnemyClamp(int minClamp, int maxClamp);
@@ -108,7 +108,7 @@ private:
     int m_AttackState;                       // an AttackState
     float m_AggressionRatio;
     int m_NumForcedTargets;
-    unsigned int m_ForcedTargets[MAX_FORCED_TARGETS];
+    WorldObjectID m_ForcedTargets[MAX_FORCED_TARGETS];
     Vector m_AnchorPosition;                 // where the fight has started
     bool m_Committed;
     float m_CommitTimer;                     // in seconds
