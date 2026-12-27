@@ -1076,13 +1076,6 @@ def remove_data_overlay(staging_data: Path) -> None:
         remove_tree(staging_data)
 
 
-def load_mission_script(name: str) -> mission_script.MissionScript:
-    """The script of a story mission in the game data, without triggers when there is none."""
-    path = mission_script.find_script(REPO_ROOT / "DATA", name)
-    text = bini_to_text(path.read_bytes()) if path is not None else ""
-    return mission_script.parse_mission(text, name)
-
-
 def build_data_overlay(staging_data: Path, target_data: Path,
                        overlay: dict[tuple[str, ...], tuple[Path, str, DataAnchor | None]]) -> None:
     """Replace the staged DATA junction with a folder that reads as the game's DATA folder except
@@ -3476,10 +3469,7 @@ def _run_scenario(
             sp_dir.mkdir(parents=True, exist_ok=True)
             staged_save_path = sp_dir / staged_save_name
             if story_start:
-                mission, _, save_trigger = (part.strip().lower() for part in story_start.partition(","))
-                position = (mission_script.save_position(load_mission_script(mission), save_trigger)
-                            if save_trigger else "0, 0, 0")
-                save_text = mission_script.start_save(save_src.read_text(encoding="latin1"), story_start, position)
+                save_text = mission_script.start_save(save_src.read_text(encoding="latin1"), story_start)
                 staged_save_path.write_text(save_text, encoding="latin1", newline="")
                 # At a save point the player has this save as the automatic one.
                 if "," in story_start:
@@ -3784,7 +3774,9 @@ def _run_scenario(
     clock = next((ev for ev in events if ev.get("event") == "virtual_clock"), None)
     if story_checks:
         script_name = mission_script.checked_mission(events, story_checks)
-        script = load_mission_script(script_name)
+        script_file = mission_script.find_script(REPO_ROOT / "DATA", script_name)
+        script_text = bini_to_text(script_file.read_bytes()) if script_file is not None else ""
+        script = mission_script.parse_mission(script_text, script_name)
         fps = float((clock or {}).get("fps") or 60.0)
         expect_results += mission_script.check_story(events, story_checks, script, fps, first_run is not None)
     expect_results += user_file_results

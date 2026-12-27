@@ -176,19 +176,20 @@ STORY_STARTS = {
 }
 
 
-# The save points (Act_Save) that a run can start with: the system of the ship, or the base. In
-# space the trigger sets the position itself (Act_SetInitialPlayerPos or Act_RelocateShip).
+# The save points (Act_Save) that a run can start with: the system of the ship and its position, or
+# the base. A trigger with Cnd_PlayerLaunch sets the position itself (Act_SetInitialPlayerPos). One
+# with Cnd_SpaceEnter comes too late for that: the ship starts where the save has it.
 SAVE_POINTS = {
-    ("m01a", "saveit"): "Li01",
-    ("m01a", "w_tutorialsave"): "Li01",
+    ("m01a", "saveit"): "Li01, -34680, -110, -26410",
+    ("m01a", "w_tutorialsave"): "Li01, 3953, -200, -50300",
     ("m01b", "bse_save"): "Li01_02_Base",
-    ("m01b", "key_save_debris_field"): "Li01",
-    ("m01b", "key_save_locate_base"): "Li01",
-    ("m01b", "key_save_back_to_pitts"): "Li01",
-    ("m02", "key_save_first_save_game"): "Li01",
-    ("m02", "key_save_fly_to_debris"): "Li03",
-    ("m02", "key_save_scan_ashcroft"): "Li03",
-    ("m02", "key_save_jump_new_york"): "Li03",
+    ("m01b", "key_save_debris_field"): "Li01, 57710, -576, -68758",
+    ("m01b", "key_save_locate_base"): "Li01, 46300, 300, -66115",
+    ("m01b", "key_save_back_to_pitts"): "Li01, 55371, 0, -51358",
+    ("m02", "key_save_first_save_game"): "Li01, -28936, 0, -29266",
+    ("m02", "key_save_fly_to_debris"): "Li03, 6640, 0, 83346",
+    ("m02", "key_save_scan_ashcroft"): "Li03, -32678, 0, 37083",
+    ("m02", "key_save_jump_new_york"): "Li03, -21245, 0, 58956",
     ("m03", "launch_key_save_passage_entrance"): "Li02",
     ("m03", "launch_key_save_to_willard_battle"): "Li02",
     ("m04", "key_save_station_attack"): "Li01",
@@ -196,27 +197,9 @@ SAVE_POINTS = {
 }
 
 
-# Save points in space whose trigger goes on where the ship was: a place that fits.
-SAVE_PLACES = {
-    ("m01a", "w_tutorialsave"): "3953, -200, -50300",
-}
-
-
-def save_position(script: MissionScript, trigger: str) -> str:
-    """The place of the save point `trigger`, "0, 0, 0" when the script gives none. A trigger with
-    Cnd_SpaceEnter sets it after the ship has got its place, so the save must have it."""
-    for name, values in script.triggers[trigger].actions:
-        if name == "Act_SetInitialPlayerPos":
-            return ", ".join(values[:3])
-        if name == "Act_RelocateShip" and values[0].lower() == "player":
-            return ", ".join(values[1:4])
-    return SAVE_PLACES.get((script.name, trigger), "0, 0, 0")
-
-
-def start_save(save: str, start_name: str, position: str = "0, 0, 0") -> str:
+def start_save(save: str, start_name: str) -> str:
     """The save `save` (plain text, on a base) changed so that the mission `start_name` starts with
-    it, or with `<mission>, <trigger>` goes on at that save point. `position`: the ship's place at a
-    save point in space."""
+    it, or with `<mission>, <trigger>` goes on at that save point."""
     mission, _, trigger = (part.strip().lower() for part in start_name.partition(","))
     start = STORY_STARTS.get(mission)
     if start is None:
@@ -224,10 +207,11 @@ def start_save(save: str, start_name: str, position: str = "0, 0, 0") -> str:
     changed = {"rank": str(start.rank), "system": start.base.partition("_")[0], "base": start.base}
     story = [f"Mission = {start.controller}", f"MissionNum = {start.stage}", "delta_worth = -1"]
     state: list[str] = []
+    position = ""
     if trigger:
         if (mission, trigger) not in SAVE_POINTS:
             raise ValueError(f"story_start {start_name}: one of {', '.join(map(', '.join, SAVE_POINTS))}")
-        place = SAVE_POINTS[mission, trigger]
+        place, _, position = SAVE_POINTS[mission, trigger].partition(",")
         base = place if "_" in place else None
         changed = {"rank": str(start.rank), "system": place.partition("_")[0], "base": base}
         story[1] = f"MissionNum = {start.stage + 1}"
@@ -248,7 +232,7 @@ def start_save(save: str, start_name: str, position: str = "0, 0, 0") -> str:
         if section == "storyinfo":
             continue
         if section == "player" and key in changed:
-            line = f"{key} = {changed[key]}" if changed[key] is not None else f"pos = {position}"
+            line = f"{key} = {changed[key]}" if changed[key] is not None else f"pos = {position.strip() or '0, 0, 0'}"
         lines.append(line)
     return "\r\n".join(lines) + "\r\n"
 

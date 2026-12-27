@@ -328,21 +328,9 @@ class StartSaveTest(unittest.TestCase):
         self.assertIn("MissionNum = 32", lines)
         lines = mission_script.start_save(self.SAVE, "m03, launch_key_save_to_willard_battle").splitlines()
         self.assertIn("system = Li02", lines)
-
-    def test_position(self):
-        text = "\n".join(["[Trigger]", "nickname = save_a", "Cnd_SpaceEnter = Li01",
-                          "Act_SetInitialPlayerPos = 10, -2, 30, 1, 0, 0, 0",
-                          "[Trigger]", "nickname = save_b", "Cnd_PlayerLaunch = no_params"])
-        script = mission_script.parse_mission(text, "m99")
-        self.assertEqual(mission_script.save_position(script, "save_a"), "10, -2, 30")
-        self.assertEqual(mission_script.save_position(script, "save_b"), "0, 0, 0")
-        moved = mission_script.parse_mission("[Trigger]\nnickname = w_tutorialsave\n"
-                                             "Cnd_True = no_params\nAct_RelocateShip = King, 7, 8, 9\n"
-                                             "[Trigger]\nnickname = saveit\nCnd_True = no_params\n"
-                                             "Act_RelocateShip = Player, 4, 5, 6, 1, 0, 0, 0", "m01a")
-        self.assertEqual(mission_script.save_position(moved, "saveit"), "4, 5, 6")
-        self.assertEqual(mission_script.save_position(moved, "w_tutorialsave"), "3953, -200, -50300")
-        self.assertIn("pos = 10, -2, 30", mission_script.start_save(self.SAVE, "m10, key_save_hamburg", "10, -2, 30"))
+        # A trigger that leaves the ship where it is.
+        lines = mission_script.start_save(self.SAVE, "m01a, w_tutorialsave").splitlines()
+        self.assertIn("pos = 3953, -200, -50300", lines)
 
     def test_unknown_mission(self):
         for name in ("m00", "m10, no_trigger"):
