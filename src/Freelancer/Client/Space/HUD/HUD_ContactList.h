@@ -25,8 +25,8 @@ struct ButtonMontageTile;
 struct FontString;
 struct IObjRW;
 
-// Set to build the list again in the next frame.
-extern bool g_HUDContactListRefreshRequested;
+// The list is built again in the next frame.
+void HUDContactListRequestRefresh();
 
 // Selects the icon and the tooltip.
 enum ContactKind : int

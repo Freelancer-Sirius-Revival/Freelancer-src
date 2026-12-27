@@ -15,15 +15,15 @@ struct IObjRW;
 struct CSpaceCamera;
 struct SpaceCommand;
 struct TextureRef;
+class CNNTextControl;
 
 // Meters. The radar range of a ship without a scanner ([Hud] default_radar_range). A scanner with
 // a shorter range limits the contact list, the cursor and the tool tip; a longer range has no
 // limit. Defined in HUD_ContactList.cpp.
 extern float g_DefaultRadarRange;
 
-// Names of players are drawn this much lower than other names ([Hud] player_name_drop). Defined
-// in HUD_ContactList.cpp.
-extern double g_PlayerNameDrop;
+// Moves the name of a player down by [Hud] player_name_drop. Defined in HUD_ContactList.cpp.
+void HUDLowerPlayerName(CNNTextControl* name);
 
 // An element of the HUD. SetViewport gets the view rectangle of the HUD camera. An element whose
 // Init returns false is deleted. Shutdown is called before all elements are deleted.

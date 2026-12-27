@@ -36,12 +36,6 @@ public:
     void DrawBracket(float const* screenPos, float halfSize) const;
 };
 
-// The player has asked for a trade and has no answer yet.
-extern bool g_TradeRequested;
-
-// The view of the target is drawn in every mode ([TargetPanel] always_show_wireframe).
-extern bool g_TargetPanelAlwaysWireframe;
-
 // What the open panel shows.
 enum TargetPanelMode : int
 {
@@ -79,11 +73,16 @@ public:
     bool OnEvent(unsigned msgID) override;
 
     void SetMode(TargetPanelMode newMode);
+    // Shows the contact that was double-clicked in the contact list. The list stays open when the
+    // panel always shows the view of the target ([TargetPanel] always_show_wireframe).
+    void ShowClickedContact();
     // Without raw TARGET_PANEL_NOT_SHOWN while the panel is closed or moves.
     TargetPanelMode GetMode(bool raw) const;
     void OpenScanner();
     // Only with [Controls] radio_key_hails, and not for the ship of a player.
     void HailFromRadioKey();
+    // The request of the player for a trade is answered or withdrawn. Also without a panel.
+    static void OnTradeRequestEnded();
 
 private:
     void OnClick(CWinControl const* sender);

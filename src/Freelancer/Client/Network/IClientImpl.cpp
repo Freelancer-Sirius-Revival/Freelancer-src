@@ -518,7 +518,7 @@ void IClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int /*clientID*/,
         }
         g_NNTrade->ProcessMessage(WIN_MSG_HIDE, 0, 0);
     }
-    g_TradeRequested = false;
+    CHUDTarget::OnTradeRequestEnded();
 }
 
 // Retail: 0x005a6040
@@ -613,7 +613,7 @@ void IClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int /*clientID*
         ship->ClearShipFlags(SHIP_FLAG_TRADE_REQUEST);
         ChatGroupTradeRequestRemoved(shipID);
     }
-    g_TradeRequested = false;
+    CHUDTarget::OnTradeRequestEnded();
 }
 
 // FLPACKET_SERVER_PLAYERLIST (add): the name, the player id, a byte flag.

@@ -62,13 +62,16 @@
 #include <string.h>
 #include <wchar.h>
 
-bool g_TradeRequested = false;
-
-bool g_TargetPanelAlwaysWireframe = false;
-
 // Helpers local to this file.
 namespace
 {
+    // The player has asked for a trade and has no answer yet. It outlives the panel: the next panel
+    // withdraws the request.
+    bool s_TradeRequested = false;
+
+    // [TargetPanel] always_show_wireframe: the view of the target is drawn in every mode.
+    bool s_AlwaysShowWireframe = false;
+
     unsigned const SCANNING_CARGO_VOICE_ID = CreateID("scanning_cargo");
 
     // Meters. Beyond it the trade button is hidden, and an open trade ends.
@@ -120,7 +123,7 @@ namespace
                             "targets held at a longer range.")
             .AtLeast(0.0)
             .Squared(),
-        DecompExtended::Bool("TargetPanel", "always_show_wireframe", &g_TargetPanelAlwaysWireframe,
+        DecompExtended::Bool("TargetPanel", "always_show_wireframe", &s_AlwaysShowWireframe,
                            false, DecompExtended::SIDE_CLIENT,
                            "The expanded target panel draws the target's wireframe behind the "
                            "contact list and formation list too; the target view button is "
@@ -208,7 +211,7 @@ namespace
     {
         g_Server->StopTradeRequest(GetPlayerConnectionID());
         g_Server->TerminateTrade(GetPlayerConnectionID(), TRADE_END_CANCELLED);
-        g_TradeRequested = false;
+        s_TradeRequested = false;
     }
 
     float PositionDistance(Vector const& a, Vector const& b)
@@ -732,7 +735,7 @@ void CHUDTarget::DrawViewObject()
     {
         return;
     }
-    if (!g_TargetPanelAlwaysWireframe && m_Mode != TARGET_PANEL_TARGET)
+    if (!s_AlwaysShowWireframe && m_Mode != TARGET_PANEL_TARGET)
     {
         return;
     }
@@ -852,7 +855,7 @@ void CHUDTarget::UpdateLabels()
         label->RestoreHomeOffset();
         if (playerShip)
         {
-            label->Offset.y = (float)(label->Offset.y - g_PlayerNameDrop);
+            HUDLowerPlayerName(label);
         }
         label->SetOwnOffset(label->Offset);
     }
@@ -1033,7 +1036,7 @@ void CHUDTarget::OnViewObjectChanged()
         }
     }
 
-    if (g_TradeRequested || NNTradeIsOpen())
+    if (s_TradeRequested || NNTradeIsOpen())
     {
         WithdrawTrade();
     }
@@ -1177,7 +1180,7 @@ void CHUDTarget::Update()
         }
     }
 
-    if (m_Mode != m_ShownMode || g_TargetPanelAlwaysWireframe)
+    if (m_Mode != m_ShownMode || s_AlwaysShowWireframe)
         LightModeButtons();
 
     if (WatchedObject(m_ViewObject) == nullptr && m_ClearPlayerTarget)
@@ -1190,7 +1193,7 @@ void CHUDTarget::Update()
         }
     }
 
-    if (!g_TargetPanelAlwaysWireframe && m_Expanded && m_Mode != TARGET_PANEL_TARGET)
+    if (!s_AlwaysShowWireframe && m_Expanded && m_Mode != TARGET_PANEL_TARGET)
     {
         if (m_ShownMode == TARGET_PANEL_TARGET)
         {
@@ -1213,7 +1216,7 @@ void CHUDTarget::Update()
         return;
     }
 
-    if (!g_TargetPanelAlwaysWireframe && m_Expanded && m_ShownMode != TARGET_PANEL_TARGET)
+    if (!s_AlwaysShowWireframe && m_Expanded && m_ShownMode != TARGET_PANEL_TARGET)
     {
         m_ShownMode = m_Mode;
         m_ShipName->ShowAndActivate();
@@ -1232,7 +1235,7 @@ void CHUDTarget::Update()
         unsigned short const sub = playerShip->GetSubTarget();
         bool const changed = sub != m_SubTargetFlash.SubID;
         m_SubTargetFlash.Update((float)GetClientFrameTimeCapped(), sub);
-        if (g_TargetPanelAlwaysWireframe && m_Expanded && m_Mode != TARGET_PANEL_TARGET)
+        if (s_AlwaysShowWireframe && m_Expanded && m_Mode != TARGET_PANEL_TARGET)
         {
             HideTargetDetails();
             UpdateButtons(false);
@@ -1413,7 +1416,7 @@ void CHUDTarget::OnScaleFinished()
         m_TargetButton->ShowAndActivate();
         m_NextEnemyButton->ShowAndActivate();
         // While the panel always shows the wireframe, there is no button for the target view.
-        if (g_TargetPanelAlwaysWireframe)
+        if (s_AlwaysShowWireframe)
             m_TargetButton->HideAndDeactivate();
         else
             m_TargetButton->ShowAndActivate();
@@ -1475,7 +1478,7 @@ void CHUDTarget::OpenPanel(TargetPanelMode mode)
 void CHUDTarget::SwitchToTarget()
 {
     if (s_SwitchToTargetTogglesTopDown && m_Expanded &&
-        (g_TargetPanelAlwaysWireframe || m_Mode == TARGET_PANEL_TARGET))
+        (s_AlwaysShowWireframe || m_Mode == TARGET_PANEL_TARGET))
     {
         int const topDown = GetGameOption(GAME_OPT_TARGET_WINDOW_LOCK);
         SetGameOption(GAME_OPT_TARGET_WINDOW_LOCK, topDown != 0 ? 0 : 1);
@@ -1625,10 +1628,15 @@ void CHUDTarget::InviteTargetToGroup()
     }
 }
 
+void CHUDTarget::OnTradeRequestEnded()
+{
+    s_TradeRequested = false;
+}
+
 // Also writes a line into the chat. Nothing happens while a request is open.
 void CHUDTarget::RequestTrade()
 {
-    if (g_TradeRequested)
+    if (s_TradeRequested)
     {
         return;
     }
@@ -1643,7 +1651,7 @@ void CHUDTarget::RequestTrade()
         return;
     }
     g_Server->RequestTrade(GetPlayerConnectionID(), simple->GetOwnerPlayer());
-    g_TradeRequested = true;
+    s_TradeRequested = true;
     RenderDisplayList const* const ownerName =
         ChatFindPlayerName(simple->GetOwnerPlayer() & 0xffff);
     if (ownerName == nullptr)
@@ -1661,6 +1669,11 @@ void CHUDTarget::RequestTrade()
 void CHUDTarget::SetMode(TargetPanelMode newMode)
 {
     m_Mode = newMode;
+}
+
+void CHUDTarget::ShowClickedContact()
+{
+    SetMode(s_AlwaysShowWireframe ? TARGET_PANEL_CONTACT_LIST : TARGET_PANEL_TARGET);
 }
 
 // Retail: 0x004e5470
@@ -1836,7 +1849,7 @@ void CHUDTarget::UpdateTradeButton()
                                     player->GetPosition());
         withdraw = distance > s_TradeRange;
     }
-    if (withdraw && (g_TradeRequested || NNTradeIsOpen()))
+    if (withdraw && (s_TradeRequested || NNTradeIsOpen()))
     {
         WithdrawTrade();
     }
