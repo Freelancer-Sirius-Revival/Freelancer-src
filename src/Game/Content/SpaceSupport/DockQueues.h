@@ -133,11 +133,11 @@ DockHostResponse HandleDockRequest(pub::Controller::DockRequestMessage const* re
 void __cdecl DropPlayersLockedOutOfGate(unsigned int shipID, unsigned int dockTargetID);
 
 // True when the faction is at the base of the object. False for an object without a base.
-bool __cdecl IsGroupAtDockBase(unsigned int group, unsigned int objectID);
+bool __cdecl IsGroupAtDockBase(ReputationGroupID group, unsigned int objectID);
 
 // For a ship of the faction group that does not exist yet. False for a locked gate, a hostile
 // target or a target without a fitting terminal.
-bool __cdecl CanUseDockTarget(std::vector<unsigned int> const& classIDs, unsigned int group,
+bool __cdecl CanUseDockTarget(std::vector<unsigned int> const& classIDs, ReputationGroupID group,
                               unsigned int dockTargetID);
 
 // Sends the changed terminal states to the dock targets and tells the controllers about newly

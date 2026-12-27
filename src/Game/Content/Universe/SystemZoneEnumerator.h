@@ -25,7 +25,7 @@ enum VignetteZoneType : unsigned int
 
 struct SystemZone
 {
-    unsigned int ZoneID = 0;
+    SpaceZoneID ZoneID = NO_ZONE_ID;
     IDString Nickname;
     CSystemInfo* System = nullptr;
     PatrolPath* Path = nullptr;        // null without a path_label
@@ -43,7 +43,7 @@ struct SystemZone
     void SetPath(PatrolPath* path);
     PatrolPath* GetPath() const;
     // The factions of the zone and their weights.
-    WeightedVector<unsigned int> const* GetPopulationFactions() const;
+    WeightedVector<ReputationGroupID> const* GetPopulationFactions() const;
     // 0 for a zone without population.
     float GetTradelaneAttack() const;
 
@@ -54,7 +54,7 @@ struct SystemZone
 // The path_label of a zone, for CSystemInfo::BuildPatrolPaths.
 struct ZonePathLabel
 {
-    unsigned int ZoneID = 0;            // 0 without a path_label
+    SpaceZoneID ZoneID = NO_ZONE_ID;    // 0 without a path_label
     IDString Label;
     std::vector<int> Indices;           // each once, in the order of the file
     // The ends of the zone, set by PatrolPath.
@@ -71,6 +71,6 @@ struct CSystemZoneEnumerator : public pub::System::CZoneEnumerator
     std::vector<SystemZone>* Zones;
     std::vector<ZonePathLabel>* PathLabels;
 
-    void OnZone(unsigned int const* zoneID, INIReader* reader) override;
+    void OnZone(SpaceZoneID const* zoneID, INIReader* reader) override;
 
 };

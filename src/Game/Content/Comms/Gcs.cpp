@@ -594,7 +594,7 @@ namespace
             FindContentPlayerStateByShip(victim->SpaceObjID) != nullptr)
             return false;
         float feelings = 0.0f;
-        unsigned int const victimGroup = victim->ReputationHandle->GetAffiliation();
+        ReputationGroupID const victimGroup = victim->ReputationHandle->GetAffiliation();
         int const killerRep = killer->ReputationHandle->GetReputation();
         pub::Reputation::GetGroupFeelingsTowards(killerRep, victimGroup, feelings);
         return feelings >= PLAYER_BRAG_MAX_FEELINGS;

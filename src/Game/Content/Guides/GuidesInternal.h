@@ -388,7 +388,7 @@ private:
     bool PickFreePoint(Vector const& shipPosition, Vector* outPoint);
 
     RefHandle<CObjListDirective> m_Directive;
-    unsigned int const* m_Zone = nullptr;          // id of the zone, null for no limit
+    SpaceZoneID const* m_Zone = nullptr;           // id of the zone, null for no limit
     float m_MinRange = g_WanderMinRange;
     float m_MaxRange = g_WanderMaxRange;
     float m_Height = 500.0f;                       // y of the wander points

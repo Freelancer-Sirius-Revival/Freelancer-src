@@ -131,11 +131,11 @@ unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const
     // Half the width of the nav map at scale 1. It has 8 by 8 cells.
     constexpr float NAV_MAP_HALF_WIDTH = 133333.0f;
     constexpr int NAV_MAP_GRID_CELLS = 8;
-    unsigned int zones[MAX_ZONES];
+    SpaceZoneID zones[MAX_ZONES];
     unsigned int zoneCount = 0;
     pub::System::InZones(system->GetSystemID(), where, ZONE_REACH, zones, MAX_ZONES, zoneCount);
 
-    std::vector<std::pair<unsigned int, float>> named;
+    std::vector<std::pair<SpaceZoneID, float>> named;
     if (zoneCount > 0)
         named.reserve(zoneCount);
     for (unsigned int index = 0; index < zoneCount; ++index)
@@ -144,11 +144,11 @@ unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const
         if (pub::Zone::GetName(zones[index], nameID) == 0 && nameID != 0)
         {
             float const radius = pub::Zone::GetRadius(zones[index]);
-            named.push_back(std::pair<unsigned int, float>(zones[index], radius));
+            named.push_back(std::pair<SpaceZoneID, float>(zones[index], radius));
         }
     }
 
-    unsigned int bestZone = 0;
+    SpaceZoneID bestZone = NO_ZONE_ID;
     float bestRadius = -1.0f;
     for (auto const& [zoneID, radius] : named)
     {
@@ -158,8 +158,8 @@ unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const
             bestZone = zoneID;
         }
     }
-    if (bestZone != 0)
-        return bestZone;
+    if (bestZone != NO_ZONE_ID)
+        return (unsigned int)bestZone;
 
     float scale = 0.0f;
     pub::GetNavMapScale(system->GetSystemID(), scale);
@@ -274,9 +274,9 @@ CRmAllGroupsEnumerator::~CRmAllGroupsEnumerator()
 }
 
 // Adds each group once.
-bool CRmAllGroupsEnumerator::Execute(unsigned int groupID)
+bool CRmAllGroupsEnumerator::Execute(ReputationGroupID groupID)
 {
-    std::vector<unsigned int>::iterator it = m_Groups.begin();
+    std::vector<ReputationGroupID>::iterator it = m_Groups.begin();
     for (; it != m_Groups.end(); ++it)
     {
         if (*it == groupID)
@@ -806,7 +806,7 @@ CRmVignetteParams::~CRmVignetteParams()
 namespace
 {
     // "all" adds every faction.
-    void ParseRmReputationGroups(INIReader* reader, std::vector<unsigned int>* groups)
+    void ParseRmReputationGroups(INIReader* reader, std::vector<ReputationGroupID>* groups)
     {
         if (_stricmp(reader->GetValueString(0), "all") == 0)
         {
@@ -819,7 +819,7 @@ namespace
             *groups = allGroups->GetGroups();
             return;
         }
-        unsigned int groupID = 0;
+        ReputationGroupID groupID = NO_AFFILIATION;
         for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
         {
             pub::Reputation::GetReputationGroup(groupID, reader->GetValueString(index));
@@ -950,14 +950,14 @@ namespace
 
 // Retail: 0x06f9cac0
 RmOfferQuery::RmOfferQuery()
-    : OfferGroup(-1)
+    : OfferGroup(NO_AFFILIATION)
     , EnemyGroup(NO_AFFILIATION)
     , Reward(0)
     , RepReward(0.0f)
     , RepHit(0.0f)
     , OfferBase(0)
     , Difficulty(0.0f)
-    , ObjectiveZone(0)
+    , ObjectiveZone(NO_ZONE_ID)
     , PlayerID(0)
     , DestSys(NO_SYSTEM_ID)
 {
@@ -1255,14 +1255,14 @@ namespace
 unsigned int CRandomMissionGenerator::PickOfferNode(RmOfferQuery const* query)
 {
     WeightedVector<unsigned int> candidates;
-    unsigned int const offerGroup = (unsigned int)query->OfferGroup;
+    ReputationGroupID const offerGroup = query->OfferGroup;
     for (unsigned int leafID : m_LeafNodeIDs)
     {
         CRmVignetteNode const& node = m_Nodes.find(leafID)->second;
-        std::vector<unsigned int> const& offerGroups = node.Params.OfferGroups;
+        std::vector<ReputationGroupID> const& offerGroups = node.Params.OfferGroups;
         if (std::find(offerGroups.begin(), offerGroups.end(), offerGroup) == offerGroups.end())
             continue;
-        std::vector<unsigned int> const& hostileGroups = node.Params.HostileGroups;
+        std::vector<ReputationGroupID> const& hostileGroups = node.Params.HostileGroups;
         if (std::find(hostileGroups.begin(), hostileGroups.end(), query->EnemyGroup) ==
             hostileGroups.end())
             continue;
@@ -1291,7 +1291,7 @@ unsigned int CRandomMissionGenerator::PickOfferNode(RmOfferQuery const* query)
 // Retail: 0x06f9cd00
 void CRandomMissionGenerator::CollectTreePaths(std::vector<CRmTreePath>* outPaths,
                                                unsigned int nodeID, CRmDifficultyWindow window,
-                                               int offerGroup)
+                                               ReputationGroupID offerGroup)
 {
     static std::list<bool> choices;
 
@@ -1317,10 +1317,10 @@ void CRandomMissionGenerator::CollectTreePaths(std::vector<CRmTreePath>* outPath
         if (parentWindow == parent.Windows.Windows.end())
             continue;
 
-        std::vector<unsigned int> const& offerGroups = parent.Params.OfferGroups;
+        std::vector<ReputationGroupID> const& offerGroups = parent.Params.OfferGroups;
         if (!offerGroups.empty() &&
             std::find(offerGroups.begin(), offerGroups.end(),
-                      (unsigned int)offerGroup) == offerGroups.end())
+                      offerGroup) == offerGroups.end())
             continue;
 
         choices.insert(choices.begin(), bit);
@@ -1386,7 +1386,7 @@ CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* pat
 
 // Retail: 0x06f9d2b0
 bool CRandomMissionGenerator::ChooseTreePath(CRmTreePath* outPath, unsigned int offerNodeID,
-                                             float difficulty, int offerGroup)
+                                             float difficulty, ReputationGroupID offerGroup)
 {
     bool chosen = false;
     std::vector<CRmTreePath> paths;
@@ -1505,7 +1505,7 @@ namespace
 // The size is a weighted pick from the sizes that come closest to the difficulty, one for each
 // NPC level the faction has. Count is 0 when none fits.
 // Retail: 0x06f98780
-void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned int faction)
+void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, ReputationGroupID faction)
 {
     EncounterShip line;
     line.ShipClasses.push_back(CreateID(s_RmNpcShipClass));
@@ -1593,10 +1593,10 @@ namespace
     unsigned int s_RmVignetteShipCounter = 0;
     char s_RmVignetteShipName[0x20];
 
-    std::set<unsigned int> s_ReportedShipGroupFactions;
+    std::set<ReputationGroupID> s_ReportedShipGroupFactions;
 
     // Logs once per faction.
-    void LogShipGroupFaction(int line, unsigned int faction, unsigned int formationID,
+    void LogShipGroupFaction(int line, ReputationGroupID faction, unsigned int formationID,
                              char const* problem)
     {
         if (!s_ReportedShipGroupFactions.insert(faction).second)
@@ -1604,14 +1604,14 @@ namespace
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: Faction 0x%08x (formation 0x%08x) %s; random missions with "
                 "its ships are not offered\n",
-                __FILE__, line, faction, formationID, problem);
+                __FILE__, line, (unsigned int)faction, formationID, problem);
     }
 } // namespace
 
 // The group gets the faction's "fighters" formation, else its default one. No ships without
 // [FactionProps] or without the formation.
 // Retail: 0x06f97580
-bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize size,
+bool __cdecl BuildRmShips(RmShipGroup* group, ReputationGroupID groupID, RmShipSize size,
                           int firstTargetFlags, int otherTargetFlags, RmShipKind firstShipKind,
                           RmShipKind otherShipKind, RmLootSpawn const* loot, NpcNameParams* targetName,
                           bool matchLevel)
@@ -1710,8 +1710,8 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
 namespace
 {
     // What the two functions below have reported.
-    std::set<std::pair<unsigned int, int>> s_ReportedCriticalLoot;
-    std::set<unsigned int> s_ReportedBonusLoot;
+    std::set<std::pair<ReputationGroupID, int>> s_ReportedCriticalLoot;
+    std::set<ReputationGroupID> s_ReportedBonusLoot;
 
     // The "type" word in VignetteCriticalLoot.ini.
     char const* CriticalLootModeName(RmCriticalLootMode mode)
@@ -1730,25 +1730,25 @@ namespace
     }
 
     // Logs once per faction and mode.
-    void LogMissingCriticalLoot(unsigned int faction, RmCriticalLootMode mode)
+    void LogMissingCriticalLoot(ReputationGroupID faction, RmCriticalLootMode mode)
     {
         if (!s_ReportedCriticalLoot.insert(std::make_pair(faction, mode)).second)
             return;
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: VignetteCriticalLoot.ini has no [critical_loot] for faction "
                 "0x%08x with type %s; random missions that need it are not offered\n",
-                __FILE__, __LINE__, faction, CriticalLootModeName(mode));
+                __FILE__, __LINE__, (unsigned int)faction, CriticalLootModeName(mode));
     }
 
     // Logs once per faction.
-    void LogMissingBonusLoot(unsigned int faction, float difficulty)
+    void LogMissingBonusLoot(ReputationGroupID faction, float difficulty)
     {
         if (!s_ReportedBonusLoot.insert(faction).second)
             return;
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: RMLootInfo.ini has no [RMBonusLoot] with a weight for "
                 "faction 0x%08x at difficulty %g; its random mission ships drop no bonus loot\n",
-                __FILE__, __LINE__, faction, (double)difficulty);
+                __FILE__, __LINE__, (unsigned int)faction, (double)difficulty);
     }
 } // namespace
 
@@ -1759,8 +1759,8 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
                               bool friendly, NpcNameParams* targetName)
 {
     component->Active = true;
-    unsigned int const groupID =
-        friendly ? (unsigned int)query->OfferGroup : query->EnemyGroup;
+    ReputationGroupID const groupID =
+        friendly ? query->OfferGroup : query->EnemyGroup;
 
     component->Groups.push_back(RmShipGroup());
     RmShipGroup* const group = &component->Groups.back();
@@ -1884,7 +1884,7 @@ namespace
         RmShipBlock block = {};
         block.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
         block.SpawnTriggerParam = delay;
-        PickRmShipFormationSize(&block.Size, share, (unsigned int)query->OfferGroup);
+        PickRmShipFormationSize(&block.Size, share, query->OfferGroup);
         RmShipBlock const friendly = CopyFriendlyRmShipBlock(&block);
         return BuildRmShipGroup(query, ships, &friendly, position, true, nullptr);
     }
@@ -2057,7 +2057,7 @@ namespace
 {
     // Fills the formation's slots of each solar type until the difficulty is used up. The flags
     // make big or defensive solars mission targets.
-    void SpawnFormationSolars(RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
+    void SpawnFormationSolars(RmOfferQuery const* query, ReputationGroupID enemyGroup, float difficulty,
                               RmSolarFormation* formation,
                               std::vector<std::pair<RmKillableSolar*, float>> const& entries,
                               std::list<RmSolarSpawn>* outSolars, bool pkBigSolar,
@@ -2132,7 +2132,7 @@ namespace
 
 // Retail: 0x06f9af40
 void CRmDestroySolarsFilter::SpawnSolars(
-    RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
+    RmOfferQuery const* query, ReputationGroupID enemyGroup, float difficulty,
     RmSolarFormation* formation,
     std::vector<std::pair<RmKillableSolar*, float>> const& entries,
     std::list<RmSolarSpawn>* outSolars) const
@@ -2374,7 +2374,7 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
         success = FillDefensiveSolars(query, solars);
     ships->Position = query->ObjectivePos;
     float friendlyShare = share * 0.5f;
-    unsigned int const offerGroup = (unsigned int)query->OfferGroup;
+    ReputationGroupID const offerGroup = query->OfferGroup;
 
     RmShipBlock hostile;
     RmShipBlock friendly;
@@ -2542,7 +2542,7 @@ bool CRmAssassinateFilter::FillDefensiveSolars(RmOfferQuery const* query,
 // None of the solars is a mission target.
 // Retail: 0x06f9bb00
 void CRmAssassinateFilter::SpawnSolars(
-    RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
+    RmOfferQuery const* query, ReputationGroupID enemyGroup, float difficulty,
     RmSolarFormation* formation,
     std::vector<std::pair<RmKillableSolar*, float>> const& entries,
     std::list<RmSolarSpawn>* outSolars) const
@@ -2568,17 +2568,18 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CR
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: A random mission names the system 0x%08x, the zone 0x%08x "
                 "and the base 0x%08x, and one of them does not exist; the mission is left out\n",
-                __FILE__, __LINE__, (unsigned int)query->DestSys, query->ObjectiveZone, query->OfferBase);
+                __FILE__, __LINE__, (unsigned int)query->DestSys, (unsigned int)query->ObjectiveZone,
+                query->OfferBase);
         return false;
     }
 
-    if (query->OfferGroup == -1)
+    if (query->OfferGroup == NO_AFFILIATION)
         return false;
     if (query->EnemyGroup == NO_AFFILIATION)
         return false;
     // The offer texts and the costume need the [FactionProps] of both factions. A saved mission
     // can name factions that a mod has removed.
-    unsigned int const offerGroup = (unsigned int)query->OfferGroup;
+    ReputationGroupID const offerGroup = query->OfferGroup;
     if (GetFactionProps(offerGroup) == nullptr || GetFactionProps(query->EnemyGroup) == nullptr)
         return false;
     if (query->Reward <= 0)
@@ -2593,7 +2594,7 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CR
         return false;
     if (query->Difficulty > g_RmMaxDifficulty)
         return false;
-    if (query->ObjectiveZone == 0)
+    if (query->ObjectiveZone == NO_ZONE_ID)
         return false;
     {
         double const x = query->ObjectivePos.x;
@@ -2651,7 +2652,7 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
         offer->RepHit = query->RepHit;
         offer->RepReward = query->RepReward;
         offer->OfferBase = query->OfferBase;
-        offer->McCostume = GetFactionProps((unsigned int)query->OfferGroup)->McCostume;
+        offer->McCostume = GetFactionProps(query->OfferGroup)->McCostume;
         pub::GetVoiceID(offer->VoiceID, "mc_leg_m01");
         BuildOfferTexts(query, path, filter.get(), *outOffer, outOffer);
         CRmOffer* const built = *outOffer;
@@ -2675,7 +2676,7 @@ void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
 {
     CRmOffer* const offer = *outOffer;
     FmtStr* const text = &offer->Text;
-    bool const offerGroupSingular = GetFactionProps((unsigned int)query->OfferGroup)->SingularNickname;
+    bool const offerGroupSingular = GetFactionProps(query->OfferGroup)->SingularNickname;
     bool const hostileGroupSingular = GetFactionProps(query->EnemyGroup)->SingularNickname;
 
     CRmVignetteNode* node = &m_Nodes.find(m_RootNodeID)->second;

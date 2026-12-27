@@ -111,7 +111,7 @@ bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int arc
 }
 
 // Retail: 0x06f34a80
-bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, ContentNpcShipParams* params)
+bool __cdecl ApplyNpcShipFaction(ReputationGroupID factionID, CostumeGender gender, ContentNpcShipParams* params)
 {
     CFactionProps const* factionProps = GetFactionProps(factionID);
     if (factionProps == nullptr)

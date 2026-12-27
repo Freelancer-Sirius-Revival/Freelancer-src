@@ -32,10 +32,10 @@ class CBarBribeOffer : public CContentRefObject
 {
 public:
     int Price = 0;                  // rounded, in credits
-    unsigned int Group = 0;
+    ReputationGroupID Group = NO_AFFILIATION;
     // The hostile groups the offer text names, NO_AFFILIATION for none.
     static constexpr unsigned int HOSTILE_GROUP_COUNT = 3;
-    unsigned int IDs[HOSTILE_GROUP_COUNT] = {};
+    ReputationGroupID IDs[HOSTILE_GROUP_COUNT] = {};
     float Discount = 0.0f;          // reputation missing to the target of a bribe
     // Mad-lib id of the offer text.
     int TextIDs = 0;
@@ -97,7 +97,7 @@ struct BarCharacterDesc
                      int placement);
 
     unsigned int PlayerID;              // the only player who sees the character
-    unsigned int Affiliation;
+    ReputationGroupID Affiliation;
     int IndividualName;
     Costume Appearance;
     unsigned int Voice;
@@ -124,7 +124,7 @@ struct BarCharacter
     unsigned long Behavior;         // -1 for none
     unsigned int CharacterID;
     unsigned int RoomID;
-    unsigned int Affiliation;
+    ReputationGroupID Affiliation;
     int Placement;
     FixedString<32> Role;
     unsigned int PlayerID;

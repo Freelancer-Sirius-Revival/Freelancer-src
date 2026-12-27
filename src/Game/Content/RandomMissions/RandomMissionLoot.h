@@ -24,13 +24,13 @@ struct RmBonusLootEntry
     float Weight;               // read as an int
 };
 
-extern std::map<unsigned int, std::vector<RmBonusLootEntry>> g_RmBonusLoot;
+extern std::map<ReputationGroupID, std::vector<RmBonusLootEntry>> g_RmBonusLoot;
 extern float g_RmBonusLootDropChance;
 
 void __cdecl LoadRmLootInfo(INIReader* reader);
 void __cdecl LoadRmBonusLootSection(INIReader* reader);
 float __cdecl GetRmBonusLootDropChance();
-RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float difficulty);
+RmBonusLootEntry const* __cdecl PickRmBonusLoot(ReputationGroupID faction, float difficulty);
 
 enum RmSolarType
 {
@@ -49,7 +49,7 @@ struct RmKillableSolar
     RmSolarType SolarType;         // RM_SOLAR_NONE for an unknown name
     int StringID;
     bool AnyFaction;
-    std::vector<unsigned int> Factions;
+    std::vector<ReputationGroupID> Factions;
     unsigned int ArchetypeID;
     unsigned int LoadoutID;
     float HitpointsMin;
@@ -65,7 +65,7 @@ struct RmKillableSolar
 extern std::map<unsigned int, RmKillableSolar> g_RmKillableSolars;
 
 void __cdecl LoadKillableSolars(INIReader* reader);
-RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, RmSolarType solarType,
+RmKillableSolar* __cdecl PickKillableSolar(ReputationGroupID faction, RmSolarType solarType,
                                             unsigned int zoneTypeMask, float difficulty);
 
 // What the player has to do with the critical loot.
@@ -83,10 +83,10 @@ struct RmCriticalLoot
     unsigned int ArchetypeID;
     std::vector<RmCriticalLootMode> Types;
     bool AnyFaction;
-    std::vector<unsigned int> Factions;
+    std::vector<ReputationGroupID> Factions;
 };
 
 extern std::vector<RmCriticalLoot> g_RmCriticalLoot;
 
 void __cdecl LoadVignetteCriticalLoot(INIReader* reader);
-RmCriticalLoot* __cdecl PickCriticalLoot(unsigned int faction, RmCriticalLootMode type);
+RmCriticalLoot* __cdecl PickCriticalLoot(ReputationGroupID faction, RmCriticalLootMode type);

@@ -34,7 +34,7 @@ namespace
 
     // A zone that is cut out of an asteroid field or a nebula, found by its property flags or
     // by "exclusion" in its nickname.
-    bool IsExclusionZone(unsigned int zoneID, char const* nickname)
+    bool IsExclusionZone(SpaceZoneID zoneID, char const* nickname)
     {
         unsigned long properties = 0;
         pub::Zone::GetProperties(zoneID, properties);
@@ -95,9 +95,9 @@ PatrolPath* SystemZone::GetPath() const
 }
 
 // Retail: 0x06fa7fb0
-WeightedVector<unsigned int> const* SystemZone::GetPopulationFactions() const
+WeightedVector<ReputationGroupID> const* SystemZone::GetPopulationFactions() const
 {
-    WeightedVector<unsigned int> const* factions;
+    WeightedVector<ReputationGroupID> const* factions;
     pub::Zone::GetPopulation(ZoneID, factions);
     return factions;
 }
@@ -111,7 +111,7 @@ float SystemZone::GetTradelaneAttack() const
 }
 
 // Retail: 0x06fa77c0
-void CSystemZoneEnumerator::OnZone(unsigned int const* zoneID, INIReader* reader)
+void CSystemZoneEnumerator::OnZone(SpaceZoneID const* zoneID, INIReader* reader)
 {
     SystemZone zone;
     zone.ZoneID = *zoneID;
@@ -124,7 +124,7 @@ void CSystemZoneEnumerator::OnZone(unsigned int const* zoneID, INIReader* reader
     if (zone.Parse(reader, &pathLabel, LoadEncounters))
     {
         Zones->push_back(zone);
-        if (PathLabels != nullptr && pathLabel.ZoneID != 0)
+        if (PathLabels != nullptr && pathLabel.ZoneID != NO_ZONE_ID)
             PathLabels->push_back(pathLabel);
     }
 }
@@ -234,9 +234,9 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
     }
 
     if (loadEncounters)
-        Unpopulated = !Population.PopulationKeysRead && pathLabel->ZoneID == 0;
+        Unpopulated = !Population.PopulationKeysRead && pathLabel->ZoneID == NO_ZONE_ID;
 
-    if (Unpopulated && pathLabel->ZoneID == 0 && !Lawful && !Unlawful)
+    if (Unpopulated && pathLabel->ZoneID == NO_ZONE_ID && !Lawful && !Unlawful)
         return false;
     return true;
 }

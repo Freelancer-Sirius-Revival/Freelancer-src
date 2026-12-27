@@ -58,7 +58,7 @@ namespace
 } // namespace
 
 // Retail: 0x06f350f0
-FeelingMask __cdecl GetFactionFeelingMask(unsigned int fromGroup, unsigned int toGroup)
+FeelingMask __cdecl GetFactionFeelingMask(ReputationGroupID fromGroup, ReputationGroupID toGroup)
 {
     float feeling = 0.0f;
     pub::Reputation::GetReputation(fromGroup, toGroup, feeling);
@@ -66,7 +66,7 @@ FeelingMask __cdecl GetFactionFeelingMask(unsigned int fromGroup, unsigned int t
 }
 
 // Retail: 0x06f35140
-FeelingMask __cdecl GetVibeFeelingMask(unsigned int group, int vibeHandle)
+FeelingMask __cdecl GetVibeFeelingMask(ReputationGroupID group, int vibeHandle)
 {
     float feeling = 0.0f;
     pub::Reputation::GetReputation(vibeHandle, group, feeling);
@@ -74,8 +74,8 @@ FeelingMask __cdecl GetVibeFeelingMask(unsigned int group, int vibeHandle)
 }
 
 // Retail: 0x06f35190
-void __cdecl GetHostileFactionShares(WeightedVector<unsigned int> const* factions,
-                                     unsigned int group, float* outHostileFrom,
+void __cdecl GetHostileFactionShares(WeightedVector<ReputationGroupID> const* factions,
+                                     ReputationGroupID group, float* outHostileFrom,
                                      float* outHostileTo)
 {
     if (factions->Items.empty())
@@ -106,11 +106,11 @@ void __cdecl GetHostileFactionShares(WeightedVector<unsigned int> const* faction
 
 // Retail: 0x06f35310
 void __cdecl GetNpcArchFactions(std::vector<unsigned int> const& npcArchs,
-                                std::vector<unsigned int>* out)
+                                std::vector<ReputationGroupID>* out)
 {
-    std::vector<unsigned int> const* const groups = GetFactionGroups();
+    std::vector<ReputationGroupID> const* const groups = GetFactionGroups();
     out->clear();
-    for (unsigned int group : *groups)
+    for (ReputationGroupID group : *groups)
     {
         CFactionProps const* const props = GetFactionProps(group);
         if (props == nullptr)
@@ -131,11 +131,11 @@ void __cdecl GetNpcArchFactions(std::vector<unsigned int> const& npcArchs,
 
 // Retail: 0x06f35400
 void __cdecl GetNpcClassFactions(std::vector<unsigned int> const& classIDs,
-                                 std::vector<unsigned int>* out)
+                                 std::vector<ReputationGroupID>* out)
 {
-    std::vector<unsigned int> const* const groups = GetFactionGroups();
+    std::vector<ReputationGroupID> const* const groups = GetFactionGroups();
     out->clear();
-    for (unsigned int group : *groups)
+    for (ReputationGroupID group : *groups)
     {
         CFactionProps const* const props = GetFactionProps(group);
         for (unsigned int archID : props->NpcShips)
@@ -152,11 +152,11 @@ void __cdecl GetNpcClassFactions(std::vector<unsigned int> const& classIDs,
 }
 
 // Retail: 0x06f35540
-void __cdecl GetShipLineFactions(EncounterShip const* ship, std::vector<unsigned int>* out)
+void __cdecl GetShipLineFactions(EncounterShip const* ship, std::vector<ReputationGroupID>* out)
 {
-    std::vector<unsigned int> const* const groups = GetFactionGroups();
+    std::vector<ReputationGroupID> const* const groups = GetFactionGroups();
     out->clear();
-    for (unsigned int group : *groups)
+    for (ReputationGroupID group : *groups)
     {
         CFactionProps const* const props = GetFactionProps(group);
         for (unsigned int archID : props->NpcShips)
@@ -204,7 +204,7 @@ bool __cdecl NpcArchFitsShipLine(EncounterShip const* ship, NpcShipArch const* a
 }
 
 // Retail: 0x06f35740
-bool __cdecl FactionHasNpcClass(unsigned int group, std::vector<unsigned int> const& classIDs)
+bool __cdecl FactionHasNpcClass(ReputationGroupID group, std::vector<unsigned int> const& classIDs)
 {
     bool result = false;
     CFactionProps const* const props = GetFactionProps(group);
@@ -226,7 +226,7 @@ bool __cdecl FactionHasNpcClass(unsigned int group, std::vector<unsigned int> co
 }
 
 // Retail: 0x06f357d0
-void __cdecl GetFactionShipLineArchs(unsigned int group, EncounterShip const* ship,
+void __cdecl GetFactionShipLineArchs(ReputationGroupID group, EncounterShip const* ship,
                                      std::list<NpcShipArch*>* out)
 {
     out->clear();
@@ -242,7 +242,7 @@ void __cdecl GetFactionShipLineArchs(unsigned int group, EncounterShip const* sh
 // With a positive level only archetypes within one level of it are drawn. If there is none, the
 // closest one is used.
 // Retail: 0x06f35890
-NpcShipArch* __cdecl PickFactionShipLineArch(unsigned int group, EncounterShip const* ship,
+NpcShipArch* __cdecl PickFactionShipLineArch(ReputationGroupID group, EncounterShip const* ship,
                                               int level)
 {
     std::list<NpcShipArch*> candidates;
@@ -444,7 +444,7 @@ void __cdecl GenerateCargo(ContentNpcShipParams* params, std::vector<CargoPick>*
     do
     {
         ++attempt;
-        unsigned int faction = params->ReputationHandle->GetAffiliation();
+        ReputationGroupID faction = params->ReputationHandle->GetAffiliation();
         CFactionProps const* const props = GetFactionProps(faction);
         // A ship without a reputation belongs to no faction.
         if (props == nullptr)

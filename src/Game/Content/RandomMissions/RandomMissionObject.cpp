@@ -182,7 +182,7 @@ void CRandomMissionObject::OnMissionSucceed()
         if (state->GetShipObject() != nullptr)
             pub::Audio::SetMusic(state->GetPlayerID(), music);
     }
-    unsigned int const group = (unsigned int)m_Data->OfferGroup;
+    ReputationGroupID const group = m_Data->OfferGroup;
     float const rate = GetFactionEventRate(group, FACTION_EVENT_RANDOM_MISSION_SUCCESS);
     ChangeGroupReputationAlways(group, rate);
     CMissionObject::OnMissionSucceed();
@@ -273,7 +273,7 @@ void CRandomMissionObject::FailMission(RmFailReason reason)
         if (state->GetShipObject() != nullptr)
             pub::Audio::SetMusic(state->GetPlayerID(), music);
     }
-    unsigned int const group = (unsigned int)m_Data->OfferGroup;
+    ReputationGroupID const group = m_Data->OfferGroup;
     float const rate = GetFactionEventRate(group, reason == RM_FAIL_LEFT_GROUP
         ? FACTION_EVENT_RANDOM_MISSION_ABORTION : FACTION_EVENT_RANDOM_MISSION_FAILURE);
     ChangeGroupReputation(group, rate, reason != RM_FAIL_LEFT_GROUP);
@@ -287,7 +287,7 @@ void CRandomMissionObject::FailMission(RmFailReason reason)
 // Retail: 0x06f4c830
 void CRandomMissionObject::RemoveMissionPlayer(unsigned int playerID, RmFailReason reason)
 {
-    unsigned int const group = (unsigned int)m_Data->OfferGroup;
+    ReputationGroupID const group = m_Data->OfferGroup;
     float const rate = GetFactionEventRate(group, reason == RM_FAIL_LEFT_GROUP
         ? FACTION_EVENT_RANDOM_MISSION_ABORTION : FACTION_EVENT_RANDOM_MISSION_FAILURE);
     ChangePlayerReputation(playerID, group, rate, false, true);
@@ -450,22 +450,22 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
 
 // Each player name and faction counts once unless force is set.
 // Retail: 0x06f4cd50
-void CRandomMissionObject::ChangePlayerReputation(unsigned int playerID, unsigned int group,
+void CRandomMissionObject::ChangePlayerReputation(unsigned int playerID, ReputationGroupID group,
                                                   float delta, bool force, bool empathy)
 {
     if (!force && HasReputationEntry(playerID, group))
         return;
     std::wstring name;
     pub::Player::GetName(playerID, name);
-    std::pair<std::wstring, unsigned int> const entry(name, group);
-    m_ReputationChanges.insert(std::multimap<std::wstring, unsigned int>::value_type(entry));
+    std::pair<std::wstring, ReputationGroupID> const entry(name, group);
+    m_ReputationChanges.insert(std::multimap<std::wstring, ReputationGroupID>::value_type(entry));
     int reputation = 0;
     pub::Player::GetRep(playerID, reputation);
     ApplyFactionReputationChange(reputation, delta, group, empathy);
 }
 
 // Retail: 0x06f4cf50
-void CRandomMissionObject::ChangePlayerReputationAlways(unsigned int playerID, unsigned int group,
+void CRandomMissionObject::ChangePlayerReputationAlways(unsigned int playerID, ReputationGroupID group,
                                                         float delta)
 {
     int reputation = 0;
@@ -474,14 +474,14 @@ void CRandomMissionObject::ChangePlayerReputationAlways(unsigned int playerID, u
 }
 
 // Retail: 0x06f4cf80
-void CRandomMissionObject::ChangeGroupReputation(unsigned int group, float delta, bool empathy)
+void CRandomMissionObject::ChangeGroupReputation(ReputationGroupID group, float delta, bool empathy)
 {
     for (auto const& [playerID, player] : m_PlayerStateMap)
         ChangePlayerReputation(playerID, group, delta, false, empathy);
 }
 
 // Retail: 0x06f4d010
-void CRandomMissionObject::ChangeGroupReputationAlways(unsigned int group, float delta)
+void CRandomMissionObject::ChangeGroupReputationAlways(ReputationGroupID group, float delta)
 {
     for (auto const& [playerID, player] : m_PlayerStateMap)
         ChangePlayerReputationAlways(playerID, group, delta);
@@ -490,11 +490,11 @@ void CRandomMissionObject::ChangeGroupReputationAlways(unsigned int group, float
 // Also true for an entry of a player whose name comes later, so such a player blocks the
 // change.
 // Retail: 0x06f4d090
-bool CRandomMissionObject::HasReputationEntry(unsigned int playerID, unsigned int group)
+bool CRandomMissionObject::HasReputationEntry(unsigned int playerID, ReputationGroupID group)
 {
     std::wstring name;
     pub::Player::GetName(playerID, name);
-    std::multimap<std::wstring, unsigned int>::iterator it = m_ReputationChanges.lower_bound(name);
+    std::multimap<std::wstring, ReputationGroupID>::iterator it = m_ReputationChanges.lower_bound(name);
     if (it != m_ReputationChanges.end() && name < it->first)
         it = m_ReputationChanges.end();
     for (; it != m_ReputationChanges.end(); ++it)

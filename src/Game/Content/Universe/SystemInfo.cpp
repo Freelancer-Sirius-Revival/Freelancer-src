@@ -128,7 +128,7 @@ void CSystemInfo::LoadLaneRingOrJump(INIReader* reader,
     placement.translation = {0.0f, 0.0f, 0.0f};
     unsigned int prevRing = 0;
     unsigned int nextRing = 0;
-    unsigned int reputation = 0;
+    ReputationGroupID reputation = (ReputationGroupID)0;
     bool tradeLaneRing = false;
     bool jumpGate = false;
     bool jumpHole = false;
@@ -218,7 +218,7 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
         reader = &systemReader;
     }
 
-    m_LocalFaction = 0;
+    m_LocalFaction = (ReputationGroupID)0;
     // By nickname.
     std::map<unsigned int, TradeLaneRingInfo> rings;
 
@@ -917,9 +917,9 @@ void CSystemInfo::UpdateNpcShipLives(float deltaTime)
 }
 
 // Retail: 0x06f72cb0
-SystemZone* CSystemInfo::FindZone(unsigned int zoneID)
+SystemZone* CSystemInfo::FindZone(SpaceZoneID zoneID)
 {
-    std::map<unsigned int, SystemZone*>::iterator it = m_ZoneByID.find(zoneID);
+    std::map<SpaceZoneID, SystemZone*>::iterator it = m_ZoneByID.find(zoneID);
     if (it == m_ZoneByID.end())
         return nullptr;
     return it->second;
@@ -929,7 +929,7 @@ SystemZone* CSystemInfo::FindZone(unsigned int zoneID)
 SystemZone* CSystemInfo::FindSmallestZoneAt(Vector const& position)
 {
     unsigned int const ZONE_LIMIT = 8;
-    unsigned int zoneIDs[ZONE_LIMIT];
+    SpaceZoneID zoneIDs[ZONE_LIMIT];
     unsigned int count;
     SystemZone* best = nullptr;
     float bestRadius = FLT_MAX;
@@ -995,9 +995,9 @@ int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
 
     for (PatrolPath& path : m_Paths)
     {
-        std::vector<unsigned int> pathZoneIDs;
+        std::vector<SpaceZoneID> pathZoneIDs;
         path.GetZoneIDs(&pathZoneIDs);
-        for (unsigned int zoneID : pathZoneIDs)
+        for (SpaceZoneID zoneID : pathZoneIDs)
             FindZone(zoneID)->SetPath(&path);
     }
 
@@ -1023,7 +1023,7 @@ void CSystemInfo::RegisterPathObjects()
         Matrix orientation;
         pub::SpaceObj::GetLocation(objectIDs[objectIndex], position, orientation);
         unsigned int const ZONE_LIMIT = 75;
-        unsigned int zoneIDs[ZONE_LIMIT];
+        SpaceZoneID zoneIDs[ZONE_LIMIT];
         unsigned int zoneCount;
         pub::System::InZones(m_SystemID, position, radius, zoneIDs, ZONE_LIMIT, zoneCount);
 
@@ -1263,7 +1263,7 @@ namespace
 
     // Whether ships of these classes and of this faction can dock at the object. The faction must
     // be at home at a base; gates and holes are open to all.
-    bool IsDockTargetFor(std::vector<unsigned int> const& classIDs, unsigned int group,
+    bool IsDockTargetFor(std::vector<unsigned int> const& classIDs, ReputationGroupID group,
                          unsigned int objectID)
     {
         return !IsContentNpcGateLocked(objectID) &&
@@ -1274,7 +1274,7 @@ namespace
 
 // Retail: 0x06f72380
 int CSystemInfo::CollectDockTargets(std::vector<unsigned int> const& classIDs,
-                                    unsigned int group, unsigned int excludeID,
+                                    ReputationGroupID group, unsigned int excludeID,
                                     Vector const& position, float range,
                                     unsigned int typeMask, std::vector<unsigned int>* out)
 {
@@ -1293,7 +1293,7 @@ int CSystemInfo::CollectDockTargets(std::vector<unsigned int> const& classIDs,
 
 // Retail: 0x06f724f0
 unsigned int CSystemInfo::PickDockTarget(std::vector<unsigned int> const& classIDs,
-                                         unsigned int group,
+                                         ReputationGroupID group,
                                          unsigned int excludeID, Vector const& position,
                                          float range, unsigned int typeMask)
 {
@@ -1306,7 +1306,7 @@ unsigned int CSystemInfo::PickDockTarget(std::vector<unsigned int> const& classI
 
 // Retail: 0x06f725c0
 unsigned int CSystemInfo::PickPathDockTarget(std::vector<unsigned int> const& classIDs,
-                                             unsigned int group,
+                                             ReputationGroupID group,
                                              unsigned int excludeID, PatrolPath* path,
                                              int first, int last, float minDistanceSq,
                                              unsigned int typeMask)

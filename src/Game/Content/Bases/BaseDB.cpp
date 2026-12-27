@@ -236,7 +236,7 @@ void CContentBase::AssignNpcFactions()
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: mBases.ini: [mBase] %s: [BaseFaction] 0x%08x names "
                         "npc 0x%08x, which has no [GF_NPC]; the npc is left out\n",
-                        __FILE__, __LINE__, baseNickname, faction.Group, *npcID);
+                        __FILE__, __LINE__, baseNickname, (unsigned int)faction.Group, *npcID);
                 npcID = faction.Npcs.erase(npcID);
                 continue;
             }
@@ -335,7 +335,7 @@ CContentBase* FindContentBaseInfo(unsigned int baseID)
 }
 
 // Retail: 0x06eab770
-BaseFaction* CContentBase::FindFaction(unsigned int group)
+BaseFaction* CContentBase::FindFaction(ReputationGroupID group)
 {
     for (BaseFaction& faction : Factions)
     {

@@ -937,7 +937,7 @@ private:
     bool m_Shown;                        // always false
     bool m_Armed;
     StarSystemID m_SystemID;
-    std::vector<unsigned int> m_Groups;   // unique
+    std::vector<ReputationGroupID> m_Groups;  // unique
 };
 
 // Act_StaticCam: puts the player's camera at a fixed placement and starts the cutscene clamps.
@@ -994,7 +994,7 @@ public:
 private:
     FixedString<0x30> m_Label;     // a label, or "Player"
     FixedString<0x30> m_Faction;
-    unsigned int m_GroupID;
+    ReputationGroupID m_GroupID;
     float m_Value;
 };
 

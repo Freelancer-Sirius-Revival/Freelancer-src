@@ -45,12 +45,12 @@ namespace
         std::vector<Reputation::Relation> Feelings;
         int PlayerRep = 0;
 
-        bool Execute(unsigned int groupID) override;
+        bool Execute(ReputationGroupID groupID) override;
     };
 
     // 0 for a feeling that cannot be read.
     // Retail: 0x06f00000
-    bool CGroupFeelingEnumerator::Execute(unsigned int groupID)
+    bool CGroupFeelingEnumerator::Execute(ReputationGroupID groupID)
     {
         float feeling;
         if (pub::Reputation::GetGroupFeelingsTowards(PlayerRep, groupID, feeling) != 0)

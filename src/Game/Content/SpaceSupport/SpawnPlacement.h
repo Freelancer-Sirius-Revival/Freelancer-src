@@ -21,7 +21,7 @@ struct SystemZone;
 bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* system,
                                  SystemZone const* zone, double zoneCreationDistance,
                                  ArrivalFlags methods, SpawnPlan* plan,
-                                 unsigned int faction,
+                                 ReputationGroupID faction,
                                  std::list<ContentNpcShipParams>* blocks);
 
 // Gives the guide of the leader its two trade targets. The leader must have a guide description

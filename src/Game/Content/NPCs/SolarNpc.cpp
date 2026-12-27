@@ -57,7 +57,7 @@ bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
     return result;
 }
 
-CSolarNpcReputation::CSolarNpcReputation(char const* nickname, unsigned int const& group)
+CSolarNpcReputation::CSolarNpcReputation(char const* nickname, ReputationGroupID const& group)
 {
     pub::Reputation::GetReputation(m_Reputation, nickname);
     pub::Reputation::SetAffiliation(m_Reputation, group);
@@ -78,7 +78,7 @@ CSolarNpc::CSolarNpc(CSolarNpcDesc const* desc)
 
     if (IsSetID(SpaceObjID) && desc->ReputationGroup != NO_AFFILIATION)
     {
-        unsigned int group = desc->ReputationGroup;
+        ReputationGroupID group = desc->ReputationGroup;
         ReputationHandle.Adopt(new CSolarNpcReputation(Nickname.Data, group));
     }
 }

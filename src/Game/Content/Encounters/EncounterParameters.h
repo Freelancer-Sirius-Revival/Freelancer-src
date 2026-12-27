@@ -97,8 +97,8 @@ struct EncounterFormation
     unsigned int FeelingMask;           // EncounterFeeling
     int FeelingValue;                   // a formation index, -1 without one
     // The factions that have ships for all ship lines.
-    WeightedVector<unsigned int> Factions;
-    unsigned int Faction;
+    WeightedVector<ReputationGroupID> Factions;
+    ReputationGroupID Faction;
     std::vector<EncounterShip> Ships;
     IDString Formation;                // Only the first of formation and formation_by_class is set.
     IDString FormationByClass;
@@ -128,7 +128,7 @@ struct EncounterParameters
 private:
     IDString m_Nickname;                 // CreateID of the nickname
     StarSystemID m_SystemID;
-    unsigned int m_ZoneID;
+    SpaceZoneID m_ZoneID;
     float m_RerollInterval;               // seconds
     float m_LastRerollTime;               // game time, -1 before the first Refresh
     int m_Difficulty;                     // -1 before ApplyDifficulty
@@ -139,16 +139,16 @@ private:
     std::vector<EncounterFormation> m_Formations;
 public:
     // From the faction lines that follow the encounter line of the zone.
-    WeightedVector<unsigned int> Factions;
+    WeightedVector<ReputationGroupID> Factions;
 
 private:
     int CreateFormationShips(SpawnRequest const* request, EncounterFormation* formation);
     // Whether the player and their fights leave room for a formation of this faction now.
-    bool IsFactionWelcome(CContentPlayerShip const* playerShip, unsigned int faction) const;
+    bool IsFactionWelcome(CContentPlayerShip const* playerShip, ReputationGroupID faction) const;
 
 public:
     unsigned int GetNicknameID() const { return m_Nickname.ID; }
-    void SetZoneID(unsigned int value) { m_ZoneID = value; }
+    void SetZoneID(SpaceZoneID value) { m_ZoneID = value; }
     std::vector<EncounterFormation> const& GetFormations() const { return m_Formations; }
 
     // CSystemInfo::GetEncounterParameters fills the object.

@@ -77,7 +77,7 @@ void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* a
 bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int archID,
                                   IDString* pilot, IDString const* job);
 // Sets a costume and a voice of the faction. False for an unknown faction.
-bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, ContentNpcShipParams* params);
+bool __cdecl ApplyNpcShipFaction(ReputationGroupID factionID, CostumeGender gender, ContentNpcShipParams* params);
 
 class CContentNpcShip : public CContentShipBase, public pub::AI::CContentCallback
 {

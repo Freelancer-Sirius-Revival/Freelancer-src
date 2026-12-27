@@ -1175,7 +1175,7 @@ bool CCndInZone::Matches(pub::Controller::Message /*eventID*/, void const* /*eve
     if (pub::SpaceObj::GetLocation(m_ObjectID, position, orientation) != 0)
         return false;
     constexpr unsigned int MAX_ZONES = 8;
-    unsigned int zones[MAX_ZONES];
+    SpaceZoneID zones[MAX_ZONES];
     unsigned int zoneCount;
     pub::System::InZones(systemID, position, 0.0f, zones, MAX_ZONES, zoneCount);
     bool matched = false;

@@ -878,7 +878,7 @@ void CMissionScript::OnPopUpDialog(pub::Controller::PopUpDialogMessage const& di
             float const ACCEPTED_REPUTATION = 0.6f;
             int playerRep = -1;
             pub::Player::GetRep(PlayerID, playerRep);
-            for (unsigned int group : m_RepPopUpGroups)
+            for (ReputationGroupID group : m_RepPopUpGroups)
                 pub::Reputation::SetReputation(playerRep, group, ACCEPTED_REPUTATION);
             m_RepPopUpArmed = false;
         }

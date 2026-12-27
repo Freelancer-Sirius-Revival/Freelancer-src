@@ -543,13 +543,13 @@ void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip const* playerShip,
 // Helpers local to this file.
 namespace
 {
-    std::vector<unsigned int> GetZoneIDsNear(StarSystemID systemID, Vector const& position,
+    std::vector<SpaceZoneID> GetZoneIDsNear(StarSystemID systemID, Vector const& position,
                                              float distance)
     {
-        unsigned int ids[MAX_ZONES_PER_QUERY];
+        SpaceZoneID ids[MAX_ZONES_PER_QUERY];
         unsigned int count = 0;
         pub::System::InZones(systemID, position, distance, ids, MAX_ZONES_PER_QUERY, count);
-        return std::vector<unsigned int>(ids, ids + count);
+        return std::vector<SpaceZoneID>(ids, ids + count);
     }
 
     bool IsAdditiveZone(SystemZone const& zone)
@@ -559,12 +559,12 @@ namespace
 
     // Of the zones without a patrol path only the smallest one is used. It gets a random place in
     // the list. The ids of the others are cleared, so that the later lists can take them.
-    void CollectZonesAtShip(CSystemInfo* system, std::vector<unsigned int>* ids,
+    void CollectZonesAtShip(CSystemInfo* system, std::vector<SpaceZoneID>* ids,
                             std::vector<SystemZone*>* outZones)
     {
-        unsigned int* best = nullptr;
+        SpaceZoneID* best = nullptr;
         float bestRadius = 0.0f;
-        for (unsigned int& id : *ids)
+        for (SpaceZoneID& id : *ids)
         {
             SystemZone* zone = system->FindZone(id);
             if (zone == nullptr || zone->Unpopulated)
@@ -577,11 +577,11 @@ namespace
             float const radius = zone->Tradelane ? 0.0f : pub::Zone::GetRadius(zone->ZoneID);
             if (best != nullptr && bestRadius <= radius)
             {
-                id = 0;
+                id = NO_ZONE_ID;
                 continue;
             }
             if (best != nullptr)
-                *best = 0;
+                *best = NO_ZONE_ID;
             best = &id;
             bestRadius = radius;
         }
@@ -605,15 +605,15 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
     StarSystemID const systemID = system->GetSystemID();
     Vector const& position = placement->Position;
 
-    std::vector<unsigned int> atShipIDs = GetZoneIDsNear(systemID, position, AT_SHIP_ZONE_DISTANCE);
+    std::vector<SpaceZoneID> atShipIDs = GetZoneIDsNear(systemID, position, AT_SHIP_ZONE_DISTANCE);
     CollectZonesAtShip(system, &atShipIDs, outAtShip);
     *outBlocked = std::any_of(outAtShip->begin(), outAtShip->end(), [](SystemZone* zone)
                               { return zone->Population.GetDensity() == 0; });
     if (*outBlocked)
         return;
 
-    std::vector<unsigned int> const nearIDs = GetZoneIDsNear(systemID, position, s_NearZoneDistance);
-    for (unsigned int id : nearIDs)
+    std::vector<SpaceZoneID> const nearIDs = GetZoneIDsNear(systemID, position, s_NearZoneDistance);
+    for (SpaceZoneID id : nearIDs)
     {
         SystemZone* zone = system->FindZone(id);
         if (!Contains(atShipIDs, id) && zone != nullptr && IsAdditiveZone(*zone))
@@ -624,7 +624,7 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
     Transform view;
     view.rotation = placement->Orientation;
     view.translation = placement->Position;
-    unsigned int aheadIDs[MAX_ZONES_PER_QUERY];
+    SpaceZoneID aheadIDs[MAX_ZONES_PER_QUERY];
     unsigned int aheadCount = 0;
     float const angleX = 1.2217305f;
     float const angleY = 0.9671219f;
@@ -632,7 +632,7 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
                          MAX_ZONES_PER_QUERY, aheadCount);
     for (unsigned int index = 0; index < aheadCount; ++index)
     {
-        unsigned int const id = aheadIDs[index];
+        SpaceZoneID const id = aheadIDs[index];
         SystemZone* zone = system->FindZone(id);
         if (!Contains(atShipIDs, id) && !Contains(nearIDs, id) && zone != nullptr &&
             IsAdditiveZone(*zone) && pub::Zone::GetDistance(id, position) <= AHEAD_ZONE_DISTANCE)

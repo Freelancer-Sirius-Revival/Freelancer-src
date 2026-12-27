@@ -967,7 +967,7 @@ void __cdecl DropPlayersLockedOutOfGate(unsigned int shipID, unsigned int dockTa
 }
 
 // Retail: 0x06f6cb20
-bool __cdecl IsGroupAtDockBase(unsigned int group, unsigned int objectID)
+bool __cdecl IsGroupAtDockBase(ReputationGroupID group, unsigned int objectID)
 {
     unsigned int baseID = 0;
     pub::SpaceObj::GetDockingTarget(objectID, baseID);
@@ -978,7 +978,7 @@ bool __cdecl IsGroupAtDockBase(unsigned int group, unsigned int objectID)
 }
 
 // Retail: 0x06f6cb90
-bool __cdecl CanUseDockTarget(std::vector<unsigned int> const& classIDs, unsigned int group,
+bool __cdecl CanUseDockTarget(std::vector<unsigned int> const& classIDs, ReputationGroupID group,
                               unsigned int dockTargetID)
 {
     // The ship does not exist yet.
@@ -991,7 +991,7 @@ bool __cdecl CanUseDockTarget(std::vector<unsigned int> const& classIDs, unsigne
     {
         int targetRep = -1;
         pub::SpaceObj::GetRep(dockTargetID, targetRep);
-        unsigned int affiliation = NO_AFFILIATION;
+        ReputationGroupID affiliation = NO_AFFILIATION;
         pub::Reputation::GetAffiliation(targetRep, affiliation);
         if (affiliation != NO_AFFILIATION)
             pub::Reputation::GetReputation(affiliation, group, attitude);

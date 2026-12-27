@@ -46,8 +46,8 @@ private:
     // One for each path_label. They stay after Unload.
     std::vector<PatrolPath> m_Paths;
     std::vector<SystemZone> m_Zones;
-    std::map<unsigned int, SystemZone*> m_ZoneByID;
-    unsigned int m_LocalFaction = 0;                  // [System] local_faction
+    std::map<SpaceZoneID, SystemZone*> m_ZoneByID;
+    ReputationGroupID m_LocalFaction = (ReputationGroupID)0;  // [System] local_faction
     // Only while the system is fully loaded.
     std::vector<CSolarNpc> m_SolarNpcs;
     // The objects that missions have created.
@@ -149,7 +149,7 @@ public:
     // False when the system does not have the encounter. *out then stays as it is.
     bool GetEncounterParameters(unsigned int id, EncounterParameters* out);
 
-    SystemZone* FindZone(unsigned int zoneID);
+    SystemZone* FindZone(SpaceZoneID zoneID);
     // The zone with the smallest radius around position, or null.
     SystemZone* FindSmallestZoneAt(Vector const& position);
 
@@ -175,7 +175,7 @@ public:
     int RebuildTradeLanes();
     // Finds the patrol zones at position that have a tradelane_attack and factions hostile to
     // affiliation.
-    void CollectRingCandidates(Vector const& position, unsigned int affiliation,
+    void CollectRingCandidates(Vector const& position, ReputationGroupID affiliation,
                                TradeLaneRingCandidates* out);
     // A player enters the lane at ring entryIndex. By chance, at most every 180 s, NPCs hostile
     // to the owner of a ring ahead stop the lane there and attack. No attack in the destination
@@ -202,18 +202,18 @@ public:
     // and gates locked for NPCs. An object that is no jump object must have a base of the
     // faction group. At most 32 objects are searched. Returns the size of *out.
     int CollectDockTargets(std::vector<unsigned int> const& classIDs,
-                           unsigned int group, unsigned int excludeID,
+                           ReputationGroupID group, unsigned int excludeID,
                            Vector const& position, float range, unsigned int typeMask,
                            std::vector<unsigned int>* out);
     // 0 when there is none.
     unsigned int PickDockTarget(std::vector<unsigned int> const& classIDs,
-                                unsigned int group, unsigned int excludeID,
+                                ReputationGroupID group, unsigned int excludeID,
                                 Vector const& position, float range,
                                 unsigned int typeMask);
     // As PickDockTarget, for the objects at the points first to last of the path. They must be
     // at least minDistanceSq, a squared distance, from excludeID. 0 when there is none.
     unsigned int PickPathDockTarget(std::vector<unsigned int> const& classIDs,
-                                    unsigned int group,
+                                    ReputationGroupID group,
                                     unsigned int excludeID, PatrolPath* path,
                                     int first, int last, float minDistanceSq,
                                     unsigned int typeMask);

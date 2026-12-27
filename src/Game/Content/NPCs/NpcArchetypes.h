@@ -52,7 +52,7 @@ struct NpcCharacterDesc
     Costume Appearance;
     unsigned int Voice;
     int IndividualName;
-    unsigned int Affiliation;
+    ReputationGroupID Affiliation;
     IDString Nickname;
 
     NpcCharacterDesc();
@@ -73,7 +73,7 @@ bool __cdecl LoadNpcCharacterDesc(IDString* outNickname, NpcCharacterDesc* desc,
 // An [NPC] section of a mission.
 struct MsnNpc
 {
-    unsigned int Affiliation;
+    ReputationGroupID Affiliation;
     int IndividualName;
     IDString NpcShipArch;
     Costume Appearance;

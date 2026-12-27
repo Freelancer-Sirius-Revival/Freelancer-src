@@ -164,7 +164,7 @@ int __cdecl GetBaseMsgIDPrefix(unsigned int baseID, FixedString<0x40>* out)
 }
 
 // Retail: 0x06eeb190
-int __cdecl GetFactionMsgIDPrefix(unsigned int factionID, FixedString<0x40>* out)
+int __cdecl GetFactionMsgIDPrefix(ReputationGroupID factionID, FixedString<0x40>* out)
 {
     CFactionProps const* const props = GetFactionProps(factionID);
     if (props == nullptr)
@@ -636,16 +636,16 @@ namespace
     {
         FixedString<0x40> name;
         name.Clear();
-        unsigned int faction = ship->ReputationHandle->GetAffiliation();
+        ReputationGroupID faction = ship->ReputationHandle->GetAffiliation();
         bool const player = !static_cast<CContentShipBase*>(ship)->IsNpcShip();
         if (player)
         {
             // The value "player" stands for the fallback name, any other for a faction. An empty one
             // keeps the affiliation of the player.
             DecompServerCallSignArgs const callSign = GetPlayerCallSign(ship);
-            unsigned int group = 0;
+            ReputationGroupID group = NO_AFFILIATION;
             if (strcmp(callSign.Faction, "player") == 0)
-                faction = 0;
+                faction = (ReputationGroupID)0;
             else if (callSign.Faction[0] != '\0' &&
                      pub::Reputation::GetReputationGroup(group, callSign.Faction) == 0)
                 faction = group;

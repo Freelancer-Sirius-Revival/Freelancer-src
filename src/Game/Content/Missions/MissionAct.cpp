@@ -2245,9 +2245,9 @@ void CActRepChangeRequest::Parse(INIReader& reader)
     {
         while (index < REP_CHANGE_VALUE_LIMIT)
         {
-            unsigned int group = NO_AFFILIATION;
+            ReputationGroupID group = NO_AFFILIATION;
             pub::Reputation::GetReputationGroup(group, reader.GetValueString(index));
-            std::vector<unsigned int>::iterator it = m_Groups.begin();
+            std::vector<ReputationGroupID>::iterator it = m_Groups.begin();
             while (it != m_Groups.end() && *it != group)
                 ++it;
             if (it == m_Groups.end())
@@ -2436,7 +2436,7 @@ void CActPlayerForm::Execute()
 // Retail: 0x06ec9620
 CActSetRep::CActSetRep(CMissionScript* mission)
     : CAct(mission)
-    , m_GroupID(0)
+    , m_GroupID((ReputationGroupID)0)
     , m_Value(0.0f)
 {
     m_Label.Clear();
@@ -2466,7 +2466,7 @@ void CActSetRep::Execute()
     bool const player = strcmp(m_Label.Data, "Player") == 0;
     if (!IsSetID(objectID) && !player)
         return;
-    if (!IsSetID(m_GroupID))
+    if (m_GroupID == (ReputationGroupID)0)
         return;
     int rep = 0;
     int result;
