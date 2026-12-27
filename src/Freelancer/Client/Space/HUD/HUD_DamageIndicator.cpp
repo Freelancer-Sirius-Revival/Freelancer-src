@@ -93,7 +93,7 @@ namespace
 
     ColorRGBA8 ArrowColour(float alpha)
     {
-        ColorRGBA8 colour = g_NNPaletteRed;
+        ColorRGBA8 colour = NN_PALETTE_RED;
         colour.a = (unsigned char)(alpha * 255.0f);
         return colour;
     }

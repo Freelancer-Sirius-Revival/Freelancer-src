@@ -430,7 +430,7 @@ void CNNDealer::CreateTransferPanel(float priceColumn)
         Vector const damageHalfExtents = {0.03f, 0.003f, 0.0f};
         m_TransferItemDamage = CreateCargoBarControl(
             "TransferItemDamage", "", &damagePosition, nullptr, &damageHalfExtents, WIN_HORIZONTAL,
-            IDS_TIP_ITEM_HEALTH, g_NNPaletteGreen, g_NNPaletteGreen);
+            IDS_TIP_ITEM_HEALTH, NN_PALETTE_GREEN, NN_PALETTE_GREEN);
         m_TransferItemDamage->SetRenderFlags(STATIC_FLAG_NO_WIRE_RENDER);
     }
     {

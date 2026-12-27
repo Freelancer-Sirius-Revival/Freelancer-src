@@ -1139,25 +1139,25 @@ namespace
 ColorRGBA8 HUDReputationColor(IObjRW const* player, IObjRW const* other)
 {
     if (other == nullptr || player == nullptr)
-        return g_NNPaletteWhite;
+        return NN_PALETTE_WHITE;
 
     CClientGameobj* const gameobj = ClientObjDB_FindObject(other->GetID(), ClientGameobjKind::SHIP);
     if (gameobj != nullptr)
     {
         if ((static_cast<CClientShipGameobj*>(gameobj)->GetShipFlags() & SHIP_FLAG_TRADE_REQUEST) != 0)
-            return g_NNPalettePurple;
+            return NN_PALETTE_PURPLE;
         if (gameobj->IsPlayer() && IsInPlayerGroup(gameobj))
-            return g_NNPalettePink;
+            return NN_PALETTE_PINK;
     }
 
     float attitude = 0.0f;
     if (other->GetAttitudeTowards(attitude, player) != 0)
-        return g_NNPaletteWhite;
+        return NN_PALETTE_WHITE;
     if (attitude <= REP_HOSTILE_THRESHOLD)
-        return g_NNPaletteRed;
+        return NN_PALETTE_RED;
     if (attitude >= REP_FRIEND_THRESHOLD)
-        return g_NNPaletteGreen;
-    return g_NNPaletteWhite;
+        return NN_PALETTE_GREEN;
+    return NN_PALETTE_WHITE;
 }
 
 // Retail: 0x0045a6e0
@@ -1465,7 +1465,7 @@ void CHUDTargetBase::ColourEquipParts()
     EquipTraverser equipWalk(ATTACHED_EQUIP_MASK);
     while (CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk))
     {
-        ColorRGBA8 colour = g_NNPaletteBlue;
+        ColorRGBA8 colour = NN_PALETTE_BLUE;
         float const damage = (float)(1.0f - equip->GetRelativeHealth());
         // A destroyed part with a fixed color.
         bool fixedColour = false;

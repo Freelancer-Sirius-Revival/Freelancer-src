@@ -485,7 +485,7 @@ void CHUD_Core::Draw()
         m_LastThrust = thrust;
         if (thrust < LOW_THRUST_PERCENT)
         {
-            m_ThrustText->SetColourOverride(g_NNPaletteRed, true);
+            m_ThrustText->SetColourOverride(NN_PALETTE_RED, true);
         }
         else
         {

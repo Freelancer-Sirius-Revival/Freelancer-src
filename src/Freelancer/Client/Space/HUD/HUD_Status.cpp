@@ -625,7 +625,7 @@ void CHUD_Status::RefreshWeaponRows()
         ColorRGBA8 color = g_NNPaletteCyan;
         if (m_Weapons[row].Active)
         {
-            color = g_NNPaletteGreen;
+            color = NN_PALETTE_GREEN;
         }
         if (m_WeaponNumberText[slot]->HitTest(&ray) || m_WeaponText[slot]->HitTest(&ray) ||
             m_AmmoText[slot]->HitTest(&ray))

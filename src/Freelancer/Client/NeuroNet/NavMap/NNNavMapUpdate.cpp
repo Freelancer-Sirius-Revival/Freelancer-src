@@ -706,7 +706,7 @@ bool CNNNavMap::RefreshPlayerWaypointItems()
             item->Variant = index + 1;
             item->Ordinal = index + 1;
             item->Shown = true;
-            item->Mesh.SetColor(g_NNPaletteViolet);
+            item->Mesh.SetColor(NN_PALETTE_VIOLET);
         }
 
         NavMapItem* const item = m_WaypointItems[index];
@@ -758,7 +758,7 @@ bool CNNNavMap::RefreshBestPathItems(bool& outPathChanged)
             m_BestPathItems[index] = item;
             item->Shown = false;
             outPathChanged = true;
-            item->Mesh.SetColor(g_NNPaletteViolet);
+            item->Mesh.SetColor(NN_PALETTE_VIOLET);
         }
 
         NavMapItem* const item = m_BestPathItems[index];

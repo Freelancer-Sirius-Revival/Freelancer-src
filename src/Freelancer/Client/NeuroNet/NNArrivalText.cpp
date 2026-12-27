@@ -373,7 +373,7 @@ bool CNNArrivalText::Create(CWin3D*, void* data)
                                   0.06f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                   TEXT_ANCHOR_TOP_LEFT);
 
-    m_Caption->SetColourOverride(g_NNPalettePaleGreen, true);
+    m_Caption->SetColourOverride(NN_PALETTE_PALE_GREEN, true);
     m_Caption->HideAndDeactivate();
 
     SetOffset(0.0f, 0.0f, -1.0f);

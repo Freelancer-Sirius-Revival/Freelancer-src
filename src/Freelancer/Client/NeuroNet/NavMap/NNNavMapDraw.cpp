@@ -584,9 +584,9 @@ void CNNNavMap::DrawJumpLinks()
         }
         else if (link.Kind == NAV_MAP_LINK_BEST_PATH || link.Kind == NAV_MAP_LINK_WAYPOINT)
         {
-            ColorRGBA8 edge = g_NNPaletteViolet;
+            ColorRGBA8 edge = NN_PALETTE_VIOLET;
             edge.a = 0;
-            NavMapDrawBand(from, to, g_NNPaletteViolet, edge, NAV_MAP_LINK_WIDTH);
+            NavMapDrawBand(from, to, NN_PALETTE_VIOLET, edge, NAV_MAP_LINK_WIDTH);
         }
     }
 
@@ -602,9 +602,9 @@ namespace
 
     void DrawRouteLeg(NavMapItem const* from, NavMapItem const* to, float width)
     {
-        ColorRGBA8 edge = g_NNPaletteViolet;
+        ColorRGBA8 edge = NN_PALETTE_VIOLET;
         edge.a = 0;
-        NavMapDrawTexturedBand(*from->Mesh.GetPosition(), *to->Mesh.GetPosition(), g_NNPaletteViolet,
+        NavMapDrawTexturedBand(*from->Mesh.GetPosition(), *to->Mesh.GetPosition(), NN_PALETTE_VIOLET,
                                edge, width);
     }
 
@@ -966,7 +966,7 @@ void CNNNavMap::DrawGroupMarkers()
     if (m_GroupMarkerMesh.EngineInstance == INVALID_INSTANCE_INDEX)
     {
         m_GroupMarkerMesh.LoadFromPath(NAV_MAP_GROUP_MARKER_MESH, 0, false);
-        m_GroupMarkerMesh.SetColor(g_NNPaletteGreen);
+        m_GroupMarkerMesh.SetColor(NN_PALETTE_GREEN);
     }
 
     float const markerScale = MarkerSize(m_ShipMarkerSize, m_Transition) /

@@ -453,7 +453,7 @@ void CHUDTargetableObjects::UpdateLagAlert()
     if (CDPClient::GetPingDelay() > LAG_ALERT_SEVERE_PING_MS)
     {
         m_LagBlinkOn = !m_LagBlinkOn;
-        m_LagAlert->SetMeshColours(g_NNPaletteRed, g_NNPaletteRed);
+        m_LagAlert->SetMeshColours(NN_PALETTE_RED, NN_PALETTE_RED);
     }
     else
     {

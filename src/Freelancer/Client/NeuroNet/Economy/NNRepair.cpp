@@ -264,7 +264,7 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
             Vector const half = {0.014f, 0.002f, 0.0f};
             row.Health = CreateCargoBarControl(name, "", &position, nullptr, &half,
                                                WIN_HORIZONTAL, IDS_TIP_ITEM_HEALTH,
-                                               g_NNPaletteGreen, g_NNPaletteGreen);
+                                               NN_PALETTE_GREEN, NN_PALETTE_GREEN);
             row.Health->SetRenderFlags(STATIC_FLAG_NO_WIRE_RENDER);
         }
     }

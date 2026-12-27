@@ -1022,8 +1022,8 @@ void CNNInventory::CreateItemRow(int row, Vector const& base, float priceX)
         Vector const damagePosition = base + Vector{0.066999994f, rowY - 0.158f, 0.001f};
         Vector const damageHalfExtents = {0.03f, 0.003f, 0.0f};
         CreateCargoBarControl(name, "", &damagePosition, nullptr, &damageHalfExtents,
-                              WIN_HORIZONTAL, IDS_TIP_ITEM_HEALTH, g_NNPaletteGreen,
-                              g_NNPaletteGreen);
+                              WIN_HORIZONTAL, IDS_TIP_ITEM_HEALTH, NN_PALETTE_GREEN,
+                              NN_PALETTE_GREEN);
     }
 
     sprintf(name, "ItemPrice0%d", number);
