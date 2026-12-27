@@ -10,6 +10,7 @@
 #include "Common/Costume.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h"
+#include "Server/IServer.h"
 #include "Server/IServerTypes.h"
 #include "Common/Reputation.h"
 
