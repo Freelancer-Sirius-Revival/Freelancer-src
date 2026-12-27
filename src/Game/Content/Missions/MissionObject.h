@@ -167,7 +167,7 @@ struct MissionSolar
 struct MissionRandEncArm
 {
     IDString Name;                       // CreateID("%s_frm%d")
-    unsigned int FormationRef;           // formation id of the ships
+    ShipFormationID FormationRef;        // of the ships
     unsigned int ID;                     // the same id, a label of the ships
     std::list<WorldObjectID> MemberIDs;  // SpaceObj ids
 };
@@ -215,7 +215,7 @@ struct MissionRandEncRespawn
 
     IDString EncounterID;                            // id of the [MsnRandEnc]
     // The formation the ships were created in; its ships share this record.
-    unsigned int FormationRef;
+    ShipFormationID FormationRef;
     Transform Placement;
     int Count;
     // The class ids of each ship, with weight 1.0.
@@ -445,7 +445,7 @@ public:
     void DestroyMissionObjects();
 
 private:
-    typedef std::multimap<unsigned int, CContentNpcShip*> FormationNpcs;
+    typedef std::multimap<ShipFormationID, CContentNpcShip*> FormationNpcs;
 
     void ResolveShipPlacement(MissionShipGroup const& group, float radius, Transform& placement);
     void SetInitialShipOrders(CMissionShip const& ship, ContentNpcShipParams& params);
@@ -454,7 +454,7 @@ private:
                            CSystemInfo const* playerSystem, bool jumper);
     void SnapshotSingleShip(CContentNpcShip* npc, CSystemInfo const* playerSystem);
     void SnapshotEncounterShip(CContentNpcShip* npc);
-    void SnapshotFormation(FormationNpcs const& formationNpcs, unsigned int formationRef,
+    void SnapshotFormation(FormationNpcs const& formationNpcs, ShipFormationID formationRef,
                            CSystemInfo const* playerSystem);
     // Adds the attitudes of one object towards the player, the ships and solars of the mission
     // and SolarReps, for SolarReps in both directions.

@@ -668,9 +668,9 @@ namespace
 } // namespace
 
 // Retail: 0x06efeb00
-unsigned int __cdecl AllocateFormationID()
+ShipFormationID __cdecl AllocateFormationID()
 {
-    return ++s_LastFormationID;
+    return (ShipFormationID)++s_LastFormationID;
 }
 
 // Retail: 0x06efec10

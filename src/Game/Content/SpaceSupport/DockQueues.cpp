@@ -232,7 +232,7 @@ namespace
 } // namespace
 
 // Retail: 0x06f6ee40
-void __cdecl CancelDockingBehindLeader(CContentShipBase const* ship, unsigned int formationID)
+void __cdecl CancelDockingBehindLeader(CContentShipBase const* ship, ShipFormationID formationID)
 {
     CContentShipBase const* leader = FindFormationLeader(formationID);
     if (leader == nullptr)

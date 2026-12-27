@@ -68,7 +68,7 @@ namespace
     // False for a target in another system.
     bool IsTargetInShipGroup(CContentNpcShip const* ship, WorldObjectID targetID)
     {
-        unsigned int const group = ship->GetFormationID();
+        ShipFormationID const group = ship->GetFormationID();
         CSystemInfo* system = ship->GetSystem();
         if (system == nullptr)
             return false;

@@ -610,7 +610,7 @@ namespace
 {
     // The NPC members of a formation in all systems, in the order of their slots.
     void CollectSystemFormationMembers(std::vector<CContentShipBase*>* out,
-                                       unsigned int formationID)
+                                       ShipFormationID formationID)
     {
         if (formationID == NO_FORMATION_ID)
             return;

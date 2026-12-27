@@ -94,3 +94,12 @@ enum class SpaceZoneID : unsigned int
 
 // No zone.
 constexpr SpaceZoneID NO_ZONE_ID = (SpaceZoneID)0;
+
+// A formation of ships in space: a running number from AllocateFormationID in Content. A
+// [Formation] of formations.ini has another ID, CreateID of its nickname.
+enum class ShipFormationID : unsigned int
+{
+};
+
+// No formation.
+constexpr ShipFormationID NO_FORMATION_ID = (ShipFormationID)0xffffffff;

@@ -758,7 +758,7 @@ namespace
         return roll < (double)chance;
     }
 
-    bool IsFormationInCombat(unsigned int formationID)
+    bool IsFormationInCombat(ShipFormationID formationID)
     {
         std::vector<CContentShipBase*> members;
         CollectFormationMembers(&members, formationID);

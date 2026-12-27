@@ -677,7 +677,8 @@ void CMissionScript::StartRTCScript(MissionRTC* rtc)
             // A mission text without a live mission takes the loaded text id.
             if (script->MissionTextID != 0 && !IsSetID(player->GetLiveMission()))
                 script->MissionTextID = script->LoadedMissionTextID;
-            script->SequenceID = AllocateFormationID();
+            // The scripts and the formations share one counter.
+            script->SequenceID = (unsigned int)AllocateFormationID();
             rtc->BarSceneHandle = base->CreateBarScene(script.get(), PlayerID, ControllerID);
             rtc->Encounter = std::move(script);
         }

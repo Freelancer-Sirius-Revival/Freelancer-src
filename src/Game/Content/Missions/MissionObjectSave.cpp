@@ -297,7 +297,7 @@ void CMissionObject::SnapshotEncounterShip(CContentNpcShip* npc)
     RandEncRespawns.push_back(record);
 }
 
-void CMissionObject::SnapshotFormation(FormationNpcs const& formationNpcs, unsigned int formationRef,
+void CMissionObject::SnapshotFormation(FormationNpcs const& formationNpcs, ShipFormationID formationRef,
                                        CSystemInfo const* playerSystem)
 {
     RespawnShips.push_back(MissionShipGroup());
@@ -355,7 +355,7 @@ void CMissionObject::SnapshotMissionObjects()
     RespawnSolars.clear();
 
     FormationNpcs formationNpcs;
-    std::list<unsigned int> formationRefs;
+    std::list<ShipFormationID> formationRefs;
     CSystemInfo const* playerSystem = nullptr;
     CContentPlayerState const* const player = GetPlayerState();
     if (player != nullptr)
@@ -370,7 +370,7 @@ void CMissionObject::SnapshotMissionObjects()
         }
         if (npc->Longevity != NO_LONGEVITY)
             continue;
-        unsigned int const formationRef = npc->GetFormationID();
+        ShipFormationID const formationRef = npc->GetFormationID();
         if (formationRef == NO_FORMATION_ID)
         {
             SnapshotSingleShip(npc, playerSystem);
@@ -383,7 +383,7 @@ void CMissionObject::SnapshotMissionObjects()
     }
 
     // The save file lists formations in first-seen order, independent of formation ID.
-    for (unsigned int formationRef : formationRefs)
+    for (ShipFormationID formationRef : formationRefs)
         SnapshotFormation(formationNpcs, formationRef, playerSystem);
 
     for (MissionSolar const& solar : MissionSolars)
