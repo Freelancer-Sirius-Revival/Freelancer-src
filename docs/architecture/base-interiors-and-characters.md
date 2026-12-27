@@ -344,10 +344,15 @@ With `autoplay`, the client plays the scene when the player enters the room ([[C
 
 | Event | Effect on the scene |
 |---|---|
-| The player clicks the scene's first character | The scene is finished, unless it is `repeatable`. |
+| The scene starts, by `autoplay` or by a click on its first character | A scene without `decision` is finished, unless it is `repeatable`. |
+| The player accepts or declines the offer | The scene is finished, unless it is `repeatable`. |
 | `Act_RemoveRTC = <file>` | The scene is finished and the character loses the conversation. |
 | `LOCATION_EXIT` | Finished scenes release their characters and reservations. Roles of unfinished scenes in the room stay. |
 | `BASE_EXIT` | Every scene releases its characters. Unfinished scenes start again on the next base entry. |
+
+> **Original bug, fixed in the decomp:** [CB-289](../retail_bugs_fixed.md#cb-289)
+>
+> A scene with an offer is finished as soon as it starts. When the player closes the game before the answer, `BASE_EXIT` drops the scene and the automatic save has no `rtc` line for it. The trigger that added the scene has already fired, so the mission is not offered again.
 
 `Act_AddAmbient = <thn>, <room>, <base>` plays a Thorn script in a room as an ambient script of the room, until `Act_RemoveAmbient`. [Mission scripting](#/guide/mission-scripting?section=trigger-loading-activation-and-firing) documents how triggers run these actions.
 
@@ -366,6 +371,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_rtc_juni.ini
 | [CA-012](../retail_bugs_fixed.md#ca-012) | [[CRoomRuntime::UpdateCharacter]] | A 65th character of a room overwrites the scene flags. | It is not created. |
 | [CB-073](../retail_bugs_fixed.md#cb-073), [CB-160](../retail_bugs_fixed.md#cb-160), [CB-161](../retail_bugs_fixed.md#cb-161) | [[CNavBar::Update]], [[CNavBar::ActivateButton]], [[CNavBar::CharacterClicked]] | The location frame flickers, a second dealer click leaves the dealer closed, and a dealer click during a room change can crash. | Fixed. |
 | [CB-201](../retail_bugs_fixed.md#cb-201) | [[GFScriptSequence::~GFScriptSequence]] | An answer of the server to a group mission that arrives after the scene can crash. | It is only stored. |
+| [CB-289](../retail_bugs_fixed.md#cb-289) | [[CMissionScript::OnCharacterSelect]], [[CMissionScript::OnOfferResponse]] | A story offer is lost when the game is closed before the answer. | The scene stays in the save. |
 | [Crash offset 12e10](../crash_offsets.md) | [[CContentBase::Load]] | A `[BaseFaction] npc` without `[GF_NPC]` crashes the bar population. | The NPC is left out with an error line. |
 | [Crash offset 63a98](../crash_offsets.md) | [[LoadGenericScripts]] | A script line without known `set_segment`, `set_gender` or `set_posture` is stored outside the table. | The line is left out with an error line. |
 | [Spotlight falloff](../deviations.md#spotlight-falloff-in-base-interiors) | [[CEngineLight::SetLight]] | Thorn spotlights with equal inner and outer angles have a hard edge. | The inner angle of every spotlight is divided by 1.75. |
