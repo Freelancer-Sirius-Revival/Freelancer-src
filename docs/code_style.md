@@ -149,6 +149,15 @@ docs](#fixes), the comment gives the ID or heading of the entry.
 - Yes/no values are `bool`, set with `true` and `false` and tested without a comparison
   (`if (m_Expanded)`). A value with a third state is an enum. Packet and file records keep the
   integer type of the format.
+- An ID has the type of its kind, an `enum class` in `src/include/Common/IDTypes.h`, such as
+  `StarSystemID`. The compiler refuses two swapped IDs, an ID of another kind and a plain number.
+  - Hashes of nicknames, INI values, packets, save files, log lines and the plugin interface have the
+    ID as a plain number. The code converts it there with a cast: `(StarSystemID)CreateID(nickname)`,
+    `(unsigned int)systemID`. The compiler does not ask for the cast in the arguments of `printf`.
+  - The value without an object is a constant of the type (`NO_SYSTEM_ID`).
+  - The original has plain integers. `enum class` came with C++11 in 2011. The decomp uses it because
+    the type needs no operators and compiles to the same instructions as `unsigned int`. A function
+    returns a `struct` with a constructor through a hidden pointer.
 - A float has a float type, also in a packet or file record that is copied as bytes. A position,
   direction or size of three floats is a `Vector`, a colour a `ColorRGB`, unless the code walks the
   floats by index.

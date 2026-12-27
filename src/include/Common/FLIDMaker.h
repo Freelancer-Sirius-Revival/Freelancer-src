@@ -5,6 +5,7 @@
 #pragma once
 
 #include "Exports.h"
+#include "IDTypes.h"
 
 struct FlidCRCState;
 
@@ -41,6 +42,11 @@ private:
 inline bool IsSetID(unsigned int id)
 {
     return (id & FLIDMaker::ID_VALUE_MASK) != 0;
+}
+
+inline bool IsSetID(StarSystemID id)
+{
+    return IsSetID((unsigned int)id);
 }
 
 COMMON_API unsigned int __cdecl CreateID(char const* name);

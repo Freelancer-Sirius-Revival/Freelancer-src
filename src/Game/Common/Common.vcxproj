@@ -104,6 +104,7 @@
     <ClInclude Include="..\..\include\Common\RTCSlider.h" />
     <ClInclude Include="..\..\include\Common\PubStateGraph.h" />
     <ClInclude Include="..\..\include\Common\ICliObjFactory.h" />
+    <ClInclude Include="..\..\include\Common\IDTypes.h" />
     <ClInclude Include="..\..\include\Common\Csys.h" />
     <ClInclude Include="..\..\include\Common\PhySys.h" />
     <ClInclude Include="..\..\include\Common\PhyCollisionStateManager.h" />
