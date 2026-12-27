@@ -631,13 +631,15 @@ void CClientShipGameobj::UpdateJump(float dt)
     {
     case JUMP_STATE_JUMP_OUT:
         if (jumpFX->JumpOutTime < jumpFX->Clock)
+        {
+            s_JumpTunnelFadeOutPending = true;
             SetJumpState(JUMP_STATE_JUMP_OUT_TUNNEL);
+        }
         break;
     case JUMP_STATE_JUMP_OUT_TUNNEL:
         // Fades in from white.
         if (jumpFX->JumpOutTunnelTime < jumpFX->Clock)
         {
-            s_JumpTunnelFadeOutPending = true;
             SetJumpState(JUMP_STATE_JUMP_IN_TUNNEL);
             float const white[3] = {1.0f, 1.0f, 1.0f};
             FadeInColoured(white, JUMP_TUNNEL_FADE_IN_SECONDS, true);
