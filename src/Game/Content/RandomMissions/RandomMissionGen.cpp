@@ -174,8 +174,17 @@ unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const
     return (unsigned int)(row + column * NAV_MAP_GRID_CELLS + 1);
 }
 
-std::map<int, std::vector<float>> g_RmNpcRankToDifficulty;
-std::map<float, int> g_RmDiff2Money;
+// Variables local to this file. They are built before s_RandomMissionGenerator, whose constructor
+// fills them.
+namespace
+{
+    // The difficulty of one ship, of two ships and so on, by the rank of the pilots.
+    std::map<int, std::vector<float>> s_RmNpcRankToDifficulty;
+    // The reward of each difficulty of Diff2Money.ini.
+    std::map<float, int> s_RmDiff2Money;
+    // The factions of the value "all".
+    CRmAllGroupsEnumerator s_RmAllGroups;
+} // namespace
 
 // "NPCRank = rank, difficulty of one ship, of two ships, ...". A second line for a rank adds to
 // the first.
@@ -192,8 +201,8 @@ void __cdecl LoadNpcRankToDifficulty(INIReader* reader)
                 continue;
 
             int rank = reader->GetValueInt(0);
-            g_RmNpcRankToDifficulty.insert(std::make_pair(rank, std::vector<float>()));
-            std::vector<float>& difficulties = g_RmNpcRankToDifficulty[rank];
+            s_RmNpcRankToDifficulty.insert(std::make_pair(rank, std::vector<float>()));
+            std::vector<float>& difficulties = s_RmNpcRankToDifficulty[rank];
             for (unsigned int index = 1; !reader->IsValueEmpty(index); ++index)
                 difficulties.push_back(reader->GetValueFloat(index));
         }
@@ -204,11 +213,11 @@ void __cdecl LoadNpcRankToDifficulty(INIReader* reader)
 // Retail: 0x06f98380
 unsigned int __cdecl RmDifficultyToMoney(float difficulty)
 {
-    std::map<float, int>::iterator hi = g_RmDiff2Money.begin();
-    while (hi != g_RmDiff2Money.end() && hi->first <= difficulty)
+    std::map<float, int>::iterator hi = s_RmDiff2Money.begin();
+    while (hi != s_RmDiff2Money.end() && hi->first <= difficulty)
         ++hi;
 
-    if (hi == g_RmDiff2Money.end())
+    if (hi == s_RmDiff2Money.end())
     {
         // No job is offered at or above the last entry.
         return 0;
@@ -216,7 +225,7 @@ unsigned int __cdecl RmDifficultyToMoney(float difficulty)
 
     float loKey = 0.0f;
     int loMoney = 0;
-    if (hi != g_RmDiff2Money.begin())
+    if (hi != s_RmDiff2Money.begin())
     {
         std::map<float, int>::iterator lo = hi;
         --lo;
@@ -258,21 +267,6 @@ unsigned int __cdecl RoundRmMoney(unsigned int amount)
     return amount;
 }
 
-CRmAllGroupsEnumerator* g_RmAllGroups = nullptr;
-
-// Retail: 0x06f98bf0
-CRmAllGroupsEnumerator::CRmAllGroupsEnumerator()
-    : Enumerated(false)
-{
-    g_RmAllGroups = this;
-}
-
-// Retail: 0x06f98c90
-CRmAllGroupsEnumerator::~CRmAllGroupsEnumerator()
-{
-    g_RmAllGroups = nullptr;
-}
-
 // Adds each group once.
 bool CRmAllGroupsEnumerator::Execute(ReputationGroupID groupID)
 {
@@ -287,29 +281,9 @@ bool CRmAllGroupsEnumerator::Execute(ReputationGroupID groupID)
     return true;
 }
 
-// Variables local to this file.
-namespace
-{
-    CRmAllGroupsEnumerator s_RmAllGroupsInstance;
-} // namespace
-
-CRandomMissionGenerator* g_RandomMissionGenerator = nullptr;
-
-RmGeneratorRegistration::RmGeneratorRegistration(CRandomMissionGenerator* generator)
-{
-    g_RandomMissionGenerator = generator;
-}
-
-// Retail: 0x06f9fc10
-RmGeneratorRegistration::~RmGeneratorRegistration()
-{
-    g_RandomMissionGenerator = nullptr;
-}
-
 // Retail: 0x06f9d550
 CRandomMissionGenerator::CRandomMissionGenerator()
-    : RmGeneratorRegistration(this)
-    , m_Loaded(false)
+    : m_Loaded(false)
     , m_Linked(false)
     , m_RootNodeID(0xffffffff)
 {
@@ -334,7 +308,7 @@ CRandomMissionGenerator::CRandomMissionGenerator()
                 {
                     float difficulty = reader.GetValueFloat(0);
                     int money = reader.GetValueInt(1);
-                    g_RmDiff2Money.insert(std::make_pair(difficulty, money));
+                    s_RmDiff2Money.insert(std::make_pair(difficulty, money));
                 }
             }
         }
@@ -817,13 +791,12 @@ namespace
     {
         if (_stricmp(reader->GetValueString(0), "all") == 0)
         {
-            CRmAllGroupsEnumerator* allGroups = g_RmAllGroups;
-            if (!allGroups->Enumerated)
+            if (!s_RmAllGroups.Enumerated)
             {
-                pub::Reputation::EnumerateGroups(*allGroups);
-                allGroups->Enumerated = true;
+                pub::Reputation::EnumerateGroups(s_RmAllGroups);
+                s_RmAllGroups.Enumerated = true;
             }
-            *groups = allGroups->GetGroups();
+            *groups = s_RmAllGroups.GetGroups();
             return;
         }
         ReputationGroupID groupID = NO_AFFILIATION;
@@ -952,8 +925,13 @@ bool CRmVignetteNode::ParseCommonKey(INIReader* reader)
 // Variables local to this file.
 namespace
 {
-    CRandomMissionGenerator s_RandomMissionGeneratorInstance;
+    CRandomMissionGenerator s_RandomMissionGenerator;
 } // namespace
+
+bool BuildRmOffer(RmOfferQuery const* query, RefHandle<CRmOffer>* outOffer, CRmTreePath* outPath)
+{
+    return s_RandomMissionGenerator.BuildOffer(query, outOffer, outPath);
+}
 
 // Retail: 0x06f9cac0
 RmOfferQuery::RmOfferQuery()
@@ -1534,7 +1512,7 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, Reputati
         counts[level] = -1;
         if (!levels[level])
             continue;
-        std::vector<float> const& diffs = g_RmNpcRankToDifficulty[level];
+        std::vector<float> const& diffs = s_RmNpcRankToDifficulty[level];
         for (unsigned int index = 0; index < diffs.size(); ++index)
         {
             if (diffs[index] <= difficulty)
@@ -1563,7 +1541,7 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, Reputati
         if (count < 1)
             continue;
         RmFormationSizeChoice choice;
-        choice.Size.Difficulty = g_RmNpcRankToDifficulty[level][count - 1];
+        choice.Size.Difficulty = s_RmNpcRankToDifficulty[level][count - 1];
         choice.Size.Level = level;
         choice.Size.Count = count;
         choice.Weight = (unsigned int)count < weightCount ? (float)weights[count] : 0.0f;
@@ -2599,7 +2577,7 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CR
         return false;
     if (query->Difficulty < 0.0f || std::isnan(query->Difficulty))
         return false;
-    if (query->Difficulty > g_RmMaxDifficulty)
+    if (IsAboveRmMaxDifficulty(query->Difficulty))
         return false;
     if (query->ObjectiveZone == NO_ZONE_ID)
         return false;

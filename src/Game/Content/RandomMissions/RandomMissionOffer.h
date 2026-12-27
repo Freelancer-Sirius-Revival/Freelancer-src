@@ -253,8 +253,6 @@ struct RmShipGroup
     unsigned int Serial;
 };
 
-extern unsigned int g_RmShipGroupSerial;
-
 struct RmSolarSpawn : public MissionSolar
 {
     RmSolarSpawn() = default;

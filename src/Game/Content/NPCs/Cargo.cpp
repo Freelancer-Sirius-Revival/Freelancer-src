@@ -181,10 +181,7 @@ bool __cdecl NpcArchFitsShipLine(EncounterShip const* ship, NpcShipArch const* a
         {
             if (Contains(arch->NpcClasses, classID))
                 continue;
-            std::map<GameArchetypeID, std::vector<unsigned int>>::const_iterator properties =
-                g_RmShipMissionProperties.find(arch->ShipArchetype);
-            if (properties != g_RmShipMissionProperties.end() &&
-                Contains(properties->second, classID))
+            if (ShipHasMissionProperty(arch->ShipArchetype, classID))
                 continue;
             return false;
         }

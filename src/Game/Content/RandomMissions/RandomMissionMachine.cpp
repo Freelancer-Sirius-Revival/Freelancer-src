@@ -863,14 +863,14 @@ void CRmLootMachine::OnSystemUnloaded(StarSystemID systemID)
         pub::SpaceObj::Destroy(first->ObjectID, DESTROY_VANISH);
 }
 
-float g_RmReturnToBattleTime = 30.0f;
-float g_RmNpcLeashRange = 2000.0f;
-
-// Helpers local to this file.
+// Variables and helpers local to this file.
 namespace
 {
-    // Replaces g_RmReturnToBattleTime in multiplayer.
+    float s_RmReturnToBattleTimeSp = 30.0f;
     float s_RmReturnToBattleTimeMp = 45.0f;
+    // The NPCs stay within this distance of their group or of the main battle, and attack within
+    // twice this distance.
+    float s_RmNpcLeashRange = 2000.0f;
     // The search for a free position of every group after the first starts at this radius.
     float s_RmWaveSpawnDistance = 2625.0f;
     // The weapons random mission NPCs use against fighters, as JobStruct::ATTACK_WEAPON_*
@@ -886,7 +886,7 @@ namespace
 
     // The mission fails when one second is left, so the time must be longer than one second.
     const DecompExtended::Key RANDOM_MISSION_KEYS[] = {
-        DecompExtended::Float("RandomMission", "return_to_battle_time_sp", &g_RmReturnToBattleTime,
+        DecompExtended::Float("RandomMission", "return_to_battle_time_sp", &s_RmReturnToBattleTimeSp,
                             30.0f, DecompExtended::SIDE_SERVER, "s",
                             "Time the player has in single player to return to the combat area "
                             "of a random mission before it fails.")
@@ -901,7 +901,7 @@ namespace
                             "Initial search radius for a clear spawn "
                             "location for each wave after the first.")
             .AtLeast(0.0),
-        DecompExtended::Float("RandomMission", "npc_leash_range", &g_RmNpcLeashRange, 2000.0f,
+        DecompExtended::Float("RandomMission", "npc_leash_range", &s_RmNpcLeashRange, 2000.0f,
                             DecompExtended::SIDE_SERVER, "m",
                             "Distance random mission NPCs stay within around their group's spawn "
                             "point or the main battle; they attack ships within twice this.")
@@ -924,6 +924,18 @@ namespace
     }
 } // namespace
 
+float GetRmReturnToBattleTime()
+{
+    return pub::SinglePlayer() ? s_RmReturnToBattleTimeSp : s_RmReturnToBattleTimeMp;
+}
+
+RefHandle<CObjListStayInRange> MakeRmStayInRange(Vector const& center)
+{
+    RefHandle<CObjListStayInRange> const stayInRange = MakeRef<CObjListStayInRange>();
+    stayInRange->SetSphere(center, s_RmNpcLeashRange);
+    return stayInRange;
+}
+
 // The group owns the three sub-machines.
 // Retail: 0x06f89a00
 CRmRuntimeMachine::CRmRuntimeMachine(CRmOffer* offer)
@@ -931,8 +943,6 @@ CRmRuntimeMachine::CRmRuntimeMachine(CRmOffer* offer)
     , m_Mission(offer->Mission)
     , m_Offer(offer)
 {
-    if (!pub::SinglePlayer())
-        g_RmReturnToBattleTime = s_RmReturnToBattleTimeMp;
     m_Solars = new CRmSolarMachine(GetID());
     CStateMachineGroup::AddStateMachine(m_Solars);
     m_Ships = new CRmShipMachine(GetID());
@@ -1544,7 +1554,7 @@ namespace
     void RmTuneShipJob(pub::AI::Personality::JobStruct* job)
     {
         using JobStruct = pub::AI::Personality::JobStruct;
-        float const range = g_RmNpcLeashRange + g_RmNpcLeashRange;
+        float const range = s_RmNpcLeashRange + s_RmNpcLeashRange;
         int const kinds[4] = {JobStruct::ATTACK_CLASS_WEAPONS_PLATFORM,
                               JobStruct::ATTACK_CLASS_SOLAR, JobStruct::ATTACK_CLASS_ANYTHING,
                               JobStruct::ATTACK_CLASS_END};
@@ -1621,9 +1631,7 @@ namespace
 
     void RmAddStayInRange(RmShipGroup const& group, ContentNpcShipParams* params)
     {
-        RefHandle<CObjListStayInRange> const stayInRange = MakeRef<CObjListStayInRange>();
-        stayInRange->SetSphere(group.Position, g_RmNpcLeashRange);
-        params->Directives.emplace_back(stayInRange);
+        params->Directives.emplace_back(MakeRmStayInRange(group.Position));
     }
 
     void RmAddGotoGroup(RmShipGroup const& group, ContentNpcShipParams* params)

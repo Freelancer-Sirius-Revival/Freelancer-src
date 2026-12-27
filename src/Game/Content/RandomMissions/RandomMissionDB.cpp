@@ -31,14 +31,16 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <list>
 #include <new>
 #include <string>
 #include <string.h>
 
-float g_RmMaxDifficulty = 100.0f;
-
+// Types, variables and helpers local to this file.
 namespace
 {
+    float s_RmMaxDifficulty = 100.0f;
+
     struct RmRankDifficulty
     {
         int Stage;
@@ -58,7 +60,7 @@ namespace
                            "base's minimum and maximum difficulty (mbases.ini). Off: two jobs in "
                            "three get a raised maximum, and the draw leans towards the "
                            "minimum."),
-        DecompExtended::Float("RandomMission", "max_difficulty", &g_RmMaxDifficulty, 100.0f,
+        DecompExtended::Float("RandomMission", "max_difficulty", &s_RmMaxDifficulty, 100.0f,
                             DecompExtended::SIDE_SERVER, "difficulty",
                             "Highest random mission difficulty. rank_diff lines, mbases.ini misn "
                             "lines and picked jobs are clamped to it; offers and bonus loot "
@@ -70,11 +72,16 @@ namespace
     DecompExtended::Registration s_RandomMissionDbKeysRegistration(RANDOM_MISSION_DB_KEYS);
 } // namespace
 
+bool IsAboveRmMaxDifficulty(float difficulty)
+{
+    return difficulty > s_RmMaxDifficulty;
+}
+
 float __cdecl ClampRmDifficulty(double value)
 {
     double const low = (0.0 > value) ? 0.0 : value;
-    if (low >= (double)g_RmMaxDifficulty)
-        return g_RmMaxDifficulty;
+    if (low >= (double)s_RmMaxDifficulty)
+        return s_RmMaxDifficulty;
     if (0.0 > value)
         return 0.0f;
     return (float)value;
@@ -211,29 +218,34 @@ float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float m
     return DrawRmDifficulty(low, windowHigh);
 }
 
-std::list<StarSystemID> g_RmDestSystems;
+// Variables local to this file.
+namespace
+{
+    // The systems that RegisterRmDestSystem keeps loaded.
+    std::list<StarSystemID> s_RmDestSystems;
+} // namespace
 
 // Keeps the system loaded until ReleaseRmDestSystems.
 // Retail: 0x06f4d5e0
 void __cdecl RegisterRmDestSystem(StarSystemID systemID)
 {
-    for (StarSystemID destSystemID : g_RmDestSystems)
+    for (StarSystemID destSystemID : s_RmDestSystems)
     {
         if (destSystemID == systemID)
             return;
     }
-    g_RmDestSystems.push_back(systemID);
+    s_RmDestSystems.push_back(systemID);
     FindSystemInfo(systemID)->Load(false);
 }
 
 // Retail: 0x06f4d650
 void __cdecl ReleaseRmDestSystems()
 {
-    std::list<StarSystemID>::iterator it = g_RmDestSystems.begin();
-    while (it != g_RmDestSystems.end())
+    std::list<StarSystemID>::iterator it = s_RmDestSystems.begin();
+    while (it != s_RmDestSystems.end())
     {
         FindSystemInfo(*it)->Unload();
-        it = g_RmDestSystems.erase(it);
+        it = s_RmDestSystems.erase(it);
     }
 }
 
@@ -244,18 +256,19 @@ RmNamedValue const RM_SOLAR_TYPES[4] = {
     { "background_solar", RM_SOLAR_BACKGROUND },
 };
 
-// Helpers local to this file.
+// Variables local to this file.
 namespace
 {
     bool s_RmShipMissionPropertiesLoaded = false;
 
     std::map<unsigned int, RmSolarFormation> s_RmSolarFormations;
 
+    // The members of each ship class of shipclasses.ini.
+    std::map<unsigned int, std::vector<unsigned int>> s_RmShipClasses;
+
+    // The mission_property values of each ship of shiparch.ini.
+    std::map<GameArchetypeID, std::vector<unsigned int>> s_RmShipMissionProperties;
 } // namespace
-
-std::map<unsigned int, std::vector<unsigned int>> g_RmShipClasses;
-
-std::map<GameArchetypeID, std::vector<unsigned int>> g_RmShipMissionProperties;
 
 // A member can be the name of an earlier class, which gives its members. The first definition
 // of a class counts.
@@ -281,8 +294,8 @@ void __cdecl LoadShipClasses(INIReader* reader)
             {
                 unsigned int memberID = CreateID(reader->GetValueString());
                 std::map<unsigned int, std::vector<unsigned int>>::iterator found =
-                    g_RmShipClasses.find(memberID);
-                if (found != g_RmShipClasses.end())
+                    s_RmShipClasses.find(memberID);
+                if (found != s_RmShipClasses.end())
                 {
                     std::vector<unsigned int> const& nested = found->second;
                     for (unsigned int member : nested)
@@ -297,7 +310,7 @@ void __cdecl LoadShipClasses(INIReader* reader)
             }
         }
 
-        g_RmShipClasses.insert(
+        s_RmShipClasses.insert(
             std::map<unsigned int, std::vector<unsigned int>>::value_type(classID.ID, members));
     }
 }
@@ -305,15 +318,15 @@ void __cdecl LoadShipClasses(INIReader* reader)
 // Retail: 0x06f57fc0
 void __cdecl ClearShipClasses()
 {
-    g_RmShipClasses.clear();
+    s_RmShipClasses.clear();
 }
 
 // Retail: 0x06f58080
 std::vector<unsigned int>* __cdecl FindShipClass(unsigned int shipClassID)
 {
     std::map<unsigned int, std::vector<unsigned int>>::iterator it =
-        g_RmShipClasses.find(shipClassID);
-    if (it == g_RmShipClasses.end())
+        s_RmShipClasses.find(shipClassID);
+    if (it == s_RmShipClasses.end())
         return nullptr;
     return &it->second;
 }
@@ -323,7 +336,7 @@ std::vector<unsigned int>* __cdecl FindShipClass(unsigned int shipClassID)
 bool __cdecl FindShipClassByMembers(unsigned int* outShipClassID,
                                     std::vector<unsigned int> const& members)
 {
-    for (auto const& [shipClassID, classMembers] : g_RmShipClasses)
+    for (auto const& [shipClassID, classMembers] : s_RmShipClasses)
     {
         if (classMembers == members)
         {
@@ -367,11 +380,18 @@ void __cdecl LoadShipMissionProperties(INIReader* reader)
             }
         }
 
-        g_RmShipMissionProperties.insert(
+        s_RmShipMissionProperties.insert(
             std::map<GameArchetypeID, std::vector<unsigned int>>::value_type(shipArchID, properties));
     }
 
     s_RmShipMissionPropertiesLoaded = true;
+}
+
+bool ShipHasMissionProperty(GameArchetypeID shipArchID, unsigned int property)
+{
+    std::map<GameArchetypeID, std::vector<unsigned int>>::const_iterator const properties =
+        s_RmShipMissionProperties.find(shipArchID);
+    return properties != s_RmShipMissionProperties.end() && Contains(properties->second, property);
 }
 
 // False for a ship without an entry.
@@ -380,8 +400,8 @@ bool __cdecl GetShipMissionProperties(GameArchetypeID shipArchID,
                                       std::vector<unsigned int>* outProperties)
 {
     std::map<GameArchetypeID, std::vector<unsigned int>>::iterator found =
-        g_RmShipMissionProperties.find(shipArchID);
-    if (found == g_RmShipMissionProperties.end())
+        s_RmShipMissionProperties.find(shipArchID);
+    if (found == s_RmShipMissionProperties.end())
         return false;
 
     std::vector<unsigned int> const& properties = found->second;

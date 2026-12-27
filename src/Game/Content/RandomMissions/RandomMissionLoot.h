@@ -24,9 +24,6 @@ struct RmBonusLootEntry
     float Weight;               // read as an int
 };
 
-extern std::map<ReputationGroupID, std::vector<RmBonusLootEntry>> g_RmBonusLoot;
-extern float g_RmBonusLootDropChance;
-
 void __cdecl LoadRmLootInfo(INIReader* reader);
 void __cdecl LoadRmBonusLootSection(INIReader* reader);
 float __cdecl GetRmBonusLootDropChance();
@@ -62,8 +59,6 @@ struct RmKillableSolar
     int PilotChoices;               // number of pilots it can have, 1 to RM_SOLAR_PILOT_COUNT
 };
 
-extern std::map<unsigned int, RmKillableSolar> g_RmKillableSolars;
-
 void __cdecl LoadKillableSolars(INIReader* reader);
 RmKillableSolar* __cdecl PickKillableSolar(ReputationGroupID faction, RmSolarType solarType,
                                             unsigned int zoneTypeMask, float difficulty);
@@ -85,8 +80,6 @@ struct RmCriticalLoot
     bool AnyFaction;
     std::vector<ReputationGroupID> Factions;
 };
-
-extern std::vector<RmCriticalLoot> g_RmCriticalLoot;
 
 void __cdecl LoadVignetteCriticalLoot(INIReader* reader);
 RmCriticalLoot* __cdecl PickCriticalLoot(ReputationGroupID faction, RmCriticalLootMode type);

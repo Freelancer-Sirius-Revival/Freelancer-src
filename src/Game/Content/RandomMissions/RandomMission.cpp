@@ -45,9 +45,12 @@ namespace
     constexpr float JUMP_RANGE_COST = 45.0f;
 } // namespace
 
-// Types and helpers local to this file.
+// Types, variables and helpers local to this file.
 namespace
 {
+    // The objective zones of the running missions. No new mission gets one of them.
+    std::vector<SpaceZoneID> s_RmObjectiveZones;
+
     float s_RmZoneRangeScale = 300.0f;
     // The factions never picked as enemies, separated by commas ([RandomMission]
     // excluded_enemy_groups).
@@ -160,9 +163,9 @@ CRandomMissionData::~CRandomMissionData()
     if (ObjectiveZone != NO_ZONE_ID)
     {
         std::vector<SpaceZoneID>::iterator it =
-            std::find(g_RmObjectiveZones.begin(), g_RmObjectiveZones.end(), ObjectiveZone);
-        if (it != g_RmObjectiveZones.end())
-            g_RmObjectiveZones.erase(it);
+            std::find(s_RmObjectiveZones.begin(), s_RmObjectiveZones.end(), ObjectiveZone);
+        if (it != s_RmObjectiveZones.end())
+            s_RmObjectiveZones.erase(it);
     }
 }
 
@@ -205,7 +208,7 @@ void CRandomMissionData::LoadValue(INIReader* reader)
     if (reader->IsValue("objective_zone"))
     {
         ObjectiveZone = (SpaceZoneID)reader->GetValueInt(0);
-        AppendUnique(&g_RmObjectiveZones, ObjectiveZone);
+        AppendUnique(&s_RmObjectiveZones, ObjectiveZone);
         return;
     }
     if (reader->IsValue("random_seed"))
@@ -233,7 +236,7 @@ int CRandomMissionLoader::FinalizeMission()
 
     RefHandle<CRmOffer> offer;
     std::srand(m_Mission->RandomSeed);
-    if (g_RandomMissionGenerator->BuildOffer(&query, &offer, &m_Mission->TreePath))
+    if (BuildRmOffer(&query, &offer, &m_Mission->TreePath))
     {
         m_Mission->Offers.push_back(offer);
         m_Mission->Description = offer->Text;
@@ -542,8 +545,8 @@ SpaceZoneID CRandomMissionLoader::PickObjectiveZone(GameClientID playerID, CSyst
     {
         SystemZone const* zone = FindSystemInfo(pub::Zone::GetSystem(*it))->FindZone(*it);
         bool keep = false;
-        if (std::find(g_RmObjectiveZones.begin(), g_RmObjectiveZones.end(), *it) ==
-            g_RmObjectiveZones.end())
+        if (std::find(s_RmObjectiveZones.begin(), s_RmObjectiveZones.end(), *it) ==
+            s_RmObjectiveZones.end())
         {
             ReputationGroupID offerGroupID = m_Mission->OfferGroup;
             if (GetFactionProps(offerGroupID)->Legality == FACTION_LEGALITY_LAWFUL && zone->Lawful)
@@ -664,7 +667,7 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
         return noObjective;
     }
 
-    AppendUnique(&g_RmObjectiveZones, zone);
+    AppendUnique(&s_RmObjectiveZones, zone);
     m_Mission->DestSys = pub::Zone::GetSystem(zone);
     CSystemInfo const* destSystem = FindSystemInfo(m_Mission->DestSys);
     m_Mission->ObjectiveZone = zone;
