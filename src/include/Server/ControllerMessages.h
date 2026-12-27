@@ -1,14 +1,9 @@
-// The payloads of the controller messages (pub::Controller::Message in Controller.h, which also
-// names the senders).
+// The records of the controller messages. Controller.h lists the messages with their senders
+// (pub::Controller::Message) and the record of each (MessageRecord).
 //
 // Other places: ObjectDamagedMessage, EquipDropLootMessage, LootAcquiredMessage,
 // DeathFuseLitMessage and ObjectDestroyedMessage are in GameObjectEvents.h, TimerExpired is in
 // Controller.h and TradeResponseMessage in IServerImpl.cpp.
-//
-// Without a record: PLAYER_WORTH_CHANGED, PLAYER_LOGIN, PLAYER_LOGOUT, GROUP_MEMBER_LEFT,
-// GROUP_MEMBER_JOINED, CONTROLLER_DESTROYED, REQUEST_PLAYER_STATS, PLAYER_SHIP_ARCH_SET,
-// SYSTEM_LOADED and SYSTEM_UNLOADED pass the address of an id, HEARTBEAT that of a float;
-// LOAD_GAME passes an INIReader and SAVE_GAME a FILE. MISSION_START has no payload.
 //
 // Retail: Server.dll and Content.dll, no named records (each sender builds the words itself).
 

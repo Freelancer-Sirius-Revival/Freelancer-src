@@ -41,11 +41,23 @@
 #include <vector>
 #include <cstring>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 #pragma comment(lib, "winmm.lib")
 
 IClient* g_ClientInterface = nullptr;
 // Stays set after Shutdown.
 IChatClient* g_ChatClientInterface = nullptr;
+
+// The record of TRADE_RESPONSE, which no controller of the game reads.
+struct TradeResponseMessage
+{
+    CGoodDescList OfferedGoods;
+    CGoodDescList RequestedGoods;
+    GameClientID SessionID;
+};
+
 // Constants and variables local to this file.
 namespace
 {
@@ -78,7 +90,7 @@ void Server_SaveSinglePlayerState(ISave* writer)
     writer->WriteSection("Time");
     writer->WriteFloat("seconds", (float)Server_GetTime());
     ::Reputation::Save(writer);
-    Server_ControllerDispatch(0, pub::Controller::Message::SAVE_GAME, writer->GetFile());
+    SendToAll<Message::SAVE_GAME>(*writer->GetFile());
 }
 
 // Helpers local to this file.
@@ -103,7 +115,7 @@ namespace
         s_TimingDelta.Start();
         ::Reputation::FreeFeelings();
         ::Reputation::LoadFeelings(reader);
-        Server_ControllerDispatch(0, pub::Controller::Message::LOAD_GAME, &reader);
+        SendToAll<Message::LOAD_GAME>(reader);
     }
 } // namespace
 
@@ -250,7 +262,7 @@ void IServerImpl::Login(const LoginInfo& info, GameClientID sessionID)
     }
     LoginStatus const result = g_Players.Login(info, sessionID);
     if (result == LOGIN_ACCEPTED) AntiCheat::ResetSession(sessionID);
-    if (result == LOGIN_ACCEPTED) Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGIN, &sessionID);
+    if (result == LOGIN_ACCEPTED) SendToAll<Message::PLAYER_LOGIN>(sessionID);
     g_ClientInterface->SendServerLoginResponse(sessionID, result);
     if (result == LOGIN_ACCEPTED)
     {
@@ -317,7 +329,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, GameClientID sessio
     enterEvent.SystemID = slot.SystemID;
     enterEvent.OtherSystemID = NO_SYSTEM_ID;
     enterEvent.PlayerID = sessionID;
-    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &enterEvent);
+    SendToAll<Message::SYSTEM_ENTER>(enterEvent);
 
     ServerCharSelectVerifiedInfo verified;
     verified.VibeHandle = info.VibeHandle;
@@ -496,14 +508,14 @@ void IServerImpl::BaseEnter(UniverseBaseID baseID, GameClientID sessionID)
         StarSystemID const oldSystem = slot.SystemID;
         StarSystemID const newSystem = base->SystemID;
         pub::Controller::SystemExitMessage leaveEvent = { oldSystem, newSystem, sessionID };
-        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &leaveEvent);
+        SendToAll<Message::SYSTEM_EXIT>(leaveEvent);
         slot.SystemID = newSystem;
         // ArrivalObjID and Position stay 0.
         pub::Controller::SystemEnterMessage enterEvent = pub::Controller::SystemEnterMessage();
         enterEvent.SystemID = newSystem;
         enterEvent.OtherSystemID = oldSystem;
         enterEvent.PlayerID = sessionID;
-        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &enterEvent);
+        SendToAll<Message::SYSTEM_ENTER>(enterEvent);
     }
 
     slot.CurrentBase = baseID;
@@ -513,7 +525,7 @@ void IServerImpl::BaseEnter(UniverseBaseID baseID, GameClientID sessionID)
     GetBaseDB()->LoadBase(baseID);
 
     pub::Controller::BaseMessage baseEvent = { baseID, sessionID };
-    Server_ControllerDispatch(0, pub::Controller::Message::BASE_ENTER, &baseEvent);
+    SendToAll<Message::BASE_ENTER>(baseEvent);
 
     if (!SinglePlayer())
     {
@@ -546,7 +558,7 @@ void IServerImpl::BaseExit(UniverseBaseID baseID, GameClientID sessionID)
     }
 
     pub::Controller::BaseMessage exitEvent = { baseID, sessionID };
-    Server_ControllerDispatch(0, pub::Controller::Message::BASE_EXIT, &exitEvent);
+    SendToAll<Message::BASE_EXIT>(exitEvent);
     GetBaseDB()->UnloadBase(baseID);
     g_Players[sessionID].AutoSave();
 
@@ -566,7 +578,7 @@ void IServerImpl::LocationEnter(BaseRoomID locationID, GameClientID sessionID)
     g_Players[sessionID].CurrentLocation = locationID;
     GetBaseDB()->EnterLocation(sessionID, locationID);
     pub::Controller::LocationMessage roomEvent = { locationID, sessionID };
-    Server_ControllerDispatch(0, pub::Controller::Message::LOCATION_ENTER, &roomEvent);
+    SendToAll<Message::LOCATION_ENTER>(roomEvent);
 }
 
 // A player who is not in this room is disconnected in multiplayer.
@@ -582,7 +594,7 @@ void IServerImpl::LocationExit(BaseRoomID locationID, GameClientID sessionID)
         return;
     }
     pub::Controller::LocationMessage roomEvent = { locationID, sessionID };
-    Server_ControllerDispatch(0, pub::Controller::Message::LOCATION_EXIT, &roomEvent);
+    SendToAll<Message::LOCATION_EXIT>(roomEvent);
     GetBaseDB()->ExitLocation(sessionID, locationID);
     g_Players[sessionID].CurrentLocation = NO_ROOM_ID;
 }
@@ -616,13 +628,13 @@ void IServerImpl::GFObjSelect(unsigned int characterID, GameClientID sessionID)
     if (!IsSetID(currentBase)) return;
     if (Universe::GetBase(currentBase) == nullptr) return;
     pub::Controller::BarCharacterSelectMessage selectEvent = { characterID, sessionID };
-    Server_ControllerDispatch(0, pub::Controller::Message::GF_OBJ_SELECT, &selectEvent);
+    SendToAll<Message::GF_OBJ_SELECT>(selectEvent);
 }
 // Retail: 0x06d17c30
 void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& /*info*/, GameClientID sessionID)
 {
     pub::Controller::GoodVaporizedMessage msgData = { sessionID };
-    Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_VAPORIZED, &msgData);
+    SendToAll<Message::GF_GOOD_VAPORIZED>(msgData);
 }
 // Retail: 0x06d45770
 void IServerImpl::MissionResponse(unsigned int offerID, pub::Controller::MissionOfferKind offerKind,
@@ -633,7 +645,7 @@ void IServerImpl::MissionResponse(unsigned int offerID, pub::Controller::Mission
     message.OfferID = offerID;
     message.Accepted = accepted;
     message.PlayerID = sessionID;
-    Server_ControllerDispatch(0, pub::Controller::Message::MISSION_RESPONSE, &message);
+    SendToAll<Message::MISSION_RESPONSE>(message);
 }
 // The session and the size are not tested.
 // Retail: 0x06d45840
@@ -644,17 +656,11 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, GameClientI
     TradeResponseInfo info;
     info.Unmarshal(&buffer);
 
-    struct TradeResponseMessage
-    {
-        CGoodDescList OfferedGoods;
-        CGoodDescList RequestedGoods;
-        GameClientID SessionID;
-    };
     TradeResponseMessage message;
     message.OfferedGoods = info.OfferedGoods;                     // adds the goods to the empty list
     message.RequestedGoods = info.RequestedGoods;
     message.SessionID = sessionID;
-    Server_ControllerDispatch(0, pub::Controller::Message::TRADE_RESPONSE, &message);
+    SendToAll<Message::TRADE_RESPONSE>(message);
 }
 
 // The cash request comes next.
@@ -663,7 +669,7 @@ void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, GameClientID sessionID)
 {
     AntiCheat::OnGoodBuy(info, sessionID);
     pub::Controller::GoodBuyMessage msgData = { info.BaseID, info.GoodID, info.Count, sessionID };
-    Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_BUY, &msgData);
+    SendToAll<Message::GF_GOOD_BUY>(msgData);
 }
 // The removal of the item comes next.
 // Retail: 0x06d17bf0
@@ -671,7 +677,7 @@ void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, GameClientID sessionID)
 {
     AntiCheat::OnGoodSell(info, sessionID);
     pub::Controller::GoodSellMessage msgData = { info.BaseID, info.GoodID, info.Count, sessionID };
-    Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_SELL, &msgData);
+    SendToAll<Message::GF_GOOD_SELL>(msgData);
 }
 
 // Retail: 0x06d459d0
@@ -699,18 +705,18 @@ void IServerImpl::MissionSaveB(GameClientID sessionID, unsigned long missionID)
 void IServerImpl::InterfaceItemUsed(GameClientID sessionID, unsigned int itemID)
 {
     pub::Controller::InterfaceItemUsedMessage msgData = { sessionID, itemID };
-    Server_ControllerDispatch(0, pub::Controller::Message::INTERFACE_ITEM_USED, &msgData);
+    SendToAll<Message::INTERFACE_ITEM_USED>(msgData);
 }
 void IServerImpl::AbortMission(GameClientID sessionID, unsigned int missionID)
 {
     pub::Controller::AbortMissionMessage msgData = { sessionID, missionID };
-    Server_ControllerDispatch(0, pub::Controller::Message::ABORT_MISSION, &msgData);
+    SendToAll<Message::ABORT_MISSION>(msgData);
     g_ServerStats.AbortMissionCount++;
 }
 void IServerImpl::RTCDone(GameClientID sessionID, unsigned int rtcID)
 {
     pub::Controller::RTCDoneMessage msgData = { sessionID, rtcID };
-    Server_ControllerDispatch(0, pub::Controller::Message::RTC_DONE, &msgData);
+    SendToAll<Message::RTC_DONE>(msgData);
 }
 
 // Single player only; between 0 and 2.

@@ -39,6 +39,9 @@
 #include "../ServerPluginEvents.h"
 #include "Common/DecompExtended.h"
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Constants local to this file.
 namespace
 {
@@ -814,7 +817,7 @@ float CSrvEqObj::AskDeathFuseLifetime()
     ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
     ev.ObjID = GetID();
     GetType(ev.ObjType);
-    Server_ControllerDispatch(0, pub::Controller::Message::DEATH_FUSE_LIT, &ev);
+    SendToAll<Message::DEATH_FUSE_LIT>(ev);
     return ev.Lifetime;
 }
 
@@ -867,7 +870,7 @@ bool CSrvEqObj::Destroy(DestroyType kind, WorldObjectID objID)
     ev.Position = GetPosition();
     if (kind == DESTROY_FUSE)
         CollectDroppableEquip(ev.DroppedEquip);
-    Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DESTROYED, &ev);
+    SendToAll<Message::OBJECT_DESTROYED>(ev);
 
     GetOwnerSystem()->OnObjectDestroyed(this, kind);
     DestroyNotify();

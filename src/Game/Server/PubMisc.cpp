@@ -37,6 +37,9 @@
 #include "Common/INIReader.h"
 #include "Server/Controller.h"
 
+using pub::Controller::Message;
+using pub::Controller::SendTo;
+
 // Constants and variables local to this file.
 namespace
 {
@@ -85,10 +88,7 @@ void Server_ExpireTimers(float dt)
     }
 
     for (Timer const& timer : expired)
-    {
-        Server_ControllerDispatch(timer.TargetController, pub::Controller::Message::TIMER_EXPIRED,
-                                  &timer.Expired);
-    }
+        SendTo<Message::TIMER_EXPIRED>(timer.TargetController, timer.Expired);
 }
 
 namespace pub

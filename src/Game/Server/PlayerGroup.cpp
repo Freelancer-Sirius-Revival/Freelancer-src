@@ -29,6 +29,9 @@
 #include <wchar.h>
 #include <stdarg.h>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 class IClient;
 
 // All groups by id.
@@ -130,8 +133,7 @@ bool CPlayerGroup::AddMember(GameClientID playerID)
     m_Members.insert(playerID);
     g_Players.SendGroupID(playerID, m_GroupID);
     joiner.Group = this;
-    GameClientID joinEvent = playerID;
-    Server_ControllerDispatch(0, pub::Controller::Message::GROUP_MEMBER_JOINED, &joinEvent);
+    SendToAll<Message::GROUP_MEMBER_JOINED>(playerID);
 
     // The ship carries the id of its group.
     CSrvGameObject const* const shipObj = Server_LookupGameObject(joiner.ShipObjectID);
@@ -157,8 +159,7 @@ bool CPlayerGroup::DelMember(GameClientID playerID)
     if (found == m_Members.end())
         return false;
 
-    GameClientID leaveEvent = playerID;
-    Server_ControllerDispatch(0, pub::Controller::Message::GROUP_MEMBER_LEFT, &leaveEvent);
+    SendToAll<Message::GROUP_MEMBER_LEFT>(playerID);
     m_Members.erase(found);
 
     PlayerData& leaver = g_Players[playerID];                                // not tested

@@ -41,6 +41,9 @@
 #include <list>
 #include <cwchar>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Constants and variables local to this file.
 namespace
 {
@@ -59,7 +62,7 @@ int Server_RequestFreeTerminal(WorldObjectID dockTargetID, GameClientID playerID
     pub::Controller::FreeTerminalRequestMessage msg;
     msg.DockTargetID = dockTargetID;
     msg.PlayerID = playerID;
-    Server_ControllerDispatch(0, pub::Controller::Message::FREE_TERMINAL_REQUEST, &msg);
+    SendToAll<Message::FREE_TERMINAL_REQUEST>(msg);
     return s_ReportedFreeTerminal;
 }
 

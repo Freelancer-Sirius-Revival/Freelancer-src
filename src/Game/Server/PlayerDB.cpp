@@ -49,6 +49,9 @@
 #include "Common/RenderDisplayList.h"
 #include <cstddef>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Constants and variables local to this file.
 namespace
 {
@@ -1357,8 +1360,7 @@ void PlayerDB::Logout(GameClientID sessionID)
 
     Cleanup(sessionID);
 
-    GameClientID logoutPayload = sessionID;
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &logoutPayload);
+    SendToAll<Message::PLAYER_LOGOUT>(sessionID);
 
     ++g_ServerStats.LogoutCount;
 

@@ -23,6 +23,9 @@
 #include <list>
 #include <vector>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Constants and settings local to this file.
 namespace
 {
@@ -516,7 +519,7 @@ bool CSrvEqObj::GetDroppedDesc(CEquip const* equip, DamageEntry::SubObjFate fate
         event.InflictorID = damage.InflictorID;
         event.Cause = damage.Cause;
         equip->GetEquipDesc(event.Desc);
-        Server_ControllerDispatch(0, pub::Controller::Message::EQUIP_DROP_LOOT, &event);
+        SendToAll<Message::EQUIP_DROP_LOOT>(event);
         outDesc = event.Desc;
     }
     else
@@ -1102,7 +1105,7 @@ void CSrvEqObj::ReportDamage(DamageList const& damage, DamageEntry const& entry,
     ev.Damage = hitPts - entry.HitPts;
     ev.RelativeDamage = maxHitPts != 0.0 ? (float)(ev.Damage / maxHitPts) : 0.0f;
     ev.RelativeHealth = maxHitPts != 0.0 ? (float)(entry.HitPts / maxHitPts) : 0.0f;
-    Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &ev);
+    SendToAll<Message::OBJECT_DAMAGED>(ev);
 
     BehaviorDamageEvent record;
     record.SystemID = ev.SystemID;

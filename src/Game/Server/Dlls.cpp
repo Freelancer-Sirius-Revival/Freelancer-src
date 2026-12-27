@@ -29,6 +29,9 @@
 #include "Content/Content.h"
 #include <cstddef>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Variables local to this file.
 namespace
 {
@@ -186,8 +189,9 @@ namespace
         if (elapsed < period)
             return;
 
-        float heartbeatSeconds = (float)(floor(elapsed / period) * period);
-        controller.InterfacePtr->HandleMessage(pub::Controller::Message::HEARTBEAT, &heartbeatSeconds);
+        pub::Controller::MessageRecord<Message::HEARTBEAT>::Type heartbeatSeconds =
+            (float)(floor(elapsed / period) * period);
+        controller.InterfacePtr->HandleMessage(Message::HEARTBEAT, &heartbeatSeconds);
         controller.HeartbeatAccum -= heartbeatSeconds;
     }
 } // namespace
@@ -341,8 +345,7 @@ void Server_LoadInitialDlls(const char* iniPath)
 // Sends to one controller, or to all when flid has no value bits. PUB_RESULT_NOT_FOUND for an
 // unknown controller.
 // Retail: 0x06d44080
-extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Controller::Message msgID,
-                                                 const void* msgData)
+int Server_ControllerDispatch(unsigned int flid, Message msgID, const void* msgData)
 {
     RefreshLoadingProgress();
     if (!IsSetID(flid))
@@ -376,8 +379,7 @@ void Server_ControllerDestroy(unsigned int flid)
         if (controller->Flid == flid)
         {
             s_DestroyPending.push_back(controller);
-            unsigned int destroyedFlid = controller->Flid;
-            Server_ControllerDispatch(0, pub::Controller::Message::CONTROLLER_DESTROYED, &destroyedFlid);
+            SendToAll<Message::CONTROLLER_DESTROYED>(controller->Flid);
         }
     }
 }
