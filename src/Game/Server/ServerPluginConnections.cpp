@@ -24,7 +24,7 @@ int __cdecl ServerPluginGetConnection(unsigned int clientID, DecompConnectionInf
     if (info == nullptr || info->Size < sizeof(DecompConnectionInfo) || g_ClientInterface == nullptr)
         return 0;
     DecompConnectionInfo result = {sizeof(DecompConnectionInfo), clientID};
-    if (!g_ClientInterface->GetConnection(clientID, result))
+    if (!g_ClientInterface->GetConnection((GameClientID)clientID, result))
         return 0;
     *info = result;
     return 1;
@@ -40,9 +40,9 @@ void ServerPluginsSetFrameTime(unsigned int milliseconds)
     s_FrameTime = milliseconds;
 }
 
-unsigned int ServerPluginsLogoutDelay(unsigned int clientID)
+unsigned int ServerPluginsLogoutDelay(GameClientID clientID)
 {
-    DecompServerConnectionLostArgs args = {sizeof(args), clientID, 0};
+    DecompServerConnectionLostArgs args = {sizeof(args), (unsigned int)clientID, 0};
     ServerPluginsRunHooks(DECOMP_SERVER_CONNECTION_LOST, DECOMP_HOOK_BEFORE, &args);
     return (std::min)(args.DelayMs, MAX_LOGOUT_DELAY_MS);
 }

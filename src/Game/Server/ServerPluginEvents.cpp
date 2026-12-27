@@ -25,7 +25,7 @@ bool ServerPluginsAddDamageEntry(CSrvGameObject const& object, DamageList& damag
     if (hasHooks)
     {
         args.ObjectID = object.GetID();
-        args.ClientID = object.Csimple()->GetOwnerPlayer();
+        args.ClientID = (unsigned int)object.Csimple()->GetOwnerPlayer();
         args.Damage = &damage;
         args.SubObjectID = subObjID;
         args.PreviousHitPts = previousHitPts;
@@ -44,7 +44,7 @@ bool ServerPluginsExplosionHit(CSrvEqObj const& object, DamageList& damage)
 {
     DecompServerDamageArgs args = {sizeof(args)};
     args.ObjectID = object.GetID();
-    args.ClientID = object.OwnerPlayer();
+    args.ClientID = (unsigned int)object.OwnerPlayer();
     args.Damage = &damage;
     return ServerPluginsRunHooks(DECOMP_SERVER_EXPLOSION_HIT, DECOMP_HOOK_BEFORE, &args);
 }
@@ -69,7 +69,7 @@ bool ServerPluginsShipDestroyed(CSrvEqObj const& object, DestroyType kind, unsig
         return false;
     DecompServerShipDestroyedArgs args = {sizeof(args)};
     args.ObjectID = object.GetID();
-    args.ClientID = object.OwnerPlayer();
+    args.ClientID = (unsigned int)object.OwnerPlayer();
     args.Kind = (unsigned int)kind;
     args.KillerID = killerID;
     args.Damage = cause;

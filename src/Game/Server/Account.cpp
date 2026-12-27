@@ -40,7 +40,7 @@ CAccount::CAccount()
     , Locked(false)
     , NotBanned(true)
     , Admin(false)
-    , ClientID(0)
+    , ClientID(NO_CLIENT_ID)
 {
 }
 
@@ -91,7 +91,7 @@ void CAccount::InitFromFolder(const char* folderPath)
 // Retail: 0x06d56dd0
 void CAccount::ForceLogout()
 {
-    if (ClientID == 0)
+    if (ClientID == NO_CLIENT_ID)
     {
         return;
     }

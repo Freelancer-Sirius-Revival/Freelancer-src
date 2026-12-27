@@ -385,7 +385,7 @@ void PlayerDB::Free()
 }
 
 // null for an unused slot
-PlayerSlot* __cdecl PlayerDB_GetPlayer(unsigned int sessionID)
+PlayerSlot* __cdecl PlayerDB_GetPlayer(GameClientID sessionID)
 {
     if (!g_Players.IsValid(sessionID))
     {
@@ -401,7 +401,7 @@ unsigned int __cdecl PlayerDB_GetMaxPlayers()
 
 // The player leaves the room and the base.
 // Retail: 0x06d18880
-void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID)
+void PlayerDB_LeaveBase(PlayerData& slot, GameClientID sessionID)
 {
     if (IsSetID(slot.CurrentBase))
     {
@@ -416,11 +416,12 @@ void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID)
     // EnteredBaseID stays.
 }
 
-void PlayerDB_RemoveFromPlayerLists(unsigned int sessionID)
+void PlayerDB_RemoveFromPlayerLists(GameClientID sessionID)
 {
     unsigned int const maxPlayers = g_Players.GetMaxPlayerCount();
-    for (unsigned int other = 1; other <= maxPlayers; ++other)
+    for (unsigned int number = 1; number <= maxPlayers; ++number)
     {
+        GameClientID const other = (GameClientID)number;
         if (g_Players.IsValid(other) && other != sessionID)
             g_ClientInterface->SendServerPlayerListRemove(other, sessionID);
     }
@@ -444,27 +445,27 @@ const char* PlayerDB::GetServerSig() const
 
 // Session ids start at 1. false for an unused slot.
 // Retail: 0x06ce1a00
-bool PlayerDB::IsValid(const unsigned int& id) const
+bool PlayerDB::IsValid(const GameClientID& id) const
 {
-    if (id == 0 || id - 1 >= m_PlayerSlots.size()) return false;
-    return m_PlayerSlots[id - 1].ClientID != 0;
+    if (id == NO_CLIENT_ID || (unsigned int)id - 1 >= m_PlayerSlots.size()) return false;
+    return m_PlayerSlots[(unsigned int)id - 1].ClientID != NO_CLIENT_ID;
 }
 
 // Retail: 0x06ce1a40
-bool PlayerDB::IsValidShipOwner(const unsigned int& playerID, const unsigned int& shipFlid) const
+bool PlayerDB::IsValidShipOwner(const GameClientID& playerID, const unsigned int& shipFlid) const
 {
     if (!IsValid(playerID)) return false;
-    return m_PlayerSlots[playerID - 1].ShipObjectID == shipFlid;
+    return m_PlayerSlots[(unsigned int)playerID - 1].ShipObjectID == shipFlid;
 }
 
-PlayerData& PlayerDB::operator[](const unsigned int& id)
+PlayerData& PlayerDB::operator[](const GameClientID& id)
 {
-    return m_PlayerSlots[id - 1];
+    return m_PlayerSlots[(unsigned int)id - 1];
 }
 
-unsigned int PlayerDB::ToIndex(unsigned int sessionID)
+unsigned int PlayerDB::ToIndex(GameClientID sessionID)
 {
-    return (sessionID > 0) ? sessionID - 1 : 0;
+    return (sessionID != NO_CLIENT_ID) ? (unsigned int)sessionID - 1 : 0;
 }
 
 std::wstring& PlayerDB::GetMOTD()
@@ -810,7 +811,7 @@ void PlayerDB::DeleteAccount(CaseInsensitiveWString const& accountName)
         account = it->second;
     }
 
-    if (account != nullptr && account->ClientID != 0)
+    if (account != nullptr && account->ClientID != NO_CLIENT_ID)
     {
         g_ClientInterface->DisconnectClient(account->ClientID);
     }
@@ -957,7 +958,7 @@ void PlayerDB::LockAccountAccess(CaseInsensitiveWString const& accountName)
     CAccount* const account = FindAccountFromName(accountName);
     if (account == nullptr)
         return;
-    if (account->ClientID != 0)
+    if (account->ClientID != NO_CLIENT_ID)
         g_ClientInterface->DisconnectClient(account->ClientID);
     account->Locked = true;
 }
@@ -1000,12 +1001,12 @@ CAccount* PlayerDB::FindAccountFromCharacterID(CaseInsensitiveString const& char
 }
 
 // Retail: 0x06d52b40
-CAccount* PlayerDB::FindAccountFromClientID(unsigned int clientID) const
+CAccount* PlayerDB::FindAccountFromClientID(GameClientID clientID) const
 {
     // Freelancer 1.1 does not test clientID.
-    if (clientID == 0) return nullptr;
-    if (clientID > m_PlayerSlots.size()) return nullptr;
-    return m_PlayerSlots[clientID - 1].Account;
+    if (clientID == NO_CLIENT_ID) return nullptr;
+    if ((unsigned int)clientID > m_PlayerSlots.size()) return nullptr;
+    return m_PlayerSlots[(unsigned int)clientID - 1].Account;
 }
 
 // Retail: 0x06d52b60
@@ -1109,7 +1110,7 @@ void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& o
 }
 
 // Retail: 0x06d532f0
-LoginStatus PlayerDB::Login(const LoginInfo& info, unsigned int sessionID)
+LoginStatus PlayerDB::Login(const LoginInfo& info, GameClientID sessionID)
 {
     const wchar_t* loginName = info.AccountName;
     if (m_PlayerSlots.empty()) return LOGIN_NO_ACCOUNT;
@@ -1135,7 +1136,7 @@ PlayerData* PlayerDB::TraverseActive(PlayerData* current)
     PlayerData* start = (current == nullptr) ? m_PlayerSlots.data() : current + 1;
     for (PlayerData* slot = start; slot < end; ++slot)
     {
-        if (slot->ClientID != 0) return slot;
+        if (slot->ClientID != NO_CLIENT_ID) return slot;
     }
     return nullptr;
 }
@@ -1143,7 +1144,7 @@ PlayerData* PlayerDB::TraverseActive(PlayerData* current)
 // Creates the account when it does not exist and the client asks for it. In multiplayer the
 // account name must be equal to the one in the "name" file. sessionID is not tested.
 // Retail: 0x06d533a0
-LoginStatus PlayerDB::LoadUserData(const LoginInfo& info, unsigned int sessionID)
+LoginStatus PlayerDB::LoadUserData(const LoginInfo& info, GameClientID sessionID)
 {
     char accountDir[MAX_PATH];
     Server_BuildAccountDir(accountDir, info.AccountName);
@@ -1181,7 +1182,7 @@ LoginStatus PlayerDB::LoadUserData(const LoginInfo& info, unsigned int sessionID
             RegisterAccountFolder(accountDir, nullptr);
     }
 
-    return m_PlayerSlots[sessionID - 1].LoginAccount(accountDir, info,
+    return m_PlayerSlots[(unsigned int)sessionID - 1].LoginAccount(accountDir, info,
                                                       sessionID);
 }
 
@@ -1282,7 +1283,7 @@ bool PlayerDB::CreateAccount(const LoginInfo& info)
 // false when the file exists already or the save fails. An account with g_MaxCharacters returns
 // true without a new character.
 // Retail: 0x06d53fd0
-bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int sessionID)
+bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, GameClientID sessionID)
 {
     std::string hashedID = ComputeHashedCharacterID(std::wstring(info.Name));
     char fileName[MAX_PATH];
@@ -1298,7 +1299,7 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int 
     }
 
     // sessionID is not tested.
-    PlayerData* player = &m_PlayerSlots[sessionID - 1];
+    PlayerData* player = &m_PlayerSlots[(unsigned int)sessionID - 1];
     CAccount* account = player->Account;
     // A login without an account leaves a used slot.
     if (account == nullptr)
@@ -1331,11 +1332,11 @@ void PlayerDB::AddCharacter(CAccount* account, const wchar_t* name)
 
 // The player leaves the system and the base, and his trade ends.
 // Retail: 0x06d54340
-void PlayerDB::Cleanup(unsigned int sessionID)
+void PlayerDB::Cleanup(GameClientID sessionID)
 {
-    if (sessionID == 0 || sessionID > m_PlayerSlots.size()) return;
+    if (sessionID == NO_CLIENT_ID || (unsigned int)sessionID > m_PlayerSlots.size()) return;
 
-    PlayerData& slot = m_PlayerSlots[sessionID - 1];
+    PlayerData& slot = m_PlayerSlots[(unsigned int)sessionID - 1];
 
     PlayerDB_LeaveSystem(slot, sessionID);
     PlayerDB_LeaveBase(slot, sessionID);
@@ -1349,10 +1350,10 @@ void PlayerDB::Cleanup(unsigned int sessionID)
 // Saves in multiplayer, then tells the controllers, the group and the other players, and frees
 // the slot.
 // Retail: 0x06d543c0
-void PlayerDB::Logout(unsigned int sessionID)
+void PlayerDB::Logout(GameClientID sessionID)
 {
-    if (sessionID == 0 || sessionID > m_PlayerSlots.size()) return;
-    PlayerData& slot = m_PlayerSlots[sessionID - 1];
+    if (sessionID == NO_CLIENT_ID || (unsigned int)sessionID > m_PlayerSlots.size()) return;
+    PlayerData& slot = m_PlayerSlots[(unsigned int)sessionID - 1];
 
     // before the slot loses its data
     if (!SinglePlayer())
@@ -1362,7 +1363,7 @@ void PlayerDB::Logout(unsigned int sessionID)
 
     Cleanup(sessionID);
 
-    unsigned int logoutPayload = sessionID;
+    GameClientID logoutPayload = sessionID;
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &logoutPayload);
 
     ++g_ServerStats.LogoutCount;
@@ -1404,11 +1405,11 @@ void PlayerDB::LogoutAll()
 // null for an unused slot and for a multiplayer session without a character. The text belongs to
 // the reputation of the player.
 // Retail: 0x06d54640
-const wchar_t* PlayerDB::GetActiveCharacterName(unsigned int sessionID) const
+const wchar_t* PlayerDB::GetActiveCharacterName(GameClientID sessionID) const
 {
-    if (sessionID == 0 || sessionID > m_PlayerSlots.size()) return nullptr;
-    const PlayerData& slot = m_PlayerSlots[sessionID - 1];
-    if (slot.ClientID == 0) return nullptr;
+    if (sessionID == NO_CLIENT_ID || (unsigned int)sessionID > m_PlayerSlots.size()) return nullptr;
+    const PlayerData& slot = m_PlayerSlots[(unsigned int)sessionID - 1];
+    if (slot.ClientID == NO_CLIENT_ID) return nullptr;
     if (IsMPServer() && !slot.SelectedCharacter.IsValid()) return nullptr;
     return slot.GetCharacterName();
 }
@@ -1419,7 +1420,7 @@ unsigned int PlayerDB::CountPlayersInSystem(StarSystemID systemID) const
     unsigned int count = 0;
     for (PlayerData const& slot : m_PlayerSlots)
     {
-        if (slot.ClientID != 0 && slot.SystemID == systemID)
+        if (slot.ClientID != NO_CLIENT_ID && slot.SystemID == systemID)
         {
             count++;
         }
@@ -1435,18 +1436,18 @@ void PlayerDB::SetMOTD(std::wstring const& message)
 
     for (unsigned int index = 1; index <= m_PlayerSlots.size(); ++index)
     {
-        if (m_PlayerSlots[index - 1].ClientID != 0)
+        if (m_PlayerSlots[index - 1].ClientID != NO_CLIENT_ID)
         {
-            g_ClientInterface->SendServerMiscObjUpdateMotd(index, message);
+            g_ClientInterface->SendServerMiscObjUpdateMotd((GameClientID)index, message);
         }
     }
 }
 
 // Retail: 0x06d54840
-unsigned int PlayerDB::GetGroupID(unsigned int playerID)
+unsigned int PlayerDB::GetGroupID(GameClientID playerID)
 {
     if (!IsValid(playerID)) return 0;
-    CPlayerGroup* groupPtr = m_PlayerSlots[playerID - 1].Group;
+    CPlayerGroup* groupPtr = m_PlayerSlots[(unsigned int)playerID - 1].Group;
     if (groupPtr != nullptr)
     {
         return groupPtr->GetID();
@@ -1456,25 +1457,27 @@ unsigned int PlayerDB::GetGroupID(unsigned int playerID)
 
 // To all players.
 // Retail: 0x06d54890
-void PlayerDB::SendGroupID(unsigned int playerID, unsigned int groupID)
+void PlayerDB::SendGroupID(GameClientID playerID, unsigned int groupID)
 {
     unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
     for (unsigned int i = 1; i <= maxPlayers; i++)
     {
-        if (!IsValid(i)) continue;
-        g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(i, playerID, groupID);
+        GameClientID const receiver = (GameClientID)i;
+        if (!IsValid(receiver)) continue;
+        g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(receiver, playerID, groupID);
     }
 }
 
 // To all players.
 // Retail: 0x06d54900
-void PlayerDB::SendSystemID(unsigned int playerID, StarSystemID systemID)
+void PlayerDB::SendSystemID(GameClientID playerID, StarSystemID systemID)
 {
     unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
     for (unsigned int i = 1; i <= maxPlayers; i++)
     {
-        if (!IsValid(i)) continue;
-        g_ClientInterface->SendServerMiscObjUpdateSystem(i, playerID, systemID);
+        GameClientID const receiver = (GameClientID)i;
+        if (!IsValid(receiver)) continue;
+        g_ClientInterface->SendServerMiscObjUpdateSystem(receiver, playerID, systemID);
     }
 }
 

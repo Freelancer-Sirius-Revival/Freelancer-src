@@ -129,24 +129,24 @@ namespace
 struct ChatGroupControl
 {
     unsigned int Type;
-    unsigned int ClientID;    // the low 16 bits
+    GameClientID ClientID;    // the low 16 bits
 };
 
 // Helpers local to this file.
 namespace
 {
-    void ChatGroup_Send(unsigned int recipient, BaseGroupMessage::Type type, unsigned int clientID)
+    void ChatGroup_Send(GameClientID recipient, BaseGroupMessage::Type type, GameClientID clientID)
     {
         ChatGroupControl payload;
         payload.Type = type;
-        payload.ClientID = clientID & CHAT_PLAYER_MASK;
+        payload.ClientID = (GameClientID)((unsigned int)clientID & CHAT_PLAYER_MASK);
         g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(recipient),
                                                   ChatID(ChatAddress::GROUP_CONTROL), sizeof(payload), &payload);
     }
 
     // name can be null; otherwise it must be that of the invited player, without regard to case.
     // Retail: 0x06d19f20
-    void ChatGroup_Invite(unsigned int inviter, unsigned int invitee, const wchar_t* name)
+    void ChatGroup_Invite(GameClientID inviter, GameClientID invitee, const wchar_t* name)
     {
         // The sender can be the console, which has no player.
         if (!g_Players.IsValid(inviter) || !g_Players.IsValid(invitee))
@@ -194,7 +194,7 @@ namespace
 
     // The player must have an invitation. He leaves his old group first.
     // Retail: 0x06d1a2e0
-    void ChatGroup_Join(unsigned int joiner, unsigned int inviter, const wchar_t* name)
+    void ChatGroup_Join(GameClientID joiner, GameClientID inviter, const wchar_t* name)
     {
         // The sender can be the console, which has no player.
         if (!g_Players.IsValid(joiner) || !g_Players.IsValid(inviter))
@@ -243,7 +243,7 @@ namespace
     }
 
     // Retail: 0x06d1a6b0
-    void ChatGroup_Leave(unsigned int player)
+    void ChatGroup_Leave(GameClientID player)
     {
         // The sender can be the console, which has no player.
         if (!g_Players.IsValid(player))
@@ -443,7 +443,7 @@ namespace
             return false;
         CaseInsensitiveWString name((*args)[2].c_str());
         CAccount const* const account = g_Players.FindAccountFromCharacterName(name);
-        if (account != nullptr && account->ClientID != 0)
+        if (account != nullptr && account->ClientID != NO_CLIENT_ID)
             ChatGroup_Invite(ctx->Sender.GetPlayerID(), account->ClientID, (*args)[2].c_str());
         return true;
     }
@@ -458,7 +458,7 @@ namespace
             return false;
         CaseInsensitiveWString name((*args)[2].c_str());
         CAccount const* const account = g_Players.FindAccountFromCharacterName(name);
-        if (account != nullptr && account->ClientID != 0)
+        if (account != nullptr && account->ClientID != NO_CLIENT_ID)
             ChatGroup_Join(ctx->Sender.GetPlayerID(), account->ClientID, (*args)[2].c_str());
         return true;
     }
@@ -556,7 +556,7 @@ namespace
     // "/teleport <x> <y> <z>": moves the ship of an admin. The answer tells why it is refused.
     bool __cdecl ChatCommand_Teleport(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
-        const unsigned int playerID = ctx->Sender.GetPlayerID();
+        const GameClientID playerID = ctx->Sender.GetPlayerID();
         if (((ctx->Sender.ID >> CHAT_CHANNEL_SHIFT) & CHAT_CHANNEL_MASK) != 0 || !g_Players.IsValid(playerID))
             return true;
         PlayerData const& player = g_Players[playerID];
@@ -615,14 +615,14 @@ namespace
     // The targets. Each function sends message.Encoded and gives message.Text to its hook.
 
     // To a player or the console.
-    void SendPrivateChat(ChatID sender, ChatID target, unsigned int senderWord, ChatMessage& message)
+    void SendPrivateChat(ChatID sender, ChatID target, GameClientID senderWord, ChatMessage& message)
     {
         if (g_PrivateChatHook != nullptr)
         {
             if (sender.ID == ChatAddress::CONSOLE)
-                g_PrivateChatHook(message.Text, (int)target.GetPlayerID());
+                g_PrivateChatHook(message.Text, target.GetPlayerID());
             else if (target.ID == ChatAddress::CONSOLE)
-                g_PrivateChatHook(message.Text, (int)senderWord);
+                g_PrivateChatHook(message.Text, senderWord);
         }
         bool const targetIsPlayer = g_Players.IsValid(target.GetPlayerID());
         if (targetIsPlayer)
@@ -633,7 +633,7 @@ namespace
     }
 
     // Only for admins and the console.
-    void SendUniverseChat(ChatID target, PlayerData const* senderSlot, unsigned int senderWord, ChatMessage& message)
+    void SendUniverseChat(ChatID target, PlayerData const* senderSlot, GameClientID senderWord, ChatMessage& message)
     {
         if (senderSlot != nullptr &&
             !senderSlot->Account->Admin)
@@ -642,7 +642,7 @@ namespace
             return;
         }
         if (g_UniverseChatHook != nullptr)
-            g_UniverseChatHook(message.Text, (int)senderWord);
+            g_UniverseChatHook(message.Text, senderWord);
         for (PlayerData* slot = g_Players.TraverseActive(nullptr); slot != nullptr;
              slot = g_Players.TraverseActive(slot))
         {
@@ -675,7 +675,7 @@ namespace
     }
 
     // To the players whose objects the sender sees, and to the sender.
-    void SendLocalChat(ChatID sender, ChatID target, PlayerData const* senderSlot, unsigned int senderWord,
+    void SendLocalChat(ChatID sender, ChatID target, PlayerData const* senderSlot, GameClientID senderWord,
                        ChatMessage& message)
     {
         if (senderSlot == nullptr)
@@ -688,9 +688,9 @@ namespace
         SysDB::SysMapType::iterator found = SysDB::g_SysMap.find(senderSlot->SystemID);
         if (found != SysDB::g_SysMap.end())
         {
-            std::set<unsigned int> owners;
+            std::set<GameClientID> owners;
             found->second.CollectCreatedOwners(senderWord, &owners);
-            std::set<unsigned int>::const_iterator it = owners.begin();
+            std::set<GameClientID>::const_iterator it = owners.begin();
             for (; it != owners.end(); ++it)
             {
                 g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(*it), target,
@@ -733,7 +733,7 @@ namespace
     }
 
     // An invitation, a join or a leave. Data of another size is ignored.
-    void HandleGroupControl(unsigned int playerID, const void* data, unsigned long size)
+    void HandleGroupControl(GameClientID playerID, const void* data, unsigned long size)
     {
         if (size != sizeof(ChatGroupControl))
             return;
@@ -861,7 +861,7 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
         size = context.Size;
     }
 
-    const unsigned int senderWord = sender.GetPlayerID();
+    const GameClientID senderWord = sender.GetPlayerID();
     PlayerData const* const senderSlot = g_Players.IsValid(senderWord) ? &g_Players[senderWord] : nullptr;
     if (!EncodeWithSenderName(senderSlot, data, size, message))
         return;
@@ -908,7 +908,7 @@ void IServerImpl::SubmitChat(ChatID sender, unsigned long size, const void* data
 }
 
 // The hooks get the decoded text.
-typedef void (__cdecl *ChatHookFn)(wchar_t*, int);
+typedef void (__cdecl *ChatHookFn)(wchar_t*, GameClientID);
 typedef void (__cdecl *SystemChatHookFn)(wchar_t*, StarSystemID);
 
 SERVER_API ChatHookFn g_UniverseChatHook = nullptr;

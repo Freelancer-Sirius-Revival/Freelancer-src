@@ -275,7 +275,7 @@ SERVER_API int __cdecl LoadSystem(const StarSystemID& systemID)
     {
         return -1;
     }
-    sys->AddPlayer(0);
+    sys->AddPlayer(NO_CLIENT_ID);
     return 0;
 }
 

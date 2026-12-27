@@ -654,7 +654,7 @@ namespace Audio
 {
 
 // Retail: 0x06d5eec0
-SERVER_API int __cdecl SetMusic(unsigned int playerID, const Tryptich& track)
+SERVER_API int __cdecl SetMusic(GameClientID playerID, const Tryptich& track)
 {
     // the bits of a float
     float fade;
@@ -665,14 +665,14 @@ SERVER_API int __cdecl SetMusic(unsigned int playerID, const Tryptich& track)
 }
 
 // Retail: 0x06d5ef00
-SERVER_API int __cdecl CancelMusic(unsigned int playerID)
+SERVER_API int __cdecl CancelMusic(GameClientID playerID)
 {
     g_ClientInterface->SendServerCancelMusic(playerID);
     return 0;
 }
 
 // Retail: 0x06d5ef20
-SERVER_API int __cdecl PlaySoundEffect(unsigned int playerID, unsigned int soundID)
+SERVER_API int __cdecl PlaySoundEffect(GameClientID playerID, unsigned int soundID)
 {
     g_ClientInterface->SendServerPlaySoundEffect(playerID, soundID);
     return 0;
@@ -699,7 +699,7 @@ SERVER_API void __cdecl DebugPrint(const char* msg, PubDebugLevel level)
 // Single player only. saveType 1 saves automatically; another value is the string id of the
 // description. playerID is not tested.
 // Retail: 0x06d5efa0
-SERVER_API int __cdecl Save(unsigned int playerID, unsigned int saveType)
+SERVER_API int __cdecl Save(GameClientID playerID, unsigned int saveType)
 {
     if (!::SinglePlayer())
         return 0;

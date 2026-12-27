@@ -40,14 +40,14 @@ namespace
     // never busy.
     double const BANDWIDTH_CEILING = 0.9;
 
-    bool HasBandwidth(unsigned int playerID)
+    bool HasBandwidth(GameClientID playerID)
     {
         return g_ClientInterface->GetLinkSaturation(playerID) < BANDWIDTH_CEILING;
     }
 } // namespace
 
 // Retail: 0x06cf51e0
-CObserver::CObserver(unsigned int playerID)
+CObserver::CObserver(GameClientID playerID)
     : m_Tracked()
     , m_PendingDamageIDs()
 {
@@ -68,7 +68,7 @@ CObserver::~CObserver()
 namespace
 {
     // The client also needs the targets of the ship and of its guns.
-    void SendShipTargets(unsigned int playerID, CShip const* ship)
+    void SendShipTargets(GameClientID playerID, CShip const* ship)
     {
         IObjRW const* const target = ship->GetTarget();
         unsigned short const subTarget = ship->GetSubTarget();
@@ -103,7 +103,7 @@ namespace
 } // namespace
 
 // Sends the packet that creates the object, and its targets.
-void CObserver::SendObjectCreation(unsigned int playerID, CSrvGameObject const* obj)
+void CObserver::SendObjectCreation(GameClientID playerID, CSrvGameObject const* obj)
 {
     CObject* const raw = obj != nullptr ? obj->Cobj() : nullptr;
     if (raw == nullptr)
@@ -172,7 +172,7 @@ void CObserver::SendObjectCreation(unsigned int playerID, CSrvGameObject const* 
 
 // Orders the updates by the time since the last one, the oldest first. An object out of sight is
 // removed from the client instead.
-void CObserver::QueuePositionUpdate(unsigned int playerID, SystemTrackedObject* record, TrackedList& pending)
+void CObserver::QueuePositionUpdate(GameClientID playerID, SystemTrackedObject* record, TrackedList& pending)
 {
     CSrvGameObject const* const obj = record->Object;
     if (!ShouldBeVisible(obj))
@@ -189,7 +189,7 @@ void CObserver::QueuePositionUpdate(unsigned int playerID, SystemTrackedObject* 
     Quaternion const orient = MatrixToQuaternion(obj->GetOrientation());
 
     // The clients of the players report their own ships.
-    if (obj->Csimple()->GetOwnerPlayer() != 0)
+    if (obj->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
         return;
     if (!record->Simulation.CheckForSync(m_Position, position, orient))
         return;
@@ -205,7 +205,7 @@ void CObserver::QueuePositionUpdate(unsigned int playerID, SystemTrackedObject* 
 }
 
 // The prediction goes on from the same position.
-void CObserver::SendPositionUpdate(unsigned int playerID, SystemTrackedObject* record)
+void CObserver::SendPositionUpdate(GameClientID playerID, SystemTrackedObject* record)
 {
     CSrvGameObject const* const obj = record->Object;
 
@@ -233,7 +233,7 @@ void CObserver::SendPositionUpdate(unsigned int playerID, SystemTrackedObject* r
 }
 
 // An object out of sight keeps waiting.
-void CObserver::RetryPendingDamage(unsigned int playerID)
+void CObserver::RetryPendingDamage(GameClientID playerID)
 {
     std::vector<CSrvGameObject*> retry;
     for (unsigned int id : m_PendingDamageIDs)
@@ -267,7 +267,7 @@ void CObserver::Update(double dt)
     if (SinglePlayer())
         return;
 
-    unsigned int const playerID = m_PlayerID;
+    GameClientID const playerID = m_PlayerID;
     m_ElapsedTime += dt;
     CSrvGameObject const* const self = Server_LookupGameObject(g_Players[playerID].ShipObjectID);
     if (self != nullptr)
@@ -363,7 +363,7 @@ namespace
 // Retail: 0x06cf6630
 void CObserver::CreateShipForPlayer(CShipCreateInfo* info, CSrvGameObject* obj)
 {
-    unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
 
     // the client has its own ship already
     if (ownerPlayer == m_PlayerID)
@@ -434,7 +434,7 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind)
     if (node == m_Tracked.end())
     {
         // the own ship of the player
-        unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
+        GameClientID const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
         if (ownerPlayer == m_PlayerID)
         {
             g_ClientInterface->SendServerDestroyObject(m_PlayerID, wire);
@@ -734,7 +734,7 @@ bool CObserver::ShouldBeVisible(CSrvGameObject const* obj) const
     if (SinglePlayer())
         return true;
 
-    unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
 
     if (ownerPlayer == m_PlayerID)
         return true;
@@ -746,7 +746,7 @@ bool CObserver::ShouldBeVisible(CSrvGameObject const* obj) const
     float const dz = objPos.z - m_Position.z;
     float const distSq = dx * dx + dy * dy + dz * dz;
 
-    if (ownerPlayer == 0)
+    if (ownerPlayer == NO_CLIENT_ID)
         return distSq <= s_ViewRadiusSqUnowned;
 
     // A member of the group is visible farther away.
@@ -811,15 +811,15 @@ bool CObserver::IsObjectVisible(CSrvGameObject const* obj)
 }
 
 // Retail: 0x06cf7440
-void CObserver::CollectCreatedOwners(std::set<unsigned int>* owners)
+void CObserver::CollectCreatedOwners(std::set<GameClientID>* owners)
 {
     for (SystemTrackedObject const* const record : m_Tracked)
     {
         CSrvGameObject const* const obj = record->Object;
         if (obj == nullptr)
             continue;
-        unsigned int const owner = obj->Csimple()->GetOwnerPlayer();
-        if (owner == 0)
+        GameClientID const owner = obj->Csimple()->GetOwnerPlayer();
+        if (owner == NO_CLIENT_ID)
             continue;
         if (!record->CreatedOnClient)
             continue;

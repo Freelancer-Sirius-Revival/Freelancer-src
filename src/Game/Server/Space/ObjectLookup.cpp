@@ -57,7 +57,7 @@ void Server_CleanupPhysics()
 // The system can be unknown, because the "system" key of a base in universe.ini is not tested.
 // Then only the visits are stored and SYSTEM_EXIT is sent.
 // Retail: 0x06d00010
-void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID)
+void PlayerDB_LeaveSystem(PlayerData& slot, GameClientID sessionID)
 {
     StarSystemID const systemID = slot.SystemID;
     if (!IsSetID(systemID))
@@ -80,7 +80,7 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Player %u leaves system %s, which does not exist; check the "
               "base's system key in universe.ini\n",
-              __FILE__, __LINE__, sessionID, FormatLogID((unsigned int)systemID, true));
+              __FILE__, __LINE__, (unsigned int)sessionID, FormatLogID((unsigned int)systemID, true));
     }
 
     slot.FlushPendingVisits();
@@ -206,7 +206,7 @@ bool Server_DestroyInTransit(CSrvGameObject* obj)
     ObjectDestroyedMessage event;
     event.KillerID = 0;
     event.SystemID = NO_SYSTEM_ID;
-    event.OwnerPlayer = 0;
+    event.OwnerPlayer = NO_CLIENT_ID;
     event.Kind = DESTROY_VANISH;
     event.Position = {0.0f, 0.0f, 0.0f};
     event.ObjID = obj->GetID();
@@ -336,7 +336,7 @@ CSrvGameObject* Server_LookupLiveObject(unsigned int flid)
 //
 // The system of the player must exist.
 // Retail: 0x06d00830
-void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int* outKind,
+void Server_GetLaunchPosition(GameClientID playerID, unsigned int* outObjID, int* outKind,
                               Vector* outPos, Quaternion* outOrient)
 {
     *outObjID = 0;
@@ -458,7 +458,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: The starting_ring %s of player %u is no solar in system "
               "%s; the ship launches at the saved position\n",
-              __FILE__, __LINE__, startingRing.GetLogString(), playerID,
+              __FILE__, __LINE__, startingRing.GetLogString(), (unsigned int)playerID,
               FormatLogID((unsigned int)g_Players[playerID].SystemID, true));
     }
 

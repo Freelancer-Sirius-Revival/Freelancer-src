@@ -1274,7 +1274,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
 // Copies the record into the slot and creates the reputation again. The base gives the system.
 void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
-                                       unsigned int sessionID)
+                                       GameClientID sessionID)
 {
     CurrentBase = record.BaseID;
     if (IsSetID(record.BaseID))
@@ -1338,7 +1338,7 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
 
 // Sends a VisitedStateHeader and one VisitedStateEntry for each visit. rpclocal frees the block.
 // Retail: 0x06d4b520
-void PlayerData::SendVisitedState(unsigned int sessionID)
+void PlayerData::SendVisitedState(GameClientID sessionID)
 {
     unsigned int const count = (unsigned int)VisitMap.size();
     unsigned int const size = count * sizeof(VisitedStateEntry) + sizeof(VisitedStateHeader);
@@ -1397,7 +1397,7 @@ void PlayerData::ApplyMissionLogUpdate(unsigned char* data, int dataLen)
 
 // Sends a MissionLogDataHeader and the entries. rpclocal frees the block.
 // Retail: 0x06d50740
-void PlayerData::SendMissionLog(unsigned int sessionID)
+void PlayerData::SendMissionLog(GameClientID sessionID)
 {
     int size = (int)sizeof(MissionLogDataHeader);
     for (FmtStr const& entry : MissionLog)
@@ -1415,7 +1415,7 @@ void PlayerData::SendMissionLog(unsigned int sessionID)
 }
 
 bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
-                                         unsigned int sessionID)
+                                         GameClientID sessionID)
 {
     char accountDir[MAX_PATH];
     Server_BuildAccountDir(accountDir, AccountName);

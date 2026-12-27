@@ -210,7 +210,7 @@ bool CSrvShip::Update(float dt)
         CObject* const raw = m_Object;
         CSimple const* simple = ObjectCast<CSimple>(raw, CObject::CLASS_SIMPLE);
 
-        if (simple->GetOwnerPlayer() == 0)
+        if (simple->GetOwnerPlayer() == NO_CLIENT_ID)
         {
             raw->Update(dt, CObject::NO_SCANNER);
         }
@@ -371,7 +371,7 @@ void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* 
 // Retail: 0x06d01c30
 unsigned short CSrvShip::AllocateEquipID()
 {
-    if (Csimple()->GetOwnerPlayer() != 0)
+    if (Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               __FILE__, __LINE__,
@@ -392,8 +392,8 @@ void CSrvShip::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms)
 // Retail: 0x06d01a10
 void CSrvShip::ApplyDamageList(DamageList& damage)
 {
-    if (damage.Cause == DamageCause::CRUISE_DISRUPTER && Csimple()->GetOwnerPlayer() == 0)
-        ToggleCruise(false, true, 0);
+    if (damage.Cause == DamageCause::CRUISE_DISRUPTER && Csimple()->GetOwnerPlayer() == NO_CLIENT_ID)
+        ToggleCruise(false, true, NO_CLIENT_ID);
     CSrvEqObj::ApplyDamageList(damage);
 }
 
@@ -452,7 +452,7 @@ void CSrvShip::RequestReturned(RequestEventType requestType, int response, int e
         }
         return;
     }
-    unsigned int ownerPlayer = Csimple()->GetOwnerPlayer();
+    GameClientID ownerPlayer = Csimple()->GetOwnerPlayer();
     unsigned int const id = GetID();
     g_ClientInterface->SendServerRequestReturned(ownerPlayer, id, requestType, response, extra);
     m_DockInUse = requestType == REQUEST_EVENT_DOCK && response == DOCK_HOST_RESPONSE_BUSY;
@@ -491,7 +491,7 @@ int CSrvShip::SetStrafeDir(StrafeDir dir)
     if (engine != nullptr && !engine->IsActive())
     {
         unsigned short const engineID = engine->GetID();
-        ToggleItem(&engineID, true, 0);
+        ToggleItem(&engineID, true, NO_CLIENT_ID);
     }
     static_cast<CShip*>(m_Object)->SetStrafeDir(dir);
     return 0;
@@ -533,7 +533,7 @@ int CSrvShip::JumpInComplete(StarSystemID systemID)
 
 // Cargo in a pod goes with its pod; other cargo leaves through the bay.
 // Retail: 0x06d020d0
-int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
+int CSrvShip::JettisonCargo(unsigned short equipID, int count, GameClientID sourceClient)
 {
     (void)sourceClient;
     if (GetOwnerSystem() == nullptr)
@@ -586,16 +586,16 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
 // In single player the client has done it already. The server does not announce the same target
 // again.
 // Retail: 0x06d02340
-int CSrvShip::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
+int CSrvShip::SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient)
 {
     if (GetOwnerSystem() == nullptr)
         return OBJ_RESULT_REFUSED;
     if (IsDestroyed())
         return OBJ_RESULT_REFUSED;
     if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = 0;
+        sourceClient = NO_CLIENT_ID;
 
-    if (!(SinglePlayer() && sourceClient != 0))
+    if (!(SinglePlayer() && sourceClient != NO_CLIENT_ID))
     {
         bool changed = false;
         CShip* const raw = static_cast<CShip*>(m_Object);
@@ -605,7 +605,7 @@ int CSrvShip::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClie
             raw->SetTarget(target);
             raw->SetSubTarget(subTarget);
         }
-        if (sourceClient == 0 && !changed)
+        if (sourceClient == NO_CLIENT_ID && !changed)
             return 0;
     }
 
@@ -616,16 +616,16 @@ int CSrvShip::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClie
 
 // When the server starts cruise, the thrusters go off.
 // Retail: 0x06d02410
-int CSrvShip::ToggleCruise(bool engage, bool instant, int sourceClient)
+int CSrvShip::ToggleCruise(bool engage, bool instant, GameClientID sourceClient)
 {
     if (GetOwnerSystem() == nullptr)
         return OBJ_RESULT_REFUSED;
     if (IsDestroyed())
         return OBJ_RESULT_REFUSED;
     if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = 0;
+        sourceClient = NO_CLIENT_ID;
 
-    if (!(SinglePlayer() && sourceClient != 0))
+    if (!(SinglePlayer() && sourceClient != NO_CLIENT_ID))
     {
         bool changed = false;
         CEEngine* const engine =
@@ -636,11 +636,11 @@ int CSrvShip::ToggleCruise(bool engage, bool instant, int sourceClient)
         if (engine->IsCruiseEngaged() != engage)
         {
             changed = true;
-            if (engage && sourceClient == 0)
-                ToggleThrusters(false, 0);
+            if (engage && sourceClient == NO_CLIENT_ID)
+                ToggleThrusters(false, NO_CLIENT_ID);
             engine->EngageCruise(engage, instant);
         }
-        if (sourceClient == 0 && !changed)
+        if (sourceClient == NO_CLIENT_ID && !changed)
             return 0;
     }
 
@@ -651,7 +651,7 @@ int CSrvShip::ToggleCruise(bool engage, bool instant, int sourceClient)
 
 // The server cannot use the thrusters during cruise. It switches the engine on first.
 // Retail: 0x06d02500
-int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
+int CSrvShip::ToggleThrusters(bool activate, GameClientID sourceClient)
 {
     if (GetOwnerSystem() == nullptr)
         return OBJ_RESULT_REFUSED;
@@ -659,9 +659,9 @@ int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
         return OBJ_RESULT_REFUSED;
     int const result = 0;
     if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = 0;
+        sourceClient = NO_CLIENT_ID;
 
-    if (!(SinglePlayer() && sourceClient != 0))
+    if (!(SinglePlayer() && sourceClient != NO_CLIENT_ID))
     {
         bool changed = false;
         CEqObj* const raw = static_cast<CEqObj*>(m_Object);
@@ -671,14 +671,14 @@ int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
             return OBJ_RESULT_REFUSED;
         bool const cruiseActive = static_cast<CEEngine*>(engine)->IsCruiseEngaged();
         bool const engineActive = engine->IsActive();
-        if (sourceClient == 0 && activate)
+        if (sourceClient == NO_CLIENT_ID && activate)
         {
             if (cruiseActive)
                 return OBJ_RESULT_REFUSED;
             if (!engineActive)
             {
                 unsigned short const engineID = engine->GetID();
-                ToggleItem(&engineID, true, 0);
+                ToggleItem(&engineID, true, NO_CLIENT_ID);
             }
         }
 
@@ -691,7 +691,7 @@ int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
                 thruster->Activate(activate);
             }
         }
-        if (sourceClient == 0 && !changed)
+        if (sourceClient == NO_CLIENT_ID && !changed)
             return result;
     }
 
@@ -812,8 +812,8 @@ int CSrvShip::StopTradelane()
 FormationRtype CSrvShip::SetFormationOffset(Vector const& offset)
 {
     static_cast<CShip*>(m_Object)->FormationOffset = offset;
-    unsigned int const owner = Csimple()->GetOwnerPlayer();
-    if (owner == 0)
+    GameClientID const owner = Csimple()->GetOwnerPlayer();
+    if (owner == NO_CLIENT_ID)
         return FORMATION_RTYPE_OK;
 
     IObjRW* leader = nullptr;
@@ -830,8 +830,8 @@ FormationRtype CSrvShip::SetFormationLeader(IObjRW const* leader)
     CShip* const raw = static_cast<CShip*>(m_Object);
     raw->SetFormationLeader(leader);
 
-    unsigned int const owner = Csimple()->GetOwnerPlayer();
-    if (owner == 0)
+    GameClientID const owner = Csimple()->GetOwnerPlayer();
+    if (owner == NO_CLIENT_ID)
         return FORMATION_RTYPE_OK;
 
     Vector offset;

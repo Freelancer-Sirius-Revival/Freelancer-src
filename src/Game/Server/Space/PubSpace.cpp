@@ -686,7 +686,7 @@ SERVER_API int __cdecl JettisonEquipment(const unsigned int& objID,
 {
     CSrvGameObject* obj = Server_LookupGameObject(objID);
     if (!obj) return PUB_RESULT_NOT_FOUND;
-    int const result = obj->JettisonCargo(equipID, quantity, 0);
+    int const result = obj->JettisonCargo(equipID, quantity, NO_CLIENT_ID);
     return (result != OBJ_RESULT_NOT_FOUND) ? 0 : -3;
 }
 
@@ -706,8 +706,8 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
     {
     case EQINFO_TYPE_CRUISE:
         if (eqInfo->Count != 1) return EQUIPMENT_RTYPE_INVALID;
-        return obj->ToggleCruise(true, true, 0) != 0 ? EQUIPMENT_RTYPE_BAD_TYPE
-                                                 : EQUIPMENT_RTYPE_OK;
+        return obj->ToggleCruise(true, true, NO_CLIENT_ID) != 0 ? EQUIPMENT_RTYPE_BAD_TYPE
+                                                                : EQUIPMENT_RTYPE_OK;
     case EQINFO_TYPE_SCAN_CARGO:
     {
         if (eqInfo->TargetObjID == 0) return EQUIPMENT_RTYPE_INVALID;
@@ -725,7 +725,7 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
         CEquip const* const cloak = ceq->GetEquipManager().FindFirst(EQUIP_TYPE_CLOAK);
         if (cloak == nullptr) return EQUIPMENT_RTYPE_NOT_FOUND;
         unsigned short const subObjID = cloak->GetID();
-        obj->ToggleItem(&subObjID, eqInfo->On, 0);
+        obj->ToggleItem(&subObjID, eqInfo->On, NO_CLIENT_ID);
         return EQUIPMENT_RTYPE_OK;
     }
     case EQINFO_TYPE_DOCKING_LIGHTS:
@@ -740,7 +740,7 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
             if (static_cast<CELightEquip*>(light)->LightArch()->DockingLight)
             {
                 unsigned short const subObjID = light->GetID();
-                obj->ToggleItem(&subObjID, eqInfo->On, 0);
+                obj->ToggleItem(&subObjID, eqInfo->On, NO_CLIENT_ID);
             }
         }
         return EQUIPMENT_RTYPE_OK;
@@ -929,7 +929,7 @@ SERVER_API int __cdecl Activate(const unsigned int& objID, bool activate, int pa
 // Starts a cutscene on the client. scriptName must not be null.
 // Retail: 0x06cf9b40
 SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objIDRef, const Vector& pos,
-                                          RequestSpaceScriptCameraMode cameraMode, unsigned int clientID,
+                                          RequestSpaceScriptCameraMode cameraMode, GameClientID clientID,
                                           const char* scriptName)
 {
     if (!s_PlaySpaceScripts) return SPACE_SCRIPTS_DISABLED;

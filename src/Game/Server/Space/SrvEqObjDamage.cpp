@@ -676,7 +676,7 @@ bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
         // Equipment of a player divides by PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE; on his present
         // ship the difficulty counts, too.
         double applied = damage;
-        if (CAttachedEquip::Cast(equip) != nullptr && Csimple()->GetOwnerPlayer() != 0)
+        if (CAttachedEquip::Cast(equip) != nullptr && Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
         {
             if (s_PlayerEquipmentFixedDamage > 0.0f)
                 damage = s_PlayerEquipmentFixedDamage;
@@ -839,7 +839,7 @@ bool CSrvEqObj::DamageGroup(ArchGroup const* group, float damage, DamageList& ou
 
         // Like DamageEquip, but with PLAYER_COLLISION_GROUP_HIT_PTS_SCALE.
         double applied = scaled;
-        if (Csimple()->GetOwnerPlayer() != 0)
+        if (Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
         {
             applied = ScaleByDifficulty((float)(scaled / g_PlayerCollisionGroupHitPtsScale));
         }

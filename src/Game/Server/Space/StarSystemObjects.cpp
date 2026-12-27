@@ -197,7 +197,7 @@ namespace
         info.Orientation = MatrixToQuaternion(parms.Orient);
         info.Velocity = parms.Velocity;
         info.AngularVelocity = parms.AngularVelocity;
-        info.OwnerPlayer = 0;
+        info.OwnerPlayer = NO_CLIENT_ID;
         return info;
     }
 } // namespace
@@ -299,7 +299,7 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
     info.TargetID = rec.TargetID;
     info.TargetSubObjID = rec.TargetSubID;
     info.ArchetypeNickname = rec.Arch->GetID();
-    info.OwnerPlayer = 0;
+    info.OwnerPlayer = NO_CLIENT_ID;
     info.OwnerID = rec.OwnerID;
     info.SubObjID = rec.EquipID;
 
@@ -530,7 +530,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         copy.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
 
     CShip* cs = nullptr;
-    if (copy.OwnerPlayer != 0 && SinglePlayer())
+    if (copy.OwnerPlayer != NO_CLIENT_ID && SinglePlayer())
     {
         wrapper->Find(req.ObjID);
         CObject* const raw = wrapper->GetCObject();
@@ -577,7 +577,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         parms.DockingBaseID = copy.DockingBaseID;
         cs->Init(parms);
 
-        if (copy.OwnerPlayer != 0)
+        if (copy.OwnerPlayer != NO_CLIENT_ID)
         {
             CPlayerGroup* const group =
                 g_Players[copy.OwnerPlayer].Group;
@@ -601,7 +601,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 
     m_Ships.Append(wrapper);
 
-    if (!SinglePlayer() || copy.OwnerPlayer == 0)
+    if (!SinglePlayer() || copy.OwnerPlayer == NO_CLIENT_ID)
         cs->EnableCollisionsR(true);
 
     // not to the owner
@@ -620,9 +620,9 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 // Retail: 0x06d0b160
 void CStarSystem::OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind)
 {
-    unsigned int const sessionID = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const sessionID = obj->Csimple()->GetOwnerPlayer();
 
-    if (sessionID != 0)
+    if (sessionID != NO_CLIENT_ID)
     {
         unsigned int const objID = obj->GetID();
 
@@ -721,7 +721,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
         if (root == nullptr || !IsObjectClass(root, CObject::CLASS_SIMPLE))
             continue;
         CSimple const* const simple = static_cast<CSimple*>(root);
-        if (simple->GetOwnerPlayer() != 0)
+        if (simple->GetOwnerPlayer() != NO_CLIENT_ID)
             continue;
         Vector const center = root->GetCenterOfMass();
         Vector dir = center - blast.Position;
@@ -754,7 +754,7 @@ void CStarSystem::DamageObject(CSrvGameObject const* obj, DamageList const* dama
 
     unsigned int const objID = obj->GetID();
 
-    unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
 
     CObject const* const raw = obj->Cobj();
     CEqObj const* const eqObj = ObjectCast<CEqObj>(raw, CObject::CLASS_EQ_OBJ);

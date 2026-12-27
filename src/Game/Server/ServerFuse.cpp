@@ -24,7 +24,7 @@ namespace
 // the credit.
 void InitFuseDamageList(DamageList& damage, CSrvEqObj const* owner, unsigned sourceID)
 {
-    unsigned int inflictorOwner = 0;
+    GameClientID inflictorOwner = NO_CLIENT_ID;
     damage.Cause = DamageCause::FUSE;
     damage.InflictorID = sourceID;
     if (owner != nullptr && owner->GetOwnerSystem() != nullptr)
@@ -711,7 +711,7 @@ bool CTumbleAction::Read(INIReader& reader)
 
 void CTumbleAction::TumbleShip()
 {
-    if (GetOwner()->Csimple()->GetOwnerPlayer() != 0)
+    if (GetOwner()->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
         return;
 
     CObject const* object = GetOwner()->Cobj();
@@ -755,7 +755,7 @@ void CTumbleAction::TumbleShip()
         else
         {
             unsigned short const engineID = engine->GetID();
-            static_cast<IObjAffect*>(GetOwner())->ToggleItem(&engineID, false, 0);
+            static_cast<IObjAffect*>(GetOwner())->ToggleItem(&engineID, false, NO_CLIENT_ID);
         }
     }
 }

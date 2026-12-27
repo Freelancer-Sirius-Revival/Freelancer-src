@@ -85,8 +85,8 @@ void CSrvThruster::Notify(Event code, void* param)
 {
     if (code == NOT_ENOUGH_POWER)
     {
-        if (GetOwner()->Csimple()->GetOwnerPlayer() == 0)
-            GetOwner()->ToggleThrusters(false, 0);
+        if (GetOwner()->Csimple()->GetOwnerPlayer() == NO_CLIENT_ID)
+            GetOwner()->ToggleThrusters(false, NO_CLIENT_ID);
         return;
     }
     CServerEquip::Notify(code, param);
@@ -261,7 +261,7 @@ Vector CSrvLauncher::GetForwardAim() const
 }
 
 // Retail: 0x06ced7a0
-bool CSrvLauncher::FireForward(int sourceClient)
+bool CSrvLauncher::FireForward(GameClientID sourceClient)
 {
     (void)sourceClient;
     return Fire(GetForwardAim());
@@ -334,7 +334,7 @@ bool CSrvLauncher::UseAmmo()
     }
 
     // The ammunition of a player also leaves his cargo.
-    unsigned int const ownerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
+    GameClientID const ownerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
     unsigned int const ownerID = GetOwner()->GetID();
     if (!g_Players.IsValid(ownerPlayer))
         return true;
@@ -376,7 +376,7 @@ void CSrvCounterMeasureDropper::Notify(Event code, void* param)
 {
     if (code == INCOMING_MISSILE_DETECTED)
     {
-        if (GetOwner()->Csimple()->GetOwnerPlayer() != 0)
+        if (GetOwner()->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
             return;
         unsigned short const equipID = m_Equip->GetID();
         GetOwner()->FireWeapons(&equipID, 1, nullptr, NO_SOURCE_CLIENT);
@@ -414,7 +414,7 @@ void CSrvGun::Launch(Vector const& target)
 
 // In multiplayer the clients get the aim relative to the target, if there is one.
 // Retail: 0x06cede30
-bool CSrvGun::FireForward(int sourceClient)
+bool CSrvGun::FireForward(GameClientID sourceClient)
 {
     Vector target = GetForwardAim();
     if (!Fire(target))
