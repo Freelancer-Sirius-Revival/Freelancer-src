@@ -232,11 +232,38 @@ def first_mission(events: list[dict[str, Any]]) -> str:
     return next((str(ev.get("mission", "")) for ev in events if ev.get("event") == "story_mission"), "")
 
 
-class RunCheck:
-    """Follows the trigger events of one mission and compares them with the script."""
+def split_loads(events: list[dict[str, Any]], mission: str) -> list[list[dict[str, Any]]]:
+    """The events in parts, one for each time that the mission was loaded. A part begins behind the
+    last trigger event of the part before it, because texts of a start come before its first event."""
+    parts: list[list[dict[str, Any]]] = [[]]
+    end = 0  # behind the last event of the mission in the present part
+    started = False
+    for event in events:
+        ours = event.get("mission") == mission and event.get("event") in ("story_mission", "trigger",
+                                                                          "story_mission_end")
+        if ours and event.get("event") == "story_mission":
+            if started:
+                parts.append(parts[-1][end:])
+                del parts[-2][end:]
+            started = True
+        parts[-1].append(event)
+        if ours:
+            end = len(parts[-1])
+    return parts
 
-    def __init__(self, events: list[dict[str, Any]], script: MissionScript, fps: float) -> None:
+
+class RunCheck:
+    """Follows the trigger events of one mission and compares them with the script. `before`: the
+    check of the same mission before a saved game was loaded in the run."""
+
+    def __init__(self, events: list[dict[str, Any]], script: MissionScript, fps: float,
+                 before: RunCheck | None = None) -> None:
         self.script = script
+        # The triggers that a saved game can start with: that of an Act_Save, or all active ones.
+        self.saved = {name for item in script.triggers.values() for name in item.targets("Act_Save")}
+        if before is not None:
+            self.saved |= before.seen_active
+        self.seen_active: set[str] = set(before.seen_active) if before is not None else set()
         self.fps = fps
         self.problems: list[str] = []
         self.state = {name: "inactive" for name in script.triggers}
@@ -279,10 +306,11 @@ class RunCheck:
 
     def named_before_start(self, name: str, frame: int) -> bool:
         """Whether a trigger can have activated it before the plugin found the mission: a trigger that
-        fired and became active again in these frames is only reported as active."""
-        return frame <= self.start_frame + FRAME_SLACK and any(
+        fired and became active again in these frames is only reported as active. A saved game starts
+        with the triggers that it names."""
+        return frame <= self.start_frame + FRAME_SLACK and (name in self.saved or any(
             self.state[trigger.name] == "active" and name in trigger.targets("Act_ActTrig")
-            for trigger in self.script.triggers.values())
+            for trigger in self.script.triggers.values()))
 
     def check_timer(self, trigger: Trigger, event: dict[str, Any], frame: int) -> None:
         values = [float(value) for value in trigger.condition_values[:2] if re.fullmatch(r"-?[\d.]+(e-?\d+)?", value)]
@@ -317,6 +345,7 @@ class RunCheck:
                         or self.named_before_start(name, frame)):
                     self.report(frame, f"{name} became active, and no trigger that fired names it in Act_ActTrig")
                 self.set_state(name, "active", frame)
+                self.seen_active.add(name)
                 self.on_tick[name] = int(event.get("tick", 0))
             elif change == "off":
                 if not self.named_by_fired("Act_DeactTrig", name, frame):
@@ -384,10 +413,18 @@ class RunCheck:
 def follow_script(events: list[dict[str, Any]], script: MissionScript, fps: float) -> RunCheck:
     """Compares the run with the script. Every activation, deactivation, firing, objective and
     message must have its cause in a trigger that fired, and every fired trigger must have had its
-    effects; `problems` lists what does not fit."""
-    check = RunCheck(events, script, fps)
-    check.follow()
-    check.check_effects()
+    effects; `problems` lists what does not fit. A run that loads a saved game of the mission is
+    compared in parts, and the result has the state at its end."""
+    check: RunCheck | None = None
+    for part in split_loads(events, script.name):
+        before, check = check, RunCheck(part, script, fps, check)
+        check.follow()
+        check.check_effects()
+        if before is not None:
+            check.problems = before.problems + check.problems
+            check.fired = before.fired + check.fired
+            check.events = before.events + check.events
+    assert check is not None
     return check
 
 
@@ -408,7 +445,7 @@ def check_story(events: list[dict[str, Any]], checks: list[tuple[str, str]], scr
     - `story.order = <trigger>, ...`: the triggers fired in this order. A further `story.order`
       goes on behind the last trigger of the one before it.
     - `story.fired`, `story.not_fired = <trigger>, ...`: each fired; none fired.
-    - `story.active_at_end = <trigger>, ...`: no other trigger was active when the mission ended."""
+    - `story.active_at_end = <trigger>, ...`: no other trigger was active when the mission last ended."""
     mission = script.name
     results: list[dict[str, Any]] = []
 
@@ -419,7 +456,8 @@ def check_story(events: list[dict[str, Any]], checks: list[tuple[str, str]], scr
         add("story.script", mission, "no such script in DATA\\MISSIONS", False)
         return results
     fired = [str(ev.get("name", "")).lower() for ev in trigger_events(events, mission) if ev.get("change") == "fired"]
-    ended = next((ev for ev in events if ev.get("event") == "story_mission_end" and ev.get("mission") == mission), None)
+    ended = next((ev for ev in reversed(events) if ev.get("event") == "story_mission_end"
+                  and ev.get("mission") == mission), None)
     position = 0
     for key, expected in checks:
         names = _names(expected)
