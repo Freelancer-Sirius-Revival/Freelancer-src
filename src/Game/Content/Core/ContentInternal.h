@@ -29,8 +29,8 @@ constexpr float NO_ATTITUDE = -2.0f;
 
 extern HMODULE g_ContentModule;
 
-// The next id for a timer or a message handler.
-extern unsigned int g_ContentNextUniqueID;
+// A new id for a timer.
+unsigned int NextContentTimerID();
 
 // The sum of the GameSupport heartbeats, in seconds.
 double __cdecl GetContentGameTime();
@@ -43,9 +43,6 @@ class Vector;
 
 // The message router sets its timers on this controller.
 extern unsigned int g_SpaceSupportControllerID;
-
-class CContentMessageRouter;
-extern CContentMessageRouter* g_MessageRouter;
 
 void __cdecl ContentSetGcsClampEnabled(bool enabled);
 bool __cdecl ContentIsGcsClampEnabled();

@@ -1389,10 +1389,6 @@ bool CRandomMissionGenerator::ChooseTreePath(CRmTreePath* outPath, unsigned int 
     return chosen;
 }
 
-// Declared in Comms/Voices.h. It is defined here because of the order in which the static
-// objects of this file are built.
-std::vector<VoiceProperties> g_VoiceProperties;
-
 // Types and helpers local to this file.
 namespace
 {

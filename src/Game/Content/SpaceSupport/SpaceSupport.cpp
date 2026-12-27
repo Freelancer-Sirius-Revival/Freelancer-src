@@ -79,7 +79,7 @@ namespace
     DecompExtended::Registration s_SpaceSupportKeysRegistration(SPACE_SUPPORT_KEYS);
 
     // The timer that stops the music of a player.
-    unsigned int s_SpaceSupportMusicTimerID = g_ContentNextUniqueID++;
+    unsigned int s_SpaceSupportMusicTimerID = NextContentTimerID();
 
     // For commodities ([0]) and equipment ([1]).
     bool s_ReportedMissingDefaultLoot[2] = {false, false};

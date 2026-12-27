@@ -623,7 +623,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         CRmConversationBase* const conversation =
             static_cast<CRmConversationMessage const*>(message)->Conversation;
         if (conversation->IsValid())
-            g_GcsConversationManager->Add(conversation);
+            g_GcsConversations.Add(conversation);
         return true;
     }
 

@@ -34,9 +34,9 @@ FactionEmpathyMap g_FactionEmpathy;
 namespace
 {
     // Timer ids for the release of names.
-    unsigned int const FACTION_NAME_MSG_PILOT = g_ContentNextUniqueID++;
-    unsigned int const FACTION_NAME_MSG_LARGE_SHIP = g_ContentNextUniqueID++;
-    unsigned int const FACTION_NAME_MSG_FORMATION = g_ContentNextUniqueID++;
+    unsigned int const FACTION_NAME_MSG_PILOT = NextContentTimerID();
+    unsigned int const FACTION_NAME_MSG_LARGE_SHIP = NextContentTimerID();
+    unsigned int const FACTION_NAME_MSG_FORMATION = NextContentTimerID();
 
     // Resource strings.
     constexpr unsigned int PATROL_NAME_STRID = 0x4074;

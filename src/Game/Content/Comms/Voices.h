@@ -7,19 +7,8 @@
 #pragma once
 
 #include <map>
-#include <vector>
 
 class INIReader;
-
-// One [Sound] line. The table is sorted by VoiceID, then MsgID.
-struct VoiceLine
-{
-    unsigned int VoiceID;
-    unsigned int MsgID;
-    float Duration;
-};
-
-extern std::vector<VoiceLine> g_VoiceLines;
 
 // Appends the lines of the file and sorts the table. Returns its size.
 int __cdecl LoadVoiceLines(INIReader* reader);
@@ -43,8 +32,6 @@ struct VoiceProperties
     int GetPermutationCount(unsigned int nicknameID) const;
     bool SupportsRoles(unsigned int mask) const;
 };
-
-extern std::vector<VoiceProperties> g_VoiceProperties;
 
 void __cdecl LoadVoiceProperties(INIReader* reader);
 VoiceProperties* __cdecl FindVoiceProperties(unsigned int voiceID);
