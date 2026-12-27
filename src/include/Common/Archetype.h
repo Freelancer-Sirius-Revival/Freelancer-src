@@ -303,7 +303,7 @@ namespace Archetype
         bool IsLoaded() const;  // retail: is_loaded
         long GetEngineIndex() const { return EngineIndex; }  // retail: get_engine_index
         int GetScriptIndex() const { return AnimIndex; }  // retail: get_script_index
-        unsigned GetID() const { return Nickname.ID; }  // retail: get_id
+        GameArchetypeID GetID() const { return (GameArchetypeID)Nickname.ID; }  // retail: get_id
         void AddRef();
         int Release();
         int GetRef() const;
@@ -448,13 +448,13 @@ namespace Archetype
 
     // The packets carry small ids. They count from 1 in the order in which the archetypes are
     // loaded; 0 is no id.
-    COMMON_API unsigned short __cdecl LargeIDToSmallID(unsigned largeID);
-    COMMON_API unsigned __cdecl SmallIDToLargeID(unsigned short smallID);
+    COMMON_API unsigned short __cdecl LargeIDToSmallID(GameArchetypeID largeID);
+    COMMON_API GameArchetypeID __cdecl SmallIDToLargeID(unsigned short smallID);
 
     void ArchDBDumpNoNickname(char const* kindName);
-    void ArchDBDumpMiss(unsigned nicknameID);
+    void ArchDBDumpMiss(GameArchetypeID nicknameID);
     void ArchDBDumpMiss(IDString const& name);
-    void RegisterLargeID(unsigned largeID);
+    void RegisterLargeID(GameArchetypeID largeID);
 
     // The archetypes of one kind by nickname id. Archetype::Free deletes them, not this class.
     template <typename T>
@@ -474,13 +474,13 @@ namespace Archetype
         // The caller then keeps the record.
         bool Insert(T* record, IDString const& nickname, char const* kindName)
         {
-            unsigned const nicknameID = nickname.ID;
-            if (nicknameID == 0)
+            GameArchetypeID const nicknameID = (GameArchetypeID)nickname.ID;
+            if (nicknameID == NO_ARCHETYPE_ID)
             {
                 ArchDBDumpNoNickname(kindName);
                 return false;
             }
-            if (!m_Records.insert(std::pair<unsigned const, T*>(nicknameID, record)).second)
+            if (!m_Records.insert(std::pair<GameArchetypeID const, T*>(nicknameID, record)).second)
                 return false;
             if (m_IndexIDs)
                 RegisterLargeID(nicknameID);
@@ -488,17 +488,17 @@ namespace Archetype
         }
 
         // A miss is not logged.
-        T* Find(unsigned nicknameID) const
+        T* Find(GameArchetypeID nicknameID) const
         {
-            typename std::map<unsigned, T*>::const_iterator found = m_Records.find(nicknameID);
+            typename std::map<GameArchetypeID, T*>::const_iterator found = m_Records.find(nicknameID);
             if (found == m_Records.end())
                 return nullptr;
             return found->second;
         }
-        T* Find(char const* nickname) const { return Find(CreateID(nickname)); }
+        T* Find(char const* nickname) const { return Find((GameArchetypeID)CreateID(nickname)); }
 
         // A miss is logged.
-        T* Get(unsigned nicknameID) const
+        T* Get(GameArchetypeID nicknameID) const
         {
             T* record = Find(nicknameID);
             if (record == nullptr)
@@ -507,7 +507,7 @@ namespace Archetype
         }
         T* Get(IDString const& name) const
         {
-            T* record = Find(name.ID);
+            T* record = Find((GameArchetypeID)name.ID);
             if (record == nullptr)
                 ArchDBDumpMiss(name);
             return record;
@@ -519,10 +519,10 @@ namespace Archetype
         unsigned Size() const { return (unsigned)m_Records.size(); }
 
         // The id at index in the order of the ids, 0 if there is none.
-        unsigned KeyAt(unsigned index) const
+        GameArchetypeID KeyAt(unsigned index) const
         {
             if (index >= Size())
-                return 0;
+                return NO_ARCHETYPE_ID;
             unsigned count = 0;
             for (auto const& [id, record] : m_Records)
             {
@@ -530,7 +530,7 @@ namespace Archetype
                     return id;
                 count += 1;
             }
-            return 0;
+            return NO_ARCHETYPE_ID;
         }
 
         // fn may delete the record.
@@ -553,7 +553,7 @@ namespace Archetype
         }
 
     private:
-        std::map<unsigned, T*> m_Records;
+        std::map<GameArchetypeID, T*> m_Records;
         bool m_IndexIDs;
     };
 
@@ -570,19 +570,19 @@ namespace Archetype
     extern std::map<unsigned, Explosion> g_ExplosionDB;
 
     // A miss is logged, except by GetExplosion.
-    COMMON_API CShipArchetype* __cdecl GetShip(unsigned nicknameID);
+    COMMON_API CShipArchetype* __cdecl GetShip(GameArchetypeID nicknameID);
     COMMON_API CShipArchetype* __cdecl GetShipByName(IDString const& name);
-    COMMON_API CSolarArchetype* __cdecl GetSolar(unsigned nicknameID);
+    COMMON_API CSolarArchetype* __cdecl GetSolar(GameArchetypeID nicknameID);
     COMMON_API CSolarArchetype* __cdecl GetSolarByName(IDString const& name);
-    COMMON_API CEquipmentArchetype* __cdecl GetEquipment(unsigned nicknameID);
+    COMMON_API CEquipmentArchetype* __cdecl GetEquipment(GameArchetypeID nicknameID);
     COMMON_API CEquipmentArchetype* __cdecl GetEquipmentByName(IDString const& name);
-    COMMON_API CRootArchetype* __cdecl GetSimple(unsigned nicknameID);
+    COMMON_API CRootArchetype* __cdecl GetSimple(GameArchetypeID nicknameID);
     COMMON_API CRootArchetype* __cdecl GetSimpleByName(IDString const& name);
-    COMMON_API CAsteroidArchetype* __cdecl GetAsteroid(unsigned nicknameID);
+    COMMON_API CAsteroidArchetype* __cdecl GetAsteroid(GameArchetypeID nicknameID);
     COMMON_API CAsteroidArchetype* __cdecl GetAsteroidByName(IDString const& name);
-    COMMON_API CDynamicAsteroidArchetype* __cdecl GetDynamicAsteroid(unsigned nicknameID);
+    COMMON_API CDynamicAsteroidArchetype* __cdecl GetDynamicAsteroid(GameArchetypeID nicknameID);
     COMMON_API CDynamicAsteroidArchetype* __cdecl GetDynamicAsteroidByName(IDString const& name);
-    COMMON_API MotorData const* __cdecl GetMotor(unsigned nicknameID);
+    COMMON_API MotorData const* __cdecl GetMotor(GameArchetypeID nicknameID);
     COMMON_API Explosion* __cdecl GetExplosion(IDString const& name);
 
     COMMON_API void __cdecl EnumShips(CArchEnumeratorArchetype* enumerator);
@@ -593,11 +593,11 @@ namespace Archetype
     COMMON_API void __cdecl EnumDynamicAsteroids(CArchEnumeratorArchetype* enumerator);
 
     // The id at index of the archetypes of one class, in the order of the ids, and their number.
-    COMMON_API unsigned __cdecl GetID(AClassType classType, unsigned index);  // retail: GetId
+    COMMON_API GameArchetypeID __cdecl GetID(AClassType classType, unsigned index);  // retail: GetId
     COMMON_API unsigned __cdecl GetIDCount(AClassType classType);  // retail: GetIdCount
 
     // The hit points of a ship, a solar or equipment, without the fraction. 1 for any other id.
-    COMMON_API int __cdecl GetArchMaxHitPts(unsigned largeID);
+    COMMON_API int __cdecl GetArchMaxHitPts(GameArchetypeID largeID);
 
     // Loads the mesh, or takes the one that is already loaded from this path. The .sur file is not
     // read.
@@ -669,10 +669,10 @@ struct IEngine;
 namespace Archetype
 {
     // All return name.ID.
-    COMMON_API unsigned __cdecl GetAsteroidID(IDString const& name);
-    COMMON_API unsigned __cdecl GetDynamicAsteroidID(IDString const& name);
-    COMMON_API unsigned __cdecl GetEquipmentID(IDString const& name);
-    COMMON_API unsigned __cdecl GetShipID(IDString const& name);
-    COMMON_API unsigned __cdecl GetSimpleID(IDString const& name);
-    COMMON_API unsigned __cdecl GetSolarID(IDString const& name);
+    COMMON_API GameArchetypeID __cdecl GetAsteroidID(IDString const& name);
+    COMMON_API GameArchetypeID __cdecl GetDynamicAsteroidID(IDString const& name);
+    COMMON_API GameArchetypeID __cdecl GetEquipmentID(IDString const& name);
+    COMMON_API GameArchetypeID __cdecl GetShipID(IDString const& name);
+    COMMON_API GameArchetypeID __cdecl GetSimpleID(IDString const& name);
+    COMMON_API GameArchetypeID __cdecl GetSolarID(IDString const& name);
 }

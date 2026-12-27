@@ -364,7 +364,7 @@ bool CommInbox::Pop(CommMessage* out)
 
 // Messages from and to the player's ship have a queue of their own.
 // Retail: 0x0053bfb0
-void ClientSendComm(unsigned, unsigned sender, unsigned receiver, unsigned voiceID,
+void ClientSendComm(GameClientID, unsigned sender, unsigned receiver, unsigned voiceID,
                     Costume const& senderCostume, unsigned captionIDs, unsigned const* textIDs,
                     int textCount, unsigned permutationIDs, float linger, bool)
 {

@@ -116,7 +116,7 @@ enum class Message : int
 // Content's StoryLauncher creates the story with a CStoryCreateParms. The server passes the
 // object on unread.
 struct CCreateParms { virtual ~CCreateParms() = default; };  // retail: CreateParms
-struct CStoryCreateParms final : CCreateParms { unsigned int PlayerID; };
+struct CStoryCreateParms final : CCreateParms { GameClientID PlayerID; };
 struct TimerExpired { unsigned int TimerID; unsigned int UserData; };
 
 // Returns the id of the controller, 0 on a failure. During a broadcast the controller joins the

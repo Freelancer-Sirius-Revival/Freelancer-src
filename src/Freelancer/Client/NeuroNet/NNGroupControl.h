@@ -70,7 +70,7 @@ public:
     void AddTradeRequest(unsigned shipID);
     void HandleInviteMessage(void const* buffer, unsigned sizeBytes);
 
-    std::set<unsigned> const& GetGroupMembers() const { return m_GroupMembers; }
+    std::set<GameClientID> const& GetGroupMembers() const { return m_GroupMembers; }
     void ClearMembersAndRequests();
     // Does nothing without a request of the ship.
     void RemoveTradeRequest(unsigned shipID);
@@ -84,7 +84,7 @@ private:
     // 0 for a group invitation.
     unsigned m_ShownShipID;
     // ChatID::ID of each group member.
-    std::set<unsigned> m_GroupMembers;
+    std::set<GameClientID> m_GroupMembers;
     // The oldest first.
     std::list<NNGroupRequest> m_Requests;
     RenderDisplayList m_Texts[NN_GROUP_TEXT_COUNT];
@@ -95,7 +95,7 @@ private:
     CRichTextWin* m_RequestDisplay;
     CRichTextWin* m_AttentionTitle;
 
-    void ReceiveInvitation(ChatMessageEntry* entry, unsigned playerID);
+    void ReceiveInvitation(ChatMessageEntry* entry, GameClientID playerID);
     void RemoveAllInvitations();
     void RemoveInvitation(ChatID from);
     // Joins the group or starts the trade.

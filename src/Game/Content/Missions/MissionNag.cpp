@@ -79,7 +79,7 @@ namespace
 
 CMissionNag::CMissionNag()
     : SpeakerID(0)
-    , PlayerID(0)
+    , PlayerID(NO_CLIENT_ID)
     , SystemID(NO_SYSTEM_ID)
     , SpeakerCostume(nullptr)
     , VoiceID(0)

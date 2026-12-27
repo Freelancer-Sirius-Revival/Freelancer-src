@@ -13,165 +13,165 @@
 
 class NullClient : public IClient, public IChatClient {
 public:
-    void SendCommonFireWeapon(unsigned int clientID, const FireWeaponInfo& info) override {}
-    void SendCommonActivateEquip(unsigned int clientID, const ActivateEquipInfo& info) override {}
-    void SendCommonActivateCruise(unsigned int clientID, const ActivateCruiseInfo& info) override {}
-    void SendCommonActivateThrusters(unsigned int clientID, const ActivateThrustersInfo& info) override {}
-    void SendCommonSetTarget(unsigned int clientID, const SetTargetInfo& info) override {}
-    void SendCommonTractorObjects(unsigned int clientID, const TractorObjectsInfo& info) override {}
-    void SendCommonGoTradeLane(unsigned int clientID, const GoTradelaneInfo& info) override {}
-    void SendCommonStopTradeLane(unsigned int clientID, unsigned int shipID, unsigned int tradelaneRing1,
+    void SendCommonFireWeapon(GameClientID clientID, const FireWeaponInfo& info) override {}
+    void SendCommonActivateEquip(GameClientID clientID, const ActivateEquipInfo& info) override {}
+    void SendCommonActivateCruise(GameClientID clientID, const ActivateCruiseInfo& info) override {}
+    void SendCommonActivateThrusters(GameClientID clientID, const ActivateThrustersInfo& info) override {}
+    void SendCommonSetTarget(GameClientID clientID, const SetTargetInfo& info) override {}
+    void SendCommonTractorObjects(GameClientID clientID, const TractorObjectsInfo& info) override {}
+    void SendCommonGoTradeLane(GameClientID clientID, const GoTradelaneInfo& info) override {}
+    void SendCommonStopTradeLane(GameClientID clientID, unsigned int shipID, unsigned int tradelaneRing1,
                                  unsigned int tradelaneRing2) override {}
-    void SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoInfo& info) override {}
-    void PushToClient(unsigned int clientID, CDAPacket* packet) override {}
+    void SendCommonJettisonCargo(GameClientID clientID, const JettisonCargoInfo& info) override {}
+    void PushToClient(GameClientID clientID, CDAPacket* packet) override {}
     bool Startup(unsigned int maxPlayers, unsigned int port) override { return true; }
-    void OnConnect(unsigned int clientID) override {}
-    void SendServerLoginResponse(unsigned int clientID, const unsigned char& status) override {}
-    void SendServerCharacterInfo(unsigned int clientID, const CharacterSet& characters) override {}
-    void SendServerCharSelectVerified(unsigned int clientID, const ServerCharSelectVerifiedInfo& info) override {}
+    void OnConnect(GameClientID clientID) override {}
+    void SendServerLoginResponse(GameClientID clientID, const unsigned char& status) override {}
+    void SendServerCharacterInfo(GameClientID clientID, const CharacterSet& characters) override {}
+    void SendServerCharSelectVerified(GameClientID clientID, const ServerCharSelectVerifiedInfo& info) override {}
     void Shutdown() override {}
     int Update() override { return 1; }
-    void DisconnectClient(unsigned int clientID) override {}
-    unsigned int GetSendQSize(unsigned int clientID) const override { return 0; }
-    unsigned int GetSendQBytes(unsigned int clientID) const override { return 0; }
-    double GetLinkSaturation(unsigned int clientID) const override { return 0.0; }
-    void SendServerSetShipArch(unsigned int clientID, unsigned int shipArchID) override {}
-    void SendServerSetHullStatus(unsigned int clientID, float hullStatus) override {}
-    void SendServerSetCollisionGroups(unsigned int clientID,
+    void DisconnectClient(GameClientID clientID) override {}
+    unsigned int GetSendQSize(GameClientID clientID) const override { return 0; }
+    unsigned int GetSendQBytes(GameClientID clientID) const override { return 0; }
+    double GetLinkSaturation(GameClientID clientID) const override { return 0.0; }
+    void SendServerSetShipArch(GameClientID clientID, GameArchetypeID shipArchID) override {}
+    void SendServerSetHullStatus(GameClientID clientID, float hullStatus) override {}
+    void SendServerSetCollisionGroups(GameClientID clientID,
                                       const std::list<CollisionGroupDesc>& groups) override {}
-    void SendServerSetEquipment(unsigned int clientID, const EquipDescVector& equipment) override {}
-    void SendServerSetCargo(unsigned int clientID, const EquipDescVector& cargo) override {}
-    void SendServerSetAddItem(unsigned int clientID, int addResult, const EquipDesc& item) override {}
-    void SendServerSetRemoveItem(unsigned int clientID, int removeResult, unsigned short itemID,
+    void SendServerSetEquipment(GameClientID clientID, const EquipDescVector& equipment) override {}
+    void SendServerSetCargo(GameClientID clientID, const EquipDescVector& cargo) override {}
+    void SendServerSetAddItem(GameClientID clientID, int addResult, const EquipDesc& item) override {}
+    void SendServerSetRemoveItem(GameClientID clientID, int removeResult, unsigned short itemID,
                                  int count) override {}
-    void SendServerSetStartRoom(unsigned int clientID, unsigned int baseID, unsigned int roomID) override {}
-    void SendServerGFDestroyCharacter(unsigned int clientID, unsigned int roomID, unsigned int key) override {}
-    void SendServerGFUpdateChar(unsigned int clientID, const unsigned char* data, unsigned int size) override {}
-    void SendServerGFCompleteCharList(unsigned int clientID, unsigned int roomID) override {}
-    void SendServerGFScriptBehavior(unsigned int clientID, const unsigned char* data, unsigned int size) override {}
-    void SendServerGFDestroyScriptBehavior(unsigned int clientID, unsigned int roomID,
+    void SendServerSetStartRoom(GameClientID clientID, unsigned int baseID, unsigned int roomID) override {}
+    void SendServerGFDestroyCharacter(GameClientID clientID, unsigned int roomID, unsigned int key) override {}
+    void SendServerGFUpdateChar(GameClientID clientID, const unsigned char* data, unsigned int size) override {}
+    void SendServerGFCompleteCharList(GameClientID clientID, unsigned int roomID) override {}
+    void SendServerGFScriptBehavior(GameClientID clientID, const unsigned char* data, unsigned int size) override {}
+    void SendServerGFDestroyScriptBehavior(GameClientID clientID, unsigned int roomID,
                                            unsigned int behaviorID) override {}
-    void SendServerGFCompleteScriptBehaviorList(unsigned int clientID, unsigned int roomID) override {}
-    void SendServerGFUpdateAmbientScript(unsigned int clientID, const unsigned char* data,
+    void SendServerGFCompleteScriptBehaviorList(GameClientID clientID, unsigned int roomID) override {}
+    void SendServerGFUpdateAmbientScript(GameClientID clientID, const unsigned char* data,
                                          unsigned int size) override {}
-    void SendServerGFDestroyAmbientScript(unsigned int clientID, unsigned int roomID, unsigned int key) override {}
-    void SendServerGFCompleteAmbientScriptList(unsigned int clientID, unsigned int roomID) override {}
-    void SendServerGFDestroyMissionComputer(unsigned int clientID, unsigned int baseID,
+    void SendServerGFDestroyAmbientScript(GameClientID clientID, unsigned int roomID, unsigned int key) override {}
+    void SendServerGFCompleteAmbientScriptList(GameClientID clientID, unsigned int roomID) override {}
+    void SendServerGFDestroyMissionComputer(GameClientID clientID, unsigned int baseID,
                                             unsigned int key) override {}
-    void SendServerGFUpdateMissionComputer(unsigned int clientID, const unsigned char* data,
+    void SendServerGFUpdateMissionComputer(GameClientID clientID, const unsigned char* data,
                                            unsigned int size) override {}
-    void SendServerGFCompleteMissionComputerList(unsigned int clientID, unsigned int baseID) override {}
-    void SendServerGFMissionVendorAcceptance(unsigned int clientID, const unsigned char* data,
+    void SendServerGFCompleteMissionComputerList(GameClientID clientID, unsigned int baseID) override {}
+    void SendServerGFMissionVendorAcceptance(GameClientID clientID, const unsigned char* data,
                                              unsigned int size) override {}
-    void SendServerGFMissionVendorWhyEmpty(unsigned int clientID, unsigned int reason) override {}
-    void SendServerGFDestroyNewsBroadcast(unsigned int clientID, unsigned int baseID, unsigned int key) override {}
-    void SendServerGFUpdateNewsBroadcast(unsigned int clientID, const unsigned char* data,
+    void SendServerGFMissionVendorWhyEmpty(GameClientID clientID, unsigned int reason) override {}
+    void SendServerGFDestroyNewsBroadcast(GameClientID clientID, unsigned int baseID, unsigned int key) override {}
+    void SendServerGFUpdateNewsBroadcast(GameClientID clientID, const unsigned char* data,
                                          unsigned int size) override {}
-    void SendServerGFCompleteNewsBroadcastList(unsigned int clientID, unsigned int baseID) override {}
-    void SendServerCreateSolar(unsigned int clientID, const CSolarCreateInfo& info) override {}
-    void SendServerCreateShip(unsigned int clientID, const CShipCreateInfo& info) override {}
-    void SendServerCreateLoot(unsigned int clientID, const ServerCreateLootRequest& info) override {}
-    void SendServerCreateMine(unsigned int clientID, const ServerCreateProjectileInfo& info) override {}
-    void SendServerCreateGuided(unsigned int clientID, const ServerCreateGuidedInfo& info) override {}
-    void SendServerCreateCounter(unsigned int clientID, const ServerCreateProjectileInfo& info) override {}
-    void SendServerExplodeAsteroidMine(unsigned int clientID, const MineExplosion& info) override {}
-    void SendServerSetGuidedTarget(unsigned int clientID, unsigned int guidedID, unsigned int targetID,
+    void SendServerGFCompleteNewsBroadcastList(GameClientID clientID, unsigned int baseID) override {}
+    void SendServerCreateSolar(GameClientID clientID, const CSolarCreateInfo& info) override {}
+    void SendServerCreateShip(GameClientID clientID, const CShipCreateInfo& info) override {}
+    void SendServerCreateLoot(GameClientID clientID, const ServerCreateLootRequest& info) override {}
+    void SendServerCreateMine(GameClientID clientID, const ServerCreateProjectileInfo& info) override {}
+    void SendServerCreateGuided(GameClientID clientID, const ServerCreateGuidedInfo& info) override {}
+    void SendServerCreateCounter(GameClientID clientID, const ServerCreateProjectileInfo& info) override {}
+    void SendServerExplodeAsteroidMine(GameClientID clientID, const MineExplosion& info) override {}
+    void SendServerSetGuidedTarget(GameClientID clientID, unsigned int guidedID, unsigned int targetID,
                                    unsigned short targetSubObjID) override {}
-    void SendCommonUpdateObject(unsigned int clientID, const CommonUpdateObjectInfo& info) override {}
-    void SendServerDestroyObject(unsigned int clientID, const ServerDestroyObjectInfo& info) override {}
-    void SendServerActivateObject(unsigned int clientID, const PayloadServerActivateObject& info) override {}
-    void SendServerSystemSwitchOut(unsigned int clientID, const ServerSystemSwitchOutInfo& info) override {}
-    void SendServerSystemSwitchIn(unsigned int clientID, const PayloadServerSystemSwitchIn& info) override {}
-    void SendServerLand(unsigned int clientID, const ServerLandInfo& info) override {}
-    void SendServerLaunch(unsigned int clientID, const ServerLaunchInfo& info) override {}
-    void SendServerRequestCreateShipResp(unsigned int clientID, bool success, unsigned int shipID) override {}
-    void SendServerRequestSpaceScript(unsigned int clientID, const ServerRequestSpaceScriptInfo& info) override {}
-    void SendServerDamageObject(unsigned int clientID, unsigned int objectID, const DamageList& damage) override {}
-    void SendServerItemTractored(unsigned int clientID, const PayloadServerItemTractored& info) override {}
-    void SendServerUseItem(unsigned int clientID, const PayloadServerUseItem& info) override {}
-    void SendServerSetReputation(unsigned int clientID, const ServerSetReputationInfo& info) override {}
-    void SendServerAdjustAttitude(unsigned int clientID, const PayloadServerAdjustAttitude& info) override {}
-    void SendServerSendComm(unsigned int clientID, unsigned int senderID, unsigned int receiverID,
+    void SendCommonUpdateObject(GameClientID clientID, const CommonUpdateObjectInfo& info) override {}
+    void SendServerDestroyObject(GameClientID clientID, const ServerDestroyObjectInfo& info) override {}
+    void SendServerActivateObject(GameClientID clientID, const PayloadServerActivateObject& info) override {}
+    void SendServerSystemSwitchOut(GameClientID clientID, const ServerSystemSwitchOutInfo& info) override {}
+    void SendServerSystemSwitchIn(GameClientID clientID, const PayloadServerSystemSwitchIn& info) override {}
+    void SendServerLand(GameClientID clientID, const ServerLandInfo& info) override {}
+    void SendServerLaunch(GameClientID clientID, const ServerLaunchInfo& info) override {}
+    void SendServerRequestCreateShipResp(GameClientID clientID, bool success, unsigned int shipID) override {}
+    void SendServerRequestSpaceScript(GameClientID clientID, const ServerRequestSpaceScriptInfo& info) override {}
+    void SendServerDamageObject(GameClientID clientID, unsigned int objectID, const DamageList& damage) override {}
+    void SendServerItemTractored(GameClientID clientID, const PayloadServerItemTractored& info) override {}
+    void SendServerUseItem(GameClientID clientID, const PayloadServerUseItem& info) override {}
+    void SendServerSetReputation(GameClientID clientID, const ServerSetReputationInfo& info) override {}
+    void SendServerAdjustAttitude(GameClientID clientID, const PayloadServerAdjustAttitude& info) override {}
+    void SendServerSendComm(GameClientID clientID, unsigned int senderID, unsigned int receiverID,
                             unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
                             const unsigned int* textIDs, int textCount, unsigned int permutationIDs, float duration,
                             bool receiverIsOwnShip) override {}
-    void SendServerSendNNMessage(unsigned int clientID, unsigned int messageID) override {}
-    void SendServerSetMissionMessage(unsigned int clientID, const SetMissionMessageInfo& message) override {}
-    void SendServerReplaceMissionObjective(unsigned int clientID,
+    void SendServerSendNNMessage(GameClientID clientID, unsigned int messageID) override {}
+    void SendServerSetMissionMessage(GameClientID clientID, const SetMissionMessageInfo& message) override {}
+    void SendServerReplaceMissionObjective(GameClientID clientID,
                                            const ServerReplaceMissionObjectiveInfo& info) override {}
-    void SendServerSetMissionObjectives(unsigned int clientID,
+    void SendServerSetMissionObjectives(GameClientID clientID,
                                         const ServerSetMissionObjectivesInfo& info) override {}
-    void SendServerSetMissionObjectiveState(unsigned int clientID,
+    void SendServerSetMissionObjectiveState(GameClientID clientID,
                                             const ServerMissionObjectiveStateInfo& info) override {}
-    void SendServerMissionSaveA(unsigned int clientID, unsigned long missionID) override {}
-    void SendServerMarkObj(unsigned int clientID, unsigned int objectID, MarkObjMode markType) override {}
-    void SendServerCfgInterfaceNotification(unsigned int clientID,
+    void SendServerMissionSaveA(GameClientID clientID, unsigned long missionID) override {}
+    void SendServerMarkObj(GameClientID clientID, unsigned int objectID, MarkObjMode markType) override {}
+    void SendServerCfgInterfaceNotification(GameClientID clientID,
                                             const PayloadServerCfgInterfaceNotification& info) override {}
-    void SendServerSetCash(unsigned int clientID, int cash) override {}
-    void SendServerSetNumKills(unsigned int clientID, int numKills) override {}
-    void SendServerSetMissionSuccesses(unsigned int clientID, int numSuccesses) override {}
-    void SendServerSetMissionFailures(unsigned int clientID, int numFailures) override {}
-    void SendServerLoadHint(unsigned int clientID, CBaseHint* hint) override {}
-    void SendServerSetGroupFeelings(unsigned int clientID, const ServerSetGroupFeelingsInfo& info) override {}
-    void SendServerRequestReturned(unsigned int clientID, unsigned int shipID, int requestType, int response,
+    void SendServerSetCash(GameClientID clientID, int cash) override {}
+    void SendServerSetNumKills(GameClientID clientID, int numKills) override {}
+    void SendServerSetMissionSuccesses(GameClientID clientID, int numSuccesses) override {}
+    void SendServerSetMissionFailures(GameClientID clientID, int numFailures) override {}
+    void SendServerLoadHint(GameClientID clientID, CBaseHint* hint) override {}
+    void SendServerSetGroupFeelings(GameClientID clientID, const ServerSetGroupFeelingsInfo& info) override {}
+    void SendServerRequestReturned(GameClientID clientID, unsigned int shipID, int requestType, int response,
                                    int extra) override {}
-    void SendServerRepairObject(unsigned int clientID, const ServerRepairObjectInfo& info) override {}
-    void SendServerRemoteObjectCargoUpdate(unsigned int clientID, unsigned int objectID,
+    void SendServerRepairObject(GameClientID clientID, const ServerRepairObjectInfo& info) override {}
+    void SendServerRemoteObjectCargoUpdate(GameClientID clientID, unsigned int objectID,
                                            const EquipDescVector& cargo, unsigned char flag) override {}
-    void SendServerObjectCargoUpdate(unsigned int clientID, unsigned int objectID,
+    void SendServerObjectCargoUpdate(GameClientID clientID, unsigned int objectID,
                                      const EquipDesc& item) override {}
-    void SendServerBurnFuse(unsigned int clientID, const ServerBurnFuseInfo& info) override {}
-    void SendServerSetCamera(unsigned int clientID, const PayloadServerSetCamera& info) override {}
-    void SendServerRevertCamera(unsigned int clientID) override {}
-    void SendServerSetStoryCue(unsigned int clientID, const unsigned int& cueID) override {}
-    void SendCommonSetWeaponGroup(unsigned int clientID, const unsigned char* data, unsigned int size) override {}
-    void SendCommonSetVisitedState(unsigned int clientID, unsigned char* data, unsigned int size) override {}
-    void SendCommonRequestBestPath(unsigned int clientID, const unsigned char* data, unsigned int size) override {}
-    void SendCommonRequestPlayerStats(unsigned int clientID, const unsigned char* data,
+    void SendServerBurnFuse(GameClientID clientID, const ServerBurnFuseInfo& info) override {}
+    void SendServerSetCamera(GameClientID clientID, const PayloadServerSetCamera& info) override {}
+    void SendServerRevertCamera(GameClientID clientID) override {}
+    void SendServerSetStoryCue(GameClientID clientID, const unsigned int& cueID) override {}
+    void SendCommonSetWeaponGroup(GameClientID clientID, const unsigned char* data, unsigned int size) override {}
+    void SendCommonSetVisitedState(GameClientID clientID, unsigned char* data, unsigned int size) override {}
+    void SendCommonRequestBestPath(GameClientID clientID, const unsigned char* data, unsigned int size) override {}
+    void SendCommonRequestPlayerStats(GameClientID clientID, const unsigned char* data,
                                       unsigned int size) override {}
-    void SendCommonPopUpDialog(unsigned int clientID, const FmtStr& title, const FmtStr& text,
+    void SendCommonPopUpDialog(GameClientID clientID, const FmtStr& title, const FmtStr& text,
                                unsigned int buttons) override {}
-    void SendCommonRequestGroupPositions(unsigned int clientID, unsigned char* data, unsigned int size) override {}
-    void SendCommonSetMissionLog(unsigned int clientID, unsigned char* data, unsigned int size) override {}
-    void SendCommonSetInterfaceState(unsigned int clientID, unsigned char* data, unsigned int size) override {}
-    void SendCommonRequestRankLevel(unsigned int clientID, unsigned char* data, unsigned int size) override {}
-    void SendServerSetDirective(unsigned int clientID, const PayloadServerSetDirective& info) override {}
-    void SendCommonPlayerTradeInitiateTrade(unsigned int clientID, unsigned int shipID) override {}
-    void SendCommonPlayerTradeTerminateTrade(unsigned int clientID, int reason) override {}
-    void SendCommonPlayerTradeAcceptTrade(unsigned int clientID, unsigned int shipID, bool accepted) override {}
-    void SendCommonPlayerTradeSetTradeMoney(unsigned int clientID, unsigned int shipID,
+    void SendCommonRequestGroupPositions(GameClientID clientID, unsigned char* data, unsigned int size) override {}
+    void SendCommonSetMissionLog(GameClientID clientID, unsigned char* data, unsigned int size) override {}
+    void SendCommonSetInterfaceState(GameClientID clientID, unsigned char* data, unsigned int size) override {}
+    void SendCommonRequestRankLevel(GameClientID clientID, unsigned char* data, unsigned int size) override {}
+    void SendServerSetDirective(GameClientID clientID, const PayloadServerSetDirective& info) override {}
+    void SendCommonPlayerTradeInitiateTrade(GameClientID clientID, unsigned int shipID) override {}
+    void SendCommonPlayerTradeTerminateTrade(GameClientID clientID, int reason) override {}
+    void SendCommonPlayerTradeAcceptTrade(GameClientID clientID, unsigned int shipID, bool accepted) override {}
+    void SendCommonPlayerTradeSetTradeMoney(GameClientID clientID, unsigned int shipID,
                                             unsigned long money) override {}
-    void SendCommonPlayerTradeAddTradeEquip(unsigned int clientID, unsigned int shipID,
+    void SendCommonPlayerTradeAddTradeEquip(GameClientID clientID, unsigned int shipID,
                                             const EquipDesc& item) override {}
-    void SendCommonPlayerTradeDelTradeEquip(unsigned int clientID, unsigned int shipID,
+    void SendCommonPlayerTradeDelTradeEquip(GameClientID clientID, unsigned int shipID,
                                             const EquipDesc& item) override {}
-    void SendCommonPlayerTradeRequestTrade(unsigned int clientID, unsigned int shipID) override {}
-    void SendCommonPlayerTradeStopTradeRequest(unsigned int clientID, unsigned int shipID) override {}
-    void SendServerScanNotify(unsigned int clientID, unsigned int scannerID, unsigned int goodID) override {}
-    void SendServerPlayerListAdd(unsigned int clientID, const wchar_t* name, unsigned int playerID,
+    void SendCommonPlayerTradeRequestTrade(GameClientID clientID, unsigned int shipID) override {}
+    void SendCommonPlayerTradeStopTradeRequest(GameClientID clientID, unsigned int shipID) override {}
+    void SendServerScanNotify(GameClientID clientID, unsigned int scannerID, TradeGoodID goodID) override {}
+    void SendServerPlayerListAdd(GameClientID clientID, const wchar_t* name, GameClientID playerID,
                                  bool alreadyPresent) override {}
-    void SendServerPlayerListRemove(unsigned int clientID, unsigned int playerID) override {}
-    void SendServerPlayerListClear(unsigned int clientID) override {}
-    void SendServerMiscObjUpdateObjectGroup(unsigned int clientID, unsigned int objectID,
-                                            unsigned int groupID) override {}
-    void SendServerMiscObjUpdateMission(unsigned int clientID, unsigned int missionID,
-                                        unsigned int missionSetBy) override {}
-    void SendServerMiscObjUpdateMotd(unsigned int clientID, const std::wstring& motd) override {}
-    void SendServerMiscObjUpdateAffiliation(unsigned int clientID, unsigned int objectID,
-                                            unsigned int affiliation) override {}
-    void SendServerMiscObjUpdateRank(unsigned int clientID, unsigned int playerID, int rank) override {}
-    void SendServerMiscObjUpdatePlayerGroup(unsigned int clientID, unsigned int playerID,
-                                            unsigned int groupID) override {}
-    void SendServerMiscObjUpdateSystem(unsigned int clientID, unsigned int playerID,
+    void SendServerPlayerListRemove(GameClientID clientID, GameClientID playerID) override {}
+    void SendServerPlayerListClear(GameClientID clientID) override {}
+    void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, unsigned int objectID,
+                                            PlayerGroupID groupID) override {}
+    void SendServerMiscObjUpdateMission(GameClientID clientID, unsigned int missionID,
+                                        GameClientID missionSetBy) override {}
+    void SendServerMiscObjUpdateMotd(GameClientID clientID, const std::wstring& motd) override {}
+    void SendServerMiscObjUpdateAffiliation(GameClientID clientID, unsigned int objectID,
+                                            ReputationGroupID affiliation) override {}
+    void SendServerMiscObjUpdateRank(GameClientID clientID, GameClientID playerID, int rank) override {}
+    void SendServerMiscObjUpdatePlayerGroup(GameClientID clientID, GameClientID playerID,
+                                            PlayerGroupID groupID) override {}
+    void SendServerMiscObjUpdateSystem(GameClientID clientID, GameClientID playerID,
                                        StarSystemID systemID) override {}
-    void SendServerMiscObjUpdateFormation(unsigned int clientID,
+    void SendServerMiscObjUpdateFormation(GameClientID clientID,
                                           const std::vector<unsigned int>& memberIDs) override {}
-    void SendServerFormationUpdate(unsigned int clientID, unsigned int leaderID, const Vector& offset) override {}
-    void SendServerSetMusic(unsigned int clientID, unsigned int spaceMusic, unsigned int dangerMusic,
+    void SendServerFormationUpdate(GameClientID clientID, unsigned int leaderID, const Vector& offset) override {}
+    void SendServerSetMusic(GameClientID clientID, unsigned int spaceMusic, unsigned int dangerMusic,
                             unsigned int battleMusic, unsigned int overrideMusic, bool flag,
                             float fade) override {}
-    void SendServerCancelMusic(unsigned int clientID) override {}
-    void SendServerPlaySoundEffect(unsigned int clientID, unsigned int soundID) override {}
+    void SendServerCancelMusic(GameClientID clientID) override {}
+    void SendServerPlaySoundEffect(GameClientID clientID, unsigned int soundID) override {}
     void DumpPacketStats(const char* name) override {}
     void SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size, const void* data) override {}
 };

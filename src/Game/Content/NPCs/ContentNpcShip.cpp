@@ -102,16 +102,16 @@ void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* a
 }
 
 // Retail: 0x06f34a40
-bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int archID,
+bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int npcArchID,
                                   IDString* pilot, IDString const* job)
 {
-    NpcShipArch const* arch = FindNpcShipArch(archID, &g_NpcShipArchs);
+    NpcShipArch const* arch = FindNpcShipArch(npcArchID, &g_NpcShipArchs);
     ApplyNpcShipArch(params, arch, pilot, job);
     return arch != nullptr;
 }
 
 // Retail: 0x06f34a80
-bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, ContentNpcShipParams* params)
+bool __cdecl ApplyNpcShipFaction(ReputationGroupID factionID, CostumeGender gender, ContentNpcShipParams* params)
 {
     CFactionProps const* factionProps = GetFactionProps(factionID);
     if (factionProps == nullptr)
@@ -142,7 +142,7 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
     info.Orientation = params->Orientation;
     info.LoadoutID = params->Loadout;
     info.HitPts = params->HitPoints;
-    info.VibeGroupID = params->ReputationHandle->GetReputation();
+    info.VibeHandle = params->ReputationHandle->GetReputation();
     info.VoiceID = params->Voice;
     info.ReputationRank = (unsigned int)params->Level;
     if (params->Base != nullptr)
@@ -241,7 +241,7 @@ pub::AI::Personality* CContentNpcShip::GetPersonality()
 }
 
 // Retail: 0x06f341f0
-int CContentNpcShip::GetScanForCargo(unsigned int* out, int maxCount)
+int CContentNpcShip::GetScanForCargo(GameArchetypeID* out, int maxCount)
 {
     CFactionProps const* factionProps = GetFactionProps(ReputationHandle->GetAffiliation());
     if (factionProps == nullptr)

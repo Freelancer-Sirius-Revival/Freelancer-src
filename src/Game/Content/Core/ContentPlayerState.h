@@ -79,7 +79,7 @@ enum ContentPlayerFlags : unsigned int
 // Saved in the [mPlayer] section.
 struct ContentPlayerStats
 {
-    std::map<unsigned int, int> ShipTypesKilled;
+    std::map<GameArchetypeID, int> ShipTypesKilled;
     std::map<unsigned char, int> RandomMissionsCompleted;
     std::map<unsigned char, int> RandomMissionsAborted;
     std::map<unsigned char, int> RandomMissionsFailed;
@@ -102,7 +102,7 @@ protected:
 public:
     CContentPlayerStateBase();
 
-    unsigned int GetAffiliation() const;
+    ReputationGroupID GetAffiliation() const;
     int GetReputation() const;
 };
 
@@ -156,7 +156,7 @@ struct CContentBase;
 struct CContentPlayerState : CContentPlayerStateBase
 {
 private:
-    unsigned int m_PlayerID;
+    GameClientID m_PlayerID;
     CContentPlayerShip* m_ShipObject = nullptr;                 // owned
     unsigned int m_LocationID = 0;
     CSystemInfo* m_SystemRecord = nullptr;
@@ -184,9 +184,9 @@ private:
 
 public:
     // The destructor does not delete m_ShipObject.
-    explicit CContentPlayerState(unsigned int playerID);
+    explicit CContentPlayerState(GameClientID playerID);
 
-    unsigned int GetPlayerID() const { return m_PlayerID; }
+    GameClientID GetPlayerID() const { return m_PlayerID; }
     CContentPlayerShip* GetShipObject() const { return m_ShipObject; }
     unsigned int GetLocationID() const { return m_LocationID; }
     unsigned int GetMissionNumber() const { return m_MissionNumber; }
@@ -260,10 +260,10 @@ public:
     void SetCountdown(float countdown);
     std::wstring* GetName(std::wstring* out) const;
     // Also true for the player himself.
-    bool IsGroupMember(unsigned int otherPlayerID) const;
-    void GetGroupMembers(std::vector<unsigned int>* out) const;
+    bool IsGroupMember(GameClientID otherPlayerID) const;
+    void GetGroupMembers(std::vector<GameClientID>* out) const;
     // Also tells all controllers and the client. With subID 0 the player's own id is used.
-    void JoinMission(unsigned int controllerID, unsigned int subID, bool notify,
+    void JoinMission(unsigned int controllerID, GameClientID subID, bool notify,
                      unsigned int notifyArg);
     void CountRandomMissionCompleted(RmMissionType missionType);
     void CountRandomMissionAborted(RmMissionType missionType);
@@ -274,7 +274,7 @@ public:
     void SetManeuverTargetID(unsigned int value);
     unsigned int GetManeuverBehaviorID() const;
     unsigned int GetManeuverTargetID() const;
-    void CountShipTypeKilled(unsigned int shipArchID);
+    void CountShipTypeKilled(GameArchetypeID shipArchID);
     // All group members join the mission of controllerID. The record of the bar character vnpc at
     // base vnpcOwner becomes VNPC_MISSION_ACTIVE; vnpcOwner 0 means that no bar character gave
     // the mission.
@@ -301,17 +301,17 @@ private:
     void RestartRandomMission(INIReader* reader);
 };
 
-CContentPlayerState* FindContentPlayerState(unsigned int playerID);
+CContentPlayerState* FindContentPlayerState(GameClientID playerID);
 // The player with the lowest id, or null.
 CContentPlayerState* GetFirstContentPlayerState();
 CContentPlayerState* FindContentPlayerStateByShip(unsigned int shipID);
 // The player with the lowest id, or null.
 CContentPlayerState* FindContentPlayerStateByLiveMission(unsigned int controllerID);
-std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& GetContentPlayerStates();
+std::map<GameClientID, std::unique_ptr<CContentPlayerState>>& GetContentPlayerStates();
 // The system must be known.
 bool IsContentSystemOccupied(StarSystemID systemID);
-CContentPlayerState* ReplaceContentPlayerState(unsigned int playerID);
-void RemoveContentPlayerState(unsigned int playerID);
+CContentPlayerState* ReplaceContentPlayerState(GameClientID playerID);
+void RemoveContentPlayerState(GameClientID playerID);
 void UpdateAllContentPlayerTimes(float deltaTime);
 
 // [PlayerToughnessScale] ptough_graph_pt.

@@ -45,7 +45,7 @@ namespace
         unsigned int SpaceObjID;
         Vector Position;
         unsigned int Type;
-        unsigned int Affiliation;
+        ReputationGroupID Affiliation;
         int Reputation;
         bool Player;
         float Attitudes[REPUTATION_SCAN_LIMIT];
@@ -227,11 +227,11 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
 
     int attackerRep = -1;
     pub::SpaceObj::GetRep(event.InflictorID, attackerRep);
-    unsigned int attackerAffiliation = NO_AFFILIATION;
+    ReputationGroupID attackerAffiliation = NO_AFFILIATION;
     pub::Reputation::GetAffiliation(attackerRep, attackerAffiliation);
     int victimRep = -1;
     pub::SpaceObj::GetRep(event.ObjID, victimRep);
-    unsigned int victimAffiliation = NO_AFFILIATION;
+    ReputationGroupID victimAffiliation = NO_AFFILIATION;
     pub::Reputation::GetAffiliation(victimRep, victimAffiliation);
 
     if (victimType == OBJ_DESTROYABLE_DEPOT && event.RelativeHealth <= 0.0f && event.DamagedEquipType == EQUIP_TYPE_CARGO_POD)
@@ -311,7 +311,7 @@ void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int kill
         return;
     int shipRep;
     pub::SpaceObj::GetRep(ship->SpaceObjID, shipRep);
-    unsigned int affiliation;
+    ReputationGroupID affiliation;
     pub::Reputation::GetAffiliation(shipRep, affiliation);
     float const rate = GetFactionEventRate(affiliation, FACTION_EVENT_OBJECT_DESTRUCTION);
     if (rate == 0.0f)

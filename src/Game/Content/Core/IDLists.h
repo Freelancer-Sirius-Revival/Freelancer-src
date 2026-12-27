@@ -36,14 +36,15 @@ bool RemoveFirst(std::vector<ValueType>* values,
 }
 
 // The ids that are in both lists, each once, in the order of first.
-inline std::vector<unsigned int> IntersectIDs(std::vector<unsigned int> const& first,
-                                              std::vector<unsigned int> const& second)
+template <typename IDType>
+std::vector<IDType> IntersectIDs(std::vector<IDType> const& first,
+                                 std::vector<IDType> const& second)
 {
-    std::vector<unsigned int> result;
-    for (unsigned int id : first)
+    std::vector<IDType> result;
+    for (IDType id : first)
     {
         if (Contains(second, id))
             AppendUnique(&result, id);
     }
-    return std::vector<unsigned int>(result.begin(), result.end());
+    return std::vector<IDType>(result.begin(), result.end());
 }

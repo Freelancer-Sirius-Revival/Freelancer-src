@@ -23,12 +23,12 @@ namespace
     struct GateLock
     {
         unsigned int GateID;
-        std::vector<unsigned int> PlayerIDs;
+        std::vector<GameClientID> PlayerIDs;
     };
 
     std::vector<GateLock> s_ContentGateLocks;
 
-    unsigned int const EVERY_PLAYER = 0;
+    GameClientID const EVERY_PLAYER = NO_CLIENT_ID;
 
     std::vector<GateLock>::iterator FindGateLock(unsigned int gateID)
     {
@@ -51,7 +51,7 @@ namespace
 } // namespace
 
 // Retail: 0x06f6d400
-void RegisterContentGateLock(unsigned int playerID, unsigned int gateID)
+void RegisterContentGateLock(GameClientID playerID, unsigned int gateID)
 {
     std::vector<GateLock>::iterator const lock = FindGateLock(gateID);
     if (lock != s_ContentGateLocks.end())
@@ -62,7 +62,7 @@ void RegisterContentGateLock(unsigned int playerID, unsigned int gateID)
 
 // Adds each gate only once.
 // Retail: 0x06f6d2b0
-void CollectContentGateLocks(unsigned int playerID, std::vector<unsigned int>& outGates)
+void CollectContentGateLocks(GameClientID playerID, std::vector<unsigned int>& outGates)
 {
     for (GateLock const& gate : s_ContentGateLocks)
     {
@@ -72,7 +72,7 @@ void CollectContentGateLocks(unsigned int playerID, std::vector<unsigned int>& o
 }
 
 // Retail: 0x06f6ce90
-bool IsContentGateLocked(unsigned int playerID, unsigned int gateID)
+bool IsContentGateLocked(GameClientID playerID, unsigned int gateID)
 {
     std::vector<GateLock>::iterator const lock = FindGateLock(gateID);
     if (lock == s_ContentGateLocks.end())
@@ -110,7 +110,7 @@ namespace
 {
     // In single player the lock for every player goes too. True when the lock has no players
     // left.
-    bool DropPlayerFromLock(GateLock* lock, unsigned int playerID)
+    bool DropPlayerFromLock(GateLock* lock, GameClientID playerID)
     {
         RemoveFirst(&lock->PlayerIDs, playerID);
         if (pub::SinglePlayer())
@@ -120,7 +120,7 @@ namespace
 } // namespace
 
 // Retail: 0x06f6d5d0
-void UnregisterContentGateLock(unsigned int playerID, unsigned int gateID)
+void UnregisterContentGateLock(GameClientID playerID, unsigned int gateID)
 {
     constexpr unsigned int EVERY_GATE = 0;
 
@@ -154,7 +154,7 @@ bool IsGateLockedForShip(unsigned int shipID, unsigned int gateID)
     CContentPlayerState const* player = FindContentPlayerStateByShip(shipID);
     if (player != nullptr)
     {
-        unsigned int const playerID = s_PlayerGateLocks ? player->GetPlayerID() : EVERY_PLAYER;
+        GameClientID const playerID = s_PlayerGateLocks ? player->GetPlayerID() : EVERY_PLAYER;
         return IsContentGateLocked(playerID, gateID);
     }
 

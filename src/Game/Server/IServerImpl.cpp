@@ -203,7 +203,7 @@ void IServerImpl::Connect(const char* serverName, const wchar_t* password) {}
 
 // The player leaves the room and the base before the logout.
 // Retail: 0x06d44fd0
-void IServerImpl::DisConnect(unsigned int sessionID, FLConnection type)
+void IServerImpl::DisConnect(GameClientID sessionID, FLConnection type)
 {
     (void)type;
     if (!g_Players.IsValid(sessionID)) return;
@@ -221,7 +221,7 @@ void IServerImpl::DisConnect(unsigned int sessionID, FLConnection type)
 }
 
 // Retail: 0x06d45090
-void IServerImpl::OnConnect(unsigned int sessionID)
+void IServerImpl::OnConnect(GameClientID sessionID)
 {
     ServerPluginsConnect(sessionID, DECOMP_HOOK_BEFORE);
     g_ClientInterface->SendServerMiscObjUpdateMotd(sessionID, g_Players.GetMOTD());
@@ -229,14 +229,14 @@ void IServerImpl::OnConnect(unsigned int sessionID)
 }
 
 // The controllers know the player before the client gets the answer.
-void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID)
+void IServerImpl::Login(const LoginInfo& info, GameClientID sessionID)
 {
     // A second login of the same session is ignored.
     bool isSP = SinglePlayer();
     if (!isSP)
     {
         PlayerSlot const* player = PlayerDB_GetPlayer(sessionID);
-        if (player && player->ClientID != 0) return;
+        if (player && player->ClientID != NO_CLIENT_ID) return;
     }
     LoginStatus const result = g_Players.Login(info, sessionID);
     if (result == LOGIN_ACCEPTED) AntiCheat::ResetSession(sessionID);
@@ -252,7 +252,7 @@ void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID)
     }
 }
 
-void IServerImpl::CharacterInfoReq(unsigned int sessionID, bool sendEmpty)
+void IServerImpl::CharacterInfoReq(GameClientID sessionID, bool sendEmpty)
 {
     if (!g_Players.IsValid(sessionID)) return;
 
@@ -266,7 +266,7 @@ void IServerImpl::CharacterInfoReq(unsigned int sessionID, bool sendEmpty)
 }
 
 // The reputation must reach all players before the player enters the system.
-void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessionID)
+void IServerImpl::CharacterSelect(const CharacterID& charID, GameClientID sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerData& slot = g_Players[sessionID];
@@ -277,7 +277,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
 
     ServerSetReputationInfo info;
     info.Attitude = 0.0f;
-    info.Affiliation = 0;
+    info.Affiliation = (ReputationGroupID)0;
     info.Rank = 0;
     info.RelationCount = 0;
     info.VibeHandle = slot.RepVibe;
@@ -315,18 +315,18 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     g_ClientInterface->SendServerCharSelectVerified(sessionID, verified);
 
     int affiliationVibe = slot.RepVibe;
-    unsigned int affiliation = NO_AFFILIATION;
+    ReputationGroupID affiliation = NO_AFFILIATION;
     ::Reputation::Vibe::GetAffiliation(affiliationVibe, affiliation, false);
 
     g_ClientInterface->SendServerMiscObjUpdateAffiliation(sessionID, slot.ShipObjectID, affiliation);
 }
 
 // Retail: 0x06ce1050
-void IServerImpl::NewCharacterInfoReq(unsigned int /*session_id*/) {}
+void IServerImpl::NewCharacterInfoReq(GameClientID /*session_id*/) {}
 
 // Sends the new list, or an empty one on a failure.
 // Retail: 0x06d45670
-void IServerImpl::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int sessionID)
+void IServerImpl::CreateNewCharacter(const CreateCharacterInfo& info, GameClientID sessionID)
 {
     // A session without a login is refused.
     if (!g_Players.IsValid(sessionID)) return;
@@ -341,7 +341,7 @@ void IServerImpl::CreateNewCharacter(const CreateCharacterInfo& info, unsigned i
 }
 
 // Sends the list even when the character was not deleted.
-void IServerImpl::DestroyCharacter(const CharacterID& charID, unsigned int sessionID)
+void IServerImpl::DestroyCharacter(const CharacterID& charID, GameClientID sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot* player = &g_Players[sessionID];
@@ -352,7 +352,7 @@ void IServerImpl::DestroyCharacter(const CharacterID& charID, unsigned int sessi
 }
 
 // Retail: 0x06d45380
-void IServerImpl::CharacterSkipAutosave(unsigned int sessionID)
+void IServerImpl::CharacterSkipAutosave(GameClientID sessionID)
 {
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
@@ -364,7 +364,7 @@ namespace
 {
     // Changes of ship, equipment and cash. In multiplayer they are ignored unless the player is on
     // a base.
-    bool CanChangeShip(unsigned int sessionID)
+    bool CanChangeShip(GameClientID sessionID)
     {
         return SinglePlayer() || g_Players[sessionID].EnteredBaseID != 0;
     }
@@ -379,14 +379,14 @@ namespace
 } // namespace
 
 // Retail: 0x06d17300
-void IServerImpl::ReqShipArch(unsigned int archID, unsigned int sessionID)
+void IServerImpl::ReqShipArch(GameArchetypeID archID, GameClientID sessionID)
 {
     if (!CanChangeShip(sessionID)) return;
     g_Players[sessionID].SetShipArch(archID);
 }
 // Negative values become 0.
 // Retail: 0x06d17340
-void IServerImpl::ReqHullStatus(float hullStatus, unsigned int sessionID)
+void IServerImpl::ReqHullStatus(float hullStatus, GameClientID sessionID)
 {
     if (!g_Players.IsValid(sessionID) || !std::isfinite(hullStatus)) return;
     if (!CanChangeShip(sessionID)) return;
@@ -396,13 +396,13 @@ void IServerImpl::ReqHullStatus(float hullStatus, unsigned int sessionID)
     g_Players[sessionID].SetRelativeHealth(hullStatus, true);
 }
 // Retail: 0x06d173e0
-void IServerImpl::ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups, unsigned int sessionID)
+void IServerImpl::ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups, GameClientID sessionID)
 {
     if (!CanChangeShip(sessionID) || !HasFiniteHealth(groups)) return;
     g_Players[sessionID].SetCollisionGroups(groups);
 }
 // Retail: 0x06d17420
-void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sessionID)
+void IServerImpl::ReqEquipment(const EquipDescList& equipment, GameClientID sessionID)
 {
     if (!CanChangeShip(sessionID) || !HasFiniteHealth(equipment)) return;
     g_Players[sessionID].LoadEquipment(equipment);
@@ -410,15 +410,15 @@ void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sess
 
 // Does nothing: cargo comes with ReqAddItem, ReqRemoveItem and ReqEquipment.
 // Retail: 0x06d28880
-void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID)
+void IServerImpl::ReqCargo(const EquipDescList& cargo, GameClientID sessionID)
 {
     (void)cargo;
     (void)sessionID;
 }
 // The client gets the id of the new item.
 // Retail: 0x06d17460
-void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health,
-                    bool mounted, unsigned int sessionID)
+void IServerImpl::ReqAddItem(GameArchetypeID archID, const char* hardpoint, int count, float health,
+                    bool mounted, GameClientID sessionID)
 {
     if (!CanChangeShip(sessionID) || !std::isfinite(health)) return;
     CacheString hp;
@@ -429,7 +429,7 @@ void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int cou
 }
 // The client has removed the item already, so it is not told. A sale is paid before.
 // Retail: 0x06d174e0
-void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int sessionID)
+void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, GameClientID sessionID)
 {
     if (!CanChangeShip(sessionID)) return;
     AntiCheat::OnRemoveItem(equipID, count, sessionID);
@@ -437,7 +437,7 @@ void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int 
 }
 // Retail: 0x06d17530
 void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health,
-                       bool mounted, unsigned int sessionID)
+                       bool mounted, GameClientID sessionID)
 {
     if (!CanChangeShip(sessionID) || !std::isfinite(health)) return;
     CacheString hp;
@@ -448,7 +448,7 @@ void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, i
 // In multiplayer the cash can only be set by the purchase of a ship, up to a limit
 // (AntiCheat::AcceptSetCash).
 // Retail: 0x06d175a0
-void IServerImpl::ReqSetCash(int cash, unsigned int sessionID)
+void IServerImpl::ReqSetCash(int cash, GameClientID sessionID)
 {
     if (!CanChangeShip(sessionID)) return;
     if (!AntiCheat::AcceptSetCash(cash, sessionID)) return;
@@ -458,7 +458,7 @@ void IServerImpl::ReqSetCash(int cash, unsigned int sessionID)
 // In multiplayer the server computes the amount of a purchase itself, and a sale is paid when the
 // item is removed (AntiCheat::CashChange).
 // Retail: 0x06d175e0
-void IServerImpl::ReqChangeCash(int delta, unsigned int sessionID)
+void IServerImpl::ReqChangeCash(int delta, GameClientID sessionID)
 {
     if (!CanChangeShip(sessionID)) return;
     if (!AntiCheat::CashChange(delta, sessionID)) return;
@@ -468,7 +468,7 @@ void IServerImpl::ReqChangeCash(int delta, unsigned int sessionID)
 // Landing on another base than the one left last counts as a change of the system. In multiplayer
 // the test for cheats starts again from this ship and equipment.
 // Retail: 0x06d17630
-void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID)
+void IServerImpl::BaseEnter(unsigned int baseID, GameClientID sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerData& slot = g_Players[sessionID];
@@ -515,7 +515,7 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID)
 
 // A player who is not on this base is disconnected in multiplayer.
 // Retail: 0x06d177b0
-void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID)
+void IServerImpl::BaseExit(unsigned int baseID, GameClientID sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
     if (!IsSetID(g_Players[sessionID].EnteredBaseID))
@@ -547,7 +547,7 @@ void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID)
 
 // Ignored when the player is in a room already or not on a base.
 // Retail: 0x06d17970
-void IServerImpl::LocationEnter(unsigned int locationID, unsigned int sessionID)
+void IServerImpl::LocationEnter(unsigned int locationID, GameClientID sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
     if (IsSetID(g_Players[sessionID].CurrentLocation)) return;
@@ -561,7 +561,7 @@ void IServerImpl::LocationEnter(unsigned int locationID, unsigned int sessionID)
 
 // A player who is not in this room is disconnected in multiplayer.
 // Retail: 0x06d17a10
-void IServerImpl::LocationExit(unsigned int locationID, unsigned int sessionID)
+void IServerImpl::LocationExit(unsigned int locationID, GameClientID sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
     if (!IsSetID(g_Players[sessionID].CurrentBase) ||
@@ -579,7 +579,7 @@ void IServerImpl::LocationExit(unsigned int locationID, unsigned int sessionID)
 
 // full starts the updates of the base, otherwise they stop.
 // Retail: 0x06d17ad0
-void IServerImpl::BaseInfoRequest(unsigned int baseID, unsigned int sessionID, bool full)
+void IServerImpl::BaseInfoRequest(unsigned int baseID, GameClientID sessionID, bool full)
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot const* player = &g_Players[sessionID];
@@ -589,7 +589,7 @@ void IServerImpl::BaseInfoRequest(unsigned int baseID, unsigned int sessionID, b
     GetBaseDB()->BaseInfo(sessionID, baseID, full);
 }
 // Retail: 0x06d17b40
-void IServerImpl::LocationInfoRequest(unsigned int locationID, unsigned int sessionID, bool full)
+void IServerImpl::LocationInfoRequest(unsigned int locationID, GameClientID sessionID, bool full)
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot const* player = &g_Players[sessionID];
@@ -600,7 +600,7 @@ void IServerImpl::LocationInfoRequest(unsigned int locationID, unsigned int sess
 }
 // The session is not tested.
 // Retail: 0x06d45710
-void IServerImpl::GFObjSelect(unsigned int objectID, unsigned int sessionID)
+void IServerImpl::GFObjSelect(unsigned int objectID, GameClientID sessionID)
 {
     unsigned int const currentBase = g_Players[sessionID].CurrentBase;
     if (!IsSetID(currentBase)) return;
@@ -609,14 +609,14 @@ void IServerImpl::GFObjSelect(unsigned int objectID, unsigned int sessionID)
     Server_ControllerDispatch(0, pub::Controller::Message::GF_OBJ_SELECT, &selectEvent);
 }
 // Retail: 0x06d17c30
-void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& /*info*/, unsigned int sessionID)
+void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& /*info*/, GameClientID sessionID)
 {
     pub::Controller::GoodVaporizedMessage msgData = { sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_VAPORIZED, &msgData);
 }
 // Retail: 0x06d45770
 void IServerImpl::MissionResponse(unsigned int offerID, pub::Controller::MissionOfferKind offerKind,
-                                 bool accepted, unsigned int sessionID)
+                                 bool accepted, GameClientID sessionID)
 {
     pub::Controller::MissionResponseMessage message;
     message.Kind = offerKind;
@@ -627,7 +627,7 @@ void IServerImpl::MissionResponse(unsigned int offerID, pub::Controller::Mission
 }
 // The session and the size are not tested.
 // Retail: 0x06d45840
-void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned int sessionID)
+void IServerImpl::TradeResponse(const unsigned char* data, int size, GameClientID sessionID)
 {
     MarshalBuffer buffer;
     buffer.UseReadBuffer(data, size);
@@ -638,7 +638,7 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
     {
         CGoodDescList OfferedGoods;
         CGoodDescList RequestedGoods;
-        unsigned int SessionID;
+        GameClientID SessionID;
     };
     TradeResponseMessage message;
     message.OfferedGoods = info.OfferedGoods;                     // adds the goods to the empty list
@@ -649,7 +649,7 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
 
 // The cash request comes next.
 // Retail: 0x06d17bb0
-void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID)
+void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, GameClientID sessionID)
 {
     AntiCheat::OnGoodBuy(info, sessionID);
     pub::Controller::GoodBuyMessage msgData = { info.BaseID, info.GoodID, info.Count, sessionID };
@@ -657,7 +657,7 @@ void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID)
 }
 // The removal of the item comes next.
 // Retail: 0x06d17bf0
-void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, unsigned int sessionID)
+void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, GameClientID sessionID)
 {
     AntiCheat::OnGoodSell(info, sessionID);
     pub::Controller::GoodSellMessage msgData = { info.BaseID, info.GoodID, info.Count, sessionID };
@@ -666,7 +666,7 @@ void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, unsigned int sessionID)
 
 // Retail: 0x06d459d0
 void IServerImpl::SaveGame(const CharacterID& charID, const wchar_t* description,
-                  unsigned int sessionID)
+                  GameClientID sessionID)
 {
     // Single player only, and not in space.
     if (!SinglePlayer()) return;
@@ -677,7 +677,7 @@ void IServerImpl::SaveGame(const CharacterID& charID, const wchar_t* description
 }
 // Single player only. missionID is the description of the save.
 // Retail: 0x06d45a30
-void IServerImpl::MissionSaveB(unsigned int sessionID, unsigned long missionID)
+void IServerImpl::MissionSaveB(GameClientID sessionID, unsigned long missionID)
 {
     if (!SinglePlayer()) return;
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
@@ -686,18 +686,18 @@ void IServerImpl::MissionSaveB(unsigned int sessionID, unsigned long missionID)
 }
 
 // Retail: 0x06d457b0
-void IServerImpl::InterfaceItemUsed(unsigned int sessionID, unsigned int itemID)
+void IServerImpl::InterfaceItemUsed(GameClientID sessionID, unsigned int itemID)
 {
     pub::Controller::InterfaceItemUsedMessage msgData = { sessionID, itemID };
     Server_ControllerDispatch(0, pub::Controller::Message::INTERFACE_ITEM_USED, &msgData);
 }
-void IServerImpl::AbortMission(unsigned int sessionID, unsigned int missionID)
+void IServerImpl::AbortMission(GameClientID sessionID, unsigned int missionID)
 {
     pub::Controller::AbortMissionMessage msgData = { sessionID, missionID };
     Server_ControllerDispatch(0, pub::Controller::Message::ABORT_MISSION, &msgData);
     g_ServerStats.AbortMissionCount++;
 }
-void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID)
+void IServerImpl::RTCDone(GameClientID sessionID, unsigned int rtcID)
 {
     pub::Controller::RTCDoneMessage msgData = { sessionID, rtcID };
     Server_ControllerDispatch(0, pub::Controller::Message::RTC_DONE, &msgData);
@@ -705,7 +705,7 @@ void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID)
 
 // Single player only; between 0 and 2.
 // Retail: 0x06d45a90
-void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID)
+void IServerImpl::ReqDifficultyScale(float scale, GameClientID sessionID)
 {
     if (!SinglePlayer()) return;
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);

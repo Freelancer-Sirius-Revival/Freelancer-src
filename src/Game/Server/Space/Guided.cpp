@@ -188,7 +188,7 @@ bool CSrvGuided::Update(float dt)
     }
     else
     {
-        SetTarget(nullptr, SUBOBJ_ID_ROOT, 0);
+        SetTarget(nullptr, SUBOBJ_ID_ROOT, NO_CLIENT_ID);
     }
 
     return !IsDestroyed();
@@ -373,11 +373,11 @@ void CSrvGuided::OnCollision(CollisionEvent const& hit)
 
     CGuided const* const cg = Cguided();
 
-    if (hit.Other->Csimple()->GetOwnerPlayer() != 0)
+    if (hit.Other->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
         return;
 
     SPMunitionCollisionInfo info = {};
-    info.ProjectileArchID = m_Object->GetArchetype()->Nickname.ID;
+    info.ProjectileArchID = m_Object->GetArchetype()->GetID();
     info.AttackerID = cg->GetOwner();
     info.ObjectID = hit.Other->GetID();
     info.SubObjID = hit.OtherSubObjID;
@@ -440,16 +440,16 @@ void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
 // A change by a client is sent to the others even when the target stays the same. In single
 // player such a change is only sent on.
 // Retail: 0x06cf4c10
-int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
+int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient)
 {
     if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = 0;
+        sourceClient = NO_CLIENT_ID;
 
     if (Cguided()->Munitionarch()->Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
         return OBJ_RESULT_NOT_SUPPORTED;
 
     bool changed = false;
-    if (!SinglePlayer() || sourceClient == 0)
+    if (!SinglePlayer() || sourceClient == NO_CLIENT_ID)
     {
         CGuided* const cg = Cguided();
         if (cg->GetTarget() != target || cg->GetSubTarget() != subTarget)
@@ -459,7 +459,7 @@ int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, int sourceCl
             cg->SetSubTarget(subTarget);
         }
 
-        if (sourceClient == 0 && !changed)
+        if (sourceClient == NO_CLIENT_ID && !changed)
             return 0;
     }
 
@@ -540,7 +540,7 @@ void CSrvBullet::OnCollision(CollisionEvent const& hit)
 {
     CBeam const* const cb = Cbeam();
     SPMunitionCollisionInfo info = {};
-    info.ProjectileArchID = m_Object->GetArchetype()->Nickname.ID;
+    info.ProjectileArchID = m_Object->GetArchetype()->GetID();
     info.AttackerID = cb->GetOwner();
     info.ObjectID = hit.Other->GetID();
     info.SubObjID = hit.OtherSubObjID;

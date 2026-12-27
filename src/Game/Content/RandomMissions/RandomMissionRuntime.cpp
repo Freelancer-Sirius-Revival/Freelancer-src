@@ -52,7 +52,7 @@ CStateMachineMessage* CRmMachineFailedMessage::Clone() const
 }
 
 // Retail: 0x06f86e40
-CRmPlayerLeftMessage::CRmPlayerLeftMessage(unsigned int playerID)
+CRmPlayerLeftMessage::CRmPlayerLeftMessage(GameClientID playerID)
     : CStateMachineMessage(RM_MSG_PLAYER_LEFT)
     , PlayerID(playerID)
 {
@@ -182,7 +182,7 @@ bool CRmOffer::GetTextParam(RmTextParam param, FmtStr* out)
     {
     case RM_TEXT_PARAM_OFFER_GROUP:
     {
-        unsigned int const group = (unsigned int)OfferGroup;
+        ReputationGroupID const group = OfferGroup;
         out->AppendRepGroup(group);
         return true;
     }
@@ -550,7 +550,7 @@ bool CRmVignetteOffer::GetTextParam(RmTextParam param, FmtStr* out)
         else
             position = Solars.Position;
         unsigned int const zone = GetRmZoneAtPosition(MissionSystem, position);
-        out->AppendZoneID(zone);
+        out->AppendZoneID((SpaceZoneID)zone);
         return true;
     }
     default:

@@ -31,6 +31,11 @@ namespace
         (client->*Method)(LOCAL_CLIENT_ID, packet.Wire.First, packet.Wire.Second);
     }
 
+    void DeliverScanNotify(const CServerScanNotifyPacket& packet, IClient* client, IChatClient*)
+    {
+        client->SendServerScanNotify(LOCAL_CLIENT_ID, packet.Wire.First, (TradeGoodID)packet.Wire.Second);
+    }
+
     // The packets with one byte block.
     template<typename PacketType, auto Method>
     void DeliverBytes(const PacketType& packet, IClient* client, IChatClient*)
@@ -126,7 +131,7 @@ namespace
     void DeliverConnectResponse(const CServerConnectResponsePacket& packet,
                                 IClient* client, IChatClient*)
     {
-        client->OnConnect(packet.Wire);
+        client->OnConnect((GameClientID)packet.Wire);
     }
 
     void DeliverFormationUpdate(const CServerFormationUpdatePacket& packet,
@@ -382,10 +387,10 @@ namespace
             FmtStr nameB;
             RPCUnflattenFmtStr(nameA, wire.NameA);
             RPCUnflattenFmtStr(nameB, wire.NameB);
-            Reputation::Vibe::EnsureExists(wire.Header.VibeGroupID);
-            Reputation::Vibe::SetName(wire.Header.VibeGroupID, nameA, nameB, nullptr);
-            Reputation::Vibe::SetAffiliation(wire.Header.VibeGroupID, wire.Affiliation, false);
-            Reputation::Vibe::SetAttitudeTowardsPlayer(wire.Header.VibeGroupID, wire.Attitude);
+            Reputation::Vibe::EnsureExists(wire.Header.VibeHandle);
+            Reputation::Vibe::SetName(wire.Header.VibeHandle, nameA, nameB, nullptr);
+            Reputation::Vibe::SetAffiliation(wire.Header.VibeHandle, wire.Affiliation, false);
+            Reputation::Vibe::SetAttitudeTowardsPlayer(wire.Header.VibeHandle, wire.Attitude);
         }
         client->SendServerCreateSolar(LOCAL_CLIENT_ID, info);
     }
@@ -399,7 +404,7 @@ namespace
         RPCCreateObjectHeaderRead(info, wire.Header);
         info.UsingTradelane = wire.UsingTradelane != 0;
         info.OwnerPlayer = wire.OwnerPlayer;
-        info.GroupID = (unsigned int)wire.GroupID;
+        info.GroupID = (PlayerGroupID)wire.GroupID;
         info.GroupNameID = (unsigned int)wire.GroupNameID;
         info.ReputationRank = (unsigned int)wire.ReputationRank;
         info.Throttle = wire.Throttle;
@@ -412,11 +417,11 @@ namespace
             FmtStr nameB;
             RPCUnflattenFmtStr(nameA, wire.NameA);
             RPCUnflattenFmtStr(nameB, wire.NameB);
-            Reputation::Vibe::EnsureExists(wire.Header.VibeGroupID);
-            Reputation::Vibe::SetName(wire.Header.VibeGroupID, nameA, nameB,
+            Reputation::Vibe::EnsureExists(wire.Header.VibeHandle);
+            Reputation::Vibe::SetName(wire.Header.VibeHandle, nameA, nameB,
                                       wire.DisplayName.empty() ? nullptr : wire.DisplayName.c_str());
-            Reputation::Vibe::SetAffiliation(wire.Header.VibeGroupID, wire.Affiliation, false);
-            Reputation::Vibe::SetAttitudeTowardsPlayer(wire.Header.VibeGroupID, wire.Attitude);
+            Reputation::Vibe::SetAffiliation(wire.Header.VibeHandle, wire.Affiliation, false);
+            Reputation::Vibe::SetAttitudeTowardsPlayer(wire.Header.VibeHandle, wire.Attitude);
         }
         client->SendServerCreateShip(LOCAL_CLIENT_ID, info);
     }
@@ -511,7 +516,7 @@ void Fill(CServerSetMusicPacket& packet, unsigned int spaceMusic, unsigned int d
 
 // Three senders, told apart by Kind. Each sets only the fields of its kind.
 void Fill(CServerPlayerListPacket& packet, PlayerListAdd, const wchar_t* name,
-          unsigned int playerID, bool alreadyPresent)
+          GameClientID playerID, bool alreadyPresent)
 {
     PayloadServerPlayerList& wire = packet.Wire;
     wire.Kind = PLAYER_LIST_KIND_ENTRY;
@@ -520,7 +525,7 @@ void Fill(CServerPlayerListPacket& packet, PlayerListAdd, const wchar_t* name,
     wire.AlreadyPresent = alreadyPresent;
 }
 
-void Fill(CServerPlayerListPacket& packet, PlayerListRemove, unsigned int playerID)
+void Fill(CServerPlayerListPacket& packet, PlayerListRemove, GameClientID playerID)
 {
     packet.Wire.Kind = PLAYER_LIST_KIND_DROP;
     packet.Wire.PlayerID = playerID;
@@ -534,7 +539,7 @@ void Fill(CServerPlayerListPacket& packet, PlayerListClear)
 // Eight senders share this packet. Each sets the flags of the fields it stores.
 
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateObjectGroup, unsigned int objectID,
-          unsigned int groupID)
+          PlayerGroupID groupID)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
     wire.Flags = MISC_OBJ_UPDATE_FLAG_OBJECT_ID | MISC_OBJ_UPDATE_FLAG_GROUP_ID;
@@ -543,7 +548,7 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateObjectGroup, unsigned
 }
 
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMission, unsigned int missionID,
-          unsigned int missionSetBy)
+          GameClientID missionSetBy)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
     wire.Flags = MISC_OBJ_UPDATE_FLAG_MISSION;
@@ -559,7 +564,7 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMotd, const std::wstr
 }
 
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateAffiliation, unsigned int objectID,
-          unsigned int affiliation)
+          ReputationGroupID affiliation)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
     wire.Flags = MISC_OBJ_UPDATE_FLAG_OBJECT_ID | MISC_OBJ_UPDATE_FLAG_AFFILIATION;
@@ -568,7 +573,7 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateAffiliation, unsigned
 }
 
 // The rank is cut to a word.
-void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateRank, unsigned int playerID, int rank)
+void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateRank, GameClientID playerID, int rank)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
     wire.Flags = MISC_OBJ_UPDATE_FLAG_PLAYER_ID | MISC_OBJ_UPDATE_FLAG_RANK;
@@ -576,8 +581,8 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateRank, unsigned int pl
     wire.Rank = (unsigned short)rank;
 }
 
-void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, unsigned int playerID,
-          unsigned int groupID)
+void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, GameClientID playerID,
+          PlayerGroupID groupID)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
     wire.Flags = MISC_OBJ_UPDATE_FLAG_PLAYER_ID | MISC_OBJ_UPDATE_FLAG_GROUP_ID;
@@ -585,7 +590,7 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, unsigned
     wire.GroupID = groupID;
 }
 
-void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, unsigned int playerID,
+void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, GameClientID playerID,
           StarSystemID systemID)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
@@ -612,7 +617,7 @@ void Fill(CDAPDamageSpaceObj& packet, unsigned int objectID, const DamageList& d
 }
 
 // A null packet gives false.
-bool RPCHandleDamageObject(const CDAPDamageSpaceObj* packet, IClient* client, unsigned int clientID)
+bool RPCHandleDamageObject(const CDAPDamageSpaceObj* packet, IClient* client, GameClientID clientID)
 {
     if (packet == nullptr)
     {
@@ -747,12 +752,12 @@ void Fill(CServerCreateSolarPacket& packet, const CSolarCreateInfo& info)
     {
         return;
     }
-    Reputation::Vibe::GetAffiliation(wire.Header.VibeGroupID, wire.Affiliation, false);
-    Reputation::Vibe::AttitudeTowards(wire.Header.VibeGroupID, info.VibeOtherGroupID, wire.Attitude);
+    Reputation::Vibe::GetAffiliation(wire.Header.VibeHandle, wire.Affiliation, false);
+    Reputation::Vibe::AttitudeTowards(wire.Header.VibeHandle, info.PlayerVibeHandle, wire.Attitude);
     FmtStr nameA;
     FmtStr nameB;
     wchar_t const* displayName = nullptr;
-    Reputation::Vibe::GetName(wire.Header.VibeGroupID, nameA, nameB, displayName);
+    Reputation::Vibe::GetName(wire.Header.VibeHandle, nameA, nameB, displayName);
     // The display name is not sent, unlike in CREATESHIP.
     wire.NameA = RPCFlattenFmtStr(nameA);
     wire.NameB = RPCFlattenFmtStr(nameB);
@@ -779,7 +784,7 @@ void Fill(CServerCreateShipPacket& packet, const CShipCreateInfo& info)
     FmtStr nameA;
     FmtStr nameB;
     wchar_t const* displayName = nullptr;
-    Reputation::Vibe::GetName(wire.Header.VibeGroupID, nameA, nameB, displayName);
+    Reputation::Vibe::GetName(wire.Header.VibeHandle, nameA, nameB, displayName);
     // A display name takes the place of the two FmtStrs.
     if (displayName != nullptr && displayName[0] != L'\0')
     {
@@ -790,8 +795,8 @@ void Fill(CServerCreateShipPacket& packet, const CShipCreateInfo& info)
         wire.NameA = RPCFlattenFmtStr(nameA);
         wire.NameB = RPCFlattenFmtStr(nameB);
     }
-    Reputation::Vibe::GetAffiliation(wire.Header.VibeGroupID, wire.Affiliation, false);
-    Reputation::Vibe::AttitudeTowards(wire.Header.VibeGroupID, info.VibeOtherGroupID, wire.Attitude);
+    Reputation::Vibe::GetAffiliation(wire.Header.VibeHandle, wire.Affiliation, false);
+    Reputation::Vibe::AttitudeTowards(wire.Header.VibeHandle, info.PlayerVibeHandle, wire.Attitude);
 }
 
 void Fill(CDAPCharacterInfo& packet, const CharacterSet& characters)
@@ -819,7 +824,7 @@ void Fill(CDAPCharacterInfo& packet, const CharacterSet& characters)
 }
 
 // The packet must not be null, unlike in RPCHandleDamageObject.
-bool RPCHandleCharacterInfo(const CDAPCharacterInfo* packet, IClient* client, unsigned int clientID)
+bool RPCHandleCharacterInfo(const CDAPCharacterInfo* packet, IClient* client, GameClientID clientID)
 {
     const PayloadServerCharacterInfo& wire = packet->Wire;
     // set owns the records and deletes them after the call.
@@ -925,7 +930,7 @@ const RPCClientBoundCodec SERVER_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_SERVER_ITEMTRACTORED),
       RPCDeliverAs<DeliverRecord<CServerItemTractoredPacket, &IClient::SendServerItemTractored>> },
     { FLPacketOpcode(FLPACKET_SERVER_SCANNOTIFY),
-      RPCDeliverAs<DeliverPair<CServerScanNotifyPacket, &IClient::SendServerScanNotify>> },
+      RPCDeliverAs<DeliverScanNotify> },
     { FLPacketOpcode(FLPACKET_SERVER_REPAIROBJECT),
       RPCDeliverAs<DeliverRecord<CServerRepairObjectPacket, &IClient::SendServerRepairObject>> },
     { FLPacketOpcode(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE),

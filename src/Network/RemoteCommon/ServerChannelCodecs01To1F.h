@@ -134,7 +134,7 @@ public:
     Vector Velocity;
     Vector AngularVelocity;              // not sent
     float Throttle;                      // sent as a 127-scale byte
-    unsigned int OwnerPlayer;            // only the low byte is sent
+    GameClientID OwnerPlayer;            // only the low byte is sent
     unsigned short GroupNameID;           // low word
     unsigned char ReputationRank;        // low byte
     unsigned short GroupID;           // low word
@@ -143,7 +143,7 @@ public:
     RPCFlatText NameB;
     int DisplayNameLength;               // without the terminator
     std::unique_ptr<wchar_t[]> DisplayName; // null without a display name
-    unsigned int Affiliation;            // Vibe::GetAffiliation
+    ReputationGroupID Affiliation;       // Vibe::GetAffiliation
     float Attitude;                      // Vibe::AttitudeTowards, sent as a 127-scale byte
     unsigned char MarkedBy;
 
@@ -168,7 +168,7 @@ struct RPCServerCharacterRecord
     unsigned int DescripStrID;
     unsigned int TimestampLow;
     unsigned int TimestampHigh;
-    unsigned int ShipArchetype;
+    GameArchetypeID ShipArchetype;
     unsigned int Money;
     StarSystemID SystemID;
     unsigned int BaseID;

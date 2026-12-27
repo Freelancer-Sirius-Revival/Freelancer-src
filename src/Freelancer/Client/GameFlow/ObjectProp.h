@@ -64,7 +64,7 @@ private:
     void LoadPetal(PetalInterfaceDatabase::PetalRecord const* record, char const* templateObject);
     // The id of a nickname. A name that starts with $ stands for a ship or terrain that the
     // universe entry of the current base chooses.
-    unsigned ResolveTemplate(char const* templateObject);
+    GameArchetypeID ResolveTemplate(char const* templateObject);
     void LoadLoadout(char const* loadoutName);
     void AttachEquipment(EquipDesc const* item, CHardpointSummary const* summary);
 };

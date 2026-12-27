@@ -47,7 +47,7 @@ CSimple::CSimple(Class objectClass)
     m_ZoneImmersion = 0.0f;
     m_ObjectDB = nullptr;
     m_ID = 0;
-    m_OwnerPlayer = 0;
+    m_OwnerPlayer = NO_CLIENT_ID;
     m_HitPts = 0.0f;
     m_CachedCenterOfMass = Vector{0.0f, 0.0f, 0.0f};
     m_CachedRadius = RADIUS_NOT_CACHED;
@@ -182,13 +182,13 @@ IObjDB* CSimple::GetObjectDatabase() const
 }
 
 // Retail: 0x06281180
-unsigned int CSimple::GetOwnerPlayer() const
+GameClientID CSimple::GetOwnerPlayer() const
 {
     return m_OwnerPlayer;
 }
 
 // Retail: 0x062d8920
-void CSimple::SetOwnerPlayer(unsigned int playerID)
+void CSimple::SetOwnerPlayer(GameClientID playerID)
 {
     m_OwnerPlayer = playerID;
 }
@@ -264,7 +264,7 @@ void CSimple::UpdateZones()
 
     // The server takes the last position that the client of a player's ship has sent.
     Vector pos;
-    if (IsMPServer() && m_OwnerPlayer != 0)
+    if (IsMPServer() && m_OwnerPlayer != NO_CLIENT_ID)
     {
         CRemotePhysicsController const* const remote =
             dynamic_cast<CRemotePhysicsController*>(GolemController);

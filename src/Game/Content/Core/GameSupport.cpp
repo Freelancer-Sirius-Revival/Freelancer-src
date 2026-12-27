@@ -45,12 +45,12 @@ namespace
         std::vector<Reputation::Relation> Feelings;
         int PlayerRep = 0;
 
-        bool Execute(unsigned int groupID) override;
+        bool Execute(ReputationGroupID groupID) override;
     };
 
     // 0 for a feeling that cannot be read.
     // Retail: 0x06f00000
-    bool CGroupFeelingEnumerator::Execute(unsigned int groupID)
+    bool CGroupFeelingEnumerator::Execute(ReputationGroupID groupID)
     {
         float feeling;
         if (pub::Reputation::GetGroupFeelingsTowards(PlayerRep, groupID, feeling) != 0)
@@ -76,7 +76,7 @@ namespace
         ~CGameSupport() override;
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
-        static void OnPlayerWorthChanged(unsigned int playerID);
+        static void OnPlayerWorthChanged(GameClientID playerID);
         static void OnBaseEnter(pub::Controller::BaseMessage const& baseEnter);
         static void OnBaseExit(pub::Controller::BaseMessage const& baseExit);
         static void OnPlayerSave(pub::Controller::PlayerSaveMessage const& save);
@@ -87,13 +87,13 @@ namespace
         static void OnSpaceExit(pub::Controller::SpaceExitMessage const& spaceExit);
         static void OnObjectDestroyed(ObjectDestroyedMessage const& destroyed);
         static void OnSystemExit(pub::Controller::SystemExitMessage const& systemExit);
-        static void OnPlayerStatsRequest(unsigned int playerID);
+        static void OnPlayerStatsRequest(GameClientID playerID);
         static void OnSystemEnter(pub::Controller::SystemEnterMessage const& systemEnter);
         static void OnLoadGame(INIReader* reader);
         static void OnTradelaneEnter(pub::Controller::TradelaneMessage const& lane);
         static void OnTradelaneExit(pub::Controller::TradelaneMessage const& lane);
         static void OnShipLeftSystem(pub::Controller::ShipLeftSystemMessage const& left);
-        static void OnPlayerLaunch(unsigned int playerID);
+        static void OnPlayerLaunch(GameClientID playerID);
         static void OnBestPathRequest(pub::Controller::BestPathRequestMessage const& request);
     };
 
@@ -286,12 +286,12 @@ namespace
         SendBestPath(request, &reply, pathFound ? count : 0, !pathFound);
     }
 
-    void CGameSupport::OnPlayerLaunch(unsigned int playerID)
+    void CGameSupport::OnPlayerLaunch(GameClientID playerID)
     {
         ContentPlayerShipParams params;
         params.ShipID = 0;
         pub::Player::GetShip(playerID, params.ShipID);
-        unsigned int shipArch;
+        GameArchetypeID shipArch;
         pub::Player::GetShipID(playerID, shipArch);
         params.ShipArchID = shipArch;
         GetShipMissionProperties(shipArch, &params.ClassIDs);
@@ -345,7 +345,7 @@ namespace
     }
 
     // Mission type 7 counts only in the completed missions.
-    void CGameSupport::OnPlayerStatsRequest(unsigned int playerID)
+    void CGameSupport::OnPlayerStatsRequest(GameClientID playerID)
     {
         CContentPlayerState const* state = FindContentPlayerState(playerID);
         if (state == nullptr)
@@ -472,7 +472,7 @@ namespace
         system->RemoveTradeLaneShip(lane.ShipID, lane.EntranceRingID);
     }
 
-    void CGameSupport::OnPlayerWorthChanged(unsigned int playerID)
+    void CGameSupport::OnPlayerWorthChanged(GameClientID playerID)
     {
         CContentPlayerState* const state = FindContentPlayerState(playerID);
         if (state != nullptr)
@@ -585,7 +585,7 @@ namespace
         switch (messageID)
         {
         case Message::PLAYER_WORTH_CHANGED:
-            OnPlayerWorthChanged(*static_cast<unsigned int const*>(parms));
+            OnPlayerWorthChanged(*static_cast<GameClientID const*>(parms));
             break;
         case Message::BASE_ENTER:
             OnBaseEnter(*static_cast<pub::Controller::BaseMessage const*>(parms));
@@ -618,10 +618,10 @@ namespace
             OnSystemExit(*static_cast<pub::Controller::SystemExitMessage const*>(parms));
             break;
         case Message::PLAYER_LOGOUT:
-            RemoveContentPlayerState(*static_cast<unsigned int const*>(parms));
+            RemoveContentPlayerState(*static_cast<GameClientID const*>(parms));
             break;
         case Message::REQUEST_PLAYER_STATS:
-            OnPlayerStatsRequest(*static_cast<unsigned int const*>(parms));
+            OnPlayerStatsRequest(*static_cast<GameClientID const*>(parms));
             break;
         case Message::SYSTEM_ENTER:
             OnSystemEnter(*static_cast<pub::Controller::SystemEnterMessage const*>(parms));

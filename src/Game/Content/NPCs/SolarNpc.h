@@ -18,7 +18,7 @@ struct CSolarNpcDesc : public CCommReferrable, public ContentSpaceObjParams
     int StateGraph = -1;                     // behavior
     pub::AI::Personality PilotPersonality;        // pilot
     bool PilotKnown = false;            // pilot is known
-    unsigned int ReputationGroup = NO_AFFILIATION; // reputation
+    ReputationGroupID ReputationGroup = NO_AFFILIATION; // reputation
 };
 
 // False for a key that solar NPCs do not use.
@@ -26,7 +26,7 @@ bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc);
 
 struct CSolarNpcReputation : public CContentPlayerStateBase
 {
-    CSolarNpcReputation(char const* nickname, unsigned int const& group);
+    CSolarNpcReputation(char const* nickname, ReputationGroupID const& group);
     ~CSolarNpcReputation() override = default;
 };
 

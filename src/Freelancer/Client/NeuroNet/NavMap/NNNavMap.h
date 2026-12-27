@@ -106,7 +106,7 @@ struct NavMapRing
 {
     FixedString<32> Nickname;  // empty once BuildLaneSegments has used the ring
     Vector Pos;                // not scaled
-    unsigned ArchetypeID;
+    GameArchetypeID ArchetypeID;
     FixedString<32> NextRing;
     FixedString<32> PrevRing;
 };
@@ -490,7 +490,7 @@ private:
     CWinControl* m_MissionFilter;
     CWinControl* m_FilterTitle;
     // The zones of the best path.
-    std::vector<unsigned> m_MissionZoneIDs;
+    std::vector<SpaceZoneID> m_MissionZoneIDs;
     TexShape* m_TerrainShapes[TERRAIN_SHAPES];
     // The zones of the current system that the map shows.
     std::vector<Universe::IZone const*> m_MapZones;

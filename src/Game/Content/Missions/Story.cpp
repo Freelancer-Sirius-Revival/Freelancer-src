@@ -98,7 +98,7 @@ namespace
         void SetShipBoughtReputation();
 
         unsigned int m_ControllerID;
-        unsigned int m_PlayerID;
+        GameClientID m_PlayerID;
         int m_Chapter;
         float m_RequiredWorth;  // absolute target saved as delta_worth
         bool m_ShipBought;
@@ -189,7 +189,7 @@ namespace
     {
         m_ShipBought = true;
         int vibeHandle = -1;
-        unsigned int groupID = NO_AFFILIATION;
+        ReputationGroupID groupID = NO_AFFILIATION;
         pub::Player::GetRep(m_PlayerID, vibeHandle);
         pub::Reputation::GetReputationGroup(groupID, s_ShipPurchaseReputationGroup);
         pub::Reputation::SetReputation(vibeHandle, groupID, s_ShipPurchaseReputation);
@@ -465,7 +465,7 @@ namespace
         {
         case pub::Controller::Message::PLAYER_WORTH_CHANGED:
             if (m_RequiredWorth != NO_WORTH_TARGET && m_Chapter != STORY_CHAPTER_COMPLETE &&
-                *static_cast<unsigned int const*>(messageParms) == m_PlayerID)
+                *static_cast<GameClientID const*>(messageParms) == m_PlayerID)
                 AdvanceMission();
             break;
         case pub::Controller::Message::PLAYER_SAVE:
@@ -487,7 +487,7 @@ namespace
         case pub::Controller::Message::PLAYER_SHIP_ARCH_SET:
             if (FindContentPlayerState(m_PlayerID) != nullptr &&
                 m_Chapter >= STORY_CHAPTER_FREETIME_04_05 && m_Chapter < STORY_CHAPTER_MISSION07_ACCEPTED &&
-                m_PlayerID == *static_cast<unsigned int const*>(messageParms) && !m_ShipBought)
+                m_PlayerID == *static_cast<GameClientID const*>(messageParms) && !m_ShipBought)
             {
                 if (s_ShipPurchaseSetsReputation)
                     SetShipBoughtReputation();

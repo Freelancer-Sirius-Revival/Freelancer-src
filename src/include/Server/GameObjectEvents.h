@@ -78,7 +78,7 @@ struct FLootRecord
                                                                // a cargo pod
     float ContentsHitPts;
     int Count;
-    unsigned int MarkForPlayer = 0;                  // the player for whom it is marked, 0 for none
+    GameClientID MarkForPlayer = NO_CLIENT_ID;       // the player for whom it is marked, 0 for none
     // Replaces the name of the loot. 0 for none.
     unsigned int NameID = 0;
     Vector Velocity;
@@ -96,7 +96,7 @@ struct ObjectDestroyedMessage
     unsigned int ObjID;
     unsigned int KillerID;
     StarSystemID SystemID;                   // 0 during a jump
-    unsigned int OwnerPlayer;                // 0 for loot
+    GameClientID OwnerPlayer;                // 0 for loot
     DestroyType Kind;
     Vector Position;
     // Only filled for DESTROY_FUSE; empty for loot.
@@ -146,6 +146,6 @@ struct LootAcquiredMessage
     unsigned int LootID;
     unsigned int ShipID;
     unsigned short SubObjID;      // the id of the new cargo
-    unsigned int GoodID;
+    TradeGoodID GoodID;
     unsigned int Count;           // the amount taken
 };

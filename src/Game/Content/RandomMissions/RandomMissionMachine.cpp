@@ -304,7 +304,7 @@ std::vector<CContentPlayerState*>* CRmRuntimeMachine::GetMissionPlayers() const
 }
 
 // Retail: 0x06f8a580
-std::map<unsigned int, CContentPlayerState*>* CRmRuntimeMachine::GetMissionPlayerMap() const
+std::map<GameClientID, CContentPlayerState*>* CRmRuntimeMachine::GetMissionPlayerMap() const
 {
     return m_Mission->GetPlayerStateMap();
 }
@@ -744,10 +744,10 @@ void CRmLootMachine::DropLoot(CRmLootMessage const& drop)
     pub::Player::RemoveCargo(record->HolderID, record->CargoSlot, 1);
 
     pub::SpaceObj::LootInfo info;
-    info.EquipArchID = 0;
+    info.EquipArchID = NO_ARCHETYPE_ID;
     info.NameID = 0;
     MatrixSetIdentity(info.Orientation);
-    info.MarkForPlayer = 0;
+    info.MarkForPlayer = NO_CLIENT_ID;
 
     info.SystemID = player->GetSystemRecord()->GetSystemID();
     pub::SpaceObj::GetArchetypeID(record->GoodID, info.EquipArchID);
@@ -778,7 +778,7 @@ void CRmLootMachine::DropLoot(CRmLootMessage const& drop)
     unsigned int const lootID = record->ObjectID;
     record->State = RM_RECORD_ALIVE;
     record->Units = (int)info.Units;
-    record->HolderID = 0;
+    record->HolderID = NO_CLIENT_ID;
     record->CargoSlot = SUBOBJ_ID_NONE;
     CRmLootMessage reply(RM_MSG_LOOT_DROPPED, lootID, drop.Value);
     SendImmediateMessage(&reply, GetOwnerID());
@@ -828,7 +828,7 @@ void CRmLootMachine::ReportCriticalLootGone(CRmLootRecord const* record, unsigne
 {
     if (record->Kind != RM_LOOT_CRITICAL)
         return;
-    if (!Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, 0, RM_RECORD_ALIVE, 0).Records.empty())
+    if (!Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, 0, RM_RECORD_ALIVE, NO_CLIENT_ID).Records.empty())
         return;
     CRmLootMessage message(RM_MSG_CRITICAL_LOOT_GONE, record->ObjectID, shipID);
     SendImmediateMessage(&message, GetOwnerID());
@@ -853,7 +853,7 @@ void CRmLootMachine::OnDockEvent(pub::Controller::DockEventMessage const& dock)
 // Destroys critical loot that is left in the unloaded system.
 void CRmLootMachine::OnSystemUnloaded(StarSystemID systemID)
 {
-    CRmRecordList alive = Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, 0, RM_RECORD_ALIVE, 0);
+    CRmRecordList alive = Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, 0, RM_RECORD_ALIVE, NO_CLIENT_ID);
     if (alive.Records.empty())
         return;
     CRmSpawnRecord const* const first = alive.Records.front();
@@ -1178,7 +1178,7 @@ void CRmRuntimeMachine::SendPlaceholderObjectives()
 
 // Replaces only the mission's part of the list. Only players in this system get a change.
 // Retail: 0x06f8b330
-void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int playerID)
+void CRmRuntimeMachine::UpdatePlayerObjectives(GameClientID playerID)
 {
     CMissionPlayer* player = m_Mission->GetOrCreatePlayer(playerID);
     if (player == nullptr)
@@ -1365,7 +1365,7 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
 
 // Rebuilding an objective puts it back at the same place.
 // Retail: 0x06f8bac0
-void CRmRuntimeMachine::OnPlayerJoined(unsigned int playerID)
+void CRmRuntimeMachine::OnPlayerJoined(GameClientID playerID)
 {
     SetPlayerAttitudes(FindContentPlayerState(playerID));
     for (size_t index = 0; index < m_ActiveObjectives.size(); ++index)
@@ -1425,7 +1425,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn const* solar)
     pub::SpaceObj::SolarInfo info;
     std::memset(&info, 0, sizeof(info));
     MatrixSetIdentity(info.Orientation);
-    info.VibeGroupID = -1;
+    info.VibeHandle = -1;
     Costume solarCostume;
     CSystemInfo* system = FindSystemInfo(solar->DestSys);
     std::strcpy(info.Nickname, solar->Nickname.Data);
@@ -1456,7 +1456,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn const* solar)
     name.BeginMadLib((unsigned int)(solar->Arch->StringID + 0x507d0));
     {
         FmtStr empty;
-        pub::Reputation::Alloc(info.VibeGroupID, name, empty);
+        pub::Reputation::Alloc(info.VibeHandle, name, empty);
     }
 
     CRmSolarRecord record;
@@ -1466,9 +1466,9 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn const* solar)
     record.Flags = (unsigned int)solar->ModeFlag;
     record.Attitude = solar->Attitude;
     record.SolarType = solar->SolarType;
-    record.Reputation = info.VibeGroupID;
+    record.Reputation = info.VibeHandle;
     record.Hostile = true;
-    pub::Reputation::SetAffiliation(info.VibeGroupID, solar->Faction);
+    pub::Reputation::SetAffiliation(info.VibeHandle, solar->Faction);
 
     if (pub::SpaceObj::CreateSolar(record.ObjectID, info) == 0)
     {
@@ -1493,7 +1493,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn const* solar)
             for (CContentPlayerState const* player : *players)
             {
                 int const playerRep = player->GetReputation();
-                pub::Reputation::SetAttitude(info.VibeGroupID, playerRep, record.Attitude);
+                pub::Reputation::SetAttitude(info.VibeHandle, playerRep, record.Attitude);
             }
         }
         m_Solars->Records.Records.push_back(new CRmSolarRecord(record));
@@ -1807,9 +1807,9 @@ bool CRmRuntimeMachine::SpawnLoot(RmLootSpawn* loot)
     record.Units = (int)info->Units;
     record.CriticalLootMode = loot->CriticalLootMode;
     record.Kind = loot->Kind;
-    record.HolderID = 0;
+    record.HolderID = NO_CLIENT_ID;
     record.CargoSlot = SUBOBJ_ID_NONE;
-    record.GoodID = 0;
+    record.GoodID = NO_GOOD_ID;
     if (loot->Kind != RM_LOOT_CRITICAL)
         return true;
 
@@ -1989,7 +1989,7 @@ void CRmVignetteMachine::Shutdown()
         m_VignetteOffer->MissionSystem->SetObjectFlag(record->ObjectID, true);
 
     CRmRecordList lootList =
-        m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, 0, RM_RECORD_ALIVE, 0);
+        m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, 0, RM_RECORD_ALIVE, NO_CLIENT_ID);
     for (CRmSpawnRecord* spawnRecord : lootList.Records)
     {
         CRmLootRecord const* const record = static_cast<CRmLootRecord*>(spawnRecord);
@@ -2030,7 +2030,7 @@ void CRmVignetteMachine::OnSucceeded()
             player->SetFlags(0);
         }
     }
-    unsigned int const firstPlayer = (*players->begin())->GetPlayerID();
+    GameClientID const firstPlayer = (*players->begin())->GetPlayerID();
     pub::Player::DisplayMissionMessage(firstPlayer, *text, MISSION_MSG_RANDOM_SUCCESS,
                                        true);
 }
@@ -2053,7 +2053,7 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const& 
             pub::Player::MarkObj(player->GetPlayerID(), record->ObjectID, MARK_OBJ_UNMARK);
     }
     CRmRecordList lootList =
-        m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, 0, RM_RECORD_ALIVE, 0);
+        m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, 0, RM_RECORD_ALIVE, NO_CLIENT_ID);
     for (CRmSpawnRecord const* record : lootList.Records)
     {
         for (CContentPlayerState const* player : players)
@@ -2061,7 +2061,7 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const& 
     }
     // The critical loot is taken from its holder's cargo.
     lootList.Records =
-        m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, 0, RM_RECORD_TRACTORED, 0).Records;
+        m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, 0, RM_RECORD_TRACTORED, NO_CLIENT_ID).Records;
     for (CRmSpawnRecord* spawnRecord : lootList.Records)
     {
         CRmLootRecord const* const record = static_cast<CRmLootRecord*>(spawnRecord);
@@ -2082,7 +2082,7 @@ bool __cdecl CreateRmRuntimeMachine(CRmOffer* offer, CRmRuntimeMachine** out)
 // The list does not own the records. A value of 0 matches everything.
 // Retail: 0x06f877c0
 CRmRecordList CRmLootMachine::Query(RmCriticalLootMode criticalLootMode, RmLootKind kind,
-                                   unsigned int parentID, RmRecordState state, unsigned int holderID)
+                                   unsigned int parentID, RmRecordState state, GameClientID holderID)
 {
     CRmRecordList result;
     for (CRmSpawnRecord* spawnRecord : Records.Records)
@@ -2090,7 +2090,7 @@ CRmRecordList CRmLootMachine::Query(RmCriticalLootMode criticalLootMode, RmLootK
         CRmLootRecord* const record = static_cast<CRmLootRecord*>(spawnRecord);
         if (parentID != 0 && record->ParentID != parentID)
             continue;
-        if (holderID != 0 && record->HolderID != holderID)
+        if (holderID != NO_CLIENT_ID && record->HolderID != holderID)
             continue;
         if (criticalLootMode != RM_CRITICAL_LOOT_NONE && record->CriticalLootMode != criticalLootMode)
             continue;

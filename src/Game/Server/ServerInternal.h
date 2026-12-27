@@ -36,12 +36,12 @@ struct GroupMsgPayload
 };
 
 // ObjectLookup.cpp
-void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID);
+void PlayerDB_LeaveSystem(PlayerData& slot, GameClientID sessionID);
 
 // PlayerDB.cpp
-void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID);
+void PlayerDB_LeaveBase(PlayerData& slot, GameClientID sessionID);
 // Takes the player out of the player lists of all other clients.
-void PlayerDB_RemoveFromPlayerLists(unsigned int sessionID);
+void PlayerDB_RemoveFromPlayerLists(GameClientID sessionID);
 
 // PubReputation.cpp. NO_VIBE_ID without a free id.
 unsigned int Server_VibeID_Alloc();
@@ -77,7 +77,7 @@ constexpr unsigned int LOG_LINE_SIZE = 0x1000;
 void Server_SaveSinglePlayerState(ISave* writer);
 
 // IServerS.cpp: the ship lands on the base.
-void Server_LandPlayer(unsigned int baseID, unsigned int sessionID);
+void Server_LandPlayer(unsigned int baseID, GameClientID sessionID);
 
 // Dlls.cpp and PubMisc.cpp
 extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int flid, float interval);
@@ -129,5 +129,5 @@ void Server_LoadSinglePlayerState(INIReader& reader);
 // orientation keeps the present one. A move to another system is complete when the client reports
 // the switch. false when the player has no ship in space, and for another system also when it
 // does not exist, the ship is leaving through a dock or gate, or another move waits.
-bool Server_MovePlayerShip(unsigned int playerID, Vector const& position, Matrix const* orientation,
+bool Server_MovePlayerShip(GameClientID playerID, Vector const& position, Matrix const* orientation,
                            StarSystemID systemID = NO_SYSTEM_ID);

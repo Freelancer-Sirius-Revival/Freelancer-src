@@ -136,6 +136,25 @@ include/Tools/Macros.hpp, include/Tools/Typedefs.hpp
     HkIEngineDamage.cpp and HkIEngineDeath.cpp; source/Features/UserCommands.cpp; source/Helpers/Admin.cpp,
     Client.cpp, Math.cpp, Message.cpp, Player.cpp and Solar.cpp; source/Hooks/ServerCalls.cpp; and of the
     plugins Betting.cpp, Betting.h, CashManager.cpp, CashManager.h, Mark.cpp and Message.cpp.
+  - ClientId is the decomp's type for the ID of a client (GameClientID in Common/IDTypes.h), with a
+    formatter that writes the number. The variables, parameters, members and lists for client IDs have
+    this type, and UnknownClientId stands for UINT_MAX. The arrays with one entry per client are a
+    ClientArray (Tools/Constexpr.hpp), which has the client ID as its index. The other files with this
+    change are include/FLHook.hpp, include/Features/Mail.hpp, include/Tools/Hk.hpp and Structs.hpp;
+    source/CCmds.cpp, Global.hpp, HkIChatServer.cpp, HkIEngineDamage.cpp, HkIEngineDeath.cpp,
+    HkInit.cpp and Tools.cpp; source/Features/Logging.cpp, Mail.cpp, Timers.cpp and UserCommands.cpp;
+    source/Helpers/Admin.cpp, Client.cpp, Ini.cpp, Message.cpp, Player.cpp and Solar.cpp;
+    source/Hooks/SendComm.cpp, ServerCalls.cpp and ServerHooks.cpp; and of the plugins Afk.h,
+    Autobuy.cpp, Autobuy.h, Betting.cpp, Betting.h, BountyHunt.cpp, BountyHunt.h, CashManager.cpp,
+    Condata.cpp, Condata.h, CrashCatcher.cpp, KillTracker.cpp, KillTracker.h, Mark.h, Timers.cpp of
+    mark, Message.cpp, Message.h and MiscCommands.h.
+  - ArchId and GoodId are the decomp's types for the ID of an archetype and of a good (GameArchetypeID and
+    TradeGoodID in Common/IDTypes.h), used as SystemId. The other files with this change are
+    include/Tools/Hk.hpp and Structs.hpp; source/CCmds.cpp; source/Helpers/Client.cpp and Player.cpp;
+    source/Hooks/ServerCalls.cpp; and of the plugins Autobuy.cpp, Autobuy.h and KillTracker.cpp.
+  - The IDs of factions and of player groups have the decomp's types ReputationGroupID and PlayerGroupID, in
+    include/Tools/Hk.hpp and Structs.hpp; source/HkInit.cpp; source/Helpers/Player.cpp and Solar.cpp;
+    source/Hooks/ServerHooks.cpp; and in the plugin Stats.cpp.
 source/Hooks/ServerHooks.cpp (see Source)
   - The notice about the purpose of the port behind "FLHook Ready", and a line that names the command help.
   - The memory-patched IServerImpl wrappers replaced by the handlers of the decomp's hooks;

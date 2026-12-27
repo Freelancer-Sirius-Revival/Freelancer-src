@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "Common/IDTypes.h"
 #include "ConsoleOutput.h"
 #include "Decomp/PluginServer.h"
 
@@ -29,7 +30,7 @@ namespace ConsoleServer
     DecompServerApi const& Server();
 
     // The client id of the player whose command runs.
-    unsigned int Player();
+    GameClientID Player();
 
     // A server command: args is the text after the command word (blanks skipped).
     typedef void (*CommandFn)(wchar_t const* args);
@@ -44,9 +45,9 @@ namespace ConsoleServer
     void ResetMoveSession();
 
     // A move to an object of another system that waits for the ship to arrive (MoveCommands.cpp):
-    // the client id of its player, 0 when none waits; and the step that ends it, run as a command
-    // of that player after each server update.
-    unsigned int PendingMovePlayer();
+    // the client id of its player, NO_CLIENT_ID when none waits; and the step that ends it, run as
+    // a command of that player after each server update.
+    GameClientID PendingMovePlayer();
     void RunPendingMove();
 
     // The text of a string resource id of the game's resource DLLs (ResourceText.cpp). False,

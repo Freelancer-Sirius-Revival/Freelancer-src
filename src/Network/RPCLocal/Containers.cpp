@@ -47,7 +47,7 @@ void RPCCreateObjectHeaderWrite(RPCCreateObjectWire& wire, const CEqObjCreateInf
     wire.ObjID = source.ObjID;
     wire.ArchetypeNickname = source.ArchetypeNickname;
     wire.DockingBaseID = source.DockingBaseID;
-    wire.VibeGroupID = source.VibeGroupID;
+    wire.VibeHandle = source.VibeHandle;
     wire.CostumeHead = source.CostumeHead;
     wire.CostumeBody = source.CostumeBody;
     wire.CostumeLeftHand = source.CostumeLeftHand;
@@ -85,7 +85,7 @@ void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest, const RPCCreateObjectWire
     dest.ObjID = wire.ObjID;
     dest.ArchetypeNickname = wire.ArchetypeNickname;
     dest.DockingBaseID = wire.DockingBaseID;
-    dest.VibeGroupID = wire.VibeGroupID;
+    dest.VibeHandle = wire.VibeHandle;
     dest.CostumeHead = wire.CostumeHead;
     dest.CostumeBody = wire.CostumeBody;
     dest.CostumeLeftHand = wire.CostumeLeftHand;

@@ -838,7 +838,7 @@ void CNNLoadSave::SelectSave(int index)
 
     // The ship of another mod can be unknown.
     Archetype::CShipArchetype const* const ship =
-        info->ShipArchetype != 0 ? Archetype::GetShip(info->ShipArchetype) : nullptr;
+        info->ShipArchetype != NO_ARCHETYPE_ID ? Archetype::GetShip(info->ShipArchetype) : nullptr;
     if (ship != nullptr)
     {
         m_InfoValues[INFO_SHIP]->SetTextIDs(ship->IDsName);

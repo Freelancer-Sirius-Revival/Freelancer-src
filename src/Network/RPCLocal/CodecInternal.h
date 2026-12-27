@@ -87,10 +87,10 @@ struct IServer;
 class IChatServer;
 
 // sessionID is used wherever the packet does not carry the session.
-typedef void (*RPCServerBoundDeliverFn)(const CDAPacket* packet, IServer* server, unsigned int sessionID);
+typedef void (*RPCServerBoundDeliverFn)(const CDAPacket* packet, IServer* server, GameClientID sessionID);
 
 template<auto deliver>
-void RPCDeliverToServerAs(const CDAPacket* packet, IServer* server, unsigned int sessionID)
+void RPCDeliverToServerAs(const CDAPacket* packet, IServer* server, GameClientID sessionID)
 {
     typedef typename RPCCodecPacket<decltype(deliver)>::Type PacketType;
     deliver(*static_cast<PacketType*>(packet), server, sessionID);
@@ -98,7 +98,7 @@ void RPCDeliverToServerAs(const CDAPacket* packet, IServer* server, unsigned int
 
 // The packets that carry the argument of a method of IServer that takes the session first.
 template<typename PacketType, auto Method>
-void DeliverRecordToServer(const PacketType& packet, IServer* server, unsigned int sessionID)
+void DeliverRecordToServer(const PacketType& packet, IServer* server, GameClientID sessionID)
 {
     (server->*Method)(sessionID, packet.Wire);
 }
@@ -121,10 +121,10 @@ extern const unsigned int COMMON_SERVER_BOUND_CODEC_COUNT;
 const RPCServerBoundCodec* RPCFindServerBoundCodec(unsigned int channel, unsigned int opcode);
 
 // Hands a packet of channel 1 or 3 to the server. The caller releases the packet.
-void RPCDispatchToServer(CDAPacket const* packet, unsigned int sessionID);
+void RPCDispatchToServer(CDAPacket const* packet, GameClientID sessionID);
 
 // The bodies of IServerImpl::HandleCharacterInfo and HandleDamageObject.
 class CDAPCharacterInfo;
 class CDAPDamageSpaceObj;
-bool RPCHandleCharacterInfo(const CDAPCharacterInfo* packet, IClient* client, unsigned int clientID);
-bool RPCHandleDamageObject(const CDAPDamageSpaceObj* packet, IClient* client, unsigned int clientID);
+bool RPCHandleCharacterInfo(const CDAPCharacterInfo* packet, IClient* client, GameClientID clientID);
+bool RPCHandleDamageObject(const CDAPDamageSpaceObj* packet, IClient* client, GameClientID clientID);

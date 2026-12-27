@@ -36,7 +36,7 @@ enum MissionOfferKind : unsigned;  // Controller.h
 struct BaseMessage
 {
     unsigned int BaseID;
-    unsigned int PlayerID;
+    GameClientID PlayerID;
 };
 
 // CARGO_SCANNED: a player's ship has scanned the cargo of another ship.
@@ -49,21 +49,21 @@ struct CargoScannedMessage
 // PLAYER_SAVE: a save file is being written. The receivers append their sections to it.
 struct PlayerSaveMessage
 {
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     FILE* File;
 };
 
 // PLAYER_LOAD: a save file has been read. CStory::OnLoad passes it on to the story mission.
 struct PlayerLoadMessage
 {
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     INIReader* Reader;
 };
 
 // PLAYER_LAUNCH: sent before the ship is created.
 struct PlayerLaunchMessage
 {
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     unsigned int ExitedBaseID;  // the base the player left; not read
 };
 
@@ -134,31 +134,31 @@ struct TradelaneMessage
 struct BarCharacterSelectMessage
 {
     unsigned int CharacterID;
-    unsigned int PlayerID;
+    GameClientID PlayerID;
 };
 
 // GF_GOOD_BUY: a player has bought a good. No controller reads it.
 struct GoodBuyMessage
 {
     unsigned int BaseID;
-    unsigned int GoodID;
+    TradeGoodID GoodID;
     unsigned int Count;
-    unsigned int PlayerID;
+    GameClientID PlayerID;
 };
 
 // GF_GOOD_SELL: a player has sold a good. No controller reads it.
 struct GoodSellMessage
 {
     unsigned int BaseID;
-    unsigned int GoodID;
+    TradeGoodID GoodID;
     unsigned int Count;
-    unsigned int PlayerID;
+    GameClientID PlayerID;
 };
 
 // GF_GOOD_VAPORIZED. No controller reads it.
 struct GoodVaporizedMessage
 {
-    unsigned int PlayerID;
+    GameClientID PlayerID;
 };
 
 // HAIL: a player hails an object.
@@ -172,14 +172,14 @@ struct HailMessage
 // INTERFACE_ITEM_USED. No controller reads it.
 struct InterfaceItemUsedMessage
 {
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     unsigned int ItemID;
 };
 
 // RTC_DONE: the cut scene of a player has ended.
 struct RTCDoneMessage
 {
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     unsigned int RtcID;
 };
 
@@ -188,14 +188,14 @@ struct CargoJettisonedMessage
 {
     unsigned int ShipID;
     unsigned short EquipID;     // of the cargo
-    unsigned int GoodID;
+    TradeGoodID GoodID;
     unsigned int Count;
 };
 
 // ABORT_MISSION: a player gives up the mission.
 struct AbortMissionMessage
 {
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     unsigned int MissionID;     // from the client; not read
 };
 
@@ -229,7 +229,7 @@ struct LootSpawnedMessage
 {
     unsigned int LootID;
     unsigned int SourceObjID;   // the object that dropped it
-    unsigned int GoodID;
+    TradeGoodID GoodID;
     int Count;
 };
 
@@ -241,7 +241,7 @@ struct MissionResponseMessage
     unsigned int OfferID;       // its meaning depends on Kind
     MissionOfferKind Kind;
     bool Accepted;
-    unsigned int PlayerID;
+    GameClientID PlayerID;
 };
 
 // PHANTOM_ENTER, PHANTOM_EXIT: an object has entered or left a phantom (pub::Phantom).
@@ -255,7 +255,7 @@ struct PhantomMessage
 // PLAYER_MANEUVER: the maneuver that the player picked in the HUD. Only in single player.
 struct PlayerManeuverMessage
 {
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     unsigned int TargetID;      // SetManeuverInfo::ObjectID
     unsigned int BehaviorID;    // SetManeuverInfo::ManeuverID
 };
@@ -263,7 +263,7 @@ struct PlayerManeuverMessage
 // POP_UP_DIALOG: the player has closed a pop-up dialog.
 struct PopUpDialogMessage
 {
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     unsigned int Buttons;       // the button pressed (PopUpButton)
 };
 
@@ -271,7 +271,7 @@ struct PopUpDialogMessage
 // pub::Player::ReturnBestPath.
 struct BestPathRequestMessage
 {
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     unsigned int ClientCookie;  // from the client; returned in the header of the reply
     StarSystemID FromSystemID;
     Vector FromPosition;
@@ -283,7 +283,7 @@ struct BestPathRequestMessage
 // a docking ring.
 struct FreeTerminalRequestMessage
 {
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     unsigned int DockTargetID;
 };
 
@@ -291,7 +291,7 @@ struct FreeTerminalRequestMessage
 struct SpaceEnterMessage
 {
     StarSystemID SystemID;
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     unsigned int LaunchObjID;   // the object it was launched from
     int LaunchIndex;            // the launch position, -1 for none
 };
@@ -300,7 +300,7 @@ struct SpaceEnterMessage
 struct SpaceExitMessage
 {
     StarSystemID SystemID;
-    unsigned int PlayerID;
+    GameClientID PlayerID;
 };
 
 // SYSTEM_EXIT: a player leaves a system by a jump, by landing on a base of another system or by
@@ -310,7 +310,7 @@ struct SystemExitMessage
     StarSystemID SystemID;      // the system the player leaves
     // 0 when the player leaves the game. The second system of Cnd_SystemExit.
     StarSystemID ToSystemID;
-    unsigned int PlayerID;
+    GameClientID PlayerID;
 };
 
 // SYSTEM_ENTER: a player enters a system. Only a jump sets ArrivalObjID and Position; otherwise
@@ -319,7 +319,7 @@ struct SystemEnterMessage
 {
     StarSystemID SystemID;      // the system the player enters
     StarSystemID OtherSystemID; // the system the player left; 0 after the selection of a character
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     unsigned int ArrivalObjID;
     Vector Position;
 };
@@ -335,7 +335,7 @@ struct LaunchCompleteMessage
 struct LocationMessage
 {
     unsigned int LocationID;
-    unsigned int PlayerID;
+    GameClientID PlayerID;
 };
 
 // COMBAT_STATE: a change in the target of an NPC ship or an armed solar, to all controllers.
@@ -415,13 +415,13 @@ struct FormationLeaderChangedMessage
 struct PlayerMissionChangedMessage
 {
     unsigned int MissionControllerID;   // 0 for no mission
-    unsigned int PlayerID;
+    GameClientID PlayerID;
 };
 
 // RUMOR_HEARD: a bar character has told a rumor, to all controllers.
 struct RumorHeardMessage
 {
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     FixedString<32> Role;       // of the bar character
 };
 

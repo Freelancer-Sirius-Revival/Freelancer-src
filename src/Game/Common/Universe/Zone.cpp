@@ -412,7 +412,7 @@ namespace
 
 CZone::CZone()
 {
-    m_NicknameID = 0;
+    m_NicknameID = NO_ZONE_ID;
     SystemID = NO_SYSTEM_ID;
     TransformSetIdentity(m_Transform);
     m_Shape = Universe::ZONE_SHAPE_INVALID;
@@ -473,7 +473,7 @@ double CZone::GetImmersion(Vector const& point) const
 }
 
 // Retail: 0x062d1ad0
-unsigned CZone::GetID() const
+SpaceZoneID CZone::GetID() const
 {
     return m_NicknameID;
 }
@@ -1081,7 +1081,7 @@ int CZone::GetPopulationCount() const
 }
 
 // Retail: 0x0633adf0
-bool CZone::GetPopulationEntry(int index, unsigned& outID, float& outWeight) const
+bool CZone::GetPopulationEntry(int index, ReputationGroupID& outID, float& outWeight) const
 {
     if (index < 0)
         return false;
@@ -1095,7 +1095,7 @@ bool CZone::GetPopulationEntry(int index, unsigned& outID, float& outWeight) con
 }
 
 // Retail: 0x0633ae40
-WeightedVector<unsigned int> const& CZone::GetPopulation() const
+WeightedVector<ReputationGroupID> const& CZone::GetPopulation() const
 {
     return m_Population;
 }

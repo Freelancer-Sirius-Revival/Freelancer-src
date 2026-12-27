@@ -180,14 +180,14 @@ public:
                                 float& outFloat) override;
     void SwapTargets() override;
 
-    virtual unsigned int GetTradeGood() const;
-    virtual unsigned int GetReturnGood() const;
+    virtual TradeGoodID GetTradeGood() const;
+    virtual TradeGoodID GetReturnGood() const;
 
 private:
     TradeGuideState m_State = TRADE_GUIDE_ROUTE;
     CTradeRoute* m_Route = nullptr;
-    unsigned int m_TradeGood = 0;                  // goes to the destination
-    unsigned int m_ReturnGood = 0;                 // comes back from it
+    TradeGoodID m_TradeGood = NO_GOOD_ID;          // goes to the destination
+    TradeGoodID m_ReturnGood = NO_GOOD_ID;         // comes back from it
 };
 
 // The steps of CPatrolRoute::Update.
@@ -310,7 +310,7 @@ private:
     int m_CargoCount = -1;                         // of the found cargo
     unsigned int m_TargetID = 0;                   // the scanned ship
     unsigned int m_CommSpeakerID = 0;              // of the last comm
-    unsigned int m_CargoGoodID = 0;                // the good found
+    TradeGoodID m_CargoGoodID = NO_GOOD_ID;        // the good found
     // Valid only during SCAN_SCANNING.
     EquipDesc const* m_Cargo = nullptr;
     std::vector<unsigned int> m_ScannedIDs;
@@ -388,7 +388,7 @@ private:
     bool PickFreePoint(Vector const& shipPosition, Vector* outPoint);
 
     RefHandle<CObjListDirective> m_Directive;
-    unsigned int const* m_Zone = nullptr;          // id of the zone, null for no limit
+    SpaceZoneID const* m_Zone = nullptr;           // id of the zone, null for no limit
     float m_MinRange = g_WanderMinRange;
     float m_MaxRange = g_WanderMaxRange;
     float m_Height = 500.0f;                       // y of the wander points

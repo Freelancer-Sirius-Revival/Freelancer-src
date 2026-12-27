@@ -47,7 +47,7 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
         {
             CargoDesc const* const desc = node->Data;
             CGoodInfo const* const good = GoodList::FindByID(desc->GoodID);
-            unsigned int const archID = good->ArchID;
+            GameArchetypeID const archID = good->ArchID;
             Archetype::CEquipmentArchetype const* const equipment = Archetype::GetEquipment(archID);
             Archetype::CCargoPodArchetype const* const pod = equipment->GetPodAppearance();
             if (pod == nullptr)
@@ -66,7 +66,7 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
             {
                 EquipDesc podItem;
                 podItem.SetID(idMaker->CreateEquipID());
-                podItem.SetArchID(pod->Nickname.ID);
+                podItem.SetArchID(pod->GetID());
                 podItem.SetHardpoint(*hardpoint);
                 podItem.SetEquipped(true);
                 out->Add(podItem);

@@ -16,7 +16,7 @@
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdGetCash(const std::variant<uint, std::wstring>& player)
+void CCmds::CmdGetCash(const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK(RIGHT_CASH);
 
@@ -32,7 +32,7 @@ void CCmds::CmdGetCash(const std::variant<uint, std::wstring>& player)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdSetCash(const std::variant<uint, std::wstring>& player, uint iAmount)
+void CCmds::CmdSetCash(const std::variant<GameClientID, std::wstring>& player, uint iAmount)
 {
 	RIGHT_CHECK(RIGHT_CASH);
 
@@ -53,7 +53,7 @@ void CCmds::CmdSetCash(const std::variant<uint, std::wstring>& player, uint iAmo
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdAddCash(const std::variant<uint, std::wstring>& player, uint amount)
+void CCmds::CmdAddCash(const std::variant<GameClientID, std::wstring>& player, uint amount)
 {
 	RIGHT_CHECK(RIGHT_CASH);
 
@@ -68,7 +68,7 @@ void CCmds::CmdAddCash(const std::variant<uint, std::wstring>& player, uint amou
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdKick(const std::variant<uint, std::wstring>& player, const std::wstring& reason)
+void CCmds::CmdKick(const std::variant<GameClientID, std::wstring>& player, const std::wstring& reason)
 {
 	RIGHT_CHECK(RIGHT_KICKBAN);
 
@@ -83,7 +83,7 @@ void CCmds::CmdKick(const std::variant<uint, std::wstring>& player, const std::w
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdBan(const std::variant<uint, std::wstring>& player)
+void CCmds::CmdBan(const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK(RIGHT_KICKBAN);
 
@@ -99,7 +99,7 @@ void CCmds::CmdBan(const std::variant<uint, std::wstring>& player)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdTempBan(const std::variant<uint, std::wstring>& player, uint duration)
+void CCmds::CmdTempBan(const std::variant<GameClientID, std::wstring>& player, uint duration)
 {
 	RIGHT_CHECK(RIGHT_KICKBAN);
 
@@ -122,7 +122,7 @@ void CCmds::CmdTempBan(const std::variant<uint, std::wstring>& player, uint dura
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdUnban(const std::variant<uint, std::wstring>& player)
+void CCmds::CmdUnban(const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK(RIGHT_KICKBAN);
 
@@ -153,7 +153,7 @@ void CCmds::CmdGetClientID(const std::wstring& player)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdKill(const std::variant<uint, std::wstring>& player)
+void CCmds::CmdKill(const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK(RIGHT_BEAMKILL);
 
@@ -168,7 +168,7 @@ void CCmds::CmdKill(const std::variant<uint, std::wstring>& player)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdResetRep(const std::variant<uint, std::wstring>& player)
+void CCmds::CmdResetRep(const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK(RIGHT_REPUTATION);
 
@@ -183,7 +183,7 @@ void CCmds::CmdResetRep(const std::variant<uint, std::wstring>& player)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdSetRep(const std::variant<uint, std::wstring>& player, const std::wstring& repGroup, float value)
+void CCmds::CmdSetRep(const std::variant<GameClientID, std::wstring>& player, const std::wstring& repGroup, float value)
 {
 	RIGHT_CHECK(RIGHT_REPUTATION);
 
@@ -198,7 +198,7 @@ void CCmds::CmdSetRep(const std::variant<uint, std::wstring>& player, const std:
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdGetRep(const std::variant<uint, std::wstring>& player, const std::wstring& repGroup)
+void CCmds::CmdGetRep(const std::variant<GameClientID, std::wstring>& player, const std::wstring& repGroup)
 {
 	RIGHT_CHECK(RIGHT_REPUTATION);
 
@@ -215,7 +215,7 @@ void CCmds::CmdGetRep(const std::variant<uint, std::wstring>& player, const std:
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdMsg(const std::variant<uint, std::wstring>& player, const std::wstring& text)
+void CCmds::CmdMsg(const std::variant<GameClientID, std::wstring>& player, const std::wstring& text)
 {
 	RIGHT_CHECK(RIGHT_MSG);
 
@@ -260,7 +260,7 @@ void CCmds::CmdMsgU(const std::wstring& text)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdFMsg(const std::variant<uint, std::wstring>& player, const std::wstring& xml)
+void CCmds::CmdFMsg(const std::variant<GameClientID, std::wstring>& player, const std::wstring& xml)
 {
 	RIGHT_CHECK(RIGHT_MSG);
 
@@ -313,7 +313,7 @@ void CCmds::CmdFMsgU(const std::wstring& xml)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdEnumCargo(const std::variant<uint, std::wstring>& player)
+void CCmds::CmdEnumCargo(const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK(RIGHT_CARGO);
 
@@ -329,7 +329,7 @@ void CCmds::CmdEnumCargo(const std::variant<uint, std::wstring>& player)
 	for (auto& item : cargo.value())
 	{
 		if (!item.bMounted)
-			Print(std::format("id={} archid={} count={} mission={}", item.iId, item.iArchId, item.iCount, item.bMission ? 1 : 0));
+			Print(std::format("id={} archid={} count={} mission={}", item.iId, (uint)item.iArchId, item.iCount, item.bMission ? 1 : 0));
 	}
 
 	Print("OK");
@@ -337,7 +337,7 @@ void CCmds::CmdEnumCargo(const std::variant<uint, std::wstring>& player)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdRemoveCargo(const std::variant<uint, std::wstring>& player, ushort id, uint count)
+void CCmds::CmdRemoveCargo(const std::variant<GameClientID, std::wstring>& player, ushort id, uint count)
 {
 	RIGHT_CHECK(RIGHT_CARGO);
 
@@ -352,7 +352,7 @@ void CCmds::CmdRemoveCargo(const std::variant<uint, std::wstring>& player, ushor
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdAddCargo(const std::variant<uint, std::wstring>& player, const std::wstring& good, uint count, bool mission)
+void CCmds::CmdAddCargo(const std::variant<GameClientID, std::wstring>& player, const std::wstring& good, uint count, bool mission)
 {
 	RIGHT_CHECK(RIGHT_CARGO);
 
@@ -367,7 +367,7 @@ void CCmds::CmdAddCargo(const std::variant<uint, std::wstring>& player, const st
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdRename(const std::variant<uint, std::wstring>& player, const std::wstring& newName)
+void CCmds::CmdRename(const std::variant<GameClientID, std::wstring>& player, const std::wstring& newName)
 {
 	RIGHT_CHECK(RIGHT_CHARACTERS);
 
@@ -382,7 +382,7 @@ void CCmds::CmdRename(const std::variant<uint, std::wstring>& player, const std:
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdDeleteChar(const std::variant<uint, std::wstring>& player)
+void CCmds::CmdDeleteChar(const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK(RIGHT_CHARACTERS);
 
@@ -397,7 +397,7 @@ void CCmds::CmdDeleteChar(const std::variant<uint, std::wstring>& player)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdReadCharFile(const std::variant<uint, std::wstring>& player)
+void CCmds::CmdReadCharFile(const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK(RIGHT_CHARACTERS);
 
@@ -418,7 +418,7 @@ void CCmds::CmdReadCharFile(const std::variant<uint, std::wstring>& player)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdWriteCharFile(const std::variant<uint, std::wstring>& player, const std::wstring& data)
+void CCmds::CmdWriteCharFile(const std::variant<GameClientID, std::wstring>& player, const std::wstring& data)
 {
 	RIGHT_CHECK(RIGHT_CHARACTERS);
 
@@ -441,7 +441,7 @@ void CCmds::PrintPlayerInfo(PlayerInfo& pi)
 	    pi.wscIP, pi.wscHostname, pi.connectionInfo.dwRoundTripLatencyMS, pi.wscBase, pi.wscSystem)));
 }
 
-void CCmds::CmdGetPlayerInfo(const std::variant<uint, std::wstring>& player)
+void CCmds::CmdGetPlayerInfo(const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK(RIGHT_OTHER);
 
@@ -476,7 +476,7 @@ void CCmds::XPrintPlayerInfo(const PlayerInfo& pi)
 	    pi.wscIP, pi.wscHostname, pi.connectionInfo.dwRoundTripLatencyMS, pi.wscBase, pi.wscSystem)));
 }
 
-void CCmds::CmdXGetPlayerInfo(const std::variant<uint, std::wstring>& player)
+void CCmds::CmdXGetPlayerInfo(const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK(RIGHT_OTHER);
 
@@ -516,7 +516,7 @@ void CCmds::CmdGetPlayerIds()
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdGetAccountDirName(const std::variant<uint, std::wstring>& player)
+void CCmds::CmdGetAccountDirName(const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK(RIGHT_OTHER);
 
@@ -534,7 +534,7 @@ void CCmds::CmdGetAccountDirName(const std::variant<uint, std::wstring>& player)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdGetCharFileName(const std::variant<uint, std::wstring>& player)
+void CCmds::CmdGetCharFileName(const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK(RIGHT_OTHER);
 
@@ -620,7 +620,7 @@ void CCmds::CmdServerInfo()
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdGetGroupMembers(const std::variant<uint, std::wstring>& player)
+void CCmds::CmdGetGroupMembers(const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK(RIGHT_OTHER);
 
@@ -639,7 +639,7 @@ void CCmds::CmdGetGroupMembers(const std::variant<uint, std::wstring>& player)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdSaveChar(const std::variant<uint, std::wstring>& player)
+void CCmds::CmdSaveChar(const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK(RIGHT_OTHER);
 
@@ -654,7 +654,7 @@ void CCmds::CmdSaveChar(const std::variant<uint, std::wstring>& player)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdGetReservedSlot(const std::variant<uint, std::wstring>& player)
+void CCmds::CmdGetReservedSlot(const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK(RIGHT_SETTINGS);
 
@@ -670,7 +670,7 @@ void CCmds::CmdGetReservedSlot(const std::variant<uint, std::wstring>& player)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdSetReservedSlot(const std::variant<uint, std::wstring>& player, int reservedSlot)
+void CCmds::CmdSetReservedSlot(const std::variant<GameClientID, std::wstring>& player, int reservedSlot)
 {
 	RIGHT_CHECK(RIGHT_SETTINGS);
 
@@ -685,7 +685,7 @@ void CCmds::CmdSetReservedSlot(const std::variant<uint, std::wstring>& player, i
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdSetAdmin(const std::variant<uint, std::wstring>& player, const std::wstring& playerRights)
+void CCmds::CmdSetAdmin(const std::variant<GameClientID, std::wstring>& player, const std::wstring& playerRights)
 {
 	RIGHT_CHECK_SUPERADMIN();
 
@@ -700,7 +700,7 @@ void CCmds::CmdSetAdmin(const std::variant<uint, std::wstring>& player, const st
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdGetAdmin(const std::variant<uint, std::wstring>& player)
+void CCmds::CmdGetAdmin(const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK_SUPERADMIN();
 
@@ -716,7 +716,7 @@ void CCmds::CmdGetAdmin(const std::variant<uint, std::wstring>& player)
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void CCmds::CmdDelAdmin(const std::variant<uint, std::wstring>& player)
+void CCmds::CmdDelAdmin(const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK_SUPERADMIN();
 
@@ -801,8 +801,9 @@ void CCmds::CmdShutdown()
 
 	// Kick everyone first and force a save
 	// Decomp port: by client id, since a kick empties the player's slot at once.
-	for (uint client = DecompApi::Server().NextPlayer(0); client; client = DecompApi::Server().NextPlayer(client))
+	for (uint number = DecompApi::Server().NextPlayer(0); number; number = DecompApi::Server().NextPlayer(number))
 	{
+		ClientId client = (GameClientID)number;
 		Hk::Player::SaveChar(client);
 		Hk::Player::Kick(client);
 	}
@@ -813,7 +814,7 @@ void CCmds::CmdShutdown()
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 /** Chase a player. Only works in system as you'd need a client hook to do across system */
-void CCmds::CmdChase(std::wstring adminName, const std::variant<uint, std::wstring>& player)
+void CCmds::CmdChase(std::wstring adminName, const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK_SUPERADMIN();
 
@@ -852,7 +853,7 @@ void CCmds::CmdChase(std::wstring adminName, const std::variant<uint, std::wstri
 
 /** Beam admin to a base. Works across systems but needs improvement of the path
  * selection algorithm */
-void CCmds::CmdBeam(const std::variant<uint, std::wstring>& player, const std::wstring& targetBaseName)
+void CCmds::CmdBeam(const std::variant<GameClientID, std::wstring>& player, const std::wstring& targetBaseName)
 {
 	RIGHT_CHECK(RIGHT_BEAMKILL);
 
@@ -887,7 +888,7 @@ void CCmds::CmdBeam(const std::variant<uint, std::wstring>& player, const std::w
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 /** Pull a player to you. Only works in system as you'd need a client hook to move their system **/
-void CCmds::CmdPull(std::wstring adminName, const std::variant<uint, std::wstring>& player)
+void CCmds::CmdPull(std::wstring adminName, const std::variant<GameClientID, std::wstring>& player)
 {
 	RIGHT_CHECK_SUPERADMIN();
 
@@ -1069,7 +1070,7 @@ std::wstring CCmds::ArgCharname(uint iArg)
 			auto targetId = Hk::Client::GetClientIdByShip(target.value());
 			if (targetId.has_error())
 				return L"";
-			return L"id " + std::to_wstring(targetId.value());
+			return L"id " + std::to_wstring((uint)targetId.value());
 		}
 	}
 
@@ -1086,7 +1087,7 @@ std::wstring CCmds::ArgCharname(uint iArg)
 			auto targetId = Hk::Client::GetClientIdByShip(target.value());
 			if (targetId.has_error())
 				return L"";
-			return L"id " + std::to_wstring(targetId.value());
+			return L"id " + std::to_wstring((uint)targetId.value());
 		}
 		else
 			return wscArg;

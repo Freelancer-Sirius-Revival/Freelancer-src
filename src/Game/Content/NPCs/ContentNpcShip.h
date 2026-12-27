@@ -74,10 +74,10 @@ struct ContentNpcShipParams : public ContentShipParams
 void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* arch,
                               IDString* pilot, IDString const* job);
 // False for an unknown archetype.
-bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int archID,
+bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int npcArchID,
                                   IDString* pilot, IDString const* job);
 // Sets a costume and a voice of the faction. False for an unknown faction.
-bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, ContentNpcShipParams* params);
+bool __cdecl ApplyNpcShipFaction(ReputationGroupID factionID, CostumeGender gender, ContentNpcShipParams* params);
 
 class CContentNpcShip : public CContentShipBase, public pub::AI::CContentCallback
 {
@@ -88,7 +88,7 @@ public:
     bool IsNpcShip() const override;
     virtual pub::AI::Personality* GetPersonality();
     // Returns the number of archetypes written to out.
-    virtual int GetScanForCargo(unsigned int* out, int maxCount);
+    virtual int GetScanForCargo(GameArchetypeID* out, int maxCount);
 
     void OnDirectiveComplete(int completedBehavior, int directiveResult) override;
 

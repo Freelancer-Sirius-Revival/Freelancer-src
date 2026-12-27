@@ -237,7 +237,7 @@ void CContentBase::AssignNpcFactions()
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: mBases.ini: [mBase] %s: [BaseFaction] 0x%08x names "
                         "npc 0x%08x, which has no [GF_NPC]; the npc is left out\n",
-                        __FILE__, __LINE__, baseNickname, faction.Group, *npcID);
+                        __FILE__, __LINE__, baseNickname, (unsigned int)faction.Group, *npcID);
                 npcID = faction.Npcs.erase(npcID);
                 continue;
             }
@@ -337,7 +337,7 @@ CContentBase* FindContentBaseInfo(unsigned int baseID)
 }
 
 // Retail: 0x06eab770
-BaseFaction* CContentBase::FindFaction(unsigned int group)
+BaseFaction* CContentBase::FindFaction(ReputationGroupID group)
 {
     for (BaseFaction& faction : Factions)
     {
@@ -520,7 +520,7 @@ void CContentBase::GetCommoditiesForSale(std::vector<BaseCommodity>* out) const
         out->clear();
         return;
     }
-    std::vector<unsigned int> goods((size_t)count);
+    std::vector<TradeGoodID> goods((size_t)count);
     pub::Market::GetCommoditiesForSale(BaseID, goods.data(), &count);
     if (out->capacity() < (size_t)count)
         out->reserve((size_t)count);
@@ -541,7 +541,7 @@ void CContentBase::GetCommoditiesInDemand(std::vector<BaseCommodity>* out) const
         out->clear();
         return;
     }
-    std::vector<unsigned int> goods((size_t)count);
+    std::vector<TradeGoodID> goods((size_t)count);
     pub::Market::GetCommoditiesInDemand(BaseID, goods.data(), &count);
     if (out->capacity() < (size_t)count)
         out->reserve((size_t)count);
@@ -559,7 +559,7 @@ namespace
 {
     // True when the placement is reserved, or when the player already sees a character in the
     // role. The character then gets one more use and keeps its offer.
-    bool FillsFixture(BaseRoomState& state, CBaseFixture const& fixture, unsigned int playerID)
+    bool FillsFixture(BaseRoomState& state, CBaseFixture const& fixture, GameClientID playerID)
     {
         if (state.HasLock(playerID, fixture.Placement))
             return true;
@@ -573,7 +573,7 @@ namespace
 } // namespace
 
 // Retail: 0x06eaa3e0
-void CContentBase::OnPlayerEnter(unsigned int playerID)
+void CContentBase::OnPlayerEnter(GameClientID playerID)
 {
     for (BaseRoom const& room : Rooms)
     {
@@ -601,7 +601,7 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
 }
 
 // Retail: 0x06eaa790
-void CContentBase::OnPlayerExit(unsigned int playerID)
+void CContentBase::OnPlayerExit(GameClientID playerID)
 {
     for (auto& [roomID, state] : RoomStates)
     {

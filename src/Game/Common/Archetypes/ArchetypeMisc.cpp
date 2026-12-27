@@ -247,7 +247,7 @@ namespace Archetype
         }
         if (reader.IsValue("innards_debris_object"))
         {
-            InnardsDebrisObjects.push_back(CreateID(reader.GetValueString()));
+            InnardsDebrisObjects.push_back((GameArchetypeID)CreateID(reader.GetValueString()));
             return true;
         }
         if (reader.IsValue("innards_debris_radius"))

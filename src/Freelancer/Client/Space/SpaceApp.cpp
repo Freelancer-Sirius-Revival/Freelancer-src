@@ -385,7 +385,7 @@ bool CSpaceApp::SkipToDockTarget()
     port->GetDockTarget(dockTarget);
     if (dockTarget == 0)
         return false;
-    const unsigned connection = GetPlayerConnectionID();
+    GameClientID const connection = GetPlayerConnectionID();
     GetLocalServerInterface()->Dock(dockTarget, connection);
     return true;
 }

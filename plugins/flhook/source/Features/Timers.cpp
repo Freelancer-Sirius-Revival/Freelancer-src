@@ -58,9 +58,10 @@ void TimerCheckKick()
 	{
 		// for all players
 		// Decomp port: by client id, since a kick empties the player's slot at once.
-		for (uint client = DecompApi::Server().NextPlayer(0); client; client = DecompApi::Server().NextPlayer(client))
+		for (uint number = DecompApi::Server().NextPlayer(0); number; number = DecompApi::Server().NextPlayer(number))
 		{
-			if (client < 1 || client > MaxClientId)
+			ClientId client = (GameClientID)number;
+			if (client == NO_CLIENT_ID || client > MaxClientId)
 				continue;
 
 			if (ClientInfo[client].tmKickTime)
@@ -122,9 +123,10 @@ void TimerNPCAndF1Check()
 	TRY_HOOK
 	{
 		// Decomp port: by client id, since a kick empties the player's slot at once.
-		for (uint client = DecompApi::Server().NextPlayer(0); client; client = DecompApi::Server().NextPlayer(client))
+		for (uint number = DecompApi::Server().NextPlayer(0); number; number = DecompApi::Server().NextPlayer(number))
 		{
-			if (client < 1 || client > MaxClientId)
+			ClientId client = (GameClientID)number;
+			if (client == NO_CLIENT_ID || client > MaxClientId)
 				continue;
 
 			if (ClientInfo[client].tmF1Time && (Hk::Time::GetUnixMiliseconds() >= ClientInfo[client].tmF1Time))

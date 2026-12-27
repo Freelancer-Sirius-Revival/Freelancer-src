@@ -26,7 +26,7 @@ struct COMMON_API MarketGoodInfo
 {
     MarketGoodInfo();
 
-    unsigned GoodID;
+    TradeGoodID GoodID;
     float Price;                    // the good's nominal price times value 6, without the fraction
     int MinInventory;               // value 3
     // The client stocks a good only if MinInventory is not 0 and this is positive.
@@ -47,13 +47,13 @@ public:
     float GetPriceVariance() const;  // retail: get_price_variance
     float GetShipRepairCost() const;  // retail: get_ship_repair_cost
     unsigned GetStartLocation() const;  // retail: get_start_location
-    std::map<unsigned, MarketGoodInfo> const* GetMarket() const;  // retail: get_market
+    std::map<TradeGoodID, MarketGoodInfo> const* GetMarket() const;  // retail: get_market
     std::list<RoomData*>* GetRoomDataList();  // retail: get_room_data_list
     std::list<RoomData*> const* GetConstRoomDataList() const;  // retail: get_const_room_data_list
     void ReadFromINI(char const* relPath, unsigned baseID);  // retail: read_from_ini
     // priceMult scales the good's nominal price.
     // retail: set_market_good
-    void SetMarketGood(unsigned goodID, int minInventory, int maxInventory,
+    void SetMarketGood(TradeGoodID goodID, int minInventory, int maxInventory,
                          TransactionType type, float priceMult, float minLevel,
                          float minRep);
 
@@ -69,7 +69,7 @@ public:
     unsigned StartRoomID;
     float PriceVariance;
     float ShipRepairCost;           // credits for one missing hit point
-    std::map<unsigned, MarketGoodInfo> Market;
+    std::map<TradeGoodID, MarketGoodInfo> Market;
     // Owned.
     std::list<RoomData*> Rooms;
 };

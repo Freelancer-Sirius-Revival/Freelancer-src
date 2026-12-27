@@ -62,7 +62,7 @@ namespace
             return;
 
         pub::Controller::CStoryCreateParms storyParms;
-        storyParms.PlayerID = *static_cast<unsigned int const*>(messageParms);
+        storyParms.PlayerID = *static_cast<GameClientID const*>(messageParms);
         char modulePath[MAX_PATH];
         GetModuleFileNameA(g_ContentModule, modulePath, MAX_PATH);
         pub::Controller::Create(modulePath, "Story", &storyParms, pub::Controller::NORMAL);

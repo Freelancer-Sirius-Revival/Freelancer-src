@@ -664,7 +664,7 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const& position,
 // Retail: 0x06f6cb60
 bool __cdecl IsBaseOfAffiliation(int reputation, unsigned int baseID)
 {
-    unsigned int affiliation = 0;
+    ReputationGroupID affiliation = NO_AFFILIATION;
     pub::Reputation::GetAffiliation(reputation, affiliation);
     CContentBase* base = FindContentBaseInfo(baseID);
     return base != nullptr && base->FindFaction(affiliation) != nullptr;

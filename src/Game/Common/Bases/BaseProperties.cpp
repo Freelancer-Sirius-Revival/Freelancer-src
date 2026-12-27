@@ -339,7 +339,7 @@ void NewsBroadcastProperties::Unmarshal(MarshalBuffer* buf)
 // Retail: 0x0632d890
 CharacterProperties::CharacterProperties()
     : Key(0)
-    , SessionID(0)
+    , SessionID(NO_CLIENT_ID)
     , RoomID(0)
     , NameIDs(0)
     , FactionID(NO_AFFILIATION)
@@ -398,7 +398,7 @@ unsigned long CharacterProperties::GetKey() const
 void CharacterProperties::Init(CharacterDescription const& desc)
 {
     Key = 0;
-    SessionID = 0;
+    SessionID = NO_CLIENT_ID;
     RoomID = desc.RoomID;
     NameIDs = desc.NameIDs;
     FactionID = desc.FactionID;
@@ -437,13 +437,13 @@ void CharacterProperties::Unmarshal(MarshalBuffer* buf)
     buf->GetVoid(&scratch, sizeof(scratch));
     Key = scratch;
     buf->GetVoid(&scratch, sizeof(scratch));
-    SessionID = scratch;
+    SessionID = (GameClientID)scratch;
     buf->GetVoid(&scratch, sizeof(scratch));
     RoomID = scratch;
     buf->GetVoid(&scratch, sizeof(scratch));
     NameIDs = scratch;
     buf->GetVoid(&scratch, sizeof(scratch));
-    FactionID = scratch;
+    FactionID = (ReputationGroupID)scratch;
     NameWide = buf->GetWstring();
     AssignCostume(Cost, buf->GetCostume());
     Script = buf->GetString();

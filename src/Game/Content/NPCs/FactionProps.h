@@ -33,7 +33,7 @@ enum FactionScanLevel
 
 struct FactionScanCargo
 {
-    unsigned int Archetype;
+    GameArchetypeID Archetype;
     FactionScanLevel Level;
 };
 
@@ -68,7 +68,7 @@ struct CFactionProps : public CCommReferrable
     std::vector<FactionScanCargo> ScanForCargo;    // scan_for_cargo
     float ScanChance;
     bool ScanAnnounce;
-    std::vector<unsigned int> MarketGoods;
+    std::vector<TradeGoodID> MarketGoods;
     std::vector<unsigned int> AssassinateTargets;
     FactionLegality Legality;
     // nickname_plurality
@@ -181,7 +181,7 @@ private:
     // Draws from all names, used or not. key is the name of the list in [FactionProps].
     int DrawName(FactionNameList& names, char const* key);
 
-    unsigned int m_Group;                            // affiliation
+    ReputationGroupID m_Group;                       // affiliation
     FactionNameList m_FemaleFirstNames;
     FactionNameList m_MaleFirstNames;
     FactionNameList m_LastNames;
@@ -201,13 +201,13 @@ private:
     std::list<FactionNamePair> m_PendingFormationDesigs;
 };
 
-typedef std::map<unsigned int, CFactionProps> FactionPropsMap;
-typedef std::map<unsigned int, FactionNames> FactionNamesMap;
+typedef std::map<ReputationGroupID, CFactionProps> FactionPropsMap;
+typedef std::map<ReputationGroupID, FactionNames> FactionNamesMap;
 
 // empathy_rate: how much of a reputation change also applies to another group.
 struct FactionEmpathyRate
 {
-    unsigned int Group;
+    ReputationGroupID Group;
     float Rate;
 };
 
@@ -225,12 +225,12 @@ struct FactionEmpathy
     float EventRates[4];                            // by FactionEmpathyEvent
 };
 
-typedef std::map<unsigned int, FactionEmpathy> FactionEmpathyMap;
+typedef std::map<ReputationGroupID, FactionEmpathy> FactionEmpathyMap;
 
 extern FactionPropsMap g_FactionProps;
 extern FactionNamesMap g_FactionNames;
 extern FactionEmpathyMap g_FactionEmpathy;
-extern std::vector<unsigned int> g_FactionGroups;
+extern std::vector<ReputationGroupID> g_FactionGroups;
 
 void __cdecl LoadFactionEmpathy(char const* relativePath);
 
@@ -238,23 +238,23 @@ void __cdecl UnloadFactionProps();
 
 void __cdecl UnloadFactionEmpathy();
 
-CFactionProps* __cdecl GetFactionProps(unsigned int group);
+CFactionProps* __cdecl GetFactionProps(ReputationGroupID group);
 
-FactionNames* __cdecl GetFactionNames(unsigned int group);
+FactionNames* __cdecl GetFactionNames(ReputationGroupID group);
 
 // Releases the name for which the timer was set.
 void __cdecl HandleFactionNameTimer(pub::Controller::TimerExpired const* timer);
 
-std::vector<unsigned int>* __cdecl GetFactionGroups();
+std::vector<ReputationGroupID>* __cdecl GetFactionGroups();
 
 // The new reputation is limited (by default to -0.9 .. 0.9). With empathy, the groups in the
 // empathy list of group change too.
-void __cdecl ApplyFactionReputationChange(int vibeHandle, float delta, unsigned int group,
+void __cdecl ApplyFactionReputationChange(int vibeHandle, float delta, ReputationGroupID group,
                                           bool empathy);
 
 // Groups with a negative rate, lowest first; -1 fills the rest. out stays as it is when group has
 // no list.
-void __cdecl GetFactionHostileGroups(unsigned int group, unsigned int* out, unsigned int count);
+void __cdecl GetFactionHostileGroups(ReputationGroupID group, ReputationGroupID* out, unsigned int count);
 
 // 0 when group has no list.
-float __cdecl GetFactionEventRate(unsigned int group, FactionEmpathyEvent event);
+float __cdecl GetFactionEventRate(ReputationGroupID group, FactionEmpathyEvent event);

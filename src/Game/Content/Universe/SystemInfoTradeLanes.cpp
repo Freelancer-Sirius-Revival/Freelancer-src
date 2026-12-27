@@ -176,7 +176,7 @@ int CSystemInfo::RebuildTradeLanes()
 
     for (TradeLane& lane : m_TradeLanes)
     {
-        unsigned int affiliation = NO_AFFILIATION;
+        ReputationGroupID affiliation = NO_AFFILIATION;
         for (size_t ringIndex = 0; ringIndex < lane.Rings.size(); ++ringIndex)
         {
             TradeLaneRing const& ring = lane.Rings[ringIndex];
@@ -200,7 +200,7 @@ int CSystemInfo::RebuildTradeLanes()
 }
 
 // Retail: 0x06f778e0
-void CSystemInfo::CollectRingCandidates(Vector const& position, unsigned int affiliation,
+void CSystemInfo::CollectRingCandidates(Vector const& position, ReputationGroupID affiliation,
                                         TradeLaneRingCandidates* out)
 {
     std::vector<SystemZone*> atShip;
@@ -235,10 +235,10 @@ void CSystemInfo::CollectRingCandidates(Vector const& position, unsigned int aff
 // Helpers local to this file.
 namespace
 {
-    typedef std::pair<unsigned int, float> WeightedFaction;
+    typedef std::pair<ReputationGroupID, float> WeightedFaction;
 
-    std::vector<WeightedFaction> CollectHostileFactions(WeightedVector<unsigned int> const& factions,
-                                                        unsigned int affiliation)
+    std::vector<WeightedFaction> CollectHostileFactions(WeightedVector<ReputationGroupID> const& factions,
+                                                        ReputationGroupID affiliation)
     {
         std::vector<WeightedFaction> hostile;
         for (WeightedFaction const& faction : factions.Items)
@@ -289,7 +289,7 @@ namespace
 
     // Draws an encounter of the zone with a faction that is hostile to affiliation. Null when the
     // zone has dropped all of them.
-    EncounterParameters const* PickAttackEncounter(SystemZone const& zone, unsigned int affiliation)
+    EncounterParameters const* PickAttackEncounter(SystemZone const& zone, ReputationGroupID affiliation)
     {
         std::vector<EncounterParameters const*> encounters;
         for (ZoneEncounter const& encounter : zone.Population.Encounters)
@@ -386,7 +386,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip const* playerShip, int
     // The owner of the ring.
     unsigned int const ringID = lane->Rings[attacked.RingIndex].ObjectID;
     int rep = -1;
-    unsigned int affiliation = 0;
+    ReputationGroupID affiliation = NO_AFFILIATION;
     pub::SpaceObj::GetSolarRep(ringID, rep);
     pub::Reputation::GetAffiliation(rep, affiliation);
 
@@ -425,7 +425,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip const* playerShip, int
     attack->GotoTargetID = ringID;
     attack->Direction = direction;
     attack->TargetZone = zone;
-    attack->AttackerRep = (int)attacker->first;
+    attack->AttackerRep = attacker->first;
     attack->FormationsToSpawn = 1;
     attack->Formations.push_back(MakeAttackFormation(formation));
     RandEncPosition position;

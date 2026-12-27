@@ -5,8 +5,8 @@
 
 // Retail: 0x0631d8a0
 CPlayerTradeOffer::CPlayerTradeOffer()
-    : m_SourcePlayerID(0)
-    , m_TargetPlayerID(0)
+    : m_SourcePlayerID(NO_CLIENT_ID)
+    , m_TargetPlayerID(NO_CLIENT_ID)
     , m_TargetOffer(nullptr)
     , m_MoneyOffered(0)
     , m_Accepted(false)
@@ -42,18 +42,18 @@ void CPlayerTradeOffer::SetAccepted(bool accepted)
 }
 
 // Retail: 0x06309b30
-void CPlayerTradeOffer::SetSourcePlayerID(unsigned int id)
+void CPlayerTradeOffer::SetSourcePlayerID(GameClientID id)
 {
     m_SourcePlayerID = id;
 }
 
-unsigned int CPlayerTradeOffer::GetTargetPlayerID() const
+GameClientID CPlayerTradeOffer::GetTargetPlayerID() const
 {
     return m_TargetPlayerID;
 }
 
 // Retail: 0x0631d940
-void CPlayerTradeOffer::SetTargetPlayerID(unsigned int id)
+void CPlayerTradeOffer::SetTargetPlayerID(GameClientID id)
 {
     m_TargetPlayerID = id;
 }
@@ -71,7 +71,7 @@ EquipDescList& CPlayerTradeOffer::GetList()
 }
 
 // Retail: 0x062d1ad0
-unsigned int CPlayerTradeOffer::GetSourcePlayerID() const
+GameClientID CPlayerTradeOffer::GetSourcePlayerID() const
 {
     return m_SourcePlayerID;
 }

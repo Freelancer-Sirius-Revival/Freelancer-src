@@ -114,7 +114,7 @@ namespace
     struct ShootOrder
     {
         std::string Label;
-        unsigned int Munition = 0;
+        GameArchetypeID Munition = NO_ARCHETYPE_ID;
         int Ships = 0;
         int Hits = 0;
         int HitsPerFrame = 1;
@@ -342,14 +342,14 @@ namespace
         }
     }
 
-    unsigned int FirstPlayer(DecompPlayerInfo& info)
+    GameClientID FirstPlayer(DecompPlayerInfo& info)
     {
         info = {};
         info.Size = sizeof(info);
         unsigned int const clientID = s_Host->Server->NextPlayer(0);
         if (clientID == 0 || s_Host->Server->GetPlayer(clientID, &info) == 0)
-            return 0;
-        return clientID;
+            return NO_CLIENT_ID;
+        return (GameClientID)clientID;
     }
 
     int __cdecl FindObjects(char const* label, unsigned int* objects, int capacity)
@@ -392,10 +392,10 @@ namespace
     int __cdecl MovePlayer(float const position[3], float const orientation[9])
     {
         DecompPlayerInfo player;
-        unsigned int const clientID = FirstPlayer(player);
-        if (clientID == 0 || player.ShipID == 0)
+        GameClientID const clientID = FirstPlayer(player);
+        if (clientID == NO_CLIENT_ID || player.ShipID == 0)
             return 0;
-        return s_Host->Server->MovePlayer(clientID, player.SystemID, position, orientation);
+        return s_Host->Server->MovePlayer((unsigned int)clientID, player.SystemID, position, orientation);
     }
 
     int __cdecl FlyPlayer(float const position[3], unsigned int object, float range)
@@ -426,19 +426,19 @@ namespace
     int __cdecl SetTarget(unsigned int object)
     {
         DecompPlayerInfo player;
-        unsigned int const clientID = FirstPlayer(player);
-        if (clientID == 0 || player.ShipID == 0 || s_ClientObjects == nullptr)
+        GameClientID const clientID = FirstPlayer(player);
+        if (clientID == NO_CLIENT_ID || player.ShipID == 0 || s_ClientObjects == nullptr)
             return 0;
         IObjRW* const ship = s_ClientObjects->FindByID(&player.ShipID);
         IObjRW* const target = s_ClientObjects->FindByID(&object);
         if (ship == nullptr || target == nullptr)
             return 0;
-        static_cast<IObjAffect*>(ship)->SetTarget(target, SUBOBJ_ID_NONE, (int)clientID);
+        static_cast<IObjAffect*>(ship)->SetTarget(target, SUBOBJ_ID_NONE, clientID);
         return 1;
     }
 
     // The munition of the first gun that the player's ship carries on a hardpoint, or 0.
-    unsigned int FirstGunMunition(unsigned int clientID)
+    GameArchetypeID FirstGunMunition(GameClientID clientID)
     {
         for (EquipDesc const& item : g_Players[clientID].GetEquipment())
         {
@@ -446,9 +446,9 @@ namespace
                 continue;
             Archetype::CEquipmentArchetype const* const archetype = Archetype::GetEquipment(item.GetArchID());
             if (archetype != nullptr && archetype->GetClassType() == Archetype::A_CLASS_GUN)
-                return static_cast<Archetype::CGunArchetype const*>(archetype)->ProjectileArchetype.ID;
+                return (GameArchetypeID)static_cast<Archetype::CGunArchetype const*>(archetype)->ProjectileArchetype.ID;
         }
-        return 0;
+        return NO_ARCHETYPE_ID;
     }
 
     int __cdecl Shoot(char const* label, char const* munition, int ships, int hits, int hitsPerFrame)
@@ -457,13 +457,13 @@ namespace
         if (label[0] == '\0')
             return 1;
         DecompPlayerInfo player;
-        unsigned int const clientID = FirstPlayer(player);
-        unsigned int munitionID = 0;
+        GameClientID const clientID = FirstPlayer(player);
+        GameArchetypeID munitionID = NO_ARCHETYPE_ID;
         if (munition[0] != '\0')
-            munitionID = CreateID(munition);
-        else if (clientID != 0)
+            munitionID = (GameArchetypeID)CreateID(munition);
+        else if (clientID != NO_CLIENT_ID)
             munitionID = FirstGunMunition(clientID);
-        if (munitionID == 0 || Archetype::GetEquipment(munitionID) == nullptr)
+        if (munitionID == NO_ARCHETYPE_ID || Archetype::GetEquipment(munitionID) == nullptr)
             return 0;
         s_Shoot.Label = label;
         s_Shoot.Munition = munitionID;
@@ -487,8 +487,8 @@ namespace
         if (s_Shoot.Label.empty())
             return;
         DecompPlayerInfo player;
-        unsigned int const clientID = FirstPlayer(player);
-        if (clientID == 0 || player.ShipID == 0)
+        GameClientID const clientID = FirstPlayer(player);
+        if (clientID == NO_CLIENT_ID || player.ShipID == 0)
             return;
         for (int hit = 0; hit < s_Shoot.HitsPerFrame; ++hit)
         {

@@ -63,7 +63,7 @@ NpcNameRequest::NpcNameRequest()
     , FormationSize(1)
     , EscortNumber(0)
     , RankLevel(0)
-    , ShipArchID(0)
+    , ShipArchID(NO_ARCHETYPE_ID)
 {
 }
 
@@ -150,14 +150,14 @@ bool CNpcNameReputation::RollNameValue(int* out) const
 }
 
 // Retail: 0x06f319b0
-bool __cdecl PickNpcNameGender(unsigned int affiliation, NpcNameParams* params)
+bool __cdecl PickNpcNameGender(ReputationGroupID affiliation, NpcNameParams* params)
 {
     return GetFactionProps(affiliation)->PickGender(&params->Gender);
 }
 
 // Reserves the names it uses. The first string names the formation, the second the pilot or ship.
 // Retail: 0x06f319d0
-bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* request,
+bool __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* request,
                           NpcNameParams* out, bool namedLeader)
 {
     out->Affiliation = affiliation;

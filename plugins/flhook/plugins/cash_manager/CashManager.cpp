@@ -345,7 +345,7 @@ namespace Plugins::CashManager
 			}
 		}
 
-		if (ClientInfo[client].iTradePartner)
+		if (ClientInfo[client].iTradePartner != NO_CLIENT_ID)
 		{
 			PrintUserCmdText(client, L"Error: You are currently in a trade.");
 			return;

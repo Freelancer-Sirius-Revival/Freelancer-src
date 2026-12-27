@@ -11,7 +11,7 @@
 
 #include <vector>
 
-CMissionPlayer::CMissionPlayer(unsigned int playerID, CMissionObject* mission)
+CMissionPlayer::CMissionPlayer(GameClientID playerID, CMissionObject* mission)
     : m_PlayerID(playerID)
     , m_Mission(mission)
     , PlayerState(FindContentPlayerState(playerID))

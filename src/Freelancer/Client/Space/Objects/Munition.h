@@ -135,7 +135,7 @@ public:
     void GetConstEffectTransform(Transform* out) override;
 
     // Not supported without a seeker. Only a change by this client goes to the server.
-    int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
+    int SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient) override;
 };
 
 class CClientLootGameobj : public CClientSimpleGameobj

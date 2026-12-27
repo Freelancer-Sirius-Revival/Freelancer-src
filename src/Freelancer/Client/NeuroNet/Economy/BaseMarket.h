@@ -20,7 +20,7 @@ struct ClientMarketGood
     bool CanBuy;
 };
 
-typedef std::map<unsigned, ClientMarketGood> ClientMarket;
+typedef std::map<TradeGoodID, ClientMarketGood> ClientMarket;
 
 // Adds an entry for every good. Without base the data of the current base are used.
 void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const* base);
@@ -31,24 +31,24 @@ int ClientMarketCollectCategory(ClientMarket const* market,
                                 std::list<ClientMarketGood const*>* out, unsigned category);
 
 // In whole credits. 0 for a good that is not in the market, 1 for a negative price.
-float ClientMarketGetPrice(ClientMarket const* market, unsigned goodID);
+float ClientMarketGetPrice(ClientMarket const* market, TradeGoodID goodID);
 
 // A TRANSACTION_* value, -1 for a good that is not in the market.
-int ClientMarketGetTransactionType(ClientMarket const* market, unsigned goodID);
+int ClientMarketGetTransactionType(ClientMarket const* market, TradeGoodID goodID);
 
 // 0 for a good that is not in the market.
-float ClientMarketGetMinLevel(ClientMarket const* market, unsigned goodID);
+float ClientMarketGetMinLevel(ClientMarket const* market, TradeGoodID goodID);
 
 // -1 for a good that is not in the market.
-float ClientMarketGetMinRep(ClientMarket const* market, unsigned goodID);
+float ClientMarketGetMinRep(ClientMarket const* market, TradeGoodID goodID);
 
 // Null for a good that is not in the market.
-ClientMarketGood* ClientMarketFindEntry(ClientMarket* market, unsigned goodID);
+ClientMarketGood* ClientMarketFindEntry(ClientMarket* market, TradeGoodID goodID);
 
 // These two send the request to the server.
-void ClientMarketRequestBuy(unsigned baseID, unsigned goodID, int count);
+void ClientMarketRequestBuy(unsigned baseID, TradeGoodID goodID, int count);
 
-void ClientMarketRequestSell(unsigned baseID, unsigned goodID, int count);
+void ClientMarketRequestSell(unsigned baseID, TradeGoodID goodID, int count);
 
 // baseID must be a base that is loaded.
 ClientMarket* GetClientLocationBaseMarket(unsigned baseID);

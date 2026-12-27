@@ -255,7 +255,7 @@ void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* co
     }
     CObject const* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE);
     SPMunitionCollisionInfo info;
-    info.ProjectileArchID = obj->GetArchetype()->Nickname.ID;
+    info.ProjectileArchID = obj->GetArchetype()->GetID();
     info.AttackerID = static_cast<CProjectile const*>(obj)->GetOwner();
     info.ObjectID = other->GetID();
     info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
@@ -275,14 +275,14 @@ namespace
     std::set<unsigned> s_ReportedBeamEffects;
 
     // One line per effect.
-    void LogMissingBeamEffect(unsigned munitionID, unsigned effectID)
+    void LogMissingBeamEffect(GameArchetypeID munitionID, unsigned effectID)
     {
         if (!s_ReportedBeamEffects.insert(effectID).second)
             return;
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Munition 0x%08x names const_effect 0x%08x, which is in no "
               "effects file; its shots have no effect\n",
-              __FILE__, __LINE__, munitionID, effectID);
+              __FILE__, __LINE__, (unsigned)munitionID, effectID);
     }
 } // namespace
 
@@ -315,7 +315,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, bool useLookDir)
         {
             effectArch = FindEffectArch(&constEffect->ID);
             if (effectArch == nullptr)
-                LogMissingBeamEffect(projectileArch->Nickname.ID, constEffect->ID);
+                LogMissingBeamEffect(projectileArch->GetID(), constEffect->ID);
         }
         if (effectArch != nullptr)
         {
@@ -368,8 +368,8 @@ namespace
     void GameobjOwnerUpdate(CClientGameobj const* self, CObject::Class mask, float dt)
     {
         CObject const* const owned = ObjectCast<CObject>(self->GetObject(), CObject::CLASS_SIMPLE);
-        unsigned const owner = (owned != nullptr) ? static_cast<CSimple const*>(owned)->GetOwnerPlayer()
-                                                  : GetPlayerConnectionID();
+        GameClientID const owner = (owned != nullptr) ? static_cast<CSimple const*>(owned)->GetOwnerPlayer()
+                                                      : GetPlayerConnectionID();
         if (owner == GetPlayerConnectionID())
         {
             ObjectCast<CObject>(self->GetObject(), mask)->Update(dt, CObject::UPDATE_DEFAULT);
@@ -545,16 +545,16 @@ void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* 
     if (!SinglePlayer())
     {
         CObject const* const otherObj = ObjectCast<CObject>(other->GetObject(), CObject::CLASS_SIMPLE);
-        unsigned const owner = (otherObj != nullptr)
-                                   ? static_cast<CSimple const*>(otherObj)->GetOwnerPlayer()
-                                   : GetPlayerConnectionID();
+        GameClientID const owner = (otherObj != nullptr)
+                                       ? static_cast<CSimple const*>(otherObj)->GetOwnerPlayer()
+                                       : GetPlayerConnectionID();
         if (owner != GetPlayerConnectionID())
             return;
     }
     CObject const* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE);
     SPMunitionCollisionInfo info;
     info.AttackerID = static_cast<CProjectile const*>(obj)->GetOwner();
-    info.ProjectileArchID = obj->GetArchetype()->Nickname.ID;
+    info.ProjectileArchID = obj->GetArchetype()->GetID();
     info.ObjectID = other->GetID();
     info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
     BitCopy(info.HitPos, contact->Point);
@@ -630,7 +630,7 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
 
 // Only a change by this client goes to the server.
 // Retail: 0x0053eed0
-int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
+int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient)
 {
     CGuided* const guided = ObjectCast<CGuided>(m_Object, CObject::CLASS_GUIDED);
     // Only a munition with a seeker has a target.

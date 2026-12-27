@@ -184,9 +184,9 @@ unsigned int CServerActivateObjectPacket::Decode(const unsigned char* buffer,
 
 // Retail: 0x06be5340
 CServerCreateShipPacket::CServerCreateShipPacket()
-    : CDAPacket(FLPACKET_SERVER_CREATESHIP), UsingTradelane(0), Throttle(0.0f), OwnerPlayer(0),
+    : CDAPacket(FLPACKET_SERVER_CREATESHIP), UsingTradelane(0), Throttle(0.0f), OwnerPlayer(NO_CLIENT_ID),
       GroupNameID(0), ReputationRank(0), GroupID(0),
-      DisplayNameLength(0), Affiliation(0), Attitude(0.0f), MarkedBy(0)
+      DisplayNameLength(0), Affiliation((ReputationGroupID)0), Attitude(0.0f), MarkedBy(0)
 {
     Velocity = {0.0f, 0.0f, 0.0f};
     AngularVelocity = {0.0f, 0.0f, 0.0f};
@@ -202,7 +202,7 @@ unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
     EncodeCreateObject(stream, Object);
     unsigned char flags = 0;
     if (UsingTradelane != 0) flags = CREATE_SHIP_FLAG_USING_TRADELANE;
-    if (OwnerPlayer != 0) flags |= CREATE_SHIP_FLAG_OWNER_PLAYER;
+    if (OwnerPlayer != NO_CLIENT_ID) flags |= CREATE_SHIP_FLAG_OWNER_PLAYER;
     if (MarkedBy != 0) flags |= CREATE_SHIP_FLAG_MARKED_BY;
     stream.Put(flags);
     stream.Put(Velocity);
@@ -248,7 +248,7 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
     stream.Get(ReputationRank);
     if ((flags & CREATE_SHIP_FLAG_OWNER_PLAYER) != 0)
     {
-        OwnerPlayer = stream.Read<unsigned char>();
+        OwnerPlayer = (GameClientID)stream.Read<unsigned char>();
         stream.Get(GroupID);
         if (!SinglePlayer())
         {
@@ -272,7 +272,7 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
 
 RPCServerCharacterRecord::RPCServerCharacterRecord()
     : IsRestart(0), IsAutoSave(0), DescripStrID(0), TimestampLow(0), TimestampHigh(0),
-      ShipArchetype(0), Money(0), SystemID(NO_SYSTEM_ID), BaseID(0), LocationID(0),
+      ShipArchetype(NO_ARCHETYPE_ID), Money(0), SystemID(NO_SYSTEM_ID), BaseID(0), LocationID(0),
       VoiceID(0), Rank(0), UnusedZero(0), HullStatus(0.0f), NumKills(0),
       NumMissionFailures(0), NumMissionSuccesses(0)
 {

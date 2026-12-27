@@ -154,7 +154,7 @@ struct GFGoodBuyInfo // retail: SGFGoodBuyInfo
 {
     unsigned int BaseID;
     unsigned int UnusedZero;   // 0 from the client; nothing reads it
-    unsigned int GoodID;
+    TradeGoodID GoodID;
     unsigned int Count;
 };
 static_assert(sizeof(GFGoodBuyInfo) == 0x10, "SGFGoodBuyInfo sizeof 0x10");
@@ -162,7 +162,7 @@ static_assert(sizeof(GFGoodBuyInfo) == 0x10, "SGFGoodBuyInfo sizeof 0x10");
 struct GFGoodSellInfo // retail: SGFGoodSellInfo
 {
     unsigned int BaseID;
-    unsigned int GoodID;
+    TradeGoodID GoodID;
     unsigned int Count;
 };
 
@@ -186,7 +186,7 @@ struct SPObjUpdateInfo // retail: SSPObjUpdateInfo
 
 struct SPMunitionCollisionInfo // retail: SSPMunitionCollisionInfo
 {
-    unsigned int ProjectileArchID;
+    GameArchetypeID ProjectileArchID;
     unsigned int AttackerID;       // the shooter
     unsigned int ObjectID;         // the object that was hit
     unsigned short SubObjID;
@@ -288,7 +288,7 @@ static_assert(sizeof(PlayerStatsHeader) == 0x34, "player-stats header is 0x34 by
 // The kills of one ship archetype. The table is sorted by the id.
 struct PlayerStatsShipKills
 {
-    unsigned int ShipArchID;
+    GameArchetypeID ShipArchID;
     int Count;
 };
 static_assert(sizeof(PlayerStatsShipKills) == 8, "player-stats ship-kill entry is 8 bytes");
@@ -431,10 +431,10 @@ struct ChatID // retail: CHAT_ID
 
     ChatID() : ID(0) {}
     ChatID(unsigned int id) : ID(id) {}
-    unsigned short GetPlayerID() const { return (unsigned short)ID; }
+    GameClientID GetPlayerID() const { return (GameClientID)(unsigned short)ID; }
 };
 
-inline ChatID ChatIDForPlayer(unsigned int playerID)
+inline ChatID ChatIDForPlayer(GameClientID playerID)
 {
-    return ChatID(playerID & CHAT_PLAYER_MASK);
+    return ChatID((unsigned int)playerID & CHAT_PLAYER_MASK);
 }

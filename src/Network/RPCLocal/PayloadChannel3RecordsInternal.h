@@ -73,7 +73,7 @@ struct PayloadClientMissionResponse
 
 struct PayloadClientReqAddItem
 {
-    unsigned int ArchID;
+    GameArchetypeID ArchID;
     std::string Hardpoint;
     int Count;
     float Health;
@@ -99,8 +99,8 @@ struct PayloadClientMineAsteroid
 {
     StarSystemID SystemID;
     Vector Position;
-    unsigned int LootID;
-    unsigned int SecondaryLoot;
+    GameArchetypeID LootID;
+    GameArchetypeID SecondaryLoot;
     unsigned int Quantity;
 };
 

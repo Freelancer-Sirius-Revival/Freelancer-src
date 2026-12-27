@@ -139,14 +139,15 @@ namespace
     }
 } // namespace
 
-void __cdecl StringCacheSetSource(unsigned int clientID)
+void __cdecl StringCacheSetSource(GameClientID clientID)
 {
-    s_StringCacheSource = clientID < STRING_CACHE_SOURCE_COUNT ? clientID : 0;
+    unsigned int const source = (unsigned int)clientID;
+    s_StringCacheSource = source < STRING_CACHE_SOURCE_COUNT ? source : 0;
 }
 
-unsigned int __cdecl StringCacheGetSource()
+GameClientID __cdecl StringCacheGetSource()
 {
-    return s_StringCacheSource;
+    return (GameClientID)s_StringCacheSource;
 }
 
 // Retail: 0x06333ca0

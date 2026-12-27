@@ -87,7 +87,7 @@ namespace
 
         pub::SpaceObj::LootInfo info = {};
         info.SystemID = (StarSystemID)createID("Li01");
-        info.EquipArchID = createID(crate->Contents);
+        info.EquipArchID = (GameArchetypeID)createID(crate->Contents);
         info.Position = crate->Position;
         info.Orientation = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
         info.Units = 1;

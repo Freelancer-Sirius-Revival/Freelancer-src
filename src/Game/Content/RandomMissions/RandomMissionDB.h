@@ -73,10 +73,10 @@ std::vector<unsigned int>* __cdecl FindShipClass(unsigned int shipClassID);
 bool __cdecl FindShipClassByMembers(unsigned int* outShipClassID,
                                     std::vector<unsigned int> const& members);
 
-extern std::map<unsigned int, std::vector<unsigned int>> g_RmShipMissionProperties;
+extern std::map<GameArchetypeID, std::vector<unsigned int>> g_RmShipMissionProperties;
 
 void __cdecl LoadShipMissionProperties(INIReader* reader);
-bool __cdecl GetShipMissionProperties(unsigned int shipArchID,
+bool __cdecl GetShipMissionProperties(GameArchetypeID shipArchID,
                                       std::vector<unsigned int>* outProperties);
 
 struct RmSolarFormationSlot

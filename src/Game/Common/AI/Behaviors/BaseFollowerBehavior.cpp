@@ -62,9 +62,10 @@ bool CBaseFollowerBehavior::MayLead(IObjInspect const* follower, IObjRW const* c
         if (followerShip != nullptr && leaderShip != nullptr &&
             followerShip->IsPlayer() && leaderShip->IsPlayer())
         {
-            unsigned int const followerGroup = followerShip->GroupID;
-            unsigned int const leaderGroup = leaderShip->GroupID;
-            if (followerGroup == 0 || leaderGroup == 0 || followerGroup != leaderGroup)
+            PlayerGroupID const followerGroup = followerShip->GroupID;
+            PlayerGroupID const leaderGroup = leaderShip->GroupID;
+            if (followerGroup == NO_PLAYER_GROUP_ID || leaderGroup == NO_PLAYER_GROUP_ID ||
+                followerGroup != leaderGroup)
                 return false;
         }
     }

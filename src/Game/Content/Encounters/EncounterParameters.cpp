@@ -302,7 +302,7 @@ void EncounterFormation::ParseArrival(INIReader* reader)
 // Retail: 0x06ef3950
 EncounterParameters::EncounterParameters()
     : m_SystemID(NO_SYSTEM_ID)
-    , m_ZoneID(0)
+    , m_ZoneID(NO_ZONE_ID)
     , m_RerollInterval(0.0f)
     , m_LastRerollTime(0.0f)
     , m_Difficulty(0)
@@ -314,7 +314,7 @@ EncounterParameters::EncounterParameters()
 // Retail: 0x06ef3830
 EncounterParameters::EncounterParameters(INIReader* reader, unsigned int id, StarSystemID systemID)
     : m_SystemID(systemID)
-    , m_ZoneID(0)
+    , m_ZoneID(NO_ZONE_ID)
     , m_RerollInterval(0.0f)
     , m_LastRerollTime(NEVER_REROLLED)
     , m_Difficulty(DIFFICULTY_UNSET)
@@ -521,7 +521,7 @@ bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
     formation->Factions.Items.clear();
 
     std::vector<unsigned int> npcArchs;
-    std::vector<unsigned int> allowed;
+    std::vector<ReputationGroupID> allowed;
     bool haveClassLine = false;
     for (EncounterShip const& ship : formation->Ships)
     {
@@ -530,19 +530,19 @@ bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
             npcArchs.push_back(ship.NpcArch.ID);
             continue;
         }
-        std::vector<unsigned int> shipFactions;
+        std::vector<ReputationGroupID> shipFactions;
         GetShipLineFactions(&ship, &shipFactions);
         allowed = haveClassLine ? IntersectIDs(allowed, shipFactions) : shipFactions;
         haveClassLine = true;
     }
     if (!npcArchs.empty())
     {
-        std::vector<unsigned int> archFactions;
+        std::vector<ReputationGroupID> archFactions;
         GetNpcArchFactions(npcArchs, &archFactions);
         allowed = haveClassLine ? IntersectIDs(allowed, archFactions) : archFactions;
     }
 
-    for (std::pair<unsigned int, float> const& choice : Factions.Items)
+    for (std::pair<ReputationGroupID, float> const& choice : Factions.Items)
     {
         if (Contains(allowed, choice.first))
             formation->Factions.Items.push_back(choice);
@@ -554,7 +554,7 @@ bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
 namespace
 {
     // Whether faction has one of the feelings in mask towards otherFaction.
-    bool HasFeeling(unsigned int mask, unsigned int faction, unsigned int otherFaction)
+    bool HasFeeling(unsigned int mask, ReputationGroupID faction, ReputationGroupID otherFaction)
     {
         if (mask == ENCOUNTER_FEELING_SAME)
             return faction == otherFaction;
@@ -583,12 +583,12 @@ namespace
 // Retail: 0x06ef44b0
 bool EncounterParameters::PickFaction(EncounterFormation* formation)
 {
-    WeightedVector<unsigned int> choices;
+    WeightedVector<ReputationGroupID> choices;
     if (formation->FeelingToFormation)
     {
         // Load has checked the index.
-        unsigned int const otherFaction = m_Formations[formation->FeelingValue].Faction;
-        for (std::pair<unsigned int, float> const& choice : formation->Factions.Items)
+        ReputationGroupID const otherFaction = m_Formations[formation->FeelingValue].Faction;
+        for (std::pair<ReputationGroupID, float> const& choice : formation->Factions.Items)
         {
             if (HasFeeling(formation->FeelingMask, choice.first, otherFaction))
                 choices.Items.push_back(choice);
@@ -601,7 +601,7 @@ bool EncounterParameters::PickFaction(EncounterFormation* formation)
     if (choices.Items.empty())
         return false;
 
-    std::pair<unsigned int, float> const* picked = choices.Pick();
+    std::pair<ReputationGroupID, float> const* picked = choices.Pick();
     if (picked == choices.Items.data() + choices.Items.size())
         return false;
     formation->Faction = picked->first;
@@ -715,7 +715,7 @@ int EncounterParameters::CreateFormationShips(SpawnRequest const* request,
     return (int)blocks.size();
 }
 
-bool EncounterParameters::IsFactionWelcome(CContentPlayerShip const* playerShip, unsigned int faction) const
+bool EncounterParameters::IsFactionWelcome(CContentPlayerShip const* playerShip, ReputationGroupID faction) const
 {
     float standing;
     pub::Reputation::GetReputation(playerShip->ReputationHandle->GetReputation(), faction, standing);

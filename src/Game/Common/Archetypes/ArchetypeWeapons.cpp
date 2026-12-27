@@ -226,7 +226,7 @@ namespace Archetype
             return HP_TYPE_TURRET;
         if (ProjectileArchetype.IsEmpty())
             return HP_TYPE_NONE;
-        CEquipmentArchetype* found = g_EquipmentDB.Find(ProjectileArchetype.ID);
+        CEquipmentArchetype* found = g_EquipmentDB.Find((GameArchetypeID)ProjectileArchetype.ID);
         if (found == nullptr)
         {
             if (s_ReportedGunsWithoutProjectile.insert(Nickname.ID).second)
@@ -714,7 +714,7 @@ namespace Archetype
 
         CachedMunitionRange = 0.0f;
 
-        CEquipmentArchetype* found = g_EquipmentDB.Get(ProjectileArchetype.ID);
+        CEquipmentArchetype* found = g_EquipmentDB.Get((GameArchetypeID)ProjectileArchetype.ID);
         if (found == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -731,7 +731,7 @@ namespace Archetype
             return CachedMunitionRange;
         }
 
-        MotorData const* motor = g_MotorDB.Get(muni->Motor.ID);
+        MotorData const* motor = g_MotorDB.Get((GameArchetypeID)muni->Motor.ID);
         if (motor == nullptr)
         {
             g_Fdump(FDUMP_ERROR,

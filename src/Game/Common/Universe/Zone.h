@@ -17,7 +17,7 @@ struct CZone : Universe::IZone  // retail: ZONE
     ~CZone();
 
     double GetImmersion(Vector const& point) const override;
-    unsigned GetID() const override;
+    SpaceZoneID GetID() const override;
     StarSystemID GetSystem() const override;
     Transform const& GetTransform() const override;
     Vector const& GetPos() const override;
@@ -41,8 +41,8 @@ struct CZone : Universe::IZone  // retail: ZONE
     float GetDamage() const override;
     float GetInterference() const override;
     int GetPopulationCount() const override;
-    bool GetPopulationEntry(int index, unsigned& outID, float& outWeight) const override;
-    WeightedVector<unsigned int> const& GetPopulation() const override;
+    bool GetPopulationEntry(int index, ReputationGroupID& outID, float& outWeight) const override;
+    WeightedVector<ReputationGroupID> const& GetPopulation() const override;
     bool HasPathLabel() const override;
     IDString GetMusic() const override;
     bool GetSpacedust(char const*& outSpacedust, int& outMaxParticles) const override;

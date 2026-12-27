@@ -255,7 +255,7 @@ namespace
 
 std::map<unsigned int, std::vector<unsigned int>> g_RmShipClasses;
 
-std::map<unsigned int, std::vector<unsigned int>> g_RmShipMissionProperties;
+std::map<GameArchetypeID, std::vector<unsigned int>> g_RmShipMissionProperties;
 
 // A member can be the name of an earlier class, which gives its members. The first definition
 // of a class counts.
@@ -347,7 +347,7 @@ void __cdecl LoadShipMissionProperties(INIReader* reader)
             continue;
 
         std::vector<unsigned int> properties;
-        unsigned int shipArchID = 0;
+        GameArchetypeID shipArchID = NO_ARCHETYPE_ID;
 
         while (reader->ReadValue())
         {
@@ -368,7 +368,7 @@ void __cdecl LoadShipMissionProperties(INIReader* reader)
         }
 
         g_RmShipMissionProperties.insert(
-            std::map<unsigned int, std::vector<unsigned int>>::value_type(shipArchID, properties));
+            std::map<GameArchetypeID, std::vector<unsigned int>>::value_type(shipArchID, properties));
     }
 
     s_RmShipMissionPropertiesLoaded = true;
@@ -376,10 +376,10 @@ void __cdecl LoadShipMissionProperties(INIReader* reader)
 
 // False for a ship without an entry.
 // Retail: 0x06f587d0
-bool __cdecl GetShipMissionProperties(unsigned int shipArchID,
+bool __cdecl GetShipMissionProperties(GameArchetypeID shipArchID,
                                       std::vector<unsigned int>* outProperties)
 {
-    std::map<unsigned int, std::vector<unsigned int>>::iterator found =
+    std::map<GameArchetypeID, std::vector<unsigned int>>::iterator found =
         g_RmShipMissionProperties.find(shipArchID);
     if (found == g_RmShipMissionProperties.end())
         return false;

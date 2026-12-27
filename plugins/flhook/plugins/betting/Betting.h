@@ -7,8 +7,8 @@ namespace Plugins::Betting
 	//! A struct to hold a duel between two players. This holds the amount of cash they're betting on, and whether it's been accepted or not
 	struct Duel
 	{
-		uint client;
-		uint client2;
+		GameClientID client;
+		GameClientID client2;
 		//! The names, since a player who leaves has no selected character any more
 		std::wstring name;
 		std::wstring name2;
@@ -27,7 +27,7 @@ namespace Plugins::Betting
 	//! A struct to hold a Free-For-All competition. This holds the contestants, how much it costs to enter, and the total pot to be won by the eventual winner
 	struct FreeForAll
 	{
-		std::map<uint, Contestant> contestants;
+		std::map<GameClientID, Contestant> contestants;
 		uint entryAmount = 0;
 		uint pot = 0;
 	};

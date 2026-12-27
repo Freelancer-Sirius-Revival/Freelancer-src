@@ -78,7 +78,7 @@ namespace
     }
 
     // Null for an unknown player.
-    RenderDisplayList* FindChatNameForWord(unsigned word)
+    RenderDisplayList* FindChatNameForWord(GameClientID word)
     {
         return g_Chat->Channels.FindName(ChatIDForPlayer(word));
     }
@@ -90,7 +90,7 @@ namespace
     }
 
     // Discards the entry when the player has no name.
-    void PostNameNotice(ChatMessageEntry* entry, RenderDisplayList& prefix, unsigned payload)
+    void PostNameNotice(ChatMessageEntry* entry, RenderDisplayList& prefix, GameClientID payload)
     {
         RenderDisplayList const* const name = FindChatNameForWord(payload);
         if (name == nullptr)
@@ -148,7 +148,7 @@ void NNGroupSendWireMessage(unsigned opcode, ChatID player)
         return;
     NNGroupWireMessage message;
     message.Opcode = opcode;
-    message.Payload = player.GetPlayerID();
+    message.Payload = (unsigned int)player.GetPlayerID();
     chatServer->SubmitChat(ChatIDForPlayer(GetPlayerConnectionID()), sizeof(message),
                            &message, CHAT_ID_GROUP_INVITE, NO_CHAT_SYSTEM_ID);
 }
@@ -531,7 +531,7 @@ void CNNGroupControl::AddTradeRequest(unsigned shipID)
     if (go != nullptr)
     {
         CObject* const obj = go->GetObject();
-        unsigned owner;
+        GameClientID owner;
         if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
             owner = static_cast<CSimple*>(obj)->GetOwnerPlayer();
         else
@@ -575,7 +575,7 @@ void CNNGroupControl::ClearMembersAndRequests()
 }
 
 // Commits the entry or discards it. A second invitation of the same player changes nothing.
-void CNNGroupControl::ReceiveInvitation(ChatMessageEntry* entry, unsigned playerID)
+void CNNGroupControl::ReceiveInvitation(ChatMessageEntry* entry, GameClientID playerID)
 {
     ChatID const from = ChatIDForPlayer(playerID);
     for (NNGroupRequest const& request : m_Requests)
@@ -640,7 +640,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
 
     ChatMessageEntry* const entry = ChatAcquireEntry();
     NNGroupWireMessage const* const message = static_cast<NNGroupWireMessage const*>(buffer);
-    unsigned const payload = message->Payload;
+    GameClientID const payload = (GameClientID)message->Payload;
     ChatID const key = ChatIDForPlayer(payload);
 
     // Every case commits the entry or discards it.
@@ -664,14 +664,14 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
 
     case BaseGroupMessage::JOINED_GROUP:
         RemoveAllInvitations();
-        m_GroupMembers.insert(key.ID);
+        m_GroupMembers.insert((GameClientID)key.ID);
         RefreshRequestDisplay();
         PostNameNotice(entry, m_Texts[NN_GROUP_TEXT_JOINED_GROUP], payload);
         return;
 
     case BaseGroupMessage::MEMBER_JOINED:
         RemoveInvitation(key);
-        m_GroupMembers.insert(key.ID);
+        m_GroupMembers.insert((GameClientID)key.ID);
         RefreshRequestDisplay();
         PostNameNotice(entry, m_Texts[NN_GROUP_TEXT_NEW_MEMBER], payload);
         return;
@@ -684,7 +684,7 @@ void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes
         return;
 
     case BaseGroupMessage::MEMBER_LEFT:
-        m_GroupMembers.erase(key.ID);
+        m_GroupMembers.erase((GameClientID)key.ID);
         RefreshRequestDisplay();
         PostNameNotice(entry, m_Texts[NN_GROUP_TEXT_MEMBER_LEFT], payload);
         return;

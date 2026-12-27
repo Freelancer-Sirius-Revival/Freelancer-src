@@ -496,12 +496,12 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
         }
     }
 
-    unsigned const shipID = GetPlayerShipArchetypeID();
-    if (shipID == 0)
+    GameArchetypeID const shipArchID = GetPlayerShipArchetypeID();
+    if (shipArchID == NO_ARCHETYPE_ID)
     {
         return 0;
     }
-    Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(shipID);
+    Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(shipArchID);
     if (shipArch == nullptr)
     {
         return 0;
@@ -1425,7 +1425,7 @@ namespace
         }
         unsigned short tractorID = tractor->GetID();
         static_cast<IObjAffect*>(player)->TractorAll(&tractorID, targets,
-                                                  (int)GetPlayerConnectionID());
+                                                  GetPlayerConnectionID());
         return true;
     }
 
@@ -1462,7 +1462,7 @@ namespace
             return false;
         }
         static_cast<IObjAffect*>(player)->UseItem(repair->ID, (unsigned)repair->Count,
-                                                  (int)GetPlayerConnectionID());
+                                                  GetPlayerConnectionID());
         return true;
     }
 
@@ -1481,7 +1481,7 @@ namespace
             {
                 static_cast<IObjAffect*>(player)->UseItem(
                     battery->ID, (unsigned)battery->Count,
-                    (int)GetPlayerConnectionID());
+                    GetPlayerConnectionID());
                 return true;
             }
         }
@@ -1521,7 +1521,7 @@ namespace
             return;
         }
         static_cast<IObjAffect*>(player)->FireWeapons(ids, (unsigned)count, nullptr,
-                                                  (int)GetPlayerConnectionID());
+                                                  GetPlayerConnectionID());
     }
 } // namespace
 
@@ -1584,7 +1584,7 @@ void CHUD_Status::FireSeekerGuns(SeekerKind kind)
     }
     Vector const aim = HUDGetAimPoint();
     static_cast<IObjAffect*>(player)->FireWeapons(ids, (unsigned)count, &aim,
-                                              (int)GetPlayerConnectionID());
+                                              GetPlayerConnectionID());
 }
 
 // The selected group fires the weapons that are active now, the others their stored weapons.
@@ -1601,7 +1601,7 @@ void CHUD_Status::FireWeaponGroup(int group)
     if (group == m_ActiveWeaponGroup)
     {
         static_cast<IObjAffect*>(player)->FireWeapons(nullptr, 0, &aim,
-                                                  (int)GetPlayerConnectionID());
+                                                  GetPlayerConnectionID());
         return;
     }
     unsigned short ids[16];
@@ -1609,7 +1609,7 @@ void CHUD_Status::FireWeaponGroup(int group)
     if (count > 0)
     {
         static_cast<IObjAffect*>(player)->FireWeapons(ids, (unsigned)count, &aim,
-                                                  (int)GetPlayerConnectionID());
+                                                  GetPlayerConnectionID());
     }
 }
 
@@ -1632,7 +1632,7 @@ namespace
             static_cast<CLoot const*>(object)->ContentsArch();
         if (contents->Volume == 0.0f)
             return ZERO_VOLUME_LOOT_VALUE;
-        unsigned const contentsID = contents->GetID();
+        GameArchetypeID const contentsID = contents->GetID();
         if (contentsID == NANOBOT_ARCH_ID || contentsID == SHIELD_BATTERY_ARCH_ID)
             return REPAIR_LOOT_VALUE;
         CGoodInfo const* const good = GoodList::FindByID(Arch2Good(contentsID));
@@ -1720,7 +1720,7 @@ void CHUD_Status::FireWeapon(unsigned index)
         return;
     unsigned short subID = m_Weapons[index].SubID;
     Vector const aim = HUDGetAimPoint();
-    static_cast<IObjAffect*>(player)->FireWeapons(&subID, 1, &aim, (int)GetPlayerConnectionID());
+    static_cast<IObjAffect*>(player)->FireWeapons(&subID, 1, &aim, GetPlayerConnectionID());
 }
 
 // The direction keys turn the camera of the turret view or the ship.

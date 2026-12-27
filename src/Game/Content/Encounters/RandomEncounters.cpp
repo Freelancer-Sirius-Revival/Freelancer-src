@@ -70,7 +70,7 @@ namespace
     // Formations that an error line has named, by id.
     std::set<unsigned int> s_ReportedFormations;
     // Zones without a usable path that an error line has named, by id. 0 stands for no zone.
-    std::set<unsigned int> s_ReportedLaneZones;
+    std::set<SpaceZoneID> s_ReportedLaneZones;
 
     // False for a formation that formations.ini does not define.
     bool HasFormationLayout(RandEncFormation const& formation)
@@ -248,20 +248,20 @@ bool CRandEncParams::SpawnFormation(Transform const& placement, int count,
         EncounterShip classLine;
         classLine.ShipClasses.push_back(classID.ID);
 
-        NpcShipArch const* arch = PickFactionShipLineArch((unsigned int)AttackerRep,
+        NpcShipArch const* arch = PickFactionShipLineArch(AttackerRep,
                                                           &classLine, -1);
         if (arch == nullptr)
-            arch = PickFactionShipLineArch((unsigned int)AttackerRep, &memberLine, -1);
+            arch = PickFactionShipLineArch(AttackerRep, &memberLine, -1);
         if (arch == nullptr)
             return false;
 
         {
             NpcNameParams name;
-            PickNpcNameGender((unsigned int)AttackerRep, &name);
+            PickNpcNameGender(AttackerRep, &name);
             NpcNameRequest request;
-            if (BuildNpcName((unsigned int)AttackerRep, &request, &name, true))
+            if (BuildNpcName(AttackerRep, &request, &name, true))
             {
-                ApplyNpcShipFaction((unsigned int)AttackerRep, name.Gender,
+                ApplyNpcShipFaction(AttackerRep, name.Gender,
                                     &params);
                 ApplyNpcShipArch(&params, arch, nullptr, nullptr);
                 CreateNpcNameReputation(&name, params.ReputationHandle.GetAddress());
@@ -400,12 +400,12 @@ namespace
     }
 
     // The factions that are hostile to vibe.
-    void CollectHostilePairs(std::list<std::pair<unsigned int, float>> const& populated,
-                             int vibe, std::list<std::pair<unsigned int, float>>* allowed)
+    void CollectHostilePairs(std::list<std::pair<ReputationGroupID, float>> const& populated,
+                             int vibe, std::list<std::pair<ReputationGroupID, float>>* allowed)
     {
-        std::list<std::pair<unsigned int, float>> copy(populated);
+        std::list<std::pair<ReputationGroupID, float>> copy(populated);
         allowed->clear();
-        for (std::pair<unsigned int, float> const& faction : copy)
+        for (std::pair<ReputationGroupID, float> const& faction : copy)
         {
             if ((GetVibeFeelingMask(faction.first, vibe) & FEELING_HOSTILE) != 0)
                 allowed->push_back(faction);
@@ -422,12 +422,12 @@ namespace
     }
 
     // The factions of the zone that are in classFactions.
-    void CollectPopulatedPairs(WeightedVector<unsigned int> const* population,
-                               std::vector<unsigned int> const& classFactions,
-                               std::list<std::pair<unsigned int, float>>* populated)
+    void CollectPopulatedPairs(WeightedVector<ReputationGroupID> const* population,
+                               std::vector<ReputationGroupID> const& classFactions,
+                               std::list<std::pair<ReputationGroupID, float>>* populated)
     {
-        WeightedVector<unsigned int> const populationCopy(*population);
-        for (std::pair<unsigned int, float> const& faction : populationCopy.Items)
+        WeightedVector<ReputationGroupID> const populationCopy(*population);
+        for (std::pair<ReputationGroupID, float> const& faction : populationCopy.Items)
         {
             if (std::find(classFactions.begin(), classFactions.end(), faction.first) !=
                 classFactions.end())
@@ -437,21 +437,21 @@ namespace
 
     // Draws the attacker from allowed, which must not be empty, and removes the ship choices it
     // has no ships for.
-    void PickAttacker(CRandEncParams* params, std::list<std::pair<unsigned int, float>>* allowed)
+    void PickAttacker(CRandEncParams* params, std::list<std::pair<ReputationGroupID, float>>* allowed)
     {
         int const count = (int)allowed->size();
         int const index = RandomIndexUnlessSingle(count);
-        std::list<std::pair<unsigned int, float>>::iterator picked = allowed->begin();
+        std::list<std::pair<ReputationGroupID, float>>::iterator picked = allowed->begin();
         for (unsigned int step = (unsigned int)index; step != 0; --step)
             ++picked;
-        params->AttackerRep = (int)picked->first;
+        params->AttackerRep = picked->first;
 
         for (RandEncFormation& formation : params->Formations)
         {
             std::list<RandEncShipChoice>::iterator choice = formation.ShipChoices.begin();
             while (choice != formation.ShipChoices.end())
             {
-                if (FactionHasNpcClass((unsigned int)params->AttackerRep, choice->ShipClasses))
+                if (FactionHasNpcClass(params->AttackerRep, choice->ShipClasses))
                     ++choice;
                 else
                     choice = formation.ShipChoices.erase(choice);
@@ -483,12 +483,12 @@ namespace
         lane->TargetZone = lane->System->FindSmallestZoneAt(position);
         if (lane->TargetZone == nullptr)
             return false;
-        WeightedVector<unsigned int> const* const population =
+        WeightedVector<ReputationGroupID> const* const population =
             lane->TargetZone->GetPopulationFactions();
         if (population == nullptr)
             return false;
 
-        std::vector<unsigned int> classFactions;
+        std::vector<ReputationGroupID> classFactions;
         for (int index = 0; index < lane->FormationsToSpawn; ++index)
         {
             std::list<RandEncFormation>::iterator const formation =
@@ -497,9 +497,9 @@ namespace
                 continue;
             for (RandEncShipChoice const& choice : formation->ShipChoices)
             {
-                std::vector<unsigned int> factions;
+                std::vector<ReputationGroupID> factions;
                 GetNpcClassFactions(choice.ShipClasses, &factions);
-                for (unsigned int factionID : factions)
+                for (ReputationGroupID factionID : factions)
                 {
                     if (std::find(classFactions.begin(), classFactions.end(), factionID) ==
                         classFactions.end())
@@ -508,8 +508,8 @@ namespace
             }
         }
 
-        std::list<std::pair<unsigned int, float>> populated;
-        std::list<std::pair<unsigned int, float>> allowed;
+        std::list<std::pair<ReputationGroupID, float>> populated;
+        std::list<std::pair<ReputationGroupID, float>> allowed;
         CollectPopulatedPairs(population, classFactions, &populated);
 
         CollectHostilePairs(populated, lane->Player->GetReputation(), &allowed);
@@ -526,16 +526,16 @@ namespace
     // The attacker is a faction of the zone that is hostile to the target and has ships for a
     // formation.
     bool PickSpaceAttacker(CRandEncSPParams* space, CContentPlayerState const* player,
-                           WeightedVector<unsigned int> const* population)
+                           WeightedVector<ReputationGroupID> const* population)
     {
-        std::vector<unsigned int> classFactions;
+        std::vector<ReputationGroupID> classFactions;
         for (RandEncFormation const& formation : space->Formations)
         {
             for (RandEncShipChoice const& choice : formation.ShipChoices)
             {
-                std::vector<unsigned int> factions;
+                std::vector<ReputationGroupID> factions;
                 GetNpcClassFactions(choice.ShipClasses, &factions);
-                for (unsigned int factionID : factions)
+                for (ReputationGroupID factionID : factions)
                 {
                     if (std::find(classFactions.begin(), classFactions.end(), factionID) ==
                         classFactions.end())
@@ -544,8 +544,8 @@ namespace
             }
         }
 
-        std::list<std::pair<unsigned int, float>> populated;
-        std::list<std::pair<unsigned int, float>> allowed;
+        std::list<std::pair<ReputationGroupID, float>> populated;
+        std::list<std::pair<ReputationGroupID, float>> allowed;
         CollectPopulatedPairs(population, classFactions, &populated);
 
         if (player->GetShipObject()->SpaceObjID == space->GotoTargetID)
@@ -586,7 +586,7 @@ namespace
     // The guide of the leader is a patrol along the path. wanderZone must stay valid as long as
     // the guide.
     void GivePatrolGuide(ContentNpcShipParams* leader, SpawnPlan const* plan,
-                         unsigned int const* wanderZone)
+                         SpaceZoneID const* wanderZone)
     {
         CGuideDesc* const desc = new CGuideDesc(GUIDE_TYPE_PATROL_PATH, nullptr);
         desc->Plan = *plan;
@@ -730,14 +730,14 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const& placement, int count,
         path->GetZoneSegments(TargetZone->ZoneID, &segments);
     if (segments.empty())
     {
-        unsigned int const zoneID = TargetZone != nullptr ? TargetZone->ZoneID : 0;
+        SpaceZoneID const zoneID = TargetZone != nullptr ? TargetZone->ZoneID : NO_ZONE_ID;
         if (s_ReportedLaneZones.insert(zoneID).second)
         {
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: Random encounter lane attack at ring 0x%08x: zone 0x%08x "
                     "has no path segment to start the formation on (zone 0 when attacker_rep is "
                     "given); the formation is not spawned\n",
-                    __FILE__, __LINE__, TargetTradelane, zoneID);
+                    __FILE__, __LINE__, TargetTradelane, (unsigned int)zoneID);
         }
         return true;
     }
@@ -771,17 +771,17 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const& placement, int count,
         line.ShipClasses = GetShipClasses(formation, choices, index);
 
         NpcShipArch const* const arch =
-            PickFactionShipLineArch((unsigned int)AttackerRep, &line, -1);
+            PickFactionShipLineArch(AttackerRep, &line, -1);
         if (arch == nullptr)
             continue;
 
         {
             NpcNameParams name;
-            PickNpcNameGender((unsigned int)AttackerRep, &name);
+            PickNpcNameGender(AttackerRep, &name);
             NpcNameRequest request;
-            if (BuildNpcName((unsigned int)AttackerRep, &request, &name, true))
+            if (BuildNpcName(AttackerRep, &request, &name, true))
             {
-                ApplyNpcShipFaction((unsigned int)AttackerRep, name.Gender, &params);
+                ApplyNpcShipFaction(AttackerRep, name.Gender, &params);
                 ApplyNpcShipArch(&params, arch, &PilotID, nullptr);
                 params.PilotPersonality.JobParams.ScanChance = 1.0f;
                 CreateNpcNameReputation(&name, params.ReputationHandle.GetAddress());
@@ -824,8 +824,8 @@ void CRandEncTLParams::Dump(FILE* file)
         std::fprintf(file, "target_tradelane = %u\n", TargetTradelane);
     if (TargetShipName.Length != 0)
         std::fprintf(file, "target_ship_name = %s\n", TargetShipName.Data);
-    if (AttackerRep != -1)
-        std::fprintf(file, "attacker_rep = %d\n", AttackerRep);
+    if (AttackerRep != NO_AFFILIATION)
+        std::fprintf(file, "attacker_rep = %d\n", (int)AttackerRep);
     if (PilotID.ID != 0)
         std::fprintf(file, "pilot_id = %u\n", PilotID.ID);
 }
@@ -861,8 +861,8 @@ void CRandEncSPParams::Dump(FILE* file)
         std::fprintf(file, "formation_position = %f, %f, %f\n",
                      (double)entry.Position.x, (double)entry.Position.y,
                      (double)entry.Position.z);
-    if (AttackerRep != -1)
-        std::fprintf(file, "attacker_rep = %d\n", AttackerRep);
+    if (AttackerRep != NO_AFFILIATION)
+        std::fprintf(file, "attacker_rep = %d\n", (int)AttackerRep);
     if (PilotID.ID != 0)
         std::fprintf(file, "pilot_id = %u\n", PilotID.ID);
 }
@@ -942,7 +942,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
             lane->PilotID.ID = CreateID("pilot_0");
         RollFormationCount(lane);
 
-        if (lane->AttackerRep == -1 && !PickLaneAttacker(lane))
+        if (lane->AttackerRep == NO_AFFILIATION && !PickLaneAttacker(lane))
             return false;
 
         m_AttackArmed = true;
@@ -1013,13 +1013,13 @@ void CRandEncTLPopulator::Parse(INIReader* reader, CRandEncParams* params)
             }
             else if (reader->IsValue("attacker_rep_name"))
             {
-                unsigned int group = (unsigned int)lane->AttackerRep;
+                ReputationGroupID group = lane->AttackerRep;
                 pub::Reputation::GetReputationGroup(group, reader->GetValueString(0));
-                lane->AttackerRep = (int)group;
+                lane->AttackerRep = group;
             }
             else if (reader->IsValue("attacker_rep"))
             {
-                lane->AttackerRep = reader->GetValueInt(0);
+                lane->AttackerRep = (ReputationGroupID)reader->GetValueInt(0);
             }
             else if (reader->IsValue("pilot"))
             {
@@ -1176,8 +1176,8 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
             trigger = true;
     }
 
-    WeightedVector<unsigned int> const* population = nullptr;
-    if (space->AttackerRep == -1)
+    WeightedVector<ReputationGroupID> const* population = nullptr;
+    if (space->AttackerRep == NO_AFFILIATION)
     {
         Vector position;
         Matrix orientation;
@@ -1206,7 +1206,7 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
         PushDefaultSpawnPoint(space, -2000.0f, -3500.0f, 2.5f);
     }
 
-    if (space->AttackerRep != -1)
+    if (space->AttackerRep != NO_AFFILIATION)
         return trigger;
     return PickSpaceAttacker(space, player, population);
 }
@@ -1286,13 +1286,13 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
             }
             else if (reader->IsValue("attacker_rep_name"))
             {
-                unsigned int group = (unsigned int)space->AttackerRep;
+                ReputationGroupID group = space->AttackerRep;
                 pub::Reputation::GetReputationGroup(group, reader->GetValueString(0));
-                space->AttackerRep = (int)group;
+                space->AttackerRep = group;
             }
             else if (reader->IsValue("attacker_rep"))
             {
-                space->AttackerRep = reader->GetValueInt(0);
+                space->AttackerRep = (ReputationGroupID)reader->GetValueInt(0);
             }
             else if (reader->IsValue("pilot"))
             {

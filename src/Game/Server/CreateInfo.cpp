@@ -56,7 +56,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
 
     info->Throttle = ship->GetThrottle();
 
-    info->VibeGroupID = (int)ship->GetVibe();
+    info->VibeHandle = (int)ship->GetVibe();
     info->CostumeHead = ship->GetSpaceCostume().PartIDs[COSTUME_HEAD];
     info->CostumeBody = ship->GetSpaceCostume().PartIDs[COSTUME_BODY];
     info->CostumeLeftHand = ship->GetSpaceCostume().PartIDs[COSTUME_LEFT_HAND];
@@ -73,7 +73,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
 
     info->HitPts = (int)ship->GetHitPts();
 
-    Reputation::Vibe::GetRank(info->VibeGroupID, info->ReputationRank);
+    Reputation::Vibe::GetRank(info->VibeHandle, info->ReputationRank);
 }
 
 // Retail: 0x06d07950
@@ -92,7 +92,7 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
 
     solar->GetCollisionGroupDescription(info->CollisionGroups);
 
-    info->VibeGroupID = (int)solar->GetVibe();
+    info->VibeHandle = (int)solar->GetVibe();
     info->CostumeHead = solar->GetSpaceCostume().PartIDs[COSTUME_HEAD];
     info->CostumeBody = solar->GetSpaceCostume().PartIDs[COSTUME_BODY];
     info->CostumeLeftHand = solar->GetSpaceCostume().PartIDs[COSTUME_LEFT_HAND];
@@ -152,7 +152,7 @@ void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
     info->Orientation = MatrixToQuaternion(projectile->GetOrientation());
     info->OwnerID = projectile->GetOwner();
     info->Position = projectile->GetPosition();
-    info->OwnerPlayer = 0;
+    info->OwnerPlayer = NO_CLIENT_ID;
     info->Velocity = projectile->GetVelocity();
 }
 
@@ -161,7 +161,7 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided co
 {
     Archetype::CRootArchetype const* const arch = guided->GetArchetype();
     info->ArchetypeNickname = arch->GetID();
-    info->OwnerPlayer = 0;
+    info->OwnerPlayer = NO_CLIENT_ID;
     info->ObjID = guided->GetID();
     info->Position = guided->GetPosition();
     info->Orientation = MatrixToQuaternion(guided->GetOrientation());
@@ -179,10 +179,10 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided co
 void ServerLootDesc::Init()
 {
     LootID = 0;
-    ContentsNickname = 0;
+    ContentsNickname = NO_ARCHETYPE_ID;
     ContentsHitPts = 0.0f;
     Units = 0;
-    ContainerNickname = 0;
+    ContainerNickname = NO_ARCHETYPE_ID;
     HitPts = 0.0f;
     NameOverride = 0;
     Temporary = false;

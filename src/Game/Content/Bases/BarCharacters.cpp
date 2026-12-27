@@ -83,7 +83,7 @@ namespace
     }
 
     // False when the player has less than price.
-    bool TakeCash(unsigned int playerID, int price)
+    bool TakeCash(GameClientID playerID, int price)
     {
         int cash = 0;
         pub::Player::InspectCash(playerID, cash);
@@ -96,7 +96,7 @@ namespace
     // base minus the feeling of reputation towards group. The feeling is 0 for an unknown
     // group.
     // Retail: 0x06f50ea0
-    float GetFeelingShortfall(int reputation, unsigned int group, float base)
+    float GetFeelingShortfall(int reputation, ReputationGroupID group, float base)
     {
         float feeling = 0.0f;
         pub::Reputation::GetReputation(reputation, group, feeling);
@@ -132,7 +132,7 @@ CBarMissionOffer::~CBarMissionOffer()
 // Retail: 0x06ea7bf0
 BarCharacterDesc::BarCharacterDesc()
 {
-    PlayerID = 0;
+    PlayerID = NO_CLIENT_ID;
     Appearance.PartIDs[COSTUME_HEAD] = 0;
     Appearance.PartIDs[COSTUME_BODY] = 0;
     Appearance.PartIDs[COSTUME_LEFT_HAND] = 0;
@@ -144,7 +144,7 @@ BarCharacterDesc::BarCharacterDesc()
     Nickname.Clear();
 }
 
-BarCharacterDesc::BarCharacterDesc(NpcCharacterDesc const& npc, unsigned int playerID,
+BarCharacterDesc::BarCharacterDesc(NpcCharacterDesc const& npc, GameClientID playerID,
                                    unsigned int roomID, int placement)
     : BarCharacterDesc()
 {
@@ -159,7 +159,7 @@ BarCharacterDesc::BarCharacterDesc(NpcCharacterDesc const& npc, unsigned int pla
 
 BarCharacter::BarCharacter()
     : UseCount(1), Behavior(NO_BASE_DB_HANDLE), CharacterID(0), RoomID(0),
-      Affiliation(NO_AFFILIATION), Placement(-1), PlayerID(0), Gender(BAR_GENDER_UNSET), Voice(0), TalkCount(0)
+      Affiliation(NO_AFFILIATION), Placement(-1), PlayerID(NO_CLIENT_ID), Gender(BAR_GENDER_UNSET), Voice(0), TalkCount(0)
 {
     Role.Clear();
     Nickname.Clear();
@@ -290,7 +290,7 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter const* character)
 }
 
 // Retail: 0x06eac160
-bool BaseRoomState::HasLock(unsigned int playerID, int placement) const
+bool BaseRoomState::HasLock(GameClientID playerID, int placement) const
 {
     for (BarPlacementLock const& lock : Locks)
     {
@@ -301,7 +301,7 @@ bool BaseRoomState::HasLock(unsigned int playerID, int placement) const
 }
 
 // Retail: 0x06eac190
-bool BaseRoomState::HasCharacter(unsigned int playerID, int placement) const
+bool BaseRoomState::HasCharacter(GameClientID playerID, int placement) const
 {
     for (BarCharacter const& character : Characters)
     {
@@ -312,7 +312,7 @@ bool BaseRoomState::HasCharacter(unsigned int playerID, int placement) const
 }
 
 // Retail: 0x06eac1c0
-void BaseRoomState::AddLock(unsigned int playerID, int placement)
+void BaseRoomState::AddLock(GameClientID playerID, int placement)
 {
     for (BarPlacementLock& lock : Locks)
     {
@@ -330,7 +330,7 @@ void BaseRoomState::AddLock(unsigned int playerID, int placement)
 }
 
 // Retail: 0x06eac240
-bool BaseRoomState::FindCharacter(FixedString<32> const& role, unsigned int playerID,
+bool BaseRoomState::FindCharacter(FixedString<32> const& role, GameClientID playerID,
                                   BarCharacterList::iterator* outCharacter)
 {
     for (BarCharacterList::iterator it = Characters.begin(); it != Characters.end(); ++it)
@@ -345,7 +345,7 @@ bool BaseRoomState::FindCharacter(FixedString<32> const& role, unsigned int play
 }
 
 // Retail: 0x06eac2a0
-int BaseRoomState::CountCharacters(unsigned int playerID) const
+int BaseRoomState::CountCharacters(GameClientID playerID) const
 {
     int count = 0;
     for (BarCharacter const& character : Characters)
@@ -422,7 +422,7 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
 namespace
 {
     // The description of the scene without its characters.
-    void DescribeBarScene(CharacterEncounter const& script, unsigned int playerID,
+    void DescribeBarScene(CharacterEncounter const& script, GameClientID playerID,
                           unsigned int controllerID, CharacterBehaviorDescription* behavior)
     {
         behavior->Autoplay = (unsigned char)script.Autoplay;
@@ -454,7 +454,7 @@ namespace
     // A role without its own character must already be in the room.
     std::vector<RTCScriptRole const*> CollectSceneRoles(CharacterEncounter const& script,
                                                         BaseRoomState& roomState,
-                                                        unsigned int playerID)
+                                                        GameClientID playerID)
     {
         std::vector<RTCScriptRole const*> roles;
         roles.reserve(script.Roles.size());
@@ -479,7 +479,7 @@ namespace
 // The roles are handled in reverse order, so the behavior of the first one knows all
 // characters.
 // Retail: 0x06ea9640
-int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int playerID,
+int CContentBase::CreateBarScene(CharacterEncounter const* script, GameClientID playerID,
                                  unsigned int controllerID)
 {
     int const sceneID = s_BarSceneNextID++;
@@ -581,9 +581,9 @@ namespace
     void MakeMissionOffer(BaseNpc const& npc, CContentPlayerState const* player, BarOffer* out)
     {
         std::vector<BaseNpcMission>::const_iterator mission = PickRandom(npc.Missions);
-        unsigned int shipID = 0;
-        pub::Player::GetShipID(player->GetPlayerID(), shipID);
-        if (mission == npc.Missions.end() || shipID == 0)
+        GameArchetypeID shipArchID = NO_ARCHETYPE_ID;
+        pub::Player::GetShipID(player->GetPlayerID(), shipArchID);
+        if (mission == npc.Missions.end() || shipArchID == NO_ARCHETYPE_ID)
             return;
 
         BarMissionOfferData offerData;

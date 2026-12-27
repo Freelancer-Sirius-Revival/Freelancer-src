@@ -44,7 +44,7 @@
 namespace
 {
     unsigned s_PlayerCharacterID = 0;
-    unsigned s_PlayerConnectionID = 0;
+    GameClientID s_PlayerConnectionID = NO_CLIENT_ID;
     unsigned s_PlayerShipID = 0;
     BaseWatcher s_PlayerShipWatcher;
     bool s_PlayerLaunchAcknowledged = false;
@@ -56,7 +56,7 @@ namespace
     constexpr int BEST_PATH_REQUEST_POINTS = 2;
 
     unsigned s_MissionOfferAnswered = 0;
-    unsigned s_MissionOfferAcceptorID = 0;
+    GameClientID s_MissionOfferAcceptorID = NO_CLIENT_ID;
     GFScriptSequence* s_MissionOfferSequence = nullptr;
 } // namespace
 
@@ -131,11 +131,11 @@ void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, S
 void ResetMissionOfferAnswer()
 {
     s_MissionOfferAnswered = 0;
-    s_MissionOfferAcceptorID = 0;
+    s_MissionOfferAcceptorID = NO_CLIENT_ID;
     s_MissionOfferSequence = nullptr;
 }
 
-void SetMissionOfferAnswer(unsigned answered, unsigned acceptorID)
+void SetMissionOfferAnswer(unsigned answered, GameClientID acceptorID)
 {
     s_MissionOfferAcceptorID = acceptorID;
     s_MissionOfferAnswered = answered;
@@ -146,7 +146,7 @@ unsigned GetMissionOfferAnswered()
     return s_MissionOfferAnswered;
 }
 
-unsigned GetMissionOfferAcceptorID()
+GameClientID GetMissionOfferAcceptorID()
 {
     return s_MissionOfferAcceptorID;
 }
@@ -184,7 +184,7 @@ bool AddPlayerWaypoint(Vector const& pos, StarSystemID systemID, unsigned object
 // Retail: 0x004c4610
 float GetPlayerShipHoldSize()
 {
-    if (GetPlayerShipArchetypeID() == 0)
+    if (GetPlayerShipArchetypeID() == NO_ARCHETYPE_ID)
         return 0.0f;
     Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(GetPlayerShipArchetypeID());
     return shipArch->HoldSize;
@@ -241,12 +241,12 @@ unsigned GetPlayerShipID()
     return s_PlayerShipID;
 }
 
-unsigned GetPlayerConnectionID()
+GameClientID GetPlayerConnectionID()
 {
     return s_PlayerConnectionID;
 }
 
-void SetPlayerConnectionID(unsigned id)
+void SetPlayerConnectionID(GameClientID id)
 {
     s_PlayerConnectionID = id;
 }

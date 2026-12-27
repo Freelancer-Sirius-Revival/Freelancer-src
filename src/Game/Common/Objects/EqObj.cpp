@@ -142,7 +142,7 @@ bool CEqObj::AddEquippedItem(EquipDesc const& desc)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Object(%s) missing equipment archetype(%s)\n",
-              __FILE__, __LINE__, GetArchetype()->Nickname.GetLogString(), FormatLogID(desc.ArchID, true));
+              __FILE__, __LINE__, GetArchetype()->Nickname.GetLogString(), FormatLogID((unsigned int)desc.ArchID, true));
         return false;
     }
 
@@ -179,7 +179,7 @@ bool CEqObj::AddCargoItem(EquipDesc const& desc)
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: Object(%s) missing equipment archetype(%s)\n",
-              __FILE__, __LINE__, GetArchetype()->Nickname.GetLogString(), FormatLogID(desc.ArchID, true));
+              __FILE__, __LINE__, GetArchetype()->Nickname.GetLogString(), FormatLogID((unsigned int)desc.ArchID, true));
         return false;
     }
 
@@ -237,7 +237,7 @@ CEquip* CEqObj::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetyp
     {
         Archetype::CLauncherArchetype const* const launcherArch =
             static_cast<Archetype::CLauncherArchetype const*>(arch);
-        if (Archetype::GetEquipment(launcherArch->ProjectileArchetype.ID) == nullptr)
+        if (Archetype::GetEquipment((GameArchetypeID)launcherArch->ProjectileArchetype.ID) == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Object(%s): launcher %s names projectile %s, which does not "

@@ -28,7 +28,7 @@
 namespace
 {
     // By player id. A state that is still in the map when the module is unloaded is not deleted.
-    struct ContentPlayerStateMap : public std::map<unsigned int, std::unique_ptr<CContentPlayerState>>
+    struct ContentPlayerStateMap : public std::map<GameClientID, std::unique_ptr<CContentPlayerState>>
     {
         ~ContentPlayerStateMap()
         {
@@ -71,10 +71,10 @@ CContentPlayerStateBase::CContentPlayerStateBase()
 }
 
 // Retail: 0x06eb6bb0
-unsigned int CContentPlayerStateBase::GetAffiliation() const
+ReputationGroupID CContentPlayerStateBase::GetAffiliation() const
 {
     int handle = m_Reputation;
-    unsigned int affiliation;
+    ReputationGroupID affiliation;
     pub::Reputation::GetAffiliation(handle, affiliation);
     return affiliation;
 }
@@ -94,7 +94,7 @@ unsigned int CContentPlayerState::Release()
 }
 
 // Retail: 0x06f46b90
-CContentPlayerState::CContentPlayerState(unsigned int playerID)
+CContentPlayerState::CContentPlayerState(GameClientID playerID)
     : m_PlayerID(playerID)
     , m_CanDock(true)
     , m_CanTradelane(true)
@@ -366,7 +366,7 @@ unsigned int CContentPlayerState::GetShipTypesKilledCount() const
 // Retail: 0x06f493c0
 void CContentPlayerState::CopyShipTypesKilled(PlayerStatsShipKills* out) const
 {
-    for (std::map<unsigned int, int>::const_iterator it = Stats.ShipTypesKilled.begin();
+    for (std::map<GameArchetypeID, int>::const_iterator it = Stats.ShipTypesKilled.begin();
          it != Stats.ShipTypesKilled.end(); ++it, ++out)
     {
         out->ShipArchID = it->first;
@@ -448,9 +448,9 @@ unsigned int CContentPlayerState::GetGroupLiveMission() const
 {
     if (m_LiveMissionID != 0)
         return m_LiveMissionID;
-    std::vector<unsigned int> members;
+    std::vector<GameClientID> members;
     pub::Player::GetGroupMembers(m_PlayerID, members);
-    for (unsigned int memberID : members)
+    for (GameClientID memberID : members)
     {
         CContentPlayerState const* member = FindContentPlayerState(memberID);
         if (member != nullptr && member->m_LiveMissionID != 0)
@@ -462,8 +462,8 @@ unsigned int CContentPlayerState::GetGroupLiveMission() const
 // Retail: 0x06f495f0
 void ContentPlayerStats::Save(FILE* file) const
 {
-    for (auto const& [shipType, count] : ShipTypesKilled)
-        fprintf(file, "ship_type_killed = %u, %d\n", shipType, count);
+    for (auto const& [shipArchID, count] : ShipTypesKilled)
+        fprintf(file, "ship_type_killed = %u, %d\n", (unsigned int)shipArchID, count);
 
     for (auto const& [missionType, count] : RandomMissionsCompleted)
         fprintf(file, "rm_completed = %u, %d\n", (unsigned int)missionType, count);
@@ -486,9 +486,9 @@ void ContentPlayerStats::Save(FILE* file) const
 }
 
 // Retail: 0x06f49b00
-CContentPlayerState* FindContentPlayerState(unsigned int playerID)
+CContentPlayerState* FindContentPlayerState(GameClientID playerID)
 {
-    std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator entry =
+    std::map<GameClientID, std::unique_ptr<CContentPlayerState>>::iterator entry =
         s_ContentPlayerStates.find(playerID);
     if (entry == s_ContentPlayerStates.end())
         return nullptr;
@@ -591,7 +591,7 @@ CContentPlayerState* FindContentPlayerStateByLiveMission(unsigned int controller
     return nullptr;
 }
 
-std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& GetContentPlayerStates()
+std::map<GameClientID, std::unique_ptr<CContentPlayerState>>& GetContentPlayerStates()
 {
     return s_ContentPlayerStates;
 }
@@ -603,16 +603,16 @@ bool CContentPlayerState::CanDockAt(unsigned int dockTargetID) const
     return m_CanDock ? !listed : listed;
 }
 
-CContentPlayerState* ReplaceContentPlayerState(unsigned int playerID)
+CContentPlayerState* ReplaceContentPlayerState(GameClientID playerID)
 {
     RemoveContentPlayerState(playerID);
     std::unique_ptr<CContentPlayerState> state(new CContentPlayerState(playerID));
     return s_ContentPlayerStates.emplace(playerID, std::move(state)).first->second.get();
 }
 
-void RemoveContentPlayerState(unsigned int playerID)
+void RemoveContentPlayerState(GameClientID playerID)
 {
-    std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator entry =
+    std::map<GameClientID, std::unique_ptr<CContentPlayerState>>::iterator entry =
         s_ContentPlayerStates.find(playerID);
     if (entry == s_ContentPlayerStates.end())
         return;
@@ -624,7 +624,7 @@ void RemoveContentPlayerState(unsigned int playerID)
 // Retail: 0x06f48030
 void CContentPlayerState::AdjustCash(int amount)
 {
-    unsigned int const id = m_PlayerID;
+    GameClientID const id = m_PlayerID;
     pub::Player::AdjustCash(id, amount);
 }
 
@@ -667,9 +667,9 @@ void CContentPlayerState::EndLiveMission(VnpcMissionState vnpcState, bool group)
         LeaveLiveMission();
         return;
     }
-    std::vector<unsigned int> members;
+    std::vector<GameClientID> members;
     pub::Player::GetGroupMembers(m_PlayerID, members);
-    for (unsigned int memberID : members)
+    for (GameClientID memberID : members)
     {
         CContentPlayerState* member = FindContentPlayerState(memberID);
         if (member == nullptr)
@@ -712,7 +712,7 @@ std::wstring* CContentPlayerState::GetName(std::wstring* out) const
 }
 
 // Retail: 0x06f48190
-bool CContentPlayerState::IsGroupMember(unsigned int otherPlayerID) const
+bool CContentPlayerState::IsGroupMember(GameClientID otherPlayerID) const
 {
     bool member = false;
     if (m_PlayerID == otherPlayerID)
@@ -722,20 +722,20 @@ bool CContentPlayerState::IsGroupMember(unsigned int otherPlayerID) const
 }
 
 // Retail: 0x06f481c0
-void CContentPlayerState::GetGroupMembers(std::vector<unsigned int>* out) const
+void CContentPlayerState::GetGroupMembers(std::vector<GameClientID>* out) const
 {
     pub::Player::GetGroupMembers(m_PlayerID, *out);
 }
 
 // Retail: 0x06f48ba0
-void CContentPlayerState::JoinMission(unsigned int controllerID, unsigned int subID,
+void CContentPlayerState::JoinMission(unsigned int controllerID, GameClientID subID,
                                       bool notify, unsigned int notifyArg)
 {
     m_LiveMissionID = controllerID;
     pub::Controller::PlayerMissionChangedMessage const message = {controllerID, m_PlayerID};
     unsigned int const noController = 0;
     pub::Controller::_SendMessage(noController, pub::Controller::Message::PLAYER_MISSION_CHANGED, &message);
-    if (subID == 0)
+    if (subID == NO_CLIENT_ID)
         subID = m_PlayerID;
     pub::Player::SetMsnID(m_PlayerID, m_LiveMissionID, subID, notify, notifyArg);
 }
@@ -776,9 +776,9 @@ void CContentPlayerState::JoinMissionAsGroup(unsigned int controllerID, unsigned
         }
     }
 
-    std::vector<unsigned int> members;
+    std::vector<GameClientID> members;
     pub::Player::GetGroupMembers(m_PlayerID, members);
-    for (unsigned int memberID : members)
+    for (GameClientID memberID : members)
     {
         CContentPlayerState* member = FindContentPlayerState(memberID);
         if (member != nullptr)
@@ -837,7 +837,7 @@ unsigned int CContentPlayerState::GetManeuverTargetID() const
 }
 
 // Retail: 0x06f48fb0
-void CContentPlayerState::CountShipTypeKilled(unsigned int shipArchID)
+void CContentPlayerState::CountShipTypeKilled(GameArchetypeID shipArchID)
 {
     ++Stats.ShipTypesKilled[shipArchID];
 }

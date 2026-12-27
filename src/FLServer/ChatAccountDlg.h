@@ -44,7 +44,7 @@ protected:
 
     // Server.dll's g_PrivateChatHook: adds a player's private chat to the window of that account,
     // if open.
-    static void __cdecl OnPrivateChat(wchar_t* text, int clientID);
+    static void __cdecl OnPrivateChat(wchar_t* text, GameClientID clientID);
 
     DECLARE_MESSAGE_MAP()
 

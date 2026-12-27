@@ -107,7 +107,7 @@ bool CMsgWin::HitTest(Vector const* /*Ray*/)
 // Retail: 0x0046c1d0
 void CMsgWin::Update()
 {
-    std::map<unsigned int, unsigned int>* const changed =
+    std::map<GameClientID, ReputationGroupID>* const changed =
         Reputation::GetChangedAffiliationClientMap();
     if (changed != nullptr)
     {
@@ -116,8 +116,8 @@ void CMsgWin::Update()
             if (connection != GetPlayerConnectionID())
                 continue;
             // The map has the old affiliation.
-            unsigned const lost = affiliation;
-            unsigned current = NO_AFFILIATION;
+            ReputationGroupID const lost = affiliation;
+            ReputationGroupID current = NO_AFFILIATION;
             int const playerVibe = GetPlayerRepVibe();
             Reputation::Vibe::GetAffiliation(playerVibe, current, false);
             if (lost != NO_AFFILIATION)

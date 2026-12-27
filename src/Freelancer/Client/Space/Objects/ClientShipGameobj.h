@@ -68,10 +68,10 @@ public:
     FormationRtype SetFormationOffset(Vector const& offset) override;
     FormationRtype AddFormationFollower(IObjRW* follower) override;
     FormationRtype RemoveFormationFollower(IObjRW const* follower) override;
-    int JettisonCargo(unsigned short equipID, int count, int sourceClient) override;
-    int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
-    int ToggleCruise(bool engage, bool instant, int sourceClient) override;
-    int ToggleThrusters(bool activate, int sourceClient) override;
+    int JettisonCargo(unsigned short equipID, int count, GameClientID sourceClient) override;
+    int SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient) override;
+    int ToggleCruise(bool engage, bool instant, GameClientID sourceClient) override;
+    int ToggleThrusters(bool activate, GameClientID sourceClient) override;
     int RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
                 bool noTimeout, CRequestCB* callback) override;
     int RequestCancel(RequestEventType requestType, unsigned const* targetID, int unusedValue) override;
@@ -107,7 +107,7 @@ public:
     void AttachPilotMesh(IDString const* pilotMesh);
     // The nearest enemy on the scanner that is a ship or a marked object. A marked one comes
     // first. Null without a scanner. The connection id is not used.
-    IObjRW* PickNextTarget(int connectionID);
+    IObjRW* PickNextTarget(GameClientID connectionID);
     // Also aims all guns at the target.
     void SetTargetWithGuns(IObjRW* target, unsigned short subTarget);
     // False without a tractor. Only loot can be a target; without a target the tractor is

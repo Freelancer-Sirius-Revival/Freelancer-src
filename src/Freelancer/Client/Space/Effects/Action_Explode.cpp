@@ -378,7 +378,7 @@ void CAction_Explode::SpawnInnardsDebris()
         spawnRadius = m_Arch->InnardsDebrisRadius;
 
     // innards_debris_object is missing.
-    std::vector<unsigned> const& objects = m_Arch->InnardsDebrisObjects;
+    std::vector<GameArchetypeID> const& objects = m_Arch->InnardsDebrisObjects;
     int const objectCount = (int)objects.size();
     if (objectCount <= 0)
     {
@@ -398,7 +398,7 @@ void CAction_Explode::SpawnInnardsDebris()
         Vector const offset = RandomInsideSphere(spawnRadius);
         Vector spawnPos = offset + m_Pos;
         IDString objectName;
-        objectName.ID = objects[pick];
+        objectName.ID = (unsigned)objects[pick];
         Archetype::CRootArchetype* const objectArch =
             Archetype::GetSimple(Archetype::GetSimpleID(objectName));
         DebrisArch const* const debrisArch = PickExplosionDebrisArch(&m_Arch->DebrisTypes);

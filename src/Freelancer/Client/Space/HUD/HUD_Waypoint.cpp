@@ -371,16 +371,16 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     parms.NicknameSrc.ID = newObjectID;
     parms.ID = newObjectID;
     parms.VibeID = newObjectID;
-    int const repGroup = (int)parms.VibeID;
-    Reputation::Vibe::Alloc(repGroup);
-    Reputation::Vibe::SetAffiliation(repGroup, NO_AFFILIATION, false);
+    int const vibeID = (int)parms.VibeID;
+    Reputation::Vibe::Alloc(vibeID);
+    Reputation::Vibe::SetAffiliation(vibeID, NO_AFFILIATION, false);
 
     // The name is "Waypoint".
     FmtStr name;
     FmtStr name2;
     name.BeginMadLib(IDS_WAYPOINT);
-    Reputation::Vibe::SetName(repGroup, name, name2, nullptr);
-    Reputation::Vibe::SetInfocard(repGroup, 0);
+    Reputation::Vibe::SetName(vibeID, name, name2, nullptr);
+    Reputation::Vibe::SetInfocard(vibeID, 0);
 
     parms.Pos = *pos;
 
@@ -466,7 +466,7 @@ void CHUD_Waypoint::OnPlayerWaypointsCleared()
     if (!s_HUDWaypoint->IsActive())
         return;
     static_cast<IObjAffect*>(player)->SetTarget(nullptr, SUBOBJ_ID_NONE,
-                                                 (int)GetPlayerConnectionID());
+                                                 GetPlayerConnectionID());
 }
 
 // Retail: 0x004c83c0

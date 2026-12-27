@@ -586,7 +586,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         {
             IDString archName;
             archName.ID = CreateNicknameID(reader.GetValueString());
-            unsigned const archID = Archetype::GetAsteroidID(archName);
+            GameArchetypeID const archID = Archetype::GetAsteroidID(archName);
             outArch = Archetype::GetSolar(archID);
             if (outArch == nullptr)
             {

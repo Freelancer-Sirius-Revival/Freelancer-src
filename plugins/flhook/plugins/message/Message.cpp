@@ -86,9 +86,9 @@ namespace Plugins::Message
 		for (auto& [_, info] : global->info)
 		{
 			if (info.lastPmClientId == client)
-				info.lastPmClientId = -1;
+				info.lastPmClientId = UnknownClientId;
 			if (info.targetClientId == client)
-				info.targetClientId = -1;
+				info.targetClientId = UnknownClientId;
 		}
 	}
 
@@ -110,7 +110,7 @@ namespace Plugins::Message
 	/** @ingroup Message
 	 * @brief Show the greeting banner to the specified player.
 	 */
-	static void ShowGreetingBanner(int client)
+	static void ShowGreetingBanner(ClientId client)
 	{
 		for (const auto& line : global->config->greetingBannerLines)
 		{
@@ -182,7 +182,7 @@ namespace Plugins::Message
 	{
 		if (msg.find(L"#t") != -1)
 		{
-			if (clientData.targetClientId == UINT_MAX)
+			if (clientData.targetClientId == UnknownClientId)
 			{
 				PrintUserCmdText(client, L"ERR Target not available");
 				return false;
@@ -200,7 +200,7 @@ namespace Plugins::Message
 
 		if (msg.find(L"#c") != -1)
 		{
-			const auto location = Hk::Solar::GetLocation(client, IdType::Client);
+			const auto location = Hk::Solar::GetLocation((uint)client, IdType::Client);
 			const auto system = Hk::Player::GetSystem(client);
 			if (location.has_value() && system.has_value())
 			{
@@ -408,7 +408,7 @@ namespace Plugins::Message
 
 		const std::wstring chatMsg = ToLower(GetChatText(*rdlReader, msgSize));
 
-		if (const bool isGroup = (cIdTo == SpecialChatIds::GROUP || !chatMsg.find(L"/g ") || !chatMsg.find(L"/group ")); !isGroup && client)
+		if (const bool isGroup = (cIdTo == SpecialChatIds::GROUP || !chatMsg.find(L"/g ") || !chatMsg.find(L"/group ")); !isGroup && client != NO_CLIENT_ID)
 		{
 			// If a restricted word appears in the message take appropriate action.
 			for (const auto& word : global->config->swearWords)
@@ -453,9 +453,9 @@ namespace Plugins::Message
 		/// who sent the message so that the receiver can reply using the /r command
 		/// */
 		// Decomp port: the console is no player to reply to.
-		if (client > 0 && client < 0x10000 && cIdTo > 0 && cIdTo < 0x10000)
+		if (client != NO_CLIENT_ID && (uint)client < 0x10000 && cIdTo > 0 && cIdTo < 0x10000)
 		{
-			const auto iter = global->info.find(cIdTo);
+			const auto iter = global->info.find((GameClientID)cIdTo);
 			if (iter != global->info.end())
 			{
 				iter->second.lastPmClientId = client;
@@ -641,7 +641,7 @@ namespace Plugins::Message
 
 		const std::wstring msg = GetParamToEnd(param, ' ', 0);
 
-		if (iter->second.lastPmClientId == UINT_MAX)
+		if (iter->second.lastPmClientId == UnknownClientId)
 		{
 			PrintUserCmdText(client, L"ERR PM sender not available");
 			return;
@@ -664,12 +664,12 @@ namespace Plugins::Message
 			return;
 		}
 
-		std::wstring senderCharname = L"<not available>" + std::to_wstring(iter->second.lastPmClientId);
-		if (iter->second.lastPmClientId != -1 && Hk::Client::IsValidClientID(iter->second.lastPmClientId))
+		std::wstring senderCharname = L"<not available>" + std::to_wstring((uint)iter->second.lastPmClientId);
+		if (iter->second.lastPmClientId != UnknownClientId && Hk::Client::IsValidClientID(iter->second.lastPmClientId))
 			senderCharname = (const wchar_t*)Players.GetActiveCharacterName(iter->second.lastPmClientId);
 
-		std::wstring targetCharname = L"<not available>" + std::to_wstring(iter->second.targetClientId);
-		if (iter->second.targetClientId != -1 && Hk::Client::IsValidClientID(iter->second.targetClientId))
+		std::wstring targetCharname = L"<not available>" + std::to_wstring((uint)iter->second.targetClientId);
+		if (iter->second.targetClientId != UnknownClientId && Hk::Client::IsValidClientID(iter->second.targetClientId))
 			targetCharname = (const wchar_t*)Players.GetActiveCharacterName(iter->second.targetClientId);
 
 		PrintUserCmdText(client, L"OK sender=" + senderCharname + L" target=" + targetCharname);
@@ -690,7 +690,7 @@ namespace Plugins::Message
 
 		const std::wstring msg = GetParamToEnd(param, ' ', 0);
 
-		if (iter->second.targetClientId == UINT_MAX)
+		if (iter->second.targetClientId == UnknownClientId)
 		{
 			PrintUserCmdText(client, L"ERR PM target not available");
 			return;
@@ -755,7 +755,7 @@ namespace Plugins::Message
 		const std::wstring& clientId = GetParam(param, ' ', 0);
 		const std::wstring msg = GetParamToEnd(param, ' ', 1);
 
-		uint iToClientId = ToInt(clientId);
+		GameClientID iToClientId = (GameClientID)ToInt(clientId);
 		if (!Hk::Client::IsValidClientID(iToClientId) || Hk::Client::IsInCharSelectMenu(iToClientId))
 		{
 			PrintUserCmdText(client, L"ERR Invalid client-id");

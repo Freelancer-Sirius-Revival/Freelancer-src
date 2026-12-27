@@ -46,9 +46,9 @@ struct RPCServerCreateObjectFields
     RPCServerCreateObjectFields& operator=(const RPCServerCreateObjectFields&) = delete;
 
     unsigned int ObjID;
-    unsigned int ArchetypeID;           // CEqObjCreateInfo::ArchetypeNickname
+    GameArchetypeID ArchetypeID;        // CEqObjCreateInfo::ArchetypeNickname
     unsigned int DockingBaseID;
-    int VibeGroupID;
+    int VibeHandle;
     RPCServerCostume Costume;           // CostumeHead to CostumeAccessory
     unsigned int VoiceID;
     Vector Position;

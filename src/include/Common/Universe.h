@@ -74,7 +74,7 @@ namespace Universe
     {
         FixedString<64> Nickname;   // nickname
         Vector Pos;             // pos
-        unsigned ArchetypeID;   // archetype
+        GameArchetypeID ArchetypeID; // archetype
         int IDsName;            // ids_name
         int IDsInfo;            // ids_info, ids_info_card or infocard_ids
         FixedString<32> Reputation; // reputation
@@ -153,21 +153,21 @@ namespace Universe
         virtual char const* GetFile() const = 0;
         virtual StarSystemID GetSystem() const = 0;
         virtual char const* GetBgcsBaseRunBy() const = 0;
-        virtual unsigned GetShipSml01() const = 0;
-        virtual unsigned GetShipSml02() const = 0;
-        virtual unsigned GetShipSml03() const = 0;
-        virtual unsigned GetShipMdm01() const = 0;
-        virtual unsigned GetShipMdm02() const = 0;
-        virtual unsigned GetShipMdm03() const = 0;
-        virtual unsigned GetShipLrg01() const = 0;
-        virtual unsigned GetShipLrg02() const = 0;
-        virtual unsigned GetShipLrg03() const = 0;
-        virtual unsigned GetTerrainTiny() const = 0;
-        virtual unsigned GetTerrainSml() const = 0;
-        virtual unsigned GetTerrainMdm() const = 0;
-        virtual unsigned GetTerrainLrg() const = 0;
-        virtual unsigned GetTerrainDyna01() const = 0;
-        virtual unsigned GetTerrainDyna02() const = 0;
+        virtual GameArchetypeID GetShipSml01() const = 0;
+        virtual GameArchetypeID GetShipSml02() const = 0;
+        virtual GameArchetypeID GetShipSml03() const = 0;
+        virtual GameArchetypeID GetShipMdm01() const = 0;
+        virtual GameArchetypeID GetShipMdm02() const = 0;
+        virtual GameArchetypeID GetShipMdm03() const = 0;
+        virtual GameArchetypeID GetShipLrg01() const = 0;
+        virtual GameArchetypeID GetShipLrg02() const = 0;
+        virtual GameArchetypeID GetShipLrg03() const = 0;
+        virtual GameArchetypeID GetTerrainTiny() const = 0;
+        virtual GameArchetypeID GetTerrainSml() const = 0;
+        virtual GameArchetypeID GetTerrainMdm() const = 0;
+        virtual GameArchetypeID GetTerrainLrg() const = 0;
+        virtual GameArchetypeID GetTerrainDyna01() const = 0;
+        virtual GameArchetypeID GetTerrainDyna02() const = 0;
         virtual bool IsAutosaveForbidden() const = 0;
         virtual void SetSystem(StarSystemID newSystemID) = 0;
         virtual unsigned GetSpaceObjectID() const = 0;
@@ -185,15 +185,15 @@ namespace Universe
         // strid_name. 0 without one.
         unsigned SpaceObjectID;
         unsigned char SpaceObjectVisit;
-        unsigned ShipSml[3];
-        unsigned ShipMdm[3];
-        unsigned ShipLrg[3];
-        unsigned TerrainTiny;
-        unsigned TerrainSml;
-        unsigned TerrainMdm;
-        unsigned TerrainLrg;
-        unsigned TerrainDyna01;
-        unsigned TerrainDyna02;
+        GameArchetypeID ShipSml[3];
+        GameArchetypeID ShipMdm[3];
+        GameArchetypeID ShipLrg[3];
+        GameArchetypeID TerrainTiny;
+        GameArchetypeID TerrainSml;
+        GameArchetypeID TerrainMdm;
+        GameArchetypeID TerrainLrg;
+        GameArchetypeID TerrainDyna01;
+        GameArchetypeID TerrainDyna02;
         bool AutosaveForbidden;
     };
 
@@ -248,7 +248,7 @@ namespace Universe
 
     struct IZone : IZoneImmersion
     {
-        virtual unsigned GetID() const = 0;
+        virtual SpaceZoneID GetID() const = 0;
         virtual StarSystemID GetSystem() const = 0;
         virtual Transform const& GetTransform() const = 0;
         virtual Vector const& GetPos() const = 0;
@@ -283,8 +283,8 @@ namespace Universe
         // The number of faction lines.
         virtual int GetPopulationCount() const = 0;
         // False when index is out of range.
-        virtual bool GetPopulationEntry(int index, unsigned& outID, float& outWeight) const = 0;
-        virtual WeightedVector<unsigned int> const& GetPopulation() const = 0;
+        virtual bool GetPopulationEntry(int index, ReputationGroupID& outID, float& outWeight) const = 0;
+        virtual WeightedVector<ReputationGroupID> const& GetPopulation() const = 0;
         virtual bool HasPathLabel() const = 0;
         virtual IDString GetMusic() const = 0;
         // True when the zone has spacedust.
@@ -297,17 +297,17 @@ namespace Universe
         virtual void SetLootableInfo(CmnAsteroid::LootableZoneEntry* lootEntry) = 0;
         virtual void SetVisit(unsigned char newVisit) = 0;      // VISIT_ZONE is always set
 
-        unsigned GetNicknameID() const { return m_NicknameID; }
+        SpaceZoneID GetNicknameID() const { return m_NicknameID; }
         Matrix const& GetOrientationMatrix() const { return m_Transform.rotation; }
         Vector const& GetPosition() const { return m_Transform.translation; }
         unsigned GetShapeType() const { return m_Shape; }
         unsigned GetPropertyFlags() const { return m_PropertyFlags; }
         Vector const& GetDimensions() const { return m_Size; }
-        WeightedVector<unsigned int> const& GetPopulationWeights() const { return m_Population; }
+        WeightedVector<ReputationGroupID> const& GetPopulationWeights() const { return m_Population; }
         int GetIDsName() const { return m_IDsName; }
 
     protected:
-        unsigned m_NicknameID;
+        SpaceZoneID m_NicknameID;
     public:
         StarSystemID SystemID;
     protected:
@@ -329,7 +329,7 @@ namespace Universe
         CmnAsteroid::LootableZoneEntry* m_OwnedLootEntry = nullptr; // owned, from malloc
         bool m_PathLabel;
         // The ids are MakeID of the faction.
-        WeightedVector<unsigned int> m_Population;
+        WeightedVector<ReputationGroupID> m_Population;
         unsigned char m_Visit;
         int m_IDsName;
         int m_IDsInfo;
@@ -365,13 +365,13 @@ namespace Universe
     COMMON_API IBase* __cdecl GetNextBase();
 
     // The names of zones are unique in all systems.
-    COMMON_API IZone const* __cdecl GetZone(unsigned nicknameID);  // retail: get_zone
+    COMMON_API IZone const* __cdecl GetZone(SpaceZoneID zoneID);  // retail: get_zone
     // retail: get_zone
     COMMON_API IZone const* __cdecl GetZone(char const* nickname);
     // retail: get_non_const_zone
     COMMON_API IZone* __cdecl GetNonConstZone(char const* nickname);
     // retail: get_non_const_zone
-    COMMON_API IZone* __cdecl GetNonConstZone(unsigned nicknameID);
+    COMMON_API IZone* __cdecl GetNonConstZone(SpaceZoneID zoneID);
     // The zones of a system in the order of its file.
     COMMON_API IZone const* __cdecl FirstZone(StarSystemID systemID);  // retail: first_zone
     COMMON_API IZone const* __cdecl NextZone(IZone const* current);  // retail: next_zone

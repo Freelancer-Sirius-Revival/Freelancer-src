@@ -78,7 +78,7 @@ void CServerSetReputationPacket::Dump(std::ostream& out) const
     out << Wire.VibeHandle;
     out << RPC_DUMP_EOL;
     out << "   Affiliation: ";
-    out << Wire.Affiliation;
+    out << (unsigned int)Wire.Affiliation;
     out << RPC_DUMP_EOL;
 }
 

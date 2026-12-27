@@ -349,7 +349,7 @@ void CActAdjAcct::Execute()
     CContentPlayerState const* const player = m_Mission->GetPlayerState();
     if (player != nullptr)
     {
-        unsigned int const playerID = player->GetPlayerID();
+        GameClientID const playerID = player->GetPlayerID();
         pub::Player::AdjustCash(playerID, m_Amount);
     }
 }
@@ -452,7 +452,7 @@ void CActPobjIdle::Execute()
         g_Fdump(FDUMP_WARNING,
                 "%s(%d) : *** WARNING: Act_PobjIdle: player %u has no ship in space; the act "
                 "does nothing\n",
-                __FILE__, __LINE__, m_Mission->PlayerID);
+                __FILE__, __LINE__, (unsigned int)m_Mission->PlayerID);
         return;
     }
     pub::AI::CDirectiveIdleOp op;
@@ -631,7 +631,7 @@ void CActDockRequest::Execute()
         g_Fdump(FDUMP_WARNING,
                 "%s(%d) : *** WARNING: Act_DockRequest: player %u has no ship in space; the act "
                 "does nothing\n",
-                __FILE__, __LINE__, player->GetPlayerID());
+                __FILE__, __LINE__, (unsigned int)player->GetPlayerID());
         return;
     }
     unsigned int const shipID = ship->SpaceObjID;
@@ -1225,10 +1225,10 @@ void CActLockDock::Parse(INIReader& reader)
 void CActLockDock::Execute()
 {
     unsigned int const gateID = pub::GetNicknameID(m_Gate.Data);
-    unsigned int const noPlayer = 0;
+    GameClientID const noPlayer = NO_CLIENT_ID;
     if (strcmp(m_Target.Data, "Player") == 0)
     {
-        unsigned int const playerID = m_Mission->PlayerID;
+        GameClientID const playerID = m_Mission->PlayerID;
         if (m_Mode == LOCK_DOCK_LOCK)
         {
             RegisterContentGateLock(playerID, gateID);
@@ -1244,7 +1244,7 @@ void CActLockDock::Execute()
     if (strcmp(m_Target.Data, "Everyone") != 0)
         return;
 
-    unsigned int const playerID = m_Mission->PlayerID;
+    GameClientID const playerID = m_Mission->PlayerID;
     if (m_Mode == LOCK_DOCK_LOCK)
     {
         RegisterContentGateLock(playerID, gateID);
@@ -2175,7 +2175,7 @@ namespace
 {
     struct CCargoGoodFinder : public pub::CCargoEnumerator
     {
-        void NotifyCargo(unsigned int const& goodID, int count, unsigned short id) override
+        void NotifyCargo(TradeGoodID const& goodID, int count, unsigned short id) override
         {
             (void)count;
             if (GoodID != goodID || Found)
@@ -2184,7 +2184,7 @@ namespace
             Found = true;
         }
 
-        unsigned int GoodID = 0;
+        TradeGoodID GoodID = NO_GOOD_ID;
         bool Found = false;
         unsigned short SubObjID = 0;
     };
@@ -2212,7 +2212,7 @@ void CActRemoveCargo::Execute()
     MissionLoot const* const record = m_Mission->FindLootByID(m_Mission->GetLootID(m_Loot));
     if (record == nullptr)
         return;
-    unsigned int goodID = 0;
+    TradeGoodID goodID = NO_GOOD_ID;
     pub::TranslateArchToGood(record->Info.EquipArchID, goodID);
     CCargoGoodFinder finder;
     finder.GoodID = goodID;
@@ -2245,9 +2245,9 @@ void CActRepChangeRequest::Parse(INIReader& reader)
     {
         while (index < REP_CHANGE_VALUE_LIMIT)
         {
-            unsigned int group = NO_AFFILIATION;
+            ReputationGroupID group = NO_AFFILIATION;
             pub::Reputation::GetReputationGroup(group, reader.GetValueString(index));
-            std::vector<unsigned int>::iterator it = m_Groups.begin();
+            std::vector<ReputationGroupID>::iterator it = m_Groups.begin();
             while (it != m_Groups.end() && *it != group)
                 ++it;
             if (it == m_Groups.end())
@@ -2436,7 +2436,7 @@ void CActPlayerForm::Execute()
 // Retail: 0x06ec9620
 CActSetRep::CActSetRep(CMissionScript* mission)
     : CAct(mission)
-    , m_GroupID(0)
+    , m_GroupID((ReputationGroupID)0)
     , m_Value(0.0f)
 {
     m_Label.Clear();
@@ -2466,7 +2466,7 @@ void CActSetRep::Execute()
     bool const player = strcmp(m_Label.Data, "Player") == 0;
     if (!IsSetID(objectID) && !player)
         return;
-    if (!IsSetID(m_GroupID))
+    if (m_GroupID == (ReputationGroupID)0)
         return;
     int rep = 0;
     int result;
@@ -2485,7 +2485,7 @@ void CActSetRep::Execute()
 // Retail: 0x06ec98b0
 CActSetShipAndLoadout::CActSetShipAndLoadout(CMissionScript* mission)
     : CAct(mission)
-    , m_ShipArchID(0)
+    , m_ShipArchID(NO_ARCHETYPE_ID)
 {
     m_LoadoutName.Clear();
     m_ShipName.Clear();

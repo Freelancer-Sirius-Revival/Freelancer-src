@@ -45,7 +45,7 @@ struct CRPCLocalCostumeHint final : public CCostumeHint
 // Helpers local to this file.
 namespace
 {
-    void ForwardCharacterInfo(const CDAPCharacterInfo& packet, IClient* client, unsigned int clientID)
+    void ForwardCharacterInfo(const CDAPCharacterInfo& packet, IClient* client, GameClientID clientID)
     {
         CharacterSet set;
         for (const RPCServerCharacterRecord& record : packet.Records)
@@ -62,21 +62,21 @@ namespace
         client->SendServerCharacterInfo(clientID, set);
     }
 
-    void ForwardDamageObject(const CDAPDamageSpaceObj& packet, IClient* client, unsigned int clientID)
+    void ForwardDamageObject(const CDAPDamageSpaceObj& packet, IClient* client, GameClientID clientID)
     {
         client->SendServerDamageObject(clientID, packet.ObjectID, packet.Damage);
     }
 } // namespace
 
 // Retail: 0x06bd4750
-bool IServerImpl::HandleCharacterInfo(CDAPCharacterInfo* packet, IClient* client, unsigned int clientID)
+bool IServerImpl::HandleCharacterInfo(CDAPCharacterInfo* packet, IClient* client, GameClientID clientID)
 {
     ForwardCharacterInfo(*packet, client, clientID);
     return true;
 }
 
 // Retail: 0x06bd5030
-bool IServerImpl::HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client, unsigned int clientID)
+bool IServerImpl::HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client, GameClientID clientID)
 {
     if (packet == nullptr)
     {
@@ -100,7 +100,7 @@ namespace
         RPCServerCreateObjectRead(&packet.Object, &createInfo);
         createInfo.UsingTradelane = packet.UsingTradelane != 0;
         createInfo.OwnerPlayer = packet.OwnerPlayer;
-        createInfo.GroupID = (unsigned int)packet.GroupID;
+        createInfo.GroupID = (PlayerGroupID)packet.GroupID;
         createInfo.GroupNameID = (unsigned int)packet.GroupNameID;
         createInfo.ReputationRank = (unsigned int)packet.ReputationRank;
         BitCopy(createInfo.Throttle, packet.Throttle);
@@ -113,11 +113,11 @@ namespace
             FmtStr nameB;
             packet.NameA.Get(nameA);
             packet.NameB.Get(nameB);
-            const int& group = packet.Object.VibeGroupID;
-            Reputation::Vibe::EnsureExists(group);
-            Reputation::Vibe::SetName(group, nameA, nameB, packet.DisplayName.get());
-            Reputation::Vibe::SetAffiliation(group, packet.Affiliation, false);
-            Reputation::Vibe::SetAttitudeTowardsPlayer(group, packet.Attitude);
+            const int& vibeID = packet.Object.VibeHandle;
+            Reputation::Vibe::EnsureExists(vibeID);
+            Reputation::Vibe::SetName(vibeID, nameA, nameB, packet.DisplayName.get());
+            Reputation::Vibe::SetAffiliation(vibeID, packet.Affiliation, false);
+            Reputation::Vibe::SetAttitudeTowardsPlayer(vibeID, packet.Attitude);
         }
         client->SendServerCreateShip(LOCAL_CLIENT_ID, createInfo);
     }
@@ -290,10 +290,10 @@ namespace
             FmtStr nameB;
             packet.NameA.Get(nameA);
             packet.NameB.Get(nameB);
-            Reputation::Vibe::EnsureExists(packet.Object.VibeGroupID);
-            Reputation::Vibe::SetName(packet.Object.VibeGroupID, nameA, nameB, nullptr);
-            Reputation::Vibe::SetAffiliation(packet.Object.VibeGroupID, packet.Affiliation, false);
-            Reputation::Vibe::SetAttitudeTowardsPlayer(packet.Object.VibeGroupID, packet.Attitude);
+            Reputation::Vibe::EnsureExists(packet.Object.VibeHandle);
+            Reputation::Vibe::SetName(packet.Object.VibeHandle, nameA, nameB, nullptr);
+            Reputation::Vibe::SetAffiliation(packet.Object.VibeHandle, packet.Affiliation, false);
+            Reputation::Vibe::SetAttitudeTowardsPlayer(packet.Object.VibeHandle, packet.Attitude);
         }
         client->SendServerCreateSolar(LOCAL_CLIENT_ID, createInfo);
     }
@@ -349,21 +349,18 @@ namespace
     {
         if ((packet.Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
         {
-            client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, packet.ObjectID,
-                packet.Affiliation);
+            client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, packet.ObjectID, packet.Affiliation);
         }
         const unsigned short snapshot = packet.Flags;
         if ((snapshot & MISC_OBJ_UPDATE_FLAG_GROUP_ID) != 0)
         {
             if ((snapshot & MISC_OBJ_UPDATE_FLAG_PLAYER_ID) != 0)
             {
-                client->SendServerMiscObjUpdatePlayerGroup(LOCAL_CLIENT_ID, packet.PlayerID,
-                    packet.GroupID);
+                client->SendServerMiscObjUpdatePlayerGroup(LOCAL_CLIENT_ID, packet.PlayerID, packet.GroupID);
             }
             else
             {
-                client->SendServerMiscObjUpdateObjectGroup(LOCAL_CLIENT_ID, packet.ObjectID,
-                    packet.GroupID);
+                client->SendServerMiscObjUpdateObjectGroup(LOCAL_CLIENT_ID, packet.ObjectID, packet.GroupID);
             }
         }
         if ((packet.Flags & MISC_OBJ_UPDATE_FLAG_MISSION) != 0)
@@ -399,7 +396,7 @@ namespace
     void HandleServerConnectResponse(const CConnectResponsePacket& packet, IClient* client)
     {
         // The id that the server gave to this client.
-        client->OnConnect(packet.Value);
+        client->OnConnect((GameClientID)packet.Value);
     }
 
     void HandleServerDamageObject(const CDAPDamageSpaceObj& packet, IClient* client)
@@ -781,7 +778,7 @@ namespace
 
     void HandleCommonChatMsg(const CChatMsgPacket& packet, IClient*)
     {
-        s_GameChatClient->SendCommonChatMsg(ChatID(LOCAL_CLIENT_ID), ChatID(packet.SenderID),
+        s_GameChatClient->SendCommonChatMsg(ChatID((unsigned int)LOCAL_CLIENT_ID), ChatID(packet.SenderID),
             packet.DataSize, packet.Data.get());
     }
 
@@ -820,6 +817,11 @@ namespace
     void ForwardPair(const PacketType& packet, IClient* client)
     {
         (client->*method)(LOCAL_CLIENT_ID, packet.First, packet.Second);
+    }
+
+    void HandleServerScanNotify(const CServerScanNotifyPacket& packet, IClient* client)
+    {
+        client->SendServerScanNotify(LOCAL_CLIENT_ID, packet.First, (TradeGoodID)packet.Second);
     }
 
     template<typename PacketType, auto method>
@@ -954,7 +956,7 @@ namespace
         { FLPACKET_SERVER_CREATEGUIDED, HandlePacketAs<HandleServerCreateGuided> },
         { FLPACKET_SERVER_ITEMTRACTORED, HandlePacketAs<HandleServerItemTractored> },
         { FLPACKET_SERVER_SCANNOTIFY,
-          HandlePacketAs<ForwardPair<CServerScanNotifyPacket, &IClient::SendServerScanNotify>> },
+          HandlePacketAs<HandleServerScanNotify> },
         { FLPACKET_SERVER_REPAIROBJECT, HandlePacketAs<HandleServerRepairObject> },
         { FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE, HandlePacketAs<HandleServerRemoteObjectCargoUpdate> },
         { FLPACKET_SERVER_SETNUMKILLS,

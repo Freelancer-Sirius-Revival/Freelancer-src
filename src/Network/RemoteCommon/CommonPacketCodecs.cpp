@@ -20,7 +20,7 @@ CUpdateObjectPacket::CUpdateObjectPacket() : CDAPacket(FLPACKET_COMMON_UPDATEOBJ
 
 CPlayerTradePacket::CPlayerTradePacket()
     : CDAPacket(FLPACKET_COMMON_PLAYER_TRADE), Action(0), Reason(0), TargetPlayer(0), Money(0),
-      Accepted(0), EquipArchID(0xffffffff), EquipCount(0), EquipHealth(0.0f) {}
+      Accepted(0), EquipArchID((GameArchetypeID)0xffffffff), EquipCount(0), EquipHealth(0.0f) {}
 
 // Action and direction decide whether the target counts in the reported length.
 // Retail: 0x06bfff80

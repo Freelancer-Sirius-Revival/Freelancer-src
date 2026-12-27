@@ -28,7 +28,7 @@ public:
 
     unsigned int SpeakerID;           // 0 for none
 
-    unsigned int PlayerID;
+    GameClientID PlayerID;
 
     StarSystemID SystemID;
 

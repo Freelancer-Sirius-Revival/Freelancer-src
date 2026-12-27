@@ -68,7 +68,7 @@ struct CommInbox
 
 // A message of the server. Dropped without a comm window. playerID and receiverIsOwnShip are not
 // used.
-void ClientSendComm(unsigned playerID, unsigned sender, unsigned receiver, unsigned voiceID,
+void ClientSendComm(GameClientID playerID, unsigned sender, unsigned receiver, unsigned voiceID,
                     Costume const& senderCostume, unsigned captionIDs, unsigned const* textIDs,
                     int textCount, unsigned permutationIDs, float linger, bool receiverIsOwnShip);
 

@@ -173,7 +173,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup const* group)
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: The affiliation 0x%08x of [NPC] 0x%08x has no "
                     "[FactionProps]; its [MsnShip] %s is left out\n",
-                    __FILE__, __LINE__, npc.Affiliation, ship.NpcID.ID, ship.Nickname.Data);
+                    __FILE__, __LINE__, (unsigned int)npc.Affiliation, ship.NpcID.ID, ship.Nickname.Data);
             blocks.pop_back();
             continue;
         }
@@ -288,7 +288,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
 
     info.Position = position;
     info.LoadoutID = solar->LoadoutID;
-    info.VibeGroupID = (int)solar->VibeGroupID;
+    info.VibeHandle = (int)solar->VibeHandle;
     info.Orientation = solar->Orientation;
     info.DockingBaseID = solar->BaseID;
     info.VisitValue = solar->Visit;
@@ -305,9 +305,9 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
 
     {
         FmtStr empty;
-        pub::Reputation::Alloc(info.VibeGroupID, solar->Name, empty);
+        pub::Reputation::Alloc(info.VibeHandle, solar->Name, empty);
     }
-    pub::Reputation::SetAffiliation(info.VibeGroupID, solar->Faction);
+    pub::Reputation::SetAffiliation(info.VibeHandle, solar->Faction);
 
     if (!IsSetID(solar->SpaceCostume.PartIDs[COSTUME_HEAD]) || !IsSetID(solar->VoiceID))
     {

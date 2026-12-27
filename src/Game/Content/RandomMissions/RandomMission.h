@@ -58,10 +58,10 @@ struct CRmTreePath
 class CRmMissionDataBase : public pub::Controller::CCreateParms, public CContentRefObject
 {
 public:
-    unsigned int PlayerID = 0;
+    GameClientID PlayerID = NO_CLIENT_ID;
     StarSystemID DestSys = NO_SYSTEM_ID;
-    int OfferGroup = -1;
-    unsigned int EnemyGroup = NO_AFFILIATION;
+    ReputationGroupID OfferGroup = NO_AFFILIATION;
+    ReputationGroupID EnemyGroup = NO_AFFILIATION;
     unsigned int OfferBase = 0;
     int OfferIDs = 0;
     FmtStr Description;
@@ -86,7 +86,7 @@ struct CRandomMissionData final : public CRmMissionDataBase
 {
 public:
     Vector ObjectivePos = {};
-    unsigned int ObjectiveZone = 0;
+    SpaceZoneID ObjectiveZone = NO_ZONE_ID;
     // The offer is built from it again on load; 0 when the save has no seed.
     unsigned int RandomSeed = 0;
     CRmTreePath TreePath;
@@ -104,7 +104,7 @@ private:
 };
 
 // The objective zones of the running missions. No new mission gets one of them.
-extern std::vector<unsigned int> g_RmObjectiveZones;
+extern std::vector<SpaceZoneID> g_RmObjectiveZones;
 
 enum RmCreateResult
 {
@@ -117,9 +117,9 @@ enum RmCreateResult
 // What a new mission is made from.
 struct RmMissionRequest
 {
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     unsigned int OfferBase;
-    int OfferGroup;
+    ReputationGroupID OfferGroup;
     float Difficulty;
 };
 
@@ -137,7 +137,7 @@ public:
                               CRandomMissionData** outMission);
     // Reads [RandomMission] of a saved game.
     virtual bool Load(INIReader* reader, CRandomMissionData** outMission,
-                      unsigned int playerID);
+                      GameClientID playerID);
     // Does nothing. The offers call it before they release the loader.
     virtual void ReleaseMission(CRandomMissionData* mission);
     virtual void GetOfferDescription(CRandomMissionData const* mission,
@@ -150,22 +150,22 @@ private:
     // Builds the offer from the seed. Returns RM_CREATE_OK or RM_CREATE_NO_OFFER.
     int FinalizeMission();
     // True when there is no way, or a gate on it is locked for the player.
-    bool IsRouteBlocked(StarSystemID fromSystem, StarSystemID toSystem, unsigned int playerID) const;
+    bool IsRouteBlocked(StarSystemID fromSystem, StarSystemID toSystem, GameClientID playerID) const;
     // 0 when there is none.
-    unsigned int PickObjectiveZone(unsigned int playerID, CSystemInfo* system,
-                                   Vector const& position, float range);
+    SpaceZoneID PickObjectiveZone(GameClientID playerID, CSystemInfo* system,
+                                  Vector const& position, float range);
     // Zones near the position, along the trade lanes and behind the jumps.
-    void CollectZonesInRange(unsigned int playerID, CSystemInfo* system,
+    void CollectZonesInRange(GameClientID playerID, CSystemInfo* system,
                              Vector const& position, float range,
-                             std::vector<unsigned int>* outZones);
-    void CollectZonesAlongTradeLanes(unsigned int playerID, CSystemInfo* system,
+                             std::vector<SpaceZoneID>* outZones);
+    void CollectZonesAlongTradeLanes(GameClientID playerID, CSystemInfo* system,
                                      Vector const& position, float range,
-                                     std::vector<unsigned int>* outZones);
-    void CollectZonesThroughJumps(unsigned int playerID, CSystemInfo const* system,
+                                     std::vector<SpaceZoneID>* outZones);
+    void CollectZonesThroughJumps(GameClientID playerID, CSystemInfo const* system,
                                   Vector const& position, float range,
-                                  std::vector<unsigned int>* outZones);
+                                  std::vector<SpaceZoneID>* outZones);
     // A random faction of the system that is hostile to offerGroup, or NO_AFFILIATION.
-    unsigned int PickEnemyGroup(CSystemInfo const* system, Vector const& position, int offerGroup);
+    ReputationGroupID PickEnemyGroup(CSystemInfo const* system, Vector const& position, ReputationGroupID offerGroup);
 };
 
 // missionType is not used. Always true; *outLoader is null when there is no memory.

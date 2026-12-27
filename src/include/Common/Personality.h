@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "IDTypes.h"
 #include "PubTypes.h"
 
 namespace pub { namespace AI {
@@ -375,7 +376,7 @@ public:
         int32_t  LootFleeThreshold;
         // The only commodities that the ship collects, "scan_for_cargo" of its faction. All if there are none.
         int32_t  ScanForCargoCount;
-        uint32_t ScanForCargo[16];
+        GameArchetypeID ScanForCargo[16];
         int32_t  FleeSceneThreatStyle;
         float    FleeWhenHullDamagedPercent;
         uint8_t  FleeWhenLeaderFleesStyle;

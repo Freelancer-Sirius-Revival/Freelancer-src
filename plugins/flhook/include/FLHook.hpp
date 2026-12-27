@@ -75,7 +75,7 @@ DLL BOOL FileExists(LPCTSTR szPath);
 DLL void ini_write_wstring(FILE* file, const std::string& parmname, const std::wstring& in);
 DLL void ini_get_wstring(INI_Reader& ini, std::wstring& wscValue);
 DLL std::wstring GetTimeString(bool bLocalTime);
-DLL std::string GetUserFilePath(const std::variant<uint, std::wstring>& player, const std::string& scExtension);
+DLL std::string GetUserFilePath(const std::variant<GameClientID, std::wstring>& player, const std::string& scExtension);
 DLL void AddLog(LogType LogType, LogLevel lvl, const std::string& str);
 
 // A base class/struct used for denoting that a class can be scanned.
@@ -547,65 +547,65 @@ class CCmds
 	DWORD rights;
 #ifdef FLHOOK
 	// commands
-	void CmdGetCash(const std::variant<uint, std::wstring>& player);
-	void CmdSetCash(const std::variant<uint, std::wstring>& player, uint iAmount);
-	void CmdAddCash(const std::variant<uint, std::wstring>& player, uint iAmount);
+	void CmdGetCash(const std::variant<GameClientID, std::wstring>& player);
+	void CmdSetCash(const std::variant<GameClientID, std::wstring>& player, uint iAmount);
+	void CmdAddCash(const std::variant<GameClientID, std::wstring>& player, uint iAmount);
 
-	void CmdKick(const std::variant<uint, std::wstring>& player, const std::wstring& wscReason);
-	void CmdBan(const std::variant<uint, std::wstring>& player);
-	void CmdTempBan(const std::variant<uint, std::wstring>& player, uint duration);
-	void CmdUnban(const std::variant<uint, std::wstring>& player);
+	void CmdKick(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscReason);
+	void CmdBan(const std::variant<GameClientID, std::wstring>& player);
+	void CmdTempBan(const std::variant<GameClientID, std::wstring>& player, uint duration);
+	void CmdUnban(const std::variant<GameClientID, std::wstring>& player);
 
-	void CmdBeam(const std::variant<uint, std::wstring>& player, const std::wstring& wscBasename);
-	void CmdChase(std::wstring wscAdminName, const std::variant<uint, std::wstring>& player);
-	void CmdPull(std::wstring wscAdminName, const std::variant<uint, std::wstring>& player);
+	void CmdBeam(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscBasename);
+	void CmdChase(std::wstring wscAdminName, const std::variant<GameClientID, std::wstring>& player);
+	void CmdPull(std::wstring wscAdminName, const std::variant<GameClientID, std::wstring>& player);
 	void CmdMove(std::wstring wscAdminName, float x, float y, float z);
-	void CmdKill(const std::variant<uint, std::wstring>& player);
-	void CmdResetRep(const std::variant<uint, std::wstring>& player);
-	void CmdSetRep(const std::variant<uint, std::wstring>& player, const std::wstring& wscRepGroup, float fValue);
-	void CmdGetRep(const std::variant<uint, std::wstring>& player, const std::wstring& wscRepGroup);
+	void CmdKill(const std::variant<GameClientID, std::wstring>& player);
+	void CmdResetRep(const std::variant<GameClientID, std::wstring>& player);
+	void CmdSetRep(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscRepGroup, float fValue);
+	void CmdGetRep(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscRepGroup);
 
-	void CmdMsg(const std::variant<uint, std::wstring>& player, const std::wstring& text);
+	void CmdMsg(const std::variant<GameClientID, std::wstring>& player, const std::wstring& text);
 	void CmdMsgS(const std::wstring& wscSystemname, const std::wstring& text);
 	void CmdMsgU(const std::wstring& text);
-	void CmdFMsg(const std::variant<uint, std::wstring>& player, const std::wstring& wscXML);
+	void CmdFMsg(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscXML);
 	void CmdFMsgS(const std::wstring& wscSystemname, const std::wstring& wscXML);
 	void CmdFMsgU(const std::wstring& wscXML);
 
-	void CmdEnumCargo(const std::variant<uint, std::wstring>& player);
-	void CmdRemoveCargo(const std::variant<uint, std::wstring>& player, ushort cargoId, uint count);
-	void CmdAddCargo(const std::variant<uint, std::wstring>& player, const std::wstring& wscGood, uint iCount, bool iMission);
+	void CmdEnumCargo(const std::variant<GameClientID, std::wstring>& player);
+	void CmdRemoveCargo(const std::variant<GameClientID, std::wstring>& player, ushort cargoId, uint count);
+	void CmdAddCargo(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscGood, uint iCount, bool iMission);
 
-	void CmdRename(const std::variant<uint, std::wstring>& player, const std::wstring& wscNewCharname);
-	void CmdDeleteChar(const std::variant<uint, std::wstring>& player);
+	void CmdRename(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscNewCharname);
+	void CmdDeleteChar(const std::variant<GameClientID, std::wstring>& player);
 
-	void CmdReadCharFile(const std::variant<uint, std::wstring>& player);
-	void CmdWriteCharFile(const std::variant<uint, std::wstring>& player, const std::wstring& wscData);
+	void CmdReadCharFile(const std::variant<GameClientID, std::wstring>& player);
+	void CmdWriteCharFile(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscData);
 
 	void CmdGetClientID(const std::wstring& player);
 	void PrintPlayerInfo(PlayerInfo& pi);
-	void CmdGetPlayerInfo(const std::variant<uint, std::wstring>& player);
+	void CmdGetPlayerInfo(const std::variant<GameClientID, std::wstring>& player);
 	void CmdGetPlayers();
 	void XPrintPlayerInfo(const PlayerInfo& pi);
-	void CmdXGetPlayerInfo(const std::variant<uint, std::wstring>& player);
+	void CmdXGetPlayerInfo(const std::variant<GameClientID, std::wstring>& player);
 	void CmdXGetPlayers();
 	void CmdGetPlayerIds();
 	void CmdHelp();
 	void CmdRehash();
-	void CmdGetAccountDirName(const std::variant<uint, std::wstring>& player);
-	void CmdGetCharFileName(const std::variant<uint, std::wstring>& player);
+	void CmdGetAccountDirName(const std::variant<GameClientID, std::wstring>& player);
+	void CmdGetCharFileName(const std::variant<GameClientID, std::wstring>& player);
 	void CmdIsOnServer(const std::wstring& player);
 	void CmdMoneyFixList();
 	void CmdServerInfo();
-	void CmdGetGroupMembers(const std::variant<uint, std::wstring>& player);
+	void CmdGetGroupMembers(const std::variant<GameClientID, std::wstring>& player);
 
-	void CmdSaveChar(const std::variant<uint, std::wstring>& player);
+	void CmdSaveChar(const std::variant<GameClientID, std::wstring>& player);
 
-	void CmdGetReservedSlot(const std::variant<uint, std::wstring>& player);
-	void CmdSetReservedSlot(const std::variant<uint, std::wstring>& player, int iReservedSlot);
-	void CmdSetAdmin(const std::variant<uint, std::wstring>& player, const std::wstring& wscRights);
-	void CmdGetAdmin(const std::variant<uint, std::wstring>& player);
-	void CmdDelAdmin(const std::variant<uint, std::wstring>& player);
+	void CmdGetReservedSlot(const std::variant<GameClientID, std::wstring>& player);
+	void CmdSetReservedSlot(const std::variant<GameClientID, std::wstring>& player, int iReservedSlot);
+	void CmdSetAdmin(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscRights);
+	void CmdGetAdmin(const std::variant<GameClientID, std::wstring>& player);
+	void CmdDelAdmin(const std::variant<GameClientID, std::wstring>& player);
 
 	void CmdLoadPlugins();
 	void CmdLoadPlugin(const std::wstring& wscPlugin);
@@ -636,7 +636,7 @@ class CCmds
 class CInGame final : public CCmds
 {
   public:
-	uint client;
+	GameClientID client;
 	std::wstring wscAdminName;
 	DLL void DoPrint(const std::string& text) override;
 	DLL void ReadRights(const std::string& scIniFile);
@@ -674,7 +674,7 @@ class CSocket final : public CCmds
 DLL bool InitLogs();
 
 DLL void HandleCheater(ClientId client, bool bBan, const std::string& reason);
-DLL bool AddCheaterLog(const std::variant<uint, std::wstring>& player, const std::string& reason);
+DLL bool AddCheaterLog(const std::variant<GameClientID, std::wstring>& player, const std::string& reason);
 DLL bool AddKickLog(ClientId client, const std::string& reason);
 DLL bool AddConnectLog(ClientId client, const std::string& reason);
 
@@ -696,7 +696,7 @@ namespace IServerImplHook
 
 struct DLL CoreGlobals : Singleton<CoreGlobals>
 {
-	uint damageToClientId;
+	GameClientID damageToClientId;
 	uint damageToSpaceId;
 
 	bool messagePrivate;
@@ -713,7 +713,7 @@ struct DLL CoreGlobals : Singleton<CoreGlobals>
 };
 
 
-extern DLL std::array<CLIENT_INFO, MaxClientId + 1> ClientInfo;
+extern DLL ClientArray<CLIENT_INFO> ClientInfo;
 
 DLL std::string FlcDecode(std::string& input);
 DLL std::string FlcEncode(std::string& input);

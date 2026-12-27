@@ -70,7 +70,7 @@ bool __cdecl IsSpaceObjTypeSet(unsigned int objID)
 CMissionObject::CMissionObject(unsigned int controllerID, void const* parms)
     : ControllerID(controllerID)
     , PlayerState(nullptr)
-    , PlayerID(0)
+    , PlayerID(NO_CLIENT_ID)
     , Reward(0)
     , HeartbeatInterval(MISSION_HEARTBEAT_INTERVAL)
     , TriggerSavePending(false)
@@ -253,16 +253,16 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo const* system, std::list<NN
 // Retail: 0x06ea1460
 bool CMissionObject::FailOnPlayerDeath() { return true; }
 // Retail: 0x06ea1470
-bool CMissionObject::FailOnGroupMemberDeath(unsigned int memberID) { (void)memberID; return false; }
+bool CMissionObject::FailOnGroupMemberDeath(GameClientID memberID) { (void)memberID; return false; }
 bool CMissionObject::FailOnSoloPlayerDeath() { return true; }
 // Retail: 0x06ea1480
 bool CMissionObject::FailOnPlayerLeave() { return false; }
-bool CMissionObject::FailOnGroupMemberLeave(unsigned int memberID) { (void)memberID; return false; }
+bool CMissionObject::FailOnGroupMemberLeave(GameClientID memberID) { (void)memberID; return false; }
 
 // Retail: 0x06f1b6d0
-CMissionPlayer* CMissionObject::GetOrCreatePlayer(unsigned int playerID)
+CMissionPlayer* CMissionObject::GetOrCreatePlayer(GameClientID playerID)
 {
-    std::map<unsigned int, CMissionPlayer*>::iterator it = Players.find(playerID);
+    std::map<GameClientID, CMissionPlayer*>::iterator it = Players.find(playerID);
     if (it != Players.end())
         return it->second;
     CContentPlayerState const* state = FindContentPlayerState(playerID);
@@ -277,9 +277,9 @@ CMissionPlayer* CMissionObject::GetOrCreatePlayer(unsigned int playerID)
 }
 
 // Retail: 0x06f1b830
-CMissionPlayer* CMissionObject::FindPlayer(unsigned int playerID)
+CMissionPlayer* CMissionObject::FindPlayer(GameClientID playerID)
 {
-    std::map<unsigned int, CMissionPlayer*>::iterator it = Players.find(playerID);
+    std::map<GameClientID, CMissionPlayer*>::iterator it = Players.find(playerID);
     if (it == Players.end())
         return nullptr;
     return it->second;
@@ -310,7 +310,7 @@ void CMissionObject::RemovePlayer(CMissionPlayer* player)
 }
 
 // Retail: 0x06f1b8a0
-void CMissionObject::RemovePlayerByID(unsigned int playerID)
+void CMissionObject::RemovePlayerByID(GameClientID playerID)
 {
     RemovePlayer(FindPlayer(playerID));
 }
@@ -345,7 +345,7 @@ void CMissionObject::EndMission()
 }
 
 // Retail: 0x06f1ca50
-void CMissionObject::SetPlayer(unsigned int playerID)
+void CMissionObject::SetPlayer(GameClientID playerID)
 {
     PlayerID = playerID;
     PlayerState = FindContentPlayerState(playerID);
@@ -470,7 +470,7 @@ void CMissionObject::RenumberAllObjectives()
 }
 
 // Retail: 0x06f1b670
-void CMissionObject::RenumberObjectives(unsigned int playerID)
+void CMissionObject::RenumberObjectives(GameClientID playerID)
 {
     CMissionPlayer* player = FindPlayer(playerID);
     int nextIndex = 0;
@@ -512,10 +512,10 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
         break;
     case Message::PLAYER_LOGOUT:
     case Message::GROUP_MEMBER_LEFT:
-        OnPlayerLeft(*static_cast<unsigned int const*>(messageParms));
+        OnPlayerLeft(*static_cast<GameClientID const*>(messageParms));
         break;
     case Message::GROUP_MEMBER_JOINED:
-        OnGroupMemberJoined(*static_cast<unsigned int const*>(messageParms));
+        OnGroupMemberJoined(*static_cast<GameClientID const*>(messageParms));
         break;
     case Message::HEARTBEAT:
         UpdateJumpers(*static_cast<float const*>(messageParms));
@@ -601,7 +601,7 @@ void CMissionObject::OnPlayerLaunch(pub::Controller::PlayerLaunchMessage const& 
     RespawnSolars.clear();
 }
 
-void CMissionObject::OnPlayerLeft(unsigned int playerID)
+void CMissionObject::OnPlayerLeft(GameClientID playerID)
 {
     RemovePlayerByID(playerID);
     RemoveFirst(&DockedPlayerIDs, playerID);
@@ -617,7 +617,7 @@ void CMissionObject::OnPlayerLeft(unsigned int playerID)
         else
         {
             CMissionPlayer const* first = GetFirstPlayer();
-            SetPlayer(first != nullptr ? first->GetPlayerID() : 0);
+            SetPlayer(first != nullptr ? first->GetPlayerID() : NO_CLIENT_ID);
         }
     }
     else if (GetPlayerState() != nullptr && PlayerState->IsGroupMember(playerID) &&
@@ -628,14 +628,14 @@ void CMissionObject::OnPlayerLeft(unsigned int playerID)
     if (fail)
     {
         OnMissionFail();
-        SetPlayer(0);
+        SetPlayer(NO_CLIENT_ID);
     }
     if (PlayerState == nullptr)
         PendingDestroy = true;
 }
 
 // The mission is joined by members of the player's group.
-void CMissionObject::OnGroupMemberJoined(unsigned int playerID)
+void CMissionObject::OnGroupMemberJoined(GameClientID playerID)
 {
     if (GetPlayerState() == nullptr || !PlayerState->IsGroupMember(playerID))
         return;
@@ -1587,7 +1587,7 @@ bool CMissionObject::HasObjectLabel(unsigned int objID, unsigned int labelID)
 }
 
 // Retail: 0x06f15df0
-bool CMissionObject::IsPlayerDocked(unsigned int playerID) const
+bool CMissionObject::IsPlayerDocked(GameClientID playerID) const
 {
     return std::find(DockedPlayerIDs.begin(), DockedPlayerIDs.end(), playerID) != DockedPlayerIDs.end();
 }

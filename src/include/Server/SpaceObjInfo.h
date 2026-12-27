@@ -40,7 +40,7 @@ namespace SpaceObj
 // One entry of ShipInfo::Cargo.
 struct CargoDesc
 {
-    unsigned int GoodID;
+    TradeGoodID GoodID;
     unsigned int Count;
 };
 
@@ -50,7 +50,7 @@ struct ShipInfo
     // The controller must exist.
     unsigned int ControllerID;
     StarSystemID SystemID;
-    unsigned int ShipArchID;
+    GameArchetypeID ShipArchID;
     Vector Position;
     Vector AngularVelocity;
     Vector Velocity;
@@ -66,12 +66,12 @@ struct ShipInfo
     unsigned int CostumeRightHand;
     unsigned int CostumeAccessory[COSTUME_ACCESSORY_CAPACITY];
     int CostumeAccessoryCount;
-    int VibeGroupID;
+    int VibeHandle;
     unsigned int VoiceID;
     unsigned int DockingBaseID;
     int HitPts;
     // This player gets the ship marked, as with pub::Player::MarkObj. 0 for none.
-    unsigned int MarkPlayerID;
+    GameClientID MarkPlayerID;
     unsigned int ReputationRank;
 };
 
@@ -80,7 +80,7 @@ struct SolarInfo
 {
     // The controller of the mission; not read.
     unsigned int ControllerID;
-    unsigned int SolarArchID;
+    GameArchetypeID SolarArchID;
     StarSystemID SystemID;
     Vector Position;
     Matrix Orientation;
@@ -91,7 +91,7 @@ struct SolarInfo
     unsigned int CostumeRightHand;
     unsigned int CostumeAccessory[COSTUME_ACCESSORY_CAPACITY];
     int CostumeAccessoryCount;
-    int VibeGroupID;
+    int VibeHandle;
     unsigned int VoiceID;
     unsigned int DockingBaseID;
     unsigned char VisitValue;
@@ -99,14 +99,14 @@ struct SolarInfo
     // Must not be empty (PUB_RESULT_INVALID_ARGUMENT). The function does not test the length.
     char Nickname[0x44];
     // This player gets the solar marked, as with pub::Player::MarkObj. 0 for none.
-    unsigned int MarkPlayerID;
+    GameClientID MarkPlayerID;
 };
 
 // The argument of pub::SpaceObj::CreateLoot.
 struct LootInfo
 {
     StarSystemID SystemID;          // an unknown one gives PUB_RESULT_INVALID_ARGUMENT
-    unsigned int EquipArchID;       // the contents; the container follows from it
+    GameArchetypeID EquipArchID;    // the contents; the container follows from it
     unsigned int NameID;
     unsigned int OwnerObjID;        // the object that dropped it
     Vector Velocity;
@@ -117,7 +117,7 @@ struct LootInfo
     float HitPtsScale;              // the part of the maximum hit points
     bool CanAITractor;
     bool Mission;
-    unsigned int MarkForPlayer;     // the player for whom it is marked, 0 for none
+    GameClientID MarkForPlayer;     // the player for whom it is marked, 0 for none
 };
 
 // namespace pub.

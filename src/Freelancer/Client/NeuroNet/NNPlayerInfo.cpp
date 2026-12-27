@@ -110,9 +110,9 @@ namespace
     }
 
     // NO_AFFILIATION in single player.
-    unsigned PlayerAffiliation()
+    ReputationGroupID PlayerAffiliation()
     {
-        unsigned affiliation = NO_AFFILIATION;
+        ReputationGroupID affiliation = NO_AFFILIATION;
         if (!SinglePlayer())
         {
             int const playerVibe = GetPlayerRepVibe();
@@ -175,7 +175,7 @@ CNNPlayerInfo::CNNPlayerInfo()
     {
         FixedString<16> groupName;
         groupName = name;
-        SetPlayerVisitFlags(Reputation::GetID(groupName), VISIT_SHOWN | VISIT_FACTION, true);
+        SetPlayerVisitFlags((unsigned)Reputation::GetID(groupName), VISIT_SHOWN | VISIT_FACTION, true);
     }
 
     s_NNPlayerInfo = this;
@@ -422,7 +422,7 @@ void CNNPlayerInfo::HideRow(FactionRow& row)
 }
 
 void CNNPlayerInfo::ShowFaction(FactionRow& row, NNPlayerInfoFaction const& faction,
-                                unsigned affiliation)
+                                ReputationGroupID affiliation)
 {
     for (CWinControl* const control : {row.Name, row.Frame, row.UnfriendlyBar, row.FriendlyBar})
         control->ShowAndActivate();
@@ -454,7 +454,7 @@ void CNNPlayerInfo::Draw()
     if (GetGameOption(GAME_OPT_HUD) == 0)
         return;
 
-    unsigned const affiliation = PlayerAffiliation();
+    ReputationGroupID const affiliation = PlayerAffiliation();
 
     for (int row = 0; row < FACTION_ROWS; ++row)
     {
@@ -513,7 +513,7 @@ void CNNPlayerInfo::Draw()
 // Retail: 0x004a8750
 void CNNPlayerInfo::SortFactions()
 {
-    unsigned const affiliation = PlayerAffiliation();
+    ReputationGroupID const affiliation = PlayerAffiliation();
 
     // The worst attitude comes first and the player's own faction last. Equal attitudes keep their
     // order.
@@ -593,7 +593,7 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
     for (int entry = 0; entry < stats->ReputationCount; ++entry)
     {
         Reputation::Relation const& rep = reputations[entry];
-        if ((GetPlayerVisitFlags(rep.GroupID) & VISIT_SHOWN) == 0)
+        if ((GetPlayerVisitFlags((unsigned)rep.GroupID) & VISIT_SHOWN) == 0)
             continue;
         if (Reputation::IsStoryFaction(rep.GroupID))
             continue;
@@ -613,7 +613,7 @@ void CNNPlayerInfo::ShowFactionInfocard(int row)
     // A new reply can have shortened the list since the last Draw.
     if (row < 0 || row >= (int)m_Factions.size())
         return;
-    unsigned const groupID = m_Factions[row].GroupID;
+    ReputationGroupID const groupID = m_Factions[row].GroupID;
     unsigned const infoCard = Reputation::GetInfoCard(groupID);
     if (infoCard == 0)
         return;

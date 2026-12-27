@@ -4,7 +4,7 @@
 // content.dll is patched.
 void IEngineHook::CallSign(DecompServerCallSignArgs& args)
 {
-	const auto& ci = ClientInfo[args.ClientID];
+	const auto& ci = ClientInfo[(GameClientID)args.ClientID];
 	const auto* conf = FLHookConfig::c();
 
 	// No formation: the player's numbers are not drawn yet.

@@ -70,22 +70,22 @@ void Fill(CServerLoadHintPacket& packet, CBaseHint* hint);
 void Fill(CServerSendCommPacket& packet, unsigned int senderID, unsigned int receiverID,
           unsigned int voiceID, const Costume& commCostume, unsigned int captionIDs,
           const unsigned int* textIDs, int textCount, unsigned int permutationIDs, float duration);
-void Fill(CServerPlayerListPacket& packet, PlayerListAdd, const wchar_t* name, unsigned int playerID,
+void Fill(CServerPlayerListPacket& packet, PlayerListAdd, const wchar_t* name, GameClientID playerID,
           bool alreadyPresent);
-void Fill(CServerPlayerListPacket& packet, PlayerListRemove, unsigned int playerID);
+void Fill(CServerPlayerListPacket& packet, PlayerListRemove, GameClientID playerID);
 void Fill(CServerPlayerListPacket& packet, PlayerListClear);
 void Fill(CServerFormationUpdatePacket& packet, unsigned int leaderID, const Vector& offset);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateObjectGroup, unsigned int objectID,
-          unsigned int groupID);
+          PlayerGroupID groupID);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMission, unsigned int missionID,
-          unsigned int missionSetBy);
+          GameClientID missionSetBy);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMotd, const std::wstring& motd);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateAffiliation, unsigned int objectID,
-          unsigned int affiliation);
-void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateRank, unsigned int playerID, int rank);
-void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, unsigned int playerID,
-          unsigned int groupID);
-void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, unsigned int playerID,
+          ReputationGroupID affiliation);
+void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateRank, GameClientID playerID, int rank);
+void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, GameClientID playerID,
+          PlayerGroupID groupID);
+void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, GameClientID playerID,
           StarSystemID systemID);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateFormation,
           const std::vector<unsigned int>& memberIDs);

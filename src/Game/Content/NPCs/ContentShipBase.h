@@ -30,7 +30,7 @@ struct ContentShipParams : public ContentSpaceObjParams
     MissionDirectiveList Directives;
     unsigned int ControllerID = 0;
     int Priority = 0;
-    unsigned int ShipArchID = 0;
+    GameArchetypeID ShipArchID = NO_ARCHETYPE_ID;
 
     ContentShipParams() = default;
     ContentShipParams(ContentShipParams const& other) = default;
@@ -85,7 +85,7 @@ public:
     void MarkScanTarget() { m_ScanTarget = true; }
     void ClearScanTarget() { m_ScanTarget = false; }
     std::vector<unsigned int> const& GetClassIDs() const { return m_ClassIDs; }
-    unsigned int GetShipArchID() const { return m_ShipArchID; }
+    GameArchetypeID GetShipArchID() const { return m_ShipArchID; }
     unsigned int GetFormationSlot() const { return m_FormationSlot; }
     Formation* GetFormation() const { return m_Formation; }
     unsigned int GetFormationID() const { return m_FormationID; }
@@ -104,7 +104,7 @@ private:
     unsigned int m_TradeLaneEntryRing = 0;
     unsigned int m_TradeLaneEndRing = 0;
     std::vector<unsigned int> m_ClassIDs;
-    unsigned int m_ShipArchID;
+    GameArchetypeID m_ShipArchID;
     std::vector<std::pair<unsigned int, float>> m_Damage;
     // 0 for the leader.
     unsigned int m_FormationSlot;

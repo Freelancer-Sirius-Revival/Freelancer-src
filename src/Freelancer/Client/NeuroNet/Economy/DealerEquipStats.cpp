@@ -211,7 +211,7 @@ namespace
 
         if (!mun->Motor.IsEmpty())
         {
-            Archetype::MotorData const* motor = Archetype::GetMotor(mun->Motor.ID);
+            Archetype::MotorData const* motor = Archetype::GetMotor((GameArchetypeID)mun->Motor.ID);
             if (motor != nullptr && motor->Lifetime > 0.0f)
             {
                 const float guided = mun->SeekerRange
@@ -370,7 +370,7 @@ namespace
 } // namespace
 
 // Retail: 0x00484090
-void BuildDealerEquipmentStatText(RenderDisplayList& outRdl, unsigned archID, bool emitLabels,
+void BuildDealerEquipmentStatText(RenderDisplayList& outRdl, GameArchetypeID archID, bool emitLabels,
                                   bool emitValues)
 {
     if (!s_EquipmentStats)

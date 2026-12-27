@@ -89,13 +89,13 @@ namespace
         pub::SpaceObj::ShipInfo info = {};
         info.ControllerID = CONTENT_CONTROLLER_ID;
         info.SystemID = (StarSystemID)ID("Li01");
-        info.ShipArchID = ID("li_fighter");
+        info.ShipArchID = (GameArchetypeID)ID("li_fighter");
         info.LoadoutID = ID("MSN02_King");
         info.HitPts = 1000;
         info.Orientation = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
         info.CostumeHead = ID("li_scrote_head");
         info.CostumeBody = ID("li_scrote_body");
-        getRep(ID("Li01_01"), info.VibeGroupID);
+        getRep(ID("Li01_01"), info.VibeHandle);
         for (int index = 0; index < SHIP_COUNT; ++index)
         {
             info.Position = {-33400.0f, 150.0f, -26000.0f + 300.0f * index};

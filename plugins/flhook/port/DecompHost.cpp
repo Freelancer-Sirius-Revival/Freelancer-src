@@ -54,7 +54,7 @@ namespace
 
 	int __cdecl OnConnect(void* context, void* args)
 	{
-		const unsigned int client = static_cast<DecompServerConnectArgs*>(args)->ClientID;
+		const auto client = (GameClientID)static_cast<DecompServerConnectArgs*>(args)->ClientID;
 		if (context == nullptr)
 		{
 			IServerImplHook::OnConnect_Before(client);
@@ -133,7 +133,7 @@ namespace
 	int __cdecl OnConnectionLost(void*, void* args)
 	{
 		auto* lost = static_cast<DecompServerConnectionLostArgs*>(args);
-		lost->DelayMs = DisconnectPacketSent(lost->ClientID);
+		lost->DelayMs = DisconnectPacketSent((GameClientID)lost->ClientID);
 		return DECOMP_CONTINUE;
 	}
 

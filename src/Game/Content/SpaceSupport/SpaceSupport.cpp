@@ -57,7 +57,7 @@ namespace
     float s_SpaceSupportHeartbeat = 1.0f;
 
     // MakeID("fc_n_grp").
-    unsigned int const NOMAD_GROUP_ID = 0x62e8;
+    ReputationGroupID const NOMAD_GROUP_ID = (ReputationGroupID)0x62e8;
     bool s_PhantomLootExcludesNomads = true;
     // While false, every point is outside every sphere.
     bool s_ExclusionSpheresActive = true;
@@ -154,7 +154,7 @@ namespace
         for (unsigned int index = 0; index < count; ++index)
         {
             int solarRep = -1;
-            unsigned int affiliation = NO_AFFILIATION;
+            ReputationGroupID affiliation = NO_AFFILIATION;
             if (pub::SpaceObj::GetSolarRep(objects[index], solarRep) != 0)
                 continue;
             if (pub::Reputation::GetAffiliation(solarRep, affiliation) != 0)
@@ -315,9 +315,9 @@ namespace
 
     // The record of the good of the item, else the default for commodities or equipment. Null
     // when there is neither.
-    FLootProps const* FindLootPropsOfItem(unsigned int archID)
+    FLootProps const* FindLootPropsOfItem(GameArchetypeID archID)
     {
-        unsigned int goodID = 0;
+        TradeGoodID goodID = NO_GOOD_ID;
         bool commodity = false;
         pub::TranslateArchToGood(archID, goodID);
         pub::IsCommodity(goodID, commodity);
@@ -364,7 +364,7 @@ namespace
             if ((double)rand() * (double)(1.0f / 32768.0f) >= (double)loot->PercentChance)
                 continue;
             EquipDesc desc;
-            desc.SetArchID(loot->Nickname.ID);
+            desc.SetArchID((GameArchetypeID)loot->Nickname.ID);
             int const range = loot->NumToDropMax - loot->NumToDropMin + 1;
             desc.SetCount(rand() * range / 32768 + loot->NumToDropMin);
             items->push_back(desc);
@@ -684,7 +684,7 @@ namespace
         UpdateDockQueues();
         LaunchQueuedShips();
         OnHeartbeatReputation(s_SpaceSupportHeartbeat);
-        std::map<unsigned int, std::unique_ptr<CContentPlayerState>> const& players =
+        std::map<GameClientID, std::unique_ptr<CContentPlayerState>> const& players =
             GetContentPlayerStates();
         for (auto const& [playerID, player] : players)
         {
@@ -738,7 +738,7 @@ namespace
     void CSpaceSupport::OnFreeTerminalRequest(
         pub::Controller::FreeTerminalRequestMessage const& request)
     {
-        unsigned int shipArchID;
+        GameArchetypeID shipArchID;
         pub::Player::GetShipID(request.PlayerID, shipArchID);
         std::vector<unsigned int> classIDs;
         if (!GetShipMissionProperties(shipArchID, &classIDs))
@@ -848,7 +848,7 @@ namespace
     {
         if (timer.TimerID == s_SpaceSupportMusicTimerID)
         {
-            pub::Audio::CancelMusic(timer.UserData);
+            pub::Audio::CancelMusic((GameClientID)timer.UserData);
             return;
         }
         HandleFactionNameTimer(&timer);
@@ -876,7 +876,7 @@ namespace
     {
         unsigned int objectID = destroyed.ObjID;
 
-        std::map<unsigned int, std::unique_ptr<CContentPlayerState>> const& players =
+        std::map<GameClientID, std::unique_ptr<CContentPlayerState>> const& players =
             GetContentPlayerStates();
         for (auto const& [playerID, player] : players)
         {
@@ -930,7 +930,7 @@ namespace
                 npcShip->GetGuide()->SetShip(nullptr);
         }
 
-        if (destroyed.OwnerPlayer != 0 && destroyed.Kind == DESTROY_FUSE)
+        if (destroyed.OwnerPlayer != NO_CLIENT_ID && destroyed.Kind == DESTROY_FUSE)
         {
             pub::Audio::Tryptich track;
             track.SpaceMusic = 0;
@@ -945,7 +945,7 @@ namespace
 
         g_DockLaunchQueues.erase(objectID);
         RemoveContentNpcGateLock(objectID);
-        unsigned int const allPlayers = 0;
+        GameClientID const allPlayers = NO_CLIENT_ID;
         UnregisterContentGateLock(allPlayers, objectID);
         if (system != nullptr)
         {

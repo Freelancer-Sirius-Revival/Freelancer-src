@@ -47,7 +47,7 @@ struct CharacterSet::CharacterInfo
     // A FILETIME.
     unsigned int TimestampLow;
     unsigned int TimestampHigh;
-    unsigned int ShipArchetype;
+    GameArchetypeID ShipArchetype;
     int Money;
     int NumKills;
     int NumMissionSuccesses;
@@ -66,7 +66,7 @@ struct CharacterSet::CharacterInfo
     // The accessory ids are not set; readers go only up to AccessoryCount.
     CharacterInfo()
         : IsRestart(false), IsAutoSave(false), DescripStrID(0), TimestampLow(0), TimestampHigh(0),
-          ShipArchetype(0), Money(0), NumKills(0), NumMissionSuccesses(0),
+          ShipArchetype(NO_ARCHETYPE_ID), Money(0), NumKills(0), NumMissionSuccesses(0),
           NumMissionFailures(0), HullStatus(0.0f), SystemID(NO_SYSTEM_ID), BaseID(0), LocationID(0),
           VoiceID(0), Rank(0)
     {

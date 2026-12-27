@@ -66,7 +66,7 @@ using CServerSetNumKillsPacket = CScalarPacket<FLPACKET_SERVER_SETNUMKILLS, unsi
 using CServerSetMissionSuccessesPacket = CScalarPacket<FLPACKET_SERVER_SETMISSIONSUCCESSES, unsigned int, false>;
 
 // 0x23.
-using CSetShipArchPacket = CScalarPacket<FLPACKET_SERVER_SETSHIPARCH, unsigned int>;
+using CSetShipArchPacket = CScalarPacket<FLPACKET_SERVER_SETSHIPARCH, GameArchetypeID>;
 
 // 0x39. Both dwords start uninitialised.
 using CServerScanNotifyPacket = CDwordPairPacket<FLPACKET_SERVER_SCANNOTIFY>;
@@ -131,7 +131,7 @@ public:
         unsigned int* outLength) override;
     // Copies a name with its terminator; an empty name is ignored.
     void SetHardpoint(const char* source, unsigned int length);
-    unsigned int ArchID;
+    GameArchetypeID ArchID;
     int Count;
     unsigned int HardpointSize;  // with the terminator, 0 for an internal item
     unsigned int AddResult;     // result of EquipDescList::AddEquipmentItem
@@ -240,9 +240,9 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int ArchetypeNickname;
+    GameArchetypeID ArchetypeNickname;
     unsigned int ObjID;
-    unsigned int OwnerPlayer;
+    GameClientID OwnerPlayer;
     unsigned int OwnerID;
     unsigned short SubObjID;
     Quaternion Orientation;
@@ -262,8 +262,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int OwnerPlayer;        // not sent; 0 after Decode
-    unsigned int ArchetypeNickname;
+    GameClientID OwnerPlayer;        // not sent; 0 after Decode
+    GameArchetypeID ArchetypeNickname;
     unsigned int OwnerID;
     unsigned short SubObjID;
     unsigned int TargetID;
@@ -277,10 +277,10 @@ public:
 struct RPCServerLootRecord
 {
     unsigned int LootID = 0;
-    unsigned int ContentsNickname = 0;  // sent as a small id (u16)
+    GameArchetypeID ContentsNickname = NO_ARCHETYPE_ID; // sent as a small id (u16)
     float ContentsHitPts = 0.0f;
     unsigned short Units = 0;           // low word of ServerLootDesc::Units
-    unsigned int ContainerNickname = 0; // sent as a small id (u16)
+    GameArchetypeID ContainerNickname = NO_ARCHETYPE_ID; // sent as a small id (u16)
     float HitPts = 0.0f;
     unsigned int NameOverride = 0;
     // Velocity and Orientation keep these values in multiplayer.
@@ -330,7 +330,7 @@ public:
     std::list< ::Reputation::Relation> Relations;
     unsigned char Flags;
     unsigned int Target;            // ServerSetReputationInfo::VibeHandle
-    unsigned int Affiliation;       // NO_AFFILIATION is not sent
+    ReputationGroupID Affiliation;  // NO_AFFILIATION is not sent
     int DisplayNameLength;          // with the terminator
     std::unique_ptr<wchar_t[]> DisplayName; // null without a display name
 };
@@ -363,14 +363,14 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     unsigned int ObjID;
-    unsigned int ArchetypeNickname;
+    GameArchetypeID ArchetypeNickname;
     unsigned int OwnerID;
     unsigned short SubObjID;
     Quaternion Orientation;
     Vector Position;
     Vector Velocity;
     Vector AngularVelocity;
-    unsigned int OwnerPlayer;        // not sent; 0 after Decode
+    GameClientID OwnerPlayer;        // not sent; 0 after Decode
 };
 
 // 0x3d. Wire: ObjectID, byte Flag, then the equipment list.

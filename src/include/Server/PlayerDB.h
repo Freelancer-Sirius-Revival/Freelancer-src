@@ -68,7 +68,7 @@ public:
     // The folder has a file "admin".
     bool Admin;
     // The client that is logged in, 0 for none.
-    unsigned int ClientID;
+    GameClientID ClientID;
 };
 
 // PlayerData is in PlayerData.h.
@@ -83,32 +83,32 @@ public:
 
     void Init(unsigned int maxPlayers, bool allowNewPlayers);  // retail: init
     void Free();  // retail: free
-    void Cleanup(unsigned int sessionID);  // retail: cleanup
+    void Cleanup(GameClientID sessionID);  // retail: cleanup
     unsigned int GetMaxPlayerCount() const;
     unsigned int GetServerID() const;
     const char* GetServerSig() const;
-    bool IsValid(const unsigned int& id) const;  // retail: is_valid
+    bool IsValid(const GameClientID& id) const;  // retail: is_valid
     // shipFlid is the ship of the player.
     // retail: is_valid_ship_owner
-    bool IsValidShipOwner(const unsigned int& playerID, const unsigned int& shipFlid) const;
+    bool IsValidShipOwner(const GameClientID& playerID, const unsigned int& shipFlid) const;
     // id must be a valid session id; it is not tested.
-    PlayerData& operator[](const unsigned int& id);
+    PlayerData& operator[](const GameClientID& id);
     // null starts. Returns only used slots, null at the end.
     PlayerData* TraverseActive(PlayerData* current);  // retail: traverse_active
-    LoginStatus Login(const LoginInfo& info, unsigned int sessionID);  // retail: login
-    void Logout(unsigned int sessionID);  // retail: logout
+    LoginStatus Login(const LoginInfo& info, GameClientID sessionID);  // retail: login
+    void Logout(GameClientID sessionID);  // retail: logout
     void LogoutAll();  // retail: logout_all
-    const wchar_t* GetActiveCharacterName(unsigned int sessionID) const;
+    const wchar_t* GetActiveCharacterName(GameClientID sessionID) const;
     unsigned int CountPlayersInSystem(StarSystemID systemID) const;
-    unsigned int GetGroupID(unsigned int playerID);
-    void SendGroupID(unsigned int playerID, unsigned int groupID);
-    void SendSystemID(unsigned int playerID, StarSystemID systemID);
+    PlayerGroupID GetGroupID(GameClientID playerID);
+    void SendGroupID(GameClientID playerID, PlayerGroupID groupID);
+    void SendSystemID(GameClientID playerID, StarSystemID systemID);
     void BuildLocalUserDir();
     bool MakeLocalUserPath(char* outPath, const char* fileName);
-    CAccount* FindAccountFromClientID(unsigned int clientID) const;
+    CAccount* FindAccountFromClientID(GameClientID clientID) const;
     bool CreateRestartFile(const char* fileName);  // retail: create_restart_file
     // retail: create_new_character
-    bool CreateNewCharacter(const CreateCharacterInfo& info, unsigned int sessionID);
+    bool CreateNewCharacter(const CreateCharacterInfo& info, GameClientID sessionID);
     // Adds a character whose file is in the folder of the account.
     void AddCharacter(CAccount* account, const wchar_t* name);
 
@@ -140,8 +140,8 @@ private:
     CAccount* RegisterAccountFolder(const char* accountDir, CharacterNameIndex* names);
     bool CreateAccount(const LoginInfo& info);  // retail: create_account
     // retail: load_user_data
-    LoginStatus LoadUserData(const LoginInfo& info, unsigned int sessionID);
-    unsigned int ToIndex(unsigned int sessionID);  // retail: to_index
+    LoginStatus LoadUserData(const LoginInfo& info, GameClientID sessionID);
+    unsigned int ToIndex(GameClientID sessionID);  // retail: to_index
 
     // Session id n uses the slot n - 1.
     std::vector<PlayerData> m_PlayerSlots;

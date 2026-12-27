@@ -111,7 +111,7 @@ namespace
     bool s_CargoSpaceDecimals = false;
 
     // Only guns that need no ammo, unless ammo_guns_join_on_mount is set.
-    void JoinFirstWeaponGroup(unsigned archID, char const* hardpoint)
+    void JoinFirstWeaponGroup(GameArchetypeID archID, char const* hardpoint)
     {
         Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
         if (equip == nullptr || equip->GetClassType() != Archetype::A_CLASS_GUN)
@@ -180,13 +180,13 @@ namespace
     unsigned const NN_VOICE_CARGO_JETTISONED_ID = CreateID("cargo_jettisoned");
 } // namespace
 
-unsigned const NANOBOT_ARCH_ID = CreateID("ge_s_repair_01");
-unsigned const SHIELD_BATTERY_ARCH_ID = CreateID("ge_s_battery_01");
+GameArchetypeID const NANOBOT_ARCH_ID = (GameArchetypeID)CreateID("ge_s_repair_01");
+GameArchetypeID const SHIELD_BATTERY_ARCH_ID = (GameArchetypeID)CreateID("ge_s_battery_01");
 unsigned const NN_VOICE_INSUFFICIENT_CARGO_SPACE_ID = CreateID("insufficient_cargo_space");
 
 // Items without a name or a good are not listed, nor at a base with a price of 0.
 // Retail: 0x0047e460
-NNItemFilter NNItemFilterMode(unsigned archID)
+NNItemFilter NNItemFilterMode(GameArchetypeID archID)
 {
     Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(archID);
     if (arch == nullptr || arch->IDsName == 0)
@@ -231,7 +231,7 @@ NNItemFilter CNNInventory::GetItemFilterMode(EquipDesc const* desc)
 
 // A launcher in the hold also counts.
 // Retail: 0x00482d80
-bool NNListHasLauncherFor(EquipDescList const* list, unsigned ammoArchID)
+bool NNListHasLauncherFor(EquipDescList const* list, GameArchetypeID ammoArchID)
 {
     for (EquipDesc const& item : *list)
     {
@@ -246,7 +246,7 @@ bool NNListHasLauncherFor(EquipDescList const* list, unsigned ammoArchID)
         if (launcher->ProjectileArchetype.IsEmpty())
             continue;
         Archetype::CEquipmentArchetype const* const ammo = Archetype::GetEquipmentByName(launcher->ProjectileArchetype);
-        if (ammo != nullptr && ammo->Nickname.ID == ammoArchID)
+        if (ammo != nullptr && ammo->GetID() == ammoArchID)
             return true;
     }
     return false;
@@ -300,7 +300,7 @@ void CNNInventory::ResetFields()
     m_TransferItemUnitPrice = 0;
     m_TransferItemMaxCount = 0;
     m_HoveredCargoVolume = 0;
-    m_TransferItemArchID = 0;
+    m_TransferItemArchID = NO_ARCHETYPE_ID;
     m_CargoLabel = nullptr;
     m_JettisonCooldown = 0.0f;
     m_InfoCardFacts = nullptr;
@@ -316,7 +316,7 @@ void CNNInventory::ResetFields()
     m_TradePending = false;
     m_CheckStockAfterBuy = false;
     m_DeselectBoughtGoodIfEmpty = false;
-    m_ShownInfoArchID = 0;
+    m_ShownInfoArchID = NO_ARCHETYPE_ID;
     m_ShownInfoIDs = 0;
     m_TradeRouteButton = nullptr;
     m_TradeRouteText = nullptr;
@@ -382,7 +382,7 @@ void CNNInventory::Update()
 
     RefreshItemList(true);
 
-    if (GetPlayerShipArchetypeID() == 0 && m_InventoryScroll != nullptr)
+    if (GetPlayerShipArchetypeID() == NO_ARCHETYPE_ID && m_InventoryScroll != nullptr)
         m_InventoryScroll->SetScrollRange(0, 0);
 
     if (m_JettisonCooldown <= 0.0f)
@@ -484,7 +484,7 @@ void CNNInventory::ClearSelection()
     ShowQuantityControls(false);
     if (Dealer != nullptr)
     {
-        Dealer->m_ShownInfoArchID = 0;
+        Dealer->m_ShownInfoArchID = NO_ARCHETYPE_ID;
         Dealer->m_ShownInfoIDs = 0;
     }
 }
@@ -585,7 +585,7 @@ void CNNInventory::MoveDealerItem(EquipDesc* desc, Archetype::CShipArchetype con
     float used = 0.0f;
     m_Ship.GetCargoCapacityAndUsed(&capacity, &used);
     float const free = capacity - used;
-    if (desc->ArchID == 0)
+    if (desc->ArchID == NO_ARCHETYPE_ID)
         return;
     Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(desc->ArchID);
     if (arch == nullptr)
@@ -632,10 +632,10 @@ void CNNInventory::TransferEquipmentFromDealer()
             record.Price = UNPRICED_TRANSFER_PRICE;
             continue;
         }
-        unsigned const goodID = Arch2Good(sourceIt->ArchID);
+        TradeGoodID const goodID = Arch2Good(sourceIt->ArchID);
         int const classValue =
             (int)Archetype::GetEquipment(sourceIt->ArchID)->GetClassType();
-        if (goodID == 0 || DealerClassStaysOnOldShip(classValue))
+        if (goodID == NO_GOOD_ID || DealerClassStaysOnOldShip(classValue))
         {
             record.ID = 0;
             record.Price = 0.0f;
@@ -693,7 +693,7 @@ void CNNInventory::TakeDealerSelection()
 
 // Sends the bought items to the server: the equipment dealer mounts them where possible, the others
 // put them into the hold. False when the item went onto a hardpoint and takes no room in the hold.
-bool CNNInventory::AddPurchase(unsigned archID, int count)
+bool CNNInventory::AddPurchase(GameArchetypeID archID, int count)
 {
     if (Dealer->TradeMode != TRADE_MODE_EQUIPMENT)
     {
@@ -742,7 +742,7 @@ namespace
         if (ammo != nullptr)
         {
             ammoVolume = ammo->Volume;
-            unsigned const ammoGood = Arch2Good(good.FreeAmmoArchID);
+            TradeGoodID const ammoGood = Arch2Good(good.FreeAmmoArchID);
             ClientMarketGood* const ammoEntry = ClientMarketFindEntry(market, ammoGood);
             if (ammoEntry != nullptr && ammoEntry->Stock > 0)
             {
@@ -786,7 +786,7 @@ void CNNInventory::BuyFromDealer(int count)
         return;
     if (Dealer == nullptr)
         return;
-    unsigned const goodID = Dealer->GetSelectedMarketGood();
+    TradeGoodID const goodID = Dealer->GetSelectedMarketGood();
     CGoodInfo const* const good = GoodList::FindByID(goodID);
     if (good == nullptr)
         return;
@@ -810,7 +810,7 @@ void CNNInventory::BuyFromDealer(int count)
         m_NoTransaction = false;
         m_TradePending = true;
 
-        if (good->FreeAmmoArchID != 0 && good->FreeAmmoCount > 0)
+        if (good->FreeAmmoArchID != NO_ARCHETYPE_ID && good->FreeAmmoCount > 0)
             BuyFreeAmmo(*good, market, m_Ship.Loadout, inHold ? count : 0);
     }
 
@@ -836,7 +836,7 @@ void CNNInventory::SellSelected(int count)
         g_WeaponGroups.RemoveHardpoint(item->Hardpoint.Value);
 
     ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
-    unsigned const goodID = Arch2Good(item->ArchID);
+    TradeGoodID const goodID = Arch2Good(item->ArchID);
     ClientMarketGood* const entry = ClientMarketFindEntry(market, goodID);
     if (entry != nullptr)
     {
@@ -876,7 +876,7 @@ void CNNInventory::SellSelected(int count)
 }
 
 // Retail: 0x0047f040
-int CNNInventory::GetMarketPackagePrice(unsigned goodID)
+int CNNInventory::GetMarketPackagePrice(TradeGoodID goodID)
 {
     // The price of the good with the ammo that comes with it. The ammo is limited by the stock, the
     // hold and the ammo limit.
@@ -886,10 +886,10 @@ int CNNInventory::GetMarketPackagePrice(unsigned goodID)
 
     int price = (int)ClientMarketGetPrice(market, goodID);
     CGoodInfo const* const good = GoodList::FindByID(goodID);
-    if (good == nullptr || good->FreeAmmoArchID == 0 || good->FreeAmmoCount <= 0)
+    if (good == nullptr || good->FreeAmmoArchID == NO_ARCHETYPE_ID || good->FreeAmmoCount <= 0)
         return price;
 
-    unsigned const ammoGood = Arch2Good(good->FreeAmmoArchID);
+    TradeGoodID const ammoGood = Arch2Good(good->FreeAmmoArchID);
     int const ammoPrice = (int)ClientMarketGetPrice(market, ammoGood);
     int count = good->FreeAmmoCount;
     ClientMarketGood const* const entry = ClientMarketFindEntry(market, ammoGood);
@@ -899,16 +899,16 @@ int CNNInventory::GetMarketPackagePrice(unsigned goodID)
         count = entry->Stock;
 
     float gunVolume = 0.0f;
-    unsigned const gunArch = Good2Arch(goodID);
-    if (gunArch != 0)
+    GameArchetypeID const gunArch = Good2Arch(goodID);
+    if (gunArch != NO_ARCHETYPE_ID)
     {
         Archetype::CEquipmentArchetype const* const gun = Archetype::GetEquipment(gunArch);
         if (gun != nullptr)
             gunVolume = gun->Volume;
     }
     float ammoVolume = 0.0f;
-    unsigned const ammoArch = Good2Arch(ammoGood);
-    if (ammoArch != 0)
+    GameArchetypeID const ammoArch = Good2Arch(ammoGood);
+    if (ammoArch != NO_ARCHETYPE_ID)
     {
         Archetype::CEquipmentArchetype const* const ammo = Archetype::GetEquipment(ammoArch);
         if (ammo != nullptr)
@@ -1164,10 +1164,10 @@ void CNNInventory::CreateControls()
     CreateFilterButtons(filterBase);
     if (ownWindow)
         CreateTradeRouteButton(base);
-    if (GetPlayerShipArchetypeID() != 0)
+    if (GetPlayerShipArchetypeID() != NO_ARCHETYPE_ID)
         CreateCargoBar(filterBase);
     CreateShipView(base);
-    if (GetPlayerShipArchetypeID() != 0)
+    if (GetPlayerShipArchetypeID() != NO_ARCHETYPE_ID)
         CreateShipInfoControls(ownWindow);
 
     // Nothing can be jettisoned at a base.
@@ -1199,7 +1199,7 @@ void CNNInventory::CreateTitle(Vector const& base, bool ownWindow)
 // ship the player's own inventory has none either.
 void CNNInventory::CreateFilterButtons(Vector const& filterBase)
 {
-    bool showFilters = GetPlayerShipArchetypeID() != 0;
+    bool showFilters = GetPlayerShipArchetypeID() != NO_ARCHETYPE_ID;
     bool showCommodity = showFilters;
     if (Dealer != nullptr)
     {
@@ -1345,7 +1345,7 @@ bool CNNInventory::IsRowControl(int row, CWinControl const* control) const
 // take no space.
 int CNNInventory::UpdateCargoVolumeChange()
 {
-    if (m_HoveredCargoVolume != 0 || Dealer == nullptr || Dealer->m_TransferItemArchID == 0)
+    if (m_HoveredCargoVolume != 0 || Dealer == nullptr || Dealer->m_TransferItemArchID == NO_ARCHETYPE_ID)
         return 0;
     Archetype::CEquipmentArchetype const* const offer = Archetype::GetEquipment(Dealer->m_TransferItemArchID);
     if (offer == nullptr)
@@ -1578,7 +1578,7 @@ void CNNInventory::JettisonChosenQuantity()
     if (player == nullptr)
         return;
     static_cast<IObjAffect*>(player)->JettisonCargo(item->ID, m_JettisonQuantity,
-                                                    (int)GetPlayerConnectionID());
+                                                    GetPlayerConnectionID());
     m_JettisonCooldown = JETTISON_COOLDOWN_SECONDS;
     NNVoiceEnqueue(NN_VOICE_CARGO_JETTISONED_ID, false);
 }
@@ -1722,7 +1722,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t value, uintptr_t extra)
     {
     case INV_PROP_SHOW_SHIP_PACKAGE:
         if (Dealer != nullptr)
-            Dealer->ShowShipPackage((unsigned)value);
+            Dealer->ShowShipPackage((TradeGoodID)value);
         break;
 
     case INV_PROP_SET_TRADE_MODE:
@@ -1824,7 +1824,7 @@ void CNNInventory::OpenTradeRoutes()
     if (item == nullptr)
         return;
 
-    unsigned const archID = item->ArchID;
+    GameArchetypeID const archID = item->ArchID;
     NNMainButtonOnModalOpen();
     WinFactoryCreate("NN_CommodityByBase", "NN_CommodityByBase", nullptr,
                      reinterpret_cast<void*>((uintptr_t)archID));
@@ -1923,7 +1923,7 @@ void CNNInventory::SelectRow(int row)
     if (Dealer != nullptr)
     {
         Dealer->ClearSelection();
-        Dealer->m_ShownInfoArchID = 0;
+        Dealer->m_ShownInfoArchID = NO_ARCHETYPE_ID;
         Dealer->m_ShownInfoIDs = 0;
     }
 }
@@ -2061,7 +2061,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
     if (state)
     {
         float volume = 0.0f;
-        if (item->ArchID != 0)
+        if (item->ArchID != NO_ARCHETYPE_ID)
         {
             Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(item->ArchID);
             if (arch != nullptr)
@@ -2121,7 +2121,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
         NNVoiceEnqueue(NN_VOICE_MOUNTED_ID, false);
 
         // Takes the good id: an item whose good has another nickname makes no sound.
-        InventoryShipModel::PlayMountSound(Arch2Good(item->ArchID));
+        InventoryShipModel::PlayMountSound((GameArchetypeID)Arch2Good(item->ArchID));
 
         JoinFirstWeaponGroup(item->ArchID, hardpoint);
 
@@ -2174,14 +2174,14 @@ namespace
     }
 } // namespace
 
-void CNNInventory::SetItemName(unsigned row, unsigned archID, bool selected, bool transfer)
+void CNNInventory::SetItemName(unsigned row, GameArchetypeID archID, bool selected, bool transfer)
 {
     CWinControl* const nameText = m_Rows[row].Name;
     if (nameText == nullptr)
         return;
 
-    Archetype::CEquipmentArchetype const* const arch = archID != 0 ? Archetype::GetEquipment(archID) : nullptr;
-    if (archID == 0)
+    Archetype::CEquipmentArchetype const* const arch = archID != NO_ARCHETYPE_ID ? Archetype::GetEquipment(archID) : nullptr;
+    if (archID == NO_ARCHETYPE_ID)
         nameText->SetTextIDs(IDS_INVENTORY_BLANK);
     else if (arch == nullptr)
         nameText->SetTextIDs(NO_TEXT);
@@ -2264,7 +2264,7 @@ void CNNInventory::SetItemPrice(unsigned row, int price, bool mission, bool sele
     }
 }
 
-void CNNInventory::SetDealIcon(unsigned row, CGoodInfo const& good, unsigned archID, bool transfer)
+void CNNInventory::SetDealIcon(unsigned row, CGoodInfo const& good, GameArchetypeID archID, bool transfer)
 {
     int iconIndex = DEAL_GOOD_SELL;
     unsigned ids = 0;
@@ -2354,23 +2354,23 @@ void CNNInventory::SetItemMesh(unsigned row, CGoodInfo const* good, bool selecte
 // Retail: 0x0047c740
 bool CNNInventory::FillItemRow(int* counter, ItemRow const& item)
 {
-    unsigned const archID = item.ArchID;
-    if (archID == 0 && item.EmptyIDs == 0)
+    GameArchetypeID const archID = item.ArchID;
+    if (archID == NO_ARCHETYPE_ID && item.EmptyIDs == 0)
         return false;
 
     if (item.Filter != m_Mode && item.Filter != NN_FILTER_ALL)
         return false;
 
     bool const selected = *counter == m_SelectedIndex;
-    bool const transfer = selected && archID != 0 && (m_DealerMode || Dealer != nullptr) &&
+    bool const transfer = selected && archID != NO_ARCHETYPE_ID && (m_DealerMode || Dealer != nullptr) &&
                           m_TransferItemMesh != nullptr && m_TransferItemName != nullptr &&
                           m_TransferItemDamage != nullptr && m_TransferItemPrice != nullptr &&
                           m_TransferItemGoodDeal != nullptr;
 
     // Both windows of a trade write to the transfer panel of the dealer.
     CNNInventory* const panel = Dealer != nullptr ? Dealer : this;
-    if (selected && archID == 0)
-        panel->m_TransferItemArchID = 0;
+    if (selected && archID == NO_ARCHETYPE_ID)
+        panel->m_TransferItemArchID = NO_ARCHETYPE_ID;
     else if (transfer)
     {
         panel->m_TransferItemArchID = archID;
@@ -2379,7 +2379,7 @@ bool CNNInventory::FillItemRow(int* counter, ItemRow const& item)
     }
 
     CGoodInfo const* good = nullptr;
-    if (archID != 0)
+    if (archID != NO_ARCHETYPE_ID)
         good = GoodList::FindByArchetype(archID);
     if (good == nullptr && item.EmptyIDs == 0)
         return false;
@@ -2484,7 +2484,7 @@ bool CNNInventory::FillItemRow(int* counter, ItemRow const& item)
             controls.Box->SetColourOverride(dark, grey);
             ColorRGBA8 const light = {0xc0, 0xc0, 0xc0, 0xff};
             controls.Price->SetColourOverride(light, grey);
-            if (archID == 0)
+            if (archID == NO_ARCHETYPE_ID)
                 grey = true;
             controls.Name->SetColourOverride(light, grey);
             if (item.EmptyIDs != 0)
@@ -2590,9 +2590,9 @@ void CNNInventory::ClearInfoCard()
         m_InfoCardValues->ClearContent();
     }
 
-    m_ShownInfoArchID = 0;
+    m_ShownInfoArchID = NO_ARCHETYPE_ID;
     if (Dealer != nullptr)
-        Dealer->m_ShownInfoArchID = 0;
+        Dealer->m_ShownInfoArchID = NO_ARCHETYPE_ID;
 }
 
 namespace
@@ -2630,13 +2630,13 @@ void CNNInventory::ClearPartnerShownInfo()
 {
     if (Dealer != nullptr)
     {
-        Dealer->m_ShownInfoArchID = 0;
+        Dealer->m_ShownInfoArchID = NO_ARCHETYPE_ID;
         Dealer->m_ShownInfoIDs = 0;
     }
     if (m_DealerMode)
     {
         CNNInventory* const partner = static_cast<CNNDealer*>(this)->Inventory;
-        partner->m_ShownInfoArchID = 0;
+        partner->m_ShownInfoArchID = NO_ARCHETYPE_ID;
         partner->m_ShownInfoIDs = 0;
     }
 }
@@ -2701,7 +2701,7 @@ void CNNInventory::ShowShipPanes(Archetype::CShipArchetype const& shipArch)
     SetPaneContent(m_InfoCardValues, values);
 }
 
-void CNNInventory::ShowEquipmentPanes(unsigned archID, RenderDisplayList const& info)
+void CNNInventory::ShowEquipmentPanes(GameArchetypeID archID, RenderDisplayList const& info)
 {
     ShowInfoCardPanes();
     SetPaneContent(m_InfoCardFacts, info);
@@ -2723,7 +2723,7 @@ void CNNInventory::ShowEquipmentPanes(unsigned archID, RenderDisplayList const& 
 
 // The inventory and the dealer share the card, so each forgets what the other has replaced.
 // Retail: 0x0047ba90
-void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
+void CNNInventory::ShowInfoCard(GameArchetypeID archID, unsigned ids)
 {
     if (m_QuantityControl[JETTISON_TITLE] != nullptr && m_QuantityControl[JETTISON_TITLE]->HasFlag(WIN3D_VISIBLE))
         return;
@@ -2731,9 +2731,9 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
     if (m_InfoCardInfo == nullptr && Dealer != nullptr)
         m_InfoCardInfo = Dealer->m_InfoCardInfo;
 
-    if (archID == 0)
+    if (archID == NO_ARCHETYPE_ID)
     {
-        m_ShownInfoArchID = 0;
+        m_ShownInfoArchID = NO_ARCHETYPE_ID;
         ShowTextInfoCard(ids);
         return;
     }
@@ -2985,8 +2985,8 @@ void CNNInventory::ResyncWithPlayerLoadout(NNTradeMode dealerTradeMode)
         if (partner != nullptr && partner->TradeMode == TRADE_MODE_EQUIPMENT && partner->Inventory != nullptr)
         {
             partner->Inventory->m_PendingMountHardpoint.Clear();
-            unsigned const goodID = partner->GetSelectedMarketGood();
-            if (goodID != 0 && partner->Inventory->m_Ship.ShipView != nullptr &&
+            TradeGoodID const goodID = partner->GetSelectedMarketGood();
+            if (goodID != NO_GOOD_ID && partner->Inventory->m_Ship.ShipView != nullptr &&
                 (partner->m_Mode == NN_FILTER_WEAPONS || partner->m_Mode == NN_FILTER_EQUIPMENT))
             {
                 char const* const hardpoint =
@@ -2999,7 +2999,7 @@ void CNNInventory::ResyncWithPlayerLoadout(NNTradeMode dealerTradeMode)
         // After a purchase the selection is dropped when no hardpoint for the good is left.
         if (m_CheckHardpointAfterBuy)
         {
-            unsigned const pendingGood = m_PendingBuyGoodID;
+            TradeGoodID const pendingGood = m_PendingBuyGoodID;
             m_CheckHardpointAfterBuy = false;
             if (m_Ship.ShipView != nullptr &&
                 m_Ship.ShipView->FindHardpointForGood(pendingGood, false) == nullptr &&
@@ -3054,7 +3054,7 @@ struct CNNInventory::ItemListState
     EquipDesc const* Selected = nullptr;
     CGoodInfo const* SelectedGood = nullptr;
     EquipDesc const* Hovered = nullptr;
-    std::vector<unsigned> ListedAmmo;
+    std::vector<GameArchetypeID> ListedAmmo;
 };
 
 // Used equipment keeps its price when it moves to the new ship.
@@ -3127,7 +3127,7 @@ void CNNInventory::AddHardpointRows(ItemListState& rows)
 
         rows.Selected = item;
         rows.SelectedGood = good;
-        if (row.ArchID == 0)
+        if (row.ArchID == NO_ARCHETYPE_ID)
             rows.EmptySlotClass = entry->ClassValue;
     }
 }
@@ -3188,7 +3188,7 @@ void CNNInventory::AddMissingAmmoRows(ItemListState& rows)
     EquipDescList const* const list = &m_Ship.Loadout;
     for (EquipDesc const& item : *list)
     {
-        unsigned ammoID = 0;
+        GameArchetypeID ammoID = NO_ARCHETYPE_ID;
         Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item.ArchID);
         if (arch != nullptr)
         {
@@ -3198,10 +3198,10 @@ void CNNInventory::AddMissingAmmoRows(ItemListState& rows)
             {
                 IDString const& projectile = static_cast<Archetype::CLauncherArchetype*>(arch)->ProjectileArchetype;
                 if (!projectile.IsEmpty())
-                    ammoID = projectile.ID;
+                    ammoID = (GameArchetypeID)projectile.ID;
             }
         }
-        if (ammoID == 0)
+        if (ammoID == NO_ARCHETYPE_ID)
             continue;
 
         if (list->FindMatchingCargo(ammoID, 0, 1.0f) != nullptr)
@@ -3320,16 +3320,16 @@ void CNNInventory::UpdateSelectionInfo(ItemListState const& rows, bool rebuilt)
     else if (!rows.AllFilters && m_SelectedIndex != NO_ROW)
     {
         if (rows.EmptySlotClass != NO_EMPTY_SLOT_CLASS)
-            ShowInfoCard(0, NN_HP_CLASS_INFO_IDS[rows.EmptySlotClass]);
+            ShowInfoCard(NO_ARCHETYPE_ID, NN_HP_CLASS_INFO_IDS[rows.EmptySlotClass]);
         else if (rows.Selected != nullptr)
             ShowInfoCard(rows.Selected->ArchID, 0);
         else
-            ShowInfoCard(0, 0);
+            ShowInfoCard(NO_ARCHETYPE_ID, 0);
     }
     else if (m_SelectedIndex == NO_ROW && Dealer != nullptr && Dealer->m_SelectedIndex == NO_ROW)
     {
         if (Dealer->TradeMode == TRADE_MODE_SHIP)
-            ShowInfoCard(0, IDS_SHIP_DEALER_TRANSFER_HELP);
+            ShowInfoCard(NO_ARCHETYPE_ID, IDS_SHIP_DEALER_TRANSFER_HELP);
         else
             ClearInfoCard();
     }
@@ -3343,7 +3343,7 @@ void CNNInventory::RefreshItemList(bool resync)
     NNTradeMode const dealerTradeMode = (Dealer != nullptr) ? Dealer->TradeMode : TRADE_MODE_NONE;
 
     bool keepSelection = false;
-    if (resync && GetPlayerShipArchetypeID() != 0)
+    if (resync && GetPlayerShipArchetypeID() != NO_ARCHETYPE_ID)
     {
         keepSelection = KeepSelectionForResync();
         ResyncWithPlayerLoadout(dealerTradeMode);
@@ -3386,7 +3386,7 @@ void CNNInventory::RefreshItemList(bool resync)
 }
 
 // Retail: 0x0047fb40
-bool CNNInventory::HasEquippedOfClass(unsigned archID) const
+bool CNNInventory::HasEquippedOfClass(GameArchetypeID archID) const
 {
     Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(archID);
     if (arch == nullptr)
@@ -3468,7 +3468,7 @@ EquipDesc* CNNInventory::GetSelectedItem()
 // The dealer is bound first, because the inventory uses its transfer panel.
 // Retail: 0x00477ab0
 void NNInventoryOpenDealer(NNTradeMode tradeMode, NNInventoryResultFn resultFn, void const* resultArg,
-                           unsigned shipPackage)
+                           TradeGoodID shipPackage)
 {
     if (Win3DFindByName("NN_Dealer") != nullptr)
         return;

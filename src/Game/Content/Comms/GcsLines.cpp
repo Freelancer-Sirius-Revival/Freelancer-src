@@ -164,7 +164,7 @@ int __cdecl GetBaseMsgIDPrefix(unsigned int baseID, FixedString<0x40>* out)
 }
 
 // Retail: 0x06eeb190
-int __cdecl GetFactionMsgIDPrefix(unsigned int factionID, FixedString<0x40>* out)
+int __cdecl GetFactionMsgIDPrefix(ReputationGroupID factionID, FixedString<0x40>* out)
 {
     CFactionProps const* const props = GetFactionProps(factionID);
     if (props == nullptr)
@@ -181,7 +181,7 @@ namespace
     {
         CContentPlayerState const* const player = FindContentPlayerStateByShip(ship->SpaceObjID);
         DecompServerCallSignArgs callSign = {sizeof(callSign)};
-        callSign.ClientID = player != nullptr ? player->GetPlayerID() : 0;
+        callSign.ClientID = player != nullptr ? (unsigned int)player->GetPlayerID() : 0;
         callSign.Formation = s_PlayerFormation;
         callSign.Number = s_PlayerNumber;
         callSign.SecondNumber = s_PlayerSecondNumber;
@@ -545,7 +545,7 @@ CGcsPlayerListLine::CGcsPlayerListLine(CSystemInfo* system)
 bool CGcsPlayerListLine::CanPlay() const
 {
     // The first player with a ship decides.
-    for (unsigned int playerID : m_PlayerIDs)
+    for (GameClientID playerID : m_PlayerIDs)
     {
         CContentPlayerState const* const state = FindContentPlayerState(playerID);
         if (state == nullptr || state->GetShipObject() == nullptr)
@@ -582,7 +582,7 @@ void CGcsPlayerListLine::Play()
 
     // Also null when the last player has no state.
     CContentPlayerState const* lastState = nullptr;
-    for (unsigned int playerID : m_PlayerIDs)
+    for (GameClientID playerID : m_PlayerIDs)
     {
         lastState = FindContentPlayerState(playerID);
         if (lastState == nullptr)
@@ -612,7 +612,7 @@ void CGcsPlayerListLine::Play()
 // Retail: 0x06ed6560
 bool CGcsPlayerListLine::IsDone(pub::Controller::CommCompleteMessage const* done) const
 {
-    for (unsigned int playerID : m_PlayerIDs)
+    for (GameClientID playerID : m_PlayerIDs)
     {
         CContentPlayerState const* const state = FindContentPlayerStateByShip(done->ListenerID);
         if (state != nullptr && state->GetPlayerID() == playerID && Speaker == done->SpeakerID &&
@@ -636,16 +636,16 @@ namespace
     {
         FixedString<0x40> name;
         name.Clear();
-        unsigned int faction = ship->ReputationHandle->GetAffiliation();
+        ReputationGroupID faction = ship->ReputationHandle->GetAffiliation();
         bool const player = !static_cast<CContentShipBase*>(ship)->IsNpcShip();
         if (player)
         {
             // The value "player" stands for the fallback name, any other for a faction. An empty one
             // keeps the affiliation of the player.
             DecompServerCallSignArgs const callSign = GetPlayerCallSign(ship);
-            unsigned int group = 0;
+            ReputationGroupID group = NO_AFFILIATION;
             if (strcmp(callSign.Faction, "player") == 0)
-                faction = 0;
+                faction = (ReputationGroupID)0;
             else if (callSign.Faction[0] != '\0' &&
                      pub::Reputation::GetReputationGroup(group, callSign.Faction) == 0)
                 faction = group;
@@ -666,7 +666,7 @@ namespace
     }
 
     // Empty for an unknown good.
-    FixedString<0x40> MakeGoodName(unsigned int goodID)
+    FixedString<0x40> MakeGoodName(TradeGoodID goodID)
     {
         FixedString<0x40> name;
         name.Clear();
@@ -1109,9 +1109,9 @@ CGcsLineTradeStatus::CGcsLineTradeStatus(CSystemInfo* system, unsigned int speak
     BeginText(4);
 
     CTradeGuide* const guide = static_cast<CTradeGuide*>(GetShipGuide(ship));
-    unsigned int const tradeGood = guide->GetTradeGood();
+    TradeGoodID const tradeGood = guide->GetTradeGood();
     char const* preposition = nullptr;
-    if (tradeGood != 0)
+    if (tradeGood != NO_GOOD_ID)
     {
         PushFormationVoiceLine(ship, "gcs_trade_carrying", "+");
         PushText(MakeGoodName(tradeGood));
@@ -1119,8 +1119,8 @@ CGcsLineTradeStatus::CGcsLineTradeStatus(CSystemInfo* system, unsigned int speak
     }
     else
     {
-        unsigned int const returnGood = guide->GetReturnGood();
-        if (returnGood == 0)
+        TradeGoodID const returnGood = guide->GetReturnGood();
+        if (returnGood == NO_GOOD_ID)
         {
             System = nullptr;
             return;
@@ -1635,7 +1635,7 @@ CGcsLineFidgetTradeRumor::CGcsLineFidgetTradeRumor(CSystemInfo* system, unsigned
 
 // Retail: 0x06edfb40
 CGcsLineFidgetTradeIHear::CGcsLineFidgetTradeIHear(CSystemInfo* system, unsigned int speaker,
-                                                   unsigned int listener, unsigned int good)
+                                                   unsigned int listener, TradeGoodID good)
     : CGcsLine(system, speaker, listener)
 {
     if (!CanSpeak(VOICE_ROLE_FIDGET))

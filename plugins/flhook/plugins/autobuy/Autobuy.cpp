@@ -65,7 +65,7 @@ namespace Plugins::Autobuy
 	}
 
 	// Decomp port: of all stacks.
-	int PlayerGetAmmoCount(const std::list<CARGO_INFO>& cargoList, uint itemArchId)
+	int PlayerGetAmmoCount(const std::list<CARGO_INFO>& cargoList, ArchId itemArchId)
 	{
 		int count = 0;
 		for (const auto& cargo : cargoList)
@@ -76,7 +76,7 @@ namespace Plugins::Autobuy
 		return count;
 	}
 
-	int CountOnBoard(ClientId client, uint itemArchId)
+	int CountOnBoard(ClientId client, ArchId itemArchId)
 	{
 		int remHoldSize;
 		const auto cargo = Hk::Player::EnumCargo(client, remHoldSize);
@@ -153,10 +153,10 @@ namespace Plugins::Autobuy
 	}
 
 	// Decomp port: nothing when the player has the limit or more, and one entry when two launchers use the same ammunition.
-	void AddToCart(std::list<AutobuyCartItem>& cart, const std::list<CARGO_INFO>& cargo, uint archId, int limit, const std::wstring_view& desc)
+	void AddToCart(std::list<AutobuyCartItem>& cart, const std::list<CARGO_INFO>& cargo, ArchId archId, int limit, const std::wstring_view& desc)
 	{
 		const int owned = PlayerGetAmmoCount(cargo, archId);
-		if (!archId || owned >= limit || std::ranges::find(cart, archId, &AutobuyCartItem::archId) != cart.end())
+		if (archId == NO_ARCHETYPE_ID || owned >= limit || std::ranges::find(cart, archId, &AutobuyCartItem::archId) != cart.end())
 			return;
 
 		AutobuyCartItem item;
@@ -168,7 +168,7 @@ namespace Plugins::Autobuy
 
 	void AddEquipToCart(const Archetype::CLauncherArchetype* launcher, const std::list<CARGO_INFO>& cargo, std::list<AutobuyCartItem>& cart, const std::wstring_view& desc)
 	{
-		const uint archId = launcher->ProjectileArchetype.ID;
+		const ArchId archId = (ArchId)launcher->ProjectileArchetype.ID;
 		const auto limit = global->ammoLimits.find(archId);
 		AddToCart(cart, cargo, archId, limit != global->ammoLimits.end() ? limit->second : g_MaxPlayerAmmo, desc);
 	}
@@ -186,13 +186,13 @@ namespace Plugins::Autobuy
 	// Decomp port: the client can report a base that it is on already. Only the landing buys.
 	void OnBaseEnterBefore([[maybe_unused]] BaseId& baseId, ClientId& client)
 	{
-		global->landingClient = Hk::Client::IsValidClientID(client) && !Players[client].EnteredBaseID ? client : 0;
+		global->landingClient = Hk::Client::IsValidClientID(client) && !Players[client].EnteredBaseID ? client : NO_CLIENT_ID;
 	}
 
 	// Decomp port: buys one item of the cart. The player pays for the units that are on board afterwards.
 	void BuyItem(ClientId client, BaseId baseId, const AutobuyCartItem& buy)
 	{
-		const uint goodId = Arch2Good(buy.archId);
+		const GoodId goodId = Arch2Good(buy.archId);
 		const auto goodPrice = Hk::Solar::GetCommodityPrice(baseId, goodId);
 		if (goodPrice.has_error())
 			return; // good not available
@@ -247,7 +247,7 @@ namespace Plugins::Autobuy
 		// Decomp port: only when the server has let the player in.
 		if (global->landingClient != client || !Hk::Client::IsValidClientID(client) || Players[client].EnteredBaseID != baseId)
 			return;
-		global->landingClient = 0;
+		global->landingClient = NO_CLIENT_ID;
 
 		const AutobuyInfo& clientInfo = LoadAutobuyInfo(client);
 
@@ -270,9 +270,9 @@ namespace Plugins::Autobuy
 		{
 			// shield bats & nanobots
 
-			uint nanobotsId = 0;
+			TradeGoodID nanobotsId = NO_GOOD_ID;
 			pub::GetGoodID(nanobotsId, global->config->nanobot_nickname.c_str());
-			uint shieldBatsId = 0;
+			TradeGoodID shieldBatsId = NO_GOOD_ID;
 			pub::GetGoodID(shieldBatsId, global->config->shield_battery_nickname.c_str());
 			AddToCart(cartList, cargo.value(), Good2Arch(nanobotsId), ship->NanobotLimit, L"Nanobots");
 			AddToCart(cartList, cargo.value(), Good2Arch(shieldBatsId), ship->ShieldBatteryLimit, L"Shield Batteries");
@@ -365,7 +365,7 @@ namespace Plugins::Autobuy
 
 		if (!cartList.empty())
 		{
-			std::list<uint> goodsForSale;
+			std::list<TradeGoodID> goodsForSale;
 			Hk::Client::GetItemsForSale(baseId, goodsForSale);
 
 			const auto baseRep = Hk::Solar::GetAffiliation(baseId);
@@ -379,9 +379,9 @@ namespace Plugins::Autobuy
 			for (const auto& buy : cartList)
 			{
 				// check if good is available and if player has the neccessary rep
-				const uint goodId = Arch2Good(buy.archId);
+				const GoodId goodId = Arch2Good(buy.archId);
 				const auto available = baseData->GetMarket()->find(goodId);
-				if (!goodId || std::ranges::find(goodsForSale, goodId) == goodsForSale.end() || available == baseData->GetMarket()->end()
+				if (goodId == NO_GOOD_ID || std::ranges::find(goodsForSale, goodId) == goodsForSale.end() || available == baseData->GetMarket()->end()
 				    || playerRep.value() < available->second.MinRep)
 					continue; // base does not sell this item or bad rep
 
@@ -553,7 +553,7 @@ namespace Plugins::Autobuy
 
 					if (valid)
 					{
-						global->ammoLimits.insert(std::pair<uint, int>(itemname, itemlimit));
+						global->ammoLimits.insert(std::pair<GameArchetypeID, int>((GameArchetypeID)itemname, itemlimit));
 					}
 				}
 			}

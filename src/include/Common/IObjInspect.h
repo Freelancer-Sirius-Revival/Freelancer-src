@@ -133,7 +133,7 @@ struct IObjInspect
     virtual int GetSubObjCenterOfMass(unsigned short subID, Vector& outCenter) const = 0;
     virtual long GetIndex() const = 0;
     virtual unsigned int const GetID() const = 0;
-    virtual int GetGoodID(unsigned& outID) const = 0;
+    virtual int GetGoodID(TradeGoodID& outID) const = 0;
     virtual int GetArchetypeExtents(Vector& minimum, Vector& maximum) const = 0;
     virtual int GetPhysicalRadius(float& radius, Vector& center) const = 0;
     virtual float GetMass() const = 0;
@@ -156,12 +156,12 @@ struct IObjInspect
     virtual int GetAttitudeTowardsSymmetrical(float& outAtt, IObjInspect const* other,
                                                   float& outReverse) const = 0;
 
-    virtual int GetReputation(float& outRep, Uint const& groupID) const = 0;
+    virtual int GetReputation(float& outRep, ReputationGroupID const& groupID) const = 0;
     virtual int GetTarget(IObjRW*& outTarget) const = 0;
     virtual int GetSubtarget(unsigned short& outSub) const = 0;
     virtual int GetSubtargetCenterOfMass(Vector& outCenter) const = 0;
     virtual int GetRank(Uint& outRank) const = 0;
-    virtual int GetAffiliation(Uint& outAffil) const = 0;
+    virtual int GetAffiliation(ReputationGroupID& outAffil) const = 0;
     virtual int GetType(Uint& outType) const = 0;
     virtual int GetBase(Uint& outBase) const = 0;
     virtual int GetDockTarget(Uint& outDock) const = 0;

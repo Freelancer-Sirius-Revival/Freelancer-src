@@ -13,7 +13,7 @@ namespace Plugins::Mark
 			PlayerData* playerData = nullptr;
 			while ((playerData = Players.TraverseActive(playerData)))
 			{
-				uint client = playerData->ClientID;
+				GameClientID client = playerData->ClientID;
 				auto ship = Hk::Player::GetShip(client);
 				if (ship.has_error() || global->Mark[client].AutoMarkRadius <= 0.0f) // docked or does not want any marking
 					continue;
@@ -100,7 +100,7 @@ namespace Plugins::Mark
 					ClientId client = playerData->ClientID;
 					if (Players[client].SystemID == itemSystem.value())
 					{
-						const auto playerLocation = Hk::Solar::GetLocation(client, IdType::Client);
+						const auto playerLocation = Hk::Solar::GetLocation((uint)client, IdType::Client);
 						if (playerLocation.has_value() &&
 						    Hk::Math::Distance3D(playerLocation.value().first, itemLocation.value().first) <= g_LootUnseenRadius)
 						{

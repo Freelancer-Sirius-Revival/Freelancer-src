@@ -50,7 +50,7 @@ void ResetConnectionEnumerator(pub::System::ConnectionEnumerator& enumerator)
 bool s_SystemPathTablesBuilt = false;
 
 // Stands for a gate that is locked for every player.
-unsigned int const ANY_PLAYER_ID = 0;
+GameClientID const ANY_PLAYER_ID = NO_CLIENT_ID;
 
 // The paths from one system. A path to a system without a CSystemInfo is dropped.
 void BuildSystemPathsFrom(StarSystemID sourceSystemID, ConnectionType type, SystemPathTable* table)

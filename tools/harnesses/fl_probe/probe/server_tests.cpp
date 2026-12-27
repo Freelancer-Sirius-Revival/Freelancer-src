@@ -932,7 +932,7 @@ struct MtSolarInfo {
     unsigned int costume[4];
     unsigned int costumeAccessory[8];
     int costumeAccessoryCount;
-    int vibeGroupId;
+    int vibeHandle;
     unsigned int voiceId;
     unsigned int dockingBaseId;
     unsigned char visitValue;
@@ -1095,7 +1095,7 @@ bool SpawnTestSolar(unsigned int playerId, unsigned int ship, unsigned int syste
                                                        g_Config.solarSpawnSide * side[axis]);
     }
     info.orientation[0] = info.orientation[4] = info.orientation[8] = 1.0f;
-    info.vibeGroupId = rep;
+    info.vibeHandle = rep;
     info.hitPts = g_Config.solarSpawnHitPts;
     strncpy_s(info.nickname, g_Config.solarSpawnNickname.c_str(), _TRUNCATE);
     unsigned int objectId = 0;

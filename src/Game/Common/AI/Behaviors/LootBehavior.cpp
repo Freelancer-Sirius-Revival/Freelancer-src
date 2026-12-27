@@ -129,11 +129,11 @@ namespace
             if ((job.LootPreferenceMask & pub::AI::Personality::JobStruct::LOOT_PREF_COMMODITIES) == 0)
                 return false;
             int const listCount = job.ScanForCargoCount;
-            unsigned goodID = 0;
+            TradeGoodID goodID = NO_GOOD_ID;
             if (listCount > 0 && candidate->GetGoodID(goodID) == 0)
             {
                 int goodIndex = 0;
-                while (goodIndex < listCount && job.ScanForCargo[goodIndex] != goodID)
+                while (goodIndex < listCount && job.ScanForCargo[goodIndex] != (GameArchetypeID)goodID)
                     ++goodIndex;
                 if (goodIndex >= listCount)
                     return false;

@@ -30,7 +30,7 @@ void ServerPluginsShutdown();
 void ServerPluginsUpdate(DecompHookStep step);
 
 // The CONNECT hooks.
-void ServerPluginsConnect(unsigned int clientID, DecompHookStep step);
+void ServerPluginsConnect(GameClientID clientID, DecompHookStep step);
 
 // Runs the hooks of an event. true when a BEFORE hook refused it.
 bool ServerPluginsRunHooks(DecompServerHook hookID, DecompHookStep step, void* args);

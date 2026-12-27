@@ -61,7 +61,7 @@ namespace ConsoleServer
         // A move to an object of another system, waiting for the ship to arrive there.
         struct PendingJump
         {
-            unsigned int Player;  // 0: none waits
+            GameClientID Player;  // NO_CLIENT_ID: none waits
             StarSystemID SystemID;
             unsigned int ObjectID;
             unsigned long long StartTicks;  // GetTickCount64 when the move started
@@ -166,7 +166,7 @@ namespace ConsoleServer
         bool CurrentPlace(Placement& place, unsigned int& ship)
         {
             DecompPlayerInfo info = {sizeof(info)};
-            if (Server().GetPlayer(Player(), &info) == 0 || info.ShipID == 0)
+            if (Server().GetPlayer((unsigned int)Player(), &info) == 0 || info.ShipID == 0)
             {
                 Print(COLOUR_ERROR, L"Not in space.");
                 return false;
@@ -188,7 +188,7 @@ namespace ConsoleServer
                     orientation[row * 3 + column] = to.Orientation.e[row][column];
             }
             float const position[3] = {to.Position.x, to.Position.y, to.Position.z};
-            if (Server().MovePlayer(Player(), (unsigned int)to.SystemID, position, orientation) == 0)
+            if (Server().MovePlayer((unsigned int)Player(), (unsigned int)to.SystemID, position, orientation) == 0)
             {
                 Print(COLOUR_ERROR, L"The ship could not be moved.");
                 return false;
@@ -716,9 +716,9 @@ namespace ConsoleServer
             bool moor = false;
             if ((type & OBJ_STATION) != 0)
             {
-                unsigned int archetype = 0;
+                GameArchetypeID archetype = NO_ARCHETYPE_ID;
                 pub::SpaceObj::GetSolarArchetypeID(object, archetype);
-                moor = archetype == CreateID("docking_fixture");
+                moor = archetype == (GameArchetypeID)CreateID("docking_fixture");
             }
 
             if ((type & OBJ_DOCKING_RING) != 0 || moor)
@@ -916,7 +916,7 @@ namespace ConsoleServer
             if (*args == L'\0')
             {
                 DecompPlayerInfo info = {sizeof(info)};
-                if (Server().GetPlayer(Player(), &info) != 0)
+                if (Server().GetPlayer((unsigned int)Player(), &info) != 0)
                     PrintSystem((StarSystemID)info.SystemID);
                 return;
             }
@@ -1058,7 +1058,7 @@ namespace ConsoleServer
         void CommandBase(wchar_t const* args)
         {
             DecompPlayerInfo info = {sizeof(info)};
-            if (Server().GetPlayer(Player(), &info) == 0)
+            if (Server().GetPlayer((unsigned int)Player(), &info) == 0)
                 return;
             unsigned int const lastBase = g_Players[Player()].LastBaseID;
             if (*args == L'\0')
@@ -1135,10 +1135,10 @@ namespace ConsoleServer
     {
         for (Bookmark& mark : s_Bookmarks)
             mark.Set = false;
-        s_PendingJump.Player = 0;
+        s_PendingJump.Player = NO_CLIENT_ID;
     }
 
-    unsigned int PendingMovePlayer()
+    GameClientID PendingMovePlayer()
     {
         return s_PendingJump.Player;
     }
@@ -1147,20 +1147,20 @@ namespace ConsoleServer
     {
         PendingJump const jump = s_PendingJump;
         DecompPlayerInfo info = {sizeof(info)};
-        if (Server().GetPlayer(jump.Player, &info) == 0)
+        if (Server().GetPlayer((unsigned int)jump.Player, &info) == 0)
         {
-            s_PendingJump.Player = 0;
+            s_PendingJump.Player = NO_CLIENT_ID;
             return;
         }
         if (info.BaseID != 0 || GetTickCount64() - jump.StartTicks > PENDING_JUMP_TIMEOUT_MS)
         {
-            s_PendingJump.Player = 0;
+            s_PendingJump.Player = NO_CLIENT_ID;
             Print(COLOUR_ERROR, L"The ship did not arrive; the move to the object is cancelled.");
             return;
         }
         if ((StarSystemID)info.SystemID != jump.SystemID || info.ShipID == 0)
             return;
-        s_PendingJump.Player = 0;
+        s_PendingJump.Player = NO_CLIENT_ID;
 
         Placement here;
         unsigned int ship = 0;

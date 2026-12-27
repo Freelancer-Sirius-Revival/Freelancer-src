@@ -123,7 +123,7 @@ using CCommonStopTradeLanePacket = CLocalPacket<FLPACKET_COMMON_STOPTRADELANE, P
 
 using CCommonSetWeaponGroupPacket = CLocalBufferPacket<FLPACKET_COMMON_SET_WEAPON_GROUP>;
 
-constexpr unsigned int NO_TRADE_EQUIPMENT = 0xffffffff;
+constexpr GameArchetypeID NO_TRADE_EQUIPMENT = (GameArchetypeID)0xffffffff;
 
 class CCommonPlayerTradePacket : public CDAPacket
 {
@@ -216,7 +216,7 @@ using CServerSystemSwitchOutPacket = CLocalPacket<FLPACKET_SERVER_SYSTEM_SWITCH_
 
 using CServerSystemSwitchInPacket = CLocalPacket<FLPACKET_SERVER_SYSTEM_SWITCH_IN, PayloadServerSystemSwitchIn>;
 
-using CServerSetShipArchPacket = CLocalPacket<FLPACKET_SERVER_SETSHIPARCH, unsigned int>;
+using CServerSetShipArchPacket = CLocalPacket<FLPACKET_SERVER_SETSHIPARCH, GameArchetypeID>;
 
 using CServerSetEquipmentPacket = CLocalPacket<FLPACKET_SERVER_SETEQUIPMENT, RPCEquipWireList>;
 
@@ -366,7 +366,7 @@ using CClientRequestCargoPacket = CLocalPacket<FLPACKET_CLIENT_REQCARGO, RPCEqui
 
 using CClientRequestAddItemPacket = CLocalPacket<FLPACKET_CLIENT_REQADDITEM, PayloadClientReqAddItem>;
 
-using CClientRequestShipArchPacket = CLocalPacket<FLPACKET_CLIENT_REQSHIPARCH, unsigned int>;
+using CClientRequestShipArchPacket = CLocalPacket<FLPACKET_CLIENT_REQSHIPARCH, GameArchetypeID>;
 
 using CClientRequestEquipmentPacket = CLocalPacket<FLPACKET_CLIENT_REQEQUIPMENT, RPCEquipWireList>;
 

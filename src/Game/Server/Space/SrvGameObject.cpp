@@ -60,7 +60,7 @@ void CSrvGameObject::DestroyNotify()
 
     if (SinglePlayer())
     {
-        if (Csimple()->GetOwnerPlayer() != 0)
+        if (Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
             return;
     }
 
@@ -83,7 +83,7 @@ void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* pa
     if (parms != nullptr)
         m_Object->RemakePhysical(*parms, 0.0f);
 
-    if (!SinglePlayer() && Csimple()->GetOwnerPlayer() != 0)
+    if (!SinglePlayer() && Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
     {
         Quaternion const orientation = MatrixToQuaternion(m_Object->GetOrientation());
 
@@ -93,7 +93,7 @@ void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* pa
         PhySys::RCBegin(simple, m_Object->GetPosition(), velocity, orientation, angularVelocity);
     }
 
-    if (SinglePlayer() && Csimple()->GetOwnerPlayer() != 0)
+    if (SinglePlayer() && Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
         return;
     Csimple()->Connect(sys);
 }
@@ -106,7 +106,7 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
 
     m_OwnerSystem->NotifyObjectLeft(Csimple()->GetID());
 
-    if (!SinglePlayer() && Csimple()->GetOwnerPlayer() != 0)
+    if (!SinglePlayer() && Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
         PhySys::RCEnd(Csimple());
 
     if (outParms != nullptr)
@@ -137,7 +137,7 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
 
     raw->UnmakePhysical();
 
-    if (!(SinglePlayer() && Csimple()->GetOwnerPlayer() != 0))
+    if (!(SinglePlayer() && Csimple()->GetOwnerPlayer() != NO_CLIENT_ID))
         Csimple()->Disconnect(m_OwnerSystem);
     m_OwnerSystem = nullptr;
 }
@@ -165,7 +165,7 @@ void CSrvGameObject::OnCollision(CollisionEvent const& hit)
 {
     if (hit.Other->GetID() == 0)
         return;
-    if (hit.Other->Csimple()->GetOwnerPlayer() != 0)
+    if (hit.Other->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
         return;
 
     Vector const otherVelocity = hit.Other->GetVelocity();
@@ -448,7 +448,7 @@ bool CSrvGameObject::IsDamageBlocked(DamageList const& damage) const
 {
     if ((int)damage.Cause >= DAMAGE_CAUSE_WORLD_END)
         return false;
-    if (damage.InflictorOwner != 0)
+    if (damage.InflictorOwner != NO_CLIENT_ID)
         return IsInvincibleToPlayers();
     return IsInvincible();
 }
@@ -541,7 +541,7 @@ FormationRtype CSrvGameObject::RemoveFollowFollower(IObjRW const*) { return FORM
 int CSrvGameObject::GetFormationFollowerCount() const { return 0; }
 
 // Retail: 0x06cef350
-int CSrvGameObject::ToggleThrusters(bool, int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CSrvGameObject::ToggleThrusters(bool, GameClientID) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef350
 int CSrvGameObject::PlayShipVoice(int) { return OBJ_RESULT_NOT_SUPPORTED; }
@@ -553,46 +553,46 @@ int CSrvGameObject::RequestEvent(RequestEventType, unsigned const*, unsigned con
 }
 
 // Retail: 0x06cef370
-int CSrvGameObject::JettisonCargo(unsigned short, int, int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CSrvGameObject::JettisonCargo(unsigned short, int, GameClientID) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef370
-int CSrvGameObject::TractorAll(unsigned short const*, std::vector<IObjRW*> const&, int)
+int CSrvGameObject::TractorAll(unsigned short const*, std::vector<IObjRW*> const&, GameClientID)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 
 // Retail: 0x06cef370
-int CSrvGameObject::TractorSingle(unsigned short const*, IObjRW const*, int)
+int CSrvGameObject::TractorSingle(unsigned short const*, IObjRW const*, GameClientID)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 
 // Retail: 0x06cef370
-int CSrvGameObject::SetTarget(IObjRW*, unsigned short, int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CSrvGameObject::SetTarget(IObjRW*, unsigned short, GameClientID) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef370
-int CSrvGameObject::ToggleItem(unsigned short const*, bool, int)
+int CSrvGameObject::ToggleItem(unsigned short const*, bool, GameClientID)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 
 // Retail: 0x06cef370
-int CSrvGameObject::ToggleCruise(bool, bool, int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CSrvGameObject::ToggleCruise(bool, bool, GameClientID) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef370
-int CSrvGameObject::UseItem(unsigned short, unsigned, int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CSrvGameObject::UseItem(unsigned short, unsigned, GameClientID) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef370
 int CSrvGameObject::RequestCancel(RequestEventType, unsigned const*, int) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef380
-int CSrvGameObject::FireWeapons(unsigned short const*, unsigned, Vector const*, int)
+int CSrvGameObject::FireWeapons(unsigned short const*, unsigned, Vector const*, GameClientID)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 
 // Retail: 0x06cef380
-int CSrvGameObject::SetGunTarget(unsigned short const*, IObjRW*, unsigned short, int)
+int CSrvGameObject::SetGunTarget(unsigned short const*, IObjRW*, unsigned short, GameClientID)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
@@ -646,9 +646,9 @@ int CSrvGameObject::LaunchComplete(unsigned) { return OBJ_RESULT_NOT_SUPPORTED; 
 int CSrvGameObject::JumpInComplete(StarSystemID) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef3b0
-void CSrvGameObject::MarkForPlayer(unsigned int playerID, MarkObjMode markType)
+void CSrvGameObject::MarkForPlayer(GameClientID playerID, MarkObjMode markType)
 {
-    std::list<unsigned int>::iterator it = m_MarkedByPlayers.begin();
+    std::list<GameClientID>::iterator it = m_MarkedByPlayers.begin();
     while (it != m_MarkedByPlayers.end() && *it != playerID)
         ++it;
 
@@ -666,9 +666,9 @@ void CSrvGameObject::MarkForPlayer(unsigned int playerID, MarkObjMode markType)
 }
 
 // Retail: 0x06cef450
-bool CSrvGameObject::IsMarkedBy(unsigned int playerID) const
+bool CSrvGameObject::IsMarkedBy(GameClientID playerID) const
 {
-    for (unsigned int markedBy : m_MarkedByPlayers)
+    for (GameClientID markedBy : m_MarkedByPlayers)
     {
         if (markedBy == playerID)
             return true;

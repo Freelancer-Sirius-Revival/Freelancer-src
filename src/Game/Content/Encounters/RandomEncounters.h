@@ -90,7 +90,7 @@ public:
     CSystemInfo* System = nullptr;
     unsigned int ControllerID = 0;
     CContentPlayerState* Player = nullptr;
-    int AttackerRep = -1;
+    ReputationGroupID AttackerRep = NO_AFFILIATION;
     IDString PilotID;
     std::list<unsigned int> Labels;
     std::list<RandEncPosition> Positions;

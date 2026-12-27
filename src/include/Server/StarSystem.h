@@ -137,7 +137,7 @@ struct SystemTrackedObject
 class CObserver // retail: Observer
 {
 public:
-    explicit CObserver(unsigned int playerID);
+    explicit CObserver(GameClientID playerID);
 
     // The copy shares the records, so only an observer without records may be copied.
     CObserver(CObserver const& source) = default;
@@ -145,17 +145,17 @@ public:
     // Deletes the records.
     virtual ~CObserver();
 
-    unsigned int GetPlayerID() const { return m_PlayerID; }
+    GameClientID GetPlayerID() const { return m_PlayerID; }
 
 private:
     // Owned; in the order in which they were added.
     typedef std::list<SystemTrackedObject*> TrackedList;
     TrackedList m_Tracked;
 
-    void SendObjectCreation(unsigned int playerID, CSrvGameObject const* obj);
-    void QueuePositionUpdate(unsigned int playerID, SystemTrackedObject* record, TrackedList& pending);
-    void SendPositionUpdate(unsigned int playerID, SystemTrackedObject* record);
-    void RetryPendingDamage(unsigned int playerID);
+    void SendObjectCreation(GameClientID playerID, CSrvGameObject const* obj);
+    void QueuePositionUpdate(GameClientID playerID, SystemTrackedObject* record, TrackedList& pending);
+    void SendPositionUpdate(GameClientID playerID, SystemTrackedObject* record);
+    void RetryPendingDamage(GameClientID playerID);
     // Follows the object. true when the client has to create it now; it counts as created then.
     bool TrackAndShow(CSrvGameObject* obj);
     // Stops following the object. true when the client knows it.
@@ -167,7 +167,7 @@ private:
     bool m_ShipGone;
     // In seconds; sent with each FLPACKET_COMMON_UPDATEOBJECT, so that the client can order them.
     double m_ElapsedTime;
-    unsigned int m_PlayerID;
+    GameClientID m_PlayerID;
     Vector m_Position;
 
 public:
@@ -194,7 +194,7 @@ public:
     void SendGroupChange(unsigned int objID);
 
     // Adds the players whose objects the client knows. They receive the local chat.
-    void CollectCreatedOwners(std::set<unsigned int>* owners);
+    void CollectCreatedOwners(std::set<GameClientID>* owners);
 
     // Sends the cargo of a ship that the client knows (FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE).
     void SendRemoteCargoUpdate(CSrvGameObject const* obj);
@@ -310,7 +310,7 @@ private:
 
     // Calls send(playerID) for every player who sees the object. skipPlayerID can be 0.
     template <typename Send>
-    void ForEachViewer(unsigned int objID, unsigned int skipPlayerID, Send send)
+    void ForEachViewer(unsigned int objID, GameClientID skipPlayerID, Send send)
     {
         for (CObserver& view : m_Players)
         {
@@ -321,7 +321,7 @@ private:
 
     // A ship enters or leaves a trade lane: tells the controllers and the AI ships. Returns the
     // player of the ship, 0 for an AI ship.
-    unsigned int ReportTradelane(pub::Controller::TradelaneMessage const& message,
+    GameClientID ReportTradelane(pub::Controller::TradelaneMessage const& message,
                                  BehaviorTradelaneEvent const& event);
 
     Universe::ISystem* m_SystemInfo;
@@ -365,14 +365,14 @@ public:
     bool Loaded;
 
     // Without excludeID.
-    SERVER_API unsigned int CountPlayers(unsigned int excludeID) const;  // retail: count_players
+    SERVER_API unsigned int CountPlayers(GameClientID excludeID) const;  // retail: count_players
 
     // Removes the observer of the player and destroys his ships (DESTROY_VANISH).
-    void RemovePlayer(unsigned int sessionID);
+    void RemovePlayer(GameClientID sessionID);
 
     // The player leaves for destSystemID (0: leaves the game). Without a player a single player
     // system is unloaded.
-    void PlayerSwitchedOut(unsigned int sessionID, StarSystemID destSystemID);
+    void PlayerSwitchedOut(GameClientID sessionID, StarSystemID destSystemID);
 
     // true also when nothing has changed. A change is sent to every player who sees the object,
     // for a solar to all.
@@ -380,12 +380,12 @@ public:
 
     // Creates loot at pos with a random velocity. containerArchID 0 or an unknown one takes the
     // container of the contents. Nothing happens for unknown contents.
-    void SpawnMinedLoot(Vector const& pos, unsigned int containerArchID,
-                          unsigned int contentsArchID, int count);
+    void SpawnMinedLoot(Vector const& pos, GameArchetypeID containerArchID,
+                          GameArchetypeID contentsArchID, int count);
 
     // Tells the players who see the ship, except skipPlayerID. Each gets only the targets that he
     // sees.
-    void SendTractorObjects(unsigned int const& skipPlayerID, TractorObjectsInfo const& info);
+    void SendTractorObjects(GameClientID const& skipPlayerID, TractorObjectsInfo const& info);
 
     // The ship takes up to space units of the loot. The condition of the loot becomes the health
     // of the cargo; a commodity that decays loses hit points when it is taken completely. Loot
@@ -396,7 +396,7 @@ public:
     void UseItem(CSrvGameObject const* obj, unsigned short equipID, int count);
 
     // Moves the ship and passes the position on to the other players.
-    void SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionID);
+    void SPObjUpdate(SPObjUpdateInfo const& info, GameClientID sessionID);
 
     // Writes the ids of ships and solars of typeMask within radius of pos and returns their
     // number. A negative radius takes all.
@@ -407,11 +407,11 @@ public:
     // single player the client gets everything at once. In multiplayer it gets the dynamic solars
     // and the damage, reputation, targets and active states of all solars; ships and loot follow
     // when they come into range. An id without value bits is refused.
-    void AddPlayer(unsigned int sessionID);
+    void AddPlayer(GameClientID sessionID);
     // The parts of AddPlayer, in this order.
-    void SyncSolarsToPlayer(unsigned int sessionID);
-    void SyncShipsToPlayer(CObserver* view, unsigned int sessionID, bool single);
-    void SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool single);
+    void SyncSolarsToPlayer(GameClientID sessionID);
+    void SyncShipsToPlayer(CObserver* view, GameClientID sessionID, bool single);
+    void SyncLootToPlayer(CObserver* view, GameClientID sessionID, bool single);
 
     // Loads the solars and asteroid fields. In single player they are those that the client has
     // loaded; otherwise the system file is read. Sends SYSTEM_LOADED.
@@ -479,13 +479,13 @@ public:
     // These functions tell the players who see the object about a change. sourceClient is the
     // player who asked for it and is left out.
     void NotifyActivateEquip(unsigned int const& objID, unsigned short const& equipID,
-                               bool activate, int const& sourceClient);
+                               bool activate, GameClientID const& sourceClient);
     void NotifyCruise(unsigned int const& objID, bool engage, bool instant,
-                       int const& sourceClient);
-    void NotifyThrusters(unsigned int const& objID, bool activate, int const& sourceClient);
+                       GameClientID const& sourceClient);
+    void NotifyThrusters(unsigned int const& objID, bool activate, GameClientID const& sourceClient);
     void NotifySetTarget(unsigned int const& objID, unsigned short const& subObjID,
                            IObjRW const* target, unsigned short const& subTarget,
-                           int const& sourceClient);
+                           GameClientID const& sourceClient);
     // Removes the cargo from the player's equipment too.
     void NotifyJettison(CSrvGameObject const* obj, unsigned short equipID, int count);
     // A ship has gone into a base, gate or trade lane. Tells the NPC ships, the controllers
@@ -530,10 +530,10 @@ public:
     void CreateBullet(ServerBulletRecord const& rec);
     // target is relative to the locked target, if there is one.
     void NotifyFireWeapon(unsigned int const& objID, std::vector<unsigned short> const& equipIDs,
-                            Vector const& target, int sourceClient);
+                            Vector const& target, GameClientID sourceClient);
 
     // Change the cargo of a ship in space and copy the change into the player's equipment.
-    unsigned short AddCargo(CSrvGameObject* obj, unsigned int archID, unsigned int count,
+    unsigned short AddCargo(CSrvGameObject* obj, GameArchetypeID archID, unsigned int count,
                              float health, bool mission);
     void RemoveCargo(CSrvGameObject const* obj, unsigned short equipID, int count);
 
@@ -555,7 +555,7 @@ public:
     void SendRemoteCargoUpdate(CSrvGameObject const* obj);
 
     // Nothing happens when the player is not in the system.
-    void CollectCreatedOwners(unsigned int playerID, std::set<unsigned int>* owners);
+    void CollectCreatedOwners(GameClientID playerID, std::set<GameClientID>* owners);
 
     // An object has been damaged: copies the damage of a player's ship into PlayerData and tells
     // the observers. For a solar, players who do not see it get only the entries of parts that

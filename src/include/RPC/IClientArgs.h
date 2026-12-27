@@ -13,7 +13,7 @@ struct ServerSetReputationInfo
 {
     int VibeHandle;
     float Attitude;
-    unsigned int Affiliation;
+    ReputationGroupID Affiliation;
     unsigned int Rank;                // not sent
     ::Reputation::Relation* Relations;      // array of RelationCount elements
     unsigned char RelationCount;

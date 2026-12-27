@@ -88,7 +88,7 @@ struct PayloadServerPlayerList
 {
     unsigned int Kind;          // PLAYER_LIST_KIND_*
     std::wstring Name;
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     bool AlreadyPresent;
 };
 
@@ -98,15 +98,15 @@ struct PayloadServerPlayerList
 struct PayloadServerMiscObjUpdate
 {
     unsigned short Flags;
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     unsigned int ObjectID;
     unsigned short Rank;
     StarSystemID SystemID;
-    unsigned int GroupID;
+    PlayerGroupID GroupID;
     unsigned int MissionID;
-    unsigned int MissionSetBy;
+    GameClientID MissionSetBy;
     std::wstring Text;
-    unsigned int Affiliation = NO_AFFILIATION;
+    ReputationGroupID Affiliation = NO_AFFILIATION;
     std::vector<unsigned int> IDs;
 };
 
@@ -133,7 +133,7 @@ struct PayloadServerSetReputation
     std::wstring DisplayName;
     int VibeHandle;
     float Attitude;
-    unsigned int Affiliation;        // 0xffffffff when not set
+    ReputationGroupID Affiliation;   // 0xffffffff when not set
     std::vector< ::Reputation::Relation> Relations;
 };
 
@@ -185,7 +185,7 @@ struct PayloadServerLoadHint
 struct PayloadServerObjectCargoUpdate
 {
     unsigned int ObjectID;
-    unsigned int ArchID;
+    GameArchetypeID ArchID;
     unsigned short EquipID;
     unsigned short Count;           // the low word of the count
     float Status;
@@ -215,7 +215,7 @@ struct PayloadServerRemoteObjectCargoUpdate
 };
 
 // CREATESOLAR. The names, Affiliation and Attitude are set only in multiplayer; the receiver then
-// gives them to the reputation of the VibeGroupID.
+// gives them to the reputation of the VibeHandle.
 struct PayloadServerCreateSolar
 {
     RPCCreateObjectWire Header;
@@ -223,7 +223,7 @@ struct PayloadServerCreateSolar
     unsigned char MarkedBy;
     std::vector<unsigned char> NameA;     // a flat FmtStr, like NameB
     std::vector<unsigned char> NameB;
-    unsigned int Affiliation;
+    ReputationGroupID Affiliation;
     float Attitude;
 };
 
@@ -238,14 +238,14 @@ struct PayloadServerCreateShip
     Vector AngularVelocity;
     float Throttle;               // -1 to 1
     // 0 for a ship without a player.
-    unsigned int OwnerPlayer;
+    GameClientID OwnerPlayer;
     unsigned short GroupNameID;
     unsigned char ReputationRank;
     unsigned short GroupID;
     std::vector<unsigned char> NameA;     // a flat FmtStr, like NameB
     std::vector<unsigned char> NameB;
     std::wstring DisplayName;
-    unsigned int Affiliation;
+    ReputationGroupID Affiliation;
     float Attitude;
     unsigned char MarkedBy;
 };

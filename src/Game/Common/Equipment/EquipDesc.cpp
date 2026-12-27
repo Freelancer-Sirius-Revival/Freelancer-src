@@ -29,7 +29,7 @@ namespace
 namespace
 {
     // Each unknown id is logged once.
-    std::set<unsigned> s_ReportedMissingCargoArchIDs;
+    std::set<GameArchetypeID> s_ReportedMissingCargoArchIDs;
 } // namespace
 
 CacheString const EquipDesc::CARGO_BAY_HP_NAME = { StringAlloc("BAY", false) };
@@ -38,7 +38,7 @@ CacheString const EquipDesc::CARGO_BAY_HP_NAME = { StringAlloc("BAY", false) };
 EquipDesc::EquipDesc()
     : Cached(0)
     , ID(SUBOBJ_ID_NONE)
-    , ArchID(0)
+    , ArchID(NO_ARCHETYPE_ID)
     , Hardpoint(CARGO_BAY_HP_NAME)
     , Equipped(false)
     , Health(1.0f)
@@ -72,7 +72,7 @@ void EquipDesc::SetID(unsigned short newID)
     ID = newID;
 }
 
-void EquipDesc::SetArchID(unsigned arch)
+void EquipDesc::SetArchID(GameArchetypeID arch)
 {
     ArchID = arch;
 }
@@ -117,7 +117,7 @@ bool EquipDesc::GetTemporary() const
 }
 
 // Retail: 0x06309ad0
-unsigned EquipDesc::GetArchID() const
+GameArchetypeID EquipDesc::GetArchID() const
 {
     return ArchID;
 }
@@ -155,7 +155,7 @@ void EquipDesc::SetOwner(int newOwner)
 // Retail: 0x06309b90
 double EquipDesc::GetCargoSpaceOccupied() const
 {
-    if (ArchID == 0)
+    if (ArchID == NO_ARCHETYPE_ID)
         return 0.0;
     if (Hardpoint.Value != CARGO_BAY_HP_NAME.Value && !CmnCobject::g_ExternalEquipmentUsesHold)
         return 0.0;
@@ -167,7 +167,7 @@ double EquipDesc::GetCargoSpaceOccupied() const
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Equipment 0x%08x of a cargo item does not exist; the "
                   "item occupies no cargo space\n",
-                  __FILE__, __LINE__, ArchID);
+                  __FILE__, __LINE__, (unsigned int)ArchID);
         }
         return 0.0;
     }
@@ -243,7 +243,7 @@ int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
 }
 
 // Retail: 0x0630a350
-EquipDesc* EquipDescVector::TraverseEquipmentType(unsigned type, EquipDesc const* prev)
+EquipDesc* EquipDescVector::TraverseEquipmentType(GameArchetypeID type, EquipDesc const* prev)
 {
     for (EquipDesc& item : m_Items)
     {
@@ -370,7 +370,7 @@ EquipDesc const* EquipDescList::FindEquipmentItem(CacheString const& hp) const
 }
 
 // Retail: 0x0630a710
-EquipDesc* EquipDescList::TraverseEquipmentType(unsigned type, EquipDesc const* prev)
+EquipDesc* EquipDescList::TraverseEquipmentType(GameArchetypeID type, EquipDesc const* prev)
 {
     for (EquipDesc& item : m_Items)
     {
@@ -386,14 +386,14 @@ EquipDesc* EquipDescList::TraverseEquipmentType(unsigned type, EquipDesc const* 
 }
 
 // Retail: 0x0630a750
-EquipDesc const* EquipDescList::TraverseEquipmentType(unsigned type, EquipDesc const* prev) const
+EquipDesc const* EquipDescList::TraverseEquipmentType(GameArchetypeID type, EquipDesc const* prev) const
 {
     return const_cast<EquipDescList*>(this)->TraverseEquipmentType(type, prev);
 }
 
 // The difference has a sign: a healthier item wins over one that is closer to targetHealth.
 // Retail: 0x0630a790
-EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, float targetHealth) const
+EquipDesc const* EquipDescList::FindMatchingCargo(GameArchetypeID type, int needCount, float targetHealth) const
 {
     if (ArchIsCombinable(type))
     {
@@ -437,4 +437,4 @@ template class COMMON_API std::list<EquipDesc>;
 template class COMMON_API std::vector<EquipDesc>;
 
 // Exported for the other modules.
-template class COMMON_API WeightedVector<unsigned int>;
+template class COMMON_API WeightedVector<ReputationGroupID>;

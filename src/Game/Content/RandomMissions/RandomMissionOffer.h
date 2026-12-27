@@ -78,8 +78,8 @@ public:
     int McCostume = 0;
     unsigned int VoiceID = 0;
     unsigned int OfferBase = 0;
-    int OfferGroup = -1;
-    unsigned int HostileGroup = NO_AFFILIATION;
+    ReputationGroupID OfferGroup = NO_AFFILIATION;
+    ReputationGroupID HostileGroup = NO_AFFILIATION;
     float Difficulty = 0.0f;                    // difficulty number shown to the player
     int Reward = 0;
     float RepHit = 0.0f;

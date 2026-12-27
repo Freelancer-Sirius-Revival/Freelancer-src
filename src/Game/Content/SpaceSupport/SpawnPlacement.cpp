@@ -161,7 +161,7 @@ namespace
     Vector const ANYWHERE = {0.0f, 0.0f, 0.0f};
     constexpr float NO_RANGE_LIMIT = -1.0f;
 
-    std::set<unsigned int> s_ReportedPathlessZones;
+    std::set<SpaceZoneID> s_ReportedPathlessZones;
 
     // Logs each zone once.
     void LogPathlessPatrolZone(CSystemInfo const* system, SystemZone const* zone, char const* problem)
@@ -174,7 +174,7 @@ namespace
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: System %s: zone 0x%08x has a patrol_path encounter but %s; "
                 "its formations are not placed on a path\n",
-                __FILE__, __LINE__, systemName, zone->ZoneID, problem);
+                __FILE__, __LINE__, systemName, (unsigned int)zone->ZoneID, problem);
     }
 
     void AddOtherPlayerSpheres(CSystemInfo* system, SpawnRequest const* request,
@@ -713,7 +713,7 @@ namespace
     // Retail: 0x06f65900
     bool PlaceAtDock(SpawnRequest const* request, CSystemInfo* system,
                      ArrivalFlags const* methods, SpawnPlan* plan,
-                     unsigned int faction, std::list<ContentNpcShipParams> const* blocks)
+                     ReputationGroupID faction, std::list<ContentNpcShipParams> const* blocks)
     {
         constexpr float MOORING_DOCK_SEARCH_RANGE = 4000.0f;
         constexpr int DOCK_TARGET_PICKS = 3;
@@ -1018,7 +1018,7 @@ namespace
 bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* system,
                                  SystemZone const* zone, double zoneCreationDistance,
                                  ArrivalFlags methods, SpawnPlan* plan,
-                                 unsigned int faction,
+                                 ReputationGroupID faction,
                                  std::list<ContentNpcShipParams>* blocks)
 {
     if (request->Arrival)
@@ -1090,7 +1090,7 @@ namespace
     {
         unsigned int const mask = OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_STATION | OBJ_AIRLOCK_GATE |
                                   OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING;
-        unsigned int const affiliation = leader->ReputationHandle->GetAffiliation();
+        ReputationGroupID const affiliation = leader->ReputationHandle->GetAffiliation();
         return system->PickDockTarget(leader->ClassIDs, affiliation, excludeID,
                                       position, range, mask);
     }
@@ -1209,7 +1209,7 @@ namespace
     {
         constexpr float SECOND_TARGET_MIN_DISTANCE_SQ = 5000.0f;
         PatrolPath* path = plan->Path;
-        unsigned int const affiliation = leader.ReputationHandle->GetAffiliation();
+        ReputationGroupID const affiliation = leader.ReputationHandle->GetAffiliation();
         PathPointRange const range = GetTargetRange(*plan, true);
         GuideTargets targets;
         targets.Destination = system->PickPathDockTarget(

@@ -26,7 +26,7 @@ namespace
 {
     DecompPluginHost const* s_Host = nullptr;
     // The client id of the player whose command runs.
-    unsigned int s_Player = 0;
+    GameClientID s_Player = NO_CLIENT_ID;
 } // namespace
 
 namespace ConsoleServer
@@ -41,7 +41,7 @@ namespace ConsoleServer
         return *s_Host->Server;
     }
 
-    unsigned int Player()
+    GameClientID Player()
     {
         return s_Player;
     }
@@ -83,7 +83,7 @@ namespace
     // Shows a display list in the chat window of the player whose command runs.
     void PostToPlayer(void const* rdl, unsigned int size)
     {
-        s_Host->Server->SendChat(s_Player, 0, rdl, size);
+        s_Host->Server->SendChat((unsigned int)s_Player, 0, rdl, size);
     }
 
     int __cdecl OnSubmitChat(void* /*context*/, void* args)
@@ -108,7 +108,7 @@ namespace
             return DECOMP_CONTINUE;
         Console::CommandInfo const& command = Console::COMMANDS[index];
 
-        s_Player = sender;
+        s_Player = (GameClientID)sender;
         wchar_t line[0x200];
         _snwprintf_s(line, sizeof(line) / sizeof(line[0]), _TRUNCATE,
                      *rest != L'\0' ? L"%s %s" : L"%s", command.Name, rest);
@@ -120,7 +120,7 @@ namespace
             handler(rest);
         else
             Printf(COLOUR_ERROR, L"%s is not available.", command.Name);
-        s_Player = 0;
+        s_Player = NO_CLIENT_ID;
         return DECOMP_SKIP;
     }
 
@@ -128,12 +128,12 @@ namespace
     // arrived there.
     int __cdecl OnUpdate(void* /*context*/, void* /*args*/)
     {
-        unsigned int const player = PendingMovePlayer();
-        if (player == 0)
+        GameClientID const player = PendingMovePlayer();
+        if (player == NO_CLIENT_ID)
             return DECOMP_CONTINUE;
         s_Player = player;
         RunPendingMove();
-        s_Player = 0;
+        s_Player = NO_CLIENT_ID;
         return DECOMP_CONTINUE;
     }
 
@@ -172,5 +172,5 @@ void __cdecl DecompPluginDetach(void)
     FreeResourceText();
     Console::SetOutput(nullptr, nullptr);
     s_Host = nullptr;
-    s_Player = 0;
+    s_Player = NO_CLIENT_ID;
 }

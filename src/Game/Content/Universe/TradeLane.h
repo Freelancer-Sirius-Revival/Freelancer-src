@@ -43,7 +43,7 @@ struct TradeLaneRingInfo
     Transform Placement;
     unsigned int PrevRing;          // by nickname; 0 for none
     unsigned int NextRing;          // by nickname; 0 for none
-    unsigned int Reputation;        // 0 for none
+    ReputationGroupID Reputation;   // 0 for none
 };
 
 struct TradeLaneRing
@@ -51,7 +51,7 @@ struct TradeLaneRing
     unsigned int ObjectID;
     Vector Position;
     Transform Placement;           // the translation is zero
-    unsigned int Reputation;        // -1 for a ring that is read from the live objects
+    ReputationGroupID Reputation;   // -1 for a ring that is read from the live objects
 
     // Id 0 and reputation -1.
     void InitEmpty();

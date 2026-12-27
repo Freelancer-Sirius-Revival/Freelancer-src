@@ -81,7 +81,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject const* do
     // the AI ships
     for (CSrvGameObject const* const obj : m_Ships)
     {
-        if (obj->Csimple()->GetOwnerPlayer() != 0)
+        if (obj->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
             continue;
         BehaviorLeftSystemEvent departure;
         departure.ShipID = shipObj->GetID();
@@ -105,7 +105,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject const* do
 
     dockingShip->DockedObjID = dock->GetID();
 
-    if (shipObj->Csimple()->GetOwnerPlayer() != 0)
+    if (shipObj->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
     {
         if ((dock->GetTypeBits() & OBJ_JUMP_GATE) == 0 && (dock->GetTypeBits() & OBJ_JUMP_HOLE) == 0)
             return;
@@ -144,7 +144,7 @@ void CStarSystem::ArriveShip(CSrvGameObject* obj, CSrvGameObject const* jumpObj,
     if (jumpObj != nullptr)
         bits = jumpObj->GetTypeBits();
 
-    if (obj->Csimple()->GetOwnerPlayer() == 0)
+    if (obj->Csimple()->GetOwnerPlayer() == NO_CLIENT_ID)
     {
         CObject* const raw = obj->GetCObject();
         CShip* const cs = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
@@ -204,7 +204,7 @@ void CStarSystem::CollectDockableSolars(std::list<CSrvGameObject*>& out, unsigne
 // Retail: 0x06d0cee0
 void CStarSystem::Launch(CSrvGameObject* shipObj, CSrvGameObject const* dock, int dockPortIndex)
 {
-    if (shipObj->Csimple()->GetOwnerPlayer() != 0)
+    if (shipObj->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               __FILE__, __LINE__,
@@ -235,7 +235,7 @@ void CStarSystem::NotifyObjectLeft(unsigned int objID)
 // Retail: 0x06d0d000
 void CStarSystem::RemoveShip(CSrvGameObject* obj, PhySys::CreateParms* outParms)
 {
-    unsigned int const owner = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const owner = obj->Csimple()->GetOwnerPlayer();
 
     // not to the owner
     for (CObserver& view : m_Players)
@@ -379,7 +379,7 @@ void CStarSystem::SendComm(unsigned int senderID, unsigned int receiverID, unsig
 
     for (CObserver& view : m_Players)
     {
-        unsigned int const playerID = view.GetPlayerID();
+        GameClientID const playerID = view.GetPlayerID();
         if (!g_Players.IsValid(playerID))
             continue;
         unsigned int const shipID = g_Players[playerID].ShipObjectID;
@@ -418,11 +418,11 @@ void CStarSystem::SendComm(unsigned int senderID, unsigned int receiverID, unsig
     }
 }
 
-unsigned int CStarSystem::ReportTradelane(pub::Controller::TradelaneMessage const& message,
+GameClientID CStarSystem::ReportTradelane(pub::Controller::TradelaneMessage const& message,
                                           BehaviorTradelaneEvent const& event)
 {
     bool const entering = event.EnteringLane != 0;
-    unsigned int player = 0;
+    GameClientID player = NO_CLIENT_ID;
     for (CSrvGameObject const* const obj : m_Ships)
     {
         if (obj->GetID() == message.ShipID)
@@ -440,7 +440,7 @@ unsigned int CStarSystem::ReportTradelane(pub::Controller::TradelaneMessage cons
                 continue;
         }
 
-        if (obj->Csimple()->GetOwnerPlayer() != 0)
+        if (obj->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
             continue;
         if (!entering && obj->IsDestroyed())
             continue;
@@ -469,14 +469,14 @@ void CStarSystem::NotifyGoTradelane(unsigned int shipID, unsigned int entranceID
     event.ExitID = secondRingID;
     event.ShipID = shipID;
 
-    unsigned int const player = ReportTradelane(message, event);
+    GameClientID const player = ReportTradelane(message, event);
 
     GoTradelaneInfo record = {};
     record.ObjectID = shipID;
     record.TradelaneRing1 = entranceID;
     record.TradelaneRing2 = secondRingID;
     record.MidLane = midLane;
-    ForEachViewer(shipID, player, [&](unsigned int playerID)
+    ForEachViewer(shipID, player, [&](GameClientID playerID)
                   { g_ClientInterface->SendCommonGoTradeLane(playerID, record); });
 }
 
@@ -500,16 +500,16 @@ void CStarSystem::NotifyStopTradelane(unsigned int shipID, unsigned int entrance
     event.ExitRequested = 0;
     event.ShipID = shipID;
 
-    unsigned int const player = ReportTradelane(message, event);
+    GameClientID const player = ReportTradelane(message, event);
 
-    ForEachViewer(shipID, player, [&](unsigned int playerID)
+    ForEachViewer(shipID, player, [&](GameClientID playerID)
                   { g_ClientInterface->SendCommonStopTradeLane(playerID, shipID, entranceID, exitID); });
 }
 
 // Not to sourceClient, who has fired.
 // Retail: 0x06d0e2e0
 void CStarSystem::NotifyFireWeapon(unsigned int const& objID, std::vector<unsigned short> const& equipIDs,
-                                    Vector const& target, int sourceClient)
+                                    Vector const& target, GameClientID sourceClient)
 {
     FireWeaponInfo info;
     info.ObjectID = objID;
@@ -517,7 +517,7 @@ void CStarSystem::NotifyFireWeapon(unsigned int const& objID, std::vector<unsign
 
     info.Hardpoints = equipIDs;
 
-    ForEachViewer(objID, (unsigned int)sourceClient, [&](unsigned int playerID)
+    ForEachViewer(objID, sourceClient, [&](GameClientID playerID)
                   { g_ClientInterface->SendCommonFireWeapon(playerID, info); });
 }
 
@@ -526,35 +526,35 @@ void CStarSystem::NotifyFireWeapon(unsigned int const& objID, std::vector<unsign
 
 // Retail: 0x06d0e500
 void CStarSystem::NotifyActivateEquip(unsigned int const& objID, unsigned short const& equipID,
-                                       bool activate, int const& sourceClient)
+                                       bool activate, GameClientID const& sourceClient)
 {
     ActivateEquipInfo record = {};
     record.ObjectID = objID;
     record.EquipID = equipID;
     record.Activate = activate;
-    ForEachViewer(objID, (unsigned int)sourceClient, [&](unsigned int playerID)
+    ForEachViewer(objID, sourceClient, [&](GameClientID playerID)
                   { g_ClientInterface->SendCommonActivateEquip(playerID, record); });
 }
 
 // Retail: 0x06d0e580
 void CStarSystem::NotifyCruise(unsigned int const& objID, bool engage, bool instant,
-                               int const& sourceClient)
+                               GameClientID const& sourceClient)
 {
     ActivateCruiseInfo record = {};
     record.ObjectID = objID;
     record.Activate = engage;
     record.DisruptCruise = instant;
-    ForEachViewer(objID, (unsigned int)sourceClient, [&](unsigned int playerID)
+    ForEachViewer(objID, sourceClient, [&](GameClientID playerID)
                   { g_ClientInterface->SendCommonActivateCruise(playerID, record); });
 }
 
 // Retail: 0x06d0e600
-void CStarSystem::NotifyThrusters(unsigned int const& objID, bool activate, int const& sourceClient)
+void CStarSystem::NotifyThrusters(unsigned int const& objID, bool activate, GameClientID const& sourceClient)
 {
     ActivateThrustersInfo record = {};
     record.ObjectID = objID;
     record.Activate = activate;
-    ForEachViewer(objID, (unsigned int)sourceClient, [&](unsigned int playerID)
+    ForEachViewer(objID, sourceClient, [&](GameClientID playerID)
                   { g_ClientInterface->SendCommonActivateThrusters(playerID, record); });
 }
 
@@ -562,12 +562,12 @@ void CStarSystem::NotifyThrusters(unsigned int const& objID, bool activate, int 
 // Retail: 0x06d0e670
 void CStarSystem::NotifySetTarget(unsigned int const& objID, unsigned short const& subObjID,
                                    IObjRW const* target, unsigned short const& subTarget,
-                                   int const& sourceClient)
+                                   GameClientID const& sourceClient)
 {
     CSrvGameObject const* const obj = Server_LookupGameObject(objID);
     for (CObserver& view : m_Players)
     {
-        if (view.GetPlayerID() == (unsigned int)sourceClient)
+        if (view.GetPlayerID() == sourceClient)
             continue;
         if (obj == nullptr)
             continue;
@@ -587,13 +587,13 @@ void CStarSystem::NotifySetTarget(unsigned int const& objID, unsigned short cons
 // Retail: 0x06d0e750
 void CStarSystem::BroadcastFuse(ServerBurnFuseInfo const& info)
 {
-    ForEachViewer(info.ObjectID, 0, [&](unsigned int playerID)
+    ForEachViewer(info.ObjectID, NO_CLIENT_ID, [&](GameClientID playerID)
                   { g_ClientInterface->SendServerBurnFuse(playerID, info); });
 }
 
 // Each player gets only the targets that he sees. An empty list is sent, too.
 // Retail: 0x06d0e7a0
-void CStarSystem::SendTractorObjects(unsigned int const& skipPlayerID, TractorObjectsInfo const& info)
+void CStarSystem::SendTractorObjects(GameClientID const& skipPlayerID, TractorObjectsInfo const& info)
 {
     for (CObserver& view : m_Players)
     {
@@ -621,7 +621,7 @@ void CStarSystem::SendTractorObjects(unsigned int const& skipPlayerID, TractorOb
 // Adds to an existing stack when possible; mission cargo always gets its own. Returns the id of
 // the stack, or SUBOBJ_ID_NONE.
 // Retail: 0x06d0e8d0
-unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
+unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, GameArchetypeID archID,
                                      unsigned int count, float health, bool mission)
 {
     CECargo const* stack = nullptr;
@@ -652,10 +652,10 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
         }
     }
 
-    unsigned int const sessionID = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const sessionID = obj->Csimple()->GetOwnerPlayer();
     unsigned int const objID = obj->GetID();
-    PlayerSlot* slot = (sessionID != 0) ? PlayerDB_GetPlayer(sessionID) : nullptr;
-    if (slot != nullptr && (slot->ClientID == 0 || slot->ShipObjectID != objID))
+    PlayerSlot* slot = (sessionID != NO_CLIENT_ID) ? PlayerDB_GetPlayer(sessionID) : nullptr;
+    if (slot != nullptr && (slot->ClientID == NO_CLIENT_ID || slot->ShipObjectID != objID))
         slot = nullptr;
 
     if (stack != nullptr)
@@ -741,9 +741,9 @@ void CStarSystem::RemoveCargo(CSrvGameObject const* obj, unsigned short equipID,
     wire.SetCount((int)cargo->GetCount());
     wire.SetStatus((float)cargo->GetRelativeHealth());
 
-    unsigned int const sessionID = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const sessionID = obj->Csimple()->GetOwnerPlayer();
     unsigned int const objID = obj->GetID();
-    if (sessionID != 0 && g_Players.IsValidShipOwner(sessionID, objID))
+    if (sessionID != NO_CLIENT_ID && g_Players.IsValidShipOwner(sessionID, objID))
         g_Players[sessionID].RemoveEquipment(equipID, count, /*bNotify*/false);
 
     for (CObserver& view : m_Players)
@@ -762,7 +762,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
 
     Archetype::CEquipmentArchetype const* const contents = cl->ContentsArch();
     unsigned int const units = cl->GetUnits();
-    unsigned int const contentsArchID = contents->GetID();
+    GameArchetypeID const contentsArchID = contents->GetID();
     unsigned int take = space;
     if (take > units)
         take = units;
@@ -819,7 +819,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     }
 
     // In single player the ship of the player keeps its tractor target.
-    if (!(ship->Csimple()->GetOwnerPlayer() != 0 && SinglePlayer()))
+    if (!(ship->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID && SinglePlayer()))
     {
         CObject* const raw = ship->GetCObject();
         CShip* const shipCobj = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
@@ -837,10 +837,10 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
 // Retail: 0x06d0efe0
 void CStarSystem::UseItem(CSrvGameObject const* obj, unsigned short equipID, int count)
 {
-    unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
     unsigned int const objID = obj->GetID();
 
-    if (ownerPlayer != 0 && g_Players.IsValidShipOwner(ownerPlayer, objID))
+    if (ownerPlayer != NO_CLIENT_ID && g_Players.IsValidShipOwner(ownerPlayer, objID))
         g_Players[ownerPlayer].RemoveEquipment(equipID, count, false);
 
     PayloadServerUseItem rec;
@@ -859,7 +859,7 @@ void CStarSystem::UseItem(CSrvGameObject const* obj, unsigned short equipID, int
 // Retail: 0x06d0f0c0
 void CStarSystem::NotifyJettison(CSrvGameObject const* obj, unsigned short equipID, int count)
 {
-    unsigned int const owner = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const owner = obj->Csimple()->GetOwnerPlayer();
     unsigned int const objID = obj->GetID();
     if (g_Players.IsValidShipOwner(owner, objID))
         g_Players[owner].RemoveEquipment(equipID, count, false);
@@ -878,7 +878,7 @@ void CStarSystem::NotifyJettison(CSrvGameObject const* obj, unsigned short equip
 }
 
 // Retail: 0x06d0f190
-void CStarSystem::CollectCreatedOwners(unsigned int playerID, std::set<unsigned int>* owners)
+void CStarSystem::CollectCreatedOwners(GameClientID playerID, std::set<GameClientID>* owners)
 {
     for (CObserver& view : m_Players)
     {

@@ -48,7 +48,7 @@ struct ShipViewHPEntry
 // The hp type of an equipment, HP_TYPE_GUN for guns, turrets and torpedoes. 0 for an unknown one, 1
 // without a hp type. Also returns the archetype in outWeapon or outShield for a weapon or a shield
 // generator, null otherwise.
-int ShipViewEquipmentHPClass(unsigned archID, Archetype::CEquipmentArchetype const** outWeapon,
+int ShipViewEquipmentHPClass(GameArchetypeID archID, Archetype::CEquipmentArchetype const** outWeapon,
                              Archetype::CEquipmentArchetype const** outShield);
 int ShipViewEquipDescHPClass(EquipDesc const* desc, Archetype::CEquipmentArchetype const** outWeapon,
                              Archetype::CEquipmentArchetype const** outShield);
@@ -101,14 +101,14 @@ public:
     void SelectHPClass(int hpClass, Archetype::CEquipmentArchetype const* weapon,
                        Archetype::CEquipmentArchetype const* shield, bool flag);
     void SelectEquipDesc(EquipDesc const* desc, bool flag);
-    void SelectGood(unsigned goodID, bool flag);
+    void SelectGood(TradeGoodID goodID, bool flag);
     // Null when not found.
     char const* GetHardpointOfInstance(long itemInstance) const;
     // -1 when not found or empty.
     long GetInstanceOnHardpoint(char const* name) const;
     char const* FindHardpointForEquipDesc(EquipDesc const* desc, bool firstMatch) const;
     // A hardpoint that can take the item, null for none. firstMatch also accepts an occupied one.
-    char const* FindHardpointForGood(unsigned goodID, bool firstMatch) const;
+    char const* FindHardpointForGood(TradeGoodID goodID, bool firstMatch) const;
     // Calculates m_ScreenRect; setCamera also sets the viewport of the camera.
     void ComputeScreenRect(Vector const* position, bool setCamera);
     // Of the hp types from the last CollectHPTypes.

@@ -15,7 +15,7 @@
 namespace
 {
     // The player if on a base with a character, else null.
-    PlayerData* DockedPlayer(unsigned int clientID)
+    PlayerData* DockedPlayer(GameClientID clientID)
     {
         if (!g_Players.IsValid(clientID))
             return nullptr;
@@ -29,10 +29,10 @@ namespace
 unsigned int __cdecl ServerPluginAddEquipment(unsigned int clientID, unsigned int archID, int count,
                                               float health, char const* hardpoint, int mission)
 {
-    PlayerData* const player = DockedPlayer(clientID);
+    PlayerData* const player = DockedPlayer((GameClientID)clientID);
     // The test of health also refuses NaN.
     if (player == nullptr || count <= 0 || !(health >= 0.0f && health <= 1.0f) ||
-        Archetype::GetEquipment(archID) == nullptr)
+        Archetype::GetEquipment((GameArchetypeID)archID) == nullptr)
     {
         return 0;
     }
@@ -42,7 +42,7 @@ unsigned int __cdecl ServerPluginAddEquipment(unsigned int clientID, unsigned in
         mountedAt.Value = StringAlloc(hardpoint, false);
 
     long long const oldValue = player->TotalEquipmentValue();
-    unsigned short const equipID = player->AddEquipment(archID, mountedAt, count, health,
+    unsigned short const equipID = player->AddEquipment((GameArchetypeID)archID, mountedAt, count, health,
                                                         hardpoint != nullptr, mission != 0,
                                                         /*notify*/true);
     if (equipID == SUBOBJ_ID_NONE)
@@ -51,7 +51,7 @@ unsigned int __cdecl ServerPluginAddEquipment(unsigned int clientID, unsigned in
 
     EquipDesc owned;
     owned.SetID(SUBOBJ_ID_NONE);
-    owned.SetArchID(archID);
+    owned.SetArchID((GameArchetypeID)archID);
     owned.SetHardpoint(mountedAt);
     owned.SetCount(count);
     owned.SetStatus(health);
@@ -64,7 +64,7 @@ unsigned int __cdecl ServerPluginAddEquipment(unsigned int clientID, unsigned in
 // The ship of the snapshot stays, so that a ship changed during this visit is still tested.
 int __cdecl ServerPluginSetEquipment(unsigned int clientID, void const* equipment)
 {
-    PlayerData* const player = DockedPlayer(clientID);
+    PlayerData* const player = DockedPlayer((GameClientID)clientID);
     if (player == nullptr || equipment == nullptr)
         return 0;
     long long const oldValue = player->TotalEquipmentValue();

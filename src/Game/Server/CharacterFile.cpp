@@ -171,14 +171,14 @@ struct CRepGroupRelationsCB : public ::Reputation::CRepGroupCB
 {
 private:
     PlayerData::SavedCharacter* m_Record;
-    unsigned int m_GroupID;
+    ReputationGroupID m_GroupID;
 
 public:
     void SetRecord(PlayerData::SavedCharacter* value) { m_Record = value; }
-    void SetGroupID(unsigned int value) { m_GroupID = value; }
+    void SetGroupID(ReputationGroupID value) { m_GroupID = value; }
 
     // Retail: 0x06d46f10
-    char Execute(unsigned const* otherGroupID) override
+    char Execute(ReputationGroupID const* otherGroupID) override
     {
         float feeling = 0.0f;
         ::Reputation::GetFeelingsTowards(*otherGroupID, m_GroupID, feeling);
@@ -230,8 +230,8 @@ void LoadTimestampKey(INIReader const& reader, PlayerData::SavedCharacter& recor
 bool LoadShipKey(INIReader& reader, PlayerData::SavedCharacter& record, char const* path)
 {
     // Ids are written as unsigned numbers, which the atoi of the UCRT would limit to 0x7fffffff.
-    record.ShipArchetype = (unsigned int)MsvcrtAtoi(reader.GetValueString());
-    if (record.ShipArchetype == 0)
+    record.ShipArchetype = (GameArchetypeID)MsvcrtAtoi(reader.GetValueString());
+    if (record.ShipArchetype == NO_ARCHETYPE_ID)
     {
         IDString nickname;
         nickname.ID = CreateID(reader.GetValueString());
@@ -373,7 +373,7 @@ void LoadCollisionGroupKey(INIReader& reader, PlayerData::SavedCharacter const& 
 {
     CacheString name;
     name.Value = StringAlloc(reader.GetValueString(0), false);
-    if (record.ShipArchetype == 0)
+    if (record.ShipArchetype == NO_ARCHETYPE_ID)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: collision_group %s specified BEFORE ship. Skipping.",
               __FILE__, __LINE__, name.Value);
@@ -1010,11 +1010,11 @@ void PlayerData::WriteSaveLocation(FILE* out, WrittenState& written)
 
 void PlayerData::WriteSaveShip(FILE* out) const
 {
-    Archetype::CShipArchetype const* const ship = ShipArchetype != 0 ? Archetype::GetShip(ShipArchetype) : nullptr;
+    Archetype::CShipArchetype const* const ship = ShipArchetype != NO_ARCHETYPE_ID ? Archetype::GetShip(ShipArchetype) : nullptr;
     if (ship != nullptr)
     {
         char archBuf[32];
-        sprintf_s(archBuf, "%u", ship->GetID());
+        sprintf_s(archBuf, "%u", (unsigned int)ship->GetID());
         fprintf(out, "%s = %s\n", "ship_archetype", archBuf);
         if (RelativeHealth < 1.0f)
             fprintf(out, "%s = %g\n", "hull_status", (double)RelativeHealth);
@@ -1077,7 +1077,7 @@ void PlayerData::UpdateSavedCharacter(WrittenState const& written)
 void PlayerData::WriteSaveReputation(FILE* out, WrittenState& written) const
 {
     written.Relations.resize(VIBE_RELATION_CAPACITY);
-    unsigned int affiliation = NO_AFFILIATION;
+    ReputationGroupID affiliation = NO_AFFILIATION;
     unsigned char relationCount = 0;
     FmtStr unusedNameA;
     FmtStr unusedNameB;
@@ -1274,7 +1274,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
 // Copies the record into the slot and creates the reputation again. The base gives the system.
 void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
-                                       unsigned int sessionID)
+                                       GameClientID sessionID)
 {
     CurrentBase = record.BaseID;
     if (IsSetID(record.BaseID))
@@ -1338,7 +1338,7 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
 
 // Sends a VisitedStateHeader and one VisitedStateEntry for each visit. rpclocal frees the block.
 // Retail: 0x06d4b520
-void PlayerData::SendVisitedState(unsigned int sessionID)
+void PlayerData::SendVisitedState(GameClientID sessionID)
 {
     unsigned int const count = (unsigned int)VisitMap.size();
     unsigned int const size = count * sizeof(VisitedStateEntry) + sizeof(VisitedStateHeader);
@@ -1397,7 +1397,7 @@ void PlayerData::ApplyMissionLogUpdate(unsigned char* data, int dataLen)
 
 // Sends a MissionLogDataHeader and the entries. rpclocal frees the block.
 // Retail: 0x06d50740
-void PlayerData::SendMissionLog(unsigned int sessionID)
+void PlayerData::SendMissionLog(GameClientID sessionID)
 {
     int size = (int)sizeof(MissionLogDataHeader);
     for (FmtStr const& entry : MissionLog)
@@ -1415,7 +1415,7 @@ void PlayerData::SendMissionLog(unsigned int sessionID)
 }
 
 bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
-                                         unsigned int sessionID)
+                                         GameClientID sessionID)
 {
     char accountDir[MAX_PATH];
     Server_BuildAccountDir(accountDir, AccountName);

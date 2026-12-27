@@ -46,7 +46,7 @@
 
 namespace
 {
-    unsigned s_NNMissionMessageGood = 0;
+    TradeGoodID s_NNMissionMessageGood = NO_GOOD_ID;
     unsigned s_NNMissionMessageScanner = 0;   // object id
     // POP_UP_BUTTON_* bits
     unsigned s_NNMissionMessageButtons = 0;
@@ -101,7 +101,7 @@ void NNMissionMessageDestroy()
 
 // The number in the notice is that of the first stack of the good.
 // Retail: 0x0048a180
-void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
+void NNMissionMessageShowScanNotice(unsigned scannerID, TradeGoodID goodID)
 {
     s_NNMissionMessageScanner = scannerID;
     s_NNMissionMessageGood = goodID;
@@ -395,15 +395,15 @@ intptr_t CNNMissionMessage::OnControlNotify(WinControlNotify event, CWinControl*
     if (sender == m_DropCargoButton)
     {
         // Drops the whole stack. Equipment that is mounted or belongs to a mission stays.
-        unsigned const arch = Good2Arch(s_NNMissionMessageGood);
-        if (arch != 0)
+        GameArchetypeID const arch = Good2Arch(s_NNMissionMessageGood);
+        if (arch != NO_ARCHETYPE_ID)
         {
             EquipDesc const* const desc = FindPlayerNonMissionEquip(arch);
             IObjRW* const player = GetPlayerObjRW();
             if (desc != nullptr && !desc->Equipped && player != nullptr)
             {
                 IObjAffect* const affect = player;
-                affect->JettisonCargo(desc->ID, desc->Count, (int)GetPlayerConnectionID());
+                affect->JettisonCargo(desc->ID, desc->Count, GetPlayerConnectionID());
             }
         }
     }

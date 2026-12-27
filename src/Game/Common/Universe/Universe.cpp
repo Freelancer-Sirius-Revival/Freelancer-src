@@ -80,7 +80,7 @@ namespace
 
     std::map<StarSystemID, CSystem> s_Systems;
     std::map<unsigned, CBase> s_Bases;
-    std::map<unsigned, CZone> s_Zones;
+    std::map<SpaceZoneID, CZone> s_Zones;
     std::map<unsigned, StarSystemID> s_GateSystems;
 
     // The positions of GetFirst and GetNext.
@@ -345,7 +345,7 @@ void CZone::ReadZoneValues(INIReader& reader)
         if (reader.IsValue("nickname") || reader.IsValue("name"))
         {
             // The nickname is only for the log.
-            m_NicknameID = CreateNicknameID(reader.GetValueString());
+            m_NicknameID = (SpaceZoneID)CreateNicknameID(reader.GetValueString());
         }
         else if (reader.IsValue("pos"))
         {
@@ -404,7 +404,7 @@ void CZone::ReadZoneValues(INIReader& reader)
             {
                 char const* const fileName = reader.GetFileName();
                 IDString zoneID;
-                zoneID.ID = m_NicknameID;
+                zoneID.ID = (unsigned int)m_NicknameID;
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: drag modifier should be >= 1.0  in zone (%s) in file (%s)",
                       __FILE__, __LINE__, zoneID.GetLogString(), fileName);
@@ -455,9 +455,9 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("faction"))
         {
-            unsigned int const factionID = MakeID(reader.GetValueString(0));
+            ReputationGroupID const factionID = (ReputationGroupID)MakeID(reader.GetValueString(0));
             float const weight = reader.GetValueFloat(1);
-            m_Population.Items.push_back(std::pair<unsigned int, float>(factionID, weight));
+            m_Population.Items.push_back(std::pair<ReputationGroupID, float>(factionID, weight));
         }
         else if (reader.IsValue("path_label"))
         {
@@ -484,12 +484,12 @@ namespace
     // mesh handle then.
     Universe::IZone* InsertZone(CZone& record)
     {
-        if (record.GetNicknameID() == 0)
+        if (record.GetNicknameID() == NO_ZONE_ID)
             return nullptr;
 
-        unsigned const nicknameID = record.GetNicknameID();
-        std::pair<std::map<unsigned, CZone>::iterator, bool> const inserted =
-            s_Zones.emplace(nicknameID, std::move(record));
+        SpaceZoneID const zoneID = record.GetNicknameID();
+        std::pair<std::map<SpaceZoneID, CZone>::iterator, bool> const inserted =
+            s_Zones.emplace(zoneID, std::move(record));
         if (!inserted.second)
             return nullptr;
         return &inserted.first->second;
@@ -634,7 +634,7 @@ namespace
         unsigned nicknameID = 0;
         unsigned baseID = 0;
         int idsName = 0;
-        unsigned archetypeID = 0;
+        GameArchetypeID archetypeID = NO_ARCHETYPE_ID;
         StarSystemID gotoID = NO_SYSTEM_ID;
         unsigned char visit = 0;
         bool sawGoto = false;
@@ -658,7 +658,7 @@ namespace
             }
             else if (reader.IsValue("archetype"))
             {
-                archetypeID = CreateID(reader.GetValueString(0));
+                archetypeID = (GameArchetypeID)CreateID(reader.GetValueString(0));
             }
             else if (reader.IsValue("pos"))
             {
@@ -683,7 +683,7 @@ namespace
         if (sawGoto)
         {
             IDString archName;
-            archName.ID = archetypeID;
+            archName.ID = (unsigned int)archetypeID;
             unsigned gateType = Universe::SOLAR_GATE_NONE;
             Archetype::CSolarArchetype const* solarArch = Archetype::GetSolarByName(archName);
             if (solarArch != nullptr)
@@ -791,63 +791,63 @@ namespace
             }
             else if (reader.IsValue("ship_sml_01"))
             {
-                record->ShipSml[0] = CreateID(reader.GetValueString());
+                record->ShipSml[0] = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_sml_02"))
             {
-                record->ShipSml[1] = CreateID(reader.GetValueString());
+                record->ShipSml[1] = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_sml_03"))
             {
-                record->ShipSml[2] = CreateID(reader.GetValueString());
+                record->ShipSml[2] = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_mdm_01"))
             {
-                record->ShipMdm[0] = CreateID(reader.GetValueString());
+                record->ShipMdm[0] = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_mdm_02"))
             {
-                record->ShipMdm[1] = CreateID(reader.GetValueString());
+                record->ShipMdm[1] = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_mdm_03"))
             {
-                record->ShipMdm[2] = CreateID(reader.GetValueString());
+                record->ShipMdm[2] = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_lrg_01"))
             {
-                record->ShipLrg[0] = CreateID(reader.GetValueString());
+                record->ShipLrg[0] = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_lrg_02"))
             {
-                record->ShipLrg[1] = CreateID(reader.GetValueString());
+                record->ShipLrg[1] = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("ship_lrg_03"))
             {
-                record->ShipLrg[2] = CreateID(reader.GetValueString());
+                record->ShipLrg[2] = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("terrain_tiny"))
             {
-                record->TerrainTiny = CreateID(reader.GetValueString());
+                record->TerrainTiny = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("terrain_sml"))
             {
-                record->TerrainSml = CreateID(reader.GetValueString());
+                record->TerrainSml = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("terrain_mdm"))
             {
-                record->TerrainMdm = CreateID(reader.GetValueString());
+                record->TerrainMdm = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("terrain_lrg"))
             {
-                record->TerrainLrg = CreateID(reader.GetValueString());
+                record->TerrainLrg = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("terrain_dyna_01"))
             {
-                record->TerrainDyna01 = CreateID(reader.GetValueString());
+                record->TerrainDyna01 = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("terrain_dyna_02"))
             {
-                record->TerrainDyna02 = CreateID(reader.GetValueString());
+                record->TerrainDyna02 = (GameArchetypeID)CreateID(reader.GetValueString());
             }
             else if (reader.IsValue("autosave_forbidden"))
             {
@@ -928,34 +928,34 @@ namespace
 
 namespace Archetype
 {
-    unsigned __cdecl GetAsteroidID(IDString const& name)
+    GameArchetypeID __cdecl GetAsteroidID(IDString const& name)
     {
-        return name.ID;
+        return (GameArchetypeID)name.ID;
     }
 
-    unsigned __cdecl GetDynamicAsteroidID(IDString const& name)
+    GameArchetypeID __cdecl GetDynamicAsteroidID(IDString const& name)
     {
-        return name.ID;
+        return (GameArchetypeID)name.ID;
     }
 
-    unsigned __cdecl GetEquipmentID(IDString const& name)
+    GameArchetypeID __cdecl GetEquipmentID(IDString const& name)
     {
-        return name.ID;
+        return (GameArchetypeID)name.ID;
     }
 
-    unsigned __cdecl GetShipID(IDString const& name)
+    GameArchetypeID __cdecl GetShipID(IDString const& name)
     {
-        return name.ID;
+        return (GameArchetypeID)name.ID;
     }
 
-    unsigned __cdecl GetSimpleID(IDString const& name)
+    GameArchetypeID __cdecl GetSimpleID(IDString const& name)
     {
-        return name.ID;
+        return (GameArchetypeID)name.ID;
     }
 
-    unsigned __cdecl GetSolarID(IDString const& name)
+    GameArchetypeID __cdecl GetSolarID(IDString const& name)
     {
-        return name.ID;
+        return (GameArchetypeID)name.ID;
     }
 
 }
@@ -1131,13 +1131,13 @@ namespace Universe
     }
 
     // Retail: 0x0633c310
-    IZone const* __cdecl GetZone(unsigned nicknameID)
+    IZone const* __cdecl GetZone(SpaceZoneID zoneID)
     {
-        std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
+        std::map<SpaceZoneID, CZone>::iterator found = s_Zones.find(zoneID);
         if (found == s_Zones.end())
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_zone(%d) failed", __FILE__, __LINE__,
-                  nicknameID);
+                  (unsigned int)zoneID);
             return nullptr;
         }
         return &found->second;
@@ -1147,8 +1147,8 @@ namespace Universe
     IZone const* __cdecl GetZone(char const* nickname)
     {
         char const* name = nickname;
-        unsigned nicknameID = CreateID(nickname);
-        std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
+        SpaceZoneID const zoneID = (SpaceZoneID)CreateID(nickname);
+        std::map<SpaceZoneID, CZone>::iterator found = s_Zones.find(zoneID);
         if (found == s_Zones.end())
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_zone(%s) failed", __FILE__, __LINE__,
@@ -1161,8 +1161,8 @@ namespace Universe
     IZone* __cdecl GetNonConstZone(char const* nickname)
     {
         char const* name = nickname;
-        unsigned nicknameID = CreateID(nickname);
-        std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
+        SpaceZoneID const zoneID = (SpaceZoneID)CreateID(nickname);
+        std::map<SpaceZoneID, CZone>::iterator found = s_Zones.find(zoneID);
         if (found == s_Zones.end())
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_non_const_zone(%s) failed", __FILE__, __LINE__, name);
@@ -1171,12 +1171,12 @@ namespace Universe
         return &found->second;
     }
 
-    IZone* __cdecl GetNonConstZone(unsigned nicknameID)
+    IZone* __cdecl GetNonConstZone(SpaceZoneID zoneID)
     {
-        std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
+        std::map<SpaceZoneID, CZone>::iterator found = s_Zones.find(zoneID);
         if (found == s_Zones.end())
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_non_const_zone(%d) failed", __FILE__, __LINE__, nicknameID);
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_non_const_zone(%d) failed", __FILE__, __LINE__, (unsigned int)zoneID);
             return nullptr;
         }
         return &found->second;

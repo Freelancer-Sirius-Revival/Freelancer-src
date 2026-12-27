@@ -2098,8 +2098,8 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
         if (GetPerfOptionSlot(PERF_SLOT_DIFFICULTY_SCALE) != scale)
         {
             SetPerfOptionValue(option, scale);
-            unsigned const connection = GetPlayerConnectionID();
-            if (g_Server != nullptr && connection != 0)
+            GameClientID const connection = GetPlayerConnectionID();
+            if (g_Server != nullptr && connection != NO_CLIENT_ID)
                 g_Server->ReqDifficultyScale(scale, connection);
         }
         if (row < 0)

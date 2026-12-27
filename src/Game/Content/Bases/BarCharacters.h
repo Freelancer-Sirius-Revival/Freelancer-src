@@ -32,10 +32,10 @@ class CBarBribeOffer : public CContentRefObject
 {
 public:
     int Price = 0;                  // rounded, in credits
-    unsigned int Group = 0;
+    ReputationGroupID Group = NO_AFFILIATION;
     // The hostile groups the offer text names, NO_AFFILIATION for none.
     static constexpr unsigned int HOSTILE_GROUP_COUNT = 3;
-    unsigned int IDs[HOSTILE_GROUP_COUNT] = {};
+    ReputationGroupID IDs[HOSTILE_GROUP_COUNT] = {};
     float Discount = 0.0f;          // reputation missing to the target of a bribe
     // Mad-lib id of the offer text.
     int TextIDs = 0;
@@ -93,11 +93,11 @@ struct BarCharacterDesc
 {
     BarCharacterDesc();
     // The name, faction, looks and voice of npc. Role, Fidget and Nickname stay empty.
-    BarCharacterDesc(NpcCharacterDesc const& npc, unsigned int playerID, unsigned int roomID,
+    BarCharacterDesc(NpcCharacterDesc const& npc, GameClientID playerID, unsigned int roomID,
                      int placement);
 
-    unsigned int PlayerID;              // the only player who sees the character
-    unsigned int Affiliation;
+    GameClientID PlayerID;              // the only player who sees the character
+    ReputationGroupID Affiliation;
     int IndividualName;
     Costume Appearance;
     unsigned int Voice;
@@ -124,10 +124,10 @@ struct BarCharacter
     unsigned long Behavior;         // -1 for none
     unsigned int CharacterID;
     unsigned int RoomID;
-    unsigned int Affiliation;
+    ReputationGroupID Affiliation;
     int Placement;
     FixedString<32> Role;
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     CostumeGender Gender;
     unsigned int Voice;
     IDString Nickname;
@@ -147,7 +147,7 @@ extern std::map<int, CContentBase*> g_BarSceneBases;
 // A placement reserved for one player, counted once per scene.
 struct BarPlacementLock
 {
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     int Placement;
     int Count;
 };
@@ -159,13 +159,13 @@ struct BaseRoomState
     BarCharacterList Characters;
     std::list<BarCharacterList::iterator> CharacterRefs;   // one per visit of a player
 
-    bool HasLock(unsigned int playerID, int placement) const;
-    bool HasCharacter(unsigned int playerID, int placement) const;
-    void AddLock(unsigned int playerID, int placement);
+    bool HasLock(GameClientID playerID, int placement) const;
+    bool HasCharacter(GameClientID playerID, int placement) const;
+    void AddLock(GameClientID playerID, int placement);
     // The character of playerID with this role (case-insensitive).
-    bool FindCharacter(FixedString<32> const& role, unsigned int playerID,
+    bool FindCharacter(FixedString<32> const& role, GameClientID playerID,
                        BarCharacterList::iterator* outCharacter);
-    int CountCharacters(unsigned int playerID) const;
+    int CountCharacters(GameClientID playerID) const;
 };
 
 // One role of an RTC script.
@@ -183,7 +183,7 @@ struct BarScene
 {
     CContentBase* Base;
     int SceneID;
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     unsigned int RoomID;
     std::vector<int> Placements;
     std::vector<BarCharacterList::iterator> Characters;

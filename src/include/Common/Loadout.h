@@ -16,7 +16,7 @@ namespace Loadout
     {
         unsigned NicknameID;
         // The ship of the "archetype" line, 0 without one. Only the single player console uses it.
-        unsigned ShipArchetypeID;
+        GameArchetypeID ShipArchetypeID;
         EquipDescVector Items;
         // Gives the items their ids.
         SubObjectID::EquipIDMaker IDMaker;

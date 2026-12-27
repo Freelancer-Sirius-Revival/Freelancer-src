@@ -323,7 +323,7 @@ unsigned int CDebugFreeSystemPacket::Decode(const unsigned char* buffer,
 }
 
 CMunitionCollisionPacket::CMunitionCollisionPacket()
-    : CDAPacket(FLPACKET_CLIENT_MUNCOLLISION), ProjectileArchID(0), AttackerID(0), ObjectID(0),
+    : CDAPacket(FLPACKET_CLIENT_MUNCOLLISION), ProjectileArchID(NO_ARCHETYPE_ID), AttackerID(0), ObjectID(0),
       SubObjID(SUBOBJ_ID_NONE), HitPosition{0.0f, 0.0f, 0.0f} {}
 
 CObjectCollisionPacket::CObjectCollisionPacket()

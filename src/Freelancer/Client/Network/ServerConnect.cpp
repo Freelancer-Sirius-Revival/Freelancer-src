@@ -105,7 +105,7 @@ void ShutdownServerConnection()
             g_Server = nullptr;
             g_ChatServer = nullptr;
         }
-        SetPlayerConnectionID(0);
+        SetPlayerConnectionID(NO_CLIENT_ID);
     }
     TeardownConnectLists();
     CleanUpDatabases();

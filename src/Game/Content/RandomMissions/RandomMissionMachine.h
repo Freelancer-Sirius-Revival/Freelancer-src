@@ -142,10 +142,10 @@ public:
     int Units = 0;                                  // that nobody has picked up
     RmLootKind Kind = RM_LOOT_NONE;
     RmCriticalLootMode CriticalLootMode = RM_CRITICAL_LOOT_NONE;
-    unsigned int HolderID = 0;                      // player id, 0 for nobody
+    GameClientID HolderID = NO_CLIENT_ID;           // player id, 0 for nobody
     unsigned short CargoSlot = 0;
     // Known once the loot is picked up.
-    unsigned int GoodID = 0;
+    TradeGoodID GoodID = NO_GOOD_ID;
 };
 
 // Does not own the records.
@@ -221,7 +221,7 @@ public:
 
     // A value of 0 matches everything.
     CRmRecordList Query(RmCriticalLootMode criticalLootMode, RmLootKind kind,
-                        unsigned int parentID, RmRecordState state, unsigned int holderID);
+                        unsigned int parentID, RmRecordState state, GameClientID holderID);
 
     CRmOwnedRecordList Records;
 
@@ -302,10 +302,10 @@ public:
     // Only for the players in this machine's system.
     virtual void RefreshObjectives();
     virtual void SendPlaceholderObjectives();
-    virtual void UpdatePlayerObjectives(unsigned int playerID);
+    virtual void UpdatePlayerObjectives(GameClientID playerID);
     // The path to the first objective.
     virtual bool UpdatePathObjectives(CMissionPlayer* player, bool* changed);
-    virtual void OnPlayerJoined(unsigned int playerID);
+    virtual void OnPlayerJoined(GameClientID playerID);
     virtual void SetPlayerAttitudes(CContentPlayerState const* player);
     virtual void SpawnSolars(std::list<RmSolarSpawn> const* solars);
     virtual bool SpawnSolar(RmSolarSpawn const* solar);
@@ -317,7 +317,7 @@ public:
     virtual void OnSucceeded() = 0;
 
     std::vector<CContentPlayerState*>* GetMissionPlayers() const;
-    std::map<unsigned int, CContentPlayerState*>* GetMissionPlayerMap() const;
+    std::map<GameClientID, CContentPlayerState*>* GetMissionPlayerMap() const;
 
 protected:
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
@@ -436,10 +436,10 @@ private:
     void OnFlaggedShipsLost(unsigned int objectID);
     bool HasTargetObjectives();
     bool HasLootObjective();
-    void SendSystemConversations(unsigned int playerID, StarSystemID systemID);
+    void SendSystemConversations(GameClientID playerID, StarSystemID systemID);
     // Adds or extends the kill objective for the targets of a spawned group.
     void MarkGroupTargets(CRmRecordList const* members, CRmObjectiveMap* map);
-    bool IsMissionPlayer(unsigned int playerID) const;
+    bool IsMissionPlayer(GameClientID playerID) const;
     // Removes the countdown when nothing else is active. False while another objective is.
     bool DropLoneCountdown();
     // Removes the countdown, which belongs to no objective map, and deletes it.

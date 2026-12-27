@@ -131,8 +131,8 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
     IServer* const server = GetLocalServerInterface();
     if (server == nullptr)
         return;
-    server->MineAsteroid(systemID, pos, loot->DynamicLootContainerID.ID,
-                         loot->DynamicLootCommodityID.ID, quantity, GetPlayerConnectionID());
+    server->MineAsteroid(systemID, pos, (GameArchetypeID)loot->DynamicLootContainerID.ID,
+                         (GameArchetypeID)loot->DynamicLootCommodityID.ID, quantity, GetPlayerConnectionID());
 }
 
 // Also without an explosion archetype.

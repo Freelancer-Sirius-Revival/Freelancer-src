@@ -145,16 +145,16 @@ public:
     COMMON_API int AppendVoid(void const* data);  // retail: append_void
 
     COMMON_API void AppendBase(const unsigned int& id);  // retail: append_base
-    COMMON_API void AppendGood(const unsigned int& id);  // retail: append_good
+    COMMON_API void AppendGood(const TradeGoodID& id);   // retail: append_good
     COMMON_API void AppendInstallation(int id);  // retail: append_installation
     COMMON_API void AppendInt(unsigned int value);  // retail: append_int
     COMMON_API void AppendLoot(int id);  // retail: append_loot
-    COMMON_API void AppendRepGroup(const unsigned int& id);  // retail: append_rep_group
+    COMMON_API void AppendRepGroup(const ReputationGroupID& id);  // retail: append_rep_group
     COMMON_API void AppendRepInstance(const int& id);  // retail: append_rep_instance
     COMMON_API void AppendSpaceobjID(const unsigned int& id);  // retail: append_spaceobj_id
     COMMON_API void AppendString(unsigned int id);  // retail: append_string
     COMMON_API void AppendSystem(const StarSystemID& id);  // retail: append_system
-    COMMON_API void AppendZoneID(const unsigned int& id);  // retail: append_zone_id
+    COMMON_API void AppendZoneID(const SpaceZoneID& id);  // retail: append_zone_id
 
     COMMON_API int Flatten(void* dest, unsigned int maxSize) const;  // retail: flatten
     COMMON_API int Unflatten(void const* src, unsigned int size);  // retail: unflatten

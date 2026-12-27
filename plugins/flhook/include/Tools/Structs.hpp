@@ -6,7 +6,7 @@ struct CARGO_INFO
 {
 	uint iId;
 	int iCount;
-	uint iArchId;
+	GameArchetypeID iArchId;
 	float fStatus;
 	bool bMission;
 	bool bMounted;
@@ -57,7 +57,7 @@ struct CLIENT_INFO
 	std::list<MONEY_FIX> lstMoneyFix;
 
 	// anticheat
-	uint iTradePartner;
+	GameClientID iTradePartner;
 
 	// change cruise disruptor behaviour
 	bool bCruiseActivated;
@@ -95,7 +95,7 @@ struct CLIENT_INFO
 	uint iConnects; // incremented when player connects
 
 	// Group
-	uint iGroupId;
+	PlayerGroupID iGroupId;
 
 	// other
 	std::wstring wscHostname;
@@ -139,7 +139,7 @@ typedef struct _DPN_CONNECTION_INFO
 
 struct PlayerInfo
 {
-	uint client;
+	GameClientID client;
 	std::wstring character;
 	std::wstring wscBase;
 	std::wstring wscSystem;
@@ -280,7 +280,7 @@ struct LootableZone
 struct Light
 {
 	std::string nickname;
-	uint archId;
+	GameArchetypeID archId;
 	float bulbSize;
 	float glowSize;
 	float intensity;

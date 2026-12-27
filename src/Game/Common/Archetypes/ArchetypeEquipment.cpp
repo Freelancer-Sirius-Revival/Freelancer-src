@@ -150,7 +150,7 @@ namespace Archetype
 
         if (reader.IsValue("inherit"))
         {
-            unsigned nicknameID = CreateID(reader.GetValueString());
+            GameArchetypeID nicknameID = (GameArchetypeID)CreateID(reader.GetValueString());
             CEquipmentArchetype const* donor = g_EquipmentDB.Get(nicknameID);
             if (donor != nullptr)
             {

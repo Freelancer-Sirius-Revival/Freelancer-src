@@ -100,7 +100,7 @@ namespace
     // 0 when there is no text for the reason.
     unsigned NoMissionsIDs()
     {
-        if (GetPlayerShipArchetypeID() == 0)
+        if (GetPlayerShipArchetypeID() == NO_ARCHETYPE_ID)
             return IDS_FUNCTION_NEEDS_SHIP;
         switch (s_NoMissionsReason)
         {

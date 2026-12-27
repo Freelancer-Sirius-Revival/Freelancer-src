@@ -44,7 +44,7 @@ namespace
 
 // Retail: 0x06264950
 MarketGoodInfo::MarketGoodInfo()
-    : GoodID(0)
+    : GoodID(NO_GOOD_ID)
     , Price(DEFAULT_PRICE_MULT)
     , MinInventory(0)
     , MaxInventory(0)
@@ -92,7 +92,7 @@ unsigned BaseData::GetStartLocation() const
 }
 
 // Retail: 0x06261dc0
-std::map<unsigned, MarketGoodInfo> const* BaseData::GetMarket() const
+std::map<TradeGoodID, MarketGoodInfo> const* BaseData::GetMarket() const
 {
     return &Market;
 }
@@ -111,7 +111,7 @@ std::list<RoomData*> const* BaseData::GetConstRoomDataList() const
 
 // Only default values leave an existing entry as it is.
 // Retail: 0x06264b60
-void BaseData::SetMarketGood(unsigned goodID, int minInventory, int maxInventory,
+void BaseData::SetMarketGood(TradeGoodID goodID, int minInventory, int maxInventory,
                                TransactionType type, float priceMult, float minLevel,
                                float minRep)
 {
@@ -127,7 +127,7 @@ void BaseData::SetMarketGood(unsigned goodID, int minInventory, int maxInventory
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Base %s: market good %s does not exist; the market "
               "entry is not set\n",
-              __FILE__, __LINE__, FormatLogID(BaseID, true), FormatLogID(goodID, true));
+              __FILE__, __LINE__, FormatLogID(BaseID, true), FormatLogID((unsigned int)goodID, true));
         return;
     }
 
@@ -333,7 +333,7 @@ namespace
     // the base and a line with only default values are left out.
     void ReadMarketGoodLine(INIReader& reader, BaseData* base)
     {
-        unsigned goodID = 0;
+        TradeGoodID goodID = NO_GOOD_ID;
         CGoodInfo const* info = GoodList::FindByNickname(reader.GetValueString(0));
         if (info != nullptr)
             goodID = info->ID;
@@ -358,7 +358,7 @@ namespace
         if (!reader.IsValueEmpty(6))
             valuePriceMult = reader.GetValueFloat(6);
 
-        if (goodID == 0 || base == nullptr)
+        if (goodID == NO_GOOD_ID || base == nullptr)
             return;
 
         // A later line replaces an earlier one.

@@ -206,7 +206,7 @@ namespace Plugins::BountyHunt
 			return;
 		}
 
-		ClientId clientTarget = ToInt(target);
+		ClientId clientTarget = (GameClientID)ToInt(target);
 		if (!Hk::Client::IsValidClientID(clientTarget) || Hk::Client::IsInCharSelectMenu(clientTarget))
 		{
 			PrintUserCmdText(client, L"Error: Invalid client id.");
@@ -236,7 +236,7 @@ namespace Plugins::BountyHunt
 	 */
 	void BillCheck(ClientId& client, ClientId& killer)
 	{
-		if (killer == 0 || client == killer)
+		if (killer == NO_CLIENT_ID || client == killer)
 		{
 			for (const auto& bounty : global->bountyHunt)
 			{

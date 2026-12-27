@@ -119,7 +119,7 @@ void NewsBroadcastDescription::Init()
     Text.Reset();
     LogoTexture = nullptr;
     AudioName = nullptr;
-    Filter = 0;
+    Filter = NO_CLIENT_ID;
 }
 
 NewsItem::NewsItem()
@@ -227,10 +227,10 @@ namespace
         CContentBase* base = FindContentBaseInfo(msg->BaseID);
         if (state == nullptr || base == nullptr)
             return;
-        unsigned int shipID = 0;
-        pub::Player::GetShipID(msg->PlayerID, shipID);
+        GameArchetypeID shipArchID = NO_ARCHETYPE_ID;
+        pub::Player::GetShipID(msg->PlayerID, shipArchID);
         BaseVisit visit;
-        if (shipID != 0)
+        if (shipArchID != NO_ARCHETYPE_ID)
             BuildMissionVendorOffers(base, &visit, state);
         unsigned int const baseID = base->BaseID;
         for (NewsItem& item : g_NewsItems)
@@ -245,12 +245,12 @@ namespace
             visit.NewsHandles.push_back(handle);
         }
         // The visit takes over the offers of the local copy.
-        g_BaseVisits.insert(std::pair<unsigned int const, BaseVisit>(msg->PlayerID, visit));
+        g_BaseVisits.insert(std::pair<GameClientID const, BaseVisit>(msg->PlayerID, visit));
     }
 
     void CBaseSupport::OnBaseExit(pub::Controller::BaseMessage const* msg)
     {
-        std::map<unsigned int, BaseVisit>::iterator visit = g_BaseVisits.find(msg->PlayerID);
+        std::map<GameClientID, BaseVisit>::iterator visit = g_BaseVisits.find(msg->PlayerID);
         if (visit != g_BaseVisits.end())
         {
             for (unsigned long& handle : visit->second.NewsHandles)
@@ -323,7 +323,7 @@ namespace
     bool AcceptVendorOffer(pub::Controller::MissionResponseMessage const& response,
                            CContentPlayerState* state)
     {
-        std::map<unsigned int, BaseVisit>::iterator visit = g_BaseVisits.find(response.PlayerID);
+        std::map<GameClientID, BaseVisit>::iterator visit = g_BaseVisits.find(response.PlayerID);
         if (visit == g_BaseVisits.end())
             return false;
         std::list<BaseVendorOffer>& offers = visit->second.VendorOffers;
@@ -401,7 +401,7 @@ namespace
         case pub::Controller::Message::PLAYER_MISSION_CHANGED:
         {
             // Both messages start with the player id.
-            unsigned int const playerID =
+            GameClientID const playerID =
                 static_cast<pub::Controller::LocationMessage const*>(parms)->PlayerID;
             CContentPlayerState const* state = FindContentPlayerState(playerID);
             if (state != nullptr)
@@ -419,12 +419,12 @@ namespace
     }
 } // namespace
 
-std::map<unsigned int, BaseVisit> g_BaseVisits;
+std::map<GameClientID, BaseVisit> g_BaseVisits;
 
 // Retail: 0x06eb55c0
 void __cdecl RefreshMissionVendorOffers(CContentPlayerState* state)
 {
-    std::map<unsigned int, BaseVisit>::iterator visit = g_BaseVisits.find(state->GetPlayerID());
+    std::map<GameClientID, BaseVisit>::iterator visit = g_BaseVisits.find(state->GetPlayerID());
     if (visit == g_BaseVisits.end())
         return;
     ClearMissionVendorOffers(&visit->second);

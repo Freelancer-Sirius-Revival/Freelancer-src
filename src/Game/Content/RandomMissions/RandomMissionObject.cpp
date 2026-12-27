@@ -114,7 +114,7 @@ CRandomMissionObject::~CRandomMissionObject()
 
 // Random missions send objectives only when they change.
 // Retail: 0x06f4b650
-CMissionPlayer* CRandomMissionObject::GetOrCreatePlayer(unsigned int playerID)
+CMissionPlayer* CRandomMissionObject::GetOrCreatePlayer(GameClientID playerID)
 {
     CMissionPlayer* record = CMissionObject::GetOrCreatePlayer(playerID);
     if (record != nullptr && record->GetForceResendObjectives())
@@ -124,24 +124,24 @@ CMissionPlayer* CRandomMissionObject::GetOrCreatePlayer(unsigned int playerID)
 
 // Players who were in the mission before stay in m_PlayerNames.
 // Retail: 0x06f4c3b0
-void CRandomMissionObject::SetPlayer(unsigned int playerID)
+void CRandomMissionObject::SetPlayer(GameClientID playerID)
 {
     m_PlayerStateMap.clear();
     m_PlayerStates.clear();
     CMissionObject::SetPlayer(playerID);
-    if (playerID == 0)
+    if (playerID == NO_CLIENT_ID)
     {
-        PlayerID = 0;
+        PlayerID = NO_CLIENT_ID;
         PlayerState = nullptr;
         return;
     }
-    std::vector<unsigned int> members;
+    std::vector<GameClientID> members;
     PlayerState->GetGroupMembers(&members);
     for (int index = 0; index < (int)members.size(); ++index)
     {
         CContentPlayerState* state = FindContentPlayerState(members[index]);
         m_PlayerStateMap.insert(
-            std::map<unsigned int, CContentPlayerState*>::value_type(members[index], state));
+            std::map<GameClientID, CContentPlayerState*>::value_type(members[index], state));
         m_PlayerStates.push_back(state);
         std::wstring name;
         state->GetName(&name);
@@ -182,7 +182,7 @@ void CRandomMissionObject::OnMissionSucceed()
         if (state->GetShipObject() != nullptr)
             pub::Audio::SetMusic(state->GetPlayerID(), music);
     }
-    unsigned int const group = (unsigned int)m_Data->OfferGroup;
+    ReputationGroupID const group = m_Data->OfferGroup;
     float const rate = GetFactionEventRate(group, FACTION_EVENT_RANDOM_MISSION_SUCCESS);
     ChangeGroupReputationAlways(group, rate);
     CMissionObject::OnMissionSucceed();
@@ -195,7 +195,7 @@ std::vector<CContentPlayerState*>* CRandomMissionObject::GetPlayerStates()
 }
 
 // Retail: 0x06f4b6d0
-std::map<unsigned int, CContentPlayerState*>* CRandomMissionObject::GetPlayerStateMap()
+std::map<GameClientID, CContentPlayerState*>* CRandomMissionObject::GetPlayerStateMap()
 {
     return &m_PlayerStateMap;
 }
@@ -273,7 +273,7 @@ void CRandomMissionObject::FailMission(RmFailReason reason)
         if (state->GetShipObject() != nullptr)
             pub::Audio::SetMusic(state->GetPlayerID(), music);
     }
-    unsigned int const group = (unsigned int)m_Data->OfferGroup;
+    ReputationGroupID const group = m_Data->OfferGroup;
     float const rate = GetFactionEventRate(group, reason == RM_FAIL_LEFT_GROUP
         ? FACTION_EVENT_RANDOM_MISSION_ABORTION : FACTION_EVENT_RANDOM_MISSION_FAILURE);
     ChangeGroupReputation(group, rate, reason != RM_FAIL_LEFT_GROUP);
@@ -285,9 +285,9 @@ void CRandomMissionObject::FailMission(RmFailReason reason)
 }
 
 // Retail: 0x06f4c830
-void CRandomMissionObject::RemoveMissionPlayer(unsigned int playerID, RmFailReason reason)
+void CRandomMissionObject::RemoveMissionPlayer(GameClientID playerID, RmFailReason reason)
 {
-    unsigned int const group = (unsigned int)m_Data->OfferGroup;
+    ReputationGroupID const group = m_Data->OfferGroup;
     float const rate = GetFactionEventRate(group, reason == RM_FAIL_LEFT_GROUP
         ? FACTION_EVENT_RANDOM_MISSION_ABORTION : FACTION_EVENT_RANDOM_MISSION_FAILURE);
     ChangePlayerReputation(playerID, group, rate, false, true);
@@ -299,7 +299,7 @@ void CRandomMissionObject::RemoveMissionPlayer(unsigned int playerID, RmFailReas
     if (!m_PlayerStateMap.empty())
         CMissionObject::SetPlayer(m_PlayerStateMap.begin()->first);
     else
-        CMissionObject::SetPlayer(0);
+        CMissionObject::SetPlayer(NO_CLIENT_ID);
     CContentPlayerState* state = FindContentPlayerState(playerID);
     if (state == nullptr)
         return;
@@ -325,7 +325,7 @@ void CRandomMissionObject::RefreshAllObjectives()
 
 // Sends the objectives only when one has changed.
 // Retail: 0x06f4b720
-void CRandomMissionObject::RefreshObjectives(unsigned int playerID)
+void CRandomMissionObject::RefreshObjectives(GameClientID playerID)
 {
     CMissionPlayer* record = GetOrCreatePlayer(playerID);
     if (record == nullptr)
@@ -450,22 +450,22 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
 
 // Each player name and faction counts once unless force is set.
 // Retail: 0x06f4cd50
-void CRandomMissionObject::ChangePlayerReputation(unsigned int playerID, unsigned int group,
+void CRandomMissionObject::ChangePlayerReputation(GameClientID playerID, ReputationGroupID group,
                                                   float delta, bool force, bool empathy)
 {
     if (!force && HasReputationEntry(playerID, group))
         return;
     std::wstring name;
     pub::Player::GetName(playerID, name);
-    std::pair<std::wstring, unsigned int> const entry(name, group);
-    m_ReputationChanges.insert(std::multimap<std::wstring, unsigned int>::value_type(entry));
+    std::pair<std::wstring, ReputationGroupID> const entry(name, group);
+    m_ReputationChanges.insert(std::multimap<std::wstring, ReputationGroupID>::value_type(entry));
     int reputation = 0;
     pub::Player::GetRep(playerID, reputation);
     ApplyFactionReputationChange(reputation, delta, group, empathy);
 }
 
 // Retail: 0x06f4cf50
-void CRandomMissionObject::ChangePlayerReputationAlways(unsigned int playerID, unsigned int group,
+void CRandomMissionObject::ChangePlayerReputationAlways(GameClientID playerID, ReputationGroupID group,
                                                         float delta)
 {
     int reputation = 0;
@@ -474,14 +474,14 @@ void CRandomMissionObject::ChangePlayerReputationAlways(unsigned int playerID, u
 }
 
 // Retail: 0x06f4cf80
-void CRandomMissionObject::ChangeGroupReputation(unsigned int group, float delta, bool empathy)
+void CRandomMissionObject::ChangeGroupReputation(ReputationGroupID group, float delta, bool empathy)
 {
     for (auto const& [playerID, player] : m_PlayerStateMap)
         ChangePlayerReputation(playerID, group, delta, false, empathy);
 }
 
 // Retail: 0x06f4d010
-void CRandomMissionObject::ChangeGroupReputationAlways(unsigned int group, float delta)
+void CRandomMissionObject::ChangeGroupReputationAlways(ReputationGroupID group, float delta)
 {
     for (auto const& [playerID, player] : m_PlayerStateMap)
         ChangePlayerReputationAlways(playerID, group, delta);
@@ -490,11 +490,11 @@ void CRandomMissionObject::ChangeGroupReputationAlways(unsigned int group, float
 // Also true for an entry of a player whose name comes later, so such a player blocks the
 // change.
 // Retail: 0x06f4d090
-bool CRandomMissionObject::HasReputationEntry(unsigned int playerID, unsigned int group)
+bool CRandomMissionObject::HasReputationEntry(GameClientID playerID, ReputationGroupID group)
 {
     std::wstring name;
     pub::Player::GetName(playerID, name);
-    std::multimap<std::wstring, unsigned int>::iterator it = m_ReputationChanges.lower_bound(name);
+    std::multimap<std::wstring, ReputationGroupID>::iterator it = m_ReputationChanges.lower_bound(name);
     if (it != m_ReputationChanges.end() && name < it->first)
         it = m_ReputationChanges.end();
     for (; it != m_ReputationChanges.end(); ++it)
@@ -507,9 +507,9 @@ bool CRandomMissionObject::HasReputationEntry(unsigned int playerID, unsigned in
 
 // An unknown base counts as a base in this system.
 // Retail: 0x06f4be60
-void CRandomMissionObject::UpdatePlayerSystemFlags(unsigned int playerID, StarSystemID systemID)
+void CRandomMissionObject::UpdatePlayerSystemFlags(GameClientID playerID, StarSystemID systemID)
 {
-    std::map<unsigned int, CContentPlayerState*>::iterator entry = m_PlayerStateMap.find(playerID);
+    std::map<GameClientID, CContentPlayerState*>::iterator entry = m_PlayerStateMap.find(playerID);
     if (entry == m_PlayerStateMap.end())
         return;
     CContentPlayerState* state = entry->second;
@@ -534,14 +534,14 @@ void CRandomMissionObject::UpdatePlayerSystemFlags(unsigned int playerID, StarSy
 
 // After a load the player has a new state.
 // Retail: 0x06f4bd30
-void CRandomMissionObject::RejoinPlayer(unsigned int playerID)
+void CRandomMissionObject::RejoinPlayer(GameClientID playerID)
 {
     CContentPlayerState* state = FindContentPlayerState(playerID);
     if (PlayerID == playerID)
         PlayerState = state;
     state->JoinMission(ControllerID, state->GetPlayerID(), false, 0);
     m_PlayerStateMap.insert(
-        std::map<unsigned int, CContentPlayerState*>::value_type(playerID, nullptr))
+        std::map<GameClientID, CContentPlayerState*>::value_type(playerID, nullptr))
         .first->second = state;
     m_PlayerStates.clear();
     for (auto const& [memberID, member] : m_PlayerStateMap)
@@ -556,12 +556,12 @@ void CRandomMissionObject::RejoinPlayer(unsigned int playerID)
 
 // Alone in the group, the player aborts the mission for everybody.
 // Retail: 0x06f4c610
-void CRandomMissionObject::OnPlayerLeftGroup(unsigned int playerID)
+void CRandomMissionObject::OnPlayerLeftGroup(GameClientID playerID)
 {
-    std::map<unsigned int, CContentPlayerState*>::iterator entry = m_PlayerStateMap.find(playerID);
+    std::map<GameClientID, CContentPlayerState*>::iterator entry = m_PlayerStateMap.find(playerID);
     if (entry == m_PlayerStateMap.end())
         return;
-    std::vector<unsigned int> members;
+    std::vector<GameClientID> members;
     entry->second->GetGroupMembers(&members);
     if (members.size() > 1)
         pub::Player::RemoveFromGroup(playerID);
@@ -571,7 +571,7 @@ void CRandomMissionObject::OnPlayerLeftGroup(unsigned int playerID)
 
 // The mission text is shown only to the new player.
 // Retail: 0x06f4caa0
-void CRandomMissionObject::AddGroupMember(unsigned int playerID)
+void CRandomMissionObject::AddGroupMember(GameClientID playerID)
 {
     if (m_PlayerStateMap.find(playerID) != m_PlayerStateMap.end())
         return;
@@ -580,20 +580,20 @@ void CRandomMissionObject::AddGroupMember(unsigned int playerID)
     if (!m_PlayerStates[0]->IsGroupMember(playerID))
         return;
     CContentPlayerState* found = FindContentPlayerState(playerID);
-    std::map<unsigned int, CContentPlayerState*>::iterator entry =
+    std::map<GameClientID, CContentPlayerState*>::iterator entry =
         m_PlayerStateMap.insert(
-            std::map<unsigned int, CContentPlayerState*>::value_type(playerID, found))
+            std::map<GameClientID, CContentPlayerState*>::value_type(playerID, found))
             .first;
     CContentPlayerState* state = entry->second;
     m_PlayerStates.push_back(state);
     std::wstring name;
     state->GetName(&name);
     AddPlayerName(name);
-    state->JoinMission(ControllerID, 0, false, 0);
+    state->JoinMission(ControllerID, NO_CLIENT_ID, false, 0);
     CMissionPlayer* const record = GetOrCreatePlayer(state->GetPlayerID());
     if (record != nullptr)
         record->SendPlaceholderObjective();
-    unsigned int const target = state->GetPlayerID();
+    GameClientID const target = state->GetPlayerID();
     {
         FmtStr empty;
         pub::Player::DisplayMissionMessage(target, empty, MISSION_MSG_PRUNE_HISTORY,
@@ -696,11 +696,11 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
         return true;
     }
     case Message::GROUP_MEMBER_JOINED:
-        AddGroupMember(*static_cast<unsigned int const*>(controller->DataPtr));
+        AddGroupMember(*static_cast<GameClientID const*>(controller->DataPtr));
         return true;
     case Message::PLAYER_LOGOUT:
     {
-        unsigned int const leaving = *static_cast<unsigned int const*>(controller->DataPtr);
+        GameClientID const leaving = *static_cast<GameClientID const*>(controller->DataPtr);
         if (m_PlayerStateMap.find(leaving) != m_PlayerStateMap.end())
             RemoveMissionPlayer(leaving, RM_FAIL_LOGGED_OUT);
         CMissionObject::HandleMissionMessage((Message)controller->ControllerID,
@@ -709,7 +709,7 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
     }
     case Message::GROUP_MEMBER_LEFT:
     {
-        unsigned int const leaving = *static_cast<unsigned int const*>(controller->DataPtr);
+        GameClientID const leaving = *static_cast<GameClientID const*>(controller->DataPtr);
         if (m_PlayerStateMap.find(leaving) != m_PlayerStateMap.end())
             RemoveMissionPlayer(leaving, RM_FAIL_LEFT_GROUP);
         CMissionObject::HandleMissionMessage((Message)controller->ControllerID,

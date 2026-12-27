@@ -70,7 +70,7 @@ enum ShipVoiceNotice
 };
 
 // A request that no client has sent, for example from the AI.
-constexpr int NO_SOURCE_CLIENT = -1;
+constexpr GameClientID NO_SOURCE_CLIENT = (GameClientID)-1;
 
 // The write access to an object. The functions that return int return an ObjResult, 0 for success.
 struct IObjAffect
@@ -111,29 +111,29 @@ struct IObjAffect
     virtual FormationRtype RemoveFollowFollower(IObjRW const* follower) = 0;
 
     virtual int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
-                        int sourceClient) = 0;
+                        GameClientID sourceClient) = 0;
     // Without targetPos the launchers fire along their barrels.
 
-    virtual int JettisonCargo(unsigned short equipID, int count, int sourceClient) = 0;
+    virtual int JettisonCargo(unsigned short equipID, int count, GameClientID sourceClient) = 0;
 
     virtual int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
-                        int sourceClient) = 0;
+                        GameClientID sourceClient) = 0;
     // OBJ_RESULT_NOT_FOUND if equipID is no tractor beam, -4 if no target is accepted.
 
-    virtual int TractorSingle(unsigned short const* equipID, IObjRW const* target, int sourceClient) = 0;
+    virtual int TractorSingle(unsigned short const* equipID, IObjRW const* target, GameClientID sourceClient) = 0;
 
     virtual int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
-                        int sourceClient) = 0;
+                        GameClientID sourceClient) = 0;
 
-    virtual int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) = 0;
+    virtual int SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient) = 0;
 
-    virtual int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) = 0;
+    virtual int ToggleItem(unsigned short const* equipID, bool activate, GameClientID sourceClient) = 0;
 
-    virtual int ToggleCruise(bool engage, bool instant, int sourceClient) = 0;
+    virtual int ToggleCruise(bool engage, bool instant, GameClientID sourceClient) = 0;
 
-    virtual int ToggleThrusters(bool activate, int sourceClient) = 0;
+    virtual int ToggleThrusters(bool activate, GameClientID sourceClient) = 0;
 
-    virtual int UseItem(unsigned short equipID, unsigned count, int sourceClient) = 0;
+    virtual int UseItem(unsigned short equipID, unsigned count, GameClientID sourceClient) = 0;
     // Removes count units of cargo, or all if there are fewer.
 
     virtual int RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
@@ -209,7 +209,7 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     Matrix const& GetOrientation() const override;  // retail: get_orientation
     long GetIndex() const override;  // retail: get_index
     unsigned int const GetID() const override;  // retail: get_id
-    int GetGoodID(unsigned& outID) const override;  // retail: get_good_id
+    int GetGoodID(TradeGoodID& outID) const override;  // retail: get_good_id
     // retail: get_archetype_extents
     int GetArchetypeExtents(Vector& minimum, Vector& maximum) const override;
     float GetMass() const override;  // retail: get_mass
@@ -260,14 +260,14 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     int IsCruiseActive(bool& outCruise, bool& outCharging) const override;
     int GetTarget(IObjRW*& outTarget) const override;  // retail: get_target
     int GetRank(Uint& outRank) const override;  // retail: get_rank
-    int GetAffiliation(Uint& outAffil) const override;  // retail: get_affiliation
+    int GetAffiliation(ReputationGroupID& outAffil) const override;  // retail: get_affiliation
     int GetType(Uint& outType) const override;  // retail: get_type
     int GetBase(Uint& outBase) const override;  // retail: get_base
     int GetDockTarget(Uint& outDock) const override;  // retail: get_dock_target
     int GetZoneProps(unsigned long& outProps) const override;  // retail: get_zone_props
     float GetScannerInterference() const override;  // retail: get_scanner_interference
     int GetPower(float& outPower) const override;  // retail: get_power
-    int GetReputation(float& outRep, Uint const& groupID) const override;  // retail: get_reputation
+    int GetReputation(float& outRep, ReputationGroupID const& groupID) const override;  // retail: get_reputation
     // retail: get_attitude_towards
     int GetAttitudeTowards(float& outAtt, IObjInspect const* other) const override;
     // retail: get_attitude_towards_symmetrical

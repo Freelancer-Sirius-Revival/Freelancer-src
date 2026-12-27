@@ -28,12 +28,12 @@ namespace
         }
     }
 
-    void HandlePlayerTrade(const CPlayerTradePacket& packet, IServer* server, unsigned int clientID)
+    void HandlePlayerTrade(const CPlayerTradePacket& packet, IServer* server, GameClientID clientID)
     {
         switch (packet.Action)
         {
         case PLAYER_TRADE_INITIATE_TRADE:
-            server->InitiateTrade(clientID, packet.TargetPlayer);
+            server->InitiateTrade(clientID, (GameClientID)packet.TargetPlayer);
             break;
         case PLAYER_TRADE_TERMINATE_TRADE:
             server->TerminateTrade(clientID, (TradeEndReason)packet.Reason);
@@ -61,7 +61,7 @@ namespace
             break;
         }
         case PLAYER_TRADE_REQUEST_TRADE:
-            server->RequestTrade(clientID, packet.TargetPlayer);
+            server->RequestTrade(clientID, (GameClientID)packet.TargetPlayer);
             break;
         case PLAYER_TRADE_ACCEPT_TRADE:
             server->AcceptTrade(clientID, packet.Accepted != 0);
@@ -70,14 +70,14 @@ namespace
             // The packet names the session to end the request for, and the sender's own id is not
             // looked at: the client sends its own id to withdraw a request and the other player's
             // id to refuse one.
-            server->StopTradeRequest(packet.TargetPlayer);
+            server->StopTradeRequest((GameClientID)packet.TargetPlayer);
             break;
         default:
             break;
         }
     }
 
-    void HandleSPObjUpdate(const CUpdateObjectPacket& packet, IServer* server, unsigned int clientID)
+    void HandleSPObjUpdate(const CUpdateObjectPacket& packet, IServer* server, GameClientID clientID)
     {
         SPObjUpdateInfo info;
         info.ObjectID = packet.ObjectID;
@@ -89,24 +89,24 @@ namespace
         server->SPObjUpdate(info, clientID);
     }
 
-    void HandleChatMsg(const CChatMsgPacket& packet, IServer*, unsigned int clientID)
+    void HandleChatMsg(const CChatMsgPacket& packet, IServer*, GameClientID clientID)
     {
         RemoteClientGetChatServer()->SubmitChat(
             ChatID((unsigned short)clientID), packet.DataSize,
             packet.Data.get(), ChatID(packet.TargetID), NO_CHAT_SYSTEM_ID);
     }
 
-    void HandleStopTradelane(const CStopTradeLanePacket& packet, IServer* server, unsigned int clientID)
+    void HandleStopTradelane(const CStopTradeLanePacket& packet, IServer* server, GameClientID clientID)
     {
         server->StopTradelane(clientID, packet.ShipID, packet.TradeLaneRing1, packet.TradeLaneRing2);
     }
 
-    void HandlePopUpDialog(const CPopUpDialogPacket& packet, IServer* server, unsigned int clientID)
+    void HandlePopUpDialog(const CPopUpDialogPacket& packet, IServer* server, GameClientID clientID)
     {
         server->PopUpDialog(clientID, (PopUpButton)packet.Buttons);
     }
 
-    void HandleLogin(const CClientLoginPacket& packet, IServer* server, unsigned int clientID)
+    void HandleLogin(const CClientLoginPacket& packet, IServer* server, GameClientID clientID)
     {
         LoginInfo info = {};
         wcsncpy(info.AccountName, packet.AccountName, _countof(info.AccountName));
@@ -118,7 +118,7 @@ namespace
     }
 
     void HandleSPMunitionCollision(const CMunitionCollisionPacket& packet,
-                                   IServer* server, unsigned int clientID)
+                                   IServer* server, GameClientID clientID)
     {
         SPMunitionCollisionInfo info;
         info.ProjectileArchID = packet.ProjectileArchID;
@@ -129,28 +129,28 @@ namespace
         server->SPMunitionCollision(info, clientID);
     }
 
-    void HandleCharacterInfoReq(const CDAPacket& packet, IServer* server, unsigned int clientID)
+    void HandleCharacterInfoReq(const CDAPacket& packet, IServer* server, GameClientID clientID)
     {
         server->CharacterInfoReq(clientID, false);
     }
 
-    void HandleCharacterSelect(const CSelectCharacterPacket& packet, IServer* server, unsigned int clientID)
+    void HandleCharacterSelect(const CSelectCharacterPacket& packet, IServer* server, GameClientID clientID)
     {
         server->CharacterSelect(packet.CharID, clientID);
     }
 
-    void HandleBaseInfoRequest(const CRequestBaseInfoPacket& packet, IServer* server, unsigned int clientID)
+    void HandleBaseInfoRequest(const CRequestBaseInfoPacket& packet, IServer* server, GameClientID clientID)
     {
         server->BaseInfoRequest(packet.ID, clientID, packet.Full != 0);
     }
 
     void HandleLocationInfoRequest(const CRequestLocationInfoPacket& packet,
-                                   IServer* server, unsigned int clientID)
+                                   IServer* server, GameClientID clientID)
     {
         server->LocationInfoRequest(packet.ID, clientID, packet.Full != 0);
     }
 
-    void HandleSPObjCollision(const CObjectCollisionPacket& packet, IServer* server, unsigned int clientID)
+    void HandleSPObjCollision(const CObjectCollisionPacket& packet, IServer* server, GameClientID clientID)
     {
         SPObjCollisionInfo info;
         info.SourceID = packet.SourceID;
@@ -161,68 +161,68 @@ namespace
         server->SPObjCollision(info, clientID);
     }
 
-    void HandleGFGoodSell(const CGFGoodSellPacket& packet, IServer* server, unsigned int clientID)
+    void HandleGFGoodSell(const CGFGoodSellPacket& packet, IServer* server, GameClientID clientID)
     {
         GFGoodSellInfo info;
         info.BaseID = packet.First;
-        info.GoodID = packet.Second;
+        info.GoodID = (TradeGoodID)packet.Second;
         info.Count = packet.Third;
         server->GFGoodSell(info, clientID);
     }
 
-    void HandleGFGoodBuy(const CGFGoodBuyPacket& packet, IServer* server, unsigned int clientID)
+    void HandleGFGoodBuy(const CGFGoodBuyPacket& packet, IServer* server, GameClientID clientID)
     {
         GFGoodBuyInfo info;
         info.BaseID = packet.First;
         info.UnusedZero = packet.Second;
-        info.GoodID = packet.Third;
+        info.GoodID = (TradeGoodID)packet.Third;
         info.Count = packet.Fourth;
         server->GFGoodBuy(info, clientID);
     }
 
-    void HandleMissionResponse(const CMissionResponsePacket& packet, IServer* server, unsigned int clientID)
+    void HandleMissionResponse(const CMissionResponsePacket& packet, IServer* server, GameClientID clientID)
     {
         server->MissionResponse(packet.OfferID, (pub::Controller::MissionOfferKind)packet.OfferKind,
                                 packet.Accepted != 0, clientID);
     }
 
-    void HandleReqEquipment(const CRequestEquipmentPacket& packet, IServer* server, unsigned int clientID)
+    void HandleReqEquipment(const CRequestEquipmentPacket& packet, IServer* server, GameClientID clientID)
     {
         EquipDescList list;
         BuildEquipDescList(packet.Equipment, list);
         server->ReqEquipment(list, clientID);
     }
 
-    void HandleReqCargo(const CRequestCargoPacket& packet, IServer* server, unsigned int clientID)
+    void HandleReqCargo(const CRequestCargoPacket& packet, IServer* server, GameClientID clientID)
     {
         EquipDescList list;
         BuildEquipDescList(packet.Equipment, list);
         server->ReqCargo(list, clientID);
     }
 
-    void HandleReqAddItem(const CRequestAddItemPacket& packet, IServer* server, unsigned int clientID)
+    void HandleReqAddItem(const CRequestAddItemPacket& packet, IServer* server, GameClientID clientID)
     {
         server->ReqAddItem(packet.ArchID, packet.Hardpoint.get(), packet.Count, packet.Health,
                            packet.Mounted != 0, clientID);
     }
 
-    void HandleReqRemoveItem(const CRequestRemoveItemPacket& packet, IServer* server, unsigned int clientID)
+    void HandleReqRemoveItem(const CRequestRemoveItemPacket& packet, IServer* server, GameClientID clientID)
     {
         server->ReqRemoveItem((unsigned short)packet.EquipID, packet.Count, clientID);
     }
 
-    void HandleReqModifyItem(const CRequestModifyItemPacket& packet, IServer* server, unsigned int clientID)
+    void HandleReqModifyItem(const CRequestModifyItemPacket& packet, IServer* server, GameClientID clientID)
     {
         server->ReqModifyItem((unsigned short)packet.EquipID, packet.Hardpoint.get(), packet.Count,
                               packet.Health, packet.Mounted != 0, clientID);
     }
 
-    void HandleSaveGame(const CSaveGamePacket& packet, IServer* server, unsigned int clientID)
+    void HandleSaveGame(const CSaveGamePacket& packet, IServer* server, GameClientID clientID)
     {
         server->SaveGame(packet.CharID, packet.Description.get(), clientID);
     }
 
-    void HandleMineAsteroid(const CMineAsteroidPacket& packet, IServer* server, unsigned int clientID)
+    void HandleMineAsteroid(const CMineAsteroidPacket& packet, IServer* server, GameClientID clientID)
     {
         Vector position;
         BitCopy(position, packet.Position);
@@ -230,17 +230,17 @@ namespace
                              packet.Quantity, clientID);
     }
 
-    void HandleTradeResponse(const CTradeResponsePacket& packet, IServer* server, unsigned int clientID)
+    void HandleTradeResponse(const CTradeResponsePacket& packet, IServer* server, GameClientID clientID)
     {
         server->TradeResponse(packet.Data.get(), (int)packet.DataSize, clientID);
     }
 
-    void HandleSPScanCargo(const CCargoScanPacket& packet, IServer* server, unsigned int clientID)
+    void HandleSPScanCargo(const CCargoScanPacket& packet, IServer* server, GameClientID clientID)
     {
         server->SPScanCargo(packet.First, packet.Second, clientID);
     }
 
-    void HandleSetManeuver(const CSetManeuverPacket& packet, IServer* server, unsigned int clientID)
+    void HandleSetManeuver(const CSetManeuverPacket& packet, IServer* server, GameClientID clientID)
     {
         SetManeuverInfo info;
         info.ShipFrom = packet.ShipFrom;
@@ -249,32 +249,32 @@ namespace
         server->SetManeuver(clientID, info);
     }
 
-    void HandleRequestEvent(const CRequestEventPacket& packet, IServer* server, unsigned int clientID)
+    void HandleRequestEvent(const CRequestEventPacket& packet, IServer* server, GameClientID clientID)
     {
         server->RequestEvent((RequestEventType)packet.EventType, packet.ShipID, packet.TargetID,
                              packet.SecondID, packet.Flag == 1, clientID);
     }
 
-    void HandleRequestCancel(const CRequestCancelPacket& packet, IServer* server, unsigned int clientID)
+    void HandleRequestCancel(const CRequestCancelPacket& packet, IServer* server, GameClientID clientID)
     {
         server->RequestCancel((RequestEventType)packet.EventType, packet.ShipID, packet.TargetID,
                               (unsigned long)packet.UnusedValue, clientID);
     }
 
     void HandleReqCollisionGroups(const CRequestCollisionGroupsPacket& packet,
-                                  IServer* server, unsigned int clientID)
+                                  IServer* server, GameClientID clientID)
     {
         server->ReqCollisionGroups(packet.Groups, clientID);
     }
 
-    void HandleCommComplete(const CCommCompletePacket& packet, IServer* server, unsigned int)
+    void HandleCommComplete(const CCommCompletePacket& packet, IServer* server, GameClientID)
     {
         server->CommComplete(packet.First, packet.Second, packet.Third,
                              (CommResult)packet.Fourth);
     }
 
     void HandleCreateNewCharacter(const CCreateNewCharacterPacket& packet,
-                                  IServer* server, unsigned int clientID)
+                                  IServer* server, GameClientID clientID)
     {
         CreateCharacterInfo info;
         wcscpy(info.Name, packet.Name);
@@ -285,12 +285,12 @@ namespace
         server->CreateNewCharacter(info, clientID);
     }
 
-    void HandleDestroyCharacter(const CDestroyCharacterPacket& packet, IServer* server, unsigned int clientID)
+    void HandleDestroyCharacter(const CDestroyCharacterPacket& packet, IServer* server, GameClientID clientID)
     {
         server->DestroyCharacter(packet.CharID, clientID);
     }
 
-    void HandleGFGoodVaporized(const CGFGoodVaporizedPacket& packet, IServer* server, unsigned int clientID)
+    void HandleGFGoodVaporized(const CGFGoodVaporizedPacket& packet, IServer* server, GameClientID clientID)
     {
         GFGoodVaporizedInfo info;
         info.UnusedValue1 = packet.First;
@@ -300,7 +300,7 @@ namespace
     }
 
     void HandleSPBadLandsObjCollision(const CBadlandsObjectCollisionPacket& packet,
-                                      IServer* server, unsigned int clientID)
+                                      IServer* server, GameClientID clientID)
     {
         SPBadLandsObjCollisionInfo info;
         info.BadLandsObjID = packet.BadLandsObjID;
@@ -309,17 +309,17 @@ namespace
         server->SPBadLandsObjCollision(info, clientID);
     }
 
-    void HandleLaunchComplete(const CLaunchCompletePacket& packet, IServer* server, unsigned int)
+    void HandleLaunchComplete(const CLaunchCompletePacket& packet, IServer* server, GameClientID)
     {
         server->LaunchComplete(packet.First, packet.Second);
     }
 
-    void HandleHail(const CHailPacket& packet, IServer* server, unsigned int)
+    void HandleHail(const CHailPacket& packet, IServer* server, GameClientID)
     {
         server->Hail(packet.First, packet.Second, (StarSystemID)packet.Third);
     }
 
-    void HandleSPRequestUseItem(const CRequestUseItemPacket& packet, IServer* server, unsigned int clientID)
+    void HandleSPRequestUseItem(const CRequestUseItemPacket& packet, IServer* server, GameClientID clientID)
     {
         SPUseItem info;
         info.ObjectID = packet.ObjectID;
@@ -328,13 +328,13 @@ namespace
         server->SPRequestUseItem(info, clientID);
     }
 
-    void HandleJumpInComplete(const CJumpInCompletePacket& packet, IServer* server, unsigned int)
+    void HandleJumpInComplete(const CJumpInCompletePacket& packet, IServer* server, GameClientID)
     {
         server->JumpInComplete((StarSystemID)packet.First, packet.Second);
     }
 
     void HandleSPRequestInvincibility(const CRequestInvincibilityPacket& packet,
-                                      IServer* server, unsigned int clientID)
+                                      IServer* server, GameClientID clientID)
     {
         server->SPRequestInvincibility(packet.ShipID, packet.Invincible != 0,
                                        (InvincibilityReason)packet.Reason, clientID);
@@ -342,31 +342,31 @@ namespace
 
     // Handlers for packets whose content goes to the server as it is.
     template<auto method>
-    void ForwardClient(const CDAPacket&, IServer* server, unsigned int clientID)
+    void ForwardClient(const CDAPacket&, IServer* server, GameClientID clientID)
     {
         (server->*method)(clientID);
     }
 
     template<typename PacketType, auto method>
-    void ForwardValue(const PacketType& packet, IServer* server, unsigned int clientID)
+    void ForwardValue(const PacketType& packet, IServer* server, GameClientID clientID)
     {
         (server->*method)(packet.Value, clientID);
     }
 
     template<typename PacketType, auto method>
-    void ForwardClientAndValue(const PacketType& packet, IServer* server, unsigned int clientID)
+    void ForwardClientAndValue(const PacketType& packet, IServer* server, GameClientID clientID)
     {
         (server->*method)(clientID, packet.Value);
     }
 
     template<typename PacketType, auto method>
-    void ForwardData(const PacketType& packet, IServer* server, unsigned int clientID)
+    void ForwardData(const PacketType& packet, IServer* server, GameClientID clientID)
     {
         (server->*method)(clientID, packet.Data, (int)packet.DataSize);
     }
 
     template<typename PacketType, typename InfoType, auto method>
-    void ForwardInfo(const PacketType& packet, IServer* server, unsigned int clientID)
+    void ForwardInfo(const PacketType& packet, IServer* server, GameClientID clientID)
     {
         InfoType info;
         packet.GetInfo(info);
@@ -374,14 +374,14 @@ namespace
     }
 
     // No client sends a debug packet.
-    void LogDebugPacket(const CDAPacket& packet, IServer*, unsigned int clientID)
+    void LogDebugPacket(const CDAPacket& packet, IServer*, GameClientID clientID)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: debug packet 0x%x of client %u ignored",
-              __FILE__, __LINE__, packet.GetOpcode(), clientID);
+              __FILE__, __LINE__, packet.GetOpcode(), (unsigned int)clientID);
     }
 
     // In the order of the opcodes.
-    const PacketHandler<IServer*, unsigned int> COMMON_PACKET_HANDLERS[] = {
+    const PacketHandler<IServer*, GameClientID> COMMON_PACKET_HANDLERS[] = {
         { FLPACKET_COMMON_UPDATEOBJECT, HandlePacketAs<HandleSPObjUpdate> },
         { FLPACKET_COMMON_FIREWEAPON,
           HandlePacketAs<ForwardInfo<CFireWeaponPacket, FireWeaponInfo, &IServer::FireWeapon>> },
@@ -421,7 +421,7 @@ namespace
           HandlePacketAs<ForwardInfo<CTractorObjectsPacket, TractorObjectsInfo, &IServer::TractorObjects>> },
     };
 
-    const PacketHandler<IServer*, unsigned int> CLIENT_PACKET_HANDLERS[] = {
+    const PacketHandler<IServer*, GameClientID> CLIENT_PACKET_HANDLERS[] = {
         { FLPACKET_CLIENT_LOGIN, HandlePacketAs<HandleLogin> },
         { FLPACKET_CLIENT_MUNCOLLISION, HandlePacketAs<HandleSPMunitionCollision> },
         { FLPACKET_CLIENT_REQUESTLAUNCH,
@@ -496,7 +496,7 @@ namespace
         { FLPACKET_CLIENT_RTCDONE, HandlePacketAs<ForwardClientAndValue<CRTCDonePacket, &IServer::RTCDone>> },
     };
 
-    void DispatchClientPacket(unsigned int clientID, CDAPacket const* packet)
+    void DispatchClientPacket(GameClientID clientID, CDAPacket const* packet)
     {
         IServer* server = RemoteClientGetServer();
         const unsigned int channel = packet->GetChannel();
@@ -512,7 +512,7 @@ namespace
 } // namespace
 
 // Releases the packet.
-void HandleClientPacket(unsigned int clientID, CDAPacket* packet)
+void HandleClientPacket(GameClientID clientID, CDAPacket* packet)
 {
     DispatchClientPacket(clientID, packet);
     packet->Release();

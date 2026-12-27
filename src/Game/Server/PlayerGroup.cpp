@@ -35,12 +35,13 @@ class IClient;
 CPlayerGroup::GroupMapType CPlayerGroup::s_GroupIDToGroupPtrMap;
 
 // The id of a deleted group is used again when it was the last one.
-unsigned int CPlayerGroup::s_UIGroupID = 0;
+PlayerGroupID CPlayerGroup::s_UIGroupID = NO_PLAYER_GROUP_ID;
 
 // Retail: 0x06d5b320
 CPlayerGroup::CPlayerGroup()
 {
-    m_GroupID = ++s_UIGroupID;
+    s_UIGroupID = (PlayerGroupID)((unsigned int)s_UIGroupID + 1);
+    m_GroupID = s_UIGroupID;
     s_GroupIDToGroupPtrMap[m_GroupID] = this;
 }
 
@@ -49,13 +50,13 @@ CPlayerGroup::~CPlayerGroup()
 {
     if (m_GroupID == s_UIGroupID)
     {
-        --s_UIGroupID;
+        s_UIGroupID = (PlayerGroupID)((unsigned int)s_UIGroupID - 1);
     }
     s_GroupIDToGroupPtrMap.erase(m_GroupID);
 }
 
 // Retail: 0x06d5b5c0
-CPlayerGroup* CPlayerGroup::FromGroupID(unsigned int groupID)
+CPlayerGroup* CPlayerGroup::FromGroupID(PlayerGroupID groupID)
 {
     GroupMapType::iterator it = s_GroupIDToGroupPtrMap.find(groupID);
     if (it != s_GroupIDToGroupPtrMap.end())
@@ -68,16 +69,16 @@ CPlayerGroup* CPlayerGroup::FromGroupID(unsigned int groupID)
 // Tells the members and the new one about each other. The mission of the group goes to the new
 // member; a group without a mission takes over his. Does not test whether the group is full.
 // Retail: 0x06d5b610
-bool CPlayerGroup::AddMember(unsigned int playerID)
+bool CPlayerGroup::AddMember(GameClientID playerID)
 {
     PlayerData& joiner = g_Players[playerID];                                 // not tested
 
-    std::set<unsigned int>::const_iterator it;
+    std::set<GameClientID>::const_iterator it;
     for (it = m_Members.begin(); it != m_Members.end(); ++it)
     {
         GroupMsgPayload payload;
         payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_JOINED;
-        payload.Param = playerID & CHAT_PLAYER_MASK;
+        payload.Param = (unsigned int)playerID & CHAT_PLAYER_MASK;
         g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(*it), ChatID(ChatAddress::GROUP_CONTROL),
                                                   sizeof(payload), &payload);
     }
@@ -85,7 +86,7 @@ bool CPlayerGroup::AddMember(unsigned int playerID)
     {
         GroupMsgPayload payload;
         payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_JOINED;
-        payload.Param = *it & CHAT_PLAYER_MASK;
+        payload.Param = (unsigned int)*it & CHAT_PLAYER_MASK;
         g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(playerID), ChatID(ChatAddress::GROUP_CONTROL),
                                                   sizeof(payload), &payload);
     }
@@ -99,10 +100,10 @@ bool CPlayerGroup::AddMember(unsigned int playerID)
             break;
         }
     }
-    unsigned int groupSetBy = 0;
+    GameClientID groupSetBy = NO_CLIENT_ID;
     for (it = m_Members.begin(); it != m_Members.end(); ++it)
     {
-        if (g_Players[*it].GroupMissionSetBy != 0)
+        if (g_Players[*it].GroupMissionSetBy != NO_CLIENT_ID)
         {
             groupSetBy = g_Players[*it].GroupMissionSetBy;
             break;
@@ -117,7 +118,7 @@ bool CPlayerGroup::AddMember(unsigned int playerID)
     }
     else
     {
-        unsigned int const joinerSetBy = joiner.GroupMissionSetBy;
+        GameClientID const joinerSetBy = joiner.GroupMissionSetBy;
         for (it = m_Members.begin(); it != m_Members.end(); ++it)
         {
             PlayerData& member = g_Players[*it];
@@ -129,7 +130,7 @@ bool CPlayerGroup::AddMember(unsigned int playerID)
     m_Members.insert(playerID);
     g_Players.SendGroupID(playerID, m_GroupID);
     joiner.Group = this;
-    unsigned int joinEvent = playerID;
+    GameClientID joinEvent = playerID;
     Server_ControllerDispatch(0, pub::Controller::Message::GROUP_MEMBER_JOINED, &joinEvent);
 
     // The ship carries the id of its group.
@@ -150,37 +151,37 @@ bool CPlayerGroup::AddMember(unsigned int playerID)
 
 // The controllers are told while the player is still a member. He loses the mission of the group.
 // Retail: 0x06d5b920
-bool CPlayerGroup::DelMember(unsigned int playerID)
+bool CPlayerGroup::DelMember(GameClientID playerID)
 {
-    std::set<unsigned int>::iterator found = m_Members.find(playerID);
+    std::set<GameClientID>::iterator found = m_Members.find(playerID);
     if (found == m_Members.end())
         return false;
 
-    unsigned int leaveEvent = playerID;
+    GameClientID leaveEvent = playerID;
     Server_ControllerDispatch(0, pub::Controller::Message::GROUP_MEMBER_LEFT, &leaveEvent);
     m_Members.erase(found);
 
     PlayerData& leaver = g_Players[playerID];                                // not tested
 
-    std::set<unsigned int>::const_iterator it;
+    std::set<GameClientID>::const_iterator it;
     for (it = m_Members.begin(); it != m_Members.end(); ++it)
     {
         GroupMsgPayload payload;
         payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_LEFT;
-        payload.Param = playerID & CHAT_PLAYER_MASK;
+        payload.Param = (unsigned int)playerID & CHAT_PLAYER_MASK;
         g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(*it), ChatID(ChatAddress::GROUP_CONTROL),
                                                   sizeof(payload), &payload);
     }
     {
         GroupMsgPayload payload;
         payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_REMOVED_FROM_GROUP;
-        payload.Param = playerID & CHAT_PLAYER_MASK;
+        payload.Param = (unsigned int)playerID & CHAT_PLAYER_MASK;
         g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(playerID), ChatID(ChatAddress::GROUP_CONTROL),
                                                   sizeof(payload), &payload);
     }
 
-    leaver.SetGroupMission(0, 0);
-    g_ClientInterface->SendServerMiscObjUpdateMission(playerID, 0, 0);
+    leaver.SetGroupMission(0, NO_CLIENT_ID);
+    g_ClientInterface->SendServerMiscObjUpdateMission(playerID, 0, NO_CLIENT_ID);
 
     ServerSetMissionObjectivesInfo noObjectives;
     noObjectives.MissionID = 0;
@@ -189,7 +190,7 @@ bool CPlayerGroup::DelMember(unsigned int playerID)
     noObjectives.MissionType = 0;
     g_ClientInterface->SendServerSetMissionObjectives(playerID, noObjectives);
 
-    g_Players.SendGroupID(playerID, 0);
+    g_Players.SendGroupID(playerID, NO_PLAYER_GROUP_ID);
     leaver.Group = nullptr;
 
     CSrvGameObject const* const shipObj = Server_LookupGameObject(leaver.ShipObjectID);
@@ -200,7 +201,7 @@ bool CPlayerGroup::DelMember(unsigned int playerID)
         return true;
     if (!IsObjectClass(cobj, CObject::CLASS_SHIP))
         return true;
-    const_cast<CShip*>(static_cast<CShip const*>(cobj))->GroupID = 0;
+    const_cast<CShip*>(static_cast<CShip const*>(cobj))->GroupID = NO_PLAYER_GROUP_ID;
     SysDB::SysMapType::iterator system = SysDB::g_SysMap.find(leaver.SystemID);
     if (system != SysDB::g_SysMap.end())
         system->second.SendGroupChange(leaver.ShipObjectID);
@@ -208,23 +209,23 @@ bool CPlayerGroup::DelMember(unsigned int playerID)
 }
 
 // Retail: 0x06d5bb90
-bool CPlayerGroup::IsMember(unsigned int playerID) const
+bool CPlayerGroup::IsMember(GameClientID playerID) const
 {
     return m_Members.find(playerID) != m_Members.end();
 }
 
 // Always true.
 // Retail: 0x06d5bbf0
-bool CPlayerGroup::AddInvite(unsigned int playerID)
+bool CPlayerGroup::AddInvite(GameClientID playerID)
 {
     m_Invites.insert(playerID);
     return true;
 }
 
 // Retail: 0x06d5bc90
-bool CPlayerGroup::DelInvite(unsigned int playerID)
+bool CPlayerGroup::DelInvite(GameClientID playerID)
 {
-    std::set<unsigned int>::iterator it = m_Invites.find(playerID);
+    std::set<GameClientID>::iterator it = m_Invites.find(playerID);
     if (it == m_Invites.end())
     {
         return false;
@@ -234,7 +235,7 @@ bool CPlayerGroup::DelInvite(unsigned int playerID)
 }
 
 // Retail: 0x06d5bd00
-bool CPlayerGroup::IsInvited(unsigned int playerID) const
+bool CPlayerGroup::IsInvited(GameClientID playerID) const
 {
     return m_Invites.find(playerID) != m_Invites.end();
 }
@@ -245,12 +246,12 @@ unsigned int CPlayerGroup::GetMemberCount() const { return (unsigned int)m_Membe
 // Retail: 0x06d5bcf0
 unsigned int CPlayerGroup::GetInviteCount() const { return (unsigned int)m_Invites.size(); }
 // Retail: 0x06ce10f0
-unsigned int CPlayerGroup::GetID() { return m_GroupID; }
+PlayerGroupID CPlayerGroup::GetID() { return m_GroupID; }
 // Tests for eight members. The chat commands use the configured limit instead.
 // Retail: 0x06ce10e0
 bool CPlayerGroup::IsFull() const { return m_Members.size() >= DEFAULT_GROUP_MEMBERS; }
 
-void CPlayerGroup::RemoveMember(unsigned int playerID)
+void CPlayerGroup::RemoveMember(GameClientID playerID)
 {
     DelMember(playerID);
     if (m_Members.empty())
@@ -260,9 +261,9 @@ void CPlayerGroup::RemoveMember(unsigned int playerID)
 }
 
 // Retail: 0x06d5bd60
-void CPlayerGroup::HandleClientLogout(unsigned int playerID)
+void CPlayerGroup::HandleClientLogout(GameClientID playerID)
 {
-    std::set<unsigned int>::iterator it = m_Invites.find(playerID);
+    std::set<GameClientID>::iterator it = m_Invites.find(playerID);
     if (it != m_Invites.end())
     {
         m_Invites.erase(it);
@@ -274,7 +275,7 @@ void CPlayerGroup::HandleClientLogout(unsigned int playerID)
 // Retail: 0x06d5bdc0
 void CPlayerGroup::SendGroup(BaseGroupMessage::Type msgType, unsigned int param)
 {
-    std::set<unsigned int>::const_iterator it = m_Members.begin();
+    std::set<GameClientID>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)
     {
         GroupMsgPayload payload;
@@ -295,7 +296,7 @@ void CPlayerGroup::SendChat(int style, const wchar_t* msg, ...)
     _vsnwprintf_s(formattedMsg, CHAT_TEXT_CAPACITY, _TRUNCATE, msg, args);
     va_end(args);
 
-    std::set<unsigned int>::const_iterator it = m_Members.begin();
+    std::set<GameClientID>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)
     {
         Server_SendStyledChat((unsigned short)style, ChatIDForPlayer(*it).ID,
@@ -307,7 +308,7 @@ void CPlayerGroup::SendChat(int style, const wchar_t* msg, ...)
 // Retail: 0x06d5bf20
 void CPlayerGroup::DeliverChat(unsigned long msgType, const void* msgData)
 {
-    std::set<unsigned int>::const_iterator it = m_Members.begin();
+    std::set<GameClientID>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)
     {
         g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(*it), ChatID(ChatAddress::GROUP),
@@ -318,7 +319,7 @@ void CPlayerGroup::DeliverChat(unsigned long msgType, const void* msgData)
 // Retail: 0x06d5bfd0
 void CPlayerGroup::SetMissionObjectives(MissionObjectives const& objs)
 {
-    std::set<unsigned int>::const_iterator it = m_Members.begin();
+    std::set<GameClientID>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)
     {
         g_ClientInterface->SendServerSetMissionObjectives(*it, objs);
@@ -328,7 +329,7 @@ void CPlayerGroup::SetMissionObjectives(MissionObjectives const& objs)
 // Retail: 0x06d5c050
 void CPlayerGroup::SetMissionMessage(SetMissionMessageInfo const& msg)
 {
-    std::set<unsigned int>::const_iterator it = m_Members.begin();
+    std::set<GameClientID>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)
     {
         g_ClientInterface->SendServerSetMissionMessage(*it, msg);
@@ -337,9 +338,9 @@ void CPlayerGroup::SetMissionMessage(SetMissionMessageInfo const& msg)
 
 // Appends to outMembers, in the order of the ids.
 // Retail: 0x06d5c0d0
-void CPlayerGroup::StoreMemberList(std::vector<unsigned int>& outMembers)
+void CPlayerGroup::StoreMemberList(std::vector<GameClientID>& outMembers)
 {
-    std::set<unsigned int>::const_iterator it = m_Members.begin();
+    std::set<GameClientID>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)
     {
         outMembers.push_back(*it);
@@ -350,7 +351,7 @@ void CPlayerGroup::StoreMemberList(std::vector<unsigned int>& outMembers)
 // Retail: 0x06d5c2b0
 void CPlayerGroup::RewardMembers(int amount)
 {
-    std::set<unsigned int>::const_iterator it = m_Members.begin();
+    std::set<GameClientID>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)
     {
         g_Players[*it].AdjustCash(amount, true);
@@ -361,7 +362,7 @@ void CPlayerGroup::RewardMembers(int amount)
 // Retail: 0x06d5c330
 unsigned int CPlayerGroup::GetMissionID() const
 {
-    std::set<unsigned int>::const_iterator it = m_Members.begin();
+    std::set<GameClientID>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)
     {
         if (g_Players[*it].GroupMissionID != 0)
@@ -373,23 +374,23 @@ unsigned int CPlayerGroup::GetMissionID() const
 }
 
 // Retail: 0x06d5c3b0
-unsigned int CPlayerGroup::GetMissionSetBy() const
+GameClientID CPlayerGroup::GetMissionSetBy() const
 {
-    std::set<unsigned int>::const_iterator it = m_Members.begin();
+    std::set<GameClientID>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)
     {
-        if (g_Players[*it].GroupMissionSetBy != 0)
+        if (g_Players[*it].GroupMissionSetBy != NO_CLIENT_ID)
         {
             return g_Players[*it].GroupMissionSetBy;
         }
     }
-    return 0;
+    return NO_CLIENT_ID;
 }
 
 // Retail: 0x06d5c430
-void CPlayerGroup::SetMissionID(unsigned int missionID, unsigned int setBy)
+void CPlayerGroup::SetMissionID(unsigned int missionID, GameClientID setBy)
 {
-    std::set<unsigned int>::const_iterator it = m_Members.begin();
+    std::set<GameClientID>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)
     {
         PlayerData& player = g_Players[*it];
@@ -400,13 +401,13 @@ void CPlayerGroup::SetMissionID(unsigned int missionID, unsigned int setBy)
 
 // In the order of the ids. 0 for an invalid index.
 // Retail: 0x06d5c4c0
-unsigned int CPlayerGroup::GetMember(int index) const
+GameClientID CPlayerGroup::GetMember(int index) const
 {
     if (index < 0 || (unsigned int)index >= m_Members.size())
     {
-        return 0;
+        return NO_CLIENT_ID;
     }
-    std::set<unsigned int>::const_iterator it = m_Members.begin();
+    std::set<GameClientID>::const_iterator it = m_Members.begin();
     for (int i = 0; i < index; ++i)
     {
         ++it;

@@ -194,7 +194,7 @@ namespace
         {
             IDString nick;
             nick.ID = CreateID(name);
-            unsigned const id = Archetype::GetSolarID(nick);
+            GameArchetypeID const id = Archetype::GetSolarID(nick);
             if (IsSetID(id))
                 arch = Archetype::GetSolar(id);
             else
@@ -207,7 +207,7 @@ namespace
         {
             IDString nick;
             nick.ID = CreateID(name);
-            unsigned const id = Archetype::GetAsteroidID(nick);
+            GameArchetypeID const id = Archetype::GetAsteroidID(nick);
             if (IsSetID(id))
                 arch = Archetype::GetAsteroid(id);
             else
@@ -596,9 +596,9 @@ namespace
         if (objB != nullptr && !IsObjectClass(objB, CObject::CLASS_SIMPLE))
             objB = nullptr;
 
-        unsigned const ownerA = objA != nullptr ? static_cast<CSimple*>(objA)->GetOwnerPlayer() : 0;
-        unsigned const ownerB = objB != nullptr ? static_cast<CSimple*>(objB)->GetOwnerPlayer() : 0;
-        unsigned const self = GetPlayerConnectionID();
+        GameClientID const ownerA = objA != nullptr ? static_cast<CSimple*>(objA)->GetOwnerPlayer() : NO_CLIENT_ID;
+        GameClientID const ownerB = objB != nullptr ? static_cast<CSimple*>(objB)->GetOwnerPlayer() : NO_CLIENT_ID;
+        GameClientID const self = GetPlayerConnectionID();
         if (ownerA != self && ownerB != self)
             return IVP_FALSE;
 
@@ -1238,7 +1238,7 @@ bool IsPlayerGroupMember(IObjInspect const* playerShip, IObjInspect const* other
     CShip const* const theirs = ShipOfObject(other);
     if (own == nullptr || theirs == nullptr || !theirs->IsPlayer())
         return false;
-    return own->GroupID != 0 && own->GroupID == theirs->GroupID;
+    return own->GroupID != NO_PLAYER_GROUP_ID && own->GroupID == theirs->GroupID;
 }
 
 // A missing object or a failed query counts as neutral.

@@ -166,7 +166,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     unsigned int ObjectID;
-    unsigned int ArchID;
+    GameArchetypeID ArchID;
     unsigned short EquipID;
     unsigned short Count;         // low word of EquipDesc::Count
     float Status;                 // EquipDesc::Health
@@ -226,8 +226,8 @@ class CServerPlayerListPacket : public CDAPacket
 {
 public:
     CServerPlayerListPacket()
-        : CDAPacket(FLPACKET_SERVER_PLAYERLIST), Kind(PLAYER_LIST_KIND_NONE), PlayerID(0), AlreadyPresent(0) {}
-    void SetEntry(const wchar_t* name, unsigned int playerID);
+        : CDAPacket(FLPACKET_SERVER_PLAYERLIST), Kind(PLAYER_LIST_KIND_NONE), PlayerID(NO_CLIENT_ID), AlreadyPresent(0) {}
+    void SetEntry(const wchar_t* name, GameClientID playerID);
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -235,7 +235,7 @@ public:
     // PLAYER_LIST_KIND_* (IClientArgs.h).
     unsigned int Kind;
     std::vector<wchar_t> Name;    // with its terminator; empty without a name
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     // 1 when the server lists a present player to a newcomer, 0 when it announces the newcomer.
     unsigned char AlreadyPresent;
 };
@@ -290,10 +290,10 @@ class CServerMiscObjUpdatePacket : public CDAPacket
 public:
     CServerMiscObjUpdatePacket();
     void SetObjectID(unsigned int value);
-    void SetPlayerID(unsigned int value);
-    void SetAffiliation(unsigned int value);
-    void SetGroupID(unsigned int value);
-    void SetMission(unsigned int missionID, unsigned int missionSetBy);
+    void SetPlayerID(GameClientID value);
+    void SetAffiliation(ReputationGroupID value);
+    void SetGroupID(PlayerGroupID value);
+    void SetMission(unsigned int missionID, GameClientID missionSetBy);
     void SetText(const std::wstring& source);
     void SetSystemID(StarSystemID value);
     void SetRank(unsigned short value);
@@ -303,15 +303,15 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     unsigned short Flags;         // MiscObjUpdateFlag
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     unsigned int ObjectID;
     unsigned short Rank;
     StarSystemID SystemID;
-    unsigned int GroupID;
+    PlayerGroupID GroupID;
     unsigned int MissionID;
-    unsigned int MissionSetBy;
+    GameClientID MissionSetBy;
     std::wstring Text;            // the message of the day
-    unsigned int Affiliation;
+    ReputationGroupID Affiliation;
     std::vector<unsigned int> IDs; // the members of a formation
     unsigned char IDCount;        // low byte of the number of IDs
 };
@@ -332,6 +332,6 @@ public:
     unsigned char MarkedBy;
     RPCFlatText NameA;            // the two names of Reputation::Vibe::GetName
     RPCFlatText NameB;
-    unsigned int Affiliation;     // Reputation::Vibe::GetAffiliation
+    ReputationGroupID Affiliation;  // Reputation::Vibe::GetAffiliation
     float Attitude;               // Reputation::Vibe::AttitudeTowards
 };

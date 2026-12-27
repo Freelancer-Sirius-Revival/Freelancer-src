@@ -24,14 +24,14 @@
 #include <utility>
 #include <vector>
 
-std::map<unsigned int, std::vector<RmBonusLootEntry>> g_RmBonusLoot;
+std::map<ReputationGroupID, std::vector<RmBonusLootEntry>> g_RmBonusLoot;
 
 float g_RmBonusLootDropChance = 0.0f;
 
 // Types and helpers local to this file.
 namespace
 {
-    unsigned int const RM_BONUS_LOOT_ALL_FACTIONS = 0xffffffff;
+    ReputationGroupID const RM_BONUS_LOOT_ALL_FACTIONS = NO_AFFILIATION;
 
     struct RmBonusLootCandidate
     {
@@ -39,7 +39,7 @@ namespace
         float Weight;
     };
 
-    void CollectBonusLootCandidates(std::map<unsigned int, std::vector<RmBonusLootEntry>>::iterator it,
+    void CollectBonusLootCandidates(std::map<ReputationGroupID, std::vector<RmBonusLootEntry>>::iterator it,
                                     float difficulty,
                                     std::vector<RmBonusLootCandidate>* candidates)
     {
@@ -60,11 +60,11 @@ namespace
     }
 
     // Adds the factions that the values of the key name. An unknown faction is left out.
-    void ReadFactionNames(INIReader* reader, std::vector<unsigned int>* factions)
+    void ReadFactionNames(INIReader* reader, std::vector<ReputationGroupID>* factions)
     {
         for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
         {
-            unsigned int groupID = NO_AFFILIATION;
+            ReputationGroupID groupID = NO_AFFILIATION;
             if (pub::Reputation::GetReputationGroup(groupID, reader->GetValueString(index)) == 0)
                 AppendUnique(factions, groupID);
         }
@@ -82,13 +82,13 @@ float __cdecl GetRmBonusLootDropChance()
 void __cdecl LoadRmBonusLootSection(INIReader* reader)
 {
     RmBonusLootEntry record;
-    record.Archetype = 0;
+    record.Archetype = NO_ARCHETYPE_ID;
     record.NumToDropMin = 0;
     record.NumToDropMax = 0;
     record.DifficultyMin = 0.0f;
     record.DifficultyMax = 0.0f;
     record.Weight = 0.0f;
-    std::vector<unsigned int> factions;
+    std::vector<ReputationGroupID> factions;
 
     while (reader->ReadValue())
     {
@@ -122,10 +122,10 @@ void __cdecl LoadRmBonusLootSection(INIReader* reader)
         }
     }
 
-    for (unsigned int faction : factions)
+    for (ReputationGroupID faction : factions)
     {
-        std::pair<std::map<unsigned int, std::vector<RmBonusLootEntry>>::iterator, bool> inserted =
-            g_RmBonusLoot.insert(std::map<unsigned int, std::vector<RmBonusLootEntry>>::value_type(
+        std::pair<std::map<ReputationGroupID, std::vector<RmBonusLootEntry>>::iterator, bool> inserted =
+            g_RmBonusLoot.insert(std::map<ReputationGroupID, std::vector<RmBonusLootEntry>>::value_type(
                 faction, std::vector<RmBonusLootEntry>()));
         inserted.first->second.push_back(record);
     }
@@ -159,14 +159,14 @@ void __cdecl LoadRmLootInfo(INIReader* reader)
 
 // The entries for "all" and those of the faction are drawn from together.
 // Retail: 0x06f564d0
-RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float difficulty)
+RmBonusLootEntry const* __cdecl PickRmBonusLoot(ReputationGroupID faction, float difficulty)
 {
     RmBonusLootEntry const* picked = nullptr;
     std::vector<RmBonusLootCandidate> candidates;
 
-    std::map<unsigned int, std::vector<RmBonusLootEntry>>::iterator allIt =
+    std::map<ReputationGroupID, std::vector<RmBonusLootEntry>>::iterator allIt =
         g_RmBonusLoot.find(RM_BONUS_LOOT_ALL_FACTIONS);
-    std::map<unsigned int, std::vector<RmBonusLootEntry>>::iterator factionIt =
+    std::map<ReputationGroupID, std::vector<RmBonusLootEntry>>::iterator factionIt =
         g_RmBonusLoot.find(faction);
     CollectBonusLootCandidates(allIt, difficulty, &candidates);
     CollectBonusLootCandidates(factionIt, difficulty, &candidates);
@@ -220,7 +220,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
         entry.SolarType = RM_SOLAR_NONE;
         entry.StringID = 0;
         entry.AnyFaction = false;
-        entry.ArchetypeID = 0;
+        entry.ArchetypeID = NO_ARCHETYPE_ID;
         entry.LoadoutID = 0;
         entry.HitpointsMin = 0.0f;
         entry.HitpointsMax = 0.0f;
@@ -252,7 +252,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             }
             else if (reader->IsValue("archetype"))
             {
-                entry.ArchetypeID = pub::GetNicknameID(reader->GetValueString());
+                entry.ArchetypeID = (GameArchetypeID)pub::GetNicknameID(reader->GetValueString());
             }
             else if (reader->IsValue("loadout"))
             {
@@ -311,7 +311,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             continue;
         if (!entry.AnyFaction && entry.Factions.empty())
             continue;
-        if (entry.ArchetypeID == 0 || entry.LoadoutID == 0)
+        if (entry.ArchetypeID == NO_ARCHETYPE_ID || entry.LoadoutID == 0)
             continue;
         if (entry.HitpointsMin <= 0.0f)
             continue;
@@ -339,7 +339,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
 
 // The position must have every property in the solar's ZoneTypeMask.
 // Retail: 0x06f956c0
-RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, RmSolarType solarType,
+RmKillableSolar* __cdecl PickKillableSolar(ReputationGroupID faction, RmSolarType solarType,
                                             unsigned int zoneTypeMask, float difficulty)
 {
     struct Candidate
@@ -387,7 +387,7 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
         {
             RmCriticalLoot fresh;
             fresh.Name = 0;
-            fresh.ArchetypeID = 0;
+            fresh.ArchetypeID = NO_ARCHETYPE_ID;
             fresh.AnyFaction = false;
             g_RmCriticalLoot.push_back(fresh);
         }
@@ -427,7 +427,7 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
 
 // Does not call rand for a single value.
 // Retail: 0x06f95cd0
-RmCriticalLoot* __cdecl PickCriticalLoot(unsigned int faction, RmCriticalLootMode type)
+RmCriticalLoot* __cdecl PickCriticalLoot(ReputationGroupID faction, RmCriticalLootMode type)
 {
     std::vector<RmCriticalLoot*> candidates;
     for (RmCriticalLoot& loot : g_RmCriticalLoot)

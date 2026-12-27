@@ -468,7 +468,7 @@ void CNNNews::BuildTicker()
             int const type = (int)entry->Info.Type;
             if (type != TRANSACTION_SALE_ONLY && type != TRANSACTION_BUY_AND_SELL)
                 continue;
-            unsigned const goodID = entry->Info.GoodID;
+            TradeGoodID const goodID = entry->Info.GoodID;
             int const price = (int)floor(ClientMarketGetPrice(market, goodID));
             CGoodInfo const* const good = GoodList::FindByID(goodID);
             if (price <= 0)
@@ -479,7 +479,7 @@ void CNNNews::BuildTicker()
                                              (int)(sizeof(part) / sizeof(part[0]))) == 0)
             {
                 IDString goodName; // the good's nickname id
-                goodName.ID = good->ID;
+                goodName.ID = (unsigned)good->ID;
                 g_Fdump(FDUMP_WARNING, NO_STRING_FOR_GOOD, __FILE__, __LINE__, good->IDsName,
                       goodName.GetLogString());
             }

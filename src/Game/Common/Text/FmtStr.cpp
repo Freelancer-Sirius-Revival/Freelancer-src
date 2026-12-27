@@ -377,9 +377,9 @@ void FmtStr::AppendString(unsigned int id)
 }
 
 // Retail: 0x0630da70
-void FmtStr::AppendGood(const unsigned int& id)
+void FmtStr::AppendGood(const TradeGoodID& id)
 {
-    AppendValueNode(FmtStr::TAG_GOOD, id, KIND_GOOD);
+    AppendValueNode(FmtStr::TAG_GOOD, (unsigned int)id, KIND_GOOD);
 }
 
 // Retail: 0x0630dac0
@@ -395,15 +395,15 @@ void FmtStr::AppendRepInstance(const int& id)
 }
 
 // Retail: 0x0630db60
-void FmtStr::AppendRepGroup(const unsigned int& id)
+void FmtStr::AppendRepGroup(const ReputationGroupID& id)
 {
-    AppendValueNode(FmtStr::TAG_REP_GROUP, id, KIND_REP_GROUP);
+    AppendValueNode(FmtStr::TAG_REP_GROUP, (unsigned int)id, KIND_REP_GROUP);
 }
 
 // Retail: 0x0630dbb0
-void FmtStr::AppendZoneID(const unsigned int& id)
+void FmtStr::AppendZoneID(const SpaceZoneID& id)
 {
-    AppendValueNode(FmtStr::TAG_ZONE_ID, id, KIND_ZONE_ID);
+    AppendValueNode(FmtStr::TAG_ZONE_ID, (unsigned int)id, KIND_ZONE_ID);
 }
 
 // Retail: 0x0630dc00

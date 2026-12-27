@@ -117,7 +117,8 @@ namespace
 
 int __cdecl ServerPluginSaveCharacter(unsigned int clientID)
 {
-    return g_Players.IsValid(clientID) && g_Players[clientID].AutoSave() ? 1 : 0;
+    GameClientID const id = (GameClientID)clientID;
+    return g_Players.IsValid(id) && g_Players[id].AutoSave() ? 1 : 0;
 }
 
 unsigned int __cdecl ServerPluginReadCharacterFile(char const* fileName, char* text, unsigned int size)
@@ -142,7 +143,7 @@ int __cdecl ServerPluginWriteCharacterFile(char const* fileName, char const* tex
     }
 
     // A player who is logged in with another character has the old contents in the list.
-    if (account->ClientID != 0)
+    if (account->ClientID != NO_CLIENT_ID)
     {
         PlayerData& player = g_Players[account->ClientID];
         CharacterID key;
@@ -170,7 +171,7 @@ int __cdecl ServerPluginMoveCharacter(wchar_t const* name, wchar_t const* newNam
         CaseInsensitiveWString targetName(accountName);
         target = g_Players.FindAccountFromName(targetName);
     }
-    if (source == nullptr || target == nullptr || source->ClientID != 0 || target->ClientID != 0)
+    if (source == nullptr || target == nullptr || source->ClientID != NO_CLIENT_ID || target->ClientID != NO_CLIENT_ID)
         return 0;
 
     bool const sameName = characterName == newCharacterName;
@@ -213,7 +214,7 @@ int __cdecl ServerPluginCreateCharacter(wchar_t const* accountName, void const* 
     CaseInsensitiveWString owner(accountName);
     CaseInsensitiveWString characterName(choices.Name);
     CAccount* const account = g_Players.FindAccountFromName(owner);
-    if (account == nullptr || account->ClientID != 0 || characterName.empty() ||
+    if (account == nullptr || account->ClientID != NO_CLIENT_ID || characterName.empty() ||
         g_Players.FindAccountFromCharacterName(characterName) != nullptr ||
         account->Characters.size() >= (size_t)Accounts::g_MaxCharacters)
     {
@@ -239,8 +240,8 @@ int __cdecl ServerPluginCreateCharacter(wchar_t const* accountName, void const* 
     return 1;
 }
 
-void ServerPluginsCharacterSave(unsigned int clientID, FILE* file)
+void ServerPluginsCharacterSave(GameClientID clientID, FILE* file)
 {
-    DecompServerCharacterSaveArgs args = {sizeof(args), clientID, file, WriteSaveLine};
+    DecompServerCharacterSaveArgs args = {sizeof(args), (unsigned int)clientID, file, WriteSaveLine};
     ServerPluginsRunHooks(DECOMP_SERVER_CHARACTER_SAVE, DECOMP_HOOK_BEFORE, &args);
 }

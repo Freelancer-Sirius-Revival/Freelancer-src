@@ -29,9 +29,9 @@ struct CEqObjCreateInfo
 {
     CEqObjCreateInfo()
         : ObjID(0)
-        , ArchetypeNickname(0)
+        , ArchetypeNickname(NO_ARCHETYPE_ID)
         , DockingBaseID(0)
-        , VibeGroupID(NO_VIBE_ID)
+        , VibeHandle(NO_VIBE_ID)
         , CostumeHead(0)
         , CostumeBody(0)
         , CostumeLeftHand(0)
@@ -56,12 +56,12 @@ struct CEqObjCreateInfo
     virtual void Clear()
     {
         ObjID = 0;
-        ArchetypeNickname = 0;
+        ArchetypeNickname = NO_ARCHETYPE_ID;
         DockingBaseID = 0;
         VoiceID = 0;
         LoadoutID = 0;
         MarkedBy = false;
-        VibeGroupID = NO_VIBE_ID;
+        VibeHandle = NO_VIBE_ID;
         Equipment.Clear();
         CollisionGroups.clear();
         // Count is the size of the list and must agree with it.
@@ -70,9 +70,9 @@ struct CEqObjCreateInfo
     }
 
     unsigned int ObjID;
-    unsigned int ArchetypeNickname;     // the id of the archetype
+    GameArchetypeID ArchetypeNickname;  // the id of the archetype
     unsigned int DockingBaseID;
-    int VibeGroupID;                    // the reputation vibe
+    int VibeHandle;                     // the reputation vibe
     // The space costume. Only CostumeAccessoryCount accessories are valid.
     unsigned int CostumeHead;
     unsigned int CostumeBody;
@@ -98,12 +98,12 @@ struct CEqObjCreateInfo
 struct CShipCreateInfo : CEqObjCreateInfo
 {
     CShipCreateInfo()
-        : OwnerPlayer(0)
+        : OwnerPlayer(NO_CLIENT_ID)
         , GroupNameID(0)
         , ReputationRank(0)
         , Throttle(0.0f)
-        , VibeOtherGroupID(NO_VIBE_ID)
-        , GroupID(0)
+        , PlayerVibeHandle(NO_VIBE_ID)
+        , GroupID(NO_PLAYER_GROUP_ID)
         , UsingTradelane(false)
     {
         Velocity = {0.0f, 0.0f, 0.0f};
@@ -114,16 +114,16 @@ struct CShipCreateInfo : CEqObjCreateInfo
     virtual void Clear() override
     {
         CEqObjCreateInfo::Clear();
-        OwnerPlayer = 0;
+        OwnerPlayer = NO_CLIENT_ID;
         GroupNameID = 0;
         ReputationRank = 0;
         Throttle = 0.0f;
-        GroupID = 0;
-        VibeOtherGroupID = NO_VIBE_ID;
+        GroupID = NO_PLAYER_GROUP_ID;
+        PlayerVibeHandle = NO_VIBE_ID;
         UsingTradelane = false;
     }
 
-    unsigned int OwnerPlayer;      // the player, 0 for an NPC
+    GameClientID OwnerPlayer;      // the player, 0 for an NPC
     // Only the low 16 bits are sent.
     unsigned int GroupNameID;
     // Only the low 8 bits are sent.
@@ -133,9 +133,9 @@ struct CShipCreateInfo : CEqObjCreateInfo
     // Sent with 8 bits.
     float Throttle;
     // The vibe of the receiving player. The sender needs it for the attitude; it is not sent.
-    int VibeOtherGroupID;
+    int PlayerVibeHandle;
     // Only the low 16 bits are sent.
-    unsigned int GroupID;       // the player group
+    PlayerGroupID GroupID;      // the player group
     bool UsingTradelane;
 };
 
@@ -145,7 +145,7 @@ struct CShipCreateRequest : CShipCreateInfo
 {
     SubObjectID::EquipIDMaker EquipIDs;
     void const* EquipStateData;
-    unsigned int MarkPlayerID;
+    GameClientID MarkPlayerID;
 };
 
 // The record of FLPACKET_SERVER_CREATESOLAR.
@@ -157,17 +157,17 @@ struct CSolarCreateInfo : CEqObjCreateInfo
     CSolarCreateInfo()
         : Dynamic(false)
         , Destructible(false)
-        , VibeOtherGroupID(NO_VIBE_ID)
+        , PlayerVibeHandle(NO_VIBE_ID)
     {
     }
 
     bool Dynamic;
     bool Destructible;
     // The vibe of the receiving player, as in CShipCreateInfo.
-    int VibeOtherGroupID;
+    int PlayerVibeHandle;
     unsigned char VisitValue;
     IDString NicknameSrc;
-    unsigned int MarkPlayerID;
+    GameClientID MarkPlayerID;
 };
 
 // Flat records for loot, mines, countermeasures and guided munitions.
@@ -176,10 +176,10 @@ struct CSolarCreateInfo : CEqObjCreateInfo
 struct ServerLootDesc
 {
     unsigned int LootID;
-    unsigned int ContentsNickname;    // the archetype of the contents
+    GameArchetypeID ContentsNickname; // the archetype of the contents
     float ContentsHitPts;
     unsigned int Units;
-    unsigned int ContainerNickname;   // the archetype of the container
+    GameArchetypeID ContainerNickname; // the archetype of the container
     float HitPts;
     // Only set when the loot has another name than its contents.
     unsigned int NameOverride;
@@ -217,14 +217,14 @@ struct ServerCreateLootRequest
 struct ServerCreateProjectileInfo
 {
     unsigned int ObjID;
-    unsigned int ArchetypeNickname;
+    GameArchetypeID ArchetypeNickname;
     unsigned int OwnerID;
     unsigned short SubObjID;          // SUBOBJ_ID_NONE
     Vector Position;
     Quaternion Orientation;
     Vector Velocity;
     Vector AngularVelocity;           // 0 for a player who sees the object later
-    unsigned int OwnerPlayer;          // 0
+    GameClientID OwnerPlayer;          // 0
 };
 
 // The argument of SendServerCreateGuided.
@@ -235,8 +235,8 @@ struct ServerCreateGuidedInfo
     Quaternion Orientation;
     unsigned int TargetID;            // 0 without a target
     unsigned short TargetSubObjID;
-    unsigned int ArchetypeNickname;
-    unsigned int OwnerPlayer;          // 0
+    GameArchetypeID ArchetypeNickname;
+    GameClientID OwnerPlayer;          // 0
     unsigned int OwnerID;
     unsigned short SubObjID;          // SUBOBJ_ID_NONE
 };

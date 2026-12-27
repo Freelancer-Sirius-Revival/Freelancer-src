@@ -45,7 +45,7 @@ struct PatrolPath
     std::vector<Vector> Points;
     // The parts of the path that belong to a zone, by zone id. Part i lies between Points[i] and
     // Points[i + 1].
-    std::map<unsigned int, std::vector<int>> ZoneSteps;
+    std::map<SpaceZoneID, std::vector<int>> ZoneSteps;
     CSystemInfo* System = nullptr;
     bool Loop = false;                             // the last point is also the first
     bool MissionEligible = false;
@@ -65,9 +65,9 @@ struct PatrolPath
     // Empty for an object that is not near the path.
     void GetObjectPointIndices(unsigned int objectID, std::vector<int>* out);
     // False when the zone is not on the path.
-    bool GetZoneSegments(unsigned int zoneID, std::vector<PatrolPathSegment>* out);
+    bool GetZoneSegments(SpaceZoneID zoneID, std::vector<PatrolPathSegment>* out);
     // In ascending order. Returns their number.
-    int GetZoneIDs(std::vector<unsigned int>* out);
+    int GetZoneIDs(std::vector<SpaceZoneID>* out);
 
 private:
     // Sets Points and Loop. steps are the zones in the order of the path.

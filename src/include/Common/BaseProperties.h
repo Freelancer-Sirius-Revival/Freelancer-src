@@ -49,7 +49,7 @@ struct MissionVendorOfferDescription
     FmtStr Briefing;
     unsigned Reward;
     // The session that gets the offer, 0 for every session.
-    unsigned Filter;
+    GameClientID Filter;
 
     // Sets every field to zero and empties the texts.
     void Init();
@@ -80,7 +80,7 @@ struct NewsBroadcastDescription
     char const* LogoTexture; // "logo"
     char const* AudioName;   // "audio"
     // The session that gets the broadcast, 0 for every session.
-    unsigned Filter;
+    GameClientID Filter;
 
     // Sets every field to zero and empties the texts.
     void Init();
@@ -92,13 +92,13 @@ struct CharacterDescription
     unsigned RoomID;
     Costume Cost;
     unsigned NameIDs;
-    unsigned FactionID;
+    ReputationGroupID FactionID;
     char const* Script;
     unsigned BehaviorID;
     char const* Location;
     unsigned VoiceID;
     // The session that sees the character, 0 for every session.
-    unsigned Filter;
+    GameClientID Filter;
 };
 
 class COMMON_API MissionVendorProperties
@@ -199,12 +199,12 @@ public:
     // The server sets the handle, the session of the player, the room and the handle of the script
     // behavior (BehaviorID).
     unsigned Key;
-    unsigned SessionID;
+    GameClientID SessionID;
     unsigned RoomID;
     // The ids of the shown name, the faction that a click marks as met, and Script, the idle Thorn
     // script.
     unsigned NameIDs;
-    unsigned FactionID;
+    ReputationGroupID FactionID;
     wchar_t* NameWide;          // owned
     // NameAnsi is the name of the placement. The client finds the placement by the name, the
     // character type and the posture. CharType is SETPOINT_CHAR_PC for a player.
@@ -225,7 +225,7 @@ struct AmbientScriptDescription
     unsigned Flags;       // the low byte is SoundsUseFade
     char const* Name;
     // The session that gets the script, 0 for every session.
-    unsigned Filter;
+    GameClientID Filter;
 };
 
 // An ambient script of a room.

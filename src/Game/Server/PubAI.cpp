@@ -322,7 +322,7 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op)
     if (!IsObjectClass(inspected, CObject::CLASS_SIMPLE)) return OP_R_TYPE_INVALID;
     if (static_cast<CSimple const*>(inspected)->GetObjectDatabase() == nullptr) return OP_R_TYPE_INVALID;
 
-    unsigned int ownerPlayer = obj->Csimple()->GetOwnerPlayer();
+    GameClientID ownerPlayer = obj->Csimple()->GetOwnerPlayer();
 
     if (g_Players.IsValidShipOwner(ownerPlayer, flid))
     {
@@ -403,11 +403,11 @@ SERVER_API bool __cdecl LockManeuvers(unsigned int flid, bool lock)
 // The answer of the target. The client of a player is told about the scan and the answer is
 // neutral.
 // Retail: 0x06d5dd10
-SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsigned int targetFlid, unsigned int goodID)
+SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsigned int targetFlid, TradeGoodID goodID)
 {
     CSrvGameObject* obj = Server_LookupLiveObject(targetFlid);
     if (obj == nullptr) return SCAN_RESP_NONE;
-    unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
     if (g_Players.IsValidShipOwner(ownerPlayer, targetFlid))
     {
         g_ClientInterface->SendServerScanNotify(ownerPlayer, scannerFlid, goodID);

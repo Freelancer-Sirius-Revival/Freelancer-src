@@ -507,9 +507,9 @@ void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const*,
     if (!SinglePlayer())
     {
         CObject const* const otherObj = ObjectCast<CObject>(other->m_Object, CObject::CLASS_SIMPLE);
-        unsigned const owner = (otherObj != nullptr)
-                                   ? static_cast<CSimple const*>(otherObj)->GetOwnerPlayer()
-                                   : GetPlayerConnectionID();
+        GameClientID const owner = (otherObj != nullptr)
+                                       ? static_cast<CSimple const*>(otherObj)->GetOwnerPlayer()
+                                       : GetPlayerConnectionID();
         if (owner != GetPlayerConnectionID())
             return;
     }
@@ -768,40 +768,40 @@ FormationRtype CClientGameobj::AddFollowFollower(IObjRW*) { return FORMATION_RTY
 // Retail: 0x0053a900
 FormationRtype CClientGameobj::RemoveFollowFollower(IObjRW const*) { return FORMATION_RTYPE_REFUSED; }
 // Retail: 0x0053a920
-int CClientGameobj::FireWeapons(unsigned short const*, unsigned, Vector const*, int)
+int CClientGameobj::FireWeapons(unsigned short const*, unsigned, Vector const*, GameClientID)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 // Retail: 0x0053a910
-int CClientGameobj::JettisonCargo(unsigned short, int, int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CClientGameobj::JettisonCargo(unsigned short, int, GameClientID) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a910
-int CClientGameobj::TractorAll(unsigned short const*, std::vector<IObjRW*> const&, int)
+int CClientGameobj::TractorAll(unsigned short const*, std::vector<IObjRW*> const&, GameClientID)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 // Retail: 0x0053a910
-int CClientGameobj::TractorSingle(unsigned short const*, IObjRW const*, int)
+int CClientGameobj::TractorSingle(unsigned short const*, IObjRW const*, GameClientID)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 // Retail: 0x0053a920
-int CClientGameobj::SetGunTarget(unsigned short const*, IObjRW*, unsigned short, int)
+int CClientGameobj::SetGunTarget(unsigned short const*, IObjRW*, unsigned short, GameClientID)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 // Retail: 0x0053a910
-int CClientGameobj::SetTarget(IObjRW*, unsigned short, int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CClientGameobj::SetTarget(IObjRW*, unsigned short, GameClientID) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a910
-int CClientGameobj::ToggleItem(unsigned short const*, bool, int)
+int CClientGameobj::ToggleItem(unsigned short const*, bool, GameClientID)
 {
     return OBJ_RESULT_NOT_SUPPORTED;
 }
 // Retail: 0x0053a910
-int CClientGameobj::ToggleCruise(bool, bool, int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CClientGameobj::ToggleCruise(bool, bool, GameClientID) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a940
-int CClientGameobj::ToggleThrusters(bool, int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CClientGameobj::ToggleThrusters(bool, GameClientID) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a910
-int CClientGameobj::UseItem(unsigned short, unsigned, int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CClientGameobj::UseItem(unsigned short, unsigned, GameClientID) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a8f0
 int CClientGameobj::RequestEvent(RequestEventType, unsigned const*, unsigned const*, bool, CRequestCB*)
 {
@@ -862,7 +862,7 @@ unsigned CClientSimpleGameobj::GetTypeBits() const
 }
 
 // Retail: 0x00547550
-void CClientSimpleGameobj::SetWatchListed(int, bool watch)
+void CClientSimpleGameobj::SetWatchListed(GameClientID, bool watch)
 {
     m_WatchListed = watch ? 1 : 0;
     if (watch)
@@ -928,7 +928,7 @@ void ExplosionArchAddRef(Archetype::Explosion const* expl)
         if (fx != nullptr)
             fx->AddRef();
     }
-    for (unsigned const debrisID : expl->InnardsDebrisObjects)
+    for (GameArchetypeID const debrisID : expl->InnardsDebrisObjects)
     {
         Archetype::CRootArchetype* const simple = Archetype::GetSimple(debrisID);
         if (simple != nullptr)
@@ -947,7 +947,7 @@ void ExplosionArchRelease(Archetype::Explosion const* expl)
         if (fx != nullptr)
             fx->Release();
     }
-    for (unsigned const debrisID : expl->InnardsDebrisObjects)
+    for (GameArchetypeID const debrisID : expl->InnardsDebrisObjects)
     {
         Archetype::CRootArchetype* const simple = Archetype::GetSimple(debrisID);
         if (simple != nullptr)
