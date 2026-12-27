@@ -40,8 +40,10 @@ struct StoryPluginApi
     // Reports hits of the player's gun on the objects with this label, one object after the other,
     // hitsPerFrame in each frame. Ends after `ships` destroyed objects or after `hits` hits;
     // 0 for no limit. munition: the nickname of the munition, "" for the first gun of the ship. A
-    // new call replaces the last one; an empty label ends it. 0 for an unknown munition.
-    int(__cdecl* Shoot)(char const* label, char const* munition, int ships, int hits, int hitsPerFrame);
+    // new call replaces the last one; an empty label ends it. 0 for an unknown munition. attacker:
+    // the ship whose hits they are, 0 for the player's.
+    int(__cdecl* Shoot)(char const* label, char const* munition, int ships, int hits, int hitsPerFrame,
+                        unsigned int attacker);
 
     // The objects with this label take no damage. An empty label removes all of them.
     void(__cdecl* Protect)(char const* label);
