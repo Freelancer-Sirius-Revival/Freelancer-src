@@ -25,7 +25,7 @@ Values have no range checks unless specified.
 ## Loader behaviour (all archetype files)
 
 * The loader reads each section in file order. On the client, [`ICliObj::Read`](client-world-fx-archetypes.md) reads the keys that the shared loader skips.
-* The server ignores unknown keys in `Ship`, `Solar`, equipment, `Asteroid`, `DynamicAsteroid`, `Motor` and `Explosion` records.
+* Unknown sections and keys are ignored. The decomp [logs a warning](parsers.md#iteration-model) for each, on FLServer not for the keys that only the client reads.
 * A `[LOD]` section belongs to the record before it in the file and is read on the client only. If the loader left that record out, for example for a repeated nickname, it ignores the `[LOD]` too.
 * Records without a `nickname` fail with "Loaded '%s' has no nickname .. not adding to database".
 * For repeated nicknames, the loader keeps the first `Equipment`, `Asteroid`, `DynamicAsteroid`, `Ship` or `Simple` record. Duplicate `Ship` and `Simple` records log a warning. The ship warning reads "nickname = %s value is not unique".

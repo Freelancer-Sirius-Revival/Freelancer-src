@@ -50,6 +50,7 @@ if (reader.Open(path, false))
 * Some readers identify values **by position**, ignoring the section or key name. In these files, such as the `[Group]` blocks of `InitialWorld.ini`, line order matters.
 * `IsHeader` and `IsValue` ignore case. The reader returns repeated keys and sections in file order. Each loader decides which values to keep.
 * A loader ignores keys it does not test for. Some loaders log a warning for them.
+* After `WarnUnknownNames()` the reader logs each section that matched no `IsHeader` call and each key that matched no `IsValue` call before the next one was read. The loaders of the [archetype files](archetypes-and-equipment.md) use it. A loader that recognises a name without these calls confirms it with `AcceptName()`. [UnknownNames.cpp](../../src/Game/Common/INI/UnknownNames.cpp) lists the names that give no warning: those of other readers of the same file, for example the client's keys on FLServer, and unused ones in the original's own files.
 
 ### Text grammar
 

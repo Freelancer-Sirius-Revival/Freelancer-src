@@ -62,6 +62,7 @@
     <ClInclude Include="Archetypes\GoodsInternal.h" />
     <ClInclude Include="Archetypes\ArchetypeInternal.h" />
     <ClInclude Include="Text\TextInternal.h" />
+    <ClInclude Include="INI\UnknownNamesInternal.h" />
     <ClInclude Include="AI\AISteerInternal.h" />
     <ClInclude Include="Reputation\ReputationInternal.h" />
     <ClInclude Include="Universe\UniverseInternal.h" />
@@ -305,6 +306,7 @@
     <ClCompile Include="Text\StringCache.cpp" />
     <ClCompile Include="INI\TextFile.cpp" />
     <ClCompile Include="INI\INIReader.cpp" />
+    <ClCompile Include="INI\UnknownNames.cpp" />
     <ClCompile Include="Core\CallDacomStricmp.cpp" />
     <ClCompile Include="Core\MsvcrtAtof.cpp" />
     <ClCompile Include="Archetypes\Archetype.cpp" />

@@ -381,6 +381,9 @@
     <ClCompile Include="INI\INIReader.cpp">
       <Filter>Ini</Filter>
     </ClCompile>
+    <ClCompile Include="INI\UnknownNames.cpp">
+      <Filter>Ini</Filter>
+    </ClCompile>
     <ClCompile Include="Core\CallDacomStricmp.cpp">
       <Filter>Core</Filter>
     </ClCompile>
