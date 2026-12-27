@@ -227,7 +227,7 @@ public:
     bool MouseEvent(Win3DMouseEvent const* event) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
     // The base of the object of the current system with this id, 0 for none.
-    unsigned ObjectBaseID(unsigned objectID);
+    unsigned ObjectBaseID(WorldObjectID objectID);
     void ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsigned baseID);
     // False without a mission. Some missions cannot be aborted.
     static bool CanAbortMission();
@@ -645,7 +645,7 @@ private:
     // The hovered row is drawn last, over the others.
     void DrawObjectiveRows();
     // While blinking, the player marker and the object of targetID are left out.
-    void DrawMapItems(unsigned targetID);
+    void DrawMapItems(WorldObjectID targetID);
     // The system view leaves out small items, the zoomed view those far from its centre.
     bool IsItemOutOfView(NavMapItem const* item) const;
     void DrawRouteMarker(NavMapItem* item);
@@ -679,7 +679,7 @@ private:
 
     // Holds the marker at the edge of the map, with an arrow that points outwards.
     void ClampPlayerMarker(NavMapItem* item);
-    unsigned SnapToWaypointTarget();
+    WorldObjectID SnapToWaypointTarget();
     void AddClickedWaypoint();
     void RequestClickedPath();
     void ClearClickedWaypoint();

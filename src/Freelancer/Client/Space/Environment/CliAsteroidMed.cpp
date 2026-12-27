@@ -24,7 +24,7 @@ CCliMedAsteroidGameobj::CCliMedAsteroidGameobj()
 }
 
 // Retail: 0x00524ee0
-bool CCliMedAsteroidGameobj::Find(unsigned const& id)
+bool CCliMedAsteroidGameobj::Find(WorldObjectID const& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_ASTEROID);
     return m_Object != nullptr;
@@ -55,7 +55,7 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
         return;
     }
 
-    if (other->GetID() == 0)
+    if (other->GetID() == NO_OBJECT_ID)
         return;
 
     // In multiplayer only for objects of the local player. An object that is no CSimple belongs to

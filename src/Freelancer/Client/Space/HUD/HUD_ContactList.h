@@ -70,7 +70,7 @@ struct HUDContactEntry
     ContactKind Kind;
     BaseWatcher Watcher;
     float Distance;
-    unsigned ID;
+    WorldObjectID ID;
     // Index of the waypoint.
     int Index;
     bool WatchListed;           // The object is on the watch list of the client.
@@ -144,19 +144,19 @@ private:
     void AddFormationContacts(CShip const* playerShip);
     void AddLeaderAndFollowers(CShip const* playerShip);
     void AddGroupMembers(CShip const* playerShip);
-    void AddShipByID(unsigned shipID);
-    void AddShipContacts(IObjRW const* player, Vector const& playerPos, float rangeSq, unsigned excludeID);
-    void AddLootContacts(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID);
-    void AddSolarContacts(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID);
-    void AddLargeSolars(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID);
-    void AddNearbySolars(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID);
+    void AddShipByID(WorldObjectID shipID);
+    void AddShipContacts(IObjRW const* player, Vector const& playerPos, float rangeSq, WorldObjectID excludeID);
+    void AddLootContacts(Vector const& playerPos, bool limited, float rangeLimit, WorldObjectID excludeID);
+    void AddSolarContacts(Vector const& playerPos, bool limited, float rangeLimit, WorldObjectID excludeID);
+    void AddLargeSolars(Vector const& playerPos, bool limited, float rangeLimit, WorldObjectID excludeID);
+    void AddNearbySolars(Vector const& playerPos, bool limited, float rangeLimit, WorldObjectID excludeID);
     void AddSolarByType(CSimple const* simple, CClientGameobj* gameobj, double distSq, bool depotsShown);
     void AddWaypointContacts();
-    void AddWatchListContacts(unsigned excludeID);
+    void AddWatchListContacts(WorldObjectID excludeID);
     void AddUnlistedTarget(CShip const* playerShip);
     bool RebuildWhenDue();
-    bool RefreshRow(int row, HUDContactEntry const& entry, IObjRW const* player, unsigned playerTargetID);
-    bool LayOutRow(int row, HUDContactEntry const& entry, IObjRW const* player, unsigned playerTargetID,
+    bool RefreshRow(int row, HUDContactEntry const& entry, IObjRW const* player, WorldObjectID playerTargetID);
+    bool LayOutRow(int row, HUDContactEntry const& entry, IObjRW const* player, WorldObjectID playerTargetID,
                    bool refreshNames);
     void SetRowIcon(int row, ContactKind kind, IObjRW const* obj);
     void PulseRowUnderCursor(int row, Vector const& ray, ColorRGBA8& colour);

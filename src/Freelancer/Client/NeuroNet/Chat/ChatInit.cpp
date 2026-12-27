@@ -777,14 +777,14 @@ void ChatResetForConnect()
 }
 
 // Retail: 0x0046b500
-void ChatGroupTradeRequestReceived(unsigned shipID)
+void ChatGroupTradeRequestReceived(WorldObjectID shipID)
 {
     if (g_Chat != nullptr && g_Chat->GroupControl != nullptr)
         g_Chat->GroupControl->AddTradeRequest(shipID);
 }
 
 // Retail: 0x0046b520
-void ChatGroupTradeRequestRemoved(unsigned shipID)
+void ChatGroupTradeRequestRemoved(WorldObjectID shipID)
 {
     if (g_Chat != nullptr && g_Chat->GroupControl != nullptr)
         g_Chat->GroupControl->RemoveTradeRequest(shipID);

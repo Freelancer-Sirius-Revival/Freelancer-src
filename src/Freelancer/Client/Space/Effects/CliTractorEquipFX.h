@@ -21,7 +21,7 @@ struct CCliTractorEquipFX : CClientEquip
     void Notify(Event code, void* param) override;
     // Adds a new beam to the effects of the host.
     bool StartBeam();
-    void DropLoot(unsigned lootID, int units);
+    void DropLoot(WorldObjectID lootID, int units);
 
 private:
     OwnedEffectCompanion m_BeamCompanion; // the beam

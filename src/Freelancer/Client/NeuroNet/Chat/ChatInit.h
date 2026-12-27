@@ -189,8 +189,8 @@ void ChatDestroyMsgWin();
 // true puts the window beside the trade window, false back to its own place.
 void ChatPlaceMsgWinForTrade(bool tradeLayout);
 
-void ChatGroupTradeRequestReceived(unsigned shipID);
-void ChatGroupTradeRequestRemoved(unsigned shipID);
+void ChatGroupTradeRequestReceived(WorldObjectID shipID);
+void ChatGroupTradeRequestRemoved(WorldObjectID shipID);
 
 void ChatSetServerMotd(const wchar_t* text);
 RenderDisplayList* ChatGetServerMotdRdl();

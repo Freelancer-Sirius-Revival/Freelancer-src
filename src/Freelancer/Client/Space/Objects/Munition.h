@@ -59,7 +59,7 @@ public:
     ~CClientBeamGameobj() override;
 
     void Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned const& id) override;
+    bool Find(WorldObjectID const& id) override;
     // The beam is removed at the end of its lifetime.
     void Update(float dt) override;
     // Stops the beam and explodes at the contact point.
@@ -91,7 +91,7 @@ public:
     Vector GetVelocity() const override;
 
     void Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned const& id) override;
+    bool Find(WorldObjectID const& id) override;
     // The mines of this client get the full update. In multiplayer the others follow the server.
     void Update(float dt) override;
     void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
@@ -106,7 +106,7 @@ public:
     ~CClientCounterMeasureGameobj() override;
 
     void Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned const& id) override;
+    bool Find(WorldObjectID const& id) override;
     void Update(float dt) override;
     void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
                        CClientGameobj const* munition) override;
@@ -120,7 +120,7 @@ public:
     ~CClientGuidedGameobj() override;
 
     void Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned const& id) override;
+    bool Find(WorldObjectID const& id) override;
     void Update(float dt) override;
     void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
                        CClientGameobj const* munition) override;
@@ -145,7 +145,7 @@ public:
     ~CClientLootGameobj() override;
 
     void Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned const& id) override;
+    bool Find(WorldObjectID const& id) override;
     void PostCreateInit() override;
     void Update(float dt) override;
     // Only in multiplayer. The root entry damages the crate, the others its contents.

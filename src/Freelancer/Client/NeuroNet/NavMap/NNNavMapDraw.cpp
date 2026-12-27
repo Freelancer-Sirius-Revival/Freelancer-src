@@ -160,15 +160,15 @@ namespace
     }
 
     // 0 without a target or while docked.
-    unsigned PlayerTargetID()
+    WorldObjectID PlayerTargetID()
     {
         if (IsPlayerDocked())
-            return 0;
+            return NO_OBJECT_ID;
         IObjRW* const player = GetPlayerObjRW();
         if (player == nullptr)
-            return 0;
+            return NO_OBJECT_ID;
         IObjRW const* const target = HUDShipOfObjRw(player)->GetTarget();
-        return target != nullptr ? target->GetID() : 0;
+        return target != nullptr ? target->GetID() : NO_OBJECT_ID;
     }
 
     void DrawBaseListTitle(CWinControl* title, bool sorted, Vector const& ray)
@@ -308,7 +308,7 @@ void CNNNavMap::DrawRouteMarker(NavMapItem* item)
     DrawDigit(number % 10, pos + halfGap);
 }
 
-void CNNNavMap::DrawMapItems(unsigned targetID)
+void CNNNavMap::DrawMapItems(WorldObjectID targetID)
 {
     for (NavMapItem* const item : m_Items)
     {
@@ -319,7 +319,7 @@ void CNNNavMap::DrawMapItems(unsigned targetID)
         {
             if (item->Kind == NAV_MAP_ITEM_PLAYER && m_Blink)
                 continue;
-            if (item->Kind == NAV_MAP_ITEM_SOLAR && m_Blink && item->ID == targetID)
+            if (item->Kind == NAV_MAP_ITEM_SOLAR && m_Blink && (WorldObjectID)item->ID == targetID)
                 continue;
         }
 
@@ -503,7 +503,7 @@ void CNNNavMap::Draw()
         }
         DrawRouteLines();
 
-        unsigned const targetID = PlayerTargetID();
+        WorldObjectID const targetID = PlayerTargetID();
         if (GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0)
             DrawMapItems(targetID);
         DrawGroupMarkers();

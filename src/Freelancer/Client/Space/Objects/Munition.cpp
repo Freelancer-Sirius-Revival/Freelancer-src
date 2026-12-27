@@ -196,7 +196,7 @@ void CClientBeamGameobj::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x0053f330
-bool CClientBeamGameobj::Find(unsigned const&)
+bool CClientBeamGameobj::Find(WorldObjectID const&)
 {
     return false;
 }
@@ -427,7 +427,7 @@ void CClientMineGameobj::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x0053e970
-bool CClientMineGameobj::Find(unsigned const& id)
+bool CClientMineGameobj::Find(WorldObjectID const& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_MINE);
     return m_Object != nullptr;
@@ -472,7 +472,7 @@ void CClientCounterMeasureGameobj::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x0052ffd0
-bool CClientCounterMeasureGameobj::Find(unsigned const& id)
+bool CClientCounterMeasureGameobj::Find(WorldObjectID const& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_COUNTER_MEASURE);
     return m_Object != nullptr;
@@ -514,7 +514,7 @@ void CClientGuidedGameobj::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x0053ec70
-bool CClientGuidedGameobj::Find(unsigned const& id)
+bool CClientGuidedGameobj::Find(WorldObjectID const& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_GUIDED);
     return m_Object != nullptr;
@@ -656,7 +656,7 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, Ga
     SetTargetInfo info;
     info.ObjectID = GetID();
     info.SubObjID = SUBOBJ_ID_NONE;
-    info.TargetObjectID = (target != nullptr) ? target->GetID() : 0;
+    info.TargetObjectID = (target != nullptr) ? target->GetID() : NO_OBJECT_ID;
     info.TargetSubObjID = subTarget;
     GetLocalServerInterface()->SetTarget(GetPlayerConnectionID(), info);
     return 0;
@@ -684,7 +684,7 @@ void CClientLootGameobj::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x0053e5a0
-bool CClientLootGameobj::Find(unsigned const& id)
+bool CClientLootGameobj::Find(WorldObjectID const& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_LOOT);
     return m_Object != nullptr;

@@ -166,7 +166,7 @@ namespace
         return static_cast<IObjInspectImpl*>(player)->GetCObject();
     }
 
-    IObjRW* FindClientObject(unsigned id)
+    IObjRW* FindClientObject(WorldObjectID id)
     {
         return ClientObjDB_FindObject(id, ANY_GAMEOBJ_KIND);
     }
@@ -1168,16 +1168,16 @@ void StarSysNoteDamage(IObjRW const* victim, DamageList const* damage)
     IObjRW const* const player = PlayerObjRW();
     if (player == nullptr)
         return;
-    unsigned const playerID = player->GetID();
-    unsigned const inflictorID = damage->InflictorID;
+    WorldObjectID const playerShipID = player->GetID();
+    WorldObjectID const inflictorID = damage->InflictorID;
 
     bool hostileHitPlayer = false;
-    if (victim->GetID() == playerID)
+    if (victim->GetID() == playerShipID)
     {
         if (GetAttitudeClass(PlayerObjRW(), FindClientObject(inflictorID)) == ATTITUDE_HOSTILE)
             hostileHitPlayer = true;
     }
-    if (inflictorID == playerID)
+    if (inflictorID == playerShipID)
     {
         if (GetAttitudeClass(PlayerObjRW(), victim) == ATTITUDE_HOSTILE)
         {
@@ -1191,7 +1191,7 @@ void StarSysNoteDamage(IObjRW const* victim, DamageList const* damage)
 
 // shipID: the ship with a new target. Only the player's ship matters.
 // Retail: 0x005532d0
-void StarSysNoteTargetChange(unsigned shipID)
+void StarSysNoteTargetChange(WorldObjectID shipID)
 {
     IObjRW const* const player = PlayerObjRW();
     if (player == nullptr)

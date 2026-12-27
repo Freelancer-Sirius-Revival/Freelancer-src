@@ -69,7 +69,7 @@ void CAction_Explode::ApplyImpulses()
     CClientGameobj* const player = PlayerGameobj();
     if (player != nullptr)
     {
-        unsigned const ownerID = m_Gameobj->GetID();
+        WorldObjectID const ownerID = m_Gameobj->GetID();
         if (player->GetID() != ownerID)
             ApplyImpulse(player);
     }
@@ -93,8 +93,8 @@ void CAction_Explode::FlashDamageIndicator() const
     CClientGameobj const* const player = PlayerGameobj();
     if (player == nullptr)
         return;
-    unsigned const playerID = player->GetID();
-    if (playerID == m_Gameobj->GetID())
+    WorldObjectID const playerShipID = player->GetID();
+    if (playerShipID == m_Gameobj->GetID())
         return;
 
     float playerRadius = 0.0f;

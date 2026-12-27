@@ -66,7 +66,7 @@ public:
     void AddTargetItem(EquipDesc const* item);
     // The other player has taken item back.
     void RemoveTargetItem(EquipDesc const* item);
-    void SetTarget(unsigned objectID);
+    void SetTarget(WorldObjectID objectID);
     void SetTargetAccepted(bool accepted);
     void SetPlayerAccepted(bool accepted);
     void SetTargetMoney(int money);
@@ -114,7 +114,7 @@ private:
     CWinControl* m_AcceptTradeText;
     CTradeEquipListLine* m_SelectedLine; // the row of m_SelectedItem
     EquipDesc* m_SelectedItem;           // the item of the quantity panel, null without one
-    unsigned m_TargetObjectID;
+    WorldObjectID m_TargetObjectID;
     bool m_HUDTargetWasExpanded;        // restored when the window closes
     bool m_HUDStatusWasExpanded;        // restored when the window closes
     CShip* m_PlayerShip;                 // null while the player has no ship

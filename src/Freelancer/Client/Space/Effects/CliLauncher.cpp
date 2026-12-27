@@ -88,7 +88,7 @@ void CCliLauncherFX::FireProjectiles(Vector const* target)
         // The place, direction and speed of the barrel.
         CProjectile* const beamObj = ObjectCast<CProjectile>(beam->GetObject(), CObject::CLASS_BEAM);
         CProjectile::CreateParms parms;
-        parms.ID = 0;
+        parms.ID = NO_OBJECT_ID;
         parms.ObjDB = GetClientObjDB();
         parms.OwnerPlayer = GetPlayerConnectionID();
         parms.Pos = info.Pos;

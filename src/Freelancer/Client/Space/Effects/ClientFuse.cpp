@@ -191,7 +191,7 @@ int CStartExplosionAction::UnLoad()
 }
 
 // Retail: 0x0052b150
-void CStartExplosionAction::Trigger(unsigned sourceID, unsigned short subObjID)
+void CStartExplosionAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
@@ -283,7 +283,7 @@ int CStartCameraParticlesAction::UnLoad()
 }
 
 // Retail: 0x0052b370
-void CStartCameraParticlesAction::Trigger(unsigned sourceID, unsigned short subObjID)
+void CStartCameraParticlesAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
@@ -474,7 +474,7 @@ void CStartEffectAction::StartOnHost()
 
 // At a random hardpoint.
 // Retail: 0x0052bb00
-void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
+void CStartEffectAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
         StartOnHost();
@@ -610,7 +610,7 @@ void CClientImpulseAction::PushNearbyDebris() const
 
 // Only debris is pushed.
 // Retail: 0x0052c0c0
-void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
+void CClientImpulseAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
         PushNearbyDebris();

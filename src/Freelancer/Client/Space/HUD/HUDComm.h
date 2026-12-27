@@ -37,8 +37,8 @@ struct CommMessage
     // TextCount is 1, all others are 0.
     CommMessage();
 
-    unsigned Sender;
-    unsigned Receiver;
+    WorldObjectID Sender;
+    WorldObjectID Receiver;
     Costume SenderCostume;
     unsigned VoiceID;
     unsigned CaptionIDs;      // the last line of the caption, for example the name of the sender
@@ -68,7 +68,7 @@ struct CommInbox
 
 // A message of the server. Dropped without a comm window. playerID and receiverIsOwnShip are not
 // used.
-void ClientSendComm(GameClientID playerID, unsigned sender, unsigned receiver, unsigned voiceID,
+void ClientSendComm(GameClientID playerID, WorldObjectID sender, WorldObjectID receiver, unsigned voiceID,
                     Costume const& senderCostume, unsigned captionIDs, unsigned const* textIDs,
                     int textCount, unsigned permutationIDs, float linger, bool receiverIsOwnShip);
 
@@ -104,7 +104,7 @@ public:
     // Starts a message. duck lowers the other sounds, positionalArg pans by the place of the
     // speaker. The out values are 0 when no line can be played.
     void Play(CommMessage const* msg, bool staticSound, bool duck, bool positionalArg,
-              unsigned* outSender, unsigned* outReceiver, unsigned* outLastMsgID);
+              WorldObjectID* outSender, WorldObjectID* outReceiver, unsigned* outLastMsgID);
     // Always true. A line that does not start is replaced by a wait.
     bool PlayLine(CommLine* line);
     // -100 to 100 from the place of the speaker relative to the listener. Uses
@@ -224,8 +224,8 @@ private:
     CNNTextControl* m_CommText;
     bool m_WasBusy;
     bool m_Cancelled;
-    unsigned m_CompleteSender;
-    unsigned m_CompleteReceiver;
+    WorldObjectID m_CompleteSender;
+    WorldObjectID m_CompleteReceiver;
     unsigned m_CompleteMsgID;
 
     CommChannel(CommChannel const&) = delete;
@@ -297,7 +297,7 @@ private:
 void SetHUDCommInstance(CHUD_Receiver* instance);
 
 // True when one of the channels plays a message of this object.
-bool HUDCommIsWatchedObjectID(unsigned objectID);
+bool HUDCommIsWatchedObjectID(WorldObjectID objectID);
 // False under the letterbox.
 bool HUDCommIsWindowOpen();
 // Builds the head before the first message needs it.

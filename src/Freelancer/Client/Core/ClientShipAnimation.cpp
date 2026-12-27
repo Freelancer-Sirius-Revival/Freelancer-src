@@ -41,7 +41,7 @@ namespace
     };
 
     // The ship the playbacks belong to, and the playbacks by script name.
-    unsigned int s_AnimationShipID = 0;
+    WorldObjectID s_AnimationShipID = NO_OBJECT_ID;
     std::map<std::string, ScriptPlayback> s_Playbacks;
 
     bool PlaysForward(DecompAnimationDirection direction, bool forwardNow)
@@ -84,7 +84,7 @@ namespace
             DALib::g_Anim->DestroyScript(playback.ID);
         }
         s_Playbacks.clear();
-        s_AnimationShipID = 0;
+        s_AnimationShipID = NO_OBJECT_ID;
     }
 } // namespace
 

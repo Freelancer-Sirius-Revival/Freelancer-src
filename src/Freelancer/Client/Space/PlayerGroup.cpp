@@ -3,6 +3,7 @@
 // Retail: freelancer.exe, the formation member list.
 
 #include "PlayerGroup.h"
+#include "Common/IDTypes.h"
 
 #include <vector>
 
@@ -11,7 +12,7 @@ namespace
 {
     struct FormationMemberList
     {
-        std::vector<unsigned> Items;
+        std::vector<WorldObjectID> Items;
     };
     FormationMemberList s_FormationMembers;
 } // namespace
@@ -23,7 +24,7 @@ void ClearFormationMembers()
 }
 
 // Retail: 0x004c56b0
-void AddFormationMember(unsigned objectID)
+void AddFormationMember(WorldObjectID objectID)
 {
     s_FormationMembers.Items.push_back(objectID);
 }
@@ -36,9 +37,9 @@ unsigned GetFormationMemberCount()
 
 // 0 for an index out of range.
 // Retail: 0x004c58b0
-unsigned GetFormationMemberID(unsigned index)
+WorldObjectID GetFormationMemberID(unsigned index)
 {
     if (index >= s_FormationMembers.Items.size())
-        return 0;
+        return NO_OBJECT_ID;
     return s_FormationMembers.Items[index];
 }

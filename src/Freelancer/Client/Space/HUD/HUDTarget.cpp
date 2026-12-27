@@ -254,15 +254,15 @@ namespace
         {
             return false;
         }
-        unsigned const playerID = GetPlayerObjRW()->GetID();
+        WorldObjectID const playerShipID = GetPlayerObjRW()->GetID();
         int live = 0;
         bool foundPlayer = false;
         for (int index = 0; index < members; ++index)
         {
-            unsigned const memberID = GetFormationMemberID((unsigned)index);
-            if (memberID != 0 && ClientObjDB_FindObject(memberID, ClientGameobjKind::SHIP) != nullptr)
+            WorldObjectID const memberID = GetFormationMemberID((unsigned)index);
+            if (memberID != NO_OBJECT_ID && ClientObjDB_FindObject(memberID, ClientGameobjKind::SHIP) != nullptr)
             {
-                if (memberID == playerID)
+                if (memberID == playerShipID)
                 {
                     foundPlayer = true;
                 }
@@ -1075,8 +1075,8 @@ void CHUDTarget::OnClick(CWinControl const* sender)
         if (player == nullptr)
             return;
         StarSystemID const systemID = GetPlayerStarSystemID();
-        unsigned const viewID = view->GetID();
-        unsigned const shipID = player->GetID();
+        WorldObjectID const viewID = view->GetID();
+        WorldObjectID const shipID = player->GetID();
         g_Server->Hail(shipID, viewID, systemID);
     }
     else if (sender == m_TradeButton)
@@ -1101,8 +1101,8 @@ void CHUDTarget::HailFromRadioKey()
         return;
 
     StarSystemID const systemID = GetPlayerStarSystemID();
-    unsigned const viewID = view->GetID();
-    unsigned const shipID = player->GetID();
+    WorldObjectID const viewID = view->GetID();
+    WorldObjectID const shipID = player->GetID();
     g_Server->Hail(shipID, viewID, systemID);
 }
 

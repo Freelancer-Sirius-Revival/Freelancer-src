@@ -132,7 +132,7 @@ namespace
     float const PAN_SCALE = 100.0f;
 
     // IsPlayerShipID of PlayerSpawn.h is a different test.
-    bool IsPlayerObjRwID(unsigned objectID)
+    bool IsPlayerObjRwID(WorldObjectID objectID)
     {
         IObjRW const* const player = GetPlayerObjRW();
         if (player == nullptr)
@@ -143,7 +143,7 @@ namespace
     }
 
     // Null when the object is not in space or has no equipment.
-    CObject* CommObjectOf(unsigned objectID)
+    CObject* CommObjectOf(WorldObjectID objectID)
     {
         CClientGameobj* const gameobj = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
         if (gameobj == nullptr)
@@ -317,8 +317,8 @@ namespace
 
 // Retail: 0x004cdc30
 CommMessage::CommMessage()
-    : Sender(0),
-      Receiver(0),
+    : Sender(NO_OBJECT_ID),
+      Receiver(NO_OBJECT_ID),
       VoiceID(0),
       CaptionIDs(0),
       TextCount(1),
@@ -364,7 +364,7 @@ bool CommInbox::Pop(CommMessage* out)
 
 // Messages from and to the player's ship have a queue of their own.
 // Retail: 0x0053bfb0
-void ClientSendComm(GameClientID, unsigned sender, unsigned receiver, unsigned voiceID,
+void ClientSendComm(GameClientID, WorldObjectID sender, WorldObjectID receiver, unsigned voiceID,
                     Costume const& senderCostume, unsigned captionIDs, unsigned const* textIDs,
                     int textCount, unsigned permutationIDs, float linger, bool)
 {
@@ -490,10 +490,10 @@ void CommVoice::StopVoice()
 // outLastMsgID gets the last line that is played. The server hears it at the end of the message.
 // Retail: 0x004cae10
 void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool positionalArg,
-                      unsigned* outSender, unsigned* outReceiver, unsigned* outLastMsgID)
+                      WorldObjectID* outSender, WorldObjectID* outReceiver, unsigned* outLastMsgID)
 {
-    *outSender = 0;
-    *outReceiver = 0;
+    *outSender = NO_OBJECT_ID;
+    *outReceiver = NO_OBJECT_ID;
     *outLastMsgID = 0;
     m_Attenuation = msg->Attenuation;
     m_Positional = positionalArg;
@@ -547,7 +547,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
     *outReceiver = msg->Receiver;
     *outLastMsgID = lastMsgID;
 
-    if (msg->Sender != 0)
+    if (msg->Sender != NO_OBJECT_ID)
     {
         CWatchable const* const watch = WatchableOf(CommObjectOf(msg->Sender));
         if (watch != m_Speaker.Target())
@@ -744,8 +744,8 @@ CommChannel::CommChannel()
       m_CommText(nullptr),
       m_WasBusy(false),
       m_Cancelled(false),
-      m_CompleteSender(0),
-      m_CompleteReceiver(0),
+      m_CompleteSender(NO_OBJECT_ID),
+      m_CompleteReceiver(NO_OBJECT_ID),
       m_CompleteMsgID(0)
 {
     memset(&m_SpeakerRotate, 0, sizeof(m_SpeakerRotate));
@@ -782,8 +782,8 @@ void CommChannel::Reset()
     m_NoPortrait = false;
     m_WasBusy = false;
     m_Cancelled = false;
-    m_CompleteSender = 0;
-    m_CompleteReceiver = 0;
+    m_CompleteSender = NO_OBJECT_ID;
+    m_CompleteReceiver = NO_OBJECT_ID;
     m_CompleteMsgID = 0;
 }
 
@@ -1600,7 +1600,7 @@ bool CHUD_Receiver::IsAudible(CommMessage* msg) const
     msg->Attenuation = 0.0f;
     CWatchable const* const targetWatch = CHUDItem::m_Target.Target();
     IObjRW const* const targetRw = ObjRwFromWatchable(targetWatch);
-    if (targetWatch == nullptr || targetRw == nullptr || msg->Sender == 0)
+    if (targetWatch == nullptr || targetRw == nullptr || msg->Sender == NO_OBJECT_ID)
         return true;
 
     CObject const* const senderObject = CommObjectOf(msg->Sender);
@@ -1655,7 +1655,7 @@ void SetHUDCommInstance(CHUD_Receiver* instance)
 }
 
 // Retail: 0x004cc880
-bool HUDCommIsWatchedObjectID(unsigned objectID)
+bool HUDCommIsWatchedObjectID(WorldObjectID objectID)
 {
     CHUD_Receiver const* const instance = s_HUDCommInstance;
     if (instance == nullptr)

@@ -57,7 +57,7 @@ namespace
 {
     CWinfactory<CNNTrade> s_NNTradeFactory("NN_Trade");
 
-    constexpr unsigned NO_TARGET_OBJECT_ID = 0xffffffff;
+    constexpr WorldObjectID NO_TARGET_OBJECT_ID = (WorldObjectID)0xffffffff;
     constexpr float CARET_BLINK_SECONDS = 0.5f;
     constexpr double EMPTY_HOLD_VOLUME = 1e-5;
     // Of each list.
@@ -234,7 +234,7 @@ namespace
     }
 
     // Null when the ship is gone.
-    CClientGameobj* FindTradeObject(unsigned objectID)
+    CClientGameobj* FindTradeObject(WorldObjectID objectID)
     {
         return ClientObjDB_FindObject(objectID, ClientGameobjKind::SHIP);
     }
@@ -952,7 +952,7 @@ void CNNTrade::RemoveTargetItem(EquipDesc const* item)
 
 // The id is stored even when the ship is missing.
 // Retail: 0x004c2510
-void CNNTrade::SetTarget(unsigned objectID)
+void CNNTrade::SetTarget(WorldObjectID objectID)
 {
     CClientGameobj* const object = FindTradeObject(objectID);
     m_TargetObjectID = objectID;

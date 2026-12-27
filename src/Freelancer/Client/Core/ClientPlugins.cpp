@@ -76,7 +76,7 @@ namespace
             return;
         DecompClientPlayerState result = {sizeof(DecompClientPlayerState)};
         result.SinglePlayer = SinglePlayer() ? 1 : 0;
-        result.InSpace = GetPlayerShipID() != 0 && GetPlayerBaseID() == 0 ? 1 : 0;
+        result.InSpace = GetPlayerShipID() != NO_OBJECT_ID && GetPlayerBaseID() == 0 ? 1 : 0;
         CShip const* const ship = result.InSpace != 0 ? GetPlayerShipObject() : nullptr;
         IObjRW const* const target = ship != nullptr ? ship->GetTarget() : nullptr;
         unsigned int type = 0;

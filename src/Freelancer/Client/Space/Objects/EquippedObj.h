@@ -19,9 +19,9 @@ struct SetTargetInfo;
 // What a gun aims at. TargetID 0 is no target.
 struct EquipSubTarget
 {
-    EquipSubTarget() : TargetID(0), TargetSubObj(SUBOBJ_ID_NONE) {}
+    EquipSubTarget() : TargetID(NO_OBJECT_ID), TargetSubObj(SUBOBJ_ID_NONE) {}
 
-    unsigned TargetID;
+    WorldObjectID TargetID;
     unsigned short TargetSubObj;
 };
 
@@ -48,7 +48,7 @@ public:
                                CClientGameobj const* other, void const* otherSubObjID) override;
     void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
                        CClientGameobj const* munition) override;
-    void SetSubTarget(unsigned short subObj, unsigned targetID, unsigned short targetSubObj) override;
+    void SetSubTarget(unsigned short subObj, WorldObjectID targetID, unsigned short targetSubObj) override;
 
     // Aims the gun subObj (SUBOBJ_ID_NONE: the object itself) at the target stored in
     // m_SubTargets.
@@ -58,7 +58,7 @@ public:
     // Lights a fuse at subObjID. When the same fuse burns already, it gets one more ignition,
     // otherwise a copy of the archetype is added. lifetime -1 keeps the lifetime of the
     // archetype. False for an unknown fuse.
-    virtual bool LightFuse(unsigned sourceID, IDString const* fuseID, unsigned short subObjID,
+    virtual bool LightFuse(WorldObjectID sourceID, IDString const* fuseID, unsigned short subObjID,
                          float atT, float lifetime);
     // False when no such fuse burns.
     virtual bool UnLightFuse(IDString const* fuseID, unsigned short subObjID, float atT);
@@ -114,8 +114,8 @@ public:
     bool ShipHandleEquipUpdate(SpaceCommand const* command);
 
 protected:
-    static unsigned HostObjectID(CClientEquippedObj const* host);
-    static unsigned TargetObjectID(IObjRW const* target);
+    static WorldObjectID HostObjectID(CClientEquippedObj const* host);
+    static WorldObjectID TargetObjectID(IObjRW const* target);
     static void InvokeServerSetTarget(SetTargetInfo const& info);
 };
 

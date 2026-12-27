@@ -107,7 +107,7 @@ void StarSysClearMusicOverride();
 // Starts the battle music when the player and a hostile object hit each other.
 void StarSysNoteDamage(IObjRW const* victim, DamageList const* damage);
 // Starts the battle music when the player selects a hostile target.
-void StarSysNoteTargetChange(unsigned shipID);
+void StarSysNoteTargetChange(WorldObjectID shipID);
 
 // Seconds from now.
 void StarSysSuppressPlayerCollisions(double seconds);

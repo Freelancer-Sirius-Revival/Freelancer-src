@@ -365,7 +365,7 @@ bool SpaceSendCommand(SpaceCommand* command)
     return true;
 }
 
-bool SpaceSendSetTarget(unsigned objectID, unsigned subObjectID)
+bool SpaceSendSetTarget(WorldObjectID objectID, unsigned subObjectID)
 {
     SpaceCommand command = {};
     command.ID = USER_SET_TARGET;
@@ -428,7 +428,7 @@ void NotifyCinematicView(bool active)
         return;
 
     GameClientID const connection = GetPlayerConnectionID();
-    const unsigned shipID = ship->GetID();
+    const WorldObjectID shipID = ship->GetID();
     GetLocalServerInterface()
         ->SPRequestInvincibility(shipID, active, INVINCIBILITY_CAMERA, connection);
 }

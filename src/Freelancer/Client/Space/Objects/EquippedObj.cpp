@@ -211,7 +211,7 @@ void CClientEquippedObj::SpawnPartDebris(CObject* partObject, IDString const* de
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: ID(0x%X) Exploding: Couldn't find debris_type[%s] with "
               "archetype[%s], using default.",
-              __FILE__, __LINE__, GetID(), typeName, archName);
+              __FILE__, __LINE__, (unsigned)GetID(), typeName, archName);
         debrisArch = GetDefaultDebrisArch();
     }
 
@@ -317,7 +317,7 @@ namespace
         {
             if (static_cast<CSimple*>(obj)->GetHitPts() <= node.HitPointThreshold)
             {
-                host->LightFuse(0, &node.Fuse, SUBOBJ_ID_ROOT, node.StartOffset, FUSE_KEEP_LIFETIME);
+                host->LightFuse(NO_OBJECT_ID, &node.Fuse, SUBOBJ_ID_ROOT, node.StartOffset, FUSE_KEEP_LIFETIME);
             }
             CClientFuse const* proto = ClientFuseDB::Find(node.Fuse.ID);
             if (proto != nullptr)
@@ -332,7 +332,7 @@ namespace
             {
                 if (group->GetHitPoints() <= node.HitPointThreshold)
                 {
-                    host->LightFuse(0, &node.Fuse, group->GetID(), node.StartOffset, FUSE_KEEP_LIFETIME);
+                    host->LightFuse(NO_OBJECT_ID, &node.Fuse, group->GetID(), node.StartOffset, FUSE_KEEP_LIFETIME);
                 }
                 CClientFuse const* proto = ClientFuseDB::Find(node.Fuse.ID);
                 if (proto != nullptr)
@@ -379,7 +379,7 @@ void CClientEquippedObj::PostCreateInit()
 
 // A fuse that burns already is lit again. Only a new copy gets random actions and overrideLifetime.
 // Retail: 0x00534240
-bool CClientEquippedObj::LightFuse(unsigned sourceID, IDString const* fuseNickname,
+bool CClientEquippedObj::LightFuse(WorldObjectID sourceID, IDString const* fuseNickname,
                                    unsigned short subObjID, float atT, float overrideLifetime)
 {
     IDString const& fuseID = *fuseNickname;
@@ -573,7 +573,7 @@ void CClientEquippedObj::OnMunitionHit(ClientCollisionRecord const* contact, voi
 }
 
 // Retail: 0x005356c0
-void CClientEquippedObj::SetSubTarget(unsigned short subObj, unsigned targetID, unsigned short targetSubObj)
+void CClientEquippedObj::SetSubTarget(unsigned short subObj, WorldObjectID targetID, unsigned short targetSubObj)
 {
     EquipSubTarget& entry = m_SubTargets[subObj];
     entry.TargetID = targetID;
@@ -588,7 +588,7 @@ void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
         m_SubTargets.insert(std::make_pair(subObj, EquipSubTarget()));
     EquipSubTarget const& entry = inserted.first->second;
 
-    if (entry.TargetID == 0)
+    if (entry.TargetID == NO_OBJECT_ID)
         return;
     CClientGameobj* const target = ClientObjDB_FindObject(entry.TargetID, ANY_GAMEOBJ_KIND);
     if (target == nullptr)
@@ -602,8 +602,8 @@ void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
         GetSubtarget(currentSub);
         if (current != nullptr)
         {
-            unsigned const currentID = current->GetID();
-            unsigned const targetGoID = target->GetID();
+            WorldObjectID const currentID = current->GetID();
+            WorldObjectID const targetGoID = target->GetID();
             if (currentID == targetGoID && currentSub == entry.TargetSubObj)
                 return;
         }
@@ -622,7 +622,7 @@ void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
         gun->GetTarget(gunTarget, gunSub);
         if (gunTarget != nullptr)
         {
-            unsigned const targetGoID = target->GetID();
+            WorldObjectID const targetGoID = target->GetID();
             if (gunTarget->GetID() == targetGoID && gunSub == entry.TargetSubObj)
                 return;
         }
@@ -703,23 +703,23 @@ int CClientEquippedObj::ScanCargo(IObjRW* scanned, EquipDescVector& outCargo) co
     int const result = IObjInspectImpl::ScanCargo(scanned, outCargo);
     if (IsPlayerShipID(GetID()))
     {
-        unsigned const scannedID = scanned->GetID();
-        unsigned const selfID = GetID();
+        WorldObjectID const scannedID = scanned->GetID();
+        WorldObjectID const selfID = GetID();
         GetLocalServerInterface()->SPScanCargo(selfID, scannedID, GetPlayerConnectionID());
     }
     return result;
 }
 
-unsigned CClientEquippedObj::HostObjectID(CClientEquippedObj const* host)
+WorldObjectID CClientEquippedObj::HostObjectID(CClientEquippedObj const* host)
 {
     IObjInspect const* inspect = host;
     return inspect->GetID();
 }
 
-unsigned CClientEquippedObj::TargetObjectID(IObjRW const* target)
+WorldObjectID CClientEquippedObj::TargetObjectID(IObjRW const* target)
 {
     if (target == nullptr)
-        return 0;
+        return NO_OBJECT_ID;
     return target->GetID();
 }
 

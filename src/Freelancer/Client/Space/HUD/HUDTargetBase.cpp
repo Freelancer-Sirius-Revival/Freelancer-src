@@ -514,7 +514,7 @@ bool HUDIsUnvisitedSolar(CSimple const* object)
     if (!IsObjectClass(object, CObject::CLASS_SOLAR))
         return false;
     unsigned char const ownVisit = static_cast<CSolar const*>(object)->GetVisitValue();
-    unsigned char const mapFlags = GetPlayerVisitFlags(object->GetID());
+    unsigned char const mapFlags = GetPlayerVisitFlags((unsigned)object->GetID());
     return ((mapFlags | ownVisit) & VISIT_SHOWN) == 0;
 }
 
@@ -548,7 +548,7 @@ unsigned char HUDObjectVisitFlags(CObject const* object)
         return 1;
     CSolar const* const solar = static_cast<CSolar const*>(object);
     unsigned char const ownVisit = solar->GetVisitValue();
-    unsigned char const mapFlags = GetPlayerVisitFlags(solar->GetID());
+    unsigned char const mapFlags = GetPlayerVisitFlags((unsigned)solar->GetID());
     return (unsigned char)(mapFlags | ownVisit);
 }
 
@@ -860,8 +860,8 @@ namespace
         std::set<CSolar const*> visited;
         while (visited.insert(ring).second)
         {
-            unsigned const nextID = forward ? ring->GetNextTradeRing() : ring->GetPrevTradeRing();
-            if (nextID == 0)
+            WorldObjectID const nextID = forward ? ring->GetNextTradeRing() : ring->GetPrevTradeRing();
+            if (nextID == NO_OBJECT_ID)
                 return ring;
             CObject const* const next = CObjectOfObjRW(ClientObjDB_FindObject(nextID, ANY_GAMEOBJ_KIND));
             if (next == nullptr || !IsObjectClass(next, CObject::CLASS_SOLAR))

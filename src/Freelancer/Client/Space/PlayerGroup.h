@@ -4,8 +4,10 @@
 
 #pragma once
 
+enum class WorldObjectID : unsigned int;  // Common/IDTypes.h
+
 void ClearFormationMembers();
-void AddFormationMember(unsigned objectID);
+void AddFormationMember(WorldObjectID objectID);
 // 0 for an index out of range.
 unsigned GetFormationMemberCount();
-unsigned GetFormationMemberID(unsigned index);
+WorldObjectID GetFormationMemberID(unsigned index);

@@ -139,7 +139,7 @@ CameraRayHit* CameraRayPick(CameraRayHit* out, ICamera* camera, float screenX, f
 bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
 {
     m_PickSubObjID = SUBOBJ_ID_NONE;
-    m_PickID = 0;
+    m_PickID = NO_OBJECT_ID;
 
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
@@ -199,13 +199,13 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
         {
             CHUD_Waypoint::SelectBestPath(0);
         }
-        m_PickID = 0;
+        m_PickID = NO_OBJECT_ID;
         m_PickSubObjID = SUBOBJ_ID_NONE;
         return !quiet;
     }
 
     if (m_HotIndex >= 0 && PickHotContact())
-        return m_PickID != 0;
+        return m_PickID != NO_OBJECT_ID;
 
     ICamera* const camera = GetClientSoundListenerObject();
     CameraRayHit hit;
@@ -216,7 +216,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     // A hostile fighter near the mouse wins when it is closer to the camera than the object under
     // the mouse or the ring near it, or when there is neither.
     float hostileLimitSq = FLT_MAX;
-    if (m_PickID != 0)
+    if (m_PickID != NO_OBJECT_ID)
     {
         hostileLimitSq = hit.Distance * hit.Distance;
     }
@@ -229,7 +229,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
 
     IObjRW const* const hostile = FindHostileContactNearCursor();
     if (hostile == nullptr)
-        return m_PickID != 0;
+        return m_PickID != NO_OBJECT_ID;
 
     if (LengthSquaredX87(hostile->GetPosition() - *camera->GetPosition()) < hostileLimitSq)
     {
@@ -238,7 +238,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
               __FILE__, __LINE__,
               "Used Hostile Pick Assistance!");
     }
-    return m_PickID != 0;
+    return m_PickID != NO_OBJECT_ID;
 }
 
 // A part of a station counts as the station. False when the object is gone.
@@ -261,10 +261,10 @@ bool CHUDTargetableObjects::PickHotContact()
 
 // A part of a station gives the id of the station and the part that was hit.
 // Retail: 0x004edeb0
-void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* outID,
+void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, WorldObjectID* outID,
                                          unsigned short* outSubObjID)
 {
-    *outID = 0;
+    *outID = NO_OBJECT_ID;
     *outSubObjID = SUBOBJ_ID_NONE;
 
     IObjRW* const player = GetPlayerObjRW();

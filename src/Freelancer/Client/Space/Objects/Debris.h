@@ -50,7 +50,7 @@ public:
     int GetType(Uint& outType) const override;
 
     void Create(Archetype::CRootArchetype* arch) override;
-    bool Find(unsigned const& id) override;
+    bool Find(WorldObjectID const& id) override;
     // At the end of the lifetime the debris explodes or vanishes.
     void Update(float dt) override;
     LodResult PickLOD(CSpaceCamera* camera, LodResult cached) override;
