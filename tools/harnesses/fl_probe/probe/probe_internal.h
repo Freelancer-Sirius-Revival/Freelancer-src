@@ -611,8 +611,8 @@ struct ProbeConfig {
     std::string missileTestAmmo = "missile01_mark01_ammo";
     int missileTestAmmoCount = 60;
     // random_population = false: the process that runs the server keeps Content.dll's population
-    // switch off (KeepRandomPopulationOff). player_invulnerable = true: every new ship of player 1
-    // is made invulnerable (KeepPlayerInvulnerable).
+    // switch off (KeepRandomPopulationOff). player_invulnerable = true: the ship of player 1 is
+    // kept invulnerable (KeepPlayerInvulnerable).
     bool randomPopulationOff = false;
     bool playerInvulnerable = false;
     // solar_spawn = true: the server role (or single player) spawns a solar in front of the first

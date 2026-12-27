@@ -300,7 +300,7 @@ A value ends at the first `;`. Comment lines above the first section are the hea
 | `intro_movies` | `true` plays all startup movies, `first` the first one (`false`). |
 | `mute` | Mutes the game in the Windows volume mixer (`false`). Windows keeps the setting for the path of the EXE, so later runs of the working copy can stay muted. |
 | `random_population` | `false` keeps the random population off (`true`). |
-| `player_invulnerable` | The first player's ship takes no damage after each launch (`false`). |
+| `player_invulnerable` | The first player's ship takes no damage (`false`). |
 | `title`, `purpose` | Texts of the overlay; `purpose` can repeat. |
 | `overlay`, `overlay_in_capture` | Show the panel (`true`); draw it into pictures (`false`). |
 | `overlay_position` | `auto`, `right` or `inside` (`auto`). |
