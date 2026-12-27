@@ -1,6 +1,6 @@
 r"""Builds the release archive of the decomp from the manifest in this folder.
 
-    python -I tools/release/make_release.py --version 1.2 --out <folder> [--dry-run]
+    python -I tools/release/make_release.py --version 1.2.1 --out <folder> [--dry-run]
 
 The manifest (tools/release/manifest.txt) names every file of the archive: one line per file, the
 source path relative to the repository root and the path in the archive. A file that is not in
@@ -209,10 +209,13 @@ def check_version(version, report):
     text = open(VERSION_HEADER, encoding="utf-8").read()
     major = re.search(r"MAJOR\s*=\s*(\d+)", text)
     minor = re.search(r"MINOR\s*=\s*(\d+)", text)
-    if not (major and minor):
-        report.error("DecompVersion.h: MAJOR or MINOR not found")
+    patch = re.search(r"PATCH\s*=\s*(\d+)", text)
+    if not (major and minor and patch):
+        report.error("DecompVersion.h: MAJOR, MINOR or PATCH not found")
         return
     found = "%s.%s" % (major.group(1), minor.group(1))
+    if patch.group(1) != "0":
+        found += "." + patch.group(1)
     if found != version:
         report.error("--version %s, but DecompVersion.h says %s" % (version, found))
 
@@ -345,7 +348,7 @@ def build_zip(files, documents, stamp, comment):
 
 def main():
     ap = argparse.ArgumentParser(description="Build the release archive from tools/release/manifest.txt.")
-    ap.add_argument("--version", required=True, help="the version, as in DecompVersion.h (e.g. 1.2)")
+    ap.add_argument("--version", required=True, help="the version, as in DecompVersion.h (e.g. 1.2.1, or 1.3 for 1.3.0)")
     ap.add_argument("--out", required=True, help="the folder the archive is written to")
     ap.add_argument("--dry-run", action="store_true", help="check and list, write nothing")
     args = ap.parse_args()

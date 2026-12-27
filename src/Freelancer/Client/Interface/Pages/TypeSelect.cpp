@@ -272,7 +272,7 @@ void CTypeSelect::BuildVersion()
     size_t const gameVersionLength = wcslen(text);
     swprintf(text + gameVersionLength, _countof(text) - gameVersionLength,
              DecompStrings::Get(DecompStrings::MENU_VERSION_SUFFIX), DecompVersion::MAJOR,
-             DecompVersion::MINOR);
+             DecompVersion::MINOR, DecompVersion::PATCH);
     versionText->SetText(text);
 }
 

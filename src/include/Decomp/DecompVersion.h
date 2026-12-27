@@ -8,4 +8,5 @@ namespace DecompVersion
 {
     constexpr unsigned int MAJOR = 1;
     constexpr unsigned int MINOR = 2;
+    constexpr unsigned int PATCH = 1;
 } // namespace DecompVersion
