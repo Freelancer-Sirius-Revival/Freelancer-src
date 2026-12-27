@@ -20,7 +20,7 @@ The page of `freelancer.ini` lists [all `[Data]` keys](freelancer-ini.md#data) w
 
 `Universe::Startup(path)` in [Universe.cpp](../../src/Game/Common/Universe/Universe.cpp) loads the universe only when the reference count is zero. It clears the system, base, zone and gate tables, resolves `path` against the Data directory and creates a DOS file system rooted in the folder containing `universe.ini`.
 
-The loader reads `[Time]`, `[System]` and `[Base]` and skips all other headers without a message. If it finds no systems, it logs "could not create universe".
+The loader reads `[Time]`, `[System]` and `[Base]` and skips all other headers. If it finds no systems, it logs "could not create universe".
 
 ### 2.1 `[Time]`
 
@@ -97,7 +97,22 @@ Section [2.5](#25-object) describes `[Object]`. The server, Content and client r
 | `visit` | int | 0 | What the nav map shows before the player discovers the zone, as a sum of bits: 1 the zone, 4 the zone in the filter for mining zones, 8 its infocard. 128: the zone is never discovered. Bit 32 is always added. |
 | `ids_name`, `ids_info` | int | 0 | String IDs of the name and the infocard. |
 
-**`[Music]`**: `space` (whole value, hashed) sets the system's default space music id. Other keys are ignored. If `space` repeats, the last one wins.
+**`[Music]`**: `space` (whole value, hashed) sets the system's default space music id. The client reads the other keys. If `space` repeats, the last one wins.
+
+**Keys that no program reads.** The original's system files set them. They have no effect and give no warning.
+
+| Section | Key | Value in the original's files |
+|---|---|---|
+| `[Zone]` | `sort` | number |
+| `[Zone]` | `toughness` | number |
+| `[Zone]` | `faction_weight` | faction, number |
+| `[Zone]` | `pop_type` | words |
+| `[Zone]` | `attack_ids`, `lane_id` | numbers or names |
+| `[Zone]` | `tradelane_down` | number |
+| `[Zone]` | `comment` | text |
+| `[Zone]` | `zone_creation_distance` | `false` or 0. The key counts only in [encounter files](ai-and-encounters.md). |
+| `[Object]` | `difficulty_level` | number |
+| `[Object]` | `burn_color`, `ambient_color` | colour |
 
 ### 2.5 `[Object]`
 
@@ -145,8 +160,6 @@ In the column "Read by", *Content* is `Content.dll` in the server.
 | `behavior` | string | none | Content | Leader state graph from `AI\state_graph.db` (case-insensitive) of the solar NPC. It makes the object a solar NPC, but is used only if the object also has a `reputation`. An unknown name counts as none. |
 | `msg_id_prefix` | string (up to 63 characters) | empty | Content | Makes the object a solar NPC. No code reads the value: voice lines about a jump gate use the `msg_id_prefix` of the target system in `universe.ini`, lines about a base that of the `[MBase]`. |
 | `ring` | `[0]` zone nickname, `[1]` ini file | none | client | Creates a [texture-panel ring](client-audio-misc.md) around the zone; the file is relative to the data folder. Repeated keys create several rings. A ring whose zone is not in the system is left out with an error in the log. |
-| `burn_color` | float x3 | unset | client | Burn colour, 0 to 255 per channel. |
-| `dock_script` | string (up to 259 characters) | empty | client | Name of the dock script. |
 | `jump_effect` | id | `jump_effect_default` | client | [`[JumpGateEffect]`](client-world-fx-effects.md) of a jump. |
 | `star` | string | none | client | `[star]` of `solar\StarArch.ini` ([system visuals](client-world-fx.md#21-star)) drawn at the object. The nav map shows the object as visited whatever `visit` says; with `[NavMap] star_forces_visit = false` a later `visit` line wins. |
 
