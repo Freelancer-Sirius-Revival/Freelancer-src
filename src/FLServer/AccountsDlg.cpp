@@ -86,7 +86,7 @@ void CAccountsDlg::UpdateAccountStyle(CAccount const* account)
         bold = false;
     }
     m_AccountList.SetItemBold((DWORD_PTR)account, bold);
-    m_AccountList.SetItemItalic((DWORD_PTR)account, account->ClientID != 0);
+    m_AccountList.SetItemItalic((DWORD_PTR)account, account->ClientID != NO_CLIENT_ID);
     ::InvalidateRect(m_hWnd, nullptr, TRUE);
 }
 

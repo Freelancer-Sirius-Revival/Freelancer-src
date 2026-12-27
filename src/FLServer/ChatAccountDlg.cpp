@@ -117,10 +117,10 @@ void CChatAccountDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 
 // Called inside IServerImpl::SubmitChat, on the server thread or on the UI thread.
 // Retail: 0x004145a0
-void __cdecl CChatAccountDlg::OnPrivateChat(wchar_t* text, int clientID)
+void __cdecl CChatAccountDlg::OnPrivateChat(wchar_t* text, GameClientID clientID)
 {
     LockServer();
-    CAccount const* account = g_Players.FindAccountFromClientID((unsigned int)clientID);
+    CAccount const* account = g_Players.FindAccountFromClientID(clientID);
     if (account != nullptr)
     {
         std::map<CaseInsensitiveWString, CChatAccountDlg*>::iterator it =

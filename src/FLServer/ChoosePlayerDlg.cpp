@@ -46,9 +46,9 @@ BOOL CChoosePlayerDlg::OnInitDialog()
 {
     CDialog::OnInitDialog();
     LockServer();
-    for (unsigned int sessionID = 1; sessionID <= g_Players.GetMaxPlayerCount(); ++sessionID)
+    for (unsigned int number = 1; number <= g_Players.GetMaxPlayerCount(); ++number)
     {
-        const wchar_t* name = g_Players.GetActiveCharacterName(sessionID);
+        const wchar_t* name = g_Players.GetActiveCharacterName((GameClientID)number);
         if (name != nullptr)
         {
             m_PlayerList.AddItem(name, 0);
