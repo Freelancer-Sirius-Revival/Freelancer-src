@@ -11,6 +11,8 @@
 #include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 
+#include <cmath>
+
 // Constants local to this file.
 namespace
 {
