@@ -35,12 +35,12 @@ namespace Hk::Player
 	} // namespace
 
 	// Decomp port: a player who is in a group already and a full group are refused.
-	cpp::result<void, Error> AddToGroup(ClientId client, uint iGroupId)
+	cpp::result<void, Error> AddToGroup(ClientId client, PlayerGroupID iGroupId)
 	{
 		if (!Client::IsValidClientID(client))
 			return cpp::fail(Error::InvalidClientId);
 
-		if (Players.GetGroupID(client))
+		if (Players.GetGroupID(client) != NO_PLAYER_GROUP_ID)
 			return cpp::fail(Error::InvalidGroupId);
 
 		CPlayerGroup* group = CPlayerGroup::FromGroupID(iGroupId);
@@ -52,7 +52,7 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<const uint, Error> GetGroupID(ClientId client)
+	cpp::result<const PlayerGroupID, Error> GetGroupID(ClientId client)
 	{
 		if (!Client::IsValidClientID(client))
 			return cpp::fail(Error::InvalidClientId);
@@ -617,10 +617,10 @@ namespace Hk::Player
 			{
 				const float fRep = static_cast<float>(ini.GetValueFloat(0));
 
-				uint iRepGroupId = UINT_MAX;
+				ReputationGroupID iRepGroupId = NO_AFFILIATION;
 				pub::Reputation::GetReputationGroup(iRepGroupId, ini.GetValueString(1));
 				// Decomp port: the file can name a group that the data does not have.
-				if (iRepGroupId != UINT_MAX)
+				if (iRepGroupId != NO_AFFILIATION)
 					pub::Reputation::SetReputation(iPlayerRep, iRepGroupId, fRep);
 			}
 		}
@@ -637,9 +637,9 @@ namespace Hk::Player
 		if (client == UINT_MAX)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		uint iRepGroupId = UINT_MAX;
+		ReputationGroupID iRepGroupId = NO_AFFILIATION;
 		pub::Reputation::GetReputationGroup(iRepGroupId, wstos(wscRepGroup).c_str());
-		if (iRepGroupId == UINT_MAX)
+		if (iRepGroupId == NO_AFFILIATION)
 			return cpp::fail(Error::InvalidRepGroup);
 
 		int iPlayerRep = 0;
@@ -650,22 +650,22 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<float, Error> GetRep(const std::variant<uint, std::wstring>& player, const std::variant<uint, std::wstring>& repGroup)
+	cpp::result<float, Error> GetRep(const std::variant<uint, std::wstring>& player, const std::variant<ReputationGroupID, std::wstring>& repGroup)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		if (client == UINT_MAX)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		uint repGroupId = UINT_MAX;
+		ReputationGroupID repGroupId = NO_AFFILIATION;
 		if (repGroup.index() == 1)
 		{
 			pub::Reputation::GetReputationGroup(repGroupId, wstos(std::get<std::wstring>(repGroup)).c_str());
-			if (repGroupId == UINT_MAX)
+			if (repGroupId == NO_AFFILIATION)
 				return cpp::fail(Error::InvalidRepGroup);
 		}
 		else
 		{
-			repGroupId = std::get<uint>(repGroup);
+			repGroupId = std::get<ReputationGroupID>(repGroup);
 		}
 
 		int playerRep = 0;

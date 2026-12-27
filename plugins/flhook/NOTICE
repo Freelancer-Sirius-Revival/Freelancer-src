@@ -136,6 +136,9 @@ include/Tools/Macros.hpp, include/Tools/Typedefs.hpp
     HkIEngineDamage.cpp and HkIEngineDeath.cpp; source/Features/UserCommands.cpp; source/Helpers/Admin.cpp,
     Client.cpp, Math.cpp, Message.cpp, Player.cpp and Solar.cpp; source/Hooks/ServerCalls.cpp; and of the
     plugins Betting.cpp, Betting.h, CashManager.cpp, CashManager.h, Mark.cpp and Message.cpp.
+  - The IDs of factions and of player groups have the decomp's types ReputationGroupID and PlayerGroupID, in
+    include/Tools/Hk.hpp and Structs.hpp; source/HkInit.cpp; source/Helpers/Player.cpp and Solar.cpp;
+    source/Hooks/ServerHooks.cpp; and in the plugin Stats.cpp.
 source/Hooks/ServerHooks.cpp (see Source)
   - The notice about the purpose of the port behind "FLHook Ready", and a line that names the command help.
   - The memory-patched IServerImpl wrappers replaced by the handlers of the decomp's hooks;

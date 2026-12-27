@@ -208,7 +208,7 @@ namespace IServerImplHook
 			{
 				eventString += L"group";
 				eventString += L" grpidto=";
-				eventString += std::to_wstring(Players.GetGroupID(fromId));
+				eventString += std::to_wstring((uint)Players.GetGroupID(fromId));
 			}
 			else if (cidTo.ID == SpecialChatIds::SYSTEM)
 				eventString += L"system";

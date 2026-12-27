@@ -99,8 +99,8 @@ namespace Plugins::Stats
 			jPlayer["rank"] = std::to_string(rank.has_value() ? rank.value() : 0);
 
 			// Add group
-			int groupId = Players.GetGroupID(lstPlayer.client);
-			jPlayer["group"] = groupId ? std::to_string(groupId) : "None";
+			const PlayerGroupID groupId = Players.GetGroupID(lstPlayer.client);
+			jPlayer["group"] = groupId != NO_PLAYER_GROUP_ID ? std::to_string((uint)groupId) : "None";
 
 			// Add ship
 			const Archetype::CShipArchetype* ship = Archetype::GetShip(Players[lstPlayer.client].ShipArchetype);

@@ -114,7 +114,7 @@ namespace Hk::Solar
 		return cpp::fail(Error::InvalidBase);
 	}
 
-	cpp::result<uint, Error> GetAffiliation(BaseId solarId)
+	cpp::result<ReputationGroupID, Error> GetAffiliation(BaseId solarId)
 	{
 		// Decomp port: a base has the affiliation of its object in space. Callers pass either id.
 		const auto* base = Universe::GetFirstBase();
@@ -133,9 +133,9 @@ namespace Hk::Solar
 			return cpp::fail(Error::InvalidBase);
 		}
 
-		uint baseAff = UINT_MAX;
+		ReputationGroupID baseAff = NO_AFFILIATION;
 	    pub::Reputation::GetAffiliation(solarRep, baseAff);
-		if (baseAff == UINT_MAX)
+		if (baseAff == NO_AFFILIATION)
 		{
 			return cpp::fail(Error::InvalidRepGroup);
 		}
