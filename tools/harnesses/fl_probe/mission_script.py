@@ -196,13 +196,21 @@ SAVE_POINTS = {
 }
 
 
+# Save points in space whose trigger goes on where the ship was: a place that fits.
+SAVE_PLACES = {
+    ("m01a", "w_tutorialsave"): "3953, -200, -50300",
+}
+
+
 def save_position(script: MissionScript, trigger: str) -> str:
     """The place of the save point `trigger`, "0, 0, 0" when the script gives none. A trigger with
     Cnd_SpaceEnter sets it after the ship has got its place, so the save must have it."""
     for name, values in script.triggers[trigger].actions:
         if name == "Act_SetInitialPlayerPos":
             return ", ".join(values[:3])
-    return "0, 0, 0"
+        if name == "Act_RelocateShip" and values[0].lower() == "player":
+            return ", ".join(values[1:4])
+    return SAVE_PLACES.get((script.name, trigger), "0, 0, 0")
 
 
 def start_save(save: str, start_name: str, position: str = "0, 0, 0") -> str:
