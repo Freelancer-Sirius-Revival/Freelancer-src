@@ -293,7 +293,7 @@ A value ends at the first `;`. Comment lines above the first section are the hea
 | `story_start` | Script of a story mission from `m01a` to `m13`: the run loads a save in which this mission starts. `m02, key_save_fly_to_debris` goes on at this save point (`Act_Save`) of the mission; `SAVE_POINTS` in `mission_script.py` lists the save points. The save is then the `AutoSave.fl` of the run too. Not together with `save_file`. |
 | `save_from` | Another single-player scenario with a check `autosave.<...>`: it runs first, and this run loads the `AutoSave.fl` that it has left. The run fails when the first one fails. |
 | `steps_before = <scenario>, <event>` | The steps of another scenario up to the one that waits for this event run in front of the own steps. `<scenario>, <first event>, <last event>` begins behind the step that waits for the first event. All steps get new numbers; `<name>.joined.ini` beside the log has them. |
-| `steps_after = <scenario>, <event>` | The steps of another scenario behind the one that waits for this event run after the own steps, to the end or with `<scenario>, <first event>, <last event>` to the last event. |
+| `steps_after = <scenario>, <event>` | The steps of another scenario behind the one that waits for this event run after the own steps, to the end or with `<scenario>, <first event>, <last event>` to the last event and a `quit`. |
 | `save_file`, `staged_save_name`, `char_name` | Save to load, its name during the run (`fl_probe_pilot.fl`; must have the form `fl_probe_*.fl`) and the `name` of its `[Player]` (`fl_probe_pilot`). |
 | `virtual_clock` | Frames per game second of the virtual clock, 1 to 1000 (0, real clocks). |
 | `virtual_clock_pace` | `realtime` or `none`, as fast as possible (`realtime`). |
