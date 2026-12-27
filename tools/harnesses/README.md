@@ -81,17 +81,17 @@ Approximate times, without the waits for locks:
 | Pass | Time |
 |---|---|
 | `quick` | 10 s |
-| `smoke` | 1.5 minutes |
-| `crash` | 1.5 minutes |
-| `missions` | 2.5 minutes |
-| `settings` | 4 minutes |
-| `menus` | 3 minutes |
-| `mp` | 16 minutes |
-| `full` | 25 minutes |
-| `menus_mp` | 4 minutes |
+| `smoke` | 2 minutes |
+| `crash` | 2 minutes |
+| `missions` | 13 minutes |
+| `settings` | 5.5 minutes |
+| `menus` | 2.5 minutes |
+| `mp` | 20 minutes |
+| `full` | 40 minutes |
+| `menus_mp` | 3.5 minutes |
 | `engine` | 20 s |
-| `story` | 6 minutes |
-| `flhook` | 31 minutes |
+| `story` | 14 minutes |
+| `flhook` | 32 minutes |
 | `compat` | 1 minute; the first run also copies the original installation |
 
 ## Source files of the probe
