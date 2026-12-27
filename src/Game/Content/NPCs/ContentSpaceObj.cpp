@@ -9,6 +9,8 @@
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
 
+#include <algorithm>
+
 // Retail: 0x06eb7260
 ContentSpaceObjParams::ContentSpaceObjParams()
 {
@@ -42,18 +44,44 @@ CContentSpaceObj::CContentSpaceObj(ContentSpaceObjParams const* params)
 // Retail: 0x06eb7230
 CContentSpaceObj::~CContentSpaceObj() = default;
 
-// Retail: 0x06eb6e00
-void CContentSpaceObj::SendPendingComm(unsigned int key)
+void CContentSpaceObj::SetPendingComms(std::vector<SpaceObjPendingComm> const& comms)
 {
-    for (std::vector<SpaceObjPendingComm>::iterator it = PendingComms.begin();
-         it != PendingComms.end(); ++it)
-    {
-        if (it->Key != key)
-            continue;
+    SkippedComms.insert(SkippedComms.end(), PendingComms.begin(), PendingComms.end());
+    PendingComms = comms;
 
-        System->SendComm(SpaceObjID, it->TargetID, it->TextID, 0, 0, nullptr, 0.5f);
-        PendingComms.erase(it);
-        return;
+    // The first line of a dialog has no key and has been sent.
+    auto const isDone = [&comms](SpaceObjPendingComm const& skipped)
+    {
+        return !IsSetID(skipped.Key) ||
+            std::any_of(comms.begin(), comms.end(), [&skipped](SpaceObjPendingComm const& comm)
+                        { return comm.TextID == skipped.TextID; });
+    };
+    SkippedComms.erase(std::remove_if(SkippedComms.begin(), SkippedComms.end(), isDone),
+                       SkippedComms.end());
+}
+
+// Retail: 0x06eb6e00
+void CContentSpaceObj::SendPendingComm(unsigned int key, bool skip)
+{
+    auto const waitsForKey = [key](SpaceObjPendingComm const& comm) { return comm.Key == key; };
+
+    std::vector<SpaceObjPendingComm>::iterator const pending =
+        std::find_if(PendingComms.begin(), PendingComms.end(), waitsForKey);
+    if (pending != PendingComms.end())
+    {
+        if (skip)
+            System->AddSkippedComm(SpaceObjID, pending->TargetID, pending->TextID);
+        else
+            System->SendComm(SpaceObjID, pending->TargetID, pending->TextID, 0, 0, nullptr, 0.5f);
+        PendingComms.erase(pending);
+    }
+
+    std::vector<SpaceObjPendingComm>::iterator const skipped =
+        std::find_if(SkippedComms.begin(), SkippedComms.end(), waitsForKey);
+    if (skipped != SkippedComms.end())
+    {
+        System->AddSkippedComm(SpaceObjID, skipped->TargetID, skipped->TextID);
+        SkippedComms.erase(skipped);
     }
 }
 

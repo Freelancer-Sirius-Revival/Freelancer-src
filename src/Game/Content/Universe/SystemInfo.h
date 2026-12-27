@@ -7,6 +7,7 @@
 
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
+#include "Server/ControllerMessages.h"
 #include "Server/Pub.h"
 #include "X86Math/X86Math.h"
 #include "Encounters/PatrolPath.h"
@@ -52,6 +53,8 @@ private:
     std::vector<CSolarNpc> m_SolarNpcs;
     // The objects that missions have created.
     std::vector<unsigned int> m_MissionObjects;
+    // Lines of mission dialogs that have ended without being spoken.
+    std::vector<pub::Controller::CommCompleteMessage> m_SkippedComms;
     // Mission objects that are destroyed when no player is near.
     std::vector<unsigned int> m_DeferredDestroyObjects;
     std::vector<CContentPlayerState*> m_Players;
@@ -112,8 +115,12 @@ public:
     // Only space objects, not the ships of players.
     CContentNpcShip* FindSpaceObj(unsigned int spaceObjID);
     CContentNpcShip* FindSpaceObjByNickname(char const* nickname);
-    // For space objects, solar NPCs and the ships of players.
-    void SendPendingComms(unsigned int key);
+    // For space objects, solar NPCs and the ships of players. With skip the lines are not spoken.
+    void SendPendingComms(unsigned int key, bool skip);
+    // Stores the line for ReportSkippedComms.
+    void AddSkippedComm(unsigned int speakerID, unsigned int listenerID, unsigned int textID);
+    // Tells all controllers that the stored lines have ended, and stores the lines that wait for them.
+    void ReportSkippedComms();
 
     // *outDistanceSq is -1 when a ship is near or no player has a ship, else the squared
     // distance of the nearest one.

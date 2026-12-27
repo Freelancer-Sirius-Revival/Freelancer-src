@@ -298,6 +298,10 @@ caption: ON matches ACTIVE. OFF matches INACTIVE and COMPLETE.
 
 On the early path, `com_waitfor0380_p1early` waits for the end of the same line with `Cnd_CommComplete`, and King does not send line 0390. On the regular path, `com_0380` activates `tm_morebackstory`, which sends line 0390 after one second, and `com_0390` waits for its end. Both paths activate `dst_P1_TL_arriv` and `dst_kingteach1`. [[CCndCommComplete::Matches]] compares the last text ID of the finished line, so a replacement for line 0380 requires changes to `Act_SendComm` in `tm_kingmusings` and to both `Cnd_CommComplete` lines.
 
+> **Original bug, fixed in the decomp:** [CB-290](../retail_bugs_fixed.md#cb-290)
+>
+> `Act_StartDialog` removes the waiting lines of its speakers from the dialog before it. In the original game, a trigger with `Cnd_CommComplete` for a removed line never fires. In the decomp, the removed line counts as finished when its turn comes.
+
 ## Objective marker and approach radius
 
 ```ini

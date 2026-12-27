@@ -276,6 +276,7 @@ The third column says when the bug occurs:
 | <span id="en-237">EN-237</span> | A damaged `.dfm` file crashes the game. The mesh is now missing, and a line in FLSpew.txt names the faulty table. | Damaged files | Deformable2.dll, `CMeshArchetype::LoadTables` |
 | <span id="en-238">EN-238</span> | Two `.dfm` files with the same mesh name and different skeletons share the first mesh, which can crash the game. The second character now has its own mesh. | Mods | Deformable2.dll, `LoadDeformMesh` |
 | <span id="en-239">EN-239</span> | A `flconfigdatabase.txt` that defines a property set twice makes the game read freed memory at the start. The last definition now counts. | Mods | RP9.dll (rp8.dll), `MgsdbDatabase::ReadPropertySets` |
+| <span id="cb-290">CB-290</span> | A mission hangs when a new dialog of a speaker removes his waiting lines from the dialog before it and the mission waits for the end of one of them. To see it in mission 3, defeat the last enemy at the Willard research station between 39 and 60 s after the start of the battle: the dialog of the bombers removes the last line of Juni, and the mission never ends. The fleet battle of mission 7 hangs if its second dialog starts before the end of the first. The removed lines are still not spoken, but the mission now goes on as if they had ended. | Stock game | Content.dll, `MissionDialog::Start` |
 
 ## Before and after screenshots
 
