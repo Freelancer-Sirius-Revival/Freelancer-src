@@ -33,8 +33,6 @@ struct NewsItem
     NewsBroadcastDescription Desc;
 };
 
-extern std::vector<NewsItem> g_NewsItems;
-
 void __cdecl LoadNewsItems(INIReader* reader);
 
 // A mission vendor offer of a docked player.
@@ -52,9 +50,6 @@ struct BaseVisit
     std::vector<unsigned long> NewsHandles;
     std::list<BaseVendorOffer> VendorOffers;
 };
-
-// By player id.
-extern std::map<GameClientID, BaseVisit> g_BaseVisits;
 
 // Builds the player's mission vendor offers again, after a bribe changed the reputation.
 void __cdecl RefreshMissionVendorOffers(CContentPlayerState* state);

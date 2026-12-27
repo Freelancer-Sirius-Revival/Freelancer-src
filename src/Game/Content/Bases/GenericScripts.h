@@ -91,13 +91,6 @@ enum GenericScriptSegmentType
 constexpr int GENERIC_SCRIPT_GENDER_COUNT = 2;
 constexpr int GENERIC_SCRIPT_POSTURE_COUNT = 2;
 
-// Script names. Index: posture + 2 * (gender + 2 * segment).
-extern std::vector<std::string>
-    g_GenericScripts[GSEG_COUNT * GENERIC_SCRIPT_GENDER_COUNT * GENERIC_SCRIPT_POSTURE_COUNT];
-
-// Voice id -> names of the scripts the voice must not play.
-extern std::map<unsigned int, std::vector<std::string>> g_GcsExclusions;
-
 void __cdecl LoadGenericScripts(char const* path);
 void __cdecl UnloadGenericScripts();
 void __cdecl LoadGcsExclusions(char const* path);

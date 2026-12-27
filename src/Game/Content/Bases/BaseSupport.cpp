@@ -3,7 +3,7 @@
 //
 // Retail: Content.dll.
 
-// Included first, so that the static ids are initialised before g_NewsItems and g_BaseVisits.
+// Included first, so that the static ids are initialised before s_NewsItems and s_BaseVisits.
 #include "Core/StaticIDs.h"
 
 #include "BaseSupport.h"
@@ -26,11 +26,12 @@
 // Refuses a mission vendor offer while the player's group is on a mission.
 constexpr unsigned int ALREADY_ON_MISSION_STRID = 0x730;
 
-std::vector<NewsItem> g_NewsItems;
-
-// Helpers local to this file.
+// Variables and helpers local to this file.
 namespace
 {
+    std::vector<NewsItem> s_NewsItems;
+    std::map<GameClientID, BaseVisit> s_BaseVisits;
+
     // Retail: 0x06eb40c0
     void __cdecl LoadNewsItemValues(INIReader* reader, NewsItem* item)
     {
@@ -148,7 +149,7 @@ void __cdecl LoadNewsItems(INIReader* reader)
         {
             NewsItem item;
             LoadNewsItemValues(reader, &item);
-            g_NewsItems.push_back(item);
+            s_NewsItems.push_back(item);
         }
     }
 }
@@ -179,7 +180,7 @@ namespace
     CBaseSupport::~CBaseSupport()
     {
         // The missions of the offers use the message router, which CGameSupport deletes.
-        g_BaseVisits.clear();
+        s_BaseVisits.clear();
         UnloadGenericScripts();
     }
 
@@ -233,7 +234,7 @@ namespace
         if (shipArchID != NO_ARCHETYPE_ID)
             BuildMissionVendorOffers(base, &visit, state);
         UniverseBaseID const baseID = base->BaseID;
-        for (NewsItem& item : g_NewsItems)
+        for (NewsItem& item : s_NewsItems)
         {
             if (std::find(item.Bases.begin(), item.Bases.end(), baseID) == item.Bases.end())
                 continue;
@@ -245,19 +246,19 @@ namespace
             visit.NewsHandles.push_back(handle);
         }
         // The visit takes over the offers of the local copy.
-        g_BaseVisits.insert(std::pair<GameClientID const, BaseVisit>(msg->PlayerID, visit));
+        s_BaseVisits.insert(std::pair<GameClientID const, BaseVisit>(msg->PlayerID, visit));
     }
 
     void CBaseSupport::OnBaseExit(pub::Controller::BaseMessage const* msg)
     {
-        std::map<GameClientID, BaseVisit>::iterator visit = g_BaseVisits.find(msg->PlayerID);
-        if (visit != g_BaseVisits.end())
+        std::map<GameClientID, BaseVisit>::iterator visit = s_BaseVisits.find(msg->PlayerID);
+        if (visit != s_BaseVisits.end())
         {
             for (unsigned long& handle : visit->second.NewsHandles)
                 pub::GF::NewsBroadcastDestroy(&handle);
             visit->second.NewsHandles.clear();
             ClearMissionVendorOffers(&visit->second);
-            g_BaseVisits.erase(visit);
+            s_BaseVisits.erase(visit);
         }
         CContentBase* base = FindContentBaseInfo(msg->BaseID);
         if (base != nullptr)
@@ -323,8 +324,8 @@ namespace
     bool AcceptVendorOffer(pub::Controller::MissionResponseMessage const& response,
                            CContentPlayerState* state)
     {
-        std::map<GameClientID, BaseVisit>::iterator visit = g_BaseVisits.find(response.PlayerID);
-        if (visit == g_BaseVisits.end())
+        std::map<GameClientID, BaseVisit>::iterator visit = s_BaseVisits.find(response.PlayerID);
+        if (visit == s_BaseVisits.end())
             return false;
         std::list<BaseVendorOffer>& offers = visit->second.VendorOffers;
         std::list<BaseVendorOffer>::iterator const offer = std::find_if(
@@ -419,13 +420,11 @@ namespace
     }
 } // namespace
 
-std::map<GameClientID, BaseVisit> g_BaseVisits;
-
 // Retail: 0x06eb55c0
 void __cdecl RefreshMissionVendorOffers(CContentPlayerState* state)
 {
-    std::map<GameClientID, BaseVisit>::iterator visit = g_BaseVisits.find(state->GetPlayerID());
-    if (visit == g_BaseVisits.end())
+    std::map<GameClientID, BaseVisit>::iterator visit = s_BaseVisits.find(state->GetPlayerID());
+    if (visit == s_BaseVisits.end())
         return;
     ClearMissionVendorOffers(&visit->second);
     BuildMissionVendorOffers(state->GetBaseRecord(), &visit->second, state);
