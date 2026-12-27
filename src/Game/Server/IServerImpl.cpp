@@ -318,7 +318,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, GameClientID sessio
     ReputationGroupID affiliation = NO_AFFILIATION;
     ::Reputation::Vibe::GetAffiliation(affiliationVibe, affiliation, false);
 
-    g_ClientInterface->SendServerMiscObjUpdateAffiliation(sessionID, slot.ShipObjectID, (unsigned int)affiliation);
+    g_ClientInterface->SendServerMiscObjUpdateAffiliation(sessionID, slot.ShipObjectID, affiliation);
 }
 
 // Retail: 0x06ce1050
@@ -379,10 +379,10 @@ namespace
 } // namespace
 
 // Retail: 0x06d17300
-void IServerImpl::ReqShipArch(unsigned int archID, GameClientID sessionID)
+void IServerImpl::ReqShipArch(GameArchetypeID archID, GameClientID sessionID)
 {
     if (!CanChangeShip(sessionID)) return;
-    g_Players[sessionID].SetShipArch((GameArchetypeID)archID);
+    g_Players[sessionID].SetShipArch(archID);
 }
 // Negative values become 0.
 // Retail: 0x06d17340
@@ -417,15 +417,15 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, GameClientID sessionID)
 }
 // The client gets the id of the new item.
 // Retail: 0x06d17460
-void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health,
+void IServerImpl::ReqAddItem(GameArchetypeID archID, const char* hardpoint, int count, float health,
                     bool mounted, GameClientID sessionID)
 {
     if (!CanChangeShip(sessionID) || !std::isfinite(health)) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
-    unsigned short const equipID = g_Players[sessionID].AddEquipment((GameArchetypeID)archID, hp, count, health, mounted,
+    unsigned short const equipID = g_Players[sessionID].AddEquipment(archID, hp, count, health, mounted,
                                                                      /*mission*/false, /*notify*/true);
-    AntiCheat::OnAddItem((GameArchetypeID)archID, equipID != 0 ? count : 0, sessionID);
+    AntiCheat::OnAddItem(archID, equipID != 0 ? count : 0, sessionID);
 }
 // The client has removed the item already, so it is not told. A sale is paid before.
 // Retail: 0x06d174e0

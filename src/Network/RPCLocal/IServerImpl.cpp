@@ -249,7 +249,7 @@ void IServerImpl::CharacterSkipAutosave(GameClientID sessionID)
 }
 
 // Retail: 0x06d8ced0
-void IServerImpl::ReqShipArch(unsigned int archID, GameClientID sessionID)
+void IServerImpl::ReqShipArch(GameArchetypeID archID, GameClientID sessionID)
 {
     SendToServer<CClientRequestShipArchPacket>(this, archID);
 }
@@ -274,7 +274,7 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, GameClientID sessionID)
     SendToServer<CClientRequestCargoPacket>(this, cargo);
 }
 // Retail: 0x06d8d230
-void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health,
+void IServerImpl::ReqAddItem(GameArchetypeID archID, const char* hardpoint, int count, float health,
                 bool mounted, GameClientID sessionID)
 {
     SendToServer<CClientRequestAddItemPacket>(
@@ -453,8 +453,8 @@ void IServerImpl::RequestCancel(RequestEventType eventType, unsigned int shipID,
         this, PayloadClientRequestCancel{(unsigned char)eventType, shipID, targetID, (unsigned char)unusedValue});
 }
 // Retail: 0x06d8dcf0
-void IServerImpl::MineAsteroid(StarSystemID systemID, const Vector& position, unsigned int lootID,
-                  unsigned int secondaryLoot, unsigned int quantity, GameClientID sessionID)
+void IServerImpl::MineAsteroid(StarSystemID systemID, const Vector& position, GameArchetypeID lootID,
+                  GameArchetypeID secondaryLoot, unsigned int quantity, GameClientID sessionID)
 {
     SendToServer<CClientMineAsteroidPacket>(
         this, PayloadClientMineAsteroid{systemID, position, lootID, secondaryLoot, quantity});

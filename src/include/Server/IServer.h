@@ -79,7 +79,7 @@ struct IServer
 
     virtual void CharacterSkipAutosave(GameClientID sessionID) = 0;
 
-    virtual void ReqShipArch(unsigned int archID, GameClientID sessionID) = 0;
+    virtual void ReqShipArch(GameArchetypeID archID, GameClientID sessionID) = 0;
 
     virtual void ReqHullStatus(float hullStatus, GameClientID sessionID) = 0;
 
@@ -89,7 +89,7 @@ struct IServer
 
     virtual void ReqCargo(const EquipDescList& cargo, GameClientID sessionID) = 0;
 
-    virtual void ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health, bool mounted, GameClientID sessionID) = 0;
+    virtual void ReqAddItem(GameArchetypeID archID, const char* hardpoint, int count, float health, bool mounted, GameClientID sessionID) = 0;
 
     virtual void ReqRemoveItem(unsigned short equipID, int count, GameClientID sessionID) = 0;
 
@@ -162,7 +162,7 @@ struct IServer
     virtual void RequestCancel(RequestEventType eventType, unsigned int objectID, unsigned int targetID,
                                unsigned long unusedValue, GameClientID sessionID) = 0;
 
-    virtual void MineAsteroid(StarSystemID systemID, const Vector& position, unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity, GameClientID sessionID) = 0;
+    virtual void MineAsteroid(StarSystemID systemID, const Vector& position, GameArchetypeID lootID, GameArchetypeID secondaryLoot, unsigned int quantity, GameClientID sessionID) = 0;
 
     virtual void CommComplete(unsigned int speakerID, unsigned int listenerID, unsigned int lastTextID,
                               CommResult result) = 0;

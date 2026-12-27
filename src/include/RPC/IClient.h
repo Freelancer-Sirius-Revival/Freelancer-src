@@ -137,7 +137,7 @@ public:
 
     // Player state.
 
-    virtual void SendServerSetShipArch(GameClientID clientID, unsigned int shipArchID) = 0;
+    virtual void SendServerSetShipArch(GameClientID clientID, GameArchetypeID shipArchID) = 0;
     virtual void SendServerSetHullStatus(GameClientID clientID, float hullStatus) = 0;
     // The receiver copies the list.
     virtual void SendServerSetCollisionGroups(GameClientID clientID, const std::list<CollisionGroupDesc>& groups) = 0;
@@ -288,7 +288,7 @@ public:
     virtual void SendCommonPlayerTradeRequestTrade(GameClientID clientID, unsigned int shipID) = 0;
     virtual void SendCommonPlayerTradeStopTradeRequest(GameClientID clientID, unsigned int shipID) = 0;
 
-    virtual void SendServerScanNotify(GameClientID clientID, unsigned int scannerID, unsigned int goodID) = 0;
+    virtual void SendServerScanNotify(GameClientID clientID, unsigned int scannerID, TradeGoodID goodID) = 0;
 
     // PLAYERLIST.
 
@@ -301,16 +301,16 @@ public:
 
     // MISCOBJUPDATE.
 
-    virtual void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, unsigned int objectID, unsigned int groupID) = 0;
+    virtual void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, unsigned int objectID, PlayerGroupID groupID) = 0;
     // PlayerData's GroupMissionID and GroupMissionSetBy.
     virtual void SendServerMiscObjUpdateMission(GameClientID clientID, unsigned int missionID, GameClientID missionSetBy) = 0;
     // The message of the day.
     virtual void SendServerMiscObjUpdateMotd(GameClientID clientID, const std::wstring& motd) = 0;
     virtual void SendServerMiscObjUpdateAffiliation(GameClientID clientID, unsigned int objectID,
-                                                    unsigned int affiliation) = 0;
+                                                    ReputationGroupID affiliation) = 0;
     // rank is sent as a word.
     virtual void SendServerMiscObjUpdateRank(GameClientID clientID, GameClientID playerID, int rank) = 0;
-    virtual void SendServerMiscObjUpdatePlayerGroup(GameClientID clientID, GameClientID playerID, unsigned int groupID) = 0;
+    virtual void SendServerMiscObjUpdatePlayerGroup(GameClientID clientID, GameClientID playerID, PlayerGroupID groupID) = 0;
     virtual void SendServerMiscObjUpdateSystem(GameClientID clientID, GameClientID playerID, StarSystemID systemID) = 0;
     virtual void SendServerMiscObjUpdateFormation(GameClientID clientID, const std::vector<unsigned int>& memberIDs) = 0;
 

@@ -350,12 +350,11 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, GameClientID sessionID)
 
     if (!SinglePlayer())
     {
-        g_ClientInterface->SendServerMiscObjUpdateObjectGroup(sessionID, shipID,
-                                                              (unsigned int)req.GroupID);
+        g_ClientInterface->SendServerMiscObjUpdateObjectGroup(sessionID, shipID, req.GroupID);
         ReputationGroupID affiliation = NO_AFFILIATION;
         int affiliationVibe = player->RepVibe;
         ::Reputation::Vibe::GetAffiliation(affiliationVibe, affiliation, false);
-        g_ClientInterface->SendServerMiscObjUpdateAffiliation(sessionID, shipID, (unsigned int)affiliation);
+        g_ClientInterface->SendServerMiscObjUpdateAffiliation(sessionID, shipID, affiliation);
     }
 
     // In multiplayer the ship on the server starts where the client starts its own, so that the
@@ -496,16 +495,15 @@ void IServerImpl::SPBadLandsObjCollision(const SPBadLandsObjCollisionInfo& info,
 
 // In multiplayer the position and the loot must fit (AntiCheat::AcceptMineAsteroid).
 // Retail: 0x06cf07d0
-void IServerImpl::MineAsteroid(StarSystemID systemID, const Vector& position, unsigned int lootID,
-                      unsigned int secondaryLoot, unsigned int quantity, GameClientID sessionID)
+void IServerImpl::MineAsteroid(StarSystemID systemID, const Vector& position, GameArchetypeID lootID,
+                      GameArchetypeID secondaryLoot, unsigned int quantity, GameClientID sessionID)
 {
     CStarSystem* const system = SysDB_LookupSystem(systemID);
     // Freelancer 1.1 crashes for an unknown system.
     if (system == nullptr) return;
-    if (!AntiCheat::AcceptMineAsteroid(systemID, position, (GameArchetypeID)lootID,
-                                       (GameArchetypeID)secondaryLoot, quantity, sessionID))
+    if (!AntiCheat::AcceptMineAsteroid(systemID, position, lootID, secondaryLoot, quantity, sessionID))
         return;
-    system->SpawnMinedLoot(position, (GameArchetypeID)lootID, (GameArchetypeID)secondaryLoot, (int)quantity);
+    system->SpawnMinedLoot(position, lootID, secondaryLoot, (int)quantity);
 }
 
 // The ship of another player is only recorded, not refused.

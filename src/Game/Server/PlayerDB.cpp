@@ -1464,7 +1464,7 @@ void PlayerDB::SendGroupID(GameClientID playerID, PlayerGroupID groupID)
     {
         GameClientID const receiver = (GameClientID)i;
         if (!IsValid(receiver)) continue;
-        g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(receiver, playerID, (unsigned int)groupID);
+        g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(receiver, playerID, groupID);
     }
 }
 

@@ -629,17 +629,17 @@ void CServerMiscObjUpdatePacket::SetPlayerID(GameClientID value)
 }
 
 // Retail: 0x06b45850
-void CServerMiscObjUpdatePacket::SetAffiliation(unsigned int value)
+void CServerMiscObjUpdatePacket::SetAffiliation(ReputationGroupID value)
 {
     Flags |= MISC_OBJ_UPDATE_FLAG_AFFILIATION;
-    Affiliation = (ReputationGroupID)value;
+    Affiliation = value;
 }
 
 // Retail: 0x06b45860
-void CServerMiscObjUpdatePacket::SetGroupID(unsigned int value)
+void CServerMiscObjUpdatePacket::SetGroupID(PlayerGroupID value)
 {
     Flags |= MISC_OBJ_UPDATE_FLAG_GROUP_ID;
-    GroupID = (PlayerGroupID)value;
+    GroupID = value;
 }
 
 // Retail: 0x06b45870

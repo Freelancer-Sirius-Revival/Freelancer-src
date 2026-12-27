@@ -410,7 +410,7 @@ SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsign
     GameClientID const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
     if (g_Players.IsValidShipOwner(ownerPlayer, targetFlid))
     {
-        g_ClientInterface->SendServerScanNotify(ownerPlayer, scannerFlid, (unsigned int)goodID);
+        g_ClientInterface->SendServerScanNotify(ownerPlayer, scannerFlid, goodID);
         return SCAN_RESP_NEUTRAL;
     }
     IBehaviorManager const* behavior = GetBehaviorManager(obj);

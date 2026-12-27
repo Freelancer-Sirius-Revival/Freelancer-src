@@ -80,7 +80,7 @@ public:
     virtual unsigned int GetSendQBytes(GameClientID clientID) const override;
     virtual double GetLinkSaturation(GameClientID clientID) const override;
     virtual bool GetConnection(GameClientID clientID, DecompConnectionInfo& info) override;
-    virtual void SendServerSetShipArch(GameClientID clientID, unsigned int shipArchID) override;
+    virtual void SendServerSetShipArch(GameClientID clientID, GameArchetypeID shipArchID) override;
     virtual void SendServerSetHullStatus(GameClientID clientID, float hullStatus) override;
     virtual void SendServerSetCollisionGroups(GameClientID clientID, const std::list<CollisionGroupDesc>& groups) override;
     virtual void SendServerSetEquipment(GameClientID clientID, const EquipDescVector& equipment) override;
@@ -180,18 +180,18 @@ public:
     virtual void SendCommonPlayerTradeDelTradeEquip(GameClientID clientID, unsigned int shipID, const EquipDesc& item) override;
     virtual void SendCommonPlayerTradeRequestTrade(GameClientID clientID, unsigned int shipID) override;
     virtual void SendCommonPlayerTradeStopTradeRequest(GameClientID clientID, unsigned int shipID) override;
-    virtual void SendServerScanNotify(GameClientID clientID, unsigned int scannerID, unsigned int goodID) override;
+    virtual void SendServerScanNotify(GameClientID clientID, unsigned int scannerID, TradeGoodID goodID) override;
     virtual void SendServerPlayerListAdd(GameClientID clientID, const wchar_t* name, GameClientID playerID,
                                          bool alreadyPresent) override;
     virtual void SendServerPlayerListRemove(GameClientID clientID, GameClientID playerID) override;
     virtual void SendServerPlayerListClear(GameClientID clientID) override;
-    virtual void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, unsigned int objectID, unsigned int groupID) override;
+    virtual void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, unsigned int objectID, PlayerGroupID groupID) override;
     virtual void SendServerMiscObjUpdateMission(GameClientID clientID, unsigned int missionID, GameClientID missionSetBy) override;
     virtual void SendServerMiscObjUpdateMotd(GameClientID clientID, const std::wstring& motd) override;
     virtual void SendServerMiscObjUpdateAffiliation(GameClientID clientID, unsigned int objectID,
-                                                    unsigned int affiliation) override;
+                                                    ReputationGroupID affiliation) override;
     virtual void SendServerMiscObjUpdateRank(GameClientID clientID, GameClientID playerID, int rank) override;
-    virtual void SendServerMiscObjUpdatePlayerGroup(GameClientID clientID, GameClientID playerID, unsigned int groupID) override;
+    virtual void SendServerMiscObjUpdatePlayerGroup(GameClientID clientID, GameClientID playerID, PlayerGroupID groupID) override;
     virtual void SendServerMiscObjUpdateSystem(GameClientID clientID, GameClientID playerID, StarSystemID systemID) override;
     virtual void SendServerMiscObjUpdateFormation(GameClientID clientID, const std::vector<unsigned int>& memberIDs) override;
     virtual void SendServerFormationUpdate(GameClientID clientID, unsigned int leaderID, const Vector& offset) override;

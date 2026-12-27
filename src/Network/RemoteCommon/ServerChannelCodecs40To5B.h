@@ -291,8 +291,8 @@ public:
     CServerMiscObjUpdatePacket();
     void SetObjectID(unsigned int value);
     void SetPlayerID(GameClientID value);
-    void SetAffiliation(unsigned int value);
-    void SetGroupID(unsigned int value);
+    void SetAffiliation(ReputationGroupID value);
+    void SetGroupID(PlayerGroupID value);
     void SetMission(unsigned int missionID, GameClientID missionSetBy);
     void SetText(const std::wstring& source);
     void SetSystemID(StarSystemID value);

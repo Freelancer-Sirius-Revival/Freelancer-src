@@ -349,21 +349,18 @@ namespace
     {
         if ((packet.Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
         {
-            client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, packet.ObjectID,
-                (unsigned int)packet.Affiliation);
+            client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, packet.ObjectID, packet.Affiliation);
         }
         const unsigned short snapshot = packet.Flags;
         if ((snapshot & MISC_OBJ_UPDATE_FLAG_GROUP_ID) != 0)
         {
             if ((snapshot & MISC_OBJ_UPDATE_FLAG_PLAYER_ID) != 0)
             {
-                client->SendServerMiscObjUpdatePlayerGroup(LOCAL_CLIENT_ID, packet.PlayerID,
-                    (unsigned int)packet.GroupID);
+                client->SendServerMiscObjUpdatePlayerGroup(LOCAL_CLIENT_ID, packet.PlayerID, packet.GroupID);
             }
             else
             {
-                client->SendServerMiscObjUpdateObjectGroup(LOCAL_CLIENT_ID, packet.ObjectID,
-                    (unsigned int)packet.GroupID);
+                client->SendServerMiscObjUpdateObjectGroup(LOCAL_CLIENT_ID, packet.ObjectID, packet.GroupID);
             }
         }
         if ((packet.Flags & MISC_OBJ_UPDATE_FLAG_MISSION) != 0)
@@ -822,6 +819,11 @@ namespace
         (client->*method)(LOCAL_CLIENT_ID, packet.First, packet.Second);
     }
 
+    void HandleServerScanNotify(const CServerScanNotifyPacket& packet, IClient* client)
+    {
+        client->SendServerScanNotify(LOCAL_CLIENT_ID, packet.First, (TradeGoodID)packet.Second);
+    }
+
     template<typename PacketType, auto method>
     void ForwardBlock(const PacketType& packet, IClient* client)
     {
@@ -954,7 +956,7 @@ namespace
         { FLPACKET_SERVER_CREATEGUIDED, HandlePacketAs<HandleServerCreateGuided> },
         { FLPACKET_SERVER_ITEMTRACTORED, HandlePacketAs<HandleServerItemTractored> },
         { FLPACKET_SERVER_SCANNOTIFY,
-          HandlePacketAs<ForwardPair<CServerScanNotifyPacket, &IClient::SendServerScanNotify>> },
+          HandlePacketAs<HandleServerScanNotify> },
         { FLPACKET_SERVER_REPAIROBJECT, HandlePacketAs<HandleServerRepairObject> },
         { FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE, HandlePacketAs<HandleServerRemoteObjectCargoUpdate> },
         { FLPACKET_SERVER_SETNUMKILLS,

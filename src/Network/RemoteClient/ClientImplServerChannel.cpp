@@ -46,7 +46,7 @@ void CClientImpl::SendServerLoginResponse(GameClientID clientID, const unsigned 
     SendPacket<CLoginResponsePacket>(clientID, status);
 }
 
-void CClientImpl::SendServerSetShipArch(GameClientID clientID, unsigned int shipArchID)
+void CClientImpl::SendServerSetShipArch(GameClientID clientID, GameArchetypeID shipArchID)
 {
     SendPacket<CSetShipArchPacket>(clientID, shipArchID);
 }
@@ -511,9 +511,9 @@ void CClientImpl::SendServerSetMissionSuccesses(GameClientID clientID, int numSu
 }
 
 // Retail: 0x06b35ef0
-void CClientImpl::SendServerScanNotify(GameClientID clientID, unsigned int scannerID, unsigned int goodID)
+void CClientImpl::SendServerScanNotify(GameClientID clientID, unsigned int scannerID, TradeGoodID goodID)
 {
-    SendPacket<CServerScanNotifyPacket>(clientID, scannerID, goodID);
+    SendPacket<CServerScanNotifyPacket>(clientID, scannerID, (unsigned int)goodID);
 }
 
 // X and Y of the orientation are exchanged in the packet.
@@ -887,7 +887,7 @@ void CClientImpl::SendServerSendComm(GameClientID clientID, unsigned int senderI
 }
 
 // Retail: 0x06b37cb0
-void CClientImpl::SendServerMiscObjUpdateObjectGroup(GameClientID clientID, unsigned int objectID, unsigned int groupID)
+void CClientImpl::SendServerMiscObjUpdateObjectGroup(GameClientID clientID, unsigned int objectID, PlayerGroupID groupID)
 {
     CServerMiscObjUpdatePacket* packet = new CServerMiscObjUpdatePacket;
     packet->SetObjectID(objectID);
@@ -913,7 +913,7 @@ void CClientImpl::SendServerMiscObjUpdateMotd(GameClientID clientID, const std::
 
 // Retail: 0x06b37d00
 void CClientImpl::SendServerMiscObjUpdateAffiliation(GameClientID clientID, unsigned int objectID,
-                                                     unsigned int affiliation)
+                                                     ReputationGroupID affiliation)
 {
     CServerMiscObjUpdatePacket* packet = new CServerMiscObjUpdatePacket;
     packet->SetObjectID(objectID);
@@ -931,7 +931,7 @@ void CClientImpl::SendServerMiscObjUpdateRank(GameClientID clientID, GameClientI
 }
 
 // Retail: 0x06b37e50
-void CClientImpl::SendServerMiscObjUpdatePlayerGroup(GameClientID clientID, GameClientID playerID, unsigned int groupID)
+void CClientImpl::SendServerMiscObjUpdatePlayerGroup(GameClientID clientID, GameClientID playerID, PlayerGroupID groupID)
 {
     CServerMiscObjUpdatePacket* packet = new CServerMiscObjUpdatePacket;
     packet->SetPlayerID(playerID);

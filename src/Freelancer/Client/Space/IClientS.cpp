@@ -1609,19 +1609,19 @@ void IClientImpl::SendServerSetDirective(GameClientID /*clientID*/, const Payloa
 // Other updates
 
 // Retail: 0x0053db40
-void IClientImpl::SendServerScanNotify(GameClientID /*clientID*/, unsigned int scannerID, unsigned int goodID)
+void IClientImpl::SendServerScanNotify(GameClientID /*clientID*/, unsigned int scannerID, TradeGoodID goodID)
 {
     if (GetPlayerObjRW() == nullptr)
     {
         return;
     }
-    NNMissionMessageShowScanNotice(scannerID, (TradeGoodID)goodID);
+    NNMissionMessageShowScanNotice(scannerID, goodID);
 }
 
 // The multiplayer group of a ship.
 // Retail: 0x0053e2b0
 void IClientImpl::SendServerMiscObjUpdateObjectGroup(GameClientID /*clientID*/, unsigned int objectID,
-                                                     unsigned int groupID)
+                                                     PlayerGroupID groupID)
 {
     CClientGameobj const* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
     if (go == nullptr)
@@ -1634,7 +1634,7 @@ void IClientImpl::SendServerMiscObjUpdateObjectGroup(GameClientID /*clientID*/, 
     {
         return;
     }
-    ship->GroupID = (PlayerGroupID)groupID;
+    ship->GroupID = groupID;
 }
 
 // A group member's answer to a mission offer.
@@ -1657,7 +1657,7 @@ void IClientImpl::SendServerMiscObjUpdateMotd(GameClientID /*clientID*/, const s
 // The id of the local character without an object stands for the player's own reputation.
 // Retail: 0x0053e2f0
 void IClientImpl::SendServerMiscObjUpdateAffiliation(GameClientID /*clientID*/, unsigned int objectID,
-                                                     unsigned int affiliation)
+                                                     ReputationGroupID affiliation)
 {
     CClientGameobj const* const go = ClientObjDB_FindObject(objectID, ANY_GAMEOBJ_KIND);
     if (go != nullptr)
@@ -1668,7 +1668,7 @@ void IClientImpl::SendServerMiscObjUpdateAffiliation(GameClientID /*clientID*/, 
             return;
         }
         int const vibe = (int)eq->GetVibe();
-        Reputation::Vibe::SetAffiliation(vibe, (ReputationGroupID)affiliation, true);
+        Reputation::Vibe::SetAffiliation(vibe, affiliation, true);
         return;
     }
     if (GetPlayerCharacterID() != objectID)
@@ -1676,7 +1676,7 @@ void IClientImpl::SendServerMiscObjUpdateAffiliation(GameClientID /*clientID*/, 
         return;
     }
     int const playerVibe = GetPlayerRepVibe();
-    Reputation::Vibe::SetAffiliation(playerVibe, (ReputationGroupID)affiliation, true);
+    Reputation::Vibe::SetAffiliation(playerVibe, affiliation, true);
 }
 
 // Retail: 0x0053e200
@@ -1702,9 +1702,9 @@ void IClientImpl::SendServerMiscObjUpdateRank(GameClientID clientID, GameClientI
 
 // Retail: 0x0053e1e0
 void IClientImpl::SendServerMiscObjUpdatePlayerGroup(GameClientID /*clientID*/, GameClientID playerID,
-                                                     unsigned int groupID)
+                                                     PlayerGroupID groupID)
 {
-    ChatSetPlayerGroupID(playerID, (PlayerGroupID)groupID);
+    ChatSetPlayerGroupID(playerID, groupID);
 }
 
 // Retail: 0x0053e250

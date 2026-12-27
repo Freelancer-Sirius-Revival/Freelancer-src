@@ -246,7 +246,7 @@ public:
     }
 
     // Retail: 0x06d883e0
-    void SendServerSetShipArch(GameClientID clientID, unsigned int shipArchID) override
+    void SendServerSetShipArch(GameClientID clientID, GameArchetypeID shipArchID) override
     {
         SendToClient<CServerSetShipArchPacket>(clientID, shipArchID);
     }
@@ -804,9 +804,9 @@ public:
     }
 
     // Retail: 0x06d8a430
-    void SendServerScanNotify(GameClientID clientID, unsigned int scannerID, unsigned int goodID) override
+    void SendServerScanNotify(GameClientID clientID, unsigned int scannerID, TradeGoodID goodID) override
     {
-        SendToClient<CServerScanNotifyPacket>(clientID, scannerID, goodID);
+        SendToClient<CServerScanNotifyPacket>(clientID, scannerID, (unsigned int)goodID);
     }
 
     // Retail: 0x06d8c500
@@ -830,7 +830,7 @@ public:
 
     // Retail: 0x06d8c1f0
     void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, unsigned int objectID,
-                                            unsigned int groupID) override
+                                            PlayerGroupID groupID) override
     {
         SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateObjectGroup(), objectID, groupID);
     }
@@ -850,7 +850,7 @@ public:
 
     // Retail: 0x06d8c240
     void SendServerMiscObjUpdateAffiliation(GameClientID clientID, unsigned int objectID,
-                                            unsigned int affiliation) override
+                                            ReputationGroupID affiliation) override
     {
         SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateAffiliation(), objectID, affiliation);
     }
@@ -863,7 +863,7 @@ public:
 
     // Retail: 0x06d8c390
     void SendServerMiscObjUpdatePlayerGroup(GameClientID clientID, GameClientID playerID,
-                                            unsigned int groupID) override
+                                            PlayerGroupID groupID) override
     {
         SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdatePlayerGroup(), playerID, groupID);
     }

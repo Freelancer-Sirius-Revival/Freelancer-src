@@ -76,15 +76,15 @@ void Fill(CServerPlayerListPacket& packet, PlayerListRemove, GameClientID player
 void Fill(CServerPlayerListPacket& packet, PlayerListClear);
 void Fill(CServerFormationUpdatePacket& packet, unsigned int leaderID, const Vector& offset);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateObjectGroup, unsigned int objectID,
-          unsigned int groupID);
+          PlayerGroupID groupID);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMission, unsigned int missionID,
           GameClientID missionSetBy);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMotd, const std::wstring& motd);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateAffiliation, unsigned int objectID,
-          unsigned int affiliation);
+          ReputationGroupID affiliation);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateRank, GameClientID playerID, int rank);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, GameClientID playerID,
-          unsigned int groupID);
+          PlayerGroupID groupID);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, GameClientID playerID,
           StarSystemID systemID);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateFormation,

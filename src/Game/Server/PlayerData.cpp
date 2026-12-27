@@ -639,7 +639,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, GameClientID sessionID)
             {
                 wchar_t const* otherName = otherSlot.GetCharacterName();
                 g_ClientInterface->SendServerPlayerListAdd(sessionID, otherName, other, true);
-                g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(sessionID, other, (unsigned int)otherGroupID);
+                g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(sessionID, other, otherGroupID);
                 g_ClientInterface->SendServerMiscObjUpdateRank(sessionID, other,
                                                                 (int)otherRank);
                 g_ClientInterface->SendServerMiscObjUpdateSystem(sessionID, other,
@@ -648,7 +648,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, GameClientID sessionID)
 
             // Also to the player himself.
             g_ClientInterface->SendServerPlayerListAdd(other, recordName, sessionID, false);
-            g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(other, sessionID, (unsigned int)ownGroupID);
+            g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(other, sessionID, ownGroupID);
             g_ClientInterface->SendServerMiscObjUpdateRank(other, sessionID,
                                                             (int)record.Rank);
             g_ClientInterface->SendServerMiscObjUpdateSystem(other, sessionID, record.SystemID);
@@ -1077,7 +1077,7 @@ void PlayerData::SetShipArch(GameArchetypeID shipArch)
 
     ShipArchetype = shipArch;
 
-    g_ClientInterface->SendServerSetShipArch(ClientID, (unsigned int)shipArch);
+    g_ClientInterface->SendServerSetShipArch(ClientID, shipArch);
     // Not PLAYER_WORTH_CHANGED as in the other functions.
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_SHIP_ARCH_SET, &ClientID);
 }

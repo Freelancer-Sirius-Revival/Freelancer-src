@@ -231,7 +231,7 @@ bool ReqModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int c
 // Retail: 0x004c3df0
 void ReqPlayerShipArch(GameArchetypeID archID)
 {
-    g_Server->ReqShipArch((unsigned int)archID, GetPlayerConnectionID());
+    g_Server->ReqShipArch(archID, GetPlayerConnectionID());
 }
 
 // Retail: 0x004c4f50
@@ -267,20 +267,20 @@ void ReqPlayerGainCash(int amount)
 // Retail: 0x004c41d0
 void ReqAddPlayerItemOnHardpoint(GameArchetypeID archID, CacheString const* hardpoint, float health)
 {
-    g_Server->ReqAddItem((unsigned int)archID, hardpoint->Value, 1, health, true, GetPlayerConnectionID());
+    g_Server->ReqAddItem(archID, hardpoint->Value, 1, health, true, GetPlayerConnectionID());
 }
 
 // Retail: 0x004c4200
 void ReqAddPlayerMountedCargo(GameArchetypeID archID, float health)
 {
-    g_Server->ReqAddItem((unsigned int)archID, EquipDesc::CARGO_BAY_HP_NAME.Value, 1, health, true,
+    g_Server->ReqAddItem(archID, EquipDesc::CARGO_BAY_HP_NAME.Value, 1, health, true,
                          GetPlayerConnectionID());
 }
 
 // Retail: 0x004c4230
 void ReqAddPlayerCargo(GameArchetypeID archID, int count, float health)
 {
-    g_Server->ReqAddItem((unsigned int)archID, EquipDesc::CARGO_BAY_HP_NAME.Value, count, health, false,
+    g_Server->ReqAddItem(archID, EquipDesc::CARGO_BAY_HP_NAME.Value, count, health, false,
                          GetPlayerConnectionID());
 }
 

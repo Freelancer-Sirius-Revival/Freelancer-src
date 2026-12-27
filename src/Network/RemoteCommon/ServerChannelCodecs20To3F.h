@@ -66,7 +66,7 @@ using CServerSetNumKillsPacket = CScalarPacket<FLPACKET_SERVER_SETNUMKILLS, unsi
 using CServerSetMissionSuccessesPacket = CScalarPacket<FLPACKET_SERVER_SETMISSIONSUCCESSES, unsigned int, false>;
 
 // 0x23.
-using CSetShipArchPacket = CScalarPacket<FLPACKET_SERVER_SETSHIPARCH, unsigned int>;
+using CSetShipArchPacket = CScalarPacket<FLPACKET_SERVER_SETSHIPARCH, GameArchetypeID>;
 
 // 0x39. Both dwords start uninitialised.
 using CServerScanNotifyPacket = CDwordPairPacket<FLPACKET_SERVER_SCANNOTIFY>;

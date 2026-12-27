@@ -216,7 +216,7 @@ using CServerSystemSwitchOutPacket = CLocalPacket<FLPACKET_SERVER_SYSTEM_SWITCH_
 
 using CServerSystemSwitchInPacket = CLocalPacket<FLPACKET_SERVER_SYSTEM_SWITCH_IN, PayloadServerSystemSwitchIn>;
 
-using CServerSetShipArchPacket = CLocalPacket<FLPACKET_SERVER_SETSHIPARCH, unsigned int>;
+using CServerSetShipArchPacket = CLocalPacket<FLPACKET_SERVER_SETSHIPARCH, GameArchetypeID>;
 
 using CServerSetEquipmentPacket = CLocalPacket<FLPACKET_SERVER_SETEQUIPMENT, RPCEquipWireList>;
 
@@ -366,7 +366,7 @@ using CClientRequestCargoPacket = CLocalPacket<FLPACKET_CLIENT_REQCARGO, RPCEqui
 
 using CClientRequestAddItemPacket = CLocalPacket<FLPACKET_CLIENT_REQADDITEM, PayloadClientReqAddItem>;
 
-using CClientRequestShipArchPacket = CLocalPacket<FLPACKET_CLIENT_REQSHIPARCH, unsigned int>;
+using CClientRequestShipArchPacket = CLocalPacket<FLPACKET_CLIENT_REQSHIPARCH, GameArchetypeID>;
 
 using CClientRequestEquipmentPacket = CLocalPacket<FLPACKET_CLIENT_REQEQUIPMENT, RPCEquipWireList>;
 

@@ -35,7 +35,7 @@ public:
     unsigned int GetSendQSize(GameClientID clientID) const override { return 0; }
     unsigned int GetSendQBytes(GameClientID clientID) const override { return 0; }
     double GetLinkSaturation(GameClientID clientID) const override { return 0.0; }
-    void SendServerSetShipArch(GameClientID clientID, unsigned int shipArchID) override {}
+    void SendServerSetShipArch(GameClientID clientID, GameArchetypeID shipArchID) override {}
     void SendServerSetHullStatus(GameClientID clientID, float hullStatus) override {}
     void SendServerSetCollisionGroups(GameClientID clientID,
                                       const std::list<CollisionGroupDesc>& groups) override {}
@@ -147,21 +147,21 @@ public:
                                             const EquipDesc& item) override {}
     void SendCommonPlayerTradeRequestTrade(GameClientID clientID, unsigned int shipID) override {}
     void SendCommonPlayerTradeStopTradeRequest(GameClientID clientID, unsigned int shipID) override {}
-    void SendServerScanNotify(GameClientID clientID, unsigned int scannerID, unsigned int goodID) override {}
+    void SendServerScanNotify(GameClientID clientID, unsigned int scannerID, TradeGoodID goodID) override {}
     void SendServerPlayerListAdd(GameClientID clientID, const wchar_t* name, GameClientID playerID,
                                  bool alreadyPresent) override {}
     void SendServerPlayerListRemove(GameClientID clientID, GameClientID playerID) override {}
     void SendServerPlayerListClear(GameClientID clientID) override {}
     void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, unsigned int objectID,
-                                            unsigned int groupID) override {}
+                                            PlayerGroupID groupID) override {}
     void SendServerMiscObjUpdateMission(GameClientID clientID, unsigned int missionID,
                                         GameClientID missionSetBy) override {}
     void SendServerMiscObjUpdateMotd(GameClientID clientID, const std::wstring& motd) override {}
     void SendServerMiscObjUpdateAffiliation(GameClientID clientID, unsigned int objectID,
-                                            unsigned int affiliation) override {}
+                                            ReputationGroupID affiliation) override {}
     void SendServerMiscObjUpdateRank(GameClientID clientID, GameClientID playerID, int rank) override {}
     void SendServerMiscObjUpdatePlayerGroup(GameClientID clientID, GameClientID playerID,
-                                            unsigned int groupID) override {}
+                                            PlayerGroupID groupID) override {}
     void SendServerMiscObjUpdateSystem(GameClientID clientID, GameClientID playerID,
                                        StarSystemID systemID) override {}
     void SendServerMiscObjUpdateFormation(GameClientID clientID,

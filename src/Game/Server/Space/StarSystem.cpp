@@ -593,12 +593,12 @@ void CStarSystem::SendChangedAffiliations()
             for (CObserver& view : m_Players)
             {
                 if (view.IsObjectVisible(obj))
-                    g_ClientInterface->SendServerMiscObjUpdateAffiliation(view.GetPlayerID(), ship, (unsigned int)affiliation);
+                    g_ClientInterface->SendServerMiscObjUpdateAffiliation(view.GetPlayerID(), ship, affiliation);
             }
         }
         else
         {
-            g_ClientInterface->SendServerMiscObjUpdateAffiliation(client, 0, (unsigned int)affiliation);
+            g_ClientInterface->SendServerMiscObjUpdateAffiliation(client, 0, affiliation);
         }
     }
 

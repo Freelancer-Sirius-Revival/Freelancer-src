@@ -50,12 +50,12 @@ public:
     void CreateNewCharacter(const CreateCharacterInfo& info, GameClientID sessionID) override;
     void DestroyCharacter(const CharacterID& charID, GameClientID sessionID) override;
     void CharacterSkipAutosave(GameClientID sessionID) override;
-    void ReqShipArch(unsigned int archID, GameClientID sessionID) override;
+    void ReqShipArch(GameArchetypeID archID, GameClientID sessionID) override;
     void ReqHullStatus(float hullStatus, GameClientID sessionID) override;
     void ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups, GameClientID sessionID) override;
     void ReqEquipment(const EquipDescList& equipment, GameClientID sessionID) override;
     void ReqCargo(const EquipDescList& cargo, GameClientID sessionID) override;
-    void ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health, bool mounted, GameClientID sessionID) override;
+    void ReqAddItem(GameArchetypeID archID, const char* hardpoint, int count, float health, bool mounted, GameClientID sessionID) override;
     void ReqRemoveItem(unsigned short equipID, int count, GameClientID sessionID) override;
     void ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health, bool mounted, GameClientID sessionID) override;
     void ReqSetCash(int cash, GameClientID sessionID) override;
@@ -88,7 +88,7 @@ public:
     void RequestEvent(RequestEventType eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, bool noTimeout, GameClientID sessionID) override;
     void RequestCancel(RequestEventType eventType, unsigned int objectID, unsigned int targetID,
                        unsigned long unusedValue, GameClientID sessionID) override;
-    void MineAsteroid(StarSystemID systemID, const Vector& position, unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity, GameClientID sessionID) override;
+    void MineAsteroid(StarSystemID systemID, const Vector& position, GameArchetypeID lootID, GameArchetypeID secondaryLoot, unsigned int quantity, GameClientID sessionID) override;
     void CommComplete(unsigned int speakerID, unsigned int listenerID, unsigned int lastTextID,
                       CommResult result) override;
     void RequestCreateShip(GameClientID sessionID) override;

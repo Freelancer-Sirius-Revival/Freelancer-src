@@ -130,8 +130,8 @@ public:
         unsigned int* outLength) override;
     StarSystemID SystemID;
     Vector Position;
-    unsigned int LootID;
-    unsigned int SecondaryLoot;
+    GameArchetypeID LootID;
+    GameArchetypeID SecondaryLoot;
     unsigned int Quantity;
 };
 
@@ -204,7 +204,7 @@ public:
     std::list<CollisionGroupDesc> Groups;
 };
 
-using CRequestShipArchPacket = CScalarPacket<FLPACKET_CLIENT_REQSHIPARCH, unsigned int, false>;
+using CRequestShipArchPacket = CScalarPacket<FLPACKET_CLIENT_REQSHIPARCH, GameArchetypeID, false>;
 using CRequestHullStatusPacket = CScalarPacket<FLPACKET_CLIENT_REQHULLSTATUS, float>;
 using CInterfaceItemUsedPacket = CScalarPacket<FLPACKET_CLIENT_INTERFACEITEMUSED, unsigned int, false>;
 class CRequestDifficultyScalePacket : public CScalarPacket<FLPACKET_CLIENT_REQDIFFICULTYSCALE, float, false>
@@ -273,18 +273,21 @@ protected:
 class CRequestAddItemPacket : public CItemChangePacketBase
 {
 public:
-    CRequestAddItemPacket() : CItemChangePacketBase(FLPACKET_CLIENT_REQADDITEM), ArchID(0) {}
+    CRequestAddItemPacket() : CItemChangePacketBase(FLPACKET_CLIENT_REQADDITEM), ArchID(NO_ARCHETYPE_ID) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
-        return EncodeFields(ArchID, bufferHolder, capacity, outLength);
+        return EncodeFields((unsigned int)ArchID, bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override
     {
-        return DecodeFields(ArchID, buffer, size, outLength);
+        unsigned int archID = (unsigned int)ArchID;
+        unsigned int const result = DecodeFields(archID, buffer, size, outLength);
+        ArchID = (GameArchetypeID)archID;
+        return result;
     }
-    unsigned int ArchID;
+    GameArchetypeID ArchID;
 };
 
 class CRequestModifyItemPacket : public CItemChangePacketBase

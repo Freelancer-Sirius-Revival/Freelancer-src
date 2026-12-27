@@ -31,6 +31,11 @@ namespace
         (client->*Method)(LOCAL_CLIENT_ID, packet.Wire.First, packet.Wire.Second);
     }
 
+    void DeliverScanNotify(const CServerScanNotifyPacket& packet, IClient* client, IChatClient*)
+    {
+        client->SendServerScanNotify(LOCAL_CLIENT_ID, packet.Wire.First, (TradeGoodID)packet.Wire.Second);
+    }
+
     // The packets with one byte block.
     template<typename PacketType, auto Method>
     void DeliverBytes(const PacketType& packet, IClient* client, IChatClient*)
@@ -170,17 +175,17 @@ namespace
 
         if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
         {
-            client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, wire.ObjectID, (unsigned int)wire.Affiliation);
+            client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, wire.ObjectID, wire.Affiliation);
         }
         if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_GROUP_ID) != 0)
         {
             if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_PLAYER_ID) != 0)
             {
-                client->SendServerMiscObjUpdatePlayerGroup(LOCAL_CLIENT_ID, wire.PlayerID, (unsigned int)wire.GroupID);
+                client->SendServerMiscObjUpdatePlayerGroup(LOCAL_CLIENT_ID, wire.PlayerID, wire.GroupID);
             }
             else
             {
-                client->SendServerMiscObjUpdateObjectGroup(LOCAL_CLIENT_ID, wire.ObjectID, (unsigned int)wire.GroupID);
+                client->SendServerMiscObjUpdateObjectGroup(LOCAL_CLIENT_ID, wire.ObjectID, wire.GroupID);
             }
         }
         if ((wire.Flags & MISC_OBJ_UPDATE_FLAG_MISSION) != 0)
@@ -534,12 +539,12 @@ void Fill(CServerPlayerListPacket& packet, PlayerListClear)
 // Eight senders share this packet. Each sets the flags of the fields it stores.
 
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateObjectGroup, unsigned int objectID,
-          unsigned int groupID)
+          PlayerGroupID groupID)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
     wire.Flags = MISC_OBJ_UPDATE_FLAG_OBJECT_ID | MISC_OBJ_UPDATE_FLAG_GROUP_ID;
     wire.ObjectID = objectID;
-    wire.GroupID = (PlayerGroupID)groupID;
+    wire.GroupID = groupID;
 }
 
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMission, unsigned int missionID,
@@ -559,12 +564,12 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMotd, const std::wstr
 }
 
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateAffiliation, unsigned int objectID,
-          unsigned int affiliation)
+          ReputationGroupID affiliation)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
     wire.Flags = MISC_OBJ_UPDATE_FLAG_OBJECT_ID | MISC_OBJ_UPDATE_FLAG_AFFILIATION;
     wire.ObjectID = objectID;
-    wire.Affiliation = (ReputationGroupID)affiliation;
+    wire.Affiliation = affiliation;
 }
 
 // The rank is cut to a word.
@@ -577,12 +582,12 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateRank, GameClientID pl
 }
 
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, GameClientID playerID,
-          unsigned int groupID)
+          PlayerGroupID groupID)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
     wire.Flags = MISC_OBJ_UPDATE_FLAG_PLAYER_ID | MISC_OBJ_UPDATE_FLAG_GROUP_ID;
     wire.PlayerID = playerID;
-    wire.GroupID = (PlayerGroupID)groupID;
+    wire.GroupID = groupID;
 }
 
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, GameClientID playerID,
@@ -925,7 +930,7 @@ const RPCClientBoundCodec SERVER_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_SERVER_ITEMTRACTORED),
       RPCDeliverAs<DeliverRecord<CServerItemTractoredPacket, &IClient::SendServerItemTractored>> },
     { FLPacketOpcode(FLPACKET_SERVER_SCANNOTIFY),
-      RPCDeliverAs<DeliverPair<CServerScanNotifyPacket, &IClient::SendServerScanNotify>> },
+      RPCDeliverAs<DeliverScanNotify> },
     { FLPacketOpcode(FLPACKET_SERVER_REPAIROBJECT),
       RPCDeliverAs<DeliverRecord<CServerRepairObjectPacket, &IClient::SendServerRepairObject>> },
     { FLPacketOpcode(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE),
