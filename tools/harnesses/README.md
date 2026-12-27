@@ -1,6 +1,6 @@
 # In-game testing with `fl_probe`
 
-`fl_probe` runs scenarios in the compiled game with the local `DATA` folder. A Python runner stages a game folder and starts the game; a 32-bit DLL in the game gives input, records events and takes pictures. `src/`, `bin/` and `DATA/` do not change. This page describes the commands, the scenario files and the results. The last two sections describe the tests of `Thorn.dll`, `Deformable2.dll` and `RendComp.dll`, which run without the game.
+`fl_probe` runs scenarios in the compiled game with the local `DATA` folder. A Python runner stages a game folder and starts the game; a 32-bit DLL in the game gives input, records events and takes pictures. `src/`, `bin/` and `DATA/` do not change. This page describes the commands, the scenario files and the results. The last three sections describe the tests of `Thorn.dll`, `Deformable2.dll`, `RendComp.dll` and `gundll.dll`, which run without the game.
 
 ## Usage
 
@@ -852,3 +852,12 @@ python -m tools.harnesses.trimesh_tests editor
 ```
 
 Run them after a change to these DLLs. `record` makes the results of the current build the new reference.
+
+## List server library tests (`gundll_tests`)
+
+`gundll_tests` compiles the source files of `src/Network/GunDll` into a console program. The program runs the XML reader, the messages and the key exchange with good and broken input. It repeats each case with every allocation and every CryptoAPI call failing once. The log has the result of each case and the order in which memory blocks and keys are freed. `run` compares it with `reference/log.txt` and takes about 10 seconds, `record` writes the reference. The program opens no connection.
+
+```powershell
+python -m tools.harnesses.gundll_tests run
+python -m tools.harnesses.gundll_tests run --src path/to/other/src
+```
