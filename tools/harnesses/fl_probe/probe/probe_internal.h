@@ -381,7 +381,7 @@ enum class StepAction {
     TypeText,
     WaitState,
     Scene,  // camera, marker, annotate, pop_sphere (RunSceneStep)
-    Story,  // player_move, player_follow, player_target, player_shoot, protect (RunStoryStep)
+    Story,  // player_move, player_follow, player_fly, player_target, player_shoot, protect (RunStoryStep)
     Quit
 };
 
