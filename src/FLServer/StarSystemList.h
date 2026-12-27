@@ -4,10 +4,12 @@
 
 #pragma once
 
+#include "Common/IDTypes.h"
+
 class IFLListBox;
 
 // Gives L"???" for an unknown system. Takes the server lock.
-void GetSystemName(unsigned int systemID, wchar_t* buf, int bufChars);
+void GetSystemName(StarSystemID systemID, wchar_t* buf, int bufChars);
 
 // Lists the systems with at least minPlayers players, in Universe order. The item data is the
 // system id.
