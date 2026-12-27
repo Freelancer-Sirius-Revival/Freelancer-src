@@ -25,14 +25,19 @@
 #include <string>
 #include <utility>
 
-std::vector<ReputationGroupID> g_FactionGroups;
-FactionPropsMap g_FactionProps;
-FactionNamesMap g_FactionNames;
-FactionEmpathyMap g_FactionEmpathy;
-
-// Types and helpers local to this file.
+// Types, variables and helpers local to this file.
 namespace
 {
+    typedef std::map<ReputationGroupID, CFactionProps> FactionPropsMap;
+    typedef std::map<ReputationGroupID, FactionNames> FactionNamesMap;
+    typedef std::map<ReputationGroupID, FactionEmpathy> FactionEmpathyMap;
+
+    // The groups that have a [FactionProps] section.
+    std::vector<ReputationGroupID> s_FactionGroups;
+    FactionPropsMap s_FactionProps;
+    FactionNamesMap s_FactionNames;
+    FactionEmpathyMap s_FactionEmpathy;
+
     // Timer ids for the release of names.
     unsigned int const FACTION_NAME_MSG_PILOT = NextContentTimerID();
     unsigned int const FACTION_NAME_MSG_LARGE_SHIP = NextContentTimerID();
@@ -141,7 +146,7 @@ namespace
         pub::SetTimer(g_SpaceSupportControllerID, timer, FACTION_NAME_RELEASE_SECONDS);
     }
 
-    // A group without [FactionProps] has no NPC ships and is left out of g_FactionGroups, so
+    // A group without [FactionProps] has no NPC ships and is left out of s_FactionGroups, so
     // every group in that list has properties.
     struct CFactionGroupCollector : public pub::Reputation::CEnumerator
     {
@@ -149,7 +154,7 @@ namespace
 
         bool Execute(ReputationGroupID groupID) override
         {
-            if (g_FactionProps.find(groupID) == g_FactionProps.end())
+            if (s_FactionProps.find(groupID) == s_FactionProps.end())
             {
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: %s: reputation group 0x%08x has no [FactionProps]; "
@@ -157,7 +162,7 @@ namespace
                         __FILE__, __LINE__, FileName, (unsigned int)groupID);
                 return true;
             }
-            AppendUnique(&g_FactionGroups, groupID);
+            AppendUnique(&s_FactionGroups, groupID);
             return true;
         }
     };
@@ -670,7 +675,7 @@ namespace
     void ParseNpcShip(INIReader* reader, std::string const& faction, CFactionProps* props)
     {
         unsigned int const arch = CreateID(reader->GetValueString());
-        if (FindNpcShipArch(arch, &g_NpcShipArchs) == nullptr)
+        if (FindNpcShipArch(arch) == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: %s: [FactionProps] %s names npc_ship %s, which "
@@ -802,8 +807,8 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
         }
 
         SetFormationNames(props.Legality, &names);
-        g_FactionNames.insert(std::make_pair(group, names));
-        g_FactionProps.insert(std::make_pair(group, props));
+        s_FactionNames.insert(std::make_pair(group, names));
+        s_FactionProps.insert(std::make_pair(group, props));
     }
 
     CFactionGroupCollector collector;
@@ -920,27 +925,27 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
             Vc6Sort::Sort(first, first + empathy.EmpathyRates.size(), &EmpathyRateLess);
         }
 
-        g_FactionEmpathy.insert(std::make_pair(group, empathy));
+        s_FactionEmpathy.insert(std::make_pair(group, empathy));
     }
 }
 
 // Retail: 0x06f506a0
 void __cdecl UnloadFactionProps()
 {
-    g_FactionProps.clear();
+    s_FactionProps.clear();
 }
 
 // Retail: 0x06f50ed0
 void __cdecl UnloadFactionEmpathy()
 {
-    g_FactionEmpathy.clear();
+    s_FactionEmpathy.clear();
 }
 
 // Retail: 0x06f50650
 CFactionProps* __cdecl GetFactionProps(ReputationGroupID group)
 {
-    FactionPropsMap::iterator it = g_FactionProps.find(group);
-    if (it == g_FactionProps.end())
+    FactionPropsMap::iterator it = s_FactionProps.find(group);
+    if (it == s_FactionProps.end())
         return nullptr;
     return &it->second;
 }
@@ -948,8 +953,8 @@ CFactionProps* __cdecl GetFactionProps(ReputationGroupID group)
 // Retail: 0x06f51370
 FactionNames* __cdecl GetFactionNames(ReputationGroupID group)
 {
-    FactionNamesMap::iterator it = g_FactionNames.find(group);
-    if (it == g_FactionNames.end())
+    FactionNamesMap::iterator it = s_FactionNames.find(group);
+    if (it == s_FactionNames.end())
         return nullptr;
     return &it->second;
 }
@@ -957,7 +962,7 @@ FactionNames* __cdecl GetFactionNames(ReputationGroupID group)
 // Retail: 0x06f50760
 std::vector<ReputationGroupID>* __cdecl GetFactionGroups()
 {
-    return &g_FactionGroups;
+    return &s_FactionGroups;
 }
 
 // The allies change also when the reputation itself is at its limit.
@@ -979,8 +984,8 @@ void __cdecl ApplyFactionReputationChange(int vibeHandle, float delta, Reputatio
     if (!empathy)
         return;
 
-    FactionEmpathyMap::iterator entry = g_FactionEmpathy.find(group);
-    if (entry == g_FactionEmpathy.end())
+    FactionEmpathyMap::iterator entry = s_FactionEmpathy.find(group);
+    if (entry == s_FactionEmpathy.end())
         return;
     for (FactionEmpathyRate const& rate : entry->second.EmpathyRates)
     {
@@ -995,8 +1000,8 @@ void __cdecl ApplyFactionReputationChange(int vibeHandle, float delta, Reputatio
 // Retail: 0x06f50e10
 void __cdecl GetFactionHostileGroups(ReputationGroupID group, ReputationGroupID* out, unsigned int count)
 {
-    FactionEmpathyMap::iterator entry = g_FactionEmpathy.find(group);
-    if (entry == g_FactionEmpathy.end())
+    FactionEmpathyMap::iterator entry = s_FactionEmpathy.find(group);
+    if (entry == s_FactionEmpathy.end())
         return;
 
     std::vector<FactionEmpathyRate>::iterator it = entry->second.EmpathyRates.begin();
@@ -1017,8 +1022,8 @@ void __cdecl GetFactionHostileGroups(ReputationGroupID group, ReputationGroupID*
 // Retail: 0x06f50f90
 float __cdecl GetFactionEventRate(ReputationGroupID group, FactionEmpathyEvent event)
 {
-    FactionEmpathyMap::iterator entry = g_FactionEmpathy.find(group);
-    if (entry == g_FactionEmpathy.end())
+    FactionEmpathyMap::iterator entry = s_FactionEmpathy.find(group);
+    if (entry == s_FactionEmpathy.end())
         return 0.0f;
     return entry->second.EventRates[event];
 }

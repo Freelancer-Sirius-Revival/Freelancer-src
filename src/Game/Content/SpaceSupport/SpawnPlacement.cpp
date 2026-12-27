@@ -706,15 +706,15 @@ namespace
     }
 
     // Only a single ship can launch from a dock. On a heartbeat, a ship that uses moors
-    // launches at least 3500 m from the player, any other ship within
-    // g_EncounterPlacementRange, and one that cannot use berths only from a jump object. For an
-    // arriving player only ships that use moors launch, at most 3500 m away and not from rings
-    // or gates.
+    // launches at least 3500 m from the player, any other ship within DOCK_SEARCH_RANGE, and one
+    // that cannot use berths only from a jump object. For an arriving player only ships that use
+    // moors launch, at most 3500 m away and not from rings or gates.
     // Retail: 0x06f65900
     bool PlaceAtDock(SpawnRequest const* request, CSystemInfo* system,
                      ArrivalFlags const* methods, SpawnPlan* plan,
                      ReputationGroupID faction, std::list<ContentNpcShipParams> const* blocks)
     {
+        constexpr float DOCK_SEARCH_RANGE = 2700.0f;
         constexpr float MOORING_DOCK_SEARCH_RANGE = 4000.0f;
         constexpr int DOCK_TARGET_PICKS = 3;
 
@@ -743,7 +743,7 @@ namespace
                 (mask & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
                 return false;
         }
-        float const range = usesMoors ? MOORING_DOCK_SEARCH_RANGE : g_EncounterPlacementRange;
+        float const range = usesMoors ? MOORING_DOCK_SEARCH_RANGE : DOCK_SEARCH_RANGE;
 
         std::vector<SpacePopExclusionSphere> spheres(request->ExclusionSpheres.begin(),
                                                      request->ExclusionSpheres.end());

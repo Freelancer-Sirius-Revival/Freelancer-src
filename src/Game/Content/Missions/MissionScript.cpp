@@ -1767,7 +1767,7 @@ void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, PilotFleeMode mo
         bool loaded = false;
         if (pilotID.IsEmpty())
         {
-            NpcShipArch const* const arch = FindNpcShipArchByShip(npc->GetShipArchID(), &g_NpcShipArchs);
+            NpcShipArch const* const arch = FindNpcShipArchByShip(npc->GetShipArchID());
             if (arch != nullptr)
                 loaded = GetPilotPersonality(&arch->Pilot.ID, &pilotPersonality);
         }

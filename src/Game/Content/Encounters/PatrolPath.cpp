@@ -22,13 +22,13 @@ namespace
     constexpr double LOOP_DISTANCE_SQUARED = 25000000.0;
 } // namespace
 
-float g_PatrolPathObjectDistanceSq = DEFAULT_OBJECT_DISTANCE * DEFAULT_OBJECT_DISTANCE;
-
-// Helpers local to this file.
+// Variables and helpers local to this file.
 namespace
 {
+    float s_PatrolPathObjectDistanceSq = DEFAULT_OBJECT_DISTANCE * DEFAULT_OBJECT_DISTANCE;
+
     const DecompExtended::Key PATROL_PATH_KEYS[] = {
-        DecompExtended::Float("PatrolPath", "dock_object_distance", &g_PatrolPathObjectDistanceSq,
+        DecompExtended::Float("PatrolPath", "dock_object_distance", &s_PatrolPathObjectDistanceSq,
                             DEFAULT_OBJECT_DISTANCE, DecompExtended::SIDE_SERVER, "m",
                             "Distance from a patrol path point within which a ring, gate, "
                             "station, jump hole or other dockable object becomes a dock target "
@@ -78,6 +78,11 @@ namespace
                deltaZ * deltaZ <= SAME_POINT_TOLERANCE_SQUARED;
     }
 } // namespace
+
+float GetPatrolPathObjectDistance()
+{
+    return (float)std::sqrt((double)s_PatrolPathObjectDistanceSq);
+}
 
 // Retail: 0x06f37110
 PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
@@ -172,7 +177,7 @@ bool PatrolPath::RegisterObject(WorldObjectID objectID, Vector const& position)
         double const distanceSquared = (double)offset.z * offset.z
                                      + (double)offset.y * offset.y
                                      + (double)offset.x * offset.x;
-        if (distanceSquared >= (double)g_PatrolPathObjectDistanceSq)
+        if (distanceSquared >= (double)s_PatrolPathObjectDistanceSq)
             continue;
 
         std::vector<PatrolPathObject>::iterator found = FindPathObject(&Objects, objectID);

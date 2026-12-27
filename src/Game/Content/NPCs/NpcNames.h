@@ -52,8 +52,6 @@ public:
     bool RollNameValue(int* out) const;
 };
 
-extern int g_NpcNameReputationCount;
-
 // The faction must have [FactionProps].
 bool __cdecl PickNpcNameGender(ReputationGroupID affiliation, NpcNameParams* params);
 

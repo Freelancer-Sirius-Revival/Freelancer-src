@@ -176,8 +176,6 @@ namespace
 
 float g_EncounterDensityRadiusSP = DEFAULT_DENSITY_RADIUS_SP;
 float g_EncounterDensityRadiusMP = (float)(850.0 + 850.0 + 7500.0);
-float g_EncounterRestrictionCone = 3750.0f;
-float g_EncounterPlacementRange = 2700.0f;
 
 // Types and helpers local to this file.
 namespace
@@ -293,7 +291,7 @@ bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
     if (limit == ZONE_OWN_DENSITY)
         limit = (unsigned int)Density;
     float const* radius = pub::SinglePlayer() ? &g_EncounterDensityRadiusSP : &g_EncounterDensityRadiusMP;
-    int const ships = CountNpcShipsNear(System, placement, *radius, g_EncounterRestrictionCone,
+    int const ships = CountNpcShipsNear(System, placement, *radius, ENCOUNTER_RESTRICTION_CONE,
                                         nullptr);
     if ((unsigned int)ships >= limit)
         return false;

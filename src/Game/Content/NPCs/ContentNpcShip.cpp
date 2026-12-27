@@ -105,7 +105,7 @@ void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* a
 bool __cdecl ApplyNpcShipArchByID(ContentNpcShipParams* params, unsigned int npcArchID,
                                   IDString* pilot, IDString const* job)
 {
-    NpcShipArch const* arch = FindNpcShipArch(npcArchID, &g_NpcShipArchs);
+    NpcShipArch const* arch = FindNpcShipArch(npcArchID);
     ApplyNpcShipArch(params, arch, pilot, job);
     return arch != nullptr;
 }

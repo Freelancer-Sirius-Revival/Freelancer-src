@@ -241,8 +241,6 @@ int __cdecl SendSpaceComm(WorldObjectID senderID, WorldObjectID targetID,
                           unsigned int captionIDs, Costume const* commCostume, unsigned int permutationIDs,
                           float duration, bool interrupt);
 
-extern std::map<StarSystemID, CSystemInfo> g_SystemInfos;
-
 std::map<StarSystemID, CSystemInfo>* __cdecl GetSystemInfos();
 CSystemInfo* __cdecl FindSystemInfo(StarSystemID systemID);
 // The size of rings when the ring is not in it.

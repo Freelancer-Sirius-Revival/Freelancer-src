@@ -27,28 +27,24 @@
 #include <cstring>
 #include <vector>
 
-float g_GuideLaneEntryRangeSquared = 10000.0f * 10000.0f;
-unsigned int g_GuideLargeShipsClass = CreateID("LARGE_SHIPS");
-// The scanner of a patrol leaves ships outside this range of attitudes alone.
-float g_PatrolScanMinAttitude = -0.6f;
-float g_PatrolScanMaxAttitude = 0.6f;
-// The wander guide flies away from an obstacle within this distance.
-float g_WanderObstacleRange = 150.0f;
-
-float g_WanderMinRange = 1500.0f;
-float g_WanderMaxRange = 3000.0f;
-
-// Helpers local to this file.
+// Constants, variables and helpers local to this file.
 namespace
 {
+    // The wander guide flies away from an obstacle within this distance.
+    constexpr float WANDER_OBSTACLE_RANGE = 150.0f;
+
+    // The distance range of the next wander point.
+    float s_WanderMinRange = 1500.0f;
+    float s_WanderMaxRange = 3000.0f;
+
     const DecompExtended::Key WANDER_KEYS[] = {
-        DecompExtended::Float("Wander", "min_waypoint_distance", &g_WanderMinRange, 1500.0f,
+        DecompExtended::Float("Wander", "min_waypoint_distance", &s_WanderMinRange, 1500.0f,
                             DecompExtended::SIDE_SERVER, "m",
                             "Minimum distance to the next waypoint for a wandering "
                             "NPC. If no point is free and the minimum exceeds 100 "
                             "m, the guide halves both distance limits and retries.")
             .AtLeast(0.0),
-        DecompExtended::Float("Wander", "max_waypoint_distance", &g_WanderMaxRange, 3000.0f,
+        DecompExtended::Float("Wander", "max_waypoint_distance", &s_WanderMaxRange, 3000.0f,
                             DecompExtended::SIDE_SERVER, "m",
                             "Maximum distance to the next waypoint for a wandering "
                             "NPC. Keep this above min_waypoint_distance.")
@@ -679,7 +675,7 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
     float const dx = (float)((double)ringPosition.x - shipPosition.x);
     double const lengthSquared =
         ((double)dx * dx + (double)dy * dy) + dz * dz;
-    if (lengthSquared <= g_GuideLaneEntryRangeSquared)
+    if (lengthSquared <= LANE_ENTRY_RANGE_SQUARED)
     {
         outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
         outParam = first.ObjectA;
@@ -704,6 +700,8 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
 CWanderGuide::CWanderGuide(CGuideDesc const* desc)
     : CTargetGuide(desc)
     , m_Zone(desc->WanderZone)
+    , m_MinRange(s_WanderMinRange)
+    , m_MaxRange(s_WanderMaxRange)
 {
 }
 
@@ -780,7 +778,7 @@ void CWanderGuide::Start()
 {
     Vector const shipPosition = GetShipPosition(m_Ship);
     Vector point;
-    if (FindObstacleCenter(m_Ship->GetSystem()->GetSystemID(), shipPosition, g_WanderObstacleRange,
+    if (FindObstacleCenter(m_Ship->GetSystem()->GetSystemID(), shipPosition, WANDER_OBSTACLE_RANGE,
                            &point))
     {
         SetGotoDirective(GetPointAwayFrom(point, shipPosition), WANDER_OBSTACLE_ARRIVAL_RANGE);
@@ -788,10 +786,10 @@ void CWanderGuide::Start()
     else if (PickFreePoint(shipPosition, &point))
     {
         SetGotoDirective(point, WANDER_POINT_ARRIVAL_RANGE);
-        if (m_MinRange < g_WanderMinRange)
+        if (m_MinRange < s_WanderMinRange)
         {
-            m_MaxRange = g_WanderMaxRange;
-            m_MinRange = g_WanderMinRange;
+            m_MaxRange = s_WanderMaxRange;
+            m_MinRange = s_WanderMinRange;
         }
     }
     else if (m_MinRange > WANDER_MIN_RANGE_HALVING_LIMIT)
@@ -802,8 +800,8 @@ void CWanderGuide::Start()
     }
     else
     {
-        m_MaxRange = g_WanderMaxRange;
-        m_MinRange = g_WanderMinRange;
+        m_MaxRange = s_WanderMaxRange;
+        m_MinRange = s_WanderMinRange;
         if (m_Zone != nullptr)
             SetGotoDirective(GetPointTowards(pub::Zone::GetPos(*m_Zone), shipPosition),
                              WANDER_ZONE_ARRIVAL_RANGE);

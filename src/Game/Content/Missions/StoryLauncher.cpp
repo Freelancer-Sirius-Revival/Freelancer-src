@@ -5,12 +5,9 @@
 #include "Core/ContentInternal.h"
 #include "Core/StaticIDs.h"
 #include "NPCs/NpcArchetypes.h"
-#include "Common/FLIDMaker.h"
-#include "Common/INIReader.h"
 #include "Server/Controller.h"
 
 #include <new>
-#include <utility>
 
 // Types and helpers local to this file.
 namespace
@@ -27,32 +24,18 @@ namespace
         unsigned int m_ControllerID;
     };
 
-    // Fills g_SpecificNpcs from missions\specific_npc.ini. Of two NPCs with one nickname the
-    // first is kept.
     // Retail: 0x06ea6ff0
     CStoryLauncher::CStoryLauncher(unsigned int controllerID)
         : m_ControllerID(controllerID)
     {
         pub::Controller::SetHeartbeatInterval(m_ControllerID, pub::Controller::HEARTBEAT_OFF);
-        INIReader reader;
-        OpenContentDataINI("missions\\specific_npc.ini", &reader);
-        reader.WarnUnknownNames();
-        while (reader.ReadHeader())
-        {
-            if (!reader.IsHeader("NPC"))
-                continue;
-            NpcCharacterDesc desc;
-            IDString nickname;
-            nickname.Clear();
-            LoadNpcCharacterDesc(&nickname, &desc, &reader);
-            g_SpecificNpcs.insert(std::make_pair(nickname.ID, desc));
-        }
+        LoadSpecificNpcs();
     }
 
     // Retail: 0x06ea7350
     CStoryLauncher::~CStoryLauncher()
     {
-        g_SpecificNpcs.clear();
+        ClearSpecificNpcs();
     }
 
     // Retail: 0x06ea6f50
