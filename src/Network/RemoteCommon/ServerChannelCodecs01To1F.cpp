@@ -272,7 +272,7 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
 
 RPCServerCharacterRecord::RPCServerCharacterRecord()
     : IsRestart(0), IsAutoSave(0), DescripStrID(0), TimestampLow(0), TimestampHigh(0),
-      ShipArchetype(0), Money(0), SystemID(0), BaseID(0), LocationID(0),
+      ShipArchetype(0), Money(0), SystemID(NO_SYSTEM_ID), BaseID(0), LocationID(0),
       VoiceID(0), Rank(0), UnusedZero(0), HullStatus(0.0f), NumKills(0),
       NumMissionFailures(0), NumMissionSuccesses(0)
 {

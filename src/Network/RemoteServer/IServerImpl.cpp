@@ -338,14 +338,14 @@ void IServerImpl::LaunchComplete(unsigned int baseObjID, unsigned int objectID)
     SendToServer<CLaunchCompletePacket>(this, baseObjID, objectID);
 }
 
-void IServerImpl::JumpInComplete(unsigned int systemID, unsigned int objectID)
+void IServerImpl::JumpInComplete(StarSystemID systemID, unsigned int objectID)
 {
-    SendToServer<CJumpInCompletePacket>(this, systemID, objectID);
+    SendToServer<CJumpInCompletePacket>(this, (unsigned int)systemID, objectID);
 }
 
-void IServerImpl::Hail(unsigned int objectID, unsigned int targetID, unsigned int systemID)
+void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, StarSystemID systemID)
 {
-    SendToServer<CHailPacket>(this, objectID, targetID, systemID);
+    SendToServer<CHailPacket>(this, shipID, targetID, (unsigned int)systemID);
 }
 
 void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionID)
@@ -446,7 +446,7 @@ void IServerImpl::RequestCancel(RequestEventType eventType, unsigned int objectI
     PushToServer(packet);
 }
 
-void IServerImpl::MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID)
+void IServerImpl::MineAsteroid(StarSystemID systemID, const Vector& position, unsigned int lootID, unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID)
 {
     CMineAsteroidPacket* packet = new CMineAsteroidPacket;
     packet->SystemID = systemID;
@@ -667,7 +667,7 @@ void IServerImpl::PushToServer(CDAPacket* packet)
 
 // senderID and systemID are not sent.
 // Retail: 0x06bd9040
-void IServerImpl::SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, int systemID)
+void IServerImpl::SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, StarSystemID systemID)
 {
     CChatMsgPacket* packet = new CChatMsgPacket;
     if (msgData != nullptr && size != 0)

@@ -101,7 +101,7 @@ struct PayloadServerMiscObjUpdate
     unsigned int PlayerID;
     unsigned int ObjectID;
     unsigned short Rank;
-    unsigned int SystemID;
+    StarSystemID SystemID;
     unsigned int GroupID;
     unsigned int MissionID;
     unsigned int MissionSetBy;

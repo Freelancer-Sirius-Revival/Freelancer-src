@@ -316,7 +316,7 @@ namespace
 
     void HandleHail(const CHailPacket& packet, IServer* server, unsigned int)
     {
-        server->Hail(packet.First, packet.Second, packet.Third);
+        server->Hail(packet.First, packet.Second, (StarSystemID)packet.Third);
     }
 
     void HandleSPRequestUseItem(const CRequestUseItemPacket& packet, IServer* server, unsigned int clientID)
@@ -330,7 +330,7 @@ namespace
 
     void HandleJumpInComplete(const CJumpInCompletePacket& packet, IServer* server, unsigned int)
     {
-        server->JumpInComplete(packet.First, packet.Second);
+        server->JumpInComplete((StarSystemID)packet.First, packet.Second);
     }
 
     void HandleSPRequestInvincibility(const CRequestInvincibilityPacket& packet,

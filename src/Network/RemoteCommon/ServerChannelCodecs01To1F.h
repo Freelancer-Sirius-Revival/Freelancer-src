@@ -170,7 +170,7 @@ struct RPCServerCharacterRecord
     unsigned int TimestampHigh;
     unsigned int ShipArchetype;
     unsigned int Money;
-    unsigned int SystemID;
+    StarSystemID SystemID;
     unsigned int BaseID;
     unsigned int LocationID;
     unsigned int VoiceID;

@@ -36,7 +36,7 @@ struct PayloadClientLaunchComplete
 // JUMPINCOMPLETE. SystemID is the system that the ship arrived in.
 struct PayloadClientJumpInComplete
 {
-    unsigned int SystemID;
+    StarSystemID SystemID;
     unsigned int ShipID;
 };
 
@@ -45,7 +45,7 @@ struct PayloadClientHail
 {
     unsigned int ShipID;
     unsigned int TargetID;
-    unsigned int SystemID;
+    StarSystemID SystemID;
 };
 
 // COMMCOMPLETE. MsgID is the last line that was spoken.
@@ -97,7 +97,7 @@ struct PayloadClientSaveGame
 
 struct PayloadClientMineAsteroid
 {
-    unsigned int SystemID;
+    StarSystemID SystemID;
     Vector Position;
     unsigned int LootID;
     unsigned int SecondaryLoot;

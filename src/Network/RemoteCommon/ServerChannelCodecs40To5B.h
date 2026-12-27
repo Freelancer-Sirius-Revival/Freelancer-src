@@ -295,7 +295,7 @@ public:
     void SetGroupID(unsigned int value);
     void SetMission(unsigned int missionID, unsigned int missionSetBy);
     void SetText(const std::wstring& source);
-    void SetSystemID(unsigned int value);
+    void SetSystemID(StarSystemID value);
     void SetRank(unsigned short value);
     void AddID(unsigned int id);
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
@@ -306,7 +306,7 @@ public:
     unsigned int PlayerID;
     unsigned int ObjectID;
     unsigned short Rank;
-    unsigned int SystemID;
+    StarSystemID SystemID;
     unsigned int GroupID;
     unsigned int MissionID;
     unsigned int MissionSetBy;

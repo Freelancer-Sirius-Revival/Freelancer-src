@@ -77,7 +77,7 @@ struct RPCCharacterInfoWireRecord
     unsigned int TimestampHigh = 0;
     unsigned int ShipArchetype = 0;
     int Money = 0;
-    unsigned int SystemID = 0;
+    StarSystemID SystemID = NO_SYSTEM_ID;
     unsigned int BaseID = 0;
     unsigned int LocationID = 0;
     unsigned int VoiceID = 0;

@@ -383,12 +383,12 @@ void IServerImpl::LaunchComplete(unsigned int baseObjID, unsigned int shipID)
     SendToServer<CClientLaunchCompletePacket>(this, PayloadClientLaunchComplete{baseObjID, shipID});
 }
 // Retail: 0x06d8d930
-void IServerImpl::JumpInComplete(unsigned int systemID, unsigned int shipID)
+void IServerImpl::JumpInComplete(StarSystemID systemID, unsigned int shipID)
 {
     SendToServer<CClientJumpInCompletePacket>(this, PayloadClientJumpInComplete{systemID, shipID});
 }
 // Retail: 0x06d8d980
-void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, unsigned int systemID)
+void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, StarSystemID systemID)
 {
     SendToServer<CClientHailPacket>(this, PayloadClientHail{shipID, targetID, systemID});
 }
@@ -453,7 +453,7 @@ void IServerImpl::RequestCancel(RequestEventType eventType, unsigned int shipID,
         this, PayloadClientRequestCancel{(unsigned char)eventType, shipID, targetID, (unsigned char)unusedValue});
 }
 // Retail: 0x06d8dcf0
-void IServerImpl::MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID,
+void IServerImpl::MineAsteroid(StarSystemID systemID, const Vector& position, unsigned int lootID,
                   unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID)
 {
     SendToServer<CClientMineAsteroidPacket>(
@@ -648,7 +648,7 @@ void IServerImpl::PushToServer(CDAPacket* packet)
 
 // The sender id and the system id are not sent; the receiver sets both again.
 // Retail: 0x06d8ecd0
-void IServerImpl::SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, int systemID)
+void IServerImpl::SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, StarSystemID systemID)
 {
     (void)senderID;
     (void)systemID;
