@@ -185,6 +185,8 @@ source/Hooks/ServerCalls.cpp (see Source)
   - Bug fix: LaunchComplete, JumpInComplete, ActivateEquip and GFGoodSell used the value of a result
     without a check (an NPC's ship has no client).
   - Bug fix: GFGoodSell took the absolute value of the count; a count above the hold is refused.
+  - Bug fix: GFGoodSell compared the good with the archetypes of the cargo, so it refused the sale of
+    a good that has another nickname than its equipment, and wrote it to the cheater log.
   - Bug fix: a character that the server refused ran the steps of a chosen one with a null name.
   - Bug fix: with an empty allowedFormations the choice of a formation read past the list.
   - Bug fix: without an account folder the check for the file "banned" read one for all accounts.
