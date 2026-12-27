@@ -344,8 +344,8 @@ double g_DaysPerSecond = 1.0 / 60.0;         // a day has 60 seconds of real tim
 
 bool g_PlayerTrailAvailable = false;
 
-IDString g_DeathCommFuse = { CreateID("death_comm") };
-IDString g_SpaceflightLocationID = { CreateID("Spaceflight") };
+IDString const DEATH_COMM_FUSE = {CreateID("death_comm")};
+BaseRoomID const SPACEFLIGHT_LOCATION_ID = (BaseRoomID)CreateID("Spaceflight");
 
 unsigned short const SUBOBJ_ID_NONE = 0;
 unsigned short const SUBOBJ_ID_ROOT = 1;

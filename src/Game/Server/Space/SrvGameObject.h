@@ -559,7 +559,7 @@ public:
     void EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms) override;
     // A cruise disruptor takes an AI ship out of cruise.
     void ApplyDamageList(DamageList& damage) override;
-    // The followers hear of the fuse g_DeathCommFuse.
+    // The followers hear of the fuse DEATH_COMM_FUSE.
     bool LightFuse(WorldObjectID sourceID, IDString const& fuseID,
                     unsigned short subObjID, float atT, float lifetime) override;
     // Also the cargo that waits for the bay.

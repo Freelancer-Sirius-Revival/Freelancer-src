@@ -405,7 +405,7 @@ bool CSrvShip::LightFuse(WorldObjectID sourceID, IDString const& fuseID,
     bool const lit = CSrvEqObj::LightFuse(sourceID, fuseID, subObjID, atT, lifetime);
     if (!lit)
         return lit;
-    if (fuseID.ID != g_DeathCommFuse.ID)
+    if (fuseID.ID != DEATH_COMM_FUSE.ID)
         return lit;
 
     CShip const* const raw = static_cast<CShip*>(m_Object);

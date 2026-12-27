@@ -834,7 +834,7 @@ bool CSrvEqObj::Destroy(DestroyType kind, WorldObjectID objID)
             if (kind == DESTROY_FUSE)
             {
                 float const lifetime = AskDeathFuseLifetime();
-                if (lifetime > 0.0f && LightFuse(objID, g_DeathCommFuse, SUBOBJ_ID_NONE, 0.0f, lifetime))
+                if (lifetime > 0.0f && LightFuse(objID, DEATH_COMM_FUSE, SUBOBJ_ID_NONE, 0.0f, lifetime))
                 {
                     WorldObjectID const selfID = GetID();
                     SendBehaviorEvent(m_Object, BehaviorManagerEvent::EVENT_OBJECT_DYING, &selfID);

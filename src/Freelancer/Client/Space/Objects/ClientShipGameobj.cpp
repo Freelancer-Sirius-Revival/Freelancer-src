@@ -974,7 +974,7 @@ bool CClientShipGameobj::LightFuse(WorldObjectID sourceID, IDString const* fuseI
     bool const lit = CClientEquippedObj::LightFuse(sourceID, fuseID, subObjID, atT, lifetime);
     if (!lit)
         return lit;
-    if (fuseID->ID != g_DeathCommFuse.ID)
+    if (fuseID->ID != DEATH_COMM_FUSE.ID)
         return lit;
 
     CShip const* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
