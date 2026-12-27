@@ -172,21 +172,21 @@ namespace ConsoleServer
                 Print(COLOUR_ERROR, L"Loadout not found.");
                 return;
             }
-            unsigned int shipID = 0;
+            GameArchetypeID shipArchID = NO_ARCHETYPE_ID;
             if (shipName[0] != L'\0')
             {
-                shipID = NicknameID(shipName);
+                shipArchID = (GameArchetypeID)NicknameID(shipName);
             }
             else
             {
-                shipID = Server().GetLoadoutArchetype(loadoutID);
-                if (shipID == 0)
+                shipArchID = (GameArchetypeID)Server().GetLoadoutArchetype(loadoutID);
+                if (shipArchID == NO_ARCHETYPE_ID)
                 {
                     Print(COLOUR_ERROR, L"Ship associated with loadout not found.");
                     return;
                 }
             }
-            Archetype::CShipArchetype const* const ship = Archetype::GetShip(shipID);
+            Archetype::CShipArchetype const* const ship = Archetype::GetShip(shipArchID);
             if (ship == nullptr)
             {
                 Print(COLOUR_ERROR, L"Ship not found.");
@@ -197,7 +197,7 @@ namespace ConsoleServer
             wchar_t name[128];
             if (!GetResourceText((unsigned int)ship->IDsName, name, sizeof(name) / sizeof(name[0])))
                 wcscpy_s(name, sizeof(name) / sizeof(name[0]), shipName);
-            if (pub::Player::SetShipAndLoadout(Player(), shipID, equipment) != 0)
+            if (pub::Player::SetShipAndLoadout(Player(), shipArchID, equipment) != 0)
             {
                 Printf(COLOUR_ERROR, L"Could not set %s and %s.", name, loadoutName);
                 return;
@@ -308,13 +308,13 @@ namespace ConsoleServer
                     return;
                 }
             }
-            CGoodInfo const* const good = GoodList::FindByArchetype(NicknameID(goodName));
+            CGoodInfo const* const good = GoodList::FindByArchetype((GameArchetypeID)NicknameID(goodName));
             if (good == nullptr)
             {
                 Print(COLOUR_ERROR, L"Cargo not found.");
                 return;
             }
-            unsigned int const goodID = good->ID;
+            TradeGoodID const goodID = good->ID;
             unsigned int added = 0;
             if (good->Combinable)
             {

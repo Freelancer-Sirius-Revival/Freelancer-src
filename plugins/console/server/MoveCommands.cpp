@@ -716,9 +716,9 @@ namespace ConsoleServer
             bool moor = false;
             if ((type & OBJ_STATION) != 0)
             {
-                unsigned int archetype = 0;
+                GameArchetypeID archetype = NO_ARCHETYPE_ID;
                 pub::SpaceObj::GetSolarArchetypeID(object, archetype);
-                moor = archetype == CreateID("docking_fixture");
+                moor = archetype == (GameArchetypeID)CreateID("docking_fixture");
             }
 
             if ((type & OBJ_DOCKING_RING) != 0 || moor)
