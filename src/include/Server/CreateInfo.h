@@ -103,7 +103,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
         , ReputationRank(0)
         , Throttle(0.0f)
         , VibeOtherGroupID(NO_VIBE_ID)
-        , GroupID(0)
+        , GroupID(NO_PLAYER_GROUP_ID)
         , UsingTradelane(false)
     {
         Velocity = {0.0f, 0.0f, 0.0f};
@@ -118,7 +118,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
         GroupNameID = 0;
         ReputationRank = 0;
         Throttle = 0.0f;
-        GroupID = 0;
+        GroupID = NO_PLAYER_GROUP_ID;
         VibeOtherGroupID = NO_VIBE_ID;
         UsingTradelane = false;
     }
@@ -135,7 +135,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
     // The vibe of the receiving player. The sender needs it for the attitude; it is not sent.
     int VibeOtherGroupID;
     // Only the low 16 bits are sent.
-    unsigned int GroupID;       // the player group
+    PlayerGroupID GroupID;      // the player group
     bool UsingTradelane;
 };
 

@@ -437,4 +437,4 @@ template class COMMON_API std::list<EquipDesc>;
 template class COMMON_API std::vector<EquipDesc>;
 
 // Exported for the other modules.
-template class COMMON_API WeightedVector<unsigned int>;
+template class COMMON_API WeightedVector<ReputationGroupID>;

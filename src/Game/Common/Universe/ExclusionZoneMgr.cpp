@@ -165,7 +165,7 @@ bool NebulaExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone c
     {
         g_Fdump(FDUMP_ERROR,
             "%s(%d) : *** ERROR: DATA ERROR: nebula exclusion zones may only be SPHERE shaped\n %u is not a sphere zone",
-            __FILE__, __LINE__, zone->GetID());
+            __FILE__, __LINE__, (unsigned int)zone->GetID());
     }
 
     double const immersion = parent->GetImmersion(zone->GetPos());
@@ -175,9 +175,9 @@ bool NebulaExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone c
         return inside > 0.0f;
 
     IDString parentID;
-    parentID.ID = parent->GetID();
+    parentID.ID = (unsigned int)parent->GetID();
     IDString zoneID;
-    zoneID.ID = zone->GetID();
+    zoneID.ID = (unsigned int)zone->GetID();
     char const* const parentText = parentID.GetLogString();
     char const* const zoneText = zoneID.GetLogString();
     g_Fdump(FDUMP_ERROR,
@@ -414,12 +414,12 @@ void CNebulaExclusionZoneMgr::push_back(Universe::IZone const* zone, Universe::I
     {
         g_Fdump(FDUMP_ERROR,
             "%s(%d) : *** ERROR: DATA ERROR: edge fraction must be added to exclusion zone %u inorder for transitions to work",
-            __FILE__, __LINE__, zone->GetID());
+            __FILE__, __LINE__, (unsigned int)zone->GetID());
     }
     if (!inside)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: DATA ERROR: exclusion zone %u not inside nebula",
-            __FILE__, __LINE__, zone->GetID());
+            __FILE__, __LINE__, (unsigned int)zone->GetID());
     }
 }
 

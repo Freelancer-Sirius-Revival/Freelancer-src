@@ -21,12 +21,12 @@ namespace CmnReputation
         int IDsName;
         int IDsInfo;
         int IDsShortName;
-        std::map<unsigned, float> Feelings;
+        std::map<ReputationGroupID, float> Feelings;
     };
 
     // Filled by EnsureStoryFactionIDs.
-    extern std::vector<unsigned> g_StoryFactionIDs;
+    extern std::vector<ReputationGroupID> g_StoryFactionIDs;
 
-    Group const* FindGroupConst(unsigned groupID);
+    Group const* FindGroupConst(ReputationGroupID groupID);
     void EnsureStoryFactionIDs();
 }

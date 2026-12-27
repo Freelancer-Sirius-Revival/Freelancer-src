@@ -100,8 +100,8 @@ public:
     void LogoutAll();  // retail: logout_all
     const wchar_t* GetActiveCharacterName(unsigned int sessionID) const;
     unsigned int CountPlayersInSystem(StarSystemID systemID) const;
-    unsigned int GetGroupID(unsigned int playerID);
-    void SendGroupID(unsigned int playerID, unsigned int groupID);
+    PlayerGroupID GetGroupID(unsigned int playerID);
+    void SendGroupID(unsigned int playerID, PlayerGroupID groupID);
     void SendSystemID(unsigned int playerID, StarSystemID systemID);
     void BuildLocalUserDir();
     bool MakeLocalUserPath(char* outPath, const char* fileName);

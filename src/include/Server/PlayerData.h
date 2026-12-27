@@ -75,7 +75,7 @@ struct PlayerData
         unsigned int StartingRing;                   // nickname id of the ring where a new character starts
         unsigned int Rank;
         std::vector< ::Reputation::Relation> Relations; // `house` / `group` / `initial_rep`
-        unsigned int RepGroup;                       // NO_AFFILIATION for none
+        ReputationGroupID RepGroup;                  // NO_AFFILIATION for none
         Costume ComCostume;                          // the `com_*` keys
         FixedString<32> Voice;
         Costume BaseCostume;                         // the bare costume keys
