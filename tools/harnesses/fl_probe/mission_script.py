@@ -219,7 +219,25 @@ SAVE_POINTS = {
     ("m07", "launch_key_save_at_fleet_battle"): "Bw09",
     ("m09", "key_save_at_ryuku"): "Ku07, -52600, 0, 7600",
     ("m09", "launch_key_save_escape"): "Ku07",
+    ("m10", "key_save_post-holstein"): "Rh04",
+    ("m10", "save_post-bund"): "Rh04",
     ("m10", "key_save_hamburg"): "Rh02",
+    ("m11", "key_save_buffalo"): "Li01_12_Base",
+    ("m11", "rendez"): "Li01, 60436, -384, 19823",
+    ("m11", "key_save_akescape"): "Li05",
+    ("m12", "key_to_core"): "St02c",
+    ("m13", "key_save_land_osiris"): "St01",
+}
+
+
+# The reputations that a mission gives the player before its save points (Act_SetRep). They decide who
+# is hostile after the load.
+SAVE_POINT_REPUTATIONS = {
+    "m10": {"fc_bd_grp": "0.6"},
+    "m11": {"li_lsf_grp": "-1", "li_p_grp": "-1", "li_n_grp": "-1", "fc_ln_grp": "-1", "fc_rn_grp": "-1",
+            "fc_or_grp": "0.6", "fc_lr_grp": "0.6"},
+    "m12": {"fc_or_grp": "1", "li_lsf_grp": "1", "li_p_grp": "1", "li_n_grp": "1"},
+    "m13": {"fc_or_grp": "0.6", "li_lsf_grp": "0.6", "li_n_grp": "0.6"},
 }
 
 
@@ -234,12 +252,14 @@ def start_save(save: str, start_name: str) -> str:
     story = [f"Mission = {start.controller}", f"MissionNum = {start.stage}", "delta_worth = -1"]
     state: list[str] = []
     position = ""
+    reputations: dict[str, str] = {}
     if trigger:
         if (mission, trigger) not in SAVE_POINTS:
             raise ValueError(f"story_start {start_name}: one of {', '.join(map(', '.join, SAVE_POINTS))}")
         place, _, position = SAVE_POINTS[mission, trigger].partition(",")
         base = place if "_" in place else None
         changed = {"rank": str(start.rank), "system": place.partition("_")[0], "base": base}
+        reputations = SAVE_POINT_REPUTATIONS.get(mission, {})
         story[1] = f"MissionNum = {start.stage + 1}"
         state = ["[MissionState]", "mission_accepted = 1", "", "[TriggerSave]", f"trigger = {nickname_id(trigger)}", ""]
     lines: list[str] = []
@@ -259,6 +279,9 @@ def start_save(save: str, start_name: str) -> str:
             continue
         if section == "player" and key in changed:
             line = f"{key} = {changed[key]}" if changed[key] is not None else f"pos = {position.strip() or '0, 0, 0'}"
+        elif section == "player" and key == "house":
+            group = text.rpartition(",")[2].strip().lower()
+            line = f"house = {reputations[group]}, {group}" if group in reputations else line
         lines.append(line)
     return "\r\n".join(lines) + "\r\n"
 
@@ -297,15 +320,18 @@ def split_loads(events: list[dict[str, Any]], mission: str) -> list[list[dict[st
 
 class RunCheck:
     """Follows the trigger events of one mission and compares them with the script. `before`: the
-    check of the same mission before a saved game was loaded in the run."""
+    check of the same mission before a saved game was loaded in the run. `from_save`: the run
+    starts with a saved game of another run, which can hold every trigger."""
 
     def __init__(self, events: list[dict[str, Any]], script: MissionScript, fps: float,
-                 before: RunCheck | None = None) -> None:
+                 before: RunCheck | None = None, from_save: bool = False) -> None:
         self.script = script
         # The triggers that a saved game can start with: that of an Act_Save, or all active ones.
         self.saved = {name for item in script.triggers.values() for name in item.targets("Act_Save")}
         if before is not None:
             self.saved |= before.seen_active
+        if from_save:
+            self.saved |= set(script.triggers)
         self.seen_active: set[str] = set(before.seen_active) if before is not None else set()
         self.fps = fps
         self.problems: list[str] = []
@@ -457,14 +483,15 @@ class RunCheck:
         return sorted(name for name, state in self.state.items() if state == "active")
 
 
-def follow_script(events: list[dict[str, Any]], script: MissionScript, fps: float) -> RunCheck:
+def follow_script(events: list[dict[str, Any]], script: MissionScript, fps: float,
+                  from_save: bool = False) -> RunCheck:
     """Compares the run with the script. Every activation, deactivation, firing, objective and
     message must have its cause in a trigger that fired, and every fired trigger must have had its
     effects; `problems` lists what does not fit. A run that loads a saved game of the mission is
     compared in parts, and the result has the state at its end."""
     check: RunCheck | None = None
     for part in split_loads(events, script.name):
-        before, check = check, RunCheck(part, script, fps, check)
+        before, check = check, RunCheck(part, script, fps, check, from_save)
         check.follow()
         check.check_effects()
         if before is not None:
@@ -485,7 +512,7 @@ def checked_mission(events: list[dict[str, Any]], checks: list[tuple[str, str]])
 
 
 def check_story(events: list[dict[str, Any]], checks: list[tuple[str, str]], script: MissionScript,
-                fps: float) -> list[dict[str, Any]]:
+                fps: float, from_save: bool = False) -> list[dict[str, Any]]:
     """Evaluate the `story.*` entries of `[expect]` for the mission `script` of the run:
 
     - `story.script = <script>`: the run follows the script (follow_script).
@@ -512,7 +539,7 @@ def check_story(events: list[dict[str, Any]], checks: list[tuple[str, str]], scr
         if key != "story.script" and unknown:
             add(key, expected, f"not in the script: {', '.join(unknown)}", False)
         elif key == "story.script":
-            check = follow_script(events, script, fps)
+            check = follow_script(events, script, fps, from_save)
             if not fired:
                 add(key, expected, "no trigger fired", False)
             else:

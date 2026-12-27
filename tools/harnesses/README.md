@@ -290,7 +290,7 @@ A value ends at the first `;`. Comment lines above the first section are the hea
 | `on_failure` | `quit` ends the run at a failed wait or click, `continue` goes on with the next step (`quit`). The run fails with both. |
 | `stop_event` | A counted event (as for `wait_event`) that ends the run as a failed step does, for example `mission_message.failure` (none). |
 | `out_dir` | Folder of the pictures, relative to the repository (`.out/<scenario>`). |
-| `story_start` | Script of a story mission from `m01a` to `m13`: the run loads a save in which this mission starts. `m02, key_save_fly_to_debris` goes on at this save point (`Act_Save`) of the mission; `SAVE_POINTS` in `mission_script.py` lists the save points. The save is then the `AutoSave.fl` of the run too. Not together with `save_file`. |
+| `story_start` | Script of a story mission from `m01a` to `m13`: the run loads a save in which this mission starts. `m02, key_save_fly_to_debris` goes on at this save point (`Act_Save`) of the mission; `SAVE_POINTS` in `mission_script.py` lists the save points, `SAVE_POINT_REPUTATIONS` the reputations that the player has there. The save is then the `AutoSave.fl` of the run too. Not together with `save_file`. |
 | `save_from` | Another single-player scenario with a check `autosave.<...>`: it runs first, and this run loads the `AutoSave.fl` that it has left. The run fails when the first one fails. |
 | `steps_before = <scenario>, <event>` | The steps of another scenario up to the one that waits for this event run in front of the own steps. `<scenario>, <first event>, <last event>` begins behind the step that waits for the first event. All steps get new numbers; `<name>.joined.ini` beside the log has them. |
 | `steps_after = <scenario>, <event>` | The steps of another scenario behind the one that waits for this event run after the own steps, to the end or with `<scenario>, <first event>, <last event>` to the last event and a `quit`. |
@@ -527,7 +527,7 @@ The plugin `test_plugins/story_server.cpp` reads the triggers of the running scr
 | `player_ring` | Passes the rings `rings` (nicknames, comma separated) one after the other in `seconds` each (0.2): places the ship `distance` metres (50) in front of a ring, then for the last 0.1 seconds behind it. |
 | `player_target` | Selects `object`. Then the keys of the game act on it: `F3` docks, `F4` joins the formation, `O` scans the cargo. `B` collects the loot near the ship without a target. |
 | `player_shoot` | Sends hits of the ship's first gun on the objects with the label `target` to the server, one object after the other, also during the next steps. `hits_per_frame` (1), `munition` (that of the gun), at most `ships` destroyed objects or `hits` hits (0, no limit). `attacker` (the player's ship): the ship whose hits they are, for example `label:<label>` of an enemy that destroys a friend. `target = none` ends it. |
-| `protect` | The objects with the label `target` take no damage. |
+| `protect` | The objects with the label `target` take no damage. `target = none` ends it for all labels. |
 | `destroy` | The objects with the label `target` explode, also those that the mission has made invulnerable to weapons. In the game a collision destroys such a ship. |
 
 `label:<label>` is the object with this label or nickname in the script that is nearest to the player.
@@ -546,7 +546,7 @@ Clicks that a mission needs:
 - The log after a failed mission: `control = LoadAutosaveButton` loads the automatic save in the same run.
 - The briefing after the launch button: `control = NavMapContinueButton`. It takes no click while it opens, so the next step waits 3 s for the launch with `retry_from`.
 
-A run can load a saved game of its mission. `story_mission.<mission>` then goes on counting (`count = 2` for the second start), and the trigger events count from 0. `story.script` compares each part of the run with the script; the first triggers of a part are those of the save.
+A run can load a saved game of its mission. `story_mission.<mission>` then goes on counting (`count = 2` for the second start), and the trigger events and `story_mission_end` count from 0. `story.script` compares each part of the run with the script; the first triggers of a part are those of the save.
 
 `mission_script.py` reads the script and checks the run against it. It also has two reports:
 

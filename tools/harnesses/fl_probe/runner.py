@@ -3793,7 +3793,7 @@ def _run_scenario(
         script = mission_script.parse_mission(script_text, script_name)
         mission_script.add_corrections(script, mission_script.corrections_source(REPO_ROOT))
         fps = float((clock or {}).get("fps") or 60.0)
-        expect_results += mission_script.check_story(events, story_checks, script, fps)
+        expect_results += mission_script.check_story(events, story_checks, script, fps, first_run is not None)
     expect_results += user_file_results
     if save_checks:
         expect_results += check_saved_character(
@@ -4389,9 +4389,9 @@ def run_suite(bins: list[Path | None], names: list[str], expect_set: str | None,
 # (and `smoke`) runs the quick pass and the scenarios of its area; the full pass runs every
 # scenario with a tier except one whose tiers are all in FULL_EXCLUDED (`smoke` picks scenarios of
 # the areas, so a scenario only in `smoke` repeats checks the full pass has elsewhere); `engine`
-# runs alone or in `full`; `story` (the original missions), `story_paths` (their failures, refused
-# offers and starts from saves), `menus_mp` (the menus that need a server), `flhook` (needs the build
-# of plugins/flhook), `compat`, `guide` and `measure` run only on their own.
+# runs alone or in `full`; `story` and `story_paths` (the original missions), `menus_mp` (the menus
+# that need a server), `flhook` (needs the build of plugins/flhook), `compat`, `guide` and `measure`
+# run only on their own.
 PASS_AREAS = ("crash", "missions", "settings", "menus", "mp")
 PASS_OWN = ("engine", "story", "story_paths", "menus_mp", "flhook", "compat", "guide", "measure")
 FULL_EXCLUDED = ("smoke", "story", "story_paths", "menus_mp", "flhook", "compat", "guide", "measure")
