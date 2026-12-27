@@ -245,6 +245,9 @@ namespace
         return hasAlpha;
     }
 
+    // The shapes of solar\StarArch.ini.
+    ShapeDB s_StarSphereShapeDB;
+
     TexShape const* ResolveNamedShape(char const* name, TexShape const** cacheSlot,
                                        bool* alphaFlagSlot)
     {
@@ -252,7 +255,7 @@ namespace
         // keep the result.
         if (*cacheSlot != nullptr)
             return *cacheSlot;
-        TexShape const* const shape = g_StarSphereShapeDB.Find(name);
+        TexShape const* const shape = s_StarSphereShapeDB.Find(name);
         *cacheSlot = shape;
         if (alphaFlagSlot != nullptr)
             *alphaFlagSlot = ProbeShapeAlpha(shape);
@@ -1084,15 +1087,15 @@ float StarSpines::GetMaxLength() const
 // Retail: 0x00511ca0
 void CStarSphere::Draw(CSpaceCamera* cam, float /*dt*/, bool insideNebula)
 {
-    ICamera* const camera = cam;
-
-    if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
     if (insideNebula && s_SunHiddenByNebula)
     {
         m_ZoneOcclusion = 1.0f;
         return;
     }
 
+    ICamera* const camera = cam;
+
+    if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_SUN) == 0)
         return;
@@ -1426,14 +1429,14 @@ void LoadSolarStarArchINI()
     int saved = 0;
     pipe->GetPipelineState(Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT, &saved);
     pipe->SetPipelineState(Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT, 1);
-    g_StarSphereShapeDB.Load(fullPath, nullptr);
+    s_StarSphereShapeDB.Load(fullPath, nullptr);
     pipe->SetPipelineState(Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT, saved);
 }
 
 // Retail: 0x00511010
 void ClearSolarStarArchShapes()
 {
-    g_StarSphereShapeDB.Clear();
+    s_StarSphereShapeDB.Clear();
 }
 
 // Retail: 0x00510d10
@@ -1458,9 +1461,6 @@ std::list<CStarSphere*> const& GetStarSphereList()
     return s_StarSpheres;
 }
 
-// Retail: 0x005125f0
-Vector* CStarSphere::GetOwnerPosition(Vector* out) const
-{
 // Retail: 0x00510bf0
 void ApplySunEffectOption(float value)
 {
@@ -1475,6 +1475,9 @@ void ApplySunEffectOption(float value)
     }
 }
 
+// Retail: 0x005125f0
+Vector* CStarSphere::GetOwnerPosition(Vector* out) const
+{
     Vector const& pos = static_cast<IObjInspect const*>(m_Owner)->GetPosition();
     *out = pos;
     return out;

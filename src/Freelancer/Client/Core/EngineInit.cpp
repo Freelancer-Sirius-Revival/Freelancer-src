@@ -64,6 +64,9 @@
 
 namespace
 {
+    // DataConfig keeps a pointer to it.
+    Archetype::CCliObjFactoryArchetype s_CliObjFactory;
+
     constexpr int MIN_PHYSICAL_MEMORY_MB = 120;
     constexpr int LOW_VIRTUAL_MEMORY_MB = 400;
 
@@ -421,7 +424,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     RefreshLoadingProgress();
     CDataConfigPump pump;
     const int configResult = DataConfig::Startup(g_Display.INIPath.CStr(),
-                                                 &Archetype::g_CliObjFactory, &pump);
+                                                 &s_CliObjFactory, &pump);
     if (configResult == DATA_CONFIG_STARTUP_ABORTED)
         return false;
     if (configResult != DATA_CONFIG_STARTUP_OK)

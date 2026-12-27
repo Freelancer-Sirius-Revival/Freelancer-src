@@ -54,6 +54,8 @@ namespace
     unsigned s_HUDINIPathLength = 0;
     char s_HUDINIPath[MAX_PATH] = {};
 
+    // The shapes of [HUD] shapes =.
+    ShapeDB s_HUDShapeDB;
     TextureRef s_HUDStaticTexture;
 
     HUDStaticBlend s_HUDStaticBlend = HUD_STATIC_BLEND_SRCALPHA_ONE;
@@ -118,7 +120,7 @@ namespace
         {
             if (reader.IsValue("shapes"))
             {
-                g_HUDShapeDB.Load(reader.GetValueString(), DALib::g_DataFileSystem);
+                s_HUDShapeDB.Load(reader.GetValueString(), DALib::g_DataFileSystem);
             }
             else if (reader.IsValue("static_txm"))
             {
@@ -405,7 +407,7 @@ void HUDElementListShutdown()
     }
     s_HUDItemTail = nullptr;
     s_HUDItemHead = nullptr;
-    g_HUDShapeDB.Clear();
+    s_HUDShapeDB.Clear();
 }
 
 // Retail: 0x004c7370

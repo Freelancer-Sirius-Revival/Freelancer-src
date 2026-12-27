@@ -22,20 +22,17 @@
 #include <cstring>
 #include <new>
 
-IFxMeshFactory* g_FLFXMeshFactory = nullptr;
-
 namespace
 {
+    // Has one reference of its own. Null while the effect runtime has no factory.
+    IFxMeshFactory* s_FLFXMeshFactory = nullptr;
+
     // Releases the factory at the end of the program.
     struct FXMeshFactoryAtExit
     {
         ~FXMeshFactoryAtExit()
         {
-            if (g_FLFXMeshFactory != nullptr)
-            {
-                g_FLFXMeshFactory->Release();
-                g_FLFXMeshFactory = nullptr;
-            }
+            ReleaseEffectMeshFactory();
         }
     };
     FXMeshFactoryAtExit s_FXMeshFactoryAtExit;
@@ -253,9 +250,18 @@ namespace
 } // namespace
 
 // Retail: 0x004f67e0
-bool FLFXMeshFactoryCreate(IFxMeshFactory** out)
+void BindEffectMeshFactory()
 {
-    CFLFXMeshFactoryComponent* const factory = new (std::nothrow) CFLFXMeshFactoryComponent;
-    *out = factory;
-    return true;
+    if (DALib::g_FxRuntime == nullptr || s_FLFXMeshFactory != nullptr)
+        return;
+    s_FLFXMeshFactory = new (std::nothrow) CFLFXMeshFactoryComponent;
+    DALib::g_FxRuntime->BindMeshFactory(s_FLFXMeshFactory);
+}
+
+void ReleaseEffectMeshFactory()
+{
+    if (s_FLFXMeshFactory == nullptr)
+        return;
+    s_FLFXMeshFactory->Release();
+    s_FLFXMeshFactory = nullptr;
 }

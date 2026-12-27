@@ -7,13 +7,11 @@
 
 // There is one ShapeDB for each use, filled by ShapeDB::Load:
 //
-//   g_MouseShapeDB         mouse.ini
-//   g_HUDShapeDB           [HUD] shapes =
 //   g_EffectShapeDB        every [Data] effect_shapes =
-//   g_StarSphereShapeDB    solar\StarArch.ini
-//   g_UIShapeDB            Interface\UI\UITextures.ini
-//   held by their users    [TexturePanels] of a system, Interface\ButtonTextures.ini, nebulae,
-//                          asteroid fields, the navigation map
+//   held by their users    mouse.ini, [HUD] shapes =, solar\StarArch.ini,
+//                          Interface\UI\UITextures.ini, [TexturePanels] of a system,
+//                          Interface\ButtonTextures.ini, nebulae, asteroid fields, the
+//                          navigation map
 //
 // The sections of the ini file:
 //
@@ -117,11 +115,7 @@ private:
     ShapeMap::value_type* m_LastFound;
 };
 
-extern ShapeDB g_MouseShapeDB;
-extern ShapeDB g_HUDShapeDB;
 extern ShapeDB g_EffectShapeDB;
-extern ShapeDB g_StarSphereShapeDB;
-extern ShapeDB g_UIShapeDB;
 
 // Remembers a [Data] effect_shapes = file for WarmUpEffectShapes.
 void AddEffectShapesFile(char const* path);

@@ -48,11 +48,7 @@ void EffectSystemShutdown()
 {
     EffectTypeListKillAll();
 
-    if (g_FLFXMeshFactory != nullptr)
-    {
-        g_FLFXMeshFactory->Release();
-        g_FLFXMeshFactory = nullptr;
-    }
+    ReleaseEffectMeshFactory();
 
     g_EffectShapeDB.Clear();
 
