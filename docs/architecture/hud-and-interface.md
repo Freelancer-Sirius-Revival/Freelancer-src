@@ -305,6 +305,10 @@ The steps from the click in the equipment room to the repaired ship. The window 
 5. **Effect.** [[CNNRepair::DoRepair]] returns if the credits are too low. Otherwise it sends the server the cost and the new state of the hull, the ship parts and the equipment.
 6. **Answer.** The server stores each value and sends it back. The client replaces its lists and gives them a new revision number. [[CNNRepair::Update]] compares the numbers and the hull state in each frame and fills the list again after a change.
 
+> **Original bug, fixed in the decomp:** [CB-282](../retail_bugs_fixed.md#cb-282)
+>
+> The inventory compares revision numbers in the same way. When the ship is hit while it is open, the list gets new items, but **Jettison** and **Trade Routes** still use the item that was selected before the hit. They can act on another item or do nothing.
+
 :::excerpt CNNRepair::OnClick
 from: if \(sender == m_OkButton\)
 to: NNVoiceEnqueue
