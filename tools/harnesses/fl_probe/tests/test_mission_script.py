@@ -322,6 +322,9 @@ class StartSaveTest(unittest.TestCase):
         self.assertIn("MissionNum = 32", lines)
         lines = mission_script.start_save(self.SAVE, "m03, launch_key_save_to_willard_battle").splitlines()
         self.assertIn("system = Li02", lines)
+        # A trigger that leaves the ship where it is.
+        lines = mission_script.start_save(self.SAVE, "m01a, w_tutorialsave").splitlines()
+        self.assertIn("pos = 3953, -200, -50300", lines)
 
     def test_unknown_mission(self):
         for name in ("m00", "m10, no_trigger"):
