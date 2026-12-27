@@ -165,7 +165,7 @@ namespace
     {
         GFGoodSellInfo info;
         info.BaseID = packet.First;
-        info.GoodID = packet.Second;
+        info.GoodID = (TradeGoodID)packet.Second;
         info.Count = packet.Third;
         server->GFGoodSell(info, clientID);
     }
@@ -175,7 +175,7 @@ namespace
         GFGoodBuyInfo info;
         info.BaseID = packet.First;
         info.UnusedZero = packet.Second;
-        info.GoodID = packet.Third;
+        info.GoodID = (TradeGoodID)packet.Third;
         info.Count = packet.Fourth;
         server->GFGoodBuy(info, clientID);
     }

@@ -131,7 +131,7 @@ public:
         unsigned int* outLength) override;
     // Copies a name with its terminator; an empty name is ignored.
     void SetHardpoint(const char* source, unsigned int length);
-    unsigned int ArchID;
+    GameArchetypeID ArchID;
     int Count;
     unsigned int HardpointSize;  // with the terminator, 0 for an internal item
     unsigned int AddResult;     // result of EquipDescList::AddEquipmentItem
@@ -240,7 +240,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int ArchetypeNickname;
+    GameArchetypeID ArchetypeNickname;
     unsigned int ObjID;
     unsigned int OwnerPlayer;
     unsigned int OwnerID;
@@ -263,7 +263,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     unsigned int OwnerPlayer;        // not sent; 0 after Decode
-    unsigned int ArchetypeNickname;
+    GameArchetypeID ArchetypeNickname;
     unsigned int OwnerID;
     unsigned short SubObjID;
     unsigned int TargetID;
@@ -277,10 +277,10 @@ public:
 struct RPCServerLootRecord
 {
     unsigned int LootID = 0;
-    unsigned int ContentsNickname = 0;  // sent as a small id (u16)
+    GameArchetypeID ContentsNickname = NO_ARCHETYPE_ID; // sent as a small id (u16)
     float ContentsHitPts = 0.0f;
     unsigned short Units = 0;           // low word of ServerLootDesc::Units
-    unsigned int ContainerNickname = 0; // sent as a small id (u16)
+    GameArchetypeID ContainerNickname = NO_ARCHETYPE_ID; // sent as a small id (u16)
     float HitPts = 0.0f;
     unsigned int NameOverride = 0;
     // Velocity and Orientation keep these values in multiplayer.
@@ -363,7 +363,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     unsigned int ObjID;
-    unsigned int ArchetypeNickname;
+    GameArchetypeID ArchetypeNickname;
     unsigned int OwnerID;
     unsigned short SubObjID;
     Quaternion Orientation;

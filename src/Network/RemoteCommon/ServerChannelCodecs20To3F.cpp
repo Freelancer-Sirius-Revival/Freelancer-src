@@ -54,7 +54,7 @@ unsigned int CServerAdjustAttitudePacket::Decode(const unsigned char* buffer,
 // Retail: 0x06be55d0 (RemoteServer), 0x06b4aab0 (RemoteClient)
 CServerCreateCounterPacket::CServerCreateCounterPacket() : CDAPacket(FLPACKET_SERVER_CREATECOUNTER)
 {
-    ArchetypeNickname = 0;
+    ArchetypeNickname = NO_ARCHETYPE_ID;
     ObjID = 0;
     OwnerPlayer = 0;
     OwnerID = 0;
@@ -792,7 +792,7 @@ unsigned int CServerSetGroupFeelingsPacket::Decode(const unsigned char* buffer,
 CServerCreateMinePacket::CServerCreateMinePacket() : CDAPacket(FLPACKET_SERVER_CREATEMINE)
 {
     ObjID = 0;
-    ArchetypeNickname = 0;
+    ArchetypeNickname = NO_ARCHETYPE_ID;
     OwnerID = 0;
     SubObjID = 0;
     Orientation.w = 1.0f;

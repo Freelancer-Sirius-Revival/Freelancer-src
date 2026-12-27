@@ -185,7 +185,7 @@ struct PayloadServerLoadHint
 struct PayloadServerObjectCargoUpdate
 {
     unsigned int ObjectID;
-    unsigned int ArchID;
+    GameArchetypeID ArchID;
     unsigned short EquipID;
     unsigned short Count;           // the low word of the count
     float Status;

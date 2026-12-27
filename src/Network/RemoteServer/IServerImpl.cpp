@@ -315,12 +315,12 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
 
 void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID)
 {
-    SendToServer<CGFGoodBuyPacket>(this, info.BaseID, info.UnusedZero, info.GoodID, info.Count);
+    SendToServer<CGFGoodBuyPacket>(this, info.BaseID, info.UnusedZero, (unsigned int)info.GoodID, info.Count);
 }
 
 void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, unsigned int sessionID)
 {
-    SendToServer<CGFGoodSellPacket>(this, info.BaseID, info.GoodID, info.Count);
+    SendToServer<CGFGoodSellPacket>(this, info.BaseID, (unsigned int)info.GoodID, info.Count);
 }
 
 void IServerImpl::SystemSwitchOutComplete(unsigned int shipObjectID, unsigned int sessionID)

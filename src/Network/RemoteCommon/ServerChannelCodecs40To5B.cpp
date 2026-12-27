@@ -247,7 +247,7 @@ unsigned int CServerFormationUpdatePacket::Decode(const unsigned char* buffer,
 
 // Retail: 0x06be7da0
 CServerObjectCargoUpdatePacket::CServerObjectCargoUpdatePacket()
-    : CDAPacket(FLPACKET_SERVER_OBJECTCARGOUPDATE), ObjectID(0), ArchID(0), EquipID(0), Count(1), Status(1.0f),
+    : CDAPacket(FLPACKET_SERVER_OBJECTCARGOUPDATE), ObjectID(0), ArchID(NO_ARCHETYPE_ID), EquipID(0), Count(1), Status(1.0f),
       Mission(0) {}
 
 // Retail: 0x06bfb4c0 (RemoteServer), 0x06b64040 (RemoteClient)

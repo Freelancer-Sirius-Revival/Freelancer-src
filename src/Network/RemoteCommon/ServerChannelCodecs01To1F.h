@@ -168,7 +168,7 @@ struct RPCServerCharacterRecord
     unsigned int DescripStrID;
     unsigned int TimestampLow;
     unsigned int TimestampHigh;
-    unsigned int ShipArchetype;
+    GameArchetypeID ShipArchetype;
     unsigned int Money;
     StarSystemID SystemID;
     unsigned int BaseID;
