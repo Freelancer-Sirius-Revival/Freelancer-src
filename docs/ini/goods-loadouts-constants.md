@@ -154,7 +154,7 @@ max_impact_speed = 250
 
 ## Goods files: `[Good]`
 
-A goods file is a sequence of `[Good]` sections ([GoodList.cpp](../../src/Game/Common/Archetypes/GoodList.cpp)). An unopenable file logs "Cannot open goods file". A `[GoodType]` section is obsolete and logs a warning; other sections are ignored. All goods files are merged into one global list. Prices are stored as `float`.
+A goods file is a sequence of `[Good]` sections ([GoodList.cpp](../../src/Game/Common/Archetypes/GoodList.cpp)). An unopenable file logs "Cannot open goods file". A `[GoodType]` section is obsolete and logs a warning; other sections are ignored. All goods files are merged into one global list. [Goods, prices and dealers](../architecture/economy-and-dealers.md) documents how the dealers use a good, with examples for a mod. Prices are stored as `float`.
 
 **Set `price` before the multipliers.** The loader calculates `good_buy_price`, `bad_buy_price`, `good_sell_price` and `bad_sell_price` from the current price as it reads them. For derived prices still at zero, `price` sets good buys and bad sales to 95% of the base price, bad buys and good sales to 105%.
 

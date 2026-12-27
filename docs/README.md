@@ -56,7 +56,7 @@ connect modules, class trees and single actions to the source files.
 | Programs | [modules and startup](architecture/startup-and-module-wiring.md), [frame and tick order](architecture/game-loop.md), [unused features](architecture/dormant-features.md) |
 | Systems | [system files, zones and trade lanes](architecture/system-anatomy.md), [asteroid fields and nebulae](architecture/asteroid-fields-and-nebulae.md), [NPC population](architecture/npc-population.md) |
 | Ships | [archetype, model and equipment](architecture/ship-anatomy.md), [dealer listings](architecture/engine-and-light-upgrades.md), [top speed and chase camera](architecture/flight-response.md), [destruction and debris](architecture/ship-explosions-and-debris.md) |
-| Bases | [launch and docking](architecture/launching-from-a-base.md), [rooms and characters](architecture/base-interiors-and-characters.md) |
+| Bases | [launch and docking](architecture/launching-from-a-base.md), [rooms and characters](architecture/base-interiors-and-characters.md), [goods, prices and dealers](architecture/economy-and-dealers.md) |
 | Missions and AI | [story missions](architecture/mission-scripting.md), [random missions](architecture/random-mission-spawn-fixes.md), [NPC behaviour](architecture/npc-ai.md) |
 | Rendering | [draw order](architecture/frame-draw-order.md), [Direct3D 9 pipeline](architecture/d3d8-to-d3d9-pipeline-rp9.md), [particle effects](architecture/alchemy-effects.md), [lights](architecture/object-lights-and-beam-lights.md), [Thorn scenes](architecture/thorn-scenes.md) |
 | Multiplayer | [connection](architecture/server-connection-lifecycle.md), [authority and server checks](architecture/netcode-authority.md), [ship position updates](architecture/netcode-ship-updates.md) |

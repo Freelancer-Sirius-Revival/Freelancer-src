@@ -37,7 +37,7 @@ This guide documents what happens inside a base after docking: which files defin
 | News and job board | [[CBaseSupport::OnBaseEnter]] | `missions\news.ini`, `[MVendor]` |
 | Story scenes | [[CMissionScript::StartRTCScript]], [[CContentBase::CreateBarScene]], [[CRoomRuntime::FindStartScript]] | `Act_AddRTC`, `[CharacterEncounter]` files |
 
-Trading is out of scope: the guide names the hotspot that opens each dealer screen. The [commodity purchase trail](#/trail/buying-a-commodity) and the [interface subject](#/atlas/hud-and-interface) document the dealer screens.
+Trading is out of scope: the guide names the hotspot that opens each dealer screen. The [economy guide](#/guide/economy-and-dealers), the [commodity purchase trail](#/trail/buying-a-commodity) and the [interface subject](#/atlas/hud-and-interface) document the dealer screens.
 
 The fixes in this code are always active: [CA-012](../retail_bugs_fixed.md#ca-012) in the room runtime, [CB-073](../retail_bugs_fixed.md#cb-073), [CB-160](../retail_bugs_fixed.md#cb-160) and [CB-161](../retail_bugs_fixed.md#cb-161) in the navigation bar, [CB-201](../retail_bugs_fixed.md#cb-201) in the scene with a mission offer, and [GA-005](../retail_bugs_fixed.md#ga-005) in `Content.dll`. The `[Bar]` keys of [decomp_extended.ini](../ini/decomp_extended.md#bar) set the reputation limits of the offers. [Original bugs and decomp differences](#/guide/base-interiors-and-characters?section=original-bugs-and-decomp-differences) lists them.
 

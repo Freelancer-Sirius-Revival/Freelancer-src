@@ -24,7 +24,7 @@ to: ClientMarketRequestBuy\(GetClientLocationCurrentBase\(\), goodID, count\);
 
 ## Goods and pricing
 
-[[ReqAddPlayerCargo]] requests delivery to the cargo bay and [[ReqPlayerSpendCash]] a deduction of the market entry's package price times the quantity. The trade stays pending until the server replies.
+[[ReqAddPlayerCargo]] requests delivery to the cargo bay and [[ReqPlayerSpendCash]] a deduction of the market entry's package price times the quantity. The [economy guide](#/guide/economy-and-dealers?section=market-price-of-a-good-at-a-base) documents the calculation of the price. The trade stays pending until the server replies.
 
 :::excerpt CNNInventory::BuyFromDealer
 from: bool const inHold = AddPurchase

@@ -279,7 +279,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_dock_sphere.ini
 
 ## Purchases, sales and player trades
 
-When a player [buys a commodity](#/trail/buying-a-commodity), [[CNNInventory::BuyFromDealer]] sends three requests in this order: the purchase, the cargo and the cash change. The original server applies the client's amount. The decomp server records the purchase in [[AntiCheat::OnGoodBuy]], and [[AntiCheat::CashChange]] replaces the client's amount with the base price times the count when it can calculate the price ([conditions](../security.md#cash)).
+When a player [buys a commodity](#/trail/buying-a-commodity), [[CNNInventory::BuyFromDealer]] sends three requests in this order: the purchase, the cargo and the cash change. The [economy guide](#/guide/economy-and-dealers?section=market-price-of-a-good-at-a-base) documents the price. The original server applies the client's amount. The decomp server records the purchase in [[AntiCheat::OnGoodBuy]], and [[AntiCheat::CashChange]] replaces the client's amount with the base price times the count when it can calculate the price ([conditions](../security.md#cash)).
 
 ```mermaid
 sequenceDiagram

@@ -38,7 +38,7 @@ The examples are `checkpoint.ini`, a four-trigger mission in `tools/harnesses/fl
 Differences from the original:
 
 - [[CStory::OnLoad]] copies at most 31 characters of the `Mission` value and 59 characters of the `GenericMission` path ([GA-012](../retail_bugs_fixed.md#ga-012)).
-- The net worth gain between chapters is the server-side setting `[Story] next_mission_worth` in [`decomp_extended.ini`](../ini/decomp_extended.md#story). A gain of 0 starts the next chapter without a net worth target.
+- The [net worth](#/guide/economy-and-dealers?section=net-worth) gain between chapters is the server-side setting `[Story] next_mission_worth` in [`decomp_extended.ini`](../ini/decomp_extended.md#story). A gain of 0 starts the next chapter without a net worth target.
 
 ## Story controller and StoryInfo
 
