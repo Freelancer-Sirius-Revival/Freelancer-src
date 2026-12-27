@@ -545,7 +545,7 @@ Clicks that a mission needs:
 - The log after a failed mission: `control = LoadAutosaveButton` loads the automatic save in the same run.
 - The briefing after the launch button: `control = NavMapContinueButton`. It takes no click while it opens, so the next step waits 3 s for the launch with `retry_from`.
 
-A run can load a saved game of its mission. `story_mission.<mission>` then goes on counting (`count = 2` for the second start), and the trigger events count from 0. `story.script` compares each part of the run with the script; the first triggers of a part are those of the save.
+A run can load a saved game of its mission. `story_mission.<mission>` then goes on counting (`count = 2` for the second start), and the trigger events and `story_mission_end` count from 0. `story.script` compares each part of the run with the script; the first triggers of a part are those of the save.
 
 `mission_script.py` reads the script and checks the run against it. It also has two reports:
 
