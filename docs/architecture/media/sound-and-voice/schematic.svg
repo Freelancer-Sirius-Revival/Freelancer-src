@@ -50,7 +50,7 @@
     <text x="508" y="143" text-anchor="middle" fill="#fff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">2D / 3D source</text>
     <rect x="410" y="176" width="196" height="46" fill="#3fbf8a" fill-opacity="0.12" stroke="#3fbf8a" stroke-width="1.8"/>
     <text x="508" y="196" text-anchor="middle" fill="#fff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">SoundManager</text>
-    <text x="508" y="212" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">at most 24 voices</text>
+    <text x="508" y="212" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">at most 128 voices</text>
     <rect x="410" y="238" width="196" height="40" fill="#3fbf8a" fill-opacity="0.12" stroke="#3fbf8a" stroke-width="1.8"/>
     <text x="508" y="255" text-anchor="middle" fill="#fff" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">SoundStreamer</text>
     <text x="508" y="271" text-anchor="middle" fill="#8ea3bd" font-family="ui-monospace, Consolas, monospace" font-size="10.5">music</text>
