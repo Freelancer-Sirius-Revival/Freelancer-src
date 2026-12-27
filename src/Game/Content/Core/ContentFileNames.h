@@ -49,6 +49,8 @@ inline constexpr UnreadName SCENE_NAMES[] = {
 // triggers, the NPCs and the speakers of the dialogs (MissionScript.cpp).
 inline constexpr UnreadName MISSION_NAMES[] = {
     {READ_NOWHERE, "Constants", WHOLE_SECTION},
+    // Only a line before the nickname, for example in two triggers of m13.ini.
+    {READ_NOWHERE, "Trigger", "repeatable"},
     {READ_NOWHERE, "Trigger", "system"},
     {READ_NOWHERE, "Trigger", "system St02"},
 
