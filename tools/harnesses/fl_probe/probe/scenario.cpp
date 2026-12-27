@@ -612,6 +612,8 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 }
             } else if (key == "info") {
                 curStep->info = val;
+            } else if (key == "label") {
+                curStep->dumpLabel = val;
             } else if (key == "min_scene_frames") {
                 curStep->minSceneFrames = std::atoi(val.c_str());
             } else if (key == "frames") {

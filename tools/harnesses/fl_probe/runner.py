@@ -577,8 +577,12 @@ FREELANCER_INI_KEYS = ("freelancer_ini", "freelancer_ini_client", "freelancer_in
 # of freelancer.ini (FL_PROBE_FREELANCER_INI).
 SERVER_FREELANCER_INI = "fl_probe_server.ini"
 SPEW_KEYS = ("spew.contains", "spew.lacks", "spew.once", "spew.order")
-# `second.save.<...>`: lines of the second player's character file at the end of the run.
+# `save.<...>` and `second.save.<...>`: lines of the character file on the server, of the client's
+# character (`char_name`) and of the second player's, at the end of the run.
 SAVE_KEYS = {"save.contains": "spew.contains", "save.lacks": "spew.lacks"}
+# `user_file.<...> = <file> -> <pattern>`: lines of a file in the user folder of a single-player
+# run, such as PerfOptions.ini, as the game left it.
+USER_FILE_KEYS = {"user_file.contains": "spew.contains", "user_file.lacks": "spew.lacks"}
 
 
 def parse_ini_line(spec: str) -> tuple[str, str, str, str]:
@@ -1117,7 +1121,8 @@ def check_expectations(
         elif "*" in expected:
             ok = fnmatch.fnmatchcase(str(observed).lower(), expected.lower().replace("[", "[[]"))
         else:
-            ok = str(observed).lower() == expected.lower()
+            # A value in a scenario file cannot have blanks at its ends.
+            ok = str(observed).strip().lower() == expected.strip().lower()
         results.append({"key": key, "expected": expected, "observed": observed, "ok": ok})
     return results
 
@@ -1152,6 +1157,39 @@ def check_spew(spew_file: Path, checks: list[tuple[str, str]]) -> list[dict[str,
         if key == "spew.once":
             result["lines"] = len(hits)
         results.append(result)
+    return results
+
+
+def check_saved_character(server_user: Path, name: str, checks: list[tuple[str, str]]) -> list[dict[str, Any]]:
+    """Evaluate the `save.contains` and `save.lacks` entries of `checks` against the character file
+    of `name` in a server's user folder. Without the file every check fails."""
+    saves = sorted(server_user.rglob(f"{server_account_dir_name(name)}.fl"))
+    results: list[dict[str, Any]] = []
+    for key, pattern in checks:
+        if key in SAVE_KEYS:
+            found = check_spew(saves[0] if saves else Path("no save"), [(SAVE_KEYS[key], pattern)])[0]
+            results.append(dict(found, key=key, observed=found["observed"] if saves else "no character file"))
+    return results
+
+
+def parse_user_file_check(key: str, value: str) -> tuple[str, str]:
+    """The file and the pattern of `user_file.contains` or `user_file.lacks = <file> -> <pattern>`."""
+    name, arrow, pattern = (part.strip() for part in value.partition("->"))
+    if not arrow or not name or not pattern:
+        raise ValueError(f"{key} needs '<file> -> <pattern>': {value!r}")
+    return name, pattern
+
+
+def check_user_files(user_dir: Path, checks: list[tuple[str, str]]) -> list[dict[str, Any]]:
+    """Evaluate `user_file.contains` and `user_file.lacks` entries against files below `user_dir`.
+    A check of a missing file fails."""
+    results: list[dict[str, Any]] = []
+    for key, value in checks:
+        name, pattern = parse_user_file_check(key, value)
+        path = user_dir / name
+        found = check_spew(path, [(USER_FILE_KEYS[key], pattern)])[0]
+        results.append(dict(found, key=key, expected=value,
+                            observed=found["observed"] if path.is_file() else f"no {name}"))
     return results
 
 
@@ -2497,11 +2535,7 @@ class SecondPlayer:
         probe_events = read_probe_events_partial(self.probe_log_path) if self.probe_log_path.is_file() else []
         guard = net_guard_result(probe_events, net_allow)
         expect_results = check_expectations(events, [(k, v) for k, v in checks if k not in SAVE_KEYS])
-        saves = sorted((self.log_path.parent / "server_user").rglob(f"{server_account_dir_name(self.name)}.fl"))
-        for key, pattern in checks:
-            if key in SAVE_KEYS:
-                found = check_spew(saves[0] if saves else Path("no save"), [(SAVE_KEYS[key], pattern)])[0]
-                expect_results.append(dict(found, key=key))
+        expect_results += check_saved_character(self.log_path.parent / "server_user", self.name, checks)
         summary = next((ev for ev in events if ev.get("event") == "summary"), None)
         return {
             "log": str(self.log_path),
@@ -3058,7 +3092,18 @@ def _run_scenario(
     # of a run that is to end with a fatal message.
     spew_checks = [(k, v) for k, v in checks if k in SPEW_KEYS]
     exit_checks = [v for k, v in checks if k == "exit_code"]
-    checks = [(k, v) for k, v in checks if k not in SPEW_KEYS + ("exit_code",)]
+    save_checks = [(k, v) for k, v in checks if k in SAVE_KEYS]
+    user_file_checks = [(k, v) for k, v in checks if k in USER_FILE_KEYS]
+    if save_checks and not multiplayer:
+        raise ValueError("save.contains and save.lacks need multiplayer = true (user_file.contains reads the "
+                         "files of a single-player run)")
+    if user_file_checks and (multiplayer or not profile["isolated"]):
+        raise ValueError("user_file.contains and user_file.lacks need a single-player run with its user "
+                         "folder in the staging folder")
+    for key, value in user_file_checks:
+        parse_user_file_check(key, value)
+    checks = [(k, v) for k, v in checks
+              if k not in SPEW_KEYS + ("exit_code",) and k not in SAVE_KEYS and k not in USER_FILE_KEYS]
     expected_exit = _parse_number(exit_checks[-1]) if exit_checks else 0
 
     if bin_dir is None:
@@ -3347,6 +3392,8 @@ def _run_scenario(
             disturbance = disturber.stop()
         if muter is not None:
             audio_sessions_muted = muter.stop()
+        # Before the staged files go and PerfOptions.ini gets its old text back.
+        user_file_results = check_user_files(user_fl_dir, user_file_checks)
         # FLServer may hold a staged file (a plugin DLL) until it has stopped.
         if server is None:
             remove_staged_files(staged_extra)
@@ -3552,6 +3599,10 @@ def _run_scenario(
                        "lines": len(light_lines)})
     expect_results = check_expectations(events, checks)
     expect_results += check_spew(spew_out, spew_checks)
+    expect_results += user_file_results
+    if save_checks:
+        expect_results += check_saved_character(
+            log_dir / "server_user", probe_meta.get("char_name", "fl_probe_pilot").strip(), save_checks)
     if exit_checks:
         expect_results.append({"key": "exit_code", "expected": exit_checks[-1], "observed": returncode,
                                "ok": returncode == expected_exit})
@@ -4140,11 +4191,11 @@ def run_suite(bins: list[Path | None], names: list[str], expect_set: str | None,
 # (and `smoke`) runs the quick pass and the scenarios of its area; the full pass runs every
 # scenario with a tier except one whose tiers are all in FULL_EXCLUDED (`smoke` picks scenarios of
 # the areas, so a scenario only in `smoke` repeats checks the full pass has elsewhere); `engine`
-# runs alone or in `full`; `flhook` (needs the build of plugins/flhook), `compat`, `guide` and
-# `measure` run only on their own.
-PASS_AREAS = ("crash", "missions", "settings", "mp")
-PASS_OWN = ("engine", "flhook", "compat", "guide", "measure")
-FULL_EXCLUDED = ("smoke", "flhook", "compat", "guide", "measure")
+# runs alone or in `full`; `menus_mp` (the menus that need a server), `flhook` (needs the build of
+# plugins/flhook), `compat`, `guide` and `measure` run only on their own.
+PASS_AREAS = ("crash", "missions", "settings", "menus", "mp")
+PASS_OWN = ("engine", "menus_mp", "flhook", "compat", "guide", "measure")
+FULL_EXCLUDED = ("smoke", "menus_mp", "flhook", "compat", "guide", "measure")
 PASS_NAMES = ("quick", "smoke") + PASS_AREAS + ("full",) + PASS_OWN
 # The expectation set a pass applies where a scenario has it: the checks of the current build
 # (a scenario's `pass_expect` names another).
@@ -4360,7 +4411,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_pass = sub.add_parser(
         "pass",
-        help="Run the scenarios of a test tier: quick, smoke, an area (crash, missions, settings, mp; "
+        help="Run the scenarios of a test tier: quick, smoke, an area (crash, missions, settings, menus, mp; "
              "each with the quick pass), full (the areas and engine), engine, compat, guide or measure.",
     )
     p_pass.add_argument("tier", nargs="+", choices=PASS_NAMES, help="Pass name; several are joined.")

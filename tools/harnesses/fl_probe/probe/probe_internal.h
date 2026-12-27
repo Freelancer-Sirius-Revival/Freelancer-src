@@ -499,6 +499,9 @@ struct ProbeStep {
     // info = <text>: the step's line in the run overlay.
     std::string info;
 
+    // label = <name> of dump_controls: the `kind` of the step's `control` events.
+    std::string dumpLabel;
+
     // The scene actions (camera, marker, annotate, pop_sphere) and every key of the step in file
     // order, read by RunSceneStep and the screenshot's `annotate`.
     std::string sceneAction;

@@ -957,8 +957,17 @@ bool AdvanceHoverSweep() {
     return true;
 }
 
+// Whether a control has the name of a step. A name that ends with * is the beginning of the
+// control's name: the trade window numbers its controls anew each time it opens.
+static bool IsControlName(const std::string& name, const std::string& wanted) {
+    if (!wanted.empty() && wanted.back() == '*') {
+        return _strnicmp(name.c_str(), wanted.c_str(), wanted.size() - 1) == 0;
+    }
+    return _stricmp(name.c_str(), wanted.c_str()) == 0;
+}
+
 bool ControlMatches(const ControlInfo& info, const ProbeStep& step) {
-    if (!step.controlName.empty() && _stricmp(info.name.c_str(), step.controlName.c_str()) != 0) {
+    if (!step.controlName.empty() && !IsControlName(info.name, step.controlName)) {
         return false;
     }
     if (!step.controlClass.empty() && _stricmp(info.className.c_str(), step.controlClass.c_str()) != 0) {
