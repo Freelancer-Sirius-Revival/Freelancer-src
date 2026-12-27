@@ -779,18 +779,21 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     if (take > units)
         take = units;
 
+    // Contents with 0 hit points in the archetype count as undamaged.
+    bool const hasHitPts = contents->HitPts != 0.0f;
     float health = 1.0f;
 
     if (!ArchIsCombinable(contentsArchID))
     {
-        health = cl->GetContentsHitPts() / contents->HitPts;
+        if (hasHitPts)
+            health = cl->GetContentsHitPts() / contents->HitPts;
     }
     else if (contents->GetClassType() == Archetype::A_CLASS_COMMODITY)
     {
         // The decay counts only when the last unit goes along.
         Archetype::CCommodityArchetype const* const commodityArch =
             static_cast<Archetype::CCommodityArchetype const*>(contents);
-        if (commodityArch->GetDecayPerSecond() > 0.0f && take == units)
+        if (commodityArch->GetDecayPerSecond() > 0.0f && take == units && hasHitPts)
         {
             double remaining = (double)cl->GetContentsHitPts() -
                                (double)lootObj->GetDecayAccum();

@@ -519,8 +519,7 @@ EvaluateResult CDockBehavior::Evaluate(unsigned int context)
 
     float health = 1.0f;
     candidate->GetStatus(health);
-    // Also true for NaN, from an archetype with 0 hit points.
-    if (!(health > 0.0f))
+    if (health <= 0.0f)
         return EVAL_UNAVAILABLE;
 
     Vector const velocity = candidate->GetVelocity();
@@ -889,8 +888,7 @@ int CDockBehavior::UpdateState()
     {
         float health = 1.0f;
         WatchedObject(m_TargetWatcher)->GetStatus(health);
-        // Also true for NaN, from an archetype with 0 hit points.
-        if (!(health > 0.0f))
+        if (health <= 0.0f)
             aborted = true;
     }
 

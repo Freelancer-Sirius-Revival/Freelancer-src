@@ -160,7 +160,7 @@ bool CECargo::GetEquipDesc(EquipDesc& desc) const
         return false;
     desc.SetArchID(m_Arch->GetID());
     desc.SetID(m_ID);
-    desc.SetStatus(m_HitPts / m_Arch->HitPts);
+    desc.SetStatus((float)GetRelativeHealth());
     desc.Count = (int)m_Count;
     desc.SetEquipped(false);
     desc.Mission = m_Mission;
@@ -171,6 +171,14 @@ bool CECargo::GetEquipDesc(EquipDesc& desc) const
     }
     desc.MakeInternal();
     return true;
+}
+
+// Cargo with 0 hit points in the archetype counts as undamaged (GA-X3).
+double CECargo::GetRelativeHealth() const
+{
+    if (m_Arch->HitPts == 0.0f)
+        return 1.0;
+    return CEquip::GetRelativeHealth();
 }
 
 unsigned CECargo::GetCount() const
