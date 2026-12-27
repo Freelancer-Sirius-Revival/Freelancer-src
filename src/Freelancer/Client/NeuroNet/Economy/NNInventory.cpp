@@ -174,18 +174,16 @@ namespace
 
     // The filter of the player's own inventory when it opens again.
     NNItemFilter s_NNInventoryLastMode = NN_FILTER_WEAPONS;
+
+    unsigned const NN_VOICE_MOUNTED_ID = CreateID("mounted");
+    unsigned const NN_VOICE_LOADED_INTO_CARGO_HOLD_ID = CreateID("loaded_into_cargo_hold");
+    unsigned const NN_VOICE_NO_PLACE_TO_MOUNT_ID = CreateID("no_place_to_mount");
+    unsigned const NN_VOICE_CARGO_JETTISONED_ID = CreateID("cargo_jettisoned");
 } // namespace
 
-unsigned g_NanobotArchID = CreateID("ge_s_repair_01");
-unsigned g_ShieldBatteryArchID = CreateID("ge_s_battery_01");
-
-unsigned g_NNVoiceInsufficientCargoSpaceID = CreateID("insufficient_cargo_space");
-unsigned g_NNVoiceNotEnoughMoneyID = CreateID("not_enough_money");
-unsigned g_NNVoiceMountedID = CreateID("mounted");
-unsigned g_NNVoiceLoadedIntoCargoHoldID = CreateID("loaded_into_cargo_hold");
-unsigned g_NNVoiceNoPlaceToMountID = CreateID("no_place_to_mount");
-unsigned g_NNVoiceCargoJettisonedID = CreateID("cargo_jettisoned");
-unsigned g_NNVoiceShipPurchaseCompleteID = CreateID("ship_purchase_complete");
+unsigned const NANOBOT_ARCH_ID = CreateID("ge_s_repair_01");
+unsigned const SHIELD_BATTERY_ARCH_ID = CreateID("ge_s_battery_01");
+unsigned const NN_VOICE_INSUFFICIENT_CARGO_SPACE_ID = CreateID("insufficient_cargo_space");
 
 // Items without a name or a good are not listed, nor at a base with a price of 0.
 // Retail: 0x0047e460
@@ -563,12 +561,12 @@ void CNNInventory::MoveDealerItem(EquipDesc* desc, Archetype::CShipArchetype con
     int mount = desc->Count;
     int limit = 0;
     bool limited = false;
-    if (desc->ArchID == g_NanobotArchID)
+    if (desc->ArchID == NANOBOT_ARCH_ID)
     {
         limit = shipArch.NanobotLimit;
         limited = true;
     }
-    else if (desc->ArchID == g_ShieldBatteryArchID)
+    else if (desc->ArchID == SHIELD_BATTERY_ARCH_ID)
     {
         limit = shipArch.ShieldBatteryLimit;
         limited = true;
@@ -708,21 +706,21 @@ bool CNNInventory::AddPurchase(unsigned archID, int count)
     {
         ReqAddPlayerItemOnHardpoint(archID, &m_PendingMountHardpoint, 1.0f);
         JoinFirstWeaponGroup(archID, m_PendingMountHardpoint.Value);
-        NNVoiceEnqueue(g_NNVoiceMountedID, false);
+        NNVoiceEnqueue(NN_VOICE_MOUNTED_ID, false);
         InventoryShipModel::PlayMountSound(archID);
         return false;
     }
 
     if (s_MountInternalOnBuy && NNItemFilterMode(archID) == NN_FILTER_CARGO_BAY && count == 1 &&
-        archID != g_NanobotArchID && archID != g_ShieldBatteryArchID && !HasEquippedOfClass(archID))
+        archID != NANOBOT_ARCH_ID && archID != SHIELD_BATTERY_ARCH_ID && !HasEquippedOfClass(archID))
     {
         ReqAddPlayerMountedCargo(archID, 1.0f);
-        NNVoiceEnqueue(g_NNVoiceMountedID, false);
+        NNVoiceEnqueue(NN_VOICE_MOUNTED_ID, false);
         return true;
     }
 
     ReqAddPlayerCargo(archID, count, 1.0f);
-    NNVoiceEnqueue(g_NNVoiceLoadedIntoCargoHoldID, false);
+    NNVoiceEnqueue(NN_VOICE_LOADED_INTO_CARGO_HOLD_ID, false);
     return true;
 }
 
@@ -1583,7 +1581,7 @@ void CNNInventory::JettisonChosenQuantity()
     static_cast<IObjAffect*>(player)->JettisonCargo(item->ID, m_JettisonQuantity,
                                                     (int)GetPlayerConnectionID());
     m_JettisonCooldown = JETTISON_COOLDOWN_SECONDS;
-    NNVoiceEnqueue(g_NNVoiceCargoJettisonedID, false);
+    NNVoiceEnqueue(NN_VOICE_CARGO_JETTISONED_ID, false);
 }
 
 void CNNInventory::ShowCargoBarToolTip()
@@ -2085,7 +2083,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
         unsigned const free = (unsigned)(long long)((double)capacity - used);
         if (need > free)
         {
-            NNVoiceEnqueue(g_NNVoiceInsufficientCargoSpaceID, false);
+            NNVoiceEnqueue(NN_VOICE_INSUFFICIENT_CARGO_SPACE_ID, false);
             return;
         }
 
@@ -2117,14 +2115,14 @@ void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
         char const* const hardpoint = m_Ship.ShipView->FindHardpointForEquipDesc(item, false);
         if (hardpoint == nullptr)
         {
-            NNVoiceEnqueue(g_NNVoiceNoPlaceToMountID, false);
+            NNVoiceEnqueue(NN_VOICE_NO_PLACE_TO_MOUNT_ID, false);
             return;
         }
         CacheString newHardpoint;
         newHardpoint.Value = StringAlloc(hardpoint, false);
         item->SetHardpoint(newHardpoint);
         item->SetEquipped(true);
-        NNVoiceEnqueue(g_NNVoiceMountedID, false);
+        NNVoiceEnqueue(NN_VOICE_MOUNTED_ID, false);
 
         // Takes the good id: an item whose good has another nickname makes no sound.
         InventoryShipModel::PlayMountSound(Arch2Good(item->ArchID));
@@ -2420,7 +2418,8 @@ bool CNNInventory::FillItemRow(int* counter, ItemRow const& item)
             }
             if (m_Mode == NN_FILTER_CARGO_BAY)
             {
-                quantityText->SetVisible(archID == g_NanobotArchID || archID == g_ShieldBatteryArchID ||
+                quantityText->SetVisible(archID == NANOBOT_ARCH_ID ||
+                                         archID == SHIELD_BATTERY_ARCH_ID ||
                                          m_DealerMode);
             }
             if (item.EmptyIDs != 0)
@@ -2461,7 +2460,7 @@ bool CNNInventory::FillItemRow(int* counter, ItemRow const& item)
         if (controls.MountToggle != nullptr)
         {
             bool toggle = item.ShowToggle;
-            if (!s_MountToggle || archID == g_NanobotArchID || archID == g_ShieldBatteryArchID)
+            if (!s_MountToggle || archID == NANOBOT_ARCH_ID || archID == SHIELD_BATTERY_ARCH_ID)
             {
                 toggle = false;
             }

@@ -59,6 +59,9 @@
 namespace
 {
     CWinfactory<CNNDealer> s_NNDealerFactory("NN_Dealer");
+
+    unsigned const NN_VOICE_NOT_ENOUGH_MONEY_ID = CreateID("not_enough_money");
+    unsigned const NN_VOICE_SHIP_PURCHASE_COMPLETE_ID = CreateID("ship_purchase_complete");
 } // namespace
 
 bool g_DealerRankRequirementInMultiplayer = false;
@@ -677,7 +680,7 @@ int CNNDealer::CapToConsumableLimit(int maxCount, unsigned archID,
                                     Archetype::CShipArchetype const& ship,
                                     BuyLimitReason* outReason)
 {
-    bool const nanobots = archID == g_NanobotArchID;
+    bool const nanobots = archID == NANOBOT_ARCH_ID;
     EquipDesc const* const carried = Inventory->GetShip().Loadout.FindMatchingCargo(archID, 0, 1.0f);
     int const carriedCount = carried != nullptr ? carried->Count : 0;
     int const limit = nanobots ? ship.NanobotLimit : ship.ShieldBatteryLimit;
@@ -721,7 +724,7 @@ int CNNDealer::CapToPartnerShip(int maxCount, BuyLimitReason* outReason)
     }
 
     unsigned const archID = item->ArchID;
-    if (archID == g_NanobotArchID || archID == g_ShieldBatteryArchID)
+    if (archID == NANOBOT_ARCH_ID || archID == SHIELD_BATTERY_ARCH_ID)
     {
         Archetype::CShipArchetype const* const shipArch =
             Archetype::GetShip(Inventory->GetShip().ShipArchID);
@@ -1348,7 +1351,7 @@ void CNNDealer::BuyShip()
     int const cost = m_ShipHullPrice - m_PlayerShipTradeInValue - ownResale + partnerResale;
     if ((int)GetPlayerCredits() < cost)
     {
-        NNVoiceEnqueue(g_NNVoiceNotEnoughMoneyID, false);
+        NNVoiceEnqueue(NN_VOICE_NOT_ENOUGH_MONEY_ID, false);
         return;
     }
 
@@ -1379,7 +1382,7 @@ void CNNDealer::BuyShip()
     g_WeaponGroups.Clear();
     HUDPostCommand(USER_INVENTORY_CLOSE, false);
 
-    NNVoiceEnqueue(g_NNVoiceShipPurchaseCompleteID, false);
+    NNVoiceEnqueue(NN_VOICE_SHIP_PURCHASE_COMPLETE_ID, false);
 }
 
 // The equipment dealer sorts by the filter of the item. The others list everything as a commodity,
@@ -1721,7 +1724,8 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, BuyLimitReason* outReason)
     if (partnerMode == NN_FILTER_WEAPONS || partnerMode == NN_FILTER_EQUIPMENT || partnerMode == NN_FILTER_CARGO_BAY)
     {
         bool const packedGood =
-            partnerMode == NN_FILTER_CARGO_BAY && (archID == g_NanobotArchID || archID == g_ShieldBatteryArchID);
+            partnerMode == NN_FILTER_CARGO_BAY &&
+            (archID == NANOBOT_ARCH_ID || archID == SHIELD_BATTERY_ARCH_ID);
         if (packedGood)
         {
             Archetype::CShipArchetype const* const playerShipArch =

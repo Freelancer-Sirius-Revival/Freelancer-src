@@ -745,11 +745,11 @@ int CNNTrade::FindQuantityLimit()
 
     // Both ships can be missing, for example after an explosion; nothing can be offered then.
     int most;
-    if (unit.ArchID == g_ShieldBatteryArchID)
+    if (unit.ArchID == SHIELD_BATTERY_ARCH_ID)
     {
         most = m_TargetBatteryLimit - m_TargetBatteries - (fromPlayer ? m_BatteriesOffered : 0);
     }
-    else if (unit.ArchID == g_NanobotArchID)
+    else if (unit.ArchID == NANOBOT_ARCH_ID)
     {
         most = m_TargetNanobotLimit - m_TargetNanobots - (fromPlayer ? m_NanobotsOffered : 0);
     }
@@ -869,7 +869,7 @@ void CNNTrade::ApplyQuantityLimit()
 
     if (most >= 1)
         return;
-    NNVoiceEnqueue(g_NNVoiceInsufficientCargoSpaceID, false);
+    NNVoiceEnqueue(NN_VOICE_INSUFFICIENT_CARGO_SPACE_ID, false);
     CloseQuantityPanel(m_SelectedItem);
 }
 
@@ -878,7 +878,7 @@ void CNNTrade::RecheckQuantity()
     if (m_Mode != TRADE_PANEL_QUANTITY)
         return;
     if (m_QuantityBar->GetValue() > FindQuantityLimit())
-        NNVoiceEnqueue(g_NNVoiceInsufficientCargoSpaceID, false);
+        NNVoiceEnqueue(NN_VOICE_INSUFFICIENT_CARGO_SPACE_ID, false);
     ApplyQuantityLimit();
 }
 
@@ -1093,9 +1093,9 @@ EquipDesc* CNNTrade::TakeBackItem()
 
     EquipDesc moved = *item;
     int const back = moved.Count - value;
-    if (moved.ArchID == g_ShieldBatteryArchID)
+    if (moved.ArchID == SHIELD_BATTERY_ARCH_ID)
         m_BatteriesOffered = value;
-    else if (moved.ArchID == g_NanobotArchID)
+    else if (moved.ArchID == NANOBOT_ARCH_ID)
         m_NanobotsOffered = value;
 
     moved.SetCount(back);
@@ -1119,9 +1119,9 @@ EquipDesc* CNNTrade::OfferItem()
     EquipDesc moved = *item;
     moved.SetCount(value);
     g_Server->AddTradeEquip(session, moved);
-    if (moved.ArchID == g_ShieldBatteryArchID)
+    if (moved.ArchID == SHIELD_BATTERY_ARCH_ID)
         m_BatteriesOffered += value;
-    else if (moved.ArchID == g_NanobotArchID)
+    else if (moved.ArchID == NANOBOT_ARCH_ID)
         m_NanobotsOffered += value;
 
     m_CenterList->AddItem(moved);
