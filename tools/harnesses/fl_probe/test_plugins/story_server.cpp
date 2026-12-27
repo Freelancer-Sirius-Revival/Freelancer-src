@@ -401,7 +401,7 @@ namespace
     int __cdecl FlyPlayer(float const position[3], unsigned int object, float range)
     {
         DecompPlayerInfo player;
-        if (FirstPlayer(player) == 0 || player.ShipID == 0)
+        if (FirstPlayer(player) == NO_CLIENT_ID || player.ShipID == 0)
             return 0;
         pub::AI::CDirectiveGotoOp order;
         if (object != 0)
