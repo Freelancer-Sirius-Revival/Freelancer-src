@@ -101,6 +101,55 @@ class ParseScenarioTest(unittest.TestCase):
             self.parse("[probe]\ntier = quick\n[step_x]\naction = quit\n")
 
 
+class JoinedScenarioTest(unittest.TestCase):
+    OTHER = ("[probe]\nmax_seconds = 9\n"
+             "[step_0]\naction = wait_event\nevent = start\n"
+             "; a comment\n"
+             "[step_1]\naction = key_tap\nkey = B\n"
+             "[step_3]\naction = wait_event\nevent = middle ; text\nretry_from = 1\n"
+             "[step_4]\naction = quit\n")
+
+    def parse(self, probe: str, own: str = "[step_7]\naction = wait\n", other: str = OTHER) -> dict:
+        with tempfile.TemporaryDirectory() as tmp:
+            write_scenario(Path(tmp), "other.ini", other)
+            return runner.parse_scenario(write_scenario(Path(tmp), "s.ini", f"[probe]\n{probe}\n{own}"))
+
+    def steps(self, *args: str) -> list[tuple[str, str]]:
+        return [(step["_section"], step["action"]) for step in self.parse(*args)["steps"]]
+
+    def test_steps_before(self):
+        parsed = self.parse("steps_before = other.ini, middle")
+        self.assertEqual([step["_section"] for step in parsed["steps"]], ["step_0", "step_1", "step_2", "step_3"])
+        self.assertEqual(parsed["steps"][2], {"_section": "step_2", "action": "wait_event", "event": "middle",
+                                              "retry_from": "1"})
+        self.assertEqual(parsed["steps"][3]["action"], "wait")
+        self.assertNotIn("max_seconds", parsed["probe"])
+
+    def test_steps_after(self):
+        own = "[step_0]\naction = wait\n[step_1]\naction = wait_event\nevent = x\nretry_from = 0\n"
+        parsed = self.parse("steps_after = other.ini, START", own)
+        self.assertEqual([step["action"] for step in parsed["steps"]],
+                         ["wait", "wait_event", "key_tap", "wait_event", "quit"])
+        self.assertEqual([step.get("retry_from") for step in parsed["steps"]], [None, "0", None, "2", None])
+
+    def test_both_with_a_range(self):
+        self.assertEqual(self.steps("steps_before = other.ini, start\nsteps_after = other.ini, start, middle"),
+                         [("step_0", "wait_event"), ("step_1", "wait"), ("step_2", "key_tap"),
+                          ("step_3", "wait_event")])
+
+    def test_wrong_values(self):
+        for value in ("other.ini", "other.ini, nothing", "other.ini, middle, start"):
+            with self.assertRaises(ValueError):
+                self.parse(f"steps_after = {value}")
+        # Step 3 goes back to step 1, which is not part of these steps.
+        with self.assertRaises(ValueError):
+            self.parse("steps_after = other.ini, start",
+                       "[step_0]\naction = wait\n", self.OTHER.replace("retry_from = 1", "retry_from = 0"))
+        with self.assertRaises(ValueError):
+            self.parse("steps_after = other.ini, start",
+                       "[step_0]\naction = quit\n", self.OTHER.replace("max_seconds = 9", "steps_after = a.ini, b"))
+
+
 class ParseIniLineTest(unittest.TestCase):
     def test_operations(self):
         self.assertEqual(runner.parse_ini_line(" [Developer] run_when_inactive = true "),
