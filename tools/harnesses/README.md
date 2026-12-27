@@ -641,6 +641,7 @@ guide_not_followed.fail_text_id = 0x44160000
 | `server.spew.contains`, `server.spew.lacks`, `server.spew.once`, `server.spew.order` | The same for the console log of FLServer (`<scenario>.server_console.txt`), which has the lines of its plugins. |
 | `spew.known` | Text of a warning or error that the run may log. With this key every other line with `WARNING` or `ERROR` fails the run. |
 | `autosave.contains`, `autosave.lacks` | A line of the `AutoSave.fl` that the run has left has the text; none has it. |
+| `autosave.trigger` | The `AutoSave.fl` starts the mission with this trigger: the last `Act_Save` names it. |
 | `story.script = <mission>` | The run follows the script: every activation, deactivation, objective and message has its cause in a trigger that fired, every trigger that fired has its effects, timers and conditions on lines and triggers fit. |
 | `story.order = <trigger>, ...` | The triggers fired in this order. A further `story.order` continues behind the last trigger of the one before it. |
 | `story.fired`, `story.not_fired = <trigger>, ...` | Each one fired; none fired. |

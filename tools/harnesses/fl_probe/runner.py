@@ -592,8 +592,10 @@ SERVER_FREELANCER_INI = "fl_probe_server.ini"
 SPEW_KEYS = ("spew.contains", "spew.lacks", "spew.once", "spew.order", "spew.known")
 # `second.save.<...>`: lines of the second player's character file at the end of the run.
 SAVE_KEYS = {"save.contains": "spew.contains", "save.lacks": "spew.lacks"}
-# `autosave.<...>`: lines of the AutoSave.fl that a single-player run has left.
-AUTOSAVE_KEYS = {"autosave.contains": "spew.contains", "autosave.lacks": "spew.lacks"}
+# `autosave.<...>`: lines of the AutoSave.fl that a single-player run has left. `autosave.trigger =
+# <trigger>`: the load of the save starts the mission with this trigger (Act_Save).
+AUTOSAVE_KEYS = {"autosave.contains": "spew.contains", "autosave.lacks": "spew.lacks",
+                 "autosave.trigger": "spew.contains"}
 
 
 def parse_ini_line(spec: str) -> tuple[str, str, str, str]:
@@ -3598,8 +3600,9 @@ def _run_scenario(
     expect_results = check_expectations(events, checks)
     expect_results += check_spew(spew_out, spew_checks)
     for key, pattern in autosave_checks:
-        found = check_spew(autosave_out, [(AUTOSAVE_KEYS[key], pattern)])[0]
-        expect_results.append(dict(found, key=key))
+        line = f"trigger = {mission_script.nickname_id(pattern)}" if key == "autosave.trigger" else pattern
+        found = check_spew(autosave_out, [(AUTOSAVE_KEYS[key], line)])[0]
+        expect_results.append(dict(found, key=key, expected=pattern))
     clock = next((ev for ev in events if ev.get("event") == "virtual_clock"), None)
     if story_checks:
         script_name = mission_script.checked_mission(events, story_checks)
