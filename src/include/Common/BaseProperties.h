@@ -39,7 +39,7 @@ struct MissionVendorOfferDescription
         Briefing.Destroy();
     }
 
-    unsigned BaseID;
+    UniverseBaseID BaseID;
     // The client sends both back in IServer::MissionResponse. Kind 2 is a vendor offer.
     unsigned OfferID;
     unsigned OfferKind;
@@ -69,7 +69,7 @@ enum NewsIcon : unsigned
 
 struct NewsBroadcastDescription
 {
-    unsigned BaseID;
+    UniverseBaseID BaseID;
     // From the [NewsItem] keys of news.ini.
     bool Breaking;          // "breaking"
     bool Autoselect;        // "autoselect"
@@ -89,7 +89,7 @@ struct NewsBroadcastDescription
 struct CharacterDescription
 {
     // The id of a room, not of a system.
-    unsigned RoomID;
+    BaseRoomID RoomID;
     Costume Cost;
     unsigned NameIDs;
     ReputationGroupID FactionID;
@@ -119,7 +119,7 @@ public:
     char const* GetIconTexture() const;  // retail: get_icon_texture
 
     int Key;                    // the handle, set by the server
-    unsigned BaseID;
+    UniverseBaseID BaseID;
     unsigned OfferID;
     unsigned OfferKind;
     unsigned MissionClass;      // MissionClass
@@ -147,7 +147,7 @@ public:
     unsigned long GetKey() const;  // retail: get_key
 
     int Key;              // the handle of the offer
-    unsigned TargetID;
+    UniverseBaseID TargetID;
     bool Accepted;
     FmtStr Reason;
 };
@@ -171,7 +171,7 @@ public:
     char const* GetLogoTexture() const;  // retail: get_logo_texture
 
     int Key;                    // the handle, set by the server
-    unsigned BaseID;
+    UniverseBaseID BaseID;
     bool Breaking;
     bool Autoselect;
     unsigned Icon;              // NewsIcon
@@ -200,7 +200,7 @@ public:
     // behavior (BehaviorID).
     unsigned Key;
     GameClientID SessionID;
-    unsigned RoomID;
+    BaseRoomID RoomID;
     // The ids of the shown name, the faction that a click marks as met, and Script, the idle Thorn
     // script.
     unsigned NameIDs;
@@ -220,7 +220,7 @@ public:
 // The input of pub::GF::AmbientScriptCreate.
 struct AmbientScriptDescription
 {
-    unsigned RoomID;
+    BaseRoomID RoomID;
     unsigned ScriptID;
     unsigned Flags;       // the low byte is SoundsUseFade
     char const* Name;
@@ -245,7 +245,7 @@ public:
     unsigned long GetKey() const;
 
     int Key;                // the handle, set by the server after Init
-    unsigned RoomID;
+    BaseRoomID RoomID;
     unsigned ScriptID;
     bool SoundsUseFade;
     char* Name;             // owned

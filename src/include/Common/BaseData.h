@@ -43,14 +43,14 @@ public:
     BaseData();
     ~BaseData();
 
-    unsigned GetBaseID() const;  // retail: get_base_id
+    UniverseBaseID GetBaseID() const;  // retail: get_base_id
     float GetPriceVariance() const;  // retail: get_price_variance
     float GetShipRepairCost() const;  // retail: get_ship_repair_cost
-    unsigned GetStartLocation() const;  // retail: get_start_location
+    BaseRoomID GetStartLocation() const;  // retail: get_start_location
     std::map<TradeGoodID, MarketGoodInfo> const* GetMarket() const;  // retail: get_market
     std::list<RoomData*>* GetRoomDataList();  // retail: get_room_data_list
     std::list<RoomData*> const* GetConstRoomDataList() const;  // retail: get_const_room_data_list
-    void ReadFromINI(char const* relPath, unsigned baseID);  // retail: read_from_ini
+    void ReadFromINI(char const* relPath, UniverseBaseID baseID);  // retail: read_from_ini
     // priceMult scales the good's nominal price.
     // retail: set_market_good
     void SetMarketGood(TradeGoodID goodID, int minInventory, int maxInventory,
@@ -65,8 +65,8 @@ private:
 
 public:
 
-    unsigned BaseID;
-    unsigned StartRoomID;
+    UniverseBaseID BaseID;
+    BaseRoomID StartRoomID;
     float PriceVariance;
     float ShipRepairCost;           // credits for one missing hit point
     std::map<TradeGoodID, MarketGoodInfo> Market;
@@ -84,17 +84,17 @@ public:
     void Load();  // retail: load
     // Under an unknown base name the goods go to the base before it.
     void LoadMarketData(char const* relPath);  // retail: load_market_data
-    BaseData* GetBaseData(unsigned baseID) const;  // retail: get_base_data
-    RoomData* GetRoomData(unsigned roomID) const;  // retail: get_room_data
+    BaseData* GetBaseData(UniverseBaseID baseID) const;  // retail: get_base_data
+    RoomData* GetRoomData(BaseRoomID roomID) const;  // retail: get_room_data
     // Like GetRoomData: the room can already be loaded.
-    RoomData* GetUnloadedRoomData(unsigned roomID) const;  // retail: get_unloaded_room_data
+    RoomData* GetUnloadedRoomData(BaseRoomID roomID) const;  // retail: get_unloaded_room_data
     std::list<BaseData*>* GetBaseDataList();  // retail: get_base_data_list
     std::list<BaseData*> const* GetConstBaseDataList() const;  // retail: get_const_base_data_list
 
 private:
     std::list<BaseData*> m_Bases;
-    std::map<unsigned, BaseData*> m_ByID;
-    std::map<unsigned, RoomData*> m_RoomByID;
+    std::map<UniverseBaseID, BaseData*> m_ByID;
+    std::map<BaseRoomID, RoomData*> m_RoomByID;
 };
 
 COMMON_API void __cdecl BaseDataListLoad();  // retail: BaseDataList_load

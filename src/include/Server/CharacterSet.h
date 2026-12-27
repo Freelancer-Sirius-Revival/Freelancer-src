@@ -56,8 +56,8 @@ struct CharacterSet::CharacterInfo
     EquipDescList Equipment;
     std::list<CollisionGroupDesc> CollisionGroups;
     StarSystemID SystemID;
-    unsigned int BaseID;
-    unsigned int LocationID;
+    UniverseBaseID BaseID;
+    BaseRoomID LocationID;
     unsigned int VoiceID;            // the id of SavedCharacter::Voice
     unsigned int Rank;
     Costume ComCostume;
@@ -67,7 +67,7 @@ struct CharacterSet::CharacterInfo
     CharacterInfo()
         : IsRestart(false), IsAutoSave(false), DescripStrID(0), TimestampLow(0), TimestampHigh(0),
           ShipArchetype(NO_ARCHETYPE_ID), Money(0), NumKills(0), NumMissionSuccesses(0),
-          NumMissionFailures(0), HullStatus(0.0f), SystemID(NO_SYSTEM_ID), BaseID(0), LocationID(0),
+          NumMissionFailures(0), HullStatus(0.0f), SystemID(NO_SYSTEM_ID), BaseID(NO_BASE_ID), LocationID(NO_ROOM_ID),
           VoiceID(0), Rank(0)
     {
         ComCostume.PartIDs[COSTUME_HEAD] = 0;

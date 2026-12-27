@@ -580,7 +580,7 @@ int IObjInspectImpl::GetType(Uint& outType) const
 }
 
 // Retail: 0x062bfd50
-int IObjInspectImpl::GetBase(Uint& outBase) const
+int IObjInspectImpl::GetBase(UniverseBaseID& outBase) const
 {
     if (m_Object != nullptr && IsObjectClass(m_Object, CObject::CLASS_SOLAR))
     {
@@ -591,7 +591,7 @@ int IObjInspectImpl::GetBase(Uint& outBase) const
 }
 
 // Retail: 0x062bfd80
-int IObjInspectImpl::GetDockTarget(Uint& outDock) const
+int IObjInspectImpl::GetDockTarget(UniverseBaseID& outDock) const
 {
     if (m_Object == nullptr || !IsObjectClass(m_Object, CObject::CLASS_SOLAR))
         return OBJ_RESULT_NOT_SUPPORTED;

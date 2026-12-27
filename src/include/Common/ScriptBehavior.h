@@ -41,7 +41,7 @@ struct CharacterBehaviorDescription
 {
     // IDArray and StringArray stay unset.
     CharacterBehaviorDescription()
-        : LocationID(0), ApplySpatial(1), Autoplay(0), GenericScript(1), RelocateLocationID(0), StartRoomLocationID(0), BindSingleCharacter(1),
+        : LocationID(NO_ROOM_ID), ApplySpatial(1), Autoplay(0), GenericScript(1), RelocateLocationID(NO_ROOM_ID), StartRoomLocationID(NO_ROOM_ID), BindSingleCharacter(1),
           IDArrayCount(0), ScriptCount(0), DialogType(DIALOG_BLOWOFF), OfferID(0), OfferKind(0),
           RtcID(0), Filter(NO_CLIENT_ID)
     {
@@ -57,12 +57,12 @@ struct CharacterBehaviorDescription
         DescFmtStr.Destroy();
     }
 
-    int LocationID;
+    BaseRoomID LocationID;
     unsigned char ApplySpatial;
     unsigned char Autoplay;
     unsigned char GenericScript;
-    unsigned RelocateLocationID;
-    unsigned StartRoomLocationID;
+    BaseRoomID RelocateLocationID;
+    BaseRoomID StartRoomLocationID;
     unsigned char BindSingleCharacter;
     unsigned IDArray[BEHAVIOR_ID_SLOTS];
     char const* StringArray[BEHAVIOR_ID_SLOTS];
@@ -100,12 +100,12 @@ public:
     void Unmarshal(MarshalBuffer* buf);  // retail: unmarshal
 
     int BehaviorID;               // the handle of the server's record
-    unsigned LocationID;
+    BaseRoomID LocationID;
     unsigned char ApplySpatial;
     unsigned char Autoplay;
     unsigned char GenericScript;
-    unsigned RelocateLocationID;
-    unsigned StartRoomLocationID;
+    BaseRoomID RelocateLocationID;
+    BaseRoomID StartRoomLocationID;
     unsigned char BindSingleCharacter;
     // The first IDArrayCount entries are used. The strings are owned.
     unsigned IDArray[BEHAVIOR_ID_SLOTS];

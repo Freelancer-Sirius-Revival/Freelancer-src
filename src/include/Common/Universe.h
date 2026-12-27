@@ -78,9 +78,9 @@ namespace Universe
         int IDsName;            // ids_name
         int IDsInfo;            // ids_info, ids_info_card or infocard_ids
         FixedString<32> Reputation; // reputation
-        unsigned DockWith;      // dock_with
+        UniverseBaseID DockWith; // dock_with
         StarSystemID GotoSystemID; // goto
-        unsigned BaseID;        // base; 0 for an unknown base
+        UniverseBaseID BaseID;  // base; 0 for an unknown base
         FixedString<64> NextRing;   // next_ring
         FixedString<64> PrevRing;   // prev_ring
         unsigned char Visit;    // visit; 1 with a star key
@@ -147,7 +147,7 @@ namespace Universe
     // many of them without the functions.
     struct IBase
     {
-        virtual unsigned GetID() const = 0;
+        virtual UniverseBaseID GetID() const = 0;
         virtual char const* GetNickname() const = 0;
         virtual int GetStridName() const = 0;
         virtual char const* GetFile() const = 0;
@@ -175,7 +175,7 @@ namespace Universe
         virtual void SetSpaceObjectID(unsigned newSpaceObjectID) = 0;
         virtual void SetSpaceObjectVisit(unsigned char newVisit) = 0;
 
-        unsigned NicknameID;
+        UniverseBaseID NicknameID;
         CacheString Nickname;
         int StridName;
         CacheString File;
@@ -359,8 +359,8 @@ namespace Universe
     COMMON_API ISystem* __cdecl GetNextSystem();
 
     COMMON_API unsigned __cdecl NumBases();  // retail: num_bases
-    COMMON_API unsigned __cdecl GetBaseID(char const* nickname);  // retail: get_base_id
-    COMMON_API IBase* __cdecl GetBase(unsigned nicknameID);  // retail: get_base
+    COMMON_API UniverseBaseID __cdecl GetBaseID(char const* nickname);  // retail: get_base_id
+    COMMON_API IBase* __cdecl GetBase(UniverseBaseID nicknameID);  // retail: get_base
     COMMON_API IBase* __cdecl GetFirstBase();
     COMMON_API IBase* __cdecl GetNextBase();
 

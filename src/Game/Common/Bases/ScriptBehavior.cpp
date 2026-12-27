@@ -80,10 +80,10 @@ void ScriptBehavior::Clear()
     GenericScript = 1;
     BindSingleCharacter = 1;
     BehaviorID = -1;
-    LocationID = 0;
+    LocationID = NO_ROOM_ID;
     Autoplay = 0;
-    RelocateLocationID = 0;
-    StartRoomLocationID = 0;
+    RelocateLocationID = NO_ROOM_ID;
+    StartRoomLocationID = NO_ROOM_ID;
     for (int i = 0; i < BEHAVIOR_ID_SLOTS; ++i)
     {
         IDArray[i] = 0;
@@ -130,7 +130,7 @@ void ScriptBehavior::Init(CharacterBehaviorDescription const& desc)
 {
     Destroy();
     BehaviorID = -1;
-    LocationID = (unsigned)desc.LocationID;
+    LocationID = desc.LocationID;
     CopySettings(*this, desc);
     RTCID = desc.RtcID;
 }
@@ -177,14 +177,14 @@ void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
     buf->GetVoid(&scratch, sizeof(scratch));
     BehaviorID = (int)scratch;
     buf->GetVoid(&scratch, sizeof(scratch));
-    LocationID = scratch;
+    LocationID = (BaseRoomID)scratch;
     ApplySpatial = buf->GetBool();
     Autoplay = buf->GetBool();
     GenericScript = buf->GetBool();
     buf->GetVoid(&scratch, sizeof(scratch));
-    RelocateLocationID = scratch;
+    RelocateLocationID = (BaseRoomID)scratch;
     buf->GetVoid(&scratch, sizeof(scratch));
-    StartRoomLocationID = scratch;
+    StartRoomLocationID = (BaseRoomID)scratch;
     BindSingleCharacter = buf->GetBool();
     buf->GetVoid(&scratch, sizeof(scratch));
     IDArrayCount = (int)scratch;

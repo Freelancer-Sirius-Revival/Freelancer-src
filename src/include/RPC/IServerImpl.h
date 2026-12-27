@@ -58,12 +58,12 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer
     void ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health, bool mounted, GameClientID sessionID) override;
     void ReqSetCash(int cash, GameClientID sessionID) override;
     void ReqChangeCash(int delta, GameClientID sessionID) override;
-    void BaseEnter(unsigned int baseID, GameClientID sessionID) override;
-    void BaseExit(unsigned int baseID, GameClientID sessionID) override;
-    void LocationEnter(unsigned int locationID, GameClientID sessionID) override;
-    void LocationExit(unsigned int locationID, GameClientID sessionID) override;
-    void BaseInfoRequest(unsigned int baseID, GameClientID sessionID, bool full) override;
-    void LocationInfoRequest(unsigned int locationID, GameClientID sessionID, bool full) override;
+    void BaseEnter(UniverseBaseID baseID, GameClientID sessionID) override;
+    void BaseExit(UniverseBaseID baseID, GameClientID sessionID) override;
+    void LocationEnter(BaseRoomID locationID, GameClientID sessionID) override;
+    void LocationExit(BaseRoomID locationID, GameClientID sessionID) override;
+    void BaseInfoRequest(UniverseBaseID baseID, GameClientID sessionID, bool full) override;
+    void LocationInfoRequest(BaseRoomID locationID, GameClientID sessionID, bool full) override;
     void GFObjSelect(unsigned int objectID, GameClientID sessionID) override;
     void GFGoodVaporized(const GFGoodVaporizedInfo& info, GameClientID sessionID) override;
     void MissionResponse(unsigned int offerID, pub::Controller::MissionOfferKind offerKind, bool accepted, GameClientID sessionID) override;
@@ -115,7 +115,7 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer
     unsigned int GetServerID() const override;
     const char* GetServerSig() const override;
     void DumpPacketStats(const char* name) override;
-    void Dock(const unsigned int& baseID, const GameClientID& sessionID) override;
+    void Dock(const UniverseBaseID& baseID, const GameClientID& sessionID) override;
 
     virtual void PushToServer(CDAPacket* packet);
 

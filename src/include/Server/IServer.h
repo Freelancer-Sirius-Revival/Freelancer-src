@@ -99,17 +99,17 @@ struct IServer
 
     virtual void ReqChangeCash(int delta, GameClientID sessionID) = 0;
 
-    virtual void BaseEnter(unsigned int baseID, GameClientID sessionID) = 0;
+    virtual void BaseEnter(UniverseBaseID baseID, GameClientID sessionID) = 0;
 
-    virtual void BaseExit(unsigned int baseID, GameClientID sessionID) = 0;
+    virtual void BaseExit(UniverseBaseID baseID, GameClientID sessionID) = 0;
 
-    virtual void LocationEnter(unsigned int locationID, GameClientID sessionID) = 0;
+    virtual void LocationEnter(BaseRoomID locationID, GameClientID sessionID) = 0;
 
-    virtual void LocationExit(unsigned int locationID, GameClientID sessionID) = 0;
+    virtual void LocationExit(BaseRoomID locationID, GameClientID sessionID) = 0;
 
-    virtual void BaseInfoRequest(unsigned int baseID, GameClientID sessionID, bool full) = 0;
+    virtual void BaseInfoRequest(UniverseBaseID baseID, GameClientID sessionID, bool full) = 0;
 
-    virtual void LocationInfoRequest(unsigned int locationID, GameClientID sessionID, bool full) = 0;
+    virtual void LocationInfoRequest(BaseRoomID locationID, GameClientID sessionID, bool full) = 0;
 
     virtual void GFObjSelect(unsigned int objectID, GameClientID sessionID) = 0;
 
@@ -224,7 +224,7 @@ struct IServer
     virtual void DumpPacketStats(const char* name) = 0;
 
     // The second argument is the session id.
-    virtual void Dock(const unsigned int& baseID, const GameClientID& sessionID) = 0;
+    virtual void Dock(const UniverseBaseID& baseID, const GameClientID& sessionID) = 0;
 };
 
 // The chat interface. IServerImpl implements it too.

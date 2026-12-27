@@ -369,12 +369,12 @@ bool operator!=(CharacterID const& lhs, CharacterID const& rhs)
 }
 
 // Retail: 0x062662d0
-unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name)
+BaseRoomID __cdecl MakeLocationID(UniverseBaseID baseID, char const* name)
 {
     char local[0x100];
-    _snprintf(local, sizeof(local), "%X_%s", baseID, name);
+    _snprintf(local, sizeof(local), "%X_%s", (unsigned int)baseID, name);
     local[sizeof(local) - 1] = '\0';
-    return CreateID(local);
+    return (BaseRoomID)CreateID(local);
 }
 
 // Retail: 0x0630e510

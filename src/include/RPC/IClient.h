@@ -151,31 +151,31 @@ public:
 
     // Bases and rooms. data is a MarshalBuffer image that the packet copies.
 
-    virtual void SendServerSetStartRoom(GameClientID clientID, unsigned int baseID, unsigned int roomID) = 0;
-    virtual void SendServerGFDestroyCharacter(GameClientID clientID, unsigned int roomID, unsigned int key) = 0;
+    virtual void SendServerSetStartRoom(GameClientID clientID, UniverseBaseID baseID, BaseRoomID roomID) = 0;
+    virtual void SendServerGFDestroyCharacter(GameClientID clientID, BaseRoomID roomID, unsigned int key) = 0;
     // CharacterProperties.
     virtual void SendServerGFUpdateChar(GameClientID clientID, const unsigned char* data, unsigned int size) = 0;
-    virtual void SendServerGFCompleteCharList(GameClientID clientID, unsigned int roomID) = 0;
+    virtual void SendServerGFCompleteCharList(GameClientID clientID, BaseRoomID roomID) = 0;
     // ScriptBehavior.
     virtual void SendServerGFScriptBehavior(GameClientID clientID, const unsigned char* data, unsigned int size) = 0;
-    virtual void SendServerGFDestroyScriptBehavior(GameClientID clientID, unsigned int roomID, unsigned int behaviorID) = 0;
-    virtual void SendServerGFCompleteScriptBehaviorList(GameClientID clientID, unsigned int roomID) = 0;
+    virtual void SendServerGFDestroyScriptBehavior(GameClientID clientID, BaseRoomID roomID, unsigned int behaviorID) = 0;
+    virtual void SendServerGFCompleteScriptBehaviorList(GameClientID clientID, BaseRoomID roomID) = 0;
     // AmbientScriptProperties.
     virtual void SendServerGFUpdateAmbientScript(GameClientID clientID, const unsigned char* data, unsigned int size) = 0;
-    virtual void SendServerGFDestroyAmbientScript(GameClientID clientID, unsigned int roomID, unsigned int key) = 0;
-    virtual void SendServerGFCompleteAmbientScriptList(GameClientID clientID, unsigned int roomID) = 0;
-    virtual void SendServerGFDestroyMissionComputer(GameClientID clientID, unsigned int baseID, unsigned int key) = 0;
+    virtual void SendServerGFDestroyAmbientScript(GameClientID clientID, BaseRoomID roomID, unsigned int key) = 0;
+    virtual void SendServerGFCompleteAmbientScriptList(GameClientID clientID, BaseRoomID roomID) = 0;
+    virtual void SendServerGFDestroyMissionComputer(GameClientID clientID, UniverseBaseID baseID, unsigned int key) = 0;
     // MissionVendorProperties.
     virtual void SendServerGFUpdateMissionComputer(GameClientID clientID, const unsigned char* data, unsigned int size) = 0;
-    virtual void SendServerGFCompleteMissionComputerList(GameClientID clientID, unsigned int baseID) = 0;
+    virtual void SendServerGFCompleteMissionComputerList(GameClientID clientID, UniverseBaseID baseID) = 0;
     // MissionVendorAcceptance.
     virtual void SendServerGFMissionVendorAcceptance(GameClientID clientID, const unsigned char* data, unsigned int size) = 0;
     // reason is an MVEmptyReason (Pub.h); only its low byte is sent.
     virtual void SendServerGFMissionVendorWhyEmpty(GameClientID clientID, unsigned int reason) = 0;
-    virtual void SendServerGFDestroyNewsBroadcast(GameClientID clientID, unsigned int baseID, unsigned int key) = 0;
+    virtual void SendServerGFDestroyNewsBroadcast(GameClientID clientID, UniverseBaseID baseID, unsigned int key) = 0;
     // NewsBroadcastProperties.
     virtual void SendServerGFUpdateNewsBroadcast(GameClientID clientID, const unsigned char* data, unsigned int size) = 0;
-    virtual void SendServerGFCompleteNewsBroadcastList(GameClientID clientID, unsigned int baseID) = 0;
+    virtual void SendServerGFCompleteNewsBroadcastList(GameClientID clientID, UniverseBaseID baseID) = 0;
 
     // Space objects.
 

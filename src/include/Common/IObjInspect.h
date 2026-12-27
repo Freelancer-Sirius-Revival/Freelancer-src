@@ -163,8 +163,8 @@ struct IObjInspect
     virtual int GetRank(Uint& outRank) const = 0;
     virtual int GetAffiliation(ReputationGroupID& outAffil) const = 0;
     virtual int GetType(Uint& outType) const = 0;
-    virtual int GetBase(Uint& outBase) const = 0;
-    virtual int GetDockTarget(Uint& outDock) const = 0;
+    virtual int GetBase(UniverseBaseID& outBase) const = 0;
+    virtual int GetDockTarget(UniverseBaseID& outDock) const = 0;
     virtual int GetPower(float& outPower) const = 0;
     virtual int GetZoneProps(unsigned long& outProps) const = 0;
     virtual float GetScannerInterference() const = 0;
