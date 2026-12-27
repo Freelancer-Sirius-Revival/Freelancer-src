@@ -124,3 +124,25 @@ inline constexpr UnreadName RING_NAMES[] = {
 inline constexpr UnreadName MISSION_CREATED_SOLAR_NAMES[] = {
     {READ_ELSEWHERE, "MissionCreatedNonDockableSolar", WHOLE_SECTION},
 };
+
+// Asteroid fields (CliAsteroid.cpp), read twice: first for the client, then with
+// ASTEROID_CUBE_NAMES for the field of Common. CliAsteroid.cpp reads the lines "zone" by themselves.
+inline constexpr UnreadName ASTEROID_FIELD_NAMES[] = {
+    {READ_NOWHERE, "DynamicAsteroids", "placement_offset"},
+    {READ_NOWHERE, "properties", WHOLE_SECTION},
+
+    {READ_ELSEWHERE, "Cube", WHOLE_SECTION},
+    {READ_ELSEWHERE, "DynamicAsteroids", "zone"},
+    {READ_ELSEWHERE, "Exclusion Zones", WHOLE_SECTION},
+    {READ_ELSEWHERE, "ExclusionBand", "zone"},
+    {READ_ELSEWHERE, "LootableZone", WHOLE_SECTION},
+};
+
+inline constexpr UnreadName ASTEROID_CUBE_NAMES[] = {
+    {READ_NOWHERE, "Exclusion Zones", "exclude"},
+    {READ_NOWHERE, "LootableZone", "asteroid_loot_commodity"},
+    {READ_NOWHERE, "LootableZone", "asteroid_loot_container"},
+    {READ_NOWHERE, "LootableZone", "asteroid_loot_count"},
+    {READ_NOWHERE, "LootableZone", "asteroid_loot_difficulty"},
+    {READ_ELSEWHERE, EVERY_SECTION, WHOLE_SECTION},
+};

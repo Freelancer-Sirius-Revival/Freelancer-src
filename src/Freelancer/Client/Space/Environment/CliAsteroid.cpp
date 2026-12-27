@@ -13,6 +13,7 @@
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "Common/Archetype.h"
+#include "Common/ClientFileNames.h"
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"
 #include "Common/CmnMisc.h"
@@ -275,6 +276,7 @@ void CliAsteroid::LoadExclusionBandSection(INIReader& reader)
     reader.SetState(exState);
     while (reader.ReadValue())
     {
+        reader.AcceptName();
         if (!reader.IsValue("zone"))
             continue;
         char const* nick = reader.GetValueString();
@@ -316,6 +318,7 @@ void CliAsteroid::LoadDynamicAsteroidsSection(INIReader& reader)
     bool zoneSet = false;
     while (reader.ReadValue())
     {
+        reader.AcceptName();
         if (!reader.IsValue("zone"))
             continue;
 
@@ -395,6 +398,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     else
     {
         m_Loaded = true;
+        reader.WarnUnknownNames(ASTEROID_FIELD_NAMES);
 
         INIReader::State saved;
         reader.GetState(saved);
@@ -443,6 +447,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
         if (m_CmnField != nullptr)
         {
             reader.SetState(saved);
+            reader.WarnUnknownNames(ASTEROID_CUBE_NAMES);
             m_CmnField->Load(reader, m_CubeSize);
             m_CmnField->SetFillDist((int)(
                 (double)m_FillDist * m_FillDetailScale));
