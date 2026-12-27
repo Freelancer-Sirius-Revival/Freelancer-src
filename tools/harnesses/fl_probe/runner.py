@@ -497,6 +497,95 @@ def run_net_guard_test(force_build: bool = False) -> int:
     return 0 if ok else 1
 
 
+# `steps_before` and `steps_after`: steps of another scenario around the scenario's own ones.
+STEPS_FROM_KEYS = ("steps_before", "steps_after")
+
+
+def _scenario_lines(text: str) -> tuple[list[str], dict[int, list[str]]]:
+    """The lines of a scenario without its [step_N] sections, and the lines of each step, comments
+    and blank lines left out."""
+    rest: list[str] = []
+    steps: dict[int, list[str]] = {}
+    current = rest
+    for raw_line in text.splitlines():
+        line = raw_line.split(";", 1)[0].strip()
+        if line.startswith("[") and line.endswith("]"):
+            match = re.fullmatch(r"\[\s*step_(\d+)\s*\]", line, re.IGNORECASE)
+            if match:
+                current = steps.setdefault(int(match.group(1)), [])
+                continue
+            current = rest
+        if current is rest:
+            rest.append(raw_line)
+        elif line and not line.startswith("#"):
+            current.append(line)
+    return rest, dict(sorted(steps.items()))
+
+
+def _step_value(lines: list[str], key: str) -> str:
+    return next((value.strip() for name, _, value in (line.partition("=") for line in lines)
+                 if name.strip().lower() == key), "")
+
+
+def _other_steps(scenario_path: Path, key: str, value: str) -> dict[int, list[str]]:
+    """The steps that `steps_before` or `steps_after` names, with their numbers in that scenario."""
+    parts = [part.strip() for part in value.split(",")]
+    if len(parts) not in (2, 3) or not all(parts):
+        raise ValueError(f"{key} = {value}: needs <scenario>, <event> or <scenario>, <first event>, <last event>")
+    path = scenario_path.parent / parts[0]
+    text = path.read_text(encoding="utf-8")
+    rest, steps = _scenario_lines(text)
+    if any(line.partition("=")[0].strip().lower() in STEPS_FROM_KEYS for line in rest):
+        raise ValueError(f"{key} = {value}: {parts[0]} has steps of another scenario itself")
+    numbers = list(steps)
+
+    def position(event: str) -> int:
+        for index, number in enumerate(numbers):
+            if _step_value(steps[number], "action").lower() == "wait_event" and \
+                    _step_value(steps[number], "event").lower() == event.lower():
+                return index
+        raise ValueError(f"{key} = {value}: no step of {parts[0]} waits for {event}")
+
+    first = position(parts[1]) + 1 if key == "steps_after" or len(parts) == 3 else 0
+    last = position(parts[-1]) if key == "steps_before" or len(parts) == 3 else len(numbers) - 1
+    if last < first:
+        raise ValueError(f"{key} = {value}: no steps")
+    return {number: steps[number] for number in numbers[first:last + 1]}
+
+
+def joined_scenario(scenario_path: Path) -> str:
+    """The text of the scenario. With `steps_before` or `steps_after` it has the steps of the other
+    scenario too, and all steps have new numbers."""
+    text = scenario_path.read_text(encoding="utf-8")
+    values = {name.strip().lower(): value.split(";", 1)[0].strip()
+              for name, sep, value in (line.partition("=") for line in text.splitlines())
+              if sep and name.strip().lower() in STEPS_FROM_KEYS}
+    if not values:
+        return text
+    rest, own = _scenario_lines(text)
+    groups = [own]
+    if "steps_before" in values:
+        groups.insert(0, _other_steps(scenario_path, "steps_before", values["steps_before"]))
+    if "steps_after" in values:
+        groups.append(_other_steps(scenario_path, "steps_after", values["steps_after"]))
+    lines = rest
+    next_number = 0
+    for steps in groups:
+        renumbered = {number: next_number + index for index, number in enumerate(steps)}
+        next_number += len(steps)
+        for number, step in steps.items():
+            lines += ["", f"[step_{renumbered[number]}]"]
+            for line in step:
+                name, _, value = line.partition("=")
+                if name.strip().lower() == "retry_from":
+                    target = int(value)
+                    if target not in renumbered:
+                        raise ValueError(f"{scenario_path.name}: retry_from = {target} names a step that is left out")
+                    line = f"retry_from = {renumbered[target]}"
+                lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
 def parse_scenario(scenario_path: Path) -> dict[str, Any]:
     probe_meta: dict[str, str] = {}
     stage_files: list[str] = []
@@ -513,8 +602,7 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
     cur_section = ""
     cur_step: dict[str, str] | None = None
 
-    raw = scenario_path.read_text(encoding="utf-8")
-    for raw_line in raw.splitlines():
+    for raw_line in joined_scenario(scenario_path).splitlines():
         line = raw_line.split(";", 1)[0].strip()
         if not line or line.startswith("#"):
             continue
@@ -3272,6 +3360,11 @@ def _run_scenario(
 
     env = os.environ.copy()
     env["FL_PROBE_SCENARIO"] = str(scenario_path)
+    # With the steps of another scenario the probe reads a file that has them all.
+    if any(key in probe_meta for key in STEPS_FROM_KEYS):
+        joined_path = log_dir / f"{file_stem}.joined.ini"
+        joined_path.write_text(joined_scenario(scenario_path), encoding="utf-8")
+        env["FL_PROBE_SCENARIO"] = str(joined_path)
     env["FL_PROBE_SCENARIO_REL"] = scenario_rel
     env["FL_PROBE_LOG"] = str(log_path)
     env["FL_PROBE_TRACE"] = str(trace_path)
