@@ -39,9 +39,13 @@
 #include <wchar.h>
 #include <windows.h>
 
-CWinfactory<CNNMissionVendor> g_NNMissionVendorFactory("NN_MissionVendor");
+namespace
+{
+    CWinfactory<CNNMissionVendor> s_NNMissionVendorFactory("NN_MissionVendor");
 
-MVEmptyReason g_MissionVendorNoMissionsReason = MV_EMPTY_REASON_NONE;
+    // Why the board is empty. Kept while the board is closed.
+    MVEmptyReason s_NoMissionsReason = MV_EMPTY_REASON_NONE;
+} // namespace
 
 namespace
 {
@@ -98,7 +102,7 @@ namespace
     {
         if (GetPlayerShipArchetypeID() == 0)
             return IDS_FUNCTION_NEEDS_SHIP;
-        switch (g_MissionVendorNoMissionsReason)
+        switch (s_NoMissionsReason)
         {
         case MV_EMPTY_REASON_NONE: return IDS_NO_MISSIONS_COME_BACK_LATER;
         case MV_EMPTY_REASON_REPUTATION: return IDS_NO_MISSIONS_REPUTATION;
@@ -607,6 +611,11 @@ void CNNMissionVendor::CloseWindow()
 {
     CNavBar::CloseBarService(false);
     CWin3D::DeleteTree(this);
+}
+
+void CNNMissionVendor::OnNoMissions(MVEmptyReason reason)
+{
+    s_NoMissionsReason = reason;
 }
 
 // The board closes in the next Update, not from inside of the message handler.

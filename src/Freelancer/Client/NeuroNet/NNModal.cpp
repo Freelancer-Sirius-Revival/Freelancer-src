@@ -23,6 +23,7 @@
 #include "NNMainButton.h"
 #include "NNMessaging.h"
 #include "NeuroNet/Economy/NNTrade.h"
+#include "NeuroNet/Missions/NNMissionMessage.h"
 #include "NeuroNet/Missions/NNStoryStar.h"
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/TextScratch.h"
@@ -89,27 +90,12 @@ bool NNMainButtonHasActivePanel()
     return g_NNMainButton->HasActivePanel();
 }
 
-CWinControl* g_NNMissionMessage = nullptr;
-
-// Retail: 0x0048a130
-void NNMissionMessageDestroy()
-{
-    // The destructor of the window clears the pointer.
-    CWinControl* const window = g_NNMissionMessage;
-    if (window == nullptr)
-        return;
-    g_NNScreenUp = false;
-    CWin3D::DeleteTree(window);
-}
-
-bool g_NNStoryStarKeepPending = false;
-
 // Retail: 0x0045a100
 void NNSystemInit(bool createMainButton)
 {
     if (g_NNMainButton != nullptr)
         return;
-    g_NNStoryStarKeepPending = false;
+    StoryStarForgetRespawn();
     KnowledgeMapCreate(); // interface\KnowledgeMap.ini
     InfocardMapCreate();  // interface\InfocardMap.ini
     if (createMainButton)

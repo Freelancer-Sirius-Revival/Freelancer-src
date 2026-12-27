@@ -24,10 +24,10 @@
 #include <wchar.h>
 #include <windows.h>
 
-CWinfactory<CNNPrompt> g_NNPromptFactory("NN_Prompt");
-
 namespace
 {
+    CWinfactory<CNNPrompt> s_NNPromptFactory("NN_Prompt");
+
     char const PROMPT_FRAME_MESH[] = "Interface\\NeuroNet\\errorexplanation.cmp";
     char const PROMPT_EXIT_MESH[] = "Interface\\NeuroNet\\Inventory\\X.3db";
     wchar_t const PROMPT_EDIT_SEED[] = L" ";

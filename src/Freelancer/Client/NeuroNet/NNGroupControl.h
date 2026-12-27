@@ -1,5 +1,5 @@
 // The window for group invitations and trade requests. ChatInit creates the only one and keeps it
-// in g_ChatGroupControl.
+// in ChatState::GroupControl.
 //
 // Retail: freelancer.exe, Client\nn\NN_Chat.cpp, class NN_GroupControl.
 

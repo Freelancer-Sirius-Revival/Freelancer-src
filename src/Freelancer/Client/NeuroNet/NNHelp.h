@@ -41,16 +41,12 @@ private:
     CNNHelp& operator=(CNNHelp const&) = delete;
 };
 
-// Appends the lists whose flag is set. Commodities are listed with their price: those in stock at
+// Appends the lists whose flag is set, except those that [InfoCard] base_commodities, base_equipment
+// and base_ships switch off. Commodities are listed with their price: those in stock at
 // or below good_buy, and those that the base buys at or above good_sell. Ammunition is left out.
 // The prices vary at random with the price variance of the base.
 void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, bool commodities,
                            bool equipment, bool ships);
-
-// [InfoCard] base_commodities, base_equipment and base_ships.
-extern bool g_InfoCardBaseCommodities;
-extern bool g_InfoCardBaseEquipment;
-extern bool g_InfoCardBaseShips;
 
 // By the name of the equipment. A good without equipment has an empty name.
 void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods);

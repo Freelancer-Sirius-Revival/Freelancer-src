@@ -8,7 +8,6 @@
 #include "Common/FmtStr.h"
 #include "Server/Pub.h" // MissionObjectiveState, RmMissionType
 
-#include <map>
 #include <vector>
 
 struct IObjRW;
@@ -45,8 +44,6 @@ struct BestPath
     RmMissionType MissionType;
 };
 
-extern std::map<unsigned, BestPath> g_BestPaths;
-
 // The BestPath functions use the first mission.
 int BestPathGetWaypointCount();
 
@@ -55,6 +52,9 @@ BestPathWaypoint* BestPathGetWaypoint(int index);
 
 // Null without a mission.
 BestPath* BestPathGetFirst();
+
+// Forgets the objectives of all missions.
+void BestPathClear();
 
 // -1 when every waypoint is complete.
 int BestPathFirstIncompleteWaypoint();

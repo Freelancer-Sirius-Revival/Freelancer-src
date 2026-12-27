@@ -1253,7 +1253,7 @@ void CHUD_Status::UpdateCancelCaption()
 void CHUD_Status::UpdateRepairBatteryCounts()
 {
     wchar_t text[0x20];
-    EquipDesc const* const repair = FindPlayerNonMissionEquip(g_NanobotArchID);
+    EquipDesc const* const repair = FindPlayerNonMissionEquip(NANOBOT_ARCH_ID);
     int repairCount = 0;
     if (repair != nullptr)
     {
@@ -1266,7 +1266,7 @@ void CHUD_Status::UpdateRepairBatteryCounts()
     swprintf(text, _countof(text), L"%d", repairCount);
     m_RepairCountText->SetText(text);
 
-    EquipDesc const* const battery = FindPlayerNonMissionEquip(g_ShieldBatteryArchID);
+    EquipDesc const* const battery = FindPlayerNonMissionEquip(SHIELD_BATTERY_ARCH_ID);
     int batteryCount = 0;
     if (battery != nullptr)
     {
@@ -1461,7 +1461,7 @@ namespace
     // False without nanobots or damage.
     bool UseNanobots(IObjRW* player, CShip const* ship)
     {
-        EquipDesc const* const repair = FindPlayerNonMissionEquip(g_NanobotArchID);
+        EquipDesc const* const repair = FindPlayerNonMissionEquip(NANOBOT_ARCH_ID);
         if (repair == nullptr || ship->GetRelativeHealth() == 1.0f)
         {
             return false;
@@ -1474,7 +1474,7 @@ namespace
     // False without batteries or a damaged shield.
     bool UseShieldBatteries(IObjRW* player, CShip const* ship)
     {
-        EquipDesc const* const battery = FindPlayerNonMissionEquip(g_ShieldBatteryArchID);
+        EquipDesc const* const battery = FindPlayerNonMissionEquip(SHIELD_BATTERY_ARCH_ID);
         if (battery == nullptr)
         {
             return false;
@@ -1638,7 +1638,7 @@ namespace
         if (contents->Volume == 0.0f)
             return ZERO_VOLUME_LOOT_VALUE;
         unsigned const contentsID = contents->GetID();
-        if (contentsID == g_NanobotArchID || contentsID == g_ShieldBatteryArchID)
+        if (contentsID == NANOBOT_ARCH_ID || contentsID == SHIELD_BATTERY_ARCH_ID)
             return REPAIR_LOOT_VALUE;
         CGoodInfo const* const good = GoodList::FindByID(Arch2Good(contentsID));
         return good != nullptr ? good->Price : 0.0f;

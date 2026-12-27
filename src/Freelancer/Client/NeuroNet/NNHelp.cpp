@@ -54,14 +54,10 @@
 #include <wchar.h>
 #include <windows.h>
 
-CWinfactory<CNNHelp> g_NNHelpFactory("NN_Help");
-
-bool g_InfoCardBaseCommodities = true;
-bool g_InfoCardBaseEquipment = true;
-bool g_InfoCardBaseShips = true;
-
 namespace
 {
+    CWinfactory<CNNHelp> s_NNHelpFactory("NN_Help");
+
     char const INFO_WINDOW_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
     char const CLOSE_BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
 
@@ -73,6 +69,10 @@ namespace
 
     // [Waypoint] player_waypoint_label_ids.
     int s_PlayerWaypointLabelIDs = IDS_PLAYER_WAYPOINT;
+    // [InfoCard] base_commodities, base_equipment and base_ships.
+    bool s_InfoCardBaseCommodities = true;
+    bool s_InfoCardBaseEquipment = true;
+    bool s_InfoCardBaseShips = true;
 
     const DecompExtended::Key INFO_CARD_KEYS[] = {
         DecompExtended::Int("Waypoint", "player_waypoint_label_ids", &s_PlayerWaypointLabelIDs,
@@ -80,15 +80,15 @@ namespace
                           "Label of a player waypoint's information text, followed by the "
                           "waypoint's number.")
             .Range(0.0, 1048575.0),
-        DecompExtended::Bool("InfoCard", "base_commodities", &g_InfoCardBaseCommodities, true,
+        DecompExtended::Bool("InfoCard", "base_commodities", &s_InfoCardBaseCommodities, true,
                            DecompExtended::SIDE_CLIENT,
                            "The information window and the nav map's infocard list the "
                            "commodities a visited base sells and buys."),
-        DecompExtended::Bool("InfoCard", "base_equipment", &g_InfoCardBaseEquipment, true,
+        DecompExtended::Bool("InfoCard", "base_equipment", &s_InfoCardBaseEquipment, true,
                            DecompExtended::SIDE_CLIENT,
                            "The information window and the nav map's infocard list the "
                            "equipment a visited base sells."),
-        DecompExtended::Bool("InfoCard", "base_ships", &g_InfoCardBaseShips, true,
+        DecompExtended::Bool("InfoCard", "base_ships", &s_InfoCardBaseShips, true,
                            DecompExtended::SIDE_CLIENT,
                            "The information window and the nav map's infocard list the ships "
                            "a visited base sells."),
@@ -397,13 +397,11 @@ namespace
         if (!InfocardMapFind((unsigned)idsInfo, &entry))
             return;
 
-        // A list needs its key, its visit flag and its value in InfocardMap.ini.
-        bool const commodities = g_InfoCardBaseCommodities &&
-                                 (visitFlags & VISIT_COMMODITIES) != 0 && entry->ShowCommodities;
-        bool const equipment = g_InfoCardBaseEquipment && (visitFlags & VISIT_EQUIPMENT) != 0 &&
-                               entry->ShowEquipment;
-        bool const ships =
-            g_InfoCardBaseShips && (visitFlags & VISIT_SHIPS) != 0 && entry->ShowShips;
+        // A list needs its visit flag and its value in InfocardMap.ini.
+        bool const commodities =
+            (visitFlags & VISIT_COMMODITIES) != 0 && entry->ShowCommodities;
+        bool const equipment = (visitFlags & VISIT_EQUIPMENT) != 0 && entry->ShowEquipment;
+        bool const ships = (visitFlags & VISIT_SHIPS) != 0 && entry->ShowShips;
         NNHelpAppendBaseGoods(&card, baseID, commodities, equipment, ships);
 
         if ((visitFlags & VISIT_EXTRA_INFO) != 0 && entry->ExtraIDs != 0)
@@ -544,10 +542,10 @@ namespace
         if (!InfocardMapFind(infocard, &entry) || dockBase == 0)
             return;
 
-        // Only the keys and the visit flags choose the lists here.
-        bool const commodities = g_InfoCardBaseCommodities && (visit & VISIT_COMMODITIES) != 0;
-        bool const equipment = g_InfoCardBaseEquipment && (visit & VISIT_EQUIPMENT) != 0;
-        bool const ships = g_InfoCardBaseShips && (visit & VISIT_SHIPS) != 0;
+        // Only the visit flags choose the lists here.
+        bool const commodities = (visit & VISIT_COMMODITIES) != 0;
+        bool const equipment = (visit & VISIT_EQUIPMENT) != 0;
+        bool const ships = (visit & VISIT_SHIPS) != 0;
         NNHelpAppendBaseGoods(&card, dockBase, commodities, equipment, ships);
         AppendText(card, LINE_BREAK);
         if ((visit & VISIT_EXTRA_INFO) != 0 && entry->ExtraIDs != 0)
@@ -587,10 +585,13 @@ void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods)
 
 // All lists use one market, because its prices vary at random.
 // Retail: 0x00476080
-void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, bool commoditiesFlag,
+void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, bool commodities,
                            bool equipment, bool ships)
 {
-    if (!commoditiesFlag && !equipment && !ships)
+    commodities = commodities && s_InfoCardBaseCommodities;
+    equipment = equipment && s_InfoCardBaseEquipment;
+    ships = ships && s_InfoCardBaseShips;
+    if (!commodities && !equipment && !ships)
         return;
 
     // A base without a file in universe.ini has no data.
@@ -605,7 +606,7 @@ void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, bool commod
 
     if (ships)
         AppendShipsForSale(*card, market);
-    if (commoditiesFlag)
+    if (commodities)
     {
         AppendCommoditiesSelling(*card, market);
         AppendCommoditiesBuying(*card, market);

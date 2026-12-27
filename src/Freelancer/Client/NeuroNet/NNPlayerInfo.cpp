@@ -49,12 +49,13 @@
 #include <string.h>
 #include <wchar.h>
 
-CWinfactory<CNNPlayerInfo> g_NNPlayerInfoFactory("NN_PlayerInfo");
-
-CNNPlayerInfo* g_NNPlayerInfo = nullptr;
-
 namespace
 {
+    CWinfactory<CNNPlayerInfo> s_NNPlayerInfoFactory("NN_PlayerInfo");
+
+    // The open window, or null.
+    CNNPlayerInfo* s_NNPlayerInfo = nullptr;
+
     char const INFO_WINDOW_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
     char const CLOSE_BUTTON_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
     char const UNFRIENDLY_BAR_MESH[] = "Interface\\NeuroNet\\Inventory\\PSTAT_grandienthate.3db";
@@ -184,13 +185,13 @@ CNNPlayerInfo::CNNPlayerInfo()
         SetPlayerVisitFlags(Reputation::GetID(groupName), VISIT_SHOWN | VISIT_FACTION, true);
     }
 
-    g_NNPlayerInfo = this;
+    s_NNPlayerInfo = this;
 }
 
 // Retail: 0x004a7870
 CNNPlayerInfo::~CNNPlayerInfo()
 {
-    g_NNPlayerInfo = nullptr;
+    s_NNPlayerInfo = nullptr;
 }
 
 void CNNPlayerInfo::CreateFactionRow(int index)
@@ -644,6 +645,6 @@ void NNPlayerInfoOnPlayerStats(PlayerStatsHeader const* stats, PlayerStatsShipKi
 {
     StorePlayerReputations(reputations, stats->ReputationCount);
     CNNDealer::RefreshBaseFeeling();
-    if (g_NNPlayerInfo != nullptr)
-        g_NNPlayerInfo->OnPlayerStats(stats, shipKills, reputations);
+    if (s_NNPlayerInfo != nullptr)
+        s_NNPlayerInfo->OnPlayerStats(stats, shipKills, reputations);
 }

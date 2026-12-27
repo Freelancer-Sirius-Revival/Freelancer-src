@@ -33,9 +33,7 @@ enum BuyLimitReason
     BUY_REASON_AMMO_LIMIT = 11          // the player has MAX_PLAYER_AMMO already
 };
 
-// [Dealer] rank_requirement and rank_requirement_in_multiplayer: the dealers refuse goods and ships
-// above the player's rank.
-extern bool g_DealerRankRequirement;
+// [Dealer] rank_requirement_in_multiplayer: the rank requirement applies in multiplayer too.
 extern bool g_DealerRankRequirementInMultiplayer;
 
 bool DealerRankRequirementApplies();
@@ -76,21 +74,13 @@ enum DealerClassBit : unsigned int
     DEALER_CLASS_ARMOR = 1u << (Archetype::A_CLASS_ARMOR - Archetype::A_CLASS_COMMODITY),
 };
 
-// 0 for a class without a bit.
-unsigned int DealerClassBitOf(int classType);
+// [ShipDealer] classes_left_on_old_ship: whether equipment of the class stays on the old ship when
+// the player buys a new one.
+bool DealerClassStaysOnOldShip(int classType);
 
-// [ShipDealer] classes_left_on_old_ship: DealerClassBit values.
-extern unsigned int g_ClassesLeftOnOldShip;
-
-// [Dealer] reputation_too_low_ids.
-extern int g_ReputationTooLowIDs;
-
-// [Dealer] show_reputation_requirement: the message names the required reputation and replaces
-// g_ReputationTooLowIDs.
-extern bool g_DealerShowsReputationRequirement;
-
-// feelingRequired from -1 to 1 is shown as -100 to 100.
-void SetReputationRequirementText(CWinControl* text, float feelingRequired);
+// The message for a reputation that is too low. With [Dealer] show_reputation_requirement it names
+// the required reputation; feelingRequired from -1 to 1 is shown as -100 to 100.
+void SetReputationTooLowText(CWinControl* text, float feelingRequired);
 
 class CNNDealer : public CNNInventory
 {

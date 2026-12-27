@@ -367,7 +367,8 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_SubTitle->AppendJustify(TEXT_JUSTIFY_LEFT);
     m_SubTitle->AppendReference(m_SubTitleText);
     m_SubTitle->AppendParagraph();
-    m_SubTitle->AppendContent(g_InternetServerList ? m_SubTitleInternet : m_SubTitleLan);
+    m_SubTitle->AppendContent(g_LoginMgr.IsInternetServerList() ? m_SubTitleInternet
+                                                                 : m_SubTitleLan);
     m_Refresh->SetInteractive(true);
 
     m_ServerTable->ClearRowsFrom(1);

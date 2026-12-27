@@ -159,6 +159,9 @@ public:
     CharacterSet::CharacterInfo* CharacterAt(int index);
     void Reset();
     void ResetServerLists();
+    // The player's choice between the lists of LAN and internet servers. Also resets the lists.
+    void ChooseServerList(bool internet);
+    bool IsInternetServerList() const { return m_InternetServerList; }
     // WinMain's "-S host:port": false for a null argument or a failed strdup; with a ':' (the
     // last one) a default ServerInfo whose Address is the widened host, IpAddress
     // ntohl(inet_addr(host)) and one port atoi(port) is appended to m_DirectServers; true
@@ -170,7 +173,7 @@ public:
     // False unless server.AddressValid and server.SessionValid are set; otherwise
     // m_CurrentServer = server, true.
     bool SetCurrentServer(ServerInfo const& server);
-    // With the internet list picked (g_InternetServerList) and no Gun yet: a CGunWrapper on
+    // With the internet list chosen (ChooseServerList) and no Gun yet: a CGunWrapper on
     // "gundll.dll" for m_ListServerHost:m_ListServerPort, request count 0. Always true.
     bool CreateGun();
     // Without a connected browser: false. With one, the first time only (m_ServerListPage == 0):
@@ -239,6 +242,8 @@ public:
     void SetCharacterInfoArrived(bool value) { m_CharacterInfoArrived = value; }
     wchar_t const* GetSelectCharacterName() const { return m_SelectCharacterName; }
     unsigned int GetServerListPage() const { return m_ServerListPage; }
+    // The server DLL for single player.
+    char const* GetLocalServerModule() const { return m_LocalServerModule.c_str(); }
 
 private:
     // The steps of PingServers; now is its timeGetTime.
@@ -278,6 +283,8 @@ private:
     unsigned int m_ServerListPage;
     LoginHistory m_Logins;
     unsigned int m_InFlightDirectEnums;
+    bool m_InternetServerList;                        // not changed by Reset
+    std::string m_LocalServerModule;                  // [Freelancer] local_server
 };
 
 extern CLoginMgr g_LoginMgr;
@@ -288,14 +295,6 @@ extern bool g_ServerConnected;
 extern bool g_CommandLineG;         // "+G" on the command line (Main.cpp)
 extern IServer* g_Server;
 extern IChatServer* g_ChatServer;
-extern long g_ConnectResult;         // set by HandleConnectError
-extern char g_LocalServerDll[32];    // "Server.dll", or [Freelancer] local_server
-
-// The LAN / INTERNET pick of TypeSelect's multiplayer prompt: the first is set, the second
-// to (choice == INTERNET). Read by PingServers (LAN enumeration), CreateGun and
-// PageServerSelect.
-extern bool g_EnumerateLanHosts;   // set at the start
-extern bool g_InternetServerList;  // set at the start
 
 // Pump the server for up to spTimeout seconds. In multiplayer, show a cancellable dialog
 // after mpTimeout seconds. Both timeouts count from the start of the request.

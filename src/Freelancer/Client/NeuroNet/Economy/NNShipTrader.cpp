@@ -42,10 +42,10 @@
 #include <wchar.h>
 #include <windows.h>
 
-CWinfactory<CNNShipTrader> g_NNShipTraderFactory("NN_ShipTrader");
-
 namespace
 {
+    CWinfactory<CNNShipTrader> s_NNShipTraderFactory("NN_ShipTrader");
+
     // A ship_class outside of 0 to 3 is shown as class 0.
     constexpr int SHIP_CLASS_COUNT = 4;
     constexpr unsigned UNMARKED_DRAW_LAYER = 0;
@@ -722,14 +722,9 @@ void CNNShipTrader::UpdateBuyControls()
     }
     else if (offer.Status == SHIP_OFFER_REPUTATION_TOO_LOW)
     {
-        if (g_DealerShowsReputationRequirement)
-        {
-            ClientMarket const* const market =
-                GetClientLocationBaseMarket(GetClientLocationCurrentBase());
-            SetReputationRequirementText(m_ErrorHelp, ClientMarketGetMinRep(market, offer.GoodID));
-        }
-        else
-            m_ErrorHelp->SetTextIDs(g_ReputationTooLowIDs);
+        ClientMarket const* const market =
+            GetClientLocationBaseMarket(GetClientLocationCurrentBase());
+        SetReputationTooLowText(m_ErrorHelp, ClientMarketGetMinRep(market, offer.GoodID));
         m_ErrorHelp->Show();
         m_BuyButton->Hide();
         m_BuyText->Hide();

@@ -5,8 +5,8 @@
 
 #pragma once
 
-// Stores the DirectPlay connect HRESULT in g_ConnectResult. remoteserver.dll imports it by name
-// and calls it from its CDPClient::OnConnect override whenever the HRESULT is non-zero.
+// Stores the DirectPlay connect HRESULT for WaitForServerResponse. remoteserver.dll imports it by
+// name and calls it from its CDPClient::OnConnect override whenever the HRESULT is non-zero.
 // Undecorated export, hence extern "C".
 extern "C" __declspec(dllexport) void __cdecl HandleConnectError(long result);
 

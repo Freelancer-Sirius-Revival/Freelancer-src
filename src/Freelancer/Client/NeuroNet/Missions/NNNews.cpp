@@ -48,10 +48,10 @@
 #include <wctype.h>
 #include <windows.h>
 
-CWinfactory<CNNNews> g_NNNewsFactory("NN_News");
-
 namespace
 {
+    CWinfactory<CNNNews> s_NNNewsFactory("NN_News");
+
     char const NO_MATERIAL_IN_NEWS_VENDOR[] = "%s(%d) : *** ERROR: Cannot find material %s in News Vendor";
     char const NO_STRING_FOR_GOOD[] = "%s(%d) : *** WARNING: Failed to find string resource %d for good %s\n";
     char const VIDEO_MATERIAL_NAME[] = "MV_vidmaterial";

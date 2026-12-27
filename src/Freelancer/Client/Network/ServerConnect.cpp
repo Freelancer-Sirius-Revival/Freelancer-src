@@ -28,10 +28,6 @@
 IServer* g_Server = nullptr;
 IChatServer* g_ChatServer = nullptr;
 
-// "Server.dll", overwritten (at most 31 characters) by [Freelancer] local_server in
-// CLoginMgr::LoadConfig.
-char g_LocalServerDll[32] = "Server.dll";
-
 // Types and helpers local to this file.
 namespace
 {
@@ -125,7 +121,7 @@ bool StartServer(char const* iniPath)
 
     if (SinglePlayer())
     {
-        LoadServerModule(g_LocalServerDll);
+        LoadServerModule(g_LoginMgr.GetLocalServerModule());
         SetMultiPlayer(false);
     }
     else

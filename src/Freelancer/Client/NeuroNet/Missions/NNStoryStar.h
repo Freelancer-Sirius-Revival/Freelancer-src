@@ -125,15 +125,16 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
 };
 
-// Null while the window is closed.
-extern CMissionObjectiveWindow* g_MissionObjectiveWindow;
-
 void StoryStarSetRankUp(int rank);
 void StoryStarForgetLastObjective();
 // Shows the last objective again when no other one waits.
 void StoryStarRequeueLastObjective();
-// Removes the banner and, unless g_NNStoryStarKeepPending is set, the objectives.
+// Removes the banner and, except after a respawn, the objectives.
 void StoryStarReset();
+// From now on StoryStarReset removes the objectives again.
+void StoryStarForgetRespawn();
+// The banner of an objective or a new rank is on the screen.
+bool StoryStarIsBannerOpen();
 // type is a MISSION_MSG_* value.
 void StoryStarOnMissionMessage(FmtStr const* text, int type);
 // An objective with the same text as the last one is not added.

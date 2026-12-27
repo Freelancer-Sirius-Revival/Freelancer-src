@@ -20,12 +20,14 @@
 #include "RPC/IClientArgs.h"
 
 #include <cstring>
+#include <map>
 #include <utility>
-
-std::map<unsigned, BestPath> g_BestPaths;
 
 namespace
 {
+    // By mission id.
+    std::map<unsigned, BestPath> s_BestPaths;
+
     // The object of the base that the last base marker named. It is searched for once per base, and
     // only while the player is in the system of the base.
     BaseWatcher s_BestPathBaseWatcher;
@@ -97,9 +99,9 @@ namespace
 // Retail: 0x004c4fb0
 int BestPathGetWaypointCount()
 {
-    if (g_BestPaths.empty())
+    if (s_BestPaths.empty())
         return 0;
-    BestPath const& path = g_BestPaths.begin()->second;
+    BestPath const& path = s_BestPaths.begin()->second;
     if (path.Waypoints.empty())
         return 0;
     return (int)path.Waypoints.size();
@@ -108,11 +110,11 @@ int BestPathGetWaypointCount()
 // Retail: 0x004c4ff0
 BestPathWaypoint* BestPathGetWaypoint(int index)
 {
-    if (g_BestPaths.empty())
+    if (s_BestPaths.empty())
         return nullptr;
     if (index < 0)
         return nullptr;
-    BestPath& path = g_BestPaths.begin()->second;
+    BestPath& path = s_BestPaths.begin()->second;
     if (path.Waypoints.empty())
         return nullptr;
     if ((unsigned)index >= (unsigned)path.Waypoints.size())
@@ -123,9 +125,14 @@ BestPathWaypoint* BestPathGetWaypoint(int index)
 // Retail: 0x004c5040
 BestPath* BestPathGetFirst()
 {
-    if (g_BestPaths.empty())
+    if (s_BestPaths.empty())
         return nullptr;
-    return &g_BestPaths.begin()->second;
+    return &s_BestPaths.begin()->second;
+}
+
+void BestPathClear()
+{
+    s_BestPaths.clear();
 }
 
 // Retail: 0x004c5490
@@ -145,9 +152,9 @@ int BestPathFirstIncompleteWaypoint()
 // Retail: 0x004c58e0
 bool BestPathHasText()
 {
-    if (g_BestPaths.empty())
+    if (s_BestPaths.empty())
         return false;
-    BestPath const& path = g_BestPaths.begin()->second;
+    BestPath const& path = s_BestPaths.begin()->second;
     if (path.Waypoints.empty())
         return false;
     unsigned const madLibID = path.Text.GetMadLibID();
@@ -215,7 +222,7 @@ void BestPathObjectivesChanged()
 {
     g_NavMapEvents.RouteChanged = true;
     g_HUDContactListRefreshRequested = true;
-    if (g_BestPaths.empty())
+    if (s_BestPaths.empty())
         return;
 
     ResetPlayerWaypoints();
@@ -237,8 +244,8 @@ void BestPathObjectivesChanged()
 void BestPathReplaceObjective(ServerReplaceMissionObjectiveInfo const* info)
 {
     // An unknown mission or index is ignored.
-    std::map<unsigned, BestPath>::iterator const it = g_BestPaths.find(info->MissionID);
-    if (it == g_BestPaths.end())
+    std::map<unsigned, BestPath>::iterator const it = s_BestPaths.find(info->MissionID);
+    if (it == s_BestPaths.end())
         return;
     if (info->ObjectiveIndex >= it->second.Waypoints.size())
         return;
@@ -251,7 +258,7 @@ void BestPathReplaceObjective(ServerReplaceMissionObjectiveInfo const* info)
 // Retail: 0x005a5bc0
 void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
 {
-    g_BestPaths.clear();
+    s_BestPaths.clear();
 
     // An empty objective does not replace the waypoints of the player.
     unsigned const titleMadLib = info->Title.GetMadLibID();
@@ -263,7 +270,7 @@ void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
     if (info->Count != 0)
     {
         std::pair<std::map<unsigned, BestPath>::iterator, bool> const inserted =
-            g_BestPaths.insert(std::make_pair(info->MissionID, BestPath()));
+            s_BestPaths.insert(std::make_pair(info->MissionID, BestPath()));
         BestPath& path = inserted.first->second;
 
         unsigned count = info->Count;
@@ -296,8 +303,8 @@ void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
 // Retail: 0x005a5e80
 void BestPathSetObjectiveState(ServerMissionObjectiveStateInfo const* info)
 {
-    std::map<unsigned, BestPath>::iterator const it = g_BestPaths.find(info->MissionID);
-    if (it == g_BestPaths.end())
+    std::map<unsigned, BestPath>::iterator const it = s_BestPaths.find(info->MissionID);
+    if (it == s_BestPaths.end())
         return;
     if (info->ObjectiveIndex >= it->second.Waypoints.size())
         return;

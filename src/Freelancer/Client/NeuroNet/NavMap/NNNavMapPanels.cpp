@@ -196,7 +196,7 @@ bool CNNNavMap::CanAbortMission()
 // Retail: 0x0049a580
 void CNNNavMap::RefreshMissionInfo()
 {
-    BestPath const* const path = g_BestPaths.empty() ? nullptr : &g_BestPaths.begin()->second;
+    BestPath const* const path = BestPathGetFirst();
     if (path == nullptr)
     {
         m_AbortMissionButton->Hide();

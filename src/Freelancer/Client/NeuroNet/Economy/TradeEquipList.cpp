@@ -21,9 +21,6 @@
 #include <stdio.h>
 #include <wchar.h>
 
-char g_TradeWidgetName[0x400];
-int g_TradeWidgetNameCounter = 0;
-
 namespace
 {
     constexpr int INFO_CARD_HIT_PRIORITY = 1000;
@@ -72,10 +69,13 @@ namespace
     }
 } // namespace
 
-void FormatTradeWidgetName(char const* base)
+std::string UniqueTradeControlName(char const* base)
 {
-    sprintf(g_TradeWidgetName, "%s-%06d", base, g_TradeWidgetNameCounter);
-    ++g_TradeWidgetNameCounter;
+    static int nextNumber = 0;
+    char number[16];
+    sprintf(number, "-%06d", nextNumber);
+    ++nextNumber;
+    return std::string(base) + number;
 }
 
 // Without a good and an archetype the ids stay unchanged.
@@ -164,10 +164,10 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
         at.y = base.y + 0.021f;
         at.z = position->z;
         zero = {0.0f, 0.0f, 0.0f};
-        FormatTradeWidgetName("InfoCard");
         InfoCard = parent->CreateButtonControl(
-            BUTTON_FLAG_NO_Z_ENABLE, g_TradeWidgetName, QUESTION_MESH, QUESTION_MESH, nullptr,
-            nullptr, &at, nullptr, &zero, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
+            BUTTON_FLAG_NO_Z_ENABLE, UniqueTradeControlName("InfoCard").c_str(), QUESTION_MESH,
+            QUESTION_MESH, nullptr, nullptr, &at, nullptr, &zero, NO_TOOL_TIP, NO_TOOL_TIP,
+            NO_COMMAND);
         InfoCard->SetOwnerData(this);
         InfoCard->HalfExtentsFromMesh();
         InfoCard->HitPriority = INFO_CARD_HIT_PRIORITY;
@@ -179,11 +179,10 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     }
 
     zero = {0.0f, 0.0f, 0.0f};
-    FormatTradeWidgetName("InfoFrame");
     InfoFrame = parent->CreateButtonControl(BUTTON_FLAG_NO_MESH_RENDER | BUTTON_FLAG_NO_Z_ENABLE,
-                                            g_TradeWidgetName, ITEM_INFO_MESH, ITEM_INFO_MESH,
-                                            nullptr, nullptr, &base, nullptr, &zero, NO_TOOL_TIP,
-                                            NO_TOOL_TIP, NO_COMMAND);
+                                            UniqueTradeControlName("InfoFrame").c_str(),
+                                            ITEM_INFO_MESH, ITEM_INFO_MESH, nullptr, nullptr, &base,
+                                            nullptr, &zero, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
     InfoFrame->SetOwnerData(this);
     InfoFrame->HalfExtentsFromMesh();
 
@@ -191,11 +190,10 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     at.y = base.y;
     at.z = base.z;
     zero = {0.0f, 0.0f, 0.0f};
-    FormatTradeWidgetName("IconFrame");
     IconFrame = parent->CreateButtonControl(BUTTON_FLAG_NO_MESH_RENDER | BUTTON_FLAG_NO_Z_ENABLE,
-                                            g_TradeWidgetName, ITEM_VIEW_MESH, ITEM_VIEW_MESH,
-                                            nullptr, nullptr, &at, nullptr, &zero, NO_TOOL_TIP,
-                                            NO_TOOL_TIP, NO_COMMAND);
+                                            UniqueTradeControlName("IconFrame").c_str(),
+                                            ITEM_VIEW_MESH, ITEM_VIEW_MESH, nullptr, nullptr, &at,
+                                            nullptr, &zero, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
     IconFrame->SetOwnerData(this);
     IconFrame->SetGlow(true);
     IconFrame->HalfExtentsFromMesh();
@@ -206,10 +204,10 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     iconAt.z = base.z;
     zero = {0.0f, 0.0f, 0.0f};
     at = {0.0f, 0.0f, 0.0f};
-    FormatTradeWidgetName("IconMesh");
     IconMesh = parent->CreateStaticControl(
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_RENDER_TO_WINDOW | STATIC_FLAG_NO_CLEAR_RENDER,
-        g_TradeWidgetName, ITEM_VIEW_MESH, &iconAt, nullptr, &at, &zero, 100);
+        UniqueTradeControlName("IconMesh").c_str(), ITEM_VIEW_MESH, &iconAt, nullptr, &at, &zero,
+        100);
     IconMesh->SetUserData(PointerField(IconMesh));
     IconMesh->SetOwnerData(this);
     IconMesh->HalfExtentsFromMesh();
@@ -218,22 +216,20 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     iconAt.x = base.x - 0.01f;
     iconAt.y = base.y;
     iconAt.z = base.z;
-    FormatTradeWidgetName("ItemName");
-    ItemName = parent->CreateTextControl(g_TradeWidgetName, "ItemName", &iconAt, nullptr, 0.23f,
-                                         0.066f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
-                                         TEXT_ANCHOR_CENTER);
+    ItemName = parent->CreateTextControl(UniqueTradeControlName("ItemName").c_str(), "ItemName",
+                                         &iconAt, nullptr, 0.23f, 0.066f, NO_TEXT, FONT_ALIGN_START,
+                                         NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     iconAt.x = base.x + 0.03f;
     iconAt.y = base.y - 0.01f;
     iconAt.z = base.z;
-    FormatTradeWidgetName("ItemCount");
-    ItemCount = parent->CreateTextControl(g_TradeWidgetName, "ItemName", &iconAt, nullptr, 0.19f,
-                                          0.025f, NO_TEXT, FONT_ALIGN_END, NO_TOOL_TIP,
-                                          TEXT_ANCHOR_CENTER);
+    ItemCount = parent->CreateTextControl(UniqueTradeControlName("ItemCount").c_str(), "ItemName",
+                                          &iconAt, nullptr, 0.19f, 0.025f, NO_TEXT, FONT_ALIGN_END,
+                                          NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
-    FormatTradeWidgetName("CargoBar");
     HealthBar = static_cast<CCargoBarControl*>(
-        WinFactoryCreate(g_TradeWidgetName, "CargoBarControl", parent, nullptr));
+        WinFactoryCreate(UniqueTradeControlName("CargoBar").c_str(), "CargoBarControl", parent,
+                         nullptr));
     HealthBar->HalfExtents = {0.0264f, 0.0032f, 0.0f};
     HealthBar->SetHorizontal(true);
     HealthBar->Offset = {base.x - 0.176f, base.y - 0.0272f, base.z};
@@ -391,12 +387,12 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
     Vector nextOffset = {0.0f, 0.0f, 0.0f};
     Vector backMouse = {0.01f, 0.14f, 0.0f};
     Vector backOffset = {0.0f, 0.0f, 0.0f};
-    FormatTradeWidgetName("ScrollBar");
     ScrollBar = Parent->CreateScrollControl(
-        g_TradeWidgetName, backMesh, &backOffset, scrollBackHP, &backMouse, true, DOWN_ARROW_MESH,
-        &nextOffset, scrollDownHP, &nextMouse, false, UP_ARROW_MESH, &prevOffset, scrollUpHP,
-        &prevMouse, false, SCROLL_HANDLE_MESH, &thumbOffset0, &thumbOffset1, thumbTopHP,
-        thumbBottomHP, &thumbMouse, false, 0, 0, VisibleRows, false, false);
+        UniqueTradeControlName("ScrollBar").c_str(), backMesh, &backOffset, scrollBackHP,
+        &backMouse, true, DOWN_ARROW_MESH, &nextOffset, scrollDownHP, &nextMouse, false,
+        UP_ARROW_MESH, &prevOffset, scrollUpHP, &prevMouse, false, SCROLL_HANDLE_MESH,
+        &thumbOffset0, &thumbOffset1, thumbTopHP, thumbBottomHP, &thumbMouse, false, 0, 0,
+        VisibleRows, false, false);
     ScrollBar->SetOwnerData(this);
 
     Refresh();

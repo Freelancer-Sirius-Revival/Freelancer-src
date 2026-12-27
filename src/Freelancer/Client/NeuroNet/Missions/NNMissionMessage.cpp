@@ -82,9 +82,23 @@ namespace
     };
 
     DecompExtended::Registration s_MissionMessageKeysRegistration(MISSION_MESSAGE_KEYS);
+
+    CWinfactory<CNNMissionMessage> s_NNMissionMessageFactory("NeuroNetMissionMessage");
+
+    // The open window, or null.
+    CNNMissionMessage* s_NNMissionMessage = nullptr;
 } // namespace
 
-CWinfactory<CNNMissionMessage> g_NNMissionMessageFactory("NeuroNetMissionMessage");
+// Retail: 0x0048a130
+void NNMissionMessageDestroy()
+{
+    // The destructor of the window clears the pointer.
+    CNNMissionMessage* const window = s_NNMissionMessage;
+    if (window == nullptr)
+        return;
+    g_NNScreenUp = false;
+    CWin3D::DeleteTree(window);
+}
 
 // The number in the notice is that of the first stack of the good.
 // Retail: 0x0048a180
@@ -147,13 +161,13 @@ CNNMissionMessage::CNNMissionMessage()
     , m_Elapsed(0.0f)
     , m_PausedGame(false)
 {
-    g_NNMissionMessage = this;
+    s_NNMissionMessage = this;
 }
 
 // Retail: 0x0048a440
 CNNMissionMessage::~CNNMissionMessage()
 {
-    g_NNMissionMessage = nullptr;
+    s_NNMissionMessage = nullptr;
     if (m_PausedGame)
     {
         m_PausedGame = false;

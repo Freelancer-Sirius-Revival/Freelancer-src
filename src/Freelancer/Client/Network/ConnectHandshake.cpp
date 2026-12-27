@@ -21,14 +21,17 @@
 #include "Interface/Win3D.h"
 #include "Resources/StringIDs.h"
 
-// The DirectPlay connect HRESULT HandleConnectError records; zeroed and polled by
-// WaitForServerResponse.
-long g_ConnectResult = 0;
+namespace
+{
+    // The DirectPlay connect HRESULT HandleConnectError records; zeroed and polled by
+    // WaitForServerResponse.
+    long s_ConnectResult = 0;
+} // namespace
 
 // Retail: 0x005a8760
 extern "C" __declspec(dllexport) void __cdecl HandleConnectError(long result)
 {
-    g_ConnectResult = result;
+    s_ConnectResult = result;
 }
 
 // Helpers local to this file.
@@ -44,7 +47,7 @@ namespace
         while (!*response)
         {
             // A drop or a DirectPlay error ends the wait as it is.
-            if (g_ServerDisconnected || g_ConnectResult != 0)
+            if (g_ServerDisconnected || s_ConnectResult != 0)
             {
                 break;
             }
@@ -88,7 +91,7 @@ namespace
 ServerWaitResult WaitForServerResponse(bool const* response, float mpTimeout, float spTimeout)
 {
     ServerWaitResult result = SERVER_WAIT_ANSWERED;
-    g_ConnectResult = 0;
+    s_ConnectResult = 0;
     float const startTime = (float)Timing::Read();
 
     if (!SinglePlayer())
@@ -97,7 +100,7 @@ ServerWaitResult WaitForServerResponse(bool const* response, float mpTimeout, fl
     }
 
     // Goes on when the timeout and the elapsed time are equal.
-    while (!*response && !g_ServerDisconnected && g_ConnectResult == 0 && g_Server != nullptr)
+    while (!*response && !g_ServerDisconnected && s_ConnectResult == 0 && g_Server != nullptr)
     {
         g_Server->Update();
         double const elapsed = Timing::Read() - startTime;
@@ -119,7 +122,7 @@ ServerWaitResult WaitForServerResponse(bool const* response, float mpTimeout, fl
         {
             result = SERVER_WAIT_FAILED;
         }
-        else if (g_ConnectResult == 0)
+        else if (s_ConnectResult == 0)
         {
             result = WaitWithNetworkDialog(response, startTime, spTimeout);
         }
@@ -129,16 +132,17 @@ ServerWaitResult WaitForServerResponse(bool const* response, float mpTimeout, fl
         result = SERVER_WAIT_FAILED;
     }
 
-    if (g_ConnectResult != 0)
+    if (s_ConnectResult != 0)
     {
         // DPNERR HRESULTs.
-        if (g_ConnectResult == DPNERR_INVALIDPASSWORD)
+        if (s_ConnectResult == DPNERR_INVALIDPASSWORD)
         {
             result = SERVER_WAIT_WRONG_PASSWORD;
         }
         else
         {
-            result = (g_ConnectResult != DPNERR_SESSIONFULL) ? SERVER_WAIT_CONNECT_ERROR : SERVER_WAIT_SESSION_FULL;
+            result = (s_ConnectResult != DPNERR_SESSIONFULL) ? SERVER_WAIT_CONNECT_ERROR
+                                                             : SERVER_WAIT_SESSION_FULL;
         }
         return result;
     }

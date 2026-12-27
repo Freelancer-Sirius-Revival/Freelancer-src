@@ -22,9 +22,6 @@ class MissionVendorProperties;
 class CRichTextWin;
 class CUIScroll;
 
-// Why the board is empty. Set by the message GFMISSIONVENDORWHYEMPTY.
-extern MVEmptyReason g_MissionVendorNoMissionsReason;
-
 int const MISSION_VENDOR_ROWS = 5;
 int const MISSION_VENDOR_ICON_COUNT = 7;
 
@@ -55,6 +52,8 @@ public:
 
     // An accepted offer closes the board; otherwise the selection is cleared and the reason shown.
     static void OnAcceptResult(MissionVendorAcceptanceInfo const& result);
+    // The server says why the board is empty. The board need not be open.
+    static void OnNoMissions(MVEmptyReason reason);
 
 private:
     Vector m_BasePosition;

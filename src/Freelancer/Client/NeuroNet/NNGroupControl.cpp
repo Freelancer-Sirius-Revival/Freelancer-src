@@ -29,10 +29,10 @@
 
 #include <ctime>
 
-CWinfactory<CNNGroupControl> g_NNGroupControlFactory("NN_GroupControl");
-
 namespace
 {
+    CWinfactory<CNNGroupControl> s_NNGroupControlFactory("NN_GroupControl");
+
     constexpr unsigned REQUEST_EXPIRY_MS = 20000u;
 
     // The record of the group channel.
@@ -171,8 +171,8 @@ CNNGroupControl::CNNGroupControl()
 // Retail: 0x00460170
 CNNGroupControl::~CNNGroupControl()
 {
-    if (g_ChatGroupControl == this)
-        g_ChatGroupControl = nullptr;
+    if (g_Chat != nullptr && g_Chat->GroupControl == this)
+        g_Chat->GroupControl = nullptr;
 }
 
 // Retail: 0x00460520

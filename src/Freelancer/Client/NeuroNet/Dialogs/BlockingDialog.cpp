@@ -12,7 +12,10 @@
 #include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 
-CWinfactory<CBlockingDialog> g_BlockingDialogFactory("BlockingDialog");
+namespace
+{
+    CWinfactory<CBlockingDialog> s_BlockingDialogFactory("BlockingDialog");
+} // namespace
 
 CBlockingDialog::CBlockingDialog()
     : CursorDrawFlag(true)

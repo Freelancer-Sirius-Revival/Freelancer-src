@@ -321,7 +321,7 @@ void IClientImpl::SendServerGFMissionVendorAcceptance(unsigned int /*clientID*/,
 // Retail: 0x00437a40
 void IClientImpl::SendServerGFMissionVendorWhyEmpty(unsigned int /*clientID*/, unsigned int reason)
 {
-    g_MissionVendorNoMissionsReason = (MVEmptyReason)reason;
+    CNNMissionVendor::OnNoMissions((MVEmptyReason)reason);
 }
 
 // FLPACKET_SERVER_GFDESTROYNEWSBROADCAST: the base runtime's NewsBroadcastProperties erase.

@@ -15,10 +15,10 @@
 #include "Interface/WinFactory.h"
 #include "Resources/StringIDs.h"
 
-CWinfactory<CNNNetworkOperation> g_NNNetworkOperationFactory("NN_NetworkOperation");
-
 namespace
 {
+    CWinfactory<CNNNetworkOperation> s_NNNetworkOperationFactory("NN_NetworkOperation");
+
     char const EXIT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
 } // namespace
 

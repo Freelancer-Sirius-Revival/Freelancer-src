@@ -52,15 +52,15 @@
 #include <string.h>
 #include <wchar.h>
 
-CMissionObjectiveWindow* g_MissionObjectiveWindow = nullptr;
-
-CWinfactory<CNNStoryStar> g_NNStoryStarFactory("NeuroNetStoryStar");
-CWinfactory<CMissionObjectiveWindow> g_MissionObjectiveWindowFactory("MissionObjectiveWindow");
-CWinfactory<CMissionLogMoveToNNWindow> g_MissionLogMoveToNNWindowFactory("MissionLogMoveToNNWindow");
-CWinfactory<CMissionLogMoveFromNNWindow> g_MissionLogMoveFromNNWindowFactory("MissionLogMoveFromNNWindow");
-
 namespace
 {
+    CWinfactory<CNNStoryStar> s_NNStoryStarFactory("NeuroNetStoryStar");
+    CWinfactory<CMissionObjectiveWindow> s_MissionObjectiveWindowFactory("MissionObjectiveWindow");
+    CWinfactory<CMissionLogMoveToNNWindow> s_MissionLogMoveToNNWindowFactory(
+        "MissionLogMoveToNNWindow");
+    CWinfactory<CMissionLogMoveFromNNWindow> s_MissionLogMoveFromNNWindowFactory(
+        "MissionLogMoveFromNNWindow");
+
     struct StoryStarState
     {
         // The content of the log, newest first.
@@ -70,6 +70,9 @@ namespace
         // For StoryStarRequeueLastObjective.
         FmtStr LastObjective;
         bool HasLastObjective = false;
+        // From the respawn button until StoryStarForgetRespawn: a reset and a loaded log keep the
+        // waiting objectives.
+        bool KeepPending = false;
         // Seconds without a banner.
         float IdleTime = 0.0f;
         // A new rank that was not announced yet, 0 for none.
@@ -77,8 +80,9 @@ namespace
     };
 
     StoryStarState s_StoryStar;
-    // Null while the window is closed.
+    // Null while the windows are closed.
     CNNStoryStar* s_StoryStarWindow = nullptr;
+    CMissionObjectiveWindow* s_MissionObjectiveWindow = nullptr;
 
     char const STORY_STAR_FRAME_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
     char const STORY_STAR_CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
@@ -122,8 +126,8 @@ namespace
     void ClearPendingObjectives()
     {
         s_StoryStar.Pending.clear();
-        if (g_MissionObjectiveWindow != nullptr)
-            g_MissionObjectiveWindow->ForgetObjective();
+        if (s_MissionObjectiveWindow != nullptr)
+            s_MissionObjectiveWindow->ForgetObjective();
     }
 
     // The local server keeps the log for the saved game.
@@ -162,18 +166,28 @@ void StoryStarRequeueLastObjective()
     s_StoryStar.Pending.push_back(s_StoryStar.LastObjective);
 }
 
+void StoryStarForgetRespawn()
+{
+    s_StoryStar.KeepPending = false;
+}
+
+bool StoryStarIsBannerOpen()
+{
+    return s_MissionObjectiveWindow != nullptr;
+}
+
 // Retail: 0x004b9bb0
 void StoryStarReset()
 {
-    if (!g_NNStoryStarKeepPending)
+    if (!s_StoryStar.KeepPending)
     {
         s_StoryStar.Pending.clear();
         s_StoryStar.HasLastObjective = false;
     }
-    if (g_MissionObjectiveWindow != nullptr)
+    if (s_MissionObjectiveWindow != nullptr)
     {
-        CWin3D::Reparent(g_MissionObjectiveWindow, nullptr);
-        CWin3D::DeleteTree(g_MissionObjectiveWindow);
+        CWin3D::Reparent(s_MissionObjectiveWindow, nullptr);
+        CWin3D::DeleteTree(s_MissionObjectiveWindow);
     }
 }
 
@@ -335,11 +349,11 @@ void StoryStarPruneHistory()
         }
     }
 
-    if (g_MissionObjectiveWindow != nullptr && s_StoryStar.Pending.size() != 0 &&
+    if (s_MissionObjectiveWindow != nullptr && s_StoryStar.Pending.size() != 0 &&
         s_StoryStar.Pending.front().GetMadLibID() != IDS_RANK_UP)
     {
-        CWin3D::Reparent(g_MissionObjectiveWindow, nullptr);
-        CWin3D::DeleteTree(g_MissionObjectiveWindow);
+        CWin3D::Reparent(s_MissionObjectiveWindow, nullptr);
+        CWin3D::DeleteTree(s_MissionObjectiveWindow);
     }
 
     // The banner of a new rank stays.
@@ -395,7 +409,7 @@ void StoryStarLoadHistory(unsigned char* data, int size)
     while (s_StoryStar.History.begin() != s_StoryStar.History.end())
         s_StoryStar.History.erase(s_StoryStar.History.begin());
 
-    if (!g_NNStoryStarKeepPending)
+    if (!s_StoryStar.KeepPending)
     {
         ClearPendingObjectives();
         s_StoryStar.HasLastObjective = false;
@@ -501,8 +515,7 @@ void StoryStarResolveIDs(FmtStr const* text)
 // Retail: 0x004bc990
 void StoryStarTick()
 {
-    if ((g_NNArrivalText != nullptr && g_NNArrivalText->IsCaptionVisible()) ||
-        g_MissionObjectiveWindow != nullptr)
+    if (NNArrivalTextIsCaptionVisible() || StoryStarIsBannerOpen())
     {
         s_StoryStar.IdleTime = 0.0f;
         return;
@@ -563,14 +576,14 @@ CMissionObjectiveWindow::CMissionObjectiveWindow()
     , m_KeepQueue(false)
     , m_Text(nullptr)
 {
-    g_MissionObjectiveWindow = this;
+    s_MissionObjectiveWindow = this;
 }
 
 // Retail: 0x004bb1e0
 CMissionObjectiveWindow::~CMissionObjectiveWindow()
 {
     // After the last banner the icon flies to the mission log button.
-    g_MissionObjectiveWindow = nullptr;
+    s_MissionObjectiveWindow = nullptr;
     if (s_StoryStar.Pending.size() == 0 && Win3DFindByName("MissionLogMoveToNNWindow") == nullptr)
     {
         WinFactoryCreate("MissionLogMoveToNNWindow", "MissionLogMoveToNNWindow", nullptr, nullptr);
@@ -889,7 +902,7 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
 
     // Without a mission the log lines are shown first.
     bool mission = true;
-    if (g_BestPaths.empty() && !g_NNMainButton->GetForceMissionLog() && SinglePlayer())
+    if (BestPathGetFirst() == nullptr && !g_NNMainButton->GetForceMissionLog() && SinglePlayer())
     {
         m_MissionMode = false;
         mission = false;
@@ -990,7 +1003,7 @@ intptr_t CNNStoryStar::OnControlNotify(WinControlNotify event, CWinControl* send
     {
         // The objectives still count after the respawn.
         NNCloseOpenPanels();
-        g_NNStoryStarKeepPending = true;
+        s_StoryStar.KeepPending = true;
         MenuNavSetIntroModeRequest(INTRO_MODE_RELOAD_CHARACTER);
         HUDPostCommand(USER_EXIT_GAME, false);
         return 1;

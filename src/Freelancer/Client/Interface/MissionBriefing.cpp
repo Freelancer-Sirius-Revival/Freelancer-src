@@ -160,12 +160,13 @@ namespace
                 StoryStarReset();
                 return CLIENT_STATE_SPACE;
             }
-            if (g_BestPaths.empty())
+            BestPath const* const path = BestPathGetFirst();
+            if (path == nullptr)
             {
                 StoryStarReset();
                 return CLIENT_STATE_SPACE;
             }
-            unsigned const madLibID = g_BestPaths.begin()->second.Text.GetMadLibID();
+            unsigned const madLibID = path->Text.GetMadLibID();
             if (madLibID == 2 || madLibID == IDS_BLANK)
             {
                 StoryStarReset();

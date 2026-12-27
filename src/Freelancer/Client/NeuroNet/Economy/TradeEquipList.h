@@ -10,6 +10,7 @@
 #include "Common/EquipDesc.h"
 
 #include <stddef.h>
+#include <string>
 #include <vector>
 
 class CTradeEquipList;
@@ -23,12 +24,8 @@ constexpr unsigned CREDITS_ARCH_ID = 0;
 inline bool HasTradeMark(EquipDesc const* item) { return item->Cached != 0; }
 inline void SetTradeMark(EquipDesc* item, bool marked) { item->Cached = marked; }
 
-// The name of the control that is created next.
-extern char g_TradeWidgetName[0x400];
-extern int g_TradeWidgetNameCounter;
-
-// Writes a unique name into g_TradeWidgetName.
-void FormatTradeWidgetName(char const* base);
+// base and a number that no other control of the trade window has.
+std::string UniqueTradeControlName(char const* base);
 
 // The mesh, its material and the string ids of an item. The icon is used unless shopArchetype is
 // set. An item without a good uses its archetype; without both the ids stay unchanged.

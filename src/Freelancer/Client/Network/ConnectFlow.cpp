@@ -137,7 +137,7 @@ namespace
         GetPlayerCollisionGroupList().clear();
         // Neither revision counter is touched.
         GetPlayerEquipDescList().Clear();
-        g_BestPaths.clear();
+        BestPathClear();
         ClearPlayerVisitMap();
         StoryStarReset();
         StoryStarSetRankUp(0);

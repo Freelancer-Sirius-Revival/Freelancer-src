@@ -38,10 +38,7 @@ const ChatID CHAT_ID_UNIVERSE(ChatAddress::UNIVERSE);
 const ChatID CHAT_ID_NONE(ChatAddress::CONSOLE);
 const ChatID CHAT_ID_GROUP_INVITE(ChatAddress::GROUP_CONTROL);
 
-ChatID g_ChatInputTarget;
-
-float g_ChatInputWidth = 0.46f;
-float g_ChatInputHeight = 0.065f;
+ChatState* g_Chat = nullptr;
 
 namespace
 {
@@ -87,14 +84,6 @@ namespace
         DecompExtended::Float("Chat", "input_y", &s_ChatInputY, -0.265f,
                             DecompExtended::SIDE_CLIENT, "screen units",
                             "Vertical position of the chat input line on the screen."),
-        DecompExtended::Float("Chat", "input_width", &g_ChatInputWidth, 0.46f,
-                            DecompExtended::SIDE_CLIENT, "screen units",
-                            "Width of the chat input line; the line stays centred.")
-            .AtLeast(0.0),
-        DecompExtended::Float("Chat", "input_height", &g_ChatInputHeight, 0.065f,
-                            DecompExtended::SIDE_CLIENT, "screen units",
-                            "Height of the chat input line.")
-            .AtLeast(0.0),
         DecompExtended::Int("Chat", "input_max_chars", &s_ChatInputMaxChars, 127,
                           DecompExtended::SIDE_CLIENT, "characters",
                           "Maximum characters per chat message. Original: 80.")
@@ -148,7 +137,8 @@ namespace
 
 void ChatSetInputTarget(ChatID target)
 {
-    g_ChatInputTarget = target;
+    if (g_Chat != nullptr)
+        g_Chat->InputTarget = target;
     CWin3D* const input = Win3DFindByName("CTID");
     if (input != nullptr)
     {
@@ -186,11 +176,6 @@ void ChatRegisterTextStyles()
     }
     StyleCollection::SetStyle(TEXT_STYLE_LIST, style);
 }
-
-ChatState* g_Chat = nullptr;
-CMsgWin* g_ChatMsgWin = nullptr;
-CNNGroupControl* g_ChatGroupControl = nullptr;
-bool g_ChatMsgWinWanted = false;
 
 namespace
 {
@@ -488,7 +473,6 @@ void ChatInit()
 {
     // MaxCount is the last index, not the number of messages.
     g_Chat = new ChatState(s_ChatHistoryLines, s_ChatRecentLines - 1, s_ChatDisplayTimeMs);
-    g_ChatInputTarget = CHAT_ID_SYSTEM;
 
     BuildPrefix(s_ChatPrefixNewPlayer, IDS_MP_NEW_PLAYER_COLON, L"DEBUG - New player:");
     BuildPrefix(s_ChatPrefixDepartingPlayer, IDS_DEPARTING_PLAYER, L"DEBUG - Departing player:");
@@ -511,29 +495,23 @@ void ChatInit()
             g_Chat->Channels.AddChannel(CHAT_ID_NONE, label);
     }
 
-    g_ChatGroupControl = static_cast<CNNGroupControl*>(
+    CNNGroupControl* const group = static_cast<CNNGroupControl*>(
         WinFactoryCreate("NN_GroupControl", "NN_GroupControl", nullptr, nullptr));
-    if (g_ChatGroupControl != nullptr)
+    g_Chat->GroupControl = group;
+    if (group != nullptr)
     {
         Vector const position = {0.0f, 0.0f, -1.0f};
-        g_ChatGroupControl->SetPosition(&position);
-        g_ChatGroupControl->HideAndDeactivate();
+        group->SetPosition(&position);
+        group->HideAndDeactivate();
     }
 }
 
 // Retail: 0x00469b30
 void ChatShutdown()
 {
-    if (g_ChatGroupControl != nullptr)
-    {
-        CWin3D::DeleteTree(g_ChatGroupControl);
-        g_ChatGroupControl = nullptr;
-    }
-    if (g_ChatMsgWin != nullptr)
-    {
-        CWin3D::DeleteTree(g_ChatMsgWin);
-        g_ChatMsgWin = nullptr;
-    }
+    if (g_Chat != nullptr)
+        CWin3D::DeleteTree(g_Chat->GroupControl);
+    ChatDestroyMsgWin();
     delete g_Chat;
     g_Chat = nullptr;
 }
@@ -544,8 +522,8 @@ void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes)
 {
     if (sender.ID == CHAT_ID_GROUP_INVITE.ID)
     {
-        if (g_ChatGroupControl != nullptr)
-            g_ChatGroupControl->HandleInviteMessage(buffer, sizeBytes);
+        if (g_Chat != nullptr && g_Chat->GroupControl != nullptr)
+            g_Chat->GroupControl->HandleInviteMessage(buffer, sizeBytes);
         return;
     }
 
@@ -697,12 +675,14 @@ void ChatSetInputOpen(bool open)
             input = WinFactoryCreate("CTID", "ChatTextInputDisplay", nullptr, nullptr);
             if (input == nullptr)
                 return;
-            Vector const position = {g_ChatInputWidth * -0.5f, s_ChatInputY, -1.0f};
+            // Centred; the position is the left edge.
+            CWinControl const* const created = static_cast<CWinControl*>(input);
+            Vector const position = {-created->HalfExtents.x, s_ChatInputY, -1.0f};
             input->SetPosition(&position);
         }
         CChatTextInputDisplay* const line = static_cast<CChatTextInputDisplay*>(input);
         line->SetCloseAfterSend(true);
-        line->SetTarget(g_ChatInputTarget);
+        line->SetTarget(g_Chat->InputTarget);
         line->Activate();
         line->SetMaxLength(s_ChatInputMaxChars);
         line->SetLayoutFlag(true);
@@ -747,7 +727,7 @@ namespace
             return false;
         if (!ChatWindowAllowed())
             return false;
-        if (!g_ChatMsgWinWanted)
+        if (!ChatIsMsgWinWanted())
             return false;
         ChatSetInputOpen(true);
         return true;
@@ -763,19 +743,18 @@ namespace
         if (SinglePlayer())
             return;
 
-        CNNGroupControl* const group = g_ChatGroupControl;
-        if (group != nullptr)
-        {
-            group->ClearMembersAndRequests();
-            group->RefreshRequestDisplay();
-        }
         if (g_Chat != nullptr)
+        {
+            CNNGroupControl* const group = g_Chat->GroupControl;
+            if (group != nullptr)
+            {
+                group->ClearMembersAndRequests();
+                group->RefreshRequestDisplay();
+            }
             g_Chat->Channels.RemovePlayerChannels();
+        }
 
-        g_ChatMsgWinWanted = false;
-        if (g_ChatMsgWin != nullptr)
-            g_ChatMsgWin->HideAndDeactivate();
-
+        ChatShowMsgWin(false);
         ChatSetInputOpen(false);
 
         if (g_Chat != nullptr)
@@ -800,17 +779,15 @@ void ChatResetForConnect()
 // Retail: 0x0046b500
 void ChatGroupTradeRequestReceived(unsigned shipID)
 {
-    if (g_ChatGroupControl != nullptr)
-        g_ChatGroupControl->AddTradeRequest(shipID);
+    if (g_Chat != nullptr && g_Chat->GroupControl != nullptr)
+        g_Chat->GroupControl->AddTradeRequest(shipID);
 }
 
 // Retail: 0x0046b520
 void ChatGroupTradeRequestRemoved(unsigned shipID)
 {
-    CNNGroupControl* const group = g_ChatGroupControl;
-    if (group == nullptr)
-        return;
-    group->RemoveTradeRequest(shipID);
+    if (g_Chat != nullptr && g_Chat->GroupControl != nullptr)
+        g_Chat->GroupControl->RemoveTradeRequest(shipID);
 }
 
 // Retail: 0x0046b0f0

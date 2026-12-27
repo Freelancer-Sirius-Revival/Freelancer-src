@@ -17,7 +17,6 @@
 #include <map>
 #include <memory>
 
-class CMsgWin;
 class CNNGroupControl;
 class CRichTextWin;
 
@@ -32,15 +31,8 @@ extern const ChatID CHAT_ID_GROUP_INVITE;  // {4, 1}, control messages of a grou
 // Registers the styles of TextStyles.h.
 void ChatRegisterTextStyles();
 
-// The target with which the input line opens.
-extern ChatID g_ChatInputTarget;
-
-// Also for the input line when it is open.
+// The target with which the input line opens. An open input line gets it too.
 void ChatSetInputTarget(ChatID target);
-
-// [Chat] input_width and input_height, as fractions of the screen.
-extern float g_ChatInputWidth;
-extern float g_ChatInputHeight;
 
 struct ChatPlayerInfo
 {
@@ -145,14 +137,12 @@ struct ChatState
     ChatNameCache BaseNames;
     ChatMessageStore Messages;
     ChatChannelTable Channels;
+    ChatID InputTarget = CHAT_ID_SYSTEM;     // changed by ChatSetInputTarget
+    CNNGroupControl* GroupControl = nullptr; // its destructor clears the pointer
 };
 
 // Null before ChatInit and after ChatShutdown.
 extern ChatState* g_Chat;
-extern CMsgWin* g_ChatMsgWin;
-extern CNNGroupControl* g_ChatGroupControl;
-// The window should be open, also while the chat panel hides it.
-extern bool g_ChatMsgWinWanted;
 
 // Takes the messages while g_Chat is null.
 ChatMessageEntry* ChatScratchEntry();
@@ -189,8 +179,12 @@ void ChatSetInSinglePlayer(bool enabled);
 bool ChatWindowAllowed();
 
 bool ChatIsInputOpen();
-// show stays in g_ChatMsgWinWanted for when the window opens later.
+// Also counts while the window does not exist or the chat panel covers it.
 void ChatShowMsgWin(bool show);
+// The last value of ChatShowMsgWin.
+bool ChatIsMsgWinWanted();
+// While the chat panel is open, the window with the recent messages is hidden.
+void ChatCoverMsgWin(bool covered);
 void ChatDestroyMsgWin();
 // true puts the window beside the trade window, false back to its own place.
 void ChatPlaceMsgWinForTrade(bool tradeLayout);

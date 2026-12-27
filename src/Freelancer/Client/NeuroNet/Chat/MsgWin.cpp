@@ -23,54 +23,68 @@ namespace
     constexpr float MSG_WIN_DEFAULT_Y = 0.25f;
     constexpr float MSG_WIN_DEFAULT_WIDTH = 1.0f;
     constexpr float MSG_WIN_HEIGHT = 0.39f;
+
+    // The window with the recent messages, or null.
+    CMsgWin* s_ChatMsgWin = nullptr;
+    // The window should be open, also while the chat panel hides it.
+    bool s_ChatMsgWinWanted = false;
 } // namespace
+
+bool ChatIsMsgWinWanted()
+{
+    return s_ChatMsgWinWanted;
+}
 
 // Retail: 0x0046a4a0
 void ChatShowMsgWin(bool show)
 {
-    g_ChatMsgWinWanted = show;
-    if (show)
-    {
-        if (g_ChatMsgWin != nullptr)
-            g_ChatMsgWin->ShowAndActivate();
-    }
+    s_ChatMsgWinWanted = show;
+    ChatCoverMsgWin(false);
+}
+
+void ChatCoverMsgWin(bool covered)
+{
+    if (s_ChatMsgWin == nullptr)
+        return;
+    if (s_ChatMsgWinWanted && !covered)
+        s_ChatMsgWin->ShowAndActivate();
     else
-    {
-        if (g_ChatMsgWin != nullptr)
-            g_ChatMsgWin->HideAndDeactivate();
-    }
+        s_ChatMsgWin->HideAndDeactivate();
 }
 
 // Retail: 0x0046b650
 void ChatDestroyMsgWin()
 {
-    if (g_ChatMsgWin == nullptr)
+    if (s_ChatMsgWin == nullptr)
         return;
-    CWin3D::DeleteTree(g_ChatMsgWin);
-    g_ChatMsgWin = nullptr;
+    CWin3D::DeleteTree(s_ChatMsgWin);
+    s_ChatMsgWin = nullptr;
 }
 
 // Retail: 0x0046b450
 void ChatPlaceMsgWinForTrade(bool tradeLayout)
 {
-    if (g_ChatMsgWin == nullptr)
+    if (s_ChatMsgWin == nullptr)
         return;
-    g_ChatMsgWin->SetAtScreenEdge(!tradeLayout);
+    s_ChatMsgWin->SetAtScreenEdge(!tradeLayout);
     if (!tradeLayout)
     {
         Vector const position = {MSG_WIN_DEFAULT_X, MSG_WIN_DEFAULT_Y, -1.0f};
-        g_ChatMsgWin->SetPosition(&position);
-        g_ChatMsgWin->SetNormSize(MSG_WIN_DEFAULT_WIDTH, MSG_WIN_HEIGHT);
+        s_ChatMsgWin->SetPosition(&position);
+        s_ChatMsgWin->SetNormSize(MSG_WIN_DEFAULT_WIDTH, MSG_WIN_HEIGHT);
     }
     else
     {
         Vector const position = {-0.275f, 0.045f, -1.0f};
-        g_ChatMsgWin->SetPosition(&position);
-        g_ChatMsgWin->SetNormSize(0.56f, MSG_WIN_HEIGHT);
+        s_ChatMsgWin->SetPosition(&position);
+        s_ChatMsgWin->SetNormSize(0.56f, MSG_WIN_HEIGHT);
     }
 }
 
-CWinfactory<CMsgWin> g_MsgWinFactory("MsgWin");
+namespace
+{
+    CWinfactory<CMsgWin> s_MsgWinFactory("MsgWin");
+} // namespace
 
 CMsgWin::CMsgWin()
     : m_Snapshot(nullptr)
@@ -163,18 +177,18 @@ void CMsgWin::RefreshFromSnapshot()
 // Retail: 0x0046b580
 void ChatCreateMsgWin()
 {
-    if (g_ChatMsgWin != nullptr || g_Chat == nullptr)
+    if (s_ChatMsgWin != nullptr || g_Chat == nullptr)
         return;
-    g_ChatMsgWin = static_cast<CMsgWin*>(WinFactoryCreate("MsgWin", "MsgWin", nullptr, nullptr));
-    if (g_ChatMsgWin != nullptr)
+    s_ChatMsgWin = static_cast<CMsgWin*>(WinFactoryCreate("MsgWin", "MsgWin", nullptr, nullptr));
+    if (s_ChatMsgWin != nullptr)
     {
         Vector const position = {MSG_WIN_DEFAULT_X, MSG_WIN_DEFAULT_Y, -1.0f};
-        g_ChatMsgWin->SetPosition(&position);
-        g_ChatMsgWin->SetNormSize(MSG_WIN_DEFAULT_WIDTH, MSG_WIN_HEIGHT);
+        s_ChatMsgWin->SetPosition(&position);
+        s_ChatMsgWin->SetNormSize(MSG_WIN_DEFAULT_WIDTH, MSG_WIN_HEIGHT);
     }
-    g_ChatMsgWin->SetSnapshot(&g_Chat->Messages.Recent);
-    g_ChatMsgWin->ShowAndActivate();
-    g_ChatMsgWin->SetDrawFrame(false);
-    g_ChatMsgWin->SetAlignMode(RICH_ALIGN_BOTTOM);
-    g_ChatMsgWin->SetAutoScrollbar(false);
+    s_ChatMsgWin->SetSnapshot(&g_Chat->Messages.Recent);
+    s_ChatMsgWin->ShowAndActivate();
+    s_ChatMsgWin->SetDrawFrame(false);
+    s_ChatMsgWin->SetAlignMode(RICH_ALIGN_BOTTOM);
+    s_ChatMsgWin->SetAutoScrollbar(false);
 }

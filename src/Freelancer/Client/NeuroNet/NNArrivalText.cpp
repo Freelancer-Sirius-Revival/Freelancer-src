@@ -49,17 +49,18 @@
 #include <wchar.h>
 #include <windows.h>
 
-CNNArrivalText* g_NNArrivalText = nullptr;
-
-CWinfactory<CNNArrivalText> g_NNArrivalTextFactory("NN_ArrivalText");
-
 namespace
 {
+    CWinfactory<CNNArrivalText> s_NNArrivalTextFactory("NN_ArrivalText");
+
+    // The only window, or null.
+    CNNArrivalText* s_NNArrivalText = nullptr;
+
     CNNArrivalText* EnsureNNArrivalText()
     {
-        if (g_NNArrivalText == nullptr)
+        if (s_NNArrivalText == nullptr)
             WinFactoryCreate("NN_ArrivalText", "NN_ArrivalText", nullptr, nullptr);
-        return g_NNArrivalText;
+        return s_NNArrivalText;
     }
 
     // 0 when the system is unknown.
@@ -354,14 +355,14 @@ void FormatTwoNames(unsigned formatIDs, unsigned firstIDs, unsigned secondIDs)
 
 CNNArrivalText::CNNArrivalText()
 {
-    g_NNArrivalText = this;
+    s_NNArrivalText = this;
     m_WaitForLetterbox = false;
 }
 
 // Retail: 0x0045abb0
 CNNArrivalText::~CNNArrivalText()
 {
-    g_NNArrivalText = nullptr;
+    s_NNArrivalText = nullptr;
 }
 
 // Retail: 0x0045abd0
@@ -413,7 +414,7 @@ void CNNArrivalText::Update()
     bool const wasVisible = m_Caption->HasFlag(WIN3D_VISIBLE);
     if (Delay <= 0.0f && wasVisible)
     {
-        if (g_MissionObjectiveWindow != nullptr || HUDCommIsWindowOpen())
+        if (StoryStarIsBannerOpen() || HUDCommIsWindowOpen())
         {
             DestroySelf();
             return;
@@ -424,7 +425,7 @@ void CNNArrivalText::Update()
 
     if (!m_Caption->HasFlag(WIN3D_VISIBLE))
     {
-        if (g_MissionObjectiveWindow == nullptr && !HUDCommIsWindowOpen())
+        if (!StoryStarIsBannerOpen() && !HUDCommIsWindowOpen())
         {
             Delay -= (float)GetClientFrameTimeCapped();
             if (Delay < 0.0f)
@@ -550,6 +551,11 @@ bool CNNArrivalText::IsCaptionVisible() const
     return m_Caption->HasFlag(WIN3D_VISIBLE);
 }
 
+bool NNArrivalTextIsCaptionVisible()
+{
+    return s_NNArrivalText != nullptr && s_NNArrivalText->IsCaptionVisible();
+}
+
 // Retail: 0x0045b310
 void NNArrivalTextShow()
 {
@@ -582,7 +588,7 @@ void NNArrivalTextShowNamed(unsigned nameIDs)
 // Retail: 0x0045b380
 void NNArrivalTextDestroy()
 {
-    CNNArrivalText* const self = g_NNArrivalText;
+    CNNArrivalText* const self = s_NNArrivalText;
     if (self == nullptr)
         return;
     self->DestroySelf();
@@ -591,7 +597,7 @@ void NNArrivalTextDestroy()
 // Retail: 0x0045b3c0
 void NNArrivalTextHurry()
 {
-    CNNArrivalText* const self = g_NNArrivalText;
+    CNNArrivalText* const self = s_NNArrivalText;
     if (self == nullptr)
         return;
     if (self->Delay > 0.0f)

@@ -476,7 +476,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned value, un
                 return true;
             CharacterSet::CharacterInfo const* const selected =
                 ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->SelectedIndex));
-            NNConfirmOpenFormatted(this, NNLoadSaveEntryText(selected), nullptr);
+            NNConfirmOpenFormatted(this, NNLoadSaveEntryText(selected).c_str(), nullptr);
             return true;
         }
         if (value != CHAR_SELECT_SINGLE_CMD_CONFIRM_NO)
@@ -603,8 +603,7 @@ void CPageCharacterSelectSingle::RefillLists()
             continue;
         CharSelectSingleEntry entry;
         entry.Info = info;
-        wchar_t const* const entryText = NNLoadSaveEntryText(info);
-        entry.Name.assign(entryText, wcslen(entryText));
+        entry.Name = NNLoadSaveEntryText(info);
         _FILETIME const stamp = {info->TimestampLow, info->TimestampHigh};
         wchar_t const* const timeText = FiletimeToWstring(stamp);
         entry.Time.assign(timeText, wcslen(timeText));

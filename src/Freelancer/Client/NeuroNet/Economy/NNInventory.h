@@ -346,18 +346,9 @@ private:
     CNNInventory& operator=(CNNInventory const&) = delete;
 };
 
-extern NNItemFilter g_NNInventoryLastMode;
-
-extern unsigned g_NanobotArchID;
-extern unsigned g_ShieldBatteryArchID;
-
-extern unsigned g_NNVoiceInsufficientCargoSpaceID;
-extern unsigned g_NNVoiceNotEnoughMoneyID;
-extern unsigned g_NNVoiceMountedID;
-extern unsigned g_NNVoiceLoadedIntoCargoHoldID;
-extern unsigned g_NNVoiceNoPlaceToMountID;
-extern unsigned g_NNVoiceCargoJettisonedID;
-extern unsigned g_NNVoiceShipPurchaseCompleteID;
+extern unsigned const NANOBOT_ARCH_ID;
+extern unsigned const SHIELD_BATTERY_ARCH_ID;
+extern unsigned const NN_VOICE_INSUFFICIENT_CARGO_SPACE_ID;
 
 NNItemFilter NNItemFilterMode(unsigned archID);
 

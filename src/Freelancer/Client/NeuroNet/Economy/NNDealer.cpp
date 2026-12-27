@@ -56,14 +56,15 @@
 #include <wchar.h>
 #include <windows.h>
 
-CWinfactory<CNNDealer> g_NNDealerFactory("NN_Dealer");
+namespace
+{
+    CWinfactory<CNNDealer> s_NNDealerFactory("NN_Dealer");
 
-bool g_DealerRankRequirement = true;
+    unsigned const NN_VOICE_NOT_ENOUGH_MONEY_ID = CreateID("not_enough_money");
+    unsigned const NN_VOICE_SHIP_PURCHASE_COMPLETE_ID = CreateID("ship_purchase_complete");
+} // namespace
+
 bool g_DealerRankRequirementInMultiplayer = false;
-int g_ReputationTooLowIDs = IDS_ERR_REPUTATION_TOO_LOW_TO_BUY;
-bool g_DealerShowsReputationRequirement = true;
-unsigned int g_ClassesLeftOnOldShip =
-    DEALER_CLASS_ENGINE | DEALER_CLASS_SCANNER | DEALER_CLASS_TRACTOR | DEALER_CLASS_POWER;
 
 namespace
 {
@@ -100,10 +101,18 @@ namespace
         {"armor", DEALER_CLASS_ARMOR},
     };
 
+    // [Dealer] rank_requirement: the dealers refuse goods and ships above the player's rank.
+    bool s_DealerRankRequirement = true;
     // [Dealer] unsellable_classes and untransferable_classes: what a dealer does not buy and what
     // cannot move to a new ship.
     unsigned int s_UnsellableClasses = DEALER_CLASS_ENGINE;
     unsigned int s_UntransferableClasses = DEALER_CLASS_ENGINE;
+    // [ShipDealer] classes_left_on_old_ship.
+    unsigned int s_ClassesLeftOnOldShip =
+        DEALER_CLASS_ENGINE | DEALER_CLASS_SCANNER | DEALER_CLASS_TRACTOR | DEALER_CLASS_POWER;
+    // [Dealer] reputation_too_low_ids and show_reputation_requirement.
+    int s_ReputationTooLowIDs = IDS_ERR_REPUTATION_TOO_LOW_TO_BUY;
+    bool s_ShowReputationRequirement = true;
     // [EquipmentDealer] require_capable_hardpoint and require_free_hardpoint.
     bool s_RequireCapableHardpoint = true;
     bool s_RequireFreeHardpoint = true;
@@ -112,7 +121,7 @@ namespace
     bool s_MountIgnoresHoldSpace = true;
 
     const DecompExtended::Key DEALER_KEYS[] = {
-        DecompExtended::Bool("Dealer", "rank_requirement", &g_DealerRankRequirement, true,
+        DecompExtended::Bool("Dealer", "rank_requirement", &s_DealerRankRequirement, true,
                            DecompExtended::SIDE_CLIENT,
                            "Equipment and ships whose market entry requires a higher rank than "
                            "the player's cannot be bought (single player; multiplayer with "
@@ -133,14 +142,14 @@ namespace
                             "Equipment classes the ship dealer does not move between the old "
                             "and the new ship. The message is the engine message for every "
                             "class."),
-        DecompExtended::Flags("ShipDealer", "classes_left_on_old_ship", &g_ClassesLeftOnOldShip,
+        DecompExtended::Flags("ShipDealer", "classes_left_on_old_ship", &s_ClassesLeftOnOldShip,
                             DEALER_CLASS_ENGINE | DEALER_CLASS_SCANNER | DEALER_CLASS_TRACTOR |
                                 DEALER_CLASS_POWER,
                             DEALER_CLASS_NAMES, DecompExtended::SIDE_CLIENT,
                             "Equipment classes of the old ship that do not move over to a new "
                             "ship the player buys; the rest moves to a free hardpoint of the new "
                             "ship, else into its hold."),
-        DecompExtended::Int("Dealer", "reputation_too_low_ids", &g_ReputationTooLowIDs,
+        DecompExtended::Int("Dealer", "reputation_too_low_ids", &s_ReputationTooLowIDs,
                             IDS_ERR_REPUTATION_TOO_LOW_TO_BUY,
                           DecompExtended::SIDE_CLIENT, "string id",
                           "Message the equipment and ship dealers show when the player's "
@@ -148,7 +157,7 @@ namespace
                           "requires.")
             .Range(0.0, 1048575.0),
         DecompExtended::Bool("Dealer", "show_reputation_requirement",
-                           &g_DealerShowsReputationRequirement, true,
+                           &s_ShowReputationRequirement, true,
                            DecompExtended::SIDE_CLIENT,
                            "When the player's reputation is too low for a good or ship, the "
                            "dealers show the reputation it requires (-100 to 100). Off, as in the "
@@ -173,29 +182,40 @@ namespace
 
     DecompExtended::Registration s_DealerKeysRegistration(DEALER_KEYS);
 
+    // 0 for a class without a bit.
+    unsigned int DealerClassBitOf(int classType)
+    {
+        int const shift = classType - Archetype::A_CLASS_COMMODITY;
+        if (shift < 0 || classType > Archetype::A_CLASS_ARMOR)
+            return 0;
+        return 1u << shift;
+    }
+
     bool DealerRefusesClass(unsigned int classes, int classType)
     {
         return (classes & DealerClassBitOf(classType)) != 0;
     }
 } // namespace
 
-unsigned int DealerClassBitOf(int classType)
+bool DealerClassStaysOnOldShip(int classType)
 {
-    int const shift = classType - Archetype::A_CLASS_COMMODITY;
-    if (shift < 0 || classType > Archetype::A_CLASS_ARMOR)
-        return 0;
-    return 1u << shift;
+    return (s_ClassesLeftOnOldShip & DealerClassBitOf(classType)) != 0;
 }
 
 bool DealerRankRequirementApplies()
 {
-    if (!g_DealerRankRequirement)
+    if (!s_DealerRankRequirement)
         return false;
     return SinglePlayer() || g_DealerRankRequirementInMultiplayer;
 }
 
-void SetReputationRequirementText(CWinControl* text, float feelingRequired)
+void SetReputationTooLowText(CWinControl* text, float feelingRequired)
 {
+    if (!s_ShowReputationRequirement)
+    {
+        text->SetTextIDs((unsigned)s_ReputationTooLowIDs);
+        return;
+    }
     swprintf(g_NNTextScratchB, NN_TEXT_SCRATCH_CAPACITY,
              DecompStrings::Get(DecompStrings::DEALER_REPUTATION_TOO_LOW),
              (int)(feelingRequired * 100.0f));
@@ -660,7 +680,7 @@ int CNNDealer::CapToConsumableLimit(int maxCount, unsigned archID,
                                     Archetype::CShipArchetype const& ship,
                                     BuyLimitReason* outReason)
 {
-    bool const nanobots = archID == g_NanobotArchID;
+    bool const nanobots = archID == NANOBOT_ARCH_ID;
     EquipDesc const* const carried = Inventory->GetShip().Loadout.FindMatchingCargo(archID, 0, 1.0f);
     int const carriedCount = carried != nullptr ? carried->Count : 0;
     int const limit = nanobots ? ship.NanobotLimit : ship.ShieldBatteryLimit;
@@ -704,7 +724,7 @@ int CNNDealer::CapToPartnerShip(int maxCount, BuyLimitReason* outReason)
     }
 
     unsigned const archID = item->ArchID;
-    if (archID == g_NanobotArchID || archID == g_ShieldBatteryArchID)
+    if (archID == NANOBOT_ARCH_ID || archID == SHIELD_BATTERY_ARCH_ID)
     {
         Archetype::CShipArchetype const* const shipArch =
             Archetype::GetShip(Inventory->GetShip().ShipArchID);
@@ -724,9 +744,8 @@ void CNNDealer::ShowBuyRefusal(BuyLimitReason reason, float rankRequired, float 
     case BUY_REASON_SHIP_HOLD_FULL: ShowErrorText(IDS_ERR_NO_CARGO_SPACE_TO_MOVE, 0); break;
     case BUY_REASON_RANK_TOO_LOW: ShowErrorText(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, (int)rankRequired); break;
     case BUY_REASON_FEELING_TOO_LOW:
-        ShowErrorText((unsigned)g_ReputationTooLowIDs, 0);
-        if (g_DealerShowsReputationRequirement)
-            SetReputationRequirementText(m_ErrorHelp, feelingRequired);
+        ShowErrorText((unsigned)s_ReputationTooLowIDs, 0);
+        SetReputationTooLowText(m_ErrorHelp, feelingRequired);
         break;
     case BUY_REASON_NO_HARDPOINT: ShowErrorText(IDS_ERR_NO_CAPABLE_HARD_POINT, 0); break;
     case BUY_REASON_NO_FREE_HARDPOINT: ShowErrorText(IDS_ERR_NO_FREE_HARD_POINT, 0); break;
@@ -1332,7 +1351,7 @@ void CNNDealer::BuyShip()
     int const cost = m_ShipHullPrice - m_PlayerShipTradeInValue - ownResale + partnerResale;
     if ((int)GetPlayerCredits() < cost)
     {
-        NNVoiceEnqueue(g_NNVoiceNotEnoughMoneyID, false);
+        NNVoiceEnqueue(NN_VOICE_NOT_ENOUGH_MONEY_ID, false);
         return;
     }
 
@@ -1363,7 +1382,7 @@ void CNNDealer::BuyShip()
     g_WeaponGroups.Clear();
     HUDPostCommand(USER_INVENTORY_CLOSE, false);
 
-    NNVoiceEnqueue(g_NNVoiceShipPurchaseCompleteID, false);
+    NNVoiceEnqueue(NN_VOICE_SHIP_PURCHASE_COMPLETE_ID, false);
 }
 
 // The equipment dealer sorts by the filter of the item. The others list everything as a commodity,
@@ -1705,7 +1724,8 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, BuyLimitReason* outReason)
     if (partnerMode == NN_FILTER_WEAPONS || partnerMode == NN_FILTER_EQUIPMENT || partnerMode == NN_FILTER_CARGO_BAY)
     {
         bool const packedGood =
-            partnerMode == NN_FILTER_CARGO_BAY && (archID == g_NanobotArchID || archID == g_ShieldBatteryArchID);
+            partnerMode == NN_FILTER_CARGO_BAY &&
+            (archID == NANOBOT_ARCH_ID || archID == SHIELD_BATTERY_ARCH_ID);
         if (packedGood)
         {
             Archetype::CShipArchetype const* const playerShipArch =

@@ -1,5 +1,5 @@
 // The arrival caption: the name of the base or system, typed out when the player arrives. Only one
-// exists at a time (g_NNArrivalText).
+// exists at a time.
 //
 // Retail: freelancer.exe, class NN_ArrivalText.
 
@@ -57,6 +57,7 @@ private:
 void NNArrivalTextShowBase(float arrivalTime);
 void NNArrivalTextShowNamed(unsigned nameIDs);
 void NNArrivalTextDestroy();
+bool NNArrivalTextIsCaptionVisible();
 // A pending caption comes after at most one second; one that is shown is removed.
 void NNArrivalTextHurry();
 // delay is in seconds. Does not wait for the letterbox.

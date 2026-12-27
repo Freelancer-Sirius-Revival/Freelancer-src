@@ -5,8 +5,6 @@
 
 #pragma once
 
-// The window and the info card of the inventory share the rows.
-
 #include "Common/RenderDisplayList.h"
 #include "Interface/EventHandler.h"
 #include "Interface/WinControl.h"
@@ -26,13 +24,11 @@ struct CommodityByBaseRow
     std::wstring SystemName;
 };
 
-extern std::vector<CommodityByBaseRow> g_CommodityByBaseRows;
-
 // False for 0 and for the names in [Market] hidden_base_name_ids.
 bool IsCommodityByBaseListedName(int ids);
 
 // Lists the bases whose commodities the player knows.
-void BuildCommodityByBaseRows(unsigned archID);
+std::vector<CommodityByBaseRow> BuildCommodityByBaseRows(unsigned archID);
 
 enum CommodityByBaseColumn : int
 {
@@ -45,7 +41,7 @@ enum CommodityByBaseColumn : int
 
 // Prices sort from high to low, and bases that sell come before the others. Equal rows are sorted
 // by price or name.
-void SortCommodityByBaseRows(CommodityByBaseColumn column);
+void SortCommodityByBaseRows(std::vector<CommodityByBaseRow>& rows, CommodityByBaseColumn column);
 
 // Adds one line per base, the highest price first.
 void AppendCommodityTradeReport(RenderDisplayList* card, unsigned archID);
@@ -76,6 +72,7 @@ public:
 
 private:
     unsigned m_ArchID;
+    std::vector<CommodityByBaseRow> m_Bases;
     CWinControl* m_CloseButton;
     CWinControl* m_PriceTitle;
     CWinControl* m_BaseTitle;

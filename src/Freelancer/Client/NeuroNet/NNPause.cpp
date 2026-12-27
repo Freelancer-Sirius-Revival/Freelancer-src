@@ -32,10 +32,10 @@
 #include <stdio.h>
 #include <windows.h>
 
-CWinfactory<CNNPause> g_NNPauseFactory("NN_Pause");
-
 namespace
 {
+    CWinfactory<CNNPause> s_NNPauseFactory("NN_Pause");
+
     char const PAUSE_BLACK_PLANE_MESH[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
     char const PAUSE_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\escapewindow2.cmp";
 

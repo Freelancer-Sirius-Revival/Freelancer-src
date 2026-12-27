@@ -408,11 +408,7 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*extr
                                        &internetCaption, &choice, false))
             return true;
 
-        g_EnumerateLanHosts = true;
-        g_InternetServerList = false;
-        if (choice == SERVER_LIST_INTERNET)
-            g_InternetServerList = true;
-        g_LoginMgr.ResetServerLists();
+        g_LoginMgr.ChooseServerList(choice == SERVER_LIST_INTERNET);
 
         if (m_Animating)
             return false;

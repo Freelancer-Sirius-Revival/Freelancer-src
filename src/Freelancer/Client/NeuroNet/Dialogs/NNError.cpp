@@ -24,10 +24,10 @@
 #include <stdlib.h>
 #include <windows.h>
 
-CWinfactory<CNNError> g_NNErrorFactory("NN_Error");
-
 namespace
 {
+    CWinfactory<CNNError> s_NNErrorFactory("NN_Error");
+
     char const ERROR_FRAME_MESH[] = "Interface\\NeuroNet\\errorexplanation.cmp";
 
     constexpr DWORD MODAL_FRAME_SLEEP_MS = 10;

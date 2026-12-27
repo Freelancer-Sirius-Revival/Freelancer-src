@@ -169,9 +169,9 @@ Declared in [IClientImpl.cpp](../../src/Freelancer/Client/Network/IClientImpl.cp
 | `show_new_player_messages` | bool | true | - | true, false | client | A chat notice names each player who joins the server. |
 | `show_departing_player_messages` | bool | true | - | true, false | client | A chat notice names each player who leaves the server. |
 | `input_y` | float | -0.265 | screen units | any | client | Vertical position of the chat input line on the screen. |
+| `input_max_chars` | int | 127 | characters | 1 to 400 | client | Maximum characters per chat message. Original: 80. |
 | `input_width` | float | 0.46 | screen units | at least 0 | client | Width of the chat input line; the line stays centred. |
 | `input_height` | float | 0.065 | screen units | at least 0 | client | Height of the chat input line. |
-| `input_max_chars` | int | 127 | characters | 1 to 400 | client | Maximum characters per chat message. Original: 80. |
 | `input_history_keys` | bool | true | - | true, false | client | Ctrl+Up and Ctrl+Down in the chat input line step through this session's sent lines of two or more characters that start with the text left of the cursor. Off, as in the original, they switch the chat target like Up and Down. |
 
 ## `[Cinematics]`

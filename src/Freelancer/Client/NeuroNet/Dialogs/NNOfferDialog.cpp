@@ -22,10 +22,10 @@
 #include <stdint.h>
 #include <wchar.h>
 
-CWinfactory<CNNOfferDialog> g_NNOfferDialogFactory("NN_OfferDialog");
-
 namespace
 {
+    CWinfactory<CNNOfferDialog> s_NNOfferDialogFactory("NN_OfferDialog");
+
     char const OFFER_DIALOG_BACKGROUND_MESH[] =
         "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
     char const OFFER_DIALOG_CLOSE_MESH[] = "Interface\\TextOffer\\x.3db";

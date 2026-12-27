@@ -170,7 +170,7 @@ namespace
     {
         desc->SetCount(savedCount);
         if (playSound)
-            NNVoiceEnqueue(g_NNVoiceInsufficientCargoSpaceID, false);
+            NNVoiceEnqueue(NN_VOICE_INSUFFICIENT_CARGO_SPACE_ID, false);
     }
 } // namespace
 

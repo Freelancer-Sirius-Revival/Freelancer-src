@@ -39,8 +39,6 @@ struct KnowledgeMap
     std::map<unsigned, KnowledgeMapEntry> Entries;
 };
 
-extern KnowledgeMap* g_KnowledgeMap;
-
 void KnowledgeMapCreate();
 void KnowledgeMapDestroy();
 void KnowledgeMapReveal(unsigned key);
