@@ -482,7 +482,7 @@ Example (synthetic): `shield_mod = shield_type_a, 0.75`.
 
 ## 12. Real-time-cutscene performance slider (`[Data] RtcSlider`)
 
-`RtcSlider::Load(path)` in [RTCSlider.cpp](../../src/Game/Common/Core/RTCSlider.cpp) reads `set` and `set_less` in `[RtcSlider]` sections. It warns about other headers and keys and logs an error if it cannot open the file.
+`RtcSlider::Load(path)` in [RTCSlider.cpp](../../src/Game/Common/Core/RTCSlider.cpp) reads `set` and `set_less` in `[RtcSlider]` sections. It logs an error if it cannot open the file.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|

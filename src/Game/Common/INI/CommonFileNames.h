@@ -130,3 +130,8 @@ inline constexpr UnreadName ARCHETYPE_NAMES[] = {
     {READ_ELSEWHERE, "TradeLane", "tl_ship_splash"},
     {READ_ELSEWHERE, "TradeLane", "tl_ship_travel"},
 };
+
+// constants.ini (Constants.cpp).
+inline constexpr UnreadName CONSTANTS_NAMES[] = {
+    {READ_NOWHERE, "AsteroidConsts", WHOLE_SECTION},
+};
