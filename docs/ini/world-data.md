@@ -195,7 +195,7 @@ file = rooms\xx01_deck.ini
 
 ## 4. Market files (`[Data] markets`)
 
-`BaseDataList::LoadMarketData` in [BaseData.cpp](../../src/Game/Common/Bases/BaseData.cpp) reads one file per `markets =` key into the per-base market maps. A file that cannot be opened logs an error and is skipped. Any header other than `BaseGood` logs a warning and is skipped. Inside a block, every key other than `base` and `MarketGood` logs "Unknown ini data".
+`BaseDataList::LoadMarketData` in [BaseData.cpp](../../src/Game/Common/Bases/BaseData.cpp) reads one file per `markets =` key into the per-base market maps. A file that cannot be opened logs an error and is skipped. Any header other than `BaseGood` logs a warning and is skipped. Inside a block, every key other than `base` and `MarketGood` logs "Unknown ini data". [Goods, prices and dealers](../architecture/economy-and-dealers.md) documents the effect of a market line at the dealers.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|

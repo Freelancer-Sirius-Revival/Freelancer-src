@@ -143,7 +143,7 @@ ids_info = 264687
 
 ### Market lines
 
-In `DATA/EQUIPMENT/market_misc.ini`, add two lines to the `[BaseGood]` section with `base = Li01_01_base`. The fields are `MarketGood = <good>, <level>, <reputation>, <min stock>, <max stock>, <type>, <price multiplier>`. The [market reference](../ini/world-data.md) describes each field.
+In `DATA/EQUIPMENT/market_misc.ini`, add two lines to the `[BaseGood]` section with `base = Li01_01_base`. The fields are `MarketGood = <good>, <level>, <reputation>, <min stock>, <max stock>, <type>, <price multiplier>`. The [economy guide](#/guide/economy-and-dealers?section=offers-stock-level-and-reputation) describes their effect at the dealers and the [market reference](../ini/world-data.md) each field.
 
 ```ini
 [BaseGood]

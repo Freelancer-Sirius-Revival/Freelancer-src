@@ -113,7 +113,7 @@ Read from the same three voice files **and** from `missions\voice_properties.ini
 
 ## `PTough.ini`
 
-`missions\PTough.ini` maps net worth to player rank ("toughness"). `LoadPlayerToughnessScale` ([ContentPlayerStateLoad.cpp](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp)) reads only the first `[PlayerToughnessScale]` section.
+`missions\PTough.ini` maps [net worth](../architecture/economy-and-dealers.md#net-worth) to player rank ("toughness"). `LoadPlayerToughnessScale` ([ContentPlayerStateLoad.cpp](../../src/Game/Content/Core/ContentPlayerStateLoad.cpp)) reads only the first `[PlayerToughnessScale]` section.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
