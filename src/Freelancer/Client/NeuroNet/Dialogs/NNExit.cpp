@@ -23,10 +23,10 @@
 #include <stdio.h>
 #include <windows.h>
 
-CWinfactory<CNNExit> g_NNExitFactory("NN_Exit");
-
 namespace
 {
+    CWinfactory<CNNExit> s_NNExitFactory("NN_Exit");
+
     char const EXIT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
     char const EXIT_TEXT_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4textplain.3db";
 } // namespace

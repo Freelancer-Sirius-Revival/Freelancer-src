@@ -39,7 +39,10 @@
 #include <wchar.h>
 #include <windows.h>
 
-CWinfactory<CNNMissionVendor> g_NNMissionVendorFactory("NN_MissionVendor");
+namespace
+{
+    CWinfactory<CNNMissionVendor> s_NNMissionVendorFactory("NN_MissionVendor");
+} // namespace
 
 MVEmptyReason g_MissionVendorNoMissionsReason = MV_EMPTY_REASON_NONE;
 

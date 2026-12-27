@@ -56,7 +56,10 @@
 #include <wchar.h>
 #include <windows.h>
 
-CWinfactory<CNNDealer> g_NNDealerFactory("NN_Dealer");
+namespace
+{
+    CWinfactory<CNNDealer> s_NNDealerFactory("NN_Dealer");
+} // namespace
 
 bool g_DealerRankRequirement = true;
 bool g_DealerRankRequirementInMultiplayer = false;

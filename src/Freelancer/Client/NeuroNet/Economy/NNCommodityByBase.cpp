@@ -46,10 +46,10 @@
 
 std::vector<CommodityByBaseRow> g_CommodityByBaseRows;
 
-CWinfactory<CNNCommodityByBase> g_NNCommodityByBaseFactory("NN_CommodityByBase");
-
 namespace
 {
+    CWinfactory<CNNCommodityByBase> s_NNCommodityByBaseFactory("NN_CommodityByBase");
+
     constexpr int COLUMN_TITLE_COUNT = COMMODITY_COLUMN_BUY_SELL + 1;
 } // namespace
 

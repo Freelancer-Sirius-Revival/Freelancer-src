@@ -60,10 +60,10 @@
 #include <wchar.h>
 #include <windows.h>
 
-CWinfactory<CNNPreferences> g_NNPreferencesFactory("NN_Preferences");
-
 namespace
 {
+    CWinfactory<CNNPreferences> s_NNPreferencesFactory("NN_Preferences");
+
     // The longest step of the opening slide, and of the closing slide and the page flip.
     constexpr double MAX_SLIDE_STEP_SECONDS = 0.2;
     constexpr double MAX_FLIP_STEP_SECONDS = 0.03;

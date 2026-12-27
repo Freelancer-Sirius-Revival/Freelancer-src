@@ -54,7 +54,10 @@
 #include <wchar.h>
 #include <windows.h>
 
-CWinfactory<CNNHelp> g_NNHelpFactory("NN_Help");
+namespace
+{
+    CWinfactory<CNNHelp> s_NNHelpFactory("NN_Help");
+} // namespace
 
 bool g_InfoCardBaseCommodities = true;
 bool g_InfoCardBaseEquipment = true;

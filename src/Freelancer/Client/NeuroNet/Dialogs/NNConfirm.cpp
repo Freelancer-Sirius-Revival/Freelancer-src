@@ -19,10 +19,10 @@
 #include <stdio.h>
 #include <wchar.h>
 
-CWinfactory<CNNConfirm> g_NNConfirmFactory("NN_Confirm");
-
 namespace
 {
+    CWinfactory<CNNConfirm> s_NNConfirmFactory("NN_Confirm");
+
     char const CONFIRM_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
 } // namespace
 

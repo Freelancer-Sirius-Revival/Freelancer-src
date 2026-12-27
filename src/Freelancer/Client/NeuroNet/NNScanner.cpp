@@ -14,10 +14,10 @@
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 
-CWinfactory<CNNScanner> g_NNScannerFactory("NN_Scanner");
-
 namespace
 {
+    CWinfactory<CNNScanner> s_NNScannerFactory("NN_Scanner");
+
     bool CanShowScanner()
     {
         if (GetPlayerObjRW() == nullptr)

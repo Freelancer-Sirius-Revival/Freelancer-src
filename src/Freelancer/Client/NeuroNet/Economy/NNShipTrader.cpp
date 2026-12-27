@@ -42,10 +42,10 @@
 #include <wchar.h>
 #include <windows.h>
 
-CWinfactory<CNNShipTrader> g_NNShipTraderFactory("NN_ShipTrader");
-
 namespace
 {
+    CWinfactory<CNNShipTrader> s_NNShipTraderFactory("NN_ShipTrader");
+
     // A ship_class outside of 0 to 3 is shown as class 0.
     constexpr int SHIP_CLASS_COUNT = 4;
     constexpr unsigned UNMARKED_DRAW_LAYER = 0;

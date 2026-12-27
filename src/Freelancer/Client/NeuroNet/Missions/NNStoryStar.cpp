@@ -54,13 +54,15 @@
 
 CMissionObjectiveWindow* g_MissionObjectiveWindow = nullptr;
 
-CWinfactory<CNNStoryStar> g_NNStoryStarFactory("NeuroNetStoryStar");
-CWinfactory<CMissionObjectiveWindow> g_MissionObjectiveWindowFactory("MissionObjectiveWindow");
-CWinfactory<CMissionLogMoveToNNWindow> g_MissionLogMoveToNNWindowFactory("MissionLogMoveToNNWindow");
-CWinfactory<CMissionLogMoveFromNNWindow> g_MissionLogMoveFromNNWindowFactory("MissionLogMoveFromNNWindow");
-
 namespace
 {
+    CWinfactory<CNNStoryStar> s_NNStoryStarFactory("NeuroNetStoryStar");
+    CWinfactory<CMissionObjectiveWindow> s_MissionObjectiveWindowFactory("MissionObjectiveWindow");
+    CWinfactory<CMissionLogMoveToNNWindow> s_MissionLogMoveToNNWindowFactory(
+        "MissionLogMoveToNNWindow");
+    CWinfactory<CMissionLogMoveFromNNWindow> s_MissionLogMoveFromNNWindowFactory(
+        "MissionLogMoveFromNNWindow");
+
     struct StoryStarState
     {
         // The content of the log, newest first.

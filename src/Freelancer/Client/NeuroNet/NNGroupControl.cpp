@@ -29,10 +29,10 @@
 
 #include <ctime>
 
-CWinfactory<CNNGroupControl> g_NNGroupControlFactory("NN_GroupControl");
-
 namespace
 {
+    CWinfactory<CNNGroupControl> s_NNGroupControlFactory("NN_GroupControl");
+
     constexpr unsigned REQUEST_EXPIRY_MS = 20000u;
 
     // The record of the group channel.

@@ -49,7 +49,10 @@
 #include <string.h>
 #include <wchar.h>
 
-CWinfactory<CNNPlayerInfo> g_NNPlayerInfoFactory("NN_PlayerInfo");
+namespace
+{
+    CWinfactory<CNNPlayerInfo> s_NNPlayerInfoFactory("NN_PlayerInfo");
+} // namespace
 
 CNNPlayerInfo* g_NNPlayerInfo = nullptr;
 

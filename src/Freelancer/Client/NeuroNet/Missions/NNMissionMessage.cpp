@@ -84,7 +84,10 @@ namespace
     DecompExtended::Registration s_MissionMessageKeysRegistration(MISSION_MESSAGE_KEYS);
 } // namespace
 
-CWinfactory<CNNMissionMessage> g_NNMissionMessageFactory("NeuroNetMissionMessage");
+namespace
+{
+    CWinfactory<CNNMissionMessage> s_NNMissionMessageFactory("NeuroNetMissionMessage");
+} // namespace
 
 // The number in the notice is that of the first stack of the good.
 // Retail: 0x0048a180

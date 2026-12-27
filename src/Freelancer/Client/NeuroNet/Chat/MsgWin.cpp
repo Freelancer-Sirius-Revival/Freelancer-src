@@ -70,7 +70,10 @@ void ChatPlaceMsgWinForTrade(bool tradeLayout)
     }
 }
 
-CWinfactory<CMsgWin> g_MsgWinFactory("MsgWin");
+namespace
+{
+    CWinfactory<CMsgWin> s_MsgWinFactory("MsgWin");
+} // namespace
 
 CMsgWin::CMsgWin()
     : m_Snapshot(nullptr)

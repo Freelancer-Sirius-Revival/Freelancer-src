@@ -53,10 +53,10 @@
 
 CNNTrade* g_NNTrade = nullptr;
 
-CWinfactory<CNNTrade> g_NNTradeFactory("NN_Trade");
-
 namespace
 {
+    CWinfactory<CNNTrade> s_NNTradeFactory("NN_Trade");
+
     constexpr unsigned NO_TARGET_OBJECT_ID = 0xffffffff;
     constexpr float CARET_BLINK_SECONDS = 0.5f;
     constexpr double EMPTY_HOLD_VOLUME = 1e-5;

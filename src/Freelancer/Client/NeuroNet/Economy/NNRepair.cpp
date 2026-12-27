@@ -40,10 +40,10 @@
 #include <wchar.h>
 #include <windows.h>
 
-CWinfactory<CNNRepair> g_NNRepairFactory("NN_Repair");
-
 namespace
 {
+    CWinfactory<CNNRepair> s_NNRepairFactory("NN_Repair");
+
     // Differ from every revision and health, so that the first Update builds the list.
     constexpr unsigned UNKNOWN_REVISION = 0xffffffff;
     constexpr float UNKNOWN_HEALTH_SCALE = -1.0f;

@@ -51,10 +51,10 @@
 
 CNNArrivalText* g_NNArrivalText = nullptr;
 
-CWinfactory<CNNArrivalText> g_NNArrivalTextFactory("NN_ArrivalText");
-
 namespace
 {
+    CWinfactory<CNNArrivalText> s_NNArrivalTextFactory("NN_ArrivalText");
+
     CNNArrivalText* EnsureNNArrivalText()
     {
         if (g_NNArrivalText == nullptr)

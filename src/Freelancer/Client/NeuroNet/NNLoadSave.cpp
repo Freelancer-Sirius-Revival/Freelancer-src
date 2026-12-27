@@ -41,7 +41,10 @@
 #include <wchar.h>
 #include <windows.h>
 
-CWinfactory<CNNLoadSave> g_NNLoadSaveFactory("NN_LoadSave");
+namespace
+{
+    CWinfactory<CNNLoadSave> s_NNLoadSaveFactory("NN_LoadSave");
+} // namespace
 
 wchar_t g_NNLoadSaveText[0x100];
 

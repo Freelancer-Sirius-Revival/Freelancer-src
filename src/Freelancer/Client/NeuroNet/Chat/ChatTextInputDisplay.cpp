@@ -29,10 +29,10 @@
 #include <string.h>
 #include <vector>
 
-CWinfactory<CChatTextInputDisplay> g_ChatTextInputDisplayFactory("ChatTextInputDisplay");
-
 namespace
 {
+    CWinfactory<CChatTextInputDisplay> s_ChatTextInputDisplayFactory("ChatTextInputDisplay");
+
     // The frame shows the target by its colour.
     ColorRGBA8 const COLOR_UNIVERSE = {0xff, 0xff, 0xff, 0xff};
     ColorRGBA8 const COLOR_SYSTEM = {0x87, 0xc3, 0xe0, 0xff};

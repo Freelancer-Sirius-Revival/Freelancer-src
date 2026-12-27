@@ -41,10 +41,10 @@
 
 bool g_NNKeepPanelOpen = false;
 
-CWinfactory<CNNMainButton> g_NNMainButtonFactory("NN_MainButton");
-
 namespace
 {
+    CWinfactory<CNNMainButton> s_NNMainButtonFactory("NN_MainButton");
+
     // [Interface] neuronet_bar_animation_time: the seconds of each slide and each scaling.
     float s_BarAnimationSeconds = 0.3f;
 

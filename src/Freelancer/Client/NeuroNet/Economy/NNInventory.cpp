@@ -70,10 +70,10 @@
 #include <algorithm>
 #include <vector>
 
-CWinfactory<CNNInventory> g_NNInventoryFactory("NN_Inventory");
-
 namespace
 {
+    CWinfactory<CNNInventory> s_NNInventoryFactory("NN_Inventory");
+
     // Differs from every count.
     constexpr int UNKNOWN_ROW_COUNT = -1;
     // Differs from every revision.

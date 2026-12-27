@@ -25,10 +25,10 @@
 
 #include <vector>
 
-CWinfactory<CChatControl> g_ChatControlFactory("ChatControl");
-
 namespace
 {
+    CWinfactory<CChatControl> s_ChatControlFactory("ChatControl");
+
     // The private list has a header row and then two rows per player: the name and the details.
     constexpr unsigned BROADCAST_ROWS = 2;
     constexpr unsigned PRIVATE_ROWS = 11;
