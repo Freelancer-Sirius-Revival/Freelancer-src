@@ -36,7 +36,7 @@ private:
 
 struct RPCCreateObjectWire
 {
-    unsigned int ObjID = 0;
+    WorldObjectID ObjID = NO_OBJECT_ID;
     GameArchetypeID ArchetypeNickname = NO_ARCHETYPE_ID;
     unsigned int DockingBaseID = 0;
     int VibeHandle = 0;

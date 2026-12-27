@@ -63,9 +63,9 @@ void Fill(CCommonChatMsgPacket& packet, ClientBound, ChatID targetID, ChatID sen
           unsigned int size, const void* data);
 void Fill(CCommonChatMsgPacket& packet, ServerBound, unsigned int size, const void* data,
           ChatID targetID);
-void Fill(CCommonStopTradeLanePacket& packet, ClientBound, unsigned int shipID);
-void Fill(CCommonStopTradeLanePacket& packet, ServerBound, unsigned int shipID,
-          unsigned int entranceRingID, unsigned int exitRingID);
+void Fill(CCommonStopTradeLanePacket& packet, ClientBound, WorldObjectID shipID);
+void Fill(CCommonStopTradeLanePacket& packet, ServerBound, WorldObjectID shipID,
+          WorldObjectID entranceRingID, WorldObjectID exitRingID);
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeInitiate, unsigned int shipID);
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeTerminate, int reason);
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeSetMoney, unsigned int shipID,

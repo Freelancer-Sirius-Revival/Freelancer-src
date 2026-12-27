@@ -45,10 +45,10 @@ struct MiscObjUpdateFormation {};
 
 void Fill(CDAPCharacterInfo& packet, const CharacterSet& characters);
 void Fill(CServerCreateShipPacket& packet, const CShipCreateInfo& info);
-void Fill(CDAPDamageSpaceObj& packet, unsigned int objectID, const DamageList& damage);
+void Fill(CDAPDamageSpaceObj& packet, WorldObjectID objectID, const DamageList& damage);
 void Fill(CServerSetEquipmentPacket& packet, const EquipDescVector& equipment);
 void Fill(CServerSetCargoPacket& packet, const EquipDescVector& cargo);
-void Fill(CServerRequestCreateShipRespPacket& packet, bool success, unsigned int shipID);
+void Fill(CServerRequestCreateShipRespPacket& packet, bool success, WorldObjectID shipID);
 void Fill(CServerCreateLootPacket& packet, const ServerCreateLootRequest& info);
 void Fill(CServerSetReputationPacket& packet, const ServerSetReputationInfo& info);
 void Fill(CServerSetGroupFeelingsPacket& packet, const ServerSetGroupFeelingsInfo& info);
@@ -57,30 +57,30 @@ void Fill(CServerSetRemoveItemPacket& packet, int removeResult, unsigned short i
 void Fill(CServerRequestSpaceScriptPacket& packet, const ServerRequestSpaceScriptInfo& info);
 void Fill(CServerReplaceMissionObjectivePacket& packet, const ServerReplaceMissionObjectiveInfo& info);
 void Fill(CServerSetMissionObjectivesPacket& packet, const ServerSetMissionObjectivesInfo& info);
-void Fill(CServerRemoteObjectCargoUpdatePacket& packet, unsigned int objectID,
+void Fill(CServerRemoteObjectCargoUpdatePacket& packet, WorldObjectID objectID,
           const EquipDescVector& cargo, unsigned char flag);
 void Fill(CServerCreateSolarPacket& packet, const CSolarCreateInfo& info);
-void Fill(CServerRequestReturnedPacket& packet, unsigned int shipID, int requestType, int response,
+void Fill(CServerRequestReturnedPacket& packet, WorldObjectID shipID, int requestType, int response,
           int extra);
 void Fill(CServerSetMissionMessagePacket& packet, const SetMissionMessageInfo& message);
-void Fill(CServerMarkObjPacket& packet, unsigned int objectID, MarkObjMode markType);
-void Fill(CServerSetGuidedTargetPacket& packet, unsigned int guidedID, unsigned int targetID,
+void Fill(CServerMarkObjPacket& packet, WorldObjectID objectID, MarkObjMode markType);
+void Fill(CServerSetGuidedTargetPacket& packet, WorldObjectID guidedID, WorldObjectID targetID,
           unsigned short targetSubObjID);
 void Fill(CServerLoadHintPacket& packet, CBaseHint* hint);
-void Fill(CServerSendCommPacket& packet, unsigned int senderID, unsigned int receiverID,
+void Fill(CServerSendCommPacket& packet, WorldObjectID senderID, WorldObjectID receiverID,
           unsigned int voiceID, const Costume& commCostume, unsigned int captionIDs,
           const unsigned int* textIDs, int textCount, unsigned int permutationIDs, float duration);
 void Fill(CServerPlayerListPacket& packet, PlayerListAdd, const wchar_t* name, GameClientID playerID,
           bool alreadyPresent);
 void Fill(CServerPlayerListPacket& packet, PlayerListRemove, GameClientID playerID);
 void Fill(CServerPlayerListPacket& packet, PlayerListClear);
-void Fill(CServerFormationUpdatePacket& packet, unsigned int leaderID, const Vector& offset);
-void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateObjectGroup, unsigned int objectID,
+void Fill(CServerFormationUpdatePacket& packet, WorldObjectID leaderID, const Vector& offset);
+void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateObjectGroup, WorldObjectID objectID,
           PlayerGroupID groupID);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMission, unsigned int missionID,
           GameClientID missionSetBy);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMotd, const std::wstring& motd);
-void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateAffiliation, unsigned int objectID,
+void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateAffiliation, WorldObjectID objectID,
           ReputationGroupID affiliation);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateRank, GameClientID playerID, int rank);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, GameClientID playerID,
@@ -88,8 +88,8 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, GameClie
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, GameClientID playerID,
           StarSystemID systemID);
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateFormation,
-          const std::vector<unsigned int>& memberIDs);
-void Fill(CServerObjectCargoUpdatePacket& packet, unsigned int objectID, const EquipDesc& item);
+          const std::vector<WorldObjectID>& memberIDs);
+void Fill(CServerObjectCargoUpdatePacket& packet, WorldObjectID objectID, const EquipDesc& item);
 void Fill(CServerSetMusicPacket& packet, unsigned int spaceMusic, unsigned int dangerMusic,
           unsigned int battleMusic, unsigned int overrideMusic, bool playOnce, float fade);
 void Fill(CServerGFMissionVendorWhyEmptyPacket& packet, unsigned int reason);

@@ -33,7 +33,7 @@ namespace
 
     void DeliverScanNotify(const CServerScanNotifyPacket& packet, IClient* client, IChatClient*)
     {
-        client->SendServerScanNotify(LOCAL_CLIENT_ID, packet.Wire.First, (TradeGoodID)packet.Wire.Second);
+        client->SendServerScanNotify(LOCAL_CLIENT_ID, (WorldObjectID)packet.Wire.First, (TradeGoodID)packet.Wire.Second);
     }
 
     // The packets with one byte block.
@@ -433,7 +433,7 @@ namespace
     }
 } // namespace
 
-void Fill(CServerRequestCreateShipRespPacket& packet, bool success, unsigned int shipID)
+void Fill(CServerRequestCreateShipRespPacket& packet, bool success, WorldObjectID shipID)
 {
     packet.Wire.ShipID = shipID;
     packet.Wire.Success = (unsigned char)(success ? 1 : 0);
@@ -457,7 +457,7 @@ void Fill(CServerSetRemoveItemPacket& packet, int removeResult, unsigned short i
 }
 
 // The last three values are cut to a byte.
-void Fill(CServerRequestReturnedPacket& packet, unsigned int shipID, int requestType, int response,
+void Fill(CServerRequestReturnedPacket& packet, WorldObjectID shipID, int requestType, int response,
           int extra)
 {
     PayloadServerRequestReturned& wire = packet.Wire;
@@ -467,12 +467,12 @@ void Fill(CServerRequestReturnedPacket& packet, unsigned int shipID, int request
     wire.Extra = (signed char)extra;
 }
 
-void Fill(CServerMarkObjPacket& packet, unsigned int objectID, MarkObjMode markType)
+void Fill(CServerMarkObjPacket& packet, WorldObjectID objectID, MarkObjMode markType)
 {
     packet.Wire = {objectID, markType};
 }
 
-void Fill(CServerSetGuidedTargetPacket& packet, unsigned int guidedID, unsigned int targetID,
+void Fill(CServerSetGuidedTargetPacket& packet, WorldObjectID guidedID, WorldObjectID targetID,
           unsigned short targetSubObjID)
 {
     packet.Wire = {guidedID, targetID, targetSubObjID};
@@ -495,7 +495,7 @@ void Fill(CServerSetCargoPacket& packet, const EquipDescVector& cargo)
 }
 
 // Equipped items are left out.
-void Fill(CServerRemoteObjectCargoUpdatePacket& packet, unsigned int objectID,
+void Fill(CServerRemoteObjectCargoUpdatePacket& packet, WorldObjectID objectID,
           const EquipDescVector& cargo, unsigned char flag)
 {
     packet.Wire.Flag = flag;
@@ -503,7 +503,7 @@ void Fill(CServerRemoteObjectCargoUpdatePacket& packet, unsigned int objectID,
     packet.Wire.Equipment.AddItems(cargo, false);
 }
 
-void Fill(CServerFormationUpdatePacket& packet, unsigned int leaderID, const Vector& offset)
+void Fill(CServerFormationUpdatePacket& packet, WorldObjectID leaderID, const Vector& offset)
 {
     packet.Wire = {leaderID, offset};
 }
@@ -538,7 +538,7 @@ void Fill(CServerPlayerListPacket& packet, PlayerListClear)
 
 // Eight senders share this packet. Each sets the flags of the fields it stores.
 
-void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateObjectGroup, unsigned int objectID,
+void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateObjectGroup, WorldObjectID objectID,
           PlayerGroupID groupID)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
@@ -563,7 +563,7 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMotd, const std::wstr
     wire.Text = motd;
 }
 
-void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateAffiliation, unsigned int objectID,
+void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateAffiliation, WorldObjectID objectID,
           ReputationGroupID affiliation)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
@@ -601,7 +601,7 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, GameClientID 
 
 // Without a member the flag stays clear and the client gets no formation update.
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateFormation,
-          const std::vector<unsigned int>& memberIDs)
+          const std::vector<WorldObjectID>& memberIDs)
 {
     if (!memberIDs.empty())
     {
@@ -610,7 +610,7 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateFormation,
     }
 }
 
-void Fill(CDAPDamageSpaceObj& packet, unsigned int objectID, const DamageList& damage)
+void Fill(CDAPDamageSpaceObj& packet, WorldObjectID objectID, const DamageList& damage)
 {
     packet.Wire.ObjectID = objectID;
     packet.Wire.Damage = damage;
@@ -707,7 +707,7 @@ void Fill(CServerLoadHintPacket& packet, CBaseHint* hint)
     hint->CleanUp(serialized);
 }
 
-void Fill(CServerObjectCargoUpdatePacket& packet, unsigned int objectID, const EquipDesc& item)
+void Fill(CServerObjectCargoUpdatePacket& packet, WorldObjectID objectID, const EquipDesc& item)
 {
     PayloadServerObjectCargoUpdate& wire = packet.Wire;
     wire.ObjectID = objectID;
@@ -718,7 +718,7 @@ void Fill(CServerObjectCargoUpdatePacket& packet, unsigned int objectID, const E
     wire.Mission = item.Mission;
 }
 
-void Fill(CServerSendCommPacket& packet, unsigned int senderID, unsigned int receiverID,
+void Fill(CServerSendCommPacket& packet, WorldObjectID senderID, WorldObjectID receiverID,
           unsigned int voiceID, const Costume& commCostume, unsigned int captionIDs,
           const unsigned int* textIDs, int textCount, unsigned int permutationIDs, float duration)
 {

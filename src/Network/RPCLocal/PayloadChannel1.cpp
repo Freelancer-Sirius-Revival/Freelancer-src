@@ -112,28 +112,28 @@ namespace
         switch (wire.SubType)
         {
         case PLAYER_TRADE_INITIATE_TRADE:
-            client->SendCommonPlayerTradeInitiateTrade(LOCAL_CLIENT_ID, wire.ShipID);
+            client->SendCommonPlayerTradeInitiateTrade(LOCAL_CLIENT_ID, (WorldObjectID)wire.ShipID);
             break;
         case PLAYER_TRADE_TERMINATE_TRADE:
             client->SendCommonPlayerTradeTerminateTrade(LOCAL_CLIENT_ID, (int)wire.Reason);
             break;
         case PLAYER_TRADE_SET_TRADE_MONEY:
-            client->SendCommonPlayerTradeSetTradeMoney(LOCAL_CLIENT_ID, wire.ShipID, wire.Money);
+            client->SendCommonPlayerTradeSetTradeMoney(LOCAL_CLIENT_ID, (WorldObjectID)wire.ShipID, wire.Money);
             break;
         case PLAYER_TRADE_ADD_TRADE_EQUIP:
-            client->SendCommonPlayerTradeAddTradeEquip(LOCAL_CLIENT_ID, wire.ShipID, ToTradeEquip(wire));
+            client->SendCommonPlayerTradeAddTradeEquip(LOCAL_CLIENT_ID, (WorldObjectID)wire.ShipID, ToTradeEquip(wire));
             break;
         case PLAYER_TRADE_DEL_TRADE_EQUIP:
-            client->SendCommonPlayerTradeDelTradeEquip(LOCAL_CLIENT_ID, wire.ShipID, ToTradeEquip(wire));
+            client->SendCommonPlayerTradeDelTradeEquip(LOCAL_CLIENT_ID, (WorldObjectID)wire.ShipID, ToTradeEquip(wire));
             break;
         case PLAYER_TRADE_REQUEST_TRADE:
-            client->SendCommonPlayerTradeRequestTrade(LOCAL_CLIENT_ID, wire.ShipID);
+            client->SendCommonPlayerTradeRequestTrade(LOCAL_CLIENT_ID, (WorldObjectID)wire.ShipID);
             break;
         case PLAYER_TRADE_ACCEPT_TRADE:
-            client->SendCommonPlayerTradeAcceptTrade(LOCAL_CLIENT_ID, wire.ShipID, wire.Accepted != 0);
+            client->SendCommonPlayerTradeAcceptTrade(LOCAL_CLIENT_ID, (WorldObjectID)wire.ShipID, wire.Accepted != 0);
             break;
         case PLAYER_TRADE_STOP_TRADE_REQUEST:
-            client->SendCommonPlayerTradeStopTradeRequest(LOCAL_CLIENT_ID, wire.ShipID);
+            client->SendCommonPlayerTradeStopTradeRequest(LOCAL_CLIENT_ID, (WorldObjectID)wire.ShipID);
             break;
         default:
             // Any other sub-type is dropped.
@@ -231,15 +231,15 @@ void Fill(CCommonChatMsgPacket& packet, ServerBound, unsigned int size, const vo
 }
 
 // The client does not get the rings.
-void Fill(CCommonStopTradeLanePacket& packet, ClientBound, unsigned int shipID)
+void Fill(CCommonStopTradeLanePacket& packet, ClientBound, WorldObjectID shipID)
 {
     packet.Wire.ShipID = shipID;
-    packet.Wire.TradelaneRing1 = 0;
-    packet.Wire.TradelaneRing2 = 0;
+    packet.Wire.TradelaneRing1 = NO_OBJECT_ID;
+    packet.Wire.TradelaneRing2 = NO_OBJECT_ID;
 }
 
-void Fill(CCommonStopTradeLanePacket& packet, ServerBound, unsigned int shipID,
-          unsigned int entranceRingID, unsigned int exitRingID)
+void Fill(CCommonStopTradeLanePacket& packet, ServerBound, WorldObjectID shipID,
+          WorldObjectID entranceRingID, WorldObjectID exitRingID)
 {
     packet.Wire.ShipID = shipID;
     packet.Wire.TradelaneRing1 = entranceRingID;

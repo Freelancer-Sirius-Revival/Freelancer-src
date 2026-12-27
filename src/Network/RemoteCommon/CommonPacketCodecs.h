@@ -62,7 +62,7 @@ public:
     // SPObjUpdateInfo::State on the way to the server; freelancer.exe stores it as the ship's
     // BehaviorIndex.
     unsigned char State;
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     Vector Position;
     Quaternion Orientation;
     float UpdateTime;
@@ -142,7 +142,7 @@ public:
     }
 
 private:
-    unsigned int m_ObjectID;
+    WorldObjectID m_ObjectID;
     Vector m_TargetPos;
     std::vector<unsigned short> m_Hardpoints;
 };
@@ -169,9 +169,9 @@ public:
     }
 
 private:
-    unsigned int m_ObjectID;
+    WorldObjectID m_ObjectID;
     unsigned short m_TractorEquipID;
-    std::vector<unsigned int> m_TargetIDs;
+    std::vector<WorldObjectID> m_TargetIDs;
 };
 
 class CGoTradeLanePacket : public CDAPacket
@@ -198,9 +198,9 @@ public:
     }
 
 private:
-    unsigned int m_ObjectID;
-    unsigned int m_TradelaneRing1;
-    unsigned int m_TradelaneRing2;
+    WorldObjectID m_ObjectID;
+    WorldObjectID m_TradelaneRing1;
+    WorldObjectID m_TradelaneRing2;
     unsigned char m_MidLane; // instant entry without the approach
 };
 
@@ -226,7 +226,7 @@ public:
     }
 
 private:
-    unsigned int m_ObjectID;
+    WorldObjectID m_ObjectID;
     unsigned short m_ItemID;
     unsigned int m_Count;
 };
@@ -268,7 +268,7 @@ public:
     }
 
 private:
-    unsigned int m_ObjectID;
+    WorldObjectID m_ObjectID;
     unsigned char m_Active;
     unsigned short m_EquipID;
 };
@@ -310,7 +310,7 @@ public:
     }
 
 private:
-    unsigned int m_ObjectID;
+    WorldObjectID m_ObjectID;
     unsigned char m_Active;
     // The instant flag of ToggleCruise and CEEngine::EngageCruise.
     unsigned char m_DisruptCruise;
@@ -349,7 +349,7 @@ public:
     }
 
 private:
-    unsigned int m_ObjectID;
+    WorldObjectID m_ObjectID;
     unsigned char m_Active;
 };
 
@@ -394,8 +394,8 @@ public:
     }
 
 private:
-    unsigned int m_ObjectID;
-    unsigned int m_TargetID;
+    WorldObjectID m_ObjectID;
+    WorldObjectID m_TargetID;
     unsigned short m_SubObjID;
     unsigned short m_TargetSubObjID;
 };
@@ -403,7 +403,7 @@ private:
 class CStopTradeLanePacket : public CDAPacket
 {
 public:
-    CStopTradeLanePacket() : CDAPacket(FLPACKET_COMMON_STOPTRADELANE), ShipID(0), TradeLaneRing1(0), TradeLaneRing2(0) {}
+    CStopTradeLanePacket() : CDAPacket(FLPACKET_COMMON_STOPTRADELANE), ShipID(NO_OBJECT_ID), TradeLaneRing1(NO_OBJECT_ID), TradeLaneRing2(NO_OBJECT_ID) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
@@ -423,7 +423,7 @@ public:
         stream.Get(TradeLaneRing2);
         return stream.FinishDecode(outLength);
     }
-    unsigned int ShipID;
-    unsigned int TradeLaneRing1;
-    unsigned int TradeLaneRing2;
+    WorldObjectID ShipID;
+    WorldObjectID TradeLaneRing1;
+    WorldObjectID TradeLaneRing2;
 };

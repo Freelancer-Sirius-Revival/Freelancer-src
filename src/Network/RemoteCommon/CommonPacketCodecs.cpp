@@ -353,7 +353,7 @@ unsigned int CPopUpDialogPacket::Decode(const unsigned char* buffer,
     return stream.FinishDecode(outLength);
 }
 
-CFireWeaponPacket::CFireWeaponPacket() : CDAPacket(FLPACKET_COMMON_FIREWEAPON), m_ObjectID(0)
+CFireWeaponPacket::CFireWeaponPacket() : CDAPacket(FLPACKET_COMMON_FIREWEAPON), m_ObjectID(NO_OBJECT_ID)
 {
     m_TargetPos = {FLT_MAX, FLT_MAX, FLT_MAX};
 }
@@ -421,7 +421,7 @@ unsigned int CFireWeaponPacket::Decode(const unsigned char* buffer,
 }
 
 CTractorObjectsPacket::CTractorObjectsPacket()
-    : CDAPacket(FLPACKET_COMMON_TRACTOROBJECTS), m_ObjectID(0), m_TractorEquipID(0) {}
+    : CDAPacket(FLPACKET_COMMON_TRACTOROBJECTS), m_ObjectID(NO_OBJECT_ID), m_TractorEquipID(0) {}
 
 // Retail: 0x06c00aa0
 unsigned int CTractorObjectsPacket::Encode(unsigned char** bufferHolder,
@@ -434,7 +434,7 @@ unsigned int CTractorObjectsPacket::Encode(unsigned char** bufferHolder,
     const unsigned short count = (unsigned short)m_TargetIDs.size();
     stream.Put(count);
     // The count is cut to 16 bits, but every id goes out.
-    for (unsigned int targetID : m_TargetIDs)
+    for (WorldObjectID targetID : m_TargetIDs)
     {
         stream.Put(targetID);
     }
@@ -450,7 +450,7 @@ unsigned int CTractorObjectsPacket::Decode(const unsigned char* buffer,
     const unsigned short count = stream.Read<unsigned short>();
     for (unsigned int index = 0; index < count && !stream.Failed(); ++index)
     {
-        m_TargetIDs.push_back(stream.Read<unsigned int>()); // existing ids stay
+        m_TargetIDs.push_back(stream.Read<WorldObjectID>());  // existing ids stay
     }
     return stream.FinishDecode(outLength);
 }
@@ -482,7 +482,7 @@ unsigned int CGoTradeLanePacket::Decode(const unsigned char* buffer,
 }
 
 CJettisonCargoPacket::CJettisonCargoPacket()
-    : CDAPacket(FLPACKET_COMMON_JETTISONCARGO), m_ObjectID(0), m_ItemID(0), m_Count(0) {}
+    : CDAPacket(FLPACKET_COMMON_JETTISONCARGO), m_ObjectID(NO_OBJECT_ID), m_ItemID(0), m_Count(0) {}
 
 // Retail: 0x06c00820
 unsigned int CJettisonCargoPacket::Encode(unsigned char** bufferHolder,

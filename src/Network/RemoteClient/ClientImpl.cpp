@@ -56,8 +56,8 @@ void CClientImpl::SendCommonGoTradeLane(GameClientID clientID, const GoTradelane
 }
 
 // The rings are not sent; the client gets 0 for both.
-void CClientImpl::SendCommonStopTradeLane(GameClientID clientID, unsigned int shipID,
-                                          unsigned int tradelaneRing1, unsigned int tradelaneRing2)
+void CClientImpl::SendCommonStopTradeLane(GameClientID clientID, WorldObjectID shipID,
+                                          WorldObjectID tradelaneRing1, WorldObjectID tradelaneRing2)
 {
     CStopTradeLanePacket* packet = new CStopTradeLanePacket;
     packet->ShipID = shipID;
@@ -158,11 +158,11 @@ void CClientImpl::SendCommonRequestRankLevel(GameClientID clientID, unsigned cha
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeInitiateTrade(GameClientID clientID, unsigned int shipID)
+void CClientImpl::SendCommonPlayerTradeInitiateTrade(GameClientID clientID, WorldObjectID shipID)
 {
     CPlayerTradePacket* packet = new CPlayerTradePacket;
     packet->Action = PLAYER_TRADE_INITIATE_TRADE;
-    packet->TargetPlayer = shipID;
+    packet->TargetPlayer = (unsigned int)shipID;
     PushToClient(clientID, packet);
 }
 
@@ -174,60 +174,60 @@ void CClientImpl::SendCommonPlayerTradeTerminateTrade(GameClientID clientID, int
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeAcceptTrade(GameClientID clientID, unsigned int shipID, bool accepted)
+void CClientImpl::SendCommonPlayerTradeAcceptTrade(GameClientID clientID, WorldObjectID shipID, bool accepted)
 {
     CPlayerTradePacket* packet = new CPlayerTradePacket;
     packet->Action = PLAYER_TRADE_ACCEPT_TRADE;
-    packet->TargetPlayer = shipID;
+    packet->TargetPlayer = (unsigned int)shipID;
     packet->Accepted = (unsigned char)accepted;
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeSetTradeMoney(GameClientID clientID, unsigned int shipID, unsigned long money)
+void CClientImpl::SendCommonPlayerTradeSetTradeMoney(GameClientID clientID, WorldObjectID shipID, unsigned long money)
 {
     CPlayerTradePacket* packet = new CPlayerTradePacket;
     packet->Action = PLAYER_TRADE_SET_TRADE_MONEY;
     packet->Money = (int)money;
-    packet->TargetPlayer = shipID;
+    packet->TargetPlayer = (unsigned int)shipID;
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeAddTradeEquip(GameClientID clientID, unsigned int shipID, const EquipDesc& item)
+void CClientImpl::SendCommonPlayerTradeAddTradeEquip(GameClientID clientID, WorldObjectID shipID, const EquipDesc& item)
 {
     CPlayerTradePacket* packet = new CPlayerTradePacket;
     packet->Action = PLAYER_TRADE_ADD_TRADE_EQUIP;
     packet->EquipArchID = item.ArchID;
     packet->EquipCount = item.Count;
     packet->EquipHealth = item.Health;
-    packet->TargetPlayer = shipID;
+    packet->TargetPlayer = (unsigned int)shipID;
     packet->EquipID = item.ID;
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeDelTradeEquip(GameClientID clientID, unsigned int shipID, const EquipDesc& item)
+void CClientImpl::SendCommonPlayerTradeDelTradeEquip(GameClientID clientID, WorldObjectID shipID, const EquipDesc& item)
 {
     CPlayerTradePacket* packet = new CPlayerTradePacket;
     packet->Action = PLAYER_TRADE_DEL_TRADE_EQUIP;
     packet->EquipArchID = item.ArchID;
     packet->EquipCount = item.Count;
-    packet->TargetPlayer = shipID;
+    packet->TargetPlayer = (unsigned int)shipID;
     packet->EquipID = item.ID;
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeRequestTrade(GameClientID clientID, unsigned int shipID)
+void CClientImpl::SendCommonPlayerTradeRequestTrade(GameClientID clientID, WorldObjectID shipID)
 {
     CPlayerTradePacket* packet = new CPlayerTradePacket;
     packet->Action = PLAYER_TRADE_REQUEST_TRADE;
-    packet->TargetPlayer = shipID;
+    packet->TargetPlayer = (unsigned int)shipID;
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeStopTradeRequest(GameClientID clientID, unsigned int shipID)
+void CClientImpl::SendCommonPlayerTradeStopTradeRequest(GameClientID clientID, WorldObjectID shipID)
 {
     CPlayerTradePacket* packet = new CPlayerTradePacket;
     packet->Action = PLAYER_TRADE_STOP_TRADE_REQUEST;
-    packet->TargetPlayer = shipID;
+    packet->TargetPlayer = (unsigned int)shipID;
     PushToClient(clientID, packet);
 }
 

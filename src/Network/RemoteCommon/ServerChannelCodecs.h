@@ -45,7 +45,7 @@ struct RPCServerCreateObjectFields
     RPCServerCreateObjectFields(const RPCServerCreateObjectFields&) = delete;
     RPCServerCreateObjectFields& operator=(const RPCServerCreateObjectFields&) = delete;
 
-    unsigned int ObjID;
+    WorldObjectID ObjID;
     GameArchetypeID ArchetypeID;        // CEqObjCreateInfo::ArchetypeNickname
     unsigned int DockingBaseID;
     int VibeHandle;

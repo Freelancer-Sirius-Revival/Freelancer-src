@@ -55,9 +55,9 @@ unsigned int CServerAdjustAttitudePacket::Decode(const unsigned char* buffer,
 CServerCreateCounterPacket::CServerCreateCounterPacket() : CDAPacket(FLPACKET_SERVER_CREATECOUNTER)
 {
     ArchetypeNickname = NO_ARCHETYPE_ID;
-    ObjID = 0;
+    ObjID = NO_OBJECT_ID;
     OwnerPlayer = NO_CLIENT_ID;
-    OwnerID = 0;
+    OwnerID = NO_OBJECT_ID;
     SubObjID = SUBOBJ_ID_NONE;
     Orientation.w = 1.0f;
     Orientation.x = 0.0f;
@@ -187,7 +187,7 @@ unsigned int CServerSystemSwitchInPacket::Decode(const unsigned char* buffer,
 CServerExplodeAsteroidMinePacket::CServerExplodeAsteroidMinePacket()
     : CDAPacket(FLPACKET_SERVER_EXPLODEASTEROIDMINE)
 {
-    MineID = 0;
+    MineID = NO_OBJECT_ID;
     std::memset(&Position, 0, sizeof(Position));
 }
 
@@ -215,8 +215,8 @@ unsigned int CServerExplodeAsteroidMinePacket::Decode(const unsigned char* buffe
 // Retail: 0x06be5010 (RemoteServer), 0x06b4a510 (RemoteClient)
 CServerItemTractoredPacket::CServerItemTractoredPacket() : CDAPacket(FLPACKET_SERVER_ITEMTRACTORED)
 {
-    LootID = 0;
-    ShipID = 0;
+    LootID = NO_OBJECT_ID;
+    ShipID = NO_OBJECT_ID;
     TractorEquipID = 0;
     UnitsTaken = 0;
 }
@@ -303,7 +303,7 @@ unsigned int CServerSetAddItemPacket::Decode(const unsigned char* buffer,
 CServerRequestSpaceScriptPacket::CServerRequestSpaceScriptPacket()
     : CDAPacket(FLPACKET_SERVER_REQUESTSPACESCRIPT)
 {
-    ObjectID = 0;
+    ObjectID = NO_OBJECT_ID;
 }
 
 // An empty name leaves the previous name. Name gets the terminator too.
@@ -464,7 +464,7 @@ unsigned int CServerSetMissionObjectivesPacket::Decode(const unsigned char* buff
 // Retail: 0x06be70d0 (RemoteServer), 0x06b4c4d0 (RemoteClient)
 CServerRepairObjectPacket::CServerRepairObjectPacket() : CDAPacket(FLPACKET_SERVER_REPAIROBJECT)
 {
-    ObjectID = 0;
+    ObjectID = NO_OBJECT_ID;
     EquipID = 0;
     Points = 0;
 }
@@ -495,7 +495,7 @@ unsigned int CServerRepairObjectPacket::Decode(const unsigned char* buffer,
 // Retail: 0x06bf7dd0 (RemoteServer), 0x06b61bf0 (RemoteClient)
 void CServerRepairObjectPacket::Dump(std::ostream& out) const
 {
-    out << "   Object ID  : " << ObjectID << "\n";
+    out << "   Object ID  : " << (unsigned int)ObjectID << "\n";
     out << "   Equip ID   : " << EquipID << "\n";
     out << "   Points     : " << Points << "\n";
 }
@@ -791,9 +791,9 @@ unsigned int CServerSetGroupFeelingsPacket::Decode(const unsigned char* buffer,
 // Retail: 0x06be5500 (RemoteServer), 0x06b4a9e0 (RemoteClient)
 CServerCreateMinePacket::CServerCreateMinePacket() : CDAPacket(FLPACKET_SERVER_CREATEMINE)
 {
-    ObjID = 0;
+    ObjID = NO_OBJECT_ID;
     ArchetypeNickname = NO_ARCHETYPE_ID;
-    OwnerID = 0;
+    OwnerID = NO_OBJECT_ID;
     SubObjID = 0;
     Orientation.w = 1.0f;
     Orientation.x = 0.0f;

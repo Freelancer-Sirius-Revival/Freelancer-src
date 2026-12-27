@@ -22,37 +22,37 @@ struct PayloadClientReqRemoveItem
 
 struct PayloadClientScanCargo
 {
-    unsigned int ScannerID;
-    unsigned int TargetID;
+    WorldObjectID ScannerID;
+    WorldObjectID TargetID;
 };
 
 // LAUNCHCOMPLETE. BaseObjID is the object that the ship launched from.
 struct PayloadClientLaunchComplete
 {
-    unsigned int BaseObjID;
-    unsigned int ShipID;
+    WorldObjectID BaseObjID;
+    WorldObjectID ShipID;
 };
 
 // JUMPINCOMPLETE. SystemID is the system that the ship arrived in.
 struct PayloadClientJumpInComplete
 {
     StarSystemID SystemID;
-    unsigned int ShipID;
+    WorldObjectID ShipID;
 };
 
 // HAIL: the player's ship, the hailed object and the player's system.
 struct PayloadClientHail
 {
-    unsigned int ShipID;
-    unsigned int TargetID;
+    WorldObjectID ShipID;
+    WorldObjectID TargetID;
     StarSystemID SystemID;
 };
 
 // COMMCOMPLETE. MsgID is the last line that was spoken.
 struct PayloadClientCommComplete
 {
-    unsigned int SenderID;
-    unsigned int ReceiverID;
+    WorldObjectID SenderID;
+    WorldObjectID ReceiverID;
     unsigned int MsgID;
     CommResult Result;
 };
@@ -154,9 +154,9 @@ struct PayloadClientDbgConsole
 struct PayloadClientRequestEvent
 {
     unsigned char EventType;      // RequestEventType
-    unsigned int ShipID;
-    unsigned int TargetID;
-    unsigned int SecondID;
+    WorldObjectID ShipID;
+    WorldObjectID TargetID;
+    WorldObjectID SecondID;
     bool NoTimeout;
 };
 
@@ -164,15 +164,15 @@ struct PayloadClientRequestEvent
 struct PayloadClientRequestCancel
 {
     unsigned char EventType;      // RequestEventType
-    unsigned int ShipID;
-    unsigned int TargetID;
+    WorldObjectID ShipID;
+    WorldObjectID TargetID;
     unsigned char UnusedValue;    // nothing reads it
 };
 
 // REQINVINCIBILITY. The reason is cut to a byte.
 struct PayloadClientInvincibility
 {
-    unsigned int ShipID;
+    WorldObjectID ShipID;
     bool Invincible;
     unsigned char Reason;         // InvincibilityReason
 };

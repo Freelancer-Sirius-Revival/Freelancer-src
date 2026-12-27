@@ -323,21 +323,21 @@ unsigned int CDebugFreeSystemPacket::Decode(const unsigned char* buffer,
 }
 
 CMunitionCollisionPacket::CMunitionCollisionPacket()
-    : CDAPacket(FLPACKET_CLIENT_MUNCOLLISION), ProjectileArchID(NO_ARCHETYPE_ID), AttackerID(0), ObjectID(0),
+    : CDAPacket(FLPACKET_CLIENT_MUNCOLLISION), ProjectileArchID(NO_ARCHETYPE_ID), AttackerID(NO_OBJECT_ID), ObjectID(NO_OBJECT_ID),
       SubObjID(SUBOBJ_ID_NONE), HitPosition{0.0f, 0.0f, 0.0f} {}
 
 CObjectCollisionPacket::CObjectCollisionPacket()
-    : CDAPacket(FLPACKET_CLIENT_OBJCOLLISION), SourceID(0), SourceSubObjID(0), TargetID(0),
+    : CDAPacket(FLPACKET_CLIENT_OBJCOLLISION), SourceID(NO_OBJECT_ID), SourceSubObjID(0), TargetID(NO_OBJECT_ID),
       TargetSubObjID(0), Damage(0.0f) {}
 
 CBadlandsObjectCollisionPacket::CBadlandsObjectCollisionPacket()
-    : CDAPacket(FLPACKET_CLIENT_BADLANDSOBJCOLLISION), BadLandsObjID(0), SubObjID(0), ObjectID(0) {}
+    : CDAPacket(FLPACKET_CLIENT_BADLANDSOBJCOLLISION), BadLandsObjID(NO_OBJECT_ID), SubObjID(0), ObjectID(NO_OBJECT_ID) {}
 
 CMineAsteroidPacket::CMineAsteroidPacket()
     : CDAPacket(FLPACKET_CLIENT_MINEASTEROID), Position{0.0f, 0.0f, 0.0f} {}
 
 CSetManeuverPacket::CSetManeuverPacket()
-    : CDAPacket(FLPACKET_CLIENT_SETMANEUVER), ShipFrom(0), ObjectID(0), ManeuverID(0) {}
+    : CDAPacket(FLPACKET_CLIENT_SETMANEUVER), ShipFrom(NO_OBJECT_ID), ObjectID(NO_OBJECT_ID), ManeuverID(0) {}
 
 CRequestEventPacket::CRequestEventPacket() : CDAPacket(FLPACKET_CLIENT_REQUEST_EVENT) {}
 CRequestCancelPacket::CRequestCancelPacket() : CDAPacket(FLPACKET_CLIENT_REQUEST_CANCEL) {}
@@ -578,10 +578,10 @@ unsigned int CRequestRemoveItemPacket::Encode(unsigned char** bufferHolder,
 }
 
 CRequestInvincibilityPacket::CRequestInvincibilityPacket()
-    : CDAPacket(FLPACKET_CLIENT_REQINVINCIBILITY), ShipID(0), Reason(0), Invincible(0) {}
+    : CDAPacket(FLPACKET_CLIENT_REQINVINCIBILITY), ShipID(NO_OBJECT_ID), Reason(0), Invincible(0) {}
 
 CRequestUseItemPacket::CRequestUseItemPacket()
-    : CDAPacket(FLPACKET_CLIENT_REQUEST_USE_ITEM), ObjectID(0), ItemID(0), Count(0) {}
+    : CDAPacket(FLPACKET_CLIENT_REQUEST_USE_ITEM), ObjectID(NO_OBJECT_ID), ItemID(0), Count(0) {}
 
 CRequestRemoveItemPacket::CRequestRemoveItemPacket()
     : CDAPacket(FLPACKET_CLIENT_REQREMOVEITEM), EquipID(0), Count(-1) {}
@@ -653,7 +653,7 @@ unsigned int CClientInfoRequestPacketBase::Decode(const unsigned char* buffer,
 
 void CRequestLaunchPacket::Dump(std::ostream& out) const
 {
-    out << "   Object ID: " << Value << "\n";
+    out << "   Object ID: " << (unsigned int)Value << "\n";
 }
 
 CCreateNewCharacterPacket::CCreateNewCharacterPacket()

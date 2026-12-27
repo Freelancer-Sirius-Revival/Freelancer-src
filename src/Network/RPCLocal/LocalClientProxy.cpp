@@ -86,8 +86,8 @@ public:
 
     // The two rings are not sent; the receiver gets 0 for both.
     // Retail: 0x06d8bd10
-    void SendCommonStopTradeLane(GameClientID clientID, unsigned int shipID,
-                                 unsigned int tradelaneRing1, unsigned int tradelaneRing2) override
+    void SendCommonStopTradeLane(GameClientID clientID, WorldObjectID shipID,
+                                 WorldObjectID tradelaneRing1, WorldObjectID tradelaneRing2) override
     {
         (void)tradelaneRing1;
         (void)tradelaneRing2;
@@ -446,7 +446,7 @@ public:
     }
 
     // Retail: 0x06d8a800
-    void SendServerSetGuidedTarget(GameClientID clientID, unsigned int guidedID, unsigned int targetID,
+    void SendServerSetGuidedTarget(GameClientID clientID, WorldObjectID guidedID, WorldObjectID targetID,
                                    unsigned short targetSubObjID) override
     {
         SendToClient<CServerSetGuidedTargetPacket>(clientID, guidedID, targetID, targetSubObjID);
@@ -495,7 +495,7 @@ public:
     }
 
     // Retail: 0x06d8a130
-    void SendServerRequestCreateShipResp(GameClientID clientID, bool success, unsigned int shipID) override
+    void SendServerRequestCreateShipResp(GameClientID clientID, bool success, WorldObjectID shipID) override
     {
         SendToClient<CServerRequestCreateShipRespPacket>(clientID, success, shipID);
     }
@@ -507,7 +507,7 @@ public:
     }
 
     // Retail: 0x06d88c10
-    void SendServerDamageObject(GameClientID clientID, unsigned int objectID, const DamageList& damage) override
+    void SendServerDamageObject(GameClientID clientID, WorldObjectID objectID, const DamageList& damage) override
     {
         SendToClient<CDAPDamageSpaceObj>(clientID, objectID, damage);
     }
@@ -537,7 +537,7 @@ public:
     }
 
     // Retail: 0x06d88fc0
-    void SendServerSendComm(GameClientID clientID, unsigned int senderID, unsigned int receiverID,
+    void SendServerSendComm(GameClientID clientID, WorldObjectID senderID, WorldObjectID receiverID,
                             unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
                             const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
                             float duration, bool /*receiverIsOwnShip*/) override
@@ -587,7 +587,7 @@ public:
     }
 
     // Retail: 0x06d8ace0
-    void SendServerMarkObj(GameClientID clientID, unsigned int objectID, MarkObjMode markType) override
+    void SendServerMarkObj(GameClientID clientID, WorldObjectID objectID, MarkObjMode markType) override
     {
         SendToClient<CServerMarkObjPacket>(clientID, objectID, markType);
     }
@@ -636,7 +636,7 @@ public:
     }
 
     // Retail: 0x06d8a9e0
-    void SendServerRequestReturned(GameClientID clientID, unsigned int shipID, int requestType,
+    void SendServerRequestReturned(GameClientID clientID, WorldObjectID shipID, int requestType,
                                    int response, int extra) override
     {
         SendToClient<CServerRequestReturnedPacket>(clientID, shipID, requestType, response, extra);
@@ -650,14 +650,14 @@ public:
 
     // Only the items that are not equipped are sent.
     // Retail: 0x06d8c040
-    void SendServerRemoteObjectCargoUpdate(GameClientID clientID, unsigned int objectID,
+    void SendServerRemoteObjectCargoUpdate(GameClientID clientID, WorldObjectID objectID,
                                            const EquipDescVector& cargo, unsigned char flag) override
     {
         SendToClient<CServerRemoteObjectCargoUpdatePacket>(clientID, objectID, cargo, flag);
     }
 
     // Retail: 0x06d8c0f0
-    void SendServerObjectCargoUpdate(GameClientID clientID, unsigned int objectID,
+    void SendServerObjectCargoUpdate(GameClientID clientID, WorldObjectID objectID,
                                      const EquipDesc& item) override
     {
         SendToClient<CServerObjectCargoUpdatePacket>(clientID, objectID, item);
@@ -753,9 +753,9 @@ public:
     }
 
     // Retail: 0x06d8b8e0
-    void SendCommonPlayerTradeInitiateTrade(GameClientID clientID, unsigned int shipID) override
+    void SendCommonPlayerTradeInitiateTrade(GameClientID clientID, WorldObjectID shipID) override
     {
-        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeInitiate{}, shipID);
+        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeInitiate{}, (unsigned int)shipID);
     }
 
     // Retail: 0x06d8b980
@@ -765,48 +765,48 @@ public:
     }
 
     // Retail: 0x06d8b930
-    void SendCommonPlayerTradeAcceptTrade(GameClientID clientID, unsigned int shipID, bool accepted) override
+    void SendCommonPlayerTradeAcceptTrade(GameClientID clientID, WorldObjectID shipID, bool accepted) override
     {
-        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeAccept{}, shipID, accepted);
+        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeAccept{}, (unsigned int)shipID, accepted);
     }
 
     // Retail: 0x06d8b9d0
-    void SendCommonPlayerTradeSetTradeMoney(GameClientID clientID, unsigned int shipID,
+    void SendCommonPlayerTradeSetTradeMoney(GameClientID clientID, WorldObjectID shipID,
                                             unsigned long money) override
     {
-        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeSetMoney{}, shipID, (unsigned int)money);
+        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeSetMoney{}, (unsigned int)shipID, (unsigned int)money);
     }
 
     // Retail: 0x06d8ba20
-    void SendCommonPlayerTradeAddTradeEquip(GameClientID clientID, unsigned int shipID,
+    void SendCommonPlayerTradeAddTradeEquip(GameClientID clientID, WorldObjectID shipID,
                                             const EquipDesc& item) override
     {
-        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeAddEquip{}, shipID, item);
+        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeAddEquip{}, (unsigned int)shipID, item);
     }
 
     // Retail: 0x06d8baa0
-    void SendCommonPlayerTradeDelTradeEquip(GameClientID clientID, unsigned int shipID,
+    void SendCommonPlayerTradeDelTradeEquip(GameClientID clientID, WorldObjectID shipID,
                                             const EquipDesc& item) override
     {
-        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeDelEquip{}, shipID, item);
+        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeDelEquip{}, (unsigned int)shipID, item);
     }
 
     // Retail: 0x06d8bb10
-    void SendCommonPlayerTradeRequestTrade(GameClientID clientID, unsigned int shipID) override
+    void SendCommonPlayerTradeRequestTrade(GameClientID clientID, WorldObjectID shipID) override
     {
-        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeRequest{}, shipID);
+        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeRequest{}, (unsigned int)shipID);
     }
 
     // Retail: 0x06d8bb60
-    void SendCommonPlayerTradeStopTradeRequest(GameClientID clientID, unsigned int shipID) override
+    void SendCommonPlayerTradeStopTradeRequest(GameClientID clientID, WorldObjectID shipID) override
     {
-        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeStopRequest{}, shipID);
+        SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeStopRequest{}, (unsigned int)shipID);
     }
 
     // Retail: 0x06d8a430
-    void SendServerScanNotify(GameClientID clientID, unsigned int scannerID, TradeGoodID goodID) override
+    void SendServerScanNotify(GameClientID clientID, WorldObjectID scannerID, TradeGoodID goodID) override
     {
-        SendToClient<CServerScanNotifyPacket>(clientID, scannerID, (unsigned int)goodID);
+        SendToClient<CServerScanNotifyPacket>(clientID, (unsigned int)scannerID, (unsigned int)goodID);
     }
 
     // Retail: 0x06d8c500
@@ -829,7 +829,7 @@ public:
     }
 
     // Retail: 0x06d8c1f0
-    void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, unsigned int objectID,
+    void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, WorldObjectID objectID,
                                             PlayerGroupID groupID) override
     {
         SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateObjectGroup(), objectID, groupID);
@@ -849,7 +849,7 @@ public:
     }
 
     // Retail: 0x06d8c240
-    void SendServerMiscObjUpdateAffiliation(GameClientID clientID, unsigned int objectID,
+    void SendServerMiscObjUpdateAffiliation(GameClientID clientID, WorldObjectID objectID,
                                             ReputationGroupID affiliation) override
     {
         SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateAffiliation(), objectID, affiliation);
@@ -877,13 +877,13 @@ public:
 
     // Retail: 0x06d8c330
     void SendServerMiscObjUpdateFormation(GameClientID clientID,
-                                          const std::vector<unsigned int>& memberIDs) override
+                                          const std::vector<WorldObjectID>& memberIDs) override
     {
         SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateFormation(), memberIDs);
     }
 
     // Retail: 0x06d8c600
-    void SendServerFormationUpdate(GameClientID clientID, unsigned int leaderID, const Vector& offset) override
+    void SendServerFormationUpdate(GameClientID clientID, WorldObjectID leaderID, const Vector& offset) override
     {
         SendToClient<CServerFormationUpdatePacket>(clientID, leaderID, offset);
     }

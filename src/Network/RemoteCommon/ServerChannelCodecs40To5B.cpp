@@ -12,7 +12,7 @@
 
 // Retail: 0x06be7350
 CServerBurnFusePacket::CServerBurnFusePacket()
-    : CDAPacket(FLPACKET_SERVER_BURNFUSE), SourceID(0), ObjectID(0), FuseID(0), SubObjID(SUBOBJ_ID_NONE),
+    : CDAPacket(FLPACKET_SERVER_BURNFUSE), SourceID(NO_OBJECT_ID), ObjectID(NO_OBJECT_ID), FuseID(0), SubObjID(SUBOBJ_ID_NONE),
       AtT(0.0f), Lifetime(-1.0f), Lit(0) {}
 
 // Retail: 0x06bf8420 (RemoteServer), 0x06b62240 (RemoteClient)
@@ -219,7 +219,7 @@ unsigned int CServerUseItemPacket::Decode(const unsigned char* buffer,
 
 // Retail: 0x06be7c30
 CServerFormationUpdatePacket::CServerFormationUpdatePacket()
-    : CDAPacket(FLPACKET_SERVER_FORMATION_UPDATE), LeaderID(0)
+    : CDAPacket(FLPACKET_SERVER_FORMATION_UPDATE), LeaderID(NO_OBJECT_ID)
 {
     Offset = {0.0f, 0.0f, 0.0f};
 }
@@ -247,7 +247,7 @@ unsigned int CServerFormationUpdatePacket::Decode(const unsigned char* buffer,
 
 // Retail: 0x06be7da0
 CServerObjectCargoUpdatePacket::CServerObjectCargoUpdatePacket()
-    : CDAPacket(FLPACKET_SERVER_OBJECTCARGOUPDATE), ObjectID(0), ArchID(NO_ARCHETYPE_ID), EquipID(0), Count(1), Status(1.0f),
+    : CDAPacket(FLPACKET_SERVER_OBJECTCARGOUPDATE), ObjectID(NO_OBJECT_ID), ArchID(NO_ARCHETYPE_ID), EquipID(0), Count(1), Status(1.0f),
       Mission(0) {}
 
 // Retail: 0x06bfb4c0 (RemoteServer), 0x06b64040 (RemoteClient)
@@ -359,19 +359,19 @@ CServerSetDirectivePacket::CServerSetDirectivePacket() : CDAPacket(FLPACKET_SERV
     Directive.UnusedZero = 0;
     Directive.DockApproachCleared = 0;
     Directive.DelaySeconds = 0.0f;
-    Directive.DockObjectID = 0;
-    Directive.DockSecondaryObjectID = 0;
+    Directive.DockObjectID = NO_OBJECT_ID;
+    Directive.DockSecondaryObjectID = NO_OBJECT_ID;
     Directive.DockPortIndex = pub::AI::NO_DOCK_PORT;
-    Directive.ProxTargetID = 0;
+    Directive.ProxTargetID = NO_OBJECT_ID;
     Directive.ProxNearDist = 0.0f;
     Directive.ProxFarDist = 0.0f;
-    Directive.FollowTargetID = 0;
+    Directive.FollowTargetID = NO_OBJECT_ID;
     Directive.FollowDistance = 0.0f;
     Directive.FollowOffset = {0.0f, 0.0f, 0.0f};
     Directive.FollowEngageRange = 0.0f;
     Directive.GotoMode = GOTO_KIND_NONE;
     Directive.GotoDestination = {0.0f, 0.0f, 0.0f};
-    Directive.GotoTargetID = 0;
+    Directive.GotoTargetID = NO_OBJECT_ID;
     Directive.SplineP1 = {0.0f, 0.0f, 0.0f};
     Directive.SplineP2 = {0.0f, 0.0f, 0.0f};
     Directive.SplineP0 = {0.0f, 0.0f, 0.0f};
@@ -610,12 +610,12 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
 
 // Retail: 0x06be7cd0 (RemoteServer), 0x06b4d0b0 (RemoteClient)
 CServerMiscObjUpdatePacket::CServerMiscObjUpdatePacket()
-    : CDAPacket(FLPACKET_SERVER_MISCOBJUPDATE), Flags(0), PlayerID(NO_CLIENT_ID), ObjectID(0), Rank(0),
+    : CDAPacket(FLPACKET_SERVER_MISCOBJUPDATE), Flags(0), PlayerID(NO_CLIENT_ID), ObjectID(NO_OBJECT_ID), Rank(0),
       SystemID(NO_SYSTEM_ID), GroupID(NO_PLAYER_GROUP_ID), MissionID(0), MissionSetBy(NO_CLIENT_ID),
       Affiliation(NO_AFFILIATION), IDCount(0) {}
 
 // Retail: 0x06b45830
-void CServerMiscObjUpdatePacket::SetObjectID(unsigned int value)
+void CServerMiscObjUpdatePacket::SetObjectID(WorldObjectID value)
 {
     Flags |= MISC_OBJ_UPDATE_FLAG_OBJECT_ID;
     ObjectID = value;
@@ -674,7 +674,7 @@ void CServerMiscObjUpdatePacket::SetRank(unsigned short value)
 
 // Only the low byte of the size.
 // Retail: 0x06b45a60
-void CServerMiscObjUpdatePacket::AddID(unsigned int id)
+void CServerMiscObjUpdatePacket::AddID(WorldObjectID id)
 {
     Flags |= MISC_OBJ_UPDATE_FLAG_IDS;
     IDs.push_back(id);
@@ -727,7 +727,7 @@ unsigned int CServerMiscObjUpdatePacket::Encode(unsigned char** bufferHolder,
     if ((Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0)
     {
         stream.Put(IDCount);
-        for (unsigned int id : IDs)
+        for (WorldObjectID id : IDs)
         {
             stream.Put(id);
         }
@@ -784,7 +784,7 @@ unsigned int CServerMiscObjUpdatePacket::Decode(const unsigned char* buffer,
         stream.Get(IDCount);
         for (unsigned int index = 0; index < IDCount && !stream.Failed(); ++index)
         {
-            IDs.push_back(stream.Read<unsigned int>());
+            IDs.push_back(stream.Read<WorldObjectID>());
         }
     }
     return stream.FinishDecode(outLength);

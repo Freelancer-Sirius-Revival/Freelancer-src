@@ -33,7 +33,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     DamageList Damage;
 };
 
@@ -41,12 +41,12 @@ public:
 class CServerDestroyObjectPacket : public CDAPacket
 {
 public:
-    CServerDestroyObjectPacket() : CDAPacket(FLPACKET_SERVER_DESTROYOBJECT), ObjectID(0), DestroyType(0) {}
+    CServerDestroyObjectPacket() : CDAPacket(FLPACKET_SERVER_DESTROYOBJECT), ObjectID(NO_OBJECT_ID), DestroyType(0) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     // DESTROY_VANISH, DESTROY_FUSE or DESTROY_TRACTORED: what CObserver::OnObjectDestroyed gets.
     unsigned char DestroyType;
 };
@@ -61,8 +61,8 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
-    unsigned int ShipID;
-    unsigned int LaunchObjID;
+    WorldObjectID ShipID;
+    WorldObjectID LaunchObjID;
     unsigned int LaunchPosIndex;
     Vector Position;
     Quaternion Orientation;
@@ -91,7 +91,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int ObjectID;
+    WorldObjectID ObjectID;
     unsigned char Activate;
     unsigned int ActivateParam; // index of the activate state (IClientArgs.h)
 };

@@ -382,7 +382,7 @@ using CClientRequestCancelPacket = CLocalPacket<FLPACKET_CLIENT_REQUEST_CANCEL, 
 
 using CClientCargoScanPacket = CLocalPacket<FLPACKET_CLIENT_CARGOSCAN, PayloadClientScanCargo>;
 
-class CClientRequestLaunchPacket : public CLocalPacket<FLPACKET_CLIENT_REQUESTLAUNCH, unsigned int>
+class CClientRequestLaunchPacket : public CLocalPacket<FLPACKET_CLIENT_REQUESTLAUNCH, WorldObjectID>
 {
 public:
     void Dump(std::ostream& out) const override;
@@ -428,7 +428,7 @@ using CClientRequestLocationInfoPacket = CLocalPacket<FLPACKET_CLIENT_REQUESTLOC
 
 using CClientGFRequestShipInfoPacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_GFREQUESTSHIPINFO>;
 
-using CClientSystemSwitchOutCompletePacket = CLocalPacket<FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE, unsigned int>;
+using CClientSystemSwitchOutCompletePacket = CLocalPacket<FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE, WorldObjectID>;
 
 using CClientExitBasePacket = CLocalPacket<FLPACKET_CLIENT_EXITBASE, unsigned int>;
 
