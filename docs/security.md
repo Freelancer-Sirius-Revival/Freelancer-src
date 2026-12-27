@@ -62,7 +62,7 @@ some reports.
 | Landing | `dock` | The ship is not in a docking queue inside the assigned port's docking sphere. The server lands the ship at that port's base and ignores the base ID in the report. Missions can still force a landing. | |
 | Hail, comm, launch or jump-in | `hail`, `comm_complete`, `launch_complete`, `jump_in_complete` | | The sender's ship is absent from the hail or comm, or the launch or jump-in completes in another system (observed). |
 | Hull health | `repair` | | Hull health increased without a cash request in the preceding five seconds (observed). |
-| Player trade | `trade_distance` | | The server compares the distance between ships at the end of the trade with 1,500 m (measured). |
+| Player trade | `trade_item`, `trade_distance` | The count of an item that the sender offers or takes back is 0 or negative. | The server compares the distance between ships at the end of the trade with 1,500 m (measured). |
 | Transactions at a base | `cash_buy`, `cash_sale`, `cash_no_sale`, `set_cash` | See [cash](#cash). | |
 
 The original client uses the server's docking queue in multiplayer and sends a landing report

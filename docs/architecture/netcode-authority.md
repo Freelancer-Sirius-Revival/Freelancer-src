@@ -117,7 +117,7 @@ The owner's client is the only source of collision damage, instant-kill asteroid
 |---|---|---|---|
 | Purchases and sales at a base | The client sets the amount; the server replaces or caps it where it can calculate the price. | The server updates credits and inventory. | [Recalculates or caps amounts](../security.md#cash) and logs differences. |
 | Equipment, cargo and hull health while docked | Client | The server stores the reported values. | [[PlayerData::CheckForCheats]] checks them when the character is saved. Logs hull health increases without a cash request. |
-| Player trade | Server | Both clients | Checks funds, cargo and hold space. Logs the distance between the ships. |
+| Player trade | Server | Both clients | Checks who ends a request, the offered counts, funds, cargo and hold space. Logs the distance between the ships. |
 | Missions (offers, objectives, rewards) | Server (`Content.dll`) | Clients | - |
 | Chat and groups | Server (routes chat, keeps groups) | Clients | The sender of a chat line is the session of the connection it arrives on. |
 
@@ -298,7 +298,13 @@ sequenceDiagram
 
 For a sale, [[AntiCheat::CashChange]] holds the cash gain, and [[AntiCheat::OnRemoveItem]] pays it when the client's `GFGOODSELL` is followed by the removal of the item. [[AntiCheat::AcceptSetCash]] accepts a new balance only directly after the purchase of a ship package and caps it. [Cash](../security.md#cash) gives the amounts and the values the client still controls.
 
-For a player trade, [[Server::IServerImpl::AcceptTrade]] checks, once both players have accepted, that each offer is within the player's cash and cargo and that both holds have space.
+A player asks for a trade with `RequestTrade`, and the other player accepts with a `RequestTrade` in return. `StopTradeRequest` ends a request. It names the player whose request ends: the client sends the ID of its own player to withdraw a request and the ID of the other player to refuse one. [[AntiCheat::AcceptStopTradeRequest]] accepts only these two.
+
+[[AntiCheat::AcceptTradeItem]] refuses an offered item with a count of 0 or below. [[Server::IServerImpl::AcceptTrade]] checks, once both players have accepted, that each offer is within the player's cash and cargo and that both holds have space.
+
+> **Original bugs, fixed in the decomp:** [GA-X1](../retail_bugs_fixed.md#ga-x1), [GA-X2](../retail_bugs_fixed.md#ga-x2)
+>
+> A changed client can end the trade request of any player on the server. It can also offer a negative count of a commodity and so receive goods that the other player has not offered. The decomp server refuses both.
 
 ## Equipment, missions, chat and groups
 

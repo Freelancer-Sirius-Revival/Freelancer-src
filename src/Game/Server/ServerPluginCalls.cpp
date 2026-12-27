@@ -4,6 +4,7 @@
 
 #include "ServerPlugins.h"
 
+#include "AntiCheat.h"
 #include "Server/IServerImpl.h"
 #include "Common/PluginHost.h"
 
@@ -33,7 +34,9 @@ namespace
     };
 
     // The server as its clients see it. The other functions are those of IServerImpl, which has no
-    // data. A call that one of them makes on itself also comes through here.
+    // data. A call that one of them makes on itself also comes through here. Calls without a
+    // session are tested here against the sender of the packet, because a plugin that calls
+    // g_Server may name any player or ship.
     class CClientCallFilter : public IServerImpl
     {
     public:
@@ -219,6 +222,13 @@ namespace
             CClientCall const call(DECOMP_SERVER_TERMINATE_TRADE, sessionID, 0, (unsigned int)reason, 0, nullptr);
             if (!call.IsRefused())
                 IServerImpl::TerminateTrade(sessionID, reason);
+        }
+
+        // Without a hook.
+        void StopTradeRequest(GameClientID sessionID) override
+        {
+            if (AntiCheat::AcceptStopTradeRequest(sessionID))
+                IServerImpl::StopTradeRequest(sessionID);
         }
     };
 

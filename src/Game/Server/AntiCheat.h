@@ -21,6 +21,7 @@ struct SPObjCollisionInfo;
 struct SPBadLandsObjCollisionInfo;
 struct SPMunitionCollisionInfo;
 struct SPObjUpdateInfo;
+struct EquipDesc;
 struct GFGoodBuyInfo;
 struct GFGoodSellInfo;
 struct PlayerData;
@@ -58,6 +59,12 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, Gam
 // The base where the ship may land: the ship must be in the dock queue and inside the docking
 // sphere. 0 otherwise, which is logged.
 UniverseBaseID QueuedDockBase(UniverseBaseID baseID, GameClientID sessionID);
+
+// Only for the request of the sender and for a request to the sender. Another one is not logged:
+// the answer to a request can arrive after the request has ended.
+bool AcceptStopTradeRequest(GameClientID sessionID);
+// An item for the offer of the sender or back from it. Only for a count above 0.
+bool AcceptTradeItem(EquipDesc const& item, GameClientID sessionID);
 
 // Hail: logged when the ship is not that of the sender. LaunchComplete, JumpInComplete: logged
 // when the object is in another system.

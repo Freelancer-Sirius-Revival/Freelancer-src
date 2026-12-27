@@ -992,6 +992,22 @@ UniverseBaseID QueuedDockBase(UniverseBaseID baseID, GameClientID sessionID)
     return NO_BASE_ID;
 }
 
+bool AcceptStopTradeRequest(GameClientID sessionID)
+{
+    GameClientID const sender = Sender();
+    if (sender == NO_CLIENT_ID || sessionID == sender)
+        return true;
+    return g_Players.IsValid(sessionID) && g_Players[sessionID].TradeRequestPartner == sender;
+}
+
+bool AcceptTradeItem(EquipDesc const& item, GameClientID sessionID)
+{
+    if (item.Count > 0)
+        return true;
+    ReportImpossible(sessionID, "trade_item", "%d of item %s", item.Count, FormatLogID((unsigned int)item.ArchID));
+    return false;
+}
+
 void ObserveHail(WorldObjectID shipID)
 {
     GameClientID const sender = Sender();

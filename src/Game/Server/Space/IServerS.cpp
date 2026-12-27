@@ -1242,8 +1242,12 @@ namespace
         EquipDescList cargo(player.GetEquipment());
         for (EquipDesc const& item : items)
         {
+            // The sum of the offered counts can overflow.
+            if (item.Count <= 0)
+                return false;
+            // FindMatchingCargo compares the count only for goods that can be stacked.
             EquipDesc const* const hit = cargo.FindMatchingCargo(item.ArchID, item.Count, item.Health);
-            if (hit == nullptr)
+            if (hit == nullptr || hit->Count < item.Count)
                 return false;
             cargo.RemoveEquipmentItem(hit->ID, item.Count);
         }
@@ -1400,6 +1404,7 @@ void IServerImpl::SetTradeMoney(GameClientID sessionID, unsigned long money)
 // Retail: 0x06cf20e0
 void IServerImpl::AddTradeEquip(GameClientID sessionID, const EquipDesc& equip)
 {
+    if (!AntiCheat::AcceptTradeItem(equip, sessionID)) return;
     CPlayerTradeOffer* const offer = OpenOfferForChange(sessionID);
     if (offer == nullptr) return;
     offer->GetList().AddEquipmentItem(equip, ArchIsCombinable(equip.ArchID));
@@ -1413,6 +1418,7 @@ void IServerImpl::AddTradeEquip(GameClientID sessionID, const EquipDesc& equip)
 // Retail: 0x06cf21c0
 void IServerImpl::DelTradeEquip(GameClientID sessionID, const EquipDesc& equip)
 {
+    if (!AntiCheat::AcceptTradeItem(equip, sessionID)) return;
     CPlayerTradeOffer* const offer = OpenOfferForChange(sessionID);
     if (offer == nullptr) return;
     EquipDescList& list = offer->GetList();
