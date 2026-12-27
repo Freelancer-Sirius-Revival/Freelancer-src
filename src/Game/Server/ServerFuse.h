@@ -245,6 +245,3 @@ private:
     static std::map<unsigned, CServerFuse*> s_Fuses;
 };
 
-// "random" as a group or hardpoint name.
-extern char const* g_RandomGroupName;
-extern char const* g_RandomHardpointName;
