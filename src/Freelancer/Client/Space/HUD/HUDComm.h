@@ -66,11 +66,8 @@ struct CommInbox
     CommMessage Records[COMM_INBOX_CAPACITY];
 };
 
-extern CommInbox g_CommInboxPlayer;
-extern CommInbox g_CommInboxOther;
-
-// A message of the server. It goes to the queue of the player when the player's ship sends or
-// receives it. A full queue drops it with a warning. playerID and receiverIsOwnShip are not used.
+// A message of the server. Dropped without a comm window. playerID and receiverIsOwnShip are not
+// used.
 void ClientSendComm(unsigned playerID, unsigned sender, unsigned receiver, unsigned voiceID,
                     Costume const& senderCostume, unsigned captionIDs, unsigned const* textIDs,
                     int textCount, unsigned permutationIDs, float linger, bool receiverIsOwnShip);
@@ -85,8 +82,6 @@ struct CommDuck
     // The last release fades back to 0 dB in ducking_comm_up_time seconds (SoundCFG.ini).
     void Release();
 };
-
-extern CommDuck g_CommDuck;
 
 struct CommLine
 {
@@ -237,11 +232,11 @@ private:
 
 struct CommSlot
 {
-    CommInbox* Inbox;
-    CommChannel* Channel;
-    int Priority;                 // of the message that plays
-    bool Active;
-    bool Deferred;
+    CommInbox Inbox;
+    CommChannel* Channel = nullptr;
+    int Priority = 0;             // of the message that plays
+    bool Active = false;
+    bool Deferred = false;
 };
 
 // The noise of [HUD] static_txm over rect, in pixels.
@@ -256,8 +251,10 @@ public:
     void Update() override;
     void UpdateInactive() override;
     void Draw() override;
-    bool Init() override;
 
+    // The channel of the player gets the message when the player's ship sends or receives it. A
+    // full queue drops it with a warning.
+    void Queue(CommMessage const& msg);
     void Dispatch(CommSlot* slot, CommMessage* msg);
     void UpdateSlot(CommSlot* slot, float dt);
     // -100 when the voice has none of the lines.
