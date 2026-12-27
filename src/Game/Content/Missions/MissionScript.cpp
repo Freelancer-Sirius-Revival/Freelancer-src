@@ -1193,6 +1193,8 @@ void CMissionScript::OnBaseExit(pub::Controller::BaseMessage const& baseExit)
         {
             if (it->Encounter != nullptr)
                 ReleaseRTCScene(&*it, base, nullptr);
+            // An offer without an answer starts again on the next visit.
+            it->OfferOpen = false;
             if (it->Finished)
                 it = m_RTCScripts.erase(it);
             else
@@ -1211,7 +1213,8 @@ void CMissionScript::OnBaseExit(pub::Controller::BaseMessage const& baseExit)
     DispatchTriggerEvent(Message::BASE_EXIT, &baseExit);
 }
 
-// Finish non-repeatable scenes for the selected character before notifying triggers.
+// Finish non-repeatable scenes for the selected character, or mark their offer as open, before
+// notifying triggers.
 // Retail: 0x06eba350
 void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessage const& select)
 {
@@ -1238,7 +1241,11 @@ void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessag
         if (character->CharacterID != select.CharacterID)
             continue;
         character->SetBehavior((unsigned long)(-1));
-        script.Finished = true;
+        // An offer is finished by the answer of the player, so a save before it keeps the scene.
+        if (script.Encounter->FindActionText(ENCOUNTER_ACTION_DECISION) != nullptr)
+            script.OfferOpen = true;
+        else
+            script.Finished = true;
     }
     DispatchTriggerEvent(Message::GF_OBJ_SELECT, &select);
 }
@@ -1281,12 +1288,21 @@ void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const& loca
     DispatchTriggerEvent(Message::LOCATION_EXIT, &location);
 }
 
-// Fire response triggers before replacing the previous mission and joining as a group.
+// Finish the open offer and fire response triggers before replacing the previous mission and joining
+// as a group.
 // Retail: 0x06eba030
 void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage const& response)
 {
     if (response.PlayerID != PlayerID || response.OfferID != ControllerID)
         return;
+    for (MissionRTC& script : m_RTCScripts)
+    {
+        if (script.OfferOpen)
+        {
+            script.OfferOpen = false;
+            script.Finished = true;
+        }
+    }
     if (!response.Accepted || GetPlayerState() == nullptr)
     {
         DispatchTriggerEvent(Message::MISSION_RESPONSE, &response);
@@ -1459,7 +1475,7 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
         for (; it != m_RTCScripts.end(); ++it)
         {
             if (it->Encounter == nullptr || it->Encounter->MissionTextID == 0 ||
-                it->Finished)
+                it->Finished || it->OfferOpen)
             {
                 continue;
             }
