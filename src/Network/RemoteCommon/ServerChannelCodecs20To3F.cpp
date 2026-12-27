@@ -56,7 +56,7 @@ CServerCreateCounterPacket::CServerCreateCounterPacket() : CDAPacket(FLPACKET_SE
 {
     ArchetypeNickname = 0;
     ObjID = 0;
-    OwnerPlayer = 0;
+    OwnerPlayer = NO_CLIENT_ID;
     OwnerID = 0;
     SubObjID = SUBOBJ_ID_NONE;
     Orientation.w = 1.0f;
@@ -136,7 +136,7 @@ unsigned int CServerCreateGuidedPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, buffer, size);
-    OwnerPlayer = 0;
+    OwnerPlayer = NO_CLIENT_ID;
     ArchetypeNickname = Archetype::SmallIDToLargeID(stream.Read<unsigned short>());
     stream.Get(OwnerID);
     stream.Get(SubObjID);
@@ -802,7 +802,7 @@ CServerCreateMinePacket::CServerCreateMinePacket() : CDAPacket(FLPACKET_SERVER_C
     Position = {0.0f, 0.0f, 0.0f};
     Velocity = {0.0f, 0.0f, 0.0f};
     AngularVelocity = {0.0f, 0.0f, 0.0f};
-    OwnerPlayer = 0;
+    OwnerPlayer = NO_CLIENT_ID;
 }
 
 // Orientation, Velocity and AngularVelocity are sent only in single player.
@@ -843,7 +843,7 @@ unsigned int CServerCreateMinePacket::Decode(const unsigned char* buffer,
         stream.Get(Velocity);
         stream.Get(AngularVelocity);
     }
-    OwnerPlayer = 0;
+    OwnerPlayer = NO_CLIENT_ID;
     return stream.FinishDecode(outLength);
 }
 

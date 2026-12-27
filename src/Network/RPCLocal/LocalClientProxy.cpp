@@ -34,7 +34,7 @@ public:
 
     // Fills a new packet with the arguments and pushes it.
     template<typename PacketType, typename... ArgType>
-    void SendToClient(unsigned int clientID, const ArgType&... args)
+    void SendToClient(GameClientID clientID, const ArgType&... args)
     {
         PacketType* packet = new PacketType;
         Fill(*packet, args...);
@@ -42,50 +42,50 @@ public:
     }
 
     // Retail: 0x06d8b310
-    void SendCommonFireWeapon(unsigned int clientID, const FireWeaponInfo& info) override
+    void SendCommonFireWeapon(GameClientID clientID, const FireWeaponInfo& info) override
     {
         SendToClient<CCommonFireWeaponPacket>(clientID, info);
     }
 
     // Retail: 0x06d8bbb0
-    void SendCommonActivateEquip(unsigned int clientID, const ActivateEquipInfo& info) override
+    void SendCommonActivateEquip(GameClientID clientID, const ActivateEquipInfo& info) override
     {
         SendToClient<CCommonActivateEquipPacket>(clientID, info);
     }
 
     // Retail: 0x06d8bc10
-    void SendCommonActivateCruise(unsigned int clientID, const ActivateCruiseInfo& info) override
+    void SendCommonActivateCruise(GameClientID clientID, const ActivateCruiseInfo& info) override
     {
         SendToClient<CCommonActivateCruisePacket>(clientID, info);
     }
 
     // Retail: 0x06d8bc60
-    void SendCommonActivateThrusters(unsigned int clientID, const ActivateThrustersInfo& info) override
+    void SendCommonActivateThrusters(GameClientID clientID, const ActivateThrustersInfo& info) override
     {
         SendToClient<CCommonActivateThrustersPacket>(clientID, info);
     }
 
     // Retail: 0x06d8bd50
-    void SendCommonSetTarget(unsigned int clientID, const SetTargetInfo& info) override
+    void SendCommonSetTarget(GameClientID clientID, const SetTargetInfo& info) override
     {
         SendToClient<CCommonSetTargetPacket>(clientID, info);
     }
 
     // Retail: 0x06d8be10
-    void SendCommonTractorObjects(unsigned int clientID, const TractorObjectsInfo& info) override
+    void SendCommonTractorObjects(GameClientID clientID, const TractorObjectsInfo& info) override
     {
         SendToClient<CCommonTractorObjectsPacket>(clientID, info);
     }
 
     // Retail: 0x06d8bcb0
-    void SendCommonGoTradeLane(unsigned int clientID, const GoTradelaneInfo& info) override
+    void SendCommonGoTradeLane(GameClientID clientID, const GoTradelaneInfo& info) override
     {
         SendToClient<CCommonGoTradeLanePacket>(clientID, info);
     }
 
     // The two rings are not sent; the receiver gets 0 for both.
     // Retail: 0x06d8bd10
-    void SendCommonStopTradeLane(unsigned int clientID, unsigned int shipID,
+    void SendCommonStopTradeLane(GameClientID clientID, unsigned int shipID,
                                  unsigned int tradelaneRing1, unsigned int tradelaneRing2) override
     {
         (void)tradelaneRing1;
@@ -94,7 +94,7 @@ public:
     }
 
     // Retail: 0x06d8bdb0
-    void SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoInfo& info) override
+    void SendCommonJettisonCargo(GameClientID clientID, const JettisonCargoInfo& info) override
     {
         SendToClient<CCommonJettisonCargoPacket>(clientID, info);
     }
@@ -102,7 +102,7 @@ public:
     // Queues the packet for the client. Before the first Update after Connect and after
     // IServerImpl::Shutdown the packet is released.
     // Retail: 0x06d8f080
-    void PushToClient(unsigned int clientID, CDAPacket* packet) override
+    void PushToClient(GameClientID clientID, CDAPacket* packet) override
     {
         (void)clientID;
         const LocalSession& session = RPCSession();
@@ -147,25 +147,25 @@ public:
 
     // Nothing to do; CONNECTRESPONSE goes to the real client.
     // Retail: 0x06d8eae0
-    void OnConnect(unsigned int clientID) override
+    void OnConnect(GameClientID clientID) override
     {
         (void)clientID;
     }
 
     // Retail: 0x06d883a0
-    void SendServerLoginResponse(unsigned int clientID, const unsigned char& status) override
+    void SendServerLoginResponse(GameClientID clientID, const unsigned char& status) override
     {
         SendToClient<CServerLoginResponsePacket>(clientID, status);
     }
 
     // Retail: 0x06d89890
-    void SendServerCharacterInfo(unsigned int clientID, const CharacterSet& characters) override
+    void SendServerCharacterInfo(GameClientID clientID, const CharacterSet& characters) override
     {
         SendToClient<CDAPCharacterInfo>(clientID, characters);
     }
 
     // Retail: 0x06d8a030
-    void SendServerCharSelectVerified(unsigned int clientID,
+    void SendServerCharSelectVerified(GameClientID clientID,
                                       const ServerCharSelectVerifiedInfo& info) override
     {
         SendToClient<CServerCharSelectVerifiedPacket>(clientID, info);
@@ -198,7 +198,7 @@ public:
             // Connected is set only when the connection exists.
             session.ClientAttached = true;
             session.PumpStarted = true;
-            SendToClient<CServerConnectResponsePacket>(LOCAL_CLIENT_ID, LOCAL_CLIENT_ID);
+            SendToClient<CServerConnectResponsePacket>(LOCAL_CLIENT_ID, (unsigned int)LOCAL_CLIENT_ID);
         }
         if (!session.Connected)
         {
@@ -216,7 +216,7 @@ public:
 
     // The next connection gets a new connect response.
     // Retail: 0x06d8f070
-    void DisconnectClient(unsigned int clientID) override
+    void DisconnectClient(GameClientID clientID) override
     {
         (void)clientID;
         RPCSession().PumpStarted = false;
@@ -224,319 +224,319 @@ public:
     }
 
     // Retail: 0x06d8f0a0
-    unsigned int GetSendQSize(unsigned int clientID) const override
+    unsigned int GetSendQSize(GameClientID clientID) const override
     {
         (void)clientID;
         return 0;
     }
 
     // Retail: 0x06d8f0a0
-    unsigned int GetSendQBytes(unsigned int clientID) const override
+    unsigned int GetSendQBytes(GameClientID clientID) const override
     {
         (void)clientID;
         return 0;
     }
 
     // Retail: 0x06d8f0b0
-    double GetLinkSaturation(unsigned int clientID) const override
+    double GetLinkSaturation(GameClientID clientID) const override
     {
         (void)clientID;
         return 0.0;
     }
 
     // Retail: 0x06d883e0
-    void SendServerSetShipArch(unsigned int clientID, unsigned int shipArchID) override
+    void SendServerSetShipArch(GameClientID clientID, unsigned int shipArchID) override
     {
         SendToClient<CServerSetShipArchPacket>(clientID, shipArchID);
     }
 
     // Retail: 0x06d88420
-    void SendServerSetHullStatus(unsigned int clientID, float hullStatus) override
+    void SendServerSetHullStatus(GameClientID clientID, float hullStatus) override
     {
         SendToClient<CServerSetHullStatusPacket>(clientID, hullStatus);
     }
 
     // Retail: 0x06d88460
-    void SendServerSetCollisionGroups(unsigned int clientID,
+    void SendServerSetCollisionGroups(GameClientID clientID,
                                       const std::list<CollisionGroupDesc>& groups) override
     {
         SendToClient<CServerSetCollisionGroupsPacket>(clientID, groups);
     }
 
     // Retail: 0x06d884a0
-    void SendServerSetEquipment(unsigned int clientID, const EquipDescVector& equipment) override
+    void SendServerSetEquipment(GameClientID clientID, const EquipDescVector& equipment) override
     {
         SendToClient<CServerSetEquipmentPacket>(clientID, equipment);
     }
 
     // Retail: 0x06d88530
-    void SendServerSetCargo(unsigned int clientID, const EquipDescVector& cargo) override
+    void SendServerSetCargo(GameClientID clientID, const EquipDescVector& cargo) override
     {
         SendToClient<CServerSetCargoPacket>(clientID, cargo);
     }
 
     // Retail: 0x06d885c0
-    void SendServerSetAddItem(unsigned int clientID, int addResult, const EquipDesc& item) override
+    void SendServerSetAddItem(GameClientID clientID, int addResult, const EquipDesc& item) override
     {
         SendToClient<CServerSetAddItemPacket>(clientID, addResult, item);
     }
 
     // Retail: 0x06d88670
-    void SendServerSetRemoveItem(unsigned int clientID, int removeResult, unsigned short itemID,
+    void SendServerSetRemoveItem(GameClientID clientID, int removeResult, unsigned short itemID,
                                  int count) override
     {
         SendToClient<CServerSetRemoveItemPacket>(clientID, removeResult, itemID, count);
     }
 
     // Retail: 0x06d886d0
-    void SendServerSetStartRoom(unsigned int clientID, unsigned int baseID, unsigned int roomID) override
+    void SendServerSetStartRoom(GameClientID clientID, unsigned int baseID, unsigned int roomID) override
     {
         SendToClient<CServerSetStartRoomPacket>(clientID, baseID, roomID);
     }
 
     // Retail: 0x06d88720
-    void SendServerGFDestroyCharacter(unsigned int clientID, unsigned int roomID, unsigned int key) override
+    void SendServerGFDestroyCharacter(GameClientID clientID, unsigned int roomID, unsigned int key) override
     {
         SendToClient<CServerGFDestroyCharacterPacket>(clientID, roomID, key);
     }
 
     // Retail: 0x06d88770
-    void SendServerGFUpdateChar(unsigned int clientID, const unsigned char* data, unsigned int size) override
+    void SendServerGFUpdateChar(GameClientID clientID, const unsigned char* data, unsigned int size) override
     {
         SendToClient<CServerGFUpdateCharPacket>(clientID, data, size);
     }
 
     // Retail: 0x06d887c0
-    void SendServerGFCompleteCharList(unsigned int clientID, unsigned int roomID) override
+    void SendServerGFCompleteCharList(GameClientID clientID, unsigned int roomID) override
     {
         SendToClient<CServerGFCompleteCharListPacket>(clientID, roomID);
     }
 
     // Retail: 0x06d88800
-    void SendServerGFScriptBehavior(unsigned int clientID, const unsigned char* data, unsigned int size) override
+    void SendServerGFScriptBehavior(GameClientID clientID, const unsigned char* data, unsigned int size) override
     {
         SendToClient<CServerGFScriptBehaviorPacket>(clientID, data, size);
     }
 
     // Retail: 0x06d88850
-    void SendServerGFDestroyScriptBehavior(unsigned int clientID, unsigned int roomID,
+    void SendServerGFDestroyScriptBehavior(GameClientID clientID, unsigned int roomID,
                                            unsigned int behaviorID) override
     {
         SendToClient<CServerGFDestroyScriptBehaviorPacket>(clientID, roomID, behaviorID);
     }
 
     // Retail: 0x06d888a0
-    void SendServerGFCompleteScriptBehaviorList(unsigned int clientID, unsigned int roomID) override
+    void SendServerGFCompleteScriptBehaviorList(GameClientID clientID, unsigned int roomID) override
     {
         SendToClient<CServerGFCompleteScriptBehaviorListPacket>(clientID, roomID);
     }
 
     // Retail: 0x06d888e0
-    void SendServerGFUpdateAmbientScript(unsigned int clientID, const unsigned char* data,
+    void SendServerGFUpdateAmbientScript(GameClientID clientID, const unsigned char* data,
                                          unsigned int size) override
     {
         SendToClient<CServerGFUpdateAmbientScriptPacket>(clientID, data, size);
     }
 
     // Retail: 0x06d88930
-    void SendServerGFDestroyAmbientScript(unsigned int clientID, unsigned int roomID, unsigned int key) override
+    void SendServerGFDestroyAmbientScript(GameClientID clientID, unsigned int roomID, unsigned int key) override
     {
         SendToClient<CServerGFDestroyAmbientScriptPacket>(clientID, roomID, key);
     }
 
     // Retail: 0x06d88980
-    void SendServerGFCompleteAmbientScriptList(unsigned int clientID, unsigned int roomID) override
+    void SendServerGFCompleteAmbientScriptList(GameClientID clientID, unsigned int roomID) override
     {
         SendToClient<CServerGFCompleteAmbientScriptListPacket>(clientID, roomID);
     }
 
     // Retail: 0x06d889c0
-    void SendServerGFDestroyMissionComputer(unsigned int clientID, unsigned int baseID, unsigned int key) override
+    void SendServerGFDestroyMissionComputer(GameClientID clientID, unsigned int baseID, unsigned int key) override
     {
         SendToClient<CServerGFDestroyMissionComputerPacket>(clientID, baseID, key);
     }
 
     // Retail: 0x06d88a10
-    void SendServerGFUpdateMissionComputer(unsigned int clientID, const unsigned char* data,
+    void SendServerGFUpdateMissionComputer(GameClientID clientID, const unsigned char* data,
                                            unsigned int size) override
     {
         SendToClient<CServerGFUpdateMissionComputerPacket>(clientID, data, size);
     }
 
     // Retail: 0x06d88a60
-    void SendServerGFCompleteMissionComputerList(unsigned int clientID, unsigned int baseID) override
+    void SendServerGFCompleteMissionComputerList(GameClientID clientID, unsigned int baseID) override
     {
         SendToClient<CServerGFCompleteMissionComputerListPacket>(clientID, baseID);
     }
 
     // Retail: 0x06d88aa0
-    void SendServerGFMissionVendorAcceptance(unsigned int clientID, const unsigned char* data,
+    void SendServerGFMissionVendorAcceptance(GameClientID clientID, const unsigned char* data,
                                              unsigned int size) override
     {
         SendToClient<CServerGFMissionVendorAcceptancePacket>(clientID, data, size);
     }
 
     // Retail: 0x06d88af0
-    void SendServerGFMissionVendorWhyEmpty(unsigned int clientID, unsigned int reason) override
+    void SendServerGFMissionVendorWhyEmpty(GameClientID clientID, unsigned int reason) override
     {
         SendToClient<CServerGFMissionVendorWhyEmptyPacket>(clientID, reason);
     }
 
     // Retail: 0x06d88b30
-    void SendServerGFDestroyNewsBroadcast(unsigned int clientID, unsigned int baseID, unsigned int key) override
+    void SendServerGFDestroyNewsBroadcast(GameClientID clientID, unsigned int baseID, unsigned int key) override
     {
         SendToClient<CServerGFDestroyNewsBroadcastPacket>(clientID, baseID, key);
     }
 
     // Retail: 0x06d88b80
-    void SendServerGFUpdateNewsBroadcast(unsigned int clientID, const unsigned char* data,
+    void SendServerGFUpdateNewsBroadcast(GameClientID clientID, const unsigned char* data,
                                          unsigned int size) override
     {
         SendToClient<CServerGFUpdateNewsBroadcastPacket>(clientID, data, size);
     }
 
     // Retail: 0x06d88bd0
-    void SendServerGFCompleteNewsBroadcastList(unsigned int clientID, unsigned int baseID) override
+    void SendServerGFCompleteNewsBroadcastList(GameClientID clientID, unsigned int baseID) override
     {
         SendToClient<CServerGFCompleteNewsBroadcastListPacket>(clientID, baseID);
     }
 
     // Retail: 0x06d89190
-    void SendServerCreateSolar(unsigned int clientID, const CSolarCreateInfo& info) override
+    void SendServerCreateSolar(GameClientID clientID, const CSolarCreateInfo& info) override
     {
         SendToClient<CServerCreateSolarPacket>(clientID, info);
     }
 
     // Retail: 0x06d89410
-    void SendServerCreateShip(unsigned int clientID, const CShipCreateInfo& info) override
+    void SendServerCreateShip(GameClientID clientID, const CShipCreateInfo& info) override
     {
         SendToClient<CServerCreateShipPacket>(clientID, info);
     }
 
     // Retail: 0x06d8aae0
-    void SendServerCreateLoot(unsigned int clientID, const ServerCreateLootRequest& info) override
+    void SendServerCreateLoot(GameClientID clientID, const ServerCreateLootRequest& info) override
     {
         SendToClient<CServerCreateLootPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a180
-    void SendServerCreateMine(unsigned int clientID, const ServerCreateProjectileInfo& info) override
+    void SendServerCreateMine(GameClientID clientID, const ServerCreateProjectileInfo& info) override
     {
         SendToClient<CServerCreateMinePacket>(clientID, info);
     }
 
     // Retail: 0x06d8a730
-    void SendServerCreateGuided(unsigned int clientID, const ServerCreateGuidedInfo& info) override
+    void SendServerCreateGuided(GameClientID clientID, const ServerCreateGuidedInfo& info) override
     {
         SendToClient<CServerCreateGuidedPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a270
-    void SendServerCreateCounter(unsigned int clientID,
+    void SendServerCreateCounter(GameClientID clientID,
                                  const ServerCreateProjectileInfo& info) override
     {
         SendToClient<CServerCreateCounterPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a360
-    void SendServerExplodeAsteroidMine(unsigned int clientID, const MineExplosion& info) override
+    void SendServerExplodeAsteroidMine(GameClientID clientID, const MineExplosion& info) override
     {
         SendToClient<CServerExplodeAsteroidMinePacket>(clientID, info);
     }
 
     // Retail: 0x06d8a800
-    void SendServerSetGuidedTarget(unsigned int clientID, unsigned int guidedID, unsigned int targetID,
+    void SendServerSetGuidedTarget(GameClientID clientID, unsigned int guidedID, unsigned int targetID,
                                    unsigned short targetSubObjID) override
     {
         SendToClient<CServerSetGuidedTargetPacket>(clientID, guidedID, targetID, targetSubObjID);
     }
 
     // Retail: 0x06d897c0
-    void SendCommonUpdateObject(unsigned int clientID, const CommonUpdateObjectInfo& info) override
+    void SendCommonUpdateObject(GameClientID clientID, const CommonUpdateObjectInfo& info) override
     {
         SendToClient<CCommonUpdateObjectPacket>(clientID, info);
     }
 
     // Retail: 0x06d89140
-    void SendServerDestroyObject(unsigned int clientID, const ServerDestroyObjectInfo& info) override
+    void SendServerDestroyObject(GameClientID clientID, const ServerDestroyObjectInfo& info) override
     {
         SendToClient<CServerDestroyObjectPacket>(clientID, info);
     }
 
     // Retail: 0x06d89770
-    void SendServerActivateObject(unsigned int clientID, const PayloadServerActivateObject& info) override
+    void SendServerActivateObject(GameClientID clientID, const PayloadServerActivateObject& info) override
     {
         SendToClient<CServerActivateObjectPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a860
-    void SendServerSystemSwitchOut(unsigned int clientID, const ServerSystemSwitchOutInfo& info) override
+    void SendServerSystemSwitchOut(GameClientID clientID, const ServerSystemSwitchOutInfo& info) override
     {
         SendToClient<CServerSystemSwitchOutPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a8b0
-    void SendServerSystemSwitchIn(unsigned int clientID, const PayloadServerSystemSwitchIn& info) override
+    void SendServerSystemSwitchIn(GameClientID clientID, const PayloadServerSystemSwitchIn& info) override
     {
         SendToClient<CServerSystemSwitchInPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a990
-    void SendServerLand(unsigned int clientID, const ServerLandInfo& info) override
+    void SendServerLand(GameClientID clientID, const ServerLandInfo& info) override
     {
         SendToClient<CServerLandPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a080
-    void SendServerLaunch(unsigned int clientID, const ServerLaunchInfo& info) override
+    void SendServerLaunch(GameClientID clientID, const ServerLaunchInfo& info) override
     {
         SendToClient<CServerLaunchPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a130
-    void SendServerRequestCreateShipResp(unsigned int clientID, bool success, unsigned int shipID) override
+    void SendServerRequestCreateShipResp(GameClientID clientID, bool success, unsigned int shipID) override
     {
         SendToClient<CServerRequestCreateShipRespPacket>(clientID, success, shipID);
     }
 
     // Retail: 0x06d8aa40
-    void SendServerRequestSpaceScript(unsigned int clientID, const ServerRequestSpaceScriptInfo& info) override
+    void SendServerRequestSpaceScript(GameClientID clientID, const ServerRequestSpaceScriptInfo& info) override
     {
         SendToClient<CServerRequestSpaceScriptPacket>(clientID, info);
     }
 
     // Retail: 0x06d88c10
-    void SendServerDamageObject(unsigned int clientID, unsigned int objectID, const DamageList& damage) override
+    void SendServerDamageObject(GameClientID clientID, unsigned int objectID, const DamageList& damage) override
     {
         SendToClient<CDAPDamageSpaceObj>(clientID, objectID, damage);
     }
 
     // Retail: 0x06d88c60
-    void SendServerItemTractored(unsigned int clientID, const PayloadServerItemTractored& info) override
+    void SendServerItemTractored(GameClientID clientID, const PayloadServerItemTractored& info) override
     {
         SendToClient<CServerItemTractoredPacket>(clientID, info);
     }
 
     // Retail: 0x06d88cc0
-    void SendServerUseItem(unsigned int clientID, const PayloadServerUseItem& info) override
+    void SendServerUseItem(GameClientID clientID, const PayloadServerUseItem& info) override
     {
         SendToClient<CServerUseItemPacket>(clientID, info);
     }
 
     // Retail: 0x06d88d70
-    void SendServerSetReputation(unsigned int clientID, const ServerSetReputationInfo& info) override
+    void SendServerSetReputation(GameClientID clientID, const ServerSetReputationInfo& info) override
     {
         SendToClient<CServerSetReputationPacket>(clientID, info);
     }
 
     // Retail: 0x06d88f70
-    void SendServerAdjustAttitude(unsigned int clientID, const PayloadServerAdjustAttitude& info) override
+    void SendServerAdjustAttitude(GameClientID clientID, const PayloadServerAdjustAttitude& info) override
     {
         SendToClient<CServerAdjustAttitudePacket>(clientID, info);
     }
 
     // Retail: 0x06d88fc0
-    void SendServerSendComm(unsigned int clientID, unsigned int senderID, unsigned int receiverID,
+    void SendServerSendComm(GameClientID clientID, unsigned int senderID, unsigned int receiverID,
                             unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
                             const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
                             float duration, bool /*receiverIsOwnShip*/) override
@@ -547,148 +547,148 @@ public:
     }
 
     // Retail: 0x06d89100
-    void SendServerSendNNMessage(unsigned int clientID, unsigned int messageID) override
+    void SendServerSendNNMessage(GameClientID clientID, unsigned int messageID) override
     {
         SendToClient<CServerSendNNMessagePacket>(clientID, messageID);
     }
 
     // Retail: 0x06d8af60
-    void SendServerSetMissionMessage(unsigned int clientID, const SetMissionMessageInfo& message) override
+    void SendServerSetMissionMessage(GameClientID clientID, const SetMissionMessageInfo& message) override
     {
         SendToClient<CServerSetMissionMessagePacket>(clientID, message);
     }
 
     // Retail: 0x06d8ad90
-    void SendServerReplaceMissionObjective(unsigned int clientID,
+    void SendServerReplaceMissionObjective(GameClientID clientID,
                                            const ServerReplaceMissionObjectiveInfo& info) override
     {
         SendToClient<CServerReplaceMissionObjectivePacket>(clientID, info);
     }
 
     // Retail: 0x06d8b020
-    void SendServerSetMissionObjectives(unsigned int clientID,
+    void SendServerSetMissionObjectives(GameClientID clientID,
                                         const ServerSetMissionObjectivesInfo& info) override
     {
         SendToClient<CServerSetMissionObjectivesPacket>(clientID, info);
     }
 
     // Retail: 0x06d8ac40
-    void SendServerSetMissionObjectiveState(unsigned int clientID,
+    void SendServerSetMissionObjectiveState(GameClientID clientID,
                                             const ServerMissionObjectiveStateInfo& info) override
     {
         SendToClient<CServerSetMissionObjectiveStatePacket>(clientID, info);
     }
 
     // Retail: 0x06d8aca0
-    void SendServerMissionSaveA(unsigned int clientID, unsigned long missionID) override
+    void SendServerMissionSaveA(GameClientID clientID, unsigned long missionID) override
     {
         SendToClient<CServerMissionSaveAPacket>(clientID, missionID);
     }
 
     // Retail: 0x06d8ace0
-    void SendServerMarkObj(unsigned int clientID, unsigned int objectID, MarkObjMode markType) override
+    void SendServerMarkObj(GameClientID clientID, unsigned int objectID, MarkObjMode markType) override
     {
         SendToClient<CServerMarkObjPacket>(clientID, objectID, markType);
     }
 
     // Retail: 0x06d8ad30
-    void SendServerCfgInterfaceNotification(unsigned int clientID,
+    void SendServerCfgInterfaceNotification(GameClientID clientID,
                                             const PayloadServerCfgInterfaceNotification& info) override
     {
         SendToClient<CServerCfgInterfaceNotificationPacket>(clientID, info);
     }
 
     // Retail: 0x06d8b210
-    void SendServerSetCash(unsigned int clientID, int cash) override
+    void SendServerSetCash(GameClientID clientID, int cash) override
     {
         SendToClient<CServerSetCashPacket>(clientID, cash);
     }
 
     // Retail: 0x06d8b250
-    void SendServerSetNumKills(unsigned int clientID, int numKills) override
+    void SendServerSetNumKills(GameClientID clientID, int numKills) override
     {
         SendToClient<CServerSetNumKillsPacket>(clientID, numKills);
     }
 
     // Retail: 0x06d8b290
-    void SendServerSetMissionSuccesses(unsigned int clientID, int numSuccesses) override
+    void SendServerSetMissionSuccesses(GameClientID clientID, int numSuccesses) override
     {
         SendToClient<CServerSetMissionSuccessesPacket>(clientID, numSuccesses);
     }
 
     // Retail: 0x06d8b2d0
-    void SendServerSetMissionFailures(unsigned int clientID, int numFailures) override
+    void SendServerSetMissionFailures(GameClientID clientID, int numFailures) override
     {
         SendToClient<CServerSetMissionFailuresPacket>(clientID, numFailures);
     }
 
     // Retail: 0x06d8a3c0
-    void SendServerLoadHint(unsigned int clientID, CBaseHint* hint) override
+    void SendServerLoadHint(GameClientID clientID, CBaseHint* hint) override
     {
         SendToClient<CServerLoadHintPacket>(clientID, hint);
     }
 
     // Retail: 0x06d8a5c0
-    void SendServerSetGroupFeelings(unsigned int clientID, const ServerSetGroupFeelingsInfo& info) override
+    void SendServerSetGroupFeelings(GameClientID clientID, const ServerSetGroupFeelingsInfo& info) override
     {
         SendToClient<CServerSetGroupFeelingsPacket>(clientID, info);
     }
 
     // Retail: 0x06d8a9e0
-    void SendServerRequestReturned(unsigned int clientID, unsigned int shipID, int requestType,
+    void SendServerRequestReturned(GameClientID clientID, unsigned int shipID, int requestType,
                                    int response, int extra) override
     {
         SendToClient<CServerRequestReturnedPacket>(clientID, shipID, requestType, response, extra);
     }
 
     // Retail: 0x06d8bfe0
-    void SendServerRepairObject(unsigned int clientID, const ServerRepairObjectInfo& info) override
+    void SendServerRepairObject(GameClientID clientID, const ServerRepairObjectInfo& info) override
     {
         SendToClient<CServerRepairObjectPacket>(clientID, info);
     }
 
     // Only the items that are not equipped are sent.
     // Retail: 0x06d8c040
-    void SendServerRemoteObjectCargoUpdate(unsigned int clientID, unsigned int objectID,
+    void SendServerRemoteObjectCargoUpdate(GameClientID clientID, unsigned int objectID,
                                            const EquipDescVector& cargo, unsigned char flag) override
     {
         SendToClient<CServerRemoteObjectCargoUpdatePacket>(clientID, objectID, cargo, flag);
     }
 
     // Retail: 0x06d8c0f0
-    void SendServerObjectCargoUpdate(unsigned int clientID, unsigned int objectID,
+    void SendServerObjectCargoUpdate(GameClientID clientID, unsigned int objectID,
                                      const EquipDesc& item) override
     {
         SendToClient<CServerObjectCargoUpdatePacket>(clientID, objectID, item);
     }
 
     // Retail: 0x06d8c170
-    void SendServerBurnFuse(unsigned int clientID, const ServerBurnFuseInfo& info) override
+    void SendServerBurnFuse(GameClientID clientID, const ServerBurnFuseInfo& info) override
     {
         SendToClient<CServerBurnFusePacket>(clientID, info);
     }
 
     // Retail: 0x06d8ae90
-    void SendServerSetCamera(unsigned int clientID, const PayloadServerSetCamera& info) override
+    void SendServerSetCamera(GameClientID clientID, const PayloadServerSetCamera& info) override
     {
         SendToClient<CServerSetCameraPacket>(clientID, info);
     }
 
     // Retail: 0x06d8af20
-    void SendServerRevertCamera(unsigned int clientID) override
+    void SendServerRevertCamera(GameClientID clientID) override
     {
         SendToClient<CServerRevertCameraPacket>(clientID);
     }
 
     // Retail: 0x06d8ae50
-    void SendServerSetStoryCue(unsigned int clientID, const unsigned int& cueID) override
+    void SendServerSetStoryCue(GameClientID clientID, const unsigned int& cueID) override
     {
         SendToClient<CServerSetStoryCuePacket>(clientID, cueID);
     }
 
     // The packet borrows data; the caller must keep it until the client has processed the packet.
     // Retail: 0x06d8b4f0
-    void SendCommonSetWeaponGroup(unsigned int clientID, const unsigned char* data, unsigned int size) override
+    void SendCommonSetWeaponGroup(GameClientID clientID, const unsigned char* data, unsigned int size) override
     {
         SendToClient<CCommonSetWeaponGroupPacket>(clientID, BufferBorrowed{}, data, size);
     }
@@ -696,199 +696,199 @@ public:
     // The packet takes data over and frees it. The same holds for REQUEST_GROUP_POSITIONS,
     // SET_MISSION_LOG, SET_INTERFACE_STATE and REQUEST_RANK_LEVEL.
     // Retail: 0x06d8b540
-    void SendCommonSetVisitedState(unsigned int clientID, unsigned char* data, unsigned int size) override
+    void SendCommonSetVisitedState(GameClientID clientID, unsigned char* data, unsigned int size) override
     {
         SendToClient<CCommonSetVisitedStatePacket>(clientID, BufferTakenOver{}, data, size);
     }
 
     // The packet copies data. The same holds for REQUEST_PLAYER_STATS.
     // Retail: 0x06d8b590
-    void SendCommonRequestBestPath(unsigned int clientID, const unsigned char* data, unsigned int size) override
+    void SendCommonRequestBestPath(GameClientID clientID, const unsigned char* data, unsigned int size) override
     {
         SendToClient<CCommonRequestBestPathPacket>(clientID, BufferCopied{}, data, size);
     }
 
     // Retail: 0x06d8b610
-    void SendCommonRequestPlayerStats(unsigned int clientID, const unsigned char* data, unsigned int size) override
+    void SendCommonRequestPlayerStats(GameClientID clientID, const unsigned char* data, unsigned int size) override
     {
         SendToClient<CCommonRequestPlayerStatsPacket>(clientID, BufferCopied{}, data, size);
     }
 
     // Retail: 0x06d8b690
-    void SendCommonPopUpDialog(unsigned int clientID, const FmtStr& title, const FmtStr& text,
+    void SendCommonPopUpDialog(GameClientID clientID, const FmtStr& title, const FmtStr& text,
                                unsigned int buttons) override
     {
         SendToClient<CCommonPopUpDialogPacket>(clientID, ClientBound{}, title, text, buttons);
     }
 
     // Retail: 0x06d8b7a0
-    void SendCommonRequestGroupPositions(unsigned int clientID, unsigned char* data, unsigned int size) override
+    void SendCommonRequestGroupPositions(GameClientID clientID, unsigned char* data, unsigned int size) override
     {
         SendToClient<CCommonRequestGroupPositionsPacket>(clientID, BufferTakenOver{}, data, size);
     }
 
     // Retail: 0x06d8b7f0
-    void SendCommonSetMissionLog(unsigned int clientID, unsigned char* data, unsigned int size) override
+    void SendCommonSetMissionLog(GameClientID clientID, unsigned char* data, unsigned int size) override
     {
         SendToClient<CCommonSetMissionLogPacket>(clientID, BufferTakenOver{}, data, size);
     }
 
     // Retail: 0x06d8b840
-    void SendCommonSetInterfaceState(unsigned int clientID, unsigned char* data, unsigned int size) override
+    void SendCommonSetInterfaceState(GameClientID clientID, unsigned char* data, unsigned int size) override
     {
         SendToClient<CCommonSetInterfaceStatePacket>(clientID, BufferTakenOver{}, data, size);
     }
 
     // Retail: 0x06d8b890
-    void SendCommonRequestRankLevel(unsigned int clientID, unsigned char* data, unsigned int size) override
+    void SendCommonRequestRankLevel(GameClientID clientID, unsigned char* data, unsigned int size) override
     {
         SendToClient<CCommonRequestRankLevelPacket>(clientID, BufferTakenOver{}, data, size);
     }
 
     // Retail: 0x06d8a480
-    void SendServerSetDirective(unsigned int clientID, const PayloadServerSetDirective& info) override
+    void SendServerSetDirective(GameClientID clientID, const PayloadServerSetDirective& info) override
     {
         SendToClient<CServerSetDirectivePacket>(clientID, info);
     }
 
     // Retail: 0x06d8b8e0
-    void SendCommonPlayerTradeInitiateTrade(unsigned int clientID, unsigned int shipID) override
+    void SendCommonPlayerTradeInitiateTrade(GameClientID clientID, unsigned int shipID) override
     {
         SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeInitiate{}, shipID);
     }
 
     // Retail: 0x06d8b980
-    void SendCommonPlayerTradeTerminateTrade(unsigned int clientID, int reason) override
+    void SendCommonPlayerTradeTerminateTrade(GameClientID clientID, int reason) override
     {
         SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeTerminate{}, reason);
     }
 
     // Retail: 0x06d8b930
-    void SendCommonPlayerTradeAcceptTrade(unsigned int clientID, unsigned int shipID, bool accepted) override
+    void SendCommonPlayerTradeAcceptTrade(GameClientID clientID, unsigned int shipID, bool accepted) override
     {
         SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeAccept{}, shipID, accepted);
     }
 
     // Retail: 0x06d8b9d0
-    void SendCommonPlayerTradeSetTradeMoney(unsigned int clientID, unsigned int shipID,
+    void SendCommonPlayerTradeSetTradeMoney(GameClientID clientID, unsigned int shipID,
                                             unsigned long money) override
     {
         SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeSetMoney{}, shipID, (unsigned int)money);
     }
 
     // Retail: 0x06d8ba20
-    void SendCommonPlayerTradeAddTradeEquip(unsigned int clientID, unsigned int shipID,
+    void SendCommonPlayerTradeAddTradeEquip(GameClientID clientID, unsigned int shipID,
                                             const EquipDesc& item) override
     {
         SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeAddEquip{}, shipID, item);
     }
 
     // Retail: 0x06d8baa0
-    void SendCommonPlayerTradeDelTradeEquip(unsigned int clientID, unsigned int shipID,
+    void SendCommonPlayerTradeDelTradeEquip(GameClientID clientID, unsigned int shipID,
                                             const EquipDesc& item) override
     {
         SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeDelEquip{}, shipID, item);
     }
 
     // Retail: 0x06d8bb10
-    void SendCommonPlayerTradeRequestTrade(unsigned int clientID, unsigned int shipID) override
+    void SendCommonPlayerTradeRequestTrade(GameClientID clientID, unsigned int shipID) override
     {
         SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeRequest{}, shipID);
     }
 
     // Retail: 0x06d8bb60
-    void SendCommonPlayerTradeStopTradeRequest(unsigned int clientID, unsigned int shipID) override
+    void SendCommonPlayerTradeStopTradeRequest(GameClientID clientID, unsigned int shipID) override
     {
         SendToClient<CCommonPlayerTradePacket>(clientID, PlayerTradeStopRequest{}, shipID);
     }
 
     // Retail: 0x06d8a430
-    void SendServerScanNotify(unsigned int clientID, unsigned int scannerID, unsigned int goodID) override
+    void SendServerScanNotify(GameClientID clientID, unsigned int scannerID, unsigned int goodID) override
     {
         SendToClient<CServerScanNotifyPacket>(clientID, scannerID, goodID);
     }
 
     // Retail: 0x06d8c500
-    void SendServerPlayerListAdd(unsigned int clientID, const wchar_t* name, unsigned int playerID,
+    void SendServerPlayerListAdd(GameClientID clientID, const wchar_t* name, GameClientID playerID,
                                  bool alreadyPresent) override
     {
         SendToClient<CServerPlayerListPacket>(clientID, PlayerListAdd(), name, playerID, alreadyPresent);
     }
 
     // Retail: 0x06d8c560
-    void SendServerPlayerListRemove(unsigned int clientID, unsigned int playerID) override
+    void SendServerPlayerListRemove(GameClientID clientID, GameClientID playerID) override
     {
         SendToClient<CServerPlayerListPacket>(clientID, PlayerListRemove(), playerID);
     }
 
     // Retail: 0x06d8c5b0
-    void SendServerPlayerListClear(unsigned int clientID) override
+    void SendServerPlayerListClear(GameClientID clientID) override
     {
         SendToClient<CServerPlayerListPacket>(clientID, PlayerListClear());
     }
 
     // Retail: 0x06d8c1f0
-    void SendServerMiscObjUpdateObjectGroup(unsigned int clientID, unsigned int objectID,
+    void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, unsigned int objectID,
                                             unsigned int groupID) override
     {
         SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateObjectGroup(), objectID, groupID);
     }
 
     // Retail: 0x06d8c290
-    void SendServerMiscObjUpdateMission(unsigned int clientID, unsigned int missionID,
-                                        unsigned int missionSetBy) override
+    void SendServerMiscObjUpdateMission(GameClientID clientID, unsigned int missionID,
+                                        GameClientID missionSetBy) override
     {
         SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateMission(), missionID, missionSetBy);
     }
 
     // Retail: 0x06d8c430
-    void SendServerMiscObjUpdateMotd(unsigned int clientID, const std::wstring& motd) override
+    void SendServerMiscObjUpdateMotd(GameClientID clientID, const std::wstring& motd) override
     {
         SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateMotd(), motd);
     }
 
     // Retail: 0x06d8c240
-    void SendServerMiscObjUpdateAffiliation(unsigned int clientID, unsigned int objectID,
+    void SendServerMiscObjUpdateAffiliation(GameClientID clientID, unsigned int objectID,
                                             unsigned int affiliation) override
     {
         SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateAffiliation(), objectID, affiliation);
     }
 
     // Retail: 0x06d8c2e0
-    void SendServerMiscObjUpdateRank(unsigned int clientID, unsigned int playerID, int rank) override
+    void SendServerMiscObjUpdateRank(GameClientID clientID, GameClientID playerID, int rank) override
     {
         SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateRank(), playerID, rank);
     }
 
     // Retail: 0x06d8c390
-    void SendServerMiscObjUpdatePlayerGroup(unsigned int clientID, unsigned int playerID,
+    void SendServerMiscObjUpdatePlayerGroup(GameClientID clientID, GameClientID playerID,
                                             unsigned int groupID) override
     {
         SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdatePlayerGroup(), playerID, groupID);
     }
 
     // Retail: 0x06d8c3e0
-    void SendServerMiscObjUpdateSystem(unsigned int clientID, unsigned int playerID,
+    void SendServerMiscObjUpdateSystem(GameClientID clientID, GameClientID playerID,
                                        StarSystemID systemID) override
     {
         SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateSystem(), playerID, systemID);
     }
 
     // Retail: 0x06d8c330
-    void SendServerMiscObjUpdateFormation(unsigned int clientID,
+    void SendServerMiscObjUpdateFormation(GameClientID clientID,
                                           const std::vector<unsigned int>& memberIDs) override
     {
         SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateFormation(), memberIDs);
     }
 
     // Retail: 0x06d8c600
-    void SendServerFormationUpdate(unsigned int clientID, unsigned int leaderID, const Vector& offset) override
+    void SendServerFormationUpdate(GameClientID clientID, unsigned int leaderID, const Vector& offset) override
     {
         SendToClient<CServerFormationUpdatePacket>(clientID, leaderID, offset);
     }
 
     // Retail: 0x06d8c660
-    void SendServerSetMusic(unsigned int clientID, unsigned int spaceMusic, unsigned int dangerMusic,
+    void SendServerSetMusic(GameClientID clientID, unsigned int spaceMusic, unsigned int dangerMusic,
                             unsigned int battleMusic, unsigned int overrideMusic, bool flag,
                             float fade) override
     {
@@ -896,13 +896,13 @@ public:
     }
 
     // Retail: 0x06d8c6e0
-    void SendServerCancelMusic(unsigned int clientID) override
+    void SendServerCancelMusic(GameClientID clientID) override
     {
         SendToClient<CServerCancelMusicPacket>(clientID);
     }
 
     // Retail: 0x06d8c710
-    void SendServerPlaySoundEffect(unsigned int clientID, unsigned int soundID) override
+    void SendServerPlaySoundEffect(GameClientID clientID, unsigned int soundID) override
     {
         SendToClient<CServerPlaySoundEffectPacket>(clientID, soundID);
     }
@@ -919,7 +919,7 @@ public:
     void SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size,
                            const void* data) override
     {
-        SendToClient<CCommonChatMsgPacket>((unsigned int)targetID.GetPlayerID(), ClientBound{},
+        SendToClient<CCommonChatMsgPacket>(targetID.GetPlayerID(), ClientBound{},
                                            targetID, senderID, (unsigned int)size, data);
     }
 };

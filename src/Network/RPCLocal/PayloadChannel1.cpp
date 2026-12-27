@@ -24,14 +24,14 @@
 namespace
 {
     // The packets with one byte block.
-    template<typename PacketType, void (IServer::*Method)(unsigned int, unsigned char*, int)>
-    void DeliverBufferToServer(const PacketType& packet, IServer* server, unsigned int sessionID)
+    template<typename PacketType, void (IServer::*Method)(GameClientID, unsigned char*, int)>
+    void DeliverBufferToServer(const PacketType& packet, IServer* server, GameClientID sessionID)
     {
         (server->*Method)(sessionID, static_cast<unsigned char*>(packet.Wire.Buffer), (int)packet.Wire.Size);
     }
 
     void DeliverUpdateObjectToServer(const CCommonUpdateObjectPacket& packet, IServer* server,
-                                     unsigned int sessionID)
+                                     GameClientID sessionID)
     {
         const CommonUpdateObjectInfo& wire = packet.Wire;
         SPObjUpdateInfo info = {};
@@ -59,12 +59,12 @@ namespace
                         IChatClient* chatClient)
     {
         const PayloadCommonChatMsg& wire = packet.Wire;
-        chatClient->SendCommonChatMsg(ChatID(LOCAL_CLIENT_ID), ChatID(wire.SenderID),
+        chatClient->SendCommonChatMsg(ChatID((unsigned int)LOCAL_CLIENT_ID), ChatID(wire.SenderID),
                                       wire.Size, wire.Buffer);
     }
 
     void DeliverChatMsgToServer(const CCommonChatMsgPacket& packet, IServer*,
-                                unsigned int sessionID)
+                                GameClientID sessionID)
     {
         IChatServer* const chatServer = RPCSession().RealChatServer;
         if (chatServer == nullptr)
@@ -85,7 +85,7 @@ namespace
     }
 
     void DeliverStopTradelaneToServer(const CCommonStopTradeLanePacket& packet, IServer* server,
-                                      unsigned int sessionID)
+                                      GameClientID sessionID)
     {
         const PayloadCommonStopTradelane& wire = packet.Wire;
         server->StopTradelane(sessionID, wire.ShipID, wire.TradelaneRing1, wire.TradelaneRing2);
@@ -143,13 +143,13 @@ namespace
 
     // STOP_TRADE_REQUEST has the session id in ShipID.
     void DeliverPlayerTradeToServer(const CCommonPlayerTradePacket& packet, IServer* server,
-                                    unsigned int sessionID)
+                                    GameClientID sessionID)
     {
         const PayloadCommonPlayerTrade& wire = packet.Wire;
         switch (wire.SubType)
         {
         case PLAYER_TRADE_INITIATE_TRADE:
-            server->InitiateTrade(sessionID, wire.ShipID);
+            server->InitiateTrade(sessionID, (GameClientID)wire.ShipID);
             break;
         case PLAYER_TRADE_TERMINATE_TRADE:
             server->TerminateTrade(sessionID, (TradeEndReason)wire.Reason);
@@ -164,13 +164,13 @@ namespace
             server->DelTradeEquip(sessionID, ToTradeEquip(wire));
             break;
         case PLAYER_TRADE_REQUEST_TRADE:
-            server->RequestTrade(sessionID, wire.ShipID);
+            server->RequestTrade(sessionID, (GameClientID)wire.ShipID);
             break;
         case PLAYER_TRADE_ACCEPT_TRADE:
             server->AcceptTrade(sessionID, wire.Accepted != 0);
             break;
         case PLAYER_TRADE_STOP_TRADE_REQUEST:
-            server->StopTradeRequest(wire.ShipID);
+            server->StopTradeRequest((GameClientID)wire.ShipID);
             break;
         default:
             // Any other sub-type is dropped.
@@ -190,7 +190,7 @@ namespace
     }
 
     void DeliverPopUpDialogToServer(const CCommonPopUpDialogPacket& packet, IServer* server,
-                                    unsigned int sessionID)
+                                    GameClientID sessionID)
     {
         server->PopUpDialog(sessionID, (PopUpButton)packet.Wire.Buttons);
     }

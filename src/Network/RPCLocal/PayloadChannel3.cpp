@@ -20,48 +20,48 @@ namespace
 {
     // The packets that carry the argument of a method that takes the session last.
     template<typename PacketType, auto Method>
-    void DeliverRecordWithSession(const PacketType& packet, IServer* server, unsigned int sessionID)
+    void DeliverRecordWithSession(const PacketType& packet, IServer* server, GameClientID sessionID)
     {
         (server->*Method)(packet.Wire, sessionID);
     }
 
     // The packets without an argument.
     template<typename PacketType, auto Method>
-    void DeliverSession(const PacketType&, IServer* server, unsigned int sessionID)
+    void DeliverSession(const PacketType&, IServer* server, GameClientID sessionID)
     {
         (server->*Method)(sessionID);
     }
 
     // sendEmpty is not sent; the server gets false.
     void DeliverCharacterInfoReq(const CClientRequestCharInfoPacket&, IServer* server,
-                                 unsigned int sessionID)
+                                 GameClientID sessionID)
     {
         server->CharacterInfoReq(sessionID, false);
     }
 
     void DeliverBaseInfoRequest(const CClientRequestBaseInfoPacket& packet,
-                                IServer* server, unsigned int sessionID)
+                                IServer* server, GameClientID sessionID)
     {
         const PayloadClientInfoRequest& wire = packet.Wire;
         server->BaseInfoRequest(wire.ID, sessionID, wire.Full);
     }
 
     void DeliverLocationInfoRequest(const CClientRequestLocationInfoPacket& packet,
-                                    IServer* server, unsigned int sessionID)
+                                    IServer* server, GameClientID sessionID)
     {
         const PayloadClientInfoRequest& wire = packet.Wire;
         server->LocationInfoRequest(wire.ID, sessionID, wire.Full);
     }
 
     void DeliverMissionResponse(const CClientMissionResponsePacket& packet,
-                                IServer* server, unsigned int sessionID)
+                                IServer* server, GameClientID sessionID)
     {
         const PayloadClientMissionResponse& wire = packet.Wire;
         server->MissionResponse(wire.OfferID, wire.OfferKind, wire.Accepted, sessionID);
     }
 
     void DeliverReqAddItem(const CClientRequestAddItemPacket& packet, IServer* server,
-                           unsigned int sessionID)
+                           GameClientID sessionID)
     {
         const PayloadClientReqAddItem& wire = packet.Wire;
         server->ReqAddItem(wire.ArchID, wire.Hardpoint.c_str(), wire.Count, wire.Health,
@@ -69,7 +69,7 @@ namespace
     }
 
     void DeliverReqModifyItem(const CClientRequestModifyItemPacket& packet,
-                              IServer* server, unsigned int sessionID)
+                              IServer* server, GameClientID sessionID)
     {
         const PayloadClientReqModifyItem& wire = packet.Wire;
         server->ReqModifyItem(wire.EquipID, wire.Hardpoint.c_str(), wire.Count, wire.Health,
@@ -77,20 +77,20 @@ namespace
     }
 
     void DeliverReqRemoveItem(const CClientRequestRemoveItemPacket& packet,
-                              IServer* server, unsigned int sessionID)
+                              IServer* server, GameClientID sessionID)
     {
         const PayloadClientReqRemoveItem& wire = packet.Wire;
         server->ReqRemoveItem(wire.EquipID, wire.Count, sessionID);
     }
 
     void DeliverSaveGame(const CClientSaveGamePacket& packet, IServer* server,
-                         unsigned int sessionID)
+                         GameClientID sessionID)
     {
         server->SaveGame(packet.Wire.CharID, packet.Wire.Description.c_str(), sessionID);
     }
 
     void DeliverMineAsteroid(const CClientMineAsteroidPacket& packet, IServer* server,
-                             unsigned int sessionID)
+                             GameClientID sessionID)
     {
         const PayloadClientMineAsteroid& wire = packet.Wire;
         server->MineAsteroid(wire.SystemID, wire.Position, wire.LootID, wire.SecondaryLoot,
@@ -98,20 +98,20 @@ namespace
     }
 
     void DeliverTradeResponse(const CClientTradeResponsePacket& packet,
-                              IServer* server, unsigned int sessionID)
+                              IServer* server, GameClientID sessionID)
     {
         server->TradeResponse(packet.Wire.data(), (int)packet.Wire.size(), sessionID);
     }
 
     void DeliverSPScanCargo(const CClientCargoScanPacket& packet, IServer* server,
-                            unsigned int sessionID)
+                            GameClientID sessionID)
     {
         const PayloadClientScanCargo& wire = packet.Wire;
         server->SPScanCargo(wire.ScannerID, wire.TargetID, sessionID);
     }
 
     void DeliverRequestEvent(const CClientRequestEventPacket& packet,
-                             IServer* server, unsigned int sessionID)
+                             IServer* server, GameClientID sessionID)
     {
         const PayloadClientRequestEvent& wire = packet.Wire;
         server->RequestEvent((RequestEventType)wire.EventType, wire.ShipID, wire.TargetID, wire.SecondID,
@@ -119,7 +119,7 @@ namespace
     }
 
     void DeliverRequestCancel(const CClientRequestCancelPacket& packet,
-                              IServer* server, unsigned int sessionID)
+                              IServer* server, GameClientID sessionID)
     {
         const PayloadClientRequestCancel& wire = packet.Wire;
         server->RequestCancel((RequestEventType)wire.EventType, wire.ShipID, wire.TargetID,
@@ -127,34 +127,34 @@ namespace
     }
 
     void DeliverCommComplete(const CClientCommCompletePacket& packet, IServer* server,
-                             unsigned int)
+                             GameClientID)
     {
         const PayloadClientCommComplete& wire = packet.Wire;
         server->CommComplete(wire.SenderID, wire.ReceiverID, wire.MsgID, wire.Result);
     }
 
     void DeliverLaunchComplete(const CClientLaunchCompletePacket& packet,
-                               IServer* server, unsigned int)
+                               IServer* server, GameClientID)
     {
         const PayloadClientLaunchComplete& wire = packet.Wire;
         server->LaunchComplete(wire.BaseObjID, wire.ShipID);
     }
 
     void DeliverJumpInComplete(const CClientJumpInCompletePacket& packet,
-                               IServer* server, unsigned int)
+                               IServer* server, GameClientID)
     {
         const PayloadClientJumpInComplete& wire = packet.Wire;
         server->JumpInComplete(wire.SystemID, wire.ShipID);
     }
 
-    void DeliverHail(const CClientHailPacket& packet, IServer* server, unsigned int)
+    void DeliverHail(const CClientHailPacket& packet, IServer* server, GameClientID)
     {
         const PayloadClientHail& wire = packet.Wire;
         server->Hail(wire.ShipID, wire.TargetID, wire.SystemID);
     }
 
     void DeliverSPRequestInvincibility(const CClientRequestInvincibilityPacket& packet,
-                                       IServer* server, unsigned int sessionID)
+                                       IServer* server, GameClientID sessionID)
     {
         const PayloadClientInvincibility& wire = packet.Wire;
         server->SPRequestInvincibility(wire.ShipID, wire.Invincible, (InvincibilityReason)wire.Reason,
@@ -169,31 +169,31 @@ namespace
     }
 
     void DeliverDbgCreateShip(const CClientDebugCreateShipPacket&, IServer*,
-                              unsigned int)
+                              GameClientID)
     {
         ReportDebugPacket(__LINE__, "FLPACKET_CLIENT_DBGCREATESHIP encountered in release mode");
     }
     void DeliverDbgLoadSystem(const CClientDebugLoadSystemPacket&, IServer*,
-                              unsigned int)
+                              GameClientID)
     {
         ReportDebugPacket(__LINE__, "FLPACKET_CLIENT_DBGLOADSYSTEM encountered in release mode");
     }
     void DeliverDbgDestroyObject(const CClientDebugDestroyObjectPacket&, IServer*,
-                                 unsigned int)
+                                 GameClientID)
     {
         ReportDebugPacket(__LINE__, "FLPACKET_CLIENT_DBGDESTROYOBJECT encountered in Final Release mode");
     }
-    void DeliverDbgConsole(const CClientDebugConsolePacket&, IServer*, unsigned int)
+    void DeliverDbgConsole(const CClientDebugConsolePacket&, IServer*, GameClientID)
     {
         ReportDebugPacket(__LINE__, "FLPACKET_CLIENT_DBGCONSOLE encountered in release mode");
     }
     void DeliverDbgFreeSystem(const CClientDebugFreeSystemPacket&, IServer*,
-                              unsigned int)
+                              GameClientID)
     {
         ReportDebugPacket(__LINE__, "FLPACKET_CLIENT_DBGFREESYSTEM encountered in release mode");
     }
     void DeliverDbgRelocateShip(const CClientDebugRelocateShipPacket&, IServer*,
-                                unsigned int)
+                                GameClientID)
     {
         ReportDebugPacket(__LINE__, "FLPACKET_CLIENT_DBGRELOCATE_SHIP encountered in Final Release mode");
     }
@@ -208,14 +208,14 @@ namespace
 
     // Retail: 0x06d87ec0
     void DeliverReqEquipment(const CClientRequestEquipmentPacket& packet, IServer* server,
-                             unsigned int sessionID)
+                             GameClientID sessionID)
     {
         server->ReqEquipment(ToEquipDescList(packet.Wire), sessionID);
     }
 
     // Retail: 0x06d880a0
     void DeliverReqCargo(const CClientRequestCargoPacket& packet, IServer* server,
-                         unsigned int sessionID)
+                         GameClientID sessionID)
     {
         server->ReqCargo(ToEquipDescList(packet.Wire), sessionID);
     }
@@ -357,7 +357,7 @@ const RPCServerBoundCodec* RPCFindServerBoundCodec(unsigned int channel, unsigne
 
 // The caller releases the packet. A packet without a codec is dropped.
 // Retail: 0x06d86a70
-void RPCDispatchToServer(CDAPacket const* packet, unsigned int sessionID)
+void RPCDispatchToServer(CDAPacket const* packet, GameClientID sessionID)
 {
     if (packet == nullptr)
     {

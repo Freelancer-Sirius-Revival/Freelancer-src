@@ -242,7 +242,7 @@ public:
         unsigned int* outLength) override;
     unsigned int ArchetypeNickname;
     unsigned int ObjID;
-    unsigned int OwnerPlayer;
+    GameClientID OwnerPlayer;
     unsigned int OwnerID;
     unsigned short SubObjID;
     Quaternion Orientation;
@@ -262,7 +262,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int OwnerPlayer;        // not sent; 0 after Decode
+    GameClientID OwnerPlayer;        // not sent; 0 after Decode
     unsigned int ArchetypeNickname;
     unsigned int OwnerID;
     unsigned short SubObjID;
@@ -370,7 +370,7 @@ public:
     Vector Position;
     Vector Velocity;
     Vector AngularVelocity;
-    unsigned int OwnerPlayer;        // not sent; 0 after Decode
+    GameClientID OwnerPlayer;        // not sent; 0 after Decode
 };
 
 // 0x3d. Wire: ObjectID, byte Flag, then the equipment list.
