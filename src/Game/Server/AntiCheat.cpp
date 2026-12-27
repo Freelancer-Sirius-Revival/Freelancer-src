@@ -240,7 +240,7 @@ namespace
 
     double Now()
     {
-        return g_ElapsedTimeAccum;
+        return Server_GetUptime();
     }
 
     // Only printable ASCII, so that a name cannot forge a line of the log.

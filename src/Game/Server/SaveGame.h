@@ -94,10 +94,5 @@ void Server_BuildAccountDir(char* out, wchar_t const* accountName);
 // Its low 16 bits are the key of the name and password files.
 unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCount);
 
-// The file that was written last.
-extern char g_ServerLastSavePath[MAX_PATH];
-
-// Name of the restart save without the extension: [Saves] restart_file_name of
-// decomp_extended.ini.
-constexpr int RESTART_FILENAME_SIZE = 64;
-extern char g_RestartFileName[RESTART_FILENAME_SIZE];
+// File name of the restart save, with ".fl": [Saves] restart_file_name of decomp_extended.ini.
+std::string Server_RestartFileName();

@@ -35,8 +35,6 @@
 #include "Common/ResaleFractions.h"
 #include <cstddef>
 
-char g_RestartFileName[RESTART_FILENAME_SIZE] = "Restart";
-
 // Constants local to this file.
 namespace
 {
@@ -44,6 +42,7 @@ namespace
     constexpr int TEARDOWN_CASH = 666;
     constexpr int STACK_COUNT_LIMIT = 1000000;
     constexpr float USED_PRICE_ROUNDING = 0.4999989867f;
+    constexpr int RESTART_FILENAME_SIZE = 64;
 } // namespace
 
 // From decomp_extended.ini.
@@ -57,6 +56,9 @@ namespace
 
     // [Economy] max_cash
     int s_MaxCash = DEFAULT_MAX_CASH;
+
+    // [Saves] restart_file_name, without the extension.
+    char s_RestartFileName[RESTART_FILENAME_SIZE] = "Restart";
 
     // [Saves] reuse_restart_file: single player loads an existing Restart.fl. Otherwise the file
     // is written again at each login.
@@ -83,7 +85,7 @@ namespace
                            "Single player loads the existing Restart.fl at login, as in the "
                            "original. Off: the old Restart.fl is skipped and written anew from "
                            "the new-game template at every login."),
-        DecompExtended::Text("Saves", "restart_file_name", g_RestartFileName, "Restart",
+        DecompExtended::Text("Saves", "restart_file_name", s_RestartFileName, "Restart",
                            DecompExtended::SIDE_SERVER,
                            "Name, without .fl, of the save in each account folder that a new "
                            "single player game starts from; it is never offered for deletion. "
@@ -98,6 +100,11 @@ namespace
 
     DecompExtended::Registration s_PlayerDataKeysRegistration(PLAYER_DATA_KEYS);
 } // namespace
+
+std::string Server_RestartFileName()
+{
+    return std::string(s_RestartFileName) + ".fl";
+}
 
 // Disconnects the client in multiplayer.
 // Retail: 0x06d48d20
@@ -137,8 +144,7 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
         _makepath(searchPattern, nullptr, accountDir, "*", "fl");
         struct _finddata_t findData;
         intptr_t const findHandle = _findfirst(searchPattern, &findData);
-        char restartName[MAX_PATH];
-        sprintf(restartName, "%s.fl", g_RestartFileName);
+        std::string const restartName = Server_RestartFileName();
         bool foundRestart = false;
         if (findHandle != INVALID_FIND_HANDLE)
         {
@@ -146,11 +152,11 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
             while (findResult == 0)
             {
                 bool const skip = !s_ReuseRestartFile && SinglePlayer() &&
-                                  _stricmp(findData.name, restartName) == 0;
+                                  _stricmp(findData.name, restartName.c_str()) == 0;
                 if (!skip && LoadSavedCharacter(accountDir, findData.name))
                 {
                     result = LOGIN_ACCEPTED;
-                    if (!foundRestart && _stricmp(findData.name, restartName) == 0)
+                    if (!foundRestart && _stricmp(findData.name, restartName.c_str()) == 0)
                         foundRestart = true;
                 }
                 findResult = _findnext(findHandle, &findData);
@@ -161,7 +167,7 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
         if (SinglePlayer())
         {
             if (!foundRestart && g_Players.CreateRestartFile(accountDir) &&
-                LoadSavedCharacter(accountDir, restartName))
+                LoadSavedCharacter(accountDir, restartName.c_str()))
             {
                 result = LOGIN_ACCEPTED;
             }
@@ -366,9 +372,8 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
         g_Players.Cleanup(ClientID);
     }
 
-    char restartName[MAX_PATH];
+    std::string const restartName = Server_RestartFileName();
     char autoSaveName[MAX_PATH];
-    sprintf(restartName, "%s.fl", g_RestartFileName);
     sprintf(autoSaveName, "%s.fl", "AutoSave");
 
     for (auto const& [characterID, saved] : SavedCharacters)
@@ -376,7 +381,7 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
         CharacterSet::CharacterInfo* info = new CharacterSet::CharacterInfo();
 
         info->ID = characterID;
-        info->IsRestart = _stricmp(restartName, saved.FileName) == 0;
+        info->IsRestart = _stricmp(restartName.c_str(), saved.FileName) == 0;
         info->IsAutoSave = _stricmp(autoSaveName, saved.FileName) == 0;
         info->Name = saved.Name;
         info->Description = saved.Description;
@@ -442,9 +447,7 @@ bool PlayerData::DestroyCharacter(CharacterID const& id, GameClientID sessionID)
         return false;
     PlayerData::SavedCharacter& record = it->second;
 
-    char restartName[sizeof(record.FileName)];
-    sprintf(restartName, "%s.fl", g_RestartFileName);
-    if (_stricmp(record.FileName, restartName) == 0)
+    if (_stricmp(record.FileName, Server_RestartFileName().c_str()) == 0)
         return false;
 
     char accountDir[MAX_PATH];

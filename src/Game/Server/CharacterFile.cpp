@@ -45,7 +45,7 @@
 #include <utility>
 #include <vector>
 
-// Constants and helpers local to this file.
+// Constants, variables and helpers local to this file.
 namespace
 {
 
@@ -56,6 +56,9 @@ constexpr int DEFAULT_MONEY = 1968;
 constexpr unsigned int DEFAULT_INTERFACE = 3;
 constexpr int MAX_SAVE_NAME_ATTEMPTS = 200;
 constexpr int AUTOSAVE_DESCRIPTION_CHARS = 512;
+
+// The file that PlayerData::SaveGame has written last. MissionSave copies it.
+char s_LastSavePath[MAX_PATH];
 
 // Returns the characters copied, without the terminator.
 // Retail: 0x06d03cf0
@@ -716,7 +719,7 @@ bool PlayerData::MissionSave(unsigned int descripStrID)
     char destination[MAX_PATH];
     _makepath(destination, nullptr, accountDir, "AutoSave", "fl");
 
-    return CopyFileA(g_ServerLastSavePath, destination, FALSE) != 0;
+    return CopyFileA(s_LastSavePath, destination, FALSE) != 0;
 }
 
 // Multiplayer writes the file of the selected character. Single player asks the base and the skip
@@ -1235,8 +1238,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         return false;
     }
 
-    // MissionSave copies this file.
-    SafeStrcpy(g_ServerLastSavePath, MAX_PATH, writePath);
+    SafeStrcpy(s_LastSavePath, MAX_PATH, writePath);
 
     WrittenState const written = WritePlayerSection(writer, description, descripStrID);
 

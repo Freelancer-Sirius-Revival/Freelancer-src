@@ -98,7 +98,6 @@ void Server_LoadInitialDlls(const char* iniPath);
 void Server_ControllerCleanup();
 // Destroys the waiting controllers, then sends heartbeats.
 void Server_UpdateControllers(float dt);
-extern char g_DllPath[MAX_PATH]; // the path that pub::DLLLoadLibrary loads from
 
 // ObjectLookup.cpp
 void Server_PlayerSubsystemInit(bool allowPvp);
@@ -116,11 +115,14 @@ void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...);
 // Everything the server sends to clients goes through these.
 extern IClient* g_ClientInterface;
 extern IChatClient* g_ChatClientInterface;
-extern char g_InitialWorldPath[MAX_PATH]; // [Freelancer] initial_world
-// The time of the server is the sum of both, in seconds. A loaded game sets g_ServerTimeBase.
-extern double g_ElapsedTimeAccum;
-extern double g_ServerTimeBase;
 extern ServerStats g_ServerStats;
+// The full path of the file in [Freelancer] initial_world.
+std::string Server_InitialWorldPath();
+// The clock that saves store, in seconds. It goes on from the time in the loaded save or in the
+// initial_world file.
+double Server_GetTime();
+// The seconds that ElapseTime has counted. A loaded save does not change them.
+double Server_GetUptime();
 // Reads [Time] and the feelings.
 void Server_LoadSinglePlayerState(INIReader& reader);
 
