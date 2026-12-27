@@ -92,6 +92,7 @@ Approximate times, without the waits for locks:
 | `menus_mp` | 3.5 minutes |
 | `engine` | 20 s |
 | `story` | 14 minutes |
+| `story_paths` | 33 minutes for missions 1A to 4 |
 | `flhook` | 32 minutes |
 | `compat` | 1 minute; the first run also copies the original installation |
 
